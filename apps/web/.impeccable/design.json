@@ -1,0 +1,332 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-28T00:00:00Z",
+  "title": "Design System: Objekt Tracker",
+  "extensions": {
+    "colorMeta": {
+      "page": {
+        "role": "neutral",
+        "displayName": "Page",
+        "canonical": "oklch(0.987 0 0)",
+        "tonalRamp": [
+          "oklch(0.158 0.004 285.9)",
+          "oklch(0.178 0.004 285.9)",
+          "oklch(0.3 0.006 285.9)",
+          "oklch(0.5 0.01 285.9)",
+          "oklch(0.7 0.008 285.8)",
+          "oklch(0.87 0.006 286.3)",
+          "oklch(0.968 0.003 285.2)",
+          "oklch(0.987 0 0)"
+        ]
+      },
+      "binder-black": {
+        "role": "primary",
+        "displayName": "Binder Black",
+        "canonical": "oklch(0.225 0.006 285.902)",
+        "tonalRamp": [
+          "oklch(0.15 0.005 285.9)",
+          "oklch(0.225 0.006 285.9)",
+          "oklch(0.37 0.013 285.8)",
+          "oklch(0.442 0.017 285.8)",
+          "oklch(0.552 0.016 285.9)",
+          "oklch(0.705 0.015 286.1)",
+          "oklch(0.871 0.006 286.3)",
+          "oklch(0.965 0.002 284.8)"
+        ]
+      },
+      "index-indigo": {
+        "role": "secondary",
+        "displayName": "Index Indigo",
+        "canonical": "oklch(0.585 0.233 277.117)",
+        "tonalRamp": [
+          "oklch(0.25 0.09 277)",
+          "oklch(0.35 0.15 277)",
+          "oklch(0.457 0.24 277)",
+          "oklch(0.585 0.233 277)",
+          "oklch(0.673 0.182 277)",
+          "oklch(0.78 0.12 277)",
+          "oklch(0.88 0.06 277)",
+          "oklch(0.95 0.025 277)"
+        ]
+      },
+      "have-teal": {
+        "role": "tertiary",
+        "displayName": "Have Teal",
+        "canonical": "oklch(0.5 0.1 182)",
+        "tonalRamp": [
+          "oklch(0.25 0.05 182)",
+          "oklch(0.35 0.07 182)",
+          "oklch(0.5 0.1 182)",
+          "oklch(0.62 0.11 182)",
+          "oklch(0.72 0.12 182)",
+          "oklch(0.8 0.12 182)",
+          "oklch(0.88 0.07 182)",
+          "oklch(0.95 0.03 182)"
+        ]
+      },
+      "want-amber": {
+        "role": "tertiary",
+        "displayName": "Want Amber",
+        "canonical": "oklch(0.53 0.12 65)",
+        "tonalRamp": [
+          "oklch(0.25 0.06 65)",
+          "oklch(0.38 0.09 65)",
+          "oklch(0.53 0.12 65)",
+          "oklch(0.65 0.13 70)",
+          "oklch(0.75 0.135 75)",
+          "oklch(0.84 0.135 78)",
+          "oklch(0.9 0.08 78)",
+          "oklch(0.96 0.03 78)"
+        ]
+      },
+      "sale-rose": {
+        "role": "tertiary",
+        "displayName": "Sale Rose",
+        "canonical": "oklch(0.52 0.17 355)",
+        "tonalRamp": [
+          "oklch(0.25 0.08 355)",
+          "oklch(0.38 0.13 355)",
+          "oklch(0.52 0.17 355)",
+          "oklch(0.63 0.16 353)",
+          "oklch(0.72 0.15 352)",
+          "oklch(0.78 0.14 352)",
+          "oklch(0.88 0.07 352)",
+          "oklch(0.95 0.03 352)"
+        ]
+      },
+      "progress-indigo": {
+        "role": "tertiary",
+        "displayName": "Progress Indigo",
+        "canonical": "oklch(0.5 0.2 277)"
+      },
+      "verified-green": {
+        "role": "tertiary",
+        "displayName": "Verified Green",
+        "canonical": "oklch(0.58 0.158 131)"
+      },
+      "caution-ochre": {
+        "role": "tertiary",
+        "displayName": "Caution Ochre",
+        "canonical": "oklch(0.58 0.118 85)"
+      },
+      "torn-red": {
+        "role": "tertiary",
+        "displayName": "Torn Red",
+        "canonical": "oklch(0.58 0.232 17.585)"
+      },
+      "sleeve": { "role": "neutral", "displayName": "Sleeve", "canonical": "oklch(1 0 0)" },
+      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "oklch(0.205 0.006 285.911)" },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "oklch(0.5 0.01 285.871)"
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "oklch(0 0 0 / 8%)"
+      },
+      "card-scrim": {
+        "role": "neutral",
+        "displayName": "Card Scrim",
+        "canonical": "rgb(10 12 16 / 0.82)"
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Page titles in PageHeader." },
+      "title": { "displayName": "Title", "purpose": "Brand in the top bar and section titles." },
+      "body": {
+        "displayName": "Body",
+        "purpose": "All running text, buttons and inputs; 1rem on touch widths."
+      },
+      "label": { "displayName": "Label", "purpose": "Badges, chips, captions and metadata lines." },
+      "identifier": {
+        "displayName": "Identifier",
+        "purpose": "Serials, collection numbers, addresses and deal numbers only."
+      }
+    },
+    "shadows": [
+      {
+        "name": "finish",
+        "value": "0 1px 2px rgb(0 0 0 / 0.05)",
+        "purpose": "Cards, inputs and outline buttons."
+      },
+      {
+        "name": "edge-highlight-light",
+        "value": "0 1px oklch(0 0 0 / 4%)",
+        "purpose": "Inner bottom edge of cards, inputs and outline buttons in light."
+      },
+      {
+        "name": "edge-highlight-dark",
+        "value": "0 -1px oklch(1 0 0 / 6%)",
+        "purpose": "Inner top edge of cards, inputs and outline buttons in dark."
+      },
+      {
+        "name": "primary-press",
+        "value": "inset 0 1px rgb(255 255 255 / 16%)",
+        "purpose": "Primary and destructive buttons at rest; inset 0 1px rgb(0 0 0 / 8%) when pressed."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-quint",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Entrances and settling motion."
+      },
+      {
+        "name": "ease-out-cubic",
+        "value": "cubic-bezier(0.33, 1, 0.68, 1)",
+        "purpose": "Short state changes: pin lift, live row flash."
+      },
+      {
+        "name": "pin-lift",
+        "value": "150ms ease-out-cubic",
+        "purpose": "A pinned card lifting when dragged."
+      },
+      {
+        "name": "live-row",
+        "value": "1s ease-out-cubic",
+        "purpose": "A new live-feed row fading from the wash to clear."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.01ms",
+        "purpose": "Every animation and transition under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "40rem" },
+      { "name": "md", "value": "48rem" },
+      { "name": "lg", "value": "64rem" },
+      { "name": "xl", "value": "80rem" },
+      { "name": "2xl", "value": "96rem" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one solid fill in the chrome, for the main action of a view.",
+      "html": "<button class=\"ds-btn-primary\">Send offer</button>",
+      "css": ".ds-btn-primary { font: 500 0.875rem 'Google Sans Flex Variable', system-ui, sans-serif; height: 32px; padding: 0 11px; border-radius: 0.5rem; border: 1px solid oklch(0.225 0.006 285.902); background: oklch(0.225 0.006 285.902); color: oklch(0.985 0 0); box-shadow: 0 1px 2px oklch(0.225 0.006 285.902 / 24%), inset 0 1px rgb(255 255 255 / 16%); cursor: pointer; transition: box-shadow .15s; } .ds-btn-primary:hover { background: oklch(0.225 0.006 285.902 / 90%); } .ds-btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 1px oklch(0.987 0 0), 0 0 0 3px oklch(0.56 0.22 276.986 / 60%); } .ds-btn-primary:active { box-shadow: inset 0 1px rgb(0 0 0 / 8%); }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "The default secondary action.",
+      "html": "<button class=\"ds-btn-outline\">Copy as new list</button>",
+      "css": ".ds-btn-outline { font: 500 0.875rem 'Google Sans Flex Variable', system-ui, sans-serif; height: 32px; padding: 0 11px; border-radius: 0.5rem; border: 1px solid oklch(0 0 0 / 10%); background: oklch(1 0 0); color: oklch(0.205 0.006 285.911); box-shadow: 0 1px 2px rgb(0 0 0 / 5%), inset 0 -1px oklch(0 0 0 / 4%); cursor: pointer; } .ds-btn-outline:hover { background: oklch(0.585 0.233 277.117 / 7.5%); } .ds-btn-outline:focus-visible { outline: none; box-shadow: 0 0 0 1px oklch(0.987 0 0), 0 0 0 3px oklch(0.56 0.22 276.986 / 60%); }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Toolbar and row actions with no frame.",
+      "html": "<button class=\"ds-btn-ghost\">Filters</button>",
+      "css": ".ds-btn-ghost { font: 500 0.875rem 'Google Sans Flex Variable', system-ui, sans-serif; height: 32px; padding: 0 11px; border-radius: 0.5rem; border: 1px solid transparent; background: transparent; color: oklch(0.205 0.006 285.911); cursor: pointer; } .ds-btn-ghost:hover { background: oklch(0.585 0.233 277.117 / 15%); } .ds-btn-ghost:focus-visible { outline: none; box-shadow: 0 0 0 3px oklch(0.56 0.22 276.986 / 60%); }"
+    },
+    {
+      "name": "List Type Chips",
+      "kind": "chip",
+      "refersTo": "chip-have",
+      "description": "Ink on an 8% tint with a 30% edge; one hue per meaning.",
+      "html": "<span class=\"ds-chip ds-have\">Have 42</span> <span class=\"ds-chip ds-want\">Want 18</span> <span class=\"ds-chip ds-sale\">Sale 6</span> <span class=\"ds-chip ds-ok\">Completed</span>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; height: 18px; padding: 0 3px; border-radius: 0.3rem; border: 1px solid; font: 500 0.75rem 'Google Sans Flex Variable', system-ui, sans-serif; } .ds-have { color: oklch(0.5 0.1 182); background: oklch(0.5 0.1 182 / 8%); border-color: oklch(0.5 0.1 182 / 30%); } .ds-want { color: oklch(0.53 0.12 65); background: oklch(0.53 0.12 65 / 8%); border-color: oklch(0.53 0.12 65 / 30%); } .ds-sale { color: oklch(0.52 0.17 355); background: oklch(0.52 0.17 355 / 8%); border-color: oklch(0.52 0.17 355 / 30%); } .ds-ok { color: oklch(0.52 0.142 131); background: oklch(0.58 0.158 131 / 8%); border-color: oklch(0.58 0.158 131 / 30%); }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Compact field with an indigo focus border and soft ring.",
+      "html": "<input class=\"ds-input\" placeholder=\"Search collections\" />",
+      "css": ".ds-input { font: 400 0.875rem 'Google Sans Flex Variable', system-ui, sans-serif; height: 32px; padding: 0 11px; border-radius: 0.5rem; border: 1px solid oklch(0 0 0 / 10%); background: oklch(0.987 0 0); color: oklch(0.205 0.006 285.911); box-shadow: 0 1px 2px rgb(0 0 0 / 5%); outline: none; transition: box-shadow .15s; } .ds-input:focus-visible { border-color: oklch(0.56 0.22 276.986 / 60%); box-shadow: 0 0 0 3px oklch(0.56 0.22 276.986 / 14%); }"
+    },
+    {
+      "name": "Top Navigation",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "Sticky bar with muted links; the active link takes the wash pill.",
+      "html": "<nav class=\"ds-nav\"><strong class=\"ds-brand\">Objekt Tracker</strong><a class=\"ds-link ds-on\" href=\"#\">Objekts</a><a class=\"ds-link\" href=\"#\">Trade</a><a class=\"ds-link\" href=\"#\">Activity</a><a class=\"ds-link\" href=\"#\">Market</a></nav>",
+      "css": ".ds-nav { display: flex; align-items: center; gap: 2px; height: 52px; padding: 0 20px; border-bottom: 1px solid oklch(0 0 0 / 8%); background: oklch(0.987 0 0 / 88%); backdrop-filter: blur(16px); } .ds-brand { font: 700 1rem 'Instrument Sans Variable', system-ui, sans-serif; letter-spacing: -0.025em; margin-right: 14px; color: oklch(0.205 0.006 285.911); } .ds-link { font: 500 0.875rem 'Google Sans Flex Variable', system-ui, sans-serif; color: oklch(0.5 0.01 285.871); padding: 6px 10px; border-radius: 7px; text-decoration: none; } .ds-link:hover { color: oklch(0.205 0.006 285.911); } .ds-link.ds-on { background: oklch(0 0 0 / 4%); color: oklch(0.205 0.006 285.911); } .ds-link:focus-visible { outline: none; box-shadow: 0 0 0 2px oklch(0.56 0.22 276.986 / 60%); }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "A white sleeve on the off-white page: tone and hairline, no lift.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-title\">Want list</div><div class=\"ds-card-meta\">18 objekts · updated 2h ago</div></div>",
+      "css": ".ds-card { background: oklch(1 0 0); color: oklch(0.205 0.006 285.911); border: 1px solid oklch(0 0 0 / 8%); border-radius: 0.9rem; padding: 24px; box-shadow: 0 1px 2px rgb(0 0 0 / 5%), inset 0 -1px oklch(0 0 0 / 4%); display: flex; flex-direction: column; gap: 6px; } .ds-card-title { font: 600 1rem 'Instrument Sans Variable', system-ui, sans-serif; letter-spacing: -0.025em; } .ds-card-meta { font: 400 0.875rem 'Google Sans Flex Variable', system-ui, sans-serif; color: oklch(0.5 0.01 285.871); }"
+    },
+    {
+      "name": "Objekt Card",
+      "kind": "custom",
+      "refersTo": "objekt-card",
+      "description": "The photocard in its sleeve: 1083:1673 art with a proportional radius and a mono identifier caption.",
+      "html": "<figure class=\"ds-objekt\"><div class=\"ds-objekt-art\"></div><figcaption class=\"ds-objekt-cap\">Seoyeon<span class=\"ds-objekt-id\">Atom01 201Z #00124</span></figcaption></figure>",
+      "css": ".ds-objekt { margin: 0; width: 140px; container-type: inline-size; display: flex; flex-direction: column; gap: 6px; } .ds-objekt-art { aspect-ratio: 1083 / 1673; border-radius: 5.4cqi; background: linear-gradient(160deg, #ffdd00, #f5a524); } .ds-objekt-cap { font: 500 0.75rem 'Google Sans Flex Variable', system-ui, sans-serif; color: oklch(0.205 0.006 285.911); display: flex; flex-direction: column; } .ds-objekt-id { font: 500 0.6875rem 'JetBrains Mono Variable', ui-monospace, monospace; font-feature-settings: 'zero'; word-spacing: -0.3em; color: oklch(0.5 0.01 285.871); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Binder Page",
+    "overview": "A collector keeps photocards in a binder: plain, even sleeves in neat rows, so that nothing competes with the cards themselves. Objekt Tracker is that binder on the web. The page and its chrome are neutral zinc in both themes, with a near-black (light) or near-white (dark) primary, and the objekt art carries all the colour. The app has been described as \"quiet chrome, loud cards\"; The Binder Page is the same idea.\n\nColour that is not on a card has a job. List types, trade progress and outcomes, and transfer events each own one hue, always shown as ink on a faint tint with a hairline edge, so every chip weighs the same. Indigo marks focus and the current selection and nothing else. The interface is dense and exact like a well-kept collection: identifiers (serials, collection numbers, addresses, deal numbers) are set in a mono face with a slashed zero so they can be read character by character, copied and compared.\n\nDepth is flat and tonal. Surfaces sit apart by a step of tone and a hairline border, never by floating on shadows.",
+    "keyCharacteristics": [
+      "Neutral zinc chrome in both themes; the objekt cards are the only large fields of colour.",
+      "One hue per meaning, as ink on an 8% tint (16% in dark) with a 30% edge (20% in dark).",
+      "Flat, tonal layering: off-white page, white sleeves; near-black page, slightly lighter sleeves.",
+      "Three faces with fixed jobs: Instrument Sans for titles, Google Sans Flex for everything read, JetBrains Mono for identifiers only.",
+      "Dense, compact controls (32px on desktop, 36px on touch) with 44px touch targets."
+    ],
+    "rules": [
+      {
+        "name": "The Sleeve Rule",
+        "body": "The chrome never competes with the cards. No large colour fields, gradients or tinted panels in the page; colour in the chrome is limited to small marks that mean something.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Meaning Rule",
+        "body": "Each signal hue has one meaning. Don't borrow a status colour for a category (an objekt being spun is not an error), and don't use Index Indigo to decorate.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink on Tint Rule",
+        "body": "A chip is ink on an 8% tint (16% in dark) with a 30% edge (20% in dark), built with `toneChip` from `lib/tone.ts`. Text on a solid fill is white; the `*-foreground` tokens are ink for tints, not for solid fills.",
+        "section": "colors"
+      },
+      {
+        "name": "The Identifier Rule",
+        "body": "Mono is only for identifiers: values read character by character to copy or compare. Counts, prices, percentages, ranks and dates stay in the sans with proportional figures.",
+        "section": "typography"
+      },
+      {
+        "name": "The Lined-Up Digits Rule",
+        "body": "`tabular-nums` is only for digits that line up or change in place: a table column, stacked rows of stats or times, a timer, a character counter, a live count such as the unread badge. A number alone in a badge, chip, tab, button, heading or sentence stays proportional.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Binder Rule",
+        "body": "Surfaces lie flat in the binder. Separate them by tone and hairline, never by a drop shadow larger than the 5% finish; nothing floats, glows or hovers above the page.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep the page and chrome neutral zinc and let the objekt cards carry the colour.",
+      "Do take every signal colour from `lib/tone.ts` and build chips with `toneChip`: ink on an 8% tint (16% dark) with a 30% edge (20% dark).",
+      "Do separate surfaces by tone and hairline, with no shadow beyond the 5% finish.",
+      "Do set serials, collection numbers, addresses and deal numbers in JetBrains Mono with the slashed zero, and every other number in the sans.",
+      "Do use Index Indigo only for focus, selection and hover washes.",
+      "Do keep photocards at 1083:1673 with the proportional radius.",
+      "Do reuse the cnippet tokens and vendored components before adding anything new."
+    ],
+    "donts": [
+      "Don't make it look like a fan-site: no pastel gradients, sparkles, idol-pink fields or cute display fonts.",
+      "Don't make it look like a crypto or NFT dashboard: no neon on black, glowing borders, glass panels or trading-terminal chrome.",
+      "Don't make it look like a generic SaaS page: no gradient heroes, purple call-to-action buttons or marketing chrome.",
+      "Don't float panels on drop shadows or add glows.",
+      "Don't give a colour a second meaning: green is verified, teal is have, indigo is focus and selection.",
+      "Don't put white text on a tint, or `*-foreground` ink on a solid fill.",
+      "Don't use mono for counts, prices or dates, or `tabular-nums` for a lone number."
+    ]
+  }
+}
