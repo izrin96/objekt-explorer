@@ -95,6 +95,7 @@ Skills live once under `.agents/skills/<name>` (agent-neutral) with `.claude/ski
 | A change touching more than one file                | `incremental-implementation`, with `test-driven-development` for pure logic                    |
 | Reviewing or polishing a screen or flow             | `better-interface`, which loads the six `better-*` domain skills itself                        |
 | One UI domain, or a targeted fix                    | that domain's `better-*` skill alone; `fixing-accessibility` for a one-file accessibility fix  |
+| Holding a web screen to `apps/web/DESIGN.md`        | `impeccable` (`critique`, `polish`, `audit`); a user-level skill, so not in every checkout     |
 | Colour tokens, contrast, light/dark tints           | `oklch-skill`                                                                                  |
 | Checking a change in the running app                | `browser-testing-with-devtools`                                                                |
 | Something broken, slow or throwing                  | `debugging-and-error-recovery` first                                                           |
