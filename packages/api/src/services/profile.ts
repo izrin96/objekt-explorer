@@ -13,7 +13,7 @@ import type { ProfilePreview, PublicProfile, PublicUser } from "../schemas/profi
 import type { User } from "./account/auth";
 import { blockedByViewer, messageBarred } from "./moderation/safety";
 import { fetchOwnerSummary } from "./objekt/catalog";
-import { getCache, redis, redisFailOpen } from "./redis";
+import { getCache, redis, redisFailOpen, redisTry } from "./redis";
 import { reputationOf } from "./reputation";
 
 /** the signed-in user has linked this Cosmo address */
@@ -145,7 +145,7 @@ export async function fetchUserByIdentifier(
       !cachedUser.lastCosmoCheck ||
       Date.now() - new Date(cachedUser.lastCosmoCheck).getTime() > HOUR_MS;
 
-    if (needsCheck && cachedUser.nickname) {
+    if (needsCheck && cachedUser.nickname && (await claimCosmoCheck(cachedUser.nickname))) {
       const user = await safeFetchByNickname(cachedUser.nickname);
 
       if (user) {
@@ -247,6 +247,14 @@ export async function fetchOwnedProfile(address: string, userId: string) {
   return profile;
 }
 
+/** One visit per nickname asks Cosmo each 30 s; the rest return the stored profile. Redis down: everyone checks. */
+async function claimCosmoCheck(nickname: string) {
+  const claim = await redisTry("profile check", () =>
+    redis.set(`profile-check:${nickname.toLowerCase()}`, "1", "NX", "EX", "30"),
+  );
+  return !claim.ok || claim.value !== null;
+}
+
 /** An omitted field keeps its stored value; a new banner stamps `banner_updated_at`. */
 export async function updateProfile(
   address: string,
@@ -258,14 +266,27 @@ export async function updateProfile(
     bio,
   }: Partial<Pick<UserAddress, "bannerImgUrl" | "bannerImgType" | "gridColumns" | "bio">>,
 ) {
-  await db
-    .update(userAddress)
-    .set({
-      bannerImgUrl,
-      bannerImgType,
-      gridColumns,
-      bio,
-      bannerUpdatedAt: bannerImgUrl !== undefined ? sql`'now'` : undefined,
-    })
-    .where(and(eq(userAddress.address, address), eq(userAddress.userId, userId)));
+  // The row lock hands concurrent edits one after another, so each reads the banner the last one
+  // left and only one of them deletes any given file.
+  return db.transaction(async (tx) => {
+    const where = and(eq(userAddress.address, address), eq(userAddress.userId, userId));
+    const [previous] = await tx
+      .select({ bannerImgUrl: userAddress.bannerImgUrl })
+      .from(userAddress)
+      .where(where)
+      .for("update");
+
+    await tx
+      .update(userAddress)
+      .set({
+        bannerImgUrl,
+        bannerImgType,
+        gridColumns,
+        bio,
+        bannerUpdatedAt: bannerImgUrl !== undefined ? sql`'now'` : undefined,
+      })
+      .where(where);
+
+    return previous?.bannerImgUrl ?? null;
+  });
 }

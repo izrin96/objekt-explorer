@@ -96,6 +96,7 @@ type ListEventOutbox @entity {
   tokenId: String!
   timestamp: DateTime!
   createdAt: DateTime! @index
+  blockNumber: Int # null on rows written before it was recorded, all final
 }
 
 type PendingTransfer @entity {

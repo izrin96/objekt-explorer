@@ -185,6 +185,7 @@ export const listEventOutbox = pgTable(
     })
       .notNull()
       .defaultNow(),
+    blockNumber: integer("block_number"),
   },
   (t) => [index("idx_list_event_outbox_created_at").on(t.createdAt)],
 );

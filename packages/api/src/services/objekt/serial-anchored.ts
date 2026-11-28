@@ -166,6 +166,7 @@ async function rangeAnchoredIds(ids: string[], withConfirmed: boolean): Promise<
           inArray(cosmoObjekt.slug, unique(candidates.map((c) => c.slug))),
         ),
       );
+    // oxlint-disable-next-line oxc/no-map-spread -- rest drops serialDue; the rows are fresh and never mutated here
     const confirmed = rows.map(({ serialDue, ...r }) => ({ ...r, settled: !serialDue }));
     for (const id of pinnedByConfirmed(candidates, confirmed)) result.add(id);
   } catch (error) {

@@ -2,6 +2,7 @@ import { InfoIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 
 import { AboutDialog } from "@/components/layout/about";
+import { SwitchRow } from "@/components/shared/switch-row";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -20,7 +21,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 import { ArtistsSection } from "@/features/settings/artists-menu";
 import { currencyName } from "@/features/settings/currency-format";
 import { useCurrency } from "@/features/settings/use-currency";
@@ -122,17 +122,14 @@ export function SettingsDialog({
 
             <div className="flex flex-col gap-2">
               <span className="text-sm font-medium">{m.common_settings_filters_label()}</span>
-              {/* Base UI puts `id` on the Switch's hidden input and points the
-                  visible `role=switch` at `${id}-label`, so the label needs
-                  that exact id or the reference dangles */}
-              <SettingSwitch
+              <SwitchRow
                 id="settings-wide"
                 label={m.common_settings_filters_wide()}
                 description={m.common_settings_filters_wide_desc()}
                 checked={wide}
                 onCheckedChange={(checked) => set({ wide: checked })}
               />
-              <SettingSwitch
+              <SwitchRow
                 id="settings-hide-label"
                 label={m.common_settings_filters_hide_label()}
                 description={m.common_settings_filters_hide_label_desc()}
@@ -187,38 +184,5 @@ function CurrencySetting() {
         </SelectPopup>
       </Select>
     </div>
-  );
-}
-
-function SettingSwitch({
-  id,
-  label,
-  description,
-  checked,
-  onCheckedChange,
-}: {
-  id: string;
-  label: string;
-  description: string;
-  checked: boolean;
-  onCheckedChange: (checked: boolean) => void;
-}) {
-  return (
-    <Label
-      id={`${id}-label`}
-      htmlFor={id}
-      className="flex items-start justify-between gap-4 font-normal"
-    >
-      <span className="flex flex-col gap-0.5">
-        <span className="text-sm font-medium">{label}</span>
-        <span className="text-muted-foreground text-xs">{description}</span>
-      </span>
-      <Switch
-        id={id}
-        className="mt-0.5 shrink-0"
-        checked={checked}
-        onCheckedChange={onCheckedChange}
-      />
-    </Label>
   );
 }

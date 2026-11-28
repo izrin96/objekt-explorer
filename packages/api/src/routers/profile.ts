@@ -47,13 +47,13 @@ export const profileRouter = {
     .input(makeEditProfileInputSchema(`${S3_PUBLIC_URL}/profile-banner/`))
     .handler(async ({ input, context: { session } }) => {
       const { address, bannerImgUrl, bannerImgType, gridColumns, bio } = input;
-      const profile = await fetchOwnedProfile(address, session.user.id);
+      await fetchOwnedProfile(address, session.user.id);
 
       if (bannerImgUrl && !ownBannerKey(bannerImgUrl, S3_PUBLIC_URL, address)) {
         throw new ORPCError("BAD_REQUEST");
       }
 
-      await updateProfile(address, session.user.id, {
+      const previousBannerUrl = await updateProfile(address, session.user.id, {
         bannerImgUrl,
         bannerImgType,
         gridColumns,
@@ -62,10 +62,10 @@ export const profileRouter = {
 
       // Delete the old banner only once the row no longer points at it, so a
       // failed update cannot leave a dangling URL
-      const oldKey = profile.bannerImgUrl
-        ? ownBannerKey(profile.bannerImgUrl, S3_PUBLIC_URL, address)
+      const oldKey = previousBannerUrl
+        ? ownBannerKey(previousBannerUrl, S3_PUBLIC_URL, address)
         : null;
-      if (oldKey && bannerImgUrl !== undefined && bannerImgUrl !== profile.bannerImgUrl) {
+      if (oldKey && bannerImgUrl !== undefined && bannerImgUrl !== previousBannerUrl) {
         await deleteFileFromBucket(S3_BUCKET, oldKey);
       }
     }),

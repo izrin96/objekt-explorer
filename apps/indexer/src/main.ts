@@ -63,6 +63,7 @@ processor.run(db, async (ctx) => {
       const pendingBatch: PendingTransfer[] = [];
       const collectionBatch = new Map<string, Collection>();
       const objektBatch = new Map<string, Objekt>();
+      const transferBlocks = new Map<string, number>();
 
       const held = await ctx.store.find(PendingTransfer, {
         where: { tokenId: In([...new Set(chunk.map((e) => e.transfer.tokenId))]) },
@@ -147,6 +148,7 @@ processor.run(db, async (ctx) => {
         transfer.objekt = objekt;
         transfer.collection = collection;
         transferBatch.push(transfer);
+        transferBlocks.set(transfer.id, blockNumber);
       }
 
       if (firstSeen.length > 0) {
@@ -204,6 +206,7 @@ processor.run(db, async (ctx) => {
               collectionId: t.collection.slug,
               tokenId: t.tokenId,
               timestamp: new Date(t.timestamp),
+              blockNumber: transferBlocks.get(t.id)!,
             }),
         );
         await ctx.store.insert(outboxRows);

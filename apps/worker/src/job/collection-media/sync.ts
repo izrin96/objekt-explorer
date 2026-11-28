@@ -32,6 +32,7 @@ import {
   mediaLog,
   ownRow,
   pace,
+  sessionColumns,
   type Page,
   type Run,
   type SessionRow,
@@ -42,18 +43,7 @@ type SyncStats = { seen: number; recorded: number; skipped: number; slugs: Set<s
 async function dueSessions(now: number) {
   const rows = await db
     .select({
-      id: cosmoSession.id,
-      userId: cosmoSession.userId,
-      cosmoAddress: cosmoSession.cosmoAddress,
-      objektsConsented: cosmoSession.objektsConsented,
-      cookieSealed: cosmoSession.cookieSealed,
-      syncCursor: cosmoSession.syncCursor,
-      lastError: cosmoSession.lastError,
-      syncRequestedAt: epochMs(cosmoSession.syncRequestedAt).mapWith((v) =>
-        v === null ? null : Number(v),
-      ),
-      nextSyncAt: epochMs(cosmoSession.nextSyncAt).mapWith(Number),
-      cookieExpiresAt: epochMs(cosmoSession.cookieExpiresAt).mapWith(Number),
+      ...sessionColumns,
     })
     .from(cosmoSession)
     .where(

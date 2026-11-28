@@ -1,5 +1,6 @@
 import { log } from "./log";
 import { redis } from "./redis";
+import { within } from "./within";
 
 const RELEASE_SCRIPT = `
 if redis.call("GET", KEYS[1]) == ARGV[1] then return redis.call("DEL", KEYS[1]) end
@@ -18,21 +19,6 @@ const lockLog = log("lock");
 /** Locks this process holds, so a shutdown can free them instead of leaving them to expire. */
 const held = new Map<string, string>();
 let closing = false;
-
-/** Rejects once `ms` pass without `promise` settling. */
-async function within<T>(promise: Promise<T>, ms: number) {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    return await Promise.race([
-      promise,
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error(`no reply in ${ms}ms`)), ms);
-      }),
-    ]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 async function take(key: string, token: string, ttlMs: number) {
   if (closing) return false;

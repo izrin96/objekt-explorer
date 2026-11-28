@@ -6,6 +6,7 @@ import { chunk, chunkMap } from "@repo/lib";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import { TOKEN_CHUNK_SIZE } from "../../constants";
+import { renumberPins } from "../../lib/pin-order";
 
 export async function getValidPins(address: string) {
   const allPins = await db
@@ -69,38 +70,29 @@ export async function unpinTokens(address: string, tokenIds: number[]) {
   await db.delete(pins).where(and(inArray(pins.tokenId, tokenIds), eq(pins.address, address)));
 }
 
-/** Orders the address's held pins as `tokenIds` lists them; ids it does not hold are skipped. */
+/**
+ * Orders the address's pins as `tokenIds` lists them (ids it does not hold are skipped), the rest
+ * after them in their current order. All its pins are renumbered, held or not, in one statement.
+ */
 export async function reorderPins(address: string, tokenIds: number[]) {
   const validPins = await getValidPins(address);
+  const held = new Set(validPins.map((p) => p.tokenId));
+  const requested = tokenIds.filter((tokenId) => held.has(tokenId));
 
-  const validPinsByTokenId = new Map(validPins.map((p) => [p.tokenId, p]));
-  const orderedTokenIds = tokenIds.filter((tokenId) => validPinsByTokenId.has(tokenId));
+  if (requested.length < 2) return;
 
-  if (orderedTokenIds.length < 2) return;
+  const allPins = await db
+    .select({ id: pins.id, tokenId: pins.tokenId, order: pins.order })
+    .from(pins)
+    .where(eq(pins.address, address));
 
-  // Fresh, strictly distinct dense order values derived purely from target
-  // position — topmost input gets the biggest value. This is self-healing:
-  // even if two pins previously ended up sharing an order value (e.g. from
-  // a race between concurrent reorder calls), this always assigns brand-new
-  // unique values instead of permuting the pre-existing (possibly tied) pool.
-  const total = orderedTokenIds.length;
-
-  const ids: number[] = [];
-  const orders: number[] = [];
-  for (let i = 0; i < orderedTokenIds.length; i++) {
-    const pin = validPinsByTokenId.get(orderedTokenIds[i]!)!;
-    const newOrder = total - i;
-    if (newOrder === (pin.order ?? pin.id)) continue;
-    ids.push(pin.id);
-    orders.push(newOrder);
-  }
-
-  if (ids.length === 0) return;
+  const changes = renumberPins(allPins, requested);
+  if (changes.length === 0) return;
 
   await db.execute(sql`
     UPDATE ${pins}
     SET "order" = v.ord
-    FROM unnest(${sql.param(ids)}::int[], ${sql.param(orders)}::int[]) AS v(id, ord)
+    FROM unnest(${sql.param(changes.map((c) => c.id))}::int[], ${sql.param(changes.map((c) => c.order))}::int[]) AS v(id, ord)
     WHERE ${pins.id} = v.id
   `);
 }

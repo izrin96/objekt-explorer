@@ -20,7 +20,17 @@ import {
   planKeepAlive,
 } from "@/lib/media-sync";
 
-import { DUE_READ_LIMIT, iso, markDead, mediaBeat, mediaLog, ownRow, pace, type Run } from "./run";
+import {
+  DUE_READ_LIMIT,
+  iso,
+  markDead,
+  mediaBeat,
+  mediaLog,
+  ownRow,
+  pace,
+  type Run,
+  sessionColumns,
+} from "./run";
 
 // read once per process: a change takes a restart, as for every worker env
 const keepAlive = keepAliveSwitch(process.env.COSMO_SESSION_KEEPALIVE);
@@ -41,18 +51,7 @@ async function keepAliveRows(now: number) {
   const lastUse = sql`greatest(${cosmoSession.lastUsedAt}, ${cosmoSession.createdAt})`;
   const rows = await db
     .select({
-      id: cosmoSession.id,
-      userId: cosmoSession.userId,
-      cosmoAddress: cosmoSession.cosmoAddress,
-      objektsConsented: cosmoSession.objektsConsented,
-      cookieSealed: cosmoSession.cookieSealed,
-      syncCursor: cosmoSession.syncCursor,
-      lastError: cosmoSession.lastError,
-      syncRequestedAt: epochMs(cosmoSession.syncRequestedAt).mapWith((v) =>
-        v === null ? null : Number(v),
-      ),
-      nextSyncAt: epochMs(cosmoSession.nextSyncAt).mapWith(Number),
-      cookieExpiresAt: epochMs(cosmoSession.cookieExpiresAt).mapWith(Number),
+      ...sessionColumns,
       lastUsedAt: epochMs(cosmoSession.lastUsedAt).mapWith((v) => (v === null ? null : Number(v))),
       createdAt: epochMs(cosmoSession.createdAt).mapWith(Number),
     })

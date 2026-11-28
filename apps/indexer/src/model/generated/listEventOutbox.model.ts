@@ -34,4 +34,7 @@ export class ListEventOutbox {
     default: () => "now()",
   })
   createdAt!: Date;
+
+  @Column("int4", { nullable: true })
+  blockNumber!: number | null;
 }

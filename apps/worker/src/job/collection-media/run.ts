@@ -4,6 +4,7 @@ import { cosmoSession } from "@repo/db/schema";
 import { and, eq, sql } from "drizzle-orm";
 
 import { heartbeat, log } from "@/lib/log";
+import { epochMs } from "@/lib/media-db";
 import { type createRunBudget, spacingMs } from "@/lib/media-sync";
 
 export const mediaLog = log("collection-media");
@@ -87,3 +88,19 @@ export async function markDead(
     .returning({ id: cosmoSession.id });
   run.markedDead += marked.length;
 }
+
+/** The `cosmoSession` columns the due-session reads share, with timestamps as epoch milliseconds. */
+export const sessionColumns = {
+  id: cosmoSession.id,
+  userId: cosmoSession.userId,
+  cosmoAddress: cosmoSession.cosmoAddress,
+  objektsConsented: cosmoSession.objektsConsented,
+  cookieSealed: cosmoSession.cookieSealed,
+  syncCursor: cosmoSession.syncCursor,
+  lastError: cosmoSession.lastError,
+  syncRequestedAt: epochMs(cosmoSession.syncRequestedAt).mapWith((v) =>
+    v === null ? null : Number(v),
+  ),
+  nextSyncAt: epochMs(cosmoSession.nextSyncAt).mapWith(Number),
+  cookieExpiresAt: epochMs(cosmoSession.cookieExpiresAt).mapWith(Number),
+};

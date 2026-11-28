@@ -3,6 +3,8 @@
 
 import { HOUR_MS } from "@repo/api/lib/time";
 
+import { within } from "./within";
+
 export type Backoff = { until: number; minutes: number };
 
 /** The stored value, or null when it is missing or not `{until, minutes}` numbers. */
@@ -28,20 +30,6 @@ export type BackoffKv = {
 
 // the record outlives `until` so the next failing run doubles it, but a long quiet spell resets it
 const KEEP_AFTER_UNTIL_MS = 6 * HOUR_MS;
-
-async function within<T>(promise: Promise<T>, ms: number) {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    return await Promise.race([
-      promise,
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error(`no reply in ${ms}ms`)), ms);
-      }),
-    ]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 /**
  * The shared value wins while the store answers. A write the store missed stays in memory and is

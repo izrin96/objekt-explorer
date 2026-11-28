@@ -216,6 +216,7 @@ async function replayToken(tx: Tx, tokenId: string, metadata: CosmoObjektMetadat
         collectionId: slug,
         tokenId,
         timestamp: row.timestamp,
+        blockNumber: row.blockNumber,
       })),
     );
   }

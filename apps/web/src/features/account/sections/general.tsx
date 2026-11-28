@@ -5,6 +5,7 @@ import { useState } from "react";
 import * as z from "zod";
 
 import { PersonAvatar } from "@/components/shared/person-avatar";
+import { SwitchRow } from "@/components/shared/switch-row";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Form } from "@/components/ui/form";
@@ -13,8 +14,6 @@ import { toastManager } from "@/components/ui/toast";
 import { type FieldErrors, zodErrors } from "@/lib/form";
 import { orpc } from "@/lib/orpc";
 import { m } from "@/paraglide/messages";
-
-import { SwitchRow } from "./switch-row";
 
 function nameSchema() {
   return z.object({

@@ -2,11 +2,10 @@ import type { User } from "@repo/api/services/account/auth";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { SwitchRow } from "@/components/shared/switch-row";
 import { toastManager } from "@/components/ui/toast";
 import { orpc } from "@/lib/orpc";
 import { m } from "@/paraglide/messages";
-
-import { SwitchRow } from "./switch-row";
 
 type OfferRule = "onlyWantedOffers" | "allowCollectionAsks";
 // a column added after the session was read is unknown until then: its default stands in
