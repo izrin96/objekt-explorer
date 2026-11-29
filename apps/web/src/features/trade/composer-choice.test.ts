@@ -6,9 +6,8 @@ import { type PlanList, type PostPlan, planPost, startForPost } from "@repo/api/
 import {
   type Choice,
   choiceForKind,
-  otherSlot,
+  startedDrops,
   pairedPartner,
-  pickList,
   postInput,
   unpairedNames,
   withAlsoSwap,
@@ -119,92 +118,45 @@ describe("postInput", () => {
   });
 });
 
-describe("otherSlot", () => {
-  test("a have or sale list brings the want list, a want list the side its kind offers", () => {
-    expect(otherSlot("swap", "have")).toBe("want");
-    expect(otherSlot("sell", "sale")).toBe("want");
-    expect(otherSlot("swap", "want")).toBe("have");
-    expect(otherSlot("sell", "want")).toBe("sale");
-  });
-});
-
 describe("choiceForKind", () => {
   test("swap to buy drops the have", () => {
     const next = choiceForKind(choice({ have: "h2", want: "w2" }), "buy");
     expect(next).toMatchObject({ kind: "buy", have: null, want: "w2" });
   });
 
-  test("swap to sell drops the have and keeps the want", () => {
-    const next = choiceForKind(choice({ have: "h2", want: "w2" }), "sell");
+  test("swap to sell drops the have, and the want too while the sale takes no swaps", () => {
+    const next = choiceForKind(choice({ have: "h2", want: "w2", alsoPay: true }), "sell");
+    expect(next).toMatchObject({ kind: "sell", have: null, want: null, alsoPay: false });
+  });
+
+  test("swap to sell keeps the want once the sale takes swaps", () => {
+    const next = choiceForKind(choice({ have: "h2", want: "w2", alsoSwap: true }), "sell");
     expect(next).toMatchObject({ kind: "sell", have: null, want: "w2" });
   });
 
-  test("keeps alsoPay and alsoSwap, resets unpair", () => {
-    const next = choiceForKind(choice({ alsoPay: true, alsoSwap: true, unpair: true }), "sell");
+  test("keeps alsoPay and alsoSwap with a want, resets unpair", () => {
+    const next = choiceForKind(
+      choice({ want: "w2", alsoPay: true, alsoSwap: true, unpair: true }),
+      "sell",
+    );
     expect(next).toMatchObject({ alsoPay: true, alsoSwap: true, unpair: false });
   });
 });
 
-describe("pickList", () => {
-  test("a paired have on swap fills an empty want", () => {
-    const next = pickList(REPO, choice(), "swap", "have", "h1", null);
-    expect(next).toMatchObject({ have: "h1", want: "w1" });
+describe("startedDrops", () => {
+  test("swap with both sides to buy drops the have", () => {
+    const prev = choice({ have: "h2", want: "w2" });
+    expect(startedDrops(prev, choiceForKind(prev, "buy"))).toEqual(["have"]);
   });
 
-  test("it does not overwrite a want already picked", () => {
-    const next = pickList(REPO, choice({ want: "w2" }), "swap", "have", "h1", null);
-    expect(next).toMatchObject({ have: "h1", want: "w2" });
+  test("sell with swaps to also swap off drops the want", () => {
+    const prev = choice({ kind: "sell", sale: "s1", want: "w3", alsoSwap: true });
+    expect(startedDrops(prev, withAlsoSwap(prev, false))).toEqual(["want"]);
   });
 
-  test("buy fills nothing", () => {
-    const next = pickList(REPO, choice({ kind: "buy" }), "buy", "want", "w1", null);
-    expect(next).toMatchObject({ want: "w1", have: null, sale: null });
-  });
-
-  test("sell fills only with swaps", () => {
-    const off = pickList(REPO, choice({ kind: "sell" }), "sell", "sale", "s1", null);
-    expect(off).toMatchObject({ sale: "s1", want: null });
-    const on = pickList(REPO, choice({ kind: "sell", alsoSwap: true }), "sell", "sale", "s1", null);
-    expect(on).toMatchObject({ sale: "s1", want: "w3" });
-  });
-
-  test("a want whose partner is a sale list fills nothing on swap", () => {
-    const next = pickList(REPO, choice(), "swap", "want", "w4", null);
-    expect(next).toMatchObject({ want: "w4", have: null, sale: null });
-  });
-
-  test("a want whose partner is a sale list fills the sale on sell with swaps", () => {
-    const next = pickList(
-      REPO,
-      choice({ kind: "sell", alsoSwap: true }),
-      "sell",
-      "want",
-      "w4",
-      null,
-    );
-    expect(next).toMatchObject({ want: "w4", sale: "s2" });
-  });
-
-  test("a partner in another post fills nothing", () => {
-    const posted = REPO.map((l) => (l.id === 1 || l.id === 2 ? { ...l, discoverable: true } : l));
-    const next = pickList(posted, choice(), "swap", "want", "w1", null);
-    expect(next).toMatchObject({ want: "w1", have: null });
-  });
-
-  test("a partner in the post being edited is filled", () => {
-    const posted = REPO.map((l) => (l.id === 1 || l.id === 2 ? { ...l, discoverable: true } : l));
-    const next = pickList(posted, choice(), "swap", "want", "w1", "h1");
-    expect(next).toMatchObject({ want: "w1", have: "h1" });
-  });
-
-  test("clearing the want resets alsoPay", () => {
-    const next = pickList(REPO, choice({ want: "w2", alsoPay: true }), "swap", "want", null, null);
-    expect(next).toMatchObject({ want: null, alsoPay: false });
-  });
-
-  test("a pick resets unpair", () => {
-    const next = pickList(REPO, choice({ unpair: true }), "swap", "have", "h2", null);
-    expect(next.unpair).toBe(false);
+  test("a kind change with no slug drops nothing", () => {
+    const prev = choice();
+    expect(startedDrops(prev, choiceForKind(prev, "sell"))).toEqual([]);
   });
 });
 

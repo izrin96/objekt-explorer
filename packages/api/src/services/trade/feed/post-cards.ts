@@ -154,12 +154,12 @@ export async function fetchPostCards(
       const row = named?.rowOf(ref.listId);
       // the post only while the named list's side is on Trade
       const post = row && postsOf(row, named!.listById).find((p) => holds(p, ref.listId));
-      return post ? [{ key, postId: row.id, post }] : [];
+      return post ? [{ key, postId: row.id, number: row.number, post }] : [];
     }
     const row = rows?.rowById.get(ref.postId);
     const posts = row ? postsOf(row, rows!.listById) : [];
     const post = posts.find((p) => holds(p, ref.listId)) ?? posts[0];
-    return row && post ? [{ key, postId: row.id, post }] : [];
+    return row && post ? [{ key, postId: row.id, number: row.number, post }] : [];
   });
   if (found.length === 0) return result;
 
@@ -206,7 +206,7 @@ export async function fetchPostCards(
     return { slugs: items.map((item) => item.slug), more, copyCount };
   };
 
-  for (const { key, postId, post } of found) {
+  for (const { key, postId, number, post } of found) {
     const account = accountOf.get(post.anchor.userId);
     if (!account) continue;
     // a sale list never pairs with a want list, so a sale post's price stands where Wants would
@@ -215,6 +215,7 @@ export async function fetchPostCards(
     result.set(key, {
       postId,
       post: {
+        number,
         tag: post.tag,
         tags: post.tags,
         owner: {

@@ -43,18 +43,15 @@ describe("lineDetail", () => {
 });
 
 describe("lineHint", () => {
-  test("a pair off Trade names the post it comes back as", () => {
+  test("a list in no post says to copy it into one, whatever its pair or type", () => {
     const off = (other: PlanList["listType"]) =>
       ({ state: "paired_off", partner: partner(other) }) as const;
-    expect(lineHint(off("want"), "have")).toBe("paired_off_swap");
-    expect(lineHint(off("have"), "want")).toBe("paired_off_swap");
-    expect(lineHint(off("want"), "sale")).toBe("paired_off_sell");
-    expect(lineHint(off("sale"), "want")).toBe("paired_off_sell");
+    expect(lineHint(off("want"))).toBe("copy");
+    expect(lineHint(off("sale"))).toBe("copy");
+    expect(lineHint({ state: "off" })).toBe("copy");
   });
 
-  test("a list in no post", () => {
-    expect(lineHint({ state: "off" }, "want")).toBe("not_on");
-    expect(lineHint({ state: "off" }, "sale")).toBe("not_on_sale");
-    expect(lineHint({ state: "needs_profile" }, "sale")).toBe("needs_profile");
+  test("a list with no profile keeps its own hint", () => {
+    expect(lineHint({ state: "needs_profile" })).toBe("needs_profile");
   });
 });

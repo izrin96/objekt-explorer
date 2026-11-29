@@ -8,11 +8,13 @@ import {
   PencilSimpleIcon,
   PlusIcon,
   ShareNetworkIcon,
+  TrashIcon,
 } from "@phosphor-icons/react";
 import type { Outputs } from "@repo/api";
+import { postLabel } from "@repo/api/schemas/trade-post";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useHydrated } from "@tanstack/react-router";
-import { type ReactNode, useId, useRef } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,17 +28,21 @@ import { m } from "@/paraglide/messages";
 import { useSettings } from "@/stores/settings";
 
 import { useBumpPost, useCopyTradeLink, useTakeDownPost } from "./actions";
+import { useOpenComposer } from "./composer/use-open-composer";
 import { CopyLinkItem, ReasonItem } from "./copy-link-item";
+import { DeletePostDialog } from "./delete-post-dialog";
 import { summarizePosts } from "./my-posts-summary";
 import { KIND_LABEL } from "./post-kind-text";
 import { postTime } from "./post-time";
-import { myPostsOptions } from "./queries";
+import { myDraftsOptions, myPostsOptions } from "./queries";
 
 type MyPostsProps = { onNew: () => void; onEdit: (slug: string) => void };
 
 /** The viewer's posts on Browse, one row each, with New post in the header. */
 export function MyPosts({ onNew, onEdit }: MyPostsProps) {
   const query = useQuery(myPostsOptions());
+  // a failed read leaves the section out: Your posts still stands without it
+  const drafts = useQuery(myDraftsOptions()).data ?? [];
   const bump = useBumpPost();
   const copyLink = useCopyTradeLink();
   // one reason toast at a time, however often the button is pressed
@@ -64,23 +70,26 @@ export function MyPosts({ onNew, onEdit }: MyPostsProps) {
   const posts = query.data;
   if (posts.length === 0) {
     return (
-      <section
-        aria-labelledby="my-posts-title"
-        className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed px-4 py-3"
-      >
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <h2 id="my-posts-title" className="text-sm font-medium">
-            {m.trade_my_posts_empty_title()}
-          </h2>
-          <p className="text-muted-foreground text-sm text-pretty">
-            {m.trade_my_posts_empty_hint()}
-          </p>
-        </div>
-        <Button size="sm" onClick={onNew}>
-          <PlusIcon />
-          {m.trade_new_post()}
-        </Button>
-      </section>
+      <div className="flex flex-col gap-3">
+        <section
+          aria-labelledby="my-posts-title"
+          className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed px-4 py-3"
+        >
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <h2 id="my-posts-title" className="text-sm font-medium">
+              {m.trade_my_posts_empty_title()}
+            </h2>
+            <p className="text-muted-foreground text-sm text-pretty">
+              {m.trade_my_posts_empty_hint()}
+            </p>
+          </div>
+          <Button size="sm" onClick={onNew}>
+            <PlusIcon />
+            {m.trade_new_post()}
+          </Button>
+        </section>
+        <NotOnTrade items={drafts} />
+      </div>
     );
   }
   const summary = summarizePosts(posts);
@@ -98,7 +107,7 @@ export function MyPosts({ onNew, onEdit }: MyPostsProps) {
   const open = hydrated ? (saved ?? summary.shownByDefault) : summary.shownByDefault;
 
   return (
-    <section aria-labelledby="my-posts-title">
+    <section aria-labelledby="my-posts-title" className="flex flex-col gap-3">
       <Collapsible
         open={open}
         onOpenChange={(next) => setSettings({ myPostsShown: next })}
@@ -196,6 +205,7 @@ export function MyPosts({ onNew, onEdit }: MyPostsProps) {
           </ul>
         </CollapsiblePanel>
       </Collapsible>
+      <NotOnTrade items={drafts} />
     </section>
   );
 }
@@ -250,6 +260,9 @@ function MyPostRow({
   onCopy: () => void;
 }) {
   const takeDown = useTakeDownPost();
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  // a post made without lists has no list pages to link to, and can be deleted whole
+  const postOwn = post.lists.every((list) => list.postOnly);
   const { changed, time } = postTime(post);
   const when = relativeTime(new Date(time).getTime(), now);
   const details = [
@@ -265,21 +278,24 @@ function MyPostRow({
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
           <TagBadges tags={post.tags} />
           <span className="font-medium">{KIND_LABEL[post.kind]()}</span>
-          {post.lists.map((list) => (
-            <span key={list.slug} className="flex min-w-0 items-center gap-1.5">
-              <span aria-hidden className="text-muted-foreground">
-                ·
+          <span className="font-mono">{postLabel(post.number)}</span>
+          {post.lists
+            .filter((list) => !list.postOnly)
+            .map((list) => (
+              <span key={list.slug} className="flex min-w-0 items-center gap-1.5">
+                <span aria-hidden className="text-muted-foreground">
+                  ·
+                </span>
+                <span className="text-muted-foreground">{ROLE_LABEL[list.role]()}</span>
+                <Link
+                  to="/list/$slug"
+                  params={{ slug: list.slug }}
+                  className="min-w-0 font-medium break-words underline-offset-2 hover:underline"
+                >
+                  {list.name}
+                </Link>
               </span>
-              <span className="text-muted-foreground">{ROLE_LABEL[list.role]()}</span>
-              <Link
-                to="/list/$slug"
-                params={{ slug: list.slug }}
-                className="min-w-0 font-medium break-words underline-offset-2 hover:underline"
-              >
-                {list.name}
-              </Link>
-            </span>
-          ))}
+            ))}
           {post.listed ? (
             <Badge variant="secondary" size="sm">
               {m.trade_post_listed()}
@@ -333,8 +349,91 @@ function MyPostRow({
             <ArrowFatLineDownIcon />
             {m.trade_take_off()}
           </MenuItem>
+          {postOwn ? (
+            <MenuItem variant="destructive" onClick={() => setDeleteOpen(true)}>
+              <TrashIcon />
+              {m.trade_delete_post()}
+            </MenuItem>
+          ) : null}
         </MenuPopup>
       </Menu>
+      {postOwn ? (
+        <DeletePostDialog slug={post.slug} open={deleteOpen} onOpenChange={setDeleteOpen} />
+      ) : null}
+    </li>
+  );
+}
+
+type NotPosted = Outputs["trade"]["myDrafts"][number];
+
+/** What a side of a post not on Trade holds: "Has 3", "Wants 2 · Rules 1". */
+function sideText(side: NotPosted["sides"][number]) {
+  const count = formatCount(side.count);
+  if (side.role === "have") return m.trade_my_posts_side_have({ count });
+  if (side.role === "sale") return m.trade_my_posts_side_sale({ count });
+  return [
+    side.rules === 0 || side.count > 0 ? m.trade_my_posts_side_want({ count }) : null,
+    side.rules > 0 ? m.trade_my_posts_side_rules({ count: formatCount(side.rules) }) : null,
+  ]
+    .filter((part) => part !== null)
+    .join(" · ");
+}
+
+/** Drafts, and new posts taken off Trade, under Your posts: each continues in the composer. */
+function NotOnTrade({ items }: { items: NotPosted[] }) {
+  if (items.length === 0) return null;
+  return (
+    <section aria-labelledby="my-drafts-title" className="bg-card rounded-lg border">
+      <h2 id="my-drafts-title" className="text-muted-foreground px-4 py-2.5 text-sm font-medium">
+        {m.trade_my_posts_not_on_trade()}
+      </h2>
+      <ul className="flex flex-col divide-y border-t">
+        {items.map((item) => (
+          <NotPostedRow key={item.key} item={item} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function NotPostedRow({ item }: { item: NotPosted }) {
+  const openComposer = useOpenComposer();
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const posted = item.number !== null;
+  const slug = item.sides[0]!.slug;
+  return (
+    <li className="flex items-start justify-between gap-3 px-4 py-3">
+      <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+          <span className="font-medium">{KIND_LABEL[item.start.kind]()}</span>
+          {posted ? <span className="font-mono">{postLabel(item.number!)}</span> : null}
+          <Badge variant="outline" size="sm">
+            {posted ? m.trade_line_off() : m.trade_my_posts_not_posted()}
+          </Badge>
+        </div>
+        <p className="text-muted-foreground text-xs text-pretty">
+          {item.sides.map(sideText).join(" · ")}
+        </p>
+      </div>
+      <div className="flex shrink-0 items-center gap-1">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => openComposer({ ...item.start, replaces: null })}
+        >
+          {posted ? m.trade_my_posts_post_again() : m.trade_my_posts_continue()}
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={m.trade_delete_post()}
+          title={m.trade_delete_post()}
+          onClick={() => setDeleteOpen(true)}
+        >
+          <TrashIcon />
+        </Button>
+      </div>
+      <DeletePostDialog slug={slug} open={deleteOpen} onOpenChange={setDeleteOpen} />
     </li>
   );
 }

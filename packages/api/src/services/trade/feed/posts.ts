@@ -180,6 +180,7 @@ export async function loadPosts(ctx: LoadContext, rows: FeedRow[], need: number)
 
       posts.push({
         id: post.anchor.postId,
+        number: rowById.get(post.anchor.postId)!.number,
         tags: post.tags,
         narrowed,
         hidden: row.hidden,

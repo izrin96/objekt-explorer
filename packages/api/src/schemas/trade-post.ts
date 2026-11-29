@@ -170,6 +170,8 @@ export type PlanList = OpenToFlags &
     name: string;
     discoverable: boolean;
     isProfileBind: boolean;
+    /** a list the composer made for a post's side */
+    postOnly?: boolean;
   };
 
 export const membersOf = <L>(post: PostGroup<L>) =>
@@ -499,4 +501,12 @@ export function postLabel(n: number): string {
   if (!Number.isSafeInteger(n) || n < 1)
     throw new RangeError(`post number ${n} is not a positive integer`);
   return `#P-${String(n).padStart(3, "0")}`;
+}
+
+/**
+ * True when a side's list is named by its post's label: a post-only side, which has no list name
+ * of its own (design.md 6f of `trade-entries`). A shelf list its owner named the same reads as one.
+ */
+export function namedByLabel(name: string, number: number): boolean {
+  return name === postLabel(number);
 }

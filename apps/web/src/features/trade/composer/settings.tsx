@@ -1,31 +1,12 @@
-import { CopyIcon, PlusIcon } from "@phosphor-icons/react";
-import {
-  type PlanList,
-  type PostKind,
-  type PostPlan,
-  POST_KINDS,
-  keepsPair,
-  partnerOf,
-  rowBlock,
-} from "@repo/api/schemas/trade-post";
-import { Link } from "@tanstack/react-router";
-import { type Dispatch, type SetStateAction, useId, useRef, useState } from "react";
+import type { PlanList, PostKind, PostPlan } from "@repo/api/schemas/trade-post";
+import { POST_KINDS } from "@repo/api/schemas/trade-post";
+import { useId } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioPrimitive } from "@/components/ui/radio-group";
-import {
-  Select,
-  SelectItem,
-  SelectPopup,
-  SelectSeparator,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { CreateListDialog } from "@/features/list/create-list-dialog";
-import { EMPTY_DRAFT, NONE, isBindable } from "@/features/list/list-draft";
+import { Textarea } from "@/components/ui/textarea";
 import { TagBadge } from "@/features/list/tag-label";
-import { useShelfLists, useUserProfiles } from "@/features/user/hooks";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
@@ -33,99 +14,62 @@ import {
   type Choice,
   type PostInput,
   choiceForKind,
-  otherSlot,
   pairedPartner,
-  pickList,
   withAlsoSwap,
 } from "../composer-choice";
 import { OptionCheck, UnpairPrompt, UnpairedNote } from "../composer-lists";
-import {
-  KIND_DESC,
-  KIND_LABEL,
-  KIND_TAG,
-  rowNote,
-  SLOT_HEADING,
-  type Slot,
-} from "../post-kind-text";
-import { ComposerCopyDialog } from "./copy-list-dialog";
+import { KIND_DESC, KIND_LABEL, KIND_TAG, type Slot } from "../post-kind-text";
+import { type SideDraft, type SideDrafts } from "./side-draft";
+import { SideSettings } from "./side-settings";
 
-/** What the post is for, its lists and its options. Post sits apart, in `PostButton`. */
+/** What the post is for, its sides' settings and its options. Post sits apart, in `PostButton`. */
 export function ComposerSettings({
   lists,
   choice,
-  setChoice,
+  onChoice,
   request,
   plan,
-  replaces,
+  drafts,
+  onDraft,
+  description,
+  onDescription,
   className,
 }: {
   lists: PlanList[];
   choice: Choice;
-  setChoice: Dispatch<SetStateAction<Choice>>;
+  /** a change of kind or Also swap can drop a started side, so the page decides what it costs */
+  onChoice: (next: Choice) => void;
   /** null until a kind is picked */
   request: PostInput | null;
   plan: PostPlan | null;
-  replaces: string | null;
+  drafts: SideDrafts;
+  onDraft: (role: Slot, patch: Partial<SideDraft>) => void;
+  /** null where the post has none to edit: an existing post keeps its lists' own */
+  description: string | null;
+  onDescription: (text: string) => void;
   className?: string;
 }) {
   const kind = choice.kind;
-  const pick = (slot: Slot, slug: string | null) => {
-    if (kind) setChoice((prev) => pickList(lists, prev, kind, slot, slug, replaces));
-  };
-  const hasProfile = useUserProfiles().length > 0;
-  const hasLists = useShelfLists().length > 0;
-  // the slot outlives a close, so the dialog keeps its type while it animates out
-  const [newList, setNewList] = useState<{ slot: Slot; open: boolean }>({
-    slot: "have",
-    open: false,
-  });
-  const closeNewList = () => setNewList((prev) => ({ ...prev, open: false }));
-  // the item that opened the dialog is gone with its popup, so focus goes back to the dropdown
-  const newListOpener = useRef<HTMLElement | null>(null);
-  const [copyList, setCopyList] = useState<{ slot: Slot; open: boolean }>({
-    slot: "have",
-    open: false,
-  });
-  const copyListOpener = useRef<HTMLElement | null>(null);
-
   const side = (slot: Slot) => {
-    if (!kind || !plan) return null;
-    const partner = pairedPartner(plan, choice[slot], lists);
-    const otherPicked = keepsPair(kind, choice.alsoSwap) && choice[otherSlot(kind, slot)] !== null;
+    if (!kind) return null;
+    const slug = choice[slot];
+    const partner = plan ? pairedPartner(plan, slug, lists) : null;
     return (
-      <ListSelect
-        key={slot}
-        slot={slot}
-        kind={kind}
-        optional={kind === "swap" || slot === "want"}
-        lists={lists}
-        value={choice[slot]}
-        otherPicked={otherPicked}
-        replaces={replaces}
-        needsProfile={slot !== "want" && !hasProfile}
-        onNew={(trigger) => {
-          newListOpener.current = trigger;
-          setNewList({ slot, open: true });
-        }}
-        onCopy={
-          hasLists
-            ? (trigger) => {
-                copyListOpener.current = trigger;
-                setCopyList({ slot, open: true });
-              }
-            : null
-        }
-        prompt={
-          partner !== null
-            ? {
-                partner,
-                onUnpair: () => setChoice((prev) => ({ ...prev, unpair: true })),
-                onPickAnother: () => pick(slot, null),
-              }
-            : null
-        }
-        onPick={(slug) => pick(slot, slug)}
-      />
+      <div key={slot} className="flex min-w-0 flex-col gap-3">
+        <SideSettings
+          role={slot}
+          slug={slug}
+          list={lists.find((list) => list.slug === slug)}
+          draft={drafts[slot]}
+          onDraft={(patch) => onDraft(slot, patch)}
+        />
+        {partner !== null ? (
+          <UnpairPrompt
+            kind={kind}
+            prompt={{ partner, onUnpair: () => onChoice({ ...choice, unpair: true }) }}
+          />
+        ) : null}
+      </div>
     );
   };
 
@@ -139,16 +83,13 @@ export function ComposerSettings({
       }
       checked={request.alsoPay}
       disabled={choice.want === null}
-      onChange={(alsoPay) => setChoice((prev) => ({ ...prev, alsoPay }))}
+      onChange={(alsoPay) => onChoice({ ...choice, alsoPay })}
     />
   ) : null;
 
   return (
     <div className={cn("flex min-w-0 flex-col gap-5", className)}>
-      <KindSegment
-        kind={kind}
-        onChange={(next) => setChoice((prev) => choiceForKind(prev, next))}
-      />
+      <KindSegment kind={kind} onChange={(next) => onChoice(choiceForKind(choice, next))} />
       {kind === "swap" ? (
         <>
           {side("have")}
@@ -170,7 +111,7 @@ export function ComposerSettings({
             }
             checked={choice.alsoSwap}
             disabled={false}
-            onChange={(alsoSwap) => setChoice((prev) => withAlsoSwap(prev, alsoSwap))}
+            onChange={(alsoSwap) => onChoice(withAlsoSwap(choice, alsoSwap))}
           />
           {/* what the seller would swap for, once the sale list takes swaps */}
           {choice.alsoSwap ? (
@@ -184,29 +125,35 @@ export function ComposerSettings({
         side("want")
       ) : null}
       {plan?.ok && request ? <UnpairedNote lists={lists} plan={plan} picked={request} /> : null}
-      <CreateListDialog
-        open={newList.open}
-        onOpenChange={(open) => {
-          if (!open) closeNewList();
-        }}
-        initial={{
-          ...EMPTY_DRAFT,
-          listType: newList.slot,
-          isProfileBind: isBindable(newList.slot),
-        }}
-        lockType
-        onCreated={(slug) => pick(newList.slot, slug)}
-        finalFocus={newListOpener}
+      {kind !== null && description !== null ? (
+        <DescriptionField value={description} onChange={onDescription} />
+      ) : null}
+    </div>
+  );
+}
+
+function DescriptionField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (text: string) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <Label htmlFor={id}>{m.trade_composer_description_label()}</Label>
+      <Textarea
+        id={id}
+        rows={3}
+        maxLength={5000}
+        aria-describedby={`${id}-hint`}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
       />
-      <ComposerCopyDialog
-        slot={copyList.slot}
-        open={copyList.open}
-        onOpenChange={(open) => {
-          if (!open) setCopyList((prev) => ({ ...prev, open: false }));
-        }}
-        onCreated={(slug) => pick(copyList.slot, slug)}
-        finalFocus={copyListOpener}
-      />
+      <p id={`${id}-hint`} className="text-muted-foreground text-xs text-pretty">
+        {m.trade_composer_description_hint()}
+      </p>
     </div>
   );
 }
@@ -253,160 +200,6 @@ function KindSegment({
       <p id={`${id}-desc`} className="text-muted-foreground min-h-8 text-xs text-pretty">
         {kind ? KIND_DESC[kind]() : m.trade_composer_kind_prompt()}
       </p>
-    </div>
-  );
-}
-
-type Prompt = { partner: string; onUnpair: () => void; onPickAnother: () => void };
-
-/** the dropdown's last items, beside `NONE` */
-const NEW = "__new__";
-const COPY = "__copy__";
-
-const NEW_LIST_LABEL: Record<Slot, () => string> = {
-  have: m.trade_composer_new_list_have,
-  sale: m.trade_composer_new_list_sale,
-  want: m.trade_composer_new_list_want,
-};
-
-/** One side's list as a dropdown: a list the post can't take stays in it, disabled, with why. */
-function ListSelect({
-  slot,
-  kind,
-  optional,
-  lists,
-  value,
-  otherPicked,
-  replaces,
-  needsProfile,
-  onNew,
-  onCopy,
-  prompt,
-  onPick,
-}: {
-  slot: Slot;
-  kind: PostKind;
-  /** a Swap post may leave either side out, and a Sell post its want list */
-  optional: boolean;
-  lists: PlanList[];
-  value: string | null;
-  /** the other side is picked, so a list no longer brings its partner along */
-  otherPicked: boolean;
-  replaces: string | null;
-  /** a have or sale list can't be made without a linked Cosmo profile */
-  needsProfile: boolean;
-  onNew: (trigger: HTMLElement | null) => void;
-  /** null hides Copy a list…, for a viewer with no list to copy */
-  onCopy: ((trigger: HTMLElement | null) => void) | null;
-  prompt: Prompt | null;
-  onPick: (slug: string | null) => void;
-}) {
-  const id = useId();
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const typed = useRef(false);
-  const candidates = lists.filter((list) => list.listType === slot);
-  const rows = candidates.map((list) => {
-    const block = rowBlock(lists, list, kind, replaces, otherPicked);
-    return { list, block, note: rowNote(block, partnerOf(lists, list)?.name ?? null) };
-  });
-  const picked = rows.find((row) => row.list.slug === value);
-  const showPrompt = prompt !== null && picked !== undefined;
-  const note = showPrompt ? null : (picked?.note ?? null);
-  const describedBy =
-    [
-      showPrompt ? `${id}-prompt` : note ? `${id}-note` : null,
-      needsProfile ? `${id}-profile` : null,
-    ]
-      .filter((part) => part !== null)
-      .join(" ") || undefined;
-
-  return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <Label htmlFor={id}>{SLOT_HEADING[slot]()}</Label>
-      <Select
-        value={value ?? NONE}
-        onValueChange={(next: string | null, details) => {
-          // typing on the closed trigger and Base UI's reset of a value it holds no item for yet
-          // (a list just made and picked, until the refetched lists render) both report "none";
-          // only typing comes from a key, so the reset is the one skipped; typing picks lists only,
-          // never the items that open a dialog
-          if (details.reason === "none" && (!typed.current || next === NEW || next === COPY)) {
-            return;
-          }
-          // New list and Copy a list open their dialog and leave the pick as it is
-          if (next === NEW) onNew(triggerRef.current);
-          else if (next === COPY) onCopy?.(triggerRef.current);
-          else onPick(next === null || next === NONE ? null : next);
-        }}
-      >
-        <SelectTrigger
-          ref={triggerRef}
-          id={id}
-          className="min-w-0"
-          aria-describedby={describedBy}
-          onKeyDownCapture={() => {
-            typed.current = true;
-            // a timeout, not a microtask: one runs between React's capture and bubble listeners
-            setTimeout(() => {
-              typed.current = false;
-            }, 0);
-          }}
-        >
-          <SelectValue>
-            {(next: string) =>
-              next === NONE
-                ? optional
-                  ? m.trade_composer_no_list()
-                  : m.trade_composer_side_pick()
-                : (picked?.list.name ?? next)
-            }
-          </SelectValue>
-        </SelectTrigger>
-        <SelectPopup>
-          {optional ? <SelectItem value={NONE}>{m.trade_composer_no_list()}</SelectItem> : null}
-          {rows.map(({ list, block, note: rowText }) => (
-            <SelectItem key={list.id} value={list.slug} label={list.name} disabled={block !== null}>
-              <span className="flex min-w-0 flex-col">
-                <span className="break-words">{list.name}</span>
-                {rowText ? (
-                  <span className="text-muted-foreground text-xs text-pretty">{rowText}</span>
-                ) : null}
-              </span>
-            </SelectItem>
-          ))}
-          {optional || rows.length > 0 ? <SelectSeparator /> : null}
-          <SelectItem value={NEW} disabled={needsProfile}>
-            <span className="flex min-w-0 items-center gap-1.5">
-              <PlusIcon aria-hidden />
-              {NEW_LIST_LABEL[slot]()}
-            </span>
-          </SelectItem>
-          {onCopy ? (
-            <SelectItem value={COPY} disabled={needsProfile}>
-              <span className="flex min-w-0 items-center gap-1.5">
-                <CopyIcon aria-hidden />
-                {m.trade_composer_copy_list()}
-              </span>
-            </SelectItem>
-          ) : null}
-        </SelectPopup>
-      </Select>
-      {needsProfile ? (
-        <p id={`${id}-profile`} className="text-muted-foreground text-xs text-pretty">
-          {slot === "sale"
-            ? m.trade_composer_sale_needs_profile()
-            : m.trade_composer_have_needs_profile()}{" "}
-          <Link to="/account/profiles" className="text-foreground underline underline-offset-2">
-            {m.link_link_cosmo()}
-          </Link>
-        </p>
-      ) : null}
-      {note ? (
-        <p id={`${id}-note`} className="text-muted-foreground text-xs text-pretty">
-          {note}
-        </p>
-      ) : null}
-      {showPrompt ? <UnpairPrompt id={`${id}-prompt`} kind={kind} prompt={prompt} /> : null}
     </div>
   );
 }

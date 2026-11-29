@@ -179,7 +179,7 @@ export const listEntriesInputSchema = listExportInputSchema.extend({
 });
 
 // the server's cleanup is the one that counts: an old tab or an API caller sends whatever it likes
-const listDescriptionSchema = z
+export const listDescriptionSchema = z
   .string()
   .max(5000)
   .nullable()
@@ -217,6 +217,13 @@ const copyCountsSchema = z.object({
   carried: z.number(),
   leftOut: z.number(),
   unit: z.enum(["collections", "copies"]),
+});
+
+/** Adds a list's entries to another of the caller's lists; the target's settings stay. */
+export const copyIntoInputSchema = z.object({ slug: z.string(), sourceSlug: z.string() });
+export const copyIntoOutputSchema = copyCountsSchema.extend({
+  /** entries the target already held, left out */
+  skipped: z.number(),
 });
 
 export const copyPreviewOutputSchema = copyCountsSchema;
@@ -336,4 +343,5 @@ export const LIST_REFUSALS = [
   "list_rule_limit",
   "list_ratio_list_type",
   "list_ratio_entry",
+  "list_copy_same",
 ] as const;

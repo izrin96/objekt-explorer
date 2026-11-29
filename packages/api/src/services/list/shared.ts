@@ -18,6 +18,11 @@ import { personBumpSql } from "../../lib/trade-sql";
 import type { ListType } from "../../schemas/list";
 import type { PlanList } from "../../schemas/trade-post";
 import { versionCounter } from "../moderation/safety-cache";
+import { refuseOverUserLimit } from "../redis";
+
+/** `list.create`, `list.copy`, `list.copyInto` and `trade.startSide` share one budget; each one inserts a list or its rows. */
+export const limitListWrites = (userId: string) =>
+  refuseOverUserLimit("list-create", userId, 30, 3600);
 
 const bumpCutoff = sql`now() - make_interval(hours => ${BUMP_COOLDOWN_HOURS})`;
 
@@ -60,6 +65,7 @@ export async function lockTradeLists(tx: Tx, userId: string): Promise<LockedList
       matchSale: lists.matchSale,
       matchHave: lists.matchHave,
       takesSwaps: lists.takesSwaps,
+      postOnly: lists.postOnly,
     })
     .from(lists)
     .where(and(eq(lists.userId, userId), inArray(lists.listType, ["have", "want", "sale"])))

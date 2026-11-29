@@ -7,7 +7,7 @@ import { isClientError } from "@/lib/orpc-error";
 
 import { type FeedSearch, oldPersonLink, type Surface, toBrowseInput } from "./browse-search";
 import { tradeListsOf } from "./compare-rule";
-import { peopleOptions, myPostsOptions, tradePersonOptions } from "./queries";
+import { myDraftsOptions, myPostsOptions, peopleOptions, tradePersonOptions } from "./queries";
 
 /**
  * The loader of both Trade surfaces, so the loader and `BrowseView` build the same query key.
@@ -44,7 +44,11 @@ export async function loadBrowse({
     user && surface === "browse"
       ? queryClient.query({ ...myPostsOptions(), staleTime: "static" }).catch(noop)
       : undefined;
-  await Promise.all([feed, mine]);
+  const drafts =
+    user && surface === "browse"
+      ? queryClient.query({ ...myDraftsOptions(), staleTime: "static" }).catch(noop)
+      : undefined;
+  await Promise.all([feed, mine, drafts]);
 }
 
 /** The one-person read a person or post page draws; the visitor's artist selection is ignored. */

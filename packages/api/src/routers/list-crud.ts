@@ -2,6 +2,8 @@ import { refuse } from "../lib/refuse";
 import { authed, pub } from "../orpc";
 import { documented } from "../schemas/common/documented";
 import {
+  copyIntoInputSchema,
+  copyIntoOutputSchema,
   copyListInputSchema,
   copyListOutputSchema,
   copyPreviewInputSchema,
@@ -13,15 +15,12 @@ import {
   slugPreviewInputSchema,
   slugPreviewOutputSchema,
 } from "../schemas/list";
-import { planCopy, writeCopy } from "../services/list/copy";
+import { planCopy, planCopyInto, writeCopy, writeCopyInto } from "../services/list/copy";
 import { createList, generateProfileSlug, prepareList } from "../services/list/create";
 import { deleteList, editList } from "../services/list/edit";
-import { fetchList, findOwnedList } from "../services/list/read";
-import { touchList } from "../services/list/shared";
+import { fetchList, findHeldList, findOwnedList } from "../services/list/read";
+import { limitListWrites, touchList } from "../services/list/shared";
 import { refuseOverUserLimit } from "../services/redis";
-
-/** `list.create` and `list.copy` share one budget; each one inserts a list and its rows. */
-const limitListWrites = (userId: string) => refuseOverUserLimit("list-create", userId, 30, 3600);
 
 export const listCrud = {
   find: authed
@@ -100,6 +99,58 @@ export const listCrud = {
         const source = await findOwnedList(sourceSlug, user.id);
         const { carried, leftOut, unit } = await planCopy(source, target, user.id);
         return { carried, leftOut, unit };
+      },
+    ),
+
+  copyInto: authed
+    .input(copyIntoInputSchema)
+    .output(copyIntoOutputSchema)
+    .handler(
+      async ({
+        input: { slug, sourceSlug },
+        context: {
+          session: { user },
+        },
+      }) => {
+        if (slug === sourceSlug) {
+          refuse("BAD_REQUEST", "list_copy_same", "A list can't be copied into itself");
+        }
+        await limitListWrites(user.id);
+        // allSettled keeps the target's refusal ahead of the source's
+        const [target, source] = await Promise.allSettled([
+          findHeldList(slug, user.id),
+          findOwnedList(sourceSlug, user.id),
+        ]);
+        if (target.status === "rejected") throw target.reason;
+        if (source.status === "rejected") throw source.reason;
+        const { rows, ...counts } = await planCopyInto(target.value, source.value, user.id);
+        await writeCopyInto(target.value, source.value, rows);
+        await touchList([target.value.id]);
+        return counts;
+      },
+    ),
+
+  copyIntoPreview: authed
+    .input(copyIntoInputSchema)
+    .output(copyIntoOutputSchema)
+    .handler(
+      async ({
+        input: { slug, sourceSlug },
+        context: {
+          session: { user },
+        },
+      }) => {
+        if (slug === sourceSlug) {
+          refuse("BAD_REQUEST", "list_copy_same", "A list can't be copied into itself");
+        }
+        const [target, source] = await Promise.allSettled([
+          findHeldList(slug, user.id),
+          findOwnedList(sourceSlug, user.id),
+        ]);
+        if (target.status === "rejected") throw target.reason;
+        if (source.status === "rejected") throw source.reason;
+        const { rows: _rows, ...counts } = await planCopyInto(target.value, source.value, user.id);
+        return counts;
       },
     ),
 

@@ -1,8 +1,8 @@
-import type { PublicList } from "@repo/api/schemas/list";
+import type { OwnList } from "@repo/api/schemas/list";
 import type { PlanList } from "@repo/api/schemas/trade-post";
 
 /** A list of the viewer's own as the post rules read it; a want list from before Open to is open to both. */
-export function toPlanList(list: PublicList): PlanList {
+export function toPlanList(list: OwnList): PlanList {
   return {
     id: list.id,
     slug: list.slug,
@@ -14,5 +14,6 @@ export function toPlanList(list: PublicList): PlanList {
     matchSale: list.matchSale ?? true,
     matchHave: list.matchHave ?? true,
     takesSwaps: list.takesSwaps ?? false,
+    postOnly: list.postOnly ?? false,
   };
 }

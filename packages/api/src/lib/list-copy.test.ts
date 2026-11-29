@@ -1,6 +1,14 @@
 import { describe, expect, test } from "bun:test";
 
-import { type CopySourceEntry, buildCopyRows, type OwnedCopy } from "./list-copy";
+import type { ListRuleDef } from "../schemas/list-rule";
+import {
+  type CopyRow,
+  type CopySourceEntry,
+  buildCopyRows,
+  type OwnedCopy,
+  rulesNotHeld,
+  withoutHeld,
+} from "./list-copy";
 
 const entry = (
   slug: string | null,
@@ -146,5 +154,80 @@ describe("buildCopyRows", () => {
         expect(out.rows.every((r) => r.ratio === null)).toBe(true);
       }
     });
+  });
+});
+
+describe("withoutHeld", () => {
+  const row = (collectionSlug: string, objektId: string | null = null): CopyRow => ({
+    collectionSlug,
+    objektId,
+    price: null,
+    isQyop: false,
+    note: null,
+    ratio: null,
+  });
+
+  test("skips a copy the target holds", () => {
+    const result = withoutHeld(
+      [row("a", "1"), row("a", "2")],
+      [{ collectionSlug: "a", objektId: "1" }],
+    );
+    expect(result.rows).toEqual([row("a", "2")]);
+    expect(result.skipped).toBe(1);
+  });
+
+  test("skips a collection the target holds by collection", () => {
+    const result = withoutHeld([row("a")], [{ collectionSlug: "a", objektId: null }]);
+    expect(result).toEqual({ rows: [], skipped: 1 });
+  });
+
+  test("keeps a collection the target holds only as a copy", () => {
+    const result = withoutHeld([row("a")], [{ collectionSlug: "a", objektId: "1" }]);
+    expect(result).toEqual({ rows: [row("a")], skipped: 0 });
+  });
+
+  test("keeps the input's order", () => {
+    const result = withoutHeld(
+      [row("c"), row("b"), row("a")],
+      [{ collectionSlug: "b", objektId: null }],
+    );
+    expect(result.rows.map((r) => r.collectionSlug)).toEqual(["c", "a"]);
+  });
+
+  test("keeps everything when nothing is held", () => {
+    const rows = [row("a"), row("b", "9")];
+    expect(withoutHeld(rows, [])).toEqual({ rows, skipped: 0 });
+  });
+});
+
+describe("rulesNotHeld", () => {
+  const rule = (collectionNo: string, extra: Partial<ListRuleDef> = {}): ListRuleDef => ({
+    kind: "collection",
+    artist: "artms",
+    season: "Atom01",
+    collectionNo,
+    class: null,
+    editions: [],
+    members: [],
+    prio: [],
+    skipOwned: true,
+    ...extra,
+  });
+
+  test("skips a rule whose definition the target holds", () => {
+    expect(rulesNotHeld([rule("101"), rule("102")], [rule("101")])).toEqual([rule("102")]);
+  });
+
+  test("copying the same rules twice adds them once", () => {
+    const first = rulesNotHeld([rule("101")], []);
+    expect(rulesNotHeld([rule("101")], first)).toEqual([]);
+  });
+
+  test("a difference in skip owned is another rule", () => {
+    expect(rulesNotHeld([rule("101", { skipOwned: false })], [rule("101")])).toHaveLength(1);
+  });
+
+  test("keeps one of two identical source rules", () => {
+    expect(rulesNotHeld([rule("101"), rule("101")], [])).toHaveLength(1);
   });
 });

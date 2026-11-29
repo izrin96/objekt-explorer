@@ -1,3 +1,4 @@
+import { ORPCError } from "@orpc/server";
 import { db, type Tx } from "@repo/db";
 import { indexer } from "@repo/db/indexer";
 import { objekts } from "@repo/db/indexer/schema";
@@ -8,7 +9,7 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import type * as z from "zod";
 
 import { TOKEN_CHUNK_SIZE } from "../../constants";
-import { buildCopyRows, type CopyRow, type OwnedCopy } from "../../lib/list-copy";
+import { buildCopyRows, type CopyRow, type OwnedCopy, withoutHeld } from "../../lib/list-copy";
 import { refuse } from "../../lib/refuse";
 import { type copyPreviewInputSchema } from "../../schemas/list";
 import {
@@ -21,7 +22,7 @@ import {
 import { assertProfileOwned } from "../profile";
 import { type PreparedList, writeList } from "./create";
 import { ownedCopiesOf } from "./entries";
-import { copyRulesTx } from "./rules";
+import { copyRulesIntoTx, copyRulesTx } from "./rules";
 
 type CopyTarget = Pick<
   z.infer<typeof copyPreviewInputSchema>,
@@ -129,5 +130,63 @@ export async function writeCopy(
       await copyRulesTx(tx, source.id, created.id);
     }
     return created;
+  });
+}
+
+/**
+ * What adding `source`'s entries to `target` would do: `planCopy` under the target's binding,
+ * minus what the target already holds. A row with no ratio of its own takes the source's Ratio
+ * for all, since the target keeps its own; `carried` counts what the plan counts (collections for
+ * a bound target holding copies), `skipped` the rows the target already had.
+ */
+export async function planCopyInto(target: List, source: List, userId: string) {
+  const [plan, held] = await Promise.all([
+    planCopy(
+      source,
+      {
+        listType: target.listType,
+        isProfileBind: target.isProfileBind,
+        profileAddress: target.profileAddress,
+      },
+      userId,
+    ),
+    db
+      .select({ collectionSlug: listEntries.collectionSlug, objektId: listEntries.objektId })
+      .from(listEntries)
+      .where(and(eq(listEntries.listId, target.id), isNull(listEntries.ruleId))),
+  ]);
+
+  const ratio = carriesRatios(source.listType, target.listType) ? source.ratio : null;
+  const withRatios =
+    ratio === null ? plan.rows : plan.rows.map((row) => ({ ...row, ratio: row.ratio ?? ratio }));
+  const { rows, skipped } = withoutHeld(withRatios, held);
+  const carried =
+    plan.unit === "collections" && rows.some((row) => row.objektId !== null)
+      ? new Set(rows.map((row) => row.collectionSlug)).size
+      : rows.length;
+  return { rows, carried, leftOut: plan.leftOut, skipped, unit: plan.unit };
+}
+
+/**
+ * Adds the source's rows, and a want list's rules from a want list, to the target in one
+ * transaction. What the target holds is read under its row lock, the lock Add rule queues on, so
+ * two copies or adds can't pass the rule limit or add a row twice together.
+ */
+export async function writeCopyInto(target: List, source: List, rows: CopyRow[]) {
+  await db.transaction(async (tx) => {
+    const [locked] = await tx
+      .select({ id: lists.id })
+      .from(lists)
+      .where(eq(lists.id, target.id))
+      .for("no key update");
+    if (!locked) throw new ORPCError("NOT_FOUND");
+    const held = await tx
+      .select({ collectionSlug: listEntries.collectionSlug, objektId: listEntries.objektId })
+      .from(listEntries)
+      .where(and(eq(listEntries.listId, target.id), isNull(listEntries.ruleId)));
+    await insertCopyRows(tx, target.id, withoutHeld(rows, held).rows);
+    if (target.listType === "want" && source.listType === "want") {
+      await copyRulesIntoTx(tx, source.id, target.id);
+    }
   });
 }

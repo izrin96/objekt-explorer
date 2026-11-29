@@ -1,4 +1,5 @@
 import type { CopyMode } from "../schemas/list-copy";
+import type { ListRuleDef } from "../schemas/list-rule";
 
 export type CopySourceEntry = {
   collectionSlug: string | null;
@@ -118,4 +119,47 @@ export function buildCopyRows(
     carried++;
   }
   return { rows, carried, leftOut };
+}
+
+/**
+ * Drops the rows a target list already holds: a copy by its `objektId`, a collection row only
+ * against a collection entry (a copy of that collection does not hold it).
+ */
+export function withoutHeld(
+  rows: CopyRow[],
+  held: { collectionSlug: string | null; objektId: string | null }[],
+): { rows: CopyRow[]; skipped: number } {
+  const objekts = new Set(held.flatMap((entry) => entry.objektId ?? []));
+  const collections = new Set(
+    held.flatMap((entry) => (entry.objektId === null ? (entry.collectionSlug ?? []) : [])),
+  );
+  const kept = rows.filter((row) =>
+    row.objektId === null ? !collections.has(row.collectionSlug) : !objekts.has(row.objektId),
+  );
+  return { rows: kept, skipped: rows.length - kept.length };
+}
+
+/** Two rules with the same definition match the same collections; ratio is shown, never matched. */
+export const ruleDefKey = (def: ListRuleDef) =>
+  JSON.stringify([
+    def.kind,
+    def.artist,
+    def.season,
+    def.collectionNo,
+    def.class,
+    def.editions,
+    def.members,
+    def.prio,
+    def.skipOwned,
+  ]);
+
+/** The source's rules whose definition the target does not hold, each once. */
+export function rulesNotHeld<T extends ListRuleDef>(source: T[], held: ListRuleDef[]): T[] {
+  const seen = new Set(held.map(ruleDefKey));
+  return source.filter((rule) => {
+    const key = ruleDefKey(rule);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }

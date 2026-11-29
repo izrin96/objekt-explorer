@@ -1,5 +1,6 @@
 import { ORPCError } from "@orpc/server";
 import { getRequestHeaders } from "@tanstack/react-start/server";
+import * as z from "zod";
 
 import { refuse } from "../lib/refuse";
 import { authed, optionalAuthed, pub } from "../orpc";
@@ -11,7 +12,9 @@ import {
   collectionPostCountsOutputSchema,
   listMatchesInputSchema,
   mutualCountInputSchema,
+  deletePostInputSchema,
   savePostInputSchema,
+  startSideInputSchema,
   sideItemsInputSchema,
   sideItemsOutputSchema,
   tabCountsOutputSchema,
@@ -21,9 +24,11 @@ import {
   unshownEntriesInputSchema,
 } from "../schemas/trade";
 import { tradePersonInputSchema, tradePersonOutputSchema } from "../schemas/trade-person";
+import { limitListWrites } from "../services/list/shared";
 import { tabCounts } from "../services/offer/tab-counts";
 import { ipRateLimited, refuseOverUserLimit, userRateLimited } from "../services/redis";
 import { collectionPostCounts } from "../services/trade/feed/counts";
+import { fetchMyDrafts } from "../services/trade/feed/drafts";
 import { bumpPerson, fetchMyPosts, isTradeBlocked } from "../services/trade/feed/mine";
 import { peopleFeed } from "../services/trade/feed/people";
 import {
@@ -43,7 +48,8 @@ import {
 } from "../services/trade/hidden";
 import { mutualCount } from "../services/trade/matches/mutual";
 import { resolveTradePerson } from "../services/trade/person";
-import { savePost, takeDownPost } from "../services/trade/post";
+import { deletePost, savePost, takeDownPost } from "../services/trade/post";
+import { startSide } from "../services/trade/side";
 
 /**
  * A feed page is public and runs several heavy reads, so each viewer gets a budget: by account
@@ -136,6 +142,9 @@ export const tradeRouter = {
 
   myPosts: authed.handler(async ({ context: { session } }) => fetchMyPosts(session.user.id)),
 
+  /** Drafts and new posts taken off Trade, for Your posts. */
+  myDrafts: authed.handler(async ({ context: { session } }) => fetchMyDrafts(session.user.id)),
+
   /** Whether a trade block hides the viewer's posts, for the composer: `myPosts` carries it only on a post. */
   blocked: authed.handler(async ({ context: { session } }) => ({
     blocked: await isTradeBlocked(session.user.id),
@@ -156,6 +165,23 @@ export const tradeRouter = {
     await limitPostWrites(session.user.id);
     return savePost(session.user.id, input);
   }),
+
+  /** Makes the post-only list behind a composer side at its first edit; the list budget `list.create` uses. */
+  startSide: authed
+    .input(startSideInputSchema)
+    .output(z.object({ slug: z.string() }))
+    .handler(async ({ input, context: { session } }) => {
+      await limitListWrites(session.user.id);
+      return startSide(session.user.id, input);
+    }),
+
+  /** Deletes a post made without lists, or a draft, with its post-only lists. */
+  deletePost: authed
+    .input(deletePostInputSchema)
+    .handler(async ({ input: { slug }, context: { session } }) => {
+      await limitPostWrites(session.user.id);
+      return deletePost(session.user.id, slug);
+    }),
 
   takeDownPost: authed
     .input(takeDownPostInputSchema)

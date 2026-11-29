@@ -37,6 +37,7 @@ export function SideStrip({
   onOpen,
   onShowAll,
   owner = false,
+  label,
 }: SideProps & {
   lead?: ReactNode;
   /** the collections of this list that match the viewer: "14 you want", "2 you have" */
@@ -56,22 +57,26 @@ export function SideStrip({
   const total = inCollections ? side.collectionCount : side.copyCount + side.others;
   const near = side.near;
   const ratioSide = ratioSideOf(side.role);
+  // the match chip carries the list's number, so a second one would only compete with it
+  const roleText = narrowed && count === 0 ? `${role} ${side.copyCount}` : role;
   const text = (
     <>
-      <Link
-        {...getListLinkOption(list)}
-        title={list.name}
-        className={cn(SIDE_LINK, "flex w-fit max-w-full min-w-0 items-baseline gap-1.5")}
-      >
-        {/* the match chip carries the list's number, so a second one would only compete with it */}
-        <span className="shrink-0">
-          {narrowed && count === 0 ? `${role} ${side.copyCount}` : role}
-        </span>
-        <span aria-hidden className="text-muted-foreground shrink-0">
-          ·
-        </span>
-        <span className="text-foreground min-w-0 truncate normal-case">{list.name}</span>
-      </Link>
+      {label !== undefined ? (
+        // the post's label already names it, and it has no list page
+        <span className="shrink-0">{roleText}</span>
+      ) : (
+        <Link
+          {...getListLinkOption(list)}
+          title={list.name}
+          className={cn(SIDE_LINK, "flex w-fit max-w-full min-w-0 items-baseline gap-1.5")}
+        >
+          <span className="shrink-0">{roleText}</span>
+          <span aria-hidden className="text-muted-foreground shrink-0">
+            ·
+          </span>
+          <span className="text-foreground min-w-0 truncate normal-case">{list.name}</span>
+        </Link>
+      )}
       {/* beside the link, not in it: it opens the viewer's lists behind it */}
       {count > 0 ? (
         <MatchedListsChip
@@ -147,15 +152,28 @@ export function SideStrip({
       )}
       othersLink={
         narrowed && total > 0 ? (
-          <Link
-            {...getListLinkOption(list)}
-            className={cn(
-              "text-muted-foreground hover:text-foreground text-xs whitespace-nowrap",
-              SIDE_LINK,
-            )}
-          >
-            {m.trade_strip_total({ total })}
-          </Link>
+          label !== undefined ? (
+            <button
+              type="button"
+              className={cn(
+                "text-muted-foreground hover:text-foreground cursor-pointer text-xs whitespace-nowrap",
+                SIDE_LINK,
+              )}
+              onClick={onShowAll}
+            >
+              {m.trade_strip_total({ total })}
+            </button>
+          ) : (
+            <Link
+              {...getListLinkOption(list)}
+              className={cn(
+                "text-muted-foreground hover:text-foreground text-xs whitespace-nowrap",
+                SIDE_LINK,
+              )}
+            >
+              {m.trade_strip_total({ total })}
+            </Link>
+          )
         ) : undefined
       }
     />
@@ -173,6 +191,7 @@ export function SideAllDialog({
   finalFocus,
   owner = false,
   actions,
+  label,
 }: SideProps & {
   collections: Readonly<Record<string, ValidObjekt | undefined>>;
   open: boolean;
@@ -191,6 +210,7 @@ export function SideAllDialog({
       finalFocus={finalFocus}
       owner={owner}
       actions={actions}
+      label={label}
       rules={
         side.rules.length > 0 ? (
           // the objekt view is a modal of its own, so the sheet gives way to it

@@ -1,9 +1,10 @@
 import * as z from "zod";
 
+import { addressSchema } from "./common/address";
 import { collectionFiltersSchema } from "./common/filters";
 import { indexedObjektSchema, ownedObjektSchema } from "./common/objekt";
 import { numberCursorDescription, queryBoolean, queryCursor, queryJson } from "./common/query";
-import { listTypeSchema } from "./list";
+import { listDescriptionSchema, listTypeSchema } from "./list";
 import { ruleDefSchema } from "./list-rule";
 import { publicUserSchema } from "./profile";
 import { reputationSchema } from "./reputation";
@@ -224,6 +225,10 @@ const feedPostSchema = z.object({
     description:
       "The post's id. A post keeps it while it stays one post, whichever of its lists its owner's edits swap or drop. Its anchor list's id is `sides[0].list.id`.",
   }),
+  number: z.int().meta({
+    description:
+      "The owner's running post number, shown as the label `#P-001`; never reused by that owner",
+  }),
   tags: z.array(postTagSchema),
   narrowed: z.boolean(),
   /** the signed-in viewer hid this post; only the person and post pages return one */
@@ -329,7 +334,28 @@ export const savePostInputSchema = z.object({
   alsoSwap: z.boolean().default(false),
   unpair: z.boolean().default(false),
   replaces: z.string().min(1).nullish(),
+  /** the post's description, stored on its post-only lead list; an open tab sends none, and none keeps the stored text */
+  description: listDescriptionSchema.optional(),
 });
+
+/**
+ * One composer side's list, made at the side's first edit. `name` is the web's localized "New
+ * post", which Post replaces with the post's label; `with` is a list of the same draft.
+ */
+export const startSideInputSchema = z.object({
+  role: z.enum(["have", "sale", "want"]),
+  name: z.string().min(1).max(256),
+  profileAddress: addressSchema.nullable().default(null),
+  currency: z.string().max(10).nullable().default(null),
+  hideSerial: z.boolean().default(false),
+  removeOnReceive: z.boolean().default(true),
+  openTo: z.enum(["swaps", "both", "buying"]).default("swaps"),
+  takesSwaps: z.boolean().default(false),
+  with: z.string().min(1).max(12).optional(),
+});
+
+/** Any post-only list of the post, or of the post not yet posted. */
+export const deletePostInputSchema = z.object({ slug: z.string().min(1) });
 
 /** Any list of the post names it. */
 export const takeDownPostInputSchema = z.object({ slug: z.string().min(1) });
@@ -363,5 +389,6 @@ export const TRADE_POST_REFUSALS = [
   "trade_post_needs_profile",
   "trade_post_wrong_type",
   "trade_post_empty",
+  "trade_post_not_post_only",
 ] as const;
 export type TradePostRefusal = (typeof TRADE_POST_REFUSALS)[number];

@@ -1,4 +1,10 @@
-import { CheckSquareIcon, PencilSimpleIcon, PlusIcon, WarningIcon } from "@phosphor-icons/react";
+import {
+  CheckSquareIcon,
+  CopyIcon,
+  PencilSimpleIcon,
+  PlusIcon,
+  WarningIcon,
+} from "@phosphor-icons/react";
 import type { PlanList } from "@repo/api/schemas/trade-post";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useId, useRef, useState } from "react";
@@ -13,12 +19,14 @@ import { listEntriesOptions, listFindOptions } from "@/features/list/queries";
 import { type RatioSide } from "@/features/list/ratio-text";
 import { RuleForm, SHEET_PARTS } from "@/features/list/rules/rule-dialog";
 import { TagBadges } from "@/features/list/tag-label";
+import { useShelfLists } from "@/features/user/hooks";
 import { formatCount } from "@/lib/number";
 import { joinSentences } from "@/lib/text";
 import { TONE_INK } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
+import { useStartSide } from "../actions";
 import type { PostInput } from "../composer-choice";
 import { LoadError } from "../load-error";
 import { matchLines, previewTags } from "../post-kind-text";
@@ -26,9 +34,11 @@ import { unshownEntriesOptions } from "../queries";
 import { TILE } from "../thumb-grid";
 import { AddObjektsSheet } from "./add-objekts";
 import { AllObjektsSheet } from "./all-objekts";
+import { CopyIntoDialog } from "./copy-into-dialog";
 import { EntryThumb, ListRatioControl, SideAddToList } from "./preview-entries";
 import { PreviewRules, type Rule, RuleObjektsSheet } from "./preview-rules";
 import { type PreviewSide, previewSides } from "./preview-sides";
+import type { StartBlock } from "./side-draft";
 import { useSideDialogs } from "./use-side-dialogs";
 
 /** thumbnails before "+N", which opens the rest in the side sheet; the Add objekts tile comes first */
@@ -54,6 +64,16 @@ type SheetView =
   | { view: "rule-objekts"; slug: string; rule: Rule }
   | { view: "all"; slug: string; name: string; ratio: RatioSide | null };
 
+/** What a side with no list needs to make one at its first edit; the page owns the settings. */
+export type SideStart = {
+  /** why the side can't start yet, or null */
+  block: (role: PreviewSide["role"]) => StartBlock | null;
+  /** `trade.startSide`'s input for the side, with the draft its list joins */
+  input: (role: PreviewSide["role"]) => Parameters<ReturnType<typeof useStartSide>["mutate"]>[0];
+  /** the side now has this list */
+  onStarted: (role: PreviewSide["role"], slug: string) => void;
+};
+
 /**
  * The post as Trade will show it, built from the picks: its tags, who it matches, and each side's
  * list with its objekts and, on a want side, its rules. Rules and ratios save from here at once.
@@ -61,14 +81,18 @@ type SheetView =
 export function ComposerPreview({
   request,
   lists,
+  start,
   className,
 }: {
   /** null until a kind is picked */
   request: PostInput | null;
   lists: PlanList[];
+  start: SideStart;
   className?: string;
 }) {
   const id = useId();
+  // one for the page: two first sides started together would each make a draft of their own
+  const starter = useStartSide();
   // the view outlives a close, so the sheet keeps its content while it animates out
   const [sheet, setSheet] = useState<(SheetView & { session: number }) | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -84,6 +108,24 @@ export function ComposerPreview({
       section.current?.querySelector<HTMLElement>(`[data-add-tile="${CSS.escape(sheet.slug)}"]`) ??
       null
     );
+  };
+  const [copyInto, setCopyInto] = useState<{ slug: string | null; open: boolean }>({
+    slug: null,
+    open: false,
+  });
+  const copyOpener = useRef<HTMLElement | null>(null);
+  // a side just started loses the button that opened the dialog, so focus falls to its Add tile
+  const copyFinalFocus = () => {
+    if (copyOpener.current?.isConnected) return copyOpener.current;
+    return (
+      section.current?.querySelector<HTMLElement>(
+        `[data-add-tile="${CSS.escape(copyInto.slug ?? "")}"]`,
+      ) ?? null
+    );
+  };
+  const openCopyInto = (slug: string, from: HTMLElement | null) => {
+    copyOpener.current = from;
+    setCopyInto({ slug, open: true });
   };
   const openSheet = (view: SheetView, from?: HTMLElement | null) => {
     opener.current =
@@ -102,7 +144,11 @@ export function ComposerPreview({
         alsoSwap: request.alsoSwap === true,
       }
     : null;
-  const nameOf = (slug: string) => lists.find((list) => list.slug === slug)?.name ?? slug;
+  // a post-only list has no name of its own: its sheets and labels use the side's role
+  const nameOf = (slug: string, role: PreviewSide["role"]) => {
+    const list = lists.find((entry) => entry.slug === slug);
+    return list?.postOnly ? LIST_TYPE_LABEL[role]() : (list?.name ?? slug);
+  };
   const sides = request ? previewSides(request) : [];
 
   return (
@@ -133,19 +179,34 @@ export function ComposerPreview({
         <div className={cn("grid min-w-0 items-start gap-5", sides.length > 1 && "lg:grid-cols-2")}>
           {sides.map((side) =>
             side.slug === null ? (
-              <EmptySide key={side.role} role={side.role} />
+              <UnstartedSide
+                key={side.role}
+                side={side}
+                start={start}
+                starter={starter}
+                onOpenSheet={openSheet}
+                onCopyInto={openCopyInto}
+              />
             ) : (
               <PickedSide
                 key={side.role}
                 side={{ ...side, slug: side.slug }}
-                name={nameOf(side.slug)}
+                name={nameOf(side.slug, side.role)}
+                postOnly={lists.find((entry) => entry.slug === side.slug)?.postOnly === true}
                 onOpenSheet={openSheet}
+                onCopyInto={openCopyInto}
               />
             ),
           )}
         </div>
       ) : null}
 
+      <CopyIntoDialog
+        slug={copyInto.slug}
+        open={copyInto.open}
+        onOpenChange={(open) => setCopyInto((prev) => ({ ...prev, open }))}
+        finalFocus={copyFinalFocus}
+      />
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
         <SheetPopup
           side={bottom ? "bottom" : "right"}
@@ -216,11 +277,110 @@ function SideHeading({ role, children }: { role: PreviewSide["role"]; children?:
   );
 }
 
-function EmptySide({ role }: { role: PreviewSide["role"] }) {
+type StartAction = "add" | "copy" | "rule";
+
+/**
+ * A side with no list yet. Add objekts, Copy from a list… and Add rule each make the side's list
+ * first (`trade.startSide`) and then open what a started side opens on it.
+ */
+function UnstartedSide({
+  side,
+  start,
+  starter,
+  onOpenSheet,
+  onCopyInto,
+}: {
+  side: PreviewSide;
+  start: SideStart;
+  starter: ReturnType<typeof useStartSide>;
+  onOpenSheet: (view: SheetView, from?: HTMLElement | null) => void;
+  onCopyInto: (slug: string, from: HTMLElement | null) => void;
+}) {
+  const { role, ratio } = side;
+  const id = useId();
+  const [action, setAction] = useState<StartAction | null>(null);
+  const hasShelf = useShelfLists().length > 0;
+  const block = start.block(role);
+  const name = LIST_TYPE_LABEL[role]();
+
+  const run = (
+    next: StartAction,
+    from: HTMLElement,
+    then: (slug: string, from: HTMLElement) => void,
+  ) => {
+    setAction(next);
+    starter.mutate(start.input(role), {
+      onSuccess: ({ slug }) => {
+        start.onStarted(role, slug);
+        then(slug, from);
+      },
+      onSettled: () => setAction(null),
+    });
+  };
+  const busy = starter.isPending;
+
   return (
-    <div className="flex min-w-0 flex-col gap-1.5 rounded-lg border border-dashed p-3">
+    <div className="flex min-w-0 flex-col gap-2.5 rounded-lg border border-dashed p-3">
       <SideHeading role={role} />
-      <p className="text-muted-foreground text-sm">{m.trade_composer_side_pick()}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={block !== null || (busy && action !== "add")}
+          loading={action === "add"}
+          aria-describedby={block ? `${id}-reason` : undefined}
+          onClick={(event) =>
+            run("add", event.currentTarget, (slug, from) =>
+              onOpenSheet({ view: "add", slug, name }, from),
+            )
+          }
+        >
+          <PlusIcon />
+          {m.trade_composer_all_add()}
+        </Button>
+        {hasShelf ? (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={block !== null || (busy && action !== "copy")}
+            loading={action === "copy"}
+            aria-describedby={block ? `${id}-reason` : undefined}
+            onClick={(event) =>
+              run("copy", event.currentTarget, (slug, from) => onCopyInto(slug, from))
+            }
+          >
+            <CopyIcon />
+            {m.trade_composer_copy_into()}
+          </Button>
+        ) : null}
+        {role === "want" ? (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={block !== null || (busy && action !== "rule")}
+            loading={action === "rule"}
+            aria-describedby={block ? `${id}-reason` : undefined}
+            onClick={(event) =>
+              run("rule", event.currentTarget, (slug, from) =>
+                onOpenSheet(
+                  { view: "rule", slug, name, listRatio: null, withRatio: ratio !== null },
+                  from,
+                ),
+              )
+            }
+          >
+            <PlusIcon />
+            {m.rule_add()}
+          </Button>
+        ) : null}
+      </div>
+      {block ? (
+        <p id={`${id}-reason`} className="text-muted-foreground text-xs text-pretty">
+          {block === "needs_profile"
+            ? m.trade_composer_side_start_hint_profile()
+            : m.trade_composer_side_start_hint_currency()}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -228,12 +388,19 @@ function EmptySide({ role }: { role: PreviewSide["role"] }) {
 function PickedSide({
   side,
   name,
+  postOnly,
   onOpenSheet,
+  onCopyInto,
 }: {
   side: PreviewSide & { slug: string };
+  /** the list's name, or for a post-only list the side's role */
   name: string;
+  /** a post-only list is the post's own: no name, no Edit list */
+  postOnly: boolean;
   onOpenSheet: (view: SheetView, from?: HTMLElement | null) => void;
+  onCopyInto: (slug: string, from: HTMLElement | null) => void;
 }) {
+  const hasShelf = useShelfLists().length > 0;
   const { slug, role, ratio } = side;
   const { data: stored } = useQuery(listFindOptions(slug, true));
   // every artist: the preview shows the whole list, as the post does
@@ -259,29 +426,47 @@ function PickedSide({
         <div className="flex min-w-0 flex-col gap-1.5">
           <div className="flex min-w-0 items-center gap-1">
             <SideHeading role={role}>
-              <span aria-hidden className="text-muted-foreground shrink-0">
-                ·
-              </span>
-              <span className="text-foreground min-w-0 truncate normal-case" title={name}>
-                {name}
-              </span>
+              {postOnly ? null : (
+                <>
+                  <span aria-hidden className="text-muted-foreground shrink-0">
+                    ·
+                  </span>
+                  <span className="text-foreground min-w-0 truncate normal-case" title={name}>
+                    {name}
+                  </span>
+                </>
+              )}
               {entries.data ? (
                 <span className="text-muted-foreground shrink-0 tabular-nums">
                   {formatCount(total)}
                 </span>
               ) : null}
             </SideHeading>
-            <Button
-              ref={editButton}
-              variant="ghost"
-              size="icon-xs"
-              className="shrink-0"
-              aria-label={m.trade_composer_edit_list({ list: name })}
-              title={m.trade_composer_edit_list({ list: name })}
-              onClick={() => setEditOpen(true)}
-            >
-              <PencilSimpleIcon />
-            </Button>
+            {postOnly ? null : (
+              <Button
+                ref={editButton}
+                variant="ghost"
+                size="icon-xs"
+                className="shrink-0"
+                aria-label={m.trade_composer_edit_list({ list: name })}
+                title={m.trade_composer_edit_list({ list: name })}
+                onClick={() => setEditOpen(true)}
+              >
+                <PencilSimpleIcon />
+              </Button>
+            )}
+            {hasShelf ? (
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                className="shrink-0"
+                aria-label={m.trade_composer_copy_into()}
+                title={m.trade_composer_copy_into()}
+                onClick={(event) => onCopyInto(slug, event.currentTarget)}
+              >
+                <CopyIcon />
+              </Button>
+            ) : null}
             {total > 0 ? (
               <Button
                 variant="ghost"
@@ -384,13 +569,15 @@ function PickedSide({
                   })}
           </p>
         ) : null}
-        <EditListDialog
-          slug={slug}
-          open={editOpen}
-          onOpenChange={setEditOpen}
-          showTradeLine={false}
-          finalFocus={editButton}
-        />
+        {postOnly ? null : (
+          <EditListDialog
+            slug={slug}
+            open={editOpen}
+            onOpenChange={setEditOpen}
+            showTradeLine={false}
+            finalFocus={editButton}
+          />
+        )}
         {dialogs}
       </div>
     </SideAddToList>

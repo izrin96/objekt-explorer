@@ -5,6 +5,7 @@ import { listEntries, listRule, lists } from "@repo/db/schema";
 import type { List } from "@repo/db/schema";
 import { and, asc, count, eq, inArray, sql } from "drizzle-orm";
 
+import { rulesNotHeld } from "../../../lib/list-copy";
 import { refuse } from "../../../lib/refuse";
 import { rulePage } from "../../../lib/rule-groups";
 import {
@@ -340,14 +341,7 @@ export async function ruleObjekts(slug: string, ruleId: number, cursor?: number)
   };
 }
 
-/** Copy as new list: a want-list copy keeps the rules and, until the next refresh, their entries. */
-export async function copyRulesTx(tx: Tx, sourceListId: number, targetListId: number) {
-  const rows = await tx
-    .select(ruleColumns)
-    .from(listRule)
-    .where(eq(listRule.listId, sourceListId))
-    .orderBy(asc(listRule.id));
-  if (rows.length === 0) return [];
+async function insertRuleCopies(tx: Tx, rows: RuleRow[], targetListId: number) {
   // one insert per rule (at most 20), so each copy's entries follow their own rule's id
   const inserted: number[] = [];
   for (const row of rows) {
@@ -363,6 +357,34 @@ export async function copyRulesTx(tx: Tx, sourceListId: number, targetListId: nu
     inserted.push(copy!.id);
   }
   return inserted;
+}
+
+/** Copy as new list: a want-list copy keeps the rules and, until the next refresh, their entries. */
+export async function copyRulesTx(tx: Tx, sourceListId: number, targetListId: number) {
+  const rows = await tx
+    .select(ruleColumns)
+    .from(listRule)
+    .where(eq(listRule.listId, sourceListId))
+    .orderBy(asc(listRule.id));
+  return insertRuleCopies(tx, rows, targetListId);
+}
+
+/**
+ * Copy from a list: adds the source's rules the target does not already hold by definition, and
+ * refuses past the limit. The caller holds the target's row lock, so the count is not racing.
+ */
+export async function copyRulesIntoTx(tx: Tx, sourceListId: number, targetListId: number) {
+  const source = await tx
+    .select(ruleColumns)
+    .from(listRule)
+    .where(eq(listRule.listId, sourceListId))
+    .orderBy(asc(listRule.id));
+  const held = await tx.select(ruleColumns).from(listRule).where(eq(listRule.listId, targetListId));
+  const fresh = rulesNotHeld(source, held);
+  if (held.length + fresh.length > RULE_MAX_PER_LIST) {
+    refuse("BAD_REQUEST", "list_rule_limit", `A list holds up to ${RULE_MAX_PER_LIST} rules`);
+  }
+  return insertRuleCopies(tx, fresh, targetListId);
 }
 
 /** Rule definitions by id, for the feed's rule tiles. */

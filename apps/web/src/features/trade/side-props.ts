@@ -9,4 +9,9 @@ export type SideProps = {
   onOpen: OpenObjekt;
   /** the viewer's own post: a ratio reads "You ask" */
   owner?: boolean;
+  /**
+   * The post's label, when the side's list is named by it (a post made without lists): the side
+   * then reads its role alone and has no list page to link to.
+   */
+  label?: string;
 };

@@ -1,4 +1,3 @@
-import type { ListType } from "@repo/api/schemas/list";
 import { copyMode } from "@repo/api/schemas/list-copy";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -67,22 +66,10 @@ export function CopyListDialog({
   );
 }
 
-export function CopyListForm({
-  list,
-  onDone,
-  fixedType,
-  onCreated,
-}: {
-  list: StoredList;
-  onDone: () => void;
-  /** the copy's type, not changeable; a have or sale copy is also bound to a profile */
-  fixedType?: ListType;
-  /** hands the copy back in place of opening it */
-  onCreated?: (slug: string) => void;
-}) {
+function CopyListForm({ list, onDone }: { list: StoredList; onDone: () => void }) {
   const profiles = useUserProfiles();
-  const copy = useCopyList({ opensCopy: onCreated === undefined });
-  const [draft, setDraft] = useState<ListDraft>(() => toCopyDraft(list, { fixedType, profiles }));
+  const copy = useCopyList();
+  const [draft, setDraft] = useState<ListDraft>(() => toCopyDraft(list, { profiles }));
   const [errors, setErrors] = useState<FieldErrors>({});
 
   const { listType, isProfileBind, profileAddress } = toCreateInput(draft);
@@ -109,10 +96,7 @@ export function CopyListForm({
         copy.mutate(
           { ...toCreateInput(draft), sourceSlug: list.slug },
           {
-            onSuccess: ({ slug }) => {
-              onCreated?.(slug);
-              onDone();
-            },
+            onSuccess: onDone,
           },
         );
       }}
@@ -123,8 +107,7 @@ export function CopyListForm({
           value={draft}
           onChange={setDraft}
           profiles={profiles}
-          lockBind={fixedType !== undefined}
-          showOpenTo={fixedType === undefined}
+          showOpenTo
           notice={
             // mounted empty so the text, once it arrives, is announced
             <p role="status" className="text-muted-foreground text-xs text-pretty empty:sr-only">

@@ -15,6 +15,7 @@ import { LIST_QUERY_KEY } from "@/features/list/queries";
 import { currentUserOptions } from "@/features/user/queries";
 import { addActionToast } from "@/lib/action-toast";
 import { copyWithToast } from "@/lib/clipboard";
+import { formatCount } from "@/lib/number";
 import { orpc } from "@/lib/orpc";
 import { isRefusalError, refusalText } from "@/lib/refusal";
 import { siteOrigin } from "@/lib/site-origin";
@@ -263,6 +264,105 @@ function usePostInvalidation() {
       queryClient.invalidateQueries({ queryKey: orpc.trade.key() }),
       queryClient.invalidateQueries({ queryKey: orpc.market.key() }),
     ]);
+}
+
+/**
+ * Makes the post-only list behind a composer side. `onSuccess` waits for the viewer's lists to
+ * refetch, so the caller sets the new slug on a page that already knows the list.
+ */
+export function useStartSide() {
+  const invalidate = usePostInvalidation();
+
+  return useMutation(
+    orpc.trade.startSide.mutationOptions({
+      onSuccess: () => invalidate(),
+      onError: (error) => {
+        toastManager.add({
+          type: "error",
+          title: m.trade_composer_start_error(),
+          description: refusalText(error),
+        });
+      },
+    }),
+  );
+}
+
+/** Adds a list's objekts and rules to a composer side's list, and says how many went over. */
+export function useCopyInto() {
+  const queryClient = useQueryClient();
+
+  return useMutation(
+    orpc.list.copyInto.mutationOptions({
+      onSuccess: async ({ carried, leftOut, skipped, unit }, { slug }) => {
+        const counts = {
+          carried: formatCount(carried),
+          leftOut: formatCount(leftOut),
+          skipped: formatCount(skipped),
+        };
+        toastManager.add({
+          type: "success",
+          title:
+            unit === "copies"
+              ? m.trade_composer_copy_into_success_copies(counts)
+              : m.trade_composer_copy_into_success_collections(counts),
+        });
+        await Promise.all([
+          queryClient.invalidateQueries({
+            queryKey: orpc.list.listEntries.key({ input: { slug } }),
+          }),
+          queryClient.invalidateQueries({ queryKey: orpc.list.key() }),
+          queryClient.invalidateQueries({ queryKey: orpc.trade.key() }),
+        ]);
+      },
+      onError: (error) => {
+        toastManager.add({
+          type: "error",
+          title: m.trade_composer_copy_into_error(),
+          description: refusalText(error),
+        });
+      },
+    }),
+  );
+}
+
+/**
+ * Deletes the post-only list of a side the composer dropped, with no toast: the person never saw
+ * the list. A failure says so, since the list would stay behind as a draft.
+ */
+export function useDropSide() {
+  const invalidate = usePostInvalidation();
+
+  return useMutation(
+    orpc.list.delete.mutationOptions({
+      onError: (error) => {
+        toastManager.add({
+          type: "error",
+          title: m.list_delete_error(),
+          description: refusalText(error),
+        });
+      },
+      onSettled: () => invalidate(),
+    }),
+  );
+}
+
+/** Deletes a post made without lists, or a draft, with its lists. */
+export function useDeletePost() {
+  const invalidate = usePostInvalidation();
+
+  return useMutation(
+    orpc.trade.deletePost.mutationOptions({
+      onSuccess: () => toastManager.add({ type: "success", title: m.trade_delete_post_success() }),
+      onError: (error) => {
+        toastManager.add({
+          type: "error",
+          title: m.trade_delete_post_error(),
+          description: isRefusalError(error) ? refusalText(error) : undefined,
+        });
+      },
+      onSettled: () => invalidate(),
+    }),
+  );
 }
 
 /** Saves a post from the composer; its lists, their link and Open to change together. */

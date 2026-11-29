@@ -18,16 +18,14 @@ const DETAIL: Record<Exclude<DetailPart, "partner">, () => string> = {
 };
 
 const HINT: Record<LineHint, () => string> = {
-  paired_off_swap: m.trade_line_paired_off_hint,
-  paired_off_sell: m.trade_line_paired_off_sell_hint,
   needs_profile: m.trade_line_needs_profile,
-  not_on: m.trade_line_not_on_hint,
-  not_on_sale: m.trade_line_not_on_sale_hint,
+  copy: m.trade_line_copy_hint,
 };
 
 /**
  * A have, want or sale list's place on Trade in its edit form: the post holding it, or that it is
- * off Trade, with Edit post or Post it opening the composer on this list.
+ * off Trade. Edit post opens the composer on the post; a list in no post has no button, since
+ * a post is made in the composer and takes a list by copy.
  */
 export function TradeLine({
   slug,
@@ -65,7 +63,7 @@ export function TradeLine({
               : DETAIL[part](),
           )
           .join(" · ")
-      : HINT[lineHint(line, list.listType)]();
+      : HINT[lineHint(line)]();
   const note = saveFirst ? m.trade_line_save_first() : detail;
 
   return (
@@ -82,19 +80,19 @@ export function TradeLine({
             </span>
           ) : null}
         </span>
-        {line.state === "needs_profile" ? null : (
+        {line.state === "in_post" ? (
           <Button
             type="button"
             size="sm"
-            variant={line.state === "in_post" ? "outline" : "default"}
+            variant="outline"
             className="shrink-0"
             aria-describedby={note ? `${id}-detail` : undefined}
             disabled={saveFirst}
             onClick={onCompose}
           >
-            {line.state === "in_post" ? m.trade_composer_edit_title() : m.trade_post_it()}
+            {m.trade_composer_edit_title()}
           </Button>
-        )}
+        ) : null}
       </div>
     </section>
   );
