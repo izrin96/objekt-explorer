@@ -11,7 +11,6 @@ import {
   planKeepAlive,
   isCosmoWideOutage,
   parseCursor,
-  MAX_PAGES,
   nextBackoff,
   nextPage,
   nextSyncAt,
@@ -50,17 +49,12 @@ describe("nextPage", () => {
     expect(nextPage({ page: 1, received: 0, collectionCount: 100, pageLength: 0 })).toBeNull();
   });
 
-  test("stops after 40 pages", () => {
+  test("keeps reading full pages past 40 until the collection count is reached", () => {
     expect(
-      nextPage({
-        page: MAX_PAGES - 1,
-        received: 1000,
-        collectionCount: 5000,
-        pageLength: PAGE_SIZE,
-      }),
-    ).toBe(MAX_PAGES);
+      nextPage({ page: 40, received: 1200, collectionCount: 6835, pageLength: PAGE_SIZE }),
+    ).toBe(41);
     expect(
-      nextPage({ page: MAX_PAGES, received: 1200, collectionCount: 5000, pageLength: PAGE_SIZE }),
+      nextPage({ page: 228, received: 6840, collectionCount: 6835, pageLength: PAGE_SIZE }),
     ).toBeNull();
   });
 
@@ -120,9 +114,9 @@ describe("orderDue", () => {
 });
 
 describe("nextSyncAt", () => {
-  test("is 6 hours plus 0 to 30 minutes", () => {
+  test("is 3 hours plus 0 to 30 minutes", () => {
     for (let id = 1; id <= 500; id++) {
-      const offset = nextSyncAt(id, now) - now - 6 * HOUR;
+      const offset = nextSyncAt(id, now) - now - 3 * HOUR;
       expect(offset).toBeGreaterThanOrEqual(0);
       expect(offset).toBeLessThanOrEqual(30 * MIN);
       expect(offset % MIN).toBe(0);
@@ -136,9 +130,9 @@ describe("nextSyncAt", () => {
 
   test("is fixed by the id alone, the same in every process", () => {
     // pinned values: a changed hash would move every session's schedule at once
-    expect(nextSyncAt(1, 0)).toBe(6 * HOUR + 19 * MIN);
-    expect(nextSyncAt(2, 0)).toBe(6 * HOUR + 5 * MIN);
-    expect(nextSyncAt(1234, 0)).toBe(6 * HOUR + 5 * MIN);
+    expect(nextSyncAt(1, 0)).toBe(3 * HOUR + 19 * MIN);
+    expect(nextSyncAt(2, 0)).toBe(3 * HOUR + 5 * MIN);
+    expect(nextSyncAt(1234, 0)).toBe(3 * HOUR + 5 * MIN);
   });
 
   test("spreads neighbouring ids apart", () => {
@@ -163,29 +157,18 @@ describe("nextBackoff", () => {
 });
 
 describe("spacingMs", () => {
-  test("is 1 s plus 0 to 500 ms of jitter", () => {
-    expect(spacingMs(() => 0)).toBe(1000);
-    expect(spacingMs(() => 0.999999)).toBe(1500);
+  test("is 500 ms plus 0 to 250 ms of jitter", () => {
+    expect(spacingMs(() => 0)).toBe(500);
+    expect(spacingMs(() => 0.999999)).toBe(750);
   });
 });
 
 describe("createRunBudget", () => {
-  test("allows 50 requests", () => {
+  test("does not cap requests", () => {
     const b = createRunBudget(() => 0);
-    for (let i = 0; i < 50; i++) {
-      expect(b.canRequest()).toBe(true);
-      b.spend();
-    }
-    expect(b.canRequest()).toBe(false);
-  });
-
-  test("canStartSession is false below 2 requests left", () => {
-    const b = createRunBudget(() => 0);
-    b.spend(48);
-    expect(b.canStartSession()).toBe(true);
-    b.spend();
-    expect(b.canStartSession()).toBe(false);
+    b.spend(10_000);
     expect(b.canRequest()).toBe(true);
+    expect(b.canStartSession()).toBe(true);
   });
 
   test("ends after 4 minutes", () => {
@@ -208,9 +191,9 @@ describe("createRunBudget", () => {
 });
 
 describe("parkAfterFailure", () => {
-  test("waits 6 hours and drops the sync request, so a request cannot bypass the delay", () => {
+  test("waits 30 minutes and drops the sync request, so a request cannot bypass the delay", () => {
     expect(parkAfterFailure(now)).toEqual({
-      nextSyncAt: new Date(now + 6 * HOUR).toISOString(),
+      nextSyncAt: new Date(now + 30 * MIN).toISOString(),
       syncRequestedAt: null,
     });
   });

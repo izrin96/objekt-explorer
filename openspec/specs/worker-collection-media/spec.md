@@ -6,7 +6,7 @@ Filling indexed collections with the media and fields Cosmo shows a signed-in ac
 ## Requirements
 
 ### Requirement: Sync schedule
-A newly connected session SHALL be synced on the first run with budget left, and each live session again about every 6 hours (spread by up to 30 minutes per session). A requested sync SHALL start before any scheduled one, in request order. Signed-out sessions SHALL be skipped. With no session key configured, nothing SHALL be synced.
+A newly connected session SHALL be synced on the first run with budget left, and each live session again about every 3 hours (spread by up to 30 minutes per session). A requested sync SHALL start before any scheduled one, in request order. Signed-out sessions SHALL be skipped. With no session key configured, nothing SHALL be synced.
 
 #### Scenario: Just connected
 - **WHEN** rin.trades connects rin.t and no other sync is waiting
@@ -21,15 +21,15 @@ A newly connected session SHALL be synced on the first run with budget left, and
 - **THEN** rin.t's sync starts before any of the 40
 
 ### Requirement: A fixed load on Cosmo
-The site's syncs together SHALL send Cosmo one request at a time, at least one second apart, at most 50 requests in any 5-minute run and 600 in any hour, however many sessions are connected. A sync cut off by that limit SHALL continue where it stopped on the next run.
+The site's syncs together SHALL send Cosmo one request at a time, at least half a second apart, for at most 4 minutes in any 5-minute run, however many sessions are connected. A run SHALL NOT cap its number of requests otherwise. A sync cut off by the time limit SHALL continue where it stopped on the next run.
 
 #### Scenario: Many sessions
 - **WHEN** 2,000 sessions are due at once
-- **THEN** Cosmo receives at most 600 sync requests in the next hour, and the rest are synced on later runs in due order
+- **THEN** Cosmo receives one request at a time, at least half a second apart, for at most 4 minutes of each run, and the rest are synced on later runs in due order
 
 #### Scenario: Large account
-- **WHEN** rin.t holds 900 collections and its sync is cut off on page 20 by a run's limit
-- **THEN** the next run continues from page 20, not from page 1
+- **WHEN** rin.t holds 9,000 collections and its sync is cut off on page 200 by a run's time limit
+- **THEN** the next run continues from page 200, not from page 1
 
 ### Requirement: A sync reads every collection the account holds
 A sync SHALL read the session's collections for every artist the site covers, page by page, until Cosmo's collection count is reached or a page comes back short.
@@ -177,7 +177,7 @@ After a run that changed any collection, the full collection list SHALL read as 
 - **THEN** the browser receives the list with the motion video
 
 ### Requirement: Sync failures
-A session Cosmo refuses with its own error SHALL be marked signed out and its sync stopped. An answer the site cannot read SHALL stop that session's sync, keep what it recorded, show a failure code on its row, and retry it after 6 hours. A malformed collection in an answer SHALL be skipped and counted, not fail the page.
+A session Cosmo refuses with its own error SHALL be marked signed out and its sync stopped. An answer the site cannot read SHALL stop that session's sync, keep what it recorded, show a failure code on its row, and retry it after 30 minutes. A malformed collection in an answer SHALL be skipped and counted, not fail the page.
 
 #### Scenario: Refused
 - **WHEN** Cosmo answers rin.t's sync as forbidden with its own error
@@ -185,7 +185,7 @@ A session Cosmo refuses with its own error SHALL be marked signed out and its sy
 
 #### Scenario: Unreadable page
 - **WHEN** Cosmo answers rin.t's second page with a body the site cannot read
-- **THEN** the collections from the first page stay recorded, rin.t's row shows an unexpected answer, and rin.t is tried again 6 hours later
+- **THEN** the collections from the first page stay recorded, rin.t's row shows an unexpected answer, and rin.t is tried again 30 minutes later
 
 ### Requirement: Backing off from Cosmo
 When Cosmo answers too many requests, fails, times out or blocks the request, syncing SHALL stop until a backoff ends: 5 minutes, doubling with each run that fails again, up to 2 hours, and kept across a worker restart. The session SHALL stay live, keep its place in the queue, and show that Cosmo was unavailable. Recorded values SHALL still be put onto collections meanwhile.

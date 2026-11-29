@@ -4,19 +4,17 @@
 import { HOUR_MS, MINUTE_MS } from "@repo/api/lib/time";
 
 export const PAGE_SIZE = 30;
-export const MAX_PAGES = 40;
-const RUN_REQUESTS = 50;
 const RUN_MS = 4 * MINUTE_MS;
-const SESSION_MIN_REQUESTS = 2;
-const SYNC_EVERY_MS = 6 * HOUR_MS;
+const SYNC_EVERY_MS = 3 * HOUR_MS;
 const JITTER_MINUTES = 30;
 const BACKOFF_FIRST = 5;
 const BACKOFF_CAP = 120;
-const RETRY_AFTER_MS = 6 * HOUR_MS;
+const RETRY_AFTER_MS = 30 * MINUTE_MS;
 
 /**
  * The page to read after `page` (1-based, the one just read), or null when the artist is done:
- * the received items reach `collectionCount`, the page came back short, or 40 pages were read.
+ * the received items reach `collectionCount` or the page came back short. No page cap: a large
+ * account's later collections would never be read, and the cursor already spreads it over runs.
  * `received` and `pageLength` count raw items, malformed ones included.
  */
 export function nextPage(p: {
@@ -27,7 +25,6 @@ export function nextPage(p: {
 }) {
   if (p.received >= p.collectionCount) return null;
   if (p.pageLength < PAGE_SIZE) return null;
-  if (p.page >= MAX_PAGES) return null;
   return p.page + 1;
 }
 
@@ -70,13 +67,13 @@ function hashId(id: number) {
   return h >>> 0;
 }
 
-/** 6 hours after `completedAt`, plus the id hashed to 0..30 minutes so accounts connected together drift apart. */
+/** 3 hours after `completedAt`, plus the id hashed to 0..30 minutes so accounts connected together drift apart. */
 export function nextSyncAt(id: number, completedAt: number) {
   return completedAt + SYNC_EVERY_MS + (hashId(id) % (JITTER_MINUTES + 1)) * MINUTE_MS;
 }
 
 /**
- * The columns a session's own failure sets: wait 6 hours and drop the sync request. A request
+ * The columns a session's own failure sets: wait 30 minutes and drop the sync request. A request
  * makes a session due whatever `next_sync_at` says, so one left in place would retry the failure
  * on the next run and bypass the delay.
  */
@@ -89,12 +86,12 @@ export function nextBackoff(previousMinutes: number | null) {
   return previousMinutes ? Math.min(previousMinutes * 2, BACKOFF_CAP) : BACKOFF_FIRST;
 }
 
-/** Wait between two Cosmo requests: 1 s plus 0 to 500 ms. */
+/** Wait between two Cosmo requests: 500 ms plus 0 to 250 ms. */
 export function spacingMs(random: () => number = Math.random) {
-  return 1000 + Math.floor(random() * 501);
+  return 500 + Math.floor(random() * 251);
 }
 
-/** What one run may spend: 50 requests and 4 minutes, counted from creation. */
+/** What one run may spend: 4 minutes, counted from creation; requests are counted, not capped. */
 export function createRunBudget(now: () => number = Date.now) {
   const startedAt = now();
   let spent = 0;
@@ -107,11 +104,10 @@ export function createRunBudget(now: () => number = Date.now) {
       spent += requests;
     },
     canRequest() {
-      return spent < RUN_REQUESTS && timeLeft();
+      return timeLeft();
     },
-    /** A session costs at least `users/me` and one page. */
     canStartSession() {
-      return RUN_REQUESTS - spent >= SESSION_MIN_REQUESTS && timeLeft();
+      return timeLeft();
     },
   };
 }
