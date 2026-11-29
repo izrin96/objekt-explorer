@@ -185,19 +185,19 @@ async function processCollection(
 
   const isNew = sorted.every((a) => a.serial === 0);
 
+  const [collection] = await indexer
+    .select({ collectionId: collections.collectionId, serialAnchors: collections.serialAnchors })
+    .from(collections)
+    .where(eq(collections.id, collectionId))
+    .limit(1);
+
+  if (!collection) return none;
+
   if (isNew) {
     // Detect pre-assigned collections: call findBoundaryTokenId
     // backwards. If the base token matches the first objekt's tokenId,
     // the collection boundary is properly positioned — proceed.
     // Otherwise it's a pre-assigned collection — skip.
-    const [collection] = await indexer
-      .select({ collectionId: collections.collectionId })
-      .from(collections)
-      .where(eq(collections.id, collectionId))
-      .limit(1);
-
-    if (!collection) return none;
-
     const firstTokenId = parseInt(sorted[0]!.id);
     const baseTokenId = await findBoundaryTokenId(collection.collectionId, firstTokenId, -1);
 
@@ -217,7 +217,12 @@ async function processCollection(
   // An old collection may intentionally keep its lowest-tokenId objekt at serial
   // 0 (headSkip) — that objekt is preserved and the rest number from 1 after it.
   const headSkip = !isNew && sorted[0]!.serial === 0;
-  const merge = onlineAnchors(await loadOnlineConfirmedSerials(slug), sorted, headSkip);
+  const merge = onlineAnchors(
+    await loadOnlineConfirmedSerials(slug),
+    sorted,
+    headSkip,
+    collection.serialAnchors ?? [],
+  );
   tally.record(collectionId, merge);
   const anchored = new Set(merge.anchors.map((a) => a.tokenId));
   const { updates } = computeOnlineSerials(sorted, V1_CUTOFF_MS, headSkip, merge.anchors);

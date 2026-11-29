@@ -1,6 +1,8 @@
 /**
- * Manage manual serial anchors: reported (tokenId, serial) pairs that pin the
- * batch their token sits in, like a v1 serial does (see lib/serial-math.ts).
+ * Manage manual serial anchors: reported (tokenId, serial) pairs. In an offline
+ * collection one pins the batch its token sits in, like a v1 serial does (see
+ * lib/serial-math.ts); in an online one the token takes the serial and later
+ * tokens count on from it, as a Cosmo read does (lib/online-anchors.ts).
  *
  *   add <tokenId> <serial> <note…>   add an anchor, or replace the one on that token
  *   remove <tokenId>                 remove the anchor on that token
@@ -17,23 +19,37 @@
  *
  * Requires the serial_anchors migration to be applied first.
  *
- * A new anchor is checked against manual anchors and v1 serials only, so a
- * confirmed serial (cosmo_objekt) never refuses it; the rewrite keeps the
+ * A new anchor is checked against manual anchors and v1 serials only (online:
+ * its serial must be above the highest v1 serial), so a confirmed serial
+ * (cosmo_objekt) never refuses it; the rewrite keeps the
  * confirmed serials it does not outrank when this process's
- * COSMO_OBJEKT_WRITES holds `anchors`: run it with the worker's value. Only
- * the manual list is ever stored.
+ * COSMO_OBJEKT_WRITES holds `anchors` (offline) or `online-anchors` (online):
+ * run it with the worker's value. Only the manual list is ever stored. APPLY
+ * holds the serial job's lock (`serial-online` or `serial-offline`) while it
+ * writes, so a run in flight cannot write the old numbering over it.
  */
 import { indexer } from "@repo/db/indexer";
 import { collections, objekts } from "@repo/db/indexer/schema";
 import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
 
-import { loadConfirmedSerials } from "@/job/confirmed-serials";
+import { loadConfirmedSerials, loadOnlineConfirmedSerials } from "@/job/confirmed-serials";
 import { writeSerialUpdates } from "@/job/serial-batches";
 import { tallyDetails, tallyWarning, mergeTally, withConfirmed } from "@/lib/merge-tally";
+import { checkOnlineManualAnchor, onlineAnchors } from "@/lib/online-anchors";
+import { withRedisLock } from "@/lib/redis-lock";
 import { preAssignedCollections as excludeCollections } from "@/lib/serial-constants";
-import { checkManualAnchor, computeOfflineSerialUpdates } from "@/lib/serial-math";
+import {
+  checkManualAnchor,
+  computeOfflineSerialUpdates,
+  computeOnlineSerials,
+  V1_CUTOFF_MS,
+} from "@/lib/serial-math";
 
 const APPLY = process.env.APPLY === "1";
+// the worker's job lock values; a run takes seconds, so 2 minutes of waiting covers one
+const LOCK = { ttlMs: 5 * 60 * 1000, refreshMs: 60 * 1000 };
+const LOCK_ATTEMPTS = 24;
+const LOCK_WAIT_MS = 5000;
 const SAMPLE = 10;
 
 type StoredAnchor = { tokenId: number; serial: number; note: string; addedAt: string };
@@ -72,7 +88,6 @@ async function loadCollection(tokenId: number) {
 
   const offline =
     collection.onOffline === "offline" || excludeCollections.includes(collection.slug);
-  if (!offline) fail(`${collection.slug} is an online collection; it has no reserved batches`);
 
   const rows = await indexer
     .select({ id: objekts.id, serial: objekts.serial, mintedAt: objekts.mintedAt })
@@ -80,7 +95,7 @@ async function loadCollection(tokenId: number) {
     .where(eq(objekts.collectionId, collection.id))
     .orderBy(asc(objekts.id));
 
-  return { collection, rows };
+  return { collection, offline, rows };
 }
 
 function report(
@@ -106,32 +121,70 @@ function report(
   if (updates.length > SAMPLE) console.log(`  (+${updates.length - SAMPLE} more)`);
 }
 
+type Row = { id: string; serial: number; mintedAt: string };
+
+/** How one collection is numbered with `anchors`, and why `added` is refused, if it is. */
+async function numbering(
+  collection: { id: string; slug: string; batches: { start: number; end: number }[] | null },
+  offline: boolean,
+  rows: Row[],
+  anchors: StoredAnchor[],
+) {
+  const tally = mergeTally();
+  if (offline) {
+    const batches = collection.batches ?? [];
+    const confirmed = (await loadConfirmedSerials([collection.slug])).get(collection.slug);
+    const merge = withConfirmed(anchors, confirmed, rows, batches);
+    tally.record(collection.id, merge);
+    return {
+      tally,
+      updates: (current: Row[]) => computeOfflineSerialUpdates(current, batches, merge.anchors),
+      check: (added: StoredAnchor) => checkManualAnchor(rows, batches, added, anchors),
+    };
+  }
+  // ids are text, so the query's order is not token order
+  const byToken = (list: Row[]) => list.toSorted((a, b) => Number(a.id) - Number(b.id));
+  const sorted = byToken(rows);
+  if (sorted.every((o) => o.serial === 0)) fail(`${collection.slug} is not numbered yet`);
+  const headSkip = sorted[0]!.serial === 0;
+  const merge = onlineAnchors(
+    await loadOnlineConfirmedSerials(collection.slug),
+    sorted,
+    headSkip,
+    anchors,
+  );
+  tally.record(collection.id, merge);
+  return {
+    tally,
+    updates: (current: Row[]) =>
+      computeOnlineSerials(byToken(current), V1_CUTOFF_MS, headSkip, merge.anchors).updates,
+    check: (added: StoredAnchor) => checkOnlineManualAnchor(sorted, headSkip, added, anchors),
+  };
+}
+
 async function change(tokenId: number, next: (existing: StoredAnchor[]) => StoredAnchor[]) {
-  const { collection, rows } = await loadCollection(tokenId);
+  const { collection, offline, rows } = await loadCollection(tokenId);
   const existing = collection.anchors ?? [];
   const anchors = next(existing);
-  const batches = collection.batches ?? [];
 
-  const confirmed = (await loadConfirmedSerials([collection.slug])).get(collection.slug);
-  const merge = withConfirmed(anchors, confirmed, rows, batches);
-  const tally = mergeTally();
-  tally.record(collection.id, merge);
-  const warning = tallyWarning(tally);
+  const plan = await numbering(collection, offline, rows, anchors);
+  const warning = tallyWarning(plan.tally);
   if (warning) {
     console.log(`[serial-anchor] ${warning}`);
-    for (const line of tallyDetails(tally)) console.log(`  ${line}`);
+    for (const line of tallyDetails(plan.tally)) console.log(`  ${line}`);
   }
-  const updates = computeOfflineSerialUpdates(rows, batches, merge.anchors);
+  const updates = plan.updates(rows);
   const current = rows.find((o) => parseInt(o.id) === tokenId)!;
   const previous = existing.find((a) => a.tokenId === tokenId);
   const added = anchors.find((a) => a.tokenId === tokenId);
 
+  console.log(`[serial-anchor] ${collection.slug} is ${offline ? "offline" : "online"}`);
   if (previous) {
     console.log(`[serial-anchor] existing anchor on ${tokenId}: serial ${previous.serial}`);
   }
   if (added) {
     console.log(`[serial-anchor] new anchor on ${tokenId}: serial ${added.serial}`);
-    const reason = checkManualAnchor(rows, batches, added, anchors);
+    const reason = plan.check(added);
     if (reason) fail(reason);
   } else if (!previous) {
     fail(`token ${tokenId} has no anchor`);
@@ -143,20 +196,28 @@ async function change(tokenId: number, next: (existing: StoredAnchor[]) => Store
     return;
   }
 
-  await indexer.transaction(async (tx) => {
-    await tx
-      .update(collections)
-      .set({ serialAnchors: anchors.length > 0 ? anchors : null })
-      .where(eq(collections.id, collection.id));
-    await writeSerialUpdates(updates, tx);
-  });
+  const job = offline ? "serial-offline" : "serial-online";
+  let wrote = false;
+  for (let attempt = 0; attempt < LOCK_ATTEMPTS && !wrote; attempt++) {
+    if (attempt > 0) await Bun.sleep(LOCK_WAIT_MS);
+    wrote = await withRedisLock(`worker:lock:${job}`, { ...LOCK, label: "serial-anchor" }, () =>
+      indexer.transaction(async (tx) => {
+        await tx
+          .update(collections)
+          .set({ serialAnchors: anchors.length > 0 ? anchors : null })
+          .where(eq(collections.id, collection.id));
+        await writeSerialUpdates(updates, tx);
+      }),
+    );
+  }
+  if (!wrote) fail(`the ${job} job held its lock for 2 minutes; nothing written, try again`);
 
   const after = await indexer
     .select({ id: objekts.id, serial: objekts.serial, mintedAt: objekts.mintedAt })
     .from(objekts)
     .where(eq(objekts.collectionId, collection.id))
     .orderBy(asc(objekts.id));
-  const remaining = computeOfflineSerialUpdates(after, batches, merge.anchors);
+  const remaining = plan.updates(after);
   console.log(
     remaining.length === 0
       ? `[serial-anchor] applied; read back: 0 differences`

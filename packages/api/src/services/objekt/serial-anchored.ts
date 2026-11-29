@@ -5,7 +5,7 @@ import { cosmoObjekt } from "@repo/db/schema";
 import { chunkMap } from "@repo/lib";
 import { objektWriteModes } from "@repo/lib/cosmo-objekt-writes";
 import { V1_CUTOFF_MS } from "@repo/lib/serial";
-import { and, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 
 import { exactByOwnRead, type PinCandidate, pinnedByConfirmed } from "../../lib/confirmed-pins";
 import { unique } from "../../lib/unique";
@@ -15,8 +15,9 @@ const ANCHORED_BATCH = 500;
 /**
  * The post-cutoff objekts whose reserved range also holds a serial Cosmo
  * supplied, a manual anchor or, with `COSMO_OBJEKT_WRITES` holding `anchors`,
- * a serial a connected account's Cosmo read confirmed; and, with `online-anchors`,
- * the online objekts whose own serial a read confirmed. Reads anchoring the way
+ * a serial a connected account's Cosmo read confirmed; the online objekts whose own
+ * serial a manual anchor holds; and, with `online-anchors`, the online objekts whose
+ * own serial a read confirmed. Reads anchoring the way
  * the worker's `computeOfflineSerials` and `mergeAnchors` pin a range, so the
  * three must change together.
  */
@@ -25,12 +26,50 @@ export async function anchoredSerialIds(ids: string[]): Promise<Set<string>> {
   // env.ts there kills it on start (apps/worker/AGENTS.md)
   const modes = objektWriteModes(process.env.COSMO_OBJEKT_WRITES);
   const asked = unique(ids);
-  const [ranged, ownRead] = await Promise.all([
+  const [ranged, ownRead, ownManual] = await Promise.all([
     rangeAnchoredIds(asked, modes.anchors),
     modes.onlineAnchors ? onlineReadIds(asked) : [],
+    onlineManualIds(asked),
   ]);
-  for (const id of ownRead) ranged.add(id);
+  for (const id of [...ownRead, ...ownManual]) ranged.add(id);
   return ranged;
+}
+
+/**
+ * The online post-cutoff objekts whose shown serial is the one a manual anchor on that token
+ * holds; a later objekt counted on from it is not exact, as with a read.
+ */
+async function onlineManualIds(ids: string[]): Promise<string[]> {
+  if (ids.length === 0) return [];
+  const cutoff = new Date(V1_CUTOFF_MS).toISOString();
+  try {
+    const rows = await chunkMap(ids, ANCHORED_BATCH, (batch) =>
+      indexer
+        .select({ id: objekts.id })
+        .from(objekts)
+        .innerJoin(collections, eq(collections.id, objekts.collectionId))
+        .where(
+          and(
+            inArray(objekts.id, batch),
+            gte(objekts.mintedAt, cutoff),
+            // pre-assigned online collections have batches and number like offline ones
+            eq(collections.onOffline, "online"),
+            isNull(collections.serialBatches),
+            isNotNull(collections.serialAnchors),
+            sql`exists (
+            select 1 from jsonb_array_elements(${collections.serialAnchors}) m
+            where (m->>'tokenId')::bigint = ${objekts.id}::bigint
+              and (m->>'serial')::int = ${objekts.serial})`,
+          ),
+        ),
+    );
+    return rows.map((row) => row.id);
+  } catch (error) {
+    // the serial then reads as estimated, the safe error
+    const code = (error as { code?: string }).code ?? "unknown";
+    console.warn(`[serial-anchored] manual online anchors not read (${code})`);
+    return [];
+  }
 }
 
 /**

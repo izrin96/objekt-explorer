@@ -25,7 +25,7 @@ A column can leave `schema.ts` before it leaves the database: generate the migra
 
 ## Serial columns
 
-`collection.serial_batches`, `serial_anchors` and `grid_fitted_at` are Drizzle-owned columns the worker writes (see `apps/worker/AGENTS.md`, Offline serials). `grid_fitted_at` (`20261108000000_add_grid_fitted_at`) is set while a collection's stored ranges come from a fitted grid and cleared when a rewrite no longer fits; the API's serial estimate reads it.
+`collection.serial_batches`, `serial_anchors` and `grid_fitted_at` are Drizzle-owned columns the worker writes (see `apps/worker/AGENTS.md`, Offline serials; `serial_anchors` also anchors online collections). `grid_fitted_at` (`20261108000000_add_grid_fitted_at`) is set while a collection's stored ranges come from a fitted grid and cleared when a rewrite no longer fits; the API's serial estimate reads it.
 
 ## Collection colours
 

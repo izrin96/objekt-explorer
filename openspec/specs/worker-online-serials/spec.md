@@ -1,12 +1,12 @@
 # worker-online-serials Specification
 
 ## Purpose
-How the worker numbers online objekts minted after Cosmo's v1 metadata cutoff, from mint order and from the serials connected accounts' Cosmo reads confirm.
+How the worker numbers online objekts minted after Cosmo's v1 metadata cutoff, from mint order, from the serials connected accounts' Cosmo reads confirm, and from serials an operator records from a report.
 
 ## Requirements
 
 ### Requirement: Online serials follow mint order where nothing anchors them
-An online objekt minted after the v1 cutoff, in a collection that is not pre-assigned, SHALL take the serial after the collection's highest pre-cutoff serial, counting its post-cutoff tokens in token id order, wherever no confirmed serial anchors it. Serials of objekts minted before the cutoff SHALL NOT change.
+An online objekt minted after the v1 cutoff, in a collection that is not pre-assigned, SHALL take the serial after the collection's highest pre-cutoff serial, counting its post-cutoff tokens in token id order, wherever no confirmed serial or manual anchor anchors it. Serials of objekts minted before the cutoff SHALL NOT change.
 
 #### Scenario: A collection with no reads
 - **WHEN** an online collection's highest pre-cutoff serial is 400 and its post-cutoff tokens are 61000010, 61000025 and 61000031, and no confirmed serial names the collection
@@ -14,7 +14,7 @@ An online objekt minted after the v1 cutoff, in a collection that is not pre-ass
 
 #### Scenario: Online anchors not enabled
 - **WHEN** online anchors are not enabled and reads confirm serials in the collection
-- **THEN** its serials follow mint order alone, and the reads are kept for when anchors are enabled
+- **THEN** its serials follow mint order and its manual anchors alone, and the reads are kept for when anchors are enabled
 
 ### Requirement: Confirmed serials anchor online collections
 With online anchors enabled, an online token with a confirmed serial SHALL hold that serial. A later token SHALL hold the serial of the nearest anchored token before it plus the number of post-cutoff tokens between them in token id order. Tokens before the first anchored token SHALL keep mint order.
@@ -30,6 +30,17 @@ With online anchors enabled, an online token with a confirmed serial SHALL hold 
 #### Scenario: A read that matches mint order
 - **WHEN** a read shows the serial mint order already gives
 - **THEN** no serial moves
+
+### Requirement: Manual anchors anchor online collections
+An operator SHALL be able to record a reported `(tokenId, serial)` pair as a manual anchor on an online collection, with a note saying where the report came from. A token with a manual anchor SHALL hold that serial, and later tokens SHALL count on from it as from a confirmed serial, whether or not online anchors are enabled. A manual anchor SHALL outrank a confirmed serial on its token. When confirmed serials run backwards against a manual anchor, the confirmed serials SHALL be left out and reported as conflicts, and the manual anchor SHALL still anchor. A manual anchor SHALL NOT be accepted for a pre-cutoff token, the head serial 0, a serial below 1, or a serial that runs backwards against the collection's other manual anchors. Adding one SHALL rewrite the collection at once.
+
+#### Scenario: A collector reports their serial
+- **WHEN** a collector reports that Cosmo shows token 31268371 of Cream02 YuBin 354Z as 37, the site shows 40, and the operator adds a manual anchor of 37 with the note "reported by yooys on Discord"
+- **THEN** 31268371 holds 37, the next post-cutoff token holds 38, and tokens before 31268371 keep their serials
+
+#### Scenario: A read disagrees with a manual anchor
+- **WHEN** token 61000100 holds a manual anchor of 120 and a read confirms token 61000200 as 110
+- **THEN** 61000100 holds 120, the read anchors nothing, and the run reports one conflict naming 61000200
 
 ### Requirement: Online serials may repeat
 Counting on from an anchor SHALL NOT be shortened or shifted to avoid a serial another token of the collection already holds. Two tokens of one collection MAY hold the same serial.

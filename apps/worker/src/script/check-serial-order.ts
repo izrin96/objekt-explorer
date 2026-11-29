@@ -33,7 +33,7 @@ async function main() {
   );
 
   const onlineCollections = await indexer
-    .select({ id: collections.id, slug: collections.slug })
+    .select({ id: collections.id, slug: collections.slug, manual: collections.serialAnchors })
     .from(collections)
     .where(
       and(eq(collections.onOffline, "online"), notInArray(collections.slug, excludeCollections)),
@@ -47,7 +47,7 @@ async function main() {
   let totalUpdated = 0;
 
   let scanned = 0;
-  for (const { id, slug } of onlineCollections) {
+  for (const { id, slug, manual } of onlineCollections) {
     scanned++;
     if (scanned % 100 === 0 || scanned === onlineCollections.length) {
       console.log(`[check-serial-order] progress ${scanned}/${onlineCollections.length}`);
@@ -72,7 +72,12 @@ async function main() {
     const headSkip = !isNew && sorted[0]!.serial === 0;
 
     // the worker's online anchors, so a sweep never undoes an anchored serial
-    const merge = onlineAnchors(await loadOnlineConfirmedSerials(slug), sorted, headSkip);
+    const merge = onlineAnchors(
+      await loadOnlineConfirmedSerials(slug),
+      sorted,
+      headSkip,
+      manual ?? [],
+    );
     if (merge.conflicts.length > 0) {
       console.log(`  ⚠️  ${slug}: ${merge.conflicts.length} confirmed serial(s) conflict, unused`);
     }

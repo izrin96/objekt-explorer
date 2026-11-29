@@ -247,8 +247,8 @@ async function serialPlan(app: Tx) {
 }
 
 /**
- * One online collection: the serials its confirmed serials would move against mint order alone,
- * as `processCollection` numbers it with `online-anchors` on.
+ * One online collection: the serials its confirmed serials would move against mint order and its
+ * manual anchors alone, as `processCollection` numbers it with `online-anchors` on.
  */
 async function onlinePlan(app: Tx, slug: string, collectionId: string) {
   const reads = await app
@@ -303,11 +303,18 @@ async function onlinePlan(app: Tx, slug: string, collectionId: string) {
     return [read];
   });
   const confirmedCount = confirmed.length;
-  const merge = onlineAnchors(confirmed, sorted, headSkip);
+  const [collection] = await indexer
+    .select({ manual: collections.serialAnchors })
+    .from(collections)
+    .where(eq(collections.id, collectionId))
+    .limit(1);
+  const manual = collection?.manual ?? [];
+  const merge = onlineAnchors(confirmed, sorted, headSkip, manual);
 
-  // only what the anchors change: mint order alone may also heal an inversion
+  // only what the confirmed serials change: mint order and manual anchors may also move serials
   const without = new Map(sorted.map((o) => [o.id, o.serial] as const));
-  for (const u of computeOnlineSerials(sorted, V1_CUTOFF_MS, headSkip, []).updates) {
+  const manualOnly = onlineAnchors([], sorted, headSkip, manual).anchors;
+  for (const u of computeOnlineSerials(sorted, V1_CUTOFF_MS, headSkip, manualOnly).updates) {
     without.set(u.id, u.newSerial);
   }
   const updates = computeOnlineSerials(
@@ -321,7 +328,7 @@ async function onlinePlan(app: Tx, slug: string, collectionId: string) {
   }
   const deltas = updates.map((u) => u.newSerial - without.get(u.id)!);
   console.log(
-    `\n${slug} (online): ${confirmedCount} confirmed (${rejudged} once re-judged), ${merge.anchors.length} kept as anchors, ${merge.conflicts.length} conflict(s), ${merge.refused.length} refused`,
+    `\n${slug} (online): ${confirmedCount} confirmed (${rejudged} once re-judged), ${merge.anchors.length - manualOnly.length} kept as anchors beside ${manualOnly.length} manual, ${merge.conflicts.length} conflict(s), ${merge.refused.length} refused`,
   );
   if (updates.length > 0) {
     console.log(
@@ -333,7 +340,9 @@ async function onlinePlan(app: Tx, slug: string, collectionId: string) {
     if (updates.length > SAMPLE) console.log(`    (+${updates.length - SAMPLE} more)`);
   }
   for (const c of merge.conflicts) {
-    console.log(`  conflict: token ${c.tokenId} Cosmo ${c.objektNo}, lower than an earlier read`);
+    console.log(
+      `  conflict: token ${c.tokenId} Cosmo ${c.objektNo}, out of order with another read or a manual anchor`,
+    );
   }
   for (const r of merge.refused) {
     console.log(`  refused: token ${r.tokenId} Cosmo ${r.objektNo}: ${r.reason}`);
