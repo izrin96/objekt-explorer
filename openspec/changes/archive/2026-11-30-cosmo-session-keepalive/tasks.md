@@ -108,16 +108,18 @@
   - the worker logs no unknown-value `warn`;
   - within 10 minutes, the reconnected session's first sync succeeds: `last_synced_at` is set, and `last_used_at` lies between the reconnect and `last_synced_at`.
   - *Done by 2026-11-20: the worker runs with `COSMO_SESSION_KEEPALIVE=on`, and the first keep-alive deaths logged from 2026-11-19 06:25. The owner's session was not reconnected after the deploy; it predates it (connected 2026-11-17 20:29) and keep-alive has kept it alive since.*
-- [ ] 6.3 **(owner)** After 24 hours, check read-only (`PGOPTIONS='-c default_transaction_read_only=on'`) on the owner's own `cosmo_session` row (filter by the owner's user id): `dead_at is null`, `last_error is null`, and `now() - last_used_at` under 36 minutes (Decision 2's worst case).
+- [x] 6.3 **(owner)** After 24 hours, check read-only (`PGOPTIONS='-c default_transaction_read_only=on'`) on the owner's own `cosmo_session` row (filter by the owner's user id): `dead_at is null`, `last_error is null`, and `now() - last_used_at` under 36 minutes (Decision 2's worst case).
   - In the worker logs (`collection-media` heartbeat lines), the `keepalive touched` counts for the 24 hours sum to about 58 per live session, `keepalive idle_max_min` stays at or below 38, and no `keepalive capped` appears.
   - After the first scheduled sync (72 to 78 hours after the reconnect), `last_synced_at` has moved past the connect and the row is still live.
   - Record the result in design.md, Open Questions (the `users/me` question).
   - *Interim 2026-11-20 02:20 UTC, read-only: the owner's row is live, `last_error` null, last use 20 min ago, 53.7 h after connect. Heartbeat for 64 min: `keepalive touched 28` across 12 live sessions (about 2.2 an hour each, about 52 a day), `idle_max_min 30`, no `keepalive capped`. Still to check: the first scheduled sync, due 72 to 78 hours after connect (2026-11-20 20:29 to 2026-11-21 02:29 UTC).*
-- [ ] 6.4 **(owner)** A week after 6.2, read the `info` lines with `keep-alive ended:` and run Decision 8's query read-only. Record in design.md, Open Questions:
+  - *Closed 2026-11-29 18:52 UTC, read-only on production: 20 live sessions, none with a `last_error`, each used within the last 22 minutes. The 12 live sessions older than 80 hours (128 to 287 h) all synced within the last hour, so scheduled syncs find their session alive. The owner's row of 2026-11-17 no longer exists: the owner reconnected on 2026-11-29 14:26 UTC, and that row is live, 22 minutes idle and synced at 18:30. Not done: the heartbeat counts for a full 24 hours (the 64-minute interim sample stands).*
+- [x] 6.4 **(owner)** A week after 6.2, read the `info` lines with `keep-alive ended:` and run Decision 8's query read-only. Record in design.md, Open Questions:
   - the `kept` lifetimes, and whether they cluster at one value (the absolute lifetime);
   - the `idle` count;
   - whether keep-alive stays on.
   - *Interim 2026-11-20, Decision 8's query from 2026-11-18: seven `session_dead` rows, all ended while kept (25 to 30 min idle), lived 0.5, 2.7, 18.9, 20.1, 23.5, 36.8 and 40.6 h. Scattered so far, so no single absolute lifetime yet; no idle deaths. Due 2026-11-25.*
+  - *Closed 2026-11-29, Decision 8's query read-only on production (rows, not the `keep-alive ended:` log lines): recorded in design.md, Open Questions. Keep-alive stays on.*
 
 ## 7. Docs
 

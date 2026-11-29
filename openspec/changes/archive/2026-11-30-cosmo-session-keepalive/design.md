@@ -271,7 +271,7 @@ The consent requirement in the `web-cosmo-session` deltas of the two earlier cha
 
 ## Open Questions
 
-- **The absolute lifetime.** Measured after rollout (Decision 8). It changes only whether keep-alive is worth its requests, not how it is built.
+- **The absolute lifetime.** Measured after rollout (Decision 8). It changes only whether keep-alive is worth its requests, not how it is built. **Answered 2026-11-29:** no fixed lifetime. Of the 18 sessions marked `session_dead` since 2026-11-18, 17 ended while kept (25 to 30 minutes idle) and one died at connect with no use recorded; none ended idle. The kept ones lived 0.4, 2.7, 7.5, 11.2, 17.3, 18.9, 20.1, 36.8, 70.3, 78.4, 94.2, 95.8, 110.9, 116.2, 128.6, 153.5 and 203.4 h, with no cluster. 12 of the 20 live sessions are older than 128 h, the oldest 287 h, against 45 to 60 minutes before keep-alive. Keep-alive is worth its requests and stays on.
 - **Does a failed request count as use at Cosmo?** A 5xx or a timeout may still refresh the session. The design assumes not, which is the safe side.
 - **Does Cosmo show the site's sign-in activity to the user** (a device or session list)? If so, the consent clause is the right place to warn of it.
-- **The touch in the measurement.** Was the session used about every 30 minutes kept by `users/me` calls, or by page reads? The 24-hour check (task 6.3) answers it for `users/me`.
+- **The touch in the measurement.** Was the session used about every 30 minutes kept by `users/me` calls, or by page reads? The 24-hour check (task 6.3) answers it for `users/me`. **Answered 2026-11-29:** `users/me` alone keeps a session: sessions whose only use between syncs is the touch have lived up to 287 h.
