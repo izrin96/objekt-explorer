@@ -77,7 +77,7 @@ Connect SHALL ask Cosmo for a sign-in ticket and show it as a QR code that opens
 
 #### Scenario: Code shown
 - **WHEN** a user presses Connect a Cosmo account and Cosmo issues a ticket valid for 180 seconds
-- **THEN** the dialog shows a QR code, "Scan with the Cosmo app", and a countdown starting at 3:00
+- **THEN** the dialog shows a QR code, "Scan with your phone's camera", and a countdown starting at 3:00
 
 #### Scenario: Code expires unscanned
 - **WHEN** the countdown reaches 0:00 before the code is scanned
