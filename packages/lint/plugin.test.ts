@@ -1,7 +1,11 @@
-import { expect, test } from "bun:test";
+import { expect, setDefaultTimeout, test } from "bun:test";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+
+// each test starts the CLI several times, about a second apiece on a CI runner, which runs past
+// bun's 5 s default
+setDefaultTimeout(30_000);
 
 // oxlint's RuleTester refuses to run under Bun, so each case runs the real CLI over one file
 const pluginPath = join(import.meta.dir, "plugin.ts");
