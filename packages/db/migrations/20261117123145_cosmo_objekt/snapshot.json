@@ -1,6 +1,6 @@
 {
   "type": "diff",
-  "version": "9",
+  "version": "10",
   "dialect": "postgres",
   "id": "2f13a5a9-8c63-42b1-8428-4d82687a31d5",
   "prevIds": [
@@ -513,7 +513,6 @@
         "where": "\"serial_eligible\"",
         "with": "",
         "method": "btree",
-        "concurrently": false,
         "entityType": "indexes"
       }
     },
@@ -537,7 +536,6 @@
         "where": "\"serial_due\"",
         "with": "",
         "method": "btree",
-        "concurrently": false,
         "entityType": "indexes"
       }
     },
@@ -561,7 +559,6 @@
         "where": "\"transferable_due\"",
         "with": "",
         "method": "btree",
-        "concurrently": false,
         "entityType": "indexes"
       }
     },

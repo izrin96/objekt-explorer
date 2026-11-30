@@ -18,17 +18,17 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "catalog:",
-    "@aws-sdk/client-sesv2": "^3.1161.0",
-    "@aws-sdk/s3-request-presigner": "^3.1161.0",
-    "@better-auth/i18n": "^1.7.16",
-    "@orpc/server": "^1.16.2",
-    "@orpc/zod": "^1.16.2",
+    "@aws-sdk/client-sesv2": "^3.1180.0",
+    "@aws-sdk/s3-request-presigner": "^3.1180.0",
+    "@better-auth/i18n": "^1.7.29",
+    "@orpc/server": "^1.17.0",
+    "@orpc/zod": "^1.17.0",
     "@repo/cosmo": "workspace:*",
     "@repo/db": "workspace:*",
     "@repo/email": "workspace:*",
     "@repo/lib": "workspace:*",
     "@t3-oss/env-core": "^0.13.11",
-    "better-auth": "^1.7.16",
+    "better-auth": "^1.7.29",
     "drizzle-orm": "catalog:",
     "nanoid": "^6.0.2",
     "ofetch": "catalog:",
@@ -42,6 +42,6 @@
     "typescript": "catalog:dev"
   },
   "peerDependencies": {
-    "@tanstack/react-start": "^1.169.4"
+    "@tanstack/react-start": "^1.170.0"
   }
 }

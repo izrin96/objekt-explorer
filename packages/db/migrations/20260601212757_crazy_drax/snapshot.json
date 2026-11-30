@@ -1,6 +1,6 @@
 {
   "type": "diff",
-  "version": "9",
+  "version": "10",
   "dialect": "postgres",
   "id": "b4d0ebea-07c7-477d-bde2-ad8a20193201",
   "prevIds": [
@@ -71,7 +71,6 @@
         "where": "list_type_new IN ('have', 'want') AND discoverable = true",
         "with": "",
         "method": "btree",
-        "concurrently": false,
         "entityType": "indexes"
       }
     },

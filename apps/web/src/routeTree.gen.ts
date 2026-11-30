@@ -467,6 +467,7 @@ const containerTradeMineTradeIdRoute =
   } as any)
 
 export interface FileRoutesByFullPath {
+  '/': typeof containerIndexRoute
   '/@{$nickname}': typeof AtChar123nicknameChar125RouteRouteWithChildren
   '/account': typeof containerAccountRouteRouteWithChildren
   '/messages': typeof containerMessagesRouteRouteWithChildren
@@ -487,7 +488,6 @@ export interface FileRoutesByFullPath {
   '/m/e': typeof MERoute
   '/m/s': typeof MSRoute
   '/rpc/$': typeof RpcSplatRoute
-  '/': typeof containerIndexRoute
   '/@{$nickname}/': typeof AtChar123nicknameChar125IndexRoute
   '/mod/trades': typeof containerModTradesRouteRouteWithChildren
   '/trade/@{$handle}': typeof containerTradeAtChar123handleChar125RouteRouteWithChildren
@@ -681,6 +681,7 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
+    | '/'
     | '/@{$nickname}'
     | '/account'
     | '/messages'
@@ -701,7 +702,6 @@ export interface FileRouteTypes {
     | '/m/e'
     | '/m/s'
     | '/rpc/$'
-    | '/'
     | '/@{$nickname}/'
     | '/mod/trades'
     | '/trade/@{$handle}'
@@ -911,7 +911,7 @@ declare module '@tanstack/react-router' {
     '/(container)': {
       id: '/(container)'
       path: ''
-      fullPath: ''
+      fullPath: '/'
       preLoaderRoute: typeof containerRouteRouteImport
       parentRoute: typeof rootRouteImport
     }

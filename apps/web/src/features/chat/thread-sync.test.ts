@@ -120,6 +120,7 @@ function setup() {
         queryKey: threadKey(id),
         queryFn: () => loaded,
         initialPageParam: undefined as number | undefined,
+        getNextPageParam: () => undefined,
       });
       return answer;
     },

@@ -19,7 +19,7 @@
     "@repo/db": "workspace:*",
     "@sentry/core": "catalog:",
     "drizzle-orm": "catalog:",
-    "jose": "^6.2.15"
+    "jose": "^6.2.18"
   },
   "devDependencies": {
     "@repo/lint": "workspace:*",
