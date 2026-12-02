@@ -5,6 +5,13 @@
  */
 export const CHANGELOG = [
   {
+    date: "2026-12-02",
+    items: [
+      "New posts no longer need a list. In New post, add objekts straight to each side, or bring them in from one of your lists with Copy from a list.",
+      "Copy from a list copies once: later changes to the list don't reach the post. Posts made from your lists before today still follow them, and say so.",
+    ],
+  },
+  {
     date: "2026-11-17 - 2026-11-18",
     items: [
       "Share collection data: connect your Cosmo account in Account › Collection data to help fill in motion videos, voice and colours for the collections you hold, and to correct the serials and transferability of your objekts.",
@@ -148,24 +155,6 @@ export const CHANGELOG = [
       'Added a Trade Matches feature: This is enabled after linking a paired Have/Want list. Objekts added to your Have/Want list will only match with users who have enabled the "Discoverable" option. (Note: Discoverable mode requires Cosmo profile binding).',
       "Profile-bound Sale and Have lists can now hide serial numbers.",
       'Added a Market tab to the Objekt view. Objekts must be added to a Sale list with the "Discoverable" option enabled. Prices in the Market are automatically converted to USD for now.',
-    ],
-  },
-  {
-    date: "2026-04-20 - 2026-04-23",
-    items: [
-      "Added move pin order. You can now move your objekt pin.",
-      "Added export button to list view to export as csv file. This could be useful in future to import into third party service like Apollo.",
-      "Added member emoji option in Generate Discord format.",
-    ],
-  },
-  {
-    date: "2026-04-10",
-    items: ["Added sorting by Rarity. Mint counts are updated hourly."],
-  },
-  {
-    date: "2026-04-06",
-    items: [
-      "Added a Compare button to the list view. You can now compare the current list with your profile or another list. Note: This is an early implementation, UX is still being refined.",
     ],
   },
 ] as const;
