@@ -505,6 +505,41 @@ describe("planPostChange", () => {
     });
   });
 
+  test("an edit drops a Swap's want list, then a second plan removes it: one row, the have list alone, no hide moved", () => {
+    const first = write({
+      unpair: [1, 2],
+      post: { row: 10 as PostId, lead: 1 },
+      sides: [
+        { listId: 1, on: true },
+        { listId: 2, on: false },
+      ],
+    });
+    expect(first.ops.updates).toEqual([{ id: 10, wantListId: null }]);
+    expect(first.ops.moves).toEqual([]);
+
+    // the second plan reads what the first left: row 10 holds the have list alone
+    const after = [state(1, "have"), state(2, "want", false)];
+    const second = write({ removed: [2] }, { lists: after, rows: [stored(after, 10, 1)] });
+    expect(second.ops).toEqual(NONE);
+  });
+
+  test("an edit drops a Swap's have list in the same plan: the want list keeps the row, no row is inserted", () => {
+    const base = {
+      unpair: [1, 2],
+      post: { row: 10 as PostId, lead: 2 },
+      sides: [
+        { listId: 2, on: true },
+        { listId: 1, on: false },
+      ],
+    };
+    // without `removed` the have list gets a row of its own, which takes a post number
+    expect(write(base).ops.inserts).toEqual([{ leadListId: 1, wantListId: null }]);
+    expect(write({ ...base, removed: [1] })).toEqual({
+      ops: { ...NONE, updates: [{ id: 10, leadListId: 2, wantListId: null }] },
+      relinked: [2],
+    });
+  });
+
   test("a removed want list: the row stays, emptied", () => {
     expect(write({ removed: [2] })).toEqual({
       ops: { ...NONE, updates: [{ id: 10, wantListId: null }] },

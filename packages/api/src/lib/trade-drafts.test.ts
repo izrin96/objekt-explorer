@@ -1,0 +1,148 @@
+import { describe, expect, test } from "bun:test";
+
+import { type DraftRow, draftItemIds, notPostedOf } from "./trade-drafts";
+
+let next = 1;
+const row = (extra: Partial<DraftRow> = {}): DraftRow => {
+  const id = next++;
+  return {
+    id,
+    slug: `s${id}`,
+    listType: "have",
+    matchHave: true,
+    matchSale: false,
+    takesSwaps: false,
+    createdAt: "2026-11-29T10:00:00.000Z",
+    updatedAt: "2026-11-29T10:00:00.000Z",
+    count: 0,
+    rules: 0,
+    postId: null,
+    number: null,
+    onTrade: false,
+    allPostOnly: true,
+    ...extra,
+  };
+};
+
+describe("notPostedOf, drafts", () => {
+  test("a have side makes a Swap", () => {
+    const [item] = notPostedOf([row({ slug: "h" })]);
+    expect(item?.start).toEqual({
+      kind: "swap",
+      have: "h",
+      want: null,
+      sale: null,
+      alsoPay: false,
+      alsoSwap: false,
+    });
+    expect(item?.number).toBeNull();
+    expect(item?.key).toBe("h");
+  });
+
+  test("a sale side makes a Sell, also swap when a want side is there", () => {
+    const items = notPostedOf([
+      row({ slug: "s", listType: "sale" }),
+      row({ slug: "w", listType: "want", matchSale: true }),
+    ]);
+    expect(items).toHaveLength(1);
+    expect(items[0]?.start).toMatchObject({
+      kind: "sell",
+      sale: "s",
+      want: "w",
+      alsoSwap: true,
+      alsoPay: true,
+    });
+  });
+
+  test("a sale list that takes swaps is also swap without a want side", () => {
+    const [item] = notPostedOf([row({ listType: "sale", takesSwaps: true })]);
+    expect(item?.start).toMatchObject({ kind: "sell", alsoSwap: true });
+    const [plain] = notPostedOf([row({ listType: "sale" })]);
+    expect(plain?.start).toMatchObject({ kind: "sell", alsoSwap: false });
+  });
+
+  test("a want side alone is a Swap when it matches haves, else a Buy", () => {
+    const [swap] = notPostedOf([row({ listType: "want", matchHave: true, matchSale: true })]);
+    expect(swap?.start).toMatchObject({ kind: "swap", alsoPay: true });
+    const [buy] = notPostedOf([row({ listType: "want", matchHave: false, matchSale: true })]);
+    expect(buy?.start).toMatchObject({ kind: "buy", alsoPay: false });
+  });
+
+  test("lists made together are one draft; lists made apart are two", () => {
+    const items = notPostedOf([
+      row({ listType: "have" }),
+      row({ listType: "want" }),
+      row({ listType: "have", createdAt: "2026-11-29T11:00:00.000Z" }),
+    ]);
+    expect(items.map((item) => item.sides.length).toSorted((a, b) => a - b)).toEqual([1, 2]);
+  });
+
+  test("a group with two lists of one role splits, repeating the other roles once each", () => {
+    const items = notPostedOf([
+      row({ slug: "h1", listType: "have" }),
+      row({ slug: "h2", listType: "have" }),
+      row({ slug: "w", listType: "want" }),
+    ]);
+    expect(items).toHaveLength(2);
+    expect(items.map((item) => item.start.have).toSorted((a, b) => a!.localeCompare(b!))).toEqual([
+      "h1",
+      "h2",
+    ]);
+    for (const item of items) {
+      expect(item.start.want).toBe("w");
+      expect(item.sides.map((side) => side.role)).toEqual(["have", "want"]);
+    }
+  });
+
+  test("newest update first", () => {
+    const items = notPostedOf([
+      row({ slug: "old", createdAt: "a", updatedAt: "2026-11-01T00:00:00.000Z" }),
+      row({ slug: "new", createdAt: "b", updatedAt: "2026-11-20T00:00:00.000Z" }),
+    ]);
+    expect(items.map((item) => item.key)).toEqual(["new", "old"]);
+  });
+
+  test("a side carries its counts", () => {
+    const [item] = notPostedOf([row({ slug: "w", listType: "want", count: 4, rules: 2 })]);
+    expect(item?.sides).toEqual([{ role: "want", slug: "w", count: 4, rules: 2 }]);
+  });
+});
+
+describe("notPostedOf, posts off Trade", () => {
+  test("a new post off Trade is listed with its number", () => {
+    const items = notPostedOf([
+      row({ slug: "h", postId: 9, number: 7 }),
+      row({ slug: "w", listType: "want", postId: 9, number: 7 }),
+    ]);
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ number: 7, key: "h" });
+    expect(items[0]?.sides).toHaveLength(2);
+  });
+
+  test("a row on Trade gives no item", () => {
+    expect(notPostedOf([row({ postId: 9, number: 7, onTrade: true })])).toEqual([]);
+  });
+
+  test("a row holding a shelf list gives no item", () => {
+    expect(notPostedOf([row({ postId: 9, number: 7, allPostOnly: false })])).toEqual([]);
+  });
+});
+
+describe("draftItemIds", () => {
+  test("a one-item draft deletes every list", () => {
+    const have = row({ slug: "h" });
+    const want = row({ slug: "w", listType: "want" });
+    expect(draftItemIds([have, want], "h")).toEqual([have.id, want.id]);
+  });
+
+  test("an item of a split draft deletes only its own lists", () => {
+    const sale1 = row({ slug: "s1", listType: "sale" });
+    const sale2 = row({ slug: "s2", listType: "sale" });
+    const want = row({ slug: "w", listType: "want" });
+    expect(draftItemIds([sale1, sale2, want], "s2")).toEqual([sale2.id]);
+  });
+
+  test("a list the group does not hold names nothing", () => {
+    expect(draftItemIds([row({ slug: "h" })], "x")).toEqual([]);
+  });
+});

@@ -10,7 +10,7 @@ import {
   PencilSimpleIcon,
   SquaresFourIcon,
 } from "@phosphor-icons/react";
-import { startForPost } from "@repo/api/schemas/trade-post";
+import { namedByLabel, postLabel, startForPost } from "@repo/api/schemas/trade-post";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, type RefObject, use, useEffect, useRef, useState } from "react";
@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { FramePanel } from "@/components/ui/frame";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
 import { useStartConversation } from "@/features/chat/use-start-conversation";
+import { LIST_TYPE_LABEL } from "@/features/list/list-type-labels";
 import { TagBadges } from "@/features/list/tag-label";
 import { useSafetyDialogs } from "@/features/moderation/safety-dialogs";
 import { useOpenOffer } from "@/features/offers/use-open-offer";
@@ -117,7 +118,17 @@ export function PostBlock({
 }) {
   const shown = own ? unringed(post) : post;
   const strips = shown.sides.filter((side) => !isEmptySide(side));
-  const tag = <TagBadges tags={post.tags} className="flex-wrap font-sans normal-case" />;
+  const label = postLabel(post.number);
+  // the post's label follows its tags, in the lead of the first strip
+  const tag = (
+    <>
+      <TagBadges tags={post.tags} className="flex-wrap font-sans normal-case" />
+      <span className="text-muted-foreground font-mono normal-case">{label}</span>
+    </>
+  );
+  // a side whose list is named by the label has no name of its own to show
+  const labelOf = (side: PostSideData) =>
+    namedByLabel(side.list.name, post.number) ? label : undefined;
   const anchor = anchorOf(post);
   const copyLink = useCopyTradeLink();
   const offering = post.sides.find((side) => side.role !== "want");
@@ -248,7 +259,9 @@ export function PostBlock({
           {strips.map((side) => (
             <MenuItem key={side.list.id} onClick={() => showAll(side.list.id, true)}>
               <SquaresFourIcon />
-              {m.trade_post_show_all({ list: side.list.name })}
+              {labelOf(side)
+                ? m.trade_post_show_all_role({ role: LIST_TYPE_LABEL[side.role]() })
+                : m.trade_post_show_all({ list: side.list.name })}
             </MenuItem>
           ))}
           <MenuSeparator />
@@ -317,11 +330,12 @@ export function PostBlock({
               onOpen={openFrom(side)}
               onShowAll={() => showAll(side.list.id, false)}
               owner={own}
+              label={labelOf(side)}
             />
           ))}
         />
         {shown.sides.filter(isEmptySide).map((side) => (
-          <EmptySide key={side.list.id} side={side} surface={surface} />
+          <EmptySide key={side.list.id} side={side} surface={surface} label={labelOf(side)} />
         ))}
         <SideNotes sides={shown.sides} />
       </div>
@@ -333,7 +347,7 @@ export function PostBlock({
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={m.trade_post_menu({ list: anchor.list.name })}
+                aria-label={m.trade_post_menu({ list: labelOf(anchor) ?? anchor.list.name })}
                 className="-me-1 -mt-1 self-start"
               />
             }
@@ -380,6 +394,7 @@ export function PostBlock({
             finalFocus={fromMenu ? menuRef : undefined}
             owner={own}
             actions={sheetActions}
+            label={labelOf(side)}
           />
         ))}
       {reportRequest > 0 && anchor ? (

@@ -53,6 +53,10 @@ export const myPostsOptions = () =>
     },
   });
 
+/** Drafts and posts taken off Trade, for Your posts; under `trade`, so every post and list write refetches it. */
+export const myDraftsOptions = () =>
+  orpc.trade.myDrafts.queryOptions({ staleTime: LOADER_READ_STALE_MS });
+
 export const tradeBlockedOptions = () => orpc.trade.blocked.queryOptions({ staleTime: 0 });
 
 /** Under `trade`, so every list write refetches it with the rest of Trade. */

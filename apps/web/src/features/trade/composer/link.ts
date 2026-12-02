@@ -52,19 +52,28 @@ export function composerSearch(start: ComposerStart, from?: string): ComposerSea
 }
 
 /**
- * The start the page opens on. A slug counts only for a list of the viewer's of that type, and
- * `edit` only for one of their posts; an `edit` link without picks opens on that post as it stands.
+ * The start the page opens on. A slug counts only for a post-only list of the viewer's of that
+ * type, or a list of the post `edit` names (one of their posts); an `edit` link without picks
+ * opens on that post as it stands. A shelf list named by an older Post it link is dropped.
  */
 export function resolveStart(search: ComposerSearch, lists: PlanList[]): ComposerStart {
-  const own = (slug: string | undefined, type: PlanList["listType"]) =>
-    slug !== undefined && lists.some((list) => list.slug === slug && list.listType === type)
-      ? slug
-      : null;
   const edit =
     search.edit !== undefined && postsOf(lists).some((post) => post.anchor.slug === search.edit)
       ? search.edit
       : null;
-  if (edit !== null && search.kind === undefined) return startForPost(lists, edit);
+  const edited = edit === null ? null : startForPost(lists, edit);
+  if (edited !== null && search.kind === undefined) return edited;
+  const inEdited = [edited?.have, edited?.want, edited?.sale];
+  const own = (slug: string | undefined, type: PlanList["listType"]) =>
+    slug !== undefined &&
+    lists.some(
+      (list) =>
+        list.slug === slug &&
+        list.listType === type &&
+        (list.postOnly === true || inEdited.includes(slug)),
+    )
+      ? slug
+      : null;
   return {
     kind: search.kind ?? null,
     have: own(search.have, "have"),

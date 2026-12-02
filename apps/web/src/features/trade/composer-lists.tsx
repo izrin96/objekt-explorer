@@ -12,20 +12,17 @@ import { m } from "@/paraglide/messages";
 import { unpairedNames } from "./composer-choice";
 import { unpairText } from "./post-kind-text";
 
-type Prompt = { partner: string; onUnpair: () => void; onPickAnother: () => void };
+type Prompt = { partner: string; onUnpair: () => void };
 
-/** Shown under the dropdown whose list is paired with one the post can't keep. */
-export function UnpairPrompt({ id, kind, prompt }: { id: string; kind: PostKind; prompt: Prompt }) {
+/** Shown under a side whose list is paired with one the post can't keep. */
+export function UnpairPrompt({ kind, prompt }: { kind: PostKind; prompt: Prompt }) {
   return (
-    <Alert id={id}>
+    <Alert>
       <AlertDescription className="text-foreground">
         {unpairText(kind, prompt.partner)}
         <span className="flex flex-wrap gap-2">
           <Button type="button" size="sm" onClick={prompt.onUnpair}>
             {m.trade_composer_unpair_action()}
-          </Button>
-          <Button type="button" size="sm" variant="outline" onClick={prompt.onPickAnother}>
-            {m.trade_composer_pick_another()}
           </Button>
         </span>
       </AlertDescription>

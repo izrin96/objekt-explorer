@@ -170,7 +170,7 @@ export async function fetchListForViewer(lookup: ListLookup, viewerId: string | 
     listTradeHandle(row),
     offersMessage(row, viewerId),
   ]);
-  return { ...toPublicList(row, handle), messageable };
+  return { ...toPublicList(row, handle), messageable, postOnly: row.postOnly };
 }
 
 /**

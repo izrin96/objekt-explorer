@@ -1,6 +1,6 @@
-import { ArrowFatLineDownIcon, InfoIcon, WarningIcon } from "@phosphor-icons/react";
+import { ArrowFatLineDownIcon, InfoIcon, TrashIcon, WarningIcon } from "@phosphor-icons/react";
 import { type ComposerStart, planPost } from "@repo/api/schemas/trade-post";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useBlocker, useLocation, useRouter } from "@tanstack/react-router";
 import { type SetStateAction, useRef, useState } from "react";
 
@@ -16,16 +16,25 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { toastManager } from "@/components/ui/toast";
+import { LIST_TYPE_LABEL } from "@/features/list/list-type-labels";
+import { listEntriesOptions, listFindOptions } from "@/features/list/queries";
+import { listRulesOptions } from "@/features/list/rules/queries";
+import { useUserProfiles } from "@/features/user/hooks";
 import { currentUserOptions } from "@/features/user/queries";
+import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
 
-import { useSavePost, useTakeDownPost } from "../actions";
-import { type Choice, postInput, withoutGone } from "../composer-choice";
+import { useDropSide, useSavePost, useTakeDownPost } from "../actions";
+import { type Choice, postInput, startedDrops, withoutGone } from "../composer-choice";
+import { DeletePostDialog } from "../delete-post-dialog";
+import type { Slot } from "../post-kind-text";
 import { usePlanLists } from "../post-plan";
 import { tradeBlockedOptions } from "../queries";
 import { picksChanged, returnAfter, returnPath } from "./link";
-import { ComposerPreview } from "./preview";
+import { ComposerPreview, type SideStart } from "./preview";
 import { ComposerSettings, PostButton } from "./settings";
+import { EMPTY_SIDES, type SideDrafts, startBlock, startSideInput } from "./side-draft";
 
 /**
  * New post and Edit post: a narrow settings column beside the post's preview, and below `md` the
@@ -46,6 +55,9 @@ export function ComposerPage({
   const router = useRouter();
   const save = useSavePost();
   const takeDown = useTakeDownPost();
+  const dropSide = useDropSide();
+  const queryClient = useQueryClient();
+  const profiles = useUserProfiles();
   const tradeBlocked = useQuery(tradeBlockedOptions()).data?.blocked ?? false;
   // the lists can change in another tab, which a deleted pick must notice on coming back
   useQuery({ ...currentUserOptions, refetchOnWindowFocus: "always" });
@@ -59,6 +71,29 @@ export function ComposerPage({
     });
   const editing = start.replaces !== null;
   const kind = choice.kind;
+  // the post's lists are all post-only: its sides are the post's own, with no list page of theirs
+  const ownLists = [start.have, start.want, start.sale].flatMap((slug) =>
+    slug === null ? [] : lists.filter((list) => list.slug === slug),
+  );
+  const postOwn = editing && ownLists.length > 0 && ownLists.every((list) => list.postOnly);
+  // the list that holds the post's description: the lead of an edited post, or of a draft or a
+  // post being posted again
+  const descriptionSlug = start.replaces ?? start.sale ?? start.have ?? start.want;
+  const descriptionList = lists.find((list) => list.slug === descriptionSlug);
+  // an existing post keeps its lists' own descriptions
+  const showDescription = !editing || descriptionList?.postOnly === true;
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [drafts, setDrafts] = useState<SideDrafts>(EMPTY_SIDES);
+  // null until typed in, so Edit post's stored text shows and goes unsent when it is left alone
+  const [typed, setTyped] = useState<string | null>(null);
+  const lead = useQuery(
+    listFindOptions(descriptionSlug ?? "", showDescription && descriptionList?.postOnly === true),
+  );
+  const description = typed ?? lead.data?.description ?? "";
+  const [drop, setDrop] = useState<{
+    next: Choice;
+    sides: { role: Slot; slug: string; objekts: number; rules: number }[];
+  } | null>(null);
   const request = kind ? postInput({ ...choice, kind }, start.replaces) : null;
   const plan = request ? planPost(lists, request) : null;
   const title = editing ? m.trade_composer_edit_title() : m.trade_new_post();
@@ -85,6 +120,60 @@ export function ComposerPage({
     goTo(returnAfter(from, start.replaces, anchor));
   };
 
+  const withSlug = choice.have ?? choice.sale ?? choice.want ?? start.replaces ?? undefined;
+  const sideStart: SideStart = {
+    block: (role) => startBlock(role, drafts[role], profiles),
+    input: (role) =>
+      startSideInput(
+        role,
+        drafts[role],
+        profiles,
+        { kind: kind ?? "swap", alsoPay: choice.alsoPay, alsoSwap: choice.alsoSwap },
+        m.trade_draft_list_name(),
+        withSlug,
+      ),
+    onStarted: (role, slug) => setChoice((prev) => ({ ...prev, [role]: slug, unpair: false })),
+  };
+
+  // a side dropped from a draft is deleted at once; on Edit post it is a row's list, and Save
+  // deletes it with the post (design.md 6c)
+  const dropNow = (slugs: string[]) => {
+    // Continue and Post again have no row to save, so their dropped lists go at once
+    const keep = editing ? [start.have, start.want, start.sale] : [];
+    for (const slug of slugs) {
+      if (!keep.includes(slug)) dropSide.mutate({ slug });
+    }
+  };
+  const change = (next: Choice) => {
+    const gone = startedDrops(choice, next).flatMap((role) => {
+      const slug = choice[role];
+      return slug !== null && lists.find((list) => list.slug === slug)?.postOnly
+        ? [{ role, slug }]
+        : [];
+    });
+    if (gone.length === 0) return setChoice(next);
+    // the preview holds both reads, so these resolve from the cache
+    void Promise.all(
+      gone.map(async ({ role, slug }) => {
+        const [entries, rules] = await Promise.all([
+          queryClient.fetchQuery({ ...listEntriesOptions(slug, []), staleTime: 10_000 }),
+          role === "want" ? queryClient.fetchQuery(listRulesOptions(slug)) : Promise.resolve([]),
+        ]);
+        return { role, slug, objekts: entries.length, rules: rules.length };
+      }),
+    ).then(
+      (sides) => {
+        if (sides.every((side) => side.objekts === 0 && side.rules === 0)) {
+          setChoice(next);
+          dropNow(sides.map((side) => side.slug));
+        } else {
+          setDrop({ next, sides });
+        }
+      },
+      () => toastManager.add({ type: "error", title: m.common_error_loading_data() }),
+    );
+  };
+
   return (
     <div className="flex flex-1 flex-col gap-5">
       <nav aria-label={m.offer_breadcrumb()} className="text-sm">
@@ -107,20 +196,28 @@ export function ComposerPage({
         description={m.trade_composer_lists_prompt()}
         aside={
           start.replaces ? (
-            <Button
-              variant="outline"
-              size="sm"
-              loading={takeDown.isPending}
-              onClick={() => {
-                const slug = start.replaces!;
-                void takeDown.takeDown(slug).then((off) => {
-                  if (off) leave(null);
-                });
-              }}
-            >
-              <ArrowFatLineDownIcon />
-              {m.trade_take_off()}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                loading={takeDown.isPending}
+                onClick={() => {
+                  const slug = start.replaces!;
+                  void takeDown.takeDown(slug).then((off) => {
+                    if (off) leave(null);
+                  });
+                }}
+              >
+                <ArrowFatLineDownIcon />
+                {m.trade_take_off()}
+              </Button>
+              {postOwn ? (
+                <Button variant="outline" size="sm" onClick={() => setDeleteOpen(true)}>
+                  <TrashIcon />
+                  {m.trade_delete_post()}
+                </Button>
+              ) : null}
+            </div>
           ) : undefined
         }
       />
@@ -134,7 +231,7 @@ export function ComposerPage({
         {gone.length > 0 ? (
           <Alert variant="info">
             <InfoIcon aria-hidden />
-            <AlertDescription>{m.trade_composer_list_gone()}</AlertDescription>
+            <AlertDescription>{m.trade_composer_side_gone()}</AlertDescription>
           </Alert>
         ) : null}
       </div>
@@ -150,15 +247,21 @@ export function ComposerPage({
         <ComposerSettings
           lists={lists}
           choice={choice}
-          setChoice={setChoice}
+          onChoice={change}
           request={request}
           plan={plan}
-          replaces={start.replaces}
+          drafts={drafts}
+          onDraft={(role, patch) =>
+            setDrafts((prev) => ({ ...prev, [role]: { ...prev[role], ...patch } }))
+          }
+          description={showDescription ? description : null}
+          onDescription={setTyped}
           className="md:col-start-1 md:row-start-1"
         />
         <ComposerPreview
           request={request}
           lists={lists}
+          start={sideStart}
           className="md:col-start-2 md:row-span-2 md:row-start-1"
         />
         {/* -mx-5 -mb-10 undo PageMain's px-5 pb-10, so the phone bar spans the screen and sits flush */}
@@ -174,9 +277,14 @@ export function ComposerPage({
             className="flex-1"
             onPost={() => {
               if (request && plan?.ok) {
-                save.mutate(request, {
-                  onSuccess: () => leave(request.have ?? request.sale ?? request.want ?? null),
-                });
+                save.mutate(
+                  {
+                    ...request,
+                    // only text the person typed, so Edit post can't clear one it never loaded
+                    ...(showDescription && typed !== null && { description: typed.trim() || null }),
+                  },
+                  { onSuccess: () => leave(request.have ?? request.sale ?? request.want ?? null) },
+                );
               }
             }}
           />
@@ -193,7 +301,9 @@ export function ComposerPage({
             <AlertDialogTitle>
               {editing ? m.trade_composer_discard_title_edit() : m.trade_composer_discard_title()}
             </AlertDialogTitle>
-            <AlertDialogDescription>{m.trade_composer_discard_desc()}</AlertDialogDescription>
+            <AlertDialogDescription>
+              {editing ? m.trade_composer_discard_desc() : m.trade_composer_discard_desc_draft()}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogClose render={<Button variant="outline" />}>
@@ -205,6 +315,54 @@ export function ComposerPage({
           </AlertDialogFooter>
         </AlertDialogPopup>
       </AlertDialog>
+      <AlertDialog open={drop !== null} onOpenChange={(open) => !open && setDrop(null)}>
+        <AlertDialogPopup>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {m.trade_composer_drop_side_title({
+                side: drop?.sides.map((side) => LIST_TYPE_LABEL[side.role]()).join(" · ") ?? "",
+              })}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {drop?.sides.map((side) => (
+                <span key={side.role} className="block">
+                  {drop.sides.length > 1 ? `${LIST_TYPE_LABEL[side.role]()}: ` : null}
+                  {side.role === "want"
+                    ? m.trade_composer_drop_side_desc_rules({
+                        objekts: formatCount(side.objekts),
+                        rules: formatCount(side.rules),
+                      })
+                    : m.trade_composer_drop_side_desc({ objekts: formatCount(side.objekts) })}
+                </span>
+              ))}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogClose render={<Button variant="outline" />}>
+              {m.common_modal_cancel()}
+            </AlertDialogClose>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                if (!drop) return;
+                setChoice(drop.next);
+                dropNow(drop.sides.map((side) => side.slug));
+                setDrop(null);
+              }}
+            >
+              {m.trade_composer_drop_side_confirm()}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogPopup>
+      </AlertDialog>
+      {start.replaces ? (
+        <DeletePostDialog
+          slug={start.replaces}
+          open={deleteOpen}
+          onOpenChange={setDeleteOpen}
+          onDeleted={() => leave(null)}
+        />
+      ) : null}
     </div>
   );
 }

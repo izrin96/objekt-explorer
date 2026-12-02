@@ -1,10 +1,12 @@
 import { ORPCError } from "@orpc/server";
 import { db } from "@repo/db";
-import { lists } from "@repo/db/schema";
-import { eq } from "drizzle-orm";
+import { lists, tradePost } from "@repo/db/schema";
+import { asc, eq, inArray, sql } from "drizzle-orm";
 
 import { refuse } from "../../lib/refuse";
+import { draftItemIds } from "../../lib/trade-drafts";
 import { postRowOf } from "../../lib/trade-post-rows";
+import { postLabelSql } from "../../lib/trade-sql";
 import type { TradePostRefusal } from "../../schemas/trade";
 import {
   membersOf,
@@ -14,6 +16,8 @@ import {
   postsOf,
 } from "../../schemas/trade-post";
 import { lockPosts, touchList, writePosts } from "../list/shared";
+import { bumpTradeVersions } from "../moderation/safety-cache";
+import { draftGroupOf } from "./draft-group";
 
 const REFUSAL_MESSAGE: Record<TradePostRefusal, string> = {
   trade_post_list_in_post: "That list is already in another post on Trade",
@@ -21,10 +25,18 @@ const REFUSAL_MESSAGE: Record<TradePostRefusal, string> = {
   trade_post_needs_profile: "Have and sale lists need a Cosmo profile to go on Trade",
   trade_post_wrong_type: "That list can't be used for this kind of post",
   trade_post_empty: "Pick a list for this post",
+  trade_post_not_post_only: "Delete post is for posts made without lists",
 };
 
-/** Saves a post's lists, pairing, Open to and Trade state in one transaction. */
-export async function savePost(userId: string, choice: PostChoice) {
+/**
+ * Saves a post's lists, pairing, Open to and Trade state in one transaction. A post's post-only
+ * lists are then named by its label, take the description, and the ones the edit drops are
+ * deleted (design.md 6c).
+ */
+export async function savePost(
+  userId: string,
+  { description, ...choice }: PostChoice & { description?: string | null },
+) {
   const changed = await db.transaction(async (tx) => {
     const locked = await lockPosts(tx, userId);
     const plan = planPost(locked.lists, choice);
@@ -53,8 +65,13 @@ export async function savePost(userId: string, choice: PostChoice) {
     }
     for (const id of plan.off) touched.add(id);
 
+    const postOnly = new Set(locked.lists.filter((list) => list.postOnly).map((list) => list.id));
+    // removed in the same plan, so a dropped side never gets a row (and a post number) of its own
+    const dropped = plan.off.filter((id) => postOnly.has(id));
+
     const row = plan.replaced === null ? null : postRowOf(locked.current.rows, plan.replaced);
     const relinked = await writePosts(tx, userId, locked, {
+      removed: dropped,
       pair: plan.link,
       unpair: plan.unlink,
       post: row === null ? null : { row, lead: plan.lead },
@@ -69,6 +86,58 @@ export async function savePost(userId: string, choice: PostChoice) {
       ],
     });
     for (const id of relinked) touched.add(id);
+
+    const onIds = plan.on.map(({ id }) => id).filter((id) => postOnly.has(id));
+    if (onIds.length > 0) {
+      const label = postLabelSql("tp");
+      // only where it differs, so a re-post leaves the lists alone
+      await tx.execute(sql`
+        UPDATE ${lists} SET name = ${label}
+        FROM ${tradePost} tp
+        WHERE tp.user_id = ${userId}
+          AND ${lists.id} IN (tp.lead_list_id, tp.want_list_id)
+          AND ${lists.id} = ANY(${sql.param(onIds)}::int[])
+          AND ${lists.name} IS DISTINCT FROM ${label}
+      `);
+    }
+
+    if (description !== undefined) {
+      const [post] = await tx
+        .select({ wantListId: tradePost.wantListId })
+        .from(tradePost)
+        .where(eq(tradePost.leadListId, plan.lead))
+        .orderBy(asc(tradePost.id))
+        .limit(1);
+      if (postOnly.has(plan.lead)) {
+        await tx.update(lists).set({ description }).where(eq(lists.id, plan.lead));
+      }
+      // the post shows one description
+      if (post?.wantListId != null && postOnly.has(post.wantListId)) {
+        await tx.update(lists).set({ description: null }).where(eq(lists.id, post.wantListId));
+      }
+    }
+
+    const oldLead = locked.current.rows.find((entry) => entry.id === row)?.leadListId;
+    if (
+      description === undefined &&
+      oldLead !== undefined &&
+      oldLead !== plan.lead &&
+      postOnly.has(plan.lead) &&
+      postOnly.has(oldLead)
+    ) {
+      // the lead changed (Swap to Buy): the post keeps the text its old lead held
+      await tx.execute(sql`
+        UPDATE ${lists} SET description = old.description
+        FROM ${lists} old
+        WHERE ${lists.id} = ${plan.lead} AND old.id = ${oldLead}
+      `);
+    }
+
+    if (dropped.length > 0) {
+      // a dropped post-only list left in no row would read as a draft
+      await tx.delete(lists).where(inArray(lists.id, dropped));
+      for (const id of dropped) touched.delete(id);
+    }
     return [...touched];
   });
   await touchList(changed);
@@ -90,4 +159,38 @@ export async function takeDownPost(userId: string, slug: string) {
     return [...new Set([...ids, ...relinked])];
   });
   await touchList(changed);
+}
+
+/**
+ * Deletes a post made without lists: every list of its row, or, for a draft, the post-only lists
+ * of the item named (a draft group's lists of its `created_at` in no row, less the ones another
+ * item shows). Takes the locks `deleteList` does: the lists, the rows, the hides, then the delete.
+ */
+export async function deletePost(userId: string, slug: string) {
+  const relinked = await db.transaction(async (tx) => {
+    const locked = await lockPosts(tx, userId);
+    const list = locked.lists.find((entry) => entry.slug === slug);
+    if (!list?.postOnly) throw new ORPCError("NOT_FOUND");
+
+    const rowId = postRowOf(locked.current.rows, list.id);
+    const row = locked.current.rows.find((entry) => entry.id === rowId);
+    let ids: number[];
+    if (row) {
+      ids = [row.leadListId, ...(row.wantListId === null ? [] : [row.wantListId])];
+      const kept = new Map(locked.lists.map((entry) => [entry.id, entry]));
+      if (ids.some((id) => !kept.get(id)?.postOnly)) {
+        refuse("BAD_REQUEST", "trade_post_not_post_only", REFUSAL_MESSAGE.trade_post_not_post_only);
+      }
+    } else {
+      const group = await draftGroupOf(tx, userId, list.id);
+      ids = draftItemIds(group, slug);
+      if (ids.length === 0) throw new ORPCError("NOT_FOUND");
+    }
+
+    const unpaired = await writePosts(tx, userId, locked, { removed: ids });
+    await tx.delete(lists).where(inArray(lists.id, ids));
+    return unpaired;
+  });
+  if (relinked.length > 0) await touchList(relinked);
+  else await bumpTradeVersions([userId]);
 }

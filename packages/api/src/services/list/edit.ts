@@ -79,7 +79,7 @@ export async function editList(userId: string, input: EditListInput) {
   // original address — derive the slug from that, not from any
   // untrusted input the caller may have passed.
   const effectiveProfileAddress = list.isProfileBind ? list.profileAddress : input.profileAddress;
-  if (effectiveProfileAddress) {
+  if (effectiveProfileAddress && !list.postOnly) {
     const address = effectiveProfileAddress.toLowerCase();
     // Keep the existing slug unless the user opted to regenerate it or
     // the list moved to a different profile (slug uniqueness is per address).
@@ -97,7 +97,7 @@ export async function editList(userId: string, input: EditListInput) {
     run
       .update(lists)
       .set({
-        name: input.name,
+        name: list.postOnly ? undefined : input.name,
         gridColumns: input.gridColumns,
         profileAddress: list.isProfileBind
           ? undefined

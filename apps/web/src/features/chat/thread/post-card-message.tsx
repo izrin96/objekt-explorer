@@ -1,4 +1,5 @@
 import type { PostCardView } from "@repo/api/schemas/chat";
+import { postLabel } from "@repo/api/schemas/trade-post";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
@@ -46,6 +47,11 @@ export function PostCardMessage({
           <span className="min-w-0 truncate font-medium">
             {m.chat_post_title({ name: post.owner.name })}
           </span>
+          {post.number === null ? null : (
+            <span className="text-muted-foreground shrink-0 font-mono">
+              {postLabel(post.number)}
+            </span>
+          )}
         </p>
       ) : (
         <p className={cn("text-muted-foreground", action && "pe-7")}>{m.chat_post_removed()}</p>

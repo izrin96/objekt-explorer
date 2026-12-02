@@ -3,9 +3,6 @@ import {
   type PostChoice,
   type PostKind,
   type PostPlan,
-  keepsPair,
-  partnerOf,
-  rowBlock,
 } from "@repo/api/schemas/trade-post";
 
 import type { Slot } from "./post-kind-text";
@@ -27,46 +24,29 @@ const SLOTS_OF: Record<PostKind, Slot[]> = {
   buy: ["want"],
 };
 
-/** The half a picked list's partner fills: a want list's is the have list, or on a Sell post the
- * sale list. */
-export function otherSlot(kind: PostKind, slot: Slot): Slot {
-  return slot !== "want" ? "want" : kind === "sell" ? "sale" : "have";
-}
-
-/** Choosing a kind keeps the lists it takes and drops the rest. */
+/**
+ * Choosing a kind keeps the sides it takes and drops the rest. A Sell post's want side goes unless
+ * it takes swaps, since a side the post sends no list for would stay behind as a draft.
+ */
 export function choiceForKind(prev: Choice, kind: PostKind): Choice {
   const keeps = SLOTS_OF[kind];
+  const want = keeps.includes("want") && (kind !== "sell" || prev.alsoSwap) ? prev.want : null;
   return {
     ...prev,
     kind,
     have: keeps.includes("have") ? prev.have : null,
-    want: keeps.includes("want") ? prev.want : null,
+    want,
     sale: keeps.includes("sale") ? prev.sale : null,
+    alsoPay: want !== null && prev.alsoPay,
     unpair: false,
   };
 }
 
-/** Picks (or clears) a slot's list. */
-export function pickList(
-  lists: PlanList[],
-  prev: Choice,
-  kind: PostKind,
-  slot: Slot,
-  slug: string | null,
-  replaces: string | null,
-): Choice {
-  const next = { ...prev, [slot]: slug, unpair: false };
-  if (slot === "want" && slug === null) next.alsoPay = false;
-  // one half of a pair brings the other along on a post that keeps it, unless that side is taken
-  const other = otherSlot(kind, slot);
-  const list = lists.find((entry) => entry.slug === slug);
-  const partner =
-    list && keepsPair(kind, prev.alsoSwap) && prev[other] === null ? partnerOf(lists, list) : null;
-  // a want list's partner may be a have or a sale list; only one that fits the slot comes along
-  if (partner && partner.listType === other && rowBlock(lists, partner, kind, replaces) === null) {
-    next[other] = partner.slug;
-  }
-  return next;
+/** The roles whose list `next` drops from `prev`: the sides a change throws away. */
+export function startedDrops(prev: Choice, next: Choice): Slot[] {
+  return (["have", "want", "sale"] as const).filter(
+    (slot) => prev[slot] !== null && next[slot] === null,
+  );
 }
 
 /**

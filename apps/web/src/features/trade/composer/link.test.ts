@@ -135,7 +135,36 @@ describe("resolveStart", () => {
     expect(resolveStart({ kind: "swap", have: "spares", edit: "spares" }, LISTS)).toEqual({
       ...NEW_POST,
       kind: "swap",
-      have: "spares",
+    });
+  });
+
+  test("a shelf list without an edit resolves to null on its slot", () => {
+    expect(resolveStart({ kind: "swap", have: "spares" }, LISTS)).toEqual({
+      ...NEW_POST,
+      kind: "swap",
+    });
+  });
+
+  test("a post-only list of that type resolves", () => {
+    const lists = [...LISTS, list({ id: 9, slug: "draft-have", listType: "have", postOnly: true })];
+    expect(resolveStart({ kind: "swap", have: "draft-have" }, lists)).toEqual({
+      ...NEW_POST,
+      kind: "swap",
+      have: "draft-have",
+    });
+  });
+
+  test("an edit start keeps the lists of the post it names", () => {
+    expect(
+      resolveStart(
+        { kind: "sell", sale: "binary-sale", want: "binary-hunt", edit: "binary-sale" },
+        LISTS,
+      ),
+    ).toMatchObject({
+      kind: "sell",
+      sale: "binary-sale",
+      want: "binary-hunt",
+      replaces: "binary-sale",
     });
   });
 

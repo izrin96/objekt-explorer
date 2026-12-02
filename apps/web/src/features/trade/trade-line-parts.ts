@@ -8,12 +8,7 @@ export type DetailPart =
   | "also_pay"
   | "buying_only"
   | "market";
-export type LineHint =
-  | "paired_off_swap"
-  | "paired_off_sell"
-  | "needs_profile"
-  | "not_on"
-  | "not_on_sale";
+export type LineHint = "needs_profile" | "copy";
 
 /**
  * The detail line of a list in a post. Open to and Market are the sale list's own, so a want list
@@ -34,19 +29,10 @@ export function lineDetail(
   return parts.filter((part) => part !== null);
 }
 
-/** The hint of a list in no post; a pair with a sale list comes back as a Sell post from either half. */
-export function lineHint(
-  line: Exclude<TradeLine, { state: "in_post" }>,
-  listType: ListType,
-): LineHint {
-  switch (line.state) {
-    case "paired_off":
-      return listType === "sale" || line.partner.listType === "sale"
-        ? "paired_off_sell"
-        : "paired_off_swap";
-    case "needs_profile":
-      return "needs_profile";
-    case "off":
-      return listType === "sale" ? "not_on_sale" : "not_on";
-  }
+/**
+ * The hint of a list in no post: it has no Post it of its own, since a post is made in the
+ * composer, so it says to copy the list into one.
+ */
+export function lineHint(line: Exclude<TradeLine, { state: "in_post" }>): LineHint {
+  return line.state === "needs_profile" ? "needs_profile" : "copy";
 }

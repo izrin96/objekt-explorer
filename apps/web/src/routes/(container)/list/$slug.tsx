@@ -10,6 +10,9 @@ import { ListProvider } from "@/features/list/list-provider";
 import { startListReads } from "@/features/list/list-route";
 import { ListView } from "@/features/list/list-view";
 import { listBySlugQuery } from "@/features/list/queries";
+import { toPlanList } from "@/features/trade/plan-list";
+import { postOnlyTarget } from "@/features/trade/post-only-target";
+import { currentUserOptions } from "@/features/user/queries";
 import { nicknameParam } from "@/lib/address";
 
 export const Route = createFileRoute("/(container)/list/$slug")({
@@ -29,6 +32,14 @@ export const Route = createFileRoute("/(container)/list/$slug")({
       comparing: deps.comparing,
     });
     const list = await read;
+
+    // a post-only list backs a post's side and has no page of its own
+    if (list.postOnly) {
+      const user = await queryClient.query({ ...currentUserOptions, staleTime: "static" });
+      const target = postOnlyTarget(list, user ? user.lists.map(toPlanList) : null);
+      if (target === "not-found") throw notFound();
+      if (target) throw redirect(target);
+    }
 
     // a list filed under a Cosmo lives at the profile-scoped address
     if (list.profileAddress && list.profileSlug) {

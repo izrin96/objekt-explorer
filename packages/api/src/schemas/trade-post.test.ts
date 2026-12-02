@@ -6,6 +6,7 @@ import {
   composerWrites,
   type PlanList,
   planPost,
+  namedByLabel,
   postLabel,
   postKindOf,
   rowBlock,
@@ -746,5 +747,20 @@ describe("postLabel", () => {
 
   test("throws unless a positive safe integer", () => {
     for (const n of [0, -1, 1.5, NaN]) expect(() => postLabel(n)).toThrow(RangeError);
+  });
+});
+
+describe("namedByLabel", () => {
+  test("a list named by the post's label is", () => {
+    expect(namedByLabel("#P-007", 7)).toBe(true);
+  });
+
+  test("a different spelling is not", () => {
+    expect(namedByLabel("#P-7", 7)).toBe(false);
+    expect(namedByLabel("#p-007", 7)).toBe(false);
+  });
+
+  test("an ordinary name is not", () => {
+    expect(namedByLabel("spares", 7)).toBe(false);
   });
 });

@@ -73,6 +73,8 @@ export function refusalText(error: unknown) {
       return m.api_errors_list_ratio_list_type();
     case "list_ratio_entry":
       return m.api_errors_list_ratio_entry();
+    case "list_copy_same":
+      return m.api_errors_list_copy_same();
     case "trade_mode_list_type":
       return m.api_errors_trade_mode_list_type();
     case "trade_mode_both_needs_pair":
@@ -91,6 +93,8 @@ export function refusalText(error: unknown) {
       return m.api_errors_trade_post_wrong_type();
     case "trade_post_empty":
       return m.api_errors_trade_post_empty();
+    case "trade_post_not_post_only":
+      return m.api_errors_trade_post_not_post_only();
     case "compare_source_list_not_found":
       return m.api_errors_compare_source_list_not_found();
     case "compare_target_profile_not_found":

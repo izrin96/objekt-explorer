@@ -12,7 +12,7 @@ import { refuse } from "../../lib/refuse";
 import { canBeOnTrade, type createListInputSchema, type ListType } from "../../schemas/list";
 import { type OpenToFlags, resolveOpenTo } from "../../schemas/open-to";
 import { assertProfileOwned } from "../profile";
-import { lockPosts, tradeState, writePosts } from "./shared";
+import { type LockedPosts, lockPosts, tradeState, writePosts } from "./shared";
 
 export function resolveDiscoverable(
   type: ListType,
@@ -98,7 +98,11 @@ export async function generateProfileSlug(
   return slug;
 }
 
-export type NewList = z.infer<typeof createListInputSchema> & { gridColumns?: number | null };
+export type NewList = z.infer<typeof createListInputSchema> & {
+  gridColumns?: number | null;
+  postOnly?: boolean;
+  createdAt?: string;
+};
 
 /**
  * Validates a new list and settles its partner, before any transaction opens: these reads use
@@ -149,14 +153,14 @@ export async function prepareList(input: NewList, userId: string) {
 export type PreparedList = Awaited<ReturnType<typeof prepareList>>;
 
 /** The one place a list row is created. Returns the ids to `touchList` once the transaction commits. */
-export async function writeList(tx: Tx, prepared: PreparedList) {
+export async function writeList(tx: Tx, prepared: PreparedList, held?: LockedPosts) {
   const { input, userId, slug, isProfileBind, linkedListId, discoverable } = prepared;
   // the partner checked in prepareList may have changed or gained a link since, so it is
   // checked again under the lock that list create and trade.savePost share
   let partner = prepared.partner;
   // a have, sale or want list can be created on Trade without a link, and its post row is
   // written under the same lock
-  const locked = input.listType === "general" ? null : await lockPosts(tx, userId);
+  const locked = input.listType === "general" ? null : (held ?? (await lockPosts(tx, userId)));
   if (linkedListId !== null) {
     const target = locked?.lists.find((list) => list.id === linkedListId);
     if (!target) refuse("BAD_REQUEST", "list_linked_not_found", "Linked list not found");
@@ -170,9 +174,16 @@ export async function writeList(tx: Tx, prepared: PreparedList) {
   }
   // picked right before the insert, on the transaction's own connection, so the gap in which
   // two lists can pick the same profile slug stays as short as the insert itself
-  const profileSlug = input.profileAddress
-    ? await generateProfileSlug(input.name, slug, input.profileAddress.toLowerCase(), undefined, tx)
-    : null;
+  const profileSlug =
+    input.profileAddress && !input.postOnly
+      ? await generateProfileSlug(
+          input.name,
+          slug,
+          input.profileAddress.toLowerCase(),
+          undefined,
+          tx,
+        )
+      : null;
 
   const [row] = await tx
     .insert(lists)
@@ -194,6 +205,8 @@ export async function writeList(tx: Tx, prepared: PreparedList) {
       ...resolveOpenTo(input.listType, input),
       takesSwaps: input.listType === "sale" && isProfileBind && input.takesSwaps,
       removeOnReceive: input.listType === "want" && input.removeOnReceive,
+      postOnly: input.postOnly ?? false,
+      ...(input.createdAt && { createdAt: input.createdAt }),
     })
     .returning({ ...tradeState, createdAt: lists.createdAt });
 

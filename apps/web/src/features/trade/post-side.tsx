@@ -249,7 +249,16 @@ export const SIDE_LINK =
   "focus-visible:ring-ring rounded-sm underline-offset-2 outline-none hover:underline focus-visible:ring-2";
 
 /** A side with nothing related, under the post's other strip: its role and total, then why. */
-export function EmptySide({ side, surface }: { side: PostSideData; surface: Surface }) {
+export function EmptySide({
+  side,
+  surface,
+  label,
+}: {
+  side: PostSideData;
+  surface: Surface;
+  /** the post's label, when it names the side: there is no list page to link to */
+  label?: string;
+}) {
   const wording = sideWording(side, surface);
   // a unit on the count, so it doesn't read as a number of matches
   const detail =
@@ -261,6 +270,18 @@ export function EmptySide({ side, surface }: { side: PostSideData; surface: Surf
             count: formatCount(side.others),
             none: wording.none,
           });
+  const text = (
+    <>
+      {wording.role}
+      <span className="normal-case">
+        {" · "}
+        {detail}
+      </span>
+    </>
+  );
+  if (label !== undefined) {
+    return <span className="text-muted-foreground w-fit text-xs uppercase">{text}</span>;
+  }
   return (
     <Link
       {...getListLinkOption(side.list)}
@@ -269,11 +290,7 @@ export function EmptySide({ side, surface }: { side: PostSideData; surface: Surf
         SIDE_LINK,
       )}
     >
-      {wording.role}
-      <span className="normal-case">
-        {" · "}
-        {detail}
-      </span>
+      {text}
     </Link>
   );
 }

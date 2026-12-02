@@ -128,6 +128,7 @@ export function SideItemsSheet({
   finalFocus,
   owner = false,
   actions,
+  label,
 }: SideProps & {
   /** the side's rule tiles, as the strip draws them */
   rules?: ReactNode;
@@ -210,8 +211,17 @@ export function SideItemsSheet({
     >
       <SheetPopup side="right" className="sm:max-w-3xl" finalFocus={finalFocus}>
         <SheetHeader>
-          <SheetTitle className="font-display truncate">{side.list.name}</SheetTitle>
-          <SheetDescription>{LIST_TYPE_LABEL[side.role]()}</SheetDescription>
+          {label !== undefined ? (
+            // named by the post's label: the role and the label say it all
+            <SheetTitle className="font-display truncate">
+              {LIST_TYPE_LABEL[side.role]()} · {label}
+            </SheetTitle>
+          ) : (
+            <>
+              <SheetTitle className="font-display truncate">{side.list.name}</SheetTitle>
+              <SheetDescription>{LIST_TYPE_LABEL[side.role]()}</SheetDescription>
+            </>
+          )}
         </SheetHeader>
         <SheetPanel className="flex flex-col gap-3">
           {/* in the panel, not the header, so a long one scrolls; the post clips it to eight lines */}
@@ -265,9 +275,11 @@ export function SideItemsSheet({
         {/* a row that wraps, not the phone column of full-width buttons, so the grid keeps the height; the header X closes */}
         <SheetFooter className="flex-row flex-wrap py-3 *:flex-1 sm:*:flex-none">
           {actions}
-          <Button variant="outline" render={<Link {...getListLinkOption(side.list)} />}>
-            {m.trade_side_open_list()}
-          </Button>
+          {label === undefined ? (
+            <Button variant="outline" render={<Link {...getListLinkOption(side.list)} />}>
+              {m.trade_side_open_list()}
+            </Button>
+          ) : null}
         </SheetFooter>
       </SheetPopup>
     </Sheet>

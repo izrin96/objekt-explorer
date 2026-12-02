@@ -30,13 +30,16 @@ async function fetchOwnPosts(userId: string) {
       SELECT posts.id, posts.partner_id, posts.post_id FROM posts WHERE posts.user_id = ${userId}
     `),
     db
-      .select(feedListColumns)
+      .select({ ...feedListColumns, postOnly: lists.postOnly })
       .from(lists)
       .where(and(eq(lists.userId, userId), matchableList)),
     fetchPostRows(eq(tradePost.userId, userId)),
   ]);
   const listById = new Map(ownLists.map((list) => [list.id, list]));
-  return postRows.rows.flatMap((row) => postOfFeedRow(row, rowById, listById) ?? []);
+  return postRows.rows.flatMap((row) => {
+    const post = postOfFeedRow(row, rowById, listById);
+    return post ? [{ ...post, number: rowById.get(row.post_id)!.number }] : [];
+  });
 }
 
 export async function fetchMyPosts(userId: string) {
@@ -52,6 +55,7 @@ export async function fetchMyPosts(userId: string) {
   // every post carries the person's last and next bump, and whether a trade block hides them
   return own.toSorted(comparePosts).map((post) => ({
     id: post.anchor.postId,
+    number: post.number,
     slug: post.anchor.slug,
     tags: post.tags,
     kind: postKindOf(post).kind,
@@ -64,6 +68,7 @@ export async function fetchMyPosts(userId: string) {
               name: list.name,
               listType: list.listType,
               role: list.listType as "have" | "want" | "sale",
+              postOnly: list.postOnly,
             },
           ]
         : [],

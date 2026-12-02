@@ -1,9 +1,11 @@
 import { InfoIcon } from "@phosphor-icons/react";
 import { type ComposerStart, startForList } from "@repo/api/schemas/trade-post";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
+import { Link } from "@tanstack/react-router";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { getListLinkOption } from "@/features/list/list-link";
 import { useOpenAddToList } from "@/features/list/use-open-add-to-list";
 import { useUserLists } from "@/features/user/hooks";
 import { m } from "@/paraglide/messages";
@@ -50,6 +52,9 @@ export function NearNote({
       : fix === "open-want-buying"
         ? m.trade_near_fix_open_buying({ list: mine.name })
         : m.trade_near_fix_open_swaps({ list: mine.name });
+  // a list in no post is fixed on its own page, whose form sets its Open to
+  const inPost = fix !== "sale-list" && startForList(planLists, mine.slug).replaces !== null;
+  const toListPage = fix !== "sale-list" && !inPost;
   const runFix = () => {
     onClose();
     if (fix === "sale-list") openAddToList([objekt], { saleOnly: { profiles: holders() } });
@@ -71,9 +76,20 @@ export function NearNote({
       <AlertDescription className="items-start">
         <p>{why}</p>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Button variant="link" className="h-auto p-0" onClick={runFix}>
-            {fixLabel}
-          </Button>
+          {toListPage ? (
+            <Button
+              variant="link"
+              className="h-auto p-0"
+              render={<Link {...getListLinkOption(mine)} />}
+              onClick={onClose}
+            >
+              {fixLabel}
+            </Button>
+          ) : (
+            <Button variant="link" className="h-auto p-0" onClick={runFix}>
+              {fixLabel}
+            </Button>
+          )}
           {makeOffer ? (
             <Button
               variant="outline"
