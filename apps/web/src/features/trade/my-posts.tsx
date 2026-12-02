@@ -268,6 +268,8 @@ function MyPostRow({
   const details = [
     post.kind === "sell" ? m.trade_post_option_market() : null,
     post.alsoPay ? m.trade_post_option_also_pay() : null,
+    // a post made from shelf lists follows them; a post-only side was copied once
+    postOwn ? null : m.trade_post_follows_lists(),
     changed ? m.trade_updated_at({ time: when }) : null,
     post.listed ? null : m.trade_post_idle_hint(),
   ].filter((part) => part !== null);

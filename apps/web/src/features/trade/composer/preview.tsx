@@ -482,6 +482,11 @@ function PickedSide({
               </Button>
             ) : null}
           </div>
+          {postOnly ? null : (
+            <p className="text-muted-foreground text-xs text-pretty">
+              {m.trade_composer_follows_list()}
+            </p>
+          )}
           {ratio && stored ? <ListRatioControl stored={stored} side={ratio} /> : null}
         </div>
 
