@@ -28,6 +28,7 @@ const DEFAULT_STATE: PostState = {
   matchHave: true,
   matchSale: true,
   takesSwaps: false,
+  openToOffers: true,
 };
 const row = (
   id: number,
@@ -366,6 +367,7 @@ function equation(lead: SideList, want: SideList | null): PostState {
     matchHave: open?.matchHave ?? true,
     matchSale: open?.matchSale ?? true,
     takesSwaps: lead.listType === "sale" && lead.takesSwaps,
+    openToOffers: true,
   };
 }
 
@@ -382,7 +384,10 @@ describe("planPostChange", () => {
   const rows = [stored(lists, 10, 1, 2), stored(lists, 11, 3, 4)];
   // the pairing alone; `planPostChange states` checks the state
   const write = (change: PostChange, before = { lists, rows }) => {
-    const { ops, relinked } = planPostChange({ ...before, bumpAt: NOW }, change);
+    const { ops, relinked } = planPostChange(
+      { ...before, bumpAt: NOW, defaultOpenToOffers: true },
+      change,
+    );
     const { states: _, lists: __, ...rest } = ops;
     return {
       ops: {
@@ -567,7 +572,7 @@ describe("planPostChange", () => {
     // row 11 holds no state of its lists; nothing names it
     const before = { lists, rows: [stored(lists, 10, 1, 2), row(11, 3, 4)] };
     const { ops } = planPostChange(
-      { ...before, bumpAt: NOW },
+      { ...before, bumpAt: NOW, defaultOpenToOffers: true },
       { sides: [{ listId: 1, on: true }] },
     );
     expect(ops.states).toEqual([]);
@@ -577,7 +582,7 @@ describe("planPostChange", () => {
 
 describe("planPostChange states", () => {
   const plan = (lists: TradeListState[], rows: PostRow[], change: PostChange) => {
-    const { ops } = planPostChange({ lists, rows, bumpAt: NOW }, change);
+    const { ops } = planPostChange({ lists, rows, bumpAt: NOW, defaultOpenToOffers: true }, change);
     return { inserts: ops.inserts, states: ops.states as { id: number; state: PostState }[] };
   };
   const have = state(1, "have", true, { bumpedAt: "h" });
@@ -682,9 +687,199 @@ describe("planPostChange states", () => {
           matchHave: true,
           matchSale: false,
           takesSwaps: false,
+          openToOffers: true,
         },
       },
     ]);
+  });
+});
+
+describe("planPostChange openToOffers (decision 3)", () => {
+  const have = state(1, "have", true);
+  const want = state(2, "want", true);
+  const spare = state(3, "have", true);
+  const closedRow = (id: number, lead: number, wantId: number | null, all: SideList[]) => {
+    const base = stored(all, id, lead, wantId);
+    return { ...base, state: { ...base.state, openToOffers: false } };
+  };
+  const plan = (
+    lists: TradeListState[],
+    rows: PostRow[],
+    change: PostChange,
+    defaultOpenToOffers = true,
+  ) => {
+    const { ops } = planPostChange({ lists, rows, bumpAt: NOW, defaultOpenToOffers }, change);
+    return {
+      inserts: ops.inserts,
+      states: ops.states as { id: number; state: PostState }[],
+      deletes: ops.deletes as number[],
+      rows,
+    };
+  };
+  // the stored value after the write: a changed state, else the row's own; a deleted row throws
+  const valueOf = (result: ReturnType<typeof plan>, id: number) => {
+    const entry =
+      result.states.find((item) => item.id === id)?.state ??
+      result.rows.find((item) => item.id === id)!.state;
+    expect(result.deletes).not.toContain(id);
+    return entry.openToOffers;
+  };
+
+  test("the lead's intent sets the row's value, closing or opening it", () => {
+    const lists = [have, want];
+    const open = plan(lists, [stored(lists, 10, 1, 2)], {
+      post: { row: 10 as PostId, lead: 1 },
+      sides: [{ listId: 1, on: true, openToOffers: false }],
+    });
+    expect(valueOf(open, 10)).toBe(false);
+    const closed = plan(lists, [closedRow(10, 1, 2, lists)], {
+      post: { row: 10 as PostId, lead: 1 },
+      sides: [{ listId: 1, on: true, openToOffers: true }],
+    });
+    expect(valueOf(closed, 10)).toBe(true);
+  });
+
+  test("a want list's intent does not set the row's value: only the lead's does", () => {
+    const lists = [have, want];
+    const result = plan(lists, [stored(lists, 10, 1, 2)], {
+      sides: [{ listId: 2, on: true, openToOffers: false }],
+    });
+    expect(valueOf(result, 10)).toBe(true);
+  });
+
+  test("a surviving row keeps its own value when no intent sends one", () => {
+    const off = state(1, "have", false);
+    const lists = [off, want];
+    const result = plan(
+      lists,
+      [closedRow(10, 1, 2, lists)],
+      { post: { row: 10 as PostId, lead: 1 }, sides: [{ listId: 1, on: true }] },
+      true,
+    );
+    expect(valueOf(result, 10)).toBe(false);
+    const takeOff = plan([have, want], [closedRow(10, 1, 2, [have, want])], {
+      post: { row: 10 as PostId },
+      sides: [
+        { listId: 1, on: false },
+        { listId: 2, on: false },
+      ],
+    });
+    expect(valueOf(takeOff, 10)).toBe(false);
+  });
+
+  test("a lead in removed: the row survives under its want list with its value", () => {
+    const lists = [have, want];
+    const result = plan(lists, [closedRow(10, 1, 2, lists)], { removed: [1] });
+    expect(result.inserts).toEqual([]);
+    expect(valueOf(result, 10)).toBe(false);
+  });
+
+  test("a lead in removed, the new lead's intent sends a value: it wins", () => {
+    const lists = [have, want];
+    const result = plan(lists, [closedRow(10, 1, 2, lists)], {
+      post: { row: 10 as PostId, lead: 2 },
+      removed: [1],
+      sides: [{ listId: 2, on: true, openToOffers: true }],
+    });
+    expect(valueOf(result, 10)).toBe(true);
+  });
+
+  test("a merge's surviving row is closed when the merged row was closed", () => {
+    const lists = [have, want];
+    // the lead's row survives, so row 10 survives with 11 merged into it
+    const mergedClosed = plan(lists, [stored(lists, 10, 1), closedRow(10 + 1, 2, null, lists)], {
+      pair: [1, 2],
+    });
+    expect(valueOf(mergedClosed, 10)).toBe(false);
+    const survivorClosed = plan(lists, [closedRow(10, 1, null, lists), stored(lists, 11, 2)], {
+      pair: [1, 2],
+    });
+    expect(valueOf(survivorClosed, 10)).toBe(false);
+  });
+
+  test("a takeover where the old row survives: each row keeps its own value", () => {
+    const lists = [have, want, spare, state(4, "want", true)];
+    const result = plan(lists, [stored(lists, 10, 1, 2), closedRow(11, 3, 4, lists)], {
+      post: { row: 10 as PostId, lead: 3 },
+      pair: [3, 2],
+      sides: [
+        { listId: 3, on: true },
+        { listId: 2, on: true },
+      ],
+    });
+    expect(result.deletes).toEqual([]);
+    expect(valueOf(result, 10)).toBe(true);
+    expect(valueOf(result, 11)).toBe(false);
+  });
+
+  test("a takeover that deletes the old closed row: the surviving row is closed", () => {
+    const lists = [have, want, spare];
+    const result = plan(lists, [stored(lists, 10, 1, 2), closedRow(11, 3, null, lists)], {
+      post: { row: 10 as PostId, lead: 3 },
+      pair: [3, 2],
+      sides: [
+        { listId: 3, on: true },
+        { listId: 2, on: true },
+      ],
+    });
+    expect(result.deletes).toEqual([11]);
+    expect(valueOf(result, 10)).toBe(false);
+  });
+
+  test("a merge of two open rows stays open", () => {
+    const lists = [have, want];
+    const result = plan(lists, [stored(lists, 10, 1), stored(lists, 11, 2)], { pair: [1, 2] });
+    expect(valueOf(result, 10)).toBe(true);
+  });
+
+  test("a merge whose lead's intent sends a value takes it over the closing rule", () => {
+    const lists = [have, want];
+    const result = plan(lists, [closedRow(10, 1, null, lists), closedRow(11, 2, null, lists)], {
+      pair: [1, 2],
+      post: { row: 10 as PostId, lead: 1 },
+      sides: [{ listId: 1, on: true, openToOffers: true }],
+    });
+    expect(valueOf(result, 10)).toBe(true);
+  });
+
+  test("a split: the freed want list's row inherits the row's value", () => {
+    const lists = [have, want];
+    const result = plan(lists, [closedRow(10, 1, 2, lists)], { unpair: [1, 2] });
+    expect(result.inserts).toHaveLength(1);
+    expect(result.inserts[0]!.state.openToOffers).toBe(false);
+    expect(valueOf(result, 10)).toBe(false);
+  });
+
+  test("a displaced lead's parked row inherits the row's value", () => {
+    const lists = [have, want, spare];
+    const result = plan(lists, [closedRow(10, 1, 2, lists)], {
+      post: { row: 10 as PostId, lead: 3 },
+      pair: [3, 2],
+    });
+    expect(result.inserts).toEqual([
+      expect.objectContaining({
+        leadListId: 1,
+        state: expect.objectContaining({ openToOffers: false }),
+      }),
+    ]);
+  });
+
+  test("any other insert takes the default input, which a lead's intent beats", () => {
+    const off = state(1, "have", false);
+    const first = (defaultOpenToOffers: boolean, openToOffers?: boolean) =>
+      plan([off], [], { sides: [{ listId: 1, on: true, openToOffers }] }, defaultOpenToOffers)
+        .inserts[0]!.state.openToOffers;
+    expect(first(true)).toBe(true);
+    expect(first(false)).toBe(false);
+    expect(first(false, true)).toBe(true);
+    expect(first(true, false)).toBe(false);
+  });
+
+  test("a list in removed gets no row, so no value", () => {
+    const lists = [have];
+    const result = plan(lists, [closedRow(10, 1, null, lists)], { removed: [1] });
+    expect(result.inserts).toEqual([]);
+    expect(result.states).toEqual([]);
   });
 });
 
@@ -967,7 +1162,9 @@ describe("rowStateOf", () => {
     lists: new Map(lists.map((entry) => [entry.id, entry])),
     before,
     intents: new Map(intents.map((intent) => [intent.listId, intent])),
+    moves: [],
     bumpAt: "now",
+    defaultOpenToOffers: true,
   });
   const sideState = (patch: Partial<PostState>): PostState => ({ ...DEFAULT_STATE, ...patch });
 
@@ -1127,7 +1324,10 @@ describe("planPostChange with shared lists (decisions 6 and 7)", () => {
     row(12, 1, 5, sides([true, T1], [true, T1])),
   ];
   const run = (write: PostChange, before = { lists, rows }) => {
-    const { ops, relinked } = planPostChange({ ...before, bumpAt: NOW }, write);
+    const { ops, relinked } = planPostChange(
+      { ...before, bumpAt: NOW, defaultOpenToOffers: true },
+      write,
+    );
     return {
       deletes: ops.deletes.map(Number),
       updates: ops.updates.map((update) => ({ ...update, id: Number(update.id) })),

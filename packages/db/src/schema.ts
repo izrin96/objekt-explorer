@@ -262,7 +262,7 @@ export const hiddenTradePost = pgTable(
  * want list. The only place a post's pairing is stored: `writePosts`
  * (`packages/api/src/services/list/shared.ts`) writes it. No unique index on either list: one
  * list may sit in more than one post later. It also holds each side's Trade state and bump, and
- * the post's Open to, which each write sets per row from its own side intents. Bumps live here
+ * the post's Open to and its Want item "Open to other offers", which each write sets per row from its own side intents. Bumps live here
  * only; `lists.discoverable` follows from the rows (`packages/api/docs/trade.md`, Trade posts).
  */
 export const tradePost = pgTable(
@@ -290,6 +290,8 @@ export const tradePost = pgTable(
     matchSale: boolean("match_sale").notNull().default(true),
     /** the post's sale lead also takes swaps; false for any other lead */
     takesSwaps: boolean("takes_swaps").notNull().default(false),
+    /** the Want item "Open to other offers"; false holds gives to the post's want side */
+    openToOffers: boolean("open_to_offers").notNull().default(true),
     /** the owner's running post number, shown as `#P-001`; trigger `trade_post_number_fill` sets it on every insert, so the default is never stored */
     number: integer("number").notNull().default(0),
   },

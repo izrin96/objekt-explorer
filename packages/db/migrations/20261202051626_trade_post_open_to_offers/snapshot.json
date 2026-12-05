@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "022479e4-6594-4ae2-b428-41b9d71dccab",
+  "prevIds": [
+    "7cb0c5a9-7b56-45eb-bce6-85331e2eeda9"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "trade_post",
+        "open_to_offers"
+      ],
+      "writes": [
+        "s|col|public.trade_post.open_to_offers",
+        "n|col|public.trade_post.open_to_offers",
+        "e|col|public.trade_post.open_to_offers"
+      ],
+      "reads": [
+        "n|tbl|public.trade_post",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trade_post",
+        "name": "open_to_offers",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 import { type Tx } from "@repo/db";
+import { user } from "@repo/db/auth-schema";
 import { lists, tradePost } from "@repo/db/schema";
 import { touchListWith } from "@repo/lib/server/list-touch";
 import { type SQL, and, eq, inArray, sql } from "drizzle-orm";
@@ -80,18 +81,26 @@ export type LockedPosts = {
    * the person's have, sale and want lists and their rows, read after the lock: what the plan
    * starts from; `bumpAt` is the bump a list turning on takes, null when the person has no such list
    */
-  current: { lists: TradeListState[]; rows: PostRow[]; bumpAt: string | null };
+  current: {
+    lists: TradeListState[];
+    rows: PostRow[];
+    bumpAt: string | null;
+    /** the Want item of a row the write inserts: the inverse of the user's `only_wanted_offers` (web A) */
+    defaultOpenToOffers: boolean;
+  };
 };
 
 /**
  * `lockTradeLists`, then a fresh read of the person's lists and rows in a statement of its own.
  * The locked statement may have waited for a writer that created a list, and returns only the
- * lists that were there when it began; this read sees the new one and its row.
+ * lists that were there when it began; this read sees the new one and its row. It starts from the
+ * user's row, so a person with no list yet still gets the flag back.
  */
 export async function lockPosts(tx: Tx, userId: string): Promise<LockedPosts> {
   const locked = await lockTradeLists(tx, userId);
   const found = await tx
     .select({
+      onlyWantedOffers: user.onlyWantedOffers,
       list: tradeState,
       // uncorrelated, so it runs once; text, as the bump columns arrive, so the planner can copy it
       bumpAt: sql<string>`(${turnOnBumpedAt(userId)})::text`,
@@ -105,28 +114,38 @@ export async function lockPosts(tx: Tx, userId: string): Promise<LockedPosts> {
         matchHave: tradePost.matchHave,
         matchSale: tradePost.matchSale,
         takesSwaps: tradePost.takesSwaps,
+        openToOffers: tradePost.openToOffers,
       },
     })
-    .from(lists)
+    .from(user)
+    .leftJoin(
+      lists,
+      and(eq(lists.userId, user.id), inArray(lists.listType, ["have", "want", "sale"])),
+    )
     .leftJoin(tradePost, eq(tradePost.leadListId, lists.id))
-    .where(and(eq(lists.userId, userId), inArray(lists.listType, ["have", "want", "sale"])))
+    .where(eq(user.id, userId))
     .orderBy(lists.id);
 
   const rows: PostRow[] = found.flatMap(({ list, row }) => {
-    if (row === null) return [];
+    if (list === null || row === null) return [];
     const { id, wantListId, ...state } = row;
     return [{ id: id as PostId, leadListId: list.id, wantListId, state }];
   });
   // one entry per list: a list leading two rows comes back twice
-  const current = [...new Map(found.map(({ list }) => [list.id, list])).values()].flatMap(
-    tradeStates,
-  );
+  const own = found.flatMap(({ list }) => (list === null ? [] : [list]));
+  const current = [...new Map(own.map((list) => [list.id, list])).values()].flatMap(tradeStates);
   const partners = partnersOf(rows);
   return {
     lists: locked.map((list) =>
       Object.assign(list, { linkedListId: partners.get(list.id) ?? null }),
     ),
-    current: { lists: current, rows, bumpAt: found[0]?.bumpAt ?? null },
+    current: {
+      lists: current,
+      rows,
+      // null when the person has no list: the user-only row still carries the bump
+      bumpAt: found.find(({ list }) => list !== null)?.bumpAt ?? null,
+      defaultOpenToOffers: !found[0]?.onlyWantedOffers,
+    },
   };
 }
 
@@ -158,7 +177,8 @@ async function writeStates(tx: Tx, states: { id: PostId; state: PostState }[]) {
       want_bumped_at = s.want_bumped_at,
       match_have = s.match_have,
       match_sale = s.match_sale,
-      takes_swaps = s.takes_swaps
+      takes_swaps = s.takes_swaps,
+      open_to_offers = s.open_to_offers
     FROM unnest(
       ${sql.param(states.map(({ id }) => id))}::int[],
       ${column("leadOnTrade")}::boolean[],
@@ -167,8 +187,9 @@ async function writeStates(tx: Tx, states: { id: PostId; state: PostState }[]) {
       ${column("wantBumpedAt")}::timestamptz[],
       ${column("matchHave")}::boolean[],
       ${column("matchSale")}::boolean[],
-      ${column("takesSwaps")}::boolean[]
-    ) AS s(id, lead_on_trade, lead_bumped_at, want_on_trade, want_bumped_at, match_have, match_sale, takes_swaps)
+      ${column("takesSwaps")}::boolean[],
+      ${column("openToOffers")}::boolean[]
+    ) AS s(id, lead_on_trade, lead_bumped_at, want_on_trade, want_bumped_at, match_have, match_sale, takes_swaps, open_to_offers)
     WHERE ${tradePost.id} = s.id
   `);
 }

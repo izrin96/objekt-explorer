@@ -17,6 +17,8 @@ export type PostState = {
   matchHave: boolean;
   matchSale: boolean;
   takesSwaps: boolean;
+  /** the Want item "Open to other offers" */
+  openToOffers: boolean;
 };
 
 /** One of a person's have, sale or want lists, as it stands after a write. */
@@ -281,6 +283,7 @@ const STATE_KEYS = [
   "matchHave",
   "matchSale",
   "takesSwaps",
+  "openToOffers",
 ] as const satisfies readonly (keyof PostState)[];
 
 function sameState(a: PostState, b: PostState) {
@@ -296,6 +299,8 @@ export type SideIntent = {
   matchSale?: boolean;
   /** a sale lead's `takes_swaps` */
   takesSwaps?: boolean;
+  /** the Want item, read only from the intent of the list that leads the row after the write */
+  openToOffers?: boolean;
 };
 
 export type PostChange = PairChange & {
@@ -389,8 +394,12 @@ export type StateContext = {
   /** the component's rows before the write */
   before: readonly PostRow[];
   intents: ReadonlyMap<number, SideIntent>;
+  /** a merge: each row the plan deletes, and the row that survives it. A `from` row that survives is no merge. */
+  moves: readonly { from: PostId; to: PostId }[];
   /** the person's turn-on bump time, read once under the lock */
   bumpAt: string;
+  /** the Want item of a row inserted for a list that leaves no row */
+  defaultOpenToOffers: boolean;
 };
 
 /**
@@ -400,10 +409,11 @@ export type StateContext = {
  * off side's, and a later turn-on takes `bumpAt`. Open to and `takes_swaps` come from the intent,
  * else from the list when the intent turns its side on from off, else from the row the list was
  * the open list or sale lead of, else from the list: a list moving between rows keeps its post's
- * values.
+ * values. `openToOffers` is the lead's intent, else the row's own (closed when a row merged into
+ * it was closed), else that of the row an inserted row's list left, else `defaultOpenToOffers`.
  */
 export function rowStateOf(
-  row: { leadListId: number; wantListId: number | null },
+  row: { id?: PostId; leadListId: number; wantListId: number | null },
   ctx: StateContext,
 ): PostState {
   const typeOf = (id: number) => ctx.lists.get(id)!.listType;
@@ -459,6 +469,21 @@ export function rowStateOf(
     takesSwaps = intent?.takesSwaps ?? fallback.takesSwaps;
   }
 
+  const sent = ctx.intents.get(row.leadListId)?.openToOffers;
+  const own = row.id === undefined ? undefined : ctx.before.find((old) => old.id === row.id);
+  let openToOffers: boolean;
+  if (sent !== undefined) {
+    openToOffers = sent;
+  } else if (own) {
+    openToOffers = [own.id, ...ctx.moves.filter((move) => move.to === own.id).map((m) => m.from)]
+      .map((id) => ctx.before.find((old) => old.id === id)!.state.openToOffers)
+      .every(Boolean);
+  } else {
+    const left =
+      sideBefore(row.leadListId) ?? (row.wantListId === null ? null : sideBefore(row.wantListId));
+    openToOffers = left?.row.state.openToOffers ?? ctx.defaultOpenToOffers;
+  }
+
   return {
     leadOnTrade: lead.on,
     leadBumpedAt: lead.bumpedAt,
@@ -467,6 +492,7 @@ export function rowStateOf(
     matchHave,
     matchSale,
     takesSwaps,
+    openToOffers,
   };
 }
 
@@ -479,7 +505,12 @@ export function rowStateOf(
  * `discoverable` from all of the person's rows after the write.
  */
 export function planPostChange(
-  before: { lists: readonly TradeListState[]; rows: readonly PostRow[]; bumpAt: string },
+  before: {
+    lists: readonly TradeListState[];
+    rows: readonly PostRow[];
+    bumpAt: string;
+    defaultOpenToOffers: boolean;
+  },
   write: PostChange,
 ): PostChangePlan {
   const removed = new Set(write.removed);
@@ -550,7 +581,14 @@ export function planPostChange(
     const live = new Set([...members].filter(sideOn));
     const planned = planPostRows(rows, lists, live, main ? write.post : null);
 
-    const ctx: StateContext = { lists: stored, before: rows, intents, bumpAt: before.bumpAt };
+    const ctx: StateContext = {
+      lists: stored,
+      before: rows,
+      intents,
+      moves: planned.moves.filter((move) => planned.deletes.includes(move.from)),
+      bumpAt: before.bumpAt,
+      defaultOpenToOffers: before.defaultOpenToOffers,
+    };
     const gone = new Set<number>(planned.deletes);
     const updates = new Map(planned.updates.map((update) => [update.id as number, update]));
     for (const row of rows) {
@@ -563,7 +601,7 @@ export function planPostChange(
         leadListId: update?.leadListId ?? row.leadListId,
         wantListId: update ? update.wantListId : row.wantListId,
       };
-      const state = rowStateOf(slots, ctx);
+      const state = rowStateOf({ id: row.id, ...slots }, ctx);
       after.set(row.id, { ...slots, state });
       if (!sameState(state, row.state)) ops.states.push({ id: row.id, state });
     }

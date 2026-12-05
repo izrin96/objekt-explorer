@@ -43,6 +43,10 @@ import {
 // lists by the state equation, written out below apart from `rowStateOf` so a broken rule fails.
 // The frozen planner, the previous build's, must plan nothing over the rows it leaves.
 //
+// Each row's `openToOffers` is no function of its lists, so `checkOpenToOffers` holds it to
+// design decision 3 apart from `rowStateOf`, over the rows before and after every write. A lead's
+// intent sends a value at a low rate, and user `b` is a rule user: the default of its inserts is closed.
+//
 // The shared run makes lists sit in several rows, which only the rows world can hold.
 
 type ModelList = {
@@ -96,6 +100,8 @@ function mulberry32(seed: number) {
 }
 
 const USERS = ["a", "b"];
+/** the user whose `only_wanted_offers` is on: the default of a row it inserts is closed (web A) */
+const RULE_USER = "b";
 const TYPES = ["have", "sale", "want"] as const;
 const KINDS = ["swap", "sell", "buy"] as const;
 
@@ -305,14 +311,26 @@ function tradeWrites(world: World, plan: SavePlan, rowsWorld = false) {
   ];
 }
 
-/** `savePost`'s intents (design decision 4). */
-function saveIntents(plan: SavePlan): SideIntent[] {
+/**
+ * The `openToOffers` a write sends on its lead's intent, in about one write of eight: from the
+ * step's time and the write, so no draw of the run's own generator moves.
+ */
+function sentOpenToOffers(write: unknown): boolean | undefined {
+  let hash = 0;
+  for (const char of clock + JSON.stringify(write))
+    hash = (Math.imul(hash, 31) + char.charCodeAt(0)) | 0;
+  return hash % 8 === 0 ? hash % 16 === 0 : undefined;
+}
+
+/** `savePost`'s intents (design decision 4); `open` rides on the lead's (design decision 3). */
+function saveIntents(plan: SavePlan, open?: boolean): SideIntent[] {
   return [
     ...plan.on.map(({ id, flags }) => ({
       listId: id,
       on: true,
       ...flags,
       ...(plan.saleSwaps?.id === id ? { takesSwaps: plan.saleSwaps.takesSwaps } : {}),
+      ...(plan.lead === id && open !== undefined ? { openToOffers: open } : {}),
     })),
     ...plan.off.map((id) => ({ listId: id, on: false })),
   ];
@@ -561,8 +579,65 @@ function locked(world: World, userId: string) {
   }
   return {
     lists,
-    current: { lists: ownOf(world, userId).map(stateOf), rows: slots(rows), bumpAt: clock },
+    current: {
+      lists: ownOf(world, userId).map(stateOf),
+      rows: slots(rows),
+      bumpAt: clock,
+      defaultOpenToOffers: userId !== RULE_USER,
+    },
   };
+}
+
+/**
+ * Design decision 3, written out apart from `rowStateOf`: a lead's intent sets its row's value;
+ * else a row of the write keeps its own, closed when a row merged into it was; a row the write
+ * inserts takes the row its lead (else its want list) left, else the default; a row the write is
+ * not about keeps its value.
+ */
+function checkOpenToOffers(
+  current: ReturnType<typeof locked>["current"],
+  after: ModelRow[],
+  write: PostChange,
+  at: string,
+) {
+  const before = new Map(current.rows.map((row) => [row.id as number, row]));
+  const inWrite = new Set<number>(writeComponents(current.rows, write).flat());
+  for (const row of after) {
+    const old = before.get(row.id);
+    const sent = write.sides?.find((side) => side.listId === row.leadListId)?.openToOffers;
+    const note = `${at}: row ${row.id} openToOffers`;
+    if (old && !inWrite.has(row.id)) {
+      expect(row.state!.openToOffers, `${note} outside the write`).toBe(old.state.openToOffers);
+    } else if (sent !== undefined) {
+      expect(row.state!.openToOffers, `${note} sent`).toBe(sent);
+    } else if (old) {
+      // a row the write deleted whose old lead now sits in this row, found from the rows alone
+      const merged = current.rows.filter(
+        (entry) =>
+          !after.some((other) => other.id === entry.id) &&
+          (row.leadListId === entry.leadListId || row.wantListId === entry.leadListId),
+      );
+      expect(row.state!.openToOffers, `${note} kept`).toBe(
+        [old, ...merged].every((entry) => entry.state.openToOffers),
+      );
+    } else {
+      // only a row of the write, and only a list that left it: a list a newPost shares stays put
+      const left = (id: number | null) =>
+        id === null
+          ? undefined
+          : current.rows.find((entry) => {
+              if (!inWrite.has(entry.id)) return false;
+              const kept = after.find((other) => other.id === entry.id);
+              const held = (r: { leadListId: number; wantListId: number | null }) =>
+                r.leadListId === id || r.wantListId === id;
+              return held(entry) && !(kept && held(kept));
+            });
+      const source = left(row.leadListId) ?? left(row.wantListId);
+      expect(row.state!.openToOffers, `${note} inserted`).toBe(
+        source ? source.state.openToOffers : current.defaultOpenToOffers,
+      );
+    }
+  }
 }
 
 /** `writePosts`: the plan and its row operations. */
@@ -581,6 +656,7 @@ function writePosts(
   const rowsBefore = structuredClone(rowsOf(world, userId));
   applyOps(world, userId, plan.ops);
   const at = `${userId} ${JSON.stringify(write)}`;
+  checkOpenToOffers(current, rowsOf(world, userId), write, at);
   if (components) checkShared(rowsBefore, rowsOf(world, userId), components, write, plan.ops, at);
   else checkMoves(slots(rowsBefore), slots(rowsOf(world, userId)), plan.ops, at);
   // what a read gives: the partner is the rows', and no write keeps a link
@@ -604,7 +680,7 @@ function byRows(world: World, write: Write): Outcome {
       pair: plan.link,
       unpair: plan.unlink,
       post,
-      sides: saveIntents(plan),
+      sides: saveIntents(plan, sentOpenToOffers(write)),
     });
     // the differential's check: in the shared run `planPost` reads one partner per list, the
     // lowest row's, so its lead may name a pair another row of the list holds
@@ -870,6 +946,7 @@ function checkStates(world: World, legacyWorld: World, at: string) {
       matchHave: open ? open.matchHave : true,
       matchSale: open ? open.matchSale : true,
       takesSwaps: lead.listType === "sale" ? lead.takesSwaps : false,
+      openToOffers: row.state!.openToOffers,
     });
   }
 }
@@ -1144,7 +1221,7 @@ function pickShared(world: World, rand: () => number): SharedWrite | null {
         newPost: true,
         pair: want ? [lead.id, want.id] : null,
         sides: [
-          { listId: lead.id, on: true },
+          { listId: lead.id, on: true, openToOffers: sentOpenToOffers([userId, lead.id]) },
           ...(want ? [{ listId: want.id, on: true, ...flags }] : []),
         ],
       },
@@ -1164,8 +1241,16 @@ function pickShared(world: World, rand: () => number): SharedWrite | null {
         post: { row: row.id, lead: dropLead ? want : row.leadListId },
         unpair: [row.leadListId, want],
         sides: [
-          { listId: row.leadListId, on: !dropLead },
-          { listId: want, on: dropLead },
+          {
+            listId: row.leadListId,
+            on: !dropLead,
+            ...(dropLead ? {} : { openToOffers: sentOpenToOffers([row.id, "keep"]) }),
+          },
+          {
+            listId: want,
+            on: dropLead,
+            ...(dropLead ? { openToOffers: sentOpenToOffers([row.id, "want"]) } : {}),
+          },
         ],
       },
     };
