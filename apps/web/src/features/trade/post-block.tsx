@@ -129,6 +129,10 @@ export function PostBlock({
   // a side whose list is named by the label has no name of its own to show
   const labelOf = (side: PostSideData) =>
     namedByLabel(side.list.name, post.number) ? label : undefined;
+  // an empty side named by the label has no list page, so the sheet is the only way to its objekts
+  const viewable = shown.sides.filter(
+    (side) => !isEmptySide(side) || (labelOf(side) !== undefined && side.others > 0),
+  );
   const anchor = anchorOf(post);
   const copyLink = useCopyTradeLink();
   const offering = post.sides.find((side) => side.role !== "want");
@@ -254,9 +258,9 @@ export function PostBlock({
   // Show all, View post and Copy link, which the owner's Edit post and Take off Trade surround
   const postItems = anchor ? (
     <>
-      {strips.length > 0 ? (
+      {viewable.length > 0 ? (
         <>
-          {strips.map((side) => (
+          {viewable.map((side) => (
             <MenuItem key={side.list.id} onClick={() => showAll(side.list.id, true)}>
               <SquaresFourIcon />
               {labelOf(side)
@@ -335,7 +339,13 @@ export function PostBlock({
           ))}
         />
         {shown.sides.filter(isEmptySide).map((side) => (
-          <EmptySide key={side.list.id} side={side} surface={surface} label={labelOf(side)} />
+          <EmptySide
+            key={side.list.id}
+            side={side}
+            surface={surface}
+            label={labelOf(side)}
+            onShowAll={() => showAll(side.list.id, false)}
+          />
         ))}
         <SideNotes sides={shown.sides} />
       </div>
@@ -380,7 +390,7 @@ export function PostBlock({
           </MenuPopup>
         </Menu>
       ) : null}
-      {strips
+      {viewable
         .filter((side) => mounted.has(side.list.id))
         .map((side) => (
           <SideAllDialog

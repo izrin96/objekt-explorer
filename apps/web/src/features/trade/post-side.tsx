@@ -253,11 +253,14 @@ export function EmptySide({
   side,
   surface,
   label,
+  onShowAll,
 }: {
   side: PostSideData;
   surface: Surface;
   /** the post's label, when it names the side: there is no list page to link to */
   label?: string;
+  /** opens the side's sheet, which stands in for the list page of a side named by the label */
+  onShowAll: () => void;
 }) {
   const wording = sideWording(side, surface);
   // a unit on the count, so it doesn't read as a number of matches
@@ -280,7 +283,21 @@ export function EmptySide({
     </>
   );
   if (label !== undefined) {
-    return <span className="text-muted-foreground w-fit text-xs uppercase">{text}</span>;
+    if (side.others === 0) {
+      return <span className="text-muted-foreground w-fit text-xs uppercase">{text}</span>;
+    }
+    return (
+      <button
+        type="button"
+        className={cn(
+          "text-muted-foreground hover:text-foreground w-fit cursor-pointer text-start text-xs uppercase",
+          SIDE_LINK,
+        )}
+        onClick={onShowAll}
+      >
+        {text}
+      </button>
+    );
   }
   return (
     <Link
