@@ -6,8 +6,10 @@ import {
   composerWrites,
   type PlanList,
   planPost,
+  LABEL_WITH_NAME,
   namedByLabel,
   postLabel,
+  postTitle,
   postKindOf,
   rowBlock,
   startForList,
@@ -762,5 +764,22 @@ describe("namedByLabel", () => {
 
   test("an ordinary name is not", () => {
     expect(namedByLabel("spares", 7)).toBe(false);
+  });
+});
+
+describe("postTitle", () => {
+  test("an unnamed post is titled by its label alone", () => {
+    expect(postTitle({ name: null, number: 7 })).toEqual({ name: null, label: "#P-007" });
+  });
+
+  test("a named post is titled by its name, and its label while LABEL_WITH_NAME", () => {
+    expect(postTitle({ name: "Spare SeoYeons", number: 22 })).toEqual({
+      name: "Spare SeoYeons",
+      label: LABEL_WITH_NAME ? "#P-022" : null,
+    });
+  });
+
+  test("a named post keeps its label (the owner's answer of 2026-12-05)", () => {
+    expect(LABEL_WITH_NAME).toBe(true);
   });
 });

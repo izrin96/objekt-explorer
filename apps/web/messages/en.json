@@ -2746,6 +2746,8 @@
   "trade_composer_remove_on_receive_desc": "An objekt you added by hand leaves this side once a trade delivers it. Turn this off to keep it listed, or when you want more than one.",
   "trade_composer_description_label": "Description",
   "trade_composer_description_hint": "Optional. Shown on your post.",
+  "trade_composer_name_label": "Post name (optional)",
+  "trade_composer_name_hint": "Shown to everyone with the post's number. Up to 60 characters.",
   "trade_composer_drop_side_title": "Remove {side}?",
   "trade_composer_drop_side_desc": "Deletes its objekts ({objekts}). This can't be undone.",
   "trade_composer_drop_side_desc_rules": "Deletes its objekts ({objekts}) and rules ({rules}). This can't be undone.",

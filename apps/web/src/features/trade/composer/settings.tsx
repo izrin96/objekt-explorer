@@ -1,8 +1,9 @@
 import type { PlanList, PostKind, PostPlan } from "@repo/api/schemas/trade-post";
 import { POST_KINDS } from "@repo/api/schemas/trade-post";
-import { useId } from "react";
+import { type ClipboardEvent, useId } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioPrimitive } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
@@ -19,6 +20,7 @@ import {
 } from "../composer-choice";
 import { OptionCheck, UnpairPrompt, UnpairedNote } from "../composer-lists";
 import { KIND_DESC, KIND_LABEL, KIND_TAG, type Slot } from "../post-kind-text";
+import { clipPostName, pastePostName } from "./post-name-input";
 import { type SideDraft, type SideDrafts } from "./side-draft";
 import { SideSettings } from "./side-settings";
 
@@ -31,6 +33,8 @@ export function ComposerSettings({
   plan,
   drafts,
   onDraft,
+  name,
+  onName,
   description,
   onDescription,
   className,
@@ -44,6 +48,8 @@ export function ComposerSettings({
   plan: PostPlan | null;
   drafts: SideDrafts;
   onDraft: (role: Slot, patch: Partial<SideDraft>) => void;
+  name: string;
+  onName: (text: string) => void;
   /** null where the post has none to edit: an existing post keeps its lists' own */
   description: string | null;
   onDescription: (text: string) => void;
@@ -90,6 +96,7 @@ export function ComposerSettings({
   return (
     <div className={cn("flex min-w-0 flex-col gap-5", className)}>
       <KindSegment kind={kind} onChange={(next) => onChoice(choiceForKind(choice, next))} />
+      {kind === null ? null : <NameField value={name} onChange={onName} />}
       {kind === "swap" ? (
         <>
           {side("have")}
@@ -128,6 +135,41 @@ export function ComposerSettings({
       {kind !== null && description !== null ? (
         <DescriptionField value={description} onChange={onDescription} />
       ) : null}
+    </div>
+  );
+}
+
+function NameField({ value, onChange }: { value: string; onChange: (text: string) => void }) {
+  const id = useId();
+  const paste = (event: ClipboardEvent<HTMLInputElement>) => {
+    event.preventDefault();
+    const input = event.currentTarget;
+    const pasted = pastePostName(
+      input.value,
+      input.selectionStart ?? input.value.length,
+      input.selectionEnd ?? input.value.length,
+      event.clipboardData.getData("text/plain"),
+    );
+    // written to the element first, so the caret lands after the pasted text and not at the end
+    input.value = pasted.value;
+    input.setSelectionRange(pasted.caret, pasted.caret);
+    onChange(pasted.value);
+  };
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <Label htmlFor={id}>{m.trade_composer_name_label()}</Label>
+      {/* no maxLength: it counts UTF-16 units, so it would stop an emoji name at half its length */}
+      <Input
+        id={id}
+        autoComplete="off"
+        aria-describedby={`${id}-hint`}
+        value={value}
+        onChange={(event) => onChange(clipPostName(event.target.value))}
+        onPaste={paste}
+      />
+      <p id={`${id}-hint`} className="text-muted-foreground text-xs text-pretty">
+        {m.trade_composer_name_hint()}
+      </p>
     </div>
   );
 }

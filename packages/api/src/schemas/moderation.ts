@@ -172,6 +172,8 @@ export const reportPostSchema = z.object({
   listId: z.number(),
   postId: z.number().optional(),
   linkedListId: z.number().nullable(),
+  /** the post's name then; defaulted, so a snapshot filed before posts had names parses */
+  name: z.string().nullable().default(null),
   /** the anchor first */
   lists: z
     .object({

@@ -30,7 +30,7 @@ import { type Choice, postInput, startedDrops, withoutGone } from "../composer-c
 import { DeletePostDialog } from "../delete-post-dialog";
 import type { Slot } from "../post-kind-text";
 import { usePlanLists } from "../post-plan";
-import { tradeBlockedOptions } from "../queries";
+import { myDraftsOptions, myPostsOptions, tradeBlockedOptions } from "../queries";
 import { picksChanged, returnAfter, returnPath } from "./link";
 import { ComposerPreview, type SideStart } from "./preview";
 import { ComposerSettings, PostButton } from "./settings";
@@ -90,6 +90,22 @@ export function ComposerPage({
     listFindOptions(descriptionSlug ?? "", showDescription && descriptionList?.postOnly === true),
   );
   const description = typed ?? lead.data?.description ?? "";
+  // null until typed in, so a slow read of the stored name can never send it cleared
+  const [typedName, setTypedName] = useState<string | null>(null);
+  const editedName = useQuery({
+    ...myPostsOptions(),
+    enabled: editing,
+    select: (posts) =>
+      posts.find((post) => post.lists.some((list) => list.slug === start.replaces))?.name,
+  }).data;
+  const firstSlug = start.have ?? start.sale ?? start.want;
+  const againName = useQuery({
+    ...myDraftsOptions(),
+    enabled: !editing && firstSlug !== null,
+    select: (items) =>
+      items.find((item) => item.sides.some((side) => side.slug === firstSlug))?.name,
+  }).data;
+  const name = typedName ?? (editing ? editedName : againName) ?? "";
   const [drop, setDrop] = useState<{
     next: Choice;
     sides: { role: Slot; slug: string; objekts: number; rules: number }[];
@@ -99,7 +115,8 @@ export function ComposerPage({
   const title = editing ? m.trade_composer_edit_title() : m.trade_new_post();
   // set once the post is saved or taken off, so leaving for the return page asks nothing
   const done = useRef(false);
-  const holds = () => !done.current && picksChanged(start, choice);
+  const holds = () =>
+    !done.current && picksChanged(start, choice, { name: typedName, description: typed });
   const blocker = useBlocker({
     shouldBlockFn: holds,
     enableBeforeUnload: holds,
@@ -254,6 +271,8 @@ export function ComposerPage({
           onDraft={(role, patch) =>
             setDrafts((prev) => ({ ...prev, [role]: { ...prev[role], ...patch } }))
           }
+          name={name}
+          onName={setTypedName}
           description={showDescription ? description : null}
           onDescription={setTyped}
           className="md:col-start-1 md:row-start-1"
@@ -282,6 +301,7 @@ export function ComposerPage({
                     ...request,
                     // only text the person typed, so Edit post can't clear one it never loaded
                     ...(showDescription && typed !== null && { description: typed.trim() || null }),
+                    ...(typedName !== null && { name: typedName.trim() || null }),
                   },
                   { onSuccess: () => leave(request.have ?? request.sale ?? request.want ?? null) },
                 );

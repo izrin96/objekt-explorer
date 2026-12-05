@@ -39,6 +39,7 @@ describe("postSnapshot", () => {
     expect(postSnapshot([wants, doubles], 11)).toEqual({
       listId: 10,
       linkedListId: 11,
+      name: null,
       lists: [
         { id: 10, type: "have", name: "doubles", slug: "dbl", description: "  first line" },
         { id: 11, type: "want", name: "wants", slug: "wnt", description: null },
@@ -61,6 +62,17 @@ describe("postSnapshot", () => {
     expect(reportPostSchema.parse(old)).toEqual(old);
   });
 
+  test("a snapshot carries its row's name", () => {
+    const snapshot = postSnapshot([doubles, wants], 10, 1000123, "Spare SeoYeons");
+    expect(snapshot?.name).toBe("Spare SeoYeons");
+    expect(reportPostSchema.parse(snapshot)).toEqual(snapshot!);
+  });
+
+  test("a snapshot stored before posts had names parses with none", () => {
+    const { name: _, ...stored } = postSnapshot([doubles, wants], 10, 1000123)!;
+    expect(reportPostSchema.parse(stored).name).toBeNull();
+  });
+
   test("a WTS sale list on its own", () => {
     const spares: SnapshotList = {
       ...base,
@@ -73,6 +85,7 @@ describe("postSnapshot", () => {
     expect(postSnapshot([spares], 20)).toEqual({
       listId: 20,
       linkedListId: null,
+      name: null,
       lists: [{ id: 20, type: "sale", name: "spares", slug: "spr", description: "DM me" }],
       tags: ["wts"],
       onTrade: true,

@@ -64,6 +64,9 @@ export function ReportPost({ post }: { post: ReportedPost }) {
           {m.mod_report_post_heading()}
         </span>
         <TagBadges tags={reported.tags} />
+        {reported.name === null ? null : (
+          <span className="min-w-0 font-medium break-words">{reported.name}</span>
+        )}
         <ListNames lists={reported.lists} />
         <Badge variant={status.variant} size="sm">
           {status.label()}

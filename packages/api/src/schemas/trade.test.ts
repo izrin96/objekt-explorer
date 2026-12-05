@@ -5,6 +5,8 @@ import {
   fullestFilter,
   mutualCountInputSchema,
   peopleInputSchema,
+  postNameSchema,
+  savePostInputSchema,
   tradePostInputSchema,
 } from "./trade";
 
@@ -103,5 +105,37 @@ describe("tradePostInputSchema", () => {
     for (const bad of [{}, { postId: 0 }, { postId: -1 }, { postId: 1.5 }]) {
       expect(tradePostInputSchema.safeParse(bad).success).toBe(false);
     }
+  });
+});
+
+describe("post name", () => {
+  const name = (text: string) => postNameSchema.parse(text);
+
+  test("is one line with single spaces", () => {
+    expect(name("Spare\nSeoYeons")).toBe("Spare SeoYeons");
+    expect(name("Spare\r\n\tSeoYeons\u2028x")).toBe("Spare SeoYeons x");
+    expect(name("  a  b  ")).toBe("a b");
+    expect(name("a\fb\vc\u0085d")).toBe("a b c d");
+  });
+
+  test("is null when nothing visible is left", () => {
+    expect(name("   ")).toBeNull();
+    expect(name("")).toBeNull();
+    expect(name("\u200b")).toBeNull();
+    expect(name("\u202Ea\u2066")).toBe("a");
+  });
+
+  test("holds 60 characters, counted as Postgres counts them", () => {
+    expect(name("x".repeat(60))).toBe("x".repeat(60));
+    expect(postNameSchema.safeParse("x".repeat(61)).success).toBe(false);
+    expect(name("😀".repeat(60))).toBe("😀".repeat(60));
+    expect(postNameSchema.safeParse("😀".repeat(61)).success).toBe(false);
+  });
+
+  test("absent keeps, null clears", () => {
+    const base = { kind: "swap", have: "a" } as const;
+    expect(savePostInputSchema.parse(base).name).toBeUndefined();
+    expect(savePostInputSchema.parse({ ...base, name: null }).name).toBeNull();
+    expect(savePostInputSchema.parse({ ...base, name: " " }).name).toBeNull();
   });
 });

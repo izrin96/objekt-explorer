@@ -294,6 +294,8 @@ export const tradePost = pgTable(
     openToOffers: boolean("open_to_offers").notNull().default(true),
     /** the owner's running post number, shown as `#P-001`; trigger `trade_post_number_fill` sets it on every insert, so the default is never stored */
     number: integer("number").notNull().default(0),
+    /** the owner's name for the post; null is none */
+    name: text("name"),
   },
   (t) => [
     index("trade_post_user_id_idx").on(t.userId),
@@ -304,6 +306,10 @@ export const tradePost = pgTable(
     uniqueIndex("trade_post_user_number_uniq").on(t.userId, t.number),
     check("trade_post_want_not_lead", sql`${t.wantListId} <> ${t.leadListId}`),
     check("trade_post_open_to_something", sql`${t.matchHave} OR ${t.matchSale}`),
+    check(
+      "trade_post_name_length",
+      sql`${t.name} IS NULL OR char_length(${t.name}) BETWEEN 1 AND 60`,
+    ),
   ],
 );
 

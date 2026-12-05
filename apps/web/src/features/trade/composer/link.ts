@@ -90,12 +90,18 @@ export function returnPath(from: string | undefined) {
   return from !== undefined && isSafeRedirect(from) ? from : "/trade";
 }
 
-/** Whether the picks differ from where the page opened, so leaving would lose them. */
+/**
+ * Whether the picks differ from where the page opened, or a name or description was typed, so
+ * leaving would lose them. A field is typed once it is not null.
+ */
 export function picksChanged(
   start: ComposerStart,
   choice: Omit<ComposerStart, "replaces"> & { unpair: boolean },
+  typed: { name: string | null; description: string | null },
 ) {
   return (
+    typed.name !== null ||
+    typed.description !== null ||
     choice.unpair ||
     choice.kind !== start.kind ||
     choice.have !== start.have ||

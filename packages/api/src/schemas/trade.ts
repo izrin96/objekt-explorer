@@ -4,6 +4,7 @@ import { addressSchema } from "./common/address";
 import { collectionFiltersSchema } from "./common/filters";
 import { indexedObjektSchema, ownedObjektSchema } from "./common/objekt";
 import { numberCursorDescription, queryBoolean, queryCursor, queryJson } from "./common/query";
+import { HIDDEN_CHARS, INVISIBLE_ONLY } from "./common/user-text";
 import { listDescriptionSchema, listTypeSchema } from "./list";
 import { ruleDefSchema } from "./list-rule";
 import { publicUserSchema } from "./profile";
@@ -229,6 +230,10 @@ const feedPostSchema = z.object({
     description:
       "The owner's running post number, shown as the label `#P-001`; never reused by that owner",
   }),
+  name: z.string().nullable().meta({
+    description:
+      "The name the owner gave the post, one line of 1 to 60 characters, or null; names are not unique, `number` is the label",
+  }),
   tags: z.array(postTagSchema),
   narrowed: z.boolean(),
   /** the signed-in viewer hid this post; only the person and post pages return one */
@@ -323,6 +328,27 @@ export const listMatchesInputSchema = z.object({ listId: z.number().int().positi
 
 export const mutualCountInputSchema = z.object({ list: z.string().min(1).optional() });
 
+/** Longest post name, in characters as Postgres counts them (`trade_post_name_length`). */
+export const POST_NAME_MAX = 60;
+const POST_NAME_FITS = new RegExp(`^.{0,${POST_NAME_MAX}}$`, "su");
+
+/** A post's name as stored: one line, spaces collapsed and trimmed, null when nothing visible is left. */
+export const postNameSchema = z
+  .string()
+  .transform((text) => {
+    const line = text
+      // every control character, not only newlines and tabs: one stripped would join two words
+      .replace(/[\p{Cc}\u2028\u2029]/gu, " ")
+      .replace(HIDDEN_CHARS, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    return INVISIBLE_ONLY.test(line) ? null : line;
+  })
+  // code points (`u`), not UTF-16 units, so the CHECK's char_length and this agree on emoji
+  .refine((name) => name === null || POST_NAME_FITS.test(name), {
+    message: `A post name holds up to ${POST_NAME_MAX} characters`,
+  });
+
 /** A post by what it is for and its lists, each by slug; `replaces` names the post being edited by its anchor list's slug. */
 export const savePostInputSchema = z.object({
   kind: z.enum(POST_KINDS),
@@ -336,6 +362,8 @@ export const savePostInputSchema = z.object({
   replaces: z.string().min(1).nullish(),
   /** the post's description, stored on its post-only lead list; an open tab sends none, and none keeps the stored text */
   description: listDescriptionSchema.optional(),
+  /** absent keeps the stored name, as an open tab sends none */
+  name: postNameSchema.nullish(),
 });
 
 /**

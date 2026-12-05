@@ -1,5 +1,5 @@
 import type { PostCardView } from "@repo/api/schemas/chat";
-import { postLabel } from "@repo/api/schemas/trade-post";
+import { postTitle } from "@repo/api/schemas/trade-post";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
@@ -37,22 +37,25 @@ export function PostCardMessage({
   action?: ReactNode;
 }) {
   const { post, match } = view;
+  const title =
+    post && post.number !== null ? postTitle({ name: post.name, number: post.number }) : null;
 
   return (
     <Card className="w-72 max-w-full gap-2 p-2.5 text-sm">
       {action ? <div className="absolute end-1 top-1">{action}</div> : null}
       {post ? (
-        <p className={cn("flex min-w-0 items-center gap-2", action && "pe-7")}>
-          <TagBadges tags={post.tags} />
-          <span className="min-w-0 truncate font-medium">
-            {m.chat_post_title({ name: post.owner.name })}
-          </span>
-          {post.number === null ? null : (
-            <span className="text-muted-foreground shrink-0 font-mono">
-              {postLabel(post.number)}
+        <div className={cn("flex min-w-0 flex-col gap-0.5", action && "pe-7")}>
+          <p className="flex min-w-0 items-center gap-2">
+            <TagBadges tags={post.tags} />
+            <span className="min-w-0 truncate font-medium">
+              {m.chat_post_title({ name: post.owner.name })}
             </span>
-          )}
-        </p>
+            {title?.label == null ? null : (
+              <span className="text-muted-foreground shrink-0 font-mono">{title.label}</span>
+            )}
+          </p>
+          {title?.name == null ? null : <p className="min-w-0 truncate">{title.name}</p>}
+        </div>
       ) : (
         <p className={cn("text-muted-foreground", action && "pe-7")}>{m.chat_post_removed()}</p>
       )}

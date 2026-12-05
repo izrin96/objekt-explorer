@@ -38,7 +38,8 @@ async function fetchOwnPosts(userId: string) {
   const listById = new Map(ownLists.map((list) => [list.id, list]));
   return postRows.rows.flatMap((row) => {
     const post = postOfFeedRow(row, rowById, listById);
-    return post ? [{ ...post, number: rowById.get(row.post_id)!.number }] : [];
+    const { number, name } = rowById.get(row.post_id)!;
+    return post ? [{ ...post, number, name }] : [];
   });
 }
 
@@ -56,6 +57,7 @@ export async function fetchMyPosts(userId: string) {
   return own.toSorted(comparePosts).map((post) => ({
     id: post.anchor.postId,
     number: post.number,
+    name: post.name,
     slug: post.anchor.slug,
     tags: post.tags,
     kind: postKindOf(post).kind,

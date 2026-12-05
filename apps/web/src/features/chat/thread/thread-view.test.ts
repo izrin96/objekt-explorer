@@ -139,6 +139,7 @@ describe("postOfferOf", () => {
       postId: null,
       post: {
         number: null,
+        name: null,
         tag: "wtt",
         tags: ["wtt"],
         owner: { userId: owner, name: owner, handle: owner },

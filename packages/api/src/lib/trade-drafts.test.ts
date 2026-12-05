@@ -18,6 +18,7 @@ const row = (extra: Partial<DraftRow> = {}): DraftRow => {
     rules: 0,
     postId: null,
     number: null,
+    name: null,
     onTrade: false,
     allPostOnly: true,
     ...extra,
@@ -117,6 +118,12 @@ describe("notPostedOf, posts off Trade", () => {
     expect(items).toHaveLength(1);
     expect(items[0]).toMatchObject({ number: 7, key: "h" });
     expect(items[0]?.sides).toHaveLength(2);
+  });
+
+  test("a named post off Trade carries its name; a draft has none", () => {
+    const [posted] = notPostedOf([row({ slug: "h", postId: 9, number: 7, name: "Spares" })]);
+    expect(posted?.name).toBe("Spares");
+    expect(notPostedOf([row({ slug: "d" })])[0]?.name).toBeNull();
   });
 
   test("a row on Trade gives no item", () => {

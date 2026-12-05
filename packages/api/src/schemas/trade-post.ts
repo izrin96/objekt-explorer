@@ -503,6 +503,18 @@ export function postLabel(n: number): string {
   return `#P-${String(n).padStart(3, "0")}`;
 }
 
+/** Whether a named post still shows its label after the name (the owner's answer of 2026-12-05). */
+export const LABEL_WITH_NAME = true;
+
+/** What a post is titled by: its name, if any, and its label, which a named post shows only while {@link LABEL_WITH_NAME}. */
+export function postTitle({ name, number }: { name: string | null; number: number }): {
+  name: string | null;
+  label: string | null;
+} {
+  if (name === null) return { name: null, label: postLabel(number) };
+  return { name, label: LABEL_WITH_NAME ? postLabel(number) : null };
+}
+
 /**
  * True when a side's list is named by its post's label: a post-only side, which has no list name
  * of its own (design.md 6f of `trade-entries`). A shelf list its owner named the same reads as one.

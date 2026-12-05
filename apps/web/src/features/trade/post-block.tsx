@@ -10,7 +10,7 @@ import {
   PencilSimpleIcon,
   SquaresFourIcon,
 } from "@phosphor-icons/react";
-import { namedByLabel, postLabel, startForPost } from "@repo/api/schemas/trade-post";
+import { namedByLabel, startForPost } from "@repo/api/schemas/trade-post";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, type RefObject, use, useEffect, useRef, useState } from "react";
@@ -44,6 +44,8 @@ import { listCount, matchedListIds } from "./person-row";
 import { usePlanLists } from "./post-plan";
 import { EmptySide, SideNotes } from "./post-side";
 import { SideAllDialog, SideStrip } from "./post-side-strip";
+import { PostTitle } from "./post-title";
+import { postTitleText } from "./post-title-text";
 import type { PersonPostData, PostSideData } from "./post-types";
 import { SideCompareContext } from "./side-compare-context";
 import { NoProfileOffer, type TradeContact } from "./trade-actions";
@@ -118,17 +120,17 @@ export function PostBlock({
 }) {
   const shown = own ? unringed(post) : post;
   const strips = shown.sides.filter((side) => !isEmptySide(side));
-  const label = postLabel(post.number);
-  // the post's label follows its tags, in the lead of the first strip
+  const title = postTitleText(post);
+  // the post's name and label follow its tags, in the lead of the first strip
   const tag = (
     <>
       <TagBadges tags={post.tags} className="flex-wrap font-sans normal-case" />
-      <span className="text-muted-foreground font-mono normal-case">{label}</span>
+      <PostTitle name={post.name} number={post.number} />
     </>
   );
   // a side whose list is named by the label has no name of its own to show
   const labelOf = (side: PostSideData) =>
-    namedByLabel(side.list.name, post.number) ? label : undefined;
+    namedByLabel(side.list.name, post.number) ? title : undefined;
   // an empty side named by the label has no list page, so the sheet is the only way to its objekts
   const viewable = shown.sides.filter(
     (side) => !isEmptySide(side) || (labelOf(side) !== undefined && side.others > 0),
@@ -357,7 +359,9 @@ export function PostBlock({
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={m.trade_post_menu({ list: labelOf(anchor) ?? anchor.list.name })}
+                aria-label={m.trade_post_menu({
+                  list: post.name === null ? (labelOf(anchor) ?? anchor.list.name) : title,
+                })}
                 className="-me-1 -mt-1 self-start"
               />
             }

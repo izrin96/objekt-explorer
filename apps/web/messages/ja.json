@@ -2746,6 +2746,8 @@
   "trade_composer_remove_on_receive_desc": "手動で追加したObjektは、取引で受け取るとこの側から外れます。残しておきたい場合や複数ほしい場合はオフにしてください。",
   "trade_composer_description_label": "説明",
   "trade_composer_description_hint": "任意です。投稿に表示されます。",
+  "trade_composer_name_label": "投稿名（任意）",
+  "trade_composer_name_hint": "投稿番号と一緒に全員に表示されます。60文字までです。",
   "trade_composer_drop_side_title": "{side}の側を削除しますか？",
   "trade_composer_drop_side_desc": "Objekt（{objekts}）が削除されます。元に戻せません。",
   "trade_composer_drop_side_desc_rules": "Objekt（{objekts}）とルール（{rules}）が削除されます。元に戻せません。",

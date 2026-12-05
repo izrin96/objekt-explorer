@@ -303,6 +303,8 @@ export const postCardViewSchema = z.object({
     .object({
       /** the owner's running post number, shown as `#P-001`; defaulted like `handle`, so a view from the previous build parses */
       number: z.number().int().nullable().default(null),
+      /** the owner's name for the post; defaulted like `number` */
+      name: z.string().nullable().default(null),
       /** the one tag that picks the suggested opening message */
       tag: postTagSchema,
       /** every tag the post lists under on Browse, as its badges */

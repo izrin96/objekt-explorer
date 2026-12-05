@@ -1,7 +1,7 @@
 import { ORPCError } from "@orpc/server";
 import { db } from "@repo/db";
 import { lists, tradePost } from "@repo/db/schema";
-import { asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 
 import { refuse } from "../../lib/refuse";
 import { draftItemIds } from "../../lib/trade-drafts";
@@ -31,11 +31,15 @@ const REFUSAL_MESSAGE: Record<TradePostRefusal, string> = {
 /**
  * Saves a post's lists, pairing, Open to and Trade state in one transaction. A post's post-only
  * lists are then named by its label, take the description, and the ones the edit drops are
- * deleted (design.md 6c).
+ * deleted (design.md 6c). A sent `name` goes on the post's row; an absent one keeps it.
  */
 export async function savePost(
   userId: string,
-  { description, ...choice }: PostChoice & { description?: string | null },
+  {
+    description,
+    name,
+    ...choice
+  }: PostChoice & { description?: string | null; name?: string | null },
 ) {
   const changed = await db.transaction(async (tx) => {
     const locked = await lockPosts(tx, userId);
@@ -101,13 +105,23 @@ export async function savePost(
       `);
     }
 
+    const [post] =
+      description !== undefined || name !== undefined
+        ? await tx
+            .select({ id: tradePost.id, wantListId: tradePost.wantListId })
+            .from(tradePost)
+            .where(eq(tradePost.leadListId, plan.lead))
+            .orderBy(asc(tradePost.id))
+            .limit(1)
+        : [];
+    if (name !== undefined && post) {
+      await tx
+        .update(tradePost)
+        .set({ name })
+        .where(and(eq(tradePost.id, post.id), sql`${tradePost.name} IS DISTINCT FROM ${name}`));
+    }
+
     if (description !== undefined) {
-      const [post] = await tx
-        .select({ wantListId: tradePost.wantListId })
-        .from(tradePost)
-        .where(eq(tradePost.leadListId, plan.lead))
-        .orderBy(asc(tradePost.id))
-        .limit(1);
       if (postOnly.has(plan.lead)) {
         await tx.update(lists).set({ description }).where(eq(lists.id, plan.lead));
       }

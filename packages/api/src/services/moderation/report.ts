@@ -84,7 +84,11 @@ async function reportedPost(targetUserId: string, postId: number) {
 }
 
 /** The post a row holds `namedId` in, its lists on Trade as their sides in the row are. */
-function snapshotOfRow(row: PostRow, listById: ReadonlyMap<number, FeedListRow>, namedId: number) {
+function snapshotOfRow(
+  row: PostRow & { name: string | null },
+  listById: ReadonlyMap<number, FeedListRow>,
+  namedId: number,
+) {
   const snapshotOf = (id: number | null, partner: number | null): SnapshotList[] => {
     const list = id === null ? undefined : listById.get(id);
     if (!list) return [];
@@ -104,6 +108,7 @@ function snapshotOfRow(row: PostRow, listById: ReadonlyMap<number, FeedListRow>,
     [...snapshotOf(row.leadListId, row.wantListId), ...snapshotOf(row.wantListId, row.leadListId)],
     namedId,
     row.id,
+    row.name,
   );
 }
 

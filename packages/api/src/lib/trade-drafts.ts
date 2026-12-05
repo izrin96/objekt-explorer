@@ -16,6 +16,8 @@ export type DraftRow = {
   rules: number;
   postId: number | null;
   number: number | null;
+  /** the row's name; null in no row */
+  name: string | null;
   onTrade: boolean;
   /** every list of this list's row is post-only; true for a list in no row */
   allPostOnly: boolean;
@@ -25,6 +27,8 @@ export type NotPosted = {
   key: string;
   /** the post's number, null for a draft that was never posted */
   number: number | null;
+  /** the post's name, null for a draft or an unnamed post */
+  name: string | null;
   start: {
     kind: PostKind;
     have: string | null;
@@ -39,7 +43,7 @@ export type NotPosted = {
 
 const ROLES: Role[] = ["have", "sale", "want"];
 
-function itemOf(rows: DraftRow[], number: number | null): NotPosted {
+function itemOf(rows: DraftRow[], number: number | null, name: string | null): NotPosted {
   const ordered = rows.toSorted(
     (a, b) => ROLES.indexOf(a.listType) - ROLES.indexOf(b.listType) || a.id - b.id,
   );
@@ -52,6 +56,7 @@ function itemOf(rows: DraftRow[], number: number | null): NotPosted {
   return {
     key: ordered[0]!.slug,
     number,
+    name,
     start: {
       kind,
       have: have?.slug ?? null,
@@ -121,7 +126,7 @@ export function notPostedOf(rows: DraftRow[]): NotPosted[] {
     (row) => row.createdAt,
   );
   for (const group of drafts.values()) {
-    for (const picked of splitDraft(group)) items.push(itemOf(picked, null));
+    for (const picked of splitDraft(group)) items.push(itemOf(picked, null, null));
   }
 
   const posts = Map.groupBy(
@@ -130,7 +135,7 @@ export function notPostedOf(rows: DraftRow[]): NotPosted[] {
   );
   for (const group of posts.values()) {
     if (group.some((row) => row.onTrade || !row.allPostOnly)) continue;
-    items.push(itemOf(group, group[0]!.number));
+    items.push(itemOf(group, group[0]!.number, group[0]!.name));
   }
 
   return items.toSorted((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));

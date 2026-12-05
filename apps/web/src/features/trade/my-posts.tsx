@@ -11,7 +11,6 @@ import {
   TrashIcon,
 } from "@phosphor-icons/react";
 import type { Outputs } from "@repo/api";
-import { postLabel } from "@repo/api/schemas/trade-post";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useHydrated } from "@tanstack/react-router";
 import { type ReactNode, useId, useRef, useState } from "react";
@@ -34,6 +33,7 @@ import { DeletePostDialog } from "./delete-post-dialog";
 import { summarizePosts } from "./my-posts-summary";
 import { KIND_LABEL } from "./post-kind-text";
 import { postTime } from "./post-time";
+import { PostTitle } from "./post-title";
 import { myDraftsOptions, myPostsOptions } from "./queries";
 
 type MyPostsProps = { onNew: () => void; onEdit: (slug: string) => void };
@@ -280,7 +280,7 @@ function MyPostRow({
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
           <TagBadges tags={post.tags} />
           <span className="font-medium">{KIND_LABEL[post.kind]()}</span>
-          <span className="font-mono">{postLabel(post.number)}</span>
+          <PostTitle name={post.name} number={post.number} />
           {post.lists
             .filter((list) => !list.postOnly)
             .map((list) => (
@@ -408,7 +408,7 @@ function NotPostedRow({ item }: { item: NotPosted }) {
       <div className="flex min-w-0 flex-col gap-1">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
           <span className="font-medium">{KIND_LABEL[item.start.kind]()}</span>
-          {posted ? <span className="font-mono">{postLabel(item.number!)}</span> : null}
+          {posted ? <PostTitle name={item.name} number={item.number!} /> : null}
           <Badge variant="outline" size="sm">
             {posted ? m.trade_line_off() : m.trade_my_posts_not_posted()}
           </Badge>

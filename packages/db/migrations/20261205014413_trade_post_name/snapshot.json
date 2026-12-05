@@ -1,0 +1,76 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "22e6e1e2-07a8-4b87-aa95-ebfdb461a2dd",
+  "prevIds": [
+    "022479e4-6594-4ae2-b428-41b9d71dccab"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "trade_post",
+        "name"
+      ],
+      "writes": [
+        "s|col|public.trade_post.name",
+        "n|col|public.trade_post.name",
+        "e|col|public.trade_post.name"
+      ],
+      "reads": [
+        "n|tbl|public.trade_post",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "trade_post"
+      ],
+      "writes": [
+        "s|ck|public.trade_post.trade_post_name_length",
+        "n|ck|public.trade_post.trade_post_name_length",
+        "e|ck|public.trade_post.trade_post_name_length",
+        "n|con|public.trade_post.trade_post_name_length"
+      ],
+      "reads": [
+        "n|tbl|public.trade_post",
+        "n|sch|public",
+        "n|col|public.trade_post.name"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trade_post",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trade_post",
+        "name": "trade_post_name_length",
+        "value": "\"name\" IS NULL OR char_length(\"name\") BETWEEN 1 AND 60",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

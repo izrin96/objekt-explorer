@@ -41,13 +41,14 @@ export function namedListVerdict(
 
 /**
  * The post that holds `namedId` among `lists` (the named list and its pair partner), as a report
- * keeps it, with `postId`, its row, when it has one; null when no post holds it. Either half of a
- * pair names the post, anchor first.
+ * keeps it, with `postId`, its row, when it has one, and the row's `name`; null when no post holds
+ * it. Either half of a pair names the post, anchor first.
  */
 export function postSnapshot(
   lists: SnapshotList[],
   namedId: number,
   postId?: number,
+  name: string | null = null,
 ): ReportPost | null {
   const post = groupPosts(lists).find((group) =>
     [group.have, group.want, group.sale].some((list) => list?.id === namedId),
@@ -58,6 +59,7 @@ export function postSnapshot(
     listId: post.anchor.id,
     ...(postId === undefined ? {} : { postId }),
     linkedListId: members[1]?.id ?? null,
+    name,
     lists: members.map((list) => ({
       id: list.id,
       type: list.listType as "have" | "want" | "sale",

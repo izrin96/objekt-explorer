@@ -196,19 +196,28 @@ describe("returnPath", () => {
 
 describe("picksChanged", () => {
   const start = { ...NEW_POST, kind: "swap" as const, have: "spares", want: "hunt" };
+  const untyped = { name: null, description: null };
 
   test("the picks the page opened on are no change", () => {
-    expect(picksChanged(start, { ...start, unpair: false })).toBe(false);
+    expect(picksChanged(start, { ...start, unpair: false }, untyped)).toBe(false);
   });
 
   test("another list, kind or Open to is a change", () => {
-    expect(picksChanged(start, { ...start, have: "extras", unpair: false })).toBe(true);
-    expect(picksChanged(start, { ...start, kind: "sell", unpair: false })).toBe(true);
-    expect(picksChanged(start, { ...start, alsoPay: true, unpair: false })).toBe(true);
+    expect(picksChanged(start, { ...start, have: "extras", unpair: false }, untyped)).toBe(true);
+    expect(picksChanged(start, { ...start, kind: "sell", unpair: false }, untyped)).toBe(true);
+    expect(picksChanged(start, { ...start, alsoPay: true, unpair: false }, untyped)).toBe(true);
+  });
+
+  test("a typed name or description is a change; untouched fields are not", () => {
+    const same = { ...start, unpair: false };
+    expect(picksChanged(start, same, { name: "Spares", description: null })).toBe(true);
+    expect(picksChanged(start, same, { name: null, description: "DM me" })).toBe(true);
+    expect(picksChanged(start, same, { name: "", description: null })).toBe(true);
+    expect(picksChanged(start, same, untyped)).toBe(false);
   });
 
   test("choosing to unpair is a change", () => {
-    expect(picksChanged(start, { ...start, unpair: true })).toBe(true);
+    expect(picksChanged(start, { ...start, unpair: true }, untyped)).toBe(true);
   });
 });
 
