@@ -11,7 +11,7 @@
 
 ## 1. Before building
 
-- [ ] 1.1 Production reads for the owner to approve, listed and not run until approved, each read-only: (a) the number of sale lists that `askableOnTrade` admits whose `normalizeCurrency(currency)` is not a `currency_rates` code; (b) the largest number of `list_entries` one user has on such sale lists, and that user's id kept out of every file; (c) the number of hide-serial sale lists on Trade where one collection's entries carry more than one distinct price; (d) `EXPLAIN (ANALYZE, BUFFERS)` of `allowedEntries`' statement (`services/offer/core.ts:345-386`) for the user in (b), as it is and with `list_entries.price`, `list_entries.is_qyop` and `lists.currency` added. Record the answers in design.md under a new "Production counts". Verify: the counts are recorded, or the owner declined.
+- [x] 1.1 Production reads for the owner to approve, listed and not run until approved, each read-only: (a) the number of sale lists that `askableOnTrade` admits whose `normalizeCurrency(currency)` is not a `currency_rates` code; (b) the largest number of `list_entries` one user has on such sale lists, and that user's id kept out of every file; (c) the number of hide-serial sale lists on Trade where one collection's entries carry more than one distinct price; (d) `EXPLAIN (ANALYZE, BUFFERS)` of `allowedEntries`' statement (`services/offer/core.ts:345-386`) for the user in (b), as it is and with `list_entries.price`, `list_entries.is_qyop` and `lists.currency` added. Record the answers in design.md under a new "Production counts". Verify: the counts are recorded, or the owner declined.
 
 ## 2. Server: prices on the whole You get list
 
@@ -54,7 +54,7 @@
   - Send is verified up to the request boundary: the request's `topup` holds what the field shows and no price field; the offer card after a local send (owner-approved) shows no price or total.
   - Record the results in design.md under "Local proof". Verify: every item above recorded as passed, or its failure fixed and re-checked.
 
-- [ ] 4.2 Deploy, the owner's: deploy web (no migration, no worker rebuild). The owner opens Make offer on a sale post on production and checks the prices, the total and the button, then leaves without sending. Record it under "As built". This is the gate for archiving the change.
+- [x] 4.2 Deploy, the owner's: deploy web (no migration, no worker rebuild). The owner opens Make offer on a sale post on production and checks the prices, the total and the button, then leaves without sending. Record it under "As built". This is the gate for archiving the change.
 
 - [x] 4.3 `AGENTS.md`, last: no `AGENTS.md` changes: the rules this change adds live in `packages/api/docs/offers.md` (task 2.4) and `apps/web/docs/offers.md` (task 3.6), which the existing pointers in `packages/api/AGENTS.md` and `apps/web/AGENTS.md` already name for these files; the root `AGENTS.md` is unchanged. Verify: `git diff --stat` lists no `AGENTS.md`.
 

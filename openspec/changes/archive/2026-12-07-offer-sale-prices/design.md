@@ -278,3 +278,15 @@ For the owner (behaviour as built and specified, not bugs):
 - A disabled picker tile in a trade in progress still shows its price.
 
 Restore: offer 18668 was removed by SQL with its item, message, conversation 13290 and both members, trade 5582 and its leg, and the two offer notifications, since the app has no delete for them. Every post was deleted through Edit post › Delete post, five of T1's and two of T2's, with their lists and entries, the SQL whole-collection entry included. T1's `trade_post_number.last` was set back to 4, and T2's new row was deleted. Both `user_address` rows were set back (`user_id`, `linked_at`, `is_default`); an export of both rows before and after is identical, and no second address row appeared. Both accounts were signed out through the account menu, and the browser contexts were closed. Before and after, identical: 2,099 `trade_post` (0 for T1 and T2), 9,996 `lists` (0), 1,193,291 `list_entries` (0), 18,662 `offer` (0), 56,196 `message` (0), 140,221 `notification` (0), 0 conversations, 3,140 linked of 728,759 `user_address`, 1 session in all (0 for T1 and T2). No credential reached a URL or the dev-server log.
+
+## Deploy on production (task 4.2, 2026-12-07)
+
+Main was pushed at `1b16a0b6` and the owner pulled web (no migration, no worker rebuild). The look below was made signed in as the owner's account, on a sale post priced in USD whose list hides serials. No offer was sent: the form was discarded through its own "Discard this offer?" dialog.
+
+- Picker tiles show their prices ($2.50, $4.00), and each pick under You get shows its price.
+- Three picks read "Asking total: $9.00" ($2.50, $2.50 and $4.00). The two entries read from the database hold 2.5 in USD.
+- The button reads "Offer $9.00", with no `aria-label` and the description "Set the top-up to $9.00, paid by you". Pressing it opens the top-up with 9, USD and "You pay", focus on the amount, and the button goes away.
+
+Not seen on production, so proven locally only (Local proof): the partial total, a QYOP or unpriced pick, the "≈" converted figure, and per-copy prices in the serial dialog of a list that shows serials.
+
+Task 1.1 (d), the `EXPLAIN` of `allowedEntries` with the three added columns, was never run on production. The local proof counted the same number of statements before and after (17 and 5 for the whole list), and the read gains columns only.
