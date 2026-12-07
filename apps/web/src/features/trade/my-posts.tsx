@@ -31,6 +31,7 @@ import { useOpenComposer } from "./composer/use-open-composer";
 import { CopyLinkItem, ReasonItem } from "./copy-link-item";
 import { DeletePostDialog } from "./delete-post-dialog";
 import { summarizePosts } from "./my-posts-summary";
+import { offerRuleOf, offerRuleText } from "./offer-rule";
 import { KIND_LABEL } from "./post-kind-text";
 import { postTime } from "./post-time";
 import { PostTitle } from "./post-title";
@@ -272,6 +273,10 @@ function MyPostRow({
     postOwn ? null : m.trade_post_follows_lists(),
     changed ? m.trade_updated_at({ time: when }) : null,
     post.listed ? null : m.trade_post_idle_hint(),
+    closedLine(
+      post.openToOffers,
+      post.lists.some((list) => list.role === "want"),
+    ),
   ].filter((part) => part !== null);
 
   return (
@@ -368,6 +373,12 @@ function MyPostRow({
 
 type NotPosted = Outputs["trade"]["myDrafts"][number];
 
+/** A closed post's line; an open post and a draft (null) say nothing, since open is the default. */
+function closedLine(openToOffers: boolean | null, hasWant: boolean) {
+  const rule = offerRuleOf(openToOffers ?? true, hasWant);
+  return rule === "open" ? null : offerRuleText(rule);
+}
+
 /** What a side of a post not on Trade holds: "Has 3", "Wants 2 · Rules 1". */
 function sideText(side: NotPosted["sides"][number]) {
   const count = formatCount(side.count);
@@ -414,7 +425,15 @@ function NotPostedRow({ item }: { item: NotPosted }) {
           </Badge>
         </div>
         <p className="text-muted-foreground text-xs text-pretty">
-          {item.sides.map(sideText).join(" · ")}
+          {[
+            ...item.sides.map(sideText),
+            closedLine(
+              item.openToOffers,
+              item.sides.some((side) => side.role === "want" && side.count + side.rules > 0),
+            ),
+          ]
+            .filter((part) => part !== null)
+            .join(" · ")}
         </p>
       </div>
       <div className="flex shrink-0 items-center gap-1">

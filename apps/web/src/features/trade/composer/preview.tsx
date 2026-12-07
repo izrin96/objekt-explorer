@@ -17,6 +17,7 @@ import { EditListDialog } from "@/features/list/edit-list-dialog";
 import { LIST_TYPE_LABEL, LIST_TYPE_TONE } from "@/features/list/list-type-labels";
 import { listEntriesOptions, listFindOptions } from "@/features/list/queries";
 import { type RatioSide } from "@/features/list/ratio-text";
+import { listRulesOptions } from "@/features/list/rules/queries";
 import { RuleForm, SHEET_PARTS } from "@/features/list/rules/rule-dialog";
 import { TagBadges } from "@/features/list/tag-label";
 import { useShelfLists } from "@/features/user/hooks";
@@ -35,6 +36,7 @@ import { TILE } from "../thumb-grid";
 import { AddObjektsSheet } from "./add-objekts";
 import { AllObjektsSheet } from "./all-objekts";
 import { CopyIntoDialog } from "./copy-into-dialog";
+import { OfferRuleItem } from "./offer-rule-item";
 import { EntryThumb, ListRatioControl, SideAddToList } from "./preview-entries";
 import { PreviewRules, type Rule, RuleObjektsSheet } from "./preview-rules";
 import { type PreviewSide, previewSides } from "./preview-sides";
@@ -74,20 +76,26 @@ export type SideStart = {
   onStarted: (role: PreviewSide["role"], slug: string) => void;
 };
 
+/** The Want item "Open to other offers": page state the page sends with Post. */
+export type OfferRuleState = { open: boolean; onChange: (open: boolean) => void };
+
 /**
  * The post as Trade will show it, built from the picks: its tags, who it matches, and each side's
- * list with its objekts and, on a want side, its rules. Rules and ratios save from here at once.
+ * list with its objekts and, on a want side, its rules and the item "Open to other offers". Rules
+ * and ratios save from here at once; the item is saved with Post.
  */
 export function ComposerPreview({
   request,
   lists,
   start,
+  offerRule,
   className,
 }: {
   /** null until a kind is picked */
   request: PostInput | null;
   lists: PlanList[];
   start: SideStart;
+  offerRule: OfferRuleState;
   className?: string;
 }) {
   const id = useId();
@@ -178,12 +186,21 @@ export function ComposerPreview({
       {request ? (
         <div className={cn("grid min-w-0 items-start gap-5", sides.length > 1 && "lg:grid-cols-2")}>
           {sides.map((side) =>
-            side.slug === null ? (
+            side.itemOnly ? (
+              <div
+                key={side.role}
+                className="flex min-w-0 flex-col gap-2.5 rounded-lg border border-dashed p-3"
+              >
+                <SideHeading role={side.role} />
+                <OfferRuleItem {...offerRule} holds={false} />
+              </div>
+            ) : side.slug === null ? (
               <UnstartedSide
                 key={side.role}
                 side={side}
                 start={start}
                 starter={starter}
+                offerRule={side.role === "want" ? offerRule : null}
                 onOpenSheet={openSheet}
                 onCopyInto={openCopyInto}
               />
@@ -193,6 +210,7 @@ export function ComposerPreview({
                 side={{ ...side, slug: side.slug }}
                 name={nameOf(side.slug, side.role)}
                 postOnly={lists.find((entry) => entry.slug === side.slug)?.postOnly === true}
+                offerRule={side.role === "want" ? offerRule : null}
                 onOpenSheet={openSheet}
                 onCopyInto={openCopyInto}
               />
@@ -287,12 +305,15 @@ function UnstartedSide({
   side,
   start,
   starter,
+  offerRule,
   onOpenSheet,
   onCopyInto,
 }: {
   side: PreviewSide;
   start: SideStart;
   starter: ReturnType<typeof useStartSide>;
+  /** on a want side: the item, which counts the side as no want list until it holds something */
+  offerRule: OfferRuleState | null;
   onOpenSheet: (view: SheetView, from?: HTMLElement | null) => void;
   onCopyInto: (slug: string, from: HTMLElement | null) => void;
 }) {
@@ -381,6 +402,7 @@ function UnstartedSide({
             : m.trade_composer_side_start_hint_currency()}
         </p>
       ) : null}
+      {offerRule ? <OfferRuleItem {...offerRule} holds={false} /> : null}
     </div>
   );
 }
@@ -389,6 +411,7 @@ function PickedSide({
   side,
   name,
   postOnly,
+  offerRule,
   onOpenSheet,
   onCopyInto,
 }: {
@@ -397,6 +420,8 @@ function PickedSide({
   name: string;
   /** a post-only list is the post's own: no name, no Edit list */
   postOnly: boolean;
+  /** on a want side: the item "Open to other offers" */
+  offerRule: OfferRuleState | null;
   onOpenSheet: (view: SheetView, from?: HTMLElement | null) => void;
   onCopyInto: (slug: string, from: HTMLElement | null) => void;
 }) {
@@ -419,6 +444,9 @@ function PickedSide({
   const editButton = useRef<HTMLButtonElement>(null);
   const addTile = useRef<HTMLButtonElement>(null);
   const { actions, dialogs } = useSideDialogs({ slug, stored, side: ratio, fallback: addTile });
+  // the same read as the side's rules, so a closed post's line knows whether Wants holds anything
+  const rules = useQuery({ ...listRulesOptions(slug), enabled: offerRule !== null });
+  const holds = total > 0 || (rules.data?.length ?? 0) > 0;
 
   return (
     <SideAddToList stored={stored}>
@@ -574,6 +602,7 @@ function PickedSide({
                   })}
           </p>
         ) : null}
+        {offerRule ? <OfferRuleItem {...offerRule} holds={holds} /> : null}
         {postOnly ? null : (
           <EditListDialog
             slug={slug}

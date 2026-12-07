@@ -1,5 +1,4 @@
 import { type Tx } from "@repo/db";
-import { user } from "@repo/db/auth-schema";
 import { lists, tradePost } from "@repo/db/schema";
 import { touchListWith } from "@repo/lib/server/list-touch";
 import { type SQL, and, eq, inArray, sql } from "drizzle-orm";
@@ -81,26 +80,18 @@ export type LockedPosts = {
    * the person's have, sale and want lists and their rows, read after the lock: what the plan
    * starts from; `bumpAt` is the bump a list turning on takes, null when the person has no such list
    */
-  current: {
-    lists: TradeListState[];
-    rows: PostRow[];
-    bumpAt: string | null;
-    /** the Want item of a row the write inserts: the inverse of the user's `only_wanted_offers` (web A) */
-    defaultOpenToOffers: boolean;
-  };
+  current: { lists: TradeListState[]; rows: PostRow[]; bumpAt: string | null };
 };
 
 /**
  * `lockTradeLists`, then a fresh read of the person's lists and rows in a statement of its own.
  * The locked statement may have waited for a writer that created a list, and returns only the
- * lists that were there when it began; this read sees the new one and its row. It starts from the
- * user's row, so a person with no list yet still gets the flag back.
+ * lists that were there when it began; this read sees the new one and its row.
  */
 export async function lockPosts(tx: Tx, userId: string): Promise<LockedPosts> {
   const locked = await lockTradeLists(tx, userId);
   const found = await tx
     .select({
-      onlyWantedOffers: user.onlyWantedOffers,
       list: tradeState,
       // uncorrelated, so it runs once; text, as the bump columns arrive, so the planner can copy it
       bumpAt: sql<string>`(${turnOnBumpedAt(userId)})::text`,
@@ -117,35 +108,26 @@ export async function lockPosts(tx: Tx, userId: string): Promise<LockedPosts> {
         openToOffers: tradePost.openToOffers,
       },
     })
-    .from(user)
-    .leftJoin(
-      lists,
-      and(eq(lists.userId, user.id), inArray(lists.listType, ["have", "want", "sale"])),
-    )
+    .from(lists)
     .leftJoin(tradePost, eq(tradePost.leadListId, lists.id))
-    .where(eq(user.id, userId))
+    .where(and(eq(lists.userId, userId), inArray(lists.listType, ["have", "want", "sale"])))
     .orderBy(lists.id);
 
   const rows: PostRow[] = found.flatMap(({ list, row }) => {
-    if (list === null || row === null) return [];
+    if (row === null) return [];
     const { id, wantListId, ...state } = row;
     return [{ id: id as PostId, leadListId: list.id, wantListId, state }];
   });
   // one entry per list: a list leading two rows comes back twice
-  const own = found.flatMap(({ list }) => (list === null ? [] : [list]));
-  const current = [...new Map(own.map((list) => [list.id, list])).values()].flatMap(tradeStates);
+  const current = [...new Map(found.map(({ list }) => [list.id, list])).values()].flatMap(
+    tradeStates,
+  );
   const partners = partnersOf(rows);
   return {
     lists: locked.map((list) =>
       Object.assign(list, { linkedListId: partners.get(list.id) ?? null }),
     ),
-    current: {
-      lists: current,
-      rows,
-      // null when the person has no list: the user-only row still carries the bump
-      bumpAt: found.find(({ list }) => list !== null)?.bumpAt ?? null,
-      defaultOpenToOffers: !found[0]?.onlyWantedOffers,
-    },
+    current: { lists: current, rows, bumpAt: found[0]?.bumpAt ?? null },
   };
 }
 
@@ -256,7 +238,11 @@ export async function writePosts(
     // with no have, sale or want list at the lock there is no row to read `bumpAt` from; only a
     // list create runs then, the person has no row, so `turnOnBumpedAt` is now(): the insert's
     // `created_at` default, in the same transaction and the same text form
-    { ...locked.current, bumpAt: locked.current.bumpAt ?? createdAt ?? "" },
+    {
+      ...locked.current,
+      bumpAt: locked.current.bumpAt ?? createdAt ?? "",
+      defaultOpenToOffers: true,
+    },
     { ...write, created },
   );
 

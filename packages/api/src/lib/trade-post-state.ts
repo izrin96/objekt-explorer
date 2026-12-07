@@ -13,6 +13,8 @@ export type PostRow = {
   matchHave: boolean;
   matchSale: boolean;
   takesSwaps: boolean;
+  /** the Want item "Open to other offers"; absent reads as open */
+  openToOffers?: boolean;
 };
 
 export type SideList = OpenToFlags & { id: number; listType: ListType; takesSwaps: boolean };

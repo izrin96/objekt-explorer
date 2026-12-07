@@ -70,6 +70,7 @@ export const postRowColumns = {
   matchHave: tradePost.matchHave,
   matchSale: tradePost.matchSale,
   takesSwaps: tradePost.takesSwaps,
+  openToOffers: tradePost.openToOffers,
 };
 
 /** {@link matchableList} over a raw `lists` row, aliased or not. */

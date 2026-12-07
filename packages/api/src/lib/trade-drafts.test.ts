@@ -19,6 +19,7 @@ const row = (extra: Partial<DraftRow> = {}): DraftRow => {
     postId: null,
     number: null,
     name: null,
+    openToOffers: null,
     onTrade: false,
     allPostOnly: true,
     ...extra,
@@ -124,6 +125,14 @@ describe("notPostedOf, posts off Trade", () => {
     const [posted] = notPostedOf([row({ slug: "h", postId: 9, number: 7, name: "Spares" })]);
     expect(posted?.name).toBe("Spares");
     expect(notPostedOf([row({ slug: "d" })])[0]?.name).toBeNull();
+  });
+
+  test("a new post off Trade carries its row's Want item; a draft stores none", () => {
+    const [closed] = notPostedOf([row({ slug: "h", postId: 9, number: 7, openToOffers: false })]);
+    expect(closed?.openToOffers).toBe(false);
+    const [open] = notPostedOf([row({ slug: "o", postId: 10, number: 8, openToOffers: true })]);
+    expect(open?.openToOffers).toBe(true);
+    expect(notPostedOf([row({ slug: "d" })])[0]?.openToOffers).toBeNull();
   });
 
   test("a row on Trade gives no item", () => {

@@ -14,6 +14,7 @@ import {
   mutualCountInputSchema,
   deletePostInputSchema,
   savePostInputSchema,
+  setOpenToOffersInputSchema,
   startSideInputSchema,
   sideItemsInputSchema,
   sideItemsOutputSchema,
@@ -48,7 +49,7 @@ import {
 } from "../services/trade/hidden";
 import { mutualCount } from "../services/trade/matches/mutual";
 import { resolveTradePerson } from "../services/trade/person";
-import { deletePost, savePost, takeDownPost } from "../services/trade/post";
+import { deletePost, savePost, setOpenToOffers, takeDownPost } from "../services/trade/post";
 import { startSide } from "../services/trade/side";
 
 /**
@@ -181,6 +182,14 @@ export const tradeRouter = {
     .handler(async ({ input: { slug }, context: { session } }) => {
       await limitPostWrites(session.user.id);
       return deletePost(session.user.id, slug);
+    }),
+
+  /** One post's "Open to other offers": the decline nudge's save. */
+  setOpenToOffers: authed
+    .input(setOpenToOffersInputSchema)
+    .handler(async ({ input, context: { session } }) => {
+      await limitPostWrites(session.user.id);
+      return setOpenToOffers(session.user.id, input.postId, input.openToOffers);
     }),
 
   takeDownPost: authed

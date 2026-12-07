@@ -12,6 +12,7 @@ import type {
 } from "../../schemas/user";
 import { fetchOwnedLists } from "../list/read";
 import { lockTradeLists } from "../list/shared";
+import { bumpTradeVersions } from "../moderation/safety-cache";
 import { loadIdentities } from "./identities";
 import { getSession } from "./session";
 
@@ -37,39 +38,37 @@ export async function updateAccount(
   userId: string,
   input: z.infer<typeof updateAccountInputSchema>,
 ) {
-  await writeUser(userId, {
-    name: input.name,
-    showSocial: input.showSocial,
-    showOnline: input.showOnline,
-    onlyWantedOffers: input.onlyWantedOffers,
-    allowCollectionAsks: input.allowCollectionAsks,
-    image: input.removePic ? null : undefined,
-    removeImage: input.removePic,
-  });
+  await db
+    .update(userSchema)
+    .set({
+      name: input.name,
+      showSocial: input.showSocial,
+      showOnline: input.showOnline,
+      image: input.removePic ? null : undefined,
+      removeImage: input.removePic,
+    })
+    .where(eq(userSchema.id, userId));
+  // a General page from before the rules left the account still sends the switch
+  if (input.onlyWantedOffers !== undefined) await setEveryPost(userId, input.onlyWantedOffers);
 }
 
+/** A tab from before each post held "Open to other offers": its switch sets every post. */
 export async function setOfferRules(userId: string, input: z.infer<typeof offerRulesInputSchema>) {
-  if (Object.values(input).every((value) => value === undefined)) return;
-  await writeUser(userId, {
-    onlyWantedOffers: input.onlyWantedOffers,
-    allowCollectionAsks: input.allowCollectionAsks,
-  });
+  if (input.onlyWantedOffers === undefined) return;
+  await setEveryPost(userId, input.onlyWantedOffers);
 }
 
 /**
- * One `UPDATE "user"`. A sent `onlyWantedOffers` also sets `open_to_offers` to its inverse on every
- * row of the user's, in one transaction, in the order every writer takes: the user row, then
- * `lockTradeLists` (a post writer inserts rows only under it), then the rows.
+ * `open_to_offers` to the inverse of the old switch on every post of the user's, under
+ * `lockTradeLists`: a post writer inserts rows only under it, so none is missed.
  */
-async function writeUser(userId: string, set: Partial<typeof userSchema.$inferInsert>) {
-  if (set.onlyWantedOffers === undefined) {
-    await db.update(userSchema).set(set).where(eq(userSchema.id, userId));
-    return;
-  }
-  const openToOffers = !set.onlyWantedOffers;
+async function setEveryPost(userId: string, onlyWantedOffers: boolean) {
   await db.transaction(async (tx) => {
-    await tx.update(userSchema).set(set).where(eq(userSchema.id, userId));
     await lockTradeLists(tx, userId);
-    await tx.update(tradePost).set({ openToOffers }).where(eq(tradePost.userId, userId));
+    await tx
+      .update(tradePost)
+      .set({ openToOffers: !onlyWantedOffers })
+      .where(eq(tradePost.userId, userId));
   });
+  await bumpTradeVersions([userId]);
 }

@@ -74,22 +74,27 @@ export const theirPickerOptions = (
     retry: retryUnlessRefused,
   });
 
-const cursorOptions = (
-  side: "mine" | "theirs-collection",
+/**
+ * You give's picker. Under the rule it keeps to `wantList`, or with `closedWants` to the want lists
+ * of the partner's closed posts (an offer on no post); a default read keeps the old input and key.
+ */
+export const myCandidatesOptions = (
   to: OfferAddress,
   filters: PickerFilters,
   view: PickerView,
   fromList?: string,
   wantList?: string,
+  closedWants = false,
 ) =>
   orpc.offer.candidates.infiniteOptions({
     input: (cursor: CandidateCursor | undefined) => ({
       ...to,
-      side,
+      side: "mine" as const,
       cursor,
       fromList,
       wantList,
       ...toInput(filters),
+      ...(closedWants && wantList === undefined && { wantedOnly: true }),
       ...viewInput(view),
     }),
     initialPageParam: undefined as CandidateCursor | undefined,
@@ -97,21 +102,6 @@ const cursorOptions = (
     staleTime: 30_000,
     retry: retryUnlessRefused,
   });
-
-export const myCandidatesOptions = (
-  to: OfferAddress,
-  filters: PickerFilters,
-  view: PickerView,
-  fromList?: string,
-  wantList?: string,
-) => cursorOptions("mine", to, filters, view, fromList, wantList);
-
-/** What a partner with no lists holds at addresses they show. */
-export const theirCollectionOptions = (
-  to: OfferAddress,
-  filters: PickerFilters,
-  view: PickerView,
-) => cursorOptions("theirs-collection", to, filters, view);
 
 /** The viewer's copies of every collection `slugs`, in one read, to stand in for a counter's any-copy asks. */
 export const myAskCopiesOptions = (to: OfferAddress, slugs: string[]) =>
@@ -131,6 +121,28 @@ export const myObjektsOptions = (to: OfferAddress, objektIds: string[]) =>
     enabled: objektIds.length > 0,
     staleTime: 30_000,
     retry: retryUnlessRefused,
+  });
+
+/**
+ * Of the give picks `objektIds`, those on the Want the offer is held to: the post's want list, or
+ * the want lists of the partner's closed posts. The builder marks the rest "Not on their Want".
+ */
+export const giveWantedOptions = (
+  to: OfferAddress,
+  objektIds: string[],
+  on: { wantList: string } | "closed" | null,
+) =>
+  orpc.offer.candidates.queryOptions({
+    input: {
+      ...to,
+      side: "mine",
+      objektIds,
+      ...(on === "closed" ? { matchOnly: true, wantedOnly: true } : on),
+    },
+    enabled: on !== null && objektIds.length > 0,
+    staleTime: 30_000,
+    retry: retryUnlessRefused,
+    select: (page) => new Set(page.items.flatMap((item) => item.objektId ?? [])),
   });
 
 export const mineOptions = () =>

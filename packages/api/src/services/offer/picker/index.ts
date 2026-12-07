@@ -13,7 +13,7 @@ import {
   nearGroups,
   type PartnerEntry,
 } from "../../../lib/offer-prefill";
-import { oneListOf } from "../../../lib/offer-recipient-rules";
+import { anyClosedOnTrade, oneListOf } from "../../../lib/offer-recipient-rules";
 import { itemFlags } from "../../../lib/offer-rules";
 import { bestPairing, matchCounts } from "../../../lib/trade-person";
 import type { Match } from "../../../lib/trade-rank";
@@ -37,9 +37,9 @@ import {
   fetchCopies,
   fetchObjekts,
   linkedAddresses,
-  offerRulesOf,
   openOfferHolders,
   partnerHasLists,
+  partnerRowsOf,
   refuseOffer,
   reservedIds,
   resolveAddressed,
@@ -50,16 +50,10 @@ import {
   type PartnerRules,
   candidatesPage,
   collectionsOf,
+  closedWantedAmong,
   toCandidate,
-  wantedAmong,
 } from "./shared";
-import {
-  partnerListChoices,
-  resolveTheirItems,
-  theirCandidates,
-  theirCollectionPage,
-  theirPickerPage,
-} from "./theirs";
+import { partnerListChoices, resolveTheirItems, theirCandidates, theirPickerPage } from "./theirs";
 
 export async function offerCandidates(
   me: string,
@@ -76,15 +70,10 @@ export async function offerCandidates(
   // however the partner was named: the start verdict lets an existing conversation through
   // whatever the blocks
   if (input.side !== "mine") {
-    // the rules never refuse, so the safety verdict still comes first
-    const [safety, rules] = await Promise.all([
-      addressed.start?.safety ?? chatSafety(me, addressed.partnerId),
-      input.side === "theirs-collection" ? offerRulesOf(addressed.partnerId) : null,
-    ]);
+    const safety = await (addressed.start?.safety ?? chatSafety(me, addressed.partnerId));
     if (safety.blocked || safety.partnerTradeBlocked) refuseOffer("not_accepting");
-    // a closed collection offers nothing to ask for, and a stale tab can't page through it; a
-    // partner with lists is refused in `theirCollectionPage`
-    if (rules && !rules.allowCollectionAsks) return candidatesPage({ listed: false });
+    // every ask comes from a post now; a tab from before that still asks for this side
+    if (input.side === "theirs-collection") return candidatesPage({ listed: false });
   }
   // only the builder's whole theirs list reads the rules, not every scroll page
   const withRules = input.side === "theirs" && input.offset === undefined;
@@ -101,9 +90,6 @@ async function sidePage(
   input: Parameters<typeof offerCandidates>[2],
 ): Promise<CandidatesPage> {
   if (input.side === "mine") return mineCandidates(me, addressed, input.cursor, input);
-  if (input.side === "theirs-collection") {
-    return theirCollectionPage(me, addressed, input.cursor, input);
-  }
   // without an offset the whole list comes back, as the builder checks picks against it
   if (input.offset !== undefined) return theirPickerPage(me, addressed, input.offset, input);
   const [page, choices] = await Promise.all([
@@ -113,18 +99,21 @@ async function sidePage(
   return { ...page, lists: choices.lists, wantLists: choices.wantLists, posts: choices.posts };
 }
 
-/** Each rule only where it would filter something, as `createOffer` applies them. */
+/**
+ * Each rule only where it would filter something, as `createOffer` applies them. `wantedOnly` and
+ * `wantsOnTrade` are case 4's: an offer on no post, held to the closed posts' want lists.
+ */
 async function partnerRulesOf(partnerId: string): Promise<PartnerRules> {
-  const [rules, hasLists, wants] = await Promise.all([
-    offerRulesOf(partnerId),
+  const [rows, hasLists, wants] = await Promise.all([
+    partnerRowsOf(partnerId),
     partnerHasLists(partnerId),
-    wantedAmong(partnerId, []),
+    closedWantedAmong(partnerId, []),
   ]);
   return {
-    wantedOnly: rules.onlyWantedOffers,
+    wantedOnly: anyClosedOnTrade(rows),
     wantsOnTrade: wants !== null,
     onePost: hasLists,
-    asksClosed: !hasLists && !rules.allowCollectionAsks,
+    asksClosed: !hasLists,
   };
 }
 

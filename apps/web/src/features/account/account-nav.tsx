@@ -1,6 +1,5 @@
 import {
   ArrowLeftIcon,
-  ArrowsLeftRightIcon,
   BellIcon,
   CaretRightIcon,
   ChatCircleIcon,
@@ -34,7 +33,6 @@ const SECTIONS = [
   },
   { to: "/account/notifications", label: m.notification_section, icon: BellIcon },
   { to: "/account/messages", label: m.chat_settings_tab, icon: ChatCircleIcon },
-  { to: "/account/trade", label: m.nav_trade, icon: ArrowsLeftRightIcon },
   { to: "/account/blocked", label: m.mod_blocked_tab, icon: ProhibitIcon },
   { to: "/account/hidden", label: m.account_section_hidden, icon: EyeSlashIcon },
   { to: "/account/sign-in", label: m.account_section_sign_in, icon: KeyIcon },

@@ -1,7 +1,7 @@
 import { ORPCError } from "@orpc/server";
 import { db } from "@repo/db";
 import { lists, tradePost } from "@repo/db/schema";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
 
 import { refuse } from "../../lib/refuse";
 import { draftItemIds } from "../../lib/trade-drafts";
@@ -15,7 +15,7 @@ import {
   postHolding,
   postsOf,
 } from "../../schemas/trade-post";
-import { lockPosts, touchList, writePosts } from "../list/shared";
+import { lockPosts, lockTradeLists, touchList, writePosts } from "../list/shared";
 import { bumpTradeVersions } from "../moderation/safety-cache";
 import { draftGroupOf } from "./draft-group";
 
@@ -31,15 +31,17 @@ const REFUSAL_MESSAGE: Record<TradePostRefusal, string> = {
 /**
  * Saves a post's lists, pairing, Open to and Trade state in one transaction. A post's post-only
  * lists are then named by its label, take the description, and the ones the edit drops are
- * deleted (design.md 6c). A sent `name` goes on the post's row; an absent one keeps it.
+ * deleted (design.md 6c). A sent `name` goes on the post's row; an absent one keeps it, as an
+ * absent `openToOffers` keeps the row's Want item.
  */
 export async function savePost(
   userId: string,
   {
     description,
     name,
+    openToOffers,
     ...choice
-  }: PostChoice & { description?: string | null; name?: string | null },
+  }: PostChoice & { description?: string | null; name?: string | null; openToOffers?: boolean },
 ) {
   const changed = await db.transaction(async (tx) => {
     const locked = await lockPosts(tx, userId);
@@ -85,6 +87,8 @@ export async function savePost(
           on: true,
           ...flags,
           ...(plan.saleSwaps?.id === id ? { takesSwaps: plan.saleSwaps.takesSwaps } : {}),
+          // the planner reads it only from the intent of the list leading a row after the write
+          ...(id === plan.lead && openToOffers !== undefined ? { openToOffers } : {}),
         })),
         ...plan.off.map((id) => ({ listId: id, on: false })),
       ],
@@ -105,8 +109,12 @@ export async function savePost(
       `);
     }
 
+    // the planner takes the item from the lead's own intent, and a lead kept as its picked want
+    // list's partner has none, so the row is written here for that case
+    const leadPlanned = plan.on.some(({ id }) => id === plan.lead);
+    const openUnwritten = leadPlanned ? undefined : openToOffers;
     const [post] =
-      description !== undefined || name !== undefined
+      description !== undefined || name !== undefined || openUnwritten !== undefined
         ? await tx
             .select({ id: tradePost.id, wantListId: tradePost.wantListId })
             .from(tradePost)
@@ -114,6 +122,12 @@ export async function savePost(
             .orderBy(asc(tradePost.id))
             .limit(1)
         : [];
+    if (openUnwritten !== undefined && post) {
+      await tx
+        .update(tradePost)
+        .set({ openToOffers: openUnwritten })
+        .where(and(eq(tradePost.id, post.id), ne(tradePost.openToOffers, openUnwritten)));
+    }
     if (name !== undefined && post) {
       await tx
         .update(tradePost)
@@ -155,6 +169,23 @@ export async function savePost(
     return [...touched];
   });
   await touchList(changed);
+}
+
+/**
+ * One post's Want item "Open to other offers". Under `lockTradeLists`, as every row writer, so it
+ * never waits on a row `writePosts` holds; NOT_FOUND for a row that is gone or another user's.
+ */
+export async function setOpenToOffers(userId: string, postId: number, openToOffers: boolean) {
+  const changed = await db.transaction(async (tx) => {
+    await lockTradeLists(tx, userId);
+    return tx
+      .update(tradePost)
+      .set({ openToOffers })
+      .where(and(eq(tradePost.id, postId), eq(tradePost.userId, userId)))
+      .returning({ id: tradePost.id });
+  });
+  if (changed.length === 0) throw new ORPCError("NOT_FOUND");
+  await bumpTradeVersions([userId]);
 }
 
 /** Takes every list of the post off Trade; a pair stays paired, so posting it again brings it back. */

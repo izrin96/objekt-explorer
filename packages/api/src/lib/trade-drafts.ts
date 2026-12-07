@@ -18,6 +18,8 @@ export type DraftRow = {
   number: number | null;
   /** the row's name; null in no row */
   name: string | null;
+  /** the row's Want item "Open to other offers"; null in no row */
+  openToOffers: boolean | null;
   onTrade: boolean;
   /** every list of this list's row is post-only; true for a list in no row */
   allPostOnly: boolean;
@@ -29,6 +31,8 @@ export type NotPosted = {
   number: number | null;
   /** the post's name, null for a draft or an unnamed post */
   name: string | null;
+  /** the post's Want item "Open to other offers"; null for a draft, which stores none */
+  openToOffers: boolean | null;
   start: {
     kind: PostKind;
     have: string | null;
@@ -43,7 +47,10 @@ export type NotPosted = {
 
 const ROLES: Role[] = ["have", "sale", "want"];
 
-function itemOf(rows: DraftRow[], number: number | null, name: string | null): NotPosted {
+function itemOf(
+  rows: DraftRow[],
+  post: { number: number; name: string | null; openToOffers: boolean | null } | null,
+): NotPosted {
   const ordered = rows.toSorted(
     (a, b) => ROLES.indexOf(a.listType) - ROLES.indexOf(b.listType) || a.id - b.id,
   );
@@ -55,8 +62,9 @@ function itemOf(rows: DraftRow[], number: number | null, name: string | null): N
   const newest = rows.reduce((a, b) => (Date.parse(b.updatedAt) > Date.parse(a.updatedAt) ? b : a));
   return {
     key: ordered[0]!.slug,
-    number,
-    name,
+    number: post?.number ?? null,
+    name: post?.name ?? null,
+    openToOffers: post?.openToOffers ?? null,
     start: {
       kind,
       have: have?.slug ?? null,
@@ -126,7 +134,7 @@ export function notPostedOf(rows: DraftRow[]): NotPosted[] {
     (row) => row.createdAt,
   );
   for (const group of drafts.values()) {
-    for (const picked of splitDraft(group)) items.push(itemOf(picked, null, null));
+    for (const picked of splitDraft(group)) items.push(itemOf(picked, null));
   }
 
   const posts = Map.groupBy(
@@ -135,7 +143,8 @@ export function notPostedOf(rows: DraftRow[]): NotPosted[] {
   );
   for (const group of posts.values()) {
     if (group.some((row) => row.onTrade || !row.allPostOnly)) continue;
-    items.push(itemOf(group, group[0]!.number, group[0]!.name));
+    const { number, name, openToOffers } = group[0]!;
+    items.push(itemOf(group, number === null ? null : { number, name, openToOffers }));
   }
 
   return items.toSorted((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));

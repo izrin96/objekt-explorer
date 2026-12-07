@@ -241,6 +241,8 @@ const pickerNarrowingSchema = z.object({
   filters: collectionFiltersSchema.partial().optional(),
   /** mine: only what the partner wants; theirs: only what the sender wants */
   matchOnly: z.boolean().optional(),
+  /** mine, with `matchOnly` and no `wantList`: only the want lists of the partner's posts closed to other offers */
+  wantedOnly: z.boolean().optional(),
   /** mine: only collections on this want list of the partner's */
   wantList: z.string().min(1).max(12).optional(),
   /** mine: only what one of the sender's own have, sale or general lists names; theirs: only one of the partner's have or sale lists on Trade */
@@ -317,6 +319,8 @@ export type PartnerPost = {
   want: string | null;
   /** the lead is a want list: a Buy post */
   buy: boolean;
+  /** the post holds "Open to other offers"; false takes only gives on its want side */
+  openToOffers: boolean;
 };
 
 /** One of the partner's have or sale lists on Trade: a post the offer can be on. */
@@ -324,7 +328,7 @@ export type PartnerList = {
   slug: string;
   name: string;
   type: "have" | "sale";
-  /** the post's own want list on Trade, which Only offers with what I want checks gives against */
+  /** the post's own want list on Trade, which a post closed to other offers checks gives against */
   want: string | null;
 };
 
@@ -377,8 +381,16 @@ const offerViewSchema = z.object({
   /** no newer offer exists in the conversation */
   latest: z.boolean(),
   /** the partner's post the offer is on, shown to both people */
-  post: z.object({ slug: z.string(), name: z.string() }).nullable().default(null),
-  /** recipient only: a decline may offer Only offers with what I want */
+  post: z
+    .object({
+      slug: z.string(),
+      name: z.string(),
+      /** the post's row, null once it is gone; absent from a server before it */
+      id: z.number().nullable().optional(),
+    })
+    .nullable()
+    .default(null),
+  /** recipient only: a decline may offer to remove "Open to other offers" from the offer's post */
   suggestWantedOnly: z.boolean().optional(),
   createdAt: z.string(),
   expiresAt: z.string(),

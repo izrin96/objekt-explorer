@@ -17,6 +17,7 @@ describe("toPlanList", () => {
       matchSale: false,
       matchHave: false,
       takesSwaps: true,
+      openToOffers: false,
     });
     expect(toPlanList(list)).toEqual({
       id: 1,
@@ -30,6 +31,7 @@ describe("toPlanList", () => {
       matchHave: false,
       takesSwaps: true,
       postOnly: false,
+      openToOffers: false,
     });
   });
 
@@ -40,6 +42,11 @@ describe("toPlanList", () => {
       toPlanList(fromPartial<Parameters<typeof toPlanList>[0]>({ ...base, postOnly: true }))
         .postOnly,
     ).toBe(true);
+  });
+
+  test("a list in no row, or from a server before the item, has no Want item to seed", () => {
+    const base = { id: 1, slug: "a", name: "A", listType: "have", isProfileBind: true } as const;
+    expect(toPlanList(fromPartial<Parameters<typeof toPlanList>[0]>(base)).openToOffers).toBe(null);
   });
 
   test("a want list from before Open to is open to both and takes no swaps", () => {

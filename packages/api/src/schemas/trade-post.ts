@@ -172,6 +172,8 @@ export type PlanList = OpenToFlags &
     isProfileBind: boolean;
     /** a list the composer made for a post's side */
     postOnly?: boolean;
+    /** the Want item of the post the list sits in, null in none: the composer's seed */
+    openToOffers?: boolean | null;
   };
 
 export const membersOf = <L>(post: PostGroup<L>) =>

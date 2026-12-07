@@ -41,10 +41,11 @@ type HydratedOffer = {
   trade_status: TradeStatus | null;
   trade_progress: { verified: number; total: number } | null;
   latest: boolean;
+  post_id: number | null;
   post_list_id: number | null;
   post_slug: string | null;
   post_name: string | null;
-  /** the recipient's Only offers with what I want is off and they have a want list on Trade */
+  /** the offer's post is the recipient's, open to other offers, with a want side on Trade holding an entry */
   rule_suggestable: boolean;
   items: [
     side: "give" | "get",
@@ -83,11 +84,14 @@ export async function fetchOffers(
       NOT EXISTS (
         SELECT 1 FROM offer n WHERE n.conversation_id = o.conversation_id AND n.id > o.id
       ) AS latest,
-      o.post_list_id, pl.slug AS post_slug, pl.name AS post_name,
-      (${forReader} AND NOT ru.only_wanted_offers AND EXISTS (
-        SELECT 1 FROM lists wl
-        WHERE wl.user_id = o.to_user_id AND wl.list_type = 'want' AND wl.discoverable
-      )) AS rule_suggestable,
+      o.post_id, o.post_list_id, pl.slug AS post_slug, pl.name AS post_name,
+      (${forReader} AND op.user_id = o.to_user_id AND op.open_to_offers AND EXISTS (
+        SELECT 1 FROM list_entries we
+        WHERE we.list_id = CASE
+          WHEN op.want_list_id IS NOT NULL THEN CASE WHEN op.want_on_trade THEN op.want_list_id END
+          WHEN op.lead_on_trade AND pl.list_type = 'want' THEN op.lead_list_id
+        END
+      )) IS TRUE AS rule_suggestable,
       coalesce((
         SELECT json_agg(
           json_build_array(
@@ -114,7 +118,6 @@ export async function fetchOffers(
     LEFT JOIN trade_post op ON op.id = o.post_id
     -- the post as it is now, else the list the offer was sent on once the row is gone
     LEFT JOIN lists pl ON pl.id = coalesce(op.lead_list_id, o.post_list_id)
-    JOIN "user" ru ON ru.id = o.to_user_id
     WHERE o.id = ANY(${sql.param(unique(offerIds))}::int[])
   `);
   return new Map(result.rows.map((row) => [row.id, row]));
@@ -206,7 +209,10 @@ export function toOfferView(
     tradeStatus: row.trade_status,
     tradeProgress: row.trade_progress,
     latest: row.latest,
-    post: row.post_slug && row.post_name ? { slug: row.post_slug, name: row.post_name } : null,
+    post:
+      row.post_slug && row.post_name
+        ? { slug: row.post_slug, name: row.post_name, id: row.post_id }
+        : null,
     ...(row.to_user_id === viewerId && { suggestWantedOnly: suggestsWantedOnly(row) }),
     createdAt: iso(row.created_at)!,
     expiresAt: iso(row.expires_at)!,

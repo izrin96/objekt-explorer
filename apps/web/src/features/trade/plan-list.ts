@@ -15,5 +15,6 @@ export function toPlanList(list: OwnList): PlanList {
     matchHave: list.matchHave ?? true,
     takesSwaps: list.takesSwaps ?? false,
     postOnly: list.postOnly ?? false,
+    openToOffers: list.openToOffers ?? null,
   };
 }

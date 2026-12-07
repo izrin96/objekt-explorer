@@ -39,10 +39,11 @@ import { useOpenComposer } from "./composer/use-open-composer";
 import { CopyLinkItem, ReasonItem } from "./copy-link-item";
 import { isEmptySide } from "./empty-side";
 import type { ObjektAsk, OpenObjekt } from "./near";
+import { feedWantHolds, offerRuleOf } from "./offer-rule";
 import { anchorOf } from "./person-page";
 import { listCount, matchedListIds } from "./person-row";
 import { usePlanLists } from "./post-plan";
-import { EmptySide, SideNotes } from "./post-side";
+import { EmptySide, OfferRuleNote, SideNotes } from "./post-side";
 import { SideAllDialog, SideStrip } from "./post-side-strip";
 import { PostTitle } from "./post-title";
 import { postTitleText } from "./post-title-text";
@@ -349,6 +350,7 @@ export function PostBlock({
             onShowAll={() => showAll(side.list.id, false)}
           />
         ))}
+        <OfferRuleNote rule={offerRuleOf(post.openToOffers, feedWantHolds(post.sides))} />
         <SideNotes sides={shown.sides} />
       </div>
       {anchor ? (

@@ -25,7 +25,6 @@ import {
   myCandidatesOptions,
   type OfferAddress,
   type PickerFilters,
-  theirCollectionOptions,
   theirPickerOptions,
 } from "./queries";
 
@@ -238,11 +237,14 @@ export function MineGrid({
   name,
   wantedOnly = false,
   wantList,
+  closedWants = false,
 }: GridProps & {
   name: string;
   wantedOnly?: boolean;
   /** with `wantedOnly`: the post's own want list, the only one the gives may come from */
   wantList?: string;
+  /** with `wantedOnly` and no `wantList`: only the want lists of the partner's closed posts */
+  closedWants?: boolean;
 }) {
   const [chosen, setFilters] = useState(NO_FILTERS);
   // derived, not seeded: the partner's rules may land after the picker opens
@@ -253,7 +255,14 @@ export function MineGrid({
   );
   const [fromList, setList] = useListChoice(lists);
   const query = useInfiniteQuery(
-    myCandidatesOptions(to, filters, view, fromList, wantedOnly ? wantList : undefined),
+    myCandidatesOptions(
+      to,
+      filters,
+      view,
+      fromList,
+      wantedOnly ? wantList : undefined,
+      wantedOnly && closedWants,
+    ),
   );
 
   return (
@@ -359,36 +368,6 @@ export function TheirsGrid({
       matchLabel={m.offer_picker_only_i_want()}
       defaultSortLabel={m.offer_picker_sort_list()}
       empty={theirsEmpty(name, listed, filters, view, setFilters, fromList)}
-    />
-  );
-}
-
-export function TheirCollectionGrid({ to, name }: GridProps & { name: string }) {
-  const [filters, setFilters] = useState(NO_FILTERS);
-  const view = usePickerView();
-  const query = useInfiniteQuery(theirCollectionOptions(to, filters, view));
-  // closed while open: the server returns an empty page, and no filter or switch explains it
-  const listed = query.data?.pages[0]?.listed ?? true;
-  const fallback = { title: m.offer_picker_theirs_collection_empty({ name }) };
-
-  return (
-    <PickerGrid
-      query={query}
-      filters={filters}
-      onFilters={setFilters}
-      matchLabel={m.offer_picker_only_i_want()}
-      defaultSortLabel={m.offer_picker_sort_newest()}
-      suggestedTitle={m.offer_picker_any_copy_section()}
-      empty={
-        listed
-          ? (narrowedEmpty(
-              filters,
-              view,
-              setFilters,
-              m.offer_picker_theirs_none_wanted({ name }),
-            ) ?? fallback)
-          : fallback
-      }
     />
   );
 }

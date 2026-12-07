@@ -1,10 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-import { TradePanel } from "@/features/account/panels";
-import { generateMetadata } from "@/lib/meta";
-import { m } from "@/paraglide/messages";
-
+// offer rules moved onto each post, so an old link to this section opens the first one
 export const Route = createFileRoute("/(container)/account/trade")({
-  head: () => generateMetadata({ title: m.nav_trade() }),
-  component: TradePanel,
+  beforeLoad: () => {
+    throw redirect({ to: "/account/general", replace: true });
+  },
 });

@@ -100,7 +100,7 @@ function mulberry32(seed: number) {
 }
 
 const USERS = ["a", "b"];
-/** the user whose `only_wanted_offers` is on: the default of a row it inserts is closed (web A) */
+/** a user whose inserted rows default to closed, as web A's dual-write passed it: `defaultOpenToOffers` false */
 const RULE_USER = "b";
 const TYPES = ["have", "sale", "want"] as const;
 const KINDS = ["swap", "sell", "buy"] as const;

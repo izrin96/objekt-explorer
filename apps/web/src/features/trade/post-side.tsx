@@ -16,6 +16,7 @@ import { m } from "@/paraglide/messages";
 
 import type { Surface } from "./browse-search";
 import type { NearOpen, OpenObjekt } from "./near";
+import { type OfferRule, offerRuleText } from "./offer-rule";
 import type { PostSideData } from "./post-types";
 import { fitCount, hiddenCopies } from "./strip-fit";
 import { NEAR_RING, RING, SlugTile } from "./thumb-grid";
@@ -242,6 +243,22 @@ export function SideNotes({ sides }: { sides: readonly PostSideData[] }) {
         </p>
       ))}
     </div>
+  );
+}
+
+/**
+ * The post's offer rule on its Want: the item "Open to other offers", or a closed post's line. A
+ * post without a want side shows its Want for this alone, so the line always names the role.
+ */
+export function OfferRuleNote({ rule }: { rule: OfferRule }) {
+  return (
+    <p className="text-muted-foreground text-xs text-pretty">
+      <span className={cn("uppercase", TONE_INK[LIST_TYPE_TONE.want])}>
+        {LIST_TYPE_LABEL.want()}
+      </span>
+      <span aria-hidden> · </span>
+      <span className={rule === "open" ? "text-foreground" : undefined}>{offerRuleText(rule)}</span>
+    </p>
   );
 }
 

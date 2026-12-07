@@ -37,6 +37,7 @@ import {
   ownedQuery,
   toCandidate,
   wantListOf,
+  closedWantSlugsOf,
   wantSlugsOf,
 } from "./shared";
 
@@ -97,7 +98,16 @@ export async function mineCandidates(
   me: string,
   addressed: Addressed,
   cursor: CandidateCursor | undefined,
-  { filters, matchOnly, wantList, fromList, objektIds, copiesOf, ...picked }: PickerNarrowing,
+  {
+    filters,
+    matchOnly,
+    wantList,
+    wantedOnly,
+    fromList,
+    objektIds,
+    copiesOf,
+    ...picked
+  }: PickerNarrowing,
 ) {
   // an objektIds or copiesOf read resolves existing picks and their flags, not a grid: sorting or
   // hiding there would drop flags the builder needs
@@ -110,7 +120,11 @@ export async function mineCandidates(
   const hideUntransferable = transferableOnly ? eq(objekts.transferable, true) : undefined;
   const [linked, partnerWants, named, fromWhere, artists] = await Promise.all([
     linkedAddresses([me]),
-    matchOnly ? wantSlugsOf(addressed.partnerId, true) : null,
+    !matchOnly
+      ? null
+      : wantedOnly && wantList === undefined
+        ? closedWantSlugsOf(addressed.partnerId)
+        : wantSlugsOf(addressed.partnerId, true),
     wantList === undefined ? null : wantListOf(wantList),
     fromList === undefined ? undefined : listWhere(me, fromList),
     sort === "collectionNo" ? getArtists() : null,

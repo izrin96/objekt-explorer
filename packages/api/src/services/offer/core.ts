@@ -1,6 +1,5 @@
 import { ORPCError } from "@orpc/server";
 import { db, type Tx } from "@repo/db";
-import { user } from "@repo/db/auth-schema";
 import { indexer } from "@repo/db/indexer";
 import { collections, objekts } from "@repo/db/indexer/schema";
 import {
@@ -16,6 +15,7 @@ import {
 import { type SQL, and, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 
 import { holdsMessage, pairKey, startFactsOf, startVerdict } from "../../lib/chat-rules";
+import { type PartnerRow } from "../../lib/offer-recipient-rules";
 import { type ListEntryRef, type OpenOfferHolder, safetyRefusal } from "../../lib/offer-rules";
 import { addressesByUser, copyKey } from "../../lib/trade-rank";
 import { unique } from "../../lib/unique";
@@ -396,25 +396,21 @@ export async function partnerHasLists(partnerId: string) {
   return rows.length > 0;
 }
 
-/** The partner's linked addresses, lowercase: where an offer from their collection may ask. */
-export async function collectionAddresses(partnerId: string): Promise<string[]> {
-  const rows = await db
-    .select({ address: userAddress.address })
-    .from(userAddress)
-    .where(eq(userAddress.userId, partnerId));
-  return rows.map((row) => row.address.toLowerCase());
-}
-
-/** The recipient's offer rules (`web-trade-offers`), all off for a missing row. */
-export async function offerRulesOf(userId: string) {
-  const [row] = await db
+/** Every `trade_post` row the partner owns, with its Want item: what the offer rules read. */
+export async function partnerRowsOf(partnerId: string): Promise<PartnerRow[]> {
+  return db
     .select({
-      onlyWantedOffers: user.onlyWantedOffers,
-      allowCollectionAsks: user.allowCollectionAsks,
+      id: tradePost.id,
+      leadListId: tradePost.leadListId,
+      wantListId: tradePost.wantListId,
+      leadIsWant: sql<boolean>`${lists.listType} = 'want'`,
+      leadOnTrade: tradePost.leadOnTrade,
+      wantOnTrade: tradePost.wantOnTrade,
+      openToOffers: tradePost.openToOffers,
     })
-    .from(user)
-    .where(eq(user.id, userId));
-  return row ?? { onlyWantedOffers: false, allowCollectionAsks: false };
+    .from(tradePost)
+    .innerJoin(lists, eq(lists.id, tradePost.leadListId))
+    .where(eq(tradePost.userId, partnerId));
 }
 
 /** The partner's want list a `wantList` slug names: discoverable, with an entry, else null. */

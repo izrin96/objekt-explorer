@@ -12,7 +12,6 @@ import { MessagesSection } from "@/features/account/sections/messages";
 import { NotificationsSection } from "@/features/account/sections/notifications";
 import { PasswordSection } from "@/features/account/sections/password";
 import { SectionStatus } from "@/features/account/sections/section-status";
-import { TradeSection } from "@/features/account/sections/trade";
 import {
   HiddenGroup,
   HiddenPartnersList,
@@ -53,15 +52,6 @@ export function MessagesPanel() {
   return (
     <AccountSection title={m.chat_settings_tab()}>
       <MessagesSection />
-    </AccountSection>
-  );
-}
-
-export function TradePanel() {
-  const { data } = useCurrentUser();
-  return (
-    <AccountSection title={m.nav_trade()}>
-      {data?.user ? <TradeSection user={data.user} /> : null}
     </AccountSection>
   );
 }

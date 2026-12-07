@@ -182,6 +182,7 @@ export async function loadPosts(ctx: LoadContext, rows: FeedRow[], need: number)
         id: post.anchor.postId,
         number: rowById.get(post.anchor.postId)!.number,
         name: rowById.get(post.anchor.postId)!.name,
+        openToOffers: rowById.get(post.anchor.postId)!.openToOffers,
         tags: post.tags,
         narrowed,
         hidden: row.hidden,

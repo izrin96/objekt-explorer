@@ -1,0 +1,57 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9ece60c9-8727-4e8e-9ce0-d15818118a08",
+  "prevIds": [
+    "4a9bc164-4909-4f05-bf98-e0d4687bdb8c"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "user",
+        "only_wanted_offers"
+      ],
+      "writes": [
+        "s|col|public.user.only_wanted_offers",
+        "n|col|public.user.only_wanted_offers",
+        "e|col|public.user.only_wanted_offers"
+      ],
+      "reads": [
+        "n|tbl|public.user",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "user",
+        "allow_collection_asks"
+      ],
+      "writes": [
+        "s|col|public.user.allow_collection_asks",
+        "n|col|public.user.allow_collection_asks",
+        "e|col|public.user.allow_collection_asks"
+      ],
+      "reads": [
+        "n|tbl|public.user",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"user\",\"only_wanted_offers\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"user\",\"allow_collection_asks\"]"
+    }
+  ]
+}

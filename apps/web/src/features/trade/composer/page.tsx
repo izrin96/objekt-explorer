@@ -106,6 +106,14 @@ export function ComposerPage({
       items.find((item) => item.sides.some((side) => side.slug === firstSlug))?.name,
   }).data;
   const name = typedName ?? (editing ? editedName : againName) ?? "";
+  // Edit post and Post again show the row's own item; a new post or a draft, in no row, start open.
+  // Read from the lead picked now, not the one the page opened on: a shelf list picked later can
+  // lead a closed row of its own.
+  const leadSlug = editing ? start.replaces : (choice.sale ?? choice.have ?? choice.want);
+  const storedOpen = lists.find((list) => list.slug === leadSlug)?.openToOffers ?? true;
+  // null until changed, so a save that leaves the item alone keeps a value changed elsewhere
+  const [changedOpen, setChangedOpen] = useState<boolean | null>(null);
+  const openToOffers = changedOpen ?? storedOpen;
   const [drop, setDrop] = useState<{
     next: Choice;
     sides: { role: Slot; slug: string; objekts: number; rules: number }[];
@@ -116,7 +124,12 @@ export function ComposerPage({
   // set once the post is saved or taken off, so leaving for the return page asks nothing
   const done = useRef(false);
   const holds = () =>
-    !done.current && picksChanged(start, choice, { name: typedName, description: typed });
+    !done.current &&
+    picksChanged(start, choice, {
+      name: typedName,
+      description: typed,
+      openToOffers: changedOpen,
+    });
   const blocker = useBlocker({
     shouldBlockFn: holds,
     enableBeforeUnload: holds,
@@ -281,6 +294,11 @@ export function ComposerPage({
           request={request}
           lists={lists}
           start={sideStart}
+          offerRule={{
+            open: openToOffers,
+            // back to the stored value is no change, so leaving asks nothing and Post sends nothing
+            onChange: (open) => setChangedOpen(open === storedOpen ? null : open),
+          }}
           className="md:col-start-2 md:row-span-2 md:row-start-1"
         />
         {/* -mx-5 -mb-10 undo PageMain's px-5 pb-10, so the phone bar spans the screen and sits flush */}
@@ -302,6 +320,9 @@ export function ComposerPage({
                     // only text the person typed, so Edit post can't clear one it never loaded
                     ...(showDescription && typed !== null && { description: typed.trim() || null }),
                     ...(typedName !== null && { name: typedName.trim() || null }),
+                    // a new post sends what the preview shows, whatever row its lists end up in;
+                    // Edit post sends only a change, so it keeps a value changed elsewhere
+                    ...((!editing || changedOpen !== null) && { openToOffers }),
                   },
                   { onSuccess: () => leave(request.have ?? request.sale ?? request.want ?? null) },
                 );

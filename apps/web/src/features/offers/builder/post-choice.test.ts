@@ -3,7 +3,10 @@ import { describe, expect, test } from "bun:test";
 import {
   buyPostsOf,
   chosenPostOf,
+  giveMarks,
   giveRule,
+  heldPostOf,
+  markLevel,
   offerOnOf,
   openPostOf,
   postChoicesOf,
@@ -252,29 +255,119 @@ describe("offerOnOf", () => {
 });
 
 describe("giveRule", () => {
+  // case 4: some post on Trade is closed, and the closed posts' want lists hold an entry
   const on = { wantedOnly: true, wantsOnTrade: true };
+  const off = { wantedOnly: false, wantsOnTrade: true };
   const one = { want: "hunting", buy: false };
 
-  test("off filters nothing", () => {
-    expect(giveRule({ ...on, wantedOnly: false }, one)).toBeNull();
-    expect(giveRule(undefined, "every")).toBeNull();
-    expect(giveRule({ ...on, wantedOnly: false }, "none")).toBeNull();
+  test("Setting off: an open post filters nothing, whatever another post says", () => {
+    expect(giveRule(on, one, true)).toBeNull();
+    expect(giveRule(on, "none", true)).toBeNull();
   });
 
-  test("one want list holds gives to it", () => {
-    expect(giveRule(on, one)).toEqual({ want: "hunting" });
+  test("Switch locked on: a closed post holds gives to its own want list", () => {
+    expect(giveRule(off, one, false)).toEqual({ want: "hunting" });
   });
 
-  test("a post without a want list takes no objekts", () => {
-    expect(giveRule(on, "none")).toBe("none");
+  test("a closed post without a want list takes no objekts", () => {
+    expect(giveRule(off, "none", false)).toBe("none");
   });
 
-  test("every want list on Trade", () => {
-    expect(giveRule(on, "every")).toBe("all");
+  test("Counter asking for nothing new: every closed post's want list", () => {
+    expect(giveRule(on, "every", undefined)).toBe("all");
   });
 
-  test("every want list with none on Trade filters nothing", () => {
-    expect(giveRule({ ...on, wantsOnTrade: false }, "every")).toBeNull();
+  test("Counter when every post is open, or no closed want list on Trade, filters nothing", () => {
+    expect(giveRule(off, "every", undefined)).toBeNull();
+    expect(giveRule({ ...on, wantsOnTrade: false }, "every", undefined)).toBeNull();
+    expect(giveRule(undefined, "every", undefined)).toBeNull();
+  });
+
+  test("a server from before the item: its account-wide switch decides", () => {
+    expect(giveRule(on, one, undefined)).toEqual({ want: "hunting" });
+    expect(giveRule(off, one, undefined)).toBeNull();
+  });
+});
+
+describe("heldPostOf", () => {
+  const partner = [
+    { postId: 1, lead: "doubles", openToOffers: true },
+    { postId: 2, lead: "lookingfor", openToOffers: false },
+  ];
+
+  test("by post id, else by the lead's slug the request names", () => {
+    expect(heldPostOf(partner, { postId: 2, wantList: "lookingfor" })?.postId).toBe(2);
+    expect(heldPostOf(partner, { post: "doubles" })?.postId).toBe(1);
+    expect(heldPostOf(partner, { wantList: "lookingfor" })?.postId).toBe(2);
+    expect(heldPostOf(partner, {})).toBeUndefined();
+    expect(heldPostOf(undefined, { post: "doubles" })).toBeUndefined();
+  });
+});
+
+describe("giveMarks", () => {
+  const pick = (key: string, collectionSlug = key) => ({ key, objektId: key, collectionSlug });
+  const none = { ids: new Set<string>(), slugs: new Set<string>() };
+  const one = { want: "hunting", buy: false };
+  const off = { wantedOnly: false, wantsOnTrade: false };
+
+  test("Warning on an open post: only the give off the Want, as a warning", () => {
+    const level = markLevel(giveRule(off, one, true), one, true);
+    expect(level).toBe("warn");
+    const marks = giveMarks([pick("88"), pick("1203")], {
+      level,
+      wanted: new Set(["88"]),
+      asked: none,
+    });
+    expect([...marks]).toEqual([["1203", "warn"]]);
+  });
+
+  test("Gives already on the side: a closed post without a want list refuses every give", () => {
+    const level = markLevel(giveRule(off, "none", false), "none", false);
+    expect(level).toBe("refuse");
+    const marks = giveMarks([pick("a"), pick("b")], { level, wanted: "none", asked: none });
+    expect([...marks]).toEqual([
+      ["a", "refuse"],
+      ["b", "refuse"],
+    ]);
+  });
+
+  test("A post for one set: a give of another set is refused, one the rule wants is not", () => {
+    const level = markLevel(giveRule(off, one, false), one, false);
+    const marks = giveMarks([pick("cream01"), pick("atom01")], {
+      level,
+      wanted: new Set(["cream01"]),
+      asked: none,
+    });
+    expect([...marks]).toEqual([["atom01", "refuse"]]);
+  });
+
+  test("Counter asking for nothing new: case 4 refuses gives off the closed want lists", () => {
+    const on = { wantedOnly: true, wantsOnTrade: true };
+    const level = markLevel(giveRule(on, "every", undefined), "every", undefined);
+    expect(level).toBe("refuse");
+    expect([...giveMarks([pick("x")], { level, wanted: new Set<string>(), asked: none })]).toEqual([
+      ["x", "refuse"],
+    ]);
+  });
+
+  test("Counter when every post is open: no mark", () => {
+    expect(markLevel(giveRule(off, "every", undefined), "every", undefined)).toBeNull();
+    expect(giveMarks([pick("x")], { level: null, wanted: "none", asked: none }).size).toBe(0);
+  });
+
+  test("Counter keeps a give they asked for: no mark, by objekt or by an any-copy ask", () => {
+    const asked = { ids: new Set(["88"]), slugs: new Set(["jiwoo-108z"]) };
+    const marks = giveMarks([pick("88"), pick("501", "jiwoo-108z"), pick("7")], {
+      level: "refuse",
+      wanted: new Set<string>(),
+      asked,
+    });
+    expect([...marks]).toEqual([["7", "refuse"]]);
+  });
+
+  test("nothing is marked while the Want is unknown, or from a server that says nothing", () => {
+    expect(giveMarks([pick("x")], { level: "warn", wanted: undefined, asked: none }).size).toBe(0);
+    expect(markLevel(null, one, undefined)).toBeNull();
   });
 });
 
@@ -288,10 +381,10 @@ describe("Offer on by post id", () => {
     { slug: "hunting", name: "hunting", buy: false },
   ];
   const posts = [
-    { postId: 1000200, lead: "doubles", want: "hunting", buy: false },
-    { postId: 1000300, lead: "doubles", want: null, buy: false },
-    { postId: 1000201, lead: "sale", want: null, buy: false },
-    { postId: 1000100, lead: "lookingfor", want: null, buy: true },
+    { postId: 1000200, lead: "doubles", want: "hunting", buy: false, openToOffers: true },
+    { postId: 1000300, lead: "doubles", want: null, buy: false, openToOffers: true },
+    { postId: 1000201, lead: "sale", want: null, buy: false, openToOffers: false },
+    { postId: 1000100, lead: "lookingfor", want: null, buy: true, openToOffers: true },
   ];
   const choices = postChoicesOf({ lists, wantLists, posts }, { lists: true, buy: true });
 

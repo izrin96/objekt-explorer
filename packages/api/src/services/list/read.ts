@@ -99,6 +99,12 @@ const pairedListOf = <L>(row: PairRow<L>) =>
 
 const listWith = { userAddress: ownerAddress, ...pairWith } as const;
 
+/** `pairWith` with the row's Want item, which only the owner's own lists carry. */
+const ownPairWith = {
+  postLed: { ...pairWith.postLed, columns: { id: true, openToOffers: true } },
+  postWanted: { ...pairWith.postWanted, columns: { id: true, openToOffers: true } },
+} as const;
+
 function readList(lookup: ListLookup) {
   return db.query.lists.findFirst({
     with: { ...listWith, user: true },
@@ -211,7 +217,7 @@ export async function fetchOwnedLists(
       postOnly: true,
     },
     where: column === "userId" ? { userId: identifier } : heldProfileLists(identifier),
-    with: { userAddress: ownerAddress, ...pairWith },
+    with: { userAddress: ownerAddress, ...ownPairWith },
     orderBy: { id: "desc" },
   });
   // a profile's lists carry its address, so only an account's own can need the handle
@@ -228,7 +234,11 @@ export async function fetchOwnedLists(
     const linkedList = pairedListOf({ postLed, postWanted });
     return {
       ...rest,
-      ...(column === "userId" && { postOnly }),
+      ...(column === "userId" && {
+        postOnly,
+        // the row the list leads or wants in; null in none (design 3a)
+        openToOffers: postLed?.openToOffers ?? postWanted?.openToOffers ?? null,
+      }),
       tradeHandle: needsTradeHandle({ ...rest, linkedList }) ? handle : null,
       profile: userAddress ? toPartialProfile(userAddress) : null,
       linkedList: linkedList ? toLinkedList(linkedList) : null,

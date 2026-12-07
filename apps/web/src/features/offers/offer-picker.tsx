@@ -17,7 +17,7 @@ import { m } from "@/paraglide/messages";
 
 import { type CopyGroup, applyGroup } from "./copy-groups";
 import { type GetSource, addLabel, pickerDescription } from "./get-source";
-import { MineGrid, TheirCollectionGrid, TheirsGrid } from "./offer-picker-grids";
+import { MineGrid, TheirsGrid } from "./offer-picker-grids";
 import { type Collections, type OfferPick, type OfferSide, pickKey, toPick } from "./pick";
 import { PickerSelectionContext } from "./picker-selection";
 import { anyTop, totalOf, withCount } from "./quantity";
@@ -29,6 +29,8 @@ export type PickerRules = {
   wantedOnly: boolean;
   /** the one want list You give's picker keeps to under `wantedOnly`: the post's, or the Buy post the offer started from */
   wantList?: string;
+  /** under `wantedOnly` with no `wantList`: the want lists of the partner's closed posts */
+  closedWants?: boolean;
   /** the post the offer is on, the one You get's picker shows */
   post?: { slug: string; name: string };
 };
@@ -172,14 +174,18 @@ function PickerBody({
           {addLabel(side, source, name, rules?.post?.name)}
         </SheetTitle>
         <SheetDescription className="max-sm:sr-only">
-          {pickerDescription(side, source, name)}
+          {pickerDescription(side, name)}
         </SheetDescription>
       </SheetHeader>
       <div className="flex min-h-0 flex-1 flex-col px-6 pb-4">
         {side === "give" ? (
-          <MineGrid to={to} name={name} wantedOnly={rules?.wantedOnly} wantList={rules?.wantList} />
-        ) : source === "collection" ? (
-          <TheirCollectionGrid to={to} name={name} />
+          <MineGrid
+            to={to}
+            name={name}
+            wantedOnly={rules?.wantedOnly}
+            wantList={rules?.wantList}
+            closedWants={rules?.closedWants}
+          />
         ) : (
           <TheirsGrid
             to={to}

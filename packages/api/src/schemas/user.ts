@@ -50,10 +50,12 @@ export const userSearchInputSchema = z.object({
     }),
 });
 
-/** The recipient's offer rules; each absent field keeps the stored value. */
+/**
+ * The account switch a tab from before each post held "Open to other offers" still sends: it sets
+ * every post. Absent keeps them; other keys, such as the retired `allowCollectionAsks`, are stripped.
+ */
 export const offerRulesInputSchema = z.object({
   onlyWantedOffers: z.boolean().optional(),
-  allowCollectionAsks: z.boolean().optional(),
 });
 
 export const updateAccountInputSchema = offerRulesInputSchema.extend({

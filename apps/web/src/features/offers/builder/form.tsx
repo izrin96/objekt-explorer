@@ -16,6 +16,7 @@ import { OfferPicker } from "@/features/offers/offer-picker";
 import { type Collections, type OfferPick, type OfferSide, pickKey } from "@/features/offers/pick";
 import { putBack, takeOut, takeOutAdded, takeOutAll } from "@/features/offers/quantity";
 import {
+  giveWantedOptions,
   myAskCopiesOptions,
   myObjektsOptions,
   theirCandidatesOptions,
@@ -53,7 +54,10 @@ import { addedKeys, matchesLine } from "./matches";
 import { MatchesLine, NearLine } from "./matches-line";
 import {
   chosenPostOf,
+  giveMarks,
   giveRule,
+  heldPostOf,
+  markLevel,
   offerOnOf,
   openPostOf,
   postChoicesOf,
@@ -66,6 +70,15 @@ import { SideColumn } from "./side-column";
 import { Topup } from "./topup";
 import type { AddedMatches, OfferRequest } from "./types";
 import { useSendOffer } from "./use-send-offer";
+
+/** What the countered offer asked of the viewer: its objekts, and the collections of its any-copy asks. */
+function counterAsks(request: OfferRequest) {
+  const asked = request.counter === undefined ? [] : (request.prefill?.give ?? []);
+  return {
+    ids: new Set(asked.flatMap((pick) => pick.objektId ?? [])),
+    slugs: new Set(asked.flatMap((pick) => (pick.objektId === null ? [pick.collectionSlug] : []))),
+  };
+}
 
 export function BuilderForm({
   request,
@@ -198,7 +211,42 @@ export function BuilderForm({
     newAsk,
     counter: request.counter !== undefined,
   });
-  const gives = giveRule(rules, offerOn.gives);
+  // the post the offer is held by, whose own item decides; none on an offer on no post
+  const heldOpen =
+    offerOn.gives === "every"
+      ? undefined
+      : heldPostOf(theirs.data?.posts, offerOn.input)?.openToOffers;
+  const gives = giveRule(rules, offerOn.gives, heldOpen);
+  // "Not on their Want": the builder's own read of which gives are on the Want, never the
+  // server's check, which reads no want list while the holding post is open
+  const level = markLevel(gives, offerOn.gives, heldOpen);
+  const asked = counterAsks(request);
+  const markable = giveShown
+    .flatMap((pick) =>
+      pick.objektId !== null &&
+      !asked.ids.has(pick.objektId) &&
+      !asked.slugs.has(pick.collectionSlug)
+        ? [pick.objektId]
+        : [],
+    )
+    .toSorted();
+  const wantedOn =
+    level === null || offerOn.gives === "none"
+      ? null
+      : offerOn.gives === "every"
+        ? ("closed" as const)
+        : { wantList: offerOn.gives.want };
+  const wantedRead = useQuery(giveWantedOptions(to, markable, wantedOn));
+  const marks = giveMarks(giveShown, {
+    level,
+    wanted:
+      offerOn.gives === "none"
+        ? "none"
+        : markable.length === 0
+          ? new Set<string>()
+          : wantedRead.data,
+    asked,
+  });
   // a partner with no lists has no select: the header still names the Buy post a start asks on
   const headerName =
     postName ??
@@ -207,11 +255,11 @@ export function BuilderForm({
       : undefined);
   const reasonOf = (side: OfferSide, pick: OfferPick) =>
     (side === "get" ? postReason(pick) : null) ??
+    (side === "give" && marks.get(pick.key) === "refuse" ? m.offer_flag_not_wanted() : null) ??
     pickProblem(side, pick, {
       get: getShown,
       live: side === "give" ? myFlags : theirFlags,
       loaded: theirs.data !== undefined,
-      source,
       nameOf: (p) => itemName(p, collections),
     });
 
@@ -323,7 +371,9 @@ export function BuilderForm({
   const sides = { give: [give, setGive], get: [get, setGet] } as const;
   const ruleLine = (side: OfferSide) => {
     if (side === "give") {
-      if (gives === null) return null;
+      if (gives === null) {
+        return [...marks.values()].includes("warn") ? m.offer_rule_open_warn({ name }) : null;
+      }
       if (gives === "all") return m.offer_rule_wanted_only({ name });
       if (gives === "none") {
         return m.offer_rule_wanted_none({ name, post: postName ?? postSlug! });
@@ -337,7 +387,7 @@ export function BuilderForm({
       });
     }
     if (onBuyPost) return m.offer_rule_buy_post({ post: postName ?? postSlug! });
-    if (rules?.asksClosed && source === "collection") return m.offer_rule_asks_closed({ name });
+    if (source === "none") return m.offer_rule_asks_closed({ name });
     if (choices.filter((post) => !post.buy).length < 2) return null;
     return m.offer_rule_one_post();
   };
@@ -423,6 +473,11 @@ export function BuilderForm({
                     }
                     estimatedOf={estimatedOf}
                     reasonOf={(pick) => reasonOf(side, pick)}
+                    warnOf={(pick) =>
+                      side === "give" && marks.get(pick.key) === "warn"
+                        ? m.offer_flag_not_wanted()
+                        : null
+                    }
                     refused={refused}
                     refusedLabel={
                       refusedBy === "not_wanted"
@@ -433,11 +488,7 @@ export function BuilderForm({
                     }
                     rule={ruleLine(side)}
                     post={side === "get" && onePost ? postName : null}
-                    closed={
-                      side === "get"
-                        ? (rules?.asksClosed === true && source === "collection") || onBuyPost
-                        : gives === "none"
-                    }
+                    closed={side === "get" ? source === "none" || onBuyPost : gives === "none"}
                     loading={side === "give" ? loadingAsks : loadingGet}
                     source={source}
                     onAdd={() => setPicking(side)}
@@ -541,6 +592,7 @@ export function BuilderForm({
               rules={{
                 wantedOnly: gives !== null && gives !== "none",
                 ...(typeof gives === "object" && gives !== null && { wantList: gives.want }),
+                closedWants: gives === "all",
                 ...(onePost &&
                   postSlug !== null && { post: { slug: postSlug, name: postName ?? postSlug } }),
               }}

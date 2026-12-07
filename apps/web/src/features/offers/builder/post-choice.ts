@@ -224,15 +224,71 @@ export function offerOnOf(i: {
 }
 
 /**
- * Which want list Only offers with what I want holds You give to: one list, none on a post
- * without one, every want list on Trade; null where nothing is filtered.
+ * Which want list the rule holds You give to, by `web-trade-offers` Recipients who take only what
+ * they want: the held post's want list, or none on a post without one, while that post is closed
+ * (`open` false); every closed post's want list on an offer on no post (`partnerRules.wantedOnly`
+ * and `wantsOnTrade` are that case's); null where nothing is filtered. A server from before the item
+ * sends no `open`, and its account-wide `wantedOnly` decides, as it did.
  */
 export function giveRule(
   rules: { wantedOnly: boolean; wantsOnTrade: boolean } | undefined,
   gives: ReturnType<typeof offerOnOf>["gives"],
+  open: boolean | undefined,
 ): { want: string } | "all" | "none" | null {
-  if (!rules?.wantedOnly) return null;
+  if (gives === "every") return rules?.wantedOnly && rules.wantsOnTrade ? "all" : null;
+  const closed = open === undefined ? rules?.wantedOnly === true : !open;
+  if (!closed) return null;
   if (gives === "none") return "none";
-  if (gives === "every") return rules.wantsOnTrade ? "all" : null;
   return { want: gives.want };
+}
+
+/** The partner's post the offer is held by, found by the request's post id, else its lead's slug. */
+export function heldPostOf<P extends { postId: number; lead: string }>(
+  posts: readonly P[] | undefined,
+  input: ReturnType<typeof offerOnOf>["input"],
+): P | undefined {
+  if (input.postId !== undefined) return posts?.find((post) => post.postId === input.postId);
+  const slug = input.post ?? input.wantList;
+  return slug === undefined ? undefined : posts?.find((post) => post.lead === slug);
+}
+
+export type GiveMark = "warn" | "refuse";
+
+/**
+ * How a give off the post's Want is marked "Not on their Want": a refusal while the rule filters
+ * (`giveRule` not null), a warning on an open post, nothing on an offer on no post with every post
+ * open, or from a server that says nothing of the post.
+ */
+export function markLevel(
+  rule: ReturnType<typeof giveRule>,
+  gives: ReturnType<typeof offerOnOf>["gives"],
+  open: boolean | undefined,
+): GiveMark | null {
+  if (rule !== null) return "refuse";
+  if (gives === "every" || open === undefined) return null;
+  return "warn";
+}
+
+/**
+ * The gives marked "Not on their Want", by key. `wanted` holds the objekt ids on the Want the offer
+ * is held to, `"none"` for a post without a want list (every give is off it), and is undefined
+ * while unknown. A give the recipient asked for in the countered offer (`asked`: its objekt ids,
+ * and the collections of its any-copy asks) carries no mark, since every case exempts it.
+ */
+export function giveMarks(
+  picks: readonly Pick<OfferPick, "key" | "objektId" | "collectionSlug">[],
+  i: {
+    level: GiveMark | null;
+    wanted: ReadonlySet<string> | "none" | undefined;
+    asked: { ids: ReadonlySet<string>; slugs: ReadonlySet<string> };
+  },
+): Map<string, GiveMark> {
+  const marks = new Map<string, GiveMark>();
+  if (i.level === null || i.wanted === undefined) return marks;
+  for (const pick of picks) {
+    if (pick.objektId === null) continue;
+    if (i.asked.ids.has(pick.objektId) || i.asked.slugs.has(pick.collectionSlug)) continue;
+    if (i.wanted === "none" || !i.wanted.has(pick.objektId)) marks.set(pick.key, i.level);
+  }
+  return marks;
 }

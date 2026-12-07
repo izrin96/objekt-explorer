@@ -39,6 +39,10 @@ function notesOf(side: OfferSide, pick: OfferPick, flags: OfferPick["flags"], le
   return notes;
 }
 
+function withWarning(notes: TileNote[], warning: string | null | undefined): TileNote[] {
+  return warning ? [{ text: warning, warning: true }, ...notes] : notes;
+}
+
 export function SideColumn({
   side,
   name,
@@ -48,6 +52,7 @@ export function SideColumn({
   anyLeft,
   estimatedOf,
   reasonOf,
+  warnOf,
   refused,
   refusedLabel,
   rule,
@@ -68,6 +73,8 @@ export function SideColumn({
   anyLeft: (pick: OfferPick) => number | null;
   estimatedOf: (pick: OfferPick) => boolean;
   reasonOf: (pick: OfferPick) => string | null;
+  /** a warning under a pick that can still be sent: a give off an open post's Want */
+  warnOf?: (pick: OfferPick) => string | null;
   refused: ReadonlySet<string>;
   /** what a refused pick reads, when the refusal has a reason of its own */
   refusedLabel?: string | null;
@@ -192,7 +199,14 @@ export function SideColumn({
                   label={label}
                   times={countOf(pick)}
                   problem={problem}
-                  notes={problem ? [] : notesOf(side, pick, flagsOf(pick), anyLeft(pick))}
+                  notes={
+                    problem
+                      ? []
+                      : withWarning(
+                          notesOf(side, pick, flagsOf(pick), anyLeft(pick)),
+                          warnOf?.(pick),
+                        )
+                  }
                   badge={
                     side === "get" && pick.ratio !== undefined ? (
                       <RatioChip ratio={pick.ratio} side="have" owner={false} />

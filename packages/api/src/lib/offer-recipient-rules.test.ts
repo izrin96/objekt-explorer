@@ -3,7 +3,6 @@ import { describe, expect, test } from "bun:test";
 import {
   NOTHING_ASKED,
   askCandidates,
-  closedCollectionAsks,
   notWanted,
   onePostVerdict,
   oneListOf,
@@ -12,6 +11,10 @@ import {
   givesRuleOf,
   namedRowOf,
   unwantedGives,
+  wantRuleOf,
+  anyClosedOnTrade,
+  type GivesCheck,
+  type PartnerRow,
 } from "./offer-recipient-rules";
 
 const give = (collectionSlug: string, objektId: string) => ({ collectionSlug, objektId });
@@ -137,31 +140,6 @@ describe("onePostVerdict", () => {
       ok: true,
       listId: null,
     });
-  });
-});
-
-describe("closedCollectionAsks", () => {
-  const asks = [
-    { item: "537", kept: false },
-    { item: "1203", kept: true },
-  ];
-
-  test("by default, asks from a collection with no lists are refused", () => {
-    expect(closedCollectionAsks(asks, { hasLists: false, allowCollectionAsks: false })).toEqual([
-      "537",
-    ]);
-  });
-
-  test("allowed, nothing is refused", () => {
-    expect(closedCollectionAsks(asks, { hasLists: false, allowCollectionAsks: true })).toEqual([]);
-  });
-
-  test("someone with lists is checked against them instead", () => {
-    expect(closedCollectionAsks(asks, { hasLists: true, allowCollectionAsks: false })).toEqual([]);
-  });
-
-  test("a gives-only offer to someone with no lists passes", () => {
-    expect(closedCollectionAsks([], { hasLists: false, allowCollectionAsks: false })).toEqual([]);
   });
 });
 
@@ -398,7 +376,7 @@ describe("placeAsks", () => {
     objektId,
     hideSerial: false,
   });
-  const base = { kept: null, hasLists: true, allowCollectionAsks: false, post: null };
+  const base = { kept: null, hasLists: true, post: null };
 
   test("an ask on none of the lists is refused by its objekt", () => {
     const placed = placeAsks({
@@ -427,29 +405,40 @@ describe("placeAsks", () => {
     });
   });
 
-  test("a closed collection refuses every ask but a kept one", () => {
+  test("an ask to a recipient with no lists is refused as unlisted", () => {
     const placed = placeAsks({
       ...base,
       hasLists: false,
-      asks: [{ collectionSlug: "a", objektId: "1" }, { collectionSlug: "b" }],
-      entries: [],
-    });
-    expect(placed).toEqual({
-      ok: false,
-      reason: "not_listed",
-      detail: { objektIds: ["1"], collectionSlugs: ["b"] },
-    });
-  });
-
-  test("an open collection takes asks with no list and chooses none", () => {
-    const placed = placeAsks({
-      ...base,
-      hasLists: false,
-      allowCollectionAsks: true,
       asks: [{ collectionSlug: "a", objektId: "1" }],
       entries: [],
     });
-    expect(placed).toMatchObject({ ok: true, chosen: null, onPost: null, newAsk: true });
+    expect(placed).toEqual({ ok: false, reason: "not_listed", detail: { objektIds: ["1"] } });
+  });
+
+  test("an any-copy ask to a recipient with no lists is refused by its collection", () => {
+    const placed = placeAsks({
+      ...base,
+      hasLists: false,
+      asks: [{ collectionSlug: "b" }],
+      entries: [],
+    });
+    expect(placed).toEqual({ ok: false, reason: "not_listed", detail: { collectionSlugs: ["b"] } });
+  });
+
+  test("a recipient with no lists still takes back an objekt they offered", () => {
+    const placed = placeAsks({
+      ...base,
+      hasLists: false,
+      asks: [{ collectionSlug: "b", objektId: "2" }],
+      entries: [],
+      kept: { objekts: new Map([["2", "b"]]) },
+    });
+    expect(placed).toMatchObject({ ok: true, chosen: null, onPost: null, newAsk: false });
+  });
+
+  test("a gives-only offer to a recipient with no lists passes", () => {
+    const placed = placeAsks({ ...base, hasLists: false, asks: [], entries: [] });
+    expect(placed).toMatchObject({ ok: true, rows: [], chosen: null, newAsk: false });
   });
 
   test("asks no one list carries are refused as another post", () => {
@@ -521,5 +510,246 @@ describe("placeAsks", () => {
       chosen: 2,
       newAsk: true,
     });
+  });
+});
+
+describe("wantRuleOf", () => {
+  // rin.trades's lists: doubles (have) paired with hunting, spares (have) with wishlist, extras
+  // (have) alone, the Buy post "looking for", and private, a want list off Trade
+  const L = {
+    doubles: 1,
+    hunting: 2,
+    spares: 3,
+    wishlist: 4,
+    extras: 5,
+    lookingFor: 6,
+    private: 7,
+  };
+  const onList = new Map<number, Set<string>>([
+    [L.hunting, new Set(["seoyeon-204z", "artms-double-1"])],
+    [L.wishlist, new Set(["wish-1"])],
+    [L.lookingFor, new Set(["looking-1"])],
+    [L.private, new Set(["private-1"])],
+  ]);
+  const row = (
+    id: number,
+    leadListId: number,
+    wantListId: number | null,
+    o: Partial<PartnerRow> = {},
+  ) => ({
+    id,
+    leadListId,
+    wantListId,
+    leadIsWant: false,
+    leadOnTrade: true,
+    wantOnTrade: wantListId !== null,
+    openToOffers: true,
+    ...o,
+  });
+  const doubles = (o: Partial<PartnerRow> = {}) => row(101, L.doubles, L.hunting, o);
+  const spares = (o: Partial<PartnerRow> = {}) => row(102, L.spares, L.wishlist, o);
+  const extras = (o: Partial<PartnerRow> = {}) => row(103, L.extras, null, o);
+  const buy = (id: number, list: number, o: Partial<PartnerRow> = {}) =>
+    row(id, list, null, { leadIsWant: true, ...o });
+  const closed = { openToOffers: false };
+
+  // what createOffer does with the rule: the want read, then unwantedGives
+  function refused(check: GivesCheck, rows: PartnerRow[], gives: string[], asked = NOTHING_ASKED) {
+    const rule = wantRuleOf(check, rows);
+    let wanted: Set<string> | null = null;
+    if (rule === "none") wanted = new Set();
+    else if (rule !== null) {
+      const slugs = rule.flatMap((id) => Array.from(onList.get(id) ?? []));
+      // an empty want read: no objekts on one post, any give in case 4
+      wanted = slugs.length > 0 ? new Set(slugs) : check === "every" ? null : new Set();
+    }
+    const items = gives.map((slug, n) => give(slug, String(n)));
+    return unwantedGives(items, wanted, asked).map((item) => item.collectionSlug);
+  }
+  const onDoubles: GivesCheck = { post: L.doubles, row: 101 };
+
+  test("unwanted give refused", () => {
+    expect(refused(onDoubles, [doubles(closed)], ["hyerin-301z"])).toEqual(["hyerin-301z"]);
+  });
+
+  test("wanted give sent", () => {
+    expect(refused(onDoubles, [doubles(closed)], ["seoyeon-204z"])).toEqual([]);
+  });
+
+  test("wanted through a rule", () => {
+    expect(refused(onDoubles, [doubles(closed)], ["artms-double-1"])).toEqual([]);
+  });
+
+  test("a post for one set", () => {
+    const sets = new Map([[L.hunting, new Set(["cream02-first-1", "cream02-first-2"])]]);
+    const rule = wantRuleOf(onDoubles, [doubles(closed)]);
+    expect(rule).toEqual([L.hunting]);
+    const wanted = new Set((rule as number[]).flatMap((id) => Array.from(sets.get(id) ?? [])));
+    expect(
+      unwantedGives(
+        [give("cream02-first-2", "1"), give("atom01-first-1", "2")],
+        wanted,
+        NOTHING_ASKED,
+      ),
+    ).toEqual([give("atom01-first-1", "2")]);
+  });
+
+  test("on another post's want list", () => {
+    expect(refused(onDoubles, [doubles(closed), spares(closed)], ["wish-1"])).toEqual(["wish-1"]);
+  });
+
+  test("open post", () => {
+    expect(refused(onDoubles, [doubles(), spares(closed)], ["hyerin-301z"])).toEqual([]);
+    expect(wantRuleOf(onDoubles, [doubles(), spares(closed)])).toBeNull();
+  });
+
+  test("post without a want list", () => {
+    const check: GivesCheck = { post: L.extras, row: 103 };
+    expect(wantRuleOf(check, [extras(closed)])).toBe("none");
+    expect(refused(check, [extras(closed)], ["hyerin-301z"])).toEqual(["hyerin-301z"]);
+  });
+
+  test("open post without a want list", () => {
+    expect(refused({ post: L.extras, row: 103 }, [extras()], ["hyerin-301z"])).toEqual([]);
+  });
+
+  test("top-up on a post without a want list", () => {
+    expect(refused({ post: L.extras, row: 103 }, [extras(closed)], [])).toEqual([]);
+  });
+
+  test("asks for nothing", () => {
+    expect(refused(onDoubles, [doubles(closed), spares()], ["seoyeon-204z", "wish-1"])).toEqual([
+      "wish-1",
+    ]);
+  });
+
+  test("asks for nothing, wanted", () => {
+    expect(refused(onDoubles, [doubles(closed)], ["seoyeon-204z"])).toEqual([]);
+  });
+
+  test("asks for nothing on a post without a want list", () => {
+    const rows = [extras(closed), buy(104, L.hunting), buy(105, L.wishlist)];
+    expect(refused({ post: L.extras, row: 103 }, rows, ["wish-1"])).toEqual(["wish-1"]);
+  });
+
+  test("from a Buy post", () => {
+    const rows = [doubles(), buy(104, L.lookingFor, closed)];
+    expect(wantRuleOf({ want: L.lookingFor }, rows)).toEqual([L.lookingFor]);
+    expect(refused({ want: L.lookingFor }, rows, ["looking-1", "seoyeon-204z"])).toEqual([
+      "seoyeon-204z",
+    ]);
+  });
+
+  test("from a Buy post, then an ask: the rowless check finds the post by its lead", () => {
+    // the named Buy post's row is not the list the asks land on, so `check` carries no row
+    const rows = [doubles(closed), buy(104, L.lookingFor)];
+    expect(wantRuleOf({ post: L.doubles }, rows)).toEqual([L.hunting]);
+    expect(refused({ post: L.doubles }, rows, ["looking-1", "seoyeon-204z"])).toEqual([
+      "looking-1",
+    ]);
+  });
+
+  test("an old tab's post slug finds the row by its lead", () => {
+    expect(wantRuleOf({ post: L.doubles }, [spares(), doubles(closed)])).toEqual([L.hunting]);
+    expect(wantRuleOf({ post: L.doubles }, [spares(closed), doubles()])).toBeNull();
+  });
+
+  test("an offer naming no post that asks from a have post holds to that post's row", () => {
+    expect(wantRuleOf({ post: L.extras }, [doubles(closed), extras(closed)])).toBe("none");
+    expect(wantRuleOf({ post: L.extras }, [doubles(closed), extras()])).toBeNull();
+  });
+
+  test("a list in no row sets no rule", () => {
+    expect(wantRuleOf({ post: 99 }, [doubles(closed)])).toBeNull();
+  });
+
+  test("counter asks only for what they offered", () => {
+    const rows = [doubles(closed), spares()];
+    expect(wantRuleOf("every", rows)).toEqual([L.hunting]);
+    expect(refused("every", rows, ["wish-1"])).toEqual(["wish-1"]);
+  });
+
+  test("counter when every post is open", () => {
+    expect(wantRuleOf("every", [doubles(), spares()])).toBeNull();
+    expect(refused("every", [doubles(), spares()], ["wish-1"])).toEqual([]);
+  });
+
+  test("gives only from an older tab", () => {
+    expect(refused("every", [doubles(closed)], ["seoyeon-204z"])).toEqual([]);
+  });
+
+  test("no post", () => {
+    const rows = [buy(104, L.hunting, closed), buy(105, L.wishlist, closed)];
+    expect(wantRuleOf("every", rows)).toEqual([L.hunting, L.wishlist]);
+    expect(refused("every", rows, ["seoyeon-204z", "wish-1"])).toEqual([]);
+  });
+
+  test("want list kept off Trade", () => {
+    const rows = [
+      buy(104, L.hunting, closed),
+      buy(106, L.private, { ...closed, leadOnTrade: false }),
+    ];
+    expect(wantRuleOf("every", rows)).toEqual([L.hunting]);
+    expect(refused("every", rows, ["private-1"])).toEqual(["private-1"]);
+  });
+
+  test("a closed post's want list off Trade is not case 4's", () => {
+    expect(wantRuleOf("every", [doubles({ ...closed, wantOnTrade: false })])).toBeNull();
+  });
+
+  test("cash buy", () => {
+    expect(refused(onDoubles, [doubles(closed)], [])).toEqual([]);
+  });
+
+  test("counter gives what they asked for", () => {
+    const asked = { objektIds: new Set(["0"]), anyCopySlugs: new Set<string>() };
+    expect(refused("every", [doubles(closed), spares(closed)], ["jiwoo-108z"], asked)).toEqual([]);
+  });
+
+  test("no want list on Trade", () => {
+    expect(wantRuleOf("every", [])).toBeNull();
+  });
+
+  test("posts but no want list on Trade", () => {
+    expect(refused({ post: L.extras, row: 103 }, [extras(closed)], ["hyerin-301z"])).toEqual([
+      "hyerin-301z",
+    ]);
+    expect(wantRuleOf("every", [extras(closed)])).toBeNull();
+  });
+
+  test("the named row decides, not another row holding the same list", () => {
+    expect(
+      wantRuleOf({ post: L.doubles, row: 101 }, [
+        doubles(),
+        row(108, L.doubles, L.wishlist, closed),
+      ]),
+    ).toBeNull();
+  });
+});
+
+describe("anyClosedOnTrade", () => {
+  const r = (o: Partial<PartnerRow>): PartnerRow => ({
+    id: 1,
+    leadListId: 1,
+    wantListId: 2,
+    leadIsWant: false,
+    leadOnTrade: true,
+    wantOnTrade: true,
+    openToOffers: true,
+    ...o,
+  });
+
+  test("a closed row on Trade", () => {
+    expect(anyClosedOnTrade([r({}), r({ openToOffers: false })])).toBe(true);
+  });
+
+  test("a closed row off Trade does not count", () => {
+    expect(
+      anyClosedOnTrade([r({ openToOffers: false, leadOnTrade: false, wantOnTrade: false })]),
+    ).toBe(false);
+  });
+
+  test("every row open", () => {
+    expect(anyClosedOnTrade([r({})])).toBe(false);
   });
 });

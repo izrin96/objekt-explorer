@@ -21,7 +21,6 @@ import {
 } from "../../../schemas/offer";
 import type { PickerTag } from "../../../schemas/trade";
 import { fetchCollectionsBySlug } from "../../list/collections";
-import { postPartnerSql } from "../../trade/lists";
 import { type IndexedObjekt, lowerOwner, objektColumns } from "../core";
 
 export function toCandidate(
@@ -158,46 +157,52 @@ export async function counteredAsks(conversationId: number | null, me: string) {
   };
 }
 
-/**
- * Which of `slugs` the user's want lists on Trade hold, or null when they have no want list on
- * Trade, which Only offers with what I want reads as "filter nothing".
- */
-export async function wantedAmong(userId: string, slugs: string[]) {
-  return wantedOn(
-    and(eq(lists.userId, userId), eq(lists.listType, "want"), eq(lists.discoverable, true)),
-    slugs,
-  );
-}
-
-/**
- * Of `slugs`, those on the want list paired with the post `postListId` leads, or null when that
- * post has no want list on Trade (or an empty one), which callers read as "no objekts". With
- * `row`, the post the sender named: that row's want list.
- */
-export async function postWantedAmong(postListId: number, slugs: string[], row?: number) {
-  const [post] =
-    row === undefined
-      ? await db
-          .select({ want: postPartnerSql("lists") })
-          .from(lists)
-          .where(eq(lists.id, postListId))
-      : await db
-          .select({ want: tradePost.wantListId })
-          .from(tradePost)
-          .where(eq(tradePost.id, row));
-  if (post?.want == null) return null;
-  return wantedOn(
-    and(eq(lists.id, post.want), eq(lists.listType, "want"), eq(lists.discoverable, true)),
-    slugs,
-  );
-}
-
 /** Of `slugs`, those on the want list `wantListId`, or null when it holds no entry. */
 export function wantListWantedAmong(wantListId: number, slugs: string[]) {
   return wantedOn(
     and(eq(lists.id, wantListId), eq(lists.listType, "want"), eq(lists.discoverable, true)),
     slugs,
   );
+}
+
+/** Of `slugs`, those on the want lists `ids` on Trade, or null when none of them holds an entry. */
+export function wantListsWantedAmong(ids: readonly number[], slugs: string[]) {
+  return wantedOn(
+    and(inArray(lists.id, [...ids]), eq(lists.listType, "want"), eq(lists.discoverable, true)),
+    slugs,
+  );
+}
+
+/**
+ * The user's want lists on Trade that hold a post closed to other offers: each closed row's want
+ * list, or a Buy post's lead, while that side is on Trade (`wantSideOnTrade`). Case 4's set.
+ */
+function closedWantsWhere(userId: string) {
+  return and(
+    sql`${lists.id} IN (SELECT coalesce(${tradePost.wantListId}, ${tradePost.leadListId})
+      FROM ${tradePost}
+      WHERE ${tradePost.userId} = ${userId} AND NOT ${tradePost.openToOffers}
+        AND CASE WHEN ${tradePost.wantListId} IS NOT NULL THEN ${tradePost.wantOnTrade}
+          ELSE ${tradePost.leadOnTrade} END)`,
+    eq(lists.userId, userId),
+    eq(lists.listType, "want"),
+    eq(lists.discoverable, true),
+  );
+}
+
+/** Of `slugs`, those on the closed posts' want lists, or null when none of them holds an entry. */
+export function closedWantedAmong(userId: string, slugs: string[]) {
+  return wantedOn(closedWantsWhere(userId), slugs);
+}
+
+/** Collections on the closed posts' want lists. */
+export async function closedWantSlugsOf(userId: string) {
+  const rows = await db
+    .selectDistinct({ slug: listEntries.collectionSlug })
+    .from(listEntries)
+    .innerJoin(lists, eq(lists.id, listEntries.listId))
+    .where(closedWantsWhere(userId));
+  return rows.flatMap((row) => (row.slug ? [row.slug] : []));
 }
 
 /** Of `slugs`, those on the want lists `where` names; null when none of them holds an entry. */

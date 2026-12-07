@@ -38,8 +38,8 @@ async function fetchOwnPosts(userId: string) {
   const listById = new Map(ownLists.map((list) => [list.id, list]));
   return postRows.rows.flatMap((row) => {
     const post = postOfFeedRow(row, rowById, listById);
-    const { number, name } = rowById.get(row.post_id)!;
-    return post ? [{ ...post, number, name }] : [];
+    const { number, name, openToOffers } = rowById.get(row.post_id)!;
+    return post ? [{ ...post, number, name, openToOffers }] : [];
   });
 }
 
@@ -58,6 +58,7 @@ export async function fetchMyPosts(userId: string) {
     id: post.anchor.postId,
     number: post.number,
     name: post.name,
+    openToOffers: post.openToOffers,
     slug: post.anchor.slug,
     tags: post.tags,
     kind: postKindOf(post).kind,

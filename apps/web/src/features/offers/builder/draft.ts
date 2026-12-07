@@ -13,7 +13,6 @@ import type { OfferAddress } from "@/features/offers/queries";
 import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
 
-import type { GetSource } from "../get-source";
 import { nearPayer } from "../near-picks";
 import { blockedReason, type OfferPick, type OfferSide, toPick } from "../pick";
 import { anyTop, copiesLeft, countOf, totalOf } from "../quantity";
@@ -282,22 +281,15 @@ export function pickProblem(
     get: readonly OfferPick[];
     live: Live;
     loaded: boolean;
-    source: GetSource | undefined;
     nameOf: (pick: OfferPick) => string;
   },
 ): string | null {
   if (side === "give" && pick.objektId === null) {
     return m.offer_flag_pick_copy({ name: ctx.nameOf(pick) });
   }
-  // only what their lists offer can be asked for, bar what the countered offer gave; with no
-  // lists, the collection picker's picks are checked when the offer is sent
-  if (
-    side === "get" &&
-    ctx.loaded &&
-    ctx.source !== "collection" &&
-    !pick.kept &&
-    !ctx.live.has(pick.key)
-  ) {
+  // only what their lists offer can be asked for, bar what the countered offer gave; a partner
+  // with no lists offers nothing to ask for
+  if (side === "get" && ctx.loaded && !pick.kept && !ctx.live.has(pick.key)) {
     return m.offer_flag_not_listed();
   }
   // what Any serial may still take, which may have dropped since the count was set

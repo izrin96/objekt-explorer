@@ -70,7 +70,7 @@ export type FeedList = FeedListRow & PostFields;
 /** The `trade_post` rows `where` names, by id: what a post reader builds each post's state from. */
 export async function fetchPostRows(
   where: SQL,
-): Promise<Map<number, PostRow & { number: number; name: string | null }>> {
+): Promise<Map<number, PostRow & { number: number; name: string | null; openToOffers: boolean }>> {
   const rows = await db
     .select({ ...postRowColumns, number: tradePost.number, name: tradePost.name })
     .from(tradePost)

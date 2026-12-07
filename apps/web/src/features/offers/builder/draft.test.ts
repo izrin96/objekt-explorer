@@ -405,7 +405,6 @@ describe("pickProblem", () => {
     get: [],
     live: liveOf(),
     loaded: true,
-    source: "lists" as const,
     nameOf: (p: OfferPick) => `name of ${p.key}`,
     ...over,
   });
@@ -420,8 +419,7 @@ describe("pickProblem", () => {
     expect(pickProblem("get", ask(), ctx())).toBe(m.offer_flag_not_listed());
   });
 
-  test("a get pick is not checked against lists from their collection, when kept, or before load", () => {
-    expect(pickProblem("get", ask(), ctx({ source: "collection" }))).toBeNull();
+  test("a get pick is not checked against lists when kept, or before load", () => {
     expect(pickProblem("get", { ...ask(), kept: true }, ctx())).toBeNull();
     expect(pickProblem("get", ask(), ctx({ loaded: false }))).toBeNull();
   });

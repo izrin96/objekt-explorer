@@ -23,6 +23,7 @@ export async function fetchMyDrafts(userId: string) {
     post_id: number | null;
     number: number | null;
     name: string | null;
+    open_to_offers: boolean | null;
     on_trade: boolean;
     all_post_only: boolean;
   }>(sql`
@@ -30,7 +31,7 @@ export async function fetchMyDrafts(userId: string) {
       l.created_at::text AS created_at, l.updated_at::text AS updated_at,
       (SELECT count(*)::int FROM list_entries e WHERE e.list_id = l.id AND e.rule_id IS NULL) AS count,
       (SELECT count(*)::int FROM list_rule r WHERE r.list_id = l.id) AS rules,
-      tp.id AS post_id, tp.number, tp.name,
+      tp.id AS post_id, tp.number, tp.name, tp.open_to_offers,
       coalesce(tp.lead_on_trade OR tp.want_on_trade, false) AS on_trade,
       NOT EXISTS (
         SELECT 1 FROM lists o
@@ -55,6 +56,7 @@ export async function fetchMyDrafts(userId: string) {
       postId: row.post_id,
       number: row.number,
       name: row.name,
+      openToOffers: row.open_to_offers,
       onTrade: row.on_trade,
       allPostOnly: row.all_post_only,
     })),

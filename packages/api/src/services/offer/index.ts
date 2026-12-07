@@ -3,7 +3,13 @@ import { listEntries, lists, offer, offerItem, tradePost, userSanction } from "@
 import { and, eq, gt, inArray, ne, sql } from "drizzle-orm";
 
 import { firstListed } from "../../lib/chat-rules";
-import { givesRuleOf, namedRowOf, placeAsks, unwantedGives } from "../../lib/offer-recipient-rules";
+import {
+  givesRuleOf,
+  namedRowOf,
+  placeAsks,
+  unwantedGives,
+  wantRuleOf,
+} from "../../lib/offer-recipient-rules";
 import {
   type ActorLimits,
   anyCopyScope,
@@ -40,9 +46,8 @@ import {
   refuseUnsafeIn,
   resolveAddressed,
   allowedEntries,
-  collectionAddresses,
-  offerRulesOf,
   partnerHasLists,
+  partnerRowsOf,
   resolvePostList,
   resolvePostRow,
   resolveWantList,
@@ -52,8 +57,7 @@ import { partyNames, writeNotes } from "./notes";
 import {
   counteredAsks,
   counteredGives,
-  postWantedAmong,
-  wantedAmong,
+  wantListsWantedAmong,
   wantListWantedAmong,
 } from "./picker/shared";
 import {
@@ -130,7 +134,7 @@ export async function createOffer(
   // none of these reads refuses, so the refusals below keep their order
   // `postId` names the post; the slugs are read only from a tab of the build before it
   const byRow = input.postId !== undefined;
-  const [firstCtx, safety, addresses, entries, kept, hasLists, rules, postRow, slugPost, slugWant] =
+  const [firstCtx, safety, addresses, entries, kept, hasLists, rows, postRow, slugPost, slugWant] =
     await Promise.all([
       startCtx ?? firstRead,
       startCtx?.safety ?? firstRead?.then((ctx) => ctx.safety) ?? chatSafety(me, partnerId),
@@ -141,7 +145,7 @@ export async function createOffer(
       ),
       counteredGives(addressed.conversationId, me),
       partnerHasLists(partnerId),
-      offerRulesOf(partnerId),
+      partnerRowsOf(partnerId),
       resolvePostRow(partnerId, input.postId),
       byRow ? null : resolvePostList(partnerId, input.post),
       byRow ? null : resolveWantList(partnerId, input.wantList),
@@ -163,7 +167,6 @@ export async function createOffer(
     entries,
     kept,
     hasLists,
-    allowCollectionAsks: rules.allowCollectionAsks,
     post: postListId,
   });
   if (!placed.ok) refuseOffer(placed.reason, placed.detail);
@@ -176,15 +179,17 @@ export async function createOffer(
     named: postRow?.named ?? null,
   });
   const namedRow = namedRowOf(postRow?.named ?? null, stored);
-  if (rules.onlyWantedOffers) {
+  // only a closed post reads a want list; an open one takes any give (web-trade-offers)
+  const rule = wantRuleOf(check, rows);
+  if (rule !== null) {
     const slugs = input.give.map((item) => item.collectionSlug);
-    // one want list, or every one (web-trade-offers); a post without one takes no objekts
+    // held by one post, an empty want read means no objekts; in case 4 it means any give
     const [wanted, asked] = await Promise.all([
-      check === "every"
-        ? wantedAmong(partnerId, slugs)
-        : "post" in check
-          ? postWantedAmong(check.post, slugs, check.row).then((w) => w ?? new Set<string>())
-          : wantListWantedAmong(check.want, slugs).then((w) => w ?? new Set<string>()),
+      rule === "none"
+        ? new Set<string>()
+        : check === "every"
+          ? wantListsWantedAmong(rule, slugs)
+          : wantListWantedAmong(rule[0]!, slugs).then((w) => w ?? new Set<string>()),
       counteredAsks(addressed.conversationId, me),
     ]);
     const unwanted = unwantedGives(input.give, wanted, asked);
@@ -192,29 +197,12 @@ export async function createOffer(
       refuseOffer("not_wanted", { objektIds: unwanted.map((item) => item.objektId) });
     }
   }
-  const collectionAddrs = hasLists ? null : await collectionAddresses(partnerId);
+  const partnerAddresses = addresses.get(partnerId)!;
   const byCollection = getRows.filter((row) => row.byCollection).map((row) => row.item);
   if (byCollection.length > 0) {
-    const refused = await refusedCollectionAsks(
-      byCollection,
-      collectionAddrs ?? (await collectionAddresses(partnerId)),
-    );
+    const refused = await refusedCollectionAsks(byCollection, [...partnerAddresses]);
     if (refused.length > 0) {
       refuseOffer("not_listed", { objektIds: refused.map((item) => item.objektId!) });
-    }
-  }
-  if (collectionAddrs) {
-    const refused = await refusedCollectionAsks(
-      getRows.filter((row) => !row.kept).map((row) => row.item),
-      collectionAddrs,
-    );
-    if (refused.length > 0) {
-      refuseOffer("not_listed", {
-        objektIds: refused.flatMap((item) => (item.objektId ? [item.objektId] : [])),
-        collectionSlugs: refused.flatMap((item) =>
-          item.objektId === undefined ? [item.collectionSlug] : [],
-        ),
-      });
     }
   }
   const keptIds = new Set(getRows.flatMap((row) => (row.kept ? [row.item.objektId!] : [])));
@@ -231,22 +219,17 @@ export async function createOffer(
       objektId: item.objektId ?? null,
     })),
   ];
-  const partnerAddresses = addresses.get(partnerId)!;
   const specificIds = items.flatMap((item) => (item.objektId ? [item.objektId] : []));
   // only checkItems refuses in this batch, so its refusals still come before the send slot
   const [, wantedGive, holders, name] = await Promise.all([
     checkItems(items, {
       giverId: (side) => (side === "give" ? me : partnerId),
-      // a kept objekt was the partner's own offer, so it may sit anywhere they hold it
-      holders: (side) => {
-        if (side === "give") return myAddresses;
-        return collectionAddrs && keptIds.size === 0 ? new Set(collectionAddrs) : partnerAddresses;
-      },
+      holders: (side) => (side === "give" ? myAddresses : partnerAddresses),
       copyHolders: (side) => (side === "give" ? myAddresses : partnerAddresses),
       // an any-copy ask takes only a copy the chosen post offers
-      getScope: collectionAddrs
-        ? undefined
-        : anyCopyScope(chosen === null ? entries : entries.filter((e) => e.listId === chosen)),
+      getScope: anyCopyScope(
+        chosen === null ? entries : entries.filter((e) => e.listId === chosen),
+      ),
     }),
     firstCtx !== null &&
       !asksThroughList &&

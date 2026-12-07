@@ -1,7 +1,6 @@
 /**
- * The recipient's offer rules ("Only offers with what I want", one post per offer and "Let
- * people ask for anything I hold"), as pure decisions over what `createOffer`, the offer view
- * and `suggestOffer` have already read.
+ * The recipient's offer rules (each post's "Open to other offers" and one post per offer), as pure
+ * decisions over what `createOffer`, the offer view and `suggestOffer` have already read.
  */
 
 import type { GetItemInput } from "../schemas/offer";
@@ -23,9 +22,8 @@ export function askedBefore(item: Item, asked: AskedBefore) {
 }
 
 /**
- * Gives refused by Only offers with what I want. `wanted` is which gives' collections the
- * recipient's want lists on Trade hold, or null when the rule is off or they have no want list
- * on Trade, so the switch can never turn someone cash-only.
+ * Gives refused by a post closed to other offers. `wanted` is which gives' collections the want
+ * lists `wantRuleOf` named hold, or null when no closed post holds the offer.
  */
 export function unwantedGives<T extends Item>(
   gives: readonly T[],
@@ -92,18 +90,6 @@ export function onePostVerdict<T>(
   return refused.length === 0 ? { ok: true, listId } : { ok: false, listId, refused };
 }
 
-/**
- * Asks refused because the recipient has no have or sale list on Trade and keeps their
- * collection closed. A kept objekt stays askable: the recipient offered it.
- */
-export function closedCollectionAsks<T>(
-  asks: readonly { item: T; kept: boolean }[],
-  rules: { hasLists: boolean; allowCollectionAsks: boolean },
-): T[] {
-  if (rules.hasLists || rules.allowCollectionAsks) return [];
-  return asks.filter((ask) => !ask.kept).map((ask) => ask.item);
-}
-
 type PlacedEntry = ListEntryRef & { listId: number };
 
 /** A get item and the recipient's list it comes through; null for a kept objekt or an unlisted ask. */
@@ -125,8 +111,8 @@ export type PlacedAsks =
 
 /**
  * `createOffer`'s get side placed on the recipient's lists, with the first refusal in the order it
- * checks them: an ask on no list, a closed collection, then one post per offer. `chosen` is the
- * list every ask comes through, `onPost` the post the offer is on, `kept` the offer being
+ * checks them: an ask on no list, then one post per offer. `chosen` is the list every ask comes
+ * through, `onPost` the post the offer is on, `kept` the offer being
  * countered's gives by objekt id.
  */
 export function placeAsks(i: {
@@ -134,7 +120,6 @@ export function placeAsks(i: {
   entries: PlacedEntry[];
   kept: { objekts: ReadonlyMap<string, string> } | null;
   hasLists: boolean;
-  allowCollectionAsks: boolean;
   post: number | null;
 }): PlacedAsks {
   const { entries, kept, hasLists } = i;
@@ -151,30 +136,16 @@ export function placeAsks(i: {
       continue;
     }
     const keeps = keptObjekt(item);
-    if (!keeps && hasLists) {
+    if (!keeps) {
       return {
         ok: false,
         reason: "not_listed",
-        detail: item.objektId ? { objektIds: [item.objektId] } : {},
+        detail: item.objektId
+          ? { objektIds: [item.objektId] }
+          : { collectionSlugs: [item.collectionSlug] },
       };
     }
-    getRows.push({ item, listId: null, kept: keeps, byCollection: false });
-  }
-  const closed = closedCollectionAsks(
-    getRows.map((row) => ({ item: row.item, kept: row.kept })),
-    { hasLists, allowCollectionAsks: i.allowCollectionAsks },
-  );
-  if (closed.length > 0) {
-    return {
-      ok: false,
-      reason: "not_listed",
-      detail: {
-        objektIds: closed.flatMap((item) => (item.objektId ? [item.objektId] : [])),
-        collectionSlugs: closed.flatMap((item) =>
-          item.objektId === undefined ? [item.collectionSlug] : [],
-        ),
-      },
-    };
+    getRows.push({ item, listId: null, kept: true, byCollection: false });
   }
   // one post per offer, for a recipient with a list on Trade (web-trade-offers)
   let onPost = i.post;
@@ -273,6 +244,65 @@ export function givesRuleOf(i: {
   if (i.wantList !== null) return { check: { want: i.wantList }, stored: i.onPost ?? i.wantList };
   if (i.onPost !== null) return { check: onPost(i.onPost), stored: i.onPost };
   return { check: "every", stored: null };
+}
+
+/** One of the recipient's `trade_post` rows, as `partnerRowsOf` reads it. */
+export type PartnerRow = {
+  id: number;
+  leadListId: number;
+  wantListId: number | null;
+  /** a Buy post: the lead is a want list */
+  leadIsWant: boolean;
+  leadOnTrade: boolean;
+  wantOnTrade: boolean;
+  openToOffers: boolean;
+};
+
+/** The row's want side, while it is on Trade: its want list, or a Buy post's lead. */
+export function wantSideOnTrade(row: PartnerRow): number | null {
+  if (row.wantListId !== null) return row.wantOnTrade ? row.wantListId : null;
+  return row.leadIsWant && row.leadOnTrade ? row.leadListId : null;
+}
+
+/** The closed rows' want lists on Trade: what an offer on no post is held to. */
+export function closedWantLists(rows: readonly PartnerRow[]): number[] {
+  return unique(
+    rows.flatMap((row) => {
+      const want = row.openToOffers ? null : wantSideOnTrade(row);
+      return want === null ? [] : [want];
+    }),
+  );
+}
+
+/** Some row with a side on Trade is closed: `partnerRules.wantedOnly`. */
+export function anyClosedOnTrade(rows: readonly PartnerRow[]): boolean {
+  return rows.some((row) => !row.openToOffers && (row.leadOnTrade || row.wantOnTrade));
+}
+
+/**
+ * The want lists gives are held to (`web-trade-offers` Recipients who take only what they want):
+ * the holding row's want list while it is closed, `"none"` for a closed row without one (no
+ * objekts), or null for no rule (an open row, no row, or in case 4 no closed want list on Trade).
+ * A row is found by `check.row`, else by the list `check.post` or `check.want` names in either
+ * column: no list sits in two rows.
+ */
+export function wantRuleOf(
+  check: GivesCheck,
+  rows: readonly PartnerRow[],
+): readonly number[] | "none" | null {
+  if (check === "every") {
+    const lists = closedWantLists(rows);
+    return lists.length === 0 ? null : lists;
+  }
+  const list = "post" in check ? check.post : check.want;
+  const row =
+    "post" in check && check.row !== undefined
+      ? rows.find((r) => r.id === check.row)
+      : rows.find((r) => r.leadListId === list || r.wantListId === list);
+  if (row === undefined || row.openToOffers) return null;
+  const want =
+    "want" in check ? check.want : (row.wantListId ?? (row.leadIsWant ? row.leadListId : null));
+  return want === null ? "none" : [want];
 }
 
 /**

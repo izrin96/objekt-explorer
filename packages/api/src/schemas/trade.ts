@@ -234,6 +234,10 @@ const feedPostSchema = z.object({
     description:
       "The name the owner gave the post, one line of 1 to 60 characters, or null; names are not unique, `number` is the label",
   }),
+  openToOffers: z.boolean().meta({
+    description:
+      'True when the post holds "Open to other offers" on its Want and takes any give; false when it takes only offers that give what is on its want side, or no objekts at all when it has no want list',
+  }),
   tags: z.array(postTagSchema),
   narrowed: z.boolean(),
   /** the signed-in viewer hid this post; only the person and post pages return one */
@@ -364,6 +368,8 @@ export const savePostInputSchema = z.object({
   description: listDescriptionSchema.optional(),
   /** absent keeps the stored name, as an open tab sends none */
   name: postNameSchema.nullish(),
+  /** the Want item "Open to other offers"; absent keeps the post's, and a new post is open */
+  openToOffers: z.boolean().optional(),
 });
 
 /**
@@ -384,6 +390,12 @@ export const startSideInputSchema = z.object({
 
 /** Any post-only list of the post, or of the post not yet posted. */
 export const deletePostInputSchema = z.object({ slug: z.string().min(1) });
+
+/** One post's Want item "Open to other offers", by its row. */
+export const setOpenToOffersInputSchema = z.object({
+  postId: z.number().int().positive(),
+  openToOffers: z.boolean(),
+});
 
 /** Any list of the post names it. */
 export const takeDownPostInputSchema = z.object({ slug: z.string().min(1) });

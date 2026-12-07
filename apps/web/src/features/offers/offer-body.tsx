@@ -93,7 +93,7 @@ export function OfferBody({
     void actions.decline
       .mutateAsync(input)
       .then(() => {
-        if (offer.suggestWantedOnly) nudgeWantedRule(queryClient);
+        if (offer.suggestWantedOnly) nudgeWantedRule(queryClient, offer.post);
       })
       .catch(() => {});
   const busy = actions.accept.isPending || actions.decline.isPending || actions.withdraw.isPending;

@@ -14,10 +14,11 @@ describe("previewSides", () => {
     ]);
   });
 
-  test("a Sell post's sale list takes no ratio, and its want side shows only with swaps", () => {
+  test("a Sell post's sale list takes no ratio, and its want list shows only with swaps", () => {
     const sell = { ...base, kind: "sell" as const, sale: "binary-sale", want: "binary-hunt" };
     expect(previewSides(postInput(sell, null))).toEqual([
       { role: "sale", slug: "binary-sale", ratio: null },
+      { role: "want", slug: null, ratio: null, itemOnly: true },
     ]);
     expect(previewSides(postInput({ ...sell, alsoSwap: true }, null))).toEqual([
       { role: "sale", slug: "binary-sale", ratio: null },

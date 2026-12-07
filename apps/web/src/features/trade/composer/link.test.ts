@@ -196,7 +196,7 @@ describe("returnPath", () => {
 
 describe("picksChanged", () => {
   const start = { ...NEW_POST, kind: "swap" as const, have: "spares", want: "hunt" };
-  const untyped = { name: null, description: null };
+  const untyped = { name: null, description: null, openToOffers: null };
 
   test("the picks the page opened on are no change", () => {
     expect(picksChanged(start, { ...start, unpair: false }, untyped)).toBe(false);
@@ -210,10 +210,16 @@ describe("picksChanged", () => {
 
   test("a typed name or description is a change; untouched fields are not", () => {
     const same = { ...start, unpair: false };
-    expect(picksChanged(start, same, { name: "Spares", description: null })).toBe(true);
-    expect(picksChanged(start, same, { name: null, description: "DM me" })).toBe(true);
-    expect(picksChanged(start, same, { name: "", description: null })).toBe(true);
+    expect(picksChanged(start, same, { ...untyped, name: "Spares" })).toBe(true);
+    expect(picksChanged(start, same, { ...untyped, description: "DM me" })).toBe(true);
+    expect(picksChanged(start, same, { ...untyped, name: "" })).toBe(true);
     expect(picksChanged(start, same, untyped)).toBe(false);
+  });
+
+  test("removing or adding back Open to other offers is a change", () => {
+    const same = { ...start, unpair: false };
+    expect(picksChanged(start, same, { ...untyped, openToOffers: false })).toBe(true);
+    expect(picksChanged(start, same, { ...untyped, openToOffers: true })).toBe(true);
   });
 
   test("choosing to unpair is a change", () => {

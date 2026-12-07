@@ -1,20 +1,19 @@
 import { db } from "@repo/db";
 import { indexer } from "@repo/db/indexer";
-import { collections, objekts as objektTable } from "@repo/db/indexer/schema";
+import { collections } from "@repo/db/indexer/schema";
 import { listEntries, lists, tradePost } from "@repo/db/schema";
-import { type AnyColumn, type SQL, and, eq, inArray, or, sql } from "drizzle-orm";
+import { type AnyColumn, and, eq, inArray, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import { anyCopyItem, anyEntryOf } from "../../../lib/offer-any-item";
 import { orderByCollection, pageByCollection } from "../../../lib/offer-paging";
 import { anyCopyScope, entryObjektId, inAnyCopyScope, itemFlags } from "../../../lib/offer-rules";
-import { byCollectionNo, cursorFor, memberRanks, rankOf } from "../../../lib/picker-sort";
+import { byCollectionNo, memberRanks, rankOf } from "../../../lib/picker-sort";
 import { copyKey } from "../../../lib/trade-rank";
 import { unique } from "../../../lib/unique";
 import type { CollectionFilters } from "../../../schemas/common/filters";
 import {
   CANDIDATE_PAGE_SIZE,
-  type CandidateCursor,
   type CandidateItem,
   type PartnerList,
   type PartnerPost,
@@ -28,14 +27,12 @@ import {
   type Addressed,
   type IndexedObjekt,
   allowedEntries,
-  collectionAddresses,
   fetchCopies,
   fetchObjekts,
   linkedAddresses,
   openAnyCopyLegs,
   openOfferHolders,
   partnerHasLists,
-  refuseOffer,
   reservedIds,
 } from "../core";
 import {
@@ -43,7 +40,6 @@ import {
   collectionWhere,
   collectionsOf,
   counteredGives,
-  ownedGroupPage,
   toCandidate,
   wantSlugsOf,
 } from "./shared";
@@ -243,7 +239,7 @@ function listChoiceRows(addressed: Addressed) {
         eq(wantHalf.id, postPartnerSql("lists")),
         eq(wantHalf.listType, "want"),
         eq(wantHalf.discoverable, true),
-        // an empty want list counts as none, as `postWantedAmong` reads it
+        // an empty want list counts as none, as `createOffer`'s want read takes it
         sql`EXISTS (SELECT 1 FROM ${listEntries} WHERE ${listEntries.listId} = ${wantHalf.id})`,
       ),
     )
@@ -276,6 +272,7 @@ async function postChoices(addressed: Addressed): Promise<PartnerPost[]> {
       lead: lists.slug,
       want: want.slug,
       buy: sql<boolean>`${lists.listType} = 'want'`,
+      openToOffers: tradePost.openToOffers,
     })
     .from(tradePost)
     .innerJoin(lists, eq(lists.id, tradePost.leadListId))
@@ -371,100 +368,6 @@ export async function theirPickerPage(
     listed,
     partnerLists,
     tags,
-    collections,
-  });
-}
-
-/** What the countered offer gave, still with the partner, whatever address it sits at. */
-async function keptObjekts(
-  kept: Awaited<ReturnType<typeof counteredGives>>,
-  addresses: string[],
-  filters: PickerNarrowing["filters"],
-  wanted: ReadonlySet<string> | null,
-) {
-  if (!kept) return [];
-  const found = await fetchObjekts([...kept.objekts.keys()]);
-  const held = new Set(addresses);
-  const mine = [...found.values()].filter(
-    (objekt) => held.has(objekt.owner) && (!wanted || wanted.has(objekt.slug)),
-  );
-  const slugs = filters ? await collectionKeysOf(unique(mine.map((o) => o.slug)), filters) : null;
-  return mine.filter((objekt) => !slugs || slugs.has(objekt.slug));
-}
-
-/** Every copy the partner holds of `slugs`, the collections the countered offer gave, which lead the first page. */
-async function keptCollections(slugs: string[], addresses: string[], narrow?: SQL) {
-  const copies = await fetchCopies(slugs, addresses, narrow);
-  return orderByCollection(
-    copies.map((objekt) => ({
-      objekt,
-      collectionSlug: objekt.slug,
-      objektId: objekt.id,
-      serial: objekt.serial,
-    })),
-  ).map((row) => row.objekt);
-}
-
-/** Refused for a partner with lists, so this side cannot bypass them. */
-export async function theirCollectionPage(
-  me: string,
-  addressed: Addressed,
-  cursor: CandidateCursor | undefined,
-  narrowing: PickerNarrowing,
-) {
-  const { partnerId } = addressed;
-  // the other reads don't refuse, so `not_listed` is still the first refusal here
-  const sort = narrowing.sort ?? "default";
-  const [hasLists, addresses, myWants, countered, artists] = await Promise.all([
-    partnerHasLists(partnerId),
-    collectionAddresses(partnerId),
-    myWantsIf(me, narrowing.matchOnly),
-    counteredGives(addressed.conversationId, me),
-    sort === "collectionNo" ? getArtists() : null,
-  ]);
-  if (hasLists) refuseOffer("not_listed");
-  // the kept objekts' collections lead the first page whole, so every page leaves them out; the
-  // page read waits only for their slugs, which no counter makes an immediate answer
-  const keptSlugs = unique(
-    (await keptObjekts(countered, addresses, narrowing.filters, myWants)).map((o) => o.slug),
-  );
-  const none = { page: [], nextCursor: null };
-  // keptSlugs stays as it is under the switch: a kept collection with no transferable copy left
-  // just vanishes, and no page brings it back
-  const transferable = narrowing.transferableOnly ? eq(objektTable.transferable, true) : undefined;
-  // a cursor of the other sort's kind reads as page one
-  const after = cursorFor(sort, cursor);
-  const [{ page, nextCursor }, kept] = await Promise.all([
-    addresses.length === 0 || myWants?.size === 0
-      ? none
-      : ownedGroupPage(addresses, after, {
-          filters: narrowing.filters,
-          slugs: myWants && [...myWants],
-          exclude: keptSlugs,
-          where: transferable,
-          ...(artists && { order: { sort: "collectionNo", ranks: memberRanks(artists) } }),
-        }),
-    after || keptSlugs.length === 0 ? [] : keptCollections(keptSlugs, addresses, transferable),
-  ]);
-  const objekts = [...kept, ...page];
-  const ids = objekts.map((o) => o.id);
-  const [reserved, holders, anchored, collections] = await Promise.all([
-    reservedIds(ids),
-    openOfferHolders(ids, me),
-    anchoredSerialIds(ids),
-    collectionsOf(objekts.map((o) => o.slug)),
-  ]);
-  return candidatesPage({
-    items: objekts.map((objekt) =>
-      toCandidate(
-        objekt,
-        itemFlags(objekt, reserved, holders, addressed.conversationId),
-        anchored,
-        null,
-      ),
-    ),
-    nextCursor,
-    partnerLists: false,
     collections,
   });
 }

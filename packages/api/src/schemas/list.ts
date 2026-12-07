@@ -100,6 +100,8 @@ export type PublicList = z.infer<typeof publicListSchema>;
 export const ownListSchema = publicListSchema.extend({
   /** a list that only backs a Trade post's side */
   postOnly: z.boolean().optional(),
+  /** the Want item "Open to other offers" of the post the list leads or wants in; null in none */
+  openToOffers: z.boolean().nullable().optional(),
 });
 export type OwnList = z.infer<typeof ownListSchema>;
 
