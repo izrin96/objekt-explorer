@@ -43,12 +43,12 @@ describe("lineDetail", () => {
 });
 
 describe("lineHint", () => {
-  test("a list in no post says to copy it into one, whatever its pair or type", () => {
+  test("a list in no post says posting it follows the list, whatever its pair or type", () => {
     const off = (other: PlanList["listType"]) =>
       ({ state: "paired_off", partner: partner(other) }) as const;
-    expect(lineHint(off("want"))).toBe("copy");
-    expect(lineHint(off("sale"))).toBe("copy");
-    expect(lineHint({ state: "off" })).toBe("copy");
+    expect(lineHint(off("want"))).toBe("follow");
+    expect(lineHint(off("sale"))).toBe("follow");
+    expect(lineHint({ state: "off" })).toBe("follow");
   });
 
   test("a list with no profile keeps its own hint", () => {

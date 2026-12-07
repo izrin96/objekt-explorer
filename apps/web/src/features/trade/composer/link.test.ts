@@ -135,11 +135,20 @@ describe("resolveStart", () => {
     expect(resolveStart({ kind: "swap", have: "spares", edit: "spares" }, LISTS)).toEqual({
       ...NEW_POST,
       kind: "swap",
+      have: "spares",
     });
   });
 
-  test("a shelf list without an edit resolves to null on its slot", () => {
+  test("an old Post it link keeps the viewer's shelf list, which the side then follows", () => {
     expect(resolveStart({ kind: "swap", have: "spares" }, LISTS)).toEqual({
+      ...NEW_POST,
+      kind: "swap",
+      have: "spares",
+    });
+  });
+
+  test("a shelf list of another type still drops", () => {
+    expect(resolveStart({ kind: "swap", have: "binary-sale", want: "spares" }, LISTS)).toEqual({
       ...NEW_POST,
       kind: "swap",
     });

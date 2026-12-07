@@ -5,6 +5,18 @@
  */
 export const CHANGELOG = [
   {
+    date: "2026-12-05 - 2026-12-07",
+    items: [
+      "A post can follow a list again. In New post or Edit post, choose 'Follow a list' on a side: objekts you add to the list or remove from it change the post too. 'Stop following' keeps a copy on the post or starts the side empty.",
+      "A post can have a name, shown to everyone beside its number.",
+      "'Only offers with what I want' is now set on each post: add or remove 'Open to other offers' under Want. Posts of people who had the setting on start closed to other offers.",
+      "Removed the 'Let people ask for anything I hold' setting. An offer asks for objekts that are in a post.",
+      "In Your posts, 'Not on Trade' now shows every post you took off Trade. Use 'Post again' to put one back on Trade.",
+      "You can now delete any of your posts. Lists the post follows are not deleted.",
+      "Fixed: on a post made without lists, a side that shows none of your matches can now be opened to see everything it holds.",
+    ],
+  },
+  {
     date: "2026-12-02",
     items: [
       "New posts no longer need a list. In New post, add objekts straight to each side, or bring them in from one of your lists with Copy from a list.",

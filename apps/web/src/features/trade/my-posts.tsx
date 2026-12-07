@@ -262,15 +262,13 @@ function MyPostRow({
 }) {
   const takeDown = useTakeDownPost();
   const [deleteOpen, setDeleteOpen] = useState(false);
-  // a post made without lists has no list pages to link to, and can be deleted whole
-  const postOwn = post.lists.every((list) => list.postOnly);
+  const followed = post.lists.filter((list) => !list.postOnly).length;
   const { changed, time } = postTime(post);
   const when = relativeTime(new Date(time).getTime(), now);
   const details = [
     post.kind === "sell" ? m.trade_post_option_market() : null,
     post.alsoPay ? m.trade_post_option_also_pay() : null,
-    // a post made from shelf lists follows them; a post-only side was copied once
-    postOwn ? null : m.trade_post_follows_lists(),
+    followed === 0 ? null : m.trade_post_follows_lists(),
     changed ? m.trade_updated_at({ time: when }) : null,
     post.listed ? null : m.trade_post_idle_hint(),
     closedLine(
@@ -356,17 +354,19 @@ function MyPostRow({
             <ArrowFatLineDownIcon />
             {m.trade_take_off()}
           </MenuItem>
-          {postOwn ? (
-            <MenuItem variant="destructive" onClick={() => setDeleteOpen(true)}>
-              <TrashIcon />
-              {m.trade_delete_post()}
-            </MenuItem>
-          ) : null}
+          <MenuItem variant="destructive" onClick={() => setDeleteOpen(true)}>
+            <TrashIcon />
+            {m.trade_delete_post()}
+          </MenuItem>
         </MenuPopup>
       </Menu>
-      {postOwn ? (
-        <DeletePostDialog slug={post.slug} open={deleteOpen} onOpenChange={setDeleteOpen} />
-      ) : null}
+      <DeletePostDialog
+        slug={post.slug}
+        sides={post.lists.length}
+        followed={followed}
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+      />
     </li>
   );
 }
@@ -379,8 +379,9 @@ function closedLine(openToOffers: boolean | null, hasWant: boolean) {
   return rule === "open" ? null : offerRuleText(rule);
 }
 
-/** What a side of a post not on Trade holds: "Has 3", "Wants 2 · Rules 1". */
+/** What a side of a post not on Trade holds: "Has 3", "Wants 2 · Rules 1", or the list it follows. */
 function sideText(side: NotPosted["sides"][number]) {
+  if (side.follows) return m.trade_composer_follows({ list: side.listName ?? "" });
   const count = formatCount(side.count);
   if (side.role === "have") return m.trade_my_posts_side_have({ count });
   if (side.role === "sale") return m.trade_my_posts_side_sale({ count });
@@ -392,7 +393,7 @@ function sideText(side: NotPosted["sides"][number]) {
     .join(" · ");
 }
 
-/** Drafts, and new posts taken off Trade, under Your posts: each continues in the composer. */
+/** Drafts, and every post taken off Trade, under Your posts: each continues in the composer. */
 function NotOnTrade({ items }: { items: NotPosted[] }) {
   if (items.length === 0) return null;
   return (
@@ -454,7 +455,13 @@ function NotPostedRow({ item }: { item: NotPosted }) {
           <TrashIcon />
         </Button>
       </div>
-      <DeletePostDialog slug={slug} open={deleteOpen} onOpenChange={setDeleteOpen} />
+      <DeletePostDialog
+        slug={slug}
+        sides={item.sides.length}
+        followed={item.sides.filter((side) => side.follows).length}
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+      />
     </li>
   );
 }

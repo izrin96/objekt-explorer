@@ -19,13 +19,13 @@ const DETAIL: Record<Exclude<DetailPart, "partner">, () => string> = {
 
 const HINT: Record<LineHint, () => string> = {
   needs_profile: m.trade_line_needs_profile,
-  copy: m.trade_line_copy_hint,
+  follow: m.trade_line_follow_hint,
 };
 
 /**
  * A have, want or sale list's place on Trade in its edit form: the post holding it, or that it is
- * off Trade. Edit post opens the composer on the post; a list in no post has no button, since
- * a post is made in the composer and takes a list by copy.
+ * off Trade. Edit post opens the composer on the post; Post this list, on a list in no post that
+ * can go on Trade, opens a new post following it (its pair partner too).
  */
 export function TradeLine({
   slug,
@@ -80,7 +80,7 @@ export function TradeLine({
             </span>
           ) : null}
         </span>
-        {line.state === "in_post" ? (
+        {line.state === "needs_profile" ? null : (
           <Button
             type="button"
             size="sm"
@@ -90,9 +90,9 @@ export function TradeLine({
             disabled={saveFirst}
             onClick={onCompose}
           >
-            {m.trade_composer_edit_title()}
+            {line.state === "in_post" ? m.trade_composer_edit_title() : m.trade_line_post_this()}
           </Button>
-        ) : null}
+        )}
       </div>
     </section>
   );

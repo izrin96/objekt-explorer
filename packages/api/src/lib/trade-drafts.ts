@@ -2,10 +2,13 @@ import type { PostKind } from "../schemas/trade-post";
 
 type Role = "have" | "sale" | "want";
 
-/** One post-only list of the viewer's, with the row it is in, if any. */
+/** One list of the viewer's, post-only in no row or in a row off Trade, with that row, if any. */
 export type DraftRow = {
   id: number;
   slug: string;
+  /** the list's own name: a shelf list's, or a post-only list's label */
+  listName: string;
+  postOnly: boolean;
   listType: Role;
   matchHave: boolean;
   matchSale: boolean;
@@ -21,8 +24,6 @@ export type DraftRow = {
   /** the row's Want item "Open to other offers"; null in no row */
   openToOffers: boolean | null;
   onTrade: boolean;
-  /** every list of this list's row is post-only; true for a list in no row */
-  allPostOnly: boolean;
 };
 
 export type NotPosted = {
@@ -41,7 +42,16 @@ export type NotPosted = {
     alsoPay: boolean;
     alsoSwap: boolean;
   };
-  sides: { role: Role; slug: string; count: number; rules: number }[];
+  sides: {
+    role: Role;
+    slug: string;
+    count: number;
+    rules: number;
+    /** a shelf list the side follows */
+    follows: boolean;
+    /** the followed list's name, null for a side of the post's own */
+    listName: string | null;
+  }[];
   updatedAt: string;
 };
 
@@ -73,11 +83,13 @@ function itemOf(
       alsoPay: kind !== "buy" && Boolean(want?.matchSale),
       alsoSwap: kind === "sell" && (want !== null || Boolean(sale?.takesSwaps)),
     },
-    sides: ordered.map(({ listType, slug, count, rules }) => ({
+    sides: ordered.map(({ listType, slug, count, rules, postOnly, listName }) => ({
       role: listType,
       slug,
       count,
       rules,
+      follows: !postOnly,
+      listName: postOnly ? null : listName,
     })),
     updatedAt: newest.updatedAt,
   };
@@ -122,15 +134,15 @@ export function draftItemIds(group: Member[], slug: string): number[] {
 }
 
 /**
- * Drafts (post-only lists in no row, grouped by `created_at`) and new posts taken off Trade, for
- * Your posts. A side added to a posted post and abandoned is a group of its own. A group holding
+ * Drafts (post-only lists in no row, grouped by `created_at`) and every post taken off Trade,
+ * whatever its sides hold, for Your posts. A side added to a posted post and abandoned is a group of its own. A group holding
  * two lists of one role splits, so a draft has at most one list per role (design.md 6b).
  */
 export function notPostedOf(rows: DraftRow[]): NotPosted[] {
   const items: NotPosted[] = [];
 
   const drafts = Map.groupBy(
-    rows.filter((row) => row.postId === null),
+    rows.filter((row) => row.postId === null && row.postOnly),
     (row) => row.createdAt,
   );
   for (const group of drafts.values()) {
@@ -142,7 +154,7 @@ export function notPostedOf(rows: DraftRow[]): NotPosted[] {
     (row) => row.postId,
   );
   for (const group of posts.values()) {
-    if (group.some((row) => row.onTrade || !row.allPostOnly)) continue;
+    if (group.some((row) => row.onTrade)) continue;
     const { number, name, openToOffers } = group[0]!;
     items.push(itemOf(group, number === null ? null : { number, name, openToOffers }));
   }

@@ -13,16 +13,21 @@ import { m } from "@/paraglide/messages";
 import { useDeletePost } from "./actions";
 
 /**
- * Delete post for a post made without lists, or a draft: any of its lists' slugs names it. It
- * deletes the post's objekts and rules too, so it asks first.
+ * Delete post for any post, or a draft: any of its lists' slugs names it. It deletes the post's
+ * own objekts and rules and keeps the lists it follows, so it asks first, saying which.
  */
 export function DeletePostDialog({
   slug,
+  sides,
+  followed,
   open,
   onOpenChange,
   onDeleted,
 }: {
   slug: string;
+  /** how many sides the post has, and how many of them follow a list */
+  sides: number;
+  followed: number;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** after the post is gone; the dialog closes itself */
@@ -34,7 +39,13 @@ export function DeletePostDialog({
       <AlertDialogPopup>
         <AlertDialogHeader>
           <AlertDialogTitle>{m.trade_delete_post_title()}</AlertDialogTitle>
-          <AlertDialogDescription>{m.trade_delete_post_desc()}</AlertDialogDescription>
+          <AlertDialogDescription>
+            {followed === 0
+              ? m.trade_delete_post_desc()
+              : followed >= sides
+                ? m.trade_delete_post_desc_lists_only()
+                : m.trade_delete_post_desc_follows()}
+          </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogClose render={<Button variant="outline" />}>

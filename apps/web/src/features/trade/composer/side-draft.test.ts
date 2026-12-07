@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { EMPTY_SIDE, sideProfile, startBlock, startSideInput } from "./side-draft";
+import { EMPTY_SIDE, sideProfile, startBlock, startSideInput, withSlugOf } from "./side-draft";
 
 const PROFILES = [{ address: "0xaaa" }, { address: "0xbbb" }];
 
@@ -78,5 +78,37 @@ describe("startSideInput", () => {
     });
     expect(want(true, "swap").openTo).toBe("both");
     expect(want(false, "buy").openTo).toBe("buying");
+  });
+});
+
+describe("withSlugOf", () => {
+  const lists = [
+    { slug: "spares", postOnly: false },
+    { slug: "own-want", postOnly: true },
+    { slug: "own-sale", postOnly: true },
+  ];
+  const picks = (over: Partial<Record<"have" | "sale" | "want", string | null>>) => ({
+    have: null,
+    sale: null,
+    want: null,
+    ...over,
+  });
+
+  test("a followed Has and an own Wants give Wants' slug", () => {
+    expect(withSlugOf(picks({ have: "spares", want: "own-want" }), lists, null)).toBe("own-want");
+  });
+
+  test("the first own side in the order have, sale, want", () => {
+    expect(withSlugOf(picks({ sale: "own-sale", want: "own-want" }), lists, null)).toBe("own-sale");
+  });
+
+  test("only followed sides give Edit post's anchor when it is post-only, else none", () => {
+    const withAnchor = [...lists, { slug: "anchor", postOnly: true }];
+    expect(withSlugOf(picks({ have: "spares" }), withAnchor, "anchor")).toBe("anchor");
+    // an all-followed post's anchor is a shelf list, which must never group a draft
+    expect(withSlugOf(picks({ have: "spares" }), lists, "spares")).toBeUndefined();
+    expect(withSlugOf(picks({ have: "spares" }), lists, "unknown")).toBeUndefined();
+    expect(withSlugOf(picks({ have: "spares" }), lists, null)).toBeUndefined();
+    expect(withSlugOf(picks({}), lists, null)).toBeUndefined();
   });
 });

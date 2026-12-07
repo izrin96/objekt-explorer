@@ -158,6 +158,21 @@ describe("startedDrops", () => {
     const prev = choice();
     expect(startedDrops(prev, choiceForKind(prev, "sell"))).toEqual([]);
   });
+
+  test("following a list in place of a side drops that side's list", () => {
+    const prev = choice({ have: "own-have", want: "w2" });
+    expect(startedDrops(prev, { ...prev, have: "spares" })).toEqual(["have"]);
+  });
+
+  test("following another list in place of a followed one drops it", () => {
+    const prev = choice({ have: "spares" });
+    expect(startedDrops(prev, { ...prev, have: "spares-2" })).toEqual(["have"]);
+  });
+
+  test("an unchanged slot drops nothing", () => {
+    const prev = choice({ have: "spares", want: "w2" });
+    expect(startedDrops(prev, { ...prev, alsoPay: true })).toEqual([]);
+  });
 });
 
 describe("withAlsoSwap", () => {

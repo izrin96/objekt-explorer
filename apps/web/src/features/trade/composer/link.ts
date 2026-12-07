@@ -52,9 +52,9 @@ export function composerSearch(start: ComposerStart, from?: string): ComposerSea
 }
 
 /**
- * The start the page opens on. A slug counts only for a post-only list of the viewer's of that
- * type, or a list of the post `edit` names (one of their posts); an `edit` link without picks
- * opens on that post as it stands. A shelf list named by an older Post it link is dropped.
+ * The start the page opens on. A slug counts for any list of the viewer's of that side's type,
+ * shelf or post-only, which `planPost` and Follow a list… still judge; an `edit` link without picks
+ * opens on that post as it stands. A shelf list named by an older Post it link opens followed.
  */
 export function resolveStart(search: ComposerSearch, lists: PlanList[]): ComposerStart {
   const edit =
@@ -63,15 +63,8 @@ export function resolveStart(search: ComposerSearch, lists: PlanList[]): Compose
       : null;
   const edited = edit === null ? null : startForPost(lists, edit);
   if (edited !== null && search.kind === undefined) return edited;
-  const inEdited = [edited?.have, edited?.want, edited?.sale];
   const own = (slug: string | undefined, type: PlanList["listType"]) =>
-    slug !== undefined &&
-    lists.some(
-      (list) =>
-        list.slug === slug &&
-        list.listType === type &&
-        (list.postOnly === true || inEdited.includes(slug)),
-    )
+    slug !== undefined && lists.some((list) => list.slug === slug && list.listType === type)
       ? slug
       : null;
   return {

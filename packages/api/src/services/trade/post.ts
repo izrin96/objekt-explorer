@@ -25,6 +25,7 @@ const REFUSAL_MESSAGE: Record<TradePostRefusal, string> = {
   trade_post_needs_profile: "Have and sale lists need a Cosmo profile to go on Trade",
   trade_post_wrong_type: "That list can't be used for this kind of post",
   trade_post_empty: "Pick a list for this post",
+  // kept for open tabs; no longer thrown
   trade_post_not_post_only: "Delete post is for posts made without lists",
 };
 
@@ -76,8 +77,14 @@ export async function savePost(
     const dropped = plan.off.filter((id) => postOnly.has(id));
 
     const row = plan.replaced === null ? null : postRowOf(locked.current.rows, plan.replaced);
+    const edited = locked.current.rows.find((entry) => entry.id === row);
+    // a shelf list the edited post stops following goes back to the shelf with no row of its own
+    const freed = plan.off.filter(
+      (id) => !postOnly.has(id) && (edited?.leadListId === id || edited?.wantListId === id),
+    );
     const relinked = await writePosts(tx, userId, locked, {
       removed: dropped,
+      freed,
       pair: plan.link,
       unpair: plan.unlink,
       post: row === null ? null : { row, lead: plan.lead },
@@ -207,31 +214,40 @@ export async function takeDownPost(userId: string, slug: string) {
 }
 
 /**
- * Deletes a post made without lists: every list of its row, or, for a draft, the post-only lists
- * of the item named (a draft group's lists of its `created_at` in no row, less the ones another
- * item shows). Takes the locks `deleteList` does: the lists, the rows, the hides, then the delete.
+ * Deletes any post, named by any of its lists: its row ends (`PostChange.ended`), its post-only
+ * lists are deleted, and the lists it follows stay the owner's, off Trade and unpaired. A post-only
+ * list in no row names its draft item instead (a draft group's lists of its `created_at` in no
+ * row, less the ones another item shows); a shelf list in no row is NOT_FOUND. Takes the locks
+ * `deleteList` does: the lists, the rows, the hides, then the delete. `trade_post_not_post_only`
+ * stays in the refusals for open tabs, never thrown.
  */
 export async function deletePost(userId: string, slug: string) {
   const relinked = await db.transaction(async (tx) => {
     const locked = await lockPosts(tx, userId);
     const list = locked.lists.find((entry) => entry.slug === slug);
-    if (!list?.postOnly) throw new ORPCError("NOT_FOUND");
+    if (!list) throw new ORPCError("NOT_FOUND");
 
     const rowId = postRowOf(locked.current.rows, list.id);
     const row = locked.current.rows.find((entry) => entry.id === rowId);
-    let ids: number[];
     if (row) {
-      ids = [row.leadListId, ...(row.wantListId === null ? [] : [row.wantListId])];
-      const kept = new Map(locked.lists.map((entry) => [entry.id, entry]));
-      if (ids.some((id) => !kept.get(id)?.postOnly)) {
-        refuse("BAD_REQUEST", "trade_post_not_post_only", REFUSAL_MESSAGE.trade_post_not_post_only);
-      }
-    } else {
-      const group = await draftGroupOf(tx, userId, list.id);
-      ids = draftItemIds(group, slug);
-      if (ids.length === 0) throw new ORPCError("NOT_FOUND");
+      const byId = new Map(locked.lists.map((entry) => [entry.id, entry]));
+      const ids = [row.leadListId, ...(row.wantListId === null ? [] : [row.wantListId])];
+      const own = ids.filter((id) => byId.get(id)?.postOnly);
+      const followed = ids.filter((id) => !byId.get(id)?.postOnly);
+      const unpaired = await writePosts(tx, userId, locked, {
+        removed: own,
+        ended: row.id,
+        sides: followed.map((id) => ({ listId: id, on: false })),
+      });
+      if (own.length > 0) await tx.delete(lists).where(inArray(lists.id, own));
+      // a followed list left Trade, which `touchList` must see even with its pairing unchanged
+      return [...new Set([...unpaired, ...followed])].filter((id) => !own.includes(id));
     }
 
+    if (!list.postOnly) throw new ORPCError("NOT_FOUND");
+    const group = await draftGroupOf(tx, userId, list.id);
+    const ids = draftItemIds(group, slug);
+    if (ids.length === 0) throw new ORPCError("NOT_FOUND");
     const unpaired = await writePosts(tx, userId, locked, { removed: ids });
     await tx.delete(lists).where(inArray(lists.id, ids));
     return unpaired;

@@ -71,3 +71,19 @@ export function startSideInput(
     with: withSlug,
   };
 }
+
+/**
+ * The `with` of `trade.startSide`: the first of the post's own sides (have, sale, want), else Edit
+ * post's anchor, else none. A followed list never names it, or two tabs following one list would
+ * share one draft group and so one list per role.
+ */
+export function withSlugOf(
+  choice: { have: string | null; sale: string | null; want: string | null },
+  lists: readonly { slug: string; postOnly?: boolean }[],
+  replaces: string | null,
+): string | undefined {
+  const isOwn = (slug: string | null) =>
+    slug !== null && lists.some((list) => list.slug === slug && list.postOnly === true);
+  const own = [choice.have, choice.sale, choice.want].find(isOwn);
+  return own ?? (isOwn(replaces) ? (replaces ?? undefined) : undefined);
+}

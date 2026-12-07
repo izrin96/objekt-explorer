@@ -65,13 +65,15 @@ type RowWrites = Omit<PostRowOps, "moves">;
  * hides to the surviving row that now holds its old lead (`moves`), and keeps them otherwise.
  *
  * `post` names an edited post (Edit post): its row goes to `post.lead`, so the post keeps its id
- * and its hides, and the list the row led gets a row of its own, as any lead keeps one.
+ * and its hides, and the list the row led gets a row of its own, as any lead keeps one, unless it
+ * is in `freed`: a list the write takes out of its post, which keeps no row it led.
  */
 export function planPostRows(
   rows: readonly PostRow[],
   lists: readonly RowList[],
   live?: ReadonlySet<number>,
   post?: { row: PostId; lead?: number } | null,
+  freed?: ReadonlySet<number>,
 ): PostRowOps {
   const byId = new Map(lists.map((list) => [list.id, list]));
   const ops: RowWrites = { deletes: [], updates: [], inserts: [] };
@@ -97,7 +99,9 @@ export function planPostRows(
 
   // Edit post: the edited row goes to the post's lead after the save, so the post keeps its id;
   // the list it led keeps a row of its own, as any lead does
-  const ledBefore = new Set(rows.map((row) => row.leadListId));
+  const ledBefore = new Set(
+    rows.map((row) => row.leadListId).filter((id) => freed?.has(id) !== true),
+  );
   const edited = post?.lead === undefined ? undefined : rows.find((row) => row.id === post.row);
   const handed =
     edited !== undefined &&
@@ -314,6 +318,16 @@ export type PostChange = PairChange & {
   created?: TradeListState | null;
   /** lists the write is about to delete; the plan takes them out of the rows itself */
   removed?: readonly number[];
+  /**
+   * a row the write ends (Delete post): it is deleted with its hides, and its lists that are not
+   * `removed` stay off Trade with no partner and no row
+   */
+  ended?: PostId;
+  /**
+   * lists the write takes out of their post (Edit post dropping a followed list): off Trade, no
+   * partner, and no row of their own, where a lead would otherwise keep one
+   */
+  freed?: readonly number[];
 };
 
 /** A list's `discoverable`, as its rows give it. */
@@ -353,8 +367,9 @@ export function componentOf(rows: readonly PostRow[], write: PostChange): PostId
   const byId = new Map(rows.map((row) => [row.id as number, row]));
   const components: PostId[][] = [];
 
-  if (write.post || named.length > 0) {
+  if (write.post || write.ended !== undefined || named.length > 0) {
     const main = new Set<PostId>();
+    if (write.ended !== undefined && byId.has(write.ended)) main.add(write.ended);
     if (!write.newPost) {
       const edited = write.post ? byId.get(write.post.row) : undefined;
       if (edited) main.add(edited.id);
@@ -523,7 +538,7 @@ export function planPostChange(
     ...(write.unpair ?? []),
     ...(write.sides ?? []).map((side) => side.listId),
   ];
-  const hasMain = Boolean(write.post) || named.length > 0;
+  const hasMain = Boolean(write.post) || write.ended !== undefined || named.length > 0;
 
   const ops: PostChangeOps = {
     deletes: [],
@@ -555,9 +570,20 @@ export function planPostChange(
     if (main) for (const id of named) members.add(id);
     for (const id of removed) members.delete(id);
 
+    // the ended row is planned as if it never was, so its lists lead nothing (`ledBefore`) and no
+    // hide moves from it; the `post_id` cascade takes its hides
+    const ended = main ? rows.find((row) => row.id === write.ended) : undefined;
+    const freed = new Set(
+      [
+        ...(ended ? [ended.leadListId, ended.wantListId ?? []].flat() : []),
+        ...(main ? (write.freed ?? []) : []),
+      ].filter((id) => !removed.has(id)),
+    );
+    const planRows = ended ? rows.filter((row) => row !== ended) : rows;
+
     // a deleted lead takes its row, a deleted want list leaves it; `planPostRows` starts from the
     // rows as they are, so it can keep the id of a row whose lead goes and whose want list then leads
-    const kept = rows.flatMap((row) =>
+    const kept = planRows.flatMap((row) =>
       removed.has(row.leadListId)
         ? []
         : [
@@ -568,6 +594,7 @@ export function planPostChange(
     );
     const was = partnersOf(rows);
     const partners = main ? applyPairing(partnersOf(kept), write) : partnersOf(kept);
+    for (const id of freed) unpair(partners, id);
 
     // by id, the order the identity column numbers a multi-row insert in
     const lists = [...members]
@@ -575,11 +602,12 @@ export function planPostChange(
       .map((id) => ({
         id,
         listType: stored.get(id)!.listType,
-        discoverable: intents.get(id)?.on ?? sideOn(id),
+        discoverable: freed.has(id) ? false : (intents.get(id)?.on ?? sideOn(id)),
         linkedListId: partners.get(id) ?? null,
       }));
-    const live = new Set([...members].filter(sideOn));
-    const planned = planPostRows(rows, lists, live, main ? write.post : null);
+    const live = new Set([...members].filter((id) => !freed.has(id) && sideOn(id)));
+    const planned = planPostRows(planRows, lists, live, main ? write.post : null, freed);
+    if (ended) planned.deletes.push(ended.id);
 
     const ctx: StateContext = {
       lists: stored,

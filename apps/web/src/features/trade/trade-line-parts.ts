@@ -8,7 +8,7 @@ export type DetailPart =
   | "also_pay"
   | "buying_only"
   | "market";
-export type LineHint = "needs_profile" | "copy";
+export type LineHint = "needs_profile" | "follow";
 
 /**
  * The detail line of a list in a post. Open to and Market are the sale list's own, so a want list
@@ -30,9 +30,9 @@ export function lineDetail(
 }
 
 /**
- * The hint of a list in no post: it has no Post it of its own, since a post is made in the
- * composer, so it says to copy the list into one.
+ * The hint of a list in no post: one that can go on Trade offers Post this list, which follows
+ * it; an unbound one says why it can't.
  */
 export function lineHint(line: Exclude<TradeLine, { state: "in_post" }>): LineHint {
-  return line.state === "needs_profile" ? "needs_profile" : "copy";
+  return line.state === "needs_profile" ? "needs_profile" : "follow";
 }

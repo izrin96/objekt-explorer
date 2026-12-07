@@ -37,7 +37,7 @@ function SideHeading({ role, id }: { role: Slot; id: string }) {
 }
 
 /**
- * One side's settings in the composer's column. A side of an existing post shows its list's name;
+ * One side's settings in the composer's column. A side that follows a list says which;
  * a side of a new post shows its settings: held in page state until the side starts, then saved
  * to the list as they change.
  */
@@ -60,7 +60,7 @@ export function SideSettings({
     return (
       <section aria-labelledby={id} className="flex min-w-0 flex-col gap-1.5">
         <SideHeading role={role} id={id} />
-        <p className="text-sm break-words">{list.name}</p>
+        <p className="text-sm break-words">{m.trade_composer_follows({ list: list.name })}</p>
       </section>
     );
   }

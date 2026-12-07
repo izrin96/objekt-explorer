@@ -42,10 +42,13 @@ export function choiceForKind(prev: Choice, kind: PostKind): Choice {
   };
 }
 
-/** The roles whose list `next` drops from `prev`: the sides a change throws away. */
+/**
+ * The roles whose list `next` drops from `prev`: the sides a change throws away, emptied or
+ * replaced by another list (Follow a list… over a side).
+ */
 export function startedDrops(prev: Choice, next: Choice): Slot[] {
   return (["have", "want", "sale"] as const).filter(
-    (slot) => prev[slot] !== null && next[slot] === null,
+    (slot) => prev[slot] !== null && next[slot] !== prev[slot],
   );
 }
 

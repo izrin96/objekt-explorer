@@ -1,18 +1,21 @@
 import {
   CheckSquareIcon,
   CopyIcon,
+  LinkBreakIcon,
+  LinkIcon,
   PencilSimpleIcon,
   PlusIcon,
   WarningIcon,
 } from "@phosphor-icons/react";
 import type { PlanList } from "@repo/api/schemas/trade-post";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useId, useRef, useState } from "react";
 
 import { MoreCount } from "@/components/shared/more-count";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetPopup } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { toastManager } from "@/components/ui/toast";
 import { EditListDialog } from "@/features/list/edit-list-dialog";
 import { LIST_TYPE_LABEL, LIST_TYPE_TONE } from "@/features/list/list-type-labels";
 import { listEntriesOptions, listFindOptions } from "@/features/list/queries";
@@ -27,7 +30,7 @@ import { TONE_INK } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
-import { useStartSide } from "../actions";
+import { useCopyInto, useStartSide } from "../actions";
 import type { PostInput } from "../composer-choice";
 import { LoadError } from "../load-error";
 import { matchLines, previewTags } from "../post-kind-text";
@@ -36,11 +39,14 @@ import { TILE } from "../thumb-grid";
 import { AddObjektsSheet } from "./add-objekts";
 import { AllObjektsSheet } from "./all-objekts";
 import { CopyIntoDialog } from "./copy-into-dialog";
+import type { FollowChoice } from "./follow-choices";
+import { FollowListDialog } from "./follow-list-dialog";
 import { OfferRuleItem } from "./offer-rule-item";
 import { EntryThumb, ListRatioControl, SideAddToList } from "./preview-entries";
 import { PreviewRules, type Rule, RuleObjektsSheet } from "./preview-rules";
 import { type PreviewSide, previewSides } from "./preview-sides";
-import type { StartBlock } from "./side-draft";
+import type { SideDraft, StartBlock } from "./side-draft";
+import { StopFollowDialog } from "./stop-follow-dialog";
 import { useSideDialogs } from "./use-side-dialogs";
 
 /** thumbnails before "+N", which opens the rest in the side sheet; the Add objekts tile comes first */
@@ -70,10 +76,25 @@ type SheetView =
 export type SideStart = {
   /** why the side can't start yet, or null */
   block: (role: PreviewSide["role"]) => StartBlock | null;
-  /** `trade.startSide`'s input for the side, with the draft its list joins */
-  input: (role: PreviewSide["role"]) => Parameters<ReturnType<typeof useStartSide>["mutate"]>[0];
+  /** `trade.startSide`'s input for the side, with the draft its list joins; `settings` replace the page's */
+  input: (
+    role: PreviewSide["role"],
+    settings?: Partial<SideDraft>,
+  ) => Parameters<ReturnType<typeof useStartSide>["mutate"]>[0];
   /** the side now has this list */
   onStarted: (role: PreviewSide["role"], slug: string) => void;
+};
+
+/** Follow a list… and Stop following: the page owns the picks, so it applies them. */
+export type FollowState = {
+  /** what Follow a list… offers on a side; none hides it */
+  choices: (role: PreviewSide["role"]) => FollowChoice[];
+  /** another post's title, by its anchor slug */
+  titleOf: (anchor: string) => string;
+  /** the side follows this list, through the page's `change`, so an own side asks first */
+  onFollow: (role: PreviewSide["role"], slug: string) => void;
+  /** Stop following, Start empty */
+  onStartEmpty: (role: PreviewSide["role"]) => void;
 };
 
 /** The Want item "Open to other offers": page state the page sends with Post. */
@@ -88,6 +109,7 @@ export function ComposerPreview({
   request,
   lists,
   start,
+  follow,
   offerRule,
   className,
 }: {
@@ -95,12 +117,15 @@ export function ComposerPreview({
   request: PostInput | null;
   lists: PlanList[];
   start: SideStart;
+  follow: FollowState;
   offerRule: OfferRuleState;
   className?: string;
 }) {
   const id = useId();
+  const queryClient = useQueryClient();
   // one for the page: two first sides started together would each make a draft of their own
   const starter = useStartSide();
+  const copy = useCopyInto();
   // the view outlives a close, so the sheet keeps its content while it animates out
   const [sheet, setSheet] = useState<(SheetView & { session: number }) | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -134,6 +159,64 @@ export function ComposerPreview({
   const openCopyInto = (slug: string, from: HTMLElement | null) => {
     copyOpener.current = from;
     setCopyInto({ slug, open: true });
+  };
+  // a side's first button, the Add tile first: what Follow and Stop following leave focus on when
+  // the button that opened them is gone with the side it sat in
+  const sideFocus = (role: PreviewSide["role"]) => {
+    const side = section.current?.querySelector<HTMLElement>(`[data-side="${role}"]`);
+    return (
+      side?.querySelector<HTMLElement>("[data-add-tile]") ??
+      side?.querySelector<HTMLElement>("button:not(:disabled)") ??
+      null
+    );
+  };
+  const [following, setFollowing] = useState<{
+    role: PreviewSide["role"];
+    current: string | null;
+    open: boolean;
+  } | null>(null);
+  const followOpener = useRef<HTMLElement | null>(null);
+  const openFollow = (role: PreviewSide["role"], current: string | null, from: HTMLElement) => {
+    followOpener.current = from;
+    setFollowing({ role, current, open: true });
+  };
+  const [stopping, setStopping] = useState<{
+    role: PreviewSide["role"];
+    slug: string;
+    name: string;
+    open: boolean;
+  } | null>(null);
+  const stopOpener = useRef<HTMLElement | null>(null);
+  const keepCopy = () => {
+    if (!stopping) return;
+    const { role, slug: followed } = stopping;
+    const close = () => setStopping((prev) => prev && { ...prev, open: false });
+    // the copy takes the followed list's own profile and settings, so it holds what the list does
+    void queryClient.fetchQuery(listFindOptions(followed, true)).then(
+      (stored) =>
+        starter.mutate(
+          start.input(role, {
+            profileAddress: stored.profileAddress,
+            currency: stored.currency ?? "",
+            hideSerial: stored.hideSerial,
+            removeOnReceive: stored.removeOnReceive,
+          }),
+          {
+            onSuccess: ({ slug }) =>
+              copy.mutate(
+                { slug, sourceSlug: followed },
+                {
+                  // a failed copy still leaves the side its own, empty list, never a stray draft
+                  onSettled: () => {
+                    start.onStarted(role, slug);
+                    close();
+                  },
+                },
+              ),
+          },
+        ),
+      () => toastManager.add({ type: "error", title: m.common_error_loading_data() }),
+    );
   };
   const openSheet = (view: SheetView, from?: HTMLElement | null) => {
     opener.current =
@@ -203,6 +286,11 @@ export function ComposerPreview({
                 offerRule={side.role === "want" ? offerRule : null}
                 onOpenSheet={openSheet}
                 onCopyInto={openCopyInto}
+                onFollow={
+                  follow.choices(side.role).length > 0
+                    ? (from) => openFollow(side.role, null, from)
+                    : null
+                }
               />
             ) : (
               <PickedSide
@@ -213,6 +301,15 @@ export function ComposerPreview({
                 offerRule={side.role === "want" ? offerRule : null}
                 onOpenSheet={openSheet}
                 onCopyInto={openCopyInto}
+                onFollow={
+                  follow.choices(side.role).length > 0
+                    ? (from) => openFollow(side.role, side.slug, from)
+                    : null
+                }
+                onStopFollow={(slug, name, from) => {
+                  stopOpener.current = from;
+                  setStopping({ role: side.role, slug, name, open: true });
+                }}
               />
             ),
           )}
@@ -224,6 +321,43 @@ export function ComposerPreview({
         open={copyInto.open}
         onOpenChange={(open) => setCopyInto((prev) => ({ ...prev, open }))}
         finalFocus={copyFinalFocus}
+      />
+      <FollowListDialog
+        key={following ? `${following.role}:${following.current ?? ""}` : "none"}
+        choices={following ? follow.choices(following.role) : []}
+        current={following?.current ?? null}
+        titleOf={follow.titleOf}
+        open={following?.open ?? false}
+        onOpenChange={(open) => setFollowing((prev) => prev && { ...prev, open })}
+        onFollow={(slug) => {
+          if (following) follow.onFollow(following.role, slug);
+        }}
+        finalFocus={() =>
+          followOpener.current?.isConnected
+            ? followOpener.current
+            : following
+              ? sideFocus(following.role)
+              : null
+        }
+      />
+      <StopFollowDialog
+        listName={stopping?.name ?? ""}
+        open={stopping?.open ?? false}
+        onOpenChange={(open) => setStopping((prev) => prev && { ...prev, open })}
+        pending={starter.isPending || copy.isPending}
+        onKeepCopy={keepCopy}
+        onStartEmpty={() => {
+          if (!stopping) return;
+          follow.onStartEmpty(stopping.role);
+          setStopping({ ...stopping, open: false });
+        }}
+        finalFocus={() =>
+          stopOpener.current?.isConnected
+            ? stopOpener.current
+            : stopping
+              ? sideFocus(stopping.role)
+              : null
+        }
       />
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
         <SheetPopup
@@ -308,6 +442,7 @@ function UnstartedSide({
   offerRule,
   onOpenSheet,
   onCopyInto,
+  onFollow,
 }: {
   side: PreviewSide;
   start: SideStart;
@@ -316,6 +451,8 @@ function UnstartedSide({
   offerRule: OfferRuleState | null;
   onOpenSheet: (view: SheetView, from?: HTMLElement | null) => void;
   onCopyInto: (slug: string, from: HTMLElement | null) => void;
+  /** Follow a list…, null while the viewer has no list of the side's type */
+  onFollow: ((from: HTMLElement) => void) | null;
 }) {
   const { role, ratio } = side;
   const id = useId();
@@ -341,7 +478,10 @@ function UnstartedSide({
   const busy = starter.isPending;
 
   return (
-    <div className="flex min-w-0 flex-col gap-2.5 rounded-lg border border-dashed p-3">
+    <div
+      data-side={role}
+      className="flex min-w-0 flex-col gap-2.5 rounded-lg border border-dashed p-3"
+    >
       <SideHeading role={role} />
       <div className="flex flex-wrap gap-2">
         <Button
@@ -394,6 +534,17 @@ function UnstartedSide({
             {m.rule_add()}
           </Button>
         ) : null}
+        {onFollow ? (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={busy}
+            onClick={(event) => onFollow(event.currentTarget)}
+          >
+            <LinkIcon />
+            {m.trade_composer_follow()}
+          </Button>
+        ) : null}
       </div>
       {block ? (
         <p id={`${id}-reason`} className="text-muted-foreground text-xs text-pretty">
@@ -414,6 +565,8 @@ function PickedSide({
   offerRule,
   onOpenSheet,
   onCopyInto,
+  onFollow,
+  onStopFollow,
 }: {
   side: PreviewSide & { slug: string };
   /** the list's name, or for a post-only list the side's role */
@@ -424,6 +577,10 @@ function PickedSide({
   offerRule: OfferRuleState | null;
   onOpenSheet: (view: SheetView, from?: HTMLElement | null) => void;
   onCopyInto: (slug: string, from: HTMLElement | null) => void;
+  /** Follow a list…, here following another list or in place of the side's own */
+  onFollow: ((from: HTMLElement) => void) | null;
+  /** on a followed side: Stop following */
+  onStopFollow: (slug: string, name: string, from: HTMLElement) => void;
 }) {
   const hasShelf = useShelfLists().length > 0;
   const { slug, role, ratio } = side;
@@ -450,7 +607,7 @@ function PickedSide({
 
   return (
     <SideAddToList stored={stored}>
-      <div className="flex min-w-0 flex-col gap-2.5">
+      <div data-side={role} className="flex min-w-0 flex-col gap-2.5">
         <div className="flex min-w-0 flex-col gap-1.5">
           <div className="flex min-w-0 items-center gap-1">
             <SideHeading role={role}>
@@ -483,6 +640,30 @@ function PickedSide({
                 <PencilSimpleIcon />
               </Button>
             )}
+            {postOnly ? null : (
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                className="shrink-0"
+                aria-label={m.trade_composer_stop_follow()}
+                title={m.trade_composer_stop_follow()}
+                onClick={(event) => onStopFollow(slug, name, event.currentTarget)}
+              >
+                <LinkBreakIcon />
+              </Button>
+            )}
+            {onFollow ? (
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                className="shrink-0"
+                aria-label={m.trade_composer_follow()}
+                title={m.trade_composer_follow()}
+                onClick={(event) => onFollow(event.currentTarget)}
+              >
+                <LinkIcon />
+              </Button>
+            ) : null}
             {hasShelf ? (
               <Button
                 variant="ghost"

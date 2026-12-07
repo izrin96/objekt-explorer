@@ -36,6 +36,7 @@ export function ComposerSettings({
   name,
   onName,
   description,
+  descriptionFrom,
   onDescription,
   className,
 }: {
@@ -50,8 +51,10 @@ export function ComposerSettings({
   onDraft: (role: Slot, patch: Partial<SideDraft>) => void;
   name: string;
   onName: (text: string) => void;
-  /** null where the post has none to edit: an existing post keeps its lists' own */
+  /** null while the post's lead side follows a list, whose description the post shows */
   description: string | null;
+  /** that list's name, for the note in the field's place */
+  descriptionFrom: string | null;
   onDescription: (text: string) => void;
   className?: string;
 }) {
@@ -132,8 +135,12 @@ export function ComposerSettings({
         side("want")
       ) : null}
       {plan?.ok && request ? <UnpairedNote lists={lists} plan={plan} picked={request} /> : null}
-      {kind !== null && description !== null ? (
+      {kind === null ? null : description !== null ? (
         <DescriptionField value={description} onChange={onDescription} />
+      ) : descriptionFrom !== null ? (
+        <p className="text-muted-foreground text-xs text-pretty">
+          {m.trade_composer_description_follows({ list: descriptionFrom })}
+        </p>
       ) : null}
     </div>
   );

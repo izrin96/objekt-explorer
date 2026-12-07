@@ -580,6 +580,192 @@ describe("planPostChange", () => {
   });
 });
 
+describe("planPostChange: the rows a post ends, frees or keeps", () => {
+  const end = (
+    lists: SideList[],
+    rows: PostRow[],
+    change: PostChange,
+  ): { ops: PlainOps & { lists: { id: number; discoverable: boolean }[] }; relinked: number[] } => {
+    const { ops, relinked } = planPostChange(
+      { lists, rows, bumpAt: NOW, defaultOpenToOffers: true },
+      change,
+    );
+    const { states: _, ...rest } = ops;
+    return {
+      ops: {
+        ...rest,
+        inserts: rest.inserts.map(({ leadListId, wantListId }) => ({ leadListId, wantListId })),
+      } as PlainOps & { lists: { id: number; discoverable: boolean }[] },
+      relinked: relinked.toSorted((a, b) => a - b),
+    };
+  };
+
+  test("a mixed row: the post-only want list removed, the shelf have list left with no row, off", () => {
+    const lists = [state(1, "have"), state(2, "want")];
+    const result = end(lists, [stored(lists, 10, 1, 2)], {
+      ended: 10 as PostId,
+      removed: [2],
+      sides: [{ listId: 1, on: false }],
+    });
+    expect(result.ops).toEqual({
+      ...NONE,
+      deletes: [10],
+      lists: [{ id: 1, discoverable: false }],
+    });
+    expect(result.relinked).toEqual([1]);
+  });
+
+  test("a shelf pair: the row goes, both lists unpaired and off, no insert", () => {
+    const lists = [state(1, "have"), state(2, "want")];
+    const result = end(lists, [stored(lists, 10, 1, 2)], {
+      ended: 10 as PostId,
+      sides: [
+        { listId: 1, on: false },
+        { listId: 2, on: false },
+      ],
+    });
+    expect(result.ops).toEqual({
+      ...NONE,
+      deletes: [10],
+      lists: [
+        { id: 1, discoverable: false },
+        { id: 2, discoverable: false },
+      ],
+    });
+    expect(result.relinked).toEqual([1, 2]);
+  });
+
+  test("a shelf pair off Trade with no intents: the row goes and no list gets one", () => {
+    const lists = [state(1, "have", false), state(2, "want", false)];
+    const result = end(lists, [stored(lists, 10, 1, 2)], { ended: 10 as PostId });
+    expect(result.ops).toEqual({ ...NONE, deletes: [10], lists: [] });
+    expect(result.relinked).toEqual([1, 2]);
+  });
+
+  test("the person's other rows stay as they are", () => {
+    const lists = [state(1, "have"), state(2, "want"), state(3, "have"), state(4, "want")];
+    const result = end(lists, [stored(lists, 10, 1, 2), stored(lists, 11, 3, 4)], {
+      ended: 11 as PostId,
+      sides: [
+        { listId: 3, on: false },
+        { listId: 4, on: false },
+      ],
+    });
+    expect(result.ops.deletes).toEqual([11]);
+    expect(result.ops.updates).toEqual([]);
+    expect(result.ops.inserts).toEqual([]);
+    expect(result.ops.moves).toEqual([]);
+    expect(result.ops.lists).toEqual([
+      { id: 3, discoverable: false },
+      { id: 4, discoverable: false },
+    ]);
+  });
+
+  test("Edit post stops following its lead: the row goes to the new own lead, the freed list gets no row", () => {
+    // row 10: followed have 1 leads, own want 2; own have 3 (just started) takes the lead
+    const lists = [state(1, "have"), state(2, "want"), state(3, "have", false)];
+    const change: PostChange = {
+      pair: [3, 2],
+      post: { row: 10 as PostId, lead: 3 },
+      sides: [
+        { listId: 3, on: true },
+        { listId: 2, on: true },
+        { listId: 1, on: false },
+      ],
+    };
+    // without `freed`, the dropped lead keeps a row of its own, which takes a post number
+    expect(end(lists, [stored(lists, 10, 1, 2)], change).ops.inserts).toEqual([
+      { leadListId: 1, wantListId: null },
+    ]);
+    const result = end(lists, [stored(lists, 10, 1, 2)], { ...change, freed: [1] });
+    expect(result.ops).toEqual({
+      ...NONE,
+      updates: [{ id: 10, leadListId: 3, wantListId: 2 }],
+      lists: [
+        { id: 1, discoverable: false },
+        { id: 3, discoverable: true },
+      ],
+    });
+  });
+
+  test("Edit post follows another list on its lead: the old one is freed, the new one's off-Trade row merges in", () => {
+    // row 10: followed have 1 with own want 2, on Trade; have 4 led row 11, off Trade
+    const lists = [state(1, "have"), state(2, "want"), state(4, "have", false)];
+    const result = end(lists, [stored(lists, 10, 1, 2), stored(lists, 11, 4)], {
+      pair: [4, 2],
+      post: { row: 10 as PostId, lead: 4 },
+      sides: [
+        { listId: 4, on: true },
+        { listId: 2, on: true },
+        { listId: 1, on: false },
+      ],
+      freed: [1],
+    });
+    expect(result.ops.inserts).toEqual([]);
+    expect(result.ops.deletes).toEqual([11]);
+    expect(result.ops.updates).toEqual([{ id: 10, leadListId: 4, wantListId: 2 }]);
+    expect(result.ops.moves).toEqual([{ from: 11, to: 10 }]);
+  });
+
+  test("Edit post drops a followed lead for its want list (Swap to Buy): no row for the freed list", () => {
+    const lists = [state(1, "have"), state(2, "want")];
+    const result = end(lists, [stored(lists, 10, 1, 2)], {
+      unpair: [2, 1],
+      post: { row: 10 as PostId, lead: 2 },
+      sides: [
+        { listId: 2, on: true },
+        { listId: 1, on: false },
+      ],
+      freed: [1],
+    });
+    expect(result.ops).toEqual({
+      ...NONE,
+      updates: [{ id: 10, leadListId: 2, wantListId: null }],
+      lists: [{ id: 1, discoverable: false }],
+    });
+  });
+
+  // the rows the composer's `keptRow` (apps/web composer/kept-row.ts) predicts a new post lands on
+  test("a new post: a have in no row with a want leading an off-Trade row lands on that row", () => {
+    const lists = [state(1, "have", false), state(2, "want", false)];
+    const result = end(lists, [stored(lists, 11, 2)], {
+      pair: [1, 2],
+      post: null,
+      sides: [
+        { listId: 1, on: true },
+        { listId: 2, on: true },
+      ],
+    });
+    expect(result.ops.inserts).toEqual([]);
+    expect(result.ops.updates).toEqual([{ id: 11, leadListId: 1, wantListId: 2 }]);
+  });
+
+  test("a new post: a want taken from an off-Trade pair (unpair) is a new row, the pair's row stays", () => {
+    // row 10: have 1 with want 2, off Trade; have 3 in no row takes want 2
+    const lists = [state(1, "have", false), state(2, "want", false), state(3, "have", false)];
+    const result = end(lists, [stored(lists, 10, 1, 2)], {
+      unpair: [2, 1],
+      pair: [3, 2],
+      post: null,
+      sides: [
+        { listId: 3, on: true },
+        { listId: 2, on: true },
+      ],
+    });
+    expect(result.ops.inserts).toEqual([{ leadListId: 3, wantListId: 2 }]);
+    expect(result.ops.updates).toEqual([{ id: 10, wantListId: null }]);
+  });
+
+  test("every list of the row removed: the row goes and no hide moves", () => {
+    const lists = [state(1, "have"), state(2, "want")];
+    const result = end(lists, [stored(lists, 10, 1, 2)], {
+      ended: 10 as PostId,
+      removed: [1, 2],
+    });
+    expect(result.ops).toEqual({ ...NONE, deletes: [10], lists: [] });
+  });
+});
+
 describe("planPostChange states", () => {
   const plan = (lists: TradeListState[], rows: PostRow[], change: PostChange) => {
     const { ops } = planPostChange({ lists, rows, bumpAt: NOW, defaultOpenToOffers: true }, change);

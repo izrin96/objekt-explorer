@@ -1,5 +1,5 @@
 import { ArrowFatLineDownIcon, InfoIcon, TrashIcon, WarningIcon } from "@phosphor-icons/react";
-import { type ComposerStart, planPost } from "@repo/api/schemas/trade-post";
+import { type ComposerStart, keepsPair, planPost } from "@repo/api/schemas/trade-post";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useBlocker, useLocation, useRouter } from "@tanstack/react-router";
 import { type SetStateAction, useRef, useState } from "react";
@@ -30,11 +30,14 @@ import { type Choice, postInput, startedDrops, withoutGone } from "../composer-c
 import { DeletePostDialog } from "../delete-post-dialog";
 import type { Slot } from "../post-kind-text";
 import { usePlanLists } from "../post-plan";
+import { postTitleText } from "../post-title-text";
 import { myDraftsOptions, myPostsOptions, tradeBlockedOptions } from "../queries";
+import { followChoices } from "./follow-choices";
+import { keptRow, nameToSend, type OffRow, shownRow } from "./kept-row";
 import { picksChanged, returnAfter, returnPath } from "./link";
-import { ComposerPreview, type SideStart } from "./preview";
+import { ComposerPreview, type FollowState, type SideStart } from "./preview";
 import { ComposerSettings, PostButton } from "./settings";
-import { EMPTY_SIDES, type SideDrafts, startBlock, startSideInput } from "./side-draft";
+import { EMPTY_SIDES, type SideDrafts, startBlock, startSideInput, withSlugOf } from "./side-draft";
 
 /**
  * New post and Edit post: a narrow settings column beside the post's preview, and below `md` the
@@ -71,46 +74,56 @@ export function ComposerPage({
     });
   const editing = start.replaces !== null;
   const kind = choice.kind;
-  // the post's lists are all post-only: its sides are the post's own, with no list page of theirs
-  const ownLists = [start.have, start.want, start.sale].flatMap((slug) =>
+  // the lists the page opened on: the edited post's, for Delete post
+  const startLists = [start.have, start.want, start.sale].flatMap((slug) =>
     slug === null ? [] : lists.filter((list) => list.slug === slug),
   );
-  const postOwn = editing && ownLists.length > 0 && ownLists.every((list) => list.postOnly);
-  // the list that holds the post's description: the lead of an edited post, or of a draft or a
-  // post being posted again
+  // the list that held the post's description when the page opened: the lead of an edited post,
+  // or of a draft or a post being posted again
   const descriptionSlug = start.replaces ?? start.sale ?? start.have ?? start.want;
   const descriptionList = lists.find((list) => list.slug === descriptionSlug);
-  // an existing post keeps its lists' own descriptions
-  const showDescription = !editing || descriptionList?.postOnly === true;
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [drafts, setDrafts] = useState<SideDrafts>(EMPTY_SIDES);
   // null until typed in, so Edit post's stored text shows and goes unsent when it is left alone
   const [typed, setTyped] = useState<string | null>(null);
-  const lead = useQuery(
-    listFindOptions(descriptionSlug ?? "", showDescription && descriptionList?.postOnly === true),
-  );
+  const lead = useQuery(listFindOptions(descriptionSlug ?? "", descriptionList?.postOnly === true));
   const description = typed ?? lead.data?.description ?? "";
+  const myPosts = useQuery(myPostsOptions()).data;
+  const notOnTrade = useQuery(myDraftsOptions()).data;
   // null until typed in, so a slow read of the stored name can never send it cleared
   const [typedName, setTypedName] = useState<string | null>(null);
-  const editedName = useQuery({
-    ...myPostsOptions(),
-    enabled: editing,
-    select: (posts) =>
-      posts.find((post) => post.lists.some((list) => list.slug === start.replaces))?.name,
-  }).data;
+  const editedName = editing
+    ? myPosts?.find((post) => post.lists.some((list) => list.slug === start.replaces))?.name
+    : undefined;
+  const offRows: OffRow[] = (notOnTrade ?? []).flatMap((item) =>
+    item.number === null
+      ? []
+      : [
+          {
+            number: item.number,
+            name: item.name,
+            openToOffers: item.openToOffers,
+            slugs: item.sides.map((side) => side.slug),
+          },
+        ],
+  );
   const firstSlug = start.have ?? start.sale ?? start.want;
-  const againName = useQuery({
-    ...myDraftsOptions(),
-    enabled: !editing && firstSlug !== null,
-    select: (items) =>
-      items.find((item) => item.sides.some((side) => side.slug === firstSlug))?.name,
-  }).data;
-  const name = typedName ?? (editing ? editedName : againName) ?? "";
-  // Edit post and Post again show the row's own item; a new post or a draft, in no row, start open.
-  // Read from the lead picked now, not the one the page opened on: a shelf list picked later can
-  // lead a closed row of its own.
-  const leadSlug = editing ? start.replaces : (choice.sale ?? choice.have ?? choice.want);
-  const storedOpen = lists.find((list) => list.slug === leadSlug)?.openToOffers ?? true;
+  const againRow =
+    editing || firstSlug === null
+      ? undefined
+      : offRows.find((row) => row.slugs.includes(firstSlug));
+  // held once read: dropping a side of Post again deletes it at once, which can end the row and
+  // take it, and its name, out of the read before Post
+  const [held, setHeld] = useState<OffRow | null>(null);
+  if (held === null && againRow) setHeld(againRow);
+  const pairKept = kind !== null && keepsPair(kind, choice.alsoSwap) && !choice.unpair;
+  // the row the server keeps: its name and Want item show, so both come from one post
+  const shown = editing ? null : shownRow(offRows, choice, pairKept, held);
+  const name = typedName ?? (editing ? editedName : shown?.row.name) ?? "";
+  const storedOpen =
+    (editing
+      ? lists.find((list) => list.slug === start.replaces)?.openToOffers
+      : shown?.row.openToOffers) ?? true;
   // null until changed, so a save that leaves the item alone keeps a value changed elsewhere
   const [changedOpen, setChangedOpen] = useState<boolean | null>(null);
   const openToOffers = changedOpen ?? storedOpen;
@@ -120,6 +133,17 @@ export function ComposerPage({
   } | null>(null);
   const request = kind ? postInput({ ...choice, kind }, start.replaces) : null;
   const plan = request ? planPost(lists, request) : null;
+  const sideLists = request
+    ? [request.have, request.sale, request.want].flatMap((slug) =>
+        slug === null ? [] : lists.filter((list) => list.slug === slug),
+      )
+    : [];
+  const listsChanged =
+    choice.have !== start.have || choice.sale !== start.sale || choice.want !== start.want;
+  const followedCount = sideLists.filter((list) => !list.postOnly).length;
+  // the description is the post's own while its lead side is; a followed lead shows its list's
+  const leadList = sideLists[0];
+  const showDescription = leadList === undefined || leadList.postOnly === true;
   const title = editing ? m.trade_composer_edit_title() : m.trade_new_post();
   // set once the post is saved or taken off, so leaving for the return page asks nothing
   const done = useRef(false);
@@ -150,17 +174,16 @@ export function ComposerPage({
     goTo(returnAfter(from, start.replaces, anchor));
   };
 
-  const withSlug = choice.have ?? choice.sale ?? choice.want ?? start.replaces ?? undefined;
   const sideStart: SideStart = {
     block: (role) => startBlock(role, drafts[role], profiles),
-    input: (role) =>
+    input: (role, settings) =>
       startSideInput(
         role,
-        drafts[role],
+        { ...drafts[role], ...settings },
         profiles,
         { kind: kind ?? "swap", alsoPay: choice.alsoPay, alsoSwap: choice.alsoSwap },
         m.trade_draft_list_name(),
-        withSlug,
+        withSlugOf(choice, lists, start.replaces),
       ),
     onStarted: (role, slug) => setChoice((prev) => ({ ...prev, [role]: slug, unpair: false })),
   };
@@ -204,6 +227,33 @@ export function ComposerPage({
     );
   };
 
+  // a list whose off-Trade post following it would bring back; Edit post keeps its own row
+  const offTrade = (role: Slot) =>
+    editing
+      ? []
+      : offRows.flatMap((row) =>
+          row.number === held?.number
+            ? []
+            : row.slugs.flatMap((slug) =>
+                keptRow(offRows, { ...choice, [role]: slug }, pairKept)?.number === row.number
+                  ? [{ slug, title: postTitleText(row) }]
+                  : [],
+              ),
+        );
+  const follow: FollowState = {
+    choices: (role) => {
+      if (!kind) return [];
+      const other = role === "want" ? (choice.have ?? choice.sale) : choice.want;
+      return followChoices(lists, role, kind, start.replaces, other !== null, offTrade(role));
+    },
+    titleOf: (anchor) => {
+      const post = myPosts?.find((entry) => entry.lists.some((list) => list.slug === anchor));
+      return post ? postTitleText(post) : "";
+    },
+    onFollow: (role, slug) => change({ ...choice, [role]: slug, unpair: false }),
+    onStartEmpty: (role) => setChoice((prev) => ({ ...prev, [role]: null, unpair: false })),
+  };
+
   return (
     <div className="flex flex-1 flex-col gap-5">
       <nav aria-label={m.offer_breadcrumb()} className="text-sm">
@@ -241,12 +291,10 @@ export function ComposerPage({
                 <ArrowFatLineDownIcon />
                 {m.trade_take_off()}
               </Button>
-              {postOwn ? (
-                <Button variant="outline" size="sm" onClick={() => setDeleteOpen(true)}>
-                  <TrashIcon />
-                  {m.trade_delete_post()}
-                </Button>
-              ) : null}
+              <Button variant="outline" size="sm" onClick={() => setDeleteOpen(true)}>
+                <TrashIcon />
+                {m.trade_delete_post()}
+              </Button>
             </div>
           ) : undefined
         }
@@ -287,6 +335,7 @@ export function ComposerPage({
           name={name}
           onName={setTypedName}
           description={showDescription ? description : null}
+          descriptionFrom={showDescription || !leadList ? null : leadList.name}
           onDescription={setTyped}
           className="md:col-start-1 md:row-start-1"
         />
@@ -294,6 +343,7 @@ export function ComposerPage({
           request={request}
           lists={lists}
           start={sideStart}
+          follow={follow}
           offerRule={{
             open: openToOffers,
             // back to the stored value is no change, so leaving asks nothing and Post sends nothing
@@ -319,10 +369,11 @@ export function ComposerPage({
                     ...request,
                     // only text the person typed, so Edit post can't clear one it never loaded
                     ...(showDescription && typed !== null && { description: typed.trim() || null }),
-                    ...(typedName !== null && { name: typedName.trim() || null }),
-                    // a new post sends what the preview shows, whatever row its lists end up in;
-                    // Edit post sends only a change, so it keeps a value changed elsewhere
-                    ...((!editing || changedOpen !== null) && { openToOffers }),
+                    ...withName(nameToSend(typedName, shown, editing)),
+                    // a new post sends what the preview shows, whatever row its lists end up in.
+                    // Edit post sends a change, or any change of lists, since a merged row's
+                    // closed item would otherwise close the open one shown
+                    ...((!editing || changedOpen !== null || listsChanged) && { openToOffers }),
                   },
                   { onSuccess: () => leave(request.have ?? request.sale ?? request.want ?? null) },
                 );
@@ -343,7 +394,13 @@ export function ComposerPage({
               {editing ? m.trade_composer_discard_title_edit() : m.trade_composer_discard_title()}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {editing ? m.trade_composer_discard_desc() : m.trade_composer_discard_desc_draft()}
+              {editing
+                ? m.trade_composer_discard_desc()
+                : followedCount === 0
+                  ? m.trade_composer_discard_desc_draft()
+                  : followedCount === sideLists.length
+                    ? m.trade_composer_discard_desc_follow_only()
+                    : m.trade_composer_discard_desc_draft_follow()}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -399,6 +456,8 @@ export function ComposerPage({
       {start.replaces ? (
         <DeletePostDialog
           slug={start.replaces}
+          sides={startLists.length}
+          followed={startLists.filter((list) => !list.postOnly).length}
           open={deleteOpen}
           onOpenChange={setDeleteOpen}
           onDeleted={() => leave(null)}
@@ -406,4 +465,9 @@ export function ComposerPage({
       ) : null}
     </div>
   );
+}
+
+/** `name` for the request: left out when undefined, which keeps the stored name. */
+function withName(name: string | null | undefined) {
+  return name === undefined ? {} : { name };
 }

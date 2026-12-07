@@ -8,6 +8,8 @@ const row = (extra: Partial<DraftRow> = {}): DraftRow => {
   return {
     id,
     slug: `s${id}`,
+    listName: "#P-001",
+    postOnly: true,
     listType: "have",
     matchHave: true,
     matchSale: false,
@@ -21,7 +23,6 @@ const row = (extra: Partial<DraftRow> = {}): DraftRow => {
     name: null,
     openToOffers: null,
     onTrade: false,
-    allPostOnly: true,
     ...extra,
   };
 };
@@ -106,7 +107,9 @@ describe("notPostedOf, drafts", () => {
 
   test("a side carries its counts", () => {
     const [item] = notPostedOf([row({ slug: "w", listType: "want", count: 4, rules: 2 })]);
-    expect(item?.sides).toEqual([{ role: "want", slug: "w", count: 4, rules: 2 }]);
+    expect(item?.sides).toEqual([
+      { role: "want", slug: "w", count: 4, rules: 2, follows: false, listName: null },
+    ]);
   });
 });
 
@@ -139,8 +142,59 @@ describe("notPostedOf, posts off Trade", () => {
     expect(notPostedOf([row({ postId: 9, number: 7, onTrade: true })])).toEqual([]);
   });
 
-  test("a row holding a shelf list gives no item", () => {
-    expect(notPostedOf([row({ postId: 9, number: 7, allPostOnly: false })])).toEqual([]);
+  test("a mixed row gives one item, its shelf side following its list", () => {
+    const items = notPostedOf([
+      row({ slug: "spares", postId: 9, number: 7, postOnly: false, listName: "spares" }),
+      row({ slug: "w", listType: "want", postId: 9, number: 7 }),
+    ]);
+    expect(items).toHaveLength(1);
+    expect(items[0]?.number).toBe(7);
+    expect(items[0]?.sides).toEqual([
+      { role: "have", slug: "spares", count: 0, rules: 0, follows: true, listName: "spares" },
+      { role: "want", slug: "w", count: 0, rules: 0, follows: false, listName: null },
+    ]);
+  });
+
+  test("an all-shelf row gives one item with both sides following", () => {
+    const items = notPostedOf([
+      row({ slug: "spares", postId: 9, number: 3, postOnly: false, listName: "spares" }),
+      row({
+        slug: "hunt",
+        listType: "want",
+        postId: 9,
+        number: 3,
+        postOnly: false,
+        listName: "binary hunt",
+      }),
+    ]);
+    expect(items).toHaveLength(1);
+    expect(items[0]?.start).toMatchObject({ kind: "swap", have: "spares", want: "hunt" });
+    expect(items[0]?.sides.map((side) => [side.follows, side.listName])).toEqual([
+      [true, "spares"],
+      [true, "binary hunt"],
+    ]);
+  });
+
+  test("a row with a side on Trade gives no item, shelf or not", () => {
+    expect(
+      notPostedOf([
+        row({ slug: "spares", postId: 9, number: 3, postOnly: false, onTrade: true }),
+        row({ slug: "w", listType: "want", postId: 9, number: 3, onTrade: true }),
+      ]),
+    ).toEqual([]);
+  });
+
+  test("a shelf list in no row is no draft", () => {
+    expect(notPostedOf([row({ slug: "spares", postOnly: false })])).toEqual([]);
+  });
+
+  test("drafts split as before beside a post off Trade", () => {
+    const items = notPostedOf([
+      row({ slug: "d1", listType: "have" }),
+      row({ slug: "d2", listType: "have" }),
+      row({ slug: "spares", postId: 9, number: 3, postOnly: false, listName: "spares" }),
+    ]);
+    expect(items.map((item) => item.number)).toEqual([null, null, 3]);
   });
 });
 
