@@ -355,3 +355,27 @@ Left for later, each real and none in this change's scope:
 - "Offer on" and the decline nudge name a post by its label, not its optional name (`services/offer/view.ts` reads the lead list's name).
 
 **For task 8.1:** the reconcile must never run after web B is live. Web B stops writing `user.only_wanted_offers`, so a reconcile run later would reset every post to the stale account flag. If the migrate fails on its 3 s lock timeout, rerun it before deploying web B, never after.
+
+### Deploy B on production (tasks 7.2 and 8.1, 2026-12-07)
+
+Main was pushed at `77ce2d61`. Every read below ran in a read-only transaction.
+
+**Gates before the migrate (about 05:30 UTC):**
+
+- The disagreement query listed no row. `trade_post` held 2,375 rows, 388 of them closed; 105 users had `only_wanted_offers` on.
+- The mark's read, timed for the linked address holding the most objekts (6,102) against the largest want list on Trade (11,625 collections). The want-list read (`wantListOf`) took 7.4 ms. The objekt read took 15 ms cold and 3.7 ms warm with 10 picks, and 4.2 ms with 50, with 10 to 20 ms of planning for the 11,625-value list. The plan is an index scan on `idx_objekt_owner_received_id` and a nested loop into `collection` by primary key, with row estimates matching. The statement was rebuilt by hand from `ownedQuery` (same tables, filters, order and limit), not captured from the app.
+
+**After the owner ran the migrate and pulled web B (read at 05:42 UTC):**
+
+- Migrations 217 (`trade_post_open_to_offers_reconcile`) and 218 (`retire_user_offer_rules`) are recorded. The table still holds 2,375 rows, 388 closed, none differing from its user's old flag, so the reconcile changed no row. Both `user` columns still exist.
+- Sentry shows no unresolved issue first seen in the three hours before 05:45 UTC.
+
+**Task 7.2, the builder on production, signed in as the owner's account. No offer was sent.**
+
+- Post page, signed out: a closed post with no want list reads "Takes no objekts in offers, only a top-up", and a closed post with a want list reads "Takes only what's on Want".
+- Closed post with no want list (post 2 of the owner of post 1000952): the give side has no Add button and says the post takes no objekts and a top-up can be offered.
+- Closed post with a want list (post 1000952): the line names the post's want list, and in the picker "Only what they want" is on and disabled.
+- Open post (1003119): one objekt off the post's Want was picked in the form. The line says the post is open to other offers but may decline objekts not on Want, and the pick carries "Not on their Want". The picker's switch is off and free.
+- Not reached: the refusal mark and the Send of a refused give. The account holds nothing on post 1000952's want list, the lock stops any other pick, and no user on production has both an open and a closed post on Trade, so "Offer on" could not be switched from one to the other. That path is proven locally only (task 7.1), and 7.2 stays unticked.
+
+**Still owed for 8.1:** the worker rebuilt on the VPS from `77ce2d61` (not confirmed here), and the read-only sample of the next offers to rule users. Deploy C waits for the worker and for at least 24 h after B.
