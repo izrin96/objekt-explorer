@@ -277,3 +277,114 @@ Where deploy A differs from the Decisions and tasks above, after the build and a
 - **Not flagged on rename.** The mod console's "changed since" line compares tags and lists only.
 
 Carried to deploy B (task 3.0): the composer shows a stored name but sends `name` only once typed, so the name survives only while the post's row does. Follow can make `planPostRows` keep an older row of the followed list and delete the named one (`trade-post-rows.ts:120-133`), which would drop a name the field still showed.
+
+## As built
+
+### Deploy A on production (task 2.12, 2026-12-05)
+
+Main was pushed at `75343a3b`. The owner ran the migrate and pulled web. Read on production at 01:59 UTC, plain `SELECT`s in a read-only transaction:
+
+- `20261205014413_trade_post_name` is recorded as migration 216, applied 2026-12-05 01:57:31 UTC, alone in its run.
+- `trade_post.name` exists (`text`, nullable), and so does `trade_post_name_length` with the expected definition.
+- 2,246 rows, none with a name.
+- The live `/api/v1/spec.json` documents `posts[].name`, so the web serving production is deploy A or later.
+- The drift script reads "in step" with 0 drift on every check; its informational line still lists 28 offers on a list that leads a row, with no post id.
+
+Still owed: the owner names one post, then a read-only check that the row and `/api/v1/trade/people` show it. Task 2.12 stays unticked until then.
+
+### Deploy B as built (2026-12-07, uncommitted in this worktree)
+
+Built at `77ce2d61` (main, with `post-offer-rules` deploy B). No migration, and no `.input()` changed: `savePost` already took `name` in deploy A, and `deletePost { slug }` keeps its shape. `bun run check` passes (27 of 27 tasks) and `bun run build --filter=web` passes. Nothing was run against a database or in a browser; 3.12 and 3.13 stay open, and the browser steps of 3.7 to 3.10 fold into 3.12.
+
+Per task:
+
+- **3.0** `nameToSend` (`composer/link.ts`, tested): typed text always goes; otherwise nothing, unless the save is not Edit post and its picks differ from the lists of the row whose name the field shows, when that shown name goes (null for an unnamed row). Edit post never sends an untyped name: `planPostRows` hands the edited row to the new lead, and every case where it deletes a row in a merge keeps the edited one. The shown row is Post again's (or Continue's) item, held in state once read (a render-time `setState`), since dropping a side of Post again deletes that list at once and can end the row before Post; for a new post, it is the off-Trade post a picked followed list brings back, so the field shows "Store run" before Post and the brought-back row keeps it.
+- **3.1** `PostChange.ended`: `componentOf` puts the row in the main component; `planPostChange` plans the component without it (so its lists leave `ledBefore` and no hide moves from it), unpairs and turns off its lists that are not `removed`, then adds its id to the deletes. Five tests, including an off-Trade pair with no intents and a row whose lists are all removed. The model test still sends no `ended`.
+- **3.2** `deletePost`: in a row, `writePosts({ removed: own, ended, sides: followed off })`, then the own lists are deleted; the followed lists join the ids for `touchList` (their `discoverable` can change with no pairing change). A shelf list in no row is NOT_FOUND.
+- **3.3** `trade.myDrafts` reads post-only lists in no row and every list of a row with both sides off (one `CASE` in the same statement), with `l.name` and `post_only`; `DraftRow` gains `listName` and `postOnly` and loses `allPostOnly`; sides carry `follows` and `listName`. A shelf list in no row is never a draft.
+- **3.4** As specified; the test "drops an edit that names none of the viewer's posts" now keeps `have: "spares"`, a shelf list of the viewer's.
+- **3.5** As specified.
+- **3.6** As specified, plus a third block, `partner_in_post` with the partner's name, told apart from `in_post` by whether the list itself is in a post on Trade, since `rowBlock` returns one shape for both.
+- **3.7** Follow a list… on an unstarted side (a button) and on a started side (an icon button beside Copy), Stop following on a followed side beside Edit list, the two dialogs held once in `ComposerPreview` as `CopyIntoDialog` is. Focus returns to the opener, else the side's Add tile, else its first enabled button (`data-side`).
+- **3.8**, **3.9**, **3.10**, **3.11**, **3.14**: as specified.
+
+Departures:
+
+- **The Follow dialog confirms with a button** ("Follow a list"), where 3.7 said picking calls `onFollow`: a radio group moves its selection on every arrow key, so following on change would follow each list a keyboard user passes. It uses `DialogPanel` for its scroll, not `FadeScrollArea`, per `apps/web/AGENTS.md` (a scroller inside a dialog panel).
+- **Keep a copy takes the followed list's profile, currency, Hide serials and Remove objekts I get**, through `SideStart.input(role, settings)`, not the side's page draft: a copy into another profile would carry only what that profile holds, and a sale side cannot start without a currency. If the copy fails, the side still takes its new, empty own list, so no stray draft is left; a toast says the copy failed.
+- **"Open to other offers" on a new post** seeds from the row the post lands on (`keptRow`, see Review fixes), not from the lead alone, so the item and the name come from one post. A new post still always sends `openToOffers`, so the saved row holds what the preview showed whichever row survives.
+- **The description note shows on Edit post of an older post whose lead follows a list**, where before deploy B nothing showed: 3.8's rule is the lead slot, whatever the post's age.
+- `trade_line_copy_hint` is no longer used (the unbound list's line keeps `trade_line_needs_profile`); the key stays in the three message files.
+
+Not verified, owed to 3.12 (needs a browser and local rows):
+
+- Every flow in 3.12's list, and the drift script after each.
+- That React Compiler keeps `ComposerPage` compiled with the render-time `setState` of the held Post again row (the build passed; the compiler skips a component it cannot handle rather than fail).
+- Post again of a mixed post whose own side the viewer replaces by following a list: the dropped own list is deleted at once (as before deploy B), which can end the row, and the post then lands on a new row with a new number; the held name goes with it.
+- Following a list whose earlier off-Trade post was paired with a post-only list, on a Swap whose other side is the new post's own: the composer asks to unpair, and after Post the old post-only list sits in no row, so Your posts lists it as Not posted yet. Delete post clears it. Left as is: the spec says the other side comes back "unless the composer replaces it", and deleting it unasked would delete objekts.
+- A new post whose every side follows a list, opened from Post again of an off-Trade post: the leave dialog says nothing of it is saved, while the post itself stays under Not on Trade.
+
+#### Review fixes (2026-12-07)
+
+Six review findings and one string, fixed in this worktree, uncommitted. No migration and no `.input()` change: `PostChange.freed` is internal to `writePosts`, and the web sends the same fields as before. An older tab's Save is unchanged in shape; its Edit post that drops a shelf list now leaves that list in no row too (below), which no drift check reads as wrong. `bun run check` (27 of 27) and `bun run build --filter=web` pass.
+
+- **1, 4, 5. Name and offer item from the row the server keeps.** `composer/kept-row.ts` (tested, `kept-row.test.ts`) replaces 3.0's `nameToSend` in `link.ts` and the page's `source` latch. `keptRow(rows, picks, pairKept)` predicts the off-Trade row a new post lands on: the row the lead (sale, else have, else want) leads; else, for a lead in no row, the row the picked want list leads; else, for a want list posted alone whose pair is kept (`keepsPair` and no `unpair`), the row it is the want side of; else none (a new row). `shownRow` adds Post again's held row, used only once it has ended (a dropped side took it out of `trade.myDrafts`), and only then is its name sent. The name field and the Want item both read the shown row, and an untyped name is sent only to a row that is new, so it never overwrites or clears another row's name. Follow a list…'s "was your post" line shows only when `keptRow` with that list in the role returns that post, and never on Edit post, where the post keeps its own row. Two planner tests in `trade-post-rows.test.ts` pin the cases the rule predicts (a have in no row with a want that leads an off-Trade row lands on that row; a want taken out of an off-Trade pair is a new row and the pair's row stays). Finding 5 was real: replacing the followed side on Post again unpaired it from the held row, which stayed with its have list, and the held name went to the new row.
+- **2. Edit post sends `openToOffers` when the picked lists changed** (have, sale or want differs from where the page opened), as well as when the item changed. The smallest fix: the lead's intent wins the planner's merge, so the saved row holds what the preview shows, with no client copy of the merge rule. An unchanged Edit post still sends nothing and keeps a value changed in another tab.
+- **3. A shelf list an Edit post stops following gets no row.** `PostChange.freed` (and a `freed` set passed to `planPostRows`, kept out of `ledBefore`): `trade.savePost` fills it with the edited row's shelf lists in `plan.off`, and the main component plans them unpaired and off Trade, as `ended` does for Delete post. This covers Stop following, following another list, and Swap to Buy that drops a followed lead. Three tests; one also shows that the same write without `freed` still inserts a row. The model test sends no `freed`, so the old rules it compares against are unchanged. Drift: a freed list is off Trade in no row, which checks 1 and 5 accept, and no check requires a list to keep a row it led.
+- **6. `withSlugOf` takes Edit post's anchor only when it is post-only**, so an all-followed post's Keep a copy starts a draft of its own rather than one grouped under a shelf list. Test updated.
+- **ko `trade_composer_follow_brings_back`** reads "이 목록은 내 게시물 {post}에 있었습니다. 올리면 그 게시물이 다시 돌아옵니다.", so no particle follows the placeholder.
+
+Docs: `packages/db/AGENTS.md` and `packages/api/docs/trade.md` now say a post-only list keeps its row when an edit drops it, and a freed shelf list does not.
+
+Browser scenarios added to 3.12's list:
+
+- Continue a draft, then Follow a list that led a named off-Trade post: the field shows that post's name and Want item, and after Post that row keeps both.
+- Two followed lists from two named off-Trade posts: the lead's post's name and item show and are kept.
+- Post again of a named pair, replacing its followed have list: the name field starts empty, and the old post keeps its name.
+- Edit post following a list whose old row has "Open to other offers" off, with the edited post's item on: the saved post shows it on.
+- Stop following (and Follow another list) on an edited post's lead side: no new post number, nothing new under Not on Trade, and drift stays clean.
+- Keep a copy on an Edit post whose every side follows a list: the copy's draft is not grouped with any shelf list.
+
+### Local proof of deploy B (task 3.12)
+
+2026-12-07, uncommitted deploy B in this worktree (HEAD `77ce2d61`), dev server on port 3200 with `.env.local` (local `prodcopy`, 2,099 `trade_post` rows; the drift script read 2,099, so it ran against the local database), as Local Test 1 (T1) in an isolated browser context, signed in through the login form after hydration. T1 was linked by SQL to an unlinked `user_address` row holding 55 objekts. Every list, objekt entry, rule, price and post was made through the app. No code was changed. After every write the drift script read 0 on checks 1 to 8 (its informational line kept the copy's 28 offers).
+
+Scenarios, each read back from `trade_post`, `lists`, `list_entries`, `list_rule` and `trade_post_number`:
+
+- **Has follows a shelf list, Wants own with a rule.** One row `#P-005`: lead the shelf have list, want a post-only list renamed `#P-005`, `trade_post_number.last` 4 → 5. An objekt added to the shelf list (collection grid › Add to list, the way the list page says to add) showed on the post after a reload.
+- **Two tabs following one list each start Wants.** Two post-only want lists, `created_at` 06:54:00.504 and 06:54:36.603, neither equal to the shelf list's.
+- **Follow over an own side.** On a continued draft, following a list over the own Want asked "Remove Want? Deletes its objekts (0) and rules (1)", and Remove deleted the draft list at once. On Edit post it asked the same, the list stayed until Save, and Save deleted it; the row then held two shelf lists.
+- **Leave dialogs.** Own and followed sides: "…Its own objekts and rules stay in Your posts, but the lists it follows aren't kept." Only followed sides: "…nothing of it is saved. Your lists stay as they are." Discard kept the draft list.
+- **Description.** While the lead followed a list, the field was replaced by "The post shows the description of …"; once the lead was own (Start empty), the field came back.
+- **A list on Trade in another post.** Disabled in Follow a list with "On Trade in your post #P-005", and with a named post "On Trade in your post Spare run #P-007".
+- **Take off Trade, Post again (both sides followed).** Not on Trade listed "Extra run… Follows lt1 extras · Follows lt1 hunt · Takes only what's on Want"; Post again kept row 1002825, number 6, name and the closed item.
+- **Edit post following a list whose off-Trade post was closed.** `#P-005` (open) followed on its lead a list whose post `#P-006` was off Trade and closed. The composer showed the item on and no "was your post" line; it asked to unpair (that list was paired), then Save stored `open_to_offers` true on `#P-005`'s row. The dropped shelf have list was off Trade in no row; no new number.
+- **Stop following, Keep a copy, Save** on an Edit post whose sides all followed lists: the copy was a new post-only list (`created_at` 07:03:19, not grouped with a shelf list), focus went to Add objekts to Have, and after Save the row was led by the copy, renamed `#P-005`; the old list was off Trade in no row, `last` unchanged. **Stop following, Start empty, Save** on another post: the list was freed the same way and the row was re-led by its want list.
+- **Continue a draft, then follow a list from a named off-Trade post.** The dialog said "Was your post Spare run #P-007. Posting brings it back."; the field filled with "Spare run" and the item showed off, as that post had it. After Post (with the unpair prompt), row 1002826 kept number 7, "Spare run" and `open_to_offers` false, now holding the draft's want list.
+- **Post again, then follow a list from a different off-Trade post.** `#P-007` taken off and posted again with its Has replaced by a list from `#P-008` ("Extra run", open): the field changed to "Extra run" and the item to on. After Post, `#P-008` held that list and the want list, named "Extra run"; `#P-007` stayed off Trade with its own list, still "Spare run". No name moved.
+- **Post again replacing the followed side with a list in no post.** The field started empty after the follow. Post made `#P-009` with no name; `#P-008` kept "Extra run".
+- **Two followed lists from two named off-Trade posts** (`#P-007` "Spare run", closed; `#P-010` "Hunt run", open). The field showed "Spare run" and the item showed off. The kept row `#P-007` held both lists, with `open_to_offers` false.
+- **A followed list brings its post back on a new post.** Following the list of off-Trade `#P-008` alone: the dialog said so, the field showed "Extra run", and Post brought back row 1002827, number 8 and its name.
+- **Delete post, mixed** (own have, shelf want with a rule): dialog "Its own objekts and rules are deleted with it. The lists it follows stay in your lists." The row and the post-only list went. The shelf list kept its 2 objekts and rule 1220 (192 entries), off Trade, in no row.
+- **Delete post, all shelf** (have plus want with a rule; then sale with a price of 7 plus want): dialog "The post leaves Trade and Your posts. Its lists stay in your lists." The row went. Every list kept its entries, the rule and the price, plus `takes_swaps` and its currency, each off Trade and in no row.
+- **Following a deleted post's list again** (through Post this list) gave a new number, 11, not 7.
+- **Post this list** on a have list's Edit list opened the composer following it (`have=<slug>`). On a sale list it opened Sell, following the list, with Also open to swaps ticked (`alsoSwap=true`); posted with a followed want list and the name "Sale run", it stored `takes_swaps` true.
+- **Draft, all own:** Delete post read "Its objekts and rules are deleted with it." and deleted the list.
+- **Post again of a mixed post whose own lead is replaced by a followed list** (the case listed as not verified above). Remove deleted the own have list at once, and its row went with it. The field kept "Mixed run", and Post made a new row, `#P-014`, holding that name. Only one row held the name.
+- **Follow on each kind:** Swap Has and Want, Sell's sale side and Want, Buy's Want.
+
+React Compiler: the repo has no build-time report of compiler bailouts. `vite.config.ts` runs `reactCompilerPreset()` through `@rolldown/plugin-babel`, which skips a component it cannot compile without failing, and oxlint's `react/set-state-in-effect` and `react/refs` are the only gate. Running `babel-plugin-react-compiler` with a `logger` over the changed components gave `CompileSuccess` for `ComposerPage`, with its guarded render-time `setHeld`, and for every component in `preview.tsx`, `follow-list-dialog.tsx`, `stop-follow-dialog.tsx`, `settings.tsx`, `side-settings.tsx`, `my-posts.tsx`, `delete-post-dialog.tsx` and `trade-line.tsx`. A control file that calls `setState` unconditionally in render gave `CompileError`, so the logger does catch a bailout.
+
+Defects: none found.
+
+Not reached:
+
+- The `partner_in_post` reason ("Paired with …, on Trade in your post …") needs a list off Trade whose partner is on Trade in another row, and the app made none. `follow-choices.test.ts` covers it.
+- That a followed lead's Post or Save sends no `description` was not seen on the wire: the page's oRPC client keeps its own `fetch`, so a `window.fetch` wrapper saw nothing. No description was stored.
+
+Seen, left for the owner (behaviour as built and specified, not a bug):
+
+- A named off-Trade post can disappear with its name when its lists move into another post. Edit post that follows the lead of off-Trade `#P-006` ("Extras run") deleted `#P-006`: its want list was unpaired and holds no row, and no line on Edit post warns of it. A new post following the only list of `#P-010` ("Hunt run") as its want side merged it into the lead's post `#P-007` and deleted `#P-010`. The Follow dialog named only the lead's post. In both cases the name moved nowhere.
+- Your posts lists a post whose own Has is empty and whose Want is led as "Swap" with only "Looking for". This comes from a Swap posted with an empty started Has, which Post allows; that behaviour predates this change.
+
+Restore: T1's six `trade_post` rows were deleted through Delete post, and its seven lists (with entries, rules and the price) through Delete post and the list menu. `trade_post_number.last` was set back to 4. The `user_address` row was set back to unlinked, with its former `linked_at`, `is_default` false and its nickname. Visiting the profile by nickname had made the app ask Cosmo, insert a second `user_address` row for that nickname and clear this row's nickname; that inserted row was deleted. T1 was signed out through the app and the browser context closed. T2 was not used. Before and after: 2,099 `trade_post`, 9,996 `lists`, 1,193,291 `list_entries`, 3,140 linked `user_address`, 1 session in all (the owner's own), 0 for T1 and T2. No notification, hide or link event was written. The drift script read 2,099 rows, in step. No credential reached the dev-server log or a URL.
