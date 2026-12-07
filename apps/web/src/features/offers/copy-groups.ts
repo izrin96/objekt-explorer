@@ -1,5 +1,6 @@
-import { type CandidateItem, OFFER_SIDE_LIMIT } from "@repo/api/schemas/offer";
+import { type CandidateItem, type CollectionAsk, OFFER_SIDE_LIMIT } from "@repo/api/schemas/offer";
 
+import { groupAsk } from "./asking-total";
 import { type OfferPick, anyKey, pickKey, toPick } from "./pick";
 import { anyTop, copiesLeft, countOf, totalOf } from "./quantity";
 
@@ -15,6 +16,10 @@ export type CopyGroup = {
   lists: string[];
   /** the ratio every item shares, else null */
   ratio: number | null;
+  /** on a sale post: what the group's items ask, folded; null when nothing is priced */
+  ask: CollectionAsk | null;
+  /** each listed item's own ask, by pick key */
+  asks: ReadonlyMap<string, CollectionAsk>;
 };
 
 const sendable = (item: CandidateItem) => item.transferable && !item.reserved;
@@ -28,11 +33,13 @@ const serialRank = (item: CandidateItem) => item.serial ?? Infinity;
 /**
  * The picker's items as groups, in the order their collections first appear. `listOrder` is the
  * partner's lists in order, which each group's `lists` follow; a slug not in it goes last, in the
- * order seen. Without it (You give, a collection) the lists keep the order seen.
+ * order seen. Without it (You give, a collection) the lists keep the order seen. `askOf` gives an
+ * item's sale ask on the post the picker shows, You get's only.
  */
 export function groupItems(
   items: readonly CandidateItem[],
   listOrder: readonly { slug: string }[] = [],
+  askOf?: (item: CandidateItem) => CollectionAsk | null,
 ): CopyGroup[] {
   const rank = (slug: string) => {
     const at = listOrder.findIndex((list) => list.slug === slug);
@@ -49,6 +56,13 @@ export function groupItems(
       ...new Set(own.flatMap((item) => (item.listSlug === null ? [] : [item.listSlug]))),
     ].toSorted((a, b) => (rank(a) === rank(b) ? 0 : rank(a) < rank(b) ? -1 : 1));
     const ratio = own[0]?.ratio;
+    const asks = new Map<string, CollectionAsk>();
+    if (askOf) {
+      for (const item of own) {
+        const ask = askOf(item);
+        if (ask) asks.set(pickKey(item), ask);
+      }
+    }
     return {
       slug,
       shown: own
@@ -57,6 +71,8 @@ export function groupItems(
       any: own.find((item) => item.objektId === null) ?? null,
       lists,
       ratio: ratio !== undefined && own.every((item) => item.ratio === ratio) ? ratio : null,
+      ask: groupAsk([...asks.values()]),
+      asks,
     };
   });
 }
@@ -107,6 +123,8 @@ export type Tile = {
   disabled: boolean;
   /** a tile for one copy carries that copy's ratio, any other the one its group shares */
   ratio: number | null;
+  /** a tile for one copy carries that copy's sale ask, any other its group's */
+  ask: CollectionAsk | null;
 };
 
 /**
@@ -127,6 +145,7 @@ export function tileOf(group: CopyGroup, selection: Selection, room: number): Ti
       mark: held > 0 ? "check" : null,
       disabled: held === 0 && (full || count === 0),
       ratio: group.ratio,
+      ask: group.ask,
     };
   }
 
@@ -138,6 +157,7 @@ export function tileOf(group: CopyGroup, selection: Selection, room: number): Ti
       mark: picked > 0 ? "check" : null,
       disabled: !sendable(single) || (picked === 0 && full),
       ratio: single.ratio ?? null,
+      ask: group.asks.get(pickKey(single)) ?? null,
     };
   }
 
@@ -158,6 +178,7 @@ export function tileOf(group: CopyGroup, selection: Selection, room: number): Ti
     mark: picked > 0 ? picked : null,
     disabled: picked === 0 && full,
     ratio: group.ratio,
+    ask: group.ask,
   };
 }
 

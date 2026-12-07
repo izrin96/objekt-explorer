@@ -304,6 +304,25 @@ const candidateItemSchema = z.object({
 });
 export type CandidateItem = z.infer<typeof candidateItemSchema>;
 
+/** What one sale entry asks: its price, "qyop", or null when listed with no price. */
+export type EntryAsk = number | "qyop" | null;
+
+/** What the copies an any ask can take ask, folded as a post's "+N" sheet folds a stack. */
+export type CollectionAsk = { price?: { min: number; max: number }; qyop?: true; unpriced?: true };
+
+/** Each of the partner's sale lists on Trade with a currency, by list slug: its asks, by objekt on lists that show serials and by collection. */
+export type SalePrices = Record<
+  string,
+  {
+    /** as the seller typed it */
+    currency: string;
+    /** lists that show serials only */
+    objekts: Record<string, EntryAsk>;
+    /** by collection slug */
+    any: Record<string, CollectionAsk>;
+  }
+>;
+
 /**
  * An any copy the partner listed as one (whole collection or hidden serials), not one over shown
  * copies. A server from before `hidden` never emitted the latter, so a missing `hidden` is listed.

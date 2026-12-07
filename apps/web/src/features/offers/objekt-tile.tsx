@@ -10,7 +10,12 @@ import { OfferThumb } from "./offer-item";
 
 export type TileMark = { tone: Tone; icon: Icon; label: string };
 
-export type TileNote = { text: string; warning?: boolean };
+export type TileNote = {
+  text: string;
+  warning?: boolean;
+  /** a sale price, at full contrast */
+  price?: boolean;
+};
 
 const NO_NOTES: TileNote[] = [];
 
@@ -121,7 +126,11 @@ export function ObjektTile({
             key={note.text}
             className={cn(
               "text-xs text-pretty",
-              note.warning ? "text-warning-foreground" : "text-muted-foreground",
+              note.warning
+                ? "text-warning-foreground"
+                : note.price
+                  ? "text-foreground"
+                  : "text-muted-foreground",
             )}
           >
             {note.text}

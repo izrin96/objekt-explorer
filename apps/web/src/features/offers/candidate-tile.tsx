@@ -14,6 +14,7 @@ import { joinList } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
+import { askCaption } from "./asking-total";
 import { type CopyGroup, type TileLine, anyElsewhere, tileOf } from "./copy-groups";
 import { CopyStepper } from "./copy-stepper";
 import { offerNo } from "./format";
@@ -77,6 +78,7 @@ export function CandidateTile({
   onCount,
   onOpen,
   tag,
+  saleCurrency,
 }: {
   group: CopyGroup;
   collection: ValidObjekt | undefined;
@@ -93,6 +95,8 @@ export function CandidateTile({
   onOpen: (opener: HTMLElement) => void;
   /** with Only what they want on: a near match's verb, or kept on none of the viewer's lists */
   tag?: PickerTag;
+  /** You get on a sale post: the currency the tile's ask is in */
+  saleCurrency?: string;
 }) {
   const tile = tileOf(group, selection, room);
   const [first, ...rest] = tile.lines;
@@ -142,7 +146,10 @@ export function CandidateTile({
       />
     ) : null;
 
+  const price = tile.ask && saleCurrency !== undefined ? askCaption(tile.ask, saleCurrency) : null;
+
   const hasRest =
+    price !== null ||
     rest.length > 0 ||
     tile.ratio !== null ||
     blocked !== null ||
@@ -199,6 +206,9 @@ export function CandidateTile({
           </span>
         ) : null}
         <span id={hasRest ? restId : undefined} className="flex min-w-0 flex-col">
+          {price ? (
+            <span className={price.muted ? "text-muted-foreground" : undefined}>{price.text}</span>
+          ) : null}
           {rest.map((line) => (
             <span key={line.kind} className="text-muted-foreground">
               <LineText line={line} />

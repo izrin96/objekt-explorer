@@ -9,6 +9,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { SingleSelect } from "@/features/filters/single-select";
 import { SendingAs } from "@/features/link/shown-as";
 import { listOption } from "@/features/list/list-option";
+import {
+  askCaption,
+  askingTotal,
+  canOfferTotal,
+  shownAsk,
+  topupFromTotal,
+  totalTopupCode,
+} from "@/features/offers/asking-total";
 import { EstimatedSerialNote } from "@/features/offers/estimated-serial-note";
 import { itemName } from "@/features/offers/format";
 import { type GetSource, sourceOf } from "@/features/offers/get-source";
@@ -101,7 +109,7 @@ export function BuilderForm({
   added?: AddedMatches;
 }) {
   const { to, name, prefill } = request;
-  const { currency: preferred } = useCurrency();
+  const { currency: preferred, codes, formatConverted } = useCurrency();
 
   const [give, setGive] = useState<OfferPick[]>(prefill?.give ?? []);
   const [get, setGet] = useState<OfferPick[]>(prefill?.get ?? []);
@@ -262,6 +270,22 @@ export function BuilderForm({
       loaded: theirs.data !== undefined,
       nameOf: (p) => itemName(p, collections),
     });
+
+  // prices are the post's under Offer on, information only: nothing here reaches the request
+  const salePrices =
+    postSlug !== null && !onBuyPost ? theirs.data?.salePrices?.[postSlug] : undefined;
+  const sendableGet = (pick: OfferPick) => reasonOf("get", pick) === null;
+  const priceOf = (pick: OfferPick) => {
+    const ask = shownAsk(salePrices, pick, sendableGet);
+    return ask && salePrices ? askCaption(ask, salePrices.currency) : null;
+  };
+  const total = askingTotal(getShown, salePrices, sendableGet);
+  const totalCode = total ? totalTopupCode(total.currency, codes) : null;
+  const offerTotal = () => {
+    if (!total || totalCode === null) return;
+    flushSync(() => setTopup((t) => topupFromTotal(t, total, totalCode)));
+    amountRef.current?.focus();
+  };
 
   const gate = sendGate({
     give: giveShown,
@@ -494,6 +518,17 @@ export function BuilderForm({
                     onAdd={() => setPicking(side)}
                     onRemove={(pick) => setPicks(takeOut(picks, pick))}
                     onRemoveMany={(rows) => setPicks(takeOutAll(picks, rows))}
+                    priceOf={side === "get" && salePrices ? priceOf : undefined}
+                    total={
+                      side === "get" && total
+                        ? {
+                            total,
+                            converted: formatConverted(total.amount, total.currency),
+                            canOffer: canOfferTotal(total, topupNow, codes),
+                            onOffer: offerTotal,
+                          }
+                        : null
+                    }
                   />
                 );
               })}
@@ -594,7 +629,9 @@ export function BuilderForm({
                 ...(typeof gives === "object" && gives !== null && { wantList: gives.want }),
                 closedWants: gives === "all",
                 ...(onePost &&
-                  postSlug !== null && { post: { slug: postSlug, name: postName ?? postSlug } }),
+                  postSlug !== null && {
+                    post: { slug: postSlug, name: postName ?? postSlug, prices: salePrices },
+                  }),
               }}
               // the side as shown, so a copy standing in for an ask can be swapped for another
               picked={shown[picking]}

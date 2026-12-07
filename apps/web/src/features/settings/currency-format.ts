@@ -24,6 +24,20 @@ export function formatCurrency(amount: number, code: string): string {
   }
 }
 
+/** The decimals an amount in `code` is shown with, as `formatCurrency` rounds it; 2 for a code the runtime rejects. */
+export function currencyDigits(code: string): number {
+  try {
+    return (
+      new Intl.NumberFormat("en", {
+        style: "currency",
+        currency: normalizeCurrency(code),
+      }).resolvedOptions().maximumFractionDigits ?? 2
+    );
+  } catch {
+    return 2;
+  }
+}
+
 const currencyNames = new Map<string, Intl.DisplayNames>();
 
 /** Falls back to the code itself where the runtime has no display name for it. */

@@ -15,6 +15,7 @@ import {
 import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
 
+import { type ListPrices, askOf } from "./asking-total";
 import { type CopyGroup, applyGroup } from "./copy-groups";
 import { type GetSource, addLabel, pickerDescription } from "./get-source";
 import { MineGrid, TheirsGrid } from "./offer-picker-grids";
@@ -31,8 +32,8 @@ export type PickerRules = {
   wantList?: string;
   /** under `wantedOnly` with no `wantList`: the want lists of the partner's closed posts */
   closedWants?: boolean;
-  /** the post the offer is on, the one You get's picker shows */
-  post?: { slug: string; name: string };
+  /** the post the offer is on, the one You get's picker shows, with its sale prices on a sale post */
+  post?: { slug: string; name: string; prices?: ListPrices };
 };
 
 export function OfferPicker({
@@ -151,12 +152,17 @@ function PickerBody({
     remember(item.collectionSlug, collections);
   };
 
+  const prices = rules?.post?.prices;
   const selected = {
     selection,
     room: OFFER_SIDE_LIMIT - total,
     full,
     // a group's lists only name where You get's copies come from
     lists: side === "get" && source === "lists" ? theirLists : [],
+    sale:
+      side === "get" && prices
+        ? { askOf: (item: CandidateItem) => askOf(prices, item), currency: prices.currency }
+        : undefined,
     fullId,
     onToggle: toggle,
     onCount: setCount,
@@ -221,6 +227,7 @@ function PickerBody({
           side={side}
           name={name}
           lists={theirLists}
+          saleCurrency={selected.sale?.currency}
           selection={selection}
           opens={opens}
           // the virtual grid may have replaced the tile's node while the dialog was open

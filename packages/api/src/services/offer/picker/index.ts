@@ -93,7 +93,7 @@ async function sidePage(
   // without an offset the whole list comes back, as the builder checks picks against it
   if (input.offset !== undefined) return theirPickerPage(me, addressed, input.offset, input);
   const [page, choices] = await Promise.all([
-    theirCandidates(me, addressed),
+    theirCandidates(me, addressed, { withPrices: true }),
     partnerListChoices(addressed),
   ]);
   return { ...page, lists: choices.lists, wantLists: choices.wantLists, posts: choices.posts };

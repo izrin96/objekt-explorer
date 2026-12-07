@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { type CandidateItem, OFFER_SIDE_LIMIT } from "@repo/api/schemas/offer";
+import { type CandidateItem, type CollectionAsk, OFFER_SIDE_LIMIT } from "@repo/api/schemas/offer";
 
 import {
   anyControlOf,
@@ -89,6 +89,51 @@ describe("groupItems", () => {
   });
 });
 
+describe("groupItems: sale asks", () => {
+  const priced =
+    (prices: Record<string, number>) =>
+    (item: CandidateItem): CollectionAsk | null => {
+      const price = item.objektId === null ? undefined : prices[item.objektId];
+      return price === undefined ? null : { price: { min: price, max: price } };
+    };
+
+  test("one shared price", () => {
+    const group = groupItems(
+      [copy("204z", 537), copy("204z", 812)],
+      [],
+      priced({ "204z-537": 6000, "204z-812": 6000 }),
+    )[0]!;
+    expect(group.ask).toEqual({ price: { min: 6000, max: 6000 } });
+    expect(tileOf(group, none, 50).ask).toEqual({ price: { min: 6000, max: 6000 } });
+  });
+
+  test("a range, and each copy keeps its own", () => {
+    const group = groupItems(
+      [copy("204z", 537), copy("204z", 812)],
+      [],
+      priced({ "204z-537": 6000, "204z-812": 9000 }),
+    )[0]!;
+    expect(group.ask).toEqual({ price: { min: 6000, max: 9000 } });
+    expect(group.asks.get("204z-537")).toEqual({ price: { min: 6000, max: 6000 } });
+    expect(group.asks.get("204z-812")).toEqual({ price: { min: 9000, max: 9000 } });
+  });
+
+  test("a single copy's tile carries that copy's ask", () => {
+    const group = groupItems([copy("204z", 537)], [], priced({ "204z-537": 6000 }))[0]!;
+    expect(tileOf(group, none, 50)).toMatchObject({
+      kind: "toggle",
+      ask: { price: { min: 6000, max: 6000 } },
+    });
+  });
+
+  test("no ask without askOf", () => {
+    const group = groupOf(copy("204z", 537), anyOf("204z", 2, { hidden: 1 }));
+    expect(group.ask).toBeNull();
+    expect(group.asks.size).toBe(0);
+    expect(tileOf(group, none, 50).ask).toBeNull();
+  });
+});
+
 describe("tileOf: section 3 states", () => {
   test("hidden group: a count tile reading Any serial and what is available", () => {
     const group = groupOf(anyOf("105z", 3, { hidden: 3 }));
@@ -98,6 +143,7 @@ describe("tileOf: section 3 states", () => {
       mark: null,
       disabled: false,
       ratio: null,
+      ask: null,
     });
     const held = tileOf(group, withCount(group.any!, 2), 50);
     expect(held.mark).toBe("check");
@@ -126,6 +172,7 @@ describe("tileOf: section 3 states", () => {
       mark: null,
       disabled: false,
       ratio: null,
+      ask: null,
     });
     expect(tileOf(groupOf(only), picks(only), 50).mark).toBe("check");
   });
@@ -203,6 +250,7 @@ describe("tileOf: section 3 states", () => {
       mark: null,
       disabled: false,
       ratio: null,
+      ask: null,
     });
   });
 

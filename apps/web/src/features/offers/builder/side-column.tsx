@@ -6,12 +6,14 @@ import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { RatioChip } from "@/features/list/ratio-chip";
 import { SerialNo } from "@/features/objekt/objekt-label";
+import type { AskingTotal } from "@/features/offers/asking-total";
 import { itemLabel, offerNo } from "@/features/offers/format";
 import { type GetSource, addLabel } from "@/features/offers/get-source";
 import { ObjektTile, type TileNote } from "@/features/offers/objekt-tile";
 import type { Collections, OfferPick, OfferSide } from "@/features/offers/pick";
 import { byCollection, countOf, totalOf } from "@/features/offers/quantity";
 import { AnySerial } from "@/features/offers/wrong-copy";
+import { formatCurrency } from "@/features/settings/currency-format";
 import { formatCount } from "@/lib/number";
 import { joinList } from "@/lib/text";
 import { TONE_EDGE, TONE_FILL } from "@/lib/tone";
@@ -43,6 +45,61 @@ function withWarning(notes: TileNote[], warning: string | null | undefined): Til
   return warning ? [{ text: warning, warning: true }, ...notes] : notes;
 }
 
+function withPrice(notes: TileNote[], price: PriceCaption | null): TileNote[] {
+  return price ? [{ text: price.text, price: !price.muted }, ...notes] : notes;
+}
+
+type PriceCaption = { text: string; muted: boolean };
+
+/** You get's asking total, as the form works it out. */
+export type TotalLine = {
+  total: AskingTotal;
+  /** the total in the viewer's currency, when it differs and both have a rate */
+  converted: string | null;
+  /** "Offer {total}" shows */
+  canOffer: boolean;
+  onOffer: () => void;
+};
+
+function AskingTotalLine({ line }: { line: TotalLine }) {
+  const { total, converted, canOffer, onOffer } = line;
+  const amount = formatCurrency(total.amount, total.currency);
+  const partial = total.counted < total.count;
+  const explainId = useId();
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+      <div className="flex min-w-0 flex-1 flex-col text-sm">
+        <p className="text-pretty">
+          {partial
+            ? m.offer_price_total_partial({
+                counted: formatCount(total.counted),
+                count: formatCount(total.count),
+                amount,
+              })
+            : m.offer_price_total({ amount })}
+          {converted !== null ? <span className="text-muted-foreground"> ≈{converted}</span> : null}
+        </p>
+        {partial ? (
+          <p className="text-muted-foreground text-xs text-pretty">
+            {m.offer_price_total_left_out()}
+          </p>
+        ) : null}
+      </div>
+      {canOffer ? (
+        <>
+          <Button variant="outline" size="sm" aria-describedby={explainId} onClick={onOffer}>
+            {m.offer_price_offer_total({ amount })}
+          </Button>
+          {/* the visible text stays the name, so voice control finds it by what it shows */}
+          <span id={explainId} hidden>
+            {m.offer_price_offer_total_label({ amount })}
+          </span>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
 export function SideColumn({
   side,
   name,
@@ -63,6 +120,8 @@ export function SideColumn({
   onAdd,
   onRemove,
   onRemoveMany,
+  priceOf,
+  total,
 }: {
   side: OfferSide;
   name: string;
@@ -93,6 +152,10 @@ export function SideColumn({
   onRemove: (pick: OfferPick) => void;
   /** Remove them: every pick that can't be sent, at once */
   onRemoveMany: (picks: OfferPick[]) => void;
+  /** You get on a sale post: each pick's price caption, null for a pick the post does not list */
+  priceOf?: (pick: OfferPick) => PriceCaption | null;
+  /** You get on a sale post: the asking total under the picks */
+  total?: TotalLine | null;
 }) {
   const headingId = useId();
   const addRef = useRef<HTMLButtonElement>(null);
@@ -199,14 +262,15 @@ export function SideColumn({
                   label={label}
                   times={countOf(pick)}
                   problem={problem}
-                  notes={
+                  notes={withPrice(
                     problem
                       ? []
                       : withWarning(
                           notesOf(side, pick, flagsOf(pick), anyLeft(pick)),
                           warnOf?.(pick),
-                        )
-                  }
+                        ),
+                    priceOf?.(pick) ?? null,
+                  )}
                   badge={
                     side === "get" && pick.ratio !== undefined ? (
                       <RatioChip ratio={pick.ratio} side="have" owner={false} />
@@ -237,6 +301,7 @@ export function SideColumn({
           {side === "give" ? m.offer_side_give_empty() : m.offer_side_get_empty()}
         </p>
       )}
+      {total ? <AskingTotalLine line={total} /> : null}
     </section>
   );
 }

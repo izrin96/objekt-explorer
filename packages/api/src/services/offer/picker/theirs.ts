@@ -8,6 +8,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { anyCopyItem, anyEntryOf } from "../../../lib/offer-any-item";
 import { orderByCollection, pageByCollection } from "../../../lib/offer-paging";
 import { anyCopyScope, entryObjektId, inAnyCopyScope, itemFlags } from "../../../lib/offer-rules";
+import { heldCopies, saleAsksOf } from "../../../lib/offer-sale-asks";
 import { byCollectionNo, memberRanks, rankOf } from "../../../lib/picker-sort";
 import { copyKey } from "../../../lib/trade-rank";
 import { unique } from "../../../lib/unique";
@@ -59,8 +60,15 @@ async function myWantsIf(me: string, matchOnly: boolean | undefined) {
   return matchOnly ? new Set(await wantSlugsOf(me, false)) : null;
 }
 
-/** The allowed list entries resolved against the partner's current wallet. */
-export async function resolveTheirItems(me: string, addressed: Addressed, fromList?: string) {
+/**
+ * The allowed list entries resolved against the partner's current wallet; `withPrices` adds each
+ * sale list's asks, from rows already read.
+ */
+export async function resolveTheirItems(
+  me: string,
+  addressed: Addressed,
+  { fromList, withPrices }: { fromList?: string; withPrices?: boolean } = {},
+) {
   const { partnerId } = addressed;
   const [entries, linked, kept, hasLists] = await Promise.all([
     allowedEntries(addressed, undefined, fromList),
@@ -194,6 +202,12 @@ export async function resolveTheirItems(me: string, addressed: Addressed, fromLi
     items: ordered,
     listed: entries.length > 0 || keptIds.length > 0,
     partnerLists: hasLists,
+    ...(withPrices && {
+      salePrices: saleAsksOf(
+        entries,
+        heldCopies([...tokens.values(), ...copies], theirs, reserved),
+      ),
+    }),
   };
 }
 
@@ -300,9 +314,13 @@ async function postChoices(addressed: Addressed): Promise<PartnerPost[]> {
  * Every item the sender may ask for, for the builder to check picks against and for suggestions;
  * `wanted` names those on the sender's want lists.
  */
-export async function theirCandidates(me: string, addressed: Addressed, myWants?: string[]) {
-  const [{ items, listed, partnerLists }, mineWanted] = await Promise.all([
-    resolveTheirItems(me, addressed),
+export async function theirCandidates(
+  me: string,
+  addressed: Addressed,
+  { myWants, withPrices }: { myWants?: string[]; withPrices?: boolean } = {},
+) {
+  const [{ items, listed, partnerLists, salePrices }, mineWanted] = await Promise.all([
+    resolveTheirItems(me, addressed, { withPrices }),
     myWants ?? wantSlugsOf(me, false),
   ]);
   const want = new Set(mineWanted);
@@ -314,6 +332,7 @@ export async function theirCandidates(me: string, addressed: Addressed, myWants?
       items.flatMap((item) => (want.has(item.collectionSlug) ? [item.collectionSlug] : [])),
     ),
     collections: await collectionsOf(items.map((item) => item.collectionSlug)),
+    ...(salePrices && { salePrices }),
   });
 }
 
@@ -326,7 +345,7 @@ export async function theirPickerPage(
 ) {
   const byNo = sort === "collectionNo";
   const [{ items, listed, partnerLists }, wanted, artists] = await Promise.all([
-    resolveTheirItems(me, addressed, fromList),
+    resolveTheirItems(me, addressed, { fromList }),
     myWantsIf(me, matchOnly),
     byNo ? getArtists() : null,
   ]);

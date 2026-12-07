@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/sheet";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
 import { getListLinkOption } from "@/features/list/list-link";
+import { stackPriceText } from "@/features/list/list-price";
 import { LIST_TYPE_LABEL } from "@/features/list/list-type-labels";
 import { RatioChip } from "@/features/list/ratio-chip";
 import { type RatioSide, ratioName, ratioSideOf } from "@/features/list/ratio-text";
@@ -31,7 +32,6 @@ import { type NearOpen, type OpenObjekt, type SideNear } from "./near";
 import { sideItemsOptions } from "./queries";
 import { SideCompareContext } from "./side-compare-context";
 import type { SideProps } from "./side-props";
-import { stackPriceText } from "./stack-price";
 import { NEAR_RING, RING, SlugTile } from "./thumb-grid";
 
 type SideItem = Outputs["trade"]["sideItems"]["items"][number];

@@ -17,6 +17,7 @@ import { type SQL, and, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { holdsMessage, pairKey, startFactsOf, startVerdict } from "../../lib/chat-rules";
 import { type PartnerRow } from "../../lib/offer-recipient-rules";
 import { type ListEntryRef, type OpenOfferHolder, safetyRefusal } from "../../lib/offer-rules";
+import type { SaleEntryAsk } from "../../lib/offer-sale-asks";
 import { addressesByUser, copyKey } from "../../lib/trade-rank";
 import { unique } from "../../lib/unique";
 import { type ChatTarget } from "../../schemas/chat";
@@ -339,6 +340,8 @@ export type AllowedEntry = ListEntryRef & {
   listId: number;
   /** what a have list's entry asks, else null; shown in the picker, never checked */
   ratio: number | null;
+  /** what a sale list's entry asks, on a list with a currency, else null; shown, never checked */
+  ask: SaleEntryAsk | null;
 };
 
 /** The partner's entries the sender may ask for: those on their have and sale lists on Trade. */
@@ -358,6 +361,9 @@ export async function allowedEntries(
       listType: lists.listType,
       entryRatio: listEntries.ratio,
       listRatio: lists.ratio,
+      price: listEntries.price,
+      isQyop: listEntries.isQyop,
+      currency: lists.currency,
     })
     .from(listEntries)
     .innerJoin(lists, eq(lists.id, listEntries.listId))
@@ -381,6 +387,10 @@ export async function allowedEntries(
             objektId: row.objektId,
             hideSerial: row.hideSerial,
             ratio: row.listType === "have" ? (row.entryRatio ?? row.listRatio) : null,
+            ask:
+              row.listType === "sale" && row.currency
+                ? { price: row.price, qyop: row.isQyop, currency: row.currency }
+                : null,
           },
         ],
   );

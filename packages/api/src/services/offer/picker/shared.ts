@@ -18,6 +18,7 @@ import {
   type CandidateItem,
   type PartnerList,
   type PartnerPost,
+  type SalePrices,
 } from "../../../schemas/offer";
 import type { PickerTag } from "../../../schemas/trade";
 import { fetchCollectionsBySlug } from "../../list/collections";
@@ -64,6 +65,8 @@ export type CandidatesPage = {
   posts?: PartnerPost[];
   /** the partner's offer rules as they apply now, for the builder to follow */
   partnerRules?: PartnerRules;
+  /** theirs, whole list only: each sale list's asks, by objekt on lists that show serials and by collection */
+  salePrices?: SalePrices;
   wanted: string[];
   /** with Only what they want on: each near or loose copy's tag, by collection */
   tags?: Record<string, PickerTag>;

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { m } from "@/paraglide/messages";
 
-import { stackPriceText } from "./stack-price";
+import { stackPriceText } from "./list-price";
 
 const rm = (amount: number) => `RM ${amount}`;
 

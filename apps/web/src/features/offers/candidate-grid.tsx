@@ -37,7 +37,8 @@ export function CandidateGrid({
   more?: { has: boolean; loading: boolean; failed: boolean; load: () => void };
   tagOf?: (item: CandidateItem) => PickerTag | undefined;
 }) {
-  const { selection, room, full, lists, fullId, onToggle, onCount, onOpen } = usePickerSelection();
+  const { selection, room, full, lists, sale, fullId, onToggle, onCount, onOpen } =
+    usePickerSelection();
   if (pending) {
     return <CardGridSkeleton />;
   }
@@ -82,7 +83,7 @@ export function CandidateGrid({
       // the section's place
       sections={sections.map((section, index) => ({
         ...section,
-        items: groupItems(section.items, lists).map((group) => ({
+        items: groupItems(section.items, lists, sale?.askOf).map((group) => ({
           group,
           key: `${index}:${group.slug}`,
         })),
@@ -102,6 +103,7 @@ export function CandidateGrid({
           onCount={(item, next) => onCount(item, next, collections)}
           onOpen={(opener) => onOpen(group, collections, opener, key)}
           tag={tagOf?.(group.shown[0] ?? group.any!)}
+          saleCurrency={sale?.currency}
         />
       )}
     />

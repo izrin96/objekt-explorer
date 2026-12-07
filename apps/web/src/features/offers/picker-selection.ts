@@ -1,4 +1,4 @@
-import type { CandidateItem, PartnerList } from "@repo/api/schemas/offer";
+import type { CandidateItem, CollectionAsk, PartnerList } from "@repo/api/schemas/offer";
 import { createContext } from "react";
 
 import type { CopyGroup } from "./copy-groups";
@@ -12,6 +12,8 @@ export type PickerSelection = {
   full: boolean;
   /** the partner's lists in order, which a dialog names a group's lists by; none on You give */
   lists: readonly PartnerList[];
+  /** You get on a sale post: each item's ask on that post, and its currency */
+  sale?: { askOf: (item: CandidateItem) => CollectionAsk | null; currency: string };
   /** the id of the footer line that says the side is full */
   fullId: string;
   onToggle: (item: CandidateItem, collections: Collections) => void;

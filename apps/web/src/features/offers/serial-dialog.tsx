@@ -24,6 +24,7 @@ import { joinList } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
+import { askCaption } from "./asking-total";
 import {
   type CopyGroup,
   anyControlOf,
@@ -65,6 +66,7 @@ export function SerialDialog({
   side,
   name,
   lists,
+  saleCurrency,
   selection,
   opens,
   finalFocus,
@@ -79,6 +81,8 @@ export function SerialDialog({
   /** the partner */
   name: string;
   lists: readonly PartnerList[];
+  /** You get on a sale post: the currency the group's asks are in */
+  saleCurrency?: string;
   /** the picker's working selection */
   selection: Selection;
   /** counts the opens, so each one starts from a fresh draft */
@@ -113,6 +117,7 @@ export function SerialDialog({
           side={side}
           name={name}
           lists={lists}
+          saleCurrency={saleCurrency}
           selection={selection}
           onClose={() => onOpenChange(false)}
           onConfirm={onConfirm}
@@ -128,6 +133,7 @@ function SerialDialogBody({
   side,
   name,
   lists,
+  saleCurrency,
   selection,
   onClose,
   onConfirm,
@@ -137,6 +143,7 @@ function SerialDialogBody({
   side: OfferSide;
   name: string;
   lists: readonly PartnerList[];
+  saleCurrency?: string;
   selection: Selection;
   onClose: () => void;
   onConfirm: (draft: Selection) => void;
@@ -174,6 +181,13 @@ function SerialDialogBody({
           })
         : m.offer_picker_dialog_meta({ artist, season: collection.season });
   const spansLists = side === "get" && rowsNameLists(group);
+  const priceOf = (key: string) => {
+    const ask = group.asks.get(key);
+    return ask && saleCurrency !== undefined ? askCaption(ask, saleCurrency) : null;
+  };
+  const groupPrice =
+    group.ask && saleCurrency !== undefined ? askCaption(group.ask, saleCurrency) : null;
+  const anyPrice = any ? priceOf(pickKey(any)) : null;
   const confirmText =
     confirm.kind === "pick"
       ? (confirm.count === 1 ? m.offer_picker_confirm_one : m.offer_picker_confirm)({
@@ -192,6 +206,11 @@ function SerialDialogBody({
             <CollectionLabel slug={group.slug} collection={collection} />
           </DialogTitle>
           {meta ? <p className="text-muted-foreground text-xs">{meta}</p> : null}
+          {groupPrice ? (
+            <p className={cn("text-xs", groupPrice.muted && "text-muted-foreground")}>
+              {groupPrice.text}
+            </p>
+          ) : null}
           {group.ratio !== null ? (
             <RatioChip ratio={group.ratio} side="have" owner={false} className="self-start" />
           ) : null}
@@ -239,6 +258,11 @@ function SerialDialogBody({
                 <span className="text-muted-foreground text-xs">
                   {m.offer_any_copy_available({ count: formatCount(control.available) })}
                 </span>
+                {anyPrice ? (
+                  <span className={cn("text-xs", anyPrice.muted && "text-muted-foreground")}>
+                    {anyPrice.text}
+                  </span>
+                ) : null}
                 {group.ratio === null && any.ratio !== undefined ? (
                   <RatioChip
                     ratio={any.ratio}
@@ -289,6 +313,14 @@ function SerialDialogBody({
               <span id={`${baseId}-any`} className="flex min-w-0 flex-col text-sm">
                 <span className="flex flex-wrap items-center gap-x-1">
                   <span>{m.offer_any_copy_label()}</span>
+                  {anyPrice ? (
+                    <>
+                      <span aria-hidden>·</span>
+                      <span className={cn(anyPrice.muted && "text-muted-foreground")}>
+                        {anyPrice.text}
+                      </span>
+                    </>
+                  ) : null}
                   {group.ratio === null && any.ratio !== undefined ? (
                     <>
                       <span aria-hidden>·</span>
@@ -311,6 +343,12 @@ function SerialDialogBody({
               if (spansLists && item.listSlug !== null) {
                 parts.push(
                   lists.find((list) => list.slug === item.listSlug)?.name ?? item.listSlug,
+                );
+              }
+              const price = priceOf(key);
+              if (price) {
+                parts.push(
+                  <span className={cn(price.muted && "text-muted-foreground")}>{price.text}</span>,
                 );
               }
               if (group.ratio === null && item.ratio !== undefined) {
