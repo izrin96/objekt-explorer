@@ -55,10 +55,25 @@ as new list).
 ### Requirement: List addresses
 `/list/<slug>` SHALL open a list that is not filed under a profile, and SHALL redirect to
 `/@<nickname>/list/<profile-slug>` when it is. An unknown slug SHALL show the not-found surface.
+A list made for a post (see A post's own lists) has no list page: `/list/<slug>` SHALL send its
+owner to Edit post while the post is on Trade, else to Browse, where Your posts lists it, and
+anyone else to the post's page while it is on Trade, else to the not-found surface.
 
 #### Scenario: Redirect
 - **WHEN** a profile-bound list is opened by its plain slug
 - **THEN** the URL becomes the profile-scoped address and the list renders
+
+#### Scenario: A post's own list, its owner
+- **WHEN** rin.trades opens `/list/<slug>` of the Has side of their post `#P-007`, which is on Trade
+- **THEN** the composer opens on Edit post for `#P-007`
+
+#### Scenario: A post's own list, a visitor
+- **WHEN** a signed-out visitor opens the same address
+- **THEN** rin.trades's post page for `#P-007` opens
+
+#### Scenario: A post's own list, off Trade
+- **WHEN** a visitor opens `/list/<slug>` of a side of a post not yet posted, or taken off Trade
+- **THEN** the not-found surface shows, and its owner opening it lands on Browse
 
 ### Requirement: List URL in the edit form
 The edit form of a list filed under a Cosmo profile SHALL show its profile-scoped URL with a Regenerate URL from new name choice. Unticked, the field SHALL show the current profile slug. Ticked, it SHALL show the slug the server would give the typed name now, `-<counter>` suffix included, following the name as it is typed. Until the first answer, or when the server cannot answer, it SHALL say the URL will be made from the name on save.
@@ -176,7 +191,7 @@ Other visitors SHALL not see the control.
 - **THEN** Find matches shows no number
 
 ### Requirement: Show on Trade
-A have, want or sale list SHALL be on Trade or not, off by default; it is what other specs call discoverable. Every one of them SHALL be put on and taken off Trade only through the post composer (see `web-trade-browse`); no list form offers a switch for it. With a list on Trade:
+A have, want or sale list SHALL be on Trade or not, off by default; it is what other specs call discoverable. A list goes on Trade only as a side of a post, through the post composer (see `web-trade-browse`); no list form offers a switch for it, and a list of the viewer's in no post cannot be put on Trade: its objekts go on Trade by copying it into a post's side (see `web-trade-browse` Copy from a list into a side). With a list on Trade:
 - a have or want list SHALL be on the `/trade` feed (see `web-trade-browse`) and take part in matching (For you, want alerts and the offer picker);
 - a sale list SHALL additionally be on Market and in each objekt's Market tab.
 
@@ -186,8 +201,8 @@ Off Trade the list SHALL be in none of these for anyone else. Its owner's own ma
 - Saving a list from its form SHALL change neither its link, nor a want or sale list's Open to while the list is on Trade, nor whether the list is on Trade; those are the post's, set through the post composer. A want list off Trade, and a bound sale list off Trade, take their Open to from the form (see Open to in the list form and Sale list Open to in the list form). A save that still carries a sale list's Trade state, from a tab opened before this rule, SHALL keep the list's current state.
 
 #### Scenario: Turn on from the form
-- **WHEN** the owner edits a want list that is off Trade, activates Post it on its Trade line and posts it as a Buy post
-- **THEN** the saved list is on Trade, appears on `/trade`, and For you matches it
+- **WHEN** the owner edits want list "bulk buys", which is in no post
+- **THEN** the form offers no way to put it on Trade, and its Trade line reads "Not on Trade" and says to copy it into a post's side to trade it
 
 #### Scenario: Discoverable off takes it off Trade
 - **WHEN** the owner takes the post holding want list "binary hunt" off Trade
@@ -195,11 +210,11 @@ Off Trade the list SHALL be in none of these for anyone else. Its owner's own ma
 
 #### Scenario: Unbound have list
 - **WHEN** the owner opens a have list that is not filed under a Cosmo profile
-- **THEN** its Trade line says it can't go on Trade and why, and the composer shows it disabled
+- **THEN** its Trade line says it can't go on Trade and why
 
 #### Scenario: Sale list
-- **WHEN** the owner edits sale list "binary sale", bound to a Cosmo profile and off Trade, activates Post it on its Trade line and posts it as a Sell post
-- **THEN** its objekts appear on Market, the list appears on `/trade` as a WTS post, and For you matches it as a have list
+- **WHEN** sale list "binary sale", bound to a Cosmo profile, is in the owner's Sell post on Trade
+- **THEN** its objekts are on Market, the post is on `/trade` as a WTS post, and For you matches it as a have list
 
 #### Scenario: Unbound sale list
 - **WHEN** the owner opens a sale list that is not filed under a Cosmo profile
@@ -425,7 +440,7 @@ While the copy form's binding or profile differs from the source, the form SHALL
 - **THEN** the success message says seven were carried over and three left out
 
 ### Requirement: Trade line in the list form
-The edit form of a have, want or sale list SHALL show one Trade line: the post that holds the list, with its tags, pair and option, or that the list is off Trade. A sale list's line in a post SHALL also name its Open to (Sell only or Sell or swap) and Market. It SHALL offer Edit post when the list is in a post and Post it otherwise, each opening the composer with this list picked (see `web-trade-browse`). Opened from the composer's Edit list, the form SHALL show no Trade line. Creating a have or want list, or a sale list bound to a profile, SHALL offer Post it, except from the composer, which picks the new list instead (see `web-trade-browse` New list form).
+The edit form of a have, want or sale list SHALL show one Trade line: the post that holds the list, with its tags, pair and option, or that the list is off Trade. A sale list's line in a post SHALL also name its Open to (Sell only or Sell or swap) and Market. It SHALL offer Edit post when the list is in a post on Trade, opening the composer on that post (see `web-trade-browse`), and otherwise no button: the line says to copy the list into a post's side to trade it. Opened from the composer's Edit list, the form SHALL show no Trade line. Creating a list SHALL offer no Post it.
 
 #### Scenario: List in a post
 - **WHEN** the owner edits want list "binary hunt", which is in a Swap post with "spares" that would also pay
@@ -433,15 +448,15 @@ The edit form of a have, want or sale list SHALL show one Trade line: the post t
 
 #### Scenario: Paired, off Trade
 - **WHEN** the owner took that Swap post off Trade and edits "binary hunt"
-- **THEN** the Trade line reads "Paired with spares · Off Trade" with Post it, which opens the composer on Swap with both lists picked
+- **THEN** the Trade line reads "Paired with spares · Off Trade", says to copy the list into a post's side to trade it, and offers no button
 
 #### Scenario: Not on Trade
 - **WHEN** the owner edits a want list in no post and paired with nothing
-- **THEN** the Trade line reads "Not on Trade" with Post it
+- **THEN** the Trade line reads "Not on Trade", says to copy it into a post's side to trade it, and offers no button
 
 #### Scenario: Just created
 - **WHEN** the owner creates have list "spares"
-- **THEN** the dialog offers Post it, which opens the composer with "spares" picked
+- **THEN** the dialog closes with "List created" and offers no Post it
 
 #### Scenario: Sale list, Sell only
 - **WHEN** the owner edits sale list "store stock", alone in a Sell post and Sell only
@@ -449,19 +464,19 @@ The edit form of a have, want or sale list SHALL show one Trade line: the post t
 
 #### Scenario: Sale list, Sell or swap with a want list
 - **WHEN** the owner edits sale list "binary sale", in a Sell post with want list "binary hunt" that would also pay
-- **THEN** the Trade line reads "In your Sell post" with WTS, WTT and WTB, "Sell or swap · Paired with binary hunt · Would also pay · Also on Market", and Edit post, which opens the composer on Sell with both lists picked
-
-#### Scenario: Sale pair off Trade
-- **WHEN** the owner took that Sell post off Trade and edits "binary sale"
-- **THEN** the Trade line reads "Paired with binary hunt · Off Trade", says posting it again brings back the same Sell post, and offers Post it, which opens the composer on Sell with both lists picked and "Also open to swaps" ticked
+- **THEN** the Trade line reads "In your Sell post" with WTS, WTT and WTB, "Sell or swap · Paired with binary hunt · Would also pay · Also on Market", and Edit post, which opens the composer on that Sell post
 
 #### Scenario: Sale list never posted
 - **WHEN** the owner edits a bound sale list in no post and paired with nothing
-- **THEN** the Trade line reads "Not on Trade", says posting it shows it on Market, in Browse and in others' matches, and offers Post it, which opens the composer on Sell with the list picked
+- **THEN** the Trade line reads "Not on Trade", says to copy it into a post's side to trade it, and offers no button
+
+#### Scenario: Sale pair off Trade
+- **WHEN** the owner took that Sell post off Trade and edits "binary sale"
+- **THEN** the Trade line reads "Paired with binary hunt · Off Trade", says to copy the list into a post's side to trade it, and offers no button
 
 #### Scenario: Sale list just created
 - **WHEN** the owner creates sale list "binary sale" bound to a Cosmo profile
-- **THEN** the dialog offers Post it, which opens the composer on Sell with "binary sale" picked
+- **THEN** the dialog closes with "List created" and offers no Post it
 
 #### Scenario: Unbound sale list just created
 - **WHEN** the owner creates a sale list not bound to a Cosmo profile
@@ -473,15 +488,15 @@ The edit form of a have, want or sale list SHALL show one Trade line: the post t
 
 #### Scenario: Want list paired with a sale list, off Trade
 - **WHEN** the owner took that Sell post off Trade and edits "binary hunt"
-- **THEN** the Trade line reads "Paired with binary sale · Off Trade", says posting it again brings back the same Sell post, and offers Post it, which opens the composer on Sell with both lists picked
+- **THEN** the Trade line reads "Paired with binary sale · Off Trade", says to copy the list into a post's side to trade it, and offers no button
 
 #### Scenario: Created from the composer
-- **WHEN** the owner creates have list "spares" through New have list… in the composer
-- **THEN** the dialog closes without offering Post it, and "spares" is picked in the composer
+- **WHEN** the owner fills a side in the post composer
+- **THEN** no list is added to `/list`, and nothing offers Post it
 
 #### Scenario: Edited from the composer
 - **WHEN** the owner activates Edit list on "binary hunt" in the composer
-- **THEN** the form shows no Trade line, and saving keeps the owner on the composer with its picks
+- **THEN** the form shows no Trade line, and saving keeps the owner on the composer with its choices
 
 ### Requirement: Want list rules
 A want list SHALL hold rules beside its objekts. A rule is one of:
@@ -820,15 +835,15 @@ The form of a want list that is not on Trade, and the form creating a want list,
 - **THEN** Buying only is disabled and says a paired want list takes swaps, and a request that saves it as Buying only is refused
 
 #### Scenario: Unsaved choice
-- **WHEN** the owner changes the choice and has not saved
-- **THEN** the Trade line asks to save first and Post it is disabled
+- **WHEN** the owner of want list "binary hunt", in a post taken off Trade, changes the choice and has not saved
+- **THEN** the Trade line asks to save first
 
 #### Scenario: Posted while the form was open
-- **WHEN** the owner opens the form of off-Trade want list "bulk buys", posts it from another tab, then saves the form with another choice
+- **WHEN** the owner opens the form of off-Trade want list "bulk buys", whose post goes back on Trade from another tab, then saves the form with another choice
 - **THEN** the save keeps the post's Open to and saves the form's other fields
 
 #### Scenario: From the composer
-- **WHEN** the owner opens Edit list, New want list… or Copy a list… in the post composer
+- **WHEN** the owner opens Edit list on a want side of an existing post in the post composer
 - **THEN** the form shows no Open to choice
 
 #### Scenario: Old tab
@@ -895,20 +910,35 @@ The form of a sale list bound to a Cosmo profile and not on Trade, and the form 
 
 #### Scenario: Unsaved choice
 - **WHEN** the owner changes the choice and has not saved
-- **THEN** the Trade line asks to save first and Post it is disabled
+- **THEN** the Trade line asks to save first
 
 #### Scenario: Post it takes the choice
-- **WHEN** the owner has saved "binary sale", in no post and paired with nothing, as Sell or swap, and activates Post it on its Trade line
-- **THEN** the composer opens on Sell with "binary sale" picked and "Also open to swaps" ticked; saved as Sell only, it opens with it unticked
+- **WHEN** the owner has saved "binary sale", in no post and paired with nothing, as Sell or swap
+- **THEN** its Trade line offers no Post it, and copying it into a post's Selling side leaves that side's "Also open to swaps" as the composer sets it
 
 #### Scenario: Posted while the form was open
-- **WHEN** the owner opens the form of off-Trade "binary sale", posts it from another tab, then saves the form with another choice
+- **WHEN** the owner opens the form of off-Trade "binary sale", whose post goes back on Trade from another tab, then saves the form with another choice
 - **THEN** the save keeps the post's Open to and saves the form's other fields
 
 #### Scenario: From the composer
-- **WHEN** the owner opens Edit list, New sale list… or Copy a list… in the post composer
+- **WHEN** the owner opens Edit list on the sale side of an existing post in the post composer
 - **THEN** the form shows no Open to choice
 
 #### Scenario: Old tab
 - **WHEN** a tab opened before this rule saves "binary sale", or creates a sale list
 - **THEN** "binary sale" keeps its Open to, and the new list is Sell only
+
+### Requirement: A post's own lists
+A list the post composer makes for a post's side SHALL never show where lists are managed: `/list`, the My lists menu, Add to list, Discord format, chat's attach picker, the Compare page's targets, Copy from a list… sources and a profile's Lists tab. It SHALL have no address under a profile, even when bound to one. Where the viewer trades, it SHALL show by its post's label: Compare with on For you, the offer builder's give side and Market's marks of the viewer's lists.
+
+#### Scenario: Not among the viewer's lists
+- **WHEN** the viewer has posted `#P-007` from the composer and opens `/list`
+- **THEN** no list of `#P-007` is listed, and the My lists menu and Add to list offer none
+
+#### Scenario: Compare with
+- **WHEN** the viewer opens Compare with on For you
+- **THEN** it offers `#P-007`'s want side by the label `#P-007`
+
+#### Scenario: Profile's Lists tab
+- **WHEN** a visitor opens the Lists tab of the profile `#P-007`'s Has side is bound to
+- **THEN** no list of `#P-007` is listed

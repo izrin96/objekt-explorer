@@ -317,7 +317,7 @@ Group 1 is cleanup C1. Group 2 is deploy A, live since 2026-11-29. Group 3 is de
 
   Record the results in design.md under "Local proof (deploy B)". Done 2026-11-30: all pass after the burned-number fix; the chat post card was not run.
 
-- [ ] 3.18 Deploy B, the owner's:
+- [x] 3.18 Deploy B, the owner's:
   - with the owner's go-ahead, read-only on production before: the drift script reads 0; `SELECT count(*) FROM lists WHERE post_only` is 0.
   - the owner deploys web (no migration, no worker rebuild), then makes a Swap post (Has by Add objekts, Wants by Copy from a list… of a want list with a rule), a Sell post and a Buy post, and leaves nothing as a draft.
   - with the owner's go-ahead, read-only after: each of the three rows' lists are `post_only`, named `'#P-' || lpad(number::text, greatest(3, length(number::text)), '0')` of their row, with `profile_slug` null; the owner's `trade_post_number.last` equals their highest `number`; `SELECT count(*) FROM lists l WHERE post_only AND NOT EXISTS (SELECT 1 FROM trade_post tp WHERE l.id IN (tp.lead_list_id, tp.want_list_id))` is 0; the drift script reads 0; `GET /api/v1/trade/people?person=<owner id>` carries `number` on each post; `GET /api/v1/profiles/<address>/lists` lists none of the three posts' lists; `/list/<a post-only slug>` signed out opens the post page. Record it under "As built". This is the gate for archiving the change.
