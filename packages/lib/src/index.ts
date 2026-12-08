@@ -14,14 +14,16 @@ export function isAddress(address: string) {
 }
 
 /**
- * Addresses that may need special handling.
+ * Addresses that may need special handling, on Base (Cosmo's chain since 2026-12-07).
  */
 export const Addresses = {
   NULL: addr("0x0000000000000000000000000000000000000000"),
   SPIN: addr("0xD3D5f29881ad87Bb10C1100e2c709c9596dE345F"),
-  OBJEKT: addr("0x99Bb83AE9bb0C0A6be865CaCF67760947f91Cb70"),
-  COMO: addr("0xd0EE3ba23a384A8eeFd43f33A957dED60eD12706"),
-  GRAVITY: addr("0xF1A787da84af2A6e8227aD87112a21181B7b9b39"),
+  OBJEKT: addr("0xfff1b07ea8439d571c35dd36e942c66e3f63f56c"),
+  COMO: addr("0x15dce03f0e2e8bdb6f3b0e737cf7c38f7fea7f5b"),
+  GRAVITY: addr("0x06e4f92d6284d12848ff4fa2e9394236bdf2ec12"),
+  // receives a copy of every COMO mint, so it is never a holder
+  COMO_LEDGER: addr("0xb85d3e4315ee17cb4862b8b406617d3f4ceae0de"),
 };
 
 /**

@@ -18,10 +18,10 @@ import { LegCopyLine, LegStateBadge } from "../console/trades";
 import { When } from "../console/when";
 import { Slotted, TableFrame } from "./parts";
 
-export function TxLink({ hash }: { hash: string }) {
+export function TxLink({ hash, at }: { hash: string; at: string | null }) {
   return (
     <a
-      href={explorerTxUrl(hash)}
+      href={explorerTxUrl(hash, at)}
       target="_blank"
       rel="noopener noreferrer"
       aria-label={m.mod_staff_trade_explorer({ hash })}
@@ -95,7 +95,7 @@ export function LegsTable({
                   </span>
                 ) : (
                   <span className="flex flex-col gap-0.5">
-                    <TxLink hash={leg.txHash} />
+                    <TxLink hash={leg.txHash} at={leg.verifiedAt} />
                     {leg.verifiedAt === null ? null : (
                       <When iso={leg.verifiedAt} className="text-muted-foreground text-xs" />
                     )}

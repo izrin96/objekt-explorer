@@ -4,8 +4,8 @@ const envSchema = z.object({
   RPC_RATE_LIMIT: z.coerce.number().positive().default(2),
   RPC_FINALITY: z.coerce.number().positive().default(60),
   RPC_ENDPOINT: z.url(),
-  // optional: unset or empty reads every block from RPC_ENDPOINT. The v2 archive
-  // is being shut down and SQD Portal has no Abstract dataset.
+  // optional: unset or empty reads every block from RPC_ENDPOINT. The v2 archive has no
+  // Base data past block 49.3M, and this processor version cannot read SQD Portal.
   SQD_ENDPOINT: z.preprocess((x) => (x === "" ? undefined : x), z.url().optional()),
   SQD_API_KEY: z.string().optional(),
   ENABLE_OBJEKTS: z.preprocess((x) => x === "true", z.coerce.boolean()),
@@ -17,7 +17,8 @@ const envSchema = z.object({
   // empty string is treated as unset so docker-compose can always pass the var.
   START_BLOCK: z.preprocess(
     (x) => (x === "" || x === undefined ? undefined : x),
-    z.coerce.number().nonnegative().default(6363806),
+    // Cosmo's first block on Base; the Abstract and Polygon eras are already in the database
+    z.coerce.number().nonnegative().default(62393001),
   ),
   DB_URL: z.url(),
   // legacy variables for backwards compatibility

@@ -10,7 +10,13 @@ Forked from [teamreflex/cosmo-web/apps/indexer](https://github.com/teamreflex/co
 
 - Runs on Bun: `tsc` compiles to CommonJS in `lib/` and `bun lib/main.js` runs it. Running `src/` directly fails, since Bun loads it as ESM and the generated models' circular decorator metadata throws
 - Patches `@subsquid/http-client` to drop `compress: true`, which makes Bun's fetch gzip request bodies the SQD gateway cannot read
-- The SQD gateway is optional: with `SQD_ENDPOINT` unset the processor ingests every block over RPC. The v2 archive is being shut down and SQD Portal has no Abstract dataset, so a resync from `START_BLOCK` runs at RPC speed
+- The SQD gateway is optional: with `SQD_ENDPOINT` unset the processor ingests every block over RPC. The v2 archive is being shut down, so a run from `START_BLOCK` goes at RPC speed
+
+### Chain
+
+- Reads Base from Cosmo's first Base block; the Polygon and Abstract history came over in the database, not from a resync
+- Reads transferability changes and gravity reveals from Cosmo's ERC-4337 user operations as well as direct transactions
+- Treats a Base mint of a token it already holds as a re-mint: no mint row, no metadata fetch, and a transfer only when the objekt changed hands
 
 ### Database
 

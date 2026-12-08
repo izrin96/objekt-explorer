@@ -12,6 +12,9 @@ import {
   encodeAggregate3,
 } from "./transferability-check";
 
+// the Abstract objekt contract, which ENCODED_TWO and NODE_RESULT were captured against
+const ABSTRACT_OBJEKT = "0x99bb83ae9bb0c0a6be865cacf67760947f91cb70";
+
 // encoded independently of this module; the node accepted this call on 2026-11-11
 const ENCODED_TWO =
   "0x82ad56cb" +
@@ -67,7 +70,7 @@ function aggregateReturn(entries: [success: boolean, data: string][]) {
 
 describe("encodeAggregate3", () => {
   test("matches an independently encoded call", () => {
-    expect(encodeAggregate3(Addresses.OBJEKT, ["30938969", "30938970"])).toBe(ENCODED_TWO);
+    expect(encodeAggregate3(ABSTRACT_OBJEKT, ["30938969", "30938970"])).toBe(ENCODED_TWO);
   });
 
   test("an empty page is an empty array", () => {

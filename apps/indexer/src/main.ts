@@ -4,6 +4,7 @@ import { TypeormDatabase, type Store } from "@subsquid/typeorm-store";
 import { In, IsNull } from "typeorm";
 
 import { collectionChanged, collectionFields } from "./collection-fields";
+import type { RevealFunction, TransferabilityUpdateEvent } from "./contract-calls";
 import { env } from "./env";
 import { createHold } from "./hold";
 import { fetchMetadata } from "./metadata";
@@ -15,6 +16,7 @@ import {
   transferableAfterRead,
 } from "./mint-transferability";
 import {
+  AddressMap,
   Collection,
   ComoBalance,
   ListEventOutbox,
@@ -24,15 +26,10 @@ import {
   TransferabilityUpdate,
   Vote,
 } from "./model";
-import {
-  type ComoBalanceEvent,
-  type RevealFunction,
-  type TransferabilityUpdateEvent,
-  type VoteEvent,
-  parseBlocks,
-} from "./parser";
+import { type ComoBalanceEvent, type VoteEvent, parseBlocks } from "./parser";
 import { processor, type ProcessorContext } from "./processor";
 import { publish } from "./redis";
+import { decideRemint } from "./remint";
 
 const db = new TypeormDatabase({ supportHotBlocks: true });
 
@@ -69,8 +66,44 @@ processor.run(db, async (ctx) => {
         where: { tokenId: In([...new Set(chunk.map((e) => e.transfer.tokenId))]) },
       });
       const decide = createHold(held.map((p) => p.tokenId));
-      const metadataBatch = await Promise.all(chunk.map((e) => fetchMetadata(e.transfer.tokenId)));
-      const transferableAtMint = await readTransferability(ctx._chain.client, mintReads(chunk));
+      const heldIds = new Set(held.map((p) => p.tokenId));
+
+      // a mint of a token already recorded is Cosmo re-minting it on a new chain (`remint.ts`)
+      const mintIds = [
+        ...new Set(chunk.filter((e) => isMint(e.transfer)).map((e) => e.transfer.tokenId)),
+      ];
+      const knownMinted = new Map(
+        (mintIds.length > 0
+          ? await ctx.store.find(Objekt, {
+              where: { id: In(mintIds) },
+              relations: { collection: true },
+            })
+          : []
+        ).map((o) => [o.id, o]),
+      );
+      const remints = new Set<number>();
+      for (const [j, { transfer }] of chunk.entries()) {
+        const known = knownMinted.get(transfer.tokenId);
+        if (isMint(transfer) && known?.collection && !heldIds.has(transfer.tokenId)) {
+          remints.add(j);
+        }
+      }
+      const addressMap = newAddressMapView();
+      await loadAddressMap(
+        ctx,
+        addressMap,
+        [...remints].map((j) => knownMinted.get(chunk[j]!.transfer.tokenId)!.owner),
+      );
+      const addressMapBatch: AddressMap[] = [];
+
+      // re-mints keep what they have, so they fetch no metadata and read no chain transferability
+      const metadataBatch = await Promise.all(
+        chunk.map(async (e, j) => (remints.has(j) ? null : fetchMetadata(e.transfer.tokenId))),
+      );
+      const transferableAtMint = await readTransferability(
+        ctx._chain.client,
+        mintReads(chunk.filter((_, j) => !remints.has(j))),
+      );
       const newlyMintedIds: string[] = [];
       // objekts first seen on a transfer that is not their mint (a run from a late START_BLOCK)
       const firstSeen: { objekt: Objekt; read: TokenRead }[] = [];
@@ -80,8 +113,57 @@ processor.run(db, async (ctx) => {
         j,
         { transfer, blockNumber, blockHash, transactionIndex, logIndex },
       ] of chunk.entries()) {
+        if (remints.has(j)) {
+          const existing = objektBatch.get(transfer.tokenId) ?? knownMinted.get(transfer.tokenId)!;
+          const owner = existing.owner;
+          // only a hold set earlier in this chunk can park it; it has no chain read to carry
+          if (decide(transfer.tokenId, { known: true, resolved: true }) === "park") {
+            pendingBatch.push(pendingTransfer(transfer, blockNumber, logIndex));
+            continue;
+          }
+          await loadAddressMap(ctx, addressMap, [owner]);
+          const decision = decideRemint({
+            owner,
+            to: transfer.to,
+            spin: Addresses.SPIN,
+            baseOf: addressMap.baseOf.get(owner),
+            isBase: addressMap.bases.has(owner),
+          });
+          if (decision.kind === "skip") continue;
+          if (decision.kind === "map" || decision.kind === "move") {
+            if (decision.kind === "map") {
+              addressMapBatch.push(
+                new AddressMap({
+                  id: owner,
+                  baseAddress: transfer.to,
+                  source: "remint",
+                  createdAt: new Date(),
+                  appliedAt: null,
+                }),
+              );
+              addressMap.baseOf.set(owner, transfer.to);
+              addressMap.bases.add(transfer.to);
+            }
+            // the same person's new wallet: no transfer, and received_at stays
+            existing.owner = transfer.to;
+            objektBatch.set(existing.id, existing);
+            continue;
+          }
+          transfer.from = decision.from;
+          const objekt = moveObjekt(existing, transfer);
+          objektBatch.set(objekt.id, objekt);
+          transfer.objekt = objekt;
+          transfer.collection = existing.collection;
+          transferBatch.push(transfer);
+          transferBlocks.set(transfer.id, blockNumber);
+          continue;
+        }
+
         const metadata = metadataBatch[j] ?? null;
-        const existing = await findObjekt(ctx, objektBatch, transfer.tokenId);
+        // a mint's objekt, if any, is in the buffer or `knownMinted`, which was read in this chunk
+        const existing = isMint(transfer)
+          ? (objektBatch.get(transfer.tokenId) ?? knownMinted.get(transfer.tokenId))
+          : await findObjekt(ctx, objektBatch, transfer.tokenId);
         // an objekt with no collection has none to keep, so a failed fetch holds its transfer
         const action = decide(transfer.tokenId, {
           known: existing?.collection !== undefined && existing.collection !== null,
@@ -115,18 +197,7 @@ processor.run(db, async (ctx) => {
           objekt = moveObjekt(existing, transfer);
           collection = existing.collection;
         } else {
-          pendingBatch.push(
-            new PendingTransfer({
-              id: transfer.id,
-              tokenId: transfer.tokenId,
-              from: transfer.from,
-              to: transfer.to,
-              timestamp: transfer.timestamp,
-              hash: transfer.hash,
-              blockNumber,
-              logIndex,
-            }),
-          );
+          pendingBatch.push(pendingTransfer(transfer, blockNumber, logIndex));
           if (isMint(transfer)) {
             heldMintUpdates.push(
               new TransferabilityUpdate({
@@ -164,6 +235,11 @@ processor.run(db, async (ctx) => {
       if (pendingBatch.length > 0) {
         ctx.log.warn(`Holding ${pendingBatch.length} transfers until their metadata is fetched`);
         await ctx.store.insert(pendingBatch);
+      }
+
+      if (addressMapBatch.length > 0) {
+        ctx.log.info(`Adding ${addressMapBatch.length} address map entries from re-mints`);
+        await ctx.store.insert(addressMapBatch);
       }
 
       // the replay applies these over the metadata's guess, like any other pending update
@@ -341,6 +417,49 @@ async function findObjekt(
       relations: { collection: true },
     }))
   );
+}
+
+function pendingTransfer(transfer: Transfer, blockNumber: number, logIndex: number) {
+  return new PendingTransfer({
+    id: transfer.id,
+    tokenId: transfer.tokenId,
+    from: transfer.from,
+    to: transfer.to,
+    timestamp: transfer.timestamp,
+    hash: transfer.hash,
+    blockNumber,
+    logIndex,
+  });
+}
+
+type AddressMapView = {
+  /** abstract_address → base_address */
+  baseOf: Map<string, string>;
+  /** addresses that are some entry's base_address */
+  bases: Set<string>;
+  looked: Set<string>;
+};
+
+function newAddressMapView(): AddressMapView {
+  return { baseOf: new Map(), bases: new Set(), looked: new Set() };
+}
+
+/**
+ * What `address_map` says about these addresses, in two queries for those not looked up yet.
+ */
+async function loadAddressMap(
+  ctx: ProcessorContext<Store>,
+  view: AddressMapView,
+  addresses: string[],
+) {
+  const fresh = [...new Set(addresses)].filter((a) => !view.looked.has(a));
+  if (fresh.length === 0) return;
+  for (const a of fresh) view.looked.add(a);
+
+  const asKeys = await ctx.store.find(AddressMap, { where: { id: In(fresh) } });
+  const asBases = await ctx.store.find(AddressMap, { where: { baseAddress: In(fresh) } });
+  for (const entry of asKeys) view.baseOf.set(entry.id, entry.baseAddress);
+  for (const entry of asBases) view.bases.add(entry.baseAddress);
 }
 
 /**

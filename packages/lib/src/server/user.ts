@@ -41,7 +41,8 @@ export async function fetchUserProfiles(id: string) {
   return result;
 }
 
-const CACHE_USERS_LOCK = 7_416_357_294_001_337n;
+/** held by every write that binds a nickname to an address, so two such writes never interleave */
+export const CACHE_USERS_LOCK = 7_416_357_294_001_337n;
 
 export async function cacheUsers(
   newAddresses: { nickname: string; address: string; cosmoId?: number }[],

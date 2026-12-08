@@ -6,3 +6,4 @@ export * from "./vote.model";
 export * from "./listEventOutbox.model";
 export * from "./transferabilityUpdate.model";
 export * from "./pendingTransfer.model";
+export * from "./addressMap.model";

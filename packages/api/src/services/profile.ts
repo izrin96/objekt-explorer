@@ -1,11 +1,13 @@
-import { fetchByNickname } from "@repo/cosmo/server/user";
+import { fetchByNickname, fetchUserProfile } from "@repo/cosmo/server/user";
 import { db } from "@repo/db";
 import { type UserAddress, userAddress } from "@repo/db/schema";
 import { Addresses, isAddress } from "@repo/lib";
+import { addressChange } from "@repo/lib/address-change";
 import { cacheUsers } from "@repo/lib/server/user";
 import { and, eq, sql } from "drizzle-orm";
 import type { FetchError } from "ofetch";
 
+import { serverEnv } from "../env";
 import { isMessageable, toMessagePref } from "../lib/chat-rules";
 import { refuse } from "../lib/refuse";
 import { HOUR_MS } from "../lib/time";
@@ -13,8 +15,10 @@ import type { ProfilePreview, PublicProfile, PublicUser } from "../schemas/profi
 import type { User } from "./account/auth";
 import { blockedByViewer, messageBarred } from "./moderation/safety";
 import { fetchOwnerSummary } from "./objekt/catalog";
+import { moveProfileAddress } from "./profile-move";
 import { getCache, redis, redisFailOpen, redisTry } from "./redis";
 import { reputationOf } from "./reputation";
+import { getAccessToken } from "./token";
 
 /** the signed-in user has linked this Cosmo address */
 export async function assertProfileOwned(address: string, userId: string) {
@@ -35,6 +39,23 @@ async function safeFetchByNickname(identifier: string) {
     }
     return undefined;
   });
+}
+
+/**
+ * `cosmoId` when that Cosmo account now uses `address`, null when it does not or no longer exists,
+ * undefined when Cosmo could not be asked. By-nickname answers carry no numeric id, so the account
+ * is read by the id cached for it.
+ */
+async function cosmoIdAt(cosmoId: number, address: string) {
+  try {
+    const { accessToken } = await getAccessToken();
+    // profiles are artist-scoped, but nickname and address are the same for every artist
+    const profile = await fetchUserProfile(accessToken, cosmoId, "artms", serverEnv.COSMO_KEY);
+    return profile.address.toLowerCase() === address.toLowerCase() ? profile.id : null;
+  } catch (error) {
+    const code = (error as FetchError<{ error?: { code?: string } }>).data?.error?.code;
+    return code === "USER_NOT_FOUND" ? null : undefined;
+  }
 }
 
 async function touchLastCheck(nickname: string) {
@@ -153,12 +174,35 @@ export async function fetchUserByIdentifier(
         if (user.address.toLowerCase() !== cachedUser.address.toLowerCase()) {
           await touchLastCheck(cachedUser.nickname);
 
-          await cacheUsers([
-            {
-              address: user.address,
+          const cachedCosmoId = cachedUser.cosmoId;
+          const fetchedCosmoId =
+            cachedCosmoId === null ? null : await cosmoIdAt(cachedCosmoId, user.address);
+
+          // splitting clears the old row's cosmo_id, so a Cosmo outage waits for the next check
+          // rather than losing the id that a later move needs
+          if (fetchedCosmoId === undefined) {
+            return toProfilePage(cachedUser, cachedUser.user, currentUser);
+          }
+
+          const moved =
+            cachedCosmoId !== null &&
+            addressChange({ cachedCosmoId, fetchedCosmoId }) === "move" &&
+            (await moveProfileAddress({
+              id: cachedUser.id,
+              from: cachedUser.address,
+              to: user.address,
               nickname: user.nickname,
-            },
-          ]);
+              cosmoId: cachedCosmoId,
+            }));
+
+          if (!moved) {
+            await cacheUsers([
+              {
+                address: user.address,
+                nickname: user.nickname,
+              },
+            ]);
+          }
 
           return fetchUserByIdentifier(identifier, currentUser, true);
         }

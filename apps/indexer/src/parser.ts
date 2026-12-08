@@ -4,18 +4,16 @@ import type { BlockData } from "@subsquid/evm-processor";
 import * as ABI_COMO from "./abi/como";
 import * as ABI_GRAVITY from "./abi/gravity";
 import * as ABI_OBJEKT from "./abi/objekt";
+import { contractCalls, revealFunctions, transferabilityUpdates } from "./contract-calls";
 import { Transfer } from "./model";
-import type { Fields, Log, Transaction } from "./processor";
-
-const transferability = ABI_OBJEKT.functions.batchUpdateObjektTransferability;
-const reveal = ABI_GRAVITY.functions.reveal;
+import type { Fields, Log } from "./processor";
 
 /**
  * Parse incoming blocks.
  */
 export function parseBlocks(blocks: BlockData<Fields>[]) {
   const logs = blocks.flatMap((block) => block.logs);
-  const transactions = blocks.flatMap((block) => block.transactions);
+  const calls = contractCalls(blocks);
 
   return {
     // objekt transfers
@@ -37,14 +35,8 @@ export function parseBlocks(blocks: BlockData<Fields>[]) {
         logIndex: event.logIndex,
       })),
 
-    // objekt transferability updates
-    transferability: transactions
-      .filter(
-        (tx) =>
-          !!tx.to && Addresses.OBJEKT === addr(tx.to) && tx.sighash === transferability.sighash,
-      )
-      .flatMap(parseTransferabilityUpdate)
-      .filter((e) => e !== undefined),
+    // objekt transferability updates, sent directly or inside user operations
+    transferability: transferabilityUpdates(calls),
 
     // como balance updates
     comoBalanceUpdates: logs
@@ -57,10 +49,8 @@ export function parseBlocks(blocks: BlockData<Fields>[]) {
       .map(parseVote)
       .filter((e) => e !== undefined),
 
-    // reveal functions
-    reveals: transactions
-      .filter((tx) => !!tx.to && Addresses.GRAVITY === addr(tx.to) && tx.sighash === reveal.sighash)
-      .flatMap(parseRevealFunction),
+    // reveal functions, sent directly or inside user operations
+    reveals: revealFunctions(calls),
   };
 }
 
@@ -195,68 +185,5 @@ export function parseVote(log: Log): VoteEvent | undefined {
     };
   } catch {
     return undefined;
-  }
-}
-
-export type RevealFunction = {
-  tokenId: number;
-  pollId: number;
-  candidateId: number;
-  position: number;
-};
-
-/**
- * Parse a transaction into reveal functions.
- */
-export function parseRevealFunction(tx: Transaction): RevealFunction[] {
-  try {
-    const { tokenId, pollId, data, offset } = reveal.decode(tx.input);
-
-    const reveals: RevealFunction[] = [];
-
-    for (let i = 0; i < data.length; i++) {
-      const revealData = data[i];
-      if (!revealData) {
-        continue;
-      }
-
-      reveals.push({
-        tokenId: Number(tokenId),
-        pollId: Number(pollId),
-        candidateId: Number(revealData.votedCandidateId),
-        position: Number(offset) + i,
-      });
-    }
-
-    return reveals;
-  } catch {
-    return [];
-  }
-}
-
-export type TransferabilityUpdateEvent = {
-  tokenId: string;
-  transferable: boolean;
-  blockNumber: number;
-  transactionIndex: number;
-  hash: string;
-};
-
-/**
- * Parse an event into an objekt update.
- */
-export function parseTransferabilityUpdate(tx: Transaction): TransferabilityUpdateEvent[] {
-  try {
-    const { tokenIds, transferable } = transferability.decode(tx.input);
-
-    return tokenIds.map((tokenId) => ({
-      tokenId: tokenId.toString(),
-      transferable: transferable,
-      blockNumber: tx.block.height,
-      transactionIndex: tx.transactionIndex,
-      hash: tx.hash,
-    }));
-  } catch {
-    return [];
   }
 }

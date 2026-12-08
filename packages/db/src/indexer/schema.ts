@@ -362,6 +362,35 @@ export const transferabilityUpdates = pgTable(
 );
 
 export type Transfer = typeof transfers.$inferSelect;
+/**
+ * Abstract wallet → Base wallet, one row per wallet Cosmo moved in December 2026. `applied_at` is
+ * null until the stored addresses of both databases were rewritten for the row.
+ */
+export const addressMap = pgTable(
+  "address_map",
+  {
+    abstractAddress: text("abstract_address").primaryKey(),
+    // Subsquid rolls a hot block back with raw `WHERE id = $1`, so the indexer needs the name
+    id: text().generatedAlwaysAs(sql`abstract_address`),
+    baseAddress: text("base_address").notNull(),
+    source: text({ enum: ["objekt", "nickname", "remint", "refresh"] }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .notNull()
+      .defaultNow(),
+    appliedAt: timestamp("applied_at", { withTimezone: true, mode: "string" }),
+  },
+  (table) => [
+    index("idx_address_map_base_address").using("btree", table.baseAddress.asc().nullsLast()),
+    index("idx_address_map_unapplied")
+      .using("btree", table.abstractAddress.asc().nullsLast())
+      .where(sql`(applied_at IS NULL)`),
+    check(
+      "address_map_source",
+      sql`source = ANY (ARRAY['objekt'::text, 'nickname'::text, 'remint'::text, 'refresh'::text])`,
+    ),
+  ],
+);
+
 export type Objekt = typeof objekts.$inferSelect;
 export type Collection = typeof collections.$inferSelect;
 export type ComoBalance = typeof comoBalances.$inferSelect;

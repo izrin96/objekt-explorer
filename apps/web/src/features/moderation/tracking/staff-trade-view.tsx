@@ -93,7 +93,7 @@ function TradeBody({ trade }: { trade: StaffTrade }) {
                           />
                         </span>
                       ) : null}
-                      <TxLink hash={copy.txHash} />
+                      <TxLink hash={copy.txHash} at={copy.transferredAt} />
                     </li>
                   );
                 })}

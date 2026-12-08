@@ -9,6 +9,7 @@ import {
 } from "@subsquid/evm-processor";
 
 import * as ABI_COMO from "./abi/como";
+import { COSMO_PAYMASTER, ENTRY_POINT, UserOperationEvent } from "./abi/entry-point";
 import * as ABI_GRAVITY from "./abi/gravity";
 import * as ABI_OBJEKT from "./abi/objekt";
 import { env } from "./env";
@@ -52,7 +53,7 @@ processor
     topic0: [ABI_OBJEKT.events.Transfer.topic],
     range: { from: COSMO_START_BLOCK },
   })
-  // objekt transferability updates
+  // objekt transferability updates sent straight to the contract
   .addTransaction({
     to: [Addresses.OBJEKT],
     sighash: [ABI_OBJEKT.functions.batchUpdateObjektTransferability.sighash],
@@ -76,10 +77,18 @@ processor
     topic0: [ABI_GRAVITY.events.Voted.topic],
     range: { from: COSMO_START_BLOCK },
   })
-  // gravity reveals
+  // gravity reveals sent straight to the contract
   .addTransaction({
     to: [Addresses.GRAVITY],
     sighash: [ABI_GRAVITY.functions.reveal.sighash],
+    range: { from: COSMO_START_BLOCK },
+  })
+  // Cosmo's user operations, whose calldata carries transferability updates and reveals on Base
+  .addLog({
+    address: [ENTRY_POINT],
+    topic0: [UserOperationEvent.topic],
+    topic3: [`0x${COSMO_PAYMASTER.slice(2).padStart(64, "0")}`],
+    transaction: true,
     range: { from: COSMO_START_BLOCK },
   });
 
