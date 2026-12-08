@@ -17,7 +17,10 @@
  *                       needs free disk for a second `transfer` plus WAL; the dry run prints it.
  *   --transfer-in-place  with --bulk, when that disk is not there: `transfer` is updated in place
  *                       in keyset batches instead, with a VACUUM every `--vacuum-every` batches
- *                       (default 20). Slower, bounded, and leaves bloat for autovacuum.
+ *                       (default 20). On a large table, stop the web too and drop every secondary
+ *                       index of `objekt` and `transfer` for the run (`apps/worker/AGENTS.md`,
+ *                       Chain move): with them a batch crawls, and the web's reads of an unindexed
+ *                       table fill the disk with temp files.
  * --indexer --targeted  late entries: per unapplied entry, one transaction of indexed updates.
  * Both stamp `applied_at` on the entries they applied, and read only unapplied ones, so a second
  * run finds nothing to do.
@@ -714,25 +717,32 @@ Rows that would change
       "user_address",
       plan.merges.map((m) => m.deleteId),
     );
-    for (const { keepId, set } of plan.merges) {
+    // in chunks, never a statement per merge: tens of thousands of round trips take over an hour
+    for (const slice of chunks(plan.merges)) {
       await appClient.query(
-        `UPDATE user_address SET address = $2, nickname = $3, cosmo_id = $4, last_cosmo_check = $5, user_id = $6,
-           linked_at = $7, is_default = $8, banner_img_url = $9, banner_img_type = $10, banner_updated_at = $11,
-           bio = $12, grid_columns = $13 WHERE id = $1`,
+        `UPDATE user_address t SET address = v.address, nickname = v.nickname, cosmo_id = v.cosmo_id,
+           last_cosmo_check = v.last_cosmo_check, user_id = v.user_id, linked_at = v.linked_at,
+           is_default = v.is_default, banner_img_url = v.banner_img_url, banner_img_type = v.banner_img_type,
+           banner_updated_at = v.banner_updated_at, bio = v.bio, grid_columns = v.grid_columns
+         FROM unnest($1::int[], $2::citext[], $3::citext[], $4::int[], $5::timestamptz[], $6::text[],
+           $7::timestamptz[], $8::boolean[], $9::text[], $10::text[], $11::timestamptz[], $12::text[], $13::int[])
+           v(id, address, nickname, cosmo_id, last_cosmo_check, user_id, linked_at, is_default, banner_img_url,
+             banner_img_type, banner_updated_at, bio, grid_columns)
+         WHERE t.id = v.id`,
         [
-          keepId,
-          set.address,
-          set.nickname,
-          set.cosmoId,
-          set.lastCosmoCheck,
-          set.userId,
-          set.linkedAt,
-          set.isDefault,
-          set.bannerImgUrl,
-          set.bannerImgType,
-          set.bannerUpdatedAt,
-          set.bio,
-          set.gridColumns,
+          slice.map((m) => m.keepId),
+          slice.map((m) => m.set.address),
+          slice.map((m) => m.set.nickname),
+          slice.map((m) => m.set.cosmoId),
+          slice.map((m) => m.set.lastCosmoCheck),
+          slice.map((m) => m.set.userId),
+          slice.map((m) => m.set.linkedAt),
+          slice.map((m) => m.set.isDefault),
+          slice.map((m) => m.set.bannerImgUrl),
+          slice.map((m) => m.set.bannerImgType),
+          slice.map((m) => m.set.bannerUpdatedAt),
+          slice.map((m) => m.set.bio),
+          slice.map((m) => m.set.gridColumns),
         ],
       );
     }
