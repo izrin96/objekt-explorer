@@ -13,7 +13,7 @@ const envSchema = z.object({
   COSMO_PARALLEL_COUNT: z.coerce.number().positive().default(500),
   // diagnostic-only speed-up flag, not for production use
   SKIP_OUTBOX: z.preprocess((x) => x === "true", z.coerce.boolean()).default(false),
-  // diagnostic-only: override the block the processor starts from.
+  // the block the processor starts from when its saved height is lower (apps/indexer/AGENTS.md, Resync scope).
   // empty string is treated as unset so docker-compose can always pass the var.
   START_BLOCK: z.preprocess(
     (x) => (x === "" || x === undefined ? undefined : x),

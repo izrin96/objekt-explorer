@@ -159,12 +159,12 @@ The pattern behind these tokens, read from the dump: in 71 of 99 the receiver is
 
 1. Owner applies the `address_map` indexer migration by hand (it only adds a table), then deploys the nickname-refresh change (Decision 9). No downtime. Without the table the move still works and only its map insert is logged as failed; `build-address-map` finds such pairs again through the nickname file.
 2. Owner: back up both databases to storage off the VPS (25 GB free there cannot hold a 54 GB dump beside the rewrite); confirm free disk.
-3. Stop the worker and the indexer. Web stays up on frozen data.
+3. Stop the worker and the indexer. Web stays up on frozen data until step 5, and returns after step 6.
 4. Owner runs the indexer migration that adds `address_map`, then `build-address-map --apply`, then `repair-polygon-merge --apply` (Decision 11).
-5. Owner runs `apply-address-map --indexer --bulk --transfer-in-place` (production has no disk for the copy: As built, VPS disk), checks counts; runs the block offset statements; truncates `como_balance`.
+5. With the web stopped too: drop the secondary indexes of `objekt` and `transfer`, run `apply-address-map --indexer --bulk --transfer-in-place`, recreate the indexes, check counts (As built, Cutover as run, says why the indexes and the web cannot stay); run the block offset statements; truncate `como_balance`.
 6. Owner runs `apply-address-map --app`.
 7. Owner resets the Subsquid state: `DELETE FROM squid_processor.status`, `TRUNCATE squid_processor.hot_block CASCADE`.
-8. Deploy the Base indexer with `INDEXER_RPC_ENDPOINT` and `INDEXER_START_BLOCK` set; let it reach the head.
+8. Deploy the Base indexer with `INDEXER_RPC_ENDPOINT` set and `INDEXER_START_BLOCK` at 67,098,000, after one pass over block 64,161,910 (As built, Cutover as run); let it reach the head.
 9. Run `fix-transferability` against Base (dry run, then apply).
 10. Start the worker. Deploy web with the explorer link.
 
@@ -172,7 +172,7 @@ Rollback: before step 8, restore both backups and start the old images. After st
 
 ## Open Questions
 
-- Which RPC serves the catch-up: the public endpoint, a paid one, or SQD Portal. Task 4.6 decides by measurement; nothing else depends on it.
+- Which RPC serves the head for good. The catch-up ran on a public node of a discontinued service; a paid endpoint costs by the block, and SQD Portal needs a newer processor (As built, Cutover as run).
 - Whether Cosmo's stored session cookies still work after its network change on 2026-12-15. If not, sessions die through the existing path and owners reconnect.
 - Whether Base's on-chain gravity poll id is still Cosmo's poll id. Read on the first Base poll (302 was seen in `Voted` logs on 2026-12-08); votes are indexed either way.
 
@@ -267,7 +267,7 @@ Test rows at made-up addresses in the local app database, the map in a scratch d
 - Disk: 118 GB, 89 GB used, 25 GB free. Indexer volume 55 GB, image layers 20 GB, Umami 11 GB, app database 1.5 GB, container logs 1.5 GB.
 - Indexer database 54 GB: `transfer` 10 GB plus 29 GB of indexes (about 42.9 million rows), `objekt` 2.9 GB plus 11 GB (about 23.8 million), `transferability_update` 680 MB, `como_balance` 453 MB, `vote` 267 MB. WAL 80 MB, `max_wal_size` 1 GB.
 - `squid_processor.status` height 90,212,158; the newest transfer is 2026-12-07 01:00:43 UTC.
-- **Mode: `--bulk --transfer-in-place`.** The copy-and-swap needs a second `transfer` (39 GB plus WAL) and 25 GB is free. In place, `transfer` is rewritten in keyset batches with a vacuum every 20; it leaves index bloat, reclaimed afterwards with `REINDEX … CONCURRENTLY` one index at a time, as on 2026-11-04. `objekt` is updated in place in either mode; its bloat at full size is not measured.
+- **Mode: `--bulk --transfer-in-place`** (it did not fit as described here; see Cutover as run)**.** The copy-and-swap needs a second `transfer` (39 GB plus WAL) and 25 GB is free. In place, `transfer` is rewritten in keyset batches with a vacuum every 20; it leaves index bloat, reclaimed afterwards with `REINDEX … CONCURRENTLY` one index at a time, as on 2026-11-04. `objekt` is updated in place in either mode; its bloat at full size is not measured.
 - The 14 indexes of `transfer` that step 5.4 compares against: `PK_fd9ddbdd49a17afcbe014401295` (unique, `id`), `idx_transfer_collection_from_id`, `idx_transfer_collection_to_id`, `idx_transfer_collection_ts_id`, `idx_transfer_from_ts_id`, `idx_transfer_mint_collection_ts_id`, `idx_transfer_mint_spin_ts`, `idx_transfer_mint_to_ts_id`, `idx_transfer_objekt_timestamp_desc`, `idx_transfer_spin_collection_ts`, `idx_transfer_spin_ts`, `idx_transfer_to_ts_id`, `idx_transfer_ts_id`, `idx_transfer_type_transfer_collection_ts_id`. The in-place mode never drops or creates an index, so the check is that the same 14 names remain.
 
 ### Free block sources compared, and the owner's choice, 2026-12-08
@@ -281,3 +281,36 @@ The owner chose to start on a public or free-tier RPC and pay only if it fails.
 
 **Setup to start with:** `INDEXER_RPC_ENDPOINT=https://base-mainnet.public.blastapi.io`, `INDEXER_RPC_RATE_LIMIT=50` (`.env.example` carries both). If it throttles during the backlog, lower the limit; if it cannot hold the head (under 5 blocks a second), move to the owner's Alchemy endpoint at `RPC_RATE_LIMIT=10` for the head, or a paid tier.
 
+
+### Cutover as run, 2026-12-08 to 2026-12-09
+
+The cutover followed the Migration Plan except for step 5, whose in-place mode did not work as planned. Times are UTC+8.
+
+**Backup.** Only the indexer database was backed up (owner's choice), streamed off the VPS as a custom-format dump with zstd: 3.6 GB for a 54 GB database, since a dump holds rows and index definitions, not index pages. Read back whole in a `postgres:18` container: 43,188,015 transfers, 24,127,127 objekts, 725,443 votes. A `pg_restore` without zstd support (Homebrew's libpq) lists the archive and reads no data.
+
+**Map (5.2).** `build-address-map --apply` inserted 632,961 entries; with 17 `refresh` entries the live web had written, 632,978. Four nickname disagreements appeared that the morning's dry run did not have, and their entries were left out. Profiles with a row at both addresses had grown from 20,779 to 36,583, because people keep opening profiles.
+
+**Repair (5.3).** 2,336 blank sides filled, 99 transfers inserted; a second run plans nothing.
+
+**Indexer rewrite (5.4).** What failed, in order:
+
+- The dry run's own worst case for `--transfer-in-place` was 51.8 GB against 24 GB free, so the 13 secondary indexes of `transfer` were dropped first (28 GB back). With the web still up, about 28 of its feed queries each scanned and sorted the whole table into temp files: free disk went from 52 GB to 10 GB in ten minutes. `ALTER SYSTEM SET temp_file_limit = '256MB'` and cancelling those queries stopped it; the cap was removed afterwards.
+- In that state one 50,000-row batch of `objekt` did not finish in 13 minutes. Each row updates ten indexes at scattered pages, and the web's scans held the disk.
+- The script's closing count died on the temp cap after all writes were done; the same count was run by hand.
+
+What worked: web, worker and indexer all stopped; every secondary index of `objekt` (9) and `transfer` (13) dropped, primary keys kept; `apply-address-map --indexer --bulk --transfer-in-place --apply`; the 22 indexes recreated from definitions saved beforehand with `maintenance_work_mem = '1GB'`. `objekt` took 18 minutes (15,833,327 rows changed; one batch had committed in the failed attempt), `vote` seconds (707,564), `transfer` 47 minutes (42,111,990), the index builds 25 minutes. Afterwards no mapped address was left in any of the three tables and row counts were unchanged. The two primary keys roughly doubled (`transfer` 1.3 to 2.6 GB, `objekt` 0.7 to 1.2 GB) and can be rebuilt with `REINDEX … CONCURRENTLY`. No `transfer_old` exists.
+
+**Block offset and COMO.** 2,094,502 `transferability_update` and 725,443 `vote` heights shifted, 133,433 `cosmo_objekt` and 133,195 `cosmo_transferable` heights and 51 superseded blocks; `como_balance` truncated from 1,174,822 rows.
+
+**App rewrite (5.5).** Run from the owner's machine with `COSMO_SESSION_KEY` read from the web service's environment. The first run was lost: it merged 37,257 profiles with one statement each, about 0.15 s a round trip, and hit a one-hour limit. The merges now go in chunks like the moves, and the run took 16 minutes, 14 of them reading. Committed: `user_address` 590,783 moved and 37,257 merged (766,882 rows to 729,625), `locked_objekts` 124,374, `pins` 8,495, `lists` 5,050, `address_link_event` 3,339, `trade_leg` 914, `cosmo_session` 25 resealed, 22 dead moved, 1 kept. Skipped for the owner: 1 pair linked to two accounts, 22 entries sharing 11 Base addresses.
+
+**Base indexer (5.6).** Subsquid state reset, then started on the public node of the Free block sources section.
+
+- That node (`base-mainnet.public.blastapi.io`) belongs to a service its operator shut down on 2025-10-31; it still answers, with another provider's rate-limit text. At `RPC_RATE_LIMIT=50` it returned a 429 inside a normal JSON-RPC reply after 80 seconds, which the processor treats as fatal. Swarm restarts the container and it resumes from the saved height. At 40 it ran without a crash at 36 blocks a second.
+- Every Cosmo event before the re-mint, from a scan of all blocks from 62,393,001 to 67,099,000: 25 setup events (role grants, upgrades, initialisation) up to 62,395,534, one objekt mint at 64,161,910 (token 246722 to cosmo-spin, a token the database never had), then COMO mints from 67,098,261. No gravity event. Objekt re-mints run from about 67,121,000 to about 67,370,000, some 75 a block.
+- So `START_BLOCK` was set to 64,161,900, then to 67,098,000, skipping 4.6 million empty blocks. The runner starts from the higher of the saved height and `START_BLOCK`. Production keeps `START_BLOCK=67098000`.
+- Token 246722 sits in `pending_transfer`: Cosmo returned no metadata for it. The verifier's `seenUntil` stops before the oldest held transfer, so this row must be replayed or removed before the worker starts.
+- First 3 million re-mints: no mint row for a known token; 88 owner-change rows, among them cosmo-spin to the wallet that had sent the objekt to spin in April 2025. Mint rows only for token ids the database never had (offline objekts minted for the first time, serial 0 until the worker runs). For all 117 objekts given a row by then, the stored owner equalled `ownerOf` at the indexer's block. `como_balance` holds no row for the ledger address.
+- Inside the re-mint the indexer runs 25 to 33 blocks a second; its own mapping is the limit there, about 2,800 objekts a second.
+
+**Reading every block has a price.** At about 1.1 requests a block, the head costs about 475,000 requests a day. A free account tier of 30 million compute units a month lasts about three days at the head, so the owner's free Alchemy key is not a long-term endpoint. Public endpoints that passed all three needs (address-less `eth_getLogs`, full blocks, `eth_call` on old state) on 2026-12-09: the one in use, `gateway.tenderly.co/public/base` and `base.public.blockpi.network/v1/rpc/public`, the last two never run under the indexer. `base.drpc.org` passes and throttles below the chain's pace.

@@ -46,7 +46,9 @@ The worker's `collection-media` job also writes `front_media`, `has_audio`, and 
 
 ## Resync scope
 
-`START_BLOCK` (`src/env.ts`) is Cosmo's first Base block, and Base makes about five blocks a second. There is no resync from scratch any more: the Polygon and Abstract history exists only in the database (and its backups), so restore a backup rather than truncating.
+`START_BLOCK` (`src/env.ts`) defaults to Cosmo's first Base block, 62,393,001, and Base makes about five blocks a second. Production sets it to 67,098,000: before the first COMO mint at 67,098,261 the three contracts emitted only setup events and one objekt mint (token 246722, block 64,161,910), so a reset state walks no empty stretch. The runner starts from the higher of its saved height and `START_BLOCK`. There is no resync from scratch any more: the Polygon and Abstract history exists only in the database (and its backups), so restore a backup rather than truncating.
+
+Every block comes over `RPC_ENDPOINT`, about 1.1 requests a block, and the processor treats a rate-limit error returned inside a JSON-RPC reply as fatal: the container exits, swarm restarts it, and it resumes from the saved height. Lower `RPC_RATE_LIMIT` when that repeats. The endpoint must answer `eth_getLogs` with no address, full blocks, and `eth_call` at an old block.
 
 Stop the worker, or its verifier, for a resync, restore or switch of the database it reads: its offer upkeep cancels offers whose objekts the indexer has not reached, and those cancels are final.
 
