@@ -1,5 +1,7 @@
 import { Pool } from "pg";
 
+export type { PoolClient } from "pg";
+
 /**
  * A pg pool that survives a dropped idle connection: pg-pool emits `error` for it, and an
  * EventEmitter with no `error` listener throws, which ends the process.

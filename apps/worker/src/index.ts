@@ -3,6 +3,7 @@ import { cron, type CronJob } from "bun";
 
 import { flushErrorTracking } from "./instrument";
 import { relayActivity } from "./job/activity-relay";
+import { applyAddressMap } from "./job/address-map";
 import { replayPendingTransfers } from "./job/collection";
 import { syncCollectionMedia } from "./job/collection-media";
 import { copyCollectionMedia } from "./job/copy-collection-media";
@@ -191,6 +192,17 @@ crons.push(cron("9-59/10 * * * *", runListRules));
 
 // no startup run: retention is not urgent
 crons.push(cron("0 5 * * 1", safeRun("prune-notifications", pruneNotifications)));
+
+// applies late address_map entries; takes the verifier's lock itself. Off unless switched on
+const autoApply = process.env.ADDRESS_MAP_AUTO_APPLY;
+if (autoApply && autoApply !== "on" && autoApply !== "off") {
+  workerLog.warn("ADDRESS_MAP_AUTO_APPLY is neither on nor off; treating it as off");
+}
+if (indexerWrites && autoApply === "on") {
+  const runAddressMap = safeRun("address-map", applyAddressMap, { lock: false });
+  startupRuns.push(runAddressMap);
+  crons.push(cron("4-59/5 * * * *", runAddressMap));
+}
 
 // verifies trade legs from indexer transfers and keeps offers current; the rescan is the
 // source of truth, and the `transfers` and accept subscriptions only make a run sooner

@@ -37,6 +37,12 @@
  *                       to different accounts, two Abstract addresses on one Base address) are left
  *                       untouched in every app table and listed.
  *
+ * --app --unapplied     late entries, as the worker's `address-map` job applies them: per
+ *                       unapplied entry, the app rows of that entry only, then its indexer rows
+ *                       and the stamp. An entry the app plan refuses (a shared Base address, two
+ *                       linked profiles) is written to neither database. Needs both connections
+ *                       read-only for a dry run.
+ *
  * A dry run by default, with plain reads only, and it refuses to start unless the connection is
  * read-only; it prints the rows each table would change and, for the indexer, the table sizes.
  * `--apply` writes.
@@ -53,12 +59,16 @@ import { parseArgs } from "node:util";
 
 import { db } from "@repo/db";
 import { indexer } from "@repo/db/indexer";
-import { Addresses } from "@repo/lib";
-import { open, seal, sessionAad } from "@repo/lib/server/sealed";
 
 import {
-  STAMP_ONE_SQL,
-  TARGETED_SQL,
+  type AppRewrite,
+  type Entry,
+  RESERVED,
+  applyEntry,
+  applyIndexerEntry,
+  rewriteApp,
+} from "@/job/address-map/apply";
+import {
   type ConstraintInfo,
   type IndexInfo,
   batchRewriteSql,
@@ -67,17 +77,8 @@ import {
   excludedEntriesSql,
   gb,
   planTableSwap,
+  unappliedEntriesSql,
 } from "@/lib/address-rewrite";
-import {
-  type ListRow,
-  type Profile,
-  type TokenRow,
-  planLists,
-  planProfiles,
-  planTokenRows,
-  rewriteAddresses,
-  sessionAction,
-} from "@/lib/address-rewrite-app";
 
 const { values: args } = parseArgs({
   options: {
@@ -86,6 +87,7 @@ const { values: args } = parseArgs({
     bulk: { type: "boolean", default: false },
     targeted: { type: "boolean", default: false },
     "transfer-in-place": { type: "boolean", default: false },
+    unapplied: { type: "boolean", default: false },
     apply: { type: "boolean", default: false },
     batch: { type: "string", default: "50000" },
     "vacuum-every": { type: "string", default: "20" },
@@ -96,7 +98,6 @@ const { values: args } = parseArgs({
 });
 
 const TAG = "[apply-address-map]";
-const RESERVED = [Addresses.SPIN, Addresses.NULL];
 const SAMPLE = 20;
 
 function fail(message: string): never {
@@ -108,6 +109,7 @@ if (args.indexer === args.app) fail("pass exactly one of --indexer or --app");
 if (args.indexer && args.bulk === args.targeted)
   fail("--indexer needs exactly one of --bulk or --targeted");
 if (args["transfer-in-place"] && !args.bulk) fail("--transfer-in-place goes with --bulk");
+if (args.unapplied && !args.app) fail("--unapplied goes with --app");
 const APPLY = args.apply;
 const BATCH = Number(args.batch);
 const VACUUM_EVERY = Number(args["vacuum-every"]);
@@ -455,22 +457,11 @@ async function runIndexer() {
   }
 
   if (args.targeted) {
-    const { rows } = await indexerClient.query<{ abstract_address: string; base_address: string }>(
-      eligibleEntriesSql(RESERVED, true),
-    );
+    const { rows } = await indexerClient.query<Entry>(eligibleEntriesSql(RESERVED, true));
     const changed = [0, 0, 0, 0];
     for (const [i, entry] of rows.entries()) {
-      const values = [entry.abstract_address, entry.base_address];
-      await indexerClient.query("BEGIN");
-      try {
-        for (const [j, statement] of TARGETED_SQL.entries()) {
-          changed[j]! += (await indexerClient.query(statement, values)).rowCount ?? 0;
-        }
-        await indexerClient.query(STAMP_ONE_SQL, values);
-        await indexerClient.query("COMMIT");
-      } catch (error) {
-        await indexerClient.query("ROLLBACK");
-        throw error;
+      for (const [j, n] of (await applyIndexerEntry(indexerClient, entry)).entries()) {
+        changed[j]! += n;
       }
       if ((i + 1) % 1000 === 0) console.log(`${TAG} ${i + 1}/${rows.length} entries`);
     }
@@ -504,301 +495,116 @@ async function runIndexer() {
 
 // ---------------------------------------------------------------- app
 
-const CHUNK = 20_000;
-
-function chunks<T>(items: readonly T[], size = CHUNK) {
-  const out: T[][] = [];
-  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
-  return out;
-}
-
-async function byAddress<T extends Record<string, unknown>>(
-  client: Client,
-  text: (param: string) => string,
-  addresses: readonly string[],
-) {
-  const rows: T[] = [];
-  for (const slice of chunks(addresses)) {
-    rows.push(...(await client.query<T>(text("$1::citext[]"), [slice])).rows);
-  }
-  return rows;
-}
-
-async function runApp() {
-  const appClient = await db.$client.connect();
-  await checkMode(appClient);
-  console.log(`${TAG} app, ${APPLY ? "APPLY" : "dry run"}`);
-  await entryCounts(false);
-  const { rows: entryRows } = await indexerClient.query<{
-    abstract_address: string;
-    base_address: string;
-  }>(eligibleEntriesSql(RESERVED, false));
-  const map = new Map(entryRows.map((r) => [r.abstract_address, r.base_address]));
-  const key = process.env.COSMO_SESSION_KEY;
-
-  if (APPLY) {
-    await appClient.query("BEGIN");
-    await appClient.query("SET LOCAL lock_timeout = '10s'");
-    await appClient.query(
-      "LOCK TABLE user_address, lists, pins, locked_objekts, address_link_event, trade_leg, cosmo_session IN SHARE ROW EXCLUSIVE MODE",
-    );
-  }
-  try {
-    const everyAddress = [...new Set([...map.keys(), ...map.values()])];
-    const profiles = await byAddress<Profile>(
-      appClient,
-      (
-        p,
-      ) => `SELECT id, lower(address::text) AS address, nickname::text AS nickname, user_id AS "userId",
-          linked_at::text AS "linkedAt", is_default AS "isDefault", banner_img_url AS "bannerImgUrl",
-          banner_img_type AS "bannerImgType", banner_updated_at::text AS "bannerUpdatedAt", bio,
-          grid_columns AS "gridColumns", cosmo_id AS "cosmoId", last_cosmo_check::text AS "lastCosmoCheck"
-        FROM user_address WHERE address = ANY(${p})`,
-      everyAddress,
-    );
-    const plan = planProfiles(map, profiles);
-    const applied = plan.applied;
-    const appliedAddresses = [...new Set([...applied.keys(), ...applied.values()])];
-    const pins = planTokenRows(
-      applied,
-      await byAddress<TokenRow>(
-        appClient,
-        (p) =>
-          `SELECT id, lower(address::text) AS address, token_id AS "tokenId" FROM pins WHERE address = ANY(${p})`,
-        appliedAddresses,
-      ),
-    );
-    const locks = planTokenRows(
-      applied,
-      await byAddress<TokenRow>(
-        appClient,
-        (p) =>
-          `SELECT id, lower(address::text) AS address, token_id AS "tokenId" FROM locked_objekts WHERE address = ANY(${p})`,
-        appliedAddresses,
-      ),
-    );
-    const lists = planLists(
-      applied,
-      await byAddress<ListRow>(
-        appClient,
-        (p) =>
-          `SELECT id, lower(profile_address::text) AS "profileAddress", profile_slug AS "profileSlug" FROM lists WHERE profile_address = ANY(${p})`,
-        appliedAddresses,
-      ),
-    );
-    const linkEvents = (
-      await byAddress<{ n: number }>(
-        appClient,
-        (p) => `SELECT count(*)::int AS n FROM address_link_event WHERE address = ANY(${p})`,
-        [...applied.keys()],
-      )
-    ).reduce((sum, row) => sum + row.n, 0);
-    const { rows: legRows } = await appClient.query<{ id: number; from: string[]; to: string[] }>(
-      `SELECT id, from_addresses AS "from", to_addresses AS "to" FROM trade_leg
-       WHERE transfer_id IS NULL AND verified_at IS NULL`,
-    );
-    const legs = legRows.flatMap((leg) => {
-      const from = rewriteAddresses(applied, leg.from);
-      const to = rewriteAddresses(applied, leg.to);
-      return from || to ? [{ leg, from: from ?? leg.from, to: to ?? leg.to }] : [];
-    });
-
-    const { rows: sessionRows } = await appClient.query<{
-      id: number;
-      userId: string;
-      address: string;
-      sealed: string | null;
-    }>(
-      `SELECT id, user_id AS "userId", lower(cosmo_address::text) AS address, cookie_sealed AS sealed FROM cosmo_session`,
-    );
-    const sessionAt = new Set(sessionRows.map((s) => s.address));
-    const live = sessionRows.filter((s) => s.sealed !== null);
-    const opens = (s: { sealed: string | null; userId: string }, address: string) => {
-      if (!key || s.sealed === null) return null;
-      try {
-        return open(s.sealed, key, sessionAad(s.userId, address));
-      } catch {
-        return null;
-      }
-    };
-    const mappedSessions = sessionRows.filter((s) => applied.has(s.address));
-    const mappedLive = mappedSessions.filter((s) => s.sealed !== null);
-    if (mappedLive.length > 0) {
-      if (!key) {
-        if (APPLY)
-          fail(`${mappedLive.length} live mapped sessions and COSMO_SESSION_KEY is not set`);
-        console.log(
-          `\n${TAG} COSMO_SESSION_KEY is not set: the ${mappedLive.length} live mapped sessions are not checked`,
-        );
-      } else if (!live.some((s) => opens(s, s.address) !== null)) {
-        fail("COSMO_SESSION_KEY opens no live session: the wrong key would mark every one dead");
-      }
-    }
-    const sessions = mappedSessions.map((s) => {
-      const base = applied.get(s.address)!;
-      const plaintext = opens(s, s.address);
-      return {
-        session: s,
-        base,
-        plaintext,
-        action: sessionAction({
-          sealed: s.sealed !== null,
-          opened: plaintext !== null,
-          targetTaken: sessionAt.has(base),
-        }),
-      };
-    });
-    const count = (action: string) => sessions.filter((s) => s.action === action).length;
-
-    console.log(`
+function printRewrite(read: number, r: AppRewrite) {
+  const skipped = (reason: string) => r.profiles.skipped.filter((s) => s.reason === reason);
+  const count = (action: string) => r.sessions.filter((s) => s.action === action).length;
+  console.log(`
 Entries
-  read                                     ${map.size}
-  applied in the app                       ${applied.size}
-  skipped, two profiles linked to different accounts  ${plan.skipped.filter((s) => s.reason === "both-linked").length}${sample(
-    plan.skipped.filter((s) => s.reason === "both-linked"),
+  read                                     ${read}
+  applied in the app                       ${r.profiles.applied.size}
+  skipped, two profiles linked to different accounts  ${skipped("both-linked").length}${sample(
+    skipped("both-linked"),
     (s) => `${s.abstract} (${s.abstractUser}) → ${s.base} (${s.baseUser})`,
   )}
-  skipped, Base address shared by two      ${plan.skipped.filter((s) => s.reason === "shared-target").length}${sample(
-    plan.skipped.filter((s) => s.reason === "shared-target"),
+  skipped, Base address shared by two      ${skipped("shared-target").length}${sample(
+    skipped("shared-target"),
     (s) => `${s.abstract} → ${s.base}`,
   )}
 
 Rows that would change
-  user_address    moved ${plan.moves.length}, merged ${plan.merges.length} (the Base-address row deleted, its nickname, Cosmo id and check kept)
-  pins            moved ${pins.moves.length}, new-address twins deleted ${pins.deletes.length}
-  locked_objekts  moved ${locks.moves.length}, new-address twins deleted ${locks.deletes.length}
-  lists           moved ${lists.moves.length}, kept for a profile slug clash ${lists.conflicts.length}${sample(lists.conflicts, (c) => `list ${c.id} at ${c.address} (${c.slug})`)}
-  address_link_event  ${linkEvents}
-  trade_leg       ${legs.length} legs not yet verified
+  user_address    moved ${r.profiles.moves.length}, merged ${r.profiles.merges.length} (the Base-address row deleted, its nickname, Cosmo id and check kept)
+  pins            moved ${r.pins.moves.length}, new-address twins deleted ${r.pins.deletes.length}
+  locked_objekts  moved ${r.locks.moves.length}, new-address twins deleted ${r.locks.deletes.length}
+  lists           moved ${r.lists.moves.length}, kept for a profile slug clash ${r.lists.conflicts.length}${sample(r.lists.conflicts, (c) => `list ${c.id} at ${c.address} (${c.slug})`)}
+  address_link_event  ${r.linkEvents}
+  trade_leg       ${r.legs} legs not yet verified
   cosmo_session   resealed ${count("reseal")}, moved (dead) ${count("move")}, marked dead (does not open) ${count("dead")}, kept (new address has a session) ${count("taken")}`);
+}
+
+async function runApp() {
+  const appClient = await db.$client.connect();
+  try {
+    await checkMode(appClient);
+    console.log(`${TAG} app, ${APPLY ? "APPLY" : "dry run"}`);
+    await entryCounts(false);
+    const { rows: entryRows } = await indexerClient.query<Entry>(
+      eligibleEntriesSql(RESERVED, false),
+    );
+    const map = new Map(entryRows.map((r) => [r.abstract_address, r.base_address]));
+    const key = process.env.COSMO_SESSION_KEY;
+    const rewrite = await rewriteApp(appClient, map, { apply: APPLY, key });
+
+    if (rewrite.status === "needs-key") {
+      fail(`${rewrite.mappedLive} live mapped sessions and COSMO_SESSION_KEY is not set`);
+    }
+    if (rewrite.status === "bad-key") {
+      fail("COSMO_SESSION_KEY opens no live session: the wrong key would mark every one dead");
+    }
+    if (rewrite.mappedLive > 0 && !key) {
+      console.log(
+        `\n${TAG} COSMO_SESSION_KEY is not set: the ${rewrite.mappedLive} live mapped sessions are not checked`,
+      );
+    }
+    printRewrite(map.size, rewrite);
 
     if (args.report) {
       const lines = [
-        ...plan.skipped.map(
+        ...rewrite.profiles.skipped.map(
           (s) =>
             `skipped-${s.reason}\t${s.abstract}\t${s.base}\t${s.abstractUser ?? ""}\t${s.baseUser ?? ""}`,
         ),
-        ...lists.conflicts.map((c) => `list-slug-clash\t${c.id}\t${c.address}\t${c.slug}`),
-        ...sessions
+        ...rewrite.lists.conflicts.map((c) => `list-slug-clash\t${c.id}\t${c.address}\t${c.slug}`),
+        ...rewrite.sessions
           .filter((s) => s.action === "taken")
-          .map((s) => `session-kept\t${s.session.id}\t${s.session.address}\t${s.base}`),
+          .map((s) => `session-kept\t${s.id}\t${s.address}\t${s.base}`),
       ];
       await Bun.write(args.report, `${lines.join("\n")}\n`);
       console.log(`\nreport: ${lines.length} lines in ${args.report}`);
     }
 
-    if (!APPLY) {
+    const w = rewrite.written;
+    if (!w) {
       console.log("\ndry run: nothing written");
       return;
     }
-
-    const moveRows = async (
-      table: string,
-      column: string,
-      moves: { id: number; address: string }[],
-    ) => {
-      let n = 0;
-      for (const slice of chunks(moves)) {
-        const { rowCount } = await appClient.query(
-          `UPDATE ${table} t SET ${column} = v.address FROM unnest($1::int[], $2::citext[]) v(id, address) WHERE t.id = v.id`,
-          [slice.map((m) => m.id), slice.map((m) => m.address)],
-        );
-        n += rowCount ?? 0;
-      }
-      return n;
-    };
-    const deleteRows = async (table: string, ids: number[]) =>
-      ids.length === 0
-        ? 0
-        : ((await appClient.query(`DELETE FROM ${table} WHERE id = ANY($1::int[])`, [ids]))
-            .rowCount ?? 0);
-
-    await deleteRows(
-      "user_address",
-      plan.merges.map((m) => m.deleteId),
+    console.log(
+      `${TAG} committed: user_address ${w.profilesMoved} moved, ${rewrite.profiles.merges.length} merged; pins ${w.pins}; ` +
+        `locked_objekts ${w.locks}; lists ${w.lists}; address_link_event ${w.linkEvents}; trade_leg ${w.legs}; ` +
+        `cosmo_session ${w.sessions}`,
     );
-    // in chunks, never a statement per merge: tens of thousands of round trips take over an hour
-    for (const slice of chunks(plan.merges)) {
-      await appClient.query(
-        `UPDATE user_address t SET address = v.address, nickname = v.nickname, cosmo_id = v.cosmo_id,
-           last_cosmo_check = v.last_cosmo_check, user_id = v.user_id, linked_at = v.linked_at,
-           is_default = v.is_default, banner_img_url = v.banner_img_url, banner_img_type = v.banner_img_type,
-           banner_updated_at = v.banner_updated_at, bio = v.bio, grid_columns = v.grid_columns
-         FROM unnest($1::int[], $2::citext[], $3::citext[], $4::int[], $5::timestamptz[], $6::text[],
-           $7::timestamptz[], $8::boolean[], $9::text[], $10::text[], $11::timestamptz[], $12::text[], $13::int[])
-           v(id, address, nickname, cosmo_id, last_cosmo_check, user_id, linked_at, is_default, banner_img_url,
-             banner_img_type, banner_updated_at, bio, grid_columns)
-         WHERE t.id = v.id`,
-        [
-          slice.map((m) => m.keepId),
-          slice.map((m) => m.set.address),
-          slice.map((m) => m.set.nickname),
-          slice.map((m) => m.set.cosmoId),
-          slice.map((m) => m.set.lastCosmoCheck),
-          slice.map((m) => m.set.userId),
-          slice.map((m) => m.set.linkedAt),
-          slice.map((m) => m.set.isDefault),
-          slice.map((m) => m.set.bannerImgUrl),
-          slice.map((m) => m.set.bannerImgType),
-          slice.map((m) => m.set.bannerUpdatedAt),
-          slice.map((m) => m.set.bio),
-          slice.map((m) => m.set.gridColumns),
-        ],
-      );
-    }
-    const profilesMoved = await moveRows("user_address", "address", plan.moves);
-    await deleteRows("pins", pins.deletes);
-    const pinsMoved = await moveRows("pins", "address", pins.moves);
-    await deleteRows("locked_objekts", locks.deletes);
-    const locksMoved = await moveRows("locked_objekts", "address", locks.moves);
-    const listsMoved = await moveRows("lists", "profile_address", lists.moves);
-    let eventsMoved = 0;
-    const appliedEntries = [...applied];
-    for (const slice of chunks(appliedEntries)) {
-      const { rowCount } = await appClient.query(
-        `UPDATE address_link_event e SET address = v.base FROM unnest($1::citext[], $2::citext[]) v(old, base) WHERE e.address = v.old`,
-        [slice.map(([old]) => old), slice.map(([, base]) => base)],
-      );
-      eventsMoved += rowCount ?? 0;
-    }
-    let legsMoved = 0;
-    for (const { leg, from, to } of legs) {
-      const { rowCount } = await appClient.query(
-        `UPDATE trade_leg SET from_addresses = $2, to_addresses = $3
-         WHERE id = $1 AND transfer_id IS NULL AND verified_at IS NULL`,
-        [leg.id, from, to],
-      );
-      legsMoved += rowCount ?? 0;
-    }
-    for (const { session, base, plaintext, action } of sessions) {
-      if (action === "taken") continue;
-      if (action === "reseal") {
-        await appClient.query(
-          "UPDATE cosmo_session SET cosmo_address = $2, cookie_sealed = $3 WHERE id = $1",
-          [session.id, base, seal(plaintext!, key!, sessionAad(session.userId, base))],
-        );
-      } else if (action === "dead") {
-        await appClient.query(
-          `UPDATE cosmo_session SET cosmo_address = $2, dead_at = now(), cookie_sealed = NULL,
-             last_error = 'session_dead', sync_cursor = NULL, sync_requested_at = NULL WHERE id = $1`,
-          [session.id, base],
+  } finally {
+    appClient.release();
+  }
+}
+
+/** Late entries, one at a time through both databases, as the `address-map` job applies them. */
+async function runUnapplied() {
+  const appClient = await db.$client.connect();
+  try {
+    await checkMode(appClient);
+    await checkMode(indexerClient);
+    console.log(`${TAG} app and indexer, unapplied entries, ${APPLY ? "APPLY" : "dry run"}`);
+    await entryCounts(true);
+    const { rows } = await indexerClient.query<Entry>(unappliedEntriesSql(RESERVED));
+    const key = process.env.COSMO_SESSION_KEY;
+    for (const entry of rows) {
+      const outcome = await applyEntry(appClient, indexerClient, entry, { apply: APPLY, key });
+      const label = `${entry.abstract_address} → ${entry.base_address}`;
+      if (outcome.kind === "planned") {
+        console.log(`\n${label}`);
+        printRewrite(1, outcome.rewrite);
+      } else if (outcome.kind === "applied") {
+        const [from, to, objekt, vote] = outcome.indexer;
+        console.log(
+          `${TAG} ${label}: transfer from ${from}, to ${to}, objekt ${objekt}, vote ${vote}; ` +
+            `user_address ${outcome.app.profilesMoved} moved, ${outcome.merged} merged; lists ${outcome.app.lists}; ` +
+            `pins ${outcome.app.pins}; locked_objekts ${outcome.app.locks}; trade_leg ${outcome.app.legs}; cosmo_session ${outcome.app.sessions}`,
         );
       } else {
-        await appClient.query("UPDATE cosmo_session SET cosmo_address = $2 WHERE id = $1", [
-          session.id,
-          base,
-        ]);
+        console.log(`${TAG} ${label}: ${outcome.kind} (${outcome.reason}), nothing written`);
       }
     }
-    await appClient.query("COMMIT");
-    console.log(
-      `${TAG} committed: user_address ${profilesMoved} moved, ${plan.merges.length} merged; pins ${pinsMoved}; ` +
-        `locked_objekts ${locksMoved}; lists ${listsMoved}; address_link_event ${eventsMoved}; trade_leg ${legsMoved}; ` +
-        `cosmo_session ${sessions.length - count("taken")}`,
-    );
-  } catch (error) {
-    if (APPLY) await appClient.query("ROLLBACK");
-    throw error;
+    if (!APPLY) console.log("\ndry run: nothing written");
   } finally {
     appClient.release();
   }
@@ -806,6 +612,7 @@ Rows that would change
 
 try {
   if (args.indexer) await runIndexer();
+  else if (args.unapplied) await runUnapplied();
   else await runApp();
 } finally {
   indexerClient.release();

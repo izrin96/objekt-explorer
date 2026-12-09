@@ -13,9 +13,11 @@ Cosmo minted every unspun objekt again on Base with the same token id. A mint of
 - owner = receiver: nothing is written.
 - owner is the spin address (or the null address), an `address_map` key whose `base_address` is another wallet, or some entry's `base_address`: a transfer from the owner (a key rewritten to its `base_address`) to the receiver, through the normal path for a known objekt (moved, `received_at` set, outbox row, live publish).
 - owner is a key whose `base_address` is the receiver: the owner moves, nothing else.
-- owner is in no entry: the entry owner → receiver is inserted (`source` `remint`, `applied_at` null, for the worker's targeted apply) and the owner moves, with no transfer row and `received_at` unchanged. A receiver that is the spin address never becomes an entry.
+- owner is in no entry: the entry owner → receiver is inserted (`source` `remint`, `applied_at` null, for the worker's `address-map` job) and the owner moves, with no transfer row and `received_at` unchanged. A receiver that is the spin address never becomes an entry.
 
-Each chunk reads the objekts of its mints in one query and the map rows of their owners in two, since the per-event lookups would dominate 16M re-mints. `base_address` is not unique. `address_map` has no `id` column, so a fork that drops a hot block holding a map insert fails Subsquid's rollback (`DELETE … WHERE id`) and stops the indexer until that `hot_change_log` row is removed by hand.
+Each chunk reads the objekts of its mints in one query and the map rows of their owners in two, since the per-event lookups would dominate 16M re-mints. `base_address` is not unique. `address_map.id` is a generated copy of `abstract_address`, there only so Subsquid's rollback of a hot insert (`DELETE … WHERE id`) finds the row.
+
+The worker's `address-map` job writes `transfer`, `objekt` and `vote` while the indexer runs: per entry, one READ COMMITTED transaction with `lock_timeout` 10 s that rewrites the entry's Abstract address to its Base address and stamps `applied_at` (`apps/worker/AGENTS.md`, Chain move, Late entries). It never touches an entry whose Abstract address a `squid_processor.hot_change_log` row names, so a fork undoes nothing the job already rewrote. A batch that meets one of its rows fails with SQLSTATE 40001 and the store retries it without logging; Postgres's error log shows it (measured on a scratch database: one retry per overlap).
 
 ## User operations
 

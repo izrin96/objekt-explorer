@@ -51,6 +51,7 @@ import {
 } from "../../lib/wrong-copies";
 import { settleCopyDeadlines } from "./copy-deadlines";
 import { readIndexerHead } from "./indexer-head";
+import { VERIFIER_LOCK, VERIFIER_LOCK_KEY } from "./lock";
 import { ACCEPT_BY_FROM_NOW, acceptPicked, type Name } from "./locked-trade";
 import { offerUpkeep } from "./offer-upkeep";
 import { readPendingAddresses } from "./pending";
@@ -58,10 +59,6 @@ import { runSkips } from "./run-skips";
 import { expireStalls } from "./trade-expiry";
 import { remindStalls } from "./trade-reminders";
 
-const LOCK_KEY = "trade-verifier:lock";
-// longer than any run, and refreshed while one lasts, so a crashed holder frees it on its own
-const LOCK_TTL_MS = 5 * 60 * 1000;
-const LOCK_REFRESH_MS = 60 * 1000;
 const DEBOUNCE_MS = 5000;
 
 /** What the `transfers` subscription listens for; refreshed at the end of every run. */
@@ -106,10 +103,8 @@ export async function runTradeVerifier(trigger: Trigger = "schedule") {
 }
 
 async function runLocked(trigger: Trigger) {
-  const ran = await withRedisLock(
-    LOCK_KEY,
-    { ttlMs: LOCK_TTL_MS, refreshMs: LOCK_REFRESH_MS, label: "verifier" },
-    () => verifyRun(trigger),
+  const ran = await withRedisLock(VERIFIER_LOCK_KEY, { ...VERIFIER_LOCK, label: "verifier" }, () =>
+    verifyRun(trigger),
   );
   if (!ran) {
     verifierBeat.count("skipped, another replica running");

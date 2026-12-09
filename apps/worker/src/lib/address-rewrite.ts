@@ -29,6 +29,13 @@ WHERE ${onlyUnapplied ? "m.applied_at IS NULL AND " : ""}m.abstract_address ~ '^
   AND NOT EXISTS (SELECT 1 FROM address_map k WHERE k.abstract_address = m.base_address)`;
 }
 
+/** The unapplied entries a run may apply, oldest first. */
+export function unappliedEntriesSql(reserved: readonly string[]) {
+  return `SELECT e.abstract_address, e.base_address FROM (${eligibleEntriesSql(reserved, true)}) e
+JOIN address_map c ON c.abstract_address = e.abstract_address
+ORDER BY c.created_at, e.abstract_address`;
+}
+
 /** Counts of the entries `eligibleEntriesSql` leaves out, by reason. */
 export function excludedEntriesSql(reserved: readonly string[], onlyUnapplied: boolean) {
   const list = reserved.map(literal).join(", ");
