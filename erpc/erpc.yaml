@@ -1,0 +1,88 @@
+# eRPC (https://docs.erpc.cloud): one RPC endpoint for the indexer, the worker and the web, in
+# front of several Base nodes, so one node that throttles or fails does not stop the processor.
+# Reached at http://erpc:4000/main/evm/8453.
+logLevel: warn
+
+server:
+  listenV4: true
+  httpHostV4: 0.0.0.0
+  httpPort: 4000
+  maxTimeout: 50s
+
+projects:
+  - id: main
+    networks:
+      - architecture: evm
+        alias: base
+        evm:
+          chainId: 8453
+          getLogsMaxAllowedRange: 30000
+          # a node that rejects a range as too large gets it halved and retried
+          getLogsSplitOnError: true
+          getLogsSplitConcurrency: 4
+        failsafe:
+          - matchMethod: "eth_getLogs"
+            timeout:
+              duration: 20s
+            retry:
+              maxAttempts: 5
+              delay: 200ms
+          # no hedge on eth_getLogs above: a doubled log read spends public quota twice
+          - matchMethod: "*"
+            timeout:
+              duration: 15s
+            retry:
+              maxAttempts: 4
+              delay: 100ms
+            hedge:
+              delay: 3000ms
+              maxCount: 1
+
+    # No cache: the processor walks forward and never asks for a block twice.
+    # Left out on purpose: base-rpc.publicnode.com refuses eth_getLogs with no address, which the
+    # processor sends; base-mainnet.public.blastapi.io allows 10 blocks a call, and eRPC splits
+    # every request to the smallest threshold among its upstreams.
+    upstreams:
+      - id: primary
+        type: evm
+        # holds an API key, so it comes from the environment and never from this file
+        endpoint: ${ERPC_PRIMARY_ENDPOINT}
+        evm:
+          chainId: 8453
+        rateLimitBudget: primary
+
+      - id: tenderly-public
+        type: evm
+        endpoint: https://gateway.tenderly.co/public/base
+        evm:
+          chainId: 8453
+        rateLimitBudget: public
+
+      - id: base-public
+        type: evm
+        endpoint: https://mainnet.base.org
+        evm:
+          chainId: 8453
+        rateLimitBudget: public
+
+      - id: drpc-public
+        type: evm
+        endpoint: https://base.drpc.org
+        evm:
+          chainId: 8453
+          getLogsAutoSplittingRangeThreshold: 100
+        rateLimitBudget: public
+
+rateLimiters:
+  budgets:
+    # set to the paid plan's real limit
+    - id: primary
+      rules:
+        - method: "*"
+          maxCount: 20
+          period: second
+    - id: public
+      rules:
+        - method: "*"
+          maxCount: 8
+          period: second

@@ -160,7 +160,7 @@ Full list in `.env.example`.
 
 ## Docker
 
-`docker-compose.yml` provides the full stack: web (port 3000, built from `apps/web/Dockerfile`), worker, indexer processor, `browser` (headless Chromium from browserless that mints the reCAPTCHA token for Cosmo QR sign-in over CDP; no published port, reached at `COSMO_BROWSER_URL`), two PostgreSQL instances each behind pgbouncer, Valkey, and Centrifugo. S3 storage and mail are external services configured through `.env`. Running Centrifugo locally, or changing `centrifugo/config.json`: read Centrifugo in `apps/web/AGENTS.md` first.
+`docker-compose.yml` provides the full stack: web (port 3000, built from `apps/web/Dockerfile`), worker, indexer processor, `browser` (headless Chromium from browserless that mints the reCAPTCHA token for Cosmo QR sign-in over CDP; no published port, reached at `COSMO_BROWSER_URL`), two PostgreSQL instances each behind pgbouncer, Valkey, and Centrifugo. `erpc` (eRPC 0.5, config in `erpc/erpc.yaml`, no published port) is an optional RPC proxy over several Base nodes: it is used only when `INDEXER_RPC_ENDPOINT` is `http://erpc:4000/main/evm/8453`, and the paid node's URL goes in `ERPC_PRIMARY_ENDPOINT`. Check a config change with `docker run --rm -e ERPC_PRIMARY_ENDPOINT=https://mainnet.base.org -v "$PWD/erpc/erpc.yaml:/erpc.yaml:ro" ghcr.io/erpc/erpc:0.5.0 /erpc-server validate /erpc.yaml`. S3 storage and mail are external services configured through `.env`. Running Centrifugo locally, or changing `centrifugo/config.json`: read Centrifugo in `apps/web/AGENTS.md` first.
 
 ## Error tracking
 

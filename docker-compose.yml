@@ -195,6 +195,20 @@ services:
       timeout: 5s
       retries: 3
 
+  # RPC proxy in front of several Base nodes (erpc/erpc.yaml); the processor, the worker and the web
+  # use it when INDEXER_RPC_ENDPOINT=http://erpc:4000/main/evm/8453, and no port is published
+  erpc:
+    restart: always
+    image: ghcr.io/erpc/erpc:0.5.0
+    command: /erpc-server --config /erpc.yaml
+    volumes:
+      - ./erpc/erpc.yaml:/erpc.yaml:ro
+    expose:
+      - "4000"
+    environment:
+      # the paid node's URL with its key; unset, a public node stands in so the service still starts
+      - ERPC_PRIMARY_ENDPOINT=${ERPC_PRIMARY_ENDPOINT:-https://base-rpc.publicnode.com}
+
   # headless Chromium that mints the reCAPTCHA token for Cosmo's QR sign-in (CDP over a websocket); the web
   # reaches it at COSMO_BROWSER_URL=ws://browser:3000?token=<COSMO_BROWSER_TOKEN> and no port is published
   browser:
