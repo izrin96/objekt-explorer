@@ -24,6 +24,14 @@ describe("runSkips", () => {
     expect(skips.has(2)).toBe(false);
   });
 
+  test("a held trade is skipped from the start and never reported", () => {
+    const skips = runSkips(new Set([5]));
+    expect(skips.has(5)).toBe(true);
+    expect(skips.has(6)).toBe(false);
+    skips.report();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   test("warns once a run, and reports a trade as an error on its third failing run only", async () => {
     for (let run = 1; run <= 4; run++) {
       const skips = runSkips();

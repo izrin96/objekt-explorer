@@ -8,12 +8,14 @@ const failingRuns = new Map<number, number>();
 
 /**
  * The trades one run skipped because their step threw, so one bad trade can't stop the run for
- * every user; expiry leaves them alone, since their transfers may not be settled yet.
+ * every user; expiry leaves them alone, since their transfers may not be settled yet. `held` are
+ * trades the run leaves alone from the start (a party is on an unapplied `address_map` entry):
+ * skipped the same way, never reported.
  */
-export function runSkips() {
+export function runSkips(held: ReadonlySet<number> = new Set()) {
   const skipped = new Map<number, unknown>();
   return {
-    has: (tradeId: number) => skipped.has(tradeId),
+    has: (tradeId: number) => skipped.has(tradeId) || held.has(tradeId),
     async step<T>(tradeId: number, step: () => Promise<T>): Promise<T | null> {
       try {
         const result = await step();

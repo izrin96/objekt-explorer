@@ -37,6 +37,7 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { unique } from "../../lib/array";
 import { awayNotes, awayPlan, stuckPlan } from "../../lib/leg-marks";
 import { heartbeat, log } from "../../lib/log";
+import { heldTrades } from "../../lib/pending-parties";
 import { redis } from "../../lib/redis";
 import { withRedisLock } from "../../lib/redis-lock";
 import { type Publish, publishAll } from "../../lib/trade-publish";
@@ -52,6 +53,7 @@ import { settleCopyDeadlines } from "./copy-deadlines";
 import { readIndexerHead } from "./indexer-head";
 import { ACCEPT_BY_FROM_NOW, acceptPicked, type Name } from "./locked-trade";
 import { offerUpkeep } from "./offer-upkeep";
+import { readPendingAddresses } from "./pending";
 import { runSkips } from "./run-skips";
 import { expireStalls } from "./trade-expiry";
 import { remindStalls } from "./trade-reminders";
@@ -119,16 +121,21 @@ async function runLocked(trigger: Trigger) {
 async function verifyRun(trigger: Trigger) {
   const started = Date.now();
   const seen = await readIndexerHead();
-  const legs = await loadOpenLegs();
+  const openLegs = await loadOpenLegs();
+  const held = heldTrades(await readPendingAddresses(), openLegs);
+  const legs = held.size === 0 ? openLegs : openLegs.filter((leg) => !held.has(leg.trade_id));
   const touched = { trades: 0, verified: 0, ended: 0, wrongCopies: 0, stuck: 0 };
   const publishes: Publish[] = [];
-  const skips = runSkips();
+  const skips = runSkips(held);
 
   if (legs.length > 0) {
     const [{ results, nearMisses }, transferableOf] = await Promise.all([
       matchOpenLegs(legs, seen?.seenUntil ?? null),
       readTransferable(legs.flatMap((leg) => (leg.objekt_id ? [leg.objekt_id] : []))),
     ]);
+    // read again after the indexer reads above: an entry lands in the same commit as the re-mint
+    // that moves its objekts, so one the first read missed is seen here before anything is judged
+    for (const id of heldTrades(await readPendingAddresses(), openLegs)) held.add(id);
     const transferable = (leg: LegRow) =>
       leg.objekt_id === null
         ? undefined
@@ -138,6 +145,7 @@ async function verifyRun(trigger: Trigger) {
     const missesOf = Map.groupBy(await unrecorded(nearMisses), (miss) => tradeOf.get(miss.legId));
     const byTrade = Map.groupBy(legs, (leg) => leg.trade_id);
     for (const [tradeId, tradeLegs] of byTrade) {
+      if (held.has(tradeId)) continue;
       const misses = missesOf.get(tradeId) ?? [];
       if (!tradeNeedsSettle(tradeLegs, results, transferable, misses.length)) continue;
       const outcome = await skips.step(tradeId, () =>
@@ -166,7 +174,7 @@ async function verifyRun(trigger: Trigger) {
   await redis.set(VERIFIER_LAST_KEY, new Date().toISOString());
   await publishAll(publishes);
 
-  await refreshWatch(legs, upkeep.watchedObjekts);
+  await refreshWatch(openLegs, upkeep.watchedObjekts);
   const ms = Date.now() - started;
   verifierBeat.count(`${trigger} runs`);
   verifierBeat.count("verified", touched.verified);
@@ -174,6 +182,12 @@ async function verifyRun(trigger: Trigger) {
   verifierBeat.count("trades ended", touched.ended + expired.length);
   verifierBeat.count("offers expired or cancelled", upkeep.expired + upkeep.moved);
   verifierBeat.count("offers with sent marks changed", upkeep.sentChanged);
+  if (held.size + upkeep.held > 0) {
+    verifierBeat.count("held for an unapplied map entry", held.size + upkeep.held);
+    verifierLog.debug(
+      `${trigger}: ${held.size} trades and ${upkeep.held} offers held for an unapplied map entry`,
+    );
+  }
   verifierBeat.max("most open legs", legs.length);
   verifierBeat.max("slowest (ms)", ms);
   if (seen) {

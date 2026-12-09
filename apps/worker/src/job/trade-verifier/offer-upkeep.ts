@@ -11,7 +11,9 @@ import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { unique } from "../../lib/array";
 import { earliest, toPublish } from "../../lib/offer-notes";
 import { sentChanges } from "../../lib/offer-sent";
+import { heldOffers } from "../../lib/pending-parties";
 import type { Publish } from "../../lib/trade-publish";
+import { readPendingAddresses } from "./pending";
 
 const OWNER_BATCH = 500;
 
@@ -82,7 +84,7 @@ export async function offerUpkeep() {
     JOIN offer_item i ON i.offer_id = o.id
     WHERE o.status = 'open' AND o.expires_at > now() AND i.objekt_id IS NOT NULL
   `);
-  const items = held.rows.map((row) => ({
+  const watched = held.rows.map((row) => ({
     itemId: row.item_id,
     marked: row.marked,
     offer: {
@@ -97,7 +99,7 @@ export async function offerUpkeep() {
     receivers: row.receivers,
     since: row.created_at,
   }));
-  const watchedObjekts = unique(items.map((item) => item.objektId));
+  const watchedObjekts = unique(watched.map((item) => item.objektId));
   const owners = await chunkMap(watchedObjekts, OWNER_BATCH, (ids) =>
     indexer
       .select({ id: objekts.id, owner: objekts.owner, transferable: objekts.transferable })
@@ -106,6 +108,9 @@ export async function offerUpkeep() {
   );
   const ownerOf = new Map(owners.map((row) => [row.id, row.owner.toLowerCase()]));
   const untransferable = new Set(owners.flatMap((row) => (row.transferable ? [] : [row.id])));
+  // read after the owners: an entry lands in the same commit as the re-mint that moved them
+  const onHold = heldOffers(await readPendingAddresses(), watched);
+  const items = onHold.size === 0 ? watched : watched.filter((item) => !onHold.has(item.offerId));
   const sent = await sentToReceivers(
     items.filter((item) => {
       const owner = ownerOf.get(item.objektId);
@@ -141,6 +146,8 @@ export async function offerUpkeep() {
     moved: movedRun.cancelled + stuckRun.cancelled,
     /** offers whose "already sent" marks changed */
     sentChanged: sentRun.offers,
+    /** offers left unjudged: a party is on an unapplied `address_map` entry */
+    held: onHold.size,
     watchedObjekts,
   };
 }
