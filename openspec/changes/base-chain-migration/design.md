@@ -314,3 +314,51 @@ What worked: web, worker and indexer all stopped; every secondary index of `obje
 - Inside the re-mint the indexer runs 25 to 33 blocks a second; its own mapping is the limit there, about 2,800 objekts a second.
 
 **Reading every block has a price.** At about 1.1 requests a block, the head costs about 475,000 requests a day. A free account tier of 30 million compute units a month lasts about three days at the head, so the owner's free Alchemy key is not a long-term endpoint. Public endpoints that passed all three needs (address-less `eth_getLogs`, full blocks, `eth_call` on old state) on 2026-12-09: the one in use, `gateway.tenderly.co/public/base` and `base.public.blockpi.network/v1/rpc/public`, the last two never run under the indexer. `base.drpc.org` passes and throttles below the chain's pace.
+
+### At the head, 2026-12-09
+
+The indexer reached the Base head about a day after its start, with `RPC_RATE_LIMIT` then lowered to 10. At 10 it barely outruns the chain (6 blocks a second against 5), so a stop of ten minutes takes most of an hour to recover; raise the limit for a longer one. Times here are UTC.
+
+**Checks at the head, all read-only.**
+
+- Ownership: 142,943 objekts (a 0.5% sample plus the newest 20,000 moves) against `ownerOf` at the indexer's final block, through a different endpoint than the indexer's. 102,650 equal; 32 differed by seconds of timing only; 37,775 are cosmo-spin's, which Cosmo did not re-mint; 2,486 belong to 1,155 owners with no map entry and do not exist on Base, since Cosmo has not re-minted those accounts. About 2.4% of non-spin objekts wait that way, and each account that moves later adds a `remint` entry.
+- Transferability: Base carried each objekt's flag across. Of 133,433 objekts read from connected Cosmo accounts, Base agrees on 98.96%, and on all 74,397 gridded ones (Abstract left some of those open). The two disagreeing groups are the known ones and `objekt.transferable` already holds Base's value: 234 welcome objekts Cosmo calls closed and the chain leaves open, 1,152 Cosmo calls open and the chain has closed. Base emitted 6,621 transferability changes by then, all closing, so no Cosmo record was superseded in bulk. `fix-transferability` on the oldest 20,000 objekts: 18 mismatches, all open in the database and closed on Base, none held by a Cosmo record.
+- The full `fix-transferability` dry run was not finished: from outside the VPS it reads about 7 million objekts an hour, not the 23 million in 100 minutes the worker's notes give, and it prints its table only at the end. Its apply is still open and does not block the worker: every mismatch seen is open in the database and closed on Base, and the worker cancels an offer only for an objekt the database holds as closed.
+
+**Token 246722.** Its `pending_transfer` row (the mint to cosmo-spin at block 64,161,910) and its one unapplied `transferability_update` row were deleted before the worker started. With `START_BLOCK=67098000` the indexer never reads that block again.
+
+**Late entries.** 81 entries added since the bulk run (77 `remint`, 4 `refresh`) were applied with the indexer stopped for ten minutes: `--indexer --targeted --apply` changed 177,607 transfer sides, 860 objekts and 387 votes; `--app --apply` moved 59 profiles and merged 15. This repeats for as long as accounts keep moving, and nothing schedules it yet.
+
+**The verifier's first run.** `seenUntil` jumped from the freeze to the head, about two days.
+
+- 62 trades completed from 257 legs, sent on Base between 2026-12-08 04:00 and 2026-12-09 04:00, each with a transaction hash. Cosmo reopened sending at about 2026-12-08 04:00.
+- 3 trades expired, the ones whose 14 days ended inside the gap. Expiry is `accepted_at` plus 14 days against `seenUntil` with no allowance for downtime, and `accepted_at` cannot be moved to give the days back, because it also starts the window in which a send counts (`copyWindowStart`).
+- 18 offers were cancelled as moved. 12 were real. 6 were wrong, and came from the map (next paragraph).
+- The web and the worker each read `INDEXER_RPC_ENDPOINT` from their own environment. Left on Abstract, neither fails loudly: Abstract has a block at Base's height number, so the verifier reads a months-old time as `seenUntil`, and the web's cancel check waits its 20 seconds and answers "behind".
+
+**Twelve wrong map entries.** Decision 5 pairs an account with the Base wallet that holds its smallest and largest token at one pinned block. That block (2026-12-08, about 14:00) came ten hours after Cosmo reopened sending, so an account that had sent those tokens to someone was paired with the receiver's wallet.
+
+- Eleven showed as the "many-to-one" wallets of the build report: two Abstract addresses on one Base wallet, one of them the true owner. The app rewrite skipped both sides while the indexer rewrite applied both, so the true owner's objekts sat under the Base wallet and their profile, offers and open trade legs under the Abstract address. Five of the eleven true owners are linked site accounts; the six wrong cancels were offers of two of them.
+- One showed nowhere: the receiver had no Abstract address, so nothing clashed.
+- How they were found: a wrongly paired account's other objekts were re-minted to its real wallet, and the indexer wrote each as an owner change from the wrong wallet to the real one. Of 330 wallet pairs with such rows inside the re-mint, 310 are 1 to 4 objekts between two mapped wallets (moves in Abstract's last minutes); 12 have a receiver in no map entry and 5 to 290 objekts. Abstract's `ownerOf`, still answering at the old contract, names one account for each, and Cosmo's nickname lookup agrees in all six cases that have a nickname.
+- The fix: each of the 12 entries was pointed at the wallet the re-mint used, with source `remint`, then `--app --apply` with the worker stopped moved 11 profiles and merged 9, with 11 lists, 10 pins and 20 open trade legs. No Base wallet is shared now, and the five linked accounts each have one profile on their Base address.
+- Not repaired: in `transfer` and `vote` the old history of those 12 accounts stays under the other person's wallet, and the owner-change rows from the wrong wallet to the real one record moves that never happened. The entries, as corrected:
+
+| Abstract address | Base wallet first paired | Base wallet of the re-mint |
+| --- | --- | --- |
+| `0x6097a31368c4049442851a5166fbaa06d86e7ce7` | `0xf2eee87ef8a20a9b05dcf21ed456d0f8bfd138c0` | `0xf79a9ca5230697649e152061c83583c02fada9d2` |
+| `0x7d2de2eb3b163c454cc827b18a26ee4349122a4c` | `0x3139db6df313343cefdf7f91f9a80412b62d5ccc` | `0x2bd4ce188576ca3f591a4d7f71bda9093cf5037a` |
+| `0x660077901cb21e3eed04521f8f038ff7bfa9d00e` | `0x51549902745de2d6227b8bb7d94db4e623d6a717` | `0xd075aea0db7e89ecd4f57553dd1e7341a44c23fa` |
+| `0x255a845344d68b25915e5844f9cc85252ab47dba` | `0xac194bf603e07d7b6f0991fb54bbde502f71b9ff` | `0xcf589000f354da425a7bd0a1e68332c8865d3b5f` |
+| `0xc649e6d3c30b992db5d61dd13625e1ae14ad5865` | `0x53f92713faea67b50a036856ffa5e8b7b716c0c7` | `0x5243f6af0d42443c6f6eded920ce316e024a3713` |
+| `0xa27f9a511d5369fc59f3db3ac46061a383b11313` | `0xbfa92e6d0c49492c7927d20c29615cc4510e4808` | `0xd39fbc909dbeb82ebb26f307d028588e443cfc25` |
+| `0x531d94dbd667a4a6f0e337b24e6d46e55441613c` | `0xef6b7b5f090b0f2129ff598991971c029406df1e` | `0xfcc459242b64446e5ca07ef1bb0df84bf04dee57` |
+| `0x5da5ea91915aeb29ca7fb7992a6befd54f96fbbf` | `0xe7d04fb5e8eb4dec9a647124c5a88898e9ce8c34` | `0xd38d7bddab1bdd638dc6bb7536b1c0c08d349e9b` |
+| `0x36e5ce0cb00b4bdb270bb28091859dfe577fa20a` | `0xc89b3ac218d0dbb03a23eaf60d7d61c2bb2cfdca` | `0x12cd992fc380cfb7c271fae7a69883c122ead0fd` |
+| `0x5919645da799474042d5e9631229921a65a032e2` | `0x4bbb696d132e21adf437a134bef8c0321509d7a9` | `0xb4c77603c2e171e4da88c18fc1183e5952654683` |
+| `0x1ca0b5d78faf8a01bfcd242cc34b99ea8c807dbc` | `0xa39997c1202dabed13c20e15286c6e4eb5205be4` | `0xa739efbc2fabd78e47a62ca270d19e2f0b62dc8b` |
+| `0xd370ebeb09c29dca88531c3f73c6c05982a11b01` | `0x3994fe8a09ec00f9a73d623b72bc83746e6c112c` | `0x31836fdbb8c033d050740514f1954a9e43fb6a16` |
+
+The second row is the one that clashed with nothing; its profile was moved to the first-paired wallet by the bulk app run and waits for the nickname refresh to move it. The check cannot see an account that sent away every objekt before the pinned block: nothing of it was re-minted to a wallet of its own afterwards, so only its old history sits under a wrong address.
+
+A map for a later chain move should pair from the re-mint's mint events, which name the wallet before anyone can send; `remint` entries are made that way.
