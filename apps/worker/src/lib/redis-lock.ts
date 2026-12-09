@@ -59,12 +59,14 @@ async function release(key: string, token: string) {
 
 /**
  * Runs `fn` under a Valkey lock, refreshed while it runs so a crashed holder frees it on its
- * own. Returns false without running `fn` when another holder has the lock.
+ * own. Returns false without running `fn` when another holder has the lock. `fn` gets
+ * `stillHeld`, which asks Valkey whether this run still has the lock and extends it: false, or no
+ * answer, means another run may have started.
  */
 export async function withRedisLock(
   key: string,
   options: { ttlMs: number; refreshMs: number; label: string },
-  fn: () => Promise<void>,
+  fn: (stillHeld: () => Promise<boolean>) => Promise<void>,
 ) {
   const logger = log(options.label);
   const token = crypto.randomUUID();
@@ -77,7 +79,7 @@ export async function withRedisLock(
       .catch((error: unknown) => logger.error("Lock refresh failed:", error));
   }, options.refreshMs);
   try {
-    await fn();
+    await fn(() => refresh(key, token, options.ttlMs).catch(() => false));
   } finally {
     clearInterval(timer);
     await release(key, token);

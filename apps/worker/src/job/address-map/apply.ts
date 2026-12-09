@@ -29,6 +29,16 @@ export const RESERVED = [Addresses.SPIN, Addresses.NULL];
 
 const CHUNK = 20_000;
 
+/** Never throws, so the failure that led here is the one reported. Returns false when it failed. */
+async function rollback(client: Client) {
+  try {
+    await client.query("ROLLBACK");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function chunks<T>(items: readonly T[], size = CHUNK) {
   const out: T[][] = [];
   for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
@@ -54,8 +64,8 @@ async function byAddress<T extends Record<string, unknown>>(
 export async function applyIndexerEntry(client: Client, entry: Entry) {
   const values = [entry.abstract_address, entry.base_address];
   const changed: number[] = [];
-  await client.query("BEGIN");
   try {
+    await client.query("BEGIN");
     await client.query("SET LOCAL lock_timeout = '10s'");
     // one account can hold tens of thousands of transfers
     await client.query("SET LOCAL statement_timeout = 0");
@@ -65,7 +75,7 @@ export async function applyIndexerEntry(client: Client, entry: Entry) {
     await client.query(STAMP_ONE_SQL, values);
     await client.query("COMMIT");
   } catch (error) {
-    await client.query("ROLLBACK");
+    await rollback(client);
     throw error;
   }
   return changed;
@@ -109,14 +119,16 @@ export async function rewriteApp(
   map: AddressMap,
   { apply, key }: { apply: boolean; key: string | undefined },
 ): Promise<AppRewrite> {
-  if (apply) {
-    await client.query("BEGIN");
-    await client.query("SET LOCAL lock_timeout = '10s'");
-    await client.query(
-      "LOCK TABLE user_address, lists, pins, locked_objekts, address_link_event, trade_leg, cosmo_session IN SHARE ROW EXCLUSIVE MODE",
-    );
-  }
   try {
+    // inside the `try`: a lock that times out must still be rolled back, or the pooled connection
+    // goes back with an aborted transaction and fails every query after it
+    if (apply) {
+      await client.query("BEGIN");
+      await client.query("SET LOCAL lock_timeout = '10s'");
+      await client.query(
+        "LOCK TABLE user_address, lists, pins, locked_objekts, address_link_event, trade_leg, cosmo_session IN SHARE ROW EXCLUSIVE MODE",
+      );
+    }
     const everyAddress = [...new Set([...map.keys(), ...map.values()])];
     const profileRows = await byAddress<Profile>(
       client,
@@ -349,22 +361,60 @@ export async function rewriteApp(
       sessions: sessionsMoved,
     });
   } catch (error) {
-    if (apply) await client.query("ROLLBACK");
+    if (apply) await rollback(client);
     throw error;
   }
 }
 
+/** Rows an applied entry left behind or gave up, which nothing retries once it is stamped. */
+export type Leftovers = {
+  /** lists kept at the old address: the new one already has that slug */
+  lists: number;
+  /** sessions kept at the old address: the new one already has a session */
+  sessions: number;
+  /** live sessions that did not open under the key, now dead */
+  dead: number;
+};
+
 export type EntryOutcome =
-  | { kind: "applied"; app: NonNullable<AppRewrite["written"]>; merged: number; indexer: number[] }
+  | {
+      kind: "applied";
+      app: NonNullable<AppRewrite["written"]>;
+      merged: number;
+      indexer: number[];
+      left: Leftovers;
+    }
   /** left unapplied in both databases, for the owner */
-  | { kind: "refused"; reason: "shared-target" | "both-linked" }
+  | { kind: "refused"; reason: "shared-target" | "moved-again" | "both-linked" }
   /** left for a later run */
   | { kind: "waiting"; reason: "needs-key" | "bad-key" };
+
+/** The app database holds the entry and the indexer does not; the next run finishes it. */
+export class HalfAppliedError extends Error {
+  constructor(cause: unknown) {
+    super(`applied in the app database, not in the indexer: ${String(cause)}`, { cause });
+    this.name = "HalfAppliedError";
+  }
+}
+
+function refusal(rewrite: AppRewrite, keyless: boolean): EntryOutcome | null {
+  if (rewrite.status === "needs-key" || rewrite.status === "bad-key") {
+    return { kind: "waiting", reason: rewrite.status };
+  }
+  // a plan without a key leaves live sessions unchecked, and the write would refuse them
+  if (rewrite.mappedLive > 0 && keyless) return { kind: "waiting", reason: "needs-key" };
+  if (rewrite.profiles.skipped.length > 0) return { kind: "refused", reason: "both-linked" };
+  return null;
+}
 
 /**
  * One late entry into both databases: the app first, then the indexer history and the stamp, so
  * `applied_at` means both hold it. A failure after the app half leaves the entry unapplied, and
  * the next run finds the app half already done. With `apply` false it plans only.
+ *
+ * Every entry is planned with plain reads first, and only one that plan accepts opens the write
+ * transaction: a refused or waiting entry is read again on every run, and must not queue a lock on
+ * seven tables ahead of the web's writes each time.
  */
 export async function applyEntry(
   app: Client,
@@ -372,29 +422,51 @@ export async function applyEntry(
   entry: Entry,
   { apply, key }: { apply: boolean; key: string | undefined },
 ): Promise<EntryOutcome | { kind: "planned"; rewrite: AppRewrite }> {
-  // two Abstract addresses on one Base wallet means one of the entries is wrong
-  const sharing = await indexerClient.query<{ n: number }>(
-    "SELECT count(*)::int AS n FROM address_map WHERE base_address = $1",
-    [entry.base_address],
+  const neighbours = await indexerClient.query<{ sharing: number; moved: number }>(
+    `SELECT (SELECT count(*) FROM address_map WHERE base_address = $2)::int AS sharing,
+       (SELECT count(*) FROM address_map WHERE base_address = $1)::int AS moved`,
+    [entry.abstract_address, entry.base_address],
   );
-  if ((sharing.rows[0]?.n ?? 0) > 1) return { kind: "refused", reason: "shared-target" };
+  // two Abstract addresses on one Base wallet means one of the entries is wrong
+  if ((neighbours.rows[0]?.sharing ?? 0) > 1) return { kind: "refused", reason: "shared-target" };
+  // the old address is a Base wallet an earlier entry moved an account to, so its rows include
+  // real Base history, which a rewrite would falsify
+  if ((neighbours.rows[0]?.moved ?? 0) > 0) return { kind: "refused", reason: "moved-again" };
 
-  const rewrite = await rewriteApp(app, new Map([[entry.abstract_address, entry.base_address]]), {
-    apply,
-    key,
-  });
-  if (rewrite.status === "needs-key" || rewrite.status === "bad-key") {
-    return { kind: "waiting", reason: rewrite.status };
+  const map = new Map([[entry.abstract_address, entry.base_address]]);
+  const plan = await rewriteApp(app, map, { apply: false, key });
+  const refusedPlan = refusal(plan, apply && !key);
+  if (refusedPlan) return refusedPlan;
+  if (!apply) return { kind: "planned", rewrite: plan };
+
+  const rewrite = await rewriteApp(app, map, { apply: true, key });
+  // the rows may have changed between the plan and the lock; a skipped entry is in no plan, so
+  // the transaction wrote nothing
+  const refusedWrite = refusal(rewrite, !key);
+  if (refusedWrite) return refusedWrite;
+
+  const written = rewrite.written!;
+  const merged = rewrite.profiles.merges.length;
+  let changed: number[];
+  try {
+    changed = await applyIndexerEntry(indexerClient, entry);
+  } catch (first) {
+    if (merged === 0 && Object.values(written).every((n) => n === 0)) throw first;
+    try {
+      changed = await applyIndexerEntry(indexerClient, entry);
+    } catch (error) {
+      throw new HalfAppliedError(error);
+    }
   }
-  // a skipped entry is in no plan, so the transaction above wrote nothing
-  if (rewrite.profiles.skipped.length > 0) return { kind: "refused", reason: "both-linked" };
-  if (rewrite.status === "planned") return { kind: "planned", rewrite };
-
-  const changed = await applyIndexerEntry(indexerClient, entry);
   return {
     kind: "applied",
-    app: rewrite.written!,
-    merged: rewrite.profiles.merges.length,
+    app: written,
+    merged,
     indexer: changed,
+    left: {
+      lists: rewrite.lists.conflicts.length,
+      sessions: rewrite.sessions.filter((s) => s.action === "taken").length,
+      dead: rewrite.sessions.filter((s) => s.action === "dead").length,
+    },
   };
 }

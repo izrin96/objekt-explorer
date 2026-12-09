@@ -32,6 +32,19 @@ describe("pickEntries", () => {
     expect(pickEntries([entry(A)], hot, 20).take).toEqual([]);
   });
 
+  test("entries that keep failing go last, each group oldest first", () => {
+    const picked = pickEntries([entry(A), entry(B), entry(C)], [], 3, new Set([A]));
+    expect(picked.take).toEqual([entry(B), entry(C), entry(A)]);
+  });
+
+  test("a failing entry in a hot block still waits", () => {
+    const hot = [JSON.stringify({ kind: "insert", table: "address_map", id: A })];
+    expect(pickEntries([entry(A), entry(B)], hot, 3, new Set([A]))).toEqual({
+      take: [entry(B)],
+      waiting: 1,
+    });
+  });
+
   test("takes the oldest entries up to the cap", () => {
     expect(pickEntries([entry(A), entry(B), entry(C)], [], 2).take).toEqual([entry(A), entry(B)]);
   });

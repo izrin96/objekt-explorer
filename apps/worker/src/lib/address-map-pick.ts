@@ -11,16 +11,22 @@ type Entry = { abstract_address: string };
  * own insert, or as the previous owner of an objekt changed in a hot block. A fork would undo
  * either after the entry was stamped, leaving history rewritten for an entry that is gone, or an
  * objekt back under the Abstract address with nothing left to move it.
+ *
+ * Entries in `failing` (Abstract addresses that keep failing) go last, in their own order, so a
+ * run's cap is never spent on them while an entry that can be applied waits behind.
  */
 export function pickEntries<T extends Entry>(
   entries: readonly T[],
   hotChanges: readonly string[],
   cap: number,
+  failing: ReadonlySet<string> = new Set(),
 ) {
   const hot = hotChanges.map((change) => change.toLowerCase());
   const settled = entries.filter((entry) => {
     const address = entry.abstract_address.toLowerCase();
     return !hot.some((change) => change.includes(address));
   });
-  return { take: settled.slice(0, cap), waiting: entries.length - settled.length };
+  const isFailing = (entry: T) => failing.has(entry.abstract_address.toLowerCase());
+  const ordered = [...settled.filter((e) => !isFailing(e)), ...settled.filter(isFailing)];
+  return { take: ordered.slice(0, cap), waiting: entries.length - settled.length };
 }
