@@ -362,3 +362,25 @@ The indexer reached the Base head about a day after its start, with `RPC_RATE_LI
 The second row is the one that clashed with nothing; its profile was moved to the first-paired wallet by the bulk app run and waits for the nickname refresh to move it. The check cannot see an account that sent away every objekt before the pinned block: nothing of it was re-minted to a wallet of its own afterwards, so only its old history sits under a wrong address.
 
 A map for a later chain move should pair from the re-mint's mint events, which name the wallet before anyone can send; `remint` entries are made that way.
+
+### Map checked against both chains, 2026-12-09 and 2026-12-10
+
+`apps/worker/src/script/check-address-map.ts` (read-only; rule in `lib/map-check.ts`) ran against production with public endpoints. Two checks, because the first cannot do what it was written for.
+
+**Abstract ownership (default mode).** For 20,000 entries picked pseudo-randomly, up to three objekts of the entry's Base address received before 2026-12-06, 49,942 in all, were read with `ownerOf` on the Abstract contract at block 90,233,290. Every one named the entry's own Abstract address. 19,943 entries were confirmed (19,937 `objekt`, 6 `remint`); 57 hold no objekt from before the move and could not be read. This shows the rewrite was faithful and that no sampled wallet holds two accounts' objekts. It cannot tell a wrong pair from a right one: the indexer's owner was itself written through the map, so a wrong entry reads as a match.
+
+**Base receipts (`--receipts`).** This one tests the pairs. Every re-mint the indexer read was compared with the map as it arrived (Decision 2): one that landed in the mapped wallet wrote nothing, one that landed elsewhere became a transfer from the wallet the indexer had the objekt under. So every transfer since 2026-12-07 not from the null or spin address and not to spin, 145,231 in 129,402 transactions, had its receipt read on Base.
+
+| | Count |
+| --- | --- |
+| An ordinary transfer on Base | 144,651 |
+| A mint on Base, so a re-mint that landed away | 337 |
+| No receipt (an Abstract-era transfer, or the call failed; not retried) | 243 |
+
+For all 337 the Abstract owner's entry names another wallet than the one Cosmo minted to. They are 307 owner-and-receiver pairs over 240 Abstract owners: 288 of one objekt, 11 of two, 5 of three, 3 of four. In every pair the receiver is another account's mapped wallet, and the owner's mapped wallet still holds more objekts than left it (none empty, 301 of 307 hold ten or more). A wrong entry would show the opposite, an account's objekts leaving its mapped wallet in bulk, so none was found. These read as sends Cosmo's own records held that Abstract never saw; the indexer wrote them as transfers dated at the re-mint.
+
+A first query for the same trace in bulk, sender-and-receiver pairs moving five or more objekts within two block times since the move, found none among 73,914 pairs.
+
+**Spin.** Transfers from the spin address were left out of the receipt check. Since the move 638 wallets received 1,330 objekts from spin, where none did in the week before it: 634 wallets got one to three, one got 583 within three hours on 2026-12-08, one 67 on 2026-12-09. Three of the last were read on chain: a mint from the null address to that wallet on Base, the token still under the spin address on Abstract, sent to spin by another account in October. The likely reading, not proven, is that Cosmo had handed a spun objekt to its winner in its own records without a chain transfer, and the re-mint now names the real owner. The transfer is dated at the re-mint.
+
+**Not covered.** The roughly 99,000 wallets with no entry, and an account with no objekt of its own, which only Cosmo's own lookup by user id can confirm (`script/discover-cosmo-users.ts` asks it, but writes through `cacheUsers` outside the map and compares nothing, so it would need a read-only compare mode first). A public endpoint read about 22 receipts a second over three hosts, 100 minutes for the full run.
