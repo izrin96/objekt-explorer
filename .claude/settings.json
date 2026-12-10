@@ -28,7 +28,9 @@
       "Bash(bun run test)",
       "Bash(bun run test:*)",
       "Bash(bunx lefthook:*)",
-      "Bash(./scripts/setup-worktree.sh)",
+      "Bash(./scripts/setup-worktree.sh)"
+    ],
+    "ask": [
       "Bash(git commit:*)",
       "Bash(git push:*)"
     ]
@@ -61,21 +63,11 @@
         ]
       },
       {
-        "matcher": "Skill|Edit|MultiEdit|Write",
+        "matcher": "Edit|MultiEdit|Write",
         "hooks": [
           {
             "type": "command",
-            "command": "bun \"$CLAUDE_PROJECT_DIR/.claude/hooks/require-react-skill.ts\""
-          }
-        ]
-      }
-    ],
-    "UserPromptExpansion": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bun \"$CLAUDE_PROJECT_DIR/.claude/hooks/require-react-skill.ts\""
+            "command": "bun \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-generated.ts\""
           }
         ]
       }

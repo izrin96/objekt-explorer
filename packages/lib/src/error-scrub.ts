@@ -1,6 +1,6 @@
 import type { Breadcrumb, DataCollection, Event } from "@sentry/core";
 
-// Error reports carry no personal data: private stays private (packages/api/AGENTS.md).
+// Error reports carry no personal data: what is private in the app stays private in Sentry.
 
 /** What the SDK may collect on its own: nothing personal, before `scrubEvent` even runs. */
 export const DATA_COLLECTION = {

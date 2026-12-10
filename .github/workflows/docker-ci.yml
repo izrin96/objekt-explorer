@@ -67,6 +67,16 @@ jobs:
             packages:
               - 'packages/**'
               - '.github/workflows/**'
+              # the structure test (packages/lint) reads these too
+              - 'apps/migrate/**'
+              - '.agents/**'
+              - '.claude/**'
+              - 'skills-lock.json'
+              - '**/AGENTS.md'
+              - '**/CLAUDE.md'
+              - 'lefthook.yml'
+              - 'oxfmt.config.ts'
+              - 'knip.json'
 
   validate:
     runs-on: ubuntu-latest

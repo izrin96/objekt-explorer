@@ -16,6 +16,7 @@ function lint(
   code: string,
   filename = "case.tsx",
   files: Record<string, string> = {},
+  options?: unknown,
 ): number {
   const dir = mkdtempSync(join(tmpdir(), "repo-lint-"));
   for (const [path, text] of Object.entries(files)) {
@@ -27,9 +28,10 @@ function lint(
     JSON.stringify({
       categories: { correctness: "off" },
       jsPlugins: [pluginPath],
-      rules: { [`repo/${rule}`]: "error" },
+      rules: { [`repo/${rule}`]: options ? ["error", options] : "error" },
     }),
   );
+  mkdirSync(dirname(join(dir, filename)), { recursive: true });
   writeFileSync(join(dir, filename), code);
   const result = Bun.spawnSync(
     ["node", oxlintBin, "-c", join(dir, ".oxlintrc.json"), "--format", "json", join(dir, filename)],
@@ -134,4 +136,67 @@ test("cron-safe-run", () => {
   ).toBe(0);
   expect(lint("cron-safe-run", "crons.push(cron('* * * * *', runB));", "case.ts")).toBe(1);
   expect(lint("cron-safe-run", "cron('* * * * *', async () => b());", "case.ts")).toBe(1);
+  expect(lint("cron-safe-run", "const run = safeRun(tag, a);", "case.ts")).toBe(1);
+  expect(lint("cron-safe-run", "const run = safeRun('Price_History', a);", "case.ts")).toBe(1);
+  expect(lint("cron-safe-run", "const run = safeRun(`a-${n}`, a);", "case.ts")).toBe(1);
+});
+
+test("no-arbitrary-spacing", () => {
+  const rule = "no-arbitrary-spacing";
+  expect(lint(rule, '<div className="p-2 gap-x-3 -mt-1 w-[10px]" />')).toBe(0);
+  expect(
+    lint(rule, '<div className="pt-[calc(1rem+2px)] gap-[var(--g)] m-[3cqi] p-[10dvh]" />'),
+  ).toBe(0);
+  expect(lint(rule, '<div className="flex p-[8px]" />')).toBe(1);
+  expect(lint(rule, '<div className="md:gap-x-[0.5rem]" />')).toBe(1);
+  expect(lint(rule, "const c = `flex -mt-[4px] ${x}`;")).toBe(1);
+  expect(lint(rule, '<div className="space-y-[12px]" />')).toBe(1);
+});
+
+test("no-raw-palette", () => {
+  const rule = "no-raw-palette";
+  expect(lint(rule, '<div className="bg-muted text-destructive/50 border-input" />')).toBe(0);
+  expect(lint(rule, '<div className="bg-red-500" />')).toBe(1);
+  expect(lint(rule, '<div className="hover:text-zinc-400/50" />')).toBe(1);
+  expect(lint(rule, "const c = `ring-blue-950 ${x}`;")).toBe(1);
+  expect(lint(rule, '<div className="border-t-emerald-50" />')).toBe(1);
+});
+
+test("table-writer", () => {
+  const rule = "table-writer";
+  const options = {
+    tables: [
+      { table: "lists", ops: ["insert"], files: ["svc/create.ts"], why: "w" },
+      { table: "user", ops: ["delete"], files: [], why: "w" },
+      {
+        table: "collections",
+        column: "serialBatches",
+        ops: ["update"],
+        files: ["svc/**/batches.ts"],
+        why: "w",
+      },
+    ],
+  };
+  const run = (code: string, file = "src/other.ts") => lint(rule, code, file, {}, options);
+  expect(run("await db.insert(lists).values(v);", "svc/create.ts")).toBe(0);
+  expect(run("await db.update(lists).set(v);")).toBe(0);
+  expect(run("await db.insert(lists).values(v);")).toBe(1);
+  expect(run("await tx.insert(schema.lists).values(v);")).toBe(1);
+  expect(run("await tx.delete(user).where(w);", "svc/create.ts")).toBe(1);
+  expect(run("await tx.update(user).set(v);")).toBe(0);
+  expect(run("seen.delete(user);")).toBe(0);
+  expect(run("await db.update(collections).set({ slug });")).toBe(0);
+  expect(run("await db.update(collections).set({ serialBatches: b });")).toBe(1);
+  expect(run("await db.update(collections).set({ serialBatches: b });", "svc/a/b/batches.ts")).toBe(
+    0,
+  );
+});
+
+test("sentry-init-scrubbed", () => {
+  const rule = "sentry-init-scrubbed";
+  expect(lint(rule, "Sentry.init({ dsn, beforeSend: (e) => e });", "case.ts")).toBe(0);
+  expect(lint(rule, "Sentry.init({ dsn, ...shared });", "case.ts")).toBe(0);
+  expect(lint(rule, "Sentry.init({ dsn });", "case.ts")).toBe(1);
+  expect(lint(rule, 'import { init } from "@sentry/bun";\ninit({ dsn });', "case.ts")).toBe(1);
+  expect(lint(rule, "init({ dsn });", "case.ts")).toBe(0);
 });

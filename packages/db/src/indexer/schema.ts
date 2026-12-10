@@ -56,7 +56,7 @@ export const collections = pgTable(
     // Drizzle-owned: when the worker first stored ranges from a fitted grid, null once a rewrite no longer fits
     gridFittedAt: timestamp("grid_fitted_at", { withTimezone: true, mode: "string" }),
     // staff colour fixes: non-null while staff override that colour, holding the value it replaced
-    // as the source gave it; Drizzle-owned, never in the indexer's TypeORM model
+    // as the source gave it; also in the indexer's TypeORM model (apps/indexer/schema.graphql)
     sourceTextColor: text("source_text_color"),
     sourceBackgroundColor: text("source_background_color"),
     // true when staff pinned that override so Cosmo's colour never replaces it; null and false

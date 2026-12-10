@@ -43,7 +43,7 @@ export function onlineAnchors(
   confirmed: ConfirmedSerial[],
   rows: { id: string; mintedAt: string }[],
   headSkip: boolean,
-  manual: readonly ManualAnchor[] = [],
+  manual: readonly ManualAnchor[],
 ) {
   const postCutoff = postCutoffIds(rows, headSkip);
 

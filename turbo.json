@@ -50,6 +50,11 @@
       "outputs": [],
       "cache": true
     },
+    "@repo/lint#test": {
+      "dependsOn": ["transit"],
+      "outputs": [],
+      "cache": false
+    },
     "format": {
       "inputs": ["$TURBO_DEFAULT$", "oxfmt.config.ts"],
       "outputs": ["**/*.{ts,tsx,js,jsx,json,css,md}"],

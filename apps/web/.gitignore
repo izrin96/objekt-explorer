@@ -10,3 +10,5 @@ node_modules
 
 # compiled Paraglide messages; `typecheck` regenerates them
 src/paraglide
+# Paraglide 3 caches the plugins it downloads here
+project.inlang/cache

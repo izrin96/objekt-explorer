@@ -215,7 +215,6 @@
   "trade_unhide": "다시 표시",
   "trade_unhide_error": "이 사람을 다시 표시하지 못했습니다",
   "trade_hidden_partners": "숨긴 사람",
-  "trade_hidden_partners_description": "숨긴 사람은 거래, 매칭 알림, 목록 개수에 표시되지 않습니다.",
   "trade_browse_hidden_note": "숨긴 게시물과 숨긴 사람의 게시물은 표시되지 않습니다.",
   "trade_hidden_partners_empty": "숨긴 사람이 없습니다",
   "trade_hidden_partners_empty_hint": "거래에서 그 사람 줄 위쪽의 ··· 메뉴에서 숨기기를 선택하면 그 사람을 숨길 수 있습니다.",
@@ -1831,7 +1830,6 @@
   "offer_picker_list_empty": "이 목록의 오브젝트를 보유하고 있지 않습니다",
   "offer_picker_list_all_theirs": "상대의 모든 목록",
   "offer_picker_theirs_list_empty": "이 목록에서 이용 가능한 항목이 없습니다",
-  "offer_picker_any_copy_section": "시리얼 비공개: 시리얼 무관",
   "offer_picker_choose": "시리얼 {count}개 중 선택",
   "offer_picker_choose_one": "시리얼 {count}개 중 선택",
   "offer_picker_picked": "{count}개 중 {picked}개 선택",
@@ -2792,6 +2790,5 @@
   "trade_my_posts_side_sale": "판매 {count}",
   "trade_my_posts_side_want": "희망 {count}",
   "trade_my_posts_side_rules": "규칙 {count}",
-  "trade_post_show_all_role": "모두 보기: {role}",
-  "trade_line_copy_hint": "거래에 올리려면 게시물에 복사하세요."
+  "trade_post_show_all_role": "모두 보기: {role}"
 }

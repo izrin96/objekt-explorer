@@ -215,7 +215,6 @@
   "trade_unhide": "Unhide",
   "trade_unhide_error": "Couldn't unhide this person",
   "trade_hidden_partners": "Hidden people",
-  "trade_hidden_partners_description": "People you hide don't appear in Trade, your match notifications or your lists' counts.",
   "trade_browse_hidden_note": "Posts you hid, and posts from people you hid, aren't shown.",
   "trade_hidden_partners_empty": "No one is hidden",
   "trade_hidden_partners_empty_hint": "To hide someone, choose Hide in the ··· menu at the top of their row on Trade.",
@@ -1831,7 +1830,6 @@
   "offer_picker_list_empty": "You hold none of this list's objekts",
   "offer_picker_list_all_theirs": "All their lists",
   "offer_picker_theirs_list_empty": "Nothing on this list is available",
-  "offer_picker_any_copy_section": "Serials hidden: any serial",
   "offer_picker_choose": "Choose from {count} serials",
   "offer_picker_choose_one": "Choose from {count} serial",
   "offer_picker_picked": "{picked} of {count} picked",
@@ -2792,6 +2790,5 @@
   "trade_my_posts_side_sale": "Sells {count}",
   "trade_my_posts_side_want": "Wants {count}",
   "trade_my_posts_side_rules": "Rules {count}",
-  "trade_post_show_all_role": "Show all: {role}",
-  "trade_line_copy_hint": "To put it on Trade, copy it into a post."
+  "trade_post_show_all_role": "Show all: {role}"
 }

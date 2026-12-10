@@ -215,7 +215,6 @@
   "trade_unhide": "再表示",
   "trade_unhide_error": "この人を再表示できませんでした",
   "trade_hidden_partners": "非表示の人",
-  "trade_hidden_partners_description": "非表示にした人は取引、マッチ通知、リストの件数に表示されません。",
   "trade_browse_hidden_note": "非表示にした投稿と、非表示にした人の投稿は表示されません。",
   "trade_hidden_partners_empty": "非表示の人はいません",
   "trade_hidden_partners_empty_hint": "取引で、その人の行の上部にある ··· メニューで「非表示」を選ぶと、その人を非表示にできます。",
@@ -1831,7 +1830,6 @@
   "offer_picker_list_empty": "このリストのObjektは所持していません",
   "offer_picker_list_all_theirs": "相手のすべてのリスト",
   "offer_picker_theirs_list_empty": "このリストに利用できるものはありません",
-  "offer_picker_any_copy_section": "シリアル非公開: シリアル指定なし",
   "offer_picker_choose": "シリアル{count}件から選ぶ",
   "offer_picker_choose_one": "シリアル{count}件から選ぶ",
   "offer_picker_picked": "{count}枚中{picked}枚を選択",
@@ -2792,6 +2790,5 @@
   "trade_my_posts_side_sale": "販売 {count}",
   "trade_my_posts_side_want": "希望 {count}",
   "trade_my_posts_side_rules": "ルール {count}",
-  "trade_post_show_all_role": "すべて表示: {role}",
-  "trade_line_copy_hint": "取引に出すには、投稿にコピーしてください。"
+  "trade_post_show_all_role": "すべて表示: {role}"
 }
