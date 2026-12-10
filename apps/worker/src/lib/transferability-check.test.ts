@@ -9,6 +9,12 @@ import {
   compareWithChain,
   cosmoHold,
   decodeAggregate3,
+  OWNER_OF,
+  decodeMinted,
+  idsToRecheck,
+  outcomeLine,
+  isSerializationFailure,
+  settleMismatches,
   encodeAggregate3,
 } from "./transferability-check";
 
@@ -67,6 +73,11 @@ function aggregateReturn(entries: [success: boolean, data: string][]) {
 describe("encodeAggregate3", () => {
   test("matches an independently encoded call", () => {
     expect(encodeAggregate3(ABSTRACT_OBJEKT, ["30938969", "30938970"])).toBe(ENCODED_TWO);
+  });
+
+  test("a selector replaces the call's first four bytes", () => {
+    const encoded = encodeAggregate3(ABSTRACT_OBJEKT, ["30938969", "30938970"], OWNER_OF);
+    expect(encoded).toBe(ENCODED_TWO.replaceAll("b2c03a50", "6352211e"));
   });
 
   test("an empty page is an empty array", () => {
@@ -142,6 +153,7 @@ describe("cosmoHold", () => {
     transferable: false,
     chainHeight: 900,
     supersededAt: null,
+    gridded: true,
     ...extra,
   });
   const mismatch = { chain: true };
@@ -168,6 +180,11 @@ describe("cosmoHold", () => {
     expect(cosmoHold(mismatch, record(), 900)).toBe("held");
   });
 
+  test("a record of an objekt not used in a grid never holds", () => {
+    expect(cosmoHold(mismatch, record({ gridded: false }), null)).toBe("apply");
+    expect(cosmoHold(mismatch, record({ gridded: false }), 901)).toBe("apply");
+  });
+
   test("applies over a record already superseded", () => {
     const gone = record({ supersededAt: "2026-11-17T00:00:00.000Z" });
     expect(cosmoHold(mismatch, gone, null)).toBe("apply");
@@ -176,5 +193,111 @@ describe("cosmoHold", () => {
   test("a record whose token moved since is still held", () => {
     const moved = { ...record(), receivedAt: "2026-11-10T00:00:00.000Z" };
     expect(cosmoHold(mismatch, moved, null)).toBe("held");
+  });
+});
+
+describe("decodeMinted", () => {
+  test("a failed ownerOf call is a token the chain has not minted", () => {
+    const result = aggregateReturn([
+      [true, `0x${w(0xabc)}`],
+      [false, "0x"],
+    ]);
+    expect(decodeMinted(result, 2)).toEqual([true, false]);
+  });
+});
+
+describe("decodeMinted: only a non-zero address is a minted token", () => {
+  const owner = `0x${"0".repeat(24)}${"ab".repeat(20)}`;
+
+  test.each([
+    ["an owner address", [true, owner], true],
+    ["a successful call with no data", [true, "0x"], false],
+    ["a two-word return", [true, `0x${w(1)}${w(2)}`], false],
+    ["the zero address", [true, `0x${w(0)}`], false],
+    ["a word wider than an address", [true, `0x${"f".repeat(64)}`], false],
+  ] as const)("%s", (_, entry, minted) => {
+    expect(decodeMinted(aggregateReturn([[...entry]]), 1)).toEqual([minted]);
+  });
+
+  test("a wrong entry count throws", () => {
+    expect(() => decodeMinted(aggregateReturn([[true, owner]]), 2)).toThrow(
+      "aggregate3 returned 1 entries",
+    );
+  });
+});
+
+describe("isSerializationFailure", () => {
+  test("reads the code on the error or its cause", () => {
+    expect(isSerializationFailure({ code: "40001" })).toBe(true);
+    expect(isSerializationFailure(new Error("query failed", { cause: { code: "40001" } }))).toBe(
+      true,
+    );
+    expect(isSerializationFailure({ code: "23505" })).toBe(false);
+    expect(isSerializationFailure(null)).toBe(false);
+  });
+});
+
+describe("settleMismatches", () => {
+  const closedOnChain = (id: string) =>
+    ({ ...row(id, true), chain: false, direction: "true-in-db" }) as const;
+  const openOnChain = (id: string) =>
+    ({ ...row(id, false), chain: true, direction: "false-in-db" }) as const;
+
+  test("a token the chain has not minted keeps its open value", () => {
+    const settled = settleMismatches(
+      [closedOnChain("1"), closedOnChain("2")],
+      new Set(["1"]),
+      new Set(),
+    );
+    expect(settled.apply.map((m) => m.id)).toEqual(["1"]);
+    expect(settled.notMinted.map((m) => m.id)).toEqual(["2"]);
+  });
+
+  test("a row whose latest chain change closed it stays closed", () => {
+    const settled = settleMismatches(
+      [openOnChain("1"), openOnChain("2")],
+      new Set(),
+      new Set(["2"]),
+    );
+    expect(settled.apply.map((m) => m.id)).toEqual(["1"]);
+    expect(settled.keptClosed.map((m) => m.id)).toEqual(["2"]);
+  });
+
+  test("a closing change does not stop the chain closing a minted token", () => {
+    const settled = settleMismatches([closedOnChain("1")], new Set(["1"]), new Set(["1"]));
+    expect(settled.apply.map((m) => m.id)).toEqual(["1"]);
+  });
+
+  test("an unminted id in the closed set is still not minted", () => {
+    const settled = settleMismatches([closedOnChain("1")], new Set(), new Set(["1"]));
+    expect(settled.notMinted.map((m) => m.id)).toEqual(["1"]);
+  });
+
+  test("an open read of a minted token with a closing change stays closed", () => {
+    const settled = settleMismatches([openOnChain("1")], new Set(["1"]), new Set(["1"]));
+    expect(settled.keptClosed.map((m) => m.id)).toEqual(["1"]);
+  });
+});
+
+describe("outcome file", () => {
+  const mismatch = { ...row("7", true, null), chain: false, direction: "true-in-db" } as const;
+
+  test("a line holds the value the database had", () => {
+    expect(outcomeLine(mismatch, "apply")).toBe("7\t-\ttrue\tfalse\tapply");
+  });
+
+  test("only lines a write is still owed for are read again", () => {
+    const text = [
+      "# block 1 0xabc 2026-12-10T00:00:00.000Z",
+      outcomeLine(mismatch, "apply"),
+      outcomeLine({ ...mismatch, id: "8" }, "not-minted"),
+      outcomeLine({ ...mismatch, id: "9" }, "refused"),
+      outcomeLine({ ...mismatch, id: "10" }, "updated"),
+      outcomeLine({ ...mismatch, id: "11" }, "held"),
+      "12",
+      "7",
+      "",
+    ].join("\n");
+    expect(idsToRecheck(text)).toEqual(["7", "9", "12"]);
   });
 });

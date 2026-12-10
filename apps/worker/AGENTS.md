@@ -54,7 +54,7 @@ Read `docs/offline-serials.md` before changing `job/serial-*.ts`, `job/populate-
 
 ## Transferability correction
 
-`script/fix-transferability.ts` fixes `objekt.transferable` against `isObjektTransferable` on chain; its header holds flags and guards. Cosmo-spin's objekts are `false` in the database and `true` on chain by design, so it skips them. A token with a `cosmo_transferable` record keeps Cosmo's value until a newer `transferability_update` supersedes it (`cosmoHold`). A full pass reads about 23M objekts in about 100 minutes at `RATE=8` on the VPS, about 7M an hour through a public endpoint from outside; the table prints only at the end, so a run cut short reports nothing.
+`script/fix-transferability.ts` fixes `objekt.transferable` against `isObjektTransferable` on chain; its header holds flags and guards. Cosmo-spin's objekts are `false` in the database and `true` on chain by design, so it skips them. Only a gridded objekt's `cosmo_transferable` record keeps Cosmo's value, until a newer `transferability_update` supersedes it (`cosmoHold`); every other objekt follows the chain, as in the indexer. Two mismatches stay as they are (`settleMismatches`): a token Base has not minted, since the contract answers `false` for it, and a closed row whose latest Base change closed it. A full pass reads about 23M objekts in about 100 minutes at `RATE=8` on the VPS, about 7M an hour through a public endpoint from outside; the table prints only at the end, so a run cut short reports nothing.
 
 ## Chain move (Abstract → Base)
 

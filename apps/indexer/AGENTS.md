@@ -10,6 +10,8 @@ The indexer reads Base. Everything before Cosmo's move on 2026-12-07 (Polygon, t
 
 `src/remint.ts` (`decideRemint` and its tests) decides a Base mint of a token already recorded. Each chunk reads its mints' objekts and their owners' map rows in batch queries, since per-event lookups would dominate 16M re-mints.
 
+A re-mint takes `isObjektTransferable` at its block (`transferableAtRemint`), on every decision, `skip` included: after the `address-map` job has moved an account, its later re-mints are all `skip`. Only a re-mint to the spin address keeps the stored value. A read that changes the value also inserts an applied `transferability_update` row at that block; without it the worker writes an older Cosmo read back over the re-mint. Abstract-era rows (negative heights) never count against the read.
+
 The worker's `address-map` job rewrites `transfer`, `objekt` and `vote` while the indexer runs, skipping entries named in `hot_change_log`. An overlap shows as a silent 40001 retry, visible only in Postgres's error log.
 
 ## User operations
@@ -28,6 +30,7 @@ A failed metadata fetch holds the transfer in `pending_transfer` (`src/hold.ts`)
 - Known gap: a held mint's row carries the read alone, so the replay takes it over an earlier false.
 - The codec reads an empty `eth_call` return as `true`, so keep the one-bool-word check that fails the batch.
 - A run needs an RPC with state back to `START_BLOCK`.
+- Base answers `false`, without failing, for a token id it has not minted. A value means something only from the token's mint or re-mint block on, so never compare a not-yet-re-minted objekt with the chain (`fix-transferability` asks `ownerOf` first).
 - Older rows are corrected by the worker's `script/fix-transferability.ts`, which also holds values the worker wrote from Cosmo reads (`apps/worker/AGENTS.md`, Cosmo objekt data).
 
 ## Schema changes

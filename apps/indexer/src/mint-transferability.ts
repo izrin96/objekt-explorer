@@ -156,3 +156,20 @@ export function transferableAfterRead(
   const before = latest(changes.filter((change) => change.blockNumber <= read.readBlock));
   return read.transferable && (before?.transferable ?? true);
 }
+
+export const HIGHEST_OLD_CHAIN_HEIGHT = 0;
+
+export function transferableAtRemint(
+  stored: boolean,
+  read: { readBlock: number; transferable: boolean },
+  changes: readonly Change[],
+) {
+  const transferable = transferableAfterRead(
+    read,
+    changes.filter(
+      (change) =>
+        change.blockNumber > HIGHEST_OLD_CHAIN_HEIGHT && change.blockNumber <= read.readBlock,
+    ),
+  );
+  return { transferable, changed: transferable !== stored };
+}

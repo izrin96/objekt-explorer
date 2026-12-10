@@ -15,6 +15,7 @@ import {
   planReads,
   readTransferability,
   transferableAfterRead,
+  transferableAtRemint,
 } from "./mint-transferability";
 
 const HASH_A = `0x${"a".repeat(64)}`;
@@ -88,6 +89,18 @@ describe("planReads of a chunk's mints", () => {
     const reads = plan([mint("1", 89_019_706, HASH_A), move("2", 89_019_706, HASH_A)]);
     expect(reads).toHaveLength(1);
     expect(reads[0]!.tokenIds).toEqual(["1"]);
+  });
+
+  test("a re-mint shares its block's call with a new mint", () => {
+    const transfers = [mint("31619900", 68_500_000, HASH_A), mint("3016220", 68_500_000, HASH_A)];
+    expect(mintReads(transfers)).toContainEqual({
+      tokenId: "3016220",
+      blockNumber: 68_500_000,
+      blockHash: HASH_A,
+    });
+    const reads = plan(transfers);
+    expect(reads).toHaveLength(1);
+    expect(reads[0]!.tokenIds).toEqual(["31619900", "3016220"]);
   });
 
   test("a chunk with no mints makes no call", () => {
@@ -250,5 +263,61 @@ describe("transferableAfterRead", () => {
     const read = { readBlock: 100, transferable: true };
     const changes = [change(99, 0, false), change(102, 3, true), change(101, 7, false)];
     expect(transferableAfterRead(read, changes)).toBe(true);
+  });
+});
+
+describe("transferableAtRemint", () => {
+  const change = (blockNumber: number, transferable: boolean) => ({
+    blockNumber,
+    transactionIndex: 0,
+    transferable,
+  });
+  const REMINT = 68_500_000;
+  const read = (transferable: boolean) => ({ readBlock: REMINT, transferable });
+
+  test("a gridded objekt the old chain left transferable is closed", () => {
+    expect(transferableAtRemint(true, read(false), [])).toEqual({
+      transferable: false,
+      changed: true,
+    });
+  });
+
+  test("an objekt the old chain had closed takes the chain's true", () => {
+    expect(transferableAtRemint(false, read(true), [change(-10_000_000, false)])).toEqual({
+      transferable: true,
+      changed: true,
+    });
+  });
+
+  test("a read that agrees changes nothing, so no change row is written", () => {
+    expect(transferableAtRemint(true, read(true), []).changed).toBe(false);
+    expect(transferableAtRemint(false, read(false), []).changed).toBe(false);
+  });
+
+  test("a false sent on this chain before the re-mint wins over a true read", () => {
+    expect(transferableAtRemint(true, read(true), [change(REMINT - 2, false)])).toEqual({
+      transferable: false,
+      changed: true,
+    });
+    expect(transferableAtRemint(false, read(true), [change(REMINT, false)]).changed).toBe(false);
+  });
+
+  test("a true sent on this chain before the re-mint never opens a false read", () => {
+    expect(transferableAtRemint(true, read(false), [change(REMINT - 2, true)])).toEqual({
+      transferable: false,
+      changed: true,
+    });
+  });
+
+  test("an old-chain true newer than this chain's false does not undo it", () => {
+    const changes = [change(REMINT - 2, false), change(-10_000_000, true)];
+    expect(transferableAtRemint(true, read(true), changes).transferable).toBe(false);
+  });
+
+  test("a change after the re-mint's block is left to its own handling", () => {
+    expect(transferableAtRemint(true, read(false), [change(REMINT + 1, true)])).toEqual({
+      transferable: false,
+      changed: true,
+    });
   });
 });

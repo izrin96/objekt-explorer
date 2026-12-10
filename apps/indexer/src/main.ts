@@ -1,7 +1,7 @@
 import type { CosmoObjektMetadataV1 } from "@repo/cosmo/types/metadata";
 import { addr, chunk, slugifyObjekt, Addresses } from "@repo/lib";
 import { TypeormDatabase, type Store } from "@subsquid/typeorm-store";
-import { In, IsNull } from "typeorm";
+import { In, IsNull, MoreThan } from "typeorm";
 
 import { collectionChanged, collectionFields } from "./collection-fields";
 import type { RevealFunction, TransferabilityUpdateEvent } from "./contract-calls";
@@ -14,6 +14,8 @@ import {
   mintReads,
   readTransferability,
   transferableAfterRead,
+  HIGHEST_OLD_CHAIN_HEIGHT,
+  transferableAtRemint,
 } from "./mint-transferability";
 import {
   AddressMap,
@@ -52,6 +54,7 @@ processor.run(db, async (ctx) => {
 
     const transferBatchAll: Transfer[] = [];
     const readBlocks = new Map<string, number>();
+    const batchChanges = Map.groupBy(transferability, (update) => update.tokenId);
 
     await chunk(transfers, env.COSMO_PARALLEL_COUNT, async (chunk) => {
       const transferBatch: Transfer[] = [];
@@ -97,10 +100,17 @@ processor.run(db, async (ctx) => {
       const metadataBatch = await Promise.all(
         chunk.map(async (e, j) => (remints.has(j) ? null : fetchMetadata(e.transfer.tokenId))),
       );
-      const transferableAtMint = await readTransferability(
-        ctx._chain.client,
-        mintReads(chunk.filter((_, j) => !remints.has(j))),
+      const transferableAtMint = await readTransferability(ctx._chain.client, mintReads(chunk));
+      const remintIds = [...remints].map((j) => chunk[j]!.transfer.tokenId);
+      const remintChanges = Map.groupBy(
+        remintIds.length > 0
+          ? await ctx.store.find(TransferabilityUpdate, {
+              where: { tokenId: In(remintIds), blockNumber: MoreThan(HIGHEST_OLD_CHAIN_HEIGHT) },
+            })
+          : [],
+        (update) => update.tokenId,
       );
+      const remintUpdates: TransferabilityUpdate[] = [];
       const newlyMintedIds: string[] = [];
       const firstSeen: { objekt: Objekt; read: TokenRead }[] = [];
       const heldMintUpdates: TransferabilityUpdate[] = [];
@@ -115,6 +125,36 @@ processor.run(db, async (ctx) => {
           if (decide(transfer.tokenId, { known: true, resolved: true }) === "park") {
             pendingBatch.push(pendingTransfer(transfer, blockNumber, logIndex));
             continue;
+          }
+          const spinKeepsStoredValue = transfer.to === Addresses.SPIN;
+          if (!spinKeepsStoredValue) {
+            const remint = transferableAtRemint(
+              existing.transferable,
+              {
+                readBlock: blockNumber,
+                transferable: chainValue(transferableAtMint, transfer.tokenId),
+              },
+              [
+                ...(remintChanges.get(transfer.tokenId) ?? []),
+                ...(batchChanges.get(transfer.tokenId) ?? []),
+              ],
+            );
+            readBlocks.set(existing.id, blockNumber);
+            if (remint.changed) {
+              existing.transferable = remint.transferable;
+              objektBatch.set(existing.id, existing);
+              remintUpdates.push(
+                new TransferabilityUpdate({
+                  id: Bun.randomUUIDv7(),
+                  tokenId: transfer.tokenId,
+                  transferable: remint.transferable,
+                  blockNumber,
+                  transactionIndex,
+                  hash: transfer.hash,
+                  appliedAt: new Date(),
+                }),
+              );
+            }
           }
           await loadAddressMap(ctx, addressMap, [owner]);
           const decision = decideRemint({
@@ -235,6 +275,11 @@ processor.run(db, async (ctx) => {
 
       if (heldMintUpdates.length > 0) {
         await ctx.store.insert(heldMintUpdates);
+      }
+
+      if (remintUpdates.length > 0) {
+        ctx.log.info(`Re-mints changed the transferability of ${remintUpdates.length} objekts`);
+        await ctx.store.insert(remintUpdates);
       }
 
       if (newlyMintedIds.length > 0) {

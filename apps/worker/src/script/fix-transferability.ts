@@ -7,18 +7,26 @@
  *
  * A dry run by default, with plain reads only: it refuses to start unless the connection is
  * read-only. APPLY=1 sets each mismatched row to the chain's value, only while the row still
- * holds the value read and no `transferability_update` newer than B exists for the token.
+ * holds the value read and no `transferability_update` newer than B exists for the token. Each
+ * page's write is SERIALIZABLE, as the indexer's batches are, so a change the indexer commits
+ * during the write fails one of the two and that one runs again.
  *
  *   PGOPTIONS='-c default_transaction_read_only=on' bun run --env-file=../../.env src/script/fix-transferability.ts
  *   APPLY=1 bun run --env-file=../../.env src/script/fix-transferability.ts
  *
+ * OUT=<file> writes one line per mismatch (id, class, database value, chain value, outcome), so a
+ * later run can pass it as IDS=<file> and read only those objekts again, at its own block, and so
+ * an apply leaves the values it replaced. The file must not exist.
+ *
  * LIMIT=<n> stops after n objekts (a sample), AFTER=<id> resumes after an objekt id, PER_CALL
  * (default 500) sets the tokens per aggregate3 call and RATE (default 8) the calls per second.
  */
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+
 import { db } from "@repo/db";
 import { indexer } from "@repo/db/indexer";
 import { collections, objekts, transferabilityUpdates } from "@repo/db/indexer/schema";
-import { cosmoTransferable } from "@repo/db/schema";
+import { cosmoObjekt, cosmoTransferable } from "@repo/db/schema";
 import { Addresses } from "@repo/lib";
 import { and, asc, eq, gt, inArray, lt, ne, notExists, notInArray, sql } from "drizzle-orm";
 
@@ -26,13 +34,21 @@ import {
   type CheckedObjekt,
   type CosmoHold,
   type Mismatch,
+  type Outcome,
   type Tally,
+  HIGHEST_OLD_CHAIN_HEIGHT,
   MULTICALL3,
+  OWNER_OF,
   addToTally,
   compareWithChain,
   cosmoHold,
   decodeAggregate3,
+  decodeMinted,
   encodeAggregate3,
+  idsToRecheck,
+  isSerializationFailure,
+  outcomeLine,
+  settleMismatches,
 } from "@/lib/transferability-check";
 
 const APPLY = process.env.APPLY === "1";
@@ -41,9 +57,12 @@ const PER_CALL = Number(process.env.PER_CALL ?? 500);
 const CALLS_PER_PAGE = 10;
 const RATE = Number(process.env.RATE ?? 8);
 const LIMIT = process.env.LIMIT ? Number(process.env.LIMIT) : Number.POSITIVE_INFINITY;
+const OUT = process.env.OUT;
+const IDS = process.env.IDS ? idsToRecheck(readFileSync(process.env.IDS, "utf8")) : null;
 const RECENT_DAYS = 3;
 const SAMPLE = 10;
 const RETRIES = 4;
+const WRITE_ATTEMPTS = 5;
 
 function fail(message: string): never {
   console.error(`[fix-transferability] ${message}`);
@@ -53,6 +72,7 @@ function fail(message: string): never {
 if (!RPC) fail("INDEXER_RPC_ENDPOINT is not set");
 if (!Number.isInteger(PER_CALL) || PER_CALL < 1) fail("PER_CALL must be a positive integer");
 if (!(RATE > 0)) fail("RATE must be positive");
+if (OUT && existsSync(OUT)) fail(`${OUT} exists: pick a new OUT file`);
 
 if (!APPLY) {
   const { rows } = await indexer.execute<{ transaction_read_only: string }>(
@@ -114,8 +134,21 @@ const recentFrom = new Date(blockTime.getTime() - RECENT_DAYS * 24 * 60 * 60 * 1
 
 console.log(
   `[fix-transferability] ${APPLY ? "APPLY" : "dry run"}: block ${height} (${block.hash}, ` +
-    `${blockTime.toISOString()}), objekts minted before it, ${PER_CALL} per call at ${RATE}/s`,
+    `${blockTime.toISOString()}), ${IDS ? `${IDS.length} listed objekts` : "objekts"} minted ` +
+    `before it, ${PER_CALL} per call at ${RATE}/s`,
 );
+if (OUT) {
+  writeFileSync(
+    OUT,
+    `# block ${height} ${block.hash} ${blockTime.toISOString()}\n` +
+      "# id\tclass\tdatabase\tchain\toutcome\n",
+  );
+}
+
+function record(mismatches: readonly Mismatch[], outcome: (mismatch: Mismatch) => Outcome) {
+  if (!OUT || mismatches.length === 0) return;
+  appendFileSync(OUT, mismatches.map((m) => `${outcomeLine(m, outcome(m))}\n`).join(""));
+}
 
 type Row = CheckedObjekt & { mintedAt: string };
 
@@ -134,6 +167,7 @@ function loadPage(after: string, size: number) {
         gt(objekts.id, after),
         lt(objekts.mintedAt, blockTime.toISOString()),
         notInArray(objekts.owner, [Addresses.SPIN, Addresses.NULL]),
+        IDS ? sql`${objekts.id} = ANY(${sql.param(IDS)}::varchar[])` : undefined,
       ),
     )
     .orderBy(asc(objekts.id))
@@ -157,15 +191,49 @@ async function readChain(rows: Row[]) {
   }
 }
 
+async function readMinted(ids: string[]) {
+  try {
+    const result = await rpc<string>("eth_call", [
+      { to: MULTICALL3, data: encodeAggregate3(Addresses.OBJEKT, ids, OWNER_OF) },
+      { blockHash: block!.hash },
+    ]);
+    const minted = decodeMinted(result, ids.length);
+    return ids.filter((_, i) => minted[i]);
+  } catch (error) {
+    console.warn(`[fix-transferability] ownerOf call for ${ids[0]}…${ids.at(-1)} failed:`, error);
+    return null;
+  }
+}
+
+async function closedByLatestChange(ids: string[]) {
+  if (ids.length === 0) return new Set<string>();
+  const { rows } = await indexer.execute<{ token_id: string; transferable: boolean }>(sql`
+    SELECT DISTINCT ON (token_id) token_id, transferable FROM transferability_update
+    WHERE token_id = ANY(${sql.param(ids)}::text[])
+      AND block_number > ${HIGHEST_OLD_CHAIN_HEIGHT} AND block_number <= ${height}
+    ORDER BY token_id, block_number DESC, transaction_index DESC
+  `);
+  return new Set(rows.filter((row) => !row.transferable).map((row) => row.token_id));
+}
+
 type IndexerTx = Parameters<Parameters<typeof indexer.transaction>[0]>[0];
 
 async function applyPage(mismatches: Mismatch[]) {
-  return indexer.transaction(async (tx) => {
-    const weighed = await weighCosmo(mismatches, tx);
-    const writable = mismatches.filter((m) => weighed.get(m.id)?.hold !== "held");
-    const updated = await writeChain(writable, tx);
-    return { updated, weighed };
-  });
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await indexer.transaction(
+        async (tx) => {
+          const weighed = await weighCosmo(mismatches, tx);
+          const writable = mismatches.filter((m) => weighed.get(m.id)?.hold !== "held");
+          const updated = await writeChain(writable, tx);
+          return { updated, weighed };
+        },
+        { isolationLevel: "serializable" },
+      );
+    } catch (error) {
+      if (attempt >= WRITE_ATTEMPTS || !isSerializationFailure(error)) throw error;
+    }
+  }
 }
 
 async function writeChain(mismatches: Mismatch[], tx: IndexerTx) {
@@ -212,9 +280,11 @@ async function weighCosmo(mismatches: Mismatch[], reader: IndexerTx | typeof ind
           transferable: cosmoTransferable.transferable,
           chainHeight: cosmoTransferable.chainHeight,
           supersededAt: cosmoTransferable.supersededAt,
+          gridded: sql<boolean>`coalesce(${cosmoObjekt.usedForGrid}, false)`,
           observedAt: sql<string>`to_json(${cosmoTransferable.observedAt}) #>> '{}'`,
         })
         .from(cosmoTransferable)
+        .leftJoin(cosmoObjekt, eq(cosmoObjekt.tokenId, cosmoTransferable.tokenId))
         .where(sql`${cosmoTransferable.tokenId} = ANY(${sql.param(ids)}::varchar[])`)
     ).map((r) => [r.tokenId, r] as const),
   );
@@ -264,7 +334,10 @@ let checked = 0;
 let skipped = 0;
 let failedCalls = 0;
 let updated = 0;
+let notMinted = 0;
+let keptClosed = 0;
 let heldByCosmo = 0;
+let refused = 0;
 let cosmoSuperseded = 0;
 let markedSuperseded = 0;
 let after = process.env.AFTER ?? "";
@@ -284,22 +357,55 @@ while (true) {
   for (let i = 0; i < page.length; i += PER_CALL) calls.push(page.slice(i, i + PER_CALL));
   const results = await Promise.all(calls.map(readChain));
 
-  const pageMismatches: Mismatch[] = [];
+  const answered: Row[] = [];
+  const found: Mismatch<Row>[] = [];
   for (const [i, rows] of calls.entries()) {
     const { values, failed } = results[i]!;
     if (failed) failedCalls += 1;
     const { mismatches, skipped: none } = compareWithChain(rows, values);
     skipped += none.length;
     const noAnswer = new Set(none);
-    const answered = rows.filter((row) => !noAnswer.has(row.id));
-    addToTally(all, answered, mismatches);
-    const isRecent = (row: { mintedAt: string }) => new Date(row.mintedAt) >= recentFrom;
-    addToTally(recent, answered.filter(isRecent), mismatches.filter(isRecent));
-    for (const mismatch of mismatches) {
-      const sample = samples[mismatch.direction];
-      if (sample.length < SAMPLE) sample.push(mismatch.id);
+    answered.push(...rows.filter((row) => !noAnswer.has(row.id)));
+    found.push(...mismatches);
+  }
+
+  const closedOnChain = found.filter((m) => !m.chain).map((m) => m.id);
+  const mintedChunks: string[][] = [];
+  for (let i = 0; i < closedOnChain.length; i += PER_CALL) {
+    mintedChunks.push(closedOnChain.slice(i, i + PER_CALL));
+  }
+  const [mintedResults, closed] = await Promise.all([
+    Promise.all(mintedChunks.map(readMinted)),
+    closedByLatestChange(found.filter((m) => m.chain).map((m) => m.id)),
+  ]);
+  const minted = new Set<string>();
+  const unread = new Set<string>();
+  for (const [i, ids] of mintedResults.entries()) {
+    if (ids) for (const id of ids) minted.add(id);
+    else {
+      failedCalls += 1;
+      for (const id of mintedChunks[i]!) unread.add(id);
     }
-    pageMismatches.push(...mismatches);
+  }
+  skipped += unread.size;
+
+  const settled = settleMismatches(
+    found.filter((m) => !unread.has(m.id)),
+    minted,
+    closed,
+  );
+  notMinted += settled.notMinted.length;
+  keptClosed += settled.keptClosed.length;
+  record(settled.notMinted, () => "not-minted");
+  record(settled.keptClosed, () => "kept-closed");
+  const pageMismatches: Mismatch<Row>[] = settled.apply;
+  const judged = answered.filter((row) => !unread.has(row.id));
+  addToTally(all, judged, pageMismatches);
+  const isRecent = (row: { mintedAt: string }) => new Date(row.mintedAt) >= recentFrom;
+  addToTally(recent, judged.filter(isRecent), pageMismatches.filter(isRecent));
+  for (const mismatch of pageMismatches) {
+    const sample = samples[mismatch.direction];
+    if (sample.length < SAMPLE) sample.push(mismatch.id);
   }
 
   if (pageMismatches.length > 0) {
@@ -308,6 +414,11 @@ while (true) {
       : { updated: new Set<string>(), weighed: await weighCosmo(pageMismatches) };
     const writable = pageMismatches.filter((m) => weighed.get(m.id)?.hold !== "held");
     heldByCosmo += pageMismatches.length - writable.length;
+    record(pageMismatches, (m) => {
+      if (weighed.get(m.id)?.hold === "held") return "held";
+      if (!APPLY) return "apply";
+      return landed.has(m.id) ? "updated" : "refused";
+    });
     const superseded = writable.flatMap((m) => {
       const w = weighed.get(m.id);
       return w?.hold === "superseded" && w.block !== null && w.observedAt !== null
@@ -317,6 +428,7 @@ while (true) {
     cosmoSuperseded += superseded.length;
     if (APPLY) {
       updated += landed.size;
+      refused += writable.length - landed.size;
       markedSuperseded += await markSuperseded(superseded.filter((s) => landed.has(s.id)));
     }
   }
@@ -367,12 +479,18 @@ console.log(
 );
 console.log(`sample true in DB, false on chain: ${samples["true-in-db"].join(", ") || "none"}`);
 console.log(`sample false in DB, true on chain: ${samples["false-in-db"].join(", ") || "none"}`);
+console.log(`not minted on chain, left as they are ${notMinted}`);
+console.log(`kept closed by an earlier chain change ${keptClosed}`);
 console.log(`held by Cosmo ${heldByCosmo}`);
 console.log(
   APPLY
     ? `Cosmo record superseded ${cosmoSuperseded} (marked ${markedSuperseded})`
     : `Cosmo record superseded ${cosmoSuperseded}`,
 );
-console.log(APPLY ? `updated ${updated} objekts` : "dry run: nothing written");
+console.log(
+  APPLY
+    ? `updated ${updated} objekts, ${refused} refused by the write guards (changed since the read)`
+    : "dry run: nothing written",
+);
 
 process.exit(0);
