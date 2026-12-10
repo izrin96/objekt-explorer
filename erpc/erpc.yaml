@@ -41,7 +41,8 @@ projects:
     # No cache: the processor walks forward and never asks for a block twice.
     # Left out on purpose: base-rpc.publicnode.com refuses eth_getLogs with no address, which the
     # processor sends; base-mainnet.public.blastapi.io allows 10 blocks a call, and eRPC splits
-    # every request to the smallest threshold among its upstreams.
+    # every request to the smallest threshold among its upstreams; mainnet.base.org refuses
+    # eth_syncing, which eRPC asks every upstream, and logs an error for it every poll.
     upstreams:
       - id: primary
         type: evm
@@ -54,13 +55,6 @@ projects:
       - id: tenderly-public
         type: evm
         endpoint: https://gateway.tenderly.co/public/base
-        evm:
-          chainId: 8453
-        rateLimitBudget: public
-
-      - id: base-public
-        type: evm
-        endpoint: https://mainnet.base.org
         evm:
           chainId: 8453
         rateLimitBudget: public
@@ -79,7 +73,7 @@ rateLimiters:
     - id: primary
       rules:
         - method: "*"
-          maxCount: 20
+          maxCount: 25
           period: second
     - id: public
       rules:
