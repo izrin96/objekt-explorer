@@ -36,7 +36,7 @@ objekt.top is a fan-made web explorer and trading place for Cosmo Objekts. Cosmo
 ## Capabilities and Constraints
 
 - Features: objekt browser and filters, profiles (collection, pins, progress, stats, trades, lists), lists (have, want, sale), Trade (browse, For you, person and post pages, offers, verified trades), chat, market, live activity, notifications, presence.
-- Feature behaviour is specified in `openspec/specs/`; `apps/web/AGENTS.md` and `apps/web/docs/` hold the conventions. Owner product decisions that must not be reopened live outside this file.
+- Feature behaviour is specified in `openspec/specs/`; lint, tests, `apps/web/AGENTS.md` and `apps/web/docs/` hold the conventions. Owner product decisions that must not be reopened live outside this file.
 - Every user-facing string is localized (en, ko, ja), except the Discord format output, the CSV export and the changelog, which stay English in every locale.
 - Terminology: Objekt, collection, serial, member, season, have / want / sale list, post, offer, deal. User-facing copy says "Can swap" where code and specs say "Mutual".
 

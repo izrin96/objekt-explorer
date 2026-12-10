@@ -10,7 +10,7 @@ Forked from [teamreflex/cosmo-web/apps/indexer](https://github.com/teamreflex/co
 
 - Runs on Bun: `tsc` compiles to CommonJS in `lib/` and `bun lib/main.js` runs it. Running `src/` directly fails, since Bun loads it as ESM and the generated models' circular decorator metadata throws
 - Patches `@subsquid/http-client` to drop `compress: true`, which makes Bun's fetch gzip request bodies the SQD gateway cannot read
-- The SQD gateway is optional: with `SQD_ENDPOINT` unset the processor ingests every block over RPC. The v2 archive is being shut down, so a run from `START_BLOCK` goes at RPC speed
+- The SQD gateway is optional: with `SQD_ENDPOINT` unset the processor ingests every block over RPC
 
 ### Chain
 
@@ -27,9 +27,9 @@ Forked from [teamreflex/cosmo-web/apps/indexer](https://github.com/teamreflex/co
 
 ### Real-time
 
-- Publishes updates to Redis for the WebSocket server
+- Publishes transfers to Redis; the worker relays them to Centrifugo
 
 ### Metadata
 
-- Returns empty metadata if the endpoint fails
-- Worker refetches failed metadata later
+- Holds a transfer in `pending_transfer` when the metadata fetch fails
+- The worker's `fix-collection` job replays held transfers
