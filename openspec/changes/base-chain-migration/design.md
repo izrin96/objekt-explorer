@@ -393,3 +393,20 @@ A first query for the same trace in bulk, sender-and-receiver pairs moving five 
 | `transfer` (`PK_fd9ddbdd49a17afcbe014401295`) | 2,614 MB | 1,314 MB | 2 min 24 s |
 
 About 1.9 GB came back: the database went from 54 GB to 53 GB and the disk from 20 GB free to 22 GB. Read afterwards: both indexes valid and still the primary keys, no `_ccnew` or `_ccold` index left, no invalid index in the database, and the indexer at the head with no warning or error line. The load average of the two-core server, about 4.4 before, reached 7.3 during the second rebuild; the web's response times were not measured.
+
+**Map checked against Cosmo's records (2026-12-10).** The check the "Not covered" note above asks for. A read-only walk asked Cosmo for every user id from 1 to 752,023 (five at a time, about 2,000 ids a minute, six and a half hours, no refusal or rate limit) and compared each account's wallet with our `user_address` row of the same Cosmo id and with `address_map`. It wrote nothing: `discover-cosmo-users.ts` itself was not used, since with `FULL=1` it moves a nickname to a new row at the new wallet and writes no map entry, which splits the profile of every account that has moved.
+
+| Outcome | Accounts |
+| --- | --- |
+| Our wallet equals Cosmo's and is an entry's Base wallet | 621,535 |
+| Our wallet equals Cosmo's and is in no entry | 99,213 |
+| Cosmo names another wallet, ours is in no entry | 2,334 |
+| Our address is an entry's key and the entry names a wallet other than Cosmo's | 0 |
+| Ours is an entry's Base wallet and Cosmo names another | 0 |
+
+Of our 723,082 rows with a Cosmo id, none is paired with a wallet Cosmo does not name. Another 14,751 ids have no user and 14,190 accounts are not in our rows.
+
+- **Not moved yet (99,213).** Cosmo still shows the Abstract wallet. Of 288 sampled, all hold objekts at that address in our data and none has received one since the move; for 61 of them one objekt was read on both chains, not minted on Base and owned by that address on Abstract in every case. Over half sit in Cosmo ids 300,000 to 350,000. Cosmo has not moved every account, so `remint` entries will keep arriving and the `address-map` job stays needed; at 20 entries a run it applies 5,760 a day, which a mass move would outrun.
+- **Wallet assigned, not re-minted (2,334).** 825 hold 4,108 objekts at our address; one objekt of each was read on both chains, not minted on Base and owned by our address on Abstract in all 825. The indexer writes their entry when the first re-mint lands. 1,505 hold nothing at either address. Four hold nothing at the old address and have objekts at the new wallet (14 in all, minted or received since the move): no re-mint will ever name them, so their profile stays at the old address until a nickname refresh on the web writes a `refresh` entry. None of the four is linked to a site user.
+
+Limits: the first row compares addresses only, its chain ownership being what the two checks above cover; the walk is one day's reading of accounts that keep moving; and the script does not log the requests it repeated after a network failure, only that every id was counted once.
