@@ -303,7 +303,7 @@ export function CollectionView() {
         }
       />
 
-      <CollectionNotices address={address} at={filters.at} />
+      <CollectionNotices at={filters.at} />
 
       {matchesFailed ? null : isPending || matchesPending ? (
         <SkeletonGrid />
