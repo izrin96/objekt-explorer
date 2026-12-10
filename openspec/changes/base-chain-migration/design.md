@@ -384,3 +384,12 @@ A first query for the same trace in bulk, sender-and-receiver pairs moving five 
 **Spin.** Transfers from the spin address were left out of the receipt check. Since the move 638 wallets received 1,330 objekts from spin, where none did in the week before it: 634 wallets got one to three, one got 583 within three hours on 2026-12-08, one 67 on 2026-12-09. Three of the last were read on chain: a mint from the null address to that wallet on Base, the token still under the spin address on Abstract, sent to spin by another account in October. The likely reading, not proven, is that Cosmo had handed a spun objekt to its winner in its own records without a chain transfer, and the re-mint now names the real owner. The transfer is dated at the re-mint.
 
 **Not covered.** The roughly 99,000 wallets with no entry, and an account with no objekt of its own, which only Cosmo's own lookup by user id can confirm (`script/discover-cosmo-users.ts` asks it, but writes through `cacheUsers` outside the map and compares nothing, so it would need a read-only compare mode first). A public endpoint read about 22 receipts a second over three hosts, 100 minutes for the full run.
+
+**Primary keys rebuilt (2026-12-10).** The in-place rewrite kept the primary keys of `objekt` and `transfer` while every other index was dropped and recreated, and left both about twice their fresh size. Each was rebuilt with `REINDEX INDEX CONCURRENTLY` and `maintenance_work_mem = '512MB'` for the session, one at a time, with the web, the worker and the indexer running:
+
+| Index | Before | After | Time |
+| --- | --- | --- | --- |
+| `objekt` (`PK_a50fda223abd7f6ae55f2cf629f`) | 1,253 MB | 670 MB | 2 min 48 s |
+| `transfer` (`PK_fd9ddbdd49a17afcbe014401295`) | 2,614 MB | 1,314 MB | 2 min 24 s |
+
+About 1.9 GB came back: the database went from 54 GB to 53 GB and the disk from 20 GB free to 22 GB. Read afterwards: both indexes valid and still the primary keys, no `_ccnew` or `_ccold` index left, no invalid index in the database, and the indexer at the head with no warning or error line. The load average of the two-core server, about 4.4 before, reached 7.3 during the second rebuild; the web's response times were not measured.

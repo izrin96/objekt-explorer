@@ -62,7 +62,7 @@ Groups 1 and 2 ship first and need no downtime. Groups 3 to 6 are written and ve
 ## Workflow follow-up
 
 - Delete the nickname-pair file and the two repair files extracted from the dumps once 5.5 is verified. Keep `backup_test.sql` itself: it is the only copy of the Polygon-only rows.
-- No old `transfer` table was kept, so there is none to drop. Rebuild the two primary keys the in-place rewrite bloated: `REINDEX INDEX CONCURRENTLY` on `transfer`'s and `objekt`'s.
+- No old `transfer` table was kept, so there is none to drop. The two primary keys the in-place rewrite bloated were rebuilt on 2026-12-10 (design.md, Primary keys rebuilt).
 - Owner decides the entries left out: 1 pair linked to two accounts, 4 nickname disagreements. The 22 entries sharing a Base address are settled (design.md, At the head).
 - Late map entries keep arriving as Cosmo re-mints more accounts. Apply them with `apply-address-map --indexer --targeted --apply` (indexer stopped) and `--app --apply` (worker stopped) until a job does it.
 - Repair the history of the 12 corrected accounts in `transfer` and `vote`, from the indexer backup, and remove the owner-change rows from the wrong wallet to the real one (design.md, At the head, holds the addresses).
