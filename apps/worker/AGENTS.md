@@ -72,6 +72,8 @@ By hand: `apply-address-map.ts --app --unapplied --apply`, with the worker stopp
 
 Two Abstract addresses on one Base wallet means one entry is wrong, never a shared wallet: `build-address-map` paired an account with the wallet holding its smallest and largest token, so an account that sent those away first got the receiver. The wrong side is the one whose other objekts the indexer wrote as owner changes from the shared wallet to another wallet; Abstract's `ownerOf` names their owner. Point that entry at the real wallet, then run `--app --apply`.
 
+**Polygon spin pool.** `script/restore-polygon-spin.ts` restores the objekts the spin address held when Cosmo left Polygon (openspec `restore-polygon-spin-pool`); `script/extract-polygon-spin.ts` writes its inputs from the owner's two dumps, which are the only copy of that history and are never loaded into a database. Restored transfer ids are timed at the transfer, so they sort below every other id in the table.
+
 The verifier reads the chain head through the worker's own `INDEXER_RPC_ENDPOINT`, and the web reads its own. An old-chain endpoint raises no error: the old chain has a block at the new height, so `seenUntil` reads months old and every trade reads as behind.
 
 ## Trade post drift

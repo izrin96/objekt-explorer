@@ -4,7 +4,7 @@ Subsquid processor that writes production data: keep changes small, targeted, an
 
 ## Chain
 
-The indexer reads Base. Everything before Cosmo's move on 2026-12-07 (Polygon, then Abstract) exists only in the database, with addresses rewritten to Base wallets through `address_map` and Abstract heights stored minus 100,000,000 (`packages/db/AGENTS.md`, Indexer data), so every stored height sorts below a Base one.
+The indexer reads Base. Everything before Cosmo's move on 2026-12-07 (Polygon, then Abstract) exists only in the database, with addresses rewritten to Base wallets through `address_map` and Abstract heights stored minus 100,000,000 (`packages/db/AGENTS.md`, Indexer data), so every stored height sorts below a Base one. The record also holds the 807,027 objekts the spin address kept on Polygon and Cosmo never re-minted (restored 2026-12-11 from the owner's dumps, `apps/worker/AGENTS.md`, Polygon spin pool); a win from that pool is a known objekt, so it becomes a transfer from the spin address.
 
 ## Re-mints
 
