@@ -17,7 +17,6 @@ import { publishChatChanged } from "./notify";
 
 /** Blocks between the pair, and the user's own chat mute in force. A deleted or banned partner reads as a block. */
 export async function chatSafety(userId: string, partnerId: string) {
-  // one statement, so a batch that reads safety holds one pool connection for it
   const blocks = await db.execute<{
     blocked: boolean;
     blocked_by_me: boolean;
@@ -62,11 +61,7 @@ export async function chatSafety(userId: string, partnerId: string) {
 
 /**
  * `chatSafety`'s `blocked` again inside a send's transaction, after both user rows are held
- * `FOR SHARE`: a block between the two, the partner's ban, or either account deleted. A block
- * locks both rows `FOR NO KEY UPDATE` before writing, a ban the banned user's row, and a
- * deletion's scrub the deleted user's row, so each either committed before this read or waits
- * behind the send. The sender's own ban is not re-read: like `chatSafety`, it relies on the
- * ban ending the sender's sessions. A mute is not re-read, as `refuseUnsafeIn` explains for offers.
+ * `FOR SHARE`: a block between the two, the partner's ban, or either account deleted.
  */
 export async function blockedIn(tx: Tx, userId: string, partnerId: string) {
   const users = await lockUsersShared(tx, [userId, partnerId]);

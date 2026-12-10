@@ -34,14 +34,6 @@ export interface RouterContext {
   queryClient: QueryClient;
 }
 
-/**
- * Runs before the first paint, so a persisted Dark setting never flashes the
- * light page, and points `theme-color` at the same theme for the status bar.
- * `useApplySettings` keeps the same attributes in sync
- * afterwards; the two rules have to agree. It reads the website's keys as a
- * fallback for the same reason `seededStorage` does — the store seeds itself
- * from them, but only once this script has already painted.
- */
 const applySettingsScript = `(function(){try{var s=JSON.parse(localStorage.getItem(${JSON.stringify(
   SETTINGS_STORAGE_KEY,
 )})||"{}").state;if(!s){var t=localStorage.getItem(${JSON.stringify(
@@ -74,8 +66,6 @@ const KEYWORDS = [
 
 export const Route = createRootRouteWithContext<RouterContext>()({
   loader: async ({ context: { queryClient } }) => {
-    // first and on its own, so a failing query below still leaves the browser its DSN to report
-    // with; error tracking never takes the page down
     await queryClient.query(errorTrackingOptions).catch(() => null);
     await Promise.all([
       queryClient.query({ ...orpc.config.getArtists.queryOptions(), staleTime: "static" }),
@@ -146,13 +136,8 @@ function RootComponent() {
     <ToastProvider position="bottom-right">
       <CosmoArtistProvider>
         <FilterDataProvider>
-          {/* one screen tall counting the nav, so a short page does not scroll
-              and its content can grow into the rest */}
           <div className="flex min-h-svh flex-col">
             <AppNav />
-            {/* `clip` rather than `hidden`: it creates no scroll container, so
-                sticky content inside still works, and no page can scroll
-                sideways */}
             <div className="flex flex-1 flex-col overflow-x-clip">
               <Outlet />
             </div>
@@ -168,18 +153,15 @@ function RootComponent() {
 }
 
 function RootDocument({ children }: { children: ReactNode }) {
-  // from the cache, not loader data: it is there even when the root loader failed
   const errorTracking = useQueryClient().getQueryData(errorTrackingOptions.queryKey) ?? null;
 
   return (
     <html lang={getLocale()} dir="ltr" suppressHydrationWarning>
       <head>
-        {/* before HeadContent, whose ~170 modulepreloads would otherwise come first */}
         <link rel="preconnect" href="https://imagedelivery.net" />
         <link rel="preconnect" href="https://resources.cosmo.fans" />
         <link rel="preconnect" href="https://static.cosmo.fans" />
         <link rel="preconnect" href="https://media.objekt.top" />
-        {/* the body font; Instrument Sans only sets titles in dialogs and on the auth pages */}
         <link
           rel="preload"
           href={googleSansFlexLatin}

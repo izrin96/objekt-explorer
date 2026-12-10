@@ -67,7 +67,6 @@ async function countTradeTotals(days: StaffDays, now: Date): Promise<TradeTotals
         WHERE status = 'failed'
       ) t GROUP BY day, key
     `),
-    // a trade completed through a confirmed leg counts here, unlike in the reputation
     db.execute<{ seconds: number }>(sql`
       SELECT extract(epoch FROM ended_at - accepted_at)::float8 AS seconds
       FROM trade WHERE status = 'completed' AND ended_at >= ${start}
@@ -111,8 +110,6 @@ type AttentionRow = {
 };
 
 async function attentionRows(start: Date) {
-  // away, stuck, copy and cancel_ask count only while the trade runs: a pending copy or
-  // request can outlive its trade
   const result = await db.execute<AttentionRow>(sql`
     WITH reasons AS (
       SELECT id AS trade_id, 'stalled' AS reason, accepted_at AS at FROM trade
@@ -153,7 +150,6 @@ async function attentionRows(start: Date) {
   return result.rows;
 }
 
-/** One entry per reason, the earliest time of each (two away legs read as one away reason). */
 function foldReasons(reasons: AttentionRow["reasons"]) {
   const folded = new Map<AttentionReason, string | null>();
   for (const { reason, at } of reasons) {
@@ -180,7 +176,6 @@ async function repeatBreakers(start: Date) {
   return result.rows;
 }
 
-/** Live: staff open it to act. */
 export async function tradeAttention(days: StaffDays): Promise<TradeAttention> {
   const start = rangeStart(days, new Date());
   const [rows, breakers] = await Promise.all([attentionRows(start), repeatBreakers(start)]);
@@ -230,7 +225,6 @@ export async function trackerHealth(): Promise<TrackerHealth> {
   const readAt = validTime(seen?.readAt ?? null);
   return {
     checkedAt: new Date(now).toISOString(),
-    // `isBehind` reads null as behind, to fail safe; staff see unknown instead
     indexer:
       seen === null || seenUntil === null || readAt === null
         ? { state: "unknown" }

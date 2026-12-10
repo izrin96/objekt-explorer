@@ -17,13 +17,9 @@ const ANCHORED_BATCH = 500;
  * supplied, a manual anchor or, with `COSMO_OBJEKT_WRITES` holding `anchors`,
  * a serial a connected account's Cosmo read confirmed; the online objekts whose own
  * serial a manual anchor holds; and, with `online-anchors`, the online objekts whose
- * own serial a read confirmed. Reads anchoring the way
- * the worker's `computeOfflineSerials` and `mergeAnchors` pin a range, so the
- * three must change together.
+ * own serial a read confirmed.
  */
 export async function anchoredSerialIds(ids: string[]): Promise<Set<string>> {
-  // process.env, not serverEnv: the worker bundles this module through offer/verify, and importing
-  // env.ts there kills it on start (apps/worker/AGENTS.md)
   const modes = objektWriteModes(process.env.COSMO_OBJEKT_WRITES);
   const asked = unique(ids);
   const [ranged, ownRead, ownManual] = await Promise.all([
@@ -35,10 +31,6 @@ export async function anchoredSerialIds(ids: string[]): Promise<Set<string>> {
   return ranged;
 }
 
-/**
- * The online post-cutoff objekts whose shown serial is the one a manual anchor on that token
- * holds; a later objekt counted on from it is not exact, as with a read.
- */
 async function onlineManualIds(ids: string[]): Promise<string[]> {
   if (ids.length === 0) return [];
   const cutoff = new Date(V1_CUTOFF_MS).toISOString();
@@ -52,7 +44,6 @@ async function onlineManualIds(ids: string[]): Promise<string[]> {
           and(
             inArray(objekts.id, batch),
             gte(objekts.mintedAt, cutoff),
-            // pre-assigned online collections have batches and number like offline ones
             eq(collections.onOffline, "online"),
             isNull(collections.serialBatches),
             isNotNull(collections.serialAnchors),
@@ -65,17 +56,12 @@ async function onlineManualIds(ids: string[]): Promise<string[]> {
     );
     return rows.map((row) => row.id);
   } catch (error) {
-    // the serial then reads as estimated, the safe error
     const code = (error as { code?: string }).code ?? "unknown";
     console.warn(`[serial-anchored] manual online anchors not read (${code})`);
     return [];
   }
 }
 
-/**
- * The online post-cutoff objekts whose own serial a connected account's read confirmed, shown as
- * read (`exactByOwnRead`). The indexer read runs only when an asked id has a read.
- */
 async function onlineReadIds(ids: string[]): Promise<string[]> {
   if (ids.length === 0) return [];
   try {
@@ -96,7 +82,6 @@ async function onlineReadIds(ids: string[]): Promise<string[]> {
             id: objekts.id,
             serial: objekts.serial,
             postCutoff: sql<boolean>`${objekts.mintedAt} >= ${cutoff}`,
-            // pre-assigned online collections have batches and number like offline ones
             online: sql<boolean>`${collections.onOffline} = 'online' and ${collections.serialBatches} is null`,
           })
           .from(objekts)
@@ -105,17 +90,12 @@ async function onlineReadIds(ids: string[]): Promise<string[]> {
     );
     return exactByOwnRead(reads, rows);
   } catch (error) {
-    // the serial then reads as estimated, the safe error
     const code = (error as { code?: string }).code ?? "unknown";
     console.warn(`[serial-anchored] online reads not read (${code})`);
     return [];
   }
 }
 
-/**
- * The post-cutoff objekts whose reserved range holds a v1 serial, a manual anchor or, with
- * `withConfirmed`, an agreeing confirmed serial.
- */
 async function rangeAnchoredIds(ids: string[], withConfirmed: boolean): Promise<Set<string>> {
   const cutoff = new Date(V1_CUTOFF_MS).toISOString();
 
@@ -157,8 +137,6 @@ async function rangeAnchoredIds(ids: string[], withConfirmed: boolean): Promise<
     return new Set(rows.map((row) => row.id));
   }
 
-  // every post-cutoff id with a stored batch, so the ones not yet anchored can be tried against
-  // the confirmed serials
   const rows = await chunkMap(ids, ANCHORED_BATCH, (batch) =>
     indexer
       .select({
@@ -189,8 +167,6 @@ async function rangeAnchoredIds(ids: string[], withConfirmed: boolean): Promise<
   if (candidates.length === 0) return result;
 
   try {
-    // a pin needs a row the serial job has already rewritten with (serial_due off), so "~" goes
-    // when the serials move and not before; due rows still count for agreement, as in the job
     const rows = await db
       .select({
         slug: cosmoObjekt.slug,
@@ -209,7 +185,6 @@ async function rangeAnchoredIds(ids: string[], withConfirmed: boolean): Promise<
     const confirmed = rows.map(({ serialDue, ...r }) => ({ ...r, settled: !serialDue }));
     for (const id of pinnedByConfirmed(candidates, confirmed)) result.add(id);
   } catch (error) {
-    // the serial then reads as estimated, the safe error
     const code = (error as { code?: string }).code ?? "unknown";
     console.warn(`[serial-anchored] confirmed serials not read (${code})`);
   }

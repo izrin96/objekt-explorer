@@ -22,10 +22,6 @@ import { collectionName } from "@/features/objekt/collection-name";
 import { ObjektCard, RATIO_ON_CARD } from "@/features/objekt/objekt-card";
 import { m } from "@/paraglide/messages";
 
-/**
- * Add to list for one side's objekts, as the list page offers it: a bound list's objekts may also
- * go to that profile's other bound lists, and a hide-serial one's are added by entry.
- */
 export function SideAddToList({
   stored,
   children,
@@ -44,7 +40,6 @@ export function SideAddToList({
   );
 }
 
-/** "Ratio for all" by the list's name: `list.edit` takes the whole list, so it starts from the stored one. */
 export function ListRatioControl({ stored, side }: { stored: StoredList; side: RatioSide }) {
   const edit = useEditList(m.ratio_set_success);
   const [open, setOpen] = useState(false);
@@ -80,14 +75,12 @@ export function ListRatioControl({ stored, side }: { stored: StoredList; side: R
 
 type EntryAction = (entry: ListObjekt, thumb: HTMLElement) => void;
 
-/** what a thumbnail's menu offers; null where the side takes no price or ratio */
 export type EntryActions = {
   price: EntryAction | null;
   ratio: EntryAction | null;
   remove: EntryAction;
 };
 
-/** A thumbnail opening the list page's entry actions for its objekt. */
 export function EntryThumb({
   entry,
   side,
@@ -123,7 +116,6 @@ export function EntryThumb({
               })
             : m.trade_composer_objekt_options({ name })
         }
-        // the chip lies inert over the card, so the trigger carries its tooltip
         title={
           applied && side
             ? ratioName(applied.ratio, side, { owner: true, inherited: applied.inherited })

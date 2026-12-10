@@ -13,7 +13,6 @@ import { cosmoSessionsOptions, SYNC_POLL_MS } from "./queries";
 import { SessionsView } from "./sessions-view";
 import { useConnectFlow } from "./use-connect-flow";
 
-/** What the site stores, reads and shows, before any sign-in; pressing Connect is the consent. */
 function Consent() {
   return (
     <section className="flex flex-col gap-2 rounded-lg border p-4 text-sm">
@@ -33,7 +32,6 @@ export function CollectionDataPanel() {
   const flow = useConnectFlow();
   const query = useQuery({
     ...cosmoSessionsOptions,
-    // a row waiting for its sync refetches until the worker has run it
     refetchInterval: (current) =>
       current.state.data?.sessions.some((session) => session.syncRequested) ? SYNC_POLL_MS : false,
   });

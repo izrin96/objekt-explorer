@@ -10,13 +10,6 @@ import { useUserSocketLive } from "@/stores/user-socket";
 import { refusalOf, refusalText } from "./format";
 import { applyUnsent, fetchNewer, invalidateChatLists, requestsUnseenOptions } from "./queries";
 
-/**
- * Archive, mute, accept and decline. Each refreshes the lists and the open thread's state
- * itself, so they work while the socket is down; the nudge that follows finds nothing new.
- * Archive and decline confirm with an Undo, which restores through `unarchive`: a declined
- * request keeps its `request` flag, so it returns to Requests. `request` is where a restore
- * puts the conversation, for its notice.
- */
 export function useConversationActions(id: number, request: boolean) {
   const queryClient = useQueryClient();
   const refresh = () =>
@@ -78,7 +71,6 @@ export function useConversationActions(id: number, request: boolean) {
   };
 }
 
-/** Unsends one of the viewer's messages in `id`, blanking it here before the nudge arrives. */
 export function useUnsendMessage(id: number) {
   const queryClient = useQueryClient();
   return useMutation(
@@ -104,20 +96,17 @@ export function useRequestsUnseen() {
   return data;
 }
 
-/** While `open`, requests are marked seen, including one that arrives meanwhile. */
 export function useSeeRequests(open: boolean) {
   const queryClient = useQueryClient();
   const unseen = useRequestsUnseen();
   const { mutate, status } = useMutation(
     orpc.chat.seeRequests.mutationOptions({
-      // a request that arrived while this was in flight is past the marker: the refetch shows it
       onSuccess: () => {
         queryClient.setQueryData(orpc.chat.requestsUnseen.queryKey(), false);
         return queryClient.invalidateQueries({ queryKey: orpc.chat.requestsUnseen.key() });
       },
     }),
   );
-  // a failed mark stays failed, or the effect would retry it in a loop
   const shouldSee = open && unseen && (status === "idle" || status === "success");
 
   useEffect(() => {

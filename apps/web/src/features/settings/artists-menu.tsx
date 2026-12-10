@@ -10,11 +10,6 @@ import { useCosmoArtist } from "@/features/artist/use-cosmo-artist";
 import { useSetSelectedArtists } from "@/features/artist/use-selected-artists";
 import { m } from "@/paraglide/messages";
 
-/**
- * `selectedArtists` already resolves an empty cookie to every artist, so the
- * toggle works off that rather than the raw cookie: the first write is a real
- * subset instead of "all minus one" being read as "all".
- */
 function useArtistScope() {
   const { artists, selectedArtists } = useCosmoArtist();
   const setArtists = useSetSelectedArtists();
@@ -23,12 +18,10 @@ function useArtistScope() {
   const toggle = useCallback(
     (artist: ValidArtist) => {
       const on = selected.has(artist);
-      // a setting, not a filter: the last artist cannot be cleared
       if (on && selected.size === 1) return;
       const next = new Set(selected);
       if (on) next.delete(artist);
       else next.add(artist);
-      // keep the canonical order whatever order they were picked in
       setArtists.mutate(artists.filter((a) => next.has(a.id)).map((a) => a.id));
     },
     [artists, selected, setArtists],
@@ -37,7 +30,6 @@ function useArtistScope() {
   return { artists, selected, toggle, isPending: setArtists.isPending };
 }
 
-/** The global artist scope as a submenu of the avatar menu. */
 export function ArtistsSubmenu() {
   const { artists, selected, toggle, isPending } = useArtistScope();
 
@@ -73,7 +65,6 @@ export function ArtistsSubmenu() {
   );
 }
 
-/** The same scope as a checkbox group, for the signed-out settings surface. */
 export function ArtistsSection() {
   const { artists, selected, toggle, isPending } = useArtistScope();
 

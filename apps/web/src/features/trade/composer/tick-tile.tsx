@@ -7,10 +7,6 @@ import { activateOnKey } from "@/lib/a11y";
 
 import { tickedName } from "./ticked-name";
 
-/**
- * A card that ticks on a tap, as the offer picker's do, never with the collection's indigo
- * selection ring. Shared by the composer's Add objekts and All objekts grids.
- */
 export function TickTile({
   objekt,
   ticked,
@@ -23,11 +19,8 @@ export function TickTile({
   objekt: ValidObjekt;
   ticked: boolean;
   onToggle: () => void;
-  /** inert, over the artwork's bottom-end corner, such as a ratio chip */
   overlay?: ReactNode;
-  /** under the tile and outside its control, so a button in it neither ticks nor loses its name */
   caption?: ReactNode;
-  /** shows the name whatever the hide-label setting says */
   showLabel?: boolean;
   title?: string;
 }) {

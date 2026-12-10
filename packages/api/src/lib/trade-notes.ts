@@ -1,10 +1,6 @@
 import type { TradePayload } from "../schemas/offer";
 import type { SettledTrade } from "./trade-match";
 
-/**
- * A wrong copy's note: `wrong_copy` and `wrong_copy_auto_accepted` go to both parties,
- * `wrong_copy_declined` to the giver, `wrong_copy_due` to the receiver.
- */
 export function wrongCopyNote(
   settled: SettledTrade,
   event: "wrong_copy" | "wrong_copy_declined" | "wrong_copy_due" | "wrong_copy_auto_accepted",

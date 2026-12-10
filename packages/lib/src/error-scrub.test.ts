@@ -5,7 +5,6 @@ import type { Event } from "@sentry/core";
 import { isExpectedError, scrubBreadcrumb, scrubEvent, scrubText, scrubUrl } from "./error-scrub";
 
 const WALLET = "0x1234567890abcdef1234567890ABCDEF12345678";
-// events as an SDK or a caller may build them, looser than the published type
 const event = (value: object) => value as Event;
 
 describe("scrubText", () => {

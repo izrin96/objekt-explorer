@@ -33,7 +33,6 @@ describe("filterObjekts member and colour", () => {
     ];
     const filters = { color: "#fe0101", colorSensitivity: 10 };
     expect(slugs(filterObjekts(filters, rows, NOW))).toEqual(["near"]);
-    // the second run reads the cached colours and agrees
     expect(slugs(filterObjekts(filters, rows, NOW))).toEqual(["near"]);
   });
 });
@@ -111,7 +110,6 @@ describe("compareSupply", () => {
 });
 
 describe("sortObjekts", () => {
-  // member and season order as the artist provider gives it, not alphabetical
   const MEMBERS = ["SeoYeon", "HyeRin", "JiWoo"];
   const SEASONS = ["Atom01", "Binary01", "Cream01"];
   const compareMember = (a: string, b: string) => MEMBERS.indexOf(a) - MEMBERS.indexOf(b);

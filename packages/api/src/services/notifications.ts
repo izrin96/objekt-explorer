@@ -30,7 +30,6 @@ import {
 import { loadIdentities } from "./account/identities";
 import { fetchCollectionsBySlug } from "./list/collections";
 
-/** A head with the rest of its trade or conversation; only rows of its own type go under it. */
 function withGroup(
   item: Notification,
   updates: number | undefined,
@@ -60,8 +59,6 @@ export async function listNotifications(
     GROUPED_TYPES.map((type) => sql`${type}`),
     sql`, `,
   )}) THEN ${notification.groupKey} ELSE 'row:' || ${notification.id} END`;
-  // kind and retention filter before ranking, the cursor after, so a group split across pages
-  // never shows an older row as a head of its own
   const ranked = db.$with("ranked").as(
     db
       .select({
@@ -81,7 +78,6 @@ export async function listNotifications(
         and(
           eq(notification.userId, userId),
           kind === "all" ? undefined : inArray(notification.type, [...KIND_TYPES[kind]]),
-          // the weekly prune may not have reached a read notification past retention yet
           or(
             isNull(notification.readAt),
             gt(notification.createdAt, sql`now() - make_interval(days => ${RETENTION_DAYS})`),
@@ -108,7 +104,6 @@ export async function listNotifications(
       .orderBy(desc(ranked.createdAt), desc(ranked.id))
       .limit(NOTIFICATION_PAGE_SIZE + 1),
   );
-  // each page's heads and up to EARLIER_LIMIT older rows of their groups, in one read
   const rows = await db
     .with(ranked, heads)
     .select({
@@ -131,7 +126,6 @@ export async function listNotifications(
   const last = page.at(-1);
   const onPage = new Set(page.map((row) => row.key));
 
-  // a type this server does not know yet is dropped, not an error
   const ranks = rows.flatMap((row): RankedNote<Notification>[] => {
     if (!onPage.has(row.key)) return [];
     const parsed = notificationSchema.safeParse({
@@ -147,7 +141,6 @@ export async function listNotifications(
   const headNotes = ranks.filter(({ item }) => firstOf.has(item.id));
   const earlierNotes = ranks.filter(({ item }) => !firstOf.has(item.id));
 
-  // a partner is named as their account is now, so a deleted one reads "Deleted account"
   const identities = await loadIdentities(
     ranks.flatMap(({ item }) =>
       item.type === "offer" || item.type === "trade" ? [item.payload.partner.userId] : [],
@@ -183,7 +176,6 @@ export async function listNotifications(
         if (item.type === "want_match" || item.type === "have_wanted") {
           return item.payload.latest.map((match) => match.collectionSlug);
         }
-        // rows written before an offer or trade named its objekts have none
         return item.type === "offer" || item.type === "trade" ? (item.payload.objekts ?? []) : [];
       }),
     [],

@@ -11,7 +11,6 @@ describe("staffTargetRefused", () => {
       for (const target of ROLES) {
         const staff = target !== null && target !== "user";
         const adminTarget = isAdmin(target);
-        // a moderator or user viewer never acts on staff; the console only opens for staff
         const expectDismiss = staff && !isAdmin(viewer);
         expect(staffTargetRefused(target, isAdmin(viewer), "dismiss")).toBe(expectDismiss);
         expect(staffTargetRefused(target, isAdmin(viewer), "revoke")).toBe(expectDismiss);

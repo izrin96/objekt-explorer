@@ -27,7 +27,6 @@ describe("pairByObjekts", () => {
   });
 
   test("a split is resolved to the side no other wallet owns", () => {
-    // spec: A's 10548788 is in A2, its 9646365 in C2, and C2 is C's new wallet
     const result = pairByObjekts(
       [
         { owner: a(1), low: a(102), high: a(101) },
@@ -68,7 +67,6 @@ describe("pairByObjekts", () => {
       RESERVED,
     );
     expect(result.entries.get(a(1))?.base).toBe(a(101));
-    // a(101) is a(1)'s by resolution only, so a(2) stays open
     expect(result.ambiguous.map((x) => x.owner)).toEqual([a(2)]);
   });
 
@@ -134,7 +132,6 @@ describe("applyNicknamePairs", () => {
   const objektEntry = (base: string) => ({ base, source: "objekt" as const });
 
   test("fills a wallet with no objekts", () => {
-    // spec: `rin` was at E, is at E2 now, and E owned no objekts
     const entries = new Map();
     const check = applyNicknamePairs(entries, new Map([[a(1), a(101)]]), new Set(), RESERVED);
     expect(entries.get(a(1))).toEqual({ base: a(101), source: "nickname" });
@@ -149,7 +146,6 @@ describe("applyNicknamePairs", () => {
   });
 
   test("a disagreement removes the entry and reports both candidates", () => {
-    // spec: F's objekts are in F2 but its nickname is now at G2
     const entries = new Map([[a(1), objektEntry(a(101))]]);
     const check = applyNicknamePairs(entries, new Map([[a(1), a(102)]]), new Set([a(1)]), RESERVED);
     expect(entries.has(a(1))).toBe(false);

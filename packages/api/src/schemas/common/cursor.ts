@@ -21,7 +21,6 @@ export const timestampTextSchema = z.string().refine(isTimestamp, "Not a timesta
 
 export const timestampCursorSchema = z.object({
   timestamp: timestampTextSchema,
-  // a `transfer.id`, cast `::uuid` by the activity feed
   id: z.guid(),
 });
 export type TimestampCursor = z.infer<typeof timestampCursorSchema>;

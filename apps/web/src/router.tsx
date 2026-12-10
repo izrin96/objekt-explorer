@@ -13,9 +13,6 @@ import { routeTree } from "./routeTree.gen";
 export function getRouter() {
   const queryClient = new QueryClient({
     queryCache: new QueryCache({
-      // the session ended under a tab that still shows a user (expired, or signed out in another
-      // tab): refetching the user signs it out, as a refused socket renewal does, and unmounts
-      // the bell and messages icon that poll
       onError: (error) => {
         if (!isUnauthorized(error)) return;
         const { queryKey } = currentUserOptions;
@@ -60,17 +57,12 @@ declare module "@tanstack/react-router" {
     router: ReturnType<typeof getRouter>;
   }
   interface StaticDataRouteOption {
-    /** false on a page that brings its own heading, so the section's header and tabs give way */
     tradeChrome?: boolean;
   }
   interface HistoryState {
-    /** the thread was opened by a Message button, so its back button returns to that page */
     fromMessage?: boolean;
-    /** the profile, lowercase, whose Message button opened the thread */
     fromProfile?: string;
-    /** the offer page was opened from inside the app, so Back can go back a step */
     offerBack?: boolean;
-    /** the composer was opened from inside the app, so leaving it can go back a step */
     composerBack?: boolean;
   }
 }

@@ -27,28 +27,6 @@ import {
   type TradeListState,
 } from "./trade-post-rows";
 
-// Two proofs over random runs of the writes a person can make.
-//
-// The differential run keeps two worlds. `legacy` applies the link writes as the build before
-// `trade-post-writes` ran them in SQL (transcribed below, and kept only here), then derives the
-// rows from the link, through the planner as it was before `trade-post-planner-shared` (frozen
-// below). `rows` plans each write with `planPostChange`: its writers pass side intents, never a
-// list's Trade state, and its lists show the partner the rows give and take `discoverable` from
-// the plan. After every write both must hold the same lists, rows and touched lists, apart from
-// the lists' bumps, which only the legacy world keeps: the link writes stay the reference for
-// what pair and unpair mean. Neither side runs SQL:
-// the statements themselves are proven by running them.
-//
-// The rows world also keeps each row's state, and after every write every row must equal its
-// lists by the state equation, written out below apart from `rowStateOf` so a broken rule fails.
-// The frozen planner, the previous build's, must plan nothing over the rows it leaves.
-//
-// Each row's `openToOffers` is no function of its lists, so `checkOpenToOffers` holds it to
-// design decision 3 apart from `rowStateOf`, over the rows before and after every write. A lead's
-// intent sends a value at a low rate, and user `b` is a rule user: the default of its inserts is closed.
-//
-// The shared run makes lists sit in several rows, which only the rows world can hold.
-
 type ModelList = {
   id: number;
   userId: string;
@@ -63,9 +41,7 @@ type ModelList = {
   takesSwaps: boolean;
   bumpedAt: string | null;
 };
-// the legacy world keeps no state
 type ModelRow = Omit<PostRow, "state"> & { userId: string; state?: PostState };
-// for the pairing alone, which reads no state
 const slots = (rows: ModelRow[]) => rows as PostRow[];
 type World = { lists: ModelList[]; rows: ModelRow[]; nextRow: number };
 
@@ -86,7 +62,6 @@ type Write =
   | { kind: "account"; userId: string }
   | { kind: "bump"; userId: string };
 
-/** What a write answers: its refusal, or the lists it hands to `touchList`. */
 type Outcome = { refusal: string | null; touched: number[] };
 
 function mulberry32(seed: number) {
@@ -100,7 +75,6 @@ function mulberry32(seed: number) {
 }
 
 const USERS = ["a", "b"];
-/** a user whose inserted rows default to closed, as web A's dual-write passed it: `defaultOpenToOffers` false */
 const RULE_USER = "b";
 const TYPES = ["have", "sale", "want"] as const;
 const KINDS = ["swap", "sell", "buy"] as const;
@@ -124,17 +98,14 @@ const stateOf = ({
   takesSwaps,
 });
 
-/** The time a write runs at: the step, so both worlds stamp the same bump. */
 let clock = "";
 
-/** A step's time as `timestamptz` text: a minute per step, so text order is time order too. */
 const stepTime = (seed: number, step: number) =>
   new Date(Date.UTC(2026, 0, 1) + (seed * 100 + step) * 60_000)
     .toISOString()
     .replace("T", " ")
     .replace(".000Z", "+00");
 
-/** `tradeColumns(true)`: turning a list on from off counts as a bump. */
 function turnOn(list: ModelList) {
   if (!list.discoverable) list.bumpedAt = clock;
   list.discoverable = true;
@@ -146,18 +117,11 @@ const done = (touched: Iterable<number>): Outcome => ({
 const refused = (refusal: string): Outcome => ({ refusal, touched: [] });
 
 let releads = 0;
-/** Edit posts whose row changed its lead and kept its id */
 let editLead = 0;
 const moveKinds = { D1: 0, D2: 0, D3: 0, takeover: 0 };
 
 type Slots = { id: number; leadListId: number; wantListId: number | null };
 
-/**
- * One simulated hide on every row before the write, moved by the plan, its sources deleted, then
- * cascaded with the deleted rows: each hide must end on the surviving row that holds its row's old
- * lead, stay on a row that keeps its lead or was re-led because its lead is gone, and end only
- * when its lead is in no surviving row.
- */
 function checkMoves(before: Slots[], after: Slots[], ops: PostRowOps, at: string) {
   const old = new Map(before.map((row) => [row.id, row]));
   const now = new Map(after.map((row) => [row.id, row]));
@@ -181,7 +145,6 @@ function checkMoves(before: Slots[], after: Slots[], ops: PostRowOps, at: string
     else moveKinds.D3++;
   }
 
-  // each row's hide, by the row it started on: the move statement copies, then deletes the source
   const hides = new Map(before.map((row) => [row.id, new Set([row.id])]));
   for (const move of ops.moves) {
     const moved = hides.get(move.from) ?? new Set<number>();
@@ -208,7 +171,6 @@ function checkMoves(before: Slots[], after: Slots[], ops: PostRowOps, at: string
 
 function applyOps(world: World, userId: string, ops: PostRowOps | PostChangeOps) {
   const gone = new Set<number>(ops.deletes);
-  // a post keeps its id: no plan deletes a row and inserts one that holds one of its lists
   for (const row of world.rows.filter((entry) => gone.has(entry.id))) {
     for (const insert of ops.inserts) {
       const shared = [row.leadListId, row.wantListId].some(
@@ -245,7 +207,6 @@ function applyOps(world: World, userId: string, ops: PostRowOps | PostChangeOps)
   }
 }
 
-/** The foreign keys: a deleted list clears links to it, takes the row it leads, and leaves the row it is the want list of. */
 function deleteLists(world: World, gone: Set<number>) {
   world.lists = world.lists.filter((list) => !gone.has(list.id));
   for (const list of world.lists) {
@@ -276,7 +237,6 @@ function insertList(world: World, write: Write & { kind: "create" }, linkedListI
   return created;
 }
 
-/** `writeList`'s check of the link target under the lock. */
 function linkRefusal(own: PlanList[], write: Write & { kind: "create" }) {
   if (write.linkedListId === null) return null;
   const target = own.find((list) => list.id === write.linkedListId);
@@ -290,11 +250,6 @@ function linkRefusal(own: PlanList[], write: Write & { kind: "create" }) {
 
 type SavePlan = Extract<ReturnType<typeof planPost>, { ok: true }>;
 
-/**
- * The list writes of `savePost`: the build before writes the on, `saleSwaps` and off writes; this
- * one writes only a want list's Open to and the sale list's `takes_swaps`, and states the rest as
- * intents.
- */
 function tradeWrites(world: World, plan: SavePlan, rowsWorld = false) {
   const byId = new Map(world.lists.map((list) => [list.id, list]));
   for (const { id, flags } of plan.on) {
@@ -311,10 +266,6 @@ function tradeWrites(world: World, plan: SavePlan, rowsWorld = false) {
   ];
 }
 
-/**
- * The `openToOffers` a write sends on its lead's intent, in about one write of eight: from the
- * step's time and the write, so no draw of the run's own generator moves.
- */
 function sentOpenToOffers(write: unknown): boolean | undefined {
   let hash = 0;
   for (const char of clock + JSON.stringify(write))
@@ -322,7 +273,6 @@ function sentOpenToOffers(write: unknown): boolean | undefined {
   return hash % 8 === 0 ? hash % 16 === 0 : undefined;
 }
 
-/** `savePost`'s intents (design decision 4); `open` rides on the lead's (design decision 3). */
 function saveIntents(plan: SavePlan, open?: boolean): SideIntent[] {
   return [
     ...plan.on.map(({ id, flags }) => ({
@@ -335,8 +285,6 @@ function saveIntents(plan: SavePlan, open?: boolean): SideIntent[] {
     ...plan.off.map((id) => ({ listId: id, on: false })),
   ];
 }
-
-// ---- the planner as it was before `trade-post-planner-shared`, kept as the differential's reference
 
 type RowWrites = Omit<PostRowOps, "moves">;
 
@@ -354,9 +302,6 @@ function frozenPlanPostRows(
     else kept.set(row.leadListId, row);
   }
 
-  // the partner read from the have or sale side; `planPostWrite` hands over a matching, so two
-  // lists naming one want list should not happen, and the lower id keeps it so no list sits in
-  // two rows
   const wantOf = new Map<number, number>();
   const taken = new Set<number>();
   for (const list of lists.toSorted((a, b) => a.id - b.id)) {
@@ -387,13 +332,11 @@ function frozenPlanPostRows(
     else if (row.wantListId !== wantListId) ops.updates.push({ id: row.id, wantListId });
   }
 
-  // what is left leads nothing: its list is gone, or a have or sale list took it as its want list
   for (const row of kept.values()) ops.deletes.push(row.id);
   const written = frozenRelead(rows, ops);
   return { ...written, moves: frozenMovesOf(rows, written) };
 }
 
-/** Turns each insert that shares a list with a row the plan deletes into an update of that row. */
 function frozenRelead(rows: readonly PostRow[], ops: RowWrites): RowWrites {
   if (ops.inserts.length === 0 || ops.deletes.length === 0) return ops;
   const doomed = new Set<number>(ops.deletes);
@@ -416,11 +359,6 @@ function frozenRelead(rows: readonly PostRow[], ops: RowWrites): RowWrites {
   return { deletes: ops.deletes.filter((id) => doomed.has(id)), updates, inserts };
 }
 
-/**
- * Where each hide goes: from a row that was deleted or lost its lead, to the surviving row now
- * holding that lead. Inserts have no id yet, and a list that lands only in one is a post of its
- * own, which the hide does not follow.
- */
 function frozenMovesOf(rows: readonly PostRow[], ops: RowWrites): PostRowOps["moves"] {
   const deleted = new Set<number>(ops.deletes);
   const after = new Map(
@@ -452,8 +390,6 @@ function frozenMovesOf(rows: readonly PostRow[], ops: RowWrites): PostRowOps["mo
   });
 }
 
-// ---- legacy: the link is written first, and the rows are derived from it
-
 function legacySync(world: World, userId: string) {
   applyOps(world, userId, frozenPlanPostRows(slots(rowsOf(world, userId)), ownOf(world, userId)));
 }
@@ -467,7 +403,6 @@ function legacy(world: World, write: Write): Outcome {
     const plan = planPost(own, write.choice);
     if (!plan.ok) return refused(`${plan.reason}:${plan.slug ?? ""}:${plan.partner ?? ""}`);
     const touched: number[] = [];
-    // UPDATE lists SET linked_list_id = NULL WHERE mine AND (id IN unlink OR linked_list_id IN unlink)
     for (const list of world.lists.filter(mine)) {
       const named = plan.unlink.includes(list.id);
       if (named || (list.linkedListId !== null && plan.unlink.includes(list.linkedListId))) {
@@ -477,7 +412,6 @@ function legacy(world: World, write: Write): Outcome {
     }
     if (plan.link) {
       const [offerId, wantId] = plan.link;
-      // … WHERE mine AND linked_list_id IN link AND id NOT IN link
       for (const list of world.lists.filter(mine)) {
         if (list.linkedListId === null || plan.link.includes(list.id)) continue;
         if (plan.link.includes(list.linkedListId)) {
@@ -510,7 +444,6 @@ function legacy(world: World, write: Write): Outcome {
     const created = insertList(world, write, write.linkedListId);
     const changed = [created.id];
     if (write.linkedListId !== null) {
-      // … SET linked_list_id = NULL WHERE linked_list_id = L AND id <> N
       for (const list of world.lists) {
         if (list.linkedListId === write.linkedListId && list.id !== created.id) {
           list.linkedListId = null;
@@ -529,7 +462,6 @@ function legacy(world: World, write: Write): Outcome {
   }
 
   if (write.kind === "delete") {
-    // SELECT id FROM lists WHERE linked_list_id = $id, for `touchList`
     const partners = world.lists.filter((list) => list.linkedListId === write.id);
     deleteLists(world, new Set([write.id]));
     legacySync(world, userId);
@@ -545,7 +477,6 @@ function legacy(world: World, write: Write): Outcome {
   return done([]);
 }
 
-/** `bumpPerson`'s list half: every list of the person on Trade, all at once. */
 function bumpLists(world: World, userId: string) {
   const bumped = new Set<number>();
   for (const list of world.lists) {
@@ -556,9 +487,6 @@ function bumpLists(world: World, userId: string) {
   return bumped;
 }
 
-// ---- rows: the write is planned over the rows, and a list's partner is read from them
-
-/** `postPartnerSql`: the want list of the lowest row a list leads, else the lead of the lowest row it is the want list of. */
 function partnerByRows(rows: ModelRow[], id: number) {
   const byId = rows.toSorted((a, b) => a.id - b.id);
   return (
@@ -568,9 +496,7 @@ function partnerByRows(rows: ModelRow[], id: number) {
   );
 }
 
-/** `lockPosts`: the lists as `planPost` reads them, and the state the plan starts from. */
 function locked(world: World, userId: string) {
-  // a copy, as the read is: the writes that follow must not reach back into it
   const rows = structuredClone(rowsOf(world, userId));
   const partners = partnersOf(slots(rows));
   const lists: PlanList[] = [];
@@ -588,12 +514,6 @@ function locked(world: World, userId: string) {
   };
 }
 
-/**
- * Design decision 3, written out apart from `rowStateOf`: a lead's intent sets its row's value;
- * else a row of the write keeps its own, closed when a row merged into it was; a row the write
- * inserts takes the row its lead (else its want list) left, else the default; a row the write is
- * not about keeps its value.
- */
 function checkOpenToOffers(
   current: ReturnType<typeof locked>["current"],
   after: ModelRow[],
@@ -611,7 +531,6 @@ function checkOpenToOffers(
     } else if (sent !== undefined) {
       expect(row.state!.openToOffers, `${note} sent`).toBe(sent);
     } else if (old) {
-      // a row the write deleted whose old lead now sits in this row, found from the rows alone
       const merged = current.rows.filter(
         (entry) =>
           !after.some((other) => other.id === entry.id) &&
@@ -621,7 +540,6 @@ function checkOpenToOffers(
         [old, ...merged].every((entry) => entry.state.openToOffers),
       );
     } else {
-      // only a row of the write, and only a list that left it: a list a newPost shares stays put
       const left = (id: number | null) =>
         id === null
           ? undefined
@@ -640,14 +558,12 @@ function checkOpenToOffers(
   }
 }
 
-/** `writePosts`: the plan and its row operations. */
 function writePosts(
   world: World,
   userId: string,
   current: ReturnType<typeof locked>["current"],
   write: PostChange,
 ) {
-  // the shared run's own reading of decision 2: a write it calls one-row-per-list must plan
   const components = shared ? writeComponents(current.rows, write) : null;
   if (components?.some(holdsTwice(current.rows))) throw new TwiceInOneWrite();
   const plan = planPostChange(current, write);
@@ -659,7 +575,6 @@ function writePosts(
   checkOpenToOffers(current, rowsOf(world, userId), write, at);
   if (components) checkShared(rowsBefore, rowsOf(world, userId), components, write, plan.ops, at);
   else checkMoves(slots(rowsBefore), slots(rowsOf(world, userId)), plan.ops, at);
-  // what a read gives: the partner is the rows', and no write keeps a link
   for (const list of world.lists.filter((entry) => entry.userId === userId)) {
     list.linkedListId = partnerByRows(world.rows, list.id);
   }
@@ -682,10 +597,7 @@ function byRows(world: World, write: Write): Outcome {
       post,
       sides: saveIntents(plan, sentOpenToOffers(write)),
     });
-    // the differential's check: in the shared run `planPost` reads one partner per list, the
-    // lowest row's, so its lead may name a pair another row of the list holds
     if (post && !shared) {
-      // the edited post keeps its row, now led by the write's lead
       const edited = world.rows.find((entry) => entry.id === post.row);
       expect(edited?.leadListId, `edited row ${post.row} after ${JSON.stringify(write)}`).toBe(
         post.lead,
@@ -728,7 +640,6 @@ function byRows(world: World, write: Write): Outcome {
   }
 
   if (write.kind === "delete") {
-    // rows first, as `deleteList` runs it; the foreign keys then find nothing to do
     const relinked = writePosts(world, userId, current, { removed: [write.id] });
     const rowsBefore = structuredClone(world.rows);
     deleteLists(world, new Set([write.id]));
@@ -737,7 +648,6 @@ function byRows(world: World, write: Write): Outcome {
   }
 
   if (write.kind === "bump") {
-    // `bumpPerson`: each side on Trade, all at once
     for (const row of rowsOf(world, userId)) {
       if (row.state!.leadOnTrade) row.state!.leadBumpedAt = clock;
       if (row.state!.wantOnTrade) row.state!.wantBumpedAt = clock;
@@ -748,8 +658,6 @@ function byRows(world: World, write: Write): Outcome {
   deleteLists(world, new Set(own.map((list) => list.id)));
   return done([]);
 }
-
-// ---- the writes, picked as callers can send them
 
 type Counts = Record<
   | "post"
@@ -775,7 +683,6 @@ function pickWrite(world: World, rand: () => number, nextList: () => number): Wr
 
   if (own.length === 0 || roll < 0.22) {
     const listType = pick(TYPES);
-    // a have or want list may name a list to link at create; mostly one of the right side
     const sides = own.filter((list) => (listType === "want") !== (list.listType === "want"));
     const taken = sides.filter((list) => list.linkedListId !== null);
     const target =
@@ -802,8 +709,6 @@ function pickWrite(world: World, rand: () => number, nextList: () => number): Wr
   if (roll < 0.47) return { kind: "account", userId };
   if (roll < 0.5) return { kind: "bump", userId };
 
-  // a Swap post of a have list with a want list it is not paired with: a new pair, or a pair's
-  // want list swapped. Rare by chance, since a list in another post is refused, so asked for
   const haves = own.filter((list) => list.listType === "have" && list.isProfileBind);
   if (roll < 0.67 && haves.length > 0) {
     const have = pick(haves);
@@ -830,7 +735,6 @@ function pickWrite(world: World, rand: () => number, nextList: () => number): Wr
   const slugOf = (type: ModelList["listType"], chance: number) => {
     if (rand() > chance) return null;
     const typed = own.filter((list) => list.listType === type);
-    // now and then a list of the wrong type, which `planPost` refuses
     return (rand() < 0.05 ? pick(own) : typed.length > 0 ? pick(typed) : null)?.slug ?? null;
   };
   const onTrade = own.filter((list) => list.discoverable);
@@ -850,7 +754,6 @@ function pickWrite(world: World, rand: () => number, nextList: () => number): Wr
   };
 }
 
-/** Which transitions a write that went through made, read from the lists before it. */
 function count(counts: Counts, before: ModelList[], write: Write) {
   const byId = new Map(before.map((list) => [list.id, list]));
   if (write.kind === "post") {
@@ -884,11 +787,8 @@ function count(counts: Counts, before: ModelList[], write: Write) {
   } else counts.account++;
 }
 
-// ---- what must hold
-
 const key = (anchor: number, want: number | null) => `${anchor}+${want ?? "-"}`;
 
-/** Posts on Trade as the link gives them. */
 function linkPosts(world: World) {
   return groupPosts(world.lists.filter((list) => list.discoverable))
     .map((post) =>
@@ -897,7 +797,6 @@ function linkPosts(world: World) {
     .toSorted();
 }
 
-/** Posts on Trade as the rows give them: a row shows the lists of its that are on Trade. */
 function rowPosts(world: World) {
   const onTrade = new Set(world.lists.filter((list) => list.discoverable).map((list) => list.id));
   return world.rows
@@ -924,11 +823,6 @@ function check(world: World, at: string) {
   }
 }
 
-/**
- * Equation E: each side from its list, Open to from the open list, `takes_swaps` from a sale lead.
- * A side on Trade holds the bump of the legacy world's list of the same id; an off side holds it
- * too, or none, since a want list that left the rows off comes back with none (design decision 2).
- */
 function checkStates(world: World, legacyWorld: World, at: string) {
   const byId = new Map(world.lists.map((list) => [list.id, list]));
   const legacyBump = new Map(legacyWorld.lists.map((list) => [list.id, list.bumpedAt]));
@@ -951,8 +845,6 @@ function checkStates(world: World, legacyWorld: World, at: string) {
   }
 }
 
-// rows without their ids: the row world keeps an id where the link world, whose delete lets the
-// cascade take the row, makes a new one
 const sorted = (world: World) => ({
   lists: world.lists.map(({ bumpedAt: _, ...list }) => list).toSorted((a, b) => a.id - b.id),
   rows: world.rows
@@ -982,7 +874,6 @@ function differential(seed: number, counts: Counts) {
   }
 }
 
-/** What the previous build plans on its next write over these rows: nothing (design decision 10). */
 function checkRollbackFloor(world: World, at: string) {
   for (const userId of USERS) {
     const own: RowList[] = ownOf(world, userId).map(({ id, listType, discoverable }) => ({
@@ -1003,23 +894,13 @@ function checkRollbackFloor(world: World, at: string) {
   }
 }
 
-// ---- the shared run: lists in several rows, which only the rows world can hold
-
-/** Set by the shared run: `writePosts` then asserts its six rules instead of `checkMoves`. */
 let shared = false;
 
 const sharedCounts = { share: 0, dropRow: 0, downRow: 0, deleteShared: 0, mergeShared: 0 };
-/** set by `checkShared` when the write merged into a row holding a list another row holds too */
 let merged = false;
 
-/** A write the shared run never generates: it would hold one list in two rows of one component. */
 class TwiceInOneWrite extends Error {}
 
-/**
- * Decision 2 written out apart from `componentOf`, as `partnerByRows` is apart from `partnersOf`:
- * the edited row and the row of each list the write names (in the edited row if there, else the
- * lowest it leads, else the lowest it is the want list of), and each row of a removed list alone.
- */
 function writeComponents(rows: readonly PostRow[], write: PostChange): number[][] {
   const named = [
     ...(write.pair ?? []),
@@ -1062,7 +943,6 @@ const holdsTwice = (rows: readonly PostRow[]) => (component: number[]) => {
   return new Set(lists).size !== lists.length;
 };
 
-/** Assertions 1, 2, 5 and 6 of the shared run, over one person's rows around one write. */
 function checkShared(
   before: ModelRow[],
   after: ModelRow[],
@@ -1075,15 +955,11 @@ function checkShared(
   const now = new Map(after.map((row) => [row.id as number, row]));
   const deleted = new Set<number>(ops.deletes);
 
-  // 1. a row the write is not about is left as it is, state included
   for (const row of before) {
     if (inWrite.has(row.id)) continue;
     expect(now.get(row.id), `${at}: row ${row.id} is outside the write`).toEqual(row);
   }
 
-  // 2. a list leaves a row only when the write unpaired, dropped, paired away or removed it, or
-  // the list beside it in that row; or the row was the one an Edit post's lead led, and the edited
-  // row now holds the list (decision 3's last case)
   const named = new Set([
     ...(write.unpair ?? []),
     ...(write.pair ?? []),
@@ -1096,7 +972,6 @@ function checkShared(
       if (id === null || (kept && (kept.leadListId === id || kept.wantListId === id))) continue;
       const mate = id === row.leadListId ? row.wantListId : row.leadListId;
       const edited = write.post ? now.get(write.post.row) : undefined;
-      // the row the edit's lead led, folded into the edited row with its lists
       const handedIn =
         row.leadListId === write.post?.lead &&
         row.id !== write.post.row &&
@@ -1109,7 +984,6 @@ function checkShared(
     }
   }
 
-  // 5. the moves
   const froms = ops.moves.map((move) => move.from as number);
   const tos = new Set(ops.moves.map((move) => move.to as number));
   expect(new Set(froms).size, `${at}: a from twice`).toBe(froms.length);
@@ -1119,7 +993,6 @@ function checkShared(
     expect(tos.has(move.from), `${at}: ${move.from} is both a from and a to`).toBe(false);
   }
 
-  // 6. one simulated hide per row: it stays unless a move names its row, and ends with its row
   const hides = new Map(before.map((row) => [row.id as number, new Set([row.id as number])]));
   for (const move of ops.moves) {
     hides.set(move.to, new Set([...hides.get(move.to)!, ...hides.get(move.from)!]));
@@ -1135,7 +1008,6 @@ function checkShared(
     `${at}: a hide on a deleted row`,
   ).toBe(true);
 
-  // a merge into a row holding a list that is in another row too
   const rowsAfter = [...now.values()];
   const elsewhere = (row: ModelRow, id: number | null) =>
     id !== null &&
@@ -1154,12 +1026,10 @@ function checkShared(
   }
 }
 
-/** Assertions 3 and 4 of the shared run, over the whole world after a write. */
 function checkWorld(world: World, at: string) {
   const byId = new Map(world.lists.map((list) => [list.id, list]));
   const sides = new Map<number, boolean[]>();
   for (const row of world.rows) {
-    // 3. check 3's shape: the owner's lists, a want list on the want side, none under a want lead
     const lead = byId.get(row.leadListId)!;
     expect(lead.userId, `${at}: row ${row.id} lead owner`).toBe(row.userId);
     if (row.wantListId !== null) {
@@ -1172,7 +1042,6 @@ function checkWorld(world: World, at: string) {
     push(row.leadListId, row.state!.leadOnTrade);
     if (row.wantListId !== null) push(row.wantListId, row.state!.wantOnTrade);
   }
-  // 4. each list's summary: on in some row
   for (const list of world.lists) {
     const held = sides.get(list.id);
     if (!held) {
@@ -1183,7 +1052,6 @@ function checkWorld(world: World, at: string) {
   }
 }
 
-/** Open Question 4: no want list leads a row and is another row's want list. */
 function wantInTwoRoles(world: World) {
   const leads = new Set(world.rows.map((row) => row.leadListId));
   return world.rows.some((row) => row.wantListId !== null && leads.has(row.wantListId));
@@ -1291,8 +1159,6 @@ function sharedRun(seed: number) {
         writePosts(world, special.userId, current, special.change);
       } else byRows(world, write!);
     } catch (error) {
-      // a write that would hold a list twice in one component is one no writer sends; the
-      // planner's own throw on any other write fails the run
       if (!(error instanceof TwiceInOneWrite)) throw error;
       world = kept;
       skipped.twice++;
@@ -1311,8 +1177,6 @@ function sharedRun(seed: number) {
   return skipped;
 }
 
-// Under a second locally, but 12 s on the CI runner beside lint and typecheck: bun's default
-// 5 s is too short there.
 const CI_TIMEOUT = 60_000;
 
 test(
@@ -1340,10 +1204,6 @@ test(
     if (process.env.COUNTS) console.log({ releads, moveKinds, editLead });
     expect(releads, "rows that changed their lead and kept their id").toBeGreaterThanOrEqual(100);
     expect(editLead, "Edit posts whose row took a new lead").toBeGreaterThanOrEqual(100);
-    // the random writes make 248 D2 (96 before Edit post kept its row), 40 D3 and 2 takeover
-    // moves over these runs; 100 of each would take tens of thousands of runs, so each floor
-    // sits below its count, at least once.
-    // No random write makes a second row of one lead, so D1 is the unit test's alone
     expect(moveKinds.D2, "D2 moves").toBeGreaterThanOrEqual(50);
     expect(moveKinds.D3, "D3 moves").toBeGreaterThanOrEqual(20);
     expect(moveKinds.takeover, "takeover moves").toBeGreaterThanOrEqual(1);
@@ -1367,8 +1227,6 @@ test(
       shared = false;
     }
     if (process.env.COUNTS) console.log({ ...sharedCounts, skipped });
-    // floors at about half of a measured run (share 2651, dropRow 376, downRow 1778, a delete of
-    // a list in two rows 471, a merge into a shared list's row 36)
     expect(sharedCounts.share, "share").toBeGreaterThanOrEqual(1000);
     expect(sharedCounts.dropRow, "dropRow").toBeGreaterThanOrEqual(150);
     expect(sharedCounts.downRow, "downRow").toBeGreaterThanOrEqual(800);

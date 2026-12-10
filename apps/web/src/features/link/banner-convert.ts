@@ -21,11 +21,6 @@ import { reportError } from "@/lib/error-tracking";
 
 type ConvertOptions = { signal: AbortSignal; onProgress: (progress: number) => void };
 
-/**
- * A GIF or video as a muted 2.4:1 H.264 MP4, or `null` when this browser
- * cannot decode or encode it, or the GIF has transparency H.264 cannot keep.
- * Only an abort rejects; any other failure is reported, then falls back.
- */
 export async function convertMovingBanner(
   file: File,
   options: ConvertOptions,
@@ -82,7 +77,6 @@ async function transcode(input: Input, { signal, onProgress }: ConvertOptions) {
     video: {
       crop: geometry.crop,
       ...geometry.output,
-      // the crop already has the output's ratio
       fit: "fill",
       codec: "avc",
       quality: QUALITY_MEDIUM,

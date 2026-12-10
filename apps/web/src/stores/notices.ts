@@ -2,7 +2,6 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 type NoticesState = {
-  /** the keys of the one-off notices this browser has dismissed */
   dismissed: string[];
   dismiss: (key: string) => void;
 };

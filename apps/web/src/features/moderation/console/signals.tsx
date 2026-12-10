@@ -19,9 +19,7 @@ import { type Account, personName, sectionTitle } from "./shared";
 import { UnlinkAddressDialog } from "./unlink-address-dialog";
 import { When } from "./when";
 
-/** The account's figures, under its name in the header. */
 export function AccountStats({ data }: { data: Account }) {
-  // the viewer's zone, as every other time on the page; empty until hydrated
   const hydrated = useHydrated();
   return (
     <StatRow
@@ -119,7 +117,6 @@ export function LinkedProfiles({ data, viewerIsAdmin }: { data: Account; viewerI
   );
 }
 
-/** Move and Unlink are admin-only and rare, so they sit behind ⋯ rather than on every row. */
 function AddressMenu({ address, userId }: { address: string; userId: string }) {
   const [open, setOpen] = useState<"move" | "unlink" | null>(null);
   return (

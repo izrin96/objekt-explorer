@@ -9,10 +9,6 @@ import { type GetPreview, ListRow, ListRowGroup, ListRowsSkeleton, ListSection }
 import { profileListsOptions } from "./queries";
 import { useProfilePreviews } from "./use-list-previews";
 
-/**
- * Every list filed under that Cosmo, bound to it or only displayed on it: what it has (have and
- * sale lists) beside what it wants, and its general lists under both.
- */
 export function ProfileLists({ address }: { address: string }) {
   const { data: lists } = useSuspenseQuery(profileListsOptions(address));
   const getPreview = useProfilePreviews(address);
@@ -74,7 +70,6 @@ function ProfileListColumn({
   tone: ListType;
   lists: PublicList[];
   getPreview: GetPreview;
-  /** shown in place of rows, so a side with none still holds its place */
   empty?: string;
 }) {
   return (
@@ -91,7 +86,6 @@ function ProfileListColumn({
               list={list}
               preview={getPreview(list.slug)}
               showProfile={false}
-              // Has holds have and sale lists, so a sale list says which it is
               showType={list.listType === "sale"}
             />
           ))}
@@ -101,7 +95,6 @@ function ProfileListColumn({
   );
 }
 
-/** The two columns while the tab loads. */
 export function ProfileListsSkeleton() {
   return (
     <div className="grid gap-6 xl:grid-cols-2">

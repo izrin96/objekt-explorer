@@ -49,10 +49,8 @@ import {
   useSetFilters,
 } from "./use-filters";
 
-/** a collection row has no serial, no price and no listing, so neither has its sort */
 const HOME_SORTS: readonly ValidCustomSort[] = ["date", "season", "collectionNo", "member", "rare"];
 
-/** the absence of `group_by`, spelled as a value so the select has a "None" item */
 const NO_GROUP = "none";
 
 function ColumnsSelect() {
@@ -92,8 +90,6 @@ function SortSelect({ sorts }: { sorts: readonly ValidCustomSort[] }) {
         setFilters({
           sort: next.sort,
           sort_dir: next.dir,
-          // a duplicate count only exists once copies share a card, and a
-          // serial only belongs to a card standing for one copy
           ...(next.sort === "duplicate"
             ? { grouped: true }
             : next.sort === "serial"
@@ -122,10 +118,6 @@ function SortSelect({ sorts }: { sorts: readonly ValidCustomSort[] }) {
   );
 }
 
-/**
- * Grouping splits the grid into labelled sections; the direction button is only
- * meaningful once there are sections, so it joins the row with the grouping.
- */
 function GroupBySelect({ className, stacked = false }: { className?: string; stacked?: boolean }) {
   const groupBy = useFilters((f) => f.group_by);
   const groupDir = useFilters((f) => f.group_dir);
@@ -140,8 +132,6 @@ function GroupBySelect({ className, stacked = false }: { className?: string; sta
         onValueChange={(value: string | null) =>
           setFilters({
             group_by: value === null || value === NO_GROUP ? undefined : (value as ValidGroupBy),
-            // member and class read best low-to-high; every other grouping is
-            // already in the order its labels sort
             group_dir: value === "member" || value === "class" ? "asc" : undefined,
           })
         }
@@ -149,12 +139,7 @@ function GroupBySelect({ className, stacked = false }: { className?: string; sta
         <SelectPrimitive.Trigger
           aria-label={m.filter_group_by_label()}
           data-active={groupBy !== undefined || undefined}
-          className={cn(
-            toolbarTrigger,
-            // `flex-1`, not `w-full`: the direction button shares the row once a
-            // grouping is set, and a full-width trigger pushes it past the sheet
-            stacked && "min-w-0 flex-1 justify-between",
-          )}
+          className={cn(toolbarTrigger, stacked && "min-w-0 flex-1 justify-between")}
         >
           <span>
             {m.filter_group_by_label()}
@@ -186,7 +171,6 @@ function GroupBySelect({ className, stacked = false }: { className?: string; sta
   );
 }
 
-/** The sheet block for the toolbar controls the inline row hides below `md`. */
 function StackedToolbarFields({ showGroupBy = false }: { showGroupBy?: boolean }) {
   if (!showGroupBy) return null;
 
@@ -200,24 +184,16 @@ function StackedToolbarFields({ showGroupBy = false }: { showGroupBy?: boolean }
 
 type FilterBarProps = {
   facets: Facets;
-  /** members grouped by artist; the Member dropdown groups when more than one is in scope */
   groups?: readonly MemberGroup[];
   sorts?: readonly ValidCustomSort[];
-  /** the surface's column of the long-tail matrix, from `LONG_TAIL` */
   longTail?: readonly LongTailField[];
-  /** toolbar controls this surface adds beside the facets */
   extras?: readonly ExtraFacet[];
-  /** the extras lead the facets, as the sheet always has them */
   extrasFirst?: boolean;
-  /** controls this surface alone carries, after Filters and before Reset, e.g. the checkpoint popover */
   extra?: ReactNode;
-  /** buttons that act on the result rather than filter it, placed after Reset */
   actions?: ReactNode;
-  /** a surface with filters of its own resets and counts them here */
   onReset?: () => void;
   resetDisabled?: boolean;
   showSearch?: boolean;
-  /** sort and group-by together: a surface that orders nothing has neither */
   showSort?: boolean;
   showColumns?: boolean;
 };
@@ -310,11 +286,6 @@ export function FilterBar({
   );
 }
 
-/**
- * Below `md` the Filters trigger and the quick controls get lines of their own,
- * wrapping rather than scrolling so none of them sits out of sight; from `md`
- * the wrapper dissolves and the controls rejoin the toolbar row.
- */
 export function QuickFilters({ children }: { children: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center gap-2 max-md:w-full md:contents">{children}</div>

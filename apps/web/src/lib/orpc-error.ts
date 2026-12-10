@@ -8,10 +8,7 @@ import {
 export const isNotFound = (error: unknown) =>
   error instanceof ORPCError && error.code === "NOT_FOUND";
 
-/**
- * A refused oRPC call's `data`, or `{}` for any other error. The server's procedures declare no
- * error schemas, so each field stays `unknown` until the caller checks its type.
- */
+/** A refused oRPC call's `data`, or `{}` for any other error. */
 export function errorData(error: unknown): Record<string, unknown> {
   if (!(error instanceof ORPCError) || typeof error.data !== "object" || error.data === null) {
     return {};
@@ -31,11 +28,6 @@ export function errorReason(error: unknown) {
 /** A refusal (any status under 500: bad input, not found, over a rate limit), not a server failure. */
 export const isClientError = (error: unknown) => error instanceof ORPCError && error.status < 500;
 
-/**
- * Whether a failed query is worth asking again. A refusal answers the same on a retry, and a retried
- * 429 spends more of the limit; a loader's `notFound()` or `redirect()` is an answer too. The server
- * render never retries, as React Query's own default: each try holds the whole page (1s, 2s, 4s).
- */
 const isRetryable = (error: unknown) =>
   !import.meta.env.SSR && !isClientError(error) && !isRouterNotFound(error) && !isRedirect(error);
 
@@ -43,10 +35,7 @@ const isRetryable = (error: unknown) =>
 export const retryUnlessClientError = (failureCount: number, error: unknown) =>
   isRetryable(error) && failureCount < 3;
 
-/**
- * The retry of a rate-limited read (the Trade feed, the offer builder's candidates): as
- * `retryUnlessClientError`, but twice, since each try counts against the limit.
- */
+/** The retry of a rate-limited read: as `retryUnlessClientError`, but twice. */
 export const retryUnlessRefused = (failureCount: number, error: unknown) =>
   isRetryable(error) && failureCount < 2;
 
@@ -56,10 +45,8 @@ export const isBadRequest = (error: unknown) =>
 export const isUnauthorized = (error: unknown) =>
   error instanceof ORPCError && error.code === "UNAUTHORIZED";
 
-// `data` as the JSON it already travels as over /rpc
 type SerializedORPCError = { code: string; status: number; message: string; data: string | null };
 
-/** A value JSON can't hold (a BigInt, a cycle) is dropped rather than failing the render. */
 function serializeData(data: unknown) {
   if (data === undefined) return null;
   try {
@@ -93,11 +80,7 @@ export const orpcErrorAdapter = createSerializationAdapter({
 /** What the browser gets in place of a server error's own message. */
 export const SERVER_ERROR_MESSAGE = "Something went wrong on the server";
 
-/**
- * Any other error thrown on the server and sent to the browser by SSR or a server function. It
- * sends a fixed message, not the error's own: a failed query's message carries its SQL and bound
- * values. It marks the copy, since the server reported it.
- */
+/** Any other error thrown on the server and sent to the browser by SSR or a server function. */
 export const serverErrorAdapter = createSerializationAdapter({
   key: "server-error",
   test: (value): value is Error => value instanceof Error,

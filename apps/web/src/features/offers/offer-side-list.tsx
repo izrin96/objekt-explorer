@@ -16,7 +16,6 @@ import { OfferThumb } from "./offer-item";
 import { type Collections, pickKey } from "./pick";
 import { groupRows } from "./quantity";
 
-/** a side shows this many tiles; past it, one fewer and a "+N" tile for the rest */
 const SIDE_TILES = 12;
 
 export function OfferSideList({
@@ -29,7 +28,6 @@ export function OfferSideList({
   label: string;
   items: OfferItemView[];
   collections: Collections;
-  /** the offer is open: only then do "already sent" marks show */
   open: boolean;
   onOpen: (objekt: ValidObjekt) => void;
 }) {

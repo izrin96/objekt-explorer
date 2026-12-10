@@ -36,7 +36,6 @@ const countBy = <K extends string>(keys: readonly K[], rows: { key: string; coun
 
 async function flagCounts(userIds: string[]) {
   if (userIds.length === 0) return [];
-  // counts only: a flag is never joined to its message
   return db
     .select({
       userId: messageFlag.userId,
@@ -48,7 +47,6 @@ async function flagCounts(userIds: string[]) {
     .groupBy(messageFlag.userId, messageFlag.category);
 }
 
-/** The trades attached to the account's open reports, each leg relative to that account. */
 async function attachedTrades(userId: string, tradeIds: number[]) {
   const { trades, collections } = await tradeDetail(tradeIds);
   return {
@@ -65,7 +63,6 @@ async function attachedTrades(userId: string, tradeIds: number[]) {
         objektId: leg.objektId,
         serial: leg.serial,
         serialEstimated: leg.serialEstimated,
-        /** the reported account gives this leg */
         fromTarget: leg.fromUserId === userId,
         state: leg.state,
         verifiedAt: leg.verifiedAt,
@@ -132,7 +129,6 @@ export async function reportQueue() {
   });
 }
 
-/** The other accounts that ever held an address in the history, each with its active trade block or ban, if any. */
 async function sharedHoldersOf(userId: string, addresses: string[]) {
   if (addresses.length === 0) return [];
   const rows = await db
@@ -209,7 +205,6 @@ export async function accountDossier(userId: string) {
       reputationOf([userId]),
     ]);
 
-  // resolved reports too: that is where staff look back when the account comes up again
   const reportedPosts = new Map(
     reports.flatMap((r) => {
       const post = reportPostSchema.safeParse(r.post);
@@ -217,7 +212,6 @@ export async function accountDossier(userId: string) {
     }),
   );
   const readLinks = async () => {
-    // every event on an address this account held, so the history shows who held it before
     const held = db
       .select({ address: addressLinkEvent.address })
       .from(addressLinkEvent)

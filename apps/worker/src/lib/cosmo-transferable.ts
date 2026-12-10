@@ -1,11 +1,7 @@
-// The pure judgement of a Cosmo `transferable` read against the indexer's row (design Decision
-// 6): no database or Cosmo access, so it can be tested on its own.
-
 import { Addresses } from "@repo/lib";
 
 type Time = Date | string;
 
-/** What the indexer holds of the token, plus whether a newer or unapplied chain change exists. */
 export type TransferableObjekt = {
   transferable: boolean;
   owner: string;
@@ -14,10 +10,6 @@ export type TransferableObjekt = {
   newerChange: boolean;
 } | null;
 
-/**
- * The `cosmo_objekt` fields the judgement reads. `receivedAt` is the indexer's `received_at` when
- * the read was recorded, null when the indexer lacked the token then.
- */
 export type TransferableRead = {
   tokenId: string;
   slug: string;
@@ -42,7 +34,6 @@ export type JudgedOutcome =
   | "write_untransferable"
   | "write_transferable";
 
-/** The outcomes stored on `cosmo_objekt.transferable_outcome`. */
 export type StoredOutcome =
   | Exclude<JudgedOutcome, "write_untransferable" | "write_transferable">
   | "written_untransferable"
@@ -51,13 +42,6 @@ export type StoredOutcome =
 
 const time = (t: Time) => new Date(t).getTime();
 
-/**
- * One outcome, guards before values, so `matched` means the read passed every guard. A read the
- * indexer lacked at record time is `missing`: its holder was never checked against the chain. A
- * `received_at` other than the recorded one is `moved`, since the holder Cosmo answered for may
- * be gone. A `write_*` is a plan: the caller turns it into `written_*` or `raced` once the guarded
- * UPDATE has run.
- */
 export function judgeTransferable(
   objekt: TransferableObjekt,
   read: TransferableRead,
@@ -69,39 +53,24 @@ export function judgeTransferable(
   if (objekt.owner.toLowerCase() === Addresses.SPIN.toLowerCase()) return "spin";
   if (objekt.transferable === read.transferable) return "matched";
   if (read.transferable) return mode.transferable ? "write_transferable" : "report_transferable";
-  // Only a gridded read writes. Cosmo's reasons label whole collections (`welcome-objekt` on every
-  // 100Z) while the chain locks per token, and Cosmo's app sends a welcome objekt the chain leaves
-  // open; a gridded one reads false in Cosmo even where an early-2025 update left it true on chain.
   return mode.untransferable && read.usedForGrid ? "write_untransferable" : "report_untransferable";
 }
 
-/**
- * The most writes one run may make: 200, or 20% of the reads it judged with a floor of 50,
- * whichever is lower. The owner's 182 objekts all matched, so a run planning more points at a
- * Cosmo-side change or a parse error rather than real corrections; 200 bounds the damage of one
- * 5-minute run, and the floor lets a newly connected account's few corrections through.
- */
 export const BREAKER_CAP = 200;
 export const BREAKER_SHARE = 0.2;
 export const BREAKER_FLOOR = 50;
 
-/** Whether a run planning `planned` writes over `judged` reads writes nothing at all. */
 export function transferableBreaker(planned: number, judged: number) {
   const limit = Math.min(BREAKER_CAP, Math.max(BREAKER_FLOOR, Math.floor(judged * BREAKER_SHARE)));
   return { tripped: planned > limit, limit };
 }
 
-/** A judged outcome as stored, once the guarded UPDATE has run: a planned write that it did not return raced. */
 export function settleOutcome(judged: JudgedOutcome, landed: boolean): StoredOutcome {
   if (judged === "write_untransferable") return landed ? "written_untransferable" : "raced";
   if (judged === "write_transferable") return landed ? "written_transferable" : "raced";
   return judged;
 }
 
-/**
- * The `cosmo_transferable` row to store: for `matched` and `written_*` only, since a record holds
- * only a value the worker wrote to, or found in, `objekt.transferable` under every guard.
- */
 export function confirmationOf(
   outcome: StoredOutcome,
   read: TransferableRead,

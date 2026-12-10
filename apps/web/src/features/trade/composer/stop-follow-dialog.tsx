@@ -12,10 +12,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 
-/**
- * Stop following: Keep a copy makes the side the post's own, holding what the list holds now;
- * Start empty leaves the side empty. The list stays as it is either way.
- */
 export function StopFollowDialog({
   listName,
   open,
@@ -28,11 +24,9 @@ export function StopFollowDialog({
   listName: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Keep a copy is running: the side's list is being made and filled */
   pending: boolean;
   onKeepCopy: () => void;
   onStartEmpty: () => void;
-  /** opened from code, not a trigger, so the caller says where focus goes back to */
   finalFocus?: ComponentProps<typeof AlertDialogPopup>["finalFocus"];
 }) {
   return (

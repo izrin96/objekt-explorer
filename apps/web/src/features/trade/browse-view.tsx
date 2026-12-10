@@ -62,7 +62,6 @@ export function BrowseView({ surface, search }: { surface: Surface; search: Feed
     [search, artists, selected, surface, tradeLists],
   );
   const query = useInfiniteQuery(peopleOptions(input));
-  // the "+N" dialogs ring what the strips ring
   const sideCompare = useMemo(
     () => ({ list: input.list, mutual: input.match === "mutual" }),
     [input.list, input.match],
@@ -71,7 +70,6 @@ export function BrowseView({ surface, search }: { surface: Surface; search: Feed
   const hiddenPosts = useQuery(hiddenPostsOptions(Boolean(user)));
   const anyHidden = (hidden.data?.length ?? 0) + (hiddenPosts.data?.length ?? 0) > 0;
   const navigate = useNavigate();
-  // the drawer's On Trade link lands on this same page; the new slug closes the drawer
   const [opened, setOpened] = useState<{
     objekt: ValidObjekt;
     slug?: string;
@@ -84,12 +82,9 @@ export function BrowseView({ surface, search }: { surface: Surface; search: Feed
   const openComposer = useOpenComposer();
   const planLists = usePlanLists();
   const [hiddenOpen, setHiddenOpen] = useState(false);
-  // rows read from their fetch, so every "3 hours ago" agrees, and the server's render too;
-  // a placeholder carries 0 while the last filters' rows stay up, so those keep their own time
   const [now, setNow] = useState(query.dataUpdatedAt);
   if (!query.isPlaceholderData && query.dataUpdatedAt !== now) setNow(query.dataUpdatedAt);
 
-  // the two routes have their own search types; the view reads both through `FeedSearch`
   const go = (
     next: FeedSearch | ((prev: FeedSearch) => FeedSearch),
     options: { replace?: boolean } = {},
@@ -104,14 +99,11 @@ export function BrowseView({ surface, search }: { surface: Surface; search: Feed
 
   const setSearch = (patch: Partial<FeedSearch>) =>
     go((prev) => ({ ...prev, ...patch }), { replace: true });
-  // back to the feed as usual: every filter goes, but For you keeps its matching choice, which
-  // isn't a filter
   const reset = () =>
     go(forYou ? { match: search.match, list: search.list } : {}, { replace: true });
 
   const type = postTypeOf(search, surface);
   const mutual = forYou && mode === "mutual";
-  // a menu, not tabs, so the options Mutual disables never move the controls beside it
   const postType = (
     <SingleSelect
       label={m.trade_type_label()}
@@ -124,7 +116,6 @@ export function BrowseView({ surface, search }: { surface: Surface; search: Feed
       defaultValue="all"
       onChange={(next) => {
         const picked = next === "all" ? undefined : next;
-        // a list the new type can't use is reset, so the URL never carries a dead choice
         setSearch({
           type: picked,
           list: comparedList(search.list, tradeLists, scopeOf(mode, next))?.slug,
@@ -132,14 +123,12 @@ export function BrowseView({ surface, search }: { surface: Surface; search: Feed
       }}
     />
   );
-  // Mutual fixes the type to WTT, so a leftover `type` is not a filter to reset
   const collectionFiltering =
     search.slug !== undefined || FACET_KEYS.some((key) => (search[key]?.length ?? 0) > 0);
   const filtering = (!mutual && search.type !== undefined) || collectionFiltering;
   const comparedTrade = forYou
     ? comparedList(search.list, tradeLists, scopeOf(mode, type))
     : undefined;
-  // a person who moved between two pages can come back once more: first place wins
   const people = useMemo(() => {
     const seen = new Set<string>();
     return (query.data?.pages.flatMap((page) => page.people) ?? []).filter((person) => {
@@ -148,7 +137,6 @@ export function BrowseView({ surface, search }: { surface: Surface; search: Feed
       return true;
     });
   }, [query.data]);
-  // under Any a heading opens each run of people from the same section; Browse and Mutual only have none
   const rows = useMemo(() => {
     const out: FeedRow[] = [];
     let section: string | undefined;
@@ -172,7 +160,6 @@ export function BrowseView({ surface, search }: { surface: Surface; search: Feed
   });
 
   return (
-    // a near match's drawer adds the objekt to a sale list from here
     <AddToListProvider>
       <BrowseIntro forYou={forYou} signedIn={!!user} onNew={() => openComposer(NEW_POST)} />
 
@@ -199,7 +186,6 @@ export function BrowseView({ surface, search }: { surface: Surface; search: Feed
               tradeLists={tradeLists}
               onChange={(patch) => {
                 const next = { ...search, match: mode, ...patch };
-                // Mutual fixes the type to WTT, so a type picked under Any is dropped rather than kept
                 setSearch({
                   ...patch,
                   match: next.match,
@@ -234,7 +220,6 @@ export function BrowseView({ surface, search }: { surface: Surface; search: Feed
         </p>
       )}
 
-      {/* an empty placeholder is still loading, not an empty feed */}
       {query.isPending || (query.isPlaceholderData && people.length === 0) ? (
         <>
           <PendingStatus />
@@ -279,7 +264,6 @@ export function BrowseView({ surface, search }: { surface: Surface; search: Feed
         />
       )}
 
-      {/* Browse drops their posts silently, so name the way back */}
       {anyHidden && query.isSuccess && !query.hasNextPage ? (
         <p className="text-muted-foreground text-center text-sm text-pretty">
           {m.trade_browse_hidden_note()}{" "}
@@ -301,7 +285,6 @@ export function BrowseView({ surface, search }: { surface: Surface; search: Feed
               onCompose={openComposer}
             />
           ) : active && opened?.ask ? (
-            // a near match's line carries its own Make offer
             <ObjektOfferNote ask={opened.ask} onClose={() => setActive(null)} />
           ) : undefined
         }
@@ -311,7 +294,6 @@ export function BrowseView({ surface, search }: { surface: Surface; search: Feed
   );
 }
 
-/** The route's pending view, under the layout's header and tabs. */
 export function BrowsePending() {
   return (
     <>

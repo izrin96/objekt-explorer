@@ -93,7 +93,6 @@ export function Thread({ id }: { id: number }) {
         has: query.hasNextPage,
         loading: query.isFetchingNextPage,
         failed: query.isFetchNextPageError,
-        // the page replaces the ones it started from, so what changed meanwhile is read again
         load: () => query.fetchNextPage().then(() => resyncThread(queryClient, id)),
         fetch: () =>
           query.fetchNextPage().then((result) => ({ failed: result.isFetchNextPageError })),
@@ -117,7 +116,6 @@ function ThreadView({
     loading: boolean;
     failed: boolean;
     load: () => Promise<unknown>;
-    /** one page, with no read-again after it; the jump reads again once when it is done */
     fetch: () => Promise<{ failed: boolean }>;
     resync: () => Promise<unknown>;
   };
@@ -129,8 +127,6 @@ function ThreadView({
   const messageBox = useRef<HTMLTextAreaElement>(null);
   const [active, setActive] = useState<ValidObjekt | null>(null);
   const stick = useRef(true);
-  // a card handed over by a Message button is attached, then forgotten; also while this thread
-  // is already open, as from the objekt drawer's Market tab
   const handed = useChatDraft((state) => state.cards[id]);
   const [attachment, setAttachment] = useState<Attachment | null>(handed ?? null);
   const [taken, setTaken] = useState(handed);
@@ -153,7 +149,6 @@ function ThreadView({
   const heading = useRef<HTMLHeadingElement>(null);
   const hydrated = useHydrated();
   const fromProfile = useLocation({ select: (location) => location.state.fromProfile });
-  // opened from one of the partner's other profiles: say whose it is; a private one is never in `also`
   const startedFrom =
     hydrated && fromProfile && !isSameAddress(fromProfile, partner.identity.address)
       ? partner.identity.also.find((ref) => isSameAddress(ref.address, fromProfile))
@@ -163,13 +158,11 @@ function ThreadView({
   const { handle: cardHandle, ...postStart } = postOffer;
   const handle = partnerHandle(partner.identity, cardHandle);
   const addRef = useRef<HTMLButtonElement>(null);
-  // back from the offer page Add to message opened: focus goes back there; read once per mount
   const returnedToAdd = useRef<boolean | null>(null);
   const latestOffer = latestOfferId(messages);
   const seenId = seenMessageId(messages, conversation.partnerReadMessageId);
   const typing = useChatTyping((state) => id in state.typing);
   const newestIncoming = newestIncomingId(messages);
-  // the newest message of theirs the reader had in view when last at the bottom
   const [seenIncoming, setSeenIncoming] = useState(newestIncoming ?? 0);
   const [opened] = useState(() => openedUnread(messages, conversation.lastReadMessageId));
   const [dividerLost, setDividerLost] = useState(false);
@@ -178,16 +171,13 @@ function ThreadView({
     olderPages: olderPage.has,
     lost: dividerLost,
   });
-  // the first unread message isn't loaded: nothing is marked read until the jump to it ends
   const [jumping, setJumping] = useState(() => unread && dividerAt === undefined);
   const hasNew = !atBottom && newestIncoming !== undefined && newestIncoming > seenIncoming;
 
-  // their message has landed, so whatever they were typing is no longer pending
   useEffect(() => {
     clearTyping(id);
   }, [id, newestIncoming]);
 
-  // below `md` the list just hid, taking focus with it: start the reader at the thread
   useEffect(() => {
     // `??=` makes the React Compiler skip this whole component
     if (returnedToAdd.current === null) returnedToAdd.current = takeReturn(`chat-add:${id}`);
@@ -198,7 +188,6 @@ function ThreadView({
   const oldest = messages[0]?.id;
   const newest = messages.at(-1);
 
-  // an older page is prepended: keep the reader's place instead of jumping to the top
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el || heightBeforeOlder.current === null) return;
@@ -206,14 +195,12 @@ function ThreadView({
     heightBeforeOlder.current = null;
   }, [oldest]);
 
-  // a new message, or the first paint: follow it when reading the end or when it is mine
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el) return;
     if (stick.current || newest?.mine) el.scrollTop = el.scrollHeight;
   }, [newest?.id, newest?.mine]);
 
-  // card art loads after the first paint and grows the thread; stay on the newest message
   useEffect(() => {
     const el = scroller.current;
     const content = el?.firstElementChild;
@@ -230,7 +217,6 @@ function ThreadView({
   };
   const jump = useJumpToMessage({ id, scroller, markOlder, olderPage });
 
-  // open on the New line when it would sit above the view, loading older pages to reach it
   useEffect(() => {
     if (!unread) return;
     const el = scroller.current;
@@ -243,7 +229,6 @@ function ThreadView({
       show(drawn);
       return;
     }
-    // look for the message before the first unread one; never read means the oldest page
     void jump(
       { has: (message) => message.id <= opened.lastRead, selector: "[data-new-divider]" },
       { focus: false, block: "start", instant: true, quiet: true },
@@ -255,10 +240,8 @@ function ThreadView({
       }
       setJumping(false);
     });
-    // once, on open
   }, []);
 
-  // the message box is shown, not a notice in its place
   const footer = threadFooter(conversation);
   const composing = footer === "composer";
   const offerOpen =
@@ -347,7 +330,6 @@ function ThreadView({
               {messages.map((message, i) => {
                 const previous = messages[i - 1];
                 const next = messages[i + 1];
-                // days and times are the viewer's, so they wait for the client
                 const newDay =
                   hydrated &&
                   (!previous || dayLabel(previous.createdAt) !== dayLabel(message.createdAt));
@@ -355,7 +337,6 @@ function ThreadView({
                 return (
                   <Fragment key={message.id}>
                     {message.id === dividerAt ? (
-                      // a list item holding the separator, so the list keeps only items
                       <li data-new-divider>
                         <div
                           role="separator"
@@ -387,7 +368,6 @@ function ThreadView({
                               offer={message.offer}
                               name={name}
                               collections={collections}
-                              // an accepted newest offer is carried by the deal strip
                               collapsed={
                                 message.offer.id !== latestOffer ||
                                 message.offer.status === "accepted"
@@ -408,7 +388,6 @@ function ThreadView({
                         }
                         position={position}
                         seen={message.id === seenId}
-                        // a yes or no, so the minute's tick re-renders only the messages it closes
                         unsendable={canUnsend(message, now)}
                         replyFocus={messageBox}
                         onReply={reply}
@@ -473,7 +452,6 @@ function ThreadView({
   );
 }
 
-/** Also the route's pending view, in the thread pane. */
 export function ThreadSkeleton() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">

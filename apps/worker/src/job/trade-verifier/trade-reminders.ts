@@ -10,10 +10,6 @@ import type { RunSkips } from "./run-skips";
 
 const REMIND_AFTER = sql`make_interval(hours => ${REMIND_AFTER_HOURS})`;
 
-/**
- * One reminder per trade, `REMIND_AFTER_HOURS` after accept, to each party still owing a transfer.
- * Due against `seenUntil`, as expiry is, so nobody is reminded of a transfer the indexer hasn't read.
- */
 export async function remindStalls(seenUntil: string | null, skips: RunSkips): Promise<Publish[]> {
   if (seenUntil === null) return [];
   const stalled = await db

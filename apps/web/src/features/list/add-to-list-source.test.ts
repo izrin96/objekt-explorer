@@ -56,7 +56,6 @@ describe("toSource", () => {
   test("a list bound to another profile takes collections, its owner's copies", () => {
     const expected = { from: { type: "collections" as const, slugs: ["a", "b"] }, dropped: 0 };
     expect(toSource(boundElsewhere, { objekts: [a1, b3] }, { address: HERE })).toEqual(expected);
-    // a page with no profile: Explore, Market, an unbound list
     expect(toSource(bound, { objekts: [a1, b3] }, {})).toEqual(expected);
   });
 
@@ -72,9 +71,7 @@ describe("toSource", () => {
     const partial = { objekts: [a1], combined: true, copies: [a1, a7], copiesPartial: true };
     const expected = { from: { type: "collections" as const, slugs: ["a"] }, dropped: 0 };
     expect(toSource(bound, partial, { address: HERE })).toEqual(expected);
-    // the progress view knows no copies at all
     expect(toSource(bound, { objekts: [a1], combined: true }, { address: HERE })).toEqual(expected);
-    // an untick of a copy no longer listed is no untick
     expect(toSource(bound, partial, { address: HERE, unpicked: new Set(["gone"]) })).toEqual(
       expected,
     );

@@ -13,7 +13,6 @@ export const user = pgTable("user", {
     .defaultNow()
     .$onUpdate(() => new Date())
     .notNull(),
-  // custom
   username: citext("username").unique(),
   displayUsername: citext("display_username"),
   discord: text("discord"),
@@ -21,9 +20,7 @@ export const user = pgTable("user", {
   showSocial: boolean("show_social").notNull().default(false),
   showOnline: boolean("show_online").notNull().default(true),
   removeImage: boolean("remove_image").notNull().default(false),
-  // a deleted account keeps its row, scrubbed, so its trades and ratings stay in others' history
   deletedAt: timestamp("deleted_at"),
-  // admin plugin
   role: text("role"),
   banned: boolean("banned").default(false),
   banReason: text("ban_reason"),

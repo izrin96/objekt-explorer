@@ -30,10 +30,6 @@ const SCOPE_LABEL: Record<SerialScope, () => string> = {
   kept: m.objekt_non_spin,
 };
 
-/**
- * Previous and next snap to the nearest *existing* serial, never to `serial ± 1`,
- * and only within the scope picked: every serial, the spun ones, or the rest.
- */
 export function SerialsPanel({
   serial,
   serials,
@@ -46,12 +42,10 @@ export function SerialsPanel({
 }: {
   serial: number | null;
   serials: number[];
-  /** the serials COSMO Spin holds, ascending */
   spun: number[];
   metadata: UseQueryResult<
     Pick<CollectionMetadataOutput, "total" | "spin" | "transferable" | "serialEstimate">
   >;
-  /** a physical objekt's copies only exist once scanned, so its total counts scans */
   physical: boolean;
   loading: boolean;
   onSerialChange: (serial: number) => void;
@@ -73,8 +67,6 @@ export function SerialsPanel({
     const current = serial ?? 0;
     if (mode === "first") return onSerialChange(scoped[0] ?? current);
     if (mode === "last") return onSerialChange(scoped[scoped.length - 1] ?? current);
-    // past either end, every serial can still reach one the list has not caught
-    // up with yet; a narrowed scope stops at its ends
     if (mode === "prev") {
       const found = scoped.findLast((value) => value < current);
       if (found !== undefined) return onSerialChange(found);
@@ -86,7 +78,6 @@ export function SerialsPanel({
     if (scope === "all") onSerialChange(current + 1);
   };
 
-  // a serial outside the new scope moves to the next one inside it
   const changeScope = (next: SerialScope) => {
     setScope(next);
     const list = serialsIn(next);
@@ -101,12 +92,9 @@ export function SerialsPanel({
     kept: spun.length === serials.length,
   };
 
-  // the stats come from their own query, so they show while the serials load
   return (
     <div className="flex flex-col gap-3">
       <SerialStats metadata={metadata} physical={physical} />
-      {/* one node stays mounted across the load so the change is announced;
-          `sr-only`, not `hidden`, keeps it in the accessibility tree while empty */}
       <div role="status" className="sr-only">
         {loading ? m.objekt_serials_loading() : null}
       </div>
@@ -120,7 +108,6 @@ export function SerialsPanel({
           <div className="flex items-center gap-1.5">
             <NumberField
               value={serial}
-              // null is an empty input, not "no serial"; 0 keeps the field usable
               onValueChange={(value) => onSerialChange(value ?? 0)}
               min={0}
               size="sm"
@@ -168,7 +155,6 @@ export function SerialsPanel({
             </Button>
           </div>
 
-          {/* single choice, so pressing the active scope again (an empty group) is ignored */}
           <ToggleGroup
             variant="outline"
             size="sm"
@@ -197,7 +183,6 @@ export function SerialsPanel({
   );
 }
 
-/** The collection's counts, laid out like the market tab's floor, listings and sellers. */
 function SerialStats({
   metadata,
   physical,
@@ -223,7 +208,6 @@ function SerialStats({
 
   const data = metadata.data;
   const serialEstimate = data ? serialEstimateText(data.serialEstimate) : null;
-  // the estimate comes only with offline ranges, so a physical objekt keeps its place while loading
   const showEstimate = data ? serialEstimate !== null : physical;
   const stats: Stat[] = [
     {
@@ -250,8 +234,6 @@ function SerialStats({
     },
   ];
 
-  // Transferable carries a percentage and a count, so it takes the width it
-  // needs and the single figures share the rest
   return (
     <StatRow
       stats={stats}
@@ -264,7 +246,6 @@ function SerialStats({
   );
 }
 
-/** "≈ 1,350", "1,300–1,400", or "≥ 1,300" when only the low end is known. */
 function serialEstimateText(estimate: CollectionMetadataOutput["serialEstimate"]) {
   if (estimate === null) return null;
   if (estimate.max === null) return `≥ ${formatCount(estimate.min)}`;

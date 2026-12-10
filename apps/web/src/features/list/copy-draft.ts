@@ -21,10 +21,6 @@ export type CopySource = Pick<
   | "takesSwaps"
 >;
 
-/**
- * The source's own choices, but never its partner or its place on Trade. With `fixedType` the
- * copy takes that type, and keeps only what still fits it.
- */
 export function toCopyDraft(
   list: CopySource,
   { fixedType, profiles }: { fixedType?: ListType; profiles: readonly { address: string }[] },
@@ -40,10 +36,8 @@ export function toCopyDraft(
     gridColumns: list.gridColumns,
     hideSerial: list.hideSerial,
     removeOnReceive: keepsOpenTo ? list.removeOnReceive : EMPTY_DRAFT.removeOnReceive,
-    // a sale copy of a sale source; any other type has no sale choice
     takesSwaps: list.listType === "sale" && listType === "sale" && (list.takesSwaps ?? false),
     regenerateSlug: false,
-    // the server carries the list's ratio when the copy keeps its type
     ratio: null,
   };
 

@@ -9,10 +9,6 @@ export type SortBy = z.infer<typeof sortBySchema>;
 const sortDirSchema = z.enum(["asc", "desc"]);
 export type SortDir = z.infer<typeof sortDirSchema>;
 
-/**
- * Minimal list info for constructing {@link getListLinkOption}.
- * Only includes the fields `getListLinkOption` reads.
- */
 const marketListInfoSchema = z.object({
   slug: z.string(),
   profileSlug: z.string().nullable(),
@@ -41,7 +37,6 @@ const marketListingSchema = z.object({
 
 export type MarketListing = z.infer<typeof marketListingSchema>;
 
-/** The site's own read: whether the list's owner accepts a message started from this row. */
 const viewerMarketListingSchema = marketListingSchema.extend({ messageable: z.boolean() });
 
 export type ViewerMarketListing = z.infer<typeof viewerMarketListingSchema>;

@@ -12,10 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 
-/**
- * A plain confirm step before a consequential action; the caller runs it on confirm. Controlled
- * with `open`, or uncontrolled with a `trigger` (an AlertDialogTrigger element) that opens it.
- */
+/** A plain confirm step before a consequential action; the caller runs it on confirm. */
 export function ConfirmDialog({
   open,
   onOpenChange,

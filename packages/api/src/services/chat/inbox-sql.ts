@@ -17,7 +17,6 @@ export const partnerOf = (me: string) =>
 export const partnerDeleted = (me: string) =>
   sql`EXISTS (SELECT 1 FROM "user" d WHERE d.id = ${partnerOf(me)} AND d.deleted_at IS NOT NULL)`;
 
-/** Mirrors `visibleBox`, over member `m` of conversation `c`; a deleted account's request is no request. */
 export function visibleIn(box: ChatBox, me: string) {
   if (box === "archived") return BOX_WHERE[box];
   const unblocked = sql`${BOX_WHERE[box]} AND ${notBlockedBy(me, partnerOf(me))}`;

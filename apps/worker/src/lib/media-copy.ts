@@ -1,6 +1,3 @@
-// The pure rules of the motion-video copy (Decision 9): keys, content sniffing, address checks,
-// what is due and the per-run budget. No network, bucket or env access, so it can be tested alone.
-
 import { createHash } from "node:crypto";
 import { isIPv4, isIPv6 } from "node:net";
 
@@ -16,17 +13,13 @@ const RUN_MS = 5 * MINUTE_MS;
 const FAIL_STREAK = 3;
 const RETRY_AFTER_MS = 6 * HOUR_MS;
 
-/** The bucket folder of every media copy; `s3.ts` and the orphan sweep read it from here. */
 export const MEDIA_PREFIX = "collection-media/";
 const SHORT_HASH = 8;
 
-// Voice collections carry their media (a video with sound so far) as `frontMedia`, so they share the
-// copy path and the size cap with motion; only the key folder differs.
 export type MediaExt = "mp4" | "webm" | "m4a" | "mp3" | "ogg";
 export type MediaFolder = "motion" | "voice";
 const FOLDERS: readonly MediaFolder[] = ["motion", "voice"];
 
-/** `collection-media/<folder>/<slug>-<hash8>.<ext>`, where hash8 is the first 8 hex of sha256(sourceUrl). */
 export function copyKey(slug: string, sourceUrl: string, ext: MediaExt, folder: MediaFolder) {
   return `${MEDIA_PREFIX}${folder}/${slug}-${sourceHash(sourceUrl)}.${ext}`;
 }
@@ -35,7 +28,6 @@ function sourceHash(sourceUrl: string) {
   return createHash("sha256").update(sourceUrl).digest("hex").slice(0, SHORT_HASH);
 }
 
-/** True when the copy's key carries the slug and the source's hash. */
 export function copyIsCurrent(
   copyUrl: string,
   slug: string,
@@ -50,7 +42,6 @@ export function copyIsCurrent(
   );
 }
 
-/** The record's copy only while it was made from the record's current source, else null. */
 export function currentCopy(
   record: { slug: string; frontMedia: string | null; frontMediaCopy: string | null },
   copyPrefix: string,
@@ -131,7 +122,6 @@ function ipv4Public(a: number, b: number, c: number) {
   return true;
 }
 
-/** Expands an IPv6 text address to eight 16-bit groups, or null when it is malformed. */
 function ipv6Groups(ip: string) {
   let text = ip;
   const dotted = text.match(/^(.*:)(\d+\.\d+\.\d+\.\d+)$/);
@@ -150,12 +140,6 @@ function ipv6Groups(ip: string) {
   return groups.length === 8 && groups.every((g) => g >= 0 && g <= 0xffff) ? groups : null;
 }
 
-/**
- * False for loopback, private, link-local, unique-local, multicast and other reserved addresses,
- * IPv4 and IPv6, and for anything that is not an IP address. An IPv6 address that wraps an IPv4 one
- * (mapped, NAT64, 6to4) is judged by the IPv4 address inside. Only global unicast `2000::/3`
- * passes, minus the documentation, Teredo and 6to4 ranges.
- */
 export function isPublicAddress(ip: string) {
   if (isIPv4(ip)) {
     const [a = 0, b = 0, c = 0] = ip.split(".").map(Number);
@@ -180,7 +164,6 @@ export function isPublicAddress(ip: string) {
   return true;
 }
 
-/** What `dueCopies` reads of a `collection_media` row; times are epoch milliseconds. */
 export type CopyRecord = {
   slug: string;
   frontMedia: string | null;
@@ -190,18 +173,9 @@ export type CopyRecord = {
   hasVoice: boolean;
 };
 
-/** `voice` when any record sharing the source is a voice collection: its copy goes under `voice/`. */
 export type DueDownload = { source: string; slugs: string[]; observedAt: number; voice: boolean };
-/** A source whose copy already exists for another record: set `copyUrl`, download nothing. */
 export type DueReuse = { source: string; copyUrl: string; slugs: string[] };
 
-/**
- * The motion sources to copy. A record is due when its source passes `acceptMediaUrl`, its copy is
- * missing or made from another source, its last failure is null or over 6 hours old, and its slug
- * is an indexer collection. Due records are grouped by source (one download however many share
- * it), oldest `observed_at` first. A source whose current copy another record holds is a reuse,
- * whatever the failure time, since it needs no download. `copyPrefix` is `<S3_PUBLIC_URL>/collection-media/`.
- */
 export function dueCopies(
   records: readonly CopyRecord[],
   indexerSlugs: ReadonlySet<string>,
@@ -246,14 +220,8 @@ export function dueCopies(
   };
 }
 
-/** Why a download failed; only the first three count towards the run's failure streak. */
 export type CopyFailure = "rate_limited" | "server_error" | "timeout" | "other";
 
-/**
- * One run's limits: 20 attempts (a failed one counts too), 300 MB and 5 minutes, and a stop after
- * 3 downloads in a row fail with a 429, a 5xx or a timeout. Any other outcome ends the streak. Bytes read by a failed
- * download count, so a host that keeps cutting off still spends the budget.
- */
 export function createCopyBudget(now: number) {
   let objects = 0;
   let bytes = 0;
@@ -280,7 +248,6 @@ export function createCopyBudget(now: number) {
   };
 }
 
-/** The reason a non-2xx answer is counted under, and whether it counts towards the failure streak. */
 export function failureForStatus(status: number): { reason: string; kind: CopyFailure } {
   if (status >= 300 && status < 400) return { reason: "redirect", kind: "other" };
   if (status === 429) return { reason: "rate_limited", kind: "rate_limited" };

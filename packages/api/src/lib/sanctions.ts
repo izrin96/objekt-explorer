@@ -9,10 +9,6 @@ import type { OfferSide, OfferStatus } from "../schemas/offer";
 import { effectiveStatus } from "./offer-rules";
 import { DAY_MS, HOUR_MS, iso } from "./time";
 
-/**
- * When an action's sanction ends: a chat mute after its days, a ban after its days or
- * never, a trade block only when revoked. Warn and dismiss leave nothing to end.
- */
 export function sanctionEnd(action: ModAction, days: number | undefined, now: Date): Date | null {
   switch (action) {
     case "chat_mute":
@@ -45,7 +41,6 @@ export type ExcerptOfferSource = {
   items: { side: OfferSide; collectionSlug: string; objektId: string | null }[];
 };
 
-/** Turned to the reported account's sides, so it reads the same whoever filed the report. */
 export function shapeExcerptOffer(
   offer: ExcerptOfferSource,
   targetUserId: string,
@@ -102,10 +97,6 @@ export function shapeExcerpt(messages: ExcerptSource[], targetUserId: string): E
 
 type EffectiveSanction = { reason: string; until: string | null };
 
-/**
- * Which of a user's active sanctions of one type is in force: one with no end wins, else the
- * one that ends last. `active` rows only; `activeSanctionWhere` decides which those are.
- */
 export function effectiveSanction(
   active: { reason: string; expiresAt: string | null }[],
 ): EffectiveSanction | null {

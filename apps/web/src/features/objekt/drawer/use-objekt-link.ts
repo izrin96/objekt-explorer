@@ -8,7 +8,6 @@ function matchesLink(objekt: GridObjekt, { slug, id }: ObjektSearch) {
   return id !== undefined ? tokenIdOf(objekt) === id : objekt.slug === slug;
 }
 
-/** A token the profile no longer holds opens nothing, even beside a slug. */
 function resolveLink<T extends GridObjekt>(
   sources: readonly (readonly T[])[],
   link: ObjektSearch,
@@ -21,11 +20,6 @@ function resolveLink<T extends GridObjekt>(
   return null;
 }
 
-/**
- * The open objekt lives in the URL: `?id=` for a copy, `?slug=` for a row with
- * no token. Nothing resolves until `ready`, or a link would settle on partial data; before
- * that, only the objekt the user clicked opens, as it is already on screen.
- */
 export function useObjektLink<T extends GridObjekt>(
   sources: readonly (readonly T[])[],
   ready: boolean,
@@ -76,11 +70,8 @@ export function useObjektLink<T extends GridObjekt>(
     });
   }, [navigate]);
 
-  // replace: a serial is a view of the drawer, not a place to go back to;
-  // `undefined` drops it when the serials tab is left
   const changeSerial = useCallback(
     (value: number | undefined) => {
-      // an emptied serial field reports 0
       if (value !== undefined && value < 1) return;
       void navigate({
         to: ".",

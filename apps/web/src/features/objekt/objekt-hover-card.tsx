@@ -7,12 +7,10 @@ import { TooltipPrimitive } from "@/components/ui/tooltip";
 import { ObjektArtwork } from "./objekt-artwork";
 import { getCollectionShortNo } from "./objekt-utils";
 
-// off for now; flip back on to bring the card back
 const OBJEKT_CARD_ENABLED = false;
 
 const objektCardHandle = TooltipPrimitive.createHandle<OwnedObjekt>();
 
-/** A table's objekt cell: opens the drawer, and shows the card while a mouse rests on it. */
 export function ObjektNameButton({
   objekt,
   onOpen,
@@ -20,7 +18,6 @@ export function ObjektNameButton({
 }: {
   objekt: OwnedObjekt;
   onOpen: (objekt: ValidObjekt) => void;
-  /** read before the name, for a relation the row only shows visually */
   srPrefix?: string;
 }) {
   return (
@@ -53,7 +50,6 @@ export function ObjektNameButton({
 function ObjektName({ objekt, className }: { objekt: OwnedObjekt; className?: string }) {
   return (
     <span className={className}>
-      {/* a real space, so a screen reader does not run the member into the number */}
       {objekt.member}{" "}
       <span className="font-mono text-xs">
         {getCollectionShortNo(objekt)} <b className="font-semibold">#{objekt.serial}</b>
@@ -62,7 +58,6 @@ function ObjektName({ objekt, className }: { objekt: OwnedObjekt; className?: st
   );
 }
 
-/** Mounted once at the root. */
 export function ObjektHoverCard() {
   if (!OBJEKT_CARD_ENABLED) return null;
 
@@ -70,10 +65,8 @@ export function ObjektHoverCard() {
     <CursorCard handle={objektCardHandle} className="w-36 p-1.5">
       {(objekt) => (
         <div key={objekt.id} className="flex flex-col gap-1.5">
-          {/* the container context `rounded-photocard` (5.4cqi) needs */}
           <div className="@container">
             <div className="rounded-photocard bg-secondary aspect-photocard relative overflow-hidden">
-              {/* the thumbnail, not the front: at w-36 it is sharp, and the row already loaded it */}
               <ObjektArtwork objekt={objekt} priority />
             </div>
           </div>

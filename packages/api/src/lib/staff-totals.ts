@@ -17,7 +17,6 @@ export function rangeStart(days: number, now: Date): Date {
 
 export type DayCount = { day: string; key: string; count: number };
 
-/** Per-day counts for every key, a quiet day reading 0, and the range's sum per key. */
 export function fillDays<K extends string>(rows: DayCount[], days: string[], keys: readonly K[]) {
   const zero = () => Object.fromEntries(keys.map((key) => [key, 0])) as Record<K, number>;
   const byDay = new Map(days.map((day) => [day, zero()]));
@@ -40,11 +39,6 @@ export function percentile(sorted: number[], p: number): number | null {
   return sorted[low]! + (sorted[high]! - sorted[low]!) * (at - low);
 }
 
-/**
- * A wrong copy's state for staff. One still pending on a closed leg was never decided: the right
- * objekt verified the leg, another copy was accepted, or the trade ended, and nothing declines
- * the rest, so it reads as `lapsed`, as a request to cancel left open by an ended trade does.
- */
 export function staffCopyStatus(status: "pending" | "accepted" | "declined", legOpen: boolean) {
   return status === "pending" && !legOpen ? "lapsed" : status;
 }

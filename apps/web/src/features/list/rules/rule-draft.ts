@@ -5,7 +5,6 @@ import type * as z from "zod";
 
 import { m } from "@/paraglide/messages";
 
-// mirrors the server schema's cap on a collection rule's prio
 const PRIO_MAX = 6;
 
 export const ANY = "__any__";
@@ -18,9 +17,7 @@ export type RuleDraft = {
   kind: "collection" | "set";
   artist: ValidArtist;
   season: string | null;
-  /** digits only; the online suffix is added on save */
   collectionNo: string;
-  /** null is any class */
   cls: string | null;
   editions: number[];
   members: string[];
@@ -53,10 +50,6 @@ export function toInput(draft: RuleDraft): ListRuleInput | null {
   };
 }
 
-/**
- * A saved rule sent back unchanged, as a ratio-only `updateRule` needs it. Not through `toInput`,
- * which rebuilds the number with a `Z` suffix and would rewrite any other.
- */
 export function ruleInputOf(rule: ListRuleDef): ListRuleInput | null {
   if (rule.kind === "collection") {
     if (rule.season === null || rule.collectionNo === null) return null;
@@ -124,7 +117,6 @@ export const seasonsOf = (data: FilterMaps | undefined, artist: string): string[
 export const classesOf = (data: FilterMaps | undefined, artist: string): string[] =>
   data?.classesMap.find((c) => c.artistId === artist)?.classes ?? [];
 
-// a collection rule has no Any season, so an empty season there falls back to the newest
 export const seasonFor = (
   kind: RuleDraft["kind"],
   season: string | null,
@@ -144,7 +136,6 @@ export function artistPatch(
   artist: ValidArtist,
   next: { seasons: readonly string[]; classes: readonly string[] },
 ): Partial<RuleDraft> {
-  // a number, class or edition of one artist rarely exists for another
   return {
     artist,
     season: seasonFor(draft.kind, null, next.seasons),
@@ -178,7 +169,5 @@ export function previewIsCurrent(
   deferred: ListRuleInput | null,
   placeholder: boolean,
 ): boolean {
-  // counts for another rule (the deferred one still catching up, or the previous result kept
-  // while the new one loads) say nothing about this one
   return input !== null && !placeholder && JSON.stringify(deferred) === JSON.stringify(input);
 }

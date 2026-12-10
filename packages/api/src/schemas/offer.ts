@@ -57,11 +57,9 @@ export type OfferCancelReason = (typeof OFFER_CANCEL_REASONS)[number];
 export const TRADE_STATUSES = ["in_progress", "completed", "cancelled", "failed"] as const;
 export type TradeStatus = (typeof TRADE_STATUSES)[number];
 
-/** `trade_substitute.status`, as `packages/db` types it */
 export const SUBSTITUTE_STATUSES = ["pending", "accepted", "declined"] as const;
 export type SubstituteStatus = (typeof SUBSTITUTE_STATUSES)[number];
 
-/** A wrong copy before its receiver: still to decide, or turned down. An accepted one verified its leg. */
 export const HELD_COPY_STATUSES = ["pending", "declined"] as const satisfies SubstituteStatus[];
 export type HeldCopyStatus = (typeof HELD_COPY_STATUSES)[number];
 
@@ -75,7 +73,6 @@ export const TRADE_CANCEL_REASONS = [
 ] as const;
 export type TradeCancelReason = (typeof TRADE_CANCEL_REASONS)[number];
 
-/** `trade_cancel_request.status`, as `packages/db` types it. */
 export const CANCEL_REQUEST_STATUSES = ["pending", "accepted", "declined", "withdrawn"] as const;
 export type CancelRequestStatus = (typeof CANCEL_REQUEST_STATUSES)[number];
 
@@ -141,7 +138,6 @@ const addressedSchema = z.object({
 const addressed = (input: z.infer<typeof addressedSchema>) =>
   (input.conversationId === undefined) !== (input.target === undefined);
 
-/** A give item is always one specific objekt. */
 const giveItemInputSchema = z.object({
   collectionSlug: slugSchema,
   objektId: objektIdSchema,
@@ -208,7 +204,6 @@ export const tradeIdInputSchema = z.object({ tradeId: idSchema });
 export const substituteIdInputSchema = z.object({ substituteId: idSchema });
 export const legIdInputSchema = z.object({ legId: idSchema });
 export const answerCancelInputSchema = z.object({ tradeId: idSchema, accept: z.boolean() });
-/** `list`, `mutual`, `postId` and `post` are optional, so a tab that sends `{ partnerId }` alone still validates. */
 export const suggestInputSchema = z.object({
   partnerId: z.string().min(1),
   /** Compare with: one of the viewer's lists, as the Trade row counted with it */
@@ -224,7 +219,6 @@ export const suggestInputSchema = z.object({
 
 export { PICKER_SORTS, type PickerSort } from "../constants";
 
-/** Named `slug`, not `id`, so the newest cursor's required `id` rejects it rather than stripping it into a wrong page. */
 const collectionNoCursorSchema = z.object({
   sort: z.literal("collectionNo"),
   no: z.string().max(100),
@@ -236,7 +230,6 @@ const collectionNoCursorSchema = z.object({
 export const candidateCursorSchema = z.union([receivedAtCursorSchema, collectionNoCursorSchema]);
 export type CandidateCursor = z.infer<typeof candidateCursorSchema>;
 
-/** How the offer picker narrows a side. */
 const pickerNarrowingSchema = z.object({
   filters: collectionFiltersSchema.partial().optional(),
   /** mine: only what the partner wants; theirs: only what the sender wants */
@@ -582,14 +575,13 @@ const OFFER_EVENTS = [
   "expired",
 ] as const;
 
-/** `image` is never stored: the list read fills it from the partner's account as it is now. */
 const notePartnerSchema = z.object({
   userId: z.string(),
   name: z.string(),
   image: z.string().nullable().optional(),
 });
 
-/** Data only: the client words it. `reason` is set on `cancelled`; `party` is kept only for rows written before trade notifications existed. */
+/** `reason` is set on `cancelled`; `party` is kept only for rows written before trade notifications existed. */
 export const offerPayloadSchema = z.object({
   offerId: z.number(),
   conversationId: z.number(),
@@ -624,7 +616,7 @@ const shownSerialSchema = z.object({ serial: z.number().nullable(), estimated: z
 export type ShownSerial = z.infer<typeof shownSerialSchema>;
 
 /**
- * Data only. `reason` is set on `cancelled`: the other party cancelled, an objekt left the wallet
+ * `reason` is set on `cancelled`: the other party cancelled, an objekt left the wallet
  * or can no longer be transferred, or the trade expired; and on `failed` when it expired. `copy` is set on the wrong-copy events.
  */
 export const tradePayloadSchema = z.object({

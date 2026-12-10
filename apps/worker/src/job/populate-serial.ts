@@ -53,7 +53,6 @@ const COLLECTION_CONCURRENCY = 5;
 const onlineLog = log("serial-online");
 const onlineBeat = heartbeat(onlineLog);
 
-/** One line for a run that wrote serials, from each collection's count of objekts updated. */
 function logWritten(logger: Logger, counts: number[]) {
   const written = counts.filter((count) => count > 0);
   if (written.length === 0) return;
@@ -61,22 +60,6 @@ function logWritten(logger: Logger, counts: number[]) {
     `Updated ${written.reduce((a, b) => a + b, 0)} objekts in ${written.length} collections`,
   );
 }
-
-// ===========================================================================
-// Online objekt serial numbering
-// ===========================================================================
-//
-// Online objekts are far simpler than offline ones: a collection's tokenIds are
-// contiguous and minted in order, so the serial is just the objekt's mint
-// position within the collection (1, 2, 3, ...) — no reserved batches, no
-// foreign gaps. New objekts (serial = 0) are appended after the current maximum
-// serial, in tokenId order.
-//
-// Exception — "pre-assigned" collections: a few collections marked online were
-// actually given reserved tokenIds up front (like offline objekts), so their
-// serial can't be derived from mint order. processCollection detects these and
-// skips them; they are routed through the offline path instead (see
-// excludeCollections and populateSerialOffline).
 
 export async function populateSerial() {
   const tally = mergeTally();
@@ -87,11 +70,9 @@ export async function populateSerial() {
     .where(
       and(
         eq(objekts.serial, 0),
-        // pre-cutoff serials are never changed, and processCollection skips fresh mints
         gte(objekts.mintedAt, new Date(V1_CUTOFF_MS).toISOString()),
         lte(objekts.mintedAt, new Date(Date.now() - MINT_DELAY_MS).toISOString()),
         eq(collections.onOffline, "online"),
-        // skip collection that already pre-assigned tokenId
         notInArray(collections.slug, excludeCollections),
       ),
     );
@@ -113,7 +94,6 @@ export async function populateSerial() {
   onlineBeat.flush();
 }
 
-/** The run's conflicts and refusals of online confirmed serials, as one `warn`. */
 function reportOnlineMerges(tally: MergeTally) {
   const line = tallyWarning(tally);
   if (!line) return;
@@ -121,11 +101,6 @@ function reportOnlineMerges(tally: MergeTally) {
   for (const detail of tallyDetails(tally)) onlineLog.debug(detail);
 }
 
-/**
- * Online twin of `applyConfirmedSerials`: rewrite the online collections with new confirmed
- * serials, since populate only revisits a collection holding a serial 0. Runs under this job's
- * lock, so online serials keep one writer.
- */
 async function applyOnlineConfirmedSerials(tally: MergeTally) {
   if (!onlineAnchorsOn()) return;
   await applyDue(
@@ -144,7 +119,6 @@ async function applyOnlineConfirmedSerials(tally: MergeTally) {
       if (!collection || collection.onOffline !== "online") return { written: null, settled };
 
       const result = await processCollection({ id: collection.id, slug }, tally);
-      // a read whose token is not yet among the rows, or was refused, stays due for a later run
       for (const [tokenId, value] of eligible) {
         if (value === true && result.anchored.has(tokenId)) settled.add(tokenId);
       }
@@ -154,15 +128,6 @@ async function applyOnlineConfirmedSerials(tally: MergeTally) {
   );
 }
 
-/**
- * Populate + self-heal serials for one online collection:
- *  - load objekts sorted by tokenId (after a short mint delay);
- *  - if brand new, verify it isn't a pre-assigned collection (lowest tokenId must
- *    equal the collection's boundary base) and skip if it is;
- *  - assign post-cutoff serials from tokenId rank and write the diffs, healing
- *    inversions from out-of-order indexing. Pre-cutoff serials are trusted and
- *    never changed; an intentional head serial 0 is preserved.
- */
 async function processCollection(
   { id: collectionId, slug }: { id: string; slug: string },
   tally: MergeTally,
@@ -174,7 +139,6 @@ async function processCollection(
     .where(
       and(
         eq(objekts.collectionId, collectionId),
-        // give some delay
         lte(objekts.mintedAt, new Date(Date.now() - MINT_DELAY_MS).toISOString()),
       ),
     );
@@ -194,10 +158,6 @@ async function processCollection(
   if (!collection) return none;
 
   if (isNew) {
-    // Detect pre-assigned collections: call findBoundaryTokenId
-    // backwards. If the base token matches the first objekt's tokenId,
-    // the collection boundary is properly positioned — proceed.
-    // Otherwise it's a pre-assigned collection — skip.
     const firstTokenId = parseInt(sorted[0]!.id);
     const baseTokenId = await findBoundaryTokenId(collection.collectionId, firstTokenId, -1);
 
@@ -208,14 +168,6 @@ async function processCollection(
     }
   }
 
-  // Assign post-cutoff serials from tokenId rank and write the ones that differ;
-  // pre-cutoff serials are trusted and never touched. This SELF-HEALS inversions
-  // caused by out-of-order indexing: a low-tokenId objekt indexed late used to be
-  // appended as maxSerial+1 (a too-high serial); now it lands at its tokenId rank
-  // and the displaced objekts shift back, in the same run.
-  //
-  // An old collection may intentionally keep its lowest-tokenId objekt at serial
-  // 0 (headSkip) — that objekt is preserved and the rest number from 1 after it.
   const headSkip = !isNew && sorted[0]!.serial === 0;
   const merge = onlineAnchors(
     await loadOnlineConfirmedSerials(slug),
@@ -243,7 +195,6 @@ async function processCollection(
 
 export async function populateSerialOffline() {
   const tally = mergeTally();
-  // a failed settle must not hold back the serials of new mints
   try {
     await settleOpenDrops(tally);
   } catch (error) {
@@ -257,11 +208,7 @@ export async function populateSerialOffline() {
     .where(
       and(
         eq(objekts.serial, 0),
-        or(
-          eq(collections.onOffline, "offline"),
-          // extra collection with pre-assigned tokenId
-          inArray(collections.slug, excludeCollections),
-        ),
+        or(eq(collections.onOffline, "offline"), inArray(collections.slug, excludeCollections)),
       ),
     );
 
@@ -293,13 +240,6 @@ export async function populateSerialOffline() {
   offlineBeat.flush();
 }
 
-/**
- * Fit every recent A drop that still has an unmarked collection, and on a
- * start-pinned fit with its whole roster minted write its slots and serials
- * and mark it. Without this a
- * drop closed by a foreign mint after its last member's waits for a member's
- * rediscovery to pick up its grid.
- */
 async function settleOpenDrops(tally: MergeTally) {
   const since = new Date(Date.now() - OPEN_DROP_DAYS * 24 * 60 * 60 * 1000).toISOString();
   const open = await indexer
@@ -347,7 +287,6 @@ async function settleOpenDrops(tally: MergeTally) {
   if (failed > 0) offlineLog.warn(`${failed} open drop(s) failed to settle; they retry next run`);
 }
 
-/** Serials written when the drop settled, or null when it did not. */
 async function settleDrop(name: string, key: DropKey, tally: MergeTally) {
   const { drop, grid } = await fitDrop(key);
   if (!drop || !grid || !drop.pinned || !drop.complete) {
@@ -375,18 +314,8 @@ async function settleDrop(name: string, key: DropKey, tally: MergeTally) {
   return plans.reduce((n, p) => n + p.updates.length, 0);
 }
 
-/** Objekts updated, or why nothing was written. */
 type OfflineOutcome = number | "skipped" | "api error";
 
-/**
- * Populate serials for one offline collection:
- *  1. load its objekts (after a short mint delay) and the stored batch ranges;
- *  2. (re)discover ranges if a tokenId falls outside them — incrementally from
- *     the frontier when possible, else a full rescan — and persist;
- *  3. recompute every post-cutoff objekt's serial via computeOfflineSerials and
- *     write the ones that changed (heals serials shifted by a newly-discovered
- *     batch). Pre-cutoff v1 serials are never overwritten.
- */
 async function processCollectionOffline(
   collectionId: string,
   confirmed: ConfirmedSerial[] | undefined,
@@ -398,7 +327,6 @@ async function processCollectionOffline(
     .where(
       and(
         eq(objekts.collectionId, collectionId),
-        // give some delay
         lte(objekts.mintedAt, new Date(Date.now() - MINT_DELAY_MS).toISOString()),
       ),
     );
@@ -428,9 +356,6 @@ async function processCollectionOffline(
   const manual = collection.serialAnchors ?? [];
   let batches = collection.serialBatches ?? [];
 
-  // (re)discover batches when unknown or a token falls outside known ranges
-  // (a new or extended batch appeared); otherwise reuse stored ranges without
-  // touching the Cosmo API
   const rediscovery = planRediscovery(batches, presentTokenIds);
 
   if (rediscovery) {
@@ -468,11 +393,6 @@ async function processCollectionOffline(
     await storeRanges(collectionId, collection.serialBatches ?? [], next);
   }
 
-  // Recompute the serial of every objekt from the batch ranges (anchored on
-  // pre-cutoff v1 serials, manual anchors and confirmed serials) and update any that differ. This
-  // heals objekts whose serial was written before a new/intermediate batch was
-  // discovered (which shifts every later serial), not just newly-minted
-  // serial=0 objekts.
   const merge = withConfirmed(manual, confirmed, allObjekts, batches);
   tally.record(collectionId, merge);
   const updated = await rewriteSerials(

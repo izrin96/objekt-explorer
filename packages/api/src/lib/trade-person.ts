@@ -11,7 +11,6 @@ export type PostOf = Readonly<Partial<Record<number, readonly number[]>>>;
 /** Post key (a row id) → the row's lead list id, which the tie reads. */
 export type PostLeads = Readonly<Partial<Record<number, number>>>;
 
-/** Both sides' post keys, and the lead of every row either names. */
 export type MatchPosts = { mine: PostOf; theirs: PostOf; leads: PostLeads };
 
 type SwapMatch = {
@@ -48,12 +47,6 @@ function beats(a: Pairing, b: Pairing) {
   );
 }
 
-/**
- * The best pairing of my post with theirs: per pairing, the smaller of the two swap counts, and
- * the best wins. A tie keeps the pairing with more of what they have, then the lowest leads, then
- * the lowest rows, so the cached row and a live recount name the same pairing whatever order the
- * matches came in. `myPost` and `theirPost` are rows.
- */
 export function bestPairing({ theyHaveIWant, iHaveTheyWant, posts }: Matched): Pairing | null {
   const byPairing = (matches: readonly SwapMatch[]) => {
     const pairings = new Map<string, { myPost: number; theirPost: number; slugs: Set<string> }>();
@@ -86,11 +79,6 @@ export function bestPairing({ theyHaveIWant, iHaveTheyWant, posts }: Matched): P
   return best;
 }
 
-/**
- * What the two can swap inside one post on each side ({@link bestPairing}). `swapTheyHave` is
- * that pairing's count of what they have. `swapPair` names it: my lists in that post, and their
- * post by its row, which is also its feed post's id.
- */
 export function swapScore(
   matched: Matched,
 ): Pick<MatchCounts, "swap" | "swapTheyHave" | "swapPair"> {
@@ -106,7 +94,6 @@ export function swapScore(
   };
 }
 
-/** Distinct collections per direction, and the per-post swap score. */
 export function matchCounts(matched: Matched): MatchCounts {
   const count = (matches: Direction) => new Set(matches.map((match) => match.slug)).size;
   return {
@@ -116,7 +103,6 @@ export function matchCounts(matched: Matched): MatchCounts {
   };
 }
 
-/** The viewer's lists behind each direction: want lists for "they have", have and sale lists for "you have". */
 export function viewerListIds({
   theyHaveIWant,
   iHaveTheyWant,

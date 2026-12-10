@@ -22,7 +22,6 @@ export function resolveDiscoverable(
   return requested && canBeOnTrade(type, isProfileBind);
 }
 
-// English for tabs opened before a deploy and `/api/v1`; the web shows `refusalText`
 export const PAIR_MESSAGES: Record<PairRefusal, string> = {
   list_have_links_want: "Have lists can only link to Want lists",
   list_want_links_have: "Want lists can only link to Have lists",
@@ -113,12 +112,10 @@ export async function prepareList(input: NewList, userId: string) {
 
   const linkedListId = ["have", "want"].includes(input.listType) ? input.linkedListId : null;
 
-  // Validate: sale lists require currency
   if (input.listType === "sale" && !input.currency) {
     refuse("BAD_REQUEST", "list_currency_required", "Currency is required for sale lists");
   }
 
-  // Validate: profile binding requires profile address
   if (isProfileBind && !input.profileAddress) {
     refuse(
       "BAD_REQUEST",
@@ -127,8 +124,6 @@ export async function prepareList(input: NewList, userId: string) {
     );
   }
 
-  // Validate profile ownership and linked list ownership + type compatibility.
-  // allSettled keeps the profile error taking precedence over the linked one.
   const [profileCheck, linkedCheck] = await Promise.allSettled([
     input.profileAddress ? assertProfileOwned(input.profileAddress, userId) : undefined,
     linkedListId !== null
@@ -155,11 +150,7 @@ export type PreparedList = Awaited<ReturnType<typeof prepareList>>;
 /** The one place a list row is created. Returns the ids to `touchList` once the transaction commits. */
 export async function writeList(tx: Tx, prepared: PreparedList, held?: LockedPosts) {
   const { input, userId, slug, isProfileBind, linkedListId, discoverable } = prepared;
-  // the partner checked in prepareList may have changed or gained a link since, so it is
-  // checked again under the lock that list create and trade.savePost share
   let partner = prepared.partner;
-  // a have, sale or want list can be created on Trade without a link, and its post row is
-  // written under the same lock
   const locked = input.listType === "general" ? null : (held ?? (await lockPosts(tx, userId)));
   if (linkedListId !== null) {
     const target = locked?.lists.find((list) => list.id === linkedListId);
@@ -172,8 +163,6 @@ export async function writeList(tx: Tx, prepared: PreparedList, held?: LockedPos
     if (reason) refuse("BAD_REQUEST", reason, PAIR_MESSAGES[reason]);
     partner = target;
   }
-  // picked right before the insert, on the transaction's own connection, so the gap in which
-  // two lists can pick the same profile slug stays as short as the insert itself
   const profileSlug =
     input.profileAddress && !input.postOnly
       ? await generateProfileSlug(
@@ -223,7 +212,6 @@ export async function writeList(tx: Tx, prepared: PreparedList, held?: LockedPos
     sides.push({ listId: linkedListId, on: true });
   }
 
-  // pairing takes the target from the list it was paired with, which is touched with the pair
   const relinked = await writePosts(tx, userId, locked, {
     pair: linkedListId === null ? null : [inserted.id, linkedListId],
     created: inserted,

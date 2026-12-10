@@ -11,7 +11,6 @@ import { m } from "@/paraglide/messages";
 export const Route = createFileRoute("/(container)/login")({
   validateSearch: z.object({
     redirect: z.string().optional().catch(undefined),
-    // a search param, not a child route, so `redirect` rides along between modes
     mode: z.enum(["sign-up", "forgot-password"]).optional().catch(undefined),
     // set by Better Auth when an OAuth sign-in is refused at its callback
     error: z.string().optional().catch(undefined),
@@ -36,7 +35,6 @@ export const Route = createFileRoute("/(container)/login")({
 function LoginPage() {
   const { redirect, mode, error, error_description: description } = Route.useSearch();
   const navigate = Route.useNavigate();
-  // read once, then dropped from the URL, so a reload or a copied link does not repeat it
   const [notice] = useState(() =>
     error === BANNED
       ? banText(description)

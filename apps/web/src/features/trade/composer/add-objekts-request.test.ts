@@ -15,7 +15,6 @@ describe("addSourceOf", () => {
 
   test("a want list draws on the catalogue", () => {
     expect(addSourceOf(want)).toBe("collections");
-    // a want list may carry a display profile, which is not a source
     expect(addSourceOf({ ...want, isProfileBind: true })).toBe("collections");
   });
 

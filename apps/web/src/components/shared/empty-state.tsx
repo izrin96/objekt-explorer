@@ -11,11 +11,7 @@ import {
 } from "@/components/ui/empty";
 import { cn } from "@/lib/utils";
 
-/**
- * `bordered` draws the dashed box a page-level empty region wants; a panel with
- * a border of its own passes false so the state is not framed twice. `preview`
- * stands in for the icon with an example of what will show up.
- */
+/** A region's empty state; `preview` stands in for the icon with an example of what will show up. */
 export function EmptyState({
   icon: Glyph,
   title,

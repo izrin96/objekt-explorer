@@ -47,7 +47,6 @@ describe("pairPosts", () => {
       list({ id: 3, listType: "sale" }),
     ]);
     expect(posts.map((post) => post.tags)).toEqual([["wtt", "wtb"], ["wts"]]);
-    // the single tag keeps its old rule for chat cards
     expect(posts.map((post) => post.tag)).toEqual(["wtb", "wts"]);
   });
 
@@ -247,7 +246,6 @@ describe("postFromRow", () => {
       ["wtt", "wtb"],
       daysAgo(1),
     ]);
-    // the list passed in is copied, never changed
     expect(have.postId).toBeNull();
   });
 });

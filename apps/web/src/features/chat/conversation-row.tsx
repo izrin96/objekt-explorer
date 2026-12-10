@@ -33,10 +33,6 @@ export function DraftRow({ draft }: { draft: Draft }) {
   );
 }
 
-/**
- * A line above every row but the first, from the text and not the avatar, so the avatars stay a
- * column; it gives way beside the open row, whose highlight already sets it apart.
- */
 const ROW_LINE =
   "before:bg-border relative not-first:before:absolute not-first:before:start-15 not-first:before:end-2 not-first:before:top-0 not-first:before:h-px has-data-[status=active]:before:hidden [li:has([data-status=active])+&]:before:hidden";
 
@@ -97,14 +93,12 @@ export function ConversationItem({
     context?.kind === "objekt" ? collections[context.collectionSlug] : undefined;
   const name = partner.identity.name;
   const hydrated = useHydrated();
-  // the exact end of a mute is in the viewer's time zone, which the server render does not know
   const mutedText = muted ? (hydrated ? mutedLabel(muted) : m.chat_muted_always()) : null;
 
   return (
     <li data-conversation-row={row.id} className={ROW_LINE}>
       {/* the menu sits beside the link, not in it: a button inside a link is not allowed */}
       <RowLink id={row.id} partner={partner} className="pe-2">
-        {/* only the name's line makes room for the menu, so the preview gets the row's width */}
         <span className="me-8 flex min-w-0 items-baseline gap-2">
           <span
             className={cn(
@@ -177,7 +171,6 @@ export function ConversationItem({
   );
 }
 
-/** The count of unread messages; a row from before the count existed keeps the dot. */
 function UnreadMark({ count, muted }: { count: number; muted: boolean }) {
   if (count === 0) {
     return (
@@ -209,10 +202,6 @@ function UnreadMark({ count, muted }: { count: number; muted: boolean }) {
   );
 }
 
-/**
- * One line that never wraps: the words truncate, the number and the trailing count stay whole.
- * A muted row is neutral whatever the state.
- */
 function DealLine({ deal, muted }: { deal: NonNullable<ConversationRow["deal"]>; muted: boolean }) {
   const tone = muted ? "neutral" : dealTone(deal.state);
   const { words, trailing } = rowText(deal);

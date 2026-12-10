@@ -71,7 +71,6 @@ type RefusalDetail = {
   retryAt?: Date;
   objektIds?: string[];
   collectionSlugs?: string[];
-  /** not_owned: the named objekts are held, but open any-copy trades already count on them */
   promised?: boolean;
 };
 
@@ -110,10 +109,7 @@ export function refuseUnsafe(kind: "send" | "accept" | "respond", safety: Safety
 
 /**
  * `refuseUnsafe` again inside the transaction, after `lockParties`: a block or trade block that
- * committed after the pre-transaction read is applied. A sanction write locks the user row, so
- * it either committed before the share lock or waits behind this transaction. A mute is not
- * re-read: it only refuses a send, and one landing in this window is the same race a message
- * sent a moment earlier would win.
+ * committed after the pre-transaction read is applied.
  */
 export async function refuseUnsafeIn(
   tx: Tx,
@@ -217,7 +213,6 @@ export async function reservedIds(ids: string[], tx: Tx | typeof db = db) {
   const rows = await tx
     .select({ objektId: tradeLeg.objektId })
     .from(tradeLeg)
-    // one array parameter: the ids are every copy a read or an offer names, which can pass the bind limit
     .where(
       and(
         eq(tradeLeg.open, true),
@@ -436,7 +431,6 @@ export async function resolveWantList(partnerId: string, slug: string | undefine
         eq(lists.listType, "want"),
         eq(lists.discoverable, true),
         sql`EXISTS (SELECT 1 FROM ${listEntries} WHERE ${listEntries.listId} = ${lists.id})`,
-        // a want list paired with a have or sale post is that post's, not a Buy post's
         sql`NOT EXISTS (SELECT 1 FROM ${tradePost} WHERE ${tradePost.wantListId} = ${lists.id})`,
       ),
     );

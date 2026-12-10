@@ -12,18 +12,14 @@ import {
 } from "../../schemas/trade-person";
 import { fetchAddresses } from "./matches/holdings";
 
-// a nickname is held by a handful of rows at most; this bounds a pathological one
 const CANDIDATE_ROWS = 20;
 
-/** The account a handle (any linked nickname or address, any case) names, and its profiles. */
 async function findByHandle(handle: string) {
-  // both columns are citext, so case never matters
   const column = isAddressHandle(handle) ? userAddress.address : userAddress.nickname;
   const rows = await db
     .select({ userId: userAddress.userId })
     .from(userAddress)
     .where(and(eq(column, handle), isNotNull(userAddress.userId)))
-    // the fallback when no candidate's own handle is this one: a default profile, then the newest
     .orderBy(desc(userAddress.isDefault), desc(userAddress.id))
     .limit(CANDIDATE_ROWS);
   const ids = unique(rows.flatMap((row) => (row.userId ? [row.userId] : [])));

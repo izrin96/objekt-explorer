@@ -28,7 +28,6 @@ const TAG_TEXT: Record<PickerTag, () => string> = {
   loose: m.offer_tag_loose,
 };
 
-/** A line as plain text, for the tile's accessible name. */
 function lineText(line: TileLine) {
   const count = "count" in line ? formatCount(line.count) : "";
   switch (line.kind) {
@@ -65,7 +64,6 @@ function LineText({ line }: { line: TileLine }) {
   return lineText(line);
 }
 
-/** One tile per collection: a single copy toggles, hidden copies count, the rest open the dialog. */
 export function CandidateTile({
   group,
   collection,
@@ -83,19 +81,14 @@ export function CandidateTile({
   group: CopyGroup;
   collection: ValidObjekt | undefined;
   selection: ReadonlyMap<string, OfferPick>;
-  /** the side's free places */
   room: number;
   full: boolean;
   fullId: string;
-  /** names the tile within the grid, so a dialog's focus can find it again if its node was replaced */
   groupKey: string;
   onToggle: (item: CandidateItem) => void;
   onCount: (item: CandidateItem, count: number) => void;
-  /** the tile, which takes focus back when the dialog closes */
   onOpen: (opener: HTMLElement) => void;
-  /** with Only what they want on: a near match's verb, or kept on none of the viewer's lists */
   tag?: PickerTag;
-  /** You get on a sale post: the currency the tile's ask is in */
   saleCurrency?: string;
 }) {
   const tile = tileOf(group, selection, room);
@@ -129,8 +122,6 @@ export function CandidateTile({
     any && !anyElsewhere(group, selection)
       ? countOf(selection.get(anyKey(group.slug)) ?? { count: 0 })
       : 0;
-  // the count sits under the tile only when nothing but Any serial is picked there; a group with
-  // serials keeps it in its dialog
   const stepper =
     tile.kind === "count" && any && held > 0 ? (
       <CopyStepper
@@ -139,7 +130,6 @@ export function CandidateTile({
         full={full}
         name={name}
         onCount={(next) => {
-          // the last copy out takes the stepper with it, so focus goes back to the tile
           if (next <= 0) tileRef.current?.focus();
           onCount(any, next);
         }}
@@ -163,7 +153,6 @@ export function CandidateTile({
       ref={tileRef}
       role="button"
       tabIndex={0}
-      // its children are presentational for a button, so the name and the lines are said here
       data-group={groupKey}
       aria-label={label}
       aria-pressed={tile.kind === "dialog" ? undefined : tile.mark !== null}
@@ -174,7 +163,6 @@ export function CandidateTile({
       onKeyDown={(event) => activateOnKey(event, activate)}
       className="group/tile focus-visible:ring-ring flex w-full cursor-pointer flex-col gap-1 rounded-md text-start outline-none focus-visible:ring-2 aria-disabled:cursor-not-allowed"
     >
-      {/* a container, so the selection ring's photocard radius measures the tile, not the page */}
       <span className="@container relative block">
         <span
           className={cn(
@@ -214,7 +202,6 @@ export function CandidateTile({
               <LineText line={line} />
             </span>
           ))}
-          {/* only the partner's have-list items carry one, so this is always what they ask */}
           {tile.ratio !== null ? (
             <RatioChip ratio={tile.ratio} side="have" owner={false} className="mt-0.5 self-start" />
           ) : null}
@@ -242,8 +229,6 @@ export function CandidateTile({
     </div>
   );
 
-  // the stepper sits beside the tile's button, not inside it; the wrapper stays either way, so
-  // the tile isn't remounted, and doesn't lose focus, when the stepper comes or goes
   return (
     <div className="flex flex-col gap-1.5">
       {tileEl}

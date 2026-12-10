@@ -2,7 +2,6 @@ import { postTitle } from "@repo/api/schemas/trade-post";
 
 import { cn } from "@/lib/utils";
 
-/** A post's name, when it has one, then its label, muted: the one way a post's title is drawn. */
 export function PostTitle({
   name,
   number,

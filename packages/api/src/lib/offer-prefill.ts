@@ -5,15 +5,12 @@ import { entryObjektId, type ListEntryRef, matchEntry } from "./offer-rules";
 import { bestPairing, type MatchPosts } from "./trade-person";
 import type { Match } from "./trade-rank";
 
-/** A match as an offer reads it: which lists it runs through, not which posts. */
 type OfferMatch = Pick<Match, "slug" | "myListIds" | "partnerListIds" | "trade">;
 
-/** One matched collection and the copies that could fill it, in the order the matches came. */
 export type MatchCandidates = { slug: string; items: readonly CandidateItem[] };
 
 const sendable = (item: CandidateItem) => item.transferable && !item.reserved;
 
-/** The sender's copy: the highest serial, one in none of their other open offers first. */
 function giveChoice(items: readonly CandidateItem[]) {
   let best: CandidateItem | undefined;
   for (const item of items) {
@@ -29,7 +26,6 @@ function giveChoice(items: readonly CandidateItem[]) {
   return best;
 }
 
-/** The partner's copy: any copy where they listed one, otherwise their lowest serial. */
 function getChoice(items: readonly CandidateItem[]) {
   let best: CandidateItem | undefined;
   for (const item of items) {
@@ -65,13 +61,8 @@ export function chooseMatchPicks(
   };
 }
 
-/**
- * A post's lists, from the list it names and its linked partner: the lists that offer (have,
- * sale) for the get side, and its want list for the give side.
- */
 export function postSides(rows: readonly { id: number; name: string; listType: ListType }[]) {
   const offers = rows.filter((row) => row.listType !== "want");
-  // the post's own list: the have list of a pair, else its only list
   const own = offers[0] ?? rows[0];
   return {
     offerIds: new Set(offers.map((row) => row.id)),
@@ -80,7 +71,6 @@ export function postSides(rows: readonly { id: number; name: string; listType: L
   };
 }
 
-/** The matches, swaps and sales alike, narrowed to those through one of `ids` when a post names them. */
 export function matchesThrough<M extends OfferMatch>(
   matches: readonly M[],
   ids: ReadonlySet<number> | undefined,
@@ -92,12 +82,6 @@ export function matchesThrough<M extends OfferMatch>(
 
 type FillMatch = OfferMatch & Pick<Match, "swapMyListIds" | "swapPartnerListIds">;
 
-/**
- * What Make offer fills, by the rule the row's chip follows. With a person the viewer can swap
- * with, opened from their row or from their half of the pair: the pair's swap matches both ways,
- * each cut to the pair's lists so copies come from those lists only. Otherwise the matches
- * through `post` (or all), on the side with more matches only, You get on a tie.
- */
 export function fillMatches<M extends FillMatch>(
   matched: {
     theyHaveIWant: readonly M[];
@@ -107,7 +91,6 @@ export function fillMatches<M extends FillMatch>(
   swapPair: MatchCounts["swapPair"],
   post?: { offerIds: ReadonlySet<number>; wantIds: ReadonlySet<number> },
 ): { get: M[]; give: M[] } {
-  // `post` names lists, so the pairing is checked by its lead; its matches are cut to its own row
   const best = swapPair ? bestPairing(matched) : null;
   if (swapPair && best && (!post || post.offerIds.has(best.theirLead))) {
     const mine = new Set(swapPair.myListIds);
@@ -128,21 +111,11 @@ export function fillMatches<M extends FillMatch>(
   return get.length >= give.length ? { get, give: [] } : { get: [], give };
 }
 
-/** One of the partner's entries on a list a match runs through. */
 export type PartnerEntry = ListEntryRef & {
   listId: number;
-  /** what a have list's entry asks, else null */
   ratio: number | null;
 };
 
-/**
- * Of the partner's items on `slug`, those a list in `listIds` offers, each carrying that list.
- * An item is matched to an entry by the rule sending uses (`matchEntry`), so an item read from a
- * list outside the match lands on the match's list that also offers it, and an any copy on a list
- * that hides serials lands on the entry naming one. An any copy lands only on an entry that lists
- * the collection as any copy: one over entries that name shown copies is dropped, so the match
- * adds one of those copies.
- */
 export function itemsOnLists(
   items: readonly CandidateItem[],
   entries: readonly PartnerEntry[],
@@ -169,21 +142,14 @@ export function itemsOnLists(
   });
 }
 
-/** One of the person's lists with near matches, as `personNear` reads it. */
 export type NearList = {
   listId: number;
   role: "have" | "want" | "sale";
   verb: NearVerb;
   slugs: readonly string[];
-  /** the viewer's lists behind each collection */
   index: ReadonlyMap<string, readonly number[]>;
 };
 
-/**
- * Near matches grouped by the side they go on and their verb: a want list's under You give, any
- * other's under You get. A collection already added there as a match is left out, and one near on
- * two of the person's lists is one entry carrying both.
- */
 export function nearGroups(
   nearLists: readonly NearList[],
   matched: { give: ReadonlySet<string>; get: ReadonlySet<string> },

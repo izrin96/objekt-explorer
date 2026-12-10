@@ -49,7 +49,6 @@ import type { SideDraft, StartBlock } from "./side-draft";
 import { StopFollowDialog } from "./stop-follow-dialog";
 import { useSideDialogs } from "./use-side-dialogs";
 
-/** thumbnails before "+N", which opens the rest in the side sheet; the Add objekts tile comes first */
 const SHOWN = 22;
 
 type SheetView =
@@ -57,7 +56,6 @@ type SheetView =
       view: "add";
       slug: string;
       name: string;
-      /** opened from All objekts, whose focused button leaves with it */
       focusTitle?: boolean;
     }
   | {
@@ -66,45 +64,29 @@ type SheetView =
       name: string;
       listRatio: number | null;
       withRatio: boolean;
-      /** the rule Edit rule opened; none for Add rule */
       rule?: Rule;
     }
   | { view: "rule-objekts"; slug: string; rule: Rule }
   | { view: "all"; slug: string; name: string; ratio: RatioSide | null };
 
-/** What a side with no list needs to make one at its first edit; the page owns the settings. */
 export type SideStart = {
-  /** why the side can't start yet, or null */
   block: (role: PreviewSide["role"]) => StartBlock | null;
-  /** `trade.startSide`'s input for the side, with the draft its list joins; `settings` replace the page's */
   input: (
     role: PreviewSide["role"],
     settings?: Partial<SideDraft>,
   ) => Parameters<ReturnType<typeof useStartSide>["mutate"]>[0];
-  /** the side now has this list */
   onStarted: (role: PreviewSide["role"], slug: string) => void;
 };
 
-/** Follow a list… and Stop following: the page owns the picks, so it applies them. */
 export type FollowState = {
-  /** what Follow a list… offers on a side; none hides it */
   choices: (role: PreviewSide["role"]) => FollowChoice[];
-  /** another post's title, by its anchor slug */
   titleOf: (anchor: string) => string;
-  /** the side follows this list, through the page's `change`, so an own side asks first */
   onFollow: (role: PreviewSide["role"], slug: string) => void;
-  /** Stop following, Start empty */
   onStartEmpty: (role: PreviewSide["role"]) => void;
 };
 
-/** The Want item "Open to other offers": page state the page sends with Post. */
 export type OfferRuleState = { open: boolean; onChange: (open: boolean) => void };
 
-/**
- * The post as Trade will show it, built from the picks: its tags, who it matches, and each side's
- * list with its objekts and, on a want side, its rules and the item "Open to other offers". Rules
- * and ratios save from here at once; the item is saved with Post.
- */
 export function ComposerPreview({
   request,
   lists,
@@ -113,7 +95,6 @@ export function ComposerPreview({
   offerRule,
   className,
 }: {
-  /** null until a kind is picked */
   request: PostInput | null;
   lists: PlanList[];
   start: SideStart;
@@ -123,17 +104,13 @@ export function ComposerPreview({
 }) {
   const id = useId();
   const queryClient = useQueryClient();
-  // one for the page: two first sides started together would each make a draft of their own
   const starter = useStartSide();
   const copy = useCopyInto();
-  // the view outlives a close, so the sheet keeps its content while it animates out
   const [sheet, setSheet] = useState<(SheetView & { session: number }) | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
-  // opened from code, not a trigger, so the sheet is told where focus goes back to
   const opener = useRef<HTMLElement | null>(null);
   const section = useRef<HTMLElement>(null);
   const bottom = sheet?.view === "add" || sheet?.view === "all";
-  // a remove inside All objekts can take "+N" or Select away, so focus falls to the side's Add tile
   const finalFocus = () => {
     if (opener.current?.isConnected) return opener.current;
     if (!sheet || (sheet.view !== "all" && sheet.view !== "add")) return null;
@@ -147,7 +124,6 @@ export function ComposerPreview({
     open: false,
   });
   const copyOpener = useRef<HTMLElement | null>(null);
-  // a side just started loses the button that opened the dialog, so focus falls to its Add tile
   const copyFinalFocus = () => {
     if (copyOpener.current?.isConnected) return copyOpener.current;
     return (
@@ -160,8 +136,6 @@ export function ComposerPreview({
     copyOpener.current = from;
     setCopyInto({ slug, open: true });
   };
-  // a side's first button, the Add tile first: what Follow and Stop following leave focus on when
-  // the button that opened them is gone with the side it sat in
   const sideFocus = (role: PreviewSide["role"]) => {
     const side = section.current?.querySelector<HTMLElement>(`[data-side="${role}"]`);
     return (
@@ -191,7 +165,6 @@ export function ComposerPreview({
     if (!stopping) return;
     const { role, slug: followed } = stopping;
     const close = () => setStopping((prev) => prev && { ...prev, open: false });
-    // the copy takes the followed list's own profile and settings, so it holds what the list does
     void queryClient.fetchQuery(listFindOptions(followed, true)).then(
       (stored) =>
         starter.mutate(
@@ -206,7 +179,6 @@ export function ComposerPreview({
               copy.mutate(
                 { slug, sourceSlug: followed },
                 {
-                  // a failed copy still leaves the side its own, empty list, never a stray draft
                   onSettled: () => {
                     start.onStarted(role, slug);
                     close();
@@ -235,7 +207,6 @@ export function ComposerPreview({
         alsoSwap: request.alsoSwap === true,
       }
     : null;
-  // a post-only list has no name of its own: its sheets and labels use the side's role
   const nameOf = (slug: string, role: PreviewSide["role"]) => {
     const list = lists.find((entry) => entry.slug === slug);
     return list?.postOnly ? LIST_TYPE_LABEL[role]() : (list?.name ?? slug);
@@ -261,7 +232,6 @@ export function ComposerPreview({
       </div>
       <div className="flex flex-col gap-1.5">
         {picks ? <TagBadges tags={previewTags(picks)} /> : null}
-        {/* mounted from the start and polite, so the match line reads out as the picks change it */}
         <p aria-live="polite" className="max-w-prose text-sm text-pretty">
           {picks ? joinSentences(matchLines(picks)) : null}
         </p>
@@ -362,7 +332,6 @@ export function ComposerPreview({
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
         <SheetPopup
           side={bottom ? "bottom" : "right"}
-          // a set height gives the picker's grid a bounded scroller; a phone takes all but the viewport's top gap
           className={
             bottom
               ? "h-[88dvh] max-sm:h-[calc(100dvh-(--spacing(12)))]"
@@ -431,10 +400,6 @@ function SideHeading({ role, children }: { role: PreviewSide["role"]; children?:
 
 type StartAction = "add" | "copy" | "rule";
 
-/**
- * A side with no list yet. Add objekts, Copy from a list… and Add rule each make the side's list
- * first (`trade.startSide`) and then open what a started side opens on it.
- */
 function UnstartedSide({
   side,
   start,
@@ -447,11 +412,9 @@ function UnstartedSide({
   side: PreviewSide;
   start: SideStart;
   starter: ReturnType<typeof useStartSide>;
-  /** on a want side: the item, which counts the side as no want list until it holds something */
   offerRule: OfferRuleState | null;
   onOpenSheet: (view: SheetView, from?: HTMLElement | null) => void;
   onCopyInto: (slug: string, from: HTMLElement | null) => void;
-  /** Follow a list…, null while the viewer has no list of the side's type */
   onFollow: ((from: HTMLElement) => void) | null;
 }) {
   const { role, ratio } = side;
@@ -569,28 +532,20 @@ function PickedSide({
   onStopFollow,
 }: {
   side: PreviewSide & { slug: string };
-  /** the list's name, or for a post-only list the side's role */
   name: string;
-  /** a post-only list is the post's own: no name, no Edit list */
   postOnly: boolean;
-  /** on a want side: the item "Open to other offers" */
   offerRule: OfferRuleState | null;
   onOpenSheet: (view: SheetView, from?: HTMLElement | null) => void;
   onCopyInto: (slug: string, from: HTMLElement | null) => void;
-  /** Follow a list…, here following another list or in place of the side's own */
   onFollow: ((from: HTMLElement) => void) | null;
-  /** on a followed side: Stop following */
   onStopFollow: (slug: string, name: string, from: HTMLElement) => void;
 }) {
   const hasShelf = useShelfLists().length > 0;
   const { slug, role, ratio } = side;
   const { data: stored } = useQuery(listFindOptions(slug, true));
-  // every artist: the preview shows the whole list, as the post does
   const entries = useQuery(listEntriesOptions(slug, []));
   const listRatio = stored?.ratio ?? null;
   const total = entries.data?.length ?? 0;
-  // a have or sale entry its owner can no longer trade is left out of the post (see the spec's
-  // "Only what is still owned"), so the preview says so rather than promise it
   const { data: unshown } = useQuery(unshownEntriesOptions(slug, role !== "want"));
   const unshownIds = new Set(unshown?.entryIds ?? []);
   const unshownCount = entries.data?.filter((entry) => unshownIds.has(entry.entryId)).length ?? 0;
@@ -601,7 +556,6 @@ function PickedSide({
   const editButton = useRef<HTMLButtonElement>(null);
   const addTile = useRef<HTMLButtonElement>(null);
   const { actions, dialogs } = useSideDialogs({ slug, stored, side: ratio, fallback: addTile });
-  // the same read as the side's rules, so a closed post's line knows whether Wants holds anything
   const rules = useQuery({ ...listRulesOptions(slug), enabled: offerRule !== null });
   const holds = total > 0 || (rules.data?.length ?? 0) > 0;
 

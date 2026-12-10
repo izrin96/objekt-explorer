@@ -30,7 +30,6 @@ function entryPointTx(op: Op) {
   };
 }
 
-/** The block as the processor hands it over: the transaction, and its log carrying it. */
 function operationBlock(op: Op, event = op.event) {
   const tx = entryPointTx(op);
   return {
@@ -41,7 +40,6 @@ function operationBlock(op: Op, event = op.event) {
   };
 }
 
-/** The same change sent by an admin wallet straight to the objekt contract. */
 function directTx(transactionIndex: number, height = TRANSFERABILITY_OP.block) {
   const [inner] = parseUserOperations(TRANSFERABILITY_OP.input, [TRANSFERABILITY_OP.event]);
   return {

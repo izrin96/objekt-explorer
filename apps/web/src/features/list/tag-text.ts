@@ -8,7 +8,6 @@ export const TAG_LABEL: Record<PostTag, { short: () => string; long: () => strin
   wts: { short: m.trade_tag_wts, long: m.trade_tag_wts_desc },
 };
 
-/** A tag in plain text, for a menu option: "WTT · Want to trade". */
 export function tagText(tag: PostTag) {
   return `${TAG_LABEL[tag].short()} · ${TAG_LABEL[tag].long()}`;
 }

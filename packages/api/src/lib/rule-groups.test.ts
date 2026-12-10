@@ -57,7 +57,6 @@ describe("rulePage", () => {
     collectionNo,
     member,
   });
-  // as the indexer returns them: by number and member only, seasons interleaved
   const covered = [
     m("b117-a", "Binary01", "117Z", "A"),
     m("a117-a", "Atom01", "117Z", "A"),

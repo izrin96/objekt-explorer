@@ -31,28 +31,18 @@ import { m } from "@/paraglide/messages";
 import { useClearSelectionOnNavigate, useSelection } from "@/stores/selection";
 
 export const Route = createFileRoute("/(container)/")({
-  // the homepage lists collections, which carry no token to link
   validateSearch: filterSearchSchema.extend(objektSearchSchema.omit({ id: true }).shape),
   loaderDeps: ({ search }) => ({ filtered: Object.keys(pickFilters(search)).length > 0 }),
-  // the first cards come with the document, so the grid paints them before its whole list is in;
-  // only the first document needs them, so a client navigation skips the request
   loader: async ({ deps, context: { queryClient } }) => {
     if (!import.meta.env.SSR || deps.filtered) return { lead: [] };
-    // awaited, not read from the cache: loaders run in parallel, and the root's read of the same
-    // query waits behind error tracking, so the cache is still empty here
     const artist = await queryClient
       .query({ ...orpc.config.getSelectedArtists.queryOptions(), staleTime: "static" })
       .catch(() => []);
-    // a head start, so a failed read costs it and never the page
     const { collections } = await client.collections
       .lead({ artist })
       .catch(() => ({ collections: [] }));
     return { lead: collections };
   },
-  // the grid's list starts downloading with the document rather than after hydration; the root
-  // loader has already read the artist scope the query will ask with. The first row's images
-  // start with it too, as the page's largest paint. Only the first document carries the list's
-  // link: on a client navigation the query has it cached, and a link added then still revalidates it
   head: ({ match, loaderData }) => {
     const artist = match.context.queryClient.getQueryData(
       orpc.config.getSelectedArtists.queryKey(),
@@ -89,7 +79,6 @@ function HomePage() {
   const reset = useResetFilters();
   const ids = useSelection((s) => s.ids);
   const toggle = useSelection((s) => s.toggle);
-  // the full list, so a link opens even a collection the filters hide
   const { active, serial, open, close, changeSerial } = useObjektLink<GridObjekt>(
     [objekts ?? []],
     objekts !== undefined,
@@ -126,7 +115,6 @@ function HomePage() {
       <MemberChips />
       <FilterBar facets={facets} groups={groups} />
 
-      {/* drawn while loading too, so the grid under it never moves when the count arrives */}
       <CountBar aside={user && (isPending || filtered.length > 0) && <SelectModeButton />}>
         {isPending ? (
           <span className="invisible" aria-hidden>

@@ -58,14 +58,11 @@ async function fetchArtistsFromCosmo() {
     return aIndex - bIndex;
   });
 
-  // a broken answer must not replace the last good list
   const missing = validArtists.filter(
     (name) => !artistMembers.some((a) => a.name === name && a.artistMembers.length > 0),
   );
   if (missing.length > 0) throw new Error(`Cosmo returned no members for ${missing.join(", ")}`);
 
-  // the worker's `artist-images` job mirrors what this list shows, so a new image keeps its
-  // Cosmo URL until the refresh after it is copied
   const mirrored = await redisFailOpen("artist images", () => redis.hgetall(ARTIST_IMAGES_KEY));
   return withMirroredImages(artistMembers, mirrored ?? {});
 }

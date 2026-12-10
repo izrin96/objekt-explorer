@@ -30,13 +30,11 @@ export function itemName(item: Pick<OfferItemView, "collectionSlug">, collection
   return collectionName(item.collectionSlug, collections[item.collectionSlug]);
 }
 
-/** "#1207", "~#1207" when estimated, as plain text */
 export function serialText(shown: ShownSerial) {
   if (shown.serial === null) return m.offer_serial_unnumbered();
   return `${shown.estimated ? "~" : ""}#${shown.serial}`;
 }
 
-/** "SeoYeon A204Z #537", "SeoYeon A204Z ~#537" when estimated, or "SeoYeon A204Z (any copy)" */
 export function itemLabel(
   item: Pick<OfferItemView, "collectionSlug" | "objektId" | "serial"> &
     Partial<Pick<OfferItemView, "serialEstimated">>,
@@ -52,7 +50,6 @@ export function topupAmount(topup: Pick<TopupView, "amount" | "currency">) {
   return formatCurrency(Number(topup.amount), topup.currency);
 }
 
-/** One line for both sides: "HyeRin A301Z + 1,000 KRW ⇄ SeoYeon A204Z". */
 export function offerSummary(
   offer: Pick<OfferView, "give" | "get" | "topup">,
   collections: Collections,
@@ -88,10 +85,6 @@ export function offerStatusText(
   }
 }
 
-/**
- * The collapsed offer line's status: an accepted offer that became a trade reads as the trade's
- * state, in the colours My trades gives it.
- */
 export function offerLine(
   offer: Pick<OfferView, "status" | "mine" | "cancelReason" | "tradeId" | "tradeStatus">,
 ) {
@@ -121,7 +114,6 @@ export function cancelReasonText(reason: OfferView["cancelReason"] | "party") {
       return m.offer_cancel_account_deleted();
     case "party":
       return m.offer_cancel_party();
-    // a block reads like any other cancel, so the blocked side can't tell
     case "blocked":
     case null:
       return null;
@@ -177,7 +169,6 @@ export function offerNotificationText(payload: OfferPayload, partner = payload.p
         ? m.notification_offer_cancelled_reason({ ...params, reason: why })
         : m.notification_offer_cancelled(params);
     }
-    // an event added after this tab loaded; a new one fails to compile until it is worded
     default:
       payload.event satisfies never;
       return m.notification_offer_updated(params);
@@ -190,7 +181,6 @@ export function expiresLabel(iso: string, now: number) {
 
 export function tradeNotificationText(payload: TradePayload, partner = payload.partner.name) {
   const params = { partner };
-  // always set on the wrong-copy events
   const copy = {
     sent: payload.copy ? serialText(payload.copy.sent) : "",
     asked: payload.copy ? serialText(payload.copy.asked) : "",
@@ -253,7 +243,6 @@ export function tradeNotificationText(payload: TradePayload, partner = payload.p
         : m.notification_trade_wrong_copy_due_soon({ ...params, ...copy });
     case "wrong_copy_auto_accepted":
       return m.notification_trade_wrong_copy_auto_accepted({ ...params, ...copy });
-    // an event added after this tab loaded; a new one fails to compile until it is worded
     default:
       payload.event satisfies never;
       return m.notification_trade_updated(params);
@@ -263,7 +252,6 @@ export function tradeNotificationText(payload: TradePayload, partner = payload.p
 const shortDates = new Map<string, Intl.DateTimeFormat>();
 const leftUnits = new Map<string, Intl.NumberFormat>();
 
-/** "Oct 22", in the viewer's zone, so it waits for the client. */
 export function shortDate(iso: string) {
   const locale = getLocale();
   return intlCached(
@@ -273,7 +261,6 @@ export function shortDate(iso: string) {
   ).format(new Date(iso));
 }
 
-/** "5 days" or "3 hours" until `iso`. */
 export function leftLabel(iso: string, now: number) {
   const { unit, value } = timeLeft(iso, now);
   const locale = getLocale();

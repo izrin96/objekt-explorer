@@ -13,10 +13,6 @@ import { RuleDialog } from "./rules/rule-dialog";
 import { useListOwned } from "./use-list-owned";
 import { useListTarget } from "./use-list-target";
 
-/**
- * `listEntries` is scoped to the selected artists, so with an artist left out
- * an empty result may be hiding entries rather than meaning there are none.
- */
 export function EmptyList() {
   const list = useListTarget();
   const isOwner = useListOwned();
@@ -73,7 +69,6 @@ export function EmptyList() {
     );
   }
 
-  // a bound list only takes objekts its profile owns, so point at that collection
   if (list.isProfileBind && list.profileAddress) {
     const profile = displayNickname(list.profileAddress, list.profile?.nickname);
     return (

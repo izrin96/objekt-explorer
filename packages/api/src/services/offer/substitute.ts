@@ -31,7 +31,6 @@ async function findSubstitute(substituteId: number, me: string) {
 
 type Found = Awaited<ReturnType<typeof findSubstitute>>;
 
-/** Under the trade's row lock, the lock the verifier settles under: see `substituteRefusal`. */
 async function lockOpen(tx: Tx, found: Found, substituteId: number) {
   const status = await lockTradeRow(tx, found.tradeId);
   const [state] = await tx

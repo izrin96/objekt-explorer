@@ -5,11 +5,9 @@ import { CosmoSessionError, cosmoShop, guard, parseBody } from "./shop";
 
 const ticketSchema = z.object({
   ticket: z.string().min(1),
-  // a timestamp string; checked here so a stored value always parses
   expireAt: z.string().refine((v) => !Number.isNaN(Date.parse(v))),
 });
 
-/** Asks Cosmo for a sign-in ticket with a reCAPTCHA token minted on the shop page. */
 export async function createLoginTicket(recaptchaToken: string) {
   const data = await guard(false, () =>
     cosmoShop("/bff/v3/users/login-by-qr/ticket", {
@@ -20,7 +18,6 @@ export async function createLoginTicket(recaptchaToken: string) {
   return parseBody(ticketSchema, data);
 }
 
-/** One status check of a ticket. Any status Cosmo adds later comes back as `unknown`. */
 export async function readLoginTicket(ticket: string) {
   const data = await guard(false, () =>
     cosmoShop("/bff/v3/users/login-by-qr/ticket", { query: { ticket } }),

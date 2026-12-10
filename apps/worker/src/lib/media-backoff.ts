@@ -1,13 +1,9 @@
-// Where the collection-media sync keeps its Cosmo backoff (Decision 10): in Valkey, so a restart,
-// which runs the job at once, does not reset it; in process memory when Valkey is unreachable.
-
 import { HOUR_MS } from "@repo/api/lib/time";
 
 import { within } from "./within";
 
 export type Backoff = { until: number; minutes: number };
 
-/** The stored value, or null when it is missing or not `{until, minutes}` numbers. */
 export function parseBackoff(raw: string | null): Backoff | null {
   if (!raw) return null;
   try {
@@ -28,13 +24,8 @@ export type BackoffKv = {
   del(key: string): Promise<unknown>;
 };
 
-// the record outlives `until` so the next failing run doubles it, but a long quiet spell resets it
 const KEEP_AFTER_UNTIL_MS = 6 * HOUR_MS;
 
-/**
- * The shared value wins while the store answers. A write the store missed stays in memory and is
- * pushed again on the next read, so an outage never drops a backoff the process knows about.
- */
 export function createBackoffStore(
   kv: BackoffKv,
   key: string,
@@ -65,9 +56,7 @@ export function createBackoffStore(
       }
       try {
         memory = parseBackoff(await within(kv.get(key), timeoutMs));
-      } catch {
-        // keep the in-process copy
-      }
+      } catch {}
       return memory;
     },
     async write(value: Backoff) {

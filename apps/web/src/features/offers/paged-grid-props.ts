@@ -7,7 +7,6 @@ function loadError(error: unknown, refetch: () => Promise<unknown>) {
   const refusal = offerRefusalOf(error);
   return {
     retry: () => void refetch(),
-    // a refusal outside the offer domain, such as the picker's rate limit, has its own text
     text: refusal
       ? (offerRefusalText(refusal, m.offer_refused_some()) ?? null)
       : isRefusalError(error)
@@ -16,7 +15,6 @@ function loadError(error: unknown, refetch: () => Promise<unknown>) {
   };
 }
 
-/** The loading, error and paging props the grid reads off an infinite candidates query. */
 export function pagedGridProps(
   query: {
     isPending: boolean;

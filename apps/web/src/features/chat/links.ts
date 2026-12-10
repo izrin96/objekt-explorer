@@ -2,14 +2,10 @@ export type TextPart =
   | { kind: "text"; text: string }
   | { kind: "link"; text: string; href: string };
 
-// The host is ASCII, so text typed straight after a bare domain is not part of it
-// ("https://a.com에서" links https://a.com). The path takes any non-space character, so a
-// human-readable link like https://namu.wiki/w/이달의_소녀 stays whole.
 const URL_RE = /\bhttps?:\/\/[\w\-.~:@!$&'()*+,;=%[\]]+(?:[/?#][^\s<>"]*)?/gi;
 const TRAILING = /[.,;:!?'*。、，．！？：；…]+$/u;
 const PAIRS: Record<string, string> = { ")": "(", "]": "[", "）": "（", "」": "「", "』": "『" };
 
-/** Sentence punctuation after a link stays text, and so does a closing bracket it never opened. */
 function trimLink(raw: string) {
   let url = raw;
   for (;;) {
@@ -38,7 +34,6 @@ function parses(url: string) {
   }
 }
 
-/** Splits a message into text and http(s) links; any other scheme stays text. */
 export function splitLinks(text: string): TextPart[] {
   const parts: TextPart[] = [];
   let last = 0;

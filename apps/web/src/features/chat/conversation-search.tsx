@@ -11,14 +11,12 @@ import { m } from "@/paraglide/messages";
 
 import { conversationsOptions } from "./queries";
 
-/** The field holds its own text and writes `q` to the URL on a debounce; the server filters. */
 export function ConversationSearch({ box, q }: { box: ChatBox; q: string | undefined }) {
   const navigate = useNavigate();
   const [draft, setDraft] = useState(q ?? "");
   const [seen, setSeen] = useState(q);
   const [sent, setSent] = useState(q);
 
-  // a Clear elsewhere or a pasted link changes `q` under the field; our own commits do not
   if (q !== seen) {
     setSeen(q);
     if (q !== sent) {
@@ -30,15 +28,11 @@ export function ConversationSearch({ box, q }: { box: ChatBox; q: string | undef
   const commit = useDebouncedCallback((value: string) => {
     const next = value.trim() || undefined;
     setSent(next);
-    // "." is the current route, so a thread open beside the list stays open
     void navigate({ to: ".", search: (prev) => ({ ...prev, q: next }), replace: true });
   }, 250);
 
   const input = useRef<HTMLInputElement>(null);
   const [focused, setFocused] = useState(false);
-  // the list is already loading this query; an empty Requests or Archived box has nothing to
-  // search, but the field stays while it is in use, so clearing a search never drops focus. The
-  // Inbox always keeps the field, and its chip would make this a second, unfiltered list
   const { data, isSuccess, isPlaceholderData } = useInfiniteQuery({
     ...conversationsOptions(box, q),
     enabled: box !== "inbox",

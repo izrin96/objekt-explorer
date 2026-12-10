@@ -42,11 +42,6 @@ const LOCALE_LABEL: Record<Locale, () => string> = {
   ja: m.common_settings_language_ja,
 };
 
-/**
- * Appearance, language and the artist scope. The scope also lives in the
- * avatar menu, but a signed-out visitor has no avatar menu, so this dialog is
- * the one surface that always reaches it.
- */
 export function SettingsDialog({
   open,
   onOpenChange,
@@ -59,8 +54,6 @@ export function SettingsDialog({
   const hideLabel = useSettings((s) => s.hideLabel);
   const set = useSettings((s) => s.set);
   const locale = getLocale();
-  // a signed-out visitor has no avatar menu, so this dialog is also where
-  // About is reached from
   const [aboutOpen, setAboutOpen] = useState(false);
 
   return (
@@ -101,8 +94,6 @@ export function SettingsDialog({
               </span>
               <Select
                 value={locale}
-                // sets the cookie and reloads, so the server re-renders in the
-                // new language rather than only the strings already mounted
                 onValueChange={(v: Locale | null) => v !== null && void setLocale(v)}
               >
                 <SelectTrigger id="settings-language">
@@ -153,12 +144,10 @@ export function SettingsDialog({
   );
 }
 
-/** Its own component so the rates query only runs while the dialog is mounted. */
 function CurrencySetting() {
   const preferred = useSettings((s) => s.currency);
   const set = useSettings((s) => s.set);
   const { codes } = useCurrency();
-  // the stored code stays selectable before the rates answer
   const options = codes.includes(preferred) ? codes : [...codes, preferred].toSorted();
 
   return (

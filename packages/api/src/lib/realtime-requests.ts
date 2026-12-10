@@ -10,7 +10,6 @@ import {
 } from "../schemas/realtime";
 import { unique } from "./unique";
 
-/** One call to Centrifugo's HTTP API: the path under its base URL and the JSON body. */
 export type ApiRequest = { path: string; body: unknown };
 
 type UserEvent = { userId: string; event: RealtimeEvent };
@@ -31,14 +30,11 @@ export function publishRequest(userId: string, event: RealtimeEvent): ApiRequest
       channel: userChannel(userId),
       data: event,
       idempotency_key: crypto.randomUUID(),
-      // the user history holds 100 events for 5 minutes; typing would push out the events a
-      // reconnecting tab recovers, and a missed ping is worth nothing
       ...(event.type === "chat_typing" ? { skip_history: true } : {}),
     },
   };
 }
 
-/** One event to many users; each channel keeps its own history. */
 export function broadcastRequest(userIds: string[], event: RealtimeEvent): ApiRequest {
   return {
     path: "/api/broadcast",
@@ -50,7 +46,6 @@ export function broadcastRequest(userIds: string[], event: RealtimeEvent): ApiRe
   };
 }
 
-/** Events that differ per user, sent in one call and applied in order. */
 export function batchRequest(items: UserEvent[]): ApiRequest {
   const id = crypto.randomUUID();
   return {
@@ -63,7 +58,6 @@ export function batchRequest(items: UserEvent[]): ApiRequest {
   };
 }
 
-/** One publication per row, so the channel's history of 50 is the last 50 rows. */
 export function activityRequest(items: ActivityItem[]): ApiRequest {
   const id = crypto.randomUUID();
   return {
@@ -84,7 +78,6 @@ export function disconnectRequest(userId: string): ApiRequest {
   };
 }
 
-/** Reconnects every connection of the user with a fresh token, ending only revoked sessions. */
 export function renewTokensRequest(userId: string): ApiRequest {
   return {
     path: "/api/disconnect",

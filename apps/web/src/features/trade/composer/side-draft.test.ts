@@ -105,7 +105,6 @@ describe("withSlugOf", () => {
   test("only followed sides give Edit post's anchor when it is post-only, else none", () => {
     const withAnchor = [...lists, { slug: "anchor", postOnly: true }];
     expect(withSlugOf(picks({ have: "spares" }), withAnchor, "anchor")).toBe("anchor");
-    // an all-followed post's anchor is a shelf list, which must never group a draft
     expect(withSlugOf(picks({ have: "spares" }), lists, "spares")).toBeUndefined();
     expect(withSlugOf(picks({ have: "spares" }), lists, "unknown")).toBeUndefined();
     expect(withSlugOf(picks({ have: "spares" }), lists, null)).toBeUndefined();

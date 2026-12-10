@@ -1,7 +1,5 @@
 import { LOADER_READ_STALE_MS, orpc } from "@/lib/orpc";
 
-// a tab still refetches on focus after the loader's read, and a staff action invalidates what it
-// changed
 export const queueOptions = () =>
   orpc.moderation.queue.queryOptions({ staleTime: LOADER_READ_STALE_MS });
 

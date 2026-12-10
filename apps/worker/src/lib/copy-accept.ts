@@ -4,7 +4,6 @@ import type { ShownSerial } from "@repo/api/schemas/offer";
 
 type Name = (userId: string) => { userId: string; name: string };
 
-/** The copy `pick` chooses on each leg, in `legIds` order; a leg with no copies or no pick adds none. */
 export function pickCopies<C>(
   legIds: number[],
   copiesOf: ReadonlyMap<number, C[]>,
@@ -16,10 +15,6 @@ export function pickCopies<C>(
   });
 }
 
-/**
- * `finishSettle`'s `applied` and `counts` for these legs after the accepts: an accepted leg is
- * verified, the rest pending. `progress` is the trade's before the accepts.
- */
 export function pickedResult(
   legIds: number[],
   results: ReadonlyMap<number, LegResult>,
@@ -37,7 +32,6 @@ export function pickedResult(
   };
 }
 
-/** The asked-for objekt of every leg ("" for any copy), and the trade's verified count and size. */
 export function legProgress(
   rows: { id: number; verifiedAt: string | null; objektId: string | null }[],
 ) {
@@ -50,10 +44,6 @@ export function legProgress(
   };
 }
 
-/**
- * The `wrong_copy_auto_accepted` note each party gets for each accepted copy, showing the trade's
- * progress after these accepts.
- */
 export function autoAcceptNotes(
   settled: SettledTrade,
   accepted: { legId: number; objektId: string }[],

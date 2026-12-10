@@ -45,7 +45,6 @@ export function refusalOf(error: unknown) {
 export function refusalText(refusal: { reason: ChatRefusal; retryAt: string | null }) {
   const now = Date.now();
   const at = refusal.retryAt ? new Date(refusal.retryAt).getTime() : now;
-  // the message limit resets within the minute, which `relativeTime` would call "now"
   const seconds = Math.ceil((at - now) / 1000);
   const locale = getLocale();
   const wait =
@@ -82,10 +81,6 @@ export function refusalText(refusal: { reason: ChatRefusal; retryAt: string | nu
 
 const wholeFormats = new Map<string, Intl.NumberFormat>();
 
-/**
- * A post's price range in its own currency. Cents are dropped only when both ends are whole, so
- * the two format alike.
- */
 export function formatPostPrices(min: number, max: number, code: string) {
   const exact = { min: formatCurrency(min, code), max: formatCurrency(max, code) };
   if (!Number.isInteger(min) || !Number.isInteger(max)) return exact;

@@ -20,7 +20,6 @@ import { ONLINE_TYPE_LABEL } from "./labels";
 import { MultiSelect } from "./multi-select";
 import { SingleSelect } from "./single-select";
 
-/** every facet control takes the same props, so the table below can drive both surfaces */
 type FacetControlProps = {
   label: string;
   options: readonly string[];
@@ -31,10 +30,8 @@ type FacetControlProps = {
   className?: string;
 };
 
-/** `all` is the absence of a value, spelled as one the select can hold */
 const ALL = "all";
 
-/** A one-of-N facet in the multi-value shape the table drives: none, or several from an old link, reads as All. */
 function SingleFacet({
   label,
   options,
@@ -61,18 +58,11 @@ function SingleFacet({
 type FacetDef = {
   label: () => string;
   options: (facets: Facets) => readonly string[];
-  /** Member only: the dropdown groups by artist when several are in scope */
   grouped?: boolean;
-  /** what an option reads as, when not its value; `artistTitle` names an artist id */
   optionLabel?: (option: string, artistTitle: (id: string) => string) => string;
   Control: ComponentType<FacetControlProps>;
 };
 
-/**
- * The single source of truth for the facet row, keyed by `FACET_KEYS`. Every surface renders from
- * this table twice — inline on `md+` and stacked in the mobile Filters sheet —
- * so a facet added here shows up in both places and on every page.
- */
 const FACETS: Record<FacetKey, FacetDef> = {
   artist: {
     label: m.filter_artist,
@@ -125,7 +115,6 @@ type FacetControlsProps = {
   groups?: readonly MemberGroup[];
   values: FacetValues;
   onChange: (patch: FacetPatch) => void;
-  /** no Filters sheet to fold into, as in a picker: every facet stays below `md` */
   noSheet?: boolean;
 };
 
@@ -139,7 +128,6 @@ export function FacetControls({
 }: FacetControlsProps) {
   const { getArtist } = useCosmoArtist();
   const artistTitle = (id: string) => getArtist(id)?.title ?? id;
-  // picked artists narrow Member to their members
   const memberGroups = groups && groupsOf(groups, values.artist);
   const scoped = memberGroups
     ? { ...facets, members: memberGroups.flatMap((group) => group.members) }

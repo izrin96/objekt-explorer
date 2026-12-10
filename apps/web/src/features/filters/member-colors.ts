@@ -2,13 +2,7 @@ import { useCallback } from "react";
 
 import { useCosmoArtist } from "@/features/artist/use-cosmo-artist";
 
-/**
- * Every member's Cosmo colour (`primaryColorHex`), pinned as the fallback for
- * a member the artist payload does not carry — a unit or an event in the
- * member column has no entry there.
- */
 const MEMBER_COLORS: Record<string, string> = {
-  // tripleS
   SeoYeon: "#22AEFF",
   HyeRin: "#9200FF",
   JiWoo: "#FFF800",
@@ -33,13 +27,11 @@ const MEMBER_COLORS: Record<string, string> = {
   Sullin: "#7BBA8D",
   SeoAh: "#CFF3FF",
   JiYeon: "#FFAB62",
-  // ARTMS
   HeeJin: "#ED0090",
   HaSeul: "#00A652",
   KimLip: "#EF1841",
   JinSoul: "#1724A7",
   Choerry: "#B510B5",
-  // idntt
   DoHun: "#FF3600",
   HeeJu: "#7DD0F4",
   MinGyeol: "#C4624E",
@@ -63,20 +55,11 @@ const MEMBER_COLORS: Record<string, string> = {
   EunSung: "#749AB7",
 };
 
-/**
- * Dots and swatches only — these are Cosmo's own brand colours and several
- * (YuBin, SeoAh, JiWoo) are far too light to carry text on either theme. Every
- * render site pairs the swatch with `ring-1 ring-foreground/15`, because a
- * near-white dot has no edge of its own on the light theme.
- */
 export function useMemberColor(): (name: string) => string {
   const { getMember } = useCosmoArtist();
 
   return useCallback(
-    (name: string) =>
-      // `currentColor` inherits the chip's own ink, so an unknown name reads as
-      // a neutral rather than as a grey that looks like a real member colour
-      getMember(name)?.primaryColorHex ?? MEMBER_COLORS[name] ?? "currentColor",
+    (name: string) => getMember(name)?.primaryColorHex ?? MEMBER_COLORS[name] ?? "currentColor",
     [getMember],
   );
 }

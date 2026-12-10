@@ -4,7 +4,6 @@ const ADDRESS_WORD = /^0{24}[0-9a-f]{40}$/;
 
 const word = (value: bigint | number) => value.toString(16).padStart(64, "0");
 
-/** Calldata for Multicall3 `aggregate3`, one `ownerOf(tokenId)` per token, each allowed to fail. */
 export function encodeOwnerOf(target: string, tokenIds: readonly string[]) {
   const address = word(BigInt(target));
   // each Call3 is 6 words: target, allowFailure, bytes offset, length, then 36 bytes padded to 2 words
@@ -17,10 +16,6 @@ export function encodeOwnerOf(target: string, tokenIds: readonly string[]) {
   return `${AGGREGATE3}${word(32)}${word(tokenIds.length)}${offsets.join("")}${calls.join("")}`;
 }
 
-/**
- * Each entry of an `aggregate3` return as the token's lowercased owner, or `null` when the call
- * failed (a token that does not exist reverts) or returned anything but one address word.
- */
 export function decodeOwnerOf(result: string, count: number): (string | null)[] {
   const hex = (result.startsWith("0x") ? result.slice(2) : result).toLowerCase();
   const readWord = (byte: number) => {

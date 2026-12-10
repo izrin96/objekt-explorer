@@ -26,7 +26,6 @@ import {
 import { activeSanctionWhere } from "./safety";
 import { bumpSafetyVersions } from "./safety-cache";
 
-// a mute shows in an open thread only from the conversation state its refetch returns
 const MOD_NOTIFY = { type: "notifications_changed", threads: true } as const;
 
 export async function applyModAction(me: string, isAdmin: boolean, input: ActInput) {
@@ -99,7 +98,6 @@ export async function applyModAction(me: string, isAdmin: boolean, input: ActInp
           reason: input.reason,
           endsAt: end?.toISOString() ?? null,
         } satisfies SanctionPayload,
-        // its own group, so a notice is never merged with another
         groupKey: `sanction:${sanctionId}`,
       });
     }
@@ -113,7 +111,6 @@ export async function applyModAction(me: string, isAdmin: boolean, input: ActInp
   if (input.action === "trade_block" || input.action === "ban") {
     await bumpSafetyVersions([input.userId]);
   }
-  // last among the post-commit steps, and never throws: a failed sign-out skips nothing
   if (revoked.length > 0) void signOutSealed(revoked);
   if (input.action === "ban") await disconnectUser(input.userId);
   else if (input.action !== "dismiss") await publishNotify(input.userId, MOD_NOTIFY);
@@ -127,13 +124,11 @@ export async function revokeSanction(me: string, isAdmin: boolean, input: Revoke
     .from(userSanction)
     .where(and(eq(userSanction.id, input.sanctionId), activeSanctionWhere));
   if (!sanction) refuseModeration("not_active");
-  // a sanction from before the viewer was staff is still theirs to live with
   if (sanction.userId === me) refuseModeration("self");
   const target = await findAccount(sanction.userId);
   if (staffTargetRefused(target.role, isAdmin, "revoke")) refuseModeration("staff_target");
 
   await db.transaction(async (tx) => {
-    // a second staff revoke waits on the row, then finds it already revoked
     const [revoked] = await tx
       .update(userSanction)
       .set({ revokedAt: sql`now()`, revokedBy: me })
@@ -150,7 +145,6 @@ export async function revokeSanction(me: string, isAdmin: boolean, input: Revoke
           reason: sanction.reason,
           endsAt: null,
         } satisfies SanctionPayload,
-        // not the sanction's own key: the unread-group index would refuse it while that is unread
         groupKey: `sanction-lifted:${sanction.id}`,
       });
     }
@@ -165,7 +159,6 @@ export async function revokeSanction(me: string, isAdmin: boolean, input: Revoke
   if (sanction.type === "trade_block" || sanction.type === "ban") {
     await bumpSafetyVersions([sanction.userId]);
   }
-  // an open tab drops the mute notice, or shows its trade lists again
   await publishNotify(sanction.userId, MOD_NOTIFY);
 }
 

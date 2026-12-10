@@ -6,7 +6,6 @@ import { m } from "@/paraglide/messages";
 
 import { listEntriesPreload } from "./queries";
 
-/** The `head` of both list-detail routes: the title, and the entries' preload link. */
 export function listDetailHead({
   loaderData,
   match,

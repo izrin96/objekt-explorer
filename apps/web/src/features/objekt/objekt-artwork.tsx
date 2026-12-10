@@ -7,12 +7,10 @@ type ObjektArtworkProps = {
   objekt: ValidObjekt;
   image?: "thumbnail" | "front";
   hideSerial?: boolean;
-  /** load eagerly — the first rows are above the fold */
   priority?: boolean;
   fetchPriority?: "high";
 };
 
-/** The image and its band, filling a positioned photocard frame the caller draws. */
 export function ObjektArtwork({
   objekt,
   image = "thumbnail",

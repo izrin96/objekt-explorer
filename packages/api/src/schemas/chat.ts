@@ -113,7 +113,6 @@ const storedPostCardSchema = z.object({
 });
 export type StoredPostCard = z.infer<typeof storedPostCardSchema>;
 
-/** What `message.card` can hold. */
 export const storedCardSchema = z.discriminatedUnion("kind", [
   storedPostCardSchema,
   storedObjektCardSchema,
@@ -122,7 +121,6 @@ export type StoredCard = z.infer<typeof storedCardSchema>;
 
 export const isPostCard = (card: StoredCard): card is StoredPostCard => card.kind === "post";
 
-/** A stored card as its two kinds. */
 export function cardKinds(card: StoredCard | null) {
   if (card === null) return { objekt: null, post: null };
   return isPostCard(card) ? { objekt: null, post: card } : { objekt: card, post: null };
@@ -296,20 +294,17 @@ const postTagSchema = z.enum(POST_TYPES).exclude(["all"]);
 export const postCardViewSchema = z.object({
   kind: z.literal("post"),
   listId: z.number(),
-  // defaulted, so a view from the previous build (an event, or after a rollback) still parses
   /** the row of the post shown; null when `post` is */
   postId: z.number().nullable().default(null),
   post: z
     .object({
-      /** the owner's running post number, shown as `#P-001`; defaulted like `handle`, so a view from the previous build parses */
+      /** the owner's running post number, shown as `#P-001` */
       number: z.number().int().nullable().default(null),
-      /** the owner's name for the post; defaulted like `number` */
       name: z.string().nullable().default(null),
       /** the one tag that picks the suggested opening message */
       tag: postTagSchema,
       /** every tag the post lists under on Browse, as its badges */
       tags: postTagSchema.array(),
-      // defaulted, so a `chat_message` event from the previous build still parses
       owner: z.object({
         userId: z.string(),
         name: z.string(),
@@ -383,7 +378,6 @@ export function replyQuote(id: number, source: QuoteSource): ReplyQuote {
   const gone = { id, mine: null, excerpt: null, card: null, state: "unavailable" } as const;
   if (source === null) return gone;
   if (source.unsent) return { id, mine: source.mine, excerpt: null, card: null, state: "unsent" };
-  // a line of only blank-rendering characters would quote as nothing
   const lines = (source.body ?? "")
     .split(/\r?\n/)
     .map((line) => line.trim())
@@ -426,7 +420,7 @@ export const chatMessageSchema = z.object({
   /** the message this one answers; the default parses events from before replies */
   replyTo: replyQuoteSchema.nullable().default(null),
 });
-/** `offer` is set on an offer message, and null on others; it lives in `./offer`, which imports this file. */
+/** `offer` is set on an offer message, and null on others */
 export type ChatMessage = z.infer<typeof chatMessageSchema> & { offer?: OfferView | null };
 
 /** What an unsent message keeps in chat: its place, side and time, never its text or card. */
@@ -468,10 +462,6 @@ export const conversationRowSchema = z.object({
   muted: muteStateSchema,
   /** the partner's messages since the viewer last read, capped at `UNREAD_COUNT_CAP`; 0 in Requests */
   unreadCount: z.number().default(0),
-  /**
-   * defaults keep an event published by the previous build parsing; `catch` keeps a deal state
-   * from a newer build from failing the whole event, which a tab would otherwise drop
-   */
   deal: dealSchema.nullable().default(null).catch(null),
 });
 export type ConversationRow = z.infer<typeof conversationRowSchema>;

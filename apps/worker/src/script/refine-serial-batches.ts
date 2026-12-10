@@ -1,14 +1,4 @@
 /**
- * Apply the 100-token block rules (refineBatches) to the serial_batches already
- * stored for every offline collection, and recompute post-cutoff serials.
- *
- * The cron only refines ranges it (re)discovers, so stored ranges and the
- * serials written from them are fixed here once.
- *
- * Also measures the rules on ground truth: for each anchored collection it
- * hides every v1 anchor, chains serials from the stored and from the refined
- * ranges, and compares both with the real v1 serials.
- *
  * Dry run by default. APPLY=1 writes the refined ranges and serials.
  *
  * Confirmed serials (cosmo_objekt) join the manual anchors only when this
@@ -107,7 +97,6 @@ async function processOne(t: (typeof targets)[number]) {
 
   const manual = t.anchors ?? [];
   const own = confirmed.get(t.slug);
-  // no shared drop-fit memo: this run writes ranges as it goes, which can change a drop's fit
   const grids = await fitRanges(
     t.id,
     t.season,

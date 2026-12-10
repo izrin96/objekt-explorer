@@ -13,7 +13,6 @@ export const Route = createFileRoute("/@{$nickname}/list")({
     const profile = await loadProfile(match);
     await Promise.all([
       queryClient.query({ ...profileListsOptions(profile.address), staleTime: "static" }),
-      // a failed preview read leaves the rows to fetch it again, not the page to fail
       queryClient
         .query({ ...profilePreviewsOptions(profile.address), staleTime: "static" })
         .catch(noop),

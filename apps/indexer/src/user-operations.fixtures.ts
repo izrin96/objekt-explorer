@@ -1,7 +1,3 @@
-// Real Cosmo user operations on Base, read from the public RPC on 2026-12-08: each
-// transaction's input and its UserOperationEvent log, unchanged
-
-/** batchUpdateObjektTransferability(8 tokens, false) on the objekt contract: block 67520194, transaction 15 */
 export const TRANSFERABILITY_OP = {
   hash: "0x5ac1d0066b2440dda5c020adaf3e10679b18ea538d108917c7b887515f4f5c99",
   block: 67520194,
@@ -57,7 +53,6 @@ export const TRANSFERABILITY_OP = {
   },
 };
 
-/** gravity reveal of poll 302, token 2: block 67534635, transaction 14 */
 export const REVEAL_OP = {
   hash: "0x12d0f4073b9cc09ebcdfbcdd8c9a90423b0b75e92a8f8f80a99070824e8349ed",
   block: 67534635,
@@ -114,7 +109,6 @@ export const REVEAL_OP = {
   },
 };
 
-/** a mint through Cosmo's minting contract 0xd1bd…a928 (another contract): block 67450079, transaction 20 */
 export const MINT_OP = {
   hash: "0x4259a2b4d144f2822e129b7a26596c5888e8d5367c5886f71637f4f4c84c07df",
   block: 67450079,

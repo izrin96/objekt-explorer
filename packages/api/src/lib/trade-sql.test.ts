@@ -23,7 +23,6 @@ import {
 } from "./trade-sql";
 
 const render = (q: SQL) => new PgDialect().sqlToQuery(q);
-// Whitespace is formatting, not meaning: collapse it so the pinned text stays on one line.
 const flat = (q: SQL) => render(q).sql.replace(/\s+/g, " ");
 
 describe("offersSwaps and offersSwapsSql", () => {
@@ -79,7 +78,6 @@ describe("tagsOf and TAG_WHERE", () => {
     partner_match_sale: f.match_sale,
   });
 
-  // A paired have or sale row reads its want side from the partner's flags, as postsCte does.
   const sidesOf = (row: Row): Parameters<typeof tagsOf>[0] => {
     const flags = (have: boolean | undefined, sale: boolean | undefined) => ({
       matchHave: have ?? true,
@@ -159,12 +157,10 @@ describe("onTradeRowsSql, sideOnTradeSql and personBumpSql", () => {
 
 describe("sideStateSql, listTradeStateSql and listPostSql", () => {
   const onSide = "CASE WHEN r.lead_list_id = l.id THEN r.lead_on_trade ELSE r.want_on_trade END";
-  // the rows in which `l` has a side on Trade
   const sides =
     "FROM trade_post st WHERE (st.lead_list_id = l.id AND st.lead_on_trade) OR (st.want_list_id = l.id AND st.want_on_trade)";
 
   test("sideStateOf takes from the row exactly what sideStateSql's CASE does", () => {
-    // per list type and side state: whether each flag comes from the row
     const rows = [
       ["want", true, { matchHave: true, matchSale: true, takesSwaps: false }],
       ["want", false, { matchHave: false, matchSale: false, takesSwaps: false }],

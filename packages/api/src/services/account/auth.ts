@@ -20,19 +20,11 @@ import { betterAuthLocale } from "./auth-locale";
 import { deleteRefusal, refusalError } from "./delete";
 import { sendDeleteAccountVerification, sendResetPassword, sendVerificationEmail } from "./mail";
 
-// loaded on use, as it reaches back to this module through the socket publisher
 const anonymize = async (userId: string, self: boolean) => {
   const { anonymizeUser } = await import("./anonymize");
   await anonymizeUser(userId, { self });
 };
 
-/**
- * Sign-up takes any email without proving it, so a password account whose email is unverified
- * may belong to someone squatting on the address: a login linked to it would outlive the real
- * owner's password reset. Such an account links nothing until its email is verified. An account
- * made by a social sign-in has no password and links freely, as Discord's placeholder email can
- * never be verified.
- */
 async function refuseUnverifiedLink(ctx: Parameters<typeof getSessionFromCtx>[0]) {
   const session = await getSessionFromCtx(ctx);
   if (!session || session.user.emailVerified) return;
@@ -110,7 +102,6 @@ export const auth = betterAuth({
     customStorage: { consume: consumeAuthLimit },
   },
   baseURL: serverEnv.SITE_URL,
-  // a phone on the LAN reaches the dev server by IP, which is not the baseURL origin
   trustedOrigins:
     process.env.NODE_ENV === "production"
       ? []
@@ -199,13 +190,11 @@ export const auth = betterAuth({
       if (!session) return;
       const refusal = await deleteRefusal(session.user.id);
       if (refusal) {
-        // the link is opened in a browser: back to the account page, not a JSON error
         if (ctx.path === "/delete-user/callback") {
           throw ctx.redirect(`/account/danger?refused=${refusal}`);
         }
         throw refusalError(refusal);
       }
-      // with a token it is Delete now, which needs no email
       const body = ctx.body as { token?: string } | undefined;
       if (ctx.path === "/delete-user" && !body?.token && !hasDeliverableEmail(session.user.email)) {
         throw refusalError("email_undeliverable");
@@ -252,7 +241,6 @@ export const auth = betterAuth({
     account: {
       create: {
         after: async (account) => {
-          // custom db hook to store social provider username when linking
           if (account.providerId === "credential") return;
 
           const authContext = await auth.$context;
@@ -262,8 +250,6 @@ export const auth = betterAuth({
             accessToken: account.accessToken ?? undefined,
           });
 
-          // only the first social link turns showSocial on, so a later link
-          // does not undo a user's choice to hide it
           const [other] = await db
             .select({ id: authSchema.account.id })
             .from(authSchema.account)
@@ -286,8 +272,6 @@ export const auth = betterAuth({
         },
       },
       update: {
-        // Refresh re-links an already linked provider, which only stores fresh
-        // tokens; sign-ins and token refreshes carry no `link` and are skipped
         after: async (account) => {
           const state = await getOAuthState();
           if (!state?.link) return;

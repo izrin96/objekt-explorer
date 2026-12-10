@@ -67,7 +67,6 @@ const EMPTY = {
   },
 } as const;
 
-/** The same contents in the bell's popover and, below `sm`, its full-height sheet. */
 export function NotificationPanel({
   unread,
   onNavigate,
@@ -81,7 +80,6 @@ export function NotificationPanel({
   const [kind, setKind] = useState<NotificationKind>("all");
   const query = useInfiniteQuery(notificationsOptions(kind));
   const { data: prefs } = useQuery(notificationPrefsOptions());
-  // rows read from their fetch, so ones that arrive while the panel is open aren't in the future
   const now = query.dataUpdatedAt;
 
   const refetch = () =>
@@ -92,7 +90,6 @@ export function NotificationPanel({
   );
   const markRead = useMutation(orpc.notifications.markRead.mutationOptions({ onSettled: refetch }));
   const selectedTab = useRef<HTMLButtonElement>(null);
-  // the button disables itself while it works and once nothing is unread, which drops focus
   const markAll = () => markAllRead.mutate({}, { onSettled: () => selectedTab.current?.focus() });
 
   const items = (query.data?.pages.flatMap((page) => page.items) ?? []).filter(renderable);
@@ -105,7 +102,6 @@ export function NotificationPanel({
   const sections = Map.groupBy(items, (item) => sectionOf(item, tradeNotes, now));
   const sheet = variant === "sheet";
 
-  // a moderator notice leads nowhere, so opening it only marks it read, unless it names a profile
   const openRow = (item: Notification) => {
     if (item.readAt === null) markRead.mutate({ ids: [item.id] });
     if (item.type !== "sanction" || item.payload.profile) onNavigate();
@@ -199,7 +195,6 @@ export function NotificationPanel({
           tabIndex={-1}
           className="flex min-h-0 flex-1 flex-col"
         >
-          {/* the bottom edge only: a fade at the top would fade the pinned section heading */}
           <FadeScrollArea fade="bottom" className="flex-1">
             {query.isPending ? (
               <NotificationSkeleton />
@@ -290,7 +285,6 @@ export function NotificationPanel({
   );
 }
 
-/** A dimmed row of the kind a tab would list, drawn as shapes so it reads as an example. */
 function ExampleRow({ framed }: { framed: boolean }) {
   return (
     <div

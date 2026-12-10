@@ -25,7 +25,6 @@ import { refuseChat } from "./refuse";
 
 type CardContext = { senderId: string; partnerId: string };
 
-/** The list a card names, for `firstListed`. */
 type CardList = { ownerId: string; listType: ListType } | null;
 
 export type ResolvedCard = { list: CardList } & (
@@ -40,11 +39,6 @@ export async function resolveCard(input: CardInput, context: CardContext): Promi
     : { kind: "objekt", input, ...(await resolveObjektCard(input, context)) };
 }
 
-/**
- * A post is a list shown on Trade that the partner owns, and with `postId`, a row holding that list
- * with the list's side on Trade; a match is the server's, never the client's. Without `postId` (a
- * tab from before it) the card names its list alone.
- */
 async function resolvePostCard(
   input: PostCardInput,
   { senderId, partnerId }: CardContext,
@@ -82,11 +76,6 @@ async function resolvePostCard(
   };
 }
 
-/**
- * The overlap by the person sheet's rules and order: the owner's collections on the sender's
- * wants, then the sender's on the owner's, with the counts and the first three of each. Null
- * when there is none either way.
- */
 async function savedMatch(senderId: string, ownerId: string): Promise<StoredMatch | null> {
   const partner = await personMatch(senderId, ownerId);
   if (!partner) return null;
@@ -101,11 +90,6 @@ async function savedMatch(senderId: string, ownerId: string): Promise<StoredMatc
     : { ownerHas, senderHas, canSwap: mutualOf(partner.counts) > 0 };
 }
 
-/**
- * An objekt only of the card's collection, and a list by `cardListAllowed`. A list must hold
- * the collection (and the objekt, unless it lists any copy), and a named objekt must be held by
- * the sender or the partner (`cardAllowed`).
- */
 async function resolveObjektCard(
   input: ObjektCardInput,
   context: CardContext,

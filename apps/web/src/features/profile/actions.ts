@@ -13,22 +13,11 @@ function plural(count: number, single: () => string, multiple: (n: { count: stri
   return count > 1 ? multiple({ count: formatCount(count) }) : single();
 }
 
-/**
- * Restores the list a failed mutation had optimistically rewritten. Without a
- * snapshot the cache is refetched instead, so the grid never keeps a mark the
- * server rejected.
- */
 async function rollback(client: QueryClient, queryKey: QueryKey, snapshot: unknown) {
   if (snapshot !== undefined) client.setQueryData(queryKey, snapshot);
   else await client.invalidateQueries({ queryKey });
 }
 
-/**
- * Dense, strictly distinct order values from target position alone — topmost
- * gets the biggest, which is what the server's `reorderPins` writes. Deriving
- * them rather than permuting the old ones heals a tie two concurrent reorders
- * could have left behind.
- */
 export function pinOrderFor(tokenIds: readonly string[]): Map<string, number> {
   const total = tokenIds.length;
   return new Map(tokenIds.map((tokenId, index) => [tokenId, total - index]));
@@ -36,11 +25,6 @@ export function pinOrderFor(tokenIds: readonly string[]): Map<string, number> {
 
 type Plural = [single: () => string, multiple: (n: { count: string }) => string];
 
-/**
- * The lifecycle every pin and lock mutation shares: rewrite the cached list
- * before the request, restore it and toast if the server rejects, and refetch
- * once it settles either way.
- */
 function optimisticTokens<T, TError>(
   client: QueryClient,
   queryKey: DataTag<QueryKey, T[], TError>,
@@ -74,7 +58,6 @@ function optimisticTokens<T, TError>(
   };
 }
 
-/** new tokens go first, replacing any copy already in the list */
 function prepend<T extends { tokenId: string }>(old: T[], added: T[]) {
   const ids = new Set(added.map((item) => item.tokenId));
   return [...added, ...old.filter((item) => !ids.has(item.tokenId))];

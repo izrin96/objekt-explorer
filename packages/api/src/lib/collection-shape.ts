@@ -9,10 +9,6 @@ import type {
 export type ListShape = Pick<CollectionListInput, "originals" | "ids">;
 export type ShapedList = CollectionListOutput | SlimCollectionListOutput;
 
-/**
- * The rows with the fields `shape` leaves out dropped in place, so each row must be the caller's
- * own copy: a fresh query's, or a copy of the cached full list's.
- */
 export function shapeRows(rows: IndexedObjekt[], { originals, ids }: ListShape): ShapedList {
   for (const row of rows) {
     if (!originals) {

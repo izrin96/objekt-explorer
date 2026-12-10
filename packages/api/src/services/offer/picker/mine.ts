@@ -41,12 +41,7 @@ import {
   wantSlugsOf,
 } from "./shared";
 
-/**
- * The condition, on objekt columns only, keeping what one of the sender's own have, sale or
- * general lists names; null when it names nothing.
- */
 async function listWhere(me: string, slug: string) {
-  // a list with no entries is one row of nulls, so no row at all is no such list
   const entries = await db
     .select({ objektId: listEntries.objektId, collectionSlug: listEntries.collectionSlug })
     .from(lists)
@@ -81,13 +76,8 @@ async function listWhere(me: string, slug: string) {
 
 const DEFAULT_VIEW = { sort: "default", transferableOnly: false } as const;
 
-// `mineCandidates` names its collection map `collections`, which hides the table there
 const slugIn = (slugs: string[]) => inArray(collections.slug, slugs);
 
-/**
- * Every copy of the collections `slugs` the addresses hold, unpaged: bounded by holdings. Lowest
- * serial first, as a picker page orders a collection, since an any-copy ask takes the first free.
- */
 async function copiesRead(addresses: string[], narrowing: Parameters<typeof ownedQuery>[1]) {
   const rows = await ownedQuery(addresses, narrowing).orderBy(asc(objekts.serial), asc(objekts.id));
   return { page: rows.map(lowerOwner), nextCursor: null };
@@ -109,13 +99,10 @@ export async function mineCandidates(
     ...picked
   }: PickerNarrowing,
 ) {
-  // an objektIds or copiesOf read resolves existing picks and their flags, not a grid: sorting or
-  // hiding there would drop flags the builder needs
   const { sort, transferableOnly } =
     objektIds || copiesOf
       ? DEFAULT_VIEW
       : { sort: picked.sort ?? "default", transferableOnly: picked.transferableOnly ?? false };
-  // a cursor of the other sort's kind reads as page one, everywhere the cursor is read
   const after = cursorFor(sort, cursor);
   const hideUntransferable = transferableOnly ? eq(objekts.transferable, true) : undefined;
   const [linked, partnerWants, named, fromWhere, artists] = await Promise.all([
@@ -138,8 +125,7 @@ export async function mineCandidates(
   const [{ page, nextCursor }, haveEntries] = await Promise.all([
     copiesOf
       ? copiesRead(addresses, { filters, slugs: copiesOf, where: fromWhere })
-      : // an objektIds read is flags for a few copies, not a grid, so it stays a flat page
-        (objektIds ? ownedPage : ownedGroupPage)(addresses, after, {
+      : (objektIds ? ownedPage : ownedGroupPage)(addresses, after, {
           filters,
           slugs: keptSlugs,
           where: and(
@@ -164,7 +150,6 @@ export async function mineCandidates(
   ]);
 
   const mine = new Set(addresses);
-  // the list-first section narrows by the picker's filters, as the page below does
   const narrow = and(
     ...collectionWhere(filters),
     copiesOf ? slugIn(copiesOf) : undefined,
@@ -213,7 +198,6 @@ export async function mineCandidates(
         rank: rankOf(ranks, objekt.member),
       }))
     : grouped;
-  // a copies read serves every ask at once, so no collection's have-list copies may be cut
   const suggestedList = (
     copiesOf ? ordered : pageByCollection(ordered, 0, CANDIDATE_PAGE_SIZE).page
   ).map((row) => row.suggestion);

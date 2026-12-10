@@ -74,7 +74,6 @@ function FilterChips({
   return (
     <ToggleGroupPrimitive
       value={[state.filter]}
-      // pressing the active chip again would empty the group; a filter is always picked
       onValueChange={([next]: ExchangeFilter[]) => {
         if (next) state.setFilter(next);
       }}
@@ -155,10 +154,6 @@ function Toolbar({ state }: { state: ExchangeState }) {
   );
 }
 
-/**
- * The exchange: filter chips, find and view above You give and You get, each side's objekts as
- * small cards grouped by what needs the viewer first. On a phone the sides are two tabs.
- */
 export function TradeExchange({
   trade,
   collections,
@@ -175,7 +170,6 @@ export function TradeExchange({
   const titleId = useId();
   const ended = trade.status !== "in_progress";
   const topupIn = trade.topup ? (trade.topup.payer === "you" ? "give" : "get") : null;
-  // past tense once that side moved something; a top-up only moves with a completed trade
   const moved = (key: OfferSide, legs: Leg[]) =>
     ended &&
     (legs.some((leg) => leg.state === "verified") ||

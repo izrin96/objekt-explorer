@@ -8,7 +8,6 @@ import { type RatioSide, ratioLabel, ratioText } from "./ratio-text";
 
 const NONE = "1";
 
-/** 1:1 (null) or 2 to 5, shown in the owner's give:get for `side`. */
 export function RatioPicker({
   value,
   onChange,
@@ -23,9 +22,7 @@ export function RatioPicker({
   side: RatioSide;
   label: string;
   description?: string;
-  /** for an entry or rule: the list's Ratio for all, which null follows */
   listRatio?: number | null;
-  /** while a save from it is in flight */
   disabled?: boolean;
 }) {
   const id = useId();

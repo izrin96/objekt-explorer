@@ -15,13 +15,11 @@ import { requireSignedIn } from "@/features/user/queries";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
-// on the layout so the list keeps its folder while a thread is open beside it
 export const Route = createFileRoute("/(container)/messages")({
   validateSearch: messagesSearchSchema,
   loaderDeps: ({ search }) => ({ box: boxOf(search), q: search.q, show: showOf(search) }),
   beforeLoad: requireSignedIn,
   loader: async ({ context: { queryClient }, deps }) => {
-    // a failed read leaves the list to show its error and retry, not the page to fail
     await queryClient
       .infiniteQuery({ ...conversationsOptions(deps.box, deps.q, deps.show), staleTime: "static" })
       .catch(noop);
@@ -38,7 +36,6 @@ function MessagesLayout() {
   const threadOpen = openId !== undefined;
   const lastOpen = useRef(openId);
 
-  // below `md` the thread hides on the way back, taking focus with it: return to its row
   useEffect(() => {
     const left = lastOpen.current;
     lastOpen.current = openId;
@@ -54,14 +51,12 @@ function MessagesLayout() {
       threadOpen={threadOpen}
       list={<ConversationList box={box} q={q} show={show} />}
     >
-      {/* on a phone the list and its heading are hidden while a thread is open */}
       {threadOpen ? <h1 className="sr-only md:hidden">{m.chat_title()}</h1> : null}
       <Outlet />
     </MessagesFrame>
   );
 }
 
-/** The conversation list loading: the page's frame, with the list's skeleton in place. */
 function MessagesPending() {
   const { box, q } = useLocation({
     select: (location) => {
@@ -72,10 +67,6 @@ function MessagesPending() {
   return <MessagesFrame box={box} q={q} threadOpen={false} list={<ConversationListSkeleton />} />;
 }
 
-/**
- * The frame fills the viewport under the nav (and its 1px border) and the page header, so
- * the thread scrolls inside it and the page does not; a phone's open thread drops the header.
- */
 function MessagesFrame({
   box,
   q,

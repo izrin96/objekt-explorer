@@ -10,7 +10,6 @@ export const Route = createFileRoute("/(container)/account/")({
   component: AccountIndex,
 });
 
-/** The viewport is unknown to the server render, so both views render and CSS picks one. */
 function AccountIndex() {
   return (
     <>

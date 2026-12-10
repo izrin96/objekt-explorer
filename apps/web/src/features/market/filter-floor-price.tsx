@@ -11,11 +11,6 @@ import { useCurrency } from "@/features/settings/use-currency";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
-/**
- * The URL stays in USD so a shared link means the same range for everyone,
- * while the inputs show and accept the viewer's currency. Both directions use
- * the one rate, so a value typed here survives a round trip.
- */
 export function FloorPriceFilter({ className }: { className?: string }) {
   const floorMin = useFilters((f) => f.floor_min);
   const floorMax = useFilters((f) => f.floor_max);

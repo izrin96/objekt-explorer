@@ -28,7 +28,6 @@ const verified: LegResult = {
 };
 const broken: LegResult = { kind: "broken", transferId: "t", at: "2026-11-01T10:00:00.000Z" };
 
-/** The closure the verifier builds: the indexer's reading, through `legTransferable`. */
 const readings = (
   results: Map<number, LegResult>,
   byObjekt: Record<string, boolean | undefined>,

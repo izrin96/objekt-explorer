@@ -11,44 +11,34 @@ export type Copy = Leg["substitutes"][number];
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 
-/** A held copy and the leg it is held on. */
 type HeldCopy = { leg: Leg; copy: Copy };
 
-/** When the banner's right column counts to, and what it counts. */
 export type Deadline =
   | { kind: "ends"; at: string }
-  /** past the expiry while it is held back; never a negative count. `at` is when it was due */
   | { kind: "endsHeld"; at: string }
   | { kind: "decide"; at: string }
   | { kind: "copyLeft"; at: string }
-  /** rateable and not yet rated */
   | { kind: "rateBy"; at: string }
-  /** rated, and still changeable */
   | { kind: "rateUntil"; at: string }
   | { kind: "ended"; at: string | null };
 
-/** Small warning lines under the body, each at most once, in this order. */
 export type Note =
   | { kind: "ownStuck"; leg: Leg }
   | { kind: "theirStuck"; leg: Leg }
   | { kind: "ownAway"; leg: Leg }
   | { kind: "theirAway"; leg: Leg };
 
-/** What the body of Your turn says about who sends first. */
 type SendBody = "send" | "firstYou" | "firstThem" | "firstThemSent";
 
-/** The state's one filled button, which the card and the phone bar share. */
 export type Primary = "decide" | null;
 
 type Base = { deadline: Deadline; primary: Primary };
 type Live = Base & { notes: Note[] };
 
 export type NextStep =
-  /** `confirmed`: a leg was marked as received by hand, so it counts toward no verified trades */
   | (Base & { kind: "completed"; canRate: boolean; confirmed: boolean })
   | (Base & { kind: "failed"; canReport: boolean; canRate: boolean })
   | (Base & { kind: "cancelled" })
-  /** a request to cancel, open since `at`: the partner's to answer, or the viewer's waiting */
   | (Live & { kind: "theyAskCancel"; at: string })
   | (Live & { kind: "youAskCancel"; at: string })
   | (Live & ({ kind: "youDecide" } & HeldCopy))
@@ -63,15 +53,10 @@ const time = (iso: string) => new Date(iso).getTime();
 
 const pending = (leg: Leg) => leg.substitutes.filter((copy) => copy.status === "pending");
 
-/** When the copy counts as accepted; the field is optional, so fall back to the rule. */
 function dueAt(copy: Copy) {
   return copy.acceptBy ? time(copy.acceptBy) : time(copy.at) + COPY_ACCEPT_HOURS * HOUR_MS;
 }
 
-/**
- * One per leg, its earliest pending copy (the server sends them oldest first, and only that one
- * carries `acceptBy`); of those, the one due first.
- */
 function earliestCopy(legs: Leg[]): HeldCopy | null {
   let best: HeldCopy | null = null;
   for (const leg of legs) {
@@ -97,10 +82,6 @@ function sets(trade: Trade): Sets {
   };
 }
 
-/**
- * The state alone, which the clock also reads. A running trade's step is `tradeStep`'s, which
- * the Inbox's deal reads too, so a step the banner does not draw fails to compile here.
- */
 export function stepKind(trade: Trade): StepKind {
   if (trade.status !== "in_progress") return trade.status;
   const { owed, sendable, toDecide } = sets(trade);
@@ -140,7 +121,6 @@ function endedDeadline(trade: Trade): Deadline {
     : { kind: "ended", at: trade.endedAt };
 }
 
-/** The banner's state for a trade at `now`, a time in ms. */
 export function nextStep(trade: Trade, now: number): NextStep {
   const kind = stepKind(trade);
   if (kind === "completed") {
@@ -169,7 +149,6 @@ export function nextStep(trade: Trade, now: number): NextStep {
   const ends = endsDeadline(trade, now);
   const theirStuck = trade.legs.find((leg) => !leg.fromYou && leg.state === "waiting" && leg.stuck);
   const theirStuckNote: Note[] = theirStuck ? [{ kind: "theirStuck", leg: theirStuck }] : [];
-  // an objekt away from its giver shows in every live state, for both parties
   const awayLeg = (fromYou: boolean) =>
     trade.legs.find((leg) => leg.fromYou === fromYou && leg.state === "waiting" && leg.away);
   const ownAway = awayLeg(true);
@@ -244,7 +223,6 @@ export function nextStep(trade: Trade, now: number): NextStep {
   }
 }
 
-/** Where one side of The exchange stands. */
 export type SideStatus =
   | "sentVerified"
   | "waitingOnThem"
@@ -254,10 +232,6 @@ export type SideStatus =
   | "verified"
   | "notSent";
 
-/**
- * Null for a side with no objekt, and for an ended side only partly verified, where the legs'
- * own chips say more than one word could.
- */
 export function sideStatus(trade: Trade, side: "give" | "get"): SideStatus | null {
   const legs = trade.legs.filter((leg) => leg.fromYou === (side === "give"));
   if (legs.length === 0) return null;
@@ -270,7 +244,6 @@ export function sideStatus(trade: Trade, side: "give" | "get"): SideStatus | nul
   if (waiting.some((leg) => pending(leg).length > 0)) return "differentCopy";
   if (waiting.length > 0) {
     if (side === "give") return "youOwe";
-    // a leg held on a copy already sent is no longer the viewer's to send
     const youOwe = trade.legs.some(
       (leg) => leg.fromYou && leg.state === "waiting" && pending(leg).length === 0,
     );
@@ -295,21 +268,15 @@ export function legChip(leg: Leg, ended: boolean): LegChip {
   return leg.fromYou && !leg.stuck ? "sendThis" : "waiting";
 }
 
-/** The receiver can mark a waiting leg as received once no wrong copy on it waits on them. */
 export function canMarkReceived(leg: Leg, ended: boolean) {
   return !ended && !leg.fromYou && leg.state === "waiting" && pending(leg).length === 0;
 }
 
-/** Midnight of the instant's date in the runtime's zone, as a UTC day count, so DST can't skew it. */
 export const localDay = (ms: number) => {
   const date = new Date(ms);
   return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY_MS;
 };
 
-/**
- * Calendar days to the deadline's date in the viewer's zone, so the count agrees with the date
- * shown beside it; under 24 hours, whole hours rounded up, at least 1.
- */
 export function timeLeft(at: string, now: number): { unit: "day" | "hour"; value: number } {
   const left = Math.max(0, time(at) - now);
   if (left >= DAY_MS) return { unit: "day", value: localDay(time(at)) - localDay(now) };

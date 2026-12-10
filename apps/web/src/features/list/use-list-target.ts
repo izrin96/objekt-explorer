@@ -1,7 +1,6 @@
 import type { PublicList } from "@repo/api/schemas/list";
 import { createContext, use } from "react";
 
-/** the list page's read: the public list plus whether it offers Message to the viewer */
 export type ListTarget = PublicList & { messageable: boolean };
 
 export const ListContext = createContext<ListTarget | null>(null);

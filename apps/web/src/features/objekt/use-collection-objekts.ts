@@ -8,7 +8,6 @@ import { useCanonicalFilters } from "@/features/filters/use-filters";
 import { collectionOptions } from "./queries";
 import { useCollectionRarity } from "./use-collection-rarity";
 
-/** Filtering runs over every row, so it follows a deferred copy of the filters. */
 export function useCollectionObjekts() {
   const { selectedArtistIds } = useCosmoArtist();
   const filters = useCanonicalFilters();

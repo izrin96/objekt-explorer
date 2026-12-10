@@ -72,13 +72,11 @@ export async function requestSync(userId: string, id: number) {
     .select({ id: cosmoSession.id })
     .from(cosmoSession)
     .where(and(eq(cosmoSession.id, id), eq(cosmoSession.userId, userId)));
-  // another user's id reads exactly as one that does not exist
   refuseSession(row ? "cosmo_session_dead" : "cosmo_session_not_found");
 }
 
 export type SealedSession = { userId: string; address: string; sealed: string };
 
-/** A sealed value that opens under the current key, else null (a wrong key is not a dead session). */
 function openSealed({ userId, address, sealed }: SealedSession) {
   const key = serverEnv.COSMO_SESSION_KEY;
   if (!key) return null;
@@ -89,7 +87,6 @@ function openSealed({ userId, address, sealed }: SealedSession) {
   }
 }
 
-/** One sign-out at Cosmo, never throwing; a log line carries the kind only. */
 async function signOutOne(
   cookie: string,
 ): Promise<{ ok: true } | { ok: false; kind: CosmoErrorKind }> {

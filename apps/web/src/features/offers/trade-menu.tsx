@@ -37,10 +37,6 @@ function items(trade: Trade, hydrated: boolean, { onReport, onCancel, onAskCance
   }));
 }
 
-/**
- * The header's ⋯ menu. A disabled item stays focusable (Base UI keeps disabled menu items in the
- * keyboard order), with its reason as a second line that reads with its label.
- */
 export function TradeMenu({
   trade,
   size = "icon",
@@ -67,7 +63,6 @@ export function TradeMenu({
             className="items-start py-1.5"
             onClick={item.onSelect}
           >
-            {/* top-aligned with the label, above the reason line */}
             <item.icon className="mt-0.5" />
             <span className="flex flex-col">
               <span>{item.label}</span>

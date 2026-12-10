@@ -25,12 +25,10 @@ import { isoOf, mediaBeat, mediaLog } from "./run";
 const TRANSFERABLE_READ_LIMIT = 5000;
 const TRANSFERABLE_CHUNK = 500;
 
-// read once per process: a change takes a restart, as for every worker env
 const writeModes = objektWriteModes(process.env.COSMO_OBJEKT_WRITES);
 
 let warnedUnknownModes = false;
 
-/** Its own failure never stops the rest of the apply phase (Decision 6, Failure isolation). */
 export async function applyTransferableStep() {
   if (!warnedUnknownModes && writeModes.unknown.length > 0) {
     warnedUnknownModes = true;
@@ -52,13 +50,6 @@ type Judged = {
 const isPlanned = (j: Judged) =>
   j.outcome === "write_untransferable" || j.outcome === "write_transferable";
 
-/**
- * Judges the due reads against the indexer and, for each direction `mode` turns on, writes
- * Cosmo's value under every guard of Decision 6; then stores each outcome and the confirmed
- * values. Every chunk is judged before any is written, so the breaker weighs the whole run: when
- * it trips, nothing is written and the planned reads stay due. A chunk whose write waits out the
- * lock timeout is left due for the next run.
- */
 async function applyCosmoTransferable(mode: TransferableMode) {
   const due = await db
     .select({
@@ -72,7 +63,6 @@ async function applyCosmoTransferable(mode: TransferableMode) {
       chainHeight: cosmoObjekt.chainHeight,
     })
     .from(cosmoObjekt)
-    // the bare column matches cosmo_objekt_transferable_due_idx's predicate
     .where(sql`${cosmoObjekt.transferableDue}`)
     .orderBy(asc(cosmoObjekt.observedAt))
     .limit(TRANSFERABLE_READ_LIMIT);
@@ -134,7 +124,6 @@ async function applyCosmoTransferable(mode: TransferableMode) {
 
   const counts = outcomeCounts(outcomes);
   const written = (counts.written_untransferable ?? 0) + (counts.written_transferable ?? 0);
-  // a run that wrote nothing and changed no confirmed value stays silent; the heartbeat counts it
   if (written > 0 || changed > 0) {
     const summary = Object.entries(counts)
       .map(([name, n]) => `${name} ${n}`)
@@ -154,12 +143,10 @@ async function applyCosmoTransferable(mode: TransferableMode) {
   }
 }
 
-/** 55P03 (lock timeout) or 40P01 (deadlock): an indexer batch held the rows; retried next run. */
 function isLockSkip(error: unknown) {
   return findPgError(error, (e) => e.code === "55P03" || e.code === "40P01") !== null;
 }
 
-/** The indexer's side of each read: a token with no objekt is absent from the map. */
 async function readTransferable(reads: TransferableRead[]) {
   const { rows } = await indexer.execute<{
     id: string;
@@ -189,7 +176,6 @@ async function readTransferable(reads: TransferableRead[]) {
         transferable: r.transferable,
         owner: r.owner,
         receivedAt: r.received_at,
-        // no collection never equals a read's slug, so it judges as missing
         slug: r.slug ?? "",
         newerChange: r.newer_change,
       },
@@ -243,12 +229,6 @@ async function writeTransferable(planned: Judged[]) {
   });
 }
 
-/**
- * Stores each outcome on the read it judged (a newer read since stays due), and the confirmed
- * values, which replace a stored one only when the read is newer (Decision 6, The record's
- * invariant). Returns how many confirmed values were stored, and how many of those were new,
- * changed value or cleared a superseded mark.
- */
 async function storeOutcomes(settled: (Judged & { stored: StoredOutcome })[]) {
   const confirmations = settled.flatMap((s) => {
     if (!s.objekt) return [];

@@ -5,19 +5,10 @@ import { cn } from "@/lib/utils";
 
 export type Stat = {
   label: string;
-  /** null while loading */
   value: string | null;
-  /** a quieter figure on the value's line; it wraps under the value only when the column is too narrow */
   detail?: ReactNode;
 };
 
-/**
- * Open figures on the drawer surface rather than a filled box. Dividers only
- * from `sm`. Every figure carries a leading rule and the row is pulled back by
- * that rule and its padding, so whichever figure starts a row has its rule
- * clipped, however many columns fit. A `@container`, so callers can pick
- * columns by the row's own width (a drawer is narrower than the viewport).
- */
 export function StatRow({ stats, className }: { stats: Stat[]; className?: string }) {
   return (
     <div className="@container overflow-hidden">

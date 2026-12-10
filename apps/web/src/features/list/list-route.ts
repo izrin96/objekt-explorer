@@ -36,14 +36,11 @@ export function startListReads(
 ) {
   if (import.meta.env.SSR || cause === "preload") return;
 
-  // Compare reads no entries
   if (!comparing) {
     const artists = queryClient.query({
       ...orpc.config.getSelectedArtists.queryOptions(),
       staleTime: "static",
     });
-    // a list already in the cache under either of its addresses (`/list/<slug>` redirects here)
-    // gives its slug at once, and its entries may be cached under it
     const cached = (at: { slug: string; address: string }) =>
       queryClient
         .getQueriesData<{ profileSlug: string | null; profileAddress: string | null }>({
@@ -67,7 +64,6 @@ export function startListReads(
         let first = early;
         return queryClient.query({
           ...options,
-          // only this fetch takes the early read: a refetch asks again
           queryFn: async (context) => {
             const entries = await first;
             first = null;

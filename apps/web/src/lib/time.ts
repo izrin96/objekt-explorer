@@ -3,7 +3,6 @@ import { format } from "date-fns";
 import { intlCached as cached } from "@/lib/intl-cache";
 import { getLocale } from "@/paraglide/runtime";
 
-/** The one way the app writes an instant: `2026/09/23 06:36:12 PM`. */
 const TIMESTAMP_FORMAT = "yyyy/MM/dd hh:mm:ss a";
 
 export function formatTimestamp(date: Date): string {

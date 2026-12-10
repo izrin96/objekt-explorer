@@ -19,7 +19,6 @@ import { anyTop, copiesLeft, countOf, totalOf } from "../quantity";
 import type { AddedMatches, OfferPrefill } from "./types";
 
 type Draft = {
-  /** the side as shown: an ask already resolved into the copies it stands for */
   give: readonly OfferPick[];
   get: readonly OfferPick[];
   topup: { on: boolean; amount: number | null; currency: string; payer: TopupPayer };
@@ -30,19 +29,12 @@ export type TopupValue = Draft["topup"];
 
 type NearTopup = NonNullable<AddedMatches["nearTopup"]>;
 
-/**
- * The form's top-up. The currency is only a held choice: `null` follows the preferred one, which
- * reads "USD" until the rates load. `near` is set only while `on`; every transition keeps that,
- * and Remove matches relies on it.
- */
 export type TopupState = {
   on: boolean;
   amount: number | null;
   chosenCurrency: string | null;
   payer: TopupPayer;
-  /** the amount's error waits for a first edit, a blur or a send attempt */
   touched: boolean;
-  /** a near sale or buy that opened the top-up with its payer, and no amount */
   near: NearTopup | null;
 };
 
@@ -70,7 +62,6 @@ export function topupValue(t: TopupState, preferred: string): TopupValue {
   };
 }
 
-/** Adding a near sale or buy opens a closed top-up with its payer, and no amount. */
 export function topupForNear(t: TopupState, verb: NearVerb, fresh: OfferPick[]): TopupState {
   const preset = nearPayer(verb);
   if (!preset || t.on || fresh.length === 0) return t;
@@ -84,13 +75,11 @@ export function topupForNear(t: TopupState, verb: NearVerb, fresh: OfferPick[]):
   };
 }
 
-/** Remove matches takes a top-up the near picks opened, still with no amount, with them. */
 export function topupWithoutNear(t: TopupState): { topup: TopupState; taken: NearTopup | null } {
   if (t.near === null || t.amount !== null) return { topup: t, taken: null };
   return { topup: { ...t, on: false, near: null }, taken: t.near };
 }
 
-/** Undo puts the taken top-up back unless the sender has opened one since. */
 export function topupRestored(t: TopupState, near: NearTopup | null): TopupState {
   if (!near || t.on) return t;
   return { ...t, on: true, payer: nearPayer(near.verb) ?? t.payer, near };
@@ -104,14 +93,12 @@ export function touchTopup(t: TopupState): TopupState {
   return t.touched ? t : { ...t, touched: true };
 }
 
-/** The request that sends the draft to `to`. */
 export function offerInput(to: OfferAddress, d: Draft): CreateOfferInput {
   return {
     ...to,
     give: d.give.flatMap((pick) =>
       pick.objektId ? [{ collectionSlug: pick.collectionSlug, objektId: pick.objektId }] : [],
     ),
-    // an any-copy pick of several copies asks for each one
     get: d.get.flatMap((pick) =>
       Array.from({ length: countOf(pick) }, () => ({
         collectionSlug: pick.collectionSlug,
@@ -131,11 +118,6 @@ const sameKeys = (picks: readonly OfferPick[], from: readonly OfferPick[] = []) 
   picks.length === from.length &&
   picks.every((pick, i) => pick.key === from[i]?.key && countOf(pick) === countOf(from[i]!));
 
-/**
- * What closing would lose: changes to the prefill. An open top-up with no amount holds nothing,
- * and an empty builder holds nothing even when the matches had filled it. The picks are the ones
- * as picked, before an ask resolves into copies.
- */
 export function holdsDraft(d: Draft, prefill: OfferPrefill | undefined): boolean {
   const empty = d.give.length + d.get.length === 0;
   const topupHeld = d.topup.on && d.topup.amount !== null;
@@ -151,17 +133,10 @@ export function holdsDraft(d: Draft, prefill: OfferPrefill | undefined): boolean
   );
 }
 
-/** The viewer's candidates for the asks: what `myAskCopiesOptions` returns, one page serving every ask. */
 type Page = { suggested?: readonly CandidateItem[]; items?: readonly CandidateItem[] };
 
-/** A counter's any-copy asks, in the order their pages are fetched. */
 export const asksOf = (give: readonly OfferPick[]) => give.filter((pick) => pick.objektId === null);
 
-/**
- * The give side as shown: each any-copy ask takes free copies of the viewer's own, `pages[i]`
- * being the candidates for `asksOf(give)[i]`. A copy goes to one ask only, and never when the side
- * names it by serial. An ask for several copies keeps what it couldn't fill, still waiting.
- */
 export function resolveAsks(
   give: readonly OfferPick[],
   pages: readonly (Page | undefined)[],
@@ -195,14 +170,6 @@ export function resolveAsks(
   });
 }
 
-/**
- * The get side as shown: an any-copy ask (from one collection of a Trade post's list) asks for a
- * copy that list offers. An any item the list offers as one (`listedAsAny`) keeps the ask; one that
- * stands only beside copies the list names does not, since asking it for any copy is not what the
- * list says; else the first copies that can be sent, not already on the side, stand in for it;
- * else the ask stays, and `pickProblem` says it can't be sent. Only the ask's own list is read.
- * Only an ask a link brought resolves; an any pick made in the picker stays as the sender made it.
- */
 export function resolveGetAsks(
   get: readonly OfferPick[],
   items: readonly CandidateItem[],
@@ -210,7 +177,6 @@ export function resolveGetAsks(
   const taken = new Set(get.flatMap((pick) => (pick.objektId ? [pick.objektId] : [])));
   return get.flatMap((pick) => {
     if (pick.objektId !== null || pick.listSlug === null) return [pick];
-    // picked in the picker (it carries the candidate's flags): the sender chose Any serial
     if (pick.flags !== null) return [pick];
     const onList = items.filter(
       (item) => item.listSlug === pick.listSlug && item.collectionSlug === pick.collectionSlug,
@@ -238,7 +204,6 @@ export function resolveGetAsks(
 
 type Live = ReadonlyMap<string, CandidateItem>;
 
-/** The pick's own flags, else their lists' live ones. */
 export function pickFlags(pick: OfferPick, live: Live) {
   const found = live.get(pick.key);
   return pick.flags ?? (found ? toPick(found).flags : null);
@@ -247,12 +212,6 @@ export function pickFlags(pick: OfferPick, live: Live) {
 export const pickEstimated = (pick: OfferPick, live: Live) =>
   pick.serialEstimated ?? live.get(pick.key)?.serialEstimated ?? false;
 
-/**
- * The most copies the any-copy `pick` may ask for beside the rest of `picks`: the hidden copies its
- * live item has (`anyTop`, never raised to the count it holds), or with none the copies spare less
- * the serials named, which is the server's bound; else the copies its own flags remember; null when
- * neither says.
- */
 export function anyAvailable(
   pick: OfferPick,
   picks: readonly OfferPick[],
@@ -267,13 +226,11 @@ export function anyAvailable(
     bySerial: false,
   };
   const others = picks.filter((other) => other.key !== pick.key);
-  // a held count is bounded by what a send accepts, not by the picker's "worth one" rule
   const hidden = item.hidden ?? (item.bySerial ? 0 : copies);
   if (hidden === 0) return copiesLeft(others, pick.collectionSlug, copies);
   return anyTop(item, others);
 }
 
-/** Why a pick can't go in the offer, or null. `get` is the side's picks, for the copies they name. */
 export function pickProblem(
   side: OfferSide,
   pick: OfferPick,
@@ -287,12 +244,9 @@ export function pickProblem(
   if (side === "give" && pick.objektId === null) {
     return m.offer_flag_pick_copy({ name: ctx.nameOf(pick) });
   }
-  // only what their lists offer can be asked for, bar what the countered offer gave; a partner
-  // with no lists offers nothing to ask for
   if (side === "get" && ctx.loaded && !pick.kept && !ctx.live.has(pick.key)) {
     return m.offer_flag_not_listed();
   }
-  // what Any serial may still take, which may have dropped since the count was set
   if (side === "get" && pick.objektId === null) {
     const left = anyAvailable(pick, ctx.get, ctx.live);
     if (left !== null && countOf(pick) > left) {
@@ -302,11 +256,6 @@ export function pickProblem(
   return blockedReason(pickFlags(pick, ctx.live));
 }
 
-/**
- * Whether the draft may be sent, and what the footer and the Send button say about it. `give` is
- * the side as shown; a top-up error leaves Send clickable (`ariaDisabled`) so a send attempt shows
- * it at the field, while any other failure disables it.
- */
 export function sendGate(d: {
   give: readonly OfferPick[];
   get: readonly OfferPick[];

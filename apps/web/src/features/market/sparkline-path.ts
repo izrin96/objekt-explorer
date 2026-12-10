@@ -1,6 +1,5 @@
 const round = (n: number) => Math.round(n * 100) / 100;
 
-/** A line over `values`, broken where a day has none. A flat series runs through the middle. */
 export function sparklinePath(values: (number | null)[], width: number, height: number): string {
   const present = values.filter((v) => v !== null);
   if (present.length === 0) return "";

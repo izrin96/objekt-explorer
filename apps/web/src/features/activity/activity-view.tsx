@@ -86,7 +86,6 @@ export function ActivityView() {
         all: grouped && type === "all",
         faceted,
         rewards,
-        // chain time, not the wall clock: a stalled indexer leaves spins pending
         clock: Math.max(socketClock, liveRows[0] ? Date.parse(liveRows[0].transfer.timestamp) : 0),
       }),
     [liveRows, grouped, type, faceted, rewards, socketClock],

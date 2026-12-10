@@ -18,7 +18,6 @@ export function RatioChip({
   ratio: number;
   side: RatioSide;
   owner: boolean;
-  /** followed from the list's Ratio for all; drawn apart for the owner only */
   inherited?: boolean;
   className?: string;
 }) {

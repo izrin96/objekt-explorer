@@ -26,7 +26,6 @@ type CallLog = {
 
 type CallBlock = { logs: CallLog[]; transactions: CallTransaction[] };
 
-/** A call into a Cosmo contract, with the transaction that carried it. */
 export type ContractCall = { tx: CallTransaction; target: string; data: string };
 
 function isCosmoOperation(log: CallLog) {
@@ -38,11 +37,6 @@ function isCosmoOperation(log: CallLog) {
   );
 }
 
-/**
- * Every call to the objekt and gravity contracts in these blocks, in chain order: a transaction
- * sent straight to the contract, or a call inside a successful Cosmo user operation. A transaction
- * to the EntryPoint is never one sent straight to a contract, so no call is read twice.
- */
 export function contractCalls(blocks: CallBlock[]): ContractCall[] {
   const calls: ContractCall[] = [];
   for (const block of blocks) {
@@ -84,9 +78,6 @@ export type TransferabilityUpdateEvent = {
   hash: string;
 };
 
-/**
- * The transferability changes among these calls.
- */
 export function transferabilityUpdates(calls: ContractCall[]): TransferabilityUpdateEvent[] {
   return calls
     .filter((call) => call.target === Addresses.OBJEKT && transferability.is(call.data))
@@ -116,9 +107,6 @@ export type RevealFunction = {
   position: number;
 };
 
-/**
- * The gravity reveals among these calls.
- */
 export function revealFunctions(calls: ContractCall[]): RevealFunction[] {
   return calls
     .filter((call) => call.target === Addresses.GRAVITY && reveal.is(call.data))

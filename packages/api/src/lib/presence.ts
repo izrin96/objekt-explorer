@@ -1,12 +1,7 @@
 import { userChannel } from "../schemas/realtime";
 import type { ApiRequest } from "./realtime-requests";
 
-/** A person counts as idle once no tab of theirs has seen activity for this long. */
 export const IDLE_AFTER_SECONDS = 600;
-/**
- * How long an activity mark lives. Long, because a missing mark reads as online: a tab from
- * before the reporter, or marks lost with Valkey, must not make an active person look idle.
- */
 export const ACTIVE_MARK_SECONDS = 7 * 24 * 60 * 60;
 /** When the person was last active in some tab, in epoch milliseconds. */
 export const activeKey = (userId: string) => `presence:active:${userId}`;
@@ -57,18 +52,10 @@ export function onlineFromReplies(userIds: string[], response: unknown): string[
   });
 }
 
-/**
- * Whether a person's online dot reaches the viewer: their switch on, no block, not self. The
- * viewer's own switch only hides them, never what they see.
- */
 export function showsOnlineTo(facts: { shownShows: boolean; blocked: boolean; self: boolean }) {
   return facts.shownShows && !facts.blocked && !facts.self;
 }
 
-/**
- * Of the asked ids, those to look up: `rows` holds each asked person's switch and whether a block
- * stands between them and the viewer; an id with no row is nobody.
- */
 export function presenceTargets(
   viewerId: string,
   askedIds: string[],

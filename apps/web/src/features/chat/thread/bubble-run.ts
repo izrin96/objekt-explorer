@@ -1,6 +1,5 @@
 import type { ChatMessage } from "@repo/api/schemas/chat";
 
-/** Within this, consecutive messages from one side share one time stamp. */
 export const GROUP_MS = 5 * 60_000;
 
 export type RunPosition = "single" | "first" | "middle" | "last";

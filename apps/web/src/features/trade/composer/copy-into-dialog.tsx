@@ -27,21 +27,15 @@ import { m } from "@/paraglide/messages";
 
 import { useCopyInto } from "../actions";
 
-/**
- * Copy from a list…: adds one of the viewer's lists to a side's list, with the counts first. It
- * adds and never replaces, and the side's own settings stay.
- */
 export function CopyIntoDialog({
   slug,
   open,
   onOpenChange,
   finalFocus,
 }: {
-  /** the side's list the copy goes into; null while the side has none */
   slug: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** opened from code, not a trigger, so the caller says where focus goes back to */
   finalFocus?: ComponentProps<typeof DialogPopup>["finalFocus"];
 }) {
   const id = useId();
@@ -52,7 +46,6 @@ export function CopyIntoDialog({
     orpc.list.copyIntoPreview.queryOptions({
       input: { slug: slug ?? "", sourceSlug: source ?? "" },
       enabled: open && slug !== null && source !== null,
-      // the source's entries change without invalidating this
       staleTime: 0,
     }),
   );
@@ -94,7 +87,6 @@ export function CopyIntoDialog({
               </SelectPopup>
             </Select>
           </div>
-          {/* mounted empty so the counts, once they arrive, are announced */}
           <p role="status" className="text-muted-foreground text-xs text-pretty empty:sr-only">
             {preview
               ? (preview.unit === "copies"
@@ -114,7 +106,6 @@ export function CopyIntoDialog({
             loading={copy.isPending}
             onClick={() => {
               if (slug === null || source === null) return;
-              // per call, so a dialog closed while the copy is in flight does nothing more
               copy.mutate({ slug, sourceSlug: source }, { onSuccess: () => change(false) });
             }}
           >

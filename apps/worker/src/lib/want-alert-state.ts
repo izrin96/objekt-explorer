@@ -2,7 +2,6 @@ export const OVERLAP_MS = 10 * 60 * 1000;
 export const MARK_SPACING_MS = 60 * 1000;
 export const RECHECK_MS = 24 * 60 * 60 * 1000;
 export const RECHECK_LIMIT = 20_000;
-/** Not-mutual entries have their own, smaller list, so they never push out an unowned one. */
 export const MUTUAL_RECHECK_LIMIT = 5_000;
 
 /**
@@ -10,12 +9,6 @@ export const MUTUAL_RECHECK_LIMIT = 5_000;
  * its row is inserted but seen only at commit, so the run re-reads every id above
  * the floor, the mark from at least `OVERLAP_MS` before the previous run;
  * `want_alert_sent` absorbs the repeats.
- * `progress` holds, for a newly discoverable list not yet read to the end, the last
- * entry id read; such a list stays out of `discoverable` until it is done.
- * `recheck` holds entries left out only because their owner could not trade them yet, each
- * with the time a run first left it out; they are read again until `RECHECK_MS` has passed.
- * `mutualRecheck` holds, the same way, entries left out only because the match is not mutual
- * yet for a recipient on Can swap.
  */
 export type State = {
   discoverable: number[];
@@ -27,23 +20,17 @@ export type State = {
 
 type Mark = [number, number];
 
-/** The newest mark at least `OVERLAP_MS` older than the newest one, or -1. */
 function anchorIndex(marks: Mark[]) {
   const newest = marks.at(-1);
   if (!newest) return -1;
   return marks.findLastIndex(([at]) => at <= newest[0] - OVERLAP_MS);
 }
 
-/** The id above which the next run re-reads, whatever the gap since the last one. */
 export function overlapFloor(marks: Mark[], cursor: number) {
   const anchor = marks[anchorIndex(marks)] ?? marks[0];
   return Math.min(cursor, anchor?.[1] ?? cursor);
 }
 
-/**
- * Adds `mark` unless the newest kept one is under `MARK_SPACING_MS` older (the floor then
- * only gets lower), and drops what lies before the anchor. A count never cuts the anchor.
- */
 export function keepMarks(marks: Mark[], mark: Mark) {
   const newest = marks.at(-1);
   const next = newest && mark[0] - newest[0] < MARK_SPACING_MS ? marks : [...marks, mark];
@@ -68,10 +55,6 @@ export function parseState(value: unknown): State | null {
   return value as State;
 }
 
-/**
- * The entries to read again next run: this run's `unowned`, each keeping the time it was first
- * left out, younger than `RECHECK_MS`, at most `limit` with the oldest dropped first.
- */
 export function nextRecheck(
   previous: [number, number][],
   unowned: number[],

@@ -6,11 +6,6 @@ import { m } from "@/paraglide/messages";
 
 import type { Deadline, Leg, NextStep, Note, StepKind } from "./next-step";
 
-/**
- * How the card writes time left ("3 days"), a date ("Oct 30") and an until-date: `leftLabel`,
- * `shortDate` and `untilLabel`. `leftLabel` and `shortDate` reach the network, so this module
- * can't import them.
- */
 export type CardFormat = {
   left: (iso: string) => string;
   date: (iso: string) => string;
@@ -35,7 +30,6 @@ export function noteText(
   }
 }
 
-/** `cancelledByYou: null` reads as "by them". */
 export function endedText(
   t: Pick<Trade, "status" | "cancelReason" | "cancelledByYou">,
   name: string,
@@ -56,7 +50,6 @@ export function endedText(
     : m.offer_trade_cancelled_by_them({ name });
 }
 
-/** Label over value, with a note under it. */
 export function deadlineText(d: Deadline, f: Pick<CardFormat, "left" | "date">) {
   switch (d.kind) {
     case "ends":
@@ -109,7 +102,6 @@ function sendBody(step: Extract<NextStep, { kind: "yourTurn" }>, name: string) {
   }
 }
 
-/** One leg names its objekt in the title; more give a count. */
 export function yourTurnText(
   step: Extract<NextStep, { kind: "yourTurn" }>,
   name: string,
@@ -128,14 +120,12 @@ export function yourTurnText(
   };
 }
 
-/** The card's title and body while a request to cancel is open. */
 export function askCancelText(kind: "theyAskCancel" | "youAskCancel", name: string) {
   return kind === "theyAskCancel"
     ? { title: m.offer_next_they_ask_cancel({ name }), body: m.offer_next_they_ask_cancel_body() }
     : { title: m.offer_next_you_ask_cancel({ name }), body: m.offer_next_you_ask_cancel_body() };
 }
 
-/** The chip's words, which the chat strip shares. The last three match `tradeStatusText`. */
 export function stepChipText(kind: StepKind) {
   switch (kind) {
     case "yourTurn":

@@ -3,7 +3,6 @@ import * as z from "zod";
 import { addressSchema } from "./common/address";
 import { artistSchema } from "./common/artist";
 
-/** A linked Cosmo's card: its banner and its objekt count. */
 export type LinkedPreview = {
   address: string;
   bannerImgUrl: string | null;

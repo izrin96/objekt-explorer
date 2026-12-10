@@ -34,16 +34,6 @@ export type DropMember = { id: string; slug: string; batches: Batch[]; tokens: n
 
 export { isGridDrop };
 
-/**
- * A drop's minted members in member order and the region the grid is fitted
- * on, read from the indexer. `override` stands in for one member's stored
- * batches while they are being rewritten. Null when fewer than two members
- * have minted. `pinned`: the token right before the start is another
- * collection's minted token; a first member yet to mint leaves it unminted.
- * `complete`: as many members minted as the largest other A drop of the
- * season and artist (`rosterComplete`). A fit marks or settles a drop only
- * when both hold.
- */
 async function loadDrop(
   key: DropKey,
   override?: { collectionId: string; batches: Batch[] },
@@ -103,7 +93,6 @@ async function loadDrop(
     .map((o) => parseInt(o.id))
     .sort((a, b) => a - b);
 
-  // collection rows appear at a member's first mint, so a row count is a minted count
   const others = await indexer
     .select({ size: sql<number>`count(*)::int` })
     .from(collections)
@@ -129,10 +118,6 @@ async function loadDrop(
   };
 }
 
-/**
- * The collections' minted tokens, sorted, with their stored batches (or
- * `override`'s), keeping only collections with a mint, in token order.
- */
 async function mintedMembers<R extends { id: string; batches: Batch[] | null }>(
   rows: R[],
   override?: { collectionId: string; batches: Batch[] },
@@ -163,7 +148,6 @@ async function mintedMembers<R extends { id: string; batches: Batch[] | null }>(
     .sort((a, b) => a.tokens[0]! - b.tokens[0]!);
 }
 
-/** A drop loaded and fitted: every slot size that fits, and the grid when exactly one does. */
 export async function fitDrop(key: DropKey, override?: { collectionId: string; batches: Batch[] }) {
   const drop = await loadDrop(key, override);
   if (!drop) return { drop: null, slots: [], grid: null };
@@ -171,10 +155,8 @@ export async function fitDrop(key: DropKey, override?: { collectionId: string; b
   return { drop, slots, grid };
 }
 
-/** The token span of a grid-fitted drop, from the stored batches, else null. */
 export type DropSpanOf = (key: DropKey) => Promise<{ start: number; end: number } | null>;
 
-/** A DropSpanOf that loads and fits each drop once. */
 export function dropSpanMemo(): DropSpanOf {
   const seen = new Map<string, ReturnType<DropSpanOf>>();
   return (key) => {
@@ -195,19 +177,10 @@ export type MemberKey = Omit<DropKey, "collectionNo"> & { member: string };
 export type MemberRun = {
   members: DropMember[];
   region: DropRegion;
-  // the token right before the start is a minted Z-collection token
   pinned: boolean;
-  // a collection of the run sits in a grid-fitted drop, which keeps precedence
   heldByDrop: boolean;
 };
 
-/**
- * One member's runs in one block season: their A collections in token order,
- * split wherever another A collection's minted token sits between two of them
- * or more than MAX_SLOT tokens part them. Only runs of two or more come back.
- * `override` stands in for one collection's stored batches while they are
- * being rewritten.
- */
 export async function loadMemberRuns(
   key: MemberKey,
   override?: { collectionId: string; batches: Batch[] },
@@ -289,8 +262,6 @@ export async function loadMemberRuns(
   return runs;
 }
 
-// two of a member's collections are neighbours in a run when no other A
-// collection minted between them
 async function joinsRun(prevHighest: number, nextLowest: number) {
   if (nextLowest - prevHighest > MAX_SLOT) return false;
   if (nextLowest - prevHighest <= 1) return true;
@@ -303,7 +274,6 @@ async function joinsRun(prevHighest: number, nextLowest: number) {
   return between === undefined;
 }
 
-/** The fitted run holding the collection, with its grid, or null. */
 export async function fittedMemberRun(
   key: MemberKey,
   collectionId: string,

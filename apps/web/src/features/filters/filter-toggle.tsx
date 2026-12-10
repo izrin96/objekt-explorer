@@ -8,7 +8,6 @@ import { m } from "@/paraglide/messages";
 import type { FilterSearch } from "./search-schema";
 import { useFilters, useSetFilters } from "./use-filters";
 
-/** An on/off filter on the toolbar, pressed while the filter is on. */
 export function FilterToggle({
   label,
   icon,
@@ -30,8 +29,6 @@ export function FilterToggle({
       onPressedChange={onPressedChange}
       className={cn("data-pressed:border-foreground", className)}
     >
-      {/* the sheet stretches its controls with `justify-between`, which would
-          otherwise throw the icon and its label to opposite edges */}
       <span className="flex items-center gap-1.5">
         {icon}
         {label}
@@ -40,7 +37,6 @@ export function FilterToggle({
   );
 }
 
-/** the boolean filters a surface can promote onto its toolbar */
 type ToggleField = Extract<keyof FilterSearch, "transferable" | "grouped">;
 
 function FieldToggle({

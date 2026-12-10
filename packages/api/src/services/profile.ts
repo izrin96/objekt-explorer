@@ -41,11 +41,6 @@ async function safeFetchByNickname(identifier: string) {
   });
 }
 
-/**
- * `cosmoId` when that Cosmo account now uses `address`, null when it does not or no longer exists,
- * undefined when Cosmo could not be asked. By-nickname answers carry no numeric id, so the account
- * is read by the id cached for it.
- */
 async function cosmoIdAt(cosmoId: number, address: string) {
   try {
     const { accessToken } = await getAccessToken();
@@ -88,12 +83,10 @@ function toPublicProfile(profile: UserAddress, user: User | null): PublicProfile
 
 type ProfileUser = User & { messagePref: { allow: string } | null };
 
-/** The profile page's read: the public profile plus whether it offers Message to the viewer. */
 async function toProfilePage(profile: UserAddress, user: ProfileUser | null, currentUser?: User) {
   const shown = toPublicProfile(profile, user);
   if (!user) return { ...shown, messageable: false };
   const own = user.id === currentUser?.id;
-  // a blocked pair sees no button at all, as with Nobody, rather than a refusal
   const viewerId = currentUser?.id;
   const [reputation, barred, blockedByMe] = await Promise.all([
     reputationOf([user.id]),
@@ -120,7 +113,6 @@ export async function fetchProfilePreview(input: string): Promise<ProfilePreview
   });
   const profile = row ? toPublicProfile(row, row.user) : { address, nickname: null };
 
-  // Spin holds too many tokens to count on a hover
   if (address === Addresses.SPIN) return { ...profile, counts: null };
 
   const counts = await getCache(`profile-preview:${address}`, 300, () =>
@@ -161,7 +153,6 @@ export async function fetchUserByIdentifier(
   });
 
   if (cachedUser) {
-    // double check address with cosmo if last check more than 1 hour
     const needsCheck =
       !cachedUser.lastCosmoCheck ||
       Date.now() - new Date(cachedUser.lastCosmoCheck).getTime() > HOUR_MS;
@@ -170,7 +161,6 @@ export async function fetchUserByIdentifier(
       const user = await safeFetchByNickname(cachedUser.nickname);
 
       if (user) {
-        // address changes
         if (user.address.toLowerCase() !== cachedUser.address.toLowerCase()) {
           await touchLastCheck(cachedUser.nickname);
 
@@ -178,8 +168,6 @@ export async function fetchUserByIdentifier(
           const fetchedCosmoId =
             cachedCosmoId === null ? null : await cosmoIdAt(cachedCosmoId, user.address);
 
-          // splitting clears the old row's cosmo_id, so a Cosmo outage waits for the next check
-          // rather than losing the id that a later move needs
           if (fetchedCosmoId === undefined) {
             return toProfilePage(cachedUser, cachedUser.user, currentUser);
           }
@@ -207,13 +195,11 @@ export async function fetchUserByIdentifier(
           return fetchUserByIdentifier(identifier, currentUser, true);
         }
 
-        // no changes, update last check
         await touchLastCheck(cachedUser.nickname);
 
         return toProfilePage(cachedUser, cachedUser.user, currentUser);
       }
 
-      // nickname not found, unbind
       if (user === null) {
         await db
           .update(userAddress)
@@ -223,7 +209,6 @@ export async function fetchUserByIdentifier(
         return undefined;
       }
 
-      // api down, check again in next hour
       await touchLastCheck(cachedUser.nickname);
     }
 
@@ -237,10 +222,8 @@ export async function fetchUserByIdentifier(
     };
   }
 
-  // the user was just cached and still is not found, so Cosmo is not asked again
   if (retried) return undefined;
 
-  // a nickname Cosmo does not know is remembered, so random /@nickname visits do not each reach it
   const notFoundKey = `profile:nickname-missing:${identifier.toLowerCase()}`;
   if (await redisFailOpen("nickname missing", () => redis.get(notFoundKey))) return undefined;
 
@@ -291,7 +274,6 @@ export async function fetchOwnedProfile(address: string, userId: string) {
   return profile;
 }
 
-/** One visit per nickname asks Cosmo each 30 s; the rest return the stored profile. Redis down: everyone checks. */
 async function claimCosmoCheck(nickname: string) {
   const claim = await redisTry("profile check", () =>
     redis.set(`profile-check:${nickname.toLowerCase()}`, "1", "NX", "EX", "30"),
@@ -310,8 +292,6 @@ export async function updateProfile(
     bio,
   }: Partial<Pick<UserAddress, "bannerImgUrl" | "bannerImgType" | "gridColumns" | "bio">>,
 ) {
-  // The row lock hands concurrent edits one after another, so each reads the banner the last one
-  // left and only one of them deletes any given file.
   return db.transaction(async (tx) => {
     const where = and(eq(userAddress.address, address), eq(userAddress.userId, userId));
     const [previous] = await tx

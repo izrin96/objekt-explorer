@@ -10,26 +10,15 @@ import { m } from "@/paraglide/messages";
 
 import { LIST_QUERY_KEY } from "./queries";
 
-/**
- * A list's identity lives in `currentUser`, in both of its addresses, in the
- * edit form's `find` and in the profile it is filed under, and its entries in
- * their own key, the cards' previews, the trade matches and Market, so every write
- * settles all of them.
- */
 function useListInvalidation() {
   const queryClient = useQueryClient();
 
-  /**
-   * `deleted`: the list's own reads go stale without a refetch. Its page stays mounted until the
-   * delete dialog navigates away, and each of them would come back a 404.
-   */
   return (slug?: string, { deleted = false }: { deleted?: boolean } = {}) => {
     const own = deleted ? ("none" as const) : undefined;
     return Promise.all([
       queryClient.invalidateQueries({ queryKey: currentUserOptions.queryKey }),
       queryClient.invalidateQueries({ queryKey: LIST_QUERY_KEY, refetchType: own }),
       queryClient.invalidateQueries({ queryKey: orpc.trade.key() }),
-      // Market lists sale entries and their prices
       queryClient.invalidateQueries({ queryKey: orpc.market.key() }),
       ...(slug !== undefined
         ? [
@@ -37,7 +26,6 @@ function useListInvalidation() {
               queryKey: orpc.list.listEntries.key({ input: { slug } }),
               refetchType: own,
             }),
-            // refetched while the dialog is still open, so the next open seeds from the saved list
             queryClient.invalidateQueries({
               queryKey: orpc.list.find.key({ input: { slug } }),
               refetchType: own,
@@ -61,7 +49,6 @@ function useListInvalidation() {
         : [
             queryClient.invalidateQueries({
               queryKey: orpc.list.key(),
-              // a save changes nothing a copy preview reads, and one is still mounted with its dialog
               predicate: (query) => !partialMatchKey(query.queryKey, orpc.list.copyPreview.key()),
             }),
           ]),
@@ -89,7 +76,6 @@ export function useCreateList() {
   );
 }
 
-/** `opensCopy: false` for a caller that takes the copy itself; the post composer picks it */
 export function useCopyList({ opensCopy = true }: { opensCopy?: boolean } = {}) {
   const invalidate = useListInvalidation();
   const navigate = useNavigate();
@@ -122,7 +108,6 @@ export function useCopyList({ opensCopy = true }: { opensCopy?: boolean } = {}) 
   );
 }
 
-/** `successTitle`: the toast, for a caller that changes one thing (Ratio for all) */
 export function useEditList(successTitle: () => string = m.list_edit_success) {
   const invalidate = useListInvalidation();
 
@@ -163,15 +148,10 @@ export function useDeleteList() {
   );
 }
 
-/**
- * Drops a deleted list's reads once its page is gone. Invalidated, they would stay cached, and the
- * list routes' static loader read would serve the deleted list again on Back.
- */
 export function useForgetDeletedList() {
   const queryClient = useQueryClient();
 
   return (slug: string) => {
-    // both of its addresses, the profile-scoped one keyed by `profileSlug`
     queryClient.removeQueries({
       queryKey: LIST_QUERY_KEY,
       predicate: (query) => (query.state.data as { slug?: unknown } | undefined)?.slug === slug,
@@ -187,7 +167,6 @@ export function useForgetDeletedList() {
   };
 }
 
-/** The caller reports the outcome: only it knows how many objekts it asked for. */
 export function useAddToList() {
   const invalidate = useListInvalidation();
 

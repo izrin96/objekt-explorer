@@ -28,7 +28,6 @@ const STYLES: { value: FormatStyle; label: () => string }[] = [
   { value: "compact", label: m.generate_discord_style_compact },
 ];
 
-/** The format checkboxes and the group-by and style selects both Discord dialogs share. */
 export function ChoicesFields({
   flags,
   choices,

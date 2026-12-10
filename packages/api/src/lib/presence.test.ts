@@ -10,7 +10,6 @@ import {
   showsOnlineTo,
 } from "./presence";
 
-// replies as a local Centrifugo v6 answered /api/batch
 const online = { presence_stats: { num_clients: 1, num_users: 1 } };
 const offline = { presence_stats: { num_clients: 0, num_users: 0 } };
 const notAvailable = { error: { code: 108, message: "not available" } };

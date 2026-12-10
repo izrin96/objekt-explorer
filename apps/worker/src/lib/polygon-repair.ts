@@ -1,8 +1,3 @@
-/**
- * Plans of `script/repair-polygon-merge.ts` (openspec `base-chain-migration`, design Decision 11)
- * from the two files extracted out of the pre-merge dump.
- */
-
 const ADDRESS = /^0x[0-9a-f]{40}$/;
 const HASH = /^0x[0-9a-f]{64}$/;
 const TOKEN = /^[0-9]+$/;
@@ -40,7 +35,6 @@ function rows(text: string, columns: number) {
   return out;
 }
 
-/** `objekt_id, timestamp (UTC, ending in Z), hash, side (from|to), polygon address` per line. */
 export function parseBlankSides(text: string) {
   const sides: BlankSide[] = [];
   const bad: number[] = [];
@@ -62,10 +56,6 @@ export function parseBlankSides(text: string) {
   return { sides, bad };
 }
 
-/**
- * `token_id, last polygon owner, its majority Abstract wallet, re-mint receiver, re-mint
- * timestamp (UTC, ending in Z), re-mint hash` per line.
- */
 export function parseChangedPersons(text: string) {
   const tokens: ChangedPerson[] = [];
   const bad: number[] = [];
@@ -86,7 +76,6 @@ export function parseChangedPersons(text: string) {
   return { tokens, bad };
 }
 
-/** The key a blank side and its production row are matched by. */
 export function rowKey(row: { objektId: string; timestamp: string; hash: string }) {
   return `${row.objektId}|${row.timestamp}|${row.hash}`;
 }
@@ -96,17 +85,11 @@ export type ProductionRow = { id: string; from: string; to: string };
 export type BlankPlan = {
   updates: { id: string; side: Side; address: string }[];
   alreadyFilled: number;
-  /** the side holds another non-empty address: left alone and reported */
   otherAddress: { side: BlankSide; value: string }[];
   notFound: BlankSide[];
   ambiguous: BlankSide[];
 };
 
-/**
- * Each blank side whose production row (by objekt, time and hash) is found exactly once and still
- * holds `''` on that side gets the Polygon address; a filled side is left alone, so a second run
- * plans nothing.
- */
 export function planBlankSides(
   sides: readonly BlankSide[],
   matches: ReadonlyMap<string, readonly ProductionRow[]>,
@@ -143,16 +126,10 @@ export type ChangedPlan = {
   inserts: (ChangedPerson & { collectionId: string })[];
   hashExists: number;
   missingObjekt: string[];
-  /** the receiver is the owner's own wallet: not a changed-person token */
   sameWallet: string[];
   duplicate: string[];
 };
 
-/**
- * One transfer from the last Polygon owner's majority wallet to the re-mint receiver per token,
- * unless the token already has a transfer with the re-mint's hash (a second run, or a row the
- * merge kept).
- */
 export function planChangedPersons(
   tokens: readonly ChangedPerson[],
   state: ReadonlyMap<string, TokenState>,

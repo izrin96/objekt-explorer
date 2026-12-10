@@ -10,7 +10,6 @@ import { useSelection } from "@/stores/selection";
 import { type AddableObjekt } from "./add-to-list-dialog";
 import { useOpenAddToList } from "./use-open-add-to-list";
 
-/** An `ObjektCardMenu` item; must sit under an `AddToListProvider`. */
 export function AddToListMenuItem({
   objekts,
   combined,
@@ -28,7 +27,6 @@ export function AddToListMenuItem({
   );
 }
 
-/** The same action on the selection bar, over whatever of `objekts` is selected. */
 export function AddToListAction({
   objekts,
   combined,
@@ -40,7 +38,6 @@ export function AddToListAction({
   const ids = useSelection((s) => s.ids);
 
   return (
-    // a select-bar item: it joins the bar's arrow-key order
     <ToolbarButton
       disabled={ids.size === 0}
       focusableWhenDisabled={false}

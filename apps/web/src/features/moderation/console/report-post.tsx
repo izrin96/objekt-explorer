@@ -24,7 +24,6 @@ const STATE: Record<
   deleted: { label: m.mod_report_post_deleted, variant: "error" },
 };
 
-/** "doubles ⇄ wants", each name in its list type's ink. */
 function ListNames({ lists }: { lists: PostList[] }) {
   return (
     <span className="min-w-0 font-medium break-words">
@@ -42,10 +41,6 @@ const sameLists = (a: PostList[], b: PostList[]) =>
   a.length === b.length &&
   a.every((list, i) => list.id === b[i]?.id && list.type === b[i].type && list.name === b[i].name);
 
-/**
- * The Trade post a report names: as it was when reported, and its state now. Staff see it
- * whatever hides it from Trade, so the link goes to the list page, never the post page.
- */
 export function ReportPost({ post }: { post: ReportedPost }) {
   const { reported, state, now } = post;
   const changed =

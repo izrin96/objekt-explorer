@@ -26,9 +26,7 @@ export function RemoveFromListDialog({
   onOpenChange: (open: boolean) => void;
   objekts: ListObjekt[];
   slug: string;
-  /** the element focus returns to, looked up as the dialog closes */
   finalFocus?: () => HTMLElement | null;
-  /** before the dialog closes, so a caller can move `finalFocus` off an objekt that just left */
   onRemoved?: () => void;
 }) {
   const remove = useRemoveObjektsFromList();
@@ -56,7 +54,6 @@ export function RemoveFromListDialog({
               remove.mutate(
                 { slug, entryIds: objekts.map((objekt) => objekt.entryId) },
                 {
-                  // the removed entries are gone from the grid, so a selection of them would linger unseen
                   onSuccess: () => {
                     onRemoved?.();
                     clearSelection();

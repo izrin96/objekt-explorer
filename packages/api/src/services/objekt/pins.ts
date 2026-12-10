@@ -43,7 +43,6 @@ export async function fetchPins(address: string) {
 export async function pinTokens(address: string, tokenIds: number[]) {
   await db.transaction(async (tx) => {
     await chunk(tokenIds, TOKEN_CHUNK_SIZE, async (batch) => {
-      // unpin existing first then pin again
       await tx.delete(pins).where(and(inArray(pins.tokenId, batch), eq(pins.address, address)));
 
       await tx
@@ -57,8 +56,6 @@ export async function pinTokens(address: string, tokenIds: number[]) {
         .onConflictDoNothing();
     });
 
-    // set order = id so pins can be reordered later; the rows just inserted
-    // are the ones still holding a null order
     await tx
       .update(pins)
       .set({ order: sql`${pins.id}` })

@@ -32,7 +32,6 @@ const IDLE = "2026-08-01T00:00:00Z";
 
 const slugs = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => `${prefix}-${i}`);
 
-// every swap runs through one post on each side, so Can swap is the smaller swap count
 const MY_POST = 1;
 const THEIR_POST = 2;
 const ONE_POST = {
@@ -41,7 +40,6 @@ const ONE_POST = {
   leads: { [MY_POST]: MY_POST, [THEIR_POST]: THEIR_POST },
 };
 
-/** Post keys as before rows: list id → its post's lead, which is also the post's row here. */
 type Keys = Record<number, number>;
 const asRows = (keys: Keys): Record<string, number[]> =>
   Object.fromEntries(Object.entries(keys).map(([id, key]) => [id, [key]]));
@@ -66,7 +64,6 @@ const partner = (userId: string, a: number, b: number, updatedAt = RECENT, trade
   posts: ONE_POST,
 });
 
-/** {@link recountWith} with no posts unless a test names them: these tests aren't about Can swap. */
 const recount = (
   { postOf = {}, ...candidate }: KeyedCandidate,
   partnerAddresses: Parameters<typeof recountWith>[1],
@@ -197,14 +194,12 @@ describe("ownership", () => {
     const myHaves = new Map<string, { verdict: "ok"; listIds: number[] }>();
     const myWants = new Map<string, MyWant[]>();
 
-    // A: 5 ⇄ 5 on the lists, of which 1 they have is still held
     const aHave = fiveWay("a-h");
     aHave.forEach((slug, i) => {
       myWants.set(slug, [{ listId: 10, matchSale: true, matchHave: true }]);
       ownedTokens.set(`a-${i}`, { owner: i === 0 ? "0xa" : "0xelsewhere", transferable: true });
     });
     const aWant = fiveWay("a-w");
-    // B: 3 ⇄ 3, all held
     const bHave = slugs("b-h", 3);
     bHave.forEach((slug) => {
       myWants.set(slug, [{ listId: 10, matchSale: true, matchHave: true }]);
@@ -232,7 +227,6 @@ describe("ownership", () => {
     };
 
     const owned = { objekts: ownedTokens, copies };
-    // my want list 10 and have list 20 are one post
     const myPosts = { 10: 20, 20: 20 };
     const haves = { all: myHaves, trade: myHaves, sale: new Map() };
     const recounted = [
@@ -276,7 +270,6 @@ describe("recount details", () => {
     copies: new Map(),
   };
 
-  // "x" is owned only through my sale list 2; my have list 1 no longer owns it
   const myHaves = {
     all: new Map([["x", { verdict: "ok" as const, listIds: [2] }]]),
     trade: new Map([["x", { verdict: "not_owned" as const, listIds: [] }]]),
@@ -559,7 +552,6 @@ describe("recount details", () => {
             myListIds: [1, 2],
             partnerListIds: [8],
             trade: true,
-            // my sale list 2 answers it too, but only have list 1 swaps
             swapMyListIds: [1],
             swapPartnerListIds: [8],
           },
@@ -733,7 +725,6 @@ describe("toPartnerIdentity", () => {
 });
 
 describe("matchSides", () => {
-  // Spares (1) and Binary hunt (3) are linked; Dupes (2) is not
   const lists: MyList[] = [
     { id: 1, listType: "have", linkedListId: 3 },
     { id: 2, listType: "have", linkedListId: null },
@@ -796,7 +787,6 @@ describe("matchSides", () => {
   });
 
   test("a linked have list, mutual", () => {
-    // Spares (1) answers "they want what I have"; its Binary hunt (3) answers "they have what I want"
     const sides = matchSides(lists, 1, "mutual");
     expect(sides).toEqual({ listId: 1, haveListIds: [1], wantListIds: [3] });
 
@@ -833,7 +823,6 @@ describe("matchSides", () => {
       holdings,
       new Map([["binary", [{ listId: 3, matchSale: true, matchHave: true }]]]),
       { all: myHaves, trade: myHaves, sale: new Map() },
-      // Spares and Binary hunt are one post, as `viewerPostOf` keys a pair row
       { 1: 1, 3: 1 },
     );
 
@@ -1140,7 +1129,6 @@ describe("viewerPostOf", () => {
       }),
       row({ id: 103, leadListId: 7 }),
     ];
-    // off Trade, the sale list's own takes_swaps decides; it is false here
     expect(viewerPostOf(lists, rows)).toEqual({
       postOf: { 1: [100], 3: [100] },
       postLeads: { 100: 1 },
@@ -1185,7 +1173,6 @@ describe("viewerPostOf", () => {
   });
 
   test("a row whose other list does not take part keys to nothing", () => {
-    // the have list it pairs with is unbound, so it is not among the lists
     expect(
       viewerPostOf([list(3, "want")], [row({ id: 100, leadListId: 1, wantListId: 3 })]),
     ).toEqual({ postOf: {}, postLeads: {} });
@@ -1236,7 +1223,6 @@ describe("copyPairsOf", () => {
 
 describe("keyMatchedLists", () => {
   test("keeps the matched lists' post keys and those keys' leads", () => {
-    // list 7 leads row 100 with want list 8; list 9 is in row 101 with list 10, unmatched
     expect(
       keyMatchedLists({ 7: [100], 8: [100], 9: [101], 10: [101] }, { 100: 7, 101: 9 }, [
         "7",

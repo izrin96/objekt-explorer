@@ -1,11 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
-/**
- * The unread count pinned to a header icon button's corner (cnippet `v-button-21`, sized like
- * `v-popover-19`'s bubble, in the accent instead of red); the button's label carries the count.
- * `dot` marks news that has no number.
- */
+/** The unread count pinned to a header icon button's corner; `dot` marks news with no number. */
 export function UnreadBadge({ count, dot = false }: { count: number; dot?: boolean }) {
   if (count > 0) {
     return (
@@ -18,7 +14,6 @@ export function UnreadBadge({ count, dot = false }: { count: number; dot?: boole
       </Badge>
     );
   }
-  // a ghost button has no edge to sit on, so the dot comes in over the icon
   return dot ? <CornerDot className="top-1 right-1" /> : null;
 }
 

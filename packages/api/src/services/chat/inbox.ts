@@ -59,7 +59,6 @@ type ConversationListRow = {
   unread_count: number;
 };
 
-/** How many of a conversation's newest messages the row's context card is looked for in. */
 const CONTEXT_SCAN = 200;
 
 /** Each account as a conversation heads it, with its avatar. */
@@ -73,10 +72,6 @@ export async function fetchPartners(userIds: string[]) {
   );
 }
 
-/**
- * The viewer's rows of the conversations `scope` picks, newest activity first. A conversation
- * joins the list with its first message, so a Message click that sends nothing lists nothing.
- */
 async function selectConversationRows(me: string, scope: ReturnType<typeof sql>, limit: number) {
   const result = await db.execute<ConversationListRow>(sql`
     SELECT page.*, ctx.card AS context_card, (
@@ -267,7 +262,6 @@ export async function loadThread(me: string, input: z.infer<typeof threadInputSc
     fetchPartners([partnerId]),
     safetyRead,
     reputationOf([partnerId]),
-    // the cache keeps only the newest page's `conversation`, so an older page skips the deal
     older ? null : readDeals(me, [input.id]),
     older
       ? []
@@ -322,7 +316,6 @@ export async function markConversationRead(me: string, id: number, upTo: number 
     return messageId > (state.lastReadMessageId ?? 0) ? { type: "read", messageId } : null;
   });
   if (!changed) return;
-  // the partner's open thread moves its Seen only when the reader's Seen reaches them
   const { toPartner } = await activityBetween(id, me, partnerId);
   const readTo = state.lastReadMessageId;
   await Promise.all([
@@ -352,6 +345,5 @@ export async function acceptConversation(me: string, id: number) {
     state.request ? { type: "accept" } : null,
   );
   if (!changed) return;
-  // accepting lets the sender's thread show this account's Seen and typing
   await publishChatChanged([me, partnerId], id);
 }

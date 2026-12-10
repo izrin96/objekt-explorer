@@ -48,9 +48,6 @@ export async function storeTicket(userId: string, data: QrTicket) {
   return stored !== null;
 }
 
-// Both run as one script, so nothing lands between the compare and the write. Swap writes only
-// over the exact value that was read; clear compares only the ticket, so a poll's write that
-// races a certify can never keep a finished ticket alive.
 const SWAP_SCRIPT = `
 if redis.call("GET", KEYS[1]) == ARGV[1] then
   redis.call("SET", KEYS[1], ARGV[2], "KEEPTTL")
@@ -68,11 +65,6 @@ return 0
 
 const SWAP_TRIES = 3;
 
-/**
- * Rewrites the stored ticket if it is still `ticket`, without extending its life. Retries when
- * another writer changed it in between. `gone` when it was replaced or ended, `unavailable` when
- * Redis cannot be reached (or kept losing the race).
- */
 async function updateTicket(
   userId: string,
   ticket: string,
@@ -101,8 +93,6 @@ export async function rememberState(userId: string, read: QrTicket, last: PollSt
   await updateTicket(userId, read.ticket, (current) => ({ ...current, last }));
 }
 
-// Reads and bumps the count in one script, so parallel certifies cannot all pass the cap. -1 is a
-// ticket that is no longer this one, -2 one with no tries left. Mirrors `lastCertifyTry`.
 const RESERVE_SCRIPT = `
 local raw = redis.call("GET", KEYS[1])
 if not raw then return -1 end

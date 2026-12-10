@@ -3,7 +3,6 @@ import type { NotificationCursor, NotificationKind } from "@repo/api/schemas/not
 import { orpc } from "@/lib/orpc";
 import { pollUnlessLive } from "@/stores/user-socket";
 
-/** Polls only while the live socket is down; focus always refetches. */
 export const unreadCountOptions = (live: boolean) =>
   orpc.notifications.unreadCount.queryOptions({
     staleTime: 0,

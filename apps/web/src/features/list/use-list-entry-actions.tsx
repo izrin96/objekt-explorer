@@ -8,7 +8,6 @@ import { m } from "@/paraglide/messages";
 
 import { AddToListMenuItem } from "./add-to-list-menu-item";
 
-/** The owner's writes on a list's entries: a card's menu, and the select bar's secondary actions. */
 export function useListEntryActions({
   isOwner,
   canPrice,
@@ -64,9 +63,6 @@ export function useListEntryActions({
     [isOwner, canPrice, canRatio, comparing, openPrice, openRatio, openRemove],
   );
 
-  // below `sm` these fold into the bar's "⋯" menu, so the bar fits a phone;
-  // the list's own writes stay on while comparing: the bar acts on the entries
-  // behind the result, which are still this list's
   const ownerActions: SelectBarAction[] = [
     ...(isOwner
       ? [

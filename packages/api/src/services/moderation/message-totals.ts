@@ -14,8 +14,6 @@ import { staffPeople } from "./trade-tracking";
 
 const TOTALS_TTL_SECONDS = 300;
 
-// Counts only. Each query names its columns: no body, card, note, excerpt or sanction reason is
-// ever selected, and a flag is never joined to its message.
 async function countMessageTotals(days: StaffDays, now: Date): Promise<MessageTotals> {
   const start = sql`${rangeStart(days, now).toISOString()}::timestamptz`;
   const day = (column: string) => sql.raw(`to_char(${column} AT TIME ZONE 'UTC', 'YYYY-MM-DD')`);

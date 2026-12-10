@@ -36,7 +36,6 @@ export function SignUpForm({ redirect }: { redirect?: string }) {
 
   const mutation = useMutation({
     mutationFn: async (data: { name: string; email: string; password: string }) => {
-      // the verification email's link lands here once the address is confirmed
       const result = await authClient.signUp.email({ ...data, callbackURL: "/auth/verified" });
       if (result.error) throw new Error(result.error.message);
       return result.data;

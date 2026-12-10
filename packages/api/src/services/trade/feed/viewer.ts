@@ -18,10 +18,6 @@ import { fetchAddresses, fetchHoldings } from "../matches/holdings";
 
 const HAVE_TTL_SECONDS = 300;
 
-/**
- * Collections on the user's bound have lists that they can still trade, with the lists that
- * can trade each; never the whole wallet.
- */
 async function computeHaveIndex(userId: string): Promise<[string, number[]][]> {
   const [entries, addressRows] = await Promise.all([
     db
@@ -66,7 +62,6 @@ export async function hasTradeList(userId: string) {
 export async function fetchViewer(userId: string): Promise<Viewer> {
   const version =
     (await redisFailOpen("trade version", () => redis.get(tradeVersionKey(userId)))) ?? "0";
-  // each list's Open to and takes_swaps is the union of its posts on Trade, else its own
   const [haveIndex, saleLists, wantLists, wantRows] = await Promise.all([
     getCache(`trade:have-lists:${userId}:${version}`, HAVE_TTL_SECONDS, () =>
       computeHaveIndex(userId),
@@ -102,7 +97,6 @@ export async function fetchViewer(userId: string): Promise<Viewer> {
   const want = new Map<string, number[]>();
   for (const row of wantRows) {
     const listIds = want.get(row.slug!);
-    // a slug on a list both by hand and through a rule is one row per `rule_id`
     if (!listIds) want.set(row.slug!, [row.listId]);
     else if (!listIds.includes(row.listId)) listIds.push(row.listId);
   }
@@ -121,7 +115,6 @@ export async function fetchViewer(userId: string): Promise<Viewer> {
   }
   const have = new Map(haveIndex);
   const saleIds = new Set(saleLists.map((list) => list.id));
-  // a sale list that takes swaps answers want lists open to swaps too
   const swapSaleIds = new Set(saleLists.flatMap((list) => (list.takesSwaps ? [list.id] : [])));
   const noSaleIds = new Set(wantLists.flatMap((list) => (list.matchSale ? [] : [list.id])));
   const noHaveIds = new Set(wantLists.flatMap((list) => (list.matchHave ? [] : [list.id])));
@@ -132,7 +125,6 @@ export async function fetchViewer(userId: string): Promise<Viewer> {
     saleHave: narrowIndex(have, (id) => saleIds.has(id)),
     tradeWant: narrowIndex(want, (id) => !noHaveIds.has(id)),
     saleWant: narrowIndex(want, (id) => !noSaleIds.has(id)),
-    // a slug wanted by hand on any of the lists is no rule's match
     ruleWant: ruleOnlyWant(ruleRows, handWant),
     ruleRows,
     handWant,

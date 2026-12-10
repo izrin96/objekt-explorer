@@ -7,8 +7,6 @@ import { generateMetadata } from "@/lib/meta";
 import { m } from "@/paraglide/messages";
 
 export const Route = createFileRoute("/(container)/auth/reset-password")({
-  // `.catch` rather than required: a malformed param is the not-found or
-  // expired surface, not a search-param error page
   validateSearch: z.object({
     token: z.string().min(1).optional().catch(undefined),
     // Better Auth sends `INVALID_TOKEN` here for a used or expired link

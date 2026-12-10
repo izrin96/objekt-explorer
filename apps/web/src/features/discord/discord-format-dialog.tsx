@@ -42,7 +42,6 @@ const NONE = "__none__";
 const EMPTY_LISTS = { haveList: NONE, wantList: NONE };
 const ERROR_ID = "discord-lists-error";
 
-/** The owner's generator: it builds from saved have/want lists, opened from the user menu and `/list`. */
 export function DiscordFormatDialog({
   open,
   onOpenChange,
@@ -84,7 +83,6 @@ export function DiscordFormatDialog({
     const wantListSlug = picked.wantList === NONE ? undefined : picked.wantList;
 
     if (!haveListSlug && !wantListSlug) {
-      // the error must exist before focus lands, so the picker reads it out
       flushSync(() => setTried(true));
       havePicker.current?.focus();
       return;
@@ -147,7 +145,6 @@ export function DiscordFormatDialog({
           <ChoicesFields flags={FLAGS} choices={choices} onChange={setChoices} />
           <FormattedText id="discord-output" text={text} onTextChange={setText} />
         </DialogPanel>
-        {/* one row on phones too; the header X closes */}
         <DialogFooter className="flex-row *:flex-1 sm:*:flex-none">
           <Button
             variant="outline"

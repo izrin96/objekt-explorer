@@ -14,17 +14,15 @@ export type TradeList = OpenToFlags & {
   userId: string;
   listType: ListType;
   linkedListId: number | null;
-  /** a sale list open to swaps */
   takesSwaps: boolean;
   bumpedAt: string | null;
   updatedAt: string;
 };
 
-/** What a side's matching reads of its list: its type and Open to, not its pairing or bump. */
 export type ListState = Pick<TradeList, "listType" | "matchHave" | "matchSale" | "takesSwaps">;
 
 export type Post<L extends TradeList> = {
-  /** the have list when there is one, so a pair is keyed the same way the feed query keys it */
+  /** the have list when there is one */
   anchor: L;
   have: L | null;
   want: L | null;
@@ -72,7 +70,6 @@ export function pairPosts<L extends TradeList>(lists: L[]): Post<L>[] {
   );
 }
 
-/** What {@link postFromRow} sets on each list from its row. */
 export type PostFields = { linkedListId: number | null; postId: number; bumpedAt: string | null };
 
 /**
@@ -98,7 +95,7 @@ type Ordered = { bumpedAt: string | null; updatedAt: string; anchor: { id: numbe
 
 /**
  * Newest bump first; an edit moves `updatedAt` only, so it never reorders a bumped post. A post
- * never bumped sorts by its last change, as the feed query does.
+ * never bumped sorts by its last change.
  */
 export function comparePosts(a: Ordered, b: Ordered) {
   return (

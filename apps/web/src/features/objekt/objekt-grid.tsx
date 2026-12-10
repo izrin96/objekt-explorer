@@ -2,15 +2,6 @@ import type { CSSProperties, ReactNode } from "react";
 
 import { GRID_COLUMNS, GRID_COLUMNS_MOBILE, GRID_COLUMNS_TABLET, cn } from "@/lib/utils";
 
-/**
- * The virtual grid chunks its rows to the same `columns`, so this lays out
- * exactly that many at every width — a breakpoint clamp here would misalign them.
- *
- * The gutter follows card width, not the column count: the Wide setting lifts
- * the content cap, so 12 columns can be small or large cards. The wrapper is the
- * `@container` its `cqi` reads. `--gutter` is also for the virtual grid, whose
- * rows are each their own grid and so space themselves with padding.
- */
 const VIEWPORT_COLUMNS: CSSProperties = {
   "--cols-sm": GRID_COLUMNS_MOBILE,
   "--cols-md": GRID_COLUMNS_TABLET,
@@ -22,7 +13,6 @@ export function ObjektGrid({
   className,
   children,
 }: {
-  /** `"viewport"`: the count `useColumns` follows, set by CSS so the server draws it too */
   columns: number | "viewport";
   className?: string;
   children: ReactNode;

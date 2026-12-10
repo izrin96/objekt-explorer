@@ -6,7 +6,6 @@ import { linkEventLabel } from "./link-event-label";
 import { type Account, personName, sectionTitle } from "./shared";
 import { When } from "./when";
 
-/** `userId` is the account on view; another account's events name it. */
 export function LinkHistory({
   userId,
   history,

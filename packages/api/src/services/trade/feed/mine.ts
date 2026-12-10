@@ -22,7 +22,6 @@ import { fetchAddresses } from "../matches/holdings";
 import { feedListColumns, fetchPostRows, postOfFeedRow } from "./entries";
 import { postsCte } from "./query";
 
-/** The person's posts on Trade, listed or idle, each built from its own row. */
 async function fetchOwnPosts(userId: string) {
   const [postRows, ownLists, rowById] = await Promise.all([
     db.execute<{ id: number; partner_id: number | null; post_id: number }>(sql`
@@ -53,7 +52,6 @@ export async function fetchMyPosts(userId: string) {
   ]);
   const next = nextBumpAt(lastBump, now);
   const handle = tradeHandle(addressRows);
-  // every post carries the person's last and next bump, and whether a trade block hides them
   return own.toSorted(comparePosts).map((post) => ({
     id: post.anchor.postId,
     number: post.number,
@@ -103,8 +101,7 @@ async function lastBumpOf(userId: string) {
 /**
  * Every post on Trade is bumped together, or none: one statement bumps each on-Trade side of the
  * person's `trade_post` rows whose list is matchable, so a person whose only side on Trade holds
- * an unmatchable list gets NOT_FOUND, not a cooldown. The NOT EXISTS reads every side of their
- * rows, on Trade or not, as `personBumpSql` does.
+ * an unmatchable list gets NOT_FOUND, not a cooldown.
  */
 export async function bumpPerson(userId: string) {
   const result = await db.transaction(async (tx) => {
@@ -141,7 +138,6 @@ export async function bumpPerson(userId: string) {
 
   const next = nextBumpAt(await lastBumpOf(userId), now);
   if (next === null) throw new ORPCError("NOT_FOUND");
-  // `nextBumpAt` too, for tabs from before the reason
   refuse("TOO_MANY_REQUESTS", "trade_bump_too_soon", "One bump a day", {
     retryAt: next,
     nextBumpAt: next,

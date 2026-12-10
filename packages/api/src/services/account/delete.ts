@@ -73,7 +73,6 @@ export async function deleteRefusal(userId: string): Promise<DeleteRefusal | nul
   return refusalOf(deletionBlockers({ ...state, now: new Date() }));
 }
 
-/** The client words it by `code`. */
 export const refusalError = (refusal: DeleteRefusal) =>
   new APIError("BAD_REQUEST", { code: refusal, message: refusal });
 

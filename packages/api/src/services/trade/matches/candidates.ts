@@ -14,21 +14,16 @@ import { offerMatchesWantSql, tradePartnerSql } from "../lists";
 
 const HAVING: Record<TradeFilter, ReturnType<typeof sql>> = {
   all: sql``,
-  // Mutual is a swap, so only the swap counts can make it; pooled over every list, a superset of
-  // the per-post score the recount decides
   mutual: sql`HAVING count(*) FILTER (WHERE they_have AND trade) > 0 AND count(*) FILTER (WHERE NOT they_have AND trade) > 0`,
   they_have: sql`HAVING count(*) FILTER (WHERE they_have) > 0`,
   they_want: sql`HAVING count(*) FILTER (WHERE NOT they_have) > 0`,
 };
 
 const ORDER: Record<TradeFilter | "sum", ReturnType<typeof sql>> = {
-  // `rankPartners` ranks on the per-post swap score first; the pooled one here only roughly
-  // stands in for it, so the cut keeps about the people it ranks first
   all: sql`least(a_t, b_t) DESC, a + b DESC`,
   mutual: sql`least(a_t, b_t) DESC, a + b DESC`,
   they_have: sql`a DESC`,
   they_want: sql`b DESC`,
-  // One way's ranking (`oneWayRankOf`), so the cut keeps the people it ranks first
   sum: sql`a + b DESC`,
 };
 

@@ -15,23 +15,16 @@ import { m } from "@/paraglide/messages";
 
 import { toolbarTrigger } from "./toolbar-trigger";
 
-/** `229 z` → `229z`: case, spaces and punctuation are dropped on both sides */
 const squash = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 type FilterCollectionProps = {
   label: string;
-  /** raw numbers (`229Z`), not the season-coded short form */
   options: readonly string[];
   value: string[];
   onChange: (value: string[]) => void;
   className?: string;
 };
 
-/**
- * Base UI `Combobox` in its select-shaped variant — trigger as a button, input
- * inside the popup — so the toolbar keeps its row of identical buttons instead
- * of growing a chips field.
- */
 export function FilterCollection({
   label,
   options,
@@ -66,8 +59,6 @@ export function FilterCollection({
         </ComboboxPrimitive.Icon>
       </ComboboxPrimitive.Trigger>
 
-      {/* initialFocus: without it the popup opens with focus left behind on the
-          page, and Base UI closes it again on the next tick */}
       <ComboboxPopup anchor={triggerRef} align="start" className="w-56" initialFocus={inputRef}>
         <div className="relative border-b">
           <MagnifyingGlassIcon className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
@@ -78,8 +69,6 @@ export function FilterCollection({
           />
         </div>
 
-        {/* Empty is a sibling of the list, not a child: a list whose only child
-            is the render function is what types the function through */}
         <ComboboxEmpty>{m.filter_collection_empty()}</ComboboxEmpty>
         <ComboboxList>
           {(no: string) => (

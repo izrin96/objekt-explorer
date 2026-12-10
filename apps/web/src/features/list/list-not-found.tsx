@@ -7,7 +7,6 @@ import { useCurrentUser } from "@/features/user/hooks";
 import { m } from "@/paraglide/messages";
 
 export function ListNotFound() {
-  // `/list` is the signed-in user's own lists; a visitor would only be bounced to sign in
   const { data: user } = useCurrentUser();
 
   return (

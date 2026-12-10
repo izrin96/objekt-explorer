@@ -16,12 +16,6 @@ import type { Publish } from "../../lib/trade-publish";
 import { ACCEPT_BY_FROM_NOW, acceptPicked, lockTrade, readLegs } from "./locked-trade";
 import type { RunSkips } from "./run-skips";
 
-/**
- * Accepts each leg's earliest pending wrong copy once the indexer has read past its `accept_by`,
- * then reminds its receiver once, `COPY_REMIND_HOURS` before. Runs after the run's verification,
- * so a right copy read in it wins, and before expiry. Due against `seenUntil`, as expiry and
- * reminders are; with no reading, nothing is due.
- */
 export async function settleCopyDeadlines(
   seenUntil: string | null,
   skips: RunSkips,
@@ -40,10 +34,6 @@ const openPendingCopy = and(
   heldCopyWhere,
 );
 
-/**
- * A pending copy with no `accept_by` (recorded by an older worker) gets its full window from
- * when this worker first sees it, not from when it was recorded.
- */
 async function startClocks() {
   const openLegs = db
     .select({ id: tradeLeg.id })
@@ -62,7 +52,6 @@ async function startClocks() {
     );
 }
 
-/** In-progress trades holding a pending copy on an open leg, narrowed by `where`. */
 async function tradesWithCopies(where: ReturnType<typeof and>) {
   const rows = await db
     .selectDistinct({ tradeId: tradeLeg.tradeId })
@@ -74,12 +63,10 @@ async function tradesWithCopies(where: ReturnType<typeof and>) {
 }
 
 async function acceptDue(seenUntil: string, skips: RunSkips) {
-  // any pending copy due: a superset, as only a leg's earliest copy decides it
   const due = await tradesWithCopies(lte(tradeSubstitute.acceptBy, sql`${seenUntil}::timestamptz`));
 
   const publishes: Publish[] = [];
   for (const tradeId of due) {
-    // a trade whose settle failed this run may hold the asked-for objekt unrecorded
     if (skips.has(tradeId)) continue;
     const publish = await skips.step(tradeId, () =>
       db.transaction(async (tx) => {

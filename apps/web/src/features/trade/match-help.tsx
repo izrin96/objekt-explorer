@@ -8,7 +8,6 @@ import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
 type Table = {
-  /** none for a table of labelled rows */
   columns?: (() => string)[];
   rows: { key: string; cells: (() => ReactNode)[] }[];
 };
@@ -120,7 +119,6 @@ function HelpTable({ table }: { table: Table }) {
       {table.columns ? (
         <thead className="text-muted-foreground">
           <tr>
-            {/* fixed columns and cells, never reordered, so their index is a stable key */}
             {table.columns.map((column, index) => (
               <th
                 key={index}
@@ -163,7 +161,6 @@ function HelpTable({ table }: { table: Table }) {
   );
 }
 
-/** How a post matches, beside the controls that change it. */
 export function MatchHelp() {
   return (
     <Popover>

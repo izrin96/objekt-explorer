@@ -18,7 +18,6 @@ type Row = {
   negative: number;
 };
 
-/** Computed from rows in one grouped read for the users not cached; never a stored counter. */
 async function computeReputation(userIds: string[]) {
   const ids = sql.param(userIds);
   const result = await db.execute<Row>(sql`
@@ -94,7 +93,6 @@ export async function reputationOf(userIds: string[]): Promise<Map<string, Reput
   const found = new Map<string, Reputation>();
   if (ids.length === 0) return found;
 
-  // with Redis down every id is a miss, computed from the database
   const cached =
     ((await redisFailOpen("reputation", () => redis.send("MGET", ids.map(reputationKey)))) as
       | (string | null)[]

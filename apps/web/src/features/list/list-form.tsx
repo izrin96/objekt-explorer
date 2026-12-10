@@ -23,17 +23,11 @@ type ListFormProps = {
   value: ListDraft;
   onChange: (next: ListDraft) => void;
   profiles: { address: string; nickname: string | null }[];
-  /** `list.edit` takes neither the type nor the binding, so edit locks both */
   mode: "create" | "edit";
-  /** the profile-scoped address a bound list lives at; only edit has one to show */
   url?: ListUrl;
-  /** one line under the binding switch, for a note about what the form's current choices do */
   notice?: ReactNode;
-  /** a have, want or sale list's place on Trade, which the post composer sets */
   tradeLine?: ReactNode;
-  /** create only: the type is fixed, as the post composer needs it, and a have or sale list is bound with no None */
   lockBind?: boolean;
-  /** a want or bound sale list's Open to choice, off where a post sets it: on Trade, and in forms opened from the composer */
   showOpenTo?: boolean;
 };
 
@@ -109,7 +103,6 @@ export function ListForm({
         </Field>
       ) : null}
 
-      {/* binding is set only here, and without it a have or sale list never goes on Trade */}
       {note !== null ? (
         <Alert variant="warning" role="status">
           <InfoIcon aria-hidden />
@@ -137,7 +130,6 @@ export function ListForm({
         onChange={set}
       />
 
-      {/* shown locked in edit: it is why Hide Serial Numbers is off and the list can't go on Trade */}
       {bindable && !lockBind ? (
         <SwitchRow
           id={id("bind")}
@@ -168,7 +160,6 @@ export function ListForm({
         />
       ) : null}
 
-      {/* `list.create` takes no ratio: a list starts at 1:1 */}
       {isEdit && isPaired ? (
         <RatioPicker
           side={value.listType === "have" ? "have" : "want"}
@@ -191,7 +182,6 @@ export function ListForm({
         />
       ) : null}
 
-      {/* a serial only exists on an entry the bound profile owns */}
       {bindable ? (
         <SwitchRow
           id={id("hide-serial")}

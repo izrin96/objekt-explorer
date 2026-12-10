@@ -50,8 +50,6 @@ export async function getPriceHistory(collectionSlug: string, range: PriceHistor
   const now = new Date();
   const load = () => fetchPriceHistory(collectionSlug, range, now);
   try {
-    // nothing recorded yet (or an unknown slug) is kept briefly, so a made-up slug holds a key
-    // for a minute at most while a real collection picks up its first snapshot soon
     return await getCache(
       `market:history:${collectionSlug}:${range}`,
       (history) => (history.tracking === null ? EMPTY_HISTORY_TTL : historyCacheSeconds(now)),

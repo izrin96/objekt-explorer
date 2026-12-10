@@ -17,17 +17,12 @@ export type SnapshotList = OpenToFlags & {
   isProfileBind: boolean;
 };
 
-/** Whether a list is shown on Trade, sanctions and blocks aside: what the console calls posted. */
 export const listOnTrade = (list: {
   listType: ListType;
   discoverable: boolean;
   isProfileBind: boolean;
 }) => list.discoverable && canBeOnTrade(list.listType, list.isProfileBind);
 
-/**
- * What a report does with the list it names: `drop` when it no longer exists (the report files
- * without it), `refuse` when it isn't one of the reported account's have, want or sale lists.
- */
 export function namedListVerdict(
   named: { userId: string; listType: ListType } | undefined,
   targetUserId: string,
@@ -39,11 +34,6 @@ export function namedListVerdict(
     : "refuse";
 }
 
-/**
- * The post that holds `namedId` among `lists` (the named list and its pair partner), as a report
- * keeps it, with `postId`, its row, when it has one, and the row's `name`; null when no post holds
- * it. Either half of a pair names the post, anchor first.
- */
 export function postSnapshot(
   lists: SnapshotList[],
   namedId: number,

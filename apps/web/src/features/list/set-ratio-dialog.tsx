@@ -24,9 +24,7 @@ type Props = {
   objekts: ListObjekt[];
   slug: string;
   side: RatioSide;
-  /** the list's Ratio for all, which 1:1 follows */
   listRatio: number | null;
-  /** the element focus returns to, looked up as the dialog closes */
   finalFocus?: () => HTMLElement | null;
 };
 
@@ -54,7 +52,6 @@ export function SetRatioDialog({
   );
 }
 
-/** Mounted with the popup, so each opening starts from the selection's highest own ratio. */
 function SetRatioForm({
   objekts,
   slug,
@@ -64,7 +61,6 @@ function SetRatioForm({
 }: Omit<Props, "open" | "onOpenChange" | "finalFocus"> & { onDone: () => void }) {
   const setRatio = useSetRatio();
   const [ratio, setValue] = useState<number | null>(() => highestOwn(objekts));
-  // a save that changes nothing would still touch the list
   const unchanged = objekts.every((objekt) => (objekt.ratio ?? null) === ratio);
 
   return (

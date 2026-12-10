@@ -9,7 +9,6 @@ const SLUG_CHUNK = 500;
 export const epochMs = (column: unknown) =>
   sql<number>`(extract(epoch from ${column}) * 1000)::float8`;
 
-/** Which of `slugs` the indexer has as collections; a failed read throws. */
 export async function indexedSlugs(slugs: string[]) {
   const found = new Set<string>();
   await chunk(slugs, SLUG_CHUNK, async (part) => {

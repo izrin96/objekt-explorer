@@ -26,10 +26,8 @@ type PairRow = {
 };
 
 export type Pair = AlertPair & { entryId: number; listId: number };
-/** `list` reads a list's entries together, so a list is finished before the next starts */
 export type Order = "entry" | "list";
 
-/** Pairs up to `limit`, cut back to whole entries; an entry that alone passes it is read whole. */
 export async function takeWhole(where: SQL, order: Order, limit: number) {
   const cut = wholeEntries(await fetchPairs(where, order, limit + 1), limit);
   if (cut.complete || cut.oversized === null) return cut;
@@ -39,29 +37,20 @@ export async function takeWhole(where: SQL, order: Order, limit: number) {
   } as const;
 }
 
-/**
- * Unsent pairs whose new side is an entry matching `where` on a list that is on Trade and not idle,
- * from a partner the recipient sees on For you (`tradePartnerSql`), in `order`.
- */
 export async function fetchPairs(where: SQL, order: Order, limit: number | null): Promise<Pair[]> {
   const result = await db.execute<PairRow>(sql`
     WITH ${postsCte},
     ${listedPostsCte},
-    -- one row per side: an entry on a list in two listed posts is read once through each
     cand AS (
       SELECT e.id, e.list_id, e.collection_slug AS slug, e.objekt_id, e.created_at, e.rule_id,
         l.post_id, l.list_type,
         l.match_sale, l.match_have, l.takes_swaps, l.user_id
       FROM list_entries e
-      -- the post's Open to and takes_swaps, not the list's
       JOIN on_trade l ON l.id = e.list_id
       WHERE (l.post_id, l.id) IN (SELECT post_id, id FROM listed_posts)
         AND e.collection_slug IS NOT NULL
         AND ${where}
     ),
-    -- each list's flags as a list reads them, listTradeStateSql's union of its sides on Trade;
-    -- a recipient list on no post reads its own. A set, so the planner hashes it once rather
-    -- than running a subquery per pair, which hid the row count from the anti join below
     list_flags AS (
       SELECT id, bool_or(match_have) AS match_have, bool_or(match_sale) AS match_sale,
         bool_or(takes_swaps) AS takes_swaps
@@ -73,14 +62,12 @@ export async function fetchPairs(where: SQL, order: Order, limit: number | null)
         c.list_id AS offer_list_id, w.list_id AS want_list_id, c.slug, c.objekt_id,
         c.user_id AS offer_user_id, wl.user_id AS want_user_id, c.created_at AS entry_at,
         false AS by_rule,
-        -- the new entry's list is the partner's, in either direction: its post's flags
         c.list_type = 'sale' AND NOT c.takes_swaps AS partner_sale,
         c.list_type = 'want' AND c.match_have AS partner_wants_swaps
       FROM cand c
       JOIN list_entries w ON w.collection_slug = c.slug
       JOIN lists wl ON wl.id = w.list_id
       LEFT JOIN list_flags wlf ON wlf.id = wl.id
-      -- the recipient's want list counts with what any of its posts on Trade allows
       CROSS JOIN LATERAL (
         SELECT coalesce(wlf.match_have, wl.match_have) AS match_have,
           coalesce(wlf.match_sale, wl.match_sale) AS match_sale
@@ -97,7 +84,6 @@ export async function fetchPairs(where: SQL, order: Order, limit: number | null)
       JOIN list_entries o ON o.collection_slug = c.slug
       JOIN lists ol ON ol.id = o.list_id
       LEFT JOIN list_flags olfl ON olfl.id = ol.id
-      -- the recipient's sale list takes swaps when any of its posts on Trade does
       CROSS JOIN LATERAL (
         SELECT ol.list_type, coalesce(olfl.takes_swaps, ol.takes_swaps) AS takes_swaps
       ) olf
@@ -109,20 +95,16 @@ export async function fetchPairs(where: SQL, order: Order, limit: number | null)
     SELECT p.entry_id, p.list_id, p.post_id, p.direction, p.offer_list_id, p.want_list_id, p.slug,
       p.objekt_id, hid.at IS NOT NULL AS hidden, p.partner_sale, p.partner_wants_swaps
     FROM pairs p
-    -- the new entry's post is the partner's: when the recipient hid it, if they did
     CROSS JOIN LATERAL (
       SELECT ${hiddenRowAtSql(
         sql`CASE p.direction WHEN 'forward' THEN p.want_user_id ELSE p.offer_user_id END`,
         sql`p.post_id`,
       )} AS at
     ) hid
-    -- the new entry's owner is the partner, seen by the recipient as For you sees them
     WHERE CASE p.direction
         WHEN 'forward' THEN ${tradePartnerSql(sql`p.want_user_id`, sql`p.offer_user_id`)}
         ELSE ${tradePartnerSql(sql`p.offer_user_id`, sql`p.want_user_id`)}
       END
-      -- a hidden post stays out, unless its owner added the entry after the hide: that one brings
-      -- it back. A rule's refresh also inserts entries, and those are not the owner's doing
       AND (hid.at IS NULL OR (p.entry_at > hid.at AND NOT p.by_rule))
       AND ${notTradeSanctioned(sql`p.offer_user_id`)}
       AND ${notTradeSanctioned(sql`p.want_user_id`)}

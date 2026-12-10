@@ -28,16 +28,13 @@ export function BrowseFilters({
   filtering: boolean;
   onClearSlug: () => void;
   onReset: () => void;
-  /** the Post type menu: last on the facet row, after Reset */
   postType: ReactNode;
-  /** after a divider; below `md` they wrap in after Reset */
   matching?: ReactNode;
   comparedLine?: ReactNode;
 }) {
   const { facets, groups } = useScopedFacets();
   const filters = useCanonicalFilters();
   const setFilters = useSetFilters();
-  // a collection link reads no artist
   const chips = useActiveChips({
     only: search.slug ? FACET_KEYS.filter((key) => key !== "artist") : FACET_KEYS,
   });

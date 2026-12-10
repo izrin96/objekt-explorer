@@ -4,7 +4,6 @@ import { pairSpins, type SpinEvent } from "@repo/lib/spin-pairing";
 
 import { getEventKind, type LiveFeed } from "./live-feed";
 
-/** A spin from the socket carries no outcome yet; until its reward is seen it is pending. */
 export function withPendingSpin(item: ActivityItem): ActivityItem {
   return getEventKind(item.transfer.from, item.transfer.to) === "spin" && !item.spin
     ? { ...item, spin: { outcome: "pending" } }
@@ -18,11 +17,6 @@ const asSpinEvent = (item: ActivityItem, address: string): SpinEvent => ({
   artist: item.objekt.artist,
 });
 
-/**
- * Offer a socket batch's mints to the spins still pending in the feed, before
- * any filter runs: a Spin-only feed never lists the mint that rewards its row.
- * `loaded` is every paged row; a mint the server already paired stays its spin's.
- */
 export function pairLiveRewards(
   prev: LiveFeed,
   key: ActivityParams,
@@ -50,8 +44,6 @@ export function pairLiveRewards(
   }
   if (mints.size === 0) return prev;
 
-  // a spin can sit here twice, pending from the socket and settled in a refetched page:
-  // the settled copy wins, or the pending one would take the spinner's next reward
   const settled = new Set(prev.rewards.keys());
   for (const item of known) {
     if (item.spin && item.spin.outcome !== "pending") settled.add(item.transfer.id);

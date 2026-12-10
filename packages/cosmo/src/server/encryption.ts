@@ -1,8 +1,5 @@
 import { randomBytes, createCipheriv, createDecipheriv } from "node:crypto";
 
-/**
- * Encrypt a payload.
- */
 export function encrypt(plaintext: string, keyBase64: string): string {
   const key = Buffer.from(keyBase64, "base64");
   const iv = randomBytes(16);
@@ -13,9 +10,6 @@ export function encrypt(plaintext: string, keyBase64: string): string {
   return Buffer.concat([iv, encrypted]).toString("base64");
 }
 
-/**
- * Decrypt a payload produced by `encrypt`. IV is the first 16 bytes.
- */
 export function decrypt(ciphertextBase64: string, keyBase64: string): string {
   const key = Buffer.from(keyBase64, "base64");
   const buf = Buffer.from(ciphertextBase64, "base64");

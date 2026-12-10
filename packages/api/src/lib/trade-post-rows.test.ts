@@ -19,7 +19,6 @@ import {
 } from "./trade-post-rows";
 import { pairPosts, type TradeList } from "./trade-posts";
 
-// the state the row columns default to; tests of the pairing alone never read it
 const DEFAULT_STATE: PostState = {
   leadOnTrade: false,
   leadBumpedAt: null,
@@ -43,7 +42,6 @@ const list = (
   linkedListId: number | null = null,
 ): RowList => ({ id, listType, discoverable, linkedListId });
 
-// the planner's ids are branded; the expectations here are plain numbers
 type PlainOps = {
   deletes: number[];
   updates: { id: number; leadListId?: number; wantListId: number | null }[];
@@ -54,7 +52,6 @@ const plan = (rows: PostRow[], lists: RowList[], live?: number[]): PlainOps =>
   planPostRows(rows, lists, live && new Set(live));
 
 const NONE = { deletes: [], updates: [], inserts: [], moves: [] };
-// have 1 and want 2 are a pair, on Trade
 const pair = [list(1, "have", true, 2), list(2, "want", true, 1)];
 
 describe("planPostRows", () => {
@@ -97,14 +94,12 @@ describe("planPostRows", () => {
 
   test("a merge keeps the row of the post that was on Trade", () => {
     const rows = [row(10, 1), row(11, 2)];
-    // the Buy post was live and the have list's row was left from before: the Buy post's stays
     expect(plan(rows, pair, [2])).toEqual({
       deletes: [10],
       updates: [{ id: 11, leadListId: 1, wantListId: 2 }],
       inserts: [],
       moves: [{ from: 10, to: 11 }],
     });
-    // both live, the have list alone, or neither: the lead's stays
     for (const live of [[1, 2], [1], []]) {
       expect(plan(rows, pair, live)).toEqual({
         deletes: [11],
@@ -116,7 +111,6 @@ describe("planPostRows", () => {
   });
 
   test("a merge onto the live Buy post hands the lead's old want list the lead's old row", () => {
-    // 1 led 3 off Trade; the live Buy post 2 takes 1, and 3, on Trade now, takes over row 10
     const lists = [list(1, "have", true, 2), list(2, "want", true, 1), list(3, "want", true)];
     expect(plan([row(10, 1, 3), row(11, 2)], lists, [2])).toEqual({
       deletes: [],
@@ -125,7 +119,6 @@ describe("planPostRows", () => {
         { id: 10, leadListId: 3, wantListId: null },
       ],
       inserts: [],
-      // 1 now leads row 11, so a hide on its old row follows it there
       moves: [{ from: 10, to: 11 }],
     });
   });
@@ -183,7 +176,6 @@ describe("planPostRows", () => {
   });
 
   test("each doomed row is taken over once, lowest id first", () => {
-    // 1 and 3 are gone; their want lists 2 and 4 are on Trade
     const lists = [list(2, "want", true), list(4, "want", true)];
     expect(plan([row(12, 3, 4), row(10, 1, 2)], lists)).toEqual({
       ...NONE,
@@ -257,7 +249,6 @@ describe("partnersOf", () => {
 });
 
 describe("applyPairing", () => {
-  // 1 with 2, and 3 with 4
   const two = partnersOf([row(10, 1, 2), row(11, 3, 4)]);
 
   test("pairing two lists that each have a partner leaves both old partners with none", () => {
@@ -294,7 +285,6 @@ describe("applyPairing", () => {
   });
 });
 
-/** A list with the bump its side holds: the planner reads no bump from a list, equation E does. */
 type SideList = TradeListState & { bumpedAt: string | null };
 
 const state = (
@@ -315,7 +305,6 @@ const state = (
 
 describe("planPostRows moves a hide with its lead", () => {
   test("D3, the default merge: the Buy post's row goes, its hide moves to the have list's row", () => {
-    // have 1 (row 10) takes Buy post 2 (row 11)
     expect(plan([row(10, 1), row(11, 2)], pair)).toEqual({
       deletes: [11],
       updates: [{ id: 10, wantListId: 2 }],
@@ -356,7 +345,6 @@ describe("planPostRows moves a hide with its lead", () => {
   });
 });
 
-/** Equation E: each side from its list, Open to from the open list, `takes_swaps` from a sale lead. */
 function equation(lead: SideList, want: SideList | null): PostState {
   const open = want ?? (lead.listType === "want" ? lead : null);
   return {
@@ -371,7 +359,6 @@ function equation(lead: SideList, want: SideList | null): PostState {
   };
 }
 
-/** A row stored in step with its lists, as every write leaves one while a list is in one row. */
 function stored(lists: SideList[], id: number, lead: number, want: number | null = null) {
   const byId = new Map(lists.map((entry) => [entry.id, entry]));
   return row(id, lead, want, equation(byId.get(lead)!, want === null ? null : byId.get(want)!));
@@ -382,7 +369,6 @@ const NOW = "now";
 describe("planPostChange", () => {
   const lists = [state(1, "have"), state(2, "want"), state(3, "have"), state(4, "want")];
   const rows = [stored(lists, 10, 1, 2), stored(lists, 11, 3, 4)];
-  // the pairing alone; `planPostChange states` checks the state
   const write = (change: PostChange, before = { lists, rows }) => {
     const { ops, relinked } = planPostChange(
       { ...before, bumpAt: NOW, defaultOpenToOffers: true },
@@ -407,7 +393,6 @@ describe("planPostChange", () => {
     expect(write({ pair: [1, 4] })).toEqual({
       ops: {
         deletes: [],
-        // 3 keeps its row without a want list, and 2 stands alone on Trade
         updates: [
           { id: 10, wantListId: 4 },
           { id: 11, wantListId: null },
@@ -472,7 +457,6 @@ describe("planPostChange", () => {
   });
 
   test("takeover: the have list's row is handed to its old want list, the hide follows the have list", () => {
-    // have 1 off Trade with its want list 2 (row 10) pairs with live Buy post 3 (row 11)
     const lists = [state(1, "have", false), state(2, "want"), state(3, "want")];
     const before = { lists, rows: [stored(lists, 10, 1, 2), stored(lists, 11, 3)] };
     expect(write({ pair: [1, 3] }, before).ops).toEqual({
@@ -522,7 +506,6 @@ describe("planPostChange", () => {
     expect(first.ops.updates).toEqual([{ id: 10, wantListId: null }]);
     expect(first.ops.moves).toEqual([]);
 
-    // the second plan reads what the first left: row 10 holds the have list alone
     const after = [state(1, "have"), state(2, "want", false)];
     const second = write({ removed: [2] }, { lists: after, rows: [stored(after, 10, 1)] });
     expect(second.ops).toEqual(NONE);
@@ -537,7 +520,6 @@ describe("planPostChange", () => {
         { listId: 1, on: false },
       ],
     };
-    // without `removed` the have list gets a row of its own, which takes a post number
     expect(write(base).ops.inserts).toEqual([{ leadListId: 1, wantListId: null }]);
     expect(write({ ...base, removed: [1] })).toEqual({
       ops: { ...NONE, updates: [{ id: 10, leadListId: 2, wantListId: null }] },
@@ -553,7 +535,6 @@ describe("planPostChange", () => {
   });
 
   test("an intent overrides the rows' Trade state, and a created list joins", () => {
-    // 1 leaves Trade and keeps its row; 5 is created on Trade
     expect(
       write({
         created: state(5, "want"),
@@ -569,7 +550,6 @@ describe("planPostChange", () => {
   });
 
   test("a write leaves a row it does not name as it is, stale or not", () => {
-    // row 11 holds no state of its lists; nothing names it
     const before = { lists, rows: [stored(lists, 10, 1, 2), row(11, 3, 4)] };
     const { ops } = planPostChange(
       { ...before, bumpAt: NOW, defaultOpenToOffers: true },
@@ -662,7 +642,6 @@ describe("planPostChange: the rows a post ends, frees or keeps", () => {
   });
 
   test("Edit post stops following its lead: the row goes to the new own lead, the freed list gets no row", () => {
-    // row 10: followed have 1 leads, own want 2; own have 3 (just started) takes the lead
     const lists = [state(1, "have"), state(2, "want"), state(3, "have", false)];
     const change: PostChange = {
       pair: [3, 2],
@@ -673,7 +652,6 @@ describe("planPostChange: the rows a post ends, frees or keeps", () => {
         { listId: 1, on: false },
       ],
     };
-    // without `freed`, the dropped lead keeps a row of its own, which takes a post number
     expect(end(lists, [stored(lists, 10, 1, 2)], change).ops.inserts).toEqual([
       { leadListId: 1, wantListId: null },
     ]);
@@ -689,7 +667,6 @@ describe("planPostChange: the rows a post ends, frees or keeps", () => {
   });
 
   test("Edit post follows another list on its lead: the old one is freed, the new one's off-Trade row merges in", () => {
-    // row 10: followed have 1 with own want 2, on Trade; have 4 led row 11, off Trade
     const lists = [state(1, "have"), state(2, "want"), state(4, "have", false)];
     const result = end(lists, [stored(lists, 10, 1, 2), stored(lists, 11, 4)], {
       pair: [4, 2],
@@ -725,7 +702,6 @@ describe("planPostChange: the rows a post ends, frees or keeps", () => {
     });
   });
 
-  // the rows the composer's `keptRow` (apps/web composer/kept-row.ts) predicts a new post lands on
   test("a new post: a have in no row with a want leading an off-Trade row lands on that row", () => {
     const lists = [state(1, "have", false), state(2, "want", false)];
     const result = end(lists, [stored(lists, 11, 2)], {
@@ -741,7 +717,6 @@ describe("planPostChange: the rows a post ends, frees or keeps", () => {
   });
 
   test("a new post: a want taken from an off-Trade pair (unpair) is a new row, the pair's row stays", () => {
-    // row 10: have 1 with want 2, off Trade; have 3 in no row takes want 2
     const lists = [state(1, "have", false), state(2, "want", false), state(3, "have", false)];
     const result = end(lists, [stored(lists, 10, 1, 2)], {
       unpair: [2, 1],
@@ -799,7 +774,6 @@ describe("planPostChange states", () => {
       sides: [{ listId: 5, on: true }],
     });
     expect(inserts).toEqual([]);
-    // the want list's row takes the new have list as its lead and keeps its id
     expect(states).toEqual([{ id: 11, state: equation(created, want) }]);
   });
 
@@ -902,7 +876,6 @@ describe("planPostChange openToOffers (decision 3)", () => {
       rows,
     };
   };
-  // the stored value after the write: a changed state, else the row's own; a deleted row throws
   const valueOf = (result: ReturnType<typeof plan>, id: number) => {
     const entry =
       result.states.find((item) => item.id === id)?.state ??
@@ -972,7 +945,6 @@ describe("planPostChange openToOffers (decision 3)", () => {
 
   test("a merge's surviving row is closed when the merged row was closed", () => {
     const lists = [have, want];
-    // the lead's row survives, so row 10 survives with 11 merged into it
     const mergedClosed = plan(lists, [stored(lists, 10, 1), closedRow(10 + 1, 2, null, lists)], {
       pair: [1, 2],
     });
@@ -1126,7 +1098,6 @@ describe("posts shown on Trade", () => {
       row(1000004, 6, 7),
       row(1000005, 8),
     ];
-    // list 4 is off Trade, so want 5 is shown alone
     const shown = [
       onTrade(1, "have", 2),
       onTrade(2, "want", 1),
@@ -1146,7 +1117,6 @@ describe("posts shown on Trade", () => {
 describe("componentOf", () => {
   const components = (...args: Parameters<typeof componentOf>): number[][] =>
     componentOf(...args).map((ids) => ids.map(Number));
-  // have 1 + want 2 in 10; have 3 + want 4 in 11; want 5 alone in 12; have 6 parked in 13
   const rows = [row(10, 1, 2), row(11, 3, 4), row(12, 5), row(13, 6)];
 
   test("savePost: the rows of the picked, dropped and paired lists, and the edited row", () => {
@@ -1203,7 +1173,6 @@ describe("componentOf", () => {
   });
 
   test("a list in post.row and in another row: only post.row", () => {
-    // have 1 also leads 20, with want 8
     const shared = [...rows, row(20, 1, 8)];
     expect(
       components(shared, {
@@ -1223,7 +1192,6 @@ describe("componentOf", () => {
   });
 
   test("a list in two rows of one write throws", () => {
-    // want 2 sits in 10 and in 21
     const drifted = [...rows, row(21, 7, 2)];
     expect(() =>
       components(drifted, {
@@ -1326,7 +1294,6 @@ describe("planPostRows keeps an edited post's row (decision 3)", () => {
 });
 
 describe("rowStateOf", () => {
-  // stored list values differ from every side's, so a rule that reads the wrong one fails
   const stored = (
     id: number,
     listType: TradeListState["listType"],
@@ -1464,7 +1431,6 @@ describe("rowStateOf", () => {
     const before = [
       row(10, 1, null, sideState({ leadOnTrade: true, leadBumpedAt: "side", wantBumpedAt: "x" })),
     ];
-    // no want side, Open to the default, takes_swaps false for a have lead
     expect(
       rowStateOf({ leadListId: 1, wantListId: null }, ctx([stored(1, "have")], before)),
     ).toEqual(sideState({ leadOnTrade: true, leadBumpedAt: "side" }));
@@ -1495,7 +1461,6 @@ describe("planPostChange with shared lists (decisions 6 and 7)", () => {
     wantOnTrade: want?.[0] ?? false,
     wantBumpedAt: want?.[1] ?? null,
   });
-  // have L 1 is in R1 (10) with want 2, and in R3 (12) with want 5; have 3 leads R2 (11) with want 4
   const lists = [
     stored(1, "have", true),
     stored(2, "want", true),
@@ -1551,7 +1516,6 @@ describe("planPostChange with shared lists (decisions 6 and 7)", () => {
       ],
       moves: [],
       states: [],
-      // list 3 was on Trade already
       lists: [{ id: 7, discoverable: true }],
       relinked: [3, 7],
     });
@@ -1570,7 +1534,6 @@ describe("planPostChange with shared lists (decisions 6 and 7)", () => {
     ).toEqual({
       deletes: [],
       updates: [{ id: 12, leadListId: 5, wantListId: null }],
-      // the dropped lead keeps a parked row, off, with the bump its side had
       inserts: [{ leadListId: 1, wantListId: null, state: sides([false, T1]) }],
       moves: [],
       states: [{ id: 12, state: sides([true, T1]) }],
@@ -1580,7 +1543,6 @@ describe("planPostChange with shared lists (decisions 6 and 7)", () => {
   });
 
   test("Edit post on a post swapping out a shared list keeps that post's row and hide", () => {
-    // R3 (12) swaps L for a new have list 7; R1 keeps L
     const fresh = [...lists, stored(7, "have", false)];
     expect(
       run(
@@ -1621,7 +1583,6 @@ describe("planPostChange with shared lists (decisions 6 and 7)", () => {
       inserts: [],
       moves: [],
       states: [{ id: 12, state: sides([false, T1], [false, T1]) }],
-      // list 1 stays on Trade in R1; list 5 is in no post on Trade now
       lists: [{ id: 5, discoverable: false }],
       relinked: [],
     });
@@ -1647,7 +1608,6 @@ describe("planPostChange with shared lists (decisions 6 and 7)", () => {
     const stale = lists.map((entry) =>
       entry.id === 1 ? { ...entry, discoverable: false } : entry,
     );
-    // R3's lead side off but bumped later than R1's
     const mixed = rows.map((entry) =>
       entry.id === 12 ? { ...entry, state: sides([false, T2], [true, T1]) } : entry,
     );
@@ -1660,7 +1620,6 @@ describe("planPostChange with shared lists (decisions 6 and 7)", () => {
   });
 
   test("a merge into the shared list's other post leaves its first post and hide alone", () => {
-    // a Buy post of want 6 (13) paired with L in R3; R1 is not in the write
     const merged = [
       rows[0]!,
       rows[1]!,

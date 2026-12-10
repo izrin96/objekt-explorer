@@ -48,7 +48,6 @@ export function RemoveBannerForm({
         onRemoved();
       },
       onError: (error) => {
-        // the owner replaced it: show the banner the profile has now
         if (errorReason(error).reason === "admin_banner_changed") {
           void queryClient.invalidateQueries({ queryKey });
         }

@@ -1,11 +1,6 @@
 type Pin = { id: number; tokenId: number; order: number | null };
 
-/**
- * Every pin of an address with its new order: the requested pins first in request order, then
- * the rest in their current order (top first, ties by newer id). The top pin gets the largest
- * value, as the reads sort. Pins the address no longer holds stay in the list, so one it buys back
- * does not return above the pins the owner just ordered. Returns only the pins whose order changes.
- */
+/** The top pin gets the largest value, as the reads sort. Returns only the pins whose order changes. */
 export function renumberPins(allPins: Pin[], requestedTokenIds: number[]) {
   const effective = (p: Pin) => p.order ?? p.id;
   const byTokenId = new Map(allPins.map((p) => [p.tokenId, p]));

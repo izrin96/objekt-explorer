@@ -1,9 +1,3 @@
-/**
- * The router's default JSON-encodes arrays; a shared link carries them as one
- * comma-joined key (`?member=a,b`). Values leave as strings; `filterSearchSchema`
- * splits and coerces them back, and accepts the repeated `?member=a&member=b`
- * spelling too.
- */
 export function parseSearch(searchStr: string): Record<string, unknown> {
   const params = new URLSearchParams(searchStr);
   const result: Record<string, unknown> = {};
@@ -22,7 +16,6 @@ function toParam(value: unknown): string | null {
 
 export function stringifySearch(search: Record<string, unknown>): string {
   const params = new URLSearchParams();
-  // sorted, so the same filters always produce the same URL
   for (const key of Object.keys(search).sort()) {
     const value = search[key];
     if (value === undefined || value === null) continue;

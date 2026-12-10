@@ -1,4 +1,3 @@
-// what Safari, Chrome and Firefox name a fetch that got no response
 const NETWORK_FAILURE = new Set([
   "Load failed",
   "Failed to fetch",
@@ -27,7 +26,6 @@ export function isNamedError(error: unknown, name?: string): error is Error {
 export function isNetworkFailure(error: unknown, depth = 0): boolean {
   if (isNamedError(error, "TypeError")) return isNetworkMessage(error.message);
   if (!isNamedError(error) || depth > 4) return false;
-  // ofetch's FetchError keeps the browser's TypeError as its cause
   if (error.name === "FetchError") {
     return (
       (error as { response?: unknown }).response === undefined &&

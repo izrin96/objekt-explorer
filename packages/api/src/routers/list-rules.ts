@@ -25,7 +25,6 @@ import {
 } from "../services/list/rules";
 import { ipRateLimited, refuseOverUserLimit } from "../services/redis";
 
-/** Each rule save reads the indexer and writes an entry for every collection the rule wants. */
 const limitRuleWrites = (userId: string) => refuseOverUserLimit("list-rule", userId, 60, 3600);
 
 export const listRulesRouter = {
@@ -44,7 +43,6 @@ export const listRulesRouter = {
       return fetchListRules(slug);
     }),
 
-  // the rule dialog asks again on each change of the draft, so this budget is per minute
   previewRule: authed
     .input(previewRuleInputSchema)
     .handler(async ({ input: { rule }, context: { session } }) => {
@@ -75,7 +73,6 @@ export const listRulesRouter = {
       await deleteRule(list, ruleId);
     }),
 
-  /** Turn into objekts. */
   detachRule: authed
     .input(ruleIdInputSchema)
     .handler(async ({ input: { slug, ruleId }, context: { session } }) => {

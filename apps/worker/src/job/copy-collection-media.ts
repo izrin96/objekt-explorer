@@ -39,7 +39,6 @@ class CopyFailed extends Error {
   }
 }
 
-/** Every address the host resolves to must be public, so a stray record never reaches our network. */
 async function assertPublicHost(host: string) {
   let addresses: { address: string }[];
   try {
@@ -82,7 +81,6 @@ async function readCapped(response: Response, host: string, signal: AbortSignal)
   return Buffer.concat(parts);
 }
 
-/** Downloads one source and puts it in the bucket; returns the stored URL and the bytes. */
 async function copyOne(slug: string, source: string, folder: MediaFolder) {
   if (!acceptMediaUrl(source)) throw new CopyFailed("rejected", "other", "unknown");
   const host = new URL(source).hostname;
@@ -91,7 +89,6 @@ async function copyOne(slug: string, source: string, folder: MediaFolder) {
   const signal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
   let response: Response;
   try {
-    // a plain public GET: no cookie, no Cosmo header, and a redirect is a failure, not followed
     response = await fetch(source, { redirect: "manual", signal });
   } catch {
     throw new CopyFailed(
@@ -124,7 +121,6 @@ async function copyOne(slug: string, source: string, folder: MediaFolder) {
   return { url: objectUrl(key), size: bytes.length };
 }
 
-/** Sets the copy on every record still holding `source`; a merge that replaced it is not overwritten. */
 async function recordCopy(source: string, url: string, slugs: string[]) {
   await db
     .update(collectionMedia)
@@ -132,16 +128,10 @@ async function recordCopy(source: string, url: string, slugs: string[]) {
     .where(and(inArray(collectionMedia.slug, slugs), eq(collectionMedia.frontMedia, source)));
 }
 
-/**
- * Copies each recorded motion or voice file into the bucket and records our URL beside the
- * record (Decision 9). Writes the bucket and `collection_media` only: the apply in
- * `collection-media` stays the one writer of the indexer, and nothing here deletes an object.
- */
 export async function copyCollectionMedia() {
   try {
     await runCopy();
   } catch (error) {
-    // by code only: a driver error's message carries the query's parameters
     copyLog.error(`Copy failed: ${errorCode(error)}`);
   }
 }
@@ -197,7 +187,6 @@ async function runCopy() {
       const failed =
         error instanceof CopyFailed ? error : new CopyFailed("error", "other", "unknown");
       budget.failure(failed.kind, failed.bytesRead);
-      // one failure marks every record with this source, not only the due ones
       await db
         .update(collectionMedia)
         .set({ frontMediaFailedAt: new Date().toISOString() })

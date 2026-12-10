@@ -26,10 +26,6 @@ const LEG_MARKS: Record<LegChip, { tone: Tone; icon: Icon; label: () => string }
   notSent: { tone: "neutral", icon: MinusIcon, label: m.offer_side_not_sent },
 };
 
-/**
- * A stuck or away leg's warning, while it waits. The away date is in the viewer's zone, unknown
- * to the server render, so it waits for the client.
- */
 function legWarning(leg: Leg, { warning }: LegStatus, hydrated: boolean) {
   if (warning === "stuck") return m.offer_leg_stuck();
   if (warning === "away" && leg.away && hydrated) {
@@ -38,7 +34,6 @@ function legWarning(leg: Leg, { warning }: LegStatus, hydrated: boolean) {
   return null;
 }
 
-/** What a tile and a list row say about a leg: its mark and its accessible name. */
 export function legView(leg: Leg, ended: boolean, collections: Collections, hydrated: boolean) {
   const status = legStatus(leg, ended);
   const chip = LEG_MARKS[status.chip];

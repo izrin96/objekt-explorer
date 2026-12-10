@@ -28,7 +28,6 @@ export async function fetchListWithEntries(lookup: ListLookup) {
   return db.query.lists.findFirst({
     with: {
       entries: {
-        // a rule's entries show as the rule, never in the grid
         where: { ruleId: { isNull: true } },
         orderBy: { id: "asc" },
       },
@@ -47,7 +46,6 @@ async function ownerTradeHandle(userId: string | null | undefined) {
 
 const ownerAddress = { columns: { address: true, nickname: true } } as const;
 
-/** The linked half of a pair, partial: its link, and what the header's post tags read. */
 const linkedListWith = {
   columns: {
     id: true,
@@ -80,10 +78,6 @@ function listWhere(lookup: ListLookup) {
     : { slug: lookup.slug };
 }
 
-/**
- * A list's pair, read from its `trade_post` row: a lead's want list, or a want list's lead. The
- * lowest row id answers, as `postPartnerSql` does.
- */
 const pairWith = {
   postLed: { columns: { id: true }, orderBy: { id: "asc" }, with: { wantList: linkedListWith } },
   postWanted: { columns: { id: true }, orderBy: { id: "asc" }, with: { leadList: linkedListWith } },
@@ -99,7 +93,6 @@ const pairedListOf = <L>(row: PairRow<L>) =>
 
 const listWith = { userAddress: ownerAddress, ...pairWith } as const;
 
-/** `pairWith` with the row's Want item, which only the owner's own lists carry. */
 const ownPairWith = {
   postLed: { ...pairWith.postLed, columns: { id: true, openToOffers: true } },
   postWanted: { ...pairWith.postWanted, columns: { id: true, openToOffers: true } },
@@ -112,7 +105,6 @@ function readList(lookup: ListLookup) {
   });
 }
 
-/** `readList` with the owner's message setting, which only the list page's Message button reads. */
 function readListForViewer(lookup: ListLookup) {
   return db.query.lists.findFirst({
     with: { ...listWith, user: { with: { messagePref: { columns: { allow: true } } } } },
@@ -140,7 +132,6 @@ function toPublicList(result: ListRow, handle: PublicList["tradeHandle"]): Publi
     profileSlug: result.profileSlug,
     profileAddress: result.profileAddress,
     currency: result.currency,
-    // extras
     hideSerial: result.hideSerial,
     gridColumns: result.gridColumns,
     discoverable: result.discoverable,
@@ -161,7 +152,6 @@ export async function fetchList(lookup: ListLookup): Promise<PublicList | null> 
   return row ? toPublicList(row, await listTradeHandle(row)) : null;
 }
 
-/** Whether the list page offers Message to the viewer: never on their own list, nor a blocked pair. */
 async function offersMessage(row: ViewerListRow, viewerId: string | undefined) {
   if (row.userId === viewerId) return false;
   if (!isMessageable(toMessagePref(row.user?.messagePref))) return false;
@@ -179,10 +169,6 @@ export async function fetchListForViewer(lookup: ListLookup, viewerId: string | 
   return { ...toPublicList(row, handle), messageable, postOnly: row.postOnly };
 }
 
-/**
- * The lists under a profile: those of the account holding the address now. One that unlinked it,
- * or lost it to a staff move, keeps its rows but no longer shows under the profile.
- */
 function heldProfileLists(profileAddress: string) {
   return {
     profileAddress,
@@ -201,7 +187,6 @@ export async function fetchOwnedLists(
 ): Promise<OwnList[]> {
   const found = await db.query.lists.findMany({
     columns: {
-      // partial
       id: true,
       slug: true,
       name: true,
@@ -220,15 +205,12 @@ export async function fetchOwnedLists(
     with: { userAddress: ownerAddress, ...ownPairWith },
     orderBy: { id: "desc" },
   });
-  // a profile's lists carry its address, so only an account's own can need the handle
   const handle =
     column === "userId" &&
     found.some((row) => needsTradeHandle({ ...row, linkedList: pairedListOf(row) }))
       ? await ownerTradeHandle(identifier)
       : null;
 
-  // `postLed` and `postWanted` stay out of the result: it is spread into the output, and
-  // `user.currentUser` has no output schema to strip them
   // oxlint-disable-next-line oxc/no-map-spread
   return found.map(({ userAddress, postLed, postWanted, postOnly, ...rest }) => {
     const linkedList = pairedListOf({ postLed, postWanted });
@@ -236,7 +218,6 @@ export async function fetchOwnedLists(
       ...rest,
       ...(column === "userId" && {
         postOnly,
-        // the row the list leads or wants in; null in none (design 3a)
         openToOffers: postLed?.openToOffers ?? postWanted?.openToOffers ?? null,
       }),
       tradeHandle: needsTradeHandle({ ...rest, linkedList }) ? handle : null,
@@ -250,7 +231,6 @@ export function fetchProfileLists(profileAddress: string): Promise<PublicList[]>
   return fetchOwnedLists("profileAddress", profileAddress);
 }
 
-/** The previews of the lists `fetchProfileLists` returns, read beside it instead of after. */
 export function fetchProfilePreviews(profileAddress: string): Promise<ListPreview[]> {
   return fetchListPreviews({ profileAddress });
 }
@@ -264,7 +244,6 @@ export async function fetchListPreviews(
     ? { slug: { in: source }, postOnly: false }
     : heldProfileLists(source.profileAddress);
 
-  // the list page reads only the column its binding uses, so the preview does too
   const readLists = (bound: boolean) => {
     const shown = bound ? isNotNull(listEntries.objektId) : isNotNull(listEntries.collectionSlug);
     return db.query.lists.findMany({
@@ -336,7 +315,6 @@ export async function findOwnedList(slug: string, userId: string) {
 
   if (!found) throw new ORPCError("NOT_FOUND");
 
-  // the rows stay out: `list.find` returns this as it is
   const { postLed, postWanted, ...list } = found;
   return { ...list, linkedListId: postLed?.wantListId ?? postWanted?.leadListId ?? null };
 }

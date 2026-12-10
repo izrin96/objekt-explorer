@@ -9,7 +9,6 @@ if (!url) {
   process.exit(1);
 }
 
-// src/ and the image's dist/ sit at the same depth, so one path serves both
 const migrationsFolder = path.join(import.meta.dir, "../../../packages/db/migrations");
 
 const db = drizzle(url);

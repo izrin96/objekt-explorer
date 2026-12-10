@@ -1,8 +1,3 @@
-// Confirmed serials (design Decision 5): the `cosmo_objekt` reads that anchor their batch beside
-// the manual `collection.serial_anchors`, and the populate step that rewrites a collection when a
-// new one arrives. Every serial path loads them here; with `anchors` off in this process's
-// `COSMO_OBJEKT_WRITES` nothing is read and every path keeps its manual anchors as they are.
-
 import { db } from "@repo/db";
 import { indexer } from "@repo/db/indexer";
 import { collections, objekts } from "@repo/db/indexer/schema";
@@ -33,26 +28,19 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const DUE_WINDOW_MS = 30 * DAY_MS;
 const RECHECK_MS = 6 * 60 * 60 * 1000;
 
-/** Whether this process's `COSMO_OBJEKT_WRITES` lets confirmed serials anchor. */
 function confirmedAnchorsOn() {
   return objektWriteModes(process.env.COSMO_OBJEKT_WRITES).anchors;
 }
 
-/** Whether this process's `COSMO_OBJEKT_WRITES` lets confirmed serials anchor online collections. */
 export function onlineAnchorsOn() {
   return objektWriteModes(process.env.COSMO_OBJEKT_WRITES).onlineAnchors;
 }
 
-/**
- * The confirmed serials of offline (and pre-assigned) `slugs`, by slug; empty, with no query,
- * unless `anchors` is on. Online collections read theirs through `loadOnlineConfirmedSerials`.
- */
 export async function loadConfirmedSerials(slugs: string[]) {
   if (!confirmedAnchorsOn()) return new Map<string, ConfirmedSerial[]>();
   return readConfirmedSerials(slugs);
 }
 
-/** One online collection's confirmed serials; empty, with no query, unless `online-anchors` is on. */
 export async function loadOnlineConfirmedSerials(slug: string) {
   if (!onlineAnchorsOn()) return [];
   return (await readConfirmedSerials([slug])).get(slug) ?? [];
@@ -84,7 +72,6 @@ async function readConfirmedSerials(slugs: string[]) {
   return bySlug;
 }
 
-/** One `warn` for a run's conflicts and refusals, per-token lines at `debug`, counts to the heartbeat. */
 export function reportMerges(tally: MergeTally) {
   const line = tallyWarning(tally);
   if (!line) return;
@@ -105,9 +92,7 @@ export type DueRow = {
 };
 
 export type SlugOutcome = {
-  // serials written, or null when the collection was not rewritten
   written: number | null;
-  // rows done with: judged not eligible, or eligible and in the rewritten collection
   settled: Set<string>;
 };
 
@@ -128,11 +113,6 @@ function dueRowWhere(now: number) {
   );
 }
 
-/**
- * The due slugs of one kind, oldest read first. Only reads that would move a serial are due, so
- * the pool is small and read whole: a window over both kinds would let one kind's backlog starve
- * the other. A slug the indexer lacks goes to the offline step, which settles it.
- */
 async function dueSlugsOf(kind: SerialKind, now: number) {
   const due = await db
     .select({ slug: cosmoObjekt.slug })
@@ -161,12 +141,6 @@ async function dueSlugsOf(kind: SerialKind, now: number) {
     .slice(0, DUE_SLUGS[kind]);
 }
 
-/**
- * The last step of `populateSerialOffline`: rewrite the collections with new confirmed serials,
- * since populate itself only revisits a collection holding a serial 0. Never writes
- * `collection.serial_anchors`. `tally` is the run's, reported by the caller; without one the
- * step reports its own.
- */
 export async function applyConfirmedSerials(tally?: MergeTally) {
   if (!confirmedAnchorsOn()) return;
   const runTally = tally ?? mergeTally();
@@ -177,11 +151,6 @@ export async function applyConfirmedSerials(tally?: MergeTally) {
   if (!tally) reportMerges(runTally);
 }
 
-/**
- * Rewrite every due collection of one kind through `confirm`, then store the check on its rows.
- * A lock timeout leaves the slug unchecked for the next run; any other failure stamps it so it
- * waits out RECHECK_MS instead of taking a slot every run.
- */
 export async function applyDue(
   kind: SerialKind,
   confirm: (slug: string, rows: DueRow[]) => Promise<SlugOutcome>,
@@ -214,7 +183,6 @@ export async function applyDue(
       if ((outcome.written ?? 0) > 0) rewritten++;
       moved += outcome.written ?? 0;
     } catch (error) {
-      // 55P03 or 40P01: an indexer batch held the rows; left unchecked, the next run retries it
       if (findPgError(error, (e) => e.code === "55P03" || e.code === "40P01")) lockTimeouts++;
       else {
         failed++;
@@ -241,7 +209,6 @@ export async function applyDue(
   }
 }
 
-/** Judge, merge and rewrite one collection with its confirmed serials. */
 async function confirmSlug(slug: string, rows: DueRow[], tally: MergeTally): Promise<SlugOutcome> {
   const eligible = new Map(rows.map((r) => [r.tokenId, r.serialEligible] as const));
   await judgeUnjudged(slug, rows, eligible);
@@ -269,7 +236,6 @@ async function confirmSlug(slug: string, rows: DueRow[], tally: MergeTally): Pro
     return skip("online collection");
   }
   const batches = collection.batches ?? [];
-  // populate stores the ranges first, and its rewrite then anchors on these reads
   if (batches.length === 0) return skip("no stored batches");
 
   const objektRows = await indexer
@@ -301,9 +267,6 @@ async function confirmSlug(slug: string, rows: DueRow[], tally: MergeTally): Pro
     });
   }
 
-  // a row whose token is not among the rows yet (minted within the delay) waits for a later run,
-  // and a refused one stays due, so the site never reads its batch as exact; it is retried
-  // after RECHECK_MS
   const present = new Set(objektRows.map((o) => o.id));
   const refused = new Set(merge.refused.map((r) => String(r.tokenId)));
   for (const [tokenId, value] of eligible) {
@@ -312,11 +275,6 @@ async function confirmSlug(slug: string, rows: DueRow[], tally: MergeTally): Pro
   return { written, settled };
 }
 
-/**
- * Judge the rows recorded before the indexer had their token, storing the judgements first. Such
- * a row has no recorded `received_at`, so the chain never confirmed its holder: it can be judged
- * false (another slug, online, a v1 mint) but never true; a later read settles it.
- */
 export async function judgeUnjudged(
   slug: string,
   rows: DueRow[],
@@ -339,13 +297,11 @@ export async function judgeUnjudged(
   const judged: { id: string; value: boolean }[] = [];
   for (const { id, ...indexerObjekt } of found) {
     const value = serialEligible({ slug, receivedAt: recorded.get(id) ?? null }, indexerObjekt);
-    // never true from here: only a read the chain confirmed when it was recorded can pin a serial
     if (value !== false) continue;
     eligible.set(id, value);
     judged.push({ id, value });
   }
   if (judged.length === 0) return;
-  // only rows still unjudged: an operator's exclusion or a newer read's judgement stands
   await db.execute(sql`
     UPDATE ${cosmoObjekt} SET serial_eligible = j.value
     FROM unnest(
@@ -356,10 +312,6 @@ export async function judgeUnjudged(
   `);
 }
 
-/**
- * Store the check on every row read, and take the settled ones off the due list. A row whose
- * read was replaced since (another `observed_at`) is left as the newer read set it.
- */
 async function markChecked(rows: DueRow[], settled: Set<string>) {
   if (rows.length === 0) return;
   await db.execute(sql`

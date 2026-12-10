@@ -17,7 +17,6 @@ export const betterAuthLocale = {
     FAILED_TO_GET_USER_INFO: "사용자 정보를 가져오는 데 실패했습니다",
     USER_EMAIL_NOT_FOUND: "사용자 이메일을 찾을 수 없습니다",
     EMAIL_NOT_VERIFIED: "이메일 인증이 완료되지 않았습니다",
-    // ours: refuseUnverifiedLink in auth.ts throws it from a before hook, which this plugin skips
     LINK_NEEDS_VERIFIED_EMAIL: "다른 로그인을 연결하려면 먼저 이메일을 인증해 주세요",
     PASSWORD_TOO_SHORT: "비밀번호가 너무 짧습니다",
     PASSWORD_TOO_LONG: "비밀번호가 너무 깁니다",
@@ -55,7 +54,6 @@ export const betterAuthLocale = {
     BODY_MUST_BE_AN_OBJECT: "본문(Body)은 객체 형식이어야 합니다",
     PASSWORD_ALREADY_SET: "이미 비밀번호가 설정된 사용자입니다",
 
-    // Username Plugin
     INVALID_USERNAME_OR_PASSWORD: "잘못된 사용자명 또는 비밀번호입니다",
     USERNAME_IS_ALREADY_TAKEN: "이미 사용 중인 사용자명입니다. 다른 이름을 입력해 주세요",
     USERNAME_TOO_SHORT: "사용자명이 너무 짧습니다",
@@ -64,7 +62,6 @@ export const betterAuthLocale = {
     INVALID_DISPLAY_USERNAME: "유효하지 않은 표시 이름입니다",
     UNEXPECTED_ERROR: "예상치 못한 오류가 발생했습니다",
 
-    // Email OTP Plugin
     OTP_EXPIRED: "인증 코드(OTP)가 만료되었습니다",
     INVALID_OTP: "유효하지 않은 인증 코드(OTP)입니다",
     TOO_MANY_ATTEMPTS: "너무 많은 시도가 있었습니다. 잠시 후 다시 시도해 주세요",
@@ -87,7 +84,6 @@ export const betterAuthLocale = {
     FAILED_TO_GET_USER_INFO: "ユーザー情報の取得に失敗しました",
     USER_EMAIL_NOT_FOUND: "ユーザーのメールアドレスが見つかりません",
     EMAIL_NOT_VERIFIED: "メールアドレスが認証されていません",
-    // ours: refuseUnverifiedLink in auth.ts throws it from a before hook, which this plugin skips
     LINK_NEEDS_VERIFIED_EMAIL: "別のログインを連携するには、先にメールアドレスを認証してください",
     PASSWORD_TOO_SHORT: "パスワードが短すぎます",
     PASSWORD_TOO_LONG: "パスワードが長すぎます",
@@ -125,7 +121,6 @@ export const betterAuthLocale = {
     BODY_MUST_BE_AN_OBJECT: "本文(Body)はオブジェクト形式である必要があります",
     PASSWORD_ALREADY_SET: "このユーザーにはすでにパスワードが設定されています",
 
-    // Username Plugin
     INVALID_USERNAME_OR_PASSWORD: "ユーザー名またはパスワードが正しくありません",
     USERNAME_IS_ALREADY_TAKEN: "このユーザー名はすでに使用されています。別の名前を入力してください",
     USERNAME_TOO_SHORT: "ユーザー名が短すぎます",
@@ -134,7 +129,6 @@ export const betterAuthLocale = {
     INVALID_DISPLAY_USERNAME: "無効な表示名です",
     UNEXPECTED_ERROR: "予期しないエラーが発生しました",
 
-    // Email OTP Plugin
     OTP_EXPIRED: "認証コード(OTP)の有効期限が切れています",
     INVALID_OTP: "無効な認証コード(OTP)です",
     TOO_MANY_ATTEMPTS: "試行回数が多すぎます。しばらくしてから再度お試しください",

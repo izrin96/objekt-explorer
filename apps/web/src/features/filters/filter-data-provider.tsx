@@ -32,8 +32,6 @@ export function FilterDataProvider({ children }: PropsWithChildren) {
   );
   const classMap = useMemo(() => new Map(classes.map((cls, index) => [cls, index])), [classes]);
 
-  // the server publishes each list in the order it wants them read; anything it
-  // does not name sorts last rather than first
   const compareBy = useCallback(
     (order: Map<string, number>) => (a: string, b: string) => {
       const posA = order.get(a) ?? -1;

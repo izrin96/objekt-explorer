@@ -22,7 +22,6 @@ export const NEW_POST: ComposerStart = {
 
 const slug = z.string().min(1).max(256).optional().catch(undefined);
 
-/** `/trade/new`'s search: the composer's start, with `edit` for `replaces`, and where Post returns. */
 export const composerSearchSchema = z.object({
   kind: z.enum(POST_KINDS).optional().catch(undefined),
   have: slug,
@@ -30,14 +29,12 @@ export const composerSearchSchema = z.object({
   sale: slug,
   alsoPay: flag(),
   alsoSwap: flag(),
-  /** the anchor slug of the post being edited */
   edit: slug,
   from: z.string().max(2048).refine(isSafeRedirect).optional().catch(undefined),
 });
 
 export type ComposerSearch = z.infer<typeof composerSearchSchema>;
 
-/** The search a caller links with; empty and false values stay out of the URL. */
 export function composerSearch(start: ComposerStart, from?: string): ComposerSearch {
   return {
     ...(start.kind && { kind: start.kind }),
@@ -51,11 +48,6 @@ export function composerSearch(start: ComposerStart, from?: string): ComposerSea
   };
 }
 
-/**
- * The start the page opens on. A slug counts for any list of the viewer's of that side's type,
- * shelf or post-only, which `planPost` and Follow a list… still judge; an `edit` link without picks
- * opens on that post as it stands. A shelf list named by an older Post it link opens followed.
- */
 export function resolveStart(search: ComposerSearch, lists: PlanList[]): ComposerStart {
   const edit =
     search.edit !== undefined && postsOf(lists).some((post) => post.anchor.slug === search.edit)
@@ -78,16 +70,10 @@ export function resolveStart(search: ComposerSearch, lists: PlanList[]): Compose
   };
 }
 
-/** Where Post returns: `from` when it is a same-origin path, else Browse. */
 export function returnPath(from: string | undefined) {
   return from !== undefined && isSafeRedirect(from) ? from : "/trade";
 }
 
-/**
- * Whether the picks differ from where the page opened, or a name or description was typed, or the
- * Want item "Open to other offers" was removed or added back, so leaving would lose them. A field is
- * changed once it is not null.
- */
 export function picksChanged(
   start: ComposerStart,
   choice: Omit<ComposerStart, "replaces"> & { unpair: boolean },
@@ -107,11 +93,6 @@ export function picksChanged(
   );
 }
 
-/**
- * Where leaving after a save or a take off goes: `returnPath(from)`, unless `from` is the edited
- * post's own page and the post is now anchored elsewhere (`anchor`), or off Trade (null), where
- * that page would say the post is gone. Then it is the new anchor's page, or Browse.
- */
 export function returnAfter(
   from: string | undefined,
   replaces: string | null,

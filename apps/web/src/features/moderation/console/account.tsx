@@ -34,7 +34,6 @@ import { AccountStats, LinkedProfiles } from "./signals";
 import { AttachedTrades } from "./trades";
 import { When } from "./when";
 
-// from `xl` the header spans both columns: the evidence, then the decision beside it
 const accountFrame =
   "flex flex-col gap-6 xl:col-span-2 xl:grid xl:grid-cols-subgrid xl:items-start";
 
@@ -99,7 +98,6 @@ export function ModAccount({
       <AccountHeader data={data} />
 
       <div className="flex min-w-0 flex-col gap-6">
-        {/* keyed, so another account or a linked report opens on the tab that holds it */}
         <Reports
           key={`${userId}:${selectedReport ?? ""}`}
           reports={data.reports}
@@ -126,7 +124,6 @@ export function ModAccount({
             {m.mod_staff_target()}
           </p>
         ) : (
-          // below `xl` the form lives in the phone bar's drawer
           <div className="max-xl:hidden">{actForm({})}</div>
         )}
         <LinkedProfiles data={data} viewerIsAdmin={viewerIsAdmin} />
@@ -149,13 +146,11 @@ export function ModAccount({
   );
 }
 
-/** Who this is and what holds on them now: roles, state and active sanctions, then the figures. */
 function AccountHeader({ data }: { data: Account }) {
   const { account } = data;
   const name = account.identity.name;
   const active = data.sanctions.filter((sanction) => sanction.active);
   const warnings = data.sanctions.filter((sanction) => sanction.type === "warn").length;
-  // an active ban already says it
   const bannedBadge = account.banned && !active.some((sanction) => sanction.type === "ban");
 
   return (
@@ -232,10 +227,6 @@ function AccountHeader({ data }: { data: Account }) {
   );
 }
 
-/**
- * Below `xl` the form would sit under every report, so the phone keeps Take action in a bar
- * at the bottom and opens the form in a drawer.
- */
 function ActionBar({
   openReports,
   name,
@@ -248,7 +239,6 @@ function ActionBar({
   const [open, setOpen] = useState(false);
   return (
     <>
-      {/* -mx-5 -mb-10 undo PageMain's px-5 pb-10, so the bar spans the screen and sits flush */}
       <div className="bg-background sticky bottom-0 -mx-5 -mb-10 flex items-center gap-3 border-t px-5 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(4))] xl:hidden">
         <span className="text-muted-foreground min-w-0 flex-1 text-sm">
           {m.mod_queue_open({ count: formatCount(openReports) })}
@@ -272,7 +262,6 @@ function ActionBar({
   );
 }
 
-/** Also the route's pending view. */
 export function ModAccountSkeleton() {
   return (
     <div className="flex flex-col gap-4 xl:col-span-2">

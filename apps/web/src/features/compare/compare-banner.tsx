@@ -13,7 +13,6 @@ export function CompareBanner({
   error,
 }: {
   compare: ActiveCompare;
-  /** shown in place of `cmp_to`, which for a list is its ID */
   targetName?: string;
   onClear: () => void;
   error?: string;

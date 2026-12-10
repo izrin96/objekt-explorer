@@ -70,10 +70,6 @@ import {
 } from "./state";
 import { fetchOffers, offerItemCards, toOfferView } from "./view";
 
-/**
- * Why a counter of `counteredId` can't be sent: it lapsed, another offer to `me` replaced it, or
- * it was answered or withdrawn. `replaced` says whether another offer to `me` is open now.
- */
 async function staleCounterReason(
   executor: Pick<typeof db, "select">,
   counteredId: number,
@@ -92,7 +88,6 @@ async function staleCounterReason(
   return replaced ? "offer_changed" : "not_open";
 }
 
-/** Whether any of `slugs` is on one of the partner's want lists. */
 async function givesWanted(partnerId: string, slugs: string[]) {
   if (slugs.length === 0) return false;
   const [row] = await db
@@ -128,11 +123,8 @@ export async function createOffer(
   const addressed = await resolveAddressed(me, meCreatedAt, input);
   const { partnerId } = addressed;
   const startCtx = addressed.start;
-  // the offer is the conversation's first message when it is empty, and then the start
   const firstRead =
     startCtx === null && addressed.empty ? prepareFirst(me, meCreatedAt, partnerId) : null;
-  // none of these reads refuses, so the refusals below keep their order
-  // `postId` names the post; the slugs are read only from a tab of the build before it
   const byRow = input.postId !== undefined;
   const [firstCtx, safety, addresses, entries, kept, hasLists, rows, postRow, slugPost, slugWant] =
     await Promise.all([
@@ -155,13 +147,11 @@ export async function createOffer(
   const myAddresses = addresses.get(me)!;
   if (myAddresses.size === 0) refuseOffer("no_address");
   refuseUnsafe("send", safety);
-  // before the get side is checked: a stale counter's kept items would read as unlisted
   if (input.counters !== undefined && kept?.offerId !== input.counters) {
     refuseOffer(
       await staleCounterReason(db, input.counters, addressed.conversationId, me, kept !== null),
     );
   }
-  // every recipient rule refuses before `checkMessageRate`, which spends a send slot
   const placed = placeAsks({
     asks: input.get,
     entries,
@@ -179,11 +169,9 @@ export async function createOffer(
     named: postRow?.named ?? null,
   });
   const namedRow = namedRowOf(postRow?.named ?? null, stored);
-  // only a closed post reads a want list; an open one takes any give (web-trade-offers)
   const rule = wantRuleOf(check, rows);
   if (rule !== null) {
     const slugs = input.give.map((item) => item.collectionSlug);
-    // held by one post, an empty want read means no objekts; in case 4 it means any give
     const [wanted, asked] = await Promise.all([
       rule === "none"
         ? new Set<string>()
@@ -220,13 +208,11 @@ export async function createOffer(
     })),
   ];
   const specificIds = items.flatMap((item) => (item.objektId ? [item.objektId] : []));
-  // only checkItems refuses in this batch, so its refusals still come before the send slot
   const [, wantedGive, holders, name] = await Promise.all([
     checkItems(items, {
       giverId: (side) => (side === "give" ? me : partnerId),
       holders: (side) => (side === "give" ? myAddresses : partnerAddresses),
       copyHolders: (side) => (side === "give" ? myAddresses : partnerAddresses),
-      // an any-copy ask takes only a copy the chosen post offers
       getScope: anyCopyScope(
         chosen === null ? entries : entries.filter((e) => e.listId === chosen),
       ),
@@ -263,7 +249,6 @@ export async function createOffer(
         ({ id: conversationId, created } = await ensureConversation(tx, startCtx, existingId));
       } else {
         conversationId = addressed.conversationId!;
-        // the start lock comes before the row lock, as everywhere else
         if (firstCtx) await lockStarts(tx, me);
       }
       await lockConversation(tx, conversationId);
@@ -273,8 +258,6 @@ export async function createOffer(
         .select(offerRowColumns)
         .from(offer)
         .where(and(eq(offer.conversationId, conversationId), eq(offer.status, "open")))
-        // a block or another trade's accept cancels offers without this conversation's lock;
-        // the row lock waits for it and re-reads the status, so a counter never overwrites it
         .for("update");
       let open: OfferRow | null = current ?? null;
       const expiredNotes: Parameters<typeof writeNotes>[1] = [];
@@ -304,13 +287,11 @@ export async function createOffer(
         open = null;
       }
       const effect = createEffect(open, me);
-      // a counter answers the offer its sender saw, never one that replaced it since
       if (input.counters !== undefined && (effect !== "counter" || open!.id !== input.counters)) {
         refuseOffer(
           await staleCounterReason(tx, input.counters, conversationId, me, effect === "counter"),
         );
       }
-      // kept objekts ride on countering that very offer; anything else lists them again
       if (keptIds.size > 0 && (effect !== "counter" || open?.id !== kept?.offerId)) {
         refuseOffer("not_listed", { objektIds: [...keptIds] });
       }
@@ -349,8 +330,6 @@ export async function createOffer(
           note,
           caution: caution.length ? caution : null,
           postListId: stored,
-          // resolved in the statement, so it costs no round trip and reads the rows as late as
-          // possible: a named row deleted or re-led since the pre-read falls to the lowest row
           postId:
             stored === null
               ? null
@@ -400,7 +379,6 @@ export async function createOffer(
       ]);
       return { offerId, conversationId, created, notified };
     })
-    // a refusal inside the transaction sends nothing, so it gives the slot back
     .catch(async (error: unknown) => {
       await releaseSlot();
       throw error;
@@ -421,7 +399,6 @@ export async function respondToOffer(me: string, offerId: number, action: "decli
   const now = new Date();
   const [row, name] = await Promise.all([findOffer(offerId, me), partyNames([me])]);
   const partnerId = row.fromUserId === me ? row.toUserId : row.fromUserId;
-  // a trade block refuses only accept and counter (actionRefusal), so decline and withdraw read no safety
   refuseAction(row, me, action, now);
 
   const notified = await db.transaction(async (tx) => {

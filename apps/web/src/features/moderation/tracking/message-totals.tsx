@@ -31,7 +31,6 @@ import { messageTotalsOptions } from "./queries";
 
 type Key = keyof MessageTotals["totals"]["sum"];
 
-/** Counts only: the read behind it carries no message text, note, excerpt or reason. */
 export function MessageTotalsView({ days }: { days: StaffDays }) {
   const query = useQuery(messageTotalsOptions(days));
   return (

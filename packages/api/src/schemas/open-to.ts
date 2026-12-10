@@ -18,12 +18,10 @@ export function openToOf({ matchSale, matchHave }: OpenToFlags): OpenTo {
   return matchSale ? "both" : "swaps";
 }
 
-/** Reads one value per Open to, whichever way the list's flags are held. */
 export function pickByOpenTo<T>(flags: OpenToFlags, byOpenTo: Record<OpenTo, T>): T {
   return byOpenTo[openToOf(flags)];
 }
 
-/** A want list linked to a have list is someone trading, so it must stay open to swaps: Buying only is refused. */
 export function pairRefusesOpenTo(want: OpenToFlags): boolean {
   return !want.matchHave;
 }
@@ -43,11 +41,6 @@ export type OpenToEdit =
   | { action: "refuse" }
   | { action: "write"; flags: OpenToFlags };
 
-/**
- * What `list.edit` does with the Open to it is sent. Only a want list off Trade takes one: on Trade
- * its post sets it, and an old tab or a post that went up meanwhile must not fail the whole save.
- * A pair's want side can't be Buying only.
- */
 export function openToEdit(
   list: { listType: ListType; discoverable: boolean; linkedListId: number | null },
   openTo: OpenTo | undefined,
@@ -68,11 +61,6 @@ export type SaleOpenToEdit =
   | { action: "refuse" }
   | { action: "write"; takesSwaps: boolean };
 
-/**
- * What `list.edit` does with the sale Open to it is sent. Only a sale list bound to a profile and
- * off Trade takes one (an unbound one never matches; on Trade its post sets it), and an old tab
- * or a post that went up meanwhile must not fail the whole save. A paired sale list takes swaps.
- */
 export function saleOpenToEdit(
   list: {
     listType: ListType;
@@ -97,10 +85,7 @@ export function saleOpenToEdit(
 export const saleOpenToOf = (list: { takesSwaps?: boolean | null }): SaleOpenTo =>
   list.takesSwaps ? "both" : "sell";
 
-/**
- * Whether a list's objekts can be swapped for: a have list always, a sale list when it takes
- * swaps. The TS twin of `offersSwapsSql` (lib/trade-sql.ts), which `lib/trade-sql.test.ts` locks to it.
- */
+/** Whether a list's objekts can be swapped for: a have list always, a sale list when it takes swaps. */
 export function offersSwaps(list: { listType: ListType; takesSwaps?: boolean | null }) {
   return list.listType === "have" || (list.listType === "sale" && list.takesSwaps === true);
 }

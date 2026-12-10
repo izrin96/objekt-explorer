@@ -63,9 +63,7 @@ export function PriceHistoryChart({
   liveFloor,
 }: {
   slug: string;
-  /** the collection's first record */
   since: string;
-  /** the live floor in USD, or null with nothing priced */
   liveFloor: number | null;
 }) {
   const [now] = useState(() => new Date());

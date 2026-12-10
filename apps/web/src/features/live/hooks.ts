@@ -101,7 +101,6 @@ export function useCallDuration(): number {
 
   useEffect(() => {
     if (!isCallLive) return;
-    // read the clock rather than incrementing, so a backgrounded tab catches up
     const id = setInterval(() => setDuration(elapsedSeconds(startedAt)), 1000);
     return () => clearInterval(id);
   }, [isCallLive, startedAt]);

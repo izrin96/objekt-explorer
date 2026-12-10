@@ -17,7 +17,6 @@ function roleErrorText(error: unknown) {
   return m.mod_role_error();
 }
 
-/** Granting or removing a staff role changes who can sanction anyone, so it asks once more. */
 export function RoleControl({
   userId,
   name,

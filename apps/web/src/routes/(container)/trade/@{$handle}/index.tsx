@@ -11,7 +11,6 @@ export const Route = createFileRoute("/(container)/trade/@{$handle}/")({
     const loaded = await loadPersonRow({ queryClient, userId: person.userId });
     return {
       url: `/trade/@${encodeURIComponent(person.handle)}`,
-      // only the strings `head` needs: the row itself is in the query cache already
       preview: loaded?.row
         ? sharePreview({ handle: person.handle, posts: loaded.row.posts })
         : null,

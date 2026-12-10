@@ -47,7 +47,6 @@ const ruleColumns = {
 
 type RuleRow = ListRuleDef & { id: number; listId: number; ratio: number | null };
 
-/** `ruleColumns` for a relational read. */
 const ruleFields = {
   id: true,
   listId: true,
@@ -63,7 +62,6 @@ const ruleFields = {
   ratio: true,
 } as const;
 
-/** The list owner's linked addresses, read with the list. */
 const ownerAddresses = {
   columns: { id: true },
   with: { userAddresses: { columns: { address: true } } },
@@ -102,7 +100,6 @@ function assertWantList(list: Pick<List, "listType">) {
   }
 }
 
-/** Refuses a rule that can't be saved; returns the slugs it wants. */
 async function checkedSlugs(def: ListRuleDef, userId: string) {
   const reading = await readRule(def, await linkedAddresses(userId));
   const problem = ruleProblem(def, reading);
@@ -123,10 +120,8 @@ export async function addRule(
 ) {
   assertWantList(list);
   const def = ruleDef(input);
-  // the indexer reads stay outside the transaction, so it holds no connection while they run
   const slugs = await checkedSlugs(def, userId);
   const id = await db.transaction(async (tx) => {
-    // the list row is the lock two adds queue on, so neither passes the count the other fills
     await tx.select({ id: lists.id }).from(lists).where(eq(lists.id, list.id)).for("no key update");
     const [{ n } = { n: 0 }] = await tx
       .select({ n: count() })
@@ -173,7 +168,6 @@ export async function updateRule(
       .set({ ...def, ratio, updatedAt: sql`now()` })
       .where(and(eq(listRule.id, ruleId), eq(listRule.listId, list.id)))
       .returning({ id: listRule.id });
-    // deleted from another tab since `findRule`
     if (updated.length === 0) throw new ORPCError("NOT_FOUND");
     await syncRuleEntriesTx(tx, ruleId, slugs);
   });
@@ -244,7 +238,6 @@ export async function fetchListRules(slug: string) {
   if (rows.length === 0) return [];
 
   const addresses = addressesOf(list.user);
-  // rules describing the same collections share one indexer read, as the worker's refresh does
   const described = new Map<string, Promise<RuleCollection[]>>();
   return Promise.all(
     rows.map(async (row) => {
@@ -323,7 +316,6 @@ export async function ruleObjekts(slug: string, ruleId: number, cursor?: number)
     canMatch: reading.canMatch,
     headed: page.headed,
     nextCursor: page.nextCursor,
-    // a collection the indexer can't return whole is left out; the cursor still counts it
     groups: page.groups.flatMap((group) => {
       const objekts = group.objekts.flatMap((c) => {
         const collection = bySlug.get(c.slug);
@@ -342,7 +334,6 @@ export async function ruleObjekts(slug: string, ruleId: number, cursor?: number)
 }
 
 async function insertRuleCopies(tx: Tx, rows: RuleRow[], targetListId: number) {
-  // one insert per rule (at most 20), so each copy's entries follow their own rule's id
   const inserted: number[] = [];
   for (const row of rows) {
     const [copy] = await tx

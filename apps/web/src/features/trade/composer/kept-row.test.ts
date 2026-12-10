@@ -17,7 +17,6 @@ const picks = (over: Partial<Record<"have" | "sale" | "want", string | null>>) =
 
 describe("keptRow", () => {
   test("the lead's row wins over the want list's", () => {
-    // two followed lists from two off-Trade posts
     const rows = [row(5, ["h1"], "Fives", false), row(9, ["w1"], "Nines", true)];
     expect(keptRow(rows, picks({ have: "h1", want: "w1" }), true)?.number).toBe(5);
   });
@@ -52,7 +51,6 @@ describe("shownRow and nameToSend", () => {
   const held = row(7, ["h1", "w1"], "Sevens");
 
   test("Continue then Follow: the kept row's name shows and nothing is sent", () => {
-    // Post again of row 7 with its have replaced by a followed list leading row 5
     const rows = [held, row(5, ["spares"], "Fives")];
     const shown = shownRow(rows, picks({ have: "spares", want: "w1" }), true, held);
     expect(shown?.row.name).toBe("Fives");

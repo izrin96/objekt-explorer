@@ -3,18 +3,12 @@ import type { CosmoByNickname, CosmoSearchResult, CosmoUserProfile } from "../ty
 import { decrypt } from "./encryption";
 import { cosmo } from "./http";
 
-/**
- * Fetch a user from COSMO by nickname.
- */
 export async function fetchByNickname(nickname: string) {
   return await cosmo<CosmoByNickname>(`/bff/v3/users/by-nickname/${encodeURIComponent(nickname)}`, {
     retry: false,
   });
 }
 
-/**
- * Search for the given user.
- */
 export async function search(token: string, term: string) {
   return await cosmo<CosmoSearchResult>("/bff/v3/users/search", {
     headers: {

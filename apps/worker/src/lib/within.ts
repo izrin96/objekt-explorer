@@ -1,4 +1,3 @@
-/** Rejects once `ms` pass without `promise` settling. */
 export async function within<T>(promise: Promise<T>, ms: number) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {

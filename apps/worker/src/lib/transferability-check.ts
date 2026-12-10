@@ -6,7 +6,6 @@ const BOOL_WORD = /^0{63}[01]$/;
 
 const word = (value: bigint | number) => value.toString(16).padStart(64, "0");
 
-/** Calldata for Multicall3 `aggregate3`, one `isObjektTransferable(tokenId)` per token, each allowed to fail. */
 export function encodeAggregate3(target: string, tokenIds: readonly string[]) {
   const address = word(BigInt(target));
   // each Call3 is 6 words: target, allowFailure, bytes offset, length, then 36 bytes padded to 2 words
@@ -19,10 +18,6 @@ export function encodeAggregate3(target: string, tokenIds: readonly string[]) {
   return `${AGGREGATE3}${word(32)}${word(tokenIds.length)}${offsets.join("")}${calls.join("")}`;
 }
 
-/**
- * Each entry of an `aggregate3` return as the token's transferability, or `null` when the call
- * failed or returned anything but one bool word (an empty return reads as no answer, not `true`).
- */
 export function decodeAggregate3(result: string, count: number): (boolean | null)[] {
   const hex = result.startsWith("0x") ? result.slice(2) : result;
   const readWord = (byte: number) => {
@@ -62,7 +57,6 @@ export type Mismatch<T extends CheckedObjekt = CheckedObjekt> = T & {
   direction: Direction;
 };
 
-/** Splits a page into the rows the chain disagrees with and the ids it gave no answer for. */
 export function compareWithChain<T extends CheckedObjekt>(
   rows: readonly T[],
   chain: readonly (boolean | null)[],
@@ -89,7 +83,6 @@ export function compareWithChain<T extends CheckedObjekt>(
 
 export type Tally = Map<string, { checked: number; "true-in-db": number; "false-in-db": number }>;
 
-/** Adds a page's counts per class. */
 export function addToTally(
   tally: Tally,
   rows: readonly CheckedObjekt[],
@@ -109,7 +102,6 @@ export function addToTally(
   return tally;
 }
 
-/** A token's Cosmo-confirmed value (`cosmo_transferable`), as the chain check weighs it. */
 export type CosmoRecord = {
   transferable: boolean;
   chainHeight: number;
@@ -118,12 +110,6 @@ export type CosmoRecord = {
 
 export type CosmoHold = "apply" | "held" | "superseded";
 
-/**
- * Whether the chain check may write a mismatch over a Cosmo-confirmed value: `apply` with no live
- * record or one that agrees with the chain, `superseded` when an on-chain change above the
- * record's chain height exists (the chain wins), `held` otherwise. A move since the record
- * changes nothing.
- */
 export function cosmoHold(
   mismatch: { chain: boolean },
   record: CosmoRecord | null | undefined,

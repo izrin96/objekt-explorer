@@ -3,7 +3,6 @@ import { progressText } from "./format";
 const R = 8;
 const CIRCUMFERENCE = 2 * Math.PI * R;
 
-/** A trade's verified share as a small ring; the "n/m" beside it carries the meaning. */
 export function ProgressRing({ verified, total }: { verified: number; total: number }) {
   const share = total > 0 ? verified / total : 0;
   return (

@@ -62,7 +62,6 @@ export function ListView() {
   const list = useListTarget();
 
   return (
-    // a bound list takes only objekts its own profile owns
     <AddToListProvider
       address={list.isProfileBind ? (list.profileAddress ?? undefined) : undefined}
       sourceList={list.isProfileBind && list.hideSerial === true ? list.slug : undefined}
@@ -88,7 +87,6 @@ function ListEntries() {
   const setCompare = useSetCompare();
   const clearCompare = useCallback(() => setCompare(null), [setCompare]);
 
-  // a Compare result is already narrowed to its own question, so the outlines give way to it
   const matchable = canShowMatches(list, !!user, isOwner) && compare === null;
   const [showMatches, setShowMatches] = useState(false);
   const matches = useListMatches(list, matchable && showMatches);
@@ -100,7 +98,6 @@ function ListEntries() {
   const { selectedArtistIds } = useCosmoArtist();
   const entriesQuery = useQuery({
     ...listEntriesOptions(list.slug, selectedArtistIds),
-    // the loader prefetches these, and at 0 the mount would refetch them; own edits invalidate them
     staleTime: 30_000,
     enabled: compare === null,
   });
@@ -117,7 +114,6 @@ function ListEntries() {
   const filters = useCanonicalFilters();
   const deferredFilters = useDeferredValue(filters);
   const reset = useResetFilters();
-  // Show my matches narrows the grid to what matches: an outline is lost on a long list
   const kept = useMemo(() => filterObjekts(deferredFilters, objekts), [deferredFilters, objekts]);
   const filtered = useMemo(() => {
     const matched = matches.slugs;
@@ -129,7 +125,6 @@ function ListEntries() {
   }, [kept, matches.near]);
 
   const grouped = filters.grouped === true;
-  // a fresh array each render would re-run the facet parity effect forever
   const extras = useMemo<ExtraFacet[]>(
     () => [{ key: "grouped", active: grouped, quick: true, Control: CombineDupsToggle }],
     [grouped],
@@ -137,8 +132,6 @@ function ListEntries() {
 
   const ids = useSelection((s) => s.ids);
   const toggle = useSelection((s) => s.toggle);
-  // the menu acts on every copy the card stands for, so the open card holds its
-  // whole group
   const [activeGroup, setActiveGroup] = useState<ListObjekt[]>([]);
 
   useClearSelectionOnNavigate();
@@ -146,14 +139,11 @@ function ListEntries() {
   const isSale = list.listType === "sale" && list.currency !== null;
   const canPrice = isOwner && isSale;
   const ratioSide = ratioSideOf(list.listType);
-  // the grid holds no rule entries (they show as the Rules strip), so Set ratio never reaches one
   const canRatio = isOwner && ratioSide !== null;
   const listRatio = list.ratio ?? null;
   const currency = list.currency ?? "";
   const { formatConverted } = useCurrency();
 
-  // a list card can stand for several copies, so it always sorts by duplicate
-  // count; by serial only where the cards carry one, by price only on a sale list
   const sorts = useMemo<readonly ValidCustomSort[]>(
     () => [
       "date",
@@ -248,8 +238,6 @@ function ListEntries() {
     ],
   );
 
-  // a bound list hiding serials is a list of collections as far as the drawer
-  // is concerned, exactly as the website decides its default tab
   const showOwned = list.isProfileBind && list.hideSerial !== true;
   const activeObjekt = activeGroup[0] ?? null;
   const openComposer = useOpenComposer();
@@ -332,7 +320,6 @@ function ListEntries() {
           <EmptyState
             icon={MagnifyingGlassIcon}
             title={m.list_matches_empty_title()}
-            // the near matches under it are on the viewer's lists, which the hint says none are
             hint={nearSection ? undefined : m.list_matches_empty_hint()}
             action={
               <Button variant="outline" size="sm" onClick={() => setShowMatches(false)}>

@@ -7,15 +7,9 @@ import { errorCode } from "@/lib/error-code";
 
 import { mediaBeat, mediaLog, type Page, type Run, type SessionRow } from "./run";
 
-/**
- * Keeps the page's objekts in `cosmo_objekt` (Decision 4): one indexer read for the holder check
- * and eligibility, one upsert. A failure is counted and never fails the session, so the media is
- * recorded, the cursor moves and the objekts are recorded on the session's next sync.
- */
 export async function recordObjekts(run: Run, session: SessionRow, page: Page, observedAt: string) {
   if (page.skippedObjekts > 0) mediaBeat.count("objekts skipped_by_parse", page.skippedObjekts);
   if (page.partial > 0) mediaBeat.count("objekts partial", page.partial);
-  // connected before the consent text covered objekt details: media only until a reconnect
   if (!session.objektsConsented) return;
   if (page.objekts.length === 0 || run.chainHeight === null) return;
   try {
@@ -73,17 +67,8 @@ async function indexedHolders(tokenIds: string[]) {
   );
 }
 
-/** A transferable judgement older than this is redone on the next read even when nothing changed. */
 const REJUDGE_AFTER = "7 days";
 
-/**
- * A repeated read only refreshes `observed_at` and `chain_height`: the transferable step judges
- * the row again only when `transferable`, the reason, `objekt_no`, `slug` or the recorded
- * `received_at` changed, or its last judgement is older than REJUDGE_AFTER. A serial is the token's for life,
- * so only a changed `objekt_no` or `slug` re-judges eligibility or queues a rewrite (`serialDue`), and an
- * operator's `serial_eligible = false` survives repeated reads. An older read never overwrites a
- * newer one. Returns the rows written and how many of them were new or changed.
- */
 async function upsertObjekts(rows: ObservedRow[], chainHeight: number, observedAt: string) {
   const { rows: counts } = await db.execute<{ upserted: number; changed: number }>(sql`
     WITH incoming AS (

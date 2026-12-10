@@ -1,7 +1,5 @@
-/** A trade's and a conversation's notes show as one row; every other notification stands alone. */
 export const GROUPED_TYPES = ["offer", "trade"] as const;
 
-/** A row as the list read ranks it: its group, how many others the group holds, and the row. */
 export type RankedNote<T> = { key: string; updates: number; item: T };
 
 /**

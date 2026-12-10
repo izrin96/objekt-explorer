@@ -5,9 +5,6 @@ import { readExpiry, validateExpiry } from "@repo/lib/server";
 
 import { log } from "../lib/log";
 
-// Refresh the access token when it expires within this many seconds. The
-// cron interval should be set to roughly half of this value so the refresh
-// runs at least once before the token actually expires.
 const REFRESH_LEAD_TIME_SECONDS = 5 * 60;
 const tokenLog = log("access-token");
 const SAVE_ATTEMPTS = 4;
@@ -23,7 +20,6 @@ export async function refreshAccessToken() {
   const nowSeconds = Date.now() / 1000;
 
   if (exp !== null && exp - nowSeconds > REFRESH_LEAD_TIME_SECONDS) {
-    // Still has plenty of time; nothing to do.
     return;
   }
 

@@ -21,7 +21,6 @@ export function CollectionNotices({ address, at }: { address: string; at: string
 
   return (
     <>
-      {/* a standing notice, so `status` rather than the component's interrupting `alert` */}
       {isSpinAddress(address) && (
         <Alert role="status">
           <InfoIcon aria-hidden />

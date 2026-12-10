@@ -10,7 +10,6 @@ import type { Leg } from "./next-step";
 import type { Collections } from "./pick";
 import { stillWantedLines } from "./still-wanted-lines";
 
-/** Received objekts still on the viewer's want lists, each with Remove and Always remove. */
 export function StillWanted({ legs, collections }: { legs: Leg[]; collections: Collections }) {
   const queryClient = useQueryClient();
   const lines = stillWantedLines(legs);
@@ -37,7 +36,6 @@ export function StillWanted({ legs, collections }: { legs: Leg[]; collections: C
   return (
     <ul className="flex flex-col gap-2">
       {lines.map(({ collectionSlug, list }) => {
-        // turning the switch on drops this list's other lines too, so their entries go with it
         const onList = lines
           .filter((shown) => shown.list.slug === list.slug)
           .map((shown) => shown.collectionSlug);

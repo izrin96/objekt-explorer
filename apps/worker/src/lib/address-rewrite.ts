@@ -1,8 +1,3 @@
-/**
- * SQL for `script/apply-address-map.ts --indexer` (openspec `base-chain-migration`, design
- * Decision 7). Plain text with `$n` parameters, run on one dedicated connection.
- */
-
 const IDENT_MAX = 63;
 
 function quoteIdent(name: string) {
@@ -14,11 +9,6 @@ function literal(value: string) {
   return `'${value}'`;
 }
 
-/**
- * The map entries a run may apply, as `abstract_address, base_address`: well-formed, never the
- * spin or null address on either side, never a no-op, and never an entry whose Base address is
- * itself a key (a chain), since applying that twice would move the rows on a second time.
- */
 export function eligibleEntriesSql(reserved: readonly string[], onlyUnapplied: boolean) {
   const list = reserved.map(literal).join(", ");
   return `SELECT m.abstract_address, m.base_address FROM address_map m
@@ -29,14 +19,12 @@ WHERE ${onlyUnapplied ? "m.applied_at IS NULL AND " : ""}m.abstract_address ~ '^
   AND NOT EXISTS (SELECT 1 FROM address_map k WHERE k.abstract_address = m.base_address)`;
 }
 
-/** The unapplied entries a run may apply, oldest first. */
 export function unappliedEntriesSql(reserved: readonly string[]) {
   return `SELECT e.abstract_address, e.base_address FROM (${eligibleEntriesSql(reserved, true)}) e
 JOIN address_map c ON c.abstract_address = e.abstract_address
 ORDER BY c.created_at, e.abstract_address`;
 }
 
-/** Counts of the entries `eligibleEntriesSql` leaves out, by reason. */
 export function excludedEntriesSql(reserved: readonly string[], onlyUnapplied: boolean) {
   const list = reserved.map(literal).join(", ");
   return `SELECT
@@ -47,11 +35,6 @@ export function excludedEntriesSql(reserved: readonly string[], onlyUnapplied: b
 FROM address_map m${onlyUnapplied ? " WHERE m.applied_at IS NULL" : ""}`;
 }
 
-/**
- * One keyset batch of an in-place rewrite through the session's `map_run` table: `$1` is the last
- * key of the previous batch (null to start), `$2` the batch size. Returns `last` (null when the
- * table is done), `scanned` and `changed`. Only rows holding a mapped address are written.
- */
 export function batchRewriteSql(table: string, key: string, keyType: string, columns: string[]) {
   if (columns.length === 0) throw new Error("no columns to rewrite");
   const t = quoteIdent(table);
@@ -80,7 +63,6 @@ SELECT (SELECT ${k}::text FROM batch ORDER BY ${k} DESC LIMIT 1) AS last,
   (SELECT count(*) FROM changed)::int AS changed`;
 }
 
-/** Per-entry updates of the targeted mode, `$1` the Abstract address and `$2` the Base one. */
 export const TARGETED_SQL = [
   `UPDATE transfer SET "from" = $2 WHERE "from" = $1`,
   `UPDATE transfer SET "to" = $2 WHERE "to" = $1`,
@@ -95,17 +77,12 @@ export type ConstraintInfo = { name: string; type: string; def: string };
 
 export type SwapInput = {
   table: string;
-  /** the table's columns in order */
   columns: string[];
-  /** indexes that back no constraint, with `pg_get_indexdef` */
   indexes: IndexInfo[];
-  /** every constraint, with `contype` and `pg_get_constraintdef` */
   constraints: ConstraintInfo[];
   /** the copy's not-null constraints after `CREATE TABLE … (LIKE …)` (PostgreSQL 18 names them) */
   copyNotNull: ConstraintInfo[];
-  /** `grantee`, `privilege` pairs of the table, the owner's own left out */
   grants: { grantee: string; privilege: string }[];
-  /** `pg_class.reloptions` */
   reloptions: string[];
 };
 
@@ -120,11 +97,6 @@ export type SwapPlan = {
 
 const SWAPPED_TYPES = new Set(["p", "u", "f", "c", "x"]);
 
-/**
- * Rebuilds `table` as a copy with both address columns mapped through `map_run`, then swaps names
- * so that the copy carries every index and constraint name of the original, and the original
- * stays as `<table>_old` with `_old` on each of its names.
- */
 export function planTableSwap(input: SwapInput, addressColumns: [string, string]): SwapPlan {
   const { table } = input;
   const newTable = checkedName(`${table}_new`);
@@ -199,7 +171,6 @@ LEFT JOIN map_run mt ON mt.abstract_address = t.${quoteIdent(toColumn)}`;
   };
 }
 
-/** The empty copy of `table`, named `<table>_new`; `LIKE` carries the not-null constraints. */
 export function createCopySql(table: string) {
   return `CREATE TABLE ${quoteIdent(checkedName(`${table}_new`))} (LIKE ${quoteIdent(table)} INCLUDING DEFAULTS INCLUDING STORAGE INCLUDING COMPRESSION)`;
 }
@@ -225,7 +196,6 @@ function checkedName(name: string) {
 
 const IDENT = String.raw`(?:"(?:[^"]|"")+"|[^\s."]+)`;
 
-/** Points a `pg_get_indexdef` statement at another table under another name. */
 export function retargetIndex(def: string, table: string, newTable: string, newName: string) {
   const pattern = new RegExp(
     String.raw`^CREATE (UNIQUE )?INDEX ${IDENT} ON (?:ONLY )?(?:${IDENT}\.)?(?:${table}|"${table}") USING `,
@@ -245,7 +215,6 @@ function reloption(value: string) {
   return value;
 }
 
-/** Bytes as GB with one decimal. */
 export function gb(bytes: number) {
   return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
 }

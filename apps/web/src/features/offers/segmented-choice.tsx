@@ -3,10 +3,6 @@ import type { ReactNode } from "react";
 import { RadioGroupPrimitive, RadioPrimitive } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
 
-/**
- * One of a few, as radios (arrow keys move and pick), drawn like the neutral segmented Tabs
- * of For you's filter: no accent fill on the picked one, so it never reads as a button to press.
- */
 export function SegmentedChoice<T extends string>({
   label,
   options,
@@ -21,7 +17,6 @@ export function SegmentedChoice<T extends string>({
   value: T | null;
   onChange: (value: T) => void;
   disabled?: boolean;
-  /** `outline` keeps full-contrast edges for a tinted surface, where the muted track reads as disabled */
   variant?: "muted" | "outline";
   className?: string;
 }) {
@@ -54,7 +49,6 @@ export function SegmentedChoice<T extends string>({
           )}
         >
           {option.icon}
-          {/* no nowrap of its own: a caller that lets labels wrap still can */}
           <span className="min-w-0 overflow-hidden text-ellipsis">{option.label}</span>
         </RadioPrimitive.Root>
       ))}

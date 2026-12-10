@@ -15,7 +15,6 @@ import { completeVerification, issueVerification } from "../services/account/cos
 import { userRateLimited } from "../services/redis";
 
 export const cosmoLinkRouter = {
-  // check if address is already linked
   checkAddress: authed
     .input(addressSchema)
     .handler(async ({ input: address, context: { session } }) => {
@@ -30,7 +29,6 @@ export const cosmoLinkRouter = {
       return fetchLinkedPreviews(session.user.id, addresses);
     }),
 
-  // remove link
   removeLink: authed
     .input(addressSchema)
     .handler(async ({ input: address, context: { session } }) => {
@@ -44,7 +42,6 @@ export const cosmoLinkRouter = {
       await setDefault(session.user.id, address);
     }),
 
-  // generate verification code for a specific artist profile
   generateCode: authed
     .input(generateCodeInputSchema)
     .handler(async ({ input, context: { session } }) => {
@@ -56,7 +53,6 @@ export const cosmoLinkRouter = {
         );
       }
 
-      // re-check link status server-side
       await assertAddressNotLinked(input.address, session.user.id);
 
       const issued = await issueVerification(session.user.id, {
@@ -69,9 +65,7 @@ export const cosmoLinkRouter = {
       return issued;
     }),
 
-  // verify bio contains the code and link the account
   verifyStatusMessage: authed
-    // typed, so the client can offer a new code: its countdown starts after the TTL does
     .errors({
       VERIFICATION_EXPIRED: {
         status: 400,
@@ -80,7 +74,6 @@ export const cosmoLinkRouter = {
     })
     .input(addressSchema)
     .handler(async ({ input: address, context: { session }, errors }) => {
-      // each check calls Cosmo with the shared token: max 10 per user per 30s
       if (await userRateLimited("cosmo-verify-status", session.user.id, 10, 30)) {
         refuse(
           "TOO_MANY_REQUESTS",

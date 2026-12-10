@@ -14,19 +14,16 @@ import { useUserSocketLive } from "@/stores/user-socket";
 
 import { unreadCountOptions } from "./queries";
 
-// the panel and its rows load on intent, keeping them out of every page's entry chunk
 const loadPanel = () => import("./notification-panel");
 const NotificationPanel = lazy(() =>
   loadPanel().then((mod) => ({ default: mod.NotificationPanel })),
 );
 
-/** The bell polls while the tab's user socket is down; below `sm` it opens a sheet, not a popover. */
 export function NotificationBell() {
   const live = useUserSocketLive((state) => state.live);
   const { data: unread = 0 } = useQuery(unreadCountOptions(live));
   const [open, setOpen] = useState(false);
   const wide = useMediaQuery("(min-width: 40rem)");
-  // the popup itself, not its first button: that one is Mark all read
   const popupRef = useRef<HTMLDivElement>(null);
 
   const trigger = (

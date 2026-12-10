@@ -3,16 +3,9 @@ export type ConfirmedToken = {
   slug: string;
   tokenId: string | number;
   objektNo: number;
-  /** the serial job has rewritten with it (`serial_due` off); absent counts as settled */
   settled?: boolean;
 };
 
-/**
- * The candidate ids whose batch `[start, end]` holds a settled confirmed token of the same slug,
- * while every confirmed token of that slug in the batch, settled or not, agrees with the others
- * (the same `objektNo - tokenId`). Mirrors the worker's `mergeAnchors`, which weighs every
- * eligible read, due ones included, and keeps none of a batch's serials once two disagree.
- */
 export function pinnedByConfirmed(candidates: PinCandidate[], confirmed: ConfirmedToken[]) {
   const bySlug = new Map<string, { tokenId: number; objektNo: number; settled: boolean }[]>();
   for (const c of confirmed) {
@@ -32,12 +25,6 @@ export function pinnedByConfirmed(candidates: PinCandidate[], confirmed: Confirm
   return ids;
 }
 
-/**
- * The online post-cutoff tokens whose shown serial is the one a connected account's read
- * confirmed. Only the read token counts: a token counted on from it may sit past a serial Cosmo
- * never minted or minted twice. Comparing with the shown serial covers a read the worker has not
- * applied yet and one it left out as a conflict.
- */
 export function exactByOwnRead(
   reads: { tokenId: string; objektNo: number }[],
   rows: { id: string; serial: number; postCutoff: boolean; online: boolean }[],

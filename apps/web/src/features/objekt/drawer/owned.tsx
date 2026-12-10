@@ -28,14 +28,8 @@ const PAGE_SIZE = 10;
 type SortKey = "serial" | "receivedAt";
 type Sort = SortState<SortKey>;
 
-/** The items only; the panel supplies the trigger and the popup. */
 export type OwnedRowMenu = (objekt: OwnedGridObjekt) => ReactNode;
 
-/**
- * Every copy of this collection the surface's profile holds. The table is the
- * only place a single token is addressable, so the row menu acts on one token
- * where the card menu acts on the whole group.
- */
 export function OwnedPanel({
   objekts,
   onOpenSerial,
@@ -43,7 +37,6 @@ export function OwnedPanel({
 }: {
   objekts: OwnedGridObjekt[];
   onOpenSerial: (serial: number) => void;
-  /** omitting it drops the column, which is what a visitor gets */
   menu?: OwnedRowMenu;
 }) {
   const [sort, setSort] = useState<Sort>({ key: "receivedAt", dir: "desc" });
@@ -72,12 +65,10 @@ export function OwnedPanel({
   }
 
   const totalPages = Math.ceil(sorted.length / PAGE_SIZE);
-  // a re-sort never changes the count, but a mutation behind it can
   const current = Math.min(page, totalPages);
   const rows = sorted.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
 
   // the clicked pager button disables itself at either end, which drops focus
-  // to <body>; the other one is still disabled until the page commits
   const goTo = (target: number, other: typeof nextRef) => {
     flushSync(() => setPage(target));
     if (target <= 1 || target >= totalPages) other.current?.focus();
@@ -88,11 +79,6 @@ export function OwnedPanel({
 
   return (
     <div className="flex flex-col gap-2.5">
-      {/* five columns do not fit a phone-width drawer, so the table keeps its
-          own scroller rather than squeezing the received date. A visitor's row
-          has one focusable cell, so without `tabIndex` the columns past the
-          fold are pointer-only. The row menu's 44px touch target pokes past
-          the last row, so the vertical axis is clipped rather than scrolled. */}
       <ScrollTable label={m.objekt_owned_table_aria()}>
         <thead>
           <tr className={headRowClass}>
@@ -188,7 +174,6 @@ export function OwnedPanel({
           >
             <CaretLeftIcon />
           </Button>
-          {/* the buttons disable at the ends, so the count is what announces the move */}
           <span role="status" className="text-sm tabular-nums">
             {current} / {totalPages}
           </span>

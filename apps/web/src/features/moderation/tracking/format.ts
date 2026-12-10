@@ -1,6 +1,5 @@
 const MAX_TRADE_ID = 2_147_483_647;
 
-/** A trade's number as staff type it (`T-1042`, `1042`, `#1042`), or null. */
 export function parseTradeNumber(text: string): number | null {
   const match = /^(?:t-|#)?(\d+)$/i.exec(text.trim());
   if (!match) return null;
@@ -10,7 +9,6 @@ export function parseTradeNumber(text: string): number | null {
 
 type SpanUnit = "day" | "hour" | "minute";
 
-/** A length of time in its two largest units: minutes, hours and minutes, or days and hours. */
 export function spanParts(seconds: number): { value: number; unit: SpanUnit }[] {
   const minutes = Math.max(1, Math.round(seconds / 60));
   if (minutes < 60) return [{ value: minutes, unit: "minute" }];
@@ -42,7 +40,6 @@ export function spanText(seconds: number, locale: string) {
     .join(" ");
 }
 
-/** A `YYYY-MM-DD` UTC day as a short date, read in UTC so no viewer sees the day before. */
 export function dayLabel(day: string, locale: string) {
   return new Intl.DateTimeFormat(locale, {
     month: "short",

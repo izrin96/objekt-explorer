@@ -21,34 +21,21 @@ import { selectIsSelecting, useSelection } from "@/stores/selection";
 
 import { getCollectionShortNo, isObjektOwned } from "./objekt-utils";
 
-/**
- * The list is a glance at what is selected, not a second grid: past this many
- * rows it becomes a scroll of its own, and a "Select all" on a big page would
- * mount thousands of thumbnails behind one popover. The cap is the whole lag
- * guard — no virtualiser, no eager images.
- */
 const SELECTED_PREVIEW_MAX = 200;
 
 /**
- * Below `sm` every control is a 32px icon square rather than 28px: with the
- * labels gone, the glyph is all there is to aim at.
- *
  * The bar is `bg-foreground`, so it is dark in the light theme and light in
  * the dark one — the inverse of the page. Both classes therefore restate every
  * hover and pressed surface under `dark:`, or the registry's own
  * `dark:hover:bg-input/64` paints a dark wash onto the light bar.
  */
 
-/** filled action on the inverted bar */
 export const selectBarFillClass =
   "bg-background text-foreground border-background hover:bg-background/90 dark:hover:bg-background/90 dark:data-pressed:bg-background/90 h-7 max-sm:h-8";
-/** a labelled action that drops to a square icon below `sm`; the label goes `max-sm:sr-only` */
 export const selectBarIconOnlyClass = "max-sm:w-8 max-sm:px-0";
-/** outlined action on the inverted bar */
 const selectBarActionClass =
   "border-background/25 text-background hover:bg-background/10 hover:text-background data-pressed:bg-background/10 dark:hover:bg-background/10 dark:data-pressed:bg-background/10 h-7 bg-transparent max-sm:h-8 dark:bg-transparent";
 
-/** Data rather than a node: the button copy and the menu-item copy are one description. */
 export type SelectBarAction = {
   label: string;
   icon: ReactNode;
@@ -56,23 +43,13 @@ export type SelectBarAction = {
 };
 
 type SelectBarProps = {
-  /** everything the surface currently shows; "Select all" and the list read it */
   objekts: ValidObjekt[];
-  /** the surface's primary actions; these stay visible at every width */
   children?: ReactNode;
-  /** actions that collapse into the "⋯" menu below `sm` */
   secondary?: SelectBarAction[];
 };
 
 const NO_SECONDARY: SelectBarAction[] = [];
 
-/**
- * Open for as long as select mode is, so an empty selection still shows how to
- * fill it. `mt-auto` drops it to the foot of `<main>` on a page shorter than
- * the screen, where `sticky` alone would leave it under the last card. Below
- * `sm` the secondary actions fold into a "⋯" menu and the labelled buttons go
- * icon-only, so one row fits a 320px phone.
- */
 export function SelectBar({ objekts, children, secondary = NO_SECONDARY }: SelectBarProps) {
   const ids = useSelection((s) => s.ids);
   const barRef = useRef<HTMLDivElement>(null);
@@ -96,7 +73,6 @@ export function SelectBar({ objekts, children, secondary = NO_SECONDARY }: Selec
       <span className="bg-background/25 mx-1 h-5 w-px shrink-0 max-sm:hidden" />
       {children}
 
-      {/* the same actions twice over, but only ever one of them laid out */}
       {secondary.map((action) => (
         <ToolbarButton
           key={action.label}
@@ -182,12 +158,6 @@ export function SelectBar({ objekts, children, secondary = NO_SECONDARY }: Selec
   );
 }
 
-/**
- * The count is the trigger: the bar says how many are selected, and the
- * popover says which. Each row deselects only itself, so trimming a selection
- * never costs the whole thing. The list is centred on the whole bar rather
- * than the count, so it stays over a bar that is only as wide as its controls.
- */
 function SelectedPopover({
   objekts,
   count,
@@ -203,7 +173,6 @@ function SelectedPopover({
   const rest = count - shown.length;
 
   return (
-    // select mode keeps the bar up at zero, so an emptied list has to close itself
     <Popover open={open && count > 0} onOpenChange={setOpen}>
       <ToolbarButton
         disabled={count === 0}
@@ -212,7 +181,6 @@ function SelectedPopover({
         className={cn(
           "focus-visible:ring-background flex min-w-0 cursor-pointer items-center gap-1 rounded-sm whitespace-nowrap outline-none focus-visible:ring-2 max-sm:text-xs",
           "underline-offset-2 hover:underline disabled:cursor-default disabled:no-underline",
-          // not a `Button`, so it restates the registry's 44px touch target
           "relative pointer-coarse:after:absolute pointer-coarse:after:size-full pointer-coarse:after:min-h-11",
         )}
       >
@@ -227,7 +195,6 @@ function SelectedPopover({
         aria-label={m.selection_list_aria()}
         className="w-72 max-w-[calc(100vw-2rem)]"
       >
-        {/* the rows' 44px touch targets overhang the edge; clip, so only the list height scrolls */}
         <FadeScrollArea className="max-h-72">
           <ul className="divide-y overflow-x-clip">
             {shown.map((objekt) => (
@@ -253,7 +220,6 @@ function SelectedPopover({
                   variant="ghost"
                   aria-label={m.objekt_deselect_aria()}
                   onClick={() => {
-                    // or it would spring back open with the next selection
                     if (count === 1) setOpen(false);
                     toggle(objekt.id);
                   }}
@@ -275,11 +241,6 @@ function SelectedPopover({
   );
 }
 
-/**
- * The visible way into select mode, beside the result count. It stays a plain
- * outline button in both states so the row does not jump as it flips; the label
- * carries the state, so no `aria-pressed` beside it.
- */
 export function SelectModeButton() {
   const selecting = useSelection(selectIsSelecting);
   const enter = useSelection((s) => s.enter);

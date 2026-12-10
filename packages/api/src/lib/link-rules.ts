@@ -1,12 +1,9 @@
-// Off for now (was 7): it held back owners merging their own accounts, and a transfer to a new wallet
-// gets around it anyway. Leave history is still recorded, so restoring the number restores it.
 export const COOLDOWN_DAYS = 0;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 type LinkHolder = { userId: string; sanctioned: boolean };
 type LastLeave = { userId: string; at: Date };
 
-/** Restricted outranks the cooldown: it lasts longer and says more. */
 export function linkRefusal({
   callerId,
   holders,
@@ -43,7 +40,6 @@ export function unlinkRefusal({
   return null;
 }
 
-/** A staff unlink leaves `toId` out, so `same_account` never applies to it. */
 export function moveRefusal({
   fromId,
   toId,
@@ -64,10 +60,6 @@ export function moveRefusal({
   return null;
 }
 
-/**
- * Whether a Cosmo profile proves a pending link. The bio code proves control of the profile, not
- * of the address the client sent, so the profile's own nickname and address must match the claim.
- */
 export function verifyRefusal(
   profile: { nickname: string; address: string; statusMessage: string | null },
   claim: { nickname: string; address: string; code: string },

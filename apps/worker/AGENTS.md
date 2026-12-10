@@ -76,7 +76,7 @@ The verifier reads the chain head through the worker's own `INDEXER_RPC_ENDPOINT
 
 ## Trade post drift
 
-`script/trade-post-drift.ts` checks the `trade_post` invariants (the header lists each and why); read-only, exits 1 on any.
+`script/trade-post-drift.ts` checks the `trade_post` invariants; read-only, exits 1 on any.
 
 ## Price history
 
@@ -98,7 +98,7 @@ Progress lives in the `worker_progress` row `want-alerts`, saved in the alerts' 
 
 `keepMarks` keeps marks by age and never cuts the anchor; a count cap would drop it in a crash loop.
 
-Partner and post rules come from `@repo/api` (`pairs.ts` uses `tradePartnerSql`, `hiddenRowAtSql`, `listedPostsCte`, `listTradeStateSql`); change them there. Unhide and recheck rules are in the comments of `lib/want-alert-match.ts`. Can swap asks `mutualPartnerIds` so the alert and the page agree.
+Partner and post rules come from `@repo/api` (`pairs.ts` uses `tradePartnerSql`, `hiddenRowAtSql`, `listedPostsCte`, `listTradeStateSql`); change them there. Can swap asks `mutualPartnerIds` so the alert and the page agree.
 
 ## Want-list rules
 

@@ -12,7 +12,6 @@ import { m } from "@/paraglide/messages";
 import type { NearGroup } from "../near-picks";
 import type { AddedMatches } from "./types";
 
-/** Near matches waiting to be added: muted and dashed, since they never count as matches. */
 export function NearLine({
   group,
   names,
@@ -34,7 +33,6 @@ export function NearLine({
   );
 }
 
-/** A status line's frame: ink on a tint with an edge, in the progress or the warning tone. */
 export function StatusLine({
   tone,
   children,
@@ -60,7 +58,6 @@ export function StatusLine({
   );
 }
 
-/** What the matches added, by which sides they filled and whether they are one post's. */
 function addedText(
   { give, get, list }: { give: number; get: number; list: string | null },
   marks: { give: string; get: string },
@@ -90,10 +87,6 @@ function addedText(
     : m.offer_matches_added_post_get({ count: marks.get, list });
 }
 
-/**
- * The line the matches leave above the sides: what they added, with Remove matches, or once
- * removed, how many went, with Undo. Its counts stay as the builder opened.
- */
 export function MatchesLine({
   added,
   taken,
@@ -105,18 +98,14 @@ export function MatchesLine({
   undoRef,
 }: {
   added: AddedMatches;
-  /** the near picks Add it added, which Remove takes out too but the counts leave out */
   nearNames: string | null;
-  /** the near picks Remove took out, named beside the matches it counts */
   takenNames: string | null;
-  /** how many Remove matches took out, while Undo is offered */
   taken: number | null;
   onRemove: () => void;
   onUndo: () => void;
   removeRef: Ref<HTMLButtonElement>;
   undoRef: Ref<HTMLButtonElement>;
 }) {
-  // with near picks only, nothing here is a match
   const nearOnly = added.keys.give.length + added.keys.get.length === 0;
   const alsoTook = (line: string) =>
     takenNames ? m.offer_matches_cleared_with_near({ line, names: takenNames }) : line;
@@ -177,7 +166,6 @@ export function MatchesLine({
               ? m.offer_matches_capped_get({ max: marks.max, count: marks.matchedGet })
               : null,
           ].filter((cap) => cap !== null);
-          // each locale joins the sentences its own way: ja with 。 and no space
           const capped =
             caps.length === 0
               ? line

@@ -14,7 +14,6 @@ import {
 
 const OBSERVED = "2026-11-17T00:00:00.000Z";
 const RECEIVED = "2026-11-01T00:00:00.000Z";
-// gridded by default, so the untransferable direction can write
 const read = (extra: Partial<TransferableRead> = {}): TransferableRead => ({
   tokenId: "101",
   slug: "summer26-seoyeon-101z",
@@ -51,7 +50,6 @@ describe("judgeTransferable", () => {
     expect(
       judgeTransferable(objekt({ receivedAt: "2026-11-17T00:00:01.000Z" }), read(), both),
     ).toBe("moved");
-    // received again before the read was even taken: still not the holder the chain confirmed
     expect(
       judgeTransferable(objekt({ receivedAt: "2026-11-10T00:00:00.000Z" }), read(), both),
     ).toBe("moved");

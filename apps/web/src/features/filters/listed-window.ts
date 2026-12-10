@@ -8,7 +8,6 @@ export const LISTED_WINDOW_SECONDS: Record<ListedWindow, number> = {
   "30d": 2_592_000,
 };
 
-/** `listedAt` is the newest live listing's time in unix seconds; the window is inclusive at its start */
 export function isListedWithin(listedAt: number, listed: ListedWindow, nowSec: number): boolean {
   return listedAt >= nowSec - LISTED_WINDOW_SECONDS[listed];
 }

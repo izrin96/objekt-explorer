@@ -5,10 +5,6 @@ import { migrate } from "drizzle-orm/node-postgres/migrator";
 
 import { env } from "./env";
 
-/**
- * Applies the Drizzle-owned indexer migrations. Runs after the Subsquid
- * migrations, since these alter the tables those create.
- */
 async function main() {
   const db = drizzle(env.DB_URL);
   try {

@@ -6,25 +6,12 @@ import type { EventKind } from "@/features/objekt/drawer/timeline-events";
 
 type Filters = ReturnType<typeof useCanonicalFilters>;
 
-/**
- * Everything the socket contributes, tagged with the request it belongs to:
- * a new request empties the feed during the render that changes it, rather
- * than through an effect that would paint the previous feed once more.
- */
 export type LiveFeed = {
   key: ActivityParams;
   rows: ActivityItem[];
-  /** withheld while the pointer is over the table */
   queued: ActivityItem[];
-  /** the batch that arrived last; `animate-live-animation-bg` plays once and settles */
   newIds: ReadonlySet<string>;
-  /** rewards paired here for spins that were pending, by spin id */
   rewards: ReadonlyMap<string, LiveReward>;
-  /**
-   * The newest transfer time the socket has sent, matching or not: on a narrow
-   * filter the newest drawn row can be the pending spin itself, and it must
-   * still turn broke as the chain moves on.
-   */
   clock: number;
 };
 
@@ -34,10 +21,8 @@ export function emptyFeed(key: ActivityParams): LiveFeed {
   return { key, rows: [], queued: [], newIds: new Set(), rewards: new Map(), clock: 0 };
 }
 
-/** live rows kept above the first page before the feed starts again from a fresh one */
 export const LIVE_CAP = 500;
 
-/** counts the queue too: a pointer resting on the table must not let it grow without end */
 export function exceedsCap(feed: LiveFeed, incoming: number): boolean {
   return feed.rows.length + feed.queued.length + incoming > LIVE_CAP;
 }
@@ -48,10 +33,6 @@ export function getEventKind(from: string, to: string): EventKind {
   return "transfer";
 }
 
-/**
- * The socket publishes every transfer on the chain, so the rows it pushes go
- * through the same predicate the request already applied server-side.
- */
 export function matchesFilters(
   item: ActivityItem,
   type: ActivityType,
@@ -78,10 +59,6 @@ export function matchesFilters(
   return true;
 }
 
-/**
- * Add a socket batch to the feed: shown at once and marked new, or queued
- * while `held`. A feed for another request is left as it is.
- */
 export function addToFeed(
   prev: LiveFeed,
   key: ActivityParams,
@@ -91,9 +68,6 @@ export function addToFeed(
 ): LiveFeed {
   if (prev.key !== key) return prev;
 
-  // a reconnect replays the backlog the first page usually already holds,
-  // so identity is the transfer rather than its position; read off `prev`,
-  // since two messages can land before a render
   const seen = new Set(
     [...prev.rows, ...prev.queued, ...firstPage].map((item) => item.transfer.id),
   );
@@ -108,7 +82,6 @@ export function addToFeed(
   };
 }
 
-/** the rows held while hovering go on top and become the new batch */
 export function releaseQueued(prev: LiveFeed): LiveFeed {
   return prev.queued.length === 0
     ? prev
@@ -120,17 +93,11 @@ export function releaseQueued(prev: LiveFeed): LiveFeed {
       };
 }
 
-/** a refetched first page can hold rows that already arrived live */
 export function mergeRows(live: ActivityItem[], paged: ActivityItem[]): ActivityItem[] {
   const pagedIds = new Set(paged.map((item) => item.transfer.id));
   return [...live.filter((item) => !pagedIds.has(item.transfer.id)), ...paged];
 }
 
-/**
- * Past the cap the rows start again from a fresh first page. The clock carries
- * over, and so do the rewards of that page's spins, or they would read pending
- * until its refetch lands; the rest go, so a tab left open does not hoard them.
- */
 export function restartFeed(
   prev: LiveFeed,
   key: ActivityParams,
@@ -144,7 +111,6 @@ export function restartFeed(
   return { ...emptyFeed(key), rewards, clock: prev.clock };
 }
 
-/** Only the 10-minute edge matters, so the clock steps in 30 s and a busy chain re-renders no faster. */
 const CLOCK_STEP_MS = 30_000;
 
 export function advanceClock(prev: LiveFeed, key: ActivityParams, batch: ActivityItem[]): LiveFeed {

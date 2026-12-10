@@ -77,7 +77,6 @@ export function BannerField({
     banner;
   const bannerLabelId = useId();
   const bannerFieldRef = useRef<HTMLDivElement>(null);
-  // the control that had focus unmounts on a pick or a Clear, so its replacement takes focus
   const focusOnMount = useRef(false);
   const takeFocus = (node: HTMLElement | null) => {
     if (node === null || !focusOnMount.current) return;
@@ -110,7 +109,6 @@ export function BannerField({
             focusOnMount.current = picked === null;
             clearPick();
             setPicked({ file, url: URL.createObjectURL(file) });
-            // a new banner replaces the old one, so it is no longer removed
             setRemoveBanner(false);
           }}
           onFileReject={rejectFile}
@@ -153,7 +151,6 @@ export function BannerField({
 
         {picked && (
           <BannerPreview
-            // a new pick remounts the cropper, so its onReady fires again
             key={picked.url}
             file={picked.file}
             url={picked.url}
@@ -164,7 +161,6 @@ export function BannerField({
                 type: "error",
                 title: m.profile_edit_file_unsupported({ name: picked.file.name }),
               });
-              // the failure lands late: take focus back only if it sat on Replace or Clear
               focusOnMount.current =
                 bannerFieldRef.current?.contains(document.activeElement) === true;
               clearPick();

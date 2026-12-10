@@ -21,7 +21,6 @@ function useStatus() {
   return useQuery(orpc.status.get.queryOptions());
 }
 
-/** Anything red wins. */
 function overallStatus(
   data: { database: { behind: boolean }; cosmo: { status: string } } | undefined,
 ): OverallStatus {
@@ -36,7 +35,6 @@ function useOverallStatus(): OverallStatus {
   return overallStatus(data);
 }
 
-/** Tinted-chip treatment, matching the Badge feedback variants. */
 function triggerClass(overall: OverallStatus): string {
   return cn(
     "[&_svg]:opacity-100",
@@ -109,11 +107,6 @@ function StatusRows() {
   );
 }
 
-/**
- * This tab's own socket, not a server check: the server can reach Centrifugo while the browser
- * cannot. Only a signed-in tab opens it, and a drop is no outage, since the views it refreshes
- * poll instead, so it stays out of the overall colour.
- */
 function LiveUpdates() {
   const { data: user } = useCurrentUser();
   const live = useUserSocketLive((state) => state.live);
@@ -138,10 +131,6 @@ function LiveUpdates() {
   );
 }
 
-/**
- * The popover answers "is the indexer keeping up", which is a distance, not a wall-clock
- * reading; the exact stamp is one hover away.
- */
 function LastTransfer({ date }: { date: Date }) {
   const now = useMinuteClock();
 

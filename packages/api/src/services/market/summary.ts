@@ -6,16 +6,11 @@ import { getUsdRates } from "./currency-rates";
 
 const SUMMARY_KEY = "market:summary:2";
 const SUMMARY_FRESH_SECONDS = 60;
-/** how long a copy stays stored after its last refresh, to be served stale */
 const SUMMARY_KEEP_SECONDS = 900;
 const SUMMARY_REFRESH_CLAIM_SECONDS = 60;
 
 type StoredSummary = { at: number; version: string; entries: MarketSummaryEntry[] };
 
-/**
- * The last copy this process built or read. While fresh it is served without Redis, which skips
- * parsing about 1 MB per request and, with Redis down, keeps the rebuild to once a minute.
- */
 let local: StoredSummary | undefined;
 
 const isFresh = (stored: StoredSummary) => Date.now() - stored.at <= SUMMARY_FRESH_SECONDS * 1000;
@@ -46,11 +41,9 @@ export async function getMarketSummary(): Promise<MarketSummaryEntry[]> {
 
   const stored = parseStored(await redisFailOpen("market summary", () => redis.get(SUMMARY_KEY)));
   if (!stored || stored.version !== version) return buildSummary(version);
-  // a read that began before this process's last build can return an older copy than it holds
   if (local?.version !== version || stored.at > local.at) local = stored;
 
   if (!isFresh(local)) {
-    // a failed refresh leaves the stale copy; its claim holds the next try off for a minute
     void refreshSummary(version).catch((error: unknown) => {
       console.warn("[market] summary refresh failed", error);
     });
@@ -73,7 +66,6 @@ async function refreshSummary(version: string) {
 
 const building = new Map<string, Promise<MarketSummaryEntry[]>>();
 
-/** Concurrent misses in this process share one build. */
 function buildSummary(version: string): Promise<MarketSummaryEntry[]> {
   const running = building.get(version);
   if (running) return running;

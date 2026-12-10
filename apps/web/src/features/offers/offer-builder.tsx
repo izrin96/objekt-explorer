@@ -29,7 +29,6 @@ import type { OfferMatches, OfferRequest } from "./builder/types";
 import { disarmReturn, forgetOpener } from "./return-focus";
 import { useLeaveOffer } from "./use-leave-offer";
 
-/** Both sides' shape while the matches load: a heading, the Add button and a row of tiles. */
 function SidesSkeleton() {
   return (
     <div className="grid min-w-0 gap-6 md:grid-cols-2">
@@ -55,11 +54,6 @@ type BuilderProps = {
   onSent: (conversationId: number, ready: Promise<unknown>) => void;
 };
 
-/**
- * A builder that opens with the swap matches. It owns the title and one status region, which
- * stays mounted from the first frame to the leaving: it reads "Adding your matches…", then the
- * form draws its line into it, or it reads the failure.
- */
 function MatchesBuilder({
   request,
   matches,
@@ -76,7 +70,6 @@ function MatchesBuilder({
     picks: group.items.map(toPick),
   }));
   const { taken, left } = takeNear(groups, request.addNear);
-  // Make offer with it adds its pick after the matches, while the side has room
   const start = (side: "give" | "get") => {
     const base = (data?.[side] ?? []).map(toPick);
     return taken?.side === side
@@ -156,16 +149,10 @@ function MatchesBuilder({
   );
 }
 
-/**
- * The offer page's builder, below Back to <name>. Leaving by any route (Back, Cancel, a link, the
- * browser's back) asks first while the draft holds something; a reload or a closed tab gets the
- * browser's own prompt. Mounted per start, so a new link begins afresh.
- */
 export function OfferPage({ request, backHref }: { request: OfferRequest; backHref: string }) {
   const router = useRouter();
   const leave = useLeaveOffer(backHref);
   const openedInApp = useLocation({ select: (location) => location.state.offerBack === true });
-  // the open form's "does the draft hold anything"; absent while it loads or is refused
   const draft = useRef<(() => boolean) | null>(null);
   const sent = useRef(false);
   const mounted = useMountedRef();
@@ -179,15 +166,12 @@ export function OfferPage({ request, backHref }: { request: OfferRequest; backHr
     withResolver: true,
   });
 
-  // marked sent as the server answers, so leaving while the thread loads asks nothing
   const onSent = (conversationId: number, ready: Promise<unknown>) => {
     sent.current = true;
     forgetOpener();
     void ready.then(() => {
-      // the mutation outlives the page: a reader who left meanwhile stays where they went
       if (!mounted.current) return;
       const thread = `/messages/${conversationId}`;
-      // opened from that thread, it is already the entry below: going back keeps one copy of it
       if (
         openedInApp &&
         router.history.canGoBack() &&

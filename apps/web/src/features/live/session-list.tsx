@@ -16,7 +16,6 @@ import { m } from "@/paraglide/messages";
 export function LiveSessionList({ token }: { token: string | undefined }) {
   const { selectedArtists } = useCosmoArtist();
   const [picked, setPicked] = useState<string | null>(null);
-  // the artist scope can drop the open tab from under us; fall back to the first
   const current = selectedArtists.some((a) => a.id === picked) ? picked : selectedArtists[0]?.id;
 
   return (
@@ -141,7 +140,6 @@ function SessionCard({ live, token }: { live: LiveSession; token: string | undef
   );
 }
 
-/** the outline width is the caller's: 2px on a card, 3px in the footer, 4px on the stage */
 export function LiveAvatar({ live, className }: { live: LiveSession; className?: string }) {
   return (
     <Avatar

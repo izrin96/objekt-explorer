@@ -44,7 +44,6 @@ const CHOICE_DESCRIPTION: Record<AlertChoice, () => string> = {
   mutual: m.notification_alert_mutual_desc,
 };
 
-/** Each setting saves on its own. */
 export function NotificationsSection() {
   const queryClient = useQueryClient();
   const options = notificationPrefsOptions();
@@ -82,7 +81,6 @@ export function NotificationsSection() {
           old
             ? {
                 enabled: { ...old.enabled, [type]: choice !== "off" },
-                // Off keeps the stored choice, as the server does
                 match: choice === "off" ? old.match : { ...old.match, [type]: choice },
               }
             : old,

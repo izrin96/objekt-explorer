@@ -2,11 +2,6 @@ import { earlySend, type HeldItem, type SeenTransfer } from "@repo/api/lib/offer
 
 export type SentItem = HeldItem & { itemId: number; offerId: number; marked: boolean };
 
-/**
- * Which items of open offers gain or lose their "already sent" mark this run: marked while
- * `earlySend` finds the giver's send, cleared once it no longer does (the objekt went back).
- * Offers this run cancels are left alone.
- */
 export function sentChanges(
   items: SentItem[],
   ownerOf: Map<string, string>,

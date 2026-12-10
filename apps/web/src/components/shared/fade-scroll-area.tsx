@@ -5,15 +5,10 @@ import { cn } from "@/lib/utils";
 
 const FADE = {
   both: "mask-t-from-[calc(100%-min(var(--fade-size),var(--scroll-area-overflow-y-start)))] mask-b-from-[calc(100%-min(var(--fade-size),var(--scroll-area-overflow-y-end)))]",
-  // a pinned heading at the top would fade with it
   bottom: "mask-b-from-[calc(100%-min(var(--fade-size),var(--scroll-area-overflow-y-end)))]",
 } as const;
 
-/**
- * A vertical scroll area with edge fades, sized by flex rather than `h-full`, so a `max-h` frame
- * or a flex column bounds it. The shared `ScrollArea` can't: its viewport is `h-full`, which only
- * a set height resolves, and its focus ring sits outside the box, where the fade mask clips it.
- */
+/** A vertical scroll area with edge fades, sized by flex rather than `h-full`. */
 export function FadeScrollArea({
   fade = "both",
   wrapContent = true,
@@ -21,7 +16,6 @@ export function FadeScrollArea({
   children,
 }: {
   fade?: keyof typeof FADE;
-  /** off when the child brings its own `ScrollArea.Content`, as `PanelCardGrid` does */
   wrapContent?: boolean;
   className?: string;
   children: ReactNode;

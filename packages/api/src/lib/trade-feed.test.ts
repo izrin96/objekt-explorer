@@ -272,7 +272,6 @@ describe("assemblePost", () => {
     expect(post?.match).toEqual({ youHave: 2, youWant: 1, haveListIds: [7, 8], wantListIds: [9] });
   });
 
-  // list 8 is the viewer's sale list, list 9 a want list that matches trades only
   const tradeOnly = {
     have,
     want,
@@ -305,8 +304,6 @@ describe("assemblePost", () => {
 describe("Buying only rings", () => {
   const entries = [entry(1, "a"), entry(2, "b")];
   const none = new Map<string, number[]>();
-  // list 7 is the viewer's have list, 8 their sale list, 9 their swaps-only want list,
-  // 10 their Buying only want list
   const viewer: Viewer = {
     have: new Map([
       ["a", [7]],
@@ -580,7 +577,6 @@ describe("narrowViewer works out rule-only wants within the compared lists", () 
     saleHave: index,
     tradeWant: new Map([["x", [10, 20]]]),
     saleWant: index,
-    // list 10 wants x through a rule, list 20 by hand
     ruleRows: new Map([["x", [{ ruleId: 1, listId: 10 }]]]),
     handWant: new Map([["x", [20]]]),
     ruleWant: new Map(),
@@ -658,7 +654,6 @@ describe("side order", () => {
 
 describe("fullSide", () => {
   const none = new Map<string, number[]>();
-  // the viewer wants "a" and "c" on swaps-only want list 9, and "d" on Buying only list 10
   const viewer: Viewer = {
     have: none,
     tradeHave: none,
@@ -766,7 +761,6 @@ describe("stackAsk", () => {
 
 describe("listMatchesOf", () => {
   const none = new Map<string, number[]>();
-  // want list 9 is swaps only, 10 Buying only; have list 7, sale list 8
   const viewer: Viewer = {
     have: new Map([
       ["x", [7]],
@@ -832,8 +826,6 @@ describe("listMatchesOf", () => {
 });
 
 describe("near matches", () => {
-  // the viewer's have list 7 holds "h", Sell only sale list 8 holds "s", Sell or swap sale list
-  // 6 holds "o"; swaps-only want list 9 wants "w", Buying only want list 10 wants "b"
   const viewer: Viewer = {
     have: new Map([
       ["h", [7]],
@@ -961,7 +953,6 @@ describe("near matches", () => {
 });
 
 describe("pickerTags", () => {
-  // have list 7 holds "h", Sell only sale list 8 holds "s"; swaps-only want 9 wants "w"
   const viewer: Viewer = {
     have: new Map([
       ["h", [7]],
@@ -1005,7 +996,6 @@ describe("pickerTags", () => {
   });
 
   test("a copy is tagged by the lists that hold its collection", () => {
-    // "s" would match the Buying only want, but only the Swaps only want holds it
     const buying = list({ id: 1, listType: "want", matchHave: false });
     const swaps = list({ id: 2, listType: "want", matchSale: false });
     const sides = [

@@ -8,7 +8,6 @@ import type { PersonPostData, PostSideData } from "./post-types";
 const side = (id: number, slug: string, role: PostSideData["role"]) =>
   fromPartial<PostSideData>({ role, list: { id, slug }, items: [], copyCount: 0 });
 
-/** a pair anchored on its have list, as the feed sends it: the post's id is its row */
 const pair = (id: number, have: string, want: string) =>
   fromPartial<PersonPostData>({
     id: 1_000_000 + id,

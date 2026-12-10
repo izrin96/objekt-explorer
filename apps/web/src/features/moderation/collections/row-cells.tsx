@@ -5,7 +5,6 @@ import { getCollectionShortNo } from "@/features/objekt/objekt-utils";
 
 type Listed = IndexedObjekt;
 
-/** The collection's card in the colours given: its band text, and a corner chip on its background. */
 export function MiniCard({
   collection,
   text,

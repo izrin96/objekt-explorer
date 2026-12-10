@@ -10,7 +10,6 @@ import { m } from "@/paraglide/messages";
 
 import type { ListedWindow } from "./listed-window";
 
-/** the website's `getEditionStr`; the ordinals are product terms, not prose */
 export const EDITION_LABEL: Record<ValidEdition, string> = { 1: "1st", 2: "2nd", 3: "3rd" };
 
 export const ONLINE_TYPE_LABEL: Record<ValidOnlineType, () => string> = {
@@ -18,7 +17,6 @@ export const ONLINE_TYPE_LABEL: Record<ValidOnlineType, () => string> = {
   offline: m.filter_physical,
 };
 
-/** a sort's menu label names its direction, so the menu needs no separate arrow */
 export const SORT_OPTION_LABEL: Record<
   ValidCustomSort,
   Record<ValidSortDirection, () => string>

@@ -22,11 +22,9 @@ import { useActivitySocket } from "./use-activity-socket";
 
 type Filters = ReturnType<typeof useCanonicalFilters>;
 
-/** the paged activity request with the socket's rows merged in above its first page */
 export function useLiveActivity(type: ActivityType, filters: Filters) {
   const { getSelectedArtistIds } = useCosmoArtist();
   const [hovering, setHovering] = useState(false);
-  // the socket handler runs outside React's render, so it reads the flag here
   const hoveringRef = useRef(false);
 
   const artist = useMemo(
@@ -61,8 +59,6 @@ export function useLiveActivity(type: ActivityType, filters: Filters) {
   const pages = query.data?.pages;
   const loaded = query.isSuccess;
 
-  // the socket outlives a filter change: a new key has no data while its first
-  // page loads, and gating on that alone would reconnect on every change
   const [connected, setConnected] = useState(false);
   if (loaded && !connected) setConnected(true);
 
@@ -72,11 +68,9 @@ export function useLiveActivity(type: ActivityType, filters: Filters) {
 
   const onMessage = useCallback(
     (message: ActivityMessage) => {
-      // the first page being fetched already holds whatever arrives meanwhile
       if (!loaded) return;
 
       const loadedRows = pages?.flatMap((page) => page.items) ?? [];
-      // rewards attach before the filter, which on a Spin feed drops every mint
       setFeed((prev) =>
         pairLiveRewards(advanceClock(prev, params, message.data), params, message.data, loadedRows),
       );
@@ -86,11 +80,8 @@ export function useLiveActivity(type: ActivityType, filters: Filters) {
         .map(withPendingSpin);
       if (fresh.length === 0) return;
 
-      // a held row is highlighted when it is released, not while it waits
       const held = hoveringRef.current;
 
-      // a tab left open would grow without end; trimming the oldest live rows
-      // would open a gap above the first page, so start again from a fresh one
       if (exceedsCap(live, fresh.length)) {
         const kept = pages?.[0]?.items ?? [];
         setFeed((prev) => restartFeed(prev, params, kept));

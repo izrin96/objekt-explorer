@@ -53,7 +53,6 @@ const GROUP_ORDER: ListType[] = ["want", "have", "sale", "general"];
 
 export type GetPreview = (slug: string) => ListPreview | null | undefined;
 
-/** The user's lists as rows, one section per type; a type with no list is left out. */
 export function ListRows({ lists, getPreview }: { lists: PublicList[]; getPreview: GetPreview }) {
   return (
     <div className="flex flex-col gap-6">
@@ -73,7 +72,6 @@ export function ListRows({ lists, getPreview }: { lists: PublicList[]; getPrevie
   );
 }
 
-/** A titled run of rows, the title in the colour of the list type it stands for. */
 export function ListSection({
   title,
   tone,
@@ -98,12 +96,10 @@ export function ListSection({
   );
 }
 
-/** The bordered frame the rows of a section sit in. */
 export function ListRowGroup({ children }: { children: ReactNode }) {
   return <ul className="bg-card divide-y overflow-hidden rounded-lg border">{children}</ul>;
 }
 
-/** `preview` is undefined while loading and null when it could not be read. */
 export function ListRow({
   list,
   preview,
@@ -112,9 +108,7 @@ export function ListRow({
 }: {
   list: PublicList;
   preview: ListPreview | null | undefined;
-  /** off where the page already is that profile */
   showProfile: boolean;
-  /** on where the section does not name the list's type */
   showType?: boolean;
 }) {
   return (
@@ -124,7 +118,6 @@ export function ListRow({
 
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <h3 className="font-display truncate text-base font-semibold">
-          {/* stretched over the row; the controls in it sit above at `z-10` */}
           <Link
             {...getListLinkOption(list)}
             className="focus-visible:after:ring-ring outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset"
@@ -156,7 +149,6 @@ export function ListRow({
   );
 }
 
-/** The latest artworks at a fixed size, with dashed slots for the ones the list lacks. */
 function ThumbStrip({ preview }: { preview: ListPreview | null | undefined }) {
   return (
     <div className="hidden shrink-0 gap-1 sm:flex" aria-hidden>
@@ -182,7 +174,6 @@ function ThumbStrip({ preview }: { preview: ListPreview | null | undefined }) {
   );
 }
 
-/** The phone's stand-in for the strip: up to three artworks overlapping, at a fixed width. */
 function ThumbStack({ preview }: { preview: ListPreview | null | undefined }) {
   const objekts = preview?.objekts.slice(0, 3) ?? [];
   return (
@@ -208,7 +199,6 @@ function ThumbStack({ preview }: { preview: ListPreview | null | undefined }) {
   );
 }
 
-/** The rows while the page loads; `status` announces the loading, once per page. */
 export function ListRowsSkeleton({ status = true }: { status?: boolean }) {
   return (
     <div className="flex flex-col gap-2">
@@ -230,7 +220,6 @@ export function ListRowsSkeleton({ status = true }: { status?: boolean }) {
   );
 }
 
-/** The On Trade badge and the tags of the post the list is in; nothing while it is off Trade. */
 function ListTradeMark({ list }: { list: PublicList }) {
   if (!list.discoverable || !canBeOnTrade(list.listType, list.isProfileBind)) return null;
   const tags = listPostTags(list);
@@ -240,7 +229,6 @@ function ListTradeMark({ list }: { list: PublicList }) {
         variant="outline"
         size="sm"
         className="relative z-10"
-        // a post page's loader reads the row against the feed's rate limit
         render={<Link {...(tradePostLink(list) ?? { to: "/trade" })} preload={false} />}
       >
         <ArrowsLeftRightIcon aria-hidden />
@@ -251,15 +239,9 @@ function ListTradeMark({ list }: { list: PublicList }) {
   );
 }
 
-/**
- * The linked list and the Cosmo profile, as chips above a stretched link.
- * `showProfile` is off where the page already is that profile.
- */
 function ListChips({ list, showProfile }: { list: PublicList; showProfile: boolean }) {
   const linked = list.linkedList;
   const chipAddress = showProfile ? list.profileAddress : null;
-  // The chip is "which Cosmo owns this list", so it keys off the address;
-  // `isProfileBind` only decides whether that profile displays it.
   if (!chipAddress && !linked) return null;
 
   return (
@@ -285,7 +267,6 @@ function ListChips({ list, showProfile }: { list: PublicList; showProfile: boole
   );
 }
 
-/** Copy link for everyone; edit, copy and delete for the owner. */
 function ListActionsMenu({ list }: { list: PublicList }) {
   const [editOpen, setEditOpen] = useState(false);
   const [copyOpen, setCopyOpen] = useState(false);

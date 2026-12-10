@@ -74,7 +74,6 @@ describe("startVerdict", () => {
     expect(startVerdict(facts({ pref }))).toEqual({ ok: false, reason: "not_accepting" });
     expect(isMessageable(pref)).toBe(false);
     expect(isMessageable({ allow: "anyone" })).toBe(true);
-    // the setting applies to new conversations only
     expect(startVerdict(facts({ pref, existing: true }))).toEqual({ ok: true });
   });
 });
@@ -246,7 +245,6 @@ describe("read state", () => {
 describe("rate limits", () => {
   test("30 messages in any 60 seconds, not per calendar minute", () => {
     const second = 1000;
-    // 30 sends in the last 2 seconds of a minute leave no room just after it turns
     const burst = Array.from({ length: 30 }, (_, i) => NOW.getTime() - 2 * second + i * 50);
     const justAfter = new Date(NOW.getTime() + 100);
     expect(messageRateDecision(burst.slice(0, 29), justAfter)).toEqual({ ok: true });
@@ -254,7 +252,6 @@ describe("rate limits", () => {
       ok: false,
       retryAt: new Date(burst[0]! + 60 * second),
     });
-    // once the oldest leaves the window, one more fits
     expect(messageRateDecision(burst, new Date(burst[0]! + 60 * second + 1))).toEqual({ ok: true });
   });
 

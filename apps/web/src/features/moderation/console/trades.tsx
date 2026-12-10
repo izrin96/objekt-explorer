@@ -10,7 +10,6 @@ import { m } from "@/paraglide/messages";
 import { type Account, sectionTitle } from "./shared";
 import { When } from "./when";
 
-/** What every staff leg view reads: the console's account-relative legs and the staff trade's. */
 export type StaffLeg = {
   id: number;
   collectionSlug: string;
@@ -37,7 +36,6 @@ export function LegStateBadge({ state }: { state: StaffLeg["state"] }) {
   );
 }
 
-/** A leg verified through a wrong copy: what was sent for what was asked. */
 export function LegCopyLine({ leg }: { leg: StaffLeg }) {
   if (leg.state !== "verified" || leg.verifiedSerial === null) return null;
   return (
@@ -51,7 +49,6 @@ export function LegCopyLine({ leg }: { leg: StaffLeg }) {
   );
 }
 
-/** Legs with giver and receiver by name, state, hash and time; no message text. */
 function TradeLegs<L extends StaffLeg>({
   legs,
   collections,
@@ -87,7 +84,6 @@ function TradeLegs<L extends StaffLeg>({
   );
 }
 
-/** Trades attached to this account's open reports: legs, states and hashes, no message text. */
 export function AttachedTrades({
   trades,
   collections,

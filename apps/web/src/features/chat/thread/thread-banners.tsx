@@ -13,7 +13,6 @@ export function MuteNotice({ notice }: { notice: { reason: string; until: string
     <div role="status" className="bg-secondary/60 flex flex-col gap-1 border-t px-4 py-3">
       <p className="flex items-center gap-2 text-sm font-medium">
         <ProhibitIcon aria-hidden className="size-4 shrink-0" />
-        {/* the end date is in the viewer's zone, unknown to the server render */}
         {notice.until && hydrated
           ? m.chat_refused_muted({ time: untilLabel(notice.until) })
           : m.chat_refused_muted_always()}

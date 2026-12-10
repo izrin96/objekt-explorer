@@ -1,11 +1,4 @@
 /**
- * One-off: judge again the `cosmo_objekt` reads of online objekts that were recorded before
- * online collections could hold confirmed serials, so they count without waiting for each
- * account's next sync. A read becomes eligible under today's `serialEligible`; it is due for a
- * rewrite only when its serial differs from the indexer's (`serialDue`). Only online,
- * non-pre-assigned collections are touched, so no operator exclusion is undone: an online read
- * could never be excluded, since it was never eligible.
- *
  * Dry run by default, which needs read-only connections:
  *   PGOPTIONS='-c default_transaction_read_only=on' bun run --env-file=../../.env src/script/cosmo-objekt-rejudge-online.ts
  * APPLY=1 writes the app database (an owner-approved production write):
@@ -113,7 +106,6 @@ if (APPLY && changes.length > 0) {
   let written = 0;
   for (let i = 0; i < changes.length; i += PAGE) {
     const part = changes.slice(i, i + PAGE);
-    // only rows still judged false at the read we judged: a newer read was judged at record time
     const { rows } = await db.execute<{ token_id: string }>(sql`
       UPDATE ${cosmoObjekt} SET serial_eligible = true, serial_due = c.due
       FROM unnest(

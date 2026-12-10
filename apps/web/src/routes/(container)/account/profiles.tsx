@@ -10,7 +10,6 @@ import { m } from "@/paraglide/messages";
 export const Route = createFileRoute("/(container)/account/profiles")({
   loader: async ({ context: { queryClient } }) => {
     const user = await queryClient.query({ ...currentUserOptions, staleTime: "static" });
-    // a failed preview read leaves the cards to fetch it again, not the page to fail
     await queryClient
       .query({
         ...linkedPreviewsOptions(user?.profiles.map((profile) => profile.address) ?? []),

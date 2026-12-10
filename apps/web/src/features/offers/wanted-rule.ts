@@ -6,12 +6,10 @@ import { client } from "@/lib/orpc";
 import { m } from "@/paraglide/messages";
 import { useNoticesStore } from "@/stores/notices";
 
-// a toast closes on its timeout as on a dismissal, so a nudge counts as answered once shown
 const WANTED_RULE_NUDGE = "offer-rule-only-wanted-nudge";
 
 type NudgedPost = { id: number; name: string };
 
-/** Removes "Open to other offers" from the post, then refreshes every query that read it. */
 async function closePost(queryClient: QueryClient, post: NudgedPost) {
   try {
     await client.trade.setOpenToOffers({ postId: post.id, openToOffers: false });
@@ -22,10 +20,6 @@ async function closePost(queryClient: QueryClient, post: NudgedPost) {
   }
 }
 
-/**
- * After declining an offer with an unwanted give on an open post: offer to close that post, once in
- * this browser. A post with no id (gone, or a server from before) shows nothing.
- */
 export function nudgeWantedRule(
   queryClient: QueryClient,
   post: { id?: number | null; name: string } | null,

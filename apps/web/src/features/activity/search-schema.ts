@@ -7,13 +7,8 @@ import { defaultFilters, filterSearchSchema } from "@/features/filters/search-sc
 
 import { spinsSearchSchema } from "./spins-search";
 
-/** `at` scopes a surface rather than filtering it, and the feed has no use for it. */
 const { at: _at, ...resetPatch } = defaultFilters;
 
-/**
- * The feed shares every facet with the grids and adds the event type, so a
- * link written on either surface keeps the facets it has in common.
- */
 export const activitySearchSchema = filterSearchSchema.extend({
   type: activityTypeSchema.optional().catch(undefined),
   spins: spinsSearchSchema,
@@ -21,7 +16,6 @@ export const activitySearchSchema = filterSearchSchema.extend({
 
 type ActivitySearch = z.infer<typeof activitySearchSchema>;
 
-/** `all` is the absence of the parameter, so a default view carries no key. */
 export function useActivityType(): ActivityType {
   return useSearch({
     from: "/(container)/activity",
@@ -48,7 +42,6 @@ export function useSetActivityType(): (type: ActivityType) => void {
   );
 }
 
-/** One navigation clears the facets and the event together. */
 export function useResetActivity(): () => void {
   const navigate = useNavigate();
   return useCallback(() => {

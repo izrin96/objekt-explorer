@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 type LongPressOptions = {
   onLongPress: () => void;
   delay?: number;
-  /** px of movement that turns the press into a scroll / drag and cancels it */
   moveTolerance?: number;
   disabled?: boolean;
 };
@@ -17,18 +16,10 @@ type LongPressResult = {
     onPointerCancel: () => void;
     onContextMenu: (event: SyntheticEvent) => void;
   };
-  /**
-   * True from the moment a long press fires until the click it generates has
-   * been consumed; bail out of the click handler when it returns true, so a
-   * long press never also opens what a tap would open.
-   */
   consumeClick: () => boolean;
 };
 
-/**
- * Touch/pen long-press. Only `touch` and `pen` arm the timer, so a mouse keeps
- * its plain click.
- */
+/** Touch/pen long-press; a mouse keeps its plain click. */
 export function useLongPress({
   onLongPress,
   delay = 400,
@@ -38,7 +29,6 @@ export function useLongPress({
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const origin = useRef<{ x: number; y: number } | null>(null);
   const fired = useRef(false);
-  // state, not a ref: the context-menu handler must re-render to see a live press
   const [pending, setPending] = useState(false);
 
   const cancel = useCallback(() => {
@@ -50,7 +40,6 @@ export function useLongPress({
 
   useEffect(() => cancel, [cancel]);
 
-  // a scroll means the finger was panning, not holding
   useEffect(() => {
     if (!pending) return;
     const onScroll = () => cancel();
@@ -61,7 +50,6 @@ export function useLongPress({
   const onPointerDown = (event: ReactPointerEvent) => {
     fired.current = false;
     if (disabled || (event.pointerType !== "touch" && event.pointerType !== "pen")) return;
-    // a press starting on a nested control belongs to that control
     if (event.target instanceof Element && event.target.closest("button, a, input")) return;
     // React bubbles a portal's events to the card: a tap on a menu's outside-press
     // backdrop lands here, and the backdrop unmounting takes the pointerup that
@@ -91,7 +79,6 @@ export function useLongPress({
       onPointerUp: cancel,
       onPointerCancel: cancel,
       onContextMenu: (event) => {
-        // only while holding: a right-click on desktop keeps the native menu
         if (pending || fired.current) event.preventDefault();
       },
     },

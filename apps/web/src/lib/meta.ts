@@ -7,10 +7,7 @@ export function pageTitle(title?: string): string {
   return title === undefined ? SITE_NAME : `${title} · ${SITE_NAME}`;
 }
 
-/**
- * A route's `head` tags: its title and, for a shareable page, its social preview. `url`, a path on
- * this site, adds the description, `og:title`, `og:url` and the canonical link, all absolute.
- */
+/** A route's `head` tags: its title and, for a shareable page, its social preview. */
 export function generateMetadata({
   title,
   url,

@@ -11,7 +11,6 @@ import { useUserSocketLive } from "@/stores/user-socket";
 import { useRequestsUnseen } from "./actions";
 import { chatUnreadOptions } from "./queries";
 
-/** Counts unread Inbox conversations that are not muted; requests add the dot but no number. */
 export function MessagesIcon() {
   const live = useUserSocketLive((state) => state.live);
   const { data: unread = 0 } = useQuery(chatUnreadOptions(live));

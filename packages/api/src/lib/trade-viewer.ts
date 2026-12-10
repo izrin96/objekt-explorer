@@ -91,7 +91,6 @@ export function matchIndexOf(viewer: Viewer): MatchIndex {
   };
 }
 
-/** The viewer as Compare with sees it: only the compared have and sale lists, and want lists. */
 function narrowRuleWant(
   ruleWant: ReadonlyMap<string, readonly RuleWant[]>,
   keep: (listId: number) => boolean,
@@ -119,7 +118,6 @@ export function narrowViewer(
     want: narrowIndex(viewer.want, keepWant),
     tradeWant: narrowIndex(viewer.tradeWant, keepWant),
     saleWant: narrowIndex(viewer.saleWant, keepWant),
-    // wanted by hand means on a compared list: a hand entry elsewhere no longer hides the rule
     ...(viewer.ruleRows && viewer.handWant
       ? (() => {
           const ruleRows = narrowRuleWant(viewer.ruleRows, keepWant);
@@ -149,8 +147,6 @@ export function ruleMatchesOf(
   const found = new Map<string, RuleWant & { slug: string; swap: boolean }>();
   for (const { role, swaps = role === "have", entries, index } of sides) {
     for (const entry of entries) {
-      // each want list this side actually matched names its rule, so a list outside the counted
-      // pair never hides the one inside it
       const matchedLists = index.get(entry.slug);
       if (!matchedLists) continue;
       for (const rule of ruleWant.get(entry.slug) ?? []) {
@@ -165,7 +161,6 @@ export function ruleMatchesOf(
   return [...found.values()];
 }
 
-/** `index` less the collections `minus` holds. */
 function withoutIndex(index: SlugIndex, minus: SlugIndex, ruled?: ReadonlyMap<string, unknown>) {
   const left = new Map<string, readonly number[]>();
   for (const [slug, listIds] of index) {
@@ -184,7 +179,6 @@ function nearIndexes(viewer: Viewer): NearIndexes {
     found = {
       sell: withoutIndex(viewer.tradeHave, viewer.saleHave),
       swapWant: withoutIndex(viewer.saleHave, viewer.tradeHave),
-      // a collection wanted only through a rule is never near
       swapHave: withoutIndex(viewer.saleWant, viewer.tradeWant, viewer.ruleWant),
       buy: withoutIndex(viewer.tradeWant, viewer.saleWant, viewer.ruleWant),
     };
@@ -259,7 +253,6 @@ export function pickerTags(
 /** What a post's side is matched and ringed against: the viewer's lists it can match. */
 export function indexFor(role: "have" | "want" | "sale", list: ListState, viewer: Viewer) {
   if (role === "have") return viewer.tradeWant;
-  // a Sell or swap list answers my want lists open to swaps and those open to buying: all of them
   if (role === "sale") return list.takesSwaps ? viewer.want : viewer.saleWant;
   return pickByOpenTo(list, {
     buying: viewer.saleHave,

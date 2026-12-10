@@ -137,7 +137,6 @@ async function checkMode(client: Client) {
     );
   }
   if (APPLY && ro) fail("--apply needs a writable connection");
-  // the counts scan whole tables and the copy runs for hours
   await client.query("SET statement_timeout = 0");
 }
 
@@ -186,8 +185,6 @@ address_map
   }
   return eligible.n;
 }
-
-// ---------------------------------------------------------------- indexer
 
 async function indexerRowCounts() {
   const m = eligibleEntriesSql(RESERVED, true);
@@ -493,8 +490,6 @@ async function runIndexer() {
   console.log(`${TAG} mapped addresses left: objekt ${left.objekt}, vote ${left.vote}`);
 }
 
-// ---------------------------------------------------------------- app
-
 function printRewrite(read: number, r: AppRewrite) {
   const skipped = (reason: string) => r.profiles.skipped.filter((s) => s.reason === reason);
   const count = (action: string) => r.sessions.filter((s) => s.action === action).length;
@@ -577,7 +572,6 @@ async function runApp() {
   }
 }
 
-/** Late entries, one at a time through both databases, as the `address-map` job applies them. */
 async function runUnapplied() {
   const appClient = await db.$client.connect();
   try {

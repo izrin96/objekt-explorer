@@ -133,7 +133,6 @@ async function fetchTransfers(query: AddressTransfersFilters, addr: string) {
       .orderBy(sortBy(transfers.timestamp), sortBy(transfers.id));
   }
 
-  // No collection filters — planner can use partial indexes directly
   const baseWhere = and(...cursorFilter, ...tsFilter);
 
   const queryFn = (...addressFilters: (SQL | undefined)[]) =>

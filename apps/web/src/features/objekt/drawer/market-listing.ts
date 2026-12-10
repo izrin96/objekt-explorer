@@ -25,12 +25,10 @@ export function sellerOf(item: Pick<MarketListing, "list">) {
   return { address, nickname, name };
 }
 
-/** Make offer on a listing: its one objekt from its sale list. No profile, no page to offer on. */
 export function offerStartOf(item: MarketListing, slug: string): Omit<OfferStart, "from"> | null {
   const profile = item.list.profile;
   if (!profile) return null;
   return {
-    // the address, which no other account can share; the page redirects to the canonical handle
     handle: profile.address.toLowerCase(),
     to: { list: item.list.slug },
     startList: item.list.slug,
@@ -48,7 +46,6 @@ export const messageRequest = (item: MarketListing, slug: string): [ChatTarget, 
   },
 ];
 
-/** The rows are public, so the viewer's own listings are told apart by list or wallet. */
 export const isOwnListing = (
   item: Pick<MarketListing, "list">,
   listSlugs: ReadonlySet<string>,
@@ -57,13 +54,11 @@ export const isOwnListing = (
   listSlugs.has(item.list.slug) ||
   addresses.some((address) => isSameAddress(address, item.list.profile?.address));
 
-/** The viewer's own listing has nothing to say, whatever its owner allows. */
 export const rowContact = (
   item: Pick<ViewerMarketListing, "messageable">,
   own: boolean,
 ): "open" | "closed" | "none" => (own ? "none" : item.messageable ? "open" : "closed");
 
-/** A listing is set in the seller's currency, not the viewer's. */
 export function listingPrice(
   item: Pick<MarketListing, "isQyop" | "price" | "currency" | "usdPrice">,
   viewerCurrency: string,
@@ -78,7 +73,6 @@ export function listingPrice(
   return { label, priced, converted };
 }
 
-/** null at zero on both sides: an empty Trade has nothing to link to. */
 export const onTradeText = (counts: { have: number; want: number }) =>
   counts.have === 0 && counts.want === 0
     ? null

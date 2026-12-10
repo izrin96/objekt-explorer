@@ -35,10 +35,6 @@ const byOfEntry = sql<string | null>`${modAudit.detail}->>'by'`;
 
 type LastChange = { actorId: string | null; byCosmo: boolean; at: string };
 
-/**
- * Who last changed each slug's colours and when: its latest `collection_override` entry, which
- * the worker writes with no actor and `by: "cosmo"` when Cosmo resolved a fill.
- */
 async function lastChanges(slugs: string[]) {
   if (slugs.length === 0) return new Map<string, LastChange>();
   const rows = await db
@@ -59,7 +55,6 @@ async function lastChanges(slugs: string[]) {
   );
 }
 
-/** Cosmo's recorded text colour per slug, from connected accounts' reads. */
 async function recordedTexts(slugs: string[]) {
   if (slugs.length === 0) return new Map<string, string>();
   const rows = await db
@@ -69,7 +64,6 @@ async function recordedTexts(slugs: string[]) {
   return new Map(rows.map((row) => [row.slug, row.textColor!]));
 }
 
-/** The colours staff override (null where the source's apply) and the source's colours. */
 function colourView(row: ColourRow) {
   return {
     ...overridesOf(row),
@@ -115,7 +109,6 @@ export async function collectionColors(slug: string) {
 
 type NumberRow = { slug: string; artist: string; season: string; collectionNo: string };
 
-/** Every member of the collection numbers whose overridden text colour may have read siblings. */
 async function textSiblings(rows: (NumberRow & { sourceTextColor: string | null })[]) {
   const numbers = rows.filter((row) => row.sourceTextColor !== null);
   if (numbers.length === 0) return [];
@@ -133,10 +126,6 @@ async function textSiblings(rows: (NumberRow & { sourceTextColor: string | null 
   return candidates.filter((row) => keys.has(numberKey(row)));
 }
 
-/**
- * For one unread member, the read members of its collection number when they agree on Cosmo's
- * text colour and it equals `shown`; null otherwise.
- */
 function siblingProof(siblings: (NumberRow & { member: string })[], recorded: Map<string, string>) {
   const byNumber = Map.groupBy(siblings, numberKey);
   return (row: NumberRow, shown: string) => {
@@ -239,20 +228,12 @@ export async function collectionOverrides() {
 }
 
 type SaveOptions = {
-  /** the overrides the admin saw; the save is skipped when the row no longer has them */
   expected?: OverrideColours;
-  /** the read members a suggestion came from; the save is skipped once the slug has a read */
   from?: string[];
 };
 
-/**
- * Saves one slug's colours under its row lock: the audit entry commits inside the lock, before
- * the indexer, so no stored colour lacks history (and the replay can restore it). False when the
- * row is missing or no longer matches what the admin saw.
- */
 async function saveColours(me: string, slug: string, input: ColourInput, options: SaveOptions) {
   const text = (await recordedTexts([slug])).get(slug) ?? null;
-  // a read the planner cannot use is no read, as `suggestSiblings` counts it
   if (options.from && normaliseColour(text) !== null) return false;
   let audited = false;
   try {
@@ -262,7 +243,6 @@ async function saveColours(me: string, slug: string, input: ColourInput, options
         if (options.expected) return false;
         refuse("NOT_FOUND", "admin_collection_not_found", "No collection has this slug");
       }
-      // a suggestion only needs the text still unset; a background override does not stop it
       const textOnly = options.from !== undefined;
       if (options.expected && !sameOverrides(overridesOf(row), options.expected, textOnly)) {
         return false;
@@ -298,7 +278,6 @@ const sameOverrides = (a: OverrideColours, b: OverrideColours, textOnly: boolean
     (a.backgroundColor?.toLowerCase() === b.backgroundColor?.toLowerCase() &&
       a.backgroundPinned === b.backgroundPinned));
 
-/** Bumps the collection list and drops Spin's cached held list, which carries colours. */
 async function afterColourWrite() {
   const [{ refreshed }] = await Promise.all([bumpCollectionList(), forgetSpinHeld()]);
   return refreshed;
@@ -328,7 +307,6 @@ export async function setCollectionColorsMany(me: string, input: SetCollectionCo
       if (await saveColours(me, slug, change, { expected, from })) saved.push(slug);
       else skipped.push(slug);
     } catch (error) {
-      // one row's lock timeout or failure must not leave the rows already saved unbumped
       console.error(`Collection colours of ${slug} failed in a batch`, error);
       failed.push(slug);
     }
@@ -339,8 +317,7 @@ export async function setCollectionColorsMany(me: string, input: SetCollectionCo
 
 /**
  * Per collection number where every read member agrees on Cosmo's text colour, the unread members
- * (no recorded text colour, no staff text colour) that show another colour. The two tables live in
- * different databases, so they are joined here.
+ * (no recorded text colour, no staff text colour) that show another colour.
  */
 export async function collectionSuggestions() {
   const [recorded, rows] = await Promise.all([

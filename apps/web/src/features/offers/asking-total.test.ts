@@ -116,7 +116,6 @@ describe("a currency with no decimals", () => {
   test("the line shows and the button fills the same amount", () => {
     const total = askingTotal([anyOf("lynn-301a", 3)], krw, always)!;
     expect(total.amount).toBe(15000);
-    // three times the ₩5,000 each card shows, with no hidden fraction the label would round away
     expect(formatCurrency(4999.5, "KRW")).toBe(formatCurrency(5000, "KRW"));
     expect(Number.isInteger(total.amount)).toBe(true);
     const filled = topupFromTotal(

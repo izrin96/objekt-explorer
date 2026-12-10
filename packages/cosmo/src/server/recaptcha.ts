@@ -1,9 +1,7 @@
 import { createCommandEncoder, matchReply, renderKeyFrom, type CdpReply } from "../cdp";
 import { CosmoSessionError } from "./shop";
 
-// A fixed page, never input: no user value reaches the browser
 const LOGIN_PAGE = "https://shop.cosmo.fans/en/login/landing";
-// measured 18 s through the VPS proxy on 2026-11-17
 const TOTAL_MS = 45_000;
 const GRECAPTCHA_WAIT_MS = 25_000;
 const POLL_MS = 250;
@@ -28,7 +26,6 @@ export async function mintRecaptchaToken(
   let targetId: string | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let fail: ((err: CosmoSessionError) => void) | undefined;
-  // set once the race is lost: a socket that opens late must not go on to open a tab or mint a token
   let aborted = false;
   const alive = () => {
     if (aborted) throw new CosmoSessionError("unavailable");
@@ -153,7 +150,6 @@ export async function mintRecaptchaToken(
       }),
     ]);
   } catch (err) {
-    // whatever the browser or the socket threw may hold the URL
     throw err instanceof CosmoSessionError ? err : new CosmoSessionError("unavailable");
   } finally {
     aborted = true;
@@ -163,16 +159,12 @@ export async function mintRecaptchaToken(
       if (ws.readyState === WebSocket.OPEN && targetId) {
         try {
           ws.send(encode("Target.closeTarget", { targetId }).frame);
-        } catch {
-          // the socket close below ends the browser's side of it anyway
-        }
+        } catch {}
       }
       // whatever its state: closing a connecting socket is allowed and stops it opening later
       try {
         ws.close();
-      } catch {
-        // already closed
-      }
+      } catch {}
     }
   }
 }

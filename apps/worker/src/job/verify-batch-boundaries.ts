@@ -1,24 +1,4 @@
 /**
- * Boundary drift verifier for un-anchored offline batches.
- *
- * Anchored batches (with a pre-cutoff v1 objekt, a manual anchor, or a
- * confirmed serial that `withConfirmed` keeps) are shielded — their serials come from the anchor regardless of the stored range,
- * so a drifted boundary is harmless. Un-anchored batches (reserved entirely after the v1 cutoff) have
- * no ground truth, so a boundary that was guessed from an unminted (404) token
- * which later minted as *foreign* would silently shift their serials.
- *
- * Each check asks the indexer whether a foreign objekt has minted inside a
- * stored range, and judges the EDGE tokens of each un-anchored batch (the
- * stored start/end plus the first gap token past our own mints) by their
- * indexer owner. On drift it re-runs full discovery for that one collection and
- * rewrites the affected serials.
- *
- * Two scheduled passes, neither probing the Cosmo API: `verifyRecentDrift`
- * every 15 minutes, over only the collections whose ranges hold another
- * collection's mint from the last 24 hours, and `verifyBatchBoundaries` weekly
- * (Sunday 19:08 UTC), over every collection. Probing edge tokens the indexer lacks is
- * manual only (PROBES=recent|all): a dry run on 2026-11-08 made 14,465 calls
- * and found nothing the indexer missed. Manual runs:
  *   DRY_RUN=1 bun run --env-file=../../.env src/job/verify-batch-boundaries.ts
  *   DRY_RUN=1 PROBES=recent bun run --env-file=../../.env src/job/verify-batch-boundaries.ts
  *   RECENT=1 DRY_RUN=1 bun run --env-file=../../.env src/job/verify-batch-boundaries.ts
@@ -63,11 +43,10 @@ const verifyLog = log("verify-batches");
 
 type Batch = { start: number; end: number };
 type Probe = "ours" | "foreign" | "unminted";
-// owner recorded for a token a probe found foreign; never a collection id
 const FOREIGN = "";
 
 async function probe(tokenId: number, targetSlug: string): Promise<Probe> {
-  if (tokenId < 1) return "foreign"; // below token 1 == out of our range
+  if (tokenId < 1) return "foreign";
   try {
     const raw = await fetchMetadataV3(String(tokenId));
     const metadata = normalizeV3(raw, String(tokenId));
@@ -78,10 +57,6 @@ async function probe(tokenId: number, targetSlug: string): Promise<Probe> {
   }
 }
 
-/**
- * The collections a check covers: offline ones (and pre-assigned extras) with
- * stored ranges and a batch no v1 objekt anchors, all of them or only `ids`.
- */
 function loadTargets(ids?: string[]) {
   return indexer
     .select({
@@ -102,8 +77,6 @@ function loadTargets(ids?: string[]) {
         or(eq(collections.onOffline, "offline"), inArray(collections.slug, excludeCollections)),
         ids ? inArray(collections.id, ids) : undefined,
         isNotNull(collections.serialBatches),
-        // a batch holding a v1 objekt is anchored, so a collection with none left
-        // unanchored never needs its objekts loaded; manual anchors are checked below
         sql`exists (
           select 1 from jsonb_array_elements(${collections.serialBatches}) b
           where not exists (
@@ -117,7 +90,6 @@ function loadTargets(ids?: string[]) {
 
 type CheckTarget = Awaited<ReturnType<typeof loadTargets>>[number];
 
-/** Fitted drop and run spans, each fitted once per caller. */
 function gridSpans() {
   const dropSpanOf = dropSpanMemo();
   const runSpans = new Map<string, Promise<{ start: number; end: number } | null>>();
@@ -152,11 +124,6 @@ type CheckResult = {
   probes: number;
 };
 
-/**
- * Check one collection's unanchored batches against the indexer and, when the
- * scope probes it, the Cosmo API; on drift, rediscover and rewrite it unless
- * this is a dry run.
- */
 async function checkCollection(t: CheckTarget, ctx: CheckContext): Promise<CheckResult> {
   const result: CheckResult = { outcome: "clean", drifted: false, gridSkipped: false, probes: 0 };
   const { scope, dryRun, logger, spans, tally } = ctx;
@@ -176,12 +143,9 @@ async function checkCollection(t: CheckTarget, ctx: CheckContext): Promise<Check
   const stored = withConfirmed(manual, confirmed, rows, batches);
   tally.record(t.id, stored);
   const anchors = stored.anchors;
-  // only un-anchored batches are at risk (anchored ones are shielded)
   const atRisk = atRiskBatches(batches, anchors, rows);
   if (atRisk.length === 0) return result;
 
-  // a grid-fitted drop's foreign neighbours already confirm its slot edges, so
-  // only the indexer check below covers those batches
   const fittedSpans = isGridDrop(t)
     ? [await spans.dropSpanOf(t), await spans.runSpanOf(t, t.id)].filter((s) => s !== null)
     : [];
@@ -194,10 +158,6 @@ async function checkCollection(t: CheckTarget, ctx: CheckContext): Promise<Check
   const targetSlug = slugifyObjekt(t.cid);
   const tokenIds = rows.map((o) => parseInt(o.id));
 
-  // the frontier (last) batch's end is provisional by design — it grows with
-  // every new mint, and the populate job already extends it incrementally.
-  // Probing its end would flag normal growth as drift and trigger a full
-  // rediscovery for nothing, so only its start side is checked.
   const frontier = batches[batches.length - 1]!;
 
   const reasons: string[] = [];
@@ -213,8 +173,6 @@ async function checkCollection(t: CheckTarget, ctx: CheckContext): Promise<Check
 
   const edges = batchEdges(toProbe, frontier, tokenIds);
 
-  // a token the indexer has minted has a fixed owner, which is what a probe would
-  // return, so only the tokens it lacks go to the Cosmo API
   const owners = new Map<number, string>();
   await chunk(edgeTokens(edges), 1000, async (ids) => {
     const found = await indexer
@@ -256,7 +214,6 @@ async function checkCollection(t: CheckTarget, ctx: CheckContext): Promise<Check
 
   if (dryRun) return result;
 
-  // fix: full rediscovery + recompute for this one collection
   let fresh: Batch[];
   try {
     fresh = await discoverBatches(t.cid, tokenIds);
@@ -331,20 +288,9 @@ export async function verifyBatchBoundaries(scope: ProbeScope, dryRun = false) {
 }
 
 const RECENT_WINDOW_MS = 24 * 60 * 60 * 1000;
-// collections whose rediscovery changed nothing: the foreign tokens tried and until when to skip
-// them; per process, so a restart retries each once
 const stuck = new Map<string, { tried: Set<number>; until: number }>();
 const recentBeat = heartbeat(verifyLog);
 
-/**
- * The 15-minute pass: a foreign mint inside another collection's stored range
- * means that range is too wide, so only the collections whose ranges hold a
- * mint from the last 24 hours get the indexer checks. The window covers mint
- * times, since the held-transfer replay inserts objekts late with their
- * original mint time; a fixed range no longer holds the token, so overlapping
- * windows repeat nothing. A range too narrow shows as the collection's own
- * mint outside it, which the populate job already rediscovers.
- */
 export async function verifyRecentDrift(dryRun = false) {
   const started = Date.now();
   const since = new Date(started - RECENT_WINDOW_MS).toISOString();
@@ -394,14 +340,11 @@ export async function verifyRecentDrift(dryRun = false) {
         tally,
       }));
     } catch (error) {
-      // one bad candidate must not stop the rest, pass after pass
       verifyLog.debug(`${target.slug}: check failed: ${String(error)}`);
       outcome = "failed";
     }
     if (outcome === "fixed") fixed.push(target.slug);
     if (outcome === "failed") failed.push(target.slug);
-    // rediscovery gave back the stored ranges (or none), so the same foreign tokens would
-    // send it to the Cosmo API again on every pass for the rest of the window
     if (!dryRun && (outcome === "unchanged" || outcome === "drift")) {
       const entry = stuck.get(target.id);
       stuck.set(target.id, {

@@ -12,17 +12,12 @@ type TagList = {
   takesSwaps?: boolean | null;
 };
 
-/**
- * The tags of the Trade post a list is in, as Trade shows them; none while it is off Trade. Its
- * linked list joins the post when that list is on Trade too, by the rules `groupPosts` pairs by.
- */
 export function listPostTags(list: TagList & { linkedList?: TagList | null }): PostTag[] {
   const ref = (item: TagList, linkedListId: number | null) => ({
     id: item.id,
     listType: item.listType,
     linkedListId,
     takesSwaps: item.takesSwaps ?? false,
-    // a want list's defaults: Swaps or buying
     matchSale: item.matchSale ?? true,
     matchHave: item.matchHave ?? true,
     onTrade: !!item.discoverable && canBeOnTrade(item.listType, item.isProfileBind),

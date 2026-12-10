@@ -86,7 +86,6 @@ describe("transitions", () => {
   });
 
   test("the deadline counts from the viewer's receive time, whatever the server's clock says", () => {
-    // the server's absolute time is an hour off; only the remaining milliseconds are used
     const skewed = { state: "waiting", expiresAt: 9_999_999_999, expiresInMs: 30_000 } as const;
     expect(pollResult(qr, skewed, 500_000)).toEqual({ ...qr, expiresAt: 530_000 });
   });

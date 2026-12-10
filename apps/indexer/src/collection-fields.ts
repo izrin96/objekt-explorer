@@ -1,6 +1,5 @@
 import type { CosmoObjektMetadataV1 } from "@repo/cosmo/types/metadata";
 
-/** The collection columns each copy's metadata sets again on every transfer. */
 export function collectionFields(metadata: CosmoObjektMetadataV1) {
   const { objekt } = metadata;
   return {

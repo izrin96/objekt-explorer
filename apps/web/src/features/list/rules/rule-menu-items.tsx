@@ -4,10 +4,6 @@ import { MenuItem, MenuSeparator } from "@/components/ui/menu";
 import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
 
-/**
- * A rule's menu items: See objekts (Hide objekts while `expanded`), Edit rule, Turn into objekts,
- * then Delete. The caller brings the `Menu`, its trigger and its popup.
- */
 export function RuleMenuItems({
   covers,
   expanded = false,

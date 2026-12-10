@@ -20,13 +20,6 @@ import { useFilters, useSetFilters } from "./use-filters";
 /** what the picker shows while no colour is set; not a swatch, since picking the colour already shown is a no-op */
 const UNSET_COLOR = "#3b82f6";
 
-/**
- * `onValueChange` fires on every pointer move across the saturation plane, so
- * it reaches the URL through a debounce; each commit re-filters the catalogue.
- * The picker follows `draft` at once: fed the lagging URL value, it would
- * re-seed from it and snap the thumb back mid-drag. A URL change the picker
- * did not write (Clear, back) replaces the draft.
- */
 function ColorControls() {
   const color = useFilters((f) => f.color) ?? undefined;
   const colorSensitivity = useFilters((f) => f.colorSensitivity);
@@ -68,8 +61,6 @@ function ColorControls() {
           </div>
           <Slider
             aria-labelledby={sensitivityId}
-            /* names the hidden range input the Base UI thumb renders; without it
-               devtools reports a form field with no id or name */
             name="colorSensitivity"
             className="px-0.5 pb-1"
             min={COLOR_SENSITIVITY_RANGE.min}
@@ -78,7 +69,6 @@ function ColorControls() {
             value={sensitivity}
             onValueChange={(value) => {
               const next = typeof value === "number" ? value : (value[0] ?? sensitivity);
-              // the URL carries the sensitivity only once it is off the default
               setFilters({
                 colorSensitivity: next === DEFAULT_COLOR_SENSITIVITY ? undefined : next,
               });
@@ -88,7 +78,6 @@ function ColorControls() {
             variant="outline"
             size="sm"
             onClick={() => {
-              // a write still pending would put the colour back after the clear
               writeColor.cancel();
               setFilters({ color: undefined, colorSensitivity: undefined });
             }}
@@ -102,7 +91,6 @@ function ColorControls() {
   );
 }
 
-/** the picked colour as a dot and its hex, or "All" */
 function ColorValue({ color }: { color: string | undefined }) {
   if (color === undefined) return m.filter_all();
   return (
@@ -117,10 +105,6 @@ function ColorValue({ color }: { color: string | undefined }) {
   );
 }
 
-/**
- * The picker starts collapsed: on a phone, a tap that stops a scroll over the
- * swatches or the plane would otherwise pick a colour.
- */
 export function ColorField() {
   const color = useFilters((f) => f.color);
 
@@ -136,7 +120,6 @@ export function ColorField() {
           />
         </span>
       </CollapsibleTrigger>
-      {/* the bleed keeps focus rings and the hue thumb clear of the panel's clip */}
       <CollapsiblePanel className="-mx-2 motion-reduce:transition-none">
         <div className="px-2 pt-2 pb-1">
           <ColorControls />

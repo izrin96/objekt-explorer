@@ -7,7 +7,6 @@ export type HistoryRow = {
   floor: number | null;
   median: number | null;
   listings: number | null;
-  /** the floor on the recorded days either side of a gap, interpolated across the gap's own days */
   bridge: number | null;
 };
 
@@ -17,10 +16,6 @@ function nextDay(date: string) {
   return new Date(Date.parse(date) + DAY_MS).toISOString().slice(0, 10);
 }
 
-/**
- * One row per UTC day from `start` (the first point when null) to `today`. A day without a
- * record has no values; leading days before the first record have no bridge either.
- */
 export function toRows(
   points: HistoryPoint[],
   start: string | null,

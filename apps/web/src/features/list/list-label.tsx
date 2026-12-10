@@ -2,7 +2,6 @@ import type { ListType } from "@repo/api/schemas/list";
 
 import { ListTypeBadge } from "./list-type-badge";
 
-/** A list's type badge, then its name, as every list dropdown draws it. */
 export function ListLabel({ name, type }: { name: string; type: ListType }) {
   return (
     <span className="flex min-w-0 items-center gap-1.5">

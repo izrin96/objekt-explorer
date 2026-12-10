@@ -5,35 +5,22 @@ import type * as z from "zod";
 import { isObjektOwned } from "@/features/objekt/objekt-utils";
 import { isSameAddress } from "@/lib/address";
 
-/** a list's own cards carry their entry, which a list-to-list add copies from */
 export type AddableObjekt = ValidObjekt & Partial<ListEntryFields>;
 
-/**
- * A `combined` card stands for its whole collection, so a bound list takes
- * every copy the profile owns of it rather than the one token on the card.
- * `copies` are the profile's tokens as the page shows them, which is what the
- * dialog offers to pick by serial; `copiesPartial` while more are still to load.
- */
 export type AddTarget = {
   objekts: AddableObjekt[];
   combined?: boolean;
   copies?: OwnedObjekt[];
   copiesPartial?: boolean;
-  /**
-   * offer only the user's bound sale lists, those bound to `profiles` when set: the fix for a near
-   * match they would sell, from the profiles holding it
-   */
   saleOnly?: { profiles: readonly string[] | null };
 };
 
 type TargetList = Pick<PublicList, "isProfileBind" | "profileAddress">;
 
-/** A bound list of the profile these objekts are on, the one whose tokens they can be. */
 export function isBoundHere(list: TargetList, address: string | undefined): boolean {
   return list.isProfileBind && isSameAddress(list.profileAddress, address);
 }
 
-/** The lists the picker offers: with `saleOnly`, only bound sale lists, those bound to its profiles when set. */
 export function pickerLists<
   T extends Pick<PublicList, "listType" | "isProfileBind" | "profileAddress">,
 >(lists: T[], saleOnly: AddTarget["saleOnly"]): T[] {
@@ -47,10 +34,6 @@ export function pickerLists<
   );
 }
 
-/**
- * The picker's order: unbound lists, then one group per profile, the profile
- * these objekts are on first. Lists keep their order within a group.
- */
 export function groupLists<T extends TargetList>(
   lists: T[],
   address: string | undefined,
@@ -75,8 +58,6 @@ export function isListDisabled(
   target: AddTarget,
   o: { address: string | undefined; sourceList: string | undefined },
 ): boolean {
-  // a profile's own bound list has nothing to take from collections it does not
-  // own; a list bound elsewhere takes collections, so it is never greyed out
   const bindable = o.sourceList !== undefined || target.objekts.some(isObjektOwned);
   return isBoundHere(list, o.address) && !bindable;
 }
@@ -96,7 +77,6 @@ export function toggleUnpicked(set: ReadonlySet<string>, tokenId: string): Reado
   return next;
 }
 
-/** The tokens a bound list would take, each pickable by serial; none from a list that hides its serials. */
 export function pickableCopies(target: AddTarget, sourceList: string | undefined): OwnedObjekt[] {
   if (sourceList !== undefined) return [];
   if (target.combined !== true) return target.objekts.filter(isObjektOwned);
@@ -104,7 +84,6 @@ export function pickableCopies(target: AddTarget, sourceList: string | undefined
   return (target.copies ?? []).filter((copy) => slugs.has(copy.slug));
 }
 
-/** One row per picked collection, in pick order, with its pickable copies by serial. */
 export function previewRows(
   objekts: AddableObjekt[],
   copies: OwnedObjekt[],
@@ -119,15 +98,6 @@ export function previewRows(
   });
 }
 
-/**
- * `dropped` counts the picked objekts the source leaves out: unowned ones a
- * bound list refuses, or rows that are no list entry. `unpicked` holds the
- * token ids the user unticked. A combined card sends the copies shown, except
- * that with none unticked and some not known (not loaded yet, or a page with
- * no copies at all) it sends its collection, so the server adds every copy. A
- * list bound to another profile than `address` takes collections too: the
- * server adds that profile's own copies. `null` when nothing is left to add.
- */
 export function toSource(
   list: TargetList,
   target: AddTarget,
@@ -154,7 +124,6 @@ export function toSource(
   }
 
   const pickable = pickableCopies(target, sourceList);
-  // an untick counts only while its copy is still listed: one sent away meanwhile is gone
   const unticked = pickable.some((o) => unpicked.has(o.tokenId));
   if (
     combined === true &&
@@ -169,7 +138,6 @@ export function toSource(
   const held = new Set(pickable.map((o) => o.slug));
   return {
     from: { type: "objekts", tokenIds },
-    // a combined card counts once per collection, as the server counts collections
     dropped:
       combined === true
         ? new Set(objekts.flatMap((o) => (held.has(o.slug) ? [] : [o.slug]))).size
@@ -190,7 +158,6 @@ export function addToListInput(a: {
     slug: a.slug,
     skipDups: a.skipDups,
     from: a.from,
-    // 0 clears the price, as Set price reads it
     ...(a.isSale && {
       isQyop: a.isQyop,
       price: a.isQyop || !a.price ? null : a.price,

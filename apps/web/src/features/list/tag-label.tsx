@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils";
 
 import { TAG_LABEL } from "./tag-text";
 
-/** The short tag stays visible; the spelled-out one is read and shown on hover. */
 function TagLabel({ tag }: { tag: PostTag }) {
   return (
     <>
@@ -32,7 +31,6 @@ export function TagBadge({ tag }: { tag: PostTag }) {
   );
 }
 
-/** A post's tags side by side, in `tagsOf` order. */
 export function TagBadges({ tags, className }: { tags: PostTag[]; className?: string }) {
   return (
     <span className={cn("flex shrink-0 flex-wrap items-center gap-1", className)}>

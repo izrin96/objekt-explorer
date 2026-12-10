@@ -1,18 +1,14 @@
 import { PRESENCE_BATCH_LIMIT } from "@repo/api/schemas/presence";
 
-/** How often a visible tab checks every id on screen. */
 export const PRESENCE_POLL_MS = 30_000;
-/** How long newly watched ids wait, so a scroll asks once for every row it brought in. */
 export const PRESENCE_DEBOUNCE_MS = 300;
 
-/** Counts one more avatar showing `id`; true when it was not watched before. */
 export function watch(watched: Map<string, number>, id: string) {
   const count = watched.get(id) ?? 0;
   watched.set(id, count + 1);
   return count === 0;
 }
 
-/** Counts one avatar fewer; true when nothing shows `id` any more. */
 export function unwatch(watched: Map<string, number>, id: string) {
   const count = watched.get(id);
   if (count === undefined) return false;
@@ -24,7 +20,6 @@ export function unwatch(watched: Map<string, number>, id: string) {
   return true;
 }
 
-/** Watched ids never answered, or answered at least `interval` ago. */
 export function dueIds(
   watched: ReadonlyMap<string, number>,
   lastChecked: ReadonlyMap<string, number>,
@@ -47,7 +42,6 @@ export function chunk<T>(items: T[], size = PRESENCE_BATCH_LIMIT) {
 
 export type PresenceMaps = { online: Record<string, true>; idle: Record<string, true> };
 
-/** Each asked id is in the map exactly when `ids` names it; the same object when nothing changed. */
 function applyIds(map: Record<string, true>, asked: string[], ids: ReadonlySet<string>) {
   const next: Record<string, true> = { ...map };
   let changed = false;
@@ -65,10 +59,6 @@ function applyIds(map: Record<string, true>, asked: string[], ids: ReadonlySet<s
   return changed ? next : map;
 }
 
-/**
- * The maps after an answer, for the asked ids only. An id is idle only while it is online.
- * Returns the same objects when nothing changed, so no selector re-renders.
- */
 export function applyPresence(
   state: PresenceMaps,
   asked: string[],

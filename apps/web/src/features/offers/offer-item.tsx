@@ -3,7 +3,6 @@ import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { ObjektCard } from "@/features/objekt/objekt-card";
 import { cn } from "@/lib/utils";
 
-/** The card art at thumbnail size; the slug stands in while a collection is unknown. */
 export function OfferThumb({
   slug,
   collection,
@@ -14,7 +13,6 @@ export function OfferThumb({
   slug: string;
   collection: ValidObjekt | undefined;
   onOpen?: (objekt: ValidObjekt) => void;
-  /** read out after the card's own name, such as the serial and status */
   description?: string;
   className?: string;
 }) {

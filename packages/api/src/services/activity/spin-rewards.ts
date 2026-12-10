@@ -103,7 +103,6 @@ export async function withSpinRewards<T extends PageRow>(rows: T[]): Promise<(T 
   });
 }
 
-/** The newest indexed transfer's time, so a lagging indexer reads as pending, not broke. */
 async function indexerClock() {
   const result = await indexer.execute<{ at: string | Date | null }>(
     sql`SELECT max(timestamp) AS at FROM transfer`,

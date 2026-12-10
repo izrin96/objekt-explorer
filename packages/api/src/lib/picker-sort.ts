@@ -1,6 +1,5 @@
 import type { CandidateCursor, PickerSort } from "../schemas/offer";
 
-/** Sorts after every real rank, as the grid's `compareMember` puts a member missing from the roster last. */
 export const UNRANKED = 2_147_483_647;
 
 export type MemberRanks = ReadonlyMap<string, number>;
@@ -40,7 +39,6 @@ export function cursorFor(sort: PickerSort, cursor: CandidateCursor | undefined)
   return "sort" in cursor === (sort === "collectionNo") ? cursor : undefined;
 }
 
-/** By code unit, which on `[0-9]+[A-Z]` equals the grid's `Intl.Collator` order and needs no database collation. */
 export const compareCollectionNo = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 /**

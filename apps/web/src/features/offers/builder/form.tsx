@@ -79,7 +79,6 @@ import { Topup } from "./topup";
 import type { AddedMatches, OfferRequest } from "./types";
 import { useSendOffer } from "./use-send-offer";
 
-/** What the countered offer asked of the viewer: its objekts, and the collections of its any-copy asks. */
 function counterAsks(request: OfferRequest) {
   const asked = request.counter === undefined ? [] : (request.prefill?.give ?? []);
   return {
@@ -97,15 +96,10 @@ export function BuilderForm({
   added,
 }: {
   request: OfferRequest;
-  /** hands over whether the draft holds anything, so leaving it can ask first */
   onDraft: (holds: (() => boolean) | null) => void;
-  /** the offer is in the conversation, which the caller goes to once `ready` settles */
   onSent: (conversationId: number, ready: Promise<unknown>) => void;
-  /** Cancel: leaves the page */
   onLeave: () => void;
-  /** the caller's status region above the sides, which the matches line is drawn into */
   region?: HTMLElement | null;
-  /** what the matches added when the builder opened */
   added?: AddedMatches;
 }) {
   const { to, name, prefill } = request;
@@ -120,7 +114,6 @@ export function BuilderForm({
   const [picking, setPicking] = useState<OfferSide | null>(null);
   const [nearLeft, setNearLeft] = useState<NearGroup[]>(added?.near ?? []);
   const [nearKeys, setNearKeys] = useState(added?.nearKeys ?? { give: [], get: [] });
-  // what Remove matches took out, while Undo can put it back
   const [removed, setRemoved] = useState<{
     give: OfferPick[];
     get: OfferPick[];
@@ -136,11 +129,7 @@ export function BuilderForm({
 
   const theirs = useQuery(theirCandidatesOptions(to));
   const rules = theirs.data?.partnerRules;
-  // unknown until the partner's lists have loaded; an error leaves it on lists, which refuse alone
   const source: GetSource | undefined = theirs.isPending ? undefined : sourceOf(theirs.data ?? {});
-  // every offer to a partner with lists is on one of their posts: the sender chooses it under
-  // Offer on, from their posts on Trade while You get asks from lists, then their Buy posts; a
-  // counter offers no Buy post, as it answers the partner's own offer
   const onePost = rules?.onePost === true;
   const wantLists = theirs.data?.wantLists ?? [];
   const choices = onePost
@@ -159,7 +148,6 @@ export function BuilderForm({
     lead: "target" in to && to.target.kind === "list" ? to.target.slug : undefined,
     get: prefill?.get,
   });
-  // undefined until the sender chooses
   const [chosenPost, setChosenPost] = useState<string | undefined>(undefined);
   const postKey = onePost ? chosenPostOf(choices, chosenPost, openPost) : null;
   const chosen = choices.find((post) => postKeyOf(post) === postKey) ?? null;
@@ -171,7 +159,6 @@ export function BuilderForm({
     ...theirs.data?.collections,
     ...seen,
   };
-  // a counter's own picks come with no flags: one read of those objekts carries them
   const unflagged = give
     .flatMap((pick) => (pick.objektId !== null && pick.flags === null ? [pick.objektId] : []))
     .toSorted();
@@ -180,7 +167,6 @@ export function BuilderForm({
   const flagsOf = (pick: OfferPick) => pickFlags(pick, theirFlags) ?? pickFlags(pick, myFlags);
   const estimatedOf = (pick: OfferPick) => pickEstimated(pick, theirFlags);
 
-  // a counter's any-copy asks: each takes one free copy of the viewer's own, when there is one
   const asks = asksOf(give);
   const askSlugs = [...new Set(asks.map((pick) => pick.collectionSlug))].toSorted();
   const askCopies = useQuery(myAskCopiesOptions(to, askSlugs));
@@ -192,8 +178,6 @@ export function BuilderForm({
     asks.map(() => askCopies.data),
   );
 
-  // an ask for one collection of a list (Make offer for this objekt) takes a copy that list
-  // offers, once their lists have loaded
   const getShown = resolveGetAsks(get, theirs.data?.items ?? []);
   const loadingGet = new Set(
     theirs.isPending
@@ -219,14 +203,11 @@ export function BuilderForm({
     newAsk,
     counter: request.counter !== undefined,
   });
-  // the post the offer is held by, whose own item decides; none on an offer on no post
   const heldOpen =
     offerOn.gives === "every"
       ? undefined
       : heldPostOf(theirs.data?.posts, offerOn.input)?.openToOffers;
   const gives = giveRule(rules, offerOn.gives, heldOpen);
-  // "Not on their Want": the builder's own read of which gives are on the Want, never the
-  // server's check, which reads no want list while the holding post is open
   const level = markLevel(gives, offerOn.gives, heldOpen);
   const asked = counterAsks(request);
   const markable = giveShown
@@ -255,7 +236,6 @@ export function BuilderForm({
           : wantedRead.data,
     asked,
   });
-  // a partner with no lists has no select: the header still names the Buy post a start asks on
   const headerName =
     postName ??
     (!onePost && offerOn.input.wantList !== undefined
@@ -271,7 +251,6 @@ export function BuilderForm({
       nameOf: (p) => itemName(p, collections),
     });
 
-  // prices are the post's under Offer on, information only: nothing here reaches the request
   const salePrices =
     postSlug !== null && !onBuyPost ? theirs.data?.salePrices?.[postSlug] : undefined;
   const sendableGet = (pick: OfferPick) => reasonOf("get", pick) === null;
@@ -303,7 +282,6 @@ export function BuilderForm({
   const names = (picks: readonly OfferPick[]) =>
     joinList(picks.map((pick) => itemName(pick, collections)));
   const addNear = (group: NearGroup) => {
-    // a pick already on the side stays the sender's own, and a full side takes no more
     const { picks, added: fresh } = withNear(
       group.side === "give" ? give : get,
       group,
@@ -318,7 +296,6 @@ export function BuilderForm({
       setNearLeft((groups) => groups.filter((g) => g !== group));
       setTopup(topupForNear(topup, group.verb, fresh));
     });
-    // the line and its button are gone: focus stays in the status region
     (removeRef.current ?? undoRef.current)?.focus();
   };
   const topupReason = topup.near
@@ -331,7 +308,6 @@ export function BuilderForm({
   const removeMatches = () => {
     const gave = takeOutAdded(give, addedGive);
     const got = takeOutAdded(get, addedGet);
-    // a top-up the near picks opened, still with no amount, goes with them
     const { topup: next, taken } = topupWithoutNear(topup);
     flushSync(() => {
       setGive(gave.left);
@@ -366,8 +342,6 @@ export function BuilderForm({
     collections,
   });
 
-  // leaving while the send is on its way asks nothing: the send goes on either way, and a
-  // refusal that lands after leaving shows as a toast
   const holdsDraft =
     !create.isPending && holdsDraftOf({ give, get, topup: topupNow, note }, prefill);
 
@@ -378,7 +352,6 @@ export function BuilderForm({
 
   const send = () => {
     if (topupError !== null) {
-      // the error is drawn before focus lands, so the field is read with it
       flushSync(() => setTopup(touchTopup));
       amountRef.current?.focus();
       return;
@@ -417,7 +390,6 @@ export function BuilderForm({
   };
   const shown = { give: giveShown, get: getShown };
 
-  // a target the sender may not reach is refused before anything can be picked
   const upFront = offerRefusalOf(theirs.error);
   if (upFront) {
     return <BuilderRefused refusal={upFront} status={region !== undefined} onLeave={onLeave} />;
@@ -439,7 +411,6 @@ export function BuilderForm({
                 undoRef={undoRef}
               />
             ) : null}
-            {/* an offer on a Buy post asks for nothing, so You get's near matches can't be added */}
             {nearLeft
               .filter((group) => !(onBuyPost && group.side === "get"))
               .map((group) => (
@@ -601,7 +572,6 @@ export function BuilderForm({
         send={
           <Button
             disabled={gate.disabled}
-            // a topup's reason stays clickable, so a send attempt shows it at the field
             aria-disabled={gate.ariaDisabled || undefined}
             className="flex-1 aria-disabled:opacity-64"
             loading={create.isPending}
@@ -633,10 +603,8 @@ export function BuilderForm({
                     post: { slug: postSlug, name: postName ?? postSlug, prices: salePrices },
                   }),
               }}
-              // the side as shown, so a copy standing in for an ask can be swapped for another
               picked={shown[picking]}
               onDone={(picks, found) => {
-                // a picked copy is the sender's own now, no longer standing in for an ask
                 sides[picking][1](picks.map(({ replaces: _r, ...pick }) => pick));
                 setSeen((current) => ({ ...current, ...found }));
                 setPicking(null);

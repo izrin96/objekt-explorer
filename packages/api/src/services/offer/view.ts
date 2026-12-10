@@ -45,7 +45,6 @@ type HydratedOffer = {
   post_list_id: number | null;
   post_slug: string | null;
   post_name: string | null;
-  /** the offer's post is the recipient's, open to other offers, with a want side on Trade holding an entry */
   rule_suggestable: boolean;
   items: [
     side: "give" | "get",
@@ -53,9 +52,7 @@ type HydratedOffer = {
     objektId: string | null,
     listSlug: string | null,
     sentAt: string | null,
-    /** give: on one of the recipient's want lists, on Trade or not */
     wanted: boolean,
-    /** give: the recipient asked for it in the offer this one counters */
     asked: boolean,
   ][];
 };
@@ -143,7 +140,6 @@ export function topupView(row: HydratedOffer, viewerIsSender: boolean) {
   };
 }
 
-/** The decline nudge's condition, read for the recipient only. */
 function suggestsWantedOnly(row: HydratedOffer) {
   return (
     row.rule_suggestable &&

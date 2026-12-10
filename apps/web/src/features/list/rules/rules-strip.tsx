@@ -30,7 +30,6 @@ import { ruleText, shortNo } from "./words";
 
 type Rule = Awaited<ReturnType<typeof client.list.rules>>[number];
 
-/** A want list's rules, between its header and its filter bar. Nothing when it holds none. */
 export function RulesStrip() {
   const list = useListTarget();
   const { data: rules } = useListRules(list.slug, list.listType);
@@ -78,7 +77,6 @@ function RuleRow({ rule }: { rule: Rule }) {
   const ratio = appliedRatio(rule.ratio, list.ratio);
 
   const details = [
-    // an any-class rule spans every number, so its range says nothing
     rule.kind === "set" && rule.class !== null && rule.range
       ? rule.range.from === rule.range.to
         ? shortNo(rule.season, rule.range.from)
@@ -87,8 +85,7 @@ function RuleRow({ rule }: { rule: Rule }) {
     rule.prio.length > 0 ? m.rule_prio_line({ members: joinList(rule.prio, "compact") }) : null,
     rule.skipOwned
       ? rule.owned > 0
-        ? // the count is the list owner's holdings, so only the owner reads "you"
-          isOwner
+        ? isOwner
           ? m.rule_skips_owned({ count: formatCount(rule.owned) })
           : m.rule_skips_owned_theirs({ count: formatCount(rule.owned) })
         : null
@@ -105,7 +102,6 @@ function RuleRow({ rule }: { rule: Rule }) {
       className="flex flex-col border-b last:border-b-0"
     >
       <div className="flex items-center gap-1 pe-2">
-        {/* the rule itself opens its objekts, so a phone keeps the row's width for it */}
         <CollapsibleTrigger className="hover:bg-muted/48 focus-visible:ring-ring flex min-w-0 flex-1 items-center gap-3 rounded-lg py-2.5 ps-3 pe-2 text-start outline-none focus-visible:ring-2">
           <CaretDownIcon
             aria-hidden
@@ -191,10 +187,6 @@ function RuleRow({ rule }: { rule: Rule }) {
   );
 }
 
-/**
- * See the objekts: one grid, the held ones faded, with a heading per collection where those help.
- * A page at a time, the next one loading as the grid's end comes near.
- */
 function RuleObjekts({ slug, ruleId, owner }: { slug: string; ruleId: number; owner: boolean }) {
   const query = useInfiniteQuery(ruleObjektsOptions(slug, ruleId));
 
@@ -205,7 +197,6 @@ function RuleObjekts({ slug, ruleId, owner }: { slug: string; ruleId: number; ow
       </div>
     );
   }
-  // a failed next page keeps what loaded, with the sentinel's retry
   if (query.data === undefined) {
     return (
       <p className="text-destructive-foreground px-3 pb-3 text-sm">{refusalText(query.error)}</p>
@@ -235,10 +226,6 @@ function RuleObjekts({ slug, ruleId, owner }: { slug: string; ruleId: number; ow
 
 type RuleGroup = Awaited<ReturnType<typeof client.list.ruleObjekts>>["groups"][number];
 
-/**
- * A rule can cover thousands of collections, so its grid is virtualised by row against the
- * page's scroll; the column count follows the strip's width, four at the least.
- */
 function RuleObjektRows({ groups, headed }: { groups: RuleGroup[]; headed: boolean }) {
   const [ref, { width }] = useElementSize<HTMLDivElement>();
   const columns = ruleColumns(width);

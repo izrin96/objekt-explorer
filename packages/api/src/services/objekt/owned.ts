@@ -19,8 +19,6 @@ import { getCache, redis, redisFailOpen } from "../redis";
 import { getCollectionColumns } from "./collection-columns";
 
 const PER_PAGE = 8000;
-// a slim copy is about a tenth of a full row, so a page holds five times the copies: a large
-// profile takes two requests and two rebuilds of its grid instead of ten
 const COPIES_PER_PAGE = 40_000;
 
 function buildCollectionFilters(query: OwnedByFilters) {
@@ -45,7 +43,6 @@ function cursorAfter(lastResult: { objekt: { receivedAt: Date | string; id: stri
 
 const orderBy = (receivedAt: AnyPgColumn) => [desc(receivedAt), desc(objekts.id)];
 
-/** Spin's past state means replaying millions of transfers, so it has no checkpoint. */
 export function isCheckpointUnavailable(address: string, query: OwnedByFilters): boolean {
   return !!query.at && address.toLowerCase() === Addresses.SPIN;
 }
@@ -95,7 +92,6 @@ export async function fetchOwnedCopies(
   };
 }
 
-// only what a copy sends: parsing and mapping the rest cost about half the request's CPU at 40,000 rows
 const COPY_COLUMNS = {
   id: objekts.id,
   serial: objekts.serial,
@@ -183,12 +179,6 @@ export function forgetSpinHeld() {
   return redisFailOpen("held-by evict", () => redis.del(heldKey(Addresses.SPIN)));
 }
 
-/**
- * Held copies counted per collection, for an owner too large to list token by
- * token (COSMO Spin holds millions). Copies are grouped before the join, so
- * only one row per collection meets the collection table; the lowest-serial
- * token is one indexed probe per collection, not a sort of every token.
- */
 async function countHeld(addr: string) {
   const held = indexer.$with("held").as(
     indexer
@@ -203,7 +193,6 @@ async function countHeld(addr: string) {
       .groupBy(objekts.collectionId),
   );
 
-  // (collection_id, serial) is not unique, so the lowest ID makes a tie deterministic
   const first = indexer
     .select({ id: objekts.id })
     .from(objekts)
@@ -240,7 +229,6 @@ export async function fetchHeldObjekts(
 ): Promise<HeldByOutput> {
   const addr = address.toLowerCase();
 
-  // only Spin's pass is slow enough to cache; one entry whatever the artist scope
   const rows =
     addr === Addresses.SPIN
       ? await getCache(heldKey(addr), CACHE_TTL, () => countHeld(addr))

@@ -16,14 +16,11 @@ const proxy = process.env.COSMO_PROXY;
  */
 export const cosmoProxyOptions: object = proxy ? { proxy } : {};
 
-/**
- * HTTP client for Cosmo.
- */
 export const cosmo = ofetch.create({
   baseURL: COSMO_ENDPOINT,
   ...cosmoProxyOptions,
   retry: 2,
-  retryDelay: 500, // 500ms
-  timeout: 1000 * 10, // 10s
+  retryDelay: 500,
+  timeout: 1000 * 10,
   headers: apolloHeaders,
 });

@@ -10,7 +10,6 @@ export const Route = createFileRoute("/(container)/messages/")({
   component: PickConversation,
 });
 
-/** The empty right pane on desktop; below `md` the layout hides it and the list fills the page. */
 function PickConversation() {
   return (
     <EmptyState

@@ -6,13 +6,10 @@ import { client } from "@/lib/orpc";
 import { clientEnv } from "./env/client";
 import { isUnauthorized } from "./orpc-error";
 
-// loaded on first use, so the client stays out of the entry chunk
 let library: typeof CentrifugeLibrary | undefined;
 let instance: Promise<Centrifuge> | undefined;
 let consumers = 0;
-/** Consumers that need the user feed; with none, the connection skips the token request. */
 let userConsumers = 0;
-/** Whether the connection holds a token for a signed-in user, rather than none. */
 let authenticated = false;
 
 function endpoint() {
@@ -21,12 +18,7 @@ function endpoint() {
   return `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}/connection/websocket`;
 }
 
-/**
- * Signed out has no token and connects anonymously, which only the public activity feed accepts.
- * A signed-in connection whose renewal is refused has lost its session, and ends for good.
- */
 async function getToken({ UnauthorizedError }: typeof CentrifugeLibrary) {
-  // only a signed-in tab mounts the user feed, so without it the request would be refused
   if (userConsumers === 0) return "";
   try {
     const { token } = await client.realtime.token();
@@ -47,7 +39,6 @@ export function realtime() {
       return new loaded.Centrifuge(endpoint(), { getToken: () => getToken(loaded) });
     },
     (error: unknown) => {
-      // a chunk that failed to load is tried again on next use
       instance = undefined;
       throw error;
     },
@@ -60,15 +51,10 @@ export function isUnauthorizedDisconnect(code: number) {
   return code === library?.disconnectedCodes.unauthorized;
 }
 
-/**
- * Holds the connection open while something listens. `signedIn` is the user feed: it needs a
- * token, so a connection opened anonymously reconnects to get one, and it goes back to
- * anonymous when the user feed lets go while another consumer still listens.
- */
+/** Holds the connection open while something listens; `signedIn` is the user feed. */
 export function acquireRealtime(connection: Centrifuge, { signedIn }: { signedIn: boolean }) {
   consumers += 1;
   if (signedIn) userConsumers += 1;
-  // a connection still connecting may have asked for its token before this consumer came
   if (signedIn && !authenticated && connection.state !== "disconnected") connection.disconnect();
   connection.connect();
 

@@ -11,12 +11,10 @@ if redis.call("GET", KEYS[1]) == ARGV[1] then return redis.call("PEXPIRE", KEYS[
 return 0
 `;
 
-// a Valkey call slower than this is treated as failed, so a stalled connection can't hang a job
 const CALL_MS = 5000;
 
 const lockLog = log("lock");
 
-/** Locks this process holds, so a shutdown can free them instead of leaving them to expire. */
 const held = new Map<string, string>();
 let closing = false;
 
@@ -57,12 +55,6 @@ async function release(key: string, token: string) {
   }
 }
 
-/**
- * Runs `fn` under a Valkey lock, refreshed while it runs so a crashed holder frees it on its
- * own. Returns false without running `fn` when another holder has the lock. `fn` gets
- * `stillHeld`, which asks Valkey whether this run still has the lock and extends it: false, or no
- * answer, means another run may have started.
- */
 export async function withRedisLock(
   key: string,
   options: { ttlMs: number; refreshMs: number; label: string },
@@ -87,12 +79,6 @@ export async function withRedisLock(
   return true;
 }
 
-/**
- * Keeps one worker running `start` across replicas: every worker keeps trying to take `key`,
- * the holder runs what `start` began, and stops it once two thirds of `ttlMs` pass since its
- * last refresh was sent, before the lock can expire and another worker take over. Returns a
- * stop function.
- */
 export async function whileLeader(
   key: string,
   options: { ttlMs: number; label: string },
@@ -102,7 +88,6 @@ export async function whileLeader(
   const token = crypto.randomUUID();
   const tickMs = Math.floor(options.ttlMs / 3);
   let stopLeading: (() => void) | null = null;
-  // when the last refresh that kept the lock was sent: the lock lasts `ttlMs` from then at most
   let keptSince = 0;
   let busy = false;
   let stopped = false;
@@ -123,7 +108,6 @@ export async function whileLeader(
     try {
       stopLeading = await within(starting, tickMs);
     } catch (error) {
-      // a start that finishes after the timeout is stopped at once
       void starting.then(
         (stop) => stop(),
         () => {},
@@ -177,7 +161,6 @@ export async function whileLeader(
   };
 }
 
-/** Frees every lock this process holds and takes no more, for a shutdown. */
 export async function releaseHeldLocks() {
   closing = true;
   await Promise.all([...held].map(([key, token]) => release(key, token)));

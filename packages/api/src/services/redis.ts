@@ -4,12 +4,11 @@ import { RedisClient } from "bun";
 import { serverEnv } from "../env";
 import { refuse } from "../lib/refuse";
 
-// Bun gives up after 10 reconnect attempts (about 30s) and stays down for good; this is its maximum
+// Bun gives up after 20 reconnect attempts by default and stays down for good; this is its maximum
 export const redis = new RedisClient(serverEnv.REDIS_URL, { maxRetries: 4294967295 });
 
 const inflight = new Map<string, Promise<unknown>>();
 
-/** What a fresh value is kept for, in seconds; a function lets a value choose its own. */
 type Ttl<T> = number | ((value: T) => number);
 
 /** Concurrent misses for a key share one computation, so a cold entry costs one callback. */
@@ -21,14 +20,12 @@ export function getCache<T>(key: string, ttl: Ttl<T>, callback: () => Promise<T>
   return pending;
 }
 
-/** Values kept in process while Redis is unreachable, as JSON so no caller shares a mutable copy. */
 const LOCAL_MAX_ENTRIES = 500;
 const local = new Map<string, { json: string; until: number }>();
 
 function keepLocally(key: string, json: string, ttlSeconds: number) {
   local.delete(key);
   local.set(key, { json, until: Date.now() + ttlSeconds * 1000 });
-  // a Map iterates in insertion order, so the first key is the oldest
   if (local.size > LOCAL_MAX_ENTRIES) local.delete(local.keys().next().value!);
 }
 
@@ -40,11 +37,6 @@ function readLocally(key: string): string | null {
   return null;
 }
 
-/**
- * A cache, so a Redis outage costs only the shared hit: while Redis can't be read, values are
- * kept in this process instead, so a cached upstream call (the Cosmo API, the indexer) still runs
- * once per TTL per process rather than once per request.
- */
 async function loadCache<T>(key: string, ttl: Ttl<T>, callback: () => Promise<T>): Promise<T> {
   const read = await redisTry("cache", () => redis.get(key));
   const cachedData = read.ok ? read.value : readLocally(key);
@@ -53,7 +45,6 @@ async function loadCache<T>(key: string, ttl: Ttl<T>, callback: () => Promise<T>
     try {
       return JSON.parse(cachedData) as T;
     } catch {
-      // corrupted cache entry — drop it and fall through to refresh
       local.delete(key);
       await redisFailOpen("cache", () => redis.del(key));
     }
@@ -69,12 +60,10 @@ async function loadCache<T>(key: string, ttl: Ttl<T>, callback: () => Promise<T>
 
 type Stored<T> = { fetchedAt: number; value: T };
 
-// the stored values for while Redis is down, as JSON like `local`; one entry per key, so no cap
 const staleLocal = new Map<string, string>();
 const refreshing = new Map<string, Promise<Stored<unknown>>>();
 const retryAt = new Map<string, number>();
 
-/** After a failed refresh, wait this long before trying again. */
 const STALE_RETRY_MS = 5 * 60 * 1000;
 
 /**
@@ -114,7 +103,6 @@ async function readStored<T>(key: string): Promise<Stored<T> | undefined> {
   }
 }
 
-/** One refresh per key at a time per process. */
 function refreshStored<T>(key: string, callback: () => Promise<T>): Promise<Stored<T>> {
   let running = refreshing.get(key) as Promise<Stored<T>> | undefined;
   if (running) return running;
@@ -136,8 +124,6 @@ function refreshStored<T>(key: string, callback: () => Promise<T>): Promise<Stor
   return running;
 }
 
-// INCR and the expiry run as one script; a key that has no expiry, from before this ran or
-// otherwise, gets one on its next hit instead of living forever
 const RATE_LIMIT_SCRIPT = `
 local attempts = redis.call("INCR", KEYS[1])
 if redis.call("TTL", KEYS[1]) < 0 then redis.call("EXPIRE", KEYS[1], ARGV[1]) end
@@ -158,13 +144,11 @@ export function isIpRateLimited(scope: string, headers: Headers): Promise<boolea
   return rateLimitedFailOpen(scope, `${scope}:rl:${ip}`, IP_RATE_LIMIT, IP_RATE_WINDOW_SECONDS);
 }
 
-// a busy event loop holds an already-arrived reply past a shorter wait, turning a hit into a miss
 const FAIL_OPEN_TIMEOUT_MS = 1000;
 const TIMED_OUT = Symbol("timed out");
 
 let connecting: Promise<void> | undefined;
 
-/** One attempt at a time, so an outage doesn't pile up a pending promise per call. */
 function connect() {
   connecting ??= redis
     .connect()
@@ -223,7 +207,6 @@ export async function redisFailOpen<T>(
 const WARN_EVERY_MS = 60_000;
 const warnedAt = new Map<string, number>();
 
-/** One warning a minute per scope: a slow Redis would otherwise log once per list per request. */
 function warnOnce(scope: string, ...message: unknown[]) {
   const now = Date.now();
   if (now - (warnedAt.get(scope) ?? 0) < WARN_EVERY_MS) return;
@@ -231,11 +214,6 @@ function warnOnce(scope: string, ...message: unknown[]) {
   console.warn(...message);
 }
 
-/**
- * A fixed-window limit on `key`; counts this call, so a refused call still uses up the window.
- * Fails open when Redis is down: these limits guard against abuse, and the actions behind them
- * must not stop with it.
- */
 async function rateLimitedFailOpen(scope: string, key: string, max: number, windowSeconds: number) {
   const attempts = await redisFailOpen(`rate-limit ${scope}`, () => rateLimit(key, windowSeconds));
   return attempts !== null && attempts > max;

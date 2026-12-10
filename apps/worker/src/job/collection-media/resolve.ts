@@ -12,12 +12,6 @@ import { errorCode } from "@/lib/error-code";
 import { bumpCaches } from "./apply";
 import { mediaLog } from "./run";
 
-/**
- * Drops each unpinned staff colour that Cosmo's colour now equals (`planCosmoResolve`): the
- * recorded text colour, or the source's background. A colour that differs is left for staff on
- * Differs from Cosmo. Each drop writes its `collection_override` entry, naming Cosmo, and commits
- * it before the indexer, as a staff save does, so no colour changes without history.
- */
 export async function resolveStep() {
   const result = { rows: 0, text: 0, background: 0, failed: 0, lockTimeouts: 0 };
   const rows = await indexer
@@ -46,7 +40,6 @@ export async function resolveStep() {
 
   for (const { slug, ...row } of rows) {
     const text = recorded.get(slug) ?? null;
-    // a read-only plan first: only a row with a drop takes a lock
     if (!planCosmoResolve(row, text)) continue;
     try {
       const done = await indexer.transaction(async (tx) => {
@@ -71,7 +64,6 @@ export async function resolveStep() {
         result.background += 1;
       }
     } catch (error) {
-      // 55P03: an indexer batch holds the row; the next run retries it
       if (findPgError(error, (e) => e.code === "55P03")) result.lockTimeouts += 1;
       else {
         result.failed += 1;

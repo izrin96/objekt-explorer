@@ -59,7 +59,6 @@ export function ListTypeField({
   id: (field: string) => string;
   listType: ListType;
   locked: boolean;
-  /** how to make a list of another type, which only an existing list needs */
   lockedHint?: boolean;
   onChange: (next: ListType) => void;
 }) {
@@ -107,7 +106,6 @@ const OPEN_TO_DESC: Record<OpenTo, () => string> = {
   buying: m.list_open_to_buying_desc,
 };
 
-/** The radio group both Open to fields draw, so their markup cannot drift. */
 function OpenToRadios<T extends string>({
   id,
   value,
@@ -155,7 +153,6 @@ function OpenToRadios<T extends string>({
   );
 }
 
-/** A want list's Open to; a paired want list must take swaps, so Buying only is disabled with why. */
 export function OpenToField({
   id,
   value,
@@ -192,7 +189,6 @@ const SALE_OPEN_TO_DESC: Record<SaleOpenTo, () => string> = {
   both: m.list_sale_open_to_both_desc,
 };
 
-/** A bound sale list's Open to; a paired sale list must take swaps, so Sell only is disabled with why. */
 export function SaleOpenToField({
   id,
   value,
@@ -234,7 +230,6 @@ export function ProfileField({
   value: ListDraft;
   profiles: readonly { address: string; nickname: string | null }[];
   locked: boolean;
-  /** no None: the list stays bound to one of the profiles */
   required?: boolean;
   onChange: (patch: Pick<ListDraft, "profileAddress" | "isProfileBind">) => void;
 }) {
@@ -344,9 +339,7 @@ function useSlugPreview(listSlug: string, name: string, regenerate: boolean) {
     orpc.list.slugPreview.queryOptions({
       input: { slug: listSlug, name: debouncedName },
       enabled: regenerate && debouncedName !== "",
-      // keeps the last slug in the box while the next name is asked for
       placeholderData: keepPreviousData,
-      // another list's edit or delete takes or frees a slug without invalidating this
       staleTime: 0,
       retry: false,
     }),

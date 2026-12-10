@@ -29,7 +29,6 @@ export function ProgressView() {
   const { owned, catalogue, filters, isPending } = useProfileCatalogue();
   const profile = useProfile();
   const { data: user } = useCurrentUser();
-  // a past state belongs to nobody to edit, and a signed-out visitor has nothing to act with
   const showActions = Boolean(user) && filters.at === undefined;
   const columns = useProfileColumns();
   const setFilters = useSetFilters();
@@ -38,7 +37,6 @@ export function ProgressView() {
   const [active, setActive] = useState<ValidObjekt | null>(null);
 
   const transferable = filters.transferable === true;
-  // a fresh array each render would re-run the facet parity effect forever
   const extras = useMemo<ExtraFacet[]>(
     () => [{ key: "transferable", active: transferable, quick: true, Control: TransferableToggle }],
     [transferable],
@@ -86,8 +84,6 @@ export function ProgressView() {
 
       {toolbar}
 
-      {/* the chart is the overview of the whole roster; narrowing to an artist
-          is already a request for that artist's members one by one */}
       {(filters.member?.length ?? 0) === 0 && (filters.artist?.length ?? 0) === 0 ? (
         measured.length > 0 ? (
           <WidgetBoundary>
@@ -159,7 +155,6 @@ export function ProgressView() {
       <ObjektDrawer
         objekt={active}
         onClose={() => setActive(null)}
-        // Spin is counted per collection, so it has no tokens to list
         owned={isSpinAddress(profile.address) ? undefined : activeOwned}
       />
     </AddToListProvider>

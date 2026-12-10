@@ -13,7 +13,6 @@ import { modErrorText } from "./error-text";
 import { accountOptions } from "./queries";
 import { ReasonDialog, ReasonForm } from "./reason-dialog";
 
-/** An admin moves an address to another account at once, for an owner who lost access. */
 export function MoveAddressDialog({
   address,
   userId,
@@ -50,12 +49,10 @@ function MoveForm({
 }) {
   const queryClient = useQueryClient();
   const [target, setTarget] = useState("");
-  // looked up on blur, so typing an id does not fire a read per key
   const [looked, setLooked] = useState("");
   const [targetMissing, setTargetMissing] = useState(false);
   const targetId = useId();
   const resolved = useQuery({ ...accountOptions(looked), enabled: looked !== "" });
-  // the name shown is the one for the id in the field now
   const current = looked !== "" && looked === target.trim();
   const move = useMutation(
     orpc.moderation.moveAddress.mutationOptions({
@@ -74,7 +71,6 @@ function MoveForm({
   };
 
   const submit = (reason: string) => {
-    // the admin sees the resolved name before a move goes out
     if (!current || !resolved.isSuccess) {
       setLooked(target.trim());
       return;

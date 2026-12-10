@@ -9,10 +9,8 @@ import { m } from "@/paraglide/messages";
 import { shortDate } from "./format";
 import type { StepKind } from "./next-step";
 
-/** A step is done (neutral grey), todo, or coloured by a tone. */
 type Mark = "done" | "todo" | Tone;
 
-/** The marks of Proposed, Accepted, Transfers and Complete, and the step reached last. */
 function marks(status: TradeView["status"], kind: StepKind): { marks: Mark[]; current: number } {
   switch (status) {
     case "in_progress":
@@ -29,7 +27,6 @@ function marks(status: TradeView["status"], kind: StepKind): { marks: Mark[]; cu
 const segment = (mark: Mark) =>
   mark === "done" ? "bg-muted-foreground" : mark === "todo" ? "bg-border" : TONE_SOLID[mark];
 
-/** Proposed, Accepted, Transfers and Complete, along the foot of the status card. */
 export function TradeSteps({
   trade,
   kind,
@@ -40,8 +37,8 @@ export function TradeSteps({
   className?: string;
 }) {
   const hydrated = useHydrated();
-  // in the viewer's zone, unknown to the server render. Not named `time`: the React Compiler
-  // confuses a binding named after the `<time>` it renders and skips the component
+  // Not named `time`: the React Compiler confuses a binding named after the `<time>` it
+  // renders and skips the component
   const when = (at: string) => (hydrated ? <time dateTime={at}>{shortDate(at)}</time> : null);
   const { marks: list, current } = marks(trade.status, kind);
   const live = trade.status === "in_progress";
@@ -70,7 +67,6 @@ export function TradeSteps({
         const mark = list[index]!;
         const toned = mark !== "done" && mark !== "todo";
         const isCurrent = index === current && live;
-        // the failed step is neither done nor still to come
         const state =
           mark === "todo"
             ? m.offer_step_not_yet()

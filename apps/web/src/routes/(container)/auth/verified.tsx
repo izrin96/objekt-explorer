@@ -28,7 +28,6 @@ function VerifiedPage() {
   const { error } = Route.useSearch();
   const user = useQuery(currentUserOptions).data?.user;
 
-  // an old link opened after the address was already confirmed still lands as a success
   if (error === undefined || user?.emailVerified) return <Verified />;
   return <VerifyFailed email={user?.email} />;
 }
@@ -49,7 +48,6 @@ function Verified() {
 }
 
 function VerifyFailed({ email }: { email: string | undefined }) {
-  // signed out: sign in and come back here, where the resend button then shows
   const href = useLocation({ select: (location) => location.href });
   const mutation = useMutation({
     mutationFn: async (address: string) => {

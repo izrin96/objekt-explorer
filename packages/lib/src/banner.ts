@@ -1,7 +1,3 @@
-/**
- * Targets for a profile banner, shared by the browser upload and the worker's
- * backfill so both produce the same file.
- */
 export const BANNER_ASPECT_RATIO = 2.4;
 
 export const STILL_MAX = { width: 2400, height: 1000 } as const;
@@ -30,17 +26,12 @@ function centreCrop(source: Size): BannerGeometry["crop"] {
   };
 }
 
-/**
- * The 2.4:1 centre of a frame, scaled down to at most `MOVING_MAX_WIDTH` and
- * never up. `source` is the upright (display) size, after rotation metadata.
- */
 export function movingGeometry(source: Size): BannerGeometry {
   const crop = centreCrop(source);
   const width = even(Math.min(crop.width, MOVING_MAX_WIDTH));
   return { crop, output: { width, height: even(width / BANNER_ASPECT_RATIO) } };
 }
 
-/** The 2.4:1 centre of an upright image, scaled down to at most `STILL_MAX` and never up. */
 export function stillGeometry(source: Size): BannerGeometry {
   const crop = centreCrop(source);
   const width = Math.min(crop.width, STILL_MAX.width);

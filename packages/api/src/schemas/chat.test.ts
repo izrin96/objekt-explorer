@@ -40,7 +40,6 @@ describe("listConversationsInputSchema", () => {
 
 describe("cursor at", () => {
   test.each([
-    // as Postgres wrote them in a list response
     "2026-10-12 17:55:32.071176+00",
     "2026-10-10 21:17:47.617444+00",
     "2026-10-01 12:00:00+00",

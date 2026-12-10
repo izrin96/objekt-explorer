@@ -15,7 +15,6 @@ export type TradePerson = {
     name: string;
     address: string | null;
     nickname: string | null;
-    /** the other profiles their matched lists are bound to */
     also?: readonly { address: string; nickname: string | null }[];
   };
   user: { image: string | null; discord: string | null; twitter: string | null };
@@ -33,13 +32,9 @@ export function TradeHeader({
 }: {
   person: TradePerson;
   you?: boolean;
-  /** shown muted after the name, as "@handle"; the caller passes it only where it differs */
   handle?: string;
-  /** on the reputation line, after it */
   meta?: ReactNode;
-  /** after the name */
   badge?: ReactNode;
-  /** under the reputation line */
   note?: ReactNode;
   className?: string;
 }) {
@@ -88,7 +83,6 @@ export function TradeHeader({
           {user.twitter ? <SocialBadge platform="twitter" username={user.twitter} /> : null}
         </div>
         <div className="flex min-w-0 flex-col gap-0.5">
-          {/* wraps between " · " segments, so beside the owner's buttons nothing is cut off */}
           <span className="text-muted-foreground block text-xs text-pretty">
             <TrustLine reputation={person.reputation} className="inline" />
             {meta ? (

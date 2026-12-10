@@ -13,13 +13,6 @@ import type { RunSkips } from "./run-skips";
 
 const EXPIRE_AFTER = sql`make_interval(days => ${TRADE_EXPIRE_DAYS})`;
 
-/**
- * Ends every trade still in progress `TRADE_EXPIRE_DAYS` after accept, releasing its reserved
- * objekts. Each waiting leg first accepts its earliest pending wrong copy, and a trade whose
- * legs all verify then completes. Runs after the run's own verification, so a transfer that
- * just landed completes first. Due against `seenUntil`, not the clock, so a lagging indexer can't expire a trade whose
- * transfer it hasn't read yet; with no reading, nothing expires.
- */
 export async function expireStalls(seenUntil: string | null, skips: RunSkips): Promise<Publish[]> {
   if (seenUntil === null) return [];
   const stalled = await db
@@ -36,7 +29,6 @@ export async function expireStalls(seenUntil: string | null, skips: RunSkips): P
     if (skips.has(id)) continue;
     const publish = await skips.step(id, () =>
       db.transaction(async (tx) => {
-        // the lock a party's cancel and the verifier's settle take too
         const settled = await lockTrade(tx, id);
         if (!settled) return null;
         const { userA, userB, conversationId } = settled;

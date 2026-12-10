@@ -3,10 +3,6 @@ import { awayChange, type LegResult, type LegRow, stuckChange } from "@repo/api/
 type Leg = Pick<LegRow, "id" | "untransferable_at" | "away_at">;
 type Verified = Extract<LegResult, { kind: "verified" }>;
 
-/**
- * Turns each pending leg whose objekt reads as non-transferable into `stuck`. Mutates `results`:
- * `transferable` reads it too, so a leg away from the giver stays pending.
- */
 export function applyStuck<L extends Pick<LegRow, "id">>(
   legs: L[],
   results: Map<number, LegResult>,
@@ -19,10 +15,6 @@ export function applyStuck<L extends Pick<LegRow, "id">>(
   }
 }
 
-/**
- * Whether a trade's run has anything to settle: a leg that stays stuck or away needs nothing;
- * one newly stuck or away, or freed, does, and so does any unrecorded wrong copy.
- */
 export function tradeNeedsSettle<L extends Leg>(
   tradeLegs: L[],
   results: ReadonlyMap<number, LegResult>,
@@ -41,10 +33,6 @@ export function tradeNeedsSettle<L extends Leg>(
   return decided.length > 0 || missCount > 0;
 }
 
-/**
- * The legs still open in the trade's lock, in leg order, each with its result (a leg the match
- * did not mention is pending and waits) and whether the caller records it as verified.
- */
 export function partitionOpenLegs<L extends Pick<LegRow, "id">>(
   legs: L[],
   results: ReadonlyMap<number, LegResult>,

@@ -20,7 +20,6 @@ async function chainHead(endpoint: string) {
   return Number.parseInt(body.result, 16);
 }
 
-/** The newest block the indexer has written, hot blocks included, as the worker reads it. */
 async function indexedHeight() {
   const result = await indexer.execute<{ height: number | null }>(sql`
     SELECT greatest(
@@ -34,8 +33,6 @@ async function indexedHeight() {
 /** The pair `from` → `to` of addresses whose held transfers a caller must wait for, lowercased. */
 export type HeldBetween = { from: string[]; to: string[] };
 
-// a fresh mint's transfers wait in pending_transfer until Cosmo has its metadata, below the
-// height checked here, so a send just made between the parties would otherwise go unseen
 async function holdsTransferBetween({ from, to }: HeldBetween) {
   if (from.length === 0 || to.length === 0) return false;
   const result = await indexer.execute<{ hit: number }>(sql`

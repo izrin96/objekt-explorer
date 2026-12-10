@@ -21,7 +21,6 @@ type StartSideInput = z.infer<typeof startSideInputSchema>;
  */
 export async function startSide(userId: string, input: StartSideInput) {
   const { role, with: withSlug, openTo, ...rest } = input;
-  // outside the transaction: these checks use the pool
   const prepared = await prepareList(
     {
       ...rest,

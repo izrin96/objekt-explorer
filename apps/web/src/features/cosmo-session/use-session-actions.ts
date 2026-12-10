@@ -7,7 +7,6 @@ import { m } from "@/paraglide/messages";
 
 import { cosmoSessionsOptions } from "./queries";
 
-/** Sync now and Disconnect: each refetches the list, and a refusal reads through `refusalText`. */
 export function useSessionActions() {
   const queryClient = useQueryClient();
   const refresh = () => queryClient.invalidateQueries({ queryKey: cosmoSessionsOptions.queryKey });

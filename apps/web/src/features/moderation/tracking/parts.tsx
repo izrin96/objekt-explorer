@@ -23,7 +23,6 @@ import { dayLabel } from "./format";
 
 const SLOT = "\u{E000}";
 
-/** A message with a node in place of one of its values, such as a time that renders once hydrated. */
 export function Slotted({ text, node }: { text: (slot: string) => string; node: ReactNode }) {
   const [before, after] = text(SLOT).split(SLOT);
   return (
@@ -35,7 +34,6 @@ export function Slotted({ text, node }: { text: (slot: string) => string; node: 
   );
 }
 
-/** The range as links, so it lives in the URL and a reload keeps it. */
 export function RangeControl({
   days,
   to,
@@ -103,10 +101,6 @@ const BAR_COLOR: Record<BarTone, string> = {
   destructive: "var(--color-destructive)",
 };
 
-/**
- * One bar per UTC day. The chart draws nothing until measured, so the same days go in a
- * visually hidden table that a screen reader always gets, with any `more` columns beside.
- */
 export function DayBars({
   title,
   days,
@@ -168,7 +162,6 @@ export function DayBars({
   );
 }
 
-/** Counts as labelled bars against the largest, every label and number in the text. */
 export function LabelledBars({
   title,
   rows,
@@ -206,7 +199,6 @@ export function LabelledBars({
   );
 }
 
-/** An account linked to its console page; one that is gone reads as such, unlinked. */
 export function PersonLink({
   person,
   className,
@@ -228,7 +220,6 @@ export function PersonLink({
   );
 }
 
-/** The vendored table's container scrolls below its width; this declares it a scroller. */
 export function TableFrame({ children }: { children: ReactNode }) {
   return (
     <div data-scroll-x className="min-w-0 overflow-x-clip">

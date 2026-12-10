@@ -18,14 +18,11 @@ type MultiSelectProps = {
   options: readonly string[];
   value: string[];
   onChange: (value: string[]) => void;
-  /** one group per artist instead of the flat `options`; a single group falls back to flat */
   groups?: readonly MemberGroup[];
-  /** display text for a flat option whose value is not what the user should read */
   getOptionLabel?: (option: string) => string;
   className?: string;
 };
 
-/** Raw `SelectPrimitive.Trigger`: the kit's `SelectTrigger` is a form field, not a toolbar button. */
 export function MultiSelect({
   label,
   options,
@@ -56,7 +53,6 @@ export function MultiSelect({
         {grouped
           ? groups.map((group) => (
               <SelectGroup key={group.artist.id}>
-                {/* sticky so the artist stays readable while its members scroll past */}
                 <SelectGroupLabel className="bg-popover sticky top-0 z-1 tracking-wide">
                   {group.artist.title}
                 </SelectGroupLabel>

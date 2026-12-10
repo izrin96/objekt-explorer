@@ -30,7 +30,6 @@ export function offerRefusalOf(error: unknown) {
 
 export type OfferRefusalInfo = NonNullable<ReturnType<typeof offerRefusalOf>>;
 
-/** `named` lists the objekts the refusal names, already worded. */
 export function offerRefusalText(refusal: OfferRefusalInfo, named: string) {
   const reason: OfferRefusal = refusal.reason;
   switch (reason) {
@@ -107,7 +106,6 @@ export function offerRefusalText(refusal: OfferRefusalInfo, named: string) {
   }
 }
 
-/** Item keys a refusal names: objekt ids, and `any:<slug>` for an any-copy ask. */
 export function refusedKeys(refusal: Pick<OfferRefusalInfo, "objektIds" | "collectionSlugs">) {
   return new Set([...refusal.objektIds, ...refusal.collectionSlugs.map(anyKey)]);
 }

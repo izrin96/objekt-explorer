@@ -234,7 +234,6 @@ describe("mergeRecord", () => {
       const seen = i % 2 === 0 ? motion : motion2;
       rec = mergeRecord(rec, { ...empty, frontMedia: seen }, t).record;
     }
-    // the holder of `motion` reports every 6 days, so the value never goes 7 days unconfirmed
     expect(rec.frontMedia).toBe(motion);
   });
 

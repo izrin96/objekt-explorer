@@ -28,12 +28,10 @@ export function Serial({ serial, estimated }: { serial: number | null; estimated
   );
 }
 
-/** "any serial" in the body font, as "unnumbered" is: the serial line is set in mono for numbers. */
 export function AnySerial() {
   return <span className="font-sans">{m.offer_leg_any_copy()}</span>;
 }
 
-/** A leg's serial, or "any serial" on an any-copy leg. */
 export function LegSerial({ leg }: { leg: Leg }) {
   return leg.objektId === null ? (
     <AnySerial />
@@ -42,7 +40,6 @@ export function LegSerial({ leg }: { leg: Leg }) {
   );
 }
 
-/** "#1207 in place of #1203", under a leg verified with a wrong copy, by Accept or automatically. */
 export function InPlaceOf({ leg }: { leg: Leg }) {
   if (
     leg.state !== "verified" ||
@@ -63,7 +60,6 @@ export function InPlaceOf({ leg }: { leg: Leg }) {
   );
 }
 
-/** Accept and its confirmation, for the copy the banner shows. */
 function AcceptCopy({
   sub,
   leg,
@@ -115,7 +111,6 @@ function AcceptCopy({
   );
 }
 
-/** Decline and Accept for the copy the card shows; the phone bar renders its own pair. */
 export function DecideActions({
   trade,
   leg,

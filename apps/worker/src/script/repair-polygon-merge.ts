@@ -1,18 +1,4 @@
 /**
- * Repairs two flaws of the April 2025 Polygon → Abstract merge (openspec `base-chain-migration`,
- * design Decision 11). Run it after `build-address-map --apply` and before `apply-address-map`,
- * so the rows it writes hold Abstract addresses and the rewrite carries them.
- *
- * - Blank sides: a Polygon transfer whose `from` or `to` had no entry in the 2025 map was copied
- *   with `''` on that side. Each such side gets its lowercased Polygon address back, on the
- *   production row found by objekt, timestamp and hash (through
- *   `idx_transfer_objekt_timestamp_desc`). A side that is not `''` is left alone.
- * - Changed-person tokens: a token the 2025 re-mint gave to someone other than its last Polygon
- *   owner's Abstract wallet gets one transfer from that wallet to the receiver, at the re-mint's
- *   time and with its hash, the objekt's `collection_id`, and id `uuidv7(<time> - now())`, so id
- *   order follows time; then the objekt's `received_at` becomes its latest transfer's time. No
- *   outbox row. A token that already has a transfer with that hash is skipped.
- *
  * A second run changes nothing. A dry run by default, with plain reads only, and it refuses to
  * start unless the connection is read-only; `--apply` writes, in one indexer transaction.
  *
@@ -120,7 +106,6 @@ const sample = <T>(items: readonly T[], show: (item: T) => string) =>
     ? ""
     : `\n    ${items.slice(0, SAMPLE).map(show).join("\n    ")}${items.length > SAMPLE ? "\n    …" : ""}`;
 
-// one lookup per distinct row: a row blank on both sides is listed twice in the file
 const keys = [...new Map(blank.sides.map((s) => [rowKey(s), s])).values()];
 const matches = new Map<string, ProductionRow[]>();
 for (let i = 0; i < keys.length; i += CHUNK) {

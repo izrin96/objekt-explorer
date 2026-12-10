@@ -24,7 +24,6 @@ import {
 import { type ThreadData, withPartnerRead } from "./thread-cache";
 import { createThreadSync, type ThreadSync, type ThreadSyncPort } from "./thread-sync";
 
-/** Polls only while the live socket is down; focus always refetches. */
 export const chatUnreadOptions = (live: boolean) =>
   orpc.chat.unreadCount.queryOptions({
     staleTime: 0,
@@ -32,7 +31,6 @@ export const chatUnreadOptions = (live: boolean) =>
     refetchInterval: pollUnlessLive(live),
   });
 
-/** Requests add no number to the badge, so the Requests tab carries their count. */
 export const requestCountOptions = () =>
   orpc.chat.requestCount.queryOptions({ staleTime: 0, refetchOnWindowFocus: true });
 
@@ -43,11 +41,9 @@ export const requestsUnseenOptions = (live: boolean) =>
     refetchInterval: pollUnlessLive(live),
   });
 
-/** The Inbox's Unread and Needs you chips; the lists' events and writes invalidate it. */
 export const inboxCountsOptions = () =>
   orpc.chat.inboxCounts.queryOptions({ staleTime: 0, refetchOnWindowFocus: true });
 
-/** `show` stays out of an unfiltered list's input, so its key is the one live events patch. */
 export const conversationsOptions = (box: ChatBox, q?: string, show: InboxShow = "all") =>
   orpc.chat.list.infiniteOptions({
     input: (cursor: ConversationCursor | undefined) => ({
@@ -60,15 +56,10 @@ export const conversationsOptions = (box: ChatBox, q?: string, show: InboxShow =
     getNextPageParam: (page) => page.nextCursor ?? undefined,
     staleTime: LOADER_READ_STALE_MS,
     meta: { box },
-    // typing a search keeps the list on screen until the new results arrive; another box does not
     placeholderData: (previous, previousQuery) =>
       previousQuery?.meta?.box === box ? previous : undefined,
   });
 
-/**
- * Older pages load with `before`; newer messages are appended by `fetchNewer`, never by a
- * refetch, so the cache never goes stale on its own.
- */
 export const threadOptions = (id: number) =>
   orpc.chat.thread.infiniteOptions({
     input: (before: number | undefined) => ({ id, before }),
@@ -118,7 +109,6 @@ const livePort: ThreadSyncPort = {
 
 const syncs = new WeakMap<QueryClient, ThreadSync>();
 
-/** One per QueryClient, so what it remembers about threads goes with the cache that holds them. */
 function threadSync(queryClient: QueryClient) {
   let sync = syncs.get(queryClient);
   if (!sync) {
@@ -139,12 +129,6 @@ function liveOrder(queryClient: QueryClient) {
   return order;
 }
 
-/**
- * A message arrived with its content: it joins the cached thread, its row heads the box it
- * belongs in, and the badges take the server's counts, so nothing is requested. An event older
- * than one already applied changes neither. A searched
- * list cannot be patched (it matches by name and card), so it reads again if it is open.
- */
 export function applyChatMessage(queryClient: QueryClient, event: ChatMessageEvent) {
   threadSync(queryClient).message(event);
   const order = liveOrder(queryClient);
@@ -170,7 +154,6 @@ export function applyChatMessage(queryClient: QueryClient, event: ChatMessageEve
     queryClient.setQueryData(orpc.chat.requestCount.queryKey(), event.requests);
     queryClient.setQueryData(orpc.chat.requestsUnseen.queryKey(), event.requestsUnseen);
   } else if (fresh) {
-    // another conversation's message can commit after a higher id was counted, so ask again
     for (const queryKey of [
       orpc.chat.unreadCount.queryKey(),
       orpc.chat.requestCount.queryKey(),
@@ -180,21 +163,18 @@ export function applyChatMessage(queryClient: QueryClient, event: ChatMessageEve
     }
   }
   void queryClient.invalidateQueries({ queryKey: orpc.chat.inboxCounts.key() });
-  // a filtered list needs the server's predicate to know whether the row still belongs
   void queryClient.invalidateQueries({
     queryKey: orpc.chat.list.key(),
     predicate: (query) => !unfilteredLists.has(hashKey(query.queryKey)),
   });
 }
 
-/** The partner's read reached this tab: only a cached thread's Seen moves. */
 export function applySeen(queryClient: QueryClient, id: number, upTo: number) {
   queryClient.setQueryData<ThreadData>(threadOptions(id).queryKey, (old) =>
     old ? withPartnerRead(old, upTo) : old,
   );
 }
 
-/** Appends what a cached thread is missing, then re-reads its live offers; see `thread-sync.ts`. */
 export const fetchNewer = (queryClient: QueryClient, id: number) =>
   threadSync(queryClient).fetchNewer(id);
 

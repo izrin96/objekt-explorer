@@ -24,7 +24,6 @@ export function createSubscriber(url: string | undefined, label: string) {
       client
         .unsubscribe(channel)
         .then(async () => {
-          // unsubscribed while this was in flight
           if (listeners.get(channel) !== listener) return;
           await client.subscribe(channel, listener);
         })

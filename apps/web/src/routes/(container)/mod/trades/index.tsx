@@ -15,7 +15,6 @@ export const Route = createFileRoute("/(container)/mod/trades/")({
   validateSearch: staffRangeSearchSchema,
   loaderDeps: ({ search }) => ({ days: search.days }),
   loader: async ({ context: { queryClient }, deps: { days } }) => {
-    // a failed read leaves its section to show the error and retry, not the page to fail
     await Promise.all(
       [
         queryClient.query({ ...trackerHealthOptions(), staleTime: "static" }),

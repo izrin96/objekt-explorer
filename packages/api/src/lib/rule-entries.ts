@@ -1,7 +1,4 @@
-/**
- * What a rule's entries need to match `slugs`: the rows to delete and the slugs to insert. Every
- * other row stays, with its id, so the want-alert cursor never reads a kept entry as new.
- */
+/** What a rule's entries need to match `slugs`: the rows to delete and the slugs to insert. */
 export function ruleEntryDiff<Id>(
   current: readonly { id: Id; slug: string | null }[],
   slugs: readonly string[],

@@ -48,7 +48,6 @@ function IconAction({
 
 function HexField({ onValueChange }: { onValueChange: (hex: string) => void }) {
   const { hex, setHex } = useColorPicker();
-  // the server has no EyeDropper, so the button joins after hydration to keep both renders equal
   const eyeDropper = useHydrated() ? getEyeDropper() : null;
 
   // the picker drops a colour equal to the one it shows, so with no filter set, typing or
@@ -74,9 +73,7 @@ function HexField({ onValueChange }: { onValueChange: (hex: string) => void }) {
     try {
       const result = await new eyeDropper().open();
       pick(result.sRGBHex);
-    } catch {
-      // dismissed: keep the current colour
-    }
+    } catch {}
   };
 
   return (
@@ -109,7 +106,6 @@ export function FilterColorPicker({
   onValueChange,
   swatches,
 }: {
-  /** lowercase `#rrggbb`; see `canonicalHex` */
   value: string;
   onValueChange: (hex: string) => void;
   swatches?: readonly string[];

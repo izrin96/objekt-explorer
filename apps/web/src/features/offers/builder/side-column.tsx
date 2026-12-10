@@ -20,10 +20,6 @@ import { TONE_EDGE, TONE_FILL } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
-/**
- * A clean pick's lines under its tile: how many copies an ask may take (`left`, else the copies it
- * remembers), and the open offers it is in.
- */
 function notesOf(side: OfferSide, pick: OfferPick, flags: OfferPick["flags"], left: number | null) {
   const notes: TileNote[] = [];
   const copies = side === "get" ? (left ?? flags?.copies) : flags?.copies;
@@ -51,12 +47,9 @@ function withPrice(notes: TileNote[], price: PriceCaption | null): TileNote[] {
 
 type PriceCaption = { text: string; muted: boolean };
 
-/** You get's asking total, as the form works it out. */
 export type TotalLine = {
   total: AskingTotal;
-  /** the total in the viewer's currency, when it differs and both have a rate */
   converted: string | null;
-  /** "Offer {total}" shows */
   canOffer: boolean;
   onOffer: () => void;
 };
@@ -90,7 +83,6 @@ function AskingTotalLine({ line }: { line: TotalLine }) {
           <Button variant="outline" size="sm" aria-describedby={explainId} onClick={onOffer}>
             {m.offer_price_offer_total({ amount })}
           </Button>
-          {/* the visible text stays the name, so voice control finds it by what it shows */}
           <span id={explainId} hidden>
             {m.offer_price_offer_total_label({ amount })}
           </span>
@@ -128,33 +120,21 @@ export function SideColumn({
   picks: OfferPick[];
   collections: Collections;
   flagsOf: (pick: OfferPick) => OfferPick["flags"];
-  /** an any-copy pick's copies it may take beside the side's picks; null when unknown */
   anyLeft: (pick: OfferPick) => number | null;
   estimatedOf: (pick: OfferPick) => boolean;
   reasonOf: (pick: OfferPick) => string | null;
-  /** a warning under a pick that can still be sent: a give off an open post's Want */
   warnOf?: (pick: OfferPick) => string | null;
   refused: ReadonlySet<string>;
-  /** what a refused pick reads, when the refusal has a reason of its own */
   refusedLabel?: string | null;
-  /** the partner's offer rule for this side, said above the picks */
   rule?: string | null;
-  /** You get: the name of the post the offer is on, which its Add button asks from */
   post?: string | null;
-  /** the partner takes no asks, or the offer is on no post: no Add button */
   closed?: boolean;
-  /** asks still looking for a copy of the sender's own: not blocked yet */
   loading?: ReadonlySet<string>;
-  /** You get's source; unknown while the partner's lists load */
   source: GetSource | undefined;
   onAdd: () => void;
-  /** a resolved copy or an ask's unfilled rest takes the ask down by what it stands for */
   onRemove: (pick: OfferPick) => void;
-  /** Remove them: every pick that can't be sent, at once */
   onRemoveMany: (picks: OfferPick[]) => void;
-  /** You get on a sale post: each pick's price caption, null for a pick the post does not list */
   priceOf?: (pick: OfferPick) => PriceCaption | null;
-  /** You get on a sale post: the asking total under the picks */
   total?: TotalLine | null;
 }) {
   const headingId = useId();
@@ -165,17 +145,14 @@ export function SideColumn({
       ? null
       : (reasonOf(pick) ??
         (refused.has(pick.key) ? (refusedLabel ?? m.offer_flag_refused()) : null));
-  // a collection's cards sit together; the caller's picks keep their own order
   const ordered = byCollection(picks);
   const problems = new Map(picks.map((pick) => [pick.key, problemOf(pick)]));
   const blockedPicks = picks.filter((pick) => problems.get(pick.key) !== null);
   const blockedReasons = [...new Set(blockedPicks.map((pick) => problems.get(pick.key)))];
-  // by index, not key: resolving asks can change keys after a removal
   const focusPick = (index: number) => {
     const xs = listRef.current?.querySelectorAll<HTMLButtonElement>("[data-pick-remove]");
     (xs?.[Math.min(index, xs.length - 1)] ?? addRef.current)?.focus();
   };
-  // every control sits above the picks, so a growing list never moves one under the pointer
   return (
     <section aria-labelledby={headingId} className="@container flex min-w-0 flex-col gap-2">
       <h2 id={headingId} className="flex items-baseline gap-2 text-sm font-medium">
@@ -241,7 +218,6 @@ export function SideColumn({
         ) : null}
       </div>
       {ordered.length > 0 ? (
-        // the picks grow with the page; the sticky column (a bar on a phone) keeps Send in reach
         <ul ref={listRef} className="grid grid-cols-4 gap-1 p-0.5 @sm:grid-cols-6">
           {ordered.map((pick, i) => {
             const estimated = estimatedOf(pick);

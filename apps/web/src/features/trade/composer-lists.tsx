@@ -14,7 +14,6 @@ import { unpairText } from "./post-kind-text";
 
 type Prompt = { partner: string; onUnpair: () => void };
 
-/** Shown under a side whose list is paired with one the post can't keep. */
 export function UnpairPrompt({ kind, prompt }: { kind: PostKind; prompt: Prompt }) {
   return (
     <Alert>
@@ -30,7 +29,6 @@ export function UnpairPrompt({ kind, prompt }: { kind: PostKind; prompt: Prompt 
   );
 }
 
-/** A post option under the lists: Swap's "also pay", Sell's "also open to swaps". */
 export function OptionCheck({
   label,
   hint,
@@ -71,7 +69,6 @@ export function OptionCheck({
   );
 }
 
-/** Names the lists posting will unpair, so the unpair the viewer chose stays in sight. */
 export function UnpairedNote({
   lists,
   plan,

@@ -32,12 +32,6 @@ async function blockTime(height: number) {
   return blockTimeOf(timestamp);
 }
 
-/**
- * Stores the time of the newest block the indexer has written, hot blocks included, since
- * their transfers are already readable. A transfer held for its metadata is not readable yet,
- * so the time stops one second before the oldest one. On failure the previous reading stays,
- * so its `readAt` shows the failure.
- */
 export async function readIndexerHead(): Promise<IndexerSeen | null> {
   try {
     const result = await indexer.execute<{ height: number | null; held_from: number | null }>(sql`

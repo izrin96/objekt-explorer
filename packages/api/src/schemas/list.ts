@@ -69,7 +69,6 @@ const baseListSchema = z.object({
   profileSlug: z.string().nullable(),
   profileAddress: z.string().nullable(),
   currency: z.string().nullable(),
-  // extras
   hideSerial: z.boolean().nullish(),
   gridColumns: z.number().nullish(),
   description: z.string().nullish(),
@@ -137,7 +136,6 @@ const addSourceSchema = z.discriminatedUnion("type", [
     type: z.literal("collections"),
     slugs: z.string().max(255).array().min(1).max(50000),
   }),
-  // a bound list hiding serials hands out entries: its cards carry no token id
   z.object({
     type: z.literal("list"),
     slug: z.string(),
@@ -146,7 +144,6 @@ const addSourceSchema = z.discriminatedUnion("type", [
 ]);
 export type AddSource = z.infer<typeof addSourceSchema>;
 
-// Trade match schemas
 const partnerListMatchSchema = z.object({
   listId: z.number(),
   listSlug: z.string(),
@@ -180,7 +177,6 @@ export const listEntriesInputSchema = listExportInputSchema.extend({
   }),
 });
 
-// the server's cleanup is the one that counts: an old tab or an API caller sends whatever it likes
 export const listDescriptionSchema = z
   .string()
   .max(5000)

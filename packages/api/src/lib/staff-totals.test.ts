@@ -16,7 +16,6 @@ describe("rangeDays", () => {
   });
 
   test("a KST morning still counts the UTC day it falls in", () => {
-    // 08:30 in Seoul on Nov 4 is 23:30 on Nov 3 in UTC
     expect(rangeDays(7, new Date("2026-11-03T23:30:00Z")).at(-1)).toBe("2026-11-03");
   });
 

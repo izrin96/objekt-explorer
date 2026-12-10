@@ -44,10 +44,8 @@ describe("return focus", () => {
   test("an opener not drawn when the page lands never takes focus later", () => {
     rememberOpener("row-1");
     armReturn();
-    // the landing page drew without row-1
     expect(takeReturn("row-2")).toBe(false);
     disarmReturn();
-    // row-1 mounts as the reader scrolls to it
     expect(takeReturn("row-1")).toBe(false);
   });
 });

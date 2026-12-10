@@ -14,14 +14,12 @@ const LABEL: Record<ChatBox, () => string> = {
   archived: m.chat_box_archived,
 };
 
-/** Keeps `q`: a search carries across folders. The Inbox's chip does not. */
 const boxSearch = (box: ChatBox) => (prev: { q?: string }) => ({
   ...prev,
   box: box === "inbox" ? undefined : box,
   show: undefined,
 });
 
-/** Each folder is a real link; arrow keys move the selection, so they navigate too. */
 export function BoxTabs({ box }: { box: ChatBox }) {
   const navigate = useNavigate();
   const { data: requests = 0 } = useQuery(requestCountOptions());
@@ -36,7 +34,6 @@ export function BoxTabs({ box }: { box: ChatBox }) {
       }}
       className="shrink-0 gap-0"
     >
-      {/* the Trade tabs' underline strip, so the two pages' folders read alike */}
       <TabsList
         variant="underline"
         aria-label={m.chat_box_label()}

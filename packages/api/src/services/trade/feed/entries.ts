@@ -13,7 +13,6 @@ import { redis, redisFailOpen } from "../../redis";
 import { postRowColumns } from "../lists";
 
 const POST_FRESH_SECONDS = 60;
-/** how long a copy stays stored after its last refresh, to be served stale */
 const POST_KEEP_SECONDS = 900;
 const POST_REFRESH_CLAIM_SECONDS = 60;
 
@@ -104,8 +103,7 @@ type FailureRow = { u: number; key: string; token: boolean };
 /**
  * The have and sale entries their owner can no longer trade, by the rule For you uses: a
  * token held by none of the owner's addresses or not transferable, or a collection with no
- * transferable copy at those addresses. Only failures come back, so a page of large
- * profile-bound lists ships little from the indexer. Keys come from `untradeableKey`.
+ * transferable copy at those addresses. Keys come from `untradeableKey`.
  */
 export async function fetchUntradeable(
   refs: OwnedRef[],
@@ -128,7 +126,6 @@ export async function fetchUntradeable(
       }),
     ).values(),
   ];
-  // in id order, so a large list's lookups walk the objekt primary key in order, not at random
   const tokens = pairsOf((ref) => ref.objektId).toSorted(([, a], [, b]) =>
     a < b ? -1 : a > b ? 1 : 0,
   );
@@ -231,7 +228,6 @@ export async function fetchPostEntries(
   });
 
   if (expired.length > 0) {
-    // a failed refresh leaves the stale copy; its claim holds the next try off for a minute
     void refreshPostEntries(expired, addressesOf).catch((error: unknown) => {
       console.warn(`[trade post] refresh of ${expired.length} lists failed`, error);
     });
@@ -243,7 +239,6 @@ export async function fetchPostEntries(
   return result;
 }
 
-/** Refreshes the lists no other request is refreshing, across processes. */
 async function refreshPostEntries(
   feedLists: Pick<FeedList, "id" | "userId" | "listType" | "updatedAt">[],
   addressesOf: ReadonlyMap<string, ReadonlySet<string>>,
@@ -269,7 +264,6 @@ async function computePostEntries(
   feedLists: Pick<FeedList, "id" | "userId" | "listType" | "updatedAt">[],
   addressesOf: ReadonlyMap<string, ReadonlySet<string>>,
 ): Promise<Map<number, FeedEntry[]>> {
-  // stamped before the reads, so a slow check does not stretch the copy's fresh window
   const at = Date.now();
   const rows = await db
     .select({
@@ -278,7 +272,6 @@ async function computePostEntries(
       slug: listEntries.collectionSlug,
       objektId: listEntries.objektId,
       ruleId: listEntries.ruleId,
-      // a rule's entries leave theirs null and follow the rule
       ratio: sql<number | null>`coalesce(${listEntries.ratio}, ${listRule.ratio}, ${lists.ratio})`,
     })
     .from(listEntries)

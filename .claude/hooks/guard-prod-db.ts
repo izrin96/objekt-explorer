@@ -11,8 +11,6 @@ const indexerWrite =
   /db:migrate:indexer|drizzle-kit\s+(migrate|push)\b[^\n;&|]*drizzle-indexer\.config/.test(command);
 const appWrite = !indexerWrite && /db:(migrate|push)\b|drizzle-kit\s+(migrate|push)\b/.test(command);
 
-// the indexer's SQL is hand-written in packages/db/indexer-migrations; a generated one would diff
-// against a snapshot that does not exist
 const indexerGenerate =
   /drizzle-kit\s+generate\b[^\n;&|]*drizzle-indexer\.config|db:generate:indexer|db:generate\b[^\n;&|]*drizzle-indexer/.test(
     command,

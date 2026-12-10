@@ -59,10 +59,6 @@ const rowTone = (unread: boolean) => (unread ? "bg-muted/60" : undefined);
 const rowClass = (unread: boolean, variant: RowVariant) =>
   cn(ROW, rowTone(unread), variant === "sheet" && "min-h-16");
 
-/**
- * A notice from moderators. A banner removal opens the profile it names; any other notice leads
- * nowhere, so activating it only marks it read.
- */
 function SanctionItem({ notification, now, onOpen, variant }: RowProps<SanctionNotification>) {
   const text = sanctionText(notification.payload, untilLabel);
   if (text === null) return null;
@@ -118,7 +114,6 @@ function SanctionItem({ notification, now, onOpen, variant }: RowProps<SanctionN
   );
 }
 
-/** A Cosmo connection nearing its end; it leads to the section where the row offers Renew. */
 function ExpiryItem({ notification, now, onOpen, variant }: RowProps<ExpiryNotification>) {
   const text = expiryText(notification.payload, notification.createdAt);
   if (text === null) return null;
@@ -155,7 +150,6 @@ function eventText(note: NoteEvent, partner: string) {
     : offerNotificationText(note.payload, partner);
 }
 
-/** Offers and trades: to the trade once there is one, else to the conversation. */
 function OfferItem({
   notification,
   collections,
@@ -262,7 +256,6 @@ function ListItem({ notification, collections, now, onOpen, variant }: RowProps<
   const text = alertText(notification, PARTNER_TOKEN, (slug) =>
     collectionName(slug, collections[slug]),
   );
-  // an older tab skips a type a newer server sends
   if (!first || text === null) return null;
 
   const unread = notification.readAt === null;
@@ -274,7 +267,6 @@ function ListItem({ notification, collections, now, onOpen, variant }: RowProps<
     <Link
       to="/trade/for-you"
       search={{ match: notification.payload.match ?? "any", list: notification.payload.list.slug }}
-      // each row is its own feed read, which spends the feed's rate limit on a hover
       preload={false}
       onClick={onOpen}
       className={rowClass(unread, variant)}
@@ -308,7 +300,6 @@ function ListItem({ notification, collections, now, onOpen, variant }: RowProps<
   );
 }
 
-/** The one place a notification picks its row; a type this tab doesn't know draws nothing. */
 export function NotificationRow(props: RowProps<Notification>) {
   const { notification } = props;
   switch (notification.type) {

@@ -8,7 +8,6 @@ export const currentUserOptions = orpc.user.currentUser.queryOptions({
   refetchOnWindowFocus: false,
 });
 
-/** A route's `beforeLoad` for signed-in pages: off to login, coming back here after. */
 export async function requireSignedIn({
   context: { queryClient },
   location,

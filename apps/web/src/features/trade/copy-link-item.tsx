@@ -4,12 +4,6 @@ import type { ReactElement } from "react";
 import { MenuItem } from "@/components/ui/menu";
 import { m } from "@/paraglide/messages";
 
-/**
- * A ⋯ menu item that may be disabled for a reason. Disabled it stays focusable (Base UI keeps
- * disabled items in the keyboard order), with its reason as a second line that reads with the
- * label. `link` (a `<Link />`) makes it a link while enabled; disabled it renders plain, so it
- * can't be followed.
- */
 export function ReasonItem({
   icon: Glyph,
   label,
@@ -42,7 +36,6 @@ export function ReasonItem({
   );
 }
 
-/** Copy link in a ⋯ menu, disabled with its reason. */
 export function CopyLinkItem({ reason, onCopy }: { reason: string | null; onCopy: () => void }) {
   return (
     <ReasonItem

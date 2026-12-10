@@ -2,13 +2,9 @@ import { UserIcon } from "@phosphor-icons/react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
-/** An account with no name of its own is called by its address, in full or as `shortAddress` gives it. */
 const ADDRESS_NAME = /^0x(?:[0-9a-f]{40}|[0-9a-f]{4}…[0-9a-f]{4})$/i;
 
-/**
- * A person's avatar: their image, else a plain person placeholder for an account known only by
- * its address, else the first letter of the name. `className` sizes it (`size-9 shrink-0`).
- */
+/** A person's avatar: their image, else a placeholder, else the first letter of the name. */
 export function PersonAvatar({
   name,
   image,

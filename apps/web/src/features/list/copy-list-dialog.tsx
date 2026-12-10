@@ -49,7 +49,6 @@ export function CopyListDialog({
           <DialogDescription>{m.list_create_list_type_desc()}</DialogDescription>
         </DialogHeader>
         {data ? (
-          // mounted with the stored list in hand, so the draft is its initial state
           <CopyListForm key={slug} list={data} onDone={() => onOpenChange(false)} />
         ) : (
           <>
@@ -73,13 +72,11 @@ function CopyListForm({ list, onDone }: { list: StoredList; onDone: () => void }
   const [errors, setErrors] = useState<FieldErrors>({});
 
   const { listType, isProfileBind, profileAddress } = toCreateInput(draft);
-  // only a copy that keeps rows one to one needs no count
   const needsPreview = copyMode(list, { listType, isProfileBind, profileAddress }) !== "rows";
   const { data: preview } = useQuery(
     orpc.list.copyPreview.queryOptions({
       input: { sourceSlug: list.slug, listType, isProfileBind, profileAddress },
       enabled: needsPreview,
-      // the source's entries and the profile's holdings change without invalidating this
       staleTime: 0,
     }),
   );
@@ -92,7 +89,6 @@ function CopyListForm({ list, onDone }: { list: StoredList; onDone: () => void }
         const next = zodErrors(listDraftSchema(), draft);
         setErrors(next);
         if (Object.keys(next).length > 0) return;
-        // per call, so a dialog closed while the copy is in flight picks nothing
         copy.mutate(
           { ...toCreateInput(draft), sourceSlug: list.slug },
           {

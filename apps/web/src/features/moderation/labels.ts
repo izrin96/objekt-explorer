@@ -63,7 +63,6 @@ const AUDIT_LABEL: Record<AuditAction, () => string> = {
   collection_refresh: m.mod_audit_collection_refresh,
 };
 
-/** An action a newer server records shows as stored. */
 export function auditActionLabel(action: string) {
   const known = AUDIT_ACTIONS.find((key) => key === action);
   return known ? AUDIT_LABEL[known]() : action;

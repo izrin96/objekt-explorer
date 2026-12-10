@@ -13,10 +13,6 @@ function positiveInt() {
     .catch(undefined);
 }
 
-/**
- * The objekt a link opens in the drawer: `?id=<token id>` for a profile's copy,
- * else `?slug=`; `serial` opens on that serial's history.
- */
 export const objektSearchSchema = z.object({
   slug: z.string().min(1).optional().catch(undefined),
   id: positiveInt(),

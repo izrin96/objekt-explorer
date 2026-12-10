@@ -13,8 +13,6 @@ export function nextModifiedAt(nowMs: number, previous: string | null) {
 
 const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-// a decoded time this far past now is a bad id, not a write: kept, it would pin Last-Modified in
-// the future and answer every later change with a 304
 const FUTURE_SLACK_MS = 24 * 60 * 60 * 1000;
 
 /** When a UUIDv7 was made, in ms, from its first 48 bits; 0 for any other id. */
@@ -26,9 +24,7 @@ export function uuidV7Ms(id: string, nowMs: number) {
 
 /**
  * When the collection list last changed, in ms: the latest of the stored bump, the newest row's
- * `created_at` and the time its id was made. `created_at` is the block time of the row's first
- * transfer, which a row written later (a lagging batch, a replayed held transfer) carries from
- * before the last bump; the id is made when the row is written, so a new row always moves this.
+ * `created_at` and the time its id was made.
  */
 export function listModifiedMs(
   stored: string | null,

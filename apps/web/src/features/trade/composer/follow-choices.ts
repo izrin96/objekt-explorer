@@ -11,23 +11,15 @@ import type { Slot } from "../post-kind-text";
 
 export type FollowBlock =
   | { reason: "needs_profile" }
-  /** the list is on Trade in another post, named by its anchor slug */
   | { reason: "in_post"; slug: string }
-  /** its pair partner is, which a Swap with the other side empty would bring along */
   | { reason: "partner_in_post"; slug: string; partner: string };
 
 export type FollowChoice = {
   list: PlanList;
   block: FollowBlock | null;
-  /** the title of the post off Trade that holds the list, which posting brings back */
   bringsBack: string | null;
 };
 
-/**
- * What Follow a list… offers on a side: each of the viewer's shelf lists of the side's type, with
- * why `planPost` would refuse it (`rowBlock`), and the post off Trade that following it brings back
- * (`offTrade`, from `trade.myDrafts`). A post's own lists never appear.
- */
 export function followChoices(
   lists: PlanList[],
   role: Slot,

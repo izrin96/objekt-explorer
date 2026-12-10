@@ -46,8 +46,6 @@ import { displayNickname, nicknameParam } from "@/lib/address";
 import { preloadWhenIdle } from "@/lib/preload";
 import { m } from "@/paraglide/messages";
 
-// kept out of the entry: the menu is on every page, and the list form with its mutations is not
-// light; it is fetched once the page is idle, so the first open still animates
 const loadCreateList = () => import("@/features/list/create-list-dialog");
 const CreateListDialog = lazy(() =>
   loadCreateList().then((mod) => ({ default: mod.CreateListDialog })),
@@ -69,7 +67,6 @@ export function UserMenu({ user }: { user: User }) {
   const queryClient = useQueryClient();
 
   const signOut = async () => {
-    // loaded on use: better-auth's client would otherwise ride on every page for this one call
     const { authClient } = await import("@/lib/auth-client");
     await authClient.signOut();
     await forgetSession(queryClient);
@@ -78,8 +75,6 @@ export function UserMenu({ user }: { user: User }) {
 
   return (
     <>
-      {/* the menu opens before Create list can be picked, so an idle preload that hasn't run yet
-          starts here */}
       <Menu
         onOpenChange={(open) => {
           if (!open) return;
@@ -99,9 +94,6 @@ export function UserMenu({ user }: { user: User }) {
           <UserAvatar user={user} className="size-7.5" />
         </MenuTrigger>
         <MenuPopup align="end" className="min-w-56">
-          {/* a real MenuGroup + MenuSeparator rather than a bordered div: the
-              separator carries its own `my-1`, so the first item no longer sits
-              flush against the line */}
           <MenuGroup className="flex items-center gap-2.5 px-2 py-1">
             <UserAvatar user={user} className="size-7.5" />
             <div className="flex min-w-0 flex-col">
@@ -270,10 +262,6 @@ function MyListsSubmenu({
   );
 }
 
-/**
- * What the nav shows instead of the avatar once signed out: the Settings gear
- * (the only way left to the artist scope) and a Sign in link.
- */
 export function SignedOutNav() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const search = useSignInSearch();

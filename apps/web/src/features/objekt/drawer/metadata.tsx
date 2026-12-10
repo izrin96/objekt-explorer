@@ -13,7 +13,6 @@ import { m } from "@/paraglide/messages";
 
 import { isObjektOwned, memberNames } from "../objekt-utils";
 
-/** `mono` is for an identifier read character by character; `tabular` for dates and counts */
 function MetaRow({
   label,
   mono = false,
@@ -37,7 +36,6 @@ function MetaRow({
 
 function MetaLink({ href }: { href: string | null }) {
   if (!href) return <span className="text-muted-foreground">—</span>;
-  // the URL comes from upstream metadata, so only a web link becomes clickable
   if (!/^https?:\/\//i.test(href)) return <span>{href}</span>;
   return (
     <a
@@ -58,7 +56,6 @@ export function MetadataPanel({
   mintedAt,
 }: {
   objekt: ValidObjekt;
-  /** the collection's metadata, which carries the Cosmo URLs the collection list leaves out */
   originals:
     | Pick<
         CollectionMetadataOutput,
@@ -70,14 +67,11 @@ export function MetadataPanel({
 }) {
   const owned = isObjektOwned(objekt);
   const { getArtist } = useCosmoArtist();
-  // not every surface tags its objekts, so derive it here
   const edition = getCollectionEdition(objekt);
   const kind = mediaKind(objekt.frontMedia);
   const frontMedia = originals?.originalFrontMedia ?? objekt.frontMedia;
 
   return (
-    /* `minmax(0,1fr)`: a bare `1fr` is floored at the value's min-content, and
-       an image URL's min-content is the whole URL */
     <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
       <MetaRow label={m.objekt_slug()} mono>
         {objekt.slug}
@@ -113,7 +107,6 @@ export function MetadataPanel({
       </MetaRow>
       <MetaRow label={m.objekt_text_color()} mono>
         <span className="flex items-center gap-1.5">
-          {/* the text swatch sits on the background swatch, so the pairing reads */}
           <span
             className="grid size-4 place-items-center rounded-sm border border-black/10"
             style={{ background: objekt.backgroundColor }}

@@ -17,7 +17,6 @@ import { m } from "@/paraglide/messages";
 import { useOfferActions } from "./actions";
 import { type Leg, canMarkReceived } from "./next-step";
 
-/** Only where `canMarkReceived`: closes the leg for good, so it asks first. */
 export function MarkReceived({
   conversationId,
   leg,
@@ -25,7 +24,6 @@ export function MarkReceived({
 }: {
   conversationId: number;
   leg: Leg;
-  /** the objekt as the dialog names it */
   objekt: string;
 }) {
   const actions = useOfferActions(conversationId, () => "");
@@ -63,7 +61,6 @@ export function MarkReceived({
   );
 }
 
-/** Under the receiver's away note: a profile linked in time counts, or the leg can be closed by hand. */
 export function AwayHint({
   conversationId,
   leg,

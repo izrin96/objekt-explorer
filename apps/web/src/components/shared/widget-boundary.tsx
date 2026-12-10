@@ -8,10 +8,7 @@ import { reportError } from "@/lib/error-tracking";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
-/**
- * Keeps a widget's crash inside the widget, so a chart or a message that throws does
- * not take the route's page down with it. `as="li"` keeps a list's markup valid.
- */
+/** Keeps a widget's crash inside the widget, so the route's page stays up. */
 export function WidgetBoundary({
   children,
   resetKey,
@@ -19,7 +16,6 @@ export function WidgetBoundary({
   className,
 }: {
   children: ReactNode;
-  /** a change clears the error, e.g. the slug the widget shows */
   resetKey?: unknown;
   as?: "div" | "li";
   className?: string;

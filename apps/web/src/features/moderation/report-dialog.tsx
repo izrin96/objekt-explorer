@@ -37,10 +37,6 @@ type ReportValues = {
   alsoBlock: boolean;
 };
 
-/**
- * The report form. Sharing is offered only from a conversation, and is on there by default:
- * it is the only way message text reaches moderators.
- */
 export function ReportDialog({
   open,
   onOpenChange,
@@ -58,9 +54,7 @@ export function ReportDialog({
   name: string;
   fromConversation: boolean;
   defaultReason?: ReportReason;
-  /** what goes along with the report besides the form, e.g. a trade */
   attachment?: string;
-  /** where focus returns on close, when the control that opened the dialog has unmounted */
   finalFocus?: RefObject<HTMLElement | null>;
   pending?: boolean;
   error?: string | null;
@@ -69,7 +63,6 @@ export function ReportDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="max-w-md" finalFocus={finalFocus}>
-        {/* remounted per open, so a closed report never leaves its choices behind */}
         {open ? (
           <ReportForm
             name={name}

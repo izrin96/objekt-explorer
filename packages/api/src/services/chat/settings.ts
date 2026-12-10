@@ -89,20 +89,16 @@ export async function activityBetween(
   };
 }
 
-/** One Show Seen and typing change per account in this many seconds. */
 const ACTIVITY_CHANGE_SECONDS = 10;
 
-/** Saves what the input names. */
 export async function saveSettings(userId: string, input: Partial<MessageSettings>) {
   const set: Partial<MessageSettings> = {};
   if (input.allow !== undefined) set.allow = input.allow;
   if (input.showActivity !== undefined) set.showActivity = input.showActivity;
-  // after every refusal above, so a refused request never uses up the window
   const before = (await showsActivity([userId]))(userId);
   const activityChanged = input.showActivity !== undefined && input.showActivity !== before;
   if (activityChanged) {
     const key = `chat:activity-change:${userId}`;
-    // null when Redis is down: the limit fails open
     const free = await redisFailOpen("activity change", async () => {
       const set = await redis.send("SET", [key, "1", "NX", "EX", String(ACTIVITY_CHANGE_SECONDS)]);
       return set !== null;

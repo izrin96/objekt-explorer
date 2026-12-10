@@ -3,7 +3,6 @@ import { ForgotPasswordForm } from "@/features/auth/forgot-password-form";
 import { SignInForm } from "@/features/auth/sign-in-form";
 import { SignUpForm } from "@/features/auth/sign-up-form";
 
-/** `/login`'s `mode`; absent is sign-in */
 export type AuthMode = "sign-up" | "forgot-password";
 
 export function SignIn({

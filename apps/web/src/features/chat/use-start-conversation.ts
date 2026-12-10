@@ -13,7 +13,6 @@ import { refusalOf, refusalText } from "./format";
 import { fetchNewer, threadOptions } from "./queries";
 import { seedThread } from "./thread-cache";
 
-/** Opens the conversation with the target's account, for a button or a menu item. */
 export function useStartConversation() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -42,11 +41,9 @@ export function useStartConversation() {
             collections: card.collections,
           });
         }
-        // an open thread's cache may hold older pages and live messages; only a new one is seeded
         const { queryKey } = threadOptions(id);
         if (thread && !queryClient.getQueryData(queryKey)) {
           queryClient.setQueryData(queryKey, seedThread(thread));
-          // a message that landed after the server read it has no cache to reach yet
           void fetchNewer(queryClient, id).catch(() => undefined);
         }
         void navigate({

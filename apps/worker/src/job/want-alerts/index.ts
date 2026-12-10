@@ -30,7 +30,6 @@ import { loadProgress } from "./progress";
 import { recordRun } from "./record";
 
 const BATCH_SIZE = 5000;
-// pairs one run takes from new entries and newly discoverable lists; the rest wait a run
 const PAIR_LIMIT = 10_000;
 
 const alertsLog = log("want-alerts");
@@ -56,7 +55,6 @@ export async function sendWantAlerts() {
     return;
   }
 
-  // the first run only marks where to start, so nothing already listed is announced
   if (progress.kind === "first") {
     await recordRun([], [], new Date(nowMs), {
       cursor: maxId,
@@ -80,17 +78,14 @@ export async function sendWantAlerts() {
   const floor = overlapFloor(state.marks, cursor);
 
   const known = new Set(state.discoverable);
-  // the previous run's set, not `updated_at`: that is only touched after the edit commits
   const pending = discoverable.map((list) => list.id).filter((id) => !known.has(id));
   const storedProgress = new Map(state.progress ?? []);
 
-  // late commits under the cursor are re-read whole; that window is minutes of entries
   const overlap = await fetchPairs(sql`e.id > ${floor} AND e.id <= ${cursor}`, "entry", null);
 
   const fresh = await takeWhole(sql`e.id > ${cursor} AND e.id <= ${batchEnd}`, "entry", PAIR_LIMIT);
   const nextCursor = fresh.complete ? batchEnd : (fresh.taken.at(-1)?.entryId ?? cursor);
 
-  // entries above the floor reach the cursor's reads; a new list's older ones come only here
   const afterProgress = storedProgress.size
     ? sql`AND e.id > coalesce((
         SELECT n.after FROM unnest(
@@ -108,7 +103,6 @@ export async function sendWantAlerts() {
         );
   const resume = listProgress(pending, storedProgress, newLists.taken, newLists.complete);
 
-  // entries not owned or not mutual yet, read again until their 24 hours are up
   const recheckIds = unique(
     [...(state.recheck ?? []), ...(state.mutualRecheck ?? [])].map(([id]) => id),
   );
@@ -163,7 +157,6 @@ export async function sendWantAlerts() {
     first: false,
   });
 
-  // the hider's cached matches were built without the post
   await bumpTradeVersion(redis, unique(returning.unhides.map((unhide) => unhide.userId)));
   await publishUsers(notified, { type: "notifications_changed" });
 
@@ -175,7 +168,6 @@ export async function sendWantAlerts() {
   alertsBeat.count("rechecked", recheckIds.length);
   alertsBeat.count("mutual checks", asks.length);
   alertsBeat.max("most behind", maxId - nextCursor);
-  // a run that sent and unhid nothing is counted in the hourly line only
   if (alerts.length > 0 || returning.unhides.length > 0) {
     alertsLog.info(
       `${pairs.length} pairs, ${alerts.length} alerts, ${notified.length} users notified, ${returning.unhides.length} hidden posts brought back; cursor ${cursor} → ${nextCursor}; behind ${maxId - nextCursor}; since last run ${sinceLast} min; ${unfinished.size} lists to resume`,
@@ -186,10 +178,6 @@ export async function sendWantAlerts() {
 
 const MUTUAL_CONCURRENCY = 4;
 
-/**
- * For you's Mutual, read live once per Can swap recipient and alert list, as `mutualKey`s. A
- * failed read counts as not mutual, so its entries wait in the recheck list for the next run.
- */
 async function mutualPairs(asks: MutualQuestion[]) {
   const mutual = new Set<string>();
   let failed = 0;

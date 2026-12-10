@@ -29,7 +29,6 @@ function VerifyEmailNotice({ email }: { email: string }) {
         email,
         callbackURL: "/auth/verified",
       });
-      // verified from the link in another tab: the cached user here is stale
       if (result.error?.code === "EMAIL_ALREADY_VERIFIED") return "verified" as const;
       if (result.error) throw new Error(result.error.message);
       return "sent" as const;
@@ -89,7 +88,6 @@ export function EmailSection({ email, verified }: { email: string; verified: boo
 
   return (
     <>
-      {/* a Discord sign-up without an email has a placeholder address no link can reach */}
       {!verified && hasDeliverableEmail(email) ? <VerifyEmailNotice email={email} /> : null}
       <Form
         errors={errors}

@@ -69,7 +69,6 @@ function ViewProfile({ trade, className }: { trade: Trade; className?: string })
   );
 }
 
-/** Verified, unfinished and positive as three figures; unfinished in amber once above zero. */
 function Figures({ reputation }: { reputation: Reputation }) {
   const locale = getLocale();
   const figures = [
@@ -108,7 +107,6 @@ function Figures({ reputation }: { reputation: Reputation }) {
   );
 }
 
-/** The side panel's first card: who the trade is with, their record, and the ways to reach them. */
 export function TradePartnerCard({ trade, primary, ...handlers }: Props) {
   const titleId = useId();
   const { reputation, user } = trade.partner;
@@ -158,7 +156,6 @@ export function TradePartnerCard({ trade, primary, ...handlers }: Props) {
   );
 }
 
-/** The phone's row: avatar, name, the record on one line, and View profile; the bar holds the rest. */
 export function TradePartnerRow({ trade }: { trade: Trade }) {
   const { reputation, user } = trade.partner;
   return (

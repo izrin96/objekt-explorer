@@ -30,16 +30,11 @@ export function ItemTime({ createdAt, now }: { createdAt: string; now: number })
       title={formatTimestamp(new Date(createdAt))}
       className="text-muted-foreground shrink-0 pt-0.5 text-xs whitespace-nowrap tabular-nums"
     >
-      {/* narrow ("2w ago"), so the time column leaves the headline room; the title has the instant */}
       {relativeTime(new Date(createdAt).getTime(), now, "year", "narrow")}
     </time>
   );
 }
 
-/**
- * `text` was written with `PARTNER_TOKEN` for the partner, so the name is bold wherever the
- * language puts it; a headline without the token never named them.
- */
 export function Headline({
   text,
   partner,
@@ -118,7 +113,6 @@ export function RefChip({ children }: { children: ReactNode }) {
   );
 }
 
-/** Text inside the row's link, never a control of its own: it leads where the row does. */
 export function ActionLabel({ action, primary }: { action: RowAction; primary: boolean }) {
   return (
     <span

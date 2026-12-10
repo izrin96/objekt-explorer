@@ -17,7 +17,6 @@ export function useCompareSearch(): CompareSearch {
   });
 }
 
-/** `null` drops all three at once, which is what the banner's Cancel does. */
 export function useSetCompare(): (next: ActiveCompare | null) => void {
   const navigate = useNavigate();
 
@@ -51,7 +50,6 @@ export function useCompareQuery(sourceId: string, compare: ActiveCompare | null)
                 ? { targetType: "profile", targetProfile: compare.cmp_to }
                 : { targetType: "list", targetListId: compare.cmp_to }),
             },
-      // search and the edition facet read fields the endpoint does not carry
       select: (data) => ({ objekts: data.objekts.map(mapObjektWithTag) }),
       staleTime: 0,
       retry: false,

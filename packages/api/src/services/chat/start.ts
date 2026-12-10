@@ -17,7 +17,6 @@ import { refuseChat } from "./refuse";
 import { chatSafety } from "./safety";
 import { fetchPref } from "./settings";
 
-/** The account behind a Message target. */
 async function resolveTarget(target: ChatTarget): Promise<{ recipientId: string }> {
   switch (target.kind) {
     case "list": {
@@ -66,7 +65,6 @@ export type StartContext = {
   now: Date;
 };
 
-/** What a start reads before its transaction. */
 export async function prepareStart(
   senderId: string,
   senderCreatedAt: Date,
@@ -77,7 +75,6 @@ export async function prepareStart(
   return prepareFirst(senderId, senderCreatedAt, recipientId, now);
 }
 
-/** The same reads for a conversation that already exists, ahead of its first message. */
 export async function prepareFirst(
   senderId: string,
   senderCreatedAt: Date,
@@ -100,7 +97,6 @@ export async function prepareFirst(
   };
 }
 
-/** Refuses what `startVerdict` refuses; `existing` is a conversation that holds a message. */
 function refuseStart(ctx: StartContext, existing: boolean) {
   const verdict = startVerdict(startFactsOf(ctx, existing));
   if (!verdict.ok) refuseChat(verdict.reason, verdict.retryAt);
@@ -172,7 +168,6 @@ export async function ensureConversation(
     ]);
     return { id: row.id, created: true };
   }
-  // the other side started it at the same moment
   const [raced] = await tx
     .select({ id: conversation.id })
     .from(conversation)

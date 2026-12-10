@@ -188,7 +188,6 @@ describe("matchesThrough", () => {
 });
 
 describe("fillMatches", () => {
-  // the sender's posts: P1 (have 1, want 2) and P2 "extras" (have 3, want "binary hunt" 4)
   const mine = { 1: 1, 2: 1, 3: 3, 4: 3 };
   const swap = (slug: string, my: number[], partner: number[], swapMy = my) => ({
     slug,
@@ -207,7 +206,6 @@ describe("fillMatches", () => {
     swapPartnerListIds: [],
   });
   type M = ReturnType<typeof swap>;
-  // each list's one post key is a row named by its lead, as before rows
   const asRows = (keys: Record<number, number>): PostOf =>
     Object.fromEntries(Object.entries(keys).map(([id, key]) => [id, [key]]));
   const person = (
@@ -232,8 +230,6 @@ describe("fillMatches", () => {
     wantIds: new Set(wantIds),
   });
 
-  // jun.p's post (have 10, want 11): Hyerin for P2, 3 DCOs P1's rule wants, and wants Yooyeon
-  // (P1 also holds Yooyeon, but as a sale-only entry, so it swaps through P2 alone)
   const junP = person(
     [
       swap("302z", [4], [10]),
@@ -254,7 +250,6 @@ describe("fillMatches", () => {
   });
 
   test("both ways across posts: the bigger side only", () => {
-    // mina.k: 2 DCOs on her have 20 for P1's rule; her want 21 takes Yooyeon from P2
     const mina = person(
       [swap("dco1", [2], [20]), swap("dco2", [2], [20])],
       [swap("205z", [3], [21])],
@@ -284,8 +279,6 @@ describe("fillMatches", () => {
     expect(give).toEqual([]);
   });
 
-  // rin.trades: "doubles" (have 30) + "wants" (31) swap 3 with "extras"; "spares" (sale 32, open
-  // to swaps, unpaired) has 2 the sender wants; "wants" also takes one from P1
   const rin = person(
     [
       swap("a", [4], [30]),
@@ -306,7 +299,6 @@ describe("fillMatches", () => {
   });
 
   test("from the row: the pair only, each match cut to the person's lists in it", () => {
-    // "a" sits on "doubles" and "spares"; "w" swaps only through P1, "s1" only through "spares"
     const both = person(
       [swap("a", [4], [30, 32]), swap("s1", [4], [32])],
       [swap("x", [3], [31]), swap("w", [1], [31])],
@@ -325,7 +317,6 @@ describe("fillMatches", () => {
   });
 
   test("a WTB post: You give only", () => {
-    // jun.k: "extras" (have 50, want 51) swaps 1 with P2; "hunting" (want 40) wants 2 of the sender's
     const junK = person(
       [swap("p", [4], [50])],
       [swap("q", [3], [51]), swap("h1", [1], [40]), swap("h2", [1], [40])],
@@ -521,7 +512,6 @@ describe("fillMatches over rows", () => {
   });
 
   test("a have list in two of their posts: only the best row's lists", () => {
-    // their have list 10 leads row 100 (want 11) and row 101 (want 12); 12 takes two from me
     const matched = {
       theyHaveIWant: [swap("a", [4], [10]), swap("b", [4], [10])],
       iHaveTheyWant: [swap("x", [3], [11]), swap("y", [3], [12]), swap("z", [3], [12])],
@@ -536,7 +526,6 @@ describe("fillMatches over rows", () => {
     const { get, give } = fillMatches(matched, counts.swapPair);
     expect(counts.swap).toBe(2);
     expect(get.map((match) => match.partnerListIds)).toEqual([[10], [10]]);
-    // row 101's want list only: 11 is in the other post
     expect(give.map((match) => [match.slug, match.partnerListIds])).toEqual([
       ["y", [12]],
       ["z", [12]],
@@ -544,7 +533,6 @@ describe("fillMatches over rows", () => {
   });
 
   test("opened from the pair's post, named by its lead list while swapPair names its row", () => {
-    // row 101 is led by have list 10; the post names lists, so it is found by the lead
     const matched = {
       theyHaveIWant: [swap("a", [4], [10]), swap("b", [4], [10])],
       iHaveTheyWant: [swap("y", [3], [12]), swap("z", [3], [12])],
@@ -558,7 +546,6 @@ describe("fillMatches over rows", () => {
     expect(counts.swapPair?.theirPostId).toBe(101);
     const pairPost = { offerIds: new Set([10]), wantIds: new Set([12]) };
     const { get, give } = fillMatches(matched, counts.swapPair, pairPost);
-    // the pair's matches both ways, not the bigger side alone
     expect(get.map((match) => match.slug)).toEqual(["a", "b"]);
     expect(give.map((match) => match.slug)).toEqual(["y", "z"]);
   });

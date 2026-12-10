@@ -1,13 +1,7 @@
 import type { BrowseMatchMode, PeopleCursor, PostType } from "../schemas/trade";
 
-/** stage-2 reads one request of `trade.people` may make past its first */
 export const EXTRA_PEOPLE_READS = 3;
 
-/**
- * The stage-2 reads a request has left, so a run of people whose posts all emptied (sold out)
- * cannot turn one page into an unbounded string of recounts. The first read always runs, so a
- * page can still say where it stopped; each later read spends one.
- */
 export function readBudget(extra: number) {
   let left = extra;
   return {
@@ -23,9 +17,7 @@ export function readBudget(extra: number) {
 export type ReadBudget = ReturnType<typeof readBudget>;
 
 /**
- * One phase's stage-2 reads: `fetch` the next rows for the room left, `load` the people whose
- * posts survive, until `need` are kept, the rows run out or the budget does. `examined` is the
- * last row read, kept or emptied, so the next page starts past a run of sold-out people;
+ * `examined` is the last row read, kept or emptied, so the next page starts past a run of sold-out people;
  * `dry` only when the rows ran out, never because the budget did.
  */
 export async function readBatches<R, K>({
@@ -53,21 +45,14 @@ export async function readBatches<R, K>({
   return { taken, examined, dry: exhausted };
 }
 
-/** people a stored people order holds at most; past it the tail goes on by keyset */
 export const ORDER_LIMIT = 2000;
 
-/** Where a person sits in a people order: Mutual, One way, or (none) the tail or Browse. */
 export type OrderSection = "mutual" | "oneWay";
 
-/** One person in a people order. */
 export type OrderEntry = { id: string; section?: OrderSection };
 
 type PeopleKeyset = Pick<PeopleCursor, "bumpedAt" | "userId">;
 
-/**
- * The order `trade.people` pages through for one opened feed. `more` is there when the tail was
- * capped: it goes on by the bump keyset from `after`, or from the top of the tail without one.
- */
 export type PeopleOrder = { people: OrderEntry[]; more?: { after?: PeopleKeyset } };
 
 /**
@@ -92,16 +77,10 @@ export function buildPeopleOrder(
   return { people, capped: false };
 }
 
-/** The next `limit` people of an order from position `at`. */
 export function nextSlice(people: readonly OrderEntry[], at: number, limit: number) {
   return people.slice(at, at + limit);
 }
 
-/**
- * Where a cursor goes on in an order it was not read from (expired, or another filter): after
- * its person when they are in it, else at its position. A position past a capped order's end is
- * kept, so `orderReader` goes on from the cursor's own keyset instead of the order's end.
- */
 export function resumeAt(
   people: readonly OrderEntry[],
   cursor: Pick<PeopleCursor, "userId" | "at">,
@@ -111,15 +90,9 @@ export function resumeAt(
   return cursor.at;
 }
 
-/** A place a page of people reads: an order entry, or a person past a capped order. */
 export type OrderRow = OrderEntry & { bumpedAt?: string };
 
-/**
- * Reads an order from position `start` for `readBatches`: its entries, then, past a capped
- * order, people by the bump keyset through `fetchMore`. That goes on from `more.after` at the
- * order's end, or from `cursor` once an earlier page has read past it. `position` counts every
- * person read, so it is the next page's `at`.
- */
+/** `position` counts every person read, so it is the next page's `at`. */
 export function orderReader(
   order: PeopleOrder,
   start: number,
@@ -149,10 +122,7 @@ export function orderReader(
   };
 }
 
-/**
- * What a stored order was built for, so a cursor replayed with other filters, Compare with list
- * or lead gets a new one. The same filters give the same fingerprint in any key or value order.
- */
+/** The same filters give the same fingerprint in any key or value order. */
 export function ordersFingerprint(filters: {
   facets: Record<string, readonly string[]>;
   type: PostType;

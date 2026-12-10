@@ -22,7 +22,6 @@ export type VerificationData = {
 const TTL_SECONDS = 120;
 const keyOf = (userId: string, address: string) => `cosmo-verify:${userId}:${address}`;
 
-/** False when Redis is unreachable. */
 async function storeVerification(userId: string, data: VerificationData) {
   const stored = await redisFailOpen("cosmo verify", () =>
     redis.set(keyOf(userId, data.address), JSON.stringify(data), "EX", TTL_SECONDS),
@@ -30,7 +29,6 @@ async function storeVerification(userId: string, data: VerificationData) {
   return stored !== null;
 }
 
-/** The stored code, or why there is none: an unreachable Redis is told apart from an expired code. */
 async function readVerification(
   userId: string,
   address: string,
@@ -42,7 +40,6 @@ async function readVerification(
   return read.raw ? (JSON.parse(read.raw) as VerificationData) : "expired";
 }
 
-/** The code expires on its own within two minutes, so a failed delete changes nothing. */
 async function clearVerification(userId: string, address: string) {
   await redisFailOpen("cosmo verify", () => redis.del(keyOf(userId, address)));
 }

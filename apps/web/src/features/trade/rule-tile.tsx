@@ -15,10 +15,6 @@ import { SlugTile } from "./thumb-grid";
 
 type RuleTileData = PostSideData["rules"][number];
 
-/**
- * A want side's rules, one tile each: RULE, the rule's name and who it takes, and for a signed-in
- * viewer how many of its objekts they have, ringed when any. Activating a tile lists those.
- */
 export function RuleTiles({
   tiles,
   collections,
@@ -28,7 +24,6 @@ export function RuleTiles({
   tiles: readonly RuleTileData[];
   collections: Readonly<Record<string, ValidObjekt | undefined>>;
   onOpen: (objekt: ValidObjekt) => void;
-  /** the viewer's own post: the ratio reads "You'd give" */
   owner?: boolean;
 }) {
   return (

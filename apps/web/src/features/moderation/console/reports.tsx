@@ -44,7 +44,6 @@ export function Reports({
 }) {
   const open = reports.filter((report) => report.status === "open");
   const resolved = reports.filter((report) => report.status !== "open");
-  // a link to a resolved report opens on its tab
   const [tab, setTab] = useState<"open" | "resolved">(() =>
     resolved.some((report) => report.id === selectedReport) ? "resolved" : "open",
   );
@@ -156,7 +155,6 @@ function ReportCard({
 
 type Entry = NonNullable<Account["reports"][number]["excerpt"]>[number];
 
-/** The only message text moderators ever see: the copy a reporter chose to share. */
 function Excerpt({
   entries,
   open,
@@ -265,7 +263,6 @@ const OFFER_STATUS_LABEL: Record<ExcerptOffer["status"], () => string> = {
   cancelled: m.offer_status_cancelled,
 };
 
-/** The offer as it stood when the report was filed, told from the reported account's side. */
 function ExcerptOfferView({
   offer,
   collections,

@@ -22,10 +22,6 @@ function ColourLine({ label, color }: { label: string; color: string }) {
   );
 }
 
-/**
- * Differs from Cosmo: one entry per group of one collection number sharing the staff colour and
- * Cosmo's colour, with Pin (keep the staff colour) and Reset (take Cosmo's) for every member.
- */
 export function DiffersList({
   overrides,
   busy,

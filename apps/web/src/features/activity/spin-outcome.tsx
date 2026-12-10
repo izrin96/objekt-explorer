@@ -8,7 +8,6 @@ import { m } from "@/paraglide/messages";
 
 import type { SpinRow } from "./spin-rows";
 
-/** A spin row's objekt cell: the spun objekt, then what came back. */
 export function SpinOutcome({
   objekt,
   spin,
@@ -18,13 +17,11 @@ export function SpinOutcome({
   spin: SpinRow<OwnedObjekt>["spin"];
   onOpen: (objekt: ValidObjekt) => void;
 }) {
-  // a reward the server paired but could not read: say nothing rather than "Spinning…"
   if (spin?.outcome === "reward" && !spin.reward)
     return <ObjektNameButton objekt={objekt} onOpen={onOpen} />;
 
   return (
     <span className="flex min-w-0 items-center gap-2 self-stretch">
-      {/* the spun objekt gives way first, so the reward stays readable */}
       <span className="flex min-w-0 shrink-2 self-stretch">
         <ObjektNameButton objekt={objekt} onOpen={onOpen} />
       </span>

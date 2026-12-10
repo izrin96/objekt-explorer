@@ -15,7 +15,6 @@ const TIMEOUT_MS = 1500;
 
 let warned = false;
 
-// read from the environment at call time: the worker imports this and has no `serverEnv`
 function target() {
   const url = process.env.CENTRIFUGO_URL;
   const key = process.env.CENTRIFUGO_API_KEY;
@@ -29,7 +28,6 @@ function target() {
   return null;
 }
 
-/** One attempt; true when it is worth repeating (a thrown error, a timeout or a 5xx). */
 async function attempt(api: { url: string; key: string }, { path, body }: ApiRequest) {
   try {
     const response = await fetch(`${api.url}${path}`, {
@@ -54,11 +52,6 @@ async function attempt(api: { url: string; key: string }, { path, body }: ApiReq
   }
 }
 
-/**
- * Retried once on a network error, a timeout or a 5xx, with the same body, so the publication
- * keys make a repeat harmless. Failures are then logged and dropped: a lost event is recovered by
- * the tab's next refetch, and a publish must never fail a write that already committed.
- */
 async function call(request: ApiRequest) {
   const api = target();
   if (!api) return;

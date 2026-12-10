@@ -24,7 +24,6 @@ import { m } from "@/paraglide/messages";
 import { postInput } from "./composer-choice";
 import { usePlanLists } from "./post-plan";
 
-/** Copies a person page, `/trade/@<handle>`, or with `slug` one of their post pages. */
 export function useCopyTradeLink() {
   const router = useRouter();
 
@@ -45,7 +44,6 @@ function useTradeInvalidation() {
 
 type PeoplePage = Outputs["trade"]["people"];
 
-/** The page minus one person's row, keeping every other field it carries. */
 function without(page: PeoplePage, userId: string): PeoplePage {
   return { ...page, people: page.people.filter((person) => person.userId !== userId) };
 }
@@ -63,12 +61,9 @@ function useHidePartner() {
           data ? { ...data, pages: data.pages.map((page) => without(page, userId)) } : data,
         );
       },
-      // the row is already gone: the feed refetches on its next mount, not now, since a refetch
-      // replays every loaded page against the feed's rate limit
       onSuccess: async () => {
         const people = orpc.trade.people.key();
         await queryClient.invalidateQueries({ queryKey: people, refetchType: "none" });
-        // a feed still on its first load had that load cancelled above, and nothing else restarts it
         await queryClient.refetchQueries({
           queryKey: people,
           type: "active",
@@ -80,7 +75,6 @@ function useHidePartner() {
         });
       },
       onError: () => {
-        // puts the row back
         void invalidate();
         toastManager.add({ type: "error", title: m.trade_hide_error() });
       },
@@ -88,7 +82,6 @@ function useHidePartner() {
   );
 }
 
-/** Hide with a toast offering Undo, as every Hide in the app does. */
 export function useHideWithUndo() {
   const hide = useHidePartner();
   const unhide = useUnhidePartner();
@@ -103,7 +96,6 @@ export function useHideWithUndo() {
         );
         onHidden?.();
       },
-      // the mutation's own onError shows the toast
       () => {},
     );
 }
@@ -121,13 +113,11 @@ export function useUnhidePartner() {
   );
 }
 
-/** A `trade.people` read of one person's row: the person and post pages, which keep hidden posts. */
 function readsOnePerson(query: Query) {
   const [, options] = query.queryKey as [unknown, { input?: { person?: string } } | undefined];
   return Boolean(options?.input?.person);
 }
 
-/** The page minus one post, and minus its person's row once that row holds no other post. */
 function withoutPost(page: PeoplePage, postId: number): PeoplePage {
   return {
     ...page,
@@ -149,7 +139,6 @@ function markHidden(page: PeoplePage, postId: number, hidden: boolean): PeoplePa
   };
 }
 
-/** Feeds drop a hidden post; the person and post pages keep it and offer Unhide post. */
 async function showHidden(queryClient: QueryClient, postId: number, hidden: boolean) {
   const key = orpc.trade.people.key();
   await queryClient.cancelQueries({ queryKey: key });
@@ -175,7 +164,6 @@ function useHidePost() {
     orpc.trade.hidePost.mutationOptions({
       onMutate: ({ postId }) =>
         postId === undefined ? undefined : showHidden(queryClient, postId, true),
-      // as Hide person: the post is already gone, so the feed refetches on its next mount
       onSuccess: async () => {
         const people = orpc.trade.people.key();
         await queryClient.invalidateQueries({ queryKey: people, refetchType: "none" });
@@ -190,7 +178,6 @@ function useHidePost() {
         });
       },
       onError: () => {
-        // puts the post back
         void invalidate();
         toastManager.add({ type: "error", title: m.trade_post_hide_error() });
       },
@@ -198,10 +185,8 @@ function useHidePost() {
   );
 }
 
-/** A post as Hide post and Unhide name it: its id. */
 export type HidePostRef = { postId: number };
 
-/** Hide post with a toast offering Undo. */
 export function useHidePostWithUndo() {
   const hide = useHidePost();
   const unhide = useUnhidePost();
@@ -215,7 +200,6 @@ export function useHidePostWithUndo() {
           { label: m.common_actions_undo(), onClick: () => unhide.mutate(post) },
         );
       },
-      // the mutation's own onError shows the toast
       () => {},
     );
 }
@@ -266,10 +250,6 @@ function usePostInvalidation() {
     ]);
 }
 
-/**
- * Makes the post-only list behind a composer side. `onSuccess` waits for the viewer's lists to
- * refetch, so the caller sets the new slug on a page that already knows the list.
- */
 export function useStartSide() {
   const invalidate = usePostInvalidation();
 
@@ -287,7 +267,6 @@ export function useStartSide() {
   );
 }
 
-/** Adds a list's objekts and rules to a composer side's list, and says how many went over. */
 export function useCopyInto() {
   const queryClient = useQueryClient();
 
@@ -325,10 +304,6 @@ export function useCopyInto() {
   );
 }
 
-/**
- * Deletes the post-only list of a side the composer dropped, with no toast: the person never saw
- * the list. A failure says so, since the list would stay behind as a draft.
- */
 export function useDropSide() {
   const invalidate = usePostInvalidation();
 
@@ -346,7 +321,6 @@ export function useDropSide() {
   );
 }
 
-/** Deletes a post made without lists, or a draft, with its lists. */
 export function useDeletePost() {
   const invalidate = usePostInvalidation();
 
@@ -365,7 +339,6 @@ export function useDeletePost() {
   );
 }
 
-/** Saves a post from the composer; its lists, their link and Open to change together. */
 export function useSavePost() {
   const invalidate = usePostInvalidation();
 
@@ -388,7 +361,6 @@ export function useSavePost() {
   );
 }
 
-/** Takes a post off Trade; Undo on its toast posts the same lists again, with the same choice. */
 export function useTakeDownPost() {
   const invalidate = usePostInvalidation();
   const lists = usePlanLists();
@@ -403,7 +375,6 @@ export function useTakeDownPost() {
   return {
     isPending: takeDown.isPending,
     // not `mutate`'s callbacks: the row that calls this leaves Your posts, and an unmounted observer skips them
-    /** Resolves whether the post came off, so a caller can move on. */
     takeDown: (slug: string) => {
       const start = startForPost(lists, slug);
       return takeDown.mutateAsync({ slug }).then(
@@ -418,13 +389,11 @@ export function useTakeDownPost() {
             { type: "success", title },
             {
               label: m.common_actions_undo(),
-              // the post as it was, Sell's swaps included
               onClick: () => save.mutate(postInput({ ...start, kind }, null)),
             },
           );
           return true;
         },
-        // the mutation's own onError shows the toast
         () => false,
       );
     },

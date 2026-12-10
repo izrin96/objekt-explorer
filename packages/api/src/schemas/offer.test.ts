@@ -13,7 +13,6 @@ import {
 } from "./offer";
 
 const item = (side: "give" | "get", collectionSlug: string) => ({ side, collectionSlug });
-// the creator gives seoyeon and gets jiwoo and kaede
 const items = [item("give", "seoyeon"), item("get", "jiwoo"), item("get", "kaede")];
 
 describe("noteObjekts", () => {
@@ -69,7 +68,6 @@ describe("notification payloads", () => {
 });
 
 describe("tradeViewSchema", () => {
-  // the partner is left out: its shape is chat's, unchanged here
   const view = tradeViewSchema.omit({ partner: true });
   const before = {
     id: 516,

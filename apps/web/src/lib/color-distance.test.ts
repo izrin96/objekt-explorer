@@ -29,7 +29,6 @@ describe("parseLab", () => {
 });
 
 describe("deltaE2000", () => {
-  // what chroma-js 3.2's deltaE gave for these pairs, which the colour filter used before
   test.each([
     ["#ff0000", "#00ff00", 86.6083],
     ["#345570", "#3a5a78", 2.2355],

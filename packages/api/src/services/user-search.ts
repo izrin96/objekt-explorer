@@ -11,10 +11,8 @@ import { getAccessToken } from "./token";
 const emptyResult: CosmoSearchResult = { hasNext: false, nextStartAfter: null, results: [] };
 
 const RESULT_TTL_SECONDS = 60;
-// every search spends the one shared Cosmo token, so all callers together get this many a minute
 const COSMO_SEARCHES_PER_MINUTE = 300;
 
-/** Per IP: a minute's budget, and a burst cap so it can't be spent in one go. */
 async function isUserSearchLimited(headers: Headers): Promise<boolean> {
   const [minute, burst] = await Promise.all([
     ipRateLimited("user-search", headers, 20, 60),
@@ -23,7 +21,6 @@ async function isUserSearchLimited(headers: Headers): Promise<boolean> {
   return minute || burst;
 }
 
-// thrown, not returned, so getCache keeps nothing for the query
 const OVER_GLOBAL_LIMIT = new Error("Cosmo user search over its global limit");
 
 async function searchCosmo(query: string): Promise<CosmoSearchResult> {
@@ -58,11 +55,8 @@ async function searchCosmo(query: string): Promise<CosmoSearchResult> {
 export async function searchUsers(query: string, headers: Headers): Promise<CosmoSearchResult> {
   if (query.length < 1) return emptyResult;
 
-  // checked before getCache: concurrent misses share one load, which would hand every caller
-  // the first caller's verdict
   if (!(await isUserSearchLimited(headers))) {
     try {
-      // its own prefix: under `user-search:` a query like "rl:global" would land on a rate-limit key
       return await getCache(`user-search-result:${query.toLowerCase()}`, RESULT_TTL_SECONDS, () =>
         searchCosmo(query),
       );
@@ -71,7 +65,6 @@ export async function searchUsers(query: string, headers: Headers): Promise<Cosm
     }
   }
 
-  // cached too, so a caller past every limit costs a Redis read, not a query
   return getCache(`user-search-fallback:${query.toLowerCase()}`, RESULT_TTL_SECONDS, () =>
     searchStoredUsers(query),
   );
@@ -94,8 +87,6 @@ async function searchStoredUsers(query: string): Promise<CosmoSearchResult> {
   return {
     hasNext: false,
     nextStartAfter: null,
-    // `id` is the Cosmo ID, which a user cached from a profile visit
-    // never had: 0 there, so the link flow can leave them out
     results: users.map((a) => ({
       id: a.cosmoId ?? 0,
       nickname: a.nickname!,

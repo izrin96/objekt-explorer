@@ -61,7 +61,6 @@ import { remindStalls } from "./trade-reminders";
 
 const DEBOUNCE_MS = 5000;
 
-/** What the `transfers` subscription listens for; refreshed at the end of every run. */
 const watch = {
   objekts: new Set<string>(),
   collections: new Map<string, Set<string>>(),
@@ -128,8 +127,6 @@ async function verifyRun(trigger: Trigger) {
       matchOpenLegs(legs, seen?.seenUntil ?? null),
       readTransferable(legs.flatMap((leg) => (leg.objekt_id ? [leg.objekt_id] : []))),
     ]);
-    // read again after the indexer reads above: an entry lands in the same commit as the re-mint
-    // that moves its objekts, so one the first read missed is seen here before anything is judged
     for (const id of heldTrades(await readPendingAddresses(), openLegs)) held.add(id);
     const transferable = (leg: LegRow) =>
       leg.objekt_id === null
@@ -165,7 +162,6 @@ async function verifyRun(trigger: Trigger) {
   publishes.push(...expired);
   publishes.push(...(await remindStalls(seenUntil, skips)));
   skips.report();
-  // before publishing, so a page that refetches on the event reads this run's time
   await redis.set(VERIFIER_LAST_KEY, new Date().toISOString());
   await publishAll(publishes);
 
@@ -191,7 +187,6 @@ async function verifyRun(trigger: Trigger) {
       Math.round((started - new Date(seen.seenUntil).getTime()) / 1000),
     );
   }
-  // a run that changed nothing is counted in the hourly line only
   if (publishes.length > 0) {
     verifierLog.info(
       `${trigger}: ${legs.length} open legs; ${touched.verified} verified, ${touched.wrongCopies} wrong copies, ${touched.stuck} stuck across ${touched.trades} trades, ${touched.ended} ended; ${upkeep.expired} offers expired, ${upkeep.moved} cancelled, ${upkeep.sentChanged} with sent marks changed; ${expired.length} trades expired; ${ms}ms`,
@@ -200,7 +195,6 @@ async function verifyRun(trigger: Trigger) {
   verifierBeat.flush();
 }
 
-/** One transaction per trade, under its row lock, so a cancel and a verification never cross. */
 async function settleTrade(
   tradeId: number,
   legs: LegRow[],
@@ -267,7 +261,6 @@ async function settleTrade(
           return true;
         })
         .catch((error: unknown) => {
-          // another leg took this transfer first; this one waits for its own
           if (isUniqueViolation(error)) return false;
           throw error;
         });
@@ -287,7 +280,6 @@ async function settleTrade(
       userA: first.user_a,
       userB: first.user_b,
     };
-    // recorded before the outcome, so a leg breaking in this run sees the copy as held
     const added = await recordWrongCopies(tx, misses, openIds);
     const progress = { verified: alreadyVerified + verified, total: state.length };
     const deadline = noteDeadline(
@@ -299,10 +291,8 @@ async function settleTrade(
       wrongCopyNotes(settled, added, askedOf, serialOf, deadline, progress, name),
     );
 
-    // a leg broken with a pending copy sent before the break accepts that copy instead
     const rescued = await rescueBroken(tx, settled, applied, askedOf, progress, name);
     verified += rescued.accepted.length;
-    // a break that still ends the trade accepts the other legs' pending copies, as expiry does
     const onBreak = await acceptOnBreak(
       tx,
       settled,
@@ -331,7 +321,6 @@ async function settleTrade(
       name,
     );
 
-    // counts the legs the rescue accepted, which `progress` was taken before
     const settledProgress = { verified: alreadyVerified + verified, total: state.length };
     const stuck = ended
       ? { notified: [], marked: 0, cleared: 0 }
@@ -378,10 +367,6 @@ async function settleTrade(
   });
 }
 
-/**
- * Under the trade's row lock, after `recordWrongCopies`: each broken leg holding a pending copy
- * sent before the break accepts its earliest one, replacing its entry in `applied`.
- */
 async function rescueBroken(
   tx: Tx,
   settled: SettledTrade,
@@ -407,7 +392,6 @@ async function rescueBroken(
   return rescued;
 }
 
-/** Under the trade's row lock, after `rescueBroken`: see `breakAcceptLegs`. */
 async function acceptOnBreak(
   tx: Tx,
   settled: SettledTrade,
@@ -431,11 +415,6 @@ async function acceptOnBreak(
   return accepted;
 }
 
-/**
- * Under the trade's row lock, on a trade still in progress: marks the waiting legs whose objekt
- * the indexer now reads as non-transferable and tells both parties once, and frees the ones it
- * reads as transferable again.
- */
 async function recordStuck(
   tx: Tx,
   settled: SettledTrade,
@@ -480,11 +459,6 @@ async function recordStuck(
   return { notified, marked: marked.length, cleared: toClear.length };
 }
 
-/**
- * Under the trade's row lock, after `recordStuck`: records when each waiting leg's objekt left
- * the giver, telling both parties once per move with when the leg breaks, and clears it silently
- * once the objekt is back.
- */
 async function recordAway(
   tx: Tx,
   settled: SettledTrade,
@@ -510,7 +484,6 @@ async function recordAway(
   return { notified, marked: toMark.length, cleared: toClear.length };
 }
 
-/** Drops the wrong copies already recorded against their leg, so their trade isn't settled again. */
 async function unrecorded(misses: NearMiss[]) {
   if (misses.length === 0) return misses;
   const rows = await db
@@ -524,10 +497,6 @@ async function unrecorded(misses: NearMiss[]) {
   return unrecordedMisses(misses, rows);
 }
 
-/**
- * Under the trade's row lock: the copies for its open legs, less any whose transfer verified a
- * leg since the match read it. A copy already recorded is skipped, so each is noted once.
- */
 async function recordWrongCopies(tx: Tx, misses: NearMiss[], openIds: ReadonlySet<number>) {
   const waiting = openMisses(misses, openIds);
   if (waiting.length === 0) return [];
@@ -572,7 +541,6 @@ async function refreshWatch(legs: LegRow[], offerObjekts: string[]) {
     );
   const stillOpen = new Set(open.map((row) => row.id));
   const openLegs = legs.filter((leg) => stillOpen.has(leg.id));
-  // every leg's collection: any-copy legs take a copy, and specific legs spot a wrong one
   const slugs = unique(openLegs.map((leg) => leg.collection_slug));
   const uuids =
     slugs.length === 0
@@ -612,7 +580,6 @@ export async function watchVerifierTriggers(onError: (error: unknown) => void) {
       runTradeVerifier("transfers").catch(onError);
     }, DEBOUNCE_MS);
   });
-  // an accepted trade's legs join the watch now, not at the next scheduled run
   await subscriber.subscribe(VERIFIER_NUDGE_CHANNEL, () => {
     runTradeVerifier("accept").catch(onError);
   });

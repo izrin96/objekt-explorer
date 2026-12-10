@@ -1,7 +1,3 @@
-/**
- * Codes sellers type that are not ISO 4217, mapped to the code they mean.
- * Real codes typed by mistake (KPW for KRW, TND for NTD) stay as typed.
- */
 export const CURRENCY_ALIASES: Record<string, string> = {
   NTD: "TWD",
   NTW: "TWD",

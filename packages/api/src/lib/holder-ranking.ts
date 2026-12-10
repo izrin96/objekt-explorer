@@ -1,6 +1,5 @@
 import type { HolderBucketKey, HoldersOutput } from "../schemas/collections";
 
-// a tuple rather than an object: the largest collections cache ~25k of these
 export type RankedHolder = [
   address: string,
   copies: number,

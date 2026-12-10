@@ -20,7 +20,6 @@ export function banText(message: string | undefined) {
   return m.auth_banned_until({ until, reason: notice.reason });
 }
 
-/** Marks an error whose message is already the whole sentence to show. */
 export function bannedError(message: string | undefined) {
   return Object.assign(new Error(banText(message)), { name: BANNED });
 }

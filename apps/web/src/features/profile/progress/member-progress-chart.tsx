@@ -15,14 +15,8 @@ import type { MemberProgress } from "./shape-progress";
 
 type ChartRow = { name: string; count: number; total: number; percentage: number; fill: string };
 
-/**
- * Rough advance width of one character at the chart's 12px type. The value
- * label is SVG text with no box to measure, and the only question it answers is
- * "has the bar reached under me yet", so an estimate beats a measuring pass.
- */
 const LABEL_CHAR_PX = 6.8;
 
-/** Without `onSelect` the bars are a read-only picture and offer no pointer. */
 export function MemberProgressChart({
   rows,
   onSelect,
@@ -68,9 +62,6 @@ export function MemberProgressChart({
             const row = data[props.index];
             if (!row) return <g />;
             const label = `${row.count}/${row.total} (${row.percentage}%)`;
-            /* the label stays pinned to the track's right edge so a column of
-               numbers lines up; what changes is whether the bar has grown far
-               enough to be under it */
             const labelRight = (props.background?.width ?? 0) + props.x - 10;
             const onFill = props.x + props.width >= labelRight - label.length * LABEL_CHAR_PX;
             return (
@@ -89,8 +80,6 @@ export function MemberProgressChart({
                   x={labelRight}
                   y={props.y + 20}
                   textAnchor="end"
-                  /* over the empty track the page's own ink is right; over the
-                     member's colour it is whatever that colour can carry */
                   fill={onFill ? inkOn(row.fill) : "var(--foreground)"}
                 >
                   {label}
@@ -108,8 +97,6 @@ export function MemberProgressChart({
                 if (!row) return null;
                 return (
                   <>
-                    {/* a pale member colour has no edge of its own, and on the
-                        light theme the swatch is the tooltip's own surface */}
                     <div
                       className="ring-foreground/15 w-1 shrink-0 rounded-xs bg-(--swatch) ring-1"
                       style={{ "--swatch": row.fill }}

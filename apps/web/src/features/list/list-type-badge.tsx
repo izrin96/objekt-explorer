@@ -53,7 +53,6 @@ export function ListBoundBadge() {
   );
 }
 
-/** A sale list's currency, the one its prices are in. */
 export function ListCurrencyBadge({ currency }: { currency: string }) {
   const label = m.list_currency_badge_label({ currency });
   return (
@@ -65,7 +64,6 @@ export function ListCurrencyBadge({ currency }: { currency: string }) {
   );
 }
 
-/** A want or bound sale list's Open to, shown to its owner only while the list is off Trade; on Trade its post's tags say it. */
 export function ListOpenToBadge({
   list,
   className,

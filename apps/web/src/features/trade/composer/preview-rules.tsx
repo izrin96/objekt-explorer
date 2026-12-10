@@ -29,13 +29,8 @@ import { m } from "@/paraglide/messages";
 
 export type Rule = Awaited<ReturnType<typeof client.list.rules>>[number];
 
-/** a rule action that opens the side sheet; `from` is where focus goes back to */
 type RuleSheetAction = (rule: Rule, from: HTMLElement | null) => void;
 
-/**
- * A want side's rules, each opening its own ratio where the side takes one, and the list page's
- * rule actions in its menu; then Add rule.
- */
 export function PreviewRules({
   slug,
   listRatio,
@@ -53,7 +48,6 @@ export function PreviewRules({
 }) {
   const rulesQuery = useQuery(listRulesOptions(slug));
   const rules = rulesQuery.data;
-  // kept after closing so the dialog can animate out and hand focus back to its button
   const [confirm, setConfirm] = useState<{
     rule: Rule;
     action: "delete" | "detach";
@@ -98,7 +92,6 @@ export function PreviewRules({
           focusAfterDone={addRef}
           action={confirm.open ? confirm.action : null}
           onClose={() =>
-            // a delete that finishes after another rule's dialog opened must not close that one
             setConfirm((current) =>
               current?.rule.id === confirm.rule.id ? { ...current, open: false } : current,
             )
@@ -120,7 +113,6 @@ export function PreviewRules({
   );
 }
 
-/** The list page's rule menu: See objekts, Edit rule, Turn into objekts, then Delete. */
 function RuleMenu({
   rule,
   onSeeObjekts,
@@ -132,7 +124,6 @@ function RuleMenu({
   onEditRule: RuleSheetAction;
   onConfirm: (action: "delete" | "detach") => void;
 }) {
-  // the menu item is gone once the sheet opens, so the sheet hands focus back to the trigger
   const trigger = useRef<HTMLButtonElement>(null);
   return (
     <Menu>
@@ -162,10 +153,6 @@ function RuleMenu({
   );
 }
 
-/**
- * See objekts in the side sheet: the list page's grid of what a rule covers, a heading per
- * collection where those help, the held ones faded. A page at a time, as the end comes near.
- */
 export function RuleObjektsSheet({ slug, rule }: { slug: string; rule: Rule }) {
   const query = useInfiniteQuery(ruleObjektsOptions(slug, rule.id));
   const groups = query.data ? mergeRulePages(query.data.pages) : [];

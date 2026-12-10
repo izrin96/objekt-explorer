@@ -45,7 +45,6 @@ import {
   wantSlugsOf,
 } from "./shared";
 
-/** Of `slugs`, the collections `filters` keep, with the number and member Collection No. orders by. */
 async function collectionKeysOf(slugs: string[], filters?: Partial<CollectionFilters>) {
   if (slugs.length === 0) return new Map<string, { no: string; member: string }>();
   const rows = await indexer
@@ -55,7 +54,6 @@ async function collectionKeysOf(slugs: string[], filters?: Partial<CollectionFil
   return new Map(rows.map((row) => [row.slug, { no: row.no, member: row.member }]));
 }
 
-/** With Only what I want on, the collections on the sender's want lists; else null, keeping all. */
 async function myWantsIf(me: string, matchOnly: boolean | undefined) {
   return matchOnly ? new Set(await wantSlugsOf(me, false)) : null;
 }
@@ -79,12 +77,9 @@ export async function resolveTheirItems(
   const keptIds = [...(kept?.objekts.keys() ?? [])];
   const theirs = linked.get(partnerId) ?? new Set<string>();
   const addresses = [...theirs];
-  // an any-copy ask fits every entry of its collection, so every listed collection can carry one
   const anySlugs = unique(entries.map((e) => e.collectionSlug));
   const entriesBySlug = Map.groupBy(entries, (e) => e.collectionSlug);
   const scope = anyCopyScope(entries);
-  // a whole-collection entry on a list that shows serials offers every copy by serial, so its
-  // any copy asks for one and more go by serial; a single listed objekt doesn't cover the rest
   const bySerial = new Set(
     entries.flatMap((e) => (entryObjektId(e) === null && !e.hideSerial ? [e.collectionSlug] : [])),
   );
@@ -106,8 +101,6 @@ export async function resolveTheirItems(
   const flags = (objekt: IndexedObjekt) =>
     itemFlags(objekt, reserved, holders, addressed.conversationId);
 
-  // a collection no entry lists as any copy is asked from the copies its entries name, which
-  // are the tokens already read
   const named = [...tokens.values()].filter((o) => theirs.has(o.owner) && !listedAsAny.has(o.slug));
   const spareIds = new Map<string, string[]>();
   for (const o of [...copies, ...named]) {
@@ -117,7 +110,6 @@ export async function resolveTheirItems(
   }
 
   const items: CandidateItem[] = [];
-  // where each collection's any item goes: before the items of its first entry
   const anyAt: { slug: string; at: number }[] = [];
   const seen = new Set<string>();
   const started = new Set<string>();
@@ -144,7 +136,6 @@ export async function resolveTheirItems(
     }
   }
 
-  // what the countered offer gave, still with the partner
   for (const id of keptIds) {
     const objekt = tokens.get(id);
     if (!objekt || seen.has(id) || !theirs.has(objekt.owner)) continue;
@@ -197,7 +188,6 @@ export async function resolveTheirItems(
     if (i < items.length) ordered.push(items[i]!);
   }
 
-  // whether the partner listed anything at all, so an empty picker can say why
   return {
     items: ordered,
     listed: entries.length > 0 || keptIds.length > 0,
@@ -253,7 +243,6 @@ function listChoiceRows(addressed: Addressed) {
         eq(wantHalf.id, postPartnerSql("lists")),
         eq(wantHalf.listType, "want"),
         eq(wantHalf.discoverable, true),
-        // an empty want list counts as none, as `createOffer`'s want read takes it
         sql`EXISTS (SELECT 1 FROM ${listEntries} WHERE ${listEntries.listId} = ${wantHalf.id})`,
       ),
     )
@@ -266,10 +255,6 @@ function listChoiceRows(addressed: Addressed) {
     .orderBy(lists.id);
 }
 
-/**
- * One choice per partner row whose lead is askable or a Buy post's want list (`resolvePostRow`'s
- * rule), have and sale posts first, as Offer on lists them; `want` as `lists[].want` reads it.
- */
 async function postChoices(addressed: Addressed): Promise<PartnerPost[]> {
   const want = alias(lists, "row_want");
   const filled = (id: AnyColumn) =>
@@ -350,11 +335,9 @@ export async function theirPickerPage(
     byNo ? getArtists() : null,
   ]);
   let shown = items;
-  // an any item stays: it is never a non-transferable copy (`anyCopyItem` counts spares only)
   if (transferableOnly) shown = shown.filter((item) => item.objektId === null || item.transferable);
   if (wanted) shown = shown.filter((item) => wanted.has(item.collectionSlug));
   const filtered = filters && Object.values(filters).some((value) => value?.length);
-  // one read serves the facet filters and the Collection No. keys
   const keys =
     filtered || byNo
       ? await collectionKeysOf(unique(shown.map((item) => item.collectionSlug)), filters)

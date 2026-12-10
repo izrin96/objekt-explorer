@@ -1,11 +1,6 @@
 import { useCallback, useState } from "react";
 
-/**
- * Observed through a callback ref with a cleanup: a caller that conditionally renders the element
- * swaps in a new node, and React detaches the old observer and attaches one to the new node. An
- * unchanged size keeps the same state, so the observer's first report after mount renders again
- * only when the size differs from the last one.
- */
+/** The element's size, observed through a callback ref. */
 export function useElementSize<T extends HTMLElement>(): [
   (node: T | null) => (() => void) | undefined,
   { width: number; height: number },

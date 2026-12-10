@@ -14,7 +14,6 @@ import { tickedName } from "./ticked-name";
 
 export type Ticked = ReadonlyMap<string, ValidObjekt>;
 
-/** The Ticked heading, count and Clear over the ticked cards; beside the grid, or in the bar's popover. */
 export function TickedTray({
   ticked,
   onUntick,
@@ -26,18 +25,14 @@ export function TickedTray({
   ticked: Ticked;
   onUntick: (key: string, objekt: ValidObjekt) => void;
   onClear: () => void;
-  /** sizes the scroll area: it fills a column, or stops at a height in the popover */
   scrollClassName: string;
   listClassName: string;
-  /** a control of the caller's, drawn before Clear */
   action?: ReactNode;
 }) {
-  // where focus lands when the control holding it leaves the tray
   const heading = useRef<HTMLSpanElement>(null);
   const count = ticked.size;
   return (
     <>
-      {/* wraps: ko and ja labels outgrow the 16rem column, and squeezed CJK breaks per character */}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span
           ref={heading}
@@ -93,7 +88,6 @@ function TickedList({
   className: string;
 }) {
   const listRef = useRef<HTMLUListElement>(null);
-  // the pressed button leaves with its card, so focus moves to a neighbour that stays
   const untick = (index: number, key: string, objekt: ValidObjekt) => {
     const buttons = listRef.current?.querySelectorAll("button") ?? [];
     const next = buttons[index + 1] ?? buttons[index - 1];
@@ -104,7 +98,8 @@ function TickedList({
   return (
     <FadeScrollArea className={scrollClassName}>
       <ul
-        ref={listRef} // clear of the scrollbar, which takes clicks even while hidden
+        ref={listRef}
+        // clear of the scrollbar, which takes clicks even while hidden
         className={cn("grid content-start gap-1.5 pe-2.5", className)}
       >
         {[...ticked].map(([key, objekt], index) => (

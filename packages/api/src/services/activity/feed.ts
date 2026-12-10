@@ -63,13 +63,10 @@ export function getCollectionFilters(query: CollectionFilters): SQL[] {
 export async function collectionScope(query: CollectionFilters) {
   const filters = getCollectionFilters(query);
   if (filters.length === 0) return { kind: "all" } as const;
-  // a subquery lets PostgreSQL plan the join instead of the client sending hundreds of UUIDs
   const scope = indexer
     .select({ id: collections.id })
     .from(collections)
     .where(and(...filters));
-  // checked first: with no match, the transfer read would scan every transfer for nothing. A
-  // probe of its own, since a limit on `scope` would also cut the subquery
   const [any] = await indexer
     .select({ id: collections.id })
     .from(collections)
@@ -116,8 +113,6 @@ async function fetchTransfers(query: ActivityFeedInput) {
   if (scope.kind === "none") return [];
 
   if (scope.kind === "some") {
-    // Step 1: IDs only — subquery lets planner use collection index first,
-    // then nested-loop into transfer indexes
     const ids = await indexer
       .select({ id: transfers.id })
       .from(transfers)
@@ -127,7 +122,6 @@ async function fetchTransfers(query: ActivityFeedInput) {
 
     if (ids.length === 0) return [];
 
-    // Step 2: Full data for the small result set — JOINs are cheap here
     const results = await indexer
       .select(transferSelect)
       .from(transfers)
@@ -143,7 +137,6 @@ async function fetchTransfers(query: ActivityFeedInput) {
     return results;
   }
 
-  // No collection filters — planner can use partial indexes directly
   return indexer
     .select(transferSelect)
     .from(transfers)

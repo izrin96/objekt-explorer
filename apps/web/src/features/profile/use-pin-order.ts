@@ -7,7 +7,6 @@ import { m } from "@/paraglide/messages";
 
 import { pinOrderFor, useReorderPins } from "./actions";
 
-/** `objekts` is `filtered` with any reorder in flight applied; `pinned` leads it topmost-first */
 export function usePinOrder(address: string, filtered: GridObjekt[], hidePin: boolean) {
   const reorderPins = useReorderPins(address);
 
@@ -18,7 +17,6 @@ export function usePinOrder(address: string, filtered: GridObjekt[], hidePin: bo
     null,
   );
 
-  // a drop shows its own result, so only the menu route confirms in words
   const reorder = useCallback(
     (tokenIds: string[], notify = false) => {
       setPinOrderOverride(pinOrderFor(tokenIds));

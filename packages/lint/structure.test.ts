@@ -1,5 +1,3 @@
-// Repo-structure conventions that no lint rule can see: they span package.json files, symlinks,
-// SQL files and message catalogues. Each failure message states the convention on its own.
 import { describe, expect, test } from "bun:test";
 import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -76,14 +74,13 @@ describe("workspaces", () => {
     const problems: string[] = [];
     for (const { dir, pkg } of workspaces) {
       const hasTs = walk(dir, SKIP_DIRS).some((f) => /\.(ts|tsx|mts)$/.test(f));
-      if (!hasTs) continue; // packages/tsconfig ships JSON only
+      if (!hasTs) continue;
       const config = pkg.type === "module" ? "oxlint.config.ts" : "oxlint.config.mts";
       if (!existsSync(join(ROOT, dir, config))) {
         problems.push(
           `${dir} needs ${config} (it ${pkg.type === "module" ? "has" : "lacks"} "type": "module")`,
         );
       }
-      // packages/lint is @repo/lint: it cannot depend on itself
       const dependsOnLint = DEP_FIELDS.some((f) => pkg[f]?.["@repo/lint"] !== undefined);
       if (pkg.name !== "@repo/lint" && !dependsOnLint) {
         problems.push(`${dir}/package.json does not depend on "@repo/lint"`);
@@ -175,7 +172,6 @@ describe("agent files", () => {
         continue;
       }
       const content = read(claude);
-      // the root CLAUDE.md may add project rules after the import
       const ok =
         file === "AGENTS.md" ? content.startsWith("@AGENTS.md\n") : content === "@AGENTS.md\n";
       if (!ok)
@@ -227,7 +223,6 @@ describe("agent files", () => {
 });
 
 describe("database migrations", () => {
-  // Shipped migrations are never edited, so a violation that predates the rule is listed here by name.
   const INDEX_GRANDFATHERED = new Set(["20260720000000_add_members_column"]);
   const DROP_COLUMN_GRANDFATHERED = new Set<string>();
 
@@ -347,7 +342,6 @@ describe("vendored ui components", () => {
   const UI = "apps/web/src/components/ui";
   const ui = (file: string) => read(`${UI}/${file}`);
 
-  // The registry copies stay verbatim except for these edits; each carries its reason.
   const edits: { file: string; edit: string; why: string; present: RegExp[]; absent?: RegExp[] }[] =
     [
       {

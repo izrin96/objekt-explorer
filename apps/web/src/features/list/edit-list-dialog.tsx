@@ -48,9 +48,7 @@ export function EditListDialog({
   slug: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** for the list's own page: a save can move its profile address, and `/list/$slug` redirects to wherever it now lives */
   redirectOnSave?: boolean;
-  /** off in the composer, where Edit post or Post it would reopen the page it is on and drop its picks */
   showTradeLine?: boolean;
   finalFocus?: RefObject<HTMLElement | null>;
 }) {
@@ -61,7 +59,6 @@ export function EditListDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="max-w-md" finalFocus={finalFocus}>
         {data ? (
-          // mounted with the stored list in hand, so the draft is its initial state
           <EditListForm
             list={data}
             showTradeLine={showTradeLine}
@@ -90,7 +87,6 @@ export function EditListDialog({
   );
 }
 
-/** mirrors `getListLinkOption`: the nickname when the profile has one, else the address */
 function toListUrl(
   list: StoredList,
   profiles: { address: string; nickname: string | null }[],
@@ -120,11 +116,9 @@ function EditListForm({
   const planLists = usePlanLists();
   const openComposer = useOpenComposer();
   const edit = useEditList();
-  // what the draft started from: a refetch after another tab's edit must not read as this one's
   const [seed] = useState(() => toDraft(list));
   const [draft, setDraft] = useState<ListDraft>(seed);
   const [errors, setErrors] = useState<FieldErrors>({});
-  // the seed's flags, which the draft is compared with; inside the composer its Post sets Open to
   const storedOpenTo = showTradeLine
     ? offTradeOpenTo({
         listType: list.listType,

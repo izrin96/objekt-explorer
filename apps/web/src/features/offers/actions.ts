@@ -9,12 +9,6 @@ import { m } from "@/paraglide/messages";
 import { invalidateOfferLists } from "./queries";
 import { offerRefusalOf, offerRefusalText, refusedKeys } from "./refusal";
 
-/**
- * Accept, decline, withdraw and cancel, a wrong copy's accept and decline, marking a leg as
- * received, and asking, answering and withdrawing a request to cancel. Each refreshes
- * the thread and the lists itself, so they work while the socket is down. A refusal also
- * refreshes: it usually means the state moved on. `named` words the objekts a refusal names.
- */
 export function useOfferActions(
   conversationId: number,
   named: (keys: ReadonlySet<string>) => string,

@@ -1,6 +1,5 @@
 export type SortState<Key extends string> = { key: Key; dir: "asc" | "desc" };
 
-/** A header click: the active column flips, any other starts in `firstDir`. */
 export function nextSort<Key extends string>(
   prev: SortState<Key>,
   key: Key,

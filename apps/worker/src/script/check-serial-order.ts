@@ -8,21 +8,12 @@ import { onlineAnchors } from "@/lib/online-anchors";
 import { preAssignedCollections as excludeCollections } from "@/lib/serial-constants";
 import { computeOnlineSerials, V1_CUTOFF_MS } from "@/lib/serial-math";
 
-// write to prod only when explicitly asked. default dry-run: print the plan.
 const APPLY = process.argv.includes("--apply");
 
 type ObjektRow = { id: string; serial: number; mintedAt: string };
 
 /**
- * One-off backlog sweep that heals ONLINE serials across every collection, using
- * the same rule as the populate-serial job (computeOnlineSerials):
- *  - serial = tokenId rank;
- *  - PRE-cutoff serials are trusted and never changed;
- *  - only POST-cutoff serials that differ from their tokenId rank are rewritten.
- *
- * The job self-heals a collection only when it gets a new serial-0 mint; this
- * script covers collections that drifted but have no pending mint to trigger the
- * job. Default dry-run; `--apply` writes. Run it with the worker's
+ * Default dry-run; `--apply` writes. Run it with the worker's
  * `COSMO_OBJEKT_WRITES`, or it drops the online anchors.
  */
 async function main() {
@@ -53,8 +44,6 @@ async function main() {
       console.log(`[check-serial-order] progress ${scanned}/${onlineCollections.length}`);
     }
 
-    // all objekts (serial 0 included) after a short mint delay, so a pending tail
-    // mint isn't serialized prematurely — mirrors the job.
     const rows: ObjektRow[] = await indexer
       .select({ id: objekts.id, serial: objekts.serial, mintedAt: objekts.mintedAt })
       .from(objekts)
@@ -71,7 +60,6 @@ async function main() {
     const isNew = sorted.every((o) => o.serial === 0);
     const headSkip = !isNew && sorted[0]!.serial === 0;
 
-    // the worker's online anchors, so a sweep never undoes an anchored serial
     const merge = onlineAnchors(
       await loadOnlineConfirmedSerials(slug),
       sorted,

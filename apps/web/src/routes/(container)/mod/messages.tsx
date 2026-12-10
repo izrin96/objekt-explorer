@@ -15,7 +15,6 @@ export const Route = createFileRoute("/(container)/mod/messages")({
   validateSearch: staffRangeSearchSchema,
   loaderDeps: ({ search }) => ({ days: search.days }),
   loader: async ({ context: { queryClient }, deps: { days } }) => {
-    // a failed read leaves the page to show the error and retry
     await queryClient.query({ ...messageTotalsOptions(days), staleTime: "static" }).catch(noop);
   },
   head: () => generateMetadata({ title: m.mod_messages_title() }),

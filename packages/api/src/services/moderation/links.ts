@@ -66,7 +66,6 @@ export async function addressHistory(input: AddressHistoryInput) {
   return { events, holder };
 }
 
-/** A staff move, or a staff unlink when `toUserId` is absent: both take one lock order and one set of refusals. */
 async function relink(
   me: string,
   change: { address: string; fromUserId: string; toUserId?: string; reason: string },
@@ -78,7 +77,6 @@ async function relink(
   await db.transaction(async (tx) => {
     const ids = toUserId === undefined ? [fromUserId] : [fromUserId, toUserId];
     const locked = await lockUsersShared(tx, ids);
-    // a scrubbed account takes no address: it holds nothing, and the link would outlive it
     if (toUserId !== undefined && locked.some((row) => row.id === toUserId && row.deleted_at)) {
       refuseModeration("deleted_target");
     }

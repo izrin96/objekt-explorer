@@ -58,7 +58,6 @@ const transfer = (overrides: Partial<MatchTransfer> = {}): MatchTransfer => {
     id: `t${seq}`,
     from: GIVER,
     to: RECEIVER,
-    // one second apart and never wrapping, so creation order is time order
     timestamp: new Date(Date.parse("2026-10-02T00:00:00.000Z") + seq * 1000).toISOString(),
     hash: `0xhash${seq}`,
     tokenId: overrides.objektId ?? "1203",
@@ -69,7 +68,6 @@ const transfer = (overrides: Partial<MatchTransfer> = {}): MatchTransfer => {
 };
 const hoursFrom = (iso: string, hours: number) =>
   new Date(Date.parse(iso) + hours * 60 * 60 * 1000).toISOString();
-// the indexer has read a day past the away grace of every transfer the tests make
 const PAST_GRACE = { seenUntil: hoursFrom("2026-10-02T00:00:00.000Z", AWAY_GRACE_HOURS + 24) };
 const minutesBeforeAccept = (minutes: number) =>
   new Date(new Date(ACCEPTED).getTime() - minutes * 60 * 1000).toISOString();
@@ -195,7 +193,6 @@ describe("matchLegs: moves before the accept", () => {
   });
 
   test("reaching the receiver from a third wallet before the accept doesn't deliver", () => {
-    // the receiver may have bought it elsewhere for another deal
     const sold = transfer({ to: THIRD, timestamp: BEFORE_ACCEPT(25) });
     const bought = transfer({ from: THIRD, timestamp: BEFORE_ACCEPT(26) });
     expect(matchLegs([leg()], [sold, bought]).get(1)).toEqual({
@@ -217,7 +214,6 @@ describe("matchLegs: moves before the accept", () => {
   test("a giver wallet move in the same block as the send leaves it verified, in either order", () => {
     const at = BEFORE_ACCEPT(24);
     const giverLeg = leg({ giver: new Set([GIVER, GIVER_2]) });
-    // ties sort by id, so the two ids decide which comes first
     for (const [consolidateId, sendId] of [
       ["a", "z"],
       ["z", "a"],
@@ -241,7 +237,6 @@ describe("matchLegs: moves before the accept", () => {
   });
 
   test("sold before the accept and never back breaks the leg, though the accept missed it", () => {
-    // the indexer lagged the accept, so the accept still saw the objekt with the giver
     const sold = transfer({ to: THIRD, timestamp: BEFORE_ACCEPT(6) });
     expect(matchLegs([leg()], [sold], PAST_GRACE).get(1)).toEqual({
       kind: "broken",
@@ -733,7 +728,6 @@ describe("copyDue", () => {
   });
 
   test("not while the indexer's reading trails it, or with no reading or deadline", () => {
-    // the clock is past the deadline, but the indexer has read only up to two hours before it
     expect(copyDue(due, "2026-10-04T22:00:00.000Z")).toBe(false);
     expect(copyDue(due, null)).toBe(false);
     expect(copyDue(null, due)).toBe(false);
@@ -844,7 +838,6 @@ describe("batchMatters", () => {
     objekts: new Set(["16396147"]),
     collections: new Map([[COLLECTION, new Set([GIVER, GIVER_2])]]),
   };
-  // the indexer publishes Subsquid entities: ids nested, and no flat objektId/collectionId
   const published = (objektId: string, collectionId: string, from = GIVER) =>
     JSON.stringify([
       {

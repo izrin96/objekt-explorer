@@ -256,9 +256,7 @@ describe("item checks", () => {
 
   test("a named copy is refused when open any-copy legs already count on the giver's copies", () => {
     const x = { id: "x", slug: "c" };
-    // B holds X and a spare of "c", with one any-copy leg open: the spare covers it
     expect(overPromisedCopies([x], new Map([["c", 0]]))).toEqual([]);
-    // B holds only X, and an open any-copy leg counts on it: naming X again promises it twice
     expect(overPromisedCopies([x], new Map([["c", -1]]))).toEqual(["x"]);
     expect(overPromisedCopies([x], new Map())).toEqual([]);
   });
@@ -269,7 +267,6 @@ describe("item checks", () => {
       { id: "y", slug: "c" },
       { id: "z", slug: "d" },
     ];
-    // taking Y out makes it a spare for the open leg, and X then goes through
     expect(
       overPromisedCopies(
         named,
@@ -288,7 +285,6 @@ describe("item checks", () => {
         ]),
       ),
     ).toEqual(["x", "y", "z"]);
-    // more legs than named copies: every named one, never more
     expect(overPromisedCopies(named, new Map([["c", -5]]))).toEqual(["x", "y"]);
   });
 
@@ -671,7 +667,6 @@ describe("earlySend", () => {
     );
     expect(earlySend(item, "0xreceiver", [send({ from: "0xstranger" })])).toBe(null);
     expect(earlySend(item, "0xreceiver", [{ ...send(), objektId: "2" }])).toBe(null);
-    // to a third wallet, which then passed it on to the receiver
     expect(earlySend(item, "0xreceiver", [send({ to: "0xstranger" })])).toBe(null);
   });
 

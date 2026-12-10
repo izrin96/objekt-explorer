@@ -255,7 +255,6 @@ describe("offerOnOf", () => {
 });
 
 describe("giveRule", () => {
-  // case 4: some post on Trade is closed, and the closed posts' want lists hold an entry
   const on = { wantedOnly: true, wantsOnTrade: true };
   const off = { wantedOnly: false, wantsOnTrade: true };
   const one = { want: "hunting", buy: false };
@@ -421,7 +420,6 @@ describe("Offer on by post id", () => {
   });
 
   test("the start and a row's matches win over the suggestion's post, as by slug before", () => {
-    // a post page's Make offer: the start is the post, the suggestion may come from another one
     expect(openPostOf(choices, { startList: "sale", addedPostId: 1000200 })).toBe("1000201");
     expect(openPostOf(choices, { matchesPost: "sale", addedPostId: 1000100 })).toBe("1000201");
     expect(

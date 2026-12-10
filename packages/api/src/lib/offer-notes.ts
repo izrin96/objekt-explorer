@@ -2,7 +2,6 @@ import type { OfferPayload } from "../schemas/offer";
 
 export type OfferRef = { id: number; conversationId: number; fromUserId: string; toUserId: string };
 
-/** One notification per party of each offer, each naming the other. */
 export function offerNotes(
   offers: OfferRef[],
   event: OfferPayload["event"],

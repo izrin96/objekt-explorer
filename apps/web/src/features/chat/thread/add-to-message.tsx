@@ -9,11 +9,6 @@ import { m } from "@/paraglide/messages";
 
 type AddChoice = { icon: Icon; label: string; description: string; run: () => void };
 
-/**
- * One button for Attach objekt and Make offer: a menu from `md` up, where the conversation
- * list joins the thread, and a bottom sheet below it, with a line under each choice. What a
- * choice opens hands focus back to the button when it closes.
- */
 export function AddToMessage({
   buttonRef,
   onAttach,
@@ -21,7 +16,6 @@ export function AddToMessage({
 }: {
   buttonRef: RefObject<HTMLButtonElement | null>;
   onAttach: () => void;
-  /** absent, there is no Make offer: the partner has no Cosmo profile to address */
   onOffer: (() => void) | null;
 }) {
   const wide = useMediaQuery("(min-width: 48rem)");
@@ -47,7 +41,6 @@ export function AddToMessage({
         ]
       : []),
   ];
-  // the same height as Send, so the row lines up with a one-line message box
   const button = (
     <Button
       ref={buttonRef}

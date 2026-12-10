@@ -14,7 +14,6 @@ import { m } from "@/paraglide/messages";
 
 export type PriceValue = { price: number | null; isQyop: boolean; note: string };
 
-/** A sale entry's QYOP switch, price and note, bare: the parent lays them out. */
 export function PriceFields({
   currency,
   value,
@@ -25,9 +24,7 @@ export function PriceFields({
   currency: string;
   value: PriceValue;
   onChange: (next: PriceValue) => void;
-  /** under the price */
   priceHint?: ReactNode;
-  /** under the note */
   noteHint?: ReactNode;
 }) {
   const id = useId();

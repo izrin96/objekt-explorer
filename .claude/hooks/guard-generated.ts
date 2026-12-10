@@ -9,7 +9,6 @@ const file: unknown = input?.tool_input?.file_path;
 if (typeof file !== "string") process.exit(0);
 
 const root = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
-// an agent working in .claude/worktrees/<name> edits the same layout one level down
 const path = relative(root, file)
   .replaceAll("\\", "/")
   .replace(/^\.claude\/worktrees\/[^/]+\//, "");
@@ -41,7 +40,6 @@ if (shipped && existsSync(file) && onMain(path)) {
   );
 }
 
-// shipped means merged: a migration still only on this branch can be fixed before it merges
 function onMain(relativePath: string): boolean {
   try {
     execFileSync("git", ["cat-file", "-e", `origin/main:${relativePath}`], {

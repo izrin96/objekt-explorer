@@ -13,7 +13,6 @@ export type TileMark = { tone: Tone; icon: Icon; label: string };
 export type TileNote = {
   text: string;
   warning?: boolean;
-  /** a sale price, at full contrast */
   price?: boolean;
 };
 
@@ -22,35 +21,23 @@ const NO_NOTES: TileNote[] = [];
 type Props = {
   slug: string;
   collection: ValidObjekt | undefined;
-  /** the serial, or what stands for it ("any serial") */
   serial: ReactNode;
-  /** the tile's accessible name and hover text: the objekt, its serial, and its status */
   label: string;
   mark?: TileMark;
-  /** a stuck or away objekt, named by `label` */
   warning?: boolean;
   times?: number;
-  /** verified art steps back; the caption keeps full contrast */
   dim?: boolean;
-  /** outlined, with the reason under the caption */
   problem?: string | null;
-  /** short lines under the caption, such as a copies count or an open-offer warning */
   notes?: TileNote[];
-  /** a chip under the caption, such as the partner's trade ratio */
   badge?: ReactNode;
-  /** a button over the art's corner, such as remove */
   slot?: ReactNode;
-  /** art only: the label alone names it */
   compact?: boolean;
-  /** opens the objekt drawer from the art; ignored on a pressable tile */
   onOpen?: (objekt: ValidObjekt) => void;
-  /** a pressable tile is one button; `pressed` marks it selected */
   onPress?: (event: MouseEvent<HTMLButtonElement>) => void;
   pressed?: boolean;
   className?: string;
 };
 
-/** One objekt as a small card: art with its marks, then member, code and serial. */
 export function ObjektTile({
   slug,
   collection,
@@ -77,7 +64,6 @@ export function ObjektTile({
           slug={slug}
           collection={collection}
           onOpen={onPress ? undefined : onOpen}
-          // the art takes the focus on a tile that opens the drawer, so it carries the label
           description={onPress ? undefined : label}
           className={cn("w-full", dim && "opacity-55")}
         />
@@ -111,7 +97,6 @@ export function ObjektTile({
       </span>
       <span className={cn("flex min-w-0 flex-col text-start", compact && "hidden")}>
         <span className="truncate text-xs font-medium">{collection?.member ?? slug}</span>
-        {/* a narrow tile puts the serial on its own line rather than cut the code */}
         <span className="text-muted-foreground flex min-w-0 flex-wrap gap-x-1 font-mono text-xs">
           <span className="max-w-full truncate">
             {collection ? getCollectionShortNo(collection) : null}

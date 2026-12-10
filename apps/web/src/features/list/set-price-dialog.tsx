@@ -23,7 +23,6 @@ type Props = {
   objekts: ListObjekt[];
   slug: string;
   currency: string;
-  /** the element focus returns to, looked up as the dialog closes */
   finalFocus?: () => HTMLElement | null;
 };
 
@@ -44,10 +43,6 @@ export function SetPriceDialog({ open, onOpenChange, objekts, slug, currency, fi
 
 type Update = { entryId: number; price: number | null; isQyop: boolean; note: string | null };
 
-/**
- * Mounted with the popup, so each opening starts from whatever the first
- * selected entry already carries.
- */
 function SetPriceForm({
   objekts,
   slug,
@@ -92,7 +87,6 @@ function SetPriceForm({
             save(
               entryIds.map((entryId) => ({
                 entryId,
-                // 0 clears the price, as the field's hint says
                 price: isQyop || !price ? null : price,
                 isQyop,
                 note: note.trim() || null,

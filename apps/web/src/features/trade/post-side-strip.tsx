@@ -25,7 +25,6 @@ const STRIP_MORE =
 
 const NO_LIST_IDS: readonly number[] = Object.freeze([]);
 
-/** A person's list: its role and name, its own count, its ringed matches; the label links to the list. */
 export function SideStrip({
   lead,
   side,
@@ -40,29 +39,22 @@ export function SideStrip({
   label,
 }: SideProps & {
   lead?: ReactNode;
-  /** the collections of this list that match the viewer: "14 you want", "2 you have" */
   count: number;
-  /** the viewer's lists that count was taken against, which the count opens */
   matchedListIds?: readonly number[];
-  /** what the count matched only through the viewer's rules, named under their lists */
   ruleMatches?: PersonPostData["ruleMatches"];
   collections: Readonly<Record<string, ValidObjekt | undefined>>;
-  /** the "+N" tile opens the side's whole list, in the sheet the post keeps */
   onShowAll: () => void;
 }) {
   const { list } = side;
   const role = LIST_TYPE_LABEL[side.role]();
-  // a narrowed strip whose label is the count chip, which counts collections
   const inCollections = narrowed && count > 0;
   const total = inCollections ? side.collectionCount : side.copyCount + side.others;
   const near = side.near;
   const ratioSide = ratioSideOf(side.role);
-  // the match chip carries the list's number, so a second one would only compete with it
   const roleText = narrowed && count === 0 ? `${role} ${side.copyCount}` : role;
   const text = (
     <>
       {label !== undefined ? (
-        // the post's label already names it, and it has no list page
         <span className="shrink-0">{roleText}</span>
       ) : (
         <Link
@@ -77,7 +69,6 @@ export function SideStrip({
           <span className="text-foreground min-w-0 truncate normal-case">{list.name}</span>
         </Link>
       )}
-      {/* beside the link, not in it: it opens the viewer's lists behind it */}
       {count > 0 ? (
         <MatchedListsChip
           listIds={matchedListIds}
@@ -90,7 +81,6 @@ export function SideStrip({
             : m.trade_list_count_you_want({ count: formatCount(count) })}
         </MatchedListsChip>
       ) : null}
-      {/* never counted: muted, after the count, and the popover's way in when there is none */}
       {near ? (
         count > 0 ? (
           <span className="text-muted-foreground shrink-0 normal-case">
@@ -140,7 +130,6 @@ export function SideStrip({
       }
       collections={collections}
       onOpen={onOpen}
-      // the rest of the list in a sheet, so a phone that fits few tiles can still see them all
       more={(count) => (
         <button
           type="button"
@@ -180,7 +169,6 @@ export function SideStrip({
   );
 }
 
-/** A side's whole list, as its "+N" tile and the post's Show all open it. */
 export function SideAllDialog({
   side,
   narrowed,
@@ -197,7 +185,6 @@ export function SideAllDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   finalFocus?: RefObject<HTMLElement | null>;
-  /** the sheet footer's Message and Make offer, on another person's post */
   actions?: ReactNode;
 }) {
   return (
@@ -213,7 +200,6 @@ export function SideAllDialog({
       label={label}
       rules={
         side.rules.length > 0 ? (
-          // the objekt view is a modal of its own, so the sheet gives way to it
           <RuleTiles
             tiles={side.rules}
             collections={collections}

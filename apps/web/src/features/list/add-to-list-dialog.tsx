@@ -58,13 +58,9 @@ export function AddToListProvider({
   copiesPartial = false,
   children,
 }: {
-  /** the profile whose objekts these are; unlocks that profile's bound lists */
   address?: string;
-  /** a bound list hiding serials whose entries these are: each `id` is an entry id */
   sourceList?: string;
-  /** the profile's tokens behind its combined cards, as the page shows them, to pick by serial */
   copies?: OwnedObjekt[];
-  /** more pages of `copies` are still to load */
   copiesPartial?: boolean;
   children: ReactNode;
 }) {
@@ -108,8 +104,6 @@ function AddToListDialog({
   const [skipDups, setSkipDups] = useState(true);
   const [createOpen, setCreateOpen] = useState(false);
   const [createDraft, setCreateDraft] = useState<ListDraft | undefined>(undefined);
-  // up here, not in the form: a request still running when the popup closes
-  // keeps its toast, and a reopened form sees it pending
   const addToList = useAddToList();
 
   return (
@@ -136,7 +130,6 @@ function AddToListDialog({
               setCreateDraft(draft);
               setCreateOpen(true);
             }}
-            // the parent's own setter, so a successful add keeps the list picked
             onDone={() => onOpenChange(false)}
           />
         </DialogPopup>
@@ -146,10 +139,6 @@ function AddToListDialog({
   );
 }
 
-/**
- * Mounted with the popup, so the unticked serials and the price start clean on
- * each opening; the picked list and Prevent duplicate live a level up.
- */
 function AddToListForm({
   target,
   address,
@@ -188,7 +177,6 @@ function AddToListForm({
   const profileName = (profileAddress: string) => profileLabel(profiles, profileAddress);
 
   const pickable = pickableCopies(target, sourceList);
-  // a lone copy has no choice to offer, only a way to add nothing
   const picking = here && pickable.length > 1;
   const rows = previewRows(target.objekts, picking ? pickable : []);
   const pickedCount = pickable.filter((copy) => !unpicked.has(copy.tokenId)).length;
@@ -202,7 +190,6 @@ function AddToListForm({
     source,
   });
 
-  // a price is in its list's currency: 10 typed for a KRW list is not 10 USD
   const pickList = (next: string | null) => {
     if (currencyChanges(lists, selected, next)) setPriceValue((v) => ({ ...v, price: null }));
     onSlugChange(next);
@@ -269,7 +256,6 @@ function AddToListForm({
           <div className="flex min-w-0 flex-col gap-4">
             <div className="flex min-w-0 flex-col gap-1.5">
               <Label htmlFor="add-to-list">{m.list_manage_objekt_list_label()}</Label>
-              {/* the last pick outlives a successful add, and may be greyed out on this open */}
               <ListPicker
                 lists={lists}
                 address={address}
@@ -303,7 +289,6 @@ function AddToListForm({
               </div>
             )}
 
-            {/* a bound list holds each token once, whatever this says */}
             {!bound && (
               <div className="flex min-w-0 flex-col gap-1.5">
                 <Label htmlFor="add-to-list-skip-dups" className="font-normal">

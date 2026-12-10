@@ -11,14 +11,12 @@ function useProfileTarget(): PublicProfile | null {
   return use(ProfileContext);
 }
 
-/** for views that only render inside a profile route */
 export function useProfile(): PublicProfile {
   const profile = use(ProfileContext);
   if (!profile) throw new Error("useProfile must be used within a ProfileProvider");
   return profile;
 }
 
-/** the signed-in account owns the Cosmo this page is about, so it may edit it */
 export function useProfileAuthed(): boolean {
   const target = useProfileTarget();
   const profiles = useUserProfiles();
@@ -26,10 +24,6 @@ export function useProfileAuthed(): boolean {
   return profiles.some((p) => isSameAddress(p.address, target.address));
 }
 
-/** The owner's configured column count is ignored while the Objekt Columns setting is removed; the viewer's own count applies. */
 export function useProfileColumns(): number {
-  // const profile = useProfileTarget();
-  // const picked = useColumnStore((s) => !s.initial);
-  // return !picked && profile?.gridColumns ? profile.gridColumns : responsive;
   return useColumns();
 }

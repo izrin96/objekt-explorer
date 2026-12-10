@@ -13,10 +13,6 @@ import { groupsOf, useScopedFacets } from "./facets";
 import { useMemberColor } from "./member-colors";
 import { useCanonicalFilters, useFilters, useSetFilters } from "./use-filters";
 
-/**
- * A strip that scrolls sideways, with the buttons that say so. The scroller is
- * the toggle group, so the strip is one tab stop and the arrows walk its chips.
- */
 function ScrollStrip({
   label,
   value,
@@ -37,12 +33,9 @@ function ScrollStrip({
     const max = node.scrollWidth - node.clientWidth;
     const start = node.scrollLeft > 1;
     const end = node.scrollLeft < max - 1;
-    // same object back when nothing moved: this runs after every render
     setEdges((prev) => (prev.start === start && prev.end === end ? prev : { start, end }));
   }, []);
 
-  // no dep array: the chip list changes with the artist scope, and its width is
-  // only knowable once the new chips are laid out
   useLayoutEffect(measure);
 
   useLayoutEffect(() => {
@@ -97,10 +90,6 @@ function ScrollButton({ direction, onClick }: { direction: -1 | 1; onClick: () =
   );
 }
 
-/**
- * 22px overall: the member colour is a border rather than a ring, so the outline
- * stays inside the dot's old footprint and the chip keeps its spacing.
- */
 function MemberAvatar({ src, color }: { src: string | undefined; color: string }) {
   return (
     <Avatar className="relative size-5.5 border-2 border-(--member)" style={{ "--member": color }}>
@@ -118,9 +107,6 @@ function MemberAvatar({ src, color }: { src: string | undefined; color: string }
           className="relative z-1 data-error:hidden"
         />
       ) : null}
-      {/* the fallback is the old colour dot, and a near-white one has no edge of its own on light;
-          absolute and under the image, which paints over it as soon as it loads,
-          even before hydration removes the fallback */}
       <AvatarFallback
         className="inset-ring-foreground/15 absolute inset-0 inset-ring-1"
         style={{ background: color }}
@@ -129,12 +115,6 @@ function MemberAvatar({ src, color }: { src: string | undefined; color: string }
   );
 }
 
-/**
- * Neither control carries an "All": an absent `artist` / `member` parameter
- * already means "everything", and a chip for it would be a second spelling of
- * the empty filter — one the active-chip row could not remove and Reset could
- * not reach.
- */
 export function MemberChips() {
   const artist = useFilters((f) => f.artist);
   const member = useCanonicalFilters().member;
@@ -147,7 +127,6 @@ export function MemberChips() {
   const current = artist?.length === 1 ? artist[0] : null;
   const shown = current === null ? groups : groups.filter((g) => g.artist.id === current);
 
-  /** `undefined` is pressing the current artist again, back to every artist */
   const pickArtist = (next: ValidArtist | undefined) => {
     const keep = groupsOf(groups, next === undefined ? [] : [next]).flatMap(
       (group) => group.members,
@@ -159,7 +138,6 @@ export function MemberChips() {
     });
   };
 
-  // below `md` the toolbar's Artist and Member dropdowns stand in for both strips
   return (
     <div className="flex min-w-0 items-center gap-2 max-md:hidden">
       <ToggleGroupPrimitive

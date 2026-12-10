@@ -20,7 +20,6 @@ const sendTime = (member: string) => Number(member.split(":")[0]);
 export async function checkMessageRate(userId: string, now: Date): Promise<() => Promise<void>> {
   const key = `chat:msgs:${userId}`;
   const member = `${now.getTime()}:${crypto.randomUUID()}`;
-  // fails open, as every rate limit does: a Redis outage must not stop chat
   const prior = (await redisFailOpen("chat rate", () =>
     redis.send("EVAL", [
       MESSAGE_WINDOW_SCRIPT,

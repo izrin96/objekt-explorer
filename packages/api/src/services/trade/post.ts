@@ -25,7 +25,6 @@ const REFUSAL_MESSAGE: Record<TradePostRefusal, string> = {
   trade_post_needs_profile: "Have and sale lists need a Cosmo profile to go on Trade",
   trade_post_wrong_type: "That list can't be used for this kind of post",
   trade_post_empty: "Pick a list for this post",
-  // kept for open tabs; no longer thrown
   trade_post_not_post_only: "Delete post is for posts made without lists",
 };
 
@@ -57,7 +56,6 @@ export async function savePost(
 
     const touched = new Set<number>();
 
-    // a want list's own Open to: its values off Trade and the composer's start
     for (const { id, flags } of plan.on) {
       if (flags) await tx.update(lists).set(flags).where(eq(lists.id, id));
       touched.add(id);
@@ -73,12 +71,10 @@ export async function savePost(
     for (const id of plan.off) touched.add(id);
 
     const postOnly = new Set(locked.lists.filter((list) => list.postOnly).map((list) => list.id));
-    // removed in the same plan, so a dropped side never gets a row (and a post number) of its own
     const dropped = plan.off.filter((id) => postOnly.has(id));
 
     const row = plan.replaced === null ? null : postRowOf(locked.current.rows, plan.replaced);
     const edited = locked.current.rows.find((entry) => entry.id === row);
-    // a shelf list the edited post stops following goes back to the shelf with no row of its own
     const freed = plan.off.filter(
       (id) => !postOnly.has(id) && (edited?.leadListId === id || edited?.wantListId === id),
     );
@@ -94,7 +90,6 @@ export async function savePost(
           on: true,
           ...flags,
           ...(plan.saleSwaps?.id === id ? { takesSwaps: plan.saleSwaps.takesSwaps } : {}),
-          // the planner reads it only from the intent of the list leading a row after the write
           ...(id === plan.lead && openToOffers !== undefined ? { openToOffers } : {}),
         })),
         ...plan.off.map((id) => ({ listId: id, on: false })),
@@ -105,7 +100,6 @@ export async function savePost(
     const onIds = plan.on.map(({ id }) => id).filter((id) => postOnly.has(id));
     if (onIds.length > 0) {
       const label = postLabelSql("tp");
-      // only where it differs, so a re-post leaves the lists alone
       await tx.execute(sql`
         UPDATE ${lists} SET name = ${label}
         FROM ${tradePost} tp
@@ -116,8 +110,6 @@ export async function savePost(
       `);
     }
 
-    // the planner takes the item from the lead's own intent, and a lead kept as its picked want
-    // list's partner has none, so the row is written here for that case
     const leadPlanned = plan.on.some(({ id }) => id === plan.lead);
     const openUnwritten = leadPlanned ? undefined : openToOffers;
     const [post] =
@@ -146,7 +138,6 @@ export async function savePost(
       if (postOnly.has(plan.lead)) {
         await tx.update(lists).set({ description }).where(eq(lists.id, plan.lead));
       }
-      // the post shows one description
       if (post?.wantListId != null && postOnly.has(post.wantListId)) {
         await tx.update(lists).set({ description: null }).where(eq(lists.id, post.wantListId));
       }
@@ -160,7 +151,6 @@ export async function savePost(
       postOnly.has(plan.lead) &&
       postOnly.has(oldLead)
     ) {
-      // the lead changed (Swap to Buy): the post keeps the text its old lead held
       await tx.execute(sql`
         UPDATE ${lists} SET description = old.description
         FROM ${lists} old
@@ -169,7 +159,6 @@ export async function savePost(
     }
 
     if (dropped.length > 0) {
-      // a dropped post-only list left in no row would read as a draft
       await tx.delete(lists).where(inArray(lists.id, dropped));
       for (const id of dropped) touched.delete(id);
     }
@@ -215,11 +204,7 @@ export async function takeDownPost(userId: string, slug: string) {
 
 /**
  * Deletes any post, named by any of its lists: its row ends (`PostChange.ended`), its post-only
- * lists are deleted, and the lists it follows stay the owner's, off Trade and unpaired. A post-only
- * list in no row names its draft item instead (a draft group's lists of its `created_at` in no
- * row, less the ones another item shows); a shelf list in no row is NOT_FOUND. Takes the locks
- * `deleteList` does: the lists, the rows, the hides, then the delete. `trade_post_not_post_only`
- * stays in the refusals for open tabs, never thrown.
+ * lists are deleted, and the lists it follows stay the owner's, off Trade and unpaired.
  */
 export async function deletePost(userId: string, slug: string) {
   const relinked = await db.transaction(async (tx) => {
@@ -240,7 +225,6 @@ export async function deletePost(userId: string, slug: string) {
         sides: followed.map((id) => ({ listId: id, on: false })),
       });
       if (own.length > 0) await tx.delete(lists).where(inArray(lists.id, own));
-      // a followed list left Trade, which `touchList` must see even with its pairing unchanged
       return [...new Set([...unpaired, ...followed])].filter((id) => !own.includes(id));
     }
 

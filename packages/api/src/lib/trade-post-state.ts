@@ -1,7 +1,6 @@
 import type { ListType } from "../schemas/list";
 import type { OpenToFlags } from "../schemas/open-to";
 
-/** A `trade_post` row: its two sides' Trade state and bumps, and the post's Open to. */
 export type PostRow = {
   id: number;
   leadListId: number;
@@ -22,8 +21,7 @@ export type SideList = OpenToFlags & { id: number; listType: ListType; takesSwap
 /**
  * The list's side in `row`: its Trade state and bump, and, while that side is on Trade, a want
  * list's Open to and a sale list's `takes_swaps` from the row; off Trade, or for any other list,
- * the list's own, since a row's Open to may lag an off-Trade `list.edit`. `sideStateSql` is its
- * SQL twin.
+ * the list's own.
  */
 export function sideStateOf(row: PostRow, list: SideList) {
   const lead = row.leadListId === list.id;

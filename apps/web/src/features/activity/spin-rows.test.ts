@@ -66,7 +66,6 @@ describe("foldSpinRows", () => {
   });
 
   test("a reward its listed spin does not show stays its own row", () => {
-    // two pages paired a chain differently: the spin shows another mint
     const shown = mint("x", 40);
     const spinShowsX = spin("s", 0, { spin: { outcome: "reward", reward: reward(shown) } });
     expect(ids(foldSpinRows([r, spinShowsX], { all: true, faceted: false }))).toEqual(["r", "s"]);

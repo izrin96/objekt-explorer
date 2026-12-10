@@ -31,8 +31,6 @@ export async function drainOutbox() {
 async function drainBatch() {
   let after = 0n;
   while (true) {
-    // a row in a hot block waits: a reorg that undoes its transfer would not undo the cleanup.
-    // NULL rows predate the column and are long final
     const batch = await indexer
       .select()
       .from(listEventOutbox)
@@ -50,7 +48,6 @@ async function drainBatch() {
 
     const failedAddresses = await processBatch(batch);
 
-    // Keep events for failed addresses in the outbox so they retry next run
     const idsToDelete = batch
       .filter((row) => !failedAddresses.has(row.fromAddress.toLowerCase()))
       .map((row) => row.id);
@@ -64,14 +61,11 @@ async function drainBatch() {
       drainLog.warn(`${failedAddresses.size} addresses failed; their events stay for the next run`);
     }
 
-    // retained rows stay at the front of the outbox, so page past them or a full page of them
-    // would stall every newer row
     if (batch.length < BATCH_SIZE || idsToDelete.length === batch.length) return;
   }
 }
 
 async function processBatch(events: ListEventOutbox[]): Promise<Set<string>> {
-  // Group events by fromAddress for efficient batch processing
   const addressToTokenIds = new Map<string, Set<string>>();
 
   for (const event of events) {
@@ -84,13 +78,10 @@ async function processBatch(events: ListEventOutbox[]): Promise<Set<string>> {
     addressToTokenIds.get(from)!.add(tokenId);
   }
 
-  // an objekt sent away and back before this run is the sender's again, and its pin, lock and list
-  // entry still apply. A token the indexer has no row for (a resync) is unknown, so nothing goes
   const owners = await fetchOwnerMap([...new Set(events.map((event) => event.tokenId))]);
 
   const failedAddresses = new Set<string>();
 
-  // Process addresses with bounded concurrency to avoid exhausting the DB pool
   await chunk(Array.from(addressToTokenIds.entries()), ADDRESS_CONCURRENCY, async (entries) => {
     await Promise.all(
       entries.map(async ([address, tokenIdSet]) => {
@@ -113,18 +104,14 @@ async function processBatch(events: ListEventOutbox[]): Promise<Set<string>> {
 }
 
 async function cleanupAddress(fromAddress: string, tokenIds: string[]) {
-  // 1. Clean up profile-bound list entries
   await cleanupProfileListEntries(fromAddress, tokenIds);
 
-  // 2. Clean up pins
   await cleanupPins(fromAddress, tokenIds);
 
-  // 3. Clean up locked objekts
   await cleanupLockedObjekts(fromAddress, tokenIds);
 }
 
 async function cleanupProfileListEntries(fromAddress: string, tokenIds: string[]) {
-  // Find profile-bound lists for this address
   const profileLists = await db
     .select({ id: lists.id })
     .from(lists)
@@ -134,14 +121,12 @@ async function cleanupProfileListEntries(fromAddress: string, tokenIds: string[]
 
   const listIds = profileLists.map((l) => l.id);
 
-  // Remove matching list entries (objektId matches tokenIds)
   const removed = await db
     .delete(listEntries)
     .where(and(inArray(listEntries.listId, listIds), inArray(listEntries.objektId, tokenIds)))
     .returning({ id: listEntries.id, listId: listEntries.listId });
 
   if (removed.length > 0) {
-    // the owner traded the objekt away, so this counts as their own activity
     await touchListWith(
       redis,
       removed.map((row) => row.listId),
@@ -151,7 +136,6 @@ async function cleanupProfileListEntries(fromAddress: string, tokenIds: string[]
   }
 }
 
-// pins and lockedObjekts share the same (id, address, tokenId) shape
 type TokenTable = typeof pins | typeof lockedObjekts;
 
 async function cleanupTokenRows(
@@ -160,7 +144,6 @@ async function cleanupTokenRows(
   fromAddress: string,
   tokenIds: string[],
 ) {
-  // tokenIds are objekt IDs (strings), but the table's tokenId is integer
   const numericTokenIds = tokenIds.map((id) => Number(id)).filter((id) => !Number.isNaN(id));
 
   if (numericTokenIds.length === 0) return;
@@ -184,9 +167,6 @@ async function cleanupLockedObjekts(fromAddress: string, tokenIds: string[]) {
   await cleanupTokenRows(lockedObjekts, "locked objekts", fromAddress, tokenIds);
 }
 
-/**
- * Fetch objekts owners from indexer, chunking IDs to keep IN clauses safe.
- */
 async function fetchOwnerMap(tokenIds: string[]): Promise<Map<string, string>> {
   const map = new Map<string, string>();
   for (let i = 0; i < tokenIds.length; i += IN_CHUNK_SIZE) {
@@ -244,7 +224,6 @@ async function cleanupStaleListEntries(): Promise<number> {
     for (const entry of list.entries) {
       if (!entry.objektId) continue;
       const owner = ownerMap.get(entry.objektId);
-      // no owner row means the indexer has not reached the token (a resync), not that it moved
       if (owner !== undefined && owner !== profileAddressLower) {
         staleIds.push(entry.id);
         staleListIds.add(list.id);
@@ -291,11 +270,6 @@ async function cleanupStaleTokenRows(table: TokenTable): Promise<number> {
   return totalRemoved;
 }
 
-/**
- * Safety net: periodic full scan to catch any stale entries that
- * the outbox drain may have missed (e.g. if worker was down).
- * Loads all data upfront, processes in batches to avoid massive IN clauses and N+1 deletes.
- */
 export async function cleanupStaleEntries() {
   const started = Date.now();
   const listEntriesRemoved = await cleanupStaleListEntries();

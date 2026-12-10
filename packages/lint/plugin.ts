@@ -1,6 +1,3 @@
-// Local oxlint rules for conventions the built-in rules cannot express. Each rule replaces a line
-// of AGENTS.md prose, so an agent learns the rule from the lint error instead of a document.
-
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
@@ -46,7 +43,6 @@ const zodNamespaceImport: Rule = {
   },
 };
 
-// a subclass of Error is how JavaScript names an error type, so it stays allowed
 const noEnumOrClass: Rule = {
   create(context) {
     const checkClass = (node: Node) => {
@@ -106,7 +102,6 @@ const suspenseQueriesEnabled: Rule = {
 
 const moduleText = new Map<string, string>();
 
-// a local import's source, "" when it is a package or cannot be found; `@/` is the file's `src/`
 function readLocalModule(fromFile: string, source: string): string {
   let base: string;
   if (source.startsWith("@/")) {
@@ -131,7 +126,6 @@ function readLocalModule(fromFile: string, source: string): string {
   return text;
 }
 
-// a module in stores/ also exports plain hooks, so a hook counts only when Zustand's create makes it
 const storeSelector: Rule = {
   create(context) {
     const hooks = new Set<string>();
@@ -161,7 +155,6 @@ const storeSelector: Rule = {
   },
 };
 
-// a string literal or template part, checked against one class-name pattern
 function stringRule(pattern: RegExp, message: string): Rule {
   return {
     create(context) {
@@ -189,7 +182,6 @@ const noSubtleToken = stringRule(
   "There is no `*-subtle` token: a tint is an opacity modifier on the fill (`bg-destructive/8`).",
 );
 
-// calc(), var(), cqi and dvh values do not match: only a fixed px or rem number does
 const noArbitrarySpacing = stringRule(
   new RegExp(
     CLASS_START +
@@ -226,7 +218,6 @@ function touchesKey(node: Node | undefined, key: string): boolean {
   }
 }
 
-// `X` or `schema.X`
 const tableName = (node: Node | undefined): string | undefined =>
   node?.type === "Identifier"
     ? node.name
@@ -234,7 +225,6 @@ const tableName = (node: Node | undefined): string | undefined =>
       ? node.property.name
       : undefined;
 
-// the `insert`, `update` or `delete` a builder chain starts with, when it targets `table`
 function writeOf(node: Node, table: string): string | undefined {
   for (let call = node; call?.type === "CallExpression"; call = call.callee.object) {
     if (call.callee.type !== "MemberExpression") return undefined;
@@ -271,7 +261,6 @@ const userAddressLinkWrite: Rule = {
 
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-// every cron job runs under safeRun, which holds its Valkey lock and logs a failure
 const cronSafeRun: Rule = {
   create(context) {
     const wrapped = new Set<string>();
@@ -315,7 +304,6 @@ type TableWriterOption = {
   ops: ("insert" | "update" | "delete")[];
   files: string[];
   why: string;
-  // restricts the option to writes that set this column of the table
   column?: string;
 };
 
@@ -329,9 +317,6 @@ const globRegex = (glob: string) =>
       "$",
   );
 
-// each option names a table and the files allowed to write it (an empty list is nowhere), so a
-// new writer cannot appear beside the one place that keeps the table's invariants
-// a Drizzle database or transaction handle, so `set.delete(user)` on a plain Set stays legal
 const isQueryBuilder = (node: Node) =>
   node.type === "Identifier" && /^(db|tx|trx|indexer)$/.test(node.name);
 
@@ -384,8 +369,6 @@ const isSentryInit = (call: Node, initImports: Set<string>) =>
     call.callee.property.name === "init") ||
   (call.callee.type === "Identifier" && initImports.has(call.callee.name));
 
-// every Sentry event leaves through the scrubber in @repo/lib/error-scrub, so an init without a
-// `beforeSend` would send raw events
 const sentryInitScrubbed: Rule = {
   create(context) {
     const initImports = new Set<string>();

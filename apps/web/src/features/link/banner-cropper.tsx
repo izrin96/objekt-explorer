@@ -5,7 +5,6 @@ import "react-advanced-cropper/dist/style.css";
 
 import { Cropper, type CropperRef } from "react-advanced-cropper";
 
-/** Its own module so the cropper loads when a banner is picked, not with every profile page. */
 export function BannerCropper({
   url,
   cropperRef,
@@ -14,9 +13,7 @@ export function BannerCropper({
 }: {
   url: string;
   cropperRef: RefObject<CropperRef | null>;
-  /** the image has loaded, so `getCanvas` can draw the crop */
   onReady: () => void;
-  /** the image could not be loaded, so there is nothing to crop */
   onError: () => void;
 }) {
   return (

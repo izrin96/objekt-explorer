@@ -12,7 +12,6 @@ export type TradeMenuKey = "report" | "cancel" | "askCancel";
 type TradeMenuItem = {
   key: TradeMenuKey;
   label: string;
-  /** why it can't be used; set means the item shows disabled */
   reason: string | null;
 };
 
@@ -26,8 +25,7 @@ export function tradeMenuItems(trade: Trade, hydrated: boolean) {
       label: m.offer_report_problem(),
       reason: trade.canReport
         ? null
-        : // the viewer's zone, so the date waits for the client
-          hydrated
+        : hydrated
           ? m.offer_report_opens({ date: shortDate(opens.toISOString()) })
           : "",
     });
@@ -44,15 +42,13 @@ export function tradeMenuItems(trade: Trade, hydrated: boolean) {
             ? m.offer_refused_indexer_behind()
             : "",
     });
-    // an open request shows on the status card instead
     if (!trade.canCancel && !trade.cancelRequest) {
       const opens = trade.cancelAskOpensAt;
       list.push({
         key: "askCancel",
         label: m.offer_cancel_ask(),
         reason: opens
-          ? // the viewer's zone, so the time waits for the client
-            hydrated
+          ? hydrated
             ? m.offer_cancel_ask_opens({ date: untilLabel(opens) })
             : ""
           : null,

@@ -10,9 +10,7 @@ import { cn } from "@/lib/utils";
  * them, which a `<table>` does not allow; the ARIA table roles stand in for it.
  */
 type TableShape = {
-  /** the `grid-cols-[…]` every row and the header share */
   columns: string;
-  /** the `min-w-*` the sideways scroll is bought against */
   minWidth: string;
 };
 

@@ -16,12 +16,9 @@ import { toolbarTrigger } from "./toolbar-trigger";
 type SingleOption<T extends string> = {
   value: T;
   label: ReactNode;
-  /** the plain text of a `label` that is more than text: the trigger shows it, and typing finds it */
   text?: string;
   disabled?: boolean;
-  /** a short muted line under the label, such as why the option is disabled */
   hint?: string;
-  /** a heading the popup draws above a run of options that share it */
   group?: string;
 };
 
@@ -30,14 +27,11 @@ type SingleSelectProps<T extends string> = {
   options: readonly SingleOption<T>[];
   value: T;
   onChange: (value: T) => void;
-  /** the value that counts as "nothing picked"; the trigger stays plain on it */
   defaultValue: T;
-  /** name the value on the trigger even when it is the default */
   showValue?: boolean;
   className?: string;
 };
 
-/** One-of-N sibling of `MultiSelect`, so a single-value control has a facet's shape. */
 export function SingleSelect<T extends string>({
   label,
   options,
@@ -51,9 +45,6 @@ export function SingleSelect<T extends string>({
   const picked = options.find((o) => o.value === value);
 
   return (
-    /* Base UI types the callback as `T | null` — a Select can be cleared even
-       with no clear affordance on it — and "nothing picked" here is a real
-       value rather than an absence, so a null lands back on the default */
     <Select value={value} onValueChange={(next) => onChange(next ?? defaultValue)}>
       <SelectPrimitive.Trigger
         aria-label={label}
@@ -86,7 +77,6 @@ export function SingleSelect<T extends string>({
   );
 }
 
-/** Consecutive options under the same `group`, in order. */
 function groupRuns<T extends string>(options: readonly SingleOption<T>[]) {
   const runs: { group: string | undefined; options: SingleOption<T>[] }[] = [];
   for (const option of options) {

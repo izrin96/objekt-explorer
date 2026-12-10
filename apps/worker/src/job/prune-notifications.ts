@@ -13,8 +13,6 @@ export async function pruneNotifications() {
     .delete(notification)
     .where(and(isNotNull(notification.readAt), lt(notification.createdAt, cutoff)))
     .returning({ id: notification.id });
-  // a key lives as long as both lists, so an entry removed and added again stays alerted
-  // once; never by age
   const sent = await db
     .delete(wantAlertSent)
     .where(

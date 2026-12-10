@@ -67,15 +67,11 @@ export async function offerCandidates(
   } & PickerNarrowing,
 ): Promise<CandidatesPage> {
   const addressed = await resolveAddressed(me, meCreatedAt, input);
-  // however the partner was named: the start verdict lets an existing conversation through
-  // whatever the blocks
   if (input.side !== "mine") {
     const safety = await (addressed.start?.safety ?? chatSafety(me, addressed.partnerId));
     if (safety.blocked || safety.partnerTradeBlocked) refuseOffer("not_accepting");
-    // every ask comes from a post now; a tab from before that still asks for this side
     if (input.side === "theirs-collection") return candidatesPage({ listed: false });
   }
-  // only the builder's whole theirs list reads the rules, not every scroll page
   const withRules = input.side === "theirs" && input.offset === undefined;
   const [page, partnerRules] = await Promise.all([
     sidePage(me, addressed, input),
@@ -90,7 +86,6 @@ async function sidePage(
   input: Parameters<typeof offerCandidates>[2],
 ): Promise<CandidatesPage> {
   if (input.side === "mine") return mineCandidates(me, addressed, input.cursor, input);
-  // without an offset the whole list comes back, as the builder checks picks against it
   if (input.offset !== undefined) return theirPickerPage(me, addressed, input.offset, input);
   const [page, choices] = await Promise.all([
     theirCandidates(me, addressed, { withPrices: true }),
@@ -99,10 +94,6 @@ async function sidePage(
   return { ...page, lists: choices.lists, wantLists: choices.wantLists, posts: choices.posts };
 }
 
-/**
- * Each rule only where it would filter something, as `createOffer` applies them. `wantedOnly` and
- * `wantsOnTrade` are case 4's: an offer on no post, held to the closed posts' want lists.
- */
 async function partnerRulesOf(partnerId: string): Promise<PartnerRules> {
   const [rows, hasLists, wants] = await Promise.all([
     partnerRowsOf(partnerId),
@@ -148,10 +139,8 @@ export async function suggestOffer(
     wantSlug: null as string | null,
     collections: {},
   };
-  // `postId` names the post; `post` is read only from a tab of the build before it
   const named = postId !== undefined ? { postId } : post !== undefined ? { slug: post } : null;
   const { userLow, userHigh } = pairKey(me, partnerId);
-  // each early result is the same `empty` and no read here refuses, so the order holds
   const [safety, sides, postLists, existing, pref, partnerLists] = await Promise.all([
     chatSafety(me, partnerId),
     resolveCompareSides(me, list, mutual ?? false),
@@ -161,7 +150,6 @@ export async function suggestOffer(
       .from(conversation)
       .where(and(eq(conversation.userLow, userLow), eq(conversation.userHigh, userHigh))),
     fetchPref(partnerId),
-    // only a row cut chooses among the partner's lists, so a post skips the read
     named === null
       ? db
           .select({
@@ -183,15 +171,12 @@ export async function suggestOffer(
   ]);
   if (safety.blocked || safety.tradeBlocked || safety.partnerTradeBlocked) return empty;
   if (named !== null && !postLists) return empty;
-  // until the first message, someone who accepts no messages gets no suggestion at all
   const held = holdsMessage(existing[0]?.lastMessageId);
   if (!held && pref.allow === "nobody") return empty;
   if (sides.haveListIds.length === 0 && sides.wantListIds.length === 0) return empty;
 
   const [{ recounted }, nearLists] = await Promise.all([
-    // an offer aims at this person on purpose, so a post the viewer hid still fills it
     recountPartners(me, sides, "all", { ownerIds: [partnerId], skipHiddenPosts: false }),
-    // the strips' near matches, narrowed as the strips are: by Compare with when a list is named
     personNear(
       me,
       partnerId,
@@ -199,17 +184,13 @@ export async function suggestOffer(
       postLists ? new Set([...postLists.offerIds, ...postLists.wantIds]) : undefined,
     ),
   ]);
-  // a person with near matches only still gets them
   const partner = recounted.find((row) => row.userId === partnerId);
   const swapPair = partner ? matchCounts(partner).swapPair : null;
-  // `swapPair` names a row; the pair's post is read by its lead list, which the offer keys by
   const pairLead = swapPair && partner ? bestPairing(partner)?.theirLead : undefined;
   const filled = partner
     ? fillMatches(partner, swapPair, postLists ?? undefined)
     : { get: [], give: [] };
-  // a row's matches outside a Can swap pair come from one post (You get) or one want list (You give)
   const rowCut = named === null && !swapPair;
-  // the uncut side matches: `filled` has already emptied You get when the give side is bigger
   const getAll = rowCut ? matchesThrough(partner?.theyHaveIWant ?? [], undefined) : filled.get;
   const giveAll = rowCut ? matchesThrough(partner?.iHaveTheyWant ?? [], undefined) : [];
   const leadPost = rowCut
@@ -232,7 +213,6 @@ export async function suggestOffer(
   const giveOne = giveWant
     ? giveAll.filter((match) => match.partnerListIds.includes(giveWant.id))
     : [];
-  // cut to one list, a side may hold fewer than it would: the bigger side wins again
   const giveWins = rowCut && giveOne.length > onPostGet.length;
   const onePost = giveWins ? null : leadPost;
   const getMatches = giveWins ? [] : onPostGet;
@@ -245,7 +225,6 @@ export async function suggestOffer(
     empty: !held,
     start: null,
   };
-  // near matches skip every match through the post, the side left unfilled too
   const nearWanted = nearGroups(nearLists, {
     give: new Set(
       matchesThrough(partner?.iHaveTheyWant ?? [], postLists?.wantIds).map((match) => match.slug),
@@ -254,7 +233,6 @@ export async function suggestOffer(
       matchesThrough(partner?.theyHaveIWant ?? [], postLists?.offerIds).map((match) => match.slug),
     ),
   });
-  // one read of what the partner may be asked for serves the matches and the near matches
   const theirsRead =
     getMatches.length > 0 || nearWanted.some((group) => group.side === "get")
       ? resolveTheirItems(me, addressed)
@@ -266,7 +244,6 @@ export async function suggestOffer(
       getMatches.flatMap((match) => match.partnerListIds),
       getMatches.map((match) => match.slug),
     ),
-    // a Can swap pair asks from one post already: its key is that post's have or sale list
     !onePost && !postLists && pairLead !== undefined && getMatches.length > 0
       ? db
           .select({ slug: lists.slug, name: lists.name })
@@ -310,7 +287,6 @@ export async function suggestOffer(
   };
 }
 
-/** The one of the partner's lists a row's matches come from, or null when none holds a match. */
 function chooseList<T extends { id: number; slug: string }>(
   matches: readonly { partnerListIds: readonly number[] }[],
   candidates: readonly T[],
@@ -337,11 +313,6 @@ type Suggestion = {
 /** Near matches the builder offers to add, one group per side and verb, picked as matches are. */
 export type SuggestedNear = { side: "give" | "get"; verb: NearVerb; items: CandidateItem[] };
 
-/**
- * One copy per near collection, by the rules for matches: under You give from the viewer's lists
- * behind a want list's near match, under You get from the person's list. A collection already
- * added as a match on that side is left out.
- */
 async function nearPicks(
   me: string,
   addressed: Addressed,
@@ -381,11 +352,6 @@ async function nearPicks(
   });
 }
 
-/**
- * The partner's post (`postSides`) named by its row, or by one of its lists from a tab of the build
- * before post ids; null when the row's lead, or the named list, is not on Trade. `slug` is what the
- * suggestion returns as `postSlug`, and `row` the post.
- */
 async function postListsOf(partnerId: string, named: { postId: number } | { slug: string }) {
   const columns = { id: lists.id, slug: lists.slug, name: lists.name, listType: lists.listType };
   const where = and(eq(lists.userId, partnerId), eq(lists.discoverable, true), matchableList);
@@ -395,7 +361,6 @@ async function postListsOf(partnerId: string, named: { postId: number } | { slug
       .from(tradePost)
       .innerJoin(lists, or(eq(lists.id, tradePost.leadListId), eq(lists.id, tradePost.wantListId)))
       .where(and(eq(tradePost.id, named.postId), eq(tradePost.userId, partnerId), where));
-    // the lead must itself be on Trade; its want half alone is not the post
     const lead = rows.find((row) => row.lead);
     if (!lead) return null;
     return { ...postSides(rows), slug: lead.slug, row: named.postId };
@@ -420,16 +385,11 @@ async function postListsOf(partnerId: string, named: { postId: number } | { slug
         ),
       ),
     );
-  // the named list must itself be on Trade; its pair half alone is not the post
   const own = rows.find((row) => row.slug === slug);
   if (!own) return null;
   return { ...postSides(rows), slug, row: own.row };
 }
 
-/**
- * The entries of those lists on `slugs`. The picker keeps one list per objekt, so an objekt on two
- * lists is matched back here to the list its match runs through.
- */
 async function partnerEntries(ids: number[], slugs: string[]) {
   if (ids.length === 0 || slugs.length === 0) return [];
   const rows = await db
@@ -452,10 +412,6 @@ async function partnerEntries(ids: number[], slugs: string[]) {
   );
 }
 
-/**
- * Every copy the viewer could give for the matches: the entries on the match's own lists, each
- * specific objekt and each held copy of an any-copy entry, with its flags.
- */
 async function myCopies(
   me: string,
   matches: Pick<Match, "slug" | "myListIds">[],

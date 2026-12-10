@@ -18,7 +18,6 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** the overall meter beside the three started members closest to complete */
 export function ProgressSummary({
   totals,
   best,
@@ -33,14 +32,12 @@ export function ProgressSummary({
   return (
     <div className="grid gap-3 md:grid-cols-[1.4fr_1fr]">
       <Panel title={m.progress_overall()}>
-        {/* hidden from screen readers: the meter below announces the same figures */}
         <div aria-hidden className="text-3xl leading-none font-semibold tracking-tight">
           {totals.pct.toFixed(1)}
           <small className="text-muted-foreground text-sm font-medium tracking-normal">
             % · {formatCount(totals.owned)} / {formatCount(totals.total)}
           </small>
         </div>
-        {/* min-w-1 keeps a sliver showing at 0% */}
         <Meter
           value={totals.pct}
           aria-label={m.progress_overall()}
@@ -67,7 +64,6 @@ export function ProgressSummary({
         <ul className="flex flex-col gap-0.5">
           {closest.map((row) => (
             <li key={row.member}>
-              {/* the same action as clicking that member's bar in the chart */}
               <button
                 type="button"
                 onClick={() => onPickMember(row.member)}

@@ -1,9 +1,5 @@
 import { sql } from "drizzle-orm";
 
-/**
- * `heldCopyWhere`'s pending copy (`services/offer/verify.ts`), which the trade page reads: a copy
- * that has since verified a leg, of this trade or another, is no longer waiting on anyone.
- */
 export const pendingCopy = sql`EXISTS (
   SELECT 1 FROM trade_substitute s
   WHERE s.trade_leg_id = l.id AND s.status = 'pending'
@@ -12,13 +8,6 @@ export const pendingCopy = sql`EXISTS (
     )
 )`;
 
-/**
- * Something in conversation `c` waits on `me`: an open offer sent to them, or a running trade
- * whose partner asked to cancel it, or, with no request to cancel open (which outranks them, as
- * in `tradeStep`), holding a different copy for them to decide on or a leg they can send. The SQL
- * twin of `NEEDS_YOU_STATES`;
- * `needs-you-sql.test.ts` locks them together.
- */
 export const needsYouSql = (me: string) => sql`EXISTS (
   SELECT 1 FROM offer o
   LEFT JOIN trade t ON t.offer_id = o.id

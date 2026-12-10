@@ -9,7 +9,6 @@ const CAUTION: Record<FlagCategory, () => string> = {
   outside_payment: m.mod_caution_outside_payment,
 };
 
-/** Shown only to the recipient; it informs, it never hides the message. */
 export function CautionLine({ categories }: { categories: FlagCategory[] }) {
   return (
     <p className="text-foreground flex max-w-xs items-start gap-1.5 px-1 text-xs text-pretty">

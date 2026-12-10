@@ -8,7 +8,6 @@ import { m } from "@/paraglide/messages";
 import { modErrorText } from "./error-text";
 import { ReasonDialog, ReasonForm } from "./reason-dialog";
 
-/** An admin unlinks an address from its account; the 7-day wait starts as for the user's own unlink. */
 export function UnlinkAddressDialog({
   address,
   userId,

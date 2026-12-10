@@ -3,10 +3,8 @@ import { MESSAGE_MAX_LENGTH, messageLength } from "@repo/api/schemas/chat";
 import type { Attachment } from "@/features/chat/attachment";
 import type { DraftReply } from "@/stores/chat-draft";
 
-/** The counter shows from here, so it never sits there for an ordinary message. */
 export const COUNTER_FROM = MESSAGE_MAX_LENGTH - 200;
 
-/** What the message box and Send show: the trimmed length in code points, as the server counts. */
 export function boxCheck(body: string, hasCard: boolean, blocked: boolean) {
   const length = messageLength(body.trim());
   const over = Math.max(0, length - MESSAGE_MAX_LENGTH);
@@ -34,7 +32,6 @@ export function keyAction(
   return null;
 }
 
-/** The send's input: a blank body is left out, a body with text goes untrimmed. */
 export function sendInput(
   conversationId: number,
   sent: { body: string; clientId: string; reply: DraftReply | null },

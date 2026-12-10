@@ -18,7 +18,6 @@ export function BrowseIntro({
       <p className="text-muted-foreground text-sm text-pretty max-md:hidden">
         {forYou ? m.trade_for_you_description() : m.trade_browse_description()}
       </p>
-      {/* on Browse, New post lives in the Your posts row */}
       {signedIn && forYou ? (
         <Button variant="outline" size="sm" onClick={onNew}>
           <CardsThreeIcon />

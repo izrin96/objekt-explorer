@@ -32,7 +32,6 @@ import {
   sessionColumns,
 } from "./run";
 
-// read once per process: a change takes a restart, as for every worker env
 const keepAlive = keepAliveSwitch(process.env.COSMO_SESSION_KEEPALIVE);
 
 let warnedUnknownKeepAlive = false;
@@ -65,7 +64,6 @@ async function keepAliveRows(now: number) {
         sql`${lastUse} <= ${iso(now - 20 * MINUTE_MS)}`,
       ),
     )
-    // savable sessions first, as planKeepAlive does: a pile of stale rows must not fill the limit
     .orderBy(sql`(${lastUse} < ${iso(now - 45 * MINUTE_MS)})`, lastUse)
     .limit(DUE_READ_LIMIT);
   return rows.flatMap((r) =>
@@ -73,11 +71,6 @@ async function keepAliveRows(now: number) {
   );
 }
 
-/**
- * Uses each live session that has been idle for its keep-alive age, longest unused first, so
- * Cosmo does not end it for idleness. It runs before the sync, since a missed touch kills a
- * session and a late sync costs nothing. It reads only the status of Cosmo's answer.
- */
 export async function keepAlivePhase(run: Run, sessionKey: string, backingOff: boolean) {
   if (!keepAlive.on) {
     if (keepAlive.unknown && !warnedUnknownKeepAlive) {
@@ -97,7 +90,6 @@ export async function keepAlivePhase(run: Run, sessionKey: string, backingOff: b
   let sent = 0;
   let capped = 0;
   for (const [index, due] of plan.entries()) {
-    // the slice counts requests sent: a cookie that does not open costs no place
     if (sent >= slice) {
       capped = plan.length - index;
       break;
@@ -118,7 +110,6 @@ export async function keepAlivePhase(run: Run, sessionKey: string, backingOff: b
     }
     if (!run.budget.canRequest()) break;
 
-    // a disconnect or renew since the read: no request for a row that is gone
     const [still] = await db
       .select({ id: cosmoSession.id })
       .from(cosmoSession)

@@ -24,12 +24,10 @@ type Props = {
   conversationId: number;
   ended: boolean;
   collections: Collections;
-  /** the partner */
   name: string;
   onOpen: (objekt: ValidObjekt) => void;
 };
 
-/** What happens next for this objekt, in one line. */
 function NextLine({
   leg,
   ended,
@@ -120,7 +118,6 @@ function SelectedBody({ leg, conversationId, ended, collections, name, onOpen }:
   );
 }
 
-/** From `lg`, the side panel's first card while an objekt is selected. */
 export function SelectedPanel({
   headingRef,
   ...props
@@ -148,7 +145,6 @@ export function SelectedPanel({
   );
 }
 
-/** Below `lg`, the same details in a sheet; closing it puts focus back on the card picked. */
 export function SelectedSheet({
   open,
   returnFocus,

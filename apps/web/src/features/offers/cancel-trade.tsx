@@ -18,7 +18,6 @@ import { useOfferActions } from "./actions";
 import { itemLabel, tradeNo } from "./format";
 import { type Collections, pickKey } from "./pick";
 
-/** The confirmation only: the menu and the banner each open it. */
 export function CancelTrade({
   trade,
   collections,
@@ -71,7 +70,6 @@ export function CancelTrade({
   );
 }
 
-/** Ask to cancel's confirmation, which the menu opens while Cancel trade is locked. */
 export function AskCancel({
   trade,
   open,
@@ -113,7 +111,6 @@ export function AskCancel({
   );
 }
 
-/** Decline and Accept for the partner's request to cancel; Accept confirms first. */
 export function AnswerCancelActions({
   trade,
   size = "sm",
@@ -175,7 +172,6 @@ export function AnswerCancelActions({
   );
 }
 
-/** The asker takes their waiting request back; nobody is notified, so it needs no confirmation. */
 export function WithdrawCancel({ trade }: { trade: Trade }) {
   const actions = useOfferActions(trade.conversationId, () => "");
   return (

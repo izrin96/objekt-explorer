@@ -2,16 +2,10 @@
 // minted at or after it are populate-serial's estimate.
 export const V1_CUTOFF_MS = Date.parse("2026-06-04T08:07:02Z");
 
-/**
- * `anchored`: the objekt sits in a reserved range that also holds a serial
- * Cosmo supplied, a manual anchor or a serial a connected account's Cosmo read
- * confirmed (while the serial job may use those), so its serial follows from that one.
- */
 export function isSerialEstimated(mintedAt: Date | string, anchored: boolean) {
   return !anchored && new Date(mintedAt).getTime() >= V1_CUTOFF_MS;
 }
 
-/** Serial 0 means not numbered yet. */
 export function shownSerial(serial: number) {
   return serial > 0 ? serial : null;
 }
@@ -21,21 +15,14 @@ export function shownSerial(serial: number) {
 // the batch model altogether.
 export const preBlockSeasons = ["Atom01", "Binary01", "Cream01", "Divine01", "Ever01"];
 
-/** an "A" drop of a block season, whose members may share a grid */
 export function isGridDrop(c: { season: string; collectionNo: string; onOffline: string }) {
   return (
     c.onOffline === "offline" && c.collectionNo.endsWith("A") && !preBlockSeasons.includes(c.season)
   );
 }
 
-// a drop whose last member mints later than this is left to the estimate's own rules
 export const OPEN_DROP_DAYS = 7;
 
-/**
- * A drop is still minting while some collection of it carries no grid fit
- * time and its earliest collection is younger than OPEN_DROP_DAYS: a member
- * yet to mint has no collection row, so its reserved slot is invisible.
- */
 export function dropStillMinting(input: {
   fitted: boolean;
   firstCreatedAt: Date | string;
@@ -45,36 +32,17 @@ export function dropStillMinting(input: {
   return !input.fitted && age < OPEN_DROP_DAYS * 24 * 60 * 60 * 1000;
 }
 
-// a range wider than this reads as no answer, so only its low end is shown
 const ESTIMATE_RANGE_MAX = 100;
-// unseen tokens at a batch's end: unminted separators or the tail's own copies
 const ESTIMATE_SLACK = 3;
-// how far above a last range the ceiling is looked for; a ceiling further off
-// could only round to a block that far past the newest mint, which is no answer
 export const ESTIMATE_LOOKAHEAD = 1000;
 
-/** `min === max` is the exact answer; `max` null reads "at least min". */
 export type SerialEstimate = { min: number; max: number | null };
 
-/**
- * How many serials an offline collection has, read from its reserved ranges.
- * Every range but the last is closed by another collection's token, so its
- * length counts as is. The last one ends at the newest mint; `ceiling` is the
- * first minted token of another collection above it, which bounds it (null
- * when none was found, or the next token is the collection's own: its ranges
- * are behind). In block seasons the last range takes the largest whole 100,
- * else 50, that fits under the ceiling, when that lands within the slack of it.
- *
- * A reserved range with no minted token yet is invisible, so the ranges can
- * come up short; `topSerial`, the highest serial on any copy, floors the result.
- */
 export function estimateSerials(input: {
   season: string;
   batches: { start: number; end: number }[];
   ceiling: number | null;
   topSerial: number;
-  // the collection's drop is still minting: the next foreign mint may sit past
-  // slots of members yet to mint, so it bounds nothing
   open?: boolean;
 }): SerialEstimate | null {
   const { season, batches, ceiling, topSerial, open = false } = input;

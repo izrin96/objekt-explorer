@@ -5,10 +5,6 @@ import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 
-/**
- * The Want item "Open to other offers" in the preview, with Remove; once removed, the line for a
- * closed post and Add. It is page state saved with Post, not a list setting (design 3b).
- */
 export function OfferRuleItem({
   open,
   onChange,
@@ -16,12 +12,10 @@ export function OfferRuleItem({
 }: {
   open: boolean;
   onChange: (open: boolean) => void;
-  /** Wants holds objekts or rules: a closed post then takes what's on it, else only a top-up */
   holds: boolean;
 }) {
   const removeRef = useRef<HTMLButtonElement>(null);
   const addRef = useRef<HTMLButtonElement>(null);
-  // the button pressed leaves with the state it showed, so focus moves to the one that replaces it
   const set = (next: boolean) => {
     flushSync(() => onChange(next));
     (next ? removeRef : addRef).current?.focus();

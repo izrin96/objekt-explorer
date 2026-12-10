@@ -51,7 +51,6 @@ function SideCard({
   onOpen: OpenObjekt;
   ratioSide: RatioSide | null;
   owner: boolean;
-  /** a sale side's list currency, its cards showing what they ask; null on a have or want side */
   currency: string | null;
 }) {
   const description = near
@@ -67,7 +66,6 @@ function SideCard({
       : undefined;
   const ratio = item.ratio !== undefined && ratioSide ? item.ratio : undefined;
   return (
-    // the chip lies inert over the card, so the card carries its tooltip
     <div
       className="min-w-0"
       title={ratio !== undefined && ratioSide ? ratioName(ratio, ratioSide, { owner }) : undefined}
@@ -94,7 +92,6 @@ function SideCard({
 
 const KEY_SWATCH = "bg-muted inline-block h-3.5 w-2.5 shrink-0 rounded-xs outline-offset-1";
 
-/** The two rings, named, while the sheet shows a near match beside the matches. */
 function RingKey({ near }: { near: SideNear }) {
   return (
     <p className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
@@ -113,11 +110,6 @@ function RingKey({ near }: { near: SideNear }) {
   );
 }
 
-/**
- * Every objekt of one of a person's lists, opened from its strip's "+N" tile, a page at a time:
- * the ones that match the viewer outlined and first, on their own tab when there are any. A want
- * side's rules lead it as the strip's tiles, since its objekt counts leave them out.
- */
 export function SideItemsSheet({
   side,
   narrowed,
@@ -130,13 +122,10 @@ export function SideItemsSheet({
   actions,
   label,
 }: SideProps & {
-  /** the side's rule tiles, as the strip draws them */
   rules?: ReactNode;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** where focus goes on close, when what opened it is gone by then (a menu item) */
   finalFocus?: RefObject<HTMLElement | null>;
-  /** led by the footer: the post's Message and Make offer, on another person's post */
   actions?: ReactNode;
 }) {
   const compare = use(SideCompareContext);
@@ -147,7 +136,6 @@ export function SideItemsSheet({
   const query = useInfiniteQuery(options);
   const first = query.data?.pages[0];
 
-  // a list that changed between pages can send a collection again, under another newest copy
   const seen = new Set<string>();
   const items: SideItem[] = [];
   const collections: Record<string, ValidObjekt | undefined> = {};
@@ -161,7 +149,6 @@ export function SideItemsSheet({
   }
   const ringed = items.filter((item) => item.ringed);
 
-  // the objekt view is a modal of its own, so this one gives way to it
   const openObjekt: OpenObjekt = (objekt, near) => {
     onOpenChange(false);
     onOpen(objekt, near);
@@ -204,7 +191,6 @@ export function SideItemsSheet({
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
-      // a stale reopen would refetch every page it had loaded; dropping them costs one request
       onOpenChangeComplete={(next) => {
         if (!next) queryClient.removeQueries({ queryKey: options.queryKey, exact: true });
       }}
@@ -212,7 +198,6 @@ export function SideItemsSheet({
       <SheetPopup side="right" className="sm:max-w-3xl" finalFocus={finalFocus}>
         <SheetHeader>
           {label !== undefined ? (
-            // named by the post's label: the role and the label say it all
             <SheetTitle className="font-display truncate">
               {LIST_TYPE_LABEL[side.role]()} · {label}
             </SheetTitle>
@@ -224,7 +209,6 @@ export function SideItemsSheet({
           )}
         </SheetHeader>
         <SheetPanel className="flex flex-col gap-3">
-          {/* in the panel, not the header, so a long one scrolls; the post clips it to eight lines */}
           {side.list.description ? (
             <p className="text-muted-foreground text-sm text-pretty break-words whitespace-pre-wrap">
               {side.list.description}
@@ -246,7 +230,6 @@ export function SideItemsSheet({
               <CardGridSkeleton />
             )
           ) : (
-            // keyed: a refetch that empties the matched tab must not leave it selected and hidden
             <Tabs
               key={first.matched > 0 ? "matched" : "all"}
               defaultValue={first.matched > 0 ? "matched" : "all"}
@@ -265,14 +248,12 @@ export function SideItemsSheet({
                 {grid(ringed, query.hasNextPage && ringed.length < first.matched)}
               </TabsPanel>
               <TabsPanel value="all" className="flex flex-col gap-3">
-                {/* from the first page, so a near match arriving later doesn't push the grid down */}
                 {first.near && first.near.count > 0 ? <RingKey near={first.near} /> : null}
                 {grid(items, query.hasNextPage)}
               </TabsPanel>
             </Tabs>
           )}
         </SheetPanel>
-        {/* a row that wraps, not the phone column of full-width buttons, so the grid keeps the height; the header X closes */}
         <SheetFooter className="flex-row flex-wrap py-3 *:flex-1 sm:*:flex-none">
           {actions}
           {label === undefined ? (

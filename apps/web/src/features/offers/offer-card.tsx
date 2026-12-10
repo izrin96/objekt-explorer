@@ -13,10 +13,6 @@ import { OfferBody } from "./offer-body";
 import { OfferThumb } from "./offer-item";
 import type { Collections } from "./pick";
 
-/**
- * Read live like the rest of the thread. Only the conversation's newest offer is drawn in full;
- * an older one is a line that opens to the same card.
- */
 export function OfferCard({
   offer,
   name,
@@ -26,7 +22,6 @@ export function OfferCard({
   onOpen,
 }: {
   offer: OfferView;
-  /** the partner */
   name: string;
   collections: Collections;
   collapsed: boolean;
@@ -34,7 +29,6 @@ export function OfferCard({
   onOpen: (objekt: ValidObjekt) => void;
 }) {
   const line = offerLine(offer);
-  // the deal strip moves focus here (`useJumpToMessage`); never in the tab order
   const target = {
     tabIndex: -1,
     "data-offer-id": offer.id,
@@ -91,7 +85,6 @@ export function OfferCard({
   );
 }
 
-/** Up to three of each side, so an older offer is recognisable without opening it. */
 const THUMBS_PER_SIDE = 3;
 
 function ThumbStrip({
@@ -117,7 +110,6 @@ function ThumbStrip({
   );
   const counted = give.length > THUMBS_PER_SIDE || get.length > THUMBS_PER_SIDE;
   return (
-    // the summary beside it already says all of this
     <span aria-hidden className="flex shrink-0 items-center gap-1.5">
       {side(give)}
       {counted ? (

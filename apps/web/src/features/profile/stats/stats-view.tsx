@@ -30,15 +30,10 @@ import { isSpinAddress, useProfileCatalogue } from "../use-profile-objekts";
 
 type Slice = { name: string; count: number; percentage: number; fill: string };
 
-/** the season palette is keyed on the season name with its trailing digits dropped */
 function seasonFill(season: string): string {
   return `var(--season-${season.replace(/\d+$/, "").toLowerCase()})`;
 }
 
-/**
- * One slice per name the roster declares, so a member or a season the profile
- * holds nothing of still reads as an explicit zero rather than going missing.
- */
 function toSlices(
   names: readonly string[],
   counts: ReadonlyMap<string, number>,
@@ -58,7 +53,6 @@ function toSlices(
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }
 
-/** A unit objekt lists every member it carries and counts towards each of them. */
 function tally(objekts: readonly GridObjekt[], keys: (objekt: GridObjekt) => readonly string[]) {
   const counts = new Map<string, number>();
   for (const objekt of objekts) {
@@ -83,8 +77,6 @@ function BreakdownPie({ data, label }: { data: Slice[]; label: string }) {
                 if (!row) return null;
                 return (
                   <>
-                    {/* a pale member colour is the tooltip's own surface without
-                        an edge of its own, so every swatch is ringed */}
                     <div
                       className="ring-foreground/15 size-2.5 shrink-0 rounded-full bg-(--swatch) ring-1"
                       style={{ "--swatch": row.fill }}

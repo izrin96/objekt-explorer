@@ -24,22 +24,16 @@ export function AppNav() {
   const links = useNavLinks();
   const alsoActive = useAlsoActive();
 
-  // z-30: above the cards' own layers and the floating select bar, below every
-  // Base UI overlay (sheet / drawer / dialog / popover / menu at z-50, toasts at z-60)
   return (
     <header className="bg-background/88 sticky top-0 z-30 border-b backdrop-blur-lg">
       <div className={cn(containerClass, "flex h-13 items-center gap-3.5 px-5")}>
         <MobileNav links={links} />
 
-        {/* never wraps or squashes; the search field absorbs the shortfall */}
         <Link
           to="/"
-          // the link fills the bar's height, so the ring sits on a shorter box
           className="font-display after:ring-ring relative flex shrink-0 items-center gap-2 self-stretch text-base font-bold tracking-tight whitespace-nowrap outline-none after:pointer-events-none after:absolute after:-inset-x-1.5 after:inset-y-2.5 after:rounded-lg focus-visible:after:ring-2"
         >
           <BrandMark />
-          {/* on a phone the search field needs the room, and between `lg` and `xl`
-              the nav links do; the logo still reads as home */}
           <span className="max-sm:sr-only lg:max-xl:sr-only">{SITE_NAME}</span>
         </Link>
 
@@ -59,8 +53,6 @@ export function AppNav() {
 
         <span className="flex-1 max-lg:hidden" />
 
-        {/* below `lg` the changelog moves into the sheet and the logo's dot
-            carries the status, so the search field keeps the room */}
         <Group className="max-lg:hidden">
           <SystemStatus />
           <ChangelogButton />
@@ -74,10 +66,6 @@ export function AppNav() {
   );
 }
 
-/**
- * One socket, one presence poller and one activity reporter per tab: the bell and the messages
- * icon share the socket.
- */
 function SignedInActions({ user }: { user: User }) {
   useUserSocket();
   usePresencePoller();

@@ -58,19 +58,13 @@ export function Composer({
 }: {
   conversationId: number;
   name: string;
-  /** the thread's, so Reply in a message's menu can hand focus here */
   textarea: RefObject<HTMLTextAreaElement | null>;
-  /** a loaded message, so the reply line follows an unsend */
   cached: (messageId: number) => ChatMessage | undefined;
-  /** the conversation has no message yet, so first lines are offered */
   empty: boolean;
-  /** held by the thread, which words its empty state differently while a card is attached */
   attachment: Attachment | null;
   setAttachment: (attachment: Attachment | null) => void;
   onSent: () => void;
-  /** opens the offer page; absent, Add to message offers no Make offer */
   onOffer: (() => void) | null;
-  /** Add to message, which the thread focuses on coming back from the offer page */
   addRef?: RefObject<HTMLButtonElement | null>;
   onOpen: (objekt: ValidObjekt) => void;
 }) {
@@ -86,7 +80,6 @@ export function Composer({
     dropDraftSendId(conversationId);
   };
   const [error, setError] = useState<string | null>(null);
-  // over the per-minute limit the server names when it takes messages again
   const [blockedUntil, setBlockedUntil] = useState<number | null>(null);
   const counterId = useId();
   const errorId = useId();
@@ -104,7 +97,6 @@ export function Composer({
     return () => clearTimeout(timer);
   }, [blockedUntil]);
 
-  // at most one "typing" ping per interval; the server decides whether the partner sees it
   const pingTyping = useTypingPing(conversationId);
 
   const { length, over, counter, ready } = boxCheck(
@@ -117,9 +109,6 @@ export function Composer({
     orpc.chat.send.mutationOptions({
       // offline, a send fails at once and puts the text back, rather than waiting for a connection
       networkMode: "always",
-      // reads everything after the newest message held rather than appending the sent one:
-      // a reply that landed just before it, whose nudge is still on the way, would otherwise
-      // sit below the new newest id and never be fetched
       onSuccess: async () => {
         onSent();
         await Promise.all([
@@ -127,10 +116,8 @@ export function Composer({
           invalidateChatLists(queryClient),
         ]);
       },
-      // here rather than per call, so a send that fails after the user left still restores
       onError: (_error, { conversationId: id, body: sentBody, clientId }) => {
         if (clientId === undefined) return;
-        // `invalid_reply` too puts its reply back: no control here offers a target it refuses
         const card = sentCards.get(clientId);
         restoreDraft(id, {
           body: sentBody ?? "",
@@ -151,7 +138,6 @@ export function Composer({
     event?.preventDefault();
     if (!ready || send.isPending) return;
     const sentAttachment = attachment;
-    // cleared at once so typing can go on; a failure puts it back
     const { body: sentBody, clientId, reply } = beginSend(conversationId, body);
     if (sentAttachment) sentCards.set(clientId, sentAttachment);
     setAttachment(null);

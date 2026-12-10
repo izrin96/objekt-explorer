@@ -46,7 +46,6 @@ export function settlePlan(
     ended,
     cancelReason,
     note,
-    // a completed or failed trade changes both parties' cached reputation
     changesReputation:
       note !== null && (outcome.status === "completed" || outcome.status === "failed"),
   };

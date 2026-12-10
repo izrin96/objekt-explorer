@@ -45,14 +45,9 @@ type Props = {
   slug: string;
   name: string;
   ratio: RatioSide | null;
-  /** swaps this sheet's content for the list's Add objekts */
   onAdd: () => void;
 };
 
-/**
- * Every objekt of a picked side, in the Add objekts sheet's shape: filters over a grid where a
- * tap ticks a card, and what is ticked beside it with the actions that change or remove it.
- */
 export function AllObjektsSheet(props: Props) {
   const { data: stored } = useQuery(listFindOptions(props.slug, true));
   return (
@@ -73,7 +68,6 @@ function AllObjektsBody({
 }: Props & { stored: StoredList | undefined }) {
   const entriesQuery = useQuery(listEntriesOptions(slug, []));
   const title = useRef<HTMLHeadingElement>(null);
-  // a Change menu item is gone once its dialog closes, so focus returns to the menu's button
   const change = useRef<HTMLButtonElement>(null);
   const { bulkActions, dialogs, currency } = useSideDialogs({
     slug,
@@ -83,13 +77,11 @@ function AllObjektsBody({
   });
   const openAddToList = useOpenAddToList();
   const [filters, setFilters] = useState(NO_PICKER_FILTERS);
-  // local, never the shared selection store: that one puts every mounted card in select mode
   const [ticked, setTicked] = useState<ReadonlySet<number>>(() => new Set());
 
   const entries = entriesQuery.data ?? [];
   const filtered = pickerFiltered(filters);
   const rows = filtered ? filterObjekts(toFilterSearch(filters), entries) : entries;
-  // derived, so an entry that leaves the list leaves the ticks, and a saved price shows at once
   const selected = entries.filter((entry) => ticked.has(entry.entryId));
   const count = selected.length;
   const none = count === 0;
@@ -173,7 +165,6 @@ function AllObjektsBody({
             <SheetTitle ref={title} tabIndex={-1} className="font-display text-lg outline-none">
               {m.trade_composer_all_title({ list: name })}
             </SheetTitle>
-            {/* only once the count is known, never a 0 while loading */}
             {entriesQuery.data ? (
               <SheetDescription className="text-pretty max-md:sr-only">
                 {m.trade_composer_all_desc({ count: formatCount(entries.length) })}
@@ -185,7 +176,6 @@ function AllObjektsBody({
             {m.trade_composer_all_add()}
           </Button>
         </div>
-        {/* the tray's badge can't announce: below `md` it sits in a closed popover */}
         <p aria-live="polite" className="sr-only">
           {m.trade_composer_all_ticked_live({ count: formatCount(count) })}
         </p>
@@ -253,7 +243,6 @@ function AllObjektsBody({
           </aside>
           <div className="flex min-w-0 items-center gap-2 border-t pt-3 md:hidden">
             <Popover>
-              {/* one width whatever the count, so Change and Remove keep their places */}
               <PopoverTrigger
                 render={<Button variant="outline" className="min-w-26 shrink-0 tabular-nums" />}
               >
@@ -325,7 +314,6 @@ function EntryTile({
       ticked={ticked}
       onToggle={onToggle}
       showLabel
-      // the chip lies inert over the card and the tile's name hides its text, so the tile carries it
       title={
         applied && side
           ? ratioName(applied.ratio, side, { owner: true, inherited: applied.inherited })

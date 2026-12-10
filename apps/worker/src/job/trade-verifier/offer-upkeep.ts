@@ -24,10 +24,6 @@ const offerRef = {
   toUserId: offer.toUserId,
 };
 
-/**
- * Writes `expired`, cancels offers whose specific objekt left its side's wallets or can no
- * longer be transferred, and keeps the marks of objekts already sent to the other party.
- */
 export async function offerUpkeep() {
   const expiring = await db
     .select(offerRef)
@@ -108,7 +104,6 @@ export async function offerUpkeep() {
   );
   const ownerOf = new Map(owners.map((row) => [row.id, row.owner.toLowerCase()]));
   const untransferable = new Set(owners.flatMap((row) => (row.transferable ? [] : [row.id])));
-  // read after the owners: an entry lands in the same commit as the re-mint that moved them
   const onHold = heldOffers(await readPendingAddresses(), watched);
   const items = onHold.size === 0 ? watched : watched.filter((item) => !onHold.has(item.offerId));
   const sent = await sentToReceivers(
@@ -144,18 +139,12 @@ export async function offerUpkeep() {
     publishes,
     expired,
     moved: movedRun.cancelled + stuckRun.cancelled,
-    /** offers whose "already sent" marks changed */
     sentChanged: sentRun.offers,
-    /** offers left unjudged: a party is on an unapplied `address_map` entry */
     held: onHold.size,
     watchedObjekts,
   };
 }
 
-/**
- * Writes the marks `sentChanges` chose, only on offers still open, and refreshes their cards.
- * No notification: the card is where the mark matters.
- */
 async function applySent(
   { mark, clear }: ReturnType<typeof sentChanges>,
   offerOf: Map<number, OfferRef>,
@@ -213,7 +202,6 @@ async function cancelOffers(ids: number[], reason: "token_moved" | "not_transfer
   return { publishes: [publish], cancelled };
 }
 
-/** Transfers into the receivers' wallets since the earliest of these offers, for `itemStillHeld`. */
 async function sentToReceivers(items: HeldItem[]): Promise<SeenTransfer[]> {
   if (items.length === 0) return [];
   const since = earliest(items.map((item) => item.since));

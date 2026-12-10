@@ -61,14 +61,11 @@ export function DrawerBody({
   const owned = isObjektOwned(objekt);
   const ownSerial = owned ? objekt.serial : null;
   const { getArtist } = useCosmoArtist();
-  // the URL only seeds the serial: a surface writing it back on every change
-  // would otherwise remount the body or fight the number field mid-typing
   const [serial, setSerial] = useState<number | null>(initialSerial ?? ownSerial);
   const changeSerial = (value: number) => {
     setSerial(value);
     onSerialChange?.(value);
   };
-  // the serial is only in the URL while the serials tab is showing
   const changeTab = (next: DrawerTab) => {
     if (next !== tab && onSerialChange) {
       if (tab === "serials") onSerialChange(undefined);
@@ -80,8 +77,6 @@ export function DrawerBody({
     onTabChange(next);
   };
 
-  // the clicked serial button unmounts with its tab, so focus moves to the
-  // Serials tab, which is always mounted (its panel may still be loading)
   const serialsTabRef = useRef<HTMLButtonElement>(null);
   const openSerial = (value: number) => {
     changeSerial(value);
@@ -92,12 +87,9 @@ export function DrawerBody({
   const metadata = useQuery(collectionMetadataOptions(objekt.slug));
   const serials = useQuery(serialListOptions(objekt.slug));
 
-  // until the user picks one, a collection opens on the first minted serial
   const selected = serial ?? serials.data?.serials[0] ?? null;
   const transfers = useQuery(transfersOptions(objekt.slug, selected));
 
-  // the Metadata tab describes the token the card carried, not whatever serial
-  // the user has browsed to; usually the same request the timeline is showing
   const sameSerial = ownSerial !== null && ownSerial === selected;
   const ownTransfers = useQuery(transfersOptions(objekt.slug, sameSerial ? null : ownSerial));
   const own = sameSerial ? transfers : ownTransfers;
@@ -112,13 +104,10 @@ export function DrawerBody({
 
   return (
     <>
-      {/* the trailing padding clears the registry close button, which is absolute
-          at `inset-e-2 top-2` over the header */}
       <DrawerHeader className="flex-row items-start gap-2 pe-13 sm:pe-12">
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <DrawerTitle className="font-display flex flex-wrap items-center gap-2">
             {objekt.member}
-            {/* the season and collection no. are what name this objekt — full contrast, not a caption */}
             <span className="font-mono text-base font-medium">{getCollectionShortNo(objekt)}</span>
             {unobtainableSlugs.has(objekt.slug) && (
               <Badge variant="error" size="sm">
@@ -126,8 +115,6 @@ export function DrawerBody({
               </Badge>
             )}
           </DrawerTitle>
-          {/* artist / season / class are the first rows of the attribute list a
-              few pixels below, so the line is only for a screen reader */}
           <DrawerDescription className="sr-only">
             {artistName} · {objekt.season} · {objekt.class}
           </DrawerDescription>
@@ -165,39 +152,25 @@ export function DrawerBody({
       </DrawerHeader>
       <DrawerPanel className="flex flex-col gap-5">
         {note}
-        {/* one column below `sm`: the card beside an attribute list whose
-            labels alone are ~84px leaves the values under 100px, which is what
-            pushed the drawer into sideways scrolling */}
         <div className="grid gap-5 sm:grid-cols-[minmax(0,14rem)_1fr]">
-          {/* on a phone the card is capped at ~40% of the screen height
-              (26dvh wide at the photocard ratio), so the tabs stay in view */}
           <div className="w-full max-sm:mx-auto max-sm:max-w-[min(16rem,26dvh)]">
             <ObjektFlip objekt={objekt} />
           </div>
           <ObjektSummary objekt={objekt} artistName={artistName} serial={selected} />
         </div>
 
-        {/* at least a screen tall, so every tab scrolls the card away to the
-            same sticky strip and switching tabs never jumps the scroll */}
         <Tabs
           value={tab}
           onValueChange={(value) => changeTab(value as DrawerTab)}
           className="min-h-dvh"
         >
-          {/* five tabs outrun a phone-width sheet, so the strip scrolls and the
-              sheet does not; the scroll area's root sets its own `position`,
-              so the sticky wrapper stays outside it */}
           <div
-            // focus alone never scrolls the strip: a tab past the fold would
-            // stay clipped once reached by keyboard or by tap
             onFocusCapture={(event) =>
               event.target.scrollIntoView({ block: "nearest", inline: "nearest" })
             }
             className="bg-popover sticky top-0 z-10"
           >
             <ScrollArea data-scroll-x scrollFade className={scrollXOnlyClass}>
-              {/* `w-max min-w-full`, not `w-full`: `w-full` clamps the underline
-                rule to the scroller while the tabs spill past it */}
               <TabsList
                 variant="underline"
                 aria-label={m.objekt_tab_aria()}

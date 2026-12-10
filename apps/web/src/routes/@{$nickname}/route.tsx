@@ -84,7 +84,6 @@ function ProfileSummary() {
   );
 }
 
-/** The profile loading: header, stats and tabs in shape, over the objekt grid. */
 function ProfilePending() {
   return (
     <PageMain>

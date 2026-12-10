@@ -4,14 +4,6 @@ import { cn, containerClass } from "@/lib/utils";
 
 const InPageMain = createContext(false);
 
-/**
- * The page's content column and its `<main>` landmark.
- *
- * The router's not-found, error and pending fallbacks replace a route's own
- * component, so each needs the column of its own when it mounts outside a
- * layout that has one — and must not add a second `<main>` when it mounts
- * inside one. The context is what tells the two apart.
- */
 export function PageMain({ className, children }: { className?: string; children: ReactNode }) {
   const nested = use(InPageMain);
   if (nested) return <>{children}</>;

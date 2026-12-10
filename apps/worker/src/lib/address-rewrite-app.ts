@@ -1,9 +1,3 @@
-/**
- * Plans of `script/apply-address-map.ts --app` (openspec `base-chain-migration`, design
- * Decision 8). Addresses are compared lowercased, as the citext columns compare them.
- */
-
-/** Abstract address → Base address, both lowercased. */
 export type AddressMap = ReadonlyMap<string, string>;
 
 export type Profile = {
@@ -33,9 +27,7 @@ type SkippedEntry = {
 type ProfileMerge = { keepId: number; deleteId: number; set: Omit<Profile, "id"> };
 
 export type ProfilePlan = {
-  /** entries whose rows the rewrite leaves untouched in every table */
   skipped: SkippedEntry[];
-  /** the entries every other table is rewritten for */
   applied: Map<string, string>;
   moves: { id: number; address: string }[];
   merges: ProfileMerge[];
@@ -43,13 +35,6 @@ export type ProfilePlan = {
 
 const lower = (address: string) => address.toLowerCase();
 
-/**
- * Plans `user_address` per entry: no row at the old address leaves the profile at the new one as
- * it is; no row at the new address moves the old row; a row at both merges them into the old row's
- * id, keeping its link, banner, bio and settings and taking the new row's nickname, Cosmo id and
- * last check. Two rows linked to different accounts skip the entry, and so does every entry of a
- * Base address that two Abstract addresses map to: those are left for the owner, in every table.
- */
 export function planProfiles(map: AddressMap, profiles: readonly Profile[]): ProfilePlan {
   const byAddress = new Map(profiles.map((p) => [lower(p.address), p]));
   const sources = new Map<string, number>();
@@ -84,11 +69,6 @@ export function planProfiles(map: AddressMap, profiles: readonly Profile[]): Pro
   return plan;
 }
 
-/**
- * The merged row. The link comes from whichever row has one (one account at most, or the same
- * one); banner, bio and grid from the old row unless it has none; nickname, Cosmo id and last
- * check from the new row, which Cosmo answered for after the freeze.
- */
 function mergeProfile(old: Profile, now: Profile, address: string): Omit<Profile, "id"> {
   const link = old.userId ? old : now;
   const banner = old.bannerImgUrl ? old : now;
@@ -110,10 +90,6 @@ function mergeProfile(old: Profile, now: Profile, address: string): Omit<Profile
 
 export type TokenRow = { id: number; address: string; tokenId: number };
 
-/**
- * Pins and locks: each old-address row moves to the new address. The same token under both
- * addresses is a unique conflict, and the old-address row wins: the new-address row is deleted.
- */
 export function planTokenRows(map: AddressMap, rows: readonly TokenRow[]) {
   const atNew = new Map<string, number>();
   for (const row of rows) atNew.set(`${lower(row.address)}:${row.tokenId}`, row.id);
@@ -131,10 +107,6 @@ export function planTokenRows(map: AddressMap, rows: readonly TokenRow[]) {
 
 export type ListRow = { id: number; profileAddress: string; profileSlug: string | null };
 
-/**
- * `lists.profile_address`: a list moves unless a list at the new address holds its profile slug
- * (`lists_profile_slug_idx`); that one stays where it is and is reported.
- */
 export function planLists(map: AddressMap, rows: readonly ListRow[]) {
   const slugs = new Set(
     rows.flatMap((r) =>
@@ -153,7 +125,6 @@ export function planLists(map: AddressMap, rows: readonly ListRow[]) {
   return { moves, conflicts };
 }
 
-/** A trade leg's address list with every mapped address replaced, or null when none is mapped. */
 export function rewriteAddresses(map: AddressMap, addresses: readonly string[]) {
   let changed = false;
   const next = addresses.map((address) => {
@@ -167,11 +138,6 @@ export function rewriteAddresses(map: AddressMap, addresses: readonly string[]) 
 
 export type SessionAction = "move" | "reseal" | "dead" | "taken";
 
-/**
- * A mapped Cosmo session: a dead one (no cookie) only moves; a live one is sealed again for the new
- * address when it opens under the old one, and is marked dead when it does not. A session already
- * stored for the new address keeps this one where it is (`cosmo_address` is unique).
- */
 export function sessionAction(session: {
   sealed: boolean;
   opened: boolean;

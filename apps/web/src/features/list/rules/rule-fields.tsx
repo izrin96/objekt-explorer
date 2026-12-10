@@ -86,7 +86,6 @@ const RULE_KINDS = [
   },
 ] as const;
 
-// each kind says what it takes and shows one, since the two read alike by name
 export function RuleKindRadio({
   id,
   value,

@@ -43,8 +43,6 @@ export function ProfileHeader({ profile }: { profile: PublicProfile }) {
             className="border-background size-16 border-3 text-base font-semibold"
           />
           <div className="min-w-0 grow">
-            {/* the badge sits beside the heading, not inside it: in the
-                heading it joins the accessible name as "<nickname> Verified" */}
             <div className="flex items-center gap-2">
               <h1 className="font-display truncate text-xl font-semibold tracking-tight">
                 {nickname}
@@ -69,7 +67,6 @@ export function ProfileHeader({ profile }: { profile: PublicProfile }) {
                 toastTitle={m.profile_header_address_copied()}
               />
             </div>
-            {/* set only when the profile shows its account */}
             <TrustLine reputation={profile.reputation} className="mt-1" />
             {profile.user && (
               <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -85,11 +82,7 @@ export function ProfileHeader({ profile }: { profile: PublicProfile }) {
           </div>
         </div>
 
-        {/* below `md` this wraps onto its own line under the identity rather
-            than competing with it for the row */}
         <div className="flex flex-wrap gap-1.5 max-md:w-full">
-          {/* sits beside the identity block, not on the banner, so it stays
-              reachable once the banner is collapsed */}
           {hasBanner && (
             <Tooltip>
               <TooltipTrigger
@@ -134,7 +127,6 @@ export function ProfileHeader({ profile }: { profile: PublicProfile }) {
             <MessageButton target={{ kind: "profile", address: profile.address }} />
           )}
 
-          {/* only when the profile shows its owner: a hidden owner's account is never named */}
           {profile.userId !== undefined && !isProfileAuthed && (
             <SafetyMenu
               userId={profile.userId}
@@ -152,7 +144,6 @@ export function ProfileHeader({ profile }: { profile: PublicProfile }) {
         </div>
       </div>
 
-      {/* set only while the profile shows its account; plain text, so a URL or markup stays as typed */}
       {profile.bio ? (
         <p className="mt-3 max-w-prose text-sm text-pretty break-words whitespace-pre-wrap">
           {profile.bio}

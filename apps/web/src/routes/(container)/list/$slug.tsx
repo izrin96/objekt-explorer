@@ -24,7 +24,6 @@ export const Route = createFileRoute("/(container)/list/$slug")({
       ...listBySlugQuery({ slug: params.slug }),
       staleTime: "static",
     });
-    // the URL carries the list's own slug, so the entries start beside the list
     startListReads(queryClient, {
       list: read,
       slug: params.slug,
@@ -33,7 +32,6 @@ export const Route = createFileRoute("/(container)/list/$slug")({
     });
     const list = await read;
 
-    // a post-only list backs a post's side and has no page of its own
     if (list.postOnly) {
       const user = await queryClient.query({ ...currentUserOptions, staleTime: "static" });
       const target = postOnlyTarget(list, user ? user.lists.map(toPlanList) : null);
@@ -41,7 +39,6 @@ export const Route = createFileRoute("/(container)/list/$slug")({
       if (target) throw redirect(target);
     }
 
-    // a list filed under a Cosmo lives at the profile-scoped address
     if (list.profileAddress && list.profileSlug) {
       if (!list.profile) throw notFound();
       throw redirect({
@@ -68,7 +65,6 @@ function ListDetailPage() {
   return (
     <ListProvider list={list}>
       <ListHeader />
-      {/* remounted per list, so the drawer and the selection never leak across slugs */}
       <ListView key={list.slug} />
     </ListProvider>
   );

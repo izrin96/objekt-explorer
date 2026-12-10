@@ -21,7 +21,6 @@ const reply = (id: number, excerpt = `m${id}`): DraftReply => ({
   quote: { id, mine: false, excerpt, card: null, state: "shown" },
 });
 const draft = () => useChatDraft.getState().drafts[1];
-// only its identity matters here
 const card = (name: string) => fromAny<Attachment, unknown>({ kind: "objekt", name });
 
 beforeEach(() => {
@@ -46,7 +45,6 @@ describe("the reply in a draft", () => {
     expect(draft()).toBeUndefined();
   });
 
-  // a failed send restored unedited keeps its id, so each change below must drop it
   const restored = (withReply: DraftReply | null) => {
     setDraftReply(1, withReply);
     setDraftBody(1, "ok");

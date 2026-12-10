@@ -1,4 +1,3 @@
-/** A `trade_post.id`. Branded so a list id is never passed where a post is meant. */
 export type PostId = number & { readonly __brand: "PostId" };
 
 export type PostRow = {
@@ -8,7 +7,6 @@ export type PostRow = {
   state: PostState;
 };
 
-/** A post's own Trade state, per side; `trade_post`'s state columns. */
 export type PostState = {
   leadOnTrade: boolean;
   leadBumpedAt: string | null;
@@ -17,16 +15,13 @@ export type PostState = {
   matchHave: boolean;
   matchSale: boolean;
   takesSwaps: boolean;
-  /** the Want item "Open to other offers" */
   openToOffers: boolean;
 };
 
-/** One of a person's have, sale or want lists, as it stands after a write. */
 export type RowList = {
   id: number;
   listType: "have" | "sale" | "want";
   discoverable: boolean;
-  /** the list's partner after the write */
   linkedListId: number | null;
 };
 
@@ -35,39 +30,12 @@ export type PostRowOps = {
   /** `leadListId` is set only when the row changes its lead and keeps its id */
   updates: { id: PostId; leadListId?: number; wantListId: number | null }[];
   inserts: { leadListId: number; wantListId: number | null }[];
-  /** hides to move, from a row that lost its lead or goes to the surviving row now holding that lead */
   moves: { from: PostId; to: PostId }[];
 };
 
 type RowWrites = Omit<PostRowOps, "moves">;
 
-/**
- * The writes that turn one person's `trade_post` rows into the rows their lists call for:
- *
- * 1. A have or sale list leads one row if it links to a want list, is `discoverable`, or already
- *    leads a row. The row holds its linked want list.
- * 2. A want list no have or sale list links to leads one row if it is `discoverable` or already
- *    leads one.
- * 3. Every other row goes.
- *
- * It plans the rows and lists it is given: `planPostChange` gives it one component of a write. A
- * lead keeps its lowest row, so its post id stays.
- *
- * A post keeps its id while it stays one post: no plan deletes a row and inserts another that
- * holds one of its lists. Such a pair becomes one update that changes the row's lead: a Buy post
- * that gains a have list with no row, or a row whose lead is gone and whose want list now leads.
- * Two posts merged still lose one id, and a split still makes one. On a merge the lead's row
- * stays, unless `live` says the want list was on Trade before the write and the lead was not:
- * then the want list's row stays, so the post a person was editing keeps its id over a row
- * left behind by a list taken off Trade.
- *
- * A hide follows its row's lead: a row that is deleted, or handed to another list, passes its
- * hides to the surviving row that now holds its old lead (`moves`), and keeps them otherwise.
- *
- * `post` names an edited post (Edit post): its row goes to `post.lead`, so the post keeps its id
- * and its hides, and the list the row led gets a row of its own, as any lead keeps one, unless it
- * is in `freed`: a list the write takes out of its post, which keeps no row it led.
- */
+/** The writes that turn one person's `trade_post` rows into the rows their lists call for. A lead keeps its lowest row, so its post id stays. */
 export function planPostRows(
   rows: readonly PostRow[],
   lists: readonly RowList[],
@@ -84,9 +52,6 @@ export function planPostRows(
     else kept.set(row.leadListId, row);
   }
 
-  // the partner read from the have or sale side; `planPostChange` hands over a matching, so two
-  // lists naming one want list should not happen, and the lower id keeps it so no list sits in
-  // two rows
   const wantOf = new Map<number, number>();
   const taken = new Set<number>();
   for (const list of lists.toSorted((a, b) => a.id - b.id)) {
@@ -97,8 +62,6 @@ export function planPostRows(
     taken.add(want.id);
   }
 
-  // Edit post: the edited row goes to the post's lead after the save, so the post keeps its id;
-  // the list it led keeps a row of its own, as any lead does
   const ledBefore = new Set(
     rows.map((row) => row.leadListId).filter((id) => freed?.has(id) !== true),
   );
@@ -144,13 +107,11 @@ export function planPostRows(
     } else if (row.wantListId !== wantListId) ops.updates.push({ id: row.id, wantListId });
   }
 
-  // what is left leads nothing: its list is gone, or a have or sale list took it as its want list
   for (const row of kept.values()) ops.deletes.push(row.id);
   const written = relead(rows, ops);
   return { ...written, moves: movesOf(rows, written) };
 }
 
-/** Turns each insert that shares a list with a row the plan deletes into an update of that row. */
 function relead(rows: readonly PostRow[], ops: RowWrites): RowWrites {
   if (ops.inserts.length === 0 || ops.deletes.length === 0) return ops;
   const doomed = new Set<number>(ops.deletes);
@@ -173,11 +134,6 @@ function relead(rows: readonly PostRow[], ops: RowWrites): RowWrites {
   return { deletes: ops.deletes.filter((id) => doomed.has(id)), updates, inserts };
 }
 
-/**
- * Where each hide goes: from a row that was deleted or lost its lead, to the surviving row now
- * holding that lead. Inserts have no id yet, and a list that lands only in one is a post of its
- * own, which the hide does not follow.
- */
 function movesOf(rows: readonly PostRow[], ops: RowWrites): PostRowOps["moves"] {
   const deleted = new Set<number>(ops.deletes);
   const after = new Map(
@@ -226,11 +182,7 @@ export type PairChange = {
   unpair?: readonly number[];
 };
 
-/**
- * Each list's partner by the rows: a lead's want list, a want list's lead. The lowest row id
- * wins, as `postPartnerSql` reads it; a list the lowest row already placed is left out of a later
- * row, which is the row set `planPostRows` then writes.
- */
+/** Each list's partner by the rows: a lead's want list, a want list's lead. The lowest row id wins. */
 export function partnersOf(rows: readonly PostRow[]): Map<number, number> {
   const partners = new Map<number, number>();
   const led = new Set<number>();
@@ -269,7 +221,6 @@ export function applyPairing(
   return next;
 }
 
-/** A have, sale or want list as a write leaves it, as a statement read or returned it. */
 export type TradeListState = {
   id: number;
   listType: RowList["listType"];
@@ -294,16 +245,12 @@ function sameState(a: PostState, b: PostState) {
   return STATE_KEYS.every((key) => a[key] === b[key]);
 }
 
-/** What a write sets on a list's side, in the row the write puts it in. */
 export type SideIntent = {
   listId: number;
   on: boolean;
-  /** the post's want-side Open to, when the list is its open list */
   matchHave?: boolean;
   matchSale?: boolean;
-  /** a sale lead's `takes_swaps` */
   takesSwaps?: boolean;
-  /** the Want item, read only from the intent of the list that leads the row after the write */
   openToOffers?: boolean;
 };
 
@@ -312,7 +259,6 @@ export type PostChange = PairChange & {
   post?: { row: PostId; lead?: number } | null;
   /** the write's post goes into a row of its own, beside any row its lists are in */
   newPost?: boolean;
-  /** the Trade state the write sets, per list */
   sides?: readonly SideIntent[];
   /** a list the write inserted, as its insert returned it */
   created?: TradeListState | null;
@@ -330,12 +276,9 @@ export type PostChange = PairChange & {
   freed?: readonly number[];
 };
 
-/** A list's `discoverable`, as its rows give it. */
 export type ListSummary = { id: number; discoverable: boolean };
 
-/** `PostRowOps` with each row's state, and the lists' summaries. */
 export type PostChangeOps = Omit<PostRowOps, "inserts"> & {
-  /** an insert carries its own state */
   inserts: { leadListId: number; wantListId: number | null; state: PostState }[];
   /** surviving rows whose state differs from the stored one, rows the plan updates included */
   states: { id: PostId; state: PostState }[];
@@ -402,31 +345,18 @@ export function componentOf(rows: readonly PostRow[], write: PostChange): PostId
   return components;
 }
 
-/** What `rowStateOf` reads: the write's intents and the component as it was before the write. */
 export type StateContext = {
   /** each list as stored, or as its insert returned it */
   lists: ReadonlyMap<number, TradeListState>;
-  /** the component's rows before the write */
   before: readonly PostRow[];
   intents: ReadonlyMap<number, SideIntent>;
   /** a merge: each row the plan deletes, and the row that survives it. A `from` row that survives is no merge. */
   moves: readonly { from: PostId; to: PostId }[];
-  /** the person's turn-on bump time, read once under the lock */
   bumpAt: string;
   /** the Want item of a row inserted for a list that leaves no row */
   defaultOpenToOffers: boolean;
 };
 
-/**
- * A row's state after a write (design decision 4). A list with an intent takes its `on`; its bump
- * stays when its side was on, else a turn-on takes `bumpAt`. Any other list brings the side it had
- * in the component, or comes in off. A list entering the rows off has no bump: no read takes an
- * off side's, and a later turn-on takes `bumpAt`. Open to and `takes_swaps` come from the intent,
- * else from the list when the intent turns its side on from off, else from the row the list was
- * the open list or sale lead of, else from the list: a list moving between rows keeps its post's
- * values. `openToOffers` is the lead's intent, else the row's own (closed when a row merged into
- * it was closed), else that of the row an inserted row's list left, else `defaultOpenToOffers`.
- */
 export function rowStateOf(
   row: { id?: PostId; leadListId: number; wantListId: number | null },
   ctx: StateContext,
@@ -513,11 +443,7 @@ export function rowStateOf(
 
 /**
  * One write to a person's posts, planned over the rows it is about (`componentOf`) and nothing
- * else: each component by today's rules (`partnersOf`, `applyPairing`, `planPostRows`), where a
- * list is on when the write's intent says so, else when its side in the component was. Every
- * other row is left as it is, state included, so one list can sit in several posts. Each row of
- * a component takes its state from `rowStateOf`, and `ops.lists` gives each list's
- * `discoverable` from all of the person's rows after the write.
+ * else. Every other row is left as it is, state included, so one list can sit in several posts.
  */
 export function planPostChange(
   before: {
@@ -550,7 +476,6 @@ export function planPostChange(
   };
   const relinked = new Set<number>();
   const touched = new Set<number>(write.created ? [write.created.id] : []);
-  // the person's rows after the write, for the summaries
   const after = new Map<
     number,
     { leadListId: number; wantListId: number | null; state: PostState }
@@ -570,8 +495,6 @@ export function planPostChange(
     if (main) for (const id of named) members.add(id);
     for (const id of removed) members.delete(id);
 
-    // the ended row is planned as if it never was, so its lists lead nothing (`ledBefore`) and no
-    // hide moves from it; the `post_id` cascade takes its hides
     const ended = main ? rows.find((row) => row.id === write.ended) : undefined;
     const freed = new Set(
       [
@@ -581,8 +504,6 @@ export function planPostChange(
     );
     const planRows = ended ? rows.filter((row) => row !== ended) : rows;
 
-    // a deleted lead takes its row, a deleted want list leaves it; `planPostRows` starts from the
-    // rows as they are, so it can keep the id of a row whose lead goes and whose want list then leads
     const kept = planRows.flatMap((row) =>
       removed.has(row.leadListId)
         ? []

@@ -24,8 +24,6 @@ function loadAnalytics() {
   document.head.append(script);
 }
 
-// a chunk this tab's build names is gone (a deploy older than the server's archive): load the new
-// build once; a second failure within a minute is left to throw, so a missing chunk cannot loop
 const RELOADED_AT = "chunk-reload-at";
 window.addEventListener("vite:preloadError", (event) => {
   try {
@@ -45,7 +43,6 @@ function hydrate() {
     <StrictMode>
       <StartClient />
     </StrictMode>,
-    // caught errors are reported by the route and widget boundaries, which know a refusal
     { onUncaughtError: reportUncaught, onRecoverableError: reportRecoverable },
   );
 }

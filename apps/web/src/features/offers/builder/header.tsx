@@ -4,7 +4,6 @@ import { m } from "@/paraglide/messages";
 
 import type { OfferRequest } from "./types";
 
-/** The page's title, which takes focus when the page opens: no field should take it first. */
 export function BuilderHeader({ request }: { request: OfferRequest }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {

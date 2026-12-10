@@ -21,7 +21,6 @@ describe("linkRefusal", () => {
     ).toBeNull();
   });
 
-  // the cooldown is switched off while COOLDOWN_DAYS is 0; restoring 7 runs these instead
   test.if(COOLDOWN_DAYS === 0)("with the cooldown off, another account links at once", () => {
     expect(linkRefusal({ callerId: "b", holders: [], lastLeave: leave, now: LEFT })).toBeNull();
   });

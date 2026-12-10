@@ -70,7 +70,6 @@ export async function tradeDetail(tradeIds: number[]) {
             confirmedAt: iso(leg.confirmedAt),
             txHash: leg.txHash,
             verifiedObjektId: leg.verifiedObjektId,
-            /** set when the leg verified through a wrong copy */
             verifiedSerial: swapped?.serial ?? null,
             verifiedSerialEstimated: swapped?.estimated ?? false,
             autoAccepted: autoLegs.has(leg.id),

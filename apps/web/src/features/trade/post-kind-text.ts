@@ -41,7 +41,6 @@ function blockText(block: RowBlock) {
     : IN_POST[block.kind]();
 }
 
-/** The note under a list row: why it can't be picked, else who it is paired with. */
 export function rowNote(block: RowBlock | null, partnerName: string | null) {
   return block
     ? blockText(block)
@@ -67,8 +66,6 @@ type Picks = {
   alsoSwap: boolean;
 };
 
-/** The sentences the composer's preview shows. They keep the booleans: a Sell post with swaps on
- * and no sale list picked still reads its WTT line, while `choiceTags` gives no tags. */
 export function matchLines({ kind, have, want, alsoPay, alsoSwap }: Picks) {
   return kind === "sell"
     ? [
@@ -90,8 +87,6 @@ export function matchLines({ kind, have, want, alsoPay, alsoSwap }: Picks) {
         ];
 }
 
-/** The tags the preview shows: the choice's own, or its kind's while nothing is picked. A Sell
- * post reads as if its sale list were picked, so turning swaps on shows WTT before one is. */
 export function previewTags(picks: Picks): PostTag[] {
   const tags = choiceTags(picks.kind === "sell" ? { ...picks, sale: true } : picks);
   return tags.length > 0 ? tags : [KIND_TAG[picks.kind]];

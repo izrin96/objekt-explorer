@@ -27,11 +27,6 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/**
- * `Row`'s sibling for a control that must not be wrapped in a `<label>`: a
- * button nested in one receives the label's forwarded click on top of its own
- * and fires twice.
- */
 function ControlRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex h-8 items-center justify-between gap-3 text-base font-medium sm:text-sm">
@@ -49,14 +44,8 @@ function GroupHeading({ id, children }: { id: string; children: ReactNode }) {
   );
 }
 
-/** the three states the `locked` parameter has, in the order the control walks */
 const LOCK_CYCLE = [undefined, true, false] as const;
 
-/**
- * Tri-state on one control: absent is every objekt, `true` only locked, `false`
- * only unlocked. Activating steps to the next state and the button's text is
- * the state it is in, so there is no hidden mode.
- */
 function LockCycle() {
   const locked = useFilters((f) => f.locked);
   const setFilters = useSetFilters();
@@ -138,10 +127,6 @@ function SwitchRow({
   );
 }
 
-/**
- * The on/off long-tail filters, drawn as switches in the sheet and as
- * `FilterToggle`s on the toolbar; one list so the two read and write them alike.
- */
 const SWITCHES: readonly {
   field: LongTailField;
   label: () => string;
@@ -157,7 +142,6 @@ const SWITCHES: readonly {
   {
     field: "missing",
     label: m.filter_show_missing,
-    // `unowned` is the older spelling of the same view; one control owns both
     checked: (f) => f.missing === true || f.unowned === true,
     patch: (on) => ({ missing: on || undefined, unowned: undefined }),
   },
@@ -169,7 +153,6 @@ const SWITCHES: readonly {
   },
 ];
 
-/** The long tail as the mobile Filters sheet stacks it. */
 export function LongTailFields({ fields }: { fields: readonly LongTailField[] }) {
   const filters = useFilters();
   const setFilters = useSetFilters();
@@ -212,10 +195,6 @@ type LockOption = keyof typeof LOCK_OPTION;
 const EDITION_OPTIONS = validEdition.map(String);
 const editionOf = (value: string) => validEdition.find((edition) => String(edition) === value);
 
-/**
- * The same long tail as `LongTailFields`, one toolbar control per field, for
- * the `md+` row; below `md` the Filters sheet holds them.
- */
 export function LongTailToolbar({
   fields,
   className,
@@ -234,7 +213,6 @@ export function LongTailToolbar({
       {has("edition") && (
         <MultiSelect
           label={m.filter_edition()}
-          // the select keys its items by string; editions are numbers in the URL
           options={EDITION_OPTIONS}
           getOptionLabel={(value) => {
             const edition = editionOf(value);

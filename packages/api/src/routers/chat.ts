@@ -32,7 +32,6 @@ import { refuseOverUserLimit } from "../services/redis";
 
 export const chatRouter = {
   start: authed.input(startInputSchema).handler(async ({ input, context: { session } }) => {
-    // the 30-a-minute send guard doesn't count starts, and each can create a conversation
     await refuseOverUserLimit("chat-start", session.user.id, 30, 60);
     return startConversation(session.user.id, new Date(session.user.createdAt), input);
   }),

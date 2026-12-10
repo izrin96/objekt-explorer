@@ -4,20 +4,12 @@ import { create } from "zustand";
 
 type SelectionState = {
   ids: ReadonlySet<string>;
-  /** entered from the "Select" button, so the mode outlives an empty selection */
   mode: boolean;
-  /** the card last toggled, where a shift-click range starts */
   anchor: string | null;
   toggle: (id: string) => void;
-  /**
-   * Sets every card from the anchor to `id`, in the grid's `order`, to the
-   * state `id` flips to, so a shift-click on a ticked card clears the run.
-   * With no anchor in `order` it toggles `id` alone.
-   */
   selectRange: (order: readonly string[], id: string) => void;
   selectAll: (ids: string[]) => void;
   enter: () => void;
-  /** empties the selection and leaves the mode */
   clear: () => void;
 };
 
@@ -52,11 +44,9 @@ export const useSelection = create<SelectionState>((set) => ({
   clear: () => set({ ids: new Set(), mode: false, anchor: null }),
 }));
 
-/** Selecting by the button, a long press or a check all land in the same mode. */
 export const selectIsSelecting = (state: SelectionState): boolean =>
   state.mode || state.ids.size > 0;
 
-/** One store spans every surface, so each page starts clean. */
 export function useClearSelectionOnNavigate(): void {
   const pathname = useLocation({ select: (state) => state.pathname });
 

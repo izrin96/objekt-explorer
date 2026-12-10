@@ -11,10 +11,6 @@ import type { CompareInput } from "../schemas/compare";
 import { buildListEntries } from "./list/entry-view";
 import { fetchListWithEntries } from "./list/read";
 
-/**
- * One index probe per collection: a large owner such as Spin holds millions
- * of copies, which listing them would pull into memory.
- */
 export async function fetchHeldSlugs(address: string): Promise<Set<string>> {
   const owner = address.toLowerCase();
   const held = await indexer
@@ -72,7 +68,6 @@ function performComparison(
     : sourceEntries.filter((e) => targetCollectionSlugs.has(e.slug));
 }
 
-/** A profile by nickname or address. */
 function findProfileAddress(identifier: string) {
   return db.query.userAddress.findFirst({
     columns: { address: true },
@@ -82,7 +77,6 @@ function findProfileAddress(identifier: string) {
   });
 }
 
-/** One of the caller's own profiles. */
 export function findOwnProfileAddress(address: string, userId: string) {
   return db.query.userAddress.findFirst({
     columns: { address: true },
@@ -90,7 +84,6 @@ export function findOwnProfileAddress(address: string, userId: string) {
   });
 }
 
-/** The source list's objekts compared against a target list or profile, by `input.mode`. */
 export async function compareLists(input: CompareInput) {
   async function buildSourceEntries(): Promise<ListObjekt[]> {
     const sourceList = await fetchListWithEntries({ slug: input.sourceId });
@@ -103,7 +96,6 @@ export async function compareLists(input: CompareInput) {
     });
   }
 
-  /** the collection slugs the target holds; the comparison needs nothing else */
   async function buildTargetSlugs(): Promise<Set<string>> {
     if (input.targetType === "profile") {
       const targetProfile = await findProfileAddress(input.targetProfile);
@@ -121,7 +113,6 @@ export async function compareLists(input: CompareInput) {
     return targetSlugs;
   }
 
-  // allSettled so a target failure never preempts the source NOT_FOUND
   const [source, target] = await Promise.allSettled([buildSourceEntries(), buildTargetSlugs()]);
 
   if (source.status === "rejected") throw source.reason;

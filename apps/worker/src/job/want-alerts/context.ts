@@ -10,7 +10,6 @@ import { and, asc, inArray, sql } from "drizzle-orm";
 import { unique } from "../../lib/array";
 import { type Alert, type AlertList, type AlertPair, prefKey } from "../../lib/want-alert-match";
 
-/** `offersSwapsSql` with the list's `takes_swaps` from its side in the row `r`. */
 const offersSwapsBySide = (list: string) =>
   sql`(${sql.raw(list)}.list_type = 'have' OR (${sql.raw(list)}.list_type = 'sale' AND ${sideStateSql("r", list, "takesSwaps")}))`;
 
@@ -23,7 +22,6 @@ export async function loadContext<P extends AlertPair>(pairs: P[]) {
       slug: lists.slug,
       name: lists.name,
       listType: lists.listType,
-      // the recipient's list as a list: the union of its posts on Trade, else its own
       takesSwaps: listTradeStateSql("lists", "takesSwaps"),
       matchHave: listTradeStateSql("lists", "matchHave"),
       profileAddress: lists.profileAddress,
@@ -58,7 +56,6 @@ export async function loadContext<P extends AlertPair>(pairs: P[]) {
       })
       .from(userAddress)
       .where(inArray(userAddress.userId, userIds))
-      // link order, so a fallback to the first linked profile matches chat
       .orderBy(sql`${userAddress.linkedAt} ASC NULLS LAST`, asc(userAddress.id)),
     db
       .select()
@@ -82,7 +79,6 @@ export async function loadContext<P extends AlertPair>(pairs: P[]) {
         userId: list.userId,
         slug: list.slug,
         name: list.name,
-        // a Sell or swap list can swap, so Can swap asks For you about it like a have list
         sale: list.listType === "sale" && !list.takesSwaps,
         swapPair: list.swapPair,
         wantsSwaps: list.listType === "want" && list.matchHave,
@@ -101,7 +97,6 @@ export async function loadContext<P extends AlertPair>(pairs: P[]) {
   const noAddresses = new Set<string>();
   const holdings = await fetchHoldings(
     unique(pairs.flatMap((pair) => (pair.objektId ? [pair.objektId] : []))),
-    // the offer's side only: a copy the wanter already holds never stops an alert, as on For you
     copyPairsOf(
       pairs.map((pair) => ({
         slug: pair.slug,

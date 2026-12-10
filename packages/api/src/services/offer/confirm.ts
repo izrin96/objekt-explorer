@@ -39,7 +39,6 @@ export async function confirmLeg(me: string, legId: number) {
       .where(eq(tradeLeg.tradeId, found.tradeId));
     const leg = legs.find((row) => row.id === legId);
     if (!leg?.open) refuseOffer("leg_closed");
-    // a wrong copy waiting on the leg is accepted or declined first, so it is never left pending
     const [copy] = await tx
       .select({ id: tradeSubstitute.id })
       .from(tradeSubstitute)

@@ -1,8 +1,3 @@
-/**
- * What someone pasted to name a list: its ID, a `/list/<id>` link, or the
- * profile-scoped `/@<nickname>/list/<name>` link a bound list lives at, whose
- * last segment is the profile slug, not the ID.
- */
 export type ListInput = { slug: string } | { nickname: string; profileSlug: string };
 
 const PROFILE_LIST = /(?:^|\/)(?:@|%40)([^/?#]+)\/list\/([^/?#]+)/i;

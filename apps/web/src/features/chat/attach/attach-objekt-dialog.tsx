@@ -26,7 +26,6 @@ export function AttachObjektDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onPick: (attachment: Attachment) => void;
-  /** where focus goes on close, after a pick or not */
   finalFocus?: RefObject<HTMLElement | null>;
 }) {
   const pick = (attachment: Attachment) => {
@@ -36,8 +35,6 @@ export function AttachObjektDialog({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      {/* New post's Add objekts sheet: a set height gives the grid a bounded scroller, so it
-          stays virtualised; a phone takes all but the viewport's top gap */}
       <SheetPopup
         side="bottom"
         finalFocus={finalFocus}
@@ -46,7 +43,6 @@ export function AttachObjektDialog({
         <div className="flex min-h-0 flex-1 flex-col gap-3 p-4 sm:p-6">
           <div className="flex flex-col gap-1">
             <SheetTitle className="font-display pe-8 text-lg">{m.chat_attach_title()}</SheetTitle>
-            {/* a phone needs the room for the grid; screen readers still get it */}
             <SheetDescription className="text-pretty max-md:sr-only">
               {m.chat_attach_description()}
             </SheetDescription>
@@ -58,7 +54,6 @@ export function AttachObjektDialog({
   );
 }
 
-/** Where the cards come from: one of the viewer's profiles, or one of their lists. */
 type Source = `profile:${string}` | `list:${string}`;
 
 function AttachPicker({ onPick }: { onPick: (attachment: Attachment) => void }) {
@@ -79,7 +74,6 @@ function AttachPicker({ onPick }: { onPick: (attachment: Attachment) => void }) 
       group: m.chat_attach_lists(),
     })),
   ];
-  // a pick that left (an unlinked profile, a deleted list) falls back to the first source
   const source = options.find((o) => o.value === picked) ?? options[0];
 
   if (!source) {

@@ -24,7 +24,6 @@ export const EMPTY_CHOICES: FormatChoices = {
   style: "default",
 };
 
-/** Compact only differs once there is a grouping to compact. */
 export function withGroupBy(choices: FormatChoices, next: GroupByMode | null): FormatChoices {
   const groupBy = next ?? "none";
   return { ...choices, groupBy, style: groupBy === "none" ? "default" : choices.style };
@@ -50,13 +49,11 @@ export function toFormatOptions(
 
 export type Section = {
   heading: string;
-  /** a rule is one line in its own words, before the objekts */
   rules?: string[];
   body?: string;
   url?: string | null;
 };
 
-/** The text is English in every locale: it is pasted into mixed-language trading channels. */
 export function joinSections(sections: Section[], bullet: boolean): string {
   const lines: string[] = [];
   for (const section of sections) {

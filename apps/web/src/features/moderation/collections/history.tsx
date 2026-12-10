@@ -6,24 +6,15 @@ import { m } from "@/paraglide/messages";
 
 type AdminData = Outputs["admin"]["collectionOverrides"];
 
-/** A stored JSON value read as fields, empty when it is not an object. */
 function fieldsOf(value: unknown): Record<string, unknown> {
   return typeof value === "object" && value !== null ? { ...value } : {};
 }
 
-/**
- * An entry's colour: the override, else the colour shown after the write (Cosmo's or the
- * source's, recorded since pins), else "source" for an older entry that has no shown colour.
- */
 function colorText(value: unknown, shown?: unknown) {
   if (typeof value === "string") return value;
   return typeof shown === "string" ? shown : m.mod_collections_history_source();
 }
 
-/**
- * A pin that changed on a colour that stays overridden; an entry from before pins carries none,
- * which reads as unpinned, and a reset clears the pin with the override, which the colour shows.
- */
 function pinChange(before: unknown, after: unknown, field: "text" | "background", colour: unknown) {
   const was = before === true;
   const is = after === true;

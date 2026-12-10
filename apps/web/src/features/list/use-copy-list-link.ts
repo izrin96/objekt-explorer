@@ -9,7 +9,6 @@ import { getListLinkOption } from "./list-link";
 
 type ShareableList = Pick<PublicList, "slug" | "profileSlug" | "profileAddress" | "profile">;
 
-/** Copies the address the list actually lives at — the profile-scoped one when it is bound. */
 export function useCopyListLink(list: ShareableList) {
   const router = useRouter();
 

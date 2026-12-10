@@ -31,10 +31,6 @@ type MessageRow = {
 
 const quoted = alias(message, "quoted");
 
-/**
- * The quotes of these replies, read now, so an unsend since the reply shows. A quoted message is
- * read through its reply's conversation only, so a stored id never reaches another one.
- */
 async function readQuotes(replies: { id: number; replyToId: number }[], viewerId: string) {
   if (replies.length === 0) return new Map<number, ReplyQuote>();
   const rows = await db
@@ -80,7 +76,6 @@ export async function toChatMessages(
   const replies = rows.flatMap((row) =>
     row.replyToId && !row.unsentAt ? [{ id: row.id, replyToId: row.replyToId }] : [],
   );
-  // only the objekt cards wait for the offers, whose items they draw
   const [offers, objekts, posts, quotes] = await Promise.all([
     offersRead,
     offersRead.then((read) =>
@@ -107,7 +102,6 @@ export async function toChatMessages(
       body: row.body,
       card: card.objekt ? view(card.objekt) : card.post ? posts.view(card.post) : null,
       createdAt: new Date(row.createdAt).toISOString(),
-      // an offer's caution is its note's, shown on the offer card
       caution: row.senderId === viewerId || offer ? null : parseCaution(row.caution),
       offer: offer ? toOfferView(offer, viewerId, now, limits, serial) : null,
       unsent: false,

@@ -8,7 +8,6 @@ import { profileQuery } from "./queries";
 
 type Profile = Awaited<ReturnType<typeof getProfile>>;
 
-/** A profile tab's loader: the profile the layout already read, from the cache. */
 export const loadProfile = ({
   params,
   context: { queryClient },
@@ -17,7 +16,6 @@ export const loadProfile = ({
   context: { queryClient: QueryClient };
 }) => queryClient.query({ ...profileQuery({ nickname: params.nickname }), staleTime: "static" });
 
-/** A profile tab's `head`, its title naming the profile. */
 export const profileTabHead =
   (title: (inputs: { nickname: string }) => string) =>
   ({ loaderData }: { loaderData?: Profile }) =>

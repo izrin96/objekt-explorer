@@ -7,10 +7,6 @@ import { RevokeButton } from "./revoke-dialog";
 import { type Account, personName, sectionTitle } from "./shared";
 import { When } from "./when";
 
-/**
- * Active sanctions first, each with its Revoke, then the audit log. An ended sanction is not
- * listed again: the audit log already holds the action that issued it and the one that lifted it.
- */
 export function History({
   sanctions,
   audit,
@@ -64,7 +60,6 @@ export function History({
             const reason =
               typeof entry.detail?.reason === "string" ? entry.detail.reason : undefined;
             const role = typeof entry.detail?.role === "string" ? entry.detail.role : undefined;
-            // a ban with no end date stores null, as every action without a length does
             const days = typeof entry.detail?.days === "number" ? entry.detail.days : undefined;
             return (
               <li key={entry.id} className="flex flex-col gap-0.5 px-4 py-3 text-sm">

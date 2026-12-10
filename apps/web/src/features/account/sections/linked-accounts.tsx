@@ -76,7 +76,6 @@ function LinkedRow({
   username: string | null;
 }) {
   const invalidate = useInvalidateAccount();
-  // the server pulls the profile when the re-link lands
   const relink = useLinkSocial(provider);
 
   const refresh = useMutation(
@@ -114,7 +113,6 @@ function LinkedRow({
         title: m.auth_account_link_accounts_unlinked({ provider: provider.label }),
       });
     },
-    // the server refuses unlinking the last sign-in method; show its reason
     onError: ({ message }) => {
       toastManager.add({
         type: "error",
@@ -135,8 +133,6 @@ function LinkedRow({
         <span className="text-muted-foreground truncate font-mono text-xs">{accountNumber}</span>
       </span>
       <div className="flex gap-1.5">
-        {/* the mutation overwrites the stored name and avatar from the
-            provider and has no undo, so it is asked for first */}
         <ConfirmDialog
           trigger={
             <AlertDialogTrigger

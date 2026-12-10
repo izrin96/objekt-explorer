@@ -19,15 +19,10 @@ export type Choice = {
 
 const SLOTS_OF: Record<PostKind, Slot[]> = {
   swap: ["have", "want"],
-  // the want list only once the sale list takes swaps: it is what the seller would swap for
   sell: ["sale", "want"],
   buy: ["want"],
 };
 
-/**
- * Choosing a kind keeps the sides it takes and drops the rest. A Sell post's want side goes unless
- * it takes swaps, since a side the post sends no list for would stay behind as a draft.
- */
 export function choiceForKind(prev: Choice, kind: PostKind): Choice {
   const keeps = SLOTS_OF[kind];
   const want = keeps.includes("want") && (kind !== "sell" || prev.alsoSwap) ? prev.want : null;
@@ -42,20 +37,12 @@ export function choiceForKind(prev: Choice, kind: PostKind): Choice {
   };
 }
 
-/**
- * The roles whose list `next` drops from `prev`: the sides a change throws away, emptied or
- * replaced by another list (Follow a list… over a side).
- */
 export function startedDrops(prev: Choice, next: Choice): Slot[] {
   return (["have", "want", "sale"] as const).filter(
     (slot) => prev[slot] !== null && next[slot] !== prev[slot],
   );
 }
 
-/**
- * The picks less any list the viewer no longer has (deleted in another tab), with the slots that
- * lost one. A dropped want list takes its pay option with it.
- */
 export function withoutGone(choice: Choice, lists: readonly PlanList[]) {
   const has = (slug: string | null) => slug === null || lists.some((list) => list.slug === slug);
   const gone = (["have", "want", "sale"] as const).filter((slot) => !has(choice[slot]));
@@ -66,7 +53,6 @@ export function withoutGone(choice: Choice, lists: readonly PlanList[]) {
   return { choice: next, gone };
 }
 
-/** Sell's "also open to swaps": off drops the want list and its pay option. */
 export function withAlsoSwap(prev: Choice, on: boolean): Choice {
   return {
     ...prev,
@@ -77,8 +63,6 @@ export function withAlsoSwap(prev: Choice, on: boolean): Choice {
   };
 }
 
-/** What the composer sends and plans: a Sell post without swaps has no want list, and only a post
- * with a want list that swaps can also pay. */
 export type PostInput = PostChoice & {
   have: string | null;
   want: string | null;
@@ -106,7 +90,6 @@ export function postInput(
   };
 }
 
-/** The name of the partner the plan refused `slug` over, for the unpair prompt. */
 export function pairedPartner(plan: PostPlan, slug: string | null, lists: PlanList[]) {
   if (plan.ok || plan.reason !== "trade_post_list_paired" || plan.slug !== slug || !plan.partner) {
     return null;
@@ -114,7 +97,6 @@ export function pairedPartner(plan: PostPlan, slug: string | null, lists: PlanLi
   return lists.find((list) => list.slug === plan.partner)?.name ?? "";
 }
 
-/** Names the lists posting will unpair, leaving out the ones picked. */
 export function unpairedNames(
   lists: PlanList[],
   plan: Extract<PostPlan, { ok: true }>,

@@ -17,12 +17,6 @@ import {
 } from "./picker-filters";
 import { ResetButton } from "./reset-button";
 
-/**
- * The filters the pickers share, as the page toolbar draws them. `source` picks where the
- * objekts come from (a list, a profile) and follows the filters; `children` adds a picker's
- * own controls after Reset. `extraActive` counts what those two narrow, for the phone's badge;
- * `pinSource` keeps a source that always holds a choice out of the phone's fold.
- */
 export function PickerFilterBar<F extends PickerFacetFilters>({
   filters,
   onChange,
@@ -39,9 +33,7 @@ export function PickerFilterBar<F extends PickerFacetFilters>({
   pinSource?: boolean;
 }) {
   const { facets, groups } = useScopedFacets();
-  // the search field keeps its own draft, so a reset remounts it to clear the text
   const [searchKey, setSearchKey] = useState(0);
-  // below `sm` the controls fold behind one button, so the grid keeps the dialog's height
   const [open, setOpen] = useState(false);
   const foldId = useId();
   const active = pickerFacetCount(filters) + extraActive;

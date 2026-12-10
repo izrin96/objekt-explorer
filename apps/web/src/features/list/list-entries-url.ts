@@ -7,7 +7,6 @@ import type { ValidArtist } from "@repo/cosmo/types/common";
 export function listEntriesUrl(slug: string, artist: ValidArtist[], address?: string) {
   const params = new URLSearchParams();
   for (const a of artist) params.append("artist", a);
-  // `slug` is then the list's profile slug under that address
   if (address !== undefined) params.append("address", address);
   const query = params.size > 0 ? `?${params}` : "";
   return `/api/v1/lists/${encodeURIComponent(slug)}/entries${query}`;

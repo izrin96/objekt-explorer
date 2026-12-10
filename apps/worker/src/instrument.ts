@@ -8,7 +8,6 @@ import * as Sentry from "@sentry/bun";
 
 import { errorReport, setErrorSink } from "./lib/log";
 
-// index.ts imports this before its job modules, so the SDK is up before any job runs
 const dsn = process.env.WORKER_SENTRY_DSN || undefined;
 
 if (dsn) {
@@ -26,7 +25,6 @@ if (dsn) {
     beforeBreadcrumb: (breadcrumb) => scrubBreadcrumb(breadcrumb),
   });
 
-  // every `log(tag).error` is a failed job or one only a person can fix
   setErrorSink((tag, args) => {
     const { error, message } = errorReport(args);
     Sentry.withScope((scope) => {
@@ -41,7 +39,6 @@ if (dsn) {
   });
 }
 
-/** Sends what is queued before the process exits; a no-op when tracking is off. */
 export async function flushErrorTracking() {
   if (dsn) await Sentry.flush(2000);
 }

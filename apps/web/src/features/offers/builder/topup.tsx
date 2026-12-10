@@ -35,7 +35,6 @@ export function Topup({
 }: {
   on: boolean;
   onToggle: (on: boolean) => void;
-  /** the form focuses it when Send is refused over the amount */
   amountRef: RefObject<HTMLInputElement | null>;
   amount: number | null;
   onAmount: (amount: number | null) => void;
@@ -44,10 +43,8 @@ export function Topup({
   onCurrency: (currency: string) => void;
   payer: TopupPayer;
   onPayer: (payer: TopupPayer) => void;
-  /** why the amount can't be sent, shown under it */
   error: string | null;
   name: string;
-  /** why the top-up opened on its own: a near sale or buy */
   reason?: string;
 }) {
   const { codes } = useCurrency();
@@ -56,7 +53,6 @@ export function Topup({
   const headingId = useId();
   const errorId = useId();
   const addRef = useRef<HTMLButtonElement>(null);
-  // the chosen code stays selectable before the rates answer
   const options = codes.includes(currency) ? codes : [...codes, currency].toSorted();
 
   if (!on) {
@@ -77,7 +73,6 @@ export function Topup({
     );
   }
 
-  // sized by its own width: from `lg` it sits in the 20rem sidebar, however wide the screen
   return (
     <section aria-labelledby={headingId} className="@container flex min-w-0 flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
@@ -150,7 +145,6 @@ export function Topup({
           ]}
           value={payer}
           onChange={onPayer}
-          // tracks grow to their content in turn, so only the partner's name, when too long, truncates
           className="col-span-full grid auto-cols-[minmax(0,max-content)] grid-flow-col @2xl:col-span-1 @2xl:self-end"
         />
       </div>

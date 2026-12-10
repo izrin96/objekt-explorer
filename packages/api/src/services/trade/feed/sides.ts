@@ -55,7 +55,6 @@ export async function fetchSideItems(viewerId: string | null, input: SideItemsIn
   };
 }
 
-/** The price, QYOP flag and note of each sale entry, by id. */
 async function fetchAsks(ids: readonly number[]) {
   if (ids.length === 0) return new Map<number, EntryAsk>();
   const rows = await db

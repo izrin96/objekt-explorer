@@ -21,5 +21,4 @@ export const ruleObjektsOptions = (slug: string, ruleId: number) =>
     gcTime: 0,
   });
 
-/** Every read a rule change moves: the strip, its objekts, and the trade counts. */
 export const RULE_KEYS = [orpc.list.rules.key(), orpc.list.ruleObjekts.key(), orpc.trade.key()];

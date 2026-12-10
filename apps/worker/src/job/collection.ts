@@ -23,10 +23,6 @@ type Tx = Parameters<Parameters<typeof indexer.transaction>[0]>[0];
 
 const finalHeight = sql`(select max(height) from squid_processor.status)`;
 
-/**
- * Replays the transfers the indexer held because Cosmo had no metadata for their token. A token
- * replays only once every held row is final: this write would survive a reorg that undoes them.
- */
 export async function replayPendingTransfers() {
   const ready = await indexer.execute<{ token_id: string }>(sql`
     select token_id from ${pendingTransfers}
@@ -67,12 +63,6 @@ export async function replayPendingTransfers() {
   if (failed > 0) replayLog.warn(`Replay failed for ${failed} held tokens; they retry next run`);
 }
 
-/**
- * Applies a final transferability change the indexer left unapplied although its objekt exists,
- * such as one read while a replay of that token was committing. A change older than one already
- * applied is only stamped, so the objekt never goes back to an earlier state. A token with any
- * change still in a hot block waits: a reorg would not undo this write.
- */
 async function applyLeftoverTransferability() {
   const result = await indexer.execute<never>(sql`
     with pending as (
@@ -124,7 +114,6 @@ async function replayToken(tx: Tx, tokenId: string, metadata: CosmoObjektMetadat
     .from(pendingTransfers)
     .where(eq(pendingTransfers.tokenId, tokenId))
     .for("update");
-  // the indexer may have held another transfer since the token was picked
   if (rows.length === 0 || rows.some((row) => !row.final)) return false;
 
   const [objekt] = await tx
@@ -144,7 +133,6 @@ async function replayToken(tx: Tx, tokenId: string, metadata: CosmoObjektMetadat
       and(
         eq(transferabilityUpdates.tokenId, tokenId),
         isNull(transferabilityUpdates.appliedAt),
-        // a change in a hot block waits for the leftover pass once it is final
         sql`${transferabilityUpdates.blockNumber} <= ${finalHeight}`,
       ),
     );
@@ -174,7 +162,6 @@ async function replayToken(tx: Tx, tokenId: string, metadata: CosmoObjektMetadat
     });
   }
   if (objekt) {
-    // a token never changes collection, so a known objekt without one gets this one
     await tx
       .update(objekts)
       .set({ collectionId })
@@ -206,7 +193,6 @@ async function replayToken(tx: Tx, tokenId: string, metadata: CosmoObjektMetadat
     )
     .onConflictDoNothing();
 
-  // the outbox names the collection by slug, as the indexer writes it
   if (plan.outbox.length > 0) {
     await tx.insert(listEventOutbox).values(
       plan.outbox.map((row) => ({
@@ -264,7 +250,6 @@ async function ensureCollection(
     })
     .onConflictDoNothing({ target: collections.slug });
 
-  // re-select for the canonical id: a conflict means the indexer created it with another id
   const [collection] = await tx
     .select({ id: collections.id })
     .from(collections)

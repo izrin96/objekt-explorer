@@ -49,10 +49,6 @@ export function sanctionText(
   }
 }
 
-/**
- * Whole days from the notice's own time to the session's end, so an old notice stays true as of
- * then; null when the window doesn't hold, which this tab then doesn't draw.
- */
 export function expiryText({ expiresAt }: CosmoSessionExpiryPayload, createdAt: string) {
   const days = expiryNotice(Date.parse(expiresAt), Date.parse(createdAt));
   if (days === null) return null;

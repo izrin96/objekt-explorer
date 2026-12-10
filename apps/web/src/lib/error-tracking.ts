@@ -17,10 +17,8 @@ export type ErrorTrackingConfig = {
   release: string | null;
 };
 
-// a type only: the SDK itself is imported on demand
 type Sdk = typeof SentryClient;
 
-/** Same-origin route that forwards envelopes to Sentry, whose own host ad blockers drop. */
 const TUNNEL = "/api/errors";
 
 /** The root document writes the runtime config into these, for the client to read before hydrating. */
@@ -34,7 +32,6 @@ function readMeta(name: string) {
   return document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)?.content || undefined;
 }
 
-// what Chrome, Safari and Firefox name an `import()` whose chunk is gone, mostly after a deploy
 const CHUNK_FAILURE = [
   "Failed to fetch dynamically imported module",
   "Importing a module script failed",
@@ -48,25 +45,16 @@ function isChunkFailure(error: unknown): boolean {
   );
 }
 
-/**
- * Reported from the browser: not a refusal, not any oRPC error, not an error SSR or a server
- * function sent over, since the server reported those itself, and not a dropped connection or a
- * stale chunk.
- */
 function shouldReport(error: unknown) {
   if (reloading) return false;
   if (isExpectedError(error) || isFromServer(error)) return false;
   if (isNetworkFailure(error) || isChunkFailure(error)) return false;
-  // a request we cancelled, as React Query does when the last component reading a query unmounts
   if (error instanceof Error && error.name === "AbortError") return false;
-  // React Query cancelling a fetch it dropped, as forgetSession does to the last account's
-  // in-flight reads on sign-in; a loader awaiting one rejects with it (WEB-31)
   if (error instanceof CancelledError) return false;
   const { status, code } = (error ?? {}) as { status?: unknown; code?: unknown };
   return !(typeof status === "number" && typeof code === "string");
 }
 
-// stays null without a DSN, so nothing of the SDK is downloaded
 let sdk: Promise<Sdk | null> = Promise.resolve(null);
 
 function withSdk(use: (Sentry: Sdk) => void) {
@@ -80,7 +68,6 @@ export function initClientErrorTracking() {
   const dsn = readMeta(ERROR_TRACKING_META.dsn);
   if (!dsn) return;
 
-  // errors thrown while the SDK downloads; its own handlers take over once it starts
   const early: unknown[] = [];
   const onError = (event: ErrorEvent) => early.push(event.error ?? event.message);
   const onRejection = (event: PromiseRejectionEvent) => early.push(event.reason);
@@ -99,7 +86,6 @@ export function initClientErrorTracking() {
         environment: readMeta(ERROR_TRACKING_META.environment),
         release: readMeta(ERROR_TRACKING_META.release),
         dataCollection: DATA_COLLECTION,
-        // no session per page view, and no reports about dropped events
         integrations: (defaults) => defaults.filter(({ name }) => name !== "BrowserSession"),
         sendClientReports: false,
         // only errors thrown in our chunks: Chrome on iOS injects scripts whose errors carry the

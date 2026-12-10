@@ -97,7 +97,6 @@ export function ListHeader() {
               <Badge
                 variant="outline"
                 size="sm"
-                // a post page's loader reads the row against the feed's rate limit
                 render={<Link {...(tradePostLink(list) ?? { to: "/trade" })} preload={false} />}
               >
                 <ArrowsLeftRightIcon aria-hidden />
@@ -110,7 +109,6 @@ export function ListHeader() {
             ) : null}
           </div>
 
-          {/* which Cosmo owns the list: the address, never `isProfileBind` */}
           {list.profileAddress ? (
             <ProfileLink
               address={list.profileAddress}
@@ -181,7 +179,6 @@ export function ListHeader() {
                 <DownloadSimpleIcon />
                 {m.common_actions_export()}
               </MenuItem>
-              {/* a profile-scoped link does not show the ID another list's compare takes */}
               <MenuItem
                 onClick={() =>
                   void copyWithToast(list.slug, {
@@ -216,7 +213,6 @@ export function ListHeader() {
       </div>
 
       {list.description ? (
-        // set apart from the app's own copy: the owner wrote it, not the site
         <p className="text-foreground border-s-2 ps-3 text-sm text-pretty whitespace-pre-wrap">
           {list.description}
         </p>
@@ -260,7 +256,6 @@ export function ListHeader() {
   );
 }
 
-/** Both-way lists open on Mutual and show its count; a lone list opens on Any, which has none. */
 function TradeMatchesLink({
   slug,
   match,
@@ -298,7 +293,6 @@ function TradeMatchesLink({
   );
 }
 
-/** A list page while it loads: the header's shape over the objekt grid. */
 export function ListPageSkeleton() {
   return (
     <>

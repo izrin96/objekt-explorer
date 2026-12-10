@@ -1,4 +1,3 @@
-/** The fields node-postgres puts on a database error. */
 export type PgError = Error & { code?: string; constraint?: string; detail?: string };
 
 /** The first error along `error`'s cause chain that `match` accepts; drizzle wraps the driver's. */

@@ -21,7 +21,6 @@ export async function personNear(
     (list) => !listIds || listIds.has(list.id),
   );
   if (tradeLists.length === 0) return [];
-  // the entries wait for the addresses only, not for the viewer's reads
   const [entriesOf, viewer] = await Promise.all([
     fetchAddresses([personId]).then((rows) => fetchPostEntries(tradeLists, addressesByUser(rows))),
     fetchViewer(viewerId),
@@ -48,7 +47,6 @@ export async function pickerTagsFor(
     (list) => (list.listType === "want") === (direction === "give"),
   );
   if (sideLists.length === 0) return {};
-  // the entries wait for the addresses only, not for the viewer's reads
   const [entriesOf, viewer] = await Promise.all([
     fetchAddresses([personId]).then((rows) => fetchPostEntries(sideLists, addressesByUser(rows))),
     fetchViewer(viewerId),

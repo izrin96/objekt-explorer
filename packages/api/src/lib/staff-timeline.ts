@@ -39,11 +39,6 @@ export type TimelineTrade = {
   }[];
 };
 
-/**
- * A trade's dated story in the third person, for staff: every row names who acted by id and
- * none carries text. Rows on the same instant keep the order they are pushed in (a copy's
- * decision before the leg it verifies, a leg before the ending, the ending before a lapse).
- */
 export function staffTimeline(trade: TimelineTrade): StaffTimelineRow[] {
   const rows: StaffTimelineRow[] = [];
   const push = (at: string, kind: StaffTimelineRow["kind"], more: Partial<StaffTimelineRow> = {}) =>

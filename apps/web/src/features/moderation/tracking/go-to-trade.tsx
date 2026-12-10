@@ -29,7 +29,6 @@ export function GoToTrade() {
     setError(null);
     setLooking(true);
     try {
-      // looked up first, so a number with no trade stays on the tab with its message
       await queryClient.fetchQuery(staffTradeOptions(tradeId));
       await navigate({ to: "/mod/trades/$tradeId", params: { tradeId: String(tradeId) } });
     } catch (caught) {

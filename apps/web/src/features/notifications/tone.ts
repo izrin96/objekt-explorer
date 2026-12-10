@@ -13,7 +13,6 @@ export type NotificationIcon =
   | "warning";
 type Toned = { icon: NotificationIcon; tone: Tone };
 
-/** each member's own type and payload, so the switch still narrows */
 type ToneInput = Notification extends infer N
   ? N extends Notification
     ? Pick<N, "type" | "payload">
@@ -23,7 +22,6 @@ type ToneInput = Notification extends infer N
 const DONE: Toned = { icon: "check", tone: "success" };
 const ENDED: Toned = { icon: "cross", tone: "destructive" };
 
-/** What happened, as an icon and a colour; the text beside it always names the event too. */
 export function notificationTone(notification: ToneInput): Toned {
   switch (notification.type) {
     case "want_match":
@@ -60,7 +58,6 @@ export function notificationTone(notification: ToneInput): Toned {
         case "failed":
           return ENDED;
       }
-      // a new event fails to compile until it has a tone; an older tab falls through at runtime
       notification.payload.event satisfies never;
       break;
     case "offer":

@@ -14,7 +14,6 @@ import { type VirtualItem, buildVirtualData } from "./build-virtual-data";
 import { ObjektGrid } from "./objekt-grid";
 import { SelectionOrderContext } from "./selection-order";
 
-/** A ring a section puts on every card it draws, with what it means for a screen reader. */
 export type CardRing = { className: string; description: string };
 
 type RenderItem<T extends GridObjekt> = (props: {
@@ -27,13 +26,10 @@ type RenderItem<T extends GridObjekt> = (props: {
 type ObjektVirtualGridProps<T extends GridObjekt> = {
   objekts: T[];
   filters: FilterSearch;
-  /** overrides the shared column setting */
   columns?: number;
   renderItem: RenderItem<T>;
-  /** pinned objekts lead their group, in the owner's order */
   isProfile?: boolean;
   rarityMap?: Map<string, number>;
-  /** paged surfaces fetch the next page as the tail row comes into view */
   onLoadMore?: () => void;
   hasNextPage?: boolean;
   isFetchingNextPage?: boolean;
@@ -121,11 +117,6 @@ export function ObjektVirtualGrid<T extends GridObjekt>({
   );
 }
 
-/**
- * The same rows as `ObjektVirtualGrid` (sort, groups, Combine, the column setting) without a
- * virtualizer: a short section under a virtual grid, which a second window virtualizer would
- * fight for the page's scroll. Every card carries `ring`.
- */
 export function ObjektStaticGrid<T extends GridObjekt>({
   objekts,
   filters,

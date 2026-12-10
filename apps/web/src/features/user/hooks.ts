@@ -16,7 +16,6 @@ export function useUserLists() {
   return user?.lists ?? [];
 }
 
-/** The lists the viewer manages; post-only lists back posts and show only where trading reads them. */
 export function useShelfLists() {
   return useUserLists().filter((list) => !list.postOnly);
 }

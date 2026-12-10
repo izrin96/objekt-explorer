@@ -1,8 +1,3 @@
-/**
- * Which unapplied `address_map` entries one run of the `address-map` job takes (openspec
- * `address-map-auto-apply`, design Decision 4).
- */
-
 type Entry = { abstract_address: string };
 
 /**
@@ -11,9 +6,6 @@ type Entry = { abstract_address: string };
  * own insert, or as the previous owner of an objekt changed in a hot block. A fork would undo
  * either after the entry was stamped, leaving history rewritten for an entry that is gone, or an
  * objekt back under the Abstract address with nothing left to move it.
- *
- * Entries in `failing` (Abstract addresses that keep failing) go last, in their own order, so a
- * run's cap is never spent on them while an entry that can be applied waits behind.
  */
 export function pickEntries<T extends Entry>(
   entries: readonly T[],

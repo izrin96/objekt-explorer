@@ -13,10 +13,6 @@ const WRITE_CHUNK = 1000;
 
 export type RunProgress = { cursor: number; state: State; first: boolean };
 
-/**
- * The alerts, the hidden posts brought back and the progress that produced them commit together,
- * on every run.
- */
 export async function recordRun(
   alerts: Alert[],
   unhides: Unhide[],
@@ -24,10 +20,8 @@ export async function recordRun(
   progress: RunProgress,
 ) {
   return db.transaction(async (tx) => {
-    // runs that overlap queue here, and the later one finds its keys already sent
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('want-alerts'))`);
 
-    // before the alerts, so an alert never points at a post that is still hidden
     for (const chunk of chunks(unhides, WRITE_CHUNK)) await unhidePosts(tx, chunk, now);
     const notified = alerts.length === 0 ? [] : await insertAlerts(tx, alerts, now);
     await saveProgress(tx, progress);
@@ -35,7 +29,6 @@ export async function recordRun(
   });
 }
 
-/** Drops each recipient's hide of the post the entry was read through: the hide of that row. */
 async function unhidePosts(tx: Tx, unhides: Unhide[], now: Date) {
   await tx.execute(sql`
     DELETE FROM hidden_trade_post gone
@@ -45,13 +38,11 @@ async function unhidePosts(tx: Tx, unhides: Unhide[], now: Date) {
     ) AS u(user_id, post_id)
     WHERE gone.user_id = u.user_id
       AND gone.post_id = u.post_id
-      -- a hide made while this run was reading is newer than the entry it read
       AND gone.created_at < ${now.toISOString()}
   `);
 }
 
 async function insertAlerts(tx: Tx, alerts: Alert[], now: Date) {
-  // a key sent in this batch serves both directions; a later batch finds it sent
   const fresh = new Set<string>();
   for (const chunk of chunks(
     alerts.map((alert) => alert.key),
@@ -90,7 +81,6 @@ async function insertAlerts(tx: Tx, alerts: Alert[], now: Date) {
       .for("update");
     const previousOf = new Map(existing.map((row) => [`${row.userId}:${row.groupKey}`, row]));
 
-    // a fresh match lifts the notification back to the top of the list
     await tx
       .insert(notification)
       .values(

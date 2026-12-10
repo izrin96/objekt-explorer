@@ -3,7 +3,6 @@ import type { CropperRef } from "react-advanced-cropper";
 
 import { isCroppable } from "@/features/link/banner-upload";
 
-/** The banner pick, its crop readiness and Remove, kept by the form that saves them. */
 export function useBannerPick(saveRef: RefObject<AbortController | null>) {
   const cropperRef = useRef<CropperRef>(null);
   const [picked, setPicked] = useState<{ file: File; url: string } | null>(null);
@@ -28,7 +27,6 @@ export function useBannerPick(saveRef: RefObject<AbortController | null>) {
     };
   }, []);
 
-  // a replaced pick, a Clear, a Save and a Cancel all release the preview's object URL here
   const pickedUrl = picked?.url;
   useEffect(() => {
     if (pickedUrl === undefined) return;

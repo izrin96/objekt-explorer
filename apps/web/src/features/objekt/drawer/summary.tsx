@@ -8,7 +8,6 @@ import { m } from "@/paraglide/messages";
 
 import { isObjektOwned, memberNames } from "../objekt-utils";
 
-/** the attribute list and the outbound links beside the drawer's card */
 export function ObjektSummary({
   objekt,
   artistName,
@@ -16,12 +15,10 @@ export function ObjektSummary({
 }: {
   objekt: ValidObjekt;
   artistName: string;
-  /** the serial the drawer has browsed to, not the card's own `objekt.serial` */
   serial: number | null;
 }) {
   const owned = isObjektOwned(objekt);
 
-  // mono marks an identifier read character by character; names and labels stay sans
   const attributes: [label: string, value: string, mono?: boolean][] = [
     [m.objekt_artist(), artistName],
     [m.objekt_member(), memberNames(objekt)],
@@ -60,8 +57,6 @@ export function ObjektSummary({
       </dl>
 
       <div className="flex flex-wrap items-center gap-2">
-        {/* a drawer tab list that navigates away reads as a trap, so this
-            sits with the actions rather than in the tabs */}
         <Button
           variant="outline"
           size="sm"

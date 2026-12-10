@@ -9,16 +9,11 @@ import { m } from "@/paraglide/messages";
 
 import type { MatchBand } from "./person-row";
 
-/**
- * Beside a person's name: what the two can swap, tinted, with how much of it needs the viewer's
- * rules (`swapThroughRules`). One way has no chip, since For you heads that section already.
- */
 export function MatchChip({ band, throughRules = 0 }: { band: MatchBand; throughRules?: number }) {
   if (band.kind !== "swap") return null;
   return (
     <Badge
       variant="outline"
-      // the rules note makes it long, so it may wrap on a phone rather than overflow
       className={cn(
         toneChip("progress"),
         "gap-1.5",
@@ -43,7 +38,6 @@ export function MatchChip({ band, throughRules = 0 }: { band: MatchBand; through
   );
 }
 
-/** Under a person's name: each direction's count. */
 export function MatchCounts({ band }: { band: MatchBand }) {
   return (
     <span className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">

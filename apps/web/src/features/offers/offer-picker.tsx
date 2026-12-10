@@ -25,14 +25,10 @@ import { anyTop, totalOf, withCount } from "./quantity";
 import type { OfferAddress } from "./queries";
 import { SerialDialog } from "./serial-dialog";
 
-/** The partner's offer rules the pickers follow. */
 export type PickerRules = {
   wantedOnly: boolean;
-  /** the one want list You give's picker keeps to under `wantedOnly`: the post's, or the Buy post the offer started from */
   wantList?: string;
-  /** under `wantedOnly` with no `wantList`: the want lists of the partner's closed posts */
   closedWants?: boolean;
-  /** the post the offer is on, the one You get's picker shows, with its sale prices on a sale post */
   post?: { slug: string; name: string; prices?: ListPrices };
 };
 
@@ -63,12 +59,9 @@ export function OfferPicker({
 }) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      {/* full screen below `lg`; from `lg` as wide as the main area, so the column stays in view.
-          A set height gives the grid a bounded scroller */}
       <SheetPopup
         side="right"
         className="h-full w-full max-w-none lg:w-[min(calc(100vw-(--spacing(96))),80rem)]"
-        // the column beside the sheet stays readable: dimmed, not blurred
         portalProps={{ className: "*:data-[slot=sheet-backdrop]:backdrop-blur-none" }}
       >
         <PickerBody
@@ -112,11 +105,9 @@ function PickerBody({
   const [dialog, setDialog] = useState<{
     group: CopyGroup;
     collections: Collections;
-    /** the tile's `data-group` */
     groupKey: string;
     open: boolean;
   } | null>(null);
-  // each open mounts a fresh draft, even within the last one's exit animation
   const [opens, setOpens] = useState(0);
   const seen = useRef<Record<string, ValidObjekt>>({});
   const opener = useRef<HTMLElement | null>(null);
@@ -157,7 +148,6 @@ function PickerBody({
     selection,
     room: OFFER_SIDE_LIMIT - total,
     full,
-    // a group's lists only name where You get's copies come from
     lists: side === "get" && source === "lists" ? theirLists : [],
     sale:
       side === "get" && prices
@@ -230,7 +220,6 @@ function PickerBody({
           saleCurrency={selected.sale?.currency}
           selection={selection}
           opens={opens}
-          // the virtual grid may have replaced the tile's node while the dialog was open
           finalFocus={() =>
             document.querySelector<HTMLElement>(
               `[data-slot="sheet-popup"] [data-group="${CSS.escape(dialog.groupKey)}"]`,

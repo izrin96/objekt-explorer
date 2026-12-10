@@ -79,8 +79,6 @@ export async function syncPhase(run: Run, sessionKey: string) {
       const outcome = await syncSession(run, session, sessionKey);
       if (outcome === "stop") break;
     } catch (error) {
-      // a fault of ours (database, parsing): park the session so it cannot eat every run; the
-      // run's one warn counts it
       run.failedSessions.push(session.id);
       mediaLog.debug(`Session ${session.id} failed: ${errorCode(error)}`);
       await db
@@ -92,10 +90,6 @@ export async function syncPhase(run: Run, sessionKey: string) {
   }
 }
 
-/**
- * Every chain change at or below this height was indexed before Cosmo was asked, so a read taken
- * after it is at least as new (Decision 4). A failure leaves the run recording no objekts.
- */
 async function readChainHeight() {
   try {
     const { rows } = await indexer.execute<{ height: number | null }>(
@@ -114,7 +108,6 @@ async function readChainHeight() {
 async function syncSession(run: Run, session: SessionRow, sessionKey: string) {
   const startedAt = Date.now();
 
-  // an expired session is dead whether or not its cookie opens, so the check comes first
   const expired = session.cookieExpiresAt <= startedAt;
   let cookie: string | null = null;
   try {
@@ -125,7 +118,6 @@ async function syncSession(run: Run, session: SessionRow, sessionKey: string) {
     );
   } catch {
     if (!expired) {
-      // a wrong key fails every row at once: skip, never mark dead (Decision 6)
       run.keyUnreadable += 1;
       await db
         .update(cosmoSession)
@@ -138,7 +130,6 @@ async function syncSession(run: Run, session: SessionRow, sessionKey: string) {
   if (expired) {
     if (cookie !== null) {
       await pace(run);
-      // best effort: the cookie may still work at Cosmo, and the row is dead either way
       await logoutSession(cookie).catch(() => undefined);
     }
     await markDead(run, session, "session_expired", Date.now());
@@ -151,12 +142,10 @@ async function syncSession(run: Run, session: SessionRow, sessionKey: string) {
     .set({ lastAttemptAt: iso(startedAt) })
     .where(ownRow(session))
     .returning({ id: cosmoSession.id });
-  // the row was reconnected since it was read: leave it to the next run
   if (stamped.length === 0) return "next";
 
   const stats: SyncStats = { seen: 0, recorded: 0, skipped: 0, slugs: new Set() };
   const carried = parseCursor(session.syncCursor);
-  // where the next run resumes: the page being read, so a failed page is read again
   let position = carried;
   let cursor = carried;
 
@@ -164,7 +153,6 @@ async function syncSession(run: Run, session: SessionRow, sessionKey: string) {
     await pace(run);
     const me = await fetchSessionUser(cookie);
     run.cosmoAnswered = true;
-    // last use is Cosmo's answer, never the attempt: a failed request must not read as use
     await db
       .update(cosmoSession)
       .set({ cosmoNickname: me.nickname, lastUsedAt: iso(Date.now()) })
@@ -188,7 +176,6 @@ async function syncSession(run: Run, session: SessionRow, sessionKey: string) {
         }
         position = { artist, page, stats: carried?.stats ?? emptyStats };
         await pace(run);
-        // stamped before the request: a transfer landing while Cosmo answers then reads as moved
         const observedAt = iso(Date.now());
         const result = await fetchObjektSummaries(cookie, { artistId: artist, page });
         const items = result.collections.length + result.skipped;
@@ -223,7 +210,6 @@ async function syncSession(run: Run, session: SessionRow, sessionKey: string) {
       nextSyncAt: iso(nextSyncAt(session.id, done)),
       lastError: null,
       syncCursor: null,
-      // a request made while this sync ran is kept for the next
       syncRequestedAt: sql`CASE WHEN ${cosmoSession.syncRequestedAt} <= ${iso(startedAt)} THEN NULL ELSE ${cosmoSession.syncRequestedAt} END`,
     })
     .where(ownRow(session));
@@ -232,11 +218,6 @@ async function syncSession(run: Run, session: SessionRow, sessionKey: string) {
 
 const emptyStats: SyncCounts = { seen: 0, recorded: 0, applied: 0, skipped: 0 };
 
-/**
- * The counts of the whole sync so far: those carried in the cursor plus this run's. A sync spans
- * runs, so `last_sync` must not report only the last one. `tolerant` lets a cursor save survive
- * an indexer read that fails (the applied count is then short), where the final write throws.
- */
 async function progress(carried: SyncCursor | null, stats: SyncStats, tolerant: boolean) {
   const slugs = [...stats.slugs];
   const applied = tolerant ? await countIndexed(slugs).catch(() => 0) : await countIndexed(slugs);
@@ -265,7 +246,6 @@ async function handleCosmoError(
     return "next";
   }
   if (isCosmoWideOutage(error.kind, run.cosmoAnswered)) {
-    // nothing has answered this run: Cosmo-wide, not the session's fault, so keep its place and due time
     run.cosmoDown = true;
     await db
       .update(cosmoSession)
@@ -274,8 +254,6 @@ async function handleCosmoError(
     return "stop";
   }
   if (error.kind === "busy" || error.kind === "unavailable") {
-    // Cosmo answered others this run, so this session's own page keeps failing: park it, keep its
-    // cursor, and go on, or it would be first again every run
     await db
       .update(cosmoSession)
       .set({
@@ -300,7 +278,6 @@ async function handleCosmoError(
   return "next";
 }
 
-/** Records one page: its collections' media, then its objekts. The cursor moves only after both. */
 async function recordPage(
   run: Run,
   session: SessionRow,
@@ -312,7 +289,6 @@ async function recordPage(
   await recordObjekts(run, session, page, observedAt);
 }
 
-/** Merges one page into `collection_media`. */
 async function recordMedia(run: Run, page: Page, stats: SyncStats) {
   stats.seen += page.collections.length + page.skipped;
   stats.skipped += page.skipped;
@@ -384,7 +360,6 @@ async function recordMedia(run: Run, page: Page, stats: SyncStats) {
         textColor: sql`excluded.text_color`,
         observedAt: sql`excluded.observed_at`,
         confirmedAt: sql`excluded.confirmed_at`,
-        // a new source is a new copy job: the old source's failure must not hold it back
         frontMediaFailedAt: sql`CASE WHEN ${collectionMedia.frontMedia} IS DISTINCT FROM excluded.front_media THEN NULL ELSE ${collectionMedia.frontMediaFailedAt} END`,
       },
     });
@@ -398,7 +373,6 @@ function hostOf(url: string) {
   }
 }
 
-/** How many of `slugs` the indexer has, which is how many the apply can reach. */
 async function countIndexed(slugs: string[]) {
   return (await indexedSlugs(slugs)).size;
 }

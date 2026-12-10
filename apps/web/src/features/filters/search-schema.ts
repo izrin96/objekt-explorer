@@ -11,11 +11,6 @@ import * as z from "zod";
 
 import { LISTED_WINDOWS } from "./listed-window";
 
-/**
- * Both URL spellings have to parse: the comma-joined `?member=a,b` a shared
- * link carries, and the repeated `?member=a&member=b`. No facet value contains
- * a comma, so splitting is lossless.
- */
 function toList(value: unknown): unknown[] {
   const entries = Array.isArray(value) ? value : [value];
   const items: unknown[] = [];
@@ -29,11 +24,6 @@ function toList(value: unknown): unknown[] {
   return items;
 }
 
-/**
- * A programmatic patch arrives as the parsed value already. Every field also
- * `.catch`es, so one unreadable parameter drops instead of failing the whole
- * navigation — including an array that splits down to nothing.
- */
 function list<T extends z.ZodType>(item: T) {
   return z.preprocess(toList, z.array(item).min(1)).optional().catch(undefined);
 }
@@ -63,11 +53,6 @@ const editionValue = z.preprocess(
   z.literal(validEdition),
 );
 
-/**
- * Every filter, sort and search value the surfaces share, under the parameter
- * names the old website put on the URL, so an old link opens the same view.
- * Routes declare it as their `validateSearch`.
- */
 export const filterSearchSchema = z.object({
   member: list(z.string()),
   artist: list(artistValue),
@@ -93,7 +78,6 @@ export const filterSearchSchema = z.object({
   sort_dir: z.enum(validSortDirection).optional().catch(undefined),
   group_by: z.enum(validGroupBy).optional().catch(undefined),
   group_dir: z.enum(validSortDirection).optional().catch(undefined),
-  // an unparseable date would only come back from the API as an error
   at: z
     .string()
     .refine((value) => !Number.isNaN(new Date(value).getTime()))
@@ -107,7 +91,6 @@ type FilterKey = keyof FilterSearch;
 
 const FILTER_KEYS = Object.keys(filterSearchSchema.shape) as FilterKey[];
 
-/** The filters alone, without the other parameters a route shares the URL with. */
 export function pickFilters(search: Record<string, unknown>): FilterSearch {
   const filters: Record<string, unknown> = {};
   for (const key of FILTER_KEYS) {
@@ -116,22 +99,18 @@ export function pickFilters(search: Record<string, unknown>): FilterSearch {
   return filters as FilterSearch;
 }
 
-/** No filter set: also the patch `useResetFilters` writes, minus `at`. */
 export const defaultFilters: FilterSearch = Object.fromEntries(
   FILTER_KEYS.map((key) => [key, undefined]),
 ) as FilterSearch;
 
 export const DEFAULT_SORT = "date";
-/** the Delta-E a colour filter uses until the Sensitivity slider is moved */
 export const DEFAULT_COLOR_SENSITIVITY = 7;
-/** the slider's ends; 1 is "this exact swatch", 20 is "this family of hues" */
 export const COLOR_SENSITIVITY_RANGE = { min: 1, max: 20 } as const;
 
 export function isFiltering(filters: FilterSearch): boolean {
   return FILTER_KEYS.some((key) => filters[key] !== undefined);
 }
 
-/** `isFiltering` without `at`, which a reset leaves in place */
 export function canReset(filters: FilterSearch): boolean {
   return FILTER_KEYS.some((key) => key !== "at" && filters[key] !== undefined);
 }

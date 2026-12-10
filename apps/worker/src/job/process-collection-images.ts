@@ -44,7 +44,6 @@ async function convertToWebp(buf: ArrayBuffer, maxHeight?: number) {
 
   if (maxHeight && height > maxHeight) {
     const newWidth = Math.round(width * (maxHeight / height));
-    // lossy even from a WebP source: a lossless 583×900 thumbnail is ~500 KB, q80 ~50 KB
     return await img
       .resize(newWidth || 1, maxHeight)
       .webp({ quality: 80 })
@@ -67,8 +66,6 @@ type CollectionRow = Pick<
   | "imageSyncHash"
 >;
 
-// a backlog run can outlast the 10-minute cron; `safeRun`'s lock keeps an overlapping run from
-// re-selecting the same rows (their hash is still stale) and uploading every image twice
 export async function processCollectionImages() {
   const needsProcessing = await indexer
     .select({
@@ -123,11 +120,6 @@ export async function processCollectionImages() {
   imagesLog.info(`Done: ${succeeded} succeeded, ${failed} failed`);
 }
 
-/**
- * Best-effort delete. A failure here only leaves an orphan behind, which the
- * cleanup-orphaned-collection-images script sweeps up, so it must never fail
- * the collection it belongs to.
- */
 async function deleteQuietly(keys: string[]) {
   await Promise.all(
     keys.map(async (key) => {
@@ -140,7 +132,6 @@ async function deleteQuietly(keys: string[]) {
   );
 }
 
-/** Uploads only the new back image; the front and thumbnail stay as they are. */
 async function processBackOnly(c: CollectionRow) {
   const backKey = `back/${c.slug}-${Date.now()}.webp`;
   let uploaded = false;
@@ -165,8 +156,6 @@ async function processBackOnly(c: CollectionRow) {
 }
 
 async function processOne(c: CollectionRow) {
-  // keys written during this attempt, so a mid-flight failure can roll them
-  // back instead of stranding objects no DB row points at
   const uploaded: string[] = [];
 
   try {
@@ -212,16 +201,11 @@ async function processOne(c: CollectionRow) {
       .set({
         processedFrontImage: s3Url(frontKey),
         processedThumbnailImage: s3Url(thumbKey),
-        // null when the collection no longer has a back image, so the column
-        // does not keep pointing at the object the cleanup below deletes
         processedBackImage: backKey ? s3Url(backKey) : null,
         imageSyncHash: hash,
       })
       .where(eq(collections.slug, slug));
 
-    // the row no longer points at the previous upload, so drop it. Only after
-    // the update commits, otherwise a failed update would leave the live URLs
-    // pointing at deleted objects
     const superseded = [c.processedFrontImage, c.processedThumbnailImage, c.processedBackImage]
       .filter((url) => url !== null)
       .map(keyFromUrl)
@@ -236,8 +220,6 @@ async function processOne(c: CollectionRow) {
     return true;
   } catch (err) {
     imagesLog.error(`Failed for ${c.slug}:`, err);
-    // nothing references these yet, so removing them is safe and keeps a
-    // retry loop from piling up orphans
     await deleteQuietly(uploaded);
     return false;
   }

@@ -29,14 +29,7 @@ function schema() {
   });
 }
 
-export function SignInForm({
-  redirect,
-  notice,
-}: {
-  redirect?: string;
-  /** a refusal the OAuth callback sent back, already worded */
-  notice?: string | null;
-}) {
+export function SignInForm({ redirect, notice }: { redirect?: string; notice?: string | null }) {
   const onSuccess = useAuthSuccess(redirect);
   const [errors, setErrors] = useState<FieldErrors>({});
 

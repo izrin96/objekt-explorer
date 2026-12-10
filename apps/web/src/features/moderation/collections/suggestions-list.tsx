@@ -16,10 +16,6 @@ const UNOVERRIDDEN = {
   backgroundPinned: false,
 };
 
-/**
- * Suggestions: per collection number, the text colour its read members agree on, offered for its
- * unread members. Apply stores it on each as an unpinned staff colour; nothing changes before.
- */
 export function SuggestionsList({
   suggestions,
   failed,

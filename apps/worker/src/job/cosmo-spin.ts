@@ -8,7 +8,6 @@ import { log } from "../lib/log";
 const spinLog = log("cosmo-spin");
 
 export async function updateTransferableCosmoSpin() {
-  // get all objekt sent to cosmo-spin and transferable = true
   const spinObjekts = await indexer
     .select({
       id: objekts.id,
@@ -16,7 +15,6 @@ export async function updateTransferableCosmoSpin() {
     .from(objekts)
     .where(and(eq(objekts.owner, Addresses.SPIN), eq(objekts.transferable, true)));
 
-  // set transferable to false in batches
   const BATCH_SIZE = 150;
   if (spinObjekts.length) {
     const batches = [];

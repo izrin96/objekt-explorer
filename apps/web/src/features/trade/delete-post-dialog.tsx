@@ -12,10 +12,6 @@ import { m } from "@/paraglide/messages";
 
 import { useDeletePost } from "./actions";
 
-/**
- * Delete post for any post, or a draft: any of its lists' slugs names it. It deletes the post's
- * own objekts and rules and keeps the lists it follows, so it asks first, saying which.
- */
 export function DeletePostDialog({
   slug,
   sides,
@@ -25,12 +21,10 @@ export function DeletePostDialog({
   onDeleted,
 }: {
   slug: string;
-  /** how many sides the post has, and how many of them follow a list */
   sides: number;
   followed: number;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** after the post is gone; the dialog closes itself */
   onDeleted?: () => void;
 }) {
   const deletePost = useDeletePost();

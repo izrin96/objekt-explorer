@@ -34,6 +34,5 @@ export const Route = createFileRoute("/(container)/live/$id")({
     });
   },
   notFoundComponent: LiveNotFound,
-  // keeps the Stream SDK out of every other route's bundle
   component: lazyRouteComponent(() => import("@/features/live/player")),
 });

@@ -8,10 +8,7 @@ import { m } from "@/paraglide/messages";
 
 export const Route = createFileRoute("/(container)/trade/")({
   validateSearch: browseSearchSchema,
-  // all of it: the loader fills the key BrowseView reads
   loaderDeps: ({ search }) => search,
-  // an old person link goes to the person page first; Matches and Compare with live on For you
-  // now, and an old link follows them there
   beforeLoad: async ({ search, context: { queryClient } }) => {
     const old = await oldPersonTarget(queryClient, search);
     if (old?.handle) {

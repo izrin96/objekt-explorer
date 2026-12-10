@@ -2,10 +2,6 @@ import * as z from "zod";
 
 const SESSION_COOKIE = "user-session";
 
-/**
- * The `user-session` cookie of a login response; null when it is absent or empty.
- * `expiresAt` comes from `Max-Age` or `Expires` and is null for a cookie with neither.
- */
 export function parseSessionCookie(setCookie: string[], now = Date.now()) {
   for (const line of setCookie) {
     const [pair = "", ...attributes] = line.split(";");
@@ -43,7 +39,6 @@ export const ticketStatusSchema = z
         status: z.literal("wait_for_user_action"),
         ticketRemainingMs: z.number(),
       }),
-      // of the scanning user's profile only the nickname is kept, to show who is signing in
       z
         .object({
           status: z.literal("wait_for_certify"),
@@ -58,14 +53,12 @@ export const ticketStatusSchema = z
   );
 export type TicketStatus = z.infer<typeof ticketStatusSchema>;
 
-// `users/me` also carries email, birth date and country: personal data that is never kept
 export const sessionUserSchema = z.object({
   nickname: z.string(),
   address: z.string().min(1),
 });
 export type SessionUser = z.infer<typeof sessionUserSchema>;
 
-// Only the id is required: a collection missing a colour still carries its media
 const summaryCollectionSchema = z.object({
   collectionId: z.string(),
   frontMedia: z
@@ -95,12 +88,10 @@ const summaryCollectionSchema = z.object({
 });
 export type SummaryCollection = z.infer<typeof summaryCollectionSchema>;
 
-// What only an objekt's holder sees; every other field Cosmo sends is dropped as it parses
 const summaryObjektSchema = z
   .object({
     metadata: z.object({
       tokenId: z.number().int().positive().safe(),
-      // int4 and varchar(255) bounds: a bad entry is skipped alone, not the page's upsert
       objektNo: z.number().int().positive().max(2_147_483_647),
       collectionId: z.string().min(1).max(200),
       transferable: z.boolean(),
@@ -133,15 +124,12 @@ const summaryObjektSchema = z
   }));
 export type SummaryObjekt = z.infer<typeof summaryObjektSchema>;
 
-// `count` and `objekts` never cost the collection its media: a null or malformed one reads as absent
 const summaryItemSchema = z.object({
   collection: summaryCollectionSchema,
   count: z.number().nullish().catch(null),
   objekts: z.array(z.unknown()).nullish().catch(null),
 });
 
-// Each item parses alone, so one malformed collection costs one `skipped`, not the page.
-// Each objekt parses alone too: a bad one adds to `skippedObjekts`, never to `skipped`.
 export const objektSummariesSchema = z
   .object({
     collectionCount: z.number(),

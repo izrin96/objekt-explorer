@@ -17,8 +17,6 @@ export function seededStorage(seed: () => object | undefined) {
         if (stored !== null) return stored;
         const state = seed();
         if (state === undefined) return null;
-        // version 0: the legacy shape is the pre-cutover one, so a store that
-        // later gains a version migrates the seed like any other old state
         const seeded = JSON.stringify({ state, version: 0 });
         local.setItem(name, seeded);
         return seeded;
@@ -38,11 +36,9 @@ export function seededStorage(seed: () => object | undefined) {
   });
 }
 
-/** the website's key names, shared with the pre-paint script in `__root.tsx` */
 export const LEGACY_THEME_KEY = "theme";
 export const LEGACY_CONFIG_KEY = "config";
 
-/** the state out of a zustand `persist` envelope the website wrote */
 export function legacyState(key: string): Record<string, unknown> | undefined {
   const raw = window.localStorage.getItem(key);
   if (raw === null) return undefined;

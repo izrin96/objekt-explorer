@@ -64,7 +64,6 @@ export const listUtils = {
         wantListSlug ? ownRuleLines(wantListSlug, user.id) : [],
       ]);
 
-      // `wantRules` comes before the want objekts; a tab that predates it ignores it
       return { have: haveCollections ?? [], want: wantCollections ?? [], wantRules };
     },
   ),

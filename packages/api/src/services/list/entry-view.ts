@@ -22,7 +22,6 @@ type EntryPick = Pick<
   "collectionSlug" | "objektId" | "id" | "price" | "isQyop" | "note" | "ratio"
 >;
 
-/** `id` stays unique when a list holds the same collection twice */
 function entryFields(entry: EntryPick): ListEntryFields & { id: string } {
   return {
     id: entry.id.toString(),
@@ -107,10 +106,6 @@ export async function buildListEntries(
   return buildNormalListEntries(entries, config);
 }
 
-/**
- * Return only partial collection of list entry
- * Only used by Generate Discord Format for now
- */
 export async function fetchPartialOwnedListCollections(slug: string, userId: string) {
   const list = await db.query.lists.findFirst({
     columns: { isProfileBind: true },

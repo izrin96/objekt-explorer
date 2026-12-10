@@ -10,7 +10,6 @@ export function newestIncomingId(messages: readonly Message[]) {
   return messages.findLast((message) => !message.mine)?.id;
 }
 
-// what was unread when the thread opened; later reads and arrivals never move the line
 export function openedUnread(
   messages: readonly Message[],
   lastReadMessageId: number | null | undefined,
@@ -22,7 +21,6 @@ export function unreadAtOpen(opened: OpenedUnread) {
   return opened.newest > opened.lastRead;
 }
 
-/** The id the New divider sits above, or `undefined` when it shows nowhere (yet). */
 export function newDividerAt(
   messages: readonly Message[],
   opened: OpenedUnread,
@@ -31,7 +29,6 @@ export function newDividerAt(
   const firstUnread = messages.find(
     (message) => !message.mine && message.id > opened.lastRead && message.id <= opened.newest,
   )?.id;
-  // only once the message before it is loaded is this the first unread one
   return unreadAtOpen(opened) &&
     !lost &&
     firstUnread !== undefined &&
@@ -41,7 +38,6 @@ export function newDividerAt(
 }
 
 export function postOfferOf(messages: readonly Pick<ChatMessage, "card">[], partnerId: string) {
-  // the newest card is the partner's post with a match: Make offer adds that post's matches
   const card = messages.findLast((message) => message.card !== null)?.card;
   return card?.kind === "post" && card.match && card.post?.owner.userId === partnerId
     ? {
@@ -69,11 +65,6 @@ export function threadFooter(
 /** setTimeout's ceiling, about 24.8 days; a 30-day mute is waited out in two steps. */
 const MAX_TIMEOUT = 2 ** 31 - 1;
 
-/**
- * When an open thread next looks at a chat mute, which ends with no nudge: `refresh` reads
- * the thread's state, else the wait only steps toward an end past setTimeout's reach. A mute
- * that ended while the thread sat in the cache is read at once.
- */
 export function muteWait(until: string | null, now: number) {
   if (until === null) return null;
   const left = new Date(until).getTime() - now;

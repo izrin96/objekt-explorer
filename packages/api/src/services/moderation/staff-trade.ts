@@ -149,7 +149,6 @@ export async function staffTrade(tradeId: number): Promise<StaffTrade> {
     cancelRequests: asks.map((ask) => ({
       askedBy: ask.askedBy,
       askedAt: iso(ask.askedAt)!,
-      // a request nobody answered before the trade ended another way
       status: ask.status === "pending" && found.status !== "in_progress" ? "lapsed" : ask.status,
       answeredAt: iso(ask.answeredAt),
     })),

@@ -6,10 +6,6 @@ import { m } from "@/paraglide/messages";
 
 import type { ObjektAsk } from "./near";
 
-/**
- * The objekt drawer's line for an objekt from another person's have or sale strip: Make offer for
- * it, from that strip's list. It closes the drawer first, so the offer page isn't opened under it.
- */
 export function ObjektOfferNote({ ask, onClose }: { ask: ObjektAsk; onClose: () => void }) {
   return (
     <Alert>

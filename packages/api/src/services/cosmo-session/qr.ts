@@ -45,7 +45,6 @@ function refuseRateLimit(): never {
   return refuse("TOO_MANY_REQUESTS", "user_rate_limit", "Too many requests, try again shortly");
 }
 
-/** The caller's limits first, so a caller over their own cannot drain the site-wide budget. */
 async function refuseOverLimits(
   perCaller: (() => Promise<boolean>)[],
   global: () => Promise<boolean>,
@@ -60,7 +59,6 @@ async function refuseOverLimits(
 export async function startQr(userId: string, headers: Headers) {
   const browserUrl = serverEnv.COSMO_BROWSER_URL;
   if (!sessionsAvailable() || !browserUrl) refuseSession("cosmo_session_unavailable");
-  // the store is probed before the browser or Cosmo is touched: with Redis down nothing starts
   if ((await readTicket(userId)) === "unavailable") refuseSession("cosmo_session_unavailable");
 
   await refuseOverLimits(
@@ -81,7 +79,6 @@ export async function startQr(userId: string, headers: Headers) {
     refuseSession(startRefusal(kind));
   }
   const expireAt = Date.parse(ticket.expireAt);
-  // replaces the caller's earlier ticket
   if (!(await storeTicket(userId, { ticket: ticket.ticket, expireAt, last: null }))) {
     refuseSession("cosmo_session_unavailable");
   }
@@ -104,8 +101,6 @@ async function readPoll(userId: string): Promise<PollState> {
   if (stored === "none") return { state: "expired" };
 
   const now = Date.now();
-  // over the caller's budget (or the far higher site ceiling) the poll is not refused: it answers
-  // from the last state, so a busy minute only slows the dialog
   if (
     (await userRateLimited("cosmo-qr-poll", userId, 30, 60)) ||
     (await globalRateLimited("cosmo-qr-poll", 600, 60))
@@ -115,12 +110,10 @@ async function readPoll(userId: string): Promise<PollState> {
   let state: PollState;
   try {
     const read = pollState(await readLoginTicket(stored.ticket), now);
-    // certified: the sign-in is in progress, and certify (not a poll) ends it
     if (read === null) return pollFallback(stored.last, stored.expireAt, now);
     state = read;
   } catch (err) {
     const kind = kindOf(err);
-    // Cosmo being down says nothing about the ticket; its own deadline still ends the attempt
     if (kind === "unavailable" || kind === "busy") {
       return pollFallback(stored.last, stored.expireAt, now);
     }
@@ -135,11 +128,6 @@ type ConnectResult =
   | { ok: true; replaced: SealedSession | null; noticeCleared: boolean }
   | { ok: false; reason: CosmoSessionRefusal };
 
-/**
- * One transaction. Lock order is the user row, the user's connects, the address, then session rows, the order a
- * ban or the account scrub takes (the user row first): one that committed during the sign-in is
- * seen here, one that starts later waits for this commit and then deletes the row.
- */
 function storeSession(
   userId: string,
   me: { nickname: string; address: string },
@@ -156,11 +144,9 @@ function storeSession(
     if (!account || connectBlocked(account, Date.now())) {
       return { ok: false, reason: "cosmo_session_not_allowed" };
     }
-    // one user's connects take turns, so two addresses cannot both pass the 3-account limit
     await tx.execute(
       sql`SELECT pg_advisory_xact_lock(hashtextextended(${`cosmo_session_user:${userId}`}, 0))`,
     );
-    // two connects of one Cosmo account take turns, so each sees (and signs out) the other's cookie
     await tx.execute(
       sql`SELECT pg_advisory_xact_lock(hashtextextended(${`cosmo_session:${me.address.toLowerCase()}`}, 0))`,
     );
@@ -188,7 +174,6 @@ function storeSession(
 
     const now = new Date().toISOString();
     const sealed = seal(cookie, key, sessionAad(userId, me.address));
-    // a new owner starts from an empty history; the same owner keeps theirs
     const newOwner = !existing || existing.userId !== userId;
     const [row] = await tx
       .insert(cosmoSession)
@@ -208,20 +193,17 @@ function storeSession(
           cosmoNickname: me.nickname,
           cookieSealed: sealed,
           cookieExpiresAt: cookieExpiresAt.toISOString(),
-          // the 180 days run from this connect
           createdAt: now,
           syncRequestedAt: now,
           objektsConsented: true,
           deadAt: null,
           lastError: null,
           syncCursor: null,
-          // the next cycle of 180 days earns its own expiry notice
           expiryNotifiedAt: null,
           ...(newOwner ? { lastSync: null, lastSyncedAt: null } : {}),
         },
       })
       .returning({ id: cosmoSession.id });
-    // a renew answers the bell's request for it; the key's prefix names this row, any expiry
     const cleared = row
       ? await tx
           .update(notification)
@@ -253,19 +235,16 @@ export async function certifyQr(userId: string, otp: number) {
   await refuseOverLimits([() => userRateLimited("cosmo-qr-certify", userId, 10, 60)], () =>
     globalRateLimited("cosmo-qr-certify", 30, 60),
   );
-  // read before the code is sent, so a code is never spent on a request that cannot finish
   const stored = await readTicket(userId);
   if (stored === "unavailable") refuseSession("cosmo_session_unavailable");
   if (stored === "none") refuseSession("cosmo_session_expired");
 
-  // one certify per user at a time, so parallel requests cannot each spend a try
   const lock = await acquireCertifyLock(userId);
   if (lock === "unavailable") refuseSession("cosmo_session_unavailable");
   if (lock === "busy") refuseRateLimit();
 
   let signedIn: Awaited<ReturnType<typeof certifyLoginTicket>>;
   try {
-    // reserved before Cosmo is asked, and counted whatever the outcome: the cap cannot be raced
     const reserved = await reserveCertifyTry(userId, stored.ticket);
     if (reserved === "unavailable") refuseSession("cosmo_session_unavailable");
     if (reserved === "gone") refuseSession("cosmo_session_expired");
@@ -281,7 +260,6 @@ export async function certifyQr(userId: string, otp: number) {
         codeDeadline(stored.last, stored.expireAt),
         Date.now(),
       );
-      // a wrong code keeps the ticket while tries remain; anything else ends it
       if (outcome === "wrong_code" && !lastCertifyTry(reserved.tries)) {
         refuseSession("cosmo_session_wrong_code");
       }
@@ -294,7 +272,6 @@ export async function certifyQr(userId: string, otp: number) {
     await releaseCertifyLock(userId, lock.token);
   }
 
-  // from here Cosmo holds a session: any way out but a stored row signs it out
   let result: ConnectResult | undefined;
   let nickname = "";
   try {
@@ -314,7 +291,6 @@ export async function certifyQr(userId: string, otp: number) {
     );
   } finally {
     await clearTicket(userId, stored.ticket);
-    // after the transaction, best effort, and not awaited: the caller needs no answer from Cosmo
     if (!result?.ok) void signOutCookies([signedIn.cookie]);
     else if (result.replaced) void signOutSealed([result.replaced]);
   }

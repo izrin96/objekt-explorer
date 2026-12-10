@@ -7,7 +7,6 @@ import type { SortState } from "./sort-state";
 
 export type { SortState };
 
-/** A column header that carries the table's sort; shared by the drawer's tables. */
 export function SortableHeader<Key extends string>({
   sort,
   column,
@@ -38,7 +37,6 @@ export function SortableHeader<Key extends string>({
         )}
       >
         {children}
-        {/* the glyph pair the toolbar's sort button uses, so the two agree */}
         {active &&
           (sort.dir === "desc" ? (
             <SortAscendingIcon className="size-3.5" aria-hidden />

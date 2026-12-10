@@ -1,7 +1,4 @@
-/**
- * A running trade's steps, in the order `tradeStep` tries them. `needsYouSql`
- * (lib/needs-you-sql.ts) is the SQL twin of the steps `NEEDS_YOU_STATES` names.
- */
+/** A running trade's steps, in the order `tradeStep` tries them. */
 export const TRADE_STEPS = [
   "theyAskCancel",
   "youAskCancel",
@@ -27,10 +24,6 @@ export type TradeCounts = {
   cancelAsk: "you" | "them" | null;
 };
 
-/**
- * The first step that applies wins: Decision 1 of `trade-page-redesign`'s design.md, under the
- * tag `openspec-archive-2026-10-19`.
- */
 export function tradeStep(t: TradeCounts): TradeStep {
   if (t.cancelAsk === "them") return "theyAskCancel";
   if (t.cancelAsk === "you") return "youAskCancel";

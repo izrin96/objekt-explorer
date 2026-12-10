@@ -15,10 +15,6 @@ import { m } from "@/paraglide/messages";
 
 import { LiveSessionContext, useLiveSession } from "./use-live-session";
 
-/** the viewport minus the chrome around it, so the footer stays on screen: the
- *  nav (h-13 and a 1px border), PageMain's pt-5 and pb-10, the gap-2 and the
- *  footer's two text lines (2.75rem). Both states keep it so the page does not
- *  jump between a live session and an ended one */
 const STAGE = "relative flex h-[calc(100svh-10.25rem-1px)] w-full items-center justify-center";
 
 export function LiveSessionProvider({ live, children }: PropsWithChildren<{ live: LiveSession }>) {
@@ -91,7 +87,6 @@ export function LiveEnded() {
         )}
       </div>
       <div className="bg-background/50 absolute size-full" />
-      {/* `outline` is translucent in dark mode; over a photo it needs an opaque fill */}
       <Badge
         variant="outline"
         size="lg"

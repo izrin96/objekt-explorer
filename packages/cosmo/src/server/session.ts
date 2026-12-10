@@ -8,7 +8,6 @@ import {
   sessionCookieHeader,
 } from "./shop";
 
-/** `nickname` and `address` of the cookie's owner; the rest of `users/me` is dropped. */
 export async function fetchSessionUser(cookie: string) {
   const data = await guard(true, () =>
     cosmoSessionApi("/bff/v4/users/me", { headers: sessionCookieHeader(cookie) }),
@@ -34,7 +33,6 @@ export async function touchSession(cookie: string) {
   }
 }
 
-/** Ends the session at Cosmo. */
 export async function logoutSession(cookie: string) {
   await guard(true, () =>
     cosmoShop("/bff/v3/users/logout-from-session", {
@@ -45,10 +43,6 @@ export async function logoutSession(cookie: string) {
   );
 }
 
-/**
- * One page of the signer's own collections. No retry: the worker's backoff decides when to try
- * again, so one call is one request against its budget.
- */
 export async function fetchObjektSummaries(
   cookie: string,
   params: { artistId: string; page: number; size?: number; className?: string },

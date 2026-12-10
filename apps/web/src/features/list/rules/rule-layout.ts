@@ -1,9 +1,5 @@
 type PageGroup<O> = { season: string; collectionNo: string; canMatch: number; objekts: O[] };
 
-/**
- * See the objekts' loaded pages as one list of groups: a group cut across pages is joined, and a
- * collection a later page sends again (the rule grew between requests) shows once.
- */
 export function mergeRulePages<O extends { slug: string }>(
   pages: readonly { groups: readonly PageGroup<O>[] }[],
 ) {
@@ -24,11 +20,9 @@ export function mergeRulePages<O extends { slug: string }>(
   return merged;
 }
 
-/** The card width the grid aims for, and the `gap-2` between cards. */
 const CELL_PX = 96;
 const GAP_PX = 8;
 
-/** The strip's column count follows its width, four at the least. */
 export function ruleColumns(width: number) {
   return Math.max(4, Math.floor((width + GAP_PX) / (CELL_PX + GAP_PX)));
 }

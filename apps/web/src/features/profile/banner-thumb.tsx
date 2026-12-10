@@ -4,7 +4,6 @@ import { cn } from "@/lib/utils";
 
 export const bannerThumbFrameClass = "aspect-banner relative w-full overflow-hidden border-b";
 
-/** The banner when there is one, else a quiet grey carrying the Cosmo's initial. */
 export function BannerThumb({
   bannerImgUrl,
   bannerImgType,

@@ -12,10 +12,8 @@ import {
   encodeAggregate3,
 } from "./transferability-check";
 
-// the Abstract objekt contract, which ENCODED_TWO and NODE_RESULT were captured against
 const ABSTRACT_OBJEKT = "0x99bb83ae9bb0c0a6be865cacf67760947f91cb70";
 
-// encoded independently of this module; the node accepted this call on 2026-11-11
 const ENCODED_TWO =
   "0x82ad56cb" +
   "0000000000000000000000000000000000000000000000000000000000000020" +
@@ -35,7 +33,6 @@ const ENCODED_TWO =
   "b2c03a500000000000000000000000000000000000000000000000000000000001d8175a" +
   "00000000000000000000000000000000000000000000000000000000";
 
-// what the node returned for ENCODED_TWO at block 89,019,706: both calls succeed with false
 const NODE_RESULT =
   "0x" +
   "0000000000000000000000000000000000000000000000000000000000000020" +
@@ -53,7 +50,6 @@ const NODE_RESULT =
 
 const w = (n: number) => n.toString(16).padStart(64, "0");
 
-/** An aggregate3 return built by hand from `(success, returnData)` pairs. */
 function aggregateReturn(entries: [success: boolean, data: string][]) {
   const bodies = entries.map(([success, data]) => {
     const hex = data.slice(2);
@@ -148,7 +144,6 @@ describe("cosmoHold", () => {
     supersededAt: null,
     ...extra,
   });
-  // the chain reads true where the database holds Cosmo's confirmed false
   const mismatch = { chain: true };
 
   test("applies with no record", () => {

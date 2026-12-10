@@ -131,7 +131,6 @@ export async function fetchPostCards(
     byList.length === 0 ? null : namedPostsOf(byList, visible),
     byRow.length === 0 ? null : postsByRowOf(byRow, visible),
   ]);
-  // a card shows only the sides on Trade
   const postsOf = <L extends FeedListRow>(row: PostRow, listById: ReadonlyMap<number, L>) => {
     const side = (listId: number | null, onTrade: boolean) =>
       listId !== null && onTrade ? (listById.get(listId) ?? null) : null;
@@ -152,7 +151,6 @@ export async function fetchPostCards(
   const found = [...new Map(refs.map((ref) => [postCardKey(ref), ref]))].flatMap(([key, ref]) => {
     if (ref.postId === undefined) {
       const row = named?.rowOf(ref.listId);
-      // the post only while the named list's side is on Trade
       const post = row && postsOf(row, named!.listById).find((p) => holds(p, ref.listId));
       return post ? [{ key, postId: row.id, number: row.number, name: row.name, post }] : [];
     }
@@ -197,7 +195,6 @@ export async function fetchPostCards(
 
   const side = (list: FeedList | null) => {
     if (!list) return null;
-    // a chat card draws objekts only; a rule's entries stay on the post
     const { items, more, copyCount } = previewSide(
       (entriesOf.get(list.id) ?? []).filter((entry) => entry.ruleId === undefined),
       null,
@@ -209,7 +206,6 @@ export async function fetchPostCards(
   for (const { key, postId, number, name, post } of found) {
     const account = accountOf.get(post.anchor.userId);
     if (!account) continue;
-    // a sale list never pairs with a want list, so a sale post's price stands where Wants would
     const price = post.sale ? priceOf.get(post.sale.id) : undefined;
     const address = post.anchor.profileAddress?.toLowerCase() ?? null;
     result.set(key, {
@@ -296,7 +292,6 @@ export async function staffPosts(refs: PostCardRef[]): Promise<Map<string, Staff
       sale?: { id: number } | null;
     }) => [p.have, p.want, p.sale].some((list) => list?.id === ref.listId);
     const listed = member(ref.listId);
-    // a list in no row is a post of its own, off Trade, as its lists read it
     const posts = row
       ? postFromRow(row, member(row.leadListId), member(row.wantListId))
       : listed

@@ -22,11 +22,8 @@ const memberY = 148;
 const collectionY = CANVAS_H / 2;
 const logo = { x: band.cx + 26, y: band.h - 92, scale: 0.33 } as const;
 
-// Absolute viewBox units, not em. em resolves against the inherited CSS font-size,
-// so users with a non-16px root got oversized glyphs at fixed anchors — text
-// drifted off the band.
-const memberFontSize = 54.4; // 3.4em @ 16px root
-const collectionFontSize = 65.6; // 4.1em @ 16px root
+const memberFontSize = 54.4;
+const collectionFontSize = 65.6;
 
 type Props = {
   objekt: ValidObjekt;
@@ -35,8 +32,6 @@ type Props = {
 
 export function ObjektSidebar({ objekt, hideSerial = false }: Props) {
   return (
-    /* hidden from the a11y tree: every value on the band is already text next
-       to the card, and the band image's alt lands in the card's name */
     <div
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 isolate grid items-center select-none [&>*]:col-start-1 [&>*]:row-start-1"

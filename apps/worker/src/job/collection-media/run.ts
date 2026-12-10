@@ -31,7 +31,6 @@ export type SessionRow = {
 
 export type Page = Awaited<ReturnType<typeof fetchObjektSummaries>>;
 
-/** One run's shared state: the Cosmo budget, request pacing and the counts the summary logs. */
 export type Run = {
   budget: ReturnType<typeof createRunBudget>;
   lastRequestAt: number;
@@ -43,9 +42,7 @@ export type Run = {
   failedSessions: number[];
   recorded: number;
   markedDead: number;
-  /** Sessions a keep-alive found signed out: hours since connect, and whether Cosmo ended it while kept. */
   keepEnded: { hours: number; kept: boolean }[];
-  /** The indexer's final height, read before the first page request (touches may come first); null records no objekts. */
   chainHeight: number | null;
   objektsRecorded: number;
   objektsFailed: number;
@@ -59,16 +56,10 @@ export async function pace(run: Run) {
   run.budget.spend();
 }
 
-/**
- * Every worker write to a session row carries the cookie this run read: a Renew in between puts a
- * fresh cookie and request on the row, and a stale write (a park, a result) must not touch them.
- * A write that matches nothing is skipped.
- */
 export function ownRow(session: SessionRow) {
   return and(eq(cosmoSession.id, session.id), eq(cosmoSession.cookieSealed, session.cookieSealed));
 }
 
-/** Marks a session dead and erases its cookie, but only while the row still holds `sealed`. */
 export async function markDead(
   run: Run,
   session: SessionRow,
@@ -89,7 +80,6 @@ export async function markDead(
   run.markedDead += marked.length;
 }
 
-/** The `cosmoSession` columns the due-session reads share, with timestamps as epoch milliseconds. */
 export const sessionColumns = {
   id: cosmoSession.id,
   userId: cosmoSession.userId,

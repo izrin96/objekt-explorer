@@ -44,7 +44,6 @@ import { fetchOffers, topupView } from "./view";
 
 const RATE_WINDOW_MS = RATE_WINDOW_DAYS * DAY_MS;
 
-/** Which of the viewer's profiles holds each objekt they still owe; see `heldByProfile`. */
 async function heldByOf(
   me: string,
   legs: (typeof tradeLeg.$inferSelect)[],
@@ -189,7 +188,6 @@ export async function fetchTrade(me: string, tradeId: number) {
           ? serialOf(leg.verifiedObjektId)
           : null;
       const subs = leg.open ? substitutes.filter((sub) => sub.legId === leg.id) : [];
-      // only the earliest pending copy can be accepted, so only it shows a date
       const due = firstPending(subs);
       return {
         id: leg.id,

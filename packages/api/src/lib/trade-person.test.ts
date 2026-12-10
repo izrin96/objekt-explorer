@@ -9,7 +9,6 @@ import {
   viewerListIds,
 } from "./trade-person";
 
-/** Posts keyed as before rows: each list's one post key is its row, and that row's lead is itself. */
 const keyed = (mine: Record<number, number>, theirs: Record<number, number>): MatchPosts => {
   const wrap = (keys: Record<number, number>): PostOf =>
     Object.fromEntries(Object.entries(keys).map(([id, key]) => [id, [key]]));
@@ -74,10 +73,7 @@ describe("matchCounts", () => {
 });
 
 describe("swapScore", () => {
-  // the viewer's posts: P1 is "jiwoo spares" (1) with "doubles hunt" (2), P2 "yooyeon spares" (3)
-  // with "hyerin and kaede" (4); "wishlist" (5) has no link
   const mine = { 1: 1, 2: 1, 3: 3, 4: 3 };
-  // the person's one post: have list 10 with want list 11
   const theirs = { 10: 10, 11: 10 };
   const swapMatch = (slug: string, myList: number, theirList: number) => ({
     slug,
@@ -151,8 +147,6 @@ describe("swapScore", () => {
   });
 
   test("a person's two posts split across directions are no swap", () => {
-    // their post A (have 10, want 11) holds what P1 wants; their post B (have 20, want 21) wants
-    // what P1 has
     const result = swapScore({
       theyHaveIWant: [swapMatch("a", 2, 10)],
       iHaveTheyWant: [swapMatch("x", 1, 21)],
@@ -170,7 +164,6 @@ describe("swapScore", () => {
   });
 
   test("the viewer's unlinked have and want lists are no swap", () => {
-    // have 6 and want 7 carry no post key
     expect(score([["a", 7]], [["x", 6]])).toEqual({ swap: 0, swapTheyHave: 0, swapPair: null });
   });
 
@@ -188,7 +181,6 @@ describe("swapScore", () => {
   });
 
   test("a full tie goes to the lowest post keys, whatever order the matches came in", () => {
-    // P2 swaps 1 for 1 with the person's post 10 and with their post 20
     const theyHave = [swapMatch("a", 4, 20), swapMatch("b", 4, 10)];
     const youHave = [swapMatch("x", 3, 21), swapMatch("y", 3, 11)];
     const posts = keyed(mine, { 10: 10, 11: 10, 20: 20, 21: 20 });
@@ -232,11 +224,9 @@ describe("swapScore over rows", () => {
     swapMyListIds: [myList],
     swapPartnerListIds: [theirList],
   });
-  // the viewer's post: row 3 holds have list 3 and want list 4
   const mine: PostOf = { 3: [3], 4: [3] };
 
   test("a partner have list in two pair rows swaps through the row whose want list matches", () => {
-    // have list 10 leads row 100 with want list 11 and row 101 with want list 12
     const posts: MatchPosts = {
       mine,
       theirs: { 10: [100, 101], 11: [100], 12: [101] },
@@ -247,13 +237,11 @@ describe("swapScore over rows", () => {
       iHaveTheyWant: [swap("yooyeon-205z", 3, 12)],
       posts,
     });
-    // swapPair names the row, not the lead list both rows share
     expect(result).toEqual({
       swap: 1,
       swapTheyHave: 1,
       swapPair: { myListIds: [3, 4], theirPostId: 101 },
     });
-    // through the other want list, the same lead names the other row's pairing
     expect(
       swapScore({
         theyHaveIWant: [swap("hyerin-302z", 4, 10)],
@@ -264,7 +252,6 @@ describe("swapScore over rows", () => {
   });
 
   test("a tie goes to the pairing the lead ids name, and swapPair names its row", () => {
-    // row 100 is led by list 20, row 101 by list 10: as before rows, the lower lead wins
     const posts: MatchPosts = {
       mine,
       theirs: { 20: [100], 21: [100], 10: [101], 11: [101] },

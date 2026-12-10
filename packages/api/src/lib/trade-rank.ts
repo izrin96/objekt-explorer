@@ -25,7 +25,6 @@ export type MyList = {
   id: number;
   listType: ListType;
   linkedListId: number | null;
-  /** a sale list set to Sell or swap */
   takesSwaps?: boolean | null;
 };
 
@@ -94,7 +93,6 @@ export type Holdings = {
 
 export const copyKey = (owner: string, slug: string) => `${owner}:${slug}`;
 
-/** An address and a collection whose copies there `fetchHoldings` reads. */
 export type CopyPair = { owner: string; slug: string };
 
 /**
@@ -183,7 +181,6 @@ export type Dropped = {
   reason: DropReason;
 };
 
-/** One of their want entries, with what its want list is open to. */
 export type TheyWant = { listId: number; slug: string } & OpenToFlags;
 
 export type Candidate = {
@@ -196,7 +193,6 @@ export type Candidate = {
    * `swap` existed reads `swap` as `!sale`.
    */
   theyHave: (OwnedEntry & { sale: boolean; swap?: boolean })[];
-  /** their want entries on collections I have, with what the want list is open to */
   theyWant: TheyWant[];
   /** their matched lists that sit in a post that can swap, keyed as {@link PostOf} */
   postOf: Record<string, number[]>;
@@ -231,7 +227,6 @@ type Recounted = {
   posts: MatchPosts;
 };
 
-/** One of my want lists holding a collection, and whether it is open to buying and to swaps. */
 export type MyWant = { listId: number } & OpenToFlags;
 
 type Judged = ReturnType<typeof collectionVerdict>;
@@ -278,7 +273,6 @@ export function recount(
     const swaps = takesSwaps && haves.verdict === "ok";
     const buys = takesBuying && sales.verdict === "ok";
     if (!swaps && !buys) {
-      // the collection passed as a whole, but not the part my wants take
       const relevant = [
         ...(takesSwaps ? [haves.verdict] : []),
         ...(takesBuying ? [sales.verdict] : []),
@@ -293,7 +287,6 @@ export function recount(
       myListIds: mine
         .filter((want) => (swaps && want.matchHave) || (buys && want.matchSale))
         .map((want) => want.listId),
-      // a Sell or swap list is on both sides
       partnerListIds: [
         ...new Set([...(swaps ? haves.listIds : []), ...(buys ? sales.listIds : [])]),
       ],
@@ -320,7 +313,6 @@ export function recount(
         myListIds: [...new Set(ok.flatMap(({ mine }) => mine.listIds))],
         partnerListIds: [...new Set(ok.map(({ listId }) => listId))],
         trade,
-        // a want open to both reads every list of mine, Sell only sales too, so take the swap side's
         swapMyListIds: trade ? (myTrade?.listIds ?? []) : [],
         swapPartnerListIds: trade ? [...new Set(swapWants.map(({ listId }) => listId))] : [],
       });
@@ -333,7 +325,6 @@ export function recount(
     }
   }
 
-  // idle is judged on the lists still contributing a match, not on one whose entries all dropped
   const contributing = new Set(
     [...theyHaveIWant, ...iHaveTheyWant].flatMap((match) => match.partnerListIds),
   );
@@ -395,7 +386,6 @@ export function rankPartners<T extends Rankable>(partners: T[], filter: TradeFil
 
 type Ranked = { userId: string; updatedAt: string; counts: MatchCounts };
 
-/** One recounted partner as the ranking reads it. */
 export function toRanked(
   partner: Parameters<typeof matchCounts>[0] & { userId: string; updatedAt: string },
 ): Ranked {
@@ -416,7 +406,6 @@ export function mutualRankOf(partner: Ranked): MutualRank {
   return { mutual: mutualOf(partner.counts), ...oneWayRankOf(partner) };
 }
 
-/** Best first; a rank with no `mutual` term is a One way rank. */
 function compareRanks(a: OneWayRank & { mutual?: number }, b: OneWayRank & { mutual?: number }) {
   return (
     (b.mutual ?? 0) - (a.mutual ?? 0) ||
@@ -431,19 +420,12 @@ export function mutualOrder<T extends Ranked>(partners: T[]): T[] {
   return partners.toSorted((a, b) => compareRanks(mutualRankOf(a), mutualRankOf(b)));
 }
 
-/**
- * Everyone who is Mutual with the viewer, in Mutual order. There is no `PARTNER_LIMIT` slice
- * and no idle tier: the set is bounded by `FEED_CANDIDATE_LIMIT`, and an idle person's posts are
- * never listed anyway.
- */
+/** Everyone who is Mutual with the viewer, in Mutual order. */
 export function mutualPeople<T extends Ranked>(partners: T[]): T[] {
   return mutualOrder(partners.filter((partner) => mutualOf(partner.counts) > 0));
 }
 
-/**
- * Everyone who matches the viewer in either direction, most matches first, with no idle tier
- * and no slice, for the same reasons as {@link mutualPeople}.
- */
+/** Everyone who matches the viewer in either direction, most matches first, with no idle tier and no slice. */
 export function oneWayPeople<T extends Ranked>(partners: T[]): T[] {
   return partners
     .filter((partner) => partner.counts.theyHave + partner.counts.youHave > 0)

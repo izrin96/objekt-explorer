@@ -65,7 +65,6 @@ export function ConversationList({
   const query = useInfiniteQuery(conversationsOptions(box, q, show));
   const now = useMinuteClock();
   const region = useRef<HTMLDivElement>(null);
-  // a chip picked again counts as applying the filter, which lets the kept open row go
   const [picks, setPicks] = useState(0);
   const listed = query.data?.pages.flatMap((page) => page.items) ?? [];
   const rows = useKeptOpenRow(
@@ -208,11 +207,9 @@ function ConversationListBody({
   );
 }
 
-/** All, Unread and Needs you, under the Inbox's search; the counts leave out muted conversations. */
 function ShowChips({ show, onPick }: { show: InboxShow; onPick: () => void }) {
   const navigate = useNavigate();
   const { data: counts } = useQuery(inboxCountsOptions());
-  // the server's render can't wait for the counts, which stream in after it
   const hydrated = useHydrated();
   const count = (key: InboxShow) => {
     if (!hydrated) return null;
@@ -257,7 +254,6 @@ function ShowChips({ show, onPick }: { show: InboxShow; onPick: () => void }) {
   );
 }
 
-/** The empty Inbox points at the requests waiting, which never reach the Inbox or its badge. */
 function WaitingRequests() {
   const { data: count } = useQuery(requestCountOptions());
   if (!count) return null;

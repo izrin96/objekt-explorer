@@ -2,10 +2,6 @@ import type { SettledTrade } from "@repo/api/lib/trade-match";
 
 type Progress = { verified: number; total: number };
 
-/**
- * An expiring trade's progress once its legs accepted their earliest copies: complete when every
- * leg verified (it then settles as a finished trade), else the progress the expiry note shows.
- */
 export function expiryPlan(before: Progress, acceptedCount: number) {
   const progress = { verified: before.verified + acceptedCount, total: before.total };
   return progress.verified === progress.total
@@ -13,7 +9,6 @@ export function expiryPlan(before: Progress, acceptedCount: number) {
     : { complete: false as const, progress };
 }
 
-/** The `expired` note each party gets, naming the other, and whose reputation changes (a failed trade, both). */
 export function expiryNotes(
   settled: SettledTrade,
   status: "failed" | "cancelled",

@@ -68,7 +68,6 @@ export function TradeView({ id }: { id: number }) {
   return <TradeDetail trade={query.data.trade} collections={query.data.collections} />;
 }
 
-/** Trade / My trades / T-n, and the offer the trade came from once it is known. */
 function TradeBreadcrumb({ id, trade }: { id: number; trade?: Trade }) {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
@@ -114,7 +113,6 @@ function TradeBreadcrumb({ id, trade }: { id: number; trade?: Trade }) {
   );
 }
 
-/** While the indexer is behind: once, above the status card, and nowhere else. */
 function IndexerStrip({ trade }: { trade: Trade }) {
   const hydrated = useHydrated();
   if (trade.status !== "in_progress" || !trade.indexerBehind) return null;
@@ -226,7 +224,6 @@ function TradeDetail({ trade, collections }: { trade: Trade; collections: Collec
             state={exchange}
           />
         </div>
-        {/* stretched to the exchange's height, so the Selected panel can stay in view beside it */}
         <aside className="flex min-w-0 flex-col gap-4 lg:self-stretch">
           {selected ? (
             <div className="max-lg:hidden lg:sticky lg:top-18 lg:z-10">
@@ -251,7 +248,6 @@ function TradeDetail({ trade, collections }: { trade: Trade; collections: Collec
         </aside>
       </div>
 
-      {/* -mx-5 -mb-10 undo PageMain's px-5 pb-10, so the bar spans the screen and sits flush */}
       <div
         data-trade-bar
         className="bg-background sticky bottom-0 -mx-5 -mb-10 flex flex-col gap-2 border-t px-5 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(4))] sm:hidden"
@@ -299,7 +295,6 @@ function TradeDetail({ trade, collections }: { trade: Trade; collections: Collec
   );
 }
 
-/** Also the route's pending view, drawn in the real grid so the page doesn't shift as it loads. */
 export function TradeViewSkeleton({ id }: { id: number }) {
   return (
     <>

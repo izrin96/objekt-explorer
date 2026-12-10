@@ -9,11 +9,6 @@ import { m } from "@/paraglide/messages";
 
 import { matchBlockOf } from "./browse-search";
 
-/**
- * For you for a viewer whose lists can't match yet: why, and the fix. A new want list makes the
- * page a feed at once, since the route reads the viewer's lists on each render, so the route owns
- * the create dialog and it outlives this.
- */
 export function CantMatch({ onNewWant }: { onNewWant: () => void }) {
   const lists = useUserLists();
   const profiles = useUserProfiles();

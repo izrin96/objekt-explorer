@@ -5,10 +5,6 @@ import { FLAG_CATEGORIES } from "./chat";
 import { REPORT_REASONS, SANCTION_TYPES } from "./moderation";
 import { CANCEL_REQUEST_STATUSES, TRADE_CANCEL_REASONS, TRADE_STATUSES } from "./offer";
 
-// Every string in these outputs is a date, an enum, an id, a name or a hash, plus the staff
-// trade's indexer collection metadata: the staff reads carry no message text, offer note, report
-// note, excerpt or sanction reason.
-
 export const STAFF_RANGE_DAYS = [7, 30, 90] as const;
 export const DEFAULT_STAFF_RANGE = 30;
 export const staffDaysSchema = z.union([z.literal(7), z.literal(30), z.literal(90)]);

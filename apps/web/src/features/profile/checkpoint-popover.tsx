@@ -34,7 +34,6 @@ import { getLocale, type Locale } from "@/paraglide/runtime";
 
 import { checkpointDate, formatCheckpoint } from "./checkpoint-date";
 
-/** Cosmo's chain history starts here, so an earlier snapshot is always empty */
 const EARLIEST = new Date(2022, 7, 1);
 
 const END_OF_DAY_TIME = "23:59:59";
@@ -42,7 +41,6 @@ const END_OF_DAY_TIME = "23:59:59";
 /** Safari centres a time value unless its inner field is told otherwise */
 const dateTimeClass = "[&_input]:appearance-none [&_input::-webkit-date-and-time-value]:text-left";
 
-/** weekdays, month names and the calendar's screen-reader labels follow the app's language */
 const CALENDAR_LOCALE: Record<Locale, DayPickerLocale> = { en: enUS, ko, ja };
 
 const PRESETS = [
@@ -65,7 +63,6 @@ const PRESETS = [
   { id: "year", label: () => m.checkpoint_preset_year(), day: (today: Date) => subYears(today, 1) },
 ];
 
-/** cnippet's `v-calendar-5`: the month and year dropdowns as Selects, not native selects */
 function CalendarDropdown({ options, value, onChange, "aria-label": ariaLabel }: DropdownProps) {
   const items = (options ?? []).map((option) => ({
     disabled: option.disabled,
@@ -107,27 +104,18 @@ function timeOf(date: Date | undefined): string {
     : format(date, "HH:mm:ss");
 }
 
-/** a cleared or end-of-day time keeps the whole day; any other time is the instant itself */
 function toInstant(day: Date, time: string): Date {
   if (time === "" || time === END_OF_DAY_TIME) return endOfDay(day);
   const parsed = parse(time, time.length === 5 ? "HH:mm" : "HH:mm:ss", day);
   return Number.isNaN(parsed.getTime()) ? endOfDay(day) : parsed;
 }
 
-/**
- * A date is a draft until Apply: every tab re-derives its whole owned set from
- * it, so committing on each calendar click would reshuffle the grid behind the
- * open popover on the way to the date the user actually wants. Reset sits
- * outside the popover — a mode you have to open a popover to leave is a mode
- * with no exit in sight.
- */
 export function CheckpointPopover() {
   const at = useFilters((f) => f.at);
   const setFilters = useSetFilters();
   const date = checkpointDate(at);
   const [draft, setDraft] = useState<Date | undefined>(date);
   const [time, setTime] = useState(() => timeOf(date));
-  // the calendar shows the draft's month, so a preset or a restored date is in view
   const [month, setMonth] = useState<Date>(() => date ?? new Date());
   const [open, setOpen] = useState(false);
   const [today, setToday] = useState(() => new Date());
@@ -138,8 +126,6 @@ export function CheckpointPopover() {
       <Popover
         open={open}
         onOpenChange={(next) => {
-          // reopening on last session's draft would show a date the page is
-          // not actually filtered by
           if (next) {
             setDraft(date);
             setTime(timeOf(date));

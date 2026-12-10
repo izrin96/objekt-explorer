@@ -12,7 +12,6 @@ export const Route = createFileRoute("/(container)/trade/new")({
   validateSearch: composerSearchSchema,
   loaderDeps: ({ search }) => search,
   beforeLoad: ({ context, location }) => requireSignedIn({ context, location }),
-  // the start is checked against the viewer's own lists here, so the title follows what opens
   loader: async ({ context: { queryClient }, deps }) => {
     const user = await queryClient.query({ ...currentUserOptions, staleTime: "static" });
     return { start: resolveStart(deps, (user?.lists ?? []).map(toPlanList)) };

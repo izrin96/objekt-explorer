@@ -5,7 +5,6 @@ import { m } from "@/paraglide/messages";
 
 import { ruleText } from "./words";
 
-/** The live line: the rule's name, its counts, and why it can't be added. */
 export function RulePreview({
   input,
   counts,

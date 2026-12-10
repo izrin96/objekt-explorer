@@ -7,7 +7,6 @@ import { m } from "@/paraglide/messages";
 
 import { ActivityRow } from "./activity-row";
 
-/** the Objekt cell holds member + collection no. + serial, which needs ~14rem */
 const COLUMNS = "grid-cols-[6rem_minmax(14rem,1.5fr)_1fr_1fr_10.5rem]";
 const MIN_WIDTH = "min-w-172";
 
@@ -20,7 +19,6 @@ export function ActivityTable({
   onPointerLeave,
 }: {
   rows: ActivityItem[];
-  /** spin rows show what they returned */
   grouped: boolean;
   newIds: ReadonlySet<string>;
   onOpen: (objekt: ValidObjekt) => void;

@@ -10,18 +10,12 @@ import { offerLink, type OfferStart } from "./offer-link";
 import { rememberOpener, takeReturn } from "./return-focus";
 
 type MakeOfferProps = {
-  /** where the offer starts; `from` is this page */
   start: Omit<OfferStart, "from">;
   label?: string;
   variant?: ButtonProps["variant"];
   className?: string;
 };
 
-/**
- * A link to the offer page. The caller shows it only where Message shows (`messageable`, and
- * never on the viewer's own); a first offer opens the conversation when it is sent. Back or
- * Cancel on the page brings focus back to the link that opened it.
- */
 export function MakeOfferButton({
   start,
   label = m.offer_make(),
@@ -33,7 +27,6 @@ export function MakeOfferButton({
   const ref = useRef<HTMLAnchorElement>(null);
   const opener = `offer:${JSON.stringify(start)}`;
   useEffect(() => {
-    // a feed row mounts again after Back; scroll restoration already placed it
     if (takeReturn(opener)) ref.current?.focus({ preventScroll: true });
   }, [opener]);
 
@@ -46,10 +39,8 @@ export function MakeOfferButton({
         <Link
           ref={ref}
           {...offerLink({ ...start, from })}
-          // each preload reads the person and their matches, against the feed's rate limit
           preload={false}
           onClick={(event) => {
-            // signed out, or with no Cosmo linked: the gate says so instead
             if (!gate()) event.preventDefault();
             else rememberOpener(opener);
           }}

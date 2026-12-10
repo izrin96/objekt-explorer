@@ -18,7 +18,6 @@ export function DeleteListDialog({
   name,
   open,
   onOpenChange,
-  /** the detail page leaves for `/list`; a card in the grid stays put */
   redirectOnDelete = false,
 }: {
   slug: string;
@@ -53,7 +52,6 @@ export function DeleteListDialog({
                 {
                   onSuccess: async () => {
                     onOpenChange(false);
-                    // removed under the still-mounted page, its reads would refetch and 404
                     if (redirectOnDelete) await navigate({ to: "/list" });
                     forget(slug);
                   },

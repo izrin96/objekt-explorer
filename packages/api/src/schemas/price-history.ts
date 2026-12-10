@@ -5,7 +5,6 @@ export type PriceHistoryRange = (typeof PRICE_HISTORY_RANGES)[number];
 
 const RANGE_DAYS = { "7d": 7, "30d": 30, "90d": 90 } as const;
 
-// not from lib/time: the web client imports this file, and the build denies the rest of src/
 const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
@@ -15,7 +14,6 @@ export function utcDate(now: Date): string {
   return now.toISOString().slice(0, 10);
 }
 
-/** Seconds until the next minute 10: five minutes after the snapshot job starts at minute 5. */
 export function historyCacheSeconds(now: Date): number {
   const intoHour = now.getTime() % HOUR_MS;
   const target = CACHE_MINUTE * MINUTE_MS;

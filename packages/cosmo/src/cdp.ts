@@ -1,5 +1,3 @@
-// Pure parts of the Chrome DevTools Protocol client (no network), so they can be tested.
-
 export type CdpReply = {
   id: number;
   sessionId?: string;
@@ -7,7 +5,6 @@ export type CdpReply = {
   error?: { code: number; message: string };
 };
 
-/** A counter for command ids, one per connection. */
 export function createCommandEncoder() {
   let next = 0;
   return function encode(method: string, params?: object, sessionId?: string) {

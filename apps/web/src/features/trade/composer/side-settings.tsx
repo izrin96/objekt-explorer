@@ -25,7 +25,6 @@ import { CURRENCY_RE, type SideDraft, sideProfile } from "./side-draft";
 
 type Profiles = ReturnType<typeof useUserProfiles>;
 
-/** What a side's fields edit: a draft, or the stored list behind a started side. */
 type SideValue = SideDraft & { started: boolean };
 
 function SideHeading({ role, id }: { role: Slot; id: string }) {
@@ -36,11 +35,6 @@ function SideHeading({ role, id }: { role: Slot; id: string }) {
   );
 }
 
-/**
- * One side's settings in the composer's column. A side that follows a list says which;
- * a side of a new post shows its settings: held in page state until the side starts, then saved
- * to the list as they change.
- */
 export function SideSettings({
   role,
   slug,
@@ -50,7 +44,6 @@ export function SideSettings({
 }: {
   role: Slot;
   slug: string | null;
-  /** the side's list, when it has one */
   list: PlanList | undefined;
   draft: SideDraft;
   onDraft: (patch: Partial<SideDraft>) => void;
@@ -76,7 +69,6 @@ export function SideSettings({
   );
 }
 
-/** A started side's settings, read from its list and saved to it as they change. */
 function StartedSideFields({ role, slug }: { role: Slot; slug: string }) {
   const { data: stored } = useQuery(listFindOptions(slug, true));
   const edit = useEditList();
@@ -91,7 +83,6 @@ function StartedSideFields({ role, slug }: { role: Slot; slug: string }) {
         currency: stored.currency ?? "",
         hideSerial: stored.hideSerial,
         removeOnReceive: stored.removeOnReceive,
-        // `list.edit` keeps a bound list's address
         started: true,
       }}
       pending={edit.isPending}
@@ -150,7 +141,6 @@ function SideFields({
       {role === "sale" ? (
         <CurrencyRow
           id={`${id}-currency`}
-          // a saved code re-seeds a started side's field; a draft's keeps focus as it is typed
           key={value.started ? value.currency : "draft"}
           value={value.currency}
           live={!value.started}
@@ -170,7 +160,6 @@ function SideFields({
   );
 }
 
-/** The Cosmo profile: a select with several unstarted, else plain text. */
 function ProfileRow({
   id,
   address,
@@ -220,10 +209,6 @@ function ProfileRow({
   );
 }
 
-/**
- * A three-letter code. Unstarted, each keystroke reaches the page's draft, so Add objekts turns on
- * as soon as the code is valid; started, it saves when the field loses focus with a valid new one.
- */
 function CurrencyRow({
   id,
   value,

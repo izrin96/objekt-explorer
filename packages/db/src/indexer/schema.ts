@@ -46,17 +46,12 @@ export const collections = pgTable(
     processedFrontImage: varchar("processed_front_image", { length: 512 }),
     processedBackImage: varchar("processed_back_image", { length: 512 }),
     imageSyncHash: varchar("image_sync_hash", { length: 32 }),
-    // ordered reserved tokenId ranges per offline batch (ascending, foreign gaps between)
     serialBatches: jsonb("serial_batches").$type<{ start: number; end: number }[]>(),
-    // reported (tokenId, serial) pairs that pin a batch like a v1 serial does
     serialAnchors:
       jsonb("serial_anchors").$type<
         { tokenId: number; serial: number; note: string; addedAt: string }[]
       >(),
-    // Drizzle-owned: when the worker first stored ranges from a fitted grid, null once a rewrite no longer fits
     gridFittedAt: timestamp("grid_fitted_at", { withTimezone: true, mode: "string" }),
-    // staff colour fixes: non-null while staff override that colour, holding the value it replaced
-    // as the source gave it; also in the indexer's TypeORM model (apps/indexer/schema.graphql)
     sourceTextColor: text("source_text_color"),
     sourceBackgroundColor: text("source_background_color"),
     // true when staff pinned that override so Cosmo's colour never replaces it; null and false
@@ -362,10 +357,6 @@ export const transferabilityUpdates = pgTable(
 );
 
 export type Transfer = typeof transfers.$inferSelect;
-/**
- * Abstract wallet → Base wallet, one row per wallet Cosmo moved in December 2026. `applied_at` is
- * null until the stored addresses of both databases were rewritten for the row.
- */
 export const addressMap = pgTable(
   "address_map",
   {

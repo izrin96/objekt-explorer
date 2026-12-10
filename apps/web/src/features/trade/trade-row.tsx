@@ -1,7 +1,6 @@
 import { ArrowsLeftRightIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 
-/** One strip across the whole width, or two sharing it with a ⇄ between them. */
 export function TradeSides({ strips }: { strips: readonly ReactNode[] }) {
   const [first, second] = strips;
   if (!second) return <>{first}</>;

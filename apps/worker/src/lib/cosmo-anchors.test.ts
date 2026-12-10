@@ -47,7 +47,6 @@ describe("mergeAnchors", () => {
   });
 
   test("keeps a serial the batch's estimate already gives", () => {
-    // the first batch starts at serial 1, so token 1010 is estimated 11
     const { anchors, conflicts } = merge([confirmed(1010, 11)]);
     expect(anchors).toHaveLength(1);
     expect(conflicts).toEqual([]);
@@ -69,7 +68,6 @@ describe("mergeAnchors", () => {
 
   test("a batch pinned by a manual anchor: an agreeing serial is dropped without a conflict", () => {
     const manual = [manualAt(1010, 30)];
-    // token 1050 follows as 70
     const result = merge([confirmed(1050, 70)], manual);
     expect(result.anchors).toEqual(manual);
     expect(result.conflicts).toEqual([]);
@@ -85,7 +83,6 @@ describe("mergeAnchors", () => {
 
   test("a batch pinned by a v1 serial: agreeing is dropped, disagreeing is a conflict", () => {
     const v1Rows = [...rows, row(2005, 100, PRE)];
-    // token 2050 follows as 145
     const agree = merge([confirmed(2050, 145)], [], v1Rows);
     expect(agree.anchors).toEqual([]);
     expect(agree.conflicts).toEqual([]);
@@ -101,7 +98,6 @@ describe("mergeAnchors", () => {
   });
 
   test("refuses a serial that would push a neighbour below 1", () => {
-    // token 1000 would get 20 - 50 = -30
     const { anchors, refused } = merge([confirmed(1050, 20)]);
     expect(anchors).toEqual([]);
     expect(refused).toHaveLength(1);
@@ -122,7 +118,6 @@ describe("mergeAnchors", () => {
   });
 
   test("two confirmed serials of one unpinned batch that disagree: neither is kept, both conflict", () => {
-    // 1010 -> 30 numbers 1060 as 80, not 3
     const { anchors, conflicts, refused } = merge([confirmed(1010, 30), confirmed(1060, 3)]);
     expect(anchors).toEqual([]);
     expect(conflicts).toEqual([
@@ -143,7 +138,6 @@ describe("mergeAnchors", () => {
   });
 
   test("agreement is by token distance, whatever gaps or foreign tokens lie between", () => {
-    // only 1000, 1010 and 1060 are this collection's; 1011..1059 may be unminted or foreign
     const sparse = [row(1000), row(1010), row(1060)];
     const { anchors, conflicts } = merge([confirmed(1010, 30), confirmed(1060, 80)], [], sparse);
     expect(anchors.map((a) => [a.tokenId, a.serial])).toEqual([

@@ -47,37 +47,31 @@ if (env.SQD_ENDPOINT) {
 }
 
 processor
-  // objekt transfers
   .addLog({
     address: [Addresses.OBJEKT],
     topic0: [ABI_OBJEKT.events.Transfer.topic],
     range: { from: COSMO_START_BLOCK },
   })
-  // objekt transferability updates sent straight to the contract
   .addTransaction({
     to: [Addresses.OBJEKT],
     sighash: [ABI_OBJEKT.functions.batchUpdateObjektTransferability.sighash],
     range: { from: COSMO_START_BLOCK },
   })
-  // single como transfers
   .addLog({
     address: [Addresses.COMO],
     topic0: [ABI_COMO.events.TransferSingle.topic],
     range: { from: COSMO_START_BLOCK },
   })
-  // batch como transfers
   .addLog({
     address: [Addresses.COMO],
     topic0: [ABI_COMO.events.TransferBatch.topic],
     range: { from: COSMO_START_BLOCK },
   })
-  // gravity votes
   .addLog({
     address: [Addresses.GRAVITY],
     topic0: [ABI_GRAVITY.events.Voted.topic],
     range: { from: COSMO_START_BLOCK },
   })
-  // gravity reveals sent straight to the contract
   .addTransaction({
     to: [Addresses.GRAVITY],
     sighash: [ABI_GRAVITY.functions.reveal.sighash],

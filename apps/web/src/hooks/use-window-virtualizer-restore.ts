@@ -4,21 +4,9 @@ import type { CacheSnapshot, WindowVirtualizerHandle } from "virtua";
 
 type Snapshot = { count: number; cache: CacheSnapshot };
 
-/** In memory on purpose: a snapshot is only worth keeping while the tab lives. */
 const snapshots = new Map<string, Snapshot>();
 
-/**
- * Brings a `WindowVirtualizer` back where Back left it. The router's own restore
- * scrolls a freshly mounted list that has only estimated row heights, so the page is
- * too short or lays out differently and the scroll lands elsewhere. This keeps
- * virtua's measured heights per history entry, hands them back on mount, and then
- * scrolls to the entry's saved offset. Spread `ref` and `cache` onto the virtualizer.
- *
- * `count` is the item count; a snapshot only fits the count it was taken at, so a
- * live list whose count drifts should not use this. `layoutKey` names whatever
- * changes row heights (columns). `enabled` holds the scroll back until the list is
- * really drawn.
- */
+/** Brings a `WindowVirtualizer` back where Back left it; spread `ref` and `cache` onto it. */
 export function useWindowVirtualizerRestore({
   count,
   layoutKey = "",

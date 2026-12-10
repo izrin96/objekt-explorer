@@ -147,7 +147,6 @@ describe("exchangeGroups", () => {
       ["send", null, 1],
       ["send", null, 1],
     ]);
-    // a named objekt on none of the profiles is not headed as any copy
     expect(groups.map((group) => group.anyCopy ?? false)).toEqual([false, false, false, true]);
     const one = [leg({ heldBy: main }), leg({ heldBy: main })];
     expect(keys(exchangeGroups(one, { ended: false, collections }))).toEqual([["send", null, 2]]);

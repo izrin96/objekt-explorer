@@ -4,7 +4,6 @@ import type { AddedMatches } from "./types";
 
 type Sides<T> = { give: T; get: T };
 
-/** Every pick the open added, by side: the matches and what Add it added go together. */
 export function addedKeys(
   added: AddedMatches | undefined,
   nearKeys: Sides<readonly string[]>,
@@ -18,11 +17,6 @@ export function addedKeys(
 const heldIn = (picks: readonly OfferPick[], keys: readonly string[]) =>
   picks.filter((pick) => keys.includes(pick.key));
 
-/**
- * The matches line, or null when it is not shown: it goes once the sender has taken every added
- * pick out by hand. What Add it added goes with the matches, so a builder that had none still
- * offers Remove.
- */
 export function matchesLine(i: {
   added: AddedMatches | undefined;
   nearKeys: Sides<readonly string[]>;
@@ -38,7 +32,6 @@ export function matchesLine(i: {
     give.some((pick) => keys.give.has(pick.key)) || get.some((pick) => keys.get.has(pick.key));
   if (removed === null && !holdsAdded) return null;
 
-  // once the sender has taken every match out by hand, the line names only what Add it added
   const matchesKept =
     removed !== null ||
     give.some((pick) => added.keys.give.includes(pick.key)) ||
@@ -49,7 +42,6 @@ export function matchesLine(i: {
   return {
     added: matchesKept ? added : { ...added, keys: { give: [], get: [] } },
     nearPicks: [...heldIn(give, nearKeys.give), ...heldIn(get, nearKeys.get)],
-    // what Remove took out: the matches it counts, and the near picks it names
     taken: removed
       ? heldIn(removed.give, added.keys.give).length + heldIn(removed.get, added.keys.get).length
       : null,

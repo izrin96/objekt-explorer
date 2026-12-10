@@ -27,7 +27,6 @@ const TONE_ICON: Record<NotificationIcon, Icon> = {
   warning: WarningIcon,
 };
 
-/** Every leading mark sits in this slot, so the text beside it does not move between kinds. */
 const SLOT = "relative flex h-12 w-11 shrink-0";
 
 type Partner = { name: string; image?: string | null };
@@ -61,14 +60,12 @@ export function ToneTile({ icon }: { icon: NotificationIcon }) {
   );
 }
 
-/** Where each objekt of a stack sits, counted from the front one. */
 const DECK = [
   "start-0 top-1",
   "start-1.25 top-0.5 opacity-80",
   "start-2.5 top-0 opacity-50",
 ] as const;
 
-/** `partner` sits on the stack's other corner, so an offer's objekts still show who it is with. */
 export function NotificationStack({
   slugs,
   collections,
@@ -84,7 +81,6 @@ export function NotificationStack({
 }) {
   return (
     <span className={SLOT}>
-      {/* the front one last, so it paints over the rest */}
       {slugs
         .map((slug, depth) => ({ slug, depth }))
         .toReversed()

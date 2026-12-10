@@ -6,16 +6,10 @@
  */
 export const addr = (address: string) => address.toLowerCase();
 
-/**
- * Check if an address is valid.
- */
 export function isAddress(address: string) {
   return /^0x[a-fA-F0-9]{40}$/g.test(address);
 }
 
-/**
- * Addresses that may need special handling, on Base (Cosmo's chain since 2026-12-07).
- */
 export const Addresses = {
   NULL: addr("0x0000000000000000000000000000000000000000"),
   SPIN: addr("0xD3D5f29881ad87Bb10C1100e2c709c9596dE345F"),
@@ -26,9 +20,6 @@ export const Addresses = {
   COMO_LEDGER: addr("0xb85d3e4315ee17cb4862b8b406617d3f4ceae0de"),
 };
 
-/**
- * Chunk an array into chunks of a given size.
- */
 export async function chunk<T>(
   arr: T[],
   chunkSize: number,
@@ -40,9 +31,6 @@ export async function chunk<T>(
   }
 }
 
-/**
- * Chunk an array, collecting the rows each chunk returns.
- */
 export async function chunkMap<T, R>(
   arr: T[],
   chunkSize: number,
@@ -55,19 +43,11 @@ export async function chunkMap<T, R>(
   return results;
 }
 
-/**
- * Slugify a string for objekt collection IDs.
- */
 export function slugifyObjekt(collectionId: string): string {
-  return (
-    collectionId
-      .toLowerCase()
-      // replace diacritics
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      // remove non-alphanumeric characters
-      .replace(/[^\w\s-]/g, "")
-      // replace spaces with hyphens
-      .replace(/\s+/g, "-")
-  );
+  return collectionId
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^\w\s-]/g, "")
+    .replace(/\s+/g, "-");
 }

@@ -36,7 +36,6 @@ const list = (id: number, userId: string, extra: Partial<AlertList> = {}): Alert
 const SALE = list(1, SELLER);
 const WANT = list(2, WANTER);
 
-// the row of the post the new entry is read through
 const POST = 1_000_100;
 
 const forward = (extra: Partial<AlertPair> = {}): AlertPair => ({
@@ -46,7 +45,6 @@ const forward = (extra: Partial<AlertPair> = {}): AlertPair => ({
   slug: SLUG,
   objektId: null,
   postId: POST,
-  // the partner's post flags, equal to SALE's and WANT's own unless a test says otherwise
   partnerSale: false,
   partnerWantsSwaps: true,
   ...extra,
@@ -62,7 +60,6 @@ const holdings = (
   objekts: new Map(objekts.map(([id, owner, transferable]) => [id, { owner, transferable }])),
 });
 
-/** Any for both types, so the older tests read as before Can swap existed. */
 function anyFor(...users: string[]) {
   return new Map(
     users.flatMap((user) =>
@@ -414,7 +411,6 @@ describe("selectAlerts, Any or Can swap", () => {
     });
 
     test("the partner's flags come from its post, not its list: a Sell only post forward", () => {
-      // the sale list itself reads Sell or swap; its post on Trade is Sell only
       const one = input({
         pairs: [forward({ partnerSale: true })],
         matches: mutualOnly,
@@ -425,7 +421,6 @@ describe("selectAlerts, Any or Can swap", () => {
     });
 
     test("the partner's flags come from its post, not its list: a Buying only want post in reverse", () => {
-      // the want list itself reads open to swaps; its post on Trade buys only
       const back = input({
         pairs: [forward({ direction: "reverse", partnerWantsSwaps: false })],
         matches: mutualOnly,
@@ -436,7 +431,6 @@ describe("selectAlerts, Any or Can swap", () => {
     });
 
     test("a group of two rows reads the partner's union: one post that swaps is enough", () => {
-      // the sale list is in two posts: Sell only in the first, Sell or swap in the second
       const one = input({
         pairs: [forward({ partnerSale: true }), forward({ postId: POST + 1, partnerSale: false })],
         matches: mutualOnly,
@@ -468,7 +462,6 @@ describe("selectAlerts, Any or Can swap", () => {
     });
 
     test("the recipient's flags still come from its list", () => {
-      // the pair's want-side flag is the partner's; a forward recipient that buys only skips
       const one = input({
         pairs: [forward({ partnerWantsSwaps: true })],
         matches: mutualOnly,
@@ -558,7 +551,6 @@ describe("selectUnhides", () => {
   });
 
   test("an unhide names the hidden row only, not another post holding the list", () => {
-    // the sale list is in two posts; the wanter hid only the first
     const second = forward({ postId: POST + 1 });
     expect(selectUnhides(input({ pairs: [hidden, second] })).unhides).toEqual([
       { userId: WANTER, postId: POST },

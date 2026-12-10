@@ -19,7 +19,6 @@ const HEADERS = [
   "is_qyop",
   "note",
   "rule",
-  // trailing, so a reader that goes by column position still works
   "ratio",
 ];
 
@@ -39,10 +38,6 @@ type CsvEntry = Pick<
   | "ratio"
 > & { serial?: number | null; tokenId?: string | null; transferable?: boolean | null };
 
-/**
- * A list as CSV: the header, a want list's rules first (one row each, named in the `rule`
- * column), then every entry. An entry or a rule reads its own ratio, else the list's.
- */
 export function listCsv(
   entries: CsvEntry[],
   rules: (ListRuleDef & { ratio: number | null })[],

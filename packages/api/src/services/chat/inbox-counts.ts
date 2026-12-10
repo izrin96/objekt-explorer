@@ -5,7 +5,6 @@ import { needsYouSql } from "../../lib/needs-you-sql";
 import { UNREAD_COUNT_CAP } from "../../schemas/chat";
 import { hasUnread, lastIncoming, notMuted, visibleIn } from "./inbox-sql";
 
-/** Uncached so it is always exact; the conditions are `countsTowardBadge`'s, in its order. */
 export async function unreadConversationCount(me: string) {
   const result = await db.execute<{ count: number }>(sql`
     SELECT count(*)::int AS count

@@ -32,10 +32,8 @@ type GridProps = { to: OfferAddress };
 
 type Filters = PickerFilters & { search: string };
 
-// both switches start off, so a picker never opens on nothing
 const NO_FILTERS: Filters = { ...NO_PICKER_FILTERS, matchOnly: false };
 
-/** The remembered Sort and Hide not transferable, one value for all three pickers. */
 function usePickerView(): PickerView {
   const sort = useSettings((s) => s.offerPickerSort);
   const hideUntransferable = useSettings((s) => s.offerPickerHideUntransferable);
@@ -44,11 +42,6 @@ function usePickerView(): PickerView {
 
 const turnOffHide = () => useSettings.getState().set({ offerPickerHideUntransferable: false });
 
-/**
- * Nothing left, with at least one narrowing on: the match switch or the hide switch alone says
- * what it kept out, with the way to turn it off; anything else gets the plain wording.
- * Null when nothing narrows, so the side's own empty line applies.
- */
 function narrowedEmpty(
   filters: Filters,
   view: PickerView,
@@ -76,7 +69,6 @@ function narrowedEmpty(
   };
 }
 
-/** A labelled switch in the picker's filter bar. */
 function PickerSwitch({
   checked,
   onChange,
@@ -86,7 +78,6 @@ function PickerSwitch({
   checked: boolean;
   onChange: (checked: boolean) => void;
   label: string;
-  /** on, and it stays on (the partner only takes what they want) */
   locked?: boolean;
 }) {
   const id = useId();
@@ -104,7 +95,6 @@ const ALL = "all";
 
 type ListChoice = { slug: string; name: string; type: ListType };
 
-/** A picked list that has since left `lists` reads as All again. */
 function useListChoice(lists: readonly ListChoice[], start = ALL) {
   const [picked, setList] = useState(start);
   const fromList = lists.some((list) => list.slug === picked) ? picked : undefined;
@@ -140,7 +130,6 @@ type Pages = {
   tags?: Record<string, PickerTag>;
 };
 
-/** The filter bar and the grid over one candidates query; each picker supplies its query and wording. */
 function PickerGrid({
   query,
   filters,
@@ -158,11 +147,9 @@ function PickerGrid({
   filters: Filters;
   onFilters: (filters: Filters) => void;
   source?: ReactNode;
-  /** a List other than All is picked, for the folded filters' count on phones */
   sourceActive?: boolean;
   matchLabel: string;
   matchLocked?: boolean;
-  /** what the picker's own order is called */
   defaultSortLabel: string;
   suggestedTitle?: string;
   allTitle?: string;
@@ -241,13 +228,10 @@ export function MineGrid({
 }: GridProps & {
   name: string;
   wantedOnly?: boolean;
-  /** with `wantedOnly`: the post's own want list, the only one the gives may come from */
   wantList?: string;
-  /** with `wantedOnly` and no `wantList`: only the want lists of the partner's closed posts */
   closedWants?: boolean;
 }) {
   const [chosen, setFilters] = useState(NO_FILTERS);
-  // derived, not seeded: the partner's rules may land after the picker opens
   const filters = wantedOnly ? { ...chosen, matchOnly: true } : chosen;
   const view = usePickerView();
   const lists = useUserLists().flatMap((list) =>
@@ -300,7 +284,6 @@ export function MineGrid({
   );
 }
 
-/** Nothing listed is the reason whatever the filters, except under a picked list. */
 function theirsEmpty(
   name: string,
   listed: boolean,
@@ -339,7 +322,6 @@ export function TheirsGrid({
   name: string;
   lists: PartnerList[];
   startList?: string;
-  /** the post the offer is on: the picker shows only it, with no List choice */
   post?: string;
 }) {
   const [filters, setFilters] = useState(NO_FILTERS);

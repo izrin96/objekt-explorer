@@ -55,7 +55,6 @@ export async function fetchHiddenPartners(viewerId: string) {
     .where(eq(hiddenTradePartner.userId, viewerId))
     .orderBy(desc(hiddenTradePartner.createdAt));
 
-  // only addresses a discoverable list is bound to, as For you named the partner
   const addresses =
     rows.length === 0
       ? []
@@ -116,7 +115,6 @@ export async function fetchHiddenPosts(viewerId: string) {
   const rows = await db
     .select({
       postId: tradePost.id,
-      // a list of the post that is on Trade, so the link opens the post page
       slug: sql<string>`CASE
         WHEN ${tradePost.leadOnTrade} AND ${matchableListSql("lead")} THEN ${lead.slug}
         WHEN ${tradePost.wantOnTrade} AND ${want.slug} IS NOT NULL THEN ${want.slug}
@@ -146,7 +144,6 @@ export async function fetchHiddenPosts(viewerId: string) {
       userId: row.user.id,
       user: toPublicUser(row.user),
       handle: tradeHandle(owned),
-      // the profile the post is bound to, as For you names a partner
       profile: bound
         ? {
             address: bound.address.toLowerCase(),

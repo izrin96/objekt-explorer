@@ -4,7 +4,6 @@ import { m } from "@/paraglide/messages";
 
 import { getCollectionShortNo } from "./objekt-utils";
 
-/** "#537", or "~#537" read as "estimated #537" when we computed the serial, not Cosmo. */
 export function SerialNo({ serial, estimated }: { serial: number; estimated?: boolean }) {
   return (
     <span className="font-mono whitespace-nowrap">
@@ -19,7 +18,6 @@ export function SerialNo({ serial, estimated }: { serial: number; estimated?: bo
   );
 }
 
-/** `collectionName` with the serial in mono; the code stays in the label font, where mono spaces its season and number apart. */
 export function CollectionLabel({
   slug,
   collection,

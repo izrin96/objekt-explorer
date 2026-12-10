@@ -61,7 +61,6 @@ describe("planBlankSides", () => {
   const row = (from: string, to: string) => ({ id: "r1", from, to });
 
   test("fills a blank side with the Polygon address", () => {
-    // spec: a 2023 transfer stored with an empty sender because P had no Abstract wallet
     const plan = planBlankSides([side()], new Map([[rowKey(side()), [row("", a(8))]]]));
     expect(plan.updates).toEqual([{ id: "r1", side: "from", address: a(7) }]);
   });

@@ -2,7 +2,6 @@ import { getRequestHeaders, setResponseHeader } from "@tanstack/react-start/serv
 
 import { auth } from "./auth";
 
-// apart from `auth` so the socket server, compiled outside Vite, never reaches TanStack Start
 export async function getSession() {
   const session = await auth.api.getSession({
     headers: getRequestHeaders(),

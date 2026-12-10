@@ -27,7 +27,6 @@ describe("tradeMenuItems", () => {
     check(tradeMenuItems(t, true)[1]?.reason).toBe(
       "Cancelling is locked after the first verified transfer",
     );
-    // no opening time: the ask is available
     check(tradeMenuItems(t, true)[2]?.reason).toBe(null);
   });
 

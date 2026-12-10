@@ -33,7 +33,6 @@ export function ConfirmRule({
   rule: Rule;
   action: "delete" | "detach" | null;
   onClose: () => void;
-  /** where focus goes after a delete or detach succeeds, since the rule's own controls leave */
   focusAfterDone?: RefObject<HTMLElement | null>;
 }) {
   const queryClient = useQueryClient();

@@ -7,7 +7,6 @@ import { optionalAuth } from "../middleware";
 
 export const listBySlugInputSchema = z.object({
   slug: z.string(),
-  /** set for the profile-scoped address, where `slug` is the list's `profileSlug` */
   address: z.string().optional(),
 });
 

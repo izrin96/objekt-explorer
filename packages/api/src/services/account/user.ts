@@ -48,7 +48,6 @@ export async function updateAccount(
       removeImage: input.removePic,
     })
     .where(eq(userSchema.id, userId));
-  // a General page from before the rules left the account still sends the switch
   if (input.onlyWantedOffers !== undefined) await setEveryPost(userId, input.onlyWantedOffers);
 }
 
@@ -58,10 +57,6 @@ export async function setOfferRules(userId: string, input: z.infer<typeof offerR
   await setEveryPost(userId, input.onlyWantedOffers);
 }
 
-/**
- * `open_to_offers` to the inverse of the old switch on every post of the user's, under
- * `lockTradeLists`: a post writer inserts rows only under it, so none is missed.
- */
 async function setEveryPost(userId: string, onlyWantedOffers: boolean) {
   await db.transaction(async (tx) => {
     await lockTradeLists(tx, userId);

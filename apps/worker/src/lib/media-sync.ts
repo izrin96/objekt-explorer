@@ -1,6 +1,3 @@
-// The pure rules of the collection-media sync (Decision 10): paging, due order, cadence, backoff
-// and the per-run budget. No database, Redis or Cosmo access, so it can be tested on its own.
-
 import { HOUR_MS, MINUTE_MS } from "@repo/api/lib/time";
 
 export const PAGE_SIZE = 30;
@@ -11,12 +8,6 @@ const BACKOFF_FIRST = 5;
 const BACKOFF_CAP = 120;
 const RETRY_AFTER_MS = 30 * MINUTE_MS;
 
-/**
- * The page to read after `page` (1-based, the one just read), or null when the artist is done:
- * the received items reach `collectionCount` or the page came back short. No page cap: a large
- * account's later collections would never be read, and the cursor already spreads it over runs.
- * `received` and `pageLength` count raw items, malformed ones included.
- */
 export function nextPage(p: {
   page: number;
   received: number;
@@ -37,12 +28,6 @@ type DueSession = {
   cookieExpiresAt: number;
 };
 
-/**
- * Live sessions that are due, in the order to sync them: a cursor first (finish what was
- * started), then requested ones by request time, then the rest by `nextSyncAt`. A session whose
- * last run ended in `cosmo_unavailable` goes after all of them, cursor or not, so another session
- * probes Cosmo first and one persistently failing page cannot starve the rest. Times are epoch ms.
- */
 export function orderDue<T extends DueSession>(sessions: readonly T[], now: number) {
   const rank = (s: T) =>
     s.lastError === "cosmo_unavailable" ? 3 : s.syncCursor ? 0 : s.syncRequestedAt !== null ? 1 : 2;
@@ -57,7 +42,6 @@ export function orderDue<T extends DueSession>(sessions: readonly T[], now: numb
     );
 }
 
-// FNV-1a: fixed by the id alone, so every process and restart agrees (no seed, no Math.random)
 function hashId(id: number) {
   let h = 0x811c9dc5;
   for (const ch of String(id)) {
@@ -67,31 +51,22 @@ function hashId(id: number) {
   return h >>> 0;
 }
 
-/** 3 hours after `completedAt`, plus the id hashed to 0..30 minutes so accounts connected together drift apart. */
 export function nextSyncAt(id: number, completedAt: number) {
   return completedAt + SYNC_EVERY_MS + (hashId(id) % (JITTER_MINUTES + 1)) * MINUTE_MS;
 }
 
-/**
- * The columns a session's own failure sets: wait 30 minutes and drop the sync request. A request
- * makes a session due whatever `next_sync_at` says, so one left in place would retry the failure
- * on the next run and bypass the delay.
- */
 export function parkAfterFailure(now: number) {
   return { nextSyncAt: new Date(now + RETRY_AFTER_MS).toISOString(), syncRequestedAt: null };
 }
 
-/** Minutes to back off after a failing run: 5, then doubling, capped at 120. */
 export function nextBackoff(previousMinutes: number | null) {
   return previousMinutes ? Math.min(previousMinutes * 2, BACKOFF_CAP) : BACKOFF_FIRST;
 }
 
-/** Wait between two Cosmo requests: 500 ms plus 0 to 250 ms. */
 export function spacingMs(random: () => number = Math.random) {
   return 500 + Math.floor(random() * 251);
 }
 
-/** What one run may spend: 4 minutes, counted from creation; requests are counted, not capped. */
 export function createRunBudget(now: () => number = Date.now) {
   const startedAt = now();
   let spent = 0;
@@ -112,11 +87,6 @@ export function createRunBudget(now: () => number = Date.now) {
   };
 }
 
-/**
- * Whether a Cosmo error is Cosmo-wide (back off for everyone) rather than this session's own
- * failure: only a busy or unavailable answer while nothing in this run has been answered yet. Once
- * Cosmo has answered any request, the same error belongs to the session that hit it.
- */
 export function isCosmoWideOutage(kind: string, answeredThisRun: boolean) {
   return (kind === "busy" || kind === "unavailable") && !answeredThisRun;
 }
@@ -137,7 +107,6 @@ export function addCounts(a: SyncCounts, b: SyncCounts): SyncCounts {
 
 const count = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : 0);
 
-/** Reads `sync_cursor`; a cursor from before the counts were carried has none, and starts from zero. */
 export function parseCursor(raw: unknown): SyncCursor | null {
   if (typeof raw !== "object" || raw === null) return null;
   const { artist, page, stats } = raw as Record<string, unknown>;
@@ -161,12 +130,10 @@ const KEPT_WINDOW_MS = 45 * MINUTE_MS;
 export const KEEPALIVE_SLICE = 20;
 export const KEEPALIVE_BACKOFF_SLICE = 5;
 
-/** 25 minutes minus 0..5 from the id, so 20 to 25: it never adds, which keeps the worst idle time bounded. */
 export function keepAliveAgeMs(id: number) {
   return KEEPALIVE_AGE_MS - (hashId(id) % KEEPALIVE_JITTER_MINUTES) * MINUTE_MS;
 }
 
-/** The later of last use and connect time (a reconnect resets `created_at`); epoch ms. */
 export function lastUseOf(s: { lastUsedAt: number | null; createdAt: number }) {
   return s.lastUsedAt === null ? s.createdAt : Math.max(s.lastUsedAt, s.createdAt);
 }
@@ -178,12 +145,6 @@ type KeepAliveCandidate = {
   cookieExpiresAt: number;
 };
 
-/**
- * Sessions past their own keep-alive age and before their expiry, in two tiers. Tier 1 is
- * sessions used under 45 minutes ago, still savable; tier 2 is the rest, already likely dead.
- * Each tier is longest unused first, ties by id, so a pile of stale rows never starves a session
- * that can still be saved. The caller applies the slice, since it counts requests sent.
- */
 export function planKeepAlive(sessions: readonly KeepAliveCandidate[], now: number) {
   return sessions
     .filter((s) => s.cookieExpiresAt > now)
@@ -201,13 +162,6 @@ export function planKeepAlive(sessions: readonly KeepAliveCandidate[], now: numb
 export const KEEPALIVE_DEAD_STREAK = 5;
 export const KEEPALIVE_FAILURE_STREAK = 3;
 
-/**
- * Decides after each touch answer whether the phase goes on. Without a 2xx in the run, 5 dead
- * answers in all (a busy or refused answer between them does not reset the count, so marks stay at
- * 5 a run) or, outside a backoff, a streak of refused or unexpected ones mean the problem is not the
- * sessions, so it stops before marking or sending more. `stop` is a backoff meeting busy or
- * unavailable.
- */
 export function createKeepAliveGuard(backingOff: boolean) {
   let sawOk = false;
   let deadCount = 0;
@@ -227,12 +181,10 @@ export function createKeepAliveGuard(backingOff: boolean) {
   };
 }
 
-/** Cosmo ended a session that was used under 45 minutes ago, so not for idleness. */
 export function endedWhileKept(lastUse: number, now: number) {
   return now - lastUse < KEPT_WINDOW_MS;
 }
 
-/** `COSMO_SESSION_KEEPALIVE`: only `on` turns it on; any other non-empty value other than `off` is off and unknown. */
 export function keepAliveSwitch(raw: string | undefined) {
   const value = (raw ?? "").trim().toLowerCase();
   if (value === "on") return { on: true, unknown: false };

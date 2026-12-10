@@ -11,7 +11,6 @@ const compareBaseSchema = z.object({
   artist: artistsArraySchema.default([]),
 });
 
-/** each target type carries its own target, so neither can arrive empty */
 export const compareInputSchema = z.discriminatedUnion("targetType", [
   compareBaseSchema.extend({ targetType: z.literal("profile"), targetProfile: z.string().min(1) }),
   compareBaseSchema.extend({ targetType: z.literal("list"), targetListId: z.string().min(1) }),

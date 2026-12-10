@@ -34,7 +34,6 @@ import {
   prepareStart,
 } from "./start";
 
-/** A blocked send reads exactly like a recipient who accepts no messages. */
 function refuseSend(safety: { blocked: boolean; mute: { until: string | null } | null }) {
   const verdict = sendVerdict({ blocked: safety.blocked, senderMuted: safety.mute !== null });
   if (!verdict.ok) refuseChat(verdict.reason, muteEnd(safety.mute));
@@ -51,7 +50,6 @@ export async function startConversation(
   input: z.infer<typeof startInputSchema>,
 ) {
   const ctx = await prepareStart(me, createdAt, input.to, new Date()).catch((error: unknown) => {
-    // a Message button on a list that was deleted since the page loaded
     if (input.to.kind === "list" && error instanceof ORPCError && error.code === "NOT_FOUND") {
       refuseChat("invalid_card");
     }
@@ -67,7 +65,6 @@ export async function startConversation(
     return { ...(await ensureConversation(tx, ctx, existingId)), card };
   });
 
-  // the conversation is open whatever this read does; the client loads the thread itself on null
   const thread = loadThread(me, { id: result.id }).catch((error: unknown) => {
     console.warn(`[chat] start ${result.id}: thread read failed`, error);
     return null;
@@ -96,7 +93,6 @@ export async function startConversation(
   };
 }
 
-/** A reply answers a text or card message of the same conversation; an unsent one is fine. */
 async function replyTargetAllowed(conversationId: number, replyTo: number) {
   const [target] = await db
     .select({ conversationId: message.conversationId, offerId: message.offerId })
@@ -118,7 +114,6 @@ export async function sendMessage(
   input: z.infer<typeof sendInputSchema>,
 ) {
   const now = new Date();
-  // allSettled so a clientId from another conversation never preempts the membership NOT_FOUND
   const [membership, sentBefore] = await Promise.allSettled([
     findMembership(input.conversationId, me),
     input.clientId ? findSentMessage(me, input.clientId, input.conversationId) : undefined,
@@ -126,7 +121,6 @@ export async function sendMessage(
   if (membership.status === "rejected") throw membership.reason;
   if (sentBefore.status === "rejected") throw sentBefore.reason;
   const { partnerId, lastMessageId } = membership.value;
-  // a retry of a send that landed returns it, whatever has changed since: nothing is counted or published
   const stored = sentBefore.value;
   if (stored) return sendResult(await toChatMessages([{ ...stored, senderId: me }], me));
 
@@ -146,12 +140,10 @@ export async function sendMessage(
     const resolved = input.card ? await resolveCard(input.card, { senderId: me, partnerId }) : null;
     const card = resolved?.stored ?? null;
     const listed = firstListed(resolved ? { card: { list: resolved.list } } : {}, partnerId);
-    // the first message is the conversation's start; the start lock comes before the row lock
     const first = holdsMessage(lastMessageId)
       ? null
       : await prepareFirst(me, createdAt, partnerId, now);
     return db.transaction(async (tx) => {
-      // user rows, then the start lock, then the conversation row: the order createOffer takes
       if (await blockedIn(tx, me, partnerId)) refuseSend({ blocked: true, mute: null });
       if (first) await lockStarts(tx, me);
       return appendMessage(tx, input.conversationId, me, {
@@ -165,7 +157,6 @@ export async function sendMessage(
       });
     });
   })().catch(async (error: unknown) => {
-    // a send refused after it was counted must not count
     await release();
     throw error;
   });
@@ -174,7 +165,6 @@ export async function sendMessage(
   if (sent.duplicate) {
     await release();
   } else {
-    // not awaited, so a slow real-time server never slows the send; it logs its own failures
     void publishChatMessage(input.conversationId, sent.previousMessageId, row, [me, partnerId], {
       [me]: own,
     });
@@ -185,10 +175,7 @@ export async function sendMessage(
 /** Tells the partner the caller is typing, when both show activity and the caller may send. */
 export async function notifyTyping(me: string, conversationId: number) {
   const { partnerId, lastMessageId } = await findMembership(conversationId, me);
-  // the conversation reaches the partner only with its first message
   if (!holdsMessage(lastMessageId)) return;
-  // one ping per user and conversation gets through per interval, however often it is sent
-  // with Redis down nothing gets through: a typing ping is not worth an unguarded publish
   const first = await redisFailOpen("chat typing", () =>
     redis.send("SET", [
       `chat:typing:${me}:${conversationId}`,

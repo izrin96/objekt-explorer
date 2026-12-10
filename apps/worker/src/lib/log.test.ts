@@ -37,7 +37,6 @@ describe("heartbeat", () => {
   test("stays quiet until the hour is up, then logs once and starts over", () => {
     const { lines, logger } = recorder();
     const beat = heartbeat(logger);
-    // after the heartbeat starts, so an hour from here is at least an hour from its start
     const start = Date.now();
     beat.count("runs");
     beat.count("events", 120);

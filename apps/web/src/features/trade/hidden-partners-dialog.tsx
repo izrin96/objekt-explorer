@@ -53,7 +53,6 @@ export function HiddenPartnersDialog({
   );
 }
 
-/** One titled list of the Hidden dialog and Account's Hidden page. */
 export function HiddenGroup({ title, children }: { title: string; children: ReactNode }) {
   const headingId = useId();
   return (
@@ -66,7 +65,6 @@ export function HiddenGroup({ title, children }: { title: string; children: Reac
   );
 }
 
-/** What a hidden list shows while it loads, fails or is empty; null once it has rows. */
 function hiddenFallback(
   query: UseQueryResult<unknown[]>,
   empty: { title: string; hint: string },
@@ -122,7 +120,6 @@ export function HiddenPartnersList({ enabled }: { enabled: boolean }) {
             <PersonAvatar name={name} image={partner.user.image} className="size-8 shrink-0" />
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="text-sm font-medium break-words">{name}</span>
-              {/* only the profiles their discoverable lists show */}
               {partner.profiles.length > 0 ? (
                 <span className="text-muted-foreground text-xs break-words">
                   {partner.profiles.map((p, index) => (
@@ -176,7 +173,6 @@ export function HiddenPostsList({ enabled }: { enabled: boolean }) {
                 <Link
                   to="/trade/@{$handle}/$slug"
                   params={{ handle: post.handle, slug: post.slug }}
-                  // a post page's loader reads the row against the feed's rate limit
                   preload={false}
                   className="text-sm font-medium break-words hover:underline"
                 >

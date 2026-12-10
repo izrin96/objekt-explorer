@@ -25,11 +25,6 @@ type Columns = Record<
   number
 >;
 
-/**
- * Writes every record onto the indexer, one transaction per changed slug (Decision 8). The
- * copy prefix keeps the library env-free; `S3_PUBLIC_URL` unset means no copy can match, so
- * `front_media` is simply never written.
- */
 export async function applyPhase() {
   const columns: Columns = {
     frontMedia: 0,
@@ -54,7 +49,6 @@ export async function applyPhase() {
     })
     .from(collectionMedia);
   if (records.length === 0) return result;
-  // a copy of an earlier source must not be applied: planMediaWrite trusts the copy it is given
   const bySlug = new Map(
     records.map((r) => [r.slug, { ...r, frontMediaCopy: currentCopy(r, copyPrefix) }]),
   );
@@ -78,7 +72,6 @@ export async function applyPhase() {
     for (const { slug, ...row } of rows) {
       const record = bySlug.get(slug);
       if (!record) continue;
-      // a cheap read-only plan first: only a row with something to write takes a lock
       if (Object.keys(planMediaWrite(row, record, backImageBudget, copyPrefix).set).length === 0) {
         continue;
       }
@@ -95,7 +88,6 @@ export async function applyPhase() {
         result.rows += 1;
         for (const name of Object.keys(written.set) as (keyof Columns)[]) columns[name] += 1;
       } catch (error) {
-        // 55P03: an indexer batch holds the row; the next run retries it
         if (findPgError(error, (e) => e.code === "55P03")) result.lockTimeouts += 1;
         else {
           result.failed += 1;
@@ -109,7 +101,6 @@ export async function applyPhase() {
   return result;
 }
 
-/** After any write: the list reads as changed, and Spin's cached held list (it carries media) goes. */
 export async function bumpCaches() {
   try {
     const next = iso(nextModifiedAt(Date.now(), await redis.get(COLLECTION_MODIFIED_AT_KEY)));

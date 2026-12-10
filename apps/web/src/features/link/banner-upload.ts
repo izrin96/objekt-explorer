@@ -23,7 +23,6 @@ export function bannerFileError(file: File): string | null {
     : m.profile_edit_file_too_large({ name: file.name, limit: toMB(plan.limit) });
 }
 
-/** videos keep their frame, and a GIF loses its animation through a canvas */
 export function isCroppable(file: File): boolean {
   return file.type.startsWith("image/") && file.type !== "image/gif";
 }
@@ -60,7 +59,6 @@ async function cropToBanner(cropper: CropperRef | null, file: File): Promise<Fil
   return renamed(blob, file.name);
 }
 
-/** The key's extension comes from the type, but the name should not contradict it. */
 function renamed(blob: Blob, name: string): File {
   const ext = mimeTypeToExtension[blob.type as AcceptedFileMimeType] ?? "";
   const base = name.replace(/\.[^.]*$/, "");
@@ -71,17 +69,11 @@ const REFUSED = "BannerRefused";
 
 const refusal = (text: string) => Object.assign(new Error(text), { name: REFUSED });
 
-/** The message of a banner the dialog refused before uploading. */
 export const refusalMessage = (error: Error) => (error.name === REFUSED ? error.message : null);
 
 const tooLarge = (name: string) =>
   refusal(m.profile_edit_file_too_large({ name, limit: toMB(MAX_FILE_SIZE) }));
 
-/**
- * The file to upload: a still cropped and re-encoded, a GIF or video converted
- * to MP4, or, where this browser cannot convert it, the original when it plays
- * as it is.
- */
 export async function prepareBanner(
   picked: File,
   {

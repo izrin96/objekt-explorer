@@ -35,7 +35,6 @@ describe("readBase", () => {
 
 describe("needsFullCount", () => {
   const base = { at: AT, counts: [] };
-  // the cutoff is BASE_MARGIN_MS before the full count ran
   const ranMs = atMs + BASE_MARGIN_MS;
 
   test("no base needs a full count", () => {

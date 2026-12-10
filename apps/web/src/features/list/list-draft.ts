@@ -26,11 +26,8 @@ export type ListDraft = OpenToFlags & {
   gridColumns: number | null;
   hideSerial: boolean;
   regenerateSlug: boolean;
-  /** a have or want list's Ratio for all; edit only */
   ratio: number | null;
-  /** a want list drops a hand-added objekt once a trade delivers it */
   removeOnReceive: boolean;
-  /** a bound sale list is open to swaps too (Sell or swap) */
   takesSwaps: boolean;
 };
 
@@ -42,19 +39,16 @@ export const EMPTY_DRAFT: ListDraft = {
   linkedListId: null,
   profileAddress: null,
   isProfileBind: false,
-  // a new want list is open to swaps and buying until its form or a post narrows it
   matchSale: true,
   matchHave: true,
   gridColumns: null,
   hideSerial: false,
   regenerateSlug: false,
   ratio: null,
-  // a new want list starts with it on; lists made before it existed are off
   removeOnReceive: true,
   takesSwaps: false,
 };
 
-/** Built per submit: the message functions read the request's locale. */
 export function listDraftSchema() {
   return z
     .object({
@@ -86,11 +80,6 @@ export function listDraftSchema() {
     });
 }
 
-/**
- * `list.create`'s input, normalised the way the router does before it writes: the fields a type
- * does not carry are dropped rather than kept stale. A list starts off Trade, and a have or want
- * list unpaired; the post composer puts it on Trade.
- */
 export function toCreateInput(draft: ListDraft) {
   const isProfileBind = ["have", "sale"].includes(draft.listType) && draft.isProfileBind;
 
@@ -110,13 +99,6 @@ export function toCreateInput(draft: ListDraft) {
   };
 }
 
-/**
- * `list.edit`'s input. A list's link and Trade state belong to its post, so they are left out and
- * the list keeps them. Ratio for all goes only when it differs from `storedRatio`, and a want
- * list's Open to only when it differs from `storedOpenTo`, null where the post sets it; a sale
- * list's Open to likewise against `storedSaleOpenTo`, sent as `saleOpenTo` since `takesSwaps` is
- * create's field.
- */
 export function toEditInput(
   slug: string,
   draft: ListDraft,
@@ -176,8 +158,6 @@ export function listTypePatch(
 ): Pick<ListDraft, "listType" | "linkedListId" | "profileAddress" | "isProfileBind"> {
   const listType = next ?? "general";
   const nextBindable = isBindable(listType);
-  // entering have or sale binds by default, to the chosen profile or else
-  // the first; moving between the two keeps what the user set
   const entering = nextBindable && !isBindable(draft.listType);
   const profileAddress = entering
     ? (draft.profileAddress ?? profiles[0]?.address ?? null)
@@ -221,15 +201,12 @@ export function bindNote(
   return draft.isProfileBind ? null : "off";
 }
 
-/** Empty while regenerating with no preview yet, so the field shows its on-save hint. */
 export function slugFieldValue(url: ListUrl, regenerate: boolean, preview: string | undefined) {
   return regenerate ? (preview ?? "") : url.profileSlug;
 }
 
-/** A list as `list.find` stores it, the edit form's draft. */
 export type StoredList = Awaited<ReturnType<typeof client.list.find>>;
 
-/** The edit form's draft of a stored list, which `toEditInput` turns back into `list.edit`'s input. */
 export function toDraft(list: StoredList): ListDraft {
   return {
     name: list.name,

@@ -19,8 +19,6 @@ type NearList = {
   profileAddress?: string | null;
 };
 
-// a near card's drawer says why it isn't counted, as a Trade strip's does; a near collection
-// is never a match, so the only card that opens one is in the near section
 export function activeNearOf(
   objekt: { slug: string } | null,
   near: NearMatches | null,
@@ -32,7 +30,6 @@ export function activeNearOf(
     role: list.listType,
     theirList: list.name,
     myListIds: near.listIdsOf[objekt.slug] ?? [],
-    // as Trade names a person with no name: by the profile's address
     person:
       list.user?.name ?? (list.profileAddress ? truncateAddress(list.profileAddress) : undefined),
   };

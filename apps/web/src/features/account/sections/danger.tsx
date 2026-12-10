@@ -37,7 +37,6 @@ async function requestDeletion(step: Exclude<DeletionStep, "sign-in-again">) {
   }
 }
 
-/** `refused` comes back from the confirmation link when the account can't be deleted yet. */
 export function DangerSection({ refused }: { refused: DeleteRefusal | null }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -67,7 +66,6 @@ export function DangerSection({ refused }: { refused: DeleteRefusal | null }) {
         type: "error",
         title: `${m.auth_account_delete_account_error()}. ${message}`,
       });
-      // a refusal means something now blocks, so the list shows it at once
       void queryClient.invalidateQueries({ queryKey: deletionCheckOptions.queryKey });
     },
   });

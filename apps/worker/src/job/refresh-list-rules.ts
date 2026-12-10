@@ -20,11 +20,6 @@ const PAGE_SIZE = 200;
 const refreshLog = log("refresh-list-rules");
 const refreshBeat = heartbeat(refreshLog);
 
-/**
- * Re-expands every want-list rule against new collections and the owners' holdings.
- * An unchanged rule is read without a lock and writes nothing, so it keeps its entry ids. A change
- * drops the owner's cached trade matches but leaves `lists.updated_at`, which means an edit.
- */
 export async function refreshListRules() {
   refreshBeat.count("runs");
   const collections = new Map<string, Promise<RuleCollection[]>>();
@@ -86,7 +81,6 @@ export async function refreshListRules() {
             refreshLog.debug(`rule ${id}: ${reading.canMatch} can match`);
           }
         } catch (error) {
-          // one rule must not stop the rest, run after run
           failed += 1;
           firstError ??= error;
           refreshLog.debug(`rule ${id}: refresh failed: ${String(error)}`);
@@ -95,8 +89,6 @@ export async function refreshListRules() {
       if (page.length < PAGE_SIZE) break;
     }
 
-    // only the owners' cached matches: `updated_at` is the owner's own edit, and a refresh is not
-    // one, so it must not keep an idle post listed or show it as updated
     await bumpTradeVersion(redis, changedOwners);
     refreshBeat.count("rules", rules);
     refreshBeat.count("failed", failed);

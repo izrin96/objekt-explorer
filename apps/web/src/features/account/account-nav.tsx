@@ -40,14 +40,12 @@ const SECTIONS = [
   { to: "/account/danger", label: m.auth_account_danger_zone, icon: WarningIcon },
 ] as const satisfies readonly { to: string; label: () => string; icon: Icon }[];
 
-/** The sections this account has: Password only with a password to change. */
 function useSections() {
   const accounts = useQuery(accountsOptions);
   const password = accounts.data ? hasPassword(accounts.data) : false;
   return SECTIONS.filter((section) => section.to !== "/account/password" || password);
 }
 
-/** `/account` shows General beside the menu, so General is current there too. */
 function useCurrentSection() {
   const pathname = useLocation({ select: (s) => s.pathname.replace(/\/$/, "") });
   return pathname === "/account" ? "/account/general" : pathname;
@@ -80,7 +78,6 @@ export function AccountMenu({ className }: { className?: string }) {
   );
 }
 
-/** Below `md`, `/account` is this list and each row opens its section. */
 export function AccountSectionList({ className }: { className?: string }) {
   const sections = useSections();
 

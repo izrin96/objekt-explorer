@@ -5,14 +5,12 @@ import type { WindowVirtualizerHandle } from "virtua";
 import type { ColorField } from "./view-row";
 
 type Listed = IndexedObjekt;
-/** A control in a row: its first colour field, Edit, Save, or a colour's Reset. */
 type RowControl = "input" | "edit" | "save" | `reset-${ColorField}`;
 
 export function useRowFocus(rows: Listed[]) {
   const table = useRef<HTMLDivElement>(null);
   const virtualizer = useRef<WindowVirtualizerHandle>(null);
 
-  /** Whether focus is still in the row, or was dropped when its focused button went away. */
   const focusLeftRow = (slug: string) => {
     const active = document.activeElement;
     if (!active || active === document.body) return true;
@@ -28,7 +26,6 @@ export function useRowFocus(rows: Listed[]) {
     let frames = 0;
     const attempt = () => {
       const found = table.current?.querySelector<HTMLElement>(selector);
-      // Save stays disabled until the failed save's render lands
       if (found && !found.matches(":disabled")) {
         found.focus();
         return;

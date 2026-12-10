@@ -341,7 +341,6 @@ export const postNameSchema = z
   .string()
   .transform((text) => {
     const line = text
-      // every control character, not only newlines and tabs: one stripped would join two words
       .replace(/[\p{Cc}\u2028\u2029]/gu, " ")
       .replace(HIDDEN_CHARS, "")
       .replace(/\s+/g, " ")

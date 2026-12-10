@@ -11,10 +11,6 @@ import { m } from "@/paraglide/messages";
 
 import { type StripAction, stripText } from "../deal-text";
 
-/**
- * The conversation's deal under the thread header, outside the scroller so it stays in view:
- * one line and one action, a second line from `md` up.
- */
 export function DealStrip({
   deal,
   hadOffer,
@@ -26,7 +22,6 @@ export function DealStrip({
   hadOffer: boolean;
   name: string;
   onShowOffer: (offerId: number) => void;
-  /** null wherever the message box is hidden or replaced by a notice */
   onOffer: (() => void) | null;
 }) {
   const hydrated = useHydrated();
@@ -61,7 +56,6 @@ export function DealStrip({
         {label.makeOffer()}
       </Button>
     ) : null;
-  // times and dates are the viewer's, so the second line waits for the client
   return <StripFrame text={text} action={action} second={hydrated ? text.second : null} />;
 }
 

@@ -25,9 +25,7 @@ import { findAccount, refuseModeration } from "./core";
 
 const REPORTS_PER_DAY = 20;
 
-/** The offers behind shared messages, as they stand now, so the report keeps what was offered. */
 async function excerptOffers(offerIds: number[], targetUserId: string, now: Date) {
-  // a report keeps what was offered, not the recipient's labels
   const offers = [...(await fetchOffers(offerIds, null)).values()];
   const objektIds = [
     ...new Set(offers.flatMap((o) => o.items.flatMap(([, , objektId]) => objektId ?? []))),
@@ -68,11 +66,6 @@ async function excerptOffers(offerIds: number[], targetUserId: string, now: Date
   );
 }
 
-/**
- * The post a report names, by its row, as it stands now, off Trade sides included, each list on
- * Trade as its side in its row is. Another account's row is refused; a row already gone files the
- * report without the post. Being on Trade is recorded, never required.
- */
 async function reportedPost(targetUserId: string, postId: number) {
   const byRow = await postsByRowOf([postId]);
   const row = byRow.rowById.get(postId);
@@ -83,7 +76,6 @@ async function reportedPost(targetUserId: string, postId: number) {
   return snapshotOfRow(row, byRow.listById, lead.id);
 }
 
-/** The post a row holds `namedId` in, its lists on Trade as their sides in the row are. */
 function snapshotOfRow(
   row: PostRow & { name: string | null },
   listById: ReadonlyMap<number, FeedListRow>,
@@ -112,7 +104,6 @@ function snapshotOfRow(
   );
 }
 
-/** The excerpt and the also-block land in the report's transaction, or not at all. */
 export async function fileReport(me: string, input: ReportInput) {
   if (input.userId === me) refuseModeration("self");
   await findAccount(input.userId);
@@ -151,7 +142,6 @@ export async function fileReport(me: string, input: ReportInput) {
       .limit(1);
     const retryAt = reportRetryAt(last?.createdAt ?? null, new Date());
     if (retryAt) refuseModeration("report_limit", retryAt);
-    // counted under the lock, from the rows, so a refused report never uses up the window
     const filed = await tx.$count(
       report,
       and(eq(report.reporterId, me), gt(report.createdAt, sql`now() - interval '24 hours'`)),
@@ -200,7 +190,6 @@ export async function fileReport(me: string, input: ReportInput) {
                   id: m.id,
                   senderId: m.senderId,
                   body: m.body,
-                  // the excerpt keeps which list a post card named, not the match it showed
                   card:
                     card?.kind === "post" ? { kind: "post" as const, listId: card.listId } : card,
                   unsent: m.unsentAt !== null,
@@ -215,7 +204,6 @@ export async function fileReport(me: string, input: ReportInput) {
       .returning({ id: report.id });
     let cancelled: CancelResult | null = null;
     if (input.alsoBlock) {
-      // only now, so the excerpt reads above don't hold up both users' offers and links
       await lockUsersForWrite(tx, [me, input.userId]);
       await tx
         .insert(userBlock)

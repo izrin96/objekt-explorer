@@ -31,11 +31,6 @@ function blockText(block: FollowBlock, titleOf: (anchor: string) => string) {
   }
 }
 
-/**
- * Follow a list…: the viewer's lists that can hold a side, each one `planPost` would refuse
- * disabled with why. The pick is confirmed with the button, so arrowing through the radios follows
- * nothing.
- */
 export function FollowListDialog({
   choices,
   current,
@@ -46,14 +41,11 @@ export function FollowListDialog({
   finalFocus,
 }: {
   choices: FollowChoice[];
-  /** the list the side follows now, if any */
   current: string | null;
-  /** another post's title, by its anchor slug */
   titleOf: (anchor: string) => string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onFollow: (slug: string) => void;
-  /** opened from code, not a trigger, so the caller says where focus goes back to */
   finalFocus?: ComponentProps<typeof DialogPopup>["finalFocus"];
 }) {
   const id = useId();

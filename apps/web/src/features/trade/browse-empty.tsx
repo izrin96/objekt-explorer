@@ -11,7 +11,6 @@ import { type FeedSearch, forYouFallback } from "./browse-search";
 import { type comparedList, pickOf, type tradeListsOf } from "./compare-rule";
 import { NoMatches } from "./no-matches";
 
-/** The feed's empty state, once its query has nothing and no page left to fetch. */
 export function BrowseEmpty({
   search,
   forYou,

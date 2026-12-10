@@ -25,7 +25,6 @@ function cadence(untilMinute: number) {
 describe("overlapFloor", () => {
   test("at a 5 minute cadence the floor is 10 minutes before the previous run", () => {
     const marks = cadence(30);
-    // an entry assigned at minute 21 (id 2100) commits after the run at minute 30
     expect(overlapFloor(marks, 3000)).toBe(2000);
     expect(2100).toBeGreaterThan(overlapFloor(marks, 3000));
   });
@@ -35,7 +34,6 @@ describe("overlapFloor", () => {
   });
 
   test("the run after a gap keeps the pre-gap mark as the next anchor", () => {
-    // runs stop at minute 20 and resume at minute 80
     const afterGap = keepMarks(cadence(20), [80 * MIN, 8000]);
     expect(afterGap).toContainEqual([20 * MIN, 2000]);
     expect(overlapFloor(afterGap, 8000)).toBe(2000);

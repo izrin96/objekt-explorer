@@ -61,7 +61,6 @@ export async function listedTradeLists(viewerId: string, personId: string) {
         )`,
       ),
     )
-    // the strips, near matches and picker tags read these in order
     .orderBy(lists.id);
   return rows.flatMap((list) =>
     isTradeType(list.listType) ? [{ ...list, listType: list.listType }] : [],

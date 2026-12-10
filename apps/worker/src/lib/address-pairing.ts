@@ -1,26 +1,15 @@
-/**
- * Pairs Abstract wallets with their Base wallets for `script/build-address-map.ts`
- * (openspec `base-chain-migration`, design Decision 5). Every address here is lowercased.
- */
-
 type MapSource = "objekt" | "nickname";
 export type MapEntry = { base: string; source: MapSource };
 
-/** One Abstract owner and the Base owners of its smallest and largest token (null: no answer). */
 export type OwnerSample = { owner: string; low: string | null; high: string | null };
 
 export type ObjektPairing = {
   entries: Map<string, MapEntry>;
-  /** both sampled tokens in one Base wallet, or only one of them on Base */
   agreed: number;
   onlyOneOnBase: number;
-  /** the two tokens in different wallets, settled because one side is another wallet's */
   resolved: { owner: string; chosen: string; other: string }[];
-  /** the two tokens in different wallets and nothing settles it: no entry */
   ambiguous: { owner: string; low: string; high: string }[];
-  /** neither token is on Base */
   nothingOnBase: string[];
-  /** a candidate that can never be a map value: the spin or null address, or the wallet itself */
   rejected: { owner: string; base: string; reason: "reserved" | "self" }[];
 };
 
@@ -30,11 +19,6 @@ function isAddress(value: string) {
   return ADDRESS.test(value);
 }
 
-/**
- * Both sampled tokens agree → entry. They differ and exactly one side is not another wallet's new
- * wallet (a wallet whose own tokens agree on it) → that side. Otherwise no entry. `reserved` holds
- * the addresses never used as a map key or value (spin, null).
- */
 export function pairByObjekts(
   samples: readonly OwnerSample[],
   reserved: ReadonlySet<string>,
@@ -73,8 +57,6 @@ export function pairByObjekts(
     split.push({ owner, low: candidates[0]!, high: candidates[1]! });
   }
 
-  // only wallets settled by agreement count as "another wallet's new wallet", so the order of the
-  // split wallets never changes the outcome
   const settled = targetsOf(result.entries);
   const takenByOther = (base: string, owner: string) =>
     (settled.get(base) ?? []).some((other) => other !== owner);
@@ -92,7 +74,6 @@ export function pairByObjekts(
   return result;
 }
 
-/** Base wallet → the Abstract wallets mapped to it. */
 function targetsOf(entries: ReadonlyMap<string, MapEntry>) {
   const targets = new Map<string, string[]>();
   for (const [owner, { base }] of entries) {
@@ -103,7 +84,6 @@ function targetsOf(entries: ReadonlyMap<string, MapEntry>) {
   return targets;
 }
 
-/** Base wallets that more than one Abstract wallet maps to. */
 export function manyToOne(entries: ReadonlyMap<string, MapEntry>) {
   return [...targetsOf(entries)]
     .filter(([, owners]) => owners.length > 1)
@@ -111,19 +91,12 @@ export function manyToOne(entries: ReadonlyMap<string, MapEntry>) {
 }
 
 export type NicknamePairs = {
-  /** pre-freeze address → the address that nickname is at now */
   pairs: Map<string, string>;
-  /** nicknames at more than one address in either record: no pair */
   ambiguousBefore: number;
   ambiguousNow: number;
-  /** pre-freeze nicknames found nowhere now */
   gone: number;
 };
 
-/**
- * A nickname at address A before the freeze and at a different address B now pairs A → B.
- * Nicknames compare case-insensitively, as `user_address.nickname` (citext) does.
- */
 export function nicknamePairs(
   before: readonly (readonly [address: string, nickname: string])[],
   now: readonly (readonly [address: string, nickname: string])[],
@@ -157,19 +130,11 @@ export function nicknamePairs(
 export type NicknameCheck = {
   agreed: number;
   filled: number;
-  /** the nickname pair disagrees with the objekt pair: the entry was removed */
   disagreements: { owner: string; objekt: string; nickname: string }[];
-  /** the wallet holds objekts but has no objekt entry: nickname pairs only fill empty wallets */
   holderWithoutEntry: { owner: string; nickname: string }[];
-  /** the nickname now sits at another Abstract wallet that holds objekts, or a reserved address */
   unusableTarget: { owner: string; nickname: string }[];
 };
 
-/**
- * Checks and fills `entries` in place: a nickname pair fills a wallet that holds no objekts, and
- * any disagreement with an objekt pair removes that entry. `holders` are the Abstract wallets that
- * held objekts at the freeze.
- */
 export function applyNicknamePairs(
   entries: Map<string, MapEntry>,
   pairs: ReadonlyMap<string, string>,
@@ -206,7 +171,6 @@ export function applyNicknamePairs(
   return check;
 }
 
-/** Splits a TSV of `address<TAB>nickname` lines, lowercasing the address; `#` lines are skipped. */
 export function parseNicknamePairs(text: string) {
   const rows: [string, string][] = [];
   const bad: number[] = [];

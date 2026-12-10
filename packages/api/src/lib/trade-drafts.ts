@@ -2,11 +2,9 @@ import type { PostKind } from "../schemas/trade-post";
 
 type Role = "have" | "sale" | "want";
 
-/** One list of the viewer's, post-only in no row or in a row off Trade, with that row, if any. */
 export type DraftRow = {
   id: number;
   slug: string;
-  /** the list's own name: a shelf list's, or a post-only list's label */
   listName: string;
   postOnly: boolean;
   listType: Role;
@@ -19,20 +17,15 @@ export type DraftRow = {
   rules: number;
   postId: number | null;
   number: number | null;
-  /** the row's name; null in no row */
   name: string | null;
-  /** the row's Want item "Open to other offers"; null in no row */
   openToOffers: boolean | null;
   onTrade: boolean;
 };
 
 export type NotPosted = {
   key: string;
-  /** the post's number, null for a draft that was never posted */
   number: number | null;
-  /** the post's name, null for a draft or an unnamed post */
   name: string | null;
-  /** the post's Want item "Open to other offers"; null for a draft, which stores none */
   openToOffers: boolean | null;
   start: {
     kind: PostKind;
@@ -47,9 +40,7 @@ export type NotPosted = {
     slug: string;
     count: number;
     rules: number;
-    /** a shelf list the side follows */
     follows: boolean;
-    /** the followed list's name, null for a side of the post's own */
     listName: string | null;
   }[];
   updatedAt: string;
@@ -97,10 +88,6 @@ function itemOf(
 
 type Member = Pick<DraftRow, "id" | "slug"> & { listType: string };
 
-/**
- * One draft group's items: it splits when it holds two lists of one role, the nth list of each
- * role going together and a role with fewer lists lending its first (design.md 6b).
- */
 function splitDraft<T extends Member>(group: T[]): T[][] {
   const byRole = Object.groupBy(
     group.toSorted((a, b) => a.id - b.id),
@@ -119,10 +106,6 @@ function splitDraft<T extends Member>(group: T[]): T[][] {
   return items;
 }
 
-/**
- * The lists Delete removes for the item of a draft group named by `slug` (its key, or any list of
- * it): the item's lists that no other item of the group also shows.
- */
 export function draftItemIds(group: Member[], slug: string): number[] {
   const items = splitDraft(group);
   const index = items.findIndex((picked) => picked.some((row) => row.slug === slug));
@@ -133,11 +116,6 @@ export function draftItemIds(group: Member[], slug: string): number[] {
   return items[index]!.map((row) => row.id).filter((id) => !others.has(id));
 }
 
-/**
- * Drafts (post-only lists in no row, grouped by `created_at`) and every post taken off Trade,
- * whatever its sides hold, for Your posts. A side added to a posted post and abandoned is a group of its own. A group holding
- * two lists of one role splits, so a draft has at most one list per role (design.md 6b).
- */
 export function notPostedOf(rows: DraftRow[]): NotPosted[] {
   const items: NotPosted[] = [];
 

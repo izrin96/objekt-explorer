@@ -14,7 +14,6 @@ export function AuthShell({
   className,
 }: {
   children: React.ReactNode;
-  /** a line under the card, outside it */
   footer?: React.ReactNode;
   className?: string;
 }) {
@@ -56,7 +55,6 @@ export function AuthHeader({
   );
 }
 
-/** the label masks the rule with the surface behind it, which inside the card is `bg-card` */
 export function AuthDivider({ label }: { label: string }) {
   return (
     <div className="relative flex items-center justify-center text-xs">
@@ -68,7 +66,6 @@ export function AuthDivider({ label }: { label: string }) {
   );
 }
 
-/** Discord and X sign-ins create an account too, so sign-in shows this as well as sign-up. */
 export function TermsNote() {
   return (
     <MessageMarkup

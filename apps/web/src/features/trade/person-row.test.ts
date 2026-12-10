@@ -10,7 +10,6 @@ import {
   swapThroughRules,
 } from "./person-row";
 
-/** A post whose id is its row and whose anchor list is `anchor`, by default a list id of its own. */
 const post = (
   id: number,
   bumpedAt: string,
@@ -53,7 +52,6 @@ describe("orderPosts", () => {
 
   test("a bump tie goes to the highest anchor list id, whatever the post ids", () => {
     const bumped = "2026-10-12T00:00:00Z";
-    // post 1000001 leads with list 20, post 1000002 with list 10: as before posts had ids
     const higherList = post(1000001, bumped, undefined, 20);
     const lowerList = post(1000002, bumped, undefined, 10);
     for (const posts of [
@@ -71,7 +69,6 @@ describe("orderPosts", () => {
 });
 
 describe("matchBand", () => {
-  /** counts where every match is a swap inside one post */
   const swaps = (theyHave: number, youHave: number) => ({
     theyHave,
     youHave,
@@ -181,7 +178,6 @@ describe("ruleCountsOf", () => {
 });
 
 describe("swapThroughRules", () => {
-  // the swap runs between the viewer's post (have 1, want 2) and the person's post 10
   const PAIR = { myListIds: [1, 2], theirPostId: 10 };
   const counts = (theyHave: number, youHave: number) => ({
     theyHave,
@@ -190,7 +186,6 @@ describe("swapThroughRules", () => {
     swapTheyHave: theyHave,
     swapPair: PAIR,
   });
-  /** rule matches of the viewer's want list `listId` on the person's post `id` */
   const on = (id: number, listId: number, ...slugs: string[]) => [
     { id, ruleMatches: slugs.map((slug) => ({ slug, listId, swap: true })) },
   ];
@@ -201,12 +196,10 @@ describe("swapThroughRules", () => {
   });
 
   test("collections wanted by hand cover the swap first", () => {
-    // 3 they have (1 through a rule), swap of 1: the 2 by hand already make it
     expect(swapThroughRules(counts(3, 1), via("a"))).toBe(0);
   });
 
   test("only the shortfall counts", () => {
-    // 3 they have (2 through rules), swap of 2: 1 by hand, 1 needs a rule
     expect(swapThroughRules(counts(3, 2), via("a", "b"))).toBe(1);
   });
 
@@ -224,7 +217,6 @@ describe("swapThroughRules", () => {
     expect(swapThroughRules(undefined, via("a"))).toBe(0);
   });
   test("measures the counted pairing of posts, not every list", () => {
-    // 4 they have across posts but 1 in the pairing that swaps, through a rule: all of it by rule
     const counted = { ...counts(4, 1), swapTheyHave: 1 };
     expect(swapThroughRules(counted, via("a"))).toBe(1);
   });
@@ -236,10 +228,7 @@ describe("swapThroughRules", () => {
   });
 
   test("rule matches outside the counted pairing are no part of the swap", () => {
-    // swap of 2 by hand inside the pairing; the person's post 20 matches 3 through the rule of
-    // the viewer's want list 4, on another post
     expect(swapThroughRules(counts(2, 2), on(20, 4, "r1", "r2", "r3"))).toBe(0);
-    // the person's post in the pairing, but the rule of a want list outside it
     expect(swapThroughRules(counts(2, 2), on(10, 4, "r1", "r2"))).toBe(0);
   });
 });

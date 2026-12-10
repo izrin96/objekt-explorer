@@ -10,7 +10,6 @@ import { MINT_OP, REVEAL_OP, TRANSFERABILITY_OP } from "./user-operations.fixtur
 
 const transferability = ABI_OBJEKT.functions.batchUpdateObjektTransferability;
 
-/** A copy of an event whose `success` word reads false. */
 function failed(event: { topics: string[]; data: string }) {
   const words = event.data.slice(2).match(/.{64}/g)!;
   words[1] = "0".repeat(64);

@@ -97,7 +97,6 @@ export const listEntriesRouter = {
         list,
         from,
         skipDups,
-        // a QYOP entry carries no price, and 0 is no price, as Set price saves them
         priced
           ? {
               price: isQyop === true || !price ? null : price,
@@ -107,7 +106,6 @@ export const listEntriesRouter = {
           : undefined,
       );
 
-      // unfiltered by the selected artists, so the entries are exactly what was added
       const entries =
         rows.length === 0
           ? []
@@ -142,11 +140,9 @@ export const listEntriesRouter = {
       },
     }) => {
       const list = await findOwnedList(slug, user.id);
-      // the trade page offers it for want lists only; on another type it would drop real entries
       if (list.listType !== "want") throw new ORPCError("NOT_FOUND");
 
       const rows = await dropReceived(list.id, collectionSlugs, always);
-      // here and not in `dropReceived`: the worker imports its module, and `touchList` loads Redis
       if (rows.length > 0 || always) await touchList([list.id]);
 
       return { removed: rows.length };

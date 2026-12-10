@@ -9,9 +9,6 @@ import type {
 
 type CollectionInput = Pick<Collection, CollectionField | ProcessedImageField>;
 
-/**
- * Get custom band image
- */
 function getBandImageUrl(objekt: CollectionInput) {
   if (objekt.bandImageUrl) return objekt.bandImageUrl;
 
@@ -36,10 +33,6 @@ function getBandImageUrl(objekt: CollectionInput) {
   return null;
 }
 
-/**
- * Apply band image overrides to any objekt type; staff colours are already on the row. Fields are
- * listed rather than spread, so a full row (the activity feed's) carries no other column.
- */
 export function overrideCollection(collection: CollectionInput): IndexedObjekt {
   return {
     id: collection.id,
@@ -66,9 +59,6 @@ export function overrideCollection(collection: CollectionInput): IndexedObjekt {
   };
 }
 
-/**
- * Map database Objekt + Collection to OwnedObjekt type
- */
 export function mapOwnedObjekt(objekt: Objekt, collection: CollectionInput): OwnedObjekt {
   return {
     ...overrideCollection(collection),

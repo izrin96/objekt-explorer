@@ -19,7 +19,6 @@ import {
 import { DAY_MS, iso } from "./time";
 import { unique } from "./unique";
 
-/** A block never reaches the API as the cause of a cancellation. */
 export function shownCancelReason<R extends string>(reason: R | null) {
   return reason === "blocked" ? null : reason;
 }
@@ -29,7 +28,6 @@ export type OfferState = OfferParties & { status: OfferStatus; expiresAt: string
 
 type CreateEffect = "counter" | "replace" | "new";
 
-/** What a new offer from `senderId` does to the conversation's open offer. */
 export function createEffect(open: OfferParties | null, senderId: string): CreateEffect {
   if (open === null) return "new";
   return open.toUserId === senderId ? "counter" : "replace";
@@ -43,7 +41,6 @@ export function effectiveStatus(offer: OfferState, now: Date): OfferStatus {
 
 export type ActorLimits = { muted?: boolean; tradeBlocked?: boolean };
 
-/** A chat mute stops only sending, so countering; a trade block or ban stops everything. */
 export function allowedActions(
   offer: OfferState,
   viewerId: string,
@@ -52,7 +49,6 @@ export function allowedActions(
 ): OfferAction[] {
   if (effectiveStatus(offer, now) !== "open") return [];
   if (offer.toUserId === viewerId) {
-    // a trade block leaves a way to back out
     if (limits.tradeBlocked) return ["decline"];
     return limits.muted ? ["accept", "decline"] : ["accept", "decline", "counter"];
   }
@@ -60,7 +56,6 @@ export function allowedActions(
   return [];
 }
 
-/** Why `action` is refused on this offer, or null when it is allowed. */
 export function actionRefusal(
   offer: OfferState,
   viewerId: string,
@@ -82,15 +77,9 @@ type SafetyFacts = {
   blocked: boolean;
   muted: boolean;
   tradeBlocked: boolean;
-  /** the partner is trade blocked or banned; refused like a block, so it isn't revealed */
   partnerTradeBlocked: boolean;
 };
 
-/**
- * Sending and countering need everything. Accepting starts a trade, so a block refuses it
- * too, but not a mute; declining, withdrawing and cancelling are always allowed, so a trade
- * block never leaves the other side waiting.
- */
 export function safetyRefusal(
   kind: "send" | "accept" | "respond",
   facts: SafetyFacts,
@@ -135,7 +124,6 @@ export function validateShape(input: ShapeInput, currencies: ReadonlySet<string>
   return { ok: true, topup: { amount, currency, payer: input.topup.payer } };
 }
 
-/** One of the viewer's own open offers holding an objekt; other members' offers are never read. */
 export type OpenOfferHolder = { offerId: number; conversationId: number };
 
 type ItemFlags = {
@@ -144,10 +132,6 @@ type ItemFlags = {
   inOpenOffer: number[];
 };
 
-/**
- * The viewer's open offers holding an objekt, by id, the conversation being offered in left out,
- * since its open offer is the one a new offer replaces.
- */
 export function openOffersOf(holders: readonly OpenOfferHolder[], conversationId: number | null) {
   return holders
     .filter((offer) => offer.conversationId !== conversationId)
@@ -182,7 +166,6 @@ export function itemVerdict(
   return reserved ? "reserved" : "ok";
 }
 
-/** The collections asked for as any copy more times than the giver has copies to spare. */
 export function anyCopyShortfall(
   wanted: { collectionSlug: string; objektId?: string | null }[],
   available: ReadonlyMap<string, number>,
@@ -197,13 +180,6 @@ export function anyCopyShortfall(
     .map(([slug]) => slug);
 }
 
-/**
- * The named copies to take out where the giver's open any-copy legs already claim more copies
- * than they hold beyond the ones named: a named copy would be promised twice. `left` is the
- * unreserved copies held, without the named ones, minus those legs. Each copy taken out counts
- * as a spare again, so a collection names only as many as `left` falls below zero, the last
- * picked first.
- */
 export function overPromisedCopies(
   named: readonly { id: string; slug: string }[],
   left: ReadonlyMap<string, number>,
@@ -214,7 +190,6 @@ export function overPromisedCopies(
   });
 }
 
-/** The first refusal among item verdicts, in the order a user fixes them, with the objekts it names. */
 export function firstItemRefusal(
   verdicts: { objektId: string; verdict: ItemVerdict }[],
 ): { reason: Exclude<ItemVerdict, "ok">; objektIds: string[] } | null {
@@ -225,7 +200,6 @@ export function firstItemRefusal(
   return null;
 }
 
-/** Splits stored items into the viewer's give and get. */
 export function offerSummary<T extends { side: OfferSide }>(
   items: T[],
   viewerIsSender: boolean,
@@ -247,15 +221,10 @@ export type HeldItem = {
   holders: string[];
   /** the receiving side's addresses, lowercase */
   receivers: string[];
-  /** when the offer was made */
   since: string;
 };
 export type SeenTransfer = { objektId: string; from: string; to: string; timestamp: string };
 
-/**
- * An open offer's specific objekt still counts while its giver holds it, or once the giver
- * has sent it to the receiver since the offer was made, as accept counts an early send.
- */
 export function itemStillHeld(
   item: HeldItem,
   owner: string | undefined,
@@ -265,7 +234,6 @@ export function itemStillHeld(
   return item.holders.includes(owner.toLowerCase()) || earlySend(item, owner, transfers) !== null;
 }
 
-/** The giver's send of the item to the receiver since the offer was made, while the receiver holds it. */
 export function earlySend(
   item: HeldItem,
   owner: string | undefined,
@@ -291,10 +259,6 @@ export type TradeParty = {
   createdAt: string | Date;
 };
 
-/**
- * Who should send first: more unfinished trades, then fewer verified trades, then the newer
- * account, then `b` (the offer's recipient). A suggestion only; nothing enforces it.
- */
 export function firstSender(a: TradeParty, b: TradeParty): string {
   if (a.unfinished !== b.unfinished) return a.unfinished > b.unfinished ? a.userId : b.userId;
   if (a.verified !== b.verified) return a.verified < b.verified ? a.userId : b.userId;
@@ -304,10 +268,6 @@ export function firstSender(a: TradeParty, b: TradeParty): string {
   return b.userId;
 }
 
-/**
- * The suggested first sender among the parties who give a leg: with both giving, by
- * `firstSender`; `sent` when every leg they give is verified.
- */
 export function suggestFirstSender(
   row: { userA: string; userB: string },
   legs: { fromUserId: string; verifiedAt: string | null }[],
@@ -327,11 +287,9 @@ export type TradeState = {
   status: TradeStatus;
   acceptedAt: string | Date;
   endedAt: string | Date | null;
-  /** legs with `verified_at` */
   verifiedLegs: number;
 };
 
-/** legs the receiver closed by hand, which keep a trade from taking feedback */
 export type RatedTrade = Pick<TradeState, "status" | "endedAt"> & { confirmedLegs: number };
 
 export function canReport(trade: TradeState, now: Date) {
@@ -342,11 +300,6 @@ export function canReport(trade: TradeState, now: Date) {
   );
 }
 
-/**
- * Either party may cancel until the first leg verifies or the receiver holds a wrong copy
- * they haven't accepted (`heldCopies`), and not while the indexer is behind: a party could
- * otherwise cancel right after receiving, before the transfer is read.
- */
 export function cancelRefusal(
   trade: TradeState,
   indexerBehind: boolean,
@@ -392,11 +345,6 @@ type CancelRequestRecord = {
   answeredAt: string | null;
 };
 
-/**
- * What the trade read shows of its requests to cancel, oldest first in `rows`. A request still
- * pending when the trade ended another way was never answered: it reads as `lapsed`, and only a
- * running trade has an open request or a wait to ask again.
- */
 export function cancelRequestViews(
   rows: readonly CancelRequestRecord[],
   me: string,
@@ -420,10 +368,6 @@ export function cancelRequestViews(
   };
 }
 
-/**
- * Who may act on a trade's pending request to cancel: only the other party answers it, only its
- * asker withdraws it. A pending row on an ended trade is no longer open.
- */
 export function cancelAnswerRefusal(
   tradeStatus: TradeStatus,
   pending: { askedBy: string } | null,
@@ -436,15 +380,10 @@ export function cancelAnswerRefusal(
   return (action === "answer") === asker ? "not_allowed" : null;
 }
 
-/** The parties a stall reminder goes to: each one still giving an open leg. */
 export function owingParties(legs: { fromUserId: string; open: boolean }[]) {
   return unique(legs.filter((leg) => leg.open).map((leg) => leg.fromUserId));
 }
 
-/**
- * A wrong copy is decided only while its trade is in progress, its leg waits, and the copy is
- * still pending. Null for a row that's gone.
- */
 export function substituteRefusal(
   tradeStatus: TradeStatus | null,
   copy: { open: boolean; status: SubstituteStatus } | null,
@@ -455,12 +394,6 @@ export function substituteRefusal(
 
 type LegOwed = { fromUserId: string; verifiedAt: string | Date | null };
 
-/**
- * The party at fault in a failed trade: the one who still owed a transfer while the other
- * had delivered every leg they gave. A party giving no legs owed nothing the site can see.
- * A leg stuck as non-transferable is still owed. Null when both or neither still owed. Its SQL
- * twin is `faultSql` (`services/trade-fault.ts`): change both together.
- */
 export function atFault(legs: LegOwed[], userA: string, userB: string): string | null {
   const owes = (userId: string) =>
     legs.some((leg) => leg.fromUserId === userId && leg.verifiedAt === null);
@@ -469,11 +402,6 @@ export function atFault(legs: LegOwed[], userA: string, userB: string): string |
   return aOwes ? userA : userB;
 }
 
-/**
- * A completed trade takes feedback from both parties, unless a leg of it was confirmed by hand; a
- * failed one only from the party who delivered, so not from `faultyUser`, confirmed leg or not.
- * Either way until 14 days after it ended.
- */
 export function rateRefusal(
   trade: RatedTrade,
   now: Date,
@@ -497,7 +425,6 @@ type RatingCounts = {
   since: string;
 };
 
-/** Neutral ratings count toward neither side of the share. */
 export function toReputation(counts: RatingCounts) {
   const rated = counts.positive + counts.negative;
   return {
@@ -510,10 +437,7 @@ export function toReputation(counts: RatingCounts) {
 
 type WantListRef = { userId: string; listType: ListType; discoverable: boolean };
 
-/**
- * The collections the give picker keeps, null for all. A named want list counts only when it
- * is the partner's and on Trade, so a slug cannot read someone else's private list.
- */
+/** The collections the give picker keeps, null for all. */
 export function giveNarrowing(
   partnerId: string,
   partnerWants: string[] | null,
@@ -537,10 +461,8 @@ export type ListEntryRef = {
   hideSerial: boolean;
 };
 
-/** The token an entry offers by serial: none on a list that hides serials, which offers any copy. */
 export const entryObjektId = (entry: ListEntryRef) => (entry.hideSerial ? null : entry.objektId);
 
-/** Every entry an ask may come through, in `entries`' order: an any-copy ask fits every entry of its collection. */
 export function entriesFitting<E extends ListEntryRef>(item: GetItemInput, entries: E[]): E[] {
   return entries.filter(
     (entry) =>
@@ -550,7 +472,6 @@ export function entriesFitting<E extends ListEntryRef>(item: GetItemInput, entri
   );
 }
 
-/** The entry a get item comes from: its own token, else a collection entry; the named list first. */
 export function matchEntry<E extends ListEntryRef>(item: GetItemInput, entries: E[]): E | null {
   const candidates = entriesFitting(item, entries);
   return candidates.find((entry) => entry.listSlug === item.listSlug) ?? candidates[0] ?? null;
@@ -570,16 +491,11 @@ export function anyCopyScope(entries: ListEntryRef[]) {
   return scope;
 }
 
-/** Whether a copy counts toward an any-copy ask under `scope`. */
 export const inAnyCopyScope = (
   scope: ReadonlyMap<string, ReadonlySet<string> | null>,
   copy: { id: string; slug: string },
 ) => !scope.get(copy.slug) || scope.get(copy.slug)!.has(copy.id);
 
-/**
- * Whether a get item may be asked for from the partner's collection, where every copy shows its
- * serial: only a specific objekt of that collection held at one of `addresses`, never any copy.
- */
 export function collectionAskAllowed(
   item: { collectionSlug: string; objektId?: string },
   objekt: { slug: string; owner: string } | undefined,

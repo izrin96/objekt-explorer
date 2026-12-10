@@ -11,7 +11,6 @@ import { GoToTrade } from "./go-to-trade";
 import { CountedAt, LoadFailed, RangeControl } from "./parts";
 import { tradeTotalsOptions } from "./queries";
 
-/** Top to bottom: tracker health, the range's figures, two charts, endings, attention, breakers. */
 export function TradeDashboard({ days }: { days: StaffDays }) {
   const totals = useQuery(tradeTotalsOptions(days));
   return (

@@ -39,7 +39,6 @@ export class Collection {
   @Column("text", { nullable: false })
   member!: string;
 
-  // manual add, migrate with drizzle
   @Column("text", { array: true, nullable: false })
   members!: string[];
 
@@ -89,7 +88,6 @@ export class Collection {
   @Column("bool", { nullable: false, default: false })
   hasAudio!: boolean;
 
-  // manual add, migrate with drizzle
   @Column({ type: "varchar", nullable: true, length: 512 })
   processedThumbnailImage!: string | null;
 

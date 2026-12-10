@@ -9,10 +9,6 @@ import { type FeedSearch, oldPersonLink, type Surface, toBrowseInput } from "./b
 import { tradeListsOf } from "./compare-rule";
 import { myDraftsOptions, myPostsOptions, peopleOptions, tradePersonOptions } from "./queries";
 
-/**
- * The loader of both Trade surfaces, so the loader and `BrowseView` build the same query key.
- * Browse also loads Your posts, which sits above its feed; For you never lists them.
- */
 export async function loadBrowse({
   queryClient,
   search,
@@ -32,14 +28,11 @@ export async function loadBrowse({
   const options = peopleOptions(
     toBrowseInput(search, artists, selected, surface, tradeListsOf(user?.lists ?? [])),
   );
-  // a filter change keeps the current posts on screen while the next ones load
   if (cause === "stay") {
     void queryClient.infiniteQuery(options).catch(noop);
     return;
   }
-  // a failed read leaves the view to show its error and retry, not the page to fail
   const feed = queryClient.infiniteQuery({ ...options, staleTime: "static" }).catch(noop);
-  // Your posts sits above the feed, so it is in the first paint rather than pushing it down
   const mine =
     user && surface === "browse"
       ? queryClient.query({ ...myPostsOptions(), staleTime: "static" }).catch(noop)
@@ -51,13 +44,8 @@ export async function loadBrowse({
   await Promise.all([feed, mine, drafts]);
 }
 
-/** The one-person read a person or post page draws; the visitor's artist selection is ignored. */
 export const personSearch = (userId: string): FeedSearch => ({ person: userId });
 
-/**
- * A person page's row, read as the page's view reads it: the person's row, `null` when the feed
- * doesn't show them to this viewer, or `undefined` when the read failed, which the view retries.
- */
 export async function loadPersonRow(args: { queryClient: QueryClient; userId: string }) {
   const { options, own } = await personRowOptions(args);
   const [feed] = await Promise.all([
@@ -67,14 +55,12 @@ export async function loadPersonRow(args: { queryClient: QueryClient; userId: st
   return feed && rowOf(feed, args.userId);
 }
 
-/** `loadPersonRow` for a caller that tells a refusal from a failure: the feed's error is thrown. */
 export async function readPersonRow(args: { queryClient: QueryClient; userId: string }) {
   const { options } = await personRowOptions(args);
   const feed = await args.queryClient.infiniteQuery({ ...options, staleTime: "static" });
   return rowOf(feed, args.userId);
 }
 
-/** The owner's own page reads Your posts for its empty state, so the first paint isn't a visitor's. */
 async function loadOwnPosts(queryClient: QueryClient, own: boolean) {
   if (own) await queryClient.query({ ...myPostsOptions(), staleTime: "static" }).catch(noop);
 }
@@ -109,11 +95,6 @@ function rowOf(feed: InfiniteData<Outputs["trade"]["people"]>, userId: string) {
   return { row, collections: page?.collections ?? {} };
 }
 
-/**
- * Where an older `person=<id>` (or For you's `partner=<id>`) link goes: that person's handle, or,
- * for an unknown id, an account with no page or any refused lookup (a bad id, the rate limit),
- * the search without the parameter. Null when there is no such parameter.
- */
 export async function oldPersonTarget<T extends { person?: string; partner?: string }>(
   queryClient: QueryClient,
   search: T,

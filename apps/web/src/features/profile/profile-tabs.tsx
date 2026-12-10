@@ -22,10 +22,8 @@ const ITEMS: Item[] = [
 ];
 
 /**
- * `value` is the current pathname and every tab is a real `<Link>`, so
- * middle-click, hover-preload and back-forward all work. Click navigation is
- * the Link's; `onValueChange` only handles keyboard activation, which moves
- * selection without firing the Link's click.
+ * Click navigation is the Link's; `onValueChange` only handles keyboard
+ * activation, which moves selection without firing the Link's click.
  */
 export function ProfileTabs({ nickname }: { nickname: string }) {
   const router = useRouter();
@@ -40,8 +38,6 @@ export function ProfileTabs({ nickname }: { nickname: string }) {
         if (details.event?.type === "click") return;
         void navigate({ to: value });
       }}
-      /* the strip scrolls, the page does not: `data-scroll-x` tells the dev
-         overflow guard this one is deliberate */
       data-scroll-x
       className="-mx-5 [scrollbar-width:none] gap-0 overflow-x-auto px-5 max-md:mask-r-from-[calc(100%-2rem)]"
     >

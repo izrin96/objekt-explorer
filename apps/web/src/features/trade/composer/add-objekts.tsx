@@ -28,11 +28,6 @@ import { CollectionGrid, OwnedGrid } from "./add-objekts-grids";
 import { addObjektsRequest, addSourceOf } from "./add-objekts-request";
 import { type Ticked, TickedTray } from "./ticked-tray";
 
-/**
- * Add objekts on a picked side: the filters across the top, the grid, and the Ticked tray beside
- * it from `md`; below, a bar whose popovers hold the tray and the price, so the grid keeps the
- * screen. Adding saves to the list at once and closes.
- */
 export function AddObjektsSheet({
   slug,
   name,
@@ -42,7 +37,6 @@ export function AddObjektsSheet({
   slug: string;
   name: string;
   onDone: () => void;
-  /** set when this replaces another sheet's content: no popup opens, so nothing else moves focus */
   focusTitle?: boolean;
 }) {
   const stored = useQuery(listFindOptions(slug, true));
@@ -52,7 +46,6 @@ export function AddObjektsSheet({
   }, [focusTitle]);
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 p-4 sm:p-6">
-      {/* one element through loading and loaded, so focus on it survives the list arriving */}
       <SheetTitle ref={title} tabIndex={-1} className="font-display pe-8 text-lg outline-none">
         {m.trade_composer_add_title({ list: name })}
       </SheetTitle>
@@ -84,7 +77,6 @@ function AddObjektsBody({
   const source = addSourceOf(list);
   const owner = source === "owned" ? list.profileAddress : null;
   const profileName = (address: string) => profileLabel(profiles, address);
-  // a new post can't pick a list already on Trade, so this holds only for a list in the post being edited
   const onTrade = list.discoverable === true && canBeOnTrade(list.listType, list.isProfileBind);
 
   const toggle = (key: string, objekt: ValidObjekt) =>
@@ -132,8 +124,6 @@ function AddObjektsBody({
 
   return (
     <>
-      {/* a phone needs the room for the grid; screen readers still get it */}
-      {/* -mt-2: the title is a sibling in the sheet's gap-3 column, and the pair reads as one block */}
       <SheetDescription className="-mt-2 text-pretty max-md:sr-only">
         {owner !== null
           ? m.trade_composer_add_source_owned({ profile: profileName(owner) })
@@ -174,7 +164,6 @@ function AddObjektsBody({
             {addButton}
           </div>
         </aside>
-        {/* below md the sheet's close button stands in for Cancel */}
         <div className="flex min-w-0 items-center gap-2 border-t pt-3 md:hidden">
           <Popover>
             <PopoverTrigger render={<Button variant="outline" className="shrink-0" />}>
@@ -207,7 +196,6 @@ function AddObjektsBody({
   );
 }
 
-/** "MYR 5 · Note" once set, so the bar shows what Add will apply. */
 function priceSummary({ price, isQyop, note }: PriceValue, currency: string) {
   const parts = [
     isQyop
@@ -220,7 +208,6 @@ function priceSummary({ price, isQyop, note }: PriceValue, currency: string) {
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
-/** The summary alone would leave the button's name as just "QYOP", so the label stays for screen readers. */
 function PriceButtonLabel({ summary }: { summary: string | null }) {
   if (summary === null)
     return <span className="truncate">{m.trade_composer_add_price_note()}</span>;

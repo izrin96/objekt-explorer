@@ -14,23 +14,11 @@ import { eq, sql } from "drizzle-orm";
 
 import { autoAcceptNotes, legProgress, pickCopies, pickedResult } from "../../lib/copy-accept";
 
-/*
- * What the verifier's jobs do to one trade under its row lock: take the lock, read the legs, and
- * accept wrong copies nobody answered. Every automatic accept goes through `acceptPicked`, so the
- * notes and progress are the same whichever job accepts.
- */
-
 export type Name = (userId: string) => { userId: string; name: string };
 type LegCopy = Awaited<ReturnType<typeof legCopies>>[number];
 
-/** `accept_by` for a copy recorded now, or first seen without one. */
 export const ACCEPT_BY_FROM_NOW = sql`now() + make_interval(hours => ${COPY_ACCEPT_HOURS})`;
 
-/**
- * Under the trade's row lock: accepts these copies as nobody answered them, and tells both
- * parties of each. A copy whose transfer another leg took is skipped. `progress` is the trade's
- * before these accepts.
- */
 async function autoAccept(
   tx: Tx,
   settled: SettledTrade,
@@ -59,11 +47,6 @@ async function autoAccept(
   return { results, accepted: accepted.map((copy) => copy.legId), notified };
 }
 
-/**
- * Under the trade's row lock: on each of these open legs, accepts the copy `pick` chooses from
- * the leg's held copies, as `autoAccept` does. `applied` and `counts` are these legs' results and
- * counts as `finishSettle` takes them.
- */
 export async function acceptPicked(
   tx: Tx,
   settled: SettledTrade,
@@ -82,7 +65,6 @@ export async function acceptPicked(
   };
 }
 
-/** A trade's legs under its row lock: the open ones, the asked-for objekt of each, progress. */
 export async function readLegs(tx: Tx, tradeId: number) {
   const legs = await tx
     .select({
@@ -101,7 +83,6 @@ export async function readLegs(tx: Tx, tradeId: number) {
   };
 }
 
-/** The trade's row under lock, still in progress, with what its notes name. */
 export async function lockTrade(tx: Tx, tradeId: number) {
   const [row] = await tx
     .select({

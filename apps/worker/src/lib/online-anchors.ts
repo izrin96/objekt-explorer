@@ -1,7 +1,3 @@
-// Which of an online collection's confirmed serials anchor its post-cutoff numbering
-// (online-confirmed-serials design Decision 3). No database or Cosmo access, so it can be tested
-// on its own.
-
 import { V1_CUTOFF_MS } from "@repo/lib/serial";
 
 import type { AnchorConflict, AnchorRefusal, ConfirmedSerial } from "./cosmo-anchors";
@@ -30,15 +26,6 @@ const postCutoffIds = (rows: { id: string; mintedAt: string }[], headSkip: boole
   );
 };
 
-/**
- * `rows` are every objekt of the collection, `headSkip` as `computeOnlineSerials` takes it, and
- * `manual` the collection's `serial_anchors`. A confirmed serial or manual anchor outside the
- * post-cutoff rows is refused. A manual anchor outranks a confirmed serial on its token, and is
- * kept whatever the reads say: an operator added it from a report. When any serial is lower than
- * one at a lower token id, no confirmed serial anchors and each is a conflict: mint order cannot
- * run backwards, so one of them is wrong and the code cannot tell which. Equal serials agree,
- * since Cosmo mints one serial twice now and then.
- */
 export function onlineAnchors(
   confirmed: ConfirmedSerial[],
   rows: { id: string; mintedAt: string }[],
@@ -82,12 +69,6 @@ export function onlineAnchors(
   return { anchors, conflicts, refused };
 }
 
-/**
- * Why a manual anchor cannot be added to an online collection, or null when it can: its serial
- * is not above the collection's highest pre-cutoff serial (so at least 1), its token is not a
- * post-cutoff objekt of the collection (or is the head serial 0), or it runs backwards against
- * the collection's other manual anchors.
- */
 export function checkOnlineManualAnchor(
   rows: { id: string; mintedAt: string; serial: number }[],
   headSkip: boolean,

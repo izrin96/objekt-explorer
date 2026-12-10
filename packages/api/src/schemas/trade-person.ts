@@ -21,8 +21,7 @@ export function tradeHandle(addresses: LinkedProfile[]): string | null {
 
 /**
  * Which account a handle names, among the accounts holding a profile row that matches it, in
- * lookup order: the one whose own handle it is, else the first. An old row keeps the nickname it
- * was cached with, so two accounts can share one, and only the canonical handle tells them apart.
+ * lookup order: the one whose own handle it is, else the first.
  */
 export function handleOwner(
   handle: string,
@@ -35,7 +34,6 @@ export function handleOwner(
 
 const ADDRESS = /^0x[0-9a-f]{40}$/i;
 
-/** Whether a handle names a profile by its address rather than its nickname. */
 export function isAddressHandle(handle: string) {
   return ADDRESS.test(handle);
 }

@@ -21,10 +21,8 @@ import type { PostSideData } from "./post-types";
 import { fitCount, hiddenCopies } from "./strip-fit";
 import { NEAR_RING, RING, SlugTile } from "./thumb-grid";
 
-/** `w-10` and `gap-1.5`, in px */
 const FIT = { thumb: 40, gap: 6, fallback: 4, lines: 1 };
 
-/** top-start, clear of the ratio chip on a tile too narrow for both along the bottom */
 const STACK_COUNT = cn(QTY_BADGE, "pointer-events-none absolute start-0.5 top-0.5");
 
 type StripItem = {
@@ -36,10 +34,6 @@ type StripItem = {
   ratio?: number;
 };
 
-/**
- * One side of a post or a partner: a label over up to two lines of thumbnails. It draws as many as
- * fit its width and ends in a "+N" tile for the rest, so it never wraps a third line.
- */
 export function PostStrip({
   lead,
   label,
@@ -54,31 +48,21 @@ export function PostStrip({
   rules,
   ratio,
 }: {
-  /** before the label, on its line: the post's tag */
   lead?: ReactNode;
   label: ReactNode;
   tone: string;
   items: readonly StripItem[];
-  /** collections the caller has not sent, past `items`: they take a tile each, until "+N" */
   hidden?: number;
-  /**
-   * every copy the side holds: "+N" counts the ones no drawn tile covers, as the label does.
-   * Left out when the label counts collections, and "+N" counts the collections not drawn.
-   */
   copies?: number;
   collections: Readonly<Record<string, ValidObjekt | undefined>>;
   onOpen: OpenObjekt;
   more: (count: number) => ReactNode;
-  /** after the thumbnails and the "+N" tile: the objekts a filter left out */
   othersLink?: ReactNode;
-  /** a want side's rule tiles, drawn before its objekts */
   rules?: ReactNode;
-  /** how a tile's ratio chip reads; none on a side that carries no ratio */
   ratio?: { side: RatioSide; owner: boolean };
 }) {
   const [ref, { width }] = useElementSize<HTMLUListElement>();
   const [linkRef, { width: linkWidth }] = useElementSize<HTMLLIElement>();
-  // a hidden collection draws as the "+N" tile, so it counts as one more place
   const places = items.length + (hidden > 0 ? 1 : 0);
   const shown = items.slice(0, fitCount(width, places, { ...FIT, reserve: linkWidth }));
   const rest =
@@ -96,7 +80,6 @@ export function PostStrip({
         {label}
       </h3>
       {rules}
-      {/* padding gives the ring room */}
       <ul ref={ref} className="-m-1 flex items-start gap-1.5 overflow-hidden p-1">
         {shown.map((item) => (
           <StripTile
@@ -123,10 +106,6 @@ export function PostStrip({
   );
 }
 
-/**
- * Memoized: the strip renders again once it has measured its width, and without the memo every
- * card it already drew would render with it.
- */
 const StripTile = memo(function StripTile({
   slug,
   qty,
@@ -160,10 +139,8 @@ const StripTile = memo(function StripTile({
         : undefined;
   const ring = ringed ? RING : near ? NEAR_RING : undefined;
   return (
-    /* a container, so the slug tile's radius matches the cards' */
     <li
       className="@container relative w-10 shrink-0"
-      // the chip lies inert over the card, so the tile carries its tooltip
       title={ratio !== undefined && ratioSide ? ratioName(ratio, ratioSide, { owner }) : undefined}
     >
       {collection ? (
@@ -193,7 +170,6 @@ const StripTile = memo(function StripTile({
   );
 });
 
-/** A side's role, and why none of its objekts show: on For you who they would be for. */
 function sideWording(side: PostSideData, surface: Surface) {
   const role = LIST_TYPE_LABEL[side.role]();
   if (surface === "browse") return { role, none: m.trade_strip_none_match() };
@@ -204,10 +180,6 @@ function sideWording(side: PostSideData, surface: Surface) {
   };
 }
 
-/**
- * A post's sides with a description, one per text: a pair often carries the same one twice, at
- * times apart only in whitespace saved before the form trimmed it.
- */
 function notedSides(sides: readonly PostSideData[]) {
   const seen = new Set<string>();
   return sides.filter((side) => {
@@ -218,10 +190,6 @@ function notedSides(sides: readonly PostSideData[]) {
   });
 }
 
-/**
- * A post's list descriptions, in one block under all its sides: beside one strip, a description
- * would push its thumbnails below the other's. With two, each leads with its side's role.
- */
 export function SideNotes({ sides }: { sides: readonly PostSideData[] }) {
   const noted = notedSides(sides);
   if (noted.length === 0) return null;
@@ -246,10 +214,6 @@ export function SideNotes({ sides }: { sides: readonly PostSideData[] }) {
   );
 }
 
-/**
- * The post's offer rule on its Want: the item "Open to other offers", or a closed post's line. A
- * post without a want side shows its Want for this alone, so the line always names the role.
- */
 export function OfferRuleNote({ rule }: { rule: OfferRule }) {
   return (
     <p className="text-muted-foreground text-xs text-pretty">
@@ -265,7 +229,6 @@ export function OfferRuleNote({ rule }: { rule: OfferRule }) {
 export const SIDE_LINK =
   "focus-visible:ring-ring rounded-sm underline-offset-2 outline-none hover:underline focus-visible:ring-2";
 
-/** A side with nothing related, under the post's other strip: its role and total, then why. */
 export function EmptySide({
   side,
   surface,
@@ -274,13 +237,10 @@ export function EmptySide({
 }: {
   side: PostSideData;
   surface: Surface;
-  /** the post's label, when it names the side: there is no list page to link to */
   label?: string;
-  /** opens the side's sheet, which stands in for the list page of a side named by the label */
   onShowAll: () => void;
 }) {
   const wording = sideWording(side, surface);
-  // a unit on the count, so it doesn't read as a number of matches
   const detail =
     side.others === 0
       ? m.trade_strip_none_listed()

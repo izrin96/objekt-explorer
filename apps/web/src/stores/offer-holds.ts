@@ -11,20 +11,17 @@ import {
 import { addActionToast } from "@/lib/action-toast";
 import { m } from "@/paraglide/messages";
 
-/** The held Decline or Withdraw of each offer, by offer id. In memory only: a reload drops it. */
 export const useOfferHolds = create<{ holds: Record<number, HeldAction> }>(() => ({
   holds: {},
 }));
 
 type Pending = { timer: ReturnType<typeof setTimeout>; toastId: string; onUndo: () => void };
 
-/** Outside the store so a hold outlives the card that started it. */
 const pending = new Map<number, Pending>();
 
 const drop = (offerId: number) =>
   useOfferHolds.setState((state) => ({ holds: withoutHold(state.holds, offerId) }));
 
-/** `send` is the action's mutation; it runs when the hold ends. `onUndo` runs after a cancel. */
 export function holdOfferAction(
   offerId: number,
   action: HeldAction,

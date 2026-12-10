@@ -25,7 +25,6 @@ import { loadPeopleOrder, orderToken, savePeopleOrder } from "./scope";
 
 type PersonPosts = Awaited<ReturnType<typeof loadPosts>>["posts"];
 
-/** A person's row and the newest bump among its posts, which a cursor resumes from. */
 type Loaded = {
   person: {
     userId: string;
@@ -45,7 +44,6 @@ type Loaded = {
 
 type PeopleContext = LoadContext & { input: PeopleInput };
 
-/** The listed people's rows, in `ids` order; a person whose posts all emptied is left out. */
 async function loadPeople(ctx: LoadContext, query: FeedQuery, ids: string[]): Promise<Loaded[]> {
   const rows = await fetchPersonRows(query, ids);
   const { posts, identities } = await loadPosts(ctx, rows, rows.length);
@@ -76,7 +74,6 @@ async function loadPeople(ctx: LoadContext, query: FeedQuery, ids: string[]): Pr
   });
 }
 
-/** The stage-1 predicates of a people read; Mutual only and the Mutual section read WTT posts. */
 function feedQueryOf(
   ctx: Pick<PeopleContext, "viewerId" | "input" | "slugs" | "match" | "skipHiddenPosts">,
   type: FeedQuery["type"],
@@ -91,11 +88,6 @@ function feedQueryOf(
   };
 }
 
-/**
- * The whole order of people a feed opens with: Browse by newest bump, Mutual only best Mutual
- * first, Any its Mutual section, then One way, then everyone else by bump. `mutual` is who the
- * Mutual section holds.
- */
 async function buildOrder(
   ctx: PeopleContext,
   mode: BrowseMatchMode,
@@ -103,14 +95,12 @@ async function buildOrder(
   lead: string | undefined,
 ): Promise<{ order: PeopleOrder; mutual: Set<string> }> {
   const { match, input } = ctx;
-  // Mutual lists WTT posts only, so WTB and WTS skip it
   const withMutual =
     mode === "mutual" || (mode === "any" && (input.type === "all" || input.type === "wtt"));
   const [ranked, oneWay] = await Promise.all([
     match && withMutual ? mutualPeopleOf(match) : [],
     match && mode === "any" ? getOneWayPeople(match.userId, match.sides) : [],
   ]);
-  // only a Mutual person with a kept WTT post is in the Mutual section; the rest are One way
   const [keptWtt, keptOneWay] = await Promise.all([
     fetchFeedOwners(
       feedQueryOf(ctx, "wtt"),
@@ -157,7 +147,6 @@ async function buildOrder(
   };
 }
 
-/** The order a page reads, where it starts, and (when built by this request) who Mutual holds. */
 type OpenedOrder = {
   order: PeopleOrder;
   token: string;
@@ -165,10 +154,6 @@ type OpenedOrder = {
   built?: { mutual: Set<string> };
 };
 
-/**
- * The cursor's stored order when it is still there and was built for these filters; otherwise
- * a new one, which a cursor joins by `resumeAt`.
- */
 async function openOrder(
   ctx: PeopleContext,
   mode: BrowseMatchMode,
@@ -191,7 +176,6 @@ async function openOrder(
   };
 }
 
-/** The collections the rows' strips, rule tiles and rule matches draw, by slug. */
 async function collectionsOf(people: Pick<Loaded["person"], "posts">[]) {
   const drawn = unique(
     people.flatMap((person) =>
@@ -225,14 +209,11 @@ export async function peopleFeed(viewerId: string | null, input: PeopleInput) {
   const { cursor } = input;
 
   const lead = cursor ? cursor.lead : input.person;
-  // the person and post pages read one person's row this way, and keep the posts the viewer hid
   const skipHiddenPosts = !(input.person && !cursor);
   const ctx: PeopleContext = { viewerId, viewer, input, slugs, match, skipHiddenPosts };
-  // Mutual is a swap between two people, so under Mutual only it lists WTT posts
   const query = feedQueryOf(ctx, mode === "mutual" ? "wtt" : input.type);
   if (input.person && !cursor) {
     const person = input.person;
-    // `query` reads WTT posts under Mutual only, so this and loadPeople keep its rule for leading
     const mutual =
       mode !== "mutual" ||
       (match ? await mutualPeopleOf(match) : []).some((ranked) => ranked.userId === person);
@@ -259,10 +240,6 @@ export async function peopleFeed(viewerId: string | null, input: PeopleInput) {
   const opened = await openOrder(ctx, mode, query, lead, filters);
   const { order, token, built } = opened;
 
-  // the order the client has been reading holds its tail too: one who dropped below the keyset
-  // since (a post taken down or gone idle) would otherwise be listed again past it. An order
-  // rebuilt under a cursor past its end has a tail the client never read, which may sit below
-  // the cursor, so only its sections are left out there
   const rebuiltPastEnd = built && opened.start > order.people.length;
   const excluded = order.people.flatMap((entry) =>
     rebuiltPastEnd && !entry.section ? [] : [entry.id],
@@ -295,7 +272,6 @@ export async function peopleFeed(viewerId: string | null, input: PeopleInput) {
 
   const people = read.taken.map(({ person }) => ({
     ...person,
-    // under Any everyone past the Mutual section reads as One way, the tail too
     section:
       mode === "any"
         ? sectionOf.get(person.userId) === "mutual"
@@ -310,7 +286,6 @@ export async function peopleFeed(viewerId: string | null, input: PeopleInput) {
 
   return {
     people,
-    // `bumpedAt` and `userId` let a cursor go on past a capped order or into a rebuilt one
     nextCursor: last && {
       bumpedAt:
         last.bumpedAt ??

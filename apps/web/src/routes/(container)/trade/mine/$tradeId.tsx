@@ -14,7 +14,6 @@ export const Route = createFileRoute("/(container)/trade/mine/$tradeId")({
   loader: async ({ context: { queryClient }, params }) => {
     const id = Number(params.tradeId);
     if (!Number.isSafeInteger(id) || id <= 0) throw notFound();
-    // a failed read other than not-a-party leaves the page to show its error and retry
     await queryClient
       .query({ ...tradeOptions(id), staleTime: "static" })
       .catch((error: unknown) => {

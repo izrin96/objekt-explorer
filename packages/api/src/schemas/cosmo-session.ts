@@ -51,7 +51,6 @@ export const disconnectOutputSchema = z.object({ confirmed: z.boolean() });
 
 export const sessionIdInputSchema = z.object({ id: z.number().int().positive() });
 
-// Must match the CHECK on `cosmo_session.last_error`
 export const COSMO_SESSION_ERRORS = [
   "session_dead",
   "session_expired",

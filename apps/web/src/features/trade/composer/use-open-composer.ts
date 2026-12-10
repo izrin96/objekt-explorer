@@ -4,7 +4,6 @@ import { useCallback } from "react";
 
 import { composerSearch } from "./link";
 
-/** Opens `/trade/new` on a start, returning after Post to the page it was opened from. */
 export function useOpenComposer() {
   const router = useRouter();
   return useCallback(

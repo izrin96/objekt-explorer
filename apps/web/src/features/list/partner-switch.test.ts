@@ -13,7 +13,6 @@ describe("partnerSwitch", () => {
     expect(partnerSwitch({ listType: "want", linkedList: partner })).toBe("have");
   });
 
-  // regression: a Sell or swap list showed no way back to its want list
   test("a sale list names its want list", () => {
     expect(partnerSwitch({ listType: "sale", linkedList: partner })).toBe("want");
   });

@@ -12,18 +12,15 @@ import type { EntryActions } from "./preview-entries";
 
 const THUMBS = "[data-entry-thumb], [data-entry-more]";
 
-/** where an action's dialog returns focus: looked up when it closes, since a remove can remount the thumbnails */
 type EntryTarget = {
   kind: "entry";
   grid: Element | null;
   id: string;
-  /** the next thumbnail's objekt; null when `thumb` was the last thumbnail or sat before "+N" */
   next: string | null;
   index: number;
   removed: boolean;
 };
 
-/** a bulk action's: the control that opened the dialog, which a remove leaves disabled */
 type BulkTarget = { kind: "bulk"; from: HTMLElement | null; removed: boolean };
 
 type FocusTarget = EntryTarget | BulkTarget;
@@ -39,17 +36,10 @@ function focusTarget(target: FocusTarget | null, fallback: HTMLElement | null) {
   const thumbs = [...target.grid.querySelectorAll<HTMLElement>(THUMBS)];
   const byId = (id: string | null) =>
     id === null ? undefined : thumbs.find((el) => el.dataset.entryThumb === id);
-  // after a remove, whatever moved into the removed thumbnail's place: the objekt that slid in from
-  // behind "+N", "+N" itself, or nothing when it was the last
   const found = target.removed ? (byId(target.next) ?? thumbs[target.index]) : byId(target.id);
   return found ?? fallback;
 }
 
-/**
- * The list page's Set price, Set ratio and Remove dialogs for one side, mounted once, not per
- * thumbnail. Focus returns to the objekt's thumbnail, or after a remove to the next one, else
- * `fallback`. A bulk action returns it to the control it names, or after a remove to `fallback`.
- */
 export function useSideDialogs({
   slug,
   stored,

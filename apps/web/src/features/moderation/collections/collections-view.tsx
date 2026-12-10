@@ -52,22 +52,18 @@ export function CollectionsView() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [unrefreshed, setUnrefreshed] = useState(false);
   const searchId = useId();
-  // the latest Edit wins: a slower Cosmo lookup for an earlier row must not replace its draft
   const editRequest = useRef(0);
 
   const refetch = () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: collectionOverridesOptions().queryKey }),
       queryClient.invalidateQueries({ queryKey: collectionSuggestionsOptions().queryKey }),
-      // every artist scope: the browser revalidates each against the bumped date
       queryClient.invalidateQueries({ queryKey: COLLECTIONS_KEY }),
     ]);
 
   const save = useMutation(
     orpc.admin.setCollectionColors.mutationOptions({
       onSuccess: async ({ refreshed }, input) => {
-        // the list carries the overrides and refetches slower than they do: without this a reset
-        // row shows its old colour as the source's until the list lands
         const override = overrideOf.get(input.slug);
         const source = override?.source;
         queryClient.setQueryData(collectionOptions().queryKey, (list) =>
@@ -108,7 +104,6 @@ export function CollectionsView() {
     }),
   );
 
-  // a group or a suggestion can name more rows than one call takes
   const saveMany = useMutation({
     mutationFn: async (entries: ManyEntry[]) => {
       const result = {
@@ -123,7 +118,6 @@ export function CollectionsView() {
           .setCollectionColorsMany({ entries: slice })
           .catch(() => null);
         if (part === null) {
-          // keep what earlier chunks saved; this chunk and the rest are reported as not saved
           result.failed.push(...entries.slice(i).map((entry) => entry.slug));
           break;
         }
@@ -200,7 +194,6 @@ export function CollectionsView() {
 
   const { table, virtualizer, focusLeftRow, focusControl } = useRowFocus(rows);
 
-  // these run once the mutation's own callbacks have refetched and closed the row
   const saveDraft = (input: SetCollectionColorsInput) =>
     save.mutate(input, {
       onSuccess: () => {
@@ -210,7 +203,6 @@ export function CollectionsView() {
         if (focusLeftRow(input.slug)) focusControl(input.slug, "save");
       },
     });
-  // a reset removes its own button, and disables it while it runs
   const resetColor = (slug: string, field: ColorField) =>
     save.mutate(field === "text" ? { slug, textColor: null } : { slug, backgroundColor: null }, {
       onSuccess: () => {
@@ -402,7 +394,6 @@ export function CollectionsView() {
                           busy={save.isPending}
                           onEdit={async () => {
                             const request = ++editRequest.current;
-                            // the list carries Cosmo's text colour only for overridden rows
                             const cosmoText = override
                               ? override.cosmo.textColor
                               : await queryClient

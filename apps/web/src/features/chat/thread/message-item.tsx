@@ -36,12 +36,9 @@ export function MessageItem({
   collections: Readonly<Record<string, ValidObjekt | undefined>>;
   offerCard: ReactNode;
   position: RunPosition;
-  /** the latest of the viewer's messages the partner has read */
   seen: boolean;
-  /** still inside the unsend window by the viewer's clock */
   unsendable: boolean;
   replyFocus: RefObject<HTMLElement | null>;
-  /** null where the message box is hidden or replaced by a notice */
   onReply: ((message: ChatMessage) => void) | null;
   onQuote: (messageId: number) => void;
   onOpen: (objekt: ValidObjekt) => void;
@@ -51,17 +48,13 @@ export function MessageItem({
   const collection =
     message.card?.kind === "objekt" ? collections[message.card.collectionSlug] : undefined;
   const replyable = onReply !== null && canReply(message);
-  // the clock is the viewer's, so the window is read once the client renders
   const unsendable = hydrated && inWindow;
-  // the last of a run from one side shows its time; the others keep it for screen readers
   const showTime = position === "single" || position === "last";
   return (
     <li
-      // a quote's jump lands here
       tabIndex={-1}
       data-message-id={message.id}
       className={cn(
-        // an offer card takes the thread's width on a phone; text stays at 85%
         "focus-visible:ring-ring data-highlight:bg-accent flex flex-col gap-1 rounded-lg transition-colors duration-700 outline-none focus-visible:ring-2 motion-reduce:transition-none",
         offerCard ? "max-w-full" : "max-w-[85%]",
         mine ? "items-end self-end" : "items-start self-start",
@@ -79,7 +72,6 @@ export function MessageItem({
           {message.replyTo ? (
             <QuoteLine quote={message.replyTo} name={name} onJump={onQuote} />
           ) : null}
-          {/* the menu sits on the bubble's inner side */}
           <div
             className={cn("group flex max-w-full items-center gap-1", !mine && "flex-row-reverse")}
           >
@@ -127,7 +119,6 @@ export function MessageItem({
   );
 }
 
-/** The message a reply answers, above its bubble: a jump to it, or plain text once it is gone. */
 function QuoteLine({
   quote,
   name,

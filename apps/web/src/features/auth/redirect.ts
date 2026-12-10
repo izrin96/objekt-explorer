@@ -16,8 +16,6 @@ export function useAuthSuccess(redirect: string | undefined) {
   const queryClient = useQueryClient();
 
   return useCallback(async () => {
-    // every read can depend on the viewer (a list's Message, For you), and a tab whose session
-    // ended elsewhere may still hold the last account's data
     await forgetSession(queryClient);
     if (redirect !== undefined && isSafeRedirect(redirect)) router.history.push(redirect);
     else await router.navigate({ to: "/" });

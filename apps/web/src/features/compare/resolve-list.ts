@@ -8,11 +8,6 @@ import type { ListInput } from "./list-target";
 
 export type ResolvedList = { slug: string } | { error: "not_found" | "failed" };
 
-/**
- * The ID compare takes, read back from the list itself: a profile-scoped link
- * names the list by its profile slug, and a mistyped ID should fail here, in
- * the dialog, not after it closes.
- */
 export async function resolveListSlug(
   queryClient: QueryClient,
   input: ListInput,

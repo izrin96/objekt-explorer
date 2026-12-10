@@ -88,10 +88,6 @@ export function ListPicker({
   );
 }
 
-/**
- * A list as the picker draws it: type badge and name. The closed picker also
- * names the profile a bound list follows; in the popup its group heading does.
- */
 function ListChoice({
   list,
   profile,

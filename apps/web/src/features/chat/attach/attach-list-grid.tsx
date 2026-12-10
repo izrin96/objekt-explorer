@@ -32,7 +32,6 @@ export function ListGrid({
 
   if (query.isPending) return <CardGridSkeleton />;
   if (query.isError) return <LoadError onRetry={() => void query.refetch()} />;
-  // one card per collection: a list's collection is what the card names
   const all = [...new Map((query.data ?? []).map((entry) => [entry.slug, entry])).values()];
   if (all.length === 0) {
     return <EmptyState icon={CardsThreeIcon} bordered={false} title={m.chat_attach_list_empty()} />;

@@ -87,8 +87,7 @@ const POST_STATE = {
 /**
  * The list `list`'s side in the `trade_post` row `row`: its Trade state and bump; a want list's
  * Open to and a sale list's `takes_swaps` from the row while that side is on Trade, else the
- * list's own. The SQL twin of `sideStateOf` (lib/trade-posts.ts), locked to it by
- * `trade-sql.test.ts`.
+ * list's own.
  */
 export function sideStateSql(row: string, list: string, field: "onTrade"): SQL<boolean>;
 export function sideStateSql(row: string, list: string, field: "bumpedAt"): SQL<string | null>;
@@ -113,7 +112,6 @@ export function sideStateSql(
     THEN ${column(row, rule.own)} ELSE ${column(list, rule.own)} END)`;
 }
 
-/** The `trade_post` rows, as `st`, in which the list `alias` has a side on Trade. */
 const onTradeSidesOf = (alias: string) =>
   sql`FROM trade_post st
     WHERE (st.lead_list_id = ${column(alias, "id")} AND st.lead_on_trade)

@@ -7,7 +7,6 @@ type Options = {
   patterns: { group: string[]; allowTypeImports: boolean; message: string }[];
 };
 
-// the server-only clients a browser-safe or pure module must not value-import
 export const SERVER_PATHS = [
   { name: "pg" },
   { name: "bun", importNames: ["RedisClient", "S3Client"] },
@@ -24,7 +23,6 @@ export const SERVER_GROUPS = [
   "**/server/**",
 ];
 
-// a test never touches the database, Redis, the Cosmo API or the environment (the root .env is production)
 const TEST_MESSAGE =
   "Tests cover pure modules only: the root .env is production, so a test never touches the database, Redis, the Cosmo API or env. Move the logic into a module with no server, database or env imports and test that.";
 
@@ -45,7 +43,6 @@ export const TEST_IMPORT_RULE: ["error", Options] = [
   },
 ];
 
-// outside src/server/, a shared package is bundled into the browser too
 export const NON_SERVER_IMPORT_RULE: ["error", Options] = [
   "error",
   {
@@ -60,7 +57,6 @@ export const NON_SERVER_IMPORT_RULE: ["error", Options] = [
 
 const TRADE_POST_WRITER = "packages/api/src/services/list/shared.ts";
 
-// the one place that keeps each table's invariants; an empty list is nowhere
 const TABLE_WRITERS = [
   {
     table: "lists",

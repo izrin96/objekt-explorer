@@ -1,10 +1,6 @@
 import { errorReason } from "@/lib/orpc-error";
 import { m } from "@/paraglide/messages";
 
-/**
- * A staff action's refusal as text. Each action is refused only for its own reasons, so one map
- * serves every dialog; a move names a deleted target its own way.
- */
 export function modErrorText(error: unknown, deletedTarget: () => string = m.mod_deleted_target) {
   switch (errorReason(error).reason) {
     case "staff_target":

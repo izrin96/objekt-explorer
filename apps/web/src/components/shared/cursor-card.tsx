@@ -3,11 +3,7 @@ import type { ReactNode } from "react";
 import { TooltipPrimitive } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
-/**
- * One card shared by every trigger on its handle, so a long table mounts a
- * single popup. It follows the cursor, which makes it unreachable: it is
- * display-only and the trigger stays the action.
- */
+/** One card shared by every trigger on its handle, so a long table mounts a single popup. */
 export function CursorCard<Payload>({
   handle,
   className,

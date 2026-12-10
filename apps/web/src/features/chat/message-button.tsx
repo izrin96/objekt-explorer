@@ -6,11 +6,6 @@ import { m } from "@/paraglide/messages";
 
 import { useStartConversation } from "./use-start-conversation";
 
-/**
- * Opens the conversation with the target's account, with `card` attached to send. The
- * caller decides whether to show it at all (`messageable`, and never on the viewer's own).
- * `name` makes an icon-only button say whom it messages.
- */
 export function MessageButton({
   target,
   card,

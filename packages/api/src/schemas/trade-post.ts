@@ -2,13 +2,6 @@ import { canBeOnTrade, type ListType } from "./list";
 import { flagsOf, offersSwaps, type OpenToFlags, openToOf } from "./open-to";
 import type { PostType, TradePostRefusal } from "./trade";
 
-/**
- * What a Trade post is, in one place: its kind, its tags, and what posting one writes. A post's
- * Trade state and tags are still its lists' (`discoverable`, a want list's Open to), and each
- * list's `linkedListId` here is its partner by its `trade_post` row. The server validates `trade.savePost` with `planPost`, and the web
- * composer draws its rows and prompts from the same functions.
- */
-
 export type PostTag = Exclude<PostType, "all">;
 
 export const POST_KINDS = ["swap", "sell", "buy"] as const;
@@ -17,7 +10,6 @@ export type PostKind = (typeof POST_KINDS)[number];
 type PostSides = {
   have: unknown;
   want: OpenToFlags | null;
-  /** the sale list, or any truthy stand-in; an object with `takesSwaps: true` takes swaps */
   sale: unknown;
 };
 
@@ -42,10 +34,6 @@ export function tagsOf(post: PostSides): PostTag[] {
   return tags;
 }
 
-/**
- * An existing post read as the composer's choice. A pair whose want list is Buying only, saved
- * before a pair had to take swaps, reads as Swap that would also pay.
- */
 export function postKindOf(post: PostSides): {
   kind: PostKind;
   alsoPay: boolean;
@@ -96,7 +84,6 @@ export function composerWrites(choice: ComposerChoice) {
       } satisfies ComposerWrites;
     case "sell": {
       const alsoSwap = choice.alsoSwap ?? false;
-      // a want list says what the seller would swap for, so it needs the swaps
       if (have || (want && !alsoSwap)) return refuse("trade_post_wrong_type");
       if (!sale) return refuse("trade_post_empty");
       return {
@@ -162,7 +149,6 @@ export function groupPosts<L extends ListRef & { userId?: string }>(lists: L[]):
     }));
 }
 
-/** A list of the poster's own, as the composer and `trade.savePost` read it. */
 export type PlanList = OpenToFlags &
   ListRef & {
     takesSwaps: boolean;
@@ -245,12 +231,7 @@ export function keepsPair(kind: PostKind, alsoSwap: boolean) {
   return kind === "swap" || (kind === "sell" && alsoSwap);
 }
 
-/**
- * What `trade.savePost` writes for a choice over the poster's lists, or why it refuses. A list is
- * in one post at a time. A Swap post with one list keeps that list's pair, its partner staying
- * where it is; any other choice that would split a pair needs `unpair`, except that a list the
- * edit drops from the post is unlinked from the half that stays.
- */
+/** What `trade.savePost` writes for a choice over the poster's lists, or why it refuses. */
 export function planPost(lists: PlanList[], choice: PostChoice): PostPlan {
   const bySlug = new Map(lists.map((list) => [list.slug, list]));
   const picked: { slot: (typeof SLOTS)[number]; list: PlanList }[] = [];
@@ -307,9 +288,7 @@ export function planPost(lists: PlanList[], choice: PostChoice): PostPlan {
       continue;
     }
     const otherSlot = slot === "want" ? (choice.have ?? choice.sale) : choice.want;
-    // a post that keeps a pair, with one half picked
     if (keepsPair(choice.kind, alsoSwap) && !otherSlot) {
-      // both halves on Trade make one post, so a partner in another post would absorb this list
       if (inOther(partner)) {
         return { ok: false, reason: "trade_post_list_in_post", slug: partner.slug };
       }
@@ -346,7 +325,6 @@ export function planPost(lists: PlanList[], choice: PostChoice): PostPlan {
     link: writes.link && offer && want ? [offer.id, want.id] : null,
     unlink,
     replaced: old?.anchor.id ?? null,
-    // `trade_post_empty` refuses a choice with no list
     lead: lead!.id,
   };
 }
@@ -355,12 +333,7 @@ export type RowBlock =
   | { reason: "needs_profile" }
   | { reason: "in_post"; kind: PostKind; slug: string };
 
-/**
- * Why the composer can't take a list for this kind of post: it isn't bound, or it is in another
- * post. On a Swap post with the other side still empty, the list brings its partner along, so a
- * partner in another post blocks it too, as `planPost` refuses; with the other side picked, the
- * pair is split by unpairing instead.
- */
+/** Why the composer can't take a list for this kind of post: it isn't bound, or it is in another post. */
 export function rowBlock(
   lists: PlanList[],
   list: PlanList,
@@ -402,17 +375,14 @@ const EMPTY_START: ComposerStart = {
 
 function editStart(post: PostGroup<PlanList>, extra?: PlanList): ComposerStart {
   const { kind, alsoPay, alsoSwap } = postKindOf(post);
-  // a sale list in the post, or the one being added, makes it a Sell that takes swaps
   const selling = post.sale !== null || extra?.listType === "sale";
   const slot = (type: "have" | "want" | "sale") =>
     post[type]?.slug ?? (extra?.listType === type ? extra.slug : null);
   return {
-    // an added list joins a pair with a sale list as a Sell, any other as a Swap
     kind: extra ? (selling ? "sell" : "swap") : kind,
     have: slot("have"),
     want: slot("want"),
     sale: slot("sale"),
-    // a have or sale list posted alone has no want side to read; the added want list keeps its own Open to
     alsoPay: extra?.listType === "want" ? openToOf(extra) !== "swaps" : alsoPay,
     alsoSwap: extra && selling ? true : alsoSwap,
     replaces: post.anchor.slug,
@@ -427,8 +397,7 @@ export function startForPost(lists: PlanList[], anchorSlug: string): ComposerSta
 
 /**
  * Where the composer opens from a list's Edit post or Post it: the post holding it, or the post
- * holding its partner with the list added, or a new Swap post with its pair. A have list alone
- * can only swap; a want list alone starts on the kind step with it picked.
+ * holding its partner with the list added, or a new Swap post with its pair.
  */
 export function startForList(lists: PlanList[], slug: string): ComposerStart {
   const list = lists.find((x) => x.slug === slug);
@@ -498,14 +467,13 @@ export function tradeLineOf(lists: PlanList[], list: PlanList): TradeLine {
   return partner ? { state: "paired_off", partner } : { state: "off" };
 }
 
-/** The label of an owner's post number, `#P-001`. The SQL twin is `postLabelSql` (lib/trade-sql.ts). */
+/** The label of an owner's post number, `#P-001`. */
 export function postLabel(n: number): string {
   if (!Number.isSafeInteger(n) || n < 1)
     throw new RangeError(`post number ${n} is not a positive integer`);
   return `#P-${String(n).padStart(3, "0")}`;
 }
 
-/** Whether a named post still shows its label after the name (the owner's answer of 2026-12-05). */
 export const LABEL_WITH_NAME = true;
 
 /** What a post is titled by: its name, if any, and its label, which a named post shows only while {@link LABEL_WITH_NAME}. */

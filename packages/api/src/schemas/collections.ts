@@ -115,14 +115,9 @@ export const collectionListInputSchema = z.object({
   at: checkpointSchema.optional().meta({
     description: "Only collections created on or before this time, as ISO 8601",
   }),
-  // the web sends false: the two Cosmo URLs are 43% of the gzipped list and only the drawer
-  // shows them, read from the collection's metadata instead
   originals: queryBoolean
     .default(true)
     .meta({ description: "false leaves out originalFrontImage and originalBackImage" }),
-  // the web sends false too and keys its rows by slug, which is unique: the ids are UUIDv7,
-  // time-ordered (the list's order and Last-Modified follow them) but barely compressible, a third
-  // of the gzipped list, and nothing the web sends back names a collection by its id
   ids: queryBoolean.default(true).meta({ description: "false leaves out each collection's id" }),
 });
 

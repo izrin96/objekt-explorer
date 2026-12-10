@@ -15,21 +15,13 @@ import {
   sessionAction,
 } from "../../lib/address-rewrite-app";
 
-/**
- * The database writes that carry `address_map` entries into stored addresses, shared by
- * `script/apply-address-map.ts` and the `address-map` job (openspec `address-map-auto-apply`).
- * Each takes a dedicated client, since it runs its own transaction.
- */
-
 export type Client = PoolClient;
 export type Entry = { abstract_address: string; base_address: string };
 
-/** Never a person's wallet, so never rewritten from or to. */
 export const RESERVED = [Addresses.SPIN, Addresses.NULL];
 
 const CHUNK = 20_000;
 
-/** Never throws, so the failure that led here is the one reported. Returns false when it failed. */
 async function rollback(client: Client) {
   try {
     await client.query("ROLLBACK");
@@ -57,17 +49,12 @@ async function byAddress<T extends Record<string, unknown>>(
   return rows;
 }
 
-/**
- * One entry's indexer rewrite and its stamp, in one transaction. Returns the rows changed per
- * statement of `TARGETED_SQL`: transfer senders, transfer receivers, objekt owners, votes.
- */
 export async function applyIndexerEntry(client: Client, entry: Entry) {
   const values = [entry.abstract_address, entry.base_address];
   const changed: number[] = [];
   try {
     await client.query("BEGIN");
     await client.query("SET LOCAL lock_timeout = '10s'");
-    // one account can hold tens of thousands of transfers
     await client.query("SET LOCAL statement_timeout = 0");
     for (const statement of TARGETED_SQL) {
       changed.push((await client.query(statement, values)).rowCount ?? 0);
@@ -84,10 +71,6 @@ export async function applyIndexerEntry(client: Client, entry: Entry) {
 type SessionRow = { id: number; userId: string; address: string; sealed: string | null };
 
 export type AppRewrite = {
-  /**
-   * `planned` wrote nothing (a dry run); `committed` wrote; `needs-key` and `bad-key` wrote
-   * nothing because a live mapped session could not be resealed safely.
-   */
   status: "planned" | "committed" | "needs-key" | "bad-key";
   profiles: ReturnType<typeof planProfiles>;
   pins: ReturnType<typeof planTokenRows>;
@@ -96,7 +79,6 @@ export type AppRewrite = {
   linkEvents: number;
   legs: number;
   sessions: { id: number; address: string; base: string; action: string }[];
-  /** live sessions at a mapped address; unchecked when a dry run has no key */
   mappedLive: number;
   written: {
     profilesMoved: number;
@@ -109,19 +91,12 @@ export type AppRewrite = {
   } | null;
 };
 
-/**
- * The app-database rewrite for `map` (design Decision 8 of `base-chain-migration`): profiles,
- * lists, pins, locks, link history, unverified trade legs and Cosmo sessions, in one transaction
- * that holds those tables against writers. With `apply` false it only reads and plans.
- */
 export async function rewriteApp(
   client: Client,
   map: AddressMap,
   { apply, key }: { apply: boolean; key: string | undefined },
 ): Promise<AppRewrite> {
   try {
-    // inside the `try`: a lock that times out must still be rolled back, or the pooled connection
-    // goes back with an aborted transaction and fails every query after it
     if (apply) {
       await client.query("BEGIN");
       await client.query("SET LOCAL lock_timeout = '10s'");
@@ -236,7 +211,6 @@ export async function rewriteApp(
     });
 
     if (mappedLive > 0) {
-      // the wrong key would open nothing and mark every mapped session dead
       const refusal = !key
         ? apply
           ? "needs-key"
@@ -276,7 +250,6 @@ export async function rewriteApp(
       "user_address",
       profiles.merges.map((m) => m.deleteId),
     );
-    // in chunks, never a statement per merge: tens of thousands of round trips take over an hour
     for (const slice of chunks(profiles.merges)) {
       await client.query(
         `UPDATE user_address t SET address = v.address, nickname = v.nickname, cosmo_id = v.cosmo_id,
@@ -366,13 +339,9 @@ export async function rewriteApp(
   }
 }
 
-/** Rows an applied entry left behind or gave up, which nothing retries once it is stamped. */
 export type Leftovers = {
-  /** lists kept at the old address: the new one already has that slug */
   lists: number;
-  /** sessions kept at the old address: the new one already has a session */
   sessions: number;
-  /** live sessions that did not open under the key, now dead */
   dead: number;
 };
 
@@ -384,12 +353,9 @@ export type EntryOutcome =
       indexer: number[];
       left: Leftovers;
     }
-  /** left unapplied in both databases, for the owner */
   | { kind: "refused"; reason: "shared-target" | "moved-again" | "both-linked" }
-  /** left for a later run */
   | { kind: "waiting"; reason: "needs-key" | "bad-key" };
 
-/** The app database holds the entry and the indexer does not; the next run finishes it. */
 export class HalfAppliedError extends Error {
   constructor(cause: unknown) {
     super(`applied in the app database, not in the indexer: ${String(cause)}`, { cause });
@@ -401,21 +367,11 @@ function refusal(rewrite: AppRewrite, keyless: boolean): EntryOutcome | null {
   if (rewrite.status === "needs-key" || rewrite.status === "bad-key") {
     return { kind: "waiting", reason: rewrite.status };
   }
-  // a plan without a key leaves live sessions unchecked, and the write would refuse them
   if (rewrite.mappedLive > 0 && keyless) return { kind: "waiting", reason: "needs-key" };
   if (rewrite.profiles.skipped.length > 0) return { kind: "refused", reason: "both-linked" };
   return null;
 }
 
-/**
- * One late entry into both databases: the app first, then the indexer history and the stamp, so
- * `applied_at` means both hold it. A failure after the app half leaves the entry unapplied, and
- * the next run finds the app half already done. With `apply` false it plans only.
- *
- * Every entry is planned with plain reads first, and only one that plan accepts opens the write
- * transaction: a refused or waiting entry is read again on every run, and must not queue a lock on
- * seven tables ahead of the web's writes each time.
- */
 export async function applyEntry(
   app: Client,
   indexerClient: Client,
@@ -427,10 +383,7 @@ export async function applyEntry(
        (SELECT count(*) FROM address_map WHERE base_address = $1)::int AS moved`,
     [entry.abstract_address, entry.base_address],
   );
-  // two Abstract addresses on one Base wallet means one of the entries is wrong
   if ((neighbours.rows[0]?.sharing ?? 0) > 1) return { kind: "refused", reason: "shared-target" };
-  // the old address is a Base wallet an earlier entry moved an account to, so its rows include
-  // real Base history, which a rewrite would falsify
   if ((neighbours.rows[0]?.moved ?? 0) > 0) return { kind: "refused", reason: "moved-again" };
 
   const map = new Map([[entry.abstract_address, entry.base_address]]);
@@ -440,8 +393,6 @@ export async function applyEntry(
   if (!apply) return { kind: "planned", rewrite: plan };
 
   const rewrite = await rewriteApp(app, map, { apply: true, key });
-  // the rows may have changed between the plan and the lock; a skipped entry is in no plan, so
-  // the transaction wrote nothing
   const refusedWrite = refusal(rewrite, !key);
   if (refusedWrite) return refusedWrite;
 

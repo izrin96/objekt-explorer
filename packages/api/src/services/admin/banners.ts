@@ -51,7 +51,6 @@ export async function bannerFeed(isAdmin: boolean, cursor: BannerCursor | undefi
     .from(userAddress)
     .leftJoin(user, eq(user.id, userAddress.userId))
     .where(and(isNotNull(userAddress.bannerImgUrl), afterCursor(cursor)))
-    // matches `user_address_banner_feed_idx`, nulls included
     .orderBy(
       sql`${userAddress.bannerUpdatedAt} DESC NULLS LAST`,
       sql`${userAddress.id} DESC NULLS LAST`,
@@ -103,7 +102,6 @@ export async function removeBanner(me: string, isAdmin: boolean, input: RemoveBa
       .from(userAddress)
       .where(eq(userAddress.address, input.address))
       .for("update");
-    // compare-and-set: the banner the moderator saw, or nothing changes
     if (!row || row.bannerImgUrl !== input.bannerImgUrl) {
       refuse("CONFLICT", "admin_banner_changed", "The banner changed after the feed loaded");
     }
@@ -148,14 +146,12 @@ export async function removeBanner(me: string, isAdmin: boolean, input: RemoveBa
           endsAt: null,
           profile: { address, nickname: row.nickname },
         } satisfies SanctionPayload,
-        // one key per removal: two profiles of one account stay two unread notices
         groupKey: `banner_remove:${auditId}`,
       });
     }
     return { url: row.bannerImgUrl, address, notifyUserId: notified ? row.userId : null };
   });
 
-  // only once the row no longer points at it, as `profile.edit` does
   const key = ownBannerKey(result.url, S3_PUBLIC_URL, result.address);
   if (key) {
     await deleteFileFromBucket(S3_BUCKET, key).catch(() => undefined);

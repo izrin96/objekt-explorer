@@ -49,10 +49,6 @@ function SearchHelp() {
   );
 }
 
-/**
- * The field holds its own text and commits on a debounce: every commit is a
- * navigation that re-filters the whole catalogue.
- */
 export function FilterSearchField() {
   const search = useFilters((f) => f.search);
   const setFilters = useSetFilters();
@@ -62,8 +58,6 @@ export function FilterSearchField() {
   const [seenResets, setSeenResets] = useState(resets);
   const ref = useRef<HTMLInputElement>(null);
 
-  // a Reset or a pasted link changes the committed value under the field; a Reset that leaves it
-  // as it was still clears the text not committed yet
   if (search !== committed || resets !== seenResets) {
     setCommitted(search);
     setSeenResets(resets);
@@ -134,7 +128,6 @@ export function FilterSearchField() {
   );
 }
 
-/** The same grammar for a picker in a dialog, whose filters live in its own state, not the URL. */
 export function PickerSearchField({ onCommit }: { onCommit: (value: string) => void }) {
   const [draft, setDraft] = useState("");
   const ref = useRef<HTMLInputElement>(null);

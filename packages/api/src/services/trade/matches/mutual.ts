@@ -47,7 +47,6 @@ export async function mutualCount(userId: string, list: string | undefined) {
       return countFeedOwners(
         {
           viewerId: userId,
-          // Mutual lists WTT posts only, so a person with only WTB or WTS posts isn't counted
           type: "wtt",
           slugs: null,
           slug: null,

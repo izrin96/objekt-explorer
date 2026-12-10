@@ -53,7 +53,6 @@ export const listCrud = {
       const prepared = await prepareList(input, user.id);
       const { slug, changed } = await createList(prepared);
       await touchList(changed);
-      // the create dialog offers Post it on the new list
       return { slug };
     },
   ),
@@ -70,7 +69,6 @@ export const listCrud = {
       }) => {
         await limitListWrites(user.id);
         const source = await findOwnedList(sourceSlug, user.id);
-        // allSettled keeps the new list's refusals ahead of the plan's
         const [prepared, plan] = await Promise.allSettled([
           prepareList({ ...input, gridColumns: source.gridColumns }, user.id),
           planCopy(source, input, user.id),
@@ -116,7 +114,6 @@ export const listCrud = {
           refuse("BAD_REQUEST", "list_copy_same", "A list can't be copied into itself");
         }
         await limitListWrites(user.id);
-        // allSettled keeps the target's refusal ahead of the source's
         const [target, source] = await Promise.allSettled([
           findHeldList(slug, user.id),
           findOwnedList(sourceSlug, user.id),
@@ -173,7 +170,6 @@ export const listCrud = {
         if (!list.profileAddress) {
           refuse("BAD_REQUEST", "list_profile_required", "The list is not filed under a profile");
         }
-        // the call list.edit makes, so the preview carries the "-<counter>" a taken slug gets
         const profileSlug = await generateProfileSlug(
           name,
           list.slug,

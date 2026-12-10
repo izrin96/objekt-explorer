@@ -50,7 +50,6 @@ export function BlockedUsersSection() {
   );
 }
 
-/** The partner's heading from For you: name, socials, and the other profiles they hold. */
 function BlockedIdentity({ row }: { row: BlockedRow }) {
   const { identity, user } = row;
   const also = identity.also.map((ref) => displayNickname(ref.address, ref.nickname));
@@ -82,7 +81,6 @@ function BlockedIdentity({ row }: { row: BlockedRow }) {
   );
 }
 
-/** Headed as For you heads a partner; Unblock acts at once, since it only restores. */
 function BlockedUsersList({
   rows,
   unblocking,

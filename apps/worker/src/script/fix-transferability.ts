@@ -1,7 +1,4 @@
 /**
- * Compares every objekt's `transferable` with `isObjektTransferable` on chain and corrects the
- * rows the indexer recorded from Cosmo's class guess before it read the chain at mint.
- *
  * It pins one final block B (the indexer's `squid_processor.status` height) and reads every objekt
  * minted before B's timestamp at B, through Multicall3 `aggregate3`, skipping cosmo-spin's objekts
  * (false in the database, true on chain, by design) and burned ones. A failed read counts as
@@ -11,14 +8,6 @@
  * A dry run by default, with plain reads only: it refuses to start unless the connection is
  * read-only. APPLY=1 sets each mismatched row to the chain's value, only while the row still
  * holds the value read and no `transferability_update` newer than B exists for the token.
- *
- * It never reverts a Cosmo-confirmed value (`cosmo_transferable`, app database): a mismatch
- * against one is held, whatever its age and whether the token moved since, unless the token has a
- * `transferability_update` above the record's chain height. Then the chain wins: APPLY=1 writes
- * the chain value with the rest and marks the record superseded, only where its write landed.
- * APPLY=1 reads the records again inside each page's write transaction, so one stored meanwhile
- * is honoured. Both runs print the "held by Cosmo" and "Cosmo record superseded" counts. Both need
- * the migrated app database, since they read `cosmo_transferable`.
  *
  *   PGOPTIONS='-c default_transaction_read_only=on' bun run --env-file=../../.env src/script/fix-transferability.ts
  *   APPLY=1 bun run --env-file=../../.env src/script/fix-transferability.ts
@@ -143,7 +132,6 @@ function loadPage(after: string, size: number) {
     .where(
       and(
         gt(objekts.id, after),
-        // strictly before: a later block can share B's timestamp, and its mints don't exist at B
         lt(objekts.mintedAt, blockTime.toISOString()),
         notInArray(objekts.owner, [Addresses.SPIN, Addresses.NULL]),
       ),
@@ -171,12 +159,6 @@ async function readChain(rows: Row[]) {
 
 type IndexerTx = Parameters<Parameters<typeof indexer.transaction>[0]>[0];
 
-/**
- * Weighs the page against the Cosmo records and writes what they let through, in one indexer
- * transaction: the records are read inside it, right before the write, so a record the worker
- * stored after the page was weighed for the counts still holds its token. Returns the ids the
- * write landed on, so only those mark a Cosmo record superseded, and the weighing it used.
- */
 async function applyPage(mismatches: Mismatch[]) {
   return indexer.transaction(async (tx) => {
     const weighed = await weighCosmo(mismatches, tx);
@@ -220,10 +202,6 @@ async function writeChain(mismatches: Mismatch[], tx: IndexerTx) {
 
 type Weighed = { hold: CosmoHold; block: number | null; observedAt: string | null };
 
-/**
- * Weighs each mismatch against its Cosmo-confirmed value: the record from the app database, then
- * the newest `transferability_update` block of tokens that have one, through `reader`.
- */
 async function weighCosmo(mismatches: Mismatch[], reader: IndexerTx | typeof indexer = indexer) {
   const ids = mismatches.map((m) => m.id);
   const records = new Map(
@@ -263,7 +241,6 @@ async function weighCosmo(mismatches: Mismatch[], reader: IndexerTx | typeof ind
   return weighed;
 }
 
-/** Only the record the script weighed: a newer Cosmo confirmation since is left as it is. */
 async function markSuperseded(marks: { id: string; block: number; observedAt: string }[]) {
   if (marks.length === 0) return 0;
   const { rows } = await db.execute<{ token_id: string }>(sql`

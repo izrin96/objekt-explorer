@@ -10,7 +10,6 @@ import { CollectionLabel } from "@/features/objekt/objekt-label";
 import { formatCurrency } from "@/features/settings/currency-format";
 import { m } from "@/paraglide/messages";
 
-/** Read live: a list or entry deleted since the card was sent drops out, the card stays. */
 export function ObjektCardMessage({
   card,
   collection,

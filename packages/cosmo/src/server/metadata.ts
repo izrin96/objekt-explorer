@@ -16,7 +16,7 @@ import { cosmoProxyOptions } from "./http";
 export async function fetchMetadataV3(tokenId: string) {
   return await ofetch<CosmoObjektMetadataV3>(
     `https://api.cosmo.fans/bff/v3/objekts/nft-metadata/${tokenId}`,
-    { retry: 2, retryDelay: 500, timeout: 10_000, ...cosmoProxyOptions }, // 500ms backoff
+    { retry: 2, retryDelay: 500, timeout: 10_000, ...cosmoProxyOptions },
   );
 }
 
@@ -24,14 +24,10 @@ function isUnitMetadata(metadata: CosmoObjektMetadataV3) {
   return metadata.attributes.some((a) => a.trait_type === "Class" && a.value === "Unit");
 }
 
-/**
- * Get a trait from the metadata attributes array.
- */
 export function getTrait(metadata: CosmoObjektMetadataV3, tokenId: string, trait: string) {
   let attr = metadata.attributes.findLast((a) => a.trait_type === trait);
 
   if (trait === "Member" && isUnitMetadata(metadata)) {
-    // special case: find combined member (e.g. "id4 X id8")
     const newAttr = metadata.attributes.findLast(
       (a) => a.trait_type === "Member" && isCombinedMember(a.value),
     );
@@ -67,9 +63,6 @@ export function getMembers(metadata: CosmoObjektMetadataV3): string[] {
   return [members[canonical]!, ...members.filter((_, i) => i !== canonical)];
 }
 
-/**
- * Attempt to convert v3 metadata to v1 metadata.
- */
 export function normalizeV3(
   metadata: CosmoObjektMetadataV3,
   tokenId: string,
@@ -115,9 +108,6 @@ export function normalizeV3(
   };
 }
 
-/**
- * Get objekt text color
- */
 function getTextColor(className: string, collection: string) {
   if (["First", "Motion", "Special", "Basic", "Welcome"].includes(className)) {
     return "#000000";
@@ -128,9 +118,6 @@ function getTextColor(className: string, collection: string) {
   return "#ffffff";
 }
 
-/**
- * Partial data for db update
- */
 export function enrichUpdateMetadata(
   metadata: CosmoObjektMetadataV1,
   { version }: { version: MetadataVersion },

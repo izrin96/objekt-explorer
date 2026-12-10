@@ -1,12 +1,4 @@
 /**
- * Where stored ranges disagree with their anchors (`anchorGaps`): an anchored
- * range that starts at another serial than the ranges before it add up to.
- * Serials inside an anchored range are right either way. A gap after
- * anchorless ranges is the measured error of the serials chained through
- * them, which trade surfaces show as estimates; those are listed one by one.
- * A gap between two anchored ranges only counts in the table: it shows a
- * boundary the range rules got wrong.
- *
  * Confirmed serials (cosmo_objekt) join the manual anchors only when this
  * process's COSMO_OBJEKT_WRITES holds `anchors`: run it with the worker's value.
  *

@@ -1,8 +1,6 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
 
-// apps/worker/AGENTS.md: env.ts validates the web's whole serverEnv on load and the worker container
-// has none of it, so the worker dies on start
 const FORBIDDEN = /packages\/api\/src\/(env|services\/redis)\.ts$/;
 
 test("the worker bundle stays clear of @repo/api's env.ts", async () => {

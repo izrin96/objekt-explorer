@@ -36,11 +36,6 @@ import { TradeHeader } from "./trade-header";
 import { TradeSides } from "./trade-row";
 
 /**
- * One person on Browse, For you or their person page: a header that says what they and the viewer
- * can swap, then a strip per list. The header sentence counts the person, each strip its own list.
- * With `focus` (a post page), only that post shows, outlined, and the row's actions address it;
- * the rest follow it once the viewer asks for them.
- *
  * Memoized: virtua calls the feed's render function for every visible row on each scroll update,
  * so without it every row on screen renders again while the page scrolls.
  */
@@ -58,15 +53,10 @@ export const PersonRow = memo(function PersonRow({
 }: {
   person: PersonData;
   surface: Surface;
-  /** the viewer's own row: no sentence, no counts, no rings, no actions */
   own: boolean;
-  /** a signed-out visitor has no lists to match, so the row says nothing about matching */
   signedIn: boolean;
-  /** a post page's post id, one of `person.posts` */
   focus?: number;
-  /** on the person's own page, where the header also names their handle */
   page?: boolean;
-  /** what the owner can do from a post page, where the row's actions would be */
   ownActions?: ReactNode;
   collections: Readonly<Record<string, ValidObjekt | undefined>>;
   now: number;
@@ -74,11 +64,9 @@ export const PersonRow = memo(function PersonRow({
 }) {
   const hide = useHideWithUndo();
   const copyLink = useCopyTradeLink();
-  // the Compare with list and mode the row counts with, so Make offer adds what it counted
   const compare = use(SideCompareContext);
   const [expanded, setExpanded] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
-  // no match says nothing: a row without a chip or counts already reads as one
   const band = own || !signedIn ? null : matchBand(person.counts);
   const posts = orderPosts(person.posts);
   const focused = focus === undefined ? undefined : posts.find((post) => post.id === focus);
@@ -102,9 +90,7 @@ export const PersonRow = memo(function PersonRow({
   const newest = posts
     .map(postTime)
     .reduce((a, b) => (Date.parse(b.time) > Date.parse(a.time) ? b : a));
-  // relative to the render: the server's minute and the browser's can differ
   const when = relativeTime(new Date(newest.time).getTime(), now);
-  // a side with no copies draws no strip, so it is no list to the reader
   const keptLists = new Set(
     posts.flatMap((post) =>
       post.sides.filter((side) => !isEmptySide(side)).map((side) => side.list.id),
@@ -115,8 +101,6 @@ export const PersonRow = memo(function PersonRow({
       ? m.trade_person_lists_one()
       : m.trade_person_lists({ count: formatCount(keptLists) });
 
-  // the row's matches are added (the Can swap pair, else the bigger side), its near matches
-  // offered; a post page adds those through its one post, as that post's own Make offer does
   const offerMatches = focused
     ? !own &&
       signedIn &&
@@ -149,12 +133,10 @@ export const PersonRow = memo(function PersonRow({
     />
   );
   const copyReason = person.handle ? null : m.trade_post_copy_link_no_profile();
-  // the page's own name for the person, which doesn't change with the viewer's matches
   const pageName = person.handle ? handleName(person.handle) : person.identity.name;
   const copyPerson = () => {
     if (person.handle) void copyLink({ handle: person.handle });
   };
-  // left out on the person page itself, where it would lead nowhere new
   const viewPage =
     page && focus === undefined ? null : (
       <ReasonItem
@@ -163,12 +145,7 @@ export const PersonRow = memo(function PersonRow({
         reason={copyReason}
         link={
           person.handle ? (
-            <Link
-              to="/trade/@{$handle}"
-              params={{ handle: person.handle }}
-              // a person page's loader reads the row against the feed's rate limit
-              preload={false}
-            />
+            <Link to="/trade/@{$handle}" params={{ handle: person.handle }} preload={false} />
           ) : undefined
         }
       />
@@ -204,7 +181,6 @@ export const PersonRow = memo(function PersonRow({
             </>
           }
         />
-        {/* under the header at every width (beside it from @3xl), so the order read is the order seen */}
         {own ? (
           ownActions ? (
             <div className="flex flex-wrap items-center gap-2 px-3 @3xl:col-start-2 @3xl:row-start-1 @3xl:self-start">
@@ -218,7 +194,6 @@ export const PersonRow = memo(function PersonRow({
                 userId={person.userId}
                 name={person.identity.name}
                 report
-                // a post page's Report names its post; elsewhere the lead post would be an arbitrary pick
                 post={
                   focused && anchor
                     ? {
@@ -239,7 +214,6 @@ export const PersonRow = memo(function PersonRow({
                 }
               />
             ) : (
-              // SafetyMenu renders nothing signed out, and Hide, Block and Report need an account
               <Menu>
                 <MenuTrigger
                   render={
@@ -265,7 +239,6 @@ export const PersonRow = memo(function PersonRow({
           {shownPosts.map((post) => (
             <div
               key={post.id}
-              // the first post "Show more" revealed takes focus, so the reader lands on it
               ref={focused && post === rest[0] ? moreRef : undefined}
               tabIndex={focused && post === rest[0] ? -1 : undefined}
               className="focus-visible:ring-ring rounded-lg outline-none focus-visible:ring-2"
@@ -311,7 +284,6 @@ export const PersonRow = memo(function PersonRow({
   );
 });
 
-/** A row's shape (header, actions, two strips), so the first page lands in place. */
 export function PersonRowSkeleton() {
   return (
     <div className="@container pb-3">

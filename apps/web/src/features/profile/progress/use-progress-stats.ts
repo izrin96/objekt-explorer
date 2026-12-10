@@ -8,7 +8,6 @@ import { useFilterData } from "@/features/filters/use-filter-data";
 import { catalogueTotals, memberProgress, rankableMembers, shapeProgress } from "./shape-progress";
 import { useChartMembers } from "./use-chart-members";
 
-/** every figure the progress tab draws, from the catalogue and the copies the profile holds */
 export function useProgressStats(
   catalogue: ValidObjekt[],
   owned: GridObjekt[],
@@ -22,9 +21,6 @@ export function useProgressStats(
   const ownedBySlug = useMemo(() => Map.groupBy(owned, (objekt) => objekt.slug), [owned]);
 
   const members = useChartMembers();
-  // a unit objekt credits every member on it, so a member filter still leaves
-  // the partners with a handful of totals; only the picked members are ranked,
-  // and with none picked the former members sit out
   const rankedMembers = useMemo(() => {
     const ranked = rankableMembers(members, memberFilter);
     const picked = memberFilter?.map((name) => name.toLowerCase());
@@ -48,12 +44,8 @@ export function useProgressStats(
   );
 
   const totals = catalogueTotals(catalogue, ownedSlugs);
-  // a member the catalogue holds nothing for under the current facets is still
-  // a bar, but it is neither the best nor the closest to done
   const measured = rows.filter((row) => row.total > 0);
   const best = measured.toSorted((a, b) => b.pct - a.pct || b.total - a.total)[0];
-  // ranked by share, not copies to go, so a member with a small catalogue the
-  // profile never started on cannot top the list
   const closest = measured
     .filter((row) => row.owned > 0 && row.owned < row.total)
     .toSorted((a, b) => b.pct - a.pct || a.total - a.owned - (b.total - b.owned))

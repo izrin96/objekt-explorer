@@ -50,7 +50,6 @@ describe("planProfiles", () => {
   });
 
   test("merges a split profile into the old row", () => {
-    // spec: A is linked to rin.trades with no nickname, A2 holds nickname rin with no link
     const old = profile(1, A.toUpperCase().replace("0X", "0x"), {
       userId: "rin.trades",
       linkedAt: "2026-01-01T00:00:00Z",

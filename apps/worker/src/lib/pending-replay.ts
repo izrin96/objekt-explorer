@@ -17,12 +17,6 @@ export type HeldTransferability = {
   transactionIndex: number;
 };
 
-/**
- * What replaying one token's held transfers writes. A new objekt takes its mint time from the
- * mint (the oldest row when the mint is not held) and its owner from the newest row; a known
- * objekt only moves when that row is not older than what it has. Mints get no outbox row, as in the
- * indexer, and the latest transferability change wins.
- */
 export function planReplay({
   rows,
   objekt,

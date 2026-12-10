@@ -514,8 +514,6 @@ describe("placeAsks", () => {
 });
 
 describe("wantRuleOf", () => {
-  // rin.trades's lists: doubles (have) paired with hunting, spares (have) with wishlist, extras
-  // (have) alone, the Buy post "looking for", and private, a want list off Trade
   const L = {
     doubles: 1,
     hunting: 2,
@@ -553,14 +551,12 @@ describe("wantRuleOf", () => {
     row(id, list, null, { leadIsWant: true, ...o });
   const closed = { openToOffers: false };
 
-  // what createOffer does with the rule: the want read, then unwantedGives
   function refused(check: GivesCheck, rows: PartnerRow[], gives: string[], asked = NOTHING_ASKED) {
     const rule = wantRuleOf(check, rows);
     let wanted: Set<string> | null = null;
     if (rule === "none") wanted = new Set();
     else if (rule !== null) {
       const slugs = rule.flatMap((id) => Array.from(onList.get(id) ?? []));
-      // an empty want read: no objekts on one post, any give in case 4
       wanted = slugs.length > 0 ? new Set(slugs) : check === "every" ? null : new Set();
     }
     const items = gives.map((slug, n) => give(slug, String(n)));
@@ -641,7 +637,6 @@ describe("wantRuleOf", () => {
   });
 
   test("from a Buy post, then an ask: the rowless check finds the post by its lead", () => {
-    // the named Buy post's row is not the list the asks land on, so `check` carries no row
     const rows = [doubles(closed), buy(104, L.lookingFor)];
     expect(wantRuleOf({ post: L.doubles }, rows)).toEqual([L.hunting]);
     expect(refused({ post: L.doubles }, rows, ["looking-1", "seoyeon-204z"])).toEqual([

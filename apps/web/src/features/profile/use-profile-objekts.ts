@@ -36,19 +36,12 @@ function ownedServerFilters(
   return { artist, at: filters.at };
 }
 
-/**
- * Filters, sorts and the missing set are computed in the browser, so every
- * page is fetched up front rather than on scroll. Spin holds millions of
- * tokens, so it loads one counted row per collection instead. The copies carry
- * no collection fields: they join the collection list, fetched beside them.
- */
 function useOwnedPages(address: string, filters: OwnedByFilters) {
   const spin = isSpinAddress(address);
   const query = useInfiniteQuery({ ...ownedCopiesOptions(address, filters), enabled: !spin });
   const held = useQuery({ ...heldCollectionsOptions(address, filters.artist), enabled: spin });
   const catalogue = useQuery(collectionOptions({ artist: filters.artist, at: filters.at }));
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = query;
-  // the profile header and the open tab both observe this query, so both page it in one commit
   useLoadAllPages(!spin, query);
 
   const pages = query.data?.pages;
@@ -71,10 +64,6 @@ function useOwnedPages(address: string, filters: OwnedByFilters) {
 
 const NO_SLUGS: string[] = [];
 
-/**
- * The collection list is cached for good, so a copy of a collection made since it loaded finds
- * no match; that list is fetched again once (a 304 when nothing changed) per set of misses.
- */
 function useCatalogueCatchUp(
   missing: string[],
   { isFetching, refetch }: { isFetching: boolean; refetch: () => Promise<unknown> },
@@ -88,7 +77,6 @@ function useCatalogueCatchUp(
   }, [key, isFetching, refetch]);
 }
 
-/** Spin is counted from today's holdings alone, so a checkpoint in its URL is dropped. */
 function useProfileFilters(address: string, filters: FilterSearch): FilterSearch {
   return useMemo(
     () =>
@@ -99,10 +87,6 @@ function useProfileFilters(address: string, filters: FilterSearch): FilterSearch
   );
 }
 
-/**
- * What both profile views read: the tabs' filters (deferred), every owned page,
- * and the catalogue behind them.
- */
 function useProfileSources() {
   const profile = useProfile();
   const { selectedArtistIds } = useCosmoArtist();
@@ -114,20 +98,12 @@ function useProfileSources() {
   return { profile, deferredFilters, owned, collections: owned.catalogue };
 }
 
-/**
- * Owned objekts for the profile in context, merged with its pins and locks.
- *
- * A checkpoint (`filters.at`) asks the server for a past state, which carries
- * no pin or lock of its own, so the merge is skipped rather than painting
- * today's marks onto yesterday's collection.
- */
 export function useProfileObjekts() {
   const { profile, deferredFilters, owned: ownedPages, collections } = useProfileSources();
   const { objekts, isPending, hasNextPage, isFetchingNextPage, fetchNextPage } = ownedPages;
   const { pins, locks } = usePinsAndLocks(profile.address);
   const { rarityMap, isLoading: rarityLoading } = useCollectionRarity();
 
-  // apart from the filters, so a filter change doesn't copy every objekt again
   const pastState = Boolean(deferredFilters.at);
   const withMarks = useMemo(
     () =>
@@ -148,7 +124,6 @@ export function useProfileObjekts() {
   const derived = useMemo(() => {
     const owned = filterObjekts(deferredFilters, withMarks);
     const ownedSlugs = new Set(owned.map((objekt) => objekt.slug));
-    // measured against every owned page, or a copy still loading would read as missing
     const missing =
       !hasNextPage && (deferredFilters.unowned || deferredFilters.missing)
         ? filterObjekts(
@@ -173,16 +148,9 @@ export function useProfileObjekts() {
   };
 }
 
-/**
- * The counts above the tabs. It joins the same owned query the Collection,
- * Progress and Statistics tabs run, so the tabs cost one fetch between them;
- * the owned count carries a `+` while pages remain, because the route pages by
- * cursor and never counts the whole set.
- */
 export function useProfileSummary() {
   const profile = useProfile();
   const { selectedArtistIds } = useCosmoArtist();
-  // the tabs' own filters, so the header joins the query the grid fetched
   const filters = useProfileFilters(profile.address, useValidatedCanonicalFilters());
 
   const { objekts, isPending, hasNextPage } = useOwnedPages(
@@ -208,7 +176,6 @@ export function useProfileSummary() {
   };
 }
 
-/** Owned objekts and the catalogue behind them, for Progress and Statistics. */
 export function useProfileCatalogue() {
   const { deferredFilters, owned: ownedPages, collections } = useProfileSources();
   const { objekts, isPending, hasNextPage } = ownedPages;
@@ -224,7 +191,6 @@ export function useProfileCatalogue() {
   return {
     ...derived,
     filters: deferredFilters,
-    // progress and statistics count against every owned page
     isPending: isPending || collections.isPending || hasNextPage,
   };
 }

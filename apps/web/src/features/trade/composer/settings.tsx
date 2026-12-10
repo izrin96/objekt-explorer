@@ -24,7 +24,6 @@ import { clipPostName, pastePostName } from "./post-name-input";
 import { type SideDraft, type SideDrafts } from "./side-draft";
 import { SideSettings } from "./side-settings";
 
-/** What the post is for, its sides' settings and its options. Post sits apart, in `PostButton`. */
 export function ComposerSettings({
   lists,
   choice,
@@ -42,18 +41,14 @@ export function ComposerSettings({
 }: {
   lists: PlanList[];
   choice: Choice;
-  /** a change of kind or Also swap can drop a started side, so the page decides what it costs */
   onChoice: (next: Choice) => void;
-  /** null until a kind is picked */
   request: PostInput | null;
   plan: PostPlan | null;
   drafts: SideDrafts;
   onDraft: (role: Slot, patch: Partial<SideDraft>) => void;
   name: string;
   onName: (text: string) => void;
-  /** null while the post's lead side follows a list, whose description the post shows */
   description: string | null;
-  /** that list's name, for the note in the field's place */
   descriptionFrom: string | null;
   onDescription: (text: string) => void;
   className?: string;
@@ -123,7 +118,6 @@ export function ComposerSettings({
             disabled={false}
             onChange={(alsoSwap) => onChoice(withAlsoSwap(choice, alsoSwap))}
           />
-          {/* what the seller would swap for, once the sale list takes swaps */}
           {choice.alsoSwap ? (
             <>
               {side("want")}
@@ -207,7 +201,6 @@ function DescriptionField({
   );
 }
 
-/** Swap, Sell or Buy as one segmented choice, with the picked one's description beneath. */
 function KindSegment({
   kind,
   onChange,
@@ -237,7 +230,6 @@ function KindSegment({
             value={item}
             className={cn(
               "focus-visible:ring-ring focus-visible:ring-offset-background hover:bg-muted flex min-w-0 cursor-pointer flex-col items-center gap-1 rounded-lg border px-2 py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-offset-1",
-              // the light wash at full strength drops the tag inside it under 4.5:1
               "data-checked:border-accent-solid data-checked:bg-accent/60 dark:data-checked:bg-accent",
             )}
           >
@@ -253,7 +245,6 @@ function KindSegment({
   );
 }
 
-/** Post, or Save on Edit post; disabled until the kind's lists are picked. */
 export function PostButton({
   editing,
   disabled,

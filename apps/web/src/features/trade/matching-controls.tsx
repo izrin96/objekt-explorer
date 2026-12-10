@@ -32,15 +32,12 @@ type Mode = "any" | "mutual";
 
 type MatchingProps = {
   mode: Mode;
-  /** the URL's `type`, or All: Mutual overrides it with WTT, and it applies again once Mutual is off */
   urlType: PostType;
-  /** the URL's `list`, which may not be one the viewer can compare */
   list: string | undefined;
   tradeLists: readonly TradeList[];
   onChange: (patch: { match?: Mode; list?: string | undefined }) => void;
 };
 
-/** A toggle button, so it reads as pressed or not and needs no label of its own beside it. */
 function MutualButton({
   pressed,
   onChange,
@@ -57,7 +54,6 @@ function MutualButton({
       pressed={pressed}
       onPressedChange={onChange}
       render={
-        // pressed like FilterToggle: the outline stays, its border darkens over a tint
         <Button
           size="sm"
           variant="outline"
@@ -80,14 +76,11 @@ function MutualButton({
   );
 }
 
-/** The button counts the people Mutual would list for the compared lists, so its number only ever means mutual. */
 export function MatchingControls(props: MatchingProps) {
   const { mode, urlType, list, tradeLists, onChange } = props;
   const mutual = mode === "mutual";
   const scope = scopeOf(mode, urlType);
   const selected = comparedList(list, tradeLists, scope);
-  // a one-way list falls back to All my lists under Mutual, so its count does too; Mutual is
-  // WTT only, so the Post type never changes it
   const { data: count = 0 } = useQuery(
     mutualCountOptions(comparedList(list, tradeLists, scopeOf("mutual", urlType))?.slug),
   );
@@ -98,7 +91,6 @@ export function MatchingControls(props: MatchingProps) {
     onChange({ match: next, list: comparedList(list, tradeLists, scopeOf(next, urlType))?.slug });
   };
 
-  // each control is its own item of the filter row, so the row wraps between them on phones
   return (
     <>
       <span className="order-3 flex">
@@ -151,7 +143,6 @@ export function MatchingControls(props: MatchingProps) {
   );
 }
 
-/** What Compare with compares, under the controls; nothing while it is All my lists. */
 export function ComparedLine({
   mode,
   urlType,

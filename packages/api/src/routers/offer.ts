@@ -23,9 +23,7 @@ import { fetchTrade } from "../services/offer/trade-view";
 import { cancelTrade, rateTrade } from "../services/offer/trades";
 import { refuseOverUserLimit } from "../services/redis";
 
-/** The picker pages and the suggestion share one budget: a minute of fast scrolling stays well under it. */
 const limitPicker = (userId: string) => refuseOverUserLimit("offer-picker", userId, 120, 60);
-// asking and withdrawing in a loop would add a Timeline row and a partner notice each round
 const limitCancelAsk = (userId: string) =>
   refuseOverUserLimit("trade-cancel-ask", userId, 6, 60 * 60);
 

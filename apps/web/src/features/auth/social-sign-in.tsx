@@ -35,7 +35,6 @@ function SocialButton({
 }) {
   const mutation = useMutation({
     mutationFn: async () => {
-      // a ban surfaces at the callback, after the redirect; `/login` reads it from the URL
       const result = await authClient.signIn.social({
         provider,
         callbackURL: redirect ?? "/",

@@ -8,15 +8,11 @@ import { contractCalls, revealFunctions, transferabilityUpdates } from "./contra
 import { Transfer } from "./model";
 import type { Fields, Log } from "./processor";
 
-/**
- * Parse incoming blocks.
- */
 export function parseBlocks(blocks: BlockData<Fields>[]) {
   const logs = blocks.flatMap((block) => block.logs);
   const calls = contractCalls(blocks);
 
   return {
-    // objekt transfers
     transfers: logs
       .map(parseTransferEvent)
       .filter((e) => e !== undefined)
@@ -35,21 +31,17 @@ export function parseBlocks(blocks: BlockData<Fields>[]) {
         logIndex: event.logIndex,
       })),
 
-    // objekt transferability updates, sent directly or inside user operations
     transferability: transferabilityUpdates(calls),
 
-    // como balance updates
     comoBalanceUpdates: logs
       .filter((log) => addr(Addresses.COMO) === addr(log.address))
       .flatMap(parseComoBalanceEvents),
 
-    // vote creations
     votes: logs
       .filter((log) => addr(Addresses.GRAVITY) === addr(log.address))
       .map(parseVote)
       .filter((e) => e !== undefined),
 
-    // reveal functions, sent directly or inside user operations
     reveals: revealFunctions(calls),
   };
 }
@@ -67,9 +59,6 @@ export type TransferEvent = {
   logIndex: number;
 };
 
-/**
- * Parse a log into a Transfer.
- */
 export function parseTransferEvent(log: Log): TransferEvent | undefined {
   try {
     if (log.topics[0] === ABI_OBJEKT.events.Transfer.topic) {
@@ -102,13 +91,9 @@ export type ComoBalanceEvent = {
   timestamp: number;
 };
 
-/**
- * Parse a log into ComoBalanceEvents.
- */
 export function parseComoBalanceEvents(log: Log): ComoBalanceEvent[] {
   try {
     switch (log.topics[0]) {
-      // handle single token transfers
       case ABI_COMO.events.TransferSingle.topic: {
         const event = ABI_COMO.events.TransferSingle.decode(log);
         return [
@@ -122,7 +107,6 @@ export function parseComoBalanceEvents(log: Log): ComoBalanceEvent[] {
           },
         ];
       }
-      // handle batch token transfers
       case ABI_COMO.events.TransferBatch.topic: {
         const event = ABI_COMO.events.TransferBatch.decode(log);
         const events: ComoBalanceEvent[] = [];
@@ -144,7 +128,6 @@ export function parseComoBalanceEvents(log: Log): ComoBalanceEvent[] {
         }
         return events;
       }
-      // ?
       default:
         return [];
     }
@@ -165,9 +148,6 @@ export type VoteEvent = {
   logIndex: number;
 };
 
-/**
- * Parse a log into a vote.
- */
 export function parseVote(log: Log): VoteEvent | undefined {
   try {
     const event = ABI_GRAVITY.events.Voted.decode(log);

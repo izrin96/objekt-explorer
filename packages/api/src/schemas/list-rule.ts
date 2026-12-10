@@ -84,7 +84,6 @@ export function ruleDef(input: ListRuleInput): ListRuleDef {
     season: input.season,
     collectionNo: null,
     class: input.class,
-    // an edition the class can't have would match nothing, so it is dropped rather than kept
     editions: ruleHasEditions(input.artist, input.class)
       ? [...new Set(input.editions)].toSorted((a, b) => a - b)
       : [],
@@ -94,7 +93,6 @@ export function ruleDef(input: ListRuleInput): ListRuleDef {
   };
 }
 
-/** The collection fields expansion reads. */
 export type RuleCollection = Pick<
   ValidObjekt,
   "slug" | "artist" | "season" | "collectionNo" | "class" | "member" | "onOffline"
@@ -155,7 +153,6 @@ const CLASS_SHORT: Record<string, string> = {
 
 const ORDINAL = ["", "1st", "2nd", "3rd"];
 
-/** `366Z` → `366`: the suffix only says online or offline, and rules are online only. */
 const bareNo = (collectionNo: string) => collectionNo.replace(/[A-Z]$/, "");
 
 /** The traders' short name of a collection: `CC366` for Cream02 366. */
@@ -186,7 +183,6 @@ export function ruleParts(rule: ListRuleDef) {
   };
 }
 
-/** `triples` → `tripleS`: a rule stores its artist lowercased, as the indexer does. */
 const artistName = (artist: string) =>
   validArtists.find((a) => a.toLowerCase() === artist) ?? artist;
 
@@ -211,7 +207,6 @@ export function ruleLabel(
 /** One line for share text, export and the Discord format: `any CC366 (prio Lynn)`. */
 export function ruleLine(rule: ListRuleDef) {
   const parts = ruleParts(rule);
-  // with no class to name, the artist says what the rule spans: `any tripleS Cream02`
   const title =
     rule.kind === "set" && rule.class === null
       ? [artistName(rule.artist), parts.title].filter(Boolean).join(" ")
@@ -232,7 +227,6 @@ const ruleId = z.coerce
 
 export const previewRuleInputSchema = z.object({ rule: listRuleInputSchema });
 export const listRulesInputSchema = z.object({ slug });
-// the ratio sits beside the definition, so nothing on the expansion path can read it
 export const addRuleInputSchema = z.object({
   slug,
   rule: listRuleInputSchema,

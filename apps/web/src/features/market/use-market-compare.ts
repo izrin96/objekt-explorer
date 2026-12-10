@@ -9,11 +9,6 @@ import { refusalText } from "@/lib/refusal";
 
 const toSlugSet = (data: { slugs: string[] }) => new Set(data.slugs);
 
-/**
- * The market compares only the viewer's own profiles, for what they are
- * missing, and their own lists, for what is on them. Anything else in the URL
- * is ignored, including a link to a profile or list the viewer does not own.
- */
 export function useMarketCompare() {
   const search = useCompareSearch();
   const profiles = useUserProfiles();

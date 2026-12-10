@@ -6,15 +6,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
 
-/** The card frame; `relative` anchors the stretched link. */
 export const previewCardClass =
   "group/card bg-card hover:border-foreground/20 relative flex flex-col overflow-hidden rounded-lg border transition-colors";
 
-/** Stretched over the whole card; controls meant to stay clickable sit above it at `z-10`. */
 export const previewCardLinkClass =
   "focus-visible:after:ring-ring outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-inset";
 
-/** The card's total beside its other facts; nothing when it could not be read. */
 export function ObjektPreviewCount({
   preview,
 }: {
@@ -33,7 +30,6 @@ export function ObjektPreviewCount({
   );
 }
 
-/** A linked-profile card while its page loads. */
 function PreviewCardSkeleton() {
   return (
     <div className="bg-card flex flex-col overflow-hidden rounded-lg border">
@@ -54,7 +50,6 @@ function PreviewCardSkeleton() {
   );
 }
 
-/** The linked-profile card grid, as its pending view. */
 export function PreviewCardsSkeleton() {
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

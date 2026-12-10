@@ -7,7 +7,6 @@ import { getLocale } from "@/paraglide/runtime";
 
 const percents = new Map<string, Intl.NumberFormat>();
 
-/** `change` is a fraction: 0.2 reads as 20.0%. */
 export function PriceDelta({ change }: { change: number }) {
   const locale = getLocale();
   const percent = intlCached(

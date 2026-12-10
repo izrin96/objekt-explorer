@@ -6,8 +6,6 @@ import { cosmoProxyOptions } from "./http";
 
 export const COSMO_SHOP_ENDPOINT = "https://shop.cosmo.fans";
 
-// One fixed message per kind: a thrown error reaches logs and Sentry, and must carry no URL,
-// ticket, code, cookie or response body.
 const MESSAGES: Record<CosmoErrorKind, string> = {
   refused: "Cosmo refused the request",
   dead: "Cosmo session is no longer valid",
@@ -18,7 +16,6 @@ const MESSAGES: Record<CosmoErrorKind, string> = {
 
 export class CosmoSessionError extends Error {
   readonly kind: CosmoErrorKind;
-  /** null when no response came */
   readonly status: number | null;
 
   // No `cause` on purpose: Sentry serializes causes, and ofetch's FetchError message holds the URL
@@ -50,7 +47,6 @@ export const cosmoShop = ofetch.create({
   headers: shopHeaders,
 });
 
-/** The same browser-like headers on api.cosmo.fans, where the session cookie reads data. */
 export const cosmoSessionApi = ofetch.create({
   baseURL: COSMO_ENDPOINT,
   ...cosmoProxyOptions,
@@ -72,7 +68,6 @@ export async function guard<T>(withCookie: boolean, call: () => Promise<T>): Pro
       const status = err.response?.status ?? null;
       throw new CosmoSessionError(errorKindOf(status, err.data, withCookie), status);
     }
-    // a timeout or a refused connection
     throw new CosmoSessionError("unavailable");
   }
 }

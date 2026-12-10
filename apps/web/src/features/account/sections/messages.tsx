@@ -22,7 +22,6 @@ const ALLOW_LABEL: Record<MessageAllow, { label: () => string; description: () =
   nobody: { label: m.chat_settings_allow_nobody, description: m.chat_settings_allow_nobody_desc },
 };
 
-/** Each control saves on change, like the notification switches. */
 export function MessagesSection() {
   const queryClient = useQueryClient();
   const options = chatSettingsOptions();
@@ -46,7 +45,6 @@ export function MessagesSection() {
           title: refusal ? refusalText(refusal) : m.chat_settings_error(),
         });
       },
-      // open threads read Seen from the conversation, so they read it again under the new switch
       onSuccess: (_, input) =>
         input.showActivity === undefined
           ? undefined

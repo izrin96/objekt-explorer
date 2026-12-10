@@ -14,7 +14,6 @@ export const Route = createFileRoute("/(container)/messages/$id")({
   loader: async ({ context: { queryClient }, params }) => {
     const id = Number(params.id);
     if (!Number.isSafeInteger(id) || id <= 0) throw notFound();
-    // a failed read other than not-a-member leaves the thread to show its error and retry
     const thread = await queryClient
       .infiniteQuery({ ...threadOptions(id), staleTime: "static" })
       .catch((error: unknown) => {
@@ -35,7 +34,6 @@ export const Route = createFileRoute("/(container)/messages/$id")({
 
 function ThreadPage() {
   const { id } = Route.useLoaderData();
-  // keyed so read marks and scroll state never carry over to the next conversation
   return <Thread key={id} id={id} />;
 }
 

@@ -28,7 +28,6 @@ const BUCKETS: Record<HolderBucketKey, { label: () => string; color: string }> =
   "10+": { label: m.objekt_holders_bucket_10, color: "bg-chart-4" },
 };
 
-/** a share this close to everyone leaves nothing for the chart to show */
 const ONE_EACH_SHARE = 0.99;
 
 const percent = (part: number, whole: number) =>
@@ -279,7 +278,6 @@ function HolderName({ holder, isViewer }: { holder: HolderRow["holder"]; isViewe
     <ProfileCell
       address={holder.address}
       nickname={nickname}
-      // fills the cell, padding included, so the whole cell opens the card
       className="-mx-3 -my-1.5 flex min-w-0 items-center gap-1.5 px-3 py-1.5"
       linkClassName={cn(
         "truncate underline-offset-2 hover:underline",

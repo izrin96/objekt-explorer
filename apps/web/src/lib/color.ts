@@ -1,4 +1,3 @@
-/** `#rgb` / `#rrggbb` → 0–255 triple; null for anything else (`currentColor`) */
 function parseHex(color: string): [number, number, number] | null {
   const hex = color.trim();
   if (!hex.startsWith("#")) return null;
@@ -18,7 +17,6 @@ function parseHex(color: string): [number, number, number] | null {
   ];
 }
 
-/** WCAG relative luminance, 0 (black) – 1 (white) */
 function luminance(color: string): number | null {
   const rgb = parseHex(color);
   if (!rgb) return null;
@@ -32,19 +30,9 @@ function luminance(color: string): number | null {
 const INK_DARK = "#111111";
 const INK_LIGHT = "#ffffff";
 
-/**
- * Where `#111` stops losing to `#fff`: contrast is `(L + .05) / (L_dark + .05)`
- * for the dark ink and `1.05 / (L + .05)` for the light one, so they meet at
- * `L + .05 = sqrt(1.05 * (L_dark + .05))`. Derived rather than guessed — a
- * "looks light" threshold near 0.6 leaves white text on mid-tones at 1.7:1.
- */
 const CROSSOVER = Math.sqrt(1.05 * ((luminance(INK_DARK) ?? 0) + 0.05)) - 0.05;
 
-/**
- * Ink for text on a solid `color`. Explicit hex rather than a token: the
- * surface is a member colour and does not follow the theme, so a pale one needs
- * dark text in both themes.
- */
+/** Ink for text on a solid `color`. */
 export function inkOn(color: string, threshold = CROSSOVER): string {
   const l = luminance(color);
   if (l === null) return "var(--foreground)";

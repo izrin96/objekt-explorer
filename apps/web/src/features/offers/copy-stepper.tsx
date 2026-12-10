@@ -20,16 +20,12 @@ export function CopyStepper({
   max: number;
   full: boolean;
   name: string;
-  /** the field's accessible name, `name` when absent */
   inputLabel?: string;
-  /** the line under the stepper; `null` leaves it to the caller */
   caption?: string | null;
   onCount: (count: number) => void;
 }) {
   return (
     <div className="flex flex-col gap-0.5">
-      {/* a count already above what is spare stays, so it can come down; Base UI keeps a
-          stepper at its bound focusable */}
       <NumberField
         size="sm"
         value={count}

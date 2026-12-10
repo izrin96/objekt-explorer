@@ -39,15 +39,9 @@ export const STAFF_ROLES = ["moderator", "admin"] as const;
 export const roleList = (role: string | null | undefined) =>
   (role ?? "user").split(",").map((r) => r.trim());
 
-/** Whether a session's `user.role` may open the moderator console. */
 export const isStaffRole = (role: string | null | undefined) =>
   roleList(role).some((r) => (STAFF_ROLES as readonly string[]).includes(r));
 
-/**
- * Whether a viewer may not act on a staff account. A moderator never may; an admin may, except
- * that nobody sanctions an admin. Dismissing a report and revoking stay open to an admin, so a
- * report against an admin can be closed and a sanction never gets stuck.
- */
 export const staffTargetRefused = (
   targetRole: string | null | undefined,
   viewerIsAdmin: boolean,
@@ -164,15 +158,13 @@ export const excerptEntrySchema = z.object({
 export type ExcerptEntry = z.infer<typeof excerptEntrySchema>;
 
 /**
- * The Trade post a report names, as it stood when the report was filed. `listId` is the anchor
- * then and `postId` its row, with no foreign key, so the report keeps them after the list, the row
- * or the account is deleted. Reports filed before posts had ids carry no `postId`.
+ * The Trade post a report names, as it stood when the report was filed. Reports filed before
+ * posts had ids carry no `postId`.
  */
 export const reportPostSchema = z.object({
   listId: z.number(),
   postId: z.number().optional(),
   linkedListId: z.number().nullable(),
-  /** the post's name then; defaulted, so a snapshot filed before posts had names parses */
   name: z.string().nullable().default(null),
   /** the anchor first */
   lists: z
@@ -189,7 +181,6 @@ export const reportPostSchema = z.object({
 });
 export type ReportPost = z.infer<typeof reportPostSchema>;
 
-/** The ban sign-in error's message: data only, so the client words it in the viewer's language. */
 const banNoticeSchema = z.object({ reason: z.string(), until: z.string().nullable() });
 type BanNotice = z.infer<typeof banNoticeSchema>;
 

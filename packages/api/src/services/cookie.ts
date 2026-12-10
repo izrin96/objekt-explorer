@@ -7,7 +7,6 @@ export async function parseSelectedArtists() {
 
   if (value === undefined) return [];
 
-  // the cookie is client-written, so JSON that parses may still not be a list of artists
   try {
     return artistsArraySchema.catch([]).parse(JSON.parse(value));
   } catch {

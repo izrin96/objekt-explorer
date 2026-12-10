@@ -9,10 +9,6 @@ import { m } from "@/paraglide/messages";
 import { useUnblock } from "./actions";
 import { useSafetyDialogs } from "./safety-dialogs";
 
-/**
- * Block (Unblock once the viewer has blocked them), and Report… where the surface allows it,
- * for another signed-in account. Renders nothing signed out or for the viewer's own account.
- */
 export function SafetyMenu({
   userId,
   name,
@@ -25,11 +21,8 @@ export function SafetyMenu({
   userId: string;
   name: string;
   report?: boolean;
-  /** the viewer's own block, which turns Block into Unblock */
   blockedByMe?: boolean;
-  /** the Trade post Report… names, by its id */
   post?: { postId: number; attachment: string };
-  /** the surface's own items, above Block */
   extraItems?: ReactNode;
   className?: string;
 }) {

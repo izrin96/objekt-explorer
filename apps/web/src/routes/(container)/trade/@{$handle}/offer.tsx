@@ -20,11 +20,6 @@ import { requireSignedIn } from "@/features/user/queries";
 import { generateMetadata } from "@/lib/meta";
 import { m } from "@/paraglide/messages";
 
-/**
- * Make offer and Counter. The search says how the offer starts; the page rebuilds the request from
- * it. A conversation or a countered offer must be the viewer's, with the person the handle names,
- * and every list it names that person's.
- */
 export const Route = createFileRoute("/(container)/trade/@{$handle}/offer")({
   validateSearch: offerSearchSchema,
   loaderDeps: ({ search }) => ({
@@ -75,7 +70,6 @@ function OfferRoute() {
   const request = counter
     ? counterRequest(counter.offer, name, counter.collections)
     : requestOf(foreign ? withoutLists(search) : search, { userId: person.userId, name });
-  // a new start begins afresh; `from` alone changes nothing on the page
   const { from: _from, ...start } = search;
   return <OfferPage key={JSON.stringify(start)} request={request} backHref={back} />;
 }

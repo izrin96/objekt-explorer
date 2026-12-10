@@ -41,7 +41,6 @@ export function SessionsView({
   );
 }
 
-/** Days left when the session is live and near its end; null before hydration, as the clock is the viewer's. */
 function useExpiryNotice(session: CosmoSessionRow) {
   const hydrated = useHydrated();
   const now = useMinuteClock();
@@ -56,7 +55,6 @@ function expiryText(days: number) {
     : m.cosmo_session_expires_in_days({ count: formatCount(days) });
 }
 
-/** Times are the viewer's, so they print once hydrated: the server renders in UTC. */
 function SessionMeta({ session }: { session: CosmoSessionRow }) {
   const hydrated = useHydrated();
   const now = useMinuteClock();

@@ -4,10 +4,8 @@ import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { CollectionLabel } from "@/features/objekt/objekt-label";
 import { m } from "@/paraglide/messages";
 
-/** stands in for the name, so each locale keeps its own word order around it */
 const SLOT = "";
 
-/** `itemLabel` as markup: "SeoYeon A204Z #537", or "SeoYeon A204Z (any copy)". */
 export function ItemLabel({
   item,
   collections,

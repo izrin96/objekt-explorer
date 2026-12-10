@@ -34,7 +34,6 @@ import { nextSort } from "./sort-state";
 import { SortableHeader, type SortState } from "./sortable-header";
 import { type Stat, StatRow } from "./stat-row";
 
-// recharts is large and only the History toggle needs it
 const PriceHistoryChart = lazy(() =>
   import("@/features/market/price-history-chart").then((mod) => ({
     default: mod.PriceHistoryChart,
@@ -59,13 +58,11 @@ export function MarketPanel({
   const listings = useInfiniteQuery(marketListingsOptions(slug, sort.key, sort.dir));
 
   const toggle = (key: SortBy) =>
-    // cheapest first, newest first — the default each field is most useful in
     setSort((prev) => nextSort(prev, key, key === "price" ? "asc" : "desc"));
 
   const liveFloor = stats.data?.floorPrice ?? null;
   const points = history.data?.points ?? [];
   const tracking = history.data?.tracking ?? null;
-  // the day the points were read, so the trend ends where they do past UTC midnight
   const today = utcDate(new Date(history.dataUpdatedAt));
   const { change, sparkline } = floorTrend(points, liveFloor, today);
 
@@ -91,7 +88,6 @@ export function MarketPanel({
   ];
 
   const items = listings.data?.pages.flatMap((page) => page.items) ?? [];
-  // the rows are public, so the viewer's own listings are told apart here
   const myListSlugs = new Set(useUserLists().map((list) => list.slug));
   const myAddresses = useUserProfiles().map((profile) => profile.address);
 
@@ -122,7 +118,6 @@ export function MarketPanel({
               <CaretDownIcon className="text-muted-foreground size-4 shrink-0" aria-hidden />
             )}
           </CollapsibleTrigger>
-          {/* the panel clips to animate its height; the inset keeps the range chips' focus ring */}
           <CollapsiblePanel className="-m-1 p-1 motion-reduce:transition-none">
             <WidgetBoundary resetKey={slug} className="h-56">
               <Suspense fallback={<Skeleton className="h-56 rounded-lg" />}>
@@ -149,8 +144,6 @@ export function MarketPanel({
         />
       ) : (
         <div className="flex flex-col gap-1.5">
-          {/* the price leads so it stays in view when a phone-width drawer
-              scrolls the table sideways */}
           <ScrollTable
             label={m.objekt_market_listings()}
             className="max-sm:[&_td]:px-1.5 max-sm:[&_th]:px-1.5"

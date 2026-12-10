@@ -39,23 +39,18 @@ import { myDraftsOptions, myPostsOptions } from "./queries";
 
 type MyPostsProps = { onNew: () => void; onEdit: (slug: string) => void };
 
-/** The viewer's posts on Browse, one row each, with New post in the header. */
 export function MyPosts({ onNew, onEdit }: MyPostsProps) {
   const query = useQuery(myPostsOptions());
-  // a failed read leaves the section out: Your posts still stands without it
   const drafts = useQuery(myDraftsOptions()).data ?? [];
   const bump = useBumpPost();
   const copyLink = useCopyTradeLink();
-  // one reason toast at a time, however often the button is pressed
   const reasonToast = useRef<string | null>(null);
   const reasonId = useId();
   const saved = useSettings((s) => s.myPostsShown);
   const setSettings = useSettings((s) => s.set);
   const hydrated = useHydrated();
-  // times are relative to the fetch, which a bump refreshes
   const now = query.dataUpdatedAt;
 
-  // the loader reads it first; a placeholder here would flash and vanish for viewers with no posts
   if (query.isPending) return null;
   if (query.isError && !query.data) {
     return (
@@ -94,17 +89,12 @@ export function MyPosts({ onNew, onEdit }: MyPostsProps) {
     );
   }
   const summary = summarizePosts(posts);
-  // every post carries the same last and next bump: Bump is one per person, so its time shows
-  // once here instead of on each row
   const lastBumpAt = posts[0]?.lastBumpAt ?? null;
   const nextBumpAt = posts[0]?.nextBumpAt ?? null;
   const handle = posts[0]?.handle ?? null;
   const blocked = posts[0]?.tradeBlocked ?? false;
-  // the feed leaves the row out under a trade block or with every post idle, so a link would show
-  // nothing; with no linked profile there is no page at all
   const copyReason = linkReason({ handle, blocked, listed: summary.listed > 0 });
 
-  // the server cannot read the saved choice, so the default holds until hydration
   const open = hydrated ? (saved ?? summary.shownByDefault) : summary.shownByDefault;
 
   return (
@@ -119,7 +109,6 @@ export function MyPosts({ onNew, onEdit }: MyPostsProps) {
             <h2 id="my-posts-title" className="text-muted-foreground font-medium">
               {m.trade_my_posts_title()}
             </h2>
-            {/* each " · " travels with the item after it, so a wrapped line never ends on one */}
             <MetaItem>{m.trade_my_posts_listed({ count: formatCount(summary.listed) })}</MetaItem>
             {summary.idle > 0 ? (
               <MetaItem>
@@ -144,7 +133,6 @@ export function MyPosts({ onNew, onEdit }: MyPostsProps) {
             ) : null}
           </div>
           <div className="flex max-w-full min-w-0 flex-wrap items-center gap-1">
-            {/* focusable while disabled, so activating it can say why */}
             <Button
               variant="outline"
               size="sm"
@@ -222,7 +210,6 @@ function MetaItem({ children }: { children: ReactNode }) {
   );
 }
 
-/** Why Copy link can't be used, or null when it can. */
 function linkReason({
   handle,
   blocked,
@@ -256,7 +243,6 @@ function MyPostRow({
   now: number;
   onEdit: (slug: string) => void;
   handle: string | null;
-  /** why the post's page can't be opened or copied, or null */
   copyReason: string | null;
   onCopy: () => void;
 }) {
@@ -343,7 +329,6 @@ function MyPostRow({
                 <Link
                   to="/trade/@{$handle}/$slug"
                   params={{ handle, slug: post.slug }}
-                  // a post page's loader reads the row against the feed's rate limit
                   preload={false}
                 />
               ) : undefined
@@ -373,13 +358,11 @@ function MyPostRow({
 
 type NotPosted = Outputs["trade"]["myDrafts"][number];
 
-/** A closed post's line; an open post and a draft (null) say nothing, since open is the default. */
 function closedLine(openToOffers: boolean | null, hasWant: boolean) {
   const rule = offerRuleOf(openToOffers ?? true, hasWant);
   return rule === "open" ? null : offerRuleText(rule);
 }
 
-/** What a side of a post not on Trade holds: "Has 3", "Wants 2 · Rules 1", or the list it follows. */
 function sideText(side: NotPosted["sides"][number]) {
   if (side.follows) return m.trade_composer_follows({ list: side.listName ?? "" });
   const count = formatCount(side.count);
@@ -393,7 +376,6 @@ function sideText(side: NotPosted["sides"][number]) {
     .join(" · ");
 }
 
-/** Drafts, and every post taken off Trade, under Your posts: each continues in the composer. */
 function NotOnTrade({ items }: { items: NotPosted[] }) {
   if (items.length === 0) return null;
   return (

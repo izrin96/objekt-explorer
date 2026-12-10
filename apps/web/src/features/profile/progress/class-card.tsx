@@ -22,11 +22,6 @@ export function TallyValue({ row }: { row: Tally }) {
   );
 }
 
-/**
- * One class inside a member+season. The objekt grid it opens is a sibling of
- * the box rather than a child, so the box stays a fixed-height summary whether
- * it is open or shut and the grid gets the page's full width.
- */
 export function ClassCard({
   group,
   section,
@@ -44,18 +39,13 @@ export function ClassCard({
   onToggle: () => void;
   onOpen: (objekt: ValidObjekt) => void;
   ownedBySlug: ReadonlyMap<string, GridObjekt[]>;
-  /** a missing objekt is as addable as an owned one: it is how a want list is built */
   showActions: boolean;
 }) {
   const complete = group.pct >= 100;
 
   return (
-    // a closed class unmounts its grid once the panel has folded away, so a long Progress page
-    // renders only the open ones
     <Collapsible open={open} onOpenChange={onToggle} className="flex flex-col">
       <CollapsibleTrigger
-        /* below `sm` the title takes the whole row and the bar shares the next
-           one with the value: three fixed tracks do not fit a phone */
         className={cn(
           FOCUS_RING,
           "bg-card hover:bg-secondary/60 grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-lg border px-3.5 py-3 text-left text-sm transition-colors",
@@ -64,8 +54,6 @@ export function ClassCard({
         )}
       >
         <span className="flex items-center gap-2 font-medium max-sm:col-span-full">
-          {/* a fixed-size slot either way, so a facet taking the card to 100%
-              does not shift the title */}
           <span className="grid size-2.5 flex-none place-items-center">
             {complete && (
               <>
@@ -98,7 +86,6 @@ export function ClassCard({
       <CollapsiblePanel
         role="region"
         aria-label={m.progress_section_aria({ section: section.key, class: group.class })}
-        // the panel clips to animate its height; the inset keeps the edge cards' focus ring
         className="-mx-1 px-1 motion-reduce:transition-none"
       >
         <ObjektGrid columns={columns} className="mt-3">

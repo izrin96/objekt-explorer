@@ -1,10 +1,6 @@
 import type { MineRow } from "@repo/api/schemas/offer";
 
-/**
- * The colours a mark can take: list types, trade progress and outcomes. A chip is ink on a fill
- * with an edge, in Badge's own recipe (8% fill and 30% edge, 16% and 20% in dark), so every
- * chip in the app weighs the same.
- */
+/** The colours a mark can take: list types, trade progress and outcomes. */
 export type Tone =
   | "have"
   | "want"
@@ -60,7 +56,6 @@ export const TONE_SOLID: Record<Tone, string> = {
   neutral: "bg-muted-foreground",
 };
 
-/** Trades by outcome; an offer is neutral unless it ended badly. */
 const STATUS_TONE: Record<MineRow["status"], Tone> = {
   open: "neutral",
   accepted: "neutral",

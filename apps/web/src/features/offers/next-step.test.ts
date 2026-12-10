@@ -323,7 +323,6 @@ describe("sideStatus", () => {
     expect(sideStatus(received, "get")).toBe("differentCopy");
     const sent = trade({ legs: [leg({ substitutes: [copy()] }), leg({ fromYou: false })] });
     expect(sideStatus(sent, "give")).toBe("differentCopy");
-    // the copy is sent, so the other side waits on them, not on you
     expect(sideStatus(sent, "get")).toBe("waitingOnThem");
   });
 
@@ -426,7 +425,6 @@ describe("canMarkReceived", () => {
 });
 
 describe("timeLeft", () => {
-  // local times, so the calendar count doesn't depend on the zone the tests run in
   const local = (month: number, day: number, hour: number, minute: number) =>
     new Date(2026, month, day, hour, minute).getTime();
 

@@ -26,7 +26,6 @@ export const lockedObjektsRouter = {
       await refuseOverUserLimit("lock-write", session.user.id, 60, 60);
       await assertProfileOwned(address, session.user.id);
 
-      // rows only for what the address holds, so they never outnumber its objekts
       const tokenIds = await ownedTokenIds(address, asked);
       if (tokenIds.length === 0) return;
 

@@ -20,12 +20,6 @@ import { useUserSocketLive } from "@/stores/user-socket";
 
 import { notificationKeys } from "./queries";
 
-/**
- * The per-user channel on the tab's one connection. Events carry what changed, a chat message
- * its content, so a tab refetches only when it cannot be sure it heard everything: on its first
- * connect, or after a drop longer than the server keeps events. `useUserSocketLive` says
- * whether it is subscribed.
- */
 export function useUserSocket() {
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -54,8 +48,6 @@ export function useUserSocket() {
       switch (event.data.type) {
         case "notifications_changed":
           refetchNotifications();
-          // a moderator's mute arrives only as a notification; open threads swap the
-          // message box for the mute notice from the conversation state this returns
           if (event.data.threads) void fetchNewerEverywhere(queryClient);
           break;
         case "chat_message":
@@ -83,8 +75,6 @@ export function useUserSocket() {
 
     const onDisconnected = (ctx: { code: number }) => {
       onDown();
-      // a ban, or a refused renewal, ended every session: a retry would only be refused, so
-      // the tab signs out instead
       if (ctx.code !== SESSION_REVOKED_CODE && !isUnauthorizedDisconnect(ctx.code)) return;
       void queryClient
         .invalidateQueries({ queryKey: currentUserOptions.queryKey })

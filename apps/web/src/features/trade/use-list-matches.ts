@@ -5,7 +5,6 @@ import { useMemo } from "react";
 import type { SideNear } from "@/features/trade/near";
 import { listMatchesOptions } from "@/features/trade/queries";
 
-/** The collections the grid keeps while the toggle is on; the request waits for it. */
 export function useListMatches(list: PublicList, on: boolean) {
   const { data, isPending, error } = useQuery(listMatchesOptions(list.id, on));
   const slugs = useMemo(() => (on && data ? new Set(data.slugs) : null), [on, data]);

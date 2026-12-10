@@ -37,7 +37,6 @@ const MUTES = [
 
 type ConversationState = Pick<ConversationRow, "id" | "request" | "archived" | "muted"> & {
   partner: { userId: string };
-  /** known in a thread; a list row offers Block, which is harmless when already blocked */
   blockedByMe?: boolean;
 };
 

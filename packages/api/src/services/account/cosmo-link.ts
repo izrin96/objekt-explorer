@@ -15,7 +15,6 @@ const byValue = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 type LinkEventRow = typeof addressLinkEvent.$inferInsert;
 
-/** Every account that ever held the address, plus the one holding it now. */
 async function holdersOf(executor: Executor, address: string) {
   const [events, current] = await Promise.all([
     executor
@@ -274,7 +273,6 @@ export async function unlink(userId: string, address: string) {
     );
     return removed.length > 0;
   });
-  // the market version is shared by every viewer, so only a real unlink may drop it
   if (unlinked) await bumpSafetyVersions([userId]);
 }
 

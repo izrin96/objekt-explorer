@@ -18,7 +18,6 @@ import { touchList } from "./shared";
 
 type AddableList = Pick<List, "id" | "isProfileBind" | "profileAddress">;
 
-/** What each added entry starts with: a sale list's price and note, set when the caller checked the list takes them. */
 type EntryPricing = { price: number | null; isQyop: boolean; note: string | null };
 
 export function assertTakesPrices(list: Pick<List, "listType">) {
@@ -27,10 +26,6 @@ export function assertTakesPrices(list: Pick<List, "listType">) {
   }
 }
 
-/**
- * Of the requested items that added nothing, `unowned` counts those the bound
- * list's profile holds no copy of, and `skipped` the rest, already in the list.
- */
 /** Every copy `owner` holds of the collections named by `slugs`, with its slug and serial. */
 export function ownedCopiesOf(owner: string, slugs: string[]) {
   return chunkMap(slugs, TOKEN_CHUNK_SIZE, (batch) =>
@@ -99,7 +94,6 @@ export async function addEntries(
     );
   }
 
-  // a slug repeated on purpose stays: with skipDups off it adds another copy
   const known = await knownSlugs(from.slugs);
   let slugs = from.slugs.filter((slug) => known.has(slug));
   if (skipDups) {
@@ -139,7 +133,6 @@ async function knownSlugs(slugs: string[]) {
   return new Set(found.map((row) => row.slug));
 }
 
-/** Only entries of that one list resolve, and only those holding a token. */
 async function resolveEntryTokens(slug: string, entryIds: number[]) {
   const source = await db.query.lists.findFirst({ columns: { id: true }, where: { slug } });
   if (!source) return [];
@@ -191,7 +184,6 @@ export async function setEntryPrices(
   listId: number,
   updates: z.infer<typeof updateEntryPricesInputSchema>["updates"],
 ) {
-  // one statement for the whole batch; an omitted note keeps the stored one
   await db.execute(sql`
       UPDATE ${listEntries}
       SET price = v.price,
@@ -216,10 +208,8 @@ export async function setEntryRatio(
   ratio: z.infer<typeof setRatioInputSchema>["ratio"],
 ) {
   const ids = [...new Set(entryIds)];
-  // one array parameter, not one per id: a list holds up to 50,000 entries
   const inIds = sql`${listEntries.id} = ANY(${sql.param(ids)}::int[])`;
   const ownEntries = and(inIds, eq(listEntries.listId, listId), isNull(listEntries.ruleId));
-  // a refused request changes nothing, so every id is checked before the write
   await db.transaction(async (tx) => {
     const found = await tx
       .select({ id: listEntries.id })
@@ -240,7 +230,6 @@ export async function setEntryRatio(
 
 /** Removes a list's own entries (never a rule's), returning the ids that were there. */
 export async function removeEntries(listId: number, entryIds: number[]) {
-  // an entry already gone, say removed from another tab, is not counted
   const rows = await db
     .delete(listEntries)
     .where(

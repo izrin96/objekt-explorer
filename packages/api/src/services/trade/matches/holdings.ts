@@ -15,28 +15,21 @@ type AddressRow = {
 // async, so callers share one Promise: a bare drizzle builder runs its query again on each `.then`
 export async function fetchAddresses(userIds: string[]): Promise<AddressRow[]> {
   if (userIds.length === 0) return [];
-  return (
-    db
-      .select({
-        userId: userAddress.userId,
-        address: userAddress.address,
-        nickname: userAddress.nickname,
-        isDefault: userAddress.isDefault,
-      })
-      .from(userAddress)
-      .where(inArray(userAddress.userId, userIds))
-      // link order, so a fallback to the first linked profile matches chat
-      .orderBy(sql`${userAddress.linkedAt} ASC NULLS LAST`, asc(userAddress.id))
-  );
+  return db
+    .select({
+      userId: userAddress.userId,
+      address: userAddress.address,
+      nickname: userAddress.nickname,
+      isDefault: userAddress.isDefault,
+    })
+    .from(userAddress)
+    .where(inArray(userAddress.userId, userIds))
+    .orderBy(sql`${userAddress.linkedAt} ASC NULLS LAST`, asc(userAddress.id));
 }
 
 type HoldingRow = { owner: string; key: string; transferable: boolean; token: boolean };
 
-/**
- * The copies of exactly these (address, collection) pairs (`copyPairsOf`), and these tokens' owners. Asking for
- * every collection at every address instead reads every copy the addresses hold: on want-list
- * sizes that was 5 s and 28,711 rows for the 170 that were needed, against 0.13 s by pair.
- */
+/** The copies of exactly these (address, collection) pairs (`copyPairsOf`), and these tokens' owners. */
 export async function fetchHoldings(
   tokenIds: string[],
   pairs: readonly CopyPair[],

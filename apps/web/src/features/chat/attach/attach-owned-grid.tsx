@@ -21,10 +21,6 @@ import { m } from "@/paraglide/messages";
 
 import { LoadError } from "./attach-picker-parts";
 
-/**
- * What a profile holds, one card per copy, for a picker sheet: chat's attach and the Trade
- * composer each supply the tile and the wording.
- */
 export function OwnedObjektsGrid({
   address,
   filters,
@@ -38,9 +34,7 @@ export function OwnedObjektsGrid({
   noMatchTitle: string;
   renderItem: (objekt: ValidObjekt) => ReactNode;
 }) {
-  // a failed read shows in the sheet, not the page's error boundary
   const query = useInfiniteQuery({ ...ownedCollectionOptions(address), throwOnError: false });
-  // the filters run in the browser, so they need every page
   const filtering = pickerFiltered(filters);
   useLoadAllPages(filtering, query);
 

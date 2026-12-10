@@ -32,8 +32,6 @@ export function NicknameStep({
   const { query, serverError, searching } = search;
   const check = useMutation(orpc.cosmoLink.checkAddress.mutationOptions());
 
-  // the search fans out on a prefix, and only the first few can be the user's own;
-  // a user our cache holds without a Cosmo ID (id 0) could never verify
   const results = (search.results ?? [])
     .filter((user) => user.id > 0)
     .slice(0, MAX_NICKNAME_RESULTS);
@@ -63,7 +61,6 @@ export function NicknameStep({
           // picking a row writes its nickname into the input; the row acts instead
           if (details.reason === "item-press") return;
           search.setQuery(next);
-          // an "already linked" belongs to the pick, not to the next search
           check.reset();
         }}
         itemToStringValue={(user) => user.nickname}
@@ -78,7 +75,6 @@ export function NicknameStep({
         />
         {query.trim() !== "" && (
           <div className="bg-background mt-2 flex max-h-72 flex-col overflow-hidden rounded-lg border">
-            {/* the searching rows bring their own padding */}
             <AutocompleteEmpty className={cn(searching && "not-empty:p-0")}>
               <UserSearchEmpty
                 searching={searching}

@@ -41,11 +41,9 @@ import { usePinOrder } from "./use-pin-order";
 import { useProfileColumns, useProfileAuthed, useProfile } from "./use-profile";
 import { isSpinAddress, useProfileObjekts } from "./use-profile-objekts";
 
-// dnd-kit serves only the owner's pin drag, so it loads when they view their own profile
 const loadPinDnd = () => import("./pin-dnd");
 type PinDndModule = Awaited<ReturnType<typeof loadPinDnd>>;
 
-/** The pin drag module once loaded for `wanted`; kept in state so the grid never suspends. */
 function usePinDnd(wanted: boolean) {
   const [loaded, setLoaded] = useState<PinDndModule | null>(null);
   useEffect(() => {
@@ -64,7 +62,6 @@ function usePinDnd(wanted: boolean) {
   return loaded;
 }
 
-/** `items` with the one at `from` moved to `to`, as dnd-kit's `arrayMove`. */
 function moveItem<T>(items: readonly T[], from: number, to: number): T[] {
   const next = [...items];
   next.splice(to, 0, ...next.splice(from, 1));
@@ -95,7 +92,6 @@ export function CollectionView() {
     isPending,
   } = useProfileObjekts();
 
-  // someone else's holdings today: a past state or Spin has nothing to trade
   const canMatch =
     Boolean(user) && !isProfileAuthed && filters.at === undefined && !isSpinAddress(address);
   const [showMatches, setShowMatches] = useState(false);
@@ -116,7 +112,6 @@ export function CollectionView() {
     () => (wanted ? [...new Set(filtered.flatMap((objekt) => wanted[objekt.slug] ?? []))] : []),
     [filtered, wanted],
   );
-  // the error sits beside the toggle; an unfiltered grid under it would read as the result
   const matchesPending = matchesOn && matchesQuery.isPending;
   const matchesFailed = matchesOn && matchesQuery.isError;
 
@@ -129,14 +124,11 @@ export function CollectionView() {
 
   useClearSelectionOnNavigate();
 
-  // copies the filters hide still open from a link, and the catalogue covers
-  // a collection the profile does not hold
   const { active, open, close } = useObjektLink<GridObjekt>(
     [objekts, allOwned, catalogue ?? []],
     !isPending && !hasNextPage,
   );
 
-  // a fresh array each render would re-run the facet parity effect forever
   const extras = useMemo<ExtraFacet[]>(
     () => [
       {
@@ -150,12 +142,9 @@ export function CollectionView() {
     [transferable, grouped],
   );
 
-  // a past state belongs to nobody to edit, and a signed-out visitor has
-  // nothing to act with
   const showActions = Boolean(user) && filters.at === undefined;
 
   const pinDnd = usePinDnd(isProfileAuthed);
-  // one pin has nowhere to go
   const dndEnabled =
     pinDnd !== null &&
     isProfileAuthed &&
@@ -168,9 +157,6 @@ export function CollectionView() {
     (objekt: GridObjekt) => {
       const owned = isObjektOwned(objekt) ? objekt : null;
       const canEdit = isProfileAuthed && owned !== null;
-      // the pins lead the grid topmost-first, so "up" is one index earlier.
-      // A filter hides pins, and renumbering only the visible ones would tie
-      // them with the hidden ones, so moves wait for the full list as a drag does.
       const pinIndex =
         owned?.isPin === true && !isFiltering(filters) ? pinnedIds.indexOf(owned.tokenId) : -1;
       const move = (to: number) => reorder(moveItem(pinnedIds, pinIndex, to), true);
@@ -211,9 +197,7 @@ export function CollectionView() {
         <ObjektCard
           objekt={objekt}
           selected={selected.has(objekt.id)}
-          // a past state is read-only, so the cards carry no check control
           onToggleSelect={showActions ? (item) => toggleSelect(item.id) : undefined}
-          // a pin's long press lifts it for reordering; the Select button selects
           longPressSelect={!sortable}
           onOpen={open}
           pin={owned?.isPin === true}
@@ -235,7 +219,6 @@ export function CollectionView() {
       const objekt = item[0];
       if (!objekt) return null;
       const sortable = dndEnabled && isObjektOwned(objekt) && objekt.isPin === true;
-      // in select mode a pin takes taps and long presses like any other card
       const qty = copiesIn(item);
       const card = renderCard(
         objekt,
@@ -245,8 +228,6 @@ export function CollectionView() {
       );
       // only the grid cell is sortable: the drag overlay renders the same card
       // and a second `useSortable` on its id would own the droppable instead.
-      // Select mode disables the sortable rather than unwrapping it, so the
-      // pins keep their subtree and do not remount on every toggle
       return sortable && pinDnd ? (
         <pinDnd.SortablePin id={objekt.tokenId} disabled={selecting}>
           {card}
@@ -258,12 +239,9 @@ export function CollectionView() {
     [dndEnabled, pinDnd, renderCard, selecting],
   );
 
-  // the floating copy is artwork only: a caption under it would cast the
-  // overlay's shadow below the card as a dark blob
   const renderOverlay = useCallback(
     (id: string) => {
       const objekt = pinned.find((item) => item.tokenId === id);
-      // the overlay has no container of its own, so the radius would read the viewport
       return objekt ? (
         <div className="@container">
           <ObjektCard objekt={objekt} pin hideLabel className="rounded-photocard shadow-xl" />
@@ -291,7 +269,6 @@ export function CollectionView() {
     [isProfileAuthed, togglePin, toggleLock],
   );
 
-  // a combined card's copies, for Add to list to pick from by serial
   const ownedTokens = useMemo(
     () => (grouped === true ? filtered.filter(isObjektOwned) : undefined),
     [filtered, grouped],
@@ -307,7 +284,6 @@ export function CollectionView() {
       <ProfileToolbar
         longTail={LONG_TAIL.collection}
         extras={extras}
-        // Spin is counted from today's holdings alone
         extra={isSpinAddress(address) ? undefined : <CheckpointPopover />}
         actions={
           <>
@@ -330,8 +306,6 @@ export function CollectionView() {
       <CollectionNotices address={address} at={filters.at} />
 
       {matchesFailed ? null : isPending || matchesPending ? (
-        // no count passed while the profile's is the responsive one, so the skeleton the server
-        // draws follows the viewport by CSS and doesn't jump on a phone
         <SkeletonGrid />
       ) : (
         <>
@@ -349,7 +323,6 @@ export function CollectionView() {
           </div>
 
           {wanted && filtered.length === 0 && hasNextPage ? (
-            // matches are sparse: a later page may still bring the first one
             <SkeletonGrid />
           ) : wanted && filtered.length === 0 ? (
             <EmptyState
@@ -397,7 +370,6 @@ export function CollectionView() {
       <ObjektDrawer
         objekt={active}
         onClose={close}
-        // Spin is counted per collection, so it has no tokens to list
         owned={isSpinAddress(address) ? undefined : ownedCopies}
         ownedMenu={showActions ? ownedMenu : undefined}
         selectable={showActions}
@@ -407,7 +379,6 @@ export function CollectionView() {
   );
 }
 
-/** The pin drag context once its module is in; the plain grid until then, as for a visitor. */
 function PinDndOrPlain({
   module,
   ...props

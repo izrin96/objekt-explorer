@@ -10,8 +10,6 @@ import {
   readCapped,
 } from "@/lib/server/error-tunnel";
 
-// a page that throws in a loop sends one event per error; each one spends the
-// Sentry plan's event quota, so a client gets this many a minute
 const PER_IP_PER_MINUTE = 60;
 
 // the SDK backs off on these, so they come back from Sentry unchanged
@@ -39,7 +37,6 @@ export const Route = createFileRoute("/api/errors")({
         const target = envelopeTarget(body, dsn);
         if (!target) return new Response(null, { status: 400 });
         const events = keepEventItems(body);
-        // nothing to forward is no failure the SDK should retry
         if (!events) return new Response(null, { status: 200 });
 
         try {
@@ -57,7 +54,6 @@ export const Route = createFileRoute("/api/errors")({
           await upstream.body?.cancel();
           return new Response(null, { status: upstream.status, headers });
         } catch {
-          // not reported: a report about the reporter being down would come back here
           return new Response(null, { status: 502 });
         }
       },

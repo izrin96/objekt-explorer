@@ -21,24 +21,12 @@ export type ItemRow = { side: Side; collectionSlug: string; objektId: string | n
 
 type ItemParties = {
   giverId: (side: Side) => string;
-  /** where a side's specific objekts may sit */
   holders: (side: Side) => ReadonlySet<string>;
-  /** where a side's any-copy copies are counted */
   copyHolders: (side: Side) => ReadonlySet<string>;
-  /**
-   * Accept only: a specific objekt the giver already sent to the receiver after the offer
-   * was made counts as held, so an early sender doesn't sink their own trade. A transfer
-   * that already verified another trade's leg doesn't, since it can't verify this one.
-   */
   sent?: { since: string; receivers: (side: Side) => ReadonlySet<string> };
-  /** Send only: the copies a get side's any-copy asks may draw on (see `anyCopyScope`) */
   getScope?: ReadonlyMap<string, ReadonlySet<string> | null>;
 };
 
-/**
- * Specific objekts that went from the side's giver to its receiver at or after `since`, in a
- * transfer no trade leg has recorded yet.
- */
 async function sentEarly(items: ItemRow[], parties: ItemParties, tx: Tx | typeof db) {
   const sent = new Set<string>();
   if (!parties.sent || items.length === 0) return sent;
@@ -77,11 +65,8 @@ type CopyNeed = {
   side: Side;
   giverId: string;
   held: Map<string, number>;
-  /** collections the side names a specific objekt in, which open any-copy legs must leave a copy for */
   specificSlugs: string[];
-  /** those specific objekts, so a shortfall names the cards to take out */
   named: { id: string; slug: string }[];
-  /** the copies behind `held`, so accept can drop the ones another accept reserved since */
   counted: { id: string; slug: string }[];
 };
 
@@ -230,7 +215,6 @@ export async function refuseCopyShortfall(
     refuseOffer("not_owned", {
       collectionSlugs: unique(collectionSlugs),
       objektIds,
-      // a flag, not a reason of its own, so a tab from before it still reads not_owned
       promised: collectionSlugs.length === 0,
     });
   }

@@ -9,7 +9,6 @@ const PARTNER = "0x9ca6000000000000000000000000000000008b0d";
 
 let nextId = 1;
 
-/** A waiting leg the viewer owes; override anything. */
 export function leg(overrides: Partial<Leg> = {}): Leg {
   return {
     id: nextId++,
@@ -57,7 +56,6 @@ export function verified(overrides: Partial<Leg> = {}): Leg {
   });
 }
 
-/** A leg the receiver marked as received by hand: verified, with no transfer behind it. */
 export function confirmed(overrides: Partial<Leg> = {}): Leg {
   return leg({
     state: "verified",
@@ -68,7 +66,6 @@ export function confirmed(overrides: Partial<Leg> = {}): Leg {
   });
 }
 
-/** A swap in progress: the viewer owes one leg, the partner another. */
 export function trade(overrides: Partial<TradeView> = {}): TradeView {
   const legs = overrides.legs ?? [leg(), leg({ fromYou: false })];
   const done = legs.filter((l) => l.state === "verified").length;

@@ -7,9 +7,9 @@ import type { PartnerIdentity } from "../../lib/trade-rank";
 import type { LinkedProfile } from "../../schemas/trade-person";
 
 /**
- * How each account is named to the people it chats and trades with. Shared by the API and
- * the worker, so it imports nothing request-bound. A caller inside a transaction passes it, so
- * the read never waits on a second pool connection while the transaction holds its locks.
+ * How each account is named to the people it chats and trades with. A caller inside a
+ * transaction passes it, so the read never waits on a second pool connection while the
+ * transaction holds its locks.
  */
 export async function loadIdentities(userIds: string[], executor: typeof db | Tx = db) {
   const ids = [...new Set(userIds)];
@@ -26,7 +26,6 @@ export async function loadIdentities(userIds: string[], executor: typeof db | Tx
       })
       .from(userAddress)
       .where(inArray(userAddress.userId, ids))
-      // a re-link keeps its old row, so the row id is not link order
       .orderBy(sql`${userAddress.linkedAt} ASC NULLS LAST`, asc(userAddress.id)),
   ]);
 

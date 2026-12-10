@@ -17,7 +17,6 @@ export type BuildVirtualDataConfig<T extends GridObjekt = GridObjekt> = {
   compareMember: (a: string, b: string) => number;
   compareSeason: (a: string, b: string) => number;
   compareClass: (a: string, b: string) => number;
-  /** pinned objekts lead their group, in the owner's order */
   isProfile?: boolean;
   rarityMap?: Map<string, number>;
 };
@@ -52,8 +51,6 @@ export function buildVirtualData<T extends GridObjekt>(
     rarityMap,
   } = config;
 
-  // a filtered or pin-hidden grid is ordered by the sort alone: leading with
-  // pins there would only scatter the sort the user asked for
   const pinFirst = isProfile && !filters.hidePin && !isFiltering(filters);
 
   const groupBy = filters.group_by;

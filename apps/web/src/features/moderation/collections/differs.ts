@@ -13,7 +13,6 @@ type OverrideRow = {
   differs: { text: boolean; background: boolean };
 };
 
-/** One Differs from Cosmo entry: members of one number sharing the staff and Cosmo colour. */
 export type DiffersGroup<Row extends OverrideRow> = {
   key: string;
   kind: ColourKind;
@@ -22,7 +21,6 @@ export type DiffersGroup<Row extends OverrideRow> = {
   members: Row[];
 };
 
-/** The overrides as the admin saw them, which a group action sends so a changed row is skipped. */
 export function expectedOf(row: OverrideRow) {
   return {
     textColor: row.textColor,
@@ -32,12 +30,10 @@ export function expectedOf(row: OverrideRow) {
   };
 }
 
-/** How many collections have a colour on Differs from Cosmo. */
 export function differsCount(rows: OverrideRow[]) {
   return rows.filter((row) => row.differs.text || row.differs.background).length;
 }
 
-/** Differs from Cosmo's groups, in collection number order, each listing its members by slug. */
 export function differsGroups<Row extends OverrideRow>(rows: Row[]): DiffersGroup<Row>[] {
   const groups = new Map<string, DiffersGroup<Row>>();
   for (const row of rows) {

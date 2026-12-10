@@ -71,7 +71,6 @@ export function MyTradesView() {
     { key: "needs", title: m.offer_mine_needs_you(), rows: groups.needsYou },
     { key: "waiting", title: m.offer_mine_waiting(), rows: groups.waiting },
     { key: "progress", title: m.offer_mine_in_progress(), rows: groups.inProgress },
-    // History pages in as the list scrolls, so a count would read as a total it isn't
     { key: "history", title: m.offer_mine_history(), rows: history, uncounted: true },
   ];
 
@@ -119,7 +118,6 @@ function MineSection({
         {counted ? (
           <span className="text-muted-foreground text-xs font-normal">{rows.length}</span>
         ) : null}
-        {/* an empty group stays one line, so the groups with rows lead */}
         {rows.length === 0 ? (
           <span className="text-muted-foreground font-normal">· {m.offer_mine_group_empty()}</span>
         ) : null}
@@ -155,8 +153,6 @@ function MineRowLink({
     <>
       <PersonAvatar name={name} image={partner.user.image} className="size-9 shrink-0" />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        {/* on a phone the status shares the name's line and the number and time go under it, so
-            the summary gets the row's whole width */}
         <span className="flex min-w-0 flex-wrap items-center gap-x-2">
           <span className="min-w-0 font-medium max-sm:flex-1 max-sm:truncate sm:break-words">
             {name}
@@ -179,7 +175,6 @@ function MineRowLink({
           <Mono className="text-muted-foreground order-3 text-xs sm:order-1">
             {row.kind === "trade" ? tradeNo(row.id) : offerNo(row.id)}
           </Mono>
-          {/* the server's clock, so the server and browser renders agree */}
           <time dateTime={row.at} className="text-muted-foreground order-3 text-xs sm:order-1">
             {relativeTime(new Date(row.at).getTime(), now)}
           </time>
@@ -202,7 +197,6 @@ function MineRowLink({
   );
 }
 
-/** Also the route's pending view, under the layout's header and tabs. */
 export function MyTradesSkeleton() {
   return <RowsSkeleton status />;
 }

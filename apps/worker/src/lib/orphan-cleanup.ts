@@ -6,12 +6,6 @@ const MIN_AGE_MS = 2 * HOUR_MS;
 
 type Listed = { key: string; lastModified: number };
 
-/**
- * Which listed objects to delete. Objects modified in the last 2 hours are skipped: an upload may
- * not be recorded yet. When the media prefix holds objects but no `collection_media` row names a
- * copy, the script is reading the wrong app database, and every copy would look orphaned, so the
- * plan refuses.
- */
 export function planOrphans(p: {
   objects: readonly Listed[];
   activeKeys: ReadonlySet<string>;

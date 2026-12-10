@@ -21,13 +21,6 @@ export type CopyRow = {
 
 export type OwnedCopy = { id: string; serial: number };
 
-/**
- * Converts a source list's entries (in order) to rows for the target.
- * `owned` is the set of token ids still held in `tokens` mode, and in `expand` mode the copies
- * held per collection slug. `carried` and `leftOut` count copies in `rows` and `tokens` modes
- * and collections in the other two. A mode that folds a collection's entries carries the highest
- * ratio among them, as a Trade tile and a combined card show it.
- */
 export function buildCopyRows(
   mode: CopyMode,
   entries: CopySourceEntry[],
@@ -121,10 +114,6 @@ export function buildCopyRows(
   return { rows, carried, leftOut };
 }
 
-/**
- * Drops the rows a target list already holds: a copy by its `objektId`, a collection row only
- * against a collection entry (a copy of that collection does not hold it).
- */
 export function withoutHeld(
   rows: CopyRow[],
   held: { collectionSlug: string | null; objektId: string | null }[],
@@ -139,7 +128,6 @@ export function withoutHeld(
   return { rows: kept, skipped: rows.length - kept.length };
 }
 
-/** Two rules with the same definition match the same collections; ratio is shown, never matched. */
 export const ruleDefKey = (def: ListRuleDef) =>
   JSON.stringify([
     def.kind,
@@ -153,7 +141,6 @@ export const ruleDefKey = (def: ListRuleDef) =>
     def.skipOwned,
   ]);
 
-/** The source's rules whose definition the target does not hold, each once. */
 export function rulesNotHeld<T extends ListRuleDef>(source: T[], held: ListRuleDef[]): T[] {
   const seen = new Set(held.map(ruleDefKey));
   return source.filter((rule) => {

@@ -1,10 +1,3 @@
-/**
- * Every object we upload carries a unique timestamp in its key, so the bytes
- * behind a key never change and a 1-year immutable TTL is safe.
- *
- * Shared by the worker (collection images), the website (profile banners) and
- * the R2 backfill script so the three can never drift apart.
- */
 export const CACHE_CONTROL = "public, max-age=31536000, immutable";
 
 export const acceptedFileMimeTypes = [
@@ -37,12 +30,6 @@ export const mimeTypeToExtension: Record<AcceptedFileMimeType, string> = {
   "video/x-m4v": "m4v",
 };
 
-/**
- * Derived so it cannot drift from the forward map. `jpeg` and `jfif` are added
- * by hand: profile banner keys used to take their extension from the uploaded
- * filename, and Windows saves JPEGs as .jfif. Both are plain JPEG bytes. `svg`
- * and `avi` are no longer accepted for upload, but banners stored as them remain.
- */
 export const extensionToMimeType: Record<string, string> = {
   ...Object.fromEntries(Object.entries(mimeTypeToExtension).map(([mime, ext]) => [ext, mime])),
   jpeg: "image/jpeg",

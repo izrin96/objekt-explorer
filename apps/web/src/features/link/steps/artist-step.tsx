@@ -21,8 +21,6 @@ export function ArtistStep({
   const { artists } = useCosmoArtist();
   const generate = useMutation(orpc.cosmoLink.generateCode.mutationOptions());
 
-  // the Cosmo search lists an ID's artist profiles only some of the time, and
-  // our cache fallback never does; without them every artist is offered
   const onProfile = artists.filter((artist) => hasProfile(found, artist.id));
   const options = onProfile.length > 0 ? onProfile : artists;
 

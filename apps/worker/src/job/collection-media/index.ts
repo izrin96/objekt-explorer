@@ -29,7 +29,6 @@ const backoffStore = createBackoffStore(
 
 let warnedNoKey = false;
 
-/** A failure here is logged by code only: a driver error's message carries the query's parameters. */
 export async function syncCollectionMedia() {
   try {
     await runSync();
@@ -91,7 +90,6 @@ async function runSyncOnce() {
 
   const retired = await deleteLongDead();
   const applied = await applyPhase();
-  // a failed resolve must not cost the run its transferable step and notices
   const resolved = await resolveStep().catch((error: unknown) => {
     mediaLog.warn(`Resolve failed: ${errorCode(error)}`);
     return { rows: 0, text: 0, background: 0, failed: 0, lockTimeouts: 0 };
@@ -134,7 +132,6 @@ async function runSyncOnce() {
   mediaBeat.count("runs");
   mediaBeat.count("Cosmo requests", run.requests);
 
-  // a run that only read Cosmo and changed nothing stays silent; the heartbeat counts it
   const wrote = Object.entries(applied.columns).filter(([, n]) => n > 0);
   if (
     applied.rows > 0 ||

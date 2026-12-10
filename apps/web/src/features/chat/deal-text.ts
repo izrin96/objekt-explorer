@@ -5,7 +5,6 @@ import { formatCount } from "@/lib/number";
 import { STEP_TONE, type Tone } from "@/lib/tone";
 import { m } from "@/paraglide/messages";
 
-/** A failed trade asks for a rating here rather than reporting a loss, so it is warning, not destructive. */
 export function dealTone(state: DealState): Tone {
   switch (state) {
     case "waitingYou":
@@ -19,10 +18,8 @@ export function dealTone(state: DealState): Tone {
   }
 }
 
-/** `offerNo` and `tradeNo`'s form; `offers/format.ts` reaches the network, so this module can't import it. */
 export const dealNo = (deal: Deal) => `${deal.kind === "offer" ? "O" : "T"}-${deal.id}`;
 
-/** How the strip writes time left ("3 days") and a date ("Oct 30"): `leftLabel` and `shortDate`. */
 export type StripFormat = { left: (iso: string) => string; date: (iso: string) => string };
 
 const progress = (deal: Deal) =>
@@ -33,7 +30,6 @@ const progress = (deal: Deal) =>
         total: formatCount(deal.total),
       });
 
-/** The row's line after the number: `words` truncate, `trailing` stays whole. */
 export function rowText(deal: Deal): { words: string; trailing: string | null } {
   switch (deal.state) {
     case "waitingYou":
@@ -67,10 +63,8 @@ export function rowText(deal: Deal): { words: string; trailing: string | null } 
 export type StripAction = "review" | "view" | "openTrade" | "rate" | "makeOffer";
 
 export type StripText = {
-  /** null when there is no deal */
   no: string | null;
   words: string;
-  /** below `md`, in place of `words`, so whose turn it is is never cut; null keeps `words` */
   phoneWords: string | null;
   trailing: string | null;
   second: string | null;
@@ -78,7 +72,6 @@ export type StripText = {
   tone: Tone;
 };
 
-/** The thread's strip: the deal's line, its second line and its one action. */
 export function stripText(
   deal: Deal | null,
   hadOffer: boolean,
@@ -126,7 +119,6 @@ export function stripText(
       return {
         ...base,
         words: stepChipText(deal.state),
-        // the row's words are shorter for these; for the decide states they are longer
         phoneWords:
           deal.state === "yourTurn" || deal.state === "theirTurn" || deal.state === "stuck"
             ? rowText(deal).words

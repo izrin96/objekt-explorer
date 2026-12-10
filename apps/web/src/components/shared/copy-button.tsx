@@ -11,9 +11,7 @@ export function CopyButton({
   className,
 }: {
   text: string;
-  /** accessible name, e.g. "Copy address" */
   label: string;
-  /** success toast title, e.g. "Address copied" */
   toastTitle: string;
   className?: string;
 }): React.ReactElement {

@@ -1,8 +1,5 @@
 import type { Breadcrumb, DataCollection, Event } from "@sentry/core";
 
-// Error reports carry no personal data: what is private in the app stays private in Sentry.
-
-/** What the SDK may collect on its own: nothing personal, before `scrubEvent` even runs. */
 export const DATA_COLLECTION = {
   userInfo: false,
   cookies: false,
@@ -17,9 +14,7 @@ export const DATA_COLLECTION = {
 } satisfies DataCollection;
 
 const EMAIL = /[\w.%+-]+@[a-z\d-]+(?:\.[a-z\d-]+)*\.[a-z]{2,}/gi;
-// with or without `0x`; a 64-hex hash is no address
 const WALLET = /\b(?:0x)?[\da-f]{40}\b/gi;
-// a profile path names its owner
 const PROFILE_PATH = /\/@[^\s/?#"'<>)]+/g;
 // oRPC sends a GET's input as `?data=`, so a query string is never kept, on a URL or a bare path
 const URL_QUERY = /([^\s?"'<>]*\/[^\s?"'<>]*)\?[^\s"'<>]*/g;
@@ -41,7 +36,6 @@ const DB_VALUES: ReadonlyArray<[RegExp, string]> = [
   [/(\bvalue )"[^"]*"/gi, '$1"[scrubbed]"'],
 ];
 
-// chat bodies, offer notes, credentials, request bodies and stack-frame locals
 const PRIVATE_KEY =
   /^(authorization|cookies?|set-cookie|password|secret|token|access_?token|refresh_?token|id_?token|email|body|note|notes|text|input|data|query_string|headers|vars|ticket|otp|recaptcha|qr|user-session|cookie_?sealed)$/i;
 
@@ -49,7 +43,6 @@ const PRIVATE_KEY =
 // own keys reuse these names (`event.message`, `sdk.name`, `contexts.os.name`, span `description`)
 const USER_TEXT_KEY = /^(reason|description|bio|excerpt|message|name|nickname|title)$/i;
 
-// contexts the SDKs fill themselves; any other context name is the app's
 const SDK_CONTEXTS = new Set([
   "app",
   "browser",
@@ -78,7 +71,6 @@ export function scrubText(text: string) {
     .replace(WALLET, "[address]");
 }
 
-/** A URL or path without its query string or hash, then scrubbed. */
 export function scrubUrl(url: string) {
   return scrubText(url.split(/[?#]/, 1)[0] ?? "");
 }
@@ -97,11 +89,9 @@ function scrubValue(value: unknown, depth: number, userData = false): unknown {
 }
 
 const BREADCRUMB_DATA = ["method", "status_code"] as const;
-// a clicked element's selector keeps its tag, id and classes; these attributes carry its text
 const SELECTOR_TEXT = /\[(?:aria-label|title|alt)=(?:"[^"]*"|'[^']*'|[^\]]*)\]/g;
 const BREADCRUMB_URLS = ["url", "from", "to"] as const;
 
-/** `null` drops the breadcrumb: console lines can print request inputs. */
 export function scrubBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb | null {
   if (breadcrumb.category === "console") return null;
   const { data, message, ...rest } = breadcrumb;
@@ -165,10 +155,6 @@ export function scrubEvent<T extends Event>(event: T): T {
   return out;
 }
 
-/**
- * A refusal the app expects and shows to the user: any oRPC error under 500, or anything
- * carrying a `data.reason` code (chat and offer refusals use bare codes, so no list is checked).
- */
 export function isExpectedError(error: unknown) {
   if (error === null || typeof error !== "object") return false;
   const { status, code, data } = error as { status?: unknown; code?: unknown; data?: unknown };

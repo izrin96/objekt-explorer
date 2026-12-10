@@ -5,17 +5,14 @@ import { reputationKey } from "@repo/api/schemas/reputation";
 import { unique } from "./array";
 import { redis } from "./redis";
 
-/** What a committed transaction announces; nothing here runs before the commit. */
 export type Publish = {
   notified: string[];
   conversations: { id: number; userIds: string[] }[];
-  /** users whose cached reputation a completed or failed trade changed */
   reputations?: string[];
 };
 
 export async function publishAll(publishes: Publish[]) {
   const sends: Promise<unknown>[] = [];
-  // cache invalidation, not a nudge: the reputation line reads again on its next request
   const reputations = unique(publishes.flatMap((p) => p.reputations ?? []));
   if (reputations.length > 0) sends.push(redis.send("DEL", reputations.map(reputationKey)));
   sends.push(

@@ -12,7 +12,6 @@ import { type PickerView, viewInput } from "./picker-view";
 
 export type OfferAddress = { conversationId: number } | { target: ChatTarget };
 
-/** What the picker narrows a side to; empty arrays mean no filter. */
 export type PickerFilters = Pick<
   CollectionFilters,
   "artist" | "member" | "season" | "class" | "on_offline" | "collection"
@@ -31,11 +30,6 @@ const toInput = (filters: PickerFilters): PickerNarrowing => ({
   matchOnly: filters.matchOnly,
 });
 
-/**
- * The swap matches a builder opens with. Read once per open: the builder is keyed by its session
- * and the entry goes on close (`gcTime: 0`), and it never refetches under an open form, whose
- * counts stay as it opened.
- */
 export const suggestOptions = (matches: OfferMatches) =>
   orpc.offer.suggest.queryOptions({
     input: matches,
@@ -44,7 +38,6 @@ export const suggestOptions = (matches: OfferMatches) =>
     retry: retryUnlessRefused,
   });
 
-/** Every item on the partner's allowed lists, for the builder to check picks against. */
 export const theirCandidatesOptions = (to: OfferAddress) =>
   orpc.offer.candidates.queryOptions({
     input: { ...to, side: "theirs" },
@@ -52,7 +45,6 @@ export const theirCandidatesOptions = (to: OfferAddress) =>
     retry: retryUnlessRefused,
   });
 
-/** The picker's view: resolved whole on the server, then paged, so a long list does not land at once. */
 export const theirPickerOptions = (
   to: OfferAddress,
   filters: PickerFilters,
@@ -74,10 +66,6 @@ export const theirPickerOptions = (
     retry: retryUnlessRefused,
   });
 
-/**
- * You give's picker. Under the rule it keeps to `wantList`, or with `closedWants` to the want lists
- * of the partner's closed posts (an offer on no post); a default read keeps the old input and key.
- */
 export const myCandidatesOptions = (
   to: OfferAddress,
   filters: PickerFilters,
@@ -103,18 +91,15 @@ export const myCandidatesOptions = (
     retry: retryUnlessRefused,
   });
 
-/** The viewer's copies of every collection `slugs`, in one read, to stand in for a counter's any-copy asks. */
 export const myAskCopiesOptions = (to: OfferAddress, slugs: string[]) =>
   orpc.offer.candidates.queryOptions({
     input: { ...to, side: "mine", copiesOf: slugs.length > 0 ? slugs : undefined },
     enabled: slugs.length > 0,
     staleTime: 30_000,
     retry: retryUnlessRefused,
-    // removing an ask changes the key: the wider page still resolves the asks left, by collection
     placeholderData: keepPreviousData,
   });
 
-/** The viewer's own objekts `objektIds`, read once for the flags a counter's give picks lack. */
 export const myObjektsOptions = (to: OfferAddress, objektIds: string[]) =>
   orpc.offer.candidates.queryOptions({
     input: { ...to, side: "mine", objektIds: objektIds.length > 0 ? objektIds : undefined },
@@ -123,10 +108,6 @@ export const myObjektsOptions = (to: OfferAddress, objektIds: string[]) =>
     retry: retryUnlessRefused,
   });
 
-/**
- * Of the give picks `objektIds`, those on the Want the offer is held to: the post's want list, or
- * the want lists of the partner's closed posts. The builder marks the rest "Not on their Want".
- */
 export const giveWantedOptions = (
   to: OfferAddress,
   objektIds: string[],
@@ -153,13 +134,11 @@ export const mineOptions = () =>
     staleTime: LOADER_READ_STALE_MS,
   });
 
-/** A trade changes on chain with no message, so it polls while the live socket is down. */
 export const tradeOptions = (tradeId: number, live = true) =>
   orpc.offer.trade.queryOptions({
     input: { tradeId },
     staleTime: LOADER_READ_STALE_MS,
     refetchOnWindowFocus: true,
-    // no event fires when the indexer falls behind or catches up, so an in-progress trade polls
     refetchInterval: (query) =>
       query.state.data?.trade.status === "in_progress" ? 60_000 : pollUnlessLive(live),
     retry: retryUnlessRefused,
@@ -171,7 +150,6 @@ const offerListKeys = [
   orpc.trade.tabCounts.key(),
 ] as const;
 
-/** My trades, trade pages and the tab counts; candidates are left alone, an open builder keeps its picks. */
 export function invalidateOfferLists(queryClient: QueryClient) {
   return Promise.all(offerListKeys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
 }

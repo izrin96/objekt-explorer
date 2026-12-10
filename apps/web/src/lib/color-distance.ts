@@ -1,15 +1,9 @@
-/**
- * CIEDE2000 colour difference between two CSS colours, as chroma-js's `deltaE` computes it, for
- * the colour filter. Parses the forms collection backgrounds and the picker use: `#rgb`,
- * `#rrggbb`, `#rrggbbaa` and `rgb()`/`rgba()`; alpha is ignored.
- */
-
 export type Lab = readonly [l: number, a: number, b: number];
 
 const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 const RGB = /^rgba?\(\s*([\d.]+)\s*[, ]\s*([\d.]+)\s*[, ]\s*([\d.]+)\s*(?:[,/]\s*[\d.]+%?\s*)?\)$/i;
 
-/** The colour as CIE Lab (D65), or null when it is not one of the forms above. */
+/** The colour as CIE Lab (D65), or null when it is not `#rgb`, `#rrggbb`, `#rrggbbaa` or `rgb()`. */
 export function parseLab(input: string): Lab | null {
   const text = input.trim();
   let rgb: [number, number, number] | null = null;
@@ -34,7 +28,6 @@ const linear = (channel: number) => {
   return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 };
 
-// D65 white, the reference chroma-js uses
 const WHITE = [0.95047, 1, 1.08883] as const;
 const labF = (t: number) => (t > 216 / 24389 ? Math.cbrt(t) : (24389 / 27 / 116) * t + 16 / 116);
 
@@ -51,10 +44,7 @@ function rgbToLab([r8, g8, b8]: readonly number[]): Lab {
 const rad = (deg: number) => (deg * Math.PI) / 180;
 const deg = (r: number) => (r * 180) / Math.PI;
 
-/**
- * CIEDE2000 with kL = kC = kH = 1, in Bruce Lindbloom's form as chroma-js 3 has it (its hue
- * average, clamped to 0..100), so the filter's sensitivity keeps the meaning it had.
- */
+/** CIEDE2000 with kL = kC = kH = 1, in Bruce Lindbloom's form as chroma-js 3 has it. */
 export function deltaE2000([l1, a1, b1]: Lab, [l2, a2, b2]: Lab): number {
   const avgL = (l1 + l2) / 2;
   const c1 = Math.hypot(a1, b1);

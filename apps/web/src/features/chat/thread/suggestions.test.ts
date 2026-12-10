@@ -83,10 +83,8 @@ describe("firstLineSuggestions", () => {
   test("both ways reads as a swap only when the two could swap", () => {
     const first = (theirs: number, yours: number, canSwap?: boolean) =>
       firstLineSuggestions(post("wtt", { theirs, yours, canSwap }))[0];
-    // Can swap, and a card saved before it recorded whether they could
     expect(first(1, 1, true)).toBe(m.chat_suggest_match);
     expect(first(2, 1)).toBe(m.chat_suggest_match);
-    // across posts: the bigger side's line, the owner's on a tie
     expect(first(2, 1, false)).toBe(m.chat_suggest_they_have_some);
     expect(first(1, 3, false)).toBe(m.chat_suggest_you_have_some);
     expect(first(1, 1, false)).toBe(m.chat_suggest_they_have_one);

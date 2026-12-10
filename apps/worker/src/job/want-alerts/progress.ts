@@ -20,7 +20,6 @@ export async function loadProgress(): Promise<Progress> {
   return { kind: "row", cursor: row.cursor, state };
 }
 
-/** A first run only inserts, so one that loses a race never overwrites a seeded row. */
 export async function saveProgress(tx: Tx, { cursor, state, first }: RunProgress) {
   const insert = tx.insert(workerProgress).values({ name: NAME, cursor, state });
   if (first) {

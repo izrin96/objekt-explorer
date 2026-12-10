@@ -19,10 +19,6 @@ type Collections = Readonly<Record<string, ValidObjekt | undefined>>;
 type PostSide = NonNullable<NonNullable<PostCardView["post"]>["has"]>;
 type MatchSide = NonNullable<PostCardView["match"]>["ownerHas"];
 
-/**
- * A Trade post, read live, or the overlap saved when it was sent. `mine` is whether the viewer
- * sent it: a match is saved as the owner's and the sender's, and reads from the viewer's side.
- */
 export function PostCardMessage({
   view,
   mine,
@@ -95,15 +91,12 @@ export function PostCardMessage({
 
       {post ? (
         <Link
-          // the sender opens the post's page; the owner, who receives it, opens their own list, as
-          // does the sender of a post whose owner has no page (no linked Cosmo profile)
           {...(mine && post.owner.handle
             ? {
                 to: "/trade/@{$handle}/$slug",
                 params: { handle: post.owner.handle, slug: post.list.slug },
               }
             : getListLinkOption(post.list))}
-          // a post page's preload reads the person's row against the feed's rate limit
           preload={false}
           className="self-start text-xs font-medium underline underline-offset-2 hover:no-underline"
         >

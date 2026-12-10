@@ -10,20 +10,10 @@ import { collectionOptions } from "@/features/objekt/queries";
 import { useCollectionRarity } from "@/features/objekt/use-collection-rarity";
 import { orpc } from "@/lib/orpc";
 
-/** matches the server's summary cache */
 const SUMMARY_STALE_TIME = 1000 * 60;
 
-/** the grid opens on what was listed most recently */
 const DEFAULT_MARKET_SORT = "listedAt";
 
-/**
- * Collections and sale listings live in separate databases and cannot be
- * joined server-side, so the cached catalogue is merged with the per-collection
- * listing aggregate by slug. Filtering runs over every row, so it follows a
- * deferred copy of the filters. `ownedSlugs` drops what a compared profile
- * already holds; `wanted`, Show my matches, keeps only what the viewer's want lists hold;
- * `only` keeps what a compared list holds.
- */
 export function useMarketObjekts(
   ownedSlugs?: ReadonlySet<string>,
   wanted?: Readonly<Record<string, readonly number[]>>,
@@ -39,7 +29,6 @@ export function useMarketObjekts(
     orpc.market.summary.queryOptions({
       staleTime: SUMMARY_STALE_TIME,
       refetchOnWindowFocus: false,
-      // an empty summary would read as an empty market
       throwOnError: true,
     }),
   );
@@ -71,7 +60,6 @@ export function useMarketObjekts(
 
   const filtered = useMemo(() => filterObjekts(deferredFilters, listed), [deferredFilters, listed]);
 
-  // the want lists behind what is listed, for the count's popover
   const matchedListIds = useMemo(
     () => (wanted ? [...new Set(listed.flatMap((objekt) => wanted[objekt.slug] ?? []))] : []),
     [listed, wanted],

@@ -7,14 +7,12 @@ import { m } from "@/paraglide/messages";
 
 import { BuilderBody } from "./layout";
 
-/** Reads like a refused Message: nothing can be sent, so the only way out is leaving. */
 export function BuilderRefused({
   refusal,
   status,
   onLeave,
 }: {
   refusal: OfferRefusalInfo;
-  /** whether the caller draws a status region above the sides */
   status: boolean;
   onLeave: () => void;
 }) {
@@ -38,7 +36,6 @@ export function BuilderRefused({
   );
 }
 
-/** For a sender with no Cosmo linked: off to link one, which leaves the page. */
 function LinkCosmoButton() {
   return (
     <Button variant="outline" size="sm" render={<Link to="/account/profiles" />}>
@@ -50,7 +47,6 @@ function LinkCosmoButton() {
 
 export type SendFailure = { text: string; remove: boolean; link: boolean };
 
-/** Why the last send failed. Always mounted, empty until then: Send's description points at it. */
 export function SendError({ id, error }: { id: string; error: SendFailure | null }) {
   return (
     <div id={id} role="alert" className="empty:sr-only">

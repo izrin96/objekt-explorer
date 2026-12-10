@@ -26,7 +26,6 @@ export function GeneralSection({ user }: { user: User }) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [showSocial, setShowSocial] = useState(user.showSocial ?? false);
   const [showOnline, setShowOnline] = useState(user.showOnline ?? true);
-  // the picture comes from the provider; removing it is a pending edit until Save
   const [removePic, setRemovePic] = useState(false);
 
   const mutation = useMutation(

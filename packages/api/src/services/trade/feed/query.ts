@@ -66,7 +66,6 @@ const hasEntryIn = (listIds: SQL, slugs: string[]) =>
     WHERE e.list_id IN (${listIds}) AND e.collection_slug = ANY(${sql.param(slugs)}::text[])
   )`;
 
-/** A post entry that would show in the viewer's match line, in either direction. */
 const matchesIndex = (index: MatchIndex) =>
   sql`EXISTS (
     SELECT 1 FROM list_entries e
@@ -124,7 +123,6 @@ export function feedWhere(query: FeedQuery): SQL[] {
   if (query.slug !== null) where.push(hasEntryIn(sql`posts.id, posts.partner_id`, [query.slug]));
   if (query.matches) {
     where.push(matchesIndex(query.matches));
-    // the viewer's own posts show on the plain feed, so they can see a bump land, but never as a match
     if (query.viewerId !== null) where.push(sql`posts.user_id <> ${query.viewerId}`);
   }
   return where;
@@ -142,7 +140,6 @@ export async function countFeedOwners(query: FeedQuery, ownerIds: string[]): Pro
   return result.rows[0]?.n ?? 0;
 }
 
-/** The owners to leave out, as a predicate. */
 const withoutOwners = (ids: string[] | undefined): SQL[] =>
   ids?.length ? [sql`NOT (posts.user_id = ANY(${sql.param(ids)}::text[]))`] : [];
 

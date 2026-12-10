@@ -36,7 +36,6 @@ function list(patch: Partial<PlanList> & Pick<PlanList, "listType" | "slug">): P
   };
 }
 
-/** Links two lists both ways, as the database holds a pair. */
 function pair(have: PlanList, want: PlanList) {
   have.linkedListId = want.id;
   want.linkedListId = have.id;
@@ -423,7 +422,6 @@ describe("composer rows and starts", () => {
       slug: "store",
     });
     expect(rowBlock(lists, spares, "swap", null, true)).toBeNull();
-    // and the server agrees: with the other side picked, the pair splits by unpairing
     expect(planPost(lists, { kind: "swap", have: "spares", want: "hunt" })).toMatchObject({
       ok: false,
       reason: "trade_post_list_paired",

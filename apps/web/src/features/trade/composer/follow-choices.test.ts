@@ -65,7 +65,6 @@ describe("followChoices", () => {
       slug: "spares",
       partner: "spares",
     });
-    // with Has picked, the pair is split by unpairing instead
     expect(pick(followChoices(lists, "want", "swap", null, true, []), "hunt")?.block).toBeNull();
   });
 

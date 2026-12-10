@@ -9,34 +9,18 @@ import { VERIFIER_LOCK, VERIFIER_LOCK_KEY } from "../trade-verifier/lock";
 import { type Entry, HalfAppliedError, RESERVED, applyEntry } from "./apply";
 
 const mapLog = log("address-map");
-/**
- * A run holds the verifier's lock, so it stays short; the rest waits five minutes. Counts the
- * entries a run writes or fails on: a refused entry stays unapplied for good, and counting it
- * would let twenty of them hold back every later entry.
- */
 const ENTRY_CAP = 20;
-/** Failed runs in a row before an entry is tried last and reported as an error. */
 const FAILING_AFTER = 3;
-// the verifier's cron shares every other tick with this job's, and its runs are short
 const LOCK_TRIES = 6;
 const LOCK_WAIT_MS = 5000;
 const HOUR_MS = 60 * 60 * 1000;
 let lastLeftReport = 0;
 let lastRun = Date.now();
 let lastStarvedReport = 0;
-/** Failed runs in a row per Abstract address. In memory: a restart starts the count again. */
 const failures = new Map<string, number>();
-/** Entries the app database holds and the indexer does not, as far as this process saw. */
 const halfApplied = new Set<string>();
 
-/**
- * Applies late `address_map` entries (openspec `address-map-auto-apply`): the indexer adds one
- * when Cosmo re-mints an account after the cutover, the web when a nickname refresh finds an
- * account at a new address. Under the verifier's lock, so no offer or trade is judged against an
- * entry half applied.
- */
 export async function applyAddressMap() {
-  // before the lock: most runs have nothing to do, and should not take the verifier's turn
   const unapplied = await indexer.$client.query<{ n: number }>(
     "SELECT count(*)::int AS n FROM address_map WHERE applied_at IS NULL",
   );
@@ -65,7 +49,6 @@ export async function applyAddressMap() {
 
 async function run(stillHeld: () => Promise<boolean>) {
   const indexerClient = await indexer.$client.connect();
-  // a client that failed is destroyed, never handed back to the pool the other jobs read through
   let anyFailed = false;
   try {
     const unapplied = await indexerClient.query<{ n: number }>(
@@ -87,7 +70,6 @@ async function run(stillHeld: () => Promise<boolean>) {
       entries.length,
       new Set([...failures].flatMap(([address, n]) => (n >= FAILING_AFTER ? [address] : []))),
     );
-    // malformed, spin or null, a no-op, or a chain: `eligibleEntriesSql` never returns them
     let refused = total - entries.length;
     let waiting = 0;
     let stuck = 0;
@@ -117,7 +99,6 @@ async function run(stillHeld: () => Promise<boolean>) {
         const key = process.env.COSMO_SESSION_KEY;
         for (const entry of picked.take) {
           if (sum.entries + failed >= ENTRY_CAP) break;
-          // without the lock the verifier may run, and would judge an entry half applied
           if (!(await stillHeld())) {
             lostLock = true;
             break;
@@ -178,7 +159,6 @@ async function run(stillHeld: () => Promise<boolean>) {
       );
     }
     if (left.lists + left.sessions + left.dead > 0) {
-      // stamped entries are never read again, so this line is the only trace
       mapLog.warn(
         `Applied entries left rows behind: ${left.lists} lists at the old address (the new one has that slug), ` +
           `${left.sessions} Cosmo sessions at the old address (the new one has a session); ` +

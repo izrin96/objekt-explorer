@@ -5,7 +5,6 @@ type WantedLeg = {
 
 export type StillWantedLine = { collectionSlug: string; list: { slug: string; name: string } };
 
-/** One line per received collection and want list still holding it, in leg order. */
 export function stillWantedLines(legs: WantedLeg[]): StillWantedLine[] {
   const seen = new Set<string>();
   const lines: StillWantedLine[] = [];

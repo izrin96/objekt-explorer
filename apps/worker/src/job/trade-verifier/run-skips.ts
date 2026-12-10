@@ -2,16 +2,9 @@ import { log } from "../../lib/log";
 
 const verifierLog = log("verifier");
 
-/** Runs in a row a trade must fail before it is reported as an error, not a retry. */
 const REPORT_AFTER_RUNS = 3;
 const failingRuns = new Map<number, number>();
 
-/**
- * The trades one run skipped because their step threw, so one bad trade can't stop the run for
- * every user; expiry leaves them alone, since their transfers may not be settled yet. `held` are
- * trades the run leaves alone from the start (a party is on an unapplied `address_map` entry):
- * skipped the same way, never reported.
- */
 export function runSkips(held: ReadonlySet<number> = new Set()) {
   const skipped = new Map<number, unknown>();
   return {
@@ -26,7 +19,6 @@ export function runSkips(held: ReadonlySet<number> = new Set()) {
         return null;
       }
     },
-    /** One warning a run; a trade that keeps failing is reported once, as an error. */
     report() {
       if (skipped.size === 0) return;
       for (const [tradeId, error] of skipped) {

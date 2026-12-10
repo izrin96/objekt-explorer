@@ -14,7 +14,6 @@ import { StaffTradeHeader } from "./staff-trade-header";
 import { LegsTable, TxLink } from "./staff-trade-legs";
 import { StaffTradeTimeline } from "./staff-trade-timeline";
 
-/** One trade as staff see it: no offer note, no message, whoever the parties are. */
 export function StaffTradeView({ tradeId }: { tradeId: number }) {
   const query = useQuery(staffTradeOptions(tradeId));
   if (query.isPending) return <StaffTradeSkeleton />;

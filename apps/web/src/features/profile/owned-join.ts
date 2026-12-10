@@ -5,7 +5,6 @@ type Joined<C> = { objekts: (C & OwnedObjekt)[]; missing: string[] };
 
 const slugMaps = new WeakMap<readonly ValidObjekt[], Map<string, ValidObjekt>>();
 
-/** One map per catalogue array, so each page's join doesn't build it again. */
 function bySlugOf<C extends ValidObjekt>(catalogue: readonly C[]) {
   let map = slugMaps.get(catalogue);
   if (!map) {
@@ -15,11 +14,6 @@ function bySlugOf<C extends ValidObjekt>(catalogue: readonly C[]) {
   return map as Map<string, C>;
 }
 
-/**
- * Owned copies joined to their collections by slug, as the full owned rows were built: the
- * collection first, then the copy's own fields, so `id` is the token id. `missing` names the
- * slugs the catalogue doesn't hold yet, a collection made after it was fetched.
- */
 export function joinOwned<C extends ValidObjekt>(
   copies: readonly OwnedCopy[],
   catalogue: readonly C[],

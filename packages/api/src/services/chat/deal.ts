@@ -39,7 +39,6 @@ type DealSqlRow = {
 export async function readDeals(me: string, conversationIds: number[]) {
   const deals = new Map<number, DealRow[]>();
   if (conversationIds.length === 0) return deals;
-  // the candidates first, materialized, so legs are counted for them only and not for every trade
   const result = await db.execute<DealSqlRow>(sql`
     WITH candidate AS MATERIALIZED (
       SELECT
@@ -128,7 +127,6 @@ export async function readDeals(me: string, conversationIds: number[]) {
   return deals;
 }
 
-/** `rateRefusal` over the leg summary: `atFault` only asks who still owed a leg. */
 function rating(me: string, row: DealSqlRow, now: Date) {
   const { user_a: a, user_b: b, trade_status: status } = row;
   if (a === null || b === null || status === null || row.ended_at === null) {

@@ -42,7 +42,6 @@ const MATCHES: Record<Filter, (row: Row) => boolean> = {
   flagged: (row) => FLAG_CATEGORIES.some((category) => row.flags[category] > 0),
 };
 
-/** Open reports grouped by the reported account, newest report first. */
 export function ModQueue() {
   const query = useQuery(queueOptions());
   const openId = useParams({ strict: false, select: (params) => params.userId });
@@ -123,7 +122,6 @@ export function ModQueue() {
   );
 }
 
-/** One reason and one flag, the most reported first; the rest are counted, not listed. */
 function QueueRow({ row, current }: { row: Row; current: boolean }) {
   const name = row.identity.name;
   const reasons = REPORT_REASONS.filter((reason) => row.reasons[reason] > 0).toSorted(
@@ -146,7 +144,6 @@ function QueueRow({ row, current }: { row: Row; current: boolean }) {
       >
         <PersonAvatar name={name} image={row.user.image} className="size-9 shrink-0" />
         <span className="flex min-w-0 flex-1 flex-col gap-1">
-          {/* the name has the line to itself: beside a full timestamp the sidebar left it a few letters */}
           <span className="truncate font-semibold">{name}</span>
           <span className="text-muted-foreground flex flex-wrap gap-x-1.5 text-xs">
             <span>
@@ -187,7 +184,6 @@ function QueueRow({ row, current }: { row: Row; current: boolean }) {
   );
 }
 
-/** Also the route's pending view, under its header. */
 export function ModQueueSkeleton() {
   return <RowsSkeleton rows={2} status />;
 }

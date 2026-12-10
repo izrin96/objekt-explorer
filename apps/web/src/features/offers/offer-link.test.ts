@@ -18,7 +18,6 @@ import { anyKey } from "./pick";
 
 const partner = { userId: "u-rin", name: "rin.trades" };
 
-/** What the page reads back: the link's search, through the route's own schema. */
 function roundTrip(start: OfferStart) {
   const link = offerLink(start);
   const search = offerSearchSchema.parse(link.search);
@@ -38,7 +37,6 @@ describe("offerLink and requestOf", () => {
     expect(request).toEqual({
       to: { target: { kind: "list", slug: "doubles01" } },
       name: "rin.trades",
-      // the row's lead post, which breaks a tie under Only asks from one post
       matches: { partnerId: "u-rin", list: "mywants1", mutual: true, lead: "doubles01" },
     });
   });

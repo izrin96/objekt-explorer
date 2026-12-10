@@ -18,7 +18,6 @@ function ThreadBackButton() {
   const router = useRouter();
   const hydrated = useHydrated();
   const marked = useLocation({ select: (location) => location.state.fromMessage === true });
-  // history state never reaches the server render, so the first paint is always the list link
   const fromMessage = hydrated && marked;
   const props = {
     variant: "ghost",
@@ -43,7 +42,6 @@ function ThreadBackButton() {
   );
 }
 
-/** Below `md` the list is a separate screen, so a thread that has no header yet still leads back. */
 export function ThreadBackBar() {
   return (
     <div className="flex shrink-0 items-center border-b px-3 py-2.5 md:hidden">
@@ -110,7 +108,6 @@ export function ThreadHeader({
         {muted ? (
           <p className="text-muted-foreground flex items-center gap-1 text-xs">
             <BellSlashIcon aria-hidden className="size-3.5 shrink-0" />
-            {/* the exact end is in the viewer's time zone, unknown to the server render */}
             <span className="truncate">{hydrated ? mutedLabel(muted) : m.chat_muted_always()}</span>
           </p>
         ) : null}

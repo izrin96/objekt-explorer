@@ -10,7 +10,6 @@ export type RowAction = "send" | "review" | "feedback" | "matches" | "renew";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** What a row offers to do next, if anything; it leads where the row does. */
 export function rowAction(item: Notification): RowAction | null {
   switch (item.type) {
     case "want_match":
@@ -31,7 +30,6 @@ export function rowAction(item: Notification): RowAction | null {
   }
 }
 
-/** Whether this tab can draw the row: an older tab skips a type or an action a newer server sends. */
 export function renderable(item: Notification) {
   switch (item.type) {
     case "sanction":
@@ -49,12 +47,6 @@ export function renderable(item: Notification) {
   }
 }
 
-/**
- * Only the party who must act gets a reminder or a copy coming due, and any later event on the
- * trade becomes the row's head. With trade notes off no later event is written, so then nothing
- * counts; nor does one older than a trade can stay open. A stuck objekt goes to both parties, so
- * it never counts.
- */
 export function needsYou(item: Notification, tradeNotes: boolean, now: number) {
   return (
     tradeNotes &&

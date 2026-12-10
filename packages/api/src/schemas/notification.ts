@@ -14,7 +14,6 @@ export const NOTIFICATION_DEFAULTS: Record<NotificationType, boolean> = {
   trade: true,
 };
 
-/** The list alerts, which also pick Any or Can swap (`mutual`). */
 export const ALERT_TYPES = ["want_match", "have_wanted"] as const;
 export type AlertType = (typeof ALERT_TYPES)[number];
 export const ALERT_MATCHES = ["any", "mutual"] as const;
@@ -38,7 +37,6 @@ const alertMatchSchema = z.object({
 });
 export type AlertMatch = z.infer<typeof alertMatchSchema>;
 
-/** Data only: the client words it, so it follows the viewer's language. */
 export const alertPayloadSchema = z.object({
   list: listRefSchema,
   count: z.number().int().positive(),
@@ -54,14 +52,12 @@ const rowFields = {
   createdAt: z.string(),
 };
 
-/** A moderator's notice; never grouped, and not something a user can turn off. */
 const sanctionPayloadSchema = z.object({
   action: z.enum([
     "warn",
     "chat_mute",
     "trade_block",
     "banner_remove",
-    // a moderator revoked it early; `reason` is the sanction's own, never the revoke's
     "chat_mute_lifted",
     "trade_block_lifted",
   ]),
@@ -72,7 +68,6 @@ const sanctionPayloadSchema = z.object({
 });
 export type SanctionPayload = z.infer<typeof sanctionPayloadSchema>;
 
-/** A Cosmo session's end is near; data only, with no nickname or address. Always on and never grouped. */
 export const cosmoSessionExpiryPayloadSchema = z.object({ expiresAt: z.string() });
 export type CosmoSessionExpiryPayload = z.infer<typeof cosmoSessionExpiryPayloadSchema>;
 
@@ -97,7 +92,6 @@ const tradeNoteSchema = z.object({
   payload: tradePayloadSchema,
 });
 
-/** A trade's or conversation's notifications show as one row: the newest, with the rest under it. */
 const groupFields = <T extends z.ZodTypeAny>(note: T) => ({
   updates: z.number().int().positive().optional(),
   earlier: note.array().max(EARLIER_LIMIT).optional(),
@@ -139,7 +133,6 @@ export const listNotificationsInputSchema = z.object({
   cursor: notificationCursorSchema.optional(),
 });
 
-/** `kind` is still accepted from tabs built when Mark all read cleared only the open tab. */
 export const markAllReadInputSchema = z.object({
   kind: z.enum(NOTIFICATION_KINDS).optional(),
 });

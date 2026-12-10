@@ -30,21 +30,6 @@ import {
   tokenIdRange,
 } from "./serial-grids";
 
-/**
- * Claim the reserved blocks hiding in the gaps between a collection's batches:
- * when a gap's minted tokens are only separators and its unminted runs are
- * whole blocks give or take a few unminted separators, the whole blocks are
- * this collection's own unminted reservations and become batches.
- *
- * Checked on anchored collections: in 29 of 36 such gaps the v1 serials count
- * the block as the collection's own, and never as foreign. User-reported
- * Summer26 serials agree, including one 6,213-token gap. If a foreign token
- * mints inside a claimed block later, verifyBatchBoundaries rediscovers.
- *
- * `knownForeign` are tokens the Cosmo API attributes to another collection. A
- * token id can be assigned and never minted on chain, so the indexer misses it
- * and only this list keeps it out of a claimed block.
- */
 async function fillReservedGaps(
   batches: Batch[],
   presentTokenIds: number[],
@@ -79,10 +64,6 @@ async function fillReservedGaps(
 
 export type SerialRow = { id: string; serial: number; mintedAt: string };
 
-/**
- * Close the anchor gaps one place explains (`closeAnchorGaps`), reading the
- * minted tokens of the holes it may claim blocks in.
- */
 async function closeGaps(
   batches: Batch[],
   rows: SerialRow[],
@@ -109,11 +90,6 @@ async function closeGaps(
   return closeAnchorGaps(batches, presentTokenIds, gaps, minted);
 }
 
-/**
- * Apply the 100-token block rules to discovered batches, then close the gaps
- * the collection's anchors prove. Idempotent, so it can run on a mix of stored
- * and freshly discovered ranges.
- */
 async function refineBatches(
   season: string,
   batches: Batch[],
@@ -130,15 +106,6 @@ async function refineBatches(
   return closeGaps(blocks, rows, presentTokenIds, anchors, knownForeign);
 }
 
-/**
- * The collection's batches with its grid slot in place of everything inside
- * the grid: the drop grid's when its drop fits, else the member grid's when its
- * member run fits, else the batches unchanged. Runs after refineBatches on every
- * path that stores ranges, so a rediscovery never undoes a grid. `dropSpanOf`
- * lets a caller that checks many collections share drop fits. `fitted`: the
- * batches come from a run fit, or a drop fit that is start-pinned with its
- * whole roster minted, so the collection may carry a fit mark.
- */
 async function applyGrids(
   collectionId: string,
   batches: Batch[],
@@ -173,8 +140,6 @@ async function applyGrids(
     };
   }
 
-  // the collection's own drop was just fitted with its new batches, so only
-  // the other collections' drops come from `dropSpanOf`
   const ownUnfitted = new Set([`${c.season}|${c.collectionNo}|${c.artist}`]);
   const run = await fittedMemberRun(c, collectionId, override, (key) =>
     ownUnfitted.has(`${key.season}|${key.collectionNo}|${key.artist}`)
@@ -203,13 +168,6 @@ export type GridPlan = {
   rangesChange: boolean;
 };
 
-/**
- * Each member's ranges with its slot of a fitted drop or run merged in, and
- * the serial updates they give, anchors passed. `mintedBefore` leaves younger
- * mints to the populate job's own delay. `confirmed` (by slug) joins each
- * member's manual anchors through `withConfirmed`, and `anchors` holds the
- * result, merged against the member's new ranges.
- */
 export async function planGridWrites(
   members: DropMember[],
   start: number,
@@ -263,13 +221,6 @@ export async function planGridWrites(
   });
 }
 
-/**
- * Write a fitted drop's or run's planned ranges and serials, one transaction
- * per member, then mark `markIds`. A whole drop in one transaction would hold
- * thousands of objekt row locks the indexer's transfer writes wait on. Marks
- * go last, so a write that fails part way leaves the drop unmarked and
- * `settleOpenDrops` writes it again. Marks land even when nothing else changes.
- */
 export async function applyGridWrites(plans: GridPlan[], markIds: string[]) {
   for (const p of plans) {
     if (!p.rangesChange && p.updates.length === 0) continue;
@@ -289,11 +240,6 @@ export async function applyGridWrites(plans: GridPlan[], markIds: string[]) {
   }
 }
 
-/**
- * Mark or clear the one collection a range write stored. Only that collection
- * holds its grid slot now, so the rest of its drop or run waits for its own
- * write (or `settleOpenDrops`) before it is marked; an existing mark keeps its time.
- */
 async function writeFitMark(
   db: IndexerTransaction | typeof indexer,
   collectionId: string,
@@ -310,11 +256,6 @@ async function writeFitMark(
     );
 }
 
-/**
- * Discovered batches as a rewrite stores them: refined to whole blocks and to
- * the collection's anchors, then fitted to its grid. `rows` are every objekt
- * of the collection.
- */
 export async function fitRanges(
   collectionId: string,
   season: string,
@@ -327,10 +268,6 @@ export async function fitRanges(
   return applyGrids(collectionId, refined, opts.dropSpanOf);
 }
 
-/**
- * Store `next` in place of `stored`, with its fit marks. Unchanged ranges are
- * not rewritten, but their marks still are. True when the ranges changed.
- */
 export async function storeRanges(
   collectionId: string,
   stored: Batch[],
@@ -353,11 +290,6 @@ export async function storeRanges(
   return true;
 }
 
-/**
- * Recompute a collection's offline serials from its ranges, anchors passed,
- * write those that changed, and warn when serials already shown move.
- * Returns how many were written. `tx` writes inside the caller's transaction.
- */
 export async function rewriteSerials(
   rows: { id: string; serial: number; mintedAt: string }[],
   batches: Batch[],
@@ -380,10 +312,6 @@ const DB_BATCH_SIZE = 500;
 
 export type IndexerTransaction = Parameters<Parameters<typeof indexer.transaction>[0]>[0];
 
-/**
- * Write serial updates in chunks inside one transaction, using a CASE-per-id
- * expression so each chunk is a single UPDATE statement.
- */
 export async function writeSerialUpdates(
   updates: { id: string; newSerial: number }[],
   tx?: IndexerTransaction,

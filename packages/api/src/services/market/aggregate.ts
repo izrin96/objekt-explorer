@@ -24,7 +24,6 @@ export function usdPriceExpr(
     return sql`${price}`;
   }
 
-  // one jsonb lookup per row: a CASE over ~200 currencies cost seconds on the all-collections summary
   return sql`(${price} * coalesce((${JSON.stringify(table)}::jsonb ->> upper(${currency}))::float8, 1))`;
 }
 
@@ -39,7 +38,6 @@ function shownSaleList(l: SaleListCols) {
   return and(
     eq(l.listType, "sale"),
     eq(l.discoverable, true),
-    // a list naming a profile its owner no longer holds would sell under that profile's name
     sql`(${l.profileAddress} IS NULL OR EXISTS (
       SELECT 1 FROM user_address ua
       WHERE ua.address = ${l.profileAddress} AND ua.user_id = ${l.userId}
@@ -54,7 +52,6 @@ type EntryCols = {
   createdAt: AnyPgColumn;
 };
 
-/** Market's order of one seller's listings of a copy: priced by USD, then QYOP, then unpriced; newest first on a tie. */
 function listingRank(rates: Record<string, number>, e: EntryCols, currency: AnyPgColumn) {
   const tier = sql`CASE WHEN ${e.isQyop} THEN 1 WHEN ${e.price} IS NULL THEN 2 ELSE 0 END`;
   const usd = sql`coalesce(${usdPriceExpr(rates, currency, e.price)}, 0)`;
@@ -64,11 +61,6 @@ function listingRank(rates: Record<string, number>, e: EntryCols, currency: AnyP
 const dupEntry = alias(listEntries, "dup_entry");
 const dupList = alias(lists, "dup_list");
 
-/**
- * A seller who lists one copy in several sale lists shows once, at its cheapest listing,
- * so counts and prices are per copy. Different sellers of one copy all stay.
- * Hide-serial listings never merge: which one survived would tell which copy they are.
- */
 function cheapestOfCopy(rates: Record<string, number>): SQL {
   const mine = listingRank(rates, listEntries, lists.currency);
   const other = listingRank(rates, dupEntry, dupList.currency);

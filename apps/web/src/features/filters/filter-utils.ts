@@ -8,7 +8,6 @@ import { DEFAULT_COLOR_SENSITIVITY, DEFAULT_SORT, type FilterSearch } from "./se
 import { SORT_DEFAULT_DIR } from "./sort-options";
 
 function parseCollectionNo(value: string) {
-  // the last class is only a, z, A or Z, the two collection types, not a typo of [a-zA-Z]
   const expression = /^([a-zA-Z]*)(\d{3})([azAZ]?)$/;
   const match = value.match(expression);
   if (!match) return null;
@@ -41,11 +40,6 @@ function toSeasonKey(seasonCode: string, seasonNumber: number) {
   return String(seasonNumber).padStart(2, "0") + seasonCode;
 }
 
-/**
- * The grammar a term accepts: `#n` / `#n-m` is a serial or serial range,
- * `a201z-aa204z` a collection range with optional season codes on either end,
- * and anything else is matched against the objekt's tags.
- */
 function searchFilter(keyword: string, objekt: GridObjekt) {
   if (keyword.startsWith("#") && isObjektOwned(objekt)) {
     const [start, end] = keyword.split("-").map(parseSerial);
@@ -93,10 +87,6 @@ function getSortDate(obj: GridObjekt) {
       : new Date(obj.createdAt).getTime();
 }
 
-/**
- * The quick search as a predicate, or null when it is blank: comma-separated groups match
- * if any does, a group's space-separated terms all have to, and `!` negates a term.
- */
 export function searchMatcher(search: string | undefined) {
   const queries = (search ?? "")
     .toLowerCase()
@@ -118,8 +108,6 @@ export function searchMatcher(search: string | undefined) {
     );
 }
 
-// every objekt of a collection shares its background, so a grid parses a few hundred
-// colours, not one per row on every slider move; an unparsable one is stored as null
 const parsedColors = new Map<string, Lab | null>();
 
 function parsedColor(objekt: GridObjekt): Lab | null {
@@ -154,15 +142,12 @@ export function filterObjekts<T extends GridObjekt>(
   const seasonSet = filters.season ? new Set(filters.season) : null;
   const onOfflineSet = filters.on_offline ? new Set(filters.on_offline) : null;
   const editionSet = filters.edition ? new Set(filters.edition) : null;
-  // the website narrows `collection` on the server, which this surface has no
-  // request to narrow — the facet is inert unless it is applied here
   const collectionSet = filters.collection
     ? new Set(filters.collection.map((a) => a.toLowerCase()))
     : null;
 
   return objekts.filter((a) => {
     if (memberSet) {
-      // the same fallback as the tags, for a row stored without `members`
       const members = a.members.length > 0 ? a.members : [a.member];
       if (!members.some((m) => memberSet.has(m.toLowerCase()))) return false;
     }
@@ -178,7 +163,6 @@ export function filterObjekts<T extends GridObjekt>(
     if (onOfflineSet && !onOfflineSet.has(a.onOffline)) return false;
 
     if (filters.transferable && isObjektOwned(a) && !a.transferable) return false;
-    // a counted collection is Spin's, and nothing Spin holds is transferable
     if (filters.transferable && a.copies !== undefined) return false;
 
     if (editionSet && (!a.edition || !editionSet.has(a.edition))) {
@@ -203,7 +187,6 @@ export function filterObjekts<T extends GridObjekt>(
       if (filters.floor_max !== undefined && a.floorPrice > filters.floor_max) return false;
     }
 
-    // only market rows carry a listing time; elsewhere a stray `listed` filters nothing
     if (
       filters.listed !== undefined &&
       a.listedAt !== undefined &&
@@ -225,13 +208,8 @@ export function filterObjekts<T extends GridObjekt>(
   });
 }
 
-// one collator for every comparison: `localeCompare` builds one per call
 const collator = new Intl.Collator();
 
-/**
- * Each distinct value's place under `compare`, equal values sharing one: a grid holds few members,
- * seasons and numbers, so they are compared once each rather than on every comparison.
- */
 function ranks(values: Iterable<string>, compare: (a: string, b: string) => number) {
   const rank = new Map<string, number>();
   let previous: string | undefined;
@@ -244,10 +222,6 @@ function ranks(values: Iterable<string>, compare: (a: string, b: string) => numb
   return rank;
 }
 
-/**
- * One stable sort per mode: each comparator reads its keys most significant first, as a chain of
- * stable sorts would by sorting the least significant key first.
- */
 export function sortObjekts<T extends GridObjekt>(
   data: T[],
   filters: FilterSearch,
@@ -263,7 +237,6 @@ export function sortObjekts<T extends GridObjekt>(
 
   if (sort === "date" || sort === "rare") {
     if (sort === "rare" && !rarityMap) return [];
-    // a date parses once per objekt, not once per comparison
     const keyed = objekts.map((objekt) => ({
       objekt,
       date: getSortDate(objekt),
@@ -295,10 +268,8 @@ export function sortObjekts<T extends GridObjekt>(
     }));
     keyed.sort(
       sort === "member"
-        ? // only the member follows the direction; season and number always run ascending
-          (a, b) => dir * (a.member - b.member) || a.season - b.season || a.number - b.number
-        : // the member always runs in roster order, whichever way the rest runs
-          (a, b) =>
+        ? (a, b) => dir * (a.member - b.member) || a.season - b.season || a.number - b.number
+        : (a, b) =>
             (sort === "season" ? dir * (a.season - b.season) : 0) ||
             dir * (a.number - b.number) ||
             a.member - b.member,
@@ -347,7 +318,6 @@ export function sortObjekts<T extends GridObjekt>(
 
 type SupplyRow = Pick<GridObjekt, "slug" | "listingCount" | "floorPrice" | "listedAt">;
 
-/** ties keep one order whichever way the count runs, so flipping the arrow doesn't reshuffle them */
 export function compareSupply(dir: "asc" | "desc") {
   return (a: SupplyRow, b: SupplyRow): number => {
     const countA = a.listingCount ?? 0;

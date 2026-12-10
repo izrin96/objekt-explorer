@@ -10,7 +10,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 
-/** The confirm step before a block; the caller runs the block on confirm. */
 export function BlockDialog({
   open,
   onOpenChange,
@@ -29,7 +28,6 @@ export function BlockDialog({
           <AlertDialogTitle className="font-display">
             {m.mod_block_title({ name })}
           </AlertDialogTitle>
-          {/* no client read says whether an offer is open, so every block says it */}
           <AlertDialogDescription render={<div className="flex flex-col gap-2" />}>
             <p>{m.mod_block_description()}</p>
             <p>{m.mod_block_offers()}</p>

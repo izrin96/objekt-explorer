@@ -37,10 +37,6 @@ import { m } from "@/paraglide/messages";
 
 type Profile = Awaited<ReturnType<typeof client.profile.find>>;
 
-/**
- * Owns its data, so a caller only has to know the address. It opens from
- * `children` as its trigger, or from `open` when a menu item controls it.
- */
 export function EditCosmoDialog({
   address,
   showUnlinkNote = true,
@@ -49,7 +45,6 @@ export function EditCosmoDialog({
   onOpenChange,
 }: {
   address: string;
-  /** a link to the page you are already on is noise */
   showUnlinkNote?: boolean;
 } & (
   | { children: ReactElement; open?: never; onOpenChange?: never }
@@ -115,8 +110,6 @@ function EditForm({
   const queryClient = useQueryClient();
   const saveRef = useRef<AbortController | null>(null);
   const [percent, setPercent] = useState<number | null>(null);
-  // an untouched bio is not sent, so a stale copy can't overwrite one saved from another tab;
-  // the check reads what the form opened with, since a refetch replaces `profile`
   const [initialBio] = useState(profile.bio ?? "");
   const [bio, setBio] = useState(initialBio);
   const bioId = useId();
@@ -137,7 +130,6 @@ function EditForm({
         const file = await prepareBanner(picked.file, {
           cropper: cropperRef.current,
           signal,
-          // a whole percent, so a frame that moves nothing re-renders nothing
           onProgress: (progress) => setPercent(Math.floor(progress * 100)),
         }).finally(() => setPercent(null));
         signal.throwIfAborted();
@@ -178,7 +170,6 @@ function EditForm({
       ]);
     },
     onError: (error) => {
-      // the dialog closed or the pick changed mid-save
       if (error.name === "AbortError") return;
       const refused = refusalMessage(error);
       if (refused !== null) {
@@ -218,7 +209,6 @@ function EditForm({
             <span id={`${bioId}-hint`} className="text-muted-foreground text-xs text-pretty">
               {m.profile_edit_bio_hint()}
             </span>
-            {/* in the tree throughout, but silent until the bio nears the limit */}
             <p aria-live="polite" className="text-muted-foreground shrink-0 text-xs tabular-nums">
               {bio.length >= BIO_MAX_LENGTH - 30
                 ? m.chat_counter({

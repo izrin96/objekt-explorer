@@ -56,7 +56,6 @@ export function OfferBody({
   offer: OfferView;
   name: string;
   collections: Collections;
-  /** absent, no Counter: the partner has no Cosmo profile to address */
   onCounter?: (offer: OfferView) => void;
   onOpen: (objekt: ValidObjekt) => void;
 }) {
@@ -82,7 +81,6 @@ export function OfferBody({
     flushSync(() =>
       holdOfferAction(offer.id, action, {
         send: () => (action === "decline" ? decline(input) : actions.withdraw.mutate(input)),
-        // after the restored button has rendered; with the thread gone the ref is null and this does nothing
         onUndo: () => requestAnimationFrame(() => origin.current?.focus()),
       }),
     );

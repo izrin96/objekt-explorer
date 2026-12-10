@@ -14,7 +14,6 @@ export const Route = createFileRoute("/(container)/mod/reports")({
     if (!canOpenTab("reports", viewerRole)) throw notFound();
   },
   loader: async ({ context: { queryClient } }) => {
-    // a failed read leaves the queue to show its error and retry, not the page to fail
     await queryClient.query({ ...queueOptions(), staleTime: "static" }).catch(noop);
   },
   component: ConsoleLayout,
@@ -34,11 +33,6 @@ function ConsolePending() {
   return <ConsoleFrame accountOpen={false} queue={<ModQueueSkeleton />} />;
 }
 
-/**
- * The queue lives here, not in a child route, so picking an account swaps the panes beside it
- * and leaves the queue's scroll where it was. Below `xl` the queue and the open account are
- * two steps, and the heading stays for screen readers only while an account is open.
- */
 function ConsoleFrame({
   accountOpen,
   queue,

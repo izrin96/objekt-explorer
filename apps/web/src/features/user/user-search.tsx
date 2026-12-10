@@ -12,7 +12,6 @@ function UserAvatar({ image, label }: { image: string | undefined; label: string
   return <PersonAvatar name={label} image={image} className="size-6.5 flex-none" />;
 }
 
-/** avatar, nickname and short address in a 6.5 leading slot */
 export function UserRowBody({ user }: { user: CosmoPublicUser }) {
   return (
     <span className="flex min-w-0 items-center gap-2.5">
@@ -25,10 +24,8 @@ export function UserRowBody({ user }: { user: CosmoPublicUser }) {
   );
 }
 
-/** nicknames vary in length and addresses do not, so only the name bars differ */
 const NAME_WIDTHS = ["w-20", "w-14", "w-24", "w-16", "w-28"] as const;
 
-/** the result rows' silhouette, so the list does not jump when they land */
 function SearchingRows() {
   return (
     <div role="status" aria-live="polite" className="flex flex-col p-2 text-left">
@@ -44,7 +41,6 @@ function SearchingRows() {
   );
 }
 
-/** a typed query with no rows: still searching, the server refusing, or nothing found */
 export function UserSearchEmpty({
   searching,
   serverError,

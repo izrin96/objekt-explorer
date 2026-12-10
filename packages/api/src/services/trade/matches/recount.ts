@@ -22,8 +22,6 @@ import { matchableList, postPartnerSql, postRowColumns } from "../lists";
 import { type CandidateOptions, fetchTradeCandidates } from "./candidates";
 import { fetchAddresses, fetchHoldings } from "./holdings";
 
-// Kept clear of `services/redis` (and so of `env.ts`): the worker imports this module.
-
 /** `postOf` keys every one of the user's paired lists, whatever the sides narrow to. */
 export type Sides = ReturnType<typeof matchSides> & ReturnType<typeof viewerPostOf>;
 
@@ -42,7 +40,6 @@ export async function resolveTradeSides(
         id: lists.id,
         slug: lists.slug,
         listType: lists.listType,
-        // Compare with pairs a list with one partner (`pickedSides`)
         linkedListId: postPartnerSql("lists"),
         takesSwaps: lists.takesSwaps,
         matchHave: lists.matchHave,
@@ -95,7 +92,6 @@ export async function recountPartners(
               ),
             ),
           ),
-    // each list's flags once, with the union of its posts on Trade, else its own
     candidates.length === 0
       ? []
       : db

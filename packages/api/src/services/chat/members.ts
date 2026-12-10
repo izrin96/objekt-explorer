@@ -142,7 +142,6 @@ export async function appendMessage(
       userId === senderId ? { type: "send" } : { type: "incoming", first, listed };
     await writeMember(tx, conversationId, userId, nextMemberState(state, event, now));
   }
-  // read under the row lock, so it is the message this one follows
   return {
     ...inserted,
     body,

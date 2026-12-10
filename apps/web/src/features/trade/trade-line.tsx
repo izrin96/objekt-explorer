@@ -22,11 +22,6 @@ const HINT: Record<LineHint, () => string> = {
   follow: m.trade_line_follow_hint,
 };
 
-/**
- * A have, want or sale list's place on Trade in its edit form: the post holding it, or that it is
- * off Trade. Edit post opens the composer on the post; Post this list, on a list in no post that
- * can go on Trade, opens a new post following it (its pair partner too).
- */
 export function TradeLine({
   slug,
   onCompose,
@@ -34,7 +29,6 @@ export function TradeLine({
 }: {
   slug: string;
   onCompose: () => void;
-  /** the form holds unsaved changes, which leaving for the composer would lose */
   saveFirst?: boolean;
 }) {
   const id = useId();

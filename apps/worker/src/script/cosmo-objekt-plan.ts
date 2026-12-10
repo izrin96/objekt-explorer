@@ -3,19 +3,6 @@
  * job and the transferable step would do if every `COSMO_OBJEKT_WRITES` word were on. Run it
  * before turning a word on. It writes nothing.
  *
- * Serials: per collection, the serials `mergeAnchors` of the manual anchors and the confirmed
- * serials would move (count and range, from `shiftedSerials`), the conflicts and refusals; for an
- * online collection, the serials `onlineAnchors` would move against mint order; and the v1
- * serials Cosmo and the indexer disagree on (compared only, never written).
- *
- * Transferable: `judgeTransferable` with both directions on, over every row whatever its due
- * flags: outcomes, the writes by direction, non-transferable reason and class (and the
- * untransferable reads left as reports because Cosmo does not mark them gridded), what the breaker
- * would do with those writes, the distinct reasons, sample token ids, and the
- * `cosmo_transferable` records split by whether a newer
- * `transferability_update` exists (the ones `fix-transferability` would supersede, and the rest,
- * which it holds wherever the chain disagrees; this script makes no chain reads).
- *
  * It refuses to start unless the indexer connection is read-only, and reads the app database in
  * a read-only transaction.
  *
@@ -79,8 +66,6 @@ function heading(title: string) {
   console.log(`\n== ${title}`);
 }
 
-// Serials ---------------------------------------------------------------------------------------
-
 const SPREAD_BUCKETS = ["0", "1-10", "11-100", "101-1000", "over 1000"] as const;
 function spreadBucket(distance: number) {
   if (distance === 0) return "0";
@@ -92,8 +77,6 @@ function spreadBucket(distance: number) {
 
 async function serialPlan(app: Tx) {
   heading(`Confirmed serials${SLUG ? ` (${SLUG})` : ""}`);
-  // every slug with a judged read: an online one is planned with its reads judged afresh, so the
-  // plan shows the online moves before the one-off re-judge writes them
   const bySlug = await app
     .select({
       slug: cosmoObjekt.slug,
@@ -138,7 +121,6 @@ async function serialPlan(app: Tx) {
 
   let moved = 0;
   let quiet = 0;
-  // how far each confirmed serial sits from the serial the manual anchors alone give
   const spread = new Map<string, number>();
   for (const { slug, confirmed: confirmedCount } of bySlug) {
     if (onlineSlugs.has(slug)) {
@@ -185,8 +167,6 @@ async function serialPlan(app: Tx) {
     const manual = collection.anchors ?? [];
     const merge = mergeAnchors({ manual, confirmed, rows, batches: collection.batches });
 
-    // what only the confirmed serials change: the rewrite also writes whatever the manual
-    // anchors alone would, which is not this change's doing
     const without = new Map(
       computeOfflineSerials(rows, collection.batches, V1_CUTOFF_MS, manual).map(
         (c) => [c.id, c.serial] as const,
@@ -246,10 +226,6 @@ async function serialPlan(app: Tx) {
   await serialDifferences(app);
 }
 
-/**
- * One online collection: the serials its confirmed serials would move against mint order and its
- * manual anchors alone, as `processCollection` numbers it with `online-anchors` on.
- */
 async function onlinePlan(app: Tx, slug: string, collectionId: string) {
   const reads = await app
     .select({
@@ -261,7 +237,6 @@ async function onlinePlan(app: Tx, slug: string, collectionId: string) {
     })
     .from(cosmoObjekt)
     .where(eq(cosmoObjekt.slug, slug));
-  // most online collections hold only v1 reads or reads that match; skip loading those whole
   const readTokens = await indexer
     .select({ id: objekts.id, serial: objekts.serial, mintedAt: objekts.mintedAt })
     .from(objekts)
@@ -311,7 +286,6 @@ async function onlinePlan(app: Tx, slug: string, collectionId: string) {
   const manual = collection?.manual ?? [];
   const merge = onlineAnchors(confirmed, sorted, headSkip, manual);
 
-  // only what the confirmed serials change: mint order and manual anchors may also move serials
   const without = new Map(sorted.map((o) => [o.id, o.serial] as const));
   const manualOnly = onlineAnchors([], sorted, headSkip, manual).anchors;
   for (const u of computeOnlineSerials(sorted, V1_CUTOFF_MS, headSkip, manualOnly).updates) {
@@ -350,7 +324,6 @@ async function onlinePlan(app: Tx, slug: string, collectionId: string) {
   return { moved: updates.length, quiet: false };
 }
 
-/** V1 serials, and reads not yet eligible, that Cosmo and the indexer disagree on. Compared only. */
 async function serialDifferences(app: Tx) {
   heading("Cosmo serials of tokens the serial job never anchors on (compared only)");
   type Tally = { checked: number; differ: number; samples: string[] };
@@ -413,8 +386,6 @@ async function serialDifferences(app: Tx) {
   const differ = [...tallies.values()].reduce((n, t) => n + t.differ, 0);
   console.log(`${differ} of ${checked} compared serial(s) differ${any ? "" : " (none to list)"}`);
 }
-
-// Transferable ----------------------------------------------------------------------------------
 
 type JudgeRow = {
   id: string;
@@ -498,7 +469,6 @@ async function transferablePlan(app: Tx) {
           const sample = samples[direction]!;
           if (sample.length < SAMPLE) sample.push(read.tokenId);
         } else if (outcome === "report_untransferable") {
-          // with both directions on, only a read not used in a grid leaves an untransferable read a report
           const key = `${read.reason ?? "no reason"} | ${found?.class ?? "?"}`;
           untrusted.set(key, (untrusted.get(key) ?? 0) + 1);
         }

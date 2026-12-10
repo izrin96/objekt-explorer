@@ -35,7 +35,6 @@ type FilterSheetProps = {
   values: FacetValues;
   onChange: (patch: FacetPatch) => void;
   extras?: readonly ExtraFacet[];
-  /** the long-tail fields, plus toolbar controls this surface hides below `md` */
   children?: ReactNode;
   extraCount?: number;
   onReset?: () => void;
@@ -78,7 +77,6 @@ export function FilterSheet({
   const declaredKeys = useMemo(() => [...FACET_KEYS, ...extras.map((e) => e.key)], [extras]);
   useDeclaredFacets("stacked", declaredKeys);
 
-  // the badge counts only what the toolbar hides below `md`
   const count =
     FACET_KEYS.reduce(
       (sum, key) => sum + (!QUICK_FACET_KEYS.includes(key) && values[key].length > 0 ? 1 : 0),

@@ -52,10 +52,6 @@ import { resolveTradePerson } from "../services/trade/person";
 import { deletePost, savePost, setOpenToOffers, takeDownPost } from "../services/trade/post";
 import { startSide } from "../services/trade/side";
 
-/**
- * A feed page is public and runs several heavy reads, so each viewer gets a budget: by account
- * when signed in, else by IP, more generous since a shared address carries many visitors.
- */
 async function limitFeed(userId: string | undefined, headers: Headers | undefined) {
   const limited = userId
     ? await userRateLimited("trade-feed", userId, 60, 60)
@@ -82,7 +78,6 @@ function jsonCursorParam(operation: OperationObject): OperationObject {
   };
 }
 
-// a sale list's save moves the market version, which every viewer's trade caches read
 const limitPostWrites = (userId: string) => refuseOverUserLimit("trade-post", userId, 60, 3600);
 
 export const tradeRouter = {
@@ -155,7 +150,6 @@ export const tradeRouter = {
   unshownEntries: authed
     .input(unshownEntriesInputSchema)
     .handler(async ({ input: { slug }, context: { session } }) => {
-      // its own budget: every list write in the composer refetches it, and it must not spend the feed's
       if (await userRateLimited("trade-unshown", session.user.id, 60, 60))
         refuse("TOO_MANY_REQUESTS", "user_rate_limit", "Too many requests, try again shortly");
       return fetchUnshownEntries(session.user.id, slug);

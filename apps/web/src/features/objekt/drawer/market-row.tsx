@@ -23,11 +23,9 @@ import { listingPrice, sellerOf } from "./market-listing";
 
 export type RowActions = {
   message: () => void;
-  /** null for a listing with no profile, which has no offer page */
   offer: (() => void) | null;
 };
 
-/** The app's one timestamp; a phone-width drawer keeps the day and leaves the time to `title`. */
 function ListingTime({ date }: { date: Date }) {
   const full = formatTimestamp(date);
   const [day, ...time] = full.split(" ");
@@ -39,7 +37,6 @@ function ListingTime({ date }: { date: Date }) {
   );
 }
 
-/** The row's actions sit in one menu, so the table fits the drawer at phone width. */
 export function MarketRow({
   item,
   currency,
@@ -49,13 +46,10 @@ export function MarketRow({
   closed,
 }: {
   item: MarketListing;
-  /** the viewer's code; the conversion is only worth showing when the seller's differs */
   currency: string;
   formatUsd: (usd: number) => string;
   onOpenSerial: (serial: number) => void;
-  /** null unless the seller can be messaged and the listing isn't the viewer's own */
   actions: RowActions | null;
-  /** the seller can't be messaged; the note wraps, as the cell is a word wide on a phone */
   closed: boolean;
 }) {
   const { address, nickname, name: sellerName } = sellerOf(item);
@@ -66,7 +60,6 @@ export function MarketRow({
       <td className="px-3 py-1.5 text-right whitespace-nowrap">
         <div className="flex items-center justify-end gap-1">
           {item.note && <ObjektNote note={item.note} />}
-          {/* a listing is set in the seller's currency, not the viewer's */}
           <span className={cn("tabular-nums", priced ? "font-medium" : "text-muted-foreground")}>
             {label}
           </span>
@@ -95,7 +88,6 @@ export function MarketRow({
         {address === null ? (
           <span className="text-muted-foreground font-mono">—</span>
         ) : (
-          // a seller with no Cosmo nickname still has a profile, addressed by wallet
           <ProfileCell
             address={address}
             nickname={nickname}

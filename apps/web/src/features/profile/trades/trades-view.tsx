@@ -55,7 +55,6 @@ const TYPE_LABEL: Record<TransferType, () => string> = {
   spin: m.trades_filter_type_spin,
 };
 
-/** the two counterparties that are Cosmo itself rather than another collector */
 function Counterparty({ row, isReceiver }: { row: TransferItem; isReceiver: boolean }) {
   if (isReceiver && row.transfer.from === Addresses.NULL) {
     return <span className="text-muted-foreground min-w-0 truncate">{m.trades_cosmo()}</span>;
@@ -65,8 +64,6 @@ function Counterparty({ row, isReceiver }: { row: TransferItem; isReceiver: bool
   }
 
   const address = isReceiver ? row.transfer.from : row.transfer.to;
-  // a hidden Cosmo ID reaches the client as an absent nickname, and the address
-  // is the only handle left to link by
   const nickname = isReceiver ? row.nickname.from : row.nickname.to;
 
   return (
@@ -81,8 +78,6 @@ function Counterparty({ row, isReceiver }: { row: TransferItem; isReceiver: bool
   );
 }
 
-/** The row carries a counterparty link, so the objekt cell is the control that
- *  opens the drawer rather than the row itself. */
 function TradeRow({
   row,
   address,
@@ -156,7 +151,6 @@ export function TradesView() {
     }),
   );
 
-  // a fresh array each render would re-run the facet parity effect forever
   const extras = useMemo<ExtraFacet[]>(
     () => [{ key: "type", active: type !== "all", quick: true, Control: TradesTypeFilter }],
     [type],
@@ -218,7 +212,6 @@ export function TradesView() {
                 })}
           </p>
 
-          {/* the table's own container scrolls below its minimum width */}
           <div data-scroll-x className="bg-card overflow-hidden rounded-lg border">
             <Table className="min-w-168 table-fixed">
               <TableHeader>

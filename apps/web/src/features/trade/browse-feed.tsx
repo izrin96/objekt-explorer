@@ -18,7 +18,6 @@ export type FeedRow =
   | { heading: "mutual" | "oneWay"; person?: undefined }
   | { person: PersonData; heading?: undefined };
 
-/** rows the server draws, and the skeleton's count */
 const SSR_ROWS = 4;
 
 export function BrowseFeed({
@@ -63,10 +62,8 @@ export function BrowseFeed({
       aria-busy={isPlaceholderData}
       className={cn(isPlaceholderData && "opacity-60")}
     >
-      {/* the server draws the first posts, so a full load is not blank until hydration.
-              virtua then keeps drawing only `ssrCount` rows until the first scroll, so the list
-              remounts without it once hydrated: otherwise For you's headings take two of the
-              four rows and the feed looks like it ends after two posts */}
+      {/* virtua keeps drawing only `ssrCount` rows until the first scroll, so the list remounts
+          without it once hydrated */}
       <SideCompareContext value={sideCompare}>
         <WindowVirtualizer
           key={hydrated ? "live" : "ssr"}

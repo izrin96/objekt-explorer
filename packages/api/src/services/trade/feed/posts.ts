@@ -34,13 +34,8 @@ import {
 import { type FeedRow } from "./query";
 import { fetchViewer, hasTradeList } from "./viewer";
 
-/** a new collection reaches a filtered feed within this */
 const FILTER_SLUGS_TTL_SECONDS = 300;
 
-/**
- * The shared collection filters as slugs, resolved in the indexer; null when none is set. An
- * artist filter naming every artist leaves no collection out, so it is not one.
- */
 async function resolveFilterSlugs(filters: BrowseFilters): Promise<string[] | null> {
   const coversEveryArtist = validArtists.every((artist) => filters.artist.includes(artist));
   const facets: CollectionFilters = {
@@ -53,7 +48,6 @@ async function resolveFilterSlugs(filters: BrowseFilters): Promise<string[] | nu
   };
   const predicates = getCollectionFilters(facets);
   if (predicates.length === 0) return null;
-  // every page of a filtered feed asks again, and an artist alone can mean thousands of slugs
   const sorted = Object.values(facets).map((values) =>
     values.toSorted((a, b) => a.localeCompare(b)),
   );
@@ -134,10 +128,7 @@ export async function loadPosts(ctx: LoadContext, rows: FeedRow[], need: number)
       return list ? [list] : [];
     });
 
-  // stage 2 fills only the rows the page still needs; the over-fetched rest is read only
-  // when ownership empties posts and the page comes up short
   const posts = [];
-  // each owner's lists with the matches of the posts shown, to head the person
   const identityLists = new Map<string, { profileAddress: string | null; matches: number }[]>();
   let last: FeedRow | undefined;
   let examined = 0;
@@ -170,7 +161,6 @@ export async function loadPosts(ctx: LoadContext, rows: FeedRow[], need: number)
         filter,
       );
       if (!assembled) continue;
-      // SQL can't see that an owner sold the only matching objekt
       if (match && !matchesViewer(assembled.match)) continue;
 
       const matches = assembled.match ? assembled.match.youHave + assembled.match.youWant : 0;
@@ -209,7 +199,6 @@ export async function loadPosts(ctx: LoadContext, rows: FeedRow[], need: number)
           rules: side.rules.flatMap((tile) => {
             const rule = ruleDefs.get(tile.ruleId);
             if (!rule) return [];
-            // signed out, there is no one to count for
             return [
               {
                 ...tile,
@@ -222,7 +211,6 @@ export async function loadPosts(ctx: LoadContext, rows: FeedRow[], need: number)
           near: side.near,
         })),
         match: assembled.match,
-        // the viewer's own rules, by the slugs they matched; For you names them under the strips
         ruleMatches: (assembled.ruleMatches ?? []).flatMap((found) => {
           const rule = ruleDefs.get(found.ruleId);
           return rule ? [{ ...found, rule }] : [];
@@ -255,8 +243,6 @@ export async function resolveFeed(viewerId: string | null, input: BrowseFilters)
   ]);
   if (slugs?.length === 0) return null;
 
-  // the control shows on the same test, so a stale `match` from a viewer with no list on
-  // Trade lists every post; a list that matches nothing yet empties the feed
   let match: FeedMatch | null = null;
   if (takesPart && viewer !== null && viewerId !== null) {
     const sides = await resolveCompareSides(viewerId, input.list, mode === "mutual");

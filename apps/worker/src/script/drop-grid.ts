@@ -1,17 +1,4 @@
 /**
- * Review the drop grid and the member grid (lib/drop-grid.ts) on every "A"
- * drop and member run of a block season, or of one season, or of one drop,
- * and apply them.
- *
- * Per drop it prints the verdict (fitted, ambiguous, unfitted), the slot size,
- * how many known serials (v1 serials and manual anchors inside the drop) the
- * stored ranges and the grid each reproduce with every anchor hidden, and the
- * serials the grid would change. Ambiguous and unfitted drops never change.
- * Member runs follow with the same report and two more verdicts: unpinned (the
- * token before the run is not a minted Z-collection token) and held (a
- * collection of the run sits in a fitted drop). Runs with more than 10 foreign
- * tokens inside are marked for a closer look.
- *
  * Dry run by default. APPLY=1 stores the fitted drops' ranges and rewrites
  * their serials, one transaction per member, then does the same for the
  * fitted runs. It also sets `grid_fitted_at` on every
@@ -22,7 +9,6 @@
  *
  * Confirmed serials (cosmo_objekt) join the manual anchors only when this
  * process's COSMO_OBJEKT_WRITES holds `anchors`: run it with the worker's value.
- * They count as known serials beside the v1 serials and manual anchors.
  *
  *   bun run --env-file=../../.env src/script/drop-grid.ts
  *   bun run --env-file=../../.env src/script/drop-grid.ts Cream02
@@ -97,7 +83,6 @@ console.log(
   `[drop-grid] ${APPLY ? "APPLY" : "DRY RUN"}: ${drops.length} drop(s), ${memberKeys.length} member(s)`,
 );
 
-// serials chained from the ranges alone, every anchor hidden
 const chained = (rows: Row[], batches: Batch[]) =>
   new Map(computeOfflineSerials(rows, batches, 0, []).map((c) => [c.id, c.serial]));
 
@@ -116,10 +101,6 @@ const totals = {
 const unchecked: string[] = [];
 const unmarkedDrops: string[] = [];
 
-/**
- * Report one fitted drop or run and, under APPLY, write it and mark
- * `markIds`; `unmarked` says why a drop marks none.
- */
 async function review(
   name: string,
   members: DropMember[],
@@ -212,7 +193,6 @@ for (const key of drops) {
 }
 
 for (const key of memberKeys) {
-  // APPLY writes runs as it goes, which can change a drop a later run checks
   for (const run of await loadMemberRuns(key, undefined, APPLY ? undefined : dropSpanOf)) {
     const nos = await collectionNos(run.members.map((m) => m.id));
     if (collectionNo !== undefined && !nos.includes(collectionNo)) continue;

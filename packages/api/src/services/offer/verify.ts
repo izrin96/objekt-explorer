@@ -129,7 +129,6 @@ export async function matchOpenLegs(legs: LegRow[], seenUntil: string | null) {
         ),
     ),
   ]);
-  // a specific leg's own token is in both reads
   const candidates: MatchTransfer[] = [
     ...new Map([...specific, ...copies].map((t) => [t.id, t])).values(),
   ];
@@ -214,7 +213,6 @@ export async function finishSettle(
   };
 }
 
-/** Another leg already verified with this transfer. */
 const transferTaken = (error: unknown) =>
   findPgError(error, (e) => e.code === "23505" && e.constraint === "trade_leg_transfer_uniq") !==
   null;

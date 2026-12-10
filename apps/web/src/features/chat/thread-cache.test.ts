@@ -242,7 +242,6 @@ describe("markUnsent", () => {
   });
 
   test("a reply that arrives after its message's unsend was heard shows it unsent", () => {
-    // the server built the reply before the unsend; the heard unsends are applied on append
     const heard = new Set([1]);
     const data = markUnsent(thread([1, 2]), heard);
     const next = markUnsent(

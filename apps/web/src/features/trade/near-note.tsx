@@ -23,10 +23,6 @@ const WHY: Record<NearFix, Why> = {
   "open-want-buying": m.trade_near_why_buy,
 };
 
-/**
- * The objekt drawer's line for a near match: why it isn't counted, and the one fix on the viewer's
- * side. A fix closes the drawer first, so its dialog isn't stacked on it.
- */
 export function NearNote({
   objekt,
   near,
@@ -42,7 +38,6 @@ export function NearNote({
   const planLists = usePlanLists();
   const openAddToList = useOpenAddToList();
   const mine = lists.find((list) => near.myListIds.includes(list.id));
-  // the viewer's lists are still loading; the line can't name theirs yet
   if (!mine) return null;
   const fix = nearFixOf(near.verb, near.role);
   const why = WHY[fix]({ person: near.person ?? "", theirs: near.theirList, mine: mine.name });
@@ -52,7 +47,6 @@ export function NearNote({
       : fix === "open-want-buying"
         ? m.trade_near_fix_open_buying({ list: mine.name })
         : m.trade_near_fix_open_swaps({ list: mine.name });
-  // a list in no post is fixed on its own page, whose form sets its Open to
   const inPost = fix !== "sale-list" && startForList(planLists, mine.slug).replaces !== null;
   const toListPage = fix !== "sale-list" && !inPost;
   const runFix = () => {
@@ -61,7 +55,6 @@ export function NearNote({
     else onCompose(nearFixStart(startForList(planLists, mine.slug), fix));
   };
   const { makeOffer } = near;
-  // the profiles the viewer's copy is bound to, unknown once one of its lists is unbound
   const holders = () => {
     const holding = lists.filter((list) => near.myListIds.includes(list.id));
     const bound = holding.flatMap((list) =>

@@ -99,20 +99,14 @@ export const lists = pgTable(
     description: text("description"),
     currency: varchar("currency", { length: 10 }),
     discoverable: boolean("discoverable").notNull().default(false),
-    /** a want list's matches include sale lists; off, it matches have lists only */
     matchSale: boolean("match_sale").notNull().default(true),
-    /** a want list's matches include have lists; off with matchSale on, it is Buying only */
     matchHave: boolean("match_have").notNull().default(true),
-    /** a sale list that also takes swaps (Sell or swap): it matches want lists open to swaps as a have list does */
     takesSwaps: boolean("takes_swaps").notNull().default(false),
     updatedAt: timestamp("updated_at", { mode: "string", withTimezone: true })
       .notNull()
       .defaultNow(),
-    /** a have or want list's trade ratio, which entries and rules without one follow; null is 1:1, never matched */
     ratio: smallint("ratio"),
-    /** a want list drops a hand-added entry when a trade leg delivers its collection to the owner */
     removeOnReceive: boolean("remove_on_receive").notNull().default(false),
-    /** a list that only backs a Trade post's side: made by the composer, never shown where lists are managed */
     postOnly: boolean("post_only").notNull().default(false),
   },
   (t) => [
@@ -147,21 +141,15 @@ export const listRule = pgTable(
       .references(() => lists.id, {
         onDelete: "cascade",
       }),
-    /** `collection`: any member of one collection; `set`: a class, season and editions */
     kind: text("kind").notNull().$type<"collection" | "set">(),
     artist: text("artist").notNull(),
-    /** null is any season, for a `set` rule */
     season: text("season"),
     collectionNo: text("collection_no"),
     class: text("class"),
-    /** empty is any edition */
     editions: integer("editions").array().notNull().default([]),
-    /** empty is any member */
     members: text("members").array().notNull().default([]),
-    /** shown beside the rule, never matched */
     prio: text("prio").array().notNull().default([]),
     skipOwned: boolean("skip_owned").notNull().default(true),
-    /** shown beside the rule, never matched; kept out of the definition so expansion cannot read it */
     ratio: smallint("ratio"),
     createdAt: timestamp("created_at", { mode: "string", withTimezone: true })
       .notNull()
@@ -188,14 +176,12 @@ export const listEntries = pgTable(
       }),
     collectionSlug: varchar("collection_slug", { length: 255 }),
     objektId: varchar("objekt_id", { length: 255 }),
-    /** set on the entries a want-list rule keeps; they follow the rule, not the owner's hand */
     ruleId: integer("rule_id").references(() => listRule.id, {
       onDelete: "cascade",
     }),
     price: real("price"),
     isQyop: boolean("is_qyop").notNull().default(false),
     note: varchar("note", { length: 255 }),
-    /** null follows the list; a rule's entries leave it null and follow the rule */
     ratio: smallint("ratio"),
     createdAt: timestamp("created_at", { mode: "string", withTimezone: true })
       .notNull()
@@ -234,10 +220,6 @@ export const hiddenTradePartner = pgTable(
   ],
 );
 
-/**
- * A Trade post the viewer hid. It names the post's `trade_post` row and hides that row's posts
- * (`hiddenRowsSql`); `writePosts` moves it when a write ends or re-leads the row.
- */
 export const hiddenTradePost = pgTable(
   "hidden_trade_post",
   {
@@ -257,18 +239,9 @@ export const hiddenTradePost = pgTable(
   ],
 );
 
-/**
- * A Trade post: its lead list (a have or sale list, or a Buy post's want list) and at most one
- * want list. The only place a post's pairing is stored: `writePosts`
- * (`packages/api/src/services/list/shared.ts`) writes it. No unique index on either list: one
- * list may sit in more than one post later. It also holds each side's Trade state and bump, and
- * the post's Open to and its Want item "Open to other offers", which each write sets per row from its own side intents. Bumps live here
- * only; `lists.discoverable` follows from the rows (`packages/api/docs/trade.md`, Trade posts).
- */
 export const tradePost = pgTable(
   "trade_post",
   {
-    // far above any list id, so a list id is never mistaken for a post id
     id: integer("id").primaryKey().generatedAlwaysAsIdentity({ startWith: 1_000_000 }),
     userId: text("user_id")
       .notNull()
@@ -284,17 +257,11 @@ export const tradePost = pgTable(
     wantOnTrade: boolean("want_on_trade").notNull().default(false),
     leadBumpedAt: timestamp("lead_bumped_at", { mode: "string", withTimezone: true }),
     wantBumpedAt: timestamp("want_bumped_at", { mode: "string", withTimezone: true }),
-    /** the post's want side (its want list, or a want lead) swaps */
     matchHave: boolean("match_have").notNull().default(true),
-    /** the post's want side (its want list, or a want lead) buys */
     matchSale: boolean("match_sale").notNull().default(true),
-    /** the post's sale lead also takes swaps; false for any other lead */
     takesSwaps: boolean("takes_swaps").notNull().default(false),
-    /** the Want item "Open to other offers"; false holds gives to the post's want side */
     openToOffers: boolean("open_to_offers").notNull().default(true),
-    /** the owner's running post number, shown as `#P-001`; trigger `trade_post_number_fill` sets it on every insert, so the default is never stored */
     number: integer("number").notNull().default(0),
-    /** the owner's name for the post; null is none */
     name: text("name"),
   },
   (t) => [
@@ -313,7 +280,6 @@ export const tradePost = pgTable(
   ],
 );
 
-/** Each owner's last `trade_post.number`, so a deleted post's number never returns. No key to `user`: a user row is scrubbed, never deleted. */
 export const tradePostNumber = pgTable("trade_post_number", {
   userId: text("user_id").primaryKey(),
   last: integer("last").notNull(),
@@ -354,7 +320,6 @@ export const notificationPref = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     type: text("type").$type<"want_match" | "have_wanted" | "offer" | "trade">().notNull(),
     enabled: boolean("enabled").notNull(),
-    /** list alerts only: Any or Can swap; null reads as Can swap */
     match: text("match").$type<"any" | "mutual">(),
   },
   (t) => [
@@ -393,12 +358,10 @@ export const conversation = pgTable(
     userHigh: text("user_high")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    // no foreign key: the pair's cascade already removes the row
     createdBy: text("created_by").notNull(),
     createdAt: timestamp("created_at", { mode: "string", withTimezone: true })
       .notNull()
       .defaultNow(),
-    // null until the first message or offer, which is the conversation's start
     startedBy: text("started_by"),
     startedAt: timestamp("started_at", { mode: "string", withTimezone: true }),
     lastMessageId: bigint("last_message_id", { mode: "number" }),
@@ -442,7 +405,6 @@ export const message = pgTable(
     conversationId: integer("conversation_id")
       .notNull()
       .references(() => conversation.id, { onDelete: "cascade" }),
-    // no foreign key: a sender is a member, and the conversation's cascade removes the row
     senderId: text("sender_id").notNull(),
     body: text("body"),
     card: jsonb("card"),
@@ -451,11 +413,8 @@ export const message = pgTable(
     createdAt: timestamp("created_at", { mode: "string", withTimezone: true })
       .notNull()
       .defaultNow(),
-    // the content stays, so a report can still show what was unsent
     unsentAt: timestamp("unsent_at", { mode: "string", withTimezone: true }),
     clientId: uuid("client_id"),
-    // no foreign key: the send checks the target is in the same conversation, and a missing
-    // target reads as unavailable
     replyToId: bigint("reply_to_id", { mode: "number" }),
   },
   (t) => [
@@ -511,18 +470,7 @@ export const offer = pgTable(
       .notNull()
       .default(sql`now() + interval '7 days'`),
     respondedAt: timestamp("responded_at", { mode: "string", withTimezone: true }),
-    /**
-     * the list that led the recipient's post the offer was sent on: the sender's choice, else the
-     * one every ask came from; null for a partner with no posts, a counter asking only for kept
-     * objekts, or a client that named no post. "Offer on" falls back to it once `post_id`'s row is
-     * gone (`packages/api/docs/offers.md`)
-     */
     postListId: integer("post_list_id").references(() => lists.id, { onDelete: "set null" }),
-    /**
-     * the `trade_post` row the offer is on: the post the sender named while `post_list_id` leads
-     * it, else the lowest row that list led when the offer was sent; NULL with it. "Offer on"
-     * reads this post's lead as it is now
-     */
     postId: integer("post_id").references(() => tradePost.id, { onDelete: "set null" }),
   },
   (t) => [
@@ -571,7 +519,6 @@ export const offerItem = pgTable(
     collectionSlug: varchar("collection_slug", { length: 255 }).notNull(),
     objektId: varchar("objekt_id", { length: 255 }),
     listId: integer("list_id").references(() => lists.id, { onDelete: "set null" }),
-    /** when the giver sent it to the other party before any accept, as the worker saw it */
     sentAt: timestamp("sent_at", { mode: "string", withTimezone: true }),
   },
   (t) => [
@@ -609,7 +556,6 @@ export const trade = pgTable(
       .defaultNow(),
     endedAt: timestamp("ended_at", { mode: "string", withTimezone: true }),
     cancelledBy: text("cancelled_by").references(() => user.id, { onDelete: "cascade" }),
-    // `expired` also ends a failed trade
     cancelReason: text("cancel_reason").$type<
       "party" | "token_moved" | "expired" | "not_transferable" | "agreed"
     >(),
@@ -640,22 +586,17 @@ export const tradeLeg = pgTable(
     toUserId: text("to_user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    // lowercase, as linked at accept, so a later unlink cannot strand or misattribute a leg
     fromAddresses: text("from_addresses").array().notNull(),
     toAddresses: text("to_addresses").array().notNull(),
     collectionSlug: varchar("collection_slug", { length: 255 }).notNull(),
     objektId: varchar("objekt_id", { length: 255 }),
     open: boolean("open").notNull().default(true),
     verifiedAt: timestamp("verified_at", { mode: "string", withTimezone: true }),
-    // set while the indexer reads the objekt as non-transferable, after something was sent
     untransferableAt: timestamp("untransferable_at", { mode: "string", withTimezone: true }),
-    // when the objekt left the giver for a third wallet, while it stays away (the transfer's time)
     awayAt: timestamp("away_at", { mode: "string", withTimezone: true }),
-    // the receiver closed it by hand; `verified_at` is set too, with no transfer behind it
     confirmedAt: timestamp("confirmed_at", { mode: "string", withTimezone: true }),
     txHash: text("tx_hash"),
     verifiedObjektId: varchar("verified_objekt_id", { length: 255 }),
-    // the indexer's transfer row, kept for debugging; a re-index gives it a new id, so nothing reads it
     transferId: uuid("transfer_id"),
   },
   (t) => [
@@ -664,11 +605,9 @@ export const tradeLeg = pgTable(
       .on(t.tradeId)
       .where(sql`open`),
     uniqueIndex("trade_leg_transfer_id_uniq").on(t.transferId),
-    // one transfer verifies at most one leg anywhere; hash and token survive a re-index
     uniqueIndex("trade_leg_transfer_uniq")
       .on(t.txHash, t.verifiedObjektId)
       .where(sql`tx_hash IS NOT NULL`),
-    // an objekt sits in at most one open trade; accept relies on this to settle races
     uniqueIndex("trade_leg_reserved")
       .on(t.objektId)
       .where(sql`open AND objekt_id IS NOT NULL`),
@@ -677,7 +616,6 @@ export const tradeLeg = pgTable(
   ],
 );
 
-/** Another copy of a specific leg's collection the giver sent the receiver, for the receiver to accept or decline. */
 export const tradeSubstitute = pgTable(
   "trade_substitute",
   {
@@ -686,7 +624,6 @@ export const tradeSubstitute = pgTable(
       .notNull()
       .references(() => tradeLeg.id, { onDelete: "cascade" }),
     txHash: text("tx_hash").notNull(),
-    // the transfer's token_id
     objektId: varchar("objekt_id", { length: 255 }).notNull(),
     transferredAt: timestamp("transferred_at", { mode: "string", withTimezone: true }).notNull(),
     status: text("status")
@@ -694,7 +631,6 @@ export const tradeSubstitute = pgTable(
       .notNull()
       .default("pending"),
     decidedAt: timestamp("decided_at", { mode: "string", withTimezone: true }),
-    // when a pending copy counts as accepted; null until the worker first sees the copy
     acceptBy: timestamp("accept_by", { mode: "string", withTimezone: true }),
     remindedAt: timestamp("reminded_at", { mode: "string", withTimezone: true }),
     autoAccepted: boolean("auto_accepted").notNull().default(false),
@@ -703,16 +639,11 @@ export const tradeSubstitute = pgTable(
       .defaultNow(),
   },
   (t) => [
-    // not unique without the leg: one copy may wait against legs of two trades
     uniqueIndex("trade_substitute_transfer_uniq").on(t.tradeLegId, t.txHash, t.objektId),
     check("trade_substitute_status", sql`${t.status} IN ('pending', 'accepted', 'declined')`),
   ],
 );
 
-/**
- * A party's request to end an in-progress trade by agreement. A pending row counts only while its
- * trade is `in_progress`: a trade that ends another way leaves it pending, and reads gate on that.
- */
 export const tradeCancelRequest = pgTable(
   "trade_cancel_request",
   {
@@ -813,7 +744,6 @@ export const report = pgTable(
     targetUserId: text("target_user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    // the excerpt is the evidence, so the report outlives the conversation
     conversationId: integer("conversation_id").references(() => conversation.id, {
       onDelete: "set null",
     }),
@@ -829,7 +759,6 @@ export const report = pgTable(
     resolvedBy: text("resolved_by").references(() => user.id, { onDelete: "set null" }),
     resolvedAt: timestamp("resolved_at", { mode: "string", withTimezone: true }),
     tradeId: integer("trade_id").references((): AnyPgColumn => trade.id, { onDelete: "set null" }),
-    // a snapshot plus the list id, with no foreign key: it outlives the list and the account
     post: jsonb("post"),
   },
   (t) => [
@@ -853,7 +782,6 @@ export const addressLinkEvent = pgTable(
   {
     id: bigserial("id", { mode: "number" }).primaryKey(),
     address: citext("address", { length: 42 }).notNull(),
-    // no foreign keys on userId and actorId: an event outlives its account
     userId: text("user_id").notNull(),
     event: text("event").$type<"linked" | "unlinked">().notNull(),
     reason: text("reason")
@@ -886,7 +814,6 @@ export const messageFlag = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    // no foreign key: a flag outlives its message, and is never joined to it
     messageId: bigint("message_id", { mode: "number" }).notNull(),
     category: text("category").$type<"send_first" | "outside_payment">().notNull(),
     createdAt: timestamp("created_at", { mode: "string", withTimezone: true })
@@ -1009,8 +936,6 @@ export const collectionPriceHistory = pgTable(
   ],
 );
 
-// A user's connected Cosmo sign-in. The sealed cookie carries its owner in its AAD
-// (`packages/lib/src/server/sealed.ts`), so a copy onto another row or user fails to open.
 export const cosmoSession = pgTable(
   "cosmo_session",
   {
@@ -1034,7 +959,6 @@ export const cosmoSession = pgTable(
     syncCursor: jsonb("sync_cursor").$type<{
       artist: string;
       page: number;
-      // counts of this sync so far, carried across runs; absent on a cursor from before they were
       stats?: { seen: number; recorded: number; applied: number; skipped: number };
     }>(),
     lastUsedAt: timestamp("last_used_at", { mode: "string", withTimezone: true }),
@@ -1055,20 +979,15 @@ export const cosmoSession = pgTable(
       applied: number;
       skipped: number;
     }>(),
-    // set when the expiry notice goes out; every connect clears it so the next cycle notifies again
     expiryNotifiedAt: timestamp("expiry_notified_at", { mode: "string", withTimezone: true }),
-    // connected under the consent text that covers objekt details; a row from before stays false
-    // until its owner reconnects, and gives media only
     objektsConsented: boolean("objekts_consented").notNull().default(false),
   },
   (t) => [
     index("cosmo_session_user_id_idx").on(t.userId),
     uniqueIndex("cosmo_session_address_idx").on(t.cosmoAddress),
-    // the worker's due-time scan reads only live rows
     index("cosmo_session_next_sync_idx")
       .on(t.nextSyncAt)
       .where(sql`dead_at IS NULL`),
-    // a live row has a cookie, a dead row has none
     check(
       "cosmo_session_cookie_live",
       sql`(${t.deadAt} IS NULL) = (${t.cookieSealed} IS NOT NULL)`,
@@ -1080,14 +999,11 @@ export const cosmoSession = pgTable(
   ],
 );
 
-// What connected sessions reported about each collection. It names no session or user: the site
-// keeps no record of which account shared which collection. The worker applies it onto the indexer.
 export const collectionMedia = pgTable("collection_media", {
   slug: varchar("slug", { length: 255 }).primaryKey(),
   // The sources are Cosmo's URLs, so they are not bound by the indexer column's 255.
   frontMedia: varchar("front_media", { length: 1024 }),
   bandImageUrl: varchar("band_image_url", { length: 1024 }),
-  // Our copy of the motion video; the apply writes it onto the indexer's `front_media`.
   frontMediaCopy: varchar("front_media_copy", { length: 255 }),
   frontMediaFailedAt: timestamp("front_media_failed_at", { mode: "string", withTimezone: true }),
   hasVoice: boolean("has_voice").notNull().default(false),
@@ -1102,8 +1018,6 @@ export const collectionMedia = pgTable("collection_media", {
     .defaultNow(),
 });
 
-// Cosmo's latest read of one token, kept for good. It names no user, session or address
-// and has no foreign key, so no account path can cascade into it.
 export const cosmoObjekt = pgTable(
   "cosmo_objekt",
   {
@@ -1115,7 +1029,6 @@ export const cosmoObjekt = pgTable(
     usedForGrid: boolean("used_for_grid").notNull(),
     chainHeight: integer("chain_height").notNull(),
     observedAt: timestamp("observed_at", { mode: "string", withTimezone: true }).notNull(),
-    // the indexer's received_at when the read was recorded; null when the indexer lacked the token
     receivedAt: timestamp("received_at", { mode: "string", withTimezone: true }),
     serialEligible: boolean("serial_eligible"),
     serialDue: boolean("serial_due").notNull().default(true),
@@ -1150,8 +1063,6 @@ export const cosmoObjekt = pgTable(
   ],
 );
 
-// The Cosmo-confirmed transferable value of one token, kept for good. Written only by the
-// apply step's outcome statement, never by the per-read upsert into `cosmo_objekt`.
 export const cosmoTransferable = pgTable(
   "cosmo_transferable",
   {

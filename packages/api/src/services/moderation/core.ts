@@ -57,7 +57,6 @@ export async function syncBan(
   userId: string,
   options: { revokeSessions: boolean },
 ): Promise<SealedSession[]> {
-  // a ban and a revoke for one user each read the bans in force; the row lock orders them
   await tx.execute(sql`SELECT 1 FROM "user" WHERE id = ${userId} FOR NO KEY UPDATE`);
   const bans = await tx
     .select({ reason: userSanction.reason, expiresAt: userSanction.expiresAt })

@@ -14,7 +14,6 @@ export function LinkedProfilesPanel() {
   const profiles = useUserProfiles();
   const { data: user } = useCurrentUser();
   const defaultAddress = user?.defaultAddress?.toLowerCase();
-  // with one profile there is nothing to choose between
   const choosesDefault = profiles.length > 1 && defaultAddress !== undefined;
   const getPreview = useLinkedPreviews(profiles.map((profile) => profile.address));
 

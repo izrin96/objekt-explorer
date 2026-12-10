@@ -4,10 +4,7 @@ import type { CandidateCursor } from "../schemas/offer";
 
 type Cols = { no: SQL; rank: SQL; received: SQL; slug: SQL };
 
-/**
- * One list for the window and the final `ORDER BY`, so they cannot drift from the cursor test.
- * `"C"` pins code-unit order, which equals the grid's on `[0-9]+[A-Z]` whatever the database collates by.
- */
+/** `"C"` pins code-unit order, which equals the grid's on `[0-9]+[A-Z]` whatever the database collates by. */
 export const collectionNoOrder = ({ no, rank, received, slug }: Cols) =>
   sql`${no} COLLATE "C" ASC, ${rank} ASC, ${received} DESC, ${slug} DESC`;
 

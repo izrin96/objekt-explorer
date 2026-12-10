@@ -84,7 +84,6 @@ export function BannerTile({
           banner={banner}
           onClose={() => {
             onClose();
-            // the button comes back on the next render
             requestAnimationFrame(() => removeButton.current?.focus());
           }}
           onRemoved={onClose}

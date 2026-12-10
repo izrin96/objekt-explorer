@@ -25,7 +25,6 @@ const list = (over: Partial<PlanList> & Pick<PlanList, "id" | "slug" | "listType
   ...over,
 });
 
-/** a Sell post that takes swaps: binary-sale linked to binary-hunt, both on Trade */
 const LISTS = [
   list({
     id: 1,

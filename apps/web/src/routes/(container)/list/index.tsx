@@ -21,10 +21,8 @@ export const Route = createFileRoute("/(container)/list/")({
   beforeLoad: requireSignedIn,
   loader: async ({ context: { queryClient } }) => {
     const user = await queryClient.query({ ...currentUserOptions, staleTime: "static" });
-    // a failed preview read leaves the rows to fetch it again, not the page to fail
     await queryClient
       .query({
-        // the page's own slugs, so the prefetched key is the one it reads
         ...listPreviewsOptions(
           user?.lists.filter((list) => !list.postOnly).map((list) => list.slug) ?? [],
         ),

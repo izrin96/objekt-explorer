@@ -2,7 +2,6 @@ import type { Route } from "@orpc/server";
 import { JSON_SCHEMA_OUTPUT_REGISTRY } from "@orpc/zod/zod4";
 import * as z from "zod";
 
-/** Clears every `additionalProperties: false`, so the document allows fields beyond the listed ones. */
 function openObjects(json: unknown): unknown {
   if (Array.isArray(json)) return json.map(openObjects);
   if (typeof json !== "object" || json === null) return json;

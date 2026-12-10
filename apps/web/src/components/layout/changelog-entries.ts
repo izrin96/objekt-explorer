@@ -1,8 +1,3 @@
-/**
- * Release notes are a dated record of what shipped, not product chrome, so they
- * stay in the language they were written in — the old website carried the same
- * array verbatim. Everything around them goes through `m.*`.
- */
 export const CHANGELOG = [
   {
     date: "2026-12-05 - 2026-12-07",

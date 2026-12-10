@@ -10,7 +10,6 @@ import { bothGive, type Copy, type Leg, localDay, nextStep, stepKind, tradeEnd }
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 
-/** `paused`: an expiry past due that waits for the indexer to catch up. */
 type When = "past" | "today" | "future" | "paused";
 
 type Outcome = "completed" | "failed" | "cancelled";
@@ -19,7 +18,6 @@ export type TimelineRow =
   | { kind: "proposed"; at: string; when: When }
   | { kind: "accepted"; at: string; when: When }
   | { kind: "sent"; at: string | null; when: When; leg: Leg; txHash: string | null }
-  /** a party's transfers verified on one day; `total` is everything that party gives */
   | {
       kind: "sentGroup";
       at: string | null;
@@ -28,11 +26,9 @@ export type TimelineRow =
       legs: Leg[];
       total: number;
     }
-  /** a leg the receiver marked as received by hand, with no transfer behind it */
   | { kind: "confirmed"; at: string | null; when: When; leg: Leg }
   | { kind: "copyArrived"; at: string; when: When; leg: Leg; copy: Copy; txHash: string }
   | { kind: "copyDue"; at: string; when: When; leg: Leg; copy: Copy }
-  /** a request to cancel, with how it was answered */
   | {
       kind: "cancelAsked";
       at: string;
@@ -44,12 +40,10 @@ export type TimelineRow =
   | { kind: "report"; at: string; when: When }
   | { kind: "today"; at: string; when: "today" }
   | { kind: "ends"; at: string; when: When; outcome: Outcome }
-  /** undated, always last while in progress */
   | { kind: "rate"; at: null; when: "future" }
   | { kind: "end"; at: string | null; when: "past"; outcome: Outcome | "agreed" }
   | { kind: "rateCloses"; at: string; when: When };
 
-/** Rows at the same instant keep this order. */
 const ORDER: TimelineRow["kind"][] = [
   "proposed",
   "accepted",
@@ -68,7 +62,6 @@ const ORDER: TimelineRow["kind"][] = [
   "rate",
 ];
 
-/** The copy the worker accepts on a leg at expiry: its earliest pending one. */
 function firstPendingCopy(copies: Copy[]) {
   return (
     copies
@@ -77,15 +70,9 @@ function firstPendingCopy(copies: Copy[]) {
   );
 }
 
-/**
- * What an unfinished trade ends as at its expiry. The worker first accepts each waiting leg's
- * pending wrong copy, so a copy on every waiting leg completes it; otherwise a verified leg or a
- * held copy makes it failed.
- */
 export function expiryOutcome(trade: Pick<Trade, "progress" | "legs">) {
   const waiting = trade.legs.filter((leg) => leg.state === "waiting");
   const picked = waiting.map((leg) => firstPendingCopy(leg.substitutes));
-  // one transfer pending on two legs settles only the first, so the trade fails
   const keys = new Set(picked.map((copy) => copy && `${copy.txHash}:${copy.objektId}`));
   if (waiting.length > 0 && !keys.has(null) && keys.size === waiting.length) {
     return "completed" as const;
@@ -100,7 +87,6 @@ const ms = (at: string | null) => (at ? new Date(at).getTime() : 0);
 
 type SentRow = Extract<TimelineRow, { kind: "sent" }>;
 
-/** A party's transfers on one local day fold into one row, dated by the last; one stays a row. */
 function foldSent(rows: SentRow[], legs: Leg[]): TimelineRow[] {
   const days = new Map<string, SentRow[]>();
   for (const row of rows) {
@@ -122,14 +108,9 @@ function foldSent(rows: SentRow[], legs: Leg[]): TimelineRow[] {
   });
 }
 
-/**
- * Every event of a trade in time order, with `now` (ms) among them while it is in progress, then
- * what lies ahead; once it ended, how it ended and when rating closes.
- */
 export function timelineRows(
   trade: Trade,
   now: number,
-  /** folding reads the local day, so a server render, in another zone, leaves it to the client */
   { fold = true }: { fold?: boolean } = {},
 ): TimelineRow[] {
   const when = (at: string): When => (ms(at) <= now ? "past" : "future");
@@ -183,11 +164,9 @@ export function timelineRows(
       { kind: "ends", at: ends, when: endsWhen, outcome: expiryOutcome(trade) },
     );
   }
-  // a transfer with no time sits right after the accept
   const sortAt = (row: TimelineRow) => ms(row.at ?? trade.acceptedAt);
   rows.sort((a, b) => sortAt(a) - sortAt(b) || ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
   if (live) {
-    // a trade with a leg marked as received takes no rating
     const rates = trade.legs.every((leg) => leg.confirmedAt === null);
     return rates ? [...rows, { kind: "rate", at: null, when: "future" }] : rows;
   }
@@ -205,12 +184,10 @@ export function timelineRows(
   return rows;
 }
 
-/** The first row still ahead, for the folded Timeline's summary; null once nothing is. */
 export function nextRow(rows: TimelineRow[]) {
   return rows.find((row) => row.when === "future" || row.when === "paused") ?? null;
 }
 
-/** Whether the clock carries the who-sends-first line: both give, and the banner isn't showing it. */
 export function firstSenderInClock(trade: Trade) {
   return (
     trade.status === "in_progress" &&

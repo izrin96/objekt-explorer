@@ -29,7 +29,6 @@ const getORPCClient = createIsomorphicFn()
   })
   .server(() =>
     createRouterClient(router, {
-      // SSR calls procedures in process, past the /rpc handler that reports its errors
       interceptors: [
         onError((error, { path }) => captureServerError(error, { procedure: path.join(".") })),
       ],

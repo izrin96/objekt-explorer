@@ -447,7 +447,6 @@ describe("dialogFooter and confirmOf", () => {
   const group = groupOf(...items);
 
   test("picked of available, and the side total with the draft in place of the saved picks", () => {
-    // 10 other picks on the side
     const footer = dialogFooter(group, picks(items[0]!, items[1]!), OFFER_SIDE_LIMIT - 10);
     expect(footer).toEqual({ picked: 2, available: 5, sideTotal: 12, full: false });
   });
@@ -680,7 +679,6 @@ describe("rowsNameLists", () => {
 });
 
 describe("an any pick held through a list the group does not show", () => {
-  // the picker narrowed to "spares": one shown copy, and an any item scoped to that list
   const narrowed = groupOf(
     copy("a", 200, { listSlug: "spares" }),
     anyOf("a", 1, { hidden: 0, bySerial: true, listSlug: "spares" }),

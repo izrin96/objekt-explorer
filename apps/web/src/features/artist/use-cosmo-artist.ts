@@ -31,7 +31,6 @@ export function useCosmoArtist() {
     [ctx.memberMap],
   );
 
-  // an empty cookie means "every artist", which is what the server scopes to
   const getSelectedArtistIds = useCallback(
     (artistIds: ValidArtist[] | null) =>
       selectedArtistIds.length > 0
@@ -97,7 +96,6 @@ export function useCosmoArtist() {
   );
 }
 
-/** whether the artist scope leaves an artist out, so an empty page may be hiding some */
 export function useArtistScopeNarrowed() {
   const { artists, selectedArtists } = useCosmoArtist();
   return selectedArtists.length < artists.length;

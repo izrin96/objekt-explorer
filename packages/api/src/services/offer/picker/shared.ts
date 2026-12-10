@@ -84,7 +84,6 @@ export type PartnerRules = {
   asksClosed: boolean;
 };
 
-/** A candidates page, the fields a side leaves out at their empty values. */
 export const candidatesPage = (page: Partial<CandidatesPage>): CandidatesPage => ({
   items: [],
   suggested: [],
@@ -176,10 +175,6 @@ export function wantListsWantedAmong(ids: readonly number[], slugs: string[]) {
   );
 }
 
-/**
- * The user's want lists on Trade that hold a post closed to other offers: each closed row's want
- * list, or a Buy post's lead, while that side is on Trade (`wantSideOnTrade`). Case 4's set.
- */
 function closedWantsWhere(userId: string) {
   return and(
     sql`${lists.id} IN (SELECT coalesce(${tradePost.wantListId}, ${tradePost.leadListId})
@@ -208,7 +203,6 @@ export async function closedWantSlugsOf(userId: string) {
   return rows.flatMap((row) => (row.slug ? [row.slug] : []));
 }
 
-/** Of `slugs`, those on the want lists `where` names; null when none of them holds an entry. */
 async function wantedOn(where: SQL | undefined, slugs: string[]) {
   const [any] = await db
     .select({ id: listEntries.id })
@@ -243,7 +237,6 @@ export async function wantSlugsOf(userId: string, discoverableOnly: boolean) {
 }
 
 export async function wantListOf(slug: string) {
-  // one row per entry, or one with a null slug for an empty list
   const rows = await db
     .select({
       list: {
@@ -296,7 +289,6 @@ export async function ownedPage(
   cursor: CandidateCursor | undefined,
   narrowing: OwnedNarrowing,
 ) {
-  // a Collection No. cursor cannot reach this read from the web; one that does reads as page one
   const after = cursorFor("default", cursor);
   const rows = await ownedQuery(
     addresses,
@@ -327,12 +319,6 @@ export type PickerOrder = { sort: "default" } | { sort: "collectionNo"; ranks: M
  * The addresses' objekts as whole collections, newest-received collection first, one page after
  * `cursor`: collections are added while they fit `CANDIDATE_PAGE_SIZE`, and one over it is a page
  * of its own. The cursor is the last collection's newest `receivedAt` and its slug.
- * `where` narrows objekt columns, so the aggregate counts exactly the rows the page returns; the
- * filters, `slugs` and `exclude` narrow collections, before the window sum, so a page never comes
- * back short of what it counted.
- * Under `order.sort` `collectionNo` the collections run by number, then member rank
- * (`lib/picker-sort.ts`), and the cursor is the matching kind; one of the other kind reads as
- * the first page.
  */
 export async function ownedGroupPage(
   addresses: string[],
@@ -360,7 +346,6 @@ export async function ownedGroupPage(
   );
   const byNo = order.sort === "collectionNo";
   const after = byNo ? cursorFor("collectionNo", cursor) : cursorFor("default", cursor);
-  // one row per member name, so the join cannot repeat a collection and break the window sum
   const roster = byNo
     ? sql`unnest(${sql.param([...order.ranks.keys()])}::text[], ${sql.param([...order.ranks.values()])}::int[]) AS r(name, rank)`
     : null;
@@ -373,15 +358,12 @@ export async function ownedGroupPage(
         slug: sql`${collections.slug}`,
       })
     : sql`${g.received} desc, ${collections.slug} desc`;
-  // the slug is text, as the cursor holds it: `collection.id` is a uuid, which an old cursor's
-  // objekt id would fail to cast
   let wFrom = indexer
     .select({
       collectionId: g.collectionId,
       slug: collections.slug,
       collectionNo: collections.collectionNo,
       member: collections.member,
-      // read only under collectionNo, where it is the roster rank
       rank: rank.as("rank"),
       received: g.received,
       n: g.n,

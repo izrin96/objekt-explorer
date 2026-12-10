@@ -1,15 +1,13 @@
 import { slugifyObjekt } from "./index";
 
 const DAY = 86_400_000;
-/** A stored value that no session confirmed for longer than this may be replaced. */
 const REPLACE_AFTER_MS = 7 * DAY;
-const MAX_URL_LENGTH = 1024; // the record's varchar(1024) source columns, not the indexer's 255
-const MAX_COPY_LENGTH = 255; // the indexer's front_media varchar(255)
+const MAX_URL_LENGTH = 1024;
+const MAX_COPY_LENGTH = 255;
 const COLOUR = /^#[0-9a-f]{6}$/;
 
 const ALLOWED_HOSTS = new Set(["imagedelivery.net", "resources.cosmo.fans"]);
 
-/** What one session reported about one collection; null is "nothing". */
 export type MediaRecord = {
   frontMedia: string | null;
   bandImageUrl: string | null;
@@ -19,10 +17,8 @@ export type MediaRecord = {
   textColor: string | null;
 };
 
-/** The stored record: `observedAt` is the last change, `confirmedAt` the last time a session agreed. */
 export type StoredMedia = MediaRecord & { observedAt: number; confirmedAt: number };
 
-/** The shape of `SummaryCollection` in `@repo/cosmo`, without depending on it. */
 export type ObservedCollection = {
   collectionId: string;
   frontMedia: string | null;
@@ -33,7 +29,6 @@ export type ObservedCollection = {
   textColor: string | null;
 };
 
-/** The indexer columns the apply reads. `backImage` and `accentColor` are `""` on a v3 row. */
 export type MediaRow = {
   frontMedia: string | null;
   bandImageUrl: string | null;
@@ -44,17 +39,14 @@ export type MediaRow = {
   sourceTextColor: string | null;
 };
 
-/** Our copies of a record's media, kept beside it; the merge never sees them. */
 export type MediaCopies = { frontMediaCopy: string | null };
 
-/** `bandImageUrl` is absent on purpose: the apply never writes it (Band images). */
 export type MediaWrite = Partial<
   Pick<MediaRow, "frontMedia" | "hasAudio" | "backImage" | "accentColor" | "textColor">
 >;
 
 const URL_FIELDS = ["frontMedia", "bandImageUrl", "backImage"] as const;
 
-/** https, no credentials or port, one of the two exact hosts in `ALLOWED_HOSTS`, `MAX_URL_LENGTH` (1,024) characters at most. */
 export function acceptMediaUrl(url: string) {
   if (url.length === 0 || url.length > MAX_URL_LENGTH) return false;
   let parsed: URL;
@@ -68,7 +60,6 @@ export function acceptMediaUrl(url: string) {
   return ALLOWED_HOSTS.has(parsed.hostname);
 }
 
-/** Our copy's URL: under `copyPrefix` and short enough for the indexer's `front_media`. */
 export function acceptCopyUrl(url: string, copyPrefix: string) {
   return url.length <= MAX_COPY_LENGTH && url.startsWith(copyPrefix);
 }
@@ -76,10 +67,6 @@ export function acceptCopyUrl(url: string, copyPrefix: string) {
 const VIDEO_EXTS = new Set(["mp4", "webm"]);
 const AUDIO_EXTS = new Set(["m4a", "mp3", "ogg"]);
 
-/**
- * What our copy of `front_media` is, by the extension of its path (the copy job names a file for
- * the type it sniffed): a voice collection's audio must never reach a `<video>`.
- */
 export function mediaKind(url: string | null) {
   if (!url) return null;
   let path: string;
@@ -103,7 +90,6 @@ function cleanColour(value: string | null) {
   return COLOUR.test(lower) ? lower : null;
 }
 
-/** Hosts of the reported URLs `acceptMediaUrl` refuses, for a warn that names the host and never the URL. */
 export function rejectedHosts(collections: readonly ObservedCollection[]) {
   const hosts = new Set<string>();
   for (const c of collections) {
@@ -120,11 +106,6 @@ export function rejectedHosts(collections: readonly ObservedCollection[]) {
   return [...hosts];
 }
 
-/**
- * One record per collection a page reported, keyed by `slugifyObjekt(collectionId)`, with a URL
- * that fails `acceptMediaUrl` or a colour that is not `#rrggbb` left out. A collection that reports
- * nothing usable gets no record.
- */
 export function observe(collections: readonly ObservedCollection[]) {
   const records = new Map<string, MediaRecord>();
   for (const c of collections) {
@@ -175,14 +156,6 @@ const STRING_FIELDS = [
   "textColor",
 ] as const;
 
-/**
- * Folds one session's report into the stored record. Collection fields are the same for every
- * holder, so a disagreement is a Cosmo change or noise: "latest wins" would flip a value every time
- * two sessions alternate. An empty report value never clears; a different value replaces only when
- * no session confirmed the stored one for 7 days; `hasVoice` false counts as empty. A report
- * refreshes `confirmedAt` only when none of its fields disagrees with a stored value it could not replace.
- * `valuesChanged` says whether a value changed; the caller compares `confirmedAt` for the rest.
- */
 export function mergeRecord(stored: StoredMedia | null, observed: MediaRecord, now: number) {
   const base: StoredMedia = stored ?? {
     frontMedia: null,
@@ -214,7 +187,7 @@ export function mergeRecord(stored: StoredMedia | null, observed: MediaRecord, n
     } else if (stale) {
       next[field] = seen;
       valuesChanged = confirms = true;
-    } else disagrees = true; // a fresh stored value stays, and a report that disagrees confirms nothing
+    } else disagrees = true;
   }
   if (observed.hasVoice) {
     reportedAny = true;
@@ -230,14 +203,6 @@ export function mergeRecord(stored: StoredMedia | null, observed: MediaRecord, n
   return { record: next, valuesChanged };
 }
 
-/**
- * The columns to write on an indexer row, and the back image budget left. `front_media` takes only
- * our copy (`frontMediaCopy`, under `copyPrefix`), never Cosmo's URL: a signed URL would show which
- * account shared the collection. `band_image_url` is never written, since the web's hardcoded band
- * images sit behind it. A v3 row has `""` for a back image and an accent colour, so those are only
- * ever filled. `text_color` is Cosmo's only while no staff override holds (`sourceTextColor` is
- * null). `source_text_color` and `background_color` are never written.
- */
 export function planMediaWrite(
   row: MediaRow,
   record: MediaRecord & MediaCopies,

@@ -6,12 +6,6 @@ import { m } from "@/paraglide/messages";
 
 import { sinceLabel } from "./since-label";
 
-/**
- * "31 verified · 2 unfinished · 100% · since Mar 2025": completed trades, failed ones where the
- * account didn't send its part (only when above 0), the positive share of rated ones and the
- * account's month. Only where the account is already named; null renders nothing.
- * `compact` is for a narrow line: a bare "New" tag when there is nothing to report, and no month.
- */
 export function TrustLine({
   reputation,
   variant = "full",
@@ -36,7 +30,6 @@ export function TrustLine({
   const count = formatCount(unfinished);
   const hint = m.trust_unfinished_hint();
   return (
-    // a span, so it can sit inside a button's phrasing content (the For you row)
     <span className={cn("text-muted-foreground block text-xs", className)}>
       <span className="sr-only">{m.trust_label()} </span>
       {reputation.verified === 0 ? (
@@ -50,7 +43,6 @@ export function TrustLine({
         )
       ) : (
         <>
-          {/* each " · " segment stays whole, so a wrapping line breaks only between them */}
           <span className="whitespace-nowrap">
             {m.trust_verified({ count: formatCount(reputation.verified) })}
           </span>

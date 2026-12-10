@@ -16,13 +16,11 @@ import { useCanonicalFilters, type FilterPatch } from "./use-filters";
 
 export type ActiveChip = {
   key: string;
-  /** accessible name; the chip shows `value` instead, after `name` when there is one */
   label: string;
   value?: string;
   name?: string;
   dot?: string;
   artistId?: string;
-  /** sets `value` in mono: objekt data, not prose */
   mono?: boolean;
   remove: FilterPatch;
 };
@@ -32,10 +30,6 @@ function without<T>(values: readonly T[], value: T): T[] | undefined {
   return next.length > 0 ? next : undefined;
 }
 
-/**
- * `listed` filters only the market grid, so other surfaces don't chip a stray `?listed=`. `only`
- * names the filters a surface reads, so a shared link's other filters draw no chip there.
- */
 export function useActiveChips({
   listed = false,
   only,
@@ -154,7 +148,6 @@ function buildChips(
       value: filters.color,
       dot: filters.color,
       mono: true,
-      // the sensitivity has no meaning without a colour, so one chip drops both
       remove: { color: undefined, colorSensitivity: undefined },
     });
   }
@@ -190,7 +183,6 @@ function buildChips(
     chips.push({
       key: "sort",
       label: `${m.filter_sort_by_label()}: ${SORT_OPTION_LABEL[filters.sort][filters.sort_dir ?? SORT_DEFAULT_DIR[filters.sort]]()}`,
-      // the direction is a property of the sort, so it leaves with it
       remove: { sort: undefined, sort_dir: undefined },
     });
   }

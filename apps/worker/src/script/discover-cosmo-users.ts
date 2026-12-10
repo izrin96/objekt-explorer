@@ -1,7 +1,4 @@
 /**
- * Discovers Cosmo users by walking user ids and caching each one's nickname and
- * address into `user_address`.
- *
  * Cosmo ids are sequential from 1, with gaps (deleted accounts) that return
  * USER_NOT_FOUND. Ids already cached with a `cosmo_id` are skipped, so a rerun
  * only asks for what is still missing. Past the highest cached id the walk stops
@@ -33,7 +30,6 @@ const CONCURRENCY = Number(process.env.CONCURRENCY ?? 5);
 const STOP_AFTER_MISSES = 2000;
 const WRITE_BATCH = 500;
 const LOG_EVERY = 1000;
-// the worker's cron rotates the token every few minutes; reread well within that
 const TOKEN_TTL_MS = 60_000;
 // profiles are artist-scoped, but nickname and address are the same for every artist
 const ARTIST = "artms";

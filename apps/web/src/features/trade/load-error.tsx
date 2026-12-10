@@ -5,10 +5,6 @@ import { Button } from "@/components/ui/button";
 import { isRefusalError, refusalText } from "@/lib/refusal";
 import { m } from "@/paraglide/messages";
 
-/**
- * A refusal (the feed's rate limit) says why, since an instant retry is refused again. `hint` is
- * that text worded already, for a caller holding no error object.
- */
 export function LoadError({
   error,
   hint,
@@ -18,7 +14,6 @@ export function LoadError({
   error?: unknown;
   hint?: string | null;
   onRetry: () => void;
-  /** off inside a panel, which frames it already */
   bordered?: boolean;
 }) {
   return (

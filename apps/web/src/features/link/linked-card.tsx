@@ -38,11 +38,6 @@ import { m } from "@/paraglide/messages";
 
 export type LinkedProfile = { address: string; nickname: string | null };
 
-/**
- * `preview` is undefined while loading and null when it could not be read. `isDefault` is
- * undefined when the account has no default to choose (one profile), so neither the badge nor
- * Make default shows.
- */
 export function LinkedCard({
   profile,
   preview,
@@ -97,7 +92,6 @@ export function LinkedCard({
   return (
     <div
       className={previewCardClass}
-      // a video banner plays only while hovered, so a grid of them stays still
       onPointerEnter={() => {
         if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
           void videoRef.current?.play().catch(() => undefined);
@@ -107,7 +101,6 @@ export function LinkedCard({
     >
       <LinkedCardHeader
         preview={preview}
-        // an address has no initial worth showing, and a name may open with an emoji
         initial={profile.nickname ? Array.from(profile.nickname)[0] : undefined}
         videoRef={videoRef}
       />
@@ -185,7 +178,6 @@ export function LinkedCard({
         </Menu>
       </div>
 
-      {/* no unlink note here: it links to the page this card is on */}
       <EditCosmoDialog
         address={profile.address}
         showUnlinkNote={false}
@@ -216,7 +208,6 @@ export function LinkedCard({
   );
 }
 
-/** The banner, or a skeleton in its frame while the preview loads. */
 function LinkedCardHeader({
   preview,
   initial,

@@ -345,7 +345,6 @@ describe("nextRow", () => {
 });
 
 describe("timelineRows, transfers by day", () => {
-  // minutes apart around noon UTC, so one local day in any zone
   const at = (dayOffset: number, minute: number) =>
     new Date(new Date(ACCEPTED).getTime() + dayOffset * DAY + minute * 60_000).toISOString();
   const sentOn = (dayOffset: number, minute: number, fromYou = true) =>

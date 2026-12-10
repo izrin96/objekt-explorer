@@ -19,15 +19,9 @@ function readShared(key: string, now: number) {
 function writeShared(key: string, at: number) {
   try {
     localStorage.setItem(key, String(at));
-  } catch {
-    // storage blocked: this tab still keeps its own pace
-  }
+  } catch {}
 }
 
-/**
- * Tells the server the viewer is active, at most once a minute across all their tabs and only
- * from a tab in front, so others see them idle once every tab has gone quiet.
- */
 export function useActivityReporter(userId: string) {
   useEffect(() => {
     const key = lastReportKey(userId);
@@ -36,10 +30,7 @@ export function useActivityReporter(userId: string) {
     const onActivity = () => {
       if (document.visibilityState !== "visible") return;
       const now = Date.now();
-      // storage is read only once this tab's own clock allows, since pointermove fires per frame
       if (!shouldReport(lastReport, now)) return;
-      // the mark is per person, so a report from another tab covers this one; without sharing,
-      // switching through a dozen tabs within a minute runs into the server's limit
       const shared = readShared(key, now);
       if (shared !== undefined && !shouldReport(shared, now)) {
         lastReport = shared;
@@ -47,10 +38,8 @@ export function useActivityReporter(userId: string) {
       }
       lastReport = now;
       writeShared(key, now);
-      // the person never sees a refusal or a failure; activity tries again shortly
       void client.presence.active().catch(() => {
         lastReport = failedReportAt(Date.now());
-        // a later report from another tab may have landed meanwhile; never roll it back
         if (readShared(key, Date.now()) === now) writeShared(key, lastReport);
       });
     };

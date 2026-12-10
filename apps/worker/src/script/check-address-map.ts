@@ -1,18 +1,4 @@
 /**
- * Checks `address_map` against the old chain, independently of how the map was built (openspec
- * `base-chain-migration`).
- *
- * An objekt received before the chain move and not moved since sits under its entry's Base
- * address in the indexer, and the Abstract contract still names the wallet that held it. So for
- * each entry the script takes a few such objekts of its Base address, reads `ownerOf` on Abstract
- * through Multicall3 `aggregate3` at one pinned block, and expects the entry's Abstract address.
- * Any other owner is listed: an owner with another entry onto the same Base address (shared), one
- * mapped elsewhere (mismatch), one with no entry (unmapped). The rule is `lib/map-check.ts`.
- *
- * That proves the rewrite was faithful and that no wallet holds two accounts' objekts. It cannot
- * tell a wrong pair from a right one, since the indexer's owner was itself written through the
- * map, and it cannot check an entry whose Base address holds no objekt from before the move.
- *
  * `--receipts` tests the pairs. Every re-mint the indexer read was compared with the map as it
  * arrived: one that landed in the mapped wallet wrote nothing, and one that landed elsewhere was
  * recorded as a transfer from the wallet the indexer had the objekt under. So the script takes
@@ -55,7 +41,6 @@ import {
 import { decodeOwnerOf, encodeOwnerOf } from "@/lib/owner-of";
 import { MULTICALL3 } from "@/lib/transferability-check";
 
-// the objekt contract Cosmo used on Abstract until December 2026
 const ABSTRACT_OBJEKT = "0x99bb83ae9bb0c0a6be865cacf67760947f91cb70";
 const ABSTRACT_CHAIN_ID = "0xab5";
 const PUBLIC_RPCS = ["https://api.mainnet.abs.xyz"];
@@ -140,10 +125,8 @@ async function rpc<T>(url: string, method: string, params: unknown[]): Promise<T
   return body.result;
 }
 
-/** Tries each endpoint in turn, backing off, and gives up only after ATTEMPTS failures. */
 async function callOn<T>(urls: readonly string[], method: string, params: unknown[]): Promise<T> {
   let lastError: unknown;
-  // a random first endpoint spreads concurrent calls over all of them
   const first = Math.floor(Math.random() * urls.length);
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
     if (attempt > 0) await Bun.sleep(500 * attempt);
@@ -157,7 +140,6 @@ async function callOn<T>(urls: readonly string[], method: string, params: unknow
 }
 const call = <T>(method: string, params: unknown[]) => callOn<T>(RPCS, method, params);
 
-/** Fails on an endpoint of another chain; one that does not answer is left out with a note. */
 async function requireChain(urls: string[], chainId: string, name: string) {
   const silent: string[] = [];
   for (const url of urls) {
@@ -176,7 +158,6 @@ await requireChain(RPCS, ABSTRACT_CHAIN_ID, "Abstract");
 const block = args.block ? BigInt(args.block) : BigInt(await call<string>("eth_blockNumber", []));
 const blockTag = `0x${block.toString(16)}`;
 
-/** `ownerOf` on Abstract at the pinned block, per token. */
 async function abstractOwners(tokens: readonly string[]) {
   const owners = new Map<string, string | null>();
   const batches: string[][] = [];
@@ -203,7 +184,6 @@ async function abstractOwners(tokens: readonly string[]) {
   return owners;
 }
 
-/** The Base address of each given Abstract address that has an entry. */
 async function entriesOf(addresses: readonly string[]) {
   const baseOf = new Map<string, string>();
   for (let i = 0; i < addresses.length; i += 5000) {
@@ -246,7 +226,6 @@ async function checkReceipts() {
       `Abstract block ${block}`,
   );
 
-  // only the objekt contract's logs are kept: a batch mint's receipt is large
   const logsOf = new Map<string, ReceiptLog[] | null>();
   let next = 0;
   let done = 0;
@@ -318,7 +297,6 @@ async function checkReceipts() {
   line("it is the spin or null address", tally.get("reserved") ?? 0);
   line("Abstract owner not read", tally.get("unread") ?? 0);
 
-  // one line per Abstract owner and receiver: several tokens to one other wallet is a wrong entry
   const groups = new Map<string, { owner: string; receiver: string; tokens: string[] }>();
   for (const row of differing) {
     const key = `${row.owner} ${row.receiver}`;
@@ -365,7 +343,6 @@ async function checkReceipts() {
 }
 
 type Row = { abstract: string; base: string; source: string; token: string | null };
-// the newest objekts received before the move, through idx_objekt_owner_received_id
 const { rows } = await indexer.execute<Row>(sql`
   WITH picked AS (
     SELECT abstract_address, base_address, source FROM address_map
@@ -398,7 +375,6 @@ console.log(
 
 const chainOwner = await abstractOwners(tokens);
 
-// the entries of every owner the chain named that is not its entry's own Abstract address
 const others = new Set<string>();
 for (const [abstract, entry] of entries) {
   for (const token of entry.tokens) {

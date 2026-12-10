@@ -6,7 +6,6 @@ import { m } from "@/paraglide/messages";
 
 import type { previewRows } from "./add-to-list-source";
 
-/** rows the preview draws before folding the rest into a count */
 const PREVIEW_ROWS = 12;
 
 export function PreviewSection({

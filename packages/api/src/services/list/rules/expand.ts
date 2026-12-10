@@ -1,4 +1,3 @@
-// Env-free: the worker's refresh-list-rules job imports this module.
 import { db, type Tx } from "@repo/db";
 import { indexer } from "@repo/db/indexer";
 import { listEntries, listRule, userAddress } from "@repo/db/schema";
@@ -120,7 +119,6 @@ export async function ruleEntriesDiffer(ruleId: number, slugs: readonly string[]
   return stale.length > 0 || missing.length > 0;
 }
 
-/** Rows per write: an insert binds three parameters a row. */
 const WRITE_BATCH = 5000;
 
 /** `syncRuleEntries` inside the caller's transaction, so a rule and its entries land together. */
@@ -130,7 +128,6 @@ export async function syncRuleEntriesTx(
   slugs: readonly string[],
   readAt?: string,
 ) {
-  // one writer per rule: a save and the worker's refresh never both insert a slug
   const [rule] = await tx
     .select({ listId: listRule.listId, updatedAt: listRule.updatedAt })
     .from(listRule)

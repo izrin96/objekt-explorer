@@ -1,19 +1,9 @@
 /**
- * One-time backfill of offline objekt serials.
- *
- * The cron job only reprocesses collections that still have a `serial = 0`
- * objekt, so collections that finished minting with wrong serials (written by
- * the old single-batch logic) are never revisited. This script reprocesses
- * EVERY offline collection: discover batch ranges, then recompute + correct
- * serials via the same code the job uses.
- *
- * Pre-cutoff v1 serials are never overwritten. Run with DRY_RUN=1 to preview
+ * Run with DRY_RUN=1 to preview
  * counts without writing.
  *
  *   DRY_RUN=1 bun run --env-file=../../.env src/script/backfill-offline-serials.ts
  *   bun run --env-file=../../.env src/script/backfill-offline-serials.ts
- *
- * Requires the serial_batches migration to be applied first.
  *
  * Confirmed serials (cosmo_objekt) join the manual anchors only when this
  * process's COSMO_OBJEKT_WRITES holds `anchors`: run it with the worker's value.
@@ -102,7 +92,6 @@ async function processOne(t: { id: string; slug: string; cid: string; anchors: A
   const updates: { id: string; newSerial: number }[] = [];
   for (const { id, serial } of computed) {
     const obj = byId.get(id)!;
-    // never overwrite authoritative pre-cutoff v1 serials
     if (obj.serial > 0 && Date.parse(obj.mintedAt) < V1_CUTOFF_MS) continue;
     if (serial !== obj.serial) updates.push({ id, newSerial: serial });
   }
@@ -118,8 +107,6 @@ async function processOne(t: { id: string; slug: string; cid: string; anchors: A
       (updates.length > 0 ? `\n           ${sample}${more}` : ""),
   );
 
-  // persist discovered ranges even when nothing needs fixing, so the cron reuses
-  // the cache instead of re-discovering from scratch
   if (!DRY_RUN) {
     await indexer
       .update(collections)

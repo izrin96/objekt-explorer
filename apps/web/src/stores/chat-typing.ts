@@ -1,7 +1,6 @@
 import { TYPING_SHOWN_MS } from "@repo/api/schemas/chat";
 import { create } from "zustand";
 
-/** Conversations whose other member is typing, each cleared after `TYPING_SHOWN_MS` of quiet. */
 export const useChatTyping = create<{ typing: Record<number, true> }>(() => ({ typing: {} }));
 
 const timers = new Map<number, ReturnType<typeof setTimeout>>();

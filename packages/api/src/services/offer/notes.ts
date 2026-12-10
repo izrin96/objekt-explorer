@@ -18,7 +18,6 @@ type Note =
 const groupKeyOf = (note: Note) =>
   note.type === "offer" ? `offer:${note.payload.conversationId}` : `trade:${note.payload.tradeId}`;
 
-/** The offers' creators and items, in one read, to name each note's objekts. */
 async function offerObjekts(tx: Tx, notes: Note[]) {
   const rows = await tx
     .select({
@@ -48,8 +47,7 @@ async function offerObjekts(tx: Tx, notes: Note[]) {
 
 /**
  * One unread row per group, holding the latest event; the event it replaces stays as a read row,
- * listed under the head's updates. A type the user switched off writes nothing. Each row names up to three of the offer's collections, what the reader gets first.
- * Shared by the API and the worker, so it imports nothing request-bound.
+ * listed under the head's updates. A type the user switched off writes nothing.
  */
 export async function writeNotes(tx: Tx, notes: Note[]): Promise<string[]> {
   if (notes.length === 0) return [];
@@ -80,7 +78,6 @@ export async function writeNotes(tx: Tx, notes: Note[]): Promise<string[]> {
           isNull(notification.readAt),
         ),
       );
-    // the conflict is left only to a writer racing this one on the same group
     await tx
       .insert(notification)
       .values({ userId: note.userId, type: note.type, payload, groupKey })

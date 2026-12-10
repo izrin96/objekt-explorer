@@ -9,7 +9,6 @@ export type ChunkTransfer = {
   blockHash: string;
 };
 
-/** A token whose transferability is read at the end of a block. */
 export type TokenRead = { tokenId: string; blockNumber: number; blockHash: string };
 
 export type RpcCall = { method: string; params: unknown[] };
@@ -24,7 +23,6 @@ export function isMint(transfer: { from: string }) {
   return transfer.from === Addresses.NULL;
 }
 
-/** The chunk's mints, each to be read at its mint block. */
 export function mintReads(transfers: ChunkTransfer[]): TokenRead[] {
   return transfers
     .filter(({ transfer }) => isMint(transfer))
@@ -78,10 +76,6 @@ function ethCall(to: string, data: string, blockHash: string): RpcCall {
   return { method: "eth_call", params: [{ to, data }, { blockHash }] };
 }
 
-/**
- * Each read's result as `tokenId → transferable`. Throws on a failed entry or a missing result:
- * a guess here is the bug this read exists to fix.
- */
 export function decodeReads(reads: Read[], results: unknown[]) {
   if (results.length !== reads.length) {
     throw new Error(`Expected ${reads.length} transferability reads, got ${results.length}`);
@@ -123,7 +117,6 @@ function decodeBool(tokenId: string, data: string) {
   return isObjektTransferable.decodeResult(data);
 }
 
-/** `tokenId → transferable` for each token at the end of its block. */
 export async function readTransferability(client: BatchClient, tokens: TokenRead[]) {
   const reads = planReads(tokens);
   if (reads.length === 0) return new Map<string, boolean>();

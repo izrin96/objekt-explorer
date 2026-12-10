@@ -1,7 +1,6 @@
 import type { ListObjekt } from "@repo/lib/types/objekt";
 import { useCallback, useState } from "react";
 
-/** the Set Price, Set ratio and Remove dialogs, each opened on the entries it acts on */
 export function useEntryDialogs() {
   const [priceTarget, setPriceTarget] = useState<ListObjekt[]>([]);
   const [ratioTarget, setRatioTarget] = useState<ListObjekt[]>([]);

@@ -45,13 +45,11 @@ const REPO = [
   list({ id: 4, slug: "w2", listType: "want" }),
   list({ id: 5, slug: "s1", listType: "sale", takesSwaps: true, linkedListId: 6 }),
   list({ id: 6, slug: "w3", listType: "want", linkedListId: 5 }),
-  // a want list whose partner is a sale list
   list({ id: 7, slug: "w4", listType: "want", linkedListId: 8 }),
   list({ id: 8, slug: "s2", listType: "sale", takesSwaps: true, linkedListId: 7 }),
 ];
 
 describe("postInput", () => {
-  // a request the server would accept, planned the same before and after the wire
   const build = (c: Partial<Choice>, replaces: string | null = null, lists = REPO) => {
     const input = postInput({ ...choice(c), kind: c.kind ?? "swap" }, replaces);
     expect(savePostInputSchema.safeParse(input).success).toBe(true);

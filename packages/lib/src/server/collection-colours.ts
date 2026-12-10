@@ -15,10 +15,6 @@ export const colourColumns = {
   backgroundColorPinned: collections.backgroundColorPinned,
 };
 
-/**
- * Locks a collection's row for a colour write and reads its colours; undefined when no collection
- * has the slug. A save waits at most 5 s behind an indexer batch holding the row, then fails.
- */
 export async function lockColourRow(tx: IndexerTx, slug: string): Promise<ColourRow | undefined> {
   // SET LOCAL, so the timeout ends with the transaction and never leaks through pgbouncer
   await tx.execute(sql`SET LOCAL lock_timeout = '5s'`);
@@ -30,7 +26,6 @@ export async function lockColourRow(tx: IndexerTx, slug: string): Promise<Colour
   return row;
 }
 
-/** Writes a planned set to a row locked by `lockColourRow`, touching only the colour columns. */
 export async function writeColourSet(tx: IndexerTx, slug: string, set: ColourSet) {
   if (Object.keys(set).length === 0) return;
   await tx

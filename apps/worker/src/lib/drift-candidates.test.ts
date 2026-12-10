@@ -62,7 +62,6 @@ describe("driftCandidates", () => {
   });
 
   test("a long range is found past a shorter one that ends before the token", () => {
-    // stopping the walk at "early" (ending before 600) would miss "late"
     const layout = [
       { collectionId: "late", start: 0, end: 700 },
       { collectionId: "early", start: 10, end: 20 },

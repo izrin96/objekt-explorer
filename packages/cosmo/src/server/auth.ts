@@ -2,9 +2,6 @@ import type { RefreshTokenResult } from "../types/auth";
 import { encrypt, EncryptionError } from "./encryption";
 import { cosmo } from "./http";
 
-/**
- * Refresh the given token.
- */
 export async function refreshV3(
   refreshToken: string,
   key: string,

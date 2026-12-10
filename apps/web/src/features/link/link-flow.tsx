@@ -48,7 +48,6 @@ export function LinkFlow() {
     );
   }
 
-  // the picked ID stays, so going back reopens the search on it
   const changeCosmo = () => {
     setArtistId(null);
     setCode(null);
@@ -131,7 +130,6 @@ export function LinkFlow() {
   );
 }
 
-/** a done step shows what was picked and a way back to it; only the current one shows its body */
 function LinkStep({
   id,
   step,

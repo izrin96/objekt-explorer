@@ -60,7 +60,6 @@ export const router = {
 /** What `/api/v1` serves and documents; everything else stays RPC-only. */
 export const openApiRouter = {
   activity: activityRouter,
-  // `lead` is the home page's own read
   collections: {
     rarity: collectionsRouter.rarity,
     holders: collectionsRouter.holders,
@@ -73,7 +72,6 @@ export const openApiRouter = {
   transfers: transfersRouter,
   user: { search: userRouter.search },
   live: liveRouter,
-  // `listingsForViewer` is the site's own read
   market: {
     summary: marketRouter.summary,
     marketListings: marketRouter.marketListings,

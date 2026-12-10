@@ -8,10 +8,6 @@ import { defaultFilters, filterSearchSchema } from "@/features/filters/search-sc
 
 const { at: _at, ...resetPatch } = defaultFilters;
 
-/**
- * Trades share every facet with the grids and add the transfer type, so the
- * table a link opens is the table the link was written on.
- */
 export const tradesSearchSchema = filterSearchSchema.extend({
   type: transferTypeSchema.optional().catch(undefined),
   spins: spinsSearchSchema,
@@ -19,7 +15,6 @@ export const tradesSearchSchema = filterSearchSchema.extend({
 
 type TradesSearch = z.infer<typeof tradesSearchSchema>;
 
-/** `all` is the absence of the parameter, so a default view carries no key. */
 export function useTradesType(): TransferType {
   return useSearch({
     from: "/@{$nickname}/trades",
@@ -46,8 +41,6 @@ export function useSetTradesType(): (type: TransferType) => void {
   );
 }
 
-/** One navigation clears the facets and the type together; `at` scopes the
- *  table rather than filtering it, so it survives, as it does on the grids. */
 export function useResetTrades(): () => void {
   const navigate = useNavigate();
   return useCallback(() => {

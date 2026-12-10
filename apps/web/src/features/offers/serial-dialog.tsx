@@ -50,7 +50,6 @@ import { withCount } from "./quantity";
 
 type Selection = ReadonlyMap<string, OfferPick>;
 
-// the focus on opening goes to the first control the sender can use
 const firstControl = () => {
   const first = document.querySelector<HTMLElement>("[data-serial-dialog] [data-first-control]");
   return (
@@ -58,7 +57,6 @@ const firstControl = () => {
   );
 };
 
-/** The copies of one collection as checkbox rows, over the picker. Cancel, Escape and a click outside leave its draft behind. */
 export function SerialDialog({
   open,
   group,
@@ -78,19 +76,13 @@ export function SerialDialog({
   group: CopyGroup;
   collection: ValidObjekt | undefined;
   side: OfferSide;
-  /** the partner */
   name: string;
   lists: readonly PartnerList[];
-  /** You get on a sale post: the currency the group's asks are in */
   saleCurrency?: string;
-  /** the picker's working selection */
   selection: Selection;
-  /** counts the opens, so each one starts from a fresh draft */
   opens: number;
-  /** the tile that opened it, found when the dialog closes */
   finalFocus: () => HTMLElement | boolean;
   onOpenChange: (open: boolean) => void;
-  /** the closing animation is over */
   onClosed: () => void;
   onConfirm: (draft: Selection) => void;
 }) {
@@ -107,7 +99,6 @@ export function SerialDialog({
         bottomStickOnMobile={false}
         finalFocus={finalFocus}
         initialFocus={firstControl}
-        // full screen below `lg`, over the full-screen picker; the popup is `fixed`, not a grid cell
         className="max-lg:fixed max-lg:inset-0 max-lg:max-w-none max-lg:rounded-none max-lg:border-0 max-lg:before:hidden lg:max-h-[80dvh] lg:max-w-md"
       >
         <SerialDialogBody
@@ -376,7 +367,6 @@ function SerialDialogBody({
                   >
                     <Checkbox
                       checked={row.checked}
-                      // focusable while unavailable, so its reason is read with it
                       aria-disabled={row.disabled || undefined}
                       className="aria-disabled:opacity-64"
                       aria-labelledby={`${baseId}-${key}`}

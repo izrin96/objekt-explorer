@@ -26,7 +26,6 @@ export type GridProps = {
   onToggle: (key: string, objekt: ValidObjekt) => void;
 };
 
-/** What the bound profile holds, one card per copy, keyed by token id. */
 export function OwnedGrid({ address, filters, ticked, onToggle }: GridProps & { address: string }) {
   return (
     <OwnedObjektsGrid
@@ -45,10 +44,8 @@ export function OwnedGrid({ address, filters, ticked, onToggle }: GridProps & { 
   );
 }
 
-/** Every collection of the selected artists, as the index has them, keyed by slug. */
 export function CollectionGrid({ filters, ticked, onToggle }: GridProps) {
   const { selectedArtistIds } = useCosmoArtist();
-  // the option throws to the page's error boundary, which a sheet must not take down
   const query = useQuery({
     ...collectionOptions({ artist: selectedArtistIds }),
     throwOnError: false,

@@ -16,7 +16,6 @@ function blockErrorText(error: unknown) {
   return reason === "self" ? m.mod_error_self() : undefined;
 }
 
-/** A block reaches chat lists, Trade, For you, Market rows' Message, profiles and list pages. */
 function useBlockInvalidation() {
   const queryClient = useQueryClient();
   return () =>
@@ -47,10 +46,6 @@ export function useUnblock() {
   );
 }
 
-/**
- * The blocked account's row may have just unmounted, taking the focused control with it;
- * the page heading is then the nearest sensible place to continue from.
- */
 const FOCUS_SETTLE_MS = 400;
 
 function keepFocus() {
@@ -61,7 +56,6 @@ function keepFocus() {
   target.focus({ preventScroll: true });
 }
 
-/** Blocks once the user has confirmed, with an undo in the toast. */
 export function useBlock() {
   const invalidate = useBlockInvalidation();
   const unblock = useUnblock();
@@ -81,21 +75,17 @@ export function useBlock() {
   const block = (userId: string, name: string) =>
     mutation.mutateAsync({ userId }).then(
       () => {
-        // after the confirm dialog has closed and handed focus back to a trigger that may
-        // be in the row React is about to drop
         setTimeout(keepFocus, FOCUS_SETTLE_MS);
         addActionToast(
           { type: "success", title: m.mod_block_success({ name }) },
           { label: m.common_actions_undo(), onClick: () => unblock.mutate({ userId }) },
         );
       },
-      // the options-level onError already said so
       () => undefined,
     );
   return { block, isPending: mutation.isPending };
 }
 
-/** A report the server refused, worded; null for any other error. */
 export function reportRefusal(error: unknown) {
   const { reason, retryAt } = errorReason(error);
   if (reason === "not_reportable") return m.mod_report_not_reportable({ days: REPORT_AFTER_DAYS });
@@ -113,7 +103,6 @@ export function useReport({ onDone }: { onDone: () => void }) {
       onSuccess: (_data, { alsoBlock, userId }) => {
         if (alsoBlock) void invalidate();
         if (alsoBlock) {
-          // the report stays; only the block can be taken back
           addActionToast(
             { type: "success", title: m.mod_report_success_blocked() },
             { label: m.mod_unblock(), onClick: () => unblock.mutate({ userId }) },

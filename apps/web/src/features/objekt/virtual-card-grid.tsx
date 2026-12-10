@@ -13,11 +13,6 @@ type Row<T> =
   | { type: "row"; key: string; items: T[] }
   | { type: "more"; key: string };
 
-/**
- * `load` must not cancel a page in flight (`fetchNextPage({ cancelRefetch: false })`): the scroll
- * handler and the sentinel can both call it before `loading` has rendered, and a cancelled page is
- * sent again.
- */
 type More = { has: boolean; loading: boolean; failed: boolean; load: () => void };
 
 type GridProps<T> = {
@@ -62,7 +57,6 @@ function CardRow<T>({
     ) : null;
   }
   return (
-    // each row is a list of its own, so it announces as no list at all
     <ul
       role="presentation"
       className="grid gap-2 pb-3"
@@ -77,20 +71,11 @@ function CardRow<T>({
   );
 }
 
-/**
- * The sentinel's early margin is measured against the window, which a scroller of its own clips,
- * so it would only fetch once the last row shows; start the next page a viewport ahead instead.
- */
 function loadAhead(scroll: { size: number; offset: number; viewport: number }, more?: More) {
   if (!more?.has || more.loading || more.failed) return;
   if (scroll.size - scroll.offset - scroll.viewport < scroll.viewport) more.load();
 }
 
-/**
- * A card grid virtualised by row in a scroll area of its own, with edge fades, for a fixed-height
- * body where something above it (a filter bar) stays put. It fills its flex parent, so the parent
- * sets the height.
- */
 export function VirtualCardGrid<T>(props: GridProps<T>) {
   return (
     <FadeScrollArea wrapContent={false} className="flex-1">
@@ -99,10 +84,6 @@ export function VirtualCardGrid<T>(props: GridProps<T>) {
   );
 }
 
-/**
- * The scroll area's viewport around a node, and how far down its content the node starts, kept
- * up to date as what sits above it changes.
- */
 function useScrollAreaPlacement() {
   const viewport = useRef<HTMLElement | null>(null);
   const [startMargin, setStartMargin] = useState<number | null>(null);
@@ -129,11 +110,6 @@ function useScrollAreaPlacement() {
   return { ref, viewport, startMargin };
 }
 
-/**
- * A card grid virtualised by row inside the `ScrollArea` around it (a `SheetPanel`'s, a
- * `DialogPanel`'s): the edge fades and the thin scrollbar stay, and what sits above the grid in
- * that scroll area scrolls away with it. It must sit inside a `ScrollArea`.
- */
 export function PanelCardGrid<T>({ sections, getKey, renderItem, more }: GridProps<T>) {
   const { ref, measured, columns } = useCardColumns<HTMLDivElement>();
   const { ref: placeRef, viewport, startMargin } = useScrollAreaPlacement();
@@ -152,7 +128,6 @@ export function PanelCardGrid<T>({ sections, getKey, renderItem, more }: GridPro
 
   return (
     // Content, not a plain div: the scroll area only watches its viewport's box, so without it the
-    // edge fades miss the grid growing and stay off until the first scroll
     <ScrollAreaPrimitive.Content ref={attach}>
       {measured && startMargin !== null ? (
         <Virtualizer

@@ -40,7 +40,6 @@ const settle = async () => {
   for (let i = 0; i < 20; i++) await new Promise((resolve) => setTimeout(resolve, 0));
 };
 
-/** A server holding each conversation's messages, behind the port thread sync reads through. */
 function setup() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const server = new Map<number, Message[]>();
@@ -94,7 +93,6 @@ function setup() {
     fail: (times: number) => {
       failing = times;
     },
-    /** holds every read until the returned function runs */
     hold: () => {
       let open = () => {};
       gate = new Promise<void>((resolve) => {
@@ -110,7 +108,6 @@ function setup() {
         pages: [page(id, messages)],
         pageParams: [undefined],
       }),
-    /** the thread's first load, answered by `answer` */
     firstLoad: (id: number) => {
       let answer: (messages: Message[]) => void = () => {};
       const loaded = new Promise<ThreadPage>((resolve) => {
@@ -124,7 +121,6 @@ function setup() {
       });
       return answer;
     },
-    /** a thread on screen, until the returned function hides it */
     show: (id: number) =>
       new InfiniteQueryObserver(queryClient, {
         queryKey: threadKey(id),
@@ -176,7 +172,6 @@ describe("live messages", () => {
       [1, 2, 3].map((id) => message(id)),
     );
     t.sync.message(event(1, message(3), 2));
-    // the page was read before message 3 existed
     answer([message(1), message(2)]);
     await settle();
     expect(t.ids(1)).toEqual([1, 2, 3]);
@@ -262,7 +257,6 @@ describe("a failed catch-up", () => {
     await settle();
     expect(t.ids(1)).toEqual([1, 2]);
 
-    // caught up: showing it again reads nothing
     const before = t.reads.length;
     t.sync.catchUpIfBehind(1);
     await settle();

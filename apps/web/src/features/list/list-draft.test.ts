@@ -228,7 +228,6 @@ describe("toEditInput", () => {
     const swaps = draft({ listType: "want", matchSale: false, matchHave: true });
     expect(toEditInput("my-list", swaps, null, "both")).toMatchObject({ openTo: "swaps" });
     expect(toEditInput("my-list", swaps, null, "swaps")).not.toHaveProperty("openTo");
-    // on Trade or inside the composer the post sets it, so the caller passes null
     expect(toEditInput("my-list", swaps, null, null)).not.toHaveProperty("openTo");
     expect(toEditInput("my-list", swaps)).not.toHaveProperty("openTo");
     expect(editListInputSchema.parse(toEditInput("my-list", swaps, null, "both")).openTo).toBe(

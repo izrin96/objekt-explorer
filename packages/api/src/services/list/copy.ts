@@ -47,7 +47,6 @@ export async function planCopy(source: List, target: CopyTarget, userId: string)
   }
   const profile = holdings ? target.profileAddress : null;
 
-  // the entries read never refuses, so the profile check is still the first refusal
   const [entries] = await Promise.all([
     db
       .select({
@@ -59,7 +58,6 @@ export async function planCopy(source: List, target: CopyTarget, userId: string)
         ratio: listEntries.ratio,
       })
       .from(listEntries)
-      // a rule's entries travel as the rule (`copyRules`), or not at all
       .where(and(eq(listEntries.listId, source.id), isNull(listEntries.ruleId)))
       .orderBy(listEntries.id),
     profile ? assertProfileOwned(profile, userId) : undefined,
@@ -101,7 +99,6 @@ export async function planCopy(source: List, target: CopyTarget, userId: string)
   return { ...plan, unit: copyUnit(mode) };
 }
 
-/** Inserts planned rows into a list in chunks. */
 export async function insertCopyRows(tx: Tx, listId: number, rows: CopyRow[]) {
   for (let i = 0; i < rows.length; i += TOKEN_CHUNK_SIZE) {
     await tx
@@ -125,7 +122,6 @@ export async function writeCopy(
     if (source.ratio !== null && carriesRatios(source.listType, listType)) {
       await tx.update(lists).set({ ratio: source.ratio }).where(eq(lists.id, created.id));
     }
-    // any other copy drops the rules with the objekts they want
     if (listType === "want" && source.listType === "want") {
       await copyRulesTx(tx, source.id, created.id);
     }

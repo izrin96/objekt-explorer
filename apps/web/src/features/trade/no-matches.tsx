@@ -11,12 +11,6 @@ import { listRulesOptions } from "@/features/list/rules/queries";
 import { useUserLists } from "@/features/user/hooks";
 import { m } from "@/paraglide/messages";
 
-/**
- * For you under Any with no post matching: the way out to Browse, and back to the viewer's own
- * lists. The entry counts are read only here, so a viewer whose lists are empty learns that is why.
- * A preview's count leaves out a rule's objekts, which still match, so a want list with a rule is
- * never empty.
- */
 export function NoMatches({
   compared,
   counted,
@@ -24,13 +18,10 @@ export function NoMatches({
   onAllLists,
   type,
 }: {
-  /** the list Compare with names, if any */
   compared: PublicList | undefined;
-  /** the slugs whose entries the matches were taken from */
   counted: string[];
   showAll: LinkComponentProps["search"];
   onAllLists: () => void;
-  /** the post type narrowing the feed, and the way back to every type */
   type?: { name: string; onAll: () => void };
 }) {
   const { data: previews } = useQuery(listPreviewsOptions(counted));

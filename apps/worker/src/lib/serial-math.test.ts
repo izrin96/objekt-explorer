@@ -160,7 +160,6 @@ describe("computeOfflineSerials", () => {
   });
 
   test("pins a batch to its v1 anchor when discovery misplaced its start", () => {
-    // the true start is 100; discovery took two unminted tokens below for this collection's
     const rows = [objekt(105, 6, PRE), objekt(110, 0)];
     expect(computeOfflineSerials(rows, [{ start: 98, end: 120 }], V1_CUTOFF_MS, [])).toEqual([
       { id: "105", serial: 6 },
@@ -169,7 +168,6 @@ describe("computeOfflineSerials", () => {
   });
 
   test("numbers from the nearest anchor inside a batch", () => {
-    // the two anchors disagree by 5, as they would across an unseen inner gap
     const rows = [objekt(100, 1, PRE), objekt(200, 106, PRE), objekt(190, 0), objekt(110, 0)];
     const serials = computeOfflineSerials(rows, [{ start: 100, end: 250 }], V1_CUTOFF_MS, []);
     expect(serials).toContainEqual({ id: "190", serial: 96 });
@@ -207,7 +205,6 @@ describe("computeOfflineSerials with manual anchors", () => {
     ];
     const rows = [objekt(150, 0), objekt(300, 0)];
     const serials = serialsOf(rows, batches, [{ tokenId: 150, serial: 80 }]);
-    // batch 1 starts at serial 30 and ends at 129
     expect(serials.get("150")).toBe(80);
     expect(serials.get("300")).toBe(130);
   });
@@ -256,7 +253,6 @@ describe("computeOfflineSerials with manual anchors", () => {
 describe("holdoutExact", () => {
   test("scores the ranges against v1 serials with every anchor hidden", () => {
     const rows = [objekt(105, 6, PRE), objekt(110, 99, PRE), objekt(120, 0)];
-    // chained from 1 at token 100: token 105 is #6 (exact), token 110 is #11 (not 99)
     expect(holdoutExact(rows, [{ start: 100, end: 199 }])).toEqual({ total: 2, exact: 1 });
   });
 });
@@ -299,7 +295,6 @@ describe("checkManualAnchor", () => {
 
   test("judges the new anchor together with the stored ones", () => {
     const stored = [{ tokenId: 1040, serial: 41 }];
-    // alone, 1090 = 5 would put 1000 at -85; with 1040 stored, 1000 keeps serial 1
     expect(checkManualAnchor(rows, batches, { tokenId: 1090, serial: 5 }, stored)).toBeNull();
   });
 
@@ -319,7 +314,6 @@ describe("computeOfflineSerialUpdates", () => {
   });
 
   test("never rewrites a pre-cutoff serial", () => {
-    // a second anchor that disagrees with the first still keeps its own serial
     const rows = [objekt(100, 1, PRE), objekt(101, 7, PRE)];
     expect(computeOfflineSerialUpdates(rows, [{ start: 100, end: 110 }], [])).toEqual([]);
   });
@@ -365,8 +359,6 @@ describe("claimGapBlocks", () => {
   });
 
   test("a separator that never minted keeps the claim off it once it is known", () => {
-    // 8719134 was assigned to another collection but never minted, so the indexer
-    // only has 8718933; passing it as a separator claims the two blocks before it
     expect(claimGapBlocks({ start: 8718933, end: 8719134 }, [8718933], none)).toEqual([
       { start: 8718935, end: 8719134 },
     ]);
@@ -520,9 +512,7 @@ describe("tokenIdSpans", () => {
   });
 
   test("keeps spans with lo > hi", () => {
-    // start > end: the one length of start comes out crossed
     expect(tokenIdSpans(500, 500 - 1)).toEqual([{ len: 3, lo: 500, hi: 499 }]);
-    // a range ending at a length boundary splits into one span per length
     expect(tokenIdSpans(95, 100)).toEqual([
       { len: 2, lo: 95, hi: 99 },
       { len: 3, lo: 100, hi: 100 },
@@ -595,7 +585,6 @@ describe("anchorGaps", () => {
   });
 
   test("an anchor above the chain reports the serials the ranges before it miss", () => {
-    // the chain reaches 200 before the third range, the anchor says 205
     const rows = [objekt(100, 1, PRE), objekt(310, 0), objekt(510, 216, PRE)];
     expect(anchorGaps(rows, batches, [])).toEqual([{ batch: 2, gap: 5, chained: 1 }]);
   });
@@ -641,8 +630,6 @@ describe("closeAnchorGaps", () => {
   };
 
   describe("ranges short of the anchor", () => {
-    // an anchored range, a chained one, then a hole of 100 unminted tokens and
-    // 20 foreign ones before the next anchored range, which starts 100 high
     const batches = [
       { start: 1000, end: 1099 },
       { start: 1101, end: 1200 },
@@ -701,8 +688,6 @@ describe("closeAnchorGaps", () => {
   });
 
   describe("ranges past the anchor", () => {
-    // the first range reaches 300 tokens below its first mint; the anchor in
-    // the second says only 100 serials come before it
     const batches = [
       { start: 1000, end: 1399 },
       { start: 1401, end: 1500 },
@@ -736,8 +721,6 @@ describe("closeAnchorGaps", () => {
       const closed = close(batches, rows);
       const later = [...rows, objekt(1250, 0)];
       const tokens = later.map((o) => parseInt(o.id));
-      // outside every closed range, so populate rescans and discovery gives
-      // `batches` again; the mint proves the room was the collection's own
       expect(planRediscovery(closed, tokens)).toEqual({});
       expect(close(batches, later)).toEqual(batches);
     });

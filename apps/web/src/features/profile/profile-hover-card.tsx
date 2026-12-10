@@ -25,7 +25,6 @@ function profileParams(address: string, nickname: string | null | undefined) {
   return { nickname: nicknameParam(address, nickname) };
 }
 
-/** A link to a profile that shows its hover card while a mouse rests on it. */
 export function ProfileLink({
   address,
   nickname,
@@ -51,7 +50,6 @@ export function ProfileLink({
   );
 }
 
-/** A table cell that shows the profile's hover card anywhere inside it, while only the name links. */
 export function ProfileCell({
   address,
   nickname,
@@ -66,11 +64,8 @@ export function ProfileCell({
   nickname: string | null | undefined;
   className?: string;
   linkClassName?: string;
-  /** the full name, where the cell truncates it */
   title?: string;
-  /** content ahead of the name, inside the hover area */
   before?: ReactNode;
-  /** content after the name, inside the hover area */
   after?: ReactNode;
   children: ReactNode;
 }) {
@@ -95,7 +90,6 @@ export function ProfileCell({
   );
 }
 
-/** Mounted once at the root. */
 export function ProfileHoverCard() {
   return (
     <CursorCard handle={profileCardHandle} className="w-72">
@@ -106,7 +100,6 @@ export function ProfileHoverCard() {
 
 function CardBody({ address, nickname }: Payload) {
   const { data } = useQuery(
-    // the server reads the address lowercased, so one profile keeps one cache entry
     orpc.profile.preview.queryOptions({
       input: { address: address.toLowerCase() },
       staleTime: 60_000,
@@ -116,19 +109,16 @@ function CardBody({ address, nickname }: Payload) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const bannerUrl = data?.bannerImgUrl;
 
-  // the card cannot be hovered, so a video banner plays on its own while it shows
   useEffect(() => {
     if (!bannerUrl || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     void videoRef.current?.play().catch(() => undefined);
   }, [bannerUrl]);
 
-  // the link's own name shows until the preview answers
   const name = displayNickname(address, data ? data.nickname : nickname);
   const named = name !== truncateAddress(address);
 
   return (
     <>
-      {/* no strip without a banner: the avatar already carries the initial */}
       {!bannerHidden && data?.bannerImgUrl && (
         <BannerThumb
           bannerImgUrl={data.bannerImgUrl}

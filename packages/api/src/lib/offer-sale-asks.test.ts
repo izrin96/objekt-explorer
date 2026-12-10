@@ -91,7 +91,6 @@ describe("saleAsksOf", () => {
   });
 
   test("a have list and a sale list with no currency give nothing", () => {
-    // `allowedEntries` sets `ask` only on a sale list with a currency
     expect(
       saleAsksOf(
         [
@@ -118,9 +117,7 @@ describe("saleAsksOf", () => {
         copy("11", "chaeyeon-105z"),
         copy("12", "chaeyeon-105z"),
         copy("13", "chaeyeon-105z"),
-        // listed, but in a trade: not spare
         copy("14", "chaeyeon-105z", false),
-        // held, not on the list
         copy("15", "chaeyeon-105z"),
       ],
     );

@@ -76,11 +76,6 @@ export function useOwnerActions(address: string) {
   return { togglePin, toggleLock, selectActions };
 }
 
-/**
- * An action is offered while the selection holds anything it would change:
- * Lock while something is unlocked, Unlock while something is locked, both on
- * a mixed selection.
- */
 function pick(
   objekts: GridObjekt[],
   matches: (objekt: OwnedGridObjekt) => boolean,

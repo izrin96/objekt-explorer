@@ -89,7 +89,6 @@ function AttentionTable({ rows }: { rows: TradeAttention["rows"] }) {
           {rows.map((row) => (
             <TableRow key={row.tradeId}>
               <TableCell>
-                {/* the link covers the row; the account links sit above it */}
                 <Link
                   to="/mod/trades/$tradeId"
                   params={{ tradeId: String(row.tradeId) }}

@@ -10,13 +10,11 @@ import type { OfferStart } from "@/features/offers/offer-link";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
-/** The viewer's own post shows no Message, and no note saying so. */
 export type TradeContact =
   | { kind: "open"; target: ChatTarget; card?: CardInput }
   | { kind: "own" }
   | { kind: "closed" };
 
-/** Message (icon-only), then Make offer as the primary button. */
 export function TradeActions({
   contact,
   name,
@@ -27,13 +25,9 @@ export function TradeActions({
 }: {
   contact: TradeContact;
   name: string;
-  /** any handle of theirs, which the offer page lives under; none, Make offer shows disabled */
   handle: string | null;
-  /** Make offer opens with these swap matches added */
   matches?: OfferStart["matches"];
-  /** the post Offer on opens on, when it is not the one the target names */
   startList?: string;
-  /** e.g. `flex-1`, where Make offer fills the row */
   offerClassName?: string;
 }) {
   if (contact.kind === "own") return null;
@@ -57,10 +51,6 @@ export function TradeActions({
   );
 }
 
-/**
- * Make offer for a person with no linked Cosmo profile, who has no offer page. Focusable while
- * disabled, so focusing it reads the reason and activating it says it.
- */
 export function NoProfileOffer({
   name,
   label = m.offer_make(),
@@ -75,7 +65,6 @@ export function NoProfileOffer({
   className?: string;
 }) {
   const reasonId = useId();
-  // one reason toast at a time, however often the button is pressed
   const reasonToast = useRef<string | null>(null);
   const reason = m.trade_offer_no_profile({ name });
   return (

@@ -5,9 +5,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { READ_DEADLINE_MS, readCapped } from "@/lib/server/error-tunnel";
 
-// a page view or event is a few hundred bytes; the tracker sends no custom data here
 const MAX_EVENT_BYTES = 16 * 1024;
-// one person sends one event per navigation; a shared address (mobile carrier NAT) sends more
 const PER_IP_PER_MINUTE = 120;
 const FORWARDED_HEADERS = ["content-type", "user-agent", "accept-language"];
 // umami prioritizes payload ip over proxy headers, which its reverse proxy overwrites
@@ -21,9 +19,7 @@ function withClientIp(body: string, ip: string) {
         return JSON.stringify(parsed);
       }
     }
-  } catch {
-    // not JSON
-  }
+  } catch {}
   return body;
 }
 
@@ -77,7 +73,6 @@ export const Route = createFileRoute("/m/e")({
             },
           });
         } catch {
-          // not reported: every analytics event during an umami outage would land in Sentry
           return new Response(null, { status: 502 });
         }
       },

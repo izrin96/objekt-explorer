@@ -22,13 +22,11 @@ const RATING_LABEL: Record<TradeRating, () => string> = {
   negative: m.offer_rating_negative,
 };
 
-/** The rating control and its error line, inside the completed and failed banners. */
 export function Feedback({ trade, name }: { trade: Trade; name: string }) {
   const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
   const rate = useMutation(
     orpc.offer.rate.mutationOptions({
-      // a quick change of mind is sent after the one before it, never beside it
       scope: { id: `rate-${trade.id}` },
       onSuccess: () => {
         setError(null);
@@ -63,7 +61,6 @@ export function Feedback({ trade, name }: { trade: Trade; name: string }) {
             };
           })}
           value={value}
-          // icon above label only where the row is too narrow for both side by side
           className="grid w-full max-w-sm grid-cols-3 gap-1.5 *:h-auto *:flex-col *:gap-1 *:px-1 *:py-2 *:text-sm *:whitespace-normal @[17.5rem]:*:h-8 @[17.5rem]:*:flex-row @[17.5rem]:*:gap-1.5 @[17.5rem]:*:py-0 @[17.5rem]:*:whitespace-nowrap"
           onChange={(rating) => {
             if (rating !== value) rate.mutate({ tradeId: trade.id, rating });

@@ -39,15 +39,6 @@ const dropAnimation: DropAnimation = {
   },
 };
 
-/**
- * Mouse: 8px of travel, so a click still opens the drawer and the hover check
- * still selects. The keyboard reorders through the card menu's Move up / Move
- * down instead of a drag.
- *
- * Touch: a pin's long press is the drag, not a select (the Select button is
- * the way into select mode there), so a 250ms hold lifts the card and moving
- * inside it scrolls the page instead.
- */
 const useDragSensors = () =>
   useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
@@ -55,11 +46,9 @@ const useDragSensors = () =>
   );
 
 type PinDndProps = {
-  /** the pinned token ids in display order; the reorder is committed against these */
   ids: string[];
   onReorder: (ids: string[]) => void;
   renderOverlay: (id: string) => ReactNode;
-  /** a grid nobody may reorder renders its children with no drag context at all */
   disabled?: boolean;
   children: ReactNode;
 };
@@ -96,7 +85,6 @@ function PinDragProvider({
 
   function start(event: DragStartEvent) {
     setActiveId(String(event.active.id));
-    // a touch drag starts on a timer with the finger still, so say it lifted
     if (event.activatorEvent.type === "touchstart" && typeof navigator.vibrate === "function") {
       navigator.vibrate(12);
     }

@@ -60,7 +60,6 @@ async function cleanupOrphanedCollectionImages() {
       frontMedia: collections.frontMedia,
     })
     .from(collections);
-  // the apply writes only our copy's URL into `front_media`; the record holds the same copy
   const copies = await db
     .select({ frontMediaCopy: collectionMedia.frontMediaCopy })
     .from(collectionMedia);
@@ -89,8 +88,6 @@ async function cleanupOrphanedCollectionImages() {
     } else foreignUrls.push(url);
   }
 
-  // a stored URL outside S3_PUBLIC_URL means the env and the data disagree, and
-  // every object it points at would look orphaned
   if (foreignUrls.length > 0) {
     console.error(
       `[cleanup] ${foreignUrls.length} stored URLs are not under S3_PUBLIC_URL, e.g. ${foreignUrls[0]} — refusing to delete`,

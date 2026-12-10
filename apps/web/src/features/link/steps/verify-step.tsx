@@ -35,7 +35,6 @@ export function VerifyStep({
 
   const verify = useMutation(
     orpc.cosmoLink.verifyStatusMessage.mutationOptions({
-      // the server's TTL starts before the countdown does, so it can run out first
       onError: (error) => {
         if (isDefinedError(error) && error.code === "VERIFICATION_EXPIRED") setExpired(true);
       },

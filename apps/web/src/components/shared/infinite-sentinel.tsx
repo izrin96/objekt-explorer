@@ -11,7 +11,6 @@ import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
-/** roughly a viewport of runway, so the next page lands before the last row does */
 const ROOT_MARGIN = { down: "0px 0px 900px 0px", up: "900px 0px 0px 0px" } as const;
 
 /**
@@ -39,11 +38,8 @@ export function InfiniteSentinel({
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
   fetchNextPage: () => void;
-  /** shown once there is nothing left; omitted where a list has no end marker */
   endLabel?: string;
-  /** "up" for a list that grows above, like a chat thread loading older messages */
   direction?: "down" | "up";
-  /** the last page failed: offer a retry instead of observing, which would refetch in a loop */
   isError?: boolean;
 }) {
   const Caret = direction === "up" ? CaretUpIcon : CaretDownIcon;

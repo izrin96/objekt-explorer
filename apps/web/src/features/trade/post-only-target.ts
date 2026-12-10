@@ -5,11 +5,6 @@ import { tradePostLink } from "@/features/list/list-link";
 
 import { composerSearch } from "./composer/link";
 
-/**
- * Where `/list/<slug>` of a post-only list goes. Null for a shelf list, which has its page. The
- * owner goes to Edit post while the list is in a post, else to Browse, where Your posts lists
- * drafts and posts off Trade; anyone else to the post page while it is on Trade (design.md 6g).
- */
 export function postOnlyTarget(
   list: Pick<
     PublicList,

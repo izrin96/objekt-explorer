@@ -12,7 +12,6 @@ import {
 const runs = (...pairs: [number, number][]) =>
   pairs.flatMap(([lo, hi]) => Array.from({ length: hi - lo + 1 }, (_, i) => lo + i));
 
-// Cream02 356A, trimmed to each member's lowest and highest token
 const cream02356a: DropRegion = {
   start: 29549511,
   memberTokens: [
@@ -20,7 +19,7 @@ const cream02356a: DropRegion = {
     [29549925, 29550118],
     [29550325, 29550574],
     [29550754, 29550844],
-    [29551194, 29551197], // yooyeon
+    [29551194, 29551197],
     [29551580, 29551585],
     [29551942, 29552219],
     [29552491, 29552565],
@@ -45,7 +44,6 @@ const cream02356a: DropRegion = {
   readUntil: 29560000,
 };
 
-// Binary02 304A, trimmed the same way: 180-token slots and many separators
 const binary02304a: DropRegion = {
   start: 17718642,
   memberTokens: [
@@ -136,7 +134,6 @@ describe("fitDropGrid", () => {
 
   test("a separator inside a slot splits it and takes no serial", () => {
     const { grid } = fitDropGrid(binary02304a);
-    // HyeRin's slot holds the foreign run 17719501-17719504
     const hyerin = grid!.ranges[4]!;
     expect(hyerin).toEqual([
       { start: 17719401, end: 17719500 },
@@ -147,7 +144,6 @@ describe("fitDropGrid", () => {
   });
 
   test("more than one fitting slot size is no grid", () => {
-    // two members with one token each; slots 100 and 101 both end right before a foreign token
     const region: DropRegion = {
       start: 1000,
       memberTokens: [[1000], [1150]],
@@ -170,13 +166,11 @@ describe("fitDropGrid", () => {
 
   test("a member token in a neighbour's slot rules the size out", () => {
     const memberTokens = cream02356a.memberTokens.map((t) => [...t]);
-    // a SooMin token inside YooYeon's slot
     memberTokens[5] = [29551300, ...memberTokens[5]!];
     expect(fitDropGrid({ ...cream02356a, memberTokens }).slots).not.toContain(400);
   });
 
   test("every member needs a token in its slot", () => {
-    // member 1's only token sits in member 2's slot for slot 100
     const region: DropRegion = {
       start: 1000,
       memberTokens: [[1000, 1099], [1250], [1260]],
@@ -273,7 +267,6 @@ describe("insideDrop", () => {
   });
 });
 
-// Cream02 KaeDe 334A-337A, trimmed to each collection's lowest and highest token
 const kaede334a: DropRegion = {
   start: 27532650,
   memberTokens: [
@@ -286,7 +279,6 @@ const kaede334a: DropRegion = {
   readUntil: 27540000,
 };
 
-// Binary02 DaHyun 339A-340A: three unminted tokens sit after the second slot
 const dahyun339a: DropRegion = {
   start: 21331821,
   memberTokens: [
@@ -361,7 +353,6 @@ describe("fitMemberRun", () => {
 
 describe("rosterComplete", () => {
   test("a drop missing a member that hasn't minted is not complete", () => {
-    // A and C minted, B (between them) not yet: the two fit a wrong grid
     expect(rosterComplete(2, [3, 3])).toBe(false);
     expect(rosterComplete(23, [24, 12, 24])).toBe(false);
   });

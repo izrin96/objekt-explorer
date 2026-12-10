@@ -36,9 +36,7 @@ describe("nextKept", () => {
 
   test("never adopts the open row from the previous filter's results", () => {
     const kept: Kept<Row> = { filter: "needs-you::0", row: b, index: 1 };
-    // a search was typed: the old list is still on screen under the new filter
     expect(nextKept(kept, [a, b], 2, true, "needs-you:dal:0", false)).toBeNull();
-    // the new results arrive without it
     expect(nextKept(null, [a], 2, true, "needs-you:dal:0")).toBeNull();
   });
 

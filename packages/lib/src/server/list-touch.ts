@@ -9,7 +9,6 @@ type Counter = {
 
 export const tradeVersionKey = (userId: string) => `trade:foryou:v:${userId}`;
 
-// far past the matches cache's 5 minutes, so a version that lapses never meets its old entries
 const VERSION_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 export async function bumpTradeVersion(redis: Counter, userIds: Iterable<string>) {
@@ -22,11 +21,6 @@ export async function bumpTradeVersion(redis: Counter, userIds: Iterable<string>
   );
 }
 
-/**
- * Marks the lists changed and drops their owners' cached trade matches. Call it after
- * the write commits: bumped any earlier, a read in between caches the old rows under
- * the new version.
- */
 export async function touchListWith(redis: Counter, listIds: number[]) {
   const ids = [...new Set(listIds)];
   if (ids.length === 0) return;

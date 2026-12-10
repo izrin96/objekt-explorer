@@ -22,7 +22,6 @@ describe("readBudget", () => {
 });
 
 describe("readBatches", () => {
-  /** rows 1..n in order; `kept` decides who survives stage 2 */
   const source = (n: number, kept: (row: number) => boolean) => {
     let at = 0;
     return {
@@ -46,7 +45,6 @@ describe("readBatches", () => {
       budget: readBudget(2),
       ...source(20, (row) => row > 15),
     });
-    // three reads of two rows each, all emptied
     expect(read).toEqual({ taken: [], examined: 6, dry: false });
   });
 
@@ -213,7 +211,6 @@ describe("orderReader", () => {
     userId,
     bumpedAt: new Date(Date.UTC(2026, 9, 1, 0, 60 - minute)).toISOString(),
   });
-  /** the tail past the cap, newest first, read by keyset */
   const past = [keyset("x1", 1), keyset("x2", 2), keyset("x3", 3)];
   const fetchMore =
     (calls: (string | undefined)[]) =>

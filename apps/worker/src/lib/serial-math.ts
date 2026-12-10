@@ -1,36 +1,7 @@
-// The pure serial arithmetic behind populate-serial: no database or Cosmo API
-// access, so it can be tested on its own.
-
 import { V1_CUTOFF_MS } from "@repo/lib/serial";
 
-// Objekts minted before V1_CUTOFF_MS have authoritative v1 serials that this job must
-// never overwrite; objekts minted at/after it have no serial from Cosmo and are
-// this job's responsibility to compute.
 export { V1_CUTOFF_MS };
 
-/**
- * Assign serials to the POST-cutoff objekts of an ONLINE collection, continuing
- * the numbering above the highest trusted pre-cutoff serial, and return the ones
- * whose stored serial differs.
- *
- * `sortedByTokenId` MUST be ascending by tokenId. Rules:
- *  - PRE-cutoff objekts are ground truth — their stored serial is trusted and
- *    NEVER changed, even if it does not match tokenId order (Cosmo's own value).
- *  - POST-cutoff objekts have no authoritative serial, so we number them in
- *    tokenId order starting at `max(pre-cutoff serial) + 1`. Continuing from the
- *    max (rather than restarting at a fresh rank) keeps the numbering collision-
- *    free: a collection whose serials are sparse (e.g. reserved/unminted slots
- *    consume serials, so max serial > objekt count) still gets correct post-cutoff
- *    serials instead of low ranks that already belong to other objekts. For a
- *    dense collection this equals the tokenId rank. This is what heals late-index
- *    inversions: a low-tokenId objekt indexed late lands in tokenId order instead
- *    of being appended at the very end.
- *  - `headSkip`: when true, the lowest-tokenId objekt (idx 0) is an intentional
- *    permanent serial 0 — preserved and consuming no serial.
- *  - `anchors`: confirmed serials (`onlineAnchors`). An anchored token takes its
- *    serial and the tokens after it count on from there, so Cosmo's serials that
- *    never became mints, and its double mints, show up at the anchor.
- */
 export function computeOnlineSerials(
   sortedByTokenId: { id: string; serial: number; mintedAt: string }[],
   cutoffMs: number,
@@ -38,8 +9,6 @@ export function computeOnlineSerials(
   anchors: { tokenId: string; serial: number }[],
 ): { updates: { id: string; newSerial: number }[] } {
   const anchored = new Map(anchors.map((a) => [a.tokenId, a.serial] as const));
-  // highest serial among trusted pre-cutoff objekts; post-cutoff serials continue
-  // above it so a reassignment can never collide with an existing serial.
   let maxPre = 0;
   sortedByTokenId.forEach((o, idx) => {
     if (headSkip && idx === 0) return;
@@ -49,12 +18,9 @@ export function computeOnlineSerials(
   const updates: { id: string; newSerial: number }[] = [];
   let next = maxPre + 1;
   sortedByTokenId.forEach((o, idx) => {
-    // preserved head serial 0
     if (headSkip && idx === 0) return;
-    // pre-cutoff: trust the stored serial, never change it
     if (Date.parse(o.mintedAt) < cutoffMs) return;
 
-    // an anchor restarts the count, so later tokens follow it and may repeat a serial
     const canonical = anchored.get(o.id) ?? next;
     next = canonical + 1;
     if (canonical !== o.serial) {
@@ -67,10 +33,6 @@ export function computeOnlineSerials(
 
 export type ManualAnchor = { tokenId: number; serial: number };
 
-/**
- * Recompute offline serials from batch ranges and diff against stored values.
- * Pre-cutoff v1 serials are authoritative and never produce an update.
- */
 export function computeOfflineSerialUpdates(
   rows: { id: string; serial: number; mintedAt: string }[],
   batches: { start: number; end: number }[],
@@ -81,8 +43,6 @@ export function computeOfflineSerialUpdates(
   const updates: { id: string; newSerial: number }[] = [];
   for (const { id, serial } of computed) {
     const obj = byId.get(id)!;
-    // objekts minted before the v1 cutoff keep their authoritative v1 serial
-    // and are never overwritten
     if (obj.serial > 0 && Date.parse(obj.mintedAt) < V1_CUTOFF_MS) {
       continue;
     }
@@ -93,11 +53,6 @@ export function computeOfflineSerialUpdates(
   return updates;
 }
 
-/**
- * The updates that move a serial already shown (not 0), and by how much.
- * After a grid is applied this only happens when a rewrite drops the grid or
- * finds a real boundary change, which a person should look at.
- */
 export function shiftedSerials(
   rows: { id: string; serial: number }[],
   updates: { id: string; newSerial: number }[],
@@ -110,26 +65,6 @@ export function shiftedSerials(
   return { count: deltas.length, min: Math.min(...deltas), max: Math.max(...deltas) };
 }
 
-/**
- * Compute the serial of every objekt from the discovered batch ranges, anchored
- * on pre-cutoff v1 serials.
- *
- * Within one reserved batch the serial increments by 1 per tokenId, so any
- * objekt with a known v1 serial (minted before the cutoff) pins that whole
- * batch's numbering: `serial(tid) = anchor.serial + (tid - anchor.tid)`. Using
- * the nearest anchor by tokenId makes this robust to batch-boundary errors
- * caused by unminted (404) tokens, which the Cosmo API cannot attribute to any
- * collection — those errors only shift where an unminted boundary sits, never a
- * minted objekt's position relative to an anchor in its own run.
- *
- * Batches with no v1 anchor (reserved entirely after the cutoff) fall back to a
- * serial start chained from the previous batch — approximate, since it trusts
- * the discovered range sizes, but it inherits the true (anchored) numbering of
- * earlier batches instead of accumulating error from the very first batch.
- *
- * `manualAnchors` (reported serials) join the v1 anchors of the batch they fall
- * in; on the same token the v1 serial wins.
- */
 export function computeOfflineSerials(
   objekts: { id: string; serial: number; mintedAt: string }[],
   batches: { start: number; end: number }[],
@@ -139,9 +74,6 @@ export function computeOfflineSerials(
   const batchIndexOf = (tid: number) => batches.findIndex((b) => tid >= b.start && tid <= b.end);
   const anchors = anchorsByBatch(objekts, batches, cutoffMs, manualAnchors);
 
-  // serial at each batch's start: pinned by an anchor when the batch has one,
-  // otherwise chained from the previous batch's end (used only for anchorless,
-  // fully-post-cutoff batches)
   const serialStart: number[] = [];
   let prevEnd = 0;
   for (let bi = 0; bi < batches.length; bi++) {
@@ -152,7 +84,6 @@ export function computeOfflineSerials(
     prevEnd = start + (b.end - b.start);
   }
 
-  // nearest anchor by tokenId within a batch (binary search on the sorted list)
   const nearestAnchor = (list: { tid: number; serial: number }[], tid: number) => {
     let lo = 0;
     let hi = list.length - 1;
@@ -187,8 +118,6 @@ export function computeOfflineSerials(
   return result;
 }
 
-// v1 anchors (pre-cutoff objekts with a real serial) and manual anchors per
-// batch, tokenId ascending; on the same token the v1 serial wins
 function anchorsByBatch(
   objekts: { id: string; serial: number; mintedAt: string }[],
   batches: { start: number; end: number }[],
@@ -215,22 +144,11 @@ function anchorsByBatch(
 }
 
 export type AnchorGap = {
-  // index of the anchored batch
   batch: number;
-  // its anchored start minus the serial the batches before it chain to:
-  // positive when they hold too few serials, negative when too many
   gap: number;
-  // anchorless batches right before it, whose chained serials carry the error
   chained: number;
 };
 
-/**
- * Where the ranges disagree with their anchors: every anchored batch that
- * starts at another serial than the batches before it add up to. The serials
- * are right either way, since an anchor pins its own batch; the gap measures
- * how wrong the ranges before it are, which is the error of every serial
- * chained through them.
- */
 export function anchorGaps(
   objekts: { id: string; serial: number; mintedAt: string }[],
   batches: { start: number; end: number }[],
@@ -257,10 +175,6 @@ export function anchorGaps(
   return gaps;
 }
 
-/**
- * How many pre-cutoff v1 serials the ranges alone reproduce, with every anchor
- * hidden (cutoff 0, no manual anchors): the score of a range model.
- */
 export function holdoutExact(
   rows: { id: string; serial: number; mintedAt: string }[],
   batches: { start: number; end: number }[],
@@ -275,11 +189,6 @@ export function holdoutExact(
   };
 }
 
-/**
- * Why a reported serial cannot be stored as a manual anchor, or null when it can.
- * `rows` are every objekt of the collection; `stored` are its other anchors,
- * which the new one is judged together with.
- */
 export function checkManualAnchor(
   rows: { id: string; serial: number; mintedAt: string }[],
   batches: { start: number; end: number }[],
@@ -317,29 +226,13 @@ export function checkManualAnchor(
   return null;
 }
 
-// From Atom02 on, Modhaus reserves offline batches in whole 100-token blocks,
-// separated by a few foreign "separator" tokens. Discovery only sees minted
-// tokens, so it misreads two shapes, both fixed by refineBatches:
-//  - a reserved block with no mints yet sits between two minted separators and
-//    is taken for a foreign gap, so every later serial comes out 100 too low;
-//  - a batch absorbs unminted tokens at its start and gets a length that is not
-//    a multiple of 100, so every later serial comes out too high.
 const BLOCK_SIZE = 100;
-// separators number 1-3 between two blocks and grow with the gap (13 in a
-// 6,213-token gap); more minted tokens than this means a foreign block
 const maxGapSeparators = (gapLength: number) => Math.max(6, Math.ceil(gapLength / 200));
-// separators can still be unminted themselves, leaving runs a few tokens past a
-// whole number of blocks
 const MAX_UNMINTED_SEPARATORS = 15;
-// gaps up to this size were validated against v1 and user-reported serials
 const MAX_RESERVED_GAP = 20000;
 
 export type Batch = { start: number; end: number };
 
-/**
- * The foreign tokens that ended discovery between consecutive discovered
- * batches. Only valid on fresh discoverBatches output, not on refined ranges.
- */
 export function discoveryBoundaries(batches: Batch[]): number[] {
   const foreign = new Set<number>();
   for (let i = 0; i + 1 < batches.length; i++) {
@@ -349,17 +242,11 @@ export function discoveryBoundaries(batches: Batch[]): number[] {
   return [...foreign];
 }
 
-/** a gap too short for one block, or too long to have been validated, is never claimed */
 export function mayHoldReservedBlocks(gap: Batch): boolean {
   const length = gap.end - gap.start + 1;
   return length >= BLOCK_SIZE && length <= MAX_RESERVED_GAP;
 }
 
-/**
- * The reserved blocks a gap between two batches holds, given the tokens minted
- * inside it: none unless its minted tokens are only separators and its unminted
- * runs are whole blocks give or take a few unminted separators.
- */
 export function claimGapBlocks(
   gap: Batch,
   mintedTokenIds: number[],
@@ -369,24 +256,17 @@ export function claimGapBlocks(
   if (mintedTokenIds.length > maxGapSeparators(gapLength)) return [];
 
   const mintedIds = mintedTokenIds.toSorted((a, b) => a - b);
-  // our own token inside the gap means the stored ranges are stale
   if (mintedIds.some((t) => presentTokenIds.has(t))) return [];
 
   return wholeBlockRuns(gap, mintedIds);
 }
 
-// the batches of a gap's chain with the anchored ones on either side, as
-// indexes into `batches`; `from` is 0 when the chain starts the collection
 function gapSegment(g: AnchorGap) {
   return { from: Math.max(0, g.batch - g.chained - 1), to: g.batch };
 }
 
 const wholeBlocks = (g: AnchorGap) => g.chained > 0 && g.gap % BLOCK_SIZE === 0;
 
-/**
- * The holes `closeAnchorGaps` needs the minted tokens of: those between the
- * batches of a chain that comes up whole blocks short of its anchor.
- */
 export function anchorGapHoles(batches: Batch[], gaps: AnchorGap[]): Batch[] {
   const holes: Batch[] = [];
   for (const g of gaps) {
@@ -400,23 +280,6 @@ export function anchorGapHoles(batches: Batch[], gaps: AnchorGap[]): Batch[] {
   return holes;
 }
 
-/**
- * Batches with the gaps closed that an anchor proves and one place explains.
- * Only a gap of whole blocks after a chain of anchorless batches counts, since
- * those are the serials shown as estimates.
- *
- * Short of the anchor: a reserved block with no mint hides in a hole that
- * `claimGapBlocks` refused for its many foreign tokens. When exactly one hole
- * of the chain has whole-block unminted runs, and they add up to the gap, they
- * become batches.
- *
- * Past the anchor: a batch reaches below its first mint over unminted tokens
- * that are not the collection's. When exactly one batch of the chain has that
- * much room before its first mint, its start moves up by the gap.
- *
- * Anything else is left for `script/anchor-gaps.ts` to report. `minted` are
- * the minted or known-foreign tokens inside `anchorGapHoles`.
- */
 export function closeAnchorGaps(
   batches: Batch[],
   presentTokenIds: number[],
@@ -440,7 +303,6 @@ export function closeAnchorGaps(
         const length = hole.end - hole.start + 1;
         if (length < BLOCK_SIZE) continue;
         const inside = mintedSorted.filter((t) => t >= hole.start && t <= hole.end);
-        // a hole too long to read, or holding our own token (stale ranges)
         if (!mayHoldReservedBlocks(hole) || inside.some((t) => present.has(t))) {
           unreadable = true;
           break;
@@ -462,7 +324,6 @@ export function closeAnchorGaps(
       const b = batches[i]!;
       let lowest = Infinity;
       for (const t of presentTokenIds) if (t >= b.start && t <= b.end && t < lowest) lowest = t;
-      // a batch with no mint could itself be the excess
       if (lowest === Infinity) empty = empty || b.end - b.start + 1 >= excess;
       else if (lowest - b.start >= excess) roomy.push(i);
     }
@@ -476,8 +337,6 @@ export function closeAnchorGaps(
   ]);
 }
 
-// the unminted runs of a hole that hold a whole block, each cut to whole
-// blocks from its end; none when the leftovers outnumber unminted separators
 function wholeBlockRuns(hole: Batch, mintedInside: number[]): Batch[] {
   const runs: Batch[] = [];
   let runStart = hole.start;
@@ -492,13 +351,6 @@ function wholeBlockRuns(hole: Batch, mintedInside: number[]): Batch[] {
     .map((r) => ({ start: r.start + ((r.end - r.start + 1) % BLOCK_SIZE), end: r.end }));
 }
 
-/**
- * Trim a closed batch whose length is not a whole number of blocks to the
- * smallest whole-block range that ends at its discovered end and still holds
- * all its tokens. Only ever shrinks: growing would swallow the foreign token
- * that ended discovery. The frontier batch is left alone, its end is
- * provisional.
- */
 export function snapBatchLengths(batches: Batch[], presentTokenIds: number[]): Batch[] {
   return batches.map((b, i) => {
     if (i === batches.length - 1) return b;
@@ -515,15 +367,6 @@ export function snapBatchLengths(batches: Batch[], presentTokenIds: number[]): B
   });
 }
 
-/**
- * Whether a collection's stored batches need rediscovering for the tokens now
- * present, and from where. `null`: every present token sits inside a stored
- * batch (or nothing is present), so the stored ranges stand. Otherwise
- * `resumeFrom` is the frontier batch's start when only that last, provisional
- * batch can have changed (closed batches ended at a real foreign boundary and
- * never change), and absent when a full rescan is needed: no stored batches, or
- * an uncovered token below the frontier (a late-indexed old mint).
- */
 export function planRediscovery(
   batches: Batch[],
   presentTokenIds: number[],
@@ -539,12 +382,6 @@ export function planRediscovery(
   return canIncremental ? { resumeFrom: frontier.start } : {};
 }
 
-/**
- * The token ids one round of `findBoundaryTokenId` asks Cosmo for, `size`
- * tokens `offset` steps from `start` in `direction`. A `maxOffset` cuts the
- * window off at that many tokens from the start, and walking down stops below
- * token 1. An empty window means the scan is over.
- */
 export function probeWindow(
   start: number,
   direction: -1 | 1,
@@ -563,11 +400,6 @@ export function probeWindow(
   return window;
 }
 
-/**
- * The token id range [start, end] split per digit length, where string order
- * equals numeric order. A span can come out with lo > hi (an empty one, when
- * start is above end within one digit length), and is kept.
- */
 export function tokenIdSpans(
   start: number,
   end: number,
@@ -583,11 +415,6 @@ export function tokenIdSpans(
   return spans;
 }
 
-/**
- * The tokens inside a gap that keep a claimed block from spanning it: the
- * minted ones, then the ones Cosmo attributes to another collection, deduped,
- * in that order.
- */
 export function gapSeparators(minted: number[], knownForeign: number[], gap: Batch): number[] {
   const separators = new Set(minted);
   for (const t of knownForeign) if (t >= gap.start && t <= gap.end) separators.add(t);

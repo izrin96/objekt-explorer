@@ -37,16 +37,12 @@ type CollectionList =
   | { notModified: true; lastModifiedMs: number }
   | { notModified: false; lastModifiedMs: number; result: ShapedList };
 
-// Nearly every request is the unfiltered list, so it is built once and reused
-// until Last-Modified moves past it. The TTL picks up in-place edits that don't
-// move it, such as indexer upserts.
 const FULL_LIST_TTL_MS = 5 * 60 * 1000;
 let fullListCache:
   | {
       lastModifiedMs: number;
       expiresAt: number;
       result: Promise<CollectionListOutput>;
-      /** the list in the one slimmer shape last asked for, which is the web's */
       slim?: { key: string; list: Promise<ShapedList> };
     }
   | undefined;
@@ -136,20 +132,13 @@ export async function fetchCollectionList(
   const result =
     filters.length === 0
       ? await getFullList(whereQuery, lastModifiedMs, shape)
-      : // a fresh query's rows are its own, so they are shaped without another copy
-        await queryCollections(whereQuery).then((list) => shapeRows(list.collections, shape));
+      : await queryCollections(whereQuery).then((list) => shapeRows(list.collections, shape));
 
   return { notModified: false, lastModifiedMs, result };
 }
 
-/**
- * The newest collections in scope, in the list's order and the web's slim shape: the cards a
- * default grid draws first, which the home page sends with its HTML so they paint before the
- * whole list arrives. Three rows of the widest grid, as many as its loading grid holds.
- */
 const LEAD_COLLECTIONS = 21;
 const LEAD_TTL_MS = 60 * 1000;
-// the home page waits on this, and it is only a head start: past this, the page goes without it
 const LEAD_WAIT_MS = 150;
 const leadCache = new Map<
   string,
@@ -164,7 +153,6 @@ export async function fetchLeadCollections(artist: CollectionListInput["artist"]
 
 async function leadRows(artist: CollectionListInput["artist"]) {
   const key = artist.toSorted().join(",");
-  // the list's own freshness, so a new collection or a bump shows at once instead of after the TTL
   const version = await collectionListModifiedAt().catch(() => null);
   let entry = leadCache.get(key);
   if (!entry || entry.expiresAt <= Date.now() || entry.version !== version) {
@@ -194,8 +182,6 @@ async function queryLeadCollections(artist: CollectionListInput["artist"]) {
  * Call it after the change commits; `refreshed: false` means Redis did not take it.
  */
 export async function bumpCollectionList() {
-  // past the list's last change, a new row's write included, not only the stored bump: a browser
-  // given a time in this second would otherwise get a 304
   const previous = await collectionListModifiedAt().catch(() =>
     redisFailOpen("collection modified-at", () => redis.get(COLLECTION_MODIFIED_AT_KEY)),
   );
@@ -220,7 +206,6 @@ export async function collectionListModifiedAt() {
   return ms > 0 ? new Date(ms).toISOString() : null;
 }
 
-// with the client's 60 s staleTime on top, figures stay within two minutes of the indexer
 const DRAWER_TTL_SECONDS = 60;
 
 export function fetchCollectionMetadata(slug: string): Promise<CollectionMetadataOutput> {
@@ -280,8 +265,6 @@ async function readCollectionMetadata(slug: string): Promise<CollectionMetadataO
   return { ...counts, serialEstimate, ...images };
 }
 
-// a drop's members share one creation window and one fit: any member without a
-// fit mark keeps the whole drop open
 async function dropOpen(
   season: string,
   collectionNo: string,
@@ -309,9 +292,6 @@ async function dropOpen(
   });
 }
 
-// the first token minted above `end`, within the lookahead: another
-// collection's closes the last range, the collection's own means its stored
-// ranges are behind, so neither bounds it
 async function ceilingAbove(collectionId: string, end: number) {
   const window = tokenIdWindow(end + 1, end + ESTIMATE_LOOKAHEAD);
   const [next] = await indexer

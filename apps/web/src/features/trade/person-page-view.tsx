@@ -45,13 +45,8 @@ import { myPostsOptions, peopleOptions } from "./queries";
 import { sharePreview } from "./share-preview";
 import { SideCompareContext } from "./side-compare-context";
 
-/** a person page counts against all of the viewer's lists, as Browse does */
 const NO_COMPARE = { list: undefined, mutual: false };
 
-/**
- * A person's Trade row as a page (`/trade/@<handle>`), or, with `slug`, one post of it
- * (`/trade/@<handle>/<slug>`): the row Browse draws, under Back to Trade.
- */
 export function PersonPageView({
   userId,
   handle,
@@ -79,15 +74,12 @@ export function PersonPageView({
   } | null>(null);
   const setActive = (objekt: ValidObjekt | null, near?: NearOpen, ask?: ObjektAsk) =>
     setOpened(objekt ? { objekt, near, ask } : null);
-  // rows read from their fetch, so "3 hours ago" agrees with the server's render
   const [now, setNow] = useState(query.dataUpdatedAt);
   if (!query.isPlaceholderData && query.dataUpdatedAt !== now) setNow(query.dataUpdatedAt);
 
-  // the previous person's row stands in while another loads; it must never show as this one's
   const current = query.isPlaceholderData ? undefined : query.data?.pages[0];
   const row = current?.people.find((person) => person.userId === userId) ?? null;
   const collections = current?.collections ?? {};
-  // from the page's user, not the row: with no row the owner still sees their own empty state
   const own = !!user && userId === user.user.id;
   const myPosts = useQuery({ ...myPostsOptions(), enabled: own });
 
@@ -142,7 +134,6 @@ export function PersonPageView({
         ) : (
           <SideCompareContext value={NO_COMPARE}>
             <PersonRow
-              // a new post page starts folded again
               key={focused?.id ?? "all"}
               person={row}
               surface="browse"
@@ -177,7 +168,6 @@ export function PersonPageView({
               onCompose={openComposer}
             />
           ) : opened?.ask ? (
-            // a near match's line carries its own Make offer
             <ObjektOfferNote ask={opened.ask} onClose={() => setActive(null)} />
           ) : undefined
         }
@@ -186,8 +176,6 @@ export function PersonPageView({
   );
 }
 
-/** A person page whose handle lookup was refused (the rate limit): a way to try again. */
-/** `refusal`: why the lookup was refused, worded, when it was a refusal the app words (the rate limit). */
 export function PersonPageRefused({ refusal }: { refusal: string | null }) {
   const router = useRouter();
   return (
@@ -208,10 +196,6 @@ function BackToTrade() {
   );
 }
 
-/**
- * Why the owner's row doesn't show, and the fix: New post, Bump with Your posts, or Your posts.
- * Your posts is the row on Browse.
- */
 function OwnEmpty({ kind }: { kind: ReturnType<typeof ownEmptyKind> }) {
   const openComposer = useOpenComposer();
   const openPosts = (
@@ -268,10 +252,6 @@ function OwnEmpty({ kind }: { kind: ReturnType<typeof ownEmptyKind> }) {
   );
 }
 
-/**
- * The owner's Bump, one for every post as in Your posts, which reads the same `myPosts`. Disabled
- * until the next bump is allowed, with that time beside it.
- */
 function OwnBump() {
   const query = useQuery(myPostsOptions());
   const bump = useBumpPost();
@@ -299,7 +279,6 @@ function OwnBump() {
   );
 }
 
-/** The owner's Edit post, Copy link, Take off Trade and Bump, as Your posts offers them. */
 function OwnPostActions({ handle, slug }: { handle: string; slug: string }) {
   const openComposer = useOpenComposer();
   const planLists = usePlanLists();

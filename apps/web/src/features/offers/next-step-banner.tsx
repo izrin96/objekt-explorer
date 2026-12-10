@@ -63,15 +63,10 @@ const ICONS: Record<NextStep["kind"], Icon> = {
 type View = {
   title: ReactNode;
   body: ReactNode;
-  /** under the body: the address to send to, the copies to compare, the rating */
   extra?: ReactNode;
   actions?: ReactNode;
 };
 
-/**
- * The trade's one status surface: its chip, title, body, deadline, the action its state names and
- * the stepper. The phone bar carries the state's primary action, so the card hides its own there.
- */
 export function NextStepBanner({
   trade,
   step,
@@ -86,7 +81,6 @@ export function NextStepBanner({
   step: NextStep;
   collections: Collections;
   name: string;
-  /** legs the viewer can send plus different copies waiting on them */
   needsYou: number;
   onCancel: () => void;
   onReport: () => void;
@@ -229,7 +223,6 @@ export function NextStepBanner({
     }
   })();
 
-  // the viewer's own clock, so the deadline waits for the client
   const deadline = hydrated ? deadlineText(step.deadline, format) : null;
   const notes = "notes" in step ? step.notes : [];
 
@@ -322,7 +315,6 @@ export function NextStepBanner({
   );
 }
 
-/** Where to send in the Cosmo app: the default profile's nickname, then each other profile's. */
 function SendTo({ identity }: { identity: Trade["partner"]["identity"] }) {
   const named = (profile: { address: string | null; nickname: string | null }) =>
     profile.nickname ?? (profile.address ? truncateAddress(profile.address) : "");

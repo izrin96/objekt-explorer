@@ -21,19 +21,13 @@ export function useSafetyDialogs({
 }: {
   userId: string;
   name: string;
-  /** set when reporting from a conversation, which is what makes sharing messages possible */
   conversationId?: number;
-  /** Report a problem: the trade goes along, and the reason starts on scam */
   trade?: { id: number; attachment: string; reason: ReportReason };
-  /** a Trade post of this account, named on the report by its id */
   post?: { postId: number; attachment: string };
-  /** where focus returns when the report closes, if the control that opened it is gone */
   finalFocus?: RefObject<HTMLElement | null>;
 }) {
   const [blockOpen, setBlockOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
-  // a list of rows each carries these, so a dialog mounts on its first open and stays for its
-  // close animation
   const [blockShown, setBlockShown] = useState(false);
   const [reportShown, setReportShown] = useState(false);
   const { block } = useBlock();

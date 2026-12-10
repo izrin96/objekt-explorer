@@ -20,7 +20,6 @@ async function fetchKnownAddresses(addresses: string[]) {
   return result;
 }
 
-/** Looks up the nickname to show for each address. */
 export async function fetchPublicNicknames(
   addresses: string[],
 ): Promise<(address: string) => string | undefined> {
@@ -41,7 +40,6 @@ export async function fetchUserProfiles(id: string) {
   return result;
 }
 
-/** held by every write that binds a nickname to an address, so two such writes never interleave */
 export const CACHE_USERS_LOCK = 7_416_357_294_001_337n;
 
 export async function cacheUsers(
@@ -50,7 +48,6 @@ export async function cacheUsers(
 ) {
   if (newAddresses.length === 0) return;
 
-  // one row per conflict target, sorted so concurrent callers lock in the same order
   const byAddress = new Map<
     string,
     { nickname: string; address: string; cosmoId: number | null }
@@ -83,12 +80,9 @@ export async function cacheUsers(
           sql`select pg_try_advisory_xact_lock(${CACHE_USERS_LOCK}::bigint) as locked`,
         );
 
-        // caching is best-effort: drop the batch rather than hold a pooled connection
         if (!lock.rows[0]?.locked) return;
       }
 
-      // clear nickname from any existing row that has the same nickname
-      // but different address (unbind before insert)
       await tx
         .update(userAddress)
         .set({ nickname: null, cosmoId: null, lastCosmoCheck: null })

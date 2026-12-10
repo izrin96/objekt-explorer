@@ -32,13 +32,10 @@ const ACTION_HINT: Record<ModAction, () => string> = {
   ban: m.mod_action_ban_hint,
 };
 
-/** These take an account out of trading or the site, so they ask once more. */
 const CONFIRMED: readonly ModAction[] = ["trade_block", "ban"];
 
-/** 0 means no end date. */
 const BAN_DAYS = [0, 7, 30, 365] as const;
 
-/** The button names its target and length, so Dismiss never reads as closing the form. */
 function submitLabel(action: ModAction, name: string, days: number) {
   switch (action) {
     case "dismiss":
@@ -58,7 +55,6 @@ function submitLabel(action: ModAction, name: string, days: number) {
   }
 }
 
-/** The ladder's weight: every option in `MOD_ACTIONS` order is one step heavier. */
 const SEVERITY_STEPS = MOD_ACTIONS.length - 1;
 
 function resolvedText(count: number) {
@@ -67,7 +63,6 @@ function resolvedText(count: number) {
   return m.mod_act_success({ count: formatCount(count) });
 }
 
-/** A deleted account or an admin keeps its reports to dismiss, and takes no sanction. */
 const DELETED_ACTIONS: readonly ModAction[] = ["dismiss"];
 
 export function ActForm({
@@ -83,18 +78,14 @@ export function ActForm({
   name: string;
   openReports: number;
   deleted: boolean;
-  /** An admin takes no sanction, so only Dismiss is open. */
   adminTarget: boolean;
-  /** Off in the phone's drawer, whose header carries the heading and the summary. */
   framed?: boolean;
-  /** The phone's drawer closes once the action lands. */
   onDone?: () => void;
 }) {
   const actions = deleted || adminTarget ? DELETED_ACTIONS : MOD_ACTIONS;
   const queryClient = useQueryClient();
   const [action, setAction] = useState<ModAction | null>(null);
   const [muteDays, setMuteDays] = useState<number>(7);
-  // a timed ban is the safer default; no end date is a deliberate pick
   const [banDays, setBanDays] = useState<number>(7);
   const [reason, setReason] = useState("");
   const [missing, setMissing] = useState<{ action?: boolean; reason?: boolean }>({});

@@ -38,13 +38,8 @@ function BannerMedia({
   );
 }
 
-/** Wide enough for colour, small enough that copying a frame costs nothing; the blur hides it. */
 const ECHO_WIDTH = 64;
 
-/**
- * The blurred copy of a video banner, painted from the sharp copy's frames
- * so the video decodes once. A frame is skipped while the copy is not drawn.
- */
 function VideoEcho({ video }: { video: HTMLVideoElement | null }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -89,34 +84,11 @@ function GradientBanner({ className }: { className?: string }) {
   );
 }
 
-/**
- * How tall the blurred copy stays once the banner is hidden: enough colour to
- * read as "this profile has a banner", too little to be an artwork wall.
- */
 const HINT_HEIGHT = 136;
 
-/**
- * Both copies' height: the page column at the banner ratio, the column being the
- * viewport capped at `2xl` unless the Wide setting drops the cap. In CSS so the
- * server render draws it.
- */
 const BANNER_HEIGHT =
   "h-[calc(min(100vw,var(--breakpoint-2xl))/var(--aspect-banner))] [[data-wide]_&]:h-[calc(100vw/var(--aspect-banner))]";
 
-/**
- * Two copies of the banner: a sharp one, and one spanning the page width
- * behind it and blurred. Both sit at negative z so they pass behind the
- * translucent nav on scroll; the in-flow spacer reserves their height and pulls
- * the identity block up over the bottom edge.
- *
- * Past `2xl` the sharp copy reaches 60px beyond the column on each side at
- * the column's height, so it crops a little off the top and bottom of the
- * banner there rather than growing taller.
- *
- * Below `2xl` the sharp copy covers the blurred one, so the blurred one is not
- * drawn there. Hidden drops the sharp copy and the spacer and shrinks the
- * blurred copy to a short strip, which then plays a video itself.
- */
 export function ProfileBanner({ profile }: { profile: PublicProfile }) {
   const hidden = useSettings((s) => s.hideBanner);
   const [video, setVideo] = useState<HTMLVideoElement | null>(null);
@@ -156,17 +128,10 @@ export function ProfileBanner({ profile }: { profile: PublicProfile }) {
         ) : (
           <BannerMedia url={url} type={type} decorative />
         )}
-        {/* the identity block reads in `text-foreground`, so the wash pulls the
-            strip toward the page rather than always darkening it — a black
-            scrim leaves near-black text on a dark banner in the light theme.
-            It sits under the gradient so the strip still ends on the page colour */}
         {hidden && <div className="bg-background/85 absolute inset-0 dark:bg-black/35" />}
         <GradientBanner className={hidden ? "from-0% backdrop-blur-2xl" : "backdrop-blur-xl"} />
       </div>
 
-      {/* the overlap steps with the banner's height: the gradient only fades its
-          bottom 30%, so a fixed desktop overlap puts the nickname over unfaded
-          image on a short banner */}
       {!hidden && (
         <div className="aspect-banner pointer-events-none -mt-5 -mb-4 md:-mb-8 lg:-mb-10 xl:-mb-14" />
       )}

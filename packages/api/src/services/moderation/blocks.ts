@@ -16,8 +16,6 @@ export async function blockUser(me: string, userId: string) {
   if (userId === me) refuseModeration("self");
   await findAccount(userId);
   const cancelled = await db.transaction(async (tx) => {
-    // both rows `FOR NO KEY UPDATE`, in id order, so an offer or accept that read the pair's
-    // safety under `lockParties` has finished, or starts after this block is visible
     await lockUsersForWrite(tx, [me, userId]);
     await tx.insert(userBlock).values({ blockerId: me, blockedId: userId }).onConflictDoNothing();
     return cancelOpenOffers(tx, offersBetween(me, userId), "blocked");

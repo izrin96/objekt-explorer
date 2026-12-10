@@ -129,7 +129,6 @@ describe("nextSyncAt", () => {
   });
 
   test("is fixed by the id alone, the same in every process", () => {
-    // pinned values: a changed hash would move every session's schedule at once
     expect(nextSyncAt(1, 0)).toBe(3 * HOUR + 19 * MIN);
     expect(nextSyncAt(2, 0)).toBe(3 * HOUR + 5 * MIN);
     expect(nextSyncAt(1234, 0)).toBe(3 * HOUR + 5 * MIN);

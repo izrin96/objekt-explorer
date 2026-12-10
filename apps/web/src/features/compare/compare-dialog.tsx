@@ -40,9 +40,7 @@ import { useSetCompare } from "./use-compare";
 type TargetType = "profile" | "list";
 type Mode = "missing" | "matches";
 
-/** the picker's value for typing a Cosmo ID instead of choosing a linked profile */
 const OTHER_PROFILE = "other";
-/** the same for pasting a list's link or ID; a list ID is never this long */
 const OTHER_LIST = "other-list-target";
 
 type Choice<T extends string> = { value: T; label: () => string; description: () => string };
@@ -73,7 +71,6 @@ const MODES: Choice<Mode>[] = [
   },
 ];
 
-/** one field, two sets of copy */
 const TARGET_FIELD: Record<
   TargetType,
   {
@@ -111,7 +108,6 @@ export function CompareDialog({
   const setCompare = useSetCompare();
   const profiles = useUserProfiles();
   const [targetType, setTargetType] = useState<TargetType>("profile");
-  // unset until picked, so profiles that load after the first render still lead
   const [pickedChoice, setPickedChoice] = useState<string | null>(null);
   const [pickedListChoice, setPickedListChoice] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>("missing");
@@ -272,8 +268,6 @@ export function CompareDialog({
               </div>
             ) : null}
 
-            {/* keyed on the type: a Cosmo ID is not a list ID, so switching
-                clears the text and the error rather than carrying them over */}
             {pickedProfile || pickedList ? null : (
               <Field key={targetType} name="target" className="w-full gap-1.5">
                 <FieldLabel>

@@ -9,11 +9,6 @@ export type PairRefusal =
 
 type Linked = OpenToFlags & { listType: ListType; takesSwaps: boolean };
 
-/**
- * Why a list of `type`, about to save `own`, can't link to `linked`, or null when it can. Have
- * and sale lists link to a want list, and a want list to a have list or a sale list; a sale list
- * in a pair takes swaps, and the pair's want side is never Buying only.
- */
 export function pairRefusal(
   type: ListType,
   own: { openTo: OpenToFlags; takesSwaps: boolean },

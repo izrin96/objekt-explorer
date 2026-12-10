@@ -32,7 +32,6 @@ console.error = (...args: Array<unknown>) => {
   logError(...args);
 };
 
-/** framing, sniffing and referrer rules; a `script-src` policy needs nonces and comes separately */
 const SECURITY_HEADERS = {
   "Content-Security-Policy": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
   "X-Frame-Options": "DENY",
@@ -57,6 +56,5 @@ export default {
   async fetch(request: Request) {
     return withSecurityHeaders(await paraglideMiddleware(request, () => handler.fetch(request)));
   },
-  // for the production server's shutdown, which loads this bundle
   flush: flushErrorTracking,
 };

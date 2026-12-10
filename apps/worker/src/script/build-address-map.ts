@@ -1,19 +1,4 @@
 /**
- * Builds the address map (Abstract wallet → Base wallet) from the December 2026 re-mint, checked
- * against nickname pairs (openspec `base-chain-migration`, design Decision 5).
- *
- * 1. Every owner in the indexer but the spin and null addresses, with its smallest and largest
- *    token id.
- * 2. `ownerOf` of those tokens on Base through Multicall3 `aggregate3`, all at one pinned block.
- * 3. Both tokens in one Base wallet → entry (also when only one of them is on Base, counted
- *    apart). In two wallets and exactly one is no other wallet's new wallet → that one, listed as
- *    resolved. Otherwise no entry, listed as ambiguous.
- * 4. With `--nickname-pairs`, a nickname at address A in the pre-freeze dump and at address B in
- *    `user_address` now pairs A → B: it fills a wallet that held no objekts, and a disagreement
- *    with step 3 removes that entry and is listed. Wallets that hold objekts are never filled.
- * 5. Lists every Base wallet more than one Abstract wallet maps to, and how linked profiles in
- *    `user_address` are covered.
- *
  * A dry run by default, with plain reads only, and it refuses to start unless both connections
  * are read-only. `--apply` inserts the entries into the indexer's `address_map` with
  * `ON CONFLICT DO NOTHING` (sources `objekt` and `nickname`), so an entry already there, whatever
@@ -63,7 +48,6 @@ import {
 import { decodeOwnerOf, encodeOwnerOf } from "@/lib/owner-of";
 import { MULTICALL3 } from "@/lib/transferability-check";
 
-// the Base objekt contract; named here so the map can be built before `Addresses` moves to Base
 const BASE_OBJEKT = "0xfff1b07ea8439d571c35dd36e942c66e3f63f56c";
 const BASE_CHAIN_ID = "0x2105";
 const PUBLIC_RPCS = [
@@ -135,7 +119,6 @@ async function rpc<T>(url: string, method: string, params: unknown[]): Promise<T
   return body.result;
 }
 
-/** Tries each endpoint in turn, backing off, and gives up only after ATTEMPTS failures. */
 async function call<T>(method: string, params: unknown[]): Promise<T> {
   let lastError: unknown;
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
@@ -241,7 +224,6 @@ const { rows: tableRows } = await indexer.execute<{ present: boolean }>(
 const tablePresent = tableRows[0]?.present === true;
 if (!tablePresent && args.apply) fail("address_map does not exist: apply its indexer migration");
 if (!tablePresent) console.log("[build-address-map] address_map does not exist yet, read as empty");
-// the dry run runs before the table's migration, to size the map
 const stored = tablePresent
   ? (
       await indexer.execute<StoredEntry>(

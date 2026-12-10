@@ -1,9 +1,4 @@
 /**
- * Manage manual serial anchors: reported (tokenId, serial) pairs. In an offline
- * collection one pins the batch its token sits in, like a v1 serial does (see
- * lib/serial-math.ts); in an online one the token takes the serial and later
- * tokens count on from it, as a Cosmo read does (lib/online-anchors.ts).
- *
  *   add <tokenId> <serial> <note…>   add an anchor, or replace the one on that token
  *   remove <tokenId>                 remove the anchor on that token
  *   list [slug]                      print anchors as ready-to-run add commands
@@ -16,8 +11,6 @@
  *   APPLY=1 bun run --env-file=../../.env src/script/serial-anchor.ts add 29519351 38 "reported on Discord"
  *   APPLY=1 bun run --env-file=../../.env src/script/serial-anchor.ts remove 29519351
  *   bun run --env-file=../../.env src/script/serial-anchor.ts list [slug]
- *
- * Requires the serial_anchors migration to be applied first.
  *
  * A new anchor is checked against manual anchors and v1 serials only (online:
  * its serial must be above the highest v1 serial), so a confirmed serial
@@ -46,7 +39,6 @@ import {
 } from "@/lib/serial-math";
 
 const APPLY = process.env.APPLY === "1";
-// the worker's job lock values; a run takes seconds, so 2 minutes of waiting covers one
 const LOCK = { ttlMs: 5 * 60 * 1000, refreshMs: 60 * 1000 };
 const LOCK_ATTEMPTS = 24;
 const LOCK_WAIT_MS = 5000;
@@ -123,7 +115,6 @@ function report(
 
 type Row = { id: string; serial: number; mintedAt: string };
 
-/** How one collection is numbered with `anchors`, and why `added` is refused, if it is. */
 async function numbering(
   collection: { id: string; slug: string; batches: { start: number; end: number }[] | null },
   offline: boolean,
@@ -142,7 +133,6 @@ async function numbering(
       check: (added: StoredAnchor) => checkManualAnchor(rows, batches, added, anchors),
     };
   }
-  // ids are text, so the query's order is not token order
   const byToken = (list: Row[]) => list.toSorted((a, b) => Number(a.id) - Number(b.id));
   const sorted = byToken(rows);
   if (sorted.every((o) => o.serial === 0)) fail(`${collection.slug} is not numbered yet`);

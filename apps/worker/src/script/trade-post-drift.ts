@@ -1,32 +1,4 @@
 /**
- * Checks what `trade_post` must hold whatever a post's pairing is: every have, sale or want list
- * on Trade is in a row, no list is in two rows, and a row holds only its owner's lists, with a
- * want list only where one belongs. The rows are the only place a pairing is stored, so nothing
- * here compares them with a second copy. It also checks that no offer's `post_id` is another
- * person's row.
- *
- * Check 2 stays a check, not a note: `planPost` refuses a list in another post, and that refusal
- * relies on one row per list.
- *
- * Checks 5 and 6 hold whatever rows a list is in. Check 5 reads each list from its end: its
- * `discoverable` is "on Trade in some row", which `writePosts` derives from the rows. Check 6
- * reads each row against the post rules: no want-side state without a want list, and
- * `takes_swaps` only under a sale lead. They need migration `trade_post_state`.
- *
- * Check 7 holds whatever the pairing: a hide names a row (`hidden_trade_post.post_id`), and a
- * person never hides their own post, so no hide sits on its hider's own row. It needs migration
- * `hidden_trade_post_by_row`.
- *
- * Check 8 holds because a feed post's id is its row: no row may read as two posts. A row does
- * when both its sides are on Trade and its sale lead takes no swaps, since the feed then shows the
- * sale list and the want list as posts of their own. The writers never write that row. The check
- * also counts such a row whose lead the feed does not show, which errs toward a stop.
- *
- * One offer count is printed as a note and never sets the exit code: an offer whose list leads a
- * row but which has no post id, made by the build before `offer.post_id` or left by a merge that
- * deleted its row, reads its "Offer on" line through `post_list_id`, which is not wrong data. An
- * offer on a post now led by another list is no note: "Offer on" reads the post as it is now.
- *
  * Plain reads only, and it refuses to start unless the connection is read-only:
  *
  *   PGOPTIONS='-c default_transaction_read_only=on' bun run --env-file=../../.env --env-file=../../.env.local src/script/trade-post-drift.ts
@@ -48,7 +20,6 @@ if (mode[0]?.transaction_read_only !== "on") {
   process.exit(1);
 }
 
-/** Each check selects the ids of what is wrong, as `id`. */
 const CHECKS: [label: string, query: SQL][] = [
   [
     "a list on Trade that is in no row (list ids)",
@@ -113,7 +84,6 @@ const CHECKS: [label: string, query: SQL][] = [
   ],
 ];
 
-/** Counted and printed like the checks, but information: they never count as drift. */
 const NOTES: [label: string, query: SQL][] = [
   [
     "an offer on a list that leads a row, with no post id (offer ids)",

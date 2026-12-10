@@ -12,7 +12,6 @@ export const Route = createFileRoute("/(container)/trade/@{$handle}/$slug")({
     const loaded = await loadPersonRow({ queryClient, userId: person.userId });
     const row = loaded?.row;
     const target = row ? slugTarget(row.posts, params.slug) : undefined;
-    // the other list of a pair is the same post, under its anchor's address
     if (target?.kind === "anchor") {
       throw redirect({
         to: "/trade/@{$handle}/$slug",
@@ -22,7 +21,6 @@ export const Route = createFileRoute("/(container)/trade/@{$handle}/$slug")({
     }
     return {
       url: `/trade/@${encodeURIComponent(person.handle)}/${encodeURIComponent(params.slug)}`,
-      // a post that is gone previews as plain Trade, though the page still shows the person
       preview:
         row && target?.kind === "post"
           ? sharePreview({ handle: person.handle, posts: row.posts }, target.post)

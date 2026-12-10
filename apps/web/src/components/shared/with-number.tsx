@@ -3,14 +3,10 @@ import { Fragment } from "react";
 import { formatCount } from "@/lib/number";
 import { cn } from "@/lib/utils";
 
-/** stands where a message puts a number, so each number can be styled whatever its position */
 const mark = (index: number) => `${index}`;
 const MARKS = /(\d+)/;
 
-/**
- * A message with its numbers set apart in monospace; the words stay the accessible text.
- * `numbers` are by placeholder name (`{ give, get }`), and `render` gets a mark for each.
- */
+/** A message with its numbers set apart in monospace; the words stay the accessible text. */
 export function WithNumbers<K extends string>({
   numbers,
   render,

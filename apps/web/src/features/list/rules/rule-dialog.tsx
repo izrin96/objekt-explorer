@@ -60,10 +60,6 @@ import {
 import { ChipGroup, RuleKindRadio, RuleSelect } from "./rule-fields";
 import { RulePreview } from "./rule-preview";
 
-/**
- * Add rule, or Edit rule when `rule` is given. The live line asks the server what the rule
- * covers for the caller's own holdings, so the counts match what saving would do.
- */
 export function RuleDialog({
   slug,
   listName,
@@ -74,7 +70,6 @@ export function RuleDialog({
 }: {
   slug: string;
   listName: string;
-  /** the list's Ratio for all, which a rule's 1:1 follows */
   listRatio?: number | null;
   rule?: EditedRule;
   open: boolean;
@@ -108,7 +103,6 @@ const DIALOG_PARTS = {
   Close: DialogClose,
 };
 
-/** The form's frame inside a `SheetPopup`: Dialog's parts size their spacing off a dialog popup. */
 // oxlint-disable-next-line react/only-export-components -- all components, which Fast Refresh accepts
 export const SHEET_PARTS: typeof DIALOG_PARTS = {
   Header: SheetHeader,
@@ -132,7 +126,6 @@ export function RuleForm({
   listName: string;
   listRatio: number | null;
   rule?: EditedRule;
-  /** off where the list's post takes no ratio (a Buy post): no picker, and no ratio is sent */
   withRatio?: boolean;
   parts?: typeof DIALOG_PARTS;
   onDone: () => void;
@@ -180,7 +173,6 @@ export function RuleForm({
           slug,
           ruleId: rule.id,
           rule: next,
-          // sent only when changed, as a tab from before ratios leaves it out
           ...(withRatio && ratio !== storedRatio && { ratio }),
         });
       } else await client.list.addRule({ slug, rule: next, ...(withRatio && { ratio }) });

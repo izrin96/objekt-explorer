@@ -8,7 +8,6 @@ import {
 } from "@repo/lib/error-scrub";
 import * as Sentry from "@sentry/bun";
 
-/** Bun's abort when a client disconnects mid-request: the client left, nothing broke. */
 function isClientAbort(error: unknown) {
   return error instanceof DOMException && error.name === "AbortError";
 }
@@ -16,7 +15,6 @@ function isClientAbort(error: unknown) {
 /** Starts the server SDK once; without `SENTRY_DSN` it stays off and every capture is a no-op. */
 export function initServerErrorTracking() {
   const dsn = serverEnv.SENTRY_DSN;
-  // a dev-server reload evaluates the entry again
   if (!dsn || Sentry.getClient()) return;
   Sentry.init({
     dsn,

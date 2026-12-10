@@ -57,7 +57,6 @@ export type DealRow = {
 export const needsYou = (state: DealState) =>
   (NEEDS_YOU_STATES as readonly DealState[]).includes(state);
 
-/** One offer's deal, or null when it is not open, running or left to rate. */
 function dealFor(row: DealRow, viewerId: string, now: Date): Deal | null {
   const { trade } = row;
   if (trade === null) {
@@ -89,7 +88,6 @@ function dealFor(row: DealRow, viewerId: string, now: Date): Deal | null {
   };
 }
 
-/** What waits on the viewer first, then what else is live, then what is left to rate. */
 const urgency = (state: DealState) =>
   needsYou(state) ? 0 : state === "completed" || state === "failed" ? 2 : 1;
 

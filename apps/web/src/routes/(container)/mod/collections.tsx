@@ -13,7 +13,6 @@ export const Route = createFileRoute("/(container)/mod/collections")({
   beforeLoad: ({ context: { viewerRole } }) => {
     if (!canOpenTab("collections", viewerRole)) throw notFound();
   },
-  // the collection list is a plain GET the browser revalidates, so the page reads it client-side
   loader: async ({ context: { queryClient } }) => {
     await queryClient.query({ ...collectionOverridesOptions(), staleTime: "static" });
   },

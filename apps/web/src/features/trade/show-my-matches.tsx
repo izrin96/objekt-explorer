@@ -16,11 +16,6 @@ import { toneChip } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
-/**
- * The toggle, and once it is on the count of what matched, which opens the viewer's lists behind
- * it: `have` counts what the viewer has (a want list), `want` what they want (a have or sale list,
- * Market).
- */
 export function ShowMyMatches({
   matching,
   on,
@@ -36,7 +31,6 @@ export function ShowMyMatches({
   onChange: (on: boolean) => void;
   count: number | null;
   listIds: readonly number[];
-  /** never counted: named after the count, and opening the lists behind it when there is none */
   near?: SideNear;
   pending: boolean;
   error: Error | null;
@@ -47,7 +41,6 @@ export function ShowMyMatches({
         pressed={on}
         onPressedChange={onChange}
         render={
-          // pressed like the Can swap button: the outline stays, its border darkens over a tint
           <Button
             size="sm"
             variant="outline"
@@ -93,14 +86,8 @@ export function ShowMyMatches({
   );
 }
 
-/** the near section draws this many at most; a long list has the rest counted */
 const NEAR_SHOWN = 120;
 
-/**
- * Show my matches' near matches, after the matches and never among them: the main grid's rows,
- * cards, sort, groups and column setting, each card dashed, in a section of its own so the
- * matches keep the grid to themselves.
- */
 export function NearMatches<T extends GridObjekt>({
   near,
   objekts,

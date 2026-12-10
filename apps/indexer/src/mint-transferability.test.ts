@@ -45,7 +45,6 @@ function aggregateResult(results: { success: boolean; returnData: string }[]) {
   return `0x${aggregate3Return.encode({ results }).slice(10)}`;
 }
 
-/** Answers each call the way the node would, from a `tokenId → transferable` table. */
 function fakeClient(chain: Record<string, boolean>, fail = new Set<string>()) {
   const calls: RpcCall[] = [];
   return {

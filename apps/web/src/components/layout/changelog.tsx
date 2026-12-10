@@ -30,7 +30,6 @@ export function NewDot({ placement }: { placement: "corner" | "inline" }) {
   return <span aria-hidden className="bg-accent-solid size-2 shrink-0 rounded-full" />;
 }
 
-/** The nav's entry point: an icon button that owns the dialog beside it. */
 export function ChangelogButton() {
   const [open, setOpen] = useState(false);
   const { isNew, label, markSeen } = useChangelogNew();
@@ -70,7 +69,6 @@ export function ChangelogDialog({
           <DialogTitle className="font-display">{m.common_changelog()}</DialogTitle>
         </DialogHeader>
         <DialogPanel className="flex flex-col gap-4">
-          {/* hiddenUntilFound keeps shut entries in the DOM, so find-in-page still reaches them */}
           <Accordion
             multiple
             hiddenUntilFound

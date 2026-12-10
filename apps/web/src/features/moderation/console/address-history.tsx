@@ -51,7 +51,6 @@ export function AddressHistory({ address }: { address: string }) {
   }
 
   const { events, holder } = query.data;
-  // the event that gave the holder the address: the newest link to them
   const holding = holder
     ? events.find((event) => event.event === "linked" && event.account.userId === holder.userId)
     : undefined;
@@ -123,7 +122,6 @@ function BackToReports() {
   );
 }
 
-/** The address itself, who holds it now, then its figures. */
 function AddressHeader({
   address,
   data,
@@ -215,7 +213,6 @@ function AddressHeader({
   );
 }
 
-/** Also the route's pending view. */
 export function AddressHistorySkeleton() {
   return (
     <div className={frame}>

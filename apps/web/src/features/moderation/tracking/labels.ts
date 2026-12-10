@@ -25,7 +25,6 @@ export const TRADE_END_LABEL = {
   () => string
 >;
 
-/** Why a trade ended, for a cancelled or failed one; null otherwise. */
 export function tradeEndText(status: TradeStatus, reason: TradeCancelReason | null) {
   if (status === "cancelled")
     return reason === null ? null : TRADE_END_LABEL[`cancelled_${reason}`]();

@@ -64,7 +64,6 @@ export function CandidateGrid({
       />
     );
   }
-  // a search still paging in has nothing to show yet, not nothing at all
   if (sections.every((section) => section.items.length === 0) && !more?.has) {
     return (
       <EmptyState
@@ -79,8 +78,6 @@ export function CandidateGrid({
 
   return (
     <VirtualCardGrid
-      // one tile per collection, per section: a collection in both has a tile in each, told apart by
-      // the section's place
       sections={sections.map((section, index) => ({
         ...section,
         items: groupItems(section.items, lists, sale?.askOf).map((group) => ({

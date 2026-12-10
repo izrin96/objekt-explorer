@@ -1,6 +1,3 @@
-// How every serial path folds confirmed serials into its anchors, and one run's report of them
-// (design Decisions 5 and 11). No database or Cosmo access, so it can be tested on its own.
-
 import {
   type Anchor,
   type AnchorConflict,
@@ -11,11 +8,6 @@ import {
 
 type Merge = { anchors: Anchor[]; conflicts: AnchorConflict[]; refused: AnchorRefusal[] };
 
-/**
- * The anchors a serial path passes on: `manual` itself, the same array, when there are no
- * confirmed serials (the switch off returns none), so every path computes what it did before;
- * else `mergeAnchors` against exactly the rows and batches the anchors are used with.
- */
 export function withConfirmed(
   manual: Anchor[],
   confirmed: ConfirmedSerial[] | undefined,
@@ -26,10 +18,6 @@ export function withConfirmed(
   return mergeAnchors({ manual, confirmed, rows, batches });
 }
 
-/**
- * One run's conflicts and refusals, per collection. A path that merges again after a refit
- * records the later merge in place of the earlier, so the report follows the anchors written.
- */
 export function mergeTally() {
   const byKey = new Map<string, Pick<Merge, "conflicts" | "refused">>();
   return {
@@ -47,7 +35,6 @@ export type MergeTally = ReturnType<typeof mergeTally>;
 
 const LISTED = 20;
 
-/** The run's one warning line, or null when every confirmed serial merged cleanly. */
 export function tallyWarning(tally: MergeTally): string | null {
   const conflicts = tally.conflicts();
   const refused = tally.refused();
@@ -64,7 +51,6 @@ export function tallyWarning(tally: MergeTally): string | null {
   return `confirmed serials: ${parts.join("; ")}`;
 }
 
-/** Per-token lines for `debug`. */
 export function tallyDetails(tally: MergeTally): string[] {
   return [
     ...tally

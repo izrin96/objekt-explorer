@@ -45,7 +45,6 @@ export const userRouter = {
     }),
 
   refreshProfile: authed
-    // typed, so the client can send the user back through the provider for a fresh token
     .errors({
       REAUTH_REQUIRED: {
         status: 400,

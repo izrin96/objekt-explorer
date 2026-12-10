@@ -30,27 +30,21 @@ export function CreateListDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** The draft it opens with, and goes back to on close. */
   initial?: ListDraft;
-  /** `initial`'s type, not changeable; a have or sale list is also bound to a profile */
   lockType?: boolean;
-  /** opened from code, not a trigger, so the caller says where focus goes back to */
   finalFocus?: RefObject<HTMLElement | null>;
 }) {
   const profiles = useUserProfiles();
   const create = useCreateList();
-  // the profile defaults to the first one, for every list type; none is fine
   const opening: ListDraft = {
     ...initial,
     profileAddress: initial.profileAddress ?? profiles[0]?.address ?? null,
   };
-  // only edits are held, so an opening follows the profiles and `initial` as they are now
   const [edited, setEdited] = useState<ListDraft | null>(null);
   const draft = edited ?? opening;
   const [errors, setErrors] = useState<FieldErrors>({});
 
   const change = (next: boolean) => {
-    // reset on close too: the dialog keeps its state while the toast animates out
     if (!next) {
       setEdited(null);
       setErrors({});

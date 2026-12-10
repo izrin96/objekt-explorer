@@ -78,7 +78,6 @@ function Hash({ hash }: { hash: string | null }) {
 
 type Props = { trade: Trade; collections: Collections; name: string };
 
-/** A day's transfers by one party: the row opens to each one with its objekt and hash. */
 function SentGroup({
   row,
   collections,
@@ -194,21 +193,15 @@ function Footer({ trade, name }: { trade: Trade; name: string }) {
   );
 }
 
-/**
- * Every event of the trade, then Today, then what lies ahead. From `sm` it is a card; on a phone
- * it folds behind a disclosure that names the next event.
- */
 export function TradeTimeline(props: Props) {
   const { trade, collections, name } = props;
   const hydrated = useHydrated();
   const now = useMinuteClock();
   const titleId = useId();
-  // where Today sits and which rows are past follow the viewer's clock, so they wait for the client
   const rows = timelineRows(trade, now, { fold: hydrated }).filter(
     (row) => hydrated || row.kind !== "today",
   );
   const next = hydrated ? nextRow(rows) : null;
-  // with nothing ahead, the fold names how the trade ended
   const shown = next ?? (hydrated ? rows.at(-1) : undefined);
   const event = shown
     ? [

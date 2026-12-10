@@ -17,11 +17,6 @@ type RuleMatch = { listId: number; ruleId: number; rule: ListRuleDef };
 
 const NO_RULE_MATCHES: readonly RuleMatch[] = Object.freeze([]);
 
-/**
- * A list's own count ("3 you have") as a button: it opens the viewer's lists the count was taken
- * against, and under a want list each of its rules the match went through, with how many. With
- * none of the lists at hand (the user's lists still loading) it stays plain text.
- */
 export function MatchedListsChip({
   listIds,
   ruleMatches = NO_RULE_MATCHES,
@@ -30,9 +25,7 @@ export function MatchedListsChip({
   children,
 }: {
   listIds: readonly number[];
-  /** the poster's collections the viewer wants only through a rule */
   ruleMatches?: readonly RuleMatch[];
-  /** the viewer's lists behind the side's near matches, named after the counted ones */
   near?: SideNear;
   className: string;
   children: ReactNode;

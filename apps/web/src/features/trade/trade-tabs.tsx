@@ -15,7 +15,6 @@ const MINE = { label: m.trade_tab_mine, to: "/trade/mine", count: "mine" } as co
 
 const COUNT_CAP = 99;
 
-/** Same pattern as `ProfileTabs`: each tab is a real `<Link>`, keyboard activation navigates. */
 export function TradeTabs() {
   const router = useRouter();
   const navigate = useNavigate();
@@ -24,14 +23,11 @@ export function TradeTabs() {
   const { data: currentUser } = useCurrentUser();
   const signedIn = currentUser != null;
   const { data: counts } = useQuery(tabCountsOptions(signedIn));
-  // For you explains itself to a signed-in viewer whose lists can't match yet
   const items = signedIn ? [BROWSE, FOR_YOU, MINE] : [BROWSE, MINE];
   const paths = items.map((item) => router.buildLocation({ to: item.to }).pathname);
-  // a trade page under My trades marks My trades
   const current =
     paths.findLast((path) => pathname === path || pathname.startsWith(`${path}/`)) ?? pathname;
 
-  // the tab bar outlives each tab, so moving between tabs asks again; a fresh count is kept
   useEffect(() => {
     if (signedIn) void queryClient.query(tabCountsOptions(true)).catch(noop);
   }, [queryClient, signedIn, current]);

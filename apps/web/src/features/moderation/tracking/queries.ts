@@ -2,7 +2,6 @@ import type { StaffDays } from "@repo/api/schemas/staff-totals";
 
 import { LOADER_READ_STALE_MS, orpc } from "@/lib/orpc";
 
-// as the console's reads: a tab refetches on focus; totals are cached on the server
 export const tradeTotalsOptions = (days: StaffDays) =>
   orpc.admin.tradeTotals.queryOptions({ input: { days }, staleTime: LOADER_READ_STALE_MS });
 

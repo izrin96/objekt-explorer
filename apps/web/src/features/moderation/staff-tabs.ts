@@ -4,10 +4,6 @@ import { m } from "@/paraglide/messages";
 
 type StaffRole = (typeof STAFF_ROLES)[number];
 
-/**
- * The staff area's tabs, in strip order. A tab is added here and by its route, which checks
- * `canOpenTab` in `beforeLoad` before its loader runs.
- */
 const STAFF_TABS = [
   {
     id: "reports",
@@ -60,7 +56,6 @@ const opens = (tab: StaffTab, role: string | null | undefined) => {
   return tab.roles.some((allowed) => roles.includes(allowed));
 };
 
-/** The tabs a session's `user.role` may open, in strip order. */
 export function visibleTabs(role: string | null | undefined): StaffTab[] {
   return STAFF_TABS.filter((tab) => opens(tab, role));
 }

@@ -16,7 +16,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { m } from "@/paraglide/messages";
 
-/** The shell of a moderation action that asks for a reason; the form mounts only while open. */
 export function ReasonDialog({
   open,
   onOpenChange,
@@ -33,11 +32,6 @@ export function ReasonDialog({
   );
 }
 
-/**
- * Title, extra fields (`children`), the required reason and the footer. `onSubmit` gets the trimmed
- * reason. `precheck` runs first and returns false to stop; `blocking` is the message it left, shown
- * ahead of the reason's own and `error` (the mutation's).
- */
 export function ReasonForm({
   title,
   description,

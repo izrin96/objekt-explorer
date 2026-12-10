@@ -36,7 +36,6 @@ type SerialView =
   | { kind: "missing" }
   | {
       kind: "found";
-      /** a nickname, or a raw `0x…` address when Cosmo has no name for the holder */
       owner: string;
       ownerAddress: string;
       ownerIsAddress: boolean;
@@ -55,7 +54,6 @@ function resolveSerial(
 
   const data = query.data;
   const owner = data.owner;
-  // a serial that was never minted still answers 200 — with no owner and no rows
   if (!owner) return { kind: "missing" };
 
   const nickname = data.transfers.find(
@@ -77,7 +75,6 @@ function EventMarker({ kind }: { kind: EventKind }) {
   return (
     <span className="flex shrink-0 items-center">
       <i aria-hidden className={cn("size-1.5 shrink-0 rounded-full", EVENT_COLOR[kind])} />
-      {/* the dot is enough on screen; a screen reader still needs the word */}
       <span className="sr-only">{EVENT_LABEL[kind]()}</span>
     </span>
   );
@@ -92,11 +89,6 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/**
- * Owner, token id and transferable keep their boxes as skeleton blocks while
- * the request is in flight, so the timeline underneath does not jump when it
- * lands.
- */
 function OwnershipHead({ view }: { view: Extract<SerialView, { kind: "loading" | "found" }> }) {
   const found = view.kind === "found" ? view : null;
 
@@ -107,7 +99,6 @@ function OwnershipHead({ view }: { view: Extract<SerialView, { kind: "loading" |
           {found === null ? (
             <Skeleton className="h-4.5 w-28" />
           ) : (
-            // a holder with no Cosmo nickname still has a profile, addressed by wallet
             <ProfileLink
               address={found.ownerAddress}
               nickname={found.ownerIsAddress ? null : found.owner}
@@ -221,9 +212,6 @@ function OwnershipTable({ events }: { events: TimelineEvent[] }) {
   }, [events, sort]);
 
   return (
-    /* the owner names run long, so the table keeps its own scroller rather
-       than squeezing them; the region takes focus so the columns past the
-       fold are reachable without a pointer */
     <ScrollTable label={m.objekt_serial_table_aria()} clipY={false}>
       <thead>
         <tr className={headRowClass}>
@@ -246,7 +234,6 @@ function OwnershipTable({ events }: { events: TimelineEvent[] }) {
           return (
             <tr key={event.id} className="border-t">
               <th scope="row" className="px-3 py-1.5 text-left font-normal">
-                {/* the spin address is Cosmo's burn wallet, so it has no profile */}
                 {event.kind === "spin" ? (
                   <span className="flex items-center gap-2">
                     <EventMarker kind={event.kind} />

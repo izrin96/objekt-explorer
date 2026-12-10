@@ -19,7 +19,6 @@ import { m } from "@/paraglide/messages";
 import { codeInput, type FlowState, parseCode, remaining, retryLabel } from "./connect-flow";
 import type { ConnectFlow } from "./use-connect-flow";
 
-/** What the live region says for each state; the countdown is outside it, so it never announces. */
 function statusText(state: FlowState) {
   switch (state.kind) {
     case "minting":
@@ -85,7 +84,6 @@ export function ConnectDialog({ flow }: { flow: ConnectFlow }) {
           {view.kind === "connected" && (
             <CheckCircleIcon weight="fill" className="text-success-foreground size-8" />
           )}
-          {/* the one live region: each state change is announced once, and a wrong code reads as an error */}
           <p
             role="status"
             className={
@@ -162,7 +160,6 @@ function CodeStep({
   function onSubmit(event: FormEvent) {
     event.preventDefault();
     if (otp === null || sending) return;
-    // a wrong code clears the field for another try, so it clears on send
     setCode("");
     flow.submit(otp);
   }

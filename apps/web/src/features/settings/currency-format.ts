@@ -4,10 +4,8 @@ import { intlCached } from "@/lib/intl-cache";
 import { formatCount } from "@/lib/number";
 import { getLocale } from "@/paraglide/runtime";
 
-/** keyed by locale and currency; a code the runtime rejects is never stored */
 const currencyFormats = new Map<string, Intl.NumberFormat>();
 
-/** An amount in the currency it was set in — a seller's own price, not the viewer's. */
 export function formatCurrency(amount: number, code: string): string {
   const currency = normalizeCurrency(code);
   const locale = getLocale();
@@ -24,7 +22,6 @@ export function formatCurrency(amount: number, code: string): string {
   }
 }
 
-/** The decimals an amount in `code` is shown with, as `formatCurrency` rounds it; 2 for a code the runtime rejects. */
 export function currencyDigits(code: string): number {
   try {
     return (
@@ -40,7 +37,6 @@ export function currencyDigits(code: string): number {
 
 const currencyNames = new Map<string, Intl.DisplayNames>();
 
-/** Falls back to the code itself where the runtime has no display name for it. */
 export function currencyName(code: string): string {
   try {
     const locale = getLocale();

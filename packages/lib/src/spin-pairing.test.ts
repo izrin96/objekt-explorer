@@ -43,8 +43,6 @@ describe("pairSpins", () => {
   });
 
   test("a run of quick spins with breaks pairs each reward with the spin just before it", () => {
-    // prod, 2026-11-10 10:40-10:46: oldest-first left DaHyun 105Z broke and gave
-    // its Nien 102Z to a broke spin three minutes earlier
     const at = (hms: string) => Date.parse(`2026-11-10T${hms}Z`);
     const pairs = pairSpins(
       [
@@ -73,7 +71,6 @@ describe("pairSpins", () => {
   });
 
   test("a chained spin of a reward pairs with the mint after it", () => {
-    // spin A, reward R, spin R, reward R2
     const pairs = pairSpins(
       [ev("spinA", sec(0)), ev("spinR", sec(60))],
       [ev("R", sec(16)), ev("R2", sec(75))],
@@ -201,7 +198,6 @@ describe("spinWindows", () => {
   });
 
   test("the page-edge chain pairs the same from either page", () => {
-    // spins S0 0:00, S1 2:00; mints Ma 6:00, M 11:30. A page holding only M reads S0 and S1 too.
     const min = (m: number) => T0 + m * 60_000;
     const [window] = spinWindows([{ from: Addresses.NULL, to: "0xabc", at: min(11.5) }]);
     expect(window!.from).toBeLessThanOrEqual(min(0));
@@ -250,7 +246,6 @@ describe("pairSpinsInWindows", () => {
   ];
 
   test("a spin does not reach across the gap to the next window's mint", () => {
-    // its real reward at 10.5 min fell in the gap and was never read
     const pairs = pairSpinsInWindows(windows, [ev("s", min(9.5))], [ev("m", min(16))]);
     expect(pairs.size).toBe(0);
   });

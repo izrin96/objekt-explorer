@@ -60,8 +60,6 @@ export const profileRouter = {
         bio,
       });
 
-      // Delete the old banner only once the row no longer points at it, so a
-      // failed update cannot leave a dangling URL
       const oldKey = previousBannerUrl
         ? ownBannerKey(previousBannerUrl, S3_PUBLIC_URL, address)
         : null;
@@ -73,7 +71,6 @@ export const profileRouter = {
   getPresignedPost: authed
     .input(presignedPostInputSchema)
     .handler(async ({ input: { address, mimeType, fileSize }, context: { session } }) => {
-      // each call signs a fresh upload key, and only the banner it replaces is ever deleted
       await refuseOverUserLimit("banner-presign", session.user.id, 20, 3600);
       await assertProfileOwned(address, session.user.id);
 

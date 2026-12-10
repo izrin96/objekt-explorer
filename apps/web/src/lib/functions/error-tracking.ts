@@ -4,7 +4,6 @@ import { createServerFn } from "@tanstack/react-start";
 
 import type { ErrorTrackingConfig } from "@/lib/error-tracking";
 
-/** Read at runtime, so no build carries a DSN; null keeps the browser SDK off. */
 const getErrorTrackingConfig = createServerFn({ method: "GET" }).handler(
   (): ErrorTrackingConfig | null =>
     serverEnv.SENTRY_DSN
@@ -16,7 +15,6 @@ const getErrorTrackingConfig = createServerFn({ method: "GET" }).handler(
       : null,
 );
 
-// fetched once during SSR and kept for the tab's life, so no navigation waits on the server
 export const errorTrackingOptions = queryOptions({
   queryKey: ["error-tracking"],
   queryFn: () => getErrorTrackingConfig(),

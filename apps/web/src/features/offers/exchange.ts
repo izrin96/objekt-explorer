@@ -9,7 +9,6 @@ type LegWarning = "stuck" | "away";
 
 export type LegStatus = {
   chip: LegChip;
-  /** the viewer can send it, or a different copy of it waits on the viewer */
   needsYou: boolean;
   warning: LegWarning | null;
 };
@@ -37,7 +36,6 @@ function groupOf(leg: Leg, status: LegStatus): GroupKey {
     case "differentCopy":
       return status.needsYou ? "decide" : "waiting";
     case "waiting":
-      // the viewer owes it but can't send it: it waits on nobody
       return leg.fromYou && status.warning === "stuck" ? "stuck" : "waiting";
     case "verified":
     case "confirmed":
@@ -58,14 +56,11 @@ type Profile = NonNullable<Leg["heldBy"]>;
 
 export type ExchangeGroup = {
   key: GroupKey;
-  /** set on a Send these group split by the profile holding its objekts */
   profile: Profile | null;
-  /** the any-copy rest of a split Send these, which no single profile holds */
   anyCopy?: boolean;
   legs: Leg[];
 };
 
-/** Member or collection code holds the text, ignoring case; a blank text keeps everything. */
 export function findMatches(leg: Leg, find: string, collections: Collections) {
   const text = find.trim().toLowerCase();
   if (text === "") return true;
@@ -76,10 +71,6 @@ export function findMatches(leg: Leg, find: string, collections: Collections) {
   return haystack.some((value) => value.toLowerCase().includes(text));
 }
 
-/**
- * Send these, one group per profile once the owed objekts sit on two or more; then a named objekt
- * on none of them (away, or not read yet), and any copy last.
- */
 function splitSend(legs: Leg[]): ExchangeGroup[] {
   const byProfile = new Map<string, { profile: Profile; legs: Leg[] }>();
   const unheld: Leg[] = [];
@@ -107,7 +98,6 @@ function splitSend(legs: Leg[]): ExchangeGroup[] {
   ];
 }
 
-/** One side's legs grouped in spec order, narrowed by the filter and the find text. */
 export function exchangeGroups(
   legs: Leg[],
   {
@@ -129,7 +119,6 @@ export function exchangeGroups(
   });
 }
 
-/** What each filter chip counts over these legs. */
 export function filterCounts(legs: Leg[], ended: boolean): Record<ExchangeFilter, number> {
   const counts = { all: legs.length, needsYou: 0, waiting: 0, verified: 0 };
   for (const leg of legs) {
@@ -141,18 +130,15 @@ export function filterCounts(legs: Leg[], ended: boolean): Record<ExchangeFilter
   return counts;
 }
 
-/** Different copies the partner sent, each waiting on the viewer's Accept or Refuse. */
 export function decideCount(legs: Leg[], ended: boolean) {
   return legs.filter((leg) => groupOf(leg, legStatus(leg, ended)) === "decide").length;
 }
 
-/** The status card's "Show the N that need you"; 0 once the trade ended. */
 export function needsYouCount(trade: Pick<Trade, "status" | "legs">) {
   if (trade.status !== "in_progress") return 0;
   return trade.legs.filter((leg) => legStatus(leg, false).needsYou).length;
 }
 
-/** The phone tab a trade opens on: the side holding what needs the viewer, else You give. */
 export function openingSide(trade: Pick<Trade, "status" | "legs">): OfferSide {
   if (trade.status !== "in_progress") return "give";
   const needs = (fromYou: boolean) =>

@@ -51,10 +51,8 @@ processor.run(db, async (ctx) => {
     }
 
     const transferBatchAll: Transfer[] = [];
-    // tokenId → the block whose chain read set a new objekt's transferable
     const readBlocks = new Map<string, number>();
 
-    // chunk everything into batches
     await chunk(transfers, env.COSMO_PARALLEL_COUNT, async (chunk) => {
       const transferBatch: Transfer[] = [];
       const pendingBatch: PendingTransfer[] = [];
@@ -96,7 +94,6 @@ processor.run(db, async (ctx) => {
       );
       const addressMapBatch: AddressMap[] = [];
 
-      // re-mints keep what they have, so they fetch no metadata and read no chain transferability
       const metadataBatch = await Promise.all(
         chunk.map(async (e, j) => (remints.has(j) ? null : fetchMetadata(e.transfer.tokenId))),
       );
@@ -105,7 +102,6 @@ processor.run(db, async (ctx) => {
         mintReads(chunk.filter((_, j) => !remints.has(j))),
       );
       const newlyMintedIds: string[] = [];
-      // objekts first seen on a transfer that is not their mint (a run from a late START_BLOCK)
       const firstSeen: { objekt: Objekt; read: TokenRead }[] = [];
       const heldMintUpdates: TransferabilityUpdate[] = [];
 
@@ -116,7 +112,6 @@ processor.run(db, async (ctx) => {
         if (remints.has(j)) {
           const existing = objektBatch.get(transfer.tokenId) ?? knownMinted.get(transfer.tokenId)!;
           const owner = existing.owner;
-          // only a hold set earlier in this chunk can park it; it has no chain read to carry
           if (decide(transfer.tokenId, { known: true, resolved: true }) === "park") {
             pendingBatch.push(pendingTransfer(transfer, blockNumber, logIndex));
             continue;
@@ -144,7 +139,6 @@ processor.run(db, async (ctx) => {
               addressMap.baseOf.set(owner, transfer.to);
               addressMap.bases.add(transfer.to);
             }
-            // the same person's new wallet: no transfer, and received_at stays
             existing.owner = transfer.to;
             objektBatch.set(existing.id, existing);
             continue;
@@ -160,11 +154,9 @@ processor.run(db, async (ctx) => {
         }
 
         const metadata = metadataBatch[j] ?? null;
-        // a mint's objekt, if any, is in the buffer or `knownMinted`, which was read in this chunk
         const existing = isMint(transfer)
           ? (objektBatch.get(transfer.tokenId) ?? knownMinted.get(transfer.tokenId))
           : await findObjekt(ctx, objektBatch, transfer.tokenId);
-        // an objekt with no collection has none to keep, so a failed fetch holds its transfer
         const action = decide(transfer.tokenId, {
           known: existing?.collection !== undefined && existing.collection !== null,
           resolved: metadata !== null,
@@ -215,7 +207,6 @@ processor.run(db, async (ctx) => {
         }
         objektBatch.set(objekt.id, objekt);
 
-        // handle transfer
         transfer.objekt = objekt;
         transfer.collection = collection;
         transferBatch.push(transfer);
@@ -242,36 +233,29 @@ processor.run(db, async (ctx) => {
         await ctx.store.insert(addressMapBatch);
       }
 
-      // the replay applies these over the metadata's guess, like any other pending update
       if (heldMintUpdates.length > 0) {
         await ctx.store.insert(heldMintUpdates);
       }
 
-      // apply any pending transferability updates that were waiting for these mints
       if (newlyMintedIds.length > 0) {
         await applyPendingTransferabilityUpdates(ctx, objektBatch, newlyMintedIds, readBlocks);
       }
 
-      // upsert collections
       if (collectionBatch.size > 0) {
         await ctx.store.upsert(Array.from(collectionBatch.values()));
       }
 
-      // upsert objekts
       if (objektBatch.size > 0) {
         await ctx.store.upsert(Array.from(objektBatch.values()));
       }
 
-      // upsert transfers
       if (transferBatch.length > 0) {
         await ctx.store.upsert(transferBatch);
         transferBatchAll.push(...transferBatch);
       }
 
-      // mints should not be inserted into the outbox
       const userTransfers = transferBatch.filter((t) => t.from !== Addresses.NULL);
 
-      // insert outbox rows
       if (!env.SKIP_OUTBOX && userTransfers.length > 0) {
         const outboxRows = userTransfers.map(
           (t) =>
@@ -298,13 +282,11 @@ processor.run(db, async (ctx) => {
       );
     }
 
-    // process transferability updates separately from transfers
     if (transferability.length > 0) {
       ctx.log.info(`Handling ${transferability.length} transferability updates`);
       await handleTransferabilityUpdates(ctx, transferability, readBlocks);
     }
 
-    // #region como balance updates
     if (comoBalanceUpdates.length > 0) {
       ctx.log.info(`Processing ${comoBalanceUpdates.length} COMO balance updates`);
     }
@@ -326,11 +308,9 @@ processor.run(db, async (ctx) => {
         await ctx.store.upsert(Array.from(comoBalanceBatch.values()));
       }
     });
-    // #endregion
   }
 
   if (env.ENABLE_GRAVITY) {
-    // #region votes
     const voteBatch: Vote[] = [];
 
     if (votes.length > 0) {
@@ -345,21 +325,14 @@ processor.run(db, async (ctx) => {
     if (voteBatch.length > 0) {
       await ctx.store.upsert(voteBatch);
     }
-    // #endregion
 
-    // #region reveals
     if (reveals.length > 0) {
       ctx.log.info(`Processing ${reveals.length} gravity reveals`);
       await handleReveals(ctx, reveals);
     }
-    // #endregion
   }
 });
 
-/**
- * The collection for this metadata, created when new; `save` is false when the row already
- * holds every value, so the batch's upsert skips it.
- */
 async function handleCollection(
   ctx: ProcessorContext<Store>,
   metadata: CosmoObjektMetadataV1,
@@ -368,14 +341,12 @@ async function handleCollection(
 ) {
   const slug = slugifyObjekt(metadata.objekt.collectionId);
 
-  // fetch from db
   let collection = await ctx.store.get(Collection, {
     where: {
       slug: slug,
     },
   });
 
-  // fetch out of buffer
   if (!collection) {
     collection = buffer.get(slug);
   }
@@ -402,9 +373,6 @@ async function handleCollection(
   return { collection, save: true };
 }
 
-/**
- * Find an objekt in the buffer or the database.
- */
 async function findObjekt(
   ctx: ProcessorContext<Store>,
   buffer: Map<string, Objekt>,
@@ -433,9 +401,7 @@ function pendingTransfer(transfer: Transfer, blockNumber: number, logIndex: numb
 }
 
 type AddressMapView = {
-  /** abstract_address → base_address */
   baseOf: Map<string, string>;
-  /** addresses that are some entry's base_address */
   bases: Set<string>;
   looked: Set<string>;
 };
@@ -444,9 +410,6 @@ function newAddressMapView(): AddressMapView {
   return { baseOf: new Map(), bases: new Set(), looked: new Set() };
 }
 
-/**
- * What `address_map` says about these addresses, in two queries for those not looked up yet.
- */
 async function loadAddressMap(
   ctx: ProcessorContext<Store>,
   view: AddressMapView,
@@ -462,9 +425,6 @@ async function loadAddressMap(
   for (const entry of asBases) view.bases.add(entry.baseAddress);
 }
 
-/**
- * Move a known objekt to the transfer's receiver. Transferable is left alone.
- */
 function moveObjekt(objekt: Objekt, transfer: Transfer) {
   objekt.receivedAt = new Date(transfer.timestamp);
   objekt.owner = addr(transfer.to);
@@ -494,15 +454,6 @@ function chainValue(transferable: Map<string, boolean>, tokenId: string) {
   return value;
 }
 
-/**
- * Record every transferability update as an append-only audit row, applying it
- * immediately when the objekt already exists. Updates for objekts that don't
- * exist yet (e.g. their mint transfer hasn't been seen) are left pending
- * (appliedAt = null) and picked up later by applyPendingTransferabilityUpdates
- * once the objekt is minted, instead of being silently dropped. For an objekt created in this
- * batch, an update at or before the block of its chain read can only turn it false
- * (`transferableAfterRead`).
- */
 async function handleTransferabilityUpdates(
   ctx: ProcessorContext<Store>,
   updates: TransferabilityUpdateEvent[],
@@ -559,13 +510,6 @@ async function handleTransferabilityUpdates(
   }
 }
 
-/**
- * Apply any transferability updates that arrived before their objekt was
- * minted, now that the objekt(s) in `newlyMintedIds` exist. Mutates the
- * matching entries in `objektBatch` in place so the caller's upsert picks up
- * the corrected transferable value in the same write. Every pending update is
- * stamped; together they can only turn the chain read false (`transferableAfterRead`).
- */
 async function applyPendingTransferabilityUpdates(
   ctx: ProcessorContext<Store>,
   objektBatch: Map<string, Objekt>,
@@ -601,9 +545,6 @@ async function applyPendingTransferabilityUpdates(
 
 const EXCLUDE = Object.values(Addresses);
 
-/**
- * Update como balance.
- */
 async function handleComoBalanceUpdate(
   ctx: ProcessorContext<Store>,
   buffer: Map<string, ComoBalance>,
@@ -628,16 +569,10 @@ async function handleComoBalanceUpdate(
   return toUpdate;
 }
 
-/**
- * For the sake of not being able to mess this up.
- */
 function balanceKey({ owner, tokenId }: { owner: string; tokenId: number }) {
   return `${owner}-${tokenId}`;
 }
 
-/**
- * Fetch a como balance from the buffer, db or create a new one.
- */
 async function getBalance(
   ctx: ProcessorContext<Store>,
   buffer: Map<string, ComoBalance>,
@@ -646,14 +581,12 @@ async function getBalance(
 ) {
   let balance = buffer.get(balanceKey({ owner, tokenId }));
 
-  // fetch from db
   if (!balance) {
     balance = await ctx.store.get(ComoBalance, {
       where: { owner, tokenId },
     });
   }
 
-  // create
   if (!balance) {
     balance = new ComoBalance({
       id: Bun.randomUUIDv7(),
@@ -666,9 +599,6 @@ async function getBalance(
   return balance;
 }
 
-/**
- * Create a new vote row.
- */
 function handleVoteCreation(event: VoteEvent) {
   return new Vote({
     id: Bun.randomUUIDv7(),
@@ -684,11 +614,7 @@ function handleVoteCreation(event: VoteEvent) {
   });
 }
 
-/**
- * Match reveals to votes and update candidateId.
- */
 async function handleReveals(ctx: ProcessorContext<Store>, reveals: RevealFunction[]) {
-  // Group reveals by (tokenId, pollId)
   const grouped = new Map<string, RevealFunction[]>();
   for (const reveal of reveals) {
     const key = `${reveal.tokenId}-${reveal.pollId}`;
@@ -700,13 +626,11 @@ async function handleReveals(ctx: ProcessorContext<Store>, reveals: RevealFuncti
   for (const [key, pollReveals] of grouped) {
     const [tokenId, pollId] = key.split("-").map(Number);
 
-    // Get all votes for this poll, ordered by position (blockNumber, logIndex)
     const votes = await ctx.store.find(Vote, {
       where: { tokenId, pollId },
       order: { blockNumber: "ASC", logIndex: "ASC" },
     });
 
-    // Match each reveal to its vote by position
     const toUpdate: Vote[] = [];
     for (const reveal of pollReveals) {
       const vote = votes[reveal.position];

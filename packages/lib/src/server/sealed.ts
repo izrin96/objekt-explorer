@@ -11,12 +11,10 @@ function decodeKey(keyBase64: string) {
   return key;
 }
 
-/** Binds a sealed value to its row: a ciphertext copied to another user or account fails to open. */
 export function sessionAad(userId: string, address: string) {
   return `cosmo_session:${userId}:${address.toLowerCase()}`;
 }
 
-/** `v1.<iv>.<ciphertext>.<tag>`, base64url. */
 export function seal(plaintext: string, keyBase64: string, aad: string) {
   const key = decodeKey(keyBase64);
   const iv = randomBytes(IV_BYTES);
@@ -28,7 +26,6 @@ export function seal(plaintext: string, keyBase64: string, aad: string) {
     .join(".");
 }
 
-/** Throws on any failure: a wrong key or AAD, a changed byte, an unknown version, a malformed value. */
 export function open(sealed: string, keyBase64: string, aad: string) {
   const key = decodeKey(keyBase64);
   const parts = sealed.split(".");

@@ -21,20 +21,13 @@ import { ChoicesFields, FormattedText } from "./choices-fields";
 import { format } from "./format";
 import { FLAGS } from "./format-flags";
 
-// the on-screen set has no saved list to link to
 const VISITOR_FLAGS = FLAGS.filter((flag) => flag.key !== "includeLink");
 
-/**
- * Formats whatever is on screen right now — the filtered set, not a saved list
- * — so any visitor can export the collection they are looking at. The owner's
- * have/want generator is `DiscordFormatDialog` in `discord-format-dialog.tsx`.
- */
 export function GenerateDiscordButton({
   objekts,
   rules,
 }: {
   objekts: ValidObjekt[];
-  /** a want list's rule lines; they make the text a Want section and come first */
   rules?: string[];
 }) {
   const [open, setOpen] = useState(false);
@@ -86,7 +79,6 @@ function GenerateDiscordDialog({
           <ChoicesFields flags={VISITOR_FLAGS} choices={choices} onChange={setChoices} />
           <FormattedText id="generate-discord-output" text={text} onTextChange={setText} />
         </DialogPanel>
-        {/* one row on phones too; the header X closes */}
         <DialogFooter className="flex-row *:flex-1 sm:*:flex-none">
           <Button
             variant="outline"

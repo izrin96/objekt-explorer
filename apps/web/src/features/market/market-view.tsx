@@ -41,7 +41,6 @@ import { getPriceLabel, hasFloorPrice } from "./price-label";
 import { useMarketCompare } from "./use-market-compare";
 import { useMarketObjekts } from "./use-market-objekts";
 
-/** a listing has a floor, an age and a depth; a catalogue row has none of the three */
 const MARKET_SORTS: readonly ValidCustomSort[] = [
   "listedAt",
   "floor",
@@ -68,8 +67,6 @@ export function MarketView() {
   const { filtered, filters, rarityMap, totalListings } = market;
   const isPending =
     market.isPending || marketCompare.isPending || (matchesOn && matchesQuery.isPending);
-  // the banner, or Show my matches, carries the error; an unfiltered grid under it would read
-  // as the result
   const narrowingFailed = marketCompare.error !== undefined || (matchesOn && matchesQuery.isError);
   const { formatUsd } = useCurrency();
   const reset = useResetFilters();
@@ -82,7 +79,6 @@ export function MarketView() {
   useClearSelectionOnNavigate();
 
   const floorActive = floorMin !== undefined || floorMax !== undefined;
-  // a fresh array each render would re-run the facet parity effect forever
   const extras = useMemo<ExtraFacet[]>(
     () => [{ key: "floor", active: floorActive, Control: FloorPriceFilter }],
     [floorActive],

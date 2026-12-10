@@ -34,6 +34,5 @@ export function carriesRatios(source: ListType, target: ListType) {
 }
 
 export function copyUnit(mode: CopyMode) {
-  // only a bound source's rows are copies; an unbound one's rows are collections
   return mode === "tokens" ? ("copies" as const) : ("collections" as const);
 }

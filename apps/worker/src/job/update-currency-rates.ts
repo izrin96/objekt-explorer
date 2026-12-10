@@ -43,7 +43,6 @@ export async function updateCurrencyRates() {
     }
   });
 
-  // Invalidate Redis cache so the server picks up fresh rates immediately.
   await redis.del("currency-rates");
 
   ratesLog.info("Updated:", data.length, "currencies");

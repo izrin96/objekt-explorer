@@ -10,12 +10,6 @@ import { epochMs } from "@/lib/media-db";
 
 import { mediaLog } from "./run";
 
-/**
- * One notice per session per connect (Decision 15). The claim and the inserts share a
- * transaction, so a failed insert releases the claim, and `expiry_notified_at` (not the unread-only
- * `group_key` index) is what stops a second notice. Needs no Cosmo call, so a backoff never delays it.
- * The database's `now()` decides what is due, so the claim and the insert agree on one instant.
- */
 export async function sendExpiryNotices() {
   try {
     const { userIds, count, ids } = await db.transaction(async (tx) => {

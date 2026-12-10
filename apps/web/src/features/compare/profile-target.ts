@@ -5,7 +5,6 @@ import type { ActiveCompare } from "./search-schema";
 
 type Profile = ReturnType<typeof useUserProfiles>[number];
 
-/** a linked profile by its address or its nickname, as `cmp_to` may hold either */
 export function findProfile(profiles: Profile[], key: string): Profile | undefined {
   const nickname = key.toLowerCase();
   return profiles.find(

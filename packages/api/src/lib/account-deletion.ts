@@ -31,7 +31,6 @@ const endOf = (blocker: DeletionBlocker) =>
 
 const KIND_ORDER = { trade: 0, sanction: 1 } as const;
 
-/** The same rule as `activeSanctionWhere`: a warning never blocks. */
 const sanctionBlocks = (sanction: DeletionSanction, now: Date) =>
   sanction.type !== "warn" &&
   sanction.revokedAt === null &&
@@ -54,7 +53,6 @@ export function deletionBlockers({
         kind: "trade" as const,
         tradeId: trade.id,
         partnerId: trade.partnerId,
-        // a lagging indexer only holds cancelling for a moment, so it reads as available
         cancelLocked: cancelRefusal(trade, false, trade.heldCopies) === "locked",
         endsBy: new Date(trade.acceptedAt.getTime() + TRADE_EXPIRE_DAYS * DAY_MS),
       })),

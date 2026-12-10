@@ -20,7 +20,6 @@ const EVENT_LABEL: Record<EventKind, () => string> = {
   spin: m.activity_event_type_spin,
 };
 
-/** A nickname the owner hides never reaches the client, so the address stands in. */
 function Who({ address, nickname }: { address: string; nickname: string | undefined }) {
   return (
     <ProfileCell
@@ -45,10 +44,6 @@ function System({ label }: { label: string }) {
   );
 }
 
-/**
- * The row carries links, so it cannot be one big button: the objekt cell is
- * the control that opens the drawer.
- */
 export const ActivityRow = memo(function ActivityRow({
   item,
   grouped,

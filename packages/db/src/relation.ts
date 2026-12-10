@@ -30,8 +30,6 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.lists.profileAddress,
       to: r.userAddress.address,
     }),
-    // the `trade_post` row a list leads, and the row whose want list it is: the reverse of
-    // `tradePost.leadList` and `wantList`
     postLed: r.one.tradePost({
       from: r.lists.id,
       to: r.tradePost.leadListId,

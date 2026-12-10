@@ -11,7 +11,6 @@ import { m } from "@/paraglide/messages";
 import { ObjektArtwork } from "./objekt-artwork";
 import { ObjektSidebar } from "./objekt-sidebar";
 
-/** The motion video, from the site's own copy, with the band over it as over the image. */
 function MotionFront({
   objekt,
   src,
@@ -23,8 +22,6 @@ function MotionFront({
 }) {
   return (
     <>
-      {/* muted for autoplay; the sound button sits outside the card, which is the flip button.
-          The poster is the front image until the first frame loads */}
       <video
         ref={videoRef}
         src={src}
@@ -43,10 +40,8 @@ function MotionFront({
   );
 }
 
-/** The card body is the whole control, so Enter and Space come for free. */
 export function ObjektFlip({ objekt }: { objekt: ValidObjekt }) {
   const [flipped, setFlipped] = useState(false);
-  // the server snapshot reads as "reduce", so the still image is what server and first paint draw
   const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const videoRef = useRef<HTMLVideoElement>(null);
   const [soundOn, setSoundOn] = useState(false);
@@ -68,14 +63,12 @@ export function ObjektFlip({ objekt }: { objekt: ValidObjekt }) {
   }
 
   return (
-    // the container context `rounded-photocard` (5.4cqi) needs
     <div className="@container relative">
       <button
         type="button"
         aria-pressed={flipped}
         aria-label={m.objekt_flip_card_aria()}
         onClick={() => {
-          // the back hides the video, so its sound stops with it
           if (!flipped && soundOn) setSound(false);
           setFlipped(!flipped);
         }}
@@ -87,8 +80,6 @@ export function ObjektFlip({ objekt }: { objekt: ValidObjekt }) {
             flipped && "rotate-y-180",
           )}
         >
-          {/* not ObjektCard: its long press turns the iOS callout off, and
-              here the image should be saveable */}
           <div className="rounded-photocard bg-secondary absolute inset-0 overflow-hidden backface-hidden">
             {motion && objekt.frontMedia ? (
               <MotionFront objekt={objekt} src={objekt.frontMedia} videoRef={videoRef} />

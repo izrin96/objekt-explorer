@@ -10,22 +10,18 @@ import { orpc } from "@/lib/orpc";
 import { collectionsUrl } from "./collections-url";
 import { mapObjektWithTag } from "./objekt-utils";
 
-/** Rows of the slim list (asked without ids, `collectionsUrl`): the slug stands in, as the row's key only. */
 export function toGridCollections(rows: SlimCollectionListOutput["collections"]) {
   return rows.map((collection) => mapObjektWithTag({ ...collection, id: collection.slug }));
 }
 
-/** the prefix of every artist scope's collection list */
 export const COLLECTIONS_KEY = ["collections"] as const;
 
-/** Never changes under a given artist scope, so it is fetched once and filtered in the browser. */
 export const collectionOptions = (filters?: OwnedByFilters) =>
   queryOptions({
     queryKey: [...COLLECTIONS_KEY, filters],
     staleTime: Infinity,
     refetchOnWindowFocus: false,
     queryFn: async () => {
-      // plain GET rather than RPC, so the browser revalidates its cached copy with Last-Modified
       const fetchCollections = (cache?: RequestCache) =>
         ofetch<SlimCollectionListOutput | undefined>(collectionsUrl(filters), { cache }).then(
           (response) => response?.collections,
@@ -66,7 +62,6 @@ export const marketListingsOptions = (slug: string, sortBy: SortBy, sortDir: Sor
     initialPageParam: 0,
     getNextPageParam: (page) => page.nextOffset,
     staleTime: 1000 * 60,
-    // keeps the rows on screen while a re-sort is in flight
     placeholderData: keepPreviousData,
   });
 
