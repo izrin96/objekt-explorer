@@ -18,9 +18,9 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "catalog:",
-    "@aws-sdk/client-sesv2": "^3.1180.0",
-    "@aws-sdk/s3-request-presigner": "^3.1180.0",
-    "@better-auth/i18n": "^1.7.29",
+    "@aws-sdk/client-sesv2": "^3.1189.0",
+    "@aws-sdk/s3-request-presigner": "^3.1189.0",
+    "@better-auth/i18n": "^1.7.30",
     "@orpc/server": "catalog:",
     "@orpc/zod": "catalog:",
     "@repo/cosmo": "workspace:*",
@@ -42,6 +42,6 @@
     "typescript": "catalog:dev"
   },
   "peerDependencies": {
-    "@tanstack/react-start": "^1.170.0"
+    "@tanstack/react-start": "^1.170.1"
   }
 }

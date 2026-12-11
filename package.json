@@ -7,7 +7,7 @@
       "packages/*"
     ],
     "catalog": {
-      "@aws-sdk/client-s3": "^3.1180.0",
+      "@aws-sdk/client-s3": "^3.1189.0",
       "centrifuge": "^5.8.0",
       "drizzle-orm": "1.0.0-rc.6",
       "zod": "^4.6.7",
@@ -16,27 +16,27 @@
       "slugify": "^1.6.9",
       "react": "^19.3.1",
       "react-dom": "^19.3.1",
-      "@sentry/bun": "11.20.0",
-      "@sentry/core": "11.20.0",
-      "@sentry/react": "11.20.0",
-      "mediabunny": "1.66.5",
+      "@sentry/bun": "11.26.0",
+      "@sentry/core": "11.26.0",
+      "@sentry/react": "11.26.0",
+      "mediabunny": "1.66.7",
       "qrcode.react": "^4.2.0",
-      "better-auth": "^1.7.29",
+      "better-auth": "^1.7.30",
       "@t3-oss/env-core": "^0.13.11",
-      "@orpc/server": "^1.17.0",
-      "@orpc/zod": "^1.17.0"
+      "@orpc/server": "^1.17.3",
+      "@orpc/zod": "^1.17.3"
     },
     "catalogs": {
       "dev": {
         "drizzle-kit": "1.0.0-rc.6",
-        "@types/node": "^26.6.11",
+        "@types/node": "^26.6.12",
         "@types/bun": "^1.4.5",
-        "turbo": "^2.11.13",
+        "turbo": "^2.11.14",
         "typescript": "^7.0.2",
         "@types/pg": "^8.23.1",
         "@types/react": "^19.3.3",
         "@types/react-dom": "^19.3.0",
-        "@sentry/vite-plugin": "11.20.0",
+        "@sentry/vite-plugin": "11.26.0",
         "@total-typescript/shoehorn": "^0.1.2"
       }
     }
@@ -56,10 +56,10 @@
   },
   "devDependencies": {
     "@types/node": "catalog:dev",
-    "knip": "^6.49.0",
-    "lefthook": "^2.2.4",
-    "oxfmt": "^0.80.0",
-    "oxlint": "^1.95.0",
+    "knip": "^6.55.0",
+    "lefthook": "^2.3.2",
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0",
     "oxlint-tsgolint": "^7.0.2009",
     "turbo": "catalog:dev",
     "typescript": "catalog:dev"
