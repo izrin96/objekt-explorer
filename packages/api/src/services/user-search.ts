@@ -2,8 +2,9 @@ import { search } from "@repo/cosmo/server/user";
 import type { CosmoSearchResult } from "@repo/cosmo/types/user";
 import { db } from "@repo/db";
 import { userAddress } from "@repo/db/schema";
+import { cacheableUsers } from "@repo/lib/address-change";
 import { cacheUsers } from "@repo/lib/server/user";
-import { desc, sql } from "drizzle-orm";
+import { desc, inArray, sql } from "drizzle-orm";
 
 import { getCache, globalRateLimited, ipRateLimited } from "./redis";
 import { getAccessToken } from "./token";
@@ -34,18 +35,38 @@ async function searchCosmo(query: string): Promise<CosmoSearchResult> {
 
   const validUsers = results.results.filter((u) => !!u.nickname);
 
-  if (validUsers.length > 0) {
-    void cacheUsers(
-      validUsers.map((u) => ({
+  if (validUsers.length > 0) void cacheFound(validUsers);
+
+  return { ...results, results: validUsers };
+}
+
+async function cacheFound(found: CosmoSearchResult["results"]) {
+  try {
+    const holders = await db
+      .select({
+        nickname: userAddress.nickname,
+        address: userAddress.address,
+        cosmoId: userAddress.cosmoId,
+      })
+      .from(userAddress)
+      .where(
+        inArray(
+          userAddress.nickname,
+          found.map((u) => u.nickname),
+        ),
+      );
+
+    await cacheUsers(
+      cacheableUsers(found, holders).map((u) => ({
         nickname: u.nickname,
         address: u.address,
         cosmoId: u.id,
       })),
       { waitForLock: false },
     );
+  } catch (err) {
+    console.error("Caching searched users failed:", err);
   }
-
-  return { ...results, results: validUsers };
 }
 
 /**
