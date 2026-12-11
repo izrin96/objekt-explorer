@@ -7,29 +7,27 @@ import { listRulesOptions } from "./rules/queries";
 
 type ListRead = Promise<{ slug: string; listType: string }>;
 
+type ListAddress =
+  | { kind: "list"; slug: string }
+  | { kind: "profile"; at: Promise<{ slug: string; address: string }> };
+
 /**
  * Starts the reads a list page renders from inside its loader, so they download beside the list
  * instead of after the render. The browser only: on the server the entries would stream into the
  * HTML (11 MB for a 12k list), and a want list's rules would reach the browser before hydration
  * and draw a strip the server's HTML left out (#418). Never on a hover preload, which would
  * download them for a link only pointed at.
- *
- * `slug` is the list's own slug when the URL carries it. A profile-scoped address names the list
- * by its profile slug: `scoped` asks for the entries by that address beside the list, and they
- * are filed under the list's own slug once `list` gives it.
  */
 export function startListReads(
   queryClient: QueryClient,
   {
     list,
-    slug,
-    scoped,
+    address,
     cause,
     comparing,
   }: {
     list: ListRead;
-    slug?: string;
-    scoped?: Promise<{ slug: string; address: string }>;
+    address: ListAddress;
     cause: "preload" | "enter" | "stay";
     comparing: boolean;
   },
@@ -51,14 +49,16 @@ export function startListReads(
             read?.profileSlug === at.slug &&
             read.profileAddress?.toLowerCase() === at.address.toLowerCase(),
         );
-    const early = scoped
-      ? Promise.all([artists, scoped])
-          .then(([artist, at]) =>
-            cached(at) ? null : profileListEntries(at.slug, at.address, artist),
-          )
-          .catch(() => null)
-      : null;
-    void Promise.all([artists, slug ?? list.then((read) => read.slug)])
+    const early =
+      address.kind === "profile"
+        ? Promise.all([artists, address.at])
+            .then(([artist, at]) =>
+              cached(at) ? null : profileListEntries(at.slug, at.address, artist),
+            )
+            .catch(() => null)
+        : null;
+    const entriesSlug = address.kind === "list" ? address.slug : list.then((read) => read.slug);
+    void Promise.all([artists, entriesSlug])
       .then(([artist, entriesSlug]) => {
         const options = listEntriesOptions(entriesSlug, artist);
         let first = early;

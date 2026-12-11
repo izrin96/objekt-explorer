@@ -26,7 +26,7 @@ export const Route = createFileRoute("/(container)/list/$slug")({
     });
     startListReads(queryClient, {
       list: read,
-      slug: params.slug,
+      address: { kind: "list", slug: params.slug },
       cause,
       comparing: deps.comparing,
     });
