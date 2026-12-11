@@ -98,11 +98,8 @@ const TABLE_WRITERS = [
     table: "collections",
     column: "serialBatches",
     ops: ["insert", "update"],
-    files: [
-      "apps/worker/src/job/serial-batches.ts",
-      "apps/worker/src/script/backfill-offline-serials.ts",
-    ],
-    why: "serial batches are written only by the steps in job/serial-batches.ts (the backfill script runs them once); change a step there, not at a caller.",
+    files: ["apps/worker/src/job/serial-batches.ts"],
+    why: "serial batches are written only by the steps in job/serial-batches.ts; change a step there, not at a caller.",
   },
   {
     table: "modAudit",

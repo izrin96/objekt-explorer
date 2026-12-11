@@ -1,6 +1,10 @@
 /**
  * Dry run by default. APPLY=1 writes the refined ranges and serials.
  *
+ * It refits the stored ranges of every offline collection and never rediscovers them, so a token
+ * outside its collection's ranges stays unnumbered. Atom01 to Ever01 are left out: the block
+ * rules do not hold for them. For either case use `renumber-serials.ts`.
+ *
  * Confirmed serials (cosmo_objekt) join the manual anchors only when this
  * process's COSMO_OBJEKT_WRITES holds `anchors`: run it with the worker's value.
  *

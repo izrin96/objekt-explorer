@@ -48,7 +48,6 @@ Read `docs/offline-serials.md` before changing `job/serial-*.ts`, `job/populate-
 
 - `populateSerial` is the one writer of online serials. `processCollection` always numbers with the anchors, or the next new mint would undo them. `script/renumber-serials.ts` runs this job's and the offline job's own steps on named collections, for objekts neither job picks (none at serial 0, no due read); its header has the flags.
 - Manual online anchors (`collection.serial_anchors`, added with `script/serial-anchor.ts` from a collector's report) apply whatever `COSMO_OBJEKT_WRITES` says and outrank a read on their token.
-- `script/cosmo-objekt-rejudge-online.ts` is a one-off; a re-run would undo an operator's exclusion of an online read.
 
 **Transferable guards** (`judgeTransferable`). Transferability follows the chain except for gridded objekts: Cosmo's reasons label whole collections (`welcome-objekt` on every 100Z) and its app sends welcome objekts the chain leaves open, while a gridded one reads `false` in Cosmo even where an early-2025 update left it `true` on chain. So `untransferable` writes only for a read Cosmo marks `used_for_grid`. `transferable` contradicts the chain, so it stays out of `COSMO_OBJEKT_WRITES`. Re-arm `report_*` rows by hand in slices of at most 50; a larger slice trips the breaker.
 
