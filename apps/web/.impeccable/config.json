@@ -5,5 +5,18 @@
       "maxFindings": 5,
       "maxChars": 8000
     }
+  },
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": ["apps/web/src/features/offers/trade-exchange.tsx"],
+        "createdAt": "2026-12-11T12:43:25.529Z",
+        "reason": "Claude judged: L241 is a tab's bottom-border active indicator; rounded-t-sm rounds only the top corners for the focus ring, so the border never meets a rounded corner. Line predates this session (a94321b18)."
+      }
+    ]
   }
 }
