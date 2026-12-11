@@ -48,6 +48,20 @@ function without(page: PeoplePage, userId: string): PeoplePage {
   return { ...page, people: page.people.filter((person) => person.userId !== userId) };
 }
 
+async function refreshAfterHide(queryClient: QueryClient) {
+  const people = orpc.trade.people.key();
+  await queryClient.invalidateQueries({ queryKey: people, refetchType: "none" });
+  await queryClient.refetchQueries({
+    queryKey: people,
+    type: "active",
+    predicate: (query) => query.state.data === undefined,
+  });
+  await queryClient.invalidateQueries({
+    queryKey: orpc.trade.key(),
+    predicate: (query) => !matchQuery({ queryKey: people }, query),
+  });
+}
+
 function useHidePartner() {
   const queryClient = useQueryClient();
   const invalidate = useTradeInvalidation();
@@ -61,19 +75,7 @@ function useHidePartner() {
           data ? { ...data, pages: data.pages.map((page) => without(page, userId)) } : data,
         );
       },
-      onSuccess: async () => {
-        const people = orpc.trade.people.key();
-        await queryClient.invalidateQueries({ queryKey: people, refetchType: "none" });
-        await queryClient.refetchQueries({
-          queryKey: people,
-          type: "active",
-          predicate: (query) => query.state.data === undefined,
-        });
-        await queryClient.invalidateQueries({
-          queryKey: orpc.trade.key(),
-          predicate: (query) => !matchQuery({ queryKey: people }, query),
-        });
-      },
+      onSuccess: () => refreshAfterHide(queryClient),
       onError: () => {
         void invalidate();
         toastManager.add({ type: "error", title: m.trade_hide_error() });
@@ -164,19 +166,7 @@ function useHidePost() {
     orpc.trade.hidePost.mutationOptions({
       onMutate: ({ postId }) =>
         postId === undefined ? undefined : showHidden(queryClient, postId, true),
-      onSuccess: async () => {
-        const people = orpc.trade.people.key();
-        await queryClient.invalidateQueries({ queryKey: people, refetchType: "none" });
-        await queryClient.refetchQueries({
-          queryKey: people,
-          type: "active",
-          predicate: (query) => query.state.data === undefined,
-        });
-        await queryClient.invalidateQueries({
-          queryKey: orpc.trade.key(),
-          predicate: (query) => !matchQuery({ queryKey: people }, query),
-        });
-      },
+      onSuccess: () => refreshAfterHide(queryClient),
       onError: () => {
         void invalidate();
         toastManager.add({ type: "error", title: m.trade_post_hide_error() });
