@@ -170,7 +170,7 @@ export function DrawerBody({
             }
             className="bg-popover sticky top-0 z-10"
           >
-            <ScrollArea data-scroll-x scrollFade className={scrollXOnlyClass}>
+            <ScrollArea data-overflow-ok scrollFade className={scrollXOnlyClass}>
               <TabsList
                 variant="underline"
                 aria-label={m.objekt_tab_aria()}

@@ -59,7 +59,7 @@ function ScrollStrip({
         onValueChange={onValueChange}
         aria-label={label}
         onScroll={measure}
-        data-scroll-x
+        data-overflow-ok
         className={cn(
           "flex [scrollbar-width:none] gap-1.5 overflow-x-auto pb-1 [&::-webkit-scrollbar]:hidden",
           edges.end && "[mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)]",

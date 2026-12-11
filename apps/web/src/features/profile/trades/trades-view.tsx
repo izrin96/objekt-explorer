@@ -212,7 +212,7 @@ export function TradesView() {
                 })}
           </p>
 
-          <div data-scroll-x className="bg-card overflow-hidden rounded-lg border">
+          <div data-overflow-ok className="bg-card overflow-hidden rounded-lg border">
             <Table className="min-w-168 table-fixed">
               <TableHeader>
                 <TableRow className="bg-secondary/60 hover:bg-secondary/60 text-xs tracking-wide uppercase">

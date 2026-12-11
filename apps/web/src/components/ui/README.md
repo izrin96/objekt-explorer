@@ -18,7 +18,7 @@ cnippet ships usage examples, `v-<component>-<n>.tsx` under [`apps/v2/registry/d
 
 ## Traps
 
-- **Tables.** A static table is `table` inside an outer `bg-card rounded-lg border overflow-hidden` box carrying `data-scroll-x`, since `Table` wraps itself in a scroll container that takes no props. A windowed table is `components/shared/data-table` with ARIA table roles, because `virtua` cannot window `<tr>`s. The objekt drawer's tables keep a raw `<table>` in a focusable `role="region"` scroller, so the arrow keys keep scrolling it.
+- **Tables.** A static table is `table` inside an outer `bg-card rounded-lg border overflow-hidden` box carrying `data-overflow-ok`, since `Table` wraps itself in a scroll container that takes no props. A windowed table is `components/shared/data-table` with ARIA table roles, because `virtua` cannot window `<tr>`s. The objekt drawer's tables keep a raw `<table>` in a focusable `role="region"` scroller, so the arrow keys keep scrolling it.
 - **frame** backs the Trade feed's rows. Moving the hand-drawn `rounded-lg border` panels onto it changes their look, so that waits on a design call.
 - **color-picker.** Feed `ColorPicker` a local lowercase `#rrggbb` value (`canonicalHex`): any other spelling never equals the plane's own hex, and the picker re-renders until React throws. Name `ColorPickerHue`'s range input with `aria-labelledby`, since its `aria-label` lands on the group.
 - **file-upload** stays verbatim; `oxlint.config.ts` turns `react/set-state-in-effect` off for this one file.

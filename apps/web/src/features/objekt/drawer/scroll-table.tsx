@@ -17,7 +17,7 @@ export function ScrollTable({
 }) {
   return (
     <div
-      data-scroll-x
+      data-overflow-ok
       tabIndex={0}
       role="region"
       aria-label={label}

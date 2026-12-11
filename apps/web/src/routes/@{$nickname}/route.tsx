@@ -50,7 +50,7 @@ function ProfileBody({ nickname }: { nickname: string }) {
   const { data: profile } = useSuspenseQuery(profileQuery({ nickname }));
 
   return (
-    <PageMain>
+    <PageMain className="isolate">
       <ProfileProvider profile={profile}>
         <ProfileHeader key={profile.address} profile={profile} />
         <ProfileSummary />

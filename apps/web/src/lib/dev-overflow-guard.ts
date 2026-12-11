@@ -36,7 +36,7 @@ function findOverflow(root: Element, limit: number): Hit | null {
     }
 
     if (
-      el.hasAttribute("data-scroll-x") ||
+      el.hasAttribute("data-overflow-ok") ||
       FORM_CONTROLS.has(el.tagName) ||
       style.textOverflow === "ellipsis"
     ) {

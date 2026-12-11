@@ -222,7 +222,7 @@ export function PersonLink({
 
 export function TableFrame({ children }: { children: ReactNode }) {
   return (
-    <div data-scroll-x className="min-w-0 overflow-x-clip">
+    <div data-overflow-ok className="min-w-0 overflow-x-clip">
       {children}
     </div>
   );

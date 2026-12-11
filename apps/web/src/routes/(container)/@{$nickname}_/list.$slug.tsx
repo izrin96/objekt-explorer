@@ -23,7 +23,12 @@ export const Route = createFileRoute("/(container)/@{$nickname}_/list/$slug")({
     const read = scoped.then((at) =>
       queryClient.query({ ...listBySlugQuery(at), staleTime: "static" }),
     );
-    startListReads(queryClient, { list: read, scoped, cause, comparing: deps.comparing });
+    startListReads(queryClient, {
+      list: read,
+      address: { kind: "profile", at: scoped },
+      cause,
+      comparing: deps.comparing,
+    });
     return { list: await read };
   },
   head: listDetailHead,

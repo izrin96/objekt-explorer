@@ -22,20 +22,6 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/*
- * One token vocabulary: the names cnippet's own theme ships
- * (`https://ui.cnippet.dev/r/registry.json`, item `style`). Nothing here
- * aliases anything — a name resolves to a colour and that is the whole chain.
- *
- * The semantics are cnippet's too, and the feedback pairs are the half that is
- * easy to get wrong: `--destructive` / `--success` / `--warning` / `--info`
- * are the *fill*, and their `*-foreground` is the ink for a **tinted chip**
- * (`bg-destructive/8`), not for a solid fill. Text on a solid fill is
- * `text-white`, the way cnippet's own `Button` / `Badge` destructive variants
- * write it. There is no `*-subtle` background token: a tint is an opacity
- * modifier on the fill.
- */
-
 @theme inline {
   --font-sans:
     "Google Sans Flex Variable", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
@@ -81,14 +67,11 @@
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
 
-  /* list types and trade progress: ink on an 8% (light) or 16% (dark) tint, as Badge tints */
   --color-type-have: var(--type-have);
   --color-type-want: var(--type-want);
   --color-type-sale: var(--type-sale);
   --color-progress: var(--progress);
 
-  /* Transfer-event categories. Not feedback: an objekt being spun is not an
-     error, so these are their own hues rather than borrowed status tokens. */
   --color-event-mint: var(--event-mint);
   --color-event-spin: var(--event-spin);
   --color-event-transfer: var(--event-transfer);
@@ -120,7 +103,6 @@
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
 
-  /* custom */
   --color-mint-50: oklch(98.37% 0.029 119.36);
   --color-mint-100: oklch(96.93% 0.06 121.58);
   --color-mint-200: oklch(94.21% 0.118 122.27);
@@ -141,7 +123,6 @@
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-out-cubic: cubic-bezier(0.33, 1, 0.68, 1);
 
-  /* from the resting card to whatever tilt and scale the lifted pin sets */
   --animate-pin-lift: pin-lift 150ms var(--ease-out-cubic);
 
   @keyframes pin-lift {
@@ -162,13 +143,9 @@
     }
   }
 
-  /* `--accent` is a 10-15% wash; this is the same hue at full strength, for
-     the places that need a solid mark rather than a hover surface */
   --color-accent-solid: var(--accent-solid);
-  /* a dark wash under white text on card art, so it stays dark in both themes */
   --color-scrim: rgb(10 12 16 / 0.82);
   --color-discord: #5865f2;
-  /* the brand blue fails 4.5:1 as small text on its own tint, in both themes */
   --color-discord-ink: var(--discord-ink);
   --animate-skeleton: skeleton 2s -1s infinite linear;
   @keyframes skeleton {
@@ -179,9 +156,6 @@
 }
 
 :root {
-  /* neutrals, ring and sidebar included, are cnippet's docs theme (ui.cnippet.dev) in oklch;
-     accent stays indigo, and the light page stays off-white (#fbfbfb) so white
-     cards and popovers lift off it */
   --background: oklch(0.987 0 0);
   --foreground: oklch(0.205 0.006 285.911);
   --card: oklch(1 0 0);
@@ -196,20 +170,6 @@
   --accent-foreground: oklch(0.457 0.24 277.023);
   --muted: oklch(0 0 0 / 4%);
   --muted-foreground: oklch(0.5 0.01 285.871);
-  /*
-   * Feedback pairs, light theme. Dark's halves are near-white pastels that
-   * only ever appear behind an 8-16% tint; on a white page they leave the chip
-   * blank, so light gets its own, much darker ones. The registry's 8% fill and
-   * 30% border are the whole budget, and their ceiling on this page is 1.20:1
-   * and 2.12:1 whatever colour goes in, so the chip is carried by its ink.
-   *
-   * Both halves sit as high as their job allows, because the sRGB gamut widens
-   * with lightness and chroma is what reads as colour here: the ink at L .52,
-   * the last step that still clears 4.5:1 on the 8% tint, and the fill one
-   * step above it. One hue per role (warning aside, below), and every chroma
-   * is the sRGB maximum for its own L and hue — above it the browser clamps
-   * and the declared lightness stops being the rendered one.
-   */
   --success: oklch(0.58 0.158 131);
   --success-foreground: oklch(0.52 0.142 131);
   --info: oklch(0.58 0.127 237.323);
@@ -218,26 +178,10 @@
   --warning-foreground: oklch(0.52 0.106 85);
   --destructive: oklch(0.58 0.232 17.585);
   --destructive-foreground: oklch(0.52 0.208 17.585);
-  /*
-   * List types (have teal, want amber, sale rose) and in-progress indigo, kept
-   * off success's green so green means verified. Each is ink for its own tint
-   * and clears 4.5:1 on it.
-   */
   --type-have: oklch(0.5 0.1 182);
   --type-want: oklch(0.53 0.12 65);
   --type-sale: oklch(0.52 0.17 355);
   --progress: oklch(0.5 0.2 277);
-  /*
-   * The three transfer events, as solid dots rather than tints. One L per
-   * theme so no event outweighs another. A dot is a solid mark with nothing
-   * to soften it, so light takes each hue to its own sRGB ceiling rather than
-   * a shared fraction of it — equal lightness already holds the weight even,
-   * and orange's ceiling here is little over half of indigo's.
-   *
-   * Transfer is orange rather than yellow so it cannot be read as `--warning`,
-   * which owns the yellow end at hue 85: 30 degrees is the gap where the two
-   * stop trading places at a glance.
-   */
   --event-mint: oklch(0.58 0.158 131);
   --event-spin: oklch(0.58 0.232 277.117);
   --event-transfer: oklch(0.58 0.143 55);
@@ -260,10 +204,8 @@
 
   --radius: 0.5rem;
 
-  /* custom */
   --accent-solid: oklch(0.585 0.233 277.117);
   --discord-ink: #4752c4;
-  /* cnippet's docs site `--signal-soft`: the ring's indigo as a text-selection wash */
   --selection: oklch(0.56 0.22 277 / 10%);
   --season-atom: #ffdd00;
   --season-binary: #75fb4c;
@@ -275,7 +217,6 @@
   --season-autumn: #b5315a;
   --season-winter: #c6c6c6;
 
-  /* transitions-dev — icon swap */
   --icon-swap-dur: 200ms;
   --icon-swap-blur: 2px;
   --icon-swap-start-scale: 0.25;
@@ -297,11 +238,6 @@
   --accent-foreground: oklch(0.673 0.182 276.935);
   --muted: oklch(1 0 0 / 5%);
   --muted-foreground: oklch(0.7 0.008 285.778);
-  /*
-   * Same roles, same hues, chroma clamped to the sRGB maximum for each L —
-   * warning excepted: yellow holds no chroma at hue 85 this close to white
-   * (.102 against .177 at 98), so dark keeps the hue its lightness can carry.
-   */
   --success: oklch(0.897 0.196 131);
   --success-foreground: oklch(0.897 0.196 131);
   --info: oklch(0.74 0.15 237.323);
@@ -310,13 +246,10 @@
   --warning-foreground: oklch(0.905 0.177 98.111);
   --destructive: oklch(0.586 0.234 17.585);
   --destructive-foreground: oklch(0.712 0.18 17.585);
-  /* lighter than accent-solid, which fails 4.5:1 as text on the dark card */
   --type-have: oklch(0.8 0.12 182);
   --type-want: oklch(0.84 0.135 78);
   --type-sale: oklch(0.78 0.14 352);
   --progress: oklch(0.78 0.14 277);
-  /* same hues and the same 80% of max, lifted to the one L a near-black page
-     needs; indigo is the hue that decides it, since its gamut thins fastest */
   --event-mint: oklch(0.72 0.157 131);
   --event-spin: oklch(0.72 0.118 277.117);
   --event-transfer: oklch(0.72 0.142 55);
@@ -337,7 +270,6 @@
   --chart-4: oklch(0.705 0.015 286.067);
   --chart-5: oklch(0.552 0.016 285.938);
 
-  /* custom */
   --accent-solid: oklch(0.585 0.233 277.117);
   --discord-ink: #8891f7;
   --selection: oklch(0.72 0.16 277 / 16%);
@@ -356,23 +288,17 @@
 @layer base {
   * {
     text-rendering: optimizeLegibility;
-    /*
-     * Scrollbar
-     */
     scrollbar-width: thin;
     scrollbar-color: var(--border) transparent;
   }
 
   /* the app's theme, not the OS's, decides the canvas iOS Safari tints its bars
      from, and the native controls' scheme */
-  /* the page colour lives on html alone: a body background paints above the
-     profile banner's negative z-index, where the canvas paints below it */
   html {
     color-scheme: light;
     background-color: var(--background);
     scrollbar-gutter: stable;
   }
-  /* the trade page's phone bar is sticky; keep a focused tile above it */
   @media (width < 40rem) {
     html:has([data-trade-bar]) {
       scroll-padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 8rem);
@@ -392,7 +318,6 @@
 
   ::selection {
     background-color: var(--selection);
-    /* color: var(--foreground); */
   }
 
   ::-webkit-scrollbar {
@@ -419,12 +344,6 @@
 }
 
 @layer base {
-  /*
-   * The Base UI overlays (drawer, dialog, popover) carry their transitions in
-   * the registry copies under `components/ui`, which stay verbatim so the next
-   * `shadcn add` is an overwrite rather than a merge. One reset here covers
-   * every one of them, and anything added later, without editing those files.
-   */
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

@@ -38,7 +38,7 @@ export function ProfileTabs({ nickname }: { nickname: string }) {
         if (details.event?.type === "click") return;
         void navigate({ to: value });
       }}
-      data-scroll-x
+      data-overflow-ok
       className="-mx-5 [scrollbar-width:none] gap-0 overflow-x-auto px-5 max-md:mask-r-from-[calc(100%-2rem)]"
     >
       <TabsList

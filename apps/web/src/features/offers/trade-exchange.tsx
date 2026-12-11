@@ -78,7 +78,7 @@ function FilterChips({
         if (next) state.setFilter(next);
       }}
       aria-label={m.offer_filter_label()}
-      data-scroll-x
+      data-overflow-ok
       className={cn("flex min-w-0 gap-1.5 overflow-x-auto", className)}
     >
       {(Object.keys(FILTER_LABEL) as ExchangeFilter[]).map((filter) => (
