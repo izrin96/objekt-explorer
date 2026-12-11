@@ -231,7 +231,7 @@ function ShowChips({ show, onPick }: { show: InboxShow; onPick: () => void }) {
         });
       }}
       aria-label={m.chat_show_label()}
-      data-scroll-x
+      data-overflow-ok
       className="flex shrink-0 gap-1.5 overflow-x-auto px-3 py-2"
     >
       {INBOX_SHOWS.map((key) => (

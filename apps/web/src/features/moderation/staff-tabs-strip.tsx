@@ -25,7 +25,7 @@ export function StaffTabs({ role }: { role: string | null }) {
       <TabsList
         variant="underline"
         aria-label={m.staff_tabs_label()}
-        data-scroll-x
+        data-overflow-ok
         className="text-muted-foreground w-full [scrollbar-width:none] justify-start gap-0.5 overflow-x-auto border-b py-0 *:data-[slot=tabs-tab]:hover:bg-transparent [&::-webkit-scrollbar]:hidden"
       >
         {tabs.map((tab) => (

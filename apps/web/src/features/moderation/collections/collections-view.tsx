@@ -330,7 +330,7 @@ export function CollectionsView() {
             : m.mod_collections_empty()}
         </p>
       ) : (
-        <div className="overflow-x-auto" data-scroll-x>
+        <div className="overflow-x-auto" data-overflow-ok>
           <div
             ref={table}
             role="table"

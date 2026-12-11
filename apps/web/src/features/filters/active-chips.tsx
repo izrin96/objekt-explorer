@@ -20,7 +20,7 @@ export function ActiveChips({
   if (chips.length === 0) return null;
 
   return (
-    <ScrollArea data-scroll-x scrollFade className={scrollXOnlyClass}>
+    <ScrollArea data-overflow-ok scrollFade className={scrollXOnlyClass}>
       <div className="flex w-max items-center gap-1.5 pb-0.5">
         {chips.map((chip) => {
           const artist = chip.artistId !== undefined ? getArtist(chip.artistId) : undefined;

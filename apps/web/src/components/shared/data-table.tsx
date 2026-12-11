@@ -26,7 +26,7 @@ export function DataTable({
   return (
     <TableContext value={{ columns, minWidth }}>
       <div
-        data-scroll-x
+        data-overflow-ok
         role="table"
         aria-label={label}
         className={cn("bg-card overflow-x-auto rounded-lg border", className)}
