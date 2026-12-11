@@ -4,6 +4,10 @@
  * only asks for what is still missing. Past the highest cached id the walk stops
  * after STOP_AFTER_MISSES consecutive misses, which catches new signups.
  *
+ * An account Cosmo shows at a wallet other than our row's is never written (see
+ * `lib/discover-users.ts`); its id is listed at the end and it waits for its
+ * `address_map` entry. That makes FULL=1 safe while Cosmo keeps moving accounts.
+ *
  * Env:
  *   DRY_RUN=1      fetch but do not write
  *   FULL=1         also refetch ids that are already cached (picks up renames)
@@ -18,8 +22,9 @@ import { fetchUserProfile } from "@repo/cosmo/server/user";
 import { db } from "@repo/db";
 import { userAddress } from "@repo/db/schema";
 import { cacheUsers } from "@repo/lib/server/user";
-import { isNotNull } from "drizzle-orm";
 import { FetchError } from "ofetch";
+
+import { createKnownUsers } from "../lib/discover-users";
 
 const DRY_RUN = process.env.DRY_RUN === "1";
 const FULL = process.env.FULL === "1";
@@ -79,21 +84,19 @@ async function fetchOne(accessToken: string, id: number, key: string): Promise<R
   }
 }
 
-const known = await db
-  .select({ cosmoId: userAddress.cosmoId })
-  .from(userAddress)
-  .where(isNotNull(userAddress.cosmoId));
-
-const knownIds = new Set<number>();
-let maxKnown = 0;
-for (const row of known) {
-  if (row.cosmoId === null) continue;
-  knownIds.add(row.cosmoId);
-  if (row.cosmoId > maxKnown) maxKnown = row.cosmoId;
-}
+const known = createKnownUsers(
+  await db
+    .select({
+      address: userAddress.address,
+      nickname: userAddress.nickname,
+      cosmoId: userAddress.cosmoId,
+    })
+    .from(userAddress),
+);
+const maxKnown = known.maxId;
 
 console.log(
-  `[discover users] ${DRY_RUN ? "DRY RUN — " : ""}${knownIds.size} ids cached, highest ${maxKnown}. ` +
+  `[discover users] ${DRY_RUN ? "DRY RUN — " : ""}${known.size} ids cached, highest ${maxKnown}. ` +
     `Walking from ${FROM}${TO === undefined ? "" : ` to ${TO}`}${FULL ? ", refetching cached ids" : ""}.`,
 );
 
@@ -102,6 +105,8 @@ let missing = 0;
 let misses = 0;
 let checked = 0;
 const failed: number[] = [];
+const moved: number[] = [];
+const nameHeld: number[] = [];
 let pending: CachedUser[] = [];
 
 async function flush() {
@@ -119,7 +124,7 @@ let next = FROM;
 while (!done(next)) {
   const ids: number[] = [];
   while (ids.length < CONCURRENCY && (TO === undefined || next <= TO)) {
-    if (FULL || !knownIds.has(next)) ids.push(next);
+    if (FULL || !known.hasId(next)) ids.push(next);
     next++;
   }
   if (ids.length === 0) break;
@@ -130,8 +135,14 @@ while (!done(next)) {
   for (const result of results) {
     checked++;
     if (result.status === "found") {
-      found++;
       misses = 0;
+      const verdict = known.judge(result.user);
+      if (verdict !== "write") {
+        (verdict === "moved" ? moved : nameHeld).push(result.id);
+        continue;
+      }
+      known.accept(result.user);
+      found++;
       pending.push(result.user);
       if (DRY_RUN && found <= 20) {
         console.log(
@@ -147,7 +158,7 @@ while (!done(next)) {
 
     if (checked % LOG_EVERY === 0) {
       console.log(
-        `[discover users] at id ${result.id} · found ${found} · missing ${missing} · errors ${failed.length}`,
+        `[discover users] at id ${result.id} · found ${found} · left alone ${moved.length + nameHeld.length} · missing ${missing} · errors ${failed.length}`,
       );
     }
   }
@@ -161,9 +172,20 @@ console.log(
   `[discover users] Done at id ${next - 1}. Checked ${checked}, ${DRY_RUN ? "would cache" : "cached"} ${found}, ` +
     `missing ${missing}, errors ${failed.length}.`,
 );
-if (failed.length > 0) {
+function list(ids: number[]) {
+  return `${ids.slice(0, 50).join(", ")}${ids.length > 50 ? ", …" : ""}`;
+}
+if (moved.length > 0) {
   console.log(
-    `[discover users] Failed ids (rerun to retry): ${failed.slice(0, 50).join(", ")}${failed.length > 50 ? ", …" : ""}`,
+    `[discover users] ${moved.length} left alone, Cosmo shows another wallet than our row: ${list(moved)}`,
   );
+}
+if (nameHeld.length > 0) {
+  console.log(
+    `[discover users] ${nameHeld.length} left alone, their name is on a row with no Cosmo id at another wallet: ${list(nameHeld)}`,
+  );
+}
+if (failed.length > 0) {
+  console.log(`[discover users] Failed ids (rerun to retry): ${list(failed)}`);
 }
 process.exit(0);
