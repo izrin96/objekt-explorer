@@ -20,6 +20,7 @@ import {
   MINT_DELAY_MS,
 } from "@/lib/serial-constants";
 import {
+  computeOfflineSerialUpdates,
   computeOnlineSerials,
   planRediscovery,
   shiftedSerials,
@@ -43,6 +44,7 @@ import {
   planGridWrites,
   rewriteSerials,
   storeRanges,
+  type SerialRow,
   writeSerialUpdates,
 } from "./serial-batches";
 import { discoverBatches, findBoundaryTokenId } from "./serial-discovery";
@@ -128,9 +130,27 @@ async function applyOnlineConfirmedSerials(tally: MergeTally) {
   );
 }
 
-async function processCollection(
+export type SerialPlan = {
+  rows: SerialRow[];
+  updates: { id: string; newSerial: number }[];
+  uncovered: number;
+  rediscovery: "none" | "from the last range" | "full";
+  ranges: number;
+};
+
+// `renumber-serials.ts` runs the jobs' own steps through these: `force` drops the offline gate on
+// an objekt at serial 0, `dryRun` stops before every write, `storedRanges` skips rediscovery.
+export type SerialRunOptions = {
+  force?: boolean;
+  dryRun?: boolean;
+  storedRanges?: boolean;
+  onPlan?: (plan: SerialPlan) => void;
+};
+
+export async function processCollection(
   { id: collectionId, slug }: { id: string; slug: string },
   tally: MergeTally,
+  options: SerialRunOptions = {},
 ): Promise<{ written: number; anchored: Set<string> }> {
   const none = { written: 0, anchored: new Set<string>() };
   const allObjekts = await indexer
@@ -178,8 +198,9 @@ async function processCollection(
   tally.record(collectionId, merge);
   const anchored = new Set(merge.anchors.map((a) => a.tokenId));
   const { updates } = computeOnlineSerials(sorted, V1_CUTOFF_MS, headSkip, merge.anchors);
+  options.onPlan?.({ rows: sorted, updates, uncovered: 0, rediscovery: "none", ranges: 0 });
 
-  if (updates.length === 0) return { written: 0, anchored };
+  if (updates.length === 0 || options.dryRun) return { written: 0, anchored };
 
   if (merge.anchors.length > 0) {
     const shift = shiftedSerials(sorted, updates);
@@ -316,10 +337,11 @@ async function settleDrop(name: string, key: DropKey, tally: MergeTally) {
 
 type OfflineOutcome = number | "skipped" | "api error";
 
-async function processCollectionOffline(
+export async function processCollectionOffline(
   collectionId: string,
   confirmed: ConfirmedSerial[] | undefined,
   tally: MergeTally,
+  options: SerialRunOptions = {},
 ): Promise<OfflineOutcome> {
   const allObjekts = await indexer
     .select({ id: objekts.id, serial: objekts.serial, mintedAt: objekts.mintedAt })
@@ -333,7 +355,7 @@ async function processCollectionOffline(
 
   const zeroObjekts = allObjekts.filter((o) => o.serial === 0);
 
-  if (zeroObjekts.length === 0) return "skipped";
+  if (zeroObjekts.length === 0 && !options.force) return "skipped";
 
   const [collection] = await indexer
     .select({
@@ -356,7 +378,11 @@ async function processCollectionOffline(
   const manual = collection.serialAnchors ?? [];
   let batches = collection.serialBatches ?? [];
 
-  const rediscovery = planRediscovery(batches, presentTokenIds);
+  const needed = planRediscovery(batches, presentTokenIds);
+  const uncovered = needed
+    ? presentTokenIds.filter((id) => !batches.some((b) => id >= b.start && id <= b.end)).length
+    : 0;
+  const rediscovery = options.storedRanges ? null : needed;
 
   if (rediscovery) {
     try {
@@ -390,11 +416,25 @@ async function processCollectionOffline(
       return "skipped";
     }
 
-    await storeRanges(collectionId, collection.serialBatches ?? [], next);
+    if (!options.dryRun) await storeRanges(collectionId, collection.serialBatches ?? [], next);
   }
 
   const merge = withConfirmed(manual, confirmed, allObjekts, batches);
   tally.record(collectionId, merge);
+  if (options.onPlan) {
+    options.onPlan({
+      rows: allObjekts,
+      updates: computeOfflineSerialUpdates(allObjekts, batches, merge.anchors),
+      uncovered,
+      rediscovery: !needed
+        ? "none"
+        : needed.resumeFrom === undefined
+          ? "full"
+          : "from the last range",
+      ranges: batches.length,
+    });
+  }
+  if (options.dryRun) return "skipped";
   const updated = await rewriteSerials(
     allObjekts,
     batches,

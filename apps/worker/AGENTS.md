@@ -46,7 +46,7 @@ Read `docs/offline-serials.md` before changing `job/serial-*.ts`, `job/populate-
 
 **Confirmed serials.** Recording sets `serial_due` only on a read that may move a serial, so the due pool stays small. Offline and pre-assigned: `docs/offline-serials.md`. Online:
 
-- `populateSerial` is the one writer of online serials. `processCollection` always numbers with the anchors, or the next new mint would undo them. Run `script/check-serial-order.ts` with the worker's `COSMO_OBJEKT_WRITES`.
+- `populateSerial` is the one writer of online serials. `processCollection` always numbers with the anchors, or the next new mint would undo them. `script/renumber-serials.ts` runs this job's and the offline job's own steps on named collections, for objekts neither job picks (none at serial 0, no due read); its header has the flags.
 - Manual online anchors (`collection.serial_anchors`, added with `script/serial-anchor.ts` from a collector's report) apply whatever `COSMO_OBJEKT_WRITES` says and outrank a read on their token.
 - `script/cosmo-objekt-rejudge-online.ts` is a one-off; a re-run would undo an operator's exclusion of an online read.
 
