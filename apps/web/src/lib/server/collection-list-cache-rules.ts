@@ -14,7 +14,7 @@ export function listCacheKey(url: URL, headers: Headers): string | null {
   return `originals=${String(shape.data.originals)}&ids=${String(shape.data.ids)}`;
 }
 
-/** The encoding the server's own compression would choose for JSON (`bun-server/compress.ts`). */
+/** The encoding a JSON response is compressed with. */
 export function jsonEncoding(acceptEncoding: string | null, enabled: boolean): Encoding {
   if (!enabled || !acceptEncoding) return "identity";
   if (acceptEncoding.includes("br")) return "br";

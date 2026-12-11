@@ -2,13 +2,7 @@ import { createContext, type ReactNode, use } from "react";
 
 import { cn } from "@/lib/utils";
 
-/**
- * The grid template and minimum width are declared once and read from context,
- * so a column can never be added to the header without the rows. Below the
- * minimum the table scrolls sideways; `data-scroll-x` tells the dev overflow
- * guard that scroller is deliberate. The rows are divs so `virtua` can window
- * them, which a `<table>` does not allow; the ARIA table roles stand in for it.
- */
+/** The rows are divs so `virtua` can window them, which a `<table>` does not allow; ARIA table roles stand in. */
 type TableShape = {
   columns: string;
   minWidth: string;
