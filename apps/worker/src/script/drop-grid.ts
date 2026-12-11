@@ -1,7 +1,8 @@
 /**
  * Dry run by default. APPLY=1 stores the fitted drops' ranges and rewrites
  * their serials, one transaction per member, then does the same for the
- * fitted runs. It also sets `grid_fitted_at` on every
+ * fitted runs; each drop and each member's runs are read, fitted and written
+ * under the offline serial job's lock. It also sets `grid_fitted_at` on every
  * collection of a fitted run and of a fitted drop whose start is pinned (the
  * token before it is another collection's mint) and whose whole roster has
  * minted (as many members as the season's largest other A drop of the artist);
@@ -32,6 +33,7 @@ import {
 } from "@/job/serial-grids";
 import { type DropGrid, fitMemberRun } from "@/lib/drop-grid";
 import { mergeTally, tallyDetails, tallyWarning } from "@/lib/merge-tally";
+import { underSerialJobLock } from "@/lib/serial-job-lock";
 import { computeOfflineSerials, V1_CUTOFF_MS } from "@/lib/serial-math";
 
 const APPLY = process.env.APPLY === "1";
@@ -165,7 +167,16 @@ async function review(
 
 const dropSpanOf = dropSpanMemo();
 
-for (const key of drops) {
+async function locked(name: string, run: () => Promise<void>) {
+  if (!APPLY) return run();
+  if (await underSerialJobLock("serial-offline", "drop-grid", run)) return;
+  console.error(
+    `[drop-grid] stopped before ${name}: the serial-offline job held its lock for 2 minutes; rerun`,
+  );
+  process.exit(1);
+}
+
+async function fitOneDrop(key: (typeof drops)[number]) {
   const name = dropName(key);
   const { drop, slots, grid } = await fitDrop(key);
   if (!drop || !grid) {
@@ -174,7 +185,7 @@ for (const key of drops) {
     console.log(
       `[drop-grid] ${name}: ${verdict}${slots.length > 1 ? `, slots ${slots.slice(0, 5).join(", ")}` : ""}`,
     );
-    continue;
+    return;
   }
   totals.fitted++;
   const unmarked = !drop.pinned
@@ -192,7 +203,7 @@ for (const key of drops) {
   );
 }
 
-for (const key of memberKeys) {
+async function fitMemberRuns(key: (typeof memberKeys)[number]) {
   for (const run of await loadMemberRuns(key, undefined, APPLY ? undefined : dropSpanOf)) {
     const nos = await collectionNos(run.members.map((m) => m.id));
     if (collectionNo !== undefined && !nos.includes(collectionNo)) continue;
@@ -227,6 +238,9 @@ for (const key of memberKeys) {
     );
   }
 }
+
+for (const key of drops) await locked(dropName(key), () => fitOneDrop(key));
+for (const key of memberKeys) await locked(memberName(key), () => fitMemberRuns(key));
 
 async function collectionNos(ids: string[]) {
   const rows = await indexer

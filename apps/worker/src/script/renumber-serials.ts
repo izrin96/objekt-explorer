@@ -36,12 +36,10 @@ import {
 } from "@/job/populate-serial";
 import { mergeTally, tallyDetails, tallyWarning } from "@/lib/merge-tally";
 import { preAssignedCollections } from "@/lib/serial-constants";
+import { type SerialJob, underSerialJobLock } from "@/lib/serial-job-lock";
 import { describeMoves } from "@/lib/serial-report";
 
 const TAG = "[renumber-serials]";
-const LOCK = { ttlMs: 5 * 60 * 1000, refreshMs: 60 * 1000 };
-const LOCK_ATTEMPTS = 24;
-const LOCK_WAIT_MS = 5000;
 
 const { values: args, positionals } = parseArgs({
   options: {
@@ -115,15 +113,9 @@ const offlineOf = (t: (typeof targets)[number]) =>
 const confirmed = await loadConfirmedSerials(targets.filter(offlineOf).map((t) => t.slug));
 const tally = mergeTally();
 
-// imported only to write: the lock module opens the worker's Redis connection
-const lock = APPLY ? (await import("@/lib/redis-lock")).withRedisLock : null;
-
-async function underLock(job: string, run: () => Promise<void>) {
-  if (!lock) return run();
-  for (let attempt = 0; attempt < LOCK_ATTEMPTS; attempt++) {
-    if (attempt > 0) await Bun.sleep(LOCK_WAIT_MS);
-    if (await lock(`worker:lock:${job}`, { ...LOCK, label: "renumber-serials" }, run)) return;
-  }
+async function underLock(job: SerialJob, run: () => Promise<void>) {
+  if (!APPLY) return run();
+  if (await underSerialJobLock(job, "renumber-serials", run)) return;
   fail(`the ${job} job held its lock for 2 minutes; stopped, rerun for the rest`);
 }
 

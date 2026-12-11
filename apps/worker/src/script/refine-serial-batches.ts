@@ -1,5 +1,6 @@
 /**
- * Dry run by default. APPLY=1 writes the refined ranges and serials.
+ * Dry run by default. APPLY=1 writes the refined ranges and serials, five collections at a time
+ * under the offline serial job's lock.
  *
  * It refits the stored ranges of every offline collection and never rediscovers them, so a token
  * outside its collection's ranges stays unnumbered. Atom01 to Ever01 are left out: the block
@@ -22,6 +23,7 @@ import { fitRanges, rewriteSerials, storeRanges } from "@/job/serial-batches";
 import { log } from "@/lib/log";
 import { mergeTally, tallyDetails, tallyWarning, withConfirmed } from "@/lib/merge-tally";
 import { preAssignedCollections as excludeCollections } from "@/lib/serial-constants";
+import { underSerialJobLock } from "@/lib/serial-job-lock";
 import { computeOfflineSerialUpdates, holdoutExact } from "@/lib/serial-math";
 
 const CONCURRENCY = 5;
@@ -152,7 +154,16 @@ async function processOne(t: (typeof targets)[number]) {
 }
 
 await chunk(targets, CONCURRENCY, async (group) => {
-  await Promise.all(group.map((t) => processOne(t)));
+  const run = async () => {
+    await Promise.all(group.map((t) => processOne(t)));
+  };
+  if (!APPLY) return run();
+  if (!(await underSerialJobLock("serial-offline", "refine", run))) {
+    console.error(
+      `[refine] stopped before ${group[0]!.slug}: the serial-offline job held its lock for 2 minutes; rerun`,
+    );
+    process.exit(1);
+  }
 });
 
 const warning = tallyWarning(tally);
