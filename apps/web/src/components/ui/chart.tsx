@@ -1,4 +1,3 @@
-//biome-ignore-all lint/suspicious/noArrayIndexKey:<>
 "use client";
 
 import * as React from "react";
