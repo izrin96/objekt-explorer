@@ -4,7 +4,7 @@ import { type SQL, sql } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 
 import { inOwnMatches } from "../schemas/list";
-import { offersSwaps, openToOf } from "../schemas/open-to";
+import { offersSwaps, openToOf, saleMatchesWant } from "../schemas/open-to";
 import { tagsOf } from "../schemas/trade-post";
 import { sideStateOf } from "./trade-post-state";
 import {
@@ -14,12 +14,14 @@ import {
   hiddenRowsSql,
   listPostSql,
   listTradeStateSql,
+  offerMatchesWantSql,
   offersSwapsSql,
   onTradeRowsSql,
   ownMatchListSql,
   postRowSql,
   personBumpSql,
   postLabelSql,
+  saleMatchesWantSql,
   sideOnTradeSql,
   sideStateSql,
 } from "./trade-sql";
@@ -42,6 +44,30 @@ describe("offersSwaps and offersSwapsSql", () => {
     }
     expect(render(offersSwapsSql("l")).sql).toBe(
       "(l.list_type = 'have' OR (l.list_type = 'sale' AND l.takes_swaps))",
+    );
+  });
+});
+
+describe("saleMatchesWant, saleMatchesWantSql and offerMatchesWantSql", () => {
+  test("a sale is a sale list against a want list open to buying, with or without aliases", () => {
+    const rows = [
+      ["sale", true, true],
+      ["sale", false, false],
+      ["have", true, false],
+      ["want", true, false],
+    ] as const;
+    for (const [listType, matchSale, expected] of rows) {
+      expect(saleMatchesWant({ listType }, { matchSale })).toBe(expected);
+    }
+    expect(render(saleMatchesWantSql("c", "wf")).sql).toBe(
+      "(c.list_type = 'sale' AND wf.match_sale)",
+    );
+    expect(render(saleMatchesWantSql()).sql).toBe("(list_type = 'sale' AND match_sale)");
+  });
+
+  test("a match is a swap or a sale, and renders as it did before it moved", () => {
+    expect(render(offerMatchesWantSql("c", "wf")).sql).toBe(
+      "(((c.list_type = 'have' OR (c.list_type = 'sale' AND c.takes_swaps)) AND wf.match_have) OR (c.list_type = 'sale' AND wf.match_sale))",
     );
   });
 });

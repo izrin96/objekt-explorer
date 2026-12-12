@@ -18,8 +18,9 @@ export const ALERT_TYPES = ["want_match", "have_wanted"] as const;
 export type AlertType = (typeof ALERT_TYPES)[number];
 export const ALERT_MATCHES = ["any", "mutual"] as const;
 export type AlertMatchMode = (typeof ALERT_MATCHES)[number];
-/** A null or missing `notification_pref.match` reads as this. */
 export const ALERT_MATCH_DEFAULT: AlertMatchMode = "mutual";
+export const ALERT_REASONS = ["sale", "swap"] as const;
+export type AlertReason = (typeof ALERT_REASONS)[number];
 
 export const NOTIFICATION_PAGE_SIZE = 20;
 /** Read notifications and sent-alert keys older than this are deleted. */
@@ -34,6 +35,7 @@ const alertMatchSchema = z.object({
   collectionSlug: z.string(),
   partnerName: z.string(),
   sourceListSlug: z.string(),
+  reason: z.enum(ALERT_REASONS).optional(),
 });
 export type AlertMatch = z.infer<typeof alertMatchSchema>;
 

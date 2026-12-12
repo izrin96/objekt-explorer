@@ -6,6 +6,10 @@ Part of `packages/api/AGENTS.md`, which points here.
 
 `listNotifications` pages heads, not rows: the SQL ranks each group key's rows newest first and only then applies the cursor, so an older row never becomes a head on a later page. `writeNotes` marks a group's unread row read before inserting, so a group's only unread row is its head.
 
+## List alerts
+
+`want_match` and `have_wanted` are each one On / Off switch. The worker (`apps/worker/src/job/want-alerts/`) alerts a sale match (`saleMatchesWantSql`) at once with reason `sale`. A swap match asks Can swap (`mutualPartnerIds`) only when the recipient's list has a swap pair in a post, with reason `swap` once it passes; otherwise it alerts at once with no reason. Each `latest` match may carry `reason`, while the payload's `match` stays the link (`mutual` for Can swap, `any` otherwise). `notification_pref.match` is unread: `prefs` returns `match` as `ALERT_MATCH_DEFAULT` and `setAlertMatch` writes only `enabled`, both kept for one release so a settings tab opened before the switches still works.
+
 ## Cosmo session expiry
 
 `cosmo_session_expiry` keys one group per connect (`expiryGroupKey`), and `cosmo_session.expiry_notified_at` holds the once-per-connect rule, since the unread-group index dedupes only while a notice is unread. Its payload is `{ expiresAt }` only, no nickname or address.

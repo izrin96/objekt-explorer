@@ -14,6 +14,12 @@ export const column = (alias: string | undefined, name: string) =>
 export const offersSwapsSql = (alias?: string) =>
   sql`(${column(alias, "list_type")} = 'have' OR (${column(alias, "list_type")} = 'sale' AND ${column(alias, "takes_swaps")}))`;
 
+export const saleMatchesWantSql = (offer?: string, want?: string) =>
+  sql`(${column(offer, "list_type")} = 'sale' AND ${column(want, "match_sale")})`;
+
+export const offerMatchesWantSql = (offer: string, want: string) =>
+  sql`((${offersSwapsSql(offer)} AND ${column(want, "match_have")}) OR ${saleMatchesWantSql(offer, want)})`;
+
 /**
  * The SQL twin of `tagsOf` (schemas/trade-post.ts): WTT for a have list, a sale list that takes
  * swaps or a want list alone open to swaps, WTB for a want side open to buying (a want list

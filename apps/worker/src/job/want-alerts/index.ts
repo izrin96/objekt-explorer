@@ -10,6 +10,7 @@ import { chunks, unique } from "../../lib/array";
 import { heartbeat, log } from "../../lib/log";
 import { redis } from "../../lib/redis";
 import {
+  alertTally,
   listProgress,
   mutualKey,
   type MutualQuestion,
@@ -36,6 +37,7 @@ const alertsLog = log("want-alerts");
 const alertsBeat = heartbeat(alertsLog);
 
 export async function sendWantAlerts() {
+  const startedAt = performance.now();
   const {
     rows: [clock],
   } = await db.execute<{ now_ms: string; max_id: number | null }>(
@@ -164,10 +166,14 @@ export async function sendWantAlerts() {
   alertsBeat.count("runs");
   alertsBeat.count("pairs", pairs.length);
   alertsBeat.count("alerts", alerts.length);
+  for (const [key, count] of Object.entries(alertTally(alerts))) alertsBeat.count(key, count);
   alertsBeat.count("posts unhidden", returning.unhides.length);
   alertsBeat.count("rechecked", recheckIds.length);
+  alertsBeat.max("recheck size", recheck.recheck.length + recheck.dropped);
+  alertsBeat.max("can swap recheck size", mutualRecheck.recheck.length + mutualRecheck.dropped);
   alertsBeat.count("mutual checks", asks.length);
   alertsBeat.max("most behind", maxId - nextCursor);
+  alertsBeat.max("slowest run ms", Math.round(performance.now() - startedAt));
   if (alerts.length > 0 || returning.unhides.length > 0) {
     alertsLog.info(
       `${pairs.length} pairs, ${alerts.length} alerts, ${notified.length} users notified, ${returning.unhides.length} hidden posts brought back; cursor ${cursor} → ${nextCursor}; behind ${maxId - nextCursor}; since last run ${sinceLast} min; ${unfinished.size} lists to resume`,

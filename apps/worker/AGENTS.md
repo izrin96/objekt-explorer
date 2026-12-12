@@ -99,7 +99,7 @@ Progress lives in the `worker_progress` row `want-alerts`, saved in the alerts' 
 
 `keepMarks` keeps marks by age and never cuts the anchor; a count cap would drop it in a crash loop.
 
-Partner and post rules come from `@repo/api` (`pairs.ts` uses `tradePartnerSql`, `hiddenRowAtSql`, `notTradeSanctioned`, `listedPostsCte`, `postsCte`, `offerMatchesWantSql`, `boundOfferListSql` and `ownMatchListSql`; `context.ts` uses `listTradeStateSql`); change them there. The recipient side reads only lists `ownMatchListSql` passes, so a post's own list off Trade alerts no one, and `swapPair` judges the link the same way. Can swap asks `mutualPartnerIds` so the alert and the page agree.
+Partner and post rules come from `@repo/api` (`pairs.ts` uses `tradePartnerSql`, `hiddenRowAtSql`, `notTradeSanctioned`, `listedPostsCte`, `postsCte`, `offerMatchesWantSql`, `saleMatchesWantSql`, `boundOfferListSql` and `ownMatchListSql`, the two match fragments from `lib/trade-sql.ts`; `context.ts` uses `sideStateSql`, `matchableListSql` and `ownMatchListSql`); change them there. The recipient side reads only lists `ownMatchListSql` passes, so a post's own list off Trade alerts no one, and `swapPair` judges the link the same way. A For sale match alerts at once; a swap match asks `mutualPartnerIds` only for a recipient list with `swapPair`, so the alert and the page agree, and otherwise alerts with no reason. `notification_pref.match` is not read.
 
 ## Want-list rules
 

@@ -1,11 +1,12 @@
-import { hiddenRowAtSql, ownMatchListSql } from "@repo/api/lib/trade-sql";
+import {
+  hiddenRowAtSql,
+  offerMatchesWantSql,
+  ownMatchListSql,
+  saleMatchesWantSql,
+} from "@repo/api/lib/trade-sql";
 import { notTradeSanctioned } from "@repo/api/services/moderation/safety";
 import { listedPostsCte, postsCte } from "@repo/api/services/trade/feed/query";
-import {
-  offerMatchesWantSql,
-  boundOfferListSql,
-  tradePartnerSql,
-} from "@repo/api/services/trade/lists";
+import { boundOfferListSql, tradePartnerSql } from "@repo/api/services/trade/lists";
 import { db } from "@repo/db";
 import { type SQL, sql } from "drizzle-orm";
 
@@ -21,8 +22,7 @@ type PairRow = {
   slug: string;
   objekt_id: string | null;
   hidden: boolean;
-  partner_sale: boolean;
-  partner_wants_swaps: boolean;
+  for_sale: boolean;
 };
 
 export type Pair = AlertPair & { entryId: number; listId: number };
@@ -60,9 +60,7 @@ const pairsSql = (where: SQL, order: Order, limit: number | null) => sql`
       SELECT c.id AS entry_id, c.list_id, c.post_id, 'forward' AS direction,
         c.list_id AS offer_list_id, w.list_id AS want_list_id, c.slug, c.objekt_id,
         c.user_id AS offer_user_id, wl.user_id AS want_user_id, c.created_at AS entry_at,
-        false AS by_rule,
-        c.list_type = 'sale' AND NOT c.takes_swaps AS partner_sale,
-        c.list_type = 'want' AND c.match_have AS partner_wants_swaps
+        false AS by_rule, ${saleMatchesWantSql("c", "wf")} AS for_sale
       FROM cand c
       JOIN list_entries w ON w.collection_slug = c.slug
       JOIN lists wl ON wl.id = w.list_id
@@ -78,8 +76,7 @@ const pairsSql = (where: SQL, order: Order, limit: number | null) => sql`
       UNION ALL
       SELECT c.id, c.list_id, c.post_id, 'reverse', o.list_id, c.list_id, c.slug, o.objekt_id,
         ol.user_id, c.user_id, c.created_at, c.rule_id IS NOT NULL,
-        c.list_type = 'sale' AND NOT c.takes_swaps,
-        c.list_type = 'want' AND c.match_have
+        ${saleMatchesWantSql("olf", "c")}
       FROM cand c
       JOIN list_entries o ON o.collection_slug = c.slug
       JOIN lists ol ON ol.id = o.list_id
@@ -94,7 +91,7 @@ const pairsSql = (where: SQL, order: Order, limit: number | null) => sql`
         AND ${offerMatchesWantSql("olf", "c")}
     )
     SELECT p.entry_id, p.list_id, p.post_id, p.direction, p.offer_list_id, p.want_list_id, p.slug,
-      p.objekt_id, hid.at IS NOT NULL AS hidden, p.partner_sale, p.partner_wants_swaps
+      p.objekt_id, hid.at IS NOT NULL AS hidden, p.for_sale
     FROM pairs p
     CROSS JOIN LATERAL (
       SELECT ${hiddenRowAtSql(
@@ -131,7 +128,6 @@ export async function fetchPairs(where: SQL, order: Order, limit: number | null)
     slug: row.slug,
     objektId: row.objekt_id,
     hidden: row.hidden,
-    partnerSale: row.partner_sale,
-    partnerWantsSwaps: row.partner_wants_swaps,
+    forSale: row.for_sale,
   }));
 }

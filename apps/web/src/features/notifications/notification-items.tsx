@@ -29,6 +29,7 @@ import {
 } from "./row-body";
 import { NotificationStack, PartnerAvatar, ToneTile } from "./row-lead";
 import {
+  alertReasonLabel,
   alertText,
   expiryText,
   type ListNotification,
@@ -262,6 +263,7 @@ function ListItem({ notification, collections, now, onOpen, variant }: RowProps<
   const tone = notificationTone(notification);
   const action = rowAction(notification);
   const slugs = shownSlugs(notification, collections);
+  const reason = alertReasonLabel(notification);
 
   return (
     <Link
@@ -285,10 +287,19 @@ function ListItem({ notification, collections, now, onOpen, variant }: RowProps<
         }
         headline={<Headline text={text} partner={first.partnerName} unread={unread} />}
         objekts={
-          <ObjektLine
-            slugs={notification.payload.latest.map((match) => match.collectionSlug)}
-            collections={collections}
-          />
+          <span className="text-muted-foreground flex min-w-0 items-baseline gap-1 text-xs">
+            <ObjektLine
+              slugs={notification.payload.latest.map((match) => match.collectionSlug)}
+              collections={collections}
+            />
+            {reason ? (
+              <>
+                <span aria-hidden>·</span>
+                <span className="sr-only">, </span>
+                <span className="shrink-0">{reason}</span>
+              </>
+            ) : null}
+          </span>
         }
         action={action ? <ActionLabel action={action} primary={false} /> : null}
         createdAt={notification.createdAt}

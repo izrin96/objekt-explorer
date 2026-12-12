@@ -1,8 +1,8 @@
 import { collectionVerdict, type Holdings } from "@repo/api/lib/trade-rank";
 import {
-  ALERT_MATCH_DEFAULT,
   type AlertMatch,
   type AlertMatchMode,
+  type AlertReason,
   NOTIFICATION_DEFAULTS,
   type NotificationType,
 } from "@repo/api/schemas/notification";
@@ -13,9 +13,7 @@ export type AlertList = {
   slug: string;
   name: string;
   ownerName: string;
-  sale: boolean;
   swapPair: boolean;
-  wantsSwaps: boolean;
 };
 
 export type AlertPair = {
@@ -26,8 +24,7 @@ export type AlertPair = {
   objektId: string | null;
   postId: number;
   hidden?: boolean;
-  partnerSale: boolean;
-  partnerWantsSwaps: boolean;
+  forSale: boolean;
 };
 
 export type AlertInput<P extends AlertPair = AlertPair> = {
@@ -36,7 +33,6 @@ export type AlertInput<P extends AlertPair = AlertPair> = {
   addresses: ReadonlyMap<string, ReadonlySet<string>>;
   holdings: Holdings;
   prefs: ReadonlyMap<string, boolean>;
-  matches: ReadonlyMap<string, AlertMatchMode>;
 };
 
 export type AlertKey = { wantListId: number; sourceListId: number; collectionSlug: string };
@@ -67,6 +63,7 @@ type Judged<P> =
       group: P[];
       alert: Omit<Alert, "mode">;
       mode: AlertMatchMode;
+      forSale: boolean;
       partnerId: string;
     };
 
@@ -99,14 +96,8 @@ function judge<P extends AlertPair>(input: AlertInput<P>, group: P[]): Judged<P>
   const key = prefKey(recipient.userId, type);
 
   if (!(input.prefs.get(key) ?? NOTIFICATION_DEFAULTS[type])) return { kind: "skip" };
-  let mode = input.matches.get(key) ?? ALERT_MATCH_DEFAULT;
-  const offerSale = forward ? group.every((pair) => pair.partnerSale) : offer.sale;
-  const wantsSwaps = forward ? want.wantsSwaps : group.some((pair) => pair.partnerWantsSwaps);
-  if (mode === "mutual" && offerSale) return { kind: "skip" };
-  if (mode === "mutual" && !recipient.swapPair) {
-    if (!wantsSwaps) return { kind: "skip" };
-    mode = "any";
-  }
+  const forSale = group.some((pair) => pair.forSale);
+  const mode: AlertMatchMode = !forSale && recipient.swapPair ? "mutual" : "any";
 
   if (tradable(input, group, offer) === "unowned") return { kind: "unowned", group };
 
@@ -114,6 +105,7 @@ function judge<P extends AlertPair>(input: AlertInput<P>, group: P[]): Judged<P>
     kind: "ok",
     group,
     mode,
+    forSale,
     partnerId: partner.userId,
     alert: {
       type,
@@ -210,9 +202,26 @@ export function selectAlerts<P extends AlertPair>(
       notMutual.push(...judged.group);
       continue;
     }
-    alerts.push({ ...judged.alert, mode: judged.mode });
+    const reason: AlertReason | undefined = judged.forSale
+      ? "sale"
+      : judged.mode === "mutual"
+        ? "swap"
+        : undefined;
+    const match = reason ? { ...judged.alert.match, reason } : judged.alert.match;
+    alerts.push({ ...judged.alert, match, mode: judged.mode });
   }
   return { alerts, unowned, notMutual };
+}
+
+export function alertTally(alerts: readonly Pick<Alert, "type" | "match">[]) {
+  const count = (keep: (alert: Pick<Alert, "type" | "match">) => boolean) =>
+    alerts.filter(keep).length;
+  return {
+    "alerts want_match": count((alert) => alert.type === "want_match"),
+    "alerts have_wanted": count((alert) => alert.type === "have_wanted"),
+    "alerts for sale": count((alert) => alert.match.reason === "sale"),
+    "alerts can swap": count((alert) => alert.match.reason === "swap"),
+  };
 }
 
 export type Cut<T> =

@@ -89,3 +89,7 @@ export const saleOpenToOf = (list: { takesSwaps?: boolean | null }): SaleOpenTo 
 export function offersSwaps(list: { listType: ListType; takesSwaps?: boolean | null }) {
   return list.listType === "have" || (list.listType === "sale" && list.takesSwaps === true);
 }
+
+export function saleMatchesWant(offer: { listType: ListType }, want: { matchSale: boolean }) {
+  return offer.listType === "sale" && want.matchSale;
+}

@@ -27,14 +27,6 @@ export const boundOfferListSql = (alias?: string) =>
   sql`(${column(alias, "list_type")} IN ('have', 'sale') AND ${column(alias, "is_profile_bind")})`;
 
 /**
- * Whether a have or sale list's entry can match a want list's: a list offering swaps matches a
- * want list open to swaps, a sale list one open to buying. `want` names a row with `match_have`
- * and `match_sale` columns.
- */
-export const offerMatchesWantSql = (offer: string, want: string) =>
-  sql`((${offersSwapsSql(offer)} AND ${column(want, "match_have")}) OR (${column(offer, "list_type")} = 'sale' AND ${column(want, "match_sale")}))`;
-
-/**
  * Whether the `trade_post` row `post` pairs `lead` with the want list `want` as one post: the
  * same owner's want list, with `lead` offering swaps. The one pairing rule `postsCte` and match
  * candidates share. The caller joins `trade_post` as `post` itself, so the pairing stays a plain

@@ -1,11 +1,15 @@
 import { describe, expect, test } from "bun:test";
 
 import { copyKey, type Holdings } from "@repo/api/lib/trade-rank";
+import { type AlertReason } from "@repo/api/schemas/notification";
+import { flagsOf, type OpenTo, saleMatchesWant } from "@repo/api/schemas/open-to";
 
 import {
+  type Alert,
   type AlertInput,
   type AlertList,
   type AlertPair,
+  alertTally,
   listProgress,
   mutualKey,
   mutualQuestions,
@@ -27,14 +31,14 @@ const list = (id: number, userId: string, extra: Partial<AlertList> = {}): Alert
   slug: `list${id}`,
   name: `List ${id}`,
   ownerName: `${userId}-name`,
-  sale: false,
-  swapPair: true,
-  wantsSwaps: true,
+  swapPair: false,
   ...extra,
 });
 
 const SALE = list(1, SELLER);
 const WANT = list(2, WANTER);
+const listsOf = (...all: AlertList[]) => new Map(all.map((l) => [l.id, l]));
+const PAIRED = listsOf(list(1, SELLER, { swapPair: true }), list(2, WANTER, { swapPair: true }));
 
 const POST = 1_000_100;
 
@@ -45,8 +49,7 @@ const forward = (extra: Partial<AlertPair> = {}): AlertPair => ({
   slug: SLUG,
   objektId: null,
   postId: POST,
-  partnerSale: false,
-  partnerWantsSwaps: true,
+  forSale: false,
   ...extra,
 });
 
@@ -60,14 +63,6 @@ const holdings = (
   objekts: new Map(objekts.map(([id, owner, transferable]) => [id, { owner, transferable }])),
 });
 
-function anyFor(...users: string[]) {
-  return new Map(
-    users.flatMap((user) =>
-      (["want_match", "have_wanted"] as const).map((type) => [prefKey(user, type), "any" as const]),
-    ),
-  );
-}
-
 const input = (extra: Partial<AlertInput> = {}): AlertInput => ({
   pairs: [forward()],
   lists: new Map([SALE, WANT].map((l) => [l.id, l])),
@@ -77,7 +72,6 @@ const input = (extra: Partial<AlertInput> = {}): AlertInput => ({
   ]),
   holdings: holdings(),
   prefs: new Map(),
-  matches: anyFor(SELLER, WANTER),
   ...extra,
 });
 
@@ -257,226 +251,200 @@ describe("selectAlerts, unowned", () => {
   });
 });
 
-describe("selectAlerts, Any or Can swap", () => {
-  const reverse = forward({ direction: "reverse" });
-  const mutualOnly = new Map();
-  const saleList = list(1, SELLER, { sale: true });
-
-  test("Any alerts on a one-sided match", () => {
-    const { alerts } = selectAlerts(input());
-    expect(alerts.map((alert) => alert.mode)).toEqual(["any"]);
-  });
-
-  test("a missing pref row means Can swap for both types", () => {
-    const one = input({ matches: mutualOnly });
-    expect(selectAlerts(one)).toEqual({ alerts: [], unowned: [], notMutual: [forward()] });
-    const back = input({
-      pairs: [reverse],
-      prefs: new Map(),
-      matches: mutualOnly,
-    });
-    expect(selectAlerts(back).notMutual).toEqual([reverse]);
-  });
-
-  test("Can swap alerts once the partner is mutual, and says so", () => {
-    const one = input({ matches: mutualOnly });
-    expect(mutualQuestions(one)).toEqual([
-      {
-        recipientId: WANTER,
-        list: { id: WANT.id, slug: WANT.slug },
-        partnerIds: new Set([SELLER]),
-      },
-    ]);
-    const { alerts, notMutual } = selectAlerts(one, new Set([mutualKey(WANTER, WANT.id, SELLER)]));
-    expect(alerts.map((alert) => [alert.userId, alert.mode])).toEqual([[WANTER, "mutual"]]);
-    expect(notMutual).toEqual([]);
-  });
-
-  test("a sale-list pair under Can swap is neither alerted, asked nor rechecked", () => {
-    const sale = input({
-      pairs: [forward({ partnerSale: true })],
-      matches: mutualOnly,
-      lists: new Map([saleList, WANT].map((l) => [l.id, l])),
-    });
-    expect(mutualQuestions(sale)).toEqual([]);
-    expect(selectAlerts(sale, new Set([mutualKey(WANTER, WANT.id, SELLER)]))).toEqual({
-      alerts: [],
-      unowned: [],
-      notMutual: [],
-    });
-  });
-
-  test("a recipient on Any is never asked", () => {
-    expect(mutualQuestions(input())).toEqual([]);
-  });
-
-  test("mutual on another list of the recipient does not count", () => {
-    const otherWant = list(4, WANTER);
-    const one = input({ matches: mutualOnly });
-    expect(selectAlerts(one, new Set([mutualKey(WANTER, otherWant.id, SELLER)])).alerts).toEqual(
-      [],
+describe("selectAlerts, which matches alert", () => {
+  const reasons = (alerts: { match: { reason?: string }; mode: string }[]) =>
+    alerts.map((alert) => [alert.match.reason ?? "none", alert.mode]);
+  const passAll = (value: AlertInput) =>
+    new Set(
+      mutualQuestions(value).flatMap((ask) =>
+        [...ask.partnerIds].map((id) => mutualKey(ask.recipientId, ask.list.id, id)),
+      ),
     );
+
+  type Outcome = "for sale" | "can swap test" | "no label";
+  const expectOutcome: Record<Outcome, (value: AlertInput) => void> = {
+    "for sale": (value) => {
+      expect(mutualQuestions(value)).toEqual([]);
+      const { alerts, notMutual } = selectAlerts(value);
+      expect([reasons(alerts), notMutual]).toEqual([[["sale", "any"]], []]);
+    },
+    "can swap test": (value) => {
+      expect(mutualQuestions(value)).toHaveLength(1);
+      const failed = selectAlerts(value);
+      expect([failed.alerts, failed.notMutual]).toEqual([[], value.pairs]);
+      const passed = selectAlerts(value, passAll(value));
+      expect([reasons(passed.alerts), passed.notMutual]).toEqual([[["swap", "mutual"]], []]);
+    },
+    "no label": (value) => {
+      expect(mutualQuestions(value)).toEqual([]);
+      const { alerts, notMutual } = selectAlerts(value);
+      expect([reasons(alerts), notMutual]).toEqual([[["none", "any"]], []]);
+    },
+  };
+
+  const CANNOT_PAIR = "cannot have a pair";
+  type Offer = { name: string; listType: "have" | "sale"; takesSwaps: boolean };
+  const HAVE: Offer = { name: "a have list", listType: "have", takesSwaps: false };
+  const SELL_ONLY: Offer = { name: "Sell only", listType: "sale", takesSwaps: false };
+  const SELL_OR_SWAP: Offer = { name: "Sell or swap", listType: "sale", takesSwaps: true };
+  const OPEN_TO_NAME: Record<OpenTo, string> = {
+    swaps: "open to swaps only",
+    both: "open to swaps or buying",
+    buying: "buying only",
+  };
+
+  type Row = [
+    offer: Offer,
+    wantOpenTo: OpenTo,
+    withPair: Outcome | typeof CANNOT_PAIR,
+    withNone: Outcome,
+  ];
+  const TABLES: Record<AlertPair["direction"], Row[]> = {
+    forward: [
+      [HAVE, "swaps", "can swap test", "no label"],
+      [HAVE, "both", "can swap test", "no label"],
+      [SELL_ONLY, "both", "for sale", "for sale"],
+      [SELL_ONLY, "buying", CANNOT_PAIR, "for sale"],
+      [SELL_OR_SWAP, "swaps", "can swap test", "no label"],
+      [SELL_OR_SWAP, "both", "for sale", "for sale"],
+      [SELL_OR_SWAP, "buying", CANNOT_PAIR, "for sale"],
+    ],
+    reverse: [
+      [HAVE, "swaps", "can swap test", "no label"],
+      [HAVE, "both", "can swap test", "no label"],
+      [SELL_ONLY, "both", CANNOT_PAIR, "for sale"],
+      [SELL_ONLY, "buying", CANNOT_PAIR, "for sale"],
+      [SELL_OR_SWAP, "swaps", "can swap test", "no label"],
+      [SELL_OR_SWAP, "both", "for sale", "for sale"],
+      [SELL_OR_SWAP, "buying", "for sale", "for sale"],
+    ],
+  };
+  for (const [direction, rows] of Object.entries(TABLES) as [AlertPair["direction"], Row[]][]) {
+    for (const [offer, openTo, withPair, withNone] of rows) {
+      test(`${direction}, ${offer.name}, want list ${OPEN_TO_NAME[openTo]}`, () => {
+        const forSale = saleMatchesWant(offer, flagsOf(openTo));
+        for (const [swapPair, outcome] of [
+          [true, withPair],
+          [false, withNone],
+        ] as const) {
+          if (outcome === CANNOT_PAIR) continue;
+          const value = input({
+            pairs: [forward({ direction, forSale })],
+            lists:
+              direction === "forward"
+                ? listsOf(SALE, list(2, WANTER, { swapPair }))
+                : listsOf(list(1, SELLER, { swapPair }), WANT),
+          });
+          expectOutcome[outcome](value);
+          expect(selectAlerts(value, passAll(value)).alerts.map((alert) => alert.type)).toEqual([
+            direction === "forward" ? "want_match" : "have_wanted",
+          ]);
+        }
+      });
+    }
+  }
+
+  test("a For sale group is never asked or rechecked, even when the partner is mutual", () => {
+    const sale = input({ pairs: [forward({ forSale: true })], lists: PAIRED });
+    expect(mutualQuestions(sale)).toEqual([]);
+    const mutual = new Set([mutualKey(WANTER, WANT.id, SELLER)]);
+    const { alerts, notMutual } = selectAlerts(sale, mutual);
+    expect([reasons(alerts), notMutual]).toEqual([[["sale", "any"]], []]);
   });
 
-  test("a reverse pair against the recipient's own sale list under Can swap is dropped", () => {
-    const back = input({
-      pairs: [reverse],
-      matches: mutualOnly,
-      lists: new Map([saleList, WANT].map((l) => [l.id, l])),
-    });
-    expect(mutualQuestions(back)).toEqual([]);
-    expect(selectAlerts(back, new Set([mutualKey(SELLER, saleList.id, WANTER)]))).toEqual({
+  test("a group of two rows is For sale when one row is", () => {
+    for (const direction of ["forward", "reverse"] as const) {
+      const pairs = [
+        forward({ direction, forSale: false }),
+        forward({ direction, postId: POST + 1, forSale: true }),
+      ];
+      expectOutcome["for sale"](input({ pairs, lists: PAIRED }));
+    }
+  });
+
+  test("a paired swap that is not mutual waits, and mutual on another list does not count", () => {
+    const swap = input({ lists: PAIRED });
+    const other = new Set([mutualKey(WANTER, 4, SELLER)]);
+    expect(selectAlerts(swap, other)).toEqual({
       alerts: [],
       unowned: [],
-      notMutual: [],
+      notMutual: [forward()],
     });
   });
 
-  test("Off sends nothing and asks nothing", () => {
-    const off = input({
-      matches: mutualOnly,
-      prefs: new Map([[prefKey(WANTER, "want_match"), false]]),
-    });
-    expect(mutualQuestions(off)).toEqual([]);
-    expect(selectAlerts(off)).toEqual({ alerts: [], unowned: [], notMutual: [] });
+  test("the reason and the link's match agree", () => {
+    const cases = [
+      input({ pairs: [forward({ forSale: true })] }),
+      input({ lists: PAIRED }),
+      input(),
+    ];
+    const seen = cases.flatMap((value) => reasons(selectAlerts(value, passAll(value)).alerts));
+    expect(seen).toEqual([
+      ["sale", "any"],
+      ["swap", "mutual"],
+      ["none", "any"],
+    ]);
   });
 
-  test("an unowned pair is unowned, not not-mutual", () => {
-    const one = input({ matches: mutualOnly, holdings: holdings([]) });
+  test("a type turned off sends nothing and asks nothing", () => {
+    for (const forSale of [true, false]) {
+      const off = input({
+        pairs: [forward({ forSale })],
+        lists: PAIRED,
+        prefs: new Map([[prefKey(WANTER, "want_match"), false]]),
+      });
+      expect(mutualQuestions(off)).toEqual([]);
+      expect(selectAlerts(off)).toEqual({ alerts: [], unowned: [], notMutual: [] });
+      const back = input({
+        pairs: [forward({ direction: "reverse", forSale })],
+        lists: PAIRED,
+        prefs: new Map([[prefKey(SELLER, "have_wanted"), false]]),
+      });
+      expect(mutualQuestions(back)).toEqual([]);
+      expect(selectAlerts(back)).toEqual({ alerts: [], unowned: [], notMutual: [] });
+    }
+  });
+
+  test("an unowned pair is unowned, not waiting on Can swap", () => {
+    const one = input({ lists: PAIRED, holdings: holdings([]) });
     expect(mutualQuestions(one)).toEqual([]);
     expect(selectAlerts(one)).toEqual({ alerts: [], unowned: [forward()], notMutual: [] });
   });
-  describe("a list with no pair", () => {
-    const unpairedWant = list(2, WANTER, { swapPair: false });
-    const haveList = list(1, SELLER);
-    const listsOf = (...all: AlertList[]) => new Map(all.map((l) => [l.id, l]));
+});
 
-    test("a want list on Can swap alerts on a one-way have listing, as Any, without asking", () => {
-      const one = input({ matches: mutualOnly, lists: listsOf(haveList, unpairedWant) });
-      expect(mutualQuestions(one)).toEqual([]);
-      const { alerts, notMutual } = selectAlerts(one);
-      expect(alerts.map((alert) => [alert.userId, alert.mode])).toEqual([[WANTER, "any"]]);
-      expect(notMutual).toEqual([]);
+describe("alertTally", () => {
+  const alert = (type: Alert["type"], reason?: AlertReason) => ({
+    type,
+    match: {
+      collectionSlug: SLUG,
+      partnerName: "p",
+      sourceListSlug: "s",
+      ...(reason && { reason }),
+    },
+  });
+
+  test("counts alerts by type and by reason; one with no reason counts by type only", () => {
+    expect(
+      alertTally([
+        alert("want_match", "sale"),
+        alert("want_match", "swap"),
+        alert("have_wanted", "sale"),
+        alert("have_wanted"),
+      ]),
+    ).toEqual({
+      "alerts want_match": 2,
+      "alerts have_wanted": 2,
+      "alerts for sale": 2,
+      "alerts can swap": 1,
     });
+  });
 
-    test("a want list on Can swap skips a Sell only listing", () => {
-      const one = input({
-        pairs: [forward({ partnerSale: true })],
-        matches: mutualOnly,
-        lists: listsOf(saleList, unpairedWant),
-      });
-      expect(mutualQuestions(one)).toEqual([]);
-      expect(selectAlerts(one)).toEqual({ alerts: [], unowned: [], notMutual: [] });
-    });
-
-    test("a want list on Can swap that buys only skips a Sell or swap listing", () => {
-      const buying = list(2, WANTER, { swapPair: false, wantsSwaps: false });
-      const one = input({ matches: mutualOnly, lists: listsOf(haveList, buying) });
-      expect(selectAlerts(one)).toEqual({ alerts: [], unowned: [], notMutual: [] });
-    });
-
-    test("a have list on Can swap alerts in reverse, as Any", () => {
-      const back = input({
-        pairs: [reverse],
-        matches: mutualOnly,
-        lists: listsOf(list(1, SELLER, { swapPair: false }), WANT),
-      });
-      expect(mutualQuestions(back)).toEqual([]);
-      expect(selectAlerts(back).alerts.map((alert) => [alert.userId, alert.mode])).toEqual([
-        [SELLER, "any"],
-      ]);
-    });
-
-    test("a Sell or swap list on Can swap skips a want list that only buys", () => {
-      const back = input({
-        pairs: [forward({ direction: "reverse", partnerWantsSwaps: false })],
-        matches: mutualOnly,
-        lists: listsOf(
-          list(1, SELLER, { swapPair: false }),
-          list(2, WANTER, { wantsSwaps: false }),
-        ),
-      });
-      expect(mutualQuestions(back)).toEqual([]);
-      expect(selectAlerts(back)).toEqual({ alerts: [], unowned: [], notMutual: [] });
-    });
-
-    test("a Sell only list on Can swap skips a buyer", () => {
-      const back = input({
-        pairs: [reverse],
-        matches: mutualOnly,
-        lists: listsOf(list(1, SELLER, { sale: true, swapPair: false }), WANT),
-      });
-      expect(mutualQuestions(back)).toEqual([]);
-      expect(selectAlerts(back)).toEqual({ alerts: [], unowned: [], notMutual: [] });
-    });
-
-    test("the partner's flags come from its post, not its list: a Sell only post forward", () => {
-      const one = input({
-        pairs: [forward({ partnerSale: true })],
-        matches: mutualOnly,
-        lists: listsOf(list(1, SELLER), unpairedWant),
-      });
-      expect(mutualQuestions(one)).toEqual([]);
-      expect(selectAlerts(one)).toEqual({ alerts: [], unowned: [], notMutual: [] });
-    });
-
-    test("the partner's flags come from its post, not its list: a Buying only want post in reverse", () => {
-      const back = input({
-        pairs: [forward({ direction: "reverse", partnerWantsSwaps: false })],
-        matches: mutualOnly,
-        lists: listsOf(list(1, SELLER, { swapPair: false }), WANT),
-      });
-      expect(mutualQuestions(back)).toEqual([]);
-      expect(selectAlerts(back)).toEqual({ alerts: [], unowned: [], notMutual: [] });
-    });
-
-    test("a group of two rows reads the partner's union: one post that swaps is enough", () => {
-      const one = input({
-        pairs: [forward({ partnerSale: true }), forward({ postId: POST + 1, partnerSale: false })],
-        matches: mutualOnly,
-        lists: listsOf(list(1, SELLER), unpairedWant),
-      });
-      expect(selectAlerts(one).alerts.map((alert) => [alert.userId, alert.mode])).toEqual([
-        [WANTER, "any"],
-      ]);
-      const sellOnly = input({
-        pairs: [forward({ partnerSale: true }), forward({ postId: POST + 1, partnerSale: true })],
-        matches: mutualOnly,
-        lists: listsOf(list(1, SELLER), unpairedWant),
-      });
-      expect(selectAlerts(sellOnly).alerts).toEqual([]);
-    });
-
-    test("a group of two rows in reverse: one want post open to swaps is enough", () => {
-      const back = input({
-        pairs: [
-          forward({ direction: "reverse", partnerWantsSwaps: false }),
-          forward({ direction: "reverse", postId: POST + 1, partnerWantsSwaps: true }),
-        ],
-        matches: mutualOnly,
-        lists: listsOf(list(1, SELLER, { swapPair: false }), WANT),
-      });
-      expect(selectAlerts(back).alerts.map((alert) => [alert.userId, alert.mode])).toEqual([
-        [SELLER, "any"],
-      ]);
-    });
-
-    test("the recipient's flags still come from its list", () => {
-      const one = input({
-        pairs: [forward({ partnerWantsSwaps: true })],
-        matches: mutualOnly,
-        lists: listsOf(haveList, list(2, WANTER, { swapPair: false, wantsSwaps: false })),
-      });
-      expect(selectAlerts(one)).toEqual({ alerts: [], unowned: [], notMutual: [] });
-    });
-
-    test("a paired list still asks the two-way question", () => {
-      const one = input({
-        matches: mutualOnly,
-        lists: listsOf(list(1, SELLER, { swapPair: false }), WANT),
-      });
-      expect(mutualQuestions(one).map((ask) => ask.list.id)).toEqual([WANT.id]);
-      expect(selectAlerts(one).notMutual).toEqual([forward()]);
+  test("no alerts still names every counter, at 0", () => {
+    expect(alertTally([])).toEqual({
+      "alerts want_match": 0,
+      "alerts have_wanted": 0,
+      "alerts for sale": 0,
+      "alerts can swap": 0,
     });
   });
 });
@@ -502,11 +470,13 @@ describe("selectUnhides", () => {
     expect(selectUnhides(input())).toEqual({ unhides: [], unowned: [] });
   });
 
-  test("alerts switched off, or Can swap with no mutual partner, still bring the post back", () => {
+  test("alerts switched off, or a swap waiting on Can swap, still bring the post back", () => {
     const off = new Map([[prefKey(WANTER, "want_match"), false]]);
     expect(selectUnhides(input({ pairs: [hidden], prefs: off })).unhides).toHaveLength(1);
     expect(selectAlerts(input({ pairs: [hidden], prefs: off })).alerts).toEqual([]);
-    expect(selectUnhides(input({ pairs: [hidden], matches: new Map() })).unhides).toHaveLength(1);
+    const swap = input({ pairs: [hidden], lists: PAIRED });
+    expect(selectAlerts(swap).alerts).toEqual([]);
+    expect(selectUnhides(swap).unhides).toHaveLength(1);
   });
 
   test("an alert goes out with the post it brings back", () => {

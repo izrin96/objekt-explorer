@@ -9,6 +9,7 @@ import { check } from "@/test/check";
 import { PARTNER_TOKEN, splitAround } from "./headline";
 import {
   ACTION_LABEL,
+  alertReasonLabel,
   alertText,
   expiryText,
   type ListNotification,
@@ -101,6 +102,42 @@ describe("alertText", () => {
         check(splitAround(String(text), PARTNER_TOKEN)).not.toBeNull();
       }
     }
+  });
+});
+
+describe("alertReasonLabel", () => {
+  const withReason = (reason: AlertMatch["reason"]): AlertMatch => ({ ...match("a"), reason });
+
+  test("a sale reads For sale on a want match and Wants to buy on a have wanted", () => {
+    check(alertReasonLabel(alert("want_match", 1, [withReason("sale")]))).toBe(
+      m.notification_reason_sale(),
+    );
+    check(alertReasonLabel(alert("have_wanted", 1, [withReason("sale")]))).toBe(
+      m.notification_reason_wants_to_buy(),
+    );
+  });
+
+  test("a swap reads Can swap on both types", () => {
+    for (const type of ["want_match", "have_wanted"] as const) {
+      check(alertReasonLabel(alert(type, 1, [withReason("swap")]))).toBe(
+        m.notification_reason_swap(),
+      );
+    }
+  });
+
+  test("the latest match leads", () => {
+    const latest = [withReason("sale"), withReason("swap")];
+    check(alertReasonLabel(alert("want_match", 2, latest))).toBe(m.notification_reason_sale());
+  });
+
+  test("a match with no reason, or no match, has no label", () => {
+    check(alertReasonLabel(alert("want_match", 1))).toBeNull();
+    check(alertReasonLabel(alert("want_match", 1, []))).toBeNull();
+  });
+
+  test("an alert from before reasons, made under Can swap, has no label", () => {
+    const old = alert("want_match", 1);
+    check(alertReasonLabel({ ...old, payload: { ...old.payload, match: "mutual" } })).toBeNull();
   });
 });
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import type { AlertMatch } from "../schemas/notification";
+import { type AlertMatch, alertPayloadSchema } from "../schemas/notification";
 import { groupKey, mergePayload } from "./notification-group";
 
 const list = { id: 7, slug: "abc123def", name: "Binary hunt" };
@@ -38,6 +38,23 @@ describe("mergePayload", () => {
     expect(any.match).toBe("any");
     expect(mergePayload(any, list, [match(2)], "mutual").match).toBe("mutual");
     expect(mergePayload(null, list, [match(1)])).not.toHaveProperty("match");
+  });
+
+  test("keeps each match's reason, and a match with none stays without", () => {
+    const sale: AlertMatch = { ...match(1), reason: "sale" };
+    const swap: AlertMatch = { ...match(2), reason: "swap" };
+    const merged = mergePayload(mergePayload(null, list, [sale], "any"), list, [swap, match(3)]);
+    expect(merged.latest).toEqual([swap, match(3), sale]);
+    expect(merged.latest[1]).not.toHaveProperty("reason");
+  });
+
+  test("a payload from before reasons parses, and merges into one that has them", () => {
+    const old: unknown = { list, count: 2, latest: [match(1), match(2)], match: "mutual" };
+    const parsed = alertPayloadSchema.parse(old);
+    expect(parsed).toEqual({ list, count: 2, latest: [match(1), match(2)], match: "mutual" });
+    const merged = mergePayload(parsed, list, [{ ...match(3), reason: "sale" }], "any");
+    expect(alertPayloadSchema.parse(merged)).toEqual(merged);
+    expect(merged.latest.map((m) => m.reason)).toEqual(["sale", undefined, undefined]);
   });
 
   test("caps a large batch at three", () => {

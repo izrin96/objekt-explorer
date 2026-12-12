@@ -1,5 +1,5 @@
 import { addressesByUser, copyPairsOf, toPartnerIdentity } from "@repo/api/lib/trade-rank";
-import { listTradeStateSql, ownMatchListSql, sideStateSql } from "@repo/api/lib/trade-sql";
+import { ownMatchListSql, sideStateSql } from "@repo/api/lib/trade-sql";
 import { NOTIFICATION_TYPES } from "@repo/api/schemas/notification";
 import { matchableListSql } from "@repo/api/services/trade/lists";
 import { fetchHoldings } from "@repo/api/services/trade/matches/holdings";
@@ -21,9 +21,6 @@ export async function loadContext<P extends AlertPair>(pairs: P[]) {
       userId: lists.userId,
       slug: lists.slug,
       name: lists.name,
-      listType: lists.listType,
-      takesSwaps: listTradeStateSql("lists", "takesSwaps"),
-      matchHave: listTradeStateSql("lists", "matchHave"),
       profileAddress: lists.profileAddress,
       // a pair row, as `pickedSides` pairs (opposite sides, both lists matchable), whose two
       // halves can swap: the offering half offers swaps and the want half takes them, each by its
@@ -59,7 +56,11 @@ export async function loadContext<P extends AlertPair>(pairs: P[]) {
       .where(inArray(userAddress.userId, userIds))
       .orderBy(sql`${userAddress.linkedAt} ASC NULLS LAST`, asc(userAddress.id)),
     db
-      .select()
+      .select({
+        userId: notificationPref.userId,
+        type: notificationPref.type,
+        enabled: notificationPref.enabled,
+      })
       .from(notificationPref)
       .where(
         and(
@@ -80,9 +81,7 @@ export async function loadContext<P extends AlertPair>(pairs: P[]) {
         userId: list.userId,
         slug: list.slug,
         name: list.name,
-        sale: list.listType === "sale" && !list.takesSwaps,
         swapPair: list.swapPair,
-        wantsSwaps: list.listType === "want" && list.matchHave,
         ownerName: toPartnerIdentity(
           nameOf.get(list.userId) ?? "",
           [{ profileAddress: list.profileAddress, matches: 0 }],
@@ -114,11 +113,6 @@ export async function loadContext<P extends AlertPair>(pairs: P[]) {
     holdings,
     prefs: new Map(
       prefRows.map((row) => [prefKey(row.userId, row.type as Alert["type"]), row.enabled]),
-    ),
-    matches: new Map(
-      prefRows.flatMap((row) =>
-        row.match === null ? [] : [[prefKey(row.userId, row.type as Alert["type"]), row.match]],
-      ),
     ),
   };
 }

@@ -7,10 +7,10 @@ import {
   keyMatchedLists,
   type TheyWant,
 } from "../../../lib/trade-rank";
-import { hiddenRowsSql, offersSwapsSql } from "../../../lib/trade-sql";
+import { hiddenRowsSql, offerMatchesWantSql, offersSwapsSql } from "../../../lib/trade-sql";
 import type { TradeFilter } from "../../../schemas/trade";
 import { listedPost, postsCte } from "../feed/query";
-import { offerMatchesWantSql, tradePartnerSql } from "../lists";
+import { tradePartnerSql } from "../lists";
 
 const HAVING: Record<TradeFilter, ReturnType<typeof sql>> = {
   all: sql``,

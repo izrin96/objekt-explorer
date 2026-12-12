@@ -86,6 +86,19 @@ export function alertText(
   }
 }
 
+export function alertReasonLabel(notification: Pick<ListNotification, "type" | "payload">) {
+  switch (notification.payload.latest[0]?.reason) {
+    case "sale":
+      return notification.type === "have_wanted"
+        ? m.notification_reason_wants_to_buy()
+        : m.notification_reason_sale();
+    case "swap":
+      return m.notification_reason_swap();
+    default:
+      return null;
+  }
+}
+
 export function updatesLabel(count: number) {
   return count === 1
     ? m.notification_updates_one()
