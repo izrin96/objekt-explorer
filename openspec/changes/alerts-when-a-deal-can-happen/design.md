@@ -239,7 +239,7 @@ Learned from the sibling's gate: compare plans before timing, and time only matc
 
 #### Results, 2026-12-12: (c) passed on a second round; the dry run measured both recheck lists, but no mutual ask ran
 
-Round 1 (below) stopped at (c). Round 2 timed (c) again at a quiet hour and passed it. The first dry run stopped on two of tasks 5.1's stop conditions before any mutual ask was sent. The coordinator then changed both conditions, pending the owner ("Dry run, round 2" below). Round 2 stopped on the new ask load guard after 20 asks, so Can swap alerts are still unmeasured. Everything that needs no ask was measured on three windows. The owner decides how to go on.
+Round 1 (below) stopped at (c). Round 2 timed (c) again at a quiet hour and passed it. The first dry run stopped on two of tasks 5.1's stop conditions before any mutual ask was sent. The coordinator then changed both conditions, pending the owner ("Dry run, round 2" below). Round 2 stopped on the new ask load guard after 20 asks, so Can swap alerts are still unmeasured. Everything that needs no ask was measured on three windows. The owner confirmed both rulings on 2026-12-12 and accepted the bounds below with Can swap alerts unmeasured, so tasks 5.1 is closed.
 
 Read-only on production, 01:18 to 01:37 UTC, built as committed here. One connection to each database (main and indexer), each checked for `default_transaction_read_only = on` before its first read; `statement_timeout` 20 s, set to 45 s only around (c) and checked back to 20 s after.
 
@@ -306,7 +306,7 @@ What this proves and leaves open:
 
 Open for the owner: the ask cap (500, below what old alone needs), and whether the +15 asks from Any users stop the change. A dry run that predicts 5.3's ratios needs a window with forward pairs and asks allowed. The window could be a mix of entry ids rather than the newest 5,000.
 
-**Dry run, round 2**, 01:57 to 02:05 UTC, under the coordinator's rulings, pending the owner's confirmation (also in tasks 5.1, Stop):
+**Dry run, round 2**, 01:57 to 02:05 UTC, under the coordinator's rulings, confirmed by the owner on 2026-12-12 (also in tasks 5.1, Stop):
 
 1. The ask cap is 1,500 asks in the union, since the live rule alone needs about 650. A load guard replaces the old cap: start only at 5 active client backends or fewer; one ask at a time on the one connection; stop if the first 20 asks' median passes 500 ms or one hits the statement timeout; re-check every 200 asks, and pause or stop above 8.
 2. More asks new than old is the designed effect (Decision 6). It is a stop only above +10%; below that it is measured and reported.
@@ -363,7 +363,7 @@ Every group gets the same verdict old and new except two kinds. Groups of Any us
 
 The bounds narrow toward 1× as S grows; S is unmeasured. Design Decision 7 estimated +22% `want_match` and +5% `have_wanted` from a 1-in-100 sample on 2026-12-11. These windows, made mostly of a few bulk lists, show less: For sale alerts are 3.8% of (m)'s new `want_match` alerts other than Can swap and 1.9% of its `have_wanted`, an upper bound on their share of all alerts.
 
-**For tasks 5.3** (all from (m), pending the owner):
+**For tasks 5.3** (all from (m)):
 
 - `alerts` after ÷ before: the dry run ratio lies in 0.89× to 1.02×, so 5.3's band of 0.67× to 1.5× of it is about 0.6× to 1.5×.
 - Asks after ÷ before: about 1.04× ((m)), 1.02× ((a)+(c)).
@@ -421,3 +421,11 @@ The local rows were left in place. A cleanup draft (not run), the step log and t
 
 1. **A one-time notice.** Recommendation: none. Users with no row or Can swap gain alerts they can act on; nothing they had stops. If the owner wants one, send it only to the roughly 40 users who stored Any (17 and 23 rows, some overlapping): one bell row saying one-sided swaps on posted lists now wait until you can swap, linking to `/account/notifications`. It needs a notification type and copy in three languages.
 2. **"Someone wants what you have" for have lists never put on Trade.** In 7 days these lists made 577,561 of 851,931 off-Trade matches. Recommendation: out of scope here; measure read rates per type before deciding.
+
+## Before the deploy, 2026-12-12
+
+Read once, read-only, at 04:58 UTC, for tasks 5.2:
+
+- `recheck` held 6,583 entries (limit 20,000) and `mutualRecheck` 5,000 (limit 5,000, full). The latest "Can swap recheck list full" line before the read dropped 4,456 entries.
+- The job was caught up: cursor 5,648,098, newest entry 5,648,108, 8 entries unread. The backlog seen during the gate (about 35,000 ids at 02:07 UTC) had cleared.
+- The saved worker lines cover 01:23 to 04:57 UTC only, 92 lines. The worker's container was replaced by the sibling's deploy at about 01:20 UTC and its earlier log went with it. So tasks 5.3 has a before window of about 3.5 hours, not 24, and that window includes the backlog. 5.3 reports its ratios against it with that limit stated.
