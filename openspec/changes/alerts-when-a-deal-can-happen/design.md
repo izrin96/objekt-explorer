@@ -386,6 +386,37 @@ Open for the owner: the 500 ms ask guard (an ask costs about 750 ms on a quiet d
 
 `apps/worker/AGENTS.md`'s sibling clause "`swapPair` judges the link the same way" stays true, since `swapPair` stays. Its "`context.ts` uses `listTradeStateSql`" becomes stale, since `loadContext` drops it (Decision 1); tasks 2.1 fixes it.
 
+## Local proof
+
+Run 2026-12-12, 02:23 to 02:40 UTC, for tasks 4.1 on the local stack at `a9e30a42`, with `localtest1` the recipient and `localtest2` the lister. Lists, posts and entries were made through the local dev server's API as each account; the worker's `want-alerts` job ran by hand between steps (15 runs). Row and notification ids are local ones.
+
+Safety: the main database, Redis and Centrifugo were local in every process (printed as hosts only); the indexer database was production, and its session read `default_transaction_read_only = on`; S3, mail, analytics and Sentry were overridden to dead values per process. No `.env` file was edited; nothing was written to production.
+
+`localtest1` stored `match = 'any'` for both types at the start (the sibling's proof). Steps 1 to 6 ran with it set to `mutual` (local rows, by SQL); step 7 put it back to `any`, which is how it ended.
+
+| Step | Result |
+| --- | --- |
+| 1. Buying only want list in no post with SeoYeon 204Z; `localtest2` lists it on a Sell only list on Trade | `want_match` 382696, reason `sale`, `match` `any`; the bell reads For sale and links to `match=any`. "bulk buys" (open to both, no post) got For sale too (382693) |
+| 2. Sell only list; `localtest2` adds the collection to a Buying only want list on Trade | `have_wanted` 382699, stored reason `sale`, bell label Wants to buy |
+| 3. Want list open to both in a Swap post (`swapPair` true); `localtest2` lists on a Sell or swap list and wants nothing of `localtest1`'s | `want_match` 382700, reason `sale`, on that run; the entry not on `mutualRecheck`; `mutual checks` 39, the same as runs with no new group (39 come from the stored recheck lists) |
+| 4. Swap posts on both sides that can swap | `want_match` 382703 and `have_wanted` 382702, reason `swap`, `match` `mutual`; `mutual checks` 43. The bell row opens For you on Can swap, Compare with `#P-010`, `localtest2` listed as You can swap |
+| 5. One-sided swap on a list in a Swap post, then `localtest2` wants something `localtest1` has | No alert, entry 4445159 on `mutualRecheck` (`mutual checks` 41). After the want entry: the recheck re-read it and `want_match` 382710 alerted, reason `swap` (`rechecked` 388). See the note below on the first attempt |
+| 6. Want list in no post, open to swaps; one-sided have listing | `want_match` 382713, no reason, `match` `any`, no label; `mutual checks` 39 (no ask). For you on Any for that list lists `localtest2` under One way |
+| 7. Stored `match = 'any'`; `localtest2`'s want entry removed (one-sided again); a new collection on the posted want list, listed by `localtest2` on its have list on Trade | No alert and no `want_alert_sent` key; the entry on `mutualRecheck`. The old rule would have alerted it under Any (Decision 9) |
+| Switch Off | `want_match` off: a For sale `want_match` match sent nothing and wrote no key, while a `have_wanted` match in the same run alerted (merged into 382699). Turned back on, the next run alerted the skipped match, re-read within the 10-minute overlap |
+| 8. Old tab: `/rpc/notifications/setAlertMatch` Off, then Any | The row went `enabled` false, then true; `match` stayed `any` throughout (also after Can swap); `/rpc/notifications/prefs` returned `match` `mutual` for both types |
+| Settings page, en, ko and ja, 1280 px and 390 px | Four switch rows, both alert rows switches, no Any or Can swap control (no radio roles, no such words). `localtest1`'s rows on; `localtest2`, with no rows, on. Switching `want_match` off and on in the page: the switch held across a reload each time, the row read `enabled` false then true, and `match` read `any` before, between and after |
+| Bell, en, ko and ja, 1280 px and 390 px | For sale / 판매 중 / 販売中 on `want_match` rows with `sale`; Wants to buy / 구매 희망 / 購入希望 on the `have_wanted` row with `sale`; Can swap / 교환 가능 / 交換できる on `swap` rows; no label on the no-reason row and on five alerts from before the change, which kept their `match=any` links; one opened to its For you page |
+| Heartbeat | Every run's line carried `alerts want_match`, `alerts have_wanted`, `alerts for sale`, `alerts can swap`, `recheck size` and `can swap recheck size`, for example run 6: `alerts 4, alerts want_match 2, alerts have_wanted 2, alerts for sale 0, alerts can swap 4, … recheck size 382, can swap recheck size 4, mutual checks 43` |
+
+The heartbeat prints once an hour per process, so the run script moved its own `Date.now` 61 minutes ahead after loading the job; the job takes its clock from the database.
+
+Note on step 5. The first attempt put `localtest2`'s listing in a have-only post. The run after `localtest1` posted read that want entry again in the 10-minute overlap, and alerted `localtest2` in reverse with no label (no swap pair), writing the key both directions share. When `localtest2` then wanted something back, the re-read of the forward entry found the key taken, and `localtest1` got only the reverse Can swap alert for the new want entry. This is `main`'s key sharing, not this change. The rerun gave `localtest2`'s listing a Swap post with a want side, so its reverse pair waited on Can swap too.
+
+Not proved locally: a For sale or Can swap alert after 24 hours on a recheck list, and volume or recheck sizes at production scale (tasks 5.1 and 5.3).
+
+The local rows were left in place. A cleanup draft (not run), the step log and the proof scripts are in the git-excluded folder `.claude/worktrees/prototypes/alerts-local/`.
+
 ## Open Questions
 
 1. **A one-time notice.** Recommendation: none. Users with no row or Can swap gain alerts they can act on; nothing they had stops. If the owner wants one, send it only to the roughly 40 users who stored Any (17 and 23 rows, some overlapping): one bell row saying one-sided swaps on posted lists now wait until you can swap, linking to `/account/notifications`. It needs a notification type and copy in three languages.

@@ -33,7 +33,7 @@ Every task ends with `bun run check` passing at the root, so the tasks can land 
 
 ## 4. Local proof
 
-- [ ] 4.1 On the local database (`.env.local`), as `localtest1` (recipient) and `localtest2` (lister). Create each local row only with the owner's approval and restore it afterwards. Run the worker's `want-alerts` job locally between steps, then read `notification` and `want_alert_sent` for `localtest1` and the `worker_progress` row `want-alerts`:
+- [x] 4.1 On the local database (`.env.local`), as `localtest1` (recipient) and `localtest2` (lister). Create each local row only with the owner's approval and restore it afterwards. Run the worker's `want-alerts` job locally between steps, then read `notification` and `want_alert_sent` for `localtest1` and the `worker_progress` row `want-alerts`:
   - A Buying only want list in no post with SeoYeon 204Z, and `localtest2` lists it on a Sell only sale list on Trade: one alert labelled For sale, linking to `match=any`. The backlog case.
   - A Sell only sale list, and `localtest2` adds a collection on it to a want list open to buying on Trade: a reverse alert labelled Wants to buy (stored reason `sale`).
   - A want list open to swaps or buying in a Swap post, and `localtest2`, who wants nothing of `localtest1`'s, lists a collection on it on a Sell or swap sale list: For sale on that run, and the entry is not on `mutualRecheck`.
