@@ -36,6 +36,7 @@ import {
 } from "../chat";
 import { getUsdRates } from "../market/currency-rates";
 import { activeSanctionWhere } from "../moderation/safety";
+import { ownMatchList } from "../trade/lists";
 import { refusedCollectionAsks } from "./collection";
 import {
   linkedAddresses,
@@ -98,6 +99,7 @@ async function givesWanted(partnerId: string, slugs: string[]) {
       and(
         eq(lists.userId, partnerId),
         eq(lists.listType, "want"),
+        ownMatchList,
         inArray(listEntries.collectionSlug, [...new Set(slugs)]),
       ),
     )

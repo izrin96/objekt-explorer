@@ -78,6 +78,13 @@ export const sideOnTradeSql = (alias: string) =>
     WHERE (side_row.lead_list_id = ${column(alias, "id")} AND side_row.lead_on_trade)
       OR (side_row.want_list_id = ${column(alias, "id")} AND side_row.want_on_trade))`;
 
+/**
+ * Whether the list `alias` takes part in its owner's own matches and alerts: every list but a
+ * post's own (post-only) list off Trade.
+ */
+export const ownMatchListSql = (alias?: string) =>
+  sql`(NOT ${column(alias, "post_only")} OR ${column(alias, "discoverable")})`;
+
 const POST_STATE = {
   matchHave: { own: "match_have", from: "want" },
   matchSale: { own: "match_sale", from: "want" },

@@ -1,4 +1,4 @@
-import { canBeOnTrade, type ListType } from "@repo/api/schemas/list";
+import { canBeOnTrade, inOwnMatches, type ListType } from "@repo/api/schemas/list";
 import { BROWSE_MATCH_MODES, type BrowseMatchMode, type PostType } from "@repo/api/schemas/trade";
 import type { ValidArtist } from "@repo/cosmo/types/common";
 import * as z from "zod";
@@ -69,12 +69,21 @@ export function forYouFallback(
   return rest;
 }
 
-export function canMatchOf(lists: readonly { listType: ListType; isProfileBind: boolean }[]) {
-  return lists.some((list) => canBeOnTrade(list.listType, list.isProfileBind));
+type OwnList = {
+  listType: ListType;
+  isProfileBind: boolean;
+  postOnly?: boolean;
+  discoverable?: boolean | null;
+};
+
+export function canMatchOf(lists: readonly OwnList[]) {
+  return lists.some(
+    (list) => inOwnMatches(list) && canBeOnTrade(list.listType, list.isProfileBind),
+  );
 }
 
 export function matchBlockOf(
-  lists: readonly { name: string; listType: ListType; isProfileBind: boolean }[],
+  lists: readonly (OwnList & { name: string })[],
   hasProfile: boolean,
 ):
   | { kind: "none" }
@@ -83,7 +92,7 @@ export function matchBlockOf(
   | null {
   if (canMatchOf(lists)) return null;
   const offering = lists
-    .filter((list) => list.listType === "have" || list.listType === "sale")
+    .filter((list) => inOwnMatches(list) && (list.listType === "have" || list.listType === "sale"))
     .map((list) => list.name);
   if (offering.length === 0) return { kind: "none" };
   return hasProfile

@@ -1,4 +1,4 @@
-import { canBeOnTrade, pickedSides } from "@repo/api/schemas/list";
+import { canBeOnTrade, inOwnMatches, pickedSides } from "@repo/api/schemas/list";
 import type { PostType } from "@repo/api/schemas/trade";
 
 export type TradeList = {
@@ -16,11 +16,15 @@ export function tradeListsOf(
     name: string;
     listType: TradeList["listType"] | "general";
     isProfileBind: boolean;
+    postOnly?: boolean;
+    discoverable?: boolean | null;
     linkedList?: { id: number } | null;
   }[],
 ): TradeList[] {
   return lists.flatMap((list) =>
-    list.listType !== "general" && canBeOnTrade(list.listType, list.isProfileBind)
+    list.listType !== "general" &&
+    canBeOnTrade(list.listType, list.isProfileBind) &&
+    inOwnMatches(list)
       ? [
           {
             id: list.id,

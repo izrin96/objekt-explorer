@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { type SQL, sql } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 
+import { inOwnMatches } from "../schemas/list";
 import { offersSwaps, openToOf } from "../schemas/open-to";
 import { tagsOf } from "../schemas/trade-post";
 import { sideStateOf } from "./trade-post-state";
@@ -15,6 +16,7 @@ import {
   listTradeStateSql,
   offersSwapsSql,
   onTradeRowsSql,
+  ownMatchListSql,
   postRowSql,
   personBumpSql,
   postLabelSql,
@@ -152,6 +154,20 @@ describe("onTradeRowsSql, sideOnTradeSql and personBumpSql", () => {
       "(SELECT max(greatest(tp.lead_bumped_at, tp.want_bumped_at)) FROM trade_post tp WHERE tp.user_id = $1)",
     );
     expect(q.params).toEqual(["u1"]);
+  });
+});
+
+describe("inOwnMatches and ownMatchListSql", () => {
+  test("every list but a post's own list off Trade", () => {
+    const rows = [
+      [{ postOnly: true, discoverable: true }, true],
+      [{ postOnly: true, discoverable: false }, false],
+      [{ postOnly: false, discoverable: true }, true],
+      [{ postOnly: false, discoverable: false }, true],
+    ] as const;
+    for (const [list, expected] of rows) expect(inOwnMatches(list)).toBe(expected);
+    expect(flat(ownMatchListSql("wl"))).toBe("(NOT wl.post_only OR wl.discoverable)");
+    expect(flat(ownMatchListSql())).toBe("(NOT post_only OR discoverable)");
   });
 });
 

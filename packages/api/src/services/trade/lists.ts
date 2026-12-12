@@ -1,7 +1,7 @@
 import { lists, tradePost } from "@repo/db/schema";
 import { type SQL, and, eq, inArray, or, sql } from "drizzle-orm";
 
-import { column, offersSwapsSql, onTradeRowsSql } from "../../lib/trade-sql";
+import { column, offersSwapsSql, onTradeRowsSql, ownMatchListSql } from "../../lib/trade-sql";
 import { notBlockedEither, notTradeSanctioned, ref, type UserRef } from "../moderation/safety";
 
 /**
@@ -15,6 +15,9 @@ export const boundOfferList = and(
 ) as SQL;
 
 export const matchableList = or(eq(lists.listType, "want"), boundOfferList) as SQL;
+
+/** {@link ownMatchListSql} for a query on the unaliased `lists` table. */
+export const ownMatchList = ownMatchListSql("lists");
 
 /** A have or sale list put on Trade, idle or not: what an offer may ask another member for. */
 export const askableOnTrade = and(boundOfferList, eq(lists.discoverable, true)) as SQL;

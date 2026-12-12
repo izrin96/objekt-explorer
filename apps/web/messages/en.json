@@ -2781,6 +2781,8 @@
   "trade_delete_post_success": "Post deleted",
   "trade_delete_post_error": "Couldn't delete this post. Try again.",
   "trade_my_posts_not_on_trade": "Not on Trade",
+  "trade_my_posts_not_on_trade_hint": "These posts don't show on Trade or send you match alerts.",
+  "trade_my_posts_not_on_trade_hint_follows": "These posts don't show on Trade. Objekts and rules added to a post itself don't send you match alerts; a list a post follows still does.",
   "trade_my_posts_not_posted": "Not posted yet",
   "trade_my_posts_continue": "Continue",
   "trade_my_posts_post_again": "Post again",

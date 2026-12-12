@@ -18,7 +18,7 @@ import {
 import { listTradeStateSql } from "../../../lib/trade-sql";
 import { unique } from "../../../lib/unique";
 import { mutualOf, type TradeFilter } from "../../../schemas/trade";
-import { matchableList, postPartnerSql, postRowColumns } from "../lists";
+import { matchableList, ownMatchList, postPartnerSql, postRowColumns } from "../lists";
 import { type CandidateOptions, fetchTradeCandidates } from "./candidates";
 import { fetchAddresses, fetchHoldings } from "./holdings";
 
@@ -46,7 +46,7 @@ export async function resolveTradeSides(
         matchSale: lists.matchSale,
       })
       .from(lists)
-      .where(and(eq(lists.userId, userId), matchableList)),
+      .where(and(eq(lists.userId, userId), matchableList, ownMatchList)),
     db.select(postRowColumns).from(tradePost).where(eq(tradePost.userId, userId)),
   ]);
   const named = slug === undefined ? undefined : myLists.find((list) => list.slug === slug);

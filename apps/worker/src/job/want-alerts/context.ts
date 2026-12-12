@@ -1,5 +1,5 @@
 import { addressesByUser, copyPairsOf, toPartnerIdentity } from "@repo/api/lib/trade-rank";
-import { listTradeStateSql, sideStateSql } from "@repo/api/lib/trade-sql";
+import { listTradeStateSql, ownMatchListSql, sideStateSql } from "@repo/api/lib/trade-sql";
 import { NOTIFICATION_TYPES } from "@repo/api/schemas/notification";
 import { matchableListSql } from "@repo/api/services/trade/lists";
 import { fetchHoldings } from "@repo/api/services/trade/matches/holdings";
@@ -35,6 +35,7 @@ export async function loadContext<P extends AlertPair>(pairs: P[]) {
         WHERE (r.lead_list_id = lists.id OR r.want_list_id = lists.id)
           AND p.user_id = lists.user_id
           AND ${matchableListSql("p")}
+          AND ${ownMatchListSql("p")}
           AND (p.list_type = 'want') <> (lists.list_type = 'want')
           AND CASE WHEN p.list_type = 'want'
             THEN ${offersSwapsBySide("lists")} AND ${sideStateSql("r", "p", "matchHave")}

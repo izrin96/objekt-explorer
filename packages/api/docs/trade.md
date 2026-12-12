@@ -7,6 +7,7 @@ Part of `packages/api/AGENTS.md`, which points here.
 ### Can swap and Open to
 
 - `trade.people`'s chips read the one matching pipeline (`personMatches` over `recountPartners`), so a change to matching rules lands in one place.
+- A post's own (post-only) list off Trade is left out of every read of the owner's lists: `resolveTradeSides` and `fetchViewer` for matching, `wantSlugsOf` for the offer builder, and the recipient's want lists in `fetchOffers` (Not on your wants) and `givesWanted` (chat requests), each judging it by `ownMatchListSql` (`ownMatchList` is its Drizzle form) or its pure twin `inOwnMatches`. A new read of the owner's lists goes through one of them.
 - A Sell only sale list never counts toward Mutual, though it counts toward the one-way counts.
 - A want list's Open to is two booleans: Swaps only is `match_have` true and `match_sale` false, Swaps or buying both true, Buying only `match_have` false and `match_sale` true.
 - A have list counts only against a want list with `match_have`, a sale list only against one with `match_sale`.

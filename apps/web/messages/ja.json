@@ -2781,6 +2781,8 @@
   "trade_delete_post_success": "投稿を削除しました",
   "trade_delete_post_error": "投稿を削除できませんでした。もう一度お試しください。",
   "trade_my_posts_not_on_trade": "取引に出していません",
+  "trade_my_posts_not_on_trade_hint": "これらの投稿は取引に表示されず、マッチ通知も届きません。",
+  "trade_my_posts_not_on_trade_hint_follows": "これらの投稿は取引に表示されません。投稿に直接追加したObjektとルールではマッチ通知は届きませんが、投稿が連動しているリストでは引き続き届きます。",
   "trade_my_posts_not_posted": "まだ投稿していません",
   "trade_my_posts_continue": "続ける",
   "trade_my_posts_post_again": "もう一度投稿",

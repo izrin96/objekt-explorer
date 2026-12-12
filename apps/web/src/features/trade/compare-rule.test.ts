@@ -7,6 +7,7 @@ import {
   compareRefusal,
   compareValue,
   comparedList,
+  pickOf,
   type TradeList,
   tradeListsOf,
 } from "./compare-rule";
@@ -92,6 +93,48 @@ describe("tradeListsOf", () => {
       { ...base, id: 3, slug: "g", listType: "general" },
     ]);
     expect(out).toEqual([{ id: 1, slug: "w", name: "W", listType: "want", linkedListId: 2 }]);
+  });
+
+  test("drops a post's own list off Trade, and keeps an ordinary list off Trade", () => {
+    const out = tradeListsOf([
+      { ...base, slug: "p-017", listType: "want", postOnly: true, discoverable: false },
+      { ...base, id: 2, slug: "bulk-buys", listType: "want", postOnly: false, discoverable: false },
+      { ...base, id: 3, slug: "p-018", listType: "want", postOnly: true, discoverable: true },
+    ]);
+    expect(out.map((item) => item.slug)).toEqual(["bulk-buys", "p-018"]);
+  });
+});
+
+describe("a followed list beside a post's own side off Trade", () => {
+  const silentPair = (followed: TradeList, own: TradeList) =>
+    tradeListsOf([
+      {
+        ...followed,
+        isProfileBind: true,
+        postOnly: false,
+        discoverable: false,
+        linkedList: { id: own.id },
+      },
+      {
+        ...own,
+        isProfileBind: true,
+        postOnly: true,
+        discoverable: false,
+        linkedList: { id: followed.id },
+      },
+    ]);
+
+  test("is one option comparing one way, refused under Can swap", () => {
+    const spares = silentPair(list(10, "spares", "have"), list(11, "p-009", "want"));
+    const hunt = silentPair(list(20, "binary-hunt", "want"), list(21, "p-011", "have"));
+    expect(spares.map((item) => item.slug)).toEqual(["spares"]);
+    expect(hunt.map((item) => item.slug)).toEqual(["binary-hunt"]);
+    expect(compareOptions(spares)).toEqual([{ kind: "one", list: spares[0]! }]);
+    expect(compareOptions(hunt)).toEqual([{ kind: "one", list: hunt[0]! }]);
+    expect(pickOf(spares[0]!, spares).ways).toEqual({ have: true, want: false });
+    expect(pickOf(hunt[0]!, hunt).ways).toEqual({ have: false, want: true });
+    expect(compareRefusal(spares[0]!, spares, { mutual: true, type: "wtt" })).toBe("oneWay");
+    expect(compareRefusal(hunt[0]!, hunt, { mutual: true, type: "wtt" })).toBe("oneWay");
   });
 });
 

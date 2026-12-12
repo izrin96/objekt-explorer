@@ -11,6 +11,7 @@ import {
   topupPayer,
 } from "../../lib/offer-rules";
 import { iso } from "../../lib/time";
+import { ownMatchListSql } from "../../lib/trade-sql";
 import { unique } from "../../lib/unique";
 import { type CardRef, parseCaution } from "../../schemas/chat";
 import type {
@@ -95,7 +96,7 @@ export async function fetchOffers(
             i.side, i.collection_slug, i.objekt_id, l.slug, i.sent_at::text,
             ${forReader} AND i.side = 'give' AND EXISTS (
               SELECT 1 FROM list_entries we JOIN lists wl ON wl.id = we.list_id
-              WHERE wl.user_id = o.to_user_id AND wl.list_type = 'want'
+              WHERE wl.user_id = o.to_user_id AND wl.list_type = 'want' AND ${ownMatchListSql("wl")}
                 AND we.collection_slug = i.collection_slug
             ),
             ${forReader} AND i.side = 'give' AND EXISTS (

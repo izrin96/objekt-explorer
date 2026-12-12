@@ -1,4 +1,4 @@
-import { hiddenRowAtSql } from "@repo/api/lib/trade-sql";
+import { hiddenRowAtSql, ownMatchListSql } from "@repo/api/lib/trade-sql";
 import { notTradeSanctioned } from "@repo/api/services/moderation/safety";
 import { listedPostsCte, postsCte } from "@repo/api/services/trade/feed/query";
 import {
@@ -37,8 +37,7 @@ export async function takeWhole(where: SQL, order: Order, limit: number) {
   } as const;
 }
 
-export async function fetchPairs(where: SQL, order: Order, limit: number | null): Promise<Pair[]> {
-  const result = await db.execute<PairRow>(sql`
+const pairsSql = (where: SQL, order: Order, limit: number | null) => sql`
     WITH ${postsCte},
     ${listedPostsCte},
     cand AS (
@@ -74,6 +73,7 @@ export async function fetchPairs(where: SQL, order: Order, limit: number | null)
       ) wf
       WHERE c.list_type IN ('have', 'sale')
         AND wl.list_type = 'want' AND wl.user_id <> c.user_id
+        AND ${ownMatchListSql("wl")}
         AND ${offerMatchesWantSql("c", "wf")}
       UNION ALL
       SELECT c.id, c.list_id, c.post_id, 'reverse', o.list_id, c.list_id, c.slug, o.objekt_id,
@@ -89,6 +89,7 @@ export async function fetchPairs(where: SQL, order: Order, limit: number | null)
       ) olf
       WHERE c.list_type = 'want'
         AND ${boundOfferListSql("ol")}
+        AND ${ownMatchListSql("ol")}
         AND ol.user_id <> c.user_id
         AND ${offerMatchesWantSql("olf", "c")}
     )
@@ -116,8 +117,10 @@ export async function fetchPairs(where: SQL, order: Order, limit: number | null)
     )
     ORDER BY ${order === "list" ? sql`p.list_id, p.entry_id` : sql`p.entry_id`}
     ${limit === null ? sql`` : sql`LIMIT ${limit}`}
-  `);
+  `;
 
+export async function fetchPairs(where: SQL, order: Order, limit: number | null): Promise<Pair[]> {
+  const result = await db.execute<PairRow>(pairsSql(where, order, limit));
   return result.rows.map((row): Pair => ({
     entryId: row.entry_id,
     listId: row.list_id,

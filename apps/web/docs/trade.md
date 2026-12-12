@@ -19,3 +19,7 @@ New post and Edit post are `/trade/new` (`features/trade/composer/`), opened onl
 ## Person and post pages
 
 `/trade/@<handle>` and `/trade/@<handle>/<anchor slug>` (`routes/(container)/trade/@{$handle}/`). Links into them take `preload={false}`, since a page's loader reads the row against the feed's rate limit. The owner is `userId === user.id`, not the row. Bump stays per person (Your posts, the own person page, the post page) and stays out of a post's ⋯ menu.
+
+## Compare with
+
+A post's own list is offered only while its side is on Trade (`tradeListsOf` keeps what `inOwnMatches` passes), as the server leaves it out of the owner's matches; `canMatchOf` and `matchBlockOf` read the same lists.

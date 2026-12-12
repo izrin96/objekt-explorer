@@ -154,6 +154,19 @@ describe("canMatchOf", () => {
     expect(canMatchOf([{ listType: "have", isProfileBind: false }])).toBe(false);
     expect(canMatchOf([{ listType: "general", isProfileBind: true }])).toBe(false);
   });
+
+  test("a post's own lists off Trade cannot match", () => {
+    const silent = { postOnly: true, discoverable: false };
+    expect(
+      canMatchOf([
+        { listType: "want", isProfileBind: false, ...silent },
+        { listType: "have", isProfileBind: true, ...silent },
+      ]),
+    ).toBe(false);
+    expect(
+      canMatchOf([{ listType: "want", isProfileBind: false, postOnly: true, discoverable: true }]),
+    ).toBe(true);
+  });
 });
 
 describe("browseSearchSchema", () => {
@@ -323,5 +336,15 @@ describe("matchBlockOf", () => {
       kind: "no_profile",
       lists: ["spares", "binary sale"],
     });
+  });
+
+  test("names no post's own list off Trade", () => {
+    const silent = { postOnly: true, discoverable: false };
+    expect(matchBlockOf([{ ...list("#P-017", "want"), ...silent }], true)).toEqual({
+      kind: "none",
+    });
+    expect(
+      matchBlockOf([{ ...list("#P-017", "have", true), ...silent }, list("spares", "have")], true),
+    ).toEqual({ kind: "unbound", lists: ["spares"] });
   });
 });

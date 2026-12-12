@@ -21,6 +21,14 @@ export function canBeOnTrade(type: ListType, isProfileBind: boolean) {
   return type === "want" || ((type === "have" || type === "sale") && isProfileBind);
 }
 
+/**
+ * Whether a list takes part in its owner's own matches and alerts: every list but a post's own
+ * (post-only) list while its side is off Trade.
+ */
+export function inOwnMatches(list: { postOnly?: boolean; discoverable?: boolean | null }) {
+  return !list.postOnly || !!list.discoverable;
+}
+
 /** A list on Trade with no address to put its post page under: an unbound want list. */
 export function needsTradeHandle(list: {
   listType: ListType;

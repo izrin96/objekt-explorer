@@ -378,11 +378,23 @@ function sideText(side: NotPosted["sides"][number]) {
 
 function NotOnTrade({ items }: { items: NotPosted[] }) {
   if (items.length === 0) return null;
+  const follows = items.some((item) => item.sides.some((side) => side.follows));
   return (
-    <section aria-labelledby="my-drafts-title" className="bg-card rounded-lg border">
-      <h2 id="my-drafts-title" className="text-muted-foreground px-4 py-2.5 text-sm font-medium">
-        {m.trade_my_posts_not_on_trade()}
-      </h2>
+    <section
+      aria-labelledby="my-drafts-title"
+      aria-describedby="my-drafts-hint"
+      className="bg-card rounded-lg border"
+    >
+      <div className="flex flex-col gap-0.5 px-4 py-2.5">
+        <h2 id="my-drafts-title" className="text-muted-foreground text-sm font-medium">
+          {m.trade_my_posts_not_on_trade()}
+        </h2>
+        <p id="my-drafts-hint" className="text-muted-foreground text-xs text-pretty">
+          {follows
+            ? m.trade_my_posts_not_on_trade_hint_follows()
+            : m.trade_my_posts_not_on_trade_hint()}
+        </p>
+      </div>
       <ul className="flex flex-col divide-y border-t">
         {items.map((item) => (
           <NotPostedRow key={item.key} item={item} />

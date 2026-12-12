@@ -22,6 +22,7 @@ import {
 } from "../../../schemas/offer";
 import type { PickerTag } from "../../../schemas/trade";
 import { fetchCollectionsBySlug } from "../../list/collections";
+import { ownMatchList } from "../../trade/lists";
 import { type IndexedObjekt, lowerOwner, objektColumns } from "../core";
 
 export function toCandidate(
@@ -220,7 +221,6 @@ async function wantedOn(where: SQL | undefined, slugs: string[]) {
   return new Set(rows.flatMap((row) => (row.slug ? [row.slug] : [])));
 }
 
-/** Collections on the user's want lists; `discoverableOnly` for someone else's. */
 export async function wantSlugsOf(userId: string, discoverableOnly: boolean) {
   const rows = await db
     .selectDistinct({ slug: listEntries.collectionSlug })
@@ -230,7 +230,7 @@ export async function wantSlugsOf(userId: string, discoverableOnly: boolean) {
       and(
         eq(lists.userId, userId),
         eq(lists.listType, "want"),
-        discoverableOnly ? eq(lists.discoverable, true) : undefined,
+        discoverableOnly ? eq(lists.discoverable, true) : ownMatchList,
       ),
     );
   return rows.flatMap((row) => (row.slug ? [row.slug] : []));

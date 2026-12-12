@@ -13,7 +13,7 @@ import { listTradeStateSql } from "../../../lib/trade-sql";
 import { narrowIndex, type RuleWant, ruleOnlyWant, type Viewer } from "../../../lib/trade-viewer";
 import { unique } from "../../../lib/unique";
 import { getCache, redis, redisFailOpen } from "../../redis";
-import { boundOfferList, matchableList } from "../lists";
+import { boundOfferList, matchableList, ownMatchList } from "../lists";
 import { fetchAddresses, fetchHoldings } from "../matches/holdings";
 
 const HAVE_TTL_SECONDS = 300;
@@ -28,7 +28,14 @@ async function computeHaveIndex(userId: string): Promise<[string, number[]][]> {
       })
       .from(listEntries)
       .innerJoin(lists, eq(lists.id, listEntries.listId))
-      .where(and(eq(lists.userId, userId), boundOfferList, isNotNull(listEntries.collectionSlug))),
+      .where(
+        and(
+          eq(lists.userId, userId),
+          boundOfferList,
+          ownMatchList,
+          isNotNull(listEntries.collectionSlug),
+        ),
+      ),
     fetchAddresses([userId]),
   ]);
   if (entries.length === 0) return [];
@@ -54,7 +61,7 @@ export async function hasTradeList(userId: string) {
   const [row] = await db
     .select({ id: lists.id })
     .from(lists)
-    .where(and(eq(lists.userId, userId), matchableList))
+    .where(and(eq(lists.userId, userId), matchableList, ownMatchList))
     .limit(1);
   return row !== undefined;
 }
@@ -63,13 +70,13 @@ export async function fetchViewer(userId: string): Promise<Viewer> {
   const version =
     (await redisFailOpen("trade version", () => redis.get(tradeVersionKey(userId)))) ?? "0";
   const [haveIndex, saleLists, wantLists, wantRows] = await Promise.all([
-    getCache(`trade:have-lists:${userId}:${version}`, HAVE_TTL_SECONDS, () =>
+    getCache(`trade:have-lists:2:${userId}:${version}`, HAVE_TTL_SECONDS, () =>
       computeHaveIndex(userId),
     ),
     db
       .select({ id: lists.id, takesSwaps: listTradeStateSql("lists", "takesSwaps") })
       .from(lists)
-      .where(and(eq(lists.userId, userId), eq(lists.listType, "sale"))),
+      .where(and(eq(lists.userId, userId), eq(lists.listType, "sale"), ownMatchList)),
     db
       .select({
         id: lists.id,
@@ -77,7 +84,7 @@ export async function fetchViewer(userId: string): Promise<Viewer> {
         matchHave: listTradeStateSql("lists", "matchHave"),
       })
       .from(lists)
-      .where(and(eq(lists.userId, userId), eq(lists.listType, "want"))),
+      .where(and(eq(lists.userId, userId), eq(lists.listType, "want"), ownMatchList)),
     db
       .selectDistinct({
         listId: listEntries.listId,
@@ -90,6 +97,7 @@ export async function fetchViewer(userId: string): Promise<Viewer> {
         and(
           eq(lists.userId, userId),
           eq(lists.listType, "want"),
+          ownMatchList,
           isNotNull(listEntries.collectionSlug),
         ),
       ),

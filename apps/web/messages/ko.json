@@ -2781,6 +2781,8 @@
   "trade_delete_post_success": "게시물을 삭제했습니다",
   "trade_delete_post_error": "게시물을 삭제하지 못했습니다. 다시 시도하세요.",
   "trade_my_posts_not_on_trade": "거래에 없음",
+  "trade_my_posts_not_on_trade_hint": "이 게시물은 거래에 표시되지 않으며 매칭 알림을 보내지 않습니다.",
+  "trade_my_posts_not_on_trade_hint_follows": "이 게시물은 거래에 표시되지 않습니다. 게시물에 직접 추가한 오브젝트와 규칙은 매칭 알림을 보내지 않지만, 게시물이 따르는 목록은 계속 알림을 보냅니다.",
   "trade_my_posts_not_posted": "아직 올리지 않음",
   "trade_my_posts_continue": "이어서 작성",
   "trade_my_posts_post_again": "다시 올리기",
