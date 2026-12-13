@@ -504,12 +504,14 @@ describe("trade rules", () => {
     ...overrides,
   });
 
-  test("canReport from 7 days in progress, and at once when failed", () => {
+  test("canReport from 3 days in progress, and at once when failed", () => {
     expect(canReport(trade(), NOW)).toBe(false);
-    const week = new Date(NOW.getTime() - 7 * DAY).toISOString();
-    expect(canReport(trade({ acceptedAt: week }), NOW)).toBe(true);
+    const twoDays = new Date(NOW.getTime() - 2 * DAY).toISOString();
+    expect(canReport(trade({ acceptedAt: twoDays }), NOW)).toBe(false);
+    const threeDays = new Date(NOW.getTime() - 3 * DAY).toISOString();
+    expect(canReport(trade({ acceptedAt: threeDays }), NOW)).toBe(true);
     expect(canReport(trade({ status: "failed" }), NOW)).toBe(true);
-    expect(canReport(trade({ status: "completed", acceptedAt: week }), NOW)).toBe(false);
+    expect(canReport(trade({ status: "completed", acceptedAt: threeDays }), NOW)).toBe(false);
   });
 
   test("cancelling locks after the first verified leg", () => {

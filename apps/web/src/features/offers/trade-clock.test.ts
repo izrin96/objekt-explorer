@@ -17,9 +17,9 @@ describe("timelineRows, in progress", () => {
       "proposed",
       "accepted",
       "reminder",
+      "report",
       "confirmed",
       "today",
-      "report",
       "ends",
     ]);
     expect(timelineRows(t, NOW).some((row) => row.kind === "sent")).toBe(false);
@@ -36,9 +36,9 @@ describe("timelineRows, in progress", () => {
       "proposed",
       "accepted",
       "reminder",
+      "report",
       "sent",
       "today",
-      "report",
       "ends",
       "rate",
     ]);
@@ -48,8 +48,8 @@ describe("timelineRows, in progress", () => {
       "past",
       "past",
       "past",
+      "past",
       "today",
-      "future",
       "future",
       "future",
     ]);
@@ -76,14 +76,15 @@ describe("timelineRows, in progress", () => {
       trade({ legs: [leg(), leg({ fromYou: false, substitutes: [sent] })] }),
       NOW,
     );
-    expect(rows.map((r) => r.kind).slice(0, 5)).toEqual([
+    expect(rows.map((r) => r.kind).slice(0, 6)).toEqual([
       "proposed",
       "accepted",
       "reminder",
+      "report",
       "copyArrived",
       "today",
     ]);
-    expect(rows[3]).toMatchObject({ when: "past", txHash: "0x0d3a", copy: { id: sent.id } });
+    expect(rows[4]).toMatchObject({ when: "past", txHash: "0x0d3a", copy: { id: sent.id } });
   });
 
   test("a pending copy adds its deadline row", () => {
@@ -100,10 +101,10 @@ describe("timelineRows, in progress", () => {
       "proposed",
       "accepted",
       "reminder",
+      "report",
       "copyArrived",
       "today",
       "copyDue",
-      "report",
       "ends",
       "rate",
     ]);
@@ -124,10 +125,11 @@ describe("timelineRows, in progress", () => {
 
   test("rows at one instant keep their order", () => {
     const reminderAt = new Date(ACCEPTED).getTime() + 72 * HOUR;
-    expect(kinds(trade(), reminderAt).slice(0, 4)).toEqual([
+    expect(kinds(trade(), reminderAt).slice(0, 5)).toEqual([
       "proposed",
       "accepted",
       "reminder",
+      "report",
       "today",
     ]);
   });
@@ -334,7 +336,8 @@ describe("timelineRows, ended", () => {
 describe("nextRow", () => {
   test("the first row ahead, paused included", () => {
     const t = trade({ legs: [verified(), leg({ fromYou: false })] });
-    expect(nextRow(timelineRows(t, NOW))).toMatchObject({ kind: "report" });
+    expect(nextRow(timelineRows(t, NOW - 2 * DAY))).toMatchObject({ kind: "reminder" });
+    expect(nextRow(timelineRows(t, NOW))).toMatchObject({ kind: "ends", when: "future" });
     const behind = timelineRows({ ...t, indexerBehind: true }, ENDS + DAY);
     expect(nextRow(behind)).toMatchObject({ kind: "ends", when: "paused" });
   });

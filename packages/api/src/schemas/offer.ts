@@ -13,7 +13,7 @@ export const TOPUP_MAX = 9_999_999_999.99;
 export const CANDIDATE_PAGE_SIZE = 200;
 export const HISTORY_PAGE_SIZE = 20;
 export const REMIND_AFTER_HOURS = 72;
-export const REPORT_AFTER_DAYS = 7;
+export const REPORT_AFTER_DAYS = 3;
 /** A trade still in progress this long after accept ends: failed with a verified leg, else cancelled. */
 export const TRADE_EXPIRE_DAYS = 14;
 export const RATE_WINDOW_DAYS = 14;

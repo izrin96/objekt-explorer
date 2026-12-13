@@ -1956,7 +1956,7 @@
   "offer_trade_step_transfers": "Transfers",
   "offer_trade_step_complete": "Complete",
   "offer_trade_step_progress": "{verified} of {total}",
-  "offer_stall_body": "If a transfer is still waiting after 72 hours, whoever owes it gets a reminder. A different copy that isn't declined counts as accepted 72 hours after it arrives. After 7 days, Report a problem opens a report with this trade attached. After 14 days, an unfinished trade ends: failed if a transfer was verified or a different copy was declined, otherwise cancelled.",
+  "offer_stall_body": "If a transfer is still waiting after 72 hours, whoever owes it gets a reminder. A different copy that isn't declined counts as accepted 72 hours after it arrives. After 3 days, Report a problem opens a report with this trade attached. After 14 days, an unfinished trade ends: failed if a transfer was verified or a different copy was declined, otherwise cancelled.",
   "offer_copy_hash": "Copy transaction hash",
   "offer_hash_copied": "Transaction hash copied",
   "offer_first_you": "We suggested you send first.",
