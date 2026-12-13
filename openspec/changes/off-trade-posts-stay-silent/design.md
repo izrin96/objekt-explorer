@@ -230,3 +230,16 @@ The local rows were left in place. A cleanup draft (not run), the step log and t
 ## Open Questions
 
 None. The one question, Decision 4's wider effect, was answered by the owner on 2026-12-12 (Decided by the owner).
+
+## As built: the check after the deploy
+
+The owner deployed worker and web by hand at about 01:19 UTC on 2026-12-12 (the worker container's start time). Tasks 5.2's check ran read-only on 2026-12-13 at 17:11 UTC, about 40 hours after, in read-only transactions with a 30 s statement timeout.
+
+| Direction | Alerts to a silent list since the deploy | In the 24 hours before the deploy |
+| --- | --- | --- |
+| Forward ("Someone has what you want") | 0 | 860 |
+| Reverse ("Someone wants what you have") | 0 | 104 |
+
+- A silent list is `post_only AND NOT discoverable`; 305 existed at the read, 113 of them want lists. A row counts when its recipient list was already silent when the row was written (`updated_at < created_at`).
+- Plans. The plain joins planned a sequential scan of `want_alert_sent`, so they were not run. The forward count ran from the silent want lists' ids into the primary key (index scan on `want_alert_sent_pkey`, 1.7 s). The reverse count went from the silent have and sale lists' entries (1,358 entries, 1,033 collections, 77 lists) to every list holding the same collection, then looked up the full key in the primary key. As one statement it passed the 30 s limit and was cancelled; split into eight batches by list id it ran each batch well under the limit, over 134,662 keys in all.
+- Limits. The reverse count misses an alert whose want entry was removed since. Both counts read today's silent lists, so a list that was silent then and is on Trade now is not counted, on either side of the deploy. The before numbers are a comparison, not the total of wrongly sent alerts.
