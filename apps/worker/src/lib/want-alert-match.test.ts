@@ -87,6 +87,7 @@ describe("selectAlerts, forward", () => {
         key: { wantListId: WANT.id, sourceListId: SALE.id, collectionSlug: SLUG },
         match: { collectionSlug: SLUG, partnerName: "seller-name", sourceListSlug: SALE.slug },
         mode: "any",
+        postId: POST,
       },
     ]);
   });
@@ -182,6 +183,7 @@ describe("selectAlerts, reverse", () => {
         key: { wantListId: WANT.id, sourceListId: SALE.id, collectionSlug: SLUG },
         match: { collectionSlug: SLUG, partnerName: "wanter-name", sourceListSlug: WANT.slug },
         mode: "any",
+        postId: POST,
       },
     ]);
   });
@@ -359,6 +361,17 @@ describe("selectAlerts, which matches alert", () => {
         forward({ direction, postId: POST + 1, forSale: true }),
       ];
       expectOutcome["for sale"](input({ pairs, lists: PAIRED }));
+    }
+  });
+
+  test("an alert carries its group's post, or null for two posts", () => {
+    for (const direction of ["forward", "reverse"] as const) {
+      const one = alertsOf(input({ pairs: [forward({ direction })] }));
+      expect(one.map((alert) => alert.postId)).toEqual([POST]);
+      const two = alertsOf(
+        input({ pairs: [forward({ direction }), forward({ direction, postId: POST + 1 })] }),
+      );
+      expect(two.map((alert) => alert.postId)).toEqual([null]);
     }
   });
 

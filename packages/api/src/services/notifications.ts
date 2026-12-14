@@ -3,9 +3,11 @@ import { notification, notificationPref } from "@repo/db/schema";
 import { and, desc, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import type * as z from "zod";
 
+import { alertPostKey, alertPostSources, type AlertPostRow } from "../lib/alert-post-pages";
 import { attachEarlier, GROUPED_TYPES, type RankedNote } from "../lib/notification-groups";
 import { shownCancelReason } from "../lib/offer-rules";
 import { iso } from "../lib/time";
+import { onTradeRowsSql } from "../lib/trade-sql";
 import { publishNotify } from "../realtime";
 import {
   EARLIER_LIMIT,
@@ -27,8 +29,12 @@ import {
   type SetAlertMatchInput,
   type SetPrefInput,
 } from "../schemas/notification";
+import { tradeHandle } from "../schemas/trade-person";
 import { loadIdentities } from "./account/identities";
 import { fetchCollectionsBySlug } from "./list/collections";
+import { feedWhere, postsCteFor } from "./trade/feed/query";
+import { matchableListSql } from "./trade/lists";
+import { fetchAddresses } from "./trade/matches/holdings";
 
 function withGroup(
   item: Notification,
@@ -49,6 +55,50 @@ function withGroup(
     return { ...item, updates, earlier };
   }
   return item;
+}
+
+function alertPostsSql(viewerId: string, postIds: number[]) {
+  const where = feedWhere({
+    viewerId,
+    type: "all",
+    slugs: null,
+    slug: null,
+    matches: null,
+    skipHiddenPosts: false,
+  });
+  return sql`
+    WITH ${postsCteFor(
+      onTradeRowsSql(sql`${matchableListSql("l")} AND tp.id = ANY(${sql.param(postIds)}::int[])`),
+    )}
+    SELECT posts.post_id, posts.type, posts.partner_id, posts.user_id, anchor.slug
+    FROM posts
+    JOIN lists anchor ON anchor.id = posts.id
+    WHERE ${sql.join(where, sql` AND `)}
+  `;
+}
+
+async function alertPostPages(userId: string, items: readonly Notification[]) {
+  const wanted = items.flatMap((item) =>
+    (item.type === "want_match" || item.type === "have_wanted") &&
+    typeof item.payload.post === "number"
+      ? [{ type: item.type, postId: item.payload.post }]
+      : [],
+  );
+  const pages = new Map<string, { handle: string; slug: string }>();
+  if (wanted.length === 0) return pages;
+
+  const result = await db.execute<AlertPostRow>(
+    alertPostsSql(userId, [...new Set(wanted.map((w) => w.postId))]),
+  );
+  const sources = alertPostSources(wanted, result.rows);
+  const addresses = await fetchAddresses([
+    ...new Set([...sources.values()].map((row) => row.user_id)),
+  ]);
+  for (const [key, row] of sources) {
+    const handle = tradeHandle(addresses.filter((a) => a.userId === row.user_id));
+    if (handle) pages.set(key, { handle, slug: row.slug });
+  }
+  return pages;
 }
 
 export async function listNotifications(
@@ -169,6 +219,16 @@ export async function listNotifications(
     ),
   );
 
+  const postPages = await alertPostPages(userId, items);
+  const withPostPage = (item: Notification): Notification => {
+    if (item.type !== "want_match" && item.type !== "have_wanted") return item;
+    const post =
+      typeof item.payload.post === "number"
+        ? postPages.get(alertPostKey(item.type, item.payload.post))
+        : null;
+    return post ? { ...item, postPage: post } : item;
+  };
+
   const collections = await fetchCollectionsBySlug(
     items
       .flatMap((item) => [item, ...("earlier" in item ? (item.earlier ?? []) : [])])
@@ -182,7 +242,7 @@ export async function listNotifications(
   );
 
   return {
-    items,
+    items: items.map(withPostPage),
     nextCursor:
       headRows.length > NOTIFICATION_PAGE_SIZE && last ? { at: last.createdAt, id: last.id } : null,
     collections: Object.fromEntries(

@@ -1,3 +1,4 @@
+import { onePost } from "@repo/api/lib/notification-group";
 import { collectionVerdict, type Holdings } from "@repo/api/lib/trade-rank";
 import {
   type AlertMatch,
@@ -44,6 +45,7 @@ export type Alert = {
   key: AlertKey;
   match: AlertMatch;
   mode: AlertMatchMode;
+  postId: number | null;
 };
 
 export const alertKeyId = (key: AlertKey) =>
@@ -61,7 +63,7 @@ type Judged<P> =
   | {
       kind: "ok";
       group: P[];
-      alert: Omit<Alert, "mode">;
+      alert: Omit<Alert, "mode" | "postId">;
       mode: AlertMatchMode;
       forSale: boolean;
       partnerId: string;
@@ -208,7 +210,12 @@ export function selectAlerts<P extends AlertPair>(
         ? "swap"
         : undefined;
     const match = reason ? { ...judged.alert.match, reason } : judged.alert.match;
-    alerts.push({ ...judged.alert, match, mode: judged.mode });
+    alerts.push({
+      ...judged.alert,
+      match,
+      mode: judged.mode,
+      postId: onePost(judged.group.map((pair) => pair.postId)),
+    });
   }
   return { alerts, unowned, notMutual };
 }

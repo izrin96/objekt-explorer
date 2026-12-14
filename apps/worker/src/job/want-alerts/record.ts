@@ -1,4 +1,4 @@
-import { groupKey, mergePayload } from "@repo/api/lib/notification-group";
+import { groupKey, mergePayload, onePost } from "@repo/api/lib/notification-group";
 import { type AlertMatch, alertPayloadSchema } from "@repo/api/schemas/notification";
 import { db, type Tx } from "@repo/db";
 import { notification, wantAlertSent } from "@repo/db/schema";
@@ -52,13 +52,25 @@ async function insertAlerts(tx: Tx, alerts: Alert[], now: Date) {
     for (const row of inserted) fresh.add(alertKeyId(row));
   }
 
-  const groups = new Map<string, { alert: Alert; key: string; matches: AlertMatch[] }>();
+  const groups = new Map<
+    string,
+    { alert: Alert; key: string; matches: AlertMatch[]; postIds: (number | null)[] }
+  >();
   for (const alert of alerts) {
     if (!fresh.has(alertKeyId(alert.key))) continue;
     const key = groupKey(alert.type, alert.list.id, now);
     const group = groups.get(`${alert.userId}:${key}`);
-    if (group) group.matches.push(alert.match);
-    else groups.set(`${alert.userId}:${key}`, { alert, key, matches: [alert.match] });
+    if (group) {
+      group.matches.push(alert.match);
+      group.postIds.push(alert.postId);
+    } else {
+      groups.set(`${alert.userId}:${key}`, {
+        alert,
+        key,
+        matches: [alert.match],
+        postIds: [alert.postId],
+      });
+    }
   }
 
   for (const chunk of chunks([...groups.values()], WRITE_CHUNK)) {
@@ -84,7 +96,7 @@ async function insertAlerts(tx: Tx, alerts: Alert[], now: Date) {
     await tx
       .insert(notification)
       .values(
-        chunk.map(({ alert, key, matches }) => {
+        chunk.map(({ alert, key, matches, postIds }) => {
           const previous = previousOf.get(`${alert.userId}:${key}`);
           const parsed = previous ? alertPayloadSchema.safeParse(previous.payload) : null;
           return {
@@ -96,6 +108,7 @@ async function insertAlerts(tx: Tx, alerts: Alert[], now: Date) {
               alert.list,
               matches,
               alert.mode,
+              onePost(postIds),
             ),
           };
         }),

@@ -12,6 +12,7 @@ Part of `packages/api/AGENTS.md`, which points here.
 - A want list's Open to is two booleans: Swaps only is `match_have` true and `match_sale` false, Swaps or buying both true, Buying only `match_have` false and `match_sale` true.
 - A have list counts only against a want list with `match_have`, a sale list only against one with `match_sale`.
 - `candidates.ts` CTEs keep row estimates the planner can trust: join the real `lists` and `list_entries`, take union flags by `LEFT JOIN`, and match no side to its post through a two-column `IN`. A CTE estimated at one row turns the joins after it into nested loops, which took production's main database down on 2026-11-21.
+- A read about named posts limits `on_trade` through `postsCteFor(onTrade)`, as `alertPostsSql` does with `onTradeRowsSql(... AND tp.id = ANY(...))`, and never filters `posts` afterwards: `on_trade` is referenced three times, so Postgres materializes it over every post on Trade.
 
 ### Caches and Redis
 

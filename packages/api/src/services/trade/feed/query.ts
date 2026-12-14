@@ -14,9 +14,12 @@ import { onTradeSql, postPairsSql } from "../lists";
  * swaps) and both are on Trade. Trade state, bumps and the post's Open to come from the row's sides
  * (`onTradeSql`); `post_id` is the row. A post's bump is the latest of its sides', its change time
  * the latest of its lists'. A list in two rows is in two posts.
+ *
+ * `onTrade` is the `on_trade` statement. A read about named posts passes one limited to their
+ * rows; filtering `posts` instead would materialize `on_trade` over every post on Trade.
  */
-export const postsCte = sql`
-  on_trade AS (${onTradeSql}),
+export const postsCteFor = (onTrade: SQL) => sql`
+  on_trade AS (${onTrade}),
   posts AS (
     SELECT
       a.id,
@@ -44,6 +47,8 @@ export const postsCte = sql`
     )
   )
 `;
+
+export const postsCte = postsCteFor(onTradeSql);
 
 export const listedPost = sql`greatest(posts.bumped_at, posts.updated_at) > now() - make_interval(days => ${IDLE_DAYS})`;
 

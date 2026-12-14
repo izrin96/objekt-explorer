@@ -45,6 +45,8 @@ export const alertPayloadSchema = z.object({
   latest: alertMatchSchema.array().max(LATEST_LIMIT),
   /** the choice the latest match alerted under; a row from before the choice has none */
   match: z.enum(ALERT_MATCHES).optional(),
+  /** the one trade_post every match came from; null: two or more posts; absent: stored before this field */
+  post: z.number().int().nullable().optional(),
 });
 export type AlertPayload = z.infer<typeof alertPayloadSchema>;
 
@@ -99,9 +101,22 @@ const groupFields = <T extends z.ZodTypeAny>(note: T) => ({
   earlier: note.array().max(EARLIER_LIMIT).optional(),
 });
 
+/** Read live from the payload's `post` when the bell lists, never stored. */
+const postPageSchema = z.object({ handle: z.string(), slug: z.string() }).optional();
+
 export const notificationSchema = z.discriminatedUnion("type", [
-  z.object({ ...rowFields, type: z.literal("want_match"), payload: alertPayloadSchema }),
-  z.object({ ...rowFields, type: z.literal("have_wanted"), payload: alertPayloadSchema }),
+  z.object({
+    ...rowFields,
+    type: z.literal("want_match"),
+    payload: alertPayloadSchema,
+    postPage: postPageSchema,
+  }),
+  z.object({
+    ...rowFields,
+    type: z.literal("have_wanted"),
+    payload: alertPayloadSchema,
+    postPage: postPageSchema,
+  }),
   z.object({ ...rowFields, type: z.literal("sanction"), payload: sanctionPayloadSchema }),
   z.object({
     ...rowFields,

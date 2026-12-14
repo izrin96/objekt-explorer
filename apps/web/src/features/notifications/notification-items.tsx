@@ -16,6 +16,7 @@ import { untilLabel } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
+import { alertLink } from "./alert-link";
 import { PARTNER_TOKEN } from "./headline";
 import {
   ActionLabel,
@@ -267,8 +268,7 @@ function ListItem({ notification, collections, now, onOpen, variant }: RowProps<
 
   return (
     <Link
-      to="/trade/for-you"
-      search={{ match: notification.payload.match ?? "any", list: notification.payload.list.slug }}
+      {...alertLink(notification)}
       preload={false}
       onClick={onOpen}
       className={rowClass(unread, variant)}
