@@ -19,3 +19,39 @@ rules:
       conventions, traps or workflow the change alters, or states that none changed
   design:
     - Prefer an existing component or store over a new one; say why when it does not fit
+
+lifecycle:
+  actions:
+    grill:
+      title: Grill the plan first
+      description: Settle every open question before the proposal is written.
+      instructions: |
+        Look for a settled plan in the conversation: a finished grilling, or an answer to every
+        open question of the request's `design/backlog.md` item. With one, continue the proposal.
+        Without one, offer a grilling and wait for the answer. On yes, call the Skill tool with
+        `mattpocock-skills:grilling` on the request and its backlog item, until every open
+        question is answered or parked.
+    review:
+      title: Clean and review the change
+      description: You type `/pstack:no-comments`; then I review the diff against this change's specs.
+      instructions: |
+        Wait for `/pstack:no-comments` to finish; only the user can start it. Then call the Skill
+        tool with `mattpocock-skills:code-review`: the fixed point is the merge-base with `main`,
+        the spec is `openspec/changes/<name>/`, and no issue tracker is set up. Done when both
+        reports are in and each accepted finding is fixed or listed as open.
+    retro:
+      title: Retro on this change
+      description: Type `/mattpocock-skills:retro` to turn this change's repeatable mistakes into lint rules, hooks or tests.
+      instructions: |
+        Name the sessions that built this change (search the session logs for its name), so the
+        user can pass them to `/mattpocock-skills:retro`; only the user can start it.
+  triggers:
+    - on: change.create.before
+      action: grill
+      mode: auto
+    - on: change.apply.completed
+      action: review
+      mode: suggest
+    - on: change.archive.completed
+      action: retro
+      mode: suggest

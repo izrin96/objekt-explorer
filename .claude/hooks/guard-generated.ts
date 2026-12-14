@@ -24,9 +24,9 @@ if (path.startsWith("apps/web/src/paraglide/") || path === "apps/web/src/routeTr
   );
 }
 
-if (/^\.claude\/skills\/openspec-[^/]+\//.test(path) || path.startsWith(".claude/commands/opsx/")) {
+if (/^\.(agents|claude)\/skills\/openspec(-[^/]+)?\//.test(path)) {
   block(
-    `Blocked: ${path} is \`openspec update\` output: regenerate it with that command, never edit or symlink it.`,
+    `Blocked: ${path} is \`openspec update\` output: regenerate it with that command, never edit it by hand.`,
   );
 }
 
