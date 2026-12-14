@@ -8,14 +8,14 @@
 
 The root `.env` is **production**. Tests cover pure modules only (lint bans database, Redis and server imports in `*.test.ts`): to test logic in a hook or a job, move it into a module with no such imports and test that. A gitignored root `.env.local` overrides `.env` per variable; a local `DATABASE_URL` there keeps dev servers and `db:*` scripts off production.
 
-Generated, never hand-edited: `apps/web/src/paraglide/` and `apps/web/src/routeTree.gen.ts` (regenerate them; in a merge conflict too), and the `openspec-*` skills and `opsx` commands under `.claude/` (`openspec update` output). `apps/web/src/components/ui/*` are vendored registry copies, verbatim except for the edits `structure.test.ts` lists; their `README.md` has the update steps.
+Generated, never hand-edited: `apps/web/src/paraglide/` and `apps/web/src/routeTree.gen.ts` (regenerate them; in a merge conflict too), and the `openspec` and `openspec-*` skills (`openspec update` output). `apps/web/src/components/ui/*` are vendored registry copies, verbatim except for the edits `structure.test.ts` lists; their `README.md` has the update steps.
 
 ## Behaviour
 
 - Commit, push or run a migration only when the user asks. Commit only the files named.
 - A question gets an answer, not a change.
 - A migration that has shipped is never edited; write a new one.
-- A spec is an OpenSpec change (`/opsx:propose` → `/opsx:apply` → `/opsx:archive`), for a change to behaviour that `openspec/specs/` describes or that spans features. A fix inside one feature goes straight in.
+- A spec is an OpenSpec change (`/openspec-propose` → `/openspec-apply-change` → `/openspec-archive-change`), for a change to behaviour that `openspec/specs/` describes or that spans features. A fix inside one feature goes straight in.
 
 ## Environment traps
 

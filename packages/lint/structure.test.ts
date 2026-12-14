@@ -191,17 +191,16 @@ describe("agent files", () => {
       .filter((e) => e.isDirectory())
       .map((e) => e.name)
       .sort();
+    const isOpenSpec = (n: string) => n === "openspec" || n.startsWith("openspec-");
     const locked = Object.keys(readJson<{ skills: object }>("skills-lock.json").skills).sort();
-    for (const name of agentSkills.filter((n) => !locked.includes(n))) {
+    for (const name of agentSkills.filter((n) => !isOpenSpec(n) && !locked.includes(n))) {
       problems.push(`.agents/skills/${name} is not in skills-lock.json`);
     }
     for (const name of locked.filter((n) => !agentSkills.includes(n))) {
       problems.push(`skills-lock.json pins ${name} but .agents/skills/${name} is missing`);
     }
 
-    const claudeSkills = readdirSync(join(ROOT, ".claude/skills")).filter(
-      (n) => !n.startsWith("openspec-"),
-    );
+    const claudeSkills = readdirSync(join(ROOT, ".claude/skills"));
     for (const name of claudeSkills) {
       const path = join(ROOT, ".claude/skills", name);
       if (!lstatSync(path).isSymbolicLink()) {
@@ -216,7 +215,7 @@ describe("agent files", () => {
       problems.push(`.agents/skills/${name} has no .claude/skills/${name} symlink`);
     }
     check(
-      "A skill lives once under .agents/skills/<name>, pinned in skills-lock.json, with .claude/skills/<name> a relative symlink to ../../.agents/skills/<name>. The openspec-* skills under .claude/skills are `openspec update` output and are exempt.",
+      "A skill lives once under .agents/skills/<name>, with .claude/skills/<name> a relative symlink to ../../.agents/skills/<name>. skills-lock.json pins every skill except the `openspec` and `openspec-*` ones, which are `openspec update` output.",
       problems,
     );
   });
