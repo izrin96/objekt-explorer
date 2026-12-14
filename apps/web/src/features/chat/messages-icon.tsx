@@ -10,10 +10,12 @@ import { useUserSocketLive } from "@/stores/user-socket";
 
 import { useRequestsUnseen } from "./actions";
 import { chatUnreadOptions } from "./queries";
+import { useTabUnread } from "./use-tab-unread";
 
 export function MessagesIcon() {
   const live = useUserSocketLive((state) => state.live);
   const { data: unread = 0 } = useQuery(chatUnreadOptions(live));
+  useTabUnread(unread);
   const unseen = useRequestsUnseen();
   const label = unseen
     ? unread > 0
