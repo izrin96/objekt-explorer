@@ -36,6 +36,7 @@ import { canShowMatches } from "@/features/trade/show-matches";
 import { NearMatches, ShowMyMatches } from "@/features/trade/show-my-matches";
 import { useListMatches } from "@/features/trade/use-list-matches";
 import { useCurrentUser, useUserLists } from "@/features/user/hooks";
+import { formatCount } from "@/lib/number";
 import { refusalText } from "@/lib/refusal";
 import { m } from "@/paraglide/messages";
 import { useClearSelectionOnNavigate, useSelection } from "@/stores/selection";
@@ -43,16 +44,19 @@ import { useClearSelectionOnNavigate, useSelection } from "@/stores/selection";
 import { AddToListProvider } from "./add-to-list-dialog";
 import { AddToListAction, AddToListMenuItem } from "./add-to-list-menu-item";
 import { EmptyList } from "./list-empty";
+import { LIST_TITLE_ID } from "./list-header";
 import { formatConvertedPrice, formatPrice } from "./list-price";
 import { activeNearOf } from "./list-view-rules";
 import { listEntriesOptions } from "./queries";
 import { RatioChip } from "./ratio-chip";
 import { groupRatio, ratioSideOf, ratioTargets } from "./ratio-text";
 import { RemoveFromListDialog } from "./remove-from-list-dialog";
+import { RemoveUntransferable } from "./remove-untransferable";
 import { useListRules } from "./rules/queries";
 import { RulesStrip } from "./rules/rules-strip";
 import { SetPriceDialog } from "./set-price-dialog";
 import { SetRatioDialog } from "./set-ratio-dialog";
+import { isUntransferableGroup, untransferableOf, withoutUntransferable } from "./untransferable";
 import { useEntryDialogs } from "./use-entry-dialogs";
 import { useListEntryActions } from "./use-list-entry-actions";
 import { useListOwned } from "./use-list-owned";
@@ -101,6 +105,13 @@ function ListEntries() {
     staleTime: 30_000,
     enabled: compare === null,
   });
+  const ownerSees = isOwner && list.isProfileBind && compare === null;
+  const wholeQuery = useQuery({
+    ...listEntriesOptions(list.slug, []),
+    staleTime: 30_000,
+    enabled: ownerSees && selectedArtistIds.length > 0,
+  });
+  const wholeEntries = selectedArtistIds.length > 0 ? wholeQuery.data : entriesQuery.data;
   const compareQuery = useCompareQuery(list.slug, compare);
   const query = compare !== null ? compareQuery : entriesQuery;
 
@@ -194,6 +205,7 @@ function ListEntries() {
           onOpen={() => setActiveGroup(item)}
           qty={item.length > 1 ? item.length : undefined}
           hideSerial={grouped || list.hideSerial === true}
+          untransferable={isUntransferableGroup(item)}
           price={isSale ? formatPrice(currency, objekt, canPrice) : undefined}
           priceMuted={isSale && unpriced}
           priceConverted={
@@ -236,6 +248,15 @@ function ListEntries() {
       listRatio,
       isOwner,
     ],
+  );
+
+  const untransferable = useMemo(
+    () => (ownerSees ? untransferableOf(wholeEntries ?? []) : []),
+    [ownerSees, wholeEntries],
+  );
+  const discordObjekts = useMemo(
+    () => (list.isProfileBind ? withoutUntransferable(filtered) : filtered),
+    [list.isProfileBind, filtered],
   );
 
   const showOwned = list.isProfileBind && list.hideSerial !== true;
@@ -290,7 +311,7 @@ function ListEntries() {
                 error={matches.error}
               />
             ) : null}
-            <GenerateDiscordButton objekts={filtered} rules={ruleLines} />
+            <GenerateDiscordButton objekts={discordObjekts} rules={ruleLines} />
           </>
         }
       />
@@ -298,6 +319,19 @@ function ListEntries() {
       {compare !== null ? (
         <CompareBanner compare={compare} targetName={compareName} onClear={clearCompare} />
       ) : null}
+
+      <RemoveUntransferable
+        objekts={untransferable}
+        slug={list.slug}
+        finalFocus={() => document.getElementById(LIST_TITLE_ID)}
+        className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2"
+      >
+        <p className="text-muted-foreground text-sm text-pretty">
+          {untransferable.length === 1
+            ? m.list_untransferable_one()
+            : m.list_untransferable_some({ count: formatCount(untransferable.length) })}
+        </p>
+      </RemoveUntransferable>
 
       {query.isPending || rarityLoading ? (
         <SkeletonGrid />

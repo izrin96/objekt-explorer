@@ -126,7 +126,7 @@ const listEntryFields = {
 
 const listObjektSchema = z.union([
   ownedObjektSchema.extend(listEntryFields),
-  indexedObjektSchema.extend(listEntryFields),
+  indexedObjektSchema.extend({ ...listEntryFields, transferable: z.boolean().optional() }),
 ]) satisfies z.ZodType<ListObjekt>;
 
 export const listEntriesOutputSchema = z.array(listObjektSchema);

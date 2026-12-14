@@ -5,6 +5,8 @@ import {
   type CopyRow,
   type CopySourceEntry,
   buildCopyRows,
+  heldCopiesBySlug,
+  heldTokens,
   type OwnedCopy,
   rulesNotHeld,
   withoutHeld,
@@ -229,5 +231,42 @@ describe("rulesNotHeld", () => {
 
   test("keeps one of two identical source rules", () => {
     expect(rulesNotHeld([rule("101"), rule("101")], [])).toHaveLength(1);
+  });
+});
+
+describe("the copies a bound target can hold", () => {
+  const token = (id: string, transferable: boolean) => ({ id, transferable });
+  const copy = (id: string, slug: string, serial: number, transferable: boolean) => ({
+    id,
+    slug,
+    serial,
+    transferable,
+  });
+
+  test("tokens mode holds only transferable tokens, so the rest is left out", () => {
+    const held = heldTokens([token("1", true), token("2", false)]);
+    expect([...held]).toEqual(["1"]);
+    const out = buildCopyRows("tokens", [entry("a", "1"), entry("a", "2")], held, false);
+    expect(out.rows.map((r) => r.objektId)).toEqual(["1"]);
+    expect(out.leftOut).toBe(1);
+  });
+
+  test("expand mode takes only transferable copies of a collection", () => {
+    const held = heldCopiesBySlug([
+      copy("1", "a", 3, true),
+      copy("2", "a", 1, false),
+      copy("3", "a", 2, true),
+    ]);
+    const out = buildCopyRows("expand", [entry("a")], held, false);
+    expect(out.rows.map((r) => r.objektId)).toEqual(["3", "1"]);
+    expect(out).toMatchObject({ carried: 1, leftOut: 0 });
+  });
+
+  test("expand mode leaves out a collection whose copies are all untransferable", () => {
+    const held = heldCopiesBySlug([copy("1", "a", 1, false), copy("2", "b", 1, true)]);
+    expect([...held.keys()]).toEqual(["b"]);
+    const out = buildCopyRows("expand", [entry("a"), entry("b")], held, false);
+    expect(out.rows.map((r) => r.objektId)).toEqual(["2"]);
+    expect(out).toMatchObject({ carried: 1, leftOut: 1 });
   });
 });

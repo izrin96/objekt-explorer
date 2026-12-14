@@ -71,7 +71,8 @@ export type ObjektTags = {
   edition: 1 | 2 | 3 | null;
 };
 
-export type ListObjekt = ValidObjekt & ListEntryFields;
+/** A hidden-serial entry has no serial or token but still says whether its copy can be transferred. */
+export type ListObjekt = ValidObjekt & ListEntryFields & { transferable?: boolean };
 export type MarketObjekt = IndexedObjekt & MarketFields;
 export type HeldObjekt = IndexedObjekt & HeldFields;
 

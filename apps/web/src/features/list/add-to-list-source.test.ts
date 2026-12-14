@@ -11,6 +11,7 @@ import {
   groupLists,
   isListDisabled,
   pickableCopies,
+  pickedCopyCount,
   pickerLists,
   previewRows,
   toggleUnpicked,
@@ -42,6 +43,7 @@ describe("toSource", () => {
     expect(toSource(unbound, { objekts: [a1, collection("b")] }, { address: HERE })).toEqual({
       from: { type: "collections", slugs: ["a", "b"] },
       dropped: 0,
+      untransferable: 0,
     });
   });
 
@@ -50,11 +52,16 @@ describe("toSource", () => {
     expect(toSource(named, { objekts: [a1] }, { address: HERE })).toEqual({
       from: { type: "collections", slugs: ["a"] },
       dropped: 0,
+      untransferable: 0,
     });
   });
 
   test("a list bound to another profile takes collections, its owner's copies", () => {
-    const expected = { from: { type: "collections" as const, slugs: ["a", "b"] }, dropped: 0 };
+    const expected = {
+      from: { type: "collections" as const, slugs: ["a", "b"] },
+      dropped: 0,
+      untransferable: 0,
+    };
     expect(toSource(boundElsewhere, { objekts: [a1, b3] }, { address: HERE })).toEqual(expected);
     expect(toSource(bound, { objekts: [a1, b3] }, {})).toEqual(expected);
   });
@@ -64,12 +71,17 @@ describe("toSource", () => {
     expect(toSource(bound, target, { address: HERE })).toEqual({
       from: { type: "objekts", tokenIds: [a1.tokenId, a7.tokenId] },
       dropped: 1,
+      untransferable: 0,
     });
   });
 
   test("a combined card with copies still to load sends its collection", () => {
     const partial = { objekts: [a1], combined: true, copies: [a1, a7], copiesPartial: true };
-    const expected = { from: { type: "collections" as const, slugs: ["a"] }, dropped: 0 };
+    const expected = {
+      from: { type: "collections" as const, slugs: ["a"] },
+      dropped: 0,
+      untransferable: 0,
+    };
     expect(toSource(bound, partial, { address: HERE })).toEqual(expected);
     expect(toSource(bound, { objekts: [a1], combined: true }, { address: HERE })).toEqual(expected);
     expect(toSource(bound, partial, { address: HERE, unpicked: new Set(["gone"]) })).toEqual(
@@ -77,11 +89,27 @@ describe("toSource", () => {
     );
   });
 
+  test("a bound target leaves untransferable copies out of tokenIds", () => {
+    const gridded = fromPartial<OwnedObjekt>({ ...a7, transferable: false });
+    const target = { objekts: [a1, gridded, b3], combined: true, copies: [a1, gridded, b3] };
+    expect(toSource(bound, target, { address: HERE })).toEqual({
+      from: { type: "objekts", tokenIds: [a1.tokenId, b3.tokenId] },
+      dropped: 0,
+      untransferable: 1,
+    });
+  });
+
+  test("only untransferable copies picked sends nothing", () => {
+    const gridded = fromPartial<OwnedObjekt>({ ...a7, transferable: false });
+    expect(toSource(bound, { objekts: [gridded] }, { address: HERE })).toBeNull();
+  });
+
   test("a combined card with a serial unticked sends the rest of its copies", () => {
     const target = { objekts: [a1], combined: true, copies: [a1, a7, b3], copiesPartial: true };
     expect(toSource(bound, target, { address: HERE, unpicked: new Set([a1.tokenId]) })).toEqual({
       from: { type: "objekts", tokenIds: [a7.tokenId] },
       dropped: 0,
+      untransferable: 0,
     });
   });
 
@@ -89,6 +117,7 @@ describe("toSource", () => {
     expect(toSource(bound, { objekts: [a1, a7, collection("c")] }, { address: HERE })).toEqual({
       from: { type: "objekts", tokenIds: [a1.tokenId, a7.tokenId] },
       dropped: 1,
+      untransferable: 0,
     });
   });
 
@@ -97,6 +126,7 @@ describe("toSource", () => {
     expect(toSource(bound, target, { address: HERE, unpicked: new Set([a7.tokenId]) })).toEqual({
       from: { type: "objekts", tokenIds: [a1.tokenId] },
       dropped: 1,
+      untransferable: 0,
     });
   });
 
@@ -105,6 +135,7 @@ describe("toSource", () => {
     expect(toSource(bound, target, { address: HERE, sourceList: "hidden" })).toEqual({
       from: { type: "list", slug: "hidden", entryIds: [4] },
       dropped: 1,
+      untransferable: 0,
     });
   });
 
@@ -317,5 +348,18 @@ describe("addToListInput", () => {
 
   test("slug and skipDups pass through", () => {
     expect(build({ slug: "x", skipDups: false })).toMatchObject({ slug: "x", skipDups: false });
+  });
+});
+
+describe("pickedCopyCount", () => {
+  const gridded = fromPartial<OwnedObjekt>({ ...a7, transferable: false });
+
+  test("counts the copies still ticked", () => {
+    expect(pickedCopyCount([a1, a7, b3], new Set([a7.tokenId]))).toBe(2);
+  });
+
+  test("leaves a refused copy out, ticked or not", () => {
+    expect(pickedCopyCount([a1, gridded, b3], new Set())).toBe(2);
+    expect(pickedCopyCount([gridded], new Set())).toBe(0);
   });
 });

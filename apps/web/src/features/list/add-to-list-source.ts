@@ -84,6 +84,19 @@ export function pickableCopies(target: AddTarget, sourceList: string | undefined
   return (target.copies ?? []).filter((copy) => slugs.has(copy.slug));
 }
 
+/** A copy a bound list refuses: the pickers show it and leave it out of what they send. */
+export function isUntransferableCopy(copy: Pick<OwnedObjekt, "transferable">): boolean {
+  return copy.transferable === false;
+}
+
+export function pickedCopyCount(
+  pickable: readonly OwnedObjekt[],
+  unpicked: ReadonlySet<string>,
+): number {
+  return pickable.filter((copy) => !unpicked.has(copy.tokenId) && !isUntransferableCopy(copy))
+    .length;
+}
+
 export function previewRows(
   objekts: AddableObjekt[],
   copies: OwnedObjekt[],
@@ -106,11 +119,12 @@ export function toSource(
     sourceList,
     unpicked = new Set(),
   }: { address?: string; sourceList?: string; unpicked?: ReadonlySet<string> },
-): { from: AddSource; dropped: number } | null {
+): { from: AddSource; dropped: number; untransferable: number } | null {
   const { objekts, combined } = target;
   const slugs = () => ({
     from: { type: "collections", slugs: objekts.map((o) => o.slug) } as const,
     dropped: 0,
+    untransferable: 0,
   });
 
   if (!isBoundHere(list, address)) return slugs();
@@ -120,6 +134,7 @@ export function toSource(
     return {
       from: { type: "list", slug: sourceList, entryIds },
       dropped: objekts.length - entryIds.length,
+      untransferable: 0,
     };
   }
 
@@ -133,7 +148,12 @@ export function toSource(
     return slugs();
   }
 
-  const tokenIds = pickable.flatMap((o) => (unpicked.has(o.tokenId) ? [] : [o.tokenId]));
+  const tokenIds = pickable.flatMap((o) =>
+    unpicked.has(o.tokenId) || isUntransferableCopy(o) ? [] : [o.tokenId],
+  );
+  const untransferable = pickable.filter(
+    (o) => !unpicked.has(o.tokenId) && isUntransferableCopy(o),
+  ).length;
   if (tokenIds.length === 0) return null;
   const held = new Set(pickable.map((o) => o.slug));
   return {
@@ -142,6 +162,7 @@ export function toSource(
       combined === true
         ? new Set(objekts.flatMap((o) => (held.has(o.slug) ? [] : [o.slug]))).size
         : objekts.length - pickable.length,
+    untransferable,
   };
 }
 

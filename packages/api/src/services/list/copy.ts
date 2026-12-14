@@ -9,7 +9,14 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import type * as z from "zod";
 
 import { TOKEN_CHUNK_SIZE } from "../../constants";
-import { buildCopyRows, type CopyRow, type OwnedCopy, withoutHeld } from "../../lib/list-copy";
+import {
+  buildCopyRows,
+  type CopyRow,
+  heldCopiesBySlug,
+  heldTokens,
+  type OwnedCopy,
+  withoutHeld,
+} from "../../lib/list-copy";
 import { refuse } from "../../lib/refuse";
 import { type copyPreviewInputSchema } from "../../schemas/list";
 import {
@@ -71,21 +78,14 @@ export async function planCopy(source: List, target: CopyTarget, userId: string)
       const ids = Array.from(new Set(entries.flatMap((entry) => entry.objektId ?? [])));
       const found = await chunkMap(ids, TOKEN_CHUNK_SIZE, (batch) =>
         indexer
-          .select({ id: objekts.id })
+          .select({ id: objekts.id, transferable: objekts.transferable })
           .from(objekts)
           .where(and(inArray(objekts.id, batch), eq(objekts.owner, owner))),
       );
-      owned = new Set(found.map((row) => row.id));
+      owned = heldTokens(found);
     } else {
       const slugs = Array.from(new Set(entries.flatMap((entry) => entry.collectionSlug ?? [])));
-      const copies = await ownedCopiesOf(owner, slugs);
-      const bySlug = new Map<string, OwnedCopy[]>();
-      for (const copy of copies) {
-        const held = bySlug.get(copy.slug);
-        if (held) held.push(copy);
-        else bySlug.set(copy.slug, [copy]);
-      }
-      owned = bySlug;
+      owned = heldCopiesBySlug(await ownedCopiesOf(owner, slugs));
     }
   }
 

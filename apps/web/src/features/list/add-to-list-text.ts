@@ -22,8 +22,9 @@ export function addHint(a: {
   here: boolean;
   picking: boolean;
   source: { from: AddSource } | null;
+  copies?: { total: number; refused: number };
 }) {
-  const { target, profile, here, picking, source } = a;
+  const { target, profile, here, picking, source, copies } = a;
   if (profile === null) return null;
   if (!here) {
     return target.objekts.some(isObjektOwned)
@@ -31,18 +32,31 @@ export function addHint(a: {
       : m.list_add_every_copy({ profile });
   }
   if (picking) {
-    return target.combined === true && target.copiesPartial === true
-      ? m.list_add_copies_partial()
-      : m.list_add_copies_hint();
+    const refused = copies?.refused ?? 0;
+    const pick =
+      refused > 0 && refused === copies?.total
+        ? null
+        : target.combined === true && target.copiesPartial === true
+          ? m.list_add_copies_partial()
+          : m.list_add_copies_hint();
+    const reason =
+      refused > 0 ? m.actions_add_to_list_untransferable({ count: formatCount(refused) }) : null;
+    return [reason, pick].filter((part) => part !== null).join(" · ") || null;
   }
   return source?.from.type === "collections" ? m.list_add_every_copy({ profile }) : null;
 }
 
 export function addedToast(
-  result: { entries: readonly { collectionId: string }[]; skipped: number; unowned: number },
+  result: {
+    entries: readonly { collectionId: string }[];
+    skipped: number;
+    unowned: number;
+    untransferable?: number;
+  },
   o: { dropped: number; owner: string | null; profileName: (address: string) => string },
 ) {
   const { entries, skipped } = result;
+  const untransferable = result.untransferable ?? 0;
   const unowned = result.unowned + o.dropped;
   const reasons = [
     unowned > 0 && o.owner !== null
@@ -50,6 +64,9 @@ export function addedToast(
           count: formatCount(unowned),
           profile: o.profileName(o.owner),
         })
+      : null,
+    untransferable > 0
+      ? m.actions_add_to_list_untransferable({ count: formatCount(untransferable) })
       : null,
     skipped > 0 ? m.actions_add_to_list_skipped({ count: formatCount(skipped) }) : null,
   ].filter((reason) => reason !== null);

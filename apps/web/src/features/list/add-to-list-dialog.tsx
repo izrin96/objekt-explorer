@@ -31,7 +31,9 @@ import {
   currencyChanges,
   isBoundHere,
   isListDisabled,
+  isUntransferableCopy,
   pickableCopies,
+  pickedCopyCount,
   pickerLists,
   previewRows,
   toggleUnpicked,
@@ -177,9 +179,9 @@ function AddToListForm({
   const profileName = (profileAddress: string) => profileLabel(profiles, profileAddress);
 
   const pickable = pickableCopies(target, sourceList);
-  const picking = here && pickable.length > 1;
+  const picking = here && (pickable.length > 1 || pickable.some(isUntransferableCopy));
   const rows = previewRows(target.objekts, picking ? pickable : []);
-  const pickedCount = pickable.filter((copy) => !unpicked.has(copy.tokenId)).length;
+  const pickedCount = pickedCopyCount(pickable, unpicked);
   const source = selected ? toSource(selected, target, { address, sourceList, unpicked }) : null;
 
   const hint = addHint({
@@ -188,6 +190,7 @@ function AddToListForm({
     here,
     picking,
     source,
+    copies: { total: pickable.length, refused: pickable.filter(isUntransferableCopy).length },
   });
 
   const pickList = (next: string | null) => {
@@ -200,14 +203,17 @@ function AddToListForm({
 
   const submit = () => {
     if (!selected || !source) return;
-    const { from, dropped } = source;
+    const { from, dropped, untransferable } = source;
 
     addToList.mutate(
       addToListInput({ slug: selected.slug, skipDups, from, isSale, ...priceValue }),
       {
         onSuccess: (result) => {
           toastManager.add(
-            addedToast(result, { dropped, owner: selected.profileAddress, profileName }),
+            addedToast(
+              { ...result, untransferable: (result.untransferable ?? 0) + untransferable },
+              { dropped, owner: selected.profileAddress, profileName },
+            ),
           );
           onDone();
         },

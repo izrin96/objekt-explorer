@@ -10,6 +10,7 @@ type SelectionState = {
   selectRange: (order: readonly string[], id: string) => void;
   selectAll: (ids: string[]) => void;
   enter: () => void;
+  drop: (ids: readonly string[]) => void;
   clear: () => void;
 };
 
@@ -41,6 +42,12 @@ export const useSelection = create<SelectionState>((set) => ({
     }),
   selectAll: (ids) => set({ ids: new Set(ids), anchor: null }),
   enter: () => set({ mode: true }),
+  drop: (ids) =>
+    set((state) => {
+      const gone = new Set(ids);
+      const anchor = state.anchor !== null && gone.has(state.anchor) ? null : state.anchor;
+      return { ids: new Set([...state.ids].filter((id) => !gone.has(id))), anchor };
+    }),
   clear: () => set({ ids: new Set(), mode: false, anchor: null }),
 }));
 

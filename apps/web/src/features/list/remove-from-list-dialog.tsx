@@ -21,6 +21,9 @@ export function RemoveFromListDialog({
   slug,
   finalFocus,
   onRemoved,
+  title,
+  description,
+  keepSelection = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -28,19 +31,23 @@ export function RemoveFromListDialog({
   slug: string;
   finalFocus?: () => HTMLElement | null;
   onRemoved?: () => void;
+  title?: string;
+  description?: string;
+  keepSelection?: boolean;
 }) {
   const remove = useRemoveObjektsFromList();
   const clearSelection = useSelection((s) => s.clear);
+  const dropFromSelection = useSelection((s) => s.drop);
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogPopup className="max-w-sm" finalFocus={finalFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle className="font-display">
-            {m.list_manage_objekt_remove_title()}
+            {title ?? m.list_manage_objekt_remove_title()}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            {m.list_manage_objekt_remove_description()}
+            {description ?? m.list_manage_objekt_remove_description()}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -56,7 +63,8 @@ export function RemoveFromListDialog({
                 {
                   onSuccess: () => {
                     onRemoved?.();
-                    clearSelection();
+                    if (keepSelection) dropFromSelection(objekts.map((objekt) => objekt.id));
+                    else clearSelection();
                     onOpenChange(false);
                   },
                 },

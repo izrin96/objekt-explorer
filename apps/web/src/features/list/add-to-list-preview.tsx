@@ -4,7 +4,7 @@ import { ObjektCard } from "@/features/objekt/objekt-card";
 import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
 
-import type { previewRows } from "./add-to-list-source";
+import { isUntransferableCopy, type previewRows } from "./add-to-list-source";
 
 const PREVIEW_ROWS = 12;
 
@@ -48,18 +48,28 @@ export function PreviewSection({
                 <span className="truncate font-mono text-xs">{objekt.collectionId}</span>
                 {copies.length > 0 && (
                   <div className="flex flex-wrap gap-1">
-                    {copies.map((copy) => (
-                      <Toggle
-                        key={copy.tokenId}
-                        size="sm"
-                        variant="outline"
-                        pressed={!unpicked.has(copy.tokenId)}
-                        onPressedChange={() => onToggle(copy.tokenId)}
-                        className="not-data-pressed:text-muted-foreground font-mono text-xs not-data-pressed:line-through"
-                      >
-                        #{copy.serial}
-                      </Toggle>
-                    ))}
+                    {copies.map((copy) => {
+                      const refused = isUntransferableCopy(copy);
+                      return (
+                        <Toggle
+                          key={copy.tokenId}
+                          size="sm"
+                          variant="outline"
+                          pressed={!refused && !unpicked.has(copy.tokenId)}
+                          disabled={refused}
+                          aria-label={
+                            refused
+                              ? `#${copy.serial}, ${m.offer_flag_not_transferable()}`
+                              : undefined
+                          }
+                          title={refused ? m.offer_flag_not_transferable() : undefined}
+                          onPressedChange={() => onToggle(copy.tokenId)}
+                          className="not-data-pressed:text-muted-foreground font-mono text-xs not-data-pressed:line-through"
+                        >
+                          #{copy.serial}
+                        </Toggle>
+                      );
+                    })}
                   </div>
                 )}
               </div>

@@ -13,6 +13,7 @@ import {
   toFilterSearch,
 } from "@/features/filters/picker-filters";
 import { CardGridSkeleton } from "@/features/objekt/card-grid";
+import { isObjektOwned } from "@/features/objekt/objekt-utils";
 import { collectionOptions } from "@/features/objekt/queries";
 import { VirtualCardGrid } from "@/features/objekt/virtual-card-grid";
 import { m } from "@/paraglide/messages";
@@ -38,6 +39,7 @@ export function OwnedGrid({ address, filters, ticked, onToggle }: GridProps & { 
           objekt={objekt}
           ticked={ticked.has(objekt.id)}
           onToggle={() => onToggle(objekt.id, objekt)}
+          untransferable={isObjektOwned(objekt) && objekt.transferable === false}
         />
       )}
     />

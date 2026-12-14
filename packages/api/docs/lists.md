@@ -8,6 +8,8 @@ Part of `packages/api/AGENTS.md`, which points here.
 
 `bumpPerson` takes `lockTradeLists` alone; every pair writer takes `lockPosts` then `writePosts` (`docs/trade.md`, Trade posts). Any other order deadlocks against them.
 
+A bound have or sale list takes only copies whose `objekt.transferable` is true: every add and copy path runs its held copies through `keepTransferable` (`lib/list-transferable.ts`), and `addToList` counts the rest as `untransferable`, apart from `skipped` (duplicates) and `unowned`. An untransferable entry already there is marked on the list and removed only by its owner; nothing removes it automatically.
+
 `planCopy` checks that the caller owns the target profile before reading its holdings, so `list.copyPreview` cannot read another user's holdings.
 
 A trade ratio is display only: nothing that matches, counts, ranks or alerts reads it. A rule's `ratio` sits beside its definition, never in `ListRuleDef`, so expansion and the worker cannot read it.

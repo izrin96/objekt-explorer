@@ -8,6 +8,8 @@ import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import type * as z from "zod";
 
 import { TOKEN_CHUNK_SIZE } from "../../constants";
+import { collectionAddCounts, tokenAddCounts } from "../../lib/list-add-counts";
+import { keepTransferable } from "../../lib/list-transferable";
 import { refuse } from "../../lib/refuse";
 import {
   type AddSource,
@@ -30,7 +32,12 @@ export function assertTakesPrices(list: Pick<List, "listType">) {
 export function ownedCopiesOf(owner: string, slugs: string[]) {
   return chunkMap(slugs, TOKEN_CHUNK_SIZE, (batch) =>
     indexer
-      .select({ id: objekts.id, slug: collections.slug, serial: objekts.serial })
+      .select({
+        id: objekts.id,
+        slug: collections.slug,
+        serial: objekts.serial,
+        transferable: objekts.transferable,
+      })
       .from(objekts)
       .innerJoin(collections, eq(collections.id, objekts.collectionId))
       .where(and(inArray(collections.slug, batch), eq(objekts.owner, owner))),
@@ -42,26 +49,22 @@ export async function addEntries(
   from: AddSource,
   skipDups: boolean,
   pricing?: EntryPricing,
-): Promise<{ rows: ListEntry[]; skipped: number; unowned: number }> {
+): Promise<{ rows: ListEntry[]; skipped: number; unowned: number; untransferable: number }> {
   const owner = list.isProfileBind ? list.profileAddress?.toLowerCase() : undefined;
 
   if (owner) {
     if (from.type === "collections") {
       const slugs = Array.from(new Set(from.slugs));
       const copies = await ownedCopiesOf(owner, slugs);
+      const { kept } = keepTransferable(copies);
       const order = new Map(slugs.map((slug, i) => [slug, i]));
       const rows = await insertTokens(
         list.id,
-        copies.toSorted((a, b) => order.get(a.slug)! - order.get(b.slug)! || a.serial - b.serial),
+        kept.toSorted((a, b) => order.get(a.slug)! - order.get(b.slug)! || a.serial - b.serial),
         pricing,
       );
       const added = new Set(rows.map((row) => row.collectionSlug));
-      const held = new Set(copies.map((copy) => copy.slug));
-      return {
-        rows,
-        skipped: slugs.filter((slug) => held.has(slug) && !added.has(slug)).length,
-        unowned: slugs.filter((slug) => !held.has(slug)).length,
-      };
+      return { rows, ...collectionAddCounts({ slugs, copies, addedSlugs: added }) };
     }
 
     const tokenIds =
@@ -71,19 +74,23 @@ export async function addEntries(
 
     const found = await chunkMap(unique, TOKEN_CHUNK_SIZE, (batch) =>
       indexer
-        .select({ id: objekts.id, owner: objekts.owner, slug: collections.slug })
+        .select({
+          id: objekts.id,
+          owner: objekts.owner,
+          slug: collections.slug,
+          transferable: objekts.transferable,
+        })
         .from(objekts)
         .innerJoin(collections, eq(collections.id, objekts.collectionId))
         .where(inArray(objekts.id, batch)),
     );
     const owned = new Map(found.filter((o) => o.owner === owner).map((o) => [o.id, o]));
-    const rows = await insertTokens(
-      list.id,
-      unique.flatMap((id) => owned.get(id) ?? []),
-      pricing,
-    );
-    const heldCount = tokenIds.filter((id) => owned.has(id)).length;
-    return { rows, skipped: heldCount - rows.length, unowned: requested - heldCount };
+    const { kept } = keepTransferable(unique.flatMap((id) => owned.get(id) ?? []));
+    const rows = await insertTokens(list.id, kept, pricing);
+    return {
+      rows,
+      ...tokenAddCounts({ requested, tokenIds, held: owned, inserted: rows.length }),
+    };
   }
 
   if (from.type !== "collections") {
@@ -120,7 +127,7 @@ export async function addEntries(
           ),
         );
   if (rows.length > 0) await touchList([list.id]);
-  return { rows, skipped: from.slugs.length - rows.length, unowned: 0 };
+  return { rows, skipped: from.slugs.length - rows.length, unowned: 0, untransferable: 0 };
 }
 
 async function knownSlugs(slugs: string[]) {

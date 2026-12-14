@@ -67,7 +67,7 @@ async function buildProfileListEntries(
       const data = objektMap.get(entry.objektId!);
       if (!data) return null;
       const objekt = config?.hideSerial
-        ? overrideCollection(data.collection)
+        ? { ...overrideCollection(data.collection), transferable: data.objekt.transferable }
         : mapOwnedObjekt(data.objekt, data.collection);
       return Object.assign({}, objekt, entryFields(entry));
     })
@@ -138,7 +138,7 @@ export async function fetchPartialOwnedListCollections(slug: string, userId: str
         })
         .from(objekts)
         .innerJoin(collections, eq(collections.id, objekts.collectionId))
-        .where(inArray(objekts.id, batch)),
+        .where(and(inArray(objekts.id, batch), eq(objekts.transferable, true))),
     );
 
     const objektToCollection = new Map(objektsData.map((o) => [o.id, o.collection]));

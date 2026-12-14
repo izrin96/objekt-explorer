@@ -95,6 +95,18 @@ describe("addHint", () => {
     check(addHint({ ...base, target: owned, picking: true })).toBe(m.list_add_copies_hint());
   });
 
+  test("picking with a refused copy leads with the reason and keeps the hint", () => {
+    check(
+      addHint({ ...base, target: owned, picking: true, copies: { total: 3, refused: 1 } }),
+    ).toBe(`${m.actions_add_to_list_untransferable({ count: "1" })} · ${m.list_add_copies_hint()}`);
+  });
+
+  test("picking with every copy refused gives the reason and no untick hint", () => {
+    check(
+      addHint({ ...base, target: owned, picking: true, copies: { total: 1, refused: 1 } }),
+    ).toBe(m.actions_add_to_list_untransferable({ count: "1" }));
+  });
+
   test("here and not picking: a collections source adds every copy", () => {
     check(addHint({ ...base, source: collections })).toBe(m.list_add_every_copy({ profile }));
   });
@@ -165,6 +177,18 @@ describe("addedToast", () => {
   test("both reasons join with a middle dot, unowned first", () => {
     const toast = addedToast({ ...none, skipped: 4, unowned: 2 }, base);
     check(toast.description).toBe(`${unownedText("2")} · ${skippedText("4")}`);
+  });
+
+  test("untransferable follows unowned and precedes skipped", () => {
+    const toast = addedToast({ ...none, skipped: 4, unowned: 2, untransferable: 1 }, base);
+    check(toast.description).toBe(
+      `${unownedText("2")} · ${m.actions_add_to_list_untransferable({ count: "1" })} · ${skippedText("4")}`,
+    );
+  });
+
+  test("untransferable at 0 or absent gives no reason", () => {
+    expect(addedToast({ ...none, untransferable: 0 }, base).description).toBeUndefined();
+    expect(addedToast(none, base).description).toBeUndefined();
   });
 
   test("neither reason leaves the description undefined", () => {

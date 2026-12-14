@@ -40,6 +40,7 @@ type ObjektCardProps<T extends ValidObjekt> = {
   cornerBadge?: ReactNode;
   hideLabel?: boolean;
   unobtainable?: boolean;
+  untransferable?: boolean;
   faded?: boolean;
   hideSerial?: boolean;
   image?: "thumbnail" | "front";
@@ -75,6 +76,7 @@ export function ObjektCard<T extends ValidObjekt>({
   cornerBadge,
   hideLabel,
   unobtainable = false,
+  untransferable = false,
   faded = false,
   hideSerial = false,
   image = "thumbnail",
@@ -95,7 +97,8 @@ export function ObjektCard<T extends ValidObjekt>({
   const shortNo = getCollectionShortNo(objekt);
   const serialHidden = hideSerial || (qty !== undefined && qty > 1);
   const serial = !serialHidden && isObjektOwned(objekt) ? objekt.serial : undefined;
-  const caption = !labelHidden || unobtainable || price !== undefined || badge != null;
+  const caption =
+    !labelHidden || unobtainable || untransferable || price !== undefined || badge != null;
 
   const { handlers, consumeClick } = useLongPress({
     disabled: onToggleSelect === undefined || !longPressSelect,
@@ -237,6 +240,12 @@ export function ObjektCard<T extends ValidObjekt>({
           {unobtainable && (
             <Badge variant="error" size="sm" className="self-center">
               {m.objekt_unobtainable()}
+            </Badge>
+          )}
+
+          {untransferable && (
+            <Badge variant="error" size="sm" className="self-center">
+              {m.offer_flag_not_transferable()}
             </Badge>
           )}
 

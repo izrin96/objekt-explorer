@@ -1,5 +1,6 @@
 import type { CopyMode } from "../schemas/list-copy";
 import type { ListRuleDef } from "../schemas/list-rule";
+import { keepTransferable } from "./list-transferable";
 
 export type CopySourceEntry = {
   collectionSlug: string | null;
@@ -20,6 +21,22 @@ export type CopyRow = {
 };
 
 export type OwnedCopy = { id: string; serial: number };
+
+export function heldTokens(found: readonly { id: string; transferable: boolean }[]): Set<string> {
+  return new Set(keepTransferable(found).kept.map((row) => row.id));
+}
+
+export function heldCopiesBySlug(
+  copies: readonly (OwnedCopy & { slug: string; transferable: boolean })[],
+): Map<string, OwnedCopy[]> {
+  const bySlug = new Map<string, OwnedCopy[]>();
+  for (const copy of keepTransferable(copies).kept) {
+    const held = bySlug.get(copy.slug);
+    if (held) held.push(copy);
+    else bySlug.set(copy.slug, [copy]);
+  }
+  return bySlug;
+}
 
 export function buildCopyRows(
   mode: CopyMode,

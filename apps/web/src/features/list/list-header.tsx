@@ -53,6 +53,8 @@ import { useCopyListLink } from "./use-copy-list-link";
 import { useListOwned } from "./use-list-owned";
 import { useListTarget } from "./use-list-target";
 
+export const LIST_TITLE_ID = "list-title";
+
 export function ListHeader() {
   const list = useListTarget();
   const isOwner = useListOwned();
@@ -87,7 +89,11 @@ export function ListHeader() {
       <div className="grid gap-4 md:grid-cols-[minmax(16rem,1fr)_auto]">
         <div className="flex min-w-0 flex-col justify-center gap-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-display text-xl font-semibold tracking-tight text-balance">
+            <h1
+              id={LIST_TITLE_ID}
+              tabIndex={-1}
+              className="font-display text-xl font-semibold tracking-tight text-balance outline-none"
+            >
               {list.name}
             </h1>
             {list.isProfileBind ? <ListBoundBadge /> : null}

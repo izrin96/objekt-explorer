@@ -20,9 +20,11 @@ import { EditListDialog } from "@/features/list/edit-list-dialog";
 import { LIST_TYPE_LABEL, LIST_TYPE_TONE } from "@/features/list/list-type-labels";
 import { listEntriesOptions, listFindOptions } from "@/features/list/queries";
 import { type RatioSide } from "@/features/list/ratio-text";
+import { RemoveUntransferable } from "@/features/list/remove-untransferable";
 import { listRulesOptions } from "@/features/list/rules/queries";
 import { RuleForm, SHEET_PARTS } from "@/features/list/rules/rule-dialog";
 import { TagBadges } from "@/features/list/tag-label";
+import { untransferableOf } from "@/features/list/untransferable";
 import { useShelfLists } from "@/features/user/hooks";
 import { formatCount } from "@/lib/number";
 import { joinSentences } from "@/lib/text";
@@ -549,6 +551,7 @@ function PickedSide({
   const { data: unshown } = useQuery(unshownEntriesOptions(slug, role !== "want"));
   const unshownIds = new Set(unshown?.entryIds ?? []);
   const unshownCount = entries.data?.filter((entry) => unshownIds.has(entry.entryId)).length ?? 0;
+  const untransferable = role === "want" ? [] : untransferableOf(entries.data ?? []);
   const shown = entries.data?.slice(0, SHOWN) ?? [];
   const rest = total - shown.length;
   const [editOpen, setEditOpen] = useState(false);
@@ -737,6 +740,11 @@ function PickedSide({
                   })}
           </p>
         ) : null}
+        <RemoveUntransferable
+          objekts={untransferable}
+          slug={slug}
+          finalFocus={() => addTile.current}
+        />
         {offerRule ? <OfferRuleItem {...offerRule} holds={holds} /> : null}
         {postOnly ? null : (
           <EditListDialog
