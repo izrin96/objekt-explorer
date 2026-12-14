@@ -1,13 +1,10 @@
 # Enter and exit animations
 
-Recipes for staged entrances and the exits that follow them. For interactive state feedback see [animations.md](animations.md), and for icon swaps see [icon-transitions.md](icon-transitions.md).
+Recipes for staged entrances and the exits that follow them. For interactive state feedback see [transitions.md](transitions.md), and for icon swaps see [icon-transitions.md](icon-transitions.md).
 
 ## Enter animations
 
-1. **Split** into semantic groups such as title, description and actions.
-2. **Stagger** the groups `100ms` apart.
-3. **Split a short display headline** into words, staggered `80ms` apart, where it should read word by word.
-4. **Combine** `opacity`, `blur` and `translateY` for each group's enter.
+Split a short display headline into words, staggered `80ms` apart, where it should read word by word.
 
 ### Motion
 
@@ -38,6 +35,8 @@ function PageHeader() {
   );
 }
 ```
+
+Where the installed Motion version marks `staggerChildren` as deprecated, use `delayChildren: stagger(0.1)` instead.
 
 ### CSS
 
@@ -77,8 +76,7 @@ A popover, dialog or element toggled from `display: none` has no previous style 
 ```css
 [popover] {
   opacity: 0;
-  translate: 0 12px;
-  transition-property: opacity, translate, display, overlay;
+  transition-property: opacity, display, overlay;
   transition-duration: 150ms;
   transition-timing-function: ease-out;
   transition-behavior: allow-discrete;
@@ -86,19 +84,67 @@ A popover, dialog or element toggled from `display: none` has no previous style 
 
 [popover]:popover-open {
   opacity: 1;
-  translate: 0 0;
-  transition-duration: 300ms;
+  transition-duration: 250ms;
 }
 
 @starting-style {
   [popover]:popover-open {
     opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [popover] {
     translate: 0 12px;
+    transition-property: opacity, translate, display, overlay;
+  }
+
+  [popover]:popover-open {
+    translate: 0 0;
+  }
+
+  @starting-style {
+    [popover]:popover-open {
+      translate: 0 12px;
+    }
   }
 }
 ```
 
-`@starting-style` and discrete `display` transitions are Baseline 2024. `overlay` is Chromium only, and browsers without support show and hide instantly.
+`@starting-style` and discrete `display` transitions are Baseline 2024. Browsers without `overlay` support show and hide instantly.
+
+## Origin from the trigger
+
+The popup scales from the side its trigger sits on. Positioning libraries publish that side as a variable, so the origin follows when the popup flips:
+
+```css
+/* Base UI */
+.popup {
+  transform-origin: var(--transform-origin);
+}
+
+/* Radix */
+.popover-content {
+  transform-origin: var(--radix-popover-content-transform-origin);
+}
+```
+
+Radix names the variable after the component, as in `--radix-dropdown-menu-content-transform-origin` and `--radix-tooltip-content-transform-origin`. Without a library, set it by hand, such as `transform-origin: top left` for a menu that opens below the left edge of its button.
+
+## Menus opened all day
+
+With Base UI, style the ending state and leave the starting state alone:
+
+```css
+.popup {
+  transition: opacity 150ms ease-out, scale 150ms ease-out;
+}
+
+.popup[data-ending-style] {
+  opacity: 0;
+  scale: 0.99;
+}
+```
 
 ## Exit animations
 
@@ -118,8 +164,6 @@ A popover, dialog or element toggled from `display: none` has no previous style 
 ```
 
 ### Full exit
-
-Slide fully out only where the destination carries meaning, such as a card returning to a list or a drawer closing:
 
 ```tsx
 <motion.div
