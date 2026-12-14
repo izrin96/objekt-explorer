@@ -10,8 +10,15 @@ import type * as z from "zod";
 import { TOKEN_CHUNK_SIZE } from "../../constants";
 import { type RankedHolder, type Ranking, rankHolders } from "../../lib/holder-ranking";
 import type { HolderRow, HoldersOutput, holdersInputSchema } from "../../schemas/collections";
+import { getCache } from "../redis";
 
-async function loadRanking(slug: string): Promise<Ranking> {
+const RANKING_TTL_SECONDS = 60;
+
+function loadRanking(slug: string): Promise<Ranking> {
+  return getCache(`holders:ranking:1:${slug}`, RANKING_TTL_SECONDS, () => computeRanking(slug));
+}
+
+async function computeRanking(slug: string): Promise<Ranking> {
   const rows = await indexer
     .select({
       owner: objekts.owner,
