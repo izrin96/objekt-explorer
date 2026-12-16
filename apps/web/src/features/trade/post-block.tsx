@@ -117,6 +117,8 @@ export function PostBlock({
       <PostTitle name={post.name} number={post.number} />
     </>
   );
+  const offerRule = offerRuleOf(post.openToOffers, feedWantHolds(post.sides));
+  const wantInStrip = strips.some((side) => side.role === "want");
   const labelOf = (side: PostSideData) =>
     namedByLabel(side.list.name, post.number) ? title : undefined;
   const viewable = shown.sides.filter(
@@ -307,6 +309,7 @@ export function PostBlock({
               onShowAll={() => showAll(side.list.id, false)}
               owner={own}
               label={labelOf(side)}
+              note={side.role === "want" ? <OfferRuleNote rule={offerRule} inStrip /> : undefined}
             />
           ))}
         />
@@ -319,7 +322,7 @@ export function PostBlock({
             onShowAll={() => showAll(side.list.id, false)}
           />
         ))}
-        <OfferRuleNote rule={offerRuleOf(post.openToOffers, feedWantHolds(post.sides))} />
+        {wantInStrip ? null : <OfferRuleNote rule={offerRule} />}
         <SideNotes sides={shown.sides} />
       </div>
       {anchor ? (

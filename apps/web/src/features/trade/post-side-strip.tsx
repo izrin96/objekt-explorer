@@ -37,8 +37,10 @@ export function SideStrip({
   onShowAll,
   owner = false,
   label,
+  note,
 }: SideProps & {
   lead?: ReactNode;
+  note?: ReactNode;
   count: number;
   matchedListIds?: readonly number[];
   ruleMatches?: PersonPostData["ruleMatches"];
@@ -130,6 +132,7 @@ export function SideStrip({
       }
       collections={collections}
       onOpen={onOpen}
+      note={note}
       more={(count) => (
         <button
           type="button"

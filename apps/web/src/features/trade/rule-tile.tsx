@@ -48,7 +48,8 @@ function RuleTile({
   onOpen: (objekt: ValidObjekt) => void;
   owner: boolean;
 }) {
-  const ringed = (tile.matched ?? 0) > 0;
+  const matched = tile.matched ?? 0;
+  const ringed = matched > 0;
   const face = (
     <>
       <span className="flex items-center gap-1">
@@ -60,11 +61,9 @@ function RuleTile({
         ) : null}
       </span>
       <span className="w-full text-xs text-pretty">{ruleText(tile.rule)}</span>
-      {tile.matched !== null ? (
-        <span
-          className={cn("text-xs", ringed ? "text-success-foreground" : "text-muted-foreground")}
-        >
-          {m.trade_list_count_you_have({ count: formatCount(tile.matched) })}
+      {ringed ? (
+        <span className="text-success-foreground text-xs">
+          {m.trade_list_count_you_have({ count: formatCount(matched) })}
         </span>
       ) : null}
     </>

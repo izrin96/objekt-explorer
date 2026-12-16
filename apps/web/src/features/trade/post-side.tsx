@@ -6,6 +6,7 @@ import { getListLinkOption } from "@/features/list/list-link";
 import { LIST_TYPE_LABEL, LIST_TYPE_TONE } from "@/features/list/list-type-labels";
 import { RatioChip } from "@/features/list/ratio-chip";
 import { type RatioSide, ratioName } from "@/features/list/ratio-text";
+import { collectionName } from "@/features/objekt/collection-name";
 import { ObjektCard, QTY_BADGE, RATIO_ON_CARD } from "@/features/objekt/objekt-card";
 import { useElementSize } from "@/hooks/use-element-size";
 import { nearRingText } from "@/lib/near-text";
@@ -19,6 +20,7 @@ import type { NearOpen, OpenObjekt } from "./near";
 import { type OfferRule, offerRuleText } from "./offer-rule";
 import type { PostSideData } from "./post-types";
 import { fitCount, hiddenCopies } from "./strip-fit";
+import { stripTileTitle } from "./strip-tile-title";
 import { NEAR_RING, RING, SlugTile } from "./thumb-grid";
 
 const FIT = { thumb: 40, gap: 6, fallback: 4, lines: 1 };
@@ -47,6 +49,7 @@ export function PostStrip({
   othersLink,
   rules,
   ratio,
+  note,
 }: {
   lead?: ReactNode;
   label: ReactNode;
@@ -60,6 +63,7 @@ export function PostStrip({
   othersLink?: ReactNode;
   rules?: ReactNode;
   ratio?: { side: RatioSide; owner: boolean };
+  note?: ReactNode;
 }) {
   const [ref, { width }] = useElementSize<HTMLUListElement>();
   const [linkRef, { width: linkWidth }] = useElementSize<HTMLLIElement>();
@@ -102,6 +106,7 @@ export function PostStrip({
           </li>
         ) : null}
       </ul>
+      {note}
     </section>
   );
 }
@@ -141,7 +146,10 @@ const StripTile = memo(function StripTile({
   return (
     <li
       className="@container relative w-10 shrink-0"
-      title={ratio !== undefined && ratioSide ? ratioName(ratio, ratioSide, { owner }) : undefined}
+      title={stripTileTitle(
+        collection && collectionName(collection.slug, collection),
+        ratio !== undefined && ratioSide ? ratioName(ratio, ratioSide, { owner }) : undefined,
+      )}
     >
       {collection ? (
         <ObjektCard
@@ -214,13 +222,17 @@ export function SideNotes({ sides }: { sides: readonly PostSideData[] }) {
   );
 }
 
-export function OfferRuleNote({ rule }: { rule: OfferRule }) {
+export function OfferRuleNote({ rule, inStrip = false }: { rule: OfferRule; inStrip?: boolean }) {
   return (
     <p className="text-muted-foreground text-xs text-pretty">
-      <span className={cn("uppercase", TONE_INK[LIST_TYPE_TONE.want])}>
-        {LIST_TYPE_LABEL.want()}
-      </span>
-      <span aria-hidden> · </span>
+      {inStrip ? null : (
+        <>
+          <span className={cn("uppercase", TONE_INK[LIST_TYPE_TONE.want])}>
+            {LIST_TYPE_LABEL.want()}
+          </span>
+          <span aria-hidden> · </span>
+        </>
+      )}
       <span className={rule === "open" ? "text-foreground" : undefined}>{offerRuleText(rule)}</span>
     </p>
   );
