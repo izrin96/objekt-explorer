@@ -5,6 +5,7 @@ import {
   notification,
   notificationPref,
   report,
+  tradePost,
   user,
   userAddress,
 } from "@repo/db/schema";
@@ -84,6 +85,9 @@ export async function anonymizeUser(userId: string, { self }: { self: boolean })
       })),
     );
     await lockTradeLists(tx, userId);
+    // posts first: a post on two of the lists, with offers updated above (cancelled), fails
+    // offer_post_id's check when one lists delete cascades to the offers along two paths
+    await tx.delete(tradePost).where(eq(tradePost.userId, userId));
     await tx.delete(lists).where(eq(lists.userId, userId));
     await tx.delete(notification).where(eq(notification.userId, userId));
     await tx.delete(notificationPref).where(eq(notificationPref.userId, userId));
