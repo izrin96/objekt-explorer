@@ -22,7 +22,6 @@ import { m } from "@/paraglide/messages";
 import { useCopyTradeLink, useHideWithUndo } from "./actions";
 import type { Surface } from "./browse-search";
 import { CopyLinkItem, ReasonItem } from "./copy-link-item";
-import { isEmptySide } from "./empty-side";
 import { MatchChip, MatchCounts } from "./match-summary";
 import type { OpenObjekt } from "./near";
 import { anchorOf, offerHandleOf } from "./person-page";
@@ -91,15 +90,10 @@ export const PersonRow = memo(function PersonRow({
     .map(postTime)
     .reduce((a, b) => (Date.parse(b.time) > Date.parse(a.time) ? b : a));
   const when = relativeTime(new Date(newest.time).getTime(), now);
-  const keptLists = new Set(
-    posts.flatMap((post) =>
-      post.sides.filter((side) => !isEmptySide(side)).map((side) => side.list.id),
-    ),
-  ).size;
-  const lists =
-    keptLists === 1
-      ? m.trade_person_lists_one()
-      : m.trade_person_lists({ count: formatCount(keptLists) });
+  const postCount =
+    posts.length === 1
+      ? m.trade_person_posts_one()
+      : m.trade_person_posts({ count: formatCount(posts.length) });
 
   const offerMatches = focused
     ? !own &&
@@ -172,7 +166,7 @@ export const PersonRow = memo(function PersonRow({
           note={band ? <MatchCounts band={band} /> : undefined}
           meta={
             <>
-              <span className="whitespace-nowrap">{lists}</span> ·{" "}
+              <span className="whitespace-nowrap">{postCount}</span> ·{" "}
               <time dateTime={newest.time} suppressHydrationWarning className="whitespace-nowrap">
                 {newest.changed
                   ? m.trade_updated_at({ time: when })
