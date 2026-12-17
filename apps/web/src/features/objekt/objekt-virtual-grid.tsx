@@ -14,6 +14,11 @@ import { type VirtualItem, buildVirtualData } from "./build-virtual-data";
 import { ObjektGrid } from "./objekt-grid";
 import { SelectionOrderContext } from "./selection-order";
 
+// virtua's default is 200 px: a fast flick (5,000 px/s) reached ~half the cards before their image
+// loaded. 400 px left none blank, at about +12% DOM nodes and a few points more frames missing the
+// page's update under 4x CPU throttle; 300 px still left cards blank on desktop.
+const GRID_BUFFER_PX = 400;
+
 export type CardRing = { className: string; description: string };
 
 type RenderItem<T extends GridObjekt> = (props: {
@@ -95,7 +100,13 @@ export function ObjektVirtualGrid<T extends GridObjekt>({
     <SelectionOrderContext value={order}>
       {/* `key`: every row's height changes with the column count, and virtua
           keeps the measurements it already took */}
-      <WindowVirtualizer key={columns} ref={virtualizerRef} cache={virtualizerCache} data={data}>
+      <WindowVirtualizer
+        key={columns}
+        ref={virtualizerRef}
+        cache={virtualizerCache}
+        data={data}
+        bufferSize={GRID_BUFFER_PX}
+      >
         {(item) =>
           item.type === "label" ? (
             <div className="font-display pt-3 pb-3 text-base font-semibold">{item.title}</div>
