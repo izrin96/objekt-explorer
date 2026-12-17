@@ -1,6 +1,11 @@
 import handler from "@tanstack/react-start/server-entry";
 
 import {
+  isCollectionListPath,
+  listCacheControl,
+  listVary,
+} from "./lib/server/collection-list-cache-rules";
+import {
   captureServerError,
   flushErrorTracking,
   initServerErrorTracking,
@@ -52,9 +57,24 @@ function withSecurityHeaders(response: Response): Response {
   });
 }
 
+// Paraglide adds `Vary: Cookie` to every response. The list does not depend on the cookie, and a
+// shared cache that honours that header would hold one copy per cookie. Set here, after the
+// middleware and on the final response, so no way out of the route (a thrown error included) skips it.
+function setListHeaders(response: Response): void {
+  const { headers } = response;
+  headers.set("Cache-Control", listCacheControl(response.status));
+  const vary = listVary(response.status, headers.get("Vary"));
+  if (vary === null) headers.delete("Vary");
+  else headers.set("Vary", vary);
+}
+
 export default {
   async fetch(request: Request) {
-    return withSecurityHeaders(await paraglideMiddleware(request, () => handler.fetch(request)));
+    const response = withSecurityHeaders(
+      await paraglideMiddleware(request, () => handler.fetch(request)),
+    );
+    if (isCollectionListPath(new URL(request.url).pathname)) setListHeaders(response);
+    return response;
   },
   flush: flushErrorTracking,
 };

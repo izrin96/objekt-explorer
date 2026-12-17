@@ -132,14 +132,20 @@ async function initializeServer() {
       } catch (error) {
         end();
         log.error(`Server handler error: ${String(error)}`);
-        return new Response("Internal Server Error", { status: 500 });
+        return new Response("Internal Server Error", {
+          status: 500,
+          headers: { "Cache-Control": "no-store" },
+        });
       }
     },
 
     // Global error handler
     error(error) {
       log.error(`Uncaught server error: ${error instanceof Error ? error.message : String(error)}`);
-      return new Response("Internal Server Error", { status: 500 });
+      return new Response("Internal Server Error", {
+        status: 500,
+        headers: { "Cache-Control": "no-store" },
+      });
     },
   });
 

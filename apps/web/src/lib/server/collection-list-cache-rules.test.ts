@@ -2,10 +2,14 @@ import { describe, expect, test } from "bun:test";
 
 import {
   chooseAnswer,
+  isCollectionListPath,
   isNotModified,
   jsonEncoding,
+  listCacheControl,
   listCacheKey,
+  listVary,
   unfilteredListUrl,
+  withoutCookieVary,
 } from "./collection-list-cache-rules";
 
 const key = (path: string) => listCacheKey(new URL(path, "https://objekt.top"));
@@ -100,23 +104,24 @@ describe("unfilteredListUrl", () => {
 
 describe("isNotModified", () => {
   const modified = Date.UTC(2026, 10, 8, 11, 12, 59);
+  const now = Date.UTC(2026, 10, 8, 11, 13, 0);
 
   test("answers 304 for a date at or after the last change, to the second", () => {
-    expect(isNotModified("Sun, 08 Nov 2026 11:12:59 GMT", modified)).toBe(true);
-    expect(isNotModified("Sun, 08 Nov 2026 11:13:00 GMT", modified)).toBe(true);
-    expect(isNotModified("Sun, 08 Nov 2026 11:12:58 GMT", modified)).toBe(false);
+    expect(isNotModified("Sun, 08 Nov 2026 11:12:59 GMT", modified, now)).toBe(true);
+    expect(isNotModified("Sun, 08 Nov 2026 11:13:00 GMT", modified, now)).toBe(true);
+    expect(isNotModified("Sun, 08 Nov 2026 11:12:58 GMT", modified, now)).toBe(false);
   });
 
-  test("answers 304 for a date in the future", () => {
-    expect(isNotModified("Fri, 01 Jan 2100 00:00:00 GMT", modified)).toBe(true);
+  test("sends the full list for a date in the future", () => {
+    expect(isNotModified("Fri, 01 Jan 2100 00:00:00 GMT", modified, now)).toBe(false);
   });
 
   test("sends the list when the header is absent, empty, invalid or before 1970", () => {
-    expect(isNotModified(null, modified)).toBe(false);
-    expect(isNotModified("", modified)).toBe(false);
-    expect(isNotModified("not a date", modified)).toBe(false);
-    expect(isNotModified("Wed, 31 Dec 1969 23:59:59 GMT", modified)).toBe(false);
-    expect(isNotModified("Thu, 01 Jan 1970 00:00:00 GMT", modified)).toBe(false);
+    expect(isNotModified(null, modified, now)).toBe(false);
+    expect(isNotModified("", modified, now)).toBe(false);
+    expect(isNotModified("not a date", modified, now)).toBe(false);
+    expect(isNotModified("Wed, 31 Dec 1969 23:59:59 GMT", modified, now)).toBe(false);
+    expect(isNotModified("Thu, 01 Jan 1970 00:00:00 GMT", modified, now)).toBe(false);
   });
 });
 
@@ -124,30 +129,36 @@ describe("chooseAnswer", () => {
   const modified = Date.UTC(2026, 10, 8, 11, 12, 59);
   const current = "Sun, 08 Nov 2026 11:13:00 GMT";
   const stale = "Sun, 08 Nov 2026 11:12:00 GMT";
+  const now = Date.UTC(2026, 10, 8, 11, 13, 0);
   const fresh = { lastModifiedMs: modified, ageMs: 5_000 };
   const old = { lastModifiedMs: modified, ageMs: 600_000 };
 
   test("a fresh copy answers a current date with 304", () => {
-    expect(chooseAnswer(current, fresh, true, 60_000)).toBe("not-modified");
+    expect(chooseAnswer(current, fresh, true, 60_000, now)).toBe("not-modified");
   });
 
   test("an old copy of an unchanged list still answers a current date with 304", () => {
-    expect(chooseAnswer(current, old, true, 60_000)).toBe("not-modified");
+    expect(chooseAnswer(current, old, true, 60_000, now)).toBe("not-modified");
   });
 
   test("an old copy is rebuilt for a stale date, a fresh one is served", () => {
-    expect(chooseAnswer(stale, old, true, 60_000)).toBe("rebuild");
-    expect(chooseAnswer(stale, fresh, true, 60_000)).toBe("serve");
+    expect(chooseAnswer(stale, old, true, 60_000, now)).toBe("rebuild");
+    expect(chooseAnswer(stale, fresh, true, 60_000, now)).toBe("serve");
   });
 
   test("a changed list is rebuilt whatever the date", () => {
-    expect(chooseAnswer(current, fresh, false, 60_000)).toBe("rebuild");
-    expect(chooseAnswer(null, fresh, false, 60_000)).toBe("rebuild");
+    expect(chooseAnswer(current, fresh, false, 60_000, now)).toBe("rebuild");
+    expect(chooseAnswer(null, fresh, false, 60_000, now)).toBe("rebuild");
+  });
+
+  test("a date in the future is no header", () => {
+    expect(chooseAnswer("Fri, 01 Jan 2100 00:00:00 GMT", fresh, true, 60_000, now)).toBe("serve");
+    expect(chooseAnswer("Fri, 01 Jan 2100 00:00:00 GMT", old, true, 60_000, now)).toBe("rebuild");
   });
 
   test("with no header a fresh copy is served and an old one rebuilt", () => {
-    expect(chooseAnswer(null, fresh, true, 60_000)).toBe("serve");
-    expect(chooseAnswer(null, old, true, 60_000)).toBe("rebuild");
+    expect(chooseAnswer(null, fresh, true, 60_000, now)).toBe("serve");
+    expect(chooseAnswer(null, old, true, 60_000, now)).toBe("rebuild");
   });
 });
 
@@ -161,5 +172,67 @@ describe("jsonEncoding", () => {
 
   test("sends it as is when compression is off", () => {
     expect(jsonEncoding("br", false)).toBe("identity");
+  });
+});
+
+describe("listCacheControl", () => {
+  test("lets a shared cache store 200 and 304, after confirming each use", () => {
+    expect(listCacheControl(200)).toBe("public, max-age=0, must-revalidate");
+    expect(listCacheControl(304)).toBe("public, max-age=0, must-revalidate");
+  });
+
+  test("keeps every other status out of every cache", () => {
+    for (const status of [400, 404, 500, 503]) expect(listCacheControl(status)).toBe("no-store");
+  });
+});
+
+describe("withoutCookieVary", () => {
+  test("drops Cookie in any letter case and keeps the rest in order", () => {
+    expect(withoutCookieVary("Cookie")).toBeNull();
+    expect(withoutCookieVary("Cookie, Accept-Encoding")).toBe("Accept-Encoding");
+    expect(withoutCookieVary("accept-encoding, cookie")).toBe("accept-encoding");
+    expect(withoutCookieVary("Accept-Encoding")).toBe("Accept-Encoding");
+    expect(withoutCookieVary("COOKIE,Origin , Accept-Encoding")).toBe("Origin, Accept-Encoding");
+    expect(withoutCookieVary(null)).toBeNull();
+  });
+});
+
+describe("listVary", () => {
+  test("names Accept-Encoding once on 200 and 304, whatever the middleware added", () => {
+    expect(listVary(200, "Cookie")).toBe("Accept-Encoding");
+    expect(listVary(304, null)).toBe("Accept-Encoding");
+    expect(listVary(200, "Cookie, Accept-Encoding")).toBe("Accept-Encoding");
+    expect(listVary(200, "accept-encoding, Cookie")).toBe("accept-encoding");
+  });
+
+  test("leaves an error without Cookie, and without a field it did not name", () => {
+    expect(listVary(400, "Cookie")).toBeNull();
+    expect(listVary(500, "Cookie, Accept-Encoding")).toBe("Accept-Encoding");
+  });
+});
+
+describe("isCollectionListPath", () => {
+  test("matches the path, with or without one trailing slash", () => {
+    expect(isCollectionListPath("/api/v1/collections")).toBe(true);
+    expect(isCollectionListPath("/api/v1/collections/")).toBe(true);
+  });
+
+  test("matches nothing else", () => {
+    for (const path of [
+      "/api/v1/collections//",
+      "//api/v1/collections",
+      "/api/v1/collections/rarity",
+      "/api/v1/collections/abc/holders",
+      "/api/v1/Collections",
+      "/API/v1/collections",
+      "/api/v1/%63ollections",
+      "/api/v1/collections%2F",
+      "/ko/api/v1/collections",
+      "/api/v1/collections/ ",
+      "/api/v1",
+      "",
+    ]) {
+      expect(isCollectionListPath(path)).toBe(false);
+    }
   });
 });

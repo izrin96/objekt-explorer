@@ -4,7 +4,7 @@
 
 ### Requirement: Collection list in a shared cache
 
-A 200 or 304 response of `GET /api/v1/collections` SHALL allow a shared cache, such as the CDN in front of the site, to store it, and SHALL require every cache, the browser's included, to confirm it with the site before each use. Its body and headers SHALL depend only on the address and `If-Modified-Since`, never on a cookie, session, account, locale or country. It SHALL NOT set a cookie or vary by `Cookie`. A 304 SHALL carry the same caching instructions as a 200.
+A 200 or 304 response of `GET /api/v1/collections` SHALL allow a shared cache to store it, and SHALL require every cache to confirm it with the site before each use. Its content SHALL depend only on the address, `If-Modified-Since` and `Accept-Encoding`, never on a cookie, session, account, locale or country. It SHALL NOT set a cookie or vary by `Cookie`. A 304 SHALL carry the same caching instructions as a 200.
 
 #### Scenario: Signed-in and signed-out visitors
 
@@ -20,6 +20,11 @@ A 200 or 304 response of `GET /api/v1/collections` SHALL allow a shared cache, s
 
 - **WHEN** a browser holding the list sends `If-Modified-Since` equal to its `Last-Modified`, and nothing changed since
 - **THEN** it gets a 304 with no body and the same caching instructions as the 200
+
+#### Scenario: A date in the future
+
+- **WHEN** a client sends `If-Modified-Since` with a date later than the current time (a small allowance for clock difference aside)
+- **THEN** it gets the full list with a 200, not a 304
 
 #### Scenario: Through the CDN
 
@@ -47,7 +52,7 @@ After a change that marks the collection list as changed (a new collection, Refr
 
 ### Requirement: Collection list errors are not stored
 
-A response of `GET /api/v1/collections` with any status other than 200 and 304 SHALL tell every cache not to store it.
+Every response the site builds for `GET /api/v1/collections`, and for any other method on that address, with a status other than 200 and 304 SHALL tell every cache not to store it. That includes the web server's own error answer. A 502 or 504 made by a proxy in front of the site is not the site's response, and a shared cache does not store it by default.
 
 #### Scenario: Invalid input
 
@@ -58,3 +63,8 @@ A response of `GET /api/v1/collections` with any status other than 200 and 304 S
 
 - **WHEN** the list fails with a 500 while the CDN holds no copy
 - **THEN** the 500 is marked not to be stored, and the next request is answered by the site
+
+#### Scenario: Another method
+
+- **WHEN** a client sends `POST` or `HEAD` to `/api/v1/collections`
+- **THEN** the answer is marked not to be stored

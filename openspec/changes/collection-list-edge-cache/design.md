@@ -50,7 +50,7 @@ The list is fetched only in the browser. `collectionOptions` (`features/objekt/q
 
 ### Verdict on viewer dependence
 
-No viewer dependence was found. The body and headers depend only on the URL and on `If-Modified-Since`. `Vary: Cookie` is inherited from the locale middleware, not chosen for this path. No response on this path sets a cookie.
+No viewer dependence was found. The content depends only on the URL, on `If-Modified-Since` and, for `Content-Encoding` and `Content-Length`, on `Accept-Encoding`. `Vary: Cookie` is inherited from the locale middleware, not chosen for this path. No response on this path sets a cookie.
 
 ## Goals / Non-Goals
 
@@ -113,7 +113,7 @@ It is removed in `apps/web/src/server.ts`, after `paraglideMiddleware`, for this
 
 ### 5. Errors say `no-store`
 
-The route wrapper sets `Cache-Control: no-store` on any status other than 200 and 304. Today a 400 carries no `Cache-Control` (measured). Under the rule's Edge TTL mode ("Use cache-control header if present, bypass cache if not") an error without the header is already bypassed. Cloudflare also caches no status other than 200, 206, 301, 302, 303, 404 and 410 by default (from docs, https://developers.cloudflare.com/cache/how-to/configure-cache-status-code/). `no-store` keeps that true if the rule's mode is ever changed. A 400 or 500 from oRPC passes through the wrapper. The Bun server's own plain 500 and the proxy's 502 and 504 do not, and they carry no `Cache-Control`, so the rule bypasses them.
+The server wrapper (`apps/web/src/server.ts`, after the language middleware, so it sees the final response of a thrown error too) sets `Cache-Control: no-store` on any status other than 200 and 304. The route does not. Today a 400 carries no `Cache-Control` (measured). Under the rule's Edge TTL mode ("Use cache-control header if present, bypass cache if not") an error without the header is already bypassed. Cloudflare also caches no status other than 200, 206, 301, 302, 303, 404 and 410 by default (from docs, https://developers.cloudflare.com/cache/how-to/configure-cache-status-code/). `no-store` keeps that true if the rule's mode is ever changed. A 400 or 500 from oRPC passes through the wrapper. The Bun server's own two plain 500s (`apps/web/server.ts`) say `no-store` themselves. The proxy's 502 and 504 are not the app's responses and carry no `Cache-Control`, so the rule bypasses them and Cloudflare does not cache them by default.
 
 ### 6. Headers per response class
 
@@ -123,10 +123,14 @@ The route wrapper sets `Cache-Control: no-store` on any status other than 200 an
 | 200 artist subset | same | same | yes | same, one entry per sorted query |
 | 200 with `at=` | same | same | yes | same |
 | 304 | same | `Accept-Encoding` | yes | refreshes the stored copy |
-| 400 invalid input | `no-store` | as today minus `Cookie` | none | not stored |
+| 400 invalid input | `no-store` | none, or `Accept-Encoding` when the body is large enough to be compressed | none | not stored |
+| 404 for HEAD, POST and other methods | `no-store` | none | none | not stored |
 | 429 | never sent by the origin on this path; one from the CDN's own rate limiting is not an origin response | | | not stored |
-| 500 from oRPC | `no-store` | as today minus `Cookie` | none | not stored |
-| 500 from the Bun server, 502 or 504 from the proxy | none | none | none | not stored (bypass mode; not cached by default) |
+| 500 from oRPC | `no-store` | none, or `Accept-Encoding` when compressed | none | not stored |
+| 500 from the Bun server | `no-store` | none | none | not stored |
+| 502 or 504 from the proxy | none (not the app's) | none | none | not stored (bypass mode; not cached by default) |
+
+The headers are set for the path with or without one trailing slash. oRPC routes `/api/v1/collections/` to the same procedure, and TanStack Start passes it to the same route and `cachedCollectionList` (measured on `vite dev`). `isCollectionListPath` matches that one form and nothing else: `/api/v1/collections/rarity`, a slug path, another case, a doubled slash, an encoded form and a locale-prefixed path are other routes. The CDN rule in Decision 7 matches the exact path only, so the trailing-slash form is not stored there, but its headers are the same.
 
 The four security headers stay on every response. They are the same for everyone.
 
@@ -146,6 +150,10 @@ The code ships first (tasks 1 and 2). Until the rule exists the CDN does not sto
 10. Caching, Tiered Cache: turn on Smart Tiered Caching Topology, available on every plan (from docs, https://developers.cloudflare.com/cache/how-to/tiered-cache/). Only an upper tier then fetches a changed body from the origin.
 
 To turn it off fast, disable the rule in Cache Rules. With N = 0 no copy is served without the origin's say, so nothing stale lingers. Development Mode also suspends caching for 3 hours without purging (from docs, https://developers.cloudflare.com/cache/reference/development-mode/). If the dashboard is out of reach, an origin deploy that puts `private` back works too: `private` makes the CDN bypass even under an eligible rule (from docs, https://developers.cloudflare.com/cache/troubleshooting/investigating-uncached-responses/).
+
+### 8. A date in the future is not a current copy
+
+`ifModifiedSinceMs` takes the current time and returns 0 for a date more than 60 seconds after it, so the answer is a full 200. A shared cache must never be handed a bodiless 304 marked `public` for a list it does not hold. The 60 seconds covers clock difference between the web host, the worker and the indexer that write the times behind `Last-Modified`, which a browser or the CDN sends back unchanged. `Last-Modified` is never later than that unless a row carries a future time, and then conditionals simply get the full list. A date up to the margin ahead still gets a 304. This does not hide the list: anyone can send a past `Last-Modified` read from any 200, so the rule narrows the odd case and is not a defence by itself.
 
 ## Alternatives
 
@@ -168,13 +176,15 @@ To turn it off fast, disable the rule in Cache Rules. With N = 0 no copy is serv
 
 Run from any machine. `U='https://objekt.top/api/v1/collections?originals=false&ids=false'`.
 
-1. `curl -sS -o /dev/null -D - --compressed "$U"` twice. The first says `cf-cache-status: MISS`. The second says `REVALIDATED`, or `HIT` if Cloudflare serves within the same second. Both carry `cache-control: public, max-age=0, must-revalidate` exactly (the Browser TTL check), `vary: Accept-Encoding` and no `set-cookie`.
-2. `curl -sS -o /dev/null -D - -H "If-Modified-Since: <the Last-Modified from step 1>" "$U"` gives 304. Whether the CDN answers that itself from a stored 200 is unverified, so record the `cf-cache-status` it shows. Either way the proxy log must show a 304 with 0 bytes, or no line at all.
-3. The same as step 1 with `-H 'Cookie: PARAGLIDE_LOCALE=ko'` and a body hash: the hash equals step 1's.
-4. `curl -sS -D - 'https://objekt.top/api/v1/collections?originals=maybe'` twice: 400, `cache-control: no-store`, and never `HIT` or `REVALIDATED`.
-5. `https://objekt.top/api/v1/collections/<slug>/holders` still says `DYNAMIC`.
-6. After the next real change (a new collection, or the owner's Refresh collection list), step 1 shows the new `Last-Modified` and `cf-cache-status: EXPIRED` on its first request.
-7. Read-only on the host, 24 hours after the switch: run the counting query from Context over the same hours of the day. Pass: 200s on the path fall by at least 80% and their bytes with them. 304s rise. The proxy's total bytes for the site fall by about the list's share.
+0. Before the rule (check 0, run again after it), the same request bare and with `Cookie: PARAGLIDE_LOCALE=ko`, `Origin: https://example.com` and `Accept-Language: ja` must give identical headers apart from the date, and no `access-control-*` header.
+1. On a URL nobody else requests (the schema drops unknown keys, so `&probe=<random>` gives a fresh cache key), send `If-Modified-Since: Thu, 01 Jan 2099 00:00:00 GMT` and record the status and `cf-cache-status`. Then a plain GET of the same URL must be 200 with a full body. If it is 304 or empty, disable the rule.
+2. `curl -sS -o /dev/null -D - --compressed "$U"` twice. The first says `cf-cache-status: MISS`. The second says `REVALIDATED`, or `HIT` if Cloudflare serves within the same second. Both carry `cache-control: public, max-age=0, must-revalidate` exactly (the Browser TTL check), `vary: Accept-Encoding` and no `set-cookie`.
+3. `curl -sS -o /dev/null -D - -H "If-Modified-Since: <the Last-Modified from step 2>" "$U"` gives 304. Whether the CDN answers that itself from a stored 200 is unverified, so record the `cf-cache-status` it shows. Either way the proxy log must show a 304 with 0 bytes, or no line at all.
+4. The same as step 2 with `-H 'Cookie: PARAGLIDE_LOCALE=ko'` and a body hash: the hash equals step 2's.
+5. `curl -sS -D - 'https://objekt.top/api/v1/collections?originals=maybe'` twice: 400, `cache-control: no-store`, and never `HIT` or `REVALIDATED`.
+6. `https://objekt.top/api/v1/collections/<slug>/holders` still says `DYNAMIC`.
+7. After the next real change (a new collection, or the owner's Refresh collection list), step 2 shows the new `Last-Modified` and `cf-cache-status: EXPIRED` on its first request.
+8. Read-only on the host, 24 hours after the switch: run the counting query from Context over the same hours of the day. Pass: 200s on the path fall by at least 80% and their bytes with them. 304s rise. The proxy's total bytes for the site fall by about the list's share.
 
 ## Rollback
 

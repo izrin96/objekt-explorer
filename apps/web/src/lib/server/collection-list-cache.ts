@@ -63,7 +63,7 @@ function notModified(entry: Entry): Response {
 }
 
 function answer(entry: Entry, request: Request, encoding: Encoding): Response {
-  if (isNotModified(request.headers.get("if-modified-since"), entry.lastModifiedMs)) {
+  if (isNotModified(request.headers.get("if-modified-since"), entry.lastModifiedMs, Date.now())) {
     return notModified(entry);
   }
   return respond(entry, encoding);
@@ -102,6 +102,7 @@ export async function cachedCollectionList(
       { lastModifiedMs: entry.lastModifiedMs, ageMs: Date.now() - entry.storedAt },
       await isCurrent(entry),
       MAX_AGE_MS,
+      Date.now(),
     );
     if (choice === "not-modified") return notModified(entry);
     if (choice === "serve") return respond(entry, encoding);

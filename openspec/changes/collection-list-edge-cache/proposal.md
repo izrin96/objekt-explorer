@@ -17,9 +17,9 @@ Every requester gets the same list for the same address. The response still says
 ## What does not change
 
 - No purge call, no new signal, no indexer hook. A change that marks the list as changed today still shows on the next load.
-- The API shape, the parameters, the body and `Last-Modified` stay the same. Third-party clients need no change.
+- The API shape, the parameters, the body and `Last-Modified` stay the same. One conditional case changes: a date in the future now gets the full list instead of a 304 (design Decision 8). Third-party clients need no change.
 - The web app's fetch, its query cache and its Safari 304 fallback stay the same.
-- Other `/api/v1` paths, `/rpc` and pages are untouched.
+- Other `/api/v1` paths, `/rpc` and pages are untouched, with one caveat: the compression layer now adds `Accept-Encoding` to `Vary` only when the response does not already name it. Every response the app sends today comes out the same as before.
 
 ## Capabilities
 
@@ -46,6 +46,6 @@ None.
 
 ## Impact
 
-- `packages/api`: `routers/collections.ts` and one constant beside `lib/not-modified.ts`.
-- `apps/web`: `routes/api/v1.collections.ts`, `lib/server/collection-list-cache.ts`, `lib/server/collection-list-cache-rules.ts` with its test, and `server.ts`.
+- `packages/api`: `routers/collections.ts`, and `lib/not-modified.ts`, which gets one constant and stops counting a date in the future as a current copy.
+- `apps/web`: `src/server.ts` (the headers are set there, not in `routes/api/v1.collections.ts`, which is unchanged), `lib/server/collection-list-cache-rules.ts` with its test, `bun-server/compress.ts` with a small `bun-server/vary.ts`, and `server.ts` (the Bun server's own 500s say `no-store`).
 - The CDN: one cache rule and tiered caching, both set by the owner by hand. The code ships first and is safe on its own, since the CDN does not store JSON without the rule.

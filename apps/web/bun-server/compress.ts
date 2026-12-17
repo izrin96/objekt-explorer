@@ -2,6 +2,7 @@ import { Readable, pipeline } from "node:stream";
 import { constants, createBrotliCompress, createGzip } from "node:zlib";
 
 import { ENABLE_GZIP, GZIP_MIN_BYTES, GZIP_TYPES } from "./config";
+import { varyNamesAcceptEncoding } from "./vary";
 
 /**
  * Check if a MIME type is compressible
@@ -55,7 +56,10 @@ export function compressResponse(req: Request, response: Response): Response {
   const headers = new Headers(response.headers);
   headers.set("Content-Encoding", brotli ? "br" : "gzip");
   headers.delete("Content-Length");
-  headers.append("Vary", "Accept-Encoding");
+  // the list's Vary already names it, and a doubled field is noise to a cache
+  if (!varyNamesAcceptEncoding(headers.get("Vary"))) {
+    headers.append("Vary", "Accept-Encoding");
+  }
   const through = (transform: NodeJS.ReadWriteStream) =>
     Readable.toWeb(
       pipeline(Readable.fromWeb(response.body as never), transform, () => {}),

@@ -1,7 +1,7 @@
 import { getRequestHeaders } from "@tanstack/react-start/server";
 import * as z from "zod";
 
-import { ifModifiedSinceMs } from "../lib/not-modified";
+import { COLLECTION_LIST_CACHE_CONTROL, ifModifiedSinceMs } from "../lib/not-modified";
 import { optionalAuthed, pub } from "../orpc";
 import {
   collectionListInputSchema,
@@ -35,7 +35,7 @@ const collectionListOutput = z.union([
   }),
   z.object({
     status: z.literal(304).meta({ description: "Not modified since If-Modified-Since" }),
-    headers: z.object({ "last-modified": z.string().optional() }),
+    headers: z.object({ "last-modified": z.string().optional(), "cache-control": z.string() }),
   }),
 ]);
 
@@ -81,6 +81,7 @@ export const collectionsRouter = {
     .handler(async ({ input, context }) => {
       const sinceMs = ifModifiedSinceMs(
         (context.headers ?? getRequestHeaders()).get("if-modified-since"),
+        Date.now(),
       );
 
       const list = await fetchCollectionList(input, sinceMs);
@@ -88,14 +89,20 @@ export const collectionsRouter = {
         list.lastModifiedMs > 0 ? new Date(list.lastModifiedMs).toUTCString() : undefined;
 
       if (list.notModified) {
-        return { status: 304 as const, headers: { "last-modified": lastModified } };
+        return {
+          status: 304 as const,
+          headers: {
+            "last-modified": lastModified,
+            "cache-control": COLLECTION_LIST_CACHE_CONTROL,
+          },
+        };
       }
 
       return {
         status: 200 as const,
         headers: {
           "last-modified": lastModified,
-          "cache-control": "private, max-age=0, must-revalidate",
+          "cache-control": COLLECTION_LIST_CACHE_CONTROL,
         },
         body: list.result,
       };
