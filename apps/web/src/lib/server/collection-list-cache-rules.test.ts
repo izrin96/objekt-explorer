@@ -1,9 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
-import { jsonEncoding, listCacheKey } from "./collection-list-cache-rules";
+import {
+  chooseAnswer,
+  isNotModified,
+  jsonEncoding,
+  listCacheKey,
+} from "./collection-list-cache-rules";
 
-const key = (path: string, headers: Record<string, string> = {}) =>
-  listCacheKey(new URL(path, "https://objekt.top"), new Headers(headers));
+const key = (path: string) => listCacheKey(new URL(path, "https://objekt.top"));
 
 describe("listCacheKey", () => {
   test("keys the unfiltered list by its parsed shape", () => {
@@ -19,16 +23,64 @@ describe("listCacheKey", () => {
     expect(new Set(keys)).toEqual(new Set(["originals=false&ids=false"]));
   });
 
-  test("leaves filtered, refused and conditional requests to the handler", () => {
+  test("leaves filtered and refused requests to the handler", () => {
     expect(key("/api/v1/collections?artist=artms&originals=false")).toBeNull();
     expect(key("/api/v1/collections?at=2026-01-01T00:00:00.000Z")).toBeNull();
     expect(key("/api/v1/collections?ids=maybe")).toBeNull();
     expect(key("/api/v1/collections?ids=false&ids=true")).toBeNull();
-    expect(
-      key("/api/v1/collections?originals=false", {
-        "if-modified-since": "Sun, 08 Nov 2026 11:12:59 GMT",
-      }),
-    ).toBeNull();
+  });
+});
+
+describe("isNotModified", () => {
+  const modified = Date.UTC(2026, 10, 8, 11, 12, 59);
+
+  test("answers 304 for a date at or after the last change, to the second", () => {
+    expect(isNotModified("Sun, 08 Nov 2026 11:12:59 GMT", modified)).toBe(true);
+    expect(isNotModified("Sun, 08 Nov 2026 11:13:00 GMT", modified)).toBe(true);
+    expect(isNotModified("Sun, 08 Nov 2026 11:12:58 GMT", modified)).toBe(false);
+  });
+
+  test("answers 304 for a date in the future", () => {
+    expect(isNotModified("Fri, 01 Jan 2100 00:00:00 GMT", modified)).toBe(true);
+  });
+
+  test("sends the list when the header is absent, empty, invalid or before 1970", () => {
+    expect(isNotModified(null, modified)).toBe(false);
+    expect(isNotModified("", modified)).toBe(false);
+    expect(isNotModified("not a date", modified)).toBe(false);
+    expect(isNotModified("Wed, 31 Dec 1969 23:59:59 GMT", modified)).toBe(false);
+    expect(isNotModified("Thu, 01 Jan 1970 00:00:00 GMT", modified)).toBe(false);
+  });
+});
+
+describe("chooseAnswer", () => {
+  const modified = Date.UTC(2026, 10, 8, 11, 12, 59);
+  const current = "Sun, 08 Nov 2026 11:13:00 GMT";
+  const stale = "Sun, 08 Nov 2026 11:12:00 GMT";
+  const fresh = { lastModifiedMs: modified, ageMs: 5_000 };
+  const old = { lastModifiedMs: modified, ageMs: 600_000 };
+
+  test("a fresh copy answers a current date with 304", () => {
+    expect(chooseAnswer(current, fresh, true, 60_000)).toBe("not-modified");
+  });
+
+  test("an old copy of an unchanged list still answers a current date with 304", () => {
+    expect(chooseAnswer(current, old, true, 60_000)).toBe("not-modified");
+  });
+
+  test("an old copy is rebuilt for a stale date, a fresh one is served", () => {
+    expect(chooseAnswer(stale, old, true, 60_000)).toBe("rebuild");
+    expect(chooseAnswer(stale, fresh, true, 60_000)).toBe("serve");
+  });
+
+  test("a changed list is rebuilt whatever the date", () => {
+    expect(chooseAnswer(current, fresh, false, 60_000)).toBe("rebuild");
+    expect(chooseAnswer(null, fresh, false, 60_000)).toBe("rebuild");
+  });
+
+  test("with no header a fresh copy is served and an old one rebuilt", () => {
+    expect(chooseAnswer(null, fresh, true, 60_000)).toBe("serve");
+    expect(chooseAnswer(null, old, true, 60_000)).toBe("rebuild");
   });
 });
 

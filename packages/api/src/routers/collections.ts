@@ -1,6 +1,7 @@
 import { getRequestHeaders } from "@tanstack/react-start/server";
 import * as z from "zod";
 
+import { ifModifiedSinceMs } from "../lib/not-modified";
 import { optionalAuthed, pub } from "../orpc";
 import {
   collectionListInputSchema,
@@ -78,10 +79,11 @@ export const collectionsRouter = {
     .input(collectionListInputSchema)
     .output(collectionListOutput)
     .handler(async ({ input, context }) => {
-      const ifModifiedSince = (context.headers ?? getRequestHeaders()).get("if-modified-since");
-      const ifModifiedSinceMs = ifModifiedSince ? new Date(ifModifiedSince).getTime() : 0;
+      const sinceMs = ifModifiedSinceMs(
+        (context.headers ?? getRequestHeaders()).get("if-modified-since"),
+      );
 
-      const list = await fetchCollectionList(input, ifModifiedSinceMs);
+      const list = await fetchCollectionList(input, sinceMs);
       const lastModified =
         list.lastModifiedMs > 0 ? new Date(list.lastModifiedMs).toUTCString() : undefined;
 

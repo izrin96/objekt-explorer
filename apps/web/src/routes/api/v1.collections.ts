@@ -6,7 +6,7 @@ import { handleOpenApi } from "@/lib/server/open-api";
 export const Route = createFileRoute("/api/v1/collections")({
   server: {
     handlers: {
-      ANY: ({ request }) => cachedCollectionList(request, () => handleOpenApi(request)),
+      ANY: ({ request }) => cachedCollectionList(request, handleOpenApi),
     },
   },
 });

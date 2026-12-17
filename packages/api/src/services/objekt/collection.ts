@@ -20,6 +20,7 @@ import {
   nextModifiedAt,
 } from "../../lib/collection-bump";
 import { type ListShape, type ShapedList, shapeRows } from "../../lib/collection-shape";
+import { coversLastModified } from "../../lib/not-modified";
 import { tokenIdWindow } from "../../lib/token-id-window";
 import type {
   CollectionListInput,
@@ -124,7 +125,7 @@ export async function fetchCollectionList(
 
   const lastModifiedMs = Math.floor(listModifiedMs(stored, latest, Date.now()) / 1000) * 1000;
 
-  if (ifModifiedSinceMs > 0 && ifModifiedSinceMs >= lastModifiedMs) {
+  if (coversLastModified(ifModifiedSinceMs, lastModifiedMs)) {
     return { notModified: true, lastModifiedMs };
   }
 

@@ -3,7 +3,13 @@ import { brotliCompress, constants, gzip } from "node:zlib";
 
 import { fetchCollectionList } from "@repo/api/services/objekt/collection";
 
-import { type Encoding, jsonEncoding, listCacheKey } from "./collection-list-cache-rules";
+import {
+  chooseAnswer,
+  type Encoding,
+  isNotModified,
+  jsonEncoding,
+  listCacheKey,
+} from "./collection-list-cache-rules";
 
 const MAX_AGE_MS = 60_000;
 const COMPRESSION_ON = (process.env.ASSET_PRELOAD_ENABLE_GZIP ?? "true") === "true";
@@ -47,8 +53,21 @@ function respond(entry: Entry, encoding: Encoding): Response {
   return new Response(body, { status: 200, headers });
 }
 
+function notModified(entry: Entry): Response {
+  return new Response(null, {
+    status: 304,
+    headers: { "Last-Modified": new Date(entry.lastModifiedMs).toUTCString() },
+  });
+}
+
+function answer(entry: Entry, request: Request, encoding: Encoding): Response {
+  if (isNotModified(request.headers.get("if-modified-since"), entry.lastModifiedMs)) {
+    return notModified(entry);
+  }
+  return respond(entry, encoding);
+}
+
 async function isCurrent(entry: Entry): Promise<boolean> {
-  if (Date.now() - entry.storedAt >= MAX_AGE_MS) return false;
   const current = await fetchCollectionList({ artist: [] }, entry.lastModifiedMs).catch(() => null);
   return current?.notModified ?? false;
 }
@@ -56,24 +75,43 @@ async function isCurrent(entry: Entry): Promise<boolean> {
 /** The unfiltered collection list, kept serialized and compressed until it changes. */
 export async function cachedCollectionList(
   request: Request,
-  handle: () => Promise<Response>,
+  handle: (request: Request) => Promise<Response>,
 ): Promise<Response> {
-  const key = request.method === "GET" ? listCacheKey(new URL(request.url), request.headers) : null;
-  if (key === null) return handle();
+  const key = request.method === "GET" ? listCacheKey(new URL(request.url)) : null;
+  if (key === null) return handle(request);
   const encoding = jsonEncoding(request.headers.get("accept-encoding"), COMPRESSION_ON);
+
+  // the cached copy is built from the unconditional list, so a refill never answers 304 to itself
+  const conditional = request.headers.has("if-modified-since");
+  const fill = () => {
+    if (!conditional) return handle(request);
+    const headers = new Headers(request.headers);
+    headers.delete("if-modified-since");
+    // `new Request(request, { headers })` keeps the source headers when the new ones are empty
+    return handle(new Request(request.url, { headers, signal: request.signal }));
+  };
 
   const seen = slots.get(key);
   const entry = await seen?.catch(() => null);
-  if (entry && (await isCurrent(entry))) return respond(entry, encoding);
+  if (entry) {
+    const choice = chooseAnswer(
+      request.headers.get("if-modified-since"),
+      { lastModifiedMs: entry.lastModifiedMs, ageMs: Date.now() - entry.storedAt },
+      await isCurrent(entry),
+      MAX_AGE_MS,
+    );
+    if (choice === "not-modified") return notModified(entry);
+    if (choice === "serve") return respond(entry, encoding);
+  }
 
   const moved = slots.get(key);
   if (moved && moved !== seen) {
     const built = await moved.catch(() => null);
-    return built ? respond(built, encoding) : handle();
+    return built ? answer(built, request, encoding) : handle(request);
   }
 
   let unread: Response | undefined;
-  const slot = handle().then(async (response) => {
+  const slot = fill().then(async (response) => {
     const built = await build(response);
     if (!built) unread = response;
     return built;
@@ -81,5 +119,7 @@ export async function cachedCollectionList(
   slots.set(key, slot);
   const built = await slot.catch(() => null);
   if (!built && slots.get(key) === slot) slots.delete(key);
-  return built ? respond(built, encoding) : (unread ?? handle());
+  if (built) return answer(built, request, encoding);
+  if (!unread || conditional) return handle(request);
+  return unread;
 }
