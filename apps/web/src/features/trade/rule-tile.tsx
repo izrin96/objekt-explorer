@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { RatioChip } from "@/features/list/ratio-chip";
-import { ruleText } from "@/features/list/rules/words";
+import { useRuleText } from "@/features/list/rules/words";
 import { ObjektCard } from "@/features/objekt/objekt-card";
 import { formatCount } from "@/lib/number";
 import { cn } from "@/lib/utils";
@@ -48,6 +48,7 @@ function RuleTile({
   onOpen: (objekt: ValidObjekt) => void;
   owner: boolean;
 }) {
+  const ruleText = useRuleText();
   const matched = tile.matched ?? 0;
   const ringed = matched > 0;
   const face = (

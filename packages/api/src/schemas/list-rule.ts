@@ -189,7 +189,13 @@ const artistName = (artist: string) =>
 /** The strip's label: `tripleS · CC366 · any member`, `tripleS · Cream02 · FCO · 3rd · any member`. */
 export function ruleLabel(
   rule: ListRuleDef,
-  words: { anyMember: string; anySeason: string; anyClass: string } = {
+  words: {
+    anyMember: string;
+    anySeason: string;
+    anyClass: string;
+    /** The artist as the site writes it ("ARTMS"); ruleLine's text keeps `artistName`. */
+    artistTitle?: (artist: string) => string | undefined;
+  } = {
     anyMember: "any member",
     anySeason: "any season",
     anyClass: "any class",
@@ -197,7 +203,7 @@ export function ruleLabel(
 ) {
   const parts = ruleParts(rule);
   const who = parts.members.length > 0 ? parts.members.join(", ") : words.anyMember;
-  const artist = artistName(rule.artist);
+  const artist = words.artistTitle?.(rule.artist) ?? artistName(rule.artist);
   if (rule.kind === "collection") return `${artist} · ${parts.title} · ${who}`;
   const cls = rule.class === null ? words.anyClass : (CLASS_SHORT[rule.class] ?? rule.class);
   const editions = rule.editions.map((e) => ORDINAL[e] ?? String(e)).join("/");

@@ -3,7 +3,7 @@ import { type ListRuleInput, ruleDef } from "@repo/api/schemas/list-rule";
 import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
 
-import { ruleText } from "./words";
+import { useRuleText } from "./words";
 
 export function RulePreview({
   input,
@@ -21,6 +21,7 @@ export function RulePreview({
     | undefined;
   pending: boolean;
 }) {
+  const ruleText = useRuleText();
   const label = input === null ? null : ruleText(ruleDef(input));
   return (
     <div role="status" aria-busy={pending}>

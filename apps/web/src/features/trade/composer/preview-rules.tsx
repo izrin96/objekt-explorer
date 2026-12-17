@@ -17,7 +17,7 @@ import { listRulesOptions, RULE_KEYS, ruleObjektsOptions } from "@/features/list
 import { ruleInputOf } from "@/features/list/rules/rule-draft";
 import { mergeRulePages } from "@/features/list/rules/rule-layout";
 import { RuleMenuItems } from "@/features/list/rules/rule-menu-items";
-import { ruleText, shortNo } from "@/features/list/rules/words";
+import { shortNo, useRuleText } from "@/features/list/rules/words";
 import { ObjektCard } from "@/features/objekt/objekt-card";
 import { PanelCardGrid } from "@/features/objekt/virtual-card-grid";
 import { LoadError } from "@/features/trade/load-error";
@@ -124,6 +124,7 @@ function RuleMenu({
   onEditRule: RuleSheetAction;
   onConfirm: (action: "delete" | "detach") => void;
 }) {
+  const ruleText = useRuleText();
   const trigger = useRef<HTMLButtonElement>(null);
   return (
     <Menu>
@@ -154,6 +155,7 @@ function RuleMenu({
 }
 
 export function RuleObjektsSheet({ slug, rule }: { slug: string; rule: Rule }) {
+  const ruleText = useRuleText();
   const query = useInfiniteQuery(ruleObjektsOptions(slug, rule.id));
   const groups = query.data ? mergeRulePages(query.data.pages) : [];
   const headed = query.data?.pages[0]?.headed ?? false;
@@ -219,6 +221,7 @@ function RuleChip({
   listRatio: number | null;
   ratio: RatioSide | null;
 }) {
+  const ruleText = useRuleText();
   const [open, setOpen] = useState(false);
   const applied = ratio ? appliedRatio(rule.ratio, listRatio) : null;
   const text = ruleText(rule);

@@ -26,7 +26,7 @@ import { ruleObjektsOptions, useListRules } from "./queries";
 import { RuleDialog } from "./rule-dialog";
 import { mergeRulePages, ruleColumns, ruleRows } from "./rule-layout";
 import { RuleMenuItems } from "./rule-menu-items";
-import { ruleText, shortNo } from "./words";
+import { shortNo, useRuleText } from "./words";
 
 type Rule = Awaited<ReturnType<typeof client.list.rules>>[number];
 
@@ -69,6 +69,7 @@ export function RulesStrip() {
 }
 
 function RuleRow({ rule }: { rule: Rule }) {
+  const ruleText = useRuleText();
   const list = useListTarget();
   const isOwner = useListOwned();
   const [expanded, setExpanded] = useState(false);

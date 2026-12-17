@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { getListLinkOption } from "@/features/list/list-link";
 import { ListRoleBadge } from "@/features/list/list-role-badge";
-import { ruleText } from "@/features/list/rules/words";
+import { useRuleText } from "@/features/list/rules/words";
 import { useUserLists } from "@/features/user/hooks";
 import { nearCountText } from "@/lib/near-text";
 import { m } from "@/paraglide/messages";
@@ -31,6 +31,7 @@ export function MatchedListsChip({
   children: ReactNode;
 }) {
   const lists = useUserLists();
+  const ruleText = useRuleText();
   const ids = new Set(listIds);
   const matched = lists.filter((list) => ids.has(list.id));
   const nearIds = new Set(near?.listIds);

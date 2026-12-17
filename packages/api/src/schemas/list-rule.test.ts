@@ -153,6 +153,21 @@ describe("any class", () => {
 });
 
 describe("labels", () => {
+  test("the UI writes the artist as the site does, the share and export lines do not", () => {
+    const artms = parse({ kind: "set", artist: "artms", season: null, class: null });
+    const title = (artist: string) => (artist === "artms" ? "ARTMS" : undefined);
+    const words = { anyMember: "any member", anySeason: "any season", anyClass: "any class" };
+    expect(ruleLabel(artms)).toBe("artms · any season · any class · any member");
+    expect(ruleLabel(artms, { ...words, artistTitle: title })).toBe(
+      "ARTMS · any season · any class · any member",
+    );
+    const triples = parse({ kind: "set", artist: "triples", season: null, class: null });
+    expect(ruleLabel(triples, { ...words, artistTitle: title })).toBe(
+      "tripleS · any season · any class · any member",
+    );
+    expect(ruleLine(artms)).toBe("any artms");
+  });
+
   test("strip labels", () => {
     expect(ruleLabel(anyCc366)).toBe("tripleS · CC366 · any member");
     expect(ruleLabel(third)).toBe("tripleS · Cream02 · FCO · 3rd · any member");

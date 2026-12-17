@@ -18,7 +18,7 @@ import { refusalText } from "@/lib/refusal";
 import { m } from "@/paraglide/messages";
 
 import { RULE_KEYS } from "./queries";
-import { ruleText } from "./words";
+import { useRuleText } from "./words";
 
 type Rule = Awaited<ReturnType<typeof client.list.rules>>[number];
 
@@ -37,6 +37,7 @@ export function ConfirmRule({
 }) {
   const queryClient = useQueryClient();
   const done = useRef(false);
+  const ruleText = useRuleText();
   const run = useMutation({
     mutationFn: (kind: "delete" | "detach") =>
       kind === "delete"
