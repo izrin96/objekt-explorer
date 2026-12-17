@@ -186,6 +186,44 @@ Run from any machine. `U='https://objekt.top/api/v1/collections?originals=false&
 7. After the next real change (a new collection, or the owner's Refresh collection list), step 2 shows the new `Last-Modified` and `cf-cache-status: EXPIRED` on its first request.
 8. Read-only on the host, 24 hours after the switch: run the counting query from Context over the same hours of the day. Pass: 200s on the path fall by at least 80% and their bytes with them. 304s rise. The proxy's total bytes for the site fall by about the list's share.
 
+## As built
+
+All of this is measured on production on 2026-12-17 with public `GET` requests and a read-only pass over the proxy log.
+
+### Before the rule (task 2.1)
+
+The web image built at 09:35 UTC was running from 09:41 UTC. Every response below said `cf-cache-status: DYNAMIC`.
+
+| Request | Status | `cache-control` | `vary` |
+|---|---|---|---|
+| Unfiltered, with br, gzip and identity | 200 | `public, max-age=0, must-revalidate` | `Accept-Encoding` |
+| `artist=artms` | 200 | same | same |
+| `artist=artms&at=2026-06-01T00:00:00Z` | 200 | same | same |
+| The path with a trailing slash | 200 | same | same |
+| Conditional with the list's own `Last-Modified`, unfiltered and `artist=artms` | 304 | same | same |
+| Conditional dated 2099 | 200, full body | same | same |
+| `?originals=maybe` | 400 | `no-store` | `Accept-Encoding` |
+| `HEAD` and `POST` on the path | 404 | `no-store` | none |
+| `/api/v1/collections/rarity` and `/<slug>/holders` | 200 | none | `Cookie, Accept-Encoding` |
+
+Check 0: `artist=idntt` sent bare and sent with `Cookie: PARAGLIDE_LOCALE=ko; foo=bar`, `Origin: https://example.com` and `Accept-Language: ja` gave identical headers apart from the date and the ray id, and the same body hash. No response carried `set-cookie` or an `access-control-*` header.
+
+### After the rule (tasks 3.1 and 4.1)
+
+The owner turned the rule on at about 09:48 UTC. The zone's plan is not recorded yet.
+
+- **Step 1, the future-date probe.** On a fresh `probe=` URL, a conditional dated 2099 got a 304 with `cf-cache-status: MISS`. The CDN fetched the full list from the origin without the client's condition, stored it, and answered the condition from its own copy. The plain `GET` that followed got 200 with `REVALIDATED` and the full body (17,498 collections). So a bodiless answer is not what gets stored, and the CDN answers a client's `If-Modified-Since` itself. Both were unverified before.
+- **Step 2.** The web's shape (`originals=true&ids=true`) said `MISS` on the first request and `REVALIDATED` on each later one, for br, gzip and identity. Every response carried `cache-control: public, max-age=0, must-revalidate` exactly, so Browser TTL respects the origin, and `vary: Accept-Encoding` with no `set-cookie`.
+- **Step 3.** A conditional with the list's `Last-Modified` got 304 with `REVALIDATED`.
+- **Step 4.** `artist=idntt` with `Cookie`, `Accept-Language` and `Origin` headers gave the same body hash as the bare request.
+- **Sort query string.** `artist=artms&artist=idntt` said `MISS`, and `artist=idntt&artist=artms` right after it said `REVALIDATED`: one entry for both orders.
+- **Step 5.** `?originals=maybe` twice: 400, `no-store`, `cf-cache-status: BYPASS` both times.
+- **Step 6.** `/<slug>/holders`, `/rarity`, the trailing-slash form, `HEAD` and `POST` all said `DYNAMIC`. `HEAD` still gets the origin's 404, since the rule matches `GET` only.
+
+At the origin, in the 20 minutes before the deploy the path answered 200 two hundred times (95.6 MB) and 304 ninety times. In the first minute after the rule, which is mostly these checks, it answered 200 six times (3.6 MB) and 304 eighteen times. That window is too short to state a saving; task 4.3 measures it over 24 hours.
+
+Still open: step 7 after the next real change to the list (task 4.2), the 24-hour count (task 4.3) and the rollback timing (task 5.1).
+
 ## Rollback
 
 Disable the rule (runbook, last paragraph), and the path answers `DYNAMIC` on the next request (rule propagation time unverified; measure it in task 5). Leave the code in place: it is correct without the CDN. Revert the code only if a header itself is wrong.

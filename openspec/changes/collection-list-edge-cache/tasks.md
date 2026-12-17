@@ -36,15 +36,17 @@ Every task ends with `bun run check` (lint, typecheck, test) passing at the root
 
 ## 2. Deploy and check, before the CDN rule
 
-- [ ] 2.1 The owner deploys. Then run design Verification checks 0, 2, 4 and 5 against production. Check 0 (bare against Cookie, Origin and Accept-Language) must show identical headers and no `access-control-*`. Pass: the headers match design Decision 6, and `cf-cache-status` is still `DYNAMIC` on every request, since no rule exists yet. Record the output in design.md under "As built". `bun run check` passes on the branch.
+- [x] 2.1 The owner deploys. Then run design Verification checks 0, 2, 4 and 5 against production. Check 0 (bare against Cookie, Origin and Accept-Language) must show identical headers and no `access-control-*`. Pass: the headers match design Decision 6, and `cf-cache-status` is still `DYNAMIC` on every request, since no rule exists yet. Record the output in design.md under "As built". `bun run check` passes on the branch.
 
 ## 3. The CDN rule (owner's step)
 
-- [ ] 3.1 The owner follows design Decision 7, steps 1 to 10, and notes the time T and which plan the zone is on. `bun run check` passes on the branch.
+- [x] 3.1 The owner follows design Decision 7, steps 1 to 10, and notes the time T and which plan the zone is on. `bun run check` passes on the branch.
+
+  As built: the rule went on at about 09:48 UTC on 2026-12-17. The zone's plan is not recorded yet.
 
 ## 4. Production verification
 
-- [ ] 4.1 Right after T, run design Verification steps 1 to 6, step 1 (a future `If-Modified-Since` on a fresh `probe` URL, then a plain GET that must be 200 with a full body; if not, disable the rule) first, and check 0 again. Pass: `MISS` then `REVALIDATED` or `HIT`. The browser-facing `cache-control` is exactly the origin's. The cookie request's body hash matches. The 400 is never served from a stored copy. `/holders` is `DYNAMIC`. Record each response's status line, `cf-cache-status`, `cache-control`, `vary` and `last-modified` in design.md under "As built". `bun run check` passes on the branch.
+- [x] 4.1 Right after T, run design Verification steps 1 to 6, step 1 (a future `If-Modified-Since` on a fresh `probe` URL, then a plain GET that must be 200 with a full body; if not, disable the rule) first, and check 0 again. Pass: `MISS` then `REVALIDATED` or `HIT`. The browser-facing `cache-control` is exactly the origin's. The cookie request's body hash matches. The 400 is never served from a stored copy. `/holders` is `DYNAMIC`. Record each response's status line, `cf-cache-status`, `cache-control`, `vary` and `last-modified` in design.md under "As built". `bun run check` passes on the branch.
 
 - [ ] 4.2 After the next real change to the list (a new collection, or the owner's Refresh collection list), run Verification step 7. Pass: the first request after it shows the new `Last-Modified`. Record it. `bun run check` passes on the branch.
 
