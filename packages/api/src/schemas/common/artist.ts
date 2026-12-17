@@ -13,9 +13,11 @@ export const artistIdSchema = z.enum(validArtists);
 /** Case-insensitive single artist enum. */
 export const artistSchema = z.string().transform(toCanonicalArtist).pipe(artistIdSchema);
 
+export const MAX_ARTISTS = 10;
+
 /** Case-insensitive artist array enum. */
 export const artistsArraySchema = queryArray(z.string())
-  .pipe(z.array(z.string()).max(10))
+  .pipe(z.array(z.string()).max(MAX_ARTISTS))
   .transform((arr) => arr.map(toCanonicalArtist))
   .pipe(z.array(artistIdSchema));
 

@@ -9,6 +9,7 @@ import {
   isNotModified,
   jsonEncoding,
   listCacheKey,
+  unfilteredListUrl,
 } from "./collection-list-cache-rules";
 
 const MAX_AGE_MS = 60_000;
@@ -81,14 +82,15 @@ export async function cachedCollectionList(
   if (key === null) return handle(request);
   const encoding = jsonEncoding(request.headers.get("accept-encoding"), COMPRESSION_ON);
 
-  // the cached copy is built from the unconditional list, so a refill never answers 304 to itself
+  // a refill must be unconditional, or it would answer 304 to itself
   const conditional = request.headers.has("if-modified-since");
   const fill = () => {
-    if (!conditional) return handle(request);
+    const url = unfilteredListUrl(new URL(request.url));
+    if (!conditional && url.href === request.url) return handle(request);
     const headers = new Headers(request.headers);
     headers.delete("if-modified-since");
     // `new Request(request, { headers })` keeps the source headers when the new ones are empty
-    return handle(new Request(request.url, { headers, signal: request.signal }));
+    return handle(new Request(url, { headers, signal: request.signal }));
   };
 
   const seen = slots.get(key);

@@ -5,6 +5,7 @@ import {
   isNotModified,
   jsonEncoding,
   listCacheKey,
+  unfilteredListUrl,
 } from "./collection-list-cache-rules";
 
 const key = (path: string) => listCacheKey(new URL(path, "https://objekt.top"));
@@ -28,6 +29,72 @@ describe("listCacheKey", () => {
     expect(key("/api/v1/collections?at=2026-01-01T00:00:00.000Z")).toBeNull();
     expect(key("/api/v1/collections?ids=maybe")).toBeNull();
     expect(key("/api/v1/collections?ids=false&ids=true")).toBeNull();
+  });
+});
+
+describe("listCacheKey with artists", () => {
+  const base = "/api/v1/collections";
+  const unfiltered = "originals=true&ids=true";
+
+  test("names of every artist, in any order and case, share the unfiltered key", () => {
+    expect(key(`${base}?artist=tripleS&artist=artms&artist=idntt`)).toBe(unfiltered);
+    expect(key(`${base}?artist=idntt&artist=TRIPLES&artist=Artms`)).toBe(unfiltered);
+    expect(key(`${base}?artist=triples&artist=artms&artist=idntt&originals=false&ids=false`)).toBe(
+      "originals=false&ids=false",
+    );
+  });
+
+  test("duplicates of a valid artist do not matter while all three are present", () => {
+    expect(key(`${base}?artist=artms&artist=artms&artist=tripleS&artist=idntt`)).toBe(unfiltered);
+  });
+
+  test("a subset, an unknown artist or an empty one is left to the handler", () => {
+    expect(key(`${base}?artist=artms&artist=idntt`)).toBeNull();
+    expect(key(`${base}?artist=artms&artist=artms`)).toBeNull();
+    expect(key(`${base}?artist=artms`)).toBeNull();
+    expect(key(`${base}?artist=tripleS&artist=artms&artist=idntt&artist=other`)).toBeNull();
+    expect(key(`${base}?artist=tripleS&artist=artms&artist=`)).toBeNull();
+    expect(key(`${base}?artist=`)).toBeNull();
+  });
+
+  test("a comma list is one unknown artist, as the input schema reads it", () => {
+    expect(key(`${base}?artist=tripleS,artms,idntt`)).toBeNull();
+    expect(key(`${base}?artist=tripleS,artms&artist=idntt`)).toBeNull();
+  });
+
+  test("bracket spellings are left to the handler", () => {
+    expect(key(`${base}?artist[]=tripleS&artist[]=artms&artist[]=idntt`)).toBeNull();
+    expect(key(`${base}?artist[0]=tripleS&artist[1]=artms&artist[2]=idntt`)).toBeNull();
+  });
+
+  test("more than the schema's ten artists is left to the handler", () => {
+    const eleven = ["tripleS", "artms", "idntt", ...Array<string>(8).fill("artms")];
+    expect(key(`${base}?${eleven.map((a) => `artist=${a}`).join("&")}`)).toBeNull();
+  });
+
+  test("any other param keeps the handler", () => {
+    const all = "artist=tripleS&artist=artms&artist=idntt";
+    expect(key(`${base}?${all}&at=2026-01-01T00:00:00.000Z`)).toBeNull();
+    expect(key(`${base}?${all}&other=1`)).toBeNull();
+    expect(key(`${base}?${all}&ids=false&ids=true`)).toBeNull();
+    expect(key(`${base}?${all}&originals=false&originals=false`)).toBeNull();
+    expect(key(`${base}?${all}&ids=maybe`)).toBeNull();
+  });
+});
+
+describe("unfilteredListUrl", () => {
+  test("drops every artist param and keeps the rest", () => {
+    const url = new URL(
+      "https://objekt.top/api/v1/collections?artist=artms&originals=false&artist=idntt&ids=false",
+    );
+    expect(unfilteredListUrl(url).href).toBe(
+      "https://objekt.top/api/v1/collections?originals=false&ids=false",
+    );
+  });
+
+  test("leaves a URL with no artist as it is", () => {
+    const href = "https://objekt.top/api/v1/collections?ids=%66alse";
+    expect(unfilteredListUrl(new URL(href)).href).toBe(href);
   });
 });
 
