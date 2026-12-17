@@ -1,0 +1,47 @@
+# Tasks
+
+Every task ends with `bun run check` (lint, typecheck, test) passing at the root. Nothing here writes to production. The root `.env` is production, so local runs use `.env.local`. Production is read only through public `GET` requests and a read-only pass over the proxy log. No `git stash`; use a WIP commit. The CDN steps are the owner's, by hand.
+
+## 1. Headers at the origin
+
+- [ ] 1.1 Add `COLLECTION_LIST_CACHE_CONTROL = "public, max-age=0, must-revalidate"` beside `ifModifiedSinceMs` in `packages/api/src/lib/not-modified.ts`. Add `"cache-control": z.string()` to the 304 headers in `collectionListOutput` (`routers/collections.ts:36-39`), so the document shows it. Set `cache-control` to the constant on the 200 (`:98`) and the 304 (`:91`). Verify: `bun run check` passes, and `/api/v1/spec.json` from a local run lists `cache-control` on both responses of `GET /collections`.
+
+- [ ] 1.2 In `apps/web/src/lib/server/collection-list-cache-rules.ts`, add two pure functions with tests in `collection-list-cache-rules.test.ts`:
+  - `listCacheControl(status)`: the constant for 200 and 304, `no-store` for anything else. Test 200, 304, 400, 404, 500 and 503.
+  - `withoutCookieVary(vary)`: drops `Cookie` in any letter case from a `Vary` value, keeps the other fields in order, and returns `null` when none is left. Test `Cookie`, `Cookie, Accept-Encoding`, `accept-encoding, cookie`, `Accept-Encoding` and `null`.
+
+  `bun run check` passes.
+
+- [ ] 1.3 Wire the rules:
+  - `routes/api/v1.collections.ts` sets `Cache-Control` from `listCacheControl(response.status)` on what `cachedCollectionList` returns. Copy the response if its headers are immutable, as `server.ts:43-53` does.
+  - `collection-list-cache.ts` `notModified()` adds `Cache-Control` (the constant) and `Vary: Accept-Encoding`.
+  - `apps/web/src/server.ts`, after `paraglideMiddleware`: when the path is exactly `/api/v1/collections`, set `Vary` to `withoutCookieVary` of it, or delete it when that gives `null`.
+
+  Verify on a local run with `.env.local`, using curl against the dev server:
+  - the unfiltered 200, a one-artist 200 and an `at=` 200 each carry `cache-control: public, max-age=0, must-revalidate` and `vary: Accept-Encoding`;
+  - a conditional request gets a 304 with the same two headers;
+  - `?originals=maybe` gets a 400 with `cache-control: no-store` and no `Cookie` in `Vary`;
+  - `/api/v1/collections/rarity` still carries `Vary: Cookie`;
+  - no response sets a cookie.
+
+  `bun run check` passes.
+
+## 2. Deploy and check, before the CDN rule
+
+- [ ] 2.1 The owner deploys. Then run design Verification steps 1, 3 and 4 against production. Pass: the headers match design Decision 6, and `cf-cache-status` is still `DYNAMIC` on every request, since no rule exists yet. Record the output in design.md under "As built". `bun run check` passes on the branch.
+
+## 3. The CDN rule (owner's step)
+
+- [ ] 3.1 The owner follows design Decision 7, steps 1 to 10, and notes the time T and which plan the zone is on. `bun run check` passes on the branch.
+
+## 4. Production verification
+
+- [ ] 4.1 Right after T, run design Verification steps 1 to 5. Pass: `MISS` then `REVALIDATED` or `HIT`. The browser-facing `cache-control` is exactly the origin's. The cookie request's body hash matches. The 400 is never served from a stored copy. `/holders` is `DYNAMIC`. Record each response's status line, `cf-cache-status`, `cache-control`, `vary` and `last-modified` in design.md under "As built". `bun run check` passes on the branch.
+
+- [ ] 4.2 After the next real change to the list (a new collection, or the owner's Refresh collection list), run Verification step 6. Pass: the first request after it shows the new `Last-Modified`. Record it. `bun run check` passes on the branch.
+
+- [ ] 4.3 24 hours after T, run Verification step 7 on the host (read-only, the counting query in design Context) and compare with the same hours before T. Pass: 200s on the path fall by at least 80%, and their bytes with them. Record both tables and the site's total proxy bytes before and after, and name what limits the change if it falls short. `bun run check` passes on the branch.
+
+## 5. Rollback rehearsal
+
+- [ ] 5.1 With the owner, during a quiet hour: disable the rule, then time how long it takes until `curl` on the unfiltered list shows `DYNAMIC`. Re-enable it, and time how long until `MISS` then `REVALIDATED` returns. Record both times in design.md under "Rollback", replacing "rule propagation time unverified". `bun run check` passes on the branch.
