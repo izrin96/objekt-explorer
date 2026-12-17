@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import type { IndexedObjekt } from "@repo/lib/types/objekt";
 
-import { shapeRows } from "./collection-shape";
+import { shapeArtistRows, shapeRows } from "./collection-shape";
 
 const row = (): IndexedObjekt =>
   ({
@@ -37,5 +37,37 @@ describe("shapeRows", () => {
     const rows = [row()];
     shapeRows(rows, { originals: true, ids: false });
     expect(rows[0]).not.toHaveProperty("id");
+  });
+});
+
+describe("shapeArtistRows", () => {
+  const rows = [
+    { id: "3", slug: "a", artist: "triples", originalFrontImage: "f" },
+    { id: "2", slug: "b", artist: "artms", originalFrontImage: "f" },
+    { id: "1", slug: "c", artist: "triples", originalFrontImage: "f" },
+    { id: "0", slug: "d", artist: "idntt", originalFrontImage: "f" },
+  ] as unknown as IndexedObjekt[];
+  const slugs = (list: { collections: { slug: string }[] }) => list.collections.map((r) => r.slug);
+  const full = { originals: true, ids: true };
+
+  test("keeps one artist's rows in their order, whatever case the artist came in", () => {
+    expect(slugs(shapeArtistRows(rows, ["tripleS"], full))).toEqual(["a", "c"]);
+    expect(slugs(shapeArtistRows(rows, ["artms"], full))).toEqual(["b"]);
+  });
+
+  test("keeps the rows of two artists in the source order", () => {
+    expect(slugs(shapeArtistRows(rows, ["idntt", "tripleS"], full))).toEqual(["a", "c", "d"]);
+  });
+
+  test("an artist with no rows gives an empty list", () => {
+    expect(shapeArtistRows([rows[0]!], ["artms"], full).collections).toEqual([]);
+  });
+
+  test("leaves the source rows whole after shaping", () => {
+    const before = structuredClone(rows);
+    const shaped = shapeArtistRows(rows, ["tripleS"], { originals: false, ids: false });
+    expect(shaped.collections[0]).not.toHaveProperty("id");
+    expect(shaped.collections[0]).not.toHaveProperty("originalFrontImage");
+    expect(rows).toEqual(before);
   });
 });

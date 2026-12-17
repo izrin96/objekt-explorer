@@ -1,7 +1,7 @@
 import { promisify } from "node:util";
 import { brotliCompress, constants, gzip } from "node:zlib";
 
-import { fetchCollectionList } from "@repo/api/services/objekt/collection";
+import { FULL_LIST_TTL_MS, fetchCollectionList } from "@repo/api/services/objekt/collection";
 
 import {
   chooseAnswer,
@@ -12,7 +12,8 @@ import {
   unfilteredListUrl,
 } from "./collection-list-cache-rules";
 
-const MAX_AGE_MS = 60_000;
+// Matching the service's row cache: a rebuild inside it would only re-encode the same rows.
+const MAX_AGE_MS = FULL_LIST_TTL_MS;
 const COMPRESSION_ON = (process.env.ASSET_PRELOAD_ENABLE_GZIP ?? "true") === "true";
 
 const brotli = promisify(brotliCompress);

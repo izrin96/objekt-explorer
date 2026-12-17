@@ -19,7 +19,12 @@ import {
   listModifiedMs,
   nextModifiedAt,
 } from "../../lib/collection-bump";
-import { type ListShape, type ShapedList, shapeRows } from "../../lib/collection-shape";
+import {
+  type ListShape,
+  type ShapedList,
+  shapeArtistRows,
+  shapeRows,
+} from "../../lib/collection-shape";
 import { coversLastModified } from "../../lib/not-modified";
 import { tokenIdWindow } from "../../lib/token-id-window";
 import type {
@@ -38,7 +43,8 @@ type CollectionList =
   | { notModified: true; lastModifiedMs: number }
   | { notModified: false; lastModifiedMs: number; result: ShapedList };
 
-const FULL_LIST_TTL_MS = 5 * 60 * 1000;
+/** The web's serialized-list cache (`collection-list-cache.ts`) keeps its copy this long too. */
+export const FULL_LIST_TTL_MS = 5 * 60 * 1000;
 let fullListCache:
   | {
       lastModifiedMs: number;
@@ -48,38 +54,46 @@ let fullListCache:
     }
   | undefined;
 
-function getFullList(
-  whereQuery: SQL | undefined,
-  lastModifiedMs: number,
-  shape: ListShape,
-): Promise<ShapedList> {
+type FullList = NonNullable<typeof fullListCache>;
+
+/**
+ * The cached unfiltered rows, rebuilt when the list changed or the copy expired. `modifiedMs` is
+ * the caller's scope to the millisecond: floored to the second, rows written later in that second
+ * would pass for already held.
+ */
+function currentFullList(modifiedMs: number): FullList {
   if (
-    !fullListCache ||
-    fullListCache.lastModifiedMs < lastModifiedMs ||
-    fullListCache.expiresAt <= Date.now()
+    fullListCache &&
+    fullListCache.lastModifiedMs >= modifiedMs &&
+    fullListCache.expiresAt > Date.now()
   ) {
-    const result = queryCollections(whereQuery);
-    fullListCache = {
-      lastModifiedMs,
-      expiresAt: Date.now() + FULL_LIST_TTL_MS,
-      result,
-    };
-    void result.catch(() => {
-      if (fullListCache?.result === result) fullListCache = undefined;
-    });
+    return fullListCache;
   }
-  if (shape.originals && shape.ids) return fullListCache.result;
+  const result = queryCollections(undefined);
+  // scopes differ in how new they are; keeping the highest stops each one from rebuilding in turn
+  const lastModifiedMs = Math.max(modifiedMs, fullListCache?.lastModifiedMs ?? 0);
+  const entry: FullList = { lastModifiedMs, expiresAt: Date.now() + FULL_LIST_TTL_MS, result };
+  fullListCache = entry;
+  void result.catch(() => {
+    if (fullListCache === entry) fullListCache = undefined;
+  });
+  return entry;
+}
+
+function getFullList(modifiedMs: number, shape: ListShape): Promise<ShapedList> {
+  const entry = currentFullList(modifiedMs);
+  if (shape.originals && shape.ids) return entry.result;
   const key = `${shape.originals}:${shape.ids}`;
-  if (fullListCache.slim?.key !== key) {
-    const list = fullListCache.result.then((full) =>
+  if (entry.slim?.key !== key) {
+    const list = entry.result.then((full) =>
       shapeRows(
         full.collections.map((row) => ({ ...row })),
         shape,
       ),
     );
-    fullListCache.slim = { key, list };
+    entry.slim = { key, list };
   }
-  return fullListCache.slim.list;
+  return entry.slim.list;
 }
 
 async function queryCollections(whereQuery: SQL | undefined): Promise<CollectionListOutput> {
@@ -123,17 +137,20 @@ export async function fetchCollectionList(
 
   if (!latest) return { notModified: false, lastModifiedMs: 0, result: { collections: [] } };
 
-  const lastModifiedMs = Math.floor(listModifiedMs(stored, latest, Date.now()) / 1000) * 1000;
+  const modifiedMs = listModifiedMs(stored, latest, Date.now());
+  const lastModifiedMs = Math.floor(modifiedMs / 1000) * 1000;
 
   if (coversLastModified(ifModifiedSinceMs, lastModifiedMs)) {
     return { notModified: true, lastModifiedMs };
   }
 
   const shape = { originals: query.originals ?? true, ids: query.ids ?? true };
-  const result =
-    filters.length === 0
-      ? await getFullList(whereQuery, lastModifiedMs, shape)
-      : await queryCollections(whereQuery).then((list) => shapeRows(list.collections, shape));
+  // `at` has no cached form; a lone artist filter is a subset of the cached full rows
+  const result = !query.at
+    ? query.artist.length === 0
+      ? await getFullList(modifiedMs, shape)
+      : shapeArtistRows((await currentFullList(modifiedMs).result).collections, query.artist, shape)
+    : await queryCollections(whereQuery).then((list) => shapeRows(list.collections, shape));
 
   return { notModified: false, lastModifiedMs, result };
 }
