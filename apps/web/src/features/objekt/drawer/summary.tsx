@@ -1,8 +1,10 @@
+import { CompassIcon } from "@phosphor-icons/react";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 
 import { ApolloIcon } from "@/components/shared/apollo-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { cosmoExplorerCollectionUrl } from "@/lib/cosmo-explorer";
 import { formatTimestamp } from "@/lib/time";
 import { m } from "@/paraglide/messages";
 
@@ -64,6 +66,16 @@ export function ObjektSummary({
         >
           <ApolloIcon className="size-4" />
           {m.objekt_view_in_apollo()}
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          render={
+            <a href={cosmoExplorerCollectionUrl(objekt.slug)} target="_blank" rel="noreferrer" />
+          }
+        >
+          <CompassIcon className="size-4" />
+          {m.objekt_view_in_cosmo_explorer()}
         </Button>
       </div>
     </div>

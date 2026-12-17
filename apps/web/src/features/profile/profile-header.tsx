@@ -1,4 +1,4 @@
-import { CheckIcon, EyeIcon, EyeSlashIcon } from "@phosphor-icons/react";
+import { CheckIcon, CompassIcon, EyeIcon, EyeSlashIcon } from "@phosphor-icons/react";
 import type { PublicProfile } from "@repo/api/schemas/profile";
 import { truncateAddress } from "@repo/lib/address";
 
@@ -14,6 +14,7 @@ import { SafetyMenu } from "@/features/moderation/safety-menu";
 import { TrustLine } from "@/features/offers/trust-line";
 import { OnlineAvatar } from "@/features/presence/online-avatar";
 import { displayNickname } from "@/lib/address";
+import { cosmoExplorerProfileUrl } from "@/lib/cosmo-explorer";
 import { m } from "@/paraglide/messages";
 import { useSettings } from "@/stores/settings";
 
@@ -121,6 +122,28 @@ export function ProfileHeader({ profile }: { profile: PublicProfile }) {
               <ApolloIcon className="size-4" />
             </TooltipTrigger>
             <TooltipPopup>{m.profile_header_view_in_apollo()}</TooltipPopup>
+          </Tooltip>
+
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="outline"
+                  size="icon-sm"
+                  aria-label={m.profile_header_view_in_cosmo_explorer()}
+                  render={
+                    <a
+                      href={cosmoExplorerProfileUrl(profile.nickname, profile.address)}
+                      target="_blank"
+                      rel="noreferrer"
+                    />
+                  }
+                />
+              }
+            >
+              <CompassIcon className="size-4" />
+            </TooltipTrigger>
+            <TooltipPopup>{m.profile_header_view_in_cosmo_explorer()}</TooltipPopup>
           </Tooltip>
 
           {profile.messageable === true && !isProfileAuthed && (
