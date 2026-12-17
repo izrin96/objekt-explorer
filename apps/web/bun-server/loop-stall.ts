@@ -56,10 +56,9 @@ export function endAfterBody(request: Request, response: Response, end: () => vo
 }
 
 /**
- * A reader of the main thread's scheduler counters, or null off Linux. It names the main thread by
- * its id (the process id), so it reads the right thread whichever thread runs the read, and it
- * keeps the file open and rereads from offset 0, a pread per tick. At start it spins until the
- * counter shows the thread running, which proves the JS thread is the one it reads.
+ * A reader of the main thread's scheduler counters, or null off Linux. The main thread's id is the
+ * process id. At start it spins until the counter shows the thread running, which proves the JS
+ * thread is the one it reads.
  */
 function openSchedReader(): (() => SchedSample | null) | null {
   let fd: number;
@@ -89,11 +88,7 @@ function openSchedReader(): (() => SchedSample | null) | null {
 }
 
 /**
- * Logs a block of `STALL_MS` or more with how long the main thread ran, waited for a CPU and was off
- * the CPU, and the requests in flight. A stall that was mostly waiting for a CPU is only counted, and
- * summed up once per `BUSY_WINDOW_MS`. Without the CPU split every stall logs. Also logs any
- * window in which the process used over `BUSY_SHARE` of a core, with the routes it served. The
- * process figure counts zlib's and the collector's threads too, so it can pass 100%.
+ * The busy-share figure counts zlib's and the collector's threads too, so it can pass 100%.
  */
 export function watchLoopStalls() {
   const readSched = openSchedReader();

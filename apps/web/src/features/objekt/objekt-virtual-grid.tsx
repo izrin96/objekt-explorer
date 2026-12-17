@@ -14,9 +14,8 @@ import { type VirtualItem, buildVirtualData } from "./build-virtual-data";
 import { ObjektGrid } from "./objekt-grid";
 import { SelectionOrderContext } from "./selection-order";
 
-// virtua's default is 200 px: a fast flick (5,000 px/s) reached ~half the cards before their image
-// loaded. 400 px left none blank, at about +12% DOM nodes and a few points more frames missing the
-// page's update under 4x CPU throttle; 300 px still left cards blank on desktop.
+// virtua's default is 200 px: a fast flick reached cards before their image loaded. 300 px still
+// left cards blank on desktop.
 const GRID_BUFFER_PX = 400;
 
 export type CardRing = { className: string; description: string };
