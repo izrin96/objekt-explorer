@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import type { PlanList } from "@repo/api/schemas/trade-post";
+import { type PlanList, startForPost } from "@repo/api/schemas/trade-post";
 
 import { parseSearch, stringifySearch } from "@/features/filters/search-params";
 
@@ -11,6 +11,7 @@ import {
   picksChanged,
   resolveStart,
   returnAfter,
+  saveUnchanged,
   returnPath,
 } from "./link";
 
@@ -232,6 +233,38 @@ describe("picksChanged", () => {
 
   test("choosing to unpair is a change", () => {
     expect(picksChanged(start, { ...start, unpair: true }, untyped)).toBe(true);
+  });
+});
+
+describe("saveUnchanged", () => {
+  const stored = startForPost(LISTS, "binary-sale");
+  const untyped = { name: null, description: null, openToOffers: null };
+  const same = { ...stored, unpair: false };
+
+  test("Edit post opened and not touched has nothing to save", () => {
+    expect(saveUnchanged(LISTS, stored, same, untyped)).toBe(true);
+  });
+
+  test("any pick or typed field that differs lets Save through", () => {
+    expect(saveUnchanged(LISTS, stored, { ...same, have: "spares" }, untyped)).toBe(false);
+    expect(saveUnchanged(LISTS, stored, { ...same, unpair: true }, untyped)).toBe(false);
+    expect(saveUnchanged(LISTS, stored, same, { ...untyped, name: "Spares" })).toBe(false);
+    expect(saveUnchanged(LISTS, stored, same, { ...untyped, openToOffers: false })).toBe(false);
+  });
+
+  test("a pick put back to the stored value has nothing to save again", () => {
+    const flipped = { ...same, alsoPay: !same.alsoPay };
+    expect(saveUnchanged(LISTS, stored, flipped, untyped)).toBe(false);
+    expect(saveUnchanged(LISTS, stored, { ...flipped, alsoPay: same.alsoPay }, untyped)).toBe(true);
+  });
+
+  test("a start with a list already added is a change against the stored post", () => {
+    const opened = { ...stored, have: "spares" };
+    expect(saveUnchanged(LISTS, opened, { ...opened, unpair: false }, untyped)).toBe(false);
+  });
+
+  test("a new post is never held back here", () => {
+    expect(saveUnchanged(LISTS, NEW_POST, { ...NEW_POST, unpair: false }, untyped)).toBe(false);
   });
 });
 

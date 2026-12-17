@@ -34,7 +34,7 @@ import { postTitleText } from "../post-title-text";
 import { myDraftsOptions, myPostsOptions, tradeBlockedOptions } from "../queries";
 import { followChoices } from "./follow-choices";
 import { keptRow, nameToSend, type OffRow, shownRow } from "./kept-row";
-import { picksChanged, returnAfter, returnPath } from "./link";
+import { picksChanged, returnAfter, returnPath, saveUnchanged } from "./link";
 import { ComposerPreview, type FollowState, type SideStart } from "./preview";
 import { ComposerSettings, PostButton } from "./settings";
 import { EMPTY_SIDES, type SideDrafts, startBlock, startSideInput, withSlugOf } from "./side-draft";
@@ -128,13 +128,8 @@ export function ComposerPage({
   const showDescription = leadList === undefined || leadList.postOnly === true;
   const title = editing ? m.trade_composer_edit_title() : m.trade_new_post();
   const done = useRef(false);
-  const holds = () =>
-    !done.current &&
-    picksChanged(start, choice, {
-      name: typedName,
-      description: typed,
-      openToOffers: changedOpen,
-    });
+  const touched = { name: typedName, description: typed, openToOffers: changedOpen };
+  const holds = () => !done.current && picksChanged(start, choice, touched);
   const blocker = useBlocker({
     shouldBlockFn: holds,
     enableBeforeUnload: holds,
@@ -329,7 +324,7 @@ export function ComposerPage({
           </Button>
           <PostButton
             editing={editing}
-            disabled={!plan?.ok}
+            disabled={!plan?.ok || saveUnchanged(lists, start, choice, touched)}
             pending={save.isPending}
             className="flex-1"
             onPost={() => {

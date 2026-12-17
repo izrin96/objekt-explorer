@@ -93,6 +93,22 @@ export function picksChanged(
   );
 }
 
+/**
+ * Edit post's Save has nothing to store while the picks and typed fields still equal the stored
+ * post. The baseline is the stored post, not the page's start, which a list's Edit post or a near
+ * fix may have opened with a list already added.
+ */
+export function saveUnchanged(
+  lists: PlanList[],
+  start: ComposerStart,
+  choice: Omit<ComposerStart, "replaces"> & { unpair: boolean },
+  typed: { name: string | null; description: string | null; openToOffers: boolean | null },
+) {
+  return (
+    start.replaces !== null && !picksChanged(startForPost(lists, start.replaces), choice, typed)
+  );
+}
+
 export function returnAfter(
   from: string | undefined,
   replaces: string | null,
