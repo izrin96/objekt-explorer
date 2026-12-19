@@ -4,15 +4,12 @@ import { rankHolders } from "./holder-ranking";
 
 describe("rankHolders", () => {
   test("orders by copies, ties by lowest serial, and shares tied ranks", () => {
-    const { holders } = rankHolders(
-      [
-        { owner: "0xC", copies: 1, lowestSerial: 9 },
-        { owner: "0xA", copies: 5, lowestSerial: 30 },
-        { owner: "0xB", copies: 5, lowestSerial: 2 },
-        { owner: "0xD", copies: 2, lowestSerial: 1 },
-      ],
-      new Map(),
-    );
+    const { holders } = rankHolders([
+      { owner: "0xC", copies: 1, lowestSerial: 9 },
+      { owner: "0xA", copies: 5, lowestSerial: 30 },
+      { owner: "0xB", copies: 5, lowestSerial: 2 },
+      { owner: "0xD", copies: 2, lowestSerial: 1 },
+    ]);
     expect(holders.map(([address, , , rank]) => [address, rank])).toEqual([
       ["0xb", 1],
       ["0xa", 1],
@@ -21,29 +18,23 @@ describe("rankHolders", () => {
     ]);
   });
 
-  test("carries each holder's nickname by lowercased address", () => {
-    const { holders } = rankHolders(
-      [
-        { owner: "0xAbC", copies: 2, lowestSerial: 1 },
-        { owner: "0xdef", copies: 1, lowestSerial: 4 },
-      ],
-      new Map([["0xabc", "kiki"]]),
-    );
+  test("lowercases each holder's address", () => {
+    const { holders } = rankHolders([
+      { owner: "0xAbC", copies: 2, lowestSerial: 1 },
+      { owner: "0xdef", copies: 1, lowestSerial: 4 },
+    ]);
     expect(holders).toEqual([
-      ["0xabc", 2, 1, 1, "kiki"],
-      ["0xdef", 1, 4, 2, null],
+      ["0xabc", 2, 1, 1],
+      ["0xdef", 1, 4, 2],
     ]);
   });
 
   test("buckets holders and copies", () => {
-    const { summary } = rankHolders(
-      [
-        { owner: "0x1", copies: 1, lowestSerial: 1 },
-        { owner: "0x2", copies: 3, lowestSerial: 2 },
-        { owner: "0x3", copies: 12, lowestSerial: 3 },
-      ],
-      new Map(),
-    );
+    const { summary } = rankHolders([
+      { owner: "0x1", copies: 1, lowestSerial: 1 },
+      { owner: "0x2", copies: 3, lowestSerial: 2 },
+      { owner: "0x3", copies: 12, lowestSerial: 3 },
+    ]);
     expect(summary).toEqual({
       holders: 3,
       copies: 16,
@@ -57,7 +48,7 @@ describe("rankHolders", () => {
   });
 
   test("a missing lowest serial reads as 0", () => {
-    const { holders } = rankHolders([{ owner: "0x1", copies: 1, lowestSerial: null }], new Map());
+    const { holders } = rankHolders([{ owner: "0x1", copies: 1, lowestSerial: null }]);
     expect(holders[0]?.[2]).toBe(0);
   });
 });

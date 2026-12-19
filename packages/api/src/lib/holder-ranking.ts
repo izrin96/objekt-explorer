@@ -1,12 +1,6 @@
 import type { HolderBucketKey, HoldersOutput } from "../schemas/collections";
 
-export type RankedHolder = [
-  address: string,
-  copies: number,
-  lowestSerial: number,
-  rank: number,
-  nickname: string | null,
-];
+export type RankedHolder = [address: string, copies: number, lowestSerial: number, rank: number];
 
 export type Ranking = {
   summary: HoldersOutput["summary"];
@@ -24,9 +18,9 @@ function bucketOf(copies: number): HolderBucketKey {
 
 /**
  * Ranks holders by copies, most first, ties by lowest serial; equal counts share a rank and the
- * next rank skips. `nicknames` is keyed by lowercased address.
+ * next rank skips. Addresses come out lowercased.
  */
-export function rankHolders(rows: HolderCount[], nicknames: Map<string, string | null>): Ranking {
+export function rankHolders(rows: HolderCount[]): Ranking {
   const sorted = rows.toSorted(
     (a, b) => b.copies - a.copies || (a.lowestSerial ?? 0) - (b.lowestSerial ?? 0),
   );
@@ -43,14 +37,7 @@ export function rankHolders(rows: HolderCount[], nicknames: Map<string, string |
   for (const [index, row] of sorted.entries()) {
     const previous = holders[index - 1];
     const rank = previous && previous[1] === row.copies ? previous[3] : index + 1;
-    const address = row.owner.toLowerCase();
-    holders.push([
-      address,
-      row.copies,
-      row.lowestSerial ?? 0,
-      rank,
-      nicknames.get(address) ?? null,
-    ]);
+    holders.push([row.owner.toLowerCase(), row.copies, row.lowestSerial ?? 0, rank]);
 
     const bucket = buckets.get(bucketOf(row.copies))!;
     bucket.holders += 1;

@@ -1,13 +1,10 @@
-import { db } from "@repo/db";
 import { indexer } from "@repo/db/indexer";
 import { collections, objekts } from "@repo/db/indexer/schema";
-import { userAddress } from "@repo/db/schema";
-import { Addresses, chunkMap } from "@repo/lib";
-import { fetchUserProfiles } from "@repo/lib/server/user";
-import { and, count, eq, min, notInArray, sql } from "drizzle-orm";
+import { Addresses } from "@repo/lib";
+import { fetchPublicNicknames, fetchUserProfiles } from "@repo/lib/server/user";
+import { and, count, eq, min, notInArray } from "drizzle-orm";
 import type * as z from "zod";
 
-import { TOKEN_CHUNK_SIZE } from "../../constants";
 import { type RankedHolder, type Ranking, rankHolders } from "../../lib/holder-ranking";
 import type { HolderRow, HoldersOutput, holdersInputSchema } from "../../schemas/collections";
 import { getCache } from "../redis";
@@ -15,7 +12,7 @@ import { getCache } from "../redis";
 const RANKING_TTL_SECONDS = 60;
 
 function loadRanking(slug: string): Promise<Ranking> {
-  return getCache(`holders:ranking:1:${slug}`, RANKING_TTL_SECONDS, () => computeRanking(slug));
+  return getCache(`holders:ranking:2:${slug}`, RANKING_TTL_SECONDS, () => computeRanking(slug));
 }
 
 async function computeRanking(slug: string): Promise<Ranking> {
@@ -32,29 +29,19 @@ async function computeRanking(slug: string): Promise<Ranking> {
     )
     .groupBy(objekts.owner);
 
-  const nicknames = await fetchNicknames(rows.map((row) => row.owner.toLowerCase()));
-  return rankHolders(rows, nicknames);
-}
-
-async function fetchNicknames(addresses: string[]) {
-  const rows = await chunkMap(addresses, TOKEN_CHUNK_SIZE, (batch) =>
-    db
-      .select({ address: userAddress.address, nickname: userAddress.nickname })
-      .from(userAddress)
-      .where(sql`${userAddress.address} = ANY(${sql.param(batch)}::citext[])`),
-  );
-  return new Map(rows.map((row) => [row.address.toLowerCase(), row.nickname]));
+  return rankHolders(rows);
 }
 
 function toRow(
-  [address, copies, lowestSerial, rank, nickname]: RankedHolder,
+  [address, copies, lowestSerial, rank]: RankedHolder,
   viewerAddresses: Set<string>,
+  nicknameOf: (address: string) => string | undefined,
 ): HolderRow {
   return {
     rank,
     copies,
     lowestSerial,
-    holder: { kind: "public", address, nickname },
+    holder: { kind: "public", address, nickname: nicknameOf(address) ?? null },
     isViewer: viewerAddresses.has(address),
   };
 }
@@ -76,11 +63,14 @@ export async function fetchHolders(
       ? ranking.holders.filter(([address]) => viewerAddresses.has(address))
       : [];
 
+  // only the rows returned: the ranking holds every holder, thousands for a large collection
+  const nicknameOf = await fetchPublicNicknames([...page, ...own].map(([address]) => address));
+
   const end = input.offset + page.length;
   return {
     summary: ranking.summary,
-    rows: page.map((holder) => toRow(holder, viewerAddresses)),
-    viewer: own.map((holder) => toRow(holder, viewerAddresses)),
+    rows: page.map((holder) => toRow(holder, viewerAddresses, nicknameOf)),
+    viewer: own.map((holder) => toRow(holder, viewerAddresses, nicknameOf)),
     nextOffset: end < ranking.holders.length ? end : undefined,
   };
 }
