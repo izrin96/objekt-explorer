@@ -34,6 +34,7 @@ const MEMBER_COLORS: Record<string, string> = {
   Choerry: "#B510B5",
   DoHun: "#FF3600",
   HeeJu: "#7DD0F4",
+  SunJae: "#9E164A",
   MinGyeol: "#C4624E",
   TaeIn: "#564FED",
   JaeYoung: "#B8ACE8",
@@ -53,6 +54,9 @@ const MEMBER_COLORS: Record<string, string> = {
   GyungHo: "#FFD480",
   EunChan: "#8D76FF",
   EunSung: "#749AB7",
+  DoHyung: "#97439B",
+  GyeongRyul: "#F4BECA",
+  JiHoo: "#F5BE01",
 };
 
 export function useMemberColor(): (name: string) => string {

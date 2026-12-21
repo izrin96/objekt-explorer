@@ -142,6 +142,7 @@ const shortformMembers: Record<string, string> = {
 
   dhn: "DoHun",
   heju: "HeeJu",
+  sje: "SunJae",
   mg: "MinGyeol",
   ti: "TaeIn",
   jae: "JaeYoung",
@@ -167,6 +168,9 @@ const shortformMembers: Record<string, string> = {
   gh: "GyungHo",
   ec: "EunChan",
   esg: "EunSung",
+  dhg: "DoHyung",
+  gr: "GyeongRyul",
+  jho: "JiHoo",
 };
 
 const shortKeysByMember = new Map<string, string[]>();
