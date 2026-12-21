@@ -191,18 +191,18 @@ Other visitors SHALL not see the control.
 - **THEN** Find matches shows no number
 
 ### Requirement: Show on Trade
-A have, want or sale list SHALL be on Trade or not, off by default; it is what other specs call discoverable. A list goes on Trade only as a side of a post, through the post composer (see `web-trade-browse`); no list form offers a switch for it, and a list of the viewer's in no post cannot be put on Trade: its objekts go on Trade by copying it into a post's side (see `web-trade-browse` Copy from a list into a side). With a list on Trade:
+A have, want or sale list SHALL be on Trade or not, off by default; it is what other specs call discoverable. A list goes on Trade only as a side of a post, through the post composer (see `web-trade-browse`): followed by a side (Follow a list in the composer), or copied into one (Copy from a list into a side). No list form offers a switch for it. With a list on Trade:
 - a have or want list SHALL be on the `/trade` feed (see `web-trade-browse`) and take part in matching (For you, want alerts and the offer picker);
 - a sale list SHALL additionally be on Market and in each objekt's Market tab.
 
-Off Trade the list SHALL be in none of these for anyone else. Its owner's own matches and alerts still read it: every want list, and a have or sale list while it is bound to a Cosmo profile (see `web-trade-for-you` Account-wide matches and `web-notifications`).
+Off Trade the list SHALL be in none of these for anyone else. Its owner's own matches and alerts still read it: every want list, and a have or sale list while it is bound to a Cosmo profile (see `web-trade-for-you` Account-wide matches and `web-notifications`), except a post's own list while its side is off Trade (see A post's own lists).
 - A have or sale list not filed under a Cosmo profile cannot be on Trade; its Trade line SHALL say why.
 - Putting a list on Trade SHALL count as a bump of that list, unless its owner bumped in the last 24 hours, in which case it takes that bump's time (see `web-trade-browse` Bump).
 - Saving a list from its form SHALL change neither its link, nor a want or sale list's Open to while the list is on Trade, nor whether the list is on Trade; those are the post's, set through the post composer. A want list off Trade, and a bound sale list off Trade, take their Open to from the form (see Open to in the list form and Sale list Open to in the list form). A save that still carries a sale list's Trade state, from a tab opened before this rule, SHALL keep the list's current state.
 
 #### Scenario: Turn on from the form
 - **WHEN** the owner edits want list "bulk buys", which is in no post
-- **THEN** the form offers no way to put it on Trade, and its Trade line reads "Not on Trade" and says to copy it into a post's side to trade it
+- **THEN** the form offers no switch to put it on Trade, and its Trade line reads "Not on Trade" with Post this list
 
 #### Scenario: Discoverable off takes it off Trade
 - **WHEN** the owner takes the post holding want list "binary hunt" off Trade
@@ -218,7 +218,7 @@ Off Trade the list SHALL be in none of these for anyone else. Its owner's own ma
 
 #### Scenario: Unbound sale list
 - **WHEN** the owner opens a sale list that is not filed under a Cosmo profile
-- **THEN** its Trade line says it can't go on Trade and why, with no Post it
+- **THEN** its Trade line says it can't go on Trade and why, with no Post this list
 
 #### Scenario: Editing one half of a pair
 - **WHEN** want list "binary hunt" is on Trade and linked to have list "spares", which is off Trade, and the owner edits only the description of "binary hunt"
@@ -231,6 +231,10 @@ Off Trade the list SHALL be in none of these for anyone else. Its owner's own ma
 #### Scenario: Save from an old tab
 - **WHEN** a tab opened before this rule saves sale list "binary sale", which is on Trade, with its switch off
 - **THEN** "binary sale" stays on Trade and on Market
+
+#### Scenario: Followed by a post
+- **WHEN** the owner's new Swap post follows have list "spares" on Has and is posted
+- **THEN** "spares" is on Trade, and an objekt added to "spares" on its list page shows on the post
 
 ### Requirement: On Trade mark in the list header
 A list header SHALL mark a list that is on Trade with an On Trade badge, for every visitor. The badge SHALL link to the page of the post the list is in (see `web-trade-person-pages` Post page), reached through the list's Cosmo profile, or its linked list's when the list has none; a list with neither SHALL link to `/trade`. The On Trade badge on the list's row SHALL link the same way. Neither link SHALL load the post page ahead of a click. After it, the header and the list's row on `/list` SHALL show the tags of the post the list is in, as Trade tags it (see `web-trade-browse`): its linked list joins the post when that list is on Trade too. A list off Trade SHALL show no tags. A list on Trade SHALL NOT name its Open to in words, since its tags say it; a want list, or a bound sale list, off Trade names it to its owner only (see Open to on a want list off Trade and Open to on a sale list off Trade).
@@ -319,7 +323,7 @@ The list page header and the list's row SHALL name a want list's choice.
 
 #### Scenario: Buying only takes a sale list
 - **WHEN** the same want list holds a collection that a partner's sale list holds
-- **THEN** that collection counts as "They have N you want" for that partner, and a want-list alert is sent for it when the user has "Someone has what you want" on Any; under Can swap no alert is sent, since a sale is not a swap (see `web-notifications`)
+- **THEN** that collection counts as "They have N you want" for that partner, and a want-list alert labelled For sale is sent for it while the user has "Someone has what you want" on (see `web-notifications` Which matches alert)
 
 #### Scenario: The other direction
 - **WHEN** a partner's want list is open to swaps only and the user's sale list, set to Sell only, holds a collection on it
@@ -363,7 +367,7 @@ The list page header and the list's row SHALL name a want list's choice.
 
 #### Scenario: Sell or swap reaches a swaps-only want list
 - **WHEN** the user's want list is open to swaps only, and a partner's sale list, open to swaps, holds a collection on it
-- **THEN** that collection counts toward the partner as one they have that the user wants, counts toward Can swap, and a want-list alert is sent for it under Any or Can swap
+- **THEN** that collection counts toward the partner as one they have that the user wants, counts toward Can swap, and a want-list alert is sent for it while the user has "Someone has what you want" on: at once when the want list is in no post that can swap, and otherwise once the user can swap with the partner (see `web-notifications` Which matches alert)
 
 #### Scenario: Unposted want list matches a seller
 - **WHEN** a user creates want list "hunt" with SeoYeon 204Z and does not post it, and a partner's sale list set to Sell only and on Trade holds SeoYeon 204Z
@@ -408,7 +412,7 @@ Type and profile binding SHALL be editable. The linked list SHALL start empty an
 A copy SHALL carry the source's entries in their order, converted to the new list's binding:
 - unbound to unbound: every collection, duplicates included;
 - bound to unbound: each collection once;
-- to a bound list: on the same profile, the copies it still owns; otherwise every copy it owns of each collection.
+- to a bound list: on the same profile, the copies it still owns and can transfer; otherwise every copy it owns and can transfer of each collection.
 
 On a sale to sale copy, price, quote-your-own-price and note SHALL go with an entry that carries over one to one. Otherwise they SHALL be empty.
 
@@ -428,6 +432,10 @@ On a sale to sale copy, price, quote-your-own-price and note SHALL go with an en
 - **WHEN** the owner copies a sale list with priced entries as a have list
 - **THEN** the new list's entries carry no price, quote-your-own-price or note
 
+#### Scenario: Copies that can't be transferred are left out
+- **WHEN** the owner copies a bound have list of five copies, one of which can't be transferred, as a have list on the same profile
+- **THEN** the new list holds the other four, and one is reported left out
+
 ### Requirement: Copy carry-over count
 While the copy form's binding or profile differs from the source, the form SHALL show how many entries will be carried over and how many left out, and update it as either changes. After saving, the success message SHALL give the same two numbers.
 
@@ -440,7 +448,7 @@ While the copy form's binding or profile differs from the source, the form SHALL
 - **THEN** the success message says seven were carried over and three left out
 
 ### Requirement: Trade line in the list form
-The edit form of a have, want or sale list SHALL show one Trade line: the post that holds the list, with its tags, pair and option, or that the list is off Trade. A sale list's line in a post SHALL also name its Open to (Sell only or Sell or swap) and Market. It SHALL offer Edit post when the list is in a post on Trade, opening the composer on that post (see `web-trade-browse`), and otherwise no button: the line says to copy the list into a post's side to trade it. Opened from the composer's Edit list, the form SHALL show no Trade line. Creating a list SHALL offer no Post it.
+The edit form of a have, want or sale list SHALL show one Trade line: the post that holds the list, with its tags, pair and option, or that the list is off Trade. A sale list's line in a post SHALL also name its Open to (Sell only or Sell or swap) and Market. It SHALL offer Edit post when the list is in a post on Trade, opening the composer on that post, and Post this list when the list can go on Trade and is in none, opening the composer on a new post that follows it (its pair partner too). Opened from the composer's Edit list, the form SHALL show no Trade line. Creating a list SHALL offer no Post it.
 
 #### Scenario: List in a post
 - **WHEN** the owner edits want list "binary hunt", which is in a Swap post with "spares" that would also pay
@@ -448,11 +456,11 @@ The edit form of a have, want or sale list SHALL show one Trade line: the post t
 
 #### Scenario: Paired, off Trade
 - **WHEN** the owner took that Swap post off Trade and edits "binary hunt"
-- **THEN** the Trade line reads "Paired with spares · Off Trade", says to copy the list into a post's side to trade it, and offers no button
+- **THEN** the Trade line reads "Paired with spares · Off Trade" and offers Post this list, which opens a new Swap post following "spares" and "binary hunt"
 
 #### Scenario: Not on Trade
 - **WHEN** the owner edits a want list in no post and paired with nothing
-- **THEN** the Trade line reads "Not on Trade", says to copy it into a post's side to trade it, and offers no button
+- **THEN** the Trade line reads "Not on Trade", says posting it follows the list, and offers Post this list
 
 #### Scenario: Just created
 - **WHEN** the owner creates have list "spares"
@@ -468,11 +476,11 @@ The edit form of a have, want or sale list SHALL show one Trade line: the post t
 
 #### Scenario: Sale list never posted
 - **WHEN** the owner edits a bound sale list in no post and paired with nothing
-- **THEN** the Trade line reads "Not on Trade", says to copy it into a post's side to trade it, and offers no button
+- **THEN** the Trade line reads "Not on Trade" and offers Post this list, which opens a new Sell post following it
 
 #### Scenario: Sale pair off Trade
 - **WHEN** the owner took that Sell post off Trade and edits "binary sale"
-- **THEN** the Trade line reads "Paired with binary hunt · Off Trade", says to copy the list into a post's side to trade it, and offers no button
+- **THEN** the Trade line reads "Paired with binary hunt · Off Trade" and offers Post this list
 
 #### Scenario: Sale list just created
 - **WHEN** the owner creates sale list "binary sale" bound to a Cosmo profile
@@ -488,7 +496,7 @@ The edit form of a have, want or sale list SHALL show one Trade line: the post t
 
 #### Scenario: Want list paired with a sale list, off Trade
 - **WHEN** the owner took that Sell post off Trade and edits "binary hunt"
-- **THEN** the Trade line reads "Paired with binary sale · Off Trade", says to copy the list into a post's side to trade it, and offers no button
+- **THEN** the Trade line reads "Paired with binary sale · Off Trade" and offers Post this list
 
 #### Scenario: Created from the composer
 - **WHEN** the owner fills a side in the post composer
@@ -497,6 +505,10 @@ The edit form of a have, want or sale list SHALL show one Trade line: the post t
 #### Scenario: Edited from the composer
 - **WHEN** the owner activates Edit list on "binary hunt" in the composer
 - **THEN** the form shows no Trade line, and saving keeps the owner on the composer with its choices
+
+#### Scenario: Unsaved changes
+- **WHEN** the owner changes the name of want list "bulk buys", in no post, and activates Post this list before saving
+- **THEN** the Trade line asks to save first, and the composer does not open
 
 ### Requirement: Want list rules
 A want list SHALL hold rules beside its objekts. A rule is one of:
@@ -913,8 +925,8 @@ The form of a sale list bound to a Cosmo profile and not on Trade, and the form 
 - **THEN** the Trade line asks to save first
 
 #### Scenario: Post it takes the choice
-- **WHEN** the owner has saved "binary sale", in no post and paired with nothing, as Sell or swap
-- **THEN** its Trade line offers no Post it, and copying it into a post's Selling side leaves that side's "Also open to swaps" as the composer sets it
+- **WHEN** the owner has saved "binary sale", in no post and paired with nothing, as Sell or swap, and activates Post this list
+- **THEN** the composer opens a new Sell post following "binary sale" with "Also open to swaps" ticked
 
 #### Scenario: Posted while the form was open
 - **WHEN** the owner opens the form of off-Trade "binary sale", whose post goes back on Trade from another tab, then saves the form with another choice
@@ -929,16 +941,94 @@ The form of a sale list bound to a Cosmo profile and not on Trade, and the form 
 - **THEN** "binary sale" keeps its Open to, and the new list is Sell only
 
 ### Requirement: A post's own lists
-A list the post composer makes for a post's side SHALL never show where lists are managed: `/list`, the My lists menu, Add to list, Discord format, chat's attach picker, the Compare page's targets, Copy from a list… sources and a profile's Lists tab. It SHALL have no address under a profile, even when bound to one. Where the viewer trades, it SHALL show by its post's label: Compare with on For you, the offer builder's give side and Market's marks of the viewer's lists.
+A list the post composer makes for a post's side SHALL never show where lists are managed: `/list`, the My lists menu, Add to list, Discord format, chat's attach picker, the Compare page's targets, Copy from a list… sources and a profile's Lists tab. It SHALL have no address under a profile, even when bound to one. Where the viewer trades, it SHALL show by its post's label: the offer builder's give side and Market's marks of the viewer's lists, and Compare with on For you while its side is on Trade.
+
+Such a list SHALL take part in its owner's own matches and alerts only while its side is on Trade, since its owner has nowhere to see or empty it otherwise: the list of a post not yet posted, or of a post taken off Trade, SHALL be in none of them (see `web-trade-for-you` A post's lists off Trade leave its owner's matches and `web-notifications` Alerts leave out a post's lists off Trade). Every other list keeps Show on Trade's rule, a list a post follows included.
 
 #### Scenario: Not among the viewer's lists
 - **WHEN** the viewer has posted `#P-007` from the composer and opens `/list`
 - **THEN** no list of `#P-007` is listed, and the My lists menu and Add to list offer none
 
 #### Scenario: Compare with
-- **WHEN** the viewer opens Compare with on For you
+- **WHEN** the viewer opens Compare with on For you while `#P-007` is on Trade
 - **THEN** it offers `#P-007`'s want side by the label `#P-007`
 
 #### Scenario: Profile's Lists tab
 - **WHEN** a visitor opens the Lists tab of the profile `#P-007`'s Has side is bound to
 - **THEN** no list of `#P-007` is listed
+
+#### Scenario: Compare with after taking the post off Trade
+- **WHEN** the viewer takes `#P-007` off Trade and opens Compare with on For you
+- **THEN** it offers no side of `#P-007`, and offers it again once `#P-007` is back on Trade
+
+#### Scenario: A post not yet posted
+- **WHEN** the viewer added SeoYeon 204Z to Wants on New post and left without posting
+- **THEN** Compare with offers no side of it, and no match or alert of the viewer's reads it
+
+#### Scenario: An off-Trade list on Lists still matches
+- **WHEN** the viewer's want list "bulk buys", on `/list` and in no post, holds SeoYeon 204Z
+- **THEN** For you, Compare with and want-list alerts still read "bulk buys", as Show on Trade says
+
+### Requirement: Bound lists take transferable copies only
+A have or sale list bound to a profile SHALL take only copies that can be transferred, from Add to list, Add objekts, Copy as new list and Copy into alike. The add message SHALL count the copies it left out for this as not transferable, apart from duplicates and from objekts the profile does not own. In Add to list's copies, such a copy SHALL show as Not transferable and SHALL not be pickable.
+
+#### Scenario: A gridded copy among three
+- **WHEN** the user adds Lynn CC366 to have list "spares", bound to "rin", which holds serials #12, #30 and #41, and #41 can't be transferred
+- **THEN** "spares" gains #12 and #30, and the message says 2 were added and 1 is not transferable
+
+#### Scenario: Nothing transferable
+- **WHEN** the user adds a collection to "spares" whose only copy at "rin" can't be transferred
+- **THEN** nothing is added, and the message says 1 is not transferable, not that it is already in the list or not owned
+
+#### Scenario: Copy chips
+- **WHEN** the user opens Add to list on Lynn CC366 and picks "spares"
+- **THEN** #41 shows struck, unpressed and named Not transferable, can't be pressed, and the copy count reads 2 of 3
+
+#### Scenario: Unbound lists unchanged
+- **WHEN** the user adds the same collection to an unbound have list or a want list
+- **THEN** the collection is added as before, with no not-transferable count
+
+### Requirement: Not transferable mark
+On the page of a have or sale list bound to a profile, every viewer SHALL see Not transferable on an entry whose objekt can't be transferred, hidden-serial lists included. With duplicates combined, a tile SHALL carry the mark only when none of its copies can be transferred.
+
+#### Scenario: A visitor reads a have list
+- **WHEN** a visitor opens "spares", which holds Lynn CC366 #12 and SeoYeon 204Z #7, and #7 can't be transferred
+- **THEN** #7's tile shows Not transferable and #12's does not
+
+#### Scenario: Hidden serials
+- **WHEN** "spares" hides serials and holds a copy that can't be transferred
+- **THEN** that tile shows Not transferable and still no serial
+
+#### Scenario: Combined duplicates
+- **WHEN** "spares" holds #12 and #41 of Lynn CC366, only #41 can't be transferred, and the viewer combines duplicates
+- **THEN** the combined tile shows no mark, and its drawer lists #41 as not transferable
+
+### Requirement: Remove what can't be transferred
+On their own bound have or sale list, while not comparing, the owner SHALL see how many of its entries can't be transferred and so can't be traded, counted over the whole list, with Remove the ones that can't be transferred. It SHALL open the remove confirmation for exactly those entries and remove only them. With none, nothing SHALL show; a visitor SHALL never see it.
+
+#### Scenario: Owner removes them
+- **WHEN** the owner of "spares", 30 entries of which 4 can't be transferred, activates Remove the ones that can't be transferred and confirms
+- **THEN** those 4 leave "spares", the other 26 stay, and the line is gone
+
+#### Scenario: Filtered view
+- **WHEN** the owner filters "spares" to one member, and 1 of the 4 belongs to that member
+- **THEN** the line still says 4, and removing takes all 4
+
+#### Scenario: Cancel
+- **WHEN** the owner opens the confirmation and cancels
+- **THEN** nothing is removed and the line still says 4
+
+#### Scenario: A visitor
+- **WHEN** a visitor opens "spares"
+- **THEN** the tiles carry the mark, and there is no line or button
+
+### Requirement: Discord format leaves out what can't be transferred
+The Discord format's Have part SHALL leave out copies that can't be transferred, from the list page and from the profile header and account menu, and a collection SHALL stay while one listed copy of it can be transferred. Its text SHALL stay English and otherwise unchanged.
+
+#### Scenario: Have list with a gridded copy
+- **WHEN** the owner copies "spares" in the Discord format, and of its Lynn CC366 #12 and SeoYeon 204Z #7 only #7 can't be transferred
+- **THEN** the Have part lists Lynn CC366 and not SeoYeon 204Z
+
+#### Scenario: One transferable copy is enough
+- **WHEN** "spares" holds #12 and #41 of Lynn CC366 and only #41 can't be transferred
+- **THEN** the Have part still lists Lynn CC366

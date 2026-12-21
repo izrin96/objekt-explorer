@@ -6,7 +6,7 @@ The account-wide trade match view on `apps/web` at `/trade/for-you`: who the use
 ## Requirements
 
 ### Requirement: Account-wide matches
-Trade SHALL match the signed-in user, one person at a time, against the other accounts whose listed have, sale or want lists (discoverable and not idle; see `web-trade-browse` Order and idle posts) overlap the user's have, sale and want lists. This drives the header sentences and list counts on Browse and For you, Any, Mutual and Mutual N (see `web-trade-browse`). An idle list SHALL not count toward its owner. A have list, and a sale list open to swaps, count against a want list open to swaps, and every sale list counts against a want list open to buying: a want list open to swaps only never matches a sale list set to Sell only, and one set to buying only never matches a have list (see `web-lists`). The user's own lists count whether or not they are discoverable. A list in more than one post SHALL count toward its owner through each of its listed posts the user has not hidden, with what any of those posts' Open to allows. The user's own list SHALL count with what any of its posts on Trade allows, or with its own Open to while it is on none. Matching SHALL use the user's have and sale lists, never everything their wallet holds: owning an objekt does not mean it is up for trade. A have or sale list SHALL take part only while it is bound to one of its owner's Cosmo profiles, since Trade checks that profile's holdings. Want lists always take part. The user's own account SHALL never be matched. Every list that takes part counts toward the one-way counts, but Can swap counts only inside one linked pair of the user's and one of the person's (see `web-trade-browse` Matches to the signed-in viewer). Want-list alerts SHALL use the same rules for which of another account's lists take part (see `web-notifications` Want-list alerts).
+Trade SHALL match the signed-in user, one person at a time, against the other accounts whose listed have, sale or want lists (discoverable and not idle; see `web-trade-browse` Order and idle posts) overlap the user's have, sale and want lists. This drives the header sentences and list counts on Browse and For you, Any, Mutual and Mutual N (see `web-trade-browse`). An idle list SHALL not count toward its owner. A have list, and a sale list open to swaps, count against a want list open to swaps, and every sale list counts against a want list open to buying: a want list open to swaps only never matches a sale list set to Sell only, and one set to buying only never matches a have list (see `web-lists`). The user's own lists count whether or not they are discoverable, except a post's own list while its side is off Trade (see A post's lists off Trade leave its owner's matches). A list in more than one post SHALL count toward its owner through each of its listed posts the user has not hidden, with what any of those posts' Open to allows. The user's own list SHALL count with what any of its posts on Trade allows, or with its own Open to while it is on none. Matching SHALL use the user's have and sale lists, never everything their wallet holds: owning an objekt does not mean it is up for trade. A have or sale list SHALL take part only while it is bound to one of its owner's Cosmo profiles, since Trade checks that profile's holdings. Want lists always take part. The user's own account SHALL never be matched. Every list that takes part counts toward the one-way counts, but Can swap counts only inside one linked pair of the user's and one of the person's (see `web-trade-browse` Matches to the signed-in viewer). Want-list alerts SHALL use the same rules for which of another account's lists take part (see `web-notifications` Want-list alerts).
 
 #### Scenario: Matches across lists
 - **WHEN** a user has two have lists and one want list, and a person's discoverable lists overlap two of them
@@ -341,7 +341,7 @@ When a partner's objekts match the viewer's want lists only through the viewer's
 - **THEN** nothing shows under the strips, and the popover reads that rule with 35
 
 ### Requirement: A hidden post comes back
-A hidden post SHALL be unhidden, within the time a want-list alert takes, when its owner adds an entry by hand after the hide that matches a list of the user who hid it, in either direction, by the rules a want-list alert pairs lists with. The match SHALL be real when it is read: the offering side can trade a copy, whether or not the wanting side already holds one. The user's alert settings SHALL not change this. The Hidden dialog and Account's Hidden page SHALL say so.
+A hidden post SHALL be unhidden, within the time a want-list alert takes, when its owner adds an entry by hand after the hide that matches a list of the user who hid it, other than a post's own list while its side is off Trade, in either direction, by the rules a want-list alert pairs lists with. The match SHALL be real when it is read: the offering side can trade a copy, whether or not the wanting side already holds one. The user's alert settings SHALL not change this. The Hidden dialog and Account's Hidden page SHALL say so.
 
 #### Scenario: A new objekt the user wants
 - **WHEN** the user hid rin.trades's post, and rin.trades then adds SeoYeon 204Z, which is on the user's want list and which rin.trades holds, to that post's have list
@@ -378,3 +378,46 @@ A hidden post SHALL be unhidden, within the time a want-list alert takes, when i
 #### Scenario: An entry on the list the user did not hide
 - **WHEN** the user hid rin.trades's Buy post "Looking for", rin.trades then paired it with "Binary dupes", and later adds SeoYeon 204Z, which is on the user's want list and which rin.trades holds, to "Binary dupes"
 - **THEN** the post "Binary dupes · Looking for" is no longer hidden, and is listed again on Browse and For you
+
+#### Scenario: A hidden post does not come back through it
+- **WHEN** the user hid rin.trades's post, and rin.trades adds Nien 205Z, which rin.trades holds and which is only on the Wants of the user's off-Trade `#P-017`, to that post's have list
+- **THEN** the post stays hidden and no alert is created
+
+### Requirement: A post's lists off Trade leave its owner's matches
+
+A post's own list (see `web-lists` A post's own lists) SHALL count toward the user's own matches only while its side is on Trade. While it is off, it SHALL count nowhere the user's lists are matched: rows and counts, Compare with, Can swap, Mutual N, rings, Show my matches, the offer builder's matches and Only what I want, and a hidden post coming back. It SHALL then also give the other side of its post no link for Can swap.
+
+#### Scenario: For you after taking a post off Trade
+
+- **WHEN** the user's want lists are `#P-017`'s Wants, holding SeoYeon 204Z, and "bulk buys", holding Nien 205Z; the user takes `#P-017` off Trade; and rin.trades has both on a have list on Trade
+- **THEN** rin.trades's row counts Nien 205Z and not SeoYeon 204Z, and rings only Nien 205Z
+
+#### Scenario: Only a post not yet posted
+
+- **WHEN** the user's only lists are the sides of a post not yet posted, and they open For you
+- **THEN** For you says that nothing can match yet, as for a user with no list that takes part
+
+#### Scenario: A followed list beside an own side
+
+- **WHEN** the user takes off Trade `#P-009`, whose Has follows have list "spares" and whose Wants is its own, and opens Compare with
+- **THEN** it offers "spares" alone, comparing one way, and no option for `#P-009`'s Wants; under Can swap, "spares" is refused as one way, so For you compares all of the user's lists that take part
+
+#### Scenario: A followed list on All my lists
+
+- **WHEN** `#P-009` is off Trade, and rin.trades holds SeoYeon 204Z, which is only on `#P-009`'s Wants, and wants Nien 205Z, which is on "spares"
+- **THEN** on All my lists rin.trades's row counts only Nien 205Z, and rin.trades is under One way, not Can swap
+
+#### Scenario: Only what I want in the offer builder
+
+- **WHEN** SeoYeon 204Z is only on `#P-017`'s Wants, `#P-017` is off Trade, and the user opens the offer builder with rin.trades, who has SeoYeon 204Z on a have list on Trade, and turns on Only what I want
+- **THEN** SeoYeon 204Z is not shown, and the builder marks it nowhere as one the user wants
+
+#### Scenario: Back on Trade
+
+- **WHEN** the user posts `#P-017` again and reloads For you
+- **THEN** rin.trades's row counts SeoYeon 204Z again, and Compare with offers `#P-017`
+
+#### Scenario: An old link to a list off Trade
+
+- **WHEN** the user opens `/trade/for-you?match=any&list=<slug of #P-017's Wants>` while `#P-017` is off Trade
+- **THEN** For you compares all of the user's lists that take part, and Compare with reads All my lists

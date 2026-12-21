@@ -443,11 +443,11 @@ A person with posts on Trade SHALL be able to bump once every 24 hours. A bump S
 
 ### Requirement: Your posts and Post a list
 A signed-in viewer's posts SHALL be summarised above the feed in one row: the title Your posts, how many of them are listed, how many are idle, when the next bump is allowed while it is not, the one Bump control (see Bump), disabled until then, a Copy link control, a New post control that opens the post composer, and a control that shows or hides the posts. The row SHALL show on Browse; For you and a signed-out visitor SHALL keep a New post control above the feed in its place. Shown, each entry SHALL be one post and show:
-- its tags, its kind (Swap, Sell or Buy) and its label (see Post label);
-- each side with its role: Offering for a have side, Looking for for a want side, Selling for a sale side; a side held by one of the viewer's lists also names that list, linking to its list page;
+- its tags, its kind (Swap, Sell or Buy), its name when it has one, and its label (see Post label and Names on Trade posts);
+- each side with its role: Offering for a have side, Looking for for a want side, Selling for a sale side; a side held by one of the viewer's lists, as a post that follows a list holds it, also names that list, linking to its list page;
 - the option it carries: "Would also pay" on a Swap post that would, "Also on Market" on a Sell post;
 - whether the post is listed or idle, and when it was last changed;
-- a menu with Edit post, View post, Copy link and Take off Trade, and Delete post on a post made without lists (see Delete post).
+- a menu with Edit post, View post, Copy link, Take off Trade and Delete post (see Delete post).
 
 The row's Copy link SHALL copy the viewer's person page (see `web-trade-person-pages`), `/trade/@<their handle>`, and each entry's menu SHALL also hold Copy link, copying that post's page, `/trade/@<their handle>/<anchor slug>`; each confirms with "Link copied" and the copied address. The row's Copy link SHALL be disabled while none of the posts is listed, the viewer is under a trade block, or the viewer has no linked Cosmo profile and so no handle, staying focusable and saying which reason applies. An entry's View post SHALL open that post's page in the same tab. An entry's View post and Copy link SHALL each be disabled in the same way while that post is idle, or for the same block or missing profile.
 
@@ -486,12 +486,20 @@ With no choice saved in this browser, the posts SHALL start shown when any of th
 - **THEN** the Has side's Add objekts and Copy from a list… are disabled with the reason shown, and the Wants side can be filled
 
 #### Scenario: A Swap post entry
-- **WHEN** the viewer's Swap post `#P-003` holds their lists "spares" and "binary hunt" and would also pay
+- **WHEN** the viewer's Swap post `#P-003` follows their lists "spares" and "binary hunt" and would also pay
 - **THEN** its entry shows WTT and WTB, Swap, `#P-003`, Offering spares, Looking for binary hunt, and "Would also pay"
 
 #### Scenario: A post made without lists
 - **WHEN** the viewer's Swap post `#P-007` was made in the composer and would not also pay
 - **THEN** its entry shows WTT, Swap, `#P-007`, Offering and Looking for, with no list link, and its menu holds Delete post
+
+#### Scenario: A named post entry
+- **WHEN** the viewer's Swap post `#P-022`, made in the composer, is named "Spare SeoYeons"
+- **THEN** its entry shows WTT, Swap, "Spare SeoYeons" and then `#P-022` muted
+
+#### Scenario: A named post that follows lists
+- **WHEN** the viewer named their Swap post `#P-003`, which follows "spares" and "binary hunt", "Old binary"
+- **THEN** its entry shows Swap, "Old binary", `#P-003`, Offering spares and Looking for binary hunt
 
 #### Scenario: Take down from the dialog
 - **WHEN** the viewer chooses Take off Trade on a Sell post
@@ -650,7 +658,7 @@ Each person in the feed SHALL be one row, a bordered card on the card surface, o
   - the name, headed as For you heads a partner (see `web-trade-for-you` Partner identity), linking to the profile, with the Discord and X badges the person chose to show, wrapping onto the next line when they don't fit. On Browse, the viewer's own row SHALL carry a muted "You" tag after the name;
   - the reputation line (see `web-verified-trades`), wrapping between its " · " segments rather than truncating, so its full text always shows;
   - for a signed-in viewer on another person's row, the header sentence, from the counts in Matches to the signed-in viewer, with A the "They have" count, B the "You have" count and M the mutual score. Beside the name, a chip: "You can swap M", tinted, when M is above zero; any other row has no chip. Under the reputation line, a muted line with "They have A you want" when A is above zero and "You have B they want" when B is above zero. With no count above zero the row SHALL show neither, so a row without them reads as no match. Each number SHALL be in monospace and stand out from the words, and the visible words SHALL be the accessible text;
-  - on the reputation line, after it, muted: the number of the person's kept lists ("3 lists") and when their newest post was last bumped, or last changed if that is later;
+  - on the reputation line, after it, muted: the number of the person's kept posts ("3 posts"), every post the row holds under the current filters, whether the row shows it or "Show N more" holds it back and when their newest post was last bumped, or last changed if that is later;
   - the ⋯ menu, holding View Trade page, which opens their person page, and Copy link, which copies it (see `web-trade-person-pages`), then Hide, Block and Report for a signed-in viewer who is not the person; a signed-out visitor's menu holds View Trade page and Copy link alone. View Trade page SHALL be left out on the person page itself. Both SHALL be disabled, saying why, for a person with no linked Cosmo profile. The name keeps linking to the profile.
 - **Actions**: Message, then Make offer as the primary button, both for the row's lead post (see Message a post's owner and Make offer on a post). An account that doesn't take messages from the viewer shows "Not taking messages" in their place. For a person with no linked Cosmo profile, Make offer shows disabled with its reason. The viewer's own row has no Message or Make offer; on their person and post pages it carries the owner's actions instead (see `web-trade-person-pages` Owner's view).
 - **Posts**, under the header: each of the person's kept posts, in this order: posts with a list count above zero first, most matched collections first; then the rest, newest bump first. The first post in this order is the row's lead post. Each post shows:
@@ -670,7 +678,7 @@ From `@3xl` of the feed's width, the actions SHALL sit at the header's end and t
 
 #### Scenario: Person with several posts
 - **WHEN** nuppotoz has three listed want posts, "WISHLIST" with 3 collections the viewer has, "S24 WISHLIST" and "Atom01 leftovers" with none, at 1280 px
-- **THEN** one row shows nuppotoz's header reading "You have 3 they want" and "3 lists", then the WISHLIST strip reading "3 you have", then S24 WISHLIST, then Atom01 leftovers
+- **THEN** one row shows nuppotoz's header reading "You have 3 they want" and "3 posts", then the WISHLIST strip reading "3 you have", then S24 WISHLIST, then Atom01 leftovers
 
 #### Scenario: Same partner on both tabs
 - **WHEN** the viewer sees rin.trades's row on Browse and on For you, and rin.trades has 4 collections the viewer wants and wants 2 of the viewer's
@@ -686,7 +694,7 @@ From `@3xl` of the feed's width, the actions SHALL sit at the header's end and t
 
 #### Scenario: No match
 - **WHEN** a signed-in viewer sees mira's row, whose lists match nothing of the viewer's
-- **THEN** the header shows no match sentence, only the list count and time, and no strip shows a count
+- **THEN** the header shows no match sentence, only the post count and time, and no strip shows a count
 
 #### Scenario: Want-only WTT post
 - **WHEN** a want list on its own is open to swaps only and on Trade
@@ -790,11 +798,11 @@ From `@3xl` of the feed's width, the actions SHALL sit at the header's end and t
 
 #### Scenario: One list
 - **WHEN** a person's only post is a WTS post holding sale list "duplicates"
-- **THEN** its SALE label reads "SALE · duplicates", links to the "duplicates" list page, and the header reads "1 list"
+- **THEN** its SALE label reads "SALE · duplicates", links to the "duplicates" list page, and the header reads "1 post"
 
 #### Scenario: Two lists
 - **WHEN** a WTT post holds have list "spares" and want list "binary hunt"
-- **THEN** its HAVE label names and links to "spares", its WANT label names and links to "binary hunt", and the header counts them as one list
+- **THEN** its HAVE label names and links to "spares", its WANT label names and links to "binary hunt", and the header counts them as one post
 
 #### Scenario: Twitter in the sheet
 - **WHEN** rin.trades shows both Discord and Twitter
@@ -1094,11 +1102,11 @@ Each side is filled through Add objekts, Copy from a list… and, on Wants, Add 
 - **THEN** the composer page shows the Swap, Sell and Buy choice and, once one is picked, its sides, with no second step
 
 ### Requirement: Composer list rules
-The composer SHALL offer no list to pick or create: a new post's sides hold what the composer adds to them (see Sides without lists), and an existing post keeps the lists it holds (see Edit and take off a post). A list SHALL still be in one post at a time. Posting SHALL count as a bump of each side it puts on Trade (see Bump).
+A side SHALL hold what the composer adds to it (see Sides without lists) or follow one of the viewer's lists (see Follow a list in the composer); no other list is picked. A list SHALL be in at most one post on Trade at a time, and a post's sides SHALL hold two different lists. Posting SHALL count as a bump of each side it puts on Trade (see Bump).
 
 #### Scenario: List in another post
-- **WHEN** want list "store hunt" is in the viewer's Buy post and they start a Swap post
-- **THEN** nothing in the composer picks "store hunt", and Copy from a list… on Wants offers it as a source, leaving it in its Buy post
+- **WHEN** want list "store hunt" is in the viewer's Buy post `#P-002` on Trade and they start a Swap post
+- **THEN** Follow a list… on Wants lists "store hunt" disabled with "On Trade in your post `#P-002`", and Copy from a list… on Wants offers it as a source, leaving it in its Buy post
 
 #### Scenario: Unbound have list
 - **WHEN** the viewer copies their have list "loose", filed under no Cosmo profile, into Has
@@ -1109,7 +1117,7 @@ The composer SHALL offer no list to pick or create: a new post's sides hold what
 - **THEN** Your posts shows the post bumped just now
 
 ### Requirement: Unpair in the composer
-Editing an existing post into a kind that would not keep its lists' pair SHALL ask the viewer to unpair them before saving: they can unpair and keep the list in the post, or go back to a kind that keeps the pair. A new post's sides are never paired with another post's list.
+Saving a post, new or edited, in a kind that would not keep the pair of a list it follows SHALL ask the viewer to unpair the two before saving: they can unpair and keep the list in the post, or go back to a kind that keeps the pair. A side holding its own objekts is never paired with another post's list.
 
 #### Scenario: Paired list for a Buy post
 - **WHEN** the viewer's Swap post holds only want list "binary hunt", which is paired with have list "spares", off Trade, and they switch it to Buy
@@ -1123,8 +1131,12 @@ Editing an existing post into a kind that would not keep its lists' pair SHALL a
 - **WHEN** the viewer edits their Swap post holding "spares" and "binary hunt" and saves it as a Swap post
 - **THEN** no prompt shows, and the two stay paired in the post
 
+#### Scenario: Following a paired list on a new post
+- **WHEN** the viewer picks Buy on New post and follows want list "binary hunt", paired with "spares" off Trade
+- **THEN** the composer asks to unpair them before Post, as on Edit post
+
 ### Requirement: Edit and take off a post
-Edit post SHALL open the composer on the post's kind and sides. A post made without lists keeps its own sides; an existing post keeps the lists it holds, named, with no way to swap one for another list. Saving SHALL apply the new choice. A side the edit removes SHALL leave the post: one of the viewer's lists leaves Trade, a have list taken out of a Swap post is unlinked from its want list, and a side the composer made is deleted with its objekts and rules. Take off Trade SHALL take every side of the post off Trade and off matching, and off Market for a sale side, keeping the post, so posting it again brings the same post back under the same label. Deleting one list of an existing pair SHALL leave a one-list Swap post.
+Edit post SHALL open the composer on any post's kind, name and sides, each side switchable between its own objekts and a list (see Switching a side). Saving SHALL apply the choice. A side the edit removes SHALL leave the post: a followed list leaves Trade, stays the viewer's and is unlinked from the half that stays; an own side is deleted with its objekts and rules. Take off Trade SHALL take every side off Trade, matching and Market, keeping the post and its label for Post again. Deleting one list of a pair SHALL leave a one-list Swap post.
 
 #### Scenario: Take a Swap post off Trade
 - **WHEN** the viewer takes their Swap post holding "spares" and "binary hunt" off Trade
@@ -1145,6 +1157,10 @@ Edit post SHALL open the composer on the post's kind and sides. A post made with
 #### Scenario: Delete half a pair
 - **WHEN** the viewer deletes have list "spares", which is in a Swap post with "binary hunt"
 - **THEN** the post stays on Trade as a Swap post holding only "binary hunt"
+
+#### Scenario: Name an older post
+- **WHEN** the viewer opens Edit post on their Swap post `#P-003`, made before posts could be made without lists, types "Old binary" and saves
+- **THEN** the post reads "Old binary" beside `#P-003`, its lists, their names and its bump unchanged
 
 ### Requirement: Tag help
 The matching help (the ? beside Mutual only) SHALL be tables only, with no bulleted sentences, in four sections: Post tags, What matches your want list, What counts toward Mutual, and Good to know. A yes or no cell SHALL show a mark, with its word for screen readers.
@@ -1173,7 +1189,7 @@ A post whose want list holds rules SHALL show each rule in its Want strip as one
 - **THEN** the Want strip starts with one CC366 tile reading "any member" and "2 you have", ringed, and no card per member
 
 ### Requirement: Rule counts on a post
-For a signed-in viewer, each rule tile SHALL read "N you have", N being the rule's objekts on the viewer's bound have lists, still owned, by the rules of Matches to the signed-in viewer, and SHALL carry the match ring when N is above zero. A rule's objekts SHALL count in the person's header sentence, the list's count and Can swap like objekts added by hand.
+For a signed-in viewer, each rule tile SHALL, only when N is above zero, read "N you have" and carry the match ring, N being the rule's objekts on the viewer's bound have lists, still owned, by the rules of Matches to the signed-in viewer. A tile whose N is zero SHALL show its label and members with no count and no ring. A rule's objekts SHALL count in the person's header sentence, the list's count and Can swap like objekts added by hand.
 
 #### Scenario: Counted like objekts
 - **WHEN** that post's want list also holds the 3rd edition rule, of which the viewer has 2, and Kotone CC302, which the viewer has, and jinsoul.blue has 4 the viewer wants
@@ -1182,6 +1198,10 @@ For a signed-in viewer, each rule tile SHALL read "N you have", N being the rule
 #### Scenario: Signed out
 - **WHEN** a visitor without a session sees the post
 - **THEN** the rule tiles show their labels with no count and no ring
+
+#### Scenario: Zero you have
+- **WHEN** a signed-in viewer's bound have lists hold none of the objekts a rule tile covers
+- **THEN** the tile shows its RULE badge, label and members, with no "0 you have" line and no ring
 
 ### Requirement: Post menu
 Each post on a person's row, on Browse, For you and the person and post pages, SHALL carry a ⋯ menu: a ghost icon button in a column of its own at the post's top end, never inside a strip's label. Its accessible name SHALL be "More actions for the post {list}", where `{list}` is the post's own list (the have list of a pair). On another person's post, the menu SHALL offer Make offer on this post and Message about this post first, then Show all of {list} for each strip, which opens that strip's "+N" sheet whether or not it has the tile, then View post and Copy link, then, for a signed-in viewer, Report this post…, which opens the report dialog for the post's owner naming that post (see `web-moderation` Reports with a Trade post attached). On the viewer's own post it SHALL offer Edit post first, then Show all of {list} for each strip, then View post, Copy link and Take off Trade (see Owner actions on a post).
@@ -1267,7 +1287,7 @@ A want list set to Buying only SHALL show no ratio chips. A tile that folds seve
 - **THEN** the tile shows "1:3"
 
 ### Requirement: Composer page
-The composer SHALL be the page `/trade/new`. Edit post SHALL open it with `edit` naming the post, titled Edit post and starting on the post's kind and sides; Continue and Post again in Your posts SHALL open it on that post's kind and sides. Posting SHALL return the viewer to the page they came from, or Browse (see Leaving the composer). A signed-out visitor SHALL be sent to sign in and come back. A link whose `edit` names no post of the viewer's SHALL open a new post and say that the post is no longer on Trade or no longer theirs. A link naming one of the viewer's lists, as Post it made, SHALL open a new post on its kind with that side empty. A side deleted while the page is open SHALL empty, with a notice that it was deleted.
+The composer SHALL be the page `/trade/new`: Edit post opens it with `edit` naming the post, titled Edit post; Continue and Post again open it on that post's kind and sides. Posting SHALL return where the viewer came from, or Browse. A signed-out visitor SHALL sign in and come back. An `edit` naming no post of the viewer's SHALL open a new post saying so. A link naming one of the viewer's lists SHALL open a new post with that side following it. A side deleted meanwhile SHALL empty, with a notice.
 
 #### Scenario: From the list page
 - **WHEN** the viewer activates Edit post on the Trade line of want list "binary hunt", in their Swap post with "spares"
@@ -1286,15 +1306,19 @@ The composer SHALL be the page `/trade/new`. Edit post SHALL open it with `edit`
 - **THEN** the page reads New post and says that post is no longer on Trade or no longer theirs
 
 #### Scenario: Old Post it link
-- **WHEN** the viewer opens a link from before this change that picks their have list "spares" for a Swap post
-- **THEN** New post opens on Swap with Has empty, and "spares" is unchanged
+- **WHEN** the viewer opens a link from before posts were made without lists that picks their have list "spares" for a Swap post
+- **THEN** New post opens on Swap with Has following "spares", and nothing is saved until Post
 
 #### Scenario: Picked list deleted
 - **WHEN** the viewer has started Has on New post, deletes that post from Your posts in another tab and comes back
 - **THEN** Has is empty, and a notice says a side was deleted
 
+#### Scenario: Followed list deleted
+- **WHEN** Has follows "spares" on New post and the viewer deletes "spares" on `/list` in another tab, then comes back
+- **THEN** Has is empty, and a notice says a side was deleted
+
 ### Requirement: Leaving the composer
-Beside Post, the composer SHALL offer Cancel, which returns to the page the viewer came from, or Browse. Leaving with a kind, option, description or side that differs from what the page opened on, by Cancel, a link or the browser, SHALL first ask "Leave without posting?" (on Edit post, "Leave without saving?"), saying the kind, options and description will be lost while objekts, rules and side settings are already saved; for a post not yet posted it SHALL say the post waits in Your posts. Keep editing stays. Post, Save, Take off Trade and Delete post leave without asking.
+Beside Post, the composer SHALL offer Cancel, returning where the viewer came from, or Browse. Leaving with a kind, option, name, description or side changed SHALL first ask "Leave without posting?" (Edit post: "Leave without saving?"): the kind, options, name, description and followed lists are lost, while objekts, rules and side settings are saved; a post not yet posted waits in Your posts, or, with no side of its own, nothing is saved. Keep editing stays. Post, Save, Take off Trade and Delete post leave without asking.
 
 After Save on Edit post, or Take off Trade, a return to the edited post's own page SHALL go instead to the page of the post's new anchor list, or to Browse when the post is off Trade, since the old page would say the post is gone.
 
@@ -1309,6 +1333,14 @@ After Save on Edit post, or Take off Trade, a return to the edited post's own pa
 #### Scenario: New anchor
 - **WHEN** the viewer opened Edit post from `/trade/@rin/spares` on the Swap post holding "spares" and "binary hunt", switches it to Buy and saves
 - **THEN** the browser is at `/trade/@rin/<binary hunt slug>`
+
+#### Scenario: Leave with only followed sides
+- **WHEN** the viewer picks Buy on New post, follows "store hunt" on Wants and activates Cancel
+- **THEN** the dialog says nothing of the post is saved and the lists stay as they are, and after Discard Your posts lists nothing new
+
+#### Scenario: Leave with a typed name
+- **WHEN** the viewer opens Edit post, types a name and activates Cancel
+- **THEN** a dialog asks "Leave without saving?", and Discard leaves the post's name as it was
 
 ### Requirement: Take off Trade on Edit post
 Edit post SHALL offer Take off Trade beside its title. It takes the post off Trade as Your posts' Take off Trade does, with Undo on its toast, and leaves the composer.
@@ -1396,7 +1428,7 @@ On a side that swaps (a have list, or a want list unless the post is Buy), the p
 - **THEN** the preview offers no ratio
 
 ### Requirement: Edit list in the composer
-On Edit post of an existing post, a side held by one of the viewer's lists SHALL offer Edit list beside the list's name, opening the list page's edit form for that list, with no Trade line (see `web-lists` Trade line in the list form). Saving SHALL apply to the list at once and keep the composer's choices; a rename SHALL show in the preview, and leaving the composer SHALL keep the edit. A refused save SHALL say why and keep the form's input. Closing the form SHALL return focus to Edit list. A side the composer made SHALL offer no Edit list: its settings sit beside the kind (see Side settings in the composer).
+A side following one of the viewer's lists, on any post, SHALL offer Edit list beside the list's name, opening the list's edit form with no Trade line (see `web-lists` Trade line in the list form). Saving SHALL apply to the list at once, keep the composer's choices and survive leaving; a rename shows in the preview. A refused save SHALL say why and keep the input. Closing the form SHALL return focus to Edit list. A side of the post's own SHALL offer no Edit list: its settings sit beside the kind.
 
 #### Scenario: Rename while posting
 - **WHEN** the viewer edits their Swap post holding "spares" and "binary hunt", activates Edit list on Has and saves the name "spares 2"
@@ -1404,7 +1436,7 @@ On Edit post of an existing post, a side held by one of the viewer's lists SHALL
 
 #### Scenario: No Trade line
 - **WHEN** the viewer activates Edit list on want list "binary hunt", which is in their Swap post
-- **THEN** the form shows no Trade line and offers neither Edit post nor Post it
+- **THEN** the form shows no Trade line and offers neither Edit post nor Post this list
 
 #### Scenario: Leave without posting
 - **WHEN** the viewer changes the description of "binary hunt" through Edit list, then leaves without saving
@@ -1417,6 +1449,10 @@ On Edit post of an existing post, a side held by one of the viewer's lists SHALL
 #### Scenario: A side the composer made
 - **WHEN** the viewer has started Has on New post
 - **THEN** Has shows its role and count, and no Edit list
+
+#### Scenario: A followed side on New post
+- **WHEN** the viewer follows "spares" on Has on New post
+- **THEN** Has shows "spares" with Edit list, in place of its profile and Hide serials
 
 ### Requirement: Add objekts in the composer
 Every side of the preview SHALL start its thumbnails with an Add objekts tile, a side that holds nothing yet included, opening a page-wide sheet from the bottom where the viewer ticks several objekts or collections. Adding SHALL save them to the side at once, skipping what is already on it, then close the sheet, keep the composer's choices and show them on the side; leaving keeps them. A refused add SHALL say why and keep the sheet open with its ticks.
@@ -1683,7 +1719,7 @@ An objekt opened from a have or sale strip of another person's post, or from tha
 - **THEN** they are asked to sign in, as the row's Make offer asks, and no builder opens
 
 ### Requirement: Sides without lists
-A new post's side SHALL hold objekts and rules of its own, in a list made for that post alone, which no list page or list menu shows (see `web-lists` A post's own lists). The side's first Add objekts, Copy from a list… or Add rule SHALL make it; until then the side shows those three and holds nothing. A kind or "Also open to swaps" change that drops a side holding objekts or rules SHALL ask first; on a post not yet posted the side's objekts and rules are deleted at once.
+A side SHALL hold objekts and rules of its own, in a list made for that post alone that no list page or list menu shows (see `web-lists` A post's own lists), unless it follows a list. Its first Add objekts, Copy from a list… or Add rule SHALL make it; until then the side offers those and Follow a list…, and holds nothing. A kind or "Also open to swaps" change that drops a side holding objekts or rules SHALL ask first; on a post not yet posted they are deleted at once.
 
 #### Scenario: First add makes the side
 - **WHEN** the viewer picks Swap on New post and adds Lynn SCO #12 to Has
@@ -1696,6 +1732,10 @@ A new post's side SHALL hold objekts and rules of its own, in a list made for th
 #### Scenario: Kind change with an empty side
 - **WHEN** the viewer picks Swap, adds nothing and switches to Sell
 - **THEN** the composer shows Sell without asking
+
+#### Scenario: Kind change drops a followed side
+- **WHEN** Has follows "spares" and the viewer switches to Buy
+- **THEN** the composer shows Buy without asking, and "spares" is unchanged
 
 ### Requirement: Side settings in the composer
 Each side SHALL show its settings beside the kind: Has and Selling their Cosmo profile (a choice only with several, the default first, fixed once the side is started) and Hide serials; Selling its currency, needed before the side starts, and "Also open to swaps"; Wants "Remove objekts I get in a trade", on at first. A change on a started side SHALL save at once. Without a linked Cosmo profile, Has and Selling SHALL say why they can't be filled.
@@ -1717,7 +1757,7 @@ Each side SHALL show its settings beside the kind: Has and Selling their Cosmo p
 - **THEN** Selling says a linked Cosmo profile is needed, links to linking one, and offers no Add objekts
 
 ### Requirement: Description in the composer
-The composer SHALL offer an optional description for a post made without lists, saved with Post or Save, never at once, and shown under the post's sides on Trade. An existing post's descriptions SHALL stay its lists' own, edited through Edit list.
+The composer SHALL offer an optional description while the post's lead side (Selling, else Has, else Wants) is its own, saved with Post or Save, never at once, and shown under the post's sides on Trade. While the lead side follows a list, the composer SHALL say the post shows that list's description, changed through Edit list.
 
 #### Scenario: Post with a description
 - **WHEN** the viewer writes "cc366 only, no damaged copies" and posts
@@ -1738,6 +1778,10 @@ The composer SHALL offer an optional description for a post made without lists, 
 #### Scenario: Leave without posting
 - **WHEN** the viewer changes the description of a posted post and leaves without saving
 - **THEN** the post keeps its old description
+
+#### Scenario: The lead side follows a list
+- **WHEN** Has follows "spares" on a new Swap post and Wants is its own
+- **THEN** no description field shows, and a note says the post shows the description of "spares", with Edit list to change it
 
 ### Requirement: Copy from a list into a side
 Copy from a list… on a side SHALL open a dialog offering the viewer's own lists of every type, each with its type, lists in a post included. Picking one SHALL say how many objekts or collections Copy will add and how many it leaves out, before Copy. Copy SHALL add them to the side once each, keeping what the side holds and its settings. Prices SHALL carry only from a sale list to Selling, ratios only between lists of one type, and rules only from a want list to Wants.
@@ -1786,7 +1830,7 @@ Each post SHALL carry its owner's running number, shown as its label: `#P-` and 
 - **THEN** the builder's Offer on reads `#P-007`
 
 ### Requirement: Labels on Trade posts
-Every post on Trade SHALL show its label once, after its tags, in monospace. A side held by one of its owner's lists SHALL keep that list's name beside its role, linking to the list page, as before. A side of a post made without lists SHALL show its role alone and link to no list page; its All of a list sheet and the menu's Show all item SHALL name the role and the label.
+Every post on Trade SHALL show, after its tags, its name when it has one, then its label in monospace, muted (see Names on Trade posts). A side held by one of its owner's lists SHALL keep that list's name beside its role, linking to the list page. A side of the post's own SHALL show its role alone and link to no list page; its All of a list sheet and the menu's Show all item SHALL name the role, and the sheet the post's name and label.
 
 #### Scenario: An existing post
 - **WHEN** a visitor sees rin.trades's Swap post `#P-003` holding have list "spares" and want list "wants"
@@ -1800,8 +1844,16 @@ Every post on Trade SHALL show its label once, after its tags, in monospace. A s
 - **WHEN** the visitor opens that post's ⋯ menu and chooses Show all for Have
 - **THEN** the item reads "Show all: Have", and the sheet is titled with Have and `#P-007`
 
+#### Scenario: A named post
+- **WHEN** a visitor sees rin.trades's Swap post `#P-022`, made in the composer and named "Spare SeoYeons"
+- **THEN** it reads WTT, "Spare SeoYeons", then `#P-022` muted, and Show all for Have opens a sheet titled Have · Spare SeoYeons `#P-022`
+
+#### Scenario: A named post that follows a list
+- **WHEN** a visitor sees rin.trades's Swap post `#P-003`, named "Old binary", whose Has follows "spares" and whose Wants is its own
+- **THEN** it reads WTT, "Old binary", `#P-003`, then HAVE · spares linking to its list page, and WANT with its count
+
 ### Requirement: Not on Trade in Your posts
-Your posts SHALL list, under Not on Trade, each post made without lists that is not posted yet, as Not posted yet with how much each side holds, and each one taken off Trade, by its label. Each SHALL offer Continue, or Post again for one taken off, which opens the composer on its kind and sides, and Delete post. Nothing SHALL delete them on its own. An existing post taken off Trade SHALL not be listed.
+Your posts SHALL list under Not on Trade each post not yet posted, as Not posted yet with how much each of its own sides holds, and each post with every side off Trade, by its name and label, whatever its sides hold. A followed side SHALL read Follows and the list's name. Each SHALL offer Continue, or Post again, which opens the composer on its kind and sides, and Delete post. Nothing SHALL delete them on its own.
 
 #### Scenario: A post not yet posted
 - **WHEN** the viewer added 3 objekts to Has on New post and left without posting
@@ -1819,8 +1871,16 @@ Your posts SHALL list, under Not on Trade, each post made without lists that is 
 - **WHEN** the viewer has no post on Trade and one post not yet posted
 - **THEN** the row says they have no posts on Trade, offers New post, and lists the one under Not on Trade
 
+#### Scenario: A post that follows lists, taken off
+- **WHEN** the viewer takes Swap post `#P-003`, which follows "spares" and "binary hunt", off Trade
+- **THEN** Not on Trade lists `#P-003` with Follows spares and Follows binary hunt, Post again and Delete post
+
+#### Scenario: Post again on a post that follows a list
+- **WHEN** the viewer chooses Post again on that post and posts
+- **THEN** the composer opened on Swap with both sides following their lists, and `#P-003` is back on Trade
+
 ### Requirement: Delete post
-Edit post of a post made without lists, and Your posts' menu for such a post, posted or not, SHALL offer Delete post, which asks first, then deletes the post with its objekts and rules: it leaves Trade, Market and matching, and its label is not used again. An existing post SHALL offer no Delete post; its lists are deleted on `/list` as before.
+Edit post, and Your posts' menu and Not on Trade items, SHALL offer Delete post on every post, posted or not. It SHALL ask first, saying what goes and what stays, then delete the post: it leaves Trade, Market, matching and Your posts, its label is not used again, its own sides' objekts and rules are deleted, and each list it follows stays the viewer's, off Trade and no longer paired by the post.
 
 #### Scenario: Delete from Edit post
 - **WHEN** the viewer opens Edit post on `#P-007`, chooses Delete post and confirms
@@ -1831,5 +1891,182 @@ Edit post of a post made without lists, and Your posts' menu for such a post, po
 - **THEN** it leaves Your posts, and its objekts and rules are gone
 
 #### Scenario: An existing post
-- **WHEN** the viewer opens Edit post on their Swap post holding "spares" and "binary hunt"
-- **THEN** it offers Take off Trade and no Delete post
+- **WHEN** the viewer deletes their Swap post `#P-003`, which follows "spares" and "binary hunt"
+- **THEN** `#P-003` leaves Trade and Your posts, and "spares" and "binary hunt" stay on `/list` with their objekts, no longer paired
+
+#### Scenario: A post with a followed side and its own
+- **WHEN** the viewer deletes Swap post `#P-009`, whose Has follows "spares" and whose Wants is its own with a rule
+- **THEN** the dialog says the post's own objekts and rules are deleted and "spares" stays; after it, Wants and its rule are gone and "spares" is off Trade on `/list`
+
+#### Scenario: The label after a delete
+- **WHEN** the viewer deletes `#P-003`, then follows "spares" in a new post and posts
+- **THEN** the new post takes the viewer's next label, not `#P-003`
+
+### Requirement: Add objekts leaves out what can't be transferred
+On a have or sale side, Add objekts SHALL show Not transferable on a copy that can't be transferred and SHALL not let it be ticked. The side SHALL not take such a copy whatever is sent (see `web-lists` Bound lists take transferable copies only).
+
+#### Scenario: A gridded copy in the grid
+- **WHEN** the viewer opens Add objekts on have side "spares", bound to "rin", which holds SeoYeon 204Z #7 that can't be transferred
+- **THEN** #7 shows Not transferable, and activating it ticks nothing and leaves Add as it was
+
+#### Scenario: Want side
+- **WHEN** the viewer opens Add objekts on a want side
+- **THEN** every collection can be ticked as before, with no Not transferable mark
+
+### Requirement: Remove what can't be transferred, in the preview
+Under a have or sale side whose entries include ones that can't be transferred, the preview SHALL offer Remove the ones that can't be transferred beside What Trade leaves out, in the preview. It SHALL open the remove confirmation for exactly those entries and remove only them; entries left out only because the profile no longer owns them SHALL stay.
+
+#### Scenario: A post's own have side
+- **WHEN** the Has of the viewer's post `#P-007`, a post-only list, holds 12 objekts of which 3 can't be transferred, and the viewer activates Remove the ones that can't be transferred and confirms
+- **THEN** those 3 leave the side, the other 9 stay, and the note under the side no longer counts them
+
+#### Scenario: Only objekts no longer owned
+- **WHEN** a side's left-out objekts are all ones the viewer's linked profiles no longer own, and every other one can be transferred
+- **THEN** the note says how many won't show, and there is no remove button
+
+### Requirement: Edit post Save
+
+On Edit post, Save SHALL stay disabled while the post has nothing to store. Touching the name or the description SHALL enable it, even when the old text is typed back. The kind, the options, the lists and Open to other offers SHALL enable it only while they differ from the stored post. A side started for the post SHALL enable it. Objekts, rules, ratios and side settings added to a list the post already has are saved at once and SHALL NOT enable it. A new post is not held back by this rule.
+
+#### Scenario: Edit post opened and not touched
+
+- **WHEN** the owner opens Edit post and changes nothing
+- **THEN** Save is disabled
+
+#### Scenario: Name typed back
+
+- **WHEN** the owner renames the post and then types the old name back
+- **THEN** Save stays enabled
+
+#### Scenario: Option put back
+
+- **WHEN** the owner turns on "I'd also pay" and then turns it off again, with nothing else changed
+- **THEN** Save is disabled again
+
+#### Scenario: Side started
+
+- **WHEN** the owner starts a Has side on a Buy post
+- **THEN** Save is enabled and stores the side
+
+#### Scenario: Objekt added to a list of the post
+
+- **WHEN** the owner adds an objekt to a list the post already has and changes nothing else
+- **THEN** the objekt is saved at once and Save stays disabled
+
+### Requirement: Post name
+The composer SHALL offer an optional name for every post, new or edited, posts made before posts could be made without lists included, saved with Post or Save, never at once. A name SHALL be one line of at most 60 characters; spaces at its ends are dropped, and an empty field saves no name. Clearing the field and saving SHALL remove the name. Names need not be unique, and every viewer sees them.
+
+#### Scenario: Name a new post
+- **WHEN** the viewer types "Spare SeoYeons" as the name of a new Swap post and posts
+- **THEN** the post reads "Spare SeoYeons" beside its label on Trade and in Your posts
+
+#### Scenario: Too long
+- **WHEN** the viewer types a 61st character into the name
+- **THEN** the field holds 60 characters and says names hold up to 60
+
+#### Scenario: One line
+- **WHEN** the viewer pastes "Spare\nSeoYeons" into the name
+- **THEN** the field holds "Spare SeoYeons"
+
+#### Scenario: Clear a name
+- **WHEN** the viewer empties the name on Edit post of "Spare SeoYeons" `#P-022` and saves
+- **THEN** the post reads `#P-022` alone
+
+#### Scenario: Post again keeps it
+- **WHEN** the viewer chooses Post again on "Spare SeoYeons" `#P-022`, taken off Trade
+- **THEN** the name field holds "Spare SeoYeons", and posting keeps it
+
+#### Scenario: Two posts with one name
+- **WHEN** the viewer names two posts "Spares"
+- **THEN** both save, and they read "Spares" `#P-004` and "Spares" `#P-009`
+
+### Requirement: Names on Trade posts
+Wherever a post's label shows, the post's name SHALL show before it when the post has one: post blocks on Browse, For you and the person and post pages, Your posts and its Not on Trade items, the post's ⋯ menu's accessible name, the sheet of a side of the post's own, the composer's reasons naming another post, and chat post cards (see `web-chat`). A post without a name SHALL show its label alone, as before. Where a post is named through its lead list's name, the label SHALL stay.
+
+#### Scenario: Menu name
+- **WHEN** a screen reader user reaches the ⋯ menu of "Spare SeoYeons" `#P-022`
+- **THEN** it is announced as more actions for the post "Spare SeoYeons" `#P-022`
+
+#### Scenario: Unnamed post
+- **WHEN** a visitor sees rin.trades's unnamed post `#P-007`
+- **THEN** it reads its tags and `#P-007`, as before
+
+#### Scenario: Offer on keeps the label
+- **WHEN** kaede.k makes an offer on "Spare SeoYeons" `#P-022`, made in the composer
+- **THEN** the builder's Offer on reads `#P-022`
+
+### Requirement: Follow a list in the composer
+Each side SHALL offer Follow a list… while the viewer has a list of that side's type (have for Has, sale for Selling, want for Wants). It SHALL list those lists; one that cannot go on Trade, or is on Trade in another post with itself or its pair, SHALL stay listed, disabled with its reason. A followed side SHALL be the list: it shows the list's name and what it holds, and what the viewer adds to or removes from the list shows on the post at once.
+
+#### Scenario: Follow a have list
+- **WHEN** the viewer picks Swap on New post, chooses Follow a list… on Has and picks have list "spares", bound to a Cosmo profile
+- **THEN** Has reads Follows spares with its objekts, and after Post the post's Has side is "spares"
+
+#### Scenario: The list changes later
+- **WHEN** the viewer adds SeoYeon 204Z to "spares" on its list page after posting
+- **THEN** the post's Has side shows SeoYeon 204Z on the next load, with no edit of the post
+
+#### Scenario: Adding from the composer
+- **WHEN** Has follows "spares" and the viewer adds Lynn SCO #12 through Has's Add objekts
+- **THEN** "spares" holds Lynn SCO #12 on its list page too
+
+#### Scenario: Unbound list
+- **WHEN** the viewer opens Follow a list… on Has and owns have list "loose", filed under no Cosmo profile
+- **THEN** "loose" is listed disabled, saying a have list needs a Cosmo profile to go on Trade
+
+#### Scenario: Only lists of the side's type
+- **WHEN** the viewer opens Follow a list… on Wants
+- **THEN** only their want lists are listed, and none of the lists their posts made for themselves
+
+#### Scenario: No list to follow
+- **WHEN** the viewer owns no want list
+- **THEN** Wants offers no Follow a list…
+
+#### Scenario: Follow in place of an own side
+- **WHEN** Has holds 3 objekts of its own on New post and the viewer follows "spares" on Has
+- **THEN** the composer asks to remove Has and its 3 objekts first; Remove deletes them and Has follows "spares", and Cancel keeps Has as it was
+
+#### Scenario: Two composer tabs follow one list
+- **WHEN** the viewer follows "spares" on Has in two New post tabs and adds a rule to Wants in each
+- **THEN** each tab's Wants holds only its own rule
+
+### Requirement: Switching a side
+A followed side SHALL offer Stop following, which asks first: Keep a copy makes the side the post's own, holding a copy of what the list holds then, rules included for a want list; Start empty leaves the side empty. The list SHALL stay as it is either way, and on Edit post it SHALL leave the post at Save. Following another list SHALL replace the followed one.
+
+#### Scenario: Keep a copy
+- **WHEN** Has follows "spares", holding 12 copies, and the viewer chooses Stop following, then Keep a copy
+- **THEN** Has holds the 12 copies as its own, and "spares" is unchanged
+
+#### Scenario: Start empty
+- **WHEN** the viewer chooses Stop following, then Start empty
+- **THEN** Has is empty, offering Add objekts, Copy from a list… and Follow a list…
+
+#### Scenario: Stop following on Edit post
+- **WHEN** the viewer edits Swap post `#P-003`, stops following "spares" on Has with Keep a copy, and saves
+- **THEN** `#P-003`'s Has is its own copy, and "spares" is off Trade on `/list`
+
+#### Scenario: Follow another list
+- **WHEN** the viewer edits Swap post `#P-003`, whose Has follows "spares", follows "spares 2" on Has and saves
+- **THEN** Has is "spares 2", and "spares" is off Trade and no longer paired
+
+### Requirement: A followed list's earlier post
+When a list the viewer follows was in a post now off Trade, Follow a list… SHALL say so, naming that post, and posting SHALL bring that post back: its label, its name and whatever it held on its other side unless the composer replaces it. A deleted post SHALL never come back.
+
+#### Scenario: Brought back
+- **WHEN** the viewer took Buy post "Store run" `#P-004`, following "store hunt", off Trade, then follows "store hunt" on Wants in a new Buy post
+- **THEN** the dialog says "store hunt" was the post "Store run" `#P-004` and posting brings it back, and after Post `#P-004` "Store run" is on Trade
+
+### Requirement: Not on Trade says what it stops
+Under its heading, Your posts' Not on Trade section SHALL say that its posts don't show on Trade and that what a post holds itself sends the viewer no match alerts (see `web-notifications` Alerts leave out a post's lists off Trade). When any of its items follows a list, the line SHALL instead say that objekts and rules added to a post itself send no match alerts and that a list a post follows still does.
+
+#### Scenario: Posts made in the composer
+- **WHEN** the viewer has `#P-017`, taken off Trade, and a post not yet posted, both made in the composer
+- **THEN** under Not on Trade it reads "These posts don't show on Trade or send you match alerts."
+
+#### Scenario: A post that follows a list
+- **WHEN** the viewer has taken off Trade `#P-003`, which follows "spares" and "binary hunt"
+- **THEN** under Not on Trade it reads "These posts don't show on Trade. Objekts and rules added to a post itself don't send you match alerts; a list a post follows still does."
+
+#### Scenario: Nothing under Not on Trade
+- **WHEN** every post of the viewer's is on Trade and none is waiting to be posted
+- **THEN** no Not on Trade section and no such line shows

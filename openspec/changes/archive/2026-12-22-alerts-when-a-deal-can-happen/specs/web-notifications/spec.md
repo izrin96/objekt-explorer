@@ -278,3 +278,76 @@ No want-list alert SHALL be created for an entry on a list of a post the user ha
 #### Scenario: Entry on a list also in a post the user did not hide
 - **WHEN** rin.trades's have list "Binary dupes" is in two posts, the user hid the first, and rin.trades then receives SeoYeon 204Z, which was already on "Binary dupes" and is on the user's want list
 - **THEN** the user is alerted as usual, and the first post stays hidden
+
+### Requirement: Alerts leave out a post's lists off Trade
+
+No want-list alert and no reverse-direction alert SHALL be created for a post's own list (see `web-lists` A post's own lists) while its side is not on Trade: a post not yet posted, or a post taken off Trade. This holds whatever the match's reason. While off, such a list SHALL also give the other side of its post no link, so a list that post follows alerts as a list with no link (see Want-list alerts and Reverse-direction alerts).
+
+#### Scenario: Want side of a post taken off Trade
+
+- **WHEN** the user took `#P-017` off Trade while its Wants held SeoYeon 204Z, and rin.trades then adds SeoYeon 204Z, which rin.trades holds, to a have list on Trade
+- **THEN** no alert is created for `#P-017`
+
+#### Scenario: Have side of a post taken off Trade
+
+- **WHEN** the user took `#P-017` off Trade while its Has held Nien 205Z, and rin.trades then adds Nien 205Z to a want list on Trade open to swaps
+- **THEN** no "Someone wants what you have" alert is created for `#P-017`
+
+#### Scenario: A post not yet posted
+
+- **WHEN** the user added SeoYeon 204Z to Wants on New post and left without posting, and rin.trades then lists SeoYeon 204Z on a have list on Trade
+- **THEN** no alert is created
+
+#### Scenario: A list on Lists off Trade
+
+- **WHEN** the user has "Someone has what you want" on, their want list "bulk buys", in no post, holds SeoYeon 204Z, and rin.trades lists SeoYeon 204Z on a have list on Trade
+- **THEN** the user gets the alert for "bulk buys", as before
+
+#### Scenario: A list a post follows
+
+- **WHEN** the user has "Someone has what you want" on, takes off Trade a post whose Wants follows want list "binary hunt" and whose Has is its own, and rin.trades then lists a collection on "binary hunt" on a have list on Trade
+- **THEN** the user gets the alert for "binary hunt", with no label, linking to `match=any`, as for any list off Trade
+
+#### Scenario: A post made before posts had their own lists
+
+- **WHEN** the user has "Someone has what you want" on, takes off Trade their Swap post holding have list "spares" and want list "binary hunt", open to buying, and rin.trades lists a collection on "binary hunt" on a sale list on Trade
+- **THEN** the user gets the alert for "binary hunt", labelled For sale
+
+#### Scenario: An idle post
+
+- **WHEN** the user has "Someone has what you want" on, `#P-017` is on Trade but idle, its Wants open to buying, and rin.trades lists SeoYeon 204Z, which is on its Wants, on a sale list on Trade
+- **THEN** the user gets the alert for `#P-017`, labelled For sale
+
+#### Scenario: A followed list whose post partner went quiet
+
+- **WHEN** the user has "Someone wants what you have" on, takes off Trade `#P-009`, whose Has follows have list "spares" and whose Wants is its own, and someone who has nothing the user wants adds a collection on "spares" to a want list open to swaps
+- **THEN** the user gets the alert for "spares", with no label, since "spares" no longer has a link that takes part
+
+#### Scenario: A followed want list whose post partner went quiet
+
+- **WHEN** the user has "Someone has what you want" on, takes off Trade `#P-011`, whose Wants follows want list "binary hunt", open to swaps, and whose Has is its own, and rin.trades, who wants nothing of the user's, lists a collection on "binary hunt" on a have list on Trade
+- **THEN** the user gets the alert for "binary hunt", with no label and linking to `/trade/for-you?match=any&list=<slug>`, since "binary hunt" no longer has a link that takes part
+
+### Requirement: A post's lists back on Trade
+
+When a post's own list goes back on Trade, it SHALL alert as Want-list alerts and Reverse-direction alerts say for entries other accounts add from then on. An entry added while it was off SHALL NOT alert for it, except one the alert job read in the 24 hours before the return or had not yet read, and one on another account's list that goes on Trade later. But a want list, source list and collection that alerted either person in an earlier run, as Post again can, SHALL NOT alert again.
+
+#### Scenario: A new listing after Post again
+
+- **WHEN** the user has "Someone has what you want" on, posts `#P-017` again, its Wants holding SeoYeon 204Z and open to buying, and rin.trades then lists SeoYeon 204Z on a sale list on Trade that has never held it
+- **THEN** within 10 minutes the user has an alert for `#P-017`, labelled For sale
+
+#### Scenario: A listing from while it was off
+
+- **WHEN** the user has "Someone has what you want" on, rin.trades listed SeoYeon 204Z on a sale list on Trade three days before the user posts `#P-017` again, its Wants open to buying, and that sale list stays on Trade
+- **THEN** no alert is created for that listing
+
+#### Scenario: The other list comes back on Trade
+
+- **WHEN** after that, posting `#P-017` again alerted rin.trades that `#P-017` wants SeoYeon 204Z from that sale list, and rin.trades then takes the post holding that sale list off Trade and posts it again
+- **THEN** the alert job reads that sale list's entries again and alerts the user only for a pair that has alerted neither of them; SeoYeon 204Z already alerted rin.trades, so no alert is created for `#P-017` naming it, and For you still counts it in rin.trades's row
+
+#### Scenario: At most one notification a day
+
+- **WHEN** the user has "Someone has what you want" on, 40 sale listings matching `#P-017`'s Wants, open to buying, were added over the week it was off Trade, and the user posts it again
+- **THEN** every alert the exceptions let through that day joins one unread notification for `#P-017`, labelled For sale, and no listing alerts twice

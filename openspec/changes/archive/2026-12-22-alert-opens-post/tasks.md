@@ -57,7 +57,7 @@ Every task ends with `bun run check` (lint, typecheck, test) passing at the root
 
 ## 7. Specs after the siblings archive
 
-- [ ] 7.1 After the owner archives `off-trade-posts-stay-silent` and `alerts-when-a-deal-can-happen`, and before this change archives: add MODIFIED deltas for "Alert reasons in the bell" and "Alerts sent before a list went quiet", copied whole from `openspec/specs/web-notifications/spec.md`, every scenario kept by name, with design Spec order's rewrites. Verify: `openspec validate alert-opens-post --strict` passes, and each scenario name of the two requirements is present.
+- [x] 7.1 After the owner archives `off-trade-posts-stay-silent` and `alerts-when-a-deal-can-happen`, and before this change archives: add MODIFIED deltas for "Alert reasons in the bell" and "Alerts sent before a list went quiet", copied whole from `openspec/specs/web-notifications/spec.md`, every scenario kept by name, with design Spec order's rewrites. Verify: `openspec validate alert-opens-post --strict` passes, and each scenario name of the two requirements is present.
 
 ## 8. Docs
 
