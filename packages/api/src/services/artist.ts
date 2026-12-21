@@ -24,6 +24,20 @@ const missingMembers: CosmoMemberBFF[] = [
     artistId: "idntt",
     primaryColorHex: "#C4624E",
   },
+  {
+    id: 35,
+    name: "JuHo",
+    units: "unevermet",
+    alias: "id6",
+    profileImageUrl: "https://static.cosmo.fans/uploads/member-profile/idntt-주호.jpg",
+    backgroundImageUrl: "",
+    order: 6,
+    createdAt: "2025-07-11T15:09:29.308Z",
+    updatedAt: "2026-12-03T09:46:27.070Z",
+    mainObjektImageUrl: null,
+    artistId: "idntt",
+    primaryColorHex: "#FF833E",
+  },
 ];
 
 /**
@@ -48,7 +62,9 @@ async function fetchArtistsFromCosmo() {
 
   const idnttArtist = artistMembers.find((a) => a.name === "idntt");
   if (idnttArtist) {
-    idnttArtist.artistMembers.push(...missingMembers);
+    // Backups for members Cosmo dropped or will drop; skip any it still returns.
+    const listed = new Set(idnttArtist.artistMembers.map((m) => m.id));
+    idnttArtist.artistMembers.push(...missingMembers.filter((m) => !listed.has(m.id)));
     idnttArtist.artistMembers.sort((a, b) => a.order - b.order);
   }
 
