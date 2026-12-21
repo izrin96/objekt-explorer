@@ -1,11 +1,11 @@
 # stage 1: prune workspace with bun
-FROM oven/bun:1.4-slim AS pruner
+FROM oven/bun:1.5-slim AS pruner
 WORKDIR /app
 COPY . .
 RUN bunx turbo@2.11.10 prune indexer --docker
 
 # stage 2: install dependencies with bun
-FROM oven/bun:1.4-slim AS installer
+FROM oven/bun:1.5-slim AS installer
 WORKDIR /app
 COPY --from=pruner /app/out/bun.lock ./bun.lock
 COPY --from=pruner /app/out/json/ .
@@ -18,7 +18,7 @@ COPY --from=pruner /app/out/full/ .
 RUN bun run --filter indexer build
 
 # stage 2b: runtime-only deps, no devDeps
-FROM oven/bun:1.4-slim AS prod-deps
+FROM oven/bun:1.5-slim AS prod-deps
 WORKDIR /app
 COPY --from=pruner /app/out/bun.lock ./bun.lock
 COPY --from=pruner /app/out/json/ .
@@ -27,7 +27,7 @@ RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lock
 
 # stage 3: run the tsc output with bun; the generated TypeORM models need CommonJS,
 # since their circular decorator metadata throws when bun loads src/ as ESM
-FROM oven/bun:1.4-slim AS runner
+FROM oven/bun:1.5-slim AS runner
 WORKDIR /app/apps/indexer
 ENV NODE_ENV=production
 COPY --from=installer /app/apps/indexer/lib ./lib

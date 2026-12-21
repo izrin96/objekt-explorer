@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
 
 import { ORPCError } from "@orpc/client";
 import { notFound, redirect } from "@tanstack/react-router";
@@ -14,6 +14,10 @@ import {
   serverErrorAdapter,
 } from "./orpc-error";
 
+// `bun test` sets Vite's `import.meta.env.SSR` to true without a DOM; these helpers run in the browser
+beforeEach(() => vi.stubEnv("SSR", false));
+afterEach(() => vi.unstubAllEnvs());
+
 describe("retryUnlessClientError", () => {
   test("never retries a refusal", () => {
     for (const code of ["BAD_REQUEST", "NOT_FOUND", "TOO_MANY_REQUESTS", "UNAUTHORIZED"]) {
@@ -28,14 +32,9 @@ describe("retryUnlessClientError", () => {
   });
 
   test("never retries during the server render", () => {
-    // Bun's `import.meta.env` is `process.env`; Vite inlines `SSR` at build time
-    process.env.SSR = "true";
-    try {
-      expect(retryUnlessClientError(0, new ORPCError("INTERNAL_SERVER_ERROR"))).toBe(false);
-      expect(retryUnlessRefused(0, new TypeError("Failed to fetch"))).toBe(false);
-    } finally {
-      delete process.env.SSR;
-    }
+    vi.stubEnv("SSR", true);
+    expect(retryUnlessClientError(0, new ORPCError("INTERNAL_SERVER_ERROR"))).toBe(false);
+    expect(retryUnlessRefused(0, new TypeError("Failed to fetch"))).toBe(false);
   });
 
   test("retries a server failure or a network error three times", () => {
