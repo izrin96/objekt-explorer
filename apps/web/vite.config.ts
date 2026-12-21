@@ -4,18 +4,12 @@ import { sentryVitePlugin } from "@sentry/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact, { reactCompilerPreset } from "@vitejs/plugin-react";
-import { type Plugin, defineConfig } from "vite";
+import { defineConfig } from "vite";
 
-/**
- * Uploads the client's source maps to Sentry and deletes them, since `server.ts` serves all of
- * `dist/client`. Off unless the token, org, project and release are set, so a build without them
- * is unchanged.
- */
 function sourceMapUpload() {
   const { SENTRY_AUTH_TOKEN, SENTRY_URL, SENTRY_ORG, SENTRY_PROJECT, SENTRY_RELEASE } = process.env;
   if (!SENTRY_AUTH_TOKEN || !SENTRY_ORG || !SENTRY_PROJECT || !SENTRY_RELEASE) return null;
-  const plugins = sentryVitePlugin({
-    // unset is sentry.io
+  return sentryVitePlugin({
     url: SENTRY_URL || undefined,
     authToken: SENTRY_AUTH_TOKEN,
     org: SENTRY_ORG,
@@ -23,14 +17,10 @@ function sourceMapUpload() {
     // the server reads SENTRY_RELEASE at runtime and hands it to the browser; the Docker build has
     // no .git to read commits from
     release: { name: SENTRY_RELEASE, inject: false, setCommits: false, deploy: false },
-    sourcemaps: { filesToDeleteAfterUpload: ["./dist/client/**/*.map"] },
-    // otherwise it reports its own usage to sentry.io
+    // maps must never land in dist: server.ts serves all of dist/client
+    sourcemaps: { delete: true },
     telemetry: false,
   });
-  for (const plugin of plugins) {
-    (plugin as Plugin).applyToEnvironment = (environment) => environment.name === "client";
-  }
-  return plugins;
 }
 
 export default defineConfig(({ command }) => {
@@ -64,10 +54,6 @@ export default defineConfig(({ command }) => {
         },
         external: ["bun"],
       },
-    },
-    environments: {
-      // "hidden": no sourceMappingURL in the shipped files; written only to be uploaded
-      client: { build: { sourcemap: uploadPlugins ? "hidden" : false } },
     },
     ssr: {
       noExternal: command === "build" ? true : undefined,
