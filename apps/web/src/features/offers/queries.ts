@@ -3,6 +3,7 @@ import type { CollectionFilters } from "@repo/api/schemas/common/filters";
 import type { CandidateCursor, HistoryCursor, PickerNarrowing } from "@repo/api/schemas/offer";
 import { type QueryClient, keepPreviousData } from "@tanstack/react-query";
 
+import { type GiveMatch, matchInput } from "@/features/offers/builder/post-choice";
 import type { OfferMatches } from "@/features/offers/builder/types";
 import { LOADER_READ_STALE_MS, orpc } from "@/lib/orpc";
 import { retryUnlessRefused } from "@/lib/orpc-error";
@@ -70,9 +71,8 @@ export const myCandidatesOptions = (
   to: OfferAddress,
   filters: PickerFilters,
   view: PickerView,
-  fromList?: string,
-  wantList?: string,
-  closedWants = false,
+  fromList: string | undefined,
+  give: GiveMatch,
 ) =>
   orpc.offer.candidates.infiniteOptions({
     input: (cursor: CandidateCursor | undefined) => ({
@@ -80,9 +80,8 @@ export const myCandidatesOptions = (
       side: "mine" as const,
       cursor,
       fromList,
-      wantList,
       ...toInput(filters),
-      ...(closedWants && wantList === undefined && { wantedOnly: true }),
+      ...matchInput(give, filters.matchOnly),
       ...viewInput(view),
     }),
     initialPageParam: undefined as CandidateCursor | undefined,

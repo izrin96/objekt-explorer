@@ -170,7 +170,7 @@ export function SideColumn({
           variant="outline"
           size="sm"
           className="max-w-full self-start"
-          disabled={side === "get" && source === undefined}
+          disabled={source === undefined}
           onClick={onAdd}
         >
           <PlusIcon />

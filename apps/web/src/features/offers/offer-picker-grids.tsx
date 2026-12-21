@@ -16,6 +16,7 @@ import { useLoadAllPages } from "@/hooks/use-load-all-pages";
 import { m } from "@/paraglide/messages";
 import { useSettings } from "@/stores/settings";
 
+import { giveLocked, type GiveMatch, matchOn } from "./builder/post-choice";
 import { CandidateGrid } from "./candidate-grid";
 import { candidateMatcher } from "./candidate-match";
 import { pagedGridProps } from "./paged-grid-props";
@@ -148,7 +149,7 @@ function PickerGrid({
   onFilters: (filters: Filters) => void;
   source?: ReactNode;
   sourceActive?: boolean;
-  matchLabel: string;
+  matchLabel?: string;
   matchLocked?: boolean;
   defaultSortLabel: string;
   suggestedTitle?: string;
@@ -179,12 +180,14 @@ function PickerGrid({
           viewActiveCount({ sort, hideUntransferable })
         }
       >
-        <PickerSwitch
-          checked={filters.matchOnly}
-          onChange={(matchOnly) => onFilters({ ...filters, matchOnly })}
-          label={matchLabel}
-          locked={matchLocked}
-        />
+        {matchLabel ? (
+          <PickerSwitch
+            checked={filters.matchOnly}
+            onChange={(matchOnly) => onFilters({ ...filters, matchOnly })}
+            label={matchLabel}
+            locked={matchLocked}
+          />
+        ) : null}
         <SingleSelect
           label={m.filter_sort_by_label()}
           options={[
@@ -219,35 +222,17 @@ function PickerGrid({
   );
 }
 
-export function MineGrid({
-  to,
-  name,
-  wantedOnly = false,
-  wantList,
-  closedWants = false,
-}: GridProps & {
-  name: string;
-  wantedOnly?: boolean;
-  wantList?: string;
-  closedWants?: boolean;
-}) {
-  const [chosen, setFilters] = useState(NO_FILTERS);
-  const filters = wantedOnly ? { ...chosen, matchOnly: true } : chosen;
+export function MineGrid({ to, name, give }: GridProps & { name: string; give: GiveMatch }) {
+  const hasSwitch = give.keep !== "none";
+  const [chosen, setFilters] = useState({ ...NO_FILTERS, matchOnly: hasSwitch });
+  const locked = giveLocked(give);
+  const filters = { ...chosen, matchOnly: matchOn(give, chosen.matchOnly) };
   const view = usePickerView();
   const lists = useUserLists().flatMap((list) =>
     list.listType === "want" ? [] : [{ slug: list.slug, name: list.name, type: list.listType }],
   );
   const [fromList, setList] = useListChoice(lists);
-  const query = useInfiniteQuery(
-    myCandidatesOptions(
-      to,
-      filters,
-      view,
-      fromList,
-      wantedOnly ? wantList : undefined,
-      wantedOnly && closedWants,
-    ),
-  );
+  const query = useInfiniteQuery(myCandidatesOptions(to, filters, view, fromList, give));
 
   return (
     <PickerGrid
@@ -265,8 +250,8 @@ export function MineGrid({
           />
         ) : null
       }
-      matchLabel={m.offer_picker_only_they_want()}
-      matchLocked={wantedOnly}
+      matchLabel={hasSwitch ? m.offer_picker_only_they_want() : undefined}
+      matchLocked={locked}
       defaultSortLabel={m.offer_picker_sort_newest()}
       suggestedTitle={m.offer_picker_suggested()}
       allTitle={m.offer_picker_all_mine()}
@@ -275,8 +260,10 @@ export function MineGrid({
           filters,
           view,
           setFilters,
-          m.offer_picker_mine_none_wanted({ name }),
-          wantedOnly,
+          give.keep === "post"
+            ? m.offer_picker_mine_none_wanted_post({ post: give.post })
+            : m.offer_picker_mine_none_wanted({ name }),
+          locked,
         ) ??
         (fromList ? { title: m.offer_picker_list_empty() } : { title: m.offer_picker_mine_empty() })
       }

@@ -1823,6 +1823,7 @@
   "offer_picker_hide_untransferable": "送付できないものを隠す",
   "offer_picker_none_transferable": "表示できる送付可能なObjektはありません",
   "offer_picker_mine_none_wanted": "{name}さんの希望リストにあるObjektを所持していません",
+  "offer_picker_mine_none_wanted_post": "投稿「{post}」の希望リストにあるObjektを所持していません",
   "offer_picker_theirs_none_wanted": "{name}さんは自分の希望リストにあるObjektを所持していません",
   "offer_picker_theirs_none_listed": "{name}さんは取引用のリストを出していません",
   "offer_picker_theirs_none_listed_hint": "自分のObjektを提案することも、チャットで聞くこともできます。",

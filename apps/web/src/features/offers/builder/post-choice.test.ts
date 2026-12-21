@@ -3,10 +3,15 @@ import { describe, expect, test } from "bun:test";
 import {
   buyPostsOf,
   chosenPostOf,
+  giveLocked,
   giveMarks,
+  giveMatch,
+  type GiveMatch,
   giveRule,
   heldPostOf,
   markLevel,
+  matchInput,
+  matchOn,
   offerOnOf,
   openPostOf,
   postChoicesOf,
@@ -285,6 +290,117 @@ describe("giveRule", () => {
   test("a server from before the item: its account-wide switch decides", () => {
     expect(giveRule(on, one, undefined)).toEqual({ want: "hunting" });
     expect(giveRule(off, one, undefined)).toBeNull();
+  });
+});
+
+describe("giveMatch", () => {
+  const one = { want: "hunting", buy: false };
+
+  test("Switch locked on: a closed post keeps to its want list, locked", () => {
+    expect(giveMatch(one, { want: "hunting" }, "doubles")).toEqual({
+      keep: "post",
+      wantList: "hunting",
+      post: "doubles",
+      locked: true,
+    });
+  });
+
+  test("Counter asking for nothing new: the closed posts' want lists", () => {
+    expect(giveMatch("every", "all", null)).toEqual({ keep: "closed" });
+  });
+
+  test("a closed post without a want list keeps to nothing", () => {
+    expect(giveMatch("none", "none", "extras")).toEqual({ keep: "none" });
+  });
+
+  test("Only what they want starts on: an open post keeps to its want list, unlocked", () => {
+    expect(giveMatch(one, null, "doubles")).toEqual({
+      keep: "post",
+      wantList: "hunting",
+      post: "doubles",
+      locked: false,
+    });
+  });
+
+  test("Post without a want list: an open one has no switch", () => {
+    expect(giveMatch("none", null, "extras")).toEqual({ keep: "none" });
+  });
+
+  test("Counter when every post is open: every want list, unlocked", () => {
+    expect(giveMatch("every", null, null)).toEqual({ keep: "every" });
+  });
+
+  test("a Buy post keeps to its own want list under its name", () => {
+    expect(giveMatch({ want: "lookingfor", buy: true }, null, "looking for")).toEqual({
+      keep: "post",
+      wantList: "lookingfor",
+      post: "looking for",
+      locked: false,
+    });
+  });
+
+  test("a want list with no name to show is named by its slug", () => {
+    expect(giveMatch({ want: "lookingfor", buy: true }, { want: "lookingfor" }, undefined)).toEqual(
+      { keep: "post", wantList: "lookingfor", post: "lookingfor", locked: true },
+    );
+  });
+});
+
+describe("matchInput", () => {
+  const post: GiveMatch = { keep: "post", wantList: "hunting", post: "doubles", locked: false };
+  const locked: GiveMatch = { ...post, locked: true };
+
+  test("sends no want list while the switch is off, whatever it would keep to", () => {
+    const every: GiveMatch[] = [
+      post,
+      locked,
+      { keep: "closed" },
+      { keep: "every" },
+      { keep: "none" },
+    ];
+    for (const give of every) expect(matchInput(give, false)).toEqual({ matchOnly: false });
+  });
+  test("keeps to the post's want list", () => {
+    expect(matchInput(post, true)).toEqual({ matchOnly: true, wantList: "hunting" });
+    expect(matchInput(locked, true)).toEqual({ matchOnly: true, wantList: "hunting" });
+  });
+  test("keeps to the closed posts' want lists", () => {
+    expect(matchInput({ keep: "closed" }, true)).toEqual({ matchOnly: true, wantedOnly: true });
+  });
+  test("keeps to every want list with the switch alone", () => {
+    expect(matchInput({ keep: "every" }, true)).toEqual({ matchOnly: true });
+  });
+});
+
+describe("giveLocked", () => {
+  const post: GiveMatch = { keep: "post", wantList: "hunting", post: "doubles", locked: false };
+
+  test("locks the closed posts and a post whose rule needs its want list", () => {
+    expect(giveLocked({ keep: "closed" })).toBe(true);
+    expect(giveLocked({ ...post, locked: true })).toBe(true);
+  });
+  test("leaves the switch free otherwise", () => {
+    expect(giveLocked(post)).toBe(false);
+    expect(giveLocked({ keep: "every" })).toBe(false);
+    expect(giveLocked({ keep: "none" })).toBe(false);
+  });
+});
+
+describe("matchOn", () => {
+  const post: GiveMatch = { keep: "post", wantList: "hunting", post: "doubles", locked: false };
+
+  test("stays on when locked, even if turned off", () => {
+    expect(matchOn({ keep: "closed" }, false)).toBe(true);
+    expect(matchOn({ ...post, locked: true }, false)).toBe(true);
+  });
+  test("is off with no want list, even if it started on before the posts loaded", () => {
+    expect(matchOn({ keep: "none" }, true)).toBe(false);
+  });
+  test("follows the choice otherwise", () => {
+    expect(matchOn({ keep: "every" }, true)).toBe(true);
+    expect(matchOn({ keep: "every" }, false)).toBe(false);
+    expect(matchOn(post, true)).toBe(true);
+    expect(matchOn(post, false)).toBe(false);
   });
 });
 

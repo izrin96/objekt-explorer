@@ -1,4 +1,4 @@
-import type { PartnerList, PartnerPost } from "@repo/api/schemas/offer";
+import type { PartnerList, PartnerPost, PickerNarrowing } from "@repo/api/schemas/offer";
 
 import type { OfferPick } from "@/features/offers/pick";
 
@@ -194,6 +194,41 @@ export function giveRule(
   if (!closed) return null;
   if (gives === "none") return "none";
   return { want: gives.want };
+}
+
+export type GiveMatch =
+  | { keep: "post"; wantList: string; post: string; locked: boolean }
+  | { keep: "closed" }
+  | { keep: "every" }
+  | { keep: "none" };
+
+export function giveMatch(
+  gives: ReturnType<typeof offerOnOf>["gives"],
+  rule: ReturnType<typeof giveRule>,
+  post: string | null | undefined,
+): GiveMatch {
+  if (gives === "every") return rule === "all" ? { keep: "closed" } : { keep: "every" };
+  if (gives === "none") return { keep: "none" };
+  return { keep: "post", wantList: gives.want, post: post ?? gives.want, locked: rule !== null };
+}
+
+type MatchInput =
+  | { matchOnly: false }
+  | ({ matchOnly: true } & Pick<PickerNarrowing, "wantList" | "wantedOnly">);
+
+export function matchInput(give: GiveMatch, matchOnly: boolean): MatchInput {
+  if (!matchOnly) return { matchOnly: false };
+  if (give.keep === "post") return { matchOnly: true, wantList: give.wantList };
+  if (give.keep === "closed") return { matchOnly: true, wantedOnly: true };
+  return { matchOnly: true };
+}
+
+export const giveLocked = (give: GiveMatch) =>
+  give.keep === "closed" || (give.keep === "post" && give.locked);
+
+export function matchOn(give: GiveMatch, chosen: boolean): boolean {
+  if (give.keep === "none") return false;
+  return giveLocked(give) || chosen;
 }
 
 export function heldPostOf<P extends { postId: number; lead: string }>(

@@ -1823,6 +1823,7 @@
   "offer_picker_hide_untransferable": "전송 불가 숨기기",
   "offer_picker_none_transferable": "표시할 전송 가능한 오브젝트가 없습니다",
   "offer_picker_mine_none_wanted": "{name}님의 희망 목록에 있는 오브젝트를 가지고 있지 않습니다",
+  "offer_picker_mine_none_wanted_post": "{post} 게시물의 희망 목록에 있는 오브젝트를 가지고 있지 않습니다",
   "offer_picker_theirs_none_wanted": "{name}님은 내 희망 목록에 있는 오브젝트를 가지고 있지 않습니다",
   "offer_picker_theirs_none_listed": "{name}님은 거래할 목록을 올리지 않았습니다",
   "offer_picker_theirs_none_listed_hint": "내 오브젝트를 제안하거나 채팅으로 물어볼 수 있습니다.",

@@ -63,6 +63,7 @@ import { MatchesLine, NearLine } from "./matches-line";
 import {
   chosenPostOf,
   giveMarks,
+  giveMatch,
   giveRule,
   heldPostOf,
   markLevel,
@@ -208,6 +209,14 @@ export function BuilderForm({
       ? undefined
       : heldPostOf(theirs.data?.posts, offerOn.input)?.openToOffers;
   const gives = giveRule(rules, offerOn.gives, heldOpen);
+  const offerGives = offerOn.gives;
+  const giveMatched = giveMatch(
+    offerGives,
+    gives,
+    typeof offerGives === "object" && offerGives.buy
+      ? wantLists.find((list) => list.slug === offerGives.want)?.name
+      : (postName ?? postSlug),
+  );
   const level = markLevel(gives, offerOn.gives, heldOpen);
   const asked = counterAsks(request);
   const markable = giveShown
@@ -368,20 +377,14 @@ export function BuilderForm({
   const sides = { give: [give, setGive], get: [get, setGet] } as const;
   const ruleLine = (side: OfferSide) => {
     if (side === "give") {
-      if (gives === null) {
-        return [...marks.values()].includes("warn") ? m.offer_rule_open_warn({ name }) : null;
-      }
       if (gives === "all") return m.offer_rule_wanted_only({ name });
       if (gives === "none") {
         return m.offer_rule_wanted_none({ name, post: postName ?? postSlug! });
       }
-      const buy = typeof offerOn.gives === "object" && offerOn.gives.buy;
-      return m.offer_rule_wanted_post({
-        name,
-        post: buy
-          ? (wantLists.find((list) => list.slug === gives.want)?.name ?? gives.want)
-          : (postName ?? postSlug!),
-      });
+      if (giveMatched.keep === "post" && giveMatched.locked) {
+        return m.offer_rule_wanted_post({ name, post: giveMatched.post });
+      }
+      return [...marks.values()].includes("warn") ? m.offer_rule_open_warn({ name }) : null;
     }
     if (onBuyPost) return m.offer_rule_buy_post({ post: postName ?? postSlug! });
     if (source === "none") return m.offer_rule_asks_closed({ name });
@@ -595,9 +598,7 @@ export function BuilderForm({
               theirLists={theirs.data?.lists ?? []}
               startList={request.startList}
               rules={{
-                wantedOnly: gives !== null && gives !== "none",
-                ...(typeof gives === "object" && gives !== null && { wantList: gives.want }),
-                closedWants: gives === "all",
+                give: giveMatched,
                 ...(onePost &&
                   postSlug !== null && {
                     post: { slug: postSlug, name: postName ?? postSlug, prices: salePrices },

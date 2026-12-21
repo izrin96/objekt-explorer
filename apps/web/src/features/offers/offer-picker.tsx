@@ -16,6 +16,7 @@ import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
 
 import { type ListPrices, askOf } from "./asking-total";
+import type { GiveMatch } from "./builder/post-choice";
 import { type CopyGroup, applyGroup } from "./copy-groups";
 import { type GetSource, addLabel, pickerDescription } from "./get-source";
 import { MineGrid, TheirsGrid } from "./offer-picker-grids";
@@ -26,9 +27,7 @@ import type { OfferAddress } from "./queries";
 import { SerialDialog } from "./serial-dialog";
 
 export type PickerRules = {
-  wantedOnly: boolean;
-  wantList?: string;
-  closedWants?: boolean;
+  give: GiveMatch;
   post?: { slug: string; name: string; prices?: ListPrices };
 };
 
@@ -53,7 +52,7 @@ export function OfferPicker({
   source: GetSource;
   theirLists: PartnerList[];
   startList?: string;
-  rules?: PickerRules;
+  rules: PickerRules;
   picked: OfferPick[];
   onDone: (picks: OfferPick[], collections: Collections) => void;
 }) {
@@ -97,7 +96,7 @@ function PickerBody({
   source: GetSource;
   theirLists: PartnerList[];
   startList?: string;
-  rules?: PickerRules;
+  rules: PickerRules;
   picked: OfferPick[];
   onDone: (picks: OfferPick[], collections: Collections) => void;
 }) {
@@ -143,7 +142,7 @@ function PickerBody({
     remember(item.collectionSlug, collections);
   };
 
-  const prices = rules?.post?.prices;
+  const prices = rules.post?.prices;
   const selected = {
     selection,
     room: OFFER_SIDE_LIMIT - total,
@@ -167,7 +166,7 @@ function PickerBody({
     <PickerSelectionContext value={selected}>
       <SheetHeader>
         <SheetTitle className="font-display pe-8">
-          {addLabel(side, source, name, rules?.post?.name)}
+          {addLabel(side, source, name, rules.post?.name)}
         </SheetTitle>
         <SheetDescription className="max-sm:sr-only">
           {pickerDescription(side, name)}
@@ -175,20 +174,14 @@ function PickerBody({
       </SheetHeader>
       <div className="flex min-h-0 flex-1 flex-col px-6 pb-4">
         {side === "give" ? (
-          <MineGrid
-            to={to}
-            name={name}
-            wantedOnly={rules?.wantedOnly}
-            wantList={rules?.wantList}
-            closedWants={rules?.closedWants}
-          />
+          <MineGrid to={to} name={name} give={rules.give} />
         ) : (
           <TheirsGrid
             to={to}
             name={name}
             lists={theirLists}
             startList={startList}
-            post={rules?.post?.slug}
+            post={rules.post?.slug}
           />
         )}
       </div>
