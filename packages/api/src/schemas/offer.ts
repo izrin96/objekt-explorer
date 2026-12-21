@@ -2,7 +2,7 @@ import * as z from "zod";
 
 import { PICKER_SORTS } from "../constants";
 import { chatPartnerSchema, chatTargetSchema, FLAG_CATEGORIES } from "./chat";
-import { receivedAtCursorSchema, timestampTextSchema } from "./common/cursor";
+import { candidateCursorSchema, timestampTextSchema } from "./common/cursor";
 import { collectionFiltersSchema } from "./common/filters";
 import { reputationSchema } from "./reputation";
 
@@ -219,16 +219,7 @@ export const suggestInputSchema = z.object({
 
 export { PICKER_SORTS, type PickerSort } from "../constants";
 
-const collectionNoCursorSchema = z.object({
-  sort: z.literal("collectionNo"),
-  no: z.string().max(100),
-  rank: z.int32(),
-  receivedAt: timestampTextSchema,
-  slug: z.string().min(1).max(200),
-});
-
-export const candidateCursorSchema = z.union([receivedAtCursorSchema, collectionNoCursorSchema]);
-export type CandidateCursor = z.infer<typeof candidateCursorSchema>;
+export { candidateCursorSchema, type CandidateCursor } from "./common/cursor";
 
 const pickerNarrowingSchema = z.object({
   filters: collectionFiltersSchema.partial().optional(),

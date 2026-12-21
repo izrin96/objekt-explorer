@@ -30,6 +30,10 @@ function useListInvalidation() {
               queryKey: orpc.list.find.key({ input: { slug } }),
               refetchType: own,
             }),
+            queryClient.invalidateQueries({
+              queryKey: orpc.list.addCandidates.key({ input: { slug } }),
+              refetchType: own,
+            }),
             ...(deleted
               ? [
                   queryClient.invalidateQueries({

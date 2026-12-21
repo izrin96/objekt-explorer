@@ -10,7 +10,7 @@ export function candidateMatcher(search: string, collections: Collections) {
   const matches = searchMatcher(search);
   if (!matches) return null;
   const tagged = new Map<string, GridObjekt>();
-  return (item: CandidateItem) => {
+  return (item: Pick<CandidateItem, "collectionSlug" | "serial">) => {
     const collection = collections[item.collectionSlug];
     if (!collection) return false;
     let objekt = tagged.get(item.collectionSlug);

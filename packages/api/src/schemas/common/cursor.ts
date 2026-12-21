@@ -30,6 +30,17 @@ export const receivedAtCursorSchema = z.object({
   id: z.string(),
 });
 
+const collectionNoCursorSchema = z.object({
+  sort: z.literal("collectionNo"),
+  no: z.string().max(100),
+  rank: z.int32(),
+  receivedAt: timestampTextSchema,
+  slug: z.string().min(1).max(200),
+});
+
+export const candidateCursorSchema = z.union([receivedAtCursorSchema, collectionNoCursorSchema]);
+export type CandidateCursor = z.infer<typeof candidateCursorSchema>;
+
 export const pageCursorDescription = (fields: string[]) =>
   `The previous page's \`nextCursor\`, one query key per field: ${fields
     .map((field) => `\`cursor[${field}]=…\``)

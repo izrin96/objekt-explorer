@@ -1,10 +1,12 @@
 import { CardsThreeIcon } from "@phosphor-icons/react";
-import type { ValidObjekt } from "@repo/lib/types/objekt";
-import { useQuery } from "@tanstack/react-query";
+import type { CandidateCursor } from "@repo/api/schemas/common/cursor";
+import type { IndexedObjekt, ValidObjekt } from "@repo/lib/types/objekt";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { type ReactNode, useRef, useState } from "react";
 
 import { EmptyState } from "@/components/shared/empty-state";
+import { Button } from "@/components/ui/button";
 import { useCosmoArtist } from "@/features/artist/use-cosmo-artist";
-import { OwnedObjektsGrid } from "@/features/chat/attach/attach-owned-grid";
 import { LoadError } from "@/features/chat/attach/attach-picker-parts";
 import { filterObjekts } from "@/features/filters/filter-utils";
 import {
@@ -13,11 +15,20 @@ import {
   toFilterSearch,
 } from "@/features/filters/picker-filters";
 import { CardGridSkeleton } from "@/features/objekt/card-grid";
-import { isObjektOwned } from "@/features/objekt/objekt-utils";
+import { collectionName } from "@/features/objekt/collection-name";
 import { collectionOptions } from "@/features/objekt/queries";
 import { VirtualCardGrid } from "@/features/objekt/virtual-card-grid";
+import { candidateMatcher } from "@/features/offers/candidate-match";
+import { emptyReason, type PickerView, viewInput } from "@/features/offers/picker-view";
+import { turnOffHide, usePickerView } from "@/features/offers/use-picker-view";
+import { useLoadAllPages } from "@/hooks/use-load-all-pages";
+import { orpc } from "@/lib/orpc";
+import { retryUnlessRefused } from "@/lib/orpc-error";
 import { m } from "@/paraglide/messages";
 
+import { type CopyStack, type StackCopy, applyStack, stacksOf, tileOf } from "./copy-stacks";
+import { BlockText, CopySerial, StackDialog } from "./stack-dialog";
+import { blockText, labelOf, lineText, serialText } from "./stack-text";
 import { TickTile } from "./tick-tile";
 import type { Ticked } from "./ticked-tray";
 
@@ -27,21 +38,215 @@ export type GridProps = {
   onToggle: (key: string, objekt: ValidObjekt) => void;
 };
 
-export function OwnedGrid({ address, filters, ticked, onToggle }: GridProps & { address: string }) {
+const addCandidatesOptions = (slug: string, filters: PickerFacetFilters, view: PickerView) =>
+  orpc.list.addCandidates.infiniteOptions({
+    input: (cursor: CandidateCursor | undefined) => ({
+      slug,
+      cursor,
+      filters: {
+        artist: filters.artist,
+        member: filters.member,
+        season: filters.season,
+        class: filters.class,
+        on_offline: filters.on_offline,
+        collection: filters.collection,
+      },
+      ...viewInput(view),
+    }),
+    initialPageParam: undefined as CandidateCursor | undefined,
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
+    staleTime: 30_000,
+    retry: retryUnlessRefused,
+  });
+
+const tickValue = (collection: IndexedObjekt, copy: StackCopy): ValidObjekt => ({
+  ...collection,
+  id: copy.objektId,
+  ...(copy.serial !== null && { serial: copy.serial }),
+});
+
+export function StackGrid({
+  slug,
+  filters,
+  ticked,
+  onToggle,
+  onApply,
+}: GridProps & { slug: string; onApply: (apply: (ticked: Ticked) => Ticked) => void }) {
+  const view = usePickerView();
+  const query = useInfiniteQuery(addCandidatesOptions(slug, filters, view));
+  useLoadAllPages(filters.search.trim().length > 0, query);
+  const [dialog, setDialog] = useState<{
+    stack: CopyStack;
+    collection: IndexedObjekt;
+    open: boolean;
+  } | null>(null);
+  const [opens, setOpens] = useState(0);
+  const opener = useRef<HTMLElement | null>(null);
+
+  if (query.isPending) return <CardGridSkeleton />;
+  const pages = query.data?.pages ?? [];
+  const items = pages.flatMap((page) => page.items);
+  if (items.length === 0 && query.isError) {
+    return <LoadError onRetry={() => void query.refetch()} />;
+  }
+  const collections: Record<string, IndexedObjekt | undefined> = Object.assign(
+    {},
+    ...pages.map((page) => page.collections),
+  );
+  const match = candidateMatcher(filters.search, collections);
+  const tiles = stacksOf(match ? items.filter(match) : items).flatMap((stack) => {
+    const collection = collections[stack.slug];
+    return collection ? [{ stack, collection }] : [];
+  });
+  if (tiles.length === 0 && !query.hasNextPage) {
+    const { reason } = emptyReason({ ...filters, matchOnly: false }, view, false);
+    return (
+      <EmptyState
+        icon={CardsThreeIcon}
+        bordered={false}
+        title={
+          reason === "hide"
+            ? m.offer_picker_none_transferable()
+            : reason === "plain"
+              ? m.trade_composer_add_no_objekts()
+              : m.trade_composer_add_no_match()
+        }
+        action={
+          reason === "hide" ? (
+            <Button variant="outline" size="sm" onClick={turnOffHide}>
+              {m.offer_picker_match_off()}
+            </Button>
+          ) : undefined
+        }
+      />
+    );
+  }
+
   return (
-    <OwnedObjektsGrid
-      address={address}
-      filters={filters}
-      emptyTitle={m.trade_composer_add_no_objekts()}
-      noMatchTitle={m.trade_composer_add_no_match()}
-      renderItem={(objekt) => (
-        <TickTile
-          objekt={objekt}
-          ticked={ticked.has(objekt.id)}
-          onToggle={() => onToggle(objekt.id, objekt)}
-          untransferable={isObjektOwned(objekt) && objekt.transferable === false}
+    <>
+      <VirtualCardGrid
+        sections={[{ title: null, items: tiles }]}
+        getKey={({ stack }) => stack.slug}
+        more={{
+          has: query.hasNextPage,
+          loading: query.isFetchingNextPage,
+          failed: query.isFetchNextPageError,
+          load: () => void query.fetchNextPage({ cancelRefetch: false }),
+        }}
+        renderItem={({ stack, collection }) => (
+          <StackTile
+            stack={stack}
+            collection={collection}
+            ticked={ticked}
+            onToggle={onToggle}
+            onOpen={(tile) => {
+              opener.current = tile;
+              setOpens((count) => count + 1);
+              setDialog({ stack, collection, open: true });
+            }}
+          />
+        )}
+      />
+      {dialog ? (
+        <StackDialog
+          open={dialog.open}
+          stack={dialog.stack}
+          collection={dialog.collection}
+          ticked={ticked}
+          opens={opens}
+          finalFocus={() => (opener.current?.isConnected ? opener.current : true)}
+          onOpenChange={(next) => setDialog((current) => current && { ...current, open: next })}
+          onClosed={() => setDialog(null)}
+          onConfirm={(draft) =>
+            onApply((current) =>
+              applyStack(current, dialog.stack, draft, (copy) =>
+                tickValue(dialog.collection, copy),
+              ),
+            )
+          }
         />
-      )}
+      ) : null}
+    </>
+  );
+}
+
+function VisualCaption({ children }: { children: ReactNode }) {
+  return (
+    <span aria-hidden className="flex min-w-0 flex-col text-xs leading-tight">
+      {children}
+    </span>
+  );
+}
+
+function StackTile({
+  stack,
+  collection,
+  ticked,
+  onToggle,
+  onOpen,
+}: {
+  stack: CopyStack;
+  collection: IndexedObjekt;
+  ticked: Ticked;
+  onToggle: GridProps["onToggle"];
+  onOpen: (tile: HTMLElement) => void;
+}) {
+  const tile = tileOf(stack, ticked);
+  const name = collectionName(stack.slug, collection);
+
+  if (tile.kind === "toggle") {
+    const { copy, block } = tile;
+    return (
+      <TickTile
+        objekt={collection}
+        ticked={tile.ticked}
+        disabled={block !== null}
+        label={labelOf(
+          m.offer_picker_tile_name_single({ name, line: serialText(copy) }),
+          block ? [blockText(block)] : [],
+        )}
+        onToggle={() => onToggle(copy.objektId, tickValue(collection, copy))}
+        caption={
+          <VisualCaption>
+            <span className="text-muted-foreground">
+              <CopySerial copy={copy} />
+            </span>
+            {block ? <BlockText block={block} /> : null}
+          </VisualCaption>
+        }
+      />
+    );
+  }
+
+  return (
+    <TickTile
+      objekt={collection}
+      ticked={tile.kind === "dialog" && tile.picked > 0}
+      mark={tile.kind === "dialog" ? tile.picked : undefined}
+      dialog={tile.kind === "dialog"}
+      disabled={tile.kind === "blocked"}
+      label={labelOf(name, tile.lines.map(lineText))}
+      onToggle={onOpen}
+      caption={
+        <VisualCaption>
+          {tile.lines.map((line) =>
+            line.kind === "block" ? (
+              <BlockText key={line.kind} block={line.block} />
+            ) : (
+              <span
+                key={line.kind}
+                className={
+                  line.kind === "untransferable"
+                    ? "text-destructive-foreground"
+                    : "text-muted-foreground"
+                }
+              >
+                {lineText(line)}
+              </span>
+            ),
+          )}
+        </VisualCaption>
+      }
     />
   );
 }

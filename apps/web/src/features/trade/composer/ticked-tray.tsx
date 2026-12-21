@@ -5,7 +5,8 @@ import { type ReactNode, useRef } from "react";
 import { FadeScrollArea } from "@/components/shared/fade-scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ObjektCard } from "@/features/objekt/objekt-card";
+import { collectionName } from "@/features/objekt/collection-name";
+import { ObjektCard, QTY_BADGE } from "@/features/objekt/objekt-card";
 import { formatCount } from "@/lib/number";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
@@ -14,6 +15,19 @@ import { tickedName } from "./ticked-name";
 
 export type Ticked = ReadonlyMap<string, ValidObjekt>;
 
+type Entry = [key: string, objekt: ValidObjekt];
+
+function groupsOf(ticked: Ticked, stacked: boolean) {
+  const groups = new Map<string, Entry[]>();
+  for (const [key, objekt] of ticked) {
+    const id = stacked ? objekt.slug : key;
+    const group = groups.get(id);
+    if (group) group.push([key, objekt]);
+    else groups.set(id, [[key, objekt]]);
+  }
+  return [...groups];
+}
+
 export function TickedTray({
   ticked,
   onUntick,
@@ -21,6 +35,7 @@ export function TickedTray({
   scrollClassName,
   listClassName,
   action,
+  stacked = false,
 }: {
   ticked: Ticked;
   onUntick: (key: string, objekt: ValidObjekt) => void;
@@ -28,6 +43,7 @@ export function TickedTray({
   scrollClassName: string;
   listClassName: string;
   action?: ReactNode;
+  stacked?: boolean;
 }) {
   const heading = useRef<HTMLSpanElement>(null);
   const count = ticked.size;
@@ -59,11 +75,11 @@ export function TickedTray({
       </div>
       {count === 0 ? (
         <p className="text-muted-foreground text-xs text-pretty">
-          {m.trade_composer_add_tray_empty()}
+          {stacked ? m.trade_composer_add_tray_empty_stacked() : m.trade_composer_add_tray_empty()}
         </p>
       ) : (
         <TickedList
-          ticked={ticked}
+          groups={groupsOf(ticked, stacked)}
           onUntick={onUntick}
           onEmptied={() => heading.current?.focus()}
           scrollClassName={scrollClassName}
@@ -75,25 +91,25 @@ export function TickedTray({
 }
 
 function TickedList({
-  ticked,
+  groups,
   onUntick,
   onEmptied,
   scrollClassName,
   className,
 }: {
-  ticked: Ticked;
+  groups: [id: string, entries: Entry[]][];
   onUntick: (key: string, objekt: ValidObjekt) => void;
   onEmptied: () => void;
   scrollClassName: string;
   className: string;
 }) {
   const listRef = useRef<HTMLUListElement>(null);
-  const untick = (index: number, key: string, objekt: ValidObjekt) => {
+  const untick = (index: number, group: Entry[]) => {
     const buttons = listRef.current?.querySelectorAll("button") ?? [];
     const next = buttons[index + 1] ?? buttons[index - 1];
     if (next) next.focus();
     else onEmptied();
-    onUntick(key, objekt);
+    for (const [key, objekt] of group) onUntick(key, objekt);
   };
   return (
     <FadeScrollArea className={scrollClassName}>
@@ -102,19 +118,37 @@ function TickedList({
         // clear of the scrollbar, which takes clicks even while hidden
         className={cn("grid content-start gap-1.5 pe-2.5", className)}
       >
-        {[...ticked].map(([key, objekt], index) => (
-          <li key={key} className="relative min-w-0">
-            <ObjektCard objekt={objekt} image="thumbnail" hideLabel />
-            <button
-              type="button"
-              aria-label={m.trade_composer_add_untick({ name: tickedName(objekt) })}
-              onClick={() => untick(index, key, objekt)}
-              className="bg-background hover:bg-muted focus-visible:ring-ring absolute end-0.5 top-0.5 z-10 grid size-6 place-items-center rounded-full border shadow-xs outline-none focus-visible:ring-2"
-            >
-              <XIcon className="size-3" />
-            </button>
-          </li>
-        ))}
+        {groups.map(([id, group], index) => {
+          const [, objekt] = group[0]!;
+          const several = group.length > 1;
+          return (
+            <li key={id} className="relative min-w-0">
+              <ObjektCard objekt={objekt} image="thumbnail" hideLabel hideSerial={several} />
+              {several ? (
+                <span
+                  className={cn(QTY_BADGE, "pointer-events-none absolute start-0.5 bottom-0.5")}
+                >
+                  {m.trade_composer_add_tray_count({ count: formatCount(group.length) })}
+                </span>
+              ) : null}
+              <button
+                type="button"
+                aria-label={
+                  several
+                    ? m.trade_composer_add_untick_group({
+                        count: formatCount(group.length),
+                        name: collectionName(objekt.slug, objekt),
+                      })
+                    : m.trade_composer_add_untick({ name: tickedName(objekt) })
+                }
+                onClick={() => untick(index, group)}
+                className="bg-background hover:bg-muted focus-visible:ring-ring absolute end-0.5 top-0.5 z-10 grid size-6 place-items-center rounded-full border shadow-xs outline-none focus-visible:ring-2"
+              >
+                <XIcon className="size-3" />
+              </button>
+            </li>
+          );
+        })}
       </ul>
     </FadeScrollArea>
   );

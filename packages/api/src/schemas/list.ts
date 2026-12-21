@@ -1,8 +1,11 @@
 import type { ListObjekt } from "@repo/lib/types/objekt";
 import * as z from "zod";
 
+import { PICKER_SORTS } from "../constants";
 import { addressInputSchema, addressSchema } from "./common/address";
 import { artistDescription, artistsArraySchema } from "./common/artist";
+import { candidateCursorSchema } from "./common/cursor";
+import { collectionFiltersSchema } from "./common/filters";
 import { indexedObjektSchema, ownedObjektSchema } from "./common/objekt";
 import { queryArray } from "./common/query";
 import { normalizeUserText } from "./common/user-text";
@@ -293,6 +296,31 @@ export const addToListInputSchema = z.object({
   isQyop: z.boolean().optional(),
   note: z.string().max(255).nullish(),
 });
+
+export const addCandidatesInputSchema = z.object({
+  slug: z.string(),
+  cursor: candidateCursorSchema.optional(),
+  filters: collectionFiltersSchema.partial().optional(),
+  sort: z.enum(PICKER_SORTS).optional(),
+  transferableOnly: z.boolean().optional(),
+});
+export type AddCandidatesInput = z.infer<typeof addCandidatesInputSchema>;
+
+export const addCandidatesOutputSchema = z.object({
+  items: z
+    .object({
+      objektId: z.string(),
+      collectionSlug: z.string(),
+      serial: z.number().nullable(),
+      serialEstimated: z.boolean(),
+      transferable: z.boolean(),
+      onList: z.boolean(),
+    })
+    .array(),
+  collections: z.record(z.string(), indexedObjektSchema),
+  nextCursor: candidateCursorSchema.nullable(),
+});
+export type AddCandidatesPage = z.infer<typeof addCandidatesOutputSchema>;
 
 export const removeObjektsFromListInputSchema = z.object({
   slug: z.string(),

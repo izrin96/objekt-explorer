@@ -3,6 +3,8 @@ import { ORPCError } from "@orpc/server";
 import { authed, pub } from "../orpc";
 import { documented, errorResponses } from "../schemas/common/documented";
 import {
+  addCandidatesInputSchema,
+  addCandidatesOutputSchema,
   addToListInputSchema,
   listEntriesInputSchema,
   listEntriesOutputSchema,
@@ -13,6 +15,7 @@ import {
   dropReceivedInputSchema,
   removeObjektsFromListInputSchema,
 } from "../schemas/list";
+import { addCandidates } from "../services/list/add-candidates";
 import { addEntries, assertTakesPrices, removeEntries } from "../services/list/entries";
 import { buildListEntries } from "../services/list/entry-view";
 import {
@@ -80,6 +83,14 @@ export const listEntriesRouter = {
   profilePreviews: pub
     .input(profileListsInputSchema)
     .handler(({ input }) => fetchProfilePreviews(input.address)),
+
+  addCandidates: authed
+    .input(addCandidatesInputSchema)
+    .output(addCandidatesOutputSchema)
+    .handler(async ({ input, context: { session } }) => {
+      await refuseOverUserLimit("list-add-candidates", session.user.id, 120, 60);
+      return addCandidates(session.user.id, input);
+    }),
 
   addToList: authed.input(addToListInputSchema).handler(
     async ({

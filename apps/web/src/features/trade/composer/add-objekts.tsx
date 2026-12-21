@@ -13,18 +13,21 @@ import { toastManager } from "@/components/ui/toast";
 import { LoadError } from "@/features/chat/attach/attach-picker-parts";
 import { PickerFilterBar } from "@/features/filters/picker-filter-bar";
 import { NO_PICKER_FILTERS } from "@/features/filters/picker-filters";
+import { PickerViewControls } from "@/features/filters/picker-view-controls";
 import { useAddToList } from "@/features/list/actions";
 import { addedToast, profileLabel } from "@/features/list/add-to-list-text";
 import type { StoredList } from "@/features/list/list-draft";
 import { PriceFields, type PriceValue } from "@/features/list/price-fields";
 import { listFindOptions } from "@/features/list/queries";
 import { CardGridSkeleton } from "@/features/objekt/card-grid";
+import { viewActiveCount } from "@/features/offers/picker-view";
+import { usePickerView } from "@/features/offers/use-picker-view";
 import { formatCurrency } from "@/features/settings/currency-format";
 import { useUserProfiles } from "@/features/user/hooks";
 import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
 
-import { CollectionGrid, OwnedGrid } from "./add-objekts-grids";
+import { CollectionGrid, StackGrid } from "./add-objekts-grids";
 import { addObjektsRequest, addSourceOf } from "./add-objekts-request";
 import { type Ticked, TickedTray } from "./ticked-tray";
 
@@ -78,6 +81,7 @@ function AddObjektsBody({
   const owner = source === "owned" ? list.profileAddress : null;
   const profileName = (address: string) => profileLabel(profiles, address);
   const onTrade = list.discoverable === true && canBeOnTrade(list.listType, list.isProfileBind);
+  const view = usePickerView();
 
   const toggle = (key: string, objekt: ValidObjekt) =>
     setTicked((prev) => {
@@ -101,7 +105,12 @@ function AddObjektsBody({
   const count = ticked.size;
   const gridProps = { filters, ticked, onToggle: toggle };
   const sale = list.listType === "sale";
-  const tray = { ticked, onUntick: toggle, onClear: () => setTicked(new Map()) };
+  const tray = {
+    ticked,
+    onUntick: toggle,
+    onClear: () => setTicked(new Map()),
+    stacked: source === "owned",
+  };
   const priceFields = sale ? (
     <PriceFields
       currency={list.currency ?? ""}
@@ -143,11 +152,19 @@ function AddObjektsBody({
           </p>
         </>
       ) : null}
-      <PickerFilterBar filters={filters} onChange={setFilters} />
+      <PickerFilterBar
+        filters={filters}
+        onChange={setFilters}
+        extraActive={owner !== null ? viewActiveCount(view) : 0}
+      >
+        {owner !== null ? (
+          <PickerViewControls defaultSortLabel={m.offer_picker_sort_newest()} />
+        ) : null}
+      </PickerFilterBar>
       <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] gap-3 md:grid-cols-[minmax(0,1fr)_16rem] md:grid-rows-1 md:gap-4">
         <div className="flex min-h-0 flex-col">
           {owner !== null ? (
-            <OwnedGrid address={owner} {...gridProps} />
+            <StackGrid slug={list.slug} onApply={setTicked} {...gridProps} />
           ) : source === "collections" ? (
             <CollectionGrid {...gridProps} />
           ) : (

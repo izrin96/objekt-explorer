@@ -2,19 +2,18 @@ import type { ListType } from "@repo/api/schemas/list";
 import type { CandidateItem, PartnerList } from "@repo/api/schemas/offer";
 import type { PickerTag } from "@repo/api/schemas/trade";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { PickerFilterBar } from "@/features/filters/picker-filter-bar";
 import { NO_PICKER_FILTERS } from "@/features/filters/picker-filters";
+import { PickerSwitch } from "@/features/filters/picker-switch";
+import { PickerViewControls } from "@/features/filters/picker-view-controls";
 import { SingleSelect } from "@/features/filters/single-select";
 import { listOption } from "@/features/list/list-option";
 import { useUserLists } from "@/features/user/hooks";
 import { useLoadAllPages } from "@/hooks/use-load-all-pages";
 import { m } from "@/paraglide/messages";
-import { useSettings } from "@/stores/settings";
 
 import { giveLocked, type GiveMatch, matchOn } from "./builder/post-choice";
 import { CandidateGrid } from "./candidate-grid";
@@ -28,20 +27,13 @@ import {
   type PickerFilters,
   theirPickerOptions,
 } from "./queries";
+import { turnOffHide, usePickerView } from "./use-picker-view";
 
 type GridProps = { to: OfferAddress };
 
 type Filters = PickerFilters & { search: string };
 
 const NO_FILTERS: Filters = { ...NO_PICKER_FILTERS, matchOnly: false };
-
-function usePickerView(): PickerView {
-  const sort = useSettings((s) => s.offerPickerSort);
-  const hideUntransferable = useSettings((s) => s.offerPickerHideUntransferable);
-  return { sort, hideUntransferable };
-}
-
-const turnOffHide = () => useSettings.getState().set({ offerPickerHideUntransferable: false });
 
 function narrowedEmpty(
   filters: Filters,
@@ -68,28 +60,6 @@ function narrowedEmpty(
       </Button>
     ) : undefined,
   };
-}
-
-function PickerSwitch({
-  checked,
-  onChange,
-  label,
-  locked = false,
-}: {
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-  label: string;
-  locked?: boolean;
-}) {
-  const id = useId();
-  return (
-    <span className="flex items-center gap-2">
-      <Switch id={id} checked={checked} disabled={locked} onCheckedChange={onChange} />
-      <Label htmlFor={id} className="text-sm">
-        {label}
-      </Label>
-    </span>
-  );
 }
 
 const ALL = "all";
@@ -156,9 +126,7 @@ function PickerGrid({
   allTitle?: string;
   empty: { title: string; hint?: string };
 }) {
-  const sort = useSettings((s) => s.offerPickerSort);
-  const hideUntransferable = useSettings((s) => s.offerPickerHideUntransferable);
-  const set = useSettings((s) => s.set);
+  const view = usePickerView();
   useLoadAllPages(filters.search.trim().length > 0, query);
   const pages = query.data?.pages ?? [];
   const collections: Collections = Object.assign({}, ...pages.map((page) => page.collections));
@@ -174,11 +142,7 @@ function PickerGrid({
         filters={filters}
         onChange={onFilters}
         source={source}
-        extraActive={
-          (filters.matchOnly ? 1 : 0) +
-          (sourceActive ? 1 : 0) +
-          viewActiveCount({ sort, hideUntransferable })
-        }
+        extraActive={(filters.matchOnly ? 1 : 0) + (sourceActive ? 1 : 0) + viewActiveCount(view)}
       >
         {matchLabel ? (
           <PickerSwitch
@@ -188,22 +152,7 @@ function PickerGrid({
             locked={matchLocked}
           />
         ) : null}
-        <SingleSelect
-          label={m.filter_sort_by_label()}
-          options={[
-            { value: "default", label: defaultSortLabel },
-            { value: "collectionNo", label: m.filter_sort_by_collection_no_label() },
-          ]}
-          value={sort}
-          defaultValue="default"
-          showValue
-          onChange={(offerPickerSort) => set({ offerPickerSort })}
-        />
-        <PickerSwitch
-          checked={hideUntransferable}
-          onChange={(offerPickerHideUntransferable) => set({ offerPickerHideUntransferable })}
-          label={m.offer_picker_hide_untransferable()}
-        />
+        <PickerViewControls defaultSortLabel={defaultSortLabel} />
       </PickerFilterBar>
       <CandidateGrid
         {...pagedGridProps(query, items.length + allSuggested.length)}
