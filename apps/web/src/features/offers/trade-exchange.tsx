@@ -25,6 +25,7 @@ import { Group } from "./exchange-group";
 import { Progress, TopupText } from "./mono";
 import { type Leg, type SideStatus, sideStatus } from "./next-step";
 import type { Collections, OfferSide } from "./pick";
+import { TradeReceiveAt } from "./receive-at-select";
 import { StillWanted } from "./still-wanted";
 
 export type ExchangeView = "grid" | "list";
@@ -281,6 +282,7 @@ export function TradeExchange({
                   </span>
                 ) : null}
               </div>
+              {side.key === "get" ? <TradeReceiveAt trade={trade} /> : null}
               {side.legs.length === 0 && topupIn !== side.key ? (
                 <p className="text-muted-foreground text-sm">{m.offer_side_nothing()}</p>
               ) : groups.length === 0 && side.legs.length > 0 && narrowed ? (

@@ -149,6 +149,8 @@ export async function createOffer(
   const myAddresses = addresses.get(me)!;
   if (myAddresses.size === 0) refuseOffer("no_address");
   refuseUnsafe("send", safety);
+  const receiveAddress = input.receiveAt?.toLowerCase() ?? null;
+  if (receiveAddress !== null && !myAddresses.has(receiveAddress)) refuseOffer("receive_profile");
   if (input.counters !== undefined && kept?.offerId !== input.counters) {
     refuseOffer(
       await staleCounterReason(db, input.counters, addressed.conversationId, me, kept !== null),
@@ -331,6 +333,7 @@ export async function createOffer(
           topupPayer: shape.topup?.payer ?? null,
           note,
           caution: caution.length ? caution : null,
+          receiveAddress,
           postListId: stored,
           postId:
             stored === null

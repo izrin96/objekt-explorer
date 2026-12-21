@@ -2,6 +2,7 @@ import * as z from "zod";
 
 import { PICKER_SORTS } from "../constants";
 import { chatPartnerSchema, chatTargetSchema, FLAG_CATEGORIES } from "./chat";
+import { addressSchema } from "./common/address";
 import { candidateCursorSchema, timestampTextSchema } from "./common/cursor";
 import { collectionFiltersSchema } from "./common/filters";
 import { reputationSchema } from "./reputation";
@@ -123,6 +124,7 @@ export const OFFER_REFUSALS = [
   "offer_changed",
   "not_wanted",
   "other_post",
+  "receive_profile",
 ] as const;
 export type OfferRefusal = (typeof OFFER_REFUSALS)[number];
 
@@ -182,6 +184,8 @@ export const createOfferInputSchema = addressedSchema
       .trim()
       .refine((note) => Array.from(note).length <= OFFER_NOTE_MAX_LENGTH, { message: "too_long" })
       .optional(),
+    /** one of the sender's linked addresses to receive the trade at; left out for the default */
+    receiveAt: addressSchema.optional(),
   })
   .refine(addressed, { message: "conversation_or_target" })
   .refine(
@@ -204,6 +208,7 @@ export const tradeIdInputSchema = z.object({ tradeId: idSchema });
 export const substituteIdInputSchema = z.object({ substituteId: idSchema });
 export const legIdInputSchema = z.object({ legId: idSchema });
 export const answerCancelInputSchema = z.object({ tradeId: idSchema, accept: z.boolean() });
+export const setReceiveAtInputSchema = z.object({ tradeId: idSchema, address: addressSchema });
 export const suggestInputSchema = z.object({
   partnerId: z.string().min(1),
   /** Compare with: one of the viewer's lists, as the Trade row counted with it */
@@ -463,11 +468,17 @@ const cancelRequestViewSchema = z.object({
 });
 export type CancelRequestView = z.infer<typeof cancelRequestViewSchema>;
 
+const receiveProfileSchema = z.object({ address: z.string(), nickname: z.string().nullable() });
+
 export const tradeViewSchema = z.object({
   id: z.number(),
   offerId: z.number(),
   conversationId: z.number(),
-  partner: chatPartnerSchema.extend({ reputation: reputationSchema.nullable() }),
+  partner: chatPartnerSchema.extend({
+    reputation: reputationSchema.nullable(),
+    /** the profile the partner chose to receive at; null for none, so Send to names them all */
+    receiveAt: receiveProfileSchema.nullable().default(null),
+  }),
   status: z.enum(TRADE_STATUSES),
   cancelReason: z.enum(TRADE_CANCEL_REASONS).nullable(),
   cancelledByYou: z.boolean().nullable(),
@@ -500,6 +511,17 @@ export const tradeViewSchema = z.object({
   cancelRequest: z.object({ byYou: z.boolean(), at: z.string() }).nullable().default(null),
   /** ISO time the viewer may ask again after a decline, while that is still ahead */
   cancelAskOpensAt: z.string().nullable().default(null),
+  /**
+   * the viewer's receiving profile: their choice, null for none, and the profiles they may choose
+   * from, empty unless the trade is in progress and they get something at two or more profiles
+   * linked at accept
+   */
+  receiveAt: z
+    .object({
+      chosen: z.string().nullable(),
+      options: receiveProfileSchema.extend({ isDefault: z.boolean() }).array(),
+    })
+    .default({ chosen: null, options: [] }),
 });
 export type TradeView = z.infer<typeof tradeViewSchema>;
 

@@ -8,6 +8,7 @@ import {
   offerIdInputSchema,
   offerViewsInputSchema,
   rateInputSchema,
+  setReceiveAtInputSchema,
   substituteIdInputSchema,
   suggestInputSchema,
   tradeIdInputSchema,
@@ -17,6 +18,7 @@ import { acceptOffer } from "../services/offer/accept";
 import { answerCancel, askCancel, withdrawCancel } from "../services/offer/cancel-request";
 import { confirmLeg } from "../services/offer/confirm";
 import { offerCandidates, suggestOffer } from "../services/offer/picker";
+import { setReceiveAt } from "../services/offer/receive-at";
 import { acceptSubstitute, declineSubstitute } from "../services/offer/substitute";
 import { fetchMine } from "../services/offer/trade-history";
 import { fetchTrade } from "../services/offer/trade-view";
@@ -26,6 +28,7 @@ import { refuseOverUserLimit } from "../services/redis";
 const limitPicker = (userId: string) => refuseOverUserLimit("offer-picker", userId, 120, 60);
 const limitCancelAsk = (userId: string) =>
   refuseOverUserLimit("trade-cancel-ask", userId, 6, 60 * 60);
+const limitReceiveAt = (userId: string) => refuseOverUserLimit("trade-receive-at", userId, 30, 60);
 
 export const offerRouter = {
   /** What the builder can pick: `mine` paged from the sender's wallet, `theirs` from the partner's allowed lists. */
@@ -117,6 +120,14 @@ export const offerRouter = {
     .handler(async ({ input: { tradeId }, context: { session } }) => {
       await limitCancelAsk(session.user.id);
       return withdrawCancel(session.user.id, tradeId);
+    }),
+
+  /** A party picks which of their profiles the partner sends to, while the trade is in progress. */
+  setReceiveAt: authed
+    .input(setReceiveAtInputSchema)
+    .handler(async ({ input: { tradeId, address }, context: { session } }) => {
+      await limitReceiveAt(session.user.id);
+      return setReceiveAt(session.user.id, tradeId, address);
     }),
 
   /** The receiver takes a wrong copy in place of the asked-for objekt, verifying its leg. */

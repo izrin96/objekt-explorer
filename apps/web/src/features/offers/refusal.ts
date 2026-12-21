@@ -97,6 +97,8 @@ export function offerRefusalText(refusal: OfferRefusalInfo, named: string) {
         : m.offer_refused_cancel_wait_soon({ hours: CANCEL_ASK_WAIT_HOURS });
     case "no_cancel_request":
       return m.offer_refused_no_cancel_request();
+    case "receive_profile":
+      return m.offer_refused_receive_profile();
     case "no_address":
     case "self":
     case "not_accepting":

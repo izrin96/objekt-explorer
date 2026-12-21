@@ -39,6 +39,10 @@ A leg confirmed by hand (`confirmLeg`) has `verified_at` and `confirmed_at` but 
 
 Every place that sets a leg's `verified_at` calls `removeReceived` (`services/list/received.ts`) for those legs in the same transaction: the worker's verifier, `acceptCopy` and `confirmLeg`. It takes leg ids, never the trade, and deletes only hand-added entries older than the leg's `verified_at`, so a list switched on later or an entry added back is not reached. It stays out of `finishSettle`, which an expiry that accepts a copy never calls.
 
+## Receiving profile
+
+`offer.receive_address`, `trade.receive_a` and `trade.receive_b` hold a party's chosen receiving profile, and null means no choice. The choice narrows Send to and never verification. `addressSet` (`lib/trade-match.ts`) still takes any of the receiver's linked profiles, so keep the columns out of it. A party chooses only among the `to_addresses` of the legs to them (`receiveOptions` in `lib/offer-receive-at.ts`), and the unlink guard already keeps those linked. A stored choice outside them reads as no choice. `setReceiveAt` pings `publishTouched` and writes no notification row.
+
 ## Cancel by agreement
 
 Each cancel-request procedure locks the trade row `FOR UPDATE` before reading or writing a request, the order the verifier and `cancelTrade` take. Nothing closes a pending request when the trade ends another way, so every read gates on the trade being `in_progress`.

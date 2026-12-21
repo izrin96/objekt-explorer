@@ -106,6 +106,7 @@ export function yourTurnText(
   step: Extract<NextStep, { kind: "yourTurn" }>,
   name: string,
   nameOf: (leg: Leg) => string,
+  sendTo: string = name,
 ) {
   const [only] = step.legs;
   return {
@@ -114,7 +115,7 @@ export function yourTurnText(
         step.legs.length === 1 && only
           ? nameOf(only)
           : m.offer_next_objekts_multiple({ count: formatCount(step.legs.length) }),
-      name,
+      name: sendTo,
     }),
     body: sendBody(step, name),
   };

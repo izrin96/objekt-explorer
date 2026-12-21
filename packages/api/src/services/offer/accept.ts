@@ -5,6 +5,7 @@ import { and, eq, gt, inArray, ne, sql } from "drizzle-orm";
 
 import { legInsertOrder } from "../../lib/leg-order";
 import { offerNotes } from "../../lib/offer-notes";
+import { carriedChoice } from "../../lib/offer-receive-at";
 import { unique } from "../../lib/unique";
 import { VERIFIER_NUDGE_CHANNEL } from "../../schemas/offer";
 import { lockAddresses } from "../account/cosmo-link";
@@ -84,7 +85,10 @@ export async function acceptOffer(me: string, offerId: number) {
       refuseOffer("links_changed");
     }
     await lockConversation(tx, row.conversationId);
-    const [fresh] = await tx.select(offerRowColumns).from(offer).where(eq(offer.id, offerId));
+    const [fresh] = await tx
+      .select({ ...offerRowColumns, receiveAddress: offer.receiveAddress })
+      .from(offer)
+      .where(eq(offer.id, offerId));
     refuseAction(fresh!, me, "accept", now);
 
     const givers = unique([row.fromUserId, row.toUserId]).toSorted();
@@ -97,7 +101,12 @@ export async function acceptOffer(me: string, offerId: number) {
 
     const [created] = await tx
       .insert(trade)
-      .values({ offerId, userA: row.fromUserId, userB: row.toUserId })
+      .values({
+        offerId,
+        userA: row.fromUserId,
+        userB: row.toUserId,
+        receiveA: carriedChoice(fresh!.receiveAddress, fromAddresses),
+      })
       .returning({ id: trade.id });
     const tradeId = created!.id;
 

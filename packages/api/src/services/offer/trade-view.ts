@@ -12,6 +12,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 
 import { type HeldBy, heldByProfile } from "../../lib/held-by";
 import { isBehind } from "../../lib/indexer-seen";
+import { receiveAtView } from "../../lib/offer-receive-at";
 import {
   atFault,
   cancelRefusal,
@@ -95,7 +96,7 @@ export async function fetchTrade(me: string, tradeId: number) {
       .where(and(eq(tradeLeg.tradeId, tradeId), heldCopyWhere))
       .orderBy(tradeSubstitute.transferredAt, tradeSubstitute.id),
     autoAcceptedLegs([tradeId]),
-    fetchPartners([partnerId]),
+    fetchPartners([partnerId, me]),
     reputationOf([row.userA, row.userB]),
     db
       .select({ id: user.id, createdAt: user.createdAt })
@@ -127,6 +128,7 @@ export async function fetchTrade(me: string, tradeId: number) {
   const source = offers.get(row.offerId)!;
   const partner = partners.get(partnerId);
   if (!partner) throw new ORPCError("NOT_FOUND");
+  const receive = receiveAtView({ ...row, legs }, me, partners.get(me)!.identity, partner.identity);
   const slugOf = new Map(legs.map((leg) => [leg.id, leg.collectionSlug]));
   const [heldBy, wantedOn, { serial: serialOf, collections }] = await Promise.all([
     heldByOf(me, legs, profiles),
@@ -170,7 +172,11 @@ export async function fetchTrade(me: string, tradeId: number) {
     id: row.id,
     offerId: row.offerId,
     conversationId: source.conversation_id,
-    partner: { ...partner, reputation: reputations.get(partnerId) ?? null },
+    partner: {
+      ...partner,
+      reputation: reputations.get(partnerId) ?? null,
+      receiveAt: receive.partnerReceiveAt,
+    },
     status: row.status,
     cancelReason: row.cancelReason,
     cancelledByYou: row.cancelledBy === null ? null : row.cancelledBy === me,
@@ -245,6 +251,7 @@ export async function fetchTrade(me: string, tradeId: number) {
         : null,
     lastCheckedAt: lastChecked,
     ...cancelRequestViews(cancelRows, me, row.status === "in_progress", now),
+    receiveAt: receive.receiveAt,
   };
   return { trade: result, collections };
 }

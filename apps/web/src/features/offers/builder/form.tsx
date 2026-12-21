@@ -29,8 +29,11 @@ import {
   myObjektsOptions,
   theirCandidatesOptions,
 } from "@/features/offers/queries";
+import { linkedReceiveOptions, offerReceiveAt } from "@/features/offers/receive-at";
+import { ReceiveAtSelect } from "@/features/offers/receive-at-select";
 import { offerRefusalOf } from "@/features/offers/refusal";
 import { useCurrency } from "@/features/settings/use-currency";
+import { currentUserOptions } from "@/features/user/queries";
 import { formatCount } from "@/lib/number";
 import { joinList } from "@/lib/text";
 import { cn } from "@/lib/utils";
@@ -112,6 +115,7 @@ export function BuilderForm({
   const [topup, setTopup] = useState(() => initialTopup(prefill?.topup, added?.nearTopup));
   const topupNow = topupValue(topup, preferred);
   const [note, setNote] = useState(prefill?.note ?? "");
+  const [receiveAt, setReceiveAt] = useState<string | null>(null);
   const [picking, setPicking] = useState<OfferSide | null>(null);
   const [nearLeft, setNearLeft] = useState<NearGroup[]>(added?.near ?? []);
   const [nearKeys, setNearKeys] = useState(added?.nearKeys ?? { give: [], get: [] });
@@ -128,6 +132,8 @@ export function BuilderForm({
   const errorId = useId();
   const hintId = useId();
 
+  const me = useQuery(currentUserOptions);
+  const receiveOptions = linkedReceiveOptions(me.data?.profiles ?? [], me.data?.defaultAddress);
   const theirs = useQuery(theirCandidatesOptions(to));
   const rules = theirs.data?.partnerRules;
   const source: GetSource | undefined = theirs.isPending ? undefined : sourceOf(theirs.data ?? {});
@@ -371,6 +377,7 @@ export function BuilderForm({
       ...offerInput(to, { give: giveShown, get: getShown, topup: topupNow, note }),
       counters: request.counter,
       ...offerOn.input,
+      receiveAt: offerReceiveAt(receiveOptions, receiveAt),
     });
   };
 
@@ -485,6 +492,15 @@ export function BuilderForm({
                           : null
                     }
                     rule={ruleLine(side)}
+                    receiveAt={
+                      side === "get" ? (
+                        <ReceiveAtSelect
+                          options={receiveOptions}
+                          chosen={receiveAt}
+                          onChange={setReceiveAt}
+                        />
+                      ) : null
+                    }
                     post={side === "get" && onePost ? postName : null}
                     closed={side === "get" ? source === "none" || onBuyPost : gives === "none"}
                     loading={side === "give" ? loadingAsks : loadingGet}

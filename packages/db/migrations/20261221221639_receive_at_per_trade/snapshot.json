@@ -1,0 +1,115 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "335be5d4-aea6-4ea1-bfa2-2818a1b2c223",
+  "prevIds": [
+    "9ece60c9-8727-4e8e-9ce0-d15818118a08"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "offer",
+        "receive_address"
+      ],
+      "writes": [
+        "s|col|public.offer.receive_address",
+        "n|col|public.offer.receive_address",
+        "e|col|public.offer.receive_address"
+      ],
+      "reads": [
+        "n|tbl|public.offer",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "trade",
+        "receive_a"
+      ],
+      "writes": [
+        "s|col|public.trade.receive_a",
+        "n|col|public.trade.receive_a",
+        "e|col|public.trade.receive_a"
+      ],
+      "reads": [
+        "n|tbl|public.trade",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "trade",
+        "receive_b"
+      ],
+      "writes": [
+        "s|col|public.trade.receive_b",
+        "n|col|public.trade.receive_b",
+        "e|col|public.trade.receive_b"
+      ],
+      "reads": [
+        "n|tbl|public.trade",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offer",
+        "name": "receive_address",
+        "type": "citext",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trade",
+        "name": "receive_a",
+        "type": "citext",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trade",
+        "name": "receive_b",
+        "type": "citext",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

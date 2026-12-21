@@ -174,11 +174,17 @@ export function NextStepBanner({
         };
       }
       case "yourTurn": {
-        const { title, body } = yourTurnText(step, name, label);
+        const receiveAt = trade.partner.receiveAt;
+        const { title, body } = yourTurnText(
+          step,
+          name,
+          label,
+          receiveAt ? profileName(receiveAt) : name,
+        );
         return {
           title,
           body,
-          extra: identity.address ? <SendTo identity={identity} /> : null,
+          extra: identity.address ? <SendTo partner={trade.partner} /> : null,
           actions: step.canCancel ? (
             <Button variant="ghost" size="sm" onClick={onCancel}>
               {m.offer_trade_cancel()}
@@ -315,18 +321,21 @@ export function NextStepBanner({
   );
 }
 
-function SendTo({ identity }: { identity: Trade["partner"]["identity"] }) {
-  const named = (profile: { address: string | null; nickname: string | null }) =>
-    profile.nickname ?? (profile.address ? truncateAddress(profile.address) : "");
+const profileName = (profile: { address: string | null; nickname: string | null }) =>
+  profile.nickname ?? (profile.address ? truncateAddress(profile.address) : "");
+
+function SendTo({ partner: { identity, receiveAt } }: { partner: Trade["partner"] }) {
   const strong = (text: string) => <span className="font-medium">{text}</span>;
   return (
     <div className="bg-background/60 flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-lg border px-3 py-2.5">
       <span className="text-muted-foreground text-xs">{m.offer_send_to()}</span>
       <span className="flex min-w-0 flex-1 basis-36 flex-col text-sm wrap-anywhere">
-        <span>{rich(m.offer_send_in_cosmo, { name: strong(named(identity)) })}</span>
-        {identity.also.map((profile) => (
+        <span>
+          {rich(m.offer_send_in_cosmo, { name: strong(profileName(receiveAt ?? identity)) })}
+        </span>
+        {(receiveAt ? [] : identity.also).map((profile) => (
           <span key={profile.address} className="text-muted-foreground">
-            {rich(m.offer_send_or, { name: strong(named(profile)) })}
+            {rich(m.offer_send_or, { name: strong(profileName(profile)) })}
           </span>
         ))}
       </span>

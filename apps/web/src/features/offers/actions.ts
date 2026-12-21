@@ -49,5 +49,6 @@ export function useOfferActions(
     askCancel: useMutation(orpc.offer.askCancel.mutationOptions(options)),
     answerCancel: useMutation(orpc.offer.answerCancel.mutationOptions(options)),
     withdrawCancel: useMutation(orpc.offer.withdrawCancel.mutationOptions(options)),
+    setReceiveAt: useMutation(orpc.offer.setReceiveAt.mutationOptions(options)),
   };
 }

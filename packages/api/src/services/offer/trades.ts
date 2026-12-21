@@ -32,6 +32,8 @@ const tradeColumns = {
   cancelledBy: trade.cancelledBy,
   acceptedAt: trade.acceptedAt,
   endedAt: trade.endedAt,
+  receiveA: trade.receiveA,
+  receiveB: trade.receiveB,
 };
 
 /** NOT_FOUND unless the viewer is one of the trade's two parties. */

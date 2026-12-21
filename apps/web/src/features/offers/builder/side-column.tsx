@@ -1,6 +1,6 @@
 import { InfoIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import { OFFER_SIDE_LIMIT } from "@repo/api/schemas/offer";
-import { useId, useRef } from "react";
+import { type ReactNode, useId, useRef } from "react";
 import { flushSync } from "react-dom";
 
 import { Button } from "@/components/ui/button";
@@ -105,6 +105,7 @@ export function SideColumn({
   refused,
   refusedLabel,
   rule,
+  receiveAt,
   post,
   closed = false,
   loading,
@@ -127,6 +128,7 @@ export function SideColumn({
   refused: ReadonlySet<string>;
   refusedLabel?: string | null;
   rule?: string | null;
+  receiveAt?: ReactNode;
   post?: string | null;
   closed?: boolean;
   loading?: ReadonlySet<string>;
@@ -164,6 +166,7 @@ export function SideColumn({
           })}
         </span>
       </h2>
+      {receiveAt}
       {closed ? null : (
         <Button
           ref={addRef}

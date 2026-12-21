@@ -213,6 +213,19 @@ describe("yourTurnText", () => {
     });
   });
 
+  test("the partner's receiving profile names who to send to, not who they are", () => {
+    const step = turn(
+      trade({
+        legs: [leg({ serial: 722 }), leg({ fromYou: false })],
+        firstSender: { userId: "p", you: false, sent: false },
+      }),
+    );
+    const text = yourTurnText(step, "binary.bin", nameOf, "binary_b");
+    check(text.title).toBe("Your turn: send #722 to binary_b");
+    check(text.body).toContain("binary.bin");
+    check(text.body).not.toContain("binary_b");
+  });
+
   test("two legs give a count", () => {
     const step = turn(trade({ legs: [leg(), leg(), leg({ fromYou: false })] }));
     check(yourTurnText(step, "binary.bin", nameOf).title).toBe(

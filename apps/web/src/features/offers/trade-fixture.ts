@@ -78,6 +78,7 @@ export function trade(overrides: Partial<TradeView> = {}): TradeView {
       user: { image: null } as TradeView["partner"]["user"],
       identity: { name: "binary.bin", address: PARTNER, nickname: "binary.bin", also: [] },
       reputation: null,
+      receiveAt: null,
     },
     status: "in_progress",
     cancelReason: null,
@@ -102,6 +103,7 @@ export function trade(overrides: Partial<TradeView> = {}): TradeView {
     cancelRequests: [],
     cancelRequest: null,
     cancelAskOpensAt: null,
+    receiveAt: { chosen: null, options: [] },
     ...overrides,
   };
 }

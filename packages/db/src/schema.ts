@@ -472,6 +472,7 @@ export const offer = pgTable(
     respondedAt: timestamp("responded_at", { mode: "string", withTimezone: true }),
     postListId: integer("post_list_id").references(() => lists.id, { onDelete: "set null" }),
     postId: integer("post_id").references(() => tradePost.id, { onDelete: "set null" }),
+    receiveAddress: citext("receive_address", { length: 42 }),
   },
   (t) => [
     uniqueIndex("offer_one_open")
@@ -560,6 +561,8 @@ export const trade = pgTable(
       "party" | "token_moved" | "expired" | "not_transferable" | "agreed"
     >(),
     remindedAt: timestamp("reminded_at", { mode: "string", withTimezone: true }),
+    receiveA: citext("receive_a", { length: 42 }),
+    receiveB: citext("receive_b", { length: 42 }),
   },
   (t) => [
     uniqueIndex("trade_offer_id_uniq").on(t.offerId),
