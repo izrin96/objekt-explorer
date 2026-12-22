@@ -71,20 +71,31 @@ const hasEntryIn = (listIds: SQL, slugs: string[]) =>
     WHERE e.list_id IN (${listIds}) AND e.collection_slug = ANY(${sql.param(slugs)}::text[])
   )`;
 
+const slugIn = (slugs: string[]) => sql`e.collection_slug = ANY(${sql.param(slugs)}::text[])`;
+
+/**
+ * Whether a side of the post holds a collection of the viewer's that matches it. The sides come
+ * from the `posts` row itself: a join back to `on_trade` scans all of it for every post.
+ */
 const matchesIndex = (index: MatchIndex) =>
   sql`EXISTS (
-    SELECT 1 FROM list_entries e
-    JOIN on_trade t ON t.post_id = posts.post_id AND t.id = e.list_id
-    WHERE e.list_id IN (posts.id, posts.partner_id)
-      AND (
-        (${offersSwapsSql("t")} AND e.collection_slug = ANY(${sql.param(index.tradeWant)}::text[]))
-        OR (t.list_type = 'sale' AND e.collection_slug = ANY(${sql.param(index.saleWant)}::text[]))
-        OR (t.list_type = 'want' AND e.collection_slug = ANY(${byOpenToSql("t", {
-          buying: sql`${sql.param(index.saleHave)}::text[]`,
-          both: sql`${sql.param(index.have)}::text[]`,
-          swaps: sql`${sql.param(index.tradeHave)}::text[]`,
-        })}))
-      )
+    SELECT 1
+    FROM (VALUES
+      (posts.id, posts.type, posts.match_sale, posts.match_have, posts.takes_swaps),
+      (posts.partner_id, 'want', posts.partner_match_sale, posts.partner_match_have, false)
+    ) AS t(id, list_type, match_sale, match_have, takes_swaps)
+    -- OFFSET 0 keeps the slug tests out of this read: with short arrays the planner otherwise
+    -- reads the slug index for every post
+    CROSS JOIN LATERAL (
+      SELECT entry.collection_slug FROM list_entries entry WHERE entry.list_id = t.id OFFSET 0
+    ) e
+    WHERE (${offersSwapsSql("t")} AND ${slugIn(index.tradeWant)})
+      OR (t.list_type = 'sale' AND ${slugIn(index.saleWant)})
+      OR (t.list_type = 'want' AND ${byOpenToSql("t", {
+        buying: slugIn(index.saleHave),
+        both: slugIn(index.have),
+        swaps: slugIn(index.tradeHave),
+      })})
   )`;
 
 export type FeedRow = {

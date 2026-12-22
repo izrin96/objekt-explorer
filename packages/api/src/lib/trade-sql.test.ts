@@ -83,7 +83,9 @@ describe("openToOf and byOpenToSql", () => {
     for (const [flags, expected] of rows) expect(openToOf(flags)).toBe(expected);
     expect(
       flat(byOpenToSql("t", { buying: sql.raw("B"), both: sql.raw("H"), swaps: sql.raw("T") })),
-    ).toBe("CASE WHEN NOT t.match_have THEN B WHEN t.match_sale THEN H ELSE T END");
+    ).toBe(
+      "( (NOT t.match_have AND B) OR (t.match_have AND t.match_sale AND H) OR (t.match_have AND NOT t.match_sale AND T) )",
+    );
   });
 });
 

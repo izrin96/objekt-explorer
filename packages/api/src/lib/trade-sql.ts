@@ -36,12 +36,17 @@ export const TAG_WHERE: Record<PostTag, SQL> = {
   wts: sql`posts.type = 'sale'`,
 };
 
-/** The SQL twin of `pickByOpenTo` (schemas/open-to.ts), over a row with `match_have` and `match_sale`; `trade-sql.test.ts` locks them together. */
-export const byOpenToSql = (alias: string, byOpenTo: Record<OpenTo, SQL>) => sql`CASE
-  WHEN NOT ${column(alias, "match_have")} THEN ${byOpenTo.buying}
-  WHEN ${column(alias, "match_sale")} THEN ${byOpenTo.both}
-  ELSE ${byOpenTo.swaps}
-END`;
+/**
+ * Whether the condition for the row's Open to holds: the SQL twin of `pickByOpenTo`
+ * (schemas/open-to.ts), over a row with `match_have` and `match_sale`; `trade-sql.test.ts` locks
+ * them together. Not a `CASE` that picks an array for `= ANY(...)`: Postgres hashes only a constant
+ * array, and compares any other item by item.
+ */
+export const byOpenToSql = (alias: string, byOpenTo: Record<OpenTo, SQL>) => sql`(
+  (NOT ${column(alias, "match_have")} AND ${byOpenTo.buying})
+  OR (${column(alias, "match_have")} AND ${column(alias, "match_sale")} AND ${byOpenTo.both})
+  OR (${column(alias, "match_have")} AND NOT ${column(alias, "match_sale")} AND ${byOpenTo.swaps})
+)`;
 
 /** The SQL twin of `postRowOf` (lib/trade-post-rows.ts), which changes with it; `trade-sql.test.ts` pins the text. */
 export const postRowSql = (alias: string) =>
