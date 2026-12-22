@@ -63,6 +63,13 @@ Every task ends with `bun run check` passing at the root, and the worker's build
   - Done 2026-12-23 on `war_sched`, a throwaway copy of `prodcopy` with the migration applied and stand-ins for the four indexer tables, dropped since. The real `src/index.ts` ran with every other job replaced by an empty one: four startup runs and one 5-minute tick, no error in the log, and a clean stop on SIGTERM each time.
   - The want added between an entry and its list going on Trade alerted, labelled For sale; the same on a list already on Trade stayed silent. A match that waited only for a hidden post turned to `for_alert` true with the same `since`, then alerted and brought the post back when the objekt arrived. After a bump by the real `bumpPerson`, a match held back by an idle post alerted on the next run, labelled Can swap.
   - The first run started the 24-hour seeding (5 slices done in the 5 runs, 116,009 rows waiting), with no row past 24 hours.
+- [x] 6.5 With the owner's go-ahead and load under 8, time the read changed in 6.3 on production read-only, against the version timed in 6.2, alternating, one statement at a time with a 30-second limit. Verify: the same rows and no more pages read.
+  - Done 2026-12-23 at load 1.3 to 6.5. Time on the server, 6.2's version and now, two runs each; the rows and the pages read are the same in every pair, so the differences in time are the server's:
+    - 500 ids (1,553 rows, 51,902 pages): 403 and 122 ms against 103 and 107.
+    - 5,000 ids (24,433 rows, 477,879 pages): 3,692 and 2,425 ms against 3,087 and 2,303.
+    - One whole list newly on Trade (3,268 rows, 145,356 pages): 529 and 850 ms against 1,156 and 478.
+  - With three of the 5,000 ids' lists newly on Trade, 2 more pairs come back for 14 more pages: 1,739 and 1,704 ms, against 1,591 and 1,734.
+  - The filter on `want_alert_waiting` could not be timed, since production has no such table yet; 7.1 and 7.2 see it.
 
 ## 7. Production
 
