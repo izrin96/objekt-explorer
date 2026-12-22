@@ -176,7 +176,7 @@ You get's picker over lists SHALL show the post chosen under Offer on, which ope
 Each picker SHALL show one tile per collection (see Copies grouped by collection in the pickers). Each copy a picker shows SHALL show its flags (not transferable, reserved, in another of the user's own open offers), whatever Sort and Hide not transferable are set to: on its tile when the tile stands for that one copy, else on its row in the serial dialog (see Serial dialog), with the tile counting the copies it shows that can't be offered. Hide not transferable decides which copies are shown (see Hide not transferable in the pickers). Send SHALL stay disabled until the offer holds at least one objekt.
 
 Each picker SHALL narrow by artist, member, season, class, collection number, and online or offline, in that order, with the same controls as the page filter bar, where artist, member, season, class and collection number each take more than one value, picking artists limits the member choices to those artists' members, and a Reset clears every filter but the matching switch, Sort and Hide not transferable; and SHALL load more as it scrolls, up to 200 objekts at a time, so a long list does not land at once. A page SHALL end where a collection ends: a collection's copies SHALL never be split across two pages, and a collection with more than 200 copies SHALL be a page of its own. Each SHALL also offer a matching switch:
-- You give: "Only what they want", off by default, keeps collections on the partner's discoverable want lists.
+- You give: "Only what they want", on when the picker opens, keeping to the want list of the post under Offer on (see Only what they want follows the post).
 - You get: "Only what I want", off by default, keeps collections on the sender's want lists.
 
 Each picker SHALL also offer Sort and Hide not transferable, after the matching switch (see Sort in the pickers and Hide not transferable in the pickers).
@@ -187,7 +187,7 @@ You give's picker SHALL offer a **List** choice, after the filters: All your obj
 
 You get's picker over lists SHALL offer no **List** choice: it shows only the entries of the post chosen under Offer on that the sender may ask for, and the filters and the matching switch apply on top of it. Another of the partner's posts is reached by changing Offer on.
 
-An empty You get picker over lists SHALL say why: the partner lists nothing the sender may ask for; nothing matches the filters; or nothing on the post is available, since what they listed was traded away or can't be transferred. The first reason SHALL win over the filters. In either picker, when the matching switch is on and no other filter is set, "nothing matches the filters" SHALL instead say that nothing held is on the other side's want lists ("rin.trades holds nothing on your want lists" in You get, "You hold nothing on rin.trades's want lists" in You give) and offer Turn off for the switch. When Hide not transferable is what empties a picker, the picker says so instead (see Hide not transferable in the pickers).
+An empty You get picker over lists SHALL say why: the partner lists nothing the sender may ask for; nothing matches the filters; or nothing on the post is available, since what they listed was traded away or can't be transferred. The first reason SHALL win over the filters. In either picker, when the matching switch is on and no other filter is set, "nothing matches the filters" SHALL instead say that nothing held is on the other side's want lists ("rin.trades holds nothing on your want lists" in You get, "You hold nothing on rin.trades's want lists" in You give, or "You hold nothing on the want list of doubles" in You give while the switch keeps to the want list of the post "doubles") and offer Turn off for the switch. When Hide not transferable is what empties a picker, the picker says so instead (see Hide not transferable in the pickers).
 
 #### Scenario: Partner lists nothing
 - **WHEN** the partner's only list on Trade is a have list with no entries, and the sender opens You get's picker with "Only what I want" on
@@ -258,8 +258,8 @@ An empty You get picker over lists SHALL say why: the partner lists nothing the 
 - **THEN** the search field and "Filters 1" sit on one row above the grid, the footer is one row, and choosing Filters shows the filters, the matching switch, Sort and Hide not transferable, with no List
 
 #### Scenario: Switches start off
-- **WHEN** a sender with a want list opens the builder
-- **THEN** both "Only what they want" and "Only what I want" are off, and You get's picker lists every entry of the post under Offer on the sender may ask for
+- **WHEN** a sender with a want list opens the builder on rin.trades's open post "doubles"
+- **THEN** You get's "Only what I want" is off, and its picker lists every entry of "doubles" the sender may ask for; You give's switch starts on instead (see Only what they want follows the post)
 
 #### Scenario: A collection's copies on one page
 - **WHEN** the sender holds one copy each of 199 collections, all received after their newest JiWoo 207Z, and three JiWoo 207Z, and opens You give's picker with All your objekts and Sort on "Newest received"
@@ -1004,12 +1004,12 @@ On a post without a want list, every give is not on its Want. An offer on no pos
 - **THEN** each pick is marked "Not on their Want" as refused, You give's banner counts them, and Send is disabled until they are removed or Offer on changes back
 
 #### Scenario: Warning on an open post
-- **WHEN** rin.trades's "doubles", paired with "hunting", is open, and the sender gives SeoYeon 204Z #88, on "hunting", and HyeRin 301Z #1203, which is not
-- **THEN** #1203 is marked "Not on their Want" as a warning, #88 has no mark, "Only what they want" starts off, and Send stays enabled; the offer is sent
+- **WHEN** rin.trades's "doubles", paired with "hunting", is open, and the sender turns off "Only what they want", which started on, and gives SeoYeon 204Z #88, on "hunting", and HyeRin 301Z #1203, which is not
+- **THEN** #1203 is marked "Not on their Want" as a warning, #88 has no mark, and Send stays enabled; the offer is sent
 
 #### Scenario: Warning on an open post without a want list
 - **WHEN** rin.trades's "extras", posted alone, is open, and the sender gives HyeRin 301Z #1203
-- **THEN** #1203 is marked "Not on their Want" as a warning, and Send stays enabled
+- **THEN** You give's picker has no "Only what they want" switch, #1203 is marked "Not on their Want" as a warning, and Send stays enabled
 
 #### Scenario: Counter asking for nothing new
 - **WHEN** the sender counters rin.trades's offer, keeping under You get only objekts rin.trades offered
@@ -1017,7 +1017,7 @@ On a post without a want list, every give is not on its Want. An offer on no pos
 
 #### Scenario: Counter when every post is open
 - **WHEN** the sender counters as above, and every post of rin.trades's is open
-- **THEN** "Only what they want" starts off, and no give carries "Not on their Want"
+- **THEN** "Only what they want" starts on and may be turned off, the picker shows collections on any of rin.trades's want lists on Trade, and no give carries "Not on their Want"
 
 #### Scenario: Counter keeps a give they asked for
 - **WHEN** rin.trades, with every post closed, offered to take the user's JiWoo 108Z #88, which is on none of rin.trades's want lists, and the user counters, still giving #88
@@ -1037,7 +1037,7 @@ On a post without a want list, every give is not on its Want. An offer on no pos
 
 #### Scenario: Setting off
 - **WHEN** the sender opens the builder for rin.trades with Offer on "doubles", which is open, while "spares" is closed
-- **THEN** "Only what they want" starts off and may be turned on, as before; changing Offer on to "spares" turns it on and locks it, and changing back unlocks it
+- **THEN** "Only what they want" starts on, keeps to "hunting" and may be turned off; changing Offer on to "spares" locks it on "wishlist", and changing back unlocks it, on and keeping to "hunting" again
 
 ### Requirement: One post per offer
 While the recipient has a have or sale list on Trade, every You get item of every offer, counters included, SHALL come from the same one of those lists: the post the offer names, else one that fits every ask. An any-copy ask SHALL draw only on that list's copies. Otherwise the send SHALL be refused as from another post, naming the items: "An offer asks from one post. On another of their posts: {objekts}". Exempt: an objekt the recipient offered in the offer being countered. Offers already open SHALL stay open until they end.
@@ -1755,3 +1755,30 @@ A choice other than the default SHALL be sent with the offer. On accept the trad
 #### Scenario: Someone else's profile
 - **WHEN** a request sends an offer whose receiving profile is an address linked to another account
 - **THEN** it is refused and no offer is made
+
+### Requirement: Only what they want follows the post
+You give's "Only what they want" SHALL be on each time the picker opens, and turning it off SHALL last until the picker closes. On an offer on a post with a want list, a Buy post included, it SHALL keep to that want list, the one "Not on their Want" checks. On an offer on no post, it SHALL keep to the partner's want lists on Trade, or to those of their closed posts while the offer rule filters the offer. On a post without a want list, the picker SHALL show no switch.
+
+#### Scenario: Only what they want starts on
+- **WHEN** the sender opens the builder on rin.trades's open post "doubles", paired with the want list "hunting", and opens You give's picker
+- **THEN** "Only what they want" is on and may be turned off, and the picker shows only collections on "hunting"
+
+#### Scenario: Only the post's want list
+- **WHEN** rin.trades also has the open post "spares", paired with the want list "wishlist", and the sender opens You give's picker with Offer on "doubles"
+- **THEN** the picker shows no collection that is only on "wishlist", and nothing it offers is marked "Not on their Want" once picked
+
+#### Scenario: Turned off for one opening
+- **WHEN** the sender turns "Only what they want" off in You give's picker, chooses Done, and opens the picker again
+- **THEN** the switch is on again
+
+#### Scenario: Post without a want list
+- **WHEN** Offer on reads rin.trades's open post "extras", posted alone, and the sender opens You give's picker
+- **THEN** the picker shows no "Only what they want" switch and lists every objekt the sender can offer
+
+#### Scenario: Nothing held on the post's want list
+- **WHEN** the sender holds nothing on "hunting" and opens You give's picker with Offer on "doubles"
+- **THEN** the picker says "You hold nothing on the want list of doubles" and offers Turn off, which turns the switch off and shows every objekt the sender can offer
+
+#### Scenario: Before their posts load
+- **WHEN** the sender opens the builder on rin.trades's open post "doubles", paired with "hunting", and the builder is still reading rin.trades's posts
+- **THEN** You give's Add button, like You get's, stays disabled until they load, so You give's picker never opens on another post's want list
