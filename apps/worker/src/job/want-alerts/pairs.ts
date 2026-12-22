@@ -56,39 +56,42 @@ const pairsSql = (where: SQL, order: Order, limit: number | null) => sql`
       FROM on_trade
       GROUP BY id
     ),
+    -- the lists an entry can pair with, worked out once and hashed: joined in pairs instead, lists
+    -- is read by key for every entry that shares a collection, several hundred thousand a run
+    want_lists AS MATERIALIZED (
+      SELECT wl.id, wl.user_id, coalesce(f.match_have, wl.match_have) AS match_have,
+        coalesce(f.match_sale, wl.match_sale) AS match_sale
+      FROM lists wl
+      LEFT JOIN list_flags f ON f.id = wl.id
+      WHERE wl.list_type = 'want' AND ${ownMatchListSql("wl")}
+    ),
+    offer_lists AS MATERIALIZED (
+      SELECT ol.id, ol.user_id, ol.list_type, coalesce(f.takes_swaps, ol.takes_swaps) AS takes_swaps
+      FROM lists ol
+      LEFT JOIN list_flags f ON f.id = ol.id
+      WHERE ${boundOfferListSql("ol")} AND ${ownMatchListSql("ol")}
+    ),
     pairs AS (
       SELECT c.id AS entry_id, c.list_id, c.post_id, 'forward' AS direction,
         c.list_id AS offer_list_id, w.list_id AS want_list_id, c.slug, c.objekt_id,
         c.user_id AS offer_user_id, wl.user_id AS want_user_id, c.created_at AS entry_at,
-        false AS by_rule, ${saleMatchesWantSql("c", "wf")} AS for_sale
+        false AS by_rule, ${saleMatchesWantSql("c", "wl")} AS for_sale
       FROM cand c
       JOIN list_entries w ON w.collection_slug = c.slug
-      JOIN lists wl ON wl.id = w.list_id
-      LEFT JOIN list_flags wlf ON wlf.id = wl.id
-      CROSS JOIN LATERAL (
-        SELECT coalesce(wlf.match_have, wl.match_have) AS match_have,
-          coalesce(wlf.match_sale, wl.match_sale) AS match_sale
-      ) wf
+      JOIN want_lists wl ON wl.id = w.list_id
       WHERE c.list_type IN ('have', 'sale')
-        AND wl.list_type = 'want' AND wl.user_id <> c.user_id
-        AND ${ownMatchListSql("wl")}
-        AND ${offerMatchesWantSql("c", "wf")}
+        AND wl.user_id <> c.user_id
+        AND ${offerMatchesWantSql("c", "wl")}
       UNION ALL
       SELECT c.id, c.list_id, c.post_id, 'reverse', o.list_id, c.list_id, c.slug, o.objekt_id,
         ol.user_id, c.user_id, c.created_at, c.rule_id IS NOT NULL,
-        ${saleMatchesWantSql("olf", "c")}
+        ${saleMatchesWantSql("ol", "c")}
       FROM cand c
       JOIN list_entries o ON o.collection_slug = c.slug
-      JOIN lists ol ON ol.id = o.list_id
-      LEFT JOIN list_flags olfl ON olfl.id = ol.id
-      CROSS JOIN LATERAL (
-        SELECT ol.list_type, coalesce(olfl.takes_swaps, ol.takes_swaps) AS takes_swaps
-      ) olf
+      JOIN offer_lists ol ON ol.id = o.list_id
       WHERE c.list_type = 'want'
-        AND ${boundOfferListSql("ol")}
-        AND ${ownMatchListSql("ol")}
         AND ol.user_id <> c.user_id
-        AND ${offerMatchesWantSql("olf", "c")}
+        AND ${offerMatchesWantSql("ol", "c")}
     )
     SELECT p.entry_id, p.list_id, p.post_id, p.direction, p.offer_list_id, p.want_list_id, p.slug,
       p.objekt_id, hid.at IS NOT NULL AS hidden, p.for_sale
