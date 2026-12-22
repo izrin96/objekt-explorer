@@ -80,10 +80,10 @@ Read first: this change's `design.md`, `packages/api/docs/lists.md`, `packages/a
 
 ## 9. Deploy
 
-- [ ] 9.1 With the owner's go-ahead, record a baseline on production, read-only: the matching reads for a heavy want-list user, hand-added want rows, and collections with several rows.
+- [x] 9.1 With the owner's go-ahead, record a baseline on production, read-only: the matching reads for a heavy want-list user, hand-added want rows, and collections with several rows.
 - [ ] 9.2 Owner: push, CI, then rebuild and restart the **worker**. Confirm on the VPS that it runs the new image before going on.
 - [ ] 9.3 Owner: deploy the web. Then check, read-only: a want list with several rows shows one tile, its Trade post shows the same number, the builder shows "They want" past it, and Sentry shows no new issue. Verify Set count up to the request boundary, and record it as "read-only verified".
-- [ ] 9.4 A week later, with the owner's go-ahead, repeat 9.1's reads and compare. Report the rows added and the timings.
+- [ ] 9.4 A week later, with the owner's go-ahead, repeat 9.1's reads for the same three members and compare pages and data size first (design, Production baseline). Report the rows added and the timings.
 
 ## 10. Docs
 

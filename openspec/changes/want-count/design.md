@@ -235,7 +235,7 @@ No read doubled. `EXPLAIN (ANALYZE, BUFFERS)` puts the query's cost in the sort 
 
 The list's entries grew from 478 kB to 9.6 MB of JSON before compression, because each row carries its whole objekt. The page still opened in 3.8 s on the dev server. That is the extreme case; `slim-list-entries` covers the shape of that read.
 
-### Production baseline (task 9.1), partial
+### Production baseline (task 9.1)
 
 Read-only, 2026-12-22 03:37 UTC, before any deploy:
 
@@ -243,4 +243,30 @@ Read-only, 2026-12-22 03:37 UTC, before any deploy:
 - 1,303 collections with several hand-added rows, on 31 lists, 14 of them on Trade. They hold 13,640 rows beyond the first. One collection is above 20 (12,288 rows).
 - The switch is on for 2,177 want lists and off for 898.
 
-The timings are still to do. Production was busy: between 03:41 and 03:42 UTC other Trade reads, from the web app or the want-alert job (not told apart), were running for 10 to 32 s each. `candidates.ts`' query took 6.4 to 15.4 s for the member with the most want rows on Trade (24,226, list `_4RraU9u9`), over a 100 ms round trip. That measures the load, not the query, so it is not a baseline.
+Timings, read-only, 2026-12-22 13:29 to 14:30 UTC, on `f9bfbdd2`, which production runs. Each read started only with the server's load under 6 and no other query older than 2 seconds. Three members with want lists on Trade:
+
+| Member (first list) | Want rows | Added by hand | Rows beyond the first |
+| --- | --- | --- | --- |
+| Most want rows, `_4RraU9u9` | 24,214 | 264 | 0 |
+| Most added by hand, `2dPL5Qqrs` | 14,549 | 14,438 | 0 |
+| Most repeats, `AhvWFdv_c` | 6,615 | 474 | 177 |
+
+**Compare pages and data size in 9.4, not times.** Between runs of the same query they moved by under 1%, while its server time moved up to four times (1.1 to 4.3 s) at the same low load. Times from the laptop are worse still: the matching query sends back up to 12.9 MB, which takes about 5 s to arrive.
+
+`candidates.ts`' query, `EXPLAIN (ANALYZE, BUFFERS, SERIALIZE TEXT)`, three runs:
+
+| Member | Pages | Sent back | Server time |
+| --- | --- | --- | --- |
+| Most want rows | 72,613 | 6.4 MB | 2.1, 2.5 and 6.1 s |
+| Most added by hand | 76,213 | 12.9 MB | 2.1, 4.0 and 6.0 s |
+| Most repeats | 77,835 | 4.1 MB | 1.1, 1.4 and 4.3 s |
+
+Whole reads through `peopleFeed`, cache bypassed: the sum over the main-database queries that took over 250 ms from the laptop. How many pass that line differs a little between runs, so these sums move by about 5%.
+
+| Read | Most want rows | Most added by hand | Most repeats |
+| --- | --- | --- | --- |
+| For you, any | stopped by the 30 s limit | not measured | 254,264 and 266,627 pages, 14.6 MB |
+| For you, mutual | 115,593 pages, 10.3 MB, 2.6 s | 135,381 pages, 11.6 MB, 4.1 s | 115,188 pages, 4.3 MB, 3.5 s |
+| Browse | 22,271 pages, 2.2 MB, 0.5 s | not measured | 21,888 pages, 1.0 MB, 0.2 s |
+
+For you, any, for the most repeats took 3.7 s on the server in one run and 29.6 s in another, 27.4 s of it in a single query that took about 1.1 s when repeated. All members' own calls show the same spread: in `pg_stat_statements` since 06:31 UTC For you's two main queries (one runs for both kinds of match, one only for any) average 5.0 and 5.3 s over 767 and 370 calls, a few of them this check's own, with the slowest at 70 s. That is before this change, so a slow For you after the deploy is not by itself a sign of it.
