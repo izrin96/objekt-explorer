@@ -196,7 +196,6 @@ type FilterBarProps = {
   showSearch?: boolean;
   showSort?: boolean;
   showColumns?: boolean;
-  /** the page always combines duplicates, so a link that asks for it leaves nothing to undo */
   alwaysGrouped?: boolean;
 };
 

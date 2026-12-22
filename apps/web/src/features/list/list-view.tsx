@@ -137,7 +137,6 @@ function ListEntries() {
     return near ? kept.filter((o) => near.has(o.slug)) : [];
   }, [kept, matches.near]);
 
-  // a want list's copies of a collection are one want, so they are always one tile
   const isWant = list.listType === "want";
   const grouped = isWant || filters.grouped === true;
   const gridFilters = useMemo(

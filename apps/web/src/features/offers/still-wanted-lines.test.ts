@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { m } from "@/paraglide/messages";
 import { check } from "@/test/check";
 
-import { droppedText, stillWantedLines, stillWantedText } from "./still-wanted-lines";
+import { droppedText, removeText, stillWantedLines, stillWantedText } from "./still-wanted-lines";
 
 const KEEPERS = { slug: "keep1", name: "keepers" };
 const HUNT = { slug: "hunt1", name: "binary hunt" };
@@ -46,20 +46,37 @@ describe("stillWantedText", () => {
   });
 });
 
-describe("droppedText", () => {
-  test("nothing left on the list is removed", () => {
-    check(droppedText("keepers", { removed: 3, left: 0 })).toBe(
-      m.offer_still_wanted_removed({ list: "keepers" }),
+describe("removeText", () => {
+  test("says how many it takes off when more than one is wanted", () => {
+    check(removeText({ ...KEEPERS, count: 3 })).toBe(
+      m.offer_still_wanted_remove_all({ count: "3" }),
     );
+    check(removeText({ ...KEEPERS, count: 1 })).toBe(m.offer_still_wanted_remove());
+    check(removeText(KEEPERS)).toBe(m.offer_still_wanted_remove());
+  });
+});
+
+describe("droppedText", () => {
+  const haseul = { collectionSlug: "haseul-302z", list: KEEPERS };
+  const removed = m.offer_still_wanted_removed({ list: "keepers" });
+  const lowered = m.offer_still_wanted_lowered({ list: "keepers" });
+
+  test("a collection no longer on the list is removed", () => {
+    check(droppedText(haseul, { removed: 3, left: [] })).toBe(removed);
   });
 
-  test("copies left on the list are a lower count", () => {
-    check(droppedText("keepers", { removed: 1, left: 2 })).toBe(
-      m.offer_still_wanted_lowered({ list: "keepers" }),
-    );
+  test("a collection still on the list has a lower count", () => {
+    check(droppedText(haseul, { removed: 1, left: ["haseul-302z"] })).toBe(lowered);
+  });
+
+  test("Always on two lines speaks of the one pressed", () => {
+    const heejin = { collectionSlug: "heejin-301z", list: KEEPERS };
+    const result = { removed: 2, left: ["heejin-301z"] };
+    check(droppedText(haseul, result)).toBe(removed);
+    check(droppedText(heejin, result)).toBe(lowered);
   });
 
   test("nothing changed says nothing", () => {
-    expect(droppedText("keepers", { removed: 0, left: 2 })).toBeNull();
+    expect(droppedText(haseul, { removed: 0, left: ["haseul-302z"] })).toBeNull();
   });
 });

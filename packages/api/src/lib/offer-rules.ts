@@ -437,7 +437,6 @@ export function toReputation(counts: RatingCounts) {
 
 type WantListRef = { userId: string; listType: ListType; discoverable: boolean };
 
-/** A want list a give can be matched against: the partner's, on Trade. */
 const isPartnerWants = (partnerId: string, list: WantListRef | null) =>
   list !== null && list.userId === partnerId && list.listType === "want" && list.discoverable;
 
@@ -454,10 +453,6 @@ export function giveNarrowing(
   return named.filter((slug) => kept.has(slug));
 }
 
-/**
- * How many copies of each of `slugs` the named want list asks for: its hand-added entries of the
- * collection. A rule says no number, so what only a rule wants is left out.
- */
 export function wantCountsOf(
   partnerId: string,
   wantList: {

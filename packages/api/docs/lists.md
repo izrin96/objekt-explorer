@@ -26,7 +26,7 @@ A want list's `remove_on_receive` (each delivered copy lowers the want count by 
 
 "Want 3" of a collection is three hand-added `list_entries` rows of it on the want list: same `list_id` and `collection_slug`, null `objekt_id` and `rule_id`. No column holds the number, so matching, alerts, Trade tiles, the CSV and `/api/v1` read it as they read any rows. The most is `WANT_COUNT_MAX` (20). A rule's row for the same collection adds nothing to the number, and nothing sets or lowers it.
 
-The arithmetic is in `lib/want-count.ts`. Every write that can change a count holds the list's row lock (`lockList`, `services/list/lock.ts`), so two at once cannot both read the old number: `list.setCount`, `addToList`, Copy into, Turn into objekts, a verified delivery (`removeReceived`) and Always remove (`dropReceived`). Removing entries needs no lock, since it deletes every row it names. A write that also locks a trade row takes the trade first.
+The arithmetic is in `lib/want-count.ts`. Every write that can change a count holds the list's row lock (`lockList`, `services/list/lock.ts`), so two at once cannot both read the old number: `list.setCount`, `addToList`, Copy into, Turn into objekts, a verified delivery (`removeReceived`) and Remove what I get in trades (`dropReceived`). Removing entries needs no lock, since it deletes every row it names. A write that also locks a trade row takes the trade first.
 
 `list.setCount` takes collections and a target number, never a difference, so sending it twice ends in the same state. A row it adds copies the collection's newest `created_at`: the want is not new, and the want-alert query reads an entry newer than a hide as a reason to alert past that hide (`apps/worker/src/job/want-alerts/pairs.ts`).
 

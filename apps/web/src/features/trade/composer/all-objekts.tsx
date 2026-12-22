@@ -80,7 +80,6 @@ function AllObjektsBody({
   });
   const openAddToList = useOpenAddToList();
   const [filters, setFilters] = useState(NO_PICKER_FILTERS);
-  /** the first entry of each ticked tile, so copies a raised count adds are ticked with it */
   const [ticked, setTicked] = useState<ReadonlySet<number>>(() => new Set());
 
   const entries = entriesQuery.data ?? [];

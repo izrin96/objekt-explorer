@@ -20,6 +20,7 @@ function useListInvalidation() {
       queryClient.invalidateQueries({ queryKey: LIST_QUERY_KEY, refetchType: own }),
       queryClient.invalidateQueries({ queryKey: orpc.trade.key() }),
       queryClient.invalidateQueries({ queryKey: orpc.market.key() }),
+      queryClient.invalidateQueries({ queryKey: orpc.compare.compare.key(), refetchType: own }),
       ...(slug !== undefined
         ? [
             queryClient.invalidateQueries({

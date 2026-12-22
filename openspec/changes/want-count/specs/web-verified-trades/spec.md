@@ -62,22 +62,22 @@ When a trade leg is verified, by its transfer, by the receiver marking it receiv
 - **THEN** the hand-added one leaves, and the rule decides as it does today
 
 ### Requirement: Still on a want list
-On the trade page, You get SHALL list each collection the viewer received in a verified leg that was, before the leg verified, and still is a hand-added entry on one of their want lists with the switch off: a line naming the objekt and the list, and its want count when above 1, with Remove and Always remove from this list. Remove SHALL take the collection off, whatever its count. Always remove from this list SHALL turn the list's switch on and lower each collection the page lists for that list by the copies of it this trade has delivered to the viewer, taking it off at zero. While the switch stays on, repeating Always remove SHALL lower nothing more. The message after each SHALL say whether the collection left the list or its count went down. The partner SHALL never see the line.
+On the trade page, You get SHALL list each collection the viewer received in a verified leg that was, before the leg verified, and still is a hand-added entry on one of their want lists with the switch off: a line naming the objekt and the list, and its want count when above 1, with Remove, which reads "Remove all {count}" when the count is above 1, and Remove what I get in trades, with a line saying that it takes off what this trade delivered and does the same for later trades. Remove SHALL take the collection off, whatever its count. Remove what I get in trades SHALL turn the list's switch on and lower each collection the page lists for that list by the copies of it this trade has delivered to the viewer, taking it off at zero. While the switch stays on, repeating it SHALL lower nothing more. The message after each SHALL say whether the collection left the list or its count went down, and after Remove what I get in trades also that later trades will do this too. The partner SHALL never see the line.
 
 #### Scenario: Offered after the trade
 - **WHEN** the user received HaSeul 302Z in a verified leg, and it is on their want list "keepers", whose switch is off
-- **THEN** You get says HaSeul 302Z is still on their want list "keepers" and offers Remove and Always remove from this list
+- **THEN** You get says HaSeul 302Z is still on their want list "keepers" and offers Remove and Remove what I get in trades
 
 #### Scenario: Remove
 - **WHEN** the user activates Remove on that line
 - **THEN** HaSeul 302Z leaves "keepers", the line goes, and the switch on "keepers" stays off
 
 #### Scenario: Always remove
-- **WHEN** the user activates Always remove from this list
+- **WHEN** the user activates Remove what I get in trades
 - **THEN** HaSeul 302Z leaves "keepers" and the switch on "keepers" is on
 
 #### Scenario: Always remove with two lines
-- **WHEN** the user received HaSeul 302Z and HeeJin 301Z, both still on "keepers", and activates Always remove from this list on either line
+- **WHEN** the user received HaSeul 302Z and HeeJin 301Z, both still on "keepers", and activates Remove what I get in trades on either line
 - **THEN** both leave "keepers", both lines go, and the switch on "keepers" is on
 
 #### Scenario: Added after the trade
@@ -94,14 +94,14 @@ On the trade page, You get SHALL list each collection the viewer received in a v
 
 #### Scenario: Wanted three times
 - **WHEN** the user received one HaSeul 302Z in a verified leg, and "keepers", whose switch is off, wants it 3 times
-- **THEN** the line says HaSeul 302Z is still on "keepers", wanted 3 times
+- **THEN** the line says HaSeul 302Z is still on "keepers", wanted 3 times, and offers Remove all 3
 
 #### Scenario: Remove with a count
-- **WHEN** the user activates Remove on that line
+- **WHEN** the user activates Remove all 3 on that line
 - **THEN** HaSeul 302Z leaves "keepers" completely, and the switch stays off
 
 #### Scenario: Always remove with a count
-- **WHEN** the user instead activates Always remove from this list
+- **WHEN** the user instead activates Remove what I get in trades
 - **THEN** "keepers" wants HaSeul 302Z 2 times, its switch is on, the line goes, and the message says the count went down
 
 #### Scenario: Two copies delivered, one added since
@@ -109,9 +109,9 @@ On the trade page, You get SHALL list each collection the viewer received in a v
 - **THEN** the line says it is wanted 4 times
 
 #### Scenario: A copy verified at the same moment
-- **WHEN** the user activates Always remove from this list while another copy in the same trade is being verified
+- **WHEN** the user activates Remove what I get in trades while another copy in the same trade is being verified
 - **THEN** both copies lower the count
 
 #### Scenario: Always remove sent twice
-- **WHEN** the same Always remove request reaches the server twice
+- **WHEN** the same Remove what I get in trades request reaches the server twice
 - **THEN** "keepers" wants HaSeul 302Z 2 times

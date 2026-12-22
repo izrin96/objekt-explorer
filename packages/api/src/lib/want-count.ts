@@ -9,8 +9,7 @@ const highestRatio = (rows: readonly { ratio: number | null }[]) =>
   );
 
 /**
- * The rows to delete and insert so each of `slugs` is wanted `count` times. `rows` are the list's
- * hand-added rows, oldest first; `missing` are the slugs that have none.
+ * `rows` come oldest first, and the oldest are the ones kept.
  *
  * An added row copies the newest `createdAt`: it is the same want, not a new one, and a want newer
  * than a hide would alert past that hide.
@@ -39,10 +38,6 @@ export function countChange<At>(
   return { missing, removeIds, add };
 }
 
-/**
- * What adding `slugs` to a want list inserts. With `skipDups` a collection already there by hand is
- * skipped; without it each slug sent is one more copy, up to the limit.
- */
 export function fitWants(
   slugs: readonly string[],
   held: readonly Omit<WantRow, "id">[],
@@ -65,10 +60,6 @@ export function fitWants(
   return { add, skipped, overLimit };
 }
 
-/**
- * The rows that deliveries take: on each list, each leg takes the oldest row left of its collection
- * that is older than the leg, so a want added back after the trade stays.
- */
 export function receivedRows(
   legs: readonly { userId: string; slug: string; verifiedAt: number }[],
   rows: readonly { id: number; userId: string; listId: number; slug: string; createdAt: number }[],
@@ -93,7 +84,6 @@ export function receivedRows(
   });
 }
 
-/** The first `limit` different collections, so a want count fills one place in a list's preview. */
 export function firstCollections<Entry extends { collectionSlug: string | null }>(
   entries: readonly Entry[],
   limit: number,

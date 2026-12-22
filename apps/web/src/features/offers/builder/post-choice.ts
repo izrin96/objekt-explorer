@@ -242,8 +242,7 @@ export function heldPostOf<P extends { postId: number; lead: string }>(
 
 type MarkLevel = "warn" | "refuse";
 
-/** `past`: a copy beyond how many they want. It warns at every level, so it never blocks Send. */
-export type GiveMark = MarkLevel | { kind: "past"; count: number };
+export type GiveMark = MarkLevel | { kind: "overCount"; count: number };
 
 export function markLevel(
   rule: ReturnType<typeof giveRule>,
@@ -255,14 +254,31 @@ export function markLevel(
   return "warn";
 }
 
+type Give = Pick<OfferPick, "key" | "objektId" | "collectionSlug">;
+
+export type Asked = { ids: ReadonlySet<string>; anyCopy: ReadonlyMap<string, number> };
+
+export function askedGives(picks: readonly Give[], asked: Asked): Set<string> {
+  const open = new Map(asked.anyCopy);
+  const keys = new Set<string>();
+  for (const { key, objektId, collectionSlug } of picks) {
+    if (objektId === null || !asked.ids.has(objektId)) {
+      const left = open.get(collectionSlug) ?? 0;
+      if (left === 0) continue;
+      open.set(collectionSlug, left - 1);
+    }
+    keys.add(key);
+  }
+  return keys;
+}
+
 export function giveMarks(
-  picks: readonly Pick<OfferPick, "key" | "objektId" | "collectionSlug">[],
+  picks: readonly Give[],
   i: {
     level: MarkLevel | null;
     wanted: ReadonlySet<string> | "none" | undefined;
-    /** how many copies they want of each collection they added by hand */
-    counts?: Readonly<Record<string, number | undefined>>;
-    asked: { ids: ReadonlySet<string>; slugs: ReadonlySet<string> };
+    wantCounts?: Readonly<Record<string, number | undefined>>;
+    asked: Asked;
   },
 ): Map<string, GiveMark> {
   const marks = new Map<string, GiveMark>();
@@ -273,20 +289,19 @@ export function giveMarks(
     given.set(slug, count);
     return count;
   };
-  const isAsked = (pick: (typeof picks)[number]) =>
-    i.asked.slugs.has(pick.collectionSlug) ||
-    (pick.objektId !== null && i.asked.ids.has(pick.objektId));
+  const asked = askedGives(picks, i.asked);
   // what they asked for takes up their count first, wherever it stands in the side
-  for (const pick of picks) if (isAsked(pick)) give(pick.collectionSlug);
+  for (const pick of picks) if (asked.has(pick.key)) give(pick.collectionSlug);
   for (const pick of picks) {
-    if (pick.objektId === null || isAsked(pick)) continue;
-    if (i.wanted === "none" || !i.wanted.has(pick.objektId)) {
+    if (pick.objektId === null || asked.has(pick.key)) continue;
+    const offWant = i.wanted === "none" || !i.wanted.has(pick.objektId);
+    if (offWant && !i.asked.anyCopy.has(pick.collectionSlug)) {
       marks.set(pick.key, i.level);
       continue;
     }
-    const count = i.counts?.[pick.collectionSlug];
+    const count = i.wantCounts?.[pick.collectionSlug];
     if (count !== undefined && give(pick.collectionSlug) > count) {
-      marks.set(pick.key, { kind: "past", count });
+      marks.set(pick.key, { kind: "overCount", count });
     }
   }
   return marks;

@@ -460,7 +460,6 @@ const tradeLegViewSchema = z.object({
     .object({
       slug: z.string(),
       name: z.string(),
-      /** how many copies it wants; a tab from before want counts ignores it */
       count: z.number().int().optional(),
     })
     .array()

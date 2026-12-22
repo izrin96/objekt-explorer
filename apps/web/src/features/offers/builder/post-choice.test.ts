@@ -421,7 +421,7 @@ describe("heldPostOf", () => {
 
 describe("giveMarks", () => {
   const pick = (key: string, collectionSlug = key) => ({ key, objektId: key, collectionSlug });
-  const none = { ids: new Set<string>(), slugs: new Set<string>() };
+  const none = { ids: new Set<string>(), anyCopy: new Map<string, number>() };
   const one = { want: "hunting", buy: false };
   const off = { wantedOnly: false, wantsOnTrade: false };
 
@@ -471,7 +471,7 @@ describe("giveMarks", () => {
   });
 
   test("Counter keeps a give they asked for: no mark, by objekt or by an any-copy ask", () => {
-    const asked = { ids: new Set(["88"]), slugs: new Set(["jiwoo-108z"]) };
+    const asked = { ids: new Set(["88"]), anyCopy: new Map([["jiwoo-108z", 1]]) };
     const marks = giveMarks([pick("88"), pick("501", "jiwoo-108z"), pick("7")], {
       level: "refuse",
       wanted: new Set<string>(),
@@ -483,40 +483,70 @@ describe("giveMarks", () => {
   describe("more copies than they want", () => {
     const wanted = new Set(["1", "2", "3", "4"]);
     const four = ["1", "2", "3", "4"].map((id) => pick(id, "lynn-sco"));
-    const past = (count: number) => ({ kind: "past" as const, count });
+    const over = (count: number) => ({ kind: "overCount" as const, count });
 
     test("the fourth of four is past a count of 3", () => {
       const marks = giveMarks(four, {
         level: "warn",
         wanted,
-        counts: { "lynn-sco": 3 },
+        wantCounts: { "lynn-sco": 3 },
         asked: none,
       });
-      expect([...marks]).toEqual([["4", past(3)]]);
+      expect([...marks]).toEqual([["4", over(3)]]);
     });
 
     test("a collection wanted once takes one copy", () => {
       const marks = giveMarks(four.slice(0, 2), {
         level: "warn",
         wanted,
-        counts: { "lynn-sco": 1 },
+        wantCounts: { "lynn-sco": 1 },
         asked: none,
       });
-      expect([...marks]).toEqual([["2", past(1)]]);
+      expect([...marks]).toEqual([["2", over(1)]]);
     });
 
     test("a copy they asked for takes up the count first and is never marked", () => {
       const marks = giveMarks(four.slice(0, 2), {
         level: "warn",
         wanted,
-        counts: { "lynn-sco": 1 },
-        asked: { ids: new Set(["2"]), slugs: new Set() },
+        wantCounts: { "lynn-sco": 1 },
+        asked: { ids: new Set(["2"]), anyCopy: new Map() },
       });
-      expect([...marks]).toEqual([["1", past(1)]]);
+      expect([...marks]).toEqual([["1", over(1)]]);
+    });
+
+    test("an any-copy ask covers one copy, and the next one is past the count", () => {
+      const marks = giveMarks(four.slice(0, 2), {
+        level: "warn",
+        wanted,
+        wantCounts: { "lynn-sco": 1 },
+        asked: { ids: new Set(), anyCopy: new Map([["lynn-sco", 1]]) },
+      });
+      expect([...marks]).toEqual([["2", over(1)]]);
+    });
+
+    test("an objekt they asked for leaves the any-copy ask to another copy", () => {
+      const marks = giveMarks(four.slice(0, 3), {
+        level: "warn",
+        wanted,
+        wantCounts: { "lynn-sco": 1 },
+        asked: { ids: new Set(["1"]), anyCopy: new Map([["lynn-sco", 1]]) },
+      });
+      expect([...marks]).toEqual([["3", over(1)]]);
+    });
+
+    test("an any-copy ask off their Want marks no copy", () => {
+      const marks = giveMarks(four.slice(0, 2), {
+        level: "refuse",
+        wanted: new Set<string>(),
+        wantCounts: {},
+        asked: { ids: new Set(), anyCopy: new Map([["lynn-sco", 1]]) },
+      });
+      expect(marks.size).toBe(0);
     });
 
     test("a collection only a rule wants has no count, so no mark", () => {
-      const marks = giveMarks(four, { level: "warn", wanted, counts: {}, asked: none });
+      const marks = giveMarks(four, { level: "warn", wanted, wantCounts: {}, asked: none });
       expect(marks.size).toBe(0);
     });
 
@@ -524,7 +554,7 @@ describe("giveMarks", () => {
       const marks = giveMarks([pick("9", "lynn-sco"), pick("1", "lynn-sco")], {
         level: "warn",
         wanted,
-        counts: { "lynn-sco": 1 },
+        wantCounts: { "lynn-sco": 1 },
         asked: none,
       });
       expect([...marks]).toEqual([["9", "warn"]]);
@@ -534,10 +564,10 @@ describe("giveMarks", () => {
       const marks = giveMarks(four.slice(0, 2), {
         level: "refuse",
         wanted,
-        counts: { "lynn-sco": 1 },
+        wantCounts: { "lynn-sco": 1 },
         asked: none,
       });
-      expect([...marks]).toEqual([["2", past(1)]]);
+      expect([...marks]).toEqual([["2", over(1)]]);
     });
   });
 

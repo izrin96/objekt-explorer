@@ -124,7 +124,7 @@ export const giveWantedOptions = (
     retry: retryUnlessRefused,
     select: (page) => ({
       ids: new Set(page.items.flatMap((item) => item.objektId ?? [])),
-      counts: page.wantCounts,
+      wantCounts: page.wantCounts,
     }),
   });
 

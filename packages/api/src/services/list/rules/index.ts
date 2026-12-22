@@ -189,7 +189,7 @@ export async function deleteRule(list: List, ruleId: number) {
  */
 export async function detachRule(list: List, ruleId: number) {
   const changed = await db.transaction(async (tx) => {
-    // before the rule, so a rule that overlaps, or an add, can't leave a collection wanted twice
+    // without it, an add or an overlapping rule at the same moment leaves a collection wanted twice
     await lockList(tx, list.id);
     const [rule] = await tx
       .select({ id: listRule.id, ratio: listRule.ratio })

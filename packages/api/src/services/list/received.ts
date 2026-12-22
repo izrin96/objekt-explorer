@@ -16,7 +16,6 @@ type Leg = { userId: string; slug: string; verifiedAt: number };
 /** Whole microseconds, as Postgres keeps a time, so two times compare here as they do there. */
 const micros = (column: SQL) => sql`(extract(epoch FROM ${column}) * 1000000)::float8`;
 
-/** What these legs delivered, verified ones only, by who received it. */
 async function deliveredBy(tx: Tx, legs: SQL): Promise<Leg[]> {
   const { rows } = await tx.execute<{ user_id: string; slug: string; verified_at: number }>(sql`
     SELECT g.to_user_id AS user_id, g.collection_slug AS slug,
@@ -31,9 +30,8 @@ async function deliveredBy(tx: Tx, legs: SQL): Promise<Leg[]> {
   }));
 }
 
-/** Lowers the want counts these legs delivered to, on lists the caller has locked. */
-async function lowerCounts(tx: Tx, legs: Leg[], listIds: number[]) {
-  if (legs.length === 0 || listIds.length === 0) return 0;
+async function lowerCounts(tx: Tx, legs: Leg[], lockedListIds: number[]) {
+  if (legs.length === 0 || lockedListIds.length === 0) return 0;
   const { rows } = await tx.execute<{
     id: number;
     user_id: string;
@@ -45,7 +43,7 @@ async function lowerCounts(tx: Tx, legs: Leg[], listIds: number[]) {
       ${micros(sql`e.created_at`)} AS created_at
     FROM list_entries e
     JOIN lists l ON l.id = e.list_id
-    WHERE e.list_id = ANY(${sql.param(listIds)}::int[])
+    WHERE e.list_id = ANY(${sql.param(lockedListIds)}::int[])
       AND e.collection_slug = ANY(${sql.param(legs.map((leg) => leg.slug))}::text[])
       AND e.rule_id IS NULL
   `);
@@ -148,9 +146,9 @@ export async function stillWantedOn(userId: string, tradeId: number) {
 }
 
 /**
- * Takes these collections' hand-added entries off one of the owner's want lists; `left` is how
- * many stay. With `always` it turns the list's switch on in the same transaction, so the two never
- * disagree, and with a trade too it lowers each count by what that trade delivered instead.
+ * Takes these collections' hand-added entries off one of the owner's want lists. With `always` it
+ * turns the list's switch on in the same transaction, so the two never disagree, and with a trade
+ * too it lowers each count by what that trade delivered instead.
  *
  * Turning the switch on is what makes that last case safe to repeat: a second request finds it on
  * and lowers nothing. The trade row is locked first, as every verification does, so a leg verified
@@ -186,10 +184,14 @@ export async function dropReceived(
               ),
               [listId],
             );
-      return { removed, left: await tx.$count(listEntries, held) };
+      const left = await tx
+        .selectDistinct({ slug: listEntries.collectionSlug })
+        .from(listEntries)
+        .where(held);
+      return { removed, left: left.flatMap(({ slug }) => slug ?? []) };
     }
     if (always) await tx.update(lists).set({ removeOnReceive: true }).where(eq(lists.id, listId));
     const rows = await tx.delete(listEntries).where(held).returning({ id: listEntries.id });
-    return { removed: rows.length, left: 0 };
+    return { removed: rows.length, left: [] };
   });
 }

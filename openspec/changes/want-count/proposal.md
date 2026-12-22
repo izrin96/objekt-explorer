@@ -9,7 +9,7 @@ Someone completing grids needs several copies of one collection. Today they want
 - A want list holds a **want count** for each collection added by hand, 1 to 20.
 - **Set count** joins Set ratio in the entry actions of a want list: the list page, its select bar, and the composer's Wants. Adding a collection that is already on the list still skips it, and "Nothing to add" now names Set count.
 - With "Remove objekts I get in a trade" on, each verified copy lowers the count by one. The collection leaves at zero. With the switch off the count stays, and the Set count dialog says so and offers the switch.
-- On the trade page, the "still on your want list" line names the count. Remove takes the collection off. Always remove from this list turns the switch on and lowers the count by the copies that trade delivered.
+- On the trade page, the "still on your want list" line names the count. Remove takes the collection off. Always remove from this list, now worded Remove what I get in trades, turns the switch on and lowers the count by the copies that trade delivered.
 - In the offer builder, the sender sees "They want 3" on gives past the count. The offer can still be sent, on a closed post too.
 - A want list shows one tile per collection with its number, on the list page and in the composer. Its row on `/list` and the profile shows different collections. "Combine duplicates" leaves the want list page.
 - No migration. A count is that many ordinary `list_entries` rows, which Trade tiles, the Discord text, the CSV and `/api/v1` already read as a quantity.

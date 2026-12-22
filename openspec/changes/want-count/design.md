@@ -95,7 +95,7 @@ It then calls `touchList`. It takes collections and a target number, not entry i
 
 The flip in step 2 makes a repeated request safe: the second one finds the switch on and lowers nothing. The lock in step 1 covers a leg being verified at that moment. Either the verifier commits first, and step 3 sees its leg, or it waits, and then finds the switch on. Without the lock, that leg would lower the count in neither place.
 
-It returns `left`, the copies of those collections still on the list, so the page can say that a count went down instead of "Removed from".
+It returns `left`, the collections of those still on the list, so the page can say whether the pressed line's collection left the list or its count went down.
 
 Without `tradeId`, a tab from before the deploy gets today's behaviour. Remove (`always` false) is unchanged and deletes every hand-added row of the collection. It cannot lower by one, because nothing records that it was pressed: the line would come back and a second press would lower the count again.
 
@@ -111,7 +111,7 @@ Without `tradeId`, a tab from before the deploy gets today's behaviour. Remove (
 
 `offer.candidates` (side `mine`) gains an optional `wantCounts: Record<slug, number>`. It is present only when the request names a `wantList` that `giveNarrowing` accepts: the partner's, a want list, and on Trade. It counts hand-added rows, for the collections on the returned page. `wantListOf` already reads every row of that list, so it selects `rule_id` as well and adds no query.
 
-`giveWantedOptions` returns the counts beside the ids. `giveMarks` walks the picks in order, those the recipient asked for in a countered offer first, and marks each pick past the count `{ kind: "past", count }`. Picks the recipient asked for take up the count but never carry the mark. "Not on their Want" wins where both could apply. The mark is a warning at every level, so it never disables Send.
+`giveWantedOptions` returns the counts beside the ids. `giveMarks` walks the picks in order, those the recipient asked for in a countered offer first, and marks each pick past the count `{ kind: "overCount", count }`. Picks the recipient asked for take up the count but never carry the mark. "Not on their Want" wins where both could apply. The mark is a warning at every level, so it never disables Send.
 
 An offer on no post names no want list, so it has no counts and no marks. A collection wanted only through a rule has none either.
 
@@ -190,6 +190,16 @@ Checked on 2026-12-22 against a throwaway copy of the local database, dropped af
 ### One fix the browser found
 
 The list page's grid sorts a tile's rows with the page, newest first, while the select bar looks a tile up by its oldest row (`wantTiles`). A tile wanted several times was therefore ticked under an id the bar did not know, and Set count, Set ratio and Remove skipped it without a word. `oldestFirst` in `want-tiles.ts` now puts the oldest row first where the tile is drawn, with a test. The composer never sorts its entries, so it was not affected.
+
+### Three fixes from the code review
+
+- **Set count in Compare.** The page kept Compare's old rows after a list change, so Remove there took one row of a raised count. `useListInvalidation` now reloads Compare too. Checked in the browser on a public list with the save answered in the page: Compare reloads with the fix and does not without it.
+- **An any-copy ask.** It freed every copy of its collection from "They want 1". `askedGives` now lets each ask cover one copy, the first added. "Not on their Want" still skips every copy of a collection they asked for, as before this change. Tests cover both.
+- **The message after Always remove.** With two collections on one list it could say the count went down for one that had left. `left` now names the collections still on the list, and the message is about the line pressed. Tests cover it.
+
+### The two buttons on the trade page, reworded
+
+With a count, Remove took off all 3 while Always remove from this list took off only the copy received, so the stronger words did less. Owner, 2026-12-23: Remove reads "Remove all 3", and the other button "Remove what I get in trades", with a line under it and a second line in its message that later trades do the same. What the buttons do is unchanged. This document still calls the second one Always remove.
 
 ### Service checks
 

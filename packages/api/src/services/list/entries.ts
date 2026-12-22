@@ -57,7 +57,6 @@ export async function addEntries(
   skipped: number;
   unowned: number;
   untransferable: number;
-  /** copies past a want list's limit for one collection */
   overLimit: number;
 }> {
   const owner = list.isProfileBind ? list.profileAddress?.toLowerCase() : undefined;
@@ -152,7 +151,6 @@ export async function addEntries(
   };
 }
 
-/** A want list's hand-added rows of these collections, oldest first. */
 const handAdded = (tx: Tx, listId: number, slugs: string[]) =>
   tx
     .select({
@@ -299,10 +297,6 @@ export async function setEntryRatio(
   await touchList([listId]);
 }
 
-/**
- * Sets how many copies of each collection a want list wants, and turns its switch on when asked.
- * Refuses, writing nothing, unless every collection is there by hand: a rule's row has no count.
- */
 export async function setEntryCount(
   listId: number,
   { collectionSlugs, count, removeOnReceive }: Omit<z.infer<typeof setCountInputSchema>, "slug">,

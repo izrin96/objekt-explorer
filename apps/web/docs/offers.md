@@ -16,7 +16,7 @@ Make offer and Counter are the page `routes/(container)/trade/@{$handle}/offer.t
 
 Layout lives in `builder/layout.tsx`. The matches line is one `role="status"` node mounted from the first frame to the leaving, so a screen reader hears every change in one place. Post choice and give rules: `builder/post-choice.ts` (tested) and the `web-trade-offers` spec.
 
-"They want 3" (`giveMarks`' `past` mark) is a warning at every level, on a closed post too, so it stays out of `reasonOf` and never blocks Send. The server never checks a want count: only the sender sees the mark.
+"They want 3" (`giveMarks`' `overCount` mark) is a warning at every level, on a closed post too, so it stays out of `reasonOf` and never blocks Send. The server never checks a want count: only the sender sees the mark.
 
 The builder's Receive at lists the sender's own profiles from `currentUserOptions` and sends `receiveAt` only off the default (`offerReceiveAt`). `OfferPrefill` never carries it, so a counter starts on the default.
 

@@ -64,6 +64,8 @@ import { BuilderBody } from "./layout";
 import { addedKeys, matchesLine } from "./matches";
 import { MatchesLine, NearLine } from "./matches-line";
 import {
+  type Asked,
+  askedGives,
   chosenPostOf,
   giveMarks,
   giveMatch,
@@ -83,12 +85,12 @@ import { Topup } from "./topup";
 import type { AddedMatches, OfferRequest } from "./types";
 import { useSendOffer } from "./use-send-offer";
 
-function counterAsks(request: OfferRequest) {
+function counterAsks(request: OfferRequest): Asked {
   const asked = request.counter === undefined ? [] : (request.prefill?.give ?? []);
-  return {
-    ids: new Set(asked.flatMap((pick) => pick.objektId ?? [])),
-    slugs: new Set(asked.flatMap((pick) => (pick.objektId === null ? [pick.collectionSlug] : []))),
-  };
+  const anyCopy = new Map<string, number>();
+  for (const { objektId, collectionSlug } of asked)
+    if (objektId === null) anyCopy.set(collectionSlug, (anyCopy.get(collectionSlug) ?? 0) + 1);
+  return { ids: new Set(asked.flatMap((pick) => pick.objektId ?? [])), anyCopy };
 }
 
 export function BuilderForm({
@@ -225,14 +227,9 @@ export function BuilderForm({
   );
   const level = markLevel(gives, offerOn.gives, heldOpen);
   const asked = counterAsks(request);
+  const answers = askedGives(giveShown, asked);
   const markable = giveShown
-    .flatMap((pick) =>
-      pick.objektId !== null &&
-      !asked.ids.has(pick.objektId) &&
-      !asked.slugs.has(pick.collectionSlug)
-        ? [pick.objektId]
-        : [],
-    )
+    .flatMap((pick) => (pick.objektId !== null && !answers.has(pick.key) ? [pick.objektId] : []))
     .toSorted();
   const wantedOn =
     level === null || offerOn.gives === "none"
@@ -249,7 +246,7 @@ export function BuilderForm({
         : markable.length === 0
           ? new Set<string>()
           : wantedRead.data?.ids,
-    counts: wantedRead.data?.counts,
+    wantCounts: wantedRead.data?.wantCounts,
     asked,
   });
   const headerName =

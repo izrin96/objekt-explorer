@@ -68,7 +68,7 @@ Read first: this change's `design.md`, `packages/api/docs/lists.md`, `packages/a
 ## 7. Trade page and builder
 
 - [x] 7.1 In `still-wanted-lines.ts` and `still-wanted.tsx`, show the count above 1, send `tradeId` with Always, and choose the message from `left`, with none when nothing changed. Extend `still-wanted-lines.test.ts`. Checks pass for `web`.
-- [x] 7.2 In `features/offers/queries.ts` and `builder/post-choice.ts`, return the counts from `giveWantedOptions` and add the `past` mark to `giveMarks` (design Decision 7). Extend `post-choice.test.ts`: the fourth of four with a count of 3, a count of 1, an asked-for pick first, a rule-only collection, not on their Want beating past the count, and a closed post marking past as a warning. Checks pass for `web`.
+- [x] 7.2 In `features/offers/queries.ts` and `builder/post-choice.ts`, return the counts from `giveWantedOptions` and add the `overCount` mark to `giveMarks` (design Decision 7). Extend `post-choice.test.ts`: the fourth of four with a count of 3, a count of 1, an asked-for pick first, a rule-only collection, not on their Want beating past the count, and a closed post marking past as a warning. Checks pass for `web`.
 - [x] 7.3 In `builder/form.tsx`, show "They want {count}" through `warnOf`, and keep it out of `reasonOf` so it never blocks Send. Verify in the browser on an open post and on a closed one. Checks pass for `web`.
 - [x] 7.4 In `apps/web/docs/offers.md`, Offer builder, add that "They want" is a warning at every level and that the server never checks a count. Verify by reading.
 
