@@ -8,7 +8,7 @@ Offers between two accounts on `apps/web`: specific objekts (or any copy) on eac
 ### Requirement: Offers name objekts on both sides
 An offer SHALL be sent inside a conversation from one account to the other. It has two sides:
 - **You give**: specific objekts owned by one of the sender's linked addresses.
-- **You get**: specific objekts, or "any copy" of a collection. Each comes from an entry on one of the recipient's have or sale lists bound to a Cosmo profile and put on Trade (idle or not), at any of the recipient's linked addresses. A bound list kept off Trade SHALL not be asked from. When the recipient has no such list and has "Let people ask for anything I hold" on (see `web-account`; off by default), each MAY instead come from what the recipient holds at any of their linked addresses (their collection): a specific objekt only, never any copy, since every copy there shows its serial. With no such list and the setting off, nothing SHALL be asked for, and an offer MAY still give objekts or a top-up. This is checked when the offer is sent: once the recipient has such a list, only its entries can be asked for, and every ask SHALL come from one of those lists (see One post per offer).
+- **You get**: specific objekts, or "any copy" of a collection. Each comes from an entry on one of the recipient's have or sale lists bound to a Cosmo profile and put on Trade (idle or not), at any of the recipient's linked addresses. A bound list kept off Trade SHALL not be asked from. Every ask SHALL come from one of those lists (see One post per offer): nothing the recipient holds off them, at any address, SHALL be asked for. When the recipient has no such list, nothing SHALL be asked for, and an offer MAY still give objekts or a top-up. This is checked when the offer is sent. A request asking for an objekt off those lists, as from a tab loaded before collection asks were removed, SHALL be refused as unlisted.
 
 Where an offer starts (a Trade row, a Market listing, a conversation) SHALL not narrow which of the recipient's posts may be asked from: it only sets the post Offer on opens on (see Where Offer on opens), and the sender MAY choose another.
 
@@ -31,24 +31,24 @@ An offer SHALL hold at least one objekt, and at most 200 on each side. On the of
 - **THEN** the offer is refused, and nothing is sent
 
 #### Scenario: Ask from a collection with no lists
-- **WHEN** rin.trades has no have or sale list on Trade and lets people ask for anything they hold, and the user asks for SeoYeon 204Z #537, which rin.trades holds at a linked address with a public profile
-- **THEN** the offer is sent
+- **WHEN** rin.trades has no have or sale list on Trade and had "Let people ask for anything I hold" on before it was removed, and a tab loaded before the removal asks for SeoYeon 204Z #537, which rin.trades holds at a linked address
+- **THEN** the offer is refused as unlisted, and nothing is sent
 
 #### Scenario: Collection ask by default
-- **WHEN** rin.trades has no have or sale list on Trade and never turned on Let people ask for anything I hold, and the user asks for SeoYeon 204Z #537, which rin.trades holds
+- **WHEN** rin.trades has no have or sale list on Trade, and the user asks for SeoYeon 204Z #537, which rin.trades holds
 - **THEN** the offer is refused as unlisted, and nothing is sent
 
 #### Scenario: Giving to someone with no lists
-- **WHEN** rin.trades has no have or sale list on Trade and the setting off, and the user offers HyeRin 301Z #1203 for 6,000 KRW paid by rin.trades
+- **WHEN** rin.trades has no have or sale list on Trade, and the user offers HyeRin 301Z #1203 for 6,000 KRW paid by rin.trades
 - **THEN** the offer is sent
 
 #### Scenario: Collection ask once they list
-- **WHEN** rin.trades makes a bound have list shown on Trade while the user's builder, opened before it, asks for an objekt from rin.trades's collection that is not on that list
-- **THEN** the send is refused as unlisted, and nothing is sent
+- **WHEN** rin.trades has the bound have list "doubles" on Trade and holds SeoYeon 204Z #537 on no list, and a request asks for #537
+- **THEN** the offer is refused as unlisted, and nothing is sent
 
 #### Scenario: Private profile
-- **WHEN** rin.trades has no list on Trade, lets people ask for anything they hold, and holds SeoYeon 204Z only at a linked address that was private before this change
-- **THEN** the picker shows it, and a request for it is sent
+- **WHEN** rin.trades has no list on Trade and holds SeoYeon 204Z only at a linked address that was private before profiles turned public, and a request asks for it
+- **THEN** the offer is refused as unlisted, and nothing is sent
 
 #### Scenario: Counter keeps their objekt
 - **WHEN** rin.trades offers HyeRin 301Z #1203, which is on none of their lists, and the user counters, keeping it under You get and adding a top-up
@@ -67,8 +67,8 @@ An offer SHALL hold at least one objekt, and at most 200 on each side. On the of
 - **THEN** the offer is sent on "spares", as from a conversation
 
 #### Scenario: Want-only post with no lists to ask from
-- **WHEN** a user makes an offer from rin.trades's WTT post that has only a want list, rin.trades has no have or sale list on Trade and lets people ask for anything they hold, and the user asks for an objekt rin.trades holds at a linked address with a public profile
-- **THEN** the offer is sent, as an ask from rin.trades's collection
+- **WHEN** a user makes an offer from rin.trades's WTT post that has only a want list, rin.trades has no have or sale list on Trade, and the user asks for an objekt rin.trades holds at a linked address
+- **THEN** the offer is refused as unlisted; the same offer giving objekts or a top-up and asking for nothing is sent
 
 #### Scenario: Conversation after a post offer
 - **WHEN** a user's offer from rin.trades's post for "doubles" opened their conversation, and rin.trades counters from the conversation
@@ -168,7 +168,7 @@ Of two offers holding the same objekt, the first accepted wins. Either party SHA
 ### Requirement: Offer builder
 The builder SHALL be a page, `/trade/@<handle>/offer` (see Offer page), never a dialog. It shows:
 - You give, with an Add picker over the sender's own objekts, entries on their bound have and sale lists first;
-- You get, with an Add picker over the allowed entries of the post chosen under Offer on, labelled "Add from {post}", and no Add picker while Offer on names one of the partner's Buy posts (see Choosing the post); or, when the partner has no have or sale list bound to a Cosmo profile and on Trade and lets people ask for anything they hold, an Add picker over their collection, labelled "Add from {name}'s collection", listing what they hold at their linked addresses, newest received first unless Sort is set to Collection No. (see Sort in the pickers); or, when they have no such list and don't allow that, no Add picker, and a line saying {name} has nothing on Trade to ask for and that the sender can still offer objekts or a top-up;
+- You get, with an Add picker over the allowed entries of the post chosen under Offer on, labelled "Add from {post}", and no Add picker while Offer on names one of the partner's Buy posts (see Choosing the post); or, when the partner has no have or sale list bound to a Cosmo profile and on Trade, no Add picker, and a line saying {name} has nothing on Trade to ask for and that the sender can still offer objekts or a top-up;
 - the top-up and the note.
 
 You get's picker over lists SHALL show the post chosen under Offer on, which opens as Where Offer on opens says: on the listing's sale list when opened from a Market listing.
@@ -187,18 +187,18 @@ You give's picker SHALL offer a **List** choice, after the filters: All your obj
 
 You get's picker over lists SHALL offer no **List** choice: it shows only the entries of the post chosen under Offer on that the sender may ask for, and the filters and the matching switch apply on top of it. Another of the partner's posts is reached by changing Offer on.
 
-An empty You get picker over lists SHALL say why: the partner lists nothing the sender may ask for; nothing matches the filters; or nothing on the post is available, since what they listed was traded away or can't be transferred. The first reason SHALL win over the filters. An empty picker over their collection SHALL say the partner holds nothing the sender can ask for, or that nothing matches the filters. In either picker, when the matching switch is on and no other filter is set, "nothing matches the filters" SHALL instead say that nothing held is on the other side's want lists ("rin.trades holds nothing on your want lists" in You get, "You hold nothing on rin.trades's want lists" in You give) and offer Turn off for the switch. When Hide not transferable is what empties a picker, the picker says so instead (see Hide not transferable in the pickers).
+An empty You get picker over lists SHALL say why: the partner lists nothing the sender may ask for; nothing matches the filters; or nothing on the post is available, since what they listed was traded away or can't be transferred. The first reason SHALL win over the filters. In either picker, when the matching switch is on and no other filter is set, "nothing matches the filters" SHALL instead say that nothing held is on the other side's want lists ("rin.trades holds nothing on your want lists" in You get, "You hold nothing on rin.trades's want lists" in You give) and offer Turn off for the switch. When Hide not transferable is what empties a picker, the picker says so instead (see Hide not transferable in the pickers).
 
 #### Scenario: Partner lists nothing
 - **WHEN** the partner's only list on Trade is a have list with no entries, and the sender opens You get's picker with "Only what I want" on
 - **THEN** the picker says the partner lists nothing the sender can ask for, not that the filters match nothing
 
 #### Scenario: Partner with no lists
-- **WHEN** the partner has no have or sale list on Trade, lets people ask for anything they hold, and the sender opens the builder
-- **THEN** You get's button reads "Add from {name}'s collection", and its picker shows the objekts the partner holds, newest first, loading more as it scrolls
+- **WHEN** the partner has no have or sale list on Trade and had "Let people ask for anything I hold" on before it was removed, and the sender opens the builder
+- **THEN** You get has no Add button and no picker over their collection, the line says the partner has nothing on Trade to ask for, and the sender can still send an offer that only gives objekts or a top-up
 
 #### Scenario: Partner with no lists who takes no asks
-- **WHEN** the partner has no have or sale list on Trade and hasn't turned on Let people ask for anything I hold, and the sender opens the builder
+- **WHEN** the partner has no have or sale list on Trade and never turned on Let people ask for anything I hold, and the sender opens the builder
 - **THEN** You get has no Add button, the line says the partner has nothing on Trade to ask for, and the sender can still send an offer that only gives objekts or a top-up
 
 #### Scenario: Partner with a list
@@ -238,8 +238,8 @@ An empty You get picker over lists SHALL say why: the partner lists nothing the 
 - **THEN** the builder reads "Offer on {that list}", and You get's picker shows that list's entries with no List choice
 
 #### Scenario: Their List hidden over a collection
-- **WHEN** rin.trades has no have or sale list on Trade and lets people ask for anything they hold, and the sender opens You get's picker
-- **THEN** the collection picker offers no List choice
+- **WHEN** rin.trades has no have or sale list on Trade, and the sender opens the builder
+- **THEN** You get offers no picker, so no List choice either
 
 #### Scenario: Artist narrows members
 - **WHEN** the sender picks ARTMS under Artist
@@ -268,7 +268,7 @@ An empty You get picker over lists SHALL say why: the partner lists nothing the 
 ### Requirement: Hidden serials stay hidden in offers
 When an entry on the recipient's list comes from a list that hides serial numbers, the offer builder's You get picker SHALL offer it only as "any copy" of its collection. Neither that entry nor the recipient's other copies of the collection SHALL be shown or pickable by serial through that entry.
 
-A request asking for a specific objekt SHALL be refused unless that objekt is reachable through an entry on a list that shows serials, or it was under You give in the offer being countered, or it comes from the recipient's collection (see Offers name objekts on both sides). A copy listed only on hidden-serial lists can still be asked for as any copy.
+A request asking for a specific objekt SHALL be refused unless that objekt is reachable through an entry on a list that shows serials, or it was under You give in the offer being countered. A copy listed only on hidden-serial lists can still be asked for as any copy.
 
 Asking for any copy SHALL draw only on the copies the entries of the list the offer asks from open (see One post per offer), while the recipient still holds them, transferable and unreserved: an entry for the whole collection, on any list, opens every copy the recipient holds; otherwise the entries open the specific objekts they name, on a list that hides serials or on one that shows them. Copies the same offer asks for by serial SHALL not count toward its any-copy asks. The picker's "N available" and the most copies a request may ask for SHALL count only what is left.
 
@@ -295,8 +295,8 @@ An any-copy item SHALL read "Any serial · N available" in You get's picker and 
 - **THEN** the picker's SeoYeon 204Z tile reads "#537", choosing it picks #537 at once, and no "Any serial" is offered for it
 
 #### Scenario: Collection at a hidden-serial address
-- **WHEN** rin.trades has no list on Trade and holds three SeoYeon 204Z at a linked address that hid serials before this change
-- **THEN** the collection picker shows one SeoYeon 204Z tile, its serial dialog lists each copy by serial with no "Any serial", and a request for #537 by its objekt id is sent
+- **WHEN** rin.trades has no list on Trade and holds three SeoYeon 204Z at a linked address that hid serials before profiles turned public, and a request asks for #537 by its objekt id
+- **THEN** the offer is refused as unlisted, and nothing is sent
 
 #### Scenario: Hidden list in the picker
 - **WHEN** rin.trades's have list hides serials and lists SeoYeon 204Z #537, and the user opens You get
@@ -527,7 +527,7 @@ Each side of the offer builder SHALL show its picks as a grid of small cards, as
 - **THEN** one card shows Lynn 301A marked "×3"
 
 ### Requirement: Picks that can't be sent
-A pick that can't be sent (not on their lists, not on their wants, not on the offer's post, in a trade in progress, not transferable, more copies than are spare, or refused when sent) SHALL be outlined and name its reason under its card. Its side SHALL carry a banner counting such picks, with their reasons, and Remove them, which takes only those picks out. The footer SHALL say why Send is disabled while any remain.
+A pick that can't be sent (not on their lists, not on the Want of the offer's closed post, not on the offer's post, in a trade in progress, not transferable, more copies than are spare, or refused when sent) SHALL be outlined and name its reason under its card. Its side SHALL carry a banner counting such picks, with their reasons, and Remove them, which takes only those picks out. The footer SHALL say why Send is disabled while any remain. A give marked "Not on their Want" on an open post is a warning, not a pick that can't be sent (see Builder for a want-only recipient).
 
 #### Scenario: Two blocked
 - **WHEN** You get holds 31 picks, one no longer on the partner's lists and one in a trade in progress
@@ -543,7 +543,7 @@ A pick that can't be sent (not on their lists, not on their wants, not on the of
 
 #### Scenario: Not on their wants
 - **WHEN** the server refuses the offer as not wanted, naming one You give objekt
-- **THEN** that card is outlined with "Not on their wants" and counted in You give's banner
+- **THEN** that card is outlined with "Not on their Want" and counted in You give's banner
 
 #### Scenario: Not on the post
 - **WHEN** the server refuses the offer as from another post, naming one You get objekt
@@ -853,105 +853,126 @@ Started from one collection of a Trade post's have or sale list, the builder SHA
 - **THEN** the asked objekt shows as loading, as a counter's any-copy ask does, and Send stays disabled
 
 ### Requirement: Recipients who take only what they want
-While the recipient has "Only offers with what I want" on (see `web-account`), each You give objekt SHALL be a collection, rules included, on the one want list the offer is held to, on Trade and not empty. That list SHALL be the first of these that applies:
+Each of the recipient's posts SHALL carry its own rule, the Want item "Open to other offers" (see `web-trade-browse` Open to other offers on a post): a post holding it is open, and one without it is closed. The account holds none. An offer SHALL be held by the first of these that applies:
 
-1. An offer that asks for an objekt the recipient did not offer in the countered offer: the want list paired with the offer's post. An offer to a partner with no have or sale list on Trade is on no post: any of their want lists on Trade.
-2. A counter that asks for nothing but objekts the recipient offered: any of their want lists on Trade.
-3. An offer on one of the recipient's Buy posts (see Choosing the post), asking for nothing: that Buy post's want list. The request names the Buy post, as `wantList`: the builder sends it while Offer on names the Buy post, or, for a recipient with no have or sale list on Trade, while the builder started from it.
-4. An offer asking for nothing on a post: that post's want list.
-5. An offer on no post (a partner with no have or sale list on Trade, or a tab loaded before every offer had to ask from one post that names no post): any of their want lists on Trade.
+1. An offer that asks for an objekt the recipient did not offer in the countered offer: the offer's post.
+2. An offer on one of the recipient's Buy posts (see Choosing the post), asking for nothing: that Buy post. The request names the Buy post: the builder sends it while Offer on names the Buy post, or, for a recipient with no have or sale list on Trade, while the builder started from it.
+3. An offer asking for nothing on a post: that post.
+4. An offer on no post (a counter that asks for nothing but objekts the recipient offered; an offer to a partner with no have or sale list on Trade that names no Buy post; a tab loaded before every offer had to ask from one post that names no post): every closed post of the recipient's on Trade.
 
-An offer held to a post without a want list (an empty one counts as none) SHALL give no objekts, whether or not it asks for anything: only a top-up. Where any of their want lists counts and they have none on Trade, any give SHALL be taken. Otherwise the send SHALL be refused as not wanted, naming those objekts; an objekt they asked for in a countered offer is exempt from every case.
+Held by one post (cases 1 to 3), while that post is closed, each You give objekt SHALL be a collection, rules included, on that post's want list, on Trade and not empty; a closed post without one (an empty one counts as none) SHALL take no objekts, whether or not the offer asks for anything: only a top-up. While that post is open, any give SHALL be taken, whatever the recipient's other posts say. Held by no post (case 4), each You give objekt SHALL be a collection on the want list of one of those closed posts; with every post open, or no closed post with a want list on Trade, any give SHALL be taken. Otherwise the send SHALL be refused as not wanted, naming those objekts; an objekt they asked for in a countered offer is exempt from every case.
 
 #### Scenario: Unwanted give refused
-- **WHEN** rin.trades has the setting on and the post "doubles" paired with the want list "hunting", and a user's offer on "doubles" asks for one objekt on "doubles" and gives HyeRin 301Z #1203, a collection not on "hunting"
+- **WHEN** rin.trades's post "doubles", paired with the want list "hunting", is closed, and a user's offer on "doubles" asks for one objekt on "doubles" and gives HyeRin 301Z #1203, a collection not on "hunting"
 - **THEN** the offer is refused as not wanted, naming #1203, and nothing is sent
 
 #### Scenario: Wanted give sent
-- **WHEN** rin.trades has the setting on, and a user's offer on "doubles" asks for one objekt on "doubles" and gives SeoYeon 204Z #88, whose collection is on "hunting"
+- **WHEN** "doubles" is closed, and a user's offer on "doubles" asks for one objekt on "doubles" and gives SeoYeon 204Z #88, whose collection is on "hunting"
 - **THEN** the offer is sent
 
 #### Scenario: Wanted through a rule
 - **WHEN** rin.trades's "hunting" holds a rule that wants every ARTMS Double class, and a user gives one of those collections
 - **THEN** the offer is sent
 
+#### Scenario: A post for one set
+- **WHEN** rin.trades's post `#P-004` offers tripleS Cream02 First class objekts, its Want holds only a rule wanting every tripleS Cream02 First class collection, it does not hold "Open to other offers", and a user's offer on `#P-004` asks for one of its objekts
+- **THEN** a give of a tripleS Cream02 First class collection the rule wants is sent, and a give of any other collection, such as a tripleS Atom01 First class one, is refused as not wanted, naming it
+
 #### Scenario: On another post's want list
-- **WHEN** rin.trades has the setting on, also has the post "spares" paired with the want list "wishlist", and a user's offer on "doubles" asks for one objekt on "doubles" and gives a collection only on "wishlist"
+- **WHEN** "doubles" is closed, rin.trades also has the post "spares" paired with the want list "wishlist", and a user's offer on "doubles" asks for one objekt on "doubles" and gives a collection only on "wishlist"
 - **THEN** the offer is refused as not wanted: only the post's own want list counts
 
+#### Scenario: Open post
+- **WHEN** rin.trades's "spares" is closed and "doubles" is open, and a user's offer on "doubles" asks for one objekt on "doubles" and gives HyeRin 301Z #1203, on none of rin.trades's want lists
+- **THEN** the offer is sent: only the offer's own post decides
+
 #### Scenario: Post without a want list
-- **WHEN** rin.trades has the setting on and the have list "extras" posted alone, and a user's offer on "extras" asks for one objekt on "extras" and gives HyeRin 301Z #1203
-- **THEN** the offer is refused as not wanted, naming #1203: an offer on a post without a want list gives no objekts
+- **WHEN** rin.trades has the have list "extras" posted alone and closed, and a user's offer on "extras" asks for one objekt on "extras" and gives HyeRin 301Z #1203
+- **THEN** the offer is refused as not wanted, naming #1203: an offer on a closed post without a want list gives no objekts
+
+#### Scenario: Open post without a want list
+- **WHEN** "extras" is posted alone and open, and a user's offer on "extras" asks for one objekt on "extras" and gives HyeRin 301Z #1203
+- **THEN** the offer is sent
 
 #### Scenario: Top-up on a post without a want list
-- **WHEN** the user's offer on "extras" instead asks for one objekt on "extras" and gives nothing but 6,000 KRW
+- **WHEN** the user's offer on the closed "extras" instead asks for one objekt on "extras" and gives nothing but 6,000 KRW
 - **THEN** the offer is sent
 
 #### Scenario: Asks for nothing
-- **WHEN** rin.trades has the setting on, and a user's offer with Offer on "doubles" asks for nothing and gives one collection on "hunting" and one only on "wishlist"
+- **WHEN** "doubles" is closed, and a user's offer with Offer on "doubles" asks for nothing and gives one collection on "hunting" and one only on "wishlist"
 - **THEN** the offer is refused as not wanted, naming the "wishlist" give: an offer that asks for nothing is held to its post's want list
 
 #### Scenario: Asks for nothing, wanted
-- **WHEN** rin.trades has the setting on, and a user's offer with Offer on "doubles" asks for nothing and gives SeoYeon 204Z #88, on "hunting", for a top-up
+- **WHEN** "doubles" is closed, and a user's offer with Offer on "doubles" asks for nothing and gives SeoYeon 204Z #88, on "hunting", for a top-up
 - **THEN** the offer is sent
 
 #### Scenario: Asks for nothing on a post without a want list
-- **WHEN** rin.trades has the setting on, "extras" posted alone, and "hunting" and "wishlist" on Trade, and a user's offer with Offer on "extras" asks for nothing
+- **WHEN** rin.trades has "extras" posted alone and closed, and "hunting" and "wishlist" on Trade, and a user's offer with Offer on "extras" asks for nothing
 - **THEN** any objekt it gives, even one on "wishlist", is refused as not wanted
 
 #### Scenario: From a Buy post
-- **WHEN** rin.trades has the setting on and the Buy post "looking for" (a want list leading its own post), and a user's offer with Offer on "looking for" asks for nothing
+- **WHEN** rin.trades has the Buy post "looking for" (a want list leading its own post), closed, and a user's offer with Offer on "looking for" asks for nothing
 - **THEN** a give on "looking for" is sent, and a give only on "hunting" is refused as not wanted
 
 #### Scenario: From a Buy post, then an ask
-- **WHEN** a request names the Buy post "looking for" and also asks for one objekt from "doubles"
+- **WHEN** a request names the Buy post "looking for" and also asks for one objekt from "doubles", which is closed
 - **THEN** it is not refused for asking: the gives are held to "hunting", a give only on "looking for" is refused as not wanted, and the offer is on "doubles"
 
 #### Scenario: Counter asks only for what they offered
-- **WHEN** rin.trades, with the setting on, offered HyeRin 301Z #1203, and the user counters, keeping #1203 under You get, asking for nothing else and giving a collection only on "wishlist"
-- **THEN** the counter is sent: its gives are checked against every want list on Trade, whatever Offer on reads
+- **WHEN** rin.trades's "doubles" (want list "hunting") is closed and "spares" (want list "wishlist") is open, rin.trades offered HyeRin 301Z #1203, and the user counters, keeping #1203 under You get, asking for nothing else and giving a collection only on "wishlist"
+- **THEN** the counter is refused as not wanted: an offer on no post is checked against the want lists of the closed posts, here "hunting"
+
+#### Scenario: Counter when every post is open
+- **WHEN** every post of rin.trades's is open, and the user counters as above
+- **THEN** the counter is sent
 
 #### Scenario: Gives only from an older tab
-- **WHEN** a tab loaded before every offer had to ask from one post sends an offer to rin.trades that asks for nothing, names no post, and gives a collection only on "wishlist"
-- **THEN** the offer is sent: its gives are checked against every want list on Trade
+- **WHEN** a tab loaded before every offer had to ask from one post sends an offer to rin.trades that asks for nothing, names no post, and gives a collection only on "hunting", while "doubles" is closed
+- **THEN** the offer is sent: its gives are checked against the want lists of the closed posts
 
 #### Scenario: No post
-- **WHEN** rin.trades has the setting on, no have or sale list on Trade, and the want lists "hunting" and "wishlist" on Trade, and a user's offer gives one collection on each
-- **THEN** the offer is sent: an offer on no post may give from any of their want lists on Trade
+- **WHEN** rin.trades has no have or sale list on Trade, and the Buy posts "hunting" and "wishlist", both closed, and a user's offer naming no post gives one collection on each
+- **THEN** the offer is sent: an offer on no post may give from the want list of any closed post
 
 #### Scenario: Want list kept off Trade
-- **WHEN** rin.trades has the setting on and no have or sale list on Trade, and a user's offer gives a collection that is only on rin.trades's want list "private", which is not shown on Trade
+- **WHEN** rin.trades has no have or sale list on Trade and the closed Buy post "hunting", and a user's offer naming no post gives a collection that is only on rin.trades's want list "private", which is not shown on Trade
 - **THEN** the offer is refused as not wanted
 
 #### Scenario: Cash buy
-- **WHEN** rin.trades has the setting on, and a user offers nothing under You give for SeoYeon 204Z #537 plus 6,000 KRW
+- **WHEN** "doubles" is closed, and a user offers nothing under You give for SeoYeon 204Z #537 plus 6,000 KRW
 - **THEN** the offer is sent
 
 #### Scenario: Counter gives what they asked for
-- **WHEN** rin.trades, with the setting on, offered to take the user's JiWoo 108Z #88, which is on none of rin.trades's want lists, and the user counters, still giving #88 and adding a top-up
+- **WHEN** rin.trades, with every post closed, offered to take the user's JiWoo 108Z #88, which is on none of rin.trades's want lists, and the user counters, still giving #88 and adding a top-up
 - **THEN** the counter is sent
 
 #### Scenario: No want list on Trade
-- **WHEN** rin.trades has the setting on, no have or sale list and no want list shown on Trade, and a user's offer gives any objekt they own
+- **WHEN** rin.trades has no post on Trade, and a user's offer gives any objekt they own
 - **THEN** the offer is sent
 
 #### Scenario: Posts but no want list on Trade
-- **WHEN** rin.trades has the setting on, "extras" as their only post and no want list on Trade, and a user's offer on "extras" gives an objekt
+- **WHEN** rin.trades has "extras" as their only post, closed, and no want list on Trade, and a user's offer on "extras" gives an objekt
 - **THEN** the offer is refused as not wanted
 
 #### Scenario: Open offers stay
-- **WHEN** a user's offer giving an unwanted objekt is open, and rin.trades then turns the setting on
+- **WHEN** a user's offer giving an unwanted objekt is open, and rin.trades then removes "Open to other offers" from its post
 - **THEN** the offer stays open, and rin.trades may still accept it
 
 ### Requirement: Builder for a want-only recipient
-When the rule filters the offer (see Recipients who take only what they want), You give's "Only what they want" SHALL be on and locked from the first frame, and a line SHALL say what it keeps to. It keeps to the want list the rule holds the offer to, and the line names the want list of {list}: the post under Offer on, a Buy post included, or, for a partner with no have or sale list on Trade, the Buy post the builder started from. Where any of their want lists counts, it keeps to all their want lists on Trade, and the line says their want lists. Where the rule holds the offer to a post without a want list, You give SHALL have no Add button and the line SHALL say that {name} takes no objekts on {post} and a top-up can be offered instead. The switch, its line and You give's picker SHALL follow the first ask added under You get, the last one removed, and Offer on when it changes. Offer on itself SHALL keep choosing where You get's asks come from. A pick refused under the rule SHALL be one that can't be sent, "Not on their wants".
+The rule filters the offer while the post that holds it is closed (holds no "Open to other offers"), or, for an offer on no post, while any of the partner's posts on Trade is closed (see Recipients who take only what they want). When the rule filters the offer, You give's "Only what they want" SHALL be on and locked from the first frame, and a line SHALL say what it keeps to. It keeps to the want list the rule holds the offer to, and the line names the want list of {list}: the post under Offer on, a Buy post included, or, for a partner with no have or sale list on Trade, the Buy post the builder started from. Where the offer is on no post, it keeps to the want lists of their closed posts on Trade, and the line says their want lists. Where the rule holds the offer to a closed post without a want list, You give SHALL have no Add button and the line SHALL say that {name} takes no objekts on {post} and a top-up can be offered instead. The switch, its line and You give's picker SHALL follow the first ask added under You get, the last one removed, and Offer on when it changes. Offer on itself SHALL keep choosing where You get's asks come from.
+
+Each give that is not on the Want of the post the offer is on SHALL carry the mark "Not on their Want", from the first frame it is known, whether or not the post is open:
+- on an open post, as a warning: the offer can still be sent, and the line says they are open to other offers but may decline;
+- on a closed post, as a refusal: Send SHALL stay disabled until the give is removed or Offer on changes, as the server refuses it as not wanted, and You give's banner counts it.
+
+On a post without a want list, every give is not on its Want. An offer on no post SHALL mark as refused each give off the want lists of the partner's closed posts, and SHALL mark nothing when every post is open. A give the recipient asked for in the countered offer SHALL carry no mark, warning or refusal, since every case exempts it. A give the server refuses as not wanted at Send SHALL carry the refusal mark too.
 
 #### Scenario: Switch locked on
-- **WHEN** the sender opens the builder for rin.trades, who has the setting on and the want list "hunting" on Trade paired with "doubles"
+- **WHEN** the sender opens the builder for rin.trades, whose post "doubles", paired with the want list "hunting", is closed
 - **THEN** with Offer on "doubles", You give's "Only what they want" is on and can't be turned off, the line reads that rin.trades only takes objekts on the want list of doubles, and the picker shows only collections on "hunting"
 
 #### Scenario: Before the first ask
-- **WHEN** rin.trades also has "wishlist" on Trade paired with "spares", Offer on reads "doubles", and You get holds nothing
+- **WHEN** rin.trades also has "wishlist" on Trade paired with "spares", which is closed too, Offer on reads "doubles", and You get holds nothing
 - **THEN** You give's picker shows only collections on "hunting", never one only on "wishlist", and the line names the want list of doubles
 
 #### Scenario: Changing the post
@@ -959,7 +980,7 @@ When the rule filters the offer (see Recipients who take only what they want), Y
 - **THEN** the line names the want list of spares, and You give's picker shows only collections on "wishlist"
 
 #### Scenario: Started from a Buy post
-- **WHEN** the sender chooses Make offer on rin.trades's Buy post "looking for", and rin.trades has "doubles" then "spares" on Trade
+- **WHEN** the sender chooses Make offer on rin.trades's Buy post "looking for", which is closed, and rin.trades has "doubles" then "spares" on Trade
 - **THEN** Offer on reads "looking for", the line reads that rin.trades only takes objekts on the want list of looking for, and You give's picker shows only collections on "looking for"
 
 #### Scenario: Buy post start, changing the post
@@ -971,36 +992,52 @@ When the rule filters the offer (see Recipients who take only what they want), Y
 - **THEN** the line names the want list of doubles and You give's picker shows only collections on "hunting"; changing Offer on back to "looking for" brings back looking for and outlines that ask with "Not on looking for"
 
 #### Scenario: Changing to a post without a want list
-- **WHEN** the sender changes Offer on to rin.trades's "extras", posted alone, whether or not You get holds anything
+- **WHEN** the sender changes Offer on to rin.trades's "extras", posted alone and closed, whether or not You get holds anything
 - **THEN** "Only what they want" stays on and locked, You give has no Add button, and the line reads that extras has no want list, so rin.trades takes no objekts on it, and a top-up can be offered
 
 #### Scenario: Post without a want list, nothing asked
-- **WHEN** Offer on reads "extras", posted alone, and You get holds nothing
+- **WHEN** Offer on reads "extras", posted alone and closed, and You get holds nothing
 - **THEN** "Only what they want" stays on and locked, You give has no Add button, and the line reads that extras has no want list, so rin.trades takes no objekts on it: a top-up can still be offered
 
 #### Scenario: Gives already on the side
-- **WHEN** You give holds picks and the sender changes Offer on to "extras"
-- **THEN** the picks stay until Send, where the server refuses them as not wanted and each is outlined with "Not on their wants"
+- **WHEN** You give holds picks and the sender changes Offer on to the closed "extras"
+- **THEN** each pick is marked "Not on their Want" as refused, You give's banner counts them, and Send is disabled until they are removed or Offer on changes back
+
+#### Scenario: Warning on an open post
+- **WHEN** rin.trades's "doubles", paired with "hunting", is open, and the sender gives SeoYeon 204Z #88, on "hunting", and HyeRin 301Z #1203, which is not
+- **THEN** #1203 is marked "Not on their Want" as a warning, #88 has no mark, "Only what they want" starts off, and Send stays enabled; the offer is sent
+
+#### Scenario: Warning on an open post without a want list
+- **WHEN** rin.trades's "extras", posted alone, is open, and the sender gives HyeRin 301Z #1203
+- **THEN** #1203 is marked "Not on their Want" as a warning, and Send stays enabled
 
 #### Scenario: Counter asking for nothing new
 - **WHEN** the sender counters rin.trades's offer, keeping under You get only objekts rin.trades offered
-- **THEN** the line reads that rin.trades only takes objekts on their want lists, and the picker shows collections on any of them, whatever Offer on reads
+- **THEN** the line reads that rin.trades only takes objekts on their want lists, and the picker shows collections on the want list of any of their closed posts, whatever Offer on reads
+
+#### Scenario: Counter when every post is open
+- **WHEN** the sender counters as above, and every post of rin.trades's is open
+- **THEN** "Only what they want" starts off, and no give carries "Not on their Want"
+
+#### Scenario: Counter keeps a give they asked for
+- **WHEN** rin.trades, with every post closed, offered to take the user's JiWoo 108Z #88, which is on none of rin.trades's want lists, and the user counters, still giving #88
+- **THEN** #88 carries no "Not on their Want" mark, and Send stays enabled
 
 #### Scenario: Partner with no posts
-- **WHEN** rin.trades has the setting on, no have or sale list on Trade, and the want lists "hunting" and "wishlist" on Trade
+- **WHEN** rin.trades has no have or sale list on Trade, and the Buy posts "hunting" and "wishlist" on Trade, both closed, and the builder names no post
 - **THEN** "Only what they want" is on and can't be turned off, the line reads that rin.trades only takes objekts on their want lists, and the picker shows collections on "hunting" or "wishlist"
 
 #### Scenario: Partner with no posts, from their Buy post
-- **WHEN** rin.trades, as above, has "hunting" as a Buy post and lets people ask for anything they hold, and the sender chooses Make offer on "hunting"
-- **THEN** the line names the want list of hunting and the picker shows only collections on "hunting"; once the sender asks for an objekt from rin.trades's collection, the line says their want lists
+- **WHEN** rin.trades, as above, and the sender chooses Make offer on "hunting"
+- **THEN** the line names the want list of hunting and the picker shows only collections on "hunting"
 
 #### Scenario: Refused on send
 - **WHEN** rin.trades removes a collection from "hunting" after the sender picked it, and the sender chooses Send
-- **THEN** the server refuses it as not wanted, and that pick is outlined with "Not on their wants" and counted in You give's banner
+- **THEN** the server refuses it as not wanted, and that pick is marked "Not on their Want" as refused and counted in You give's banner
 
 #### Scenario: Setting off
-- **WHEN** the sender opens the builder for a partner with the setting off
-- **THEN** "Only what they want" starts off and may be turned on, as before
+- **WHEN** the sender opens the builder for rin.trades with Offer on "doubles", which is open, while "spares" is closed
+- **THEN** "Only what they want" starts off and may be turned on, as before; changing Offer on to "spares" turns it on and locks it, and changing back unlocks it
 
 ### Requirement: One post per offer
 While the recipient has a have or sale list on Trade, every You get item of every offer, counters included, SHALL come from the same one of those lists: the post the offer names, else one that fits every ask. An any-copy ask SHALL draw only on that list's copies. Otherwise the send SHALL be refused as from another post, naming the items: "An offer asks from one post. On another of their posts: {objekts}". Exempt: an objekt the recipient offered in the offer being countered. Offers already open SHALL stay open until they end.
@@ -1060,7 +1097,7 @@ When the partner has a have or sale list on Trade (One post per offer), the buil
 
 While Offer on names a Buy post, the offer asks for nothing: You get SHALL have no Add button, and a line under You get SHALL say "{post} is a Buy post, so an offer on it asks for nothing. To ask for objekts, change Offer on." in place of the line about another post. Every You get pick is then one that can't be sent, "Not on {post}". The offer may give objekts and a top-up, and is sent naming the Buy post.
 
-When the partner has no have or sale list on Trade, the header SHALL have no Offer on choice. When the builder started from one of their Buy posts (its Make offer, its matches, or a row whose lead post it is), it SHALL read the line "Offer on {Buy post}" while You get asks for nothing; an ask from their collection takes the offer off the Buy post, and the line goes.
+When the partner has no have or sale list on Trade, the header SHALL have no Offer on choice. When the builder started from one of their Buy posts (its Make offer, its matches, or a row whose lead post it is), it SHALL read the line "Offer on {Buy post}"; You get asks for nothing, since they list nothing to ask for.
 
 #### Scenario: From a post
 - **WHEN** the sender chooses Make offer on rin.trades's post "doubles"
@@ -1107,8 +1144,8 @@ When the partner has no have or sale list on Trade, the header SHALL have no Off
 - **THEN** the header has no Offer on choice
 
 #### Scenario: Partner whose only post is a Buy post
-- **WHEN** rin.trades has no have or sale list on Trade and the Buy post "looking for", lets people ask for anything they hold, and the sender chooses Make offer on "looking for"
-- **THEN** the header reads "Offer on looking for" as a line; once the sender asks for an objekt from rin.trades's collection, the line goes, and the offer is sent on no post
+- **WHEN** rin.trades has no have or sale list on Trade and the Buy post "looking for", and the sender chooses Make offer on "looking for"
+- **THEN** the header reads "Offer on looking for" as a line, You get has no Add button, and an offer giving objekts or a top-up is sent on "looking for"
 
 ### Requirement: Where Offer on opens
 Offer on SHALL open on the post the builder started from (a post or a Market listing), else the post a row's matches came from, else the row's lead post when it is one of the partner's have or sale lists, else the list of the first You get pick, else the partner's first list. Where the start or the matches name a want list paired with one of those posts, Offer on SHALL open on that post. Where they name a Buy post (that post's own Make offer, a conversation whose newest card is that post's card with a match, or a row's You give matches from it), Offer on SHALL open on the Buy post. A row's lead post never opens Offer on a Buy post: a row whose lead post is a Buy post opens on the first list that follows. A partner with no have or sale list on Trade has no Offer on choice, and there a start from their Buy post, a row's lead post included, reads as Choosing the post says.
@@ -1176,34 +1213,38 @@ On an offer card and the offer page, the recipient (never the sender) SHALL see 
 - **THEN** #88 reads "Not on your wants", and loses the label once `#P-017` is back on Trade
 
 ### Requirement: Nudge after declining an unwanted offer
-When the recipient declines an offer holding a "Not on your wants" item, while their "Only offers with what I want" is off and they have a want list shown on Trade, a notice SHALL offer to turn it on, with a button that saves the setting. Once it has shown, that browser SHALL not show it again, since a notice that closes on its own can't be told from one dismissed. Turning the setting on SHALL not touch other open offers.
+When the recipient declines an offer on one of their posts holding a "Not on your wants" item, while that post is open (holds "Open to other offers") and has a want list on Trade, a notice SHALL offer to remove "Open to other offers" from that post, naming it, with a button that saves it on that post only. An offer on no post SHALL show no such notice. Once it has shown, that browser SHALL not show it again, since a notice that closes on its own can't be told from one dismissed. Removing the item SHALL not touch other open offers or the recipient's other posts.
 
 #### Scenario: Nudge shown
-- **WHEN** rin.trades, with the setting off and "hunting" on Trade, declines an offer whose HyeRin 301Z #1203 reads "Not on your wants"
-- **THEN** a notice offers to turn on Only offers with what I want
+- **WHEN** rin.trades's "doubles", whose want list "hunting" is on Trade, is open, and rin.trades declines an offer on "doubles" whose HyeRin 301Z #1203 reads "Not on your wants"
+- **THEN** a notice offers to remove Open to other offers from doubles, so it takes only what's on its Want
 
 #### Scenario: Turn it on
-- **WHEN** rin.trades chooses Turn on in that notice
-- **THEN** the setting is saved on, Account › Trade shows it on, and the notice closes
+- **WHEN** rin.trades chooses Remove in that notice
+- **THEN** "doubles" is closed, Edit post for "doubles" shows no "Open to other offers", rin.trades's other posts keep theirs, and the notice closes
 
 #### Scenario: Shown once
 - **WHEN** the notice has shown, and rin.trades declines another such offer in the same browser
-- **THEN** no notice to turn on Only offers with what I want shows
+- **THEN** no notice to remove the item shows
 
 #### Scenario: No nudge for wanted gives
 - **WHEN** rin.trades declines an offer whose gives are all on their want lists
-- **THEN** no notice to turn on Only offers with what I want shows
+- **THEN** no notice to remove the item shows
 
 #### Scenario: No nudge without a want list on Trade
-- **WHEN** rin.trades has no want list shown on Trade and declines an offer with a "Not on your wants" item
-- **THEN** no notice to turn on Only offers with what I want shows, since the setting would not filter anything
+- **WHEN** rin.trades declines an offer on "extras", posted alone, holding a "Not on your wants" item
+- **THEN** no notice to remove the item shows, since "extras" would then take no objekts at all
+
+#### Scenario: No nudge on no post
+- **WHEN** rin.trades declines a counter that asks only for objekts rin.trades offered, holding a "Not on your wants" item
+- **THEN** no notice to remove the item shows
 
 #### Scenario: Setting already on
-- **WHEN** rin.trades has the setting on and declines an offer that was open before they turned it on, holding a "Not on your wants" item
-- **THEN** no notice to turn on Only offers with what I want shows
+- **WHEN** "doubles" is closed and rin.trades declines an offer on "doubles" that was open before they removed the item, holding a "Not on your wants" item
+- **THEN** no notice to remove the item shows
 
 ### Requirement: The post an offer is on
-An offer SHALL store its post: the Offer on choice or the post it started from, else the one list its asks fit. An offer that asks for nothing new SHALL be on the post under Offer on too, and an offer that names a Buy post and asks for nothing new SHALL be on that Buy post, for a partner with or without a have or sale list on Trade. A counter that asks only for objekts the recipient offered is on no post. An offer to a partner with no have or sale list on Trade that names no Buy post or asks for something, one from a client that named no post and asks for nothing new, and one sent across posts before every offer had to ask from one, are on no post.
+An offer SHALL store its post: the Offer on choice or the post it started from, else the one list its asks fit. An offer that asks for nothing new SHALL be on the post under Offer on too, and an offer that names a Buy post and asks for nothing new SHALL be on that Buy post, for a partner with or without a have or sale list on Trade. A counter that asks only for objekts the recipient offered is on no post. An offer to a partner with no have or sale list on Trade that names no Buy post, one from a client that named no post and asks for nothing new, and one sent across posts before every offer had to ask from one, are on no post.
 
 After sending, the offer card and the offer page SHALL read "Offer on {post}" for both people, naming the post as it is now: when its owner later edits the post, swapping or dropping any of its lists, or pairs a Buy post with a have list, the line SHALL name the list that leads the post now. When the post no longer exists but the list the offer was sent on still does, the line SHALL name that list. An offer on no post SHALL show no "Offer on" line and no other mark about posts, and an offer whose post and list are both deleted later SHALL drop it.
 
@@ -1233,10 +1274,10 @@ After sending, the offer card and the offer page SHALL read "Offer on {post}" fo
 
 #### Scenario: Gives only from an older tab
 - **WHEN** a tab loaded before every offer had to ask from one post sends an offer that asks for nothing and names no post
-- **THEN** neither card reads "Offer on", and its gives are checked against every want list on Trade
+- **THEN** neither card reads "Offer on", and its gives are checked against the want lists of the posts that are not open to other offers
 
 #### Scenario: Partner with no lists
-- **WHEN** a user asks rin.trades, who has no have or sale list on Trade and lets people ask for anything they hold, for an objekt from their collection
+- **WHEN** a user's offer to rin.trades, who has no post on Trade, gives objekts for a top-up
 - **THEN** neither card reads "Offer on"
 
 #### Scenario: Post edited
@@ -1299,7 +1340,7 @@ An offer is lopsided when both sides hold objekts and one side holds at least 5 
 - **THEN** the dialog names the counts, says nothing of Counter, and offers only Cancel and Accept
 
 ### Requirement: Copies grouped by collection in the pickers
-Each picker (You give, and You get over lists or over a collection) SHALL show one tile per collection, standing for every copy of it the picker shows. A collection with exactly one copy shown by serial and none reached only in any serial SHALL toggle that copy at once. One whose copies are all in any serial SHALL pick one copy and show the count under it. Any other SHALL open the serial dialog over the picker, which stays a side sheet.
+Each picker (You give, and You get over lists) SHALL show one tile per collection, standing for every copy of it the picker shows. A collection with exactly one copy shown by serial and none reached only in any serial SHALL toggle that copy at once. One whose copies are all in any serial SHALL pick one copy and show the count under it. Any other SHALL open the serial dialog over the picker, which stays a side sheet.
 
 #### Scenario: Several copies
 - **WHEN** rin.trades's have list "doubles" shows serials and lists twelve HeeJin 101Z, and the sender opens You get's picker
@@ -1481,7 +1522,7 @@ Picks the builder opens with or gains outside the picker (matches added when the
 - **THEN** the ChaeYeon 105Z tile shows its count at 2, and the builder lists it once with "× 2"
 
 ### Requirement: Sort in the pickers
-Each picker (You give, You get over lists, and You get over a partner's collection) SHALL offer a **Sort** select, labelled "Sort by", with two orders. The first is the picker's default order, selected until the user picks another: "Newest received" in You give and the collection picker, collections by their most recently received copy, newest first; "List order" in You get over lists, collections in the order the post lists them. The second is "Collection No.".
+Each picker (You give, and You get over lists) SHALL offer a **Sort** select, labelled "Sort by", with two orders. The first is the picker's default order, selected until the user picks another: "Newest received" in You give, collections by their most recently received copy, newest first; "List order" in You get over lists, collections in the order the post lists them. The second is "Collection No.".
 
 #### Scenario: List order in You get
 - **WHEN** rin.trades's post "doubles" lists HeeJin 101Z, then Kaede 301Z, then YooYeon 110Z, and the sender opens You get's picker
@@ -1503,7 +1544,7 @@ Under "Collection No.", collections SHALL come by collection number, low to high
 - **THEN** SeoYeon Binary01 101Z comes first, as it does under "Newest received"
 
 ### Requirement: Sorting keeps collections whole
-Sort SHALL order whole collections, each tile's copies in ascending serial order, and a page SHALL still end where a collection ends. Loading more SHALL continue in the chosen order. "From your have lists" SHALL follow Collection No. when chosen, else keep its list order. Collections a countered offer gave SHALL still lead the collection picker's first page. Changing Sort SHALL show the first page again and keep every pick.
+Sort SHALL order whole collections, each tile's copies in ascending serial order, and a page SHALL still end where a collection ends. Loading more SHALL continue in the chosen order. "From your have lists" SHALL follow Collection No. when chosen, else keep its list order. Changing Sort SHALL show the first page again and keep every pick.
 
 #### Scenario: Paging by collection number
 - **WHEN** the sender holds one copy each of 260 collections and sorts You give's picker by "Collection No."

@@ -14,7 +14,6 @@ A signed-in user's account settings SHALL live on the `/account` page, one route
 - `/account/collection-data`: Collection data, connecting a Cosmo account to share its collections' media (see `web-cosmo-session`);
 - `/account/notifications`: Notifications (see `web-notifications`);
 - `/account/messages`: Messages (see `web-chat`);
-- `/account/trade`: Trade, holding the offer rules;
 - `/account/blocked`: Blocked users (see `web-moderation`);
 - `/account/hidden`: Hidden on Trade, listing hidden people and hidden posts (see `web-trade-for-you` Hide a partner and Hide a post);
 - `/account/sign-in`: Discord and Twitter;
@@ -40,8 +39,8 @@ From `md` up, a menu of the sections SHALL sit beside the open section and mark 
 - **THEN** the not-found surface is shown and the section menu has no Password entry
 
 #### Scenario: Trade section
-- **WHEN** a signed-in user opens `/account/trade`
-- **THEN** the Trade section shows the offer rules, and Trade is marked in the section menu between Messages and Blocked users
+- **WHEN** a signed-in user opens `/account` from `md` up
+- **THEN** the section menu goes from Messages straight to Blocked users, with no Trade entry; `/account/trade` leads to General (see No offer rules on the account)
 
 #### Scenario: Collection data section
 - **WHEN** a signed-in user opens `/account/collection-data`
@@ -72,54 +71,36 @@ shows other people's. Once saved, other viewers SHALL follow by their next prese
 - **WHEN** a user who never changed it opens `/account/general`
 - **THEN** Show when I'm online is on
 
-### Requirement: Offer rules
-The Trade section SHALL hold, under an Offers heading, the two offer rules "Only offers with what I
-want" and "Let people ask for anything I hold" (see `web-trade-offers`). Each switch SHALL save on change, with no Save button, and refresh every place
-the account is shown without a reload. A failed save SHALL put the switch back and say it couldn't be
-saved.
+### Requirement: No offer rules on the account
+Account SHALL have no Trade section and no offer rule switch, and `/account/trade` SHALL lead to the account's first section. A save from a tab opened before this change SHALL be accepted. "Only offers with what I want" on SHALL close every one of the user's posts, and off SHALL open them. "Let people ask for anything I hold" and "Let people ask from more than one post" SHALL store nothing. A save with no session SHALL be refused and change no post.
 
-Only offers with what I want SHALL be off by default. Its description SHALL open with what it does
-(people can give the user only what they want), then say that an offer on one of the user's posts can
-give only objekts on that post's want list, and no objekts on a post without one; that an offer started
-from the user's Buy post can give only objekts on its want list; that any other offer can give only
-objekts on the user's want lists on Trade; and that cash-only offers and objekts the user asked for in a
-counter still come through.
+#### Scenario: No Trade section
+- **WHEN** a user opens Account, whether their account is new or not
+- **THEN** there is no Trade section and no offer rule switch
 
-There SHALL be no switch for asking across posts: every offer to the user asks from one of their posts (see `web-trade-offers` One post per offer). A save that still sends the removed setting "Let people ask from more than one post", as from a tab opened before it was removed, SHALL be accepted and SHALL store nothing.
+#### Scenario: Old link
+- **WHEN** a user opens `/account/trade` from a bookmark
+- **THEN** they land on the account's first section
 
-Let people ask for anything I hold SHALL be off by default. Its description SHALL say that it applies
-only while the user has no have or sale list on Trade (once they post one, people can ask only for what
-is on it), and that turning it on lets people ask for any objekt at their linked addresses.
+#### Scenario: Wanted offers from an older tab
+- **WHEN** a tab opened before this change still shows Only offers with what I want, and the user with the posts "doubles" and "spares" turns it on
+- **THEN** the save is accepted, and both posts are closed: they take only offers that give what's on their Want
 
-Once saved, each offer rule SHALL apply to the next offer sent; offers already open SHALL stay.
+#### Scenario: Wanted offers turned off from an older tab
+- **WHEN** a tab opened before this change still shows Only offers with what I want on, and the user with the closed posts "doubles" and "spares" turns it off
+- **THEN** the save is accepted, and both posts hold "Open to other offers" again
 
-#### Scenario: Offer rules default
-- **WHEN** a user who never changed them opens `/account/trade`, whether their account is new or not
-- **THEN** the Offers heading holds two switches, Only offers with what I want and Let people ask for anything I hold, both off, and no switch named Let people ask from more than one post
+#### Scenario: Collection asks from an older tab
+- **WHEN** a tab opened before this change still shows Let people ask for anything I hold, and the user turns it on
+- **THEN** the save is accepted, nothing is stored, and asks still come only from the user's posts
 
-#### Scenario: Wanted offers on
-- **WHEN** the user turns Only offers with what I want on
-- **THEN** it is saved with no Save button, and the next offer someone sends on a post paired with a want list, giving an objekt not on that list, is refused
-
-#### Scenario: Post without a want list
-- **WHEN** the user has Only offers with what I want on and the have list "extras" posted alone, and someone's offer on "extras" gives an objekt
-- **THEN** the offer is refused; the same offer with only a top-up is sent
-
-#### Scenario: Description
-- **WHEN** the user opens `/account/trade`
-- **THEN** Only offers with what I want's description says what a post with a want list, a post without one, a Buy post and any other offer can be given, and that cash-only offers and objekts asked for in a counter still come through
-
-#### Scenario: One post per offer
+#### Scenario: One post per offer from an older tab
 - **WHEN** a tab opened before the switch was removed still shows Let people ask from more than one post, and the user turns it off
-- **THEN** the save is accepted and nothing is stored, the next offer someone sends them is held to one post as every offer is, and after a reload the switch is gone
+- **THEN** the save is accepted, nothing is stored, and the next offer someone sends them is held to one post as every offer is
 
-#### Scenario: Collection asks on
-- **WHEN** a user with no have or sale list on Trade turns Let people ask for anything I hold on
-- **THEN** people can ask them for any objekt they hold
-
-#### Scenario: Save fails
-- **WHEN** the user turns Only offers with what I want on and the save fails
-- **THEN** the switch goes back off and a message says the account couldn't be updated
+#### Scenario: Older-tab save with no session
+- **WHEN** a save of Only offers with what I want, in the shape an older tab sends, arrives with no session
+- **THEN** it is refused, and no post opens or closes
 
 ### Requirement: Email
 The Email section SHALL show the account's email address and let the user change it. Changing it SHALL

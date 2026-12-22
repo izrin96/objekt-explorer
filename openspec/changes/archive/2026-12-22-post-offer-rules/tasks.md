@@ -147,12 +147,14 @@ Part A (groups 1 to 3) ships as deploy A. Part B (groups 4 to 8) is written afte
 
 ## 9. Drop and docs (deploy C)
 
-- [ ] 9.1 No earlier than 24 h after web B is live, and only once the worker rebuilt from B or later is live (the owner confirms its image commit), as `drop_contract_columns` waited for web and the worker both (`packages/db/AGENTS.md`): run `bun run db:generate --custom --name drop_user_offer_rules`, holding a comment on why (the `"user"` ACCESS EXCLUSIVE, as `20261124163756_drop_multi_post_asks` words it), `SELECT set_config('lock_timeout', '3s', true);` and `ALTER TABLE "user" DROP COLUMN IF EXISTS "only_wanted_offers", DROP COLUMN IF EXISTS "allow_collection_asks";`. Owner: migrate, in a run of its own, with no other pending migration (drizzle runs every pending folder in one transaction). Afterwards, confirm read-only on production that the columns are gone. Checks pass for `@repo/db`.
-- [ ] 9.2 Update `design/backlog.md`: remove "Offer rules per post", now shipped, and mark "Trade only within the same set" answered by this change. Update the `AGENTS.md` files this change alters:
+- [x] 9.1 No earlier than 24 h after web B is live, and only once the worker rebuilt from B or later is live (the owner confirms its image commit), as `drop_contract_columns` waited for web and the worker both (`packages/db/AGENTS.md`): run `bun run db:generate --custom --name drop_user_offer_rules`, holding a comment on why (the `"user"` ACCESS EXCLUSIVE, as `20261124163756_drop_multi_post_asks` words it), `SELECT set_config('lock_timeout', '3s', true);` and `ALTER TABLE "user" DROP COLUMN IF EXISTS "only_wanted_offers", DROP COLUMN IF EXISTS "allow_collection_asks";`. Owner: migrate, in a run of its own, with no other pending migration (drizzle runs every pending folder in one transaction). Afterwards, confirm read-only on production that the columns are gone. Checks pass for `@repo/db`.
+- [x] 9.2 Update `design/backlog.md`: remove "Offer rules per post", now shipped, and mark "Trade only within the same set" answered by this change. Update the `AGENTS.md` files this change alters:
   - `packages/db/AGENTS.md`: the two user columns are dropped (replace 6.10's sentence), and Trade posts gains `open_to_offers` and the rollback floor (no web or worker build older than B after C: web A reads the dropped columns through Better Auth, `offerRulesOf`, `fetchOffers` and `lockPosts`, and every older build through `loadIdentities`);
   - `packages/api/AGENTS.md`, `apps/web/AGENTS.md` and `apps/worker/AGENTS.md`: nothing changes beyond the docs groups 5 and 6 updated. Confirm by reading, and say so in the PR.
 
   Checks pass for every touched package.
+
+  As done (2026-12-22): the backlog edits are made. `packages/db/AGENTS.md` was deleted in `3d51bf1a` (2026-12-10, the agent-text pruning), so its bullet is dropped; the rollback floor stays in design.md (Rollback floor) and nowhere else. The other three `AGENTS.md` files name neither the dropped columns nor the offer rule, so they need no change. No package was touched, so no package checks apply.
 
 ## Workflow follow-up
 
