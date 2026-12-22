@@ -1,17 +1,25 @@
-import { groupKey, mergePayload, onePost } from "@repo/api/lib/notification-group";
-import { type AlertMatch, alertPayloadSchema } from "@repo/api/schemas/notification";
+import { DAY_LENGTH, utcDay } from "@repo/api/lib/notification-group";
 import { db, type Tx } from "@repo/db";
 import { notification, wantAlertSent } from "@repo/db/schema";
-import { and, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, gte, inArray, isNull, or, sql } from "drizzle-orm";
 
 import { chunks, unique } from "../../lib/array";
 import { type Alert, alertKeyId, type Unhide } from "../../lib/want-alert-match";
+import {
+  type AlertGroup,
+  type AlertPlan,
+  groupAlerts,
+  planAlerts,
+  type StoredRow,
+} from "../../lib/want-alert-plan";
 import type { State } from "../../lib/want-alert-state";
 import { saveProgress } from "./progress";
 
 const WRITE_CHUNK = 1000;
 
 export type RunProgress = { cursor: number; state: State; first: boolean };
+
+export type Recorded = Pick<AlertPlan, "notified" | "steps"> & { markedRead: number };
 
 export async function recordRun(
   alerts: Alert[],
@@ -23,9 +31,9 @@ export async function recordRun(
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('want-alerts'))`);
 
     for (const chunk of chunks(unhides, WRITE_CHUNK)) await unhidePosts(tx, chunk, now);
-    const notified = alerts.length === 0 ? [] : await insertAlerts(tx, alerts, now);
+    const recorded = await recordAlerts(tx, alerts, now);
     await saveProgress(tx, progress);
-    return notified;
+    return recorded;
   });
 }
 
@@ -42,7 +50,7 @@ async function unhidePosts(tx: Tx, unhides: Unhide[], now: Date) {
   `);
 }
 
-async function insertAlerts(tx: Tx, alerts: Alert[], now: Date) {
+async function recordAlerts(tx: Tx, alerts: Alert[], now: Date): Promise<Recorded> {
   const fresh = new Set<string>();
   for (const chunk of chunks(
     alerts.map((alert) => alert.key),
@@ -52,73 +60,60 @@ async function insertAlerts(tx: Tx, alerts: Alert[], now: Date) {
     for (const row of inserted) fresh.add(alertKeyId(row));
   }
 
-  const groups = new Map<
-    string,
-    { alert: Alert; key: string; matches: AlertMatch[]; postIds: (number | null)[] }
-  >();
-  for (const alert of alerts) {
-    if (!fresh.has(alertKeyId(alert.key))) continue;
-    const key = groupKey(alert.type, alert.list.id, now);
-    const group = groups.get(`${alert.userId}:${key}`);
-    if (group) {
-      group.matches.push(alert.match);
-      group.postIds.push(alert.postId);
-    } else {
-      groups.set(`${alert.userId}:${key}`, {
-        alert,
-        key,
-        matches: [alert.match],
-        postIds: [alert.postId],
-      });
-    }
+  const groups = groupAlerts(alerts.filter((alert) => fresh.has(alertKeyId(alert.key))));
+  const stored = new Map<string, StoredRow[]>();
+  for (const chunk of chunks(groups, WRITE_CHUNK)) {
+    for (const [prefix, rows] of await storedAlerts(tx, chunk, now)) stored.set(prefix, rows);
   }
 
-  for (const chunk of chunks([...groups.values()], WRITE_CHUNK)) {
-    const existing = await tx
-      .select({
-        userId: notification.userId,
-        groupKey: notification.groupKey,
-        payload: notification.payload,
-      })
-      .from(notification)
-      .where(
-        and(
-          inArray(
-            notification.groupKey,
-            chunk.map((group) => group.key),
-          ),
-          isNull(notification.readAt),
-        ),
-      )
-      .for("update");
-    const previousOf = new Map(existing.map((row) => [`${row.userId}:${row.groupKey}`, row]));
-
+  const { added, updated, read, notified, steps } = planAlerts(groups, stored, now);
+  for (const chunk of chunks(added, WRITE_CHUNK)) await tx.insert(notification).values(chunk);
+  for (const chunk of chunks(read, WRITE_CHUNK)) {
     await tx
-      .insert(notification)
-      .values(
-        chunk.map(({ alert, key, matches, postIds }) => {
-          const previous = previousOf.get(`${alert.userId}:${key}`);
-          const parsed = previous ? alertPayloadSchema.safeParse(previous.payload) : null;
-          return {
-            userId: alert.userId,
-            type: alert.type,
-            groupKey: key,
-            payload: mergePayload(
-              parsed?.success ? parsed.data : null,
-              alert.list,
-              matches,
-              alert.mode,
-              onePost(postIds),
-            ),
-          };
-        }),
-      )
-      .onConflictDoUpdate({
-        target: [notification.userId, notification.groupKey],
-        targetWhere: isNull(notification.readAt),
-        set: { payload: sql`excluded.payload`, createdAt: sql`now()` },
-      });
+      .update(notification)
+      .set({ readAt: sql`now()` })
+      .where(inArray(notification.id, chunk));
   }
+  for (const chunk of chunks(updated, WRITE_CHUNK)) {
+    await tx.execute(sql`
+      UPDATE notification n
+      SET payload = u.payload::jsonb,
+        created_at = CASE WHEN u.quiet THEN n.created_at ELSE now() END,
+        read_at = CASE WHEN u.quiet THEN n.read_at END
+      FROM unnest(
+        ${sql.param(chunk.map((row) => row.id))}::int[],
+        ${sql.param(chunk.map((row) => JSON.stringify(row.payload)))}::text[],
+        ${sql.param(chunk.map((row) => row.quiet))}::boolean[]
+      ) AS u(id, payload, quiet)
+      WHERE n.id = u.id
+    `);
+  }
+  return { notified, steps, markedRead: read.length };
+}
 
-  return unique([...groups.values()].map(({ alert }) => alert.userId));
+async function storedAlerts(tx: Tx, groups: AlertGroup[], now: Date) {
+  const midnight = `${utcDay(now)}T00:00:00Z`;
+  const prefix = sql<string>`left(${notification.groupKey}, ${sql.raw(String(-DAY_LENGTH))})`;
+  const rows = await tx
+    .select({
+      id: notification.id,
+      prefix,
+      payload: notification.payload,
+      readAt: notification.readAt,
+      alertedAt: notification.createdAt,
+    })
+    .from(notification)
+    .where(
+      and(
+        inArray(notification.userId, unique(groups.map((group) => group.alert.userId))),
+        inArray(
+          prefix,
+          groups.map((group) => group.prefix),
+        ),
+        or(isNull(notification.readAt), gte(notification.createdAt, midnight)),
+      ),
+    )
+    .orderBy(desc(notification.createdAt), desc(notification.id))
+    .for("update");
+  return Map.groupBy(rows, (row) => row.prefix);
 }

@@ -8,7 +8,18 @@ Part of `packages/api/AGENTS.md`, which points here.
 
 ## List alerts
 
-`want_match` and `have_wanted` are each one On / Off switch. The worker (`apps/worker/src/job/want-alerts/`) alerts a sale match (`saleMatchesWantSql`) at once with reason `sale`. A swap match asks Can swap (`mutualPartnerIds`) only when the recipient's list has a swap pair in a post, with reason `swap` once it passes; otherwise it alerts at once with no reason. Each `latest` match may carry `reason`, while the payload's `match` stays the link (`mutual` for Can swap, `any` otherwise). `notification_pref.match` is unread: `prefs` returns `match` as `ALERT_MATCH_DEFAULT` and `setAlertMatch` writes only `enabled`, both kept for one release so a settings tab opened before the switches still works.
+`want_match` and `have_wanted` are each one On / Off switch. The worker (`apps/worker/src/job/want-alerts/`) alerts a sale match (`saleMatchesWantSql`) at once with reason `sale`. A swap match asks Can swap (`mutualPartnerIds`) only when the recipient's list has a swap pair in a post, with reason `swap` once it passes; otherwise it alerts at once with no reason. Each `latest` match may carry `reason`, while the payload's `match` stays the link (`mutual` when the leading match is a Can swap one, `any` otherwise). `notification_pref.match` is unread: `prefs` returns `match` as `ALERT_MATCH_DEFAULT` and `setAlertMatch` writes only `enabled`, both kept for one release so a settings tab opened before the switches still works.
+
+A list has at most one unread alert, and `alertStep` (`lib/notification-group.ts`) decides what a run's matches do to it:
+
+- **join:** an unread alert, from any day, takes the matches; older unread ones of the list are marked read.
+- **new:** nothing unread, and the list has not alerted in the current UTC day.
+- **return:** read, already alerted today, and one of the matches is a Can swap match: the same row turns unread.
+- **quiet:** as return, with no Can swap match: the row stays read, and the payload's `sinceRead` counts what joined since.
+
+`created_at` means "last alerted": it orders the bell and answers "already alerted today". A quiet update must not move it, or a read row would jump to the top of the bell with nothing new to mark it. The group key keeps the day the row was made, so the worker finds a list's rows by `groupPrefix`, not by the whole key.
+
+`mergePayload` settles which match leads when the row is stored, since `latest` keeps only three: Can swap matches first on an unread alert, the new ones in front on a quiet update.
 
 A payload's `post` names the one `trade_post` its matches came from: a number for one post, `null` for several, absent before this field (`onePost`, `mergePayload`). `listNotifications` resolves a number to `postPage` (`{ handle, slug }`, never stored) through `postsCteFor` and `feedWhere`, picking the side by the alert's type (`alertPostSources`), so the bell opens what the post page shows; a post that resolves to nothing leaves the row opening For you.
 

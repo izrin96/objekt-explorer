@@ -6,13 +6,16 @@ export type UserRef = SQL | string;
 
 export const ref = (user: UserRef) => (typeof user === "string" ? sql`${user}` : user);
 
-/** Neither account has blocked the other. */
+/**
+ * Neither account has blocked the other. Two lookups, not one with OR, which no hash and no single
+ * key can answer: over many pairs Postgres read the whole table for each.
+ */
 export function notBlockedEither(a: UserRef, b: UserRef) {
-  return sql`NOT EXISTS (
-    SELECT 1 FROM user_block ub
-    WHERE (ub.blocker_id = ${ref(a)} AND ub.blocked_id = ${ref(b)})
-       OR (ub.blocker_id = ${ref(b)} AND ub.blocked_id = ${ref(a)})
-  )`;
+  return sql`(NOT EXISTS (
+    SELECT 1 FROM user_block ub WHERE ub.blocker_id = ${ref(a)} AND ub.blocked_id = ${ref(b)}
+  ) AND NOT EXISTS (
+    SELECT 1 FROM user_block ub WHERE ub.blocker_id = ${ref(b)} AND ub.blocked_id = ${ref(a)}
+  ))`;
 }
 
 /** The viewer has not blocked the other account; what only the blocker's own views hide. */

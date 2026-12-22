@@ -4,6 +4,7 @@ import {
   type AlertMatch,
   type AlertMatchMode,
   type AlertReason,
+  type AlertType,
   NOTIFICATION_DEFAULTS,
   type NotificationType,
 } from "@repo/api/schemas/notification";
@@ -39,12 +40,11 @@ export type AlertInput<P extends AlertPair = AlertPair> = {
 export type AlertKey = { wantListId: number; sourceListId: number; collectionSlug: string };
 
 export type Alert = {
-  type: NotificationType;
+  type: AlertType;
   userId: string;
   list: { id: number; slug: string; name: string };
   key: AlertKey;
   match: AlertMatch;
-  mode: AlertMatchMode;
   postId: number | null;
 };
 
@@ -63,7 +63,7 @@ type Judged<P> =
   | {
       kind: "ok";
       group: P[];
-      alert: Omit<Alert, "mode" | "postId">;
+      alert: Omit<Alert, "postId">;
       mode: AlertMatchMode;
       forSale: boolean;
       partnerId: string;
@@ -92,7 +92,7 @@ function judge<P extends AlertPair>(input: AlertInput<P>, group: P[]): Judged<P>
   if (!offer || !want || offer.userId === want.userId) return { kind: "skip" };
 
   const forward = first.direction === "forward";
-  const type: NotificationType = forward ? "want_match" : "have_wanted";
+  const type: AlertType = forward ? "want_match" : "have_wanted";
   const recipient = forward ? want : offer;
   const partner = forward ? offer : want;
   const key = prefKey(recipient.userId, type);
@@ -213,7 +213,6 @@ export function selectAlerts<P extends AlertPair>(
     alerts.push({
       ...judged.alert,
       match,
-      mode: judged.mode,
       postId: onePost(judged.group.map((pair) => pair.postId)),
     });
   }

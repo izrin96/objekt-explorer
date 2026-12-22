@@ -35,6 +35,7 @@ import {
   expiryText,
   type ListNotification,
   sanctionText,
+  sinceReadLabel,
   updatesLabel,
 } from "./row-text";
 import { rowAction } from "./sections";
@@ -265,6 +266,7 @@ function ListItem({ notification, collections, now, onOpen, variant }: RowProps<
   const action = rowAction(notification);
   const slugs = shownSlugs(notification, collections);
   const reason = alertReasonLabel(notification);
+  const sinceRead = sinceReadLabel(notification);
 
   return (
     <Link
@@ -300,6 +302,14 @@ function ListItem({ notification, collections, now, onOpen, variant }: RowProps<
               </>
             ) : null}
           </span>
+        }
+        meta={
+          sinceRead ? (
+            <span className="text-muted-foreground text-xs">
+              <span className="sr-only">, </span>
+              {sinceRead}
+            </span>
+          ) : undefined
         }
         action={action ? <ActionLabel action={action} primary={false} /> : null}
         createdAt={notification.createdAt}
