@@ -38,7 +38,10 @@ function safeRun(tag: string, fn: () => Promise<void>, { lock = true, warnOnSkip
   return async () => {
     try {
       if (!lock) return await fn();
-      const ran = await withRedisLock(`worker:lock:${tag}`, { ...JOB_LOCK, label: tag }, fn);
+      // not `fn` itself: the lock passes an argument, which would land in a job's optional parameter
+      const ran = await withRedisLock(`worker:lock:${tag}`, { ...JOB_LOCK, label: tag }, () =>
+        fn(),
+      );
       if (!ran) (warnOnSkip ? logger.warn : logger.debug)("Another run holds the lock; skipped");
     } catch (error) {
       logger.error("Job failed:", error);

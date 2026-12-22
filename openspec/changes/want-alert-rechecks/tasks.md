@@ -55,14 +55,23 @@ Every task ends with `bun run check` passing at the root, and the worker's build
   - 2026-12-22. New entries, old and new with the same rows: 500 ids 562 and 329 ms against 361 and 260; 5,000 ids (11,741 rows) 1,180 and 980 ms against 839 and 630. The old plan of 25 s was not showing at that time. No step looped, but the joins after the first are still estimated at 24 rows where about 11,700 come.
   - Due read, on the server: the busiest recipient (5,709 due) 213 to 248 ms, twelve people (20,188 due) 832 ms with JIT off and 1,678 ms with it on. **The busiest partner (109,638 due, 111,393 pairs) took 23.4 s**, and 7.8 s once slugs were compared in byte order. With trade blocks checked once per list instead of twice per pair (about 745 to 610 ms on the copy, same rows) it takes 3.6 s, though part of that is a calmer server (load 3.2 against 4.5): steps that did not change ran up to twice as fast. In the same minutes twelve people took 744 ms and the busiest recipient 242 ms. Sorting and merging that partner's 592,000 own entries is half of what is left. The last steps are still estimated at one row where 111,000 come; they are key lookups of 2 to 4 µs each, so none of them loops over a list. The owner accepted both, the 3.6 s and that estimate, on 2026-12-22: the full case comes only in a run after that partner changes something.
 
+- [x] 6.3 Fix what the code review of 2026-12-23 found. Verify: `bun run check` passes, and the changed reads return the right rows on the local copy, read-only.
+  - The scheduler's lock passed its own function to `sendWantAlerts`, whose optional clock took it, so every run would have failed. `safeRun` now calls a job with no argument, and the clock parameter is gone. Run through the real `safeRun` and `withRedisLock` with a stand-in Redis: the job gets no argument.
+  - A bump on Trade counts as a change. An entry on a list newly on Trade counts as new in the overlap and the new-entries read too. An alert turned on while the entry is still in the overlap makes a match that waited only for a hidden post wait to alert.
+  - On the copy, with no list newly on Trade: the same rows over 500, 5,000 and 20,000 ids, in the same time (5,000 ids 707 and 710 ms, 20,000 ids 1,037 and 1,078 ms). With three of the lists newly on Trade, exactly their pairs come back: 115,439 kinds of pair, none with a wrong count.
+- [x] 6.4 With the owner's go-ahead for a throwaway copy, run the worker's own schedule on it, not the job by itself. Verify: the runs log no error, a want added between an entry and its list going on Trade alerts, and a match that waited only for a hidden post turns to `for_alert` true with the same `since` once the alert is on.
+  - Done 2026-12-23 on `war_sched`, a throwaway copy of `prodcopy` with the migration applied and stand-ins for the four indexer tables, dropped since. The real `src/index.ts` ran with every other job replaced by an empty one: four startup runs and one 5-minute tick, no error in the log, and a clean stop on SIGTERM each time.
+  - The want added between an entry and its list going on Trade alerted, labelled For sale; the same on a list already on Trade stayed silent. A match that waited only for a hidden post turned to `for_alert` true with the same `since`, then alerted and brought the post back when the objekt arrived. After a bump by the real `bumpPerson`, a match held back by an idle post alerted on the next run, labelled Can swap.
+  - The first run started the 24-hour seeding (5 slices done in the 5 runs, 116,009 rows waiting), with no row past 24 hours.
+
 ## 7. Production
 
-- [ ] 7.1 The owner runs the migrate app, then deploys the worker. Verify read-only: the table exists, the worker runs this commit, the first run logs the seed range, and no run logs an error in the first hour.
+- [ ] 7.1 The owner runs the migrate app, then deploys the worker and the web. Verify read-only: the table exists, the worker runs this commit, the first run logs the seed range, and no run logs an error in the first hour.
 - [ ] 7.2 After one full day and with a new go-ahead, check the targets in design's Migration Plan read-only: the oldest row, average tests per run, a normal run's length, and tests carried over. Verify: each number is recorded here beside its target, and a missed one is reported to the owner.
 - [ ] 7.3 Correct `apps/worker/AGENTS.md` where the day on production showed something else, or state here that nothing changed.
 
 ## Workflow follow-up
 
 - Both throwaway databases from 2.2 were dropped on 2026-12-22, after 6.1.
-- No changelog line and no web deploy: the owner dropped the line on 2026-12-22, as for `quieter-list-alerts`.
+- No changelog line: the owner dropped it on 2026-12-22, as for `quieter-list-alerts`.
 - Archive the change after 7.3.

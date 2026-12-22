@@ -53,7 +53,16 @@ export type Alert = {
 export const alertKeyId = (key: AlertKey) =>
   `${key.wantListId}:${key.sourceListId}:${key.collectionSlug}`;
 
+const keyOf = (pair: AlertPair): AlertKey => ({
+  wantListId: pair.wantListId,
+  sourceListId: pair.offerListId,
+  collectionSlug: pair.slug,
+});
+const typeOf = (pair: AlertPair): AlertType =>
+  pair.direction === "forward" ? "want_match" : "have_wanted";
+
 export const prefKey = (userId: string, type: NotificationType) => `${userId}:${type}`;
+export const userOfPref = (key: string) => key.slice(0, key.lastIndexOf(":"));
 export const mutualKey = (recipientId: string, listId: number, partnerId: string) =>
   `${recipientId}:${listId}:${partnerId}`;
 
@@ -76,11 +85,7 @@ const mayAlert = (pair: AlertPair) => pair.forAlert !== false;
 function groupPairs<P extends AlertPair>(pairs: P[]) {
   const groups = new Map<string, P[]>();
   for (const pair of pairs) {
-    const id = `${pair.direction}:${alertKeyId({
-      wantListId: pair.wantListId,
-      sourceListId: pair.offerListId,
-      collectionSlug: pair.slug,
-    })}`;
+    const id = `${typeOf(pair)}:${alertKeyId(keyOf(pair))}`;
     const group = groups.get(id);
     if (group) group.push(pair);
     else groups.set(id, [pair]);
@@ -96,7 +101,7 @@ function judge<P extends AlertPair>(input: AlertInput<P>, group: P[]): Judged<P>
   if (!offer || !want || offer.userId === want.userId) return { kind: "skip" };
 
   const forward = first.direction === "forward";
-  const type: AlertType = forward ? "want_match" : "have_wanted";
+  const type = typeOf(first);
   const recipient = forward ? want : offer;
   const partner = forward ? offer : want;
   const key = prefKey(recipient.userId, type);
@@ -117,7 +122,7 @@ function judge<P extends AlertPair>(input: AlertInput<P>, group: P[]): Judged<P>
       type,
       userId: recipient.userId,
       list: { id: recipient.id, slug: recipient.slug, name: recipient.name },
-      key: { wantListId: want.id, sourceListId: offer.id, collectionSlug: first.slug },
+      key: keyOf(first),
       match: {
         collectionSlug: first.slug,
         partnerName: partner.ownerName,
@@ -260,7 +265,6 @@ export function waitingOf(
   return [...rows.values()];
 }
 
-/** The matches that wait no more: alerted, or kept only for a hidden post that is now back. */
 export function settledOf<P extends EntryPair>(
   input: AlertInput<P>,
   alerts: readonly Alert[],
@@ -269,17 +273,9 @@ export function settledOf<P extends EntryPair>(
   const alerted = new Set(alerts.map((alert) => `${alert.type}:${alertKeyId(alert.key)}`));
   const back = new Set(unhides.map((unhide) => `${unhide.userId}:${unhide.postId}`));
   const settled = input.pairs.filter((pair) => {
-    const forward = pair.direction === "forward";
-    if (!mayAlert(pair)) {
-      const recipient = input.lists.get(forward ? pair.wantListId : pair.offerListId);
-      return recipient !== undefined && back.has(`${recipient.userId}:${pair.postId}`);
-    }
-    const key = {
-      wantListId: pair.wantListId,
-      sourceListId: pair.offerListId,
-      collectionSlug: pair.slug,
-    };
-    return alerted.has(`${forward ? "want_match" : "have_wanted"}:${alertKeyId(key)}`);
+    if (mayAlert(pair)) return alerted.has(`${typeOf(pair)}:${alertKeyId(keyOf(pair))}`);
+    const recipient = input.lists.get(matchOf(pair).listId);
+    return recipient !== undefined && back.has(`${recipient.userId}:${pair.postId}`);
   });
   return [...new Map(settled.map((pair) => [matchId(matchOf(pair)), matchOf(pair)])).values()];
 }

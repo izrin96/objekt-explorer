@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  causeTally,
   changedVersions,
   changeWindow,
   dueGroups,
@@ -10,6 +11,7 @@ import {
   nextOwed,
   PASS_STEPS,
   STEP_MS,
+  stillHandled,
   TEST_LIMIT,
   testKey,
   turnedOn,
@@ -56,6 +58,11 @@ describe("who changed", () => {
 
   test("an arrival already handled is not handled again", () => {
     expect(unhandled([{ id: "1" }, { id: "2" }], ["1"])).toEqual([{ id: "2" }]);
+  });
+
+  test("a handled arrival is kept while the window still reads it, and no longer", () => {
+    const rows = [{ id: "2" }, { id: "3" }, { id: "4" }];
+    expect(stillHandled(rows, ["1", "2"], [{ id: "4" }])).toEqual(["2", "4"]);
   });
 });
 
@@ -188,6 +195,19 @@ describe("which tests fit", () => {
     );
     expect(second.now).toHaveLength(TEST_LIMIT);
     expect(second.later).toHaveLength(300);
+  });
+
+  test("the tally counts each cause that had a test", () => {
+    const { now } = fitTests(
+      [ask(1, "p"), ask(2, "n"), ask(3, "n")],
+      why({ fresh: [testKey(2, "n"), testKey(3, "n")] }),
+    );
+    expect(causeTally(now)).toEqual(
+      new Map([
+        ["new", 2],
+        ["six-hour", 1],
+      ]),
+    );
   });
 
   test("a test that failed is owed, ahead of what did not fit this time", () => {

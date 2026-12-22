@@ -19,6 +19,7 @@ Part of `packages/api/AGENTS.md`, which points here.
 
 - Every Redis read on the Trade path goes through `redisFailOpen` (`services/redis.ts`), so an outage costs the cache, not the feed.
 - The ranking caches (`trade:*`) carry a version; bump it when the cached value changes shape or meaning, including a count read through post keys.
+- A write that can change who matches (a list, a post, a bump, a hide, a block, a sanction, a Cosmo link) bumps the person's `tradeVersionKey` after it commits, through `touchList`, `bumpTradeVersions` or `bumpSafetyVersions`. It drops their cached matches, and the worker tests a waiting want alert again only when it moved.
 - The stored people order (`trade:people-order`) keeps a scroll steady while the rankings refresh separately; `readBudget` caps extra reads per request so sold-out people cannot chain recounts.
 
 ### Partner rules, hidden and idle posts

@@ -2,7 +2,7 @@ import { db, type Tx } from "@repo/db";
 import { sql } from "drizzle-orm";
 
 import { chunks } from "../../lib/array";
-import { groupOf } from "../../lib/want-alert-changes";
+import { groupOf, type Owed } from "../../lib/want-alert-changes";
 import type { Match, Waiting } from "../../lib/want-alert-match";
 import { WAIT_MS } from "../../lib/want-alert-state";
 import type { Due } from "./pairs";
@@ -39,13 +39,12 @@ export async function loadWaitingPeople(nowMs: number): Promise<WaitingPeople> {
   };
 }
 
-/** The waiting matches this run reads again: a changed person's, the ones owed a test, a due group's. */
 export async function loadDue(
   nowMs: number,
   { recipients }: WaitingPeople,
   why: {
     changed: ReadonlySet<string>;
-    owed: readonly [listId: number, partnerId: string][];
+    owed: readonly Owed[];
     groups: ReadonlySet<number>;
   },
 ): Promise<Due[]> {
@@ -110,7 +109,8 @@ export async function writeWaiting(tx: Tx, change: WaitingChange, now: Date) {
   for (const chunk of chunks(change.added, WRITE_CHUNK)) {
     await tx.execute(sql`
       ${insertInto} SELECT w.*, ${at}::timestamptz FROM ${rowsOf(chunk)}
-      ON CONFLICT DO NOTHING
+      ON CONFLICT (entry_id, list_id) DO UPDATE SET for_alert = true
+        WHERE excluded.for_alert AND NOT want_alert_waiting.for_alert
     `);
   }
   for (const chunk of chunks(change.renewed, WRITE_CHUNK)) {

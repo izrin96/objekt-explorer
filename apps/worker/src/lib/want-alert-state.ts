@@ -1,3 +1,5 @@
+import type { Owed } from "./want-alert-changes";
+
 export const OVERLAP_MS = 10 * 60 * 1000;
 export const MARK_SPACING_MS = 60 * 1000;
 export const WAIT_MS = 24 * 60 * 60 * 1000;
@@ -19,7 +21,7 @@ export type State = {
   /** indexer rows already handled that the next run's look-back reads again */
   arrivals?: string[];
   /** Can swap tests still to make, `[list id, partner id]`, oldest first */
-  owed?: [number, string][];
+  owed?: Owed[];
   /** the last six-hour step done */
   step?: number;
   /** the entry ids still to seed, after the first and up to the second */

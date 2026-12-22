@@ -50,7 +50,6 @@ export function keepVersions(
   return next;
 }
 
-/** `prefKey`s that were off at the last run and are not now. */
 export function turnedOn(keptOff: readonly string[], offNow: readonly string[]) {
   const off = new Set(offNow);
   return keptOff.filter((key) => !off.has(key));
@@ -62,6 +61,16 @@ export function unhandled<T extends { id: string }>(
 ) {
   const done = new Set(handled);
   return rows.filter((row) => !done.has(row.id));
+}
+
+/** The ids to keep as handled: only those the window still reads, so the list cannot grow. */
+export function stillHandled(
+  rows: readonly { id: string }[],
+  before: readonly string[],
+  now: readonly { id: string }[],
+) {
+  const done = new Set([...before, ...now.map((row) => row.id)]);
+  return rows.flatMap((row) => (done.has(row.id) ? [row.id] : []));
 }
 
 /** Which of the `PASS_STEPS` groups a recipient is in; the same on every run and machine. */
@@ -85,7 +94,7 @@ export function dueGroups(last: number | undefined, nowMs: number) {
 export const CAUSES = ["carried over", "new", "changed", "six-hour"] as const;
 export type Cause = (typeof CAUSES)[number];
 export type Test = MutualQuestion & { cause: Cause };
-type Owed = [listId: number, partnerId: string];
+export type Owed = [listId: number, partnerId: string];
 
 export const testKey = (listId: number, partnerId: string) => `${listId}:${partnerId}`;
 
@@ -97,7 +106,6 @@ export function fitTests(
     fresh: ReadonlySet<string>;
     changed: ReadonlySet<string>;
   },
-  limit = TEST_LIMIT,
 ): { now: Test[]; later: Test[] } {
   const owedAt = new Map(why.owed.map(([listId, partnerId], i) => [testKey(listId, partnerId), i]));
   const ranked = questions.map((question) => {
@@ -122,10 +130,15 @@ export function fitTests(
   const ordered = ranked
     .toSorted((a, b) => a.rank - b.rank || (a.age === b.age ? 0 : a.age - b.age))
     .map(({ test }) => test);
-  return { now: ordered.slice(0, limit), later: ordered.slice(limit) };
+  return { now: ordered.slice(0, TEST_LIMIT), later: ordered.slice(TEST_LIMIT) };
 }
 
-/** What the next run owes: the tests that failed or did not fit, those owed before still first. */
+export function causeTally(tests: readonly Pick<Test, "cause">[]) {
+  const tally = new Map<Cause, number>();
+  for (const { cause } of tests) tally.set(cause, (tally.get(cause) ?? 0) + 1);
+  return tally;
+}
+
 export function nextOwed(
   owed: readonly Owed[],
   leftOver: readonly Pick<MutualQuestion, "list" | "partnerIds">[],

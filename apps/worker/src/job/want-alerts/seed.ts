@@ -20,7 +20,7 @@ export async function readSeed(state: State, cursor: number, nowMs: number) {
     where: sql`e.id > ${range[0]} AND e.id <= ${last}`,
     order: "entry",
     limit: null,
-    ownFirst: true,
+    newLists: [],
     skipWaiting: true,
   });
   return { range, pairs, next: last < range[1] ? ([last, range[1]] satisfies Range) : null };

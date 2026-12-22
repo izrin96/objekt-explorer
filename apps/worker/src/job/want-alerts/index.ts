@@ -10,7 +10,7 @@ import { chunks, unique } from "../../lib/array";
 import { heartbeat, log } from "../../lib/log";
 import { redis } from "../../lib/redis";
 import {
-  type Cause,
+  causeTally,
   dueGroups,
   fitTests,
   keepVersions,
@@ -45,15 +45,14 @@ const PAIR_LIMIT = 10_000;
 const alertsLog = log("want-alerts");
 const alertsBeat = heartbeat(alertsLog);
 
-/** `at` stands in for the database's clock, so a check can run a day in minutes. */
-export async function sendWantAlerts(at?: number) {
+export async function sendWantAlerts() {
   const startedAt = performance.now();
   const {
     rows: [clock],
   } = await db.execute<{ now_ms: string; max_id: number | null }>(
     sql`SELECT (extract(epoch FROM now()) * 1000)::bigint AS now_ms, max(id) AS max_id FROM list_entries`,
   );
-  const nowMs = at ?? Number(clock?.now_ms);
+  const nowMs = Number(clock?.now_ms);
   const maxId = clock?.max_id ?? 0;
 
   const discoverable = await db
@@ -106,7 +105,7 @@ export async function sendWantAlerts(at?: number) {
     where: sql`e.id > ${floor} AND e.id <= ${cursor}`,
     order: "entry",
     limit: null,
-    ownFirst: true,
+    newLists: pending,
     skipWaiting: true,
   });
 
@@ -114,7 +113,7 @@ export async function sendWantAlerts(at?: number) {
     where: sql`e.id > ${cursor} AND e.id <= ${batchEnd}`,
     order: "entry",
     limit: PAIR_LIMIT,
-    ownFirst: true,
+    newLists: pending,
   });
   const nextCursor = fresh.complete ? batchEnd : (fresh.taken.at(-1)?.entryId ?? cursor);
 
@@ -132,7 +131,7 @@ export async function sendWantAlerts(at?: number) {
           where: sql`e.list_id = ANY(${sql.param(pending)}::int[]) AND e.id <= ${floor} ${afterProgress}`,
           order: "list",
           limit: Math.max(PAIR_LIMIT - fresh.taken.length, 0),
-          ownFirst: false,
+          newLists: pending,
         });
   const resume = listProgress(pending, storedProgress, newLists.taken, newLists.complete);
 
@@ -141,16 +140,23 @@ export async function sendWantAlerts(at?: number) {
     owed,
     groups: pass.groups,
   });
-  const duePairs = await fetchDuePairs(due);
   const seed = await readSeed(state, cursor, nowMs);
 
   const newPairs = [...overlap, ...fresh.taken, ...newLists.taken];
+  const newIds = new Set(newPairs.map((pair) => matchId(matchOf(pair))));
+  // the new read of a match stands: the row's own can still say it waits only for a hidden post
+  const duePairs = (await fetchDuePairs(due)).filter((pair) => !newIds.has(matchId(matchOf(pair))));
   const pairs = [...newPairs, ...duePairs].toSorted((a, b) => b.entryId - a.entryId);
 
   const versions = new Map(changes.versions);
-  const met = await ownersOf([...newPairs, ...seed.pairs]);
-  const newVersions = await readVersions(met.filter((userId) => !waiting.people.has(userId)));
+  const owners = await ownersOf([...newPairs, ...seed.pairs]);
+  const met = owners.filter((userId) => !waiting.people.has(userId));
+  const newVersions = await readVersions(met);
   for (const [userId, version] of newVersions ?? []) versions.set(userId, version);
+  const unread = (changes.versions ? 0 : waiting.people.size) + (newVersions ? 0 : met.length);
+  if (unread > 0) {
+    alertsLog.warn(`Versions unreadable for ${unread} people`);
+  }
 
   const context = pairs.length === 0 ? null : await loadContext(pairs);
   const asks = context ? mutualQuestions(context) : [];
@@ -170,13 +176,12 @@ export async function sendWantAlerts(at?: number) {
   const returning = context ? selectUnhides(context) : { unhides: [], unowned: [] as Pair[] };
 
   const renewedIds = new Set(newLists.taken.map((pair) => matchId(matchOf(pair))));
-  const dueIds = new Set(due.map(matchId));
-  const left = context
+  const dueIds = new Set(duePairs.map((pair) => matchId(matchOf(pair))));
+  const stillWaiting = context
     ? waitingOf(context.lists, [...unowned, ...notMutual], returning.unowned)
     : [];
   const seeded = await seedRows(seed.pairs);
-  const leftOver = [...tests.later, ...failed];
-  const nextOwes = nextOwed(owed, leftOver);
+  const untested = [...tests.later, ...failed];
 
   const unfinished = new Set(pending.filter((id) => !resume.done.includes(id)));
   const next: State = {
@@ -185,11 +190,11 @@ export async function sendWantAlerts(at?: number) {
     progress: [...resume.progress],
     versions: keepVersions(state.versions ?? {}, versions, [
       ...waiting.people,
-      ...[...left, ...seeded].flatMap((row) => [row.recipientId, row.partnerId]),
+      ...[...stillWaiting, ...seeded].flatMap((row) => [row.recipientId, row.partnerId]),
     ]),
     alertsOff: changes.alertsOff,
     arrivals: changes.arrivals,
-    owed: nextOwes,
+    owed: nextOwed(owed, untested),
     step: pass.step,
     seed: seed.next,
   };
@@ -198,8 +203,10 @@ export async function sendWantAlerts(at?: number) {
     returning.unhides,
     {
       settled: context ? settledOf(context, alerts, returning.unhides) : [],
-      added: left.filter((row) => !dueIds.has(matchId(row)) && !renewedIds.has(matchId(row))),
-      renewed: left.filter((row) => renewedIds.has(matchId(row))),
+      added: stillWaiting.filter(
+        (row) => !dueIds.has(matchId(row)) && !renewedIds.has(matchId(row)),
+      ),
+      renewed: stillWaiting.filter((row) => renewedIds.has(matchId(row))),
       seeded,
     },
     new Date(nowMs),
@@ -223,7 +230,7 @@ export async function sendWantAlerts(at?: number) {
   alertsBeat.count("can swap tests", tests.now.length);
   for (const [cause, count] of causeTally(tests.now)) alertsBeat.count(`tests ${cause}`, count);
   alertsBeat.count("tests failed", failed.length);
-  alertsBeat.max("most tests carried over", leftOver.length);
+  alertsBeat.max("most tests carried over", untested.length);
   for (const [signal, people] of Object.entries(changes.signals)) {
     alertsBeat.count(`people changed by ${signal}`, people.length);
   }
@@ -232,12 +239,13 @@ export async function sendWantAlerts(at?: number) {
   alertsBeat.max("oldest wait h", hoursSince(waiting.oldestMs, nowMs));
   alertsBeat.max("most behind", maxId - nextCursor);
   alertsBeat.max("slowest run ms", Math.round(performance.now() - startedAt));
-  if (needsSeed(state) && seed.range) {
-    alertsLog.info(`Waiting matches start from entries ${seed.range[0] + 1} to ${seed.range[1]}`);
-  }
-  if (alerts.length > 0 || returning.unhides.length > 0) {
+  const seeding =
+    needsSeed(state) && seed.range
+      ? `; waiting matches start from entries ${seed.range[0] + 1} to ${seed.range[1]}`
+      : "";
+  if (alerts.length > 0 || returning.unhides.length > 0 || seeding) {
     alertsLog.info(
-      `${pairs.length} pairs, ${alerts.length} alerts, ${notified.length} users notified, ${returning.unhides.length} hidden posts brought back; cursor ${cursor} → ${nextCursor}; behind ${maxId - nextCursor}; since last run ${sinceLast} min; ${unfinished.size} lists to resume`,
+      `${pairs.length} pairs, ${alerts.length} alerts, ${notified.length} users notified, ${returning.unhides.length} hidden posts brought back; cursor ${cursor} → ${nextCursor}; behind ${maxId - nextCursor}; since last run ${sinceLast} min; ${unfinished.size} lists to resume${seeding}`,
     );
   }
   alertsBeat.flush();
@@ -245,12 +253,6 @@ export async function sendWantAlerts(at?: number) {
 
 const hoursSince = (ms: number | null, nowMs: number) =>
   ms === null ? 0 : Math.round((nowMs - ms) / 360_000) / 10;
-
-function causeTally(tests: readonly { cause: Cause }[]) {
-  const tally = new Map<Cause, number>();
-  for (const { cause } of tests) tally.set(cause, (tally.get(cause) ?? 0) + 1);
-  return tally;
-}
 
 async function ownersOf(pairs: Pair[]) {
   if (pairs.length === 0) return [];

@@ -27,7 +27,7 @@ None.
 
 ## Routes
 
-The worker job `want-alerts`. Nothing on the web. No `/rpc` or `/api/v1` route changes, and alert links stay as they are.
+The worker job `want-alerts`. No page changes, no `/rpc` or `/api/v1` route changes its input or output, and alert links stay as they are. `trade.bump` now also marks the person as changed.
 
 ## Non-goals
 
@@ -41,5 +41,6 @@ The worker job `want-alerts`. Nothing on the web. No `/rpc` or `/api/v1` route c
 
 - `packages/db`: a new table `want_alert_waiting`, with a migration that runs before the worker deploy. No existing table changes.
 - `apps/worker`: `job/want-alerts/`, `lib/want-alert-state.ts`, `lib/want-alert-match.ts`, a new pure module for changes, their tests, and `AGENTS.md`.
+- `packages/api`: `bumpPerson` bumps the person's Trade version, so the web needs a deploy too. `services/moderation/safety.ts` exports when a trade block or ban ended.
 - Reads two more indexer tables, `transfer` and `transferability_update`. It writes nothing there.
 - Shares no files with `want-count`, so either can ship first.

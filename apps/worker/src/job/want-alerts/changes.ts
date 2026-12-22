@@ -1,10 +1,11 @@
 import { ALERT_TYPES, NOTIFICATION_DEFAULTS } from "@repo/api/schemas/notification";
+import { tradeSanctionEndedWhere } from "@repo/api/services/moderation/safety";
 import { fetchAddresses } from "@repo/api/services/trade/matches/holdings";
 import { db } from "@repo/db";
 import { indexer } from "@repo/db/indexer";
 import { notificationPref, userSanction } from "@repo/db/schema";
 import { tradeVersionKey } from "@repo/lib/server/list-touch";
-import { and, gt, inArray, isNull, lte, sql } from "drizzle-orm";
+import { and, inArray, sql } from "drizzle-orm";
 
 import { unique } from "../../lib/array";
 import { log } from "../../lib/log";
@@ -12,19 +13,20 @@ import { redis } from "../../lib/redis";
 import {
   changedVersions,
   changeWindow,
+  stillHandled,
   turnedOn,
   unhandled,
   uuidAt,
 } from "../../lib/want-alert-changes";
-import { prefKey } from "../../lib/want-alert-match";
+import { prefKey, userOfPref } from "../../lib/want-alert-match";
 import type { State } from "../../lib/want-alert-state";
+import { within } from "../../lib/within";
 import type { WaitingPeople } from "./waiting";
 
 const REDIS_WAIT_MS = 2000;
 
 const changesLog = log("want-alerts");
 
-/** Who changed since the last run, among the people with a match waiting, and what to keep for the next. */
 export async function readChanges(
   state: State,
   { people, recipients }: WaitingPeople,
@@ -60,25 +62,15 @@ export async function readChanges(
 /** Each person's `tradeVersionKey`, 0 when there is none; null when Redis cannot be read. */
 export async function readVersions(userIds: string[]): Promise<Map<string, number> | null> {
   if (userIds.length === 0) return new Map();
-  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     // the client queues commands while it is disconnected, so an outage would hang the run
-    const values = await Promise.race([
-      redis.mget(...userIds.map(tradeVersionKey)),
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error("timed out")), REDIS_WAIT_MS);
-      }),
-    ]);
+    const values = await within(redis.mget(...userIds.map(tradeVersionKey)), REDIS_WAIT_MS);
     return new Map(userIds.map((userId, i) => [userId, Number(values[i] ?? 0)]));
   } catch (error) {
-    changesLog.warn("Versions unreadable; the ones kept stay for the next run:", error);
+    changesLog.debug("Versions unreadable:", error);
     return null;
-  } finally {
-    clearTimeout(timer);
   }
 }
-
-const userOfPref = (key: string) => key.slice(0, key.lastIndexOf(":"));
 
 async function fetchAlertsOff(recipientIds: string[]) {
   const rows = await db
@@ -94,7 +86,7 @@ async function fetchAlertsOff(recipientIds: string[]) {
         inArray(notificationPref.type, [...ALERT_TYPES]),
       ),
     );
-  const enabled = new Map(rows.map((row) => [`${row.userId}:${row.type}`, row.enabled]));
+  const enabled = new Map(rows.map((row) => [prefKey(row.userId, row.type), row.enabled]));
   return recipientIds.flatMap((userId) =>
     ALERT_TYPES.map((type) => ({ key: prefKey(userId, type), type }))
       .filter(({ key, type }) => !(enabled.get(key) ?? NOTIFICATION_DEFAULTS[type]))
@@ -109,10 +101,7 @@ async function fetchSanctionsEnded(userIds: string[], lastRunMs: number, nowMs: 
     .where(
       and(
         inArray(userSanction.userId, userIds),
-        inArray(userSanction.type, ["trade_block", "ban"]),
-        isNull(userSanction.revokedAt),
-        gt(userSanction.expiresAt, new Date(lastRunMs).toISOString()),
-        lte(userSanction.expiresAt, new Date(nowMs).toISOString()),
+        tradeSanctionEndedWhere(new Date(lastRunMs), new Date(nowMs)),
       ),
     );
   return rows.map((row) => row.userId);
@@ -174,10 +163,9 @@ async function fetchObjektChanges(
   const fresh = unhandled(rows, handledBefore);
   const listed = await fetchListed(fresh);
   const named = fresh.filter((row) => listed.has(`${row.userId}:${row.slug}`));
-  const handled = new Set([...handledBefore, ...named.map((row) => row.id)]);
   return {
     people: unique(named.map((row) => row.userId)),
-    handled: rows.flatMap((row) => (handled.has(row.id) ? [row.id] : [])),
+    handled: stillHandled(rows, handledBefore, named),
   };
 }
 

@@ -36,9 +36,12 @@ type Read = {
   where: SQL;
   order: Order;
   limit: number | null;
-  /** the recipient's own entry must be the older one; a list newly on Trade counts as new, so not there */
-  ownFirst: boolean;
-  /** leaves out matches that already wait, which only a change or the six-hour pass tests again */
+  /** the recipient's own entry must be the older one, except against these: a list newly on Trade counts as new */
+  newLists: readonly number[];
+  /**
+   * leaves out matches that already wait to alert, which only a change or the six-hour pass tests
+   * again. One that waits only for a hidden post is read, in case the alert is on by now.
+   */
   skipWaiting?: boolean;
 };
 
@@ -162,9 +165,9 @@ const pairsSql = (
     ${limit === null ? sql`` : sql`LIMIT ${limit}`}
   `;
 
-const waits = sql`AND NOT EXISTS (
+const notWaiting = sql`AND NOT EXISTS (
       SELECT 1 FROM want_alert_waiting r
-      WHERE r.entry_id = p.entry_id
+      WHERE r.for_alert AND r.entry_id = p.entry_id
         AND r.list_id = CASE p.direction WHEN 'forward' THEN p.want_list_id ELSE p.offer_list_id END
     )`;
 
@@ -174,9 +177,9 @@ export function fetchPairs(read: Read): Promise<Pair[]> {
       own: (alias) => {
         const own = sql.raw(alias);
         return sql`JOIN list_entries ${own} ON ${own}.collection_slug = c.slug
-        ${read.ownFirst ? sql`AND ${own}.id < c.id` : sql``}`;
+        AND (${own}.id < c.id OR c.list_id = ANY(${sql.param(read.newLists)}::int[]))`;
       },
-      filter: read.skipWaiting ? waits : sql``,
+      filter: read.skipWaiting ? notWaiting : sql``,
       forAlert: sql`true`,
     }),
   );
