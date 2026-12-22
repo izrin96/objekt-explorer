@@ -1,7 +1,7 @@
 import { ORPCError } from "@orpc/server";
 import { db } from "@repo/db";
 import type { Tx } from "@repo/db";
-import { listEntries, listRule, lists } from "@repo/db/schema";
+import { listEntries, listRule } from "@repo/db/schema";
 import type { List } from "@repo/db/schema";
 import { and, asc, count, eq, inArray, sql } from "drizzle-orm";
 
@@ -19,6 +19,7 @@ import {
   type RuleCollection,
 } from "../../../schemas/list-rule";
 import { fetchCollectionsBySlug } from "../collections";
+import { lockList } from "../lock";
 import { touchList } from "../shared";
 import {
   collectionsKey,
@@ -122,7 +123,7 @@ export async function addRule(
   const def = ruleDef(input);
   const slugs = await checkedSlugs(def, userId);
   const id = await db.transaction(async (tx) => {
-    await tx.select({ id: lists.id }).from(lists).where(eq(lists.id, list.id)).for("no key update");
+    await lockList(tx, list.id);
     const [{ n } = { n: 0 }] = await tx
       .select({ n: count() })
       .from(listRule)
@@ -188,6 +189,8 @@ export async function deleteRule(list: List, ruleId: number) {
  */
 export async function detachRule(list: List, ruleId: number) {
   const changed = await db.transaction(async (tx) => {
+    // before the rule, so a rule that overlaps, or an add, can't leave a collection wanted twice
+    await lockList(tx, list.id);
     const [rule] = await tx
       .select({ id: listRule.id, ratio: listRule.ratio })
       .from(listRule)

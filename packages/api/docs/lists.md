@@ -16,11 +16,19 @@ A bound have or sale list takes only copies whose `objekt.transferable` is true:
 
 A trade ratio is display only: nothing that matches, counts, ranks or alerts reads it. A rule's `ratio` sits beside its definition, never in `ListRuleDef`, so expansion and the worker cannot read it.
 
-A want list's `remove_on_receive` is the owner's own setting, returned only by `list.find`, never on the public list.
+A want list's `remove_on_receive` (each delivered copy lowers the want count by one) is the owner's own setting, returned only by `list.find`, never on the public list.
 
 `list.edit` on a post-only list keeps its `name` and never generates a profile slug, which `lists_post_only_no_profile_slug` would refuse.
 
 `writeCopyInto` locks the target's `lists` row `FOR NO KEY UPDATE`, the lock Add rule queues on, so two copies, or a copy and Add rule, cannot pass the 20-rule limit or add a row twice. A collection entry has no unique key, so its skip is `withoutHeld`'s, not `onConflictDoNothing`'s.
+
+## Want count
+
+"Want 3" of a collection is three hand-added `list_entries` rows of it on the want list: same `list_id` and `collection_slug`, null `objekt_id` and `rule_id`. No column holds the number, so matching, alerts, Trade tiles, the CSV and `/api/v1` read it as they read any rows. The most is `WANT_COUNT_MAX` (20). A rule's row for the same collection adds nothing to the number, and nothing sets or lowers it.
+
+The arithmetic is in `lib/want-count.ts`. Every write that can change a count holds the list's row lock (`lockList`, `services/list/lock.ts`), so two at once cannot both read the old number: `list.setCount`, `addToList`, Copy into, Turn into objekts, a verified delivery (`removeReceived`) and Always remove (`dropReceived`). Removing entries needs no lock, since it deletes every row it names. A write that also locks a trade row takes the trade first.
+
+`list.setCount` takes collections and a target number, never a difference, so sending it twice ends in the same state. A row it adds copies the collection's newest `created_at`: the want is not new, and the want-alert query reads an entry newer than a hide as a reason to alert past that hide (`apps/worker/src/job/want-alerts/pairs.ts`).
 
 ## Want-list rules
 

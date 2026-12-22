@@ -212,7 +212,12 @@ function AddToListForm({
           toastManager.add(
             addedToast(
               { ...result, untransferable: (result.untransferable ?? 0) + untransferable },
-              { dropped, owner: selected.profileAddress, profileName },
+              {
+                listType: selected.listType,
+                dropped,
+                owner: selected.profileAddress,
+                profileName,
+              },
             ),
           );
           onDone();

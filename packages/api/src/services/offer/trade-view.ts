@@ -34,7 +34,7 @@ import {
   awayBreaksAt,
 } from "../../schemas/offer";
 import { fetchPartners, hydrateCards } from "../chat";
-import { stillWantedOn } from "../list/received";
+import { stillWantedOn, type WantedOn } from "../list/received";
 import { redis, redisFailOpen } from "../redis";
 import { reputationOf } from "../reputation";
 import { fetchObjekts } from "./core";
@@ -134,7 +134,7 @@ export async function fetchTrade(me: string, tradeId: number) {
     heldByOf(me, legs, profiles),
     legs.some((leg) => leg.toUserId === me && leg.verifiedAt !== null)
       ? stillWantedOn(me, tradeId)
-      : new Map<string, { slug: string; name: string }[]>(),
+      : new Map<string, WantedOn[]>(),
     hydrateCards(
       [
         ...legCardRefs(legs),

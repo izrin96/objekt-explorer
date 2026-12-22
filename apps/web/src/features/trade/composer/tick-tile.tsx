@@ -20,6 +20,7 @@ export function TickTile({
   title,
   label,
   mark,
+  qty,
   dialog = false,
   disabled = false,
 }: {
@@ -32,6 +33,7 @@ export function TickTile({
   title?: string;
   label?: string;
   mark?: number;
+  qty?: number;
   dialog?: boolean;
   disabled?: boolean;
 }) {
@@ -57,6 +59,7 @@ export function TickTile({
       <ObjektCard
         objekt={objekt}
         image="thumbnail"
+        qty={qty}
         cornerBadge={overlay}
         hideLabel={showLabel ? false : undefined}
       />

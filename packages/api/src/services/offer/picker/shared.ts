@@ -71,6 +71,8 @@ export type CandidatesPage = {
   wanted: string[];
   /** with Only what they want on: each near or loose copy's tag, by collection */
   tags?: Record<string, PickerTag>;
+  /** mine, with a want list named: how many copies of each collection here it asks for by hand */
+  wantCounts?: Record<string, number>;
   collections: Awaited<ReturnType<typeof collectionsOf>>;
 };
 
@@ -246,14 +248,13 @@ export async function wantListOf(slug: string) {
         discoverable: lists.discoverable,
       },
       slug: listEntries.collectionSlug,
+      ruleId: listEntries.ruleId,
     })
     .from(lists)
     .leftJoin(listEntries, eq(listEntries.listId, lists.id))
     .where(eq(lists.slug, slug));
-  return {
-    list: rows[0]?.list ?? null,
-    slugs: rows.flatMap((row) => (row.slug ? [row.slug] : [])),
-  };
+  const entries = rows.flatMap(({ slug, ruleId }) => (slug ? [{ slug, ruleId }] : []));
+  return { list: rows[0]?.list ?? null, entries, slugs: entries.map((entry) => entry.slug) };
 }
 
 type OwnedNarrowing = {

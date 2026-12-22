@@ -327,11 +327,30 @@ export const removeObjektsFromListInputSchema = z.object({
   entryIds: z.number().int().positive().array().max(50000),
 });
 
-/** Take received collections off a want list; `always` also turns on the list's switch. */
+/**
+ * Take received collections off a want list. `always` turns on the list's switch, and with
+ * `tradeId` lowers each want count by what that trade delivered instead of clearing it.
+ */
 export const dropReceivedInputSchema = z.object({
   slug: z.string(),
   collectionSlugs: z.string().min(1).array().min(1).max(500),
   always: z.boolean().default(false),
+  /** a tab from before want counts sends none */
+  tradeId: z.int32().positive().optional(),
+});
+
+/** The most copies of one collection a want list can ask for. */
+export const WANT_COUNT_MAX = 20;
+/** The most collections one Set count takes. */
+export const SET_COUNT_MAX_COLLECTIONS = 500;
+
+/** Set how many copies of each collection a want list wants. */
+export const setCountInputSchema = z.object({
+  slug: z.string(),
+  collectionSlugs: z.string().min(1).max(255).array().min(1).max(SET_COUNT_MAX_COLLECTIONS),
+  count: z.int().min(1).max(WANT_COUNT_MAX),
+  /** also turns on the list's "Remove objekts I get in a trade"; it never turns it off */
+  removeOnReceive: z.literal(true).optional(),
 });
 
 /** Set ratio on a have or want list's own entries; null is 1:1. */
@@ -377,5 +396,7 @@ export const LIST_REFUSALS = [
   "list_rule_limit",
   "list_ratio_list_type",
   "list_ratio_entry",
+  "list_count_list_type",
+  "list_count_entry",
   "list_copy_same",
 ] as const;

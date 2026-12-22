@@ -238,6 +238,26 @@ export function useSetRatio() {
   );
 }
 
+export function useSetCount() {
+  const invalidate = useListInvalidation();
+
+  return useMutation(
+    orpc.list.setCount.mutationOptions({
+      onSuccess: async (_data, { slug }) => {
+        toastManager.add({ type: "success", title: m.want_count_success() });
+        await invalidate(slug);
+      },
+      onError: (error) => {
+        toastManager.add({
+          type: "error",
+          title: m.want_count_error(),
+          description: refusalText(error),
+        });
+      },
+    }),
+  );
+}
+
 export function useUpdateEntryPrices() {
   const invalidate = useListInvalidation();
 

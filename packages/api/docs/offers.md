@@ -37,7 +37,9 @@ A leg confirmed by hand (`confirmLeg`) has `verified_at` and `confirmed_at` but 
 
 ## Received objekts
 
-Every place that sets a leg's `verified_at` calls `removeReceived` (`services/list/received.ts`) for those legs in the same transaction: the worker's verifier, `acceptCopy` and `confirmLeg`. It takes leg ids, never the trade, and deletes only hand-added entries older than the leg's `verified_at`, so a list switched on later or an entry added back is not reached. It stays out of `finishSettle`, which an expiry that accepts a copy never calls.
+Every place that sets a leg's `verified_at` calls `removeReceived` (`services/list/received.ts`) for those legs in the same transaction: the worker's verifier, `acceptCopy` and `confirmLeg`. It takes leg ids, never the trade. On each want list with the switch on, each leg lowers the want count (`docs/lists.md`, Want count) by one: it takes the oldest hand-added entry of its collection that is older than the leg's `verified_at`, so a list switched on later or an entry added back is not reached. It locks the lists, in id order, before it reads their rows, or two trades delivering one collection at once would take the same row. It stays out of `finishSettle`, which an expiry that accepts a copy never calls.
+
+The trade page offers the same to a list with the switch off. Remove deletes the collection's hand-added entries. Always remove (`dropReceived` with `always` and `tradeId`) turns the switch on and lowers each count by what that trade delivered. Nothing records that a leg has lowered a count, so two things keep it to once: only the request that turns the switch on lowers anything, and it locks the trade row first (`lockTradeRow`), as every verification does, so a leg verified at that moment is counted here or by `removeReceived`, never by both or neither.
 
 ## Receiving profile
 

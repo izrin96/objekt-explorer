@@ -28,6 +28,7 @@ import {
 } from "../services/list/read";
 import { dropReceived } from "../services/list/received";
 import { touchList } from "../services/list/shared";
+import { findTrade } from "../services/offer/trades";
 import { refuseOverUserLimit } from "../services/redis";
 
 export const listEntriesRouter = {
@@ -104,7 +105,7 @@ export const listEntriesRouter = {
       const trimmed = note?.trim() || null;
       const priced = isQyop === true || price != null || trimmed !== null;
       if (priced) assertTakesPrices(list);
-      const { rows, skipped, unowned, untransferable } = await addEntries(
+      const { rows, skipped, unowned, untransferable, overLimit } = await addEntries(
         list,
         from,
         skipDups,
@@ -122,7 +123,7 @@ export const listEntriesRouter = {
           ? []
           : await buildListEntries(rows, list.isProfileBind, { hideSerial: list.hideSerial });
 
-      return { entries, skipped, unowned, untransferable };
+      return { entries, skipped, unowned, untransferable, overLimit };
     },
   ),
 
@@ -145,18 +146,21 @@ export const listEntriesRouter = {
 
   dropReceived: authed.input(dropReceivedInputSchema).handler(
     async ({
-      input: { slug, collectionSlugs, always },
+      input: { slug, ...received },
       context: {
         session: { user },
       },
     }) => {
-      const list = await findOwnedList(slug, user.id);
+      const [list] = await Promise.all([
+        findOwnedList(slug, user.id),
+        received.tradeId === undefined ? null : findTrade(received.tradeId, user.id),
+      ]);
       if (list.listType !== "want") throw new ORPCError("NOT_FOUND");
 
-      const rows = await dropReceived(list.id, collectionSlugs, always);
-      if (rows.length > 0 || always) await touchList([list.id]);
+      const result = await dropReceived(user.id, list.id, received);
+      if (result.removed > 0 || received.always) await touchList([list.id]);
 
-      return { removed: rows.length };
+      return result;
     },
   ),
 };

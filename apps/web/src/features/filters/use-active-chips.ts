@@ -32,15 +32,24 @@ function without<T>(values: readonly T[], value: T): T[] | undefined {
 
 export function useActiveChips({
   listed = false,
+  grouped = true,
   only,
-}: { listed?: boolean; only?: readonly (keyof FilterSearch)[] } = {}): ActiveChip[] {
+}: {
+  listed?: boolean;
+  grouped?: boolean;
+  only?: readonly (keyof FilterSearch)[];
+} = {}): ActiveChip[] {
   const all = useCanonicalFilters();
   const filters: FilterSearch = only ? Object.fromEntries(only.map((key) => [key, all[key]])) : all;
   const memberColor = useMemberColor();
   const { formatUsd } = useCurrency();
   const { getArtist } = useCosmoArtist();
   return buildChips(
-    listed ? filters : { ...filters, listed: undefined },
+    {
+      ...filters,
+      listed: listed ? filters.listed : undefined,
+      grouped: grouped ? filters.grouped : undefined,
+    },
     memberColor,
     formatUsd,
     (id) => getArtist(id)?.title ?? id,

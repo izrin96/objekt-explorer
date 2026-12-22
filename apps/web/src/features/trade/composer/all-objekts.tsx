@@ -5,6 +5,7 @@ import {
   DotsThreeIcon,
   PlusIcon,
   ScalesIcon,
+  StackPlusIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
 import type { ListObjekt } from "@repo/lib/types/objekt";
@@ -27,8 +28,9 @@ import type { StoredList } from "@/features/list/list-draft";
 import { formatPrice } from "@/features/list/list-price";
 import { listEntriesOptions, listFindOptions } from "@/features/list/queries";
 import { RatioChip } from "@/features/list/ratio-chip";
-import { appliedRatio, type RatioSide, ratioName } from "@/features/list/ratio-text";
+import { groupRatio, type RatioSide, ratioName } from "@/features/list/ratio-text";
 import { useOpenAddToList } from "@/features/list/use-open-add-to-list";
+import { entryTiles, type Tile } from "@/features/list/want-tiles";
 import { CardGridSkeleton } from "@/features/objekt/card-grid";
 import { PriceCaption, RATIO_ON_CARD } from "@/features/objekt/objekt-card";
 import { VirtualCardGrid } from "@/features/objekt/virtual-card-grid";
@@ -38,6 +40,7 @@ import { m } from "@/paraglide/messages";
 
 import { SideAddToList } from "./preview-entries";
 import { TickTile } from "./tick-tile";
+import { tickedName, tileName } from "./ticked-name";
 import { TickedTray } from "./ticked-tray";
 import { useSideDialogs } from "./use-side-dialogs";
 
@@ -77,12 +80,18 @@ function AllObjektsBody({
   });
   const openAddToList = useOpenAddToList();
   const [filters, setFilters] = useState(NO_PICKER_FILTERS);
+  /** the first entry of each ticked tile, so copies a raised count adds are ticked with it */
   const [ticked, setTicked] = useState<ReadonlySet<number>>(() => new Set());
 
   const entries = entriesQuery.data ?? [];
   const filtered = pickerFiltered(filters);
-  const rows = filtered ? filterObjekts(toFilterSearch(filters), entries) : entries;
-  const selected = entries.filter((entry) => ticked.has(entry.entryId));
+  const isWant = stored?.listType === "want";
+  const rows = entryTiles(
+    filtered ? filterObjekts(toFilterSearch(filters), entries) : entries,
+    isWant,
+  );
+  const selectedTiles = entryTiles(entries, isWant).filter(([lead]) => ticked.has(lead.entryId));
+  const selected = selectedTiles.flat();
   const count = selected.length;
   const none = count === 0;
   const listRatio = stored?.ratio ?? null;
@@ -94,18 +103,18 @@ function AllObjektsBody({
       else next.add(entryId);
       return next;
     });
-  const allTicked = rows.length > 0 && rows.every((entry) => ticked.has(entry.entryId));
+  const allTicked = rows.length > 0 && rows.every(([lead]) => ticked.has(lead.entryId));
   const tickRows = () =>
     setTicked((prev) => {
       const next = new Set(prev);
-      for (const entry of rows) {
-        if (allTicked) next.delete(entry.entryId);
-        else next.add(entry.entryId);
+      for (const [lead] of rows) {
+        if (allTicked) next.delete(lead.entryId);
+        else next.add(lead.entryId);
       }
       return next;
     });
 
-  const { price, ratio: setRatio, remove } = bulkActions;
+  const { price, ratio: setRatio, count: setCount, remove } = bulkActions;
   const actions: Action[] = [
     ...(setRatio
       ? [
@@ -113,6 +122,15 @@ function AllObjektsBody({
             label: m.filter_set_ratio(),
             icon: <ScalesIcon />,
             run: (from: HTMLElement | null) => setRatio(selected, from),
+          },
+        ]
+      : []),
+    ...(setCount
+      ? [
+          {
+            label: m.want_count_set(),
+            icon: <StackPlusIcon />,
+            run: (from: HTMLElement | null) => setCount(selected, from),
           },
         ]
       : []),
@@ -128,7 +146,7 @@ function AllObjektsBody({
     {
       label: m.trade_composer_all_add_to_list(),
       icon: <PlusIcon />,
-      run: () => openAddToList(selected),
+      run: () => openAddToList(selectedTiles.map(([lead]) => lead)),
     },
   ];
   const removeLabel = none
@@ -144,6 +162,7 @@ function AllObjektsBody({
         return next;
       }),
     onClear: () => setTicked(new Set()),
+    stacked: isWant,
     action: (
       <Button variant="ghost" size="xs" disabled={rows.length === 0} onClick={tickRows}>
         {filtered
@@ -203,12 +222,12 @@ function AllObjektsBody({
             ) : (
               <VirtualCardGrid
                 sections={[{ title: null, items: rows }]}
-                getKey={(entry) => String(entry.entryId)}
-                renderItem={(entry) => (
+                getKey={([lead]) => String(lead.entryId)}
+                renderItem={(tile) => (
                   <EntryTile
-                    entry={entry}
-                    ticked={ticked.has(entry.entryId)}
-                    onToggle={() => toggle(entry.entryId)}
+                    tile={tile}
+                    ticked={ticked.has(tile[0].entryId)}
+                    onToggle={() => toggle(tile[0].entryId)}
                     side={ratio}
                     listRatio={listRatio}
                     currency={currency}
@@ -293,24 +312,27 @@ function AllObjektsBody({
 }
 
 function EntryTile({
-  entry,
+  tile,
   ticked,
   onToggle,
   side,
   listRatio,
   currency,
 }: {
-  entry: ListObjekt;
+  tile: Tile<ListObjekt>;
   ticked: boolean;
   onToggle: () => void;
   side: RatioSide | null;
   listRatio: number | null;
   currency: string | null;
 }) {
-  const applied = side ? appliedRatio(entry.ratio, listRatio) : null;
+  const [entry] = tile;
+  const applied = side ? groupRatio(tile, listRatio) : null;
   return (
     <TickTile
       objekt={entry}
+      qty={tile.length > 1 ? tile.length : undefined}
+      label={tileName(tickedName(entry), tile)}
       ticked={ticked}
       onToggle={onToggle}
       showLabel

@@ -304,7 +304,7 @@ export function TradeExchange({
                 ))
               )}
               {side.key === "get" ? (
-                <StillWanted legs={side.legs} collections={collections} />
+                <StillWanted tradeId={trade.id} legs={side.legs} collections={collections} />
               ) : null}
               {topupIn === side.key && trade.topup ? (
                 <p className={cn(TONE_INK.warning, "flex items-start gap-1.5 text-sm text-pretty")}>

@@ -33,6 +33,32 @@ describe("buildCopyRows", () => {
     expect(out).toMatchObject({ carried: 3, leftOut: 0 });
   });
 
+  describe("rows to a want list", () => {
+    const copyTo = (target: "want" | "general", count: number) =>
+      buildCopyRows(
+        "rows",
+        [entry("b"), ...Array.from({ length: count }, () => entry("a"))],
+        new Set(),
+        false,
+        false,
+        target,
+      );
+
+    test("carries how many copies are wanted", () => {
+      const out = copyTo("want", 3);
+      expect(out.rows.map((r) => r.collectionSlug)).toEqual(["b", "a", "a", "a"]);
+      expect(out).toMatchObject({ carried: 4, leftOut: 0 });
+    });
+
+    test("leaves out what is past the limit of 20", () => {
+      expect(copyTo("want", 25)).toMatchObject({ carried: 21, leftOut: 5 });
+    });
+
+    test("another list type takes them all", () => {
+      expect(copyTo("general", 25)).toMatchObject({ carried: 26, leftOut: 0 });
+    });
+  });
+
   test("distinct-collections collapses duplicates in first-seen order", () => {
     const entries = [entry("b", "1"), entry("a", "2"), entry("b", "3")];
     const out = buildCopyRows("distinct-collections", entries, new Set(), false);

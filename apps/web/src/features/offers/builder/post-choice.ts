@@ -240,13 +240,16 @@ export function heldPostOf<P extends { postId: number; lead: string }>(
   return slug === undefined ? undefined : posts?.find((post) => post.lead === slug);
 }
 
-export type GiveMark = "warn" | "refuse";
+type MarkLevel = "warn" | "refuse";
+
+/** `past`: a copy beyond how many they want. It warns at every level, so it never blocks Send. */
+export type GiveMark = MarkLevel | { kind: "past"; count: number };
 
 export function markLevel(
   rule: ReturnType<typeof giveRule>,
   gives: ReturnType<typeof offerOnOf>["gives"],
   open: boolean | undefined,
-): GiveMark | null {
+): MarkLevel | null {
   if (rule !== null) return "refuse";
   if (gives === "every" || open === undefined) return null;
   return "warn";
@@ -255,17 +258,36 @@ export function markLevel(
 export function giveMarks(
   picks: readonly Pick<OfferPick, "key" | "objektId" | "collectionSlug">[],
   i: {
-    level: GiveMark | null;
+    level: MarkLevel | null;
     wanted: ReadonlySet<string> | "none" | undefined;
+    /** how many copies they want of each collection they added by hand */
+    counts?: Readonly<Record<string, number | undefined>>;
     asked: { ids: ReadonlySet<string>; slugs: ReadonlySet<string> };
   },
 ): Map<string, GiveMark> {
   const marks = new Map<string, GiveMark>();
   if (i.level === null || i.wanted === undefined) return marks;
+  const given = new Map<string, number>();
+  const give = (slug: string) => {
+    const count = (given.get(slug) ?? 0) + 1;
+    given.set(slug, count);
+    return count;
+  };
+  const isAsked = (pick: (typeof picks)[number]) =>
+    i.asked.slugs.has(pick.collectionSlug) ||
+    (pick.objektId !== null && i.asked.ids.has(pick.objektId));
+  // what they asked for takes up their count first, wherever it stands in the side
+  for (const pick of picks) if (isAsked(pick)) give(pick.collectionSlug);
   for (const pick of picks) {
-    if (pick.objektId === null) continue;
-    if (i.asked.ids.has(pick.objektId) || i.asked.slugs.has(pick.collectionSlug)) continue;
-    if (i.wanted === "none" || !i.wanted.has(pick.objektId)) marks.set(pick.key, i.level);
+    if (pick.objektId === null || isAsked(pick)) continue;
+    if (i.wanted === "none" || !i.wanted.has(pick.objektId)) {
+      marks.set(pick.key, i.level);
+      continue;
+    }
+    const count = i.counts?.[pick.collectionSlug];
+    if (count !== undefined && give(pick.collectionSlug) > count) {
+      marks.set(pick.key, { kind: "past", count });
+    }
   }
   return marks;
 }

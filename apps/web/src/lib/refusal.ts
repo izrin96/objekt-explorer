@@ -73,6 +73,10 @@ export function refusalText(error: unknown) {
       return m.api_errors_list_ratio_list_type();
     case "list_ratio_entry":
       return m.api_errors_list_ratio_entry();
+    case "list_count_list_type":
+      return m.api_errors_list_count_list_type();
+    case "list_count_entry":
+      return m.api_errors_list_count_entry();
     case "list_copy_same":
       return m.api_errors_list_copy_same();
     case "trade_mode_list_type":

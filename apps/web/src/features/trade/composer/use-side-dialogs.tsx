@@ -4,9 +4,11 @@ import { type RefObject, useRef } from "react";
 import type { StoredList } from "@/features/list/list-draft";
 import type { RatioSide } from "@/features/list/ratio-text";
 import { RemoveFromListDialog } from "@/features/list/remove-from-list-dialog";
+import { SetCountDialog } from "@/features/list/set-count-dialog";
 import { SetPriceDialog } from "@/features/list/set-price-dialog";
 import { SetRatioDialog } from "@/features/list/set-ratio-dialog";
 import { useEntryDialogs } from "@/features/list/use-entry-dialogs";
+import type { Tile } from "@/features/list/want-tiles";
 
 import type { EntryActions } from "./preview-entries";
 
@@ -51,24 +53,31 @@ export function useSideDialogs({
   side: RatioSide | null;
   fallback: RefObject<HTMLElement | null>;
 }) {
-  const { openPrice, openRatio, openRemove, price, ratio, remove } = useEntryDialogs();
+  const { openPrice, openRatio, openCount, openRemove, price, ratio, count, remove } =
+    useEntryDialogs();
   const target = useRef<FocusTarget | null>(null);
   const currency = stored?.listType === "sale" ? (stored.currency ?? null) : null;
   const listRatio = stored?.ratio ?? null;
 
-  const openAt = (open: (objekts: ListObjekt[]) => void, entry: ListObjekt, thumb: HTMLElement) => {
+  const isWant = stored?.listType === "want";
+
+  const openAt = (
+    open: (objekts: ListObjekt[]) => void,
+    tile: Tile<ListObjekt>,
+    thumb: HTMLElement,
+  ) => {
     const grid = thumb.closest("[data-entry-grid]");
     const thumbs = grid ? [...grid.querySelectorAll<HTMLElement>(THUMBS)] : [];
     const index = thumbs.indexOf(thumb);
     target.current = {
       kind: "entry",
       grid,
-      id: String(entry.entryId),
+      id: String(tile[0].entryId),
       next: thumbs[index + 1]?.dataset.entryThumb ?? null,
       index,
       removed: false,
     };
-    open([entry]);
+    open(tile);
   };
   const openAll = (
     open: (objekts: ListObjekt[]) => void,
@@ -88,12 +97,16 @@ export function useSideDialogs({
       side === null
         ? null
         : (objekts: ListObjekt[], from: HTMLElement | null) => openAll(openRatio, objekts, from),
+    count: isWant
+      ? (objekts: ListObjekt[], from: HTMLElement | null) => openAll(openCount, objekts, from)
+      : null,
     remove: (objekts: ListObjekt[], from: HTMLElement | null) => openAll(openRemove, objekts, from),
   };
   const actions: EntryActions = {
-    price: currency === null ? null : (entry, thumb) => openAt(openPrice, entry, thumb),
-    ratio: side === null ? null : (entry, thumb) => openAt(openRatio, entry, thumb),
-    remove: (entry, thumb) => openAt(openRemove, entry, thumb),
+    price: currency === null ? null : (tile, thumb) => openAt(openPrice, tile, thumb),
+    ratio: side === null ? null : (tile, thumb) => openAt(openRatio, tile, thumb),
+    count: isWant ? (tile, thumb) => openAt(openCount, tile, thumb) : null,
+    remove: (tile, thumb) => openAt(openRemove, tile, thumb),
   };
   const dialogs = (
     <>
@@ -109,6 +122,7 @@ export function useSideDialogs({
           finalFocus={finalFocus}
         />
       )}
+      {isWant ? <SetCountDialog {...count} slug={slug} finalFocus={finalFocus} /> : null}
       <RemoveFromListDialog
         {...remove}
         slug={slug}

@@ -1,3 +1,4 @@
+import { type ListType, WANT_COUNT_MAX } from "../schemas/list";
 import type { CopyMode } from "../schemas/list-copy";
 import type { ListRuleDef } from "../schemas/list-rule";
 import { keepTransferable } from "./list-transferable";
@@ -44,6 +45,7 @@ export function buildCopyRows(
   owned: ReadonlySet<string> | ReadonlyMap<string, OwnedCopy[]>,
   carryPrices: boolean,
   carryRatios = false,
+  targetType?: ListType,
 ): { rows: CopyRow[]; carried: number; leftOut: number } {
   const rows: CopyRow[] = [];
   let leftOut = 0;
@@ -56,14 +58,17 @@ export function buildCopyRows(
   });
 
   if (mode === "rows") {
+    const max = targetType === "want" ? WANT_COUNT_MAX : Infinity;
+    const counts = new Map<string, number>();
     for (const entry of entries) {
-      if (entry.collectionSlug === null) leftOut++;
-      else
-        rows.push({
-          collectionSlug: entry.collectionSlug,
-          objektId: null,
-          ...priced(entry),
-        });
+      const { collectionSlug } = entry;
+      const count = counts.get(collectionSlug ?? "") ?? 0;
+      if (collectionSlug === null || count >= max) {
+        leftOut++;
+        continue;
+      }
+      counts.set(collectionSlug, count + 1);
+      rows.push({ collectionSlug, objektId: null, ...priced(entry) });
     }
     return { rows, carried: rows.length, leftOut };
   }

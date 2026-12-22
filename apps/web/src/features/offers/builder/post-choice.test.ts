@@ -480,6 +480,67 @@ describe("giveMarks", () => {
     expect([...marks]).toEqual([["7", "refuse"]]);
   });
 
+  describe("more copies than they want", () => {
+    const wanted = new Set(["1", "2", "3", "4"]);
+    const four = ["1", "2", "3", "4"].map((id) => pick(id, "lynn-sco"));
+    const past = (count: number) => ({ kind: "past" as const, count });
+
+    test("the fourth of four is past a count of 3", () => {
+      const marks = giveMarks(four, {
+        level: "warn",
+        wanted,
+        counts: { "lynn-sco": 3 },
+        asked: none,
+      });
+      expect([...marks]).toEqual([["4", past(3)]]);
+    });
+
+    test("a collection wanted once takes one copy", () => {
+      const marks = giveMarks(four.slice(0, 2), {
+        level: "warn",
+        wanted,
+        counts: { "lynn-sco": 1 },
+        asked: none,
+      });
+      expect([...marks]).toEqual([["2", past(1)]]);
+    });
+
+    test("a copy they asked for takes up the count first and is never marked", () => {
+      const marks = giveMarks(four.slice(0, 2), {
+        level: "warn",
+        wanted,
+        counts: { "lynn-sco": 1 },
+        asked: { ids: new Set(["2"]), slugs: new Set() },
+      });
+      expect([...marks]).toEqual([["1", past(1)]]);
+    });
+
+    test("a collection only a rule wants has no count, so no mark", () => {
+      const marks = giveMarks(four, { level: "warn", wanted, counts: {}, asked: none });
+      expect(marks.size).toBe(0);
+    });
+
+    test("a copy off their Want keeps that mark and takes up no count", () => {
+      const marks = giveMarks([pick("9", "lynn-sco"), pick("1", "lynn-sco")], {
+        level: "warn",
+        wanted,
+        counts: { "lynn-sco": 1 },
+        asked: none,
+      });
+      expect([...marks]).toEqual([["9", "warn"]]);
+    });
+
+    test("on a closed post it still only warns", () => {
+      const marks = giveMarks(four.slice(0, 2), {
+        level: "refuse",
+        wanted,
+        counts: { "lynn-sco": 1 },
+        asked: none,
+      });
+      expect([...marks]).toEqual([["2", past(1)]]);
+    });
+  });
+
   test("nothing is marked while the Want is unknown, or from a server that says nothing", () => {
     expect(giveMarks([pick("x")], { level: "warn", wanted: undefined, asked: none }).size).toBe(0);
     expect(markLevel(null, one, undefined)).toBeNull();

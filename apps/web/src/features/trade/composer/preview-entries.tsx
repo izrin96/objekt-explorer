@@ -1,4 +1,4 @@
-import { CurrencyDollarIcon, ScalesIcon, TrashIcon } from "@phosphor-icons/react";
+import { CurrencyDollarIcon, ScalesIcon, StackPlusIcon, TrashIcon } from "@phosphor-icons/react";
 import type { ListObjekt } from "@repo/lib/types/objekt";
 import { type ReactNode, useRef, useState } from "react";
 
@@ -12,15 +12,18 @@ import { type StoredList, toDraft, toEditInput } from "@/features/list/list-draf
 import { RatioChip } from "@/features/list/ratio-chip";
 import { RatioPicker } from "@/features/list/ratio-picker";
 import {
-  appliedRatio,
+  groupRatio,
   type RatioSide,
   ratioLabel,
   ratioName,
   ratioText,
 } from "@/features/list/ratio-text";
+import type { Tile } from "@/features/list/want-tiles";
 import { collectionName } from "@/features/objekt/collection-name";
 import { ObjektCard, RATIO_ON_CARD } from "@/features/objekt/objekt-card";
 import { m } from "@/paraglide/messages";
+
+import { tileName } from "./ticked-name";
 
 export function SideAddToList({
   stored,
@@ -73,31 +76,34 @@ export function ListRatioControl({ stored, side }: { stored: StoredList; side: R
   );
 }
 
-type EntryAction = (entry: ListObjekt, thumb: HTMLElement) => void;
+type EntryAction = (tile: Tile<ListObjekt>, thumb: HTMLElement) => void;
 
 export type EntryActions = {
   price: EntryAction | null;
   ratio: EntryAction | null;
+  count: EntryAction | null;
   remove: EntryAction;
 };
 
 export function EntryThumb({
-  entry,
+  tile,
   side,
   listRatio,
   actions,
 }: {
-  entry: ListObjekt;
+  tile: Tile<ListObjekt>;
   side: RatioSide | null;
   listRatio: number | null;
   actions: EntryActions;
 }) {
   const trigger = useRef<HTMLButtonElement>(null);
-  const applied = side ? appliedRatio(entry.ratio, listRatio) : null;
-  const name = collectionName(entry.slug, entry);
-  const { price, ratio, remove } = actions;
+  const [entry] = tile;
+  const qty = tile.length > 1 ? tile.length : undefined;
+  const applied = side ? groupRatio(tile, listRatio) : null;
+  const name = tileName(collectionName(entry.slug, entry), tile);
+  const { price, ratio, count, remove } = actions;
   const run = (action: EntryAction) => {
-    if (trigger.current) action(entry, trigger.current);
+    if (trigger.current) action(tile, trigger.current);
   };
 
   return (
@@ -123,7 +129,7 @@ export function EntryThumb({
         }
         className="rounded-photocard focus-visible:ring-ring @container relative block w-full cursor-pointer outline-none focus-visible:ring-2"
       >
-        <ObjektCard objekt={entry} image="thumbnail" hideLabel />
+        <ObjektCard objekt={entry} image="thumbnail" hideLabel qty={qty} />
         {applied && side ? (
           <RatioChip
             ratio={applied.ratio}
@@ -146,6 +152,12 @@ export function EntryThumb({
           <MenuItem onClick={() => run(ratio)}>
             <ScalesIcon />
             {m.objekt_menu_set_ratio()}
+          </MenuItem>
+        ) : null}
+        {count ? (
+          <MenuItem onClick={() => run(count)}>
+            <StackPlusIcon />
+            {m.want_count_set()}
           </MenuItem>
         ) : null}
         <MenuSeparator />

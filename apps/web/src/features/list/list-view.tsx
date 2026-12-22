@@ -54,6 +54,7 @@ import { RemoveFromListDialog } from "./remove-from-list-dialog";
 import { RemoveUntransferable } from "./remove-untransferable";
 import { useListRules } from "./rules/queries";
 import { RulesStrip } from "./rules/rules-strip";
+import { SetCountDialog } from "./set-count-dialog";
 import { SetPriceDialog } from "./set-price-dialog";
 import { SetRatioDialog } from "./set-ratio-dialog";
 import { isUntransferableGroup, untransferableOf, withoutUntransferable } from "./untransferable";
@@ -61,6 +62,7 @@ import { useEntryDialogs } from "./use-entry-dialogs";
 import { useListEntryActions } from "./use-list-entry-actions";
 import { useListOwned } from "./use-list-owned";
 import { useListTarget } from "./use-list-target";
+import { oldestFirst, wantTiles } from "./want-tiles";
 
 export function ListView() {
   const list = useListTarget();
@@ -135,10 +137,17 @@ function ListEntries() {
     return near ? kept.filter((o) => near.has(o.slug)) : [];
   }, [kept, matches.near]);
 
-  const grouped = filters.grouped === true;
+  // a want list's copies of a collection are one want, so they are always one tile
+  const isWant = list.listType === "want";
+  const grouped = isWant || filters.grouped === true;
+  const gridFilters = useMemo(
+    () => (isWant ? { ...deferredFilters, grouped: true } : deferredFilters),
+    [isWant, deferredFilters],
+  );
   const extras = useMemo<ExtraFacet[]>(
-    () => [{ key: "grouped", active: grouped, quick: true, Control: CombineDupsToggle }],
-    [grouped],
+    () =>
+      isWant ? [] : [{ key: "grouped", active: grouped, quick: true, Control: CombineDupsToggle }],
+    [isWant, grouped],
   );
 
   const ids = useSelection((s) => s.ids);
@@ -151,6 +160,7 @@ function ListEntries() {
   const canPrice = isOwner && isSale;
   const ratioSide = ratioSideOf(list.listType);
   const canRatio = isOwner && ratioSide !== null;
+  const canCount = isOwner && isWant;
   const listRatio = list.ratio ?? null;
   const currency = list.currency ?? "";
   const { formatConverted } = useCurrency();
@@ -170,9 +180,16 @@ function ListEntries() {
   );
 
   const dialogs = useEntryDialogs();
-  const { openPrice, openRatio, openRemove } = dialogs;
+  const { openPrice, openRatio, openCount, openRemove } = dialogs;
 
-  const selected = useMemo(() => filtered.filter((objekt) => ids.has(objekt.id)), [filtered, ids]);
+  const selectable = useMemo(
+    () => (isWant ? wantTiles(filtered).map(([lead]) => lead) : filtered),
+    [isWant, filtered],
+  );
+  const selected = useMemo(
+    () => selectable.filter((objekt) => ids.has(objekt.id)),
+    [selectable, ids],
+  );
   const targets = useMemo(
     () => ratioTargets(selected, filtered, grouped),
     [grouped, selected, filtered],
@@ -182,16 +199,20 @@ function ListEntries() {
     isOwner,
     canPrice,
     canRatio,
+    canCount,
     comparing: compare !== null,
     openPrice,
     openRatio,
+    openCount,
     openRemove,
     selected,
     targets,
   });
 
   const renderObjekt = useCallback(
-    ({ item, rowIndex, ring }: { item: ListObjekt[]; rowIndex: number; ring?: CardRing }) => {
+    (cell: { item: ListObjekt[]; rowIndex: number; ring?: CardRing }) => {
+      const { rowIndex, ring } = cell;
+      const item = isWant ? oldestFirst(cell.item) : cell.item;
       const objekt = item[0];
       if (!objekt) return null;
       const unpriced = objekt.price === null && !objekt.isQyop;
@@ -232,6 +253,7 @@ function ListEntries() {
       );
     },
     [
+      isWant,
       ids,
       toggle,
       user,
@@ -261,6 +283,12 @@ function ListEntries() {
 
   const showOwned = list.isProfileBind && list.hideSerial !== true;
   const activeObjekt = activeGroup[0] ?? null;
+  // the drawer outlives a Set count, and Remove from the rows it opened with would miss the new ones
+  const activeTile = useMemo(() => {
+    const slug = activeGroup[0]?.slug;
+    const now = isWant ? filtered.filter((objekt) => objekt.slug === slug) : [];
+    return now.length > 0 ? now : activeGroup;
+  }, [isWant, activeGroup, filtered]);
   const openComposer = useOpenComposer();
   const activeNear = activeNearOf(activeObjekt, matches.near, list);
   const ownedCopies = useMemo(
@@ -284,7 +312,7 @@ function ListEntries() {
       <NearMatches
         near={matches.near.side}
         objekts={nearObjekts}
-        filters={deferredFilters}
+        filters={gridFilters}
         rarityMap={rarityMap}
         renderItem={renderObjekt}
       />
@@ -297,6 +325,7 @@ function ListEntries() {
         sorts={sorts}
         longTail={LONG_TAIL.list}
         extras={extras}
+        alwaysGrouped={isWant}
         actions={
           <>
             {matchable ? (
@@ -377,7 +406,7 @@ function ListEntries() {
           </CountBar>
           <ObjektVirtualGrid
             objekts={filtered}
-            filters={deferredFilters}
+            filters={gridFilters}
             rarityMap={rarityMap}
             renderItem={renderObjekt}
           />
@@ -386,8 +415,8 @@ function ListEntries() {
       )}
 
       {user && (
-        <SelectBar objekts={filtered} secondary={ownerActions}>
-          <AddToListAction objekts={filtered} />
+        <SelectBar objekts={selectable} secondary={ownerActions}>
+          <AddToListAction objekts={selectable} />
         </SelectBar>
       )}
 
@@ -397,7 +426,7 @@ function ListEntries() {
         owned={showOwned ? ownedCopies : undefined}
         ownedMenu={user ? (item) => <AddToListMenuItem objekts={[item]} /> : undefined}
         selectable={Boolean(user)}
-        menu={user ? menuItems(activeGroup) : undefined}
+        menu={user ? menuItems(activeTile) : undefined}
         note={
           activeObjekt && activeNear ? (
             <NearNote
@@ -419,6 +448,7 @@ function ListEntries() {
           listRatio={listRatio}
         />
       ) : null}
+      {canCount ? <SetCountDialog {...dialogs.count} slug={list.slug} /> : null}
       {isOwner ? <RemoveFromListDialog {...dialogs.remove} slug={list.slug} /> : null}
     </>
   );

@@ -248,7 +248,8 @@ export function BuilderForm({
         ? "none"
         : markable.length === 0
           ? new Set<string>()
-          : wantedRead.data,
+          : wantedRead.data?.ids,
+    counts: wantedRead.data?.counts,
     asked,
   });
   const headerName =
@@ -256,6 +257,13 @@ export function BuilderForm({
     (!onePost && offerOn.input.wantList !== undefined
       ? wantLists.find((list) => list.slug === offerOn.input.wantList)?.name
       : undefined);
+  const giveWarning = (pick: OfferPick) => {
+    const mark = marks.get(pick.key);
+    if (mark === "warn") return m.offer_flag_not_wanted();
+    return typeof mark === "object"
+      ? m.offer_flag_wants_count({ count: formatCount(mark.count) })
+      : null;
+  };
   const reasonOf = (side: OfferSide, pick: OfferPick) =>
     (side === "get" ? postReason(pick) : null) ??
     (side === "give" && marks.get(pick.key) === "refuse" ? m.offer_flag_not_wanted() : null) ??
@@ -478,11 +486,7 @@ export function BuilderForm({
                     }
                     estimatedOf={estimatedOf}
                     reasonOf={(pick) => reasonOf(side, pick)}
-                    warnOf={(pick) =>
-                      side === "give" && marks.get(pick.key) === "warn"
-                        ? m.offer_flag_not_wanted()
-                        : null
-                    }
+                    warnOf={side === "give" ? giveWarning : undefined}
                     refused={refused}
                     refusedLabel={
                       refusedBy === "not_wanted"

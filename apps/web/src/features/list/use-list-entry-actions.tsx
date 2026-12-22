@@ -1,4 +1,4 @@
-import { CurrencyDollarIcon, ScalesIcon, TrashIcon } from "@phosphor-icons/react";
+import { CurrencyDollarIcon, ScalesIcon, StackPlusIcon, TrashIcon } from "@phosphor-icons/react";
 import type { ListObjekt } from "@repo/lib/types/objekt";
 import { useCallback } from "react";
 
@@ -12,9 +12,11 @@ export function useListEntryActions({
   isOwner,
   canPrice,
   canRatio,
+  canCount,
   comparing,
   openPrice,
   openRatio,
+  openCount,
   openRemove,
   selected,
   targets,
@@ -22,9 +24,11 @@ export function useListEntryActions({
   isOwner: boolean;
   canPrice: boolean;
   canRatio: boolean;
+  canCount: boolean;
   comparing: boolean;
   openPrice: (objekts: ListObjekt[]) => void;
   openRatio: (objekts: ListObjekt[]) => void;
+  openCount: (objekts: ListObjekt[]) => void;
   openRemove: (objekts: ListObjekt[]) => void;
   selected: ListObjekt[];
   targets: ListObjekt[];
@@ -48,6 +52,12 @@ export function useListEntryActions({
               {m.objekt_menu_set_ratio()}
             </MenuItem>
           ) : null}
+          {canCount && !comparing ? (
+            <MenuItem onClick={() => openCount(objekts)}>
+              <StackPlusIcon />
+              {m.want_count_set()}
+            </MenuItem>
+          ) : null}
           {isOwner && !comparing ? (
             <>
               <MenuSeparator />
@@ -60,7 +70,7 @@ export function useListEntryActions({
         </>
       );
     },
-    [isOwner, canPrice, canRatio, comparing, openPrice, openRatio, openRemove],
+    [isOwner, canPrice, canRatio, canCount, comparing, openPrice, openRatio, openCount, openRemove],
   );
 
   const ownerActions: SelectBarAction[] = [
@@ -69,7 +79,8 @@ export function useListEntryActions({
           {
             label: m.filter_remove_from_list(),
             icon: <TrashIcon />,
-            onClick: () => openRemove(selected),
+            // a want tile stands for every copy wanted; one entry would only lower its count
+            onClick: () => openRemove(canCount ? targets : selected),
           },
         ]
       : []),
@@ -88,6 +99,15 @@ export function useListEntryActions({
             label: m.filter_set_ratio(),
             icon: <ScalesIcon />,
             onClick: () => openRatio(targets),
+          },
+        ]
+      : []),
+    ...(canCount
+      ? [
+          {
+            label: m.want_count_set(),
+            icon: <StackPlusIcon />,
+            onClick: () => openCount(targets),
           },
         ]
       : []),

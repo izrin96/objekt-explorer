@@ -25,6 +25,7 @@ import { listRulesOptions } from "@/features/list/rules/queries";
 import { RuleForm, SHEET_PARTS } from "@/features/list/rules/rule-dialog";
 import { TagBadges } from "@/features/list/tag-label";
 import { untransferableOf } from "@/features/list/untransferable";
+import { entryTiles } from "@/features/list/want-tiles";
 import { useShelfLists } from "@/features/user/hooks";
 import { formatCount } from "@/lib/number";
 import { joinSentences } from "@/lib/text";
@@ -552,8 +553,9 @@ function PickedSide({
   const unshownIds = new Set(unshown?.entryIds ?? []);
   const unshownCount = entries.data?.filter((entry) => unshownIds.has(entry.entryId)).length ?? 0;
   const untransferable = role === "want" ? [] : untransferableOf(entries.data ?? []);
-  const shown = entries.data?.slice(0, SHOWN) ?? [];
-  const rest = total - shown.length;
+  const tiles = entryTiles(entries.data ?? [], role === "want");
+  const shown = tiles.slice(0, SHOWN);
+  const rest = tiles.length - shown.length;
   const [editOpen, setEditOpen] = useState(false);
   // Safari doesn't focus a clicked button, so the dialog's default return would land on the page
   const editButton = useRef<HTMLButtonElement>(null);
@@ -704,9 +706,9 @@ function PickedSide({
                 <PlusIcon aria-hidden className="size-5" />
               </button>
             </li>
-            {shown.map((entry) => (
-              <li key={entry.entryId} className="min-w-0">
-                <EntryThumb entry={entry} side={ratio} listRatio={listRatio} actions={actions} />
+            {shown.map((tile) => (
+              <li key={tile[0].entryId} className="min-w-0">
+                <EntryThumb tile={tile} side={ratio} listRatio={listRatio} actions={actions} />
               </li>
             ))}
             {rest > 0 ? (

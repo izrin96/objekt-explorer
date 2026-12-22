@@ -8,21 +8,25 @@ import { m } from "@/paraglide/messages";
 import { itemName } from "./format";
 import type { Leg } from "./next-step";
 import type { Collections } from "./pick";
-import { stillWantedLines } from "./still-wanted-lines";
+import { droppedText, stillWantedLines, stillWantedText } from "./still-wanted-lines";
 
-export function StillWanted({ legs, collections }: { legs: Leg[]; collections: Collections }) {
+export function StillWanted({
+  tradeId,
+  legs,
+  collections,
+}: {
+  tradeId: number;
+  legs: Leg[];
+  collections: Collections;
+}) {
   const queryClient = useQueryClient();
   const lines = stillWantedLines(legs);
   const drop = useMutation(
     orpc.list.dropReceived.mutationOptions({
-      onSuccess: (_data, { slug }) => {
+      onSuccess: (result, { slug }) => {
         const line = lines.find((shown) => shown.list.slug === slug);
-        if (line) {
-          toastManager.add({
-            type: "success",
-            title: m.offer_still_wanted_removed({ list: line.list.name }),
-          });
-        }
+        const title = line ? droppedText(line.list.name, result) : null;
+        if (title !== null) toastManager.add({ type: "success", title });
         return Promise.all([
           queryClient.invalidateQueries({ queryKey: orpc.offer.trade.key() }),
           queryClient.invalidateQueries({ queryKey: orpc.list.key() }),
@@ -45,10 +49,7 @@ export function StillWanted({ legs, collections }: { legs: Leg[]; collections: C
             className="bg-secondary/50 flex flex-col gap-2 rounded-md border p-2.5 text-sm"
           >
             <p className="text-pretty wrap-anywhere">
-              {m.offer_still_wanted({
-                objekt: itemName({ collectionSlug }, collections),
-                list: list.name,
-              })}
+              {stillWantedText(itemName({ collectionSlug }, collections), list)}
             </p>
             <div className="flex flex-wrap gap-2">
               <Button
@@ -66,7 +67,7 @@ export function StillWanted({ legs, collections }: { legs: Leg[]; collections: C
                 size="sm"
                 disabled={drop.isPending}
                 onClick={() =>
-                  drop.mutate({ slug: list.slug, collectionSlugs: onList, always: true })
+                  drop.mutate({ slug: list.slug, collectionSlugs: onList, always: true, tradeId })
                 }
               >
                 {m.offer_still_wanted_always()}

@@ -1,4 +1,4 @@
-import type { AddSource } from "@repo/api/schemas/list";
+import { type AddSource, type ListType, WANT_COUNT_MAX } from "@repo/api/schemas/list";
 import { truncateAddress } from "@repo/lib/address";
 
 import { isObjektOwned } from "@/features/objekt/objekt-utils";
@@ -52,11 +52,18 @@ export function addedToast(
     skipped: number;
     unowned: number;
     untransferable?: number;
+    overLimit?: number;
   },
-  o: { dropped: number; owner: string | null; profileName: (address: string) => string },
+  o: {
+    listType: ListType;
+    dropped: number;
+    owner: string | null;
+    profileName: (address: string) => string;
+  },
 ) {
   const { entries, skipped } = result;
   const untransferable = result.untransferable ?? 0;
+  const overLimit = result.overLimit ?? 0;
   const unowned = result.unowned + o.dropped;
   const reasons = [
     unowned > 0 && o.owner !== null
@@ -69,6 +76,13 @@ export function addedToast(
       ? m.actions_add_to_list_untransferable({ count: formatCount(untransferable) })
       : null,
     skipped > 0 ? m.actions_add_to_list_skipped({ count: formatCount(skipped) }) : null,
+    skipped > 0 && entries.length === 0 && o.listType === "want" ? m.want_count_use_set() : null,
+    overLimit > 0
+      ? m.want_count_over_limit({
+          count: formatCount(overLimit),
+          max: formatCount(WANT_COUNT_MAX),
+        })
+      : null,
   ].filter((reason) => reason !== null);
   return {
     type: entries.length > 0 ? ("success" as const) : ("info" as const),

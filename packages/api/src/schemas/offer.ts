@@ -456,7 +456,15 @@ const tradeLegViewSchema = z.object({
    * on a verified leg the viewer received: their want lists that still hold the collection as a
    * hand-added entry and do not remove what a trade delivers
    */
-  wantedOn: z.object({ slug: z.string(), name: z.string() }).array().optional(),
+  wantedOn: z
+    .object({
+      slug: z.string(),
+      name: z.string(),
+      /** how many copies it wants; a tab from before want counts ignores it */
+      count: z.number().int().optional(),
+    })
+    .array()
+    .optional(),
 });
 
 /** A request to cancel, as the viewer sees it; `lapsed`: still pending when the trade ended another way. */

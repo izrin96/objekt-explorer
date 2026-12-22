@@ -36,6 +36,7 @@ export function TickedTray({
   listClassName,
   action,
   stacked = false,
+  emptyText = m.trade_composer_add_tray_empty(),
 }: {
   ticked: Ticked;
   onUntick: (key: string, objekt: ValidObjekt) => void;
@@ -44,6 +45,7 @@ export function TickedTray({
   listClassName: string;
   action?: ReactNode;
   stacked?: boolean;
+  emptyText?: string;
 }) {
   const heading = useRef<HTMLSpanElement>(null);
   const count = ticked.size;
@@ -74,9 +76,7 @@ export function TickedTray({
         </div>
       </div>
       {count === 0 ? (
-        <p className="text-muted-foreground text-xs text-pretty">
-          {stacked ? m.trade_composer_add_tray_empty_stacked() : m.trade_composer_add_tray_empty()}
-        </p>
+        <p className="text-muted-foreground text-xs text-pretty">{emptyText}</p>
       ) : (
         <TickedList
           groups={groupsOf(ticked, stacked)}

@@ -6,6 +6,7 @@ import {
   editListInputSchema,
   listPreviewsInputSchema,
   needsTradeHandle,
+  setCountInputSchema,
   slugPreviewInputSchema,
 } from "./list";
 
@@ -134,5 +135,35 @@ describe("needsTradeHandle", () => {
   test("a list that can't be on Trade does not, whatever its switch says", () => {
     expect(needsTradeHandle({ ...unboundWant, listType: "have" })).toBe(false);
     expect(needsTradeHandle({ ...unboundWant, listType: "general" })).toBe(false);
+  });
+});
+
+describe("setCountInputSchema", () => {
+  const base = { slug: "abc", collectionSlugs: ["a"], count: 3 };
+  const takes = (over: object) => setCountInputSchema.safeParse({ ...base, ...over }).success;
+  const slugs = (n: number) => Array.from({ length: n }, (_, i) => `c${i}`);
+
+  test("a count is 1 to 20", () => {
+    expect([0, 1, 20, 21, 1.5].map((count) => takes({ count }))).toEqual([
+      false,
+      true,
+      true,
+      false,
+      false,
+    ]);
+  });
+
+  test("takes 1 to 500 collections", () => {
+    expect([0, 1, 500, 501].map((n) => takes({ collectionSlugs: slugs(n) }))).toEqual([
+      false,
+      true,
+      true,
+      false,
+    ]);
+  });
+
+  test("can turn the switch on, never off", () => {
+    expect(takes({ removeOnReceive: true })).toBe(true);
+    expect(takes({ removeOnReceive: false })).toBe(false);
   });
 });

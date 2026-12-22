@@ -437,6 +437,10 @@ export function toReputation(counts: RatingCounts) {
 
 type WantListRef = { userId: string; listType: ListType; discoverable: boolean };
 
+/** A want list a give can be matched against: the partner's, on Trade. */
+const isPartnerWants = (partnerId: string, list: WantListRef | null) =>
+  list !== null && list.userId === partnerId && list.listType === "want" && list.discoverable;
+
 /** The collections the give picker keeps, null for all. */
 export function giveNarrowing(
   partnerId: string,
@@ -444,14 +448,31 @@ export function giveNarrowing(
   wantList: { list: WantListRef | null; slugs: string[] } | null,
 ): string[] | null {
   if (wantList === null) return partnerWants;
-  const { list } = wantList;
-  const named =
-    list && list.userId === partnerId && list.listType === "want" && list.discoverable
-      ? [...new Set(wantList.slugs)]
-      : [];
+  const named = isPartnerWants(partnerId, wantList.list) ? [...new Set(wantList.slugs)] : [];
   if (partnerWants === null) return named;
   const kept = new Set(partnerWants);
   return named.filter((slug) => kept.has(slug));
+}
+
+/**
+ * How many copies of each of `slugs` the named want list asks for: its hand-added entries of the
+ * collection. A rule says no number, so what only a rule wants is left out.
+ */
+export function wantCountsOf(
+  partnerId: string,
+  wantList: {
+    list: WantListRef | null;
+    entries: readonly { slug: string; ruleId: number | null }[];
+  } | null,
+  slugs: Iterable<string>,
+): Record<string, number> | undefined {
+  if (wantList === null || !isPartnerWants(partnerId, wantList.list)) return undefined;
+  const asked = new Set(slugs);
+  const counts: Record<string, number> = {};
+  for (const { slug, ruleId } of wantList.entries) {
+    if (ruleId === null && asked.has(slug)) counts[slug] = (counts[slug] ?? 0) + 1;
+  }
+  return counts;
 }
 
 export type ListEntryRef = {

@@ -96,7 +96,9 @@ function AddObjektsBody({
     if (!request) return;
     add.mutate(request, {
       onSuccess: (result) => {
-        toastManager.add(addedToast(result, { dropped: 0, owner, profileName }));
+        toastManager.add(
+          addedToast(result, { listType: list.listType, dropped: 0, owner, profileName }),
+        );
         onDone();
       },
     });
@@ -110,6 +112,7 @@ function AddObjektsBody({
     onUntick: toggle,
     onClear: () => setTicked(new Map()),
     stacked: source === "owned",
+    emptyText: source === "owned" ? m.trade_composer_add_tray_empty_stacked() : undefined,
   };
   const priceFields = sale ? (
     <PriceFields

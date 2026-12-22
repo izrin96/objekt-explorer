@@ -7,15 +7,22 @@ import { errorResponses } from "../schemas/common/documented";
 import {
   generateDiscordFormatInputSchema,
   listExportInputSchema,
+  setCountInputSchema,
   setRatioInputSchema,
   updateEntryPricesInputSchema,
 } from "../schemas/list";
 import { takesRatio } from "../schemas/trade-ratio";
-import { assertTakesPrices, setEntryPrices, setEntryRatio } from "../services/list/entries";
+import {
+  assertTakesPrices,
+  setEntryCount,
+  setEntryPrices,
+  setEntryRatio,
+} from "../services/list/entries";
 import { fetchPartialOwnedListCollections } from "../services/list/entry-view";
 import { exportListCsv } from "../services/list/export";
 import { findHeldList } from "../services/list/read";
 import { ownRuleLines } from "../services/list/rules";
+import { refuseOverUserLimit } from "../services/redis";
 
 export const listUtils = {
   updateEntryPrices: authed.input(updateEntryPricesInputSchema).handler(
@@ -48,6 +55,22 @@ export const listUtils = {
         refuse("BAD_REQUEST", "list_ratio_list_type", "Only have and want lists take a ratio");
       }
       await setEntryRatio(list.id, entryIds, ratio);
+    },
+  ),
+
+  setCount: authed.input(setCountInputSchema).handler(
+    async ({
+      input: { slug, ...change },
+      context: {
+        session: { user },
+      },
+    }) => {
+      await refuseOverUserLimit("list-add", user.id, 60, 60);
+      const list = await findHeldList(slug, user.id);
+      if (list.listType !== "want") {
+        refuse("BAD_REQUEST", "list_count_list_type", "Only want lists take a count");
+      }
+      await setEntryCount(list.id, change);
     },
   ),
 

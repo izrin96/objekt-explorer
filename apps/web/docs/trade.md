@@ -15,6 +15,7 @@ New post and Edit post are `/trade/new` (`features/trade/composer/`), opened onl
 - Sides save at once through the list page's own mutations; only Post calls `trade.savePost`.
 - A dialog whose opener can vanish (a remove remounts thumbnails, "+N" or Select can leave the page) sets `finalFocus` as a function that looks its target up by entry id as the dialog closes, falling back to the side's Add objekts tile (`data-add-tile`).
 - The All objekts sheet's ticks are local state of entry ids, never the shared selection store.
+- A Wants tile stands for every entry of its collection (`entryTiles`, `features/list/want-tiles.ts`), so an action on it takes the whole tile, never `tile[0]` alone: removing one entry only lowers the want count. Ticks and focus go by the tile's first entry, the oldest, which Set count keeps.
 
 ## Person and post pages
 

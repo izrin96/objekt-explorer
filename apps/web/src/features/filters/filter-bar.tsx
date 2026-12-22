@@ -196,6 +196,8 @@ type FilterBarProps = {
   showSearch?: boolean;
   showSort?: boolean;
   showColumns?: boolean;
+  /** the page always combines duplicates, so a link that asks for it leaves nothing to undo */
+  alwaysGrouped?: boolean;
 };
 
 export function FilterBar({
@@ -212,14 +214,19 @@ export function FilterBar({
   showSearch = true,
   showSort = true,
   showColumns = true,
+  alwaysGrouped = false,
 }: FilterBarProps) {
   const filters = useCanonicalFilters();
   const setFilters = useSetFilters();
   const sharedReset = useResetFilters();
   const reset = onReset ?? sharedReset;
-  const chips = useActiveChips({ listed: extras.some((item) => item.key === "listed") });
+  const chips = useActiveChips({
+    listed: extras.some((item) => item.key === "listed"),
+    grouped: !alwaysGrouped,
+  });
   const longTailActive = longTailCount(filters, longTail);
-  const nothingToReset = resetDisabled ?? !canReset(filters);
+  const nothingToReset =
+    resetDisabled ?? !canReset(alwaysGrouped ? { ...filters, grouped: undefined } : filters);
 
   const values = facetValues(filters);
   const setFacet = useSetFacet();

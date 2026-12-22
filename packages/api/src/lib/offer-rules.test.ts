@@ -24,6 +24,7 @@ import {
   effectiveStatus,
   firstItemRefusal,
   giveNarrowing,
+  wantCountsOf,
   inAnyCopyScope,
   itemFlags,
   type ListEntryRef,
@@ -704,6 +705,31 @@ describe("giveNarrowing", () => {
     ]) {
       expect(giveNarrowing("rin", null, { list: other, slugs: ["a"] })).toEqual([]);
     }
+  });
+});
+
+describe("wantCountsOf", () => {
+  const list = { userId: "rin", listType: "want" as const, discoverable: true };
+  const byHand = (slug: string) => ({ slug, ruleId: null });
+  const byRule = (slug: string) => ({ slug, ruleId: 7 });
+
+  test("counts the entries added by hand, not a rule's", () => {
+    const entries = [byHand("a"), byRule("a"), byHand("b"), byHand("a"), byRule("c")];
+    expect(wantCountsOf("rin", { list, entries }, ["a", "b", "c"])).toEqual({ a: 2, b: 1 });
+  });
+
+  test("counts only the collections asked about", () => {
+    expect(wantCountsOf("rin", { list, entries: [byHand("a"), byHand("b")] }, ["b"])).toEqual({
+      b: 1,
+    });
+  });
+
+  test("anyone else's list, a private one or none has no counts", () => {
+    const entries = [byHand("a")];
+    for (const other of [{ ...list, userId: "yuki" }, { ...list, discoverable: false }, null]) {
+      expect(wantCountsOf("rin", { list: other, entries }, ["a"])).toBeUndefined();
+    }
+    expect(wantCountsOf("rin", null, ["a"])).toBeUndefined();
   });
 });
 

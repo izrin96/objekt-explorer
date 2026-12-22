@@ -1,7 +1,7 @@
-import { db } from "@repo/db";
+import { db, type Tx } from "@repo/db";
 import { indexer } from "@repo/db/indexer";
 import { collections, objekts } from "@repo/db/indexer/schema";
-import { listEntries } from "@repo/db/schema";
+import { listEntries, lists } from "@repo/db/schema";
 import type { List, ListEntry } from "@repo/db/schema";
 import { chunkMap } from "@repo/lib";
 import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
@@ -11,14 +11,17 @@ import { TOKEN_CHUNK_SIZE } from "../../constants";
 import { collectionAddCounts, tokenAddCounts } from "../../lib/list-add-counts";
 import { keepTransferable } from "../../lib/list-transferable";
 import { refuse } from "../../lib/refuse";
+import { countChange, fitWants } from "../../lib/want-count";
 import {
   type AddSource,
+  type setCountInputSchema,
   type setRatioInputSchema,
   type updateEntryPricesInputSchema,
 } from "../../schemas/list";
+import { lockList } from "./lock";
 import { touchList } from "./shared";
 
-type AddableList = Pick<List, "id" | "isProfileBind" | "profileAddress">;
+type AddableList = Pick<List, "id" | "listType" | "isProfileBind" | "profileAddress">;
 
 type EntryPricing = { price: number | null; isQyop: boolean; note: string | null };
 
@@ -49,7 +52,14 @@ export async function addEntries(
   from: AddSource,
   skipDups: boolean,
   pricing?: EntryPricing,
-): Promise<{ rows: ListEntry[]; skipped: number; unowned: number; untransferable: number }> {
+): Promise<{
+  rows: ListEntry[];
+  skipped: number;
+  unowned: number;
+  untransferable: number;
+  /** copies past a want list's limit for one collection */
+  overLimit: number;
+}> {
   const owner = list.isProfileBind ? list.profileAddress?.toLowerCase() : undefined;
 
   if (owner) {
@@ -64,7 +74,7 @@ export async function addEntries(
         pricing,
       );
       const added = new Set(rows.map((row) => row.collectionSlug));
-      return { rows, ...collectionAddCounts({ slugs, copies, addedSlugs: added }) };
+      return { rows, ...collectionAddCounts({ slugs, copies, addedSlugs: added }), overLimit: 0 };
     }
 
     const tokenIds =
@@ -90,6 +100,7 @@ export async function addEntries(
     return {
       rows,
       ...tokenAddCounts({ requested, tokenIds, held: owned, inserted: rows.length }),
+      overLimit: 0,
     };
   }
 
@@ -103,6 +114,11 @@ export async function addEntries(
 
   const known = await knownSlugs(from.slugs);
   let slugs = from.slugs.filter((slug) => known.has(slug));
+  if (list.listType === "want") {
+    const { rows, skipped, overLimit } = await addWants(list.id, slugs, skipDups);
+    const unknown = from.slugs.length - slugs.length;
+    return { rows, skipped: unknown + skipped, unowned: 0, untransferable: 0, overLimit };
+  }
   if (skipDups) {
     const existing = await db
       .selectDistinct({ slug: listEntries.collectionSlug })
@@ -127,7 +143,55 @@ export async function addEntries(
           ),
         );
   if (rows.length > 0) await touchList([list.id]);
-  return { rows, skipped: from.slugs.length - rows.length, unowned: 0, untransferable: 0 };
+  return {
+    rows,
+    skipped: from.slugs.length - rows.length,
+    unowned: 0,
+    untransferable: 0,
+    overLimit: 0,
+  };
+}
+
+/** A want list's hand-added rows of these collections, oldest first. */
+const handAdded = (tx: Tx, listId: number, slugs: string[]) =>
+  tx
+    .select({
+      id: listEntries.id,
+      slug: sql<string>`${listEntries.collectionSlug}`,
+      ratio: listEntries.ratio,
+      createdAt: listEntries.createdAt,
+    })
+    .from(listEntries)
+    .where(
+      and(
+        eq(listEntries.listId, listId),
+        isNull(listEntries.ruleId),
+        sql`${listEntries.collectionSlug} = ANY(${sql.param(slugs)}::text[])`,
+      ),
+    )
+    .orderBy(listEntries.createdAt, listEntries.id);
+
+const insertWants = (
+  tx: Tx,
+  listId: number,
+  wants: { slug: string; ratio: number | null; createdAt?: string }[],
+) =>
+  chunkMap(wants, TOKEN_CHUNK_SIZE, (batch) =>
+    tx
+      .insert(listEntries)
+      // oxlint-disable-next-line oxc/no-map-spread
+      .values(batch.map(({ slug, ...want }) => ({ listId, collectionSlug: slug, ...want })))
+      .returning(),
+  );
+
+async function addWants(listId: number, slugs: string[], skipDups: boolean) {
+  const added = await db.transaction(async (tx) => {
+    await lockList(tx, listId);
+    const { add, ...counts } = fitWants(slugs, await handAdded(tx, listId, slugs), skipDups);
+    return { rows: await insertWants(tx, listId, add), ...counts };
+  });
+  if (added.rows.length > 0) await touchList([listId]);
+  return added;
 }
 
 async function knownSlugs(slugs: string[]) {
@@ -231,6 +295,41 @@ export async function setEntryRatio(
       );
     }
     await tx.update(listEntries).set({ ratio }).where(ownEntries);
+  });
+  await touchList([listId]);
+}
+
+/**
+ * Sets how many copies of each collection a want list wants, and turns its switch on when asked.
+ * Refuses, writing nothing, unless every collection is there by hand: a rule's row has no count.
+ */
+export async function setEntryCount(
+  listId: number,
+  { collectionSlugs, count, removeOnReceive }: Omit<z.infer<typeof setCountInputSchema>, "slug">,
+) {
+  await db.transaction(async (tx) => {
+    await lockList(tx, listId);
+    const { missing, removeIds, add } = countChange(
+      await handAdded(tx, listId, collectionSlugs),
+      collectionSlugs,
+      count,
+    );
+    if (missing.length > 0) {
+      refuse(
+        "BAD_REQUEST",
+        "list_count_entry",
+        "Every collection must be on the list as its own objekt, not only through a rule",
+      );
+    }
+    if (removeIds.length > 0) {
+      await tx
+        .delete(listEntries)
+        .where(sql`${listEntries.id} = ANY(${sql.param(removeIds)}::int[])`);
+    }
+    await insertWants(tx, listId, add);
+    if (removeOnReceive) {
+      await tx.update(lists).set({ removeOnReceive }).where(eq(lists.id, listId));
+    }
   });
   await touchList([listId]);
 }

@@ -5,7 +5,7 @@ import { listEntries, lists } from "@repo/db/schema";
 import { and, asc, eq, inArray, or } from "drizzle-orm";
 
 import { orderByCollection, pageByCollection } from "../../../lib/offer-paging";
-import { giveNarrowing, itemFlags } from "../../../lib/offer-rules";
+import { giveNarrowing, itemFlags, wantCountsOf } from "../../../lib/offer-rules";
 import { byCollectionNo, cursorFor, memberRanks, rankOf } from "../../../lib/picker-sort";
 import { unique } from "../../../lib/unique";
 import {
@@ -203,17 +203,13 @@ export async function mineCandidates(
   ).map((row) => row.suggestion);
 
   const ids = unique([...page.map((o) => o.id), ...suggestedList.map((s) => s.objekt.id)]);
+  const slugsHere = [...page, ...suggestedList.map((s) => s.objekt)].map((o) => o.slug);
   const [reserved, holders, anchored, tags, collections] = await Promise.all([
     reservedIds(ids),
     openOfferHolders(ids, me),
     anchoredSerialIds(ids),
-    matchOnly
-      ? pickerTagsFor(me, addressed.partnerId, "give", [
-          ...page.map((o) => o.slug),
-          ...suggestedList.map((s) => s.objekt.slug),
-        ])
-      : undefined,
-    collectionsOf([...page, ...suggestedList.map((s) => s.objekt)].map((o) => o.slug)),
+    matchOnly ? pickerTagsFor(me, addressed.partnerId, "give", slugsHere) : undefined,
+    collectionsOf(slugsHere),
   ]);
   const flags = (objekt: IndexedObjekt) =>
     itemFlags(objekt, reserved, holders, addressed.conversationId);
@@ -228,6 +224,7 @@ export async function mineCandidates(
     ),
     nextCursor,
     tags,
+    wantCounts: wantCountsOf(addressed.partnerId, named, slugsHere),
     collections,
   });
 }

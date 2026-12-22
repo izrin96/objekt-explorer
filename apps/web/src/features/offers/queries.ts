@@ -122,7 +122,10 @@ export const giveWantedOptions = (
     enabled: on !== null && objektIds.length > 0,
     staleTime: 30_000,
     retry: retryUnlessRefused,
-    select: (page) => new Set(page.items.flatMap((item) => item.objektId ?? [])),
+    select: (page) => ({
+      ids: new Set(page.items.flatMap((item) => item.objektId ?? [])),
+      counts: page.wantCounts,
+    }),
   });
 
 export const mineOptions = () =>

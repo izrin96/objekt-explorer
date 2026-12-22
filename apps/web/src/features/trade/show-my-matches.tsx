@@ -96,8 +96,11 @@ export function NearMatches<T extends GridObjekt>({
   near: SideNear;
   objekts: readonly T[];
 } & Omit<ComponentProps<typeof ObjektStaticGrid<T>>, "objekts" | "ring">) {
-  const shown = objekts.slice(0, NEAR_SHOWN);
-  const rest = objekts.length - shown.length;
+  const tiles = grid.filters.grouped
+    ? [...Map.groupBy(objekts, (objekt) => objekt.collectionId).values()]
+    : objekts.map((objekt) => [objekt]);
+  const shown = tiles.slice(0, NEAR_SHOWN).flat();
+  const rest = tiles.length - NEAR_SHOWN;
   const titleId = useId();
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-2">

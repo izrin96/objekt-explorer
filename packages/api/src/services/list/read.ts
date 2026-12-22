@@ -10,12 +10,14 @@ import { type AnyColumn, and, eq, inArray, isNotNull, isNull, sql } from "drizzl
 import { OBJEKT_PREVIEW_SIZE } from "../../constants";
 import { isMessageable, toMessagePref } from "../../lib/chat-rules";
 import { refuse } from "../../lib/refuse";
+import { firstCollections } from "../../lib/want-count";
 import { normalizeUserText } from "../../schemas/common/user-text";
 import {
   needsTradeHandle,
   type ListPreview,
   type OwnList,
   type PublicList,
+  WANT_COUNT_MAX,
 } from "../../schemas/list";
 import { tradeHandle } from "../../schemas/trade-person";
 import { messageBarred } from "../moderation/safety";
@@ -244,11 +246,16 @@ export async function fetchListPreviews(
     ? { slug: { in: source }, postOnly: false }
     : heldProfileLists(source.profileAddress);
 
-  const readLists = (bound: boolean) => {
+  const readLists = (kind: "bound" | "want" | "other") => {
+    const bound = kind === "bound";
     const shown = bound ? isNotNull(listEntries.objektId) : isNotNull(listEntries.collectionSlug);
     return db.query.lists.findMany({
       columns: { slug: true },
-      where: { ...scope, isProfileBind: bound },
+      where: {
+        ...scope,
+        isProfileBind: bound,
+        ...(!bound && { listType: kind === "want" ? "want" : { ne: "want" } }),
+      },
       extras: {
         count: (list) =>
           db.$count(
@@ -263,13 +270,24 @@ export async function fetchListPreviews(
             ? { objektId: { isNotNull: true }, ruleId: { isNull: true } }
             : { collectionSlug: { isNotNull: true }, ruleId: { isNull: true } },
           orderBy: { id: "desc" },
-          limit: OBJEKT_PREVIEW_SIZE,
+          limit: kind === "want" ? OBJEKT_PREVIEW_SIZE * WANT_COUNT_MAX : OBJEKT_PREVIEW_SIZE,
         },
       },
     });
   };
 
-  const found = (await Promise.all([readLists(true), readLists(false)])).flat();
+  const [bound, wants, others] = await Promise.all([
+    readLists("bound"),
+    readLists("want"),
+    readLists("other"),
+  ]);
+  const found = [
+    ...bound,
+    ...wants.map((list) =>
+      Object.assign(list, { entries: firstCollections(list.entries, OBJEKT_PREVIEW_SIZE) }),
+    ),
+    ...others,
+  ];
   const entries = found.flatMap((list) => list.entries);
   const collectionSlugs = entries.map((e) => e.collectionSlug).filter((s) => s !== null);
   const objektIds = entries.map((e) => e.objektId).filter((s) => s !== null);

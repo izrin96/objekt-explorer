@@ -29,6 +29,7 @@ import {
 import { assertProfileOwned } from "../profile";
 import { type PreparedList, writeList } from "./create";
 import { ownedCopiesOf } from "./entries";
+import { lockList } from "./lock";
 import { copyRulesIntoTx, copyRulesTx } from "./rules";
 
 type CopyTarget = Pick<
@@ -95,6 +96,7 @@ export async function planCopy(source: List, target: CopyTarget, userId: string)
     owned,
     carriesPrices(source.listType, target.listType),
     carriesRatios(source.listType, target.listType),
+    target.listType,
   );
   return { ...plan, unit: copyUnit(mode) };
 }
@@ -170,12 +172,7 @@ export async function planCopyInto(target: List, source: List, userId: string) {
  */
 export async function writeCopyInto(target: List, source: List, rows: CopyRow[]) {
   await db.transaction(async (tx) => {
-    const [locked] = await tx
-      .select({ id: lists.id })
-      .from(lists)
-      .where(eq(lists.id, target.id))
-      .for("no key update");
-    if (!locked) throw new ORPCError("NOT_FOUND");
+    if (!(await lockList(tx, target.id))) throw new ORPCError("NOT_FOUND");
     const held = await tx
       .select({ collectionSlug: listEntries.collectionSlug, objektId: listEntries.objektId })
       .from(listEntries)

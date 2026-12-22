@@ -120,7 +120,8 @@ describe("addHint", () => {
 describe("addedToast", () => {
   const entry = (collectionId: string) => ({ collectionId });
   const profileName = (address: string) => `name:${address}`;
-  const base = { dropped: 0, owner: ADDRESS, profileName };
+  const base = { listType: "general" as const, dropped: 0, owner: ADDRESS, profileName };
+  const wants = { ...base, listType: "want" as const, owner: null };
   const none = { entries: [], skipped: 0, unowned: 0 };
   const unownedText = (count: string) =>
     m.actions_add_to_list_unowned({ count, profile: profileName(ADDRESS) });
@@ -189,6 +190,23 @@ describe("addedToast", () => {
   test("untransferable at 0 or absent gives no reason", () => {
     expect(addedToast({ ...none, untransferable: 0 }, base).description).toBeUndefined();
     expect(addedToast(none, base).description).toBeUndefined();
+  });
+
+  test("a want list that already holds everything points to Set count", () => {
+    const toast = addedToast({ ...none, skipped: 1 }, wants);
+    check(toast.title).toBe(m.actions_add_to_list_nothing());
+    check(toast.description).toBe(`${skippedText("1")} · ${m.want_count_use_set()}`);
+  });
+
+  test("an add to a want list that adds some and skips some does not", () => {
+    const toast = addedToast({ ...none, entries: [entry("a")], skipped: 1 }, wants);
+    check(toast.description).toBe(skippedText("1"));
+  });
+
+  test("copies over the limit are counted, with the limit", () => {
+    const toast = addedToast({ ...none, overLimit: 1 }, wants);
+    check(toast.title).toBe(m.actions_add_to_list_nothing());
+    check(toast.description).toBe(m.want_count_over_limit({ count: "1", max: "20" }));
   });
 
   test("neither reason leaves the description undefined", () => {
