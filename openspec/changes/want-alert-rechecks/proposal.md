@@ -12,7 +12,6 @@ The alert job tests every waiting match again on every run, whether or not anyth
 - Only a match that was already waiting can alert later. Adding a want, turning alerts on, putting a list on Trade or unblocking someone no longer alerts for a listing that was there before.
 - A run makes at most 1,000 Can swap tests. The rest go first in the next run, so an alert can take longer than 10 minutes on a very busy run, and none is dropped.
 - The read of new entries stops scanning all new entries once per list side (24.8 s on average in that hour).
-- One changelog line says alerts now wait the full 24 hours.
 
 More matches alert than today, grouped as `quieter-list-alerts` says. That change ships and is archived first, and this change's Want-list alerts text is written on top of it.
 
@@ -28,7 +27,7 @@ None.
 
 ## Routes
 
-The worker job `want-alerts`. On the web, only the changelog dialog. No `/rpc` or `/api/v1` route changes, and alert links stay as they are.
+The worker job `want-alerts`. No page changes, no `/rpc` or `/api/v1` route changes its input or output, and alert links stay as they are. `trade.bump` now also marks the person as changed.
 
 ## Non-goals
 
@@ -42,6 +41,6 @@ The worker job `want-alerts`. On the web, only the changelog dialog. No `/rpc` o
 
 - `packages/db`: a new table `want_alert_waiting`, with a migration that runs before the worker deploy. No existing table changes.
 - `apps/worker`: `job/want-alerts/`, `lib/want-alert-state.ts`, `lib/want-alert-match.ts`, a new pure module for changes, their tests, and `AGENTS.md`.
-- `apps/web`: one entry in `components/layout/changelog-entries.ts`.
+- `packages/api`: `bumpPerson` bumps the person's Trade version, so the web needs a deploy too. `services/moderation/safety.ts` exports when a trade block or ban ended.
 - Reads two more indexer tables, `transfer` and `transferability_update`. It writes nothing there.
 - Shares no files with `want-count`, so either can ship first.

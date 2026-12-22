@@ -1,0 +1,280 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "4d24ad80-d2e7-4b13-9647-a8159a3930b4",
+  "prevIds": [
+    "d675eb44-fdc4-4d91-8b18-d2d21f08f5d5"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "want_alert_waiting"
+      ],
+      "writes": [
+        "s|tbl|public.want_alert_waiting",
+        "n|tbl|public.want_alert_waiting",
+        "e|tbl|public.want_alert_waiting",
+        "n|rel|public.want_alert_waiting",
+        "n|type|public.want_alert_waiting",
+        "n|rel|public.want_alert_waiting_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "want_alert_waiting",
+        "want_alert_waiting_recipient_idx"
+      ],
+      "writes": [
+        "s|idx|public.want_alert_waiting_recipient_idx",
+        "n|idx|public.want_alert_waiting_recipient_idx",
+        "e|idx|public.want_alert_waiting_recipient_idx",
+        "n|rel|public.want_alert_waiting_recipient_idx"
+      ],
+      "reads": [
+        "n|tbl|public.want_alert_waiting",
+        "n|sch|public",
+        "n|col|public.want_alert_waiting.recipient_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "want_alert_waiting",
+        "want_alert_waiting_partner_idx"
+      ],
+      "writes": [
+        "s|idx|public.want_alert_waiting_partner_idx",
+        "n|idx|public.want_alert_waiting_partner_idx",
+        "e|idx|public.want_alert_waiting_partner_idx",
+        "n|rel|public.want_alert_waiting_partner_idx"
+      ],
+      "reads": [
+        "n|tbl|public.want_alert_waiting",
+        "n|sch|public",
+        "n|col|public.want_alert_waiting.partner_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "want_alert_waiting",
+        "want_alert_waiting_since_idx"
+      ],
+      "writes": [
+        "s|idx|public.want_alert_waiting_since_idx",
+        "n|idx|public.want_alert_waiting_since_idx",
+        "e|idx|public.want_alert_waiting_since_idx",
+        "n|rel|public.want_alert_waiting_since_idx"
+      ],
+      "reads": [
+        "n|tbl|public.want_alert_waiting",
+        "n|sch|public",
+        "n|col|public.want_alert_waiting.since"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "want_alert_waiting",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "want_alert_waiting",
+        "name": "entry_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "want_alert_waiting",
+        "name": "list_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "want_alert_waiting",
+        "name": "recipient_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "want_alert_waiting",
+        "name": "partner_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "want_alert_waiting",
+        "name": "since",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "want_alert_waiting",
+        "name": "for_alert",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "want_alert_waiting",
+        "name": "want_alert_waiting_recipient_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "recipient_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "want_alert_waiting",
+        "name": "want_alert_waiting_partner_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "partner_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "want_alert_waiting",
+        "name": "want_alert_waiting_since_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "since",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "want_alert_waiting",
+        "name": "want_alert_waiting_pkey",
+        "columns": [
+          "entry_id",
+          "list_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

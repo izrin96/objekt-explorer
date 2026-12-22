@@ -17,6 +17,7 @@ import { tradeHandle } from "../../../schemas/trade-person";
 import { postKindOf } from "../../../schemas/trade-post";
 import { lockTradeLists } from "../../list/shared";
 import { notTradeSanctioned } from "../../moderation/safety";
+import { bumpTradeVersions } from "../../moderation/safety-cache";
 import { matchableList, matchableListSql } from "../lists";
 import { fetchAddresses } from "../matches/holdings";
 import { feedListColumns, fetchPostRows, postOfFeedRow } from "./entries";
@@ -134,7 +135,10 @@ export async function bumpPerson(userId: string) {
 
   const now = new Date();
   const bumped = latest(...result.rows.map((row) => row.bumped_at));
-  if (bumped !== null) return { bumpedAt: iso(bumped)!, nextBumpAt: nextBumpAt(bumped, now) };
+  if (bumped !== null) {
+    await bumpTradeVersions([userId]);
+    return { bumpedAt: iso(bumped)!, nextBumpAt: nextBumpAt(bumped, now) };
+  }
 
   const next = nextBumpAt(await lastBumpOf(userId), now);
   if (next === null) throw new ORPCError("NOT_FOUND");

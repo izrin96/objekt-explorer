@@ -21,6 +21,11 @@ A match left out only because the offering side cannot trade it yet, or only bec
 - **WHEN** rin.trades puts on Trade a have list whose SeoYeon 204Z was added five days ago, it is left out for the user's want list "Binary hunt" because it waits on the Can swap test, and the test passes 10 hours later
 - **THEN** the user has an alert for "Binary hunt" naming SeoYeon 204Z
 
+#### Scenario: A want added before the list goes on Trade
+
+- **WHEN** rin.trades, who holds SeoYeon 204Z, adds it to a sale list that is off Trade at 12:00, the user adds SeoYeon 204Z to "Binary hunt", open to buying, at 12:05, and rin.trades puts the list on Trade at 12:08
+- **THEN** within 10 minutes of 12:08 the user has an alert for "Binary hunt" naming SeoYeon 204Z, labelled For sale
+
 ### Requirement: A change tests a waiting match again
 
 A waiting match SHALL be tested again within 10 minutes of a change to either person that can let it pass: a change to their lists, posts, hides, blocks, trade block or Cosmo links; an alert turned on; or an objekt whose collection is on one of their have or sale lists reaching a linked address, or becoming transferable. For an objekt, the 10 minutes SHALL run from when the transfer or the change is indexed. A trade block that reaches its end date SHALL count as a change.
@@ -39,6 +44,11 @@ A waiting match SHALL be tested again within 10 minutes of a change to either pe
 
 - **WHEN** a match between the user and rin.trades waits on the Can swap test, rin.trades is given a trade block that ends 6 hours later, and meanwhile rin.trades's want list gains a collection the user holds on "spares"
 - **THEN** no alert is created while the trade block is active, and within 10 minutes of its end the user has the alert
+
+#### Scenario: A bump brings back an idle post
+
+- **WHEN** a match between the user and rin.trades waits on the Can swap test only because the post holding rin.trades's want list is idle, and rin.trades bumps their posts
+- **THEN** within 10 minutes the user has an alert for "Binary hunt", labelled Can swap
 
 ### Requirement: Every waiting match is tested every 6 hours
 

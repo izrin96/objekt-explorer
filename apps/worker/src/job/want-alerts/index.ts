@@ -4,31 +4,40 @@ import { mutualPartnerIds } from "@repo/api/services/trade/matches/recount";
 import { db } from "@repo/db";
 import { lists } from "@repo/db/schema";
 import { bumpTradeVersion } from "@repo/lib/server/list-touch";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
 import { chunks, unique } from "../../lib/array";
 import { heartbeat, log } from "../../lib/log";
 import { redis } from "../../lib/redis";
 import {
+  causeTally,
+  dueGroups,
+  fitTests,
+  keepVersions,
+  nextOwed,
+  testKey,
+} from "../../lib/want-alert-changes";
+import {
   alertTally,
   listProgress,
+  matchId,
+  matchOf,
   mutualKey,
   type MutualQuestion,
   mutualQuestions,
   selectAlerts,
   selectUnhides,
+  settledOf,
+  waitingOf,
 } from "../../lib/want-alert-match";
-import {
-  keepMarks,
-  MUTUAL_RECHECK_LIMIT,
-  nextRecheck,
-  overlapFloor,
-  type State,
-} from "../../lib/want-alert-state";
+import { keepMarks, needsSeed, overlapFloor, type State } from "../../lib/want-alert-state";
+import { readChanges, readVersions } from "./changes";
 import { loadContext } from "./context";
-import { type Pair, fetchPairs, takeWhole } from "./pairs";
+import { fetchDuePairs, fetchPairs, type Pair, takeWhole } from "./pairs";
 import { loadProgress } from "./progress";
 import { recordRun } from "./record";
+import { readSeed } from "./seed";
+import { loadDue, loadWaitingPeople, noWaiting } from "./waiting";
 
 const BATCH_SIZE = 5000;
 const PAIR_LIMIT = 10_000;
@@ -58,9 +67,13 @@ export async function sendWantAlerts() {
   }
 
   if (progress.kind === "first") {
-    await recordRun([], [], new Date(nowMs), {
+    await recordRun([], [], noWaiting, new Date(nowMs), {
       cursor: maxId,
-      state: { discoverable: discoverable.map((list) => list.id), marks: [[nowMs, maxId]] },
+      state: {
+        discoverable: discoverable.map((list) => list.id),
+        marks: [[nowMs, maxId]],
+        versions: {},
+      },
       first: true,
     });
     alertsLog.info(`Cursor set to ${maxId} (first run)`);
@@ -68,6 +81,11 @@ export async function sendWantAlerts() {
   }
 
   const { cursor, state } = progress;
+
+  const waiting = await loadWaitingPeople(nowMs);
+  const changes = await readChanges(state, waiting, state.marks.at(-1)?.[0] ?? nowMs, nowMs);
+  const pass = dueGroups(state.step, nowMs);
+  const owed = state.owed ?? [];
 
   const {
     rows: [batch],
@@ -83,9 +101,20 @@ export async function sendWantAlerts() {
   const pending = discoverable.map((list) => list.id).filter((id) => !known.has(id));
   const storedProgress = new Map(state.progress ?? []);
 
-  const overlap = await fetchPairs(sql`e.id > ${floor} AND e.id <= ${cursor}`, "entry", null);
+  const overlap = await fetchPairs({
+    where: sql`e.id > ${floor} AND e.id <= ${cursor}`,
+    order: "entry",
+    limit: null,
+    newLists: pending,
+    skipWaiting: true,
+  });
 
-  const fresh = await takeWhole(sql`e.id > ${cursor} AND e.id <= ${batchEnd}`, "entry", PAIR_LIMIT);
+  const fresh = await takeWhole({
+    where: sql`e.id > ${cursor} AND e.id <= ${batchEnd}`,
+    order: "entry",
+    limit: PAIR_LIMIT,
+    newLists: pending,
+  });
   const nextCursor = fresh.complete ? batchEnd : (fresh.taken.at(-1)?.entryId ?? cursor);
 
   const afterProgress = storedProgress.size
@@ -98,70 +127,90 @@ export async function sendWantAlerts() {
   const newLists =
     pending.length === 0
       ? { complete: true, taken: [] as Pair[] }
-      : await takeWhole(
-          sql`e.list_id = ANY(${sql.param(pending)}::int[]) AND e.id <= ${floor} ${afterProgress}`,
-          "list",
-          Math.max(PAIR_LIMIT - fresh.taken.length, 0),
-        );
+      : await takeWhole({
+          where: sql`e.list_id = ANY(${sql.param(pending)}::int[]) AND e.id <= ${floor} ${afterProgress}`,
+          order: "list",
+          limit: Math.max(PAIR_LIMIT - fresh.taken.length, 0),
+          newLists: pending,
+        });
   const resume = listProgress(pending, storedProgress, newLists.taken, newLists.complete);
 
-  const recheckIds = unique(
-    [...(state.recheck ?? []), ...(state.mutualRecheck ?? [])].map(([id]) => id),
-  );
-  const rechecked =
-    recheckIds.length === 0
-      ? []
-      : await fetchPairs(sql`e.id = ANY(${sql.param(recheckIds)}::int[])`, "entry", null);
+  const due = await loadDue(nowMs, waiting, {
+    changed: changes.changed,
+    owed,
+    groups: pass.groups,
+  });
+  const seed = await readSeed(state, cursor, nowMs);
 
-  const pairs = [...overlap, ...fresh.taken, ...newLists.taken, ...rechecked].toSorted(
-    (a, b) => b.entryId - a.entryId,
-  );
+  const newPairs = [...overlap, ...fresh.taken, ...newLists.taken];
+  const newIds = new Set(newPairs.map((pair) => matchId(matchOf(pair))));
+  // the new read of a match stands: the row's own can still say it waits only for a hidden post
+  const duePairs = (await fetchDuePairs(due)).filter((pair) => !newIds.has(matchId(matchOf(pair))));
+  const pairs = [...newPairs, ...duePairs].toSorted((a, b) => b.entryId - a.entryId);
+
+  const versions = new Map(changes.versions);
+  const owners = await ownersOf([...newPairs, ...seed.pairs]);
+  const met = owners.filter((userId) => !waiting.people.has(userId));
+  const newVersions = await readVersions(met);
+  for (const [userId, version] of newVersions ?? []) versions.set(userId, version);
+  const unread = (changes.versions ? 0 : waiting.people.size) + (newVersions ? 0 : met.length);
+  if (unread > 0) {
+    alertsLog.warn(`Versions unreadable for ${unread} people`);
+  }
+
   const context = pairs.length === 0 ? null : await loadContext(pairs);
   const asks = context ? mutualQuestions(context) : [];
-  const { mutual, failed } = await mutualPairs(asks);
-  if (failed > 0) {
-    alertsLog.warn(`Can swap check failed for ${failed} recipients; their entries wait a run`);
+  const newRows = context ? waitingOf(context.lists, newPairs, []) : [];
+  const tests = fitTests(asks, {
+    owed,
+    fresh: new Set(newRows.map((row) => testKey(row.listId, row.partnerId))),
+    changed: changes.changed,
+  });
+  const { mutual, failed } = await mutualPairs(tests.now);
+  if (failed.length > 0) {
+    alertsLog.warn(`Can swap check failed for ${failed.length} lists; they go first next run`);
   }
   const { alerts, unowned, notMutual } = context
     ? selectAlerts(context, mutual)
     : { alerts: [], unowned: [] as Pair[], notMutual: [] as Pair[] };
   const returning = context ? selectUnhides(context) : { unhides: [], unowned: [] as Pair[] };
-  const recheck = nextRecheck(
-    state.recheck ?? [],
-    unique([...unowned, ...returning.unowned].map((pair) => pair.entryId)),
-    nowMs,
-  );
-  const mutualRecheck = nextRecheck(
-    state.mutualRecheck ?? [],
-    notMutual.map((pair) => pair.entryId),
-    nowMs,
-    MUTUAL_RECHECK_LIMIT,
-  );
-  if (recheck.dropped > 0) {
-    alertsLog.warn(`Recheck list full; dropped the ${recheck.dropped} oldest entries`);
-  }
-  if (mutualRecheck.dropped > 0) {
-    alertsLog.warn(
-      `Can swap recheck list full; dropped the ${mutualRecheck.dropped} oldest entries`,
-    );
-  }
+
+  const renewedIds = new Set(newLists.taken.map((pair) => matchId(matchOf(pair))));
+  const dueIds = new Set(duePairs.map((pair) => matchId(matchOf(pair))));
+  const stillWaiting = context
+    ? waitingOf(context.lists, [...unowned, ...notMutual], returning.unowned)
+    : [];
+  const seeded = await seedRows(seed.pairs);
+  const untested = [...tests.later, ...failed];
+
   const unfinished = new Set(pending.filter((id) => !resume.done.includes(id)));
   const next: State = {
     discoverable: discoverable.map((list) => list.id).filter((id) => !unfinished.has(id)),
     marks: keepMarks(state.marks, [nowMs, maxId]),
     progress: [...resume.progress],
-    recheck: recheck.recheck,
-    mutualRecheck: mutualRecheck.recheck,
+    versions: keepVersions(state.versions ?? {}, versions, [
+      ...waiting.people,
+      ...[...stillWaiting, ...seeded].flatMap((row) => [row.recipientId, row.partnerId]),
+    ]),
+    alertsOff: changes.alertsOff,
+    arrivals: changes.arrivals,
+    owed: nextOwed(owed, untested),
+    step: pass.step,
+    seed: seed.next,
   };
   const { notified, steps, markedRead } = await recordRun(
     alerts,
     returning.unhides,
-    new Date(nowMs),
     {
-      cursor: nextCursor,
-      state: next,
-      first: false,
+      settled: context ? settledOf(context, alerts, returning.unhides) : [],
+      added: stillWaiting.filter(
+        (row) => !dueIds.has(matchId(row)) && !renewedIds.has(matchId(row)),
+      ),
+      renewed: stillWaiting.filter((row) => renewedIds.has(matchId(row))),
+      seeded,
     },
+    new Date(nowMs),
+    { cursor: nextCursor, state: next, first: false },
   );
 
   await bumpTradeVersion(redis, unique(returning.unhides.map((unhide) => unhide.userId)));
@@ -178,34 +227,66 @@ export async function sendWantAlerts() {
   alertsBeat.count("list alerts quiet", steps.quiet);
   alertsBeat.count("older ones marked read", markedRead);
   alertsBeat.count("posts unhidden", returning.unhides.length);
-  alertsBeat.count("rechecked", recheckIds.length);
-  alertsBeat.max("recheck size", recheck.recheck.length + recheck.dropped);
-  alertsBeat.max("can swap recheck size", mutualRecheck.recheck.length + mutualRecheck.dropped);
-  alertsBeat.count("mutual checks", asks.length);
+  alertsBeat.count("can swap tests", tests.now.length);
+  for (const [cause, count] of causeTally(tests.now)) alertsBeat.count(`tests ${cause}`, count);
+  alertsBeat.count("tests failed", failed.length);
+  alertsBeat.max("most tests carried over", untested.length);
+  for (const [signal, people] of Object.entries(changes.signals)) {
+    alertsBeat.count(`people changed by ${signal}`, people.length);
+  }
+  alertsBeat.count("matches read again", due.length);
+  alertsBeat.max("most matches waiting", waiting.matches);
+  alertsBeat.max("oldest wait h", hoursSince(waiting.oldestMs, nowMs));
   alertsBeat.max("most behind", maxId - nextCursor);
   alertsBeat.max("slowest run ms", Math.round(performance.now() - startedAt));
-  if (alerts.length > 0 || returning.unhides.length > 0) {
+  const seeding =
+    needsSeed(state) && seed.range
+      ? `; waiting matches start from entries ${seed.range[0] + 1} to ${seed.range[1]}`
+      : "";
+  if (alerts.length > 0 || returning.unhides.length > 0 || seeding) {
     alertsLog.info(
-      `${pairs.length} pairs, ${alerts.length} alerts, ${notified.length} users notified, ${returning.unhides.length} hidden posts brought back; cursor ${cursor} → ${nextCursor}; behind ${maxId - nextCursor}; since last run ${sinceLast} min; ${unfinished.size} lists to resume`,
+      `${pairs.length} pairs, ${alerts.length} alerts, ${notified.length} users notified, ${returning.unhides.length} hidden posts brought back; cursor ${cursor} → ${nextCursor}; behind ${maxId - nextCursor}; since last run ${sinceLast} min; ${unfinished.size} lists to resume${seeding}`,
     );
   }
   alertsBeat.flush();
+}
+
+const hoursSince = (ms: number | null, nowMs: number) =>
+  ms === null ? 0 : Math.round((nowMs - ms) / 360_000) / 10;
+
+async function ownersOf(pairs: Pair[]) {
+  if (pairs.length === 0) return [];
+  const listIds = unique(pairs.flatMap((pair) => [pair.offerListId, pair.wantListId]));
+  const rows = await db
+    .selectDistinct({ userId: lists.userId })
+    .from(lists)
+    .where(inArray(lists.id, listIds));
+  return rows.map((row) => row.userId);
+}
+
+/** Nothing alerts here: a match that would pass at once and has not was silent for another reason. */
+async function seedRows(pairs: Pair[]) {
+  if (pairs.length === 0) return [];
+  const context = await loadContext(pairs);
+  const { unowned, notMutual } = selectAlerts(context);
+  return waitingOf(context.lists, [...unowned, ...notMutual], selectUnhides(context).unowned);
 }
 
 const MUTUAL_CONCURRENCY = 4;
 
 async function mutualPairs(asks: MutualQuestion[]) {
   const mutual = new Set<string>();
-  let failed = 0;
+  const failed: MutualQuestion[] = [];
   for (const batch of chunks(asks, MUTUAL_CONCURRENCY)) {
     await Promise.all(
-      batch.map(async ({ recipientId, list, partnerIds }) => {
+      batch.map(async (question) => {
+        const { recipientId, list, partnerIds } = question;
         try {
           for (const partnerId of await mutualPartnerIds(recipientId, list.slug, [...partnerIds])) {
             mutual.add(mutualKey(recipientId, list.id, partnerId));
           }
         } catch (error) {
-          failed++;
+          failed.push(question);
           alertsLog.debug(`Can swap check failed for ${recipientId}`, error);
         }
       }),

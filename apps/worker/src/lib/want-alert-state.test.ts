@@ -3,13 +3,10 @@ import { describe, expect, test } from "bun:test";
 import {
   keepMarks,
   MARK_SPACING_MS,
+  needsSeed,
   OVERLAP_MS,
-  nextRecheck,
   overlapFloor,
   parseState,
-  MUTUAL_RECHECK_LIMIT,
-  RECHECK_LIMIT,
-  RECHECK_MS,
 } from "./want-alert-state";
 
 const MIN = 60 * 1000;
@@ -96,55 +93,44 @@ describe("parseState", () => {
   });
 });
 
-describe("nextRecheck", () => {
-  test("a new id starts now, and a kept one keeps its first time", () => {
-    expect(nextRecheck([[1, 100]], [1, 2], 500)).toEqual({
-      recheck: [
-        [1, 100],
-        [2, 500],
-      ],
-      dropped: 0,
+describe("parseState and what waits", () => {
+  const base = { discoverable: [1], marks: [[10, 5]] };
+
+  test("a state from before waiting rows parses and asks for a seed", () => {
+    const old = parseState({ ...base, recheck: [[1, 100]], mutualRecheck: [[2, 200]] });
+    expect(old).not.toBeNull();
+    expect(needsSeed(old!)).toBe(true);
+  });
+
+  test("a new state parses and does not ask again, even with no one waiting", () => {
+    const state = {
+      ...base,
+      versions: { mina: 4 },
+      alertsOff: ["mina:want_match"],
+      arrivals: ["0198f0d2-0000-7000-8000-000000000000"],
+      owed: [[12, "rin"]],
+      step: 5_992_137,
+      seed: [6_281_000, 6_330_000],
+    };
+    expect(parseState(state)).toEqual(state as never);
+    expect(needsSeed(parseState(state)!)).toBe(false);
+    expect(needsSeed(parseState({ ...base, versions: {}, seed: null })!)).toBe(false);
+  });
+
+  const malformed: [string, unknown][] = [
+    ["versions", [1]],
+    ["versions", { mina: "4" }],
+    ["versions", null],
+    ["alertsOff", [1]],
+    ["arrivals", "x"],
+    ["owed", [["rin", 12]]],
+    ["owed", [[12]]],
+    ["step", "5"],
+    ["seed", [1]],
+  ];
+  for (const [key, value] of malformed) {
+    test(`${key} as ${JSON.stringify(value)} is unreadable`, () => {
+      expect(parseState({ ...base, versions: {}, [key]: value })).toBeNull();
     });
-  });
-
-  test("an id no longer unowned leaves", () => {
-    expect(nextRecheck([[1, 100]], [], 500).recheck).toEqual([]);
-  });
-
-  test("an id leaves once 24 hours have passed", () => {
-    expect(nextRecheck([[1, 0]], [1], RECHECK_MS - 1).recheck).toEqual([[1, 0]]);
-    expect(nextRecheck([[1, 0]], [1], RECHECK_MS).recheck).toEqual([]);
-  });
-
-  test("past the limit the oldest are dropped", () => {
-    const previous: [number, number][] = Array.from({ length: RECHECK_LIMIT }, (_, i) => [i, i]);
-    const result = nextRecheck(previous, [...previous.map(([id]) => id), -1], RECHECK_LIMIT);
-    expect(result.dropped).toBe(1);
-    expect(result.recheck).toHaveLength(RECHECK_LIMIT);
-    expect(result.recheck[0]).toEqual([1, 1]);
-    expect(result.recheck.at(-1)).toEqual([-1, RECHECK_LIMIT]);
-  });
-});
-
-describe("nextRecheck with its own limit", () => {
-  test("the Can swap list caps at its own, smaller limit", () => {
-    const ids = Array.from({ length: MUTUAL_RECHECK_LIMIT + 2 }, (_, i) => i);
-    const result = nextRecheck([], ids, 0, MUTUAL_RECHECK_LIMIT);
-    expect(result.dropped).toBe(2);
-    expect(result.recheck).toHaveLength(MUTUAL_RECHECK_LIMIT);
-  });
-});
-
-describe("parseState and recheck", () => {
-  test("a row from before recheck still parses", () => {
-    expect(parseState({ discoverable: [], marks: [] })).toEqual({ discoverable: [], marks: [] });
-  });
-
-  test("a malformed Can swap recheck is unreadable", () => {
-    expect(parseState({ discoverable: [], marks: [], mutualRecheck: [[1]] })).toBeNull();
-  });
-
-  test("a malformed recheck is unreadable", () => {
-    expect(parseState({ discoverable: [], marks: [], recheck: [[1]] })).toBeNull();
-  });
+  }
 });

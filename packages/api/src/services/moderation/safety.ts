@@ -1,6 +1,6 @@
 import { db } from "@repo/db";
 import { userSanction } from "@repo/db/schema";
-import { and, gt, isNull, ne, or, type SQL, sql } from "drizzle-orm";
+import { and, gt, isNull, lte, ne, or, type SQL, sql } from "drizzle-orm";
 
 export type UserRef = SQL | string;
 
@@ -64,12 +64,23 @@ export async function messageBarred(viewerId: string | undefined, ownerId: strin
   return rows[0]?.barred ?? false;
 }
 
+const tradeSanction = sql`${userSanction.type} IN ('trade_block', 'ban')`;
+
+/** A trade block or ban that reached its end date in the window, over a `user_sanction` row. */
+export const tradeSanctionEndedWhere = (after: Date, upTo: Date) =>
+  and(
+    tradeSanction,
+    isNull(userSanction.revokedAt),
+    gt(userSanction.expiresAt, after.toISOString()),
+    lte(userSanction.expiresAt, upTo.toISOString()),
+  )!;
+
 /** An active trade block or ban: the account takes no part in offers, trades or any feed of lists. */
 export function notTradeSanctioned(user: UserRef) {
   return sql`NOT EXISTS (
     SELECT 1 FROM ${userSanction}
     WHERE ${userSanction.userId} = ${ref(user)}
-      AND ${userSanction.type} IN ('trade_block', 'ban')
+      AND ${tradeSanction}
       AND ${activeSanctionWhere}
   )`;
 }

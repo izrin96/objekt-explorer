@@ -14,6 +14,7 @@ import {
 } from "../../lib/want-alert-plan";
 import type { State } from "../../lib/want-alert-state";
 import { saveProgress } from "./progress";
+import { type WaitingChange, writeWaiting } from "./waiting";
 
 const WRITE_CHUNK = 1000;
 
@@ -24,6 +25,7 @@ export type Recorded = Pick<AlertPlan, "notified" | "steps"> & { markedRead: num
 export async function recordRun(
   alerts: Alert[],
   unhides: Unhide[],
+  waiting: WaitingChange,
   now: Date,
   progress: RunProgress,
 ) {
@@ -32,6 +34,7 @@ export async function recordRun(
 
     for (const chunk of chunks(unhides, WRITE_CHUNK)) await unhidePosts(tx, chunk, now);
     const recorded = await recordAlerts(tx, alerts, now);
+    await writeWaiting(tx, waiting, now);
     await saveProgress(tx, progress);
     return recorded;
   });

@@ -48,7 +48,8 @@ Measured on 2026-12-22. "Copy" is the local copy of production from 2026-12-19, 
 - **Why not `worker_progress.state`:** 240,000 matches are about 3.8 MB of JSON, rewritten 288 times a day, and the job would load all of it to find a few people's matches.
 - **Why not a row per list and person** (17,602 on the copy): it cannot tell an entry that was left out from one that was silent for another reason, which the spec now separates.
 - **No foreign keys**, as in `want_alert_sent`: an entry deleted between the read and the write would fail the whole run. A row whose entry is gone yields no pair and expires within 24 hours.
-- The insert is `ON CONFLICT DO NOTHING`, so `since` never moves. The one exception is a list newly on Trade, whose entries count as new: that insert sets `since` again.
+- An insert never moves the `since` of a row that is there. The one exception is a list newly on Trade, whose entries count as new: that insert sets `since` again.
+- `for_alert` can turn from false to true while the entry is still in the overlap, since a setting changed in those 20 minutes counts as made before the entry. So the overlap reads such a row again, and later it stays as it is.
 - A row is deleted when its match alerts, when its post is brought back and it waits for nothing else, or when `since` is 24 hours old. A re-read that yields no pair (blocked, list off Trade) keeps the row, so the match can wait on.
 - Inserts, deletes, alerts and progress are written in `recordRun`'s one transaction.
 
@@ -58,7 +59,7 @@ At the start of a run the job works out the changed people among those who have 
 
 | Change | Read from |
 | --- | --- |
-| Lists, rules, posts, hides, blocks, sanctions set or revoked, Cosmo links | `trade:foryou:v:<user id>` in Redis (`tradeVersionKey`), which every one of these already bumps, compared with the version kept from the last run |
+| Lists, rules, posts, hides, blocks, sanctions set or revoked, Cosmo links | `trade:foryou:v:<user id>` in Redis (`tradeVersionKey`), which each of these bumps, compared with the version kept from the last run. Bump on Trade did not, though it brings back idle posts; this change adds it |
 | An objekt arrived | `transfer` rows indexed since the last run, sent to a linked address |
 | An objekt became transferable | `transferability_update.applied_at` (indexed), `transferable = true`, by the objekt's current owner |
 | A trade block or ban ended by date | `user_sanction.expires_at` between the last run and now, not revoked |
@@ -75,7 +76,7 @@ At the start of a run the job works out the changed people among those who have 
 
 Due rows are those whose recipient or partner changed, those carried over (Decision 5) and those due by Decision 4. The pairs read takes them as `(entry_id, list_id)` and joins on both, so an entry no longer brings in every list that shares its collection.
 
-The shape needs care. A first try on the copy that filtered today's query by person took 16 s for two people and 2.9 s for twelve: with a small set the planner picked a nested loop. The due rows are therefore materialized first, and the read is timed with one person, with the busiest partner (43,748 pairs) and with 1,000 tests' worth of rows.
+The shape needs care. A first try on the copy that filtered today's query by person took 16 s for two people and 2.9 s for twelve: with a small set the planner picked a nested loop. The due rows are therefore materialized first, and the read is timed with one person, with the busiest partner (43,748 pairs) and with 1,000 tests' worth of rows. The last takes 1.9 s, which the owner accepted: it needs everyone to look changed at once.
 
 ### 4. Everyone within six hours
 
@@ -87,7 +88,7 @@ One test is one `mutualPartnerIds` call. The order is: carried over, oldest firs
 
 ### 6. An own entry must be the older one
 
-For new entries and the overlap, a pair counts only when the user's own entry has the lower id. Ids follow insert order, so this holds for late saves too. Lists newly on Trade skip the rule, since their entries count as new then. On the copy it silences 8,103 of 384,955 pairs. Each match can now alert only the person whose entry was there first, or neither.
+For new entries and the overlap, a pair counts only when the user's own entry has the lower id. Ids follow insert order, so this holds for late saves too. Entries on a list newly on Trade skip the rule in every read, since they count as new then. The job learns of such a list on its next run, so an own entry added after the list went on Trade but before that run also counts as older. On the copy it silences 8,501 of 384,955 pairs. Each match can now alert only the person whose entry was there first, or neither.
 
 ### 7. New entries are read before they are joined
 
@@ -110,14 +111,15 @@ It only writes waiting rows, with `since` set to when the entry was added, for m
 - [A Redis flush makes everyone look changed at once] → About 2,400 tests, so three runs at the limit. Today's load is 720 tests on every run.
 - [One person who edits all day makes their matches test on every run] → That is today's cost for everyone, now for one person, under the limit.
 - [For about 20 minutes after an entry is added, the overlap still sees a changed setting as if it had been there] → Accepted and in the spec. The overlap cannot tell a late save from a second read.
-- [More matches alert than today] → Agreed, and the changelog says it. `quieter-list-alerts` ships first and keeps a list to one unread alert, but Can swap matches can return a read one, so the numbers are looked at again after this change.
+- [A match that becomes possible in the minutes between the old worker's last run and the first new one looks as if it had been silent, and does not alert] → Accepted: it cannot be told from a match silent for another reason, and it happens once.
+- [More matches alert than today] → Agreed. `quieter-list-alerts` ships first and keeps a list to one unread alert, but Can swap matches can return a read one, so the numbers are looked at again after this change.
 - [The planner picks a bad plan on production that the copy does not show] → The read-only timing gate before the deploy, with old and new shapes.
 
 ## Migration Plan
 
 1. The owner runs the migrate app in Dokploy. The table is new, so nothing running notices it.
 2. The owner deploys the worker. It seeds itself (Decision 8).
-3. The web deploy carries only the changelog line, and can come at any time after the worker.
+3. The owner deploys the web, in any order with the worker. Until then a bump is found by the six-hour pass.
 
 **Rollback:** deploy the previous worker. It reads `discoverable`, `marks` and `progress`, ignores the new keys, and starts with empty waiting arrays. The table stays unused. The state it saves has no `versions`, so a later redeploy of this change seeds again, and rows already in the table keep their `since`.
 
