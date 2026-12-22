@@ -139,11 +139,11 @@ Part A (groups 1 to 3) ships as deploy A. Part B (groups 4 to 8) is written afte
   - an unlisted ask to a recipient with no lists refused, and a token reached through a collection entry but held elsewhere refused as unlisted.
 
   Record each scenario with its result in design.md under "As built".
-- [ ] 7.2 Against production, read-only: open the builder on a closed post of a rule user and confirm the lock, the line and the refusal mark, and on an open post the warning mark. Verify the Send of a refused give up to the request boundary, and record it as "read-only verified".
+- [x] 7.2 Against production, read-only: open the builder on a closed post of a rule user and confirm the lock, the line and the refusal mark, and on an open post the warning mark. Verify the Send of a refused give up to the request boundary, and record it as "read-only verified".
 
 ## 8. Deploy B
 
-- [ ] 8.1 Owner: push, CI, migrate (reconcile and retire, one run), then web B, then rebuild and restart the worker on the VPS from the B commit (CI builds no worker image). Before web B, read-only gates: the disagreement query lists no row, and the mark's read is timed for a heavy user (design.md Migration Plan, step 3). After it, a sample of the next offers to rule users (design.md Migration Plan, step 3), and Sentry shows no new issue. Record both in design.md under "As built", with the worker image's commit.
+- [x] 8.1 Owner: push, CI, migrate (reconcile and retire, one run), then web B, then rebuild and restart the worker on the VPS from the B commit (CI builds no worker image). Before web B, read-only gates: the disagreement query lists no row, and the mark's read is timed for a heavy user (design.md Migration Plan, step 3). After it, a sample of the next offers to rule users (design.md Migration Plan, step 3), and Sentry shows no new issue. Record both in design.md under "As built", with the worker image's commit.
 
 ## 9. Drop and docs (deploy C)
 

@@ -379,3 +379,33 @@ Main was pushed at `77ce2d61`. Every read below ran in a read-only transaction.
 - Not reached: the refusal mark and the Send of a refused give. The account holds nothing on post 1000952's want list, the lock stops any other pick, and no user on production has both an open and a closed post on Trade, so "Offer on" could not be switched from one to the other. That path is proven locally only (task 7.1), and 7.2 stays unticked.
 
 **Still owed for 8.1:** the worker rebuilt on the VPS from `77ce2d61` (not confirmed here), and the read-only sample of the next offers to rule users. Deploy C waits for the worker and for at least 24 h after B.
+
+### Task 7.2 finished on production (2026-12-22)
+
+Read-only verified, signed in as the owner's account, on web `b74a117e`. No offer was sent: production holds no offer from the account, and none to the recipient, in the two hours around the pass.
+
+- Production now has 125 users with both an open and a closed post on Trade. The pass used one of them: an open have post (1004222) with a want list, and a closed have post (1000747) whose want list holds 4 entries.
+- Offer on the open post: the picker's "Only what they want" started on and could be turned off. With it off, one objekt off the post's Want was picked. The line said the recipient is open to other offers on this post but may decline objekts not on their Want, the pick carried "Not on their Want" as a warning, and Send stayed enabled.
+- Offer on changed to the closed post, with the pick kept: the line reads that the recipient only takes objekts on the want list of that post. The card is outlined and marked "Not on their Want" as refused. You give's banner reads "1 can't be offered", with Remove them. Send is disabled, and the footer reads "Remove the objekts that can't be offered." This is the request boundary: a disabled Send sends nothing.
+- The picker on the closed post: "Only what they want" is on and disabled, and it lists nothing, as the account holds nothing on that want list.
+- Offer on changed back to the open post: the banner went away, the mark returned to a warning, the warning line came back, and Send was enabled again.
+- The pick was removed and the tab closed without sending.
+
+### Offer sample for task 8.1 (2026-12-22)
+
+Read-only, on production's main and indexer databases. The worker on the VPS runs `b74a117` (read 2026-12-22), a build later than B, so that part of 8.1 holds.
+
+The sample came 15 days after B, not with the next offers, and the database keeps no time for either change that moves the answer: a post's `open_to_offers` (the per-post nudge closes a post right after its owner declines an unwanted offer) and a want entry's removal (rule expansion, remove-on-receive, a removal by hand and the worker's drain all delete rows without touching `lists.updated_at`). So it reads today's posts and want lists, and it can't settle each offer on its own.
+
+- All offers since web B went live (05:42 UTC on 2026-12-07) on a post with a want list, the share whose gives include one not on that want list today. Accepted offers are left out of the comparison, since remove-on-receive takes a received collection off the Want: they miss at 70 to 82% in every group, open posts included.
+
+  | Post today | Offers with gives, not accepted | With a give off the Want |
+  | --- | --- | --- |
+  | Open | 2,770 | 41.5% |
+  | Closed since B (created before B, its owner's old flag on, closed now) | 694 | 17.4% |
+  | Closed later | 315 | 47.9% |
+
+  Posts closed later miss at about the open rate, as offers that came while they were still open would. Posts closed since B miss at well under half of it.
+- Posts closed since B, every offer not accepted (counters included): 715 offers with gives, 129 with a give off today's Want. The server's exemption for what the recipient asked for in an open offer in the same conversation (`counteredAsks`) clears 7 of them, leaving 122 offers and 193 gives. For 155 of those gives, the recipient now holds a copy of that collection received after the offer, which takes it off a remove-on-receive Want. That clears 97 offers entirely.
+- 25 offers (3.5% of the 715) keep a give that nothing above explains: 16 declined, 4 countered, 3 withdrawn and 2 cancelled, none still open. Their ids: 21391, 21440, 21678, 21746, 21788, 22078, 22247, 22323, 22354, 23024, 23170, 23180, 23227, 23551, 23766, 24006, 24104, 24196, 24524, 24544, 25777, 26074, 26442, 26885 and 27018. A post opened and closed again, or an entry removed by hand, after the offer would each produce this, and neither leaves a trace. Settling them would take request logs from the time, which the redeploys have since dropped, or a refused send on production, which is a write and was not tried.
+- Reading: consistent with the server holding offers to closed posts, not proof for each offer. The web build blocks Send on a closed post's unwanted give (task 7.2), and web A blocked the same gives under the old account flag, so an offer that slipped past would have needed a client other than the site.
