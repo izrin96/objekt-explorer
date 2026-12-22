@@ -86,7 +86,6 @@ describe("selectAlerts, forward", () => {
         list: { id: WANT.id, slug: WANT.slug, name: WANT.name },
         key: { wantListId: WANT.id, sourceListId: SALE.id, collectionSlug: SLUG },
         match: { collectionSlug: SLUG, partnerName: "seller-name", sourceListSlug: SALE.slug },
-        mode: "any",
         postId: POST,
       },
     ]);
@@ -182,7 +181,6 @@ describe("selectAlerts, reverse", () => {
         list: { id: SALE.id, slug: SALE.slug, name: SALE.name },
         key: { wantListId: WANT.id, sourceListId: SALE.id, collectionSlug: SLUG },
         match: { collectionSlug: SLUG, partnerName: "wanter-name", sourceListSlug: WANT.slug },
-        mode: "any",
         postId: POST,
       },
     ]);
@@ -254,8 +252,8 @@ describe("selectAlerts, unowned", () => {
 });
 
 describe("selectAlerts, which matches alert", () => {
-  const reasons = (alerts: { match: { reason?: string }; mode: string }[]) =>
-    alerts.map((alert) => [alert.match.reason ?? "none", alert.mode]);
+  const reasons = (alerts: { match: { reason?: string } }[]) =>
+    alerts.map((alert) => alert.match.reason ?? "none");
   const passAll = (value: AlertInput) =>
     new Set(
       mutualQuestions(value).flatMap((ask) =>
@@ -268,19 +266,19 @@ describe("selectAlerts, which matches alert", () => {
     "for sale": (value) => {
       expect(mutualQuestions(value)).toEqual([]);
       const { alerts, notMutual } = selectAlerts(value);
-      expect([reasons(alerts), notMutual]).toEqual([[["sale", "any"]], []]);
+      expect([reasons(alerts), notMutual]).toEqual([["sale"], []]);
     },
     "can swap test": (value) => {
       expect(mutualQuestions(value)).toHaveLength(1);
       const failed = selectAlerts(value);
       expect([failed.alerts, failed.notMutual]).toEqual([[], value.pairs]);
       const passed = selectAlerts(value, passAll(value));
-      expect([reasons(passed.alerts), passed.notMutual]).toEqual([[["swap", "mutual"]], []]);
+      expect([reasons(passed.alerts), passed.notMutual]).toEqual([["swap"], []]);
     },
     "no label": (value) => {
       expect(mutualQuestions(value)).toEqual([]);
       const { alerts, notMutual } = selectAlerts(value);
-      expect([reasons(alerts), notMutual]).toEqual([[["none", "any"]], []]);
+      expect([reasons(alerts), notMutual]).toEqual([["none"], []]);
     },
   };
 
@@ -351,7 +349,7 @@ describe("selectAlerts, which matches alert", () => {
     expect(mutualQuestions(sale)).toEqual([]);
     const mutual = new Set([mutualKey(WANTER, WANT.id, SELLER)]);
     const { alerts, notMutual } = selectAlerts(sale, mutual);
-    expect([reasons(alerts), notMutual]).toEqual([[["sale", "any"]], []]);
+    expect([reasons(alerts), notMutual]).toEqual([["sale"], []]);
   });
 
   test("a group of two rows is For sale when one row is", () => {
@@ -383,20 +381,6 @@ describe("selectAlerts, which matches alert", () => {
       unowned: [],
       notMutual: [forward()],
     });
-  });
-
-  test("the reason and the link's match agree", () => {
-    const cases = [
-      input({ pairs: [forward({ forSale: true })] }),
-      input({ lists: PAIRED }),
-      input(),
-    ];
-    const seen = cases.flatMap((value) => reasons(selectAlerts(value, passAll(value)).alerts));
-    expect(seen).toEqual([
-      ["sale", "any"],
-      ["swap", "mutual"],
-      ["none", "any"],
-    ]);
   });
 
   test("a type turned off sends nothing and asks nothing", () => {

@@ -31,7 +31,7 @@ The last row is this change. Its per-day figures are higher than the second row'
 
 ### 1. One function decides
 
-`alertStep(rows, hasSwap, now)` in `packages/api/src/lib/notification-group.ts` takes the list's unread rows and its read rows from the current UTC day, and returns one of:
+`alertStep(rows, matches, now)` in `packages/api/src/lib/notification-group.ts` takes the list's unread rows and its read rows from the current UTC day, and returns one of:
 
 | Rows found | Batch | Step |
 | --- | --- | --- |
@@ -54,22 +54,22 @@ New rows keep the key `type:list:day`, with the day the row was made. The job fi
 
 ### 3. The payload
 
-`alertPayloadSchema` gains `quiet`, an optional positive integer: matches that joined since the alert was read. `mergePayload` takes the step:
+`alertPayloadSchema` gains `sinceRead`, an optional positive integer: matches that joined since the alert was read. `mergePayload` is told when the step is quiet:
 
-- **new:** count and objekts from the batch, no `quiet`.
-- **join, return:** the count grows and `quiet` goes. `latest` puts Can swap matches (`reason: "swap"`) first, newest first, then the others, newest first, and keeps three. `match`, the For you link, follows the match that now leads: `mutual` when it is a Can swap match, `any` otherwise.
-- **quiet:** the count and `quiet` grow, and `latest` is newest first. The person has read the swap, so it no longer leads.
+- **new:** count and objekts from the batch, no `sinceRead`.
+- **join, return:** the count grows and `sinceRead` goes. `latest` puts Can swap matches (`reason: "swap"`) first, newest first, then the others, newest first, and keeps three. `match`, the For you link, follows the match that now leads: `mutual` when it is a Can swap match, `any` otherwise.
+- **quiet:** the count and `sinceRead` grow, and the new matches go in front of what the row already showed. The person has read the swap, so it no longer leads.
 
 `post` keeps its rule: a number only while every match came from one post.
 
-The web's schema drops unknown keys, so a tab or server from before this change shows the row without the extra text. A payload stored before it has no `quiet` and reads as today.
+The web's schema drops unknown keys, so a tab or server from before this change shows the row without the extra text. A payload stored before it has no `sinceRead` and reads as today.
 
 **Alternative, working out the lead when the bell lists:** `latest` holds only three matches, so a swap under three later ones would already be gone. The order has to be right when it is stored.
 
 ### 4. What the bell shows
 
 - `alertText` picks a new headline when there is more than one match and the first of `latest` has the reason `swap`. The current one says "latest", which would be wrong for it.
-- "N more since you read it" sits after the objekts in the row's muted line, only on a read row with `quiet`.
+- "N more since you read it" sits on the row's lower line, beside See matches, only on a read row with `sinceRead`. Beside the objekts it would cut their names short on a phone.
 - `alertReasonLabel`, `notificationSlugs` and `alertLink` already read the first of `latest`, `match` and `postPage`, so they follow the lead with no change.
 
 New messages:
@@ -104,6 +104,6 @@ The job's heartbeat adds alerts made, joined, returned, quiet, and older ones ma
 2. No migration, and no cleanup: piles clear as lists get new matches.
 3. `want-alert-rechecks` deploys 3 full days later, so the two effects can be told apart. If the server gets worse, it goes sooner and the numbers are mixed.
 
-**Rollback:** deploy the previous worker. It finds unread rows by today's full key, so an alert carried over from an earlier day stays as it is and the next match makes a new one, as today. Its `alertPayloadSchema` drops `quiet`.
+**Rollback:** deploy the previous worker. It finds unread rows by today's full key, so an alert carried over from an earlier day stays as it is and the next match makes a new one, as today. Its `alertPayloadSchema` drops `sinceRead`.
 
 **Target:** alerts made plus returned per day at least 40% below the list alert rows per day of the 3 days before (about 50% expected). A missed target is reported to the owner.

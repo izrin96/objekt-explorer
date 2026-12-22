@@ -153,11 +153,16 @@ export async function sendWantAlerts() {
     recheck: recheck.recheck,
     mutualRecheck: mutualRecheck.recheck,
   };
-  const notified = await recordRun(alerts, returning.unhides, new Date(nowMs), {
-    cursor: nextCursor,
-    state: next,
-    first: false,
-  });
+  const { notified, steps, markedRead } = await recordRun(
+    alerts,
+    returning.unhides,
+    new Date(nowMs),
+    {
+      cursor: nextCursor,
+      state: next,
+      first: false,
+    },
+  );
 
   await bumpTradeVersion(redis, unique(returning.unhides.map((unhide) => unhide.userId)));
   await publishUsers(notified, { type: "notifications_changed" });
@@ -167,6 +172,11 @@ export async function sendWantAlerts() {
   alertsBeat.count("pairs", pairs.length);
   alertsBeat.count("alerts", alerts.length);
   for (const [key, count] of Object.entries(alertTally(alerts))) alertsBeat.count(key, count);
+  alertsBeat.count("list alerts made", steps.new);
+  alertsBeat.count("list alerts returned", steps.return);
+  alertsBeat.count("list alerts joined", steps.join);
+  alertsBeat.count("list alerts quiet", steps.quiet);
+  alertsBeat.count("older ones marked read", markedRead);
   alertsBeat.count("posts unhidden", returning.unhides.length);
   alertsBeat.count("rechecked", recheckIds.length);
   alertsBeat.max("recheck size", recheck.recheck.length + recheck.dropped);

@@ -47,7 +47,7 @@ Once a list's alert is read, further matches the same UTC day SHALL NOT make ano
 
 ### Requirement: Can swap alerts again the same day
 
-When a match that passed the Can swap test arrives for a list whose alert was read the same UTC day, that alert SHALL turn unread again, move to the top of the bell and count the match, and no second alert SHALL be made. This SHALL happen each time such a match arrives, with no limit per day. A For sale, Wants to buy or unlabelled match SHALL not do so.
+When a match that passed the Can swap test arrives for a list that has already alerted that UTC day and whose alert is read, that alert SHALL turn unread again, move to the top of the bell and count the match, and no second alert SHALL be made. This SHALL happen each time such a match arrives, with no limit per day. A For sale, Wants to buy or unlabelled match SHALL not do so.
 
 #### Scenario: A swap after reading
 
@@ -61,7 +61,7 @@ When a match that passed the Can swap test arrives for a list whose alert was re
 
 ### Requirement: Quiet matches update a read alert
 
-A match that joins a read alert SHALL update its total, its objekts and its link, newest first, and SHALL leave it read, in its place and with its time. The alert SHALL then say how many matches joined since it was read, for example "5 more since you read it". That text SHALL go when the alert turns unread, and count from zero after it is read again.
+A match that joins a read alert SHALL update its total, its objekts and its link, with the new matches in front of those it already showed, and SHALL leave it read, in its place and with its time. The alert SHALL then say how many matches joined since it was read, for example "5 more since you read it". That text SHALL go when the alert turns unread, and count from zero after it is read again.
 
 #### Scenario: Five more
 
@@ -75,7 +75,7 @@ A match that joins a read alert SHALL update its total, its objekts and its link
 
 ### Requirement: A Can swap match leads an unread alert
 
-An unread alert that counts a match that passed the Can swap test SHALL lead with the newest such match until it is read: its objekt first, its person in the headline, its label, and its target. With more than one match, the headline SHALL say the user can swap for it, not that it is the latest. Any other alert SHALL lead with its newest match.
+An unread alert that counts a match that passed the Can swap test SHALL lead with the newest such match until it is read: its objekt first, its person in the headline, its label, and its target. With more than one match, the headline SHALL say the user can swap for it, not that it is the latest. An alert that counts none SHALL lead with its newest match. A read alert SHALL keep its lead until another match joins it.
 
 #### Scenario: A swap under later matches
 
@@ -111,7 +111,7 @@ The tiles and badges SHALL use no colour of their own. The only colours in the p
 
 **Objekts in place of the tile.** Where a notification names objekts whose collections the bell has loaded, it SHALL lead with them instead of the tile, in the same slot, so the text column does not move:
 - a want-list or reverse-direction alert with one match: that objekt, framed in its want or have colour;
-- such an alert with two or three or more matches: the objekts of its newest two or three matches as an offset stack, the leading match's (see A Can swap match leads an unread alert) in full at the front and the ones behind it faded, each framed in its colour;
+- such an alert with two or more matches: the objekts of up to three of them as an offset stack, newest first, with any Can swap ones ahead while it is unread, the leading match's (see A Can swap match leads an unread alert) in full at the front and the ones behind it faded, each framed in its colour;
 - an offer or trade notification: up to three of the offer's objekts as an offset stack, what the reader gets first and then what they give, with the event's glyph from the list above as a small badge on one corner and the partner's current avatar, small, on the other.
 
 The count in the text SHALL still give the total, which can be higher than three. An offer or trade notification with no loaded objekts, including one written before objekts were stored, SHALL lead with the partner's current avatar, or the first letter of their name when they have none, with the event's glyph as its badge. A list alert with none, and every sanction notice, SHALL keep the tile.

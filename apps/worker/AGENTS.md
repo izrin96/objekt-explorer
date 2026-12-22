@@ -97,6 +97,8 @@ A leg the receiver marked received (`offer.confirmLeg`) is closed with `verified
 
 Progress lives in the `worker_progress` row `want-alerts`, saved in the alerts' transaction, in the database the worker alerts on, so a local worker never moves production's cursor. Unreadable progress stalls the job with an error and never starts over.
 
+`planAlerts` (`lib/want-alert-plan.ts`) applies `alertStep` (`packages/api/docs/notifications.md`, List alerts) to each list's stored rows, and `recordRun` writes the result. The advisory lock makes the job the only writer, which is what keeps a list at one unread alert across days: the unique index covers one day's key. `recordRun` returns only the people whose alert turned or stayed unread, so a quiet match publishes nothing. The heartbeat's "list alerts made" plus "returned" is how often people were alerted; the table cannot say, since a join moves `created_at`.
+
 `keepMarks` keeps marks by age and never cuts the anchor; a count cap would drop it in a crash loop.
 
 Partner and post rules come from `@repo/api` (`pairs.ts` uses `tradePartnerSql`, `hiddenRowAtSql`, `notTradeSanctioned`, `listedPostsCte`, `postsCte`, `offerMatchesWantSql`, `saleMatchesWantSql`, `boundOfferListSql` and `ownMatchListSql`, the two match fragments from `lib/trade-sql.ts`; `context.ts` uses `sideStateSql`, `matchableListSql` and `ownMatchListSql`); change them there. The recipient side reads only lists `ownMatchListSql` passes, so a post's own list off Trade alerts no one, and `swapPair` judges the link the same way. A For sale match alerts at once; a swap match asks `mutualPartnerIds` only for a recipient list with `swapPair`, so the alert and the page agree, and otherwise alerts with no reason. `notification_pref.match` is not read.

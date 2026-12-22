@@ -14,6 +14,7 @@ import {
   expiryText,
   type ListNotification,
   sanctionText,
+  sinceReadLabel,
   updatesLabel,
 } from "./row-text";
 import type { RowAction } from "./sections";
@@ -83,6 +84,37 @@ describe("alertText", () => {
     );
   });
 
+  test("several led by a Can swap match say who the user can swap with", () => {
+    const swap: AlertMatch = { ...match("a"), reason: "swap" };
+    const params = { count: 14, list: "Mine", partner: "P", objekt: "name:a" };
+    const latest = [swap, match("b"), match("c")];
+    check(alertText(alert("want_match", 14, latest), "P", objektName)).toBe(
+      m.notification_want_match_swap(params),
+    );
+    check(alertText(alert("have_wanted", 14, latest), "P", objektName)).toBe(
+      m.notification_have_wanted_swap(params),
+    );
+  });
+
+  test("one Can swap match keeps the single message, and one behind the lead changes nothing", () => {
+    const swap: AlertMatch = { ...match("b"), reason: "swap" };
+    check(alertText(alert("want_match", 1, [swap]), "P", objektName)).toBe(
+      m.notification_want_match_single({ list: "Mine", partner: "P", objekt: "name:b" }),
+    );
+    check(alertText(alert("want_match", 2, [match("a"), swap]), "P", objektName)).toBe(
+      m.notification_want_match_multiple({
+        count: 2,
+        list: "Mine",
+        partner: "P",
+        objekt: "name:a",
+      }),
+    );
+  });
+
+  test("a large total is written as the count since reading is", () => {
+    check(alertText(alert("want_match", 1242), "P", objektName)).toContain("1,242 ");
+  });
+
   test("no latest match draws nothing", () => {
     check(alertText(alert("want_match", 1, []), "P", objektName)).toBeNull();
   });
@@ -98,8 +130,11 @@ describe("alertText", () => {
   test("every message holds the partner token, so the row can bold the name", () => {
     for (const type of ["want_match", "have_wanted"] as const) {
       for (const count of [1, 2]) {
-        const text = alertText(alert(type, count), PARTNER_TOKEN, objektName);
-        check(splitAround(String(text), PARTNER_TOKEN)).not.toBeNull();
+        for (const reason of [undefined, "swap"] as const) {
+          const notification = alert(type, count, [{ ...match("a"), reason }]);
+          const text = alertText(notification, PARTNER_TOKEN, objektName);
+          check(splitAround(String(text), PARTNER_TOKEN)).not.toBeNull();
+        }
       }
     }
   });
@@ -125,7 +160,7 @@ describe("alertReasonLabel", () => {
     }
   });
 
-  test("the latest match leads", () => {
+  test("the first match leads", () => {
     const latest = [withReason("sale"), withReason("swap")];
     check(alertReasonLabel(alert("want_match", 2, latest))).toBe(m.notification_reason_sale());
   });
@@ -202,6 +237,24 @@ describe("sanctionText", () => {
 
   test("an action this tab does not know draws nothing", () => {
     check(sanctionText(fromAny({ action: "ban", reason: "r", endsAt: null }), until)).toBeNull();
+  });
+});
+
+describe("sinceReadLabel", () => {
+  const joined = (readAt: string | null, sinceRead?: number) => ({
+    readAt,
+    payload: { ...alert("want_match", 14).payload, sinceRead },
+  });
+
+  test("a read alert counts the matches that joined since", () => {
+    check(sinceReadLabel(joined("2026-12-22T10:00:00Z", 5))).toBe(
+      m.notification_more_since_read({ count: 5 }),
+    );
+  });
+
+  test("an unread one, or one nothing has joined, says nothing", () => {
+    check(sinceReadLabel(joined(null, 5))).toBeNull();
+    check(sinceReadLabel(joined("2026-12-22T10:00:00Z"))).toBeNull();
   });
 });
 

@@ -43,10 +43,12 @@ export const alertPayloadSchema = z.object({
   list: listRefSchema,
   count: z.number().int().positive(),
   latest: alertMatchSchema.array().max(LATEST_LIMIT),
-  /** the choice the latest match alerted under; a row from before the choice has none */
+  /** the For you filter the leading match opens; a row from before the choice has none */
   match: z.enum(ALERT_MATCHES).optional(),
   /** the one trade_post every match came from; null: two or more posts; absent: stored before this field */
   post: z.number().int().nullable().optional(),
+  /** matches that joined since the alert was read; absent while it is unread */
+  sinceRead: z.number().int().positive().optional(),
 });
 export type AlertPayload = z.infer<typeof alertPayloadSchema>;
 

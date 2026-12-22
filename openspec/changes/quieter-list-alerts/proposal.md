@@ -11,7 +11,7 @@ List alerts repeat for the same list on the same day: once a person reads one, t
 - A Can swap match is the exception: it turns the read alert unread again and moves it to the top.
 - On an unread alert, a Can swap match leads: its objekt, person, label and link come first until the alert is read. Today the newest match always leads.
 - When a list with several unread alerts gets its next match, the newest is kept and the older ones are marked read. Nothing is deleted.
-- Each alert setting says so in one more sentence, in English, Korean and Japanese. One English changelog line.
+- Each alert setting says so in one more sentence, in English, Korean and Japanese.
 
 On a week of real alerts this gives about 51% fewer alerts that turn something unread.
 
@@ -40,6 +40,6 @@ The bell on every page and `/account/notifications`. The worker job `want-alerts
 
 - `packages/api`: `lib/notification-group.ts` with its test, `schemas/notification.ts`, `docs/notifications.md`.
 - `apps/worker`: `job/want-alerts/record.ts`, the publish and the heartbeat in `index.ts`, and `AGENTS.md`.
-- `apps/web`: `features/notifications/` (`row-text.ts` with its test, `notification-items.tsx`), messages in en, ko and ja, and one changelog entry.
+- `apps/web`: `features/notifications/` (`row-text.ts` with its test, `notification-items.tsx`), and messages in en, ko and ja.
 - No migration.
 - `want-alert-rechecks` changes the same requirement and is written on top of this one, so this change is archived first.

@@ -66,21 +66,25 @@ export function alertText(
   const first = latest[0];
   if (!first) return null;
   const params = {
-    count,
+    count: formatCount(count),
     list: list.name,
     partner,
     objekt: objektName(first.collectionSlug),
   };
 
+  const swap = first.reason === "swap";
+
   switch (notification.type) {
     case "want_match":
-      return count > 1
-        ? m.notification_want_match_multiple(params)
-        : m.notification_want_match_single(params);
+      if (count === 1) return m.notification_want_match_single(params);
+      return swap
+        ? m.notification_want_match_swap(params)
+        : m.notification_want_match_multiple(params);
     case "have_wanted":
-      return count > 1
-        ? m.notification_have_wanted_multiple(params)
-        : m.notification_have_wanted_single(params);
+      if (count === 1) return m.notification_have_wanted_single(params);
+      return swap
+        ? m.notification_have_wanted_swap(params)
+        : m.notification_have_wanted_multiple(params);
     default:
       return null;
   }
@@ -97,6 +101,12 @@ export function alertReasonLabel(notification: Pick<ListNotification, "type" | "
     default:
       return null;
   }
+}
+
+export function sinceReadLabel({ readAt, payload }: Pick<ListNotification, "readAt" | "payload">) {
+  return readAt === null || payload.sinceRead === undefined
+    ? null
+    : m.notification_more_since_read({ count: formatCount(payload.sinceRead) });
 }
 
 export function updatesLabel(count: number) {
