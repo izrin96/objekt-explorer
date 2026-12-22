@@ -1,22 +1,32 @@
 export const OVERLAP_MS = 10 * 60 * 1000;
 export const MARK_SPACING_MS = 60 * 1000;
-export const RECHECK_MS = 24 * 60 * 60 * 1000;
-export const RECHECK_LIMIT = 20_000;
-export const MUTUAL_RECHECK_LIMIT = 5_000;
+export const WAIT_MS = 24 * 60 * 60 * 1000;
 
 /**
  * `marks` are each run's time and highest visible entry id. An id is assigned when
  * its row is inserted but seen only at commit, so the run re-reads every id above
  * the floor, the mark from at least `OVERLAP_MS` before the previous run;
- * `want_alert_sent` absorbs the repeats.
+ * `want_alert_sent` and `want_alert_waiting` absorb the repeats.
  */
 export type State = {
   discoverable: number[];
   marks: [number, number][];
   progress?: [number, number][];
-  recheck?: [number, number][];
-  mutualRecheck?: [number, number][];
+  /** each waiting person's `tradeVersionKey` as last read; absent on a state from before waiting rows */
+  versions?: Record<string, number>;
+  /** the `prefKey`s of waiting recipients whose alert was off */
+  alertsOff?: string[];
+  /** indexer rows already handled that the next run's look-back reads again */
+  arrivals?: string[];
+  /** Can swap tests still to make, `[list id, partner id]`, oldest first */
+  owed?: [number, string][];
+  /** the last six-hour step done */
+  step?: number;
+  /** the entry ids still to seed, after the first and up to the second */
+  seed?: [number, number] | null;
 };
+
+export const needsSeed = (state: State) => state.versions === undefined;
 
 type Mark = [number, number];
 
@@ -45,27 +55,29 @@ function isMark(value: unknown): value is Mark {
   );
 }
 
+const isNumber = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value);
+const isString = (value: unknown): value is string => typeof value === "string";
+const listOf = (value: unknown, is: (part: unknown) => boolean) =>
+  Array.isArray(value) && value.every(is);
+const isVersions = (value: unknown) =>
+  typeof value === "object" &&
+  value !== null &&
+  !Array.isArray(value) &&
+  Object.values(value).every(isNumber);
+const isOwed = (value: unknown) =>
+  Array.isArray(value) && value.length === 2 && isNumber(value[0]) && isString(value[1]);
+
 export function parseState(value: unknown): State | null {
   if (typeof value !== "object" || value === null) return null;
-  const { discoverable, marks, recheck, mutualRecheck } = value as Partial<State>;
-  if (!Array.isArray(discoverable) || !Array.isArray(marks) || !marks.every(isMark)) return null;
-  for (const list of [recheck, mutualRecheck]) {
-    if (list !== undefined && !(Array.isArray(list) && list.every(isMark))) return null;
-  }
-  return value as State;
-}
-
-export function nextRecheck(
-  previous: [number, number][],
-  unowned: number[],
-  nowMs: number,
-  limit = RECHECK_LIMIT,
-) {
-  const firstSeen = new Map(previous);
-  const kept = [...new Set(unowned)]
-    .map((id): [number, number] => [id, firstSeen.get(id) ?? nowMs])
-    .filter(([, at]) => nowMs - at < RECHECK_MS)
-    .toSorted((a, b) => a[1] - b[1] || a[0] - b[0]);
-  const dropped = Math.max(kept.length - limit, 0);
-  return { recheck: kept.slice(dropped), dropped };
+  const state = value as Partial<State>;
+  if (!Array.isArray(state.discoverable) || !listOf(state.marks, isMark)) return null;
+  const readable =
+    (state.versions === undefined || isVersions(state.versions)) &&
+    (state.alertsOff === undefined || listOf(state.alertsOff, isString)) &&
+    (state.arrivals === undefined || listOf(state.arrivals, isString)) &&
+    (state.owed === undefined || listOf(state.owed, isOwed)) &&
+    (state.step === undefined || isNumber(state.step)) &&
+    (state.seed === undefined || state.seed === null || isMark(state.seed));
+  return readable ? (value as State) : null;
 }

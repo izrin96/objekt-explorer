@@ -341,6 +341,25 @@ export const wantAlertSent = pgTable(
   (t) => [primaryKey({ columns: [t.wantListId, t.sourceListId, t.collectionSlug] })],
 );
 
+/** No foreign keys: an entry deleted between the alert job's read and its write would fail the run. */
+export const wantAlertWaiting = pgTable(
+  "want_alert_waiting",
+  {
+    entryId: integer("entry_id").notNull(),
+    listId: integer("list_id").notNull(),
+    recipientId: text("recipient_id").notNull(),
+    partnerId: text("partner_id").notNull(),
+    since: timestamp("since", { mode: "string", withTimezone: true }).notNull().defaultNow(),
+    forAlert: boolean("for_alert").notNull().default(true),
+  },
+  (t) => [
+    primaryKey({ columns: [t.entryId, t.listId] }),
+    index("want_alert_waiting_recipient_idx").on(t.recipientId),
+    index("want_alert_waiting_partner_idx").on(t.partnerId),
+    index("want_alert_waiting_since_idx").on(t.since),
+  ],
+);
+
 export const workerProgress = pgTable("worker_progress", {
   name: text("name").primaryKey(),
   cursor: bigint("cursor", { mode: "number" }).notNull(),

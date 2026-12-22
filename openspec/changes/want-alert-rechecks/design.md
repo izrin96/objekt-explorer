@@ -75,7 +75,7 @@ At the start of a run the job works out the changed people among those who have 
 
 Due rows are those whose recipient or partner changed, those carried over (Decision 5) and those due by Decision 4. The pairs read takes them as `(entry_id, list_id)` and joins on both, so an entry no longer brings in every list that shares its collection.
 
-The shape needs care. A first try on the copy that filtered today's query by person took 16 s for two people and 2.9 s for twelve: with a small set the planner picked a nested loop. The due rows are therefore materialized first, and the read is timed with one person, with the busiest partner (43,748 pairs) and with 1,000 tests' worth of rows.
+The shape needs care. A first try on the copy that filtered today's query by person took 16 s for two people and 2.9 s for twelve: with a small set the planner picked a nested loop. The due rows are therefore materialized first, and the read is timed with one person, with the busiest partner (43,748 pairs) and with 1,000 tests' worth of rows. The last takes 1.9 s, which the owner accepted: it needs everyone to look changed at once.
 
 ### 4. Everyone within six hours
 
@@ -87,7 +87,7 @@ One test is one `mutualPartnerIds` call. The order is: carried over, oldest firs
 
 ### 6. An own entry must be the older one
 
-For new entries and the overlap, a pair counts only when the user's own entry has the lower id. Ids follow insert order, so this holds for late saves too. Lists newly on Trade skip the rule, since their entries count as new then. On the copy it silences 8,103 of 384,955 pairs. Each match can now alert only the person whose entry was there first, or neither.
+For new entries and the overlap, a pair counts only when the user's own entry has the lower id. Ids follow insert order, so this holds for late saves too. Lists newly on Trade skip the rule, since their entries count as new then. On the copy it silences 8,501 of 384,955 pairs. Each match can now alert only the person whose entry was there first, or neither.
 
 ### 7. New entries are read before they are joined
 
@@ -110,14 +110,14 @@ It only writes waiting rows, with `since` set to when the entry was added, for m
 - [A Redis flush makes everyone look changed at once] → About 2,400 tests, so three runs at the limit. Today's load is 720 tests on every run.
 - [One person who edits all day makes their matches test on every run] → That is today's cost for everyone, now for one person, under the limit.
 - [For about 20 minutes after an entry is added, the overlap still sees a changed setting as if it had been there] → Accepted and in the spec. The overlap cannot tell a late save from a second read.
-- [More matches alert than today] → Agreed, and the changelog says it. `quieter-list-alerts` ships first and keeps a list to one unread alert, but Can swap matches can return a read one, so the numbers are looked at again after this change.
+- [A match that becomes possible in the minutes between the old worker's last run and the first new one looks as if it had been silent, and does not alert] → Accepted: it cannot be told from a match silent for another reason, and it happens once.
+- [More matches alert than today] → Agreed. `quieter-list-alerts` ships first and keeps a list to one unread alert, but Can swap matches can return a read one, so the numbers are looked at again after this change.
 - [The planner picks a bad plan on production that the copy does not show] → The read-only timing gate before the deploy, with old and new shapes.
 
 ## Migration Plan
 
 1. The owner runs the migrate app in Dokploy. The table is new, so nothing running notices it.
 2. The owner deploys the worker. It seeds itself (Decision 8).
-3. The web deploy carries only the changelog line, and can come at any time after the worker.
 
 **Rollback:** deploy the previous worker. It reads `discoverable`, `marks` and `progress`, ignores the new keys, and starts with empty waiting arrays. The table stays unused. The state it saves has no `versions`, so a later redeploy of this change seeds again, and rows already in the table keep their `since`.
 

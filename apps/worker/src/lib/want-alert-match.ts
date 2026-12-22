@@ -27,6 +27,8 @@ export type AlertPair = {
   postId: number;
   hidden?: boolean;
   forSale: boolean;
+  /** false on a match kept only to bring a hidden post back; it never alerts */
+  forAlert?: boolean;
 };
 
 export type AlertInput<P extends AlertPair = AlertPair> = {
@@ -68,6 +70,8 @@ type Judged<P> =
       forSale: boolean;
       partnerId: string;
     };
+
+const mayAlert = (pair: AlertPair) => pair.forAlert !== false;
 
 function groupPairs<P extends AlertPair>(pairs: P[]) {
   const groups = new Map<string, P[]>();
@@ -170,7 +174,7 @@ export type MutualQuestion = {
 
 export function mutualQuestions<P extends AlertPair>(input: AlertInput<P>) {
   const asks = new Map<string, MutualQuestion>();
-  for (const group of groupPairs(input.pairs)) {
+  for (const group of groupPairs(input.pairs.filter(mayAlert))) {
     const judged = judge(input, group);
     if (judged.kind !== "ok" || judged.mode !== "mutual") continue;
     const { userId, list } = judged.alert;
@@ -193,7 +197,7 @@ export function selectAlerts<P extends AlertPair>(
   const alerts: Alert[] = [];
   const unowned: P[] = [];
   const notMutual: P[] = [];
-  for (const group of groupPairs(input.pairs)) {
+  for (const group of groupPairs(input.pairs.filter(mayAlert))) {
     const judged = judge(input, group);
     if (judged.kind === "unowned") unowned.push(...judged.group);
     if (judged.kind !== "ok") continue;
@@ -217,6 +221,67 @@ export function selectAlerts<P extends AlertPair>(
     });
   }
   return { alerts, unowned, notMutual };
+}
+
+type EntryPair = AlertPair & { entryId: number };
+export type Match = { entryId: number; listId: number };
+export type Waiting = Match & { recipientId: string; partnerId: string; forAlert: boolean };
+
+/** The other person's entry and the recipient's list, which name a match while it waits. */
+export const matchOf = (pair: EntryPair): Match => ({
+  entryId: pair.entryId,
+  listId: pair.direction === "forward" ? pair.wantListId : pair.offerListId,
+});
+export const matchId = ({ entryId, listId }: Match) => `${entryId}:${listId}`;
+
+/** What a run leaves out for now: `forAlert` still to alert, `forPost` to bring a hidden post back. */
+export function waitingOf(
+  lists: AlertInput["lists"],
+  forAlert: readonly EntryPair[],
+  forPost: readonly EntryPair[],
+): Waiting[] {
+  const rows = new Map<string, Waiting>();
+  const add = (pair: EntryPair, alerts: boolean) => {
+    const offer = lists.get(pair.offerListId);
+    const want = lists.get(pair.wantListId);
+    if (!offer || !want) return;
+    const [recipient, partner] = pair.direction === "forward" ? [want, offer] : [offer, want];
+    const match = matchOf(pair);
+    if (rows.has(matchId(match))) return;
+    rows.set(matchId(match), {
+      ...match,
+      recipientId: recipient.userId,
+      partnerId: partner.userId,
+      forAlert: alerts,
+    });
+  };
+  for (const pair of forAlert) add(pair, true);
+  for (const pair of forPost) add(pair, false);
+  return [...rows.values()];
+}
+
+/** The matches that wait no more: alerted, or kept only for a hidden post that is now back. */
+export function settledOf<P extends EntryPair>(
+  input: AlertInput<P>,
+  alerts: readonly Alert[],
+  unhides: readonly Unhide[],
+): Match[] {
+  const alerted = new Set(alerts.map((alert) => `${alert.type}:${alertKeyId(alert.key)}`));
+  const back = new Set(unhides.map((unhide) => `${unhide.userId}:${unhide.postId}`));
+  const settled = input.pairs.filter((pair) => {
+    const forward = pair.direction === "forward";
+    if (!mayAlert(pair)) {
+      const recipient = input.lists.get(forward ? pair.wantListId : pair.offerListId);
+      return recipient !== undefined && back.has(`${recipient.userId}:${pair.postId}`);
+    }
+    const key = {
+      wantListId: pair.wantListId,
+      sourceListId: pair.offerListId,
+      collectionSlug: pair.slug,
+    };
+    return alerted.has(`${forward ? "want_match" : "have_wanted"}:${alertKeyId(key)}`);
+  });
+  return [...new Map(settled.map((pair) => [matchId(matchOf(pair)), matchOf(pair)])).values()];
 }
 
 export function alertTally(alerts: readonly Pick<Alert, "type" | "match">[]) {

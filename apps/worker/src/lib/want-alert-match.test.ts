@@ -16,6 +16,8 @@ import {
   prefKey,
   selectAlerts,
   selectUnhides,
+  settledOf,
+  waitingOf,
   wholeEntries,
 } from "./want-alert-match";
 
@@ -533,6 +535,96 @@ describe("selectUnhides", () => {
     expect(selectUnhides(input({ pairs: [hidden, other], holdings: held })).unhides).toEqual([
       { userId: WANTER, postId: POST },
     ]);
+  });
+});
+
+describe("what waits, and what waits no more", () => {
+  const entry = (entryId: number, extra: Partial<AlertPair> = {}) => ({
+    ...forward(extra),
+    entryId,
+  });
+  type Entry = ReturnType<typeof entry>;
+  const off = new Map([[prefKey(WANTER, "want_match"), false]]);
+  const run = (extra: Partial<AlertInput<Entry>>, mutual?: ReadonlySet<string>) => {
+    const value = { ...input(), ...extra } as AlertInput<Entry>;
+    const { alerts, unowned, notMutual } = selectAlerts(value, mutual);
+    const { unhides, unowned: forPost } = selectUnhides(value);
+    return {
+      alerts,
+      waiting: waitingOf(value.lists, [...unowned, ...notMutual], forPost),
+      settled: settledOf(value, alerts, unhides),
+    };
+  };
+  const row = (entryId: number, forAlert = true) => ({
+    entryId,
+    listId: WANT.id,
+    recipientId: WANTER,
+    partnerId: SELLER,
+    forAlert,
+  });
+
+  test("a match its owner cannot trade yet waits, named by the entry and the recipient's list", () => {
+    expect(run({ pairs: [entry(7)], holdings: holdings([]) })).toEqual({
+      alerts: [],
+      waiting: [row(7)],
+      settled: [],
+    });
+    const reverse = run({ pairs: [entry(7, { direction: "reverse" })], holdings: holdings([]) });
+    expect(reverse.waiting).toEqual([
+      { entryId: 7, listId: SALE.id, recipientId: SELLER, partnerId: WANTER, forAlert: true },
+    ]);
+  });
+
+  test("a Can swap match waits whether its test failed or was not made", () => {
+    expect(run({ pairs: [entry(7)], lists: PAIRED }).waiting).toEqual([row(7)]);
+  });
+
+  test("a match left out because the alert is off does not wait", () => {
+    for (const held of [holdings(), holdings([])]) {
+      const result = run({ pairs: [entry(7)], lists: PAIRED, prefs: off, holdings: held });
+      expect(result).toEqual({ alerts: [], waiting: [], settled: [] });
+    }
+  });
+
+  test("with the alert off, a hidden post's match waits only to bring the post back", () => {
+    const pairs = [entry(7, { hidden: true })];
+    expect(run({ pairs, prefs: off, holdings: holdings([]) }).waiting).toEqual([row(7, false)]);
+    expect(run({ pairs, holdings: holdings([]) }).waiting).toEqual([row(7)]);
+  });
+
+  test("such a match never alerts, even with the alert on, and is done once the post is back", () => {
+    const pairs = [entry(7, { hidden: true, forAlert: false })];
+    expect(run({ pairs })).toEqual({
+      alerts: [],
+      waiting: [],
+      settled: [{ entryId: 7, listId: WANT.id }],
+    });
+    expect(mutualQuestions({ ...input({ lists: PAIRED }), pairs })).toEqual([]);
+  });
+
+  test("a hidden post that is back leaves a match that waits on Can swap waiting", () => {
+    const result = run({ pairs: [entry(7, { hidden: true })], lists: PAIRED });
+    expect([result.waiting, result.settled]).toEqual([[row(7)], []]);
+  });
+
+  test("waiting on ownership, then on Can swap, is one row; the alert settles it", () => {
+    const pairs = [entry(7)];
+    const first = run({ pairs, lists: PAIRED, holdings: holdings([]) });
+    const then = run({ pairs, lists: PAIRED });
+    expect(then.waiting).toEqual(first.waiting);
+    const passed = run({ pairs, lists: PAIRED }, new Set([mutualKey(WANTER, WANT.id, SELLER)]));
+    expect(passed.alerts).toHaveLength(1);
+    expect([passed.waiting, passed.settled]).toEqual([[], [{ entryId: 7, listId: WANT.id }]]);
+  });
+
+  test("an alert settles every entry of its collection on that list, and nothing else", () => {
+    const pairs = [entry(7), entry(8), entry(9, { slug: "nien-205z" })];
+    const result = run({ pairs });
+    expect(result.settled).toEqual([
+      { entryId: 7, listId: WANT.id },
+      { entryId: 8, listId: WANT.id },
+    ]);
+    expect(result.waiting).toEqual([row(9)]);
   });
 });
 
