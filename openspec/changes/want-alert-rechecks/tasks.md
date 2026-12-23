@@ -140,7 +140,21 @@ Design Decision 10. A worker deploy and no migration. The query is shared, so th
   - Of about 244,000 waiting rows, 35 were only on the old copy and 2 only on the new. None of the 37 can alert: 33 belong to a match already alerted through another entry of the same list, and 4 waited to bring back a post that is back. Both versions leave such rows until their 24 hours end; which ones depends on which entries share a run.
   - The three databases were dropped the same day.
 - [ ] 9.6 Save the worker's log, then the owner deploys the worker while no rule job runs. Verify read-only: the worker runs this commit, no run logs an error in the first hour, and the median run is recorded here beside the 102 s and 30 s in 8.8. After the next rule update of 20 lists or more, check 8.8's 20,000 pairs and the queue two hours later. 7.2's day starts here.
-- [ ] 9.7 Before the next web deploy, with a new go-ahead and load under 8, time the read behind a page of 20 people and one person page on production, old and new, read-only. 9.2 timed the alert job's questions only; on the copy these two went from 19.2 to 10.4 ms and from 17.8 to 8.9. Verify: the same answers, and no slower.
+  - Deployed 2026-12-23 at 11:49 UTC, `5b78a5ab` confirmed on the server. No run logged an error or a failed test up to 12:56 UTC.
+  - 15 logged runs: median 24 s, slowest 88 s, and the queue of unread entries empty after each. The slowest, at 12:17, tested only 305 lists; the server was at 18% idle in those ten minutes, against 41 to 49% in the rest of the hour. The next slowest took 39 s.
+  - 444 tests a run on average, above the 400 that 7.2 aims for over a day.
+  - Still open: no rule update reached 20 lists; the largest changed 9.
+- [x] 9.7 Before the next web deploy, with a new go-ahead and load under 8, time the read behind a page of 20 people and one person page on production, old and new, read-only. 9.2 timed the alert job's questions only; on the copy these two went from 19.2 to 10.4 ms and from 17.8 to 8.9. Verify: the same answers, and no slower.
+  - Done 2026-12-23 at load 3.8 to 5.3, one statement at a time with a 20-second limit: 3 people with the most waiting matches and 5 ordinary ones, each with two pages of 20 people, the page of a busy partner and that of an ordinary person. The same answers in all 32 reads.
+
+    | Mean time on the server, and pages | Old | New |
+    | --- | --- | --- |
+    | Page of 20 people, 3 heavy viewers | 307 ms, 17,687 | 290 ms, 6,583 |
+    | Page of 20 people, 5 ordinary viewers | 126 ms, 17,210 | 93 ms, 6,106 |
+    | Person page of a busy partner, all viewers | 86 ms, 14,184 | 70 ms, 2,631 |
+    | Person page of an ordinary person, all viewers | 98 ms, 13,600 | 41 ms, 2,030 |
+
+  - Four reads, three of them one heavy viewer's, looked slower. Those four again, nine times each way at load 2.6 to 3.1: medians 224 to 137, 276 to 198, 182 to 189 and 121 to 53 ms, and a lower best time in each. So it was noise.
 - [x] 9.8 Review the change against the standards and this spec, and fix what is accepted.
   - Done 2026-12-23: no bug found. Fixed: statements here and in `apps/worker/AGENTS.md` that said more than the code does, one name, and 9.7 added. A comment pass the same day took out two comments and cut two shorter.
 
