@@ -5,6 +5,7 @@ import { OPEN_DROP_DAYS, preBlockSeasons } from "@repo/lib/serial";
 import { and, eq, gte, notInArray, inArray, like, or, lte, sql } from "drizzle-orm";
 
 import type { ConfirmedSerial } from "@/lib/cosmo-anchors";
+import { openDropStep } from "@/lib/drop-grid";
 import { errorCode } from "@/lib/error-code";
 import { heartbeat, log, type Logger } from "@/lib/log";
 import {
@@ -317,20 +318,30 @@ async function settleOpenDrops(tally: MergeTally) {
 }
 
 async function settleDrop(name: string, key: DropKey, tally: MergeTally) {
-  const { drop, grid } = await fitDrop(key);
-  if (!drop || !grid || !drop.pinned || !drop.complete) {
-    const why = !grid ? "no fit" : !drop.pinned ? "not start-pinned" : "members still to mint";
+  const { drop, grid, partial } = await fitDrop(key);
+  const step = openDropStep({
+    fitted: grid !== null,
+    partial,
+    pinned: drop?.pinned ?? false,
+    complete: drop?.complete ?? false,
+  });
+  if (!drop || !grid || step.action === "none") {
+    const why = step.action === "none" ? step.why : "no fit";
     offlineLog.debug(`${name}: open drop not settled (${why})`);
     return null;
   }
   const plans = await planGridWrites(drop.members, drop.region.start, grid, {
     mintedBefore: new Date(Date.now() - MINT_DELAY_MS).toISOString(),
     confirmed: await loadConfirmedSerials(drop.members.map((m) => m.slug)),
-    tally,
   });
+  if (partial && !plans.some((p) => p.rangesChange || p.updates.length > 0)) {
+    offlineLog.debug(`${name}: partial fit already written`);
+    return null;
+  }
+  for (const p of plans) tally.record(p.member.id, p.merge);
   await applyGridWrites(
     plans,
-    drop.members.map((m) => m.id),
+    step.action === "write and mark" ? drop.members.map((m) => m.id) : [],
   );
   for (const p of plans) {
     const shift = shiftedSerials(p.own, p.updates);

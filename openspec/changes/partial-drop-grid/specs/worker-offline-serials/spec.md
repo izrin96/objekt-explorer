@@ -21,6 +21,10 @@ A drop's roster is the member count of the largest other A drop of its season an
 - **WHEN** a drop is the only A drop of its season and artist
 - **THEN** it takes no partial fit
 
+#### Scenario: Several sizes already fit the minted members
+- **WHEN** a drop short of its roster has more than one slot size that fits its minted members as a whole drop
+- **THEN** it takes no partial fit
+
 ### Requirement: A partial fit ranks as a drop fit does
 A partial fit SHALL outrank the member grid, and v1 serials, manual anchors and confirmed serials SHALL outrank a partial fit. The weekly verifier SHALL treat a slot of a partial fit as it treats a slot of a grid-fitted drop.
 
@@ -47,10 +51,22 @@ A slot size SHALL work for a member count only when every minted token of a memb
 - **THEN** that size does not work
 
 ### Requirement: A partial fit needs enough evidence
-A drop SHALL take a partial fit only when it is start-pinned, at least 5 of its members have minted, and those are at least half its roster.
+A drop SHALL take a partial fit only when it is start-pinned, another collection has minted a token 16 to 101 before its start, at least 5 of its members have minted, those are at least half its roster, no member holds a token in another of the roster's slots of that size, and the size is a multiple of 10.
 
 #### Scenario: A unit drop
 - **WHEN** 8 members of Atom02 368A have minted, the roster is 24, and only 290 works
+- **THEN** the drop takes no partial fit
+
+#### Scenario: A separator inside the first slot
+- **WHEN** the first member's lowest token follows a separator inside its own 400-token slot, and nothing in the 100 tokens below that separator has minted
+- **THEN** the drop takes no partial fit, whether or not a range is stored for that member
+
+#### Scenario: A member's second token past the closing mint
+- **WHEN** 6 of 8 members of Summer25 203A have minted, 4700 is the only size that works, and a member's later token lands in another of the 8 slots
+- **THEN** the drop takes no partial fit
+
+#### Scenario: An odd size is the only one
+- **WHEN** a separator right before or after a drop of 100-token slots never minted, and 101 is the only size that works
 - **THEN** the drop takes no partial fit
 
 #### Scenario: Too few members of a small roster
@@ -58,7 +74,7 @@ A drop SHALL take a partial fit only when it is start-pinned, at least 5 of its 
 - **THEN** the drop takes no partial fit
 
 ### Requirement: The populate job writes a partial fit without recording it
-When an open drop the populate job re-fits takes a partial fit, the run SHALL write every minted member's ranges and serials and SHALL record no fit time. A run that finds the same ranges and serials already stored SHALL write nothing.
+When an open drop the populate job re-fits takes a partial fit, the run SHALL write every minted member's ranges and serials, SHALL record no fit time, and SHALL clear one from a member whose ranges it changes. A run that finds the same ranges and serials already stored SHALL write nothing.
 
 #### Scenario: The same partial fit on the next run
 - **WHEN** a populate run wrote a drop's partial fit and nothing has minted since

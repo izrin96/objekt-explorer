@@ -5,10 +5,14 @@ import { and, between, eq, inArray, like, ne, or, sql } from "drizzle-orm";
 
 import {
   type DropRegion,
-  fitDropGrid,
+  fitDropOrPartial,
   fitMemberRun,
   MAX_SLOT,
+  partialPossible,
+  partialReadUntil,
   rosterComplete,
+  START_LOOKBACK,
+  startsAfterAnotherBlock,
 } from "@/lib/drop-grid";
 import { type Batch, tokenIdSpans } from "@/lib/serial-math";
 
@@ -41,7 +45,9 @@ async function loadDrop(
   members: DropMember[];
   region: DropRegion;
   pinned: boolean;
+  startProven: boolean;
   complete: boolean;
+  roster: number;
 } | null> {
   const rows = await indexer
     .select({ id: collections.id, slug: collections.slug, batches: collections.serialBatches })
@@ -59,40 +65,6 @@ async function loadDrop(
   const members = await mintedMembers(rows, override);
   if (members.length < 2) return null;
 
-  const first = members[0]!;
-  const start = Math.min(first.tokens[0]!, ...first.batches.map((b) => b.start));
-  const highest = Math.max(...members.map((m) => m.tokens.at(-1)!));
-  const readUntil = Math.min(highest, start + members.length * MAX_SLOT) + MAX_SLOT;
-
-  const memberIds = new Set(members.map((m) => m.id));
-  const region = await indexer
-    .select({
-      id: objekts.id,
-      collectionId: objekts.collectionId,
-      season: collections.season,
-      artist: collections.artist,
-      collectionNo: collections.collectionNo,
-      onOffline: collections.onOffline,
-    })
-    .from(objekts)
-    .leftJoin(collections, eq(collections.id, objekts.collectionId))
-    .where(tokenIdRange(start - 1, readUntil));
-  const isForeign = (o: (typeof region)[number]) =>
-    o.collectionId === null || !memberIds.has(o.collectionId);
-  const before = region.find((o) => parseInt(o.id) === start - 1);
-  const inDrop = region.filter((o) => parseInt(o.id) >= start && isForeign(o));
-  const foreign = inDrop.map((o) => parseInt(o.id)).sort((a, b) => a - b);
-  const siblings = inDrop
-    .filter(
-      (o) =>
-        o.season === key.season &&
-        o.artist === key.artist &&
-        o.onOffline === "offline" &&
-        o.collectionNo?.endsWith("A"),
-    )
-    .map((o) => parseInt(o.id))
-    .sort((a, b) => a - b);
-
   const others = await indexer
     .select({ size: sql<number>`count(*)::int` })
     .from(collections)
@@ -106,15 +78,61 @@ async function loadDrop(
       ),
     )
     .groupBy(collections.collectionNo);
+  const otherSizes = others.map((o) => o.size);
+  const roster = Math.max(0, ...otherSizes);
+
+  const first = members[0]!;
+  const start = Math.min(first.tokens[0]!, ...first.batches.map((b) => b.start));
+  const highest = Math.max(...members.map((m) => m.tokens.at(-1)!));
+  const fullUntil = Math.min(highest, start + members.length * MAX_SLOT) + MAX_SLOT;
+  const partialUntil = partialPossible(members.length, roster)
+    ? partialReadUntil(
+        start,
+        members.map((m) => m.tokens[0]!),
+        roster,
+      )
+    : 0;
+  const readUntil = Math.max(fullUntil, partialUntil);
+
+  const memberIds = new Set(members.map((m) => m.id));
+  const region = await indexer
+    .select({
+      id: objekts.id,
+      collectionId: objekts.collectionId,
+      season: collections.season,
+      artist: collections.artist,
+      collectionNo: collections.collectionNo,
+      onOffline: collections.onOffline,
+    })
+    .from(objekts)
+    .leftJoin(collections, eq(collections.id, objekts.collectionId))
+    .where(tokenIdRange(start - START_LOOKBACK, readUntil));
+  const isForeign = (o: (typeof region)[number]) =>
+    o.collectionId === null || !memberIds.has(o.collectionId);
+  const othersBelow = region
+    .filter(isForeign)
+    .map((o) => parseInt(o.id))
+    .filter((t) => t < start);
+  const inDrop = region.filter((o) => parseInt(o.id) >= start && isForeign(o));
+  const foreign = inDrop.map((o) => parseInt(o.id)).sort((a, b) => a - b);
+  const siblings = inDrop
+    .filter(
+      (o) =>
+        o.season === key.season &&
+        o.artist === key.artist &&
+        o.onOffline === "offline" &&
+        o.collectionNo?.endsWith("A"),
+    )
+    .map((o) => parseInt(o.id))
+    .sort((a, b) => a - b);
 
   return {
     members,
     region: { start, memberTokens: members.map((m) => m.tokens), foreign, readUntil, siblings },
-    pinned: before !== undefined && isForeign(before),
-    complete: rosterComplete(
-      members.length,
-      others.map((o) => o.size),
-    ),
+    pinned: othersBelow.includes(start - 1),
+    startProven: startsAfterAnotherBlock(start, othersBelow),
+    complete: rosterComplete(members.length, otherSizes),
+    roster,
   };
 }
 
@@ -150,9 +168,8 @@ async function mintedMembers<R extends { id: string; batches: Batch[] | null }>(
 
 export async function fitDrop(key: DropKey, override?: { collectionId: string; batches: Batch[] }) {
   const drop = await loadDrop(key, override);
-  if (!drop) return { drop: null, slots: [], grid: null };
-  const { slots, grid } = fitDropGrid(drop.region);
-  return { drop, slots, grid };
+  if (!drop) return { drop: null, slots: [], grid: null, partial: false };
+  return { drop, ...fitDropOrPartial(drop.region, drop) };
 }
 
 export type DropSpanOf = (key: DropKey) => Promise<{ start: number; end: number } | null>;

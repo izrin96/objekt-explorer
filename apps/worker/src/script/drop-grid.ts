@@ -6,7 +6,9 @@
  * collection of a fitted run and of a fitted drop whose start is pinned (the
  * token before it is another collection's mint) and whose whole roster has
  * minted (as many members as the season's largest other A drop of the artist);
- * any other fitted drop is reported and left unmarked.
+ * any other fitted drop is reported and left unmarked. A drop short of its
+ * roster that takes a partial fit is reported as partial: APPLY=1 writes it the
+ * same way and never marks it.
  *
  * Confirmed serials (cosmo_objekt) join the manual anchors only when this
  * process's COSMO_OBJEKT_WRITES holds `anchors`: run it with the worker's value.
@@ -90,6 +92,7 @@ const chained = (rows: Row[], batches: Batch[]) =>
 
 const totals = {
   fitted: 0,
+  partial: 0,
   ambiguous: 0,
   unfitted: 0,
   unpinned: 0,
@@ -110,12 +113,13 @@ async function review(
   grid: DropGrid,
   markIds: string[],
   unmarked?: string,
+  verdict: "fitted" | "partial" = "fitted",
 ) {
   const span = { start, end: grid.end };
   const plans = await planGridWrites(members, start, grid, {
     confirmed: await loadConfirmedSerials(members.map((m) => m.slug)),
-    tally,
   });
+  for (const p of plans) tally.record(p.member.id, p.merge);
 
   let known = 0;
   let exactBefore = 0;
@@ -157,7 +161,7 @@ async function review(
   if (unmarked) unmarkedDrops.push(`${name} (${unmarked})`);
 
   console.log(
-    `[drop-grid] ${name}: fitted${unmarked ? ` (${unmarked})` : ""}, slot ${grid.slot}, ${grid.separators} separator(s), tokens ${span.start}-${span.end} | known ${exactBefore}→${exactAfter}/${known} | ${writes.length} member(s) with new ranges, ${changes} serial(s) to change`,
+    `[drop-grid] ${name}: ${verdict}${unmarked ? ` (${unmarked})` : ""}, slot ${grid.slot}, ${grid.separators} separator(s), tokens ${span.start}-${span.end} | known ${exactBefore}→${exactAfter}/${known} | ${writes.length} member(s) with new ranges, ${changes} serial(s) to change`,
   );
   for (const line of lines) console.log(line);
 
@@ -178,13 +182,18 @@ async function locked(name: string, run: () => Promise<void>) {
 
 async function fitOneDrop(key: (typeof drops)[number]) {
   const name = dropName(key);
-  const { drop, slots, grid } = await fitDrop(key);
+  const { drop, slots, grid, partial } = await fitDrop(key);
   if (!drop || !grid) {
     const verdict = slots.length > 1 ? "ambiguous" : "unfitted";
     totals[verdict]++;
     console.log(
       `[drop-grid] ${name}: ${verdict}${slots.length > 1 ? `, slots ${slots.slice(0, 5).join(", ")}` : ""}`,
     );
+    return;
+  }
+  if (partial) {
+    totals.partial++;
+    await review(name, drop.members, drop.region.start, grid, [], undefined, "partial");
     return;
   }
   totals.fitted++;
@@ -254,6 +263,7 @@ async function collectionNos(ids: string[]) {
 console.table([
   {
     fitted: totals.fitted,
+    partial: totals.partial,
     ambiguous: totals.ambiguous,
     unfitted: totals.unfitted,
     unpinned: totals.unpinned,

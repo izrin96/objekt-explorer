@@ -235,7 +235,7 @@ export function checkManualAnchor(
   return null;
 }
 
-const BLOCK_SIZE = 100;
+export const BLOCK_SIZE = 100;
 const maxGapSeparators = (gapLength: number) => Math.max(6, Math.ceil(gapLength / 200));
 export const MAX_UNMINTED_SEPARATORS = 15;
 const MAX_RESERVED_GAP = 20000;
