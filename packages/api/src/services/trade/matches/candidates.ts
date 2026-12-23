@@ -24,19 +24,18 @@ const HAVING: Record<TradeFilter, ReturnType<typeof sql>> = {
   they_want: sql`HAVING count(*) FILTER (WHERE NOT they_have) > 0`,
 };
 
-const ORDER: Record<TradeFilter | "sum", ReturnType<typeof sql>> = {
-  all: sql`least(a_t, b_t) DESC, a + b DESC`,
-  mutual: sql`least(a_t, b_t) DESC, a + b DESC`,
+const mutualPeopleFirst = sql`least(a_t, b_t) DESC, a + b DESC`;
+
+const ORDER: Record<TradeFilter, ReturnType<typeof sql>> = {
+  all: mutualPeopleFirst,
+  mutual: mutualPeopleFirst,
   they_have: sql`a DESC`,
   they_want: sql`b DESC`,
-  sum: sql`a + b DESC`,
 };
 
 export type CandidateOptions = {
   ownerIds?: string[];
   limit?: number;
-  /** the ranking the cut keeps the top of; the filter's own by default */
-  order?: TradeFilter | "sum";
   /** false on the person and post pages, which count the posts the viewer hid */
   skipHiddenPosts?: boolean;
 };
@@ -61,12 +60,7 @@ export async function fetchTradeCandidates(
   userId: string,
   sides: { haveListIds: number[]; wantListIds: number[] },
   filter: TradeFilter,
-  {
-    ownerIds,
-    limit = CANDIDATE_LIMIT,
-    order = filter,
-    skipHiddenPosts = true,
-  }: CandidateOptions = {},
+  { ownerIds, limit = CANDIDATE_LIMIT, skipHiddenPosts = true }: CandidateOptions = {},
 ): Promise<Candidate[]> {
   const result = await db.execute<CandidateRow>(sql`
     WITH ${ownerIds ? postsCteOfOwners(ownerIds) : postsCte},
@@ -209,7 +203,7 @@ export async function fetchTradeCandidates(
     FROM grouped g
     LEFT JOIN post_of po ON po.user_id = g.user_id
     LEFT JOIN post_leads pl ON pl.user_id = g.user_id
-    ORDER BY ${ORDER[order]}, g.updated_at DESC, g.user_id
+    ORDER BY ${ORDER[filter]}, g.updated_at DESC, g.user_id
     LIMIT ${limit}
   `);
 

@@ -17,7 +17,7 @@ import { type PostRow, sideStateOf } from "./trade-post-state";
 
 export const PARTNER_LIMIT = 50;
 export const CANDIDATE_LIMIT = 200;
-/** the candidates For you's Mutual and One way rankings read, cut by their own order */
+/** the candidates For you's Mutual and One way rankings read, cut with Mutual people first */
 export const FEED_CANDIDATE_LIMIT = 1000;
 export const IDLE_DAYS = 30;
 

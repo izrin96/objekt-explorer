@@ -37,18 +37,22 @@ function readLocally(key: string): string | null {
   return null;
 }
 
-async function loadCache<T>(key: string, ttl: Ttl<T>, callback: () => Promise<T>): Promise<T> {
+export async function readCache<T>(key: string): Promise<T | undefined> {
   const read = await redisTry("cache", () => redis.get(key));
   const cachedData = read.ok ? read.value : readLocally(key);
-
-  if (cachedData) {
-    try {
-      return JSON.parse(cachedData) as T;
-    } catch {
-      local.delete(key);
-      await redisFailOpen("cache", () => redis.del(key));
-    }
+  if (!cachedData) return undefined;
+  try {
+    return JSON.parse(cachedData) as T;
+  } catch {
+    local.delete(key);
+    await redisFailOpen("cache", () => redis.del(key));
+    return undefined;
   }
+}
+
+async function loadCache<T>(key: string, ttl: Ttl<T>, callback: () => Promise<T>): Promise<T> {
+  const cached = await readCache<T>(key);
+  if (cached !== undefined) return cached;
 
   const freshData = await callback();
   const json = JSON.stringify(freshData);
