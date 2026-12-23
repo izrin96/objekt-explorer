@@ -2,15 +2,15 @@
 
 ## 1. The rule (apps/worker/src/lib)
 
-- [ ] 1.1 In `cosmo-anchors.ts`, replace the three paths of `mergeAnchors` with one decision per batch, and return `setAside`, per design ("One decision per batch", "Two v1 serials are never tested against each other"). `anchors` leaves out the ones set aside. Tests in `cosmo-anchors.test.ts` for every new or changed scenario in the spec delta, plus: a read on a manual anchor's token that agrees counts towards the two; of two manual anchors, only the one that does not fit is set aside; HaYeon 348A keeps #38 with four shifts; reads that would push an objekt below serial 1 are refused with today's reason; 5,000 v1 serials and 5,000 later tokens merge in under 200 ms. Existing tests change only where a requirement did. Verify: `bun test src/lib/cosmo-anchors.test.ts`, then lint, typecheck and build for `worker`.
+- [x] 1.1 In `cosmo-anchors.ts`, replace the three paths of `mergeAnchors` with one decision per batch, and return `setAside`, per design ("One decision per batch", "Two v1 serials are never tested against each other"). `anchors` leaves out the ones set aside. Tests in `cosmo-anchors.test.ts` for every new or changed scenario in the spec delta, plus: a read on a manual anchor's token that agrees counts towards the two; of two manual anchors, only the one that does not fit is set aside; HaYeon 348A keeps #38 with four shifts; reads that would push an objekt below serial 1 are refused with today's reason; 5,000 v1 serials and 5,000 later tokens merge in under 200 ms. Existing tests change only where a requirement did. Verify: `bun test src/lib/cosmo-anchors.test.ts`, then lint, typecheck and build for `worker`.
 
-- [ ] 1.2 In `serial-math.ts`, place a drop between two fitting anchors on the unminted tokens nearest halfway, per design ("A drop falls on unminted tokens"). Tests in `serial-math.test.ts`: the 1010 and 1100 example; a tie takes the lower token; two v1 serials whose count rises keep the nearest-anchor rule; on random batches no two objekts between fitting anchors share a serial and every anchor keeps its own; 12,000 mints with 3,000 anchors number in under 100 ms. Verify: `bun test src/lib/serial-math.test.ts`; lint, typecheck and build for `worker`.
+- [x] 1.2 In `serial-math.ts`, place a drop between two fitting anchors on the unminted tokens nearest halfway, per design ("A drop falls on unminted tokens"). Tests in `serial-math.test.ts`: the 1010 and 1100 example; a tie takes the lower token; two v1 serials whose count rises keep the nearest-anchor rule; on random batches no two objekts between fitting anchors share a serial and every anchor keeps its own; 12,000 mints with 3,000 anchors number in under 100 ms. Verify: `bun test src/lib/serial-math.test.ts`; lint, typecheck and build for `worker`.
 
 ## 2. The report (apps/worker/src)
 
-- [ ] 2.1 Carry `setAside` through `lib/merge-tally.ts` (warning and detail lines) and count it as needing the owner in `reportMerges`. Reword the shift lines so they also fit v1 serials. Let each writer mark the collections it wrote, and list and count shifts for those only, the rest at `debug`. Verify: `bun test src/lib/merge-tally.test.ts` covers a set-aside anchor alone and beside conflicts, and a shift with and without a write; lint, typecheck and build for `worker`.
-- [ ] 2.2 Print set-aside anchors in `script/cosmo-objekt-plan.ts`, and have `script/serial-anchor.ts` say when the anchor being added would be set aside. Verify: a read-only dry run of `serial-anchor.ts` with a deliberately wrong serial, in a batch with two reads, prints it and writes nothing; lint, typecheck and build for `worker`.
-- [ ] 2.3 Update `apps/worker/docs/offline-serials.md`: how `mergeAnchors` decides, what set aside means and how to clear it, why `pinnedByConfirmed` still asks for one count, and where a drop falls. Verify: no line there still says a v1 serial keeps every read out or that the owner must resolve every conflict; lint, typecheck and build for `worker`.
+- [x] 2.1 Carry `setAside` through `lib/merge-tally.ts` (warning and detail lines) and count it as needing the owner in `reportMerges`. Reword the shift lines so they also fit v1 serials. Let each writer mark the collections it wrote, and list and count shifts for those only, the rest at `debug`. Verify: `bun test src/lib/merge-tally.test.ts` covers a set-aside anchor alone and beside conflicts, and a shift with and without a write; lint, typecheck and build for `worker`.
+- [x] 2.2 Print set-aside anchors in `script/cosmo-objekt-plan.ts`, and have `script/serial-anchor.ts` say when the anchor being added would be set aside. Verify: a read-only dry run of `serial-anchor.ts` with a deliberately wrong serial, in a batch with two reads, prints it and writes nothing; lint, typecheck and build for `worker`.
+- [x] 2.3 Update `apps/worker/docs/offline-serials.md`: how `mergeAnchors` decides, what set aside means and how to clear it, why `pinnedByConfirmed` still asks for one count, and where a drop falls. Verify: no line there still says a v1 serial keeps every read out or that the owner must resolve every conflict; lint, typecheck and build for `worker`.
 
 ## 3. Production
 
@@ -19,7 +19,7 @@
 
 ## 4. Documentation
 
-- [ ] 4.1 Check `apps/worker/AGENTS.md` and `packages/api/AGENTS.md`: the rules live in `docs/offline-serials.md` (2.3), so state that neither changed, or update the line that did. Verify: `bun run check` passes.
+- [x] 4.1 Check `apps/worker/AGENTS.md` and `packages/api/AGENTS.md`: the rules live in `docs/offline-serials.md` (2.3), so state that neither changed, or update the line that did. Verify: `bun run check` passes.
 
 ## Workflow follow-up
 

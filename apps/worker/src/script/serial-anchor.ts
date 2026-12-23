@@ -176,6 +176,11 @@ async function change(tokenId: number, next: (existing: StoredAnchor[]) => Store
     console.log(`[serial-anchor] new anchor on ${tokenId}: serial ${added.serial}`);
     const reason = plan.check(added);
     if (reason) fail(reason);
+    if (plan.tally.setAside().some((a) => a.tokenId === tokenId)) {
+      console.log(
+        `[serial-anchor] this anchor would be set aside: the confirmed serials of its batch outvote it`,
+      );
+    }
   } else if (!previous) {
     fail(`token ${tokenId} has no anchor`);
   }

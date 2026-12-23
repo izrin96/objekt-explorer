@@ -73,7 +73,7 @@ describe("withConfirmed", () => {
     });
   });
 
-  test("a serial above a manual anchor's count or beside a v1 serial is left out", () => {
+  test("a serial above the count of a manual anchor or a v1 serial is left out", () => {
     const merge = withConfirmed(manual, [confirmed(3020, 300), confirmed(1050, 60)], rows, batches);
     expect(merge.anchors).toBe(manual);
     expect(merge.conflicts.map((c) => c.tokenId)).toEqual([1050, 3020]);
@@ -110,13 +110,38 @@ describe("mergeTally", () => {
     tally.record("a", { conflicts: [], refused: [], shifts: [shift] });
     expect(tally.conflicts()).toEqual([]);
     expect(tallyWarning(tally)).toBe(
-      "confirmed serials: 1 used at another count than their manual anchor (tokens 29521735)",
+      "confirmed serials: 1 used at another serial than the v1 serials and manual anchors of their batch give (tokens 29521735)",
     );
     expect(tallyDetails(tally)).toEqual([
-      "confirmed serial 2416 of 29521735 used: its manual anchor alone gives 2422",
+      "confirmed serial 2416 of 29521735 used: the v1 serials and manual anchors of its batch alone give 2422",
     ]);
     tally.record("a", { conflicts: [], refused: [], shifts: [] });
     expect(tallyWarning(tally)).toBeNull();
+  });
+
+  test("a shift counts as written only for a collection the run wrote", () => {
+    const tally = mergeTally();
+    const shift = { tokenId: 29521735, objektNo: 2416, pinnedSerial: 2422 };
+    tally.record("a", { conflicts: [], refused: [], shifts: [shift] });
+    expect(tally.writtenShifts()).toEqual([]);
+    expect(tallyWarning(tally, tally.writtenShifts())).toBeNull();
+    expect(tallyDetails(tally)).toHaveLength(1);
+    tally.wrote("a");
+    expect(tally.writtenShifts()).toEqual([shift]);
+  });
+
+  test("a manual anchor set aside is named, alone and beside a conflict", () => {
+    const tally = mergeTally();
+    const setAside = [{ tokenId: 29519351, serial: 380, instead: 32 }];
+    tally.record("a", { conflicts: [], refused: [], setAside });
+    const line =
+      "1 manual anchor(s) set aside for the confirmed serials of their batch (tokens 29519351)";
+    expect(tallyWarning(tally)).toBe(`confirmed serials: ${line}`);
+    expect(tallyDetails(tally)).toEqual([
+      "manual anchor 380 of 29519351 set aside: the confirmed serials give 32",
+    ]);
+    tally.record("b", { conflicts: [conflict], refused: [] });
+    expect(tallyWarning(tally)).toEndWith(`(tokens 3020); ${line}`);
   });
 
   test("counts both kinds and lists conflicting tokens in order, capped", () => {

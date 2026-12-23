@@ -333,6 +333,7 @@ async function settleDrop(name: string, key: DropKey, tally: MergeTally) {
     drop.members.map((m) => m.id),
   );
   for (const p of plans) {
+    if (p.updates.length > 0) tally.wrote(p.member.id);
     const shift = shiftedSerials(p.own, p.updates);
     if (shift) {
       offlineLog.warn(
@@ -453,6 +454,7 @@ export async function processCollectionOffline(
   );
   if (updated === 0) return "skipped";
 
+  tally.wrote(collectionId);
   offlineBeat.count("objekts updated", updated);
   offlineLog.debug(`${collectionId}: updated ${updated} objekts`);
   return updated;

@@ -1,6 +1,12 @@
 import { V1_CUTOFF_MS } from "@repo/lib/serial";
 
-import { checkManualAnchor, computeOfflineSerials, MAX_UNMINTED_SEPARATORS } from "./serial-math";
+import {
+  anchorProblem,
+  checkManualAnchor,
+  computeOfflineSerials,
+  countDrop,
+  type ManualAnchor,
+} from "./serial-math";
 
 export const COSMO_ANCHOR_NOTE = "Cosmo objektNo from a connected account";
 
@@ -8,165 +14,166 @@ export type Anchor = { tokenId: number; serial: number; note: string; addedAt: s
 export type ConfirmedSerial = { tokenId: string | number; objektNo: number; observedAt: string };
 export type AnchorConflict = { tokenId: number; objektNo: number; pinnedSerial: number | null };
 export type AnchorShift = AnchorConflict;
+export type AnchorSetAside = { tokenId: number; serial: number; instead: number | null };
 export type AnchorRefusal = { tokenId: number; objektNo: number; reason: string };
 
-function consistentInBatch(confirmed: { tokenId: number; objektNo: number }[]) {
-  return new Set(confirmed.map((c) => c.objektNo - c.tokenId)).size <= 1;
-}
+type Row = { id: string; serial: number; mintedAt: string };
+type Batch = { start: number; end: number };
 
-// The count (serial minus token id) only drops along a batch: a token reserved for another
-// collection takes no serial, and nothing adds one.
-function fitTogether(anchors: { tokenId: number; serial: number }[], ownTokens: number[]) {
-  const sorted = anchors.toSorted((a, b) => a.tokenId - b.tokenId);
+const READS_TO_OUTVOTE = 2;
+
+const isV1 = (o: Row) => o.serial > 0 && Date.parse(o.mintedAt) < V1_CUTOFF_MS;
+
+function fitTogether(v1: ManualAnchor[], anchors: ManualAnchor[], minted: number[]) {
+  const sorted = [
+    ...v1.map((a) => ({ tid: a.tokenId, serial: a.serial, isV1: true })),
+    ...anchors.map((a) => ({ tid: a.tokenId, serial: a.serial, isV1: false })),
+  ].sort((a, b) => a.tid - b.tid);
   return sorted.every((b, i) => {
     const a = sorted[i - 1];
-    if (!a) return true;
-    const between = b.tokenId - a.tokenId - 1;
-    const drop = between + 1 - (b.serial - a.serial);
-    const notOwn = between - ownTokens.filter((t) => t > a.tokenId && t < b.tokenId).length;
-    return drop >= 0 && drop <= Math.min(MAX_UNMINTED_SEPARATORS, notOwn);
+    return !a || (a.isV1 && b.isV1) || countDrop(a, b, minted) !== null;
   });
+}
+
+type Decision = { pinned: boolean; without: Map<number, number> } & (
+  | { fits: true; reads: Anchor[]; setAside: AnchorSetAside[] }
+  | { fits: false; countsClash: boolean }
+);
+
+function decideBatch(batch: Batch, inBatch: Row[], manual: Anchor[], reads: Anchor[]): Decision {
+  const minted = inBatch.map((o) => Number.parseInt(o.id)).sort((a, b) => a - b);
+  const v1 = inBatch
+    .filter(isV1)
+    .map((o) => ({ tokenId: Number.parseInt(o.id), serial: o.serial }));
+  const numbering = (anchors: ManualAnchor[]) =>
+    new Map(
+      computeOfflineSerials(inBatch, [batch], V1_CUTOFF_MS, anchors).map(
+        (s) => [Number.parseInt(s.id), s.serial] as const,
+      ),
+    );
+  const keepsAll = (without: Map<number, number>, anchors: ManualAnchor[]) => {
+    const numbered = numbering(anchors);
+    return [...without.keys()].every((tid) => numbered.has(tid));
+  };
+  const beside = (kept: Anchor[]) => [
+    ...kept,
+    ...reads.filter((r) => !kept.some((m) => m.tokenId === r.tokenId && m.serial === r.serial)),
+  ];
+
+  const without = numbering(manual);
+  const pinned = v1.length + manual.length > 0;
+  const all = beside(manual);
+  if (fitTogether(v1, all, minted) && keepsAll(without, all)) {
+    return { fits: true, pinned, without, setAside: [], reads: all.slice(manual.length) };
+  }
+
+  const fromV1 = numbering([]);
+  const outvotes =
+    manual.length > 0 &&
+    reads.length >= READS_TO_OUTVOTE &&
+    fitTogether(v1, reads, minted) &&
+    keepsAll(fromV1, reads);
+  if (outvotes) {
+    let kept: Anchor[] = [];
+    for (const m of manual.toSorted((a, b) => Date.parse(b.addedAt) - Date.parse(a.addedAt))) {
+      const next = beside([...kept, m]);
+      if (fitTogether(v1, next, minted) && keepsAll(fromV1, next)) kept = [...kept, m];
+    }
+    const used = beside(kept);
+    const numbered = numbering(used);
+    const setAside = manual
+      .filter((m) => !kept.includes(m))
+      .map((m) => ({
+        tokenId: m.tokenId,
+        serial: m.serial,
+        instead: numbered.get(m.tokenId) ?? null,
+      }));
+    return { fits: true, pinned, without, setAside, reads: used.slice(kept.length) };
+  }
+
+  const countsClash = !fitTogether(v1, reads, minted);
+  return { fits: false, pinned, without, countsClash };
 }
 
 export function mergeAnchors(input: {
   manual: Anchor[];
   confirmed: ConfirmedSerial[];
-  rows: { id: string; serial: number; mintedAt: string }[];
-  batches: { start: number; end: number }[];
+  rows: Row[];
+  batches: Batch[];
 }) {
   const { manual, rows, batches } = input;
   const conflicts: AnchorConflict[] = [];
   const shifts: AnchorShift[] = [];
+  const setAside: AnchorSetAside[] = [];
   const refused: AnchorRefusal[] = [];
   const kept: Anchor[] = [];
+  const rowOf = new Map(rows.map((o) => [Number.parseInt(o.id), o] as const));
+  const isIn = (batch: Batch, tokenId: number) => tokenId >= batch.start && tokenId <= batch.end;
+
+  const readsOf = new Map<Batch, Anchor[]>();
   const confirmed = input.confirmed
-    .map((c) => ({ tokenId: Number(c.tokenId), objektNo: c.objektNo, observedAt: c.observedAt }))
-    .sort((a, b) => a.tokenId - b.tokenId);
-
-  type Pin = { serials: Map<string, number>; hasV1: boolean; inBatch: typeof rows };
-  const pinned = new Map<number, Pin | null>();
-  const pinOf = (bi: number) => {
-    if (pinned.has(bi)) return pinned.get(bi)!;
-    const batch = batches[bi]!;
-    const inBatch = rows.filter((o) => {
-      const tid = Number.parseInt(o.id);
-      return tid >= batch.start && tid <= batch.end;
-    });
-    const hasV1 = inBatch.some((o) => o.serial > 0 && Date.parse(o.mintedAt) < V1_CUTOFF_MS);
-    const hasManual = manual.some((a) => a.tokenId >= batch.start && a.tokenId <= batch.end);
-    const pin =
-      hasV1 || hasManual
-        ? {
-            serials: new Map(
-              computeOfflineSerials(inBatch, [batch], V1_CUTOFF_MS, manual).map(
-                (c) => [c.id, c.serial] as const,
-              ),
-            ),
-            hasV1,
-            inBatch,
-          }
-        : null;
-    pinned.set(bi, pin);
-    return pin;
-  };
-
-  const candidates: { c: (typeof confirmed)[number]; bi: number }[] = [];
-  const besideManual = new Map<number, (typeof confirmed)[number][]>();
-  for (const c of confirmed) {
-    const onToken = manual.find((a) => a.tokenId === c.tokenId);
-    if (onToken) {
-      if (onToken.serial !== c.objektNo) {
-        conflicts.push({ tokenId: c.tokenId, objektNo: c.objektNo, pinnedSerial: onToken.serial });
-      }
-      continue;
-    }
-    const bi = batches.findIndex((b) => c.tokenId >= b.start && c.tokenId <= b.end);
-    if (bi === -1) {
-      refused.push({
-        tokenId: c.tokenId,
-        objektNo: c.objektNo,
-        reason: "outside every stored batch",
-      });
-      continue;
-    }
-    const batchPin = pinOf(bi);
-    const own = rows.find((o) => Number.parseInt(o.id) === c.tokenId);
-    if (batchPin && own && !batchPin.hasV1) {
-      besideManual.set(bi, [...(besideManual.get(bi) ?? []), c]);
-      continue;
-    }
-    if (batchPin && own) {
-      const pinnedSerial = batchPin.serials.get(own.id);
-      if (pinnedSerial === undefined) {
-        refused.push({
-          tokenId: c.tokenId,
-          objektNo: c.objektNo,
-          reason: "its pinned batch gives it no serial",
-        });
-      } else if (pinnedSerial !== c.objektNo) {
-        conflicts.push({ tokenId: c.tokenId, objektNo: c.objektNo, pinnedSerial });
-      }
-      continue;
-    }
-    candidates.push({ c, bi });
-  }
-
-  for (const [bi, reads] of besideManual) {
-    const batch = batches[bi]!;
-    const { serials, inBatch } = pinOf(bi)!;
-    const fromReads = reads.map((c) => ({
-      tokenId: c.tokenId,
+    .map((c) => ({
+      tokenId: Number(c.tokenId),
       serial: c.objektNo,
       note: COSMO_ANCHOR_NOTE,
       addedAt: c.observedAt,
-    }));
-    const joined = [
-      ...manual.filter((a) => a.tokenId >= batch.start && a.tokenId <= batch.end),
-      ...fromReads,
-    ];
-    const numbered = new Set(
-      computeOfflineSerials(inBatch, [batch], V1_CUTOFF_MS, joined).map((s) => s.id),
-    );
-    const fits =
-      fitTogether(
-        joined,
-        inBatch.map((o) => Number.parseInt(o.id)),
-      ) && [...serials.keys()].every((id) => numbered.has(id));
-    if (fits) kept.push(...fromReads);
-    for (const { tokenId, objektNo } of reads) {
-      const pinnedSerial = serials.get(String(tokenId)) ?? null;
-      if (pinnedSerial === objektNo) continue;
-      if (fits) shifts.push({ tokenId, objektNo, pinnedSerial });
-      else if (pinnedSerial !== null) conflicts.push({ tokenId, objektNo, pinnedSerial });
-      else refused.push({ tokenId, objektNo, reason: "its pinned batch gives it no serial" });
-    }
-  }
-
-  const present = new Set(rows.map((o) => Number.parseInt(o.id)));
-  const inconsistent = new Set<number>();
-  for (const bi of new Set(candidates.map((x) => x.bi))) {
-    const inBatch = candidates.filter((x) => x.bi === bi && present.has(x.c.tokenId));
-    if (!consistentInBatch(inBatch.map((x) => x.c))) inconsistent.add(bi);
-  }
-
-  for (const { c, bi } of candidates) {
-    if (inconsistent.has(bi) && present.has(c.tokenId)) {
-      conflicts.push({ tokenId: c.tokenId, objektNo: c.objektNo, pinnedSerial: null });
+    }))
+    .sort((a, b) => a.tokenId - b.tokenId);
+  for (const read of confirmed) {
+    const batch = batches.find((b) => isIn(b, read.tokenId));
+    const own = rowOf.get(read.tokenId);
+    if (batch && own && isV1(own)) {
+      if (own.serial !== read.serial) {
+        conflicts.push({ tokenId: read.tokenId, objektNo: read.serial, pinnedSerial: own.serial });
+      }
       continue;
     }
-    const anchor = { tokenId: c.tokenId, serial: c.objektNo };
-    const reason = checkManualAnchor(rows, batches, anchor, [...manual, ...kept]);
-    if (reason) {
-      refused.push({ tokenId: c.tokenId, objektNo: c.objektNo, reason });
+    const reason = batch ? anchorProblem(own, read) : "outside every stored batch";
+    if (!batch || reason) {
+      refused.push({ tokenId: read.tokenId, objektNo: read.serial, reason: reason! });
       continue;
     }
-    kept.push({ ...anchor, note: COSMO_ANCHOR_NOTE, addedAt: c.observedAt });
+    const list = readsOf.get(batch);
+    if (list) list.push(read);
+    else readsOf.set(batch, [read]);
   }
 
+  for (const [batch, reads] of readsOf) {
+    const inBatch = rows.filter((o) => isIn(batch, Number.parseInt(o.id)));
+    const manualHere = manual.filter((a) => isIn(batch, a.tokenId));
+    const decided = decideBatch(batch, inBatch, manualHere, reads);
+    if (decided.fits) {
+      kept.push(...decided.reads);
+      setAside.push(...decided.setAside);
+    }
+    for (const read of reads) {
+      const at = { tokenId: read.tokenId, objektNo: read.serial };
+      if (!decided.pinned) {
+        if (decided.fits) continue;
+        if (decided.countsClash) conflicts.push({ ...at, pinnedSerial: null });
+        else {
+          const reason =
+            checkManualAnchor(inBatch, [batch], read, []) ??
+            "with its batch's other confirmed serials, it leaves an objekt below 1";
+          refused.push({ ...at, reason });
+        }
+        continue;
+      }
+      const pinnedSerial = decided.without.get(read.tokenId) ?? null;
+      if (pinnedSerial === read.serial) continue;
+      if (decided.fits) shifts.push({ ...at, pinnedSerial });
+      else if (pinnedSerial !== null) conflicts.push({ ...at, pinnedSerial });
+      else refused.push({ ...at, reason: "its pinned batch gives it no serial" });
+    }
+  }
+
+  const ignored = new Set(setAside.map((a) => a.tokenId));
+  const usedManual = ignored.size > 0 ? manual.filter((a) => !ignored.has(a.tokenId)) : manual;
   return {
-    anchors: kept.length === 0 ? manual : [...manual, ...kept],
+    anchors: kept.length > 0 ? [...usedManual, ...kept] : usedManual,
     conflicts,
     shifts,
+    setAside,
     refused,
   };
 }

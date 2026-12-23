@@ -27,7 +27,7 @@ For each batch holding reads, with V its v1 serials, M its manual anchors and R 
 
 R includes a read on a manual anchor's own token. When the two agree, they are one anchor in the fit but the read still counts towards the two. When they disagree, two serials on one token never fit, so step 1 fails.
 
-"Fit" is `fitTogether` plus the present check that no objekt loses its serial. That check compares with the numbering the batch has from V + M in step 1, and from V alone in step 2. A batch with no other anchor counts from 1 at its start, so there it means no objekt may fall below serial 1, which is what `checkManualAnchor` refuses today.
+"Fit" is `fitTogether` plus the present check that no objekt loses its serial. That check compares with the numbering the batch has from V + M in step 1, and from V alone in step 2. A batch with no other anchor counts from 1 at its start, so there it means no objekt may fall below serial 1, which is what `checkManualAnchor` refuses today. Between two anchors that fit, the placement below never gives a serial under the lower anchor's, so the check only bites before a batch's first anchor.
 
 ### Two v1 serials are never tested against each other
 

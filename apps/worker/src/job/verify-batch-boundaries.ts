@@ -226,6 +226,7 @@ async function checkCollection(t: CheckTarget, ctx: CheckContext): Promise<Check
   const merge = withConfirmed(manual, confirmed, rows, next.batches);
   tally.record(t.id, merge);
   const updated = await rewriteSerials(rows, next.batches, merge.anchors, logger, t.slug);
+  if (updated > 0) tally.wrote(t.id);
   result.outcome = "fixed";
   logger.info(`${t.slug}: fixed — ${next.batches.length} batches, ${updated} serials updated`);
   return result;

@@ -98,8 +98,8 @@ When the anchors of a batch with a v1 serial or manual anchor do not fit togethe
 - **THEN** the batch follows the manual anchor alone, and the run reports one conflict naming token 1050
 
 #### Scenario: A read that would push an objekt below serial 1
-- **WHEN** a manual anchor puts token 1010 at 1, and a read of token 1027 as serial 3 would leave the minted token 1019 below serial 1
-- **THEN** the batch follows the manual anchor alone, and every read of the batch that disagrees with it is reported as a conflict
+- **WHEN** a manual anchor puts token 1010 at 30, and reads confirm token 1050 as 20 and token 1060 as 30, which would leave the minted token 1000 below serial 1
+- **THEN** the batch follows the manual anchor alone, and both reads are reported as conflicts
 
 #### Scenario: A v1 serial in the batch
 - **WHEN** a batch holds a v1 serial and a manual anchor, and its only read is 1 above their numbering
