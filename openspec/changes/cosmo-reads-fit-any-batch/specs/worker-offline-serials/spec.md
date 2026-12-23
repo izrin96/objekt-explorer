@@ -128,7 +128,7 @@ A confirmed serial SHALL NOT override a v1 serial. It SHALL count in a batch wit
 - **THEN** nothing changes and nothing is reported
 
 ### Requirement: Confirmed serials that disagree with each other are left out
-Within one batch that no manual anchor or v1 serial pins, confirmed serials SHALL anchor it only while they fit together. Two agree when their serials differ by exactly as much as their token ids; two that disagree can still fit together. When they do not all fit, none of that batch's confirmed serials SHALL anchor it, and each SHALL be reported to the operator as a conflict.
+Within one batch that no manual anchor or v1 serial pins, confirmed serials SHALL anchor it only while they fit together. Two agree when their serials differ by exactly as much as their token ids; two that disagree can still fit together. When they do not all fit, none of that batch's confirmed serials SHALL anchor it, and each SHALL be reported to the operator as a conflict, or as refused when only an objekt left below serial 1 stops them.
 
 #### Scenario: Two reads of one batch disagree
 - **WHEN** anchors are enabled, a batch has no manual anchor or v1 serial, and reads confirm token 51000250 as serial 251 and token 51000260 as serial 262

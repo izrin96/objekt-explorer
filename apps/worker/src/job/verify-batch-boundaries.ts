@@ -24,7 +24,10 @@ import { driftCandidates, onlyTriedTokens } from "@/lib/drift-candidates";
 import { insideDrop } from "@/lib/drop-grid";
 import { heartbeat, log, type Logger } from "@/lib/log";
 import { type MergeTally, mergeTally, withConfirmed } from "@/lib/merge-tally";
-import { preAssignedCollections as excludeCollections } from "@/lib/serial-constants";
+import {
+  MINT_DELAY_MS,
+  preAssignedCollections as excludeCollections,
+} from "@/lib/serial-constants";
 import { discoveryBoundaries, V1_CUTOFF_MS } from "@/lib/serial-math";
 import { showLookupZeros } from "@/lib/token-lookup";
 import {
@@ -223,9 +226,11 @@ async function checkCollection(t: CheckTarget, ctx: CheckContext): Promise<Check
     return result;
   }
 
-  const merge = withConfirmed(manual, confirmed, rows, next.batches);
+  // The other writers skip mints this new, and a drop is placed by which tokens are minted.
+  const settled = rows.filter((o) => Date.parse(o.mintedAt) <= Date.now() - MINT_DELAY_MS);
+  const merge = withConfirmed(manual, confirmed, settled, next.batches);
   tally.record(t.id, merge);
-  const updated = await rewriteSerials(rows, next.batches, merge.anchors, logger, t.slug);
+  const updated = await rewriteSerials(settled, next.batches, merge.anchors, logger, t.slug);
   if (updated > 0) tally.wrote(t.id);
   result.outcome = "fixed";
   logger.info(`${t.slug}: fixed — ${next.batches.length} batches, ${updated} serials updated`);

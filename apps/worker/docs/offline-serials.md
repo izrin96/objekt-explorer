@@ -8,7 +8,7 @@ Part of `apps/worker/AGENTS.md`, which points here.
 - From Atom02 on, batches are whole **100-token blocks** separated by one to three foreign tokens. Earlier seasons are in `preBlockSeasons` (`@repo/lib/serial`); Atom01 is scattered and outside the model.
 - Discovery sees only minted tokens, so `refineBatches` fills reserved gaps from the indexer and snaps lengths to whole blocks. Rediscovery still uses the Cosmo API: the indexer lacks token ids Cosmo assigned to another collection but never minted on chain, and an indexer-only rerun merged Atom02 batches across them.
 - v1 serials are ground truth: an objekt minted before `V1_CUTOFF_MS` anchors its batch exactly. A batch with no anchor (all of Summer26) is an estimate.
-- Manual anchors (`collection.serial_anchors`) are ground truth like v1 serials, which win on the same token. `computeOfflineSerials` / `computeOfflineSerialUpdates` take anchors as a required argument; only the holdout measurements pass `[]`.
+- Manual anchors (`collection.serial_anchors`) number their batch like v1 serials, which win on the same token, unless two Cosmo reads outvote them (Confirmed serials). `computeOfflineSerials` / `computeOfflineSerialUpdates` take anchors as a required argument; only the holdout measurements pass `[]`.
 
 ## Confirmed serials
 

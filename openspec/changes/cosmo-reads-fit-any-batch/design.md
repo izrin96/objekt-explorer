@@ -61,6 +61,7 @@ The tally is recorded before a run knows whether it will write, so a collection 
 - [Two wrong reads outvote a right anchor] → Reads count only when the chain confirmed the holder. The operator can exclude one (`serial_eligible = false`).
 - [A read in a v1 batch moves its neighbours that minted after the cutoff] → Only when it fits, and the measured effect today is 0.
 - [When one of the chosen tokens mints, the next one takes its place, and the serials between the two move by 1] → Only near the midpoint, where they were a guess. A read there settles it.
+- [A set-aside anchor still marks its range exact in `anchoredSerialIds`, so a range numbered by reads at two counts shows no "~"] → Accepted: it needs a set-aside anchor and a drop between the reads in one range, and the warning asks the owner to clear the anchor.
 - [A set-aside anchor still shields its batch from drift probes] → Accepted: the reads anchor that batch.
 
 ## Migration Plan

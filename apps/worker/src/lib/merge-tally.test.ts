@@ -135,7 +135,7 @@ describe("mergeTally", () => {
     const setAside = [{ tokenId: 29519351, serial: 380, instead: 32 }];
     tally.record("a", { conflicts: [], refused: [], setAside });
     const line =
-      "1 manual anchor(s) set aside for the confirmed serials of their batch (tokens 29519351)";
+      "1 manual anchor(s) set aside for the confirmed serials of their batch (token 29519351: 380, now 32)";
     expect(tallyWarning(tally)).toBe(`confirmed serials: ${line}`);
     expect(tallyDetails(tally)).toEqual([
       "manual anchor 380 of 29519351 set aside: the confirmed serials give 32",

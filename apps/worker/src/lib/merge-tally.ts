@@ -66,11 +66,13 @@ export type MergeTally = ReturnType<typeof mergeTally>;
 
 const LISTED = 20;
 
-function tokenList(items: { tokenId: number }[]) {
-  const ids = items.slice(0, LISTED).map((c) => c.tokenId);
+function capped(items: (string | number)[]) {
   const more = items.length > LISTED ? ` +${items.length - LISTED} more` : "";
-  return `(tokens ${ids.join(", ")}${more})`;
+  return `${items.slice(0, LISTED).join(", ")}${more}`;
 }
+
+const tokenList = (items: { tokenId: number }[]) =>
+  `(tokens ${capped(items.map((c) => c.tokenId))})`;
 
 export function tallyWarning(tally: MergeTally, shifts = tally.shifts()): string | null {
   const conflicts = tally.conflicts();
@@ -90,7 +92,9 @@ export function tallyWarning(tally: MergeTally, shifts = tally.shifts()): string
   }
   if (setAside.length > 0) {
     parts.push(
-      `${setAside.length} manual anchor(s) set aside for the confirmed serials of their batch ${tokenList(setAside)}`,
+      `${setAside.length} manual anchor(s) set aside for the confirmed serials of their batch (${capped(
+        setAside.map((a) => `token ${a.tokenId}: ${a.serial}, now ${a.instead ?? "none"}`),
+      )})`,
     );
   }
   if (refused.length > 0) parts.push(`${refused.length} refused`);
