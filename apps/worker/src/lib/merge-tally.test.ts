@@ -73,7 +73,7 @@ describe("withConfirmed", () => {
     });
   });
 
-  test("manual anchors and v1 serials win", () => {
+  test("a serial above a manual anchor's count or beside a v1 serial is left out", () => {
     const merge = withConfirmed(manual, [confirmed(3020, 300), confirmed(1050, 60)], rows, batches);
     expect(merge.anchors).toBe(manual);
     expect(merge.conflicts.map((c) => c.tokenId)).toEqual([1050, 3020]);
@@ -102,6 +102,21 @@ describe("mergeTally", () => {
     expect(tallyWarning(tally)).toBe(
       "confirmed serials: 1 disagree with a manual anchor, v1 serial or another confirmed serial of their batch (tokens 3020)",
     );
+  });
+
+  test("a shift is reported apart from conflicts, until a clean merge clears it", () => {
+    const tally = mergeTally();
+    const shift = { tokenId: 29521735, objektNo: 2416, pinnedSerial: 2422 };
+    tally.record("a", { conflicts: [], refused: [], shifts: [shift] });
+    expect(tally.conflicts()).toEqual([]);
+    expect(tallyWarning(tally)).toBe(
+      "confirmed serials: 1 used at another count than their manual anchor (tokens 29521735)",
+    );
+    expect(tallyDetails(tally)).toEqual([
+      "confirmed serial 2416 of 29521735 used: its manual anchor alone gives 2422",
+    ]);
+    tally.record("a", { conflicts: [], refused: [], shifts: [] });
+    expect(tallyWarning(tally)).toBeNull();
   });
 
   test("counts both kinds and lists conflicting tokens in order, capped", () => {

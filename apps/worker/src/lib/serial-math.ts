@@ -81,7 +81,7 @@ export function computeOfflineSerials(
     const list = anchors[bi]!;
     const start = list.length > 0 ? list[0]!.serial - (list[0]!.tid - b.start) : prevEnd + 1;
     serialStart.push(start);
-    prevEnd = start + (b.end - b.start);
+    prevEnd = endFromLastAnchor(b, start, list);
   }
 
   const nearestAnchor = (list: { tid: number; serial: number }[], tid: number) => {
@@ -116,6 +116,15 @@ export function computeOfflineSerials(
     if (serial > 0) result.push({ id: o.id, serial });
   }
   return result;
+}
+
+function endFromLastAnchor(
+  batch: { start: number; end: number },
+  start: number,
+  anchors: { tid: number; serial: number }[],
+) {
+  const last = anchors.at(-1);
+  return last ? last.serial + (batch.end - last.tid) : start + (batch.end - batch.start);
 }
 
 function anchorsByBatch(
@@ -170,7 +179,7 @@ export function anchorGaps(
     } else {
       chained++;
     }
-    prevEnd = start + (b.end - b.start);
+    prevEnd = endFromLastAnchor(b, start, anchors[bi]!);
   }
   return gaps;
 }
@@ -228,7 +237,7 @@ export function checkManualAnchor(
 
 const BLOCK_SIZE = 100;
 const maxGapSeparators = (gapLength: number) => Math.max(6, Math.ceil(gapLength / 200));
-const MAX_UNMINTED_SEPARATORS = 15;
+export const MAX_UNMINTED_SEPARATORS = 15;
 const MAX_RESERVED_GAP = 20000;
 
 export type Batch = { start: number; end: number };

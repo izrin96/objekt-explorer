@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
+import { V1_CUTOFF_MS } from "@repo/lib/serial";
+
 import { type Anchor, COSMO_ANCHOR_NOTE, mergeAnchors } from "./cosmo-anchors";
+import { computeOfflineSerials } from "./serial-math";
 
 const PRE = "2026-01-01T00:00:00Z";
 const POST = "2026-07-01T00:00:00Z";
@@ -66,10 +69,14 @@ describe("mergeAnchors", () => {
     expect(result.conflicts).toEqual([{ tokenId: 1010, objektNo: 31, pinnedSerial: 30 }]);
   });
 
-  test("a batch pinned by a manual anchor: an agreeing serial is dropped without a conflict", () => {
+  test("a batch pinned by a manual anchor: an agreeing serial joins it and reports nothing", () => {
     const manual = [manualAt(1010, 30)];
     const result = merge([confirmed(1050, 70)], manual);
-    expect(result.anchors).toEqual(manual);
+    expect(result.anchors.map((a) => [a.tokenId, a.serial])).toEqual([
+      [1010, 30],
+      [1050, 70],
+    ]);
+    expect(result.shifts).toEqual([]);
     expect(result.conflicts).toEqual([]);
     expect(result.refused).toEqual([]);
   });
@@ -91,10 +98,10 @@ describe("mergeAnchors", () => {
     expect(differ.conflicts).toEqual([{ tokenId: 2050, objektNo: 146, pinnedSerial: 145 }]);
   });
 
-  test("only batches no manual or v1 serial pins take confirmed anchors", () => {
-    const manual = [manualAt(1010, 30)];
-    const { anchors } = merge([confirmed(1050, 70), confirmed(2010, 15)], manual);
-    expect(anchors.map((a) => a.tokenId)).toEqual([1010, 2010]);
+  test("a v1 serial keeps confirmed anchors out of its batch only", () => {
+    const v1Rows = [...rows, row(1005, 25, PRE)];
+    const { anchors } = merge([confirmed(1050, 70), confirmed(2010, 15)], [], v1Rows);
+    expect(anchors.map((a) => a.tokenId)).toEqual([2010]);
   });
 
   test("refuses a serial that would push a neighbour below 1", () => {
@@ -190,5 +197,143 @@ describe("mergeAnchors", () => {
     ]);
     expect(anchors[0]?.addedAt).toBe("2026-11-10T00:00:00.000Z");
     expect(COSMO_ANCHOR_NOTE).toBe("Cosmo objektNo from a connected account");
+  });
+});
+
+describe("mergeAnchors beside a manual anchor (Cream02 HaYeon 348A)", () => {
+  const slot = [{ start: 29519320, end: 29522719 }];
+  const manual = [manualAt(29519351, 38)];
+  const tokens = [
+    29519351, 29520542, 29520543, 29520544, 29520600, 29521167, 29521168, 29521735, 29521914,
+    29522274, 29522536,
+  ];
+  const slotRows = tokens.map((t) => row(t));
+  const reads = [
+    confirmed(29521735, 2416),
+    confirmed(29521914, 2595),
+    confirmed(29522274, 2955),
+    confirmed(29522536, 3217),
+  ];
+  const run = (c: typeof reads, m = manual, r = slotRows) => {
+    const merged = mergeAnchors({ manual: m, confirmed: c, rows: r, batches: slot });
+    const serials = new Map(
+      computeOfflineSerials(r, slot, V1_CUTOFF_MS, merged.anchors).map((s) => [
+        Number(s.id),
+        s.serial,
+      ]),
+    );
+    return { ...merged, serials };
+  };
+
+  test("the manual anchor and every read keep their serials, and the reads are shifts", () => {
+    const { serials, conflicts, shifts, refused } = run(reads);
+    expect(serials.get(29519351)).toBe(38);
+    for (const r of reads) expect(serials.get(Number(r.tokenId))).toBe(r.objektNo);
+    expect(conflicts).toEqual([]);
+    expect(refused).toEqual([]);
+    expect(shifts).toEqual(
+      reads.map((r) => ({
+        tokenId: Number(r.tokenId),
+        objektNo: r.objektNo,
+        pinnedSerial: r.objektNo + 6,
+      })),
+    );
+  });
+
+  test("the switch falls halfway between the two anchors", () => {
+    const { serials } = run(reads);
+    expect(serials.get(29520543)).toBe(1230);
+    expect(serials.get(29520544)).toBe(1225);
+  });
+
+  test("a closer read at the manual count moves the switch and is no shift", () => {
+    const { serials, shifts, conflicts } = run([confirmed(29520600, 1287), ...reads]);
+    expect(serials.get(29520544)).toBe(1231);
+    expect(serials.get(29521167)).toBe(1854);
+    expect(serials.get(29521168)).toBe(1849);
+    expect(shifts.map((s) => s.tokenId)).toEqual(reads.map((r) => Number(r.tokenId)));
+    expect(conflicts).toEqual([]);
+  });
+
+  test("a read between two manual anchors joins both", () => {
+    const both = [...manual, manualAt(29522536, 3217)];
+    const { anchors, shifts, conflicts } = run([confirmed(29521735, 2416)], both);
+    expect(anchors.map((a) => a.tokenId)).toEqual([29519351, 29522536, 29521735]);
+    expect(conflicts).toEqual([]);
+    expect(shifts).toEqual([]);
+  });
+
+  test("one read above the manual count keeps every read of the batch out", () => {
+    const { anchors, shifts, conflicts } = run([
+      confirmed(29520600, 1288),
+      confirmed(29521735, 2416),
+    ]);
+    expect(anchors).toEqual(manual);
+    expect(shifts).toEqual([]);
+    expect(conflicts.map((c) => c.tokenId)).toEqual([29520600, 29521735]);
+  });
+
+  test("a manual anchor typed 380 for 38 is a drop too large to be real", () => {
+    const typo = [manualAt(29519351, 380)];
+    const { anchors, shifts, conflicts } = run(reads, typo);
+    expect(anchors).toEqual(typo);
+    expect(shifts).toEqual([]);
+    expect(conflicts).toHaveLength(4);
+  });
+
+  test("a single drop of 15 is allowed and 16 is not", () => {
+    expect(run([confirmed(29521735, 2407)]).conflicts).toEqual([]);
+    expect(run([confirmed(29521735, 2406)]).conflicts).toHaveLength(1);
+  });
+
+  test("a drop needs an unminted token between the two anchors", () => {
+    const packed = [29519351, 29519352, 29519353].map((t) => row(t));
+    expect(run([confirmed(29519353, 39)], manual, packed).conflicts).toHaveLength(1);
+    const gap = [29519351, 29519353].map((t) => row(t));
+    expect(run([confirmed(29519353, 39)], manual, gap).shifts).toHaveLength(1);
+  });
+
+  const near = (c: typeof reads, tokenIds: number[], serial: number) =>
+    mergeAnchors({
+      manual: [manualAt(1010, serial)],
+      confirmed: c,
+      rows: tokenIds.map((t) => row(t)),
+      batches,
+    });
+
+  test("a read joins on a token the manual count leaves without a serial", () => {
+    const { anchors, shifts, refused } = near([confirmed(1000, 1)], [1000, 1003, 1010], 5);
+    expect(anchors.map((a) => a.tokenId)).toEqual([1010, 1000]);
+    expect(shifts).toEqual([{ tokenId: 1000, objektNo: 1, pinnedSerial: null }]);
+    expect(refused).toEqual([]);
+  });
+
+  test("such a read keeps the others out when it does not fit", () => {
+    const { anchors, conflicts, refused } = near(
+      [confirmed(1000, 9), confirmed(1050, 44)],
+      [1000, 1010, 1050],
+      5,
+    );
+    expect(anchors.map((a) => a.tokenId)).toEqual([1010]);
+    expect(conflicts.map((c) => c.tokenId)).toEqual([1050]);
+    expect(refused.map((r) => r.tokenId)).toEqual([1000]);
+  });
+
+  test("reads that would leave a numbered token below 1 all stay out", () => {
+    const { anchors, conflicts } = near(
+      [confirmed(1027, 3), confirmed(1050, 16)],
+      [1010, 1019, 1027, 1050],
+      1,
+    );
+    expect(anchors.map((a) => a.tokenId)).toEqual([1010]);
+    expect(conflicts.map((c) => c.tokenId)).toEqual([1027, 1050]);
+  });
+
+  test("a v1 serial in the batch keeps the reads out", () => {
+    const withV1 = [...slotRows, row(29519330, 17, PRE)];
+    const { anchors, shifts, conflicts } = run([confirmed(29521735, 2421)], manual, withV1);
+    expect(anchors).toEqual(manual);
+    expect(shifts).toEqual([]);
+    expect(conflicts).toEqual([{ tokenId: 29521735, objektNo: 2421, pinnedSerial: 2422 }]);
   });
 });
