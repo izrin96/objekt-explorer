@@ -29,7 +29,7 @@ Measured on 2026-12-22. "Copy" is the local copy of production from 2026-12-19, 
 - A rollback to the previous worker needs no data change.
 
 **Non-Goals:**
-- Making one Can swap test cheaper, or changing `mutualPartnerIds`.
+- Changing what `mutualPartnerIds` answers. Decision 10 makes it cheaper with the same answer.
 - A signal sent from the web. The job reads what already exists.
 
 ## Decisions
@@ -142,7 +142,28 @@ The server was overloaded by other traffic in that hour (load 15 to 29), so the 
 
 **Checked on throwaway copies on 2026-12-23** (task 8.7): the same alerts and the same waiting rows as the version before it, from about a fifth of the pairs.
 
-**Not changed:** the limit of 10,000 new pairs a run. The queue grew while runs took longer than the 5 minutes between them. If it stays above zero with short runs, the owner decides on a higher limit.
+**Not changed:** the limit of 10,000 new pairs a run. Decision 10 raises it.
+
+### 10. A cheaper test and a higher limit of new pairs
+
+Added 2026-12-23, after five and a half hours of Decision 9 on production. A run took 102 s at the median, and its length hardly followed the pairs it read: 88 s under 30,000 pairs and 113 s over 70,000. It made 394 to 503 Can swap tests. A batch of entries that arrived at 08:13 UTC left up to 13,284 unread, and clearing them took about 80 minutes, although each run was well under 5 minutes: in 12 of the 18 runs logged from 08:13 to 09:36 UTC, 10,000 pairs moved the cursor by only 72 to 81 ids, since many people want such entries.
+
+**The test builds only the posts it needs.** `fetchTradeCandidates` built every post on Trade and then kept those of the people asked about. It now limits `on_trade` to them (`tp.user_id`), as `alertPostsSql` does for named posts, and the later filter goes, since a post's lists are always its owner's. For you's ranking names nobody and keeps its query; the match counts on its rows, on Browse and on person pages name people and get the new one.
+
+| One test, old and new | Old | New | Where |
+| --- | --- | --- | --- |
+| 14 lists with 1 to 4 people asked, mean time on the server | 98 ms | 43 ms | production, 2026-12-23, load 1.5 to 2.4 |
+| The same, pages read | 13,480 | 1,957 | same |
+| The 4 lists with the most people asked (90 to 103), mean | 715 ms | 533 ms | same |
+| 264 tests from the last 5,000 entries, mean | 16.4 ms | 7.4 ms | copy |
+
+The answers were the same in all 18 production questions and all 430 reads on the copy, which include the person page's and a page of 20 people. No step of the new plan was expected to give one row where thousands came.
+
+**A run takes up to 40,000 new pairs.** On the copy, the last 5,000 entries needed 6 runs and 2,498 tests at 10,000 pairs, and 2 runs and 1,414 tests at 40,000, since a list is asked about once a run. 100,000 would do it in one run, but with 1,055 tests, over the limit of 1,000. With 5,000 entries unread on a throwaway copy, the old and new worker sent the same alerts, in 9 runs and in 3, with no test carried over (task 9.5). Their waiting rows were the same but for 37 that can no longer alert.
+
+**Every run logs its line, with the time of each part.** The heartbeat keeps only each hour's slowest, and a run without alerts logged nothing, so a normal run's reads and tests were unknown.
+
+**Alternative, reading only the matches that could alert:** the first idea, dropped because a run's length does not follow the pairs it reads.
 
 ### Progress state
 
@@ -157,6 +178,7 @@ The server was overloaded by other traffic in that hour (load 15 to 29), so the 
 - [A write that adds wants uses the rules counter although it also changes something else, and matches are found up to six hours late] → Only the rule job bumps it. `apps/worker/AGENTS.md` and `packages/api/docs/trade.md` say what may.
 - [For about 20 minutes after an entry is added, the overlap still sees a changed setting as if it had been there] → Accepted and in the spec. The overlap cannot tell a late save from a second read.
 - [A match that becomes possible in the minutes between the old worker's last run and the first new one looks as if it had been silent, and does not alert] → Accepted: it cannot be told from a match silent for another reason, and it happens once.
+- [A run with 40,000 new pairs needs more than 1,000 tests] → The rest are carried over and go first, as for any other run.
 - [More matches alert than today] → Agreed. `quieter-list-alerts` ships first and keeps a list to one unread alert, but Can swap matches can return a read one, so the numbers are looked at again after this change.
 - [The planner picks a bad plan on production that the copy does not show] → The read-only timing gate before the deploy, with old and new shapes.
 
@@ -167,6 +189,8 @@ The server was overloaded by other traffic in that hour (load 15 to 29), so the 
 3. The owner deploys the web, in any order with the worker. Until then a bump is found by the six-hour pass.
 4. Decision 9 ships after these three, as a worker deploy alone, with no migration. Save the worker's log first, since a deploy deletes it. In a progress state without `ruleVersions` everyone who waits counts from 0, so rules changed before the new worker's first run are found, and a rule update made by the previous worker still shows as a full change. That worker bumps only when its rule job ends, so deploy while none runs (they start at minutes 9, 19 and so on).
 
-**Rollback:** deploy the previous worker. It reads `discoverable`, `marks` and `progress`, ignores the new keys, and starts with empty waiting arrays. The table stays unused. The state it saves has no `versions`, so a later redeploy of this change seeds again, and rows already in the table keep their `since`. Rolling back Decision 9 alone needs nothing either: its previous worker ignores the new keys, and people with rule updates look changed once.
+5. Decision 10 ships the same way: a worker deploy alone, with no migration, the log saved first, and while no rule job runs. The web gets the new query with its next deploy, after task 9.7.
 
-**Done after one full day on production, counted from the deploy of Decision 9, read-only:** no row older than 24 hours plus one run, fewer than 400 Can swap tests a run on average (about 330 expected: 160 from changes, 40 from the six-hour pass, 130 for new entries), and a normal run under one minute (2.4 to 3.3 minutes on 2026-12-22; the minute is an estimate). A missed target is reported to the owner, who decides.
+**Rollback:** deploy the previous worker. It reads `discoverable`, `marks` and `progress`, ignores the new keys, and starts with empty waiting arrays. The table stays unused. The state it saves has no `versions`, so a later redeploy of this change seeds again, and rows already in the table keep their `since`. Rolling back Decision 9 alone needs nothing either: its previous worker ignores the new keys, and people with rule updates look changed once. Decision 10 stores nothing.
+
+**Done after one full day on production, counted from the deploy of Decision 10, read-only:** no row older than 24 hours plus one run, fewer than 400 Can swap tests a run on average (about 330 expected: 160 from changes, 40 from the six-hour pass, 130 for new entries; on 2026-12-23 it was 394 to 503 by hour until 09:36 UTC and 286 in the calm hour after; a run that catches up makes more with Decision 10, but fewer runs do), and a normal run under one minute (2.4 to 3.3 minutes on 2026-12-22; the minute is an estimate). A missed target is reported to the owner, who decides.

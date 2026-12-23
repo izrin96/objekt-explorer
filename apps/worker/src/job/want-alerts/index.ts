@@ -41,7 +41,7 @@ import { readSeed } from "./seed";
 import { loadDue, loadWaitingPeople, noWaiting } from "./waiting";
 
 const BATCH_SIZE = 5000;
-const PAIR_LIMIT = 10_000;
+const PAIR_LIMIT = 40_000;
 
 const alertsLog = log("want-alerts");
 const alertsBeat = heartbeat(alertsLog);
@@ -49,9 +49,12 @@ const alertsBeat = heartbeat(alertsLog);
 export async function sendWantAlerts() {
   const startedAt = performance.now();
   let lapAt = startedAt;
+  const laps: string[] = [];
   const lap = (step: string) => {
     const now = performance.now();
-    alertsBeat.max(`slowest ${step} ms`, Math.round(now - lapAt));
+    const ms = Math.round(now - lapAt);
+    alertsBeat.max(`slowest ${step} ms`, ms);
+    laps.push(`${step} ${ms}`);
     lapAt = now;
   };
   const {
@@ -151,9 +154,10 @@ export async function sendWantAlerts() {
   const seed = await readSeed(state, cursor, nowMs);
 
   const newPairs = [...overlap, ...fresh.taken, ...newLists.taken];
-  const newIds = new Set(newPairs.map((pair) => matchId(matchOf(pair))));
-  // the new read of a match stands: the row's own can still say it waits only for a hidden post
-  const duePairs = (await fetchDuePairs(due)).filter((pair) => !newIds.has(matchId(matchOf(pair))));
+  const readAsNew = new Set(newPairs.map((pair) => matchId(matchOf(pair))));
+  const duePairs = (await fetchDuePairs(due)).filter(
+    (pair) => !readAsNew.has(matchId(matchOf(pair))),
+  );
   const pairs = [...newPairs, ...duePairs].toSorted((a, b) => b.entryId - a.entryId);
 
   const versions = new Map(changes.read?.versions);
@@ -267,11 +271,9 @@ export async function sendWantAlerts() {
     needsSeed(state) && seed.range
       ? `; waiting matches start from entries ${seed.range[0] + 1} to ${seed.range[1]}`
       : "";
-  if (alerts.length > 0 || returning.unhides.length > 0 || seeding) {
-    alertsLog.info(
-      `${pairs.length} pairs, ${alerts.length} alerts, ${notified.length} users notified, ${returning.unhides.length} hidden posts brought back; cursor ${cursor} → ${nextCursor}; behind ${maxId - nextCursor}; took ${tookMs} ms; since last run ${sinceLast} min; ${unfinished.size} lists to resume${seeding}`,
-    );
-  }
+  alertsLog.info(
+    `${pairs.length} pairs, ${tests.now.length} Can swap tests, ${alerts.length} alerts, ${notified.length} users notified, ${returning.unhides.length} hidden posts brought back; cursor ${cursor} → ${nextCursor}; behind ${maxId - nextCursor}; took ${tookMs} ms (${laps.join(", ")}); since last run ${sinceLast} min; ${unfinished.size} lists to resume${seeding}`,
+  );
   alertsBeat.flush();
 }
 

@@ -7,10 +7,15 @@ import {
   keyMatchedLists,
   type TheyWant,
 } from "../../../lib/trade-rank";
-import { hiddenRowsSql, offerMatchesWantSql, offersSwapsSql } from "../../../lib/trade-sql";
+import {
+  hiddenRowsSql,
+  offerMatchesWantSql,
+  offersSwapsSql,
+  onTradeRowsSql,
+} from "../../../lib/trade-sql";
 import type { TradeFilter } from "../../../schemas/trade";
-import { listedPost, postsCte } from "../feed/query";
-import { tradePartnerSql } from "../lists";
+import { listedPost, postsCte, postsCteFor } from "../feed/query";
+import { matchableListSql, tradePartnerSql } from "../lists";
 
 const HAVING: Record<TradeFilter, ReturnType<typeof sql>> = {
   all: sql``,
@@ -45,10 +50,13 @@ type CandidateRow = {
   they_want: TheyWant[];
 };
 
-/**
- * Aggregated and pre-ranked in SQL, so a large want list never ships its rows to Node;
- * ownership is checked afterwards, on these candidates only.
- */
+const postsCteOfOwners = (ownerIds: string[]) =>
+  postsCteFor(
+    onTradeRowsSql(
+      sql`${matchableListSql("l")} AND tp.user_id = ANY(${sql.param(ownerIds)}::text[])`,
+    ),
+  );
+
 export async function fetchTradeCandidates(
   userId: string,
   sides: { haveListIds: number[]; wantListIds: number[] },
@@ -61,9 +69,9 @@ export async function fetchTradeCandidates(
   }: CandidateOptions = {},
 ): Promise<Candidate[]> {
   const result = await db.execute<CandidateRow>(sql`
-    WITH ${postsCte},
-    -- planned on its own, as the feed's posts are: inlined into partner_posts below, the filters
-    -- there shrank its estimate and its anti join became a nested loop over on_trade per post
+    WITH ${ownerIds ? postsCteOfOwners(ownerIds) : postsCte},
+    -- planned on its own: inlined into partner_posts below, the filters there shrank its estimate
+    -- and its anti join became a nested loop over on_trade per post
     all_posts AS MATERIALIZED (SELECT * FROM posts),
     -- the union of my lists' sides on Trade, by list, as listTradeStateSql reads them. Joined LEFT
     -- below, so my_want and my_have keep the row estimates of their real tables: a join to a CTE
@@ -98,8 +106,7 @@ export async function fetchTradeCandidates(
       WHERE e.list_id = ANY(${sql.param(sides.haveListIds)}::int[]) AND e.collection_slug IS NOT NULL
       GROUP BY e.collection_slug
     ),
-    -- the partner's posts that take part, as the feed filters them: listed, seen, not hidden. A
-    -- post's sides share its freshness and its row's hide, so each post is tested once, and no
+    -- a post's sides share its freshness and its row's hide, so each post is tested once, and no
     -- side is matched back to its post through a two-column set (whose estimate fell to one row)
     partner_posts AS (
       SELECT posts.id, posts.partner_id, posts.post_id, posts.user_id, posts.type,
@@ -108,7 +115,6 @@ export async function fetchTradeCandidates(
       FROM all_posts posts
       WHERE posts.user_id <> ${userId}
         AND ${listedPost}
-        ${ownerIds ? sql`AND posts.user_id = ANY(${sql.param(ownerIds)}::text[])` : sql``}
         AND ${tradePartnerSql(userId, sql`posts.user_id`)}
         ${skipHiddenPosts ? sql`AND posts.post_id NOT IN (${hiddenRowsSql(userId)})` : sql``}
     ),
