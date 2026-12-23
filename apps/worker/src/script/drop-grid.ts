@@ -118,8 +118,8 @@ async function review(
   const span = { start, end: grid.end };
   const plans = await planGridWrites(members, start, grid, {
     confirmed: await loadConfirmedSerials(members.map((m) => m.slug)),
-    tally,
   });
+  for (const p of plans) tally.record(p.member.id, p.merge);
 
   let known = 0;
   let exactBefore = 0;

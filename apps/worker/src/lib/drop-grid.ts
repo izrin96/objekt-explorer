@@ -73,49 +73,73 @@ export function fitMemberRun(region: DropRegion): { slots: number[]; grid: DropG
 
 const MIN_PARTIAL_MEMBERS = 5;
 
+export function partialPossible(minted: number, roster: number) {
+  return minted >= MIN_PARTIAL_MEMBERS && minted >= roster / 2 && minted < roster;
+}
+
+export function fitDropOrPartial(
+  region: DropRegion,
+  drop: { pinned: boolean; startStored: boolean; roster: number },
+): { slots: number[]; grid: DropGrid | null; partial: boolean } {
+  const full = fitDropGrid(region);
+  // A first member with no stored range starts the drop at its lowest token so far, which only
+  // looks pinned when a separator inside its slot sits right before that token.
+  if (full.slots.length > 0 || !drop.pinned || !drop.startStored) {
+    return { ...full, partial: false };
+  }
+  const { slots, grid } = fitPartialGrid(region, drop.roster);
+  return { slots, grid, partial: grid !== null };
+}
+
 export function fitPartialGrid(
   region: DropRegion,
   roster: number,
 ): { slots: number[]; grid: DropGrid | null } {
   const { start, memberTokens, foreign, readUntil } = region;
-  const n = memberTokens.length;
-  if (n < MIN_PARTIAL_MEMBERS || n < roster / 2 || n >= roster) return { slots: [], grid: null };
+  if (!partialPossible(memberTokens.length, roster)) return { slots: [], grid: null };
 
   const positions = memberTokens.map((): number[] => []);
   for (const { pos, member } of ownedPositions(region)) positions[member]!.push(pos);
   const firstSibling = region.siblings?.find((t) => t >= start);
 
-  const fitted: { slot: number; indexes: number[] }[] = [];
+  const fitted: { slot: number; indexes: number[]; stray: number }[] = [];
   for (let slot = 1; slot <= MAX_SLOT; slot++) {
     const indexes = slotIndexes(slot);
-    if (indexes && closes(slot, indexes.at(-1)! + 1)) fitted.push({ slot, indexes });
+    if (!indexes) continue;
+    const stray = strayPosition(slot, indexes);
+    if (worksForACount(slot, indexes, stray)) fitted.push({ slot, indexes, stray });
   }
   const slots = fitted.map((f) => f.slot);
-  if (fitted.length !== 1) return { slots, grid: null };
+  // A stray past the closing count may be a restock, so its size still competes with others. It may
+  // also mean the size is too small (Summer25 203A: 4700 for a real 5000), so it is never written.
+  if (fitted.length !== 1 || fitted[0]!.stray < roster * fitted[0]!.slot) {
+    return { slots, grid: null };
+  }
   return { slots, grid: gridOf(region, fitted[0]!.slot, fitted[0]!.indexes) };
 
   function slotIndexes(slot: number) {
-    const total = roster * slot;
     const indexes: number[] = [];
     for (const own of positions) {
-      const first = own[0];
-      if (first === undefined || first >= total) return null;
-      const index = Math.floor(first / slot);
+      if (own[0] === undefined) return null;
+      const index = Math.floor(own[0] / slot);
       const previous = indexes.at(-1);
       if (previous === undefined ? index !== 0 : index <= previous) return null;
-      // a token past the roster's last slot is a later restock
-      let i = own.length - 1;
-      while (own[i]! >= total) i--;
-      if (Math.floor(own[i]! / slot) !== index) return null;
       indexes.push(index);
     }
     return indexes;
   }
 
-  function closes(slot: number, used: number) {
-    for (let count = used; count <= roster; count++) {
+  function strayPosition(slot: number, indexes: number[]) {
+    return Math.min(
+      ...positions.map((own, m) => own.find((p) => p >= (indexes[m]! + 1) * slot) ?? Infinity),
+    );
+  }
+
+  function worksForACount(slot: number, indexes: number[], stray: number) {
+    for (let count = indexes.at(-1)! + 1; count <= roster; count++) {
+      if (stray < count * slot) return false;
       const { token: end, separators } = realAt(start, foreign, count * slot - 1);
-      if (end + 1 > readUntil || (firstSibling !== undefined && firstSibling <= end)) break;
+      if (end + 1 > readUntil || (firstSibling !== undefined && firstSibling <= end)) return false;
       if (foreign[separators] === end + 1) return true;
     }
     return false;

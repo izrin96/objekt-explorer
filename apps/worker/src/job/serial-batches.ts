@@ -6,7 +6,7 @@ import { and, eq, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import type { ConfirmedSerial } from "@/lib/cosmo-anchors";
 import { type DropGrid, mergeGridRanges } from "@/lib/drop-grid";
 import type { Logger } from "@/lib/log";
-import { type MergeTally, withConfirmed } from "@/lib/merge-tally";
+import { withConfirmed } from "@/lib/merge-tally";
 import {
   anchorGapHoles,
   anchorGaps,
@@ -166,6 +166,7 @@ export type GridPlan = {
   batches: Batch[];
   updates: { id: string; newSerial: number }[];
   rangesChange: boolean;
+  merge: ReturnType<typeof withConfirmed>;
 };
 
 export async function planGridWrites(
@@ -175,7 +176,6 @@ export async function planGridWrites(
   opts: {
     mintedBefore?: string;
     confirmed?: Map<string, ConfirmedSerial[]>;
-    tally?: MergeTally;
   } = {},
 ): Promise<GridPlan[]> {
   const span = { start, end: grid.end };
@@ -209,7 +209,6 @@ export async function planGridWrites(
       own,
       batches,
     );
-    opts.tally?.record(member.id, merge);
     const { anchors } = merge;
     const rangesChange =
       batches.length !== member.batches.length ||
@@ -217,7 +216,7 @@ export async function planGridWrites(
         (b, j) => b.start !== member.batches[j]!.start || b.end !== member.batches[j]!.end,
       );
     const updates = computeOfflineSerialUpdates(own, batches, anchors);
-    return { member, own, anchors, batches, updates, rangesChange };
+    return { member, own, anchors, batches, updates, rangesChange, merge };
   });
 }
 
@@ -229,6 +228,8 @@ export async function applyGridWrites(plans: GridPlan[], markIds: string[]) {
         .update(collections)
         .set({ serialBatches: p.batches })
         .where(eq(collections.id, p.member.id));
+      if (p.rangesChange && !markIds.includes(p.member.id))
+        await writeFitMark(tx, p.member.id, false);
       await writeSerialUpdates(p.updates, tx);
     });
   }

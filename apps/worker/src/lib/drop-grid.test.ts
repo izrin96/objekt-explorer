@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import {
   type DropRegion,
   fitDropGrid,
+  fitDropOrPartial,
   fitMemberRun,
   fitPartialGrid,
   insideDrop,
@@ -333,9 +334,57 @@ describe("fitPartialGrid", () => {
     expect(fitPartialGrid(region, 4).grid).toBeNull();
   });
 
+  test("a member's token in a later slot of the roster leaves its only size unwritten", () => {
+    const memberTokens = sixMembers.memberTokens.map((t) => [...t]);
+    memberTokens[0]!.push(1650);
+    const { slots, grid } = fitPartialGrid({ ...sixMembers, memberTokens }, 8);
+    expect(slots).toEqual([100]);
+    expect(grid).toBeNull();
+  });
+
+  test("a restock never makes one of two working sizes look like the only one", () => {
+    const memberTokens = sixMembers.memberTokens.map((t) => [...t]);
+    memberTokens[5]!.push(1806);
+    const region = { ...sixMembers, memberTokens, foreign: [1600, 1603, 1608] };
+    expect(fitPartialGrid(region, 8).slots).toEqual([100, 101]);
+  });
+
   test("a drop at its roster takes no partial fit", () => {
     expect(fitPartialGrid(sixMembers, 6).grid).toBeNull();
     expect(fitPartialGrid(sixMembers, 0).grid).toBeNull();
+  });
+});
+
+describe("fitDropOrPartial", () => {
+  const open = { pinned: true, startStored: true, roster: 24 };
+
+  test("falls back to a partial fit only when no size fits the whole drop", () => {
+    expect(fitDropOrPartial(cream02322a, open)).toMatchObject({ slots: [100], partial: true });
+    expect(fitDropOrPartial(sixMembers, { ...open, roster: 8 })).toMatchObject({
+      slots: [100],
+      partial: false,
+    });
+    const twoSizes = { ...sixMembers, foreign: [1600, 1603, 1608] };
+    const several = fitDropOrPartial(twoSizes, { ...open, roster: 8 });
+    expect(several.slots.length).toBeGreaterThan(1);
+    expect(several.grid).toBeNull();
+  });
+
+  test("an unpinned drop takes no partial fit", () => {
+    expect(fitDropOrPartial(cream02322a, { ...open, pinned: false }).grid).toBeNull();
+  });
+
+  test("a start that is only the lowest token minted so far takes no partial fit", () => {
+    // true start 1000, slots of 400, a separator every 101 tokens, slots 5 and 6 still empty
+    const foreign = Array.from({ length: 40 }, (_, i) => 1100 + i * 101);
+    const region: DropRegion = {
+      start: 1101,
+      memberTokens: [0, 1, 2, 3, 6, 7].map((i) => [1101 + i * 404]),
+      foreign: foreign.filter((t) => t > 1101),
+      readUntil: 9000,
+    };
+    expect(fitPartialGrid(region, 8).slots).toContain(400);
+    expect(fitDropOrPartial(region, { ...open, roster: 8, startStored: false }).grid).toBeNull();
   });
 });
 

@@ -19,7 +19,7 @@
 
 ### A fallback, not a replacement
 
-`fitDrop` tries `fitPartialGrid` only when `fitDropGrid` returns no grid, the drop is start-pinned, and it has fewer minted members than the roster. In the replay, trying the partial fit first gave the same counts, and the fallback cannot change a drop that fits now.
+`fitDropOrPartial` tries `fitPartialGrid` only when no size at all passes `fitDropGrid`, the drop is start-pinned, and it has fewer minted members than the roster. Several sizes passing is already an answer: no fit. In the replay, trying the partial fit first gave the same counts, and the fallback cannot change a drop that fits now.
 
 ### The member count is a range, the slot size must be unique
 
@@ -35,9 +35,17 @@ It returns the `DropGrid` shape with one range list per minted member, and an `e
 
 A drop's start is read from its first member's stored range. If that member sat in slot 3, writing its slot would move the start there, the token before it would be unminted, and the next run would find no pinned start. Requiring slot 1 keeps the start where it was. In the replay it cost one snapshot and no known serial.
 
+### The start must come from a stored range
+
+The open-drop step runs before discovery, so a member that has just become the first one has no stored range, and the drop would start at its lowest token so far. When a separator inside its slot sits right before that token, the drop looks pinned and every member shifts by a block. In a fuzz test this happened in 19 of 20,000 drops with one mint per member. The partial fit waits until discovery has stored the range, one run later.
+
+### A token in another slot past the closing mint
+
+Such a token can be a restock, or show that the size is too small. Its size still counts as working, so it makes a second size ambiguous, but it is never written alone. In the replay, writing it gave two more fits and both were wrong: Summer25 203A at 4700, where the finished drop has 5000.
+
 ### The open-drop step writes without marking
 
-`settleDrop` accepts a fit that is complete, or partial. Only a complete one passes the members' ids to be marked. A partial fit is recomputed on every run, so it is logged only when it writes something.
+`settleDrop` accepts a fit that is complete, or partial. Only a complete one passes the members' ids to be marked. A partial fit is recomputed on every run, so it is logged only when it writes something. Its conflicts and shifts are tallied only then too, since the confirmed-serials step already reports them on its own schedule.
 
 ## Risks / Trade-offs
 
@@ -46,6 +54,9 @@ A drop's start is read from its first member's stored range. If that member sat 
 - [Shown serials can move while a drop is minting] → They move once, to the slot; today they stay wrong.
 - [A later mint can make a second size fit, and the drop falls back to discovered ranges at its next rediscovery] → Accepted, as for full fits today. The open-drop step writes nothing for a drop that does not fit, so it never undoes one.
 - [A partial fit holds its members back from the member grid, as a full fit does] → The dry run lists any member run that changes to held.
+
+- [Reading up to the roster's slots can let a full fit see an end it could not see before] → Only for a drop short of its roster, and still a single size; the dry run lists any such fit.
+- [A restock can make discovery snap the first member's start later and unpin the drop] → Accepted, as for full fits today: no fit, and discovered ranges.
 
 ## Migration Plan
 

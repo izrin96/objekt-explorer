@@ -5,10 +5,10 @@ import { and, between, eq, inArray, like, ne, or, sql } from "drizzle-orm";
 
 import {
   type DropRegion,
-  fitDropGrid,
+  fitDropOrPartial,
   fitMemberRun,
-  fitPartialGrid,
   MAX_SLOT,
+  partialPossible,
   rosterComplete,
 } from "@/lib/drop-grid";
 import { type Batch, tokenIdSpans } from "@/lib/serial-math";
@@ -42,6 +42,7 @@ async function loadDrop(
   members: DropMember[];
   region: DropRegion;
   pinned: boolean;
+  startStored: boolean;
   complete: boolean;
   roster: number;
 } | null> {
@@ -80,7 +81,7 @@ async function loadDrop(
   const first = members[0]!;
   const start = Math.min(first.tokens[0]!, ...first.batches.map((b) => b.start));
   const highest = Math.max(...members.map((m) => m.tokens.at(-1)!));
-  const slots = Math.max(members.length, roster);
+  const slots = partialPossible(members.length, roster) ? roster : members.length;
   const readUntil = Math.min(highest, start + slots * MAX_SLOT) + MAX_SLOT;
 
   const memberIds = new Set(members.map((m) => m.id));
@@ -116,6 +117,7 @@ async function loadDrop(
     members,
     region: { start, memberTokens: members.map((m) => m.tokens), foreign, readUntil, siblings },
     pinned: before !== undefined && isForeign(before),
+    startStored: first.batches.some((b) => b.start === start),
     complete: rosterComplete(members.length, otherSizes),
     roster,
   };
@@ -154,12 +156,7 @@ async function mintedMembers<R extends { id: string; batches: Batch[] | null }>(
 export async function fitDrop(key: DropKey, override?: { collectionId: string; batches: Batch[] }) {
   const drop = await loadDrop(key, override);
   if (!drop) return { drop: null, slots: [], grid: null, partial: false };
-  const full = fitDropGrid(drop.region);
-  if (full.grid || !drop.pinned || drop.members.length >= drop.roster) {
-    return { drop, ...full, partial: false };
-  }
-  const { slots, grid } = fitPartialGrid(drop.region, drop.roster);
-  return { drop, slots: slots.length > 0 ? slots : full.slots, grid, partial: grid !== null };
+  return { drop, ...fitDropOrPartial(drop.region, drop) };
 }
 
 export type DropSpanOf = (key: DropKey) => Promise<{ start: number; end: number } | null>;

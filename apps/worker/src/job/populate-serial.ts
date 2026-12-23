@@ -333,12 +333,12 @@ async function settleDrop(name: string, key: DropKey, tally: MergeTally) {
   const plans = await planGridWrites(drop.members, drop.region.start, grid, {
     mintedBefore: new Date(Date.now() - MINT_DELAY_MS).toISOString(),
     confirmed: await loadConfirmedSerials(drop.members.map((m) => m.slug)),
-    tally,
   });
   if (partial && !plans.some((p) => p.rangesChange || p.updates.length > 0)) {
     offlineLog.debug(`${name}: partial fit already written`);
     return null;
   }
+  for (const p of plans) tally.record(p.member.id, p.merge);
   await applyGridWrites(
     plans,
     step.action === "write and mark" ? drop.members.map((m) => m.id) : [],
