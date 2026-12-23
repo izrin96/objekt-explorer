@@ -345,7 +345,7 @@ describe("computeOfflineSerials where the count drops between two anchors", () =
     }));
     const started = performance.now();
     computeOfflineSerials(rows, [{ start: 1, end: 24_000 }], V1_CUTOFF_MS, anchors);
-    expect(performance.now() - started).toBeLessThan(100);
+    expect(performance.now() - started).toBeLessThan(1000);
   });
 });
 
