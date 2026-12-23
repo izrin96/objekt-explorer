@@ -88,8 +88,8 @@ export function withoutCookieVary(vary: string | null): string | null {
   return kept.length > 0 ? kept.join(", ") : null;
 }
 
-/** The `Vary` of a list response: never `Cookie`, and `Accept-Encoding` on every answer a cache may store. */
-export function listVary(status: number, vary: string | null): string | null {
+/** The `Vary` of an answer a shared cache may store: never `Cookie`, and `Accept-Encoding` on every 200 and 304. */
+export function sharedVary(status: number, vary: string | null): string | null {
   const kept = withoutCookieVary(vary);
   if (status !== 200 && status !== 304) return kept;
   const fields = kept?.split(", ") ?? [];

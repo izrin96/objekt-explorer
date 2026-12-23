@@ -56,7 +56,6 @@ export function compressResponse(req: Request, response: Response): Response {
   const headers = new Headers(response.headers);
   headers.set("Content-Encoding", brotli ? "br" : "gzip");
   headers.delete("Content-Length");
-  // the list's Vary already names it, and a doubled field is noise to a cache
   if (!varyNamesAcceptEncoding(headers.get("Vary"))) {
     headers.append("Vary", "Accept-Encoding");
   }
