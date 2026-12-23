@@ -26,6 +26,7 @@ import {
   shiftedSerials,
   V1_CUTOFF_MS,
 } from "@/lib/serial-math";
+import { showLookupZeros } from "@/lib/token-lookup";
 
 import {
   applyConfirmedSerials,
@@ -80,6 +81,7 @@ export async function populateSerial() {
     );
 
   onlineBeat.count("runs");
+  showLookupZeros(onlineBeat);
   onlineBeat.count("collections checked", collectionDiscover.length);
   const updated: number[] = [];
   await chunk(collectionDiscover, COLLECTION_CONCURRENCY, async (batch) => {
@@ -179,7 +181,12 @@ export async function processCollection(
 
   if (isNew) {
     const firstTokenId = parseInt(sorted[0]!.id);
-    const baseTokenId = await findBoundaryTokenId(collection.collectionId, firstTokenId, -1);
+    const baseTokenId = await findBoundaryTokenId(
+      collection.collectionId,
+      firstTokenId,
+      -1,
+      onlineBeat,
+    );
 
     if (baseTokenId !== firstTokenId) {
       onlineBeat.count("pre-assigned skipped");
@@ -234,6 +241,7 @@ export async function populateSerialOffline() {
     );
 
   offlineBeat.count("runs");
+  showLookupZeros(offlineBeat);
   offlineBeat.count("collections checked", affectedCollections.length);
   const confirmed = await loadConfirmedSerials(affectedCollections.map((c) => c.slug));
   const outcomes: OfflineOutcome[] = [];
@@ -390,11 +398,12 @@ export async function processCollectionOffline(
         const rediscovered = await discoverBatches(
           collection.collectionId,
           presentTokenIds,
+          offlineBeat,
           rediscovery.resumeFrom,
         );
         batches = [...batches.slice(0, -1), ...rediscovered];
       } else {
-        batches = await discoverBatches(collection.collectionId, presentTokenIds);
+        batches = await discoverBatches(collection.collectionId, presentTokenIds, offlineBeat);
       }
     } catch {
       offlineLog.debug(`${collectionId}: Cosmo API error, skipping`);

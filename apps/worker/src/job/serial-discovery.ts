@@ -1,15 +1,24 @@
 import { fetchMetadataV3, normalizeV3 } from "@repo/cosmo/server/metadata";
 import { slugifyObjekt } from "@repo/lib";
-import { FetchError } from "ofetch";
 
 import { probeWindow } from "@/lib/serial-math";
+import { countedLookup, type LookupBeat } from "@/lib/token-lookup";
 
 const BATCH_SIZE = 20;
+
+export function lookupToken(tokenId: number, targetSlug: string, beat: LookupBeat) {
+  const fetchSlug = async () => {
+    const raw = await fetchMetadataV3(String(tokenId));
+    return slugifyObjekt(normalizeV3(raw, String(tokenId)).objekt.collectionId);
+  };
+  return countedLookup(fetchSlug, targetSlug, beat);
+}
 
 export async function findBoundaryTokenId(
   targetCollectionId: string,
   startTokenId: number,
   direction: -1,
+  beat: LookupBeat,
   maxOffset?: number,
 ): Promise<number | null>;
 
@@ -17,12 +26,14 @@ export async function findBoundaryTokenId(
   targetCollectionId: string,
   startTokenId: number,
   direction: 1,
+  beat: LookupBeat,
 ): Promise<number>;
 
 export async function findBoundaryTokenId(
   targetCollectionId: string,
   startTokenId: number,
   direction: 1,
+  beat: LookupBeat,
   maxOffset: number,
 ): Promise<number | null>;
 
@@ -30,6 +41,7 @@ export async function findBoundaryTokenId(
   targetCollectionId: string,
   startTokenId: number,
   direction: -1 | 1,
+  beat: LookupBeat,
   maxOffset?: number,
 ): Promise<number | null> {
   const targetSlug = slugifyObjekt(targetCollectionId);
@@ -40,26 +52,11 @@ export async function findBoundaryTokenId(
     if (batch.length === 0) break;
 
     const results = await Promise.all(
-      batch.map(async (tokenId) => {
-        try {
-          const raw = await fetchMetadataV3(String(tokenId));
-          const metadata = normalizeV3(raw, String(tokenId));
-          return { tokenId, slug: slugifyObjekt(metadata.objekt.collectionId) };
-        } catch (error) {
-          if (error instanceof FetchError && error.status === 404) {
-            return { tokenId, slug: null };
-          }
-          throw error;
-        }
-      }),
+      batch.map((tokenId) => lookupToken(tokenId, targetSlug, beat)),
     );
 
-    for (const result of results) {
-      if (result.slug === null) continue;
-      if (result.slug !== targetSlug) {
-        return result.tokenId - direction;
-      }
-    }
+    const foreign = results.indexOf("foreign");
+    if (foreign !== -1) return batch[foreign]! - direction;
   }
 
   return null;
@@ -70,6 +67,7 @@ const INITIAL_BACKWARD_CAP = 10000;
 export async function discoverBatches(
   targetCollectionId: string,
   presentTokenIds: number[],
+  beat: LookupBeat,
   resumeFromStart?: number,
 ): Promise<{ start: number; end: number }[]> {
   const all = [...new Set(presentTokenIds)].sort((a, b) => a - b);
@@ -80,7 +78,7 @@ export async function discoverBatches(
 
   let batchStart =
     resumeFromStart ??
-    (await findBoundaryTokenId(targetCollectionId, sorted[0]!, -1, INITIAL_BACKWARD_CAP)) ??
+    (await findBoundaryTokenId(targetCollectionId, sorted[0]!, -1, beat, INITIAL_BACKWARD_CAP)) ??
     sorted[0]!;
 
   for (let i = 0; i < sorted.length; i++) {
@@ -95,12 +93,12 @@ export async function discoverBatches(
     const gap = next - cur;
     if (gap <= 1) continue;
 
-    const scannedEnd = await findBoundaryTokenId(targetCollectionId, cur, 1, gap - 1);
+    const scannedEnd = await findBoundaryTokenId(targetCollectionId, cur, 1, beat, gap - 1);
 
     if (scannedEnd === null) continue;
 
     batches.push({ start: batchStart, end: scannedEnd });
-    batchStart = (await findBoundaryTokenId(targetCollectionId, next, -1, gap - 1)) ?? next;
+    batchStart = (await findBoundaryTokenId(targetCollectionId, next, -1, beat, gap - 1)) ?? next;
   }
 
   return batches;
