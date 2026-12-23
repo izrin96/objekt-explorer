@@ -22,9 +22,10 @@ Every task ends with `bun run check` passing at the root, and the build passing 
 
 ## 4. Production
 
-- [ ] 4.1 With the owner's go-ahead, count list alert rows per day for the 3 days before the deploy, read-only. Verify: the three numbers and their average are recorded here.
-- [ ] 4.2 The owner deploys the worker, then the web. Verify read-only: the worker runs this commit, the counters appear within an hour, and no list that got a match since the deploy has more than one unread alert.
+- [x] 4.1 With the owner's go-ahead, count list alert rows per day for the 3 days before the deploy, read-only. Verify: the three numbers and their average are recorded here. Counted 2026-12-22 11:24 UTC, whole UTC days: 4,078 on 12-19, 3,720 on 12-20, 3,494 on 12-21, average 3,764, so the 40% target is 2,258 or fewer made plus returned per day. Also then: 2,916 lists had 23,420 unread alerts, 2,136 of them more than one, the most 58.
+- [x] 4.2 The owner deploys the worker, then the web. Verify read-only: the worker runs this commit, the counters appear within an hour, and no list that got a match since the deploy has more than one unread alert. Checked 2026-12-22: the worker started at 11:26:28 UTC with this commit (the web went out about a minute earlier, which did no harm), none of the 87 lists alerted by 11:33 had two unread, and the counters came at 12:28: in 62 minutes 84 made, 50 returned, 1,294 joined, 85 quiet, 8,492 older ones marked read. That hour caught up 10,077 entries, so it is not a daily rate.
 - [ ] 4.3 After 3 full days, and before `want-alert-rechecks` deploys, add up alerts made plus returned per day from the worker's log, which a redeploy deletes. Verify: the average is recorded here beside 4.1's with the change in percent, and the owner is told if it is under 40%.
+  - Early count, 2026-12-22 11:26 to 22:52 UTC, because the owner chose to deploy `want-alert-rechecks` before the 3 days were up: 410 made and 283 returned, 693 in 11.4 hours (6,014 joined, 911 quiet). At an even rate that is about 1,450 a day, 61% under 4.1's 3,764. The other half of the day is not counted, so this is an estimate: it could hold up to 1,565 more and still meet the target. The worker's log for these hours is saved outside git. Counts after that deploy mix both changes.
 - [ ] 4.4 Correct `apps/worker/AGENTS.md` where production showed something else, or state here that nothing changed.
 
 ## Workflow follow-up
