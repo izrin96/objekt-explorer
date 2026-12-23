@@ -14,8 +14,9 @@
 
 ## 3. Production
 
-- [ ] 3.1 After `cosmo-reads-beside-manual-anchor` is archived, compare old and new code on one read-only production snapshot for every offline collection with ranges, `COSMO_OBJEKT_WRITES` as the worker has it. Verify: the serials that move, the anchors set aside and the change in conflicts and shifts are listed for the owner, with only the moves of design.md ("A drop falls on unminted tokens") expected; explain any other result before the deploy. Lint, typecheck and build for `worker` pass on the branch.
+- [x] 3.1 After `cosmo-reads-beside-manual-anchor` is archived, compare old and new code on one read-only production snapshot for every offline collection with ranges, `COSMO_OBJEKT_WRITES` as the worker has it. Verify: the serials that move, the anchors set aside and the change in conflicts and shifts are listed for the owner, with only the moves of design.md ("A drop falls on unminted tokens") expected; explain any other result before the deploy. Lint, typecheck and build for `worker` pass on the branch.
   Early run, 2026-12-23, before the archive, every offline collection with ranges: 8 serials move in 4 collections (`atom02-jiyeon-301a` 3, `atom02-nien-301a` 2, `atom02-lynn-301a` 1, `cream02-hayeon-348a` 2), no conflict, no anchor set aside, 4 shifts before and after. Repeat it after the archive.
+  Repeated 2026-12-24 with `cream02-hayeon-348a` applied on production: 3,020 collections, 2,469,391 objekts, the same 8 serials in the same 4 collections, no conflict, no anchor set aside, 4 shifts before and after. HaYeon's two are 29520541 (1228 to 1224) and 29520543 (1230 to 1225); repeated serials go from 14 to 11, none of the 11 new.
 - [ ] 3.2 After the owner deploys the worker, read its log for the first hour. Verify: no set-aside warning and no "shown serial(s) moved" line that 3.1 did not list.
 
 ## 4. Documentation
