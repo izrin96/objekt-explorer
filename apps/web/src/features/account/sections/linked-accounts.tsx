@@ -29,12 +29,23 @@ const PROVIDER_ICON: Record<ProviderId, React.ReactElement> = {
 
 const providers = Object.values(providersMap);
 
-export function LinkedAccountsSection({ accounts }: { accounts: LinkedAccount[] }) {
+export function LinkedAccountsSection({
+  accounts,
+  notice,
+}: {
+  accounts: LinkedAccount[];
+  notice: string | null;
+}) {
   const linked = accounts.filter((a) => a.providerId !== "credential");
   const { data } = useCurrentUser();
 
   return (
     <div className="flex flex-col gap-3">
+      {notice ? (
+        <p role="alert" className="text-destructive-foreground text-sm text-pretty">
+          {notice}
+        </p>
+      ) : null}
       {providers.map((provider) => {
         const account = linked.find((a) => a.providerId === provider.id);
         return account ? (

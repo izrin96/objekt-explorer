@@ -77,12 +77,12 @@ export function HiddenPanel() {
   );
 }
 
-export function SignInPanel() {
+export function SignInPanel({ notice }: { notice: string | null }) {
   const accounts = useQuery(accountsOptions);
   return (
     <AccountSection title={m.account_section_sign_in()}>
       {accounts.data ? (
-        <LinkedAccountsSection accounts={accounts.data} />
+        <LinkedAccountsSection accounts={accounts.data} notice={notice} />
       ) : (
         <SectionStatus error={accounts.error} />
       )}

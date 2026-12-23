@@ -11,10 +11,11 @@ import { and, eq, ne } from "drizzle-orm";
 
 import { SITE_NAME } from "../../constants";
 import { serverEnv } from "../../env";
+import { afterDeletion } from "../../lib/after-deletion";
 import { ac, roles } from "../../permissions";
 import { renewUserTokens } from "../../realtime";
 import { banNoticeMessage } from "../../schemas/moderation";
-import { hasDeliverableEmail, isDeleteRefusal } from "../../schemas/user";
+import { hasDeliverableEmail } from "../../schemas/user";
 import { consumeAuthLimit } from "../redis";
 import { betterAuthLocale } from "./auth-locale";
 import { deleteRefusal, refusalError } from "./delete";
@@ -155,8 +156,8 @@ export const auth = betterAuth({
         if (!hasDeliverableEmail(user.email)) return;
         await sendDeleteAccountVerification(user.email, url);
       },
-      // before Better Auth removes the sessions and logins, so a refusal or failure leaves the
-      // account whole; it checks for blockers again, in the same transaction as the scrub
+      // checks for blockers again, in the same transaction as the scrub, so a refusal or failure
+      // leaves the account whole
       beforeDelete: async (user) => {
         await anonymize(user.id, true);
       },
@@ -200,17 +201,7 @@ export const auth = betterAuth({
         throw refusalError("email_undeliverable");
       }
     }),
-    // the scrub's own re-check refuses after the callback spent its token; an error thrown here
-    // keeps the endpoint's status, which a browser won't follow, so it returns the redirect
-    after: createAuthMiddleware(async (ctx) => {
-      if (ctx.path !== "/delete-user/callback") return;
-      const returned = ctx.context.returned;
-      if (!(returned instanceof APIError) || !isDeleteRefusal(returned.body?.code)) return;
-      return new Response(null, {
-        status: 302,
-        headers: { location: `/account/danger?refused=${returned.body?.code}` },
-      });
-    }),
+    after: afterDeletion,
   },
   databaseHooks: {
     session: {
@@ -225,9 +216,9 @@ export const auth = betterAuth({
     },
     user: {
       delete: {
-        // the row stays, scrubbed: returning false skips the delete, and Better Auth still ends
-        // the sessions and unlinks the logins. `beforeDelete` scrubbed it already, except on an
-        // admin's removal, which skips that hook
+        // the row stays, scrubbed: returning false skips the delete, and with it Better Auth's own
+        // removal of the sessions and logins, so the scrub removes them. `beforeDelete` scrubbed
+        // it already, except on an admin's removal, which skips that hook
         before: async (user) => {
           const [row] = await db
             .select({ deletedAt: authSchema.user.deletedAt })

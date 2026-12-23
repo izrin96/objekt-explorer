@@ -197,6 +197,20 @@ export function deleteRefusalText(refusal: DeleteRefusal) {
   }
 }
 
+/** Why a provider login wasn't linked, from the `?error=` Better Auth returns with; null when the user cancelled. */
+export function linkErrorText(code: string) {
+  switch (code) {
+    case "access_denied":
+      return null;
+    case "account_already_linked_to_different_user":
+      return m.auth_account_link_error_taken();
+    case "unable_to_link_account":
+      return m.auth_account_link_error_unverified();
+    default:
+      return m.auth_account_link_error();
+  }
+}
+
 function providerOf(error: unknown) {
   const { provider } = errorData(error);
   return typeof provider === "string" ? provider : "";
