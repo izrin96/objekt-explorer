@@ -12,7 +12,7 @@ import {
   readBudget,
   resumeAt,
 } from "../../../lib/trade-people-order";
-import { type toPartnerIdentity } from "../../../lib/trade-rank";
+import { mutualPeople, type toPartnerIdentity } from "../../../lib/trade-rank";
 import { matchIndexOf } from "../../../lib/trade-viewer";
 import { unique } from "../../../lib/unique";
 import { type BrowseMatchMode, PEOPLE_PAGE_SIZE, type PeopleInput } from "../../../schemas/trade";
@@ -95,12 +95,10 @@ async function buildOrder(
   lead: string | undefined,
 ): Promise<{ order: PeopleOrder; mutual: Set<string> }> {
   const { match, input } = ctx;
-  const withMutual =
-    mode === "mutual" || (mode === "any" && (input.type === "all" || input.type === "wtt"));
-  const [ranked, oneWay] = await Promise.all([
-    match && withMutual ? mutualPeopleOf(match) : [],
-    match && mode === "any" ? getOneWayPeople(match.userId, match.sides) : [],
-  ]);
+  const oneWay = match && mode === "any" ? await getOneWayPeople(match.userId, match.sides) : [];
+  const listsSwaps = input.type === "all" || input.type === "wtt";
+  const mutualUnderAny = listsSwaps ? mutualPeople(oneWay) : [];
+  const ranked = match && mode === "mutual" ? await mutualPeopleOf(match) : mutualUnderAny;
   const [keptWtt, keptOneWay] = await Promise.all([
     fetchFeedOwners(
       feedQueryOf(ctx, "wtt"),

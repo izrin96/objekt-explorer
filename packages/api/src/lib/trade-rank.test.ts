@@ -891,6 +891,16 @@ describe("mutualPeople", () => {
   test("drops anyone who is not mutual", () => {
     expect(order(mutualPeople([person("one-way", 5, 0), person("both", 1, 1)]))).toEqual(["both"]);
   });
+
+  test("the One way ranking keeps every mutual person", () => {
+    const everyone = [
+      person("lots", 9, 0),
+      person("low", 1, 6),
+      person("none", 0, 0),
+      person("high", 3, 3),
+    ];
+    expect(order(mutualPeople(oneWayPeople(everyone)))).toEqual(["high", "low"]);
+  });
 });
 
 describe("oneWayPeople", () => {

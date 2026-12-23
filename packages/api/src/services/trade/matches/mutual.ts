@@ -4,17 +4,18 @@ import { getCache } from "../../redis";
 import { countFeedOwners } from "../feed/query";
 import { fetchViewer } from "../feed/viewer";
 import { recountPartners, resolveCompareSides, type Sides, tradeCacheScope } from "./index";
+import { cachedOneWayPeople } from "./one-way";
 
 const COUNT_TTL_SECONDS = 60;
 const PEOPLE_TTL_SECONDS = 300;
 
-/**
- * The Mutual people for the compared sides, best first, up to `FEED_CANDIDATE_LIMIT` rather
- * than For you's 50: the ids and ranks Browse's Mutual feed and "Mutual N" read. Cached like
- * For you's matches.
- */
 export async function getMutualPeople(userId: string, sides: Sides) {
   const scope = await tradeCacheScope(userId);
+  const everyone = await cachedOneWayPeople(userId, scope, sides);
+  return everyone ? mutualPeople(everyone) : rankMutualPeople(userId, scope, sides);
+}
+
+function rankMutualPeople(userId: string, scope: string, sides: Sides) {
   return getCache(
     `trade:mutual-people:13:${userId}:${scope}:${sides.listId ?? "all"}`,
     PEOPLE_TTL_SECONDS,

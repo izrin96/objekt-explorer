@@ -4,15 +4,16 @@ import { fetchAddresses } from "@repo/api/services/trade/matches/holdings";
 import { db } from "@repo/db";
 import { indexer } from "@repo/db/indexer";
 import { notificationPref, userSanction } from "@repo/db/schema";
-import { tradeVersionKey } from "@repo/lib/server/list-touch";
+import { ruleVersionKey, tradeVersionKey } from "@repo/lib/server/list-touch";
 import { and, inArray, sql } from "drizzle-orm";
 
 import { unique } from "../../lib/array";
 import { log } from "../../lib/log";
 import { redis } from "../../lib/redis";
 import {
-  changedVersions,
+  changedPeople,
   changeWindow,
+  type Couple,
   stillHandled,
   turnedOn,
   unhandled,
@@ -32,18 +33,25 @@ export async function readChanges(
   { people, recipients }: WaitingPeople,
   lastRunMs: number,
   nowMs: number,
+  overlapFrom: number,
 ) {
   // read before anything it guards: a change commits and then bumps, so a version read first can
   // cost one more test and never hides a change
-  const versions = await readVersions([...people]);
-  const [alertsOff, sanctionsEnded, objekts] = await Promise.all([
+  const read = await readVersions([...people]);
+  const ruleFloor = Math.min(state.ruleFloor ?? overlapFrom, overlapFrom);
+  const { full, ruled } = changedPeople(state, read);
+  const [ruleWants, alertsOff, sanctionsEnded, objekts] = await Promise.all([
+    fetchRuleWants(ruled, ruleFloor),
     fetchAlertsOff([...recipients]),
     fetchSanctionsEnded([...people], lastRunMs, nowMs),
     fetchObjektChanges([...people], state.arrivals ?? [], changeWindow(lastRunMs, nowMs)),
   ]);
+  const [byRules, byObjekts] = await Promise.all([
+    fetchTouched(ruleWants, "offers", [...people]),
+    fetchTouched(objekts.gains, "wants", [...people]),
+  ]);
   const signals = {
-    version: changedVersions(state.versions ?? {}, versions),
-    objekt: objekts.people,
+    version: full,
     "sanction end": sanctionsEnded,
     // someone who no longer waits has no pref read here, which is not the same as turned on
     "alert on": unique(turnedOn(state.alertsOff ?? [], alertsOff).map(userOfPref)).filter(
@@ -53,23 +61,88 @@ export async function readChanges(
   return {
     changed: new Set(Object.values(signals).flat()),
     signals,
-    versions,
+    read,
+    touched: [...byRules, ...byObjekts].flatMap(([userId, otherId]): Couple[] => [
+      [userId, otherId],
+      [otherId, userId],
+    ]),
+    touches: {
+      rules: { people: ruled.length, couples: byRules.length },
+      objekt: {
+        people: unique(objekts.gains.map((gain) => gain.userId)).length,
+        couples: byObjekts.length,
+      },
+    },
+    ruleFloor: read ? undefined : ruleFloor,
     alertsOff,
     arrivals: objekts.handled,
   };
 }
 
-/** Each person's `tradeVersionKey`, 0 when there is none; null when Redis cannot be read. */
-export async function readVersions(userIds: string[]): Promise<Map<string, number> | null> {
-  if (userIds.length === 0) return new Map();
+export async function readVersions(userIds: string[]) {
+  if (userIds.length === 0) return countersOf([], []);
   try {
     // the client queues commands while it is disconnected, so an outage would hang the run
-    const values = await within(redis.mget(...userIds.map(tradeVersionKey)), REDIS_WAIT_MS);
-    return new Map(userIds.map((userId, i) => [userId, Number(values[i] ?? 0)]));
+    const values = await within(
+      redis.mget(...userIds.map(tradeVersionKey), ...userIds.map(ruleVersionKey)),
+      REDIS_WAIT_MS,
+    );
+    return countersOf(userIds, values);
   } catch (error) {
     changesLog.debug("Versions unreadable:", error);
     return null;
   }
+}
+
+function countersOf(userIds: string[], values: (string | null)[]) {
+  const from = (start: number) =>
+    new Map(userIds.map((userId, i) => [userId, Number(values[start + i] ?? 0)]));
+  return { versions: from(0), ruleVersions: from(userIds.length) };
+}
+
+type Gain = { userId: string; slug: string };
+
+async function fetchRuleWants(ruled: string[], floor: number): Promise<Gain[]> {
+  if (ruled.length === 0) return [];
+  const { rows } = await db.execute<{ user_id: string; slug: string }>(sql`
+    SELECT DISTINCT l.user_id, e.collection_slug AS slug
+    FROM list_entries e
+    JOIN lists l ON l.id = e.list_id
+    WHERE e.id > ${floor}
+      AND e.rule_id IS NOT NULL
+      AND l.user_id = ANY(${sql.param(ruled)}::text[])
+  `);
+  return rows.map((row) => ({ userId: row.user_id, slug: row.slug }));
+}
+
+async function fetchTouched(
+  gains: Gain[],
+  otherSide: "offers" | "wants",
+  waiting: string[],
+): Promise<[string, string][]> {
+  if (gains.length === 0) return [];
+  const types = otherSide === "offers" ? sql`('have', 'sale')` : sql`('want')`;
+  const { rows } = await db.execute<{ user_id: string; other_id: string }>(sql`
+    WITH gained AS MATERIALIZED (
+      SELECT * FROM unnest(
+        ${sql.param(gains.map((gain) => gain.userId))}::text[],
+        ${sql.param(gains.map((gain) => gain.slug))}::text[]
+      ) AS g(user_id, slug)
+    ),
+    others AS MATERIALIZED (
+      SELECT DISTINCT l.user_id, e.collection_slug AS slug
+      FROM list_entries e
+      JOIN lists l ON l.id = e.list_id
+      WHERE e.collection_slug = ANY(ARRAY(SELECT DISTINCT slug FROM gained))
+        AND l.list_type IN ${types}
+        AND l.user_id = ANY(${sql.param(waiting)}::text[])
+    )
+    SELECT DISTINCT g.user_id, o.user_id AS other_id
+    FROM gained g
+    JOIN others o ON o.slug = g.slug
+    WHERE o.user_id <> g.user_id
+  `);
+  return rows.map((row) => [row.user_id, row.other_id]);
 }
 
 async function fetchAlertsOff(recipientIds: string[]) {
@@ -109,11 +182,6 @@ async function fetchSanctionsEnded(userIds: string[], lastRunMs: number, nowMs: 
 
 type ObjektChange = { id: string; owner: string; slug: string };
 
-/**
- * The people an objekt reached, or whose objekt became transferable, where its collection is on
- * one of their have or sale lists: nothing else can change a test. `handled` holds the rows the
- * next run's look-back reads again.
- */
 async function fetchObjektChanges(
   userIds: string[],
   handledBefore: string[],
@@ -124,7 +192,7 @@ async function fetchObjektChanges(
       row.userId ? [[row.address.toLowerCase(), row.userId] as const] : [],
     ),
   );
-  if (ownerOf.size === 0) return { people: [], handled: [] };
+  if (ownerOf.size === 0) return { gains: [], handled: [] };
   const addresses = sql`${sql.param([...ownerOf.keys()])}::text[]`;
 
   const [arrived, opened] = await Promise.all([
@@ -164,7 +232,7 @@ async function fetchObjektChanges(
   const listed = await fetchListed(fresh);
   const named = fresh.filter((row) => listed.has(`${row.userId}:${row.slug}`));
   return {
-    people: unique(named.map((row) => row.userId)),
+    gains: named,
     handled: stillHandled(rows, handledBefore, named),
   };
 }

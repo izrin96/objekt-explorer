@@ -7,7 +7,7 @@ import {
   jsonEncoding,
   listCacheControl,
   listCacheKey,
-  listVary,
+  sharedVary,
   unfilteredListUrl,
   withoutCookieVary,
 } from "./collection-list-cache-rules";
@@ -197,17 +197,17 @@ describe("withoutCookieVary", () => {
   });
 });
 
-describe("listVary", () => {
+describe("sharedVary", () => {
   test("names Accept-Encoding once on 200 and 304, whatever the middleware added", () => {
-    expect(listVary(200, "Cookie")).toBe("Accept-Encoding");
-    expect(listVary(304, null)).toBe("Accept-Encoding");
-    expect(listVary(200, "Cookie, Accept-Encoding")).toBe("Accept-Encoding");
-    expect(listVary(200, "accept-encoding, Cookie")).toBe("accept-encoding");
+    expect(sharedVary(200, "Cookie")).toBe("Accept-Encoding");
+    expect(sharedVary(304, null)).toBe("Accept-Encoding");
+    expect(sharedVary(200, "Cookie, Accept-Encoding")).toBe("Accept-Encoding");
+    expect(sharedVary(200, "accept-encoding, Cookie")).toBe("accept-encoding");
   });
 
   test("leaves an error without Cookie, and without a field it did not name", () => {
-    expect(listVary(400, "Cookie")).toBeNull();
-    expect(listVary(500, "Cookie, Accept-Encoding")).toBe("Accept-Encoding");
+    expect(sharedVary(400, "Cookie")).toBeNull();
+    expect(sharedVary(500, "Cookie, Accept-Encoding")).toBe("Accept-Encoding");
   });
 });
 

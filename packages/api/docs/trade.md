@@ -12,14 +12,15 @@ Part of `packages/api/AGENTS.md`, which points here.
 - A want list's Open to is two booleans: Swaps only is `match_have` true and `match_sale` false, Swaps or buying both true, Buying only `match_have` false and `match_sale` true.
 - A have list counts only against a want list with `match_have`, a sale list only against one with `match_sale`.
 - `candidates.ts` CTEs keep row estimates the planner can trust: join the real `lists` and `list_entries`, take union flags by `LEFT JOIN`, and match no side to its post through a two-column `IN`. A CTE estimated at one row turns the joins after it into nested loops, which took production's main database down on 2026-11-21.
-- A read about named posts limits `on_trade` through `postsCteFor(onTrade)`, as `alertPostsSql` does with `onTradeRowsSql(... AND tp.id = ANY(...))`, and never filters `posts` afterwards: `on_trade` is referenced three times, so Postgres materializes it over every post on Trade.
+- A read about named posts limits `on_trade` through `postsCteFor(onTrade)`, as `alertPostsSql` does with `onTradeRowsSql(... AND tp.id = ANY(...))`, and never filters `posts` afterwards: `on_trade` is referenced three times, so Postgres materializes it over every post on Trade. `fetchTradeCandidates` limits it the same way to the people it is asked about (`tp.user_id`).
 - A test on each post reads its sides from the `posts` row, never by joining back to `on_trade`: a CTE has no index, so that join scans every side on Trade once per post.
 
 ### Caches and Redis
 
 - Every Redis read on the Trade path goes through `redisFailOpen` (`services/redis.ts`), so an outage costs the cache, not the feed.
 - The ranking caches (`trade:*`) carry a version; bump it when the cached value changes shape or meaning, including a count read through post keys.
-- A write that can change who matches (a list, a post, a bump, a hide, a block, a sanction, a Cosmo link) bumps the person's `tradeVersionKey` after it commits, through `touchList`, `bumpTradeVersions` or `bumpSafetyVersions`. It drops their cached matches, and the worker tests a waiting want alert again only when it moved.
+- Under Any, For you takes its Mutual people from the One way ranking (`getOneWayPeople`), which holds them all, since the candidate cut keeps Mutual people first (`ORDER` in `candidates.ts`). `getMutualPeople` reuses that ranking while it is cached, and doesn't cache what it takes from it, since a second five minutes would put Mutual up to ten behind. Otherwise it ranks only the Mutual people: ranking everyone checks the ownership of several times as many objekts, and the user menu, Can swap alerts and the pages of lists that match both ways open or count Mutual alone.
+- A write that can change who matches (a list, a post, a bump, a hide, a block, a sanction, a Cosmo link) bumps the person's `tradeVersionKey` after it commits, through `touchList`, `bumpTradeVersions` or `bumpSafetyVersions`. It drops their cached matches, and the worker tests a waiting want alert again only when it moved. The worker's rule refresh alone uses `bumpRuleVersion`, which has it test fewer (`apps/worker/AGENTS.md`, Want alerts); every other write keeps to the three above.
 - The stored people order (`trade:people-order`) keeps a scroll steady while the rankings refresh separately; `readBudget` caps extra reads per request so sold-out people cannot chain recounts.
 
 ### Partner rules, hidden and idle posts

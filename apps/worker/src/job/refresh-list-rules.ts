@@ -9,7 +9,7 @@ import {
 } from "@repo/api/services/list/rules/expand";
 import { db } from "@repo/db";
 import { listRule, lists } from "@repo/db/schema";
-import { bumpTradeVersion } from "@repo/lib/server/list-touch";
+import { bumpRuleVersion } from "@repo/lib/server/list-touch";
 import { asc, eq, gt } from "drizzle-orm";
 
 import { heartbeat, log } from "../lib/log";
@@ -25,7 +25,6 @@ export async function refreshListRules() {
   const collections = new Map<string, Promise<RuleCollection[]>>();
   const addresses = new Map<string, Promise<string[]>>();
   const changedLists = new Set<number>();
-  const changedOwners = new Set<string>();
   let rules = 0;
   let changed = 0;
   let failed = 0;
@@ -77,7 +76,7 @@ export async function refreshListRules() {
           ) {
             changed += 1;
             changedLists.add(listId);
-            changedOwners.add(userId);
+            await bumpRuleVersion(redis, userId);
             refreshLog.debug(`rule ${id}: ${reading.canMatch} can match`);
           }
         } catch (error) {
@@ -89,7 +88,6 @@ export async function refreshListRules() {
       if (page.length < PAGE_SIZE) break;
     }
 
-    await bumpTradeVersion(redis, changedOwners);
     refreshBeat.count("rules", rules);
     refreshBeat.count("failed", failed);
     if (changed > 0) {

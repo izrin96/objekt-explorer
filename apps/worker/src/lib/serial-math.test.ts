@@ -209,6 +209,19 @@ describe("computeOfflineSerials with manual anchors", () => {
     expect(serials.get("300")).toBe(130);
   });
 
+  test("a later anchorless batch continues from the last anchor when the count drops", () => {
+    const batches = [
+      { start: 29519320, end: 29522719 },
+      { start: 29530000, end: 29530099 },
+    ];
+    const rows = [objekt(29519351, 0), objekt(29521735, 0), objekt(29530000, 0)];
+    const serials = serialsOf(rows, batches, [
+      { tokenId: 29519351, serial: 38 },
+      { tokenId: 29521735, serial: 2416 },
+    ]);
+    expect(serials.get("29530000")).toBe(3401);
+  });
+
   test("an earlier batch is unaffected", () => {
     const batches = [
       { start: 100, end: 199 },
@@ -605,6 +618,11 @@ describe("anchorGaps", () => {
     expect(anchorGaps(rows, batches, [{ tokenId: 320, serial: 127 }])).toEqual([
       { batch: 1, gap: 6, chained: 0 },
     ]);
+  });
+
+  test("a count that drops inside a batch leaves no gap before the next one", () => {
+    const rows = [objekt(100, 1, PRE), objekt(180, 75, PRE), objekt(300, 95, PRE)];
+    expect(anchorGaps(rows, batches, [])).toEqual([]);
   });
 
   test("a serial written after the cutoff is no anchor", () => {

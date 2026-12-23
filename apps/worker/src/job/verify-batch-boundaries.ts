@@ -4,16 +4,14 @@
  *   RECENT=1 DRY_RUN=1 bun run --env-file=../../.env src/job/verify-batch-boundaries.ts
  * Confirmed serials count only with `anchors` in this process's COSMO_OBJEKT_WRITES.
  */
-import { fetchMetadataV3, normalizeV3 } from "@repo/cosmo/server/metadata";
 import { indexer } from "@repo/db/indexer";
 import { collections, objekts } from "@repo/db/indexer/schema";
 import { chunk, slugifyObjekt } from "@repo/lib";
 import { and, asc, eq, gt, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
-import { FetchError } from "ofetch";
 
 import { loadConfirmedSerials, reportMerges } from "@/job/confirmed-serials";
 import { fitRanges, rewriteSerials, storeRanges } from "@/job/serial-batches";
-import { discoverBatches } from "@/job/serial-discovery";
+import { discoverBatches, lookupToken } from "@/job/serial-discovery";
 import {
   dropSpanMemo,
   fittedMemberRun,
@@ -28,6 +26,7 @@ import { heartbeat, log, type Logger } from "@/lib/log";
 import { type MergeTally, mergeTally, withConfirmed } from "@/lib/merge-tally";
 import { preAssignedCollections as excludeCollections } from "@/lib/serial-constants";
 import { discoveryBoundaries, V1_CUTOFF_MS } from "@/lib/serial-math";
+import { showLookupZeros } from "@/lib/token-lookup";
 import {
   atRiskBatches,
   batchEdges,
@@ -40,22 +39,10 @@ import {
 
 const CONCURRENCY = 5;
 const verifyLog = log("verify-batches");
+const verifyBeat = heartbeat(verifyLog);
 
 type Batch = { start: number; end: number };
-type Probe = "ours" | "foreign" | "unminted";
 const FOREIGN = "";
-
-async function probe(tokenId: number, targetSlug: string): Promise<Probe> {
-  if (tokenId < 1) return "foreign";
-  try {
-    const raw = await fetchMetadataV3(String(tokenId));
-    const metadata = normalizeV3(raw, String(tokenId));
-    return slugifyObjekt(metadata.objekt.collectionId) === targetSlug ? "ours" : "foreign";
-  } catch (error) {
-    if (error instanceof FetchError && error.status === 404) return "unminted";
-    throw error;
-  }
-}
 
 function loadTargets(ids?: string[]) {
   return indexer
@@ -189,7 +176,9 @@ async function checkCollection(t: CheckTarget, ctx: CheckContext): Promise<Check
   if (probing && judged.unknown.length > 0) {
     try {
       await chunk(judged.unknown, 6, async (ids) => {
-        const results = await Promise.all(ids.map((tid) => probe(tid, targetSlug)));
+        const results = await Promise.all(
+          ids.map(async (tid) => (tid < 1 ? "foreign" : lookupToken(tid, targetSlug, verifyBeat))),
+        );
         result.probes += ids.length;
         ids.forEach((tid, i) => {
           if (results[i] === "ours") owners.set(tid, t.id);
@@ -216,7 +205,7 @@ async function checkCollection(t: CheckTarget, ctx: CheckContext): Promise<Check
 
   let fresh: Batch[];
   try {
-    fresh = await discoverBatches(t.cid, tokenIds);
+    fresh = await discoverBatches(t.cid, tokenIds, verifyBeat);
   } catch {
     logger.debug(`${t.slug}: Cosmo API error during rediscovery, skipping`);
     return { ...result, outcome: "failed" };
@@ -289,7 +278,6 @@ export async function verifyBatchBoundaries(scope: ProbeScope, dryRun = false) {
 
 const RECENT_WINDOW_MS = 24 * 60 * 60 * 1000;
 const stuck = new Map<string, { tried: Set<number>; until: number }>();
-const recentBeat = heartbeat(verifyLog);
 
 export async function verifyRecentDrift(dryRun = false) {
   const started = Date.now();
@@ -315,9 +303,10 @@ export async function verifyRecentDrift(dryRun = false) {
     const entry = stuck.get(id);
     return entry && onlyTriedTokens(tokens, entry.tried) ? [] : [id];
   });
-  recentBeat.count("runs");
-  recentBeat.count("candidates", candidates.size);
-  recentBeat.count("skipped as unfixable", candidates.size - ids.length);
+  verifyBeat.count("runs");
+  showLookupZeros(verifyBeat);
+  verifyBeat.count("candidates", candidates.size);
+  verifyBeat.count("skipped as unfixable", candidates.size - ids.length);
   verifyLog.debug(
     `${dryRun ? "DRY RUN — " : ""}recent pass: ${minted.length} mints, ${candidates.size} candidate(s), ${candidates.size - ids.length} skipped as unfixable`,
   );
@@ -353,9 +342,9 @@ export async function verifyRecentDrift(dryRun = false) {
       });
     }
   }
-  recentBeat.count("fixed", fixed.length);
-  recentBeat.count("failed", failed.length);
-  recentBeat.flush();
+  verifyBeat.count("fixed", fixed.length);
+  verifyBeat.count("failed", failed.length);
+  verifyBeat.flush();
 
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
   if (fixed.length > 0) {

@@ -74,11 +74,93 @@ Every task ends with `bun run check` passing at the root, and the worker's build
 ## 7. Production
 
 - [ ] 7.1 The owner runs the migrate app, then deploys the worker and the web. Verify read-only: the table exists, the worker runs this commit, the first run logs the seed range, and no run logs an error in the first hour.
-- [ ] 7.2 After one full day and with a new go-ahead, check the targets in design's Migration Plan read-only: the oldest row, average tests per run, a normal run's length, and tests carried over. Verify: each number is recorded here beside its target, and a missed one is reported to the owner.
+- [ ] 7.2 After one full day, counted from the deploy in 9.6, and with a new go-ahead, check the targets in design's Migration Plan read-only: the oldest row, average tests per run, a normal run's length, and tests carried over. Verify: each number is recorded here beside its target, and a missed one is reported to the owner.
+  - First look, 2026-12-23, from the log. The first hour, 62 minutes to 00:41 UTC: 281 Can swap tests a run on average, none failed or carried over, slowest run 90 s. The next 69 minutes, with new collections coming out and the server overloaded: 455 a run, 527 carried over at most, slowest run 550 s. The one-minute target is missed, which led to section 8.
 - [ ] 7.3 Correct `apps/worker/AGENTS.md` where the day on production showed something else, or state here that nothing changed.
+
+## 8. A rule update tests only what it touches (before 7.2)
+
+Design Decision 9. Worker only, no migration.
+
+- [x] 8.1 Find what makes runs of 75,000 to 88,000 pairs outside a release, read-only on production at load under 8. Verify: the signal behind them (a version, or an objekt arriving) and the person's share of the pairs are recorded here, without naming the person. If it is objekts arriving, 8.3 and 8.4 cover arrivals and transferability as well, and Decision 9's open point is closed in `design.md`. If it is edits by hand, tell the owner and leave them.
+  - Done 2026-12-23. The signal is objekts arriving. One person, with about 76,000 waiting matches, received 50 listed objekts between 23:35 and 00:46 UTC, some in nearly every 5-minute step, and the times match the big runs. None of the 54 changes read was an objekt that became transferable. 8.3 and 8.4 cover both, and the open point in Decision 9 is closed.
+- [x] 8.2 In `packages/lib/src/server/list-touch.ts`, add the rules counter and one function that bumps it together with `tradeVersionKey`, with the same seven days. In `apps/worker/src/job/refresh-list-rules.ts`, call it right after each changed rule commits instead of once at the end. Verify: nothing else bumps the rules counter (`grep`), and a run stopped halfway has bumped every owner whose rule it changed.
+  - Done 2026-12-23. `grep`: only the rule job bumps the counter. It ran for real in 8.7: 103 rules on 101 lists, and the counters of their 66 owners moved. That a stopped run has bumped every owner so far follows from the bump standing right after each commit; no run was stopped halfway to see it.
+- [x] 8.3 Add the rules to `lib/want-alert-changes.ts`, and `ruleVersions` and `ruleFloor` to `lib/want-alert-state.ts`. Verify with tests: a rule update alone is no full change; a rule update and an edit in the same run are one; an edit between the two bumps is found by the next run at the latest; both counters lost with Redis count as a change; a state without `ruleVersions` parses and names only those whose counter is above 0; a malformed new key is unreadable; a test for a touched couple ranks as "changed", not as "six-hour".
+  - Done 2026-12-23, 11 new tests.
+- [x] 8.4 In `job/want-alerts/changes.ts` and `waiting.ts`, read the touched couples and make their matches due, in both directions, for people who wait on something only. Materialize each step, since the planner misjudges these reads (Decision 3). Verify on the local copy: for its five largest rule updates the couples equal an independent count (0, 0, 0, 10 and 127 before people who wait on nothing are left out), each in under 1 second.
+  - 2026-12-23, read-only on `prodcopy`: 0, 0, 0, 10 and 127, the same couples as the independent count, in 24 to 97 ms. With every rule entry added since each update as well, up to 75,061 entries and 11,390 couples: the same again, in 377 to 903 ms. Making their matches due is checked in 8.7.
+  - 8.7 showed their matches made due, in both directions, for rules and for objekts.
+- [x] 8.5 Log how long each part of a run takes (reads, context, Can swap tests, write), the slowest of each per hour, count the people changed by rules and the couples they touch, and give each run's length in its own line. Verify: one run prints each, and the parts add up to the run within a second.
+  - Done 2026-12-23. In one run on the copy: reads 764 ms, context 178, tests 376 and write 60, together 1,378 of 1,379 ms.
+- [x] 8.6 Update Want alerts and Want-list rules in `apps/worker/AGENTS.md`, and Caches and Redis in `packages/api/docs/trade.md`: what the second counter means, that only a write which adds wants and changes nothing else may bump it, and why an edit by hand may not. Verify: each statement points at code that exists.
+  - Done 2026-12-23.
+- [x] 8.7 With the owner's go-ahead for a throwaway copy, compare the narrow test with a full one through the worker's own `src/index.ts`, on the same data: a rule update for 40 owners or more, in which some of the collections are offered by people who wait on those owners. Verify: the same alerts and the same waiting rows in both, at least one alert that only the rule update made possible, in each direction, and the pairs read by each recorded here. Then, with a new go-ahead and load under 8, time 8.4's read on production read-only. Verify: under 1 second, and no step estimated at one row where thousands come.
+  - Local half done 2026-12-23, on three throwaway copies with the same data: the version before Decision 9, this one, and this one with a Redis read that failed once. After each step all three held the same waiting rows and the same alerts (131,291 and 428 after the rule updates, 129,790 and 439 after the arrivals).
+
+    | Step | Pairs before | Pairs now | Can swap tests before | Can swap tests now | Time before | Time now |
+    | --- | --- | --- | --- | --- | --- | --- |
+    | Rule update, 101 lists of 66 owners | 127,263 | 23,023 | 1,000, and 292 carried over | 128 | 10.5 s | 3.2 s |
+    | Rule update, 56 lists | 114,361 | 18,901 | 1,000, and 191 carried over | 80 | 9.8 s | 2.6 s |
+    | 66 objekts arrive for 23 people | 160,348 | 35,783 | 1,000, and 613 carried over | 424 | 12.4 s | 7.1 s |
+
+  - Matches already waiting that only the change let pass were alerted in both directions, for a rule update and for an arrival, on made-up accounts.
+  - A forced six-hour pass over all 151,893 waiting matches afterwards found no further alert. A plain bump of one person's trade version still read all 9,776 of their matches again.
+  - The copies were dropped the same day.
+  - The timing on production was not made. The server's load was 14 to 26 on 2026-12-23, and the owner chose to ship without it. 8.8 watches the new reads instead, through "slowest reads ms" in the heartbeat.
+- [ ] 8.8 Save the worker's log, then the owner deploys the worker, after 8.9 and while no rule job runs. Verify read-only: the worker runs this commit, no run logs an error in the first hour, and after the next rule update of 20 lists or more the run reads no more than 20,000 pairs because of it. Record the queue of unread entries two hours after that update; if it is above zero, ask the owner about the limit of new pairs a run.
+  - Deployed 2026-12-23 at 04:09 UTC, `986a9498`. No run logged an error between then and 10:49 UTC. Still open: no rule update in that time changed more than 9 lists, so the 20,000 pairs have not been seen; 9.6 watches for it.
+  - 56 logged runs to 09:36 UTC: median 102 s, 394 to 503 tests a run by hour, none failed. After a batch of entries at 08:13 UTC the queue reached 13,284 and was empty again at 09:36. The owner agreed to a higher limit the same day, which led to section 9.
+  - From 09:36 to 10:46 UTC, with the holders cache live and the queue empty: 11 logged runs, median 30 s, slowest 76 s.
+- [x] 8.9 Before 8.8, fix what the code review of 2026-12-23 found: an edit made after a run that read between a rule update's two bumps showed as no change, and so did an edit followed by a loss of Redis for someone only rules had changed. Verify: a test for each fails on the code before the fix, and `bun run check` passes.
+  - Done 2026-12-23, with 2 new tests and the one for an edit between the bumps rewritten. The two cases came out as no change in the code before. `changedPeople` replaces three helpers and keeps both counters as Redis has them; over 4,116 combinations of counters it decides the same as those helpers with the two fixes. On `prodcopy`, read-only, 56 rule updates and 66 made-up arrivals gave the same couples as before. The worker's own schedule was not run again on a copy.
+
+## 9. A cheaper test and a higher limit (before 7.2)
+
+Design Decision 10. A worker deploy and no migration. The query is shared, so the web gets it with its next deploy (9.7).
+
+- [x] 9.1 In `fetchTradeCandidates`, limit `on_trade` to the people asked about and drop the filter on `posts` that follows. Verify on the local copy, read-only: the same answers as before for the alert job's questions, for one busy partner and for a page of 20 people, and For you unchanged.
+  - Done 2026-12-23: 430 reads, the same answer in each. Alert tests 16.4 to 7.4 ms on average, one busy partner 17.8 to 8.9, a page of 20 people 19.2 to 10.4, For you without a change (207 and 206).
+- [x] 9.2 With the owner's go-ahead and load under 8, time the old and new query on production, read-only, one statement at a time with a 20-second limit. Verify: the same answers, fewer pages, and no step expected at one row where thousands come.
+  - Done 2026-12-23 at load 1.5 to 2.4, 18 lists that wait, alternating, two runs each: the same answers. With 1 to 4 people asked, 98 to 43 ms and 13,480 to 1,957 pages; with 90 to 103 asked, 715 to 533 ms and 30,207 to 20,510 pages.
+- [x] 9.3 Raise `PAIR_LIMIT` to 40,000, and log one line for every run that finishes, with the number of Can swap tests and the time of each part. Verify: `bun run check` passes.
+  - Done 2026-12-23. The line shows in 9.5.
+- [x] 9.4 Update Want alerts in `apps/worker/AGENTS.md` (the line for every run that finishes) and the note on limiting `on_trade` in `packages/api/docs/trade.md`. Verify: each statement points at code that exists.
+  - Done 2026-12-23.
+- [x] 9.5 With the owner's go-ahead for a throwaway copy, run the old and new worker from the same start with several thousand entries unread. Verify: the same alerts and waiting rows once both queues are empty, fewer runs with the new one, and the parts in its line add up to the run within a second.
+  - Done 2026-12-23 through the worker's own `src/index.ts`, every other job replaced by an empty one, on two copies of the same start: 198,979 matches waiting, nothing left to test, and 5,000 entries unread.
+
+    | Until the queue was empty | Old | New |
+    | --- | --- | --- |
+    | Runs | 9 | 3 |
+    | Can swap tests, in all and at most in one run | 2,754 and 539 | 1,832 and 731 |
+    | Time of all runs, and of the longest | 36.7 s and 5.4 s | 16.3 s and 7.1 s |
+
+  - The same 12,416 alerts and the same posts brought back. No test was carried over and no run logged an error. The parts add up to the run within 2 ms.
+  - Of about 244,000 waiting rows, 35 were only on the old copy and 2 only on the new. None of the 37 can alert: 33 belong to a match already alerted through another entry of the same list, and 4 waited to bring back a post that is back. Both versions leave such rows until their 24 hours end; which ones depends on which entries share a run.
+  - The three databases were dropped the same day.
+- [ ] 9.6 Save the worker's log, then the owner deploys the worker while no rule job runs. Verify read-only: the worker runs this commit, no run logs an error in the first hour, and the median run is recorded here beside the 102 s and 30 s in 8.8. After the next rule update of 20 lists or more, check 8.8's 20,000 pairs and the queue two hours later. 7.2's day starts here.
+  - Deployed 2026-12-23 at 11:49 UTC, `5b78a5ab` confirmed on the server. No run logged an error or a failed test up to 12:56 UTC.
+  - 15 logged runs: median 24 s, slowest 88 s, and the queue of unread entries empty after each. The slowest, at 12:17, tested only 305 lists; the server was at 18% idle in those ten minutes, against 41 to 49% in the rest of the hour. The next slowest took 39 s.
+  - 444 tests a run on average, above the 400 that 7.2 aims for over a day.
+  - Still open: no rule update reached 20 lists; the largest changed 9.
+- [x] 9.7 Before the next web deploy, with a new go-ahead and load under 8, time the read behind a page of 20 people and one person page on production, old and new, read-only. 9.2 timed the alert job's questions only; on the copy these two went from 19.2 to 10.4 ms and from 17.8 to 8.9. Verify: the same answers, and no slower.
+  - Done 2026-12-23 at load 3.8 to 5.3, one statement at a time with a 20-second limit: 3 people with the most waiting matches and 5 ordinary ones, each with two pages of 20 people, the page of a busy partner and that of an ordinary person. The same answers in all 32 reads.
+
+    | Mean time on the server, and pages | Old | New |
+    | --- | --- | --- |
+    | Page of 20 people, 3 heavy viewers | 307 ms, 17,687 | 290 ms, 6,583 |
+    | Page of 20 people, 5 ordinary viewers | 126 ms, 17,210 | 93 ms, 6,106 |
+    | Person page of a busy partner, all viewers | 86 ms, 14,184 | 70 ms, 2,631 |
+    | Person page of an ordinary person, all viewers | 98 ms, 13,600 | 41 ms, 2,030 |
+
+  - Four reads, three of them one heavy viewer's, looked slower. Those four again, nine times each way at load 2.6 to 3.1: medians 224 to 137, 276 to 198, 182 to 189 and 121 to 53 ms, and a lower best time in each. So it was noise.
+- [x] 9.8 Review the change against the standards and this spec, and fix what is accepted.
+  - Done 2026-12-23: no bug found. Fixed: statements here and in `apps/worker/AGENTS.md` that said more than the code does, one name, and 9.7 added. A comment pass the same day took out two comments and cut two shorter.
 
 ## Workflow follow-up
 
 - Both throwaway databases from 2.2 were dropped on 2026-12-22, after 6.1.
 - No changelog line: the owner dropped it on 2026-12-22, as for `quieter-list-alerts`.
+- Work order: sections 8 and 9, then 7.2 and 7.3. `want-count` deploys after 7.2, since it redeploys the worker.
 - Archive the change after 7.3.

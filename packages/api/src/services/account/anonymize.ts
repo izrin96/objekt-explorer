@@ -1,4 +1,5 @@
 import { db } from "@repo/db";
+import { account, session } from "@repo/db/auth-schema";
 import {
   lists,
   messagePref,
@@ -62,6 +63,8 @@ export async function anonymizeUser(userId: string, { self }: { self: boolean })
         deletedAt: new Date(),
       })
       .where(eq(user.id, userId));
+    await tx.delete(session).where(eq(session.userId, userId));
+    await tx.delete(account).where(eq(account.userId, userId));
     const held = await tx
       .select({ address: userAddress.address, bannerImgUrl: userAddress.bannerImgUrl })
       .from(userAddress)

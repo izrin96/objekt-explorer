@@ -75,11 +75,15 @@ async function readConfirmedSerials(slugs: string[]) {
 export function reportMerges(tally: MergeTally) {
   const line = tallyWarning(tally);
   if (!line) return;
-  offlineLog.warn(line);
-  for (const detail of tallyDetails(tally)) offlineLog.debug(detail);
   const conflicts = tally.conflicts().length;
+  const shifts = tally.shifts().length;
   const refused = tally.refused().length;
+  const needsOwner = conflicts + refused > 0;
+  if (needsOwner) offlineLog.warn(line);
+  else offlineLog.info(line);
+  for (const detail of tallyDetails(tally)) offlineLog.debug(detail);
   if (conflicts > 0) offlineBeat.count("confirmed conflicts", conflicts);
+  if (shifts > 0) offlineBeat.count("confirmed shifts", shifts);
   if (refused > 0) offlineBeat.count("confirmed refused", refused);
 }
 

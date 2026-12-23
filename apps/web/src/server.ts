@@ -3,13 +3,18 @@ import handler from "@tanstack/react-start/server-entry";
 import {
   isCollectionListPath,
   listCacheControl,
-  listVary,
+  sharedVary,
 } from "./lib/server/collection-list-cache-rules";
 import {
   captureServerError,
   flushErrorTracking,
   initServerErrorTracking,
 } from "./lib/server/error-tracking";
+import {
+  type CacheHeaders,
+  holdersCacheHeaders,
+  holdersSlug,
+} from "./lib/server/holders-cache-rules";
 import { paraglideMiddleware } from "./paraglide/server.js";
 
 initServerErrorTracking();
@@ -57,23 +62,43 @@ function withSecurityHeaders(response: Response): Response {
   });
 }
 
-// Paraglide adds `Vary: Cookie` to every response. The list does not depend on the cookie, and a
-// shared cache that honours that header would hold one copy per cookie. Set here, after the
-// middleware and on the final response, so no way out of the route (a thrown error included) skips it.
-function setListHeaders(response: Response): void {
-  const { headers } = response;
-  headers.set("Cache-Control", listCacheControl(response.status));
-  const vary = listVary(response.status, headers.get("Vary"));
+// Paraglide adds `Vary: Cookie` to every response, and a shared cache that honours that header would
+// hold one copy per cookie. The list does not depend on the cookie, and a holders answer is shared
+// only when the request has none. Read from the final response, after the middleware, so no way out
+// of the route (a thrown error included) skips it.
+function cacheHeadersOf(
+  request: Request,
+  { status, headers }: Response,
+  requestedAtMs: number,
+): CacheHeaders | null {
+  const { pathname } = new URL(request.url);
+  const vary = headers.get("Vary");
+  if (isCollectionListPath(pathname)) {
+    return { cacheControl: listCacheControl(status), vary: sharedVary(status, vary) };
+  }
+  const slug = holdersSlug(pathname);
+  if (slug === null) return null;
+  return holdersCacheHeaders(
+    slug,
+    { status, mayHaveSession: request.headers.has("Cookie"), vary },
+    requestedAtMs,
+  );
+}
+
+function setCacheHeaders({ headers }: Response, { cacheControl, vary }: CacheHeaders): void {
+  headers.set("Cache-Control", cacheControl);
   if (vary === null) headers.delete("Vary");
   else headers.set("Vary", vary);
 }
 
 export default {
   async fetch(request: Request) {
+    const requestedAtMs = Date.now();
     const response = withSecurityHeaders(
       await paraglideMiddleware(request, () => handler.fetch(request)),
     );
-    if (isCollectionListPath(new URL(request.url).pathname)) setListHeaders(response);
+    const cacheHeaders = cacheHeadersOf(request, response, requestedAtMs);
+    if (cacheHeaders) setCacheHeaders(response, cacheHeaders);
     return response;
   },
   flush: flushErrorTracking,

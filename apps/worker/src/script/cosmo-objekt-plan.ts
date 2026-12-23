@@ -184,13 +184,14 @@ async function serialPlan(app: Tx) {
       spread.set(bucket, (spread.get(bucket) ?? 0) + 1);
     }
 
-    if (updates.length === 0 && merge.conflicts.length === 0 && merge.refused.length === 0) {
+    const reported = merge.conflicts.length + merge.shifts.length + merge.refused.length;
+    if (updates.length === 0 && reported === 0) {
       quiet += 1;
       continue;
     }
     const kept = merge.anchors.length - manual.length;
     console.log(
-      `\n${slug}: ${confirmedCount} confirmed, ${kept} kept as anchors, ${merge.conflicts.length} conflict(s), ${merge.refused.length} refused`,
+      `\n${slug}: ${confirmedCount} confirmed, ${kept} kept as anchors, ${merge.conflicts.length} conflict(s), ${merge.shifts.length} shift(s), ${merge.refused.length} refused`,
     );
     if (updates.length > 0) {
       console.log(
@@ -210,6 +211,11 @@ async function serialPlan(app: Tx) {
         c.pinnedSerial === null
           ? `  conflict: token ${c.tokenId} Cosmo ${c.objektNo}, disagrees with another confirmed serial of its batch`
           : `  conflict: token ${c.tokenId} Cosmo ${c.objektNo}, pinned ${c.pinnedSerial}`,
+      );
+    }
+    for (const s of merge.shifts) {
+      console.log(
+        `  shift: token ${s.tokenId} Cosmo ${s.objektNo}, its manual anchor alone gives ${s.pinnedSerial ?? "none"}`,
       );
     }
     for (const r of merge.refused) {
