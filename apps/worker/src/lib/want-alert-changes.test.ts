@@ -2,14 +2,17 @@ import { describe, expect, test } from "bun:test";
 
 import {
   causeTally,
+  changedRules,
   changedVersions,
   changeWindow,
+  coupleKey,
   dueGroups,
   fitTests,
   groupOf,
   keepVersions,
   nextOwed,
   PASS_STEPS,
+  splitVersions,
   STEP_MS,
   stillHandled,
   TEST_LIMIT,
@@ -63,6 +66,65 @@ describe("who changed", () => {
   test("a handled arrival is kept while the window still reads it, and no longer", () => {
     const rows = [{ id: "2" }, { id: "3" }, { id: "4" }];
     expect(stillHandled(rows, ["1", "2"], [{ id: "4" }])).toEqual(["2", "4"]);
+  });
+});
+
+describe("a rule update apart from other changes", () => {
+  /** What a run names, and what it keeps for the next, with Mina's two counters as Redis has them. */
+  const runWith = (
+    kept: { versions: Record<string, number>; ruleVersions?: Record<string, number> },
+    trade: string | null,
+    rules: string | null,
+  ) => {
+    const now = splitVersions(["mina"], [trade], [rules]);
+    return {
+      full: changedVersions(kept.versions, now.versions),
+      ruled: changedRules(kept.versions, kept.ruleVersions ?? {}, now.ruleVersions),
+      next: {
+        versions: keepVersions(kept.versions, now.versions, ["mina"]),
+        ruleVersions: keepVersions(kept.ruleVersions ?? {}, now.ruleVersions, ["mina"]),
+      },
+    };
+  };
+  const before = runWith({ versions: {} }, "7", "2").next;
+
+  test("a rule update alone is no full change", () => {
+    const run = runWith(before, "8", "3");
+    expect([run.full, run.ruled]).toEqual([[], ["mina"]]);
+    expect(runWith(run.next, "8", "3")).toMatchObject({ full: [], ruled: [] });
+  });
+
+  test("an edit alone is a full change and no rule update", () => {
+    expect(runWith(before, "8", "2")).toMatchObject({ full: ["mina"], ruled: [] });
+  });
+
+  test("a rule update and an edit before the same run are a full change", () => {
+    expect(runWith(before, "9", "3")).toMatchObject({ full: ["mina"], ruled: ["mina"] });
+  });
+
+  test("an edit between a rule update's two bumps is a full change by the next run", () => {
+    const between = runWith(before, "9", "2");
+    expect(between.full).toEqual(["mina"]);
+    expect(runWith(between.next, "9", "3").full).toEqual(["mina"]);
+  });
+
+  test("counters lost with Redis are a full change", () => {
+    expect(runWith(before, null, null).full).toEqual(["mina"]);
+  });
+
+  test("rules that changed before the first run that keeps the counter are found", () => {
+    expect(runWith({ versions: { mina: 5 } }, "6", "1")).toMatchObject({
+      full: [],
+      ruled: ["mina"],
+    });
+  });
+
+  test("someone who did not wait before is neither", () => {
+    expect(runWith({ versions: {} }, "9", "4")).toMatchObject({ full: [], ruled: [] });
+  });
+
+  test("a read that failed names no one", () => {
+    expect(changedRules(before.versions, before.ruleVersions, null)).toEqual([]);
   });
 });
 
@@ -145,11 +207,17 @@ describe("which tests fit", () => {
     partnerIds: new Set(partners),
   });
   const why = (
-    extra: Partial<{ owed: [number, string][]; fresh: string[]; changed: string[] }> = {},
+    extra: Partial<{
+      owed: [number, string][];
+      fresh: string[];
+      changed: string[];
+      touched: string[];
+    }> = {},
   ) => ({
     owed: extra.owed ?? [],
     fresh: new Set(extra.fresh),
     changed: new Set(extra.changed),
+    touched: new Set(extra.touched),
   });
 
   test("carried over first, oldest first, then new, changed and the six-hour pass", () => {
@@ -171,6 +239,18 @@ describe("which tests fit", () => {
       [2, "changed"],
       [6, "changed"],
       [1, "six-hour"],
+    ]);
+  });
+
+  test("a couple a rule update touched is tested before the six-hour pass, and no other couple", () => {
+    const { now } = fitTests(
+      [ask(1, "p"), ask(2, "p"), ask(3, "q")],
+      why({ touched: [coupleKey("r2", "p")] }),
+    );
+    expect(now.map((test) => [test.list.id, test.cause])).toEqual([
+      [2, "changed"],
+      [1, "six-hour"],
+      [3, "six-hour"],
     ]);
   });
 

@@ -2,7 +2,7 @@ import { db, type Tx } from "@repo/db";
 import { sql } from "drizzle-orm";
 
 import { chunks } from "../../lib/array";
-import { groupOf, type Owed } from "../../lib/want-alert-changes";
+import { type Couple, groupOf, type Owed } from "../../lib/want-alert-changes";
 import type { Match, Waiting } from "../../lib/want-alert-match";
 import { WAIT_MS } from "../../lib/want-alert-state";
 import type { Due } from "./pairs";
@@ -44,6 +44,7 @@ export async function loadDue(
   { recipients }: WaitingPeople,
   why: {
     changed: ReadonlySet<string>;
+    touched: readonly Couple[];
     owed: readonly Owed[];
     groups: ReadonlySet<number>;
   },
@@ -56,6 +57,12 @@ export async function loadDue(
       AND (
         recipient_id = ANY(${sql.param([...new Set([...why.changed, ...inGroup])])}::text[])
         OR partner_id = ANY(${sql.param([...why.changed])}::text[])
+        OR (recipient_id, partner_id) IN (
+          SELECT * FROM unnest(
+            ${sql.param(why.touched.map(([recipientId]) => recipientId))}::text[],
+            ${sql.param(why.touched.map(([, partnerId]) => partnerId))}::text[]
+          )
+        )
         OR (list_id, partner_id) IN (
           SELECT * FROM unnest(
             ${sql.param(why.owed.map(([listId]) => listId))}::int[],

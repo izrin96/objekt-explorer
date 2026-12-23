@@ -14,8 +14,15 @@ export type State = {
   discoverable: number[];
   marks: [number, number][];
   progress?: [number, number][];
-  /** each waiting person's `tradeVersionKey` as last read; absent on a state from before waiting rows */
+  /**
+   * each waiting person's `tradeVersionKey` less their `ruleVersionKey` as last read; absent on a
+   * state from before waiting rows
+   */
   versions?: Record<string, number>;
+  /** each waiting person's `ruleVersionKey` as last read */
+  ruleVersions?: Record<string, number>;
+  /** where to look for rule entries from, kept while the versions cannot be read */
+  ruleFloor?: number;
   /** the `prefKey`s of waiting recipients whose alert was off */
   alertsOff?: string[];
   /** indexer rows already handled that the next run's look-back reads again */
@@ -76,6 +83,8 @@ export function parseState(value: unknown): State | null {
   if (!Array.isArray(state.discoverable) || !listOf(state.marks, isMark)) return null;
   const readable =
     (state.versions === undefined || isVersions(state.versions)) &&
+    (state.ruleVersions === undefined || isVersions(state.ruleVersions)) &&
+    (state.ruleFloor === undefined || isNumber(state.ruleFloor)) &&
     (state.alertsOff === undefined || listOf(state.alertsOff, isString)) &&
     (state.arrivals === undefined || listOf(state.arrivals, isString)) &&
     (state.owed === undefined || listOf(state.owed, isOwed)) &&

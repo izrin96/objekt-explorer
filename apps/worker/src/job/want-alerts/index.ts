@@ -11,6 +11,7 @@ import { heartbeat, log } from "../../lib/log";
 import { redis } from "../../lib/redis";
 import {
   causeTally,
+  coupleKey,
   dueGroups,
   fitTests,
   keepVersions,
@@ -47,6 +48,12 @@ const alertsBeat = heartbeat(alertsLog);
 
 export async function sendWantAlerts() {
   const startedAt = performance.now();
+  let lapAt = startedAt;
+  const lap = (step: string) => {
+    const now = performance.now();
+    alertsBeat.max(`slowest ${step} ms`, Math.round(now - lapAt));
+    lapAt = now;
+  };
   const {
     rows: [clock],
   } = await db.execute<{ now_ms: string; max_id: number | null }>(
@@ -81,9 +88,10 @@ export async function sendWantAlerts() {
   }
 
   const { cursor, state } = progress;
+  const floor = overlapFloor(state.marks, cursor);
 
   const waiting = await loadWaitingPeople(nowMs);
-  const changes = await readChanges(state, waiting, state.marks.at(-1)?.[0] ?? nowMs, nowMs);
+  const changes = await readChanges(state, waiting, state.marks.at(-1)?.[0] ?? nowMs, nowMs, floor);
   const pass = dueGroups(state.step, nowMs);
   const owed = state.owed ?? [];
 
@@ -95,7 +103,6 @@ export async function sendWantAlerts() {
     ) b
   `);
   const batchEnd = batch?.last_id ?? cursor;
-  const floor = overlapFloor(state.marks, cursor);
 
   const known = new Set(state.discoverable);
   const pending = discoverable.map((list) => list.id).filter((id) => !known.has(id));
@@ -137,6 +144,7 @@ export async function sendWantAlerts() {
 
   const due = await loadDue(nowMs, waiting, {
     changed: changes.changed,
+    touched: changes.touched,
     owed,
     groups: pass.groups,
   });
@@ -148,15 +156,19 @@ export async function sendWantAlerts() {
   const duePairs = (await fetchDuePairs(due)).filter((pair) => !newIds.has(matchId(matchOf(pair))));
   const pairs = [...newPairs, ...duePairs].toSorted((a, b) => b.entryId - a.entryId);
 
-  const versions = new Map(changes.versions);
+  const versions = new Map(changes.read?.versions);
+  const ruleVersions = new Map(changes.read?.ruleVersions);
   const owners = await ownersOf([...newPairs, ...seed.pairs]);
   const met = owners.filter((userId) => !waiting.people.has(userId));
-  const newVersions = await readVersions(met);
-  for (const [userId, version] of newVersions ?? []) versions.set(userId, version);
-  const unread = (changes.versions ? 0 : waiting.people.size) + (newVersions ? 0 : met.length);
+  const metRead = await readVersions(met);
+  for (const [userId, version] of metRead?.versions ?? []) versions.set(userId, version);
+  for (const [userId, version] of metRead?.ruleVersions ?? []) ruleVersions.set(userId, version);
+  const unread = (changes.read ? 0 : waiting.people.size) + (metRead ? 0 : met.length);
   if (unread > 0) {
     alertsLog.warn(`Versions unreadable for ${unread} people`);
   }
+
+  lap("reads");
 
   const context = pairs.length === 0 ? null : await loadContext(pairs);
   const asks = context ? mutualQuestions(context) : [];
@@ -165,8 +177,11 @@ export async function sendWantAlerts() {
     owed,
     fresh: new Set(newRows.map((row) => testKey(row.listId, row.partnerId))),
     changed: changes.changed,
+    touched: new Set(changes.touched.map(([userId, otherId]) => coupleKey(userId, otherId))),
   });
+  lap("context");
   const { mutual, failed } = await mutualPairs(tests.now);
+  lap("tests");
   if (failed.length > 0) {
     alertsLog.warn(`Can swap check failed for ${failed.length} lists; they go first next run`);
   }
@@ -183,15 +198,18 @@ export async function sendWantAlerts() {
   const seeded = await seedRows(seed.pairs);
   const untested = [...tests.later, ...failed];
 
+  const stillWaits = [
+    ...waiting.people,
+    ...[...stillWaiting, ...seeded].flatMap((row) => [row.recipientId, row.partnerId]),
+  ];
   const unfinished = new Set(pending.filter((id) => !resume.done.includes(id)));
   const next: State = {
     discoverable: discoverable.map((list) => list.id).filter((id) => !unfinished.has(id)),
     marks: keepMarks(state.marks, [nowMs, maxId]),
     progress: [...resume.progress],
-    versions: keepVersions(state.versions ?? {}, versions, [
-      ...waiting.people,
-      ...[...stillWaiting, ...seeded].flatMap((row) => [row.recipientId, row.partnerId]),
-    ]),
+    versions: keepVersions(state.versions ?? {}, versions, stillWaits),
+    ruleVersions: keepVersions(state.ruleVersions ?? {}, ruleVersions, stillWaits),
+    ruleFloor: changes.ruleFloor,
     alertsOff: changes.alertsOff,
     arrivals: changes.arrivals,
     owed: nextOwed(owed, untested),
@@ -215,6 +233,7 @@ export async function sendWantAlerts() {
 
   await bumpTradeVersion(redis, unique(returning.unhides.map((unhide) => unhide.userId)));
   await publishUsers(notified, { type: "notifications_changed" });
+  lap("write");
 
   const sinceLast = Math.round((nowMs - (state.marks.at(-1)?.[0] ?? nowMs)) / 60_000);
   alertsBeat.count("runs");
@@ -234,18 +253,23 @@ export async function sendWantAlerts() {
   for (const [signal, people] of Object.entries(changes.signals)) {
     alertsBeat.count(`people changed by ${signal}`, people.length);
   }
+  for (const [signal, { people, couples }] of Object.entries(changes.touches)) {
+    alertsBeat.count(`people changed by ${signal}`, people);
+    alertsBeat.count(`couples touched by ${signal}`, couples);
+  }
   alertsBeat.count("matches read again", due.length);
   alertsBeat.max("most matches waiting", waiting.matches);
   alertsBeat.max("oldest wait h", hoursSince(waiting.oldestMs, nowMs));
   alertsBeat.max("most behind", maxId - nextCursor);
-  alertsBeat.max("slowest run ms", Math.round(performance.now() - startedAt));
+  const tookMs = Math.round(performance.now() - startedAt);
+  alertsBeat.max("slowest run ms", tookMs);
   const seeding =
     needsSeed(state) && seed.range
       ? `; waiting matches start from entries ${seed.range[0] + 1} to ${seed.range[1]}`
       : "";
   if (alerts.length > 0 || returning.unhides.length > 0 || seeding) {
     alertsLog.info(
-      `${pairs.length} pairs, ${alerts.length} alerts, ${notified.length} users notified, ${returning.unhides.length} hidden posts brought back; cursor ${cursor} → ${nextCursor}; behind ${maxId - nextCursor}; since last run ${sinceLast} min; ${unfinished.size} lists to resume${seeding}`,
+      `${pairs.length} pairs, ${alerts.length} alerts, ${notified.length} users notified, ${returning.unhides.length} hidden posts brought back; cursor ${cursor} → ${nextCursor}; behind ${maxId - nextCursor}; took ${tookMs} ms; since last run ${sinceLast} min; ${unfinished.size} lists to resume${seeding}`,
     );
   }
   alertsBeat.flush();

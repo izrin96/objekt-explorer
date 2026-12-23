@@ -59,9 +59,10 @@ At the start of a run the job works out the changed people among those who have 
 
 | Change | Read from |
 | --- | --- |
-| Lists, rules, posts, hides, blocks, sanctions set or revoked, Cosmo links | `trade:foryou:v:<user id>` in Redis (`tradeVersionKey`), which each of these bumps, compared with the version kept from the last run. Bump on Trade did not, though it brings back idle posts; this change adds it |
-| An objekt arrived | `transfer` rows indexed since the last run, sent to a linked address |
-| An objekt became transferable | `transferability_update.applied_at` (indexed), `transferable = true`, by the objekt's current owner |
+| Lists, rules edited by their owner, posts, hides, blocks, sanctions set or revoked, Cosmo links | `trade:foryou:v:<user id>` in Redis (`tradeVersionKey`), which each of these bumps, compared with the version kept from the last run. Bump on Trade did not, though it brings back idle posts; this change adds it |
+| The rule job added collections to a want list | its own counter; only some matches are due (Decision 9) |
+| An objekt arrived; only some matches are due (Decision 9) | `transfer` rows indexed since the last run, sent to a linked address |
+| An objekt became transferable; only some matches are due (Decision 9) | `transferability_update.applied_at` (indexed), `transferable = true`, by the objekt's current owner |
 | A trade block or ban ended by date | `user_sanction.expires_at` between the last run and now, not revoked |
 | An alert was turned on | the recipients with the alert off, kept from the last run and compared (`notification_pref` has no time column) |
 
@@ -100,9 +101,51 @@ A state without `versions` is from before this change. The run notes the id rang
 
 It only writes waiting rows, with `since` set to when the entry was added, for matches that wait on ownership or Can swap. It alerts nothing itself: a match that would alert at once and has not was silent for another reason. Decision 4 then tests everyone over the next hours, so there is no spike. An entry already about 19 hours old can expire before its turn, which the owner accepted.
 
+### 9. A rule update or an arriving objekt tests only the matches it can touch
+
+Added 2026-12-23, after the first morning on production. When new collections come out, `refresh-list-rules` adds them to many want lists at once and bumps every owner's version, so Decision 2 made all of their waiting matches due. One objekt that arrives did the same to its new owner.
+
+| Measured on 2026-12-23 | Value | Where |
+| --- | --- | --- |
+| Lists changed by one rule update during a release | 60 to 69, six times between 01:09 and 02:19 UTC | production log |
+| Pairs in the runs after them | 133,000 to 267,000 | same |
+| Slowest run in that hour, and in the hour before | 550 s and 90 s | same |
+| Runs with 5,500 to 13,100 pairs | 22 to 62 s, and one of 176 s | same |
+| Entries still unread at 02:18 UTC | 2,909 | same |
+| Couples of people a rule update can touch, five largest in 21 days (31 to 45 owners, 3 to 26 collections) | 0, 0, 0, 10 and 127 | copy |
+| All couples of the same owners | 18,837 to 37,924 | same |
+| Pairs in ten runs before the release, 23:47 to 00:32 UTC | 75,000 to 88,000 | production log |
+| Matches one arriving objekt touches, average for each of the five busiest people | 198 to 4,068 | copy |
+| All waiting matches of the same people | 12,966 to 47,045 | same |
+
+The server was overloaded by other traffic in that hour (load 15 to 29), so the times are not the job's alone. The pairs are.
+
+**The rule.** When the rule job adds collections to a person's want list, the due matches are those between that person and someone who has one of these collections on a have or sale list, in both directions. When an objekt on one of a person's have or sale lists reaches them or becomes transferable, the due matches are those between that person and someone with its collection on a want list, again in both directions. Every other match of theirs stays as it was.
+
+**Why nothing is missed.** A new want can let the Can swap test pass only through its own collection, which the other person must offer. A match that waits on ownership does not depend on what anyone wants. Removing a want never lets a test pass. An objekt that arrives can let the Can swap test pass, or end a wait on ownership, only through its own collection, which the other person must want. Neither moves `lists.updated_at`, so neither can bring back an idle post, and neither changes a setting, post or link. The six-hour pass (Decision 4) still tests everyone.
+
+**How the job tells a rule update from another change.**
+- The rule job also bumps a second counter, `trade:rules:v:<user id>`, in `packages/lib/src/server/list-touch.ts` beside `tradeVersionKey`. The alert job reads both in one `MGET`. The first minus the second is the version that Decision 2 compares, so a rule update alone does not move it.
+- The second counter is kept from run to run in a new progress key, `ruleVersions`. When it moved, the job reads that person's entries with a `rule_id` above the overlap's floor, and from their collections the people who offer them. While Redis cannot be read, `ruleFloor` keeps the floor where it was, so the next good read misses none.
+- The rule job bumps right after each changed rule commits, the trade version first, so a lost second bump leaves a full change. Before, it bumped everyone when it ended, more than four minutes after it started on 2026-12-23, and not at all if it stops halfway. The floor is only 10 minutes before the previous run, so a late bump could leave its entries below it.
+- A run between the two bumps sees one more change than there was and tests that person in full. It never sees one fewer for good.
+
+**What stays a full test.** An edit by hand, and an entry removed because its objekt left, go through `touchList`, which moves `lists.updated_at`. That can bring back a post idle for 30 days (`IDLE_DAYS`), and then any of its collections can let a test pass.
+
+**Alternatives.**
+- Make the rule job bump nothing: For you would keep showing cached matches without the new collections.
+- Compare each person's lists, posts, hides, blocks and links between runs to find out what changed: no second counter, but one forgotten column hides a change for six hours, and every new setting has to be added to it.
+- Test before reading the pairs: fewer rows read, but the same number of Can swap tests.
+
+**Why arrivals are in it.** The runs of 75,000 to 88,000 pairs before the release came from one busy person, with about 76,000 waiting matches, who received 50 listed objekts between 23:35 and 00:46 UTC, some in nearly every 5-minute step (task 8.1).
+
+**Checked on throwaway copies on 2026-12-23** (task 8.7): the same alerts and the same waiting rows as the version before it, from about a fifth of the pairs.
+
+**Not changed:** the limit of 10,000 new pairs a run. The queue grew while runs took longer than the 5 minutes between them. If it stays above zero with short runs, the owner decides on a higher limit.
+
 ### Progress state
 
-`worker_progress.state` keeps `discoverable`, `marks` and `progress`. It drops `recheck` and `mutualRecheck`, and gains `versions`, `alertsOff`, `arrivals`, `owed`, `step` and `seed`. The rules over them (what changed, which tests fit, which step is due) are pure functions in a new `apps/worker/src/lib/want-alert-changes.ts` with tests. Parsing stays strict: an unreadable state stalls the job with an error, as today.
+`worker_progress.state` keeps `discoverable`, `marks` and `progress`. It drops `recheck` and `mutualRecheck`, and gains `versions`, `ruleVersions`, `ruleFloor`, `alertsOff`, `arrivals`, `owed`, `step` and `seed`. The rules over them (what changed, which tests fit, which step is due) are pure functions in a new `apps/worker/src/lib/want-alert-changes.ts` with tests. Parsing stays strict: an unreadable state stalls the job with an error, as today.
 
 ## Risks / Trade-offs
 
@@ -110,6 +153,7 @@ It only writes waiting rows, with `since` set to when the entry was added, for m
 - [About 240,000 rows written and deleted on a busy day, 370,000 at the largest day's rate] → Narrow rows, batched inserts, three small indexes. The timing gate includes the write.
 - [A Redis flush makes everyone look changed at once] → About 2,400 tests, so three runs at the limit. Today's load is 720 tests on every run.
 - [One person who edits all day makes their matches test on every run] → That is today's cost for everyone, now for one person, under the limit.
+- [A write that adds wants uses the rules counter although it also changes something else, and matches are found up to six hours late] → Only the rule job bumps it. `apps/worker/AGENTS.md` and `packages/api/docs/trade.md` say what may.
 - [For about 20 minutes after an entry is added, the overlap still sees a changed setting as if it had been there] → Accepted and in the spec. The overlap cannot tell a late save from a second read.
 - [A match that becomes possible in the minutes between the old worker's last run and the first new one looks as if it had been silent, and does not alert] → Accepted: it cannot be told from a match silent for another reason, and it happens once.
 - [More matches alert than today] → Agreed. `quieter-list-alerts` ships first and keeps a list to one unread alert, but Can swap matches can return a read one, so the numbers are looked at again after this change.
@@ -120,7 +164,8 @@ It only writes waiting rows, with `since` set to when the entry was added, for m
 1. The owner runs the migrate app in Dokploy. The table is new, so nothing running notices it.
 2. The owner deploys the worker. It seeds itself (Decision 8).
 3. The owner deploys the web, in any order with the worker. Until then a bump is found by the six-hour pass.
+4. Decision 9 ships after these three, as a worker deploy alone, with no migration. Save the worker's log first, since a deploy deletes it. In a progress state without `ruleVersions` everyone who waits counts from 0, so rules changed before the new worker's first run are found, and a rule update made by the previous worker still shows as a full change.
 
-**Rollback:** deploy the previous worker. It reads `discoverable`, `marks` and `progress`, ignores the new keys, and starts with empty waiting arrays. The table stays unused. The state it saves has no `versions`, so a later redeploy of this change seeds again, and rows already in the table keep their `since`.
+**Rollback:** deploy the previous worker. It reads `discoverable`, `marks` and `progress`, ignores the new keys, and starts with empty waiting arrays. The table stays unused. The state it saves has no `versions`, so a later redeploy of this change seeds again, and rows already in the table keep their `since`. Rolling back Decision 9 alone needs nothing either: its previous worker ignores the new keys, and people with rule updates look changed once.
 
-**Done after one full day on production, read-only:** no row older than 24 hours plus one run, fewer than 400 Can swap tests a run on average (about 330 expected: 160 from changes, 40 from the six-hour pass, 130 for new entries), and a normal run under one minute (2.4 to 3.3 minutes on 2026-12-22; the minute is an estimate). A missed target is reported to the owner, who decides.
+**Done after one full day on production, counted from the deploy of Decision 9, read-only:** no row older than 24 hours plus one run, fewer than 400 Can swap tests a run on average (about 330 expected: 160 from changes, 40 from the six-hour pass, 130 for new entries), and a normal run under one minute (2.4 to 3.3 minutes on 2026-12-22; the minute is an estimate). A missed target is reported to the owner, who decides.

@@ -106,6 +106,8 @@ describe("parseState and what waits", () => {
     const state = {
       ...base,
       versions: { mina: 4 },
+      ruleVersions: { mina: 1 },
+      ruleFloor: 6_320_000,
       alertsOff: ["mina:want_match"],
       arrivals: ["0198f0d2-0000-7000-8000-000000000000"],
       owed: [[12, "rin"]],
@@ -121,6 +123,8 @@ describe("parseState and what waits", () => {
     ["versions", [1]],
     ["versions", { mina: "4" }],
     ["versions", null],
+    ["ruleVersions", { mina: "1" }],
+    ["ruleFloor", "6320000"],
     ["alertsOff", [1]],
     ["arrivals", "x"],
     ["owed", [["rin", 12]]],
