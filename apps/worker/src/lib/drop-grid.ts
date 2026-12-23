@@ -35,7 +35,7 @@ export function fitDropGrid(region: DropRegion): { slots: number[]; grid: DropGr
     if (fits(slot)) slots.push(slot);
   }
   if (slots.length !== 1) return { slots, grid: null };
-  return { slots, grid: gridOf(region, slots[0]!) };
+  return { slots, grid: gridOf(region, slots[0]!, [...memberTokens.keys()]) };
 
   function fits(slot: number) {
     const { end, separators } = gridEnd(region, slot);
@@ -60,7 +60,7 @@ export function fitMemberRun(region: DropRegion): { slots: number[]; grid: DropG
     if (fits(slot)) slots.push(slot);
   }
   if (slots.length !== 1) return { slots, grid: null };
-  return { slots, grid: gridOf(region, slots[0]!) };
+  return { slots, grid: gridOf(region, slots[0]!, [...memberTokens.keys()]) };
 
   function fits(slot: number) {
     const { end } = gridEnd(region, slot);
@@ -69,6 +69,75 @@ export function fitMemberRun(region: DropRegion): { slots: number[]; grid: DropG
     if (tokens.some((t) => t > end && t < next)) return false;
     return eachInOwnSlot(owned, n, slot);
   }
+}
+
+const MIN_PARTIAL_MEMBERS = 5;
+
+// `fitDropGrid` with the member count unknown: members still to mint leave their slots empty
+export function fitPartialGrid(
+  region: DropRegion,
+  roster: number,
+): { slots: number[]; grid: DropGrid | null } {
+  const { start, memberTokens, foreign, readUntil } = region;
+  const n = memberTokens.length;
+  if (n < MIN_PARTIAL_MEMBERS || n < roster / 2 || n >= roster) return { slots: [], grid: null };
+
+  const positions = memberTokens.map((): number[] => []);
+  for (const { pos, member } of ownedPositions(region)) positions[member]!.push(pos);
+  const firstSibling = region.siblings?.find((t) => t >= start);
+
+  const fitted: { slot: number; indexes: number[] }[] = [];
+  for (let slot = 1; slot <= MAX_SLOT; slot++) {
+    const indexes = slotIndexes(slot);
+    if (indexes && closes(slot, indexes.at(-1)! + 1)) fitted.push({ slot, indexes });
+  }
+  const slots = fitted.map((f) => f.slot);
+  if (fitted.length !== 1) return { slots, grid: null };
+  return { slots, grid: gridOf(region, fitted[0]!.slot, fitted[0]!.indexes) };
+
+  function slotIndexes(slot: number) {
+    const total = roster * slot;
+    const indexes: number[] = [];
+    for (const own of positions) {
+      const first = own[0];
+      if (first === undefined || first >= total) return null;
+      const index = Math.floor(first / slot);
+      const previous = indexes.at(-1);
+      if (previous === undefined ? index !== 0 : index <= previous) return null;
+      // a token past the roster's last slot is a later restock
+      let i = own.length - 1;
+      while (own[i]! >= total) i--;
+      if (Math.floor(own[i]! / slot) !== index) return null;
+      indexes.push(index);
+    }
+    return indexes;
+  }
+
+  function closes(slot: number, used: number) {
+    for (let count = used; count <= roster; count++) {
+      const { token: end, separators } = realAt(start, foreign, count * slot - 1);
+      if (end + 1 > readUntil || (firstSibling !== undefined && firstSibling <= end)) break;
+      if (foreign[separators] === end + 1) return true;
+    }
+    return false;
+  }
+}
+
+export type OpenDropStep =
+  | { action: "none"; why: "no fit" | "not start-pinned" | "members still to mint" }
+  | { action: "write" | "write and mark" };
+
+export function openDropStep(fit: {
+  fitted: boolean;
+  partial: boolean;
+  pinned: boolean;
+  complete: boolean;
+}): OpenDropStep {
+  if (!fit.fitted) return { action: "none", why: "no fit" };
+  if (!fit.pinned) return { action: "none", why: "not start-pinned" };
+  if (fit.partial) return { action: "write" };
+  if (!fit.complete) return { action: "none", why: "members still to mint" };
+  return { action: "write and mark" };
 }
 
 function foreignBelow(foreign: number[], t: number) {
@@ -114,10 +183,10 @@ function eachInOwnSlot(owned: { pos: number; member: number }[], n: number, slot
   return seen.every(Boolean);
 }
 
-function gridOf(region: DropRegion, slot: number): DropGrid {
-  const { start, memberTokens, foreign } = region;
-  const { end, separators } = gridEnd(region, slot);
-  const ranges = memberTokens.map((_, m) => {
+function gridOf(region: DropRegion, slot: number, indexes: number[]): DropGrid {
+  const { start, foreign } = region;
+  const { token: end, separators } = realAt(start, foreign, (indexes.at(-1)! + 1) * slot - 1);
+  const ranges = indexes.map((m) => {
     const lo = realAt(start, foreign, m * slot).token;
     const hi = realAt(start, foreign, (m + 1) * slot - 1).token;
     const pieces: Batch[] = [];

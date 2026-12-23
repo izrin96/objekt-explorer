@@ -7,6 +7,7 @@ import {
   type DropRegion,
   fitDropGrid,
   fitMemberRun,
+  fitPartialGrid,
   MAX_SLOT,
   rosterComplete,
 } from "@/lib/drop-grid";
@@ -42,6 +43,7 @@ async function loadDrop(
   region: DropRegion;
   pinned: boolean;
   complete: boolean;
+  roster: number;
 } | null> {
   const rows = await indexer
     .select({ id: collections.id, slug: collections.slug, batches: collections.serialBatches })
@@ -107,14 +109,13 @@ async function loadDrop(
     )
     .groupBy(collections.collectionNo);
 
+  const otherSizes = others.map((o) => o.size);
   return {
     members,
     region: { start, memberTokens: members.map((m) => m.tokens), foreign, readUntil, siblings },
     pinned: before !== undefined && isForeign(before),
-    complete: rosterComplete(
-      members.length,
-      others.map((o) => o.size),
-    ),
+    complete: rosterComplete(members.length, otherSizes),
+    roster: Math.max(0, ...otherSizes),
   };
 }
 
@@ -150,9 +151,13 @@ async function mintedMembers<R extends { id: string; batches: Batch[] | null }>(
 
 export async function fitDrop(key: DropKey, override?: { collectionId: string; batches: Batch[] }) {
   const drop = await loadDrop(key, override);
-  if (!drop) return { drop: null, slots: [], grid: null };
-  const { slots, grid } = fitDropGrid(drop.region);
-  return { drop, slots, grid };
+  if (!drop) return { drop: null, slots: [], grid: null, partial: false };
+  const full = fitDropGrid(drop.region);
+  if (full.grid || !drop.pinned || drop.members.length >= drop.roster) {
+    return { drop, ...full, partial: false };
+  }
+  const { slots, grid } = fitPartialGrid(drop.region, drop.roster);
+  return { drop, slots: slots.length > 0 ? slots : full.slots, grid, partial: grid !== null };
 }
 
 export type DropSpanOf = (key: DropKey) => Promise<{ start: number; end: number } | null>;
