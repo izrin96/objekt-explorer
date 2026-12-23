@@ -73,7 +73,6 @@ export function fitMemberRun(region: DropRegion): { slots: number[]; grid: DropG
 
 const MIN_PARTIAL_MEMBERS = 5;
 
-// `fitDropGrid` with the member count unknown: members still to mint leave their slots empty
 export function fitPartialGrid(
   region: DropRegion,
   roster: number,

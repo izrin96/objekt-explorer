@@ -61,10 +61,27 @@ async function loadDrop(
   const members = await mintedMembers(rows, override);
   if (members.length < 2) return null;
 
+  const others = await indexer
+    .select({ size: sql<number>`count(*)::int` })
+    .from(collections)
+    .where(
+      and(
+        eq(collections.season, key.season),
+        eq(collections.artist, key.artist),
+        eq(collections.onOffline, "offline"),
+        like(collections.collectionNo, "%A"),
+        ne(collections.collectionNo, key.collectionNo),
+      ),
+    )
+    .groupBy(collections.collectionNo);
+  const otherSizes = others.map((o) => o.size);
+  const roster = Math.max(0, ...otherSizes);
+
   const first = members[0]!;
   const start = Math.min(first.tokens[0]!, ...first.batches.map((b) => b.start));
   const highest = Math.max(...members.map((m) => m.tokens.at(-1)!));
-  const readUntil = Math.min(highest, start + members.length * MAX_SLOT) + MAX_SLOT;
+  const slots = Math.max(members.length, roster);
+  const readUntil = Math.min(highest, start + slots * MAX_SLOT) + MAX_SLOT;
 
   const memberIds = new Set(members.map((m) => m.id));
   const region = await indexer
@@ -95,27 +112,12 @@ async function loadDrop(
     .map((o) => parseInt(o.id))
     .sort((a, b) => a - b);
 
-  const others = await indexer
-    .select({ size: sql<number>`count(*)::int` })
-    .from(collections)
-    .where(
-      and(
-        eq(collections.season, key.season),
-        eq(collections.artist, key.artist),
-        eq(collections.onOffline, "offline"),
-        like(collections.collectionNo, "%A"),
-        ne(collections.collectionNo, key.collectionNo),
-      ),
-    )
-    .groupBy(collections.collectionNo);
-
-  const otherSizes = others.map((o) => o.size);
   return {
     members,
     region: { start, memberTokens: members.map((m) => m.tokens), foreign, readUntil, siblings },
     pinned: before !== undefined && isForeign(before),
     complete: rosterComplete(members.length, otherSizes),
-    roster: Math.max(0, ...otherSizes),
+    roster,
   };
 }
 
