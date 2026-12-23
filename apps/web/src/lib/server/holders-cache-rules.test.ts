@@ -1,11 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import {
-  holdersCacheHeaders,
-  holdersSlug,
-  REFRESH_EVERY_S,
-  secondsToRefresh,
-} from "./holders-cache-rules";
+import { holdersCacheHeaders, holdersSlug, secondsToRefresh } from "./holders-cache-rules";
 
 const start = Date.UTC(2026, 11, 23, 4);
 const at = (seconds: number) => start + seconds * 1000;
@@ -46,9 +41,7 @@ describe("secondsToRefresh", () => {
   });
 
   test("is never 0 and never more than the 90 minutes, also at the refresh time itself", () => {
-    const left = Array.from({ length: REFRESH_EVERY_S * 2 }, (_, s) =>
-      secondsToRefresh(slug, at(s)),
-    );
+    const left = Array.from({ length: 5400 * 2 }, (_, s) => secondsToRefresh(slug, at(s)));
     expect([Math.min(...left), Math.max(...left)]).toEqual([1, 5400]);
     expect(secondsToRefresh(slug, at(secondsToRefresh(slug, start)))).toBe(5400);
   });
@@ -62,8 +55,8 @@ describe("secondsToRefresh", () => {
 });
 
 describe("holdersCacheHeaders", () => {
-  const headers = (status: number, hasCookie: boolean, vary: string | null = "Cookie") =>
-    holdersCacheHeaders(slug, { status, hasCookie, vary }, start);
+  const headers = (status: number, mayHaveSession: boolean, vary: string | null = "Cookie") =>
+    holdersCacheHeaders(slug, { status, mayHaveSession, vary }, start);
 
   test("lets a shared cache keep a signed-out answer until the refresh time", () => {
     expect(headers(200, false)).toEqual({

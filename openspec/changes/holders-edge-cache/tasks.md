@@ -16,8 +16,10 @@
   - Done 2026-12-23, on the built server (`server.ts`) instead of the dev server, so compression is covered too, with local databases and a made-up ranking in Redis. Both pages of a collection got the same end, another collection a different one. Any cookie gave `private, no-store`, also with `limit=500`. A `POST` and `limit=500` without a cookie gave `no-store`. A trailing slash and `/rpc` got no caching header, as before. No account was signed in: that a session's own rows are marked is unchanged code and was not tried.
 - [x] 1.3 Describe the age in the API reference (Decision 6). Verify: `/api/v1/spec.json` on the dev server holds the text. Lint, typecheck and build pass for `packages/api` and `apps/web`.
   - Done 2026-12-23.
-- [x] 1.4 Add one line to `apps/web/AGENTS.md`: a signed-out holders answer is kept by the CDN for up to 90 minutes, so nothing in it may depend on the caller except through a cookie. State here that no other `AGENTS.md` changes. Verify: `bun run check` and `openspec validate holders-edge-cache` pass.
-  - Done 2026-12-23. No other `AGENTS.md` changes.
+- [x] 1.4 Add one line to `packages/api/AGENTS.md`: a signed-out holders answer is kept by the CDN for up to 90 minutes, so nothing in it may depend on the caller except through a cookie. State here that no other `AGENTS.md` changes. Verify: `bun run check` and `openspec validate holders-edge-cache` pass.
+  - Done 2026-12-23. No other `AGENTS.md` changes. The line first went into `apps/web/AGENTS.md`; the code review moved it to the package where such data would be added.
+- [x] 1.5 Fix what the code review of 2026-12-23 found: the time is read before the request runs, the API reference says that pages expire together (not that they refresh together), and one name and one type are shared. Verify: `bun run check` and the web build pass, and `curl` on the built server gives the same headers as in 1.2.
+  - Done 2026-12-23, with the comment pass after it. An escaped letter in the slug stays as it is (design, Risks). No test covers that the time is read first; the name `requestedAtMs` says so.
 
 ## 2. Before it goes live
 

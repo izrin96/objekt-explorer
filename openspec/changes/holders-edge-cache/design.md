@@ -76,7 +76,7 @@ A cookie that is not a session also counts as signed in. That is stricter than n
 
 ### 4. The headers are set where the list's are
 
-`apps/web/src/server.ts` already sets the list's headers on the final response, after the language middleware that adds `Vary: Cookie`. The holders headers go in the same place, from a pure module `apps/web/src/lib/server/holders-cache-rules.ts` that takes the path, the status, whether there is a cookie and the time. It reuses `listVary` and `withoutCookieVary` from `collection-list-cache-rules.ts`. Only the exact path, without a trailing slash, takes part, as in the CDN rule. Any other form is answered as today.
+`apps/web/src/server.ts` already sets the list's headers on the final response, after the language middleware that adds `Vary: Cookie`. The holders headers go in the same place, from a pure module `apps/web/src/lib/server/holders-cache-rules.ts` that takes the path, the status, whether there is a cookie and the time. It reuses `listVary` from `collection-list-cache-rules.ts`, renamed `sharedVary`. The time is read before the request runs: an answer that crosses the refresh time would otherwise be kept for a whole new period with figures from before it. Only the exact path, without a trailing slash, takes part, as in the CDN rule. Any other form is answered as today.
 
 ### 5. The CDN rule (owner, by hand)
 
@@ -100,7 +100,8 @@ The route gets a description in `packages/api/src/routers/collections.ts`: a sig
 - **A location could start the time again** for a copy it got from the upper tier. → Task 3.2 works out when a copy was made: the refresh time less its `s-maxage`.
 - **Another client pages slowly**, and the refresh time falls between two of its pages. → It can see a holder twice or miss one, as today when the ranking is recomputed.
 - **A new collection asked for before its first copy** shows no holders for up to 90 minutes in the API. → Accepted; the site's tab shows them within a minute or two.
-- **Someone adds caller-specific data without a cookie** (an API key, a language). → A line in `apps/web/AGENTS.md` names the trap.
+- **Someone adds caller-specific data without a cookie** (an API key, a language). → A line in `packages/api/AGENTS.md` names the trap, since that data would be added there.
+- **An escaped letter in the slug** (`%2D` for `-`) gives the same collection another refresh time. → Accepted: the 90-minute limit holds, and no client writes it so.
 - **An unknown query parameter makes a new address** at the CDN, so such a request reaches the site. → No worse than today.
 
 ## Migration Plan
@@ -109,6 +110,6 @@ The route gets a description in `packages/api/src/routers/collections.ts`: a sig
 2. Check the headers (task 3.1).
 3. The owner adds the rule, then 3.2 and 3.3.
 
-**Rollback:** disable the rule. Requests reach the site again at once, and no old copy is used.
+**Rollback:** disable the rule. Requests reach the site again at once, and no old copy is used. Deploying the previous web instead leaves stored copies in use for up to 90 minutes.
 
 This needs no worker deploy, so it does not touch the one-day check of `want-alert-rechecks`. It takes load off the host during that check, so note the time the rule went on beside its numbers.

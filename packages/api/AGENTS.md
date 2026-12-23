@@ -4,6 +4,8 @@ The worker imports some `services/` modules and cannot load `env.ts` or `service
 
 A set of ids is one statement (`inArray`, or `= ANY($1)` with one array parameter for a large set); a batch write is one `UPDATE … FROM unnest(…)`.
 
+An answer of `GET /api/v1/collections/{slug}/holders` to a request without a cookie is marked for a shared cache (`apps/web/src/lib/server/holders-cache-rules.ts`), and once the CDN's rule is on, everyone gets the same copy for up to 90 minutes. Nothing in it may depend on the caller except through a cookie.
+
 ## Domain docs
 
 Read the doc before changing code in its row:

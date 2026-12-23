@@ -57,7 +57,7 @@ export const collectionsRouter = {
       tags: ["Collections"],
       summary: "Who holds a collection, ranked by copies",
       description:
-        "An answer to a request without a cookie may be up to about 90 minutes old. All pages of a collection refresh together.",
+        "An answer to a request without a cookie may be up to about 90 minutes old. All pages of a collection expire together.",
       spec: errorResponses(400),
     })
     .input(holdersInputSchema)

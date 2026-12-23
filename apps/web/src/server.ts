@@ -3,14 +3,18 @@ import handler from "@tanstack/react-start/server-entry";
 import {
   isCollectionListPath,
   listCacheControl,
-  listVary,
+  sharedVary,
 } from "./lib/server/collection-list-cache-rules";
 import {
   captureServerError,
   flushErrorTracking,
   initServerErrorTracking,
 } from "./lib/server/error-tracking";
-import { holdersCacheHeaders, holdersSlug } from "./lib/server/holders-cache-rules";
+import {
+  type CacheHeaders,
+  holdersCacheHeaders,
+  holdersSlug,
+} from "./lib/server/holders-cache-rules";
 import { paraglideMiddleware } from "./paraglide/server.js";
 
 initServerErrorTracking();
@@ -59,27 +63,29 @@ function withSecurityHeaders(response: Response): Response {
 }
 
 // Paraglide adds `Vary: Cookie` to every response, and a shared cache that honours that header would
-// hold one copy per cookie. Set here, after the middleware and on the final response, so no way out
+// hold one copy per cookie. The list does not depend on the cookie, and a holders answer is shared
+// only when the request has none. Read from the final response, after the middleware, so no way out
 // of the route (a thrown error included) skips it.
-function setCacheHeaders(request: Request, { status, headers }: Response): void {
+function cacheHeadersOf(
+  request: Request,
+  { status, headers }: Response,
+  requestedAtMs: number,
+): CacheHeaders | null {
   const { pathname } = new URL(request.url);
-  const slug = holdersSlug(pathname);
-  if (slug !== null) {
-    const hasCookie = request.headers.has("Cookie");
-    const holders = { status, hasCookie, vary: headers.get("Vary") };
-    applyCacheHeaders(headers, holdersCacheHeaders(slug, holders, Date.now()));
-  } else if (isCollectionListPath(pathname)) {
-    applyCacheHeaders(headers, {
-      cacheControl: listCacheControl(status),
-      vary: listVary(status, headers.get("Vary")),
-    });
+  const vary = headers.get("Vary");
+  if (isCollectionListPath(pathname)) {
+    return { cacheControl: listCacheControl(status), vary: sharedVary(status, vary) };
   }
+  const slug = holdersSlug(pathname);
+  if (slug === null) return null;
+  return holdersCacheHeaders(
+    slug,
+    { status, mayHaveSession: request.headers.has("Cookie"), vary },
+    requestedAtMs,
+  );
 }
 
-function applyCacheHeaders(
-  headers: Headers,
-  { cacheControl, vary }: { cacheControl: string; vary: string | null },
-): void {
+function setCacheHeaders({ headers }: Response, { cacheControl, vary }: CacheHeaders): void {
   headers.set("Cache-Control", cacheControl);
   if (vary === null) headers.delete("Vary");
   else headers.set("Vary", vary);
@@ -87,10 +93,12 @@ function applyCacheHeaders(
 
 export default {
   async fetch(request: Request) {
+    const requestedAtMs = Date.now();
     const response = withSecurityHeaders(
       await paraglideMiddleware(request, () => handler.fetch(request)),
     );
-    setCacheHeaders(request, response);
+    const cacheHeaders = cacheHeadersOf(request, response, requestedAtMs);
+    if (cacheHeaders) setCacheHeaders(response, cacheHeaders);
     return response;
   },
   flush: flushErrorTracking,
