@@ -351,6 +351,12 @@ describe("fitPartialGrid", () => {
     expect(fitPartialGrid(region, 8).slots).toEqual([100, 101]);
   });
 
+  test("an odd size is no grid, even as the only one", () => {
+    const { slots, grid } = fitPartialGrid({ ...sixMembers, foreign: [1606] }, 8);
+    expect(slots).toEqual([101]);
+    expect(grid).toBeNull();
+  });
+
   test("a drop at its roster takes no partial fit", () => {
     expect(fitPartialGrid(sixMembers, 6).grid).toBeNull();
     expect(fitPartialGrid(sixMembers, 0).grid).toBeNull();

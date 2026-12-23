@@ -17,7 +17,7 @@ One serial can count in several snapshots. The first version also fitted an 8-me
 ## What Changes
 
 - When the drop grid finds no slot size and the drop is short of its roster, the worker tries again with the member count unknown, from the minted members up to the roster. It accepts a **partial fit** only when exactly one slot size works.
-- A partial fit needs a start pinned by a foreign mint, the first minted member in the first slot, at least 5 minted members, and at least half the roster.
+- A partial fit needs a start pinned by a foreign mint, the first minted member in the first slot, at least 5 minted members, at least half the roster, another collection's mint in the block before the start, and a size that is a multiple of 10.
 - Each populate run writes a partial fit for a drop in its first 7 days, so serials are corrected while members are still minting. After that, a member gets its slot when its collection is next rediscovered.
 - A partial fit never records a fit time, so the drop still reads as open until its whole roster has minted.
 - V1 serials, manual anchors and Cosmo reads still outrank the grid.

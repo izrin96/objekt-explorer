@@ -45,6 +45,10 @@ With real discovery over synthetic drops, up to 174 of 257 fits had a wrong star
 
 The member at index i holds slot i or a later one, so no working size is larger than the smallest of its first token's distance from the start divided by i. `partialReadUntil` reads the roster's slots at that size. Stopping 5,000 tokens past the highest mint left the true size's end unread and made a wrong size look like the only one.
 
+### Only a multiple of 10 is written
+
+A separator that Cosmo reserved but never minted can sit right before or after a drop. The start or the end is then a token off, the true size fails, and an odd one such as 101 can pass alone. In a simulation with 90% of those separators minted, 9 of 643 partial fits were wrong. Refusing odd sizes left 2 wrong of about 2,000, and in the replay of real drops it changed nothing. Every size still competes, so 101 beside 100 stays ambiguous. Full fits keep odd sizes, since the whole roster proves them (Atom02 352A is 73).
+
 ### A token in another slot past the closing mint
 
 Such a token can be a restock, or show that the size is too small. Its size still counts as working, so it makes a second size ambiguous, but it is never written alone. In the replay, writing it gave two more fits and both were wrong: Summer25 203A at 4700, where the finished drop has 5000.
@@ -63,6 +67,8 @@ Such a token can be a restock, or show that the size is too small. Its size stil
 
 - [The longer read can let a full fit see an end it could not see before] → Only for a drop short of its roster, and still a single size; the dry run lists any such fit.
 - [A restock can make discovery snap the first member's start later and unpin the drop] → Accepted, as for full fits today: no fit, and discovered ranges.
+
+- [With 5,000-token slots, 24 members and up to 15 separators a block, the read can still end before the drop does] → No difference was found with 1 to 3 separators a block, and the 5,000-token drops seen so far (Summer25) have a roster of 8.
 
 ## Migration Plan
 

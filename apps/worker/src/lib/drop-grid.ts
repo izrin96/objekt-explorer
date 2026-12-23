@@ -72,6 +72,9 @@ export function fitMemberRun(region: DropRegion): { slots: number[]; grid: DropG
 }
 
 const MIN_PARTIAL_MEMBERS = 5;
+// A separator that never minted beside a drop shifts its start or end by a token, and then only an
+// odd size such as 101 fits a drop of 100. Every size still competes, so 101 beside 100 is no fit.
+const PARTIAL_SLOT_STEP = 10;
 
 export function partialPossible(minted: number, roster: number) {
   return minted >= MIN_PARTIAL_MEMBERS && minted >= roster / 2 && minted < roster;
@@ -128,7 +131,9 @@ export function fitPartialGrid(
   }
   const slots = fitted.map((f) => f.slot);
   const [only] = fitted;
-  if (!only || fitted.length > 1 || only.mayBeTooSmall) return { slots, grid: null };
+  if (!only || fitted.length > 1 || only.mayBeTooSmall || only.slot % PARTIAL_SLOT_STEP !== 0) {
+    return { slots, grid: null };
+  }
   return { slots, grid: gridOf(region, only.slot, only.indexes) };
 
   function slotIndexes(slot: number) {
