@@ -13,7 +13,7 @@
 
 ## 3. Limit
 
-- [ ] 3.1 Add the limiter of 20 to `lib/` and route every metadata call of `serial-discovery.ts` and `verify-batch-boundaries.ts` through it. Verify: a test starts 100 calls from two callers and never sees more than 20 in flight, and a failed call frees its slot; lint, typecheck and build for `worker`.
+- [x] 3.1 Add the limiter of 20 to `lib/` and route every metadata call of `serial-discovery.ts` and `verify-batch-boundaries.ts` through it. Verify: a test starts 100 calls from two callers and never sees more than 20 in flight, and a failed call frees its slot; lint, typecheck and build for `worker`.
 - [ ] 3.2 Add the 3,000-call budget per collection for scheduled runs, the paused outcome in populate and in both verifier passes, and its heartbeat count. Verify: tests for pausing, resuming from kept answers, and another collection finishing in the same run; a script run by hand has no budget; lint, typecheck and build for `worker`.
 - [ ] 3.3 Update `apps/worker/docs/offline-serials.md`: what discovery asks and in what order, why it remembers raw answers and not the stored ranges, the limits, and how to make a collection ask again. Verify: the note on why rediscovery keeps Cosmo still holds; lint, typecheck and build for `worker`.
 
