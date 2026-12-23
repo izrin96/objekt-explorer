@@ -10,6 +10,7 @@ const LOOK_BACK_MS = 10 * 60 * 1000;
 const CLOCK_SKEW_MS = 60 * 1000;
 
 type Versions = Readonly<Record<string, number>>;
+type Counters = Record<"versions" | "ruleVersions", ReadonlyMap<string, number>>;
 
 /** The indexer times to read for a run. A gap longer than the pass needs no more: everyone is due. */
 export function changeWindow(lastRunMs: number, nowMs: number) {
@@ -25,44 +26,25 @@ export function uuidAt(ms: number) {
   return `${hex.slice(0, 8)}-${hex.slice(8)}-0000-0000-000000000000`;
 }
 
-/** A rule update moves both counters, so the first less the second moves only for another change. */
-export function splitVersions(
-  userIds: readonly string[],
-  trade: readonly (string | null)[],
-  rules: readonly (string | null)[],
+/**
+ * A rule update moves both counters by one, so only moves that differ mean another change. A lower
+ * counter counts, since one that expired or was flushed starts again from nothing. Someone with no
+ * version kept is new here, which is not a change.
+ */
+export function changedPeople(
+  kept: { versions?: Versions; ruleVersions?: Versions },
+  read: Counters | null,
 ) {
-  const versions = new Map<string, number>();
-  const ruleVersions = new Map<string, number>();
-  for (const [i, userId] of userIds.entries()) {
-    const ruleVersion = Number(rules[i] ?? 0);
-    versions.set(userId, Number(trade[i] ?? 0) - ruleVersion);
-    ruleVersions.set(userId, ruleVersion);
+  const full: string[] = [];
+  const ruled: string[] = [];
+  for (const [userId, version] of read?.versions ?? []) {
+    const keptVersion = kept.versions?.[userId];
+    if (keptVersion === undefined) continue;
+    const byRules = (read?.ruleVersions.get(userId) ?? 0) - (kept.ruleVersions?.[userId] ?? 0);
+    if (byRules !== 0) ruled.push(userId);
+    if (byRules < 0 || version - keptVersion !== byRules) full.push(userId);
   }
-  return { versions, ruleVersions };
-}
-
-/**
- * The people whose rules added or removed wants. Someone who waited before the counter was kept
- * counts from 0, since rules can change between a deploy and the first run after it.
- */
-export function changedRules(
-  keptVersions: Versions,
-  keptRules: Versions,
-  read: ReadonlyMap<string, number> | null,
-) {
-  const kept = Object.keys(keptVersions).map((userId) => [userId, keptRules[userId] ?? 0]);
-  return changedVersions(Object.fromEntries(kept), read);
-}
-
-/**
- * The people whose version moved. A lower one counts, since a counter that expired or was flushed
- * starts again from nothing. Someone with no version kept is new here, which is not a change.
- */
-export function changedVersions(kept: Versions, read: ReadonlyMap<string, number> | null) {
-  if (read === null) return [];
-  return [...read].flatMap(([userId, version]) =>
-    kept[userId] === undefined || kept[userId] === version ? [] : [userId],
-  );
+  return { full, ruled };
 }
 
 /** The versions to keep. One that could not be read stays as it was, so the next read still differs. */
@@ -124,10 +106,10 @@ export const CAUSES = ["carried over", "new", "changed", "six-hour"] as const;
 export type Cause = (typeof CAUSES)[number];
 export type Test = MutualQuestion & { cause: Cause };
 export type Owed = [listId: number, partnerId: string];
-export type Couple = [userId: string, otherId: string];
+export type Couple = [recipientId: string, partnerId: string];
 
 export const testKey = (listId: number, partnerId: string) => `${listId}:${partnerId}`;
-export const coupleKey = (userId: string, otherId: string) => `${userId}:${otherId}`;
+export const coupleKey = (recipientId: string, partnerId: string) => `${recipientId}:${partnerId}`;
 
 /** One test asks for one list, whatever its partners, so it goes as early as its most urgent one. */
 export function fitTests(
@@ -136,7 +118,6 @@ export function fitTests(
     owed: readonly Owed[];
     fresh: ReadonlySet<string>;
     changed: ReadonlySet<string>;
-    /** by `coupleKey`, recipient first */
     touched: ReadonlySet<string>;
   },
 ): { now: Test[]; later: Test[] } {

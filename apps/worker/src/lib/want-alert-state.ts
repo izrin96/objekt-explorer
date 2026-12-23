@@ -14,14 +14,8 @@ export type State = {
   discoverable: number[];
   marks: [number, number][];
   progress?: [number, number][];
-  /**
-   * each waiting person's `tradeVersionKey` less their `ruleVersionKey` as last read; absent on a
-   * state from before waiting rows
-   */
   versions?: Record<string, number>;
-  /** each waiting person's `ruleVersionKey` as last read */
   ruleVersions?: Record<string, number>;
-  /** where to look for rule entries from, kept while the versions cannot be read */
   ruleFloor?: number;
   /** the `prefKey`s of waiting recipients whose alert was off */
   alertsOff?: string[];

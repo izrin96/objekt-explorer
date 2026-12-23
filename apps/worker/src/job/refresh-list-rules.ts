@@ -76,7 +76,6 @@ export async function refreshListRules() {
           ) {
             changed += 1;
             changedLists.add(listId);
-            // now, not at the end: the alert job looks back only minutes for these entries
             await bumpRuleVersion(redis, userId);
             refreshLog.debug(`rule ${id}: ${reading.canMatch} can match`);
           }

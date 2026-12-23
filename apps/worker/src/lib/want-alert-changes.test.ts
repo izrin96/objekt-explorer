@@ -2,8 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
   causeTally,
-  changedRules,
-  changedVersions,
+  changedPeople,
   changeWindow,
   coupleKey,
   dueGroups,
@@ -12,7 +11,6 @@ import {
   keepVersions,
   nextOwed,
   PASS_STEPS,
-  splitVersions,
   STEP_MS,
   stillHandled,
   TEST_LIMIT,
@@ -24,11 +22,15 @@ import {
 import type { MutualQuestion } from "./want-alert-match";
 
 const read = (entries: Record<string, number>) => new Map(Object.entries(entries));
+const noRules = (versions: Record<string, number>) => ({
+  versions: read(versions),
+  ruleVersions: read({}),
+});
 
 describe("who changed", () => {
   test("a higher, lower or missing version is a change, and the same one is not", () => {
-    const kept = { up: 4, flushed: 9, gone: 2, same: 3 };
-    expect(changedVersions(kept, read({ up: 5, flushed: 1, gone: 0, same: 3 }))).toEqual([
+    const kept = { versions: { up: 4, flushed: 9, gone: 2, same: 3 } };
+    expect(changedPeople(kept, noRules({ up: 5, flushed: 1, gone: 0, same: 3 })).full).toEqual([
       "up",
       "flushed",
       "gone",
@@ -36,15 +38,15 @@ describe("who changed", () => {
   });
 
   test("someone seen for the first time is not a change", () => {
-    expect(changedVersions({}, read({ mina: 7 }))).toEqual([]);
+    expect(changedPeople({}, noRules({ mina: 7 }))).toEqual({ full: [], ruled: [] });
   });
 
   test("a read that failed changes no one and keeps the old versions, so the next one differs", () => {
     const kept = { mina: 4 };
-    expect(changedVersions(kept, null)).toEqual([]);
+    expect(changedPeople({ versions: kept }, null)).toEqual({ full: [], ruled: [] });
     const next = keepVersions(kept, new Map(), ["mina", "rin"]);
     expect(next).toEqual({ mina: 4 });
-    expect(changedVersions(next, read({ mina: 5, rin: 1 }))).toEqual(["mina"]);
+    expect(changedPeople({ versions: next }, noRules({ mina: 5, rin: 1 })).full).toEqual(["mina"]);
   });
 
   test("only people who still wait are kept", () => {
@@ -70,61 +72,65 @@ describe("who changed", () => {
 });
 
 describe("a rule update apart from other changes", () => {
-  /** What a run names, and what it keeps for the next, with Mina's two counters as Redis has them. */
   const runWith = (
     kept: { versions: Record<string, number>; ruleVersions?: Record<string, number> },
-    trade: string | null,
-    rules: string | null,
+    trade: number,
+    rules: number,
   ) => {
-    const now = splitVersions(["mina"], [trade], [rules]);
+    const now = { versions: read({ mina: trade }), ruleVersions: read({ mina: rules }) };
     return {
-      full: changedVersions(kept.versions, now.versions),
-      ruled: changedRules(kept.versions, kept.ruleVersions ?? {}, now.ruleVersions),
+      ...changedPeople(kept, now),
       next: {
         versions: keepVersions(kept.versions, now.versions, ["mina"]),
         ruleVersions: keepVersions(kept.ruleVersions ?? {}, now.ruleVersions, ["mina"]),
       },
     };
   };
-  const before = runWith({ versions: {} }, "7", "2").next;
+  const before = runWith({ versions: {} }, 7, 2).next;
 
   test("a rule update alone is no full change", () => {
-    const run = runWith(before, "8", "3");
+    const run = runWith(before, 8, 3);
     expect([run.full, run.ruled]).toEqual([[], ["mina"]]);
-    expect(runWith(run.next, "8", "3")).toMatchObject({ full: [], ruled: [] });
+    expect(runWith(run.next, 8, 3)).toMatchObject({ full: [], ruled: [] });
   });
 
   test("an edit alone is a full change and no rule update", () => {
-    expect(runWith(before, "8", "2")).toMatchObject({ full: ["mina"], ruled: [] });
+    expect(runWith(before, 8, 2)).toMatchObject({ full: ["mina"], ruled: [] });
   });
 
   test("a rule update and an edit before the same run are a full change", () => {
-    expect(runWith(before, "9", "3")).toMatchObject({ full: ["mina"], ruled: ["mina"] });
+    expect(runWith(before, 9, 3)).toMatchObject({ full: ["mina"], ruled: ["mina"] });
   });
 
-  test("an edit between a rule update's two bumps is a full change by the next run", () => {
-    const between = runWith(before, "9", "2");
-    expect(between.full).toEqual(["mina"]);
-    expect(runWith(between.next, "9", "3").full).toEqual(["mina"]);
+  test("an edit before a read between a rule update's two bumps is a full change by the next run", () => {
+    const between = runWith(before, 8, 3);
+    expect(runWith(between.next, 9, 3).full).toEqual(["mina"]);
+  });
+
+  test("an edit after a read between a rule update's two bumps is a full change", () => {
+    const between = runWith(before, 7, 3);
+    expect(runWith(between.next, 9, 3).full).toEqual(["mina"]);
   });
 
   test("counters lost with Redis are a full change", () => {
-    expect(runWith(before, null, null).full).toEqual(["mina"]);
+    expect(runWith(before, 0, 0).full).toEqual(["mina"]);
+  });
+
+  test("counters lost with Redis are a full change for someone only rules had changed", () => {
+    const rulesOnly = runWith({ versions: {} }, 4, 4).next;
+    expect(runWith(rulesOnly, 0, 0).full).toEqual(["mina"]);
+    expect(runWith(rulesOnly, 1, 0).full).toEqual(["mina"]);
   });
 
   test("rules that changed before the first run that keeps the counter are found", () => {
-    expect(runWith({ versions: { mina: 5 } }, "6", "1")).toMatchObject({
+    expect(runWith({ versions: { mina: 5 } }, 6, 1)).toMatchObject({
       full: [],
       ruled: ["mina"],
     });
   });
 
   test("someone who did not wait before is neither", () => {
-    expect(runWith({ versions: {} }, "9", "4")).toMatchObject({ full: [], ruled: [] });
-  });
-
-  test("a read that failed names no one", () => {
-    expect(changedRules(before.versions, before.ruleVersions, null)).toEqual([]);
+    expect(runWith({ versions: {} }, 9, 4)).toMatchObject({ full: [], ruled: [] });
   });
 });
 

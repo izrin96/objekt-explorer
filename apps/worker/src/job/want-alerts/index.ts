@@ -177,7 +177,7 @@ export async function sendWantAlerts() {
     owed,
     fresh: new Set(newRows.map((row) => testKey(row.listId, row.partnerId))),
     changed: changes.changed,
-    touched: new Set(changes.touched.map(([userId, otherId]) => coupleKey(userId, otherId))),
+    touched: new Set(changes.touched.map((couple) => coupleKey(...couple))),
   });
   lap("context");
   const { mutual, failed } = await mutualPairs(tests.now);

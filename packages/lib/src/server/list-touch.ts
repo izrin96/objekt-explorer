@@ -9,7 +9,6 @@ type Counter = {
 
 export const tradeVersionKey = (userId: string) => `trade:foryou:v:${userId}`;
 
-/** How often `tradeVersionKey` moved only because rules added or removed wants. */
 export const ruleVersionKey = (userId: string) => `trade:rules:v:${userId}`;
 
 const VERSION_TTL_SECONDS = 7 * 24 * 60 * 60;
@@ -25,12 +24,12 @@ export async function bumpTradeVersion(redis: Counter, userIds: Iterable<string>
 
 /**
  * For a write that changes a want list's rule entries and nothing else, `updated_at` included: the
- * alert job then tests only the matches those entries touch. The trade version goes first, so a
- * lost second bump leaves a full change.
+ * alert job then tests only the matches those entries touch. The trade version goes last: the other
+ * way round, a read between the two hides the person's next edit.
  */
 export async function bumpRuleVersion(redis: Counter, userId: string) {
-  await bump(redis, tradeVersionKey(userId));
   await bump(redis, ruleVersionKey(userId));
+  await bump(redis, tradeVersionKey(userId));
 }
 
 export async function touchListWith(redis: Counter, listIds: number[]) {
