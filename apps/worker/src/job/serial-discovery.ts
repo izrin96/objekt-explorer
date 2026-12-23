@@ -1,17 +1,21 @@
 import { fetchMetadataV3, normalizeV3 } from "@repo/cosmo/server/metadata";
 import { slugifyObjekt } from "@repo/lib";
 
+import { limiter } from "@/lib/limiter";
 import { probeWindow } from "@/lib/serial-math";
 import { countedLookup, type LookupBeat } from "@/lib/token-lookup";
 
 const BATCH_SIZE = 20;
+const MAX_LOOKUPS_IN_FLIGHT = 20;
+
+const inTurn = limiter(MAX_LOOKUPS_IN_FLIGHT);
 
 export function lookupToken(tokenId: number, targetSlug: string, beat: LookupBeat) {
   const fetchSlug = async () => {
     const raw = await fetchMetadataV3(String(tokenId));
     return slugifyObjekt(normalizeV3(raw, String(tokenId)).objekt.collectionId);
   };
-  return countedLookup(fetchSlug, targetSlug, beat);
+  return inTurn(() => countedLookup(fetchSlug, targetSlug, beat));
 }
 
 export async function findBoundaryTokenId(
