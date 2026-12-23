@@ -146,8 +146,7 @@ export function mergeAnchors(input: {
       kept.push(...decided.reads);
       setAside.push(...decided.setAside);
     }
-    // Reads that fit each other can only push objekts before the first read below serial 1.
-    const belowOne =
+    const firstReadProblem =
       decided.pinned || decided.fits || decided.countsClash
         ? null
         : checkManualAnchor(inBatch, [batch], reads[0]!, []);
@@ -155,7 +154,7 @@ export function mergeAnchors(input: {
       const at = { tokenId: read.tokenId, objektNo: read.serial };
       if (!decided.pinned) {
         if (decided.fits) continue;
-        if (belowOne) refused.push({ ...at, reason: belowOne });
+        if (firstReadProblem) refused.push({ ...at, reason: firstReadProblem });
         else conflicts.push({ ...at, pinnedSerial: null });
         continue;
       }

@@ -17,8 +17,8 @@
  * (cosmo_objekt) never refuses it. The rewrite also counts the
  * confirmed serials, and offline two of them can set the anchor aside, when
  * this process's COSMO_OBJEKT_WRITES holds `anchors` (offline) or
- * `online-anchors` (online): run it with the worker's value. Only the manual list is ever stored. APPLY
- * holds the serial job's lock (`serial-online` or `serial-offline`) while it
+ * `online-anchors` (online): run it with the worker's value. Only the manual list is ever stored.
+ * APPLY holds the serial job's lock (`serial-online` or `serial-offline`) while it
  * writes, so a run in flight cannot write the old numbering over it.
  */
 import { indexer } from "@repo/db/indexer";

@@ -33,7 +33,7 @@ When a batch's anchors do not all fit together, and at least two of its confirme
 - **THEN** the batch follows the manual anchor, and the run reports two conflicts
 
 ### Requirement: A manual anchor set aside is kept and reported
-Setting a manual anchor aside SHALL NOT delete or change it. Each run that sets one aside SHALL warn the operator with its token id, its stored serial and the serial its token gets instead. The operator script SHALL say so when the anchor being added would be set aside.
+Setting a manual anchor aside SHALL NOT delete or change it. Each run that sets one aside SHALL warn the operator with its token id, its stored serial and the serial its token gets instead, naming at most 20 and counting the rest. The operator script SHALL say so when the anchor being added would be set aside.
 
 #### Scenario: The warning
 - **WHEN** a run sets aside the anchor of 380 on token 29519351
