@@ -1,4 +1,4 @@
-import type { Batch } from "./serial-math";
+import { type Batch, BLOCK_SIZE, MAX_UNMINTED_SEPARATORS } from "./serial-math";
 
 export const MAX_SLOT = 5000;
 
@@ -77,14 +77,30 @@ export function partialPossible(minted: number, roster: number) {
   return minted >= MIN_PARTIAL_MEMBERS && minted >= roster / 2 && minted < roster;
 }
 
+export const START_LOOKBACK = BLOCK_SIZE + 1;
+
+// Cosmo reserves whole 100-token blocks, so when a start follows separators inside a member's own
+// slot, the block below them is that member's too and holds no other collection's mint.
+export function startsAfterAnotherBlock(start: number, othersBelow: number[]) {
+  return othersBelow.some(
+    (t) => t >= start - START_LOOKBACK && t < start - MAX_UNMINTED_SEPARATORS,
+  );
+}
+
+export function partialReadUntil(start: number, firstTokens: number[], roster: number) {
+  const largest = Math.min(
+    MAX_SLOT,
+    ...firstTokens.slice(1).map((t, i) => Math.floor((t - start) / (i + 1))),
+  );
+  return start + roster * largest + MAX_SLOT;
+}
+
 export function fitDropOrPartial(
   region: DropRegion,
-  drop: { pinned: boolean; startStored: boolean; roster: number },
+  drop: { pinned: boolean; startProven: boolean; roster: number },
 ): { slots: number[]; grid: DropGrid | null; partial: boolean } {
   const full = fitDropGrid(region);
-  // A first member with no stored range starts the drop at its lowest token so far, which only
-  // looks pinned when a separator inside its slot sits right before that token.
-  if (full.slots.length > 0 || !drop.pinned || !drop.startStored) {
+  if (full.slots.length > 0 || !drop.pinned || !drop.startProven) {
     return { ...full, partial: false };
   }
   const { slots, grid } = fitPartialGrid(region, drop.roster);
@@ -102,20 +118,18 @@ export function fitPartialGrid(
   for (const { pos, member } of ownedPositions(region)) positions[member]!.push(pos);
   const firstSibling = region.siblings?.find((t) => t >= start);
 
-  const fitted: { slot: number; indexes: number[]; stray: number }[] = [];
+  const fitted: { slot: number; indexes: number[]; mayBeTooSmall: boolean }[] = [];
   for (let slot = 1; slot <= MAX_SLOT; slot++) {
     const indexes = slotIndexes(slot);
     if (!indexes) continue;
     const stray = strayPosition(slot, indexes);
-    if (worksForACount(slot, indexes, stray)) fitted.push({ slot, indexes, stray });
+    if (!worksForACount(slot, indexes, stray)) continue;
+    fitted.push({ slot, indexes, mayBeTooSmall: stray < roster * slot });
   }
   const slots = fitted.map((f) => f.slot);
-  // A stray past the closing count may be a restock, so its size still competes with others. It may
-  // also mean the size is too small (Summer25 203A: 4700 for a real 5000), so it is never written.
-  if (fitted.length !== 1 || fitted[0]!.stray < roster * fitted[0]!.slot) {
-    return { slots, grid: null };
-  }
-  return { slots, grid: gridOf(region, fitted[0]!.slot, fitted[0]!.indexes) };
+  const [only] = fitted;
+  if (!only || fitted.length > 1 || only.mayBeTooSmall) return { slots, grid: null };
+  return { slots, grid: gridOf(region, only.slot, only.indexes) };
 
   function slotIndexes(slot: number) {
     const indexes: number[] = [];

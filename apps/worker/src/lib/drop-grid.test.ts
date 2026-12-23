@@ -4,6 +4,8 @@ import {
   type DropRegion,
   fitDropGrid,
   fitDropOrPartial,
+  partialReadUntil,
+  startsAfterAnotherBlock,
   fitMemberRun,
   fitPartialGrid,
   insideDrop,
@@ -356,7 +358,7 @@ describe("fitPartialGrid", () => {
 });
 
 describe("fitDropOrPartial", () => {
-  const open = { pinned: true, startStored: true, roster: 24 };
+  const open = { pinned: true, startProven: true, roster: 24 };
 
   test("falls back to a partial fit only when no size fits the whole drop", () => {
     expect(fitDropOrPartial(cream02322a, open)).toMatchObject({ slots: [100], partial: true });
@@ -374,8 +376,7 @@ describe("fitDropOrPartial", () => {
     expect(fitDropOrPartial(cream02322a, { ...open, pinned: false }).grid).toBeNull();
   });
 
-  test("a start that is only the lowest token minted so far takes no partial fit", () => {
-    // true start 1000, slots of 400, a separator every 101 tokens, slots 5 and 6 still empty
+  test("a start not proven to follow another collection's block takes no partial fit", () => {
     const foreign = Array.from({ length: 40 }, (_, i) => 1100 + i * 101);
     const region: DropRegion = {
       start: 1101,
@@ -384,7 +385,34 @@ describe("fitDropOrPartial", () => {
       readUntil: 9000,
     };
     expect(fitPartialGrid(region, 8).slots).toContain(400);
-    expect(fitDropOrPartial(region, { ...open, roster: 8, startStored: false }).grid).toBeNull();
+    expect(fitDropOrPartial(region, { ...open, roster: 8, startProven: false }).grid).toBeNull();
+  });
+});
+
+describe("startsAfterAnotherBlock", () => {
+  test("another collection's mint in the block below proves the start", () => {
+    expect(startsAfterAnotherBlock(1101, [1000, 1100])).toBe(true);
+    expect(startsAfterAnotherBlock(1101, [1085, 1100])).toBe(true);
+  });
+
+  test("separators alone, or a mint further down, do not", () => {
+    expect(startsAfterAnotherBlock(1101, [1086, 1098, 1100])).toBe(false);
+    expect(startsAfterAnotherBlock(1101, [999, 1100])).toBe(false);
+  });
+});
+
+describe("partialReadUntil", () => {
+  test("reaches the end of the roster at the largest size the first tokens allow", () => {
+    expect(partialReadUntil(1000, [1010, 2100, 3050], 24)).toBe(1000 + 24 * 1025 + 5000);
+  });
+
+  test("a wrong size cannot pass as the only one because the true end was not read", () => {
+    const memberTokens = Array.from({ length: 12 }, (_, i) => [1003 + i * 1003, 1990 + i * 1000]);
+    const region = { start: 1000, memberTokens, foreign: [14039, 25001] };
+    const firstTokens = memberTokens.map((t) => t[0]!);
+    const readUntil = partialReadUntil(1000, firstTokens, 24);
+    expect(fitPartialGrid({ ...region, readUntil: 17990 }, 24).slots).toEqual([1003]);
+    expect(fitPartialGrid({ ...region, readUntil }, 24).slots).toEqual([1000, 1003]);
   });
 });
 

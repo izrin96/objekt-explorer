@@ -51,15 +51,15 @@ A slot size SHALL work for a member count only when every minted token of a memb
 - **THEN** that size does not work
 
 ### Requirement: A partial fit needs enough evidence
-A drop SHALL take a partial fit only when it is start-pinned, its start is the start of its first minted member's stored range, at least 5 of its members have minted, those are at least half its roster, and no member holds a token in another of the roster's slots of that size.
+A drop SHALL take a partial fit only when it is start-pinned, another collection has minted a token 16 to 101 before its start, at least 5 of its members have minted, those are at least half its roster, and no member holds a token in another of the roster's slots of that size.
 
 #### Scenario: A unit drop
 - **WHEN** 8 members of Atom02 368A have minted, the roster is 24, and only 290 works
 - **THEN** the drop takes no partial fit
 
-#### Scenario: The first member has only just minted
-- **WHEN** a member mints before every other member of the drop, no range is stored for it yet, and a separator inside its slot sits right before its lowest token
-- **THEN** the drop takes no partial fit until discovery has stored that member's range
+#### Scenario: A separator inside the first slot
+- **WHEN** the first member's lowest token follows a separator inside its own 400-token slot, and nothing in the 100 tokens below that separator has minted
+- **THEN** the drop takes no partial fit, whether or not a range is stored for that member
 
 #### Scenario: A member's second token past the closing mint
 - **WHEN** 6 of 8 members of Summer25 203A have minted, 4700 is the only size that works, and a member's later token lands in another of the 8 slots

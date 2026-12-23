@@ -35,9 +35,15 @@ It returns the `DropGrid` shape with one range list per minted member, and an `e
 
 A drop's start is read from its first member's stored range. If that member sat in slot 3, writing its slot would move the start there, the token before it would be unminted, and the next run would find no pinned start. Requiring slot 1 keeps the start where it was. In the replay it cost one snapshot and no known serial.
 
-### The start must come from a stored range
+### The start must follow another collection's block
 
-The open-drop step runs before discovery, so a member that has just become the first one has no stored range, and the drop would start at its lowest token so far. When a separator inside its slot sits right before that token, the drop looks pinned and every member shifts by a block. In a fuzz test this happened in 19 of 20,000 drops with one mint per member. The partial fit waits until discovery has stored the range, one run later.
+A drop is start-pinned when the token before it is another collection's mint, and a separator inside the first member's own slot passes for that while the blocks below it are unminted. A stored range is no proof, since discovery stops at the same separator. Blocks are 100 tokens and at most 15 separators sit between them, so below such a separator the tokens 16 to 101 before the start are the member's own. A partial fit asks for another collection's mint among those.
+
+With real discovery over synthetic drops, up to 174 of 257 fits had a wrong start before this rule, and none of 7,921 after it. In the replay the rule holds back 10 of 82 partial fits, all of them right: the first slot was still empty (Autumn26 244A) or the last tokens before the drop had not minted (Cream02 356A at 16 to 23 members). Those drops keep today's behaviour until such a mint arrives.
+
+### The region reaches the end of the roster
+
+The member at index i holds slot i or a later one, so no working size is larger than the smallest of its first token's distance from the start divided by i. `partialReadUntil` reads the roster's slots at that size. Stopping 5,000 tokens past the highest mint left the true size's end unread and made a wrong size look like the only one.
 
 ### A token in another slot past the closing mint
 
@@ -55,7 +61,7 @@ Such a token can be a restock, or show that the size is too small. Its size stil
 - [A later mint can make a second size fit, and the drop falls back to discovered ranges at its next rediscovery] → Accepted, as for full fits today. The open-drop step writes nothing for a drop that does not fit, so it never undoes one.
 - [A partial fit holds its members back from the member grid, as a full fit does] → The dry run lists any member run that changes to held.
 
-- [Reading up to the roster's slots can let a full fit see an end it could not see before] → Only for a drop short of its roster, and still a single size; the dry run lists any such fit.
+- [The longer read can let a full fit see an end it could not see before] → Only for a drop short of its roster, and still a single size; the dry run lists any such fit.
 - [A restock can make discovery snap the first member's start later and unpin the drop] → Accepted, as for full fits today: no fit, and discovered ranges.
 
 ## Migration Plan

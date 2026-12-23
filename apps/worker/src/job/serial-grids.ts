@@ -9,7 +9,10 @@ import {
   fitMemberRun,
   MAX_SLOT,
   partialPossible,
+  partialReadUntil,
   rosterComplete,
+  START_LOOKBACK,
+  startsAfterAnotherBlock,
 } from "@/lib/drop-grid";
 import { type Batch, tokenIdSpans } from "@/lib/serial-math";
 
@@ -42,7 +45,7 @@ async function loadDrop(
   members: DropMember[];
   region: DropRegion;
   pinned: boolean;
-  startStored: boolean;
+  startProven: boolean;
   complete: boolean;
   roster: number;
 } | null> {
@@ -81,8 +84,15 @@ async function loadDrop(
   const first = members[0]!;
   const start = Math.min(first.tokens[0]!, ...first.batches.map((b) => b.start));
   const highest = Math.max(...members.map((m) => m.tokens.at(-1)!));
-  const slots = partialPossible(members.length, roster) ? roster : members.length;
-  const readUntil = Math.min(highest, start + slots * MAX_SLOT) + MAX_SLOT;
+  const fullUntil = Math.min(highest, start + members.length * MAX_SLOT) + MAX_SLOT;
+  const partialUntil = partialPossible(members.length, roster)
+    ? partialReadUntil(
+        start,
+        members.map((m) => m.tokens[0]!),
+        roster,
+      )
+    : 0;
+  const readUntil = Math.max(fullUntil, partialUntil);
 
   const memberIds = new Set(members.map((m) => m.id));
   const region = await indexer
@@ -96,10 +106,13 @@ async function loadDrop(
     })
     .from(objekts)
     .leftJoin(collections, eq(collections.id, objekts.collectionId))
-    .where(tokenIdRange(start - 1, readUntil));
+    .where(tokenIdRange(start - START_LOOKBACK, readUntil));
   const isForeign = (o: (typeof region)[number]) =>
     o.collectionId === null || !memberIds.has(o.collectionId);
-  const before = region.find((o) => parseInt(o.id) === start - 1);
+  const othersBelow = region
+    .filter(isForeign)
+    .map((o) => parseInt(o.id))
+    .filter((t) => t < start);
   const inDrop = region.filter((o) => parseInt(o.id) >= start && isForeign(o));
   const foreign = inDrop.map((o) => parseInt(o.id)).sort((a, b) => a - b);
   const siblings = inDrop
@@ -116,8 +129,8 @@ async function loadDrop(
   return {
     members,
     region: { start, memberTokens: members.map((m) => m.tokens), foreign, readUntil, siblings },
-    pinned: before !== undefined && isForeign(before),
-    startStored: first.batches.some((b) => b.start === start),
+    pinned: othersBelow.includes(start - 1),
+    startProven: startsAfterAnotherBlock(start, othersBelow),
     complete: rosterComplete(members.length, otherSizes),
     roster,
   };
