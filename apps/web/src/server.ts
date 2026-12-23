@@ -10,6 +10,7 @@ import {
   flushErrorTracking,
   initServerErrorTracking,
 } from "./lib/server/error-tracking";
+import { holdersCacheHeaders, holdersSlug } from "./lib/server/holders-cache-rules";
 import { paraglideMiddleware } from "./paraglide/server.js";
 
 initServerErrorTracking();
@@ -57,13 +58,29 @@ function withSecurityHeaders(response: Response): Response {
   });
 }
 
-// Paraglide adds `Vary: Cookie` to every response. The list does not depend on the cookie, and a
-// shared cache that honours that header would hold one copy per cookie. Set here, after the
-// middleware and on the final response, so no way out of the route (a thrown error included) skips it.
-function setListHeaders(response: Response): void {
-  const { headers } = response;
-  headers.set("Cache-Control", listCacheControl(response.status));
-  const vary = listVary(response.status, headers.get("Vary"));
+// Paraglide adds `Vary: Cookie` to every response, and a shared cache that honours that header would
+// hold one copy per cookie. Set here, after the middleware and on the final response, so no way out
+// of the route (a thrown error included) skips it.
+function setCacheHeaders(request: Request, { status, headers }: Response): void {
+  const { pathname } = new URL(request.url);
+  const slug = holdersSlug(pathname);
+  if (slug !== null) {
+    const hasCookie = request.headers.has("Cookie");
+    const holders = { status, hasCookie, vary: headers.get("Vary") };
+    applyCacheHeaders(headers, holdersCacheHeaders(slug, holders, Date.now()));
+  } else if (isCollectionListPath(pathname)) {
+    applyCacheHeaders(headers, {
+      cacheControl: listCacheControl(status),
+      vary: listVary(status, headers.get("Vary")),
+    });
+  }
+}
+
+function applyCacheHeaders(
+  headers: Headers,
+  { cacheControl, vary }: { cacheControl: string; vary: string | null },
+): void {
+  headers.set("Cache-Control", cacheControl);
   if (vary === null) headers.delete("Vary");
   else headers.set("Vary", vary);
 }
@@ -73,7 +90,7 @@ export default {
     const response = withSecurityHeaders(
       await paraglideMiddleware(request, () => handler.fetch(request)),
     );
-    if (isCollectionListPath(new URL(request.url).pathname)) setListHeaders(response);
+    setCacheHeaders(request, response);
     return response;
   },
   flush: flushErrorTracking,
