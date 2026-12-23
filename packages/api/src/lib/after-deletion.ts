@@ -18,8 +18,8 @@ export const afterDeletion = createAuthMiddleware(async (ctx) => {
   if (!(returned instanceof APIError)) return;
   const code = returned.body?.code;
 
-  // the scrub's own re-check refuses after the callback spent its token
-  if (fromEmail && isDeleteRefusal(code)) return redirectTo(`/account/danger?refused=${code}`);
+  const refusedAfterTokenSpent = fromEmail && isDeleteRefusal(code);
+  if (refusedAfterTokenSpent) return redirectTo(`/account/danger?refused=${code}`);
   if (code !== "FAILED_TO_DELETE_USER") return;
 
   if (ctx.path === "/admin/remove-user") return Response.json({ success: true });

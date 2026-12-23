@@ -156,8 +156,6 @@ export const auth = betterAuth({
         if (!hasDeliverableEmail(user.email)) return;
         await sendDeleteAccountVerification(user.email, url);
       },
-      // checks for blockers again, in the same transaction as the scrub, so a refusal or failure
-      // leaves the account whole
       beforeDelete: async (user) => {
         await anonymize(user.id, true);
       },

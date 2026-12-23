@@ -63,7 +63,6 @@ export async function anonymizeUser(userId: string, { self }: { self: boolean })
         deletedAt: new Date(),
       })
       .where(eq(user.id, userId));
-    // a login left behind signs back in to this account, and can't be linked to another one
     await tx.delete(session).where(eq(session.userId, userId));
     await tx.delete(account).where(eq(account.userId, userId));
     const held = await tx

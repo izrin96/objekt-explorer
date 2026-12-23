@@ -8,8 +8,7 @@ import { afterDeletion } from "./after-deletion";
 
 const ORIGIN = "http://localhost:3000";
 
-/** Better Auth with the app's deletion shape: the hook keeps the row, and `scrub` does the rest. */
-async function setup(refuse?: string) {
+async function authKeepingUserRow(refuse?: string) {
   const store: Record<string, Record<string, unknown>[]> = {
     user: [],
     session: [],
@@ -66,7 +65,7 @@ const clearsSession = (response: Response) =>
 
 describe("a deletion that keeps the user row", () => {
   test("Delete now succeeds and signs the browser out", async () => {
-    const { store, send } = await setup();
+    const { store, send } = await authKeepingUserRow();
     const response = await send("/delete-user", {
       method: "POST",
       body: JSON.stringify({ token: "tok" }),
@@ -78,7 +77,7 @@ describe("a deletion that keeps the user row", () => {
   });
 
   test("the emailed link goes to its callback and signs the browser out", async () => {
-    const { send } = await setup();
+    const { send } = await authKeepingUserRow();
     const response = await send("/delete-user/callback?token=tok&callbackURL=%2F");
     expect(response.status).toBe(302);
     expect(response.headers.get("location")).toBe("/");
@@ -88,7 +87,7 @@ describe("a deletion that keeps the user row", () => {
 
 describe("a deletion that failed", () => {
   test("a refusal at the emailed link returns to the danger section, still signed in", async () => {
-    const { store, send } = await setup("trade_in_progress");
+    const { store, send } = await authKeepingUserRow("trade_in_progress");
     const response = await send("/delete-user/callback?token=tok&callbackURL=%2F");
     expect(response.status).toBe(302);
     expect(response.headers.get("location")).toBe("/account/danger?refused=trade_in_progress");
@@ -97,7 +96,7 @@ describe("a deletion that failed", () => {
   });
 
   test("a wrong token stays an error", async () => {
-    const { send } = await setup();
+    const { send } = await authKeepingUserRow();
     const response = await send("/delete-user", {
       method: "POST",
       body: JSON.stringify({ token: "wrong" }),

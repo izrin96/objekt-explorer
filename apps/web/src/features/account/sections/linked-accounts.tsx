@@ -191,8 +191,8 @@ function useLinkSocial(provider: Provider) {
     mutationFn: async () => {
       const result = await authClient.linkSocial({
         provider: provider.id,
-        callbackURL: window.location.href,
-        errorCallbackURL: window.location.href,
+        callbackURL: "/account/sign-in",
+        errorCallbackURL: "/account/sign-in",
       });
       if (result.error) throw new Error(result.error.message);
       return result.data;
