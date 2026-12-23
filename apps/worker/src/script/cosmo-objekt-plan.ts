@@ -184,14 +184,15 @@ async function serialPlan(app: Tx) {
       spread.set(bucket, (spread.get(bucket) ?? 0) + 1);
     }
 
-    const reported = merge.conflicts.length + merge.shifts.length + merge.refused.length;
+    const reported =
+      merge.conflicts.length + merge.shifts.length + merge.setAside.length + merge.refused.length;
     if (updates.length === 0 && reported === 0) {
       quiet += 1;
       continue;
     }
-    const kept = merge.anchors.length - manual.length;
+    const kept = merge.anchors.length + merge.setAside.length - manual.length;
     console.log(
-      `\n${slug}: ${confirmedCount} confirmed, ${kept} kept as anchors, ${merge.conflicts.length} conflict(s), ${merge.shifts.length} shift(s), ${merge.refused.length} refused`,
+      `\n${slug}: ${confirmedCount} confirmed, ${kept} kept as anchors, ${merge.conflicts.length} conflict(s), ${merge.shifts.length} shift(s), ${merge.setAside.length} manual anchor(s) set aside, ${merge.refused.length} refused`,
     );
     if (updates.length > 0) {
       console.log(
@@ -215,7 +216,12 @@ async function serialPlan(app: Tx) {
     }
     for (const s of merge.shifts) {
       console.log(
-        `  shift: token ${s.tokenId} Cosmo ${s.objektNo}, its manual anchor alone gives ${s.pinnedSerial ?? "none"}`,
+        `  shift: token ${s.tokenId} Cosmo ${s.objektNo}, its batch's v1 serials and manual anchors alone give ${s.pinnedSerial ?? "none"}`,
+      );
+    }
+    for (const a of merge.setAside) {
+      console.log(
+        `  set aside: manual anchor ${a.serial} on token ${a.tokenId}, the confirmed serials give ${a.instead ?? "none"}`,
       );
     }
     for (const r of merge.refused) {
