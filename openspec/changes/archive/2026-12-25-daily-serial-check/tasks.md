@@ -21,7 +21,9 @@
 
 ## 3. After the deploy
 
-- [ ] 3.1 The owner deploys the worker. Verify in its log: the start-up check ran and says nothing is wrong, and the next morning's 04:22 (Malaysia) run did too.
+- [x] 3.1 The owner deploys the worker. Verify in its log: the start-up check ran and says nothing is wrong, and the next morning's 04:22 (Malaysia) run did too.
+
+  Done 2026-12-25: the start-up run of 24 Dec 21:26 compared 30,064 of 30,064 reads and the 25 Dec 04:22 run 30,148 of 30,148 (Malaysia time), both with nothing wrong and no error in the log.
 
 ## Workflow follow-up
 
