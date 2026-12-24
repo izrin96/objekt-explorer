@@ -1,6 +1,6 @@
 import { SET_SIZE_MIN } from "@repo/api/schemas/list";
 import type { ListObjekt } from "@repo/lib/types/objekt";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -84,6 +84,13 @@ function FixSetsDialog({
   const keep = useKeepSet();
   const ungroup = useUngroupSets();
   const pending = keep.isPending || ungroup.isPending;
+  const listRef = useRef<HTMLUListElement>(null);
+
+  useEffect(() => {
+    // a fixed set's row goes, and a button turns off while it saves: focus goes with either
+    if (pending || document.activeElement !== document.body) return;
+    listRef.current?.querySelector("button")?.focus();
+  }, [pending, sets.length]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -93,7 +100,7 @@ function FixSetsDialog({
           <DialogDescription>{missingSetsText(sets.length)}</DialogDescription>
         </DialogHeader>
         <DialogPanel>
-          <ul className="flex flex-col divide-y">
+          <ul ref={listRef} className="flex flex-col divide-y">
             {sets.map(({ set, left, objekts }) => {
               const face = `${id}-${set.id}`;
               return (
