@@ -287,8 +287,8 @@ export function sortObjekts<T extends GridObjekt>(
     }
   } else if (sort === "price") {
     objekts = objekts.toSorted((a, b) => {
-      const priceA = a.price ?? null;
-      const priceB = b.price ?? null;
+      const priceA = a.set ? null : (a.price ?? null);
+      const priceB = b.set ? null : (b.price ?? null);
       if (priceA === null && priceB === null) return 0;
       if (priceA === null) return 1;
       if (priceB === null) return -1;
