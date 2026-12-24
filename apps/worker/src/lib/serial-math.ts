@@ -87,6 +87,7 @@ export function computeOfflineSerials(
   const minted = objekts.map((o) => parseInt(o.id)).sort((a, b) => a - b);
   const skippedOf = new Map<PlacedAnchor, number[] | null>();
   const serialBetween = (a: PlacedAnchor, b: PlacedAnchor, tid: number) => {
+    if (countsDown(a, b)) return a.serial - (tid - a.tid);
     let skipped = skippedOf.get(b);
     if (skipped === undefined) {
       skipped = skippedTokens(a, b, minted);
@@ -143,6 +144,8 @@ export function countDrop(a: PlacedAnchor, b: PlacedAnchor, minted: number[]): n
   const room = Math.min(MAX_UNMINTED_SEPARATORS, between - mintedBetween);
   return drop >= 0 && drop <= room ? drop : null;
 }
+
+const countsDown = (a: PlacedAnchor, b: PlacedAnchor) => b.serial - a.serial === a.tid - b.tid;
 
 function skippedTokens(a: PlacedAnchor, b: PlacedAnchor, minted: number[]): number[] | null {
   const drop = countDrop(a, b, minted);
@@ -377,22 +380,21 @@ export function closeAnchorGaps(
 
     const excess = -g.gap;
     const roomy: number[] = [];
-    let empty = false;
     for (let i = g.batch - g.chained; i <= to; i++) {
       const b = batches[i]!;
       let lowest = Infinity;
       for (const t of presentTokenIds) if (t >= b.start && t <= b.end && t < lowest) lowest = t;
-      if (lowest === Infinity) empty = empty || b.end - b.start + 1 >= excess;
-      else if (lowest - b.start >= excess) roomy.push(i);
+      const unminted = Math.min(lowest, b.end + 1) - b.start;
+      if (unminted >= excess) roomy.push(i);
     }
-    if (!empty && roomy.length === 1) startOf.set(roomy[0]!, batches[roomy[0]!]!.start + excess);
+    if (roomy.length === 1) startOf.set(roomy[0]!, batches[roomy[0]!]!.start + excess);
   }
 
   if (claimedAfter.size === 0 && startOf.size === 0) return batches;
-  return batches.flatMap((b, i) => [
-    startOf.has(i) ? { start: startOf.get(i)!, end: b.end } : b,
-    ...(claimedAfter.get(i) ?? []),
-  ]);
+  return batches.flatMap((b, i) => {
+    const start = startOf.get(i) ?? b.start;
+    return [...(start > b.end ? [] : [{ start, end: b.end }]), ...(claimedAfter.get(i) ?? [])];
+  });
 }
 
 function wholeBlockRuns(hole: Batch, mintedInside: number[]): Batch[] {

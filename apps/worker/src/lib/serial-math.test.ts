@@ -349,6 +349,65 @@ describe("computeOfflineSerials where the count drops between two anchors", () =
   });
 });
 
+describe("computeOfflineSerials between two anchors that count down", () => {
+  const serialOf = (
+    rows: ReturnType<typeof objekt>[],
+    tokenId: number,
+    anchors: { tokenId: number; serial: number }[] = [],
+  ) => {
+    const batches = [{ start: 1, end: 200000 }];
+    const computed = computeOfflineSerials(rows, batches, V1_CUTOFF_MS, anchors);
+    return computed.find((o) => o.id === String(tokenId))?.serial;
+  };
+
+  test("a late mint takes the serial its neighbours leave open", () => {
+    const rows = [objekt(123876, 3818, PRE), objekt(123877, 0), objekt(123878, 3816, PRE)];
+    expect(serialOf(rows, 123877)).toBe(3817);
+  });
+
+  test("the whole stretch counts down, on both sides of halfway", () => {
+    const rows = [
+      objekt(82872, 2815, PRE),
+      objekt(82873, 0),
+      objekt(82880, 0),
+      objekt(82882, 2805, PRE),
+    ];
+    expect(serialOf(rows, 82873)).toBe(2814);
+    expect(serialOf(rows, 82880)).toBe(2807);
+  });
+
+  test("at the edge of a run the nearer anchor still counts up", () => {
+    const rows = [
+      objekt(48616, 564, PRE),
+      objekt(48626, 554, PRE),
+      objekt(48629, 0),
+      objekt(48631, 649, PRE),
+      objekt(48633, 647, PRE),
+    ];
+    expect(serialOf(rows, 48629)).toBe(647);
+  });
+
+  test("serials that count up are untouched", () => {
+    const rows = [objekt(1010, 11, PRE), objekt(1015, 0), objekt(1020, 21, PRE)];
+    expect(serialOf(rows, 1015)).toBe(16);
+  });
+
+  test("manual anchors count down too", () => {
+    const anchors = [
+      { tokenId: 500, serial: 90 },
+      { tokenId: 510, serial: 80 },
+    ];
+    expect(serialOf([objekt(500, 0), objekt(503, 0), objekt(510, 0)], 503, anchors)).toBe(87);
+  });
+
+  test("only the late mint is rewritten, never a v1 serial", () => {
+    const rows = [objekt(123876, 3818, PRE), objekt(123877, 3819), objekt(123878, 3816, PRE)];
+    expect(computeOfflineSerialUpdates(rows, [{ start: 120012, end: 124025 }], [])).toEqual([
+      { id: "123877", newSerial: 3817 },
+    ]);
+  });
+});
+
 describe("holdoutExact", () => {
   test("scores the ranges against v1 serials with every anchor hidden", () => {
     const rows = [objekt(105, 6, PRE), objekt(110, 99, PRE), objekt(120, 0)];
@@ -821,6 +880,31 @@ describe("closeAnchorGaps", () => {
       expect(close(batches, [objekt(1250, 0), objekt(1420, 120, PRE)])).toEqual(batches);
     });
 
+    test("a range with room and an empty one as long as the gap are left alone", () => {
+      const withEmpty = [
+        { start: 1000, end: 1399 },
+        { start: 1401, end: 1700 },
+        { start: 1702, end: 1801 },
+      ];
+      const one = [objekt(1310, 0), objekt(1720, 419, PRE)];
+      expect(close(withEmpty, one)).toEqual(withEmpty);
+    });
+
+    test("a cut block that a refit claims back is dropped again", () => {
+      const ranges = [
+        { start: 1000, end: 1199 },
+        { start: 1201, end: 1500 },
+        { start: 1502, end: 1601 },
+      ];
+      const minted = [objekt(1010, 0), objekt(1350, 0), objekt(1400, 0), objekt(1510, 409, PRE)];
+      const closed = close(ranges, minted);
+      expect(closed).toEqual([ranges[0]!, { start: 1301, end: 1500 }, ranges[2]!]);
+
+      const refitted = claimGapBlocks({ start: 1200, end: 1300 }, [1200], new Set([1010, 1350]));
+      expect(refitted).toEqual([{ start: 1201, end: 1300 }]);
+      expect(close([closed[0]!, ...refitted, ...closed.slice(1)], minted)).toEqual(closed);
+    });
+
     test("a later mint in the tokens cut away brings the discovered range back", () => {
       const closed = close(batches, rows);
       const later = [...rows, objekt(1250, 0)];
@@ -828,5 +912,92 @@ describe("closeAnchorGaps", () => {
       expect(planRediscovery(closed, tokens)).toEqual({});
       expect(close(batches, later)).toEqual(batches);
     });
+  });
+});
+
+describe("closeAnchorGaps on collections that had a wrong first range", () => {
+  const fix = (
+    batches: { start: number; end: number }[],
+    rows: ReturnType<typeof objekt>[],
+    reads: { tokenId: number; serial: number }[],
+  ) => {
+    const tokens = rows.map((o) => parseInt(o.id));
+    const closed = closeAnchorGaps(batches, tokens, anchorGaps(rows, batches, reads), []);
+    const moved = new Map(
+      computeOfflineSerialUpdates(rows, closed, reads).map((u) => [u.id, u.newSerial]),
+    );
+    const after = new Map(rows.map((o) => [o.id, moved.get(o.id) ?? o.serial]));
+    return { closed, after, serials: [...after.values()] };
+  };
+
+  test("atom02-kimlip-301a loses 1,200 tokens from its first range", () => {
+    const batches = [
+      { start: 24482806, end: 24484205 },
+      { start: 24484207, end: 24484606 },
+      { start: 24484608, end: 24486007 },
+      { start: 24486009, end: 24486108 },
+      { start: 24486110, end: 24487509 },
+      { start: 24487511, end: 24487710 },
+      { start: 24487712, end: 24488811 },
+      { start: 24488813, end: 24488912 },
+      { start: 24488914, end: 24489013 },
+      { start: 24489015, end: 24490014 },
+    ];
+    const rows = [
+      objekt(24484021, 1216),
+      objekt(24484208, 1402),
+      objekt(24484609, 1802),
+      objekt(24486009, 3201),
+      objekt(24486131, 3322),
+      objekt(24486743, 3934),
+      objekt(24487516, 4706),
+      objekt(24487638, 4828),
+      objekt(24487645, 4835),
+      objekt(24487712, 3701),
+      objekt(24487945, 3934),
+      objekt(24488027, 4016),
+      objekt(24488840, 4828),
+      objekt(24488847, 4835),
+      objekt(24489568, 5554),
+    ];
+    expect(new Set(rows.map((o) => o.serial)).size).toBeLessThan(rows.length);
+
+    const { closed, after, serials } = fix(batches, rows, [
+      { tokenId: 24488027, serial: 4016 },
+      { tokenId: 24489568, serial: 5554 },
+    ]);
+
+    expect(closed).toEqual([{ start: 24484006, end: 24484205 }, ...batches.slice(1)]);
+    expect(new Set(serials).size).toBe(rows.length);
+    expect(after.get("24484021")).toBe(16);
+    expect(after.get("24487712")).toBe(3701);
+    expect(after.get("24488027")).toBe(4016);
+    expect(after.get("24489568")).toBe(5554);
+  });
+
+  test("cream02-s3-x-s23-601a loses 100 tokens from its first range", () => {
+    const batches = [
+      { start: 23316108, end: 23316307 },
+      { start: 23316312, end: 23316811 },
+    ];
+    const rows = [
+      objekt(23316231, 124),
+      objekt(23316232, 125),
+      objekt(23316233, 126),
+      objekt(23316235, 128),
+      objekt(23316236, 129),
+      objekt(23316237, 130),
+      objekt(23316238, 131),
+      objekt(23316239, 132),
+      objekt(23316376, 165),
+      objekt(23316623, 412),
+    ];
+
+    const { closed, after, serials } = fix(batches, rows, [{ tokenId: 23316623, serial: 412 }]);
+
+    expect(closed).toEqual([{ start: 23316208, end: 23316307 }, batches[1]!]);
+    expect(new Set(serials).size).toBe(rows.length);
+    expect(serials).toEqual([24, 25, 26, 28, 29, 30, 31, 32, 165, 412]);
+    expect(after.get("23316623")).toBe(412);
   });
 });

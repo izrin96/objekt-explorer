@@ -1,3 +1,5 @@
+import type { Batch } from "./serial-math";
+
 export type SerialMoves = { moved: number; fresh: number; text: string };
 
 export function describeMoves(
@@ -19,4 +21,13 @@ export function describeMoves(
     fresh,
     text: `${deltas.length} shown serial(s) move${range}, ${fresh} new (${shown.join(", ")})`,
   };
+}
+
+export function describeClosedGap(stored: Batch[], next: Batch[]) {
+  const text = (list: Batch[]) => list.map((r) => `${r.start}-${r.end}`);
+  const before = text(stored);
+  const after = text(next);
+  const listed = (ranges: string[], other: string[]) =>
+    ranges.filter((r) => !other.includes(r)).join(", ") || "none";
+  return `ranges ${listed(before, after)} → ${listed(after, before)}`;
 }

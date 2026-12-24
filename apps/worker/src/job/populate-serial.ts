@@ -38,11 +38,14 @@ import {
   onlineAnchorsOn,
   offlineBeat,
   offlineLog,
+  reportClosedGap,
   reportMerges,
 } from "./confirmed-serials";
 import {
   applyGridWrites,
   fitRanges,
+  type IndexerTransaction,
+  closeGapsThenMerge,
   planGridWrites,
   rewriteSerials,
   storeRanges,
@@ -139,6 +142,7 @@ export type SerialPlan = {
   uncovered: number;
   rediscovery: "none" | "from the last range" | "full";
   ranges: number;
+  gapClosed?: string;
 };
 
 // `renumber-serials.ts` runs the jobs' own steps through these: `force` drops the offline gate on
@@ -249,7 +253,14 @@ export async function populateSerialOffline() {
   await chunk(affectedCollections, COLLECTION_CONCURRENCY, async (batch) => {
     outcomes.push(
       ...(await Promise.all(
-        batch.map(({ id, slug }) => processCollectionOffline(id, confirmed.get(slug), tally)),
+        batch.map(async ({ id, slug }): Promise<OfflineOutcome> => {
+          try {
+            return await processCollectionOffline(id, confirmed.get(slug), tally);
+          } catch (error) {
+            offlineLog.debug(`${slug}: numbering failed: ${errorCode(error)}`);
+            return "failed";
+          }
+        }),
       )),
     );
   });
@@ -261,6 +272,8 @@ export async function populateSerialOffline() {
   if (apiErrors > 0) {
     offlineLog.warn(`Cosmo API failed for ${apiErrors} collections; they retry next run`);
   }
+  const failed = outcomes.filter((outcome) => outcome === "failed").length;
+  if (failed > 0) offlineLog.warn(`${failed} collection(s) failed; they retry next run`);
   try {
     await applyConfirmedSerials(tally);
   } catch (error) {
@@ -355,7 +368,7 @@ async function settleDrop(name: string, key: DropKey, tally: MergeTally) {
   return plans.reduce((n, p) => n + p.updates.length, 0);
 }
 
-type OfflineOutcome = number | "skipped" | "api error";
+type OfflineOutcome = number | "skipped" | "api error" | "failed";
 
 export async function processCollectionOffline(
   collectionId: string,
@@ -380,6 +393,7 @@ export async function processCollectionOffline(
   const [collection] = await indexer
     .select({
       collectionId: collections.collectionId,
+      slug: collections.slug,
       season: collections.season,
       serialBatches: collections.serialBatches,
       serialAnchors: collections.serialAnchors,
@@ -396,7 +410,8 @@ export async function processCollectionOffline(
   const presentTokenIds = allObjekts.map((o) => parseInt(o.id));
 
   const manual = collection.serialAnchors ?? [];
-  let batches = collection.serialBatches ?? [];
+  const stored = collection.serialBatches ?? [];
+  let batches = stored;
 
   const needed = planRediscovery(batches, presentTokenIds);
   const uncovered = needed
@@ -437,10 +452,20 @@ export async function processCollectionOffline(
       return "skipped";
     }
 
-    if (!options.dryRun) await storeRanges(collectionId, collection.serialBatches ?? [], next);
+    if (!options.dryRun) await storeRanges(collectionId, stored, next);
   }
 
-  const merge = withConfirmed(manual, confirmed, allObjekts, batches);
+  const plan = rediscovery
+    ? { batches, merge: withConfirmed(manual, confirmed, allObjekts, batches), closed: null }
+    : await closeGapsThenMerge(
+        { id: collectionId, season: collection.season },
+        stored,
+        allObjekts,
+        manual,
+        confirmed,
+      );
+  const { merge, closed } = plan;
+  batches = plan.batches;
   tally.record(collectionId, merge);
   if (options.onPlan) {
     options.onPlan({
@@ -453,16 +478,19 @@ export async function processCollectionOffline(
           ? "full"
           : "from the last range",
       ranges: batches.length,
+      gapClosed: closed?.change,
     });
   }
   if (options.dryRun) return "skipped";
-  const updated = await rewriteSerials(
-    allObjekts,
-    batches,
-    merge.anchors,
-    offlineLog,
-    collectionId,
-  );
+  const rewrite = (tx?: IndexerTransaction) =>
+    rewriteSerials(allObjekts, batches, merge.anchors, offlineLog, collectionId, tx);
+  const updated = closed
+    ? await indexer.transaction(async (tx) => {
+        await storeRanges(collectionId, stored, closed, tx);
+        return rewrite(tx);
+      })
+    : await rewrite();
+  if (closed) reportClosedGap(collection.slug, closed.change);
   if (updated === 0) return "skipped";
 
   tally.wrote(collectionId);

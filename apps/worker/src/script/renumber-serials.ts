@@ -150,8 +150,9 @@ for (const t of targets) {
   const moves = describeMoves(plan.rows, plan.updates);
   moved += moves.moved;
   fresh += moves.fresh;
-  if (plan.updates.length > 0) changed++;
+  if (plan.updates.length > 0 || plan.gapClosed) changed++;
   const notes: string[] = [];
+  if (plan.gapClosed) notes.push(`closes an anchor gap: ${plan.gapClosed}`);
   if (plan.rediscovery !== "none") {
     if (args["stored-ranges"]) uncoveredCollections++;
     notes.push(

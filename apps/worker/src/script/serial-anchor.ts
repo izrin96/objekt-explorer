@@ -4,8 +4,9 @@
  *   list [slug]                      print anchors as ready-to-run add commands
  *
  * add and remove are a dry run by default: they print the collection, the
- * objekt's current serial and the serials that would change. APPLY=1 stores
- * the anchor and rewrites the collection's serials in one transaction.
+ * objekt's current serial, the serials that would change and, offline, the ranges
+ * an anchor gap would correct. APPLY=1 stores the anchor, those ranges and the
+ * collection's serials in one transaction.
  *
  *   bun run --env-file=../../.env src/script/serial-anchor.ts add 29519351 38 "reported on Discord"
  *   APPLY=1 bun run --env-file=../../.env src/script/serial-anchor.ts add 29519351 38 "reported on Discord"
@@ -17,7 +18,8 @@
  * (cosmo_objekt) never refuses it. The rewrite also counts the
  * confirmed serials, and offline two of them can set the anchor aside, when
  * this process's COSMO_OBJEKT_WRITES holds `anchors` (offline) or
- * `online-anchors` (online): run it with the worker's value. Only the manual list is ever stored.
+ * `online-anchors` (online): run it with the worker's value. Of the
+ * anchors, only the manual ones are stored.
  * APPLY holds the serial job's lock (`serial-online` or `serial-offline`) while it
  * writes, so a run in flight cannot write the old numbering over it.
  */
@@ -26,8 +28,13 @@ import { collections, objekts } from "@repo/db/indexer/schema";
 import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
 
 import { loadConfirmedSerials, loadOnlineConfirmedSerials } from "@/job/confirmed-serials";
-import { writeSerialUpdates } from "@/job/serial-batches";
-import { tallyDetails, tallyWarning, mergeTally, withConfirmed } from "@/lib/merge-tally";
+import {
+  closeGapsThenMerge,
+  sameRanges,
+  storeRanges,
+  writeSerialUpdates,
+} from "@/job/serial-batches";
+import { tallyDetails, tallyWarning, mergeTally } from "@/lib/merge-tally";
 import { checkOnlineManualAnchor, onlineAnchors } from "@/lib/online-anchors";
 import { withRedisLock } from "@/lib/redis-lock";
 import { preAssignedCollections as excludeCollections } from "@/lib/serial-constants";
@@ -69,6 +76,7 @@ async function loadCollection(tokenId: number) {
     .select({
       id: collections.id,
       slug: collections.slug,
+      season: collections.season,
       onOffline: collections.onOffline,
       batches: collections.serialBatches,
       anchors: collections.serialAnchors,
@@ -116,19 +124,31 @@ function report(
 type Row = { id: string; serial: number; mintedAt: string };
 
 async function numbering(
-  collection: { id: string; slug: string; batches: { start: number; end: number }[] | null },
+  collection: {
+    id: string;
+    slug: string;
+    season: string;
+    batches: { start: number; end: number }[] | null;
+  },
   offline: boolean,
   rows: Row[],
   anchors: StoredAnchor[],
 ) {
   const tally = mergeTally();
   if (offline) {
-    const batches = collection.batches ?? [];
+    const stored = collection.batches ?? [];
     const confirmed = (await loadConfirmedSerials([collection.slug])).get(collection.slug);
-    const merge = withConfirmed(anchors, confirmed, rows, batches);
+    const { batches, merge, closed } = await closeGapsThenMerge(
+      collection,
+      stored,
+      rows,
+      anchors,
+      confirmed,
+    );
     tally.record(collection.id, merge);
     return {
       tally,
+      gap: closed && { stored, next: closed },
       updates: (current: Row[]) => computeOfflineSerialUpdates(current, batches, merge.anchors),
       check: (added: StoredAnchor) => checkManualAnchor(rows, batches, added, anchors),
     };
@@ -146,6 +166,7 @@ async function numbering(
   tally.record(collection.id, merge);
   return {
     tally,
+    gap: null,
     updates: (current: Row[]) =>
       computeOnlineSerials(byToken(current), V1_CUTOFF_MS, headSkip, merge.anchors).updates,
     check: (added: StoredAnchor) => checkOnlineManualAnchor(sorted, headSkip, added, anchors),
@@ -184,6 +205,7 @@ async function change(tokenId: number, next: (existing: StoredAnchor[]) => Store
   } else if (!previous) {
     fail(`token ${tokenId} has no anchor`);
   }
+  if (plan.gap) console.log(`[serial-anchor] closes an anchor gap: ${plan.gap.next.change}`);
   report(collection.slug, tokenId, current.serial, updates, rows);
 
   if (!APPLY) {
@@ -193,19 +215,28 @@ async function change(tokenId: number, next: (existing: StoredAnchor[]) => Store
 
   const job = offline ? "serial-offline" : "serial-online";
   let wrote = false;
+  let stale = false;
   for (let attempt = 0; attempt < LOCK_ATTEMPTS && !wrote; attempt++) {
     if (attempt > 0) await Bun.sleep(LOCK_WAIT_MS);
     wrote = await withRedisLock(`worker:lock:${job}`, { ...LOCK, label: "serial-anchor" }, () =>
       indexer.transaction(async (tx) => {
+        const [now] = await tx
+          .select({ batches: collections.serialBatches })
+          .from(collections)
+          .where(eq(collections.id, collection.id));
+        stale = !sameRanges(now?.batches ?? [], collection.batches ?? []);
+        if (stale) return;
         await tx
           .update(collections)
           .set({ serialAnchors: anchors.length > 0 ? anchors : null })
           .where(eq(collections.id, collection.id));
+        if (plan.gap) await storeRanges(collection.id, plan.gap.stored, plan.gap.next, tx);
         await writeSerialUpdates(updates, tx);
       }),
     );
   }
   if (!wrote) fail(`the ${job} job held its lock for 2 minutes; nothing written, try again`);
+  if (stale) fail("the collection's ranges changed since this plan; nothing written, try again");
 
   const after = await indexer
     .select({ id: objekts.id, serial: objekts.serial, mintedAt: objekts.mintedAt })

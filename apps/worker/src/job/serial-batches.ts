@@ -1,7 +1,7 @@
 import { indexer } from "@repo/db/indexer";
 import { collections, objekts } from "@repo/db/indexer/schema";
 import { isGridDrop, preBlockSeasons } from "@repo/lib/serial";
-import { and, eq, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 
 import type { ConfirmedSerial } from "@/lib/cosmo-anchors";
 import { type DropGrid, mergeGridRanges } from "@/lib/drop-grid";
@@ -17,9 +17,11 @@ import {
   gapSeparators,
   type ManualAnchor,
   mayHoldReservedBlocks,
+  planRediscovery,
   shiftedSerials,
   snapBatchLengths,
 } from "@/lib/serial-math";
+import { describeClosedGap } from "@/lib/serial-report";
 
 import {
   type DropMember,
@@ -73,21 +75,17 @@ async function closeGaps(
 ): Promise<Batch[]> {
   const gaps = anchorGaps(rows, batches, anchors);
   if (gaps.length === 0) return batches;
-  const minted: number[] = [];
-  for (const hole of anchorGapHoles(batches, gaps)) {
-    const inside = await indexer
-      .select({ id: objekts.id })
-      .from(objekts)
-      .where(tokenIdRange(hole.start, hole.end));
-    minted.push(
-      ...gapSeparators(
-        inside.map((o) => parseInt(o.id)),
-        knownForeign,
-        hole,
-      ),
-    );
-  }
-  return closeAnchorGaps(batches, presentTokenIds, gaps, minted);
+  const holes = anchorGapHoles(batches, gaps);
+  const inside =
+    holes.length === 0
+      ? []
+      : await indexer
+          .select({ id: objekts.id })
+          .from(objekts)
+          .where(or(...holes.map((h) => tokenIdRange(h.start, h.end))));
+  const minted = new Set(inside.map((o) => parseInt(o.id)));
+  for (const hole of holes) for (const t of gapSeparators([], knownForeign, hole)) minted.add(t);
+  return closeAnchorGaps(batches, presentTokenIds, gaps, [...minted]);
 }
 
 async function refineBatches(
@@ -110,8 +108,8 @@ async function applyGrids(
   collectionId: string,
   batches: Batch[],
   dropSpanOf: DropSpanOf = dropSpanMemo(),
-): Promise<{ batches: Batch[]; fitted: boolean }> {
-  const unfitted = { batches, fitted: false };
+): Promise<{ batches: Batch[]; onGrid: boolean; fitted: boolean }> {
+  const unfitted = { batches, onGrid: false, fitted: false };
   const [c] = await indexer
     .select({
       season: collections.season,
@@ -136,6 +134,7 @@ async function applyGrids(
         { start: drop.region.start, end: dropGrid.end },
         drop.members[i]!.tokens,
       ),
+      onGrid: true,
       fitted: drop.pinned && drop.complete,
     };
   }
@@ -155,8 +154,42 @@ async function applyGrids(
       { start: run.region.start, end: run.grid.end },
       run.members[j]!.tokens,
     ),
+    onGrid: true,
     fitted: true,
   };
+}
+
+export const sameRanges = (a: Batch[], b: Batch[]) =>
+  a.length === b.length && a.every((x, i) => x.start === b[i]!.start && x.end === b[i]!.end);
+
+async function closeStoredGaps(
+  collection: { id: string; season: string },
+  stored: Batch[],
+  rows: SerialRow[],
+  anchors: ManualAnchor[],
+) {
+  if (preBlockSeasons.includes(collection.season)) return null;
+  const presentTokenIds = rows.map((o) => parseInt(o.id));
+  if (planRediscovery(stored, presentTokenIds)) return null;
+  const closed = await closeGaps(stored, rows, presentTokenIds, anchors, []);
+  if (closed === stored) return null;
+  if ((await applyGrids(collection.id, stored)).onGrid) return null;
+  const next = await applyGrids(collection.id, closed);
+  return { ...next, change: describeClosedGap(stored, next.batches) };
+}
+
+export async function closeGapsThenMerge(
+  collection: { id: string; season: string },
+  stored: Batch[],
+  rows: SerialRow[],
+  manual: Parameters<typeof withConfirmed>[0],
+  confirmed: ConfirmedSerial[] | undefined,
+) {
+  const mergeOn = (batches: Batch[]) => withConfirmed(manual, confirmed, rows, batches);
+  const merge = mergeOn(stored);
+  const closed = await closeStoredGaps(collection, stored, rows, merge.anchors);
+  if (!closed) return { batches: stored, merge, closed };
+  return { batches: closed.batches, merge: mergeOn(closed.batches), closed };
 }
 
 export type GridPlan = {
@@ -210,11 +243,7 @@ export async function planGridWrites(
       batches,
     );
     const { anchors } = merge;
-    const rangesChange =
-      batches.length !== member.batches.length ||
-      batches.some(
-        (b, j) => b.start !== member.batches[j]!.start || b.end !== member.batches[j]!.end,
-      );
+    const rangesChange = !sameRanges(batches, member.batches);
     const updates = computeOfflineSerialUpdates(own, batches, anchors);
     return { member, own, anchors, batches, updates, rangesChange, merge };
   });
@@ -273,21 +302,21 @@ export async function storeRanges(
   collectionId: string,
   stored: Batch[],
   next: { batches: Batch[]; fitted: boolean },
+  tx?: IndexerTransaction,
 ) {
-  const same =
-    next.batches.length === stored.length &&
-    next.batches.every((b, i) => b.start === stored[i]!.start && b.end === stored[i]!.end);
-  if (same) {
-    await writeFitMark(indexer, collectionId, next.fitted);
+  if (sameRanges(next.batches, stored)) {
+    await writeFitMark(tx ?? indexer, collectionId, next.fitted);
     return false;
   }
-  await indexer.transaction(async (tx) => {
-    await tx
+  const run = async (db: IndexerTransaction) => {
+    await db
       .update(collections)
       .set({ serialBatches: next.batches })
       .where(eq(collections.id, collectionId));
-    await writeFitMark(tx, collectionId, next.fitted);
-  });
+    await writeFitMark(db, collectionId, next.fitted);
+  };
+  if (tx) await run(tx);
+  else await indexer.transaction(run);
   return true;
 }
 
