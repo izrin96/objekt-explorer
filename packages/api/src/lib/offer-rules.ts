@@ -435,9 +435,9 @@ export function toReputation(counts: RatingCounts) {
   };
 }
 
-type WantListRef = { userId: string; listType: ListType; discoverable: boolean };
+export type WantListRef = { userId: string; listType: ListType; discoverable: boolean };
 
-const isPartnerWants = (partnerId: string, list: WantListRef | null) =>
+export const isPartnerWants = (partnerId: string, list: WantListRef | null) =>
   list !== null && list.userId === partnerId && list.listType === "want" && list.discoverable;
 
 /** The collections the give picker keeps, null for all. */

@@ -54,7 +54,7 @@ describe("perListOf", () => {
     });
     expect(perList.spares![SEOYEON]).toEqual({
       shown: [{ objektId: "12", ratio: 3 }, { objektId: "40" }],
-      any: { copies: 2, hidden: 0, bySerial: false, ratio: 3 },
+      any: { copies: 2, hidden: 0, bySerial: false, ratioVaries: true },
     });
   });
 
@@ -137,8 +137,24 @@ describe("perListOf", () => {
         { objektId: "2", ratio: 5 },
         { objektId: "1", ratio: 2 },
       ],
-      any: { copies: 2, hidden: 0, bySerial: true, ratio: 2 },
+      any: { copies: 2, hidden: 0, bySerial: true, ratioVaries: true },
     });
+  });
+
+  test("an entry naming a copy sets its ratio, even listed after the whole collection", () => {
+    const perList = perListOf(
+      [
+        entry("doubles", null, { ratio: 2 }),
+        entry("doubles", "2", { ratio: 5 }),
+        entry("spares", "1"),
+      ],
+      [held("1"), held("2")],
+      none,
+    )!;
+    expect(perList.doubles![SEOYEON]!.shown).toEqual([
+      { objektId: "1", ratio: 2 },
+      { objektId: "2", ratio: 5 },
+    ]);
   });
 
   test("an entry naming a copy of another collection shows nothing", () => {

@@ -307,7 +307,7 @@ On a list that hides serials, the builder SHALL receive ratios per collection on
 
 #### Scenario: What the builder receives
 - **WHEN** the sender opens the builder on "quiet haves", which hides serials and asks different ratios for its three Lynn 301A
-- **THEN** the response names the lowest and highest ratio for Lynn 301A, and no objekt id or serial of that list
+- **THEN** the response says that the copies of Lynn 301A ask different ratios, and holds no objekt id or serial of that list
 
 #### Scenario: Mixed prices kept as a count
 - **WHEN** an offer asks for one ChaeYeon 105Z in any serial, whose copies ask 5,000 and 8,000 KRW

@@ -1,0 +1,269 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "292a4c49-88ad-44dd-8b63-b7016d2596a0",
+  "prevIds": [
+    "4d24ad80-d2e7-4b13-9647-a8159a3930b4"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "offer",
+        "ask_count"
+      ],
+      "writes": [
+        "s|col|public.offer.ask_count",
+        "n|col|public.offer.ask_count",
+        "e|col|public.offer.ask_count"
+      ],
+      "reads": [
+        "n|tbl|public.offer",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "offer",
+        "ask_amount"
+      ],
+      "writes": [
+        "s|col|public.offer.ask_amount",
+        "n|col|public.offer.ask_amount",
+        "e|col|public.offer.ask_amount"
+      ],
+      "reads": [
+        "n|tbl|public.offer",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "offer",
+        "ask_currency"
+      ],
+      "writes": [
+        "s|col|public.offer.ask_currency",
+        "n|col|public.offer.ask_currency",
+        "e|col|public.offer.ask_currency"
+      ],
+      "reads": [
+        "n|tbl|public.offer",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "offer",
+        "ask_unpriced"
+      ],
+      "writes": [
+        "s|col|public.offer.ask_unpriced",
+        "n|col|public.offer.ask_unpriced",
+        "e|col|public.offer.ask_unpriced"
+      ],
+      "reads": [
+        "n|tbl|public.offer",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "offer"
+      ],
+      "writes": [
+        "s|ck|public.offer.offer_ask_count_positive",
+        "n|ck|public.offer.offer_ask_count_positive",
+        "e|ck|public.offer.offer_ask_count_positive",
+        "n|con|public.offer.offer_ask_count_positive"
+      ],
+      "reads": [
+        "n|tbl|public.offer",
+        "n|sch|public",
+        "n|col|public.offer.ask_count"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "offer"
+      ],
+      "writes": [
+        "s|ck|public.offer.offer_ask_one_kind",
+        "n|ck|public.offer.offer_ask_one_kind",
+        "e|ck|public.offer.offer_ask_one_kind",
+        "n|con|public.offer.offer_ask_one_kind"
+      ],
+      "reads": [
+        "n|tbl|public.offer",
+        "n|sch|public",
+        "n|col|public.offer.ask_count",
+        "n|col|public.offer.ask_currency"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "offer"
+      ],
+      "writes": [
+        "s|ck|public.offer.offer_ask_money_complete",
+        "n|ck|public.offer.offer_ask_money_complete",
+        "e|ck|public.offer.offer_ask_money_complete",
+        "n|con|public.offer.offer_ask_money_complete"
+      ],
+      "reads": [
+        "n|tbl|public.offer",
+        "n|sch|public",
+        "n|col|public.offer.ask_currency",
+        "n|col|public.offer.ask_unpriced",
+        "n|col|public.offer.ask_amount"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "offer"
+      ],
+      "writes": [
+        "s|ck|public.offer.offer_ask_money_range",
+        "n|ck|public.offer.offer_ask_money_range",
+        "e|ck|public.offer.offer_ask_money_range",
+        "n|con|public.offer.offer_ask_money_range"
+      ],
+      "reads": [
+        "n|tbl|public.offer",
+        "n|sch|public",
+        "n|col|public.offer.ask_amount",
+        "n|col|public.offer.ask_unpriced"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offer",
+        "name": "ask_count",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offer",
+        "name": "ask_amount",
+        "type": "numeric(12,2)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offer",
+        "name": "ask_currency",
+        "type": "varchar(10)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offer",
+        "name": "ask_unpriced",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offer",
+        "name": "offer_ask_count_positive",
+        "value": "\"ask_count\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offer",
+        "name": "offer_ask_one_kind",
+        "value": "\"ask_count\" IS NULL OR \"ask_currency\" IS NULL",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offer",
+        "name": "offer_ask_money_complete",
+        "value": "(\"ask_currency\" IS NULL) = (\"ask_unpriced\" IS NULL) AND (\"ask_amount\" IS NULL OR \"ask_currency\" IS NOT NULL) AND (\"ask_currency\" IS NULL OR \"ask_amount\" IS NOT NULL OR \"ask_unpriced\" > 0)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offer",
+        "name": "offer_ask_money_range",
+        "value": "\"ask_amount\" >= 0 AND \"ask_unpriced\" >= 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

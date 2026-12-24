@@ -1,15 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
+import type { ListPrices } from "@repo/api/schemas/asking-total";
+
 import { formatCurrency } from "@/features/settings/currency-format";
 
-import {
-  askingTotal,
-  askOf,
-  groupAsk,
-  type ListPrices,
-  shownAsk,
-  totalTopupCode,
-} from "./asking-total";
+import { askingTotal, groupAsk, shownAsk, totalTopupCode } from "./asking-total";
 import type { OfferPick } from "./pick";
 
 const spares: ListPrices = {
@@ -131,24 +126,6 @@ describe("shownAsk", () => {
       counted: 1,
       count: 1,
     });
-  });
-});
-
-describe("askOf", () => {
-  test("a copy by serial reads its own ask", () => {
-    expect(askOf(spares, serial("537"))).toEqual({ price: { min: 6000, max: 6000 } });
-    expect(askOf(spares, serial("1203"))).toEqual({ qyop: true });
-    expect(askOf(spares, serial("40"))).toEqual({ unpriced: true });
-  });
-
-  test("an any pick reads its collection's fold", () => {
-    expect(askOf(spares, anyOf("chaeyeon-105z"))).toEqual({ price: { min: 5000, max: 8000 } });
-  });
-
-  test("a pick the list does not list reads null", () => {
-    expect(askOf(spares, serial("999"))).toBeNull();
-    expect(askOf(spares, anyOf("kaede-105z"))).toBeNull();
-    expect(askOf(undefined, serial("537"))).toBeNull();
   });
 });
 

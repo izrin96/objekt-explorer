@@ -4,6 +4,7 @@ import { collections, objekts } from "@repo/db/indexer/schema";
 import { listEntries, lists } from "@repo/db/schema";
 import { and, asc, eq, inArray, or } from "drizzle-orm";
 
+import { partnerWantRatios } from "../../../lib/offer-ask";
 import { orderByCollection, pageByCollection } from "../../../lib/offer-paging";
 import { giveNarrowing, itemFlags, wantCountsOf, wantGroups } from "../../../lib/offer-rules";
 import { byCollectionNo, cursorFor, memberRanks, rankOf } from "../../../lib/picker-sort";
@@ -234,6 +235,7 @@ export async function mineCandidates(
     nextCursor,
     tags,
     wantCounts: wantCountsOf(addressed.partnerId, named, slugsHere),
+    wantRatios: partnerWantRatios(addressed.partnerId, named, slugsHere),
     byRule: ruleOnly ? unique(slugsHere.filter((slug) => ruleOnly.has(slug))) : undefined,
     collections,
   });

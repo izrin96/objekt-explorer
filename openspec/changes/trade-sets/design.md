@@ -218,7 +218,7 @@ At Send, `checkItems` counts the copies of every collection in the list's sets, 
 
 ### 5. The builder
 
-**Data.** `resolveTheirItems` works on loose entries only, so `items`, `salePrices` and `haveRatios` never hold a member, and even an old tab can't pick part of a set. The whole-list answer gains:
+**Data.** `resolveTheirItems` works on loose entries only, so `items`, `salePrices` and `perList` never hold a member, and even an old tab can't pick part of a set. The whole-list answer gains:
 
 ```ts
 export type PartnerSet = {

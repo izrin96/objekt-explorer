@@ -1,12 +1,12 @@
 # Design
 
-Line numbers are at `cf4087b8`. `api/` is `packages/api/src/`, `offers/` is `apps/web/src/features/offers/`. `buy-on-sale-posts` ships first and moves some lines in `offers/builder/` and `offer-body.tsx`: find the code by name.
+Line numbers are at `cf4087b8`. `api/` is `packages/api/src/`, `offers/` is `apps/web/src/features/offers/`. `buy-on-sale-posts` and `trade-audit-fixes` shipped first and moved lines: find the code by name.
 
 ## Context
 
 - `createOffer` already holds what it needs for You get. `allowedEntries` (`api/services/offer/core.ts:344-393`) loads each asked entry's ratio and price; `checkItems` (`api/services/offer/items.ts:80-151`) returns the copies the partner can spare, and `createOffer` drops that result (`index.ts:215`).
 - The want ratio is read nowhere in the offer code.
-- A pick carries the ratio of the item it came from. A pick made by a link has none, and nothing fills it in. The whole You get list keeps a copy under its first list only (`theirs.ts:114-137`), so a lookup by objekt id alone gives the wrong list's ratio for a copy on two lists. `salePrices` solved the same problem for prices with a map per list.
+- `trade-audit-fixes` gives each shown pick the ratio its copy has on the list under Offer on (`itemsOnList` and `pickOnPost`, `offers/builder/post-items.ts`), however it was picked. An any-serial item still carries its first entry's ratio, even when its copies ask different ones.
 - Offers have no public route: `/api/v1` does not serve them.
 
 ## Goals / Non-Goals
@@ -31,20 +31,16 @@ Choices made here: the want-side rules (Decision 3), recipient only (Decision 7)
 
 ### 1. One pure function: `askOfPicks`
 
-New `api/schemas/offer-ask.ts`, beside `schemas/asking-total.ts` from `buy-on-sale-posts`, with no database, environment or i18n import. It cannot live in the web, because the server stores its result. What only the server needs (`haveRatiosOf`, `wantRatiosOf`, `askColumns`, `askView`) goes into `api/lib/offer-ask.ts`.
+New `api/schemas/offer-ask.ts`, beside `schemas/asking-total.ts` from `buy-on-sale-posts`, with no database, environment or i18n import. It cannot live in the web, because the server stores its result. What only the server needs (`wantRatiosOf`, `sentPicks`, `askColumns`, `askView`) goes into `api/lib/offer-ask.ts`.
 
 ```ts
-export type AskPick = { collectionSlug: string; objektId: string | null; count: number };
-
-export type HaveRatios = {
-  objekts: Record<string, number>;
-  any: Record<string, { min: number; max: number }>;
+export type AskPick = Pick<CandidateItem, "collectionSlug" | "objektId" | "ratio" | "ratioVaries"> & {
+  count: number;
 };
+
 export type WantRatios = Record<string, { ratio: number | "mixed"; count?: number }>;
 
-export type PostAsks =
-  | { kind: "have"; ratios: HaveRatios | undefined }
-  | { kind: "sale"; prices: SalePrices[string] };
+export type PostAsks = { kind: "have" } | { kind: "sale"; prices: SalePrices[string] };
 
 export type OfferAsk =
   | { kind: "count"; asked: number; given: number }
@@ -59,7 +55,7 @@ export function askOfPicks(i: {
 }): OfferAsk | null;
 ```
 
-- **What the types mean.** `objekts` is by token and stays empty for a list that hides serials; what is absent asks 1. `any` and `WantRatios` are by collection slug. "mixed" occurs only when rules alone want a collection and their ratios differ; `count` exists only for wants added by hand. `asks` is null on a Buy post, on no post and in a counter. `wants` is null when the post has no Want that takes swaps, or the offer gives nothing. It is "unknown" while the Want's ratios load and when that read failed; the result is then null on a have post.
+- **What the types mean.** A pick carries its own terms on the post: `ratio`, or `ratioVaries` for an any-serial pick whose copies differ; with neither it asks 1. `WantRatios` is by collection slug. "mixed" occurs only when rules alone want a collection and their ratios differ; `count` exists only for wants added by hand. `asks` is null on a Buy post, on no post and in a counter. `wants` is null when the post has no Want that takes swaps, or the offer gives nothing. It is "unknown" while the Want's ratios load and when that read failed; the result is then null on a have post.
 - **Callers pass only what can be sent.** The builder leaves out blocked picks, as the asking total does. The server has refused them by then.
 - **Numbers.** Each pick becomes a unit, `{ copies, ratio: number | "mixed" | null }`. `null` is "no ratio" and adds 1 per copy.
 - **Money.** Each pick becomes an `AskPart` through `askPart`, and `sumAsks` adds them. Both come from `buy-on-sale-posts`, which uses them for the asking total and the amount it fills, so the asking total, an amount filled from it and the stored total cannot differ. A total of 0 is stored as 0, though that change never fills it. `amount` is null when `counted` is 0; `unpriced` is `count - counted`, in copies. The lookup `askOf(prices, pick)` moves from the web's `asking-total.ts` into `schemas/asking-total.ts`, since the server needs it too. With nothing under You get the result is null: there is no ask, and `sumAsks([])` would give a currency with neither an amount nor an unpriced copy, which `offer_ask_money_complete` refuses.
@@ -99,15 +95,15 @@ export function askOfPicks(i: {
 
 A top-up changes only the words (Decision 5).
 
-### 2. Ratios reach the builder as a map per list
+### 2. The builder reads each pick's ratio from the post's own item
 
-`haveRatiosOf(entries, held)`, in `api/lib/offer-ask.ts`, folds as `saleAsksOf` does. A copy takes its named entry, else its whole-collection entry. `any` covers the spare copies. A list that hides serials puts nothing in `objekts`. Both folds share one walk over entries and copies, taken out of `saleAsksOf`.
+*Changed at build, 2026-12-25.* The plan was a second map by list, `haveRatios`, since a pick then kept the ratio of whichever list it was picked from. `trade-audit-fixes` solved that part with `perList`, so a map would send the same ratios twice. Only the any-serial item was still wrong.
 
-The whole You get list gains `haveRatios?: Record<listSlug, HaveRatios>` beside `salePrices`, from rows already read. Only lists with a ratio are in it, and only ratios above 1.
-
-This also fixes the chip. `ratioOf(pick)` in the builder reads the map for the list under Offer on, so it does not matter how a pick was made. A pick kept in a counter gets no chip: the partner's own offer set its terms. `theirs.ts:165` stops taking the first entry's ratio: an any item carries `ratio` only when its copies agree. `CandidateItem.ratio` stays for the picker's tiles and for old tabs.
-
-*Rejected:* copying the ratio onto link and counter picks. It misses the hidden-serial case, and gives the first list's ratio for a copy on two lists.
+- **One rule for a copy's entry.** `entryCovering`, in `api/lib/offer-entry-ratio.ts`: the entry naming the copy, else the list's whole-collection entry. The prices (`saleAsksOf`), the whole read, `perListOf` and `createOffer` all use it, so the chip, the line and the stored number cannot differ.
+- **An any-serial item.** `anyRatioOf` gives `ratio` when every copy it can take asks the same, one with none counting as different, and `ratioVaries` when they do not. Both go on `CandidateItem` and on `perList`'s `any`.
+- **An old tab** ignores `ratioVaries`, finds no `ratio` and shows no chip.
+- **A pick kept in a counter** gets no chip: the partner's own offer set its terms.
+- **A suggested any item** (`itemsOnLists`) carries no ratio: the builder has it as soon as it reads the post's items.
 
 ### 3. The want side
 
@@ -156,7 +152,7 @@ A failed check would refuse an offer, which this change must never do. So one pu
 **How the server gets the numbers**, in `createOffer`, after `checkItems` and before `checkMessageRate`:
 
 1. Entries: the `allowedEntries` rows whose `listId` is `stored`. No read.
-2. Copies: the get side's `counted` from `checkItems`, plus the get items named by serial, which it just checked. Together they are the spare copies the builder's fold uses. No read.
+2. Copies: the get side's `counted` from `checkItems`, plus the get items named by serial, which it just checked. Together they are the spare copies the builder's any-serial item covers. `sentPicks` gives each ask its ratio from these two. No read.
 3. The want ratios, one read, only when a get pick carries a ratio, the offer gives something and the post has a Want. It is needed to see "ratios on both sides"; without it the card would show a number where the builder showed none. It is one query on the Want's entries for the given collections (at most 200). 163 posts carry a ratio, so it runs rarely.
    If this read fails, the error is logged, `wants` is "unknown", no number is stored and the offer is sent. The read runs before the transaction opens, so its failure cannot abort it. `wantsOrUnknown(read)`, in `lib/offer-ask.ts`, turns a rejected read into "unknown", so a test covers it without a database.
 4. `askColumns(askOfPicks(…))`, and all nulls inside the transaction when `effect` is `"counter"`.
@@ -239,7 +235,7 @@ It is one muted line (`text-muted-foreground text-xs text-pretty`) under the two
 
 ### 8. Hidden serials
 
-- The builder gets the lowest and highest ratio of a collection on a list that hides serials, never an objekt id. That is what `salePrices` already does for prices.
+- For a list that hides serials, the builder gets one ratio for a collection or the fact that its copies differ, never an objekt id. Which ratios they are is not sent.
 - The offer keeps totals. A mixed any-serial pick leaves no number at all, and its price counts only toward `ask_unpriced`.
 - Only the owner reads the stored values. The sender could already work each total out from the builder.
 
@@ -257,7 +253,7 @@ A set picked whole stands in for its objekts:
 
 ### 10. Old tabs, old offers, `/api/v1`
 
-- An old tab ignores `haveRatios`, `wantRatios` and `ask`. Its offers get their numbers all the same, since the server works them out.
+- An old tab ignores `ratioVaries`, `wantRatios` and `ask`. Its offers get their numbers all the same, since the server works them out.
 - Old offers hold nulls and show no line. Nothing is backfilled: the prices of that moment are gone.
 - `/api/v1` does not change. `CandidateItem.ratio` keeps its meaning, but is now absent for a mixed any item.
 
@@ -271,7 +267,6 @@ A set picked whole stands in for its objekts:
 
 - [The line reads as a rule, and recipients decline more] → neutral words, no colour, Send never blocked. Task 7.5 compares accept rates before and after.
 - [The builder and the card differ after an edit within 30 seconds] → accepted: the card is true to the moment of sending.
-- [Large have lists make the whole You get read bigger] → only ratios above 1 are sent, and one list costs no more than `salePrices` does for a sale list of that size.
 - [The want read adds a round trip to Send] → only for a ratio pick with gives on a post that has a Want.
 - [Stored prices outlive the listing] → they are the owner's own, seen by the owner alone, and go when the offer does.
 
@@ -284,3 +279,9 @@ A set picked whole stands in for its objekts:
 ## Open Questions
 
 1. **Should the recipient also see the want side** ("You'd give 3 for these. They ask for 1.")? Recommended: not yet. It needs one more nullable column, and the want read for every offer that gives something on a post with a Want, instead of only those with a ratio pick. The builder's line shows first whether people use it. Nothing here blocks adding it.
+
+## As built
+
+- 1.1: every place design.md names was found. `askOf` and `ListPrices` were in `offers/asking-total.ts`. Not used: `haveRatiosOf`, the `HaveRatios` type and the builder's `ratioOf`; Decision 2 says why.
+- 1.2: `openspec/specs/web-lists/spec.md` does not hold "Want count" yet: `want-count` is not archived, and this change is archived after it. No sentence in the main `web-trade-offers` spec says that an offer keeps no total or that the card shows no price.
+- 2.3: a shown copy with both a named and a whole-collection entry on one list now takes the named entry's ratio. It took whichever was added first.

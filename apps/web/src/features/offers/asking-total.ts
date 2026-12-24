@@ -1,5 +1,12 @@
-import { type AskingTotal, type AskPart, askPart, sumAsks } from "@repo/api/schemas/asking-total";
-import type { CollectionAsk, SalePrices } from "@repo/api/schemas/offer";
+import {
+  type AskingTotal,
+  type AskPart,
+  askOf,
+  askPart,
+  type ListPrices,
+  sumAsks,
+} from "@repo/api/schemas/asking-total";
+import type { CollectionAsk } from "@repo/api/schemas/offer";
 import { normalizeCurrency } from "@repo/lib/currency";
 
 import { stackPriceText } from "@/features/list/list-price";
@@ -7,21 +14,6 @@ import { formatCurrency } from "@/features/settings/currency-format";
 
 import type { OfferPick } from "./pick";
 import { countOf } from "./quantity";
-
-export type ListPrices = SalePrices[string];
-
-export function askOf(
-  prices: ListPrices | undefined,
-  pick: { collectionSlug: string; objektId: string | null },
-): CollectionAsk | null {
-  if (!prices) return null;
-  if (pick.objektId === null) return prices.any[pick.collectionSlug] ?? null;
-  const ask = prices.objekts[pick.objektId];
-  if (ask === undefined) return null;
-  if (ask === null) return { unpriced: true };
-  if (ask === "qyop") return { qyop: true };
-  return { price: { min: ask, max: ask } };
-}
 
 export const askCaption = (ask: CollectionAsk, currency: string) =>
   stackPriceText(ask, (amount) => formatCurrency(amount, currency));

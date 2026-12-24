@@ -480,6 +480,10 @@ export const offer = pgTable(
     topupAmount: numeric("topup_amount", { precision: 12, scale: 2 }),
     topupCurrency: varchar("topup_currency", { length: 10 }),
     topupPayer: text("topup_payer").$type<"from" | "to">(),
+    askCount: integer("ask_count"),
+    askAmount: numeric("ask_amount", { precision: 12, scale: 2 }),
+    askCurrency: varchar("ask_currency", { length: 10 }),
+    askUnpriced: integer("ask_unpriced"),
     note: text("note"),
     caution: text("caution").array(),
     createdAt: timestamp("created_at", { mode: "string", withTimezone: true })
@@ -518,6 +522,13 @@ export const offer = pgTable(
       sql`${t.cancelReason} IN ('reserved', 'blocked', 'sanction', 'token_moved', 'account_deleted', 'not_transferable')`,
     ),
     check("offer_topup_payer", sql`${t.topupPayer} IN ('from', 'to')`),
+    check("offer_ask_count_positive", sql`${t.askCount} > 0`),
+    check("offer_ask_one_kind", sql`${t.askCount} IS NULL OR ${t.askCurrency} IS NULL`),
+    check(
+      "offer_ask_money_complete",
+      sql`(${t.askCurrency} IS NULL) = (${t.askUnpriced} IS NULL) AND (${t.askAmount} IS NULL OR ${t.askCurrency} IS NOT NULL) AND (${t.askCurrency} IS NULL OR ${t.askAmount} IS NOT NULL OR ${t.askUnpriced} > 0)`,
+    ),
+    check("offer_ask_money_range", sql`${t.askAmount} >= 0 AND ${t.askUnpriced} >= 0`),
     check(
       "offer_topup_complete",
       sql`(${t.topupAmount} IS NULL) = (${t.topupCurrency} IS NULL) AND (${t.topupAmount} IS NULL) = (${t.topupPayer} IS NULL)`,

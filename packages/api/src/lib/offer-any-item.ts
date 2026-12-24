@@ -1,6 +1,6 @@
 import { type ListEntryRef, entryObjektId } from "./offer-rules";
 
-export function anyEntryOf<E extends ListEntryRef>(entries: readonly E[]): E | undefined {
+function anyEntryOf<E extends ListEntryRef>(entries: readonly E[]): E | undefined {
   return entries.find((entry) => entryObjektId(entry) === null) ?? entries[0];
 }
 

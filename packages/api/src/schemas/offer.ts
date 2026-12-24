@@ -291,6 +291,8 @@ const candidateItemSchema = z.object({
   hidden: z.number().int().optional(),
   /** theirs from a have list: the trade ratio its entry asks (the entry's, else the list's); shown, never checked */
   ratio: z.number().int().optional(),
+  /** any copy only: the copies it can take ask different ratios, one with none included, so `ratio` is absent */
+  ratioVaries: z.literal(true).optional(),
 });
 export type CandidateItem = z.infer<typeof candidateItemSchema>;
 
@@ -317,7 +319,12 @@ export type PerListCollection = {
   /** copies this list shows by serial, in its order; empty on a list that hides serials */
   shown: { objektId: string; ratio?: number }[];
   /** this list's any copy, over its own entries alone; null when no copy is left */
-  any: { copies: number; hidden: number; bySerial: boolean; ratio?: number } | null;
+  any:
+    | ({ copies: number; hidden: number; bySerial: boolean } & Pick<
+        CandidateItem,
+        "ratio" | "ratioVaries"
+      >)
+    | null;
 };
 
 /** By list slug, then collection slug: only collections on two or more of the partner's askable lists. */
@@ -375,6 +382,19 @@ const topupViewSchema = z.object({
 });
 export type TopupView = z.infer<typeof topupViewSchema>;
 
+const offerAskViewSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("count"), asked: z.number() }),
+  z.object({
+    kind: z.literal("money"),
+    /** decimal string, as `numeric(12,2)` holds it; null when no copy had a single price */
+    amount: z.string().nullable(),
+    currency: z.string(),
+    /** copies with no single price */
+    unpriced: z.number(),
+  }),
+]);
+export type OfferAskView = z.infer<typeof offerAskViewSchema>;
+
 /** Sides and the top-up's payer are relative to the viewer. */
 const offerViewSchema = z.object({
   id: z.number(),
@@ -411,6 +431,8 @@ const offerViewSchema = z.object({
     .default(null),
   /** recipient only: a decline may offer to remove "Open to other offers" from the offer's post */
   suggestWantedOnly: z.boolean().optional(),
+  /** recipient only: what their post asked for the picks when the offer was sent */
+  ask: offerAskViewSchema.optional(),
   createdAt: z.string(),
   expiresAt: z.string(),
   respondedAt: z.string().nullable(),

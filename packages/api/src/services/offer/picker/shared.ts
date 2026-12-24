@@ -2,10 +2,11 @@ import { toIndexedArtist } from "@repo/cosmo/types/common";
 import { db } from "@repo/db";
 import { indexer } from "@repo/db/indexer";
 import { collections, objekts } from "@repo/db/indexer/schema";
-import { listEntries, lists, offer, offerItem, tradePost } from "@repo/db/schema";
+import { listEntries, listRule, lists, offer, offerItem, tradePost } from "@repo/db/schema";
 import { isSerialEstimated, shownSerial } from "@repo/lib/serial";
 import { type SQL, and, asc, desc, eq, gt, inArray, lt, notInArray, or, sql } from "drizzle-orm";
 
+import { wantRatiosOf } from "../../../lib/offer-ask";
 import { NOTHING_ASKED } from "../../../lib/offer-recipient-rules";
 import type { itemFlags } from "../../../lib/offer-rules";
 import { type MemberRanks, UNRANKED, cursorFor } from "../../../lib/picker-sort";
@@ -27,6 +28,7 @@ import {
   type PerList,
   type SalePrices,
 } from "../../../schemas/offer";
+import type { WantRatios } from "../../../schemas/offer-ask";
 import type { PickerTag } from "../../../schemas/trade";
 import { fetchCollectionsBySlug } from "../../list/collections";
 import { ownMatchList } from "../../trade/lists";
@@ -82,6 +84,8 @@ export type CandidatesPage = {
   tags?: Record<string, PickerTag>;
   /** mine, with a want list named: how many copies of each collection here it asks for by hand */
   wantCounts?: Record<string, number>;
+  /** mine, with a want list named: what it gives for each collection here above one for one */
+  wantRatios?: WantRatios;
   /** mine, grouped: the collections here that are wanted only through a rule */
   byRule?: string[];
   collections: Awaited<ReturnType<typeof collectionsOf>>;
@@ -250,7 +254,7 @@ export async function wantSlugsOf(userId: string) {
   return rows.flatMap((row) => (row.slug ? [row.slug] : []));
 }
 
-export async function wantListOf(slug: string) {
+async function readWantList(where: SQL, slugs?: string[]) {
   const rows = await db
     .select({
       list: {
@@ -258,15 +262,34 @@ export async function wantListOf(slug: string) {
         userId: lists.userId,
         listType: lists.listType,
         discoverable: lists.discoverable,
+        matchHave: lists.matchHave,
+        ratio: lists.ratio,
       },
       slug: listEntries.collectionSlug,
       ruleId: listEntries.ruleId,
+      ratio: listEntries.ratio,
+      ruleRatio: listRule.ratio,
     })
     .from(lists)
-    .leftJoin(listEntries, eq(listEntries.listId, lists.id))
-    .where(eq(lists.slug, slug));
-  const entries = rows.flatMap(({ slug, ruleId }) => (slug ? [{ slug, ruleId }] : []));
+    .leftJoin(
+      listEntries,
+      and(
+        eq(listEntries.listId, lists.id),
+        slugs ? inArray(listEntries.collectionSlug, slugs) : undefined,
+      ),
+    )
+    .leftJoin(listRule, eq(listRule.id, listEntries.ruleId))
+    .where(where);
+  const entries = rows.flatMap(({ list: _, slug, ...entry }) => (slug ? [{ slug, ...entry }] : []));
   return { list: rows[0]?.list ?? null, entries, slugs: entries.map((entry) => entry.slug) };
+}
+
+export const wantListOf = (slug: string) => readWantList(eq(lists.slug, slug));
+
+/** What a post's Want gives for these collections, under the rule `postChoices` shows a Want by. */
+export async function wantRatiosOn(wantListId: number, slugs: string[]) {
+  const { list, entries } = await readWantList(eq(lists.id, wantListId), unique(slugs));
+  return list?.listType === "want" && list.discoverable ? wantRatiosOf(list, entries) : null;
 }
 
 type OwnedNarrowing = {

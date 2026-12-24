@@ -135,10 +135,10 @@ export function itemsOnLists(
       item.objektId === null ? asAny : offered,
     );
     if (!entry) return [];
-    const { ratio: _, ...rest } = item;
-    return [
-      { ...rest, listSlug: entry.listSlug, ...(entry.ratio !== null && { ratio: entry.ratio }) },
-    ];
+    const { ratio: _, ratioVaries: __, ...rest } = item;
+    // An any item's copies can ask different ratios; the builder reads its ratio from the post's own item.
+    const ratio = item.objektId === null ? null : entry.ratio;
+    return [{ ...rest, listSlug: entry.listSlug, ...(ratio !== null && { ratio }) }];
   });
 }
 
