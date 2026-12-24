@@ -15,6 +15,8 @@ export type DraftRow = {
   updatedAt: string;
   count: number;
   rules: number;
+  /** how many of the list's sets are missing an objekt and have one left (`needsFix`) */
+  missingSets: number;
   postId: number | null;
   number: number | null;
   name: string | null;
@@ -43,6 +45,7 @@ export type NotPosted = {
     follows: boolean;
     listName: string | null;
   }[];
+  missingSets: number;
   updatedAt: string;
 };
 
@@ -82,6 +85,7 @@ function itemOf(
       follows: !postOnly,
       listName: postOnly ? null : listName,
     })),
+    missingSets: rows.reduce((sum, row) => sum + row.missingSets, 0),
     updatedAt: newest.updatedAt,
   };
 }

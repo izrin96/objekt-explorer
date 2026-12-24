@@ -187,6 +187,30 @@ const feedCollectionsSchema = z.record(
   z.union([ownedObjektSchema, indexedObjektSchema]),
 );
 
+/** A set of a have or sale side: objekts that go only together, drawn as one tile. */
+const sideSetSchema = z.object({
+  id: z.number().int(),
+  size: z.number().int().meta({ description: "How many objekts the set holds" }),
+  price: z
+    .number()
+    .optional()
+    .meta({ description: "The price of the whole set, on a sale side that names one" }),
+  asks: z.number().int().optional().meta({
+    description: "How many objekts the owner wants for the whole set, on a have side that says",
+  }),
+  slugs: z.array(z.string()).meta({
+    description: "The collection of each of its objekts, newest first; a feed post names up to 24",
+  }),
+  ringed: z.literal(true).optional().meta({ description: "One of its objekts matches" }),
+  near: z
+    .array(z.number().int())
+    .optional()
+    .meta({ description: "It holds near matches only: the viewer's lists behind them" }),
+  ratio: z.number().int().optional().meta({
+    description: "With no `asks`, the highest trade ratio of its objekts; absent is 1:1",
+  }),
+});
+
 const feedSideSchema = z.object({
   role: z.enum(["have", "want", "sale"]),
   list: z.object({
@@ -201,8 +225,18 @@ const feedSideSchema = z.object({
   }),
   /** a have or sale side's first collection in the list's own order, unringed and unfiltered: a share preview's image */
   first: z.string().optional(),
-  items: z.array(previewItemSchema),
+  items: z.array(previewItemSchema).meta({
+    description: "The loose objekts, copies stacked by collection; objekts in a set are in `sets`",
+  }),
   more: z.number().int(),
+  sets: z.array(sideSetSchema).optional().meta({
+    description: "The first few sets of the side, ringed ones first; absent on a side with no set",
+  }),
+  moreSets: z
+    .number()
+    .int()
+    .optional()
+    .meta({ description: "Sets after those in `sets`; absent on a side with no set" }),
   copyCount: z.number().int(),
   others: z.number().int(),
   collectionCount: z.number().int(),
@@ -333,6 +367,10 @@ export const sideItemsOutputSchema = z.object({
   copyCount: z.number().int(),
   matched: z.number().int(),
   near: sideNearSchema.nullable(),
+  sets: z.array(sideSetSchema).optional().meta({
+    description:
+      "Every set of the side, ringed ones first, on the first page only; absent on a side with no set",
+  }),
   collections: feedCollectionsSchema,
 });
 

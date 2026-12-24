@@ -1,6 +1,6 @@
 import { db } from "@repo/db";
 import { listEntries, lists, tradePost, user } from "@repo/db/schema";
-import { type SQL, and, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
+import { type SQL, and, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import { previewSide } from "../../../lib/trade-feed";
@@ -184,6 +184,7 @@ export async function fetchPostCards(
               inArray(listEntries.listId, saleIds),
               isNotNull(listEntries.price),
               eq(listEntries.isQyop, false),
+              isNull(listEntries.bundleId),
             ),
           )
           .groupBy(listEntries.listId),
@@ -195,13 +196,16 @@ export async function fetchPostCards(
 
   const side = (list: FeedList | null) => {
     if (!list) return null;
-    const { items, more, copyCount } = previewSide(
-      (entriesOf.get(list.id) ?? []).filter((entry) => entry.ruleId === undefined),
-      null,
-      POST_CARD_LIMIT,
+    // a card has no set tile, so a set's objekts stay in its strip
+    const entries = (entriesOf.get(list.id) ?? []).flatMap(({ set: _set, ...entry }) =>
+      entry.ruleId === undefined ? [entry] : [],
     );
+    const { items, more, copyCount } = previewSide(entries, null, POST_CARD_LIMIT);
     return { slugs: items.map((item) => item.slug), more, copyCount };
   };
+  const setCount = (list: FeedList | null) =>
+    new Set((list ? (entriesOf.get(list.id) ?? []) : []).flatMap((entry) => entry.set?.id ?? []))
+      .size;
 
   for (const { key, postId, number, name, post } of found) {
     const account = accountOf.get(post.anchor.userId);
@@ -235,6 +239,7 @@ export async function fetchPostCards(
         },
         has: side(post.have ?? post.sale),
         wants: side(post.want),
+        sets: setCount(post.have ?? post.sale),
         price:
           price && post.sale?.currency
             ? { min: Number(price.min), max: Number(price.max), currency: post.sale.currency }

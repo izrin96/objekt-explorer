@@ -1,5 +1,6 @@
 import { offersSwaps } from "../schemas/open-to";
 import { PREVIEW_LIMIT, SOLO_PREVIEW_LIMIT } from "../schemas/trade";
+import { isWhole, type SetRow, settleSets } from "./list-sets";
 import { ruleSamples } from "./rule-samples";
 import type { FeedEntry, ListState, Post, TradeList } from "./trade-posts";
 import {
@@ -10,6 +11,7 @@ import {
   type SlugIndex,
   type Viewer,
 } from "./trade-viewer";
+import { unique } from "./unique";
 
 export function highestRatio(entries: readonly FeedEntry[]) {
   let highest: number | undefined;
@@ -76,18 +78,85 @@ export function ruleTiles(
 
 export const RULE_TILE_SLUGS = 24;
 
+export type SetTile = {
+  id: number;
+  size: number;
+  price?: number;
+  asks?: number;
+  slugs: string[];
+  ringed?: true;
+  near?: number[];
+  ratio?: number;
+};
+
+export const FEED_SETS = 4;
+export const SET_TILE_SLUGS = 24;
+/** how many of a feed side's tile places each set takes */
+const SET_PLACES = 4;
+
+const setRank = (tile: SetTile) => (tile.ringed ? 2 : tile.near ? 1 : 0);
+
+/**
+ * The sets among `entries`, ringed ones first, then near ones, then the newest made. Each holds
+ * one slug per entry, newest first. A set with a number wanted shows that, and no ratio.
+ */
+export function setTiles(
+  entries: readonly FeedEntry[],
+  index: SlugIndex | null,
+  near: SlugIndex | null = null,
+  ratios = false,
+): SetTile[] {
+  const bySet = Map.groupBy(
+    entries.filter((entry) => entry.set !== undefined),
+    (entry) => entry.set!.id,
+  );
+  return Array.from(bySet.values(), (members) => {
+    const { id, size, price, asks } = members[0]!.set!;
+    const newest = members.toSorted((a, b) => b.id - a.id);
+    const tile: SetTile = { id, size, slugs: newest.map((member) => member.slug) };
+    if (price !== null) tile.price = price;
+    if (asks !== null) tile.asks = asks;
+    if (tile.slugs.some((slug) => index?.has(slug))) tile.ringed = true;
+    else {
+      const listIds = unique(tile.slugs.flatMap((slug) => near?.get(slug) ?? []));
+      if (listIds.length > 0) tile.near = listIds;
+    }
+    const ratio = ratios && asks === null ? highestRatio(members) : undefined;
+    if (ratio !== undefined) tile.ratio = ratio;
+    return tile;
+  }).toSorted((a, b) => setRank(b) - setRank(a) || b.id - a.id);
+}
+
 export function untradeableKey(userId: string, entry: { objektId: string | null; slug: string }) {
   return entry.objektId === null
     ? `${userId}:collection:${entry.slug}`
     : `${userId}:objekt:${entry.objektId}`;
 }
 
-export function tradeableEntries(
-  entries: FeedEntry[],
+export function tradeableEntries<E extends FeedEntry>(
+  entries: E[],
   userId: string,
   untradeable: ReadonlySet<string>,
-): FeedEntry[] {
+): E[] {
   return entries.filter((entry) => !untradeable.has(untradeableKey(userId, entry)));
+}
+
+/**
+ * `entries` are those of one list its owner can still trade, so a set they don't fill up to its
+ * `size` loses all of them. An entry whose set has no row is loose.
+ */
+export function withSets(
+  entries: readonly (FeedEntry & { setId: number | null })[],
+  rows: readonly SetRow[],
+): FeedEntry[] {
+  const states = settleSets(rows, entries, () => true);
+  return entries.flatMap(({ setId, ...entry }) => {
+    const state = setId === null ? undefined : states.get(setId);
+    if (!state) return [entry];
+    if (!isWhole(state)) return [];
+    const { id, size, price, asks } = state;
+    return [{ ...entry, set: { id, size, price, asks } }];
+  });
 }
 
 type PreviewItem = {
@@ -134,7 +203,12 @@ function rankedStacks(
   return { stacks, toItem };
 }
 
-/** `more` counts the collections past `limit`, `copyCount` every entry. */
+/**
+ * A feed side's sets, then its loose collections: a set's entries never show as items, and each
+ * set takes `SET_PLACES` of `limit`. `more` counts the loose collections past what is left,
+ * `moreSets` the sets past `FEED_SETS`, and `copyCount` every entry. A side with no set has
+ * neither `sets` nor `moreSets`.
+ */
 export function previewSide(
   entries: FeedEntry[],
   ringed: SlugIndex | null,
@@ -142,12 +216,32 @@ export function previewSide(
   near: SlugIndex | null = null,
   ratios = false,
 ) {
-  const { stacks, toItem } = rankedStacks(entries, ringed, near, ratios);
-  return {
-    items: stacks.slice(0, limit).map(toItem),
-    more: Math.max(0, stacks.length - limit),
+  const all = setTiles(entries, ringed, near, ratios);
+  const sets = all.slice(0, FEED_SETS);
+  for (const set of sets) set.slugs = set.slugs.slice(0, SET_TILE_SLUGS);
+  const places = Math.max(0, limit - sets.length * SET_PLACES);
+  const { stacks, toItem } = rankedStacks(
+    entries.filter((entry) => entry.set === undefined),
+    ringed,
+    near,
+    ratios,
+  );
+  const side: {
+    items: PreviewItem[];
+    more: number;
+    copyCount: number;
+    sets?: SetTile[];
+    moreSets?: number;
+  } = {
+    items: stacks.slice(0, places).map(toItem),
+    more: Math.max(0, stacks.length - places),
     copyCount: entries.length,
   };
+  if (sets.length > 0) {
+    side.sets = sets;
+    side.moreSets = all.length - sets.length;
+  }
+  return side;
 }
 
 export function firstSlug(entries: readonly FeedEntry[]): string | undefined {
@@ -163,6 +257,12 @@ type PostFilter = {
   slug: string | null;
   onlyMatches: boolean;
 };
+
+/** The entries `keep` passes, and every entry of a set it passes one of. */
+function keptWhole(entries: readonly FeedEntry[], keep: (entry: FeedEntry) => boolean) {
+  const sets = new Set(entries.filter(keep).flatMap((entry) => entry.set?.id ?? []));
+  return entries.filter((entry) => (entry.set ? sets.has(entry.set.id) : keep(entry)));
+}
 
 export function assemblePost<L extends TradeList>(
   post: Post<L>,
@@ -185,10 +285,10 @@ export function assemblePost<L extends TradeList>(
       (filter.slugs === null || filter.slugs.has(entry.slug)) &&
       (filter.slug === null || entry.slug === filter.slug) &&
       (!filter.onlyMatches || (index?.has(entry.slug) ?? false));
-    const related = entries.filter(isRelated);
+    const related = keptWhole(entries, isRelated);
     const ratios = showsRatio(role, list);
     const rules = ruleTiles(related, index, { ratios, beforeFilters: entries });
-    const { items, more } = previewSide(
+    const { items, more, sets, moreSets } = previewSide(
       related.filter((entry) => entry.ruleId === undefined),
       index,
       Math.max(0, limit - rules.length),
@@ -209,10 +309,13 @@ export function assemblePost<L extends TradeList>(
       others: entries.length - related.length,
       collectionCount,
       rules,
+      ...(sets && { sets, moreSets }),
       near: near ? { verb: near.verb, count: near.slugs.length, listIds: near.listIds } : undefined,
     };
   });
-  if (sides.every((side) => side.items.length + side.more + side.rules.length === 0)) return null;
+  const drawn = (side: (typeof sides)[number]) =>
+    side.items.length + side.more + side.rules.length + (side.sets?.length ?? 0);
+  if (sides.every((side) => drawn(side) === 0)) return null;
 
   if (!viewer) return { sides, match: undefined };
   const matched = roles.map(({ role, list, entries }) => ({
@@ -269,15 +372,14 @@ export function fullSide(
   const index = viewer ? indexFor(role, list, viewer) : null;
   const near = viewer ? nearOf(role, list, entries, viewer) : null;
   const objekts = entries.filter((entry) => entry.ruleId === undefined);
-  const { stacks, toItem } = rankedStacks(
-    objekts,
-    index,
-    near?.index ?? null,
-    showsRatio(role, list),
-  );
+  const loose = objekts.filter((entry) => entry.set === undefined);
+  const ratios = showsRatio(role, list);
+  const sets = setTiles(objekts, index, near?.index ?? null, ratios);
+  const { stacks, toItem } = rankedStacks(loose, index, near?.index ?? null, ratios);
   const page = stacks.slice(offset, offset + limit);
   const matched = index
-    ? new Set(objekts.flatMap((entry) => (index.has(entry.slug) ? [entry.slug] : []))).size
+    ? new Set(loose.flatMap((entry) => (index.has(entry.slug) ? [entry.slug] : []))).size +
+      sets.filter((set) => set.ringed).length
     : 0;
   return {
     items: page.map(toItem),
@@ -287,6 +389,8 @@ export function fullSide(
     copyCount: objekts.length,
     matched,
     near: near ? { verb: near.verb, count: near.slugs.length, listIds: near.listIds } : null,
+    // the sets aren't paged: the first page holds them all
+    ...(offset === 0 && sets.length > 0 && { sets }),
   };
 }
 

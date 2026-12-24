@@ -79,6 +79,7 @@ export async function hydrateCards(cards: CardRef[], viewerId: string | null) {
             objektId: listEntries.objektId,
             price: listEntries.price,
             isQyop: listEntries.isQyop,
+            setId: listEntries.bundleId,
           })
           .from(listEntries)
           .where(
@@ -94,15 +95,17 @@ export async function hydrateCards(cards: CardRef[], viewerId: string | null) {
   const view = (card: CardRef): CardView => {
     const list = card.listId === undefined ? undefined : listById.get(card.listId);
     const hidden = hidesSerials(list, viewerId);
-    const entry =
+    const fits =
       list?.listType === "sale"
-        ? entryRows.find(
+        ? entryRows.filter(
             (e) =>
               e.listId === list.id &&
               e.slug === card.collectionSlug &&
               (hidden || card.objektId === undefined || e.objektId === card.objektId),
           )
-        : undefined;
+        : [];
+    // an objekt that is only in a set can't be bought alone, so the card shows no price for it
+    const entry = fits.find((e) => e.setId === null);
     return {
       kind: "objekt",
       collectionSlug: card.collectionSlug,

@@ -18,6 +18,7 @@ const row = (extra: Partial<DraftRow> = {}): DraftRow => {
     updatedAt: "2026-11-29T10:00:00.000Z",
     count: 0,
     rules: 0,
+    missingSets: 0,
     postId: null,
     number: null,
     name: null,
@@ -214,5 +215,19 @@ describe("draftItemIds", () => {
 
   test("a list the group does not hold names nothing", () => {
     expect(draftItemIds([row({ slug: "h" })], "x")).toEqual([]);
+  });
+});
+
+describe("notPostedOf, sets", () => {
+  test("an item counts the sets missing an objekt on each of its sides", () => {
+    const items = notPostedOf([
+      row({ slug: "s", listType: "sale", missingSets: 2 }),
+      row({ slug: "w", listType: "want" }),
+      row({ slug: "h", createdAt: "2026-11-28T10:00:00.000Z", missingSets: 1 }),
+    ]);
+    expect(Object.fromEntries(items.map((item) => [item.key, item.missingSets]))).toEqual({
+      h: 1,
+      s: 2,
+    });
   });
 });

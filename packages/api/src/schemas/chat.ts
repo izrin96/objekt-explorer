@@ -321,7 +321,9 @@ export const postCardViewSchema = z.object({
       /** the have or sale list's side; null for a want-only post */
       has: postSideViewSchema.nullable(),
       wants: postSideViewSchema.nullable(),
-      /** a sale post with no want list: the range of its non-QYOP prices */
+      /** how many sets the have or sale side shows */
+      sets: z.number().int().default(0),
+      /** a sale post with no want list: the range of its non-QYOP prices, loose objekts only */
       price: z.object({ min: z.number(), max: z.number(), currency: z.string() }).nullable(),
     })
     .nullable(),
