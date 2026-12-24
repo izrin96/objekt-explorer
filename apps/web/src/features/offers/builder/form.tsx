@@ -13,6 +13,7 @@ import { askCaption, askingTotal, shownAsk } from "@/features/offers/asking-tota
 import { EstimatedSerialNote } from "@/features/offers/estimated-serial-note";
 import { itemName } from "@/features/offers/format";
 import { type GetSource, sourceOf } from "@/features/offers/get-source";
+import { markKept, offeredIds } from "@/features/offers/kept";
 import { OfferPicker } from "@/features/offers/offer-picker";
 import { type Collections, type OfferPick, type OfferSide, pickKey } from "@/features/offers/pick";
 import { putBack, takeOut, takeOutAdded, takeOutAll, totalOf } from "@/features/offers/quantity";
@@ -88,6 +89,7 @@ import {
   postProblem,
   startWantOf,
 } from "./post-choice";
+import { itemsOnPost, liveOnPost, pickOnPost } from "./post-items";
 import { BuilderRefused, SendError } from "./refused";
 import { SideColumn } from "./side-column";
 import { Topup } from "./topup";
@@ -165,7 +167,10 @@ export function BuilderForm({
   const postSlug = chosen?.slug ?? null;
   const postName = chosen?.name ?? null;
   const onBuyPost = chosen?.buy === true;
-  const theirFlags = new Map((theirs.data?.items ?? []).map((item) => [pickKey(item), item]));
+  const theirItems = theirs.data?.items ?? [];
+  const onPost = itemsOnPost(theirItems, theirs.data?.perList, postSlug);
+  const offered = offeredIds(prefill?.get);
+  const theirFlags = liveOnPost(theirItems, onPost, offered);
   const collections: Collections = {
     ...theirs.data?.collections,
     ...seen,
@@ -189,7 +194,9 @@ export function BuilderForm({
     asks.map(() => askCopies.data),
   );
 
-  const getShown = resolveGetAsks(get, theirs.data?.items ?? []);
+  const getShown = resolveGetAsks(get, theirItems, theirs.data?.perList).map((pick) =>
+    pickOnPost(markKept(pick, offered), theirFlags, postSlug),
+  );
   const loadingGet = new Set(
     theirs.isPending
       ? get.filter((pick) => pick.objektId === null && pick.listSlug !== null).map((p) => p.key)
@@ -197,7 +204,7 @@ export function BuilderForm({
   );
 
   const postReason = (pick: OfferPick) => {
-    return postProblem(pick, choices.length > 0, postSlug) === "other_post"
+    return postProblem(pick, choices.length > 0, postSlug, theirFlags) === "other_post"
       ? m.offer_flag_not_on_post({ list: postName ?? postSlug! })
       : null;
   };

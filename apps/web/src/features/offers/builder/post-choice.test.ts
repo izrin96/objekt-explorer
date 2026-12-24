@@ -118,21 +118,35 @@ describe("chosenPostOf", () => {
 });
 
 describe("postProblem", () => {
-  test("a pick on the post", () => {
-    expect(postProblem({ listSlug: "doubles" }, true, "doubles")).toBeNull();
+  const key = "12";
+  const none = new Map<string, { listSlug: string | null }>();
+  const liveOn = (listSlug: string | null) => new Map([[key, { listSlug }]]);
+
+  test("with no live item, a pick is on its own list's post", () => {
+    expect(postProblem({ key, listSlug: "doubles" }, true, "doubles", none)).toBeNull();
+    expect(postProblem({ key, listSlug: "spares" }, true, "doubles", none)).toBe("other_post");
   });
 
-  test("a pick on another post", () => {
-    expect(postProblem({ listSlug: "spares" }, true, "doubles")).toBe("other_post");
+  test("Changing to a post with the same copy: the live item decides, not the pick's list", () => {
+    const pick = { key, listSlug: "doubles" };
+    expect(postProblem(pick, true, "spares", liveOn("spares"))).toBeNull();
+    expect(postProblem(pick, true, "doubles", liveOn("spares"))).toBe("other_post");
+  });
+
+  test("a copy they offered, on no list, needs no post", () => {
+    expect(postProblem({ key, listSlug: "doubles" }, true, "spares", liveOn(null))).toBeNull();
   });
 
   test("a kept objekt goes on any post", () => {
-    expect(postProblem({ listSlug: null, kept: true }, true, "doubles")).toBeNull();
-    expect(postProblem({ listSlug: "spares", kept: true }, true, "doubles")).toBeNull();
+    const kept = { key, kept: true };
+    expect(postProblem({ ...kept, listSlug: null }, true, "doubles", none)).toBeNull();
+    expect(
+      postProblem({ ...kept, listSlug: "spares" }, true, "doubles", liveOn("spares")),
+    ).toBeNull();
   });
 
   test("a partner with no posts", () => {
-    expect(postProblem({ listSlug: null }, false, null)).toBeNull();
+    expect(postProblem({ key, listSlug: null }, false, null, none)).toBeNull();
   });
 });
 
