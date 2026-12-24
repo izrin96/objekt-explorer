@@ -22,7 +22,7 @@ Read `docs/offline-serials.md` before changing `job/serial-*.ts`, `job/populate-
 
 `job/check-serials.ts` reads the shown serials once a day and after each start, and never writes. It logs an `error` for what it finds, since the serial jobs have already had their chance and a `warn` is lost with the container; a clean run logs one line, so that silence means it stopped running. What each finding points to:
 
-- **Still at #0**: the collection's job skips it or takes it for numbered. Read what that job logs at `WORKER_LOG_LEVEL=debug`; most of its lines name the collection by id, not slug.
+- **Still at #0**: the collection's job skips it or takes it for numbered. Read what that job logs at `WORKER_LOG_LEVEL=debug`; most of its lines name the collection by id, not slug. `pre-assigned, skipping` means a new collection that belongs in `preAssignedCollections` (`lib/serial-constants.ts`).
 - **A Cosmo read disagrees**: the job refused the read or it conflicts with another one, which its `confirmed serials` lines say at `debug`. Compare it with the other known serials of the collection before adding an anchor.
 - **A calculated repeat**: dry-run `script/renumber-serials.ts` on the collection. If nothing moves, the count ran into a known serial and only a closer one can settle it.
 
