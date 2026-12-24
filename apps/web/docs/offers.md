@@ -26,4 +26,6 @@ Every price reader goes through `askOf` (`asking-total.ts`). The form hands the 
 
 On a sale post with nothing under You give, the amount follows the picks. `builder/money.ts` works it out on each render and never stores it, which is also why it goes when a give is added: never copy it into state. A set price, or any other new price, enters through `askParts` (`asking-total.ts`), and the sum lives in `packages/api/src/schemas/asking-total.ts`.
 
+An amount shows its error after an edit or a press on Send, never on blur: the line would appear on mousedown and move the payer choice, or Ask for their price, out from under the pointer.
+
 Leaving goes through `useBlocker` on `holdsDraft`. The control that opened the page takes focus back through the one-shot opener in `features/offers/return-focus.ts`.

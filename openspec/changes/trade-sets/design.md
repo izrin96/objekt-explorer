@@ -262,7 +262,7 @@ Both changes left a place for this, and both fit.
 | --- | --- | --- |
 | Have list, with a number | `{ copies: 1, ratio: asks }` | |
 | Have list, without | `{ copies: 1, ratio: ownRatioSum }`: the same sum as one by one | |
-| Sale list, with a price | | `{ copies: size, totalCents: centsOf(price) }` |
+| Sale list, with a price | | `{ copies: size, totalCents: centsShown(price) }` |
 | Sale list, without | | `{ copies: size, totalCents: null }` |
 
 - **A set with no price has no price.** Adding up its objekts' own prices would use prices the page no longer shows, and fill an amount the seller never set.

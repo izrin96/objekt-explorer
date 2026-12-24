@@ -128,12 +128,12 @@ export function canTakeTotal(fill: Fill | null, view: MoneyView): boolean {
 export function editAmount(t: TopupState, view: MoneyView, amount: number | null): TopupState {
   if (amount === view.amount) return t;
   const emptiedPurchase = amount === null && view.place === "pay";
+  const currencyIsGuess = view.loading && t.chosenCurrency === null;
   return {
     ...t,
     on: !emptiedPurchase,
     amount,
-    // While the rates load, the currency shown is a guess: left unset, the amount takes the real one.
-    chosenCurrency: view.loading && t.chosenCurrency === null ? null : view.currency,
+    chosenCurrency: currencyIsGuess ? null : view.currency,
     payer: emptiedPurchase ? null : view.payer,
     touched: true,
     edited: true,

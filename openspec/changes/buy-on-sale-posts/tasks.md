@@ -15,7 +15,7 @@
 
 - [x] 1.1 Move `currencyDigits` from `apps/web/src/features/settings/currency-format.ts:25-37` to `packages/lib/src/currency.ts`, and import it from there. Add `packages/lib/src/currency.test.ts`: KRW and WON give 0, USD gives 2, an unknown code gives 2. Verify: `bun test packages/lib/src/currency.test.ts`. Checks pass for `@repo/lib` and `web`.
 
-- [x] 1.2 Add `packages/api/src/schemas/asking-total.ts` with `AskPart`, `AskingTotal`, `centsOf`, `askPart` and `sumAsks` (design.md, Decision 8), using the arithmetic now in `offers/asking-total.ts:44-95` (`centsShown`, `oneAmount`). `askPart` gives `totalCents: null` for QYOP, unpriced or several prices. Test beside it: a price of `Math.fround(4.99)` for 3 copies gives 14.97; 4,999.5 KRW gives 5,000; a null part raises `count` only; all null gives `counted: 0` and amount 0; one part of 4 copies with its own `totalCents` adds that amount once. Verify: `bun test packages/api/src/schemas/asking-total.test.ts`. Checks pass for `@repo/api`.
+- [x] 1.2 Add `packages/api/src/schemas/asking-total.ts` with `AskPart`, `AskingTotal`, `centsShown`, `askPart` and `sumAsks` (design.md, Decision 8), using the arithmetic now in `offers/asking-total.ts:44-95` (`centsShown`, `oneAmount`). `askPart` gives `totalCents: null` for QYOP, unpriced or several prices. Test beside it: a price of `Math.fround(4.99)` for 3 copies gives 14.97; 4,999.5 KRW gives 5,000; a null part raises `count` only; all null gives `counted: 0` and amount 0; one part of 4 copies with its own `totalCents` adds that amount once. Verify: `bun test packages/api/src/schemas/asking-total.test.ts`. Checks pass for `@repo/api`.
 
 - [x] 1.3 In `offers/asking-total.ts`, keep `askingTotal(picks, prices, sendable)` with the same results (null when nothing is priced), built from a new `askParts(picks, prices, sendable)` and `sumAsks`. Verify: `offers/asking-total.test.ts` passes with its `askingTotal` cases unchanged. Checks pass for `web`.
 
@@ -124,7 +124,7 @@
 
 - [x] 6.3 `bun run check` and `bun run build --filter=web` pass on the whole repo, and `openspec validate buy-on-sale-posts --strict` passes.
 
-- [ ] 6.4 Run `/pstack:no-comments` on this change's own diff, before the code review: the files this change touched since its base commit, never the whole working tree, which can hold another session's work. Only the owner can start it, so ask for it. Fix the findings that hold. Verify: its report is in, and each `MUST KILL` is fixed or listed as open in design.md under "As built".
+- [x] 6.4 Run `/pstack:no-comments` on this change's own diff, before the code review: the files this change touched since its base commit, never the whole working tree, which can hold another session's work. Only the owner can start it, so ask for it. Fix the findings that hold. Verify: its report is in, and each `MUST KILL` is fixed or listed as open in design.md under "As built".
 
 - [ ] 6.5 **Needs the owner's go-ahead:** deploy web. No migration, no worker rebuild. The owner then opens "Buy for …" on a sale post on production, checks the title, the amount and "You pay", and leaves without sending. Verify: the result is recorded in design.md under "As built".
 

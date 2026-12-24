@@ -445,8 +445,6 @@ export function BuilderForm({
     onAmount: (next: number | null) => setTopup((t) => editAmount(t, topupNow, next)),
     currency: topupNow.currency,
     onCurrency: (code: string) => setTopup((t) => editCurrency(t, topupNow, code)),
-    // Never on blur: the line would appear on mousedown and move the payer choice or
-    // "Ask for their price" out from under the pointer.
     error: topup.touched ? topupError : null,
   };
 

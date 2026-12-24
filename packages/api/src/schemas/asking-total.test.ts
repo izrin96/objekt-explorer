@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { askPart, centsOf, sumAsks } from "./asking-total";
+import { askPart, centsShown, sumAsks } from "./asking-total";
 
 const one = (amount: number) => ({ price: { min: amount, max: amount } });
 
@@ -12,7 +12,7 @@ describe("askPart", () => {
   });
 
   test("a currency with no decimals rounds to its whole unit", () => {
-    expect(centsOf(4999.5, "KRW")).toBe(500_000);
+    expect(centsShown(4999.5, "KRW")).toBe(500_000);
     expect(sumAsks([askPart(one(4999.5), 1, "KRW")], "KRW").amount).toBe(5000);
   });
 
@@ -58,7 +58,7 @@ describe("sumAsks", () => {
   });
 
   test("a part of 4 copies with its own total adds it once", () => {
-    expect(sumAsks([{ copies: 4, totalCents: centsOf(10_000, "KRW") }], "KRW")).toEqual({
+    expect(sumAsks([{ copies: 4, totalCents: centsShown(10_000, "KRW") }], "KRW")).toEqual({
       amount: 10_000,
       counted: 4,
       count: 4,

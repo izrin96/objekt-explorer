@@ -190,14 +190,14 @@ The sum moves to `packages/api/src/schemas/asking-total.ts`, where the web alrea
 ```ts
 export type AskPart = { copies: number; totalCents: number | null };
 export type AskingTotal = { amount: number; counted: number; count: number; currency: string };
-export function centsOf(amount: number, currency: string): number;
+export function centsShown(amount: number, currency: string): number;
 export function askPart(ask: CollectionAsk, copies: number, currency: string): AskPart;
 export function sumAsks(parts: readonly AskPart[], currency: string): AskingTotal;
 ```
 
 `totalCents` is what all the copies of the part ask together, never the price of one, so `sumAsks` adds it once. Null means there is no single price.
 
-- **`trade-sets`** replaces the parts of a set's picks with one part, `{ copies: size, totalCents: centsOf(price) }`, in the web's `askParts`. `fillOf`, `moneyView` and the line need no change.
+- **`trade-sets`** replaces the parts of a set's picks with one part, `{ copies: size, totalCents: centsShown(price) }`, in the web's `askParts`. `fillOf`, `moneyView` and the line need no change.
 - **`offer-shows-the-ask`** builds the same parts on the server in `createOffer`, from the entries it already reads, and stores the sum. `sumAsks` returns a result even when nothing is priced, so it can store how many copies had no price. Its verdict goes beside `TopupText` in `offer-body.tsx`. It never meets "No price named.", which shows only with no money. Its draft moves the summing loop and `currencyDigits` itself. This change ships first and does both, so its `askOfPicks` calls `sumAsks`.
 
 The delta drops the old sentence that the offer card shows no total, so that change can add its line without contradicting this one.
@@ -229,6 +229,11 @@ This change ships before `offer-shows-the-ask` and `trade-sets`.
 - **`moneyView().loading`** is also true in a top-up, for `editAmount`. Send waits for it only in a purchase.
 - **`startsOnSale`** is false with a bare `post` too, since such a link opens with matches.
 - Left as it is: after an amount typed with "{name} pays", a purchase whose amount is blank shows its error without a press on Send.
+- **Comment pass** on `7e32d8b1..HEAD`: 7 of 9 comments deleted, 7 `MUST KILL`. Fixed: `centsOf` is `centsShown` again, the guessed currency has a name (`currencyIsGuess`), the card test's fixture is `noPriceOffer`, and the blur trap moved to `apps/web/docs/offers.md`. Left open, with the reason:
+  - `MoneyFields`, reserve space for the error line: a blank line would stand under every amount, and nothing shows an error on blur any more.
+  - `SalePrice`, named states for null and undefined: `buyLabel` is the one reader that tells them apart, in three lines, and its tests name both.
+  - `AskPart.totalCents`: `offer-shows-the-ask` and `trade-sets` are planned on this name. A test pins that the total is added once.
+  - `AskingTotal.counted` and `count`: names from before this change.
 
 ## Local proof
 

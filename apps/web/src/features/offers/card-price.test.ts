@@ -8,8 +8,7 @@ import { noPriceNamed } from "./card-price";
 type Offer = Parameters<typeof noPriceNamed>[0];
 
 const item = fromPartial<OfferView["give"][number]>({ collectionSlug: "a201z" });
-/** what the owner of the sale list "spares" sees of a buyer's offer that named no price */
-const asked: Offer = {
+const noPriceOffer: Offer = {
   mine: false,
   topup: null,
   give: [item],
@@ -17,10 +16,10 @@ const asked: Offer = {
   post: { slug: "spares", name: "Spares" },
 };
 const shown = (offer: Partial<Offer>, saleSlugs = ["spares"]) =>
-  noPriceNamed({ ...asked, ...offer }, saleSlugs);
+  noPriceNamed({ ...noPriceOffer, ...offer }, saleSlugs);
 
 describe("noPriceNamed", () => {
-  test("the seller of a sale post asked for objekts with nothing back", () => {
+  test("the seller of a sale post noPriceOffer for objekts with nothing back", () => {
     expect(shown({})).toBe(true);
   });
 
