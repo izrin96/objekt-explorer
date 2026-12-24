@@ -93,8 +93,7 @@ export function planPostRows(
       row &&
       wantRow &&
       !(handed && row === edited) &&
-      live?.has(wantListId!) &&
-      !live.has(list.id)
+      (wantRow === edited || (live?.has(wantListId!) && !live.has(list.id)))
     ) {
       kept.delete(wantListId!);
       ops.deletes.push(row.id);

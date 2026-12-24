@@ -188,6 +188,17 @@ describe("Post again keeps the post's row", () => {
     });
   });
 
+  test("Buy to Swap, its new Has following a list that leads another post off Trade", () => {
+    const rows = [row(SEVEN, WANT, null), row(NINE, OTHER, null)];
+    const choice: PostChoice = { kind: "swap", have: String(OTHER), want: String(WANT) };
+    expect(save(rows, [OTHER], choice)).toMatchObject({
+      ...KEPT,
+      seven: [OTHER, WANT],
+      deletes: [NINE],
+      moves: [{ from: NINE, to: SEVEN }],
+    });
+  });
+
   test("a post already back on Trade takes the changes", () => {
     expect(save([row(SEVEN, HAVE, WANT, true)], [], toBuy)).toMatchObject({
       ...KEPT,
