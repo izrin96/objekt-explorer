@@ -10,7 +10,8 @@ import { m } from "@/paraglide/messages";
 import { type FeedSearch, forYouFallback } from "./browse-search";
 import { type comparedList, pickOf, type tradeListsOf } from "./compare-rule";
 import { isScopeChecked, matchHintOf } from "./empty-hint";
-import { NoMatches, nothingListedHint, useNothingListed } from "./no-matches";
+import { NoMatches } from "./no-matches";
+import { nothingListedHint, useNothingListed } from "./use-nothing-listed";
 
 export function BrowseEmpty({
   search,

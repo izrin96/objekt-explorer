@@ -19,9 +19,9 @@ Groups 2 to 8 do not depend on each other. Group 1 goes first and can ship alone
 
 ## 2. Whose transfer was verified
 
-- [ ] 2.1 Add optional `sender` to `tradePayloadSchema` (`api/schemas/offer.ts`). `settleNotes` (`api/lib/trade-settle.ts`) takes the givers and sets it on `leg_verified` only (Decision 2). Verify in `trade-settle.test.ts`: only A sent, so A reads "you" and B "partner"; both sent, so neither note has the field; `completed`, `failed` and `cancelled` never have it. Checks pass for `@repo/api`.
-- [ ] 2.2 `finishSettle` takes `senders` and its callers pass it as the table in Decision 2 says. Verify: a test on the pure step that turns the verifier's recorded legs into givers, with a leg accepted automatically left out. Checks pass for `@repo/api` and `worker`.
-- [ ] 2.3 `tradeNotificationText` (`offers/format.ts`) picks one of three texts. Verify: a test beside it for "you", "partner" and no field. Update the notes line in `packages/api/docs/notifications.md`. Checks pass for `web`.
+- [x] 2.1 Add optional `sender` to `tradePayloadSchema` (`api/schemas/offer.ts`). `settleNotes` (`api/lib/trade-settle.ts`) takes the givers and sets it on `leg_verified` only (Decision 2). Verify in `trade-settle.test.ts`: only A sent, so A reads "you" and B "partner"; both sent, so neither note has the field; `completed`, `failed` and `cancelled` never have it. Checks pass for `@repo/api`.
+- [x] 2.2 `finishSettle` takes `senders` and its callers pass it as the table in Decision 2 says. Verify: a test on the pure step that turns the verifier's recorded legs into givers, with a leg accepted automatically left out. Checks pass for `@repo/api` and `worker`.
+- [x] 2.3 `tradeNotificationText` (`offers/format.ts`) picks one of three texts. Verify: a test beside it for "you", "partner" and no field. Update the notes line in `packages/api/docs/notifications.md`. Checks pass for `web`.
 
 ## 3. Who a top-up starts with
 
@@ -44,19 +44,19 @@ Groups 2 to 8 do not depend on each other. Group 1 goes first and can ship alone
 
 ## 6. After a trade ends
 
-- [ ] 6.1 `trade-view.ts` returns held copies on closed legs, with `acceptBy` on open legs only (Decision 7). Checks pass for `@repo/api`.
-- [ ] 6.2 The summary line and the failed text pick by what was sent. Verify in `trade-clock.test.ts`, `next-step.test.ts`, `exchange.test.ts` and `next-step-text.test.ts`, with a declined and a pending copy on a closed leg: the arrival row is there with its hash and no deadline row, the chip reads Not sent, nothing counts as to decide, and each of the three summary texts and both failed texts shows in its case. A verified leg with a declined copy keeps its Verified chip. Checks pass for `web`.
+- [x] 6.1 `trade-view.ts` returns held copies on closed legs, with `acceptBy` on open legs only (Decision 7). Checks pass for `@repo/api`.
+- [x] 6.2 The summary line and the failed text pick by what was sent. Verify in `trade-clock.test.ts`, `next-step.test.ts`, `exchange.test.ts` and `next-step-text.test.ts`, with a declined and a pending copy on a closed leg: the arrival row is there with its hash and no deadline row, the chip reads Not sent, nothing counts as to decide, and each of the three summary texts and both failed texts shows in its case. A verified leg with a declined copy keeps its Verified chip. Checks pass for `web`.
 
 ## 7. For you under a narrowed selection, and the help
 
-- [ ] 7.1 `browse-empty.tsx` shows the new hint in the Any and Mutual cases (Decision 9). Put the choice of hint in a pure function. Verify by tests: narrowed and not; `person` or `slug` set; compared lists with no objekts; a type set, which keeps its button. Checks pass for `web`.
-- [ ] 7.2 Correct the two help texts. Checks pass for `web`.
+- [x] 7.1 `browse-empty.tsx` shows the new hint in the Any and Mutual cases (Decision 9). Put the choice of hint in a pure function. Verify by tests: narrowed and not; `person` or `slug` set; compared lists with no objekts; a type set, which keeps its button. Checks pass for `web`.
+- [x] 7.2 Correct the two help texts. Checks pass for `web`.
 
 ## 8. No linked profile
 
-- [ ] 8.1 `/link/connect` takes `from`, checked by `isSafeRedirect`, and Success shows Go back first when it is set. Verify by a test on the search schema: a path on this site passes; another site, `//host` and a control character are dropped. Checks pass for `web`.
-- [ ] 8.2 `useStartGate` takes the action, picks the text and opens `/link/connect` with `from` (Decision 8). Offer callers pass "offer". Checks pass for `web`.
-- [ ] 8.3 Add the refusal `partner_no_address`, used by `accept.ts`. `offerRefusalText` gets texts for sending and for accepting. Verify in `refusal.test.ts`: both codes when accepting, `no_address` when sending, and chat's text unchanged. Checks pass for `@repo/api` and `web`.
+- [x] 8.1 `/link/connect` takes `from`, checked by `isSafeRedirect`, and Success shows Go back first when it is set. Verify by a test on the search schema: a path on this site passes; another site, `//host` and a control character are dropped. Checks pass for `web`.
+- [x] 8.2 `useStartGate` takes the action, picks the text and opens `/link/connect` with `from` (Decision 8). Offer callers pass "offer". Checks pass for `web`.
+- [x] 8.3 Add the refusal `partner_no_address`, used by `accept.ts`. `offerRefusalText` gets texts for sending and for accepting. Verify in `refusal.test.ts`: both codes when accepting, `no_address` when sending, and chat's text unchanged. Checks pass for `@repo/api` and `web`.
 
 ## 9. The whole change
 

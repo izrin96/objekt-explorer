@@ -1,43 +1,14 @@
 import { CardsThreeIcon } from "@phosphor-icons/react";
 import type { PublicList } from "@repo/api/schemas/list";
-import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link, type LinkComponentProps } from "@tanstack/react-router";
 
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { getListLinkOption } from "@/features/list/list-link";
-import { listPreviewsOptions } from "@/features/list/queries";
-import { listRulesOptions } from "@/features/list/rules/queries";
-import { useUserLists } from "@/features/user/hooks";
 import { m } from "@/paraglide/messages";
 
 import { matchHintOf } from "./empty-hint";
-
-/** Whether every list the matches were taken from holds no objekts and no rule. */
-export function useNothingListed(counted: string[]) {
-  const { data: previews } = useQuery({
-    ...listPreviewsOptions(counted),
-    enabled: counted.length > 0,
-  });
-  const lists = useUserLists();
-  const wants = counted.filter(
-    (slug) => lists.find((list) => list.slug === slug)?.listType === "want",
-  );
-  const rules = useQueries({ queries: wants.map((slug) => listRulesOptions(slug)) });
-  return (
-    previews !== undefined &&
-    counted.length > 0 &&
-    rules.every((query) => query.data !== undefined && query.data.length === 0) &&
-    counted.every((slug) => (previews.get(slug)?.count ?? 0) === 0)
-  );
-}
-
-/** The hint for lists with no objekts, naming the compared one. */
-export function nothingListedHint(name: string | undefined) {
-  return name
-    ? m.trade_browse_no_matches_list_empty_hint({ list: name })
-    : m.trade_browse_no_matches_empty_hint();
-}
+import { nothingListedHint, useNothingListed } from "./use-nothing-listed";
 
 export function NoMatches({
   compared,
