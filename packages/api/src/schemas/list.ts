@@ -71,6 +71,15 @@ export function pickedSides<L extends TradeListRef>(list: L, onTrade: readonly L
   return { haveListIds: ids("have"), wantListIds: ids("want"), paired };
 }
 
+/** Whether a list takes sets: a have or sale list bound to a Cosmo profile, whose entries each name a copy. */
+export function canHoldSets(type: ListType, isProfileBind: boolean) {
+  return (type === "have" || type === "sale") && isProfileBind;
+}
+
+export const LIST_SETS_MAX = 500;
+export const SET_SIZE_MIN = 2;
+export const SET_SIZE_MAX = 200;
+
 const baseListSchema = z.object({
   id: z.number(),
   slug: z.string(),
@@ -389,6 +398,45 @@ export const updateEntryPricesInputSchema = z.object({
     .max(50000),
 });
 
+const setTermsFields = {
+  /** one price for the whole set, on a sale list only; the column is numeric(12,2) */
+  price: z.number().min(0).max(9_999_999_999.99).nullable(),
+  /** how many objekts are wanted for the whole set, on a have list only */
+  asks: z.int().min(1).max(SET_SIZE_MAX).nullable(),
+};
+
+export const makeSetsInputSchema = z.object({
+  slug: z.string(),
+  sets: z
+    .object({ entryIds: z.int32().positive().array().min(SET_SIZE_MIN).max(SET_SIZE_MAX) })
+    .array()
+    .min(1)
+    .max(LIST_SETS_MAX)
+    .refine((sets) => {
+      const ids = sets.flatMap((set) => set.entryIds);
+      return new Set(ids).size === ids.length;
+    }, "An objekt goes in one set only"),
+  ...setTermsFields,
+});
+
+export const editSetInputSchema = z.object({
+  slug: z.string(),
+  setId: z.int32().positive(),
+  ...setTermsFields,
+});
+
+export const ungroupSetsInputSchema = z.object({
+  slug: z.string(),
+  setIds: z.int32().positive().array().min(1).max(LIST_SETS_MAX),
+});
+
+/** `expected` is how many objekts the owner saw left in the set. */
+export const keepSetInputSchema = z.object({
+  slug: z.string(),
+  setId: z.int32().positive(),
+  expected: z.int().min(SET_SIZE_MIN).max(SET_SIZE_MAX),
+});
+
 export const generateDiscordFormatInputSchema = z.object({
   haveListSlug: z.string().optional(),
   wantListSlug: z.string().optional(),
@@ -414,4 +462,8 @@ export const LIST_REFUSALS = [
   "list_count_list_type",
   "list_count_entry",
   "list_copy_same",
+  "list_set_list",
+  "list_set_entries",
+  "list_set_many",
+  "list_set_changed",
 ] as const;
