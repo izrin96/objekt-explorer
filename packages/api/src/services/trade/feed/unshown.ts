@@ -5,7 +5,7 @@ import { and, eq, isNotNull } from "drizzle-orm";
 import { untradeableKey } from "../../../lib/trade-feed";
 import { addressesByUser } from "../../../lib/trade-rank";
 import { fetchAddresses } from "../matches/holdings";
-import { fetchUntradeable } from "./entries";
+import { fetchUntradeable } from "../untradeable";
 
 /**
  * The entries of the viewer's own have or sale list that Trade leaves out of their post, because

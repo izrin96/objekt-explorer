@@ -6,6 +6,7 @@ import {
   boolean,
   check,
   date,
+  foreignKey,
   index,
   integer,
   jsonb,
@@ -18,6 +19,7 @@ import {
   smallint,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
   varchar,
@@ -165,6 +167,31 @@ export const listRule = pgTable(
   ],
 );
 
+export const listBundle = pgTable(
+  "list_bundle",
+  {
+    id: serial("id").primaryKey(),
+    listId: integer("list_id")
+      .notNull()
+      .references(() => lists.id, {
+        onDelete: "cascade",
+      }),
+    size: smallint("size").notNull(),
+    price: numeric("price", { precision: 12, scale: 2, mode: "number" }),
+    asks: smallint("asks"),
+    createdAt: timestamp("created_at", { mode: "string", withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    unique("list_bundle_list_id_id_uniq").on(t.listId, t.id),
+    check("list_bundle_size_range", sql`${t.size} BETWEEN 2 AND 200`),
+    check("list_bundle_price_min", sql`${t.price} >= 0`),
+    check("list_bundle_asks_range", sql`${t.asks} BETWEEN 1 AND 200`),
+    check("list_bundle_one_term", sql`${t.price} IS NULL OR ${t.asks} IS NULL`),
+  ],
+);
+
 export const listEntries = pgTable(
   "list_entries",
   {
@@ -183,6 +210,7 @@ export const listEntries = pgTable(
     isQyop: boolean("is_qyop").notNull().default(false),
     note: varchar("note", { length: 255 }),
     ratio: smallint("ratio"),
+    bundleId: integer("bundle_id"),
     createdAt: timestamp("created_at", { mode: "string", withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -194,6 +222,14 @@ export const listEntries = pgTable(
     index("list_entries_rule_idx")
       .on(t.ruleId)
       .where(sql`rule_id IS NOT NULL`),
+    index("list_entries_bundle_idx")
+      .on(t.bundleId)
+      .where(sql`bundle_id IS NOT NULL`),
+    foreignKey({
+      name: "list_entries_bundle_fk",
+      columns: [t.listId, t.bundleId],
+      foreignColumns: [listBundle.listId, listBundle.id],
+    }),
     uniqueIndex("list_entries_list_objekt_uniq")
       .on(t.listId, t.objektId)
       .where(sql`objekt_id IS NOT NULL`),

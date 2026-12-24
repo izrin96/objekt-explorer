@@ -467,3 +467,12 @@ The old build reads its own `trade:post:4` entries, so it needs no cache to be c
 ## Open Questions
 
 None. The owner settled the last one on 2026-12-24: a sale list's set carries no number wanted for now, since sale lists have no ratios either. Adding it later means dropping one check and showing a second field.
+
+## As built
+
+**Before building (task 1.1), at `ba0a37cf`, 2026-12-25:**
+
+- `buy-on-sale-posts` is merged and archived. `offer-shows-the-ask` is merged and live, but its specs are not synced: it is archived after `want-count`. This change's deltas name its requirements, so it still has to be archived first.
+- Every function the plan names exists under that name. `fetchUntradeable` sat at line 108 of `feed/entries.ts`, not 115.
+- `slim-list-entries` has not shipped: it is an uncommitted plan. Its row builder does not exist, so task 3.3 changes the one entries read there is.
+- `services/list/sets.ts` also exports `fetchSetRows`, the plain read of `list_bundle` rows by set id or list id. The post's entries, the offer check and copies need the rows without their members.

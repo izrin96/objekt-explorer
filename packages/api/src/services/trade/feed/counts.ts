@@ -9,7 +9,7 @@ import { notTradeSanctioned } from "../../moderation/safety";
 import { marketVersion } from "../../moderation/safety-cache";
 import { getCache } from "../../redis";
 import { fetchAddresses } from "../matches/holdings";
-import { fetchUntradeable } from "./entries";
+import { fetchUntradeable } from "../untradeable";
 import { listedPost, postsCte } from "./query";
 
 const COUNTS_TTL_SECONDS = 60;
