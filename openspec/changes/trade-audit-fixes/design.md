@@ -58,9 +58,11 @@ perList?: Record<string /* list slug */, Record<string /* collection slug */, {
 }>>;
 ```
 
-A new pure module `web/features/offers/builder/post-items.ts` has one function, `itemsOnPost(items, perList, postSlug)`. For a collection in `perList`, it replaces that collection's items with the chosen list's: each shown copy keeps its flags and takes this list's `listSlug` and `ratio`; the any-serial item is rebuilt from `any`, or left out when null. Every other item passes through. `form.tsx` builds `theirFlags`, and calls `resolveGetAsks`, from its result, so the pick checks, the counts, the ratio chip and the starting ask all follow the post.
+A new pure module `web/features/offers/builder/post-items.ts` has one function, `itemsOnPost(items, perList, postSlug)`. For a collection in `perList`, it replaces that collection's items with the chosen list's: each shown copy keeps its flags and takes this list's `listSlug` and `ratio`; the any-serial item is rebuilt from `any`, or left out when null. Every other item passes through. `form.tsx` builds `theirFlags` from its result, so the pick checks, the counts and the ratio chip all follow the post.
 
-A pick already made keeps its own `listSlug`. `postProblem` therefore asks the live item for the pick's key first, and uses the pick's own `listSlug` only when there is none. A copy that both posts show then stays valid when Offer on changes.
+Which copy a starting ask becomes is the one thing read by the ask's own list: `resolveGetAsks` gets the items of the list the ask names. Read by the chosen post's list, an ask from "doubles" shown as #12 would turn into any serial when Offer on changes to "spares", which shows #12 too. The copy it becomes is then checked against the chosen post like any other pick.
+
+A pick already made keeps its own `listSlug` in state. The pick that is shown and sent takes the chosen post's `listSlug` and ratio when that post offers it (`pickOnPost`): the ratio chip reads the pick's own ratio, and the server refuses an any-serial ask that names another list than the post. An objekt the partner offered in the countered offer keeps its flags on a post that does not show it (`liveOnPost`), so a reserved one still says so. `postProblem` therefore asks the live item for the pick's key first, and uses the pick's own `listSlug` only when there is none. A copy that both posts show then stays valid when Offer on changes.
 
 With no post chosen (a partner with no lists), the function returns the items as they are.
 
