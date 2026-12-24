@@ -38,11 +38,14 @@ import {
   onlineAnchorsOn,
   offlineBeat,
   offlineLog,
+  reportClosedGap,
   reportMerges,
 } from "./confirmed-serials";
 import {
   applyGridWrites,
+  closeStoredGaps,
   fitRanges,
+  type IndexerTransaction,
   planGridWrites,
   rewriteSerials,
   storeRanges,
@@ -139,6 +142,7 @@ export type SerialPlan = {
   uncovered: number;
   rediscovery: "none" | "from the last range" | "full";
   ranges: number;
+  gapClosed?: string;
 };
 
 // `renumber-serials.ts` runs the jobs' own steps through these: `force` drops the offline gate on
@@ -380,6 +384,7 @@ export async function processCollectionOffline(
   const [collection] = await indexer
     .select({
       collectionId: collections.collectionId,
+      slug: collections.slug,
       season: collections.season,
       serialBatches: collections.serialBatches,
       serialAnchors: collections.serialAnchors,
@@ -396,7 +401,8 @@ export async function processCollectionOffline(
   const presentTokenIds = allObjekts.map((o) => parseInt(o.id));
 
   const manual = collection.serialAnchors ?? [];
-  let batches = collection.serialBatches ?? [];
+  const stored = collection.serialBatches ?? [];
+  let batches = stored;
 
   const needed = planRediscovery(batches, presentTokenIds);
   const uncovered = needed
@@ -437,8 +443,19 @@ export async function processCollectionOffline(
       return "skipped";
     }
 
-    if (!options.dryRun) await storeRanges(collectionId, collection.serialBatches ?? [], next);
+    if (!options.dryRun) await storeRanges(collectionId, stored, next);
   }
+
+  // not `rediscovery`: under `storedRanges` the job would rediscover here, not close gaps
+  const closed = needed
+    ? null
+    : await closeStoredGaps(
+        { id: collectionId, season: collection.season },
+        stored,
+        allObjekts,
+        withConfirmed(manual, confirmed, allObjekts, stored).anchors,
+      );
+  if (closed) batches = closed.batches;
 
   const merge = withConfirmed(manual, confirmed, allObjekts, batches);
   tally.record(collectionId, merge);
@@ -453,16 +470,19 @@ export async function processCollectionOffline(
           ? "full"
           : "from the last range",
       ranges: batches.length,
+      gapClosed: closed?.change,
     });
   }
   if (options.dryRun) return "skipped";
-  const updated = await rewriteSerials(
-    allObjekts,
-    batches,
-    merge.anchors,
-    offlineLog,
-    collectionId,
-  );
+  const rewrite = (tx?: IndexerTransaction) =>
+    rewriteSerials(allObjekts, batches, merge.anchors, offlineLog, collectionId, tx);
+  const updated = closed
+    ? await indexer.transaction(async (tx) => {
+        await storeRanges(collectionId, stored, closed, tx);
+        return rewrite(tx);
+      })
+    : await rewrite();
+  if (closed) reportClosedGap(collection.slug, closed.change);
   if (updated === 0) return "skipped";
 
   tally.wrote(collectionId);

@@ -6,7 +6,7 @@ import { objektWriteModes } from "@repo/lib/cosmo-objekt-writes";
 import { findPgError } from "@repo/lib/pg-error";
 import { and, eq, gte, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
 
-import { rewriteSerials } from "@/job/serial-batches";
+import { closeStoredGaps, rewriteSerials, storeRanges } from "@/job/serial-batches";
 import type { ConfirmedSerial } from "@/lib/cosmo-anchors";
 import { serialEligible } from "@/lib/cosmo-objekts";
 import { errorCode } from "@/lib/error-code";
@@ -70,6 +70,11 @@ async function readConfirmedSerials(slugs: string[]) {
     else bySlug.set(slug, [read]);
   }
   return bySlug;
+}
+
+export function reportClosedGap(slug: string, change: string) {
+  offlineBeat.count("gaps closed");
+  offlineLog.info(`${slug}: anchor gap closed: ${change}`);
 }
 
 export function reportMerges(tally: MergeTally) {
@@ -231,6 +236,7 @@ async function confirmSlug(slug: string, rows: DueRow[], tally: MergeTally): Pro
       id: collections.id,
       onOffline: collections.onOffline,
       slug: collections.slug,
+      season: collections.season,
       batches: collections.serialBatches,
       anchors: collections.serialAnchors,
     })
@@ -241,8 +247,8 @@ async function confirmSlug(slug: string, rows: DueRow[], tally: MergeTally): Pro
   if (collection.onOffline !== "offline" && !preAssignedCollections.includes(slug)) {
     return skip("online collection");
   }
-  const batches = collection.batches ?? [];
-  if (batches.length === 0) return skip("no stored batches");
+  const stored = collection.batches ?? [];
+  if (stored.length === 0) return skip("no stored batches");
 
   const objektRows = await indexer
     .select({ id: objekts.id, serial: objekts.serial, mintedAt: objekts.mintedAt })
@@ -255,23 +261,33 @@ async function confirmSlug(slug: string, rows: DueRow[], tally: MergeTally): Pro
     );
 
   const confirmed = (await loadConfirmedSerials([slug])).get(slug);
-  const merge = withConfirmed(collection.anchors ?? [], confirmed, objektRows, batches);
+  const mergeOn = (batches: typeof stored) =>
+    withConfirmed(collection.anchors ?? [], confirmed, objektRows, batches);
+  let merge = mergeOn(stored);
+  const closed = await closeStoredGaps(collection, stored, objektRows, merge.anchors);
+  const batches = closed?.batches ?? stored;
+  // which anchors are used and which reads are refused depends on the ranges
+  if (closed) merge = mergeOn(batches);
   tally.record(collection.id, merge);
 
   const updates = computeOfflineSerialUpdates(objektRows, batches, merge.anchors);
   let written = 0;
-  if (updates.length > 0) {
-    const serialOf = new Map(objektRows.map((o) => [o.id, o.serial] as const));
-    const deltas = updates.map((u) => u.newSerial - serialOf.get(u.id)!);
-    offlineLog.debug(
-      `${slug}: confirmed serials move ${updates.length} serial(s) by ${Math.min(...deltas)}..${Math.max(...deltas)}`,
-    );
+  if (closed || updates.length > 0) {
+    if (updates.length > 0) {
+      const serialOf = new Map(objektRows.map((o) => [o.id, o.serial] as const));
+      const deltas = updates.map((u) => u.newSerial - serialOf.get(u.id)!);
+      offlineLog.debug(
+        `${slug}: confirmed serials move ${updates.length} serial(s) by ${Math.min(...deltas)}..${Math.max(...deltas)}`,
+      );
+    }
     written = await indexer.transaction(async (tx) => {
       // SET LOCAL, so the timeout ends with the transaction and never leaks through pgbouncer
       await tx.execute(sql`SET LOCAL lock_timeout = '5s'`);
+      if (closed) await storeRanges(collection.id, stored, closed, tx);
       return rewriteSerials(objektRows, batches, merge.anchors, offlineLog, slug, tx);
     });
-    tally.wrote(collection.id);
+    if (closed) reportClosedGap(slug, closed.change);
+    if (written > 0) tally.wrote(collection.id);
   }
 
   const present = new Set(objektRows.map((o) => o.id));
