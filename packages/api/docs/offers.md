@@ -8,7 +8,9 @@ Part of `packages/api/AGENTS.md`, which points here.
 
 - A get item comes from the partner's `askableOnTrade` lists (`services/trade/lists.ts`); a bound list kept off Trade is never asked from.
 - Where an offer starts never narrows the get side, except that every ask comes from one post for a partner with lists.
-- Sale prices are information: `createOffer` never reads or checks them, and the top-up stays the sender's unverified amount.
+- Sale prices are information: `createOffer` reads them to keep the ask, and never checks them. The top-up stays the sender's unverified amount.
+- The ask is what the post wanted for the picks: a number of objekts by ratio, or a total by price. `askOfPicks` (`schemas/offer-ask.ts`) works it out for the builder's line and for `createOffer` alike, so change it there only. The offer row keeps totals (`ask_count`, or `ask_amount` with `ask_currency` and `ask_unpriced`), all null on a counter; `toOfferView` sends them to the recipient alone. An ask that can't be worked out leaves nulls and never refuses an offer.
+- A copy's terms on a list come from `entryCovering` (`lib/offer-entry-ratio.ts`): the entry naming it, else the whole-collection entry. An any-serial item whose copies ask different ratios carries `ratioVaries` and no `ratio`, never the first copy's.
 - An any-copy ask draws only on the chosen post's copies; `checkItems` refuses asks that need copies from two lists.
 - The builder's whole read merges the partner's lists, so an item names only the first list that shows it. `perList` (`lib/offer-per-list.ts`) says what each list offers of a collection on two or more, from rows already read, and must agree with a picker read of that list. A list that hides serials puts no id in `shown`: an id there would tell the sender which copies that list holds. A copy they offered in the countered offer sits on no list, so it is not a shown copy in either read (`shownOnLists`): any serial on its hidden-serial list still covers it.
 - A picker page never splits a collection. `OFFER_SIDE_LIMIT` stays at or below `CANDIDATE_PAGE_SIZE`: a counter's give flags come from one unpaged read that returns at most one page.
