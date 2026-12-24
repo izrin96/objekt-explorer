@@ -37,8 +37,8 @@ import {
   itemLabel,
   offerNo,
   offerStatusText,
-  tradeNo,
   topupAmount,
+  tradeNo,
   tradeStatusText,
 } from "./format";
 import { type HeldAction, holdLine } from "./hold";
