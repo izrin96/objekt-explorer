@@ -1,6 +1,7 @@
 import { ArrowClockwiseIcon, QrCodeIcon, WarningIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 
+import { PendingStatus } from "@/components/router/pending";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -71,7 +72,7 @@ export function CollectionDataPanel() {
           }
         />
       ) : query.data === undefined ? (
-        <Skeleton className="h-20 rounded-lg" />
+        <SessionsSkeleton />
       ) : sessions.length > 0 ? (
         <SessionsView sessions={sessions} onReconnect={flow.start} />
       ) : null}
@@ -84,7 +85,16 @@ export function CollectionDataPending() {
   return (
     <AccountSection title={m.account_section_collection_data()}>
       <Consent />
-      <Skeleton className="h-20 rounded-lg" />
+      <SessionsSkeleton />
     </AccountSection>
+  );
+}
+
+function SessionsSkeleton() {
+  return (
+    <>
+      <PendingStatus />
+      <Skeleton className="h-20 rounded-lg" />
+    </>
   );
 }

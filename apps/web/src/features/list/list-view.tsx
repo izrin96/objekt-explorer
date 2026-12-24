@@ -27,7 +27,7 @@ import { ObjektCardMenu } from "@/features/objekt/objekt-card-menu";
 import { ownedCopiesOf } from "@/features/objekt/objekt-utils";
 import { type CardRing, ObjektVirtualGrid } from "@/features/objekt/objekt-virtual-grid";
 import { SelectBar, SelectModeButton } from "@/features/objekt/select-bar";
-import { SkeletonGrid } from "@/features/objekt/skeleton-grid";
+import { CountedGridSkeleton } from "@/features/objekt/skeleton-grid";
 import { useCollectionRarity } from "@/features/objekt/use-collection-rarity";
 import { useCurrency } from "@/features/settings/use-currency";
 import { useOpenComposer } from "@/features/trade/composer/use-open-composer";
@@ -363,7 +363,7 @@ function ListEntries() {
       </RemoveUntransferable>
 
       {query.isPending || rarityLoading ? (
-        <SkeletonGrid />
+        <CountedGridSkeleton priced={isSale} />
       ) : query.isError && !query.data ? (
         <LoadError error={query.error} onRetry={() => void query.refetch()} />
       ) : objekts.length === 0 ? (

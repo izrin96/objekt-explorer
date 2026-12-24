@@ -3,6 +3,7 @@ import type { GridObjekt } from "@repo/lib/types/objekt";
 import { useMemo } from "react";
 import { Pie, PieChart } from "recharts";
 
+import { PendingStatus } from "@/components/router/pending";
 import { EmptyState } from "@/components/shared/empty-state";
 import { WidgetBoundary } from "@/components/shared/widget-boundary";
 import {
@@ -152,7 +153,10 @@ export function StatsView() {
       />
 
       {isPending ? (
-        <StatsSkeleton />
+        <>
+          <PendingStatus />
+          <StatsSkeleton />
+        </>
       ) : owned.length === 0 ? (
         <EmptyState
           icon={ChartPieSliceIcon}

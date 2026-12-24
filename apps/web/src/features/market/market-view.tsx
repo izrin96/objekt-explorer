@@ -26,7 +26,7 @@ import { ObjektCard } from "@/features/objekt/objekt-card";
 import { ObjektCardMenu } from "@/features/objekt/objekt-card-menu";
 import { ObjektVirtualGrid } from "@/features/objekt/objekt-virtual-grid";
 import { SelectBar, SelectModeButton } from "@/features/objekt/select-bar";
-import { SkeletonGrid } from "@/features/objekt/skeleton-grid";
+import { CountedGridSkeleton } from "@/features/objekt/skeleton-grid";
 import { useCurrency } from "@/features/settings/use-currency";
 import { marketMatchesOptions } from "@/features/trade/queries";
 import { ShowMyMatches } from "@/features/trade/show-my-matches";
@@ -168,7 +168,7 @@ export function MarketView() {
       )}
 
       {narrowingFailed ? null : isPending ? (
-        <SkeletonGrid />
+        <CountedGridSkeleton priced />
       ) : wanted && filtered.length === 0 ? (
         <EmptyState
           icon={MagnifyingGlassIcon}

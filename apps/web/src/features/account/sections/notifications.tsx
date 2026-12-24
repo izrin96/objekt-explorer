@@ -1,6 +1,7 @@
 import type { NotificationType } from "@repo/api/schemas/notification";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { PendingStatus } from "@/components/router/pending";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
@@ -63,6 +64,7 @@ export function NotificationsSection() {
 
   return (
     <div className="flex flex-col gap-4">
+      {prefs.isPending ? <PendingStatus /> : null}
       {SWITCH_ROWS.map((row) => (
         <Label
           key={row.type}

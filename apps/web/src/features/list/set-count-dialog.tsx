@@ -3,6 +3,7 @@ import type { ListObjekt } from "@repo/lib/types/objekt";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 
+import { PendingStatus } from "@/components/router/pending";
 import { SwitchRow } from "@/components/shared/switch-row";
 import { Button } from "@/components/ui/button";
 import {
@@ -107,7 +108,10 @@ function SetCountForm({
           </NumberField>
         </div>
         {list.isPending ? (
-          <Skeleton className="h-4 w-full" />
+          <>
+            <PendingStatus />
+            <Skeleton className="h-4 w-full" />
+          </>
         ) : list.data?.removeOnReceive === true ? (
           <p className="text-muted-foreground text-xs text-pretty">{m.want_count_receive_on()}</p>
         ) : list.data ? (

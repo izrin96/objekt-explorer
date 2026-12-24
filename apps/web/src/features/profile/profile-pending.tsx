@@ -5,7 +5,7 @@ import { PendingStatus } from "@/components/router/pending";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FilterBarSkeleton } from "@/features/filters/filter-bar-skeleton";
 import { ProfileListsSkeleton } from "@/features/list/profile-lists-skeleton";
-import { SkeletonGrid } from "@/features/objekt/skeleton-grid";
+import { CountedGridSkeleton } from "@/features/objekt/skeleton-grid";
 
 import { ProfileStats } from "./profile-stats";
 import { ProfileTabs } from "./profile-tabs";
@@ -97,7 +97,7 @@ function TabSkeleton() {
       return (
         <>
           <FilterBarSkeleton extraControlWidths={COLLECTION_CONTROL_WIDTHS} />
-          <SkeletonGrid />
+          <CountedGridSkeleton status={false} />
         </>
       );
   }

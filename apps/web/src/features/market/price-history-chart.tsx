@@ -10,6 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Area, Bar, ComposedChart, Line, XAxis, YAxis } from "recharts";
 
+import { PendingStatus } from "@/components/router/pending";
 import {
   type ChartConfig,
   ChartContainer,
@@ -117,7 +118,10 @@ export function PriceHistoryChart({
       )}
 
       {history.isPending ? (
-        <Skeleton className="h-56 rounded-lg" />
+        <>
+          <PendingStatus />
+          <Skeleton className="h-56 rounded-lg" />
+        </>
       ) : history.isError && !history.data ? (
         <LoadError bordered={false} onRetry={() => void history.refetch()} />
       ) : (

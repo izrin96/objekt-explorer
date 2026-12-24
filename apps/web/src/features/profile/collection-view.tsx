@@ -3,6 +3,7 @@ import type { GridObjekt } from "@repo/lib/types/objekt";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { PendingStatus } from "@/components/router/pending";
 import { EmptyState } from "@/components/shared/empty-state";
 import { MessageMarkup } from "@/components/shared/message-markup";
 import { countMarkup } from "@/components/shared/rich-message";
@@ -24,7 +25,7 @@ import { ObjektCardMenu } from "@/features/objekt/objekt-card-menu";
 import { copiesIn, isObjektOwned, ownedCopiesOf } from "@/features/objekt/objekt-utils";
 import { ObjektVirtualGrid } from "@/features/objekt/objekt-virtual-grid";
 import { SelectBar, SelectModeButton } from "@/features/objekt/select-bar";
-import { SkeletonGrid } from "@/features/objekt/skeleton-grid";
+import { CountedGridSkeleton, SkeletonGrid } from "@/features/objekt/skeleton-grid";
 import { profileMatchesOptions } from "@/features/trade/queries";
 import { ShowMyMatches } from "@/features/trade/show-my-matches";
 import { useCurrentUser } from "@/features/user/hooks";
@@ -306,7 +307,7 @@ export function CollectionView() {
       <CollectionNotices at={filters.at} />
 
       {matchesFailed ? null : isPending || matchesPending ? (
-        <SkeletonGrid />
+        <CountedGridSkeleton />
       ) : (
         <>
           <div className="flex items-center justify-between gap-2">
@@ -323,7 +324,10 @@ export function CollectionView() {
           </div>
 
           {wanted && filtered.length === 0 && hasNextPage ? (
-            <SkeletonGrid />
+            <>
+              <PendingStatus />
+              <SkeletonGrid />
+            </>
           ) : wanted && filtered.length === 0 ? (
             <EmptyState
               icon={MagnifyingGlassIcon}

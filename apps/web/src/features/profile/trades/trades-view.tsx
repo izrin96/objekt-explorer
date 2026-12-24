@@ -10,6 +10,7 @@ import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
+import { PendingStatus } from "@/components/router/pending";
 import { EmptyState } from "@/components/shared/empty-state";
 import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
 import { Timestamp } from "@/components/shared/timestamp";
@@ -185,7 +186,10 @@ export function TradesView() {
       {toolbar}
 
       {query.isPending ? (
-        <TradesSkeleton />
+        <>
+          <PendingStatus />
+          <TradesSkeleton />
+        </>
       ) : rows.length === 0 ? (
         <EmptyState
           icon={ArrowsLeftRightIcon}

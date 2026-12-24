@@ -15,6 +15,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useHydrated } from "@tanstack/react-router";
 import { type ReactNode, useId, useRef, useState } from "react";
 
+import { PendingStatus } from "@/components/router/pending";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -204,6 +205,7 @@ export function MyPosts({ onNew, onEdit }: MyPostsProps) {
 function MyPostsSkeleton() {
   return (
     <div className="bg-card flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-2.5">
+      <PendingStatus />
       <div className="min-w-0 grow basis-64">
         <Skeleton className="my-0.5 h-4 w-72 max-w-full" />
       </div>

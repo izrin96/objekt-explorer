@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { PendingStatus } from "@/components/router/pending";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -55,6 +56,7 @@ function SessionGrid({ artistId, token }: { artistId: string; token: string | un
   if (isPending) {
     return (
       <div className={GRID}>
+        <PendingStatus />
         <SessionCardSkeleton />
         <SessionCardSkeleton />
         <SessionCardSkeleton />

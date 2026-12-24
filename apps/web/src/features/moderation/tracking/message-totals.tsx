@@ -3,6 +3,7 @@ import { REPORT_REASONS, SANCTION_TYPES } from "@repo/api/schemas/moderation";
 import type { MessageTotals, StaffDays } from "@repo/api/schemas/staff-totals";
 import { useQuery } from "@tanstack/react-query";
 
+import { PendingStatus } from "@/components/router/pending";
 import { PageHeader } from "@/components/shared/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -51,6 +52,7 @@ export function MessageTotalsView({ days }: { days: StaffDays }) {
       />
       {query.isPending ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <PendingStatus />
           {Array.from({ length: 6 }, (_, i) => (
             <Skeleton key={i} className="h-44 rounded-lg" />
           ))}

@@ -1,5 +1,6 @@
 import type { Inputs, Outputs } from "@repo/api";
 
+import { PendingStatus } from "@/components/router/pending";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { m } from "@/paraglide/messages";
@@ -35,7 +36,12 @@ export function SuggestionsList({
     );
   }
   if (suggestions === undefined) {
-    return <Skeleton className="h-24 w-full rounded-lg" />;
+    return (
+      <>
+        <PendingStatus />
+        <Skeleton className="h-24 w-full rounded-lg" />
+      </>
+    );
   }
   if (suggestions.length === 0) {
     return (

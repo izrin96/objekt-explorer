@@ -1,6 +1,7 @@
 import { PulseIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 
+import { PendingStatus } from "@/components/router/pending";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "@/components/ui/popover";
@@ -147,6 +148,7 @@ function LastTransfer({ date }: { date: Date }) {
 function StatusSkeleton() {
   return (
     <div className="flex flex-col gap-3">
+      <PendingStatus />
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between">
           <Skeleton className="h-4 w-16" />

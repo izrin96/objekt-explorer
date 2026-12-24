@@ -1,6 +1,7 @@
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { PendingStatus } from "@/components/router/pending";
 import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { bannerThumbFrameClass } from "@/features/profile/banner-thumb";
@@ -51,14 +52,17 @@ export function BannerFeed() {
 
 export function BannerFeedSkeleton() {
   return (
-    <ul className={GRID} aria-hidden>
-      {Array.from({ length: 6 }, (_, i) => (
-        <li key={i} className="flex flex-col gap-2">
-          <Skeleton className={cn(bannerThumbFrameClass, "rounded-lg border-0")} />
-          <Skeleton className="h-4 w-32" />
-          <Skeleton className="h-3 w-48" />
-        </li>
-      ))}
-    </ul>
+    <>
+      <PendingStatus />
+      <ul className={GRID} aria-hidden>
+        {Array.from({ length: 6 }, (_, i) => (
+          <li key={i} className="flex flex-col gap-2">
+            <Skeleton className={cn(bannerThumbFrameClass, "rounded-lg border-0")} />
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-3 w-48" />
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

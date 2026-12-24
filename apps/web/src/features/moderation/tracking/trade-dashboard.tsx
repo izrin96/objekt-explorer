@@ -1,6 +1,7 @@
 import type { StaffDays } from "@repo/api/schemas/staff-totals";
 import { useQuery } from "@tanstack/react-query";
 
+import { PendingStatus } from "@/components/router/pending";
 import { PageHeader } from "@/components/shared/page-header";
 import { m } from "@/paraglide/messages";
 
@@ -36,7 +37,10 @@ export function TradeDashboard({ days }: { days: StaffDays }) {
       />
       <HealthStrip />
       {totals.isPending ? (
-        <TotalsSkeleton />
+        <>
+          <PendingStatus />
+          <TotalsSkeleton />
+        </>
       ) : totals.isError ? (
         <LoadFailed onRetry={() => void totals.refetch()} />
       ) : (

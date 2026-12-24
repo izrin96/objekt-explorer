@@ -2,6 +2,7 @@ import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import type { GridObjekt } from "@repo/lib/types/objekt";
 import { createFileRoute } from "@tanstack/react-router";
 
+import { PendingStatus } from "@/components/router/pending";
 import { CountBar, TotalCount } from "@/components/shared/count-bar";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
@@ -135,7 +136,10 @@ function HomePage() {
       </CountBar>
 
       {isPending ? (
-        <SkeletonGrid lead={lead} />
+        <>
+          <PendingStatus />
+          <SkeletonGrid lead={lead} />
+        </>
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={MagnifyingGlassIcon}

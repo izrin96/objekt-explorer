@@ -18,7 +18,6 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { PendingStatus } from "@/components/router/pending";
 import { PersonAvatar } from "@/components/shared/person-avatar";
 import { SocialBadge } from "@/components/shared/social-badge";
 import { Badge } from "@/components/ui/badge";
@@ -28,7 +27,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { MessageButton } from "@/features/chat/message-button";
 import { CompareDialog } from "@/features/compare/compare-dialog";
 import { FilterBarSkeleton } from "@/features/filters/filter-bar-skeleton";
-import { SkeletonGrid } from "@/features/objekt/skeleton-grid";
+import { CountedGridSkeleton } from "@/features/objekt/skeleton-grid";
 import { ProfileLink } from "@/features/profile/profile-hover-card";
 import { mutualCountOptions } from "@/features/trade/queries";
 import { displayNickname } from "@/lib/address";
@@ -313,7 +312,6 @@ function TradeMatchesLink({
 export function ListPageSkeleton() {
   return (
     <>
-      <PendingStatus />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-2">
           <Skeleton className="h-7 w-56 max-w-full" />
@@ -326,7 +324,7 @@ export function ListPageSkeleton() {
         </div>
       </div>
       <FilterBarSkeleton extraControlWidths={["w-33"]} />
-      <SkeletonGrid />
+      <CountedGridSkeleton />
     </>
   );
 }

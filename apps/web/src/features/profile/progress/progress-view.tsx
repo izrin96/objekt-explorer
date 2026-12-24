@@ -2,6 +2,7 @@ import { ChartBarIcon } from "@phosphor-icons/react";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { useMemo, useState } from "react";
 
+import { PendingStatus } from "@/components/router/pending";
 import { EmptyState } from "@/components/shared/empty-state";
 import { WidgetBoundary } from "@/components/shared/widget-boundary";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -59,7 +60,10 @@ export function ProgressView() {
   return (
     <AddToListProvider address={profile.address}>
       {isPending ? (
-        <ProgressSummarySkeleton />
+        <>
+          <PendingStatus />
+          <ProgressSummarySkeleton />
+        </>
       ) : (
         <ProgressSummary
           totals={totals}

@@ -3,6 +3,7 @@ import { MESSAGE_ALLOW, type MessageAllow } from "@repo/api/schemas/chat";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 
+import { PendingStatus } from "@/components/router/pending";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
@@ -71,6 +72,7 @@ export function MessagesSection() {
 
   return (
     <div className="flex flex-col gap-6">
+      {settings.isPending ? <PendingStatus /> : null}
       <section aria-labelledby="account-messages-allow" className="flex flex-col gap-3">
         <div className="flex flex-col gap-0.5">
           <h3 id="account-messages-allow" className="text-sm font-medium text-balance">

@@ -15,6 +15,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 
+import { PendingStatus } from "@/components/router/pending";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FadeScrollArea } from "@/components/shared/fade-scroll-area";
 import { Button } from "@/components/ui/button";
@@ -316,6 +317,7 @@ function ExampleRow({ framed }: { framed: boolean }) {
 function NotificationSkeleton() {
   return (
     <div className="flex flex-col gap-4 px-4 py-3">
+      <PendingStatus />
       {[0, 1, 2].map((row) => (
         <div key={row} className="flex items-start gap-3">
           <Skeleton className="h-10 w-7 shrink-0 rounded" />

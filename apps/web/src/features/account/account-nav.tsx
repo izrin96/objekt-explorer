@@ -18,6 +18,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "@tanstack/react-router";
 import { type ReactNode, useId } from "react";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import { accountsOptions, hasPassword } from "@/features/account/queries";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
@@ -41,9 +42,12 @@ const SECTIONS = [
 ] as const satisfies readonly { to: string; label: () => string; icon: Icon }[];
 
 function useSections() {
-  const accounts = useQuery(accountsOptions);
-  const password = accounts.data ? hasPassword(accounts.data) : false;
-  return SECTIONS.filter((section) => section.to !== "/account/password" || password);
+  const { data, isPending } = useQuery(accountsOptions);
+  const password = data ? hasPassword(data) : isPending;
+  return {
+    sections: SECTIONS.filter((section) => section.to !== "/account/password" || password),
+    pendingTo: isPending ? "/account/password" : null,
+  };
 }
 
 function useCurrentSection() {
@@ -52,50 +56,64 @@ function useCurrentSection() {
 }
 
 export function AccountMenu({ className }: { className?: string }) {
-  const sections = useSections();
+  const { sections, pendingTo } = useSections();
   const current = useCurrentSection();
 
   return (
     <nav aria-label={m.account_sections_label()} className={className}>
       <ul className="flex flex-col gap-0.5">
-        {sections.map((section) => (
-          <li key={section.to}>
-            <Link
-              to={section.to}
-              aria-current={section.to === current ? "page" : undefined}
-              className={cn(
-                "text-muted-foreground hover:bg-accent hover:text-foreground flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm",
-                "aria-[current=page]:bg-accent aria-[current=page]:text-foreground aria-[current=page]:font-medium",
-              )}
-            >
-              <section.icon className="size-4 shrink-0" />
-              {section.label()}
-            </Link>
-          </li>
-        ))}
+        {sections.map((section) =>
+          section.to === pendingTo ? (
+            <li key={section.to} aria-hidden className="flex items-center gap-2.5 px-2.5 py-1.5">
+              <Skeleton className="size-4 shrink-0" />
+              <Skeleton className="my-0.5 h-4 w-20" />
+            </li>
+          ) : (
+            <li key={section.to}>
+              <Link
+                to={section.to}
+                aria-current={section.to === current ? "page" : undefined}
+                className={cn(
+                  "text-muted-foreground hover:bg-accent hover:text-foreground flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm",
+                  "aria-[current=page]:bg-accent aria-[current=page]:text-foreground aria-[current=page]:font-medium",
+                )}
+              >
+                <section.icon className="size-4 shrink-0" />
+                {section.label()}
+              </Link>
+            </li>
+          ),
+        )}
       </ul>
     </nav>
   );
 }
 
 export function AccountSectionList({ className }: { className?: string }) {
-  const sections = useSections();
+  const { sections, pendingTo } = useSections();
 
   return (
     <nav aria-label={m.account_sections_label()} className={className}>
       <ul className="flex flex-col divide-y rounded-lg border">
-        {sections.map((section) => (
-          <li key={section.to}>
-            <Link
-              to={section.to}
-              className="hover:bg-accent flex min-h-12 items-center gap-3 px-4 text-sm"
-            >
-              <section.icon className="text-muted-foreground size-5 shrink-0" />
-              <span className="flex-1">{section.label()}</span>
-              <CaretRightIcon className="text-muted-foreground size-4" />
-            </Link>
-          </li>
-        ))}
+        {sections.map((section) =>
+          section.to === pendingTo ? (
+            <li key={section.to} aria-hidden className="flex min-h-12 items-center gap-3 px-4">
+              <Skeleton className="size-5 shrink-0" />
+              <Skeleton className="h-4 w-20" />
+            </li>
+          ) : (
+            <li key={section.to}>
+              <Link
+                to={section.to}
+                className="hover:bg-accent flex min-h-12 items-center gap-3 px-4 text-sm"
+              >
+                <section.icon className="text-muted-foreground size-5 shrink-0" />
+                <span className="flex-1">{section.label()}</span>
+                <CaretRightIcon className="text-muted-foreground size-4" />
+              </Link>
+            </li>
+          ),
+        )}
       </ul>
     </nav>
   );

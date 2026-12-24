@@ -2,6 +2,7 @@ import { ArrowClockwiseIcon, ProhibitIcon, WarningIcon } from "@phosphor-icons/r
 import type { Outputs } from "@repo/api";
 import { useQuery } from "@tanstack/react-query";
 
+import { PendingStatus } from "@/components/router/pending";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PersonAvatar } from "@/components/shared/person-avatar";
 import { SocialBadge } from "@/components/shared/social-badge";
@@ -24,6 +25,7 @@ export function BlockedUsersSection() {
     <div className="flex flex-col gap-3">
       {query.isPending ? (
         <div className="flex flex-col gap-2">
+          <PendingStatus />
           <Skeleton className="h-12 rounded-lg" />
           <Skeleton className="h-12 rounded-lg" />
         </div>

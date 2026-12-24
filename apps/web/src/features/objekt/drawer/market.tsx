@@ -4,6 +4,7 @@ import { utcDate } from "@repo/api/schemas/price-history";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useState } from "react";
 
+import { PendingStatus } from "@/components/router/pending";
 import { EmptyState } from "@/components/shared/empty-state";
 import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
 import { WidgetBoundary } from "@/components/shared/widget-boundary";
@@ -143,6 +144,7 @@ export function MarketPanel({
 
       {listings.isPending ? (
         <div className="flex flex-col gap-1.5">
+          <PendingStatus />
           <Skeleton className="h-9 rounded-lg" />
           <Skeleton className="h-9 rounded-lg" />
           <Skeleton className="h-9 rounded-lg" />

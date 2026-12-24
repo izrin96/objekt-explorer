@@ -1,5 +1,9 @@
 import type { GridObjekt } from "@repo/lib/types/objekt";
 
+import { PendingStatus } from "@/components/router/pending";
+import { CountBar } from "@/components/shared/count-bar";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useCurrentUser } from "@/features/user/hooks";
 import { GRID_COLUMNS, GRID_COLUMNS_MOBILE, GRID_COLUMNS_TABLET } from "@/lib/utils";
 import { useColumnsOrViewport } from "@/stores/columns";
 
@@ -16,7 +20,15 @@ const beyondRows = (index: number) =>
       ? "max-md:hidden"
       : undefined;
 
-export function SkeletonGrid({ columns, lead = [] }: { columns?: number; lead?: GridObjekt[] }) {
+export function SkeletonGrid({
+  columns,
+  lead = [],
+  priced,
+}: {
+  columns?: number;
+  lead?: GridObjekt[];
+  priced?: boolean;
+}) {
   const responsive = useColumnsOrViewport();
   const count = columns ?? responsive;
   const viewport = count === "viewport";
@@ -35,9 +47,28 @@ export function SkeletonGrid({ columns, lead = [] }: { columns?: number; lead?: 
             className={className}
           />
         ) : (
-          <PhotocardSkeleton key={index} className={className} />
+          <PhotocardSkeleton key={index} priced={priced} className={className} />
         );
       })}
     </ObjektGrid>
+  );
+}
+
+export function CountedGridSkeleton({
+  priced,
+  status = true,
+}: {
+  priced?: boolean;
+  status?: boolean;
+}) {
+  const { data: user } = useCurrentUser();
+  return (
+    <>
+      {status ? <PendingStatus /> : null}
+      <CountBar aside={user && <Skeleton className="h-7 w-18 rounded-md sm:h-6" />}>
+        <Skeleton className="my-0.5 h-3 w-24" />
+      </CountBar>
+      <SkeletonGrid priced={priced} />
+    </>
   );
 }
