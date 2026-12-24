@@ -1,0 +1,89 @@
+import type { OfferView } from "@repo/api/schemas/offer";
+import type { OfferAsk } from "@repo/api/schemas/offer-ask";
+import { normalizeCurrency } from "@repo/lib/currency";
+
+import { formatCurrency } from "@/features/settings/currency-format";
+import { formatCount } from "@/lib/number";
+import { m } from "@/paraglide/messages";
+
+import type { MoneyView } from "./builder/money";
+
+export function builderAskText(
+  ask: OfferAsk | null,
+  { topup, picks }: { topup: Pick<MoneyView, "on" | "amount" | "payer">; picks: number },
+): { side: "get" | "give"; text: string } | null {
+  if (ask === null || ask.kind === "money") return null;
+  const payer = topup.on && (topup.amount ?? 0) > 0 ? topup.payer : null;
+  if (ask.kind === "count") {
+    const theyAsk = picks === 1 ? m.offer_ask_they_ask_one : m.offer_ask_they_ask;
+    const count = formatCount(ask.given);
+    const second =
+      payer === "to"
+        ? m.offer_ask_you_give_they_pay({ count })
+        : payer !== "from"
+          ? m.offer_ask_you_give({ count })
+          : ask.given === 0
+            ? m.offer_ask_you_give_only_topup()
+            : m.offer_ask_you_give_topup({ count });
+    const first = theyAsk({ count: formatCount(ask.asked) });
+    return { side: "get", text: m.offer_ask_line({ first, second }) };
+  }
+  const theyGive = picks === 1 ? m.offer_ask_they_give_one : m.offer_ask_they_give;
+  const count = formatCount(ask.asked);
+  const second =
+    payer === "from"
+      ? m.offer_ask_you_ask_you_pay({ count })
+      : payer !== "to"
+        ? m.offer_ask_you_ask({ count })
+        : ask.asked === 0
+          ? m.offer_ask_you_ask_only_topup()
+          : m.offer_ask_you_ask_topup({ count });
+  const first = theyGive({ count: formatCount(ask.wouldGive) });
+  return { side: "give", text: m.offer_ask_line({ first, second }) };
+}
+
+const cents = (amount: string) => Math.round(Number(amount) * 100);
+
+export function cardAskText({
+  ask,
+  give,
+  get,
+  topup,
+}: Pick<OfferView, "ask" | "give" | "get" | "topup">): string | null {
+  if (!ask) return null;
+  if (ask.kind === "count") {
+    const counts = { asked: formatCount(ask.asked), count: formatCount(get.length) };
+    if (!topup) return m.offer_asked_give(counts);
+    if (topup.payer === "you") return m.offer_asked_give_want_topup(counts);
+    return get.length === 0
+      ? m.offer_asked_give_only_topup(counts)
+      : m.offer_asked_give_topup(counts);
+  }
+  if (get.length === 0 && !topup) return null;
+  const money = (amount: number) => formatCurrency(amount, ask.currency);
+  if (ask.unpriced > 0) {
+    if (ask.amount !== null) {
+      return m.offer_asked_price_partial({
+        count: formatCount(ask.unpriced),
+        total: formatCount(give.length),
+        amount: money(Number(ask.amount)),
+      });
+    }
+    return give.length === 1 ? m.offer_asked_price_none_one() : m.offer_asked_price_none();
+  }
+  if (ask.amount === null) return null;
+  const total = money(Number(ask.amount));
+  if (
+    get.length > 0 ||
+    topup?.payer !== "them" ||
+    normalizeCurrency(topup.currency) !== normalizeCurrency(ask.currency)
+  ) {
+    return m.offer_asked_price({ total });
+  }
+  const over = cents(topup.amount) - cents(ask.amount);
+  if (over === 0) return m.offer_asked_price_match();
+  const difference = money(Math.abs(over) / 100);
+  return over < 0
+    ? m.offer_asked_price_below({ difference, total })
+    : m.offer_asked_price_above({ difference, total });
+}

@@ -30,6 +30,7 @@ import { m } from "@/paraglide/messages";
 import { cancelOfferHold, holdOfferAction, useOfferHolds } from "@/stores/offer-holds";
 
 import { useOfferActions } from "./actions";
+import { cardAskText } from "./ask-text";
 import { noPriceNamed } from "./card-price";
 import {
   cancelReasonText,
@@ -101,6 +102,7 @@ export function OfferBody({
   const busy = actions.accept.isPending || actions.decline.isPending || actions.withdraw.isPending;
   const canCounter = offer.actions.includes("counter") && onCounter;
   const nothingBack = bringsNothing(offer);
+  const askText = cardAskText(offer);
   const open = offer.status === "open";
   const reason = offer.status === "cancelled" ? cancelReasonText(offer.cancelReason) : null;
   const title = offer.mine
@@ -155,6 +157,8 @@ export function OfferBody({
           <TopupText topup={offer.topup} />
         </p>
       ) : null}
+
+      {askText ? <p className="text-muted-foreground text-xs text-pretty">{askText}</p> : null}
 
       {noPriceNamed(offer, saleSlugs) ? (
         <p className="text-muted-foreground text-xs text-pretty">
@@ -295,6 +299,7 @@ export function OfferBody({
                       amount: topupAmount(offer.topup),
                     })
                   : m.offer_accept_nothing_desc({ give: offer.give.length })}
+              {askText ? <span className="block">{askText}</span> : null}
               {canCounter ? (
                 <span className="block">
                   {nothingBack
