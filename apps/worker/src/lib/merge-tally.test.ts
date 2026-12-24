@@ -1,7 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
 import { type Anchor, COSMO_ANCHOR_NOTE } from "./cosmo-anchors";
-import { mergeTally, tallyDetails, tallyWarning, withConfirmed } from "./merge-tally";
+import {
+  foreignSpansToRead,
+  mergeTally,
+  tallyDetails,
+  tallyWarning,
+  withConfirmed,
+} from "./merge-tally";
 import { anchorGaps, computeOfflineSerials, computeOfflineSerialUpdates } from "./serial-math";
 
 const PRE = "2026-01-01T00:00:00Z";
@@ -36,6 +42,18 @@ const rows = [
 ];
 const manual = [manualAt(3000, 205)];
 
+const foreign = new Set<number>();
+
+describe("foreignSpansToRead", () => {
+  test("a manual anchor the reads outvote does not hide the drop they show", () => {
+    const late = [row(1000, 1, PRE), row(1002), row(1017), row(1020)];
+    const reads = [confirmed(1002, 3), confirmed(1020, 20)];
+    expect(foreignSpansToRead([manualAt(1020, 21)], reads, late, batches)).toEqual([
+      { start: 1001, end: 1019 },
+    ]);
+  });
+});
+
 describe("withConfirmed", () => {
   test("returns the manual array itself when nothing is confirmed (the switch off)", () => {
     for (const none of [undefined, []]) {
@@ -48,8 +66,8 @@ describe("withConfirmed", () => {
 
   test("with the switch off every serial computation matches the manual anchors alone", () => {
     const { anchors } = withConfirmed(manual, undefined, rows, batches);
-    expect(computeOfflineSerialUpdates(rows, batches, anchors)).toEqual(
-      computeOfflineSerialUpdates(rows, batches, manual),
+    expect(computeOfflineSerialUpdates(rows, batches, { anchors, foreign })).toEqual(
+      computeOfflineSerialUpdates(rows, batches, { anchors: manual, foreign }),
     );
     expect(computeOfflineSerials(rows, batches, Date.parse(POST), anchors)).toEqual(
       computeOfflineSerials(rows, batches, Date.parse(POST), manual),
@@ -64,10 +82,12 @@ describe("withConfirmed", () => {
       { tokenId: 2010, serial: 112, note: COSMO_ANCHOR_NOTE, addedAt: OBSERVED },
     ]);
     const asManual = [...manual, manualAt(2010, 112)];
-    expect(computeOfflineSerialUpdates(rows, batches, merge.anchors)).toEqual(
-      computeOfflineSerialUpdates(rows, batches, asManual),
+    expect(computeOfflineSerialUpdates(rows, batches, { anchors: merge.anchors, foreign })).toEqual(
+      computeOfflineSerialUpdates(rows, batches, { anchors: asManual, foreign }),
     );
-    expect(computeOfflineSerialUpdates(rows, batches, merge.anchors)).toContainEqual({
+    expect(
+      computeOfflineSerialUpdates(rows, batches, { anchors: merge.anchors, foreign }),
+    ).toContainEqual({
       id: "2000",
       newSerial: 102,
     });

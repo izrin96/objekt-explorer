@@ -40,14 +40,20 @@ type Decision = { pinned: boolean; without: Map<number, number> } & (
   | { fits: false; countsClash: boolean }
 );
 
-function decideBatch(batch: Batch, inBatch: Row[], manual: Anchor[], reads: Anchor[]): Decision {
+function decideBatch(
+  batch: Batch,
+  inBatch: Row[],
+  manual: Anchor[],
+  reads: Anchor[],
+  foreign: ReadonlySet<number> | undefined,
+): Decision {
   const minted = inBatch.map((o) => Number.parseInt(o.id)).sort((a, b) => a - b);
   const v1 = inBatch
     .filter(isV1)
     .map((o) => ({ tokenId: Number.parseInt(o.id), serial: o.serial }));
   const numbering = (anchors: ManualAnchor[]) =>
     new Map(
-      computeOfflineSerials(inBatch, [batch], V1_CUTOFF_MS, anchors).map(
+      computeOfflineSerials(inBatch, [batch], V1_CUTOFF_MS, anchors, foreign).map(
         (s) => [Number.parseInt(s.id), s.serial] as const,
       ),
     );
@@ -100,8 +106,9 @@ export function mergeAnchors(input: {
   confirmed: ConfirmedSerial[];
   rows: Row[];
   batches: Batch[];
+  foreign?: ReadonlySet<number>;
 }) {
-  const { manual, rows, batches } = input;
+  const { manual, rows, batches, foreign } = input;
   const conflicts: AnchorConflict[] = [];
   const shifts: AnchorShift[] = [];
   const setAside: AnchorSetAside[] = [];
@@ -141,7 +148,7 @@ export function mergeAnchors(input: {
   for (const [batch, reads] of readsOf) {
     const inBatch = rows.filter((o) => isIn(batch, Number.parseInt(o.id)));
     const manualHere = manual.filter((a) => isIn(batch, a.tokenId));
-    const decided = decideBatch(batch, inBatch, manualHere, reads);
+    const decided = decideBatch(batch, inBatch, manualHere, reads, foreign);
     if (decided.fits) {
       kept.push(...decided.reads);
       setAside.push(...decided.setAside);

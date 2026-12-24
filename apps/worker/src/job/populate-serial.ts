@@ -46,6 +46,7 @@ import {
   fitRanges,
   type IndexerTransaction,
   closeGapsThenMerge,
+  mergeConfirmed,
   planGridWrites,
   rewriteSerials,
   storeRanges,
@@ -456,7 +457,11 @@ export async function processCollectionOffline(
   }
 
   const plan = rediscovery
-    ? { batches, merge: withConfirmed(manual, confirmed, allObjekts, batches), closed: null }
+    ? {
+        batches,
+        merge: await mergeConfirmed(collectionId, manual, confirmed, allObjekts, batches),
+        closed: null,
+      }
     : await closeGapsThenMerge(
         { id: collectionId, season: collection.season },
         stored,
@@ -470,7 +475,7 @@ export async function processCollectionOffline(
   if (options.onPlan) {
     options.onPlan({
       rows: allObjekts,
-      updates: computeOfflineSerialUpdates(allObjekts, batches, merge.anchors),
+      updates: computeOfflineSerialUpdates(allObjekts, batches, merge),
       uncovered,
       rediscovery: !needed
         ? "none"
@@ -483,7 +488,7 @@ export async function processCollectionOffline(
   }
   if (options.dryRun) return "skipped";
   const rewrite = (tx?: IndexerTransaction) =>
-    rewriteSerials(allObjekts, batches, merge.anchors, offlineLog, collectionId, tx);
+    rewriteSerials(allObjekts, batches, merge, offlineLog, collectionId, tx);
   const updated = closed
     ? await indexer.transaction(async (tx) => {
         await storeRanges(collectionId, stored, closed, tx);

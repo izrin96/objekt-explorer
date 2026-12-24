@@ -33,12 +33,17 @@ export function computeOnlineSerials(
 
 export type ManualAnchor = { tokenId: number; serial: number };
 
+export type Numbering = {
+  anchors: ManualAnchor[];
+  foreign: ReadonlySet<number>;
+};
+
 export function computeOfflineSerialUpdates(
   rows: { id: string; serial: number; mintedAt: string }[],
   batches: { start: number; end: number }[],
-  manualAnchors: ManualAnchor[],
+  { anchors, foreign }: Numbering,
 ): { id: string; newSerial: number }[] {
-  const computed = computeOfflineSerials(rows, batches, V1_CUTOFF_MS, manualAnchors);
+  const computed = computeOfflineSerials(rows, batches, V1_CUTOFF_MS, anchors, foreign);
   const byId = new Map(rows.map((o) => [o.id, o] as const));
   const updates: { id: string; newSerial: number }[] = [];
   for (const { id, serial } of computed) {
@@ -70,6 +75,7 @@ export function computeOfflineSerials(
   batches: { start: number; end: number }[],
   cutoffMs: number,
   manualAnchors: ManualAnchor[],
+  foreign: ReadonlySet<number> = new Set(),
 ): { id: string; serial: number }[] {
   const batchIndexOf = (tid: number) => batches.findIndex((b) => tid >= b.start && tid <= b.end);
   const anchors = anchorsByBatch(objekts, batches, cutoffMs, manualAnchors);
@@ -90,7 +96,7 @@ export function computeOfflineSerials(
     if (countsDown(a, b)) return a.serial - (tid - a.tid);
     let skipped = skippedOf.get(b);
     if (skipped === undefined) {
-      skipped = skippedTokens(a, b, minted);
+      skipped = skippedTokens(a, b, minted, foreign);
       skippedOf.set(b, skipped);
     }
     if (skipped) return a.serial + (tid - a.tid) - skipped.filter((t) => t < tid).length;
@@ -147,20 +153,48 @@ export function countDrop(a: PlacedAnchor, b: PlacedAnchor, minted: number[]): n
 
 const countsDown = (a: PlacedAnchor, b: PlacedAnchor) => b.serial - a.serial === a.tid - b.tid;
 
-function skippedTokens(a: PlacedAnchor, b: PlacedAnchor, minted: number[]): number[] | null {
+// Another collection's token takes no serial for certain, an unminted one only perhaps.
+function skippedTokens(
+  a: PlacedAnchor,
+  b: PlacedAnchor,
+  minted: number[],
+  foreign: ReadonlySet<number>,
+): number[] | null {
   const drop = countDrop(a, b, minted);
   if (drop === null) return null;
   const isMinted = (tid: number) => minted[lowerBound(minted, tid, (t) => t)] === tid;
   const middle = (a.tid + b.tid) / 2;
   const skipped: number[] = [];
-  let below = Math.floor(middle);
-  let above = below + 1;
-  while (skipped.length < drop) {
-    const takeBelow = below > a.tid && (above >= b.tid || middle - below <= above - middle);
-    const tid = takeBelow ? below-- : above++;
-    if (!isMinted(tid)) skipped.push(tid);
-  }
+  const takeNearest = (mayTake: (tid: number) => boolean) => {
+    let below = Math.floor(middle);
+    let above = below + 1;
+    while (skipped.length < drop && (below > a.tid || above < b.tid)) {
+      const takeBelow = below > a.tid && (above >= b.tid || middle - below <= above - middle);
+      const tid = takeBelow ? below-- : above++;
+      if (mayTake(tid)) skipped.push(tid);
+    }
+  };
+  takeNearest((tid) => foreign.has(tid));
+  takeNearest((tid) => !foreign.has(tid) && !isMinted(tid));
   return skipped;
+}
+
+export function foreignSpans(
+  objekts: { id: string; serial: number; mintedAt: string }[],
+  batches: Batch[],
+  manualAnchors: ManualAnchor[],
+): Batch[] {
+  const minted = objekts.map((o) => parseInt(o.id));
+  return anchorsByBatch(objekts, batches, V1_CUTOFF_MS, manualAnchors).flatMap((list) => {
+    const first = list[0];
+    const last = list.at(-1);
+    if (!first || !last) return [];
+    const count = first.serial - first.tid;
+    if (list.every((a) => a.serial - a.tid === count)) return [];
+    const anchored = new Set(list.map((a) => a.tid));
+    const calculated = minted.some((t) => t > first.tid && t < last.tid && !anchored.has(t));
+    return calculated ? [{ start: first.tid + 1, end: last.tid - 1 }] : [];
+  });
 }
 
 function endFromLastAnchor(

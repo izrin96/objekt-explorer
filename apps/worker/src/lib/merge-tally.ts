@@ -7,6 +7,7 @@ import {
   type ConfirmedSerial,
   mergeAnchors,
 } from "./cosmo-anchors";
+import { foreignSpans } from "./serial-math";
 
 type Merge = {
   anchors: Anchor[];
@@ -22,11 +23,22 @@ export function withConfirmed(
   confirmed: ConfirmedSerial[] | undefined,
   rows: { id: string; serial: number; mintedAt: string }[],
   batches: { start: number; end: number }[],
+  foreign?: ReadonlySet<number>,
 ): Merge {
   if (!confirmed || confirmed.length === 0) {
     return { anchors: manual, conflicts: [], shifts: [], setAside: [], refused: [] };
   }
-  return mergeAnchors({ manual, confirmed, rows, batches });
+  return mergeAnchors({ manual, confirmed, rows, batches, foreign });
+}
+
+// From the merged anchors: a manual anchor the reads outvote would hide the drop they show.
+export function foreignSpansToRead(
+  manual: Anchor[],
+  confirmed: ConfirmedSerial[] | undefined,
+  rows: { id: string; serial: number; mintedAt: string }[],
+  batches: { start: number; end: number }[],
+) {
+  return foreignSpans(rows, batches, withConfirmed(manual, confirmed, rows, batches).anchors);
 }
 
 const byToken = (a: { tokenId: number }, b: { tokenId: number }) => a.tokenId - b.tokenId;
