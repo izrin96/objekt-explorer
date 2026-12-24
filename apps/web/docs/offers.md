@@ -24,4 +24,6 @@ The any control's top is `anyTop` (`quantity.ts`) in the picker and the builder 
 
 Every price reader goes through `askOf` (`asking-total.ts`). The form hands the post's prices to the picker through `PickerRules.post.prices`; a second observer of the whole-list query would refetch it once stale. The server never sees prices.
 
+On a sale post with nothing under You give, the amount follows the picks. `builder/money.ts` works it out on each render and never stores it, which is also why it goes when a give is added: never copy it into state. A set price, or any other new price, enters through `askParts` (`asking-total.ts`), and the sum lives in `packages/api/src/schemas/asking-total.ts`.
+
 Leaving goes through `useBlocker` on `holdsDraft`. The control that opened the page takes focus back through the one-shot opener in `features/offers/return-focus.ts`.

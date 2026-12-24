@@ -1,20 +1,15 @@
 import { describe, expect, test } from "bun:test";
 
-import { TOPUP_MAX } from "@repo/api/schemas/offer";
-
 import { formatCurrency } from "@/features/settings/currency-format";
 
 import {
   askingTotal,
   askOf,
-  canOfferTotal,
   groupAsk,
   type ListPrices,
   shownAsk,
-  topupFromTotal,
   totalTopupCode,
 } from "./asking-total";
-import type { TopupState, TopupValue } from "./builder/draft";
 import type { OfferPick } from "./pick";
 
 const spares: ListPrices = {
@@ -113,26 +108,11 @@ describe("a currency with no decimals", () => {
     any: { "lynn-301a": { price: { min: 4999.5, max: 4999.5 } } },
   };
 
-  test("the line shows and the button fills the same amount", () => {
+  test("the line adds the prices as shown", () => {
     const total = askingTotal([anyOf("lynn-301a", 3)], krw, always)!;
     expect(total.amount).toBe(15000);
     expect(formatCurrency(4999.5, "KRW")).toBe(formatCurrency(5000, "KRW"));
     expect(Number.isInteger(total.amount)).toBe(true);
-    const filled = topupFromTotal(
-      {
-        on: false,
-        amount: null,
-        chosenCurrency: null,
-        payer: "from",
-        touched: false,
-        near: null,
-        edited: false,
-        asked: false,
-      },
-      total,
-      "KRW",
-    );
-    expect(filled.amount).toBe(total.amount);
   });
 
   test("an alias reads its code's decimals", () => {
@@ -202,60 +182,5 @@ describe("totalTopupCode", () => {
 
   test("a code with no rate gives null", () => {
     expect(totalTopupCode("CHN", ["KRW", "USD"])).toBeNull();
-  });
-});
-
-const total = { amount: 14000, counted: 3, count: 3, currency: "KRW" };
-const codes = ["KRW", "USD"];
-const held = (over: Partial<TopupValue> = {}): TopupValue => ({
-  on: true,
-  amount: 14000,
-  currency: "KRW",
-  payer: "from",
-  ...over,
-});
-
-describe("canOfferTotal", () => {
-  test("false while the top-up already holds the total in that code, paid by the sender", () => {
-    expect(canOfferTotal(total, held(), codes)).toBe(false);
-  });
-
-  test("true after the amount, currency or payer changes, or with the top-up closed", () => {
-    expect(canOfferTotal(total, held({ amount: 12000 }), codes)).toBe(true);
-    expect(canOfferTotal(total, held({ currency: "USD" }), codes)).toBe(true);
-    expect(canOfferTotal(total, held({ payer: "to" }), codes)).toBe(true);
-    expect(canOfferTotal(total, held({ on: false }), codes)).toBe(true);
-  });
-
-  test("false above TOPUP_MAX or for a code the top-up does not offer", () => {
-    expect(canOfferTotal({ ...total, amount: TOPUP_MAX + 1 }, held({ on: false }), codes)).toBe(
-      false,
-    );
-    expect(canOfferTotal({ ...total, currency: "CHN" }, held({ on: false }), codes)).toBe(false);
-  });
-});
-
-describe("topupFromTotal", () => {
-  test("opens a closed top-up with the total, paid by the sender, and drops near", () => {
-    const closed: TopupState = {
-      on: false,
-      amount: null,
-      chosenCurrency: null,
-      payer: "to",
-      touched: false,
-      near: { verb: "sell", picks: [] },
-      edited: false,
-      asked: false,
-    };
-    expect(topupFromTotal(closed, total, "KRW")).toEqual({
-      on: true,
-      amount: 14000,
-      chosenCurrency: "KRW",
-      payer: "from",
-      touched: true,
-      near: null,
-      edited: false,
-      asked: false,
-    });
   });
 });

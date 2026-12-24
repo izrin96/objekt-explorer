@@ -1,11 +1,10 @@
 import { type AskingTotal, type AskPart, askPart, sumAsks } from "@repo/api/schemas/asking-total";
-import { type CollectionAsk, type SalePrices, TOPUP_MAX } from "@repo/api/schemas/offer";
+import type { CollectionAsk, SalePrices } from "@repo/api/schemas/offer";
 import { normalizeCurrency } from "@repo/lib/currency";
 
 import { stackPriceText } from "@/features/list/list-price";
 import { formatCurrency } from "@/features/settings/currency-format";
 
-import type { TopupState, TopupValue } from "./builder/draft";
 import type { OfferPick } from "./pick";
 import { countOf } from "./quantity";
 
@@ -78,27 +77,4 @@ export function askingTotal(
 export function totalTopupCode(currency: string, codes: readonly string[]): string | null {
   const code = normalizeCurrency(currency);
   return codes.includes(code) ? code : null;
-}
-
-export function canOfferTotal(total: AskingTotal, topup: TopupValue, codes: readonly string[]) {
-  const code = totalTopupCode(total.currency, codes);
-  if (code === null || total.amount > TOPUP_MAX) return false;
-  return !(
-    topup.on &&
-    topup.amount === total.amount &&
-    topup.currency === code &&
-    topup.payer === "from"
-  );
-}
-
-export function topupFromTotal(t: TopupState, total: AskingTotal, code: string): TopupState {
-  return {
-    ...t,
-    on: true,
-    amount: total.amount,
-    chosenCurrency: code,
-    payer: "from",
-    touched: true,
-    near: null,
-  };
 }

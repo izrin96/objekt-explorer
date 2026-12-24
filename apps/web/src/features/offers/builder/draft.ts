@@ -57,15 +57,6 @@ export function initialTopup(
   };
 }
 
-export function topupValue(t: TopupState, preferred: string): TopupValue {
-  return {
-    on: t.on,
-    amount: t.amount,
-    currency: t.chosenCurrency ?? preferred,
-    payer: t.payer ?? "from",
-  };
-}
-
 const keepsAsked = (t: TopupState, verb: NearVerb, buying: boolean) =>
   t.asked && verb === "buy" && buying;
 

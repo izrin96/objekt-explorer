@@ -49,6 +49,8 @@ function SidesSkeleton() {
 
 type BuilderProps = {
   request: OfferRequest;
+  buying: boolean;
+  onBuying: (buying: boolean) => void;
   onLeave: () => void;
   onDraft: (holds: (() => boolean) | null) => void;
   onSent: (conversationId: number, ready: Promise<unknown>) => void;
@@ -56,6 +58,8 @@ type BuilderProps = {
 
 function MatchesBuilder({
   request,
+  buying,
+  onBuying,
   matches,
   onLeave,
   onDraft,
@@ -83,7 +87,7 @@ function MatchesBuilder({
   return (
     <BuilderGrid>
       <BuilderTitle>
-        <BuilderHeader request={request} />
+        <BuilderHeader request={request} buying={buying} />
       </BuilderTitle>
       <div ref={setRegion} role="status" className={`${STATUS_AREA} empty:sr-only`}>
         {suggest.isPending ? (
@@ -142,6 +146,7 @@ function MatchesBuilder({
           }
           onLeave={onLeave}
           onDraft={onDraft}
+          onBuying={onBuying}
           onSent={onSent}
         />
       )}
@@ -155,6 +160,7 @@ export function OfferPage({ request, backHref }: { request: OfferRequest; backHr
   const openedInApp = useLocation({ select: (location) => location.state.offerBack === true });
   const draft = useRef<(() => boolean) | null>(null);
   const sent = useRef(false);
+  const [buying, setBuying] = useState(request.onSale === true);
   const mounted = useMountedRef();
   const setDraft = useCallback((holds: (() => boolean) | null) => {
     draft.current = holds;
@@ -212,6 +218,8 @@ export function OfferPage({ request, backHref }: { request: OfferRequest; backHr
         <MatchesBuilder
           request={request}
           matches={request.matches}
+          buying={buying}
+          onBuying={setBuying}
           onLeave={leave}
           onDraft={setDraft}
           onSent={onSent}
@@ -219,9 +227,15 @@ export function OfferPage({ request, backHref }: { request: OfferRequest; backHr
       ) : (
         <BuilderGrid>
           <BuilderTitle>
-            <BuilderHeader request={request} />
+            <BuilderHeader request={request} buying={buying} />
           </BuilderTitle>
-          <BuilderForm request={request} onLeave={leave} onDraft={setDraft} onSent={onSent} />
+          <BuilderForm
+            request={request}
+            onLeave={leave}
+            onDraft={setDraft}
+            onBuying={setBuying}
+            onSent={onSent}
+          />
         </BuilderGrid>
       )}
       <AlertDialog

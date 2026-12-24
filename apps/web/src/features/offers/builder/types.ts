@@ -44,4 +44,5 @@ export type OfferRequest = {
   startPost?: number;
   matches?: OfferMatches;
   addNear?: string;
+  onSale?: boolean;
 };

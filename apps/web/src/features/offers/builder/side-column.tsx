@@ -1,5 +1,4 @@
 import { InfoIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
-import type { AskingTotal } from "@repo/api/schemas/asking-total";
 import { OFFER_SIDE_LIMIT } from "@repo/api/schemas/offer";
 import { type ReactNode, useId, useRef } from "react";
 import { flushSync } from "react-dom";
@@ -13,12 +12,13 @@ import { ObjektTile, type TileNote } from "@/features/offers/objekt-tile";
 import type { Collections, OfferPick, OfferSide } from "@/features/offers/pick";
 import { byCollection, countOf, totalOf } from "@/features/offers/quantity";
 import { AnySerial } from "@/features/offers/wrong-copy";
-import { formatCurrency } from "@/features/settings/currency-format";
 import { formatCount } from "@/lib/number";
 import { joinList } from "@/lib/text";
 import { TONE_EDGE, TONE_FILL } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
+
+import { AskingTotalLine, type TotalLine } from "./asking-total-line";
 
 function notesOf(side: OfferSide, pick: OfferPick, flags: OfferPick["flags"], left: number | null) {
   const notes: TileNote[] = [];
@@ -46,51 +46,6 @@ function withPrice(notes: TileNote[], price: PriceCaption | null): TileNote[] {
 }
 
 type PriceCaption = { text: string; muted: boolean };
-
-export type TotalLine = {
-  total: AskingTotal;
-  converted: string | null;
-  canOffer: boolean;
-  onOffer: () => void;
-};
-
-function AskingTotalLine({ line }: { line: TotalLine }) {
-  const { total, converted, canOffer, onOffer } = line;
-  const amount = formatCurrency(total.amount, total.currency);
-  const partial = total.counted < total.count;
-  const explainId = useId();
-  return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-      <div className="flex min-w-0 flex-1 flex-col text-sm">
-        <p className="text-pretty">
-          {partial
-            ? m.offer_price_total_partial({
-                counted: formatCount(total.counted),
-                count: formatCount(total.count),
-                amount,
-              })
-            : m.offer_price_total({ amount })}
-          {converted !== null ? <span className="text-muted-foreground"> ≈{converted}</span> : null}
-        </p>
-        {partial ? (
-          <p className="text-muted-foreground text-xs text-pretty">
-            {m.offer_price_total_left_out()}
-          </p>
-        ) : null}
-      </div>
-      {canOffer ? (
-        <>
-          <Button variant="outline" size="sm" aria-describedby={explainId} onClick={onOffer}>
-            {m.offer_price_offer_total({ amount })}
-          </Button>
-          <span id={explainId} hidden>
-            {m.offer_price_offer_total_label({ amount })}
-          </span>
-        </>
-      ) : null}
-    </div>
-  );
-}
 
 export function SideColumn({
   side,

@@ -11,6 +11,7 @@ import {
   offerSearchSchema,
   partnerHandle,
   requestOf,
+  startsOnSale,
   withoutLists,
   type OfferStart,
 } from "./offer-link";
@@ -259,6 +260,41 @@ describe("lists a URL names", () => {
       name: "rin.trades",
     });
     expect(withoutLists(search).from).toBe("/trade");
+  });
+});
+
+describe("startsOnSale", () => {
+  const of = (start: Omit<OfferStart, "handle">, sale = ["spares001"]) =>
+    startsOnSale(roundTrip({ handle: "rin.trades", ...start }).search, sale);
+  const spares = { to: { list: "spares001" }, startList: "spares001" };
+  const ask = { collectionSlug: "artms-seoyeon-204z", objektId: "8812", serial: 537 };
+
+  test("a Market listing's link", () => {
+    expect(of({ ...spares, ask })).toBe(true);
+  });
+
+  test("an objekt of a sale post, and not of a have post", () => {
+    expect(of({ ...spares, postId: 1000123, ask })).toBe(true);
+    expect(of({ ...spares, postId: 1000123, ask }, [])).toBe(false);
+  });
+
+  test("a post with no match, by the list the offer starts on", () => {
+    expect(of(spares)).toBe(true);
+    expect(of({ to: { list: "spares001" } })).toBe(true);
+    expect(of({ to: { list: "spares001" }, startList: "doubles01" })).toBe(false);
+  });
+
+  test("never a post with matches", () => {
+    expect(of({ ...spares, matches: { post: "spares001", postId: 1000123 } })).toBe(false);
+    expect(startsOnSale({ to: "spares001", post: "spares001" }, ["spares001"])).toBe(false);
+  });
+
+  test("never a counter", () => {
+    expect(of({ ...spares, counter: 881 })).toBe(false);
+  });
+
+  test("never a chat with no list", () => {
+    expect(of({ to: { conversation: 42 } })).toBe(false);
   });
 });
 

@@ -6,6 +6,7 @@ import type { RatesStatus } from "@/features/settings/use-currency";
 
 import { totalTopupCode } from "../asking-total";
 import type { TopupState, TopupValue } from "./draft";
+import type { offerOnOf } from "./post-choice";
 
 export type Fill = { amount: number; code: string };
 
@@ -47,6 +48,16 @@ export function fillOf(
   const code = totalTopupCode(total.currency, codes);
   if (code === null || total.amount <= 0 || total.amount > TOPUP_MAX) return null;
   return { amount: total.amount, code };
+}
+
+export function payerStartOf(offer: {
+  gives: ReturnType<typeof offerOnOf>["gives"];
+  counter: boolean;
+  give: number;
+  get: number;
+}): TopupPayer {
+  if (typeof offer.gives === "object" && offer.gives.buy) return "to";
+  return offer.counter && offer.give > 0 && offer.get === 0 ? "to" : "from";
 }
 
 export function moneyView(t: TopupState, c: MoneyContext): MoneyView {

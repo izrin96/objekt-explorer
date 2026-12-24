@@ -125,6 +125,12 @@ export function listSlugsOf(search: OfferSearch) {
   return [...new Set([search.to, search.post, search.start].filter((slug) => slug !== undefined))];
 }
 
+export function startsOnSale(search: OfferSearch, saleLists: readonly string[]) {
+  const lead = search.start ?? search.to;
+  const matched = search.match !== undefined || search.post !== undefined;
+  return search.counter === undefined && !matched && lead !== undefined && saleLists.includes(lead);
+}
+
 export function withoutLists(search: OfferSearch): OfferSearch {
   const {
     to: _to,

@@ -28,7 +28,6 @@ import {
   toggleTopup,
   topupForNear,
   topupRestored,
-  topupValue,
   topupWithoutNear,
   touchTopup,
   type TopupState,
@@ -783,20 +782,6 @@ describe("top-up state", () => {
 
   test("initialTopup: a swap near sets no payer (unreachable today)", () => {
     expect(initialTopup(undefined, { verb: "swap", picks: fresh }).payer).toBeNull();
-  });
-
-  test("topupValue: an unchosen currency follows the preferred one", () => {
-    expect(topupValue(off, "KRW").currency).toBe("KRW");
-    expect(topupValue(off, "USD").currency).toBe("USD");
-  });
-
-  test("topupValue: a chosen currency wins, and the value is exactly four fields", () => {
-    const t = { ...off, on: true, amount: 3, chosenCurrency: "EUR", payer: "to" } as const;
-    expect(topupValue(t, "KRW")).toEqual({ on: true, amount: 3, currency: "EUR", payer: "to" });
-  });
-
-  test("topupValue: a payer nobody set reads as the sender", () => {
-    expect(topupValue(off, "USD").payer).toBe("from");
   });
 
   test("topupForNear: a closed top-up opens with the sale's payer", () => {

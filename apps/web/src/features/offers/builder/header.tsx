@@ -4,7 +4,7 @@ import { m } from "@/paraglide/messages";
 
 import type { OfferRequest } from "./types";
 
-export function BuilderHeader({ request }: { request: OfferRequest }) {
+export function BuilderHeader({ request, buying }: { request: OfferRequest; buying: boolean }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     titleRef.current?.focus({ preventScroll: true });
@@ -18,7 +18,9 @@ export function BuilderHeader({ request }: { request: OfferRequest }) {
       >
         {request.counter
           ? m.offer_builder_counter_title({ name: request.name })
-          : m.offer_builder_title({ name: request.name })}
+          : buying
+            ? m.offer_buy_title({ name: request.name })
+            : m.offer_builder_title({ name: request.name })}
       </h1>
       <p className="text-muted-foreground mt-0.5 text-sm text-pretty">
         {m.offer_builder_description()}

@@ -28,11 +28,13 @@ import {
   type MoneyContext,
   moneyView,
   namePrice,
+  payerStartOf,
   payHint,
   pickPayer,
   postChanged,
   takeTotal,
 } from "./money";
+import { offerOnOf } from "./post-choice";
 
 const codes = ["KRW", "USD"];
 const krw = (amount: number): Fill => ({ amount, code: "KRW" });
@@ -467,6 +469,38 @@ describe("currencyStart", () => {
     expect(currencyStart("CHN", codes, "ready", "USD")).toEqual(start("USD"));
     expect(currencyStart(null, codes, "ready", "KRW")).toEqual(start("KRW"));
     expect(currencyStart(null, ["USD"], "failed", "USD")).toEqual(start("USD"));
+  });
+});
+
+describe("payerStartOf", () => {
+  const base = { counter: false, startWant: undefined, newAsk: false };
+  const post = { postId: null, slug: "doubles", want: "wants" };
+  const givesOn = (over: Partial<Parameters<typeof offerOnOf>[0]>) =>
+    offerOnOf({ postKey: null, posts: [], ...base, ...over }).gives;
+  const sides = { counter: false, give: 1, get: 0 };
+
+  test("they pay on a Buy post", () => {
+    const gives = givesOn({ postKey: "wants", posts: [{ slug: "wants", buy: true }] });
+    expect(payerStartOf({ ...sides, gives })).toBe("to");
+  });
+
+  test("they pay when the partner has only Buy posts", () => {
+    expect(payerStartOf({ ...sides, gives: givesOn({ startWant: "wants" }) })).toBe("to");
+  });
+
+  test("the sender pays on a have post, with or without a want list", () => {
+    const gives = givesOn({ postKey: "doubles", posts: [post] });
+    expect(payerStartOf({ ...sides, gives })).toBe("from");
+    const plain = givesOn({ postKey: "doubles", posts: [{ ...post, want: null }] });
+    expect(payerStartOf({ ...sides, gives: plain })).toBe("from");
+  });
+
+  test("they pay in a counter that only gives, the sender in any other", () => {
+    const counter = { gives: givesOn({ counter: true }), counter: true };
+    expect(payerStartOf({ ...counter, give: 2, get: 0 })).toBe("to");
+    expect(payerStartOf({ ...counter, give: 2, get: 1 })).toBe("from");
+    expect(payerStartOf({ ...counter, give: 0, get: 1 })).toBe("from");
+    expect(payerStartOf({ ...counter, give: 0, get: 0 })).toBe("from");
   });
 });
 

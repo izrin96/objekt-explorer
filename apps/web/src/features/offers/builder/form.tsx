@@ -9,20 +9,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { SingleSelect } from "@/features/filters/single-select";
 import { SendingAs } from "@/features/link/shown-as";
 import { listOption } from "@/features/list/list-option";
-import {
-  askCaption,
-  askingTotal,
-  canOfferTotal,
-  shownAsk,
-  topupFromTotal,
-  totalTopupCode,
-} from "@/features/offers/asking-total";
+import { askCaption, askingTotal, shownAsk } from "@/features/offers/asking-total";
 import { EstimatedSerialNote } from "@/features/offers/estimated-serial-note";
 import { itemName } from "@/features/offers/format";
 import { type GetSource, sourceOf } from "@/features/offers/get-source";
 import { OfferPicker } from "@/features/offers/offer-picker";
 import { type Collections, type OfferPick, type OfferSide, pickKey } from "@/features/offers/pick";
-import { putBack, takeOut, takeOutAdded, takeOutAll } from "@/features/offers/quantity";
+import { putBack, takeOut, takeOutAdded, takeOutAll, totalOf } from "@/features/offers/quantity";
 import {
   giveWantedOptions,
   myAskCopiesOptions,
@@ -55,7 +48,6 @@ import {
   toggleTopup,
   topupForNear,
   topupRestored,
-  topupValue,
   topupWithoutNear,
   touchTopup,
   type TopupState,
@@ -63,6 +55,22 @@ import {
 import { BuilderBody } from "./layout";
 import { addedKeys, matchesLine } from "./matches";
 import { MatchesLine, NearLine } from "./matches-line";
+import {
+  askPrice,
+  canTakeTotal,
+  currencyStart,
+  editAmount,
+  editCurrency,
+  fillOf,
+  moneyView,
+  namePrice,
+  payerStartOf,
+  payHint,
+  pickPayer,
+  postChanged,
+  takeTotal,
+} from "./money";
+import { Pay } from "./pay";
 import {
   askedGives,
   askedOf,
@@ -88,6 +96,7 @@ import { useSendOffer } from "./use-send-offer";
 export function BuilderForm({
   request,
   onDraft,
+  onBuying,
   onSent,
   onLeave,
   region,
@@ -95,19 +104,19 @@ export function BuilderForm({
 }: {
   request: OfferRequest;
   onDraft: (holds: (() => boolean) | null) => void;
+  onBuying: (buying: boolean) => void;
   onSent: (conversationId: number, ready: Promise<unknown>) => void;
   onLeave: () => void;
   region?: HTMLElement | null;
   added?: AddedMatches;
 }) {
   const { to, name, prefill } = request;
-  const { currency: preferred, codes, formatConverted } = useCurrency();
+  const { currency: preferred, codes, rates, formatConverted } = useCurrency();
 
   const [give, setGive] = useState<OfferPick[]>(prefill?.give ?? []);
   const [get, setGet] = useState<OfferPick[]>(prefill?.get ?? []);
   const [seen, setSeen] = useState<Collections>(prefill?.collections ?? {});
   const [topup, setTopup] = useState(() => initialTopup(prefill?.topup, added?.nearTopup));
-  const topupNow = topupValue(topup, preferred);
   const [note, setNote] = useState(prefill?.note ?? "");
   const [receiveAt, setReceiveAt] = useState<string | null>(null);
   const [picking, setPicking] = useState<OfferSide | null>(null);
@@ -271,12 +280,42 @@ export function BuilderForm({
     return ask && salePrices ? askCaption(ask, salePrices.currency) : null;
   };
   const total = askingTotal(getShown, salePrices, sendableGet);
-  const totalCode = total ? totalTopupCode(total.currency, codes) : null;
-  const offerTotal = () => {
-    if (!total || totalCode === null) return;
-    flushSync(() => setTopup((t) => topupFromTotal(t, total, totalCode)));
-    amountRef.current?.focus();
-  };
+  const sendable = totalOf(getShown.filter(sendableGet));
+  const fill = fillOf(total, sendable, codes);
+  const saleCurrency = salePrices?.currency ?? null;
+  const start = currencyStart(saleCurrency, codes, rates, preferred);
+  const onSale = theirs.isPending ? request.onSale === true : chosen?.type === "sale";
+  const buysWith = (gives: readonly OfferPick[]) =>
+    onSale && gives.length === 0 && request.counter === undefined;
+  const buying = buysWith(give);
+  const topupNow = moneyView(topup, {
+    buying,
+    fill,
+    start,
+    payerStart: payerStartOf({
+      gives: offerOn.gives,
+      counter: request.counter !== undefined,
+      give: give.length,
+      get: get.length,
+    }),
+  });
+  const moneyLoading = theirs.isPending || topupNow.loading;
+  const totalLine = total
+    ? {
+        total,
+        converted: formatConverted(total.amount, total.currency),
+        canTake: canTakeTotal(fill, topupNow),
+        onTake: () => {
+          if (!fill) return;
+          flushSync(() => setTopup(takeTotal(topup, topupNow, fill)));
+          amountRef.current?.focus();
+        },
+      }
+    : null;
+
+  useEffect(() => {
+    onBuying(buying);
+  }, [onBuying, buying]);
 
   const gate = sendGate({
     give: giveShown,
@@ -287,6 +326,8 @@ export function BuilderForm({
       getShown.some((pick) => reasonOf("get", pick) !== null),
     topup: topupNow,
     note,
+    buying,
+    loading: moneyLoading,
   });
   const { noteLength, noteTooLong, topupError } = gate;
 
@@ -306,7 +347,7 @@ export function BuilderForm({
         [group.side]: [...keys[group.side], ...fresh.map((pick) => pick.key)],
       }));
       setNearLeft((groups) => groups.filter((g) => g !== group));
-      setTopup(topupForNear(topup, group.verb, fresh, false));
+      setTopup(topupForNear(topup, group.verb, fresh, buying));
     });
     (removeRef.current ?? undoRef.current)?.focus();
   };
@@ -331,10 +372,11 @@ export function BuilderForm({
   };
   const undoRemove = () => {
     if (!removed) return;
+    const given = putBack(give, removed.give);
     flushSync(() => {
-      setGive((current) => putBack(current, removed.give));
+      setGive(given);
       setGet((current) => putBack(current, removed.get));
-      setTopup(topupRestored(topup, removed.topupNear, false));
+      setTopup(topupRestored(topup, removed.topupNear, buysWith(given)));
       setRemoved(null);
     });
     removeRef.current?.focus();
@@ -354,8 +396,9 @@ export function BuilderForm({
     collections,
   });
 
+  const heldTopup = topupNow.following ? { ...topupNow, on: false } : topupNow;
   const holdsDraft =
-    !create.isPending && holdsDraftOf({ give, get, topup: topupNow, note }, prefill);
+    !create.isPending && holdsDraftOf({ give, get, topup: heldTopup, note }, prefill);
 
   useEffect(() => {
     onDraft(() => holdsDraft);
@@ -396,6 +439,15 @@ export function BuilderForm({
     return m.offer_rule_one_post();
   };
   const shown = { give: giveShown, get: getShown };
+  const moneyFields = {
+    amountRef,
+    amount: topupNow.amount,
+    onAmount: (next: number | null) => setTopup((t) => editAmount(t, topupNow, next)),
+    onAmountBlur: () => setTopup(touchTopup),
+    currency: topupNow.currency,
+    onCurrency: (code: string) => setTopup((t) => editCurrency(t, topupNow, code)),
+    error: topup.touched ? topupError : null,
+  };
 
   const upFront = offerRefusalOf(theirs.error);
   if (upFront) {
@@ -451,7 +503,11 @@ export function BuilderForm({
                   value={postKey}
                   defaultValue={openPost}
                   showValue
-                  onChange={setChosenPost}
+                  onChange={(post) => {
+                    setChosenPost(post);
+                    // The select also fires when the post already chosen is picked again.
+                    if (post !== postKey) setTopup(postChanged);
+                  }}
                 />
               </div>
             ) : headerName ? (
@@ -502,16 +558,7 @@ export function BuilderForm({
                     onRemove={(pick) => setPicks(takeOut(picks, pick))}
                     onRemoveMany={(rows) => setPicks(takeOutAll(picks, rows))}
                     priceOf={side === "get" && salePrices ? priceOf : undefined}
-                    total={
-                      side === "get" && total
-                        ? {
-                            total,
-                            converted: formatConverted(total.amount, total.currency),
-                            canOffer: canOfferTotal(total, topupNow, codes),
-                            onOffer: offerTotal,
-                          }
-                        : null
-                    }
+                    total={side === "get" && !buying ? totalLine : null}
                   />
                 );
               })}
@@ -525,21 +572,31 @@ export function BuilderForm({
         }
         details={
           <div className="flex min-w-0 flex-col gap-5">
-            <Topup
-              amountRef={amountRef}
-              on={topup.on}
-              onToggle={(on) => setTopup((t) => toggleTopup(t, on))}
-              amount={topup.amount}
-              onAmount={(next) => setTopup((t) => ({ ...t, amount: next, touched: true }))}
-              onAmountBlur={() => setTopup(touchTopup)}
-              currency={topupNow.currency}
-              onCurrency={(c) => setTopup((t) => ({ ...t, chosenCurrency: c }))}
-              payer={topupNow.payer}
-              onPayer={(p) => setTopup((t) => ({ ...t, payer: p }))}
-              error={topup.touched ? topupError : null}
-              reason={topupReason}
-              name={name}
-            />
+            {buying ? (
+              <Pay
+                {...moneyFields}
+                name={name}
+                reason={topupReason}
+                loading={moneyLoading}
+                asked={topupNow.asked}
+                onAsk={() => setTopup(askPrice)}
+                onName={() => setTopup(namePrice)}
+                sendable={sendable}
+                saleCurrency={saleCurrency}
+                hint={payHint(total, sendable, fill, saleCurrency, start)}
+                total={totalLine}
+              />
+            ) : (
+              <Topup
+                {...moneyFields}
+                on={topupNow.on}
+                onToggle={(on) => setTopup((t) => toggleTopup(t, on))}
+                payer={topupNow.payer}
+                onPayer={(p) => setTopup((t) => pickPayer(t, p))}
+                reason={topupReason}
+                name={name}
+              />
+            )}
 
             <div className="flex min-w-0 flex-col gap-1.5">
               <Label htmlFor={noteId}>{m.offer_note_label()}</Label>
