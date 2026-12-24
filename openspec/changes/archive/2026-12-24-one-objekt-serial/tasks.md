@@ -21,8 +21,12 @@
 
 ## 4. Production (each step needs the owner's approval)
 
-- [ ] 4.1 The owner deploys the worker and the web, then decides whether to renumber HaYeon now or wait for a Cosmo read or a holder's number between 29519351 and 29521735. Verify: the decision and its reason are written here.
-- [ ] 4.2 With the owner's approval, save the collection's serials to a file, check the dry run's result with a script that does not use the worker's code, then run `APPLY=1 … serial-anchor.ts only 29519351 38 "reported by promise00"`. Verify: 29519351 reads 38, 29520541 reads 1222, all 4 Cosmo reads still match, only the 453 planned serials moved, and a second dry run plans no change.
+- [x] 4.1 The owner deploys the worker and the web, then decides whether to renumber HaYeon now or wait for a Cosmo read or a holder's number between 29519351 and 29521735. Verify: the decision and its reason are written here.
+
+  Web and worker deployed on 2026-12-24 (`2d2c94f4`). The owner chose to renumber the same day: no holder can be asked, and the numbers shown until then were a weaker guess.
+- [x] 4.2 With the owner's approval, save the collection's serials to a file, check the dry run's result with a script that does not use the worker's code, then run `APPLY=1 … serial-anchor.ts only 29519351 38 "reported by promise00"`. Verify: 29519351 reads 38, 29520541 reads 1222, all 4 Cosmo reads still match, only the 453 planned serials moved, and a second dry run plans no change.
+
+  Done 2026-12-24 18:34 MYT with the owner's approval. An independent count matched the plan before the write; 453 serials moved (451 by -6, one by -2, one by -1), 29519351 reads 38, 29520541 reads 1222, the 4 reads match, there are no repeats, and a second dry run plans no change.
 
 ## Workflow
 
