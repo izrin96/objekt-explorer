@@ -237,6 +237,9 @@ const feedSideSchema = z.object({
     .int()
     .optional()
     .meta({ description: "Sets after those in `sets`; absent on a side with no set" }),
+  setCopies: z.number().int().optional().meta({
+    description: "How many of `copyCount` are in a set, shown or not; absent on a side with no set",
+  }),
   copyCount: z.number().int(),
   others: z.number().int(),
   collectionCount: z.number().int(),

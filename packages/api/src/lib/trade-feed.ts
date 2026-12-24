@@ -206,8 +206,8 @@ function rankedStacks(
 /**
  * A feed side's sets, then its loose collections: a set's entries never show as items, and each
  * set takes `SET_PLACES` of `limit`. `more` counts the loose collections past what is left,
- * `moreSets` the sets past `FEED_SETS`, and `copyCount` every entry. A side with no set has
- * neither `sets` nor `moreSets`.
+ * `moreSets` the sets past `FEED_SETS`, `setCopies` the entries in any set, and `copyCount` every
+ * entry. A side with no set has none of the three set fields.
  */
 export function previewSide(
   entries: FeedEntry[],
@@ -220,18 +220,15 @@ export function previewSide(
   const sets = all.slice(0, FEED_SETS);
   for (const set of sets) set.slugs = set.slugs.slice(0, SET_TILE_SLUGS);
   const places = Math.max(0, limit - sets.length * SET_PLACES);
-  const { stacks, toItem } = rankedStacks(
-    entries.filter((entry) => entry.set === undefined),
-    ringed,
-    near,
-    ratios,
-  );
+  const loose = entries.filter((entry) => entry.set === undefined);
+  const { stacks, toItem } = rankedStacks(loose, ringed, near, ratios);
   const side: {
     items: PreviewItem[];
     more: number;
     copyCount: number;
     sets?: SetTile[];
     moreSets?: number;
+    setCopies?: number;
   } = {
     items: stacks.slice(0, places).map(toItem),
     more: Math.max(0, stacks.length - places),
@@ -240,6 +237,7 @@ export function previewSide(
   if (sets.length > 0) {
     side.sets = sets;
     side.moreSets = all.length - sets.length;
+    side.setCopies = entries.length - loose.length;
   }
   return side;
 }
@@ -288,7 +286,7 @@ export function assemblePost<L extends TradeList>(
     const related = keptWhole(entries, isRelated);
     const ratios = showsRatio(role, list);
     const rules = ruleTiles(related, index, { ratios, beforeFilters: entries });
-    const { items, more, sets, moreSets } = previewSide(
+    const { items, more, sets, moreSets, setCopies } = previewSide(
       related.filter((entry) => entry.ruleId === undefined),
       index,
       Math.max(0, limit - rules.length),
@@ -309,7 +307,7 @@ export function assemblePost<L extends TradeList>(
       others: entries.length - related.length,
       collectionCount,
       rules,
-      ...(sets && { sets, moreSets }),
+      ...(sets && { sets, moreSets, setCopies }),
       near: near ? { verb: near.verb, count: near.slugs.length, listIds: near.listIds } : undefined,
     };
   });

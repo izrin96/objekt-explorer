@@ -14,7 +14,7 @@ Each entry that `/api/v1` returns for a list SHALL carry an optional `set` when 
 - **THEN** the entries returned carry the same `size` and `missing` as without the filter
 
 ### Requirement: Sets on Trade sides
-A side of a Trade feed post, and the first page of `GET /trade/lists/{listId}/items`, SHALL carry an optional `sets`: each with its `id`, `size`, `price` or `asks` when it has one, the slugs of its objekts, and whether it is ringed. The feed SHALL carry only the first few, with `moreSets`. Objekts in a set SHALL not appear in `items`, and SHALL still count in `copyCount`. A set missing an objekt SHALL not appear. The fields SHALL be absent on a side with no set.
+A side of a Trade feed post, and the first page of `GET /trade/lists/{listId}/items`, SHALL carry an optional `sets`: each with its `id`, `size`, `price` or `asks` when it has one, its objekts' slugs, and whether it is ringed. The feed SHALL carry only the first few, with `moreSets` and, as `setCopies`, the objekts in all of them. Objekts in a set SHALL not appear in `items`, and SHALL still count in `copyCount`. A broken set SHALL not appear, nor these fields on a side with no set.
 
 #### Scenario: A side with a set
 - **WHEN** a have list holds a set of 4 and 3 loose collections, one copy each

@@ -1241,6 +1241,7 @@ describe("sets", () => {
     expect(side?.sets).toHaveLength(FEED_SETS);
     expect(side?.sets?.[0]?.slugs).toHaveLength(SET_TILE_SLUGS);
     expect(side?.moreSets).toBe(2);
+    expect(side?.setCopies).toBe(side?.copyCount);
   });
 
   test("the sheet carries every set with every slug, on its first page only", () => {
@@ -1297,6 +1298,7 @@ describe("sets", () => {
     const side = sideOf([entry(1, "a")]);
     expect("sets" in side!).toBe(false);
     expect("moreSets" in side!).toBe(false);
+    expect("setCopies" in side!).toBe(false);
     expect("sets" in fullSide("have", have, [entry(1, "a")], null)).toBe(false);
   });
 

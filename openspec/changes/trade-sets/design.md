@@ -476,3 +476,25 @@ None. The owner settled the last one on 2026-12-24: a sale list's set carries no
 - Every function the plan names exists under that name. `fetchUntradeable` sat at line 108 of `feed/entries.ts`, not 115.
 - `slim-list-entries` has not shipped: it is an uncommitted plan. Its row builder does not exist, so task 3.3 changes the one entries read there is.
 - `services/list/sets.ts` also exports `fetchSetRows`, the plain read of `list_bundle` rows by set id or list id. The post's entries, the offer check and copies need the rows without their members.
+
+**Local migration (task 2.2), on a throwaway clone of the local production copy, 1,569,099 entries, 132 MB of heap, two runs:**
+
+| Statement | Time |
+| --- | --- |
+| Create `list_bundle` | 5 to 6 ms |
+| Its key to `lists` | 1 to 2 ms |
+| Add `bundle_id` | under 1 ms |
+| Partial index | 64 to 85 ms |
+| Composite key | 71 ms |
+
+About 0.16 s in all, far under the 3 s limit, so it stays one migration. The whole `drizzle-kit migrate`, with three older migrations the clone lacked, took 0.7 s. The table was in memory; production's first scan reads from disk and takes longer.
+
+In psql on the clone, each in a transaction rolled back: an entry can't take a set of another list (`list_entries_bundle_fk`); deleting a list with a set works, and so does deleting the account that owns it; deleting a set while entries point at it fails; a price with a number, a size of 1 and a price below 0 are refused.
+
+**Changes from the plan, server side:**
+
+- A feed side also carries `setCopies`, the objekts in any of its sets. The strip's "+N" counts loose copies, and the sets past the first four are only a number, so the web could not take their objekts off `copyCount`.
+- `touchList` is called by the four routes, not by the writers, so `services/list/sets.ts` stays clear of Redis for the worker.
+- A set id that is gone or on another list refuses `list_set_changed`. A set's price is at most 9,999,999,999.99, what the column holds.
+- A copy names `sets` and `loosened` only where it takes the source's own copies. A copy to another profile, or to a list with no profile, adds collections or other copies, so nothing in it comes out of a set.
+- The chat card has no set tile, so its strip keeps showing the objekts of whole sets, and only the count names the sets.

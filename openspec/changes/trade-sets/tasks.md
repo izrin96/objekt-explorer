@@ -21,7 +21,7 @@
 ## 2. Database
 
 - [x] 2.1 In `packages/db/src/schema.ts`, add `listBundle` before `listEntries`, and `bundleId`, the composite key and the partial index to `listEntries` (design.md, Decision 1). Add the relations in `packages/db/src/relation.ts` only if a relational query needs them. Run `bun run --filter=@repo/db db:generate --name trade_sets`. In the new `migration.sql`, put `SELECT set_config('lock_timeout', '2s', true);--> statement-breakpoint` first, and move one statement: the key from `list_bundle` to `lists` goes right after `CREATE TABLE list_bundle`, before anything touches `list_entries`. drizzle-kit already writes the index before the composite key; check that. Verify: the file touches only `list_bundle`, `lists` (as a key target) and `list_entries`, and a second `db:generate` reports no change. Checks pass for `@repo/db`.
-- [ ] 2.2 **Needs the owner's go-ahead: local database write.** Check that `.env.local` sets a local `DATABASE_URL`, then clone the local production copy and migrate the clone. Verify, in psql on the clone, and write each result under "Local migration" in design.md:
+- [x] 2.2 **Needs the owner's go-ahead: local database write.** Check that `.env.local` sets a local `DATABASE_URL`, then clone the local production copy and migrate the clone. Verify, in psql on the clone, and write each result under "Local migration" in design.md:
   - the time of each statement. The composite key scans the table a second time, which is expected. Over 3 s in total: stop and split the migration as design.md says;
   - an entry can't take a set of another list;
   - deleting a list with sets works, and so does deleting an account that has such a list;
