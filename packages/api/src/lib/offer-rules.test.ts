@@ -25,6 +25,7 @@ import {
   firstItemRefusal,
   giveNarrowing,
   wantCountsOf,
+  wantGroups,
   inAnyCopyScope,
   itemFlags,
   type ListEntryRef,
@@ -677,6 +678,36 @@ describe("earlySend", () => {
     expect(earlySend(item, "0xgiver", [send()])).toBe(null);
     expect(earlySend(item, undefined, [send()])).toBe(null);
     expect(earlySend(item, "0xstranger", [send()])).toBe(null);
+  });
+});
+
+describe("wantGroups", () => {
+  test("splits the kept collections, in their order", () => {
+    expect(wantGroups(["a", "b", "c"], new Set(["c", "a"]))).toEqual({
+      byHand: ["a", "c"],
+      byRule: ["b"],
+    });
+  });
+
+  test("by hand only, or through rules only, is not grouped", () => {
+    expect(wantGroups(["a", "b"], new Set(["a", "b"]))).toBeNull();
+    expect(wantGroups(["a", "b"], new Set())).toBeNull();
+    expect(wantGroups([], new Set(["a"]))).toBeNull();
+  });
+
+  test("a collection held by hand and through a rule counts as by hand", () => {
+    expect(wantGroups(["both", "rule"], new Set(["both"]))).toEqual({
+      byHand: ["both"],
+      byRule: ["rule"],
+    });
+  });
+
+  test("a by-hand collection that is not kept does not count", () => {
+    expect(wantGroups(["a"], new Set(["elsewhere"]))).toBeNull();
+    expect(wantGroups(["a", "b"], new Set(["a", "elsewhere"]))).toEqual({
+      byHand: ["a"],
+      byRule: ["b"],
+    });
   });
 });
 

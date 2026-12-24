@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
-import { isTimestamp, receivedAtCursorSchema, timestampCursorSchema } from "./cursor";
+import {
+  candidateCursorSchema,
+  isTimestamp,
+  receivedAtCursorSchema,
+  timestampCursorSchema,
+} from "./cursor";
 
 describe("isTimestamp", () => {
   test("accepts what the database writes and ISO 8601", () => {
@@ -42,5 +47,28 @@ describe("cursor schemas", () => {
     ).toBe(false);
     expect(timestampCursorSchema.safeParse({ timestamp: at, id: "y" }).success).toBe(false);
     expect(receivedAtCursorSchema.safeParse({ receivedAt: "x", id: "1" }).success).toBe(false);
+  });
+});
+
+describe("candidateCursorSchema", () => {
+  const receivedAt = "2026-10-17 00:00:00.123456+00";
+  const cursors = [
+    { receivedAt, id: "atom01-seoyeon-101z" },
+    { sort: "collectionNo", no: "101Z", rank: 3, receivedAt, slug: "atom01-seoyeon-101z" },
+  ];
+
+  test("keeps either kind's group, and reads either without one", () => {
+    for (const cursor of cursors) {
+      for (const sent of [cursor, { ...cursor, byRule: true }, { ...cursor, byRule: false }]) {
+        expect(candidateCursorSchema.parse(sent)).toStrictEqual(sent as never);
+      }
+    }
+  });
+
+  test("the public objekt cursor drops the group", () => {
+    expect(receivedAtCursorSchema.parse({ receivedAt, id: "1", byRule: true })).toStrictEqual({
+      receivedAt,
+      id: "1",
+    });
   });
 });

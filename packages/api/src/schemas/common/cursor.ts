@@ -38,7 +38,13 @@ const collectionNoCursorSchema = z.object({
   slug: z.string().min(1).max(200),
 });
 
-export const candidateCursorSchema = z.union([receivedAtCursorSchema, collectionNoCursorSchema]);
+// picker cursors only: `receivedAtCursorSchema` is also the public objekt cursor
+const grouped = { byRule: z.boolean().optional() };
+
+export const candidateCursorSchema = z.union([
+  receivedAtCursorSchema.extend(grouped),
+  collectionNoCursorSchema.extend(grouped),
+]);
 export type CandidateCursor = z.infer<typeof candidateCursorSchema>;
 
 export const pageCursorDescription = (fields: string[]) =>

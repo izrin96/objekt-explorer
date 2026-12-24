@@ -453,6 +453,14 @@ export function giveNarrowing(
   return named.filter((slug) => kept.has(slug));
 }
 
+export function wantGroups(kept: readonly string[], byHand: ReadonlySet<string>) {
+  const groups = {
+    byHand: kept.filter((slug) => byHand.has(slug)),
+    byRule: kept.filter((slug) => !byHand.has(slug)),
+  };
+  return groups.byHand.length > 0 && groups.byRule.length > 0 ? groups : null;
+}
+
 export function wantCountsOf(
   partnerId: string,
   wantList: {
