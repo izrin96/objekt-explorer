@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { anyCopyItem } from "./offer-any-item";
+import { anyCopyItem, shownOnLists } from "./offer-any-item";
 import type { ListEntryRef } from "./offer-rules";
 
 const entry = (listSlug: string, objektId: string | null, hideSerial: boolean): ListEntryRef => ({
@@ -112,4 +112,20 @@ describe("anyCopyItem", () => {
     expect(anyCopyItem({ ...base, promised: 1 })).toEqual({ copies: 2, hidden: 2, listSlug: "a" });
     expect(anyCopyItem({ ...base, promised: 3 })).toBeNull();
   });
+});
+
+test("a copy they offered from a hidden-serial list leaves the any copy's count whole", () => {
+  const items = [
+    { collectionSlug: "soomin-204z", objektId: "1", listSlug: null },
+    { collectionSlug: "aaa-101z", objektId: "9", listSlug: "spares" },
+  ];
+  const onLists = shownOnLists(items);
+  expect([...onLists.keys()]).toEqual(["aaa-101z"]);
+  const item = anyCopyItem({
+    entries: [entry("quiet", null, true)],
+    spareIds: ["1", "2"],
+    shown: (onLists.get("soomin-204z") ?? []).map((copy) => shown(copy.objektId!)),
+    promised: 0,
+  });
+  expect(item).toEqual({ copies: 2, hidden: 2, listSlug: "quiet" });
 });

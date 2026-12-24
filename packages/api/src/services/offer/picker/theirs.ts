@@ -5,7 +5,7 @@ import { listEntries, lists, tradePost } from "@repo/db/schema";
 import { type AnyColumn, and, eq, inArray, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
-import { anyCopyItem, anyEntryOf } from "../../../lib/offer-any-item";
+import { anyCopyItem, anyEntryOf, shownOnLists } from "../../../lib/offer-any-item";
 import { orderByCollection, pageByCollection } from "../../../lib/offer-paging";
 import { perListOf } from "../../../lib/offer-per-list";
 import { anyCopyScope, entryObjektId, inAnyCopyScope, itemFlags } from "../../../lib/offer-rules";
@@ -59,10 +59,7 @@ async function myWantsIf(me: string, matchOnly: boolean | undefined) {
   return matchOnly ? new Set(await wantSlugsOf(me)) : null;
 }
 
-/**
- * The allowed list entries resolved against the partner's current wallet; `forBuilder` adds each
- * sale list's asks and each list's own view of shared collections, from rows already read.
- */
+/** The allowed list entries resolved against the partner's current wallet. */
 export async function resolveTheirItems(
   me: string,
   addressed: Addressed,
@@ -144,10 +141,7 @@ export async function resolveTheirItems(
     items.push(toCandidate(objekt, flags(objekt), anchored, null));
   }
 
-  const shownBySlug = Map.groupBy(
-    items.filter((item) => item.objektId !== null),
-    (item) => item.collectionSlug,
-  );
+  const shownBySlug = shownOnLists(items);
   const placed: { at: number; item: CandidateItem }[] = [];
   for (const { slug, at } of anyAt) {
     const slugEntries = entriesBySlug.get(slug)!;
