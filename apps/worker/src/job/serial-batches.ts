@@ -108,8 +108,8 @@ async function applyGrids(
   collectionId: string,
   batches: Batch[],
   dropSpanOf: DropSpanOf = dropSpanMemo(),
-): Promise<{ batches: Batch[]; fitted: boolean }> {
-  const unfitted = { batches, fitted: false };
+): Promise<{ batches: Batch[]; onGrid: boolean; fitted: boolean }> {
+  const unfitted = { batches, onGrid: false, fitted: false };
   const [c] = await indexer
     .select({
       season: collections.season,
@@ -134,6 +134,7 @@ async function applyGrids(
         { start: drop.region.start, end: dropGrid.end },
         drop.members[i]!.tokens,
       ),
+      onGrid: true,
       fitted: drop.pinned && drop.complete,
     };
   }
@@ -153,6 +154,7 @@ async function applyGrids(
       { start: run.region.start, end: run.grid.end },
       run.members[j]!.tokens,
     ),
+    onGrid: true,
     fitted: true,
   };
 }
@@ -171,16 +173,12 @@ async function closeStoredGaps(
   if (planRediscovery(stored, presentTokenIds)) return null;
   const closed = await closeGaps(stored, rows, presentTokenIds, anchors, []);
   if (closed === stored) return null;
-  // a grid starts at its first member's first range, so a cut there would lose the whole fit
-  const underGrid = (await applyGrids(collection.id, stored)).batches !== stored;
-  if (underGrid) return null;
+  if ((await applyGrids(collection.id, stored)).onGrid) return null;
   const next = await applyGrids(collection.id, closed);
   return { ...next, change: describeClosedGap(stored, next.batches) };
 }
 
-// Merges the anchors on the stored ranges, or on the corrected ones when that closes a gap: which
-// anchors are used and which reads are refused depends on the ranges.
-export async function mergeClosingGaps(
+export async function closeGapsThenMerge(
   collection: { id: string; season: string },
   stored: Batch[],
   rows: SerialRow[],

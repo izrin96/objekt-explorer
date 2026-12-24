@@ -45,7 +45,7 @@ import {
   applyGridWrites,
   fitRanges,
   type IndexerTransaction,
-  mergeClosingGaps,
+  closeGapsThenMerge,
   planGridWrites,
   rewriteSerials,
   storeRanges,
@@ -457,7 +457,7 @@ export async function processCollectionOffline(
 
   const plan = rediscovery
     ? { batches, merge: withConfirmed(manual, confirmed, allObjekts, batches), closed: null }
-    : await mergeClosingGaps(
+    : await closeGapsThenMerge(
         { id: collectionId, season: collection.season },
         stored,
         allObjekts,

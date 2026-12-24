@@ -6,7 +6,7 @@ import { objektWriteModes } from "@repo/lib/cosmo-objekt-writes";
 import { findPgError } from "@repo/lib/pg-error";
 import { and, eq, gte, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
 
-import { mergeClosingGaps, rewriteSerials, storeRanges } from "@/job/serial-batches";
+import { closeGapsThenMerge, rewriteSerials, storeRanges } from "@/job/serial-batches";
 import type { ConfirmedSerial } from "@/lib/cosmo-anchors";
 import { serialEligible } from "@/lib/cosmo-objekts";
 import { errorCode } from "@/lib/error-code";
@@ -255,7 +255,7 @@ async function confirmSlug(slug: string, rows: DueRow[], tally: MergeTally): Pro
     );
 
   const confirmed = (await loadConfirmedSerials([slug])).get(slug);
-  const { batches, merge, closed } = await mergeClosingGaps(
+  const { batches, merge, closed } = await closeGapsThenMerge(
     collection,
     stored,
     objektRows,

@@ -29,7 +29,7 @@ The verifier does not help either. It looks for foreign tokens inside a range an
 3. Run `applyGrids` on the stored ranges, and return null when a grid sets them. A grid starts at its first member's first range, so cutting that range would lose the fit for the whole drop.
 4. Run `applyGrids` on the corrected ranges, since every range write does, in case one fits now.
 
-`mergeClosingGaps` wraps it for the three writers: merge the anchors, close, merge again if the ranges changed.
+`closeGapsThenMerge` wraps it for the three writers: merge the anchors, close, merge again if the ranges changed.
 
 Calling `fitRanges` every time was the alternative. It also claims reserved gaps, snaps lengths and refits grids, so a new mint could move ranges for reasons that have nothing to do with a known serial. It is also slow: the grid step took 10 to 30 seconds for one collection over a remote connection on 2026-12-24. In the new step it runs only after a gap closes. In that day's check of 1,573 collections, both ways gave the same ranges for the two that close.
 

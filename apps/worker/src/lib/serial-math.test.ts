@@ -915,7 +915,6 @@ describe("closeAnchorGaps", () => {
   });
 });
 
-// Real ranges, tokens and reads, taken from production on 2026-12-24.
 describe("closeAnchorGaps on collections that had a wrong first range", () => {
   const fix = (
     batches: { start: number; end: number }[],
