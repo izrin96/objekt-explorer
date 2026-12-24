@@ -60,7 +60,9 @@ function collectionOn(
     promised,
   });
   return {
-    shown: [...shown].map(([objektId, { ratio }]) => ({ objektId, ...withRatio(ratio) })),
+    shown: [...shown].map(([objektId, { ratio }]) =>
+      ratio === null ? { objektId } : { objektId, ratio },
+    ),
     any: any && {
       copies: any.copies,
       hidden: any.hidden,
