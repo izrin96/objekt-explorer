@@ -27,6 +27,7 @@ import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "@/compone
 import { Skeleton } from "@/components/ui/skeleton";
 import { MessageButton } from "@/features/chat/message-button";
 import { CompareDialog } from "@/features/compare/compare-dialog";
+import { FilterBarSkeleton } from "@/features/filters/filter-bar-skeleton";
 import { SkeletonGrid } from "@/features/objekt/skeleton-grid";
 import { ProfileLink } from "@/features/profile/profile-hover-card";
 import { mutualCountOptions } from "@/features/trade/queries";
@@ -324,7 +325,7 @@ export function ListPageSkeleton() {
           <Skeleton className="size-8 rounded-md" />
         </div>
       </div>
-      <Skeleton className="h-9 w-full max-w-xl rounded-lg" />
+      <FilterBarSkeleton extraControlWidths={["w-33"]} />
       <SkeletonGrid />
     </>
   );

@@ -45,7 +45,7 @@ import { Composer } from "./composer";
 import { DealStrip } from "./deal-strip";
 import { MessageItem } from "./message-item";
 import { BlockedNotice, MuteNotice, PartnerDeletedNotice, RequestBar } from "./thread-banners";
-import { ThreadBackBar, ThreadHeader } from "./thread-header";
+import { ThreadBackBar, ThreadBackButton, ThreadHeader } from "./thread-header";
 import { nearEnd, useCatchUp, useJumpToMessage, useMarkRead, useMuteEnd } from "./thread-hooks";
 import {
   newDividerAt,
@@ -63,7 +63,7 @@ export function Thread({ id }: { id: number }) {
 
   if (query.isPending) return <ThreadSkeleton />;
 
-  if (query.isError) {
+  if (!query.data) {
     return (
       <div className="flex min-h-0 flex-1 flex-col">
         <ThreadBackBar />
@@ -455,12 +455,25 @@ function ThreadView({
 export function ThreadSkeleton() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <ThreadBackBar />
-      <div className="flex flex-1 flex-col gap-3 p-4">
-        <PendingStatus />
-        <Skeleton className="h-10 w-1/2" />
-        <Skeleton className="ms-auto h-10 w-2/3" />
-        <Skeleton className="h-10 w-1/3" />
+      <PendingStatus />
+      <div className="flex items-center gap-3 border-b px-3 py-2.5 md:px-4">
+        <ThreadBackButton />
+        <Skeleton className="size-9 shrink-0 rounded-full" />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Skeleton className="my-1 h-3.5 w-32" />
+          <Skeleton className="my-0.5 h-3 w-48 max-w-full" />
+        </div>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col justify-end gap-3 overflow-hidden px-3 py-4 md:px-4">
+        <Skeleton className="h-10 w-1/2 shrink-0 rounded-lg" />
+        <Skeleton className="h-10 w-1/3 shrink-0 rounded-lg" />
+        <Skeleton className="ms-auto h-10 w-2/5 shrink-0 rounded-lg" />
+        <Skeleton className="h-10 w-1/3 shrink-0 rounded-lg" />
+      </div>
+      <div className="flex items-end gap-2 border-t p-3">
+        <Skeleton className="size-9 shrink-0 rounded-lg sm:size-8" />
+        <Skeleton className="h-9 flex-1 rounded-lg sm:h-8" />
+        <Skeleton className="size-9 shrink-0 rounded-lg sm:size-8" />
       </div>
     </div>
   );

@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { NumberField, NumberFieldGroup, NumberFieldInput } from "@/components/ui/number-field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { LoadError } from "@/features/trade/load-error";
 import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
 
@@ -38,6 +39,8 @@ export function SerialsPanel({
   metadata,
   physical,
   loading,
+  failed,
+  onRetry,
   onSerialChange,
   children,
 }: {
@@ -49,6 +52,8 @@ export function SerialsPanel({
   >;
   physical: boolean;
   loading: boolean;
+  failed: boolean;
+  onRetry: () => void;
   onSerialChange: (serial: number) => void;
   children: ReactNode;
 }) {
@@ -97,8 +102,14 @@ export function SerialsPanel({
       </div>
       {loading ? (
         <>
-          <Skeleton className="h-8 w-full rounded-md" />
-          <Skeleton className="h-21 w-full rounded-lg" />
+          <Skeleton className="h-8 rounded-lg sm:h-7" />
+          <Skeleton className="h-7 w-40 rounded-lg sm:h-6" />
+          <Skeleton className="h-21 rounded-lg" />
+        </>
+      ) : failed ? (
+        <>
+          <LoadError bordered={false} onRetry={onRetry} />
+          {serial === null ? null : children}
         </>
       ) : (
         <>

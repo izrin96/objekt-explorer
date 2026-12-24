@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import { useMinuteClock } from "@/hooks/use-minute-clock";
 import { formatCount } from "@/lib/number";
 import { relativeTime } from "@/lib/time";
@@ -8,8 +9,9 @@ import { m } from "@/paraglide/messages";
 import { cosmoMediaSummaryOptions } from "./queries";
 
 export function CosmoMediaSummary() {
-  const { data } = useQuery(cosmoMediaSummaryOptions);
+  const { data, isPending } = useQuery(cosmoMediaSummaryOptions);
   const now = useMinuteClock();
+  if (isPending) return <Skeleton className="h-5 w-96 max-w-full" />;
   if (!data) return null;
 
   const recorded = m.mod_cosmo_media_recorded({ count: formatCount(data.recorded) });

@@ -5,12 +5,13 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useId } from "react";
 
+import { PendingStatus } from "@/components/router/pending";
 import { EmptyState } from "@/components/shared/empty-state";
 import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
 import { PersonAvatar } from "@/components/shared/person-avatar";
-import { RowsSkeleton } from "@/components/shared/rows-skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { relativeTime } from "@/lib/time";
 import { statusTone } from "@/lib/tone";
 import { m } from "@/paraglide/messages";
@@ -198,5 +199,35 @@ function MineRowLink({
 }
 
 export function MyTradesSkeleton() {
-  return <RowsSkeleton status />;
+  return (
+    <div className="flex flex-col gap-6">
+      <PendingStatus />
+      {[m.offer_mine_needs_you(), m.offer_mine_waiting(), m.offer_mine_in_progress()].map(
+        (title) => (
+          <h2 key={title} className="flex items-center gap-x-2 text-sm font-medium">
+            {title}
+            <Skeleton className="h-3 w-16" />
+          </h2>
+        ),
+      )}
+      <section className="flex flex-col gap-2">
+        <h2 className="text-sm font-medium">{m.offer_mine_history()}</h2>
+        <div className="flex flex-col divide-y rounded-lg border">
+          {Array.from({ length: 4 }, (_, row) => (
+            <div key={row} className="flex items-start gap-3 px-4 py-3 sm:items-center">
+              <Skeleton className="size-9 shrink-0 rounded-full" />
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <div className="flex h-6 items-center justify-between gap-2">
+                  <Skeleton className="h-4 w-32" />
+                  <Skeleton className="h-5 w-20" />
+                </div>
+                <Skeleton className="my-0.5 h-3 w-28 sm:hidden" />
+                <Skeleton className="my-1 h-3 w-48 max-w-full" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
 }

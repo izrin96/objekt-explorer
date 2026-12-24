@@ -12,11 +12,12 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { PendingStatus } from "@/components/router/pending";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PersonAvatar } from "@/components/shared/person-avatar";
-import { RowsSkeleton } from "@/components/shared/rows-skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { FLAG_LABEL, REASON_LABEL } from "@/features/moderation/labels";
 import { formatCount } from "@/lib/number";
@@ -184,6 +185,24 @@ function QueueRow({ row, current }: { row: Row; current: boolean }) {
   );
 }
 
-export function ModQueueSkeleton() {
-  return <RowsSkeleton rows={2} status />;
+function ModQueueSkeleton() {
+  return (
+    <div className="flex flex-col gap-3">
+      <PendingStatus />
+      <Skeleton className="h-4 w-40" />
+      <Skeleton className="h-8 rounded-lg sm:h-7" />
+      <div className="bg-card flex flex-col divide-y overflow-hidden rounded-lg border">
+        {[0, 1, 2].map((row) => (
+          <div key={row} className="flex items-start gap-3 px-4 py-3">
+            <Skeleton className="size-9 shrink-0 rounded-full" />
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <Skeleton className="my-1 h-4 w-28" />
+              <Skeleton className="my-0.5 h-3 w-40 max-w-full" />
+              <Skeleton className="h-4.5 w-24" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }

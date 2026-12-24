@@ -14,15 +14,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
 import { Timestamp } from "@/components/shared/timestamp";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { TableCell, TableRow } from "@/components/ui/table";
 import { SpinGroupToggle } from "@/features/activity/spin-grouping";
 import { SpinOutcome } from "@/features/activity/spin-outcome";
 import { foldSpinRows } from "@/features/activity/spin-rows";
@@ -46,6 +38,7 @@ import { ProfileToolbar } from "../profile-toolbar";
 import { useProfile } from "../use-profile";
 import { transfersOptions } from "./queries";
 import { useResetTrades, useSetTradesType, useTradesType } from "./search-schema";
+import { TradesSkeleton, TradesTable } from "./trades-table";
 
 const TYPE_LABEL: Record<TransferType, () => string> = {
   all: m.trades_filter_type_all,
@@ -192,7 +185,7 @@ export function TradesView() {
       {toolbar}
 
       {query.isPending ? (
-        <Skeleton className="h-64 w-full rounded-lg" />
+        <TradesSkeleton />
       ) : rows.length === 0 ? (
         <EmptyState
           icon={ArrowsLeftRightIcon}
@@ -212,33 +205,17 @@ export function TradesView() {
                 })}
           </p>
 
-          <div data-overflow-ok className="bg-card overflow-hidden rounded-lg border">
-            <Table className="min-w-168 table-fixed">
-              <TableHeader>
-                <TableRow className="bg-secondary/60 hover:bg-secondary/60 text-xs tracking-wide uppercase">
-                  <TableHead className="h-9 w-48 px-3.5">{m.trades_table_headers_date()}</TableHead>
-                  <TableHead className="h-9 w-2/5 px-3.5">
-                    {m.trades_table_headers_objekt()}
-                  </TableHead>
-                  <TableHead className="h-9 w-28 px-3.5">
-                    {m.trades_table_headers_action()}
-                  </TableHead>
-                  <TableHead className="h-9 px-3.5">{m.trades_table_headers_user()}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((row) => (
-                  <TradeRow
-                    key={row.transfer.id}
-                    row={row}
-                    address={profile.address}
-                    grouped={grouped}
-                    onOpen={setActive}
-                  />
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+          <TradesTable>
+            {rows.map((row) => (
+              <TradeRow
+                key={row.transfer.id}
+                row={row}
+                address={profile.address}
+                grouped={grouped}
+                onOpen={setActive}
+              />
+            ))}
+          </TradesTable>
 
           <InfiniteSentinel
             label={m.infinite_query_load_more_aria()}

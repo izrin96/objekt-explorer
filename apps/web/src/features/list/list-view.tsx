@@ -31,6 +31,7 @@ import { SkeletonGrid } from "@/features/objekt/skeleton-grid";
 import { useCollectionRarity } from "@/features/objekt/use-collection-rarity";
 import { useCurrency } from "@/features/settings/use-currency";
 import { useOpenComposer } from "@/features/trade/composer/use-open-composer";
+import { LoadError } from "@/features/trade/load-error";
 import { NearNote } from "@/features/trade/near-note";
 import { canShowMatches } from "@/features/trade/show-matches";
 import { NearMatches, ShowMyMatches } from "@/features/trade/show-my-matches";
@@ -363,6 +364,8 @@ function ListEntries() {
 
       {query.isPending || rarityLoading ? (
         <SkeletonGrid />
+      ) : query.isError && !query.data ? (
+        <LoadError error={query.error} onRetry={() => void query.refetch()} />
       ) : objekts.length === 0 ? (
         compare !== null ? (
           <EmptyState

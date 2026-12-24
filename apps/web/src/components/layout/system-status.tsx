@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 import { useUserSocketLive } from "@/stores/user-socket";
 
-type OverallStatus = "up" | "down";
+type OverallStatus = "unknown" | "up" | "down";
 
 function useStatus() {
   return useQuery(orpc.status.get.queryOptions());
@@ -30,9 +30,9 @@ function overallStatus(
 }
 
 function useOverallStatus(): OverallStatus {
-  const { data } = useStatus();
+  const { data, isPending } = useStatus();
 
-  return overallStatus(data);
+  return isPending ? "unknown" : overallStatus(data);
 }
 
 function triggerClass(overall: OverallStatus): string {

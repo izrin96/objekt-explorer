@@ -2,7 +2,11 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { loadPersonRow } from "@/features/trade/browse-loader";
 import { personPageHead } from "@/features/trade/person-page-head";
-import { PersonPageRefused, PersonPageView } from "@/features/trade/person-page-view";
+import {
+  PersonPagePending,
+  PersonPageRefused,
+  PersonPageView,
+} from "@/features/trade/person-page-view";
 import { sharePreview } from "@/features/trade/share-preview";
 
 export const Route = createFileRoute("/(container)/trade/@{$handle}/")({
@@ -18,6 +22,7 @@ export const Route = createFileRoute("/(container)/trade/@{$handle}/")({
   },
   head: ({ loaderData }) => personPageHead(loaderData),
   component: PersonPage,
+  pendingComponent: PersonPagePending,
 });
 
 function PersonPage() {

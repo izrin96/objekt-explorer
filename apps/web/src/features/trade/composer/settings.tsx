@@ -1,5 +1,6 @@
 import type { PlanList, PostKind, PostPlan } from "@repo/api/schemas/trade-post";
 import { POST_KINDS } from "@repo/api/schemas/trade-post";
+import type { UseQueryResult } from "@tanstack/react-query";
 import { type ClipboardEvent, useId } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,8 @@ import { clipPostName, pastePostName } from "./post-name-input";
 import { type SideDraft, type SideDrafts } from "./side-draft";
 import { SideSettings } from "./side-settings";
 
+type FieldRead = Pick<UseQueryResult, "data" | "isError" | "refetch">;
+
 export function ComposerSettings({
   lists,
   choice,
@@ -33,8 +36,10 @@ export function ComposerSettings({
   drafts,
   onDraft,
   name,
+  nameRead,
   onName,
   description,
+  descriptionRead,
   descriptionFrom,
   onDescription,
   className,
@@ -47,8 +52,10 @@ export function ComposerSettings({
   drafts: SideDrafts;
   onDraft: (role: Slot, patch: Partial<SideDraft>) => void;
   name: string;
+  nameRead: FieldRead | undefined;
   onName: (text: string) => void;
   description: string | null;
+  descriptionRead: FieldRead | undefined;
   descriptionFrom: string | null;
   onDescription: (text: string) => void;
   className?: string;
@@ -94,7 +101,7 @@ export function ComposerSettings({
   return (
     <div className={cn("flex min-w-0 flex-col gap-5", className)}>
       <KindSegment kind={kind} onChange={(next) => onChoice(choiceForKind(choice, next))} />
-      {kind === null ? null : <NameField value={name} onChange={onName} />}
+      {kind === null ? null : <NameField value={name} read={nameRead} onChange={onName} />}
       {kind === "swap" ? (
         <>
           {side("have")}
@@ -130,7 +137,7 @@ export function ComposerSettings({
       ) : null}
       {plan?.ok && request ? <UnpairedNote lists={lists} plan={plan} picked={request} /> : null}
       {kind === null ? null : description !== null ? (
-        <DescriptionField value={description} onChange={onDescription} />
+        <DescriptionField value={description} read={descriptionRead} onChange={onDescription} />
       ) : descriptionFrom !== null ? (
         <p className="text-muted-foreground text-xs text-pretty">
           {m.trade_composer_description_follows({ list: descriptionFrom })}
@@ -140,7 +147,46 @@ export function ComposerSettings({
   );
 }
 
-function NameField({ value, onChange }: { value: string; onChange: (text: string) => void }) {
+function lockUntilRead(read: FieldRead | undefined) {
+  if (!read || read.data !== undefined) return {};
+  return { disabled: true, placeholder: read.isError ? undefined : m.status_loading() };
+}
+
+function FieldHint({
+  id,
+  read,
+  children,
+}: {
+  id: string;
+  read: FieldRead | undefined;
+  children: string;
+}) {
+  if (read?.isError && read.data === undefined) {
+    return (
+      <div id={id} className="text-destructive-foreground flex items-center gap-2 text-xs">
+        {m.common_error_loading_data()}
+        <Button variant="outline" size="xs" onClick={() => void read.refetch()}>
+          {m.common_error_retry()}
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <p id={id} className="text-muted-foreground text-xs text-pretty">
+      {children}
+    </p>
+  );
+}
+
+function NameField({
+  value,
+  read,
+  onChange,
+}: {
+  value: string;
+  read: FieldRead | undefined;
+  onChange: (text: string) => void;
+}) {
   const id = useId();
   const paste = (event: ClipboardEvent<HTMLInputElement>) => {
     event.preventDefault();
@@ -167,19 +213,22 @@ function NameField({ value, onChange }: { value: string; onChange: (text: string
         value={value}
         onChange={(event) => onChange(clipPostName(event.target.value))}
         onPaste={paste}
+        {...lockUntilRead(read)}
       />
-      <p id={`${id}-hint`} className="text-muted-foreground text-xs text-pretty">
+      <FieldHint id={`${id}-hint`} read={read}>
         {m.trade_composer_name_hint()}
-      </p>
+      </FieldHint>
     </div>
   );
 }
 
 function DescriptionField({
   value,
+  read,
   onChange,
 }: {
   value: string;
+  read: FieldRead | undefined;
   onChange: (text: string) => void;
 }) {
   const id = useId();
@@ -193,10 +242,11 @@ function DescriptionField({
         aria-describedby={`${id}-hint`}
         value={value}
         onChange={(event) => onChange(event.target.value)}
+        {...lockUntilRead(read)}
       />
-      <p id={`${id}-hint`} className="text-muted-foreground text-xs text-pretty">
+      <FieldHint id={`${id}-hint`} read={read}>
         {m.trade_composer_description_hint()}
-      </p>
+      </FieldHint>
     </div>
   );
 }

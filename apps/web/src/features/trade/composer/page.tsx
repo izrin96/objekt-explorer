@@ -76,7 +76,8 @@ export function ComposerPage({
   const [typed, setTyped] = useState<string | null>(null);
   const lead = useQuery(listFindOptions(descriptionSlug ?? "", descriptionList?.postOnly === true));
   const description = typed ?? lead.data?.description ?? "";
-  const myPosts = useQuery(myPostsOptions()).data;
+  const postsQuery = useQuery(myPostsOptions());
+  const myPosts = postsQuery.data;
   const notOnTrade = useQuery(myDraftsOptions()).data;
   const [typedName, setTypedName] = useState<string | null>(null);
   const editedName = editing
@@ -301,9 +302,11 @@ export function ComposerPage({
             setDrafts((prev) => ({ ...prev, [role]: { ...prev[role], ...patch } }))
           }
           name={name}
+          nameRead={editing ? postsQuery : undefined}
           onName={setTypedName}
           description={showDescription ? description : null}
           descriptionFrom={showDescription || !leadList ? null : leadList.name}
+          descriptionRead={descriptionList?.postOnly === true ? lead : undefined}
           onDescription={setTyped}
           className="md:col-start-1 md:row-start-1"
         />

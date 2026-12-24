@@ -6,7 +6,6 @@ import { useMemo, useState } from "react";
 
 import { PendingStatus } from "@/components/router/pending";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useArtistScopeNarrowed, useCosmoArtist } from "@/features/artist/use-cosmo-artist";
 import { useSelectedArtists } from "@/features/artist/use-selected-artists";
 import { FACET_KEYS } from "@/features/filters/facet-keys";
@@ -291,22 +290,5 @@ export function BrowseView({ surface, search }: { surface: Surface; search: Feed
       />
       {user ? <HiddenPartnersDialog open={hiddenOpen} onOpenChange={setHiddenOpen} /> : null}
     </AddToListProvider>
-  );
-}
-
-export function BrowsePending() {
-  return (
-    <>
-      <PendingStatus />
-      <div className="flex items-center justify-between gap-4">
-        <Skeleton className="h-4 w-80 max-w-full" />
-        <Skeleton className="h-8 w-28 shrink-0 rounded-md" />
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <Skeleton className="h-9 w-48 rounded-lg" />
-        <Skeleton className="h-9 w-72 max-w-full rounded-lg" />
-      </div>
-      <BrowseFeedSkeleton />
-    </>
   );
 }

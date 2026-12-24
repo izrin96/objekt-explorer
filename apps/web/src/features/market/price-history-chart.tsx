@@ -22,6 +22,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { priceHistoryOptions } from "@/features/objekt/queries";
 import { useCurrency } from "@/features/settings/use-currency";
+import { LoadError } from "@/features/trade/load-error";
 import { intlCached } from "@/lib/intl-cache";
 import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
@@ -117,6 +118,8 @@ export function PriceHistoryChart({
 
       {history.isPending ? (
         <Skeleton className="h-56 rounded-lg" />
+      ) : history.isError && !history.data ? (
+        <LoadError bordered={false} onRetry={() => void history.refetch()} />
       ) : (
         <ChartContainer config={config} className="aspect-auto h-56 w-full">
           <ComposedChart accessibilityLayer data={rows}>

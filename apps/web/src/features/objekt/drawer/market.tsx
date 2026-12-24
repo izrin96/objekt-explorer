@@ -14,6 +14,7 @@ import { PriceDelta } from "@/features/market/price-delta";
 import { PriceSparkline } from "@/features/market/price-sparkline";
 import { useOpenOffer } from "@/features/offers/use-open-offer";
 import { useCurrency } from "@/features/settings/use-currency";
+import { LoadError } from "@/features/trade/load-error";
 import { useUserLists, useUserProfiles } from "@/features/user/hooks";
 import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
@@ -87,13 +88,24 @@ export function MarketPanel({
     { label: m.objekt_market_highest(), value: price(stats.data?.maxPrice) },
   ];
 
+  const statsFailed = stats.isError && !stats.data;
+  const listingsFailed = listings.isError && !listings.data;
+  const retry = () => {
+    if (statsFailed) void stats.refetch();
+    if (listingsFailed) void listings.refetch();
+  };
+
   const items = listings.data?.pages.flatMap((page) => page.items) ?? [];
   const myListSlugs = new Set(useUserLists().map((list) => list.slug));
   const myAddresses = useUserProfiles().map((profile) => profile.address);
 
   return (
     <div className="flex flex-col gap-4">
-      <StatRow stats={figures} className="grid-cols-2 @md:grid-cols-3" />
+      {statsFailed ? (
+        <LoadError bordered={false} onRetry={retry} />
+      ) : (
+        <StatRow stats={figures} className="grid-cols-2 @md:grid-cols-3" />
+      )}
       {tracking && (
         <Collapsible
           open={historyOpen}
@@ -135,6 +147,8 @@ export function MarketPanel({
           <Skeleton className="h-9 rounded-lg" />
           <Skeleton className="h-9 rounded-lg" />
         </div>
+      ) : listingsFailed ? (
+        !statsFailed && <LoadError bordered={false} onRetry={retry} />
       ) : items.length === 0 ? (
         <EmptyState
           icon={StorefrontIcon}

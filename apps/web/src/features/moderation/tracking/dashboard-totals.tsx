@@ -129,12 +129,17 @@ export function TotalsSkeleton() {
     <>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {Array.from({ length: 6 }, (_, i) => (
-          <Skeleton key={i} className="h-18 rounded-lg" />
+          <Skeleton key={i} className="h-24 rounded-lg" />
         ))}
       </div>
       <div className="grid gap-6 md:grid-cols-2">
         <Skeleton className="h-32 rounded-lg" />
         <Skeleton className="h-32 rounded-lg" />
+      </div>
+      <div className="grid gap-6 md:grid-cols-3">
+        {[0, 1, 2].map((list) => (
+          <Skeleton key={list} className="h-52 rounded-lg" />
+        ))}
       </div>
     </>
   );

@@ -1,11 +1,11 @@
 import { LinkIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 
+import { PendingStatus } from "@/components/router/pending";
 import { Button } from "@/components/ui/button";
 import { AccountSection } from "@/features/account/account-nav";
 import { LinkedCard } from "@/features/link/linked-card";
 import { useLinkedPreviews } from "@/features/link/use-linked-previews";
-import { PreviewCardsSkeleton } from "@/features/objekt/objekt-preview-strip";
 import { useCurrentUser, useUserProfiles } from "@/features/user/hooks";
 import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
@@ -34,6 +34,9 @@ export function LinkedProfilesPanel() {
     >
       {profiles.length > 0 && (
         <div className="grid gap-3 sm:grid-cols-2">
+          {profiles.some((profile) => getPreview(profile.address) === undefined) && (
+            <PendingStatus />
+          )}
           {profiles.map((profile) => (
             <LinkedCard
               key={profile.address}
@@ -46,14 +49,6 @@ export function LinkedProfilesPanel() {
           ))}
         </div>
       )}
-    </AccountSection>
-  );
-}
-
-export function LinkedProfilesPending() {
-  return (
-    <AccountSection title={m.account_section_profiles()}>
-      <PreviewCardsSkeleton />
     </AccountSection>
   );
 }

@@ -1,7 +1,8 @@
 import { noop, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 
-import { ProfileLists, ProfileListsSkeleton } from "@/features/list/profile-lists";
+import { ProfileLists } from "@/features/list/profile-lists";
+import { ProfileListsSkeleton } from "@/features/list/profile-lists-skeleton";
 import { profileListsOptions, profilePreviewsOptions } from "@/features/list/queries";
 import { profileQuery } from "@/features/profile/queries";
 import { loadProfile, profileTabHead } from "@/features/profile/tab-route";

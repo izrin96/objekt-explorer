@@ -1,17 +1,18 @@
 import { GearIcon } from "@phosphor-icons/react";
 import type { ChatBox } from "@repo/api/schemas/chat";
 import { noop } from "@tanstack/react-query";
-import { Link, Outlet, createFileRoute, useLocation, useParams } from "@tanstack/react-router";
+import { Link, Outlet, createFileRoute, useParams } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef } from "react";
 
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { BoxTabs } from "@/features/chat/box-tabs";
-import { ConversationList, ConversationListSkeleton } from "@/features/chat/conversation-list";
+import { ConversationList } from "@/features/chat/conversation-list";
 import { ConversationSearch } from "@/features/chat/conversation-search";
 import { conversationsOptions } from "@/features/chat/queries";
 import { boxOf, messagesSearchSchema, showOf } from "@/features/chat/search-schema";
 import { requireSignedIn } from "@/features/user/queries";
+import { awaitOnServer } from "@/lib/await-on-server";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
@@ -20,12 +21,14 @@ export const Route = createFileRoute("/(container)/messages")({
   loaderDeps: ({ search }) => ({ box: boxOf(search), q: search.q, show: showOf(search) }),
   beforeLoad: requireSignedIn,
   loader: async ({ context: { queryClient }, deps }) => {
-    await queryClient
+    const list = queryClient
       .infiniteQuery({ ...conversationsOptions(deps.box, deps.q, deps.show), staleTime: "static" })
       .catch(noop);
+    // a new search makes a new match: waiting for it in the browser would swap the open thread and
+    // the search field for a pending page
+    await awaitOnServer(list);
   },
   component: MessagesLayout,
-  pendingComponent: MessagesPending,
 });
 
 function MessagesLayout() {
@@ -55,16 +58,6 @@ function MessagesLayout() {
       <Outlet />
     </MessagesFrame>
   );
-}
-
-function MessagesPending() {
-  const { box, q } = useLocation({
-    select: (location) => {
-      const search = messagesSearchSchema.parse(location.search);
-      return { box: boxOf(search), q: search.q };
-    },
-  });
-  return <MessagesFrame box={box} q={q} threadOpen={false} list={<ConversationListSkeleton />} />;
 }
 
 function MessagesFrame({

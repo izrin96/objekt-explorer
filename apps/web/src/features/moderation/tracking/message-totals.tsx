@@ -40,7 +40,11 @@ export function MessageTotalsView({ days }: { days: StaffDays }) {
         description={
           <span className="flex flex-col gap-0.5">
             <span>{m.mod_messages_description()}</span>
-            {query.data ? <CountedAt iso={query.data.countedAt} /> : null}
+            {query.data ? (
+              <CountedAt iso={query.data.countedAt} />
+            ) : query.isPending ? (
+              <span aria-hidden className="h-4" />
+            ) : null}
           </span>
         }
         aside={<RangeControl days={days} to="/mod/messages" />}
@@ -48,7 +52,7 @@ export function MessageTotalsView({ days }: { days: StaffDays }) {
       {query.isPending ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }, (_, i) => (
-            <Skeleton key={i} className="h-36 rounded-lg" />
+            <Skeleton key={i} className="h-44 rounded-lg" />
           ))}
         </div>
       ) : query.isError ? (

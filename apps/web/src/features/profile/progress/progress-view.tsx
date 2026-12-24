@@ -22,6 +22,7 @@ import { useProfileColumns, useProfile } from "../use-profile";
 import { isSpinAddress, useProfileCatalogue } from "../use-profile-objekts";
 import { ClassCard, TallyValue } from "./class-card";
 import { MemberProgressChart } from "./member-progress-chart";
+import { ProgressChartSkeleton, ProgressSummarySkeleton } from "./progress-skeleton";
 import { ProgressSummary } from "./progress-summary";
 import { useProgressStats } from "./use-progress-stats";
 
@@ -53,38 +54,37 @@ export function ProgressView() {
     [active, ownedBySlug],
   );
 
-  const toolbar = (
-    <ProfileToolbar
-      longTail={LONG_TAIL.progress}
-      extras={extras}
-      showSearch={false}
-      showSort={false}
-      hideEtcClasses
-      extra={isSpinAddress(profile.address) ? undefined : <CheckpointPopover />}
-    />
-  );
-
-  if (isPending) {
-    return (
-      <>
-        {toolbar}
-        <Skeleton className="h-64 w-full rounded-lg" />
-      </>
-    );
-  }
+  const allMembers = (filters.member?.length ?? 0) === 0 && (filters.artist?.length ?? 0) === 0;
 
   return (
     <AddToListProvider address={profile.address}>
-      <ProgressSummary
-        totals={totals}
-        best={best}
-        closest={closest}
-        onPickMember={(member) => setFilters({ member: [member] })}
+      {isPending ? (
+        <ProgressSummarySkeleton />
+      ) : (
+        <ProgressSummary
+          totals={totals}
+          best={best}
+          closest={closest}
+          onPickMember={(member) => setFilters({ member: [member] })}
+        />
+      )}
+
+      <ProfileToolbar
+        longTail={LONG_TAIL.progress}
+        extras={extras}
+        showSearch={false}
+        showSort={false}
+        hideEtcClasses
+        extra={isSpinAddress(profile.address) ? undefined : <CheckpointPopover />}
       />
 
-      {toolbar}
-
-      {(filters.member?.length ?? 0) === 0 && (filters.artist?.length ?? 0) === 0 ? (
+      {isPending ? (
+        allMembers ? (
+          <ProgressChartSkeleton />
+        ) : (
+          <Skeleton className="h-64 w-full rounded-lg" />
+        )
+      ) : allMembers ? (
         measured.length > 0 ? (
           <WidgetBoundary>
             <MemberProgressChart

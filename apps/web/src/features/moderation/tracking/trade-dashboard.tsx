@@ -20,7 +20,11 @@ export function TradeDashboard({ days }: { days: StaffDays }) {
         description={
           <span className="flex flex-col gap-0.5">
             <span>{m.mod_trades_description()}</span>
-            {totals.data ? <CountedAt iso={totals.data.countedAt} /> : null}
+            {totals.data ? (
+              <CountedAt iso={totals.data.countedAt} />
+            ) : totals.isPending ? (
+              <span aria-hidden className="h-4" />
+            ) : null}
           </span>
         }
         aside={

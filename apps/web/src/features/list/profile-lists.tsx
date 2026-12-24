@@ -5,7 +5,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { EmptyState } from "@/components/shared/empty-state";
 import { m } from "@/paraglide/messages";
 
-import { type GetPreview, ListRow, ListRowGroup, ListRowsSkeleton, ListSection } from "./list-rows";
+import { type GetPreview, ListRow, ListRowGroup, ListSection } from "./list-rows";
 import { profileListsOptions } from "./queries";
 import { useProfilePreviews } from "./use-list-previews";
 
@@ -92,16 +92,5 @@ function ProfileListColumn({
         </ListRowGroup>
       )}
     </ListSection>
-  );
-}
-
-export function ProfileListsSkeleton() {
-  return (
-    <div className="grid gap-6 xl:grid-cols-2">
-      <ListRowsSkeleton />
-      <div className="hidden xl:block">
-        <ListRowsSkeleton status={false} />
-      </div>
-    </div>
   );
 }
