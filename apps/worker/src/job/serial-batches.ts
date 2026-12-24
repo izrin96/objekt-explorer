@@ -20,6 +20,7 @@ import {
   shiftedSerials,
   snapBatchLengths,
 } from "@/lib/serial-math";
+import { describeClosedGap } from "@/lib/serial-report";
 
 import {
   type DropMember,
@@ -159,6 +160,25 @@ async function applyGrids(
   };
 }
 
+const sameRanges = (a: Batch[], b: Batch[]) =>
+  a.length === b.length && a.every((x, i) => x.start === b[i]!.start && x.end === b[i]!.end);
+
+export async function closeStoredGaps(
+  collection: { id: string; season: string },
+  stored: Batch[],
+  rows: SerialRow[],
+  anchors: ManualAnchor[],
+) {
+  if (preBlockSeasons.includes(collection.season)) return null;
+  const presentTokenIds = rows.map((o) => parseInt(o.id));
+  const closed = await closeGaps(stored, rows, presentTokenIds, anchors, []);
+  if (closed === stored) return null;
+  // a fitted grid outranks the ranges under it, and may give the stored ones back
+  const next = await applyGrids(collection.id, closed);
+  if (sameRanges(next.batches, stored)) return null;
+  return { ...next, change: describeClosedGap(stored, closed, next.batches) };
+}
+
 export type GridPlan = {
   member: DropMember;
   own: { id: string; serial: number; mintedAt: string }[];
@@ -273,21 +293,21 @@ export async function storeRanges(
   collectionId: string,
   stored: Batch[],
   next: { batches: Batch[]; fitted: boolean },
+  tx?: IndexerTransaction,
 ) {
-  const same =
-    next.batches.length === stored.length &&
-    next.batches.every((b, i) => b.start === stored[i]!.start && b.end === stored[i]!.end);
-  if (same) {
-    await writeFitMark(indexer, collectionId, next.fitted);
+  if (sameRanges(next.batches, stored)) {
+    await writeFitMark(tx ?? indexer, collectionId, next.fitted);
     return false;
   }
-  await indexer.transaction(async (tx) => {
-    await tx
+  const run = async (db: IndexerTransaction) => {
+    await db
       .update(collections)
       .set({ serialBatches: next.batches })
       .where(eq(collections.id, collectionId));
-    await writeFitMark(tx, collectionId, next.fitted);
-  });
+    await writeFitMark(db, collectionId, next.fitted);
+  };
+  if (tx) await run(tx);
+  else await indexer.transaction(run);
   return true;
 }
 
