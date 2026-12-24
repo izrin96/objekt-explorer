@@ -38,7 +38,7 @@ import type { Surface } from "./browse-search";
 import { useOpenComposer } from "./composer/use-open-composer";
 import { CopyLinkItem, ReasonItem } from "./copy-link-item";
 import { isEmptySide } from "./empty-side";
-import type { ObjektAsk, OpenObjekt } from "./near";
+import type { ObjektAsk, OpenObjekt, OpenSideObjekt } from "./near";
 import { feedWantHolds, offerRuleOf } from "./offer-rule";
 import { anchorOf } from "./person-page";
 import { listCount, matchedListIds } from "./person-row";
@@ -163,13 +163,15 @@ export function PostBlock({
       ask,
     );
   const openFrom =
-    (side: PostSideData): OpenObjekt =>
-    (objekt, near) => {
+    (side: PostSideData): OpenSideObjekt =>
+    (objekt, near, price) => {
       const ask: ObjektAsk | undefined =
         offersHere && side.role !== "want"
           ? {
               person: name,
               list: side.list.name,
+              sale: side.role === "sale",
+              price,
               offer: () =>
                 openOffer({
                   handle: offerHandle,

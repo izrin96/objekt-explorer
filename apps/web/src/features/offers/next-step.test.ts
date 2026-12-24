@@ -448,3 +448,35 @@ describe("timeLeft", () => {
     expect(timeLeft("2026-10-16T00:00:00.000Z", now)).toEqual({ unit: "hour", value: 1 });
   });
 });
+
+describe("nextStep, payment line", () => {
+  const topup = (payer: "you" | "them") => ({ amount: "10.00", currency: "USD", payer });
+
+  test("the buyer waits for the objekt and is told to pay", () => {
+    const s = step(trade({ legs: [leg({ fromYou: false })], topup: topup("you") }));
+    expect(s).toMatchObject({ kind: "theirTurn", pay: "you" });
+  });
+
+  test("the seller is about to send and the buyer pays", () => {
+    const s = step(trade({ legs: [leg()], topup: topup("them") }));
+    expect(s).toMatchObject({ kind: "yourTurn", pay: "them" });
+  });
+
+  test("both owe objekts and the viewer also pays", () => {
+    const s = step(trade({ topup: topup("you") }));
+    expect(s).toMatchObject({ kind: "yourTurn", pay: "you" });
+  });
+
+  test("the payee who has sent has nothing to agree on", () => {
+    const s = step(trade({ legs: [verified(), leg({ fromYou: false })], topup: topup("them") }));
+    expect(s).toMatchObject({ kind: "theirTurn", pay: null });
+  });
+
+  test("no top-up", () => {
+    expect(step(trade())).toMatchObject({ kind: "yourTurn", pay: null });
+    expect(step(trade({ legs: [leg({ fromYou: false })] }))).toMatchObject({
+      kind: "theirTurn",
+      pay: null,
+    });
+  });
+});

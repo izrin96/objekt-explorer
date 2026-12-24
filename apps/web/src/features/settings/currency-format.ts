@@ -22,19 +22,6 @@ export function formatCurrency(amount: number, code: string): string {
   }
 }
 
-export function currencyDigits(code: string): number {
-  try {
-    return (
-      new Intl.NumberFormat("en", {
-        style: "currency",
-        currency: normalizeCurrency(code),
-      }).resolvedOptions().maximumFractionDigits ?? 2
-    );
-  } catch {
-    return 2;
-  }
-}
-
 const currencyNames = new Map<string, Intl.DisplayNames>();
 
 export function currencyName(code: string): string {

@@ -11,6 +11,7 @@ import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
 import { getListLinkOption } from "@/features/list/list-link";
+import { buyLabel } from "@/features/offers/buy-label";
 import { ProfileCell } from "@/features/profile/profile-hover-card";
 import { formatCurrency } from "@/features/settings/currency-format";
 import { FOCUS_RING } from "@/lib/a11y";
@@ -19,7 +20,7 @@ import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
 import { ObjektNote } from "../objekt-note";
-import { listingPrice, sellerOf } from "./market-listing";
+import { listingPrice, listingSalePrice, sellerOf } from "./market-listing";
 
 export type RowActions = {
   message: () => void;
@@ -134,7 +135,7 @@ export function MarketRow({
               {actions.offer ? (
                 <MenuItem onClick={actions.offer}>
                   <HandshakeIcon />
-                  {m.offer_make()}
+                  {buyLabel(listingSalePrice(item))}
                 </MenuItem>
               ) : null}
               <MenuSeparator />

@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
 import type { Surface } from "./browse-search";
-import type { NearOpen, OpenObjekt } from "./near";
+import type { NearOpen, OpenSideObjekt } from "./near";
 import { type OfferRule, offerRuleText } from "./offer-rule";
 import type { PostSideData } from "./post-types";
 import { fitCount, hiddenCopies } from "./strip-fit";
@@ -58,7 +58,7 @@ export function PostStrip({
   hidden?: number;
   copies?: number;
   collections: Readonly<Record<string, ValidObjekt | undefined>>;
-  onOpen: OpenObjekt;
+  onOpen: OpenSideObjekt;
   more: (count: number) => ReactNode;
   othersLink?: ReactNode;
   rules?: ReactNode;
@@ -127,7 +127,7 @@ const StripTile = memo(function StripTile({
   ringed: boolean;
   near: NearOpen | undefined;
   collection: ValidObjekt | undefined;
-  onOpen: OpenObjekt;
+  onOpen: OpenSideObjekt;
   ratio: number | undefined;
   ratioSide: RatioSide | undefined;
   owner: boolean;

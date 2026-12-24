@@ -1,59 +1,34 @@
 import { PlusIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
 import type { TopupPayer } from "@repo/api/schemas/offer";
-import { type RefObject, useId, useRef } from "react";
+import { useId, useRef } from "react";
 import { flushSync } from "react-dom";
 
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { NumberField, NumberFieldGroup, NumberFieldInput } from "@/components/ui/number-field";
-import {
-  Select,
-  SelectItem,
-  SelectPopup,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { SegmentedChoice } from "@/features/offers/segmented-choice";
-import { currencyName, formatCurrency } from "@/features/settings/currency-format";
-import { useCurrency } from "@/features/settings/use-currency";
+import { formatCurrency } from "@/features/settings/currency-format";
 import { m } from "@/paraglide/messages";
+
+import { MoneyFields, type MoneyFieldsProps } from "./money-fields";
 
 export function Topup({
   on,
   onToggle,
-  amountRef,
-  amount,
-  onAmount,
-  onAmountBlur,
-  currency,
-  onCurrency,
   payer,
   onPayer,
-  error,
   name,
   reason,
-}: {
+  ...fields
+}: MoneyFieldsProps & {
   on: boolean;
   onToggle: (on: boolean) => void;
-  amountRef: RefObject<HTMLInputElement | null>;
-  amount: number | null;
-  onAmount: (amount: number | null) => void;
-  onAmountBlur: () => void;
-  currency: string;
-  onCurrency: (currency: string) => void;
   payer: TopupPayer;
   onPayer: (payer: TopupPayer) => void;
-  error: string | null;
   name: string;
   reason?: string;
 }) {
-  const { codes } = useCurrency();
-  const amountId = useId();
-  const currencyId = useId();
+  const { amountRef, amount, currency } = fields;
   const headingId = useId();
-  const errorId = useId();
   const addRef = useRef<HTMLButtonElement>(null);
-  const options = codes.includes(currency) ? codes : [...codes, currency].toSorted();
 
   if (!on) {
     return (
@@ -93,50 +68,7 @@ export function Topup({
       </div>
       {reason ? <p className="text-muted-foreground text-sm text-pretty">{reason}</p> : null}
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,7rem)] gap-3 @2xl:grid-cols-[minmax(0,12rem)_minmax(0,8rem)_auto]">
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <Label htmlFor={amountId}>{m.offer_topup_amount()}</Label>
-          <NumberField
-            id={amountId}
-            value={amount}
-            onValueChange={onAmount}
-            min={0}
-            format={{ maximumFractionDigits: 2 }}
-          >
-            <NumberFieldGroup>
-              <NumberFieldInput
-                ref={amountRef}
-                className="text-start"
-                aria-invalid={error !== null || undefined}
-                aria-describedby={error !== null ? errorId : undefined}
-                onBlur={onAmountBlur}
-              />
-            </NumberFieldGroup>
-          </NumberField>
-          {error !== null ? (
-            <p id={errorId} className="text-destructive-foreground text-xs text-pretty">
-              {error}
-            </p>
-          ) : null}
-        </div>
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <Label htmlFor={currencyId}>{m.offer_topup_currency()}</Label>
-          <Select
-            value={currency}
-            onValueChange={(v: string | null) => v !== null && onCurrency(v)}
-          >
-            <SelectTrigger id={currencyId} className="min-w-0">
-              <SelectValue>{(v: string) => <span className="font-mono">{v}</span>}</SelectValue>
-            </SelectTrigger>
-            <SelectPopup alignItemWithTrigger={false} className="max-h-72">
-              {options.map((code) => (
-                <SelectItem key={code} value={code}>
-                  <span className="font-mono">{code}</span>
-                  <span className="text-muted-foreground ms-2">{currencyName(code)}</span>
-                </SelectItem>
-              ))}
-            </SelectPopup>
-          </Select>
-        </div>
+        <MoneyFields {...fields} />
         <SegmentedChoice
           label={m.offer_topup_payer()}
           options={[

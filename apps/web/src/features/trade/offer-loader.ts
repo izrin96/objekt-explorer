@@ -28,6 +28,7 @@ export async function loadOfferPage({
     foreign: false,
     refused: false,
     refusal: null as string | null,
+    saleLists: [] as string[],
   };
   if (!person) return { ...none, name: null };
   const name = handleName(person.handle);
@@ -67,10 +68,12 @@ export async function loadOfferPage({
       if (isNotFound(error) || isBadRequest(error)) return null;
       throw error;
     };
+    const saleLists: string[] = [];
     const boundOwner = async (slug: string) => {
       const list = await queryClient
         .query({ ...orpc.list.findPublic.queryOptions({ input: { slug } }), staleTime: 60_000 })
         .catch(nullIfNotFoundOrBadRequest);
+      if (list?.listType === "sale") saleLists.push(slug);
       if (!list?.profileAddress) return null;
       const owner = await queryClient
         .query(tradePersonOptions({ handle: list.profileAddress }))
@@ -86,7 +89,7 @@ export async function loadOfferPage({
       );
       foreign = hasForeignList(deps.lists, owners, person.userId, theirs);
     }
-    return { ...none, name, foreign };
+    return { ...none, name, foreign, saleLists: foreign ? [] : saleLists };
   } catch (error) {
     if (isClientError(error)) {
       return {

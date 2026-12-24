@@ -23,23 +23,26 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CautionLine } from "@/features/moderation/caution-line";
+import { useUserLists } from "@/features/user/hooks";
 import { useMinuteClock } from "@/hooks/use-minute-clock";
 import { joinList } from "@/lib/text";
 import { m } from "@/paraglide/messages";
 import { cancelOfferHold, holdOfferAction, useOfferHolds } from "@/stores/offer-holds";
 
 import { useOfferActions } from "./actions";
+import { noPriceNamed } from "./card-price";
 import {
   cancelReasonText,
   expiresLabel,
   itemLabel,
   offerNo,
   offerStatusText,
+  topupAmount,
   tradeNo,
   tradeStatusText,
 } from "./format";
 import { type HeldAction, holdLine } from "./hold";
-import { isLopsided } from "./lopsided";
+import { bringsNothing, isLopsided } from "./lopsided";
 import { Mono, Progress, TopupText } from "./mono";
 import { OfferSideList } from "./offer-side-list";
 import { type Collections, pickKey } from "./pick";
@@ -69,6 +72,7 @@ export function OfferBody({
         .map((item) => itemLabel(item, collections)),
     ),
   );
+  const saleSlugs = useUserLists().flatMap((list) => (list.listType === "sale" ? [list.slug] : []));
   const [confirmOpen, setConfirmOpen] = useState(false);
   const held = useOfferHolds((s) => s.holds[offer.id]);
   const undoRef = useRef<HTMLButtonElement>(null);
@@ -96,6 +100,7 @@ export function OfferBody({
       .catch(() => {});
   const busy = actions.accept.isPending || actions.decline.isPending || actions.withdraw.isPending;
   const canCounter = offer.actions.includes("counter") && onCounter;
+  const nothingBack = bringsNothing(offer);
   const open = offer.status === "open";
   const reason = offer.status === "cancelled" ? cancelReasonText(offer.cancelReason) : null;
   const title = offer.mine
@@ -148,6 +153,12 @@ export function OfferBody({
         <p className="text-warning-foreground flex items-start gap-1.5 text-xs text-pretty">
           <WarningIcon aria-hidden weight="fill" className="mt-px size-3.5 shrink-0" />
           <TopupText topup={offer.topup} />
+        </p>
+      ) : null}
+
+      {noPriceNamed(offer, saleSlugs) ? (
+        <p className="text-muted-foreground text-xs text-pretty">
+          {offer.note ? m.offer_card_no_price_note() : m.offer_card_no_price()}
         </p>
       ) : null}
 
@@ -252,7 +263,7 @@ export function OfferBody({
                   disabled={busy}
                   loading={actions.accept.isPending}
                   onClick={() =>
-                    isLopsided(offer)
+                    nothingBack || isLopsided(offer)
                       ? setConfirmOpen(true)
                       : actions.accept.mutate({ offerId: offer.id })
                   }
@@ -272,10 +283,25 @@ export function OfferBody({
         {/* Safari doesn't focus a clicked button, so focus would not come back to Accept by itself */}
         <AlertDialogPopup finalFocus={acceptRef}>
           <AlertDialogHeader>
-            <AlertDialogTitle>{m.offer_lopsided_title()}</AlertDialogTitle>
+            <AlertDialogTitle>
+              {nothingBack ? m.offer_accept_nothing_title() : m.offer_lopsided_title()}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              {m.offer_lopsided_desc({ get: offer.get.length, give: offer.give.length })}
-              {canCounter ? <span className="block">{m.offer_lopsided_counter_hint()}</span> : null}
+              {!nothingBack
+                ? m.offer_lopsided_desc({ get: offer.get.length, give: offer.give.length })
+                : offer.topup
+                  ? m.offer_accept_nothing_pay_desc({
+                      give: offer.give.length,
+                      amount: topupAmount(offer.topup),
+                    })
+                  : m.offer_accept_nothing_desc({ give: offer.give.length })}
+              {canCounter ? (
+                <span className="block">
+                  {nothingBack
+                    ? m.offer_accept_nothing_counter_hint()
+                    : m.offer_lopsided_counter_hint()}
+                </span>
+              ) : null}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

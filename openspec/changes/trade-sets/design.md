@@ -1,0 +1,469 @@
+# Design
+
+Line numbers are at `cf4087b8`. `api/` is `packages/api/src/`, `web/` is `apps/web/src/features/`. `buy-on-sale-posts` (change 1) and `offer-shows-the-ask` (change 2) ship first and move code in `web/offers/`: find it by name.
+
+## Context
+
+- `list_entries` holds one row per objekt: 1.65M rows, 157 MB of heap, 186 MB of indexes. Entries on a bound list always name a token.
+- `computePostEntries` (`api/services/trade/feed/entries.ts`) already drops entries the owner can't trade. Every reader that shows a post goes through it. One does not: `computePostCounts` (`feed/counts.ts`), the "N posts have" counts in the objekt drawer, reads `list_entries` itself.
+- A list's type and its binding can't change after it is made (`editListInputSchema` has neither), so a set never meets a type switch. Copy is the only way to another type.
+- Drizzle runs all pending migrations in one transaction, so `CREATE INDEX CONCURRENTLY` is impossible.
+
+## Goals / Non-Goals
+
+**Goals:** one place that decides "missing"; no join added to a hot read; reading a list with no set costs nothing new; the builder and the server work out the same totals.
+
+**Non-Goals:** see proposal.md.
+
+## Where each choice comes from
+
+**Owner decisions:** sets inside a post; set objekts leave Market; the number wanted is shown, never enforced; any one objekt of a set matches; a set missing an objekt is hidden from visitors; one price per set; no number wanted on a sale list's set; the owner's own counter may split a set; Discord text, CSV and changelog stay as they are.
+
+**Defaults, open to change:**
+
+- Have and sale lists bound to a profile only; 2 to 200 objekts; one set per entry; no note on a set.
+- Copies carry a set only when all of it is copied.
+- The refusal has its own code. "Missing" is decided in one place.
+- No change to matching, want-alert or ranking SQL. A hidden set can still count in a match chip.
+- Added here: a price on sale lists only and a number on have lists only (Decision 1); removing an objekt leaves the set missing one (Decision 2); at most 500 sets a list; labels that avoid the verb "Set" (Decision 8).
+
+## Decisions
+
+### 1. Storage
+
+```ts
+export const listBundle = pgTable("list_bundle", {
+  id: serial("id").primaryKey(),
+  listId: integer("list_id").notNull().references(() => lists.id, { onDelete: "cascade" }),
+  size: smallint("size").notNull(),
+  price: numeric("price", { precision: 12, scale: 2, mode: "number" }),
+  asks: smallint("asks"),
+  createdAt: timestamp("created_at", { mode: "string", withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  unique("list_bundle_list_id_id_uniq").on(t.listId, t.id),
+  check("list_bundle_size_range", sql`${t.size} BETWEEN 2 AND 200`),
+  check("list_bundle_price_min", sql`${t.price} >= 0`),
+  check("list_bundle_asks_range", sql`${t.asks} BETWEEN 1 AND 200`),
+  check("list_bundle_one_term", sql`${t.price} IS NULL OR ${t.asks} IS NULL`),
+]);
+```
+
+And on `list_entries`:
+
+```ts
+bundleId: integer("bundle_id"),
+foreignKey({ name: "list_entries_bundle_fk", columns: [t.listId, t.bundleId], foreignColumns: [listBundle.listId, listBundle.id] }),
+index("list_entries_bundle_idx").on(t.bundleId).where(sql`bundle_id IS NOT NULL`),
+```
+
+- **The composite foreign key** makes "every entry of a set is on the set's list" true in the database, whichever writer runs. With `bundle_id` null it checks nothing.
+- **`NO ACTION` on delete.** Ungroup clears the entries, then deletes the row, in one transaction. Deleting a list cascades to both tables; the check runs after both. Task 2.2 proves that on a local copy. A plain `SET NULL` would also clear `list_id`, which is not nullable.
+- **The unique constraint** serves the foreign key, the read by list and the cascade from `lists`.
+- **A price on sale lists, a number on have lists.** Ratios don't exist on sale lists, change 2 shows no number on a sale post, and whether a sale list takes swaps is a setting of each post. A second term there would show nowhere. The service refuses the wrong one; the database refuses both.
+- **`numeric`, not `real`**: an exact price needs no repair in the sum. Zero is allowed, as on an entry.
+- **Not `list_set`:** `list_rule.kind = 'set'` means something else. The word "bundle" stays in the database; code and screens say "set".
+
+*Rejected:* one entry row for a whole set (breaks every reader of `objekt_id`); an array of entry ids on the set (no foreign key, and every reader has to unpack it).
+
+### 2. `size` is fixed when the set is made
+
+`size` is the number of members at that moment. Only making a set, and Keep as a set of N, write it. Whatever makes an entry leave, the set then has fewer members than its `size`, and that is what "missing" means. So no deleting writer has to know about sets, not even one from an old build.
+
+| Writer of `list_entries` | What it does to a set |
+| --- | --- |
+| `insertTokens`, `insertCopyRows` (Add, Copy, import) | Inserts loose rows. A copy then groups them (Decision 7) |
+| Wants: `entries.ts:136, 179`, `received.ts`, `rules/` | Want or unbound lists, which have no sets |
+| `setEntryPrices`, `setEntryRatio` | Change the entry's own value, hidden while a set replaces it |
+| `setEntryCount` | Want lists only |
+| `removeEntries` | Deletes; the set is missing one. The dialog says so first |
+| Drain, `cleanupProfileListEntries` and `cleanupStaleListEntries` | Deletes sold or unlinked entries; the set is missing them |
+| Cascades from `lists` | The sets go with the list |
+| `profile-move.ts` | Changes the list's address only; sets stay |
+| New: `writeSets`, `keepSet`, `ungroupSets` (`api/services/list/sets.ts`) | The only writers of `bundle_id` |
+
+- **Unlinking a profile:** no linked address holds the entries, so every set on the list is missing its objekts and hides, as loose entries do. Linking it again brings them back, unless the drain ran.
+- **Hide serials:** the set stays. Only how it is asked for changes (Decision 4).
+- **An empty set** (all sold) leaves a row that no read shows. `writeSets` and `ungroupSets` delete such rows of the list they lock.
+
+*Rejected:* shrinking the set when the owner removes an objekt. "$9.00 for 4" would silently become "$9.00 for 3", and an old build would not do it.
+
+### 3. "Missing" is decided once
+
+New pure module `api/lib/list-sets.ts`:
+
+```ts
+export type SetRow = { id: number; listId: number; size: number; price: number | null; asks: number | null };
+export type SetState = SetRow & { left: number; missing: number };
+export function settleSets<E extends { setId: number | null }>(
+  rows: readonly SetRow[], entries: readonly E[], tradeable: (entry: E) => boolean,
+): Map<number, SetState>;
+export const isWhole = (set: SetState) => set.missing === 0;
+export const needsFix = (set: SetState) => set.missing > 0 && set.left > 0;
+```
+
+`tradeable` means held by one of the owner's linked addresses and transferable, as `fetchUntradeable` decides it.
+
+An objekt reserved by a trade is not missing: it is still the owner's until sent. It disables the tile in the builder instead.
+
+| Reader | How it gets the state |
+| --- | --- |
+| Feed, "+N" sheet, near matches, chat post card | `computePostEntries` has the entries and `fetchUntradeable`'s answer. It calls `settleSets`, drops every entry of a set that is not whole, and puts `set: { id, size, price, asks }` on the entries that stay. The cached shape gains one optional field. All readers follow |
+| "N posts have" counts | `computePostCounts` selects `bundle_id`. Only when a row has one, `fetchListSets` by set id, and a row of a set that is not whole does not count |
+| List page, composer, `/api/v1` entries | `buildListEntries` puts `set` with `missing` on each entry, from `fetchListSets` by the set ids its entries carry |
+| Your posts, drafts | `fetchListSets` by list id, since these reads hold no entries, counted with `needsFix` |
+| Builder | `resolveTheirItems` already holds each token's owner and `transferable`; it calls `settleSets` |
+| Offer check | Needs no tradeability: too few members on the list is refused by `checkSets`, and an objekt that can't be sent by `checkItems` |
+| Copy | Compares the rows added with `size` |
+
+`fetchListSets` (`api/services/list/sets.ts`) takes set ids or list ids. With no id it reads nothing. It reads the `list_bundle` rows, and only when it finds one, all members of those sets and `fetchUntradeable` for them. A set is therefore settled whole, even when the caller's entries were filtered. `fetchUntradeable` moves out of `feed/entries.ts`, which imports Redis, into `api/services/trade/untradeable.ts`.
+
+The list page hides a broken set from visitors in the web, by `set.missing`. The entries stay in the response, as copies that can't be transferred do today.
+
+The cache key goes from `trade:post:4` to `trade:post:5`, as `packages/api/docs/trade.md` asks when the cached shape changes. So the new build never reads an entry that an old build wrote without its set. Making a set touches the list, which also changes the key. The counts are kept for a minute and need no new key.
+
+### 4. What counts as asking for a set
+
+New pure `checkSets` in `api/lib/offer-sets.ts`. It runs right after `placeAsks`, on the list `placeAsks` chose (`chosen`), and before every slower check.
+
+```ts
+export function checkSets(i: {
+  asks: readonly { collectionSlug: string; objektId?: string; setId?: number; kept: boolean }[];
+  entries: readonly { collectionSlug: string; objektId: string | null; setId: number | null }[];
+  sets: readonly SetRow[];
+  hideSerial: boolean;
+}): { ok: true; setIdByAsk: (number | null)[] }
+  | { ok: false; objektIds: string[]; collectionSlugs: string[] };
+```
+
+`setIdByAsk` holds one entry per ask, in the order of `asks`; null means a loose ask.
+
+`kept` means the partner put that objekt up in the offer being countered. `placeAsks` works this out (its `keptObjekt`) but does not return it: its `row.kept` is true only for an objekt that no list entry fits, and an objekt of a set always fits one. So each row gains `keptFromOffer`, and `checkSets` gets that. `row.kept` keeps its meaning, which `keptIds` in `createOffer` needs.
+
+1. **By token:** an ask naming a member's token belongs to that set, whatever `setId` it sends. Skipped on a list that hides serials.
+2. **By name:** an ask with no token and a `setId` that is a set of this list belongs to it. An unknown `setId` is ignored: the set was ungrouped, and the ask is a loose one.
+3. A set with at least one ask that is not kept must be covered: its members on the list number `size`, and each is asked for by token, or by one ask that names the set and the member's collection. An ask that names the set and covers nothing is a failure.
+4. An ask with no token and no set reaches loose entries. If a collection has more of these than loose entries, and a set on the list holds that collection, it fails. Without such a set, `checkItems` refuses it as today.
+
+`allowedEntries` gains one column, `bundle_id`. Only when an asked entry on `chosen` is in a set does a second read run: all entries of that list, as the picker reads them, and its `list_bundle` rows.
+
+`getItemInputSchema` gains `setId: z.int().positive().optional()`. The builder sends it on every pick of a set.
+
+| # | List holds | Asks | Result |
+| --- | --- | --- | --- |
+| 1 | S = {a, b, c, d} | a b c d by token | ok |
+| 2 | S | a b c | refused: a b c |
+| 3 | S, loose e | e | ok |
+| 4 | S, T = {e, f} | a b c d e | refused: e |
+| 5 | S, loose copy a2 of a's collection | a2 by token | ok |
+| 6 | S with d deleted (`size` 4, 3 rows) | a b c | refused |
+| 7 | S | a b kept, nothing new | ok |
+| 8 | S | a b kept, c new | refused: c |
+| 9 | S | a b kept, c d new | ok |
+| 10 | S, hidden serials | A B C D, `setId` S | ok |
+| 11 | S and loose a2, hidden serials | A, no `setId` | ok |
+| 12 | as 11 | A twice, no `setId` | refused: A |
+| 13 | as 11 | A twice, one with `setId` S, and B C D with it | ok |
+| 14 | S holds two copies of A, hidden serials | A once, B, C with `setId` | refused |
+| 15 | S, serials shown | A as any serial, no loose copy | refused: A |
+| 16 | nothing grouped | a, with an old `setId` | ok |
+| 17 | S, hidden serials | A B C D, and A again, all with `setId` | refused: A B C D |
+| 18 | S, loose e | a b kept, e new | ok |
+| 19 | S, hidden serials | a b kept, A B C D with `setId` S | ok; `checkItems` then needs a second copy of A and of B |
+| 20 | S, hidden serials | a b kept, C new, no `setId` | refused: C |
+| 21 | S and loose a2, hidden serials | a by token, not kept | `placeAsks` refuses `not_listed`, naming the token sent |
+| 22 | as 21 | a2 by token, not kept | the same answer as 21 |
+
+Rows 7 to 9 and 18 to 22 run through `placeAsks` and `checkSets` together: the first alone knows what was kept.
+
+**A list that hides serials.**
+
+- **A known token can't take part of a set.** A buyer can know a member's token from an earlier offer. Sent as a new ask, it never reaches `checkSets`: `entriesFitting` matches no token to an entry of a list that hides serials, so `placeAsks` refuses it as `not_listed`. The answer is the same for a member, a loose copy and a copy on no list, and names only the token the buyer sent. That holds today and must stay so.
+- **A kept token says nothing about the set.** With rule 1 skipped, a kept member and a kept loose copy give the same result, and a refusal names collections only.
+- **One copy can't go twice.** A kept token is taken off the copies left (below), as it is today. If the list holds one copy of A and that is the kept one, A can't be asked for again, set or no set. The builder never sends this: adding a hidden set drops the kept picks of its collections (Decision 5).
+
+**How many copies are left.** An accepted any-serial ask reserves no token. It becomes a trade leg that promises one copy of the collection, counted by `openAnyCopyLegs`. New pure `shareCopies`, also in `api/lib/offer-sets.ts`, is the one place that shares out the rest, for the picker and for Send:
+
+```ts
+export type SetNeed = { id: number; needs: ReadonlyMap<string, number> };
+export function shareCopies(
+  left: ReadonlyMap<string, number>,
+  sets: readonly SetNeed[],
+  asked: ReadonlySet<number>,
+): { open: ReadonlySet<number>; keptBack: ReadonlyMap<string, number> };
+```
+
+- `left`, per collection: the copies the list names, members included, that the owner holds and can send, not reserved and not named in this offer, minus the promised ones. `anyCopyScope` therefore stays as it is, over all entries of the list.
+- `needs`: how many copies of each collection the set takes. `asked`: the sets this offer names; the picker passes none.
+- `open`: the sets whose every need fits `left`. Any other set can't be picked.
+- `keptBack`: first the asked sets take their needs from `left`. Then each other set, lowest id first, that still fits keeps its needs back. A set that no longer fits keeps nothing. A loose any-serial ask may draw on `left` minus `keptBack`.
+- On a list that shows serials, a set with a reserved member can't be picked, and one with a reserved or named member keeps nothing back: the caller leaves it out of `sets`. On a list that hides them the caller must not, since that would tell which copy is in the set. There only the counts decide.
+
+| List that hides serials | `left` | Result |
+| --- | --- | --- |
+| S = {a, b, c, d}, accepted for buyer 1 as any serial | A B C D: 0 | S is not open. Buyer 2's tile is disabled |
+| the same, and a2 loose | A: 2 − 1 = 1. B C D: 0 | S is not open and keeps nothing. Buyer 2 can ask for one A |
+| S and a2 loose, nothing promised | A: 2. B C D: 1 | S is open and keeps one A. One loose A can be asked for |
+| S and a2 loose, a2 accepted as any serial | A: 1. B C D: 1 | S is open and keeps the last A. No loose A is left |
+| Two sets of A and B, and a3 loose; one set accepted | A: 2. B: 1 | One set still fits and keeps one A. One loose A is left |
+
+At Send, `checkItems` counts the copies of every collection in the list's sets, not only of those asked for. It does so only when an ask with no token is for a collection that one of the sets holds. `refuseCopyShortfall` takes `keptBack` off before `anyCopyShortfall`, and refuses `not_owned` with collections, as today. Asks by token keep today's check. Accept passes no sets, so nothing is kept back there.
+
+**Refusal.** `OFFER_REFUSALS` gains `set_partial`. Its detail holds `objektIds` for asks made by token and `collectionSlugs` for the others, so a list that hides serials names no copy: no ask by token belongs to a set there. An old tab does not know the code and shows its generic "couldn't send" text, with every pick kept.
+
+**A counter.** The gives are the sender's own and are never checked. Accept checks nothing about sets: the owner is agreeing to it.
+
+**200 a side.** Unchanged. A set holds at most 200, so any set fits an empty side.
+
+*Rejected:* guessing the set from the number of asks on a list that hides serials. With a loose copy beside the set, the server can't tell which was meant.
+
+### 5. The builder
+
+**Data.** `resolveTheirItems` works on loose entries only, so `items`, `salePrices` and `haveRatios` never hold a member, and even an old tab can't pick part of a set. The whole-list answer gains:
+
+```ts
+export type PartnerSet = {
+  id: number; listSlug: string; size: number;
+  price: number | null; asks: number | null;
+  ownRatioSum: number;
+  open: boolean;
+  items: CandidateItem[];
+};
+```
+
+`open` comes from `shareCopies`, worked out list by list. `suggestOffer` gains `sets: PartnerSet[]`, and each of its near groups too. A copy that is in a set on one list and loose on another stays in `items` for the other.
+
+`items` holds one entry per member. **On a list that hides serials, a member carries neither its token nor its serial**: the partner's set must not reveal which copies are in it. Nor is one marked reserved there: `open` alone says the set can't be picked. `ownRatioSum` adds up the members' own ratios, counting 1 for one with none; it is for have lists only.
+
+**The any-serial count.** `anyCopyItem` gets `promised` plus `keptBack`, so "N available" is what Send accepts. The picker's pages are for one list. The whole-list answer covers all of them, so for a collection that is in a set somewhere, its count is the most that any one list can spare. For every other collection nothing changes.
+
+**Picks.** A set becomes ordinary `OfferPick`s with `setId`, so counts, limits, Send and drafts keep working. A member with a token keeps its key. One without gets `set:{id}:{slug}`, since `any:{slug}` may be a loose pick of the same collection. New pure `web/offers/set-picks.ts`: `picksOfSet`, `addSet`, `takeOutSet`, `askedThroughSets`. Adding a set takes over picks already there with the same key, a kept one included. On a list that hides serials the keys differ, so `addSet` drops every kept pick of the set's collections instead; the set asks for those collections anyway.
+
+**A set is sent whole or not at all.** When one objekt of a picked set can't be sent, all its picks count as blocked. Otherwise a set of 4 would enter the total with 3 sendable copies.
+
+**Tile.** `web/offers/set-tile.tsx`, over a shared `SetFace` in `web/list/`. `CandidateTile` does not fit: it draws a `CopyGroup`, copies of one collection with a serial dialog. Sets sit in a section above the grid and are not paged. They show when `candidateMatcher` or a filter passes any member.
+
+**Matches.** Pure `chooseSets` in `api/lib/offer-prefill.ts`, per matched collection, on the lists the match allows:
+
+1. If `chooseMatchPicks` finds a loose copy, it is a candidate.
+2. Else take the lowest-id set that holds the collection, is `open` and has room. A set already taken covers it.
+3. Drop the loose candidates whose collection a taken set brings.
+
+`partnerEntries` (`picker/index.ts:393-413`), which tells the match which lists hold a copy, gets `isNull(listEntries.bundleId)`. Without it, a copy that is loose on "doubles" and in a set on "spares" would be added to an offer on "spares" as a loose pick, and Send would refuse it. `nearPicks` reads through it too.
+
+`matched` still counts collections. `chooseSets` also returns `leftOut`: the matched collections with no room, loose or in a set. The added-matches line shows its "didn't fit" part when `leftOut` is above 0, with `matched` minus `leftOut` as its first number: "Only 20 of the 40 that matched fit on You get." The texts are today's.
+
+**Links.** `OfferStart` gains `set`, sent with `ask` (its first collection) and `start`. A link with only `ask` goes through `askedThroughSets`: a loose copy on that list, else the first whole set there. The entry button on a set uses change 1's `buyLabel(price)`.
+
+### 6. The two totals
+
+Both changes left a place for this, and both fit.
+
+| Set | Number: a unit in `askOfPicks` | Money: an `AskPart` |
+| --- | --- | --- |
+| Have list, with a number | `{ copies: 1, ratio: asks }` | |
+| Have list, without | `{ copies: 1, ratio: ownRatioSum }`: the same sum as one by one | |
+| Sale list, with a price | | `{ copies: size, totalCents: centsShown(price) }` |
+| Sale list, without | | `{ copies: size, totalCents: null }` |
+
+- **A set with no price has no price.** Adding up its objekts' own prices would use prices the page no longer shows, and fill an amount the seller never set.
+- **A set at 0** is priced, and adds 0. As for an objekt at 0, `buyLabel` reads "Name your price", and `fillOf` leaves the amount blank when the whole total is 0. Its label shows the 0. Nothing here needs code of its own.
+- **You give gains an objekt:** a filled amount goes, as change 1 does for any pick. Sets add no rule.
+- **Why `ownRatioSum`.** Where serials are hidden, a member's own ratio can't be looked up by collection: `any` covers the loose copies. The server adds them up once, for the builder and for Send.
+- **When the line shows:** also when a picked set has a number, 1 included, or when `ownRatioSum` is above `size`. Either counts as "They ask carries a ratio" for the rule about ratios on both sides.
+
+`AskPick` gains `setId?`, and both kinds of `PostAsks` gain `sets?: Record<number, AskSet>`, where `AskSet` is `{ size, price, asks, ownRatioSum }`. One function, `setPart(set, currency)` in `api/schemas/asking-total.ts`, makes the money part.
+
+| Where | Picks | `sets` |
+| --- | --- | --- |
+| Web, asking total and fill: `askParts` | picks with `setId` | `PartnerSet`s of the list under Offer on |
+| Web, ask line: `askOfPicks` | the same | the same |
+| Server at Send: `askOfPicks` in `createOffer` | the asks, each tagged by `checkSets`' `setIdByAsk` | the rows and members read for `checkSets` |
+
+At Send the server therefore knows each entry's set from its own rows, never from `setId` alone. `ownRatioSum` comes from one pure `askSetsOf(sets, members, listRatio)`, used by the picker and by `createOffer`. No column is added to `offer`; `ask_count` is an integer and holds any sum of sets. The recipient's card needs no change.
+
+### 7. Copies
+
+Copies keep a set only in `tokens` mode: the same profile, bound to bound. `CopyRow` gains `sourceSetId`.
+
+`writeCopy` and `writeCopyInto` insert loose rows as today, but return the ids that were really inserted. They group those by `sourceSetId`, and call `writeSets` for each group as large as the source's `size`. A row skipped by `ON CONFLICT` therefore never leaves a new set one short. The price goes only from sale to sale, the number only from have to have.
+
+The target can come near the limit of 500 sets. `writeSets` then writes as many as fit, lowest source set first, and the rest arrive loose, counted in `loosened`.
+
+The preview runs the same pure `setsCarried(rows, sets, room)`, where `room` is how many more sets the target can hold: 500 for a new list. `copyCountsSchema` gains optional `sets` and `loosened`. Cost: one read of `list_bundle` by list per copy, and nothing more when it is empty. It is cheap, so the contract's fallback is not needed.
+
+A followed side is the list itself: nothing to do.
+
+### 8. Making and changing sets
+
+Four procedures in the `list` router, over `findHeldList` as the price update is:
+
+| Procedure | Input | Does |
+| --- | --- | --- |
+| `list.makeSets` | `slug`, `sets: { entryIds }[]` (1 to 500 sets, 2 to 200 ids each), `price`, `asks` | One transaction under `lockList`: checks, `writeSets`, sweep of empty sets |
+| `list.editSet` | `slug`, `setId`, `price`, `asks` | Updates the row |
+| `list.ungroupSets` | `slug`, `setIds` | Clears the entries, deletes the rows |
+| `list.keepSet` | `slug`, `setId`, `expected` | Clears members that can't be traded, sets `size` to what is left. Refused unless that equals `expected` and is 2 or more. Reads tradeability before the transaction |
+
+All end with `touchList`. `writeSets` takes its ids from the sequence first, inserts all rows in one statement and updates the entries in one `UPDATE … FROM unnest(…)`. It then checks that it updated as many entries as asked. An entry that is gone, on another list or already in a set makes it fewer, and the transaction rolls back. The drain takes no list lock; a row it deletes first is simply not updated.
+
+- **The limit of 500 sits in `writeSets`,** the one function that inserts sets. Under the list lock it sweeps empty sets, counts the rest, writes only the groups that fit and returns how many. `makeSets` refuses `list_set_many` and rolls back when that is fewer than asked. A copy leaves the rest loose (Decision 7).
+- **`keepSet` reads the indexer first.** Which members can be traded comes from the indexer, and `packages/api/docs/lists.md` keeps such reads out of a write's transaction, where they would hold a connection and the list lock. So it reads the members and their tradeability, then locks the list, reads the members again, and refuses `list_set_changed` when they differ or when what is left is not `expected`.
+- **Deadlock.** The drain deletes many entries in one statement and the set writers update many, in no shared order, so each can hold a row the other needs. Postgres then ends one with SQLSTATE 40P01. The set writers turn that into `list_set_changed`, which tells the owner to refresh and try again; the drain runs again by itself.
+
+New `LIST_REFUSALS`: `list_set_list` (wrong list or wrong term), `list_set_entries`, `list_set_many` (over 500 on the list), `list_set_changed`.
+
+**Group by member** is a pure function in the web, `splitByMember` (`web/list/split-sets.ts`). The server only takes explicit groups, so the preview is exactly what gets written.
+
+The dialogs that make sets leave out ticked objekts that can't be transferred, and say how many: such a set would be hidden the moment it is made. An objekt reserved by a trade can still be grouped.
+
+> Kinds are the distinct (artist, season, collection number) among the ticked loose objekts. Under each member, copies of a kind are ordered by serial, then entry id. The k-th set of a member takes the k-th copy of every kind, for as long as every kind has one. All others stay loose. Fewer than 2 kinds or more than 200 make no set.
+
+| # | Ticked | Sets | Loose |
+| --- | --- | --- | --- |
+| 1 | Lynn 101Z to 104Z | 1 of 4 | 0 |
+| 2 | Lynn and Mayu, 101Z to 104Z | 2 of 4 | 0 |
+| 3 | as 2, Mayu without 104Z | Lynn's 4 | 3 |
+| 4 | Lynn, two copies of each | 2 of 4; lower serials first | 0 |
+| 5 | Lynn, two copies of 101Z, one of the others | 1 of 4 | 1 |
+| 6 | Lynn 101Z five times | none: one kind | 5 |
+| 7 | Lynn 101Z 102Z, Mayu 103Z 104Z | none: no member has all four | 4 |
+| 8 | 101Z and 101A | two kinds: online and offline differ | |
+| 9 | 101Z of two seasons | two kinds | |
+| 10 | hidden serials, or equal ones | by entry id | |
+| 11 | one of them is already in a set | it is skipped, neither used nor counted | |
+| 12 | 24 members, the same six numbers each, and one 201A | 1 of 7 | 138 |
+
+**One stray tick** can turn 24 sets into one, as in row 12. The rule stays, and the preview explains the result. `splitByMember` also returns the numbers it groups by, and `drop`: the number that the fewest members have, with how many have it and how many sets there would be without it. On a tie it takes the number whose removal makes the most sets, then the lowest. `drop` is there only when leaving that number out makes more sets, also when no set can be made as ticked. Row 12 reads "1 set of 7. Loose: 138.", then its seven numbers, then "Fewest members have 201A: 1. Sets without it: 24." A number carries its season when two ticked seasons share it. Past 12 numbers, the first 12 show with a count of the rest.
+
+*Rejected:* taking the kinds of each member alone. A member short of one number would get a set of 3 at the price for 4.
+
+**Labels.** The menus already use "Set" as a verb: "Set price", "Set ratio", "Set count". So the actions are Group as a set, Group by member, Edit this set, Ungroup and Keep as a set of 3, and "Set" stays a noun.
+
+| Key | en | ko | ja |
+| --- | --- | --- | --- |
+| `list_set_label` | Set of {count} | {count}개 세트 | {count}点セット |
+| `list_set_label_price` | Set of {count} · {price} | {count}개 세트 · {price} | {count}点セット・{price} |
+| `list_set_label_asks` | Set of {count} for {asks} | {count}개 세트, {asks}개와 교환 | {count}点セット、{asks}点と交換 |
+| `list_set_label_missing` | Set of {count} · {missing} missing | {count}개 세트 · {missing}개 없음 | {count}点セット・{missing}点不足 |
+| `list_set_make` | Group as a set | 세트로 묶기 | セットにまとめる |
+| `list_set_split` | Group by member | 멤버별로 묶기 | メンバーごとにまとめる |
+| `list_set_edit` | Edit this set | 이 세트 수정 | このセットを編集 |
+| `list_set_ungroup` | Ungroup | 세트 풀기 | セットを解除 |
+| `list_set_keep` | Keep as a set of {count} | {count}개 세트로 유지 | {count}点セットとして残す |
+| `list_set_fix` | Fix sets | 세트 고치기 | セットを直す |
+| `list_set_desc` | They go only together. Nobody can ask for just some of them. | 함께만 거래됩니다. 일부만 요청할 수 없습니다. | まとめてのみ取引できます。一部だけを希望することはできません。 |
+| `list_set_price_field` | Price for the whole set | 세트 전체 가격 | セット全体の価格 |
+| `list_set_price_hint` | Leave it blank to let people name a price. Objekts in a set don't show in Market. | 비워 두면 상대가 가격을 제안합니다. 세트에 있는 오브젝트는 마켓에 표시되지 않습니다. | 空欄にすると相手が価格を提案します。セット内のObjektはマーケットに表示されません。 |
+| `list_set_asks_field` | Objekts you want for it | 받고 싶은 오브젝트 수 | 希望するObjektの数 |
+| `list_set_asks_hint` | People see this number. They can still offer fewer. | 이 숫자는 상대에게 표시됩니다. 더 적게 제안할 수도 있습니다. | この数は相手に表示されます。これより少ない提案も届きます。 |
+| `list_set_split_result` | {sets} sets of {size}. | {size}개 세트 {sets}개. | {size}点セットが{sets}組。 |
+| `list_set_split_result_one` | 1 set of {size}. | {size}개 세트 1개. | {size}点セットが1組。 |
+| `list_set_split_loose` (left out at 0) | Loose: {loose}. | 묶이지 않는 오브젝트: {loose}개. | まとめないObjekt：{loose}点。 |
+| `list_set_split_numbers` | Numbers: {numbers} | 번호: {numbers} | 番号：{numbers} |
+| `list_set_split_drop` | Fewest members have {number}: {members}. Sets without it: {sets}. | 가진 멤버가 가장 적은 번호: {number}, {members}명. 이 번호를 빼면 세트: {sets}개. | 持っているメンバーが最も少ない番号：{number}、{members}人。外した場合のセット：{sets}組。 |
+| `list_set_left_out` | Left out because they can't be transferred: {count} | 전송할 수 없어 제외된 오브젝트: {count}개 | 譲渡できないため除外したObjekt：{count}点 |
+| `list_set_split_none` | No set to make. Tick two or more numbers that at least one member has all of. | 만들 세트가 없습니다. 한 멤버가 모두 가진 번호를 두 개 이상 선택하세요. | 作れるセットがありません。1人のメンバーがすべてそろっている番号を2つ以上選んでください。 |
+| `list_set_missing_one` | 1 set is missing an objekt. People can't see it. | 세트 1개에 빠진 오브젝트가 있습니다. 다른 사람에게 보이지 않습니다. | 1組のセットにObjektが不足しています。ほかの人には表示されません。 |
+| `list_set_missing_some` | {count} sets are missing objekts. People can't see them. | 세트 {count}개에 빠진 오브젝트가 있습니다. 다른 사람에게 보이지 않습니다. | {count}組のセットにObjektが不足しています。ほかの人には表示されません。 |
+| `list_set_remove_one` | This leaves 1 set incomplete. People won't see it until you fix it. | 세트 1개가 불완전해집니다. 고칠 때까지 다른 사람에게 보이지 않습니다. | 1組のセットが不完全になります。直すまでほかの人には表示されません。 |
+| `list_set_remove_some` | This leaves {count} sets incomplete. People won't see them until you fix them. | 세트 {count}개가 불완전해집니다. 고칠 때까지 다른 사람에게 보이지 않습니다. | {count}組のセットが不完全になります。直すまでほかの人には表示されません。 |
+| `list_set_copy_kept` | Sets that stay together: {count} | 그대로 유지되는 세트: {count}개 | そのまま残るセット：{count}組 |
+| `list_set_copy_loose` | Objekts that arrive loose out of a set: {count} | 세트에서 풀려 추가되는 오브젝트: {count}개 | セットから外れて追加されるObjekt：{count}点 |
+| `list_set_refused_entries` | Some of these changed. Refresh and try again. | 일부가 변경되었습니다. 새로고침한 후 다시 시도하세요. | 一部が変更されました。再読み込みしてからもう一度お試しください。 |
+| `list_set_refused_list` | This list can't hold sets like this. | 이 목록에는 이런 세트를 만들 수 없습니다. | このリストではこのセットを作れません。 |
+| `list_set_refused_many` | A list can hold at most {max} sets. | 목록 하나에 세트는 최대 {max}개입니다. | 1つのリストに作れるセットは{max}組までです。 |
+| `list_set_max` | A set holds at most {max} objekts. | 세트 하나에 오브젝트는 최대 {max}개입니다. | 1つのセットに入るObjektは{max}点までです。 |
+| `trade_sets_more_one` | 1 more set | 세트 1개 더 보기 | ほか1組のセット |
+| `trade_sets_more` | {count} more sets | 세트 {count}개 더 보기 | ほか{count}組のセット |
+| `trade_set_offer` | Make offer for this set | 이 세트에 제안 보내기 | このセットにオファーする |
+| `chat_post_card_set_one` | 1 set | 세트 1개 | セット1組 |
+| `chat_post_card_sets` | {count} sets | 세트 {count}개 | セット{count}組 |
+| `offer_set_only` | {name} only goes as part of this set. | {name}은(는) 이 세트로만 거래됩니다. | {name}はこのセットでのみ取引できます。 |
+| `offer_set_no_room` | No room for all {count} | {count}개를 모두 넣을 자리가 없습니다 | {count}点すべてを追加する空きがありません |
+| `offer_refused_set_partial` | Only goes as part of a set: {objekts}. Add the whole set, or take them out. | 세트로만 거래됩니다: {objekts}. 세트 전체를 추가하거나 빼 주세요. | セットでのみ取引できます：{objekts}。セット全体を追加するか、外してください。 |
+
+### 9. Post, list page and composer
+
+- `assemblePost` and `fullSide` (`api/lib/trade-feed.ts`) take entries with `set` out before stacking, and return `sets`, ringed ones first, then newest. In the feed a side carries at most 4 sets, each with at most 24 slugs, and `moreSets`. Each takes 4 places of the strip's limit. The sheet's first page carries every set with every slug: at most 500 sets, whose objekts are all distinct entries of one list.
+- When a filter passes one entry of a set, all its entries count as related.
+- `fullSide`'s `matched` counts ringed loose collections plus ringed sets. Otherwise the matched tab would load page after page, looking for objekts that are never in `items`.
+- With no number, a feed set carries the highest own ratio of its objekts as `ratio`, drawn with `RatioChip` as on an objekt tile.
+- `SetTile` (`web/trade/set-tile.tsx`) follows `RuleTile`: a card that opens a popover. It goes in `PostStrip`'s `rules` slot, which only want strips fill today. `RuleTile` itself does not fit: it draws a rule's text.
+- List page: `useListEntryActions` and `useEntryDialogs` gain the set actions, and the composer reuses the same dialogs through `use-side-dialogs.tsx`. With duplicates combined, a tile stands for several copies: the group actions and Ungroup work on `targets`, which holds every copy, never on `selected`, which holds each tile's lead entry. The Fix sets line and `setsBroken` read the whole list, never the filtered one. One new `SetDialog` serves make, split and edit; `FixSetsDialog` lists the broken sets with their two buttons.
+
+### 10. Market and the price record
+
+`isNull(listEntries.bundleId)` joins `countedListings`, and `dup_entry.bundle_id IS NULL` joins the inner query of `cheapestOfCopy` (`api/services/market/aggregate.ts:64-88`). The second is the one that matters: without it, a copy stored cheaper inside a set would beat the seller's own loose listing and then be left out itself, so neither would show. Grid, stats, listing table and the worker's `fetchPriceSnapshot` all go through these two functions.
+
+### 11. Hot reads
+
+| Read | Gains |
+| --- | --- |
+| `computePostEntries` | One column. A read of `list_bundle` by primary key, only when an entry has a set |
+| `computePostCounts` | One column. The sets and their members, only when a row of the collection is in one |
+| `allowedEntries` (picker, Send) | One column. At Send, the list's entries and sets, only when an asked entry is in one. In the picker, `list_bundle` rows, only when an entry has a set |
+| `checkItems` | Copies of the collections in the list's sets, only when an ask with no token is for one of them |
+| `partnerEntries` | One null test |
+| List entries, `/api/v1` | `bundle_id` is already read. A read of `list_bundle`, of the members and of their tradeability, only when an entry has a set |
+| Your posts, drafts | One read of `list_bundle` by list, once for all their lists, since they read no entries |
+| `countedListings`, `cheapestOfCopy`, `fetchPriceSnapshot` | Two null tests, no join |
+| Post card price range, chat objekt card | One null test; one column |
+| Matching, want alerts, ranking, near SQL | Nothing |
+
+Task 11.2 times them read-only on production, after the migration and before the web. It also times one cold feed page: the new cache key makes every post on Trade cold once, right after the deploy.
+
+## Specs
+
+- **Modified,** because a sentence in each would become false: `web-market` One listing per copy per seller; `web-lists` Entries, Set ratio and Ratio on the list page; `web-trade-offers` Which copy a match adds and The added-matches line. No other active change modified any of them on 2026-12-24. Before archiving, look again and bring over what changed in the main spec since (tasks.md, Workflow follow-up).
+- **An exception instead of a block:** `web-chat` Messages and objekt cards, and `web-trade-offers` Hidden serials stay hidden in offers. Their bodies hold over 2,600 characters in the main specs, and `openspec validate --strict` refuses a changed body over 500. So Objekt card of an objekt in a set and Copies a set needs are ADDED, and each names the rule it narrows. The body of Entries was shortened to fit, with the same rules.
+- **Left alone though this change may modify them:** Priced collection grid and Daily price history, and Checks before sending. Nothing in them becomes false once a set's objekt is "no listing", and the set check is one more check. The body of Daily price history is also far over 500 characters today. The new rules are ADDED: Sets stay out of Market, and Sets are asked for whole.
+- **Extra rules beside requirements of the other two changes** are ADDED: A set in the asking total, A set's number in the ask line, Ask for a set, or for an objekt only in one.
+- **`slim-list-entries`** is planned and adds a second entries read. If it ships first, its row carries `set` too (task 3.3).
+
+## Risks / Trade-offs
+
+- [An owner groups objekts and loses their Market listings] → The dialog says so. The owner of this product chose it for the first version.
+- [A match chip counts a hidden set, and the post then shows less] → Accepted. Sold objekts do the same today, for up to a minute.
+- [A set's own price is lower than its objekts' listed ones, and a buyer sees neither] → One price per set is the rule; the objekts' own prices come back on Ungroup.
+- [An owner with 175 sets has several broken ones after a busy week] → One line counts them, and Fix sets lists them all.
+- [Old web during the deploy lets a partial offer through] → Only for sets made in those minutes. The owner can decline. A rollback does much more: see Rollback.
+- [Two sets on a list that hides serials need the same last copy, and a buyer picks both] → Each tile is enabled on its own. Send refuses, naming the collection.
+- [Offer and trade cards list the objekts one by one, without the set's name] → Accepted: they are what changes hands.
+
+## Migration Plan
+
+**Order: migration, timing, web, worker.** The new web selects `bundle_id` in most list reads, so it fails without the migration.
+
+**The migration**, one generated file with `SELECT set_config('lock_timeout', '2s', true);` first:
+
+| Step | Lock | Time |
+| --- | --- | --- |
+| Create `list_bundle`, then at once its key to `lists` | Share row exclusive on `lists` | Instant |
+| Add `bundle_id`, nullable, no default | Access exclusive on `list_entries`, to the end | Instant: catalogue only |
+| Build the partial index | Already held | One scan of 157 MB, giving an empty index: an estimated 0.5 to 2 s |
+| Add the foreign key | Share row exclusive on both | A second scan. The new column has no statistics, so Postgres reads the whole table instead of the empty index. An estimated 0.1 to 1 s |
+
+- **One statement to move:** the key from `list_bundle` to `lists`. drizzle-kit writes it after the changes to `list_entries`; it goes right after `CREATE TABLE list_bundle`. It already writes the index before the composite key.
+- Reads and writes of `list_entries` wait for that whole time, because one transaction holds the first lock to the end. `NOT VALID` would save at most the last scan, and a `VALIDATE` in the same transaction gives it back.
+- `lists` is locked before `list_entries`, as most writers do (`setEntryCount` does not). If a long read holds the table, the migration fails after 2 s with nothing changed. Run it again at a quiet time.
+- Task 2.2 times it on the local production copy. If it takes over 3 s there, split it: the column first, then the index and key in a second release, under a lock that lets reads through.
+
+**What each old build does with a set:**
+
+| | |
+| --- | --- |
+| Old web | Shows the objekts loose, at their own prices. Takes partial offers. Removing an objekt leaves `size`, so the set reads as missing one later: correct |
+| Old tab on the new web | Sees no sets and no members in the picker. Generic text on `set_partial` |
+| Old worker | Counts set objekts in today's price record at their own price until it is rebuilt. The next hourly run corrects today's record; past days stay |
+
+**Rollback:** the previous web and worker images. No down migration: the table, the column and the sets stay, unread, and work again after the next deploy. For as long as the old build runs:
+
+- every objekt in a set is back in Market and in the hourly price record, at its own old price, which its owner may not have looked at since grouping it. Days recorded that way stay;
+- buyers can ask for part of any set, and an owner who accepts has split it;
+- posts and list pages show the objekts loose, with no word about the set.
+
+The old build reads its own `trade:post:4` entries, so it needs no cache to be cleared, and neither does the next deploy.
+
+## Open Questions
+
+None. The owner settled the last one on 2026-12-24: a sale list's set carries no number wanted for now, since sale lists have no ratios either. Adding it later means dropping one check and showing a second field.

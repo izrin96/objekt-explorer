@@ -11,6 +11,7 @@ import {
   listSlugsOf,
   offerSearchSchema,
   requestOf,
+  startsOnSale,
   withoutLists,
 } from "@/features/offers/offer-link";
 import { OfferPagePending } from "@/features/offers/offer-pending";
@@ -36,7 +37,9 @@ export const Route = createFileRoute("/(container)/trade/@{$handle}/offer")({
       title: loaderData?.name
         ? match.search.counter !== undefined
           ? m.offer_builder_counter_title({ name: loaderData.name })
-          : m.offer_builder_title({ name: loaderData.name })
+          : startsOnSale(match.search, loaderData.saleLists)
+            ? m.offer_buy_title({ name: loaderData.name })
+            : m.offer_builder_title({ name: loaderData.name })
         : m.page_titles_trade(),
     }),
   component: OfferRoute,
@@ -46,7 +49,8 @@ export const Route = createFileRoute("/(container)/trade/@{$handle}/offer")({
 function OfferRoute() {
   const { person, refusal: lookupRefusal } = Route.useRouteContext();
   const search = Route.useSearch();
-  const { counter, unavailable, counterBlock, foreign, refused, refusal } = Route.useLoaderData();
+  const { counter, unavailable, counterBlock, foreign, saleLists, refused, refusal } =
+    Route.useLoaderData();
   if (!person || refused) return <PersonPageRefused refusal={refusal ?? lookupRefusal} />;
   const name = handleName(person.handle);
   const back = backPath(search.from, person.handle);
@@ -71,7 +75,10 @@ function OfferRoute() {
   }
   const request = counter
     ? counterRequest(counter.offer, name, counter.collections)
-    : requestOf(foreign ? withoutLists(search) : search, { userId: person.userId, name });
+    : {
+        ...requestOf(foreign ? withoutLists(search) : search, { userId: person.userId, name }),
+        onSale: startsOnSale(search, saleLists),
+      };
   const { from: _from, ...start } = search;
   return <OfferPage key={JSON.stringify(start)} request={request} backHref={back} />;
 }

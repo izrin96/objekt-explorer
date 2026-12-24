@@ -28,11 +28,11 @@ import {
   toggleTopup,
   topupForNear,
   topupRestored,
-  topupValue,
   topupWithoutNear,
   touchTopup,
   type TopupState,
 } from "./draft";
+import { askPrice, editAmount, type MoneyContext, moneyView } from "./money";
 import type { OfferPrefill } from "./types";
 
 type Draft = Parameters<typeof holdsDraft>[0];
@@ -155,6 +155,39 @@ describe("holdsDraft", () => {
 
   test("removing a prefilled top-up is not a change, as it is current behaviour", () => {
     expect(holds({ topup: OFF })).toBe(false);
+  });
+
+  describe("with the money a purchase shows", () => {
+    const bought: OfferPrefill = { get: [A] };
+    const start = { currency: "KRW", status: "ready" } as const;
+    const fill = { amount: 6000, code: "KRW" };
+    const context = { buying: true, fill, start, payerStart: "from" } as const;
+    const shown = (t: TopupState, c: MoneyContext = context) => {
+      const view = moneyView(t, c);
+      return view.following ? { ...view, on: false } : view;
+    };
+    const held = (t: TopupState) =>
+      holds({ give: [], get: [A], topup: shown(t), note: "" }, bought);
+    const untouched = initialTopup(undefined, undefined);
+
+    test("an amount the site filled over an untouched prefill holds nothing", () => {
+      expect(moneyView(untouched, context).amount).toBe(6000);
+      expect(held(untouched)).toBe(false);
+    });
+
+    test("an amount the sender typed is a change", () => {
+      expect(held(editAmount(untouched, moneyView(untouched, context), 5000))).toBe(true);
+    });
+
+    test("asking for their price holds nothing", () => {
+      expect(held(askPrice(untouched))).toBe(false);
+    });
+
+    test("a counter's untouched top-up holds nothing", () => {
+      const counter = shown(initialTopup(topup, undefined), { ...context, buying: false });
+      expect(counter).toMatchObject({ on: true, amount: 10 });
+      expect(holds({ topup: counter })).toBe(false);
+    });
   });
 
   test("with no prefill, anything picked is a change", () => {
@@ -581,6 +614,49 @@ describe("sendGate", () => {
     });
   });
 
+  test("a blank amount in a purchase hints at both ways on, and the field keeps its error", () => {
+    const blank = { on: true, amount: null, currency: "KRW" };
+    expect(gate({ buying: true, topup: blank })).toMatchObject({
+      hint: m.offer_pay_hint(),
+      topupError: m.offer_topup_amount_required(),
+      canSend: false,
+      ariaDisabled: true,
+    });
+    expect(gate({ buying: true, topup: { ...blank, amount: 0 } }).hint).toBe(
+      m.offer_topup_amount_required(),
+    );
+    expect(gate({ buying: true, topup: { ...blank, on: false } }).canSend).toBe(true);
+  });
+
+  test("a purchase with no picks asks for an objekt first, even while loading", () => {
+    const blank = { on: true, amount: null, currency: "KRW" };
+    const none = { give: [], get: [], buying: true, topup: blank };
+    expect(gate(none)).toMatchObject({ hint: m.offer_builder_empty_hint(), disabled: true });
+    expect(gate({ ...none, loading: true }).hint).toBe(m.offer_builder_empty_hint());
+  });
+
+  test("a purchase can't be sent while its prices load, whatever else blocks it", () => {
+    const blank = { on: true, amount: null, currency: "KRW" };
+    for (const topup of [blank, { ...blank, amount: 9000 }]) {
+      expect(gate({ buying: true, loading: true, blocked: true, topup })).toMatchObject({
+        hint: m.offer_pay_loading(),
+        disabled: true,
+        canSend: false,
+      });
+    }
+    expect(gate({ buying: true, loading: true, topup: { ...blank, amount: 9000 } }).disabled).toBe(
+      true,
+    );
+  });
+
+  test("loading holds Send in any offer, and only a purchase says its prices load", () => {
+    expect(gate({ buying: false, loading: true })).toMatchObject({
+      hint: m.offer_builder_expiry(),
+      disabled: true,
+      canSend: false,
+    });
+  });
+
   test("a top-up error leaves Send clickable but aria-disabled", () => {
     expect(gate({ topup: { on: true, amount: null, currency: "USD" } })).toMatchObject({
       disabled: false,
@@ -660,9 +736,11 @@ describe("top-up state", () => {
     on: false,
     amount: null,
     chosenCurrency: null,
-    payer: "from",
+    payer: null,
     touched: false,
     near: null,
+    edited: false,
+    asked: false,
   };
   const prefill = { amount: 5, currency: "EUR", payer: "to" } as const;
 
@@ -678,12 +756,20 @@ describe("top-up state", () => {
       payer: "to",
       touched: false,
       near: null,
+      edited: true,
+      asked: false,
     });
   });
 
   test("initialTopup: near sale pays to, near buy from, both without an amount", () => {
     const sell = initialTopup(undefined, { verb: "sell", picks: fresh });
-    expect(sell).toMatchObject({ on: true, amount: null, payer: "to", chosenCurrency: null });
+    expect(sell).toMatchObject({
+      on: true,
+      amount: null,
+      payer: "to",
+      chosenCurrency: null,
+      edited: false,
+    });
     expect(sell.near).toEqual({ verb: "sell", picks: fresh });
     expect(initialTopup(undefined, { verb: "buy", picks: fresh })).toMatchObject({
       on: true,
@@ -698,42 +784,77 @@ describe("top-up state", () => {
     expect(t.near).not.toBeNull();
   });
 
-  test("initialTopup: a swap near keeps from (unreachable today)", () => {
-    expect(initialTopup(undefined, { verb: "swap", picks: fresh }).payer).toBe("from");
-  });
-
-  test("topupValue: an unchosen currency follows the preferred one", () => {
-    expect(topupValue(off, "KRW").currency).toBe("KRW");
-    expect(topupValue(off, "USD").currency).toBe("USD");
-  });
-
-  test("topupValue: a chosen currency wins, and the value is exactly four fields", () => {
-    const t = { ...off, on: true, amount: 3, chosenCurrency: "EUR", payer: "to" } as const;
-    expect(topupValue(t, "KRW")).toEqual({ on: true, amount: 3, currency: "EUR", payer: "to" });
+  test("initialTopup: a swap near sets no payer (unreachable today)", () => {
+    expect(initialTopup(undefined, { verb: "swap", picks: fresh }).payer).toBeNull();
   });
 
   test("topupForNear: a closed top-up opens with the sale's payer", () => {
     const t = { ...off, chosenCurrency: "EUR" };
-    const next = topupForNear(t, "sell", fresh);
+    const next = topupForNear(t, "sell", fresh, false);
     expect(next).toMatchObject({ on: true, payer: "to", chosenCurrency: "EUR" });
     expect(next.near).toEqual({ verb: "sell", picks: fresh });
   });
 
   test("topupForNear: leftover amount and touched are reset", () => {
-    const next = topupForNear({ ...off, amount: 5, touched: true }, "sell", fresh);
+    const t = { ...off, amount: 5, touched: true };
+    const next = topupForNear(t, "sell", fresh, false);
     expect(next.amount).toBeNull();
     expect(next.touched).toBe(false);
   });
 
   test("topupForNear: a buy pays from", () => {
-    expect(topupForNear({ ...off, payer: "to" }, "buy", fresh).payer).toBe("from");
+    expect(topupForNear({ ...off, payer: "to" }, "buy", fresh, false).payer).toBe("from");
   });
 
   test("topupForNear: swap, already on, or nothing fresh change nothing", () => {
-    expect(topupForNear(off, "swap", fresh)).toBe(off);
+    expect(topupForNear(off, "swap", fresh, false)).toBe(off);
     const on = { ...off, on: true };
-    expect(topupForNear(on, "sell", fresh)).toBe(on);
-    expect(topupForNear(off, "sell", [])).toBe(off);
+    expect(topupForNear(on, "sell", fresh, false)).toBe(on);
+    expect(topupForNear(off, "sell", [], false)).toBe(off);
+  });
+
+  test("topupForNear: opening forgets an emptied amount and an asked price", () => {
+    for (const t of [
+      { ...off, edited: true },
+      { ...off, asked: true },
+    ]) {
+      const open = { on: true, amount: null, edited: false, asked: false };
+      expect(topupForNear(t, "sell", fresh, true)).toMatchObject({ ...open, payer: "to" });
+      expect(topupForNear(t, "buy", fresh, false)).toMatchObject({ ...open, payer: "from" });
+    }
+  });
+
+  test("topupForNear: a buy in a purchase adds its reason and keeps what the sender did", () => {
+    const near = { verb: "buy", picks: fresh } as const;
+    const opened = { on: true, payer: "from", near } as const;
+    const asked = { ...off, asked: true };
+    const emptied = { ...off, edited: true, chosenCurrency: "EUR" };
+    const typed = { ...emptied, on: true, amount: 5, payer: "from" } as const;
+    for (const t of [off, asked, emptied, typed]) {
+      expect(topupForNear(t, "buy", fresh, true)).toEqual({ ...t, ...opened });
+    }
+  });
+
+  test("topupForNear: a second buy in a purchase changes nothing", () => {
+    const first = topupForNear(off, "buy", fresh, true);
+    expect(topupForNear(first, "buy", [pick("later")], true)).toBe(first);
+  });
+
+  test("topupForNear: in a purchase a buy takes over from a sell whose objekt has left", () => {
+    const sell = topupForNear(off, "sell", fresh, false);
+    expect(topupForNear(sell, "buy", fresh, true)).toMatchObject({
+      payer: "from",
+      near: { verb: "buy" },
+    });
+  });
+
+  test("topupForNear: a blank top-up left open by the sender gets the near payer", () => {
+    const left = { ...off, on: true, payer: "from" } as const;
+    expect(topupForNear(left, "sell", fresh, true)).toMatchObject({
+      on: true,
+      amount: null,
+      payer: "to",
+    });
   });
 
   test("topupWithoutNear: an amountless near top-up goes", () => {
@@ -747,8 +868,20 @@ describe("top-up state", () => {
       near,
     } as const;
     const { topup, taken } = topupWithoutNear(t);
-    expect(topup).toEqual({ ...t, on: false, near: null });
+    expect(topup).toEqual({ ...t, on: false, near: null, payer: null });
     expect(taken).toBe(near);
+  });
+
+  test("topupWithoutNear: asking for a price outlives the matches", () => {
+    const near = { verb: "buy", picks: fresh } as const;
+    expect(topupWithoutNear({ ...off, asked: true, near }).topup).toEqual({ ...off, asked: true });
+  });
+
+  test("topupWithoutNear: an amount emptied for the other person to pay leaves nothing behind", () => {
+    const near = { verb: "sell", picks: fresh } as const;
+    const emptied = { ...off, on: true, edited: true, near } as const;
+    expect(topupWithoutNear({ ...emptied, payer: "to" }).topup).toEqual(off);
+    expect(topupWithoutNear({ ...emptied, payer: "from" }).topup).toEqual({ ...off, edited: true });
   });
 
   test("topupWithoutNear: an amount, even 0, stays", () => {
@@ -769,26 +902,73 @@ describe("top-up state", () => {
   });
 
   test("topupRestored: nothing taken, or already on, changes nothing", () => {
-    expect(topupRestored(off, null)).toBe(off);
+    expect(topupRestored(off, null, false)).toBe(off);
     const on = { ...off, on: true };
-    expect(topupRestored(on, { verb: "sell", picks: fresh })).toBe(on);
+    expect(topupRestored(on, { verb: "sell", picks: fresh }, false)).toBe(on);
   });
 
-  test("topupRestored: reopens with the payer and keeps amount and touched", () => {
+  test("topupRestored: reopens blank, without a number the sender had removed", () => {
     const near = { verb: "sell", picks: fresh } as const;
-    const t = { ...off, amount: 5, touched: true };
-    const next = topupRestored(t, near);
-    expect(next).toEqual({ ...t, on: true, payer: "to", near });
+    const removed = { ...off, amount: 5, chosenCurrency: "EUR", touched: true };
+    expect(topupRestored(removed, near, false)).toEqual({
+      ...removed,
+      on: true,
+      amount: null,
+      payer: "to",
+      touched: false,
+      near,
+    });
+  });
+
+  test("topupRestored: opening forgets an emptied amount and an asked price", () => {
+    const sell = { verb: "sell", picks: fresh } as const;
+    const buy = { verb: "buy", picks: fresh } as const;
+    for (const t of [
+      { ...off, edited: true },
+      { ...off, asked: true },
+    ]) {
+      expect(topupRestored(t, sell, true)).toEqual({ ...off, on: true, payer: "to", near: sell });
+      expect(topupRestored(t, buy, false)).toEqual({ ...off, on: true, payer: "from", near: buy });
+    }
+  });
+
+  test("topupRestored: a buy in a purchase brings its reason back to an asked price", () => {
+    const near = { verb: "buy", picks: fresh } as const;
+    const asked = topupForNear({ ...off, asked: true }, "buy", fresh, true);
+    const { topup, taken } = topupWithoutNear(asked);
+    expect(topup).toEqual({ ...off, asked: true });
+    expect(taken).toEqual(near);
+    expect(topupRestored(topup, taken, true)).toEqual(asked);
   });
 
   test("topupRestored: a swap keeps the payer (unreachable today)", () => {
     const t = { ...off, payer: "to" } as const;
-    expect(topupRestored(t, { verb: "swap", picks: fresh }).payer).toBe("to");
+    expect(topupRestored(t, { verb: "swap", picks: fresh }, false).payer).toBe("to");
   });
 
   test("toggleTopup: on resets touched and keeps the rest", () => {
     const t = { ...off, amount: 4, payer: "to", touched: true } as const;
-    expect(toggleTopup(t, true)).toEqual({ ...t, on: true, touched: false });
+    expect(toggleTopup(t, true)).toEqual({ ...t, on: true, touched: false, edited: true });
+  });
+
+  test("toggleTopup: on is the sender's amount only when one is remembered", () => {
+    expect(toggleTopup({ ...off, asked: true }, true)).toEqual({ ...off, on: true });
+    expect(toggleTopup({ ...off, edited: true }, true).edited).toBe(false);
+    expect(toggleTopup({ ...off, amount: 4 }, true).edited).toBe(true);
+  });
+
+  test("toggleTopup: off is no longer an edit, and on again it is", () => {
+    const t: TopupState = {
+      ...off,
+      on: true,
+      amount: 4,
+      chosenCurrency: "EUR",
+      payer: "to",
+      edited: true,
+    };
+    const closed = toggleTopup(t, false);
+    expect(closed).toEqual({ ...t, on: false, edited: false });
+    expect(toggleTopup(closed, true)).toEqual(t);
   });
 
   test("toggleTopup: off clears near and keeps the amount", () => {
@@ -814,14 +994,14 @@ describe("top-up state", () => {
     ];
     for (const s of starts) {
       const outs = [
-        topupForNear(s, "sell", fresh),
-        topupForNear(s, "buy", fresh),
+        topupForNear(s, "sell", fresh, false),
+        topupForNear(s, "buy", fresh, false),
         topupWithoutNear(s).topup,
-        topupRestored(s, near),
+        topupRestored(s, near, false),
         toggleTopup(s, true),
         toggleTopup(s, false),
         touchTopup(s),
-        topupRestored(topupWithoutNear(s).topup, topupWithoutNear(s).taken),
+        topupRestored(topupWithoutNear(s).topup, topupWithoutNear(s).taken, false),
       ];
       for (const o of outs) expect(o.near === null || o.on).toBe(true);
     }

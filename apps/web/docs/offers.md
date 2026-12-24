@@ -2,7 +2,7 @@
 
 ## Trade page
 
-A new trade state starts in the pure modules (`next-step.ts`, `exchange.ts`, `trade-clock.ts`, beside their tests), then `next-step-banner.tsx` maps it to copy worded in `next-step-text.ts`. The phone bar reads the same `primary`. The exchange draws both sides unvirtualised at every width, up to twice `OFFER_SIDE_LIMIT` tiles, as do the builder's sides: virtualise them before the limit rises.
+A new trade state starts in the pure modules (`next-step.ts`, `exchange.ts`, `trade-clock.ts`, beside their tests), then `next-step-banner.tsx` maps it to copy worded in `next-step-text.ts`. The phone bar reads the same `primary`. The site keeps no paid state, so the payer's line stays on both turn states after the money was sent. The exchange draws both sides unvirtualised at every width, up to twice `OFFER_SIDE_LIMIT` tiles, as do the builder's sides: virtualise them before the limit rises.
 
 Send to names `partner.receiveAt` alone when the partner chose a receiving profile, else their default profile and each profile in `also`. The choice narrows Send to and never verification. A transfer to any of the partner's linked profiles still verifies the leg. Receive at shows only what `TradeView.receiveAt.options` offers, and `receive-at.ts` (tested) picks the profile it starts on.
 
@@ -23,5 +23,9 @@ The builder's Receive at lists the sender's own profiles from `currentUserOption
 The any control's top is `anyTop` (`quantity.ts`) in the picker and the builder alike, so the picker never offers a count the form blocks.
 
 Every price reader goes through `askOf` (`asking-total.ts`). The form hands the post's prices to the picker through `PickerRules.post.prices`; a second observer of the whole-list query would refetch it once stale. The server never sees prices.
+
+On a sale post with nothing under You give, the amount follows the picks. `builder/money.ts` works it out on each render and never stores it, which is also why it goes when a give is added: never copy it into state. A set price, or any other new price, enters through `askParts` (`asking-total.ts`), and the sum lives in `packages/api/src/schemas/asking-total.ts`.
+
+An amount shows its error after an edit or a press on Send, never on blur: the line would appear on mousedown and move the payer choice, or Ask for their price, out from under the pointer.
 
 Leaving goes through `useBlocker` on `holdsDraft`. The control that opened the page takes focus back through the one-shot opener in `features/offers/return-focus.ts`.
