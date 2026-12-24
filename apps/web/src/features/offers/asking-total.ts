@@ -4,9 +4,11 @@ import {
   askOf,
   askPart,
   type ListPrices,
+  setPart,
   sumAsks,
 } from "@repo/api/schemas/asking-total";
 import type { CollectionAsk } from "@repo/api/schemas/offer";
+import type { AskSets } from "@repo/api/schemas/offer-ask";
 import { normalizeCurrency } from "@repo/lib/currency";
 
 import { stackPriceText } from "@/features/list/list-price";
@@ -14,6 +16,7 @@ import { formatCurrency } from "@/features/settings/currency-format";
 
 import type { OfferPick } from "./pick";
 import { countOf } from "./quantity";
+import { sendablePicks } from "./set-picks";
 
 export const askCaption = (ask: CollectionAsk, currency: string) =>
   stackPriceText(ask, (amount) => formatCurrency(amount, currency));
@@ -49,9 +52,17 @@ function askParts(
   picks: readonly OfferPick[],
   prices: ListPrices,
   sendable: (pick: OfferPick) => boolean,
+  sets: AskSets,
 ): AskPart[] {
-  return picks.flatMap((pick) => {
-    const ask = shownAsk(prices, pick, sendable);
+  const counted = new Set<number>();
+  return sendablePicks(picks, sendable).flatMap((pick) => {
+    const set = pick.setId === undefined ? undefined : sets[pick.setId];
+    if (pick.setId !== undefined && set) {
+      if (counted.has(pick.setId)) return [];
+      counted.add(pick.setId);
+      return [setPart(set, prices.currency)];
+    }
+    const ask = askOf(prices, pick);
     return ask ? [askPart(ask, countOf(pick), prices.currency)] : [];
   });
 }
@@ -60,9 +71,10 @@ export function askingTotal(
   picks: readonly OfferPick[],
   prices: ListPrices | undefined,
   sendable: (pick: OfferPick) => boolean,
+  sets: AskSets = {},
 ): AskingTotal | null {
   if (!prices) return null;
-  const total = sumAsks(askParts(picks, prices, sendable), prices.currency);
+  const total = sumAsks(askParts(picks, prices, sendable, sets), prices.currency);
   return total.counted === 0 ? null : total;
 }
 

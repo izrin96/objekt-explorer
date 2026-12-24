@@ -1,5 +1,10 @@
 import { askOf, type ListPrices } from "@repo/api/schemas/asking-total";
-import { type CandidateItem, OFFER_SIDE_LIMIT, type PartnerList } from "@repo/api/schemas/offer";
+import {
+  type CandidateItem,
+  OFFER_SIDE_LIMIT,
+  type PartnerList,
+  type PartnerSet,
+} from "@repo/api/schemas/offer";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { useId, useRef, useState } from "react";
 
@@ -25,10 +30,19 @@ import { PickerSelectionContext } from "./picker-selection";
 import { anyTop, totalOf, withCount } from "./quantity";
 import type { OfferAddress } from "./queries";
 import { SerialDialog } from "./serial-dialog";
+import { addSet, holdsSet, takeOutSet } from "./set-picks";
 
 export type PickerRules = {
   give: GiveMatch;
-  post?: { slug: string; name: string; prices?: ListPrices };
+  post?: { slug: string; name: string; prices?: ListPrices; sets?: PickerSets };
+};
+
+/** The post's whole sets, which the picker's own pages don't bring. */
+export type PickerSets = {
+  all: readonly PartnerSet[];
+  collections: Collections;
+  /** the collections on the sender's want lists */
+  wanted: readonly string[];
 };
 
 export function OfferPicker({
@@ -142,6 +156,17 @@ function PickerBody({
     remember(item.collectionSlug, collections);
   };
 
+  const toggleSet = (set: PartnerSet, collections: Collections) => {
+    setSelection((current) => {
+      const picks = [...current.values()];
+      const next = holdsSet(picks, set.id)
+        ? takeOutSet(picks, set.id)
+        : addSet(picks, set, OFFER_SIDE_LIMIT);
+      return next === picks ? current : new Map(next.map((pick) => [pick.key, pick]));
+    });
+    for (const { collectionSlug } of set.items) remember(collectionSlug, collections);
+  };
+
   const prices = rules.post?.prices;
   const selected = {
     selection,
@@ -160,6 +185,7 @@ function PickerBody({
       setOpens((count) => count + 1);
       setDialog({ group, collections, groupKey, open: true });
     },
+    onToggleSet: toggleSet,
   };
 
   return (
@@ -181,7 +207,7 @@ function PickerBody({
             name={name}
             lists={theirLists}
             startList={startList}
-            post={rules.post?.slug}
+            post={rules.post}
           />
         )}
       </div>

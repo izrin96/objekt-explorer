@@ -23,6 +23,8 @@ export type OfferPick = {
   ratioVaries?: true;
   /** the set the pick goes with; its picks are added, removed and sent together */
   setId?: number;
+  /** the objekt the offer was started from, which its list holds only in this set */
+  asked?: true;
 };
 
 export const anyKey = (collectionSlug: string) => `any:${collectionSlug}`;

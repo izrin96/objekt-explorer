@@ -2204,6 +2204,8 @@
   "offer_refused_not_wanted": "相手の希望リストになく、相手はそれだけを受け取ります：{objekts}",
   "offer_refused_other_post": "1つのオファーでは1つの投稿からだけ求められます。相手の別の投稿にあります：{objekts}",
   "offer_refused_set_partial": "セットでのみ取引できます：{objekts}。セット全体を追加するか、外してください。",
+  "offer_set_only": "{name}はこのセットでのみ取引できます。",
+  "offer_set_no_room": "{count}点すべてを追加する空きがありません",
   "offer_flag_pick_copy": "{name}のコピーを選んでください",
   "offer_not_available": "このオファーまたは取引はもう表示できません",
   "account_page_description": "アカウント、Cosmoプロフィール、連絡を受ける相手の設定。",

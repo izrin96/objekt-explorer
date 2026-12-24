@@ -1,5 +1,5 @@
 import { InfoIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
-import { OFFER_SIDE_LIMIT } from "@repo/api/schemas/offer";
+import { OFFER_SIDE_LIMIT, type PartnerSet } from "@repo/api/schemas/offer";
 import { type ReactNode, useId, useRef } from "react";
 import { flushSync } from "react-dom";
 
@@ -11,6 +11,7 @@ import { type GetSource, addLabel } from "@/features/offers/get-source";
 import { ObjektTile, type TileNote } from "@/features/offers/objekt-tile";
 import type { Collections, OfferPick, OfferSide } from "@/features/offers/pick";
 import { byCollection, countOf, totalOf } from "@/features/offers/quantity";
+import { objektsIn } from "@/features/offers/set-picks";
 import { AnySerial } from "@/features/offers/wrong-copy";
 import { formatCount } from "@/lib/number";
 import { joinList } from "@/lib/text";
@@ -19,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
 import { AskingTotalLine, type TotalLine } from "./asking-total-line";
+import { SetCard } from "./set-card";
 
 function notesOf(side: OfferSide, pick: OfferPick, flags: OfferPick["flags"], left: number | null) {
   const notes: TileNote[] = [];
@@ -47,6 +49,35 @@ function withPrice(notes: TileNote[], price: PriceCaption | null): TileNote[] {
 
 type PriceCaption = { text: string; muted: boolean };
 
+function setCardsOf(
+  picks: readonly OfferPick[],
+  sets: ReadonlyMap<number, PartnerSet> | undefined,
+) {
+  const cards = new Map<PartnerSet, OfferPick[]>();
+  const loose: OfferPick[] = [];
+  for (const pick of picks) {
+    const set = pick.setId === undefined ? undefined : sets?.get(pick.setId);
+    if (set) cards.set(set, [...(cards.get(set) ?? []), pick]);
+    else loose.push(pick);
+  }
+  return { cards: [...cards].map(([set, own]) => ({ set, own })), loose };
+}
+
+function RemoveButton({ name, onRemove }: { name: string; onRemove: () => void }) {
+  return (
+    <Button
+      variant="outline"
+      size="icon-xs"
+      aria-label={m.offer_remove_item({ name })}
+      data-pick-remove
+      onClick={onRemove}
+      className="bg-background dark:bg-background rounded-full shadow-xs"
+    >
+      <XIcon />
+    </Button>
+  );
+}
+
 export function SideColumn({
   side,
   name,
@@ -57,6 +88,8 @@ export function SideColumn({
   estimatedOf,
   reasonOf,
   warnOf,
+  sets,
+  setLabelOf,
   refused,
   refusedLabel,
   rule,
@@ -81,6 +114,8 @@ export function SideColumn({
   estimatedOf: (pick: OfferPick) => boolean;
   reasonOf: (pick: OfferPick) => string | null;
   warnOf?: (pick: OfferPick) => string | null;
+  sets?: ReadonlyMap<number, PartnerSet>;
+  setLabelOf: (set: PartnerSet) => string;
   refused: ReadonlySet<string>;
   refusedLabel?: string | null;
   rule?: string | null;
@@ -104,8 +139,13 @@ export function SideColumn({
       ? null
       : (reasonOf(pick) ??
         (refused.has(pick.key) ? (refusedLabel ?? m.offer_flag_refused()) : null));
-  const ordered = byCollection(picks);
-  const problems = new Map(picks.map((pick) => [pick.key, problemOf(pick)]));
+  const { cards, loose } = setCardsOf(picks, sets);
+  const ordered = byCollection(loose);
+  const problems = new Map(loose.map((pick) => [pick.key, problemOf(pick)]));
+  for (const { own } of cards) {
+    const problem = own.map(problemOf).find((found) => found !== null) ?? null;
+    for (const pick of own) problems.set(pick.key, problem);
+  }
   const blockedPicks = picks.filter((pick) => problems.get(pick.key) !== null);
   const blockedReasons = [...new Set(blockedPicks.map((pick) => problems.get(pick.key)))];
   const focusPick = (index: number) => {
@@ -160,7 +200,7 @@ export function SideColumn({
           >
             <p className="min-w-0 flex-1 text-xs text-pretty">
               <span className="text-destructive-foreground font-medium">
-                {m.offer_blocked_banner({ count: formatCount(blockedPicks.length) })}
+                {m.offer_blocked_banner({ count: formatCount(objektsIn(blockedPicks)) })}
               </span>
               <span className="text-muted-foreground block">{blockedReasons.join(" · ")}</span>
             </p>
@@ -177,8 +217,30 @@ export function SideColumn({
           </div>
         ) : null}
       </div>
-      {ordered.length > 0 ? (
+      {picks.length > 0 ? (
         <ul ref={listRef} className="grid grid-cols-4 gap-1 p-0.5 @sm:grid-cols-6">
+          {cards.map(({ set, own }, i) => {
+            const label = setLabelOf(set);
+            return (
+              <li key={`set:${set.id}`} className="col-span-full min-w-0">
+                <SetCard
+                  label={label}
+                  picks={own}
+                  collections={collections}
+                  problem={problems.get(own[0]!.key) ?? null}
+                  slot={
+                    <RemoveButton
+                      name={label}
+                      onRemove={() => {
+                        flushSync(() => onRemoveMany(own));
+                        focusPick(i);
+                      }}
+                    />
+                  }
+                />
+              </li>
+            );
+          })}
           {ordered.map((pick, i) => {
             const estimated = estimatedOf(pick);
             const label = itemLabel({ ...pick, serialEstimated: estimated }, collections);
@@ -213,19 +275,13 @@ export function SideColumn({
                     ) : undefined
                   }
                   slot={
-                    <Button
-                      variant="outline"
-                      size="icon-xs"
-                      aria-label={m.offer_remove_item({ name: label })}
-                      data-pick-remove
-                      onClick={() => {
+                    <RemoveButton
+                      name={label}
+                      onRemove={() => {
                         flushSync(() => onRemove(pick));
-                        focusPick(i);
+                        focusPick(cards.length + i);
                       }}
-                      className="bg-background dark:bg-background rounded-full shadow-xs"
-                    >
-                      <XIcon />
-                    </Button>
+                    />
                   }
                 />
               </li>

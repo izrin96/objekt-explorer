@@ -2204,6 +2204,8 @@
   "offer_refused_not_wanted": "상대방이 원하는 목록에 없으며, 상대방은 그것만 받습니다: {objekts}",
   "offer_refused_other_post": "제안 하나는 게시물 하나에서만 요청합니다. 상대방의 다른 게시물에 있습니다: {objekts}",
   "offer_refused_set_partial": "세트로만 거래됩니다: {objekts}. 세트 전체를 추가하거나 빼 주세요.",
+  "offer_set_only": "{name}은(는) 이 세트로만 거래됩니다.",
+  "offer_set_no_room": "{count}개를 모두 넣을 자리가 없습니다",
   "offer_flag_pick_copy": "{name} 사본을 고르세요",
   "offer_not_available": "이 제안이나 거래는 더 이상 볼 수 없습니다",
   "account_page_description": "계정, Cosmo 프로필, 연락을 받을 상대를 관리합니다.",

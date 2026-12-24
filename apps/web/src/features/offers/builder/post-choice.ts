@@ -143,13 +143,14 @@ export function chosenPostOf(
 }
 
 export function postProblem(
-  pick: Pick<OfferPick, "key" | "listSlug" | "kept">,
+  pick: Pick<OfferPick, "key" | "listSlug" | "kept" | "setId">,
   hasPosts: boolean,
   post: string | null,
   live: ReadonlyMap<string, Pick<CandidateItem, "listSlug">>,
 ): "other_post" | null {
   if (!hasPosts || pick.kept) return null;
-  const { listSlug } = live.get(pick.key) ?? pick;
+  // An objekt of a set can be loose on another list, where `live` would find it.
+  const { listSlug } = (pick.setId === undefined ? live.get(pick.key) : undefined) ?? pick;
   return listSlug !== null && listSlug !== post ? "other_post" : null;
 }
 

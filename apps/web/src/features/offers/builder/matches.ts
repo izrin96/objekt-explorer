@@ -1,4 +1,7 @@
+import { OFFER_SIDE_LIMIT } from "@repo/api/schemas/offer";
+
 import type { OfferPick } from "@/features/offers/pick";
+import { objektsIn } from "@/features/offers/set-picks";
 
 import type { AddedMatches } from "./types";
 
@@ -16,6 +19,17 @@ export function addedKeys(
 
 const heldIn = (picks: readonly OfferPick[], keys: readonly string[]) =>
   picks.filter((pick) => keys.includes(pick.key));
+
+/** How many of the matches fit each side, null where all did. */
+export function matchesFit({
+  matched,
+  leftOut = 0,
+}: Pick<AddedMatches, "matched" | "leftOut">): Sides<number | null> {
+  return {
+    give: matched.give > OFFER_SIDE_LIMIT ? OFFER_SIDE_LIMIT : null,
+    get: leftOut > 0 ? matched.get - leftOut : null,
+  };
+}
 
 export function matchesLine(i: {
   added: AddedMatches | undefined;
@@ -43,7 +57,8 @@ export function matchesLine(i: {
     added: matchesKept ? added : { ...added, keys: { give: [], get: [] } },
     nearPicks: [...heldIn(give, nearKeys.give), ...heldIn(get, nearKeys.get)],
     taken: removed
-      ? heldIn(removed.give, added.keys.give).length + heldIn(removed.get, added.keys.get).length
+      ? heldIn(removed.give, added.keys.give).length +
+        objektsIn(heldIn(removed.get, added.keys.get))
       : null,
     takenNear: takenNear.length > 0 ? takenNear : null,
   };

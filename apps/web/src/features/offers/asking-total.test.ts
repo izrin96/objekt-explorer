@@ -6,6 +6,8 @@ import { formatCurrency } from "@/features/settings/currency-format";
 
 import { askingTotal, groupAsk, shownAsk, totalTopupCode } from "./asking-total";
 import type { OfferPick } from "./pick";
+import { partnerSet } from "./set-fixture";
+import { picksOfSet } from "./set-picks";
 
 const spares: ListPrices = {
   currency: "KRW",
@@ -159,5 +161,31 @@ describe("totalTopupCode", () => {
 
   test("a code with no rate gives null", () => {
     expect(totalTopupCode("CHN", ["KRW", "USD"])).toBeNull();
+  });
+});
+
+describe("a set in the asking total", () => {
+  const usd: ListPrices = { currency: "USD", objekts: { "9": 6, "1": 50 }, any: {} };
+  const members = ["a:1", "b:2", "c:3", "d:4"];
+  const priced = partnerSet(7, members, { price: 9 });
+  const unpriced = partnerSet(7, members);
+  const totalFor = (set: typeof priced, sendable: (pick: OfferPick) => boolean = always) =>
+    askingTotal([...picksOfSet(set), serial("9")], usd, sendable, { 7: set });
+
+  test("a set at 9.00 and a loose 6.00", () => {
+    expect(totalFor(priced)).toEqual({ amount: 15, counted: 5, count: 5, currency: "USD" });
+  });
+
+  test("a set with no price counts its copies, and its objekts' own prices are not read", () => {
+    expect(totalFor(unpriced)).toEqual({ amount: 6, counted: 1, count: 5, currency: "USD" });
+  });
+
+  test("one blocked member leaves the set out", () => {
+    expect(totalFor(priced, (pick) => pick.key !== "3")).toEqual({
+      amount: 6,
+      counted: 1,
+      count: 1,
+      currency: "USD",
+    });
   });
 });

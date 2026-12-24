@@ -5,5 +5,7 @@ export function offeredIds(prefillGet: readonly OfferPick[] | undefined): Readon
 }
 
 export function markKept(pick: OfferPick, offered: ReadonlySet<string>): OfferPick {
-  return pick.objektId !== null && offered.has(pick.objektId) ? { ...pick, kept: true } : pick;
+  if (pick.setId !== undefined || pick.objektId === null || !offered.has(pick.objektId))
+    return pick;
+  return { ...pick, kept: true };
 }

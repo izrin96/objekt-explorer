@@ -12,7 +12,15 @@ import { refusalText as chatRefusalText } from "@/features/chat/format";
 import { m } from "@/paraglide/messages";
 import { check } from "@/test/check";
 
-import { type OfferRefusalInfo, offerRefusalOf, offerRefusalText, refusedKeys } from "./refusal";
+import {
+  type OfferRefusalInfo,
+  offerRefusalOf,
+  offerRefusalText,
+  refusedKeys,
+  refusedPickKeys,
+} from "./refusal";
+import { partnerSet } from "./set-fixture";
+import { picksOfSet } from "./set-picks";
 
 const refused = (data: Record<string, unknown>) => new ORPCError("BAD_REQUEST", { data });
 const info = (reason: OfferRefusal, extra: Partial<OfferRefusalInfo> = {}): OfferRefusalInfo => ({
@@ -125,5 +133,19 @@ describe("refusedKeys", () => {
     expect(refusedKeys({ objektIds: ["1"], collectionSlugs: ["a"] })).toEqual(
       new Set(["1", "any:a"]),
     );
+  });
+});
+
+describe("refusedPickKeys", () => {
+  test("a collection names the loose pick and the pick of a set that asks for it", () => {
+    const picks = picksOfSet(partnerSet(7, ["a", "b"]));
+    const keys = refusedPickKeys({ objektIds: [], collectionSlugs: ["a"] }, picks);
+    expect([...keys]).toEqual(["any:a", "set:7:a"]);
+  });
+
+  test("a set asked for by token is named by objekt alone", () => {
+    const picks = picksOfSet(partnerSet(7, ["a:1", "b:2"]));
+    const keys = refusedPickKeys({ objektIds: ["2"], collectionSlugs: ["a"] }, picks);
+    expect([...keys]).toEqual(["2", "any:a"]);
   });
 });

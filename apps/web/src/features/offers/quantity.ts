@@ -10,25 +10,31 @@ export const totalOf = (picks: Iterable<{ count?: number }>) => {
   return total;
 };
 
-export function copiesLeft(
-  picks: Iterable<{ collectionSlug: string; objektId: string | null }>,
-  slug: string,
-  copies: number,
-) {
+type Held = { collectionSlug: string; objektId: string | null; setId?: number };
+
+/** `copies` are the loose ones, so a pick of a set takes none of them. */
+export function copiesLeft(picks: Iterable<Held>, slug: string, copies: number) {
   let named = 0;
-  for (const pick of picks) if (pick.objektId !== null && pick.collectionSlug === slug) named += 1;
+  for (const pick of picks) {
+    if (pick.setId === undefined && pick.objektId !== null && pick.collectionSlug === slug) {
+      named += 1;
+    }
+  }
   return Math.max(0, copies - named);
 }
 
 export function anyTop(
   item: Pick<CandidateItem, "collectionSlug" | "copies" | "bySerial" | "hidden">,
-  picks: Iterable<{ collectionSlug: string; objektId: string | null; count?: number }>,
+  picks: Iterable<Held & { count?: number }>,
 ) {
   const copies = item.copies ?? 1;
   const hidden = item.hidden ?? (item.bySerial ? 0 : copies);
   const list = [...picks];
   const held = list.find(
-    (pick) => pick.objektId === null && pick.collectionSlug === item.collectionSlug,
+    (pick) =>
+      pick.setId === undefined &&
+      pick.objektId === null &&
+      pick.collectionSlug === item.collectionSlug,
   );
   const left = copiesLeft(list, item.collectionSlug, copies);
   const top = Math.min(hidden > 0 ? hidden : 1, left);
