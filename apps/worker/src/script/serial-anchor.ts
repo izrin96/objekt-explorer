@@ -38,15 +38,13 @@ import {
 } from "@/job/serial-batches";
 import { splitStored, type StoredSerial } from "@/lib/cosmo-anchors";
 import { tallyDetails, tallyWarning, mergeTally } from "@/lib/merge-tally";
-import { checkOnlineManualAnchor, onlineAnchors } from "@/lib/online-anchors";
+import { checkOnlineManualAnchor, planOnlineSerials } from "@/lib/online-anchors";
 import { withRedisLock } from "@/lib/redis-lock";
 import { preAssignedCollections as excludeCollections } from "@/lib/serial-constants";
 import {
   checkManualAnchor,
   checkStoredSerial,
   computeOfflineSerialUpdates,
-  computeOnlineSerials,
-  V1_CUTOFF_MS,
 } from "@/lib/serial-math";
 
 const APPLY = process.env.APPLY === "1";
@@ -159,20 +157,17 @@ async function numbering(
           : checkManualAnchor(rows, batches, added, anchors),
     };
   }
-  const byToken = (list: Row[]) => list.toSorted((a, b) => Number(a.id) - Number(b.id));
-  const sorted = byToken(rows);
-  if (sorted.every((o) => o.serial === 0)) fail(`${collection.slug} is not numbered yet`);
-  const merge = onlineAnchors(await loadOnlineConfirmedSerials(collection.slug), sorted, anchors);
-  tally.record(collection.id, merge);
+  if (rows.every((o) => o.serial === 0)) fail(`${collection.slug} is not numbered yet`);
+  const confirmed = await loadOnlineConfirmedSerials(collection.slug);
+  tally.record(collection.id, planOnlineSerials(rows, confirmed, anchors));
   return {
     tally,
     gap: null,
-    updates: (current: Row[]) =>
-      computeOnlineSerials(byToken(current), V1_CUTOFF_MS, merge.anchors).updates,
+    updates: (current: Row[]) => planOnlineSerials(current, confirmed, anchors).updates,
     check: ({ own, ...added }: StoredSerial) =>
       own
         ? `${collection.slug} is online; a serial for one objekt alone is offline only`
-        : checkOnlineManualAnchor(sorted, added, anchors),
+        : checkOnlineManualAnchor(rows, added, anchors),
   };
 }
 

@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: A swap inside one second does not move the count
-Cosmo can number objekts minted in one second in another order than their token ids. Known serials of one second that are off the count SHALL count as a swap when the second holds two or more post-cutoff tokens of the collection, those serials differ and all lie among the serials the count gives that second, and either they run backwards in token id order or a later second shows that the count returned. A swap SHALL NOT move the serials of tokens minted in other seconds.
+Known serials of one second that are off the count SHALL count as a swap when they differ, all lie among the serials the count gives that second's post-cutoff tokens, and either they run backwards in token id order, among themselves or against a known serial on the count that lies between them, or a later known serial shows that the count returned. A swap SHALL NOT move the serials of tokens minted in other seconds.
 
 #### Scenario: Two objekts exchanged
 - **WHEN** the count gives `cream02-yubin-375z` tokens 31268051 and 31268052, minted in one second, 67 and 68, and reads confirm them as 68 and 67
@@ -11,6 +11,10 @@ Cosmo can number objekts minted in one second in another order than their token 
 - **WHEN** the count gives `cream02-jiwoo-332z` tokens 28599834 and 28599835, minted in one second, 3 and 4, a read confirms 28599835 as 3, and a read of a later second is on the count
 - **THEN** 28599835 holds 3, 28599834 holds 4, and the tokens after them keep the count
 
+#### Scenario: Another second's token between the two
+- **WHEN** the count gives three tokens 1, 2 and 3, the first and third minted in one second and the second in another, and reads confirm the second as 2 and the third as 1
+- **THEN** they hold 3, 2 and 1, and the run reports no conflict
+
 #### Scenario: No later serial is known
 - **WHEN** the count gives the last known token of a collection 190, a read confirms it as 191, and no other serial of its second or a later one is known
 - **THEN** it holds 191 and later tokens count on from 191, as before
@@ -19,8 +23,22 @@ Cosmo can number objekts minted in one second in another order than their token 
 - **WHEN** a read is 1 above the count inside its second, and the next read, of a later second, is also 1 above the count
 - **THEN** both hold their serials and the tokens after the first count on from it
 
+### Requirement: A step can come right before a swap
+When a second's known serials run backwards and do not lie among the serials the count gives it, the count SHALL first move by a step at which they do, the one a later known serial confirms or else the smallest, if one leaves the second above the collection's highest pre-cutoff serial. The step SHALL move only tokens of that second that no known token of another second comes after, and the tokens after the second's first known one.
+
+#### Scenario: A step before a second out of order
+- **WHEN** a token has serial 1, four later tokens of one second would hold 2 to 5, reads confirm the first two of them as 14 and 13, and a read of a later second confirms the seventh token as 17
+- **THEN** the four hold 14, 13, 12 and 15, the sixth token holds 16, and the first keeps 1
+
+### Requirement: A swap stays on one count
+When the count moves between two tokens of one second, a swap in that second SHALL cover only its tokens on the swap's own count, and the others SHALL keep the serials the count gives them.
+
+#### Scenario: A step inside a second
+- **WHEN** the first and third of four tokens were minted in one second, and reads confirm the second, third and fourth as 13, 14 and 15
+- **THEN** the first token keeps 1
+
 ### Requirement: The count returns at a later known serial
-A later second SHALL show that the count returned when it holds a known serial on the count. A later second whose known serials are off the count and lie among the serials the count gives it SHALL be passed over, and one whose known serials do not SHALL show that the count moved.
+Among the known tokens of other seconds that come after a second's last known token in token id order, one on the count SHALL show that the count returned. A later second whose known serials are off the count and lie among the serials the count gives it SHALL be passed over, and one whose known serials do not SHALL show that the count moved.
 
 #### Scenario: Two swaps in a row
 - **WHEN** a read in one second is 1 below the count, a read in the next second with a read is also 1 below it, both lie among their second's serials, and the read after them is on the count
@@ -34,7 +52,7 @@ The tokens of a swapped second with no known serial SHALL take the serials the c
 - **THEN** the first three hold 38, 39 and 40, and no serial repeats
 
 ### Requirement: Manual anchors that cannot hold are not accepted
-A manual anchor on an online collection SHALL NOT be accepted for a pre-cutoff token, the head serial 0, a serial below 1, or a serial that runs backwards against the collection's other manual anchors.
+A manual anchor on an online collection SHALL NOT be accepted for a pre-cutoff token, a serial below 1, or a serial that runs backwards against the collection's other manual anchors.
 
 #### Scenario: A pre-cutoff token
 - **WHEN** an operator adds a manual anchor on a token minted before the v1 cutoff

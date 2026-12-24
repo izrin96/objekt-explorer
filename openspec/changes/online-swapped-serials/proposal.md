@@ -1,6 +1,6 @@
 # Proposal
 
-> **Parked by the owner on 2026-12-24.** Nothing is built. Today's rule already gives 27,625 of 27,761 hidden serials right and the new one 28 more, for 1,831 shown serials moved. Reopen it when collectors report wrong online serials, or when the online job's warning grows well past 59 confirmed serials. Rerun task 2.1's measurement first: the figures below are from 2026-12-24.
+> Parked on 2026-12-24 and reopened by the owner the same evening: 14 objekts showed a number their own Cosmo read contradicts, and new reads in those six collections changed nothing.
 
 ## Why
 
@@ -32,7 +32,7 @@ None.
 ## Impact
 
 - Routes: none. The change is in `apps/worker` only; the site reads the rewritten serials as before.
-- Code: `lib/online-anchors.ts`, `computeOnlineSerials` in `lib/serial-math.ts`, their callers `job/populate-serial.ts`, `script/serial-anchor.ts` and `script/cosmo-objekt-plan.ts`, and `apps/worker/AGENTS.md`.
+- Code: `lib/online-anchors.ts`, which takes over `computeOnlineSerials` from `lib/serial-math.ts`, and the callers `job/populate-serial.ts`, `script/serial-anchor.ts` and `script/cosmo-objekt-plan.ts`, and `apps/worker/AGENTS.md`.
 - Data: with the rows of 2026-12-24, 1,831 shown serials of 23 collections move, by -4 to +5. Each collection moves at its next mint or read **once the worker is deployed**, so the owner approves the moves before the deploy.
 - No migration, no new dependency, no Cosmo call.
 

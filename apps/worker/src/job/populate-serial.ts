@@ -15,14 +15,13 @@ import {
   tallyWarning,
   withConfirmed,
 } from "@/lib/merge-tally";
-import { onlineAnchors } from "@/lib/online-anchors";
+import { planOnlineSerials } from "@/lib/online-anchors";
 import {
   preAssignedCollections as excludeCollections,
   MINT_DELAY_MS,
 } from "@/lib/serial-constants";
 import {
   computeOfflineSerialUpdates,
-  computeOnlineSerials,
   planRediscovery,
   shiftedSerials,
   V1_CUTOFF_MS,
@@ -201,19 +200,18 @@ export async function processCollection(
     }
   }
 
-  const merge = onlineAnchors(
-    await loadOnlineConfirmedSerials(slug),
+  const plan = planOnlineSerials(
     sorted,
+    await loadOnlineConfirmedSerials(slug),
     splitStored(collection.serialAnchors ?? []).anchors,
   );
-  tally.record(collectionId, merge);
-  const anchored = new Set(merge.anchors.map((a) => a.tokenId));
-  const { updates } = computeOnlineSerials(sorted, V1_CUTOFF_MS, merge.anchors);
+  tally.record(collectionId, plan);
+  const { updates, anchored } = plan;
   options.onPlan?.({ rows: sorted, updates, uncovered: 0, rediscovery: "none", ranges: 0 });
 
   if (updates.length === 0 || options.dryRun) return { written: 0, anchored };
 
-  if (merge.anchors.length > 0) {
+  if (anchored.size > 0) {
     const shift = shiftedSerials(sorted, updates);
     if (shift) {
       onlineLog.warn(`${slug}: ${shift.count} shown serial(s) moved by ${shift.min}..${shift.max}`);

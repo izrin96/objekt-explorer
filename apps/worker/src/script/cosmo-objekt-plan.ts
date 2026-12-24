@@ -30,11 +30,10 @@ import {
   outcomeCounts,
   transferableBreaker,
 } from "@/lib/cosmo-transferable";
-import { onlineAnchors } from "@/lib/online-anchors";
+import { planOnlineSerials } from "@/lib/online-anchors";
 import { preAssignedCollections } from "@/lib/serial-constants";
 import {
   V1_CUTOFF_MS,
-  computeOnlineSerials,
   computeOfflineSerialUpdates,
   computeOfflineSerials,
   shiftedSerials,
@@ -278,8 +277,7 @@ async function onlinePlan(app: Tx, slug: string, collectionId: string) {
     .from(objekts)
     .where(eq(objekts.collectionId, collectionId))
     .orderBy(asc(objekts.id));
-  const sorted = rows.toSorted((a, b) => Number(a.id) - Number(b.id));
-  const byId = new Map(sorted.map((o) => [o.id, o] as const));
+  const byId = new Map(rows.map((o) => [o.id, o] as const));
   let rejudged = 0;
   const confirmed = reads.flatMap(({ receivedAt, eligible, ...read }) => {
     if (eligible) return [read];
@@ -297,22 +295,17 @@ async function onlinePlan(app: Tx, slug: string, collectionId: string) {
     .where(eq(collections.id, collectionId))
     .limit(1);
   const { anchors: manual } = splitStored(collection?.manual ?? []);
-  const merge = onlineAnchors(confirmed, sorted, manual);
-
-  const without = new Map(sorted.map((o) => [o.id, o.serial] as const));
-  const manualOnly = onlineAnchors([], sorted, manual).anchors;
-  for (const u of computeOnlineSerials(sorted, V1_CUTOFF_MS, manualOnly).updates) {
-    without.set(u.id, u.newSerial);
-  }
-  const updates = computeOnlineSerials(sorted, V1_CUTOFF_MS, merge.anchors).updates.filter(
-    (u) => without.get(u.id) !== u.newSerial,
-  );
-  if (updates.length === 0 && merge.conflicts.length === 0 && merge.refused.length === 0) {
+  const plan = planOnlineSerials(rows, confirmed, manual);
+  const manualOnly = planOnlineSerials(rows, [], manual);
+  const without = new Map(rows.map((o) => [o.id, o.serial] as const));
+  for (const u of manualOnly.updates) without.set(u.id, u.newSerial);
+  const updates = plan.updates.filter((u) => without.get(u.id) !== u.newSerial);
+  if (updates.length === 0 && plan.conflicts.length === 0 && plan.refused.length === 0) {
     return { moved: 0, quiet: true };
   }
   const deltas = updates.map((u) => u.newSerial - without.get(u.id)!);
   console.log(
-    `\n${slug} (online): ${confirmedCount} confirmed (${rejudged} once re-judged), ${merge.anchors.length - manualOnly.length} kept as anchors beside ${manualOnly.length} manual, ${merge.conflicts.length} conflict(s), ${merge.refused.length} refused`,
+    `\n${slug} (online): ${confirmedCount} confirmed (${rejudged} once re-judged), ${plan.anchored.size - manualOnly.anchored.size} kept as anchors beside ${manualOnly.anchored.size} manual, ${plan.conflicts.length} conflict(s), ${plan.refused.length} refused`,
   );
   if (updates.length > 0) {
     console.log(
@@ -323,12 +316,12 @@ async function onlinePlan(app: Tx, slug: string, collectionId: string) {
     }
     if (updates.length > SAMPLE) console.log(`    (+${updates.length - SAMPLE} more)`);
   }
-  for (const c of merge.conflicts) {
+  for (const c of plan.conflicts) {
     console.log(
       `  conflict: token ${c.tokenId} Cosmo ${c.objektNo}, out of order with another read or a manual anchor`,
     );
   }
-  for (const r of merge.refused) {
+  for (const r of plan.refused) {
     console.log(`  refused: token ${r.tokenId} Cosmo ${r.objektNo}: ${r.reason}`);
   }
   return { moved: updates.length, quiet: false };
