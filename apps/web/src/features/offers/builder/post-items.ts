@@ -51,7 +51,11 @@ export function pickOnPost(
   live: ReadonlyMap<string, CandidateItem>,
   postSlug: string | null,
 ): OfferPick {
+  if (pick.kept) {
+    const { ratio: _ratio, ratioVaries: _varies, ...rest } = pick;
+    return rest;
+  }
   const item = live.get(pick.key);
-  if (pick.kept || postSlug === null || item?.listSlug !== postSlug) return pick;
-  return { ...pick, listSlug: postSlug, ratio: item.ratio };
+  if (postSlug === null || item?.listSlug !== postSlug) return pick;
+  return { ...pick, listSlug: postSlug, ratio: item.ratio, ratioVaries: item.ratioVaries };
 }

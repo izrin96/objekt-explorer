@@ -70,6 +70,7 @@ export function SideColumn({
   onRemoveMany,
   priceOf,
   total,
+  askLine,
 }: {
   side: OfferSide;
   name: string;
@@ -93,6 +94,7 @@ export function SideColumn({
   onRemoveMany: (picks: OfferPick[]) => void;
   priceOf?: (pick: OfferPick) => PriceCaption | null;
   total?: TotalLine | null;
+  askLine?: string | null;
 }) {
   const headingId = useId();
   const addRef = useRef<HTMLButtonElement>(null);
@@ -235,6 +237,7 @@ export function SideColumn({
           {side === "give" ? m.offer_side_give_empty() : m.offer_side_get_empty()}
         </p>
       )}
+      {askLine ? <p className="text-sm text-pretty">{askLine}</p> : null}
       {total ? <AskingTotalLine line={total} /> : null}
     </section>
   );
