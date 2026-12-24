@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { toastManager } from "@/components/ui/toast";
 import { fetchNewer, invalidateChatLists } from "@/features/chat/queries";
+import { useStartGate } from "@/features/user/start-gate";
 import { orpc } from "@/lib/orpc";
 import { isNotFound } from "@/lib/orpc-error";
 import { m } from "@/paraglide/messages";
@@ -14,6 +15,7 @@ export function useOfferActions(
   named: (keys: ReadonlySet<string>) => string,
 ) {
   const queryClient = useQueryClient();
+  const { offerLink } = useStartGate("offer");
   const refresh = () =>
     Promise.all([
       fetchNewer(queryClient, conversationId),
@@ -25,6 +27,11 @@ export function useOfferActions(
     onError: (error: Error) => {
       void refresh();
       const refusal = offerRefusalOf(error);
+      // only accept is refused for the reader's own missing profile
+      if (refusal?.reason === "no_address") {
+        offerLink(offerRefusalText(refusal, "", "accept"));
+        return;
+      }
       const keys = refusedKeys(refusal ?? { objektIds: [], collectionSlugs: [] });
       toastManager.add({
         type: "error",

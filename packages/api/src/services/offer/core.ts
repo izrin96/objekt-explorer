@@ -62,6 +62,7 @@ const REFUSAL_STATUS: Record<OfferRefusal, ConstructorParameters<typeof ORPCErro
   not_receiver: "FORBIDDEN",
   trade_blocked: "FORBIDDEN",
   no_address: "FORBIDDEN",
+  partner_no_address: "FORBIDDEN",
   not_accepting: "FORBIDDEN",
   muted: "FORBIDDEN",
   too_many_open: "TOO_MANY_REQUESTS",

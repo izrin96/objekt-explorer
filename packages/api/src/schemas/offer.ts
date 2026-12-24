@@ -113,6 +113,7 @@ export const OFFER_REFUSALS = [
   "not_completed",
   "rating_closed",
   "no_address",
+  "partner_no_address",
   "links_changed",
   "cancel_asked",
   "cancel_wait",

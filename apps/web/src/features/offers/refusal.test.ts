@@ -96,6 +96,23 @@ describe("offerRefusalText", () => {
     );
   });
 
+  test("no_address asks the reader to link, for sending and for accepting", () => {
+    check(offerRefusalText(info("no_address"), "")).toBe(m.offer_no_profile());
+    check(offerRefusalText(info("no_address"), "", "accept")).toBe(m.offer_accept_no_profile());
+  });
+
+  test("partner_no_address names the other side when accepting", () => {
+    check(offerRefusalText(info("partner_no_address"), "", "accept")).toBe(
+      m.offer_accept_partner_no_profile(),
+    );
+  });
+
+  test("chat keeps its own no_address text", () => {
+    check(chatRefusalText({ reason: "no_address", retryAt: null })).toBe(
+      m.chat_refused_no_address(),
+    );
+  });
+
   test("a chat code reads the chat text", () => {
     check(offerRefusalText(info("muted"), "")).toBe(
       chatRefusalText({ reason: "muted", retryAt: null }),
