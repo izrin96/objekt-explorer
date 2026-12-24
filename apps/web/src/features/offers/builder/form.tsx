@@ -295,7 +295,6 @@ export function BuilderForm({
     start,
     payerStart: payerStartOf({
       gives: offerOn.gives,
-      counter: request.counter !== undefined,
       give: give.length,
       get: get.length,
     }),

@@ -52,12 +52,11 @@ export function fillOf(
 
 export function payerStartOf(offer: {
   gives: ReturnType<typeof offerOnOf>["gives"];
-  counter: boolean;
   give: number;
   get: number;
 }): TopupPayer {
   if (typeof offer.gives === "object" && offer.gives.buy) return "to";
-  return offer.counter && offer.give > 0 && offer.get === 0 ? "to" : "from";
+  return offer.give > 0 && offer.get === 0 ? "to" : "from";
 }
 
 export function moneyView(t: TopupState, c: MoneyContext): MoneyView {
