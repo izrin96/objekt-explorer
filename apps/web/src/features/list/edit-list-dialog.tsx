@@ -1,5 +1,5 @@
 import { startForList } from "@repo/api/schemas/trade-post";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type RefObject, useState } from "react";
 
@@ -16,8 +16,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Form } from "@/components/ui/form";
+import { startAgain } from "@/features/trade/composer/link";
 import { useOpenComposer } from "@/features/trade/composer/use-open-composer";
 import { usePlanLists } from "@/features/trade/post-plan";
+import { myDraftsOptions } from "@/features/trade/queries";
 import { TradeLine } from "@/features/trade/trade-line";
 import { useUserProfiles } from "@/features/user/hooks";
 import { isSameAddress, nicknameParam } from "@/lib/address";
@@ -115,6 +117,8 @@ function EditListForm({
   const profiles = useUserProfiles();
   const planLists = usePlanLists();
   const openComposer = useOpenComposer();
+  const queryClient = useQueryClient();
+  useQuery({ ...myDraftsOptions(), enabled: showTradeLine });
   const edit = useEditList();
   const [seed] = useState(() => toDraft(list));
   const [draft, setDraft] = useState<ListDraft>(seed);
@@ -168,7 +172,11 @@ function EditListForm({
                 saveFirst={JSON.stringify(draft) !== JSON.stringify(seed)}
                 onCompose={() => {
                   onClose();
-                  openComposer(startForList(planLists, list.slug));
+                  const start = startForList(planLists, list.slug);
+                  void queryClient.fetchQuery(myDraftsOptions()).then(
+                    (items) => openComposer(startAgain(start, items)),
+                    () => openComposer(start),
+                  );
                 }}
               />
             ) : null

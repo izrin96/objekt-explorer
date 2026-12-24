@@ -1,5 +1,5 @@
 import { ArrowFatLineDownIcon, InfoIcon, TrashIcon, WarningIcon } from "@phosphor-icons/react";
-import { type ComposerStart, keepsPair, planPost } from "@repo/api/schemas/trade-post";
+import { type ComposerStart, keepsPair, planPost, postGroupOf } from "@repo/api/schemas/trade-post";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useBlocker, useLocation, useRouter } from "@tanstack/react-router";
 import { type SetStateAction, useRef, useState } from "react";
@@ -33,7 +33,7 @@ import { usePlanLists } from "../post-plan";
 import { postTitleText } from "../post-title-text";
 import { myDraftsOptions, myPostsOptions, tradeBlockedOptions } from "../queries";
 import { followChoices } from "./follow-choices";
-import { keptRow, nameToSend, type OffRow, shownRow } from "./kept-row";
+import { keptRow, type OffRow, rowNumbered } from "./kept-row";
 import { picksChanged, returnAfter, returnPath, saveUnchanged } from "./link";
 import { ComposerPreview, type FollowState, type SideStart } from "./preview";
 import { ComposerSettings, PostButton } from "./settings";
@@ -65,6 +65,7 @@ export function ComposerPage({
       return typeof update === "function" ? update(base) : update;
     });
   const editing = start.replaces !== null;
+  const { again } = start;
   const kind = choice.kind;
   const startLists = [start.have, start.want, start.sale].flatMap((slug) =>
     slug === null ? [] : lists.filter((list) => list.slug === slug),
@@ -76,9 +77,10 @@ export function ComposerPage({
   const [typed, setTyped] = useState<string | null>(null);
   const lead = useQuery(listFindOptions(descriptionSlug ?? "", descriptionList?.postOnly === true));
   const description = typed ?? lead.data?.description ?? "";
-  const postsQuery = useQuery(myPostsOptions());
+  const postsQuery = useQuery({ ...myPostsOptions(), refetchOnWindowFocus: "always" });
   const myPosts = postsQuery.data;
-  const notOnTrade = useQuery(myDraftsOptions()).data;
+  const draftsQuery = useQuery({ ...myDraftsOptions(), refetchOnWindowFocus: "always" });
+  const notOnTrade = draftsQuery.data;
   const [typedName, setTypedName] = useState<string | null>(null);
   const editedName = editing
     ? myPosts?.find((post) => post.lists.some((list) => list.slug === start.replaces))?.name
@@ -96,19 +98,25 @@ export function ComposerPage({
         ],
   );
   const firstSlug = start.have ?? start.sale ?? start.want;
-  const againRow =
-    editing || firstSlug === null
-      ? undefined
-      : offRows.find((row) => row.slugs.includes(firstSlug));
-  const [held, setHeld] = useState<OffRow | null>(null);
-  if (held === null && againRow) setHeld(againRow);
+  const againPost = again === undefined ? null : rowNumbered(again, offRows, myPosts ?? []);
+  const againGroup =
+    againPost &&
+    postGroupOf(
+      lists
+        .filter((list) => againPost.row.slugs.includes(list.slug))
+        .map((list) => Object.assign({}, list, { discoverable: againPost.onTrade })),
+    );
   const pairKept = kind !== null && keepsPair(kind, choice.alsoSwap) && !choice.unpair;
-  const shown = editing ? null : shownRow(offRows, choice, pairKept, held);
-  const name = typedName ?? (editing ? editedName : shown?.row.name) ?? "";
+  const landsOn = editing
+    ? null
+    : again === undefined
+      ? keptRow(offRows, choice, pairKept)
+      : (againPost?.row ?? null);
+  const name = typedName ?? (editing ? editedName : landsOn?.name) ?? "";
   const storedOpen =
     (editing
       ? lists.find((list) => list.slug === start.replaces)?.openToOffers
-      : shown?.row.openToOffers) ?? true;
+      : landsOn?.openToOffers) ?? true;
   const [changedOpen, setChangedOpen] = useState<boolean | null>(null);
   const openToOffers = changedOpen ?? storedOpen;
   const [drop, setDrop] = useState<{
@@ -116,7 +124,7 @@ export function ComposerPage({
     sides: { role: Slot; slug: string; objekts: number; rules: number }[];
   } | null>(null);
   const request = kind ? postInput({ ...choice, kind }, start.replaces) : null;
-  const plan = request ? planPost(lists, request) : null;
+  const plan = request ? planPost(lists, request, againGroup) : null;
   const sideLists = request
     ? [request.have, request.sale, request.want].flatMap((slug) =>
         slug === null ? [] : lists.filter((list) => list.slug === slug),
@@ -124,6 +132,9 @@ export function ComposerPage({
     : [];
   const listsChanged =
     choice.have !== start.have || choice.sale !== start.sale || choice.want !== start.want;
+  const sendOpen =
+    changedOpen !== null ||
+    (editing ? listsChanged : again === undefined || (listsChanged && landsOn !== null));
   const followedCount = sideLists.filter((list) => !list.postOnly).length;
   const leadList = sideLists[0];
   const showDescription = leadList === undefined || leadList.postOnly === true;
@@ -164,7 +175,7 @@ export function ComposerPage({
   };
 
   const dropNow = (slugs: string[]) => {
-    const keep = editing ? [start.have, start.want, start.sale] : [];
+    const keep = editing || again !== undefined ? [start.have, start.want, start.sale] : [];
     for (const slug of slugs) {
       if (!keep.includes(slug)) dropSide.mutate({ slug });
     }
@@ -199,10 +210,10 @@ export function ComposerPage({
   };
 
   const offTrade = (role: Slot) =>
-    editing
+    editing || again !== undefined
       ? []
       : offRows.flatMap((row) =>
-          row.number === held?.number
+          firstSlug !== null && row.slugs.includes(firstSlug)
             ? []
             : row.slugs.flatMap((slug) =>
                 keptRow(offRows, { ...choice, [role]: slug }, pairKept)?.number === row.number
@@ -214,7 +225,15 @@ export function ComposerPage({
     choices: (role) => {
       if (!kind) return [];
       const other = role === "want" ? (choice.have ?? choice.sale) : choice.want;
-      return followChoices(lists, role, kind, start.replaces, other !== null, offTrade(role));
+      return followChoices(
+        lists,
+        role,
+        kind,
+        start.replaces,
+        other !== null,
+        offTrade(role),
+        againGroup,
+      );
     },
     titleOf: (anchor) => {
       const post = myPosts?.find((entry) => entry.lists.some((list) => list.slug === anchor));
@@ -302,7 +321,7 @@ export function ComposerPage({
             setDrafts((prev) => ({ ...prev, [role]: { ...prev[role], ...patch } }))
           }
           name={name}
-          nameRead={editing ? postsQuery : undefined}
+          nameRead={editing ? postsQuery : again === undefined ? undefined : draftsQuery}
           onName={setTypedName}
           description={showDescription ? description : null}
           descriptionFrom={showDescription || !leadList ? null : leadList.name}
@@ -336,8 +355,9 @@ export function ComposerPage({
                   {
                     ...request,
                     ...(showDescription && typed !== null && { description: typed.trim() || null }),
-                    ...withName(nameToSend(typedName, shown, editing)),
-                    ...((!editing || changedOpen !== null || listsChanged) && { openToOffers }),
+                    ...(typedName !== null && { name: typedName.trim() || null }),
+                    ...(sendOpen && { openToOffers }),
+                    ...(again !== undefined && { again }),
                   },
                   { onSuccess: () => leave(request.have ?? request.sale ?? request.want ?? null) },
                 );
@@ -358,7 +378,7 @@ export function ComposerPage({
               {editing ? m.trade_composer_discard_title_edit() : m.trade_composer_discard_title()}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {editing
+              {editing || again !== undefined
                 ? m.trade_composer_discard_desc()
                 : followedCount === 0
                   ? m.trade_composer_discard_desc_draft()
@@ -429,8 +449,4 @@ export function ComposerPage({
       ) : null}
     </div>
   );
-}
-
-function withName(name: string | null | undefined) {
-  return name === undefined ? {} : { name };
 }

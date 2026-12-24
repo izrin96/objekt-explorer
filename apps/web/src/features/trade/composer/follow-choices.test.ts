@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import type { PlanList } from "@repo/api/schemas/trade-post";
+import { type PlanList, postGroupOf } from "@repo/api/schemas/trade-post";
 
 import { followChoices } from "./follow-choices";
 
@@ -73,6 +73,12 @@ describe("followChoices", () => {
     expect(pick(followChoices(lists, "have", "swap", "spares", false, []), "spares")?.block).toBe(
       null,
     );
+  });
+
+  test("the lists of a post put back on Trade meanwhile are not blocked for its own composer", () => {
+    const lists = [list({ id: 1, slug: "spares", listType: "have", discoverable: true })];
+    const choices = followChoices(lists, "have", "swap", null, false, [], postGroupOf(lists));
+    expect(pick(choices, "spares")?.block).toBeNull();
   });
 
   test("a list in a post off Trade says posting brings that post back", () => {

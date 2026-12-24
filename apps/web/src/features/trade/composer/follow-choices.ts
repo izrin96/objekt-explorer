@@ -1,5 +1,6 @@
 import {
   type PlanList,
+  type PostGroup,
   type PostKind,
   partnerOf,
   postHolding,
@@ -27,12 +28,13 @@ export function followChoices(
   replaces: string | null,
   otherPicked: boolean,
   offTrade: readonly { slug: string; title: string }[],
+  edited: PostGroup<PlanList> | null = null,
 ): FollowChoice[] {
   const posts = postsOf(lists);
   return lists
     .filter((list) => list.listType === role && !list.postOnly)
     .map((list) => {
-      const block = rowBlock(lists, list, kind, replaces, otherPicked);
+      const block = rowBlock(lists, list, kind, replaces, otherPicked, edited);
       let reason: FollowBlock | null = null;
       if (block?.reason === "needs_profile") reason = block;
       else if (block?.reason === "in_post") {
