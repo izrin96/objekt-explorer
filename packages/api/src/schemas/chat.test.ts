@@ -236,6 +236,22 @@ describe("cards", () => {
     expect(postCardViewSchema.parse(named).post?.name).toBe("Spare SeoYeons");
   });
 
+  test("a card view's post from the build before sets parses with no sets", () => {
+    const post = {
+      number: 3,
+      name: null,
+      tag: "wts" as const,
+      tags: ["wts" as const],
+      owner: { userId: "mina", name: "mina", handle: "mina" },
+      list: { id: 7, slug: "abc123", name: "#P-003", profileSlug: null, profile: null },
+      has: null,
+      wants: null,
+      price: null,
+    };
+    const view = { kind: "post" as const, listId: 7, postId: 1000123, post, match: null };
+    expect(postCardViewSchema.parse(view).post?.sets).toBe(0);
+  });
+
   test("a saved match parses with or without whether the two could swap", () => {
     const post = { kind: "post" as const, listId: 7, match };
     expect(storedCardSchema.parse(post)).toEqual(post);
