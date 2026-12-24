@@ -11,6 +11,8 @@
  *
  *   bun run --env-file=../../.env src/script/refine-serial-batches.ts
  *   APPLY=1 bun run --env-file=../../.env src/script/refine-serial-batches.ts
+ *
+ * Slugs after the script name limit either run to those collections.
  */
 import { indexer } from "@repo/db/indexer";
 import { collections, objekts } from "@repo/db/indexer/schema";
@@ -28,6 +30,7 @@ import { computeOfflineSerialUpdates, holdoutExact } from "@/lib/serial-math";
 
 const CONCURRENCY = 5;
 const APPLY = process.env.APPLY === "1";
+const slugs = process.argv.slice(2);
 const refineLog = log("refine");
 
 const targets = await indexer
@@ -44,9 +47,16 @@ const targets = await indexer
       or(eq(collections.onOffline, "offline"), inArray(collections.slug, excludeCollections)),
       isNotNull(collections.serialBatches),
       notInArray(collections.season, preBlockSeasons),
+      slugs.length > 0 ? inArray(collections.slug, slugs) : undefined,
     ),
   )
   .orderBy(asc(collections.slug));
+
+const missing = slugs.filter((slug) => !targets.some((t) => t.slug === slug));
+if (missing.length > 0) {
+  console.error(`[refine] not an offline collection with ranges: ${missing.join(", ")}`);
+  process.exit(1);
+}
 
 console.log(`[refine] ${APPLY ? "APPLY" : "DRY RUN"} — ${targets.length} offline collections`);
 const confirmed = await loadConfirmedSerials(targets.map((t) => t.slug));
