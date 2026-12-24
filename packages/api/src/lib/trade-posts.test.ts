@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { type PostRow, sideStateOf } from "./trade-post-state";
 import {
+  brokenSetsByList,
   comparePosts,
   isPostIdle,
   nextBumpAt,
@@ -247,5 +248,22 @@ describe("postFromRow", () => {
       daysAgo(1),
     ]);
     expect(have.postId).toBeNull();
+  });
+});
+
+describe("brokenSetsByList", () => {
+  const set = (id: number, listId: number, left: number) => ({
+    id,
+    listId,
+    size: 4,
+    price: null,
+    asks: null,
+    left,
+    missing: 4 - left,
+  });
+
+  test("counts the sets missing an objekt, not whole ones nor fully sold ones", () => {
+    const broken = brokenSetsByList([set(1, 5, 3), set(2, 5, 1), set(3, 5, 4), set(4, 6, 0)]);
+    expect([...broken]).toEqual([[5, 2]]);
   });
 });

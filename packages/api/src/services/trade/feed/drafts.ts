@@ -3,6 +3,8 @@ import { sql } from "drizzle-orm";
 
 import { iso } from "../../../lib/time";
 import { type DraftRow, notPostedOf } from "../../../lib/trade-drafts";
+import { brokenSetsByList } from "../../../lib/trade-posts";
+import { fetchListSets } from "../../list/sets";
 
 /**
  * The viewer's post-only lists in no row, and every list of their rows with both sides off Trade,
@@ -43,6 +45,10 @@ export async function fetchMyDrafts(userId: string) {
         ELSE NOT tp.lead_on_trade AND NOT tp.want_on_trade
       END
   `);
+  const sets = await fetchListSets({
+    listIds: rows.flatMap((row) => (row.list_type === "want" ? [] : [row.id])),
+  });
+  const broken = brokenSetsByList(sets.values());
   return notPostedOf(
     rows.map((row) => ({
       id: row.id,
@@ -57,6 +63,7 @@ export async function fetchMyDrafts(userId: string) {
       updatedAt: iso(row.updated_at)!,
       count: row.count,
       rules: row.rules,
+      missingSets: broken.get(row.id) ?? 0,
       postId: row.post_id,
       number: row.number,
       name: row.name,
