@@ -185,6 +185,32 @@ describe("agent files", () => {
     );
   });
 
+  test("the Domain docs table lists every doc and its sections", () => {
+    const rows = new Map(
+      [...read("packages/api/AGENTS.md").matchAll(/\| `docs\/(\S+\.md)`\s*\|\s*(.*?)\s*\|$/gm)].map(
+        (m) => [m[1], m[2]],
+      ),
+    );
+    const docs = readdirSync(join(ROOT, "packages/api/docs"));
+    expect(docs.length).toBeGreaterThan(0);
+    const problems: string[] = [];
+    for (const doc of new Set([...docs, ...rows.keys()])) {
+      if (!docs.includes(doc!)) {
+        problems.push(`docs/${doc} has a row but no file`);
+        continue;
+      }
+      const sections = [...read(`packages/api/docs/${doc}`).matchAll(/^## (.+)$/gm)]
+        .map((m) => m[1])
+        .join(", ");
+      if (rows.get(doc) !== sections)
+        problems.push(`docs/${doc}: the Sections cell must be "${sections}"`);
+    }
+    check(
+      "The Domain docs table in packages/api/AGENTS.md is how an agent finds a section, so each docs/*.md has a row whose Sections cell is its ## headings in order.",
+      problems,
+    );
+  });
+
   test("skills live once in .agents/skills, symlinked from .claude/skills and pinned in skills-lock.json", () => {
     const problems: string[] = [];
     const agentSkills = readdirSync(join(ROOT, ".agents/skills"), { withFileTypes: true })

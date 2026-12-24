@@ -21,6 +21,7 @@ Generated, never hand-edited: `apps/web/src/paraglide/` and `apps/web/src/routeT
 
 `.env.example` lists every variable. What it cannot say:
 
+- After `git worktree add`, run `scripts/setup-worktree.sh` in the new worktree: it copies the main checkout's `.env` and `.env.local`, installs dependencies and sets up the git hooks. Without `.env.local` the worktree uses the production database.
 - `COSMO_SESSION_KEY` seals connected accounts' Cosmo cookies; changing it leaves older rows unreadable until their owners reconnect.
 - `COSMO_OBJEKT_WRITES` is read by worker and web: restart both together, and read `apps/worker/AGENTS.md` (Cosmo objekt data) before enabling a word.
 - A local Centrifugo never points at the Valkey in the root `.env`. Centrifugo reads `centrifugo/config.json` only on start: after a change, restart it (on production before deploying the web that relies on it); the production setup is in `design/realtime-centrifugo-deploy.md`.

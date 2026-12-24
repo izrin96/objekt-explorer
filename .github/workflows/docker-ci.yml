@@ -186,6 +186,8 @@ jobs:
           # Load image locally on PRs for validation
           load: ${{ github.event_name == 'pull_request' }}
           tags: ghcr.io/${{ github.repository }}-${{ matrix.app }}:${{ github.sha }}
+          # Without it the image shows the base image's own revision label, a commit of another repo
+          labels: org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
           # public client values and the source map upload; only apps/web declares these args.
