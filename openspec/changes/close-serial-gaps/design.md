@@ -24,20 +24,34 @@ The verifier does not help either. It looks for foreign tokens inside a range an
 
 `job/serial-batches.ts` gets `closeStoredGaps(collection, stored, rows, anchors)`. It returns null when nothing changes, else the new ranges and whether a grid fits:
 
-1. Return null for a season in `preBlockSeasons`.
+1. Return null for a season in `preBlockSeasons`, or when `planRediscovery` finds a token outside the ranges.
 2. Run the existing `closeGaps`. It returns the array it was given when no gap closes, so return null then.
-3. Run `applyGrids` on the result, since a fitted grid outranks the ranges under it.
-4. Return null when that gives back the stored ranges.
+3. Run `applyGrids` on the stored ranges, and return null when a grid sets them. A grid starts at its first member's first range, so cutting that range would lose the fit for the whole drop.
+4. Run `applyGrids` on the corrected ranges, since every range write does, in case one fits now.
+
+`mergeClosingGaps` wraps it for the three writers: merge the anchors, close, merge again if the ranges changed.
 
 Calling `fitRanges` every time was the alternative. It also claims reserved gaps, snaps lengths and refits grids, so a new mint could move ranges for reasons that have nothing to do with a known serial. It is also slow: the grid step took 10 to 30 seconds for one collection over a remote connection on 2026-12-24. In the new step it runs only after a gap closes. In that day's check of 1,573 collections, both ways gave the same ranges for the two that close.
 
-Most collections cost nothing extra: `anchorGaps` works on rows already loaded. A query runs only for a whole-block gap with ranges that add up to too little, one per stretch between them.
+Most collections cost nothing extra: `anchorGaps` works on rows already loaded. A query runs only for a whole-block gap with ranges that add up to too little, for all the stretches between them together.
 
 ### Ranges and serials in one transaction
 
 `confirmSlug` marks its read as settled after the write, so a range stored without its serials would not be looked at again until the next mint. `storeRanges` therefore takes an optional transaction, as `rewriteSerials` does, and each writer passes the same one to both. In `confirmSlug` that is the transaction with the 5-second lock timeout. The gap is worked out before it opens, so no lock is held during the grid step.
 
 `processCollectionOffline` keeps its two separate writes after a rediscovery. Only the new path is written together.
+
+### An empty range is a place too
+
+`closeAnchorGaps` gave up when any anchorless range without a mint was as long as the gap. That blocked a gap it had closed itself: after a cut in the middle of a collection, the next `fitRanges` claims the cut tokens back as an empty block. The empty block now counts as a place like any other, and is dropped when it is the only one. Nothing else changes: an empty range beside another place still makes two.
+
+### One collection's failure does not end the run
+
+More of an ordinary mint's path can now fail, and an error in one collection ended the whole offline run. `populateSerialOffline` catches it per collection, warns with the count, and the next run retries.
+
+### The anchor script checks its ranges under the lock
+
+`serial-anchor.ts` plans before it takes the job's lock. It now also writes ranges, so it reads them again inside the lock and refuses when they changed.
 
 ### Anchors are merged again after the ranges change
 
@@ -49,7 +63,7 @@ A single read can correct ranges that hold hundreds of objekts. That is the exis
 
 ### The report
 
-`offlineLog.info` prints the collection, the gap and each range that changed, before and after. `offlineBeat` counts "gaps closed". The existing "shown serial(s) moved" warning still follows when serials move. `SerialPlan` gets the changed ranges, so `renumber-serials.ts` prints them in a dry run.
+`offlineLog.info` prints the collection and each range that changed, before and after. `offlineBeat` counts "gaps closed", one per collection. The line stays at `info`, though it is per collection, because it is the only record of the old range. The existing "shown serial(s) moved" warning still follows when serials move. `SerialPlan` gets the changed ranges, so `renumber-serials.ts` prints them in a dry run.
 
 ## Risks / Trade-offs
 

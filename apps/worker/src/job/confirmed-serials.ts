@@ -6,18 +6,12 @@ import { objektWriteModes } from "@repo/lib/cosmo-objekt-writes";
 import { findPgError } from "@repo/lib/pg-error";
 import { and, eq, gte, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
 
-import { closeStoredGaps, rewriteSerials, storeRanges } from "@/job/serial-batches";
+import { mergeClosingGaps, rewriteSerials, storeRanges } from "@/job/serial-batches";
 import type { ConfirmedSerial } from "@/lib/cosmo-anchors";
 import { serialEligible } from "@/lib/cosmo-objekts";
 import { errorCode } from "@/lib/error-code";
 import { heartbeat, log, type Logger } from "@/lib/log";
-import {
-  type MergeTally,
-  mergeTally,
-  tallyDetails,
-  tallyWarning,
-  withConfirmed,
-} from "@/lib/merge-tally";
+import { type MergeTally, mergeTally, tallyDetails, tallyWarning } from "@/lib/merge-tally";
 import { MINT_DELAY_MS, preAssignedCollections } from "@/lib/serial-constants";
 import { computeOfflineSerialUpdates } from "@/lib/serial-math";
 
@@ -261,13 +255,13 @@ async function confirmSlug(slug: string, rows: DueRow[], tally: MergeTally): Pro
     );
 
   const confirmed = (await loadConfirmedSerials([slug])).get(slug);
-  const mergeOn = (batches: typeof stored) =>
-    withConfirmed(collection.anchors ?? [], confirmed, objektRows, batches);
-  let merge = mergeOn(stored);
-  const closed = await closeStoredGaps(collection, stored, objektRows, merge.anchors);
-  const batches = closed?.batches ?? stored;
-  // which anchors are used and which reads are refused depends on the ranges
-  if (closed) merge = mergeOn(batches);
+  const { batches, merge, closed } = await mergeClosingGaps(
+    collection,
+    stored,
+    objektRows,
+    collection.anchors ?? [],
+    confirmed,
+  );
   tally.record(collection.id, merge);
 
   const updates = computeOfflineSerialUpdates(objektRows, batches, merge.anchors);

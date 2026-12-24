@@ -57,11 +57,11 @@ describe("describeClosedGap", () => {
 
   test("a range cut at its start shows before and after", () => {
     const next = [{ start: 1100, end: 1199 }, stored[1]!];
-    expect(describeClosedGap(stored, next, next)).toBe("gap of -100, ranges 1000-1199 → 1100-1199");
+    expect(describeClosedGap(stored, next)).toBe("ranges 1000-1199 → 1100-1199");
   });
 
   test("a claimed block has nothing before it", () => {
     const next = [stored[0]!, stored[1]!, { start: 1302, end: 1401 }];
-    expect(describeClosedGap(stored, next, next)).toBe("gap of 100, ranges none → 1302-1401");
+    expect(describeClosedGap(stored, next)).toBe("ranges none → 1302-1401");
   });
 });

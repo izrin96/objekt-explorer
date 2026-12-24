@@ -27,8 +27,13 @@ import { collections, objekts } from "@repo/db/indexer/schema";
 import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
 
 import { loadConfirmedSerials, loadOnlineConfirmedSerials } from "@/job/confirmed-serials";
-import { closeStoredGaps, storeRanges, writeSerialUpdates } from "@/job/serial-batches";
-import { tallyDetails, tallyWarning, mergeTally, withConfirmed } from "@/lib/merge-tally";
+import {
+  mergeClosingGaps,
+  sameRanges,
+  storeRanges,
+  writeSerialUpdates,
+} from "@/job/serial-batches";
+import { tallyDetails, tallyWarning, mergeTally } from "@/lib/merge-tally";
 import { checkOnlineManualAnchor, onlineAnchors } from "@/lib/online-anchors";
 import { withRedisLock } from "@/lib/redis-lock";
 import { preAssignedCollections as excludeCollections } from "@/lib/serial-constants";
@@ -132,10 +137,13 @@ async function numbering(
   if (offline) {
     const stored = collection.batches ?? [];
     const confirmed = (await loadConfirmedSerials([collection.slug])).get(collection.slug);
-    let merge = withConfirmed(anchors, confirmed, rows, stored);
-    const closed = await closeStoredGaps(collection, stored, rows, merge.anchors);
-    const batches = closed?.batches ?? stored;
-    if (closed) merge = withConfirmed(anchors, confirmed, rows, batches);
+    const { batches, merge, closed } = await mergeClosingGaps(
+      collection,
+      stored,
+      rows,
+      anchors,
+      confirmed,
+    );
     tally.record(collection.id, merge);
     return {
       tally,
@@ -206,10 +214,17 @@ async function change(tokenId: number, next: (existing: StoredAnchor[]) => Store
 
   const job = offline ? "serial-offline" : "serial-online";
   let wrote = false;
+  let stale = false;
   for (let attempt = 0; attempt < LOCK_ATTEMPTS && !wrote; attempt++) {
     if (attempt > 0) await Bun.sleep(LOCK_WAIT_MS);
     wrote = await withRedisLock(`worker:lock:${job}`, { ...LOCK, label: "serial-anchor" }, () =>
       indexer.transaction(async (tx) => {
+        const [now] = await tx
+          .select({ batches: collections.serialBatches })
+          .from(collections)
+          .where(eq(collections.id, collection.id));
+        stale = !sameRanges(now?.batches ?? [], collection.batches ?? []);
+        if (stale) return;
         await tx
           .update(collections)
           .set({ serialAnchors: anchors.length > 0 ? anchors : null })
@@ -220,6 +235,7 @@ async function change(tokenId: number, next: (existing: StoredAnchor[]) => Store
     );
   }
   if (!wrote) fail(`the ${job} job held its lock for 2 minutes; nothing written, try again`);
+  if (stale) fail("the collection's ranges changed since this plan; nothing written, try again");
 
   const after = await indexer
     .select({ id: objekts.id, serial: objekts.serial, mintedAt: objekts.mintedAt })

@@ -880,6 +880,31 @@ describe("closeAnchorGaps", () => {
       expect(close(batches, [objekt(1250, 0), objekt(1420, 120, PRE)])).toEqual(batches);
     });
 
+    test("a range with room and an empty one as long as the gap are left alone", () => {
+      const withEmpty = [
+        { start: 1000, end: 1399 },
+        { start: 1401, end: 1700 },
+        { start: 1702, end: 1801 },
+      ];
+      const one = [objekt(1310, 0), objekt(1720, 419, PRE)];
+      expect(close(withEmpty, one)).toEqual(withEmpty);
+    });
+
+    test("a cut block that a refit claims back is dropped again", () => {
+      const ranges = [
+        { start: 1000, end: 1199 },
+        { start: 1201, end: 1500 },
+        { start: 1502, end: 1601 },
+      ];
+      const minted = [objekt(1010, 0), objekt(1350, 0), objekt(1400, 0), objekt(1510, 409, PRE)];
+      const closed = close(ranges, minted);
+      expect(closed).toEqual([ranges[0]!, { start: 1301, end: 1500 }, ranges[2]!]);
+
+      const refitted = claimGapBlocks({ start: 1200, end: 1300 }, [1200], new Set([1010, 1350]));
+      expect(refitted).toEqual([{ start: 1201, end: 1300 }]);
+      expect(close([closed[0]!, ...refitted, ...closed.slice(1)], minted)).toEqual(closed);
+    });
+
     test("a later mint in the tokens cut away brings the discovered range back", () => {
       const closed = close(batches, rows);
       const later = [...rows, objekt(1250, 0)];

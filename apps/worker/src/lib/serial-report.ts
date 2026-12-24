@@ -1,3 +1,5 @@
+import type { Batch } from "./serial-math";
+
 export type SerialMoves = { moved: number; fresh: number; text: string };
 
 export function describeMoves(
@@ -21,16 +23,11 @@ export function describeMoves(
   };
 }
 
-type Range = { start: number; end: number };
-
-// `closed` is the result of closing alone: its change in reserved tokens is the gap, whatever a
-// grid then does to it.
-export function describeClosedGap(stored: Range[], closed: Range[], next: Range[]) {
-  const size = (list: Range[]) => list.reduce((n, r) => n + r.end - r.start + 1, 0);
-  const text = (list: Range[]) => list.map((r) => `${r.start}-${r.end}`);
+export function describeClosedGap(stored: Batch[], next: Batch[]) {
+  const text = (list: Batch[]) => list.map((r) => `${r.start}-${r.end}`);
   const before = text(stored);
   const after = text(next);
   const listed = (ranges: string[], other: string[]) =>
     ranges.filter((r) => !other.includes(r)).join(", ") || "none";
-  return `gap of ${size(closed) - size(stored)}, ranges ${listed(before, after)} → ${listed(after, before)}`;
+  return `ranges ${listed(before, after)} → ${listed(after, before)}`;
 }

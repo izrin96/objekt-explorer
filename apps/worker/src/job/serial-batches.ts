@@ -1,7 +1,7 @@
 import { indexer } from "@repo/db/indexer";
 import { collections, objekts } from "@repo/db/indexer/schema";
 import { isGridDrop, preBlockSeasons } from "@repo/lib/serial";
-import { and, eq, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 
 import type { ConfirmedSerial } from "@/lib/cosmo-anchors";
 import { type DropGrid, mergeGridRanges } from "@/lib/drop-grid";
@@ -17,6 +17,7 @@ import {
   gapSeparators,
   type ManualAnchor,
   mayHoldReservedBlocks,
+  planRediscovery,
   shiftedSerials,
   snapBatchLengths,
 } from "@/lib/serial-math";
@@ -74,21 +75,17 @@ async function closeGaps(
 ): Promise<Batch[]> {
   const gaps = anchorGaps(rows, batches, anchors);
   if (gaps.length === 0) return batches;
-  const minted: number[] = [];
-  for (const hole of anchorGapHoles(batches, gaps)) {
-    const inside = await indexer
-      .select({ id: objekts.id })
-      .from(objekts)
-      .where(tokenIdRange(hole.start, hole.end));
-    minted.push(
-      ...gapSeparators(
-        inside.map((o) => parseInt(o.id)),
-        knownForeign,
-        hole,
-      ),
-    );
-  }
-  return closeAnchorGaps(batches, presentTokenIds, gaps, minted);
+  const holes = anchorGapHoles(batches, gaps);
+  const inside =
+    holes.length === 0
+      ? []
+      : await indexer
+          .select({ id: objekts.id })
+          .from(objekts)
+          .where(or(...holes.map((h) => tokenIdRange(h.start, h.end))));
+  const minted = new Set(inside.map((o) => parseInt(o.id)));
+  for (const hole of holes) for (const t of gapSeparators([], knownForeign, hole)) minted.add(t);
+  return closeAnchorGaps(batches, presentTokenIds, gaps, [...minted]);
 }
 
 async function refineBatches(
@@ -160,10 +157,10 @@ async function applyGrids(
   };
 }
 
-const sameRanges = (a: Batch[], b: Batch[]) =>
+export const sameRanges = (a: Batch[], b: Batch[]) =>
   a.length === b.length && a.every((x, i) => x.start === b[i]!.start && x.end === b[i]!.end);
 
-export async function closeStoredGaps(
+async function closeStoredGaps(
   collection: { id: string; season: string },
   stored: Batch[],
   rows: SerialRow[],
@@ -171,12 +168,30 @@ export async function closeStoredGaps(
 ) {
   if (preBlockSeasons.includes(collection.season)) return null;
   const presentTokenIds = rows.map((o) => parseInt(o.id));
+  if (planRediscovery(stored, presentTokenIds)) return null;
   const closed = await closeGaps(stored, rows, presentTokenIds, anchors, []);
   if (closed === stored) return null;
-  // a fitted grid outranks the ranges under it, and may give the stored ones back
+  // a grid starts at its first member's first range, so a cut there would lose the whole fit
+  const underGrid = (await applyGrids(collection.id, stored)).batches !== stored;
+  if (underGrid) return null;
   const next = await applyGrids(collection.id, closed);
-  if (sameRanges(next.batches, stored)) return null;
-  return { ...next, change: describeClosedGap(stored, closed, next.batches) };
+  return { ...next, change: describeClosedGap(stored, next.batches) };
+}
+
+// Merges the anchors on the stored ranges, or on the corrected ones when that closes a gap: which
+// anchors are used and which reads are refused depends on the ranges.
+export async function mergeClosingGaps(
+  collection: { id: string; season: string },
+  stored: Batch[],
+  rows: SerialRow[],
+  manual: Parameters<typeof withConfirmed>[0],
+  confirmed: ConfirmedSerial[] | undefined,
+) {
+  const mergeOn = (batches: Batch[]) => withConfirmed(manual, confirmed, rows, batches);
+  const merge = mergeOn(stored);
+  const closed = await closeStoredGaps(collection, stored, rows, merge.anchors);
+  if (!closed) return { batches: stored, merge, closed };
+  return { batches: closed.batches, merge: mergeOn(closed.batches), closed };
 }
 
 export type GridPlan = {
@@ -230,11 +245,7 @@ export async function planGridWrites(
       batches,
     );
     const { anchors } = merge;
-    const rangesChange =
-      batches.length !== member.batches.length ||
-      batches.some(
-        (b, j) => b.start !== member.batches[j]!.start || b.end !== member.batches[j]!.end,
-      );
+    const rangesChange = !sameRanges(batches, member.batches);
     const updates = computeOfflineSerialUpdates(own, batches, anchors);
     return { member, own, anchors, batches, updates, rangesChange, merge };
   });

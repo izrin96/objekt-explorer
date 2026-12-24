@@ -12,8 +12,9 @@ A read-only check of all 1,573 block-season offline collections on 2026-12-24 fo
 
 - When the worker renumbers an offline collection from its stored ranges, for a new mint or a new Cosmo read, it first looks for an anchor gap. If exactly one place explains the gap, it corrects the ranges and renumbers in the same run.
 - The same happens when an operator adds or removes a manual anchor. The dry run shows the range that would change.
-- The rules for which gaps may be closed stay as they are, and become part of the spec, which does not describe them today.
+- The rules for which gaps may be closed become part of the spec, which does not describe them today. They change in one point: a range where nothing has minted counts as a possible place, instead of ruling every place out.
 - A closed gap is logged with the old and new range, and counted in the hourly line.
+- An error in one collection no longer ends the whole offline run.
 - No Cosmo call is added. The check reads the indexer only.
 
 ## Capabilities

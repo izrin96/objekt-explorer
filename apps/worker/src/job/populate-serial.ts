@@ -43,9 +43,9 @@ import {
 } from "./confirmed-serials";
 import {
   applyGridWrites,
-  closeStoredGaps,
   fitRanges,
   type IndexerTransaction,
+  mergeClosingGaps,
   planGridWrites,
   rewriteSerials,
   storeRanges,
@@ -253,7 +253,14 @@ export async function populateSerialOffline() {
   await chunk(affectedCollections, COLLECTION_CONCURRENCY, async (batch) => {
     outcomes.push(
       ...(await Promise.all(
-        batch.map(({ id, slug }) => processCollectionOffline(id, confirmed.get(slug), tally)),
+        batch.map(async ({ id, slug }): Promise<OfflineOutcome> => {
+          try {
+            return await processCollectionOffline(id, confirmed.get(slug), tally);
+          } catch (error) {
+            offlineLog.debug(`${slug}: numbering failed: ${errorCode(error)}`);
+            return "failed";
+          }
+        }),
       )),
     );
   });
@@ -265,6 +272,8 @@ export async function populateSerialOffline() {
   if (apiErrors > 0) {
     offlineLog.warn(`Cosmo API failed for ${apiErrors} collections; they retry next run`);
   }
+  const failed = outcomes.filter((outcome) => outcome === "failed").length;
+  if (failed > 0) offlineLog.warn(`${failed} collection(s) failed; they retry next run`);
   try {
     await applyConfirmedSerials(tally);
   } catch (error) {
@@ -359,7 +368,7 @@ async function settleDrop(name: string, key: DropKey, tally: MergeTally) {
   return plans.reduce((n, p) => n + p.updates.length, 0);
 }
 
-type OfflineOutcome = number | "skipped" | "api error";
+type OfflineOutcome = number | "skipped" | "api error" | "failed";
 
 export async function processCollectionOffline(
   collectionId: string,
@@ -446,18 +455,17 @@ export async function processCollectionOffline(
     if (!options.dryRun) await storeRanges(collectionId, stored, next);
   }
 
-  // not `rediscovery`: under `storedRanges` the job would rediscover here, not close gaps
-  const closed = needed
-    ? null
-    : await closeStoredGaps(
+  const plan = rediscovery
+    ? { batches, merge: withConfirmed(manual, confirmed, allObjekts, batches), closed: null }
+    : await mergeClosingGaps(
         { id: collectionId, season: collection.season },
         stored,
         allObjekts,
-        withConfirmed(manual, confirmed, allObjekts, stored).anchors,
+        manual,
+        confirmed,
       );
-  if (closed) batches = closed.batches;
-
-  const merge = withConfirmed(manual, confirmed, allObjekts, batches);
+  const { merge, closed } = plan;
+  batches = plan.batches;
   tally.record(collectionId, merge);
   if (options.onPlan) {
     options.onPlan({
