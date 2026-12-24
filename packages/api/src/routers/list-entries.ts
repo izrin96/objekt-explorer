@@ -29,6 +29,7 @@ import {
   findOwnedList,
 } from "../services/list/read";
 import { dropReceived } from "../services/list/received";
+import { fetchListSets } from "../services/list/sets";
 import { touchList } from "../services/list/shared";
 import { findTrade } from "../services/offer/trades";
 import { refuseOverUserLimit } from "../services/redis";
@@ -53,9 +54,13 @@ export const listEntriesRouter = {
 
       if (!result) throw new ORPCError("NOT_FOUND");
 
+      const sets = await fetchListSets({
+        setIds: result.entries.flatMap((entry) => entry.bundleId ?? []),
+      });
       return buildListEntries(result.entries, result.isProfileBind, {
         artists,
         hideSerial: result.hideSerial,
+        sets,
       });
     }),
 

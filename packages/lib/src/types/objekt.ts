@@ -44,6 +44,7 @@ export type ListEntryFields = {
   isQyop: boolean;
   note: string | null;
   ratio: number | null;
+  set?: { id: number; size: number; price: number | null; asks: number | null; missing: number };
 };
 
 export type MarketFields = {

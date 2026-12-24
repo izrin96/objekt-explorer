@@ -125,6 +125,25 @@ const listEntryFields = {
   note: z.string().nullable(),
   /** the entry's own; null follows the list's `ratio` */
   ratio: z.number().int().nullable(),
+  set: z
+    .object({
+      id: z.number().int(),
+      size: z.number().int().meta({ description: "How many objekts the set was made with" }),
+      price: z.number().nullable().meta({
+        description: "One price for the whole set, in the list's currency; a sale list's only",
+      }),
+      asks: z.number().int().nullable().meta({
+        description: "How many objekts the owner wants for the whole set; a have list's only",
+      }),
+      missing: z.number().int().meta({
+        description: "How many of the set's objekts can't be traded now; 0 when it is whole",
+      }),
+    })
+    .optional()
+    .meta({
+      description:
+        "The set this entry is in, whose objekts go only together; absent for an entry in no set",
+    }),
 };
 
 const listObjektSchema = z.union([
