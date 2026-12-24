@@ -9,6 +9,8 @@ import {
   priceTargets,
   ratioCopies,
   setIdsOf,
+  setsBroken,
+  setsToFix,
   wholeSetsOnly,
 } from "./set-entries";
 
@@ -62,5 +64,57 @@ describe("set entries", () => {
 
   test("wholeSetsOnly leaves out every objekt of a set missing one", () => {
     expect(wholeSetsOnly([loose, member, broken])).toEqual([loose, member]);
+  });
+});
+
+describe("setsToFix", () => {
+  const of = (id: number, size: number, missing: number) => set(id, { size, missing });
+
+  test("lists each set missing an objekt once, with what is left", () => {
+    const b = [entry(1, "a", { set: of(9, 4, 1) }), entry(2, "b", { set: of(9, 4, 1) })];
+    const a = [entry(3, "c", { set: of(5, 2, 1) })];
+
+    expect(setsToFix([...b, ...a, entry(4, "d")])).toEqual([
+      { set: of(5, 2, 1), left: 1, objekts: a },
+      { set: of(9, 4, 1), left: 3, objekts: b },
+    ]);
+  });
+
+  test("leaves out a whole set and one with nothing left", () => {
+    expect(
+      setsToFix([entry(1, "a", { set: of(1, 2, 0) }), entry(2, "b", { set: of(2, 2, 2) })]),
+    ).toEqual([]);
+  });
+});
+
+describe("setsBroken", () => {
+  const four = [1, 2, 3, 4].map((id) => entry(id, `c${id}`, { set: set(1, { size: 4 }) }));
+  const two = [5, 6].map((id) => entry(id, `c${id}`, { set: set(2) }));
+  const list = [...four, ...two, entry(7, "c7")];
+  const ids = (...entryIds: number[]) => entryIds.map((entryId) => ({ entryId }));
+
+  test("counts a set losing part of its objekts", () => {
+    expect(setsBroken(ids(3, 7), list)).toBe(1);
+  });
+
+  test("a set removed whole is not counted", () => {
+    expect(setsBroken(ids(1, 2, 3, 4), list)).toBe(0);
+  });
+
+  test("counts each of two sets", () => {
+    expect(setsBroken(ids(1, 5), list)).toBe(2);
+    expect(setsBroken(ids(1, 2, 3, 4, 5), list)).toBe(1);
+  });
+
+  test("a set already missing one counts by what is still on the list", () => {
+    const short = [1, 2, 3].map((id) =>
+      entry(id, `c${id}`, { set: set(1, { size: 4, missing: 1 }) }),
+    );
+    expect(setsBroken(ids(1), short)).toBe(1);
+    expect(setsBroken(ids(1, 2, 3), short)).toBe(0);
+  });
+
+  test("nothing in a set", () => {
+    expect(setsBroken(ids(7), list)).toBe(0);
   });
 });

@@ -43,3 +43,29 @@ export function ratioCopies<T extends Entry>(objekts: readonly T[]): T[] {
 export function wholeSetsOnly<T extends Entry>(objekts: readonly T[]): T[] {
   return objekts.filter((objekt) => !objekt.set || objekt.set.missing === 0);
 }
+
+/** The sets the owner is asked to fix, oldest first: missing an objekt, with something left. */
+export function setsToFix<T extends Entry>(entries: readonly T[]) {
+  return [...Map.groupBy(entries, (entry) => entry.set?.id).values()]
+    .flatMap((objekts) => {
+      const set = objekts[0]?.set;
+      if (!set) return [];
+      const left = set.size - set.missing;
+      return set.missing > 0 && left > 0 ? [{ set, left, objekts }] : [];
+    })
+    .toSorted((a, b) => a.set.id - b.set.id);
+}
+
+/** How many sets lose some but not all of their objekts on the list when `removed` leaves it. */
+export function setsBroken(
+  removed: readonly { entryId: number }[],
+  entries: readonly (Entry & { entryId: number })[],
+): number {
+  const gone = new Set(removed.map((entry) => entry.entryId));
+  return [...Map.groupBy(entries, (entry) => entry.set?.id)].filter(
+    ([setId, members]) =>
+      setId !== undefined &&
+      members.some((member) => gone.has(member.entryId)) &&
+      members.some((member) => !gone.has(member.entryId)),
+  ).length;
+}

@@ -45,6 +45,7 @@ import { useClearSelectionOnNavigate, useSelection } from "@/stores/selection";
 
 import { AddToListProvider } from "./add-to-list-dialog";
 import { AddToListAction, AddToListMenuItem } from "./add-to-list-menu-item";
+import { FixSets } from "./fix-sets-dialog";
 import { EmptyList } from "./list-empty";
 import { LIST_TITLE_ID } from "./list-header";
 import { formatConvertedPrice, formatPrice } from "./list-price";
@@ -394,6 +395,14 @@ function ListEntries() {
             : m.list_untransferable_some({ count: formatCount(untransferable.length) })}
         </p>
       </RemoveUntransferable>
+
+      <FixSets
+        entries={ownerSees ? (wholeEntries ?? []) : []}
+        slug={list.slug}
+        currency={list.currency ?? null}
+        finalFocus={() => document.getElementById(LIST_TITLE_ID)}
+        className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2"
+      />
 
       {query.isPending || rarityLoading ? (
         <CountedGridSkeleton priced={isSale} />

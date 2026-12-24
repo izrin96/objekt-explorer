@@ -31,7 +31,8 @@ export function SetFace({
       <span aria-hidden className="isolate flex shrink-0">
         {objekts.slice(0, BEHIND.length).map((objekt, i) => (
           <span
-            key={objekt.id}
+            // a post can list one collection twice in a set
+            key={`${objekt.id}-${i}`}
             className={cn("@container w-10", i > 0 && "-ms-8")}
             style={{ zIndex: BEHIND.length - i }}
           >

@@ -24,3 +24,9 @@ export function setLabel(
   if (asks !== null) return m.list_set_label_asks({ count, asks: formatCount(asks) });
   return m.list_set_label({ count });
 }
+
+export function missingSetsText(count: number): string {
+  return count === 1
+    ? m.list_set_missing_one()
+    : m.list_set_missing_some({ count: formatCount(count) });
+}
