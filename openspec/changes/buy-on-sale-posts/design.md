@@ -219,3 +219,27 @@ The delta drops the old sentence that the offer card shows no total, so that cha
 One web deploy. No migration, no worker rebuild, no new request field. Links are unchanged. A tab opened before the deploy keeps the old page and sends what the server already takes. Rollback is the previous web image.
 
 This change ships before `offer-shows-the-ask` and `trade-sets`.
+
+## As built
+
+- **Undo after Remove matches** opens the near match's top-up through `topupForNear`, so it is always blank. A number the sender had removed in between does not come back with the other person as payer.
+- **The near reason** shows in "You pay" for a buy match only. A sell match's reason is about an objekt that has left You give.
+- **No error on leaving a blank amount**, in "You pay" and in the top-up. The line appeared on mousedown and moved the payer choice, so the first press on "{name} pays" missed; the top-up had this before this change. Editing the amount and pressing Send still show it.
+- **`useCurrency`** reads "failed" from `isFetched`, not from the query's status: a refetch after a failure returns the query to pending, and mounting the fields starts one.
+- **`moneyView().loading`** is also true in a top-up, for `editAmount`. Send waits for it only in a purchase.
+- **`startsOnSale`** is false with a bare `post` too, since such a link opens with matches.
+- Left as it is: after an amount typed with "{name} pays", a purchase whose amount is blank shows its error without a press on Send.
+
+## Local proof
+
+2026-12-24, at 1440 and 390 px, on a throwaway copy of the local database with two test accounts. The owner approved the copy.
+
+- **Ways in:** from the sheet, one price reads "Buy for ₩4,500"; a range, QYOP, no price and a price of 0 read "Name your price". A strip tile reads "Offer to buy", a have post "Make offer for this objekt", a Market listing "Buy for $6.00". From the sheet and from Market, the page opens filled.
+- **Events:** every row of the table was done by hand, focus included, except two that only the tests cover: a prefilled counter top-up, and a near buy added while Asked.
+- **Swaps:** a give takes a filled amount away and leaves a typed one; the "they pay" amount goes out of sight and comes back; Remove matches then Undo closes the top-up again, and reopens one a near match had opened.
+- **Rates:** held back, a KRW post shows the placeholder with Send disabled, and a USD post is ready. Blocked, the hint names the rates, a typed amount and "Ask for their price" both allow sending. When they come back, the amount fills. Sending in that state was not tried.
+- **Posts:** no rate (BTH), an alias (NTD, shown as TWD), no currency, hidden serials at two prices, a have post, a Buy post, and a link without `postId`.
+- **Leaving:** no question on an untouched page or after focus and blur; a typed amount asks.
+- **Sent on the copy:** no price, no price with a note, ₩4,500 as filled, and money the wrong way round. The seller's card, the Accept dialog, Counter's payer and the trade page as both people read as the specs say.
+- **First frame**, on a slow network: the title and "You pay" from the start, never "Add a money top-up".
+- **Korean and Japanese:** nothing cut off on the offer page and the trade page. The Accept dialog and the buy buttons were checked in English only.

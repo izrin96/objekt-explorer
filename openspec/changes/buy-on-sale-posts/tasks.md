@@ -13,17 +13,17 @@
 
 ## 1. One sum for the asking total
 
-- [ ] 1.1 Move `currencyDigits` from `apps/web/src/features/settings/currency-format.ts:25-37` to `packages/lib/src/currency.ts`, and import it from there. Add `packages/lib/src/currency.test.ts`: KRW and WON give 0, USD gives 2, an unknown code gives 2. Verify: `bun test packages/lib/src/currency.test.ts`. Checks pass for `@repo/lib` and `web`.
+- [x] 1.1 Move `currencyDigits` from `apps/web/src/features/settings/currency-format.ts:25-37` to `packages/lib/src/currency.ts`, and import it from there. Add `packages/lib/src/currency.test.ts`: KRW and WON give 0, USD gives 2, an unknown code gives 2. Verify: `bun test packages/lib/src/currency.test.ts`. Checks pass for `@repo/lib` and `web`.
 
-- [ ] 1.2 Add `packages/api/src/schemas/asking-total.ts` with `AskPart`, `AskingTotal`, `centsOf`, `askPart` and `sumAsks` (design.md, Decision 8), using the arithmetic now in `offers/asking-total.ts:44-95` (`centsShown`, `oneAmount`). `askPart` gives `totalCents: null` for QYOP, unpriced or several prices. Test beside it: a price of `Math.fround(4.99)` for 3 copies gives 14.97; 4,999.5 KRW gives 5,000; a null part raises `count` only; all null gives `counted: 0` and amount 0; one part of 4 copies with its own `totalCents` adds that amount once. Verify: `bun test packages/api/src/schemas/asking-total.test.ts`. Checks pass for `@repo/api`.
+- [x] 1.2 Add `packages/api/src/schemas/asking-total.ts` with `AskPart`, `AskingTotal`, `centsOf`, `askPart` and `sumAsks` (design.md, Decision 8), using the arithmetic now in `offers/asking-total.ts:44-95` (`centsShown`, `oneAmount`). `askPart` gives `totalCents: null` for QYOP, unpriced or several prices. Test beside it: a price of `Math.fround(4.99)` for 3 copies gives 14.97; 4,999.5 KRW gives 5,000; a null part raises `count` only; all null gives `counted: 0` and amount 0; one part of 4 copies with its own `totalCents` adds that amount once. Verify: `bun test packages/api/src/schemas/asking-total.test.ts`. Checks pass for `@repo/api`.
 
-- [ ] 1.3 In `offers/asking-total.ts`, keep `askingTotal(picks, prices, sendable)` with the same results (null when nothing is priced), built from a new `askParts(picks, prices, sendable)` and `sumAsks`. Verify: `offers/asking-total.test.ts` passes with its `askingTotal` cases unchanged. Checks pass for `web`.
+- [x] 1.3 In `offers/asking-total.ts`, keep `askingTotal(picks, prices, sendable)` with the same results (null when nothing is priced), built from a new `askParts(picks, prices, sendable)` and `sumAsks`. Verify: `offers/asking-total.test.ts` passes with its `askingTotal` cases unchanged. Checks pass for `web`.
 
 ## 2. The money's state
 
-- [ ] 2.1 In `offers/builder/draft.ts`, give `TopupState` the fields `edited` and `asked`, and make `payer` nullable (design.md, Decision 1). `initialTopup`: a prefill is `edited`; a near match sets the payer; else the payer is null. `toggleTopup`: on clears `asked` and sets `edited` when an amount is remembered; off clears `edited`. `topupForNear` takes a `buying` flag: it returns the state unchanged when it is `asked`, the verb is buy and the offer is a purchase; when it opens the top-up it clears `asked` and `edited`. `topupRestored` follows the same rule, with the flag for the offer as Undo leaves it. `topupWithoutNear` sets the payer back to null when it closes the top-up. Until 3.1, `form.tsx` passes false for the flag, `topupValue` reads a null payer as "from", and `form.tsx` passes `Topup` the payer from `topupNow`. Update the "top-up state" tests in `draft.test.ts`. Verify: `bun test offers/builder/draft.test.ts` from `apps/web/src/features`. Checks pass for `web`.
+- [x] 2.1 In `offers/builder/draft.ts`, give `TopupState` the fields `edited` and `asked`, and make `payer` nullable (design.md, Decision 1). `initialTopup`: a prefill is `edited`; a near match sets the payer; else the payer is null. `toggleTopup`: on clears `asked` and sets `edited` when an amount is remembered; off clears `edited`. `topupForNear` takes a `buying` flag: it returns the state unchanged when it is `asked`, the verb is buy and the offer is a purchase; when it opens the top-up it clears `asked` and `edited`. `topupRestored` follows the same rule, with the flag for the offer as Undo leaves it. `topupWithoutNear` sets the payer back to null when it closes the top-up. Until 3.1, `form.tsx` passes false for the flag, `topupValue` reads a null payer as "from", and `form.tsx` passes `Topup` the payer from `topupNow`. Update the "top-up state" tests in `draft.test.ts`. Verify: `bun test offers/builder/draft.test.ts` from `apps/web/src/features`. Checks pass for `web`.
 
-- [ ] 2.2 Add `offers/builder/money.ts`: `fillOf`, `currencyStart`, `moneyView`, `payHint`, `canTakeTotal`, `editAmount`, `editCurrency`, `pickPayer`, `takeTotal`, `askPrice`, `namePrice`, `postChanged` (design.md, Decisions 1 and 2). In `apps/web/src/features/settings/use-currency.ts`, `useCurrency` also returns `rates: RatesStatus` ("ready", "loading" or "failed"), from the query's data and status; its other results stay the same. The edit functions take the state and the current view, so they can keep what was shown. `moneyView` will replace `topupValue`, `canTakeTotal(fill, view)` will replace `canOfferTotal`, and `takeTotal` will replace `topupFromTotal`; task 3.1 deletes the three and their tests. `money.test.ts` holds:
+- [x] 2.2 Add `offers/builder/money.ts`: `fillOf`, `currencyStart`, `moneyView`, `payHint`, `canTakeTotal`, `editAmount`, `editCurrency`, `pickPayer`, `takeTotal`, `askPrice`, `namePrice`, `postChanged` (design.md, Decisions 1 and 2). In `apps/web/src/features/settings/use-currency.ts`, `useCurrency` also returns `rates: RatesStatus` ("ready", "loading" or "failed"), from the query's data and status; its other results stay the same. The edit functions take the state and the current view, so they can keep what was shown. `moneyView` will replace `topupValue`, `canTakeTotal(fill, view)` will replace `canOfferTotal`, and `takeTotal` will replace `topupFromTotal`; task 3.1 deletes the three and their tests. `money.test.ts` holds:
   - one test per cell of the States table and per row of the Events table;
   - `fillOf` null for: no picks, one unpriced copy, a sendable pick with no known price, a code with no rate, a total of 0, a total above `TOPUP_MAX`;
   - an amount edited to the number already shown returns the same state object;
@@ -42,7 +42,7 @@
 
   Verify: `bun test offers/builder/money.test.ts`. Checks pass for `web`.
 
-- [ ] 2.3 Drafts and Send, in `offers/builder/draft.ts`:
+- [x] 2.3 Drafts and Send, in `offers/builder/draft.ts`:
   - the form passes `holdsDraft` a top-up with `on: false` while the view is following. Tests: a filled amount over an unchanged prefill is no draft; a typed one is; Asked is not; a counter's untouched top-up is not.
   - `sendGate` takes an optional `buying` and `loading`. With a blank amount in a purchase its hint is `offer_pay_hint`. While loading, Send is disabled and, once something is picked, the hint is `offer_pay_loading`. Test both, and that a purchase with no picks still hints `offer_builder_empty_hint`.
 
@@ -50,7 +50,7 @@
 
 ## 3. The offer page
 
-- [ ] 3.1 The section and the form:
+- [x] 3.1 The section and the form:
   - Take the amount and currency fields out of `offers/builder/topup.tsx` as `MoneyFields`, used by `Topup` with no visible change.
   - Move `AskingTotalLine` and `TotalLine` out of `builder/side-column.tsx:50-94` into `builder/asking-total-line.tsx`. The button reads `offer_price_use_total`, described by `offer_price_use_total_label`. It shows only when `canTakeTotal`.
   - Add `builder/pay.tsx`: an `h2` "You pay" (`offer_topup_payer_you`), the near reason if any, `MoneyFields`, then one `role="status"` holding the total line and the hint for a blank amount from `payHint` (`offer_pay_rates_failed`, `offer_pay_no_rate`, `offer_pay_unpriced`, `offer_pay_partial` or `offer_pay_hint`), then "Ask for their price" while the amount is blank and a sendable copy is picked, then the `offer_topup_unverified` warning. Asked: the `offer_pay_asking` line, "Name a price", and the total line if there is one. Loading: a `Skeleton` in place of the fields, with no hint and no "Ask for their price".
@@ -62,9 +62,9 @@
 
   Verify on the dev server: each scenario of "You pay on a sale post", "The amount follows the picks", "Editing the amount", "Name your price", "Ask for their price", "When exchange rates are missing", "Money when the purchase changes" and "Money the other person was to pay", and those in `web-trade-near-matches`. Checks pass for `web`.
 
-- [ ] 3.2 Who pays: `payerStart` is "to" when `offerOn.gives` is an object with `buy`, or in a counter with gives and no gets; else "from". Put the rule in `money.ts` as a pure function with tests for: a Buy post, a partner with only Buy posts, a have post, a counter that only gives, a counter with both sides. Verify: the tests, and in the browser the scenarios of "Who a top-up starts with". Checks pass for `web`.
+- [x] 3.2 Who pays: `payerStart` is "to" when `offerOn.gives` is an object with `buy`, or in a counter with gives and no gets; else "from". Put the rule in `money.ts` as a pure function with tests for: a Buy post, a partner with only Buy posts, a have post, a counter that only gives, a counter with both sides. Verify: the tests, and in the browser the scenarios of "Who a top-up starts with". Checks pass for `web`.
 
-- [ ] 3.3 Title and first frame:
+- [x] 3.3 Title and first frame:
   - `trade/offer-loader.ts`: `boundOwner` already reads each linked list; also return `saleLists`, the slugs whose `listType` is "sale" (empty on every other return).
   - `offers/offer-link.ts`: pure `startsOnSale(search, saleLists)`: false with a `counter` or a `match`, else whether `start ?? to` is in `saleLists`. Tests: a Market link, an objekt link, Make offer on this post with no match, a post with matches, a counter, a chat start.
   - `routes/(container)/trade/@{$handle}/offer.tsx`: set `request.onSale` from it, false when `foreign`; use it for the document title.
@@ -73,13 +73,13 @@
 
   Verify: with the network throttled, a Market link shows "Offer to buy from {name}" and "You pay" from the first frame, and never "Add a money top-up". Checks pass for `web`.
 
-- [ ] 3.4 Docs, `apps/web/docs/offers.md`, Offer builder: one paragraph. The followed amount is worked out in `money.ts` and never stored, which is also why it goes when a give is added: never copy it into state; a set price or any other new price enters through `askParts`, and the sum lives in `packages/api/src/schemas/asking-total.ts`. Verify: `bunx oxfmt --check apps/web/docs/offers.md`.
+- [x] 3.4 Docs, `apps/web/docs/offers.md`, Offer builder: one paragraph. The followed amount is worked out in `money.ts` and never stored, which is also why it goes when a give is added: never copy it into state; a set price or any other new price enters through `askParts`, and the sum lives in `packages/api/src/schemas/asking-total.ts`. Verify: `bunx oxfmt --check apps/web/docs/offers.md`.
 
 ## 4. Ways in
 
-- [ ] 4.1 Add `offers/buy-label.ts`: `SalePrice = { amount: number; currency: string } | null` and `buyLabel(price: SalePrice | undefined)`: an amount above 0 gives `trade_buy_for`, null and an amount of 0 `trade_buy_name_price`, undefined `trade_buy_offer`. Test the four. Verify: `bun test offers/buy-label.test.ts`.
+- [x] 4.1 Add `offers/buy-label.ts`: `SalePrice = { amount: number; currency: string } | null` and `buyLabel(price: SalePrice | undefined)`: an amount above 0 gives `trade_buy_for`, null and an amount of 0 `trade_buy_name_price`, undefined `trade_buy_offer`. Test the four. Verify: `bun test offers/buy-label.test.ts`.
 
-- [ ] 4.2 The objekt view:
+- [x] 4.2 The objekt view:
   - `trade/near.ts`: `ObjektAsk` gains `sale: boolean` and `price?: SalePrice`. Add `OpenSideObjekt = (objekt, near?, price?: SalePrice) => void`, and use it for `SideProps.onOpen` (`trade/side-props.ts`), the sheet and the strip.
   - `trade/side-items-sheet.tsx`: on a sale side, `SideCard` passes the price: the amount when `price.min === price.max`, there is no `qyop`, and the list has a currency; else null. `openObjekt` passes it on. A strip's tile passes no price, so it reads "Offer to buy".
   - `trade/post-block.tsx:165-184`: `openFrom` puts `sale` and `price` on the ask.
@@ -87,15 +87,15 @@
 
   Verify in the browser, on a sale post: "+N" sheet at one price, at a range, QYOP, no price, a price of 0; a sale list with no currency ("Name your price"); a strip tile ("Offer to buy"); a have post. Checks pass for `web`.
 
-- [ ] 4.3 Market: `apps/web/src/features/objekt/drawer/market-row.tsx:137-142` labels the offer item with `buyLabel`, from `item.price`, `item.currency` and `item.isQyop` by the same test as `listingPrice` (`market-listing.ts:62-78`). Test the mapping in `market-listing.test.ts`: priced, priced at 0, QYOP, no price, no currency. Verify: a listing's menu reads "Buy for …" and opens the page filled. Checks pass for `web`.
+- [x] 4.3 Market: `apps/web/src/features/objekt/drawer/market-row.tsx:137-142` labels the offer item with `buyLabel`, from `item.price`, `item.currency` and `item.isQyop` by the same test as `listingPrice` (`market-listing.ts:62-78`). Test the mapping in `market-listing.test.ts`: priced, priced at 0, QYOP, no price, no currency. Verify: a listing's menu reads "Buy for …" and opens the page filled. Checks pass for `web`.
 
 ## 5. The seller's side
 
-- [ ] 5.1 The card: add `offers/card-price.ts`, pure `noPriceNamed(offer, saleSlugs)`: true when the viewer did not send it, `topup` is null, `get` is empty, `give` is not, and `offer.post?.slug` is one of the viewer's sale lists. Tests: each condition false in turn, and all true. In `offers/offer-body.tsx`, where the top-up line is (`:147-152`), show `offer_card_no_price`, or `offer_card_no_price_note` when there is a note, in muted text. The lists come from `useUserLists()`. Verify: the scenarios of "No price named on the card". Checks pass for `web`.
+- [x] 5.1 The card: add `offers/card-price.ts`, pure `noPriceNamed(offer, saleSlugs)`: true when the viewer did not send it, `topup` is null, `get` is empty, `give` is not, and `offer.post?.slug` is one of the viewer's sale lists. Tests: each condition false in turn, and all true. In `offers/offer-body.tsx`, where the top-up line is (`:147-152`), show `offer_card_no_price`, or `offer_card_no_price_note` when there is a note, in muted text. The lists come from `useUserLists()`. Verify: the scenarios of "No price named on the card". Checks pass for `web`.
 
-- [ ] 5.2 Accept: add `bringsNothing(offer)` to `offers/lopsided.ts`: `get` is empty and `topup?.payer` is not "them". Tests: nothing back; the viewer pays; the other person pays; a gift received; a lopsided swap. In `offer-body.tsx:255`, open the dialog for either case, with `offer_accept_nothing_title`, `offer_accept_nothing_desc` or `offer_accept_nothing_pay_desc`, and `offer_accept_nothing_counter_hint` when Counter shows. Verify: the scenarios of "Confirm an accept that brings nothing"; the lopsided dialog reads as before. Checks pass for `web`.
+- [x] 5.2 Accept: add `bringsNothing(offer)` to `offers/lopsided.ts`: `get` is empty and `topup?.payer` is not "them". Tests: nothing back; the viewer pays; the other person pays; a gift received; a lopsided swap. In `offer-body.tsx:255`, open the dialog for either case, with `offer_accept_nothing_title`, `offer_accept_nothing_desc` or `offer_accept_nothing_pay_desc`, and `offer_accept_nothing_counter_hint` when Counter shows. Verify: the scenarios of "Confirm an accept that brings nothing"; the lopsided dialog reads as before. Checks pass for `web`.
 
-- [ ] 5.3 The trade page:
+- [x] 5.3 The trade page:
   - `offers/next-step.ts`: `yourTurn` and `theirTurn` gain `pay: "you" | "them" | null` (design.md, Decision 7). Tests in `next-step.test.ts`: buyer waiting, seller to send, both sides with money, payee who has sent, no top-up.
   - `offers/next-step-text.ts`: `payText(pay, { name, amount })` gives `offer_next_pay` or `offer_next_agree_payment`. Test both.
   - `offers/next-step-banner.tsx`: the rest of the card stays as it is. On `theirTurn`, the payer's line replaces `offer_next_nothing_to_do`; on `yourTurn` it is its own line under the body. The amount comes from `topupAmount` (`format.ts:49`).
@@ -105,9 +105,9 @@
 
 ## 6. Proof
 
-- [ ] 6.1 **Needs the owner's go-ahead:** local rows in the `.env.local` database for two test accounts, each with a linked Cosmo profile. The seller has: a KRW sale post that also takes swaps, with a priced, a QYOP, an unpriced and a zero-priced copy; a sale post that hides serials, with two prices for one collection; a sale post in a currency with no rate; a sale list with no currency; a have post; a Buy post. Verify: the owner approved, and the rows exist locally only. If refused, fill the page's query cache in the browser with a public post's entries, and record which checks that leaves out.
+- [x] 6.1 **Needs the owner's go-ahead:** local rows in the `.env.local` database for two test accounts, each with a linked Cosmo profile. The seller has: a KRW sale post that also takes swaps, with a priced, a QYOP, an unpriced and a zero-priced copy; a sale post that hides serials, with two prices for one collection; a sale post in a currency with no rate; a sale list with no currency; a have post; a Buy post. Verify: the owner approved, and the rows exist locally only. If refused, fill the page's query cache in the browser with a public post's entries, and record which checks that leaves out.
 
-- [ ] 6.2 Browser check at 1440 px and 390 px, with `browser-use` against the automation Chrome (`BU_CDP_URL=http://127.0.0.1:9333`). Use a tab of your own, by target id. For a signed-out pass, use an isolated context. Wait for hydration before submitting a login form; if a credential reaches a URL or a log, delete the log and tell the owner to rotate it. Check:
+- [x] 6.2 Browser check at 1440 px and 390 px, with `browser-use` against the automation Chrome (`BU_CDP_URL=http://127.0.0.1:9333`). Use a tab of your own, by target id. For a signed-out pass, use an isolated context. Wait for hydration before submitting a login form; if a credential reaches a URL or a log, delete the log and tell the owner to rotate it. Check:
   - From the sheet, a strip and a Market listing: the label, the title, the filled amount, Send in one press.
   - Every row of the Events table in design.md, by hand.
   - The swaps of design.md, Decision 2: from an objekt at one price, add a give (no money, "Use" beside the total); Remove matches then Undo; replace the only give; "{name} pays" typed, the give removed and another added.
@@ -122,7 +122,7 @@
 
   Record the results in design.md under "Local proof". Verify: every item passed, or fixed and checked again.
 
-- [ ] 6.3 `bun run check` and `bun run build --filter=web` pass on the whole repo, and `openspec validate buy-on-sale-posts --strict` passes.
+- [x] 6.3 `bun run check` and `bun run build --filter=web` pass on the whole repo, and `openspec validate buy-on-sale-posts --strict` passes.
 
 - [ ] 6.4 Run `/pstack:no-comments` on this change's own diff, before the code review: the files this change touched since its base commit, never the whole working tree, which can hold another session's work. Only the owner can start it, so ask for it. Fix the findings that hold. Verify: its report is in, and each `MUST KILL` is fixed or listed as open in design.md under "As built".
 
