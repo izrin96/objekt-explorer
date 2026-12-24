@@ -307,3 +307,38 @@ export function useUpdateEntryPrices() {
     }),
   );
 }
+
+function useSetWrite() {
+  const invalidate = useListInvalidation();
+
+  return {
+    onSuccess: () => {
+      toastManager.add({ type: "success", title: m.list_edit_success() });
+    },
+    onError: (error: Error) => {
+      toastManager.add({
+        type: "error",
+        title: m.list_edit_error(),
+        description: refusalText(error),
+      });
+    },
+    // the refusals say the list changed, so a failed write reloads it too
+    onSettled: (_data: unknown, _error: unknown, { slug }: { slug: string }) => invalidate(slug),
+  };
+}
+
+export function useMakeSets() {
+  return useMutation(orpc.list.makeSets.mutationOptions(useSetWrite()));
+}
+
+export function useEditSet() {
+  return useMutation(orpc.list.editSet.mutationOptions(useSetWrite()));
+}
+
+export function useUngroupSets() {
+  return useMutation(orpc.list.ungroupSets.mutationOptions(useSetWrite()));
+}
+
+export function useKeepSet() {
+  return useMutation(orpc.list.keepSet.mutationOptions(useSetWrite()));
+}
