@@ -2014,6 +2014,8 @@
   "notification_pref_trade": "거래",
   "notification_pref_trade_desc": "거래의 전송이 확인되거나, 거래가 끝나거나, 전송이 늦어질 때.",
   "notification_trade_leg_verified": "{partner}님의 전송이 확인되었습니다",
+  "notification_trade_leg_verified_yours": "{partner}님에게 보낸 전송이 확인되었습니다",
+  "notification_trade_leg_verified_either": "{partner}님과의 거래에서 전송이 확인되었습니다",
   "notification_trade_completed": "{partner}님과의 거래가 완료되었습니다",
   "notification_trade_updated": "{partner}님과의 거래에 업데이트가 있습니다",
   "notification_trade_cancelled_moved": "{partner}님과의 거래가 취소되었습니다: 오브젝트가 지갑에서 이동했습니다",

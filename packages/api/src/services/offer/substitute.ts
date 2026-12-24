@@ -79,6 +79,7 @@ export async function acceptSubstitute(me: string, substituteId: number) {
         total: legs.length,
       },
       name,
+      { senders: [found.giverId] },
     );
   });
 

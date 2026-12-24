@@ -2014,6 +2014,8 @@
   "notification_pref_trade": "Trades",
   "notification_pref_trade_desc": "When a transfer in your trade is verified, the trade ends, or a transfer is overdue.",
   "notification_trade_leg_verified": "{partner}'s transfer is verified",
+  "notification_trade_leg_verified_yours": "Your transfer to {partner} is verified",
+  "notification_trade_leg_verified_either": "A transfer in your trade with {partner} is verified",
   "notification_trade_completed": "You and {partner} finished a trade",
   "notification_trade_updated": "Your trade with {partner} has an update",
   "notification_trade_cancelled_moved": "Your trade with {partner} was cancelled: an objekt left the wallet",

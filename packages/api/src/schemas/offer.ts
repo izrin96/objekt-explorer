@@ -648,6 +648,8 @@ export const tradePayloadSchema = z.object({
   /** legs verified of all legs, when the row was written */
   progress: progressSchema,
   partner: notePartnerSchema,
+  /** on `leg_verified`: whose transfer it was; absent when both, and on older rows */
+  sender: z.enum(["you", "partner"]).optional(),
   copy: z.object({ asked: shownSerialSchema, sent: shownSerialSchema }).optional(),
   /** ISO time the copy counts as accepted, on `wrong_copy` and `wrong_copy_due` */
   acceptBy: z.string().optional(),

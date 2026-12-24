@@ -187,7 +187,10 @@ export function tradeNotificationText(payload: TradePayload, partner = payload.p
   };
   switch (payload.event) {
     case "leg_verified":
-      return m.notification_trade_leg_verified(params);
+      if (payload.sender === "you") return m.notification_trade_leg_verified_yours(params);
+      return payload.sender === "partner"
+        ? m.notification_trade_leg_verified(params)
+        : m.notification_trade_leg_verified_either(params);
     case "leg_confirmed":
       return m.notification_trade_leg_confirmed(params);
     case "completed":

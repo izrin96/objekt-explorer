@@ -8,6 +8,7 @@ import {
   type LegResult,
   type NearMiss,
 } from "@repo/api/lib/trade-match";
+import { sendersOf } from "@repo/api/lib/trade-settle";
 import {
   type ShownSerial,
   VERIFIER_LAST_KEY,
@@ -319,6 +320,7 @@ async function settleTrade(
         autoAccepted: rescued.accepted.length + onBreak.accepted.length,
       },
       name,
+      { senders: sendersOf(legs, recordedIds) },
     );
 
     const settledProgress = { verified: alreadyVerified + verified, total: state.length };

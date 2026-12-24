@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import type { LegResult, SettledTrade } from "./trade-match";
-import { needsHeld, settleNotes, settlePlan } from "./trade-settle";
+import { needsHeld, sendersOf, settleNotes, settlePlan } from "./trade-settle";
 
 const verified: LegResult = {
   kind: "verified",
@@ -148,5 +148,52 @@ describe("settleNotes", () => {
   test("confirmed is set only when a leg was confirmed, else the key is absent", () => {
     expect(settleNotes(settled, plan, name, true)[0]!.payload.confirmed).toBe(true);
     expect("confirmed" in settleNotes(settled, plan, name, false)[0]!.payload).toBe(false);
+  });
+
+  const going = settlePlan([verified, pending], counts(0, 1, 2), 0, true);
+  const senders = (notes: ReturnType<typeof settleNotes>) => notes.map((n) => n.payload.sender);
+
+  test("leg_verified names the sender from each reader's side", () => {
+    expect(senders(settleNotes(settled, going, name, false, ["a"]))).toEqual(["you", "partner"]);
+    expect(senders(settleNotes(settled, going, name, false, ["b", "b"]))).toEqual([
+      "partner",
+      "you",
+    ]);
+  });
+
+  test("both sent, or nobody named: neither note has the field", () => {
+    for (const givers of [["a", "b"], []]) {
+      for (const note of settleNotes(settled, going, name, false, givers)) {
+        expect("sender" in note.payload).toBe(false);
+      }
+    }
+  });
+
+  test("completed, failed and cancelled never carry it", () => {
+    const failed = settlePlan([broken], counts(1, 0, 2), 0, true);
+    const cancelled = settlePlan([broken], counts(0, 0, 1), 0, true);
+    expect([plan, failed, cancelled].map((p) => p.note?.event)).toEqual([
+      "completed",
+      "failed",
+      "cancelled",
+    ]);
+    for (const ended of [plan, failed, cancelled]) {
+      for (const note of settleNotes(settled, ended, name, false, ["a"])) {
+        expect("sender" in note.payload).toBe(false);
+      }
+    }
+  });
+});
+
+describe("sendersOf", () => {
+  test("givers of the recorded legs, a leg accepted automatically left out", () => {
+    const legs = [
+      { id: 1, from_user_id: "a" },
+      { id: 2, from_user_id: "b" },
+      { id: 3, from_user_id: "b" },
+    ];
+    expect(sendersOf(legs, [1])).toEqual(["a"]);
+    expect(sendersOf(legs, [1, 3])).toEqual(["a", "b"]);
+    expect(sendersOf(legs, [])).toEqual([]);
   });
 });
