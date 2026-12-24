@@ -9,7 +9,9 @@
 
 - [x] 2.1 Use it in `processCollectionOffline` when no rediscovery is needed, honouring `dryRun`, and in `confirmSlug`. Merge the anchors again on the new ranges, write both parts together, and add the log line and the "gaps closed" count. Lint, typecheck and build for `worker` pass.
 - [x] 2.2 Print the changed ranges in `script/renumber-serials.ts` and `script/serial-anchor.ts`, and store them with the anchor under `APPLY=1`. Verify: a read-only dry run of `renumber-serials.ts --stored-ranges cream02-s3-x-s23-601a` lists the range and 8 serials by -100. Lint, typecheck and build for `worker` pass.
-- [ ] 2.3 On a throwaway local database holding KimLip's saved rows, its old ranges and its read marked due, run the confirmed-serial step. Verify: 274 serials move by -1200, the range is stored and the read is settled; a second run writes nothing; and when the serial write is made to fail, the old range is still stored and the read is still due. Drop the database afterwards.
+- [x] 2.3 On a throwaway local database holding KimLip's saved rows, its old ranges and its read marked due, run the confirmed-serial step. Verify: 274 serials move by -1200, the range is stored and the read is settled; a second run writes nothing; and when the serial write is made to fail, the old range is still stored and the read is still due. Drop the database afterwards.
+
+  Done 2026-12-24 on two local databases (`gaps_test_*`, dropped after). The reads are older than the 30-day due window, so the test dated them a day before the run. `confirmSlug`: with the serial write failing, the range stayed 24482806 to 24484205 and the read stayed due; the next run moved 274 serials by -1200, stored 24484006 to 24484205 and settled the read; a second run wrote nothing. The populate job gave the same, then numbered only the new mint. A dry run wrote and counted nothing.
 
 ## 3. Production
 
