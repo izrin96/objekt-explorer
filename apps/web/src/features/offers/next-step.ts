@@ -32,6 +32,8 @@ type SendBody = "send" | "firstYou" | "firstThem" | "firstThemSent";
 
 export type Primary = "decide" | null;
 
+type Payer = "you" | "them" | null;
+
 type Base = { deadline: Deadline; primary: Primary };
 type Live = Base & { notes: Note[] };
 
@@ -42,10 +44,16 @@ export type NextStep =
   | (Live & { kind: "theyAskCancel"; at: string })
   | (Live & { kind: "youAskCancel"; at: string })
   | (Live & ({ kind: "youDecide" } & HeldCopy))
-  | (Live & { kind: "yourTurn"; legs: Leg[]; body: SendBody; canCancel: boolean })
+  | (Live & {
+      kind: "yourTurn";
+      legs: Leg[];
+      body: SendBody;
+      canCancel: boolean;
+      pay: Payer;
+    })
   | (Live & { kind: "stuck"; leg: Leg })
   | (Live & ({ kind: "theyDecide" } & HeldCopy))
-  | (Live & { kind: "theirTurn"; canReport: boolean });
+  | (Live & { kind: "theirTurn"; canReport: boolean; pay: Payer });
 
 export type StepKind = NextStep["kind"];
 
@@ -185,6 +193,7 @@ export function nextStep(trade: Trade, now: number): NextStep {
         legs: sendable,
         body: sendBody(trade),
         canCancel: trade.canCancel,
+        pay: trade.topup?.payer ?? null,
         primary: null,
         notes: [
           ...(stuck ? [{ kind: "ownStuck", leg: stuck } as const] : []),
@@ -216,6 +225,7 @@ export function nextStep(trade: Trade, now: number): NextStep {
       return {
         kind: "theirTurn",
         canReport: trade.canReport,
+        pay: trade.topup?.payer === "you" ? "you" : null,
         notes: [...theirStuckNote, ...awayNotes],
         primary: null,
         deadline: ends,

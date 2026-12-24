@@ -8,3 +8,10 @@ export function isLopsided(offer: { give: readonly unknown[]; get: readonly unkn
     Math.max(give.length, get.length) >= LOPSIDED_RATIO * Math.min(give.length, get.length)
   );
 }
+
+export function bringsNothing(offer: {
+  get: readonly unknown[];
+  topup: { payer: "you" | "them" } | null;
+}) {
+  return offer.get.length === 0 && offer.topup?.payer !== "them";
+}

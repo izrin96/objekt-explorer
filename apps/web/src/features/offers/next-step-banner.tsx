@@ -26,7 +26,7 @@ import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
 import { AnswerCancelActions, WithdrawCancel } from "./cancel-trade";
-import { itemLabel, leftLabel, shortDate } from "./format";
+import { itemLabel, leftLabel, shortDate, topupAmount } from "./format";
 import { MakeOfferButton } from "./make-offer-button";
 import { AwayHint } from "./mark-received";
 import { type Leg, type NextStep, tradeEnd } from "./next-step";
@@ -35,6 +35,7 @@ import {
   deadlineText,
   endedText,
   noteText,
+  payText,
   stepChipText,
   yourTurnText,
   type CardFormat,
@@ -63,6 +64,7 @@ const ICONS: Record<NextStep["kind"], Icon> = {
 type View = {
   title: ReactNode;
   body: ReactNode;
+  payment?: ReactNode;
   extra?: ReactNode;
   actions?: ReactNode;
 };
@@ -105,6 +107,9 @@ export function NextStepBanner({
       {m.offer_report_problem()}
     </Button>
   );
+
+  const paymentText = (pay: "you" | "them" | null) =>
+    pay && trade.topup ? payText(pay, { name, amount: topupAmount(trade.topup) }) : null;
 
   const view = ((): View => {
     switch (step.kind) {
@@ -184,6 +189,7 @@ export function NextStepBanner({
         return {
           title,
           body,
+          payment: paymentText(step.pay),
           extra: identity.address ? <SendTo partner={trade.partner} /> : null,
           actions: step.canCancel ? (
             <Button variant="ghost" size="sm" onClick={onCancel}>
@@ -223,7 +229,7 @@ export function NextStepBanner({
       case "theirTurn":
         return {
           title: m.offer_next_their_turn({ name }),
-          body: m.offer_next_nothing_to_do(),
+          body: paymentText(step.pay) ?? m.offer_next_nothing_to_do(),
           actions: step.canReport ? reportButton : null,
         };
     }
@@ -264,6 +270,11 @@ export function NextStepBanner({
           </h1>
           {view.body ? (
             <p className="text-muted-foreground text-sm text-pretty wrap-anywhere">{view.body}</p>
+          ) : null}
+          {view.payment ? (
+            <p className="text-muted-foreground text-sm text-pretty wrap-anywhere">
+              {view.payment}
+            </p>
           ) : null}
           {notes.map((note) => (
             <p
