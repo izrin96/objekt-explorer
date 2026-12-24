@@ -93,7 +93,8 @@ Read first: this change's `design.md`, `packages/api/docs/lists.md`, `packages/a
 
 ## 10. Docs
 
-- [ ] 10.1 Update `design/backlog.md`: mark "Want more than one copy of a collection" shipped, with a reply for silvinei, and correct its line that a second row means nothing to Trade. Check `packages/api/AGENTS.md`, `apps/web/AGENTS.md` and `apps/worker/AGENTS.md`: add the Want count section to the lists row of `packages/api/AGENTS.md`, and state whether the other two change. Verify by reading.
+- [x] 10.1 Update `design/backlog.md`: mark "Want more than one copy of a collection" shipped, with a reply for silvinei, and correct its line that a second row means nothing to Trade. Check `packages/api/AGENTS.md`, `apps/web/AGENTS.md` and `apps/worker/AGENTS.md`: add the Want count section to the lists row of `packages/api/AGENTS.md`, and state whether the other two change. Verify by reading.
+  - Done 2026-12-24. `packages/api/AGENTS.md` already had the section and `lib/want-count.ts` in its lists row, from the build. `apps/web/AGENTS.md` changes: `features/list/want-tiles.ts` joins the row that points to `docs/trade.md`, where the rule about whole tiles is. `apps/worker/AGENTS.md` does not change: it sends `removeReceived` to Received objekts in `packages/api/docs/offers.md`, which describes the count.
 
 ## Workflow follow-up
 

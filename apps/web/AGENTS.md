@@ -4,7 +4,7 @@ A new shared export in `components/shared/`, `hooks/` or `lib/` opens with a one
 
 ## Feature docs
 
-- Changing `features/trade/`, `routes/(container)/trade/` or `features/list/ratio-chip.tsx`: read `docs/trade.md`.
+- Changing `features/trade/`, `routes/(container)/trade/`, `features/list/ratio-chip.tsx` or `features/list/want-tiles.ts`: read `docs/trade.md`.
 - Changing `features/offers/`, `stores/offer-holds.ts` or the offer route: read `docs/offers.md`.
 - Changing `features/chat/` or `stores/chat-draft.ts`: read `docs/chat.md`.
 - Changing how a screen looks: read `DESIGN.md`.
