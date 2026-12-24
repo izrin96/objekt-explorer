@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
-import { type CandidateItem, OFFER_SIDE_LIMIT } from "../schemas/offer";
+import { type CandidateItem, OFFER_SIDE_LIMIT, type PartnerSet } from "../schemas/offer";
 import {
   chooseMatchPicks,
+  chooseSets,
   fillMatches,
   itemsOnLists,
   matchesThrough,
@@ -561,5 +562,143 @@ describe("fillMatches over rows", () => {
     const { get, give } = fillMatches(matched, counts.swapPair, pairPost);
     expect(get.map((match) => match.slug)).toEqual(["a", "b"]);
     expect(give.map((match) => match.slug)).toEqual(["y", "z"]);
+  });
+});
+
+describe("chooseSets", () => {
+  const set = (id: number, slugs: string[], over: Partial<PartnerSet> = {}): PartnerSet => ({
+    id,
+    listSlug: "spares",
+    size: slugs.length,
+    price: null,
+    asks: null,
+    ownRatioSum: slugs.length,
+    open: true,
+    items: slugs.map((slug) => item(slug, id, { listSlug: "spares" })),
+    ...over,
+  });
+  const match = (slug: string, items: CandidateItem[] = [], lists = ["spares"]) => ({
+    slug,
+    items,
+    lists: new Set(lists),
+  });
+  const chosen = (...args: Parameters<typeof chooseSets>) => {
+    const { items, sets, matched, leftOut } = chooseSets(...args);
+    return { items: ids(items), sets: sets.map(({ id }) => id), matched, leftOut };
+  };
+  const names = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => `${prefix}${i}`);
+
+  test("a loose copy wins over a set", () => {
+    expect(chosen([match("a", [item("a", 5)])], [set(1, ["a", "b"])])).toEqual({
+      items: ["a-5"],
+      sets: [],
+      matched: 1,
+      leftOut: 0,
+    });
+  });
+
+  test("one found only in a set takes the whole set", () => {
+    expect(chosen([match("a")], [set(1, ["a", "b"])])).toEqual({
+      items: [],
+      sets: [1],
+      matched: 1,
+      leftOut: 0,
+    });
+  });
+
+  test("a loose copy that can't be sent is no loose copy", () => {
+    const reserved = item("a", 5, { reserved: true });
+    expect(chosen([match("a", [reserved])], [set(1, ["a", "b"])]).sets).toEqual([1]);
+  });
+
+  test("two matches in one set take it once", () => {
+    expect(chosen([match("a"), match("b")], [set(1, ["a", "b"])])).toEqual({
+      items: [],
+      sets: [1],
+      matched: 2,
+      leftOut: 0,
+    });
+  });
+
+  test("of two sets that hold it the lowest id wins", () => {
+    expect(chosen([match("a")], [set(2, ["a", "b"]), set(1, ["a", "c"])]).sets).toEqual([1]);
+  });
+
+  test("the first set that can't be asked for is passed over", () => {
+    const sets = [set(1, ["a", "b"], { open: false }), set(2, ["a", "c"])];
+    expect(chosen([match("a")], sets).sets).toEqual([2]);
+    expect(chosen([match("a")], sets.slice(0, 1))).toEqual({
+      items: [],
+      sets: [],
+      matched: 0,
+      leftOut: 0,
+    });
+  });
+
+  test("a set with no room is left out, and a smaller one after it still fits", () => {
+    const loose = names("x", OFFER_SIDE_LIMIT - 2).map((slug) => match(slug, [item(slug, 1)]));
+    const sets = [set(1, ["a", "b", "c"]), set(2, ["d", "e"])];
+    const { items, ...rest } = chosen([...loose, match("a"), match("d")], sets);
+    expect(items).toHaveLength(198);
+    expect(rest).toEqual({ sets: [2], matched: 200, leftOut: 1 });
+  });
+
+  test("40 matches in 40 sets of 10: 20 sets fit and 20 matches don't", () => {
+    const slugs = names("m", 40);
+    const sets = slugs.map((slug, i) => set(i + 1, [slug, ...names(`${slug}-`, 9)]));
+    const result = chooseSets(
+      slugs.map((slug) => match(slug)),
+      sets,
+    );
+    expect(result.sets).toHaveLength(20);
+    expect(result).toMatchObject({ matched: 40, leftOut: 20 });
+  });
+
+  test("a copy loose on doubles and in a set on spares: an offer on spares takes the set", () => {
+    const offered: PartnerEntry[] = [
+      {
+        listId: 1,
+        listSlug: "doubles",
+        collectionSlug: "a",
+        objektId: "a-5",
+        hideSerial: false,
+        ratio: null,
+      },
+    ];
+    const theirs = [item("a", 5)];
+    const on = (listId: number, listSlug: string) =>
+      chosen(
+        [match("a", itemsOnLists(theirs, offered, "a", new Set([listId])), [listSlug])],
+        [set(1, ["a", "b"])],
+      );
+    expect(on(2, "spares")).toMatchObject({ items: [], sets: [1] });
+    expect(on(1, "doubles")).toMatchObject({ items: ["a-5"], sets: [] });
+  });
+
+  test("a set on a list the match does not allow is not taken", () => {
+    expect(chosen([match("a", [], ["doubles"])], [set(1, ["a", "b"])])).toEqual({
+      items: [],
+      sets: [],
+      matched: 0,
+      leftOut: 0,
+    });
+  });
+
+  test("a loose pick goes when a taken set brings its collection, before or after it", () => {
+    const loose = match("a", [item("a", 5)]);
+    const only = { items: [], sets: [1], matched: 2, leftOut: 0 };
+    expect(chosen([loose, match("b")], [set(1, ["a", "b"])])).toEqual(only);
+    expect(chosen([match("b"), loose], [set(1, ["a", "b"])])).toEqual(only);
+  });
+
+  test("with no set it picks and counts as the matches do", () => {
+    const matches = names("x", 210).map((slug) => match(slug, [item(slug, 1), item(slug, null)]));
+    const { get, matched } = chooseMatchPicks([], matches);
+    expect(chooseSets(matches, [])).toEqual({
+      items: get,
+      sets: [],
+      matched: matched.get,
+      leftOut: 10,
+    });
   });
 });

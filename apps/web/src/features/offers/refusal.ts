@@ -51,6 +51,8 @@ export function offerRefusalText(
       return m.offer_refused_not_wanted({ objekts: named });
     case "other_post":
       return m.offer_refused_other_post({ objekts: named });
+    case "set_partial":
+      return m.offer_refused_set_partial({ objekts: named });
     case "empty":
       return m.offer_refused_empty();
     case "too_many":

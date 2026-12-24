@@ -1,5 +1,5 @@
 import type { ListType } from "../schemas/list";
-import { type CandidateItem, OFFER_SIDE_LIMIT } from "../schemas/offer";
+import { type CandidateItem, OFFER_SIDE_LIMIT, type PartnerSet } from "../schemas/offer";
 import type { MatchCounts, NearVerb } from "../schemas/trade";
 import { entryObjektId, type ListEntryRef, matchEntry } from "./offer-rules";
 import { bestPairing, type MatchPosts } from "./trade-person";
@@ -58,6 +58,59 @@ export function chooseMatchPicks(
     give: gave.items,
     get: got.items,
     matched: { give: gave.matched, get: got.matched },
+  };
+}
+
+/**
+ * You get's picks: a loose copy of each matched collection, else the whole set with the lowest id
+ * that holds it, can be asked for and has room. `lists` are the slugs of the lists a match may
+ * take from. `matched` counts collections, and `leftOut` those of them that found no room.
+ */
+export function chooseSets(
+  matches: readonly (MatchCandidates & { lists: ReadonlySet<string> })[],
+  sets: readonly PartnerSet[],
+) {
+  const holding = new Map<string, PartnerSet[]>();
+  for (const set of sets.toSorted((a, b) => a.id - b.id)) {
+    if (!set.open) continue;
+    for (const slug of new Set(set.items.map((item) => item.collectionSlug))) {
+      holding.set(slug, [...(holding.get(slug) ?? []), set]);
+    }
+  }
+  const loose = new Map<string, CandidateItem>();
+  const taken: PartnerSet[] = [];
+  const brought = new Set<string>();
+  const matched: string[] = [];
+  let used = 0;
+  for (const { slug, items, lists } of matches) {
+    const item = getChoice(items);
+    const able = (holding.get(slug) ?? []).filter((set) => lists.has(set.listSlug));
+    if (!item && able.length === 0) continue;
+    matched.push(slug);
+    if (brought.has(slug)) continue;
+    if (item) {
+      if (used === OFFER_SIDE_LIMIT) continue;
+      loose.set(slug, item);
+      used++;
+      continue;
+    }
+    for (const set of able) {
+      const slugs = new Set(set.items.map((member) => member.collectionSlug));
+      const replaced = [...slugs].filter((member) => loose.has(member));
+      const after = used + set.size - replaced.length;
+      if (after > OFFER_SIDE_LIMIT) continue;
+      for (const member of replaced) loose.delete(member);
+      for (const member of slugs) brought.add(member);
+      taken.push(set);
+      used = after;
+      break;
+    }
+  }
+  return {
+    items: [...loose.values()],
+    sets: taken,
+    matched: matched.length,
+    leftOut: matched.filter((slug) => !loose.has(slug) && !brought.has(slug)).length,
   };
 }
 

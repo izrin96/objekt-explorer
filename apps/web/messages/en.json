@@ -2198,6 +2198,7 @@
   "offer_rule_wanted_on_error": "Couldn't remove it. Try again from Edit post.",
   "offer_refused_not_wanted": "Not on their want lists, which is all they take: {objekts}",
   "offer_refused_other_post": "An offer asks from one post. On another of their posts: {objekts}",
+  "offer_refused_set_partial": "Only goes as part of a set: {objekts}. Add the whole set, or take them out.",
   "offer_flag_pick_copy": "Pick a copy of {name}",
   "offer_not_available": "This offer or trade isn't available anymore",
   "account_page_description": "Your account, Cosmo profiles and who can reach you.",

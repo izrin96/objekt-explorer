@@ -17,6 +17,17 @@ Part of `packages/api/AGENTS.md`, which points here.
 - A counter's any-copy asks read every copy of their collections in one `copiesOf` read, never one per ask.
 - With no lists, the partner can be asked only for the objekts they offered in the countered offer.
 
+### Sets
+
+- A set is asked for whole or not at all, by the list the offer is on. `checkSets` (`lib/offer-sets.ts`) decides it right after `placeAsks` and before every slower check. It needs all entries of that list, so `refusePartialSets` (`services/offer/set-asks.ts`) reads them a second time, only when an asked collection is in a set there.
+- An ask belongs to a set by its token, whatever `setId` it sends; an ask with no token, by its `setId`. An unknown `setId` is ignored: the set was ungrouped. An ask with no token and no set reaches loose copies only, so asking for more of them than the list holds loose, less those named by token, is part of a set too.
+- An objekt the partner put up in the countered offer needs no rest of its set, and counts toward the set once another of its objekts is newly asked for. That is `keptFromOffer`. `kept` is narrower: no list entry fits the objekt, and only then must the offer still be a counter inside the transaction.
+- Accept, and what an owner gives, are never checked against sets: accepting agrees to the split.
+- A list that hides serials never says which copies are in a set. `entriesFitting` matches no token to its entries, so a token newly asked for gets the same `not_listed` for a member, a loose copy and a copy on no list. `checkSets` ignores tokens there and refuses by collection alone. The picker's set carries no id, serial, reserved mark or open offer of any member. A new field on a member, or a refusal that names one, has to keep to this.
+- `shareCopies` is the one place that shares out copies, for the picker and for Send, through `shareOnList`. An accepted ask for any copy reserves no token, so its open leg comes off the list's copies first, members included. A set whose needs no longer fit can't be asked for and keeps nothing back; every other set keeps its copies from asks for any copy. Where serials show, a set with a reserved or named member is left out; where they are hidden it is not, since that would tell which copy is in it.
+- `sets` holds only sets missing no objekt, and `items`, `salePrices` and `perList` never hold a member. "N available" beside a set is capped at the list's loose entries, since `checkSets` refuses more.
+- A set enters both stored totals as one part, at its own price or number (`askOfPicks`). The set of each ask comes from `checkSets`' `setIdByAsk`, never from the input.
+
 ### The recipient's offer rules
 
 - Each post's Want item "Open to other offers" (`trade_post.open_to_offers`) and one post per offer are the recipient's rules; the account holds none. `createOffer` applies both before `checkMessageRate`, which spends a send slot, through the pure `lib/offer-recipient-rules.ts`.

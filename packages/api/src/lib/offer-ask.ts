@@ -1,7 +1,8 @@
 import { normalizeCurrency } from "@repo/lib/currency";
 
 import { type OfferAskView, TOPUP_MAX } from "../schemas/offer";
-import type { AskPick, OfferAsk, PostAsks, WantRatios } from "../schemas/offer-ask";
+import type { AskPick, AskSets, OfferAsk, PostAsks, WantRatios } from "../schemas/offer-ask";
+import type { SetRow } from "./list-sets";
 import { anyRatioOf, type Copy, entryCovering } from "./offer-entry-ratio";
 import type { PartnerRow } from "./offer-recipient-rules";
 import { isPartnerWants, type WantListRef } from "./offer-rules";
@@ -72,15 +73,33 @@ export function postWantOf(
   return row?.wantListId ?? null;
 }
 
+/** `members` carry their own ratio, else their list's. */
+export function askSetsOf(
+  sets: readonly SetRow[],
+  members: readonly { setId: number | null; ratio: number | null }[],
+): AskSets {
+  const own = Map.groupBy(members, (member) => member.setId);
+  return Object.fromEntries(
+    sets.map(({ id, size, price, asks }) => {
+      const ownRatioSum = (own.get(id) ?? []).reduce((sum, { ratio }) => sum + (ratio ?? 1), 0);
+      return [id, { size, price, asks, ownRatioSum }];
+    }),
+  );
+}
+
+/** `entries` are loose ones only. `setIdByAsk` is the server's own answer, one per ask, never the input's. */
 export function sentPicks(
   asks: readonly { collectionSlug: string; objektId?: string }[],
   listSlug: string,
   entries: readonly AskedEntry[],
   spare: readonly Copy[],
+  setIdByAsk: readonly (number | null)[] = [],
 ): AskPick[] {
   const covering = entryCovering(entries);
   const onPost = (copy: Copy) => covering(listSlug, copy);
-  return asks.map(({ collectionSlug, objektId }) => {
+  return asks.map(({ collectionSlug, objektId }, at) => {
+    const setId = setIdByAsk[at] ?? null;
+    if (setId !== null) return { collectionSlug, objektId: objektId ?? null, count: 1, setId };
     const copies =
       objektId === undefined
         ? spare.filter((copy) => copy.slug === collectionSlug)
@@ -94,9 +113,13 @@ export function sentPicks(
   });
 }
 
-export function postAsksOf(entries: readonly AskedEntry[], spare: readonly Copy[]): PostAsks {
+export function postAsksOf(
+  entries: readonly AskedEntry[],
+  spare: readonly Copy[],
+  members: readonly AskedEntry[] = [],
+): PostAsks {
   const held = spare.map((copy) => ({ ...copy, spare: true }));
-  const [prices] = Object.values(saleAsksOf(entries, held));
+  const [prices] = Object.values(saleAsksOf(entries, held, members));
   return prices ? { kind: "sale", prices } : { kind: "have" };
 }
 

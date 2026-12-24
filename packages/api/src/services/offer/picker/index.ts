@@ -1,11 +1,12 @@
 import { db } from "@repo/db";
 import { conversation, listEntries, lists, tradePost } from "@repo/db/schema";
-import { and, eq, inArray, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import { holdsMessage, pairKey } from "../../../lib/chat-rules";
 import {
   chooseMatchPicks,
+  chooseSets,
   fillMatches,
   itemsOnLists,
   postSides,
@@ -23,6 +24,7 @@ import { type ChatTarget } from "../../../schemas/chat";
 import {
   type CandidateCursor,
   type CandidateItem,
+  type PartnerSet,
   type PickerNarrowing,
 } from "../../../schemas/offer";
 import type { NearVerb } from "../../../schemas/trade";
@@ -252,24 +254,27 @@ export async function suggestOffer(
       : [],
     nearPicks(me, addressed, nearWanted, theirsRead),
   ]);
-  const theirItems = theirs?.items ?? [];
-  const picks = chooseMatchPicks(
+  const { give, matched } = chooseMatchPicks(
     giveMatches.map((match) => ({
       slug: match.slug,
       items: mine.filter((item) => item.collectionSlug === match.slug),
     })),
+    [],
+  );
+  const got = getPicks(
+    theirs,
+    offered,
     getMatches.map((match) => ({
       slug: match.slug,
-      items: itemsOnLists(
-        theirItems,
-        offered,
-        match.slug,
-        new Set(match.partnerListIds.filter((id) => !offerIds || offerIds.has(id))),
-      ),
+      partnerListIds: match.partnerListIds.filter((id) => !offerIds || offerIds.has(id)),
     })),
   );
   return {
-    ...picks,
+    give,
+    get: got.items,
+    matched: { give: matched.give, get: got.matched },
+    ...(got.sets.length > 0 && { sets: got.sets }),
+    ...(got.leftOut > 0 && { leftOut: got.leftOut }),
     near,
     postName: giveWins
       ? giveWant!.name
@@ -280,11 +285,31 @@ export async function suggestOffer(
       ? giveWant!.row
       : (onePost?.row ?? (pairPost ? swapPair!.theirPostId : null) ?? postLists?.row ?? null),
     collections: await collectionsOf(
-      [...picks.give, ...picks.get, ...near.flatMap((group) => group.items)].map(
-        (item) => item.collectionSlug,
-      ),
+      [
+        ...give,
+        ...got.items,
+        ...near.flatMap((group) => group.items),
+        ...[...got.sets, ...near.flatMap((group) => group.sets ?? [])].flatMap((set) => set.items),
+      ].map((item) => item.collectionSlug),
     ),
   };
+}
+
+type TheirItems = Awaited<ReturnType<typeof resolveTheirItems>>;
+
+function getPicks(
+  theirs: TheirItems | null,
+  offered: readonly PartnerEntry[],
+  matches: readonly { slug: string; partnerListIds: readonly number[] }[],
+) {
+  return chooseSets(
+    matches.map(({ slug, partnerListIds }) => ({
+      slug,
+      items: itemsOnLists(theirs?.items ?? [], offered, slug, new Set(partnerListIds)),
+      lists: new Set(partnerListIds.flatMap((id) => theirs?.listSlugs.get(id) ?? [])),
+    })),
+    theirs?.sets ?? [],
+  );
 }
 
 function chooseList<T extends { id: number; slug: string }>(
@@ -299,7 +324,12 @@ function chooseList<T extends { id: number; slug: string }>(
 type Suggestion = {
   give: CandidateItem[];
   get: CandidateItem[];
+  /** the matched collections on each side, those with no room included */
   matched: { give: number; get: number };
+  /** whole sets under You get, beside `get`; absent when there is none */
+  sets?: PartnerSet[];
+  /** of `matched.get`, those with no room, loose or in a set; absent when there is none */
+  leftOut?: number;
   near: SuggestedNear[];
   postName: string | null;
   postSlug: string | null;
@@ -310,8 +340,16 @@ type Suggestion = {
   collections: Awaited<ReturnType<typeof collectionsOf>>;
 };
 
-/** Near matches the builder offers to add, one group per side and verb, picked as matches are. */
-export type SuggestedNear = { side: "give" | "get"; verb: NearVerb; items: CandidateItem[] };
+/**
+ * Near matches the builder offers to add, one group per side and verb, picked as matches are.
+ * A group whose matches are only in sets has no `items`.
+ */
+export type SuggestedNear = {
+  side: "give" | "get";
+  verb: NearVerb;
+  items: CandidateItem[];
+  sets?: PartnerSet[];
+};
 
 async function nearPicks(
   me: string,
@@ -330,25 +368,20 @@ async function nearPicks(
       gets.map((match) => match.slug),
     ),
   ]);
-  const theirItems = theirs?.items ?? [];
-  return wanted.flatMap(({ side, verb, matches }) => {
-    const picks =
-      side === "give"
-        ? chooseMatchPicks(
-            matches.map((match) => ({
-              slug: match.slug,
-              items: mine.filter((item) => item.collectionSlug === match.slug),
-            })),
-            [],
-          ).give
-        : chooseMatchPicks(
-            [],
-            matches.map((match) => ({
-              slug: match.slug,
-              items: itemsOnLists(theirItems, offered, match.slug, new Set(match.partnerListIds)),
-            })),
-          ).get;
-    return picks.length > 0 ? [{ side, verb, items: picks }] : [];
+  return wanted.flatMap(({ side, verb, matches }): SuggestedNear[] => {
+    if (side === "get") {
+      const { items, sets } = getPicks(theirs, offered, matches);
+      if (items.length + sets.length === 0) return [];
+      return [{ side, verb, items, ...(sets.length > 0 && { sets }) }];
+    }
+    const { give } = chooseMatchPicks(
+      matches.map((match) => ({
+        slug: match.slug,
+        items: mine.filter((item) => item.collectionSlug === match.slug),
+      })),
+      [],
+    );
+    return give.length > 0 ? [{ side, verb, items: give }] : [];
   });
 }
 
@@ -390,6 +423,7 @@ async function postListsOf(partnerId: string, named: { postId: number } | { slug
   return { ...postSides(rows), slug, row: own.row };
 }
 
+/** Loose entries only: one in a set stands for no copy that can be asked for alone. */
 async function partnerEntries(ids: number[], slugs: string[]) {
   if (ids.length === 0 || slugs.length === 0) return [];
   const rows = await db
@@ -405,7 +439,13 @@ async function partnerEntries(ids: number[], slugs: string[]) {
     })
     .from(listEntries)
     .innerJoin(lists, eq(lists.id, listEntries.listId))
-    .where(and(inArray(lists.id, unique(ids)), inArray(listEntries.collectionSlug, slugs)))
+    .where(
+      and(
+        inArray(lists.id, unique(ids)),
+        inArray(listEntries.collectionSlug, slugs),
+        isNull(listEntries.bundleId),
+      ),
+    )
     .orderBy(listEntries.id);
   return rows.flatMap((row): PartnerEntry[] =>
     row.collectionSlug === null ? [] : [{ ...row, collectionSlug: row.collectionSlug }],
