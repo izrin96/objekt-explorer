@@ -2108,7 +2108,7 @@
   "offer_next_send_body": "送付の数分後に、ここで確認済みと表示されます。",
   "offer_next_their_turn": "{name}さんが送付するのを待っています",
   "offer_next_nothing_to_do": "あなたがすることはありません。",
-  "offer_next_pay": "まだの場合は、サイトの外で{name}さんに{amount}を支払ってください。支払いは確認できません。",
+  "offer_next_pay": "まだ支払っていない場合は、{amount}をいつ支払うか{name}さんと決めてください。支払いはサイトの外で行い、支払いは確認できません。",
   "offer_next_agree_payment": "送る前に、{name}さんと支払いについて決めてください。{name}さんがサイトの外で{amount}を支払い、支払いは確認できません。",
   "offer_next_stuck": "あなたの{objekt}は現在送付できません",
   "offer_next_stuck_body": "送付不可と判定されています。取引は待機し、それでも届かない場合は{date}に失敗として終了します。",

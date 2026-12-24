@@ -2108,7 +2108,7 @@
   "offer_next_send_body": "It shows as verified here a few minutes after you send it.",
   "offer_next_their_turn": "Waiting for {name} to send their part",
   "offer_next_nothing_to_do": "Nothing to do on your side.",
-  "offer_next_pay": "Pay {name} {amount} outside the site, if you haven't yet. We can't see payments.",
+  "offer_next_pay": "If you haven't paid yet, agree with {name} when to pay {amount}. You pay outside the site, and we can't see payments.",
   "offer_next_agree_payment": "Agree on payment with {name} before you send. They pay {amount} outside the site, and we can't see payments.",
   "offer_next_stuck": "Your {objekt} can't be sent right now",
   "offer_next_stuck_body": "It reads as non-transferable. The trade waits, and ends as failed on {date} if it still hasn't arrived.",

@@ -15,7 +15,7 @@ Groups 2 to 8 do not depend on each other. Group 1 goes first and can ship alone
 
 ## 1. The payment line
 
-- [ ] 1.1 Change `offer_next_pay` in the three message files. Verify: `offers/next-step-text.test.ts` or `next-step.test.ts` covers the payer on Your turn and on Their turn, the payee on Your turn, and the payee who has sent everything (no line). Checks pass for `web`.
+- [x] 1.1 Change `offer_next_pay` in the three message files. Verify: `offers/next-step-text.test.ts` or `next-step.test.ts` covers the payer on Your turn and on Their turn, the payee on Your turn, and the payee who has sent everything (no line). Checks pass for `web`.
 
 ## 2. Whose transfer was verified
 
