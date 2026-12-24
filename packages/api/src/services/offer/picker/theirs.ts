@@ -7,6 +7,7 @@ import { alias } from "drizzle-orm/pg-core";
 
 import { anyCopyItem, anyEntryOf } from "../../../lib/offer-any-item";
 import { orderByCollection, pageByCollection } from "../../../lib/offer-paging";
+import { perListOf } from "../../../lib/offer-per-list";
 import { anyCopyScope, entryObjektId, inAnyCopyScope, itemFlags } from "../../../lib/offer-rules";
 import { heldCopies, saleAsksOf } from "../../../lib/offer-sale-asks";
 import { byCollectionNo, memberRanks, rankOf } from "../../../lib/picker-sort";
@@ -59,13 +60,13 @@ async function myWantsIf(me: string, matchOnly: boolean | undefined) {
 }
 
 /**
- * The allowed list entries resolved against the partner's current wallet; `withPrices` adds each
- * sale list's asks, from rows already read.
+ * The allowed list entries resolved against the partner's current wallet; `forBuilder` adds each
+ * sale list's asks and each list's own view of shared collections, from rows already read.
  */
 export async function resolveTheirItems(
   me: string,
   addressed: Addressed,
-  { fromList, withPrices }: { fromList?: string; withPrices?: boolean } = {},
+  { fromList, forBuilder }: { fromList?: string; forBuilder?: boolean } = {},
 ) {
   const { partnerId } = addressed;
   const [entries, linked, kept, hasLists] = await Promise.all([
@@ -188,15 +189,14 @@ export async function resolveTheirItems(
     if (i < items.length) ordered.push(items[i]!);
   }
 
+  const held = forBuilder && heldCopies([...tokens.values(), ...copies], theirs, reserved);
   return {
     items: ordered,
     listed: entries.length > 0 || keptIds.length > 0,
     partnerLists: hasLists,
-    ...(withPrices && {
-      salePrices: saleAsksOf(
-        entries,
-        heldCopies([...tokens.values(), ...copies], theirs, reserved),
-      ),
+    ...(held && {
+      salePrices: saleAsksOf(entries, held),
+      perList: perListOf(entries, held, (slug) => promised.get(copyKey(partnerId, slug)) ?? 0),
     }),
   };
 }
@@ -302,10 +302,10 @@ async function postChoices(addressed: Addressed): Promise<PartnerPost[]> {
 export async function theirCandidates(
   me: string,
   addressed: Addressed,
-  { myWants, withPrices }: { myWants?: string[]; withPrices?: boolean } = {},
+  { myWants, forBuilder }: { myWants?: string[]; forBuilder?: boolean } = {},
 ) {
-  const [{ items, listed, partnerLists, salePrices }, mineWanted] = await Promise.all([
-    resolveTheirItems(me, addressed, { withPrices }),
+  const [{ items, listed, partnerLists, salePrices, perList }, mineWanted] = await Promise.all([
+    resolveTheirItems(me, addressed, { forBuilder }),
     myWants ?? wantSlugsOf(me),
   ]);
   const want = new Set(mineWanted);
@@ -318,6 +318,7 @@ export async function theirCandidates(
     ),
     collections: await collectionsOf(items.map((item) => item.collectionSlug)),
     ...(salePrices && { salePrices }),
+    ...(perList && { perList }),
   });
 }
 

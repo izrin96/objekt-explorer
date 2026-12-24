@@ -10,6 +10,7 @@ Part of `packages/api/AGENTS.md`, which points here.
 - Where an offer starts never narrows the get side, except that every ask comes from one post for a partner with lists.
 - Sale prices are information: `createOffer` never reads or checks them, and the top-up stays the sender's unverified amount.
 - An any-copy ask draws only on the chosen post's copies; `checkItems` refuses asks that need copies from two lists.
+- The builder's whole read merges the partner's lists, so an item names only the first list that shows it. `perList` (`lib/offer-per-list.ts`) says what each list offers of a collection on two or more, from rows already read, and must agree with a picker read of that list. A list that hides serials puts no id in `shown`: an id there would tell the sender which copies that list holds.
 - A picker page never splits a collection. `OFFER_SIDE_LIMIT` stays at or below `CANDIDATE_PAGE_SIZE`: a counter's give flags come from one unpaged read that returns at most one page.
 - A counter's any-copy asks read every copy of their collections in one `copiesOf` read, never one per ask.
 - With no lists, the partner can be asked only for the objekts they offered in the countered offer.

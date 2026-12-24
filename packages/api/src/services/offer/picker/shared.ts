@@ -24,6 +24,7 @@ import {
   type CandidateItem,
   type PartnerList,
   type PartnerPost,
+  type PerList,
   type SalePrices,
 } from "../../../schemas/offer";
 import type { PickerTag } from "../../../schemas/trade";
@@ -74,6 +75,8 @@ export type CandidatesPage = {
   partnerRules?: PartnerRules;
   /** theirs, whole list only: each sale list's asks, by objekt on lists that show serials and by collection */
   salePrices?: SalePrices;
+  /** theirs, whole list only: what each list offers of a collection on two or more; absent, `items` is right for every list */
+  perList?: PerList;
   wanted: string[];
   /** with Only what they want on: each near or loose copy's tag, by collection */
   tags?: Record<string, PickerTag>;

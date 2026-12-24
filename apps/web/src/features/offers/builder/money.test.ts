@@ -36,7 +36,7 @@ import {
   postChanged,
   takeTotal,
 } from "./money";
-import { offerOnOf } from "./post-choice";
+import { offerOnOf, postChoicesOf } from "./post-choice";
 
 const codes = ["KRW", "USD"];
 const krw = (amount: number): Fill => ({ amount, code: "KRW" });
@@ -509,30 +509,63 @@ describe("payerStartOf", () => {
   const post = { postId: null, slug: "doubles", want: "wants" };
   const givesOn = (over: Partial<Parameters<typeof offerOnOf>[0]>) =>
     offerOnOf({ postKey: null, posts: [], ...base, ...over }).gives;
-  const sides = { counter: false, give: 1, get: 0 };
+  const selling = { give: 1, get: 0 };
+  const havePost = givesOn({ postKey: "doubles", posts: [post] });
 
-  test("they pay on a Buy post", () => {
+  test("they pay on a Buy post, whatever is picked", () => {
     const gives = givesOn({ postKey: "wants", posts: [{ slug: "wants", buy: true }] });
-    expect(payerStartOf({ ...sides, gives })).toBe("to");
+    expect(payerStartOf({ ...selling, gives })).toBe("to");
+    expect(payerStartOf({ gives, give: 0, get: 0 })).toBe("to");
   });
 
   test("they pay when the partner has only Buy posts", () => {
-    expect(payerStartOf({ ...sides, gives: givesOn({ startWant: "wants" }) })).toBe("to");
+    expect(payerStartOf({ ...selling, gives: givesOn({ startWant: "wants" }) })).toBe("to");
   });
 
-  test("the sender pays on a have post, with or without a want list", () => {
-    const gives = givesOn({ postKey: "doubles", posts: [post] });
-    expect(payerStartOf({ ...sides, gives })).toBe("from");
-    const plain = givesOn({ postKey: "doubles", posts: [{ ...post, want: null }] });
-    expect(payerStartOf({ ...sides, gives: plain })).toBe("from");
+  test("Selling to a have post: they pay, with or without a want list, and on a sale post", () => {
+    expect(payerStartOf({ ...selling, gives: havePost })).toBe("to");
+    const unpaired = givesOn({ postKey: "doubles", posts: [{ ...post, want: null }] });
+    expect(payerStartOf({ ...selling, gives: unpaired })).toBe("to");
+    const [sale] = postChoicesOf(
+      { lists: [{ slug: "selling", name: "selling", type: "sale", want: null }] },
+      { lists: true, buy: true },
+    );
+    const onSale = givesOn({ postKey: "selling", posts: [sale!] });
+    expect(payerStartOf({ ...selling, gives: onSale })).toBe("to");
   });
 
-  test("they pay in a counter that only gives, the sender in any other", () => {
-    const counter = { gives: givesOn({ counter: true }), counter: true };
-    expect(payerStartOf({ ...counter, give: 2, get: 0 })).toBe("to");
-    expect(payerStartOf({ ...counter, give: 2, get: 1 })).toBe("from");
-    expect(payerStartOf({ ...counter, give: 0, get: 1 })).toBe("from");
-    expect(payerStartOf({ ...counter, give: 0, get: 0 })).toBe("from");
+  test("Answering a request for a price: they pay in a counter that only gives", () => {
+    expect(payerStartOf({ gives: givesOn({ counter: true }), give: 2, get: 0 })).toBe("to");
+  });
+
+  test("the sender pays once they ask for something, and while they give nothing", () => {
+    for (const gives of [havePost, givesOn({ counter: true })]) {
+      expect(payerStartOf({ gives, give: 2, get: 1 })).toBe("from");
+      expect(payerStartOf({ gives, give: 0, get: 1 })).toBe("from");
+      expect(payerStartOf({ gives, give: 0, get: 0 })).toBe("from");
+    }
+  });
+
+  describe("after the start", () => {
+    const viewOf = (t: TopupState, get: number) =>
+      moneyView(t, swap(null, { payerStart: payerStartOf({ gives: havePost, give: 1, get }) }));
+
+    test("Then asking for an objekt: an untouched payer goes back to the sender", () => {
+      expect(viewOf(open, 0).payer).toBe("to");
+      expect(viewOf(open, 1).payer).toBe("from");
+    });
+
+    test("Picked by hand: the picked payer stays when an ask is added", () => {
+      const picked = pickPayer(open, "to");
+      expect(viewOf(picked, 0).payer).toBe("to");
+      expect(viewOf(picked, 1).payer).toBe("to");
+      expect(viewOf(pickPayer(open, "from"), 0).payer).toBe("from");
+    });
+
+    test("a typed amount keeps the payer it was typed under", () => {
+      const typed = editAmount(open, viewOf(open, 0), 8000);
+      expect(viewOf(typed, 1)).toMatchObject({ payer: "to", amount: 8000 });
+    });
   });
 });
 
