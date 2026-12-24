@@ -126,7 +126,7 @@
 
 - [x] 6.4 Run `/pstack:no-comments` on this change's own diff, before the code review: the files this change touched since its base commit, never the whole working tree, which can hold another session's work. Only the owner can start it, so ask for it. Fix the findings that hold. Verify: its report is in, and each `MUST KILL` is fixed or listed as open in design.md under "As built".
 
-- [ ] 6.5 **Needs the owner's go-ahead:** deploy web. No migration, no worker rebuild. The owner then opens "Buy for …" on a sale post on production, checks the title, the amount and "You pay", and leaves without sending. Verify: the result is recorded in design.md under "As built".
+- [x] 6.5 **Needs the owner's go-ahead:** deploy web. No migration, no worker rebuild. The owner then opens "Buy for …" on a sale post on production, checks the title, the amount and "You pay", and leaves without sending. Verify: the result is recorded in design.md under "As built".
 
 - [x] 6.6 Last: state that no `AGENTS.md` changes. The rules this change adds are in `apps/web/docs/offers.md`, which `apps/web/AGENTS.md` already names for `features/offers/`. If the build added a trap for another package, add it to that package's `AGENTS.md` instead. Verify: `git diff --stat` against the base matches the statement.
 

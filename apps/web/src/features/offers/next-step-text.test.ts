@@ -86,7 +86,7 @@ describe("payText", () => {
 
   test("the viewer pays", () => {
     check(payText("you", i)).toBe(
-      "Pay binary.bin $10.00 outside the site, if you haven't yet. We can't see payments.",
+      "If you haven't paid yet, agree with binary.bin when to pay $10.00. You pay outside the site, and we can't see payments.",
     );
   });
 

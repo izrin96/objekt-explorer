@@ -454,13 +454,40 @@ describe("ruleTiles", () => {
       ["a", [1]],
     ]);
     expect(ruleTiles(entries, index)).toEqual([
-      { ruleId: 4, count: 1, matched: 0, matchedSlugs: [] },
-      { ruleId: 9, count: 2, matched: 2, matchedSlugs: ["b", "d"] },
+      { ruleId: 4, count: 1, total: 1, samples: ["c"], matched: 0, matchedSlugs: [] },
+      { ruleId: 9, count: 2, total: 2, samples: ["d", "b"], matched: 2, matchedSlugs: ["b", "d"] },
     ]);
     expect(ruleTiles(entries, null)).toEqual([
-      { ruleId: 4, count: 1, matched: 0, matchedSlugs: [] },
-      { ruleId: 9, count: 2, matched: 0, matchedSlugs: [] },
+      { ruleId: 4, count: 1, total: 1, samples: ["c"], matched: 0, matchedSlugs: [] },
+      { ruleId: 9, count: 2, total: 2, samples: ["d", "b"], matched: 0, matchedSlugs: [] },
     ]);
+  });
+
+  test("the viewer's own leads the samples", () => {
+    const entries = [
+      { id: 1, slug: "a01-lynn-1z", objektId: null, ruleId: 9 },
+      { id: 2, slug: "a01-nien-1z", objektId: null, ruleId: 9 },
+    ];
+    const index = new Map([["a01-lynn-1z", [1]]]);
+    expect(ruleTiles(entries, index)[0]?.samples).toEqual(["a01-lynn-1z", "a01-nien-1z"]);
+    expect(ruleTiles(entries, null)[0]?.samples).toEqual(["a01-nien-1z", "a01-lynn-1z"]);
+  });
+
+  test("a filter narrows the count and the samples, not the total", () => {
+    const [post] = pairPosts([list({ id: 1, listType: "want" })]);
+    const entries = [
+      { id: 1, slug: "a01-lynn-1z", objektId: null, ruleId: 9 },
+      { id: 2, slug: "a01-nien-1z", objektId: null, ruleId: 9 },
+      { id: 3, slug: "a01-seoah-1z", objektId: null, ruleId: 9 },
+    ];
+    const tileOf = (slugs: ReadonlySet<string> | null) =>
+      assemblePost(post!, () => entries, null, { ...NO_FILTER, slugs })?.sides[0]?.rules[0];
+    expect(tileOf(null)).toMatchObject({ count: 3, total: 3 });
+    expect(tileOf(new Set(["a01-lynn-1z"]))).toMatchObject({
+      count: 1,
+      total: 3,
+      samples: ["a01-lynn-1z"],
+    });
   });
 });
 
@@ -1039,7 +1066,7 @@ describe("ratios", () => {
     expect("ratio" in items[0]!).toBe(false);
     const entries = [rated(1, "a", 2, 5), rated(2, "b", 2, 5)];
     expect(ruleTiles(entries, null)[0]).not.toHaveProperty("ratio");
-    expect(ruleTiles(entries, null, true)[0]?.ratio).toBe(2);
+    expect(ruleTiles(entries, null, { ratios: true })[0]?.ratio).toBe(2);
   });
 
   const sideRatios = (post: ReturnType<typeof assemblePost>, role: string) => {

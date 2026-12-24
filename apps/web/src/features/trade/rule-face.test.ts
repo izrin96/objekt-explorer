@@ -1,0 +1,84 @@
+import { describe, test } from "bun:test";
+
+import type { ListRuleDef } from "@repo/api/schemas/list-rule";
+
+import { check } from "@/test/check";
+
+import { ruleFaceText } from "./rule-face";
+
+const rule = (over: Partial<ListRuleDef>): ListRuleDef => ({
+  kind: "set",
+  artist: "triples",
+  season: null,
+  collectionNo: null,
+  class: null,
+  editions: [],
+  members: [],
+  prio: [],
+  skipOwned: true,
+  ...over,
+});
+const cc366 = rule({ kind: "collection", season: "Cream02", collectionNo: "366Z" });
+
+function lines(
+  def: ListRuleDef,
+  counts: { total: number; matched?: number; artistTitle?: string },
+) {
+  const { name, about, count, prio } = ruleFaceText(def, counts);
+  return [name, [about, count, prio].filter(Boolean).join(" · ")];
+}
+
+describe("ruleFaceText", () => {
+  test("members lead the name", () => {
+    check(lines(rule({ members: ["SoHyun", "Xinyu"] }), { total: 963 })).toEqual([
+      "Any SoHyun or Xinyu",
+      "tripleS · 963 objekts",
+    ]);
+  });
+
+  test("members of one set, and the viewer's count in place of the rule's", () => {
+    const def = rule({ members: ["SeoYeon"], season: "Cream02", class: "First" });
+    check(lines(def, { total: 20, matched: 3 })).toEqual([
+      "Any SeoYeon",
+      "tripleS · Cream02 FCO · 3 you have",
+    ]);
+    check(ruleFaceText(def, { total: 20, matched: 3 }).viewerHasSome).toBe(true);
+    check(ruleFaceText(def, { total: 20, matched: 0 }).viewerHasSome).toBe(false);
+  });
+
+  test("any member of a set", () => {
+    const def = rule({ season: "Cream02", class: "First", editions: [3] });
+    check(lines(def, { total: 96 })).toEqual(["Any Cream02 FCO 3rd", "tripleS · 96 objekts"]);
+    check(lines(rule({ class: "Double" }), { total: 200 })).toEqual([
+      "Any DCO",
+      "tripleS · 200 objekts",
+    ]);
+  });
+
+  test("a collection with prio", () => {
+    check(lines({ ...cc366, prio: ["Lynn"] }, { total: 12 })).toEqual([
+      "Any CC366",
+      "tripleS · 12 objekts · Prio Lynn",
+    ]);
+    const spring = rule({
+      kind: "collection",
+      artist: "idntt",
+      season: "Spring25",
+      collectionNo: "101Z",
+    });
+    check(lines(spring, { total: 24 })[0]).toBe("Any Spring25 101");
+  });
+
+  test("a whole artist is named once, by the site's title", () => {
+    const def = rule({ artist: "artms" });
+    check(lines(def, { total: 1204, artistTitle: "ARTMS" })).toEqual([
+      "Any ARTMS",
+      "1,204 objekts",
+    ]);
+  });
+
+  test("one objekt, and none", () => {
+    check(lines(cc366, { total: 1 })[1]).toBe("tripleS · 1 objekt");
+    check(lines(cc366, { total: 0 })[1]).toBe("tripleS · 0 objekts");
+  });
+});

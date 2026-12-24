@@ -251,3 +251,7 @@ This change ships before `offer-shows-the-ask` and `trade-sets`.
 - **First frame**, on a slow network: the title and "You pay" from the start, never "Add a money top-up".
 - **Korean and Japanese:** nothing cut off on the offer page and the trade page. The Accept dialog and the buy buttons were checked in English only.
 - **After the code review,** on the same copy: with the partner's lists held back, "You pay" shows the placeholder and Send is disabled; with the read blocked, "You pay" stays, blank, and Send asks for an amount. A near buy added over an emptied amount leaves it blank and says why; Ask, Name a price and a give after it each keep the reason. A blank top-up opened by hand, then a near sell, picks "{name} pays". ₩5,000 for them to pay, hidden by a purchase, asks before leaving. The copy was then dropped and its cache emptied.
+
+## Production
+
+Deployed by the owner on 2026-12-24 at 14:50 UTC, web image `87ab4427`, both containers healthy. Looked at minutes later, signed in, without sending: a sale post's sheet reads "Buy for €2.50"; the page opens as "Offer to buy from …" with "You pay" filled at 2.5 EUR and the line "Asking total: €2.50 ≈$2.67"; Cancel leaves without a question. Nothing overflows at 1440 or 390 px. No new Sentry issue.

@@ -452,7 +452,7 @@ describe("timeLeft", () => {
 describe("nextStep, payment line", () => {
   const topup = (payer: "you" | "them") => ({ amount: "10.00", currency: "USD", payer });
 
-  test("the buyer waits for the objekt and is told to pay", () => {
+  test("the buyer waits for the objekt and is told to agree on payment", () => {
     const s = step(trade({ legs: [leg({ fromYou: false })], topup: topup("you") }));
     expect(s).toMatchObject({ kind: "theirTurn", pay: "you" });
   });

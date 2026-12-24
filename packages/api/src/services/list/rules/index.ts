@@ -8,6 +8,7 @@ import { and, asc, count, eq, inArray, sql } from "drizzle-orm";
 import { rulesNotHeld } from "../../../lib/list-copy";
 import { refuse } from "../../../lib/refuse";
 import { rulePage } from "../../../lib/rule-groups";
+import { ruleSamples } from "../../../lib/rule-samples";
 import {
   type ListRuleDef,
   type ListRuleInput,
@@ -242,7 +243,7 @@ export async function fetchListRules(slug: string) {
 
   const addresses = addressesOf(list.user);
   const described = new Map<string, Promise<RuleCollection[]>>();
-  return Promise.all(
+  const read = await Promise.all(
     rows.map(async (row) => {
       const def = toDef(row);
       const key = collectionsKey(def);
@@ -250,7 +251,8 @@ export async function fetchListRules(slug: string) {
       const reading = await readRule(def, addresses, await described.get(key)!);
       const covered = reading.collections.filter((c) => ruleCovers(def, c));
       const numbers = [...new Set(covered.map((c) => c.collectionNo))].toSorted();
-      return Object.assign(def, {
+      const samples = ruleSamples(reading.slugs.map((slug, id) => ({ id, slug })));
+      const rule = Object.assign(def, {
         id: row.id,
         ratio: row.ratio,
         canMatch: row.canMatch,
@@ -261,7 +263,16 @@ export async function fetchListRules(slug: string) {
             ? { from: numbers[0]!, to: numbers.at(-1)!, count: numbers.length }
             : null,
       });
+      return { rule, samples };
     }),
+  );
+  const drawn = await fetchCollectionsBySlug(
+    read.flatMap(({ samples }) => samples),
+    [],
+  );
+  const collectionOf = new Map(drawn.map((collection) => [collection.slug, collection]));
+  return read.map(({ rule, samples }) =>
+    Object.assign(rule, { samples: samples.flatMap((slug) => collectionOf.get(slug) ?? []) }),
   );
 }
 
