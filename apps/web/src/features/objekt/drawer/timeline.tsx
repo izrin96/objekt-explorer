@@ -1,6 +1,5 @@
 import {
   ArrowClockwiseIcon,
-  ArrowsLeftRightIcon,
   ListMagnifyingGlassIcon,
   QuestionMarkIcon,
   WarningIcon,
@@ -16,12 +15,19 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProfileCell, ProfileLink } from "@/features/profile/profile-hover-card";
+import { formatCount } from "@/lib/number";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
 import { headRowClass, ScrollTable } from "./scroll-table";
 import { SortableHeader, type SortState } from "./sortable-header";
-import { type EventKind, EVENT_COLOR, type TimelineEvent, toTimeline } from "./timeline-events";
+import {
+  type EventKind,
+  EVENT_COLOR,
+  type SerialObjekt,
+  serialObjekts,
+  type TimelineEvent,
+} from "./timeline-events";
 
 const EVENT_LABEL: Record<EventKind, () => string> = {
   mint: m.objekt_event_minted,
@@ -34,15 +40,7 @@ type SerialView =
   | { kind: "loading" }
   | { kind: "error" }
   | { kind: "missing" }
-  | {
-      kind: "found";
-      owner: string;
-      ownerAddress: string;
-      ownerIsAddress: boolean;
-      tokenId: string | null;
-      transferable: boolean | null;
-      events: TimelineEvent[];
-    };
+  | { kind: "found"; objekts: SerialObjekt[] };
 
 function resolveSerial(
   serial: number | null,
@@ -52,23 +50,8 @@ function resolveSerial(
   if (query.isPending) return { kind: "loading" };
   if (query.isError) return { kind: "error" };
 
-  const data = query.data;
-  const owner = data.owner;
-  if (!owner) return { kind: "missing" };
-
-  const nickname = data.transfers.find(
-    (row) => row.to.toLowerCase() === owner.toLowerCase(),
-  )?.nickname;
-
-  return {
-    kind: "found",
-    owner: nickname ?? owner,
-    ownerAddress: owner,
-    ownerIsAddress: !nickname,
-    tokenId: data.tokenId ?? null,
-    transferable: data.transferable ?? null,
-    events: toTimeline(data.transfers),
-  };
+  const objekts = serialObjekts(query.data);
+  return objekts.length === 0 ? { kind: "missing" } : { kind: "found", objekts };
 }
 
 function EventMarker({ kind }: { kind: EventKind }) {
@@ -89,56 +72,42 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function OwnershipHead({ view }: { view: Extract<SerialView, { kind: "loading" | "found" }> }) {
-  const found = view.kind === "found" ? view : null;
-
+function OwnershipHead({ objekt }: { objekt: SerialObjekt | null }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-1.5 text-sm">
-        <Fact label={m.objekt_owner()}>
-          {found === null ? (
-            <Skeleton className="h-4.5 w-28" />
-          ) : (
-            <ProfileLink
-              address={found.ownerAddress}
-              nickname={found.ownerIsAddress ? null : found.owner}
-              className={cn(
-                "truncate underline-offset-2 hover:underline",
-                found.ownerIsAddress ? "font-mono text-xs" : "font-medium",
-              )}
-            >
-              {found.ownerIsAddress ? truncateAddress(found.owner) : found.owner}
-            </ProfileLink>
-          )}
-        </Fact>
-        <Fact label={m.objekt_token_id()}>
-          {found === null ? (
-            <Skeleton className="h-4.5 w-16" />
-          ) : (
-            <span className="truncate font-mono text-xs">{found.tokenId ?? "—"}</span>
-          )}
-        </Fact>
-        <Fact label={m.objekt_transferable()}>
-          {found === null ? (
-            <Skeleton className="h-5 w-11 rounded-full" />
-          ) : (
-            <Badge
-              variant={
-                found.transferable === null ? "outline" : found.transferable ? "success" : "error"
-              }
-              size="sm"
-              className={found.transferable === null ? "font-normal" : undefined}
-            >
-              {found.transferable === null
-                ? "—"
-                : found.transferable
-                  ? m.objekt_yes()
-                  : m.objekt_no()}
-            </Badge>
-          )}
-        </Fact>
-      </dl>
-    </div>
+    <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-1.5 text-sm">
+      <Fact label={m.objekt_owner()}>
+        {objekt === null ? (
+          <Skeleton className="h-4.5 w-28" />
+        ) : (
+          <ProfileLink
+            address={objekt.owner}
+            nickname={objekt.nickname}
+            className={cn(
+              "truncate underline-offset-2 hover:underline",
+              objekt.nickname ? "font-medium" : "font-mono text-xs",
+            )}
+          >
+            {objekt.nickname ?? truncateAddress(objekt.owner)}
+          </ProfileLink>
+        )}
+      </Fact>
+      <Fact label={m.objekt_token_id()}>
+        {objekt === null ? (
+          <Skeleton className="h-4.5 w-16" />
+        ) : (
+          <span className="truncate font-mono text-xs">{objekt.tokenId}</span>
+        )}
+      </Fact>
+      <Fact label={m.objekt_transferable()}>
+        {objekt === null ? (
+          <Skeleton className="h-5 w-11 rounded-full" />
+        ) : (
+          <Badge variant={objekt.transferable ? "success" : "error"} size="sm">
+            {objekt.transferable ? m.objekt_yes() : m.objekt_no()}
+          </Badge>
+        )}
+      </Fact>
+    </dl>
   );
 }
 
@@ -184,26 +153,44 @@ export function Timeline({
     );
   }
 
-  const body =
-    view.kind === "loading" ? (
-      <Skeleton className="h-21 w-full rounded-lg" />
-    ) : view.events.length === 0 ? (
-      <EmptyState icon={ArrowsLeftRightIcon} title={m.objekt_no_transfers()} bordered={false} />
-    ) : (
-      <OwnershipTable events={view.events} />
+  if (view.kind === "loading") {
+    return (
+      <div className="flex flex-col gap-1.5">
+        <OwnershipHead objekt={null} />
+        <Skeleton className="h-21 w-full rounded-lg" />
+      </div>
     );
+  }
+
+  const shared = view.objekts.length > 1;
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <OwnershipHead view={view} />
-      {body}
+    <div className="flex flex-col gap-4">
+      {shared && (
+        <p className="text-muted-foreground text-sm">
+          {m.objekt_serial_shared({ count: formatCount(view.objekts.length) })}
+        </p>
+      )}
+      {view.objekts.map((objekt) => (
+        <div key={objekt.tokenId} className="flex flex-col gap-1.5">
+          <OwnershipHead objekt={objekt} />
+          <OwnershipTable
+            events={objekt.events}
+            label={
+              shared
+                ? `${m.objekt_serial_table_aria()} · ${objekt.tokenId}`
+                : m.objekt_serial_table_aria()
+            }
+          />
+        </div>
+      ))}
     </div>
   );
 }
 
 type TimelineSortKey = "at";
 
-function OwnershipTable({ events }: { events: TimelineEvent[] }) {
+function OwnershipTable({ events, label }: { events: TimelineEvent[]; label: string }) {
   const [sort, setSort] = useState<SortState<TimelineSortKey>>({ key: "at", dir: "desc" });
 
   const rows = useMemo(() => {
@@ -212,7 +199,7 @@ function OwnershipTable({ events }: { events: TimelineEvent[] }) {
   }, [events, sort]);
 
   return (
-    <ScrollTable label={m.objekt_serial_table_aria()} clipY={false}>
+    <ScrollTable label={label} clipY={false}>
       <thead>
         <tr className={headRowClass}>
           <th scope="col" className="px-3 py-2 text-left font-medium">

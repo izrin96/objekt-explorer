@@ -896,7 +896,7 @@
   "objekt_error_fetching_metadata": "メタデータの取得に失敗しました",
   "objekt_serial_pick": "シリアルを選ぶと取引履歴が表示されます",
   "objekt_serial_missing_hint": "このシリアルでミントされたObjektはありません",
-  "objekt_no_transfers": "まだ転送履歴はありません",
+  "objekt_serial_shared": "{count}個のObjektが同じシリアルです",
   "objekt_event_minted": "ミント",
   "objekt_event_transferred": "転送",
   "objekt_event_spun": "スピン",

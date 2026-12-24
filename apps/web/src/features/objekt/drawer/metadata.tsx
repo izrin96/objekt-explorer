@@ -52,7 +52,6 @@ function MetaLink({ href }: { href: string | null }) {
 export function MetadataPanel({
   objekt,
   originals,
-  tokenId,
   mintedAt,
 }: {
   objekt: ValidObjekt;
@@ -62,7 +61,6 @@ export function MetadataPanel({
         "originalFrontImage" | "originalBackImage" | "originalFrontMedia"
       >
     | undefined;
-  tokenId: string | null;
   mintedAt: Date | null;
 }) {
   const owned = isObjektOwned(objekt);
@@ -151,7 +149,7 @@ export function MetadataPanel({
             #{objekt.serial}
           </MetaRow>
           <MetaRow label={m.objekt_token_id()} mono>
-            {tokenId ?? objekt.tokenId}
+            {objekt.tokenId}
           </MetaRow>
           <dt className="text-muted-foreground">{m.objekt_transferable()}</dt>
           <dd>

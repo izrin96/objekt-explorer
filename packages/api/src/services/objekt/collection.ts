@@ -349,12 +349,12 @@ async function readSerialList(slug: string): Promise<SerialsOutput> {
   };
 }
 
-/** One serial's transfer history. */
+/** The transfer history of every objekt with one serial. */
 export async function fetchSerialTransfers(
   slug: string,
   serial: number,
 ): Promise<SerialTransfersOutput> {
-  if (serial < 1) return { transfers: [] };
+  if (serial < 1) return { objekts: [], transfers: [] };
 
   const results = await indexer
     .select({
@@ -371,19 +371,26 @@ export async function fetchSerialTransfers(
     .where(and(eq(collections.slug, slug), eq(objekts.serial, serial)))
     .orderBy(desc(transfers.timestamp), desc(transfers.id));
 
-  const [result] = results;
-  if (!result) return { transfers: [] };
-
+  const byToken = new Map(
+    results.map((r) => [
+      r.tokenId,
+      {
+        tokenId: r.tokenId,
+        owner: r.owner,
+        transferable: r.owner.toLowerCase() === Addresses.SPIN ? false : r.transferable,
+      },
+    ]),
+  );
   const nicknameOf = await fetchPublicNicknames(Array.from(new Set(results.map((r) => r.to))));
 
-  const isSpin = result.owner.toLowerCase() === Addresses.SPIN;
+  const objektsWithSerial = [...byToken.values()];
 
   return {
-    tokenId: result.tokenId,
-    owner: result.owner,
-    transferable: isSpin ? false : result.transferable,
+    ...objektsWithSerial[0],
+    objekts: objektsWithSerial,
     transfers: results.map((result) => ({
       id: result.id,
+      tokenId: result.tokenId,
       to: result.to,
       timestamp: new Date(result.timestamp).toISOString(),
       nickname: nicknameOf(result.to),

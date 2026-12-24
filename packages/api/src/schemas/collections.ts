@@ -31,7 +31,10 @@ export const collectionRarityOutputSchema = z.array(
 
 const serialTransferSchema = transferRowSchema
   .pick({ id: true, to: true, timestamp: true })
-  .extend({ nickname: z.string().nullish() });
+  .extend({
+    tokenId: z.string().meta({ description: "The objekt that moved" }),
+    nickname: z.string().nullish(),
+  });
 export type SerialTransfer = z.infer<typeof serialTransferSchema>;
 
 export const serialTransfersOutputSchema = z.object({
@@ -39,7 +42,15 @@ export const serialTransfersOutputSchema = z.object({
   tokenId: z.string().optional(),
   owner: z.string().optional(),
   transferable: z.boolean().optional(),
-  transfers: z.array(serialTransferSchema),
+  objekts: z
+    .array(z.object({ tokenId: z.string(), owner: z.string(), transferable: z.boolean() }))
+    .meta({
+      description:
+        "Every objekt with this serial, the last one to move first. Cosmo can give two objekts of a collection the same serial; tokenId, owner and transferable above are the first one's.",
+    }),
+  transfers: z.array(serialTransferSchema).meta({
+    description: "The transfers of every objekt with this serial, newest first",
+  }),
 });
 export type SerialTransfersOutput = z.infer<typeof serialTransfersOutputSchema>;
 

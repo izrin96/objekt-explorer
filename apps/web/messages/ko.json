@@ -896,7 +896,7 @@
   "objekt_error_fetching_metadata": "메타데이터 가져오기 오류",
   "objekt_serial_pick": "시리얼을 선택하면 거래 내역이 표시됩니다",
   "objekt_serial_missing_hint": "이 시리얼로 민팅된 오브젝트가 없습니다",
-  "objekt_no_transfers": "아직 전송 내역이 없습니다",
+  "objekt_serial_shared": "오브젝트 {count}개가 이 시리얼을 함께 사용합니다",
   "objekt_event_minted": "민팅",
   "objekt_event_transferred": "전송",
   "objekt_event_spun": "스핀",

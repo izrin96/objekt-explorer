@@ -27,7 +27,7 @@ import { OwnedPanel, type OwnedRowMenu } from "./owned";
 import { SerialsPanel } from "./serials";
 import { ObjektSummary } from "./summary";
 import { Timeline } from "./timeline";
-import { toTimeline } from "./timeline-events";
+import { mintedAtOf, serialObjekts } from "./timeline-events";
 
 export type DrawerTab = "owned" | "serials" | "market" | "metadata" | "holders";
 
@@ -94,11 +94,11 @@ export function DrawerBody({
   const ownTransfers = useQuery(transfersOptions(objekt.slug, sameSerial ? null : ownSerial));
   const own = sameSerial ? transfers : ownTransfers;
 
+  const ownTokenId = owned ? objekt.tokenId : null;
   const mintedAt = useMemo(() => {
-    if (ownSerial === null) return null;
-    const mint = toTimeline(own.data?.transfers ?? []).at(-1);
-    return mint?.kind === "mint" ? mint.at : null;
-  }, [ownSerial, own.data]);
+    if (ownTokenId === null || !own.data) return null;
+    return mintedAtOf(serialObjekts(own.data).find((copy) => copy.tokenId === ownTokenId));
+  }, [ownTokenId, own.data]);
 
   const artistName = getArtist(objekt.artist)?.title ?? objekt.artist;
 
@@ -219,12 +219,7 @@ export function DrawerBody({
             <HoldersPanel slug={objekt.slug} physical={objekt.onOffline === "offline"} />
           </TabsPanel>
           <TabsPanel value="metadata">
-            <MetadataPanel
-              objekt={objekt}
-              originals={metadata.data}
-              tokenId={own.data?.tokenId ?? null}
-              mintedAt={mintedAt}
-            />
+            <MetadataPanel objekt={objekt} originals={metadata.data} mintedAt={mintedAt} />
           </TabsPanel>
         </Tabs>
       </DrawerPanel>
