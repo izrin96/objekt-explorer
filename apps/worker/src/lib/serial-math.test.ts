@@ -10,6 +10,7 @@ import {
   computeOfflineSerialUpdates,
   computeOnlineSerials,
   discoveryBoundaries,
+  foreignSpans,
   gapSeparators,
   holdoutExact,
   shiftedSerials,
@@ -29,6 +30,8 @@ const objekt = (id: number | string, serial: number, mintedAt = POST) => ({
   serial,
   mintedAt,
 });
+
+const unanchored = { anchors: [], foreign: new Set<number>() };
 
 describe("computeOnlineSerials", () => {
   test("numbers post-cutoff objekts by tokenId order", () => {
@@ -258,7 +261,10 @@ describe("computeOfflineSerials with manual anchors", () => {
   test("never rewrites a pre-cutoff serial through computeOfflineSerialUpdates", () => {
     const rows = [objekt(100, 5, PRE), objekt(101, 0)];
     expect(
-      computeOfflineSerialUpdates(rows, [{ start: 100, end: 120 }], [{ tokenId: 100, serial: 50 }]),
+      computeOfflineSerialUpdates(rows, [{ start: 100, end: 120 }], {
+        anchors: [{ tokenId: 100, serial: 50 }],
+        foreign: new Set(),
+      }),
     ).toEqual([{ id: "101", newSerial: 6 }]);
   });
 });
@@ -275,9 +281,10 @@ describe("computeOfflineSerials where the count drops between two anchors", () =
     rows: ReturnType<typeof at>[],
     batch: { start: number; end: number },
     anchors: { tokenId: number; serial: number }[] = [],
+    foreign: number[] = [],
   ) =>
     new Map(
-      computeOfflineSerials(rows, [batch], V1_CUTOFF_MS, anchors).map(
+      computeOfflineSerials(rows, [batch], V1_CUTOFF_MS, anchors, new Set(foreign)).map(
         (s) => [Number(s.id), s.serial] as const,
       ),
     );
@@ -304,21 +311,66 @@ describe("computeOfflineSerials where the count drops between two anchors", () =
     expect(serials.get(1002)).toBe(2);
   });
 
+  test("another collection's token takes no serial before a nearer unminted one", () => {
+    const nien = number(
+      [at(8528390, 21398), at(8528392), at(8528394, 21401)],
+      { start: 8528001, end: 8529000 },
+      [],
+      [8528393],
+    );
+    expect(nien.get(8528392)).toBe(21400);
+
+    const lynn = number(
+      [at(8858273, 497), at(8858275), at(8858276), at(8858278, 501)],
+      { start: 8857777, end: 8859000 },
+      [],
+      [8858277],
+    );
+    expect(lynn.get(8858275)).toBe(499);
+    expect(lynn.get(8858276)).toBe(500);
+  });
+
+  test("the updates every write uses skip another collection's token", () => {
+    const rows = [at(8858273, 497), at(8858275), at(8858276), at(8858278, 501)];
+    const numbering = { anchors: [], foreign: new Set([8858277]) };
+    expect(
+      computeOfflineSerialUpdates(rows, [{ start: 8857777, end: 8859000 }], numbering),
+    ).toEqual([
+      { id: "8858275", newSerial: 499 },
+      { id: "8858276", newSerial: 500 },
+    ]);
+  });
+
+  test("another collection's token near halfway is skipped once, not twice", () => {
+    const rows = [at(1000, 1), at(1003), at(1004), at(1006), at(1010, 9)];
+    expect(number(rows, batch, [], [1005]).get(1006)).toBe(6);
+  });
+
+  test("unminted tokens take the rest of a drop the other collections do not explain", () => {
+    const rows = [at(1000, 1), at(1007), at(1010, 9)];
+    expect(number(rows, batch, [], [1009]).get(1007)).toBe(7);
+    expect(number(rows, batch).get(1007)).toBe(6);
+  });
+
   test("anchors that do not fit keep the nearest one's count", () => {
     const serials = number([at(1000, 1), at(1004), at(1006), at(1010, 40)], batch);
     expect(serials.get(1004)).toBe(5);
     expect(serials.get(1006)).toBe(36);
   });
 
-  test("no serial repeats and every anchor keeps its own, on random batches", () => {
+  test("no serial repeats, and knowing the other collections' tokens makes each exact, on random batches", () => {
     let seed = 1;
     const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
     for (let round = 0; round < 300; round++) {
       let serial = 0;
       const rows: ReturnType<typeof at>[] = [];
       const truth = new Map<number, number>();
+      const foreign: number[] = [];
       for (let t = 1000; t <= 1199; t++) {
-        if (random() < 0.05) continue;
+        if (random() < 0.05) {
+          foreign.push(t);
+          continue;
+        }
         serial++;
         if (random() < 0.5) continue;
         rows.push(at(t));
@@ -334,6 +386,9 @@ describe("computeOfflineSerials where the count drops between two anchors", () =
       );
       expect(new Set(inside.map(([, s]) => s)).size).toBe(inside.length);
       for (const a of anchors) expect(serials.get(a.tokenId)).toBe(a.serial);
+
+      const known = number(rows, batch, anchors, foreign);
+      for (const [t] of inside) expect(known.get(t)).toBe(truth.get(t)!);
     }
   });
 
@@ -402,8 +457,35 @@ describe("computeOfflineSerials between two anchors that count down", () => {
 
   test("only the late mint is rewritten, never a v1 serial", () => {
     const rows = [objekt(123876, 3818, PRE), objekt(123877, 3819), objekt(123878, 3816, PRE)];
-    expect(computeOfflineSerialUpdates(rows, [{ start: 120012, end: 124025 }], [])).toEqual([
-      { id: "123877", newSerial: 3817 },
+    expect(computeOfflineSerialUpdates(rows, [{ start: 120012, end: 124025 }], unanchored)).toEqual(
+      [{ id: "123877", newSerial: 3817 }],
+    );
+  });
+});
+
+describe("foreignSpans", () => {
+  const batches = [{ start: 1000, end: 1099 }];
+
+  test("covers the known serials of a range whose count changes", () => {
+    const rows = [objekt(1010, 11, PRE), objekt(1015, 0), objekt(1020, 20, PRE), objekt(1030, 0)];
+    expect(foreignSpans(rows, batches, [])).toEqual([{ start: 1011, end: 1019 }]);
+    expect(foreignSpans(rows, batches, [{ tokenId: 1030, serial: 30 }])).toEqual([
+      { start: 1011, end: 1029 },
+    ]);
+  });
+
+  test("needs no read when the count holds, or nothing between is calculated", () => {
+    const steady = [objekt(1010, 11, PRE), objekt(1015, 0), objekt(1020, 21, PRE)];
+    expect(foreignSpans(steady, batches, [])).toEqual([]);
+    const known = [objekt(1010, 11, PRE), objekt(1020, 20, PRE), objekt(1030, 0)];
+    expect(foreignSpans(known, batches, [])).toEqual([]);
+    expect(foreignSpans([objekt(1010, 0)], batches, [])).toEqual([]);
+  });
+
+  test("an anchor whose own objekt is missing does not hide a calculated one", () => {
+    const rows = [objekt(1000, 1, PRE), objekt(1017, 0), objekt(1020, 20, PRE)];
+    expect(foreignSpans(rows, batches, [{ tokenId: 1005, serial: 6 }])).toEqual([
+      { start: 1001, end: 1019 },
     ]);
   });
 });
@@ -466,14 +548,14 @@ describe("checkManualAnchor", () => {
 describe("computeOfflineSerialUpdates", () => {
   test("returns only the post-cutoff serials that change", () => {
     const rows = [objekt(100, 1, PRE), objekt(101, 2), objekt(102, 9)];
-    expect(computeOfflineSerialUpdates(rows, [{ start: 100, end: 110 }], [])).toEqual([
+    expect(computeOfflineSerialUpdates(rows, [{ start: 100, end: 110 }], unanchored)).toEqual([
       { id: "102", newSerial: 3 },
     ]);
   });
 
   test("never rewrites a pre-cutoff serial", () => {
     const rows = [objekt(100, 1, PRE), objekt(101, 7, PRE)];
-    expect(computeOfflineSerialUpdates(rows, [{ start: 100, end: 110 }], [])).toEqual([]);
+    expect(computeOfflineSerialUpdates(rows, [{ start: 100, end: 110 }], unanchored)).toEqual([]);
   });
 });
 
@@ -924,7 +1006,10 @@ describe("closeAnchorGaps on collections that had a wrong first range", () => {
     const tokens = rows.map((o) => parseInt(o.id));
     const closed = closeAnchorGaps(batches, tokens, anchorGaps(rows, batches, reads), []);
     const moved = new Map(
-      computeOfflineSerialUpdates(rows, closed, reads).map((u) => [u.id, u.newSerial]),
+      computeOfflineSerialUpdates(rows, closed, { anchors: reads, foreign: new Set() }).map((u) => [
+        u.id,
+        u.newSerial,
+      ]),
     );
     const after = new Map(rows.map((o) => [o.id, moved.get(o.id) ?? o.serial]));
     return { closed, after, serials: [...after.values()] };

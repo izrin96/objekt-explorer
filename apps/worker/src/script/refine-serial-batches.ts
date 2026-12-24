@@ -21,7 +21,7 @@ import { preBlockSeasons } from "@repo/lib/serial";
 import { and, asc, eq, inArray, isNotNull, lte, notInArray, or } from "drizzle-orm";
 
 import { loadConfirmedSerials } from "@/job/confirmed-serials";
-import { fitRanges, rewriteSerials, storeRanges } from "@/job/serial-batches";
+import { fitRanges, mergeConfirmed, rewriteSerials, storeRanges } from "@/job/serial-batches";
 import { log } from "@/lib/log";
 import { mergeTally, tallyDetails, tallyWarning, withConfirmed } from "@/lib/merge-tally";
 import { preAssignedCollections as excludeCollections } from "@/lib/serial-constants";
@@ -121,7 +121,7 @@ async function processOne(t: (typeof targets)[number]) {
     withConfirmed(manual, own, rows, stored).anchors,
   );
   const refined = grids.batches;
-  const merge = withConfirmed(manual, own, rows, refined);
+  const merge = await mergeConfirmed(t.id, manual, own, rows, refined);
   tally.record(t.id, merge);
 
   const storedKeys = new Set(stored.map((b) => `${b.start}-${b.end}`));
@@ -131,7 +131,7 @@ async function processOne(t: (typeof targets)[number]) {
     (b) => storedEnds.has(b.end) && !storedKeys.has(`${b.start}-${b.end}`),
   ).length;
 
-  const updates = computeOfflineSerialUpdates(rows, refined, merge.anchors);
+  const updates = computeOfflineSerialUpdates(rows, refined, merge);
 
   const before = holdoutExact(rows, stored);
   const after = holdoutExact(rows, refined);
@@ -160,7 +160,7 @@ async function processOne(t: (typeof targets)[number]) {
   if (!APPLY) return;
 
   await storeRanges(t.id, stored, grids);
-  await rewriteSerials(rows, refined, merge.anchors, refineLog, t.slug);
+  await rewriteSerials(rows, refined, merge, refineLog, t.slug);
 }
 
 await chunk(targets, CONCURRENCY, async (group) => {

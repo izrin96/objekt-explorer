@@ -10,7 +10,7 @@ import { chunk, slugifyObjekt } from "@repo/lib";
 import { and, asc, eq, gt, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
 
 import { loadConfirmedSerials, reportMerges } from "@/job/confirmed-serials";
-import { fitRanges, rewriteSerials, storeRanges } from "@/job/serial-batches";
+import { fitRanges, mergeConfirmed, rewriteSerials, storeRanges } from "@/job/serial-batches";
 import { discoverBatches, lookupToken } from "@/job/serial-discovery";
 import {
   dropSpanMemo,
@@ -220,16 +220,16 @@ async function checkCollection(t: CheckTarget, ctx: CheckContext): Promise<Check
   });
   if (next.batches.length === 0) return result;
 
+  const pastMintDelay = rows.filter((o) => Date.parse(o.mintedAt) <= Date.now() - MINT_DELAY_MS);
+  const merge = await mergeConfirmed(t.id, manual, confirmed, pastMintDelay, next.batches);
   if (!(await storeRanges(t.id, batches, next))) {
     result.outcome = "unchanged";
     logger.debug(`${t.slug}: rediscovery gave back the stored batches, nothing written`);
     return result;
   }
 
-  const pastMintDelay = rows.filter((o) => Date.parse(o.mintedAt) <= Date.now() - MINT_DELAY_MS);
-  const merge = withConfirmed(manual, confirmed, pastMintDelay, next.batches);
   tally.record(t.id, merge);
-  const updated = await rewriteSerials(pastMintDelay, next.batches, merge.anchors, logger, t.slug);
+  const updated = await rewriteSerials(pastMintDelay, next.batches, merge, logger, t.slug);
   if (updated > 0) tally.wrote(t.id);
   result.outcome = "fixed";
   logger.info(`${t.slug}: fixed — ${next.batches.length} batches, ${updated} serials updated`);

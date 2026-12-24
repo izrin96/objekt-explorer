@@ -17,8 +17,8 @@ import { collections, objekts } from "@repo/db/indexer/schema";
 import { cosmoObjekt, cosmoTransferable } from "@repo/db/schema";
 import { and, asc, count, eq, gt, inArray, sql } from "drizzle-orm";
 
+import { mergeConfirmed } from "@/job/serial-batches";
 import { chunks } from "@/lib/array";
-import { mergeAnchors } from "@/lib/cosmo-anchors";
 import { serialEligible } from "@/lib/cosmo-objekts";
 import {
   BREAKER_CAP,
@@ -165,14 +165,14 @@ async function serialPlan(app: Tx) {
       .where(and(sql`${cosmoObjekt.serialEligible}`, eq(cosmoObjekt.slug, slug)));
 
     const manual = collection.anchors ?? [];
-    const merge = mergeAnchors({ manual, confirmed, rows, batches: collection.batches });
+    const merge = await mergeConfirmed(collection.id, manual, confirmed, rows, collection.batches);
 
     const without = new Map(
-      computeOfflineSerials(rows, collection.batches, V1_CUTOFF_MS, manual).map(
+      computeOfflineSerials(rows, collection.batches, V1_CUTOFF_MS, manual, merge.foreign).map(
         (c) => [c.id, c.serial] as const,
       ),
     );
-    const updates = computeOfflineSerialUpdates(rows, collection.batches, merge.anchors).filter(
+    const updates = computeOfflineSerialUpdates(rows, collection.batches, merge).filter(
       (u) => without.get(u.id) !== u.newSerial,
     );
     const shift = shiftedSerials(rows, updates);
