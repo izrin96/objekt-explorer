@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { type PlanList, startForPost } from "@repo/api/schemas/trade-post";
+import { type PlanList, startForList, startForPost } from "@repo/api/schemas/trade-post";
 
 import { parseSearch, stringifySearch } from "@/features/filters/search-params";
 
@@ -13,6 +13,7 @@ import {
   returnAfter,
   saveUnchanged,
   returnPath,
+  startAgain,
 } from "./link";
 
 const list = (over: Partial<PlanList> & Pick<PlanList, "id" | "slug" | "listType">): PlanList => ({
@@ -187,6 +188,79 @@ describe("resolveStart", () => {
       alsoSwap: true,
       replaces: "binary-sale",
     });
+  });
+});
+
+describe("again", () => {
+  const start = {
+    ...NEW_POST,
+    kind: "swap" as const,
+    have: "spares",
+    want: "binary-hunt",
+    again: 7,
+  };
+
+  test("Post again's number survives the URL", () => {
+    const url = stringifySearch(composerSearch(start, "/trade"));
+    expect(resolveStart(composerSearchSchema.parse(parseSearch(url)), LISTS)).toEqual(start);
+  });
+
+  test("Continue and New post carry none", () => {
+    const { again: _, ...draft } = start;
+    expect(composerSearch({ ...draft, again: undefined })).not.toHaveProperty("again");
+    expect(resolveStart(composerSearch(draft), LISTS)).not.toHaveProperty("again");
+  });
+
+  test("edit wins over again in one URL, and a start never sends both", () => {
+    const search = composerSearchSchema.parse(parseSearch("?edit=binary-sale&again=7"));
+    const resolved = resolveStart(search, LISTS);
+    expect(resolved.replaces).toBe("binary-sale");
+    expect(resolved).not.toHaveProperty("again");
+    expect(
+      resolveStart(composerSearchSchema.parse({ edit: "gone", again: "7" }), LISTS),
+    ).not.toHaveProperty("again");
+    expect(composerSearch({ ...start, replaces: "binary-sale" })).not.toHaveProperty("again");
+  });
+
+  test("a value that is no post number is dropped", () => {
+    for (const again of ["0", "-7", "1.5", "x", "", "99999999999"]) {
+      expect(composerSearchSchema.parse({ again }).again).toBeUndefined();
+    }
+  });
+});
+
+describe("startAgain", () => {
+  const lists = [
+    list({ id: 1, slug: "spares", listType: "have", linkedListId: 2 }),
+    list({ id: 2, slug: "hunt", listType: "want", linkedListId: 1, isProfileBind: false }),
+  ];
+  const item = (number: number | null, ...slugs: string[]) => ({
+    number,
+    sides: slugs.map((slug) => ({ slug })),
+  });
+
+  test("a list page opens the post off Trade that holds its list", () => {
+    const start = startForList(lists, "hunt");
+    expect(startAgain(start, [item(3, "other"), item(7, "spares", "hunt")])).toEqual({
+      ...start,
+      again: 7,
+    });
+  });
+
+  test("a list in no post off Trade, or only in a post not yet posted, starts a new post", () => {
+    const start = startForList(lists, "spares");
+    expect(startAgain(start, [])).toBe(start);
+    expect(startAgain(start, [item(3, "other"), item(null, "spares", "hunt")])).toBe(start);
+  });
+
+  test("a post with a side the start does not open on is not named", () => {
+    const start = startForList(lists, "spares");
+    expect(startAgain(start, [item(7, "spares", "unseen")])).toBe(start);
+  });
+
+  test("an edit of a post on Trade stays that edit", () => {
+    const start = startForPost(LISTS, "binary-sale");
+    expect(startAgain(start, [item(7, "binary-sale")])).toBe(start);
   });
 });
 

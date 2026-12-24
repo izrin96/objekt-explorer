@@ -22,24 +22,19 @@ export function keptRow(rows: readonly OffRow[], picks: Picks, pairKept: boolean
   return null;
 }
 
-export function shownRow(
-  rows: readonly OffRow[],
-  picks: Picks,
-  pairKept: boolean,
-  held: OffRow | null,
-): { row: OffRow; send: boolean } | null {
-  const kept = keptRow(rows, picks, pairKept);
-  if (kept) return { row: kept, send: false };
-  if (held && !rows.some((row) => row.number === held.number)) return { row: held, send: true };
-  return null;
-}
+type Numbered = Omit<OffRow, "number" | "slugs">;
 
-export function nameToSend(
-  typed: string | null,
-  shown: { row: OffRow; send: boolean } | null,
-  editing: boolean,
-): string | null | undefined {
-  if (typed !== null) return typed.trim() || null;
-  if (editing || !shown?.send || shown.row.name === null) return undefined;
-  return shown.row.name;
+/** The viewer's post of that number and whether it is on Trade: another tab may have posted it again. */
+export function rowNumbered(
+  number: number,
+  offRows: readonly OffRow[],
+  posts: readonly (Numbered & { number: number; lists: readonly { slug: string }[] })[],
+): { row: OffRow; onTrade: boolean } | null {
+  const off = offRows.find((row) => row.number === number);
+  if (off) return { row: off, onTrade: false };
+  const parts = posts.filter((post) => post.number === number);
+  if (parts.length === 0) return null;
+  const { name, openToOffers } = parts[0]!;
+  const slugs = parts.flatMap((post) => post.lists.map((list) => list.slug));
+  return { row: { number, name, openToOffers, slugs }, onTrade: true };
 }

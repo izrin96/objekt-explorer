@@ -454,7 +454,9 @@ function NotPostedRow({ item }: { item: NotPosted }) {
         <Button
           variant="outline"
           size="sm"
-          onClick={() => openComposer({ ...item.start, replaces: null })}
+          onClick={() =>
+            openComposer({ ...item.start, replaces: null, again: item.number ?? undefined })
+          }
         >
           {posted ? m.trade_my_posts_post_again() : m.trade_my_posts_continue()}
         </Button>

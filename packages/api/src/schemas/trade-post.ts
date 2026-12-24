@@ -173,6 +173,17 @@ export function postsOf(lists: PlanList[]) {
   return groupPosts(lists.filter(isOnTrade));
 }
 
+/**
+ * One post of these lists, on Trade or not, as `planPost` takes the post being edited. Each
+ * list's `discoverable` is its Trade state in that post, not in some post.
+ */
+export function postGroupOf(members: PlanList[]): PostGroup<PlanList> | null {
+  const side = (type: ListType) => members.find((list) => list.listType === type) ?? null;
+  const [have, sale, want] = [side("have"), side("sale"), side("want")];
+  const anchor = have ?? sale ?? want;
+  return anchor && { anchor, have, want, sale };
+}
+
 /** The other half of a pair: a want list and the have or sale list it links to. */
 export function partnerOf(lists: PlanList[], list: PlanList): PlanList | null {
   if (list.linkedListId === null || list.listType === "general") return null;
@@ -183,6 +194,9 @@ export function partnerOf(lists: PlanList[], list: PlanList): PlanList | null {
 export function postHolding(posts: PostGroup<PlanList>[], id: number) {
   return posts.find((post) => membersOf(post).some((list) => list.id === id)) ?? null;
 }
+
+const onTradeIn = (post: PostGroup<PlanList> | null, id: number) =>
+  post !== null && membersOf(post).some((list) => list.id === id && isOnTrade(list));
 
 export type PostChoice = {
   kind: PostKind;
@@ -218,7 +232,7 @@ export type PostPlan =
       link: [number, number] | null;
       /** lists whose link to their partner is cleared, both halves listed */
       unlink: number[];
-      /** the anchor list id of the post `replaces` names, or null */
+      /** the anchor list id of the post being edited, or null */
       replaced: number | null;
       /** the list that leads the post's row after the save */
       lead: number;
@@ -231,8 +245,15 @@ export function keepsPair(kind: PostKind, alsoSwap: boolean) {
   return kind === "swap" || (kind === "sell" && alsoSwap);
 }
 
-/** What `trade.savePost` writes for a choice over the poster's lists, or why it refuses. */
-export function planPost(lists: PlanList[], choice: PostChoice): PostPlan {
+/**
+ * What `trade.savePost` writes for a choice over the poster's lists, or why it refuses. `edited`
+ * is the post Post again names (`postGroupOf`), in place of the one `replaces` finds on Trade.
+ */
+export function planPost(
+  lists: PlanList[],
+  choice: PostChoice,
+  edited: PostGroup<PlanList> | null = null,
+): PostPlan {
   const bySlug = new Map(lists.map((list) => [list.slug, list]));
   const picked: { slot: (typeof SLOTS)[number]; list: PlanList }[] = [];
   for (const slot of SLOTS) {
@@ -265,14 +286,14 @@ export function planPost(lists: PlanList[], choice: PostChoice): PostPlan {
   }
 
   const posts = postsOf(lists);
-  const old = choice.replaces
-    ? (posts.find((post) => post.anchor.slug === choice.replaces) ?? null)
-    : null;
+  const old =
+    edited ??
+    (choice.replaces ? (posts.find((post) => post.anchor.slug === choice.replaces) ?? null) : null);
   const pickedIds = new Set(picked.map(({ list }) => list.id));
   const dropped = old ? membersOf(old).filter((list) => !pickedIds.has(list.id)) : [];
   const inOther = (list: PlanList) => {
     const post = postHolding(posts, list.id);
-    return post !== null && post !== old ? post : null;
+    return post !== null && post !== old && !onTradeIn(edited, list.id) ? post : null;
   };
 
   for (const { list } of picked) {
@@ -340,12 +361,13 @@ export function rowBlock(
   kind: PostKind,
   replaces: string | null,
   otherPicked = false,
+  edited: PostGroup<PlanList> | null = null,
 ): RowBlock | null {
   if (!canBeOnTrade(list.listType, list.isProfileBind)) return { reason: "needs_profile" };
   const posts = postsOf(lists);
   const blocking = (id: number) => {
     const post = postHolding(posts, id);
-    return post && post.anchor.slug !== replaces ? post : null;
+    return post && post.anchor.slug !== replaces && !onTradeIn(edited, id) ? post : null;
   };
   const partner = kind !== "buy" && !otherPicked ? partnerOf(lists, list) : null;
   const post = blocking(list.id) ?? (partner ? blocking(partner.id) : null);
@@ -361,6 +383,8 @@ export type ComposerStart = {
   alsoPay: boolean;
   alsoSwap: boolean;
   replaces: string | null;
+  /** the number of the post off Trade that Post again edits; never beside `replaces` */
+  again?: number;
 };
 
 const EMPTY_START: ComposerStart = {

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { keptRow, nameToSend, type OffRow, shownRow } from "./kept-row";
+import { keptRow, type OffRow, rowNumbered } from "./kept-row";
 
 const row = (number: number, slugs: string[], name: string | null = null, open = true): OffRow => ({
   number,
@@ -47,42 +47,38 @@ describe("keptRow", () => {
   });
 });
 
-describe("shownRow and nameToSend", () => {
-  const held = row(7, ["h1", "w1"], "Sevens");
+describe("rowNumbered", () => {
+  const seven = row(7, ["h1", "w1"], "Sevens", false);
+  const posted = {
+    number: 7,
+    name: "Sevens",
+    openToOffers: false,
+    lists: [{ slug: "h1" }, { slug: "w1" }],
+  };
 
-  test("Continue then Follow: the kept row's name shows and nothing is sent", () => {
-    const rows = [held, row(5, ["spares"], "Fives")];
-    const shown = shownRow(rows, picks({ have: "spares", want: "w1" }), true, held);
-    expect(shown?.row.name).toBe("Fives");
-    expect(nameToSend(null, shown, false)).toBeUndefined();
+  test("the post off Trade by its number, whatever another row leads", () => {
+    expect(rowNumbered(7, [row(5, ["h1"], "Fives"), seven], [])).toEqual({
+      row: seven,
+      onTrade: false,
+    });
   });
 
-  test("the followed side replaced, the held row still standing: the new row starts unnamed", () => {
-    const shown = shownRow([held], picks({ have: "other", want: "w1" }), true, held);
-    expect(shown).toBeNull();
-    expect(nameToSend(null, shown, false)).toBeUndefined();
+  test("a post another tab put back on Trade is found among the posts", () => {
+    expect(rowNumbered(7, [row(5, ["spares"])], [{ ...posted, number: 6 }, posted])).toEqual({
+      row: seven,
+      onTrade: true,
+    });
   });
 
-  test("a held row that ended (its side dropped) passes its name to the new row", () => {
-    const shown = shownRow([], picks({ want: "w1" }), true, held);
-    expect(shown).toEqual({ row: held, send: true });
-    expect(nameToSend(null, shown, false)).toBe("Sevens");
+  test("a sale and a want list that show as two posts are one", () => {
+    const parts = [
+      { ...posted, lists: [{ slug: "s1" }] },
+      { ...posted, lists: [{ slug: "w1" }] },
+    ];
+    expect(rowNumbered(7, [], parts)?.row.slugs).toEqual(["s1", "w1"]);
   });
 
-  test("an ended unnamed row sends nothing", () => {
-    const unnamed = row(7, ["h1", "w1"]);
-    expect(nameToSend(null, shownRow([], picks({ want: "w1" }), true, unnamed), false)).toBe(
-      undefined,
-    );
-  });
-
-  test("typed text always goes, trimmed, and an emptied field clears", () => {
-    const shown = shownRow([held], picks({ have: "h1", want: "w1" }), true, held);
-    expect(nameToSend(" Spares ", shown, false)).toBe("Spares");
-    expect(nameToSend("  ", shown, true)).toBeNull();
-  });
-
-  test("Edit post sends no untyped name", () => {
-    expect(nameToSend(null, { row: held, send: true }, true)).toBeUndefined();
+  test("a deleted post is none", () => {
+    expect(rowNumbered(7, [], [])).toBeNull();
   });
 });
