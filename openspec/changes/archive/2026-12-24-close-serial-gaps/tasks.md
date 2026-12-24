@@ -33,7 +33,9 @@
 
   Final run 2026-12-24, after the archive, on the code merged with `main` and freshly read rows: 1,573 collections, the same two change, with the same ranges and the same 8 serials.
 
-- [ ] 3.2 After the owner deploys the worker, read its log once both collections have had a mint or a read. Verify: one "gap closed" line for each, only the serials of 3.1 moved, and no gap is closed twice.
+- [x] 3.2 After the owner deploys the worker, read its log once both collections have had a mint or a read. Verify: one "gap closed" line for each, only the serials of 3.1 moved, and no gap is closed twice.
+
+  Done 2026-12-24 with the owner's approval by `renumber-serials.ts --apply`, not by waiting for the worker, so no worker log line was seen. The script runs the same step: one "anchor gap closed" line for each collection; `cream02-s3-x-s23-601a` moved the 8 serials of 3.1 by -100, and `atom02-lynn-301a` gained its two empty blocks (its one other moved serial, 8858275 #499 to #498, comes from `cosmo-reads-fit-any-batch`). A second dry run of `cream02-s3-x-s23-601a` plans no change.
 
 ## 4. Documentation
 
