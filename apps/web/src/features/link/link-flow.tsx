@@ -1,7 +1,7 @@
 import { CheckCircleIcon, CheckIcon, DeviceMobileIcon } from "@phosphor-icons/react";
 import type { ValidArtist } from "@repo/cosmo/types/common";
 import type { CosmoPublicUser } from "@repo/cosmo/types/user";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -21,7 +21,8 @@ const STEPS = ["nickname", "artist", "verify"] as const;
 type StepId = (typeof STEPS)[number];
 type Step = StepId | "success";
 
-export function LinkFlow() {
+export function LinkFlow({ from }: { from?: string }) {
+  const router = useRouter();
   const [step, setStep] = useState<Step>("nickname");
   const [found, setFound] = useState<CosmoPublicUser | null>(null);
   const [artistId, setArtistId] = useState<ValidArtist | null>(null);
@@ -34,6 +35,9 @@ export function LinkFlow() {
         <CheckCircleIcon className="text-success-foreground size-10" weight="fill" />
         <p className="text-sm text-pretty">{m.link_success({ nickname: found.nickname })}</p>
         <div className="flex flex-wrap gap-2">
+          {from ? (
+            <Button onClick={() => router.history.push(from)}>{m.chat_back_previous()}</Button>
+          ) : null}
           <Button
             variant="outline"
             render={<Link to="/@{$nickname}" params={{ nickname: found.nickname }} />}

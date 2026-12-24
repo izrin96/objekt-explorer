@@ -57,7 +57,8 @@ export async function acceptOffer(me: string, offerId: number) {
   refuseUnsafe("accept", safety);
   const fromAddresses = addresses.get(row.fromUserId)!;
   const toAddresses = addresses.get(row.toUserId)!;
-  if (toAddresses.size === 0 || fromAddresses.size === 0) refuseOffer("no_address");
+  if (addresses.get(me)!.size === 0) refuseOffer("no_address");
+  if (addresses.get(partnerId)!.size === 0) refuseOffer("partner_no_address");
   const holdersOf = (side: Side) => (side === "give" ? fromAddresses : toAddresses);
   const [copyNeeds, name] = await Promise.all([
     checkItems(items, {

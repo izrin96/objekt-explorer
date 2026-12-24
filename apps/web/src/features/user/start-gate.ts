@@ -4,15 +4,21 @@ import { useCurrentUser } from "@/features/user/hooks";
 import { addActionToast } from "@/lib/action-toast";
 import { m } from "@/paraglide/messages";
 
-export function useStartGate() {
+/** Sends a signed-out person to sign in, and one with no linked profile to the link steps. */
+export function useStartGate(action: "message" | "offer" = "message") {
   const { data: current } = useCurrentUser();
   const navigate = useNavigate();
   const href = useLocation({ select: (location) => location.href });
 
-  const offerLink = () => {
+  const offerLink = (
+    title = action === "offer" ? m.offer_no_profile() : m.chat_refused_no_address(),
+  ) => {
     addActionToast(
-      { type: "info", title: m.chat_refused_no_address(), timeout: 0 },
-      { label: m.link_link_cosmo(), onClick: () => void navigate({ to: "/account/profiles" }) },
+      { type: "info", title, timeout: 0 },
+      {
+        label: m.link_link_cosmo(),
+        onClick: () => void navigate({ to: "/link/connect", search: { from: href } }),
+      },
     );
   };
 
