@@ -6,11 +6,14 @@ import {
   type AnchorShift,
   type ConfirmedSerial,
   mergeAnchors,
+  splitStored,
+  type StoredSerial,
 } from "./cosmo-anchors";
 import { foreignSpans } from "./serial-math";
 
 type Merge = {
   anchors: Anchor[];
+  own: StoredSerial[];
   conflicts: AnchorConflict[];
   shifts: AnchorShift[];
   setAside: AnchorSetAside[];
@@ -19,26 +22,41 @@ type Merge = {
 type Reported = Pick<Merge, "conflicts" | "refused"> & Partial<Pick<Merge, "shifts" | "setAside">>;
 
 export function withConfirmed(
-  manual: Anchor[],
+  stored: StoredSerial[],
   confirmed: ConfirmedSerial[] | undefined,
   rows: { id: string; serial: number; mintedAt: string }[],
   batches: { start: number; end: number }[],
   foreign?: ReadonlySet<number>,
 ): Merge {
+  const { anchors: manual, own } = splitStored(stored);
   if (!confirmed || confirmed.length === 0) {
-    return { anchors: manual, conflicts: [], shifts: [], setAside: [], refused: [] };
+    return { anchors: manual, own, conflicts: [], shifts: [], setAside: [], refused: [] };
   }
-  return mergeAnchors({ manual, confirmed, rows, batches, foreign });
+  const ownSerial = new Map(own.map((entry) => [entry.tokenId, entry.serial] as const));
+  const merge = mergeAnchors({
+    manual,
+    confirmed: confirmed.filter((read) => !ownSerial.has(Number(read.tokenId))),
+    rows,
+    batches,
+    foreign,
+  });
+  const differing = confirmed.flatMap(({ tokenId, objektNo }) => {
+    const pinnedSerial = ownSerial.get(Number(tokenId));
+    return pinnedSerial === undefined || pinnedSerial === objektNo
+      ? []
+      : [{ tokenId: Number(tokenId), objektNo, pinnedSerial }];
+  });
+  return { ...merge, own, conflicts: [...merge.conflicts, ...differing] };
 }
 
 // From the merged anchors: a manual anchor the reads outvote would hide the drop they show.
 export function foreignSpansToRead(
-  manual: Anchor[],
+  stored: StoredSerial[],
   confirmed: ConfirmedSerial[] | undefined,
   rows: { id: string; serial: number; mintedAt: string }[],
   batches: { start: number; end: number }[],
 ) {
-  return foreignSpans(rows, batches, withConfirmed(manual, confirmed, rows, batches).anchors);
+  return foreignSpans(rows, batches, withConfirmed(stored, confirmed, rows, batches).anchors);
 }
 
 const byToken = (a: { tokenId: number }, b: { tokenId: number }) => a.tokenId - b.tokenId;

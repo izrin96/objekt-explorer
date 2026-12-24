@@ -15,9 +15,10 @@ const ANCHORED_BATCH = 500;
 /**
  * The post-cutoff objekts whose reserved range also holds a serial Cosmo
  * supplied, a manual anchor or, with `COSMO_OBJEKT_WRITES` holding `anchors`,
- * a serial a connected account's Cosmo read confirmed; the online objekts whose own
- * serial a manual anchor holds; and, with `online-anchors`, the online objekts whose
- * own serial a read confirmed.
+ * a serial a connected account's Cosmo read confirmed; those showing the serial an
+ * `own` entry stores for them alone; the online objekts whose own serial a manual
+ * anchor holds; and, with `online-anchors`, the online objekts whose own serial a
+ * read confirmed.
  */
 export async function anchoredSerialIds(ids: string[]): Promise<Set<string>> {
   const modes = objektWriteModes(process.env.COSMO_OBJEKT_WRITES);
@@ -105,7 +106,7 @@ async function rangeAnchoredIds(ids: string[], withConfirmed: boolean): Promise<
       where ${objekts.id}::bigint between (b->>'start')::bigint and (b->>'end')::bigint
       limit 1)`;
 
-  const anchored = sql<boolean>`exists (
+  const anchored = sql<boolean>`(exists (
     select 1 from jsonb_array_elements(${collections.serialBatches}) b
     where ${objekts.id}::bigint between (b->>'start')::bigint and (b->>'end')::bigint
       and (
@@ -116,8 +117,14 @@ async function rangeAnchoredIds(ids: string[], withConfirmed: boolean): Promise<
             and a.id::bigint between (b->>'start')::bigint and (b->>'end')::bigint)
         or exists (
           select 1 from jsonb_array_elements(coalesce(${collections.serialAnchors}, '[]'::jsonb)) m
-          where (m->>'tokenId')::bigint
-            between (b->>'start')::bigint and (b->>'end')::bigint)))`;
+          where (m->>'own') is null
+            and (m->>'tokenId')::bigint
+              between (b->>'start')::bigint and (b->>'end')::bigint)))
+    or exists (
+      select 1 from jsonb_array_elements(coalesce(${collections.serialAnchors}, '[]'::jsonb)) m
+      where (m->>'own')::boolean
+        and (m->>'tokenId')::bigint = ${objekts.id}::bigint
+        and (m->>'serial')::int = ${objekts.serial}))`;
 
   if (!withConfirmed) {
     const rows = await chunkMap(ids, ANCHORED_BATCH, (batch) =>
@@ -145,6 +152,7 @@ async function rangeAnchoredIds(ids: string[], withConfirmed: boolean): Promise<
         start: holdingBatch("start"),
         end: holdingBatch("end"),
         anchored,
+        stored: collections.serialAnchors,
       })
       .from(objekts)
       .innerJoin(collections, eq(collections.id, objekts.collectionId))
@@ -165,6 +173,9 @@ async function rangeAnchoredIds(ids: string[], withConfirmed: boolean): Promise<
       : [],
   );
   if (candidates.length === 0) return result;
+  const ownTokens = new Set(
+    rows.flatMap((row) => (row.stored ?? []).filter((e) => e.own).map((e) => e.tokenId)),
+  );
 
   try {
     const rows = await db
@@ -183,7 +194,7 @@ async function rangeAnchoredIds(ids: string[], withConfirmed: boolean): Promise<
       );
     // oxlint-disable-next-line oxc/no-map-spread -- rest drops serialDue; the rows are fresh and never mutated here
     const confirmed = rows.map(({ serialDue, ...r }) => ({ ...r, settled: !serialDue }));
-    for (const id of pinnedByConfirmed(candidates, confirmed)) result.add(id);
+    for (const id of pinnedByConfirmed(candidates, confirmed, ownTokens)) result.add(id);
   } catch (error) {
     const code = (error as { code?: string }).code ?? "unknown";
     console.warn(`[serial-anchored] confirmed serials not read (${code})`);

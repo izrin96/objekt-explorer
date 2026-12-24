@@ -6,10 +6,15 @@ export type ConfirmedToken = {
   settled?: boolean;
 };
 
-export function pinnedByConfirmed(candidates: PinCandidate[], confirmed: ConfirmedToken[]) {
+export function pinnedByConfirmed(
+  candidates: PinCandidate[],
+  confirmed: ConfirmedToken[],
+  ownTokens: ReadonlySet<number> = new Set(),
+) {
   const bySlug = new Map<string, { tokenId: number; objektNo: number; settled: boolean }[]>();
   for (const c of confirmed) {
     const token = { tokenId: Number(c.tokenId), objektNo: c.objektNo, settled: c.settled ?? true };
+    if (ownTokens.has(token.tokenId)) continue;
     const list = bySlug.get(c.slug);
     if (list) list.push(token);
     else bySlug.set(c.slug, [token]);

@@ -31,23 +31,31 @@ export function computeOnlineSerials(
   return { updates };
 }
 
-export type ManualAnchor = { tokenId: number; serial: number };
+export type ManualAnchor = { tokenId: number; serial: number; own?: never };
+export type OwnSerial = { tokenId: number; serial: number; own?: true };
 
 export type Numbering = {
   anchors: ManualAnchor[];
+  own: OwnSerial[];
   foreign: ReadonlySet<number>;
 };
 
 export function computeOfflineSerialUpdates(
   rows: { id: string; serial: number; mintedAt: string }[],
   batches: { start: number; end: number }[],
-  { anchors, foreign }: Numbering,
+  { anchors, own, foreign }: Numbering,
 ): { id: string; newSerial: number }[] {
-  const computed = computeOfflineSerials(rows, batches, V1_CUTOFF_MS, anchors, foreign);
+  const serialOf = new Map(
+    computeOfflineSerials(rows, batches, V1_CUTOFF_MS, anchors, foreign).map(
+      (c) => [c.id, c.serial] as const,
+    ),
+  );
+  for (const o of own) serialOf.set(String(o.tokenId), o.serial);
   const byId = new Map(rows.map((o) => [o.id, o] as const));
   const updates: { id: string; newSerial: number }[] = [];
-  for (const { id, serial } of computed) {
-    const obj = byId.get(id)!;
+  for (const [id, serial] of serialOf) {
+    const obj = byId.get(id);
+    if (!obj) continue;
     if (obj.serial > 0 && Date.parse(obj.mintedAt) < V1_CUTOFF_MS) {
       continue;
     }
@@ -279,7 +287,7 @@ export function holdoutExact(
 
 export function anchorProblem(
   row: { mintedAt: string } | undefined,
-  { tokenId, serial }: ManualAnchor,
+  { tokenId, serial }: OwnSerial,
 ): string | null {
   if (!Number.isInteger(serial) || serial < 1) return `serial ${serial} is below 1`;
   if (!row) return `token ${tokenId} not found in the collection`;
@@ -289,18 +297,29 @@ export function anchorProblem(
   return null;
 }
 
+export function checkStoredSerial(
+  rows: { id: string; mintedAt: string }[],
+  batches: { start: number; end: number }[],
+  entry: OwnSerial,
+): string | null {
+  const row = rows.find((o) => parseInt(o.id) === entry.tokenId);
+  const problem = anchorProblem(row, entry);
+  if (problem) return problem;
+  if (batches.length === 0) return "the collection has no stored batches yet";
+  return batches.some((b) => entry.tokenId >= b.start && entry.tokenId <= b.end)
+    ? null
+    : `token ${entry.tokenId} is outside every stored batch`;
+}
+
 export function checkManualAnchor(
   rows: { id: string; serial: number; mintedAt: string }[],
   batches: { start: number; end: number }[],
   anchor: ManualAnchor,
   stored: ManualAnchor[],
 ): string | null {
-  const row = rows.find((o) => parseInt(o.id) === anchor.tokenId);
-  const problem = anchorProblem(row, anchor);
+  const problem = checkStoredSerial(rows, batches, anchor);
   if (problem) return problem;
-  if (batches.length === 0) return "the collection has no stored batches yet";
-  const batch = batches.find((b) => anchor.tokenId >= b.start && anchor.tokenId <= b.end);
-  if (!batch) return `token ${anchor.tokenId} is outside every stored batch`;
+  const batch = batches.find((b) => anchor.tokenId >= b.start && anchor.tokenId <= b.end)!;
 
   const inBatch = rows.filter((o) => {
     const tid = parseInt(o.id);

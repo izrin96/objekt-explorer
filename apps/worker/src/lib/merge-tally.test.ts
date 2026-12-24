@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { type Anchor, COSMO_ANCHOR_NOTE } from "./cosmo-anchors";
+import { type Anchor, COSMO_ANCHOR_NOTE, type StoredSerial } from "./cosmo-anchors";
 import {
   foreignSpansToRead,
   mergeTally,
@@ -66,8 +66,8 @@ describe("withConfirmed", () => {
 
   test("with the switch off every serial computation matches the manual anchors alone", () => {
     const { anchors } = withConfirmed(manual, undefined, rows, batches);
-    expect(computeOfflineSerialUpdates(rows, batches, { anchors, foreign })).toEqual(
-      computeOfflineSerialUpdates(rows, batches, { anchors: manual, foreign }),
+    expect(computeOfflineSerialUpdates(rows, batches, { anchors, own: [], foreign })).toEqual(
+      computeOfflineSerialUpdates(rows, batches, { anchors: manual, own: [], foreign }),
     );
     expect(computeOfflineSerials(rows, batches, Date.parse(POST), anchors)).toEqual(
       computeOfflineSerials(rows, batches, Date.parse(POST), manual),
@@ -82,11 +82,11 @@ describe("withConfirmed", () => {
       { tokenId: 2010, serial: 112, note: COSMO_ANCHOR_NOTE, addedAt: OBSERVED },
     ]);
     const asManual = [...manual, manualAt(2010, 112)];
-    expect(computeOfflineSerialUpdates(rows, batches, { anchors: merge.anchors, foreign })).toEqual(
-      computeOfflineSerialUpdates(rows, batches, { anchors: asManual, foreign }),
-    );
     expect(
-      computeOfflineSerialUpdates(rows, batches, { anchors: merge.anchors, foreign }),
+      computeOfflineSerialUpdates(rows, batches, { anchors: merge.anchors, own: [], foreign }),
+    ).toEqual(computeOfflineSerialUpdates(rows, batches, { anchors: asManual, own: [], foreign }));
+    expect(
+      computeOfflineSerialUpdates(rows, batches, { anchors: merge.anchors, own: [], foreign }),
     ).toContainEqual({
       id: "2000",
       newSerial: 102,
@@ -97,6 +97,64 @@ describe("withConfirmed", () => {
     const merge = withConfirmed(manual, [confirmed(3020, 300), confirmed(1050, 60)], rows, batches);
     expect(merge.anchors).toBe(manual);
     expect(merge.conflicts.map((c) => c.tokenId)).toEqual([1050, 3020]);
+  });
+});
+
+describe("withConfirmed beside a serial stored for one objekt (Cream02 HaYeon 348A)", () => {
+  const range = [{ start: 29519320, end: 29522719 }];
+  const own: StoredSerial[] = [{ ...manualAt(29519351, 38), own: true }];
+  const minted = [29519320, 29519351, 29519352, 29520541, 29520543, 29521735, 29522536].map((id) =>
+    row(id),
+  );
+  const reads = [confirmed(29521735, 2416), confirmed(29522536, 3217)];
+  const run = (read: typeof reads | undefined, stored = own, objekts = minted) => {
+    const merge = withConfirmed(stored, read, objekts, range);
+    const updates = computeOfflineSerialUpdates(objekts, range, { ...merge, foreign });
+    return { ...merge, serials: Object.fromEntries(updates.map((u) => [u.id, u.newSerial])) };
+  };
+  const plain = {
+    29519320: 1,
+    29519351: 38,
+    29519352: 33,
+    29520541: 1222,
+    29520543: 1224,
+    29521735: 2416,
+    29522536: 3217,
+  };
+
+  test("only that objekt takes the stored serial, with reads and without", () => {
+    for (const read of [reads, [], undefined]) {
+      const { serials, conflicts, shifts } = run(read);
+      expect(serials).toEqual(plain);
+      expect(conflicts).toEqual([]);
+      expect(shifts).toEqual([]);
+    }
+  });
+
+  test("the same serial as a manual anchor numbers its neighbours", () => {
+    expect(run(reads, manual.slice(1).concat(manualAt(29519351, 38))).serials[29519352]).toBe(39);
+  });
+
+  test("its holder's read moves nothing, and one that differs is a conflict", () => {
+    const same = run([confirmed(29519351, 38), ...reads]);
+    expect(same.serials).toEqual(plain);
+    expect(same.conflicts).toEqual([]);
+
+    const other = run([confirmed(29519351, 32), ...reads]);
+    expect(other.serials).toEqual(plain);
+    expect(other.conflicts).toEqual([{ tokenId: 29519351, objektNo: 32, pinnedSerial: 38 }]);
+  });
+
+  test("it neither anchors the range nor hides a drop between real anchors", () => {
+    expect(withConfirmed(own, reads, minted, range).anchors.map((a) => a.tokenId)).toEqual([
+      29521735, 29522536,
+    ]);
+    expect(foreignSpansToRead(own, reads, minted, range)).toEqual([]);
+  });
+
+  test("a later mint may repeat the serial", () => {
+    const { serials } = run(reads, own, [...minted, row(29519357)]);
+    expect([serials[29519351], serials[29519357]]).toEqual([38, 38]);
   });
 });
 

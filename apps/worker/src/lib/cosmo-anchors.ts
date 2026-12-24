@@ -10,12 +10,20 @@ import {
 
 export const COSMO_ANCHOR_NOTE = "Cosmo objektNo from a connected account";
 
-export type Anchor = { tokenId: number; serial: number; note: string; addedAt: string };
+export type Anchor = ManualAnchor & { note: string; addedAt: string };
+export type StoredSerial = Omit<Anchor, "own"> & { own?: true };
 export type ConfirmedSerial = { tokenId: string | number; objektNo: number; observedAt: string };
 export type AnchorConflict = { tokenId: number; objektNo: number; pinnedSerial: number | null };
 export type AnchorShift = AnchorConflict;
 export type AnchorSetAside = { tokenId: number; serial: number; instead: number | null };
 export type AnchorRefusal = { tokenId: number; objektNo: number; reason: string };
+
+const isAnchor = (entry: StoredSerial): entry is Anchor => entry.own !== true;
+
+export function splitStored(stored: StoredSerial[]) {
+  if (stored.every(isAnchor)) return { anchors: stored, own: [] };
+  return { anchors: stored.filter(isAnchor), own: stored.filter((entry) => !isAnchor(entry)) };
+}
 
 type Row = { id: string; serial: number; mintedAt: string };
 type Batch = { start: number; end: number };

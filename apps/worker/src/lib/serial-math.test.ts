@@ -4,6 +4,7 @@ import {
   anchorGapHoles,
   anchorGaps,
   checkManualAnchor,
+  checkStoredSerial,
   claimGapBlocks,
   closeAnchorGaps,
   computeOfflineSerials,
@@ -31,7 +32,7 @@ const objekt = (id: number | string, serial: number, mintedAt = POST) => ({
   mintedAt,
 });
 
-const unanchored = { anchors: [], foreign: new Set<number>() };
+const unanchored = { anchors: [], own: [], foreign: new Set<number>() };
 
 describe("computeOnlineSerials", () => {
   test("numbers post-cutoff objekts by tokenId order", () => {
@@ -263,6 +264,7 @@ describe("computeOfflineSerials with manual anchors", () => {
     expect(
       computeOfflineSerialUpdates(rows, [{ start: 100, end: 120 }], {
         anchors: [{ tokenId: 100, serial: 50 }],
+        own: [],
         foreign: new Set(),
       }),
     ).toEqual([{ id: "101", newSerial: 6 }]);
@@ -332,7 +334,7 @@ describe("computeOfflineSerials where the count drops between two anchors", () =
 
   test("the updates every write uses skip another collection's token", () => {
     const rows = [at(8858273, 497), at(8858275), at(8858276), at(8858278, 501)];
-    const numbering = { anchors: [], foreign: new Set([8858277]) };
+    const numbering = { anchors: [], own: [], foreign: new Set([8858277]) };
     expect(
       computeOfflineSerialUpdates(rows, [{ start: 8857777, end: 8859000 }], numbering),
     ).toEqual([
@@ -556,6 +558,43 @@ describe("computeOfflineSerialUpdates", () => {
   test("never rewrites a pre-cutoff serial", () => {
     const rows = [objekt(100, 1, PRE), objekt(101, 7, PRE)];
     expect(computeOfflineSerialUpdates(rows, [{ start: 100, end: 110 }], unanchored)).toEqual([]);
+  });
+});
+
+describe("computeOfflineSerialUpdates with a serial stored for one objekt", () => {
+  const range = [{ start: 100, end: 110 }];
+  const own = [{ tokenId: 105, serial: 9 }];
+
+  test("a pre-cutoff objekt keeps its v1 serial", () => {
+    const rows = [objekt(105, 6, PRE), objekt(106, 0)];
+    expect(computeOfflineSerialUpdates(rows, range, { ...unanchored, own })).toEqual([
+      { id: "106", newSerial: 7 },
+    ]);
+  });
+
+  test("it holds when no stored range covers the token any more", () => {
+    expect(
+      computeOfflineSerialUpdates([objekt(105, 0)], [{ start: 200, end: 210 }], {
+        ...unanchored,
+        own,
+      }),
+    ).toEqual([{ id: "105", newSerial: 9 }]);
+  });
+});
+
+describe("checkStoredSerial", () => {
+  const range = [{ start: 100, end: 110 }];
+  const rows = [objekt(101, 0), objekt(102, 3, PRE), objekt(300, 0)];
+
+  test("refuses what can never be stored", () => {
+    const problem = (tokenId: number, serial = 5, batches = range) =>
+      checkStoredSerial(rows, batches, { tokenId, serial });
+    expect(problem(101)).toBeNull();
+    expect(problem(101, 0)).toContain("below 1");
+    expect(problem(102)).toContain("v1 cutoff");
+    expect(problem(103)).toContain("not found");
+    expect(problem(300)).toContain("outside every stored batch");
+    expect(problem(101, 5, [])).toContain("no stored batches");
   });
 });
 
@@ -1006,10 +1045,11 @@ describe("closeAnchorGaps on collections that had a wrong first range", () => {
     const tokens = rows.map((o) => parseInt(o.id));
     const closed = closeAnchorGaps(batches, tokens, anchorGaps(rows, batches, reads), []);
     const moved = new Map(
-      computeOfflineSerialUpdates(rows, closed, { anchors: reads, foreign: new Set() }).map((u) => [
-        u.id,
-        u.newSerial,
-      ]),
+      computeOfflineSerialUpdates(rows, closed, {
+        anchors: reads,
+        own: [],
+        foreign: new Set(),
+      }).map((u) => [u.id, u.newSerial]),
     );
     const after = new Map(rows.map((o) => [o.id, moved.get(o.id) ?? o.serial]));
     return { closed, after, serials: [...after.values()] };

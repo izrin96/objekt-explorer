@@ -49,7 +49,7 @@ export const collections = pgTable(
     serialBatches: jsonb("serial_batches").$type<{ start: number; end: number }[]>(),
     serialAnchors:
       jsonb("serial_anchors").$type<
-        { tokenId: number; serial: number; note: string; addedAt: string }[]
+        { tokenId: number; serial: number; note: string; addedAt: string; own?: true }[]
       >(),
     gridFittedAt: timestamp("grid_fitted_at", { withTimezone: true, mode: "string" }),
     sourceTextColor: text("source_text_color"),

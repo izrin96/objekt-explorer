@@ -19,6 +19,7 @@ import { and, asc, count, eq, gt, inArray, sql } from "drizzle-orm";
 
 import { mergeConfirmed } from "@/job/serial-batches";
 import { chunks } from "@/lib/array";
+import { splitStored } from "@/lib/cosmo-anchors";
 import { serialEligible } from "@/lib/cosmo-objekts";
 import {
   BREAKER_CAP,
@@ -164,14 +165,16 @@ async function serialPlan(app: Tx) {
       .from(cosmoObjekt)
       .where(and(sql`${cosmoObjekt.serialEligible}`, eq(cosmoObjekt.slug, slug)));
 
-    const manual = collection.anchors ?? [];
-    const merge = await mergeConfirmed(collection.id, manual, confirmed, rows, collection.batches);
+    const stored = collection.anchors ?? [];
+    const merge = await mergeConfirmed(collection.id, stored, confirmed, rows, collection.batches);
 
+    const { anchors: manual, own } = splitStored(stored);
     const without = new Map(
       computeOfflineSerials(rows, collection.batches, V1_CUTOFF_MS, manual, merge.foreign).map(
         (c) => [c.id, c.serial] as const,
       ),
     );
+    for (const entry of own) without.set(String(entry.tokenId), entry.serial);
     const updates = computeOfflineSerialUpdates(rows, collection.batches, merge).filter(
       (u) => without.get(u.id) !== u.newSerial,
     );
@@ -295,7 +298,7 @@ async function onlinePlan(app: Tx, slug: string, collectionId: string) {
     .from(collections)
     .where(eq(collections.id, collectionId))
     .limit(1);
-  const manual = collection?.manual ?? [];
+  const { anchors: manual } = splitStored(collection?.manual ?? []);
   const merge = onlineAnchors(confirmed, sorted, headSkip, manual);
 
   const without = new Map(sorted.map((o) => [o.id, o.serial] as const));

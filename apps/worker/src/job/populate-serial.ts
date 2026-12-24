@@ -4,7 +4,7 @@ import { chunk } from "@repo/lib";
 import { OPEN_DROP_DAYS, preBlockSeasons } from "@repo/lib/serial";
 import { and, eq, gte, notInArray, inArray, like, or, lte, sql } from "drizzle-orm";
 
-import type { ConfirmedSerial } from "@/lib/cosmo-anchors";
+import { type ConfirmedSerial, splitStored } from "@/lib/cosmo-anchors";
 import { openDropStep } from "@/lib/drop-grid";
 import { errorCode } from "@/lib/error-code";
 import { heartbeat, log, type Logger } from "@/lib/log";
@@ -206,7 +206,7 @@ export async function processCollection(
     await loadOnlineConfirmedSerials(slug),
     sorted,
     headSkip,
-    collection.serialAnchors ?? [],
+    splitStored(collection.serialAnchors ?? []).anchors,
   );
   tally.record(collectionId, merge);
   const anchored = new Set(merge.anchors.map((a) => a.tokenId));

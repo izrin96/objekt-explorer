@@ -26,6 +26,16 @@ describe("pinnedByConfirmed", () => {
     );
   });
 
+  test("a read of a token whose serial is stored for it alone neither pins nor unpins", () => {
+    const own = { slug: "a-1", tokenId: "1010", objektNo: 17 };
+    const reads = [
+      { slug: "a-1", tokenId: "1050", objektNo: 51 },
+      { slug: "a-1", tokenId: "1060", objektNo: 61 },
+    ];
+    expect(pinnedByConfirmed([candidate], [own], new Set([1010]))).toEqual([]);
+    expect(pinnedByConfirmed([candidate], [own, ...reads], new Set([1010]))).toEqual(["1000"]);
+  });
+
   test("both range edges count", () => {
     expect(pinnedByConfirmed([candidate], [{ slug: "a-1", tokenId: "1000", objektNo: 1 }])).toEqual(
       ["1000"],

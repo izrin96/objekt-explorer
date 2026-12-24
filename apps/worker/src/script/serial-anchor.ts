@@ -1,9 +1,11 @@
 /**
- *   add <tokenId> <serial> <note…>   add an anchor, or replace the one on that token
- *   remove <tokenId>                 remove the anchor on that token
- *   list [slug]                      print anchors as ready-to-run add commands
+ *   add <tokenId> <serial> <note…>   add an anchor, or replace the entry on that token
+ *   only <tokenId> <serial> <note…>  store a serial for that objekt alone (offline), or replace
+ *                                    the entry on that token: no other objekt counts from it
+ *   remove <tokenId>                 remove the entry on that token
+ *   list [slug]                      print the entries as ready-to-run commands
  *
- * add and remove are a dry run by default: they print the collection, the
+ * add, only and remove are a dry run by default: they print the collection, the
  * objekt's current serial, the serials that would change and, offline, the ranges
  * an anchor gap would correct. APPLY=1 stores the anchor, those ranges and the
  * collection's serials in one transaction.
@@ -34,12 +36,14 @@ import {
   storeRanges,
   writeSerialUpdates,
 } from "@/job/serial-batches";
+import { splitStored, type StoredSerial } from "@/lib/cosmo-anchors";
 import { tallyDetails, tallyWarning, mergeTally } from "@/lib/merge-tally";
 import { checkOnlineManualAnchor, onlineAnchors } from "@/lib/online-anchors";
 import { withRedisLock } from "@/lib/redis-lock";
 import { preAssignedCollections as excludeCollections } from "@/lib/serial-constants";
 import {
   checkManualAnchor,
+  checkStoredSerial,
   computeOfflineSerialUpdates,
   computeOnlineSerials,
   V1_CUTOFF_MS,
@@ -50,8 +54,6 @@ const LOCK = { ttlMs: 5 * 60 * 1000, refreshMs: 60 * 1000 };
 const LOCK_ATTEMPTS = 24;
 const LOCK_WAIT_MS = 5000;
 const SAMPLE = 10;
-
-type StoredAnchor = { tokenId: number; serial: number; note: string; addedAt: string };
 
 function fail(message: string): never {
   console.error(`[serial-anchor] refused: ${message}`);
@@ -132,9 +134,10 @@ async function numbering(
   },
   offline: boolean,
   rows: Row[],
-  anchors: StoredAnchor[],
+  entries: StoredSerial[],
 ) {
   const tally = mergeTally();
+  const { anchors } = splitStored(entries);
   if (offline) {
     const stored = collection.batches ?? [];
     const confirmed = (await loadConfirmedSerials([collection.slug])).get(collection.slug);
@@ -142,7 +145,7 @@ async function numbering(
       collection,
       stored,
       rows,
-      anchors,
+      entries,
       confirmed,
     );
     tally.record(collection.id, merge);
@@ -150,7 +153,10 @@ async function numbering(
       tally,
       gap: closed && { stored, next: closed },
       updates: (current: Row[]) => computeOfflineSerialUpdates(current, batches, merge),
-      check: (added: StoredAnchor) => checkManualAnchor(rows, batches, added, anchors),
+      check: ({ own, ...added }: StoredSerial) =>
+        own
+          ? checkStoredSerial(rows, batches, added)
+          : checkManualAnchor(rows, batches, added, anchors),
     };
   }
   const byToken = (list: Row[]) => list.toSorted((a, b) => Number(a.id) - Number(b.id));
@@ -169,16 +175,21 @@ async function numbering(
     gap: null,
     updates: (current: Row[]) =>
       computeOnlineSerials(byToken(current), V1_CUTOFF_MS, headSkip, merge.anchors).updates,
-    check: (added: StoredAnchor) => checkOnlineManualAnchor(sorted, headSkip, added, anchors),
+    check: ({ own, ...added }: StoredSerial) =>
+      own
+        ? `${collection.slug} is online; a serial for one objekt alone is offline only`
+        : checkOnlineManualAnchor(sorted, headSkip, added, anchors),
   };
 }
 
-async function change(tokenId: number, next: (existing: StoredAnchor[]) => StoredAnchor[]) {
+const kindOf = (entry: StoredSerial) => (entry.own ? "serial for this objekt alone" : "anchor");
+
+async function change(tokenId: number, next: (existing: StoredSerial[]) => StoredSerial[]) {
   const { collection, offline, rows } = await loadCollection(tokenId);
   const existing = collection.anchors ?? [];
-  const anchors = next(existing);
+  const entries = next(existing);
 
-  const plan = await numbering(collection, offline, rows, anchors);
+  const plan = await numbering(collection, offline, rows, entries);
   const warning = tallyWarning(plan.tally);
   if (warning) {
     console.log(`[serial-anchor] ${warning}`);
@@ -187,14 +198,16 @@ async function change(tokenId: number, next: (existing: StoredAnchor[]) => Store
   const updates = plan.updates(rows);
   const current = rows.find((o) => parseInt(o.id) === tokenId)!;
   const previous = existing.find((a) => a.tokenId === tokenId);
-  const added = anchors.find((a) => a.tokenId === tokenId);
+  const added = entries.find((a) => a.tokenId === tokenId);
 
   console.log(`[serial-anchor] ${collection.slug} is ${offline ? "offline" : "online"}`);
   if (previous) {
-    console.log(`[serial-anchor] existing anchor on ${tokenId}: serial ${previous.serial}`);
+    console.log(
+      `[serial-anchor] existing ${kindOf(previous)} on ${tokenId}: serial ${previous.serial}`,
+    );
   }
   if (added) {
-    console.log(`[serial-anchor] new anchor on ${tokenId}: serial ${added.serial}`);
+    console.log(`[serial-anchor] new ${kindOf(added)} on ${tokenId}: serial ${added.serial}`);
     const reason = plan.check(added);
     if (reason) fail(reason);
     if (plan.tally.setAside().some((a) => a.tokenId === tokenId)) {
@@ -228,7 +241,7 @@ async function change(tokenId: number, next: (existing: StoredAnchor[]) => Store
         if (stale) return;
         await tx
           .update(collections)
-          .set({ serialAnchors: anchors.length > 0 ? anchors : null })
+          .set({ serialAnchors: entries.length > 0 ? entries : null })
           .where(eq(collections.id, collection.id));
         if (plan.gap) await storeRanges(collection.id, plan.gap.stored, plan.gap.next, tx);
         await writeSerialUpdates(updates, tx);
@@ -266,21 +279,29 @@ async function list(slug: string | undefined) {
   for (const c of rows) {
     console.log(`# ${c.slug}`);
     for (const a of c.anchors ?? []) {
-      console.log(`add ${a.tokenId} ${a.serial} ${JSON.stringify(a.note)}  # ${a.addedAt}`);
+      console.log(
+        `${a.own ? "only" : "add"} ${a.tokenId} ${a.serial} ${JSON.stringify(a.note)}  # ${a.addedAt}`,
+      );
     }
   }
 }
 
 const [command, ...args] = process.argv.slice(2);
 
-if (command === "add") {
+if (command === "add" || command === "only") {
   const tokenId = parseInteger(args[0], "tokenId");
   const serial = parseInteger(args[1], "serial");
   const note = args.slice(2).join(" ").trim();
   if (!note) fail("a note saying where the report came from is required");
   await change(tokenId, (existing) => [
     ...existing.filter((a) => a.tokenId !== tokenId),
-    { tokenId, serial, note, addedAt: new Date().toISOString() },
+    {
+      tokenId,
+      serial,
+      note,
+      addedAt: new Date().toISOString(),
+      ...(command === "only" && { own: true as const }),
+    },
   ]);
 } else if (command === "remove") {
   const tokenId = parseInteger(args[0], "tokenId");
@@ -289,7 +310,7 @@ if (command === "add") {
   await list(args[0]);
 } else {
   console.error(
-    "usage: serial-anchor.ts add <tokenId> <serial> <note…> | remove <tokenId> | list [slug]",
+    "usage: serial-anchor.ts add|only <tokenId> <serial> <note…> | remove <tokenId> | list [slug]",
   );
   process.exit(1);
 }
