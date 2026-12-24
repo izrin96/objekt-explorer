@@ -33,9 +33,11 @@ export type TopupState = {
   on: boolean;
   amount: number | null;
   chosenCurrency: string | null;
-  payer: TopupPayer;
+  payer: TopupPayer | null;
   touched: boolean;
   near: NearTopup | null;
+  edited: boolean;
+  asked: boolean;
 };
 
 export function initialTopup(
@@ -47,9 +49,11 @@ export function initialTopup(
     on: prefill !== undefined || nearNow !== null,
     amount: prefill?.amount ?? null,
     chosenCurrency: prefill?.currency ?? null,
-    payer: prefill?.payer ?? (nearNow ? nearPayer(nearNow.verb) : null) ?? "from",
+    payer: prefill?.payer ?? (nearNow ? nearPayer(nearNow.verb) : null),
     touched: false,
     near: nearNow,
+    edited: prefill !== undefined,
+    asked: false,
   };
 }
 
@@ -58,13 +62,21 @@ export function topupValue(t: TopupState, preferred: string): TopupValue {
     on: t.on,
     amount: t.amount,
     currency: t.chosenCurrency ?? preferred,
-    payer: t.payer,
+    payer: t.payer ?? "from",
   };
 }
 
-export function topupForNear(t: TopupState, verb: NearVerb, fresh: OfferPick[]): TopupState {
+const keepsAsked = (t: TopupState, verb: NearVerb, buying: boolean) =>
+  t.asked && verb === "buy" && buying;
+
+export function topupForNear(
+  t: TopupState,
+  verb: NearVerb,
+  fresh: OfferPick[],
+  buying: boolean,
+): TopupState {
   const preset = nearPayer(verb);
-  if (!preset || t.on || fresh.length === 0) return t;
+  if (!preset || t.on || fresh.length === 0 || keepsAsked(t, verb, buying)) return t;
   return {
     ...t,
     on: true,
@@ -72,21 +84,40 @@ export function topupForNear(t: TopupState, verb: NearVerb, fresh: OfferPick[]):
     amount: null,
     touched: false,
     near: { verb, picks: fresh },
+    edited: false,
+    asked: false,
   };
 }
 
 export function topupWithoutNear(t: TopupState): { topup: TopupState; taken: NearTopup | null } {
   if (t.near === null || t.amount !== null) return { topup: t, taken: null };
-  return { topup: { ...t, on: false, near: null }, taken: t.near };
+  return {
+    topup: { ...t, on: false, near: null, payer: null, edited: t.edited && t.payer !== "to" },
+    taken: t.near,
+  };
 }
 
-export function topupRestored(t: TopupState, near: NearTopup | null): TopupState {
-  if (!near || t.on) return t;
-  return { ...t, on: true, payer: nearPayer(near.verb) ?? t.payer, near };
+export function topupRestored(t: TopupState, near: NearTopup | null, buying: boolean): TopupState {
+  if (!near || t.on || keepsAsked(t, near.verb, buying)) return t;
+  return {
+    ...t,
+    on: true,
+    payer: nearPayer(near.verb) ?? t.payer,
+    near,
+    edited: false,
+    asked: false,
+  };
 }
 
 export function toggleTopup(t: TopupState, on: boolean): TopupState {
-  return { ...t, on, touched: false, near: on ? t.near : null };
+  return {
+    ...t,
+    on,
+    touched: false,
+    near: on ? t.near : null,
+    edited: on && t.amount !== null,
+    asked: false,
+  };
 }
 
 export function touchTopup(t: TopupState): TopupState {
@@ -262,11 +293,14 @@ export function sendGate(d: {
   blocked: boolean;
   topup: { on: boolean; amount: number | null; currency: string };
   note: string;
+  buying?: boolean;
+  loading?: boolean;
 }) {
   const noteLength = Array.from(d.note.trim()).length;
   const noteTooLong = noteLength > OFFER_NOTE_MAX_LENGTH;
   const empty = d.give.length + d.get.length === 0;
   const overLimit = totalOf(d.give) > OFFER_SIDE_LIMIT || totalOf(d.get) > OFFER_SIDE_LIMIT;
+  const loading = d.buying === true && d.loading === true;
   const { on, amount, currency } = d.topup;
   const topupError = !on
     ? null
@@ -278,23 +312,33 @@ export function sendGate(d: {
   const noCurrency = on && currency === "" && topupError === null;
   const hint = empty
     ? m.offer_builder_empty_hint()
-    : overLimit
-      ? m.offer_refused_too_many({ max: OFFER_SIDE_LIMIT })
-      : d.blocked
-        ? m.offer_builder_blocked_hint()
-        : noteTooLong
-          ? m.offer_builder_note_hint()
-          : topupError
-            ? topupError
-            : m.offer_builder_expiry();
+    : loading
+      ? m.offer_pay_loading()
+      : overLimit
+        ? m.offer_refused_too_many({ max: OFFER_SIDE_LIMIT })
+        : d.blocked
+          ? m.offer_builder_blocked_hint()
+          : noteTooLong
+            ? m.offer_builder_note_hint()
+            : topupError
+              ? d.buying && amount === null
+                ? m.offer_pay_hint()
+                : topupError
+              : m.offer_builder_expiry();
   return {
     noteLength,
     noteTooLong,
     topupError,
     hint,
     canSend:
-      !empty && !d.blocked && !overLimit && topupError === null && !noCurrency && !noteTooLong,
-    disabled: empty || d.blocked || overLimit || noCurrency || noteTooLong,
+      !empty &&
+      !loading &&
+      !d.blocked &&
+      !overLimit &&
+      topupError === null &&
+      !noCurrency &&
+      !noteTooLong,
+    disabled: empty || loading || d.blocked || overLimit || noCurrency || noteTooLong,
     ariaDisabled: topupError !== null,
   };
 }

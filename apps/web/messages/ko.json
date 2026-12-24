@@ -1966,6 +1966,8 @@
   "offer_price_offer_total_label": "추가 금액을 {amount}(내가 지불)로 설정",
   "offer_topup_they_pay": "+ {amount} (상대방 지불) · 외부 결제, 확인 안 됨",
   "offer_topup_unverified": "Objekt Tracker 밖에서 결제되며 확인되지 않습니다. 오브젝트 전송만 확인할 수 있고 결제는 확인할 수 없습니다.",
+  "offer_pay_loading": "가격을 불러오는 중…",
+  "offer_pay_hint": "금액을 입력하거나 상대에게 가격을 물어봐 주세요.",
   "offer_trade_from_offer": "제안 {offer}에서",
   "offer_trade_proposed": "제안",
   "offer_trade_accepted": "수락",

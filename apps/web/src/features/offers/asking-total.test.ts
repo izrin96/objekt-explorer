@@ -126,6 +126,8 @@ describe("a currency with no decimals", () => {
         payer: "from",
         touched: false,
         near: null,
+        edited: false,
+        asked: false,
       },
       total,
       "KRW",
@@ -242,6 +244,8 @@ describe("topupFromTotal", () => {
       payer: "to",
       touched: false,
       near: { verb: "sell", picks: [] },
+      edited: false,
+      asked: false,
     };
     expect(topupFromTotal(closed, total, "KRW")).toEqual({
       on: true,
@@ -250,6 +254,8 @@ describe("topupFromTotal", () => {
       payer: "from",
       touched: true,
       near: null,
+      edited: false,
+      asked: false,
     });
   });
 });

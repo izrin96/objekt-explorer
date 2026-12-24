@@ -306,7 +306,7 @@ export function BuilderForm({
         [group.side]: [...keys[group.side], ...fresh.map((pick) => pick.key)],
       }));
       setNearLeft((groups) => groups.filter((g) => g !== group));
-      setTopup(topupForNear(topup, group.verb, fresh));
+      setTopup(topupForNear(topup, group.verb, fresh, false));
     });
     (removeRef.current ?? undoRef.current)?.focus();
   };
@@ -334,7 +334,7 @@ export function BuilderForm({
     flushSync(() => {
       setGive((current) => putBack(current, removed.give));
       setGet((current) => putBack(current, removed.get));
-      setTopup(topupRestored(topup, removed.topupNear));
+      setTopup(topupRestored(topup, removed.topupNear, false));
       setRemoved(null);
     });
     removeRef.current?.focus();
@@ -534,7 +534,7 @@ export function BuilderForm({
               onAmountBlur={() => setTopup(touchTopup)}
               currency={topupNow.currency}
               onCurrency={(c) => setTopup((t) => ({ ...t, chosenCurrency: c }))}
-              payer={topup.payer}
+              payer={topupNow.payer}
               onPayer={(p) => setTopup((t) => ({ ...t, payer: p }))}
               error={topup.touched ? topupError : null}
               reason={topupReason}

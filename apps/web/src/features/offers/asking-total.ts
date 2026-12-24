@@ -1,21 +1,15 @@
+import { type AskingTotal, type AskPart, askPart, sumAsks } from "@repo/api/schemas/asking-total";
 import { type CollectionAsk, type SalePrices, TOPUP_MAX } from "@repo/api/schemas/offer";
 import { normalizeCurrency } from "@repo/lib/currency";
 
 import { stackPriceText } from "@/features/list/list-price";
-import { currencyDigits, formatCurrency } from "@/features/settings/currency-format";
+import { formatCurrency } from "@/features/settings/currency-format";
 
 import type { TopupState, TopupValue } from "./builder/draft";
 import type { OfferPick } from "./pick";
 import { countOf } from "./quantity";
 
 export type ListPrices = SalePrices[string];
-
-export type AskingTotal = {
-  amount: number;
-  counted: number;
-  count: number;
-  currency: string;
-};
 
 export function askOf(
   prices: ListPrices | undefined,
@@ -41,11 +35,6 @@ export function shownAsk(
   return sendable(pick) ? askOf(prices, pick) : null;
 }
 
-function centsShown(amount: number, digits: number) {
-  if (digits >= 2) return Math.round(amount * 100);
-  return Math.round(amount * 10 ** digits) * 10 ** (2 - digits);
-}
-
 export function groupAsk(asks: readonly (CollectionAsk | null)[]): CollectionAsk | null {
   let folded: CollectionAsk | null = null;
   for (const ask of asks) {
@@ -65,9 +54,15 @@ export function groupAsk(asks: readonly (CollectionAsk | null)[]): CollectionAsk
   return folded;
 }
 
-function oneAmount(ask: CollectionAsk): number | null {
-  if (ask.qyop || ask.unpriced || !ask.price || ask.price.min !== ask.price.max) return null;
-  return ask.price.min;
+function askParts(
+  picks: readonly OfferPick[],
+  prices: ListPrices,
+  sendable: (pick: OfferPick) => boolean,
+): AskPart[] {
+  return picks.flatMap((pick) => {
+    const ask = shownAsk(prices, pick, sendable);
+    return ask ? [askPart(ask, countOf(pick), prices.currency)] : [];
+  });
 }
 
 export function askingTotal(
@@ -76,22 +71,8 @@ export function askingTotal(
   sendable: (pick: OfferPick) => boolean,
 ): AskingTotal | null {
   if (!prices) return null;
-  const digits = currencyDigits(prices.currency);
-  let cents = 0;
-  let counted = 0;
-  let count = 0;
-  for (const pick of picks) {
-    const ask = shownAsk(prices, pick, sendable);
-    if (!ask) continue;
-    const copies = countOf(pick);
-    count += copies;
-    const amount = oneAmount(ask);
-    if (amount === null) continue;
-    counted += copies;
-    cents += centsShown(amount, digits) * copies;
-  }
-  if (counted === 0) return null;
-  return { amount: cents / 100, counted, count, currency: prices.currency };
+  const total = sumAsks(askParts(picks, prices, sendable), prices.currency);
+  return total.counted === 0 ? null : total;
 }
 
 export function totalTopupCode(currency: string, codes: readonly string[]): string | null {

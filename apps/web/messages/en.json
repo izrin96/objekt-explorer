@@ -1966,6 +1966,8 @@
   "offer_price_offer_total_label": "Set the top-up to {amount}, paid by you",
   "offer_topup_they_pay": "+ {amount} paid by them · paid outside, not verified",
   "offer_topup_unverified": "Paid outside Objekt Tracker, not verified. We can check objekt transfers, never payments.",
+  "offer_pay_loading": "Loading prices…",
+  "offer_pay_hint": "Enter an amount, or ask for their price.",
   "offer_trade_from_offer": "from offer {offer}",
   "offer_trade_proposed": "Proposed",
   "offer_trade_accepted": "Accepted",

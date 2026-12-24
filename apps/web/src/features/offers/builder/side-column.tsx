@@ -1,4 +1,5 @@
 import { InfoIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
+import type { AskingTotal } from "@repo/api/schemas/asking-total";
 import { OFFER_SIDE_LIMIT } from "@repo/api/schemas/offer";
 import { type ReactNode, useId, useRef } from "react";
 import { flushSync } from "react-dom";
@@ -6,7 +7,6 @@ import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { RatioChip } from "@/features/list/ratio-chip";
 import { SerialNo } from "@/features/objekt/objekt-label";
-import type { AskingTotal } from "@/features/offers/asking-total";
 import { itemLabel, offerNo } from "@/features/offers/format";
 import { type GetSource, addLabel } from "@/features/offers/get-source";
 import { ObjektTile, type TileNote } from "@/features/offers/objekt-tile";
