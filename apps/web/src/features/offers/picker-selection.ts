@@ -1,4 +1,9 @@
-import type { CandidateItem, CollectionAsk, PartnerList } from "@repo/api/schemas/offer";
+import type {
+  CandidateItem,
+  CollectionAsk,
+  PartnerList,
+  PartnerSet,
+} from "@repo/api/schemas/offer";
 import { createContext } from "react";
 
 import type { CopyGroup } from "./copy-groups";
@@ -19,6 +24,7 @@ export type PickerSelection = {
     opener: HTMLElement,
     groupKey: string,
   ) => void;
+  onToggleSet: (set: PartnerSet, collections: Collections) => void;
 };
 
 export const PickerSelectionContext = createContext<PickerSelection | null>(null);
