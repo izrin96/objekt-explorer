@@ -103,6 +103,7 @@ import { BuilderRefused, SendError } from "./refused";
 import { SideColumn } from "./side-column";
 import { Topup } from "./topup";
 import type { AddedMatches, OfferRequest } from "./types";
+import { useHeldAsk } from "./use-held-ask";
 import { useSendOffer } from "./use-send-offer";
 
 export function BuilderForm({
@@ -342,10 +343,14 @@ export function BuilderForm({
     asks: chosen?.type === "have" && request.counter === undefined ? { kind: "have" } : null,
     wants: !wantsAsked ? null : wantedRead.data ? (wantedRead.data.wantRatios ?? null) : "unknown",
   });
-  const askText = builderAskText(ask, {
-    topup: topupNow,
-    picks: totalOf(sendable[ask?.kind === "wants" ? "give" : "get"]),
-  });
+  const askLine = useHeldAsk(
+    builderAskText(ask, {
+      topup: topupNow,
+      picks: totalOf(sendable[ask?.kind === "wants" ? "give" : "get"]),
+    }),
+    postSlug,
+    wantsAsked && wantedRead.isLoading && wantedRead.failureCount === 0,
+  );
 
   useEffect(() => {
     onBuying(buying);
@@ -594,7 +599,7 @@ export function BuilderForm({
                     onRemoveMany={(rows) => setPicks(takeOutAll(picks, rows))}
                     priceOf={side === "get" && salePrices ? priceOf : undefined}
                     total={side === "get" && !buying ? totalLine : null}
-                    askLine={askText?.side === side ? askText.text : null}
+                    askLine={askLine?.side === side ? askLine.text : null}
                   />
                 );
               })}

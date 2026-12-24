@@ -139,7 +139,7 @@ A give's want ratio SHALL be the one its collection has on the Want of the post 
 - **THEN** a give of that collection carries no want ratio
 
 ### Requirement: No line about ratios
-The builder SHALL show neither line about ratios when no objekt on either side carries one; when objekts on both sides do; when an any-serial pick covers copies with different ratios; while Offer on names a sale post or a Buy post; for an offer on no post; in a counter; and while the Want's ratios of the gives are still loading or could not be read.
+The builder SHALL show neither line about ratios when no objekt on either side carries one; when objekts on both sides do; when an any-serial pick covers copies with different ratios; while Offer on names a sale post or a Buy post; for an offer on no post; in a counter; and when the Want's ratios of the gives could not be read. While they load after a change under You give, the line SHALL stay as it was until they are read, and none SHALL appear where none showed.
 
 #### Scenario: No ratios
 - **WHEN** the sender swaps 1 objekt for 3 and none carries a ratio
@@ -152,6 +152,10 @@ The builder SHALL show neither line about ratios when no objekt on either side c
 #### Scenario: Any serial with different ratios
 - **WHEN** You get holds A at ratio 2 and one any-serial pick whose copies ask 2, 3 and none
 - **THEN** no line shows
+
+#### Scenario: A give is added
+- **WHEN** the line reads "They ask 5 for these. You give 1." and the sender adds an objekt with no ratio on their Want
+- **THEN** the line goes straight to "They ask 5 for these. You give 2.", without disappearing between the two
 
 #### Scenario: The Want can't be read
 - **WHEN** You get holds A at ratio 2, You give holds X, and reading the Want's ratios fails

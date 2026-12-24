@@ -28,7 +28,7 @@ The any control's top is `anyTop` (`quantity.ts`) in the picker and the builder 
 
 Every price reader goes through `askOf` (`asking-total.ts`). The form hands the post's prices to the picker through `PickerRules.post.prices`; a second observer of the whole-list query would refetch it once stale. The client sends no price; the server reads its own.
 
-What a post asks for the picks is `askOfPicks` (`packages/api/src/schemas/offer-ask.ts`), which the builder runs on the sendable picks and the server runs again at Send to keep on the offer. The form words its result through `ask-text.ts`: what they ask sits after the list under You get, what they'd give for yours after the list under You give. A pick's ratio comes from `pickOnPost`, which reads the post's live item, never from the pick in state.
+What a post asks for the picks is `askOfPicks` (`packages/api/src/schemas/offer-ask.ts`), which the builder runs on the sendable picks and the server runs again at Send to keep on the offer. The form words its result through `ask-text.ts`: what they ask sits after the list under You get, what they'd give for yours after the list under You give. While the Want's ratios load, `useHeldAsk` keeps the last line. A pick's ratio comes from `pickOnPost`, which reads the post's live item, never from the pick in state.
 
 On a sale post with nothing under You give, the amount follows the picks. `builder/money.ts` works it out on each render and never stores it, which is also why it goes when a give is added: never copy it into state. A set price, or any other new price, enters through `askParts` (`asking-total.ts`), and the sum lives in `packages/api/src/schemas/asking-total.ts`.
 
