@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import type { AskingTotal } from "@repo/api/schemas/asking-total";
+import type { AskingTotal, ListPrices } from "@repo/api/schemas/asking-total";
 import { TOPUP_MAX } from "@repo/api/schemas/offer";
 import { fromPartial } from "@total-typescript/shoehorn";
 
-import { askingTotal, type ListPrices } from "@/features/offers/asking-total";
+import { askingTotal } from "@/features/offers/asking-total";
 import type { OfferPick } from "@/features/offers/pick";
 import { totalOf } from "@/features/offers/quantity";
 

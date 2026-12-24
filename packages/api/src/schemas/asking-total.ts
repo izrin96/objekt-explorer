@@ -1,6 +1,8 @@
 import { currencyDigits } from "@repo/lib/currency";
 
-import type { CollectionAsk } from "./offer";
+import type { CollectionAsk, SalePrices } from "./offer";
+
+export type ListPrices = SalePrices[string];
 
 export type AskPart = { copies: number; totalCents: number | null };
 
@@ -10,6 +12,19 @@ export function centsShown(amount: number, currency: string): number {
   const digits = currencyDigits(currency);
   if (digits >= 2) return Math.round(amount * 100);
   return Math.round(amount * 10 ** digits) * 10 ** (2 - digits);
+}
+
+export function askOf(
+  prices: ListPrices | undefined,
+  pick: { collectionSlug: string; objektId: string | null },
+): CollectionAsk | null {
+  if (!prices) return null;
+  if (pick.objektId === null) return prices.any[pick.collectionSlug] ?? null;
+  const ask = prices.objekts[pick.objektId];
+  if (ask === undefined) return null;
+  if (ask === null) return { unpriced: true };
+  if (ask === "qyop") return { qyop: true };
+  return { price: { min: ask, max: ask } };
 }
 
 export function singlePrice({ price, qyop, unpriced }: CollectionAsk): number | null {

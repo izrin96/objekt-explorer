@@ -1,11 +1,10 @@
 import type { PerList, PerListCollection } from "../schemas/offer";
-import { anyCopyItem, anyEntryOf } from "./offer-any-item";
+import { anyCopyItem } from "./offer-any-item";
+import { anyRatioOf, entryCovering } from "./offer-entry-ratio";
 import { anyCopyScope, inAnyCopyScope, type ListEntryRef } from "./offer-rules";
 import type { HeldCopy } from "./offer-sale-asks";
 
 type RatioEntry = ListEntryRef & { ratio: number | null };
-
-const withRatio = (ratio: number | null) => (ratio === null ? {} : { ratio });
 
 export function perListOf(
   entries: readonly RatioEntry[],
@@ -31,21 +30,22 @@ function collectionOn(
   promised: number,
 ): PerListCollection {
   const scope = anyCopyScope(entries);
+  const { listSlug } = entries[0]!;
+  const covering = entryCovering(entries);
+  const spare = copies.filter((copy) => copy.spare && inAnyCopyScope(scope, copy));
   const byId = new Map(copies.map((copy) => [copy.id, copy]));
-  const shown = new Map<string, { copy: HeldCopy; ratio: number | null }>();
+  const shown = new Map<string, HeldCopy>();
   for (const entry of entries) {
     if (entry.hideSerial) continue;
     const named = entry.objektId === null ? copies : [byId.get(entry.objektId)];
     for (const copy of named) {
-      if (copy && !shown.has(copy.id)) shown.set(copy.id, { copy, ratio: entry.ratio });
+      if (copy) shown.set(copy.id, copy);
     }
   }
   const any = anyCopyItem({
     entries,
-    spareIds: copies.flatMap((copy) =>
-      copy.spare && inAnyCopyScope(scope, copy) ? [copy.id] : [],
-    ),
-    shown: [...shown.values()].map(({ copy }) => ({
+    spareIds: spare.map((copy) => copy.id),
+    shown: [...shown.values()].map((copy) => ({
       id: copy.id,
       transferable: copy.spare,
       reserved: false,
@@ -54,14 +54,15 @@ function collectionOn(
     promised,
   });
   return {
-    shown: [...shown].map(([objektId, { ratio }]) =>
-      ratio === null ? { objektId } : { objektId, ratio },
-    ),
+    shown: [...shown.values()].map((copy) => {
+      const ratio = covering(listSlug, copy)!.ratio;
+      return { objektId: copy.id, ...(ratio !== null && { ratio }) };
+    }),
     any: any && {
       copies: any.copies,
       hidden: any.hidden,
       bySerial: entries.some((entry) => !entry.hideSerial && entry.objektId === null),
-      ...withRatio(anyEntryOf(entries)!.ratio),
+      ...anyRatioOf((copy) => covering(listSlug, copy), spare),
     },
   };
 }

@@ -1,8 +1,34 @@
 import { describe, expect, test } from "bun:test";
 
-import { askPart, centsShown, singlePrice, sumAsks } from "./asking-total";
+import { askOf, askPart, centsShown, type ListPrices, singlePrice, sumAsks } from "./asking-total";
 
 const one = (amount: number) => ({ price: { min: amount, max: amount } });
+
+describe("askOf", () => {
+  const spares: ListPrices = {
+    currency: "KRW",
+    objekts: { "537": 6000, "1203": "qyop", "40": null },
+    any: { "chaeyeon-105z": { price: { min: 5000, max: 8000 } } },
+  };
+  const serial = (objektId: string) => ({ collectionSlug: "seoyeon-204z", objektId });
+  const anyOf = (collectionSlug: string) => ({ collectionSlug, objektId: null });
+
+  test("a copy by serial reads its own ask", () => {
+    expect(askOf(spares, serial("537"))).toEqual({ price: { min: 6000, max: 6000 } });
+    expect(askOf(spares, serial("1203"))).toEqual({ qyop: true });
+    expect(askOf(spares, serial("40"))).toEqual({ unpriced: true });
+  });
+
+  test("an any pick reads its collection's fold", () => {
+    expect(askOf(spares, anyOf("chaeyeon-105z"))).toEqual({ price: { min: 5000, max: 8000 } });
+  });
+
+  test("a pick the list does not list reads null", () => {
+    expect(askOf(spares, serial("999"))).toBeNull();
+    expect(askOf(spares, anyOf("kaede-105z"))).toBeNull();
+    expect(askOf(undefined, serial("537"))).toBeNull();
+  });
+});
 
 describe("askPart", () => {
   test("a price stored as real adds in whole cents, for every copy", () => {

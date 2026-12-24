@@ -214,6 +214,43 @@ describe("copies and counts of the chosen post", () => {
     });
   });
 
+  test("a link pick with no ratio, on a list that hides serials, gets the post's", () => {
+    const hidden = { items: [{ ...anyItem(1, 1), ratio: 2 }] };
+    expect(builderOn("doubles", [ask()], hidden).shown[0]).toMatchObject({ ratio: 2 });
+  });
+
+  test("an any pick whose copies differ has no ratio, until a post where they agree", () => {
+    const differ = {
+      items: [anyItem(4, 4)],
+      perList: {
+        doubles: {
+          [SLUG]: {
+            shown: [],
+            any: { copies: 2, hidden: 2, bySerial: false, ratioVaries: true as const },
+          },
+        },
+        spares: { [SLUG]: { shown: [], any: { copies: 2, hidden: 2, bySerial: false, ratio: 2 } } },
+      },
+    };
+    const [picked] = itemsOnList(differ.items, differ.perList, "spares").map(toPick);
+    const mixed = builderOn("doubles", [picked!], differ).shown[0]!;
+    expect(mixed.ratioVaries).toBe(true);
+    expect(mixed.ratio).toBeUndefined();
+    const agreed = builderOn("spares", [mixed], differ).shown[0]!;
+    expect(agreed.ratio).toBe(2);
+    expect(agreed.ratioVaries).toBeUndefined();
+  });
+
+  test("a kept pick has no ratio, also when it was picked back in the picker", () => {
+    const offered = new Set(["12"]);
+    for (const pick of [toPick(item("12", { ratio: 2 })), ask({ key: "12", ratioVaries: true })]) {
+      const [shown] = builderOn("doubles", [{ ...pick, objektId: "12" }], shared, offered).shown;
+      expect(shown).toMatchObject({ kept: true });
+      expect(shown).not.toHaveProperty("ratio");
+      expect(shown).not.toHaveProperty("ratioVaries");
+    }
+  });
+
   test("an objekt they offered keeps its flags on a post that does not show it", () => {
     const reserved = { ...without12, items: [item("12", { reserved: true }), item("40")] };
     const kept = ask({ key: "12", objektId: "12", listSlug: null, kept: true });

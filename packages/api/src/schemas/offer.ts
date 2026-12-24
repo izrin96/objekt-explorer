@@ -289,8 +289,9 @@ const candidateItemSchema = z.object({
   bySerial: z.boolean(),
   /** any copy only: of `copies`, those no serial in this read stands for, which only Any serial reaches */
   hidden: z.number().int().optional(),
-  /** theirs from a have list: the trade ratio its entry asks (the entry's, else the list's); shown, never checked */
+  /** theirs from a have list: the trade ratio its entry asks (the entry's, else the list's), for any copy only when all agree; shown, never checked */
   ratio: z.number().int().optional(),
+  ratioVaries: z.literal(true).optional(),
 });
 export type CandidateItem = z.infer<typeof candidateItemSchema>;
 
@@ -317,7 +318,12 @@ export type PerListCollection = {
   /** copies this list shows by serial, in its order; empty on a list that hides serials */
   shown: { objektId: string; ratio?: number }[];
   /** this list's any copy, over its own entries alone; null when no copy is left */
-  any: { copies: number; hidden: number; bySerial: boolean; ratio?: number } | null;
+  any:
+    | ({ copies: number; hidden: number; bySerial: boolean } & Pick<
+        CandidateItem,
+        "ratio" | "ratioVaries"
+      >)
+    | null;
 };
 
 /** By list slug, then collection slug: only collections on two or more of the partner's askable lists. */
@@ -375,6 +381,17 @@ const topupViewSchema = z.object({
 });
 export type TopupView = z.infer<typeof topupViewSchema>;
 
+const offerAskViewSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("count"), asked: z.number() }),
+  z.object({
+    kind: z.literal("money"),
+    amount: z.string().nullable(),
+    currency: z.string(),
+    noSinglePrice: z.number(),
+  }),
+]);
+export type OfferAskView = z.infer<typeof offerAskViewSchema>;
+
 /** Sides and the top-up's payer are relative to the viewer. */
 const offerViewSchema = z.object({
   id: z.number(),
@@ -411,6 +428,7 @@ const offerViewSchema = z.object({
     .default(null),
   /** recipient only: a decline may offer to remove "Open to other offers" from the offer's post */
   suggestWantedOnly: z.boolean().optional(),
+  ask: offerAskViewSchema.optional(),
   createdAt: z.string(),
   expiresAt: z.string(),
   respondedAt: z.string().nullable(),

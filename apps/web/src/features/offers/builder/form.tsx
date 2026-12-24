@@ -1,4 +1,5 @@
 import { OFFER_NOTE_MAX_LENGTH, OFFER_SIDE_LIMIT } from "@repo/api/schemas/offer";
+import { askOfPicks } from "@repo/api/schemas/offer-ask";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
@@ -9,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { SingleSelect } from "@/features/filters/single-select";
 import { SendingAs } from "@/features/link/shown-as";
 import { listOption } from "@/features/list/list-option";
+import { builderAskText } from "@/features/offers/ask-text";
 import { askCaption, askingTotal, shownAsk } from "@/features/offers/asking-total";
 import { EstimatedSerialNote } from "@/features/offers/estimated-serial-note";
 import { itemName } from "@/features/offers/format";
@@ -16,7 +18,14 @@ import { type GetSource, sourceOf } from "@/features/offers/get-source";
 import { markKept, offeredIds } from "@/features/offers/kept";
 import { OfferPicker } from "@/features/offers/offer-picker";
 import { type Collections, type OfferPick, type OfferSide, pickKey } from "@/features/offers/pick";
-import { putBack, takeOut, takeOutAdded, takeOutAll, totalOf } from "@/features/offers/quantity";
+import {
+  countOf,
+  putBack,
+  takeOut,
+  takeOutAdded,
+  takeOutAll,
+  totalOf,
+} from "@/features/offers/quantity";
 import {
   giveWantedOptions,
   myAskCopiesOptions,
@@ -94,6 +103,7 @@ import { BuilderRefused, SendError } from "./refused";
 import { SideColumn } from "./side-column";
 import { Topup } from "./topup";
 import type { AddedMatches, OfferRequest } from "./types";
+import { useHeldAsk } from "./use-held-ask";
 import { useSendOffer } from "./use-send-offer";
 
 export function BuilderForm({
@@ -319,6 +329,35 @@ export function BuilderForm({
         },
       }
     : null;
+
+  const sendable = {
+    give: giveShown.filter((pick) => reasonOf("give", pick) === null),
+    get: getShown.filter(sendableGet),
+  };
+  const askPicks = (side: OfferSide) =>
+    sendable[side].map((pick) => ({ ...pick, count: countOf(pick) }));
+  const wantsAsked = wantedOn !== null && wantedOn !== "closed" && markable.length > 0;
+  const ask =
+    chosen?.type === "have" && request.counter === undefined
+      ? askOfPicks({
+          get: askPicks("get"),
+          give: askPicks("give"),
+          asks: { kind: "have" },
+          wants: !wantsAsked
+            ? null
+            : wantedRead.data
+              ? (wantedRead.data.wantRatios ?? null)
+              : "unknown",
+        })
+      : null;
+  const askLine = useHeldAsk(
+    builderAskText(ask, {
+      topup: topupNow,
+      picks: totalOf(sendable[ask?.kind === "wants" ? "give" : "get"]),
+    }),
+    postKey,
+    wantsAsked && wantedRead.isLoading && wantedRead.failureCount === 0,
+  );
 
   useEffect(() => {
     onBuying(buying);
@@ -567,6 +606,7 @@ export function BuilderForm({
                     onRemoveMany={(rows) => setPicks(takeOutAll(picks, rows))}
                     priceOf={side === "get" && salePrices ? priceOf : undefined}
                     total={side === "get" && !buying ? totalLine : null}
+                    askLine={askLine?.side === side ? askLine.text : null}
                   />
                 );
               })}

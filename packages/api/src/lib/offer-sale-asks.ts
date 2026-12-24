@@ -1,4 +1,5 @@
 import type { CollectionAsk, EntryAsk, SalePrices } from "../schemas/offer";
+import { entryCovering } from "./offer-entry-ratio";
 import type { ListEntryRef } from "./offer-rules";
 
 export type SaleEntryAsk = { price: number | null; qyop: boolean; currency: string };
@@ -25,26 +26,19 @@ const entryAsk = (ask: SaleEntryAsk): EntryAsk => (ask.qyop ? "qyop" : ask.price
 
 export function saleAsksOf(entries: readonly PricedEntry[], held: readonly HeldCopy[]): SalePrices {
   const heldBySlug = Map.groupBy(held, (copy) => copy.slug);
-  const byList = Map.groupBy(
-    entries.filter((entry) => entry.ask !== null),
-    (entry) => entry.listSlug,
-  );
+  const priced = entries.filter((entry) => entry.ask !== null);
+  const byList = Map.groupBy(priced, (entry) => entry.listSlug);
+  const covering = entryCovering(priced);
   const prices: SalePrices = {};
   for (const [listSlug, listEntries] of byList) {
     const hideSerial = listEntries[0]!.hideSerial;
     const objekts: Record<string, EntryAsk> = {};
     const any: Record<string, CollectionAsk> = {};
-    for (const [slug, slugEntries] of Map.groupBy(listEntries, (entry) => entry.collectionSlug)) {
-      const named = new Map<string, SaleEntryAsk>();
-      let whole: SaleEntryAsk | undefined;
-      for (const entry of slugEntries) {
-        if (entry.objektId === null) whole ??= entry.ask!;
-        else if (!named.has(entry.objektId)) named.set(entry.objektId, entry.ask!);
-      }
+    for (const slug of new Set(listEntries.map((entry) => entry.collectionSlug))) {
       const folded: CollectionAsk = {};
       let spare = 0;
       for (const copy of heldBySlug.get(slug) ?? []) {
-        const ask = named.get(copy.id) ?? whole;
+        const ask = covering(listSlug, copy)?.ask;
         if (!ask) continue;
         if (!hideSerial) objekts[copy.id] = entryAsk(ask);
         if (!copy.spare) continue;

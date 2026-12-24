@@ -20,6 +20,7 @@ export type OfferPick = {
   replaces?: string;
   skip?: readonly string[];
   ratio?: number;
+  ratioVaries?: true;
 };
 
 export const anyKey = (collectionSlug: string) => `any:${collectionSlug}`;

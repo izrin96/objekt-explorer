@@ -125,6 +125,7 @@ export const giveWantedOptions = (
     select: (page) => ({
       ids: new Set(page.items.flatMap((item) => item.objektId ?? [])),
       wantCounts: page.wantCounts,
+      wantRatios: page.wantRatios,
     }),
   });
 

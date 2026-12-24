@@ -1,6 +1,7 @@
 import { db } from "@repo/db";
 import { sql } from "drizzle-orm";
 
+import { askView } from "../../lib/offer-ask";
 import { notWanted } from "../../lib/offer-recipient-rules";
 import {
   type ActorLimits,
@@ -33,6 +34,10 @@ type HydratedOffer = {
   topup_amount: string | null;
   topup_currency: string | null;
   topup_payer: string | null;
+  ask_count: number | null;
+  ask_amount: string | null;
+  ask_currency: string | null;
+  ask_unpriced: number | null;
   note: string | null;
   caution: string[] | null;
   created_at: string;
@@ -72,6 +77,7 @@ export async function fetchOffers(
   const result = await db.execute<HydratedOffer>(sql`
     SELECT o.id, o.conversation_id, o.from_user_id, o.to_user_id, o.parent_id, o.status,
       o.cancel_reason, o.topup_amount::text AS topup_amount, o.topup_currency, o.topup_payer,
+      o.ask_count, o.ask_amount::text AS ask_amount, o.ask_currency, o.ask_unpriced,
       o.note, o.caution, o.created_at::text AS created_at, o.expires_at::text AS expires_at,
       o.responded_at::text AS responded_at, t.id AS trade_id, t.status AS trade_status,
       CASE WHEN t.id IS NULL THEN NULL ELSE (
@@ -176,6 +182,14 @@ export function itemViews(
   return { give: give.map((i) => i.view), get: get.map((i) => i.view) };
 }
 
+const askOfRow = (row: HydratedOffer) =>
+  askView({
+    askCount: row.ask_count,
+    askAmount: row.ask_amount,
+    askCurrency: row.ask_currency,
+    askUnpriced: row.ask_unpriced,
+  });
+
 export function toOfferView(
   row: HydratedOffer,
   viewerId: string,
@@ -210,7 +224,10 @@ export function toOfferView(
       row.post_slug && row.post_name
         ? { slug: row.post_slug, name: row.post_name, id: row.post_id }
         : null,
-    ...(row.to_user_id === viewerId && { suggestWantedOnly: suggestsWantedOnly(row) }),
+    ...(row.to_user_id === viewerId && {
+      suggestWantedOnly: suggestsWantedOnly(row),
+      ask: askOfRow(row),
+    }),
     createdAt: iso(row.created_at)!,
     expiresAt: iso(row.expires_at)!,
     respondedAt: iso(row.responded_at),

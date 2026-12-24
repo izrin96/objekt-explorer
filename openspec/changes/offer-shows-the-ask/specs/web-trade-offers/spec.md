@@ -47,7 +47,7 @@ An any-serial tile, control or pick SHALL carry the ratio chip only when every c
 - **THEN** neither the tile nor the pick carries a chip
 
 ### Requirement: What they ask for the picks
-While Offer on names a have post and at least one objekt under You get carries a ratio, the builder SHALL show one line under You get: "They ask {asked} for these. You give {given}." {asked} SHALL be the sum of the picks' ratios, a pick with no ratio counting as 1. {given} SHALL be the number of objekts under You give, on the post's Want or not. With exactly one objekt under You get, the line SHALL open "They ask {asked} for this."
+While Offer on names a have post and at least one objekt under You get carries a ratio, the builder SHALL show one line under You get: "They ask {asked} for these. You give {given}." {asked} SHALL be the sum of the picks' ratios, a pick with no ratio counting as 1. {given} SHALL be the number of objekts under You give, on the post's Want or not. A pick that can't be sent, on either side, SHALL not count. With exactly one objekt under You get, the line SHALL open "They ask {asked} for this."
 
 #### Scenario: Two at 1:2 and one with no ratio
 - **WHEN** the sender picks A and B, each at ratio 2, and C with no ratio from rin.trades's "doubles", and gives 2 objekts
@@ -139,7 +139,7 @@ A give's want ratio SHALL be the one its collection has on the Want of the post 
 - **THEN** a give of that collection carries no want ratio
 
 ### Requirement: No line about ratios
-The builder SHALL show neither line about ratios when no objekt on either side carries one; when objekts on both sides do; when an any-serial pick covers copies with different ratios; while Offer on names a sale post or a Buy post; for an offer on no post; in a counter; and while the Want's ratios of the gives are still loading or could not be read.
+The builder SHALL show neither line about ratios when no objekt on either side carries one; when objekts on both sides do; when an any-serial pick covers copies with different ratios; while Offer on names a sale post or a Buy post; for an offer on no post; in a counter; and when the Want's ratios of the gives could not be read. While they load after a change under You give, the line SHALL stay as it was until they are read, and none SHALL appear where none showed.
 
 #### Scenario: No ratios
 - **WHEN** the sender swaps 1 objekt for 3 and none carries a ratio
@@ -152,6 +152,10 @@ The builder SHALL show neither line about ratios when no objekt on either side c
 #### Scenario: Any serial with different ratios
 - **WHEN** You get holds A at ratio 2 and one any-serial pick whose copies ask 2, 3 and none
 - **THEN** no line shows
+
+#### Scenario: A give is added
+- **WHEN** the line reads "They ask 5 for these. You give 1." and the sender adds an objekt with no ratio on their Want
+- **THEN** the line goes straight to "They ask 5 for these. You give 2.", without disappearing between the two
 
 #### Scenario: The Want can't be read
 - **WHEN** You get holds A at ratio 2, You give holds X, and reading the Want's ratios fails
@@ -241,6 +245,10 @@ On an offer that keeps a total with every pick priced, brings no objekts and car
 - **WHEN** the picks asked 12.00 USD and the sender pays 15.00 USD
 - **THEN** the card reads "$3.00 above your price of $12.00"
 
+#### Scenario: A difference too small to show
+- **WHEN** the picks asked 14,000 KRW and the sender pays 14,000.40 KRW
+- **THEN** the card reads "Matches your price"
+
 #### Scenario: Another name for the same currency
 - **WHEN** the list's currency is written "WON", the picks asked 14,000 and the sender pays 14,000 KRW
 - **THEN** the card reads "Matches your price"
@@ -307,7 +315,7 @@ On a list that hides serials, the builder SHALL receive ratios per collection on
 
 #### Scenario: What the builder receives
 - **WHEN** the sender opens the builder on "quiet haves", which hides serials and asks different ratios for its three Lynn 301A
-- **THEN** the response names the lowest and highest ratio for Lynn 301A, and no objekt id or serial of that list
+- **THEN** the response says that the copies of Lynn 301A ask different ratios, and holds no objekt id or serial of that list
 
 #### Scenario: Mixed prices kept as a count
 - **WHEN** an offer asks for one ChaeYeon 105Z in any serial, whose copies ask 5,000 and 8,000 KRW

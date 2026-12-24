@@ -5,7 +5,8 @@ import { listEntries, lists, tradePost } from "@repo/db/schema";
 import { type AnyColumn, and, eq, inArray, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
-import { anyCopyItem, anyEntryOf, shownOnLists } from "../../../lib/offer-any-item";
+import { anyCopyItem, shownOnLists } from "../../../lib/offer-any-item";
+import { anyRatioOf, entryCovering } from "../../../lib/offer-entry-ratio";
 import { orderByCollection, pageByCollection } from "../../../lib/offer-paging";
 import { perListOf } from "../../../lib/offer-per-list";
 import { anyCopyScope, entryObjektId, inAnyCopyScope, itemFlags } from "../../../lib/offer-rules";
@@ -100,12 +101,21 @@ export async function resolveTheirItems(
     itemFlags(objekt, reserved, holders, addressed.conversationId);
 
   const named = [...tokens.values()].filter((o) => theirs.has(o.owner) && !listedAsAny.has(o.slug));
-  const spareIds = new Map<string, string[]>();
-  for (const o of [...copies, ...named]) {
-    if (o.transferable && !reserved.has(o.id) && inAnyCopyScope(scope, o)) {
-      spareIds.set(o.slug, [...(spareIds.get(o.slug) ?? []), o.id]);
-    }
-  }
+  const spare = Map.groupBy(
+    [...copies, ...named].filter(
+      (o) => o.transferable && !reserved.has(o.id) && inAnyCopyScope(scope, o),
+    ),
+    (o) => o.slug,
+  );
+  const covering = entryCovering(entries);
+  const copyOn = (listSlug: string, objekt: IndexedObjekt) =>
+    toCandidate(
+      objekt,
+      flags(objekt),
+      anchored,
+      listSlug,
+      covering(listSlug, objekt)?.ratio ?? null,
+    );
 
   const items: CandidateItem[] = [];
   const anyAt: { slug: string; at: number }[] = [];
@@ -123,14 +133,14 @@ export async function resolveTheirItems(
       if (!objekt || !theirs.has(objekt.owner) || objekt.slug !== slug) continue;
       if (seen.has(objekt.id)) continue;
       seen.add(objekt.id);
-      items.push(toCandidate(objekt, flags(objekt), anchored, entry.listSlug, entry.ratio));
+      items.push(copyOn(entry.listSlug, objekt));
       continue;
     }
     if (entry.hideSerial) continue;
     for (const objekt of copies) {
       if (objekt.slug !== slug || seen.has(objekt.id)) continue;
       seen.add(objekt.id);
-      items.push(toCandidate(objekt, flags(objekt), anchored, entry.listSlug, entry.ratio));
+      items.push(copyOn(entry.listSlug, objekt));
     }
   }
 
@@ -144,10 +154,10 @@ export async function resolveTheirItems(
   const shownBySlug = shownOnLists(items);
   const placed: { at: number; item: CandidateItem }[] = [];
   for (const { slug, at } of anyAt) {
-    const slugEntries = entriesBySlug.get(slug)!;
+    const spareHere = spare.get(slug) ?? [];
     const decided = anyCopyItem({
-      entries: slugEntries,
-      spareIds: spareIds.get(slug) ?? [],
+      entries: entriesBySlug.get(slug)!,
+      spareIds: spareHere.map((o) => o.id),
       promised: promised.get(copyKey(partnerId, slug)) ?? 0,
       shown: (shownBySlug.get(slug) ?? []).map((item) => ({
         id: item.objektId!,
@@ -157,7 +167,6 @@ export async function resolveTheirItems(
       })),
     });
     if (!decided) continue;
-    const ratio = anyEntryOf(slugEntries)!.ratio;
     placed.push({
       at,
       item: {
@@ -172,7 +181,7 @@ export async function resolveTheirItems(
         copies: decided.copies,
         bySerial: bySerial.has(slug),
         hidden: decided.hidden,
-        ...(ratio !== null && { ratio }),
+        ...anyRatioOf((copy) => covering(decided.listSlug, copy), spareHere),
       },
     });
   }

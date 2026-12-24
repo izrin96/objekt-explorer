@@ -14,7 +14,7 @@ A bound have or sale list takes only copies whose `objekt.transferable` is true:
 
 `list.addCandidates` (the composer's Add objekts) pages a bound list's holdings through the offer picker's `ownedGroupPage` (`services/offer/picker/shared.ts`), so a change to its paging, order or filters changes Add objekts as well as You give. `first`, which puts some collections ahead of the sort, is You give's alone.
 
-A trade ratio is display only: nothing that matches, counts, ranks or alerts reads it. A rule's `ratio` sits beside its definition, never in `ListRuleDef`, so expansion and the worker cannot read it.
+A trade ratio is display only: nothing that matches, counts, ranks or alerts reads it. An offer keeps the sum of its picks' ratios for its recipient to see, and checks nothing against it. A rule's `ratio` sits beside its definition, never in `ListRuleDef`, so expansion and the worker cannot read it.
 
 A want list's `remove_on_receive` (each delivered copy lowers the want count by one) is the owner's own setting, returned only by `list.find`, never on the public list.
 

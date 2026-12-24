@@ -3,6 +3,7 @@ import { listEntries, lists, offer, offerItem, tradePost, userSanction } from "@
 import { and, eq, gt, inArray, ne, sql } from "drizzle-orm";
 
 import { firstListed } from "../../lib/chat-rules";
+import { NO_ASK } from "../../lib/offer-ask";
 import {
   givesRuleOf,
   namedRowOf,
@@ -37,6 +38,7 @@ import {
 import { getUsdRates } from "../market/currency-rates";
 import { activeSanctionWhere } from "../moderation/safety";
 import { ownMatchList } from "../trade/lists";
+import { askAtSend } from "./ask";
 import { refusedCollectionAsks } from "./collection";
 import {
   linkedAddresses,
@@ -212,7 +214,7 @@ export async function createOffer(
     })),
   ];
   const specificIds = items.flatMap((item) => (item.objektId ? [item.objektId] : []));
-  const [, wantedGive, holders, name] = await Promise.all([
+  const [copyNeeds, wantedGive, holders, name] = await Promise.all([
     checkItems(items, {
       giverId: (side) => (side === "give" ? me : partnerId),
       holders: (side) => (side === "give" ? myAddresses : partnerAddresses),
@@ -237,6 +239,19 @@ export async function createOffer(
     const offerIds = openOffersOf(holders.get(objektId) ?? [], addressed.conversationId);
     return offerIds.length > 0 ? [{ objektId, offerIds }] : [];
   });
+
+  const ask =
+    input.counters === undefined
+      ? await askAtSend(input, {
+          stored,
+          namedRow,
+          rows,
+          entries,
+          spare: copyNeeds.flatMap((need) =>
+            need.side === "get" ? [...need.counted, ...need.named] : [],
+          ),
+        })
+      : NO_ASK;
 
   const releaseSlot = await checkMessageRate(me, now);
   const note = input.note ? input.note : null;
@@ -334,6 +349,7 @@ export async function createOffer(
           note,
           caution: caution.length ? caution : null,
           receiveAddress,
+          ...(effect === "counter" ? NO_ASK : ask),
           postListId: stored,
           postId:
             stored === null

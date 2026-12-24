@@ -373,6 +373,19 @@ describe("itemsOnLists", () => {
     expect(itemsOnLists(items, [entry(2, null)], "302z", lists(2))[0]).not.toHaveProperty("ratio");
   });
 
+  test("an any copy carries no ratio: the builder reads what its copies ask from the post", () => {
+    for (const asks of [{ ratio: 2 }, { ratioVaries: true as const }]) {
+      const [any] = itemsOnLists(
+        [item("302z", null, { listSlug: "l2", ...asks })],
+        [entry(2, null, false, 3)],
+        "302z",
+        lists(2),
+      );
+      expect(any).not.toHaveProperty("ratio");
+      expect(any).not.toHaveProperty("ratioVaries");
+    }
+  });
+
   test("entries outside the lists or the slug are passed over", () => {
     const items = [item("302z", 7), item("204z", 7)];
     expect(itemsOnLists(items, [entry(1, null)], "302z", lists(2))).toEqual([]);
