@@ -9,20 +9,26 @@ import type { ListEntryFields, ListObjekt } from "@repo/lib/types/objekt";
 import { and, eq, inArray } from "drizzle-orm";
 
 import { TOKEN_CHUNK_SIZE } from "../../constants";
+import type { SetState } from "../../lib/list-sets";
 import { getCollectionColumns, getPartialCollectionColumns } from "../objekt/collection-columns";
 import { fetchCollectionsBySlug } from "./collections";
 
 interface ListEntryTransformConfig {
   artists?: ValidArtist[];
   hideSerial?: boolean;
+  sets?: ReadonlyMap<number, SetState>;
 }
 
 type EntryPick = Pick<
   ListEntry,
-  "collectionSlug" | "objektId" | "id" | "price" | "isQyop" | "note" | "ratio"
+  "collectionSlug" | "objektId" | "id" | "price" | "isQyop" | "note" | "ratio" | "bundleId"
 >;
 
-function entryFields(entry: EntryPick): ListEntryFields & { id: string } {
+function entryFields(
+  entry: EntryPick,
+  sets?: ReadonlyMap<number, SetState>,
+): ListEntryFields & { id: string } {
+  const set = entry.bundleId === null ? undefined : sets?.get(entry.bundleId);
   return {
     id: entry.id.toString(),
     entryId: entry.id,
@@ -30,6 +36,15 @@ function entryFields(entry: EntryPick): ListEntryFields & { id: string } {
     isQyop: entry.isQyop,
     note: entry.note,
     ratio: entry.ratio,
+    ...(set && {
+      set: {
+        id: set.id,
+        size: set.size,
+        price: set.price,
+        asks: set.asks,
+        missing: set.missing,
+      },
+    }),
   };
 }
 
@@ -69,7 +84,7 @@ async function buildProfileListEntries(
       const objekt = config?.hideSerial
         ? { ...overrideCollection(data.collection), transferable: data.objekt.transferable }
         : mapOwnedObjekt(data.objekt, data.collection);
-      return Object.assign({}, objekt, entryFields(entry));
+      return Object.assign({}, objekt, entryFields(entry, config?.sets));
     })
     .filter((a) => a !== null);
 }
@@ -91,7 +106,7 @@ async function buildNormalListEntries(
     .map((entry) => {
       const collectionSlug = entry.collectionSlug!;
       const collection = collectionsMap.get(collectionSlug)!;
-      return Object.assign({}, collection, entryFields(entry));
+      return Object.assign({}, collection, entryFields(entry, config?.sets));
     });
 }
 

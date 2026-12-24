@@ -5,10 +5,15 @@ import { refuse } from "../lib/refuse";
 import { authed, pub } from "../orpc";
 import { errorResponses } from "../schemas/common/documented";
 import {
+  canHoldSets,
+  editSetInputSchema,
   generateDiscordFormatInputSchema,
+  keepSetInputSchema,
   listExportInputSchema,
+  makeSetsInputSchema,
   setCountInputSchema,
   setRatioInputSchema,
+  ungroupSetsInputSchema,
   updateEntryPricesInputSchema,
 } from "../schemas/list";
 import { takesRatio } from "../schemas/trade-ratio";
@@ -22,9 +27,85 @@ import { fetchPartialOwnedListCollections } from "../services/list/entry-view";
 import { exportListCsv } from "../services/list/export";
 import { findHeldList } from "../services/list/read";
 import { ownRuleLines } from "../services/list/rules";
+import { editSet, keepSet, makeSets, ungroupSets } from "../services/list/sets";
+import { touchList } from "../services/list/shared";
 import { refuseOverUserLimit } from "../services/redis";
 
+/** The caller's list for a set write; a set takes a price on a sale list, a number on a have list. */
+async function findSetList(
+  slug: string,
+  userId: string,
+  terms?: { price: number | null; asks: number | null },
+) {
+  await refuseOverUserLimit("list-add", userId, 60, 60);
+  const list = await findHeldList(slug, userId);
+  const wrongTerm = list.listType === "sale" ? terms?.asks : terms?.price;
+  if (!canHoldSets(list.listType, list.isProfileBind) || wrongTerm != null) {
+    refuse(
+      "BAD_REQUEST",
+      "list_set_list",
+      "Only have and sale lists bound to a profile hold sets, with a price on a sale list or a number on a have list",
+    );
+  }
+  return list;
+}
+
 export const listUtils = {
+  makeSets: authed.input(makeSetsInputSchema).handler(
+    async ({
+      input: { slug, sets, price, asks },
+      context: {
+        session: { user },
+      },
+    }) => {
+      const list = await findSetList(slug, user.id, { price, asks });
+      await makeSets(
+        list.id,
+        sets.map(({ entryIds }) => ({ entryIds, price, asks })),
+      );
+      await touchList([list.id]);
+    },
+  ),
+
+  editSet: authed.input(editSetInputSchema).handler(
+    async ({
+      input: { slug, setId, price, asks },
+      context: {
+        session: { user },
+      },
+    }) => {
+      const list = await findSetList(slug, user.id, { price, asks });
+      await editSet(list.id, setId, { price, asks });
+      await touchList([list.id]);
+    },
+  ),
+
+  ungroupSets: authed.input(ungroupSetsInputSchema).handler(
+    async ({
+      input: { slug, setIds },
+      context: {
+        session: { user },
+      },
+    }) => {
+      const list = await findSetList(slug, user.id);
+      await ungroupSets(list.id, setIds);
+      await touchList([list.id]);
+    },
+  ),
+
+  keepSet: authed.input(keepSetInputSchema).handler(
+    async ({
+      input: { slug, setId, expected },
+      context: {
+        session: { user },
+      },
+    }) => {
+      const list = await findSetList(slug, user.id);
+      await keepSet(list, setId, expected);
+      await touchList([list.id]);
+    },
+  ),
+
   updateEntryPrices: authed.input(updateEntryPricesInputSchema).handler(
     async ({
       input: { slug, updates },

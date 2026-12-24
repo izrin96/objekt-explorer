@@ -1,3 +1,4 @@
+import { countSets } from "../lib/list-copy";
 import { refuse } from "../lib/refuse";
 import { authed, pub } from "../orpc";
 import { documented } from "../schemas/common/documented";
@@ -11,6 +12,7 @@ import {
   createListInputSchema,
   editListInputSchema,
   findPublicOutputSchema,
+  LIST_SETS_MAX,
   listSlugInputSchema,
   slugPreviewInputSchema,
   slugPreviewOutputSchema,
@@ -75,12 +77,18 @@ export const listCrud = {
         ]);
         if (prepared.status === "rejected") throw prepared.reason;
         if (plan.status === "rejected") throw plan.reason;
-        const { rows, carried, leftOut, unit } = plan.value;
+        const { rows, carried, leftOut, unit, sourceSets } = plan.value;
 
-        const { slug, changed } = await writeCopy(source, input.listType, prepared.value, rows);
+        const { slug, changed, setCounts } = await writeCopy(
+          source,
+          input.listType,
+          prepared.value,
+          rows,
+          sourceSets,
+        );
         await touchList(changed);
 
-        return { slug, carried, leftOut, unit };
+        return { slug, carried, leftOut, unit, ...setCounts };
       },
     ),
 
@@ -95,8 +103,12 @@ export const listCrud = {
         },
       }) => {
         const source = await findOwnedList(sourceSlug, user.id);
-        const { carried, leftOut, unit } = await planCopy(source, target, user.id);
-        return { carried, leftOut, unit };
+        const { rows, carried, leftOut, unit, sourceSets } = await planCopy(
+          source,
+          target,
+          user.id,
+        );
+        return { carried, leftOut, unit, ...countSets(rows, sourceSets, LIST_SETS_MAX) };
       },
     ),
 
@@ -120,10 +132,14 @@ export const listCrud = {
         ]);
         if (target.status === "rejected") throw target.reason;
         if (source.status === "rejected") throw source.reason;
-        const { rows, ...counts } = await planCopyInto(target.value, source.value, user.id);
-        await writeCopyInto(target.value, source.value, rows);
+        const { rows, sourceSets, counts } = await planCopyInto(
+          target.value,
+          source.value,
+          user.id,
+        );
+        const written = await writeCopyInto(target.value, source.value, rows, sourceSets);
         await touchList([target.value.id]);
-        return counts;
+        return { ...counts, ...written };
       },
     ),
 
@@ -146,8 +162,8 @@ export const listCrud = {
         ]);
         if (target.status === "rejected") throw target.reason;
         if (source.status === "rejected") throw source.reason;
-        const { rows: _rows, ...counts } = await planCopyInto(target.value, source.value, user.id);
-        return counts;
+        const { counts, setCounts } = await planCopyInto(target.value, source.value, user.id);
+        return { ...counts, ...setCounts };
       },
     ),
 
