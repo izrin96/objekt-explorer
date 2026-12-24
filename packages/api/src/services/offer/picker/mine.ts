@@ -5,7 +5,7 @@ import { listEntries, lists } from "@repo/db/schema";
 import { and, asc, eq, inArray, or } from "drizzle-orm";
 
 import { orderByCollection, pageByCollection } from "../../../lib/offer-paging";
-import { giveNarrowing, itemFlags, wantCountsOf } from "../../../lib/offer-rules";
+import { giveNarrowing, itemFlags, wantCountsOf, wantGroups } from "../../../lib/offer-rules";
 import { byCollectionNo, cursorFor, memberRanks, rankOf } from "../../../lib/picker-sort";
 import { unique } from "../../../lib/unique";
 import {
@@ -37,8 +37,7 @@ import {
   ownedQuery,
   toCandidate,
   wantListOf,
-  closedWantSlugsOf,
-  wantSlugsOf,
+  partnerWantsOf,
 } from "./shared";
 
 async function listWhere(me: string, slug: string) {
@@ -107,17 +106,24 @@ export async function mineCandidates(
   const hideUntransferable = transferableOnly ? eq(objekts.transferable, true) : undefined;
   const [linked, partnerWants, named, fromWhere, artists] = await Promise.all([
     linkedAddresses([me]),
-    !matchOnly
-      ? null
-      : wantedOnly && wantList === undefined
-        ? closedWantSlugsOf(addressed.partnerId)
-        : wantSlugsOf(addressed.partnerId, true),
+    !matchOnly ? null : partnerWantsOf(addressed.partnerId, !!wantedOnly && wantList === undefined),
     wantList === undefined ? null : wantListOf(wantList),
     fromList === undefined ? undefined : listWhere(me, fromList),
     sort === "collectionNo" ? getArtists() : null,
   ]);
   const ranks = artists && memberRanks(artists);
-  const keptSlugs = giveNarrowing(addressed.partnerId, partnerWants, named);
+  const keptSlugs = giveNarrowing(
+    addressed.partnerId,
+    partnerWants?.map((want) => want.slug) ?? null,
+    named,
+  );
+  const byHand = named
+    ? named.entries.filter((entry) => entry.ruleId === null)
+    : partnerWants?.filter((want) => want.byHand);
+  const groups =
+    matchOnly && keptSlugs && !objektIds && !copiesOf
+      ? wantGroups(keptSlugs, new Set(byHand?.map((want) => want.slug)))
+      : null;
   const addresses = [...(linked.get(me) ?? [])];
   if (addresses.length === 0 || keptSlugs?.length === 0 || fromWhere === null)
     return candidatesPage({});
@@ -134,6 +140,7 @@ export async function mineCandidates(
             hideUntransferable,
           ),
           ...(ranks && { order: { sort: "collectionNo", ranks } }),
+          ...(groups && { first: groups.byHand }),
         }),
     after || fromList !== undefined || objektIds !== undefined
       ? []
@@ -180,7 +187,8 @@ export async function mineCandidates(
       }
     }
   }
-  const keptNow = copiesOf ?? keptSlugs;
+  // a rule match on a have list shows with the rule group, not at the top
+  const keptNow = copiesOf ?? groups?.byHand ?? keptSlugs;
   const kept = keptNow ? new Set(keptNow) : null;
   const grouped = orderByCollection(
     [...suggestedObjekts.values()]
@@ -211,6 +219,7 @@ export async function mineCandidates(
     matchOnly ? pickerTagsFor(me, addressed.partnerId, "give", slugsHere) : undefined,
     collectionsOf(slugsHere),
   ]);
+  const ruleOnly = groups && new Set(groups.byRule);
   const flags = (objekt: IndexedObjekt) =>
     itemFlags(objekt, reserved, holders, addressed.conversationId);
   const suggestionOf = new Map(suggestedList.map((s) => [s.objekt.id, s.listSlug]));
@@ -225,6 +234,7 @@ export async function mineCandidates(
     nextCursor,
     tags,
     wantCounts: wantCountsOf(addressed.partnerId, named, slugsHere),
+    byRule: ruleOnly ? unique(slugsHere.filter((slug) => ruleOnly.has(slug))) : undefined,
     collections,
   });
 }

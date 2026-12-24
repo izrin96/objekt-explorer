@@ -1823,6 +1823,8 @@
   "offer_picker_mine_desc": "Objekts held by your linked Cosmo profiles. Your have lists come first.",
   "offer_picker_mine_empty": "No objekts to offer",
   "offer_picker_suggested": "From your have lists",
+  "offer_picker_by_name": "Wanted by name",
+  "offer_picker_by_rule": "Wanted through a rule",
   "offer_picker_theirs_desc": "Entries on {name}'s have and sale lists that you can see, checked against what they own now.",
   "offer_picker_filtered": "Nothing matches these filters",
   "offer_picker_only_they_want": "Only what they want",

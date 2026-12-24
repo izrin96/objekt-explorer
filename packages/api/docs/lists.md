@@ -12,7 +12,7 @@ A bound have or sale list takes only copies whose `objekt.transferable` is true:
 
 `planCopy` checks that the caller owns the target profile before reading its holdings, so `list.copyPreview` cannot read another user's holdings.
 
-`list.addCandidates` (the composer's Add objekts) pages a bound list's holdings through the offer picker's `ownedGroupPage` (`services/offer/picker/shared.ts`), so a change to its paging, order or filters changes Add objekts as well as You give.
+`list.addCandidates` (the composer's Add objekts) pages a bound list's holdings through the offer picker's `ownedGroupPage` (`services/offer/picker/shared.ts`), so a change to its paging, order or filters changes Add objekts as well as You give. `first`, which puts some collections ahead of the sort, is You give's alone.
 
 A trade ratio is display only: nothing that matches, counts, ranks or alerts reads it. A rule's `ratio` sits beside its definition, never in `ListRuleDef`, so expansion and the worker cannot read it.
 

@@ -14,3 +14,19 @@ export const collectionNoAfter = (
   cursor: Extract<CandidateCursor, { sort: "collectionNo" }>,
 ) =>
   sql`(${no} COLLATE "C" > ${cursor.no}::text OR (${no} COLLATE "C" = ${cursor.no}::text AND (${rank} > ${cursor.rank}::int OR (${rank} = ${cursor.rank}::int AND (${received}, ${slug}) < (${cursor.receivedAt}::timestamptz, ${cursor.slug}::text)))))`;
+
+/** A grouped read's first sort key: false for a collection in `first`, so those come first. */
+export const isNotIn = (slug: SQL, first: readonly string[]) =>
+  sql`${slug} <> ALL(${sql.param(first)}::text[])`;
+
+export const groupedOrder = (outside: SQL | null, order: SQL) =>
+  outside ? sql`${outside}, ${order}` : order;
+
+/**
+ * `after` behind the group: what follows a by-hand cursor is the rest of its group and all of the
+ * rule group; what follows a rule cursor is the rest of the rule group.
+ */
+export const groupedAfter = (outside: SQL | null, byRule: boolean | undefined, after: SQL) => {
+  if (!outside) return after;
+  return byRule ? sql`(${outside} AND ${after})` : sql`(${outside} OR ${after})`;
+};

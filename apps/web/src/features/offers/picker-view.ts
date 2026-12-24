@@ -27,3 +27,33 @@ export function emptyReason(
   if (hide) return { reason: "filtered", turnOff: false };
   return { reason: "plain", turnOff: false };
 }
+
+/**
+ * "By name" keeps its title with nothing above it or below it yet, so no heading appears late and
+ * moves the tiles.
+ */
+export function pickerSections<T extends { collectionSlug: string }>({
+  items,
+  suggested,
+  byRule,
+  titles,
+  match,
+}: {
+  items: T[];
+  suggested: T[];
+  byRule: ReadonlySet<string> | undefined;
+  titles: { suggested?: string; all?: string; byName: string; byRule: string };
+  match: ((item: T) => boolean) | null;
+}): { title: string | null; items: T[] }[] {
+  const found = (list: T[]) => (match ? list.filter(match) : list);
+  const top = { title: titles.suggested ?? null, items: found(suggested) };
+  const rest = found(items);
+  if (!byRule) {
+    return [top, { title: top.items.length > 0 ? (titles.all ?? null) : null, items: rest }];
+  }
+  return [
+    top,
+    { title: titles.byName, items: rest.filter((item) => !byRule.has(item.collectionSlug)) },
+    { title: titles.byRule, items: rest.filter((item) => byRule.has(item.collectionSlug)) },
+  ];
+}

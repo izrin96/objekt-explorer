@@ -9,7 +9,13 @@ import { type SQL, and, asc, desc, eq, gt, inArray, lt, notInArray, or, sql } fr
 import { NOTHING_ASKED } from "../../../lib/offer-recipient-rules";
 import type { itemFlags } from "../../../lib/offer-rules";
 import { type MemberRanks, UNRANKED, cursorFor } from "../../../lib/picker-sort";
-import { collectionNoAfter, collectionNoOrder } from "../../../lib/picker-sort-sql";
+import {
+  collectionNoAfter,
+  collectionNoOrder,
+  groupedAfter,
+  groupedOrder,
+  isNotIn,
+} from "../../../lib/picker-sort-sql";
 import { unique } from "../../../lib/unique";
 import { type CollectionFilters } from "../../../schemas/common/filters";
 import {
@@ -73,6 +79,8 @@ export type CandidatesPage = {
   tags?: Record<string, PickerTag>;
   /** mine, with a want list named: how many copies of each collection here it asks for by hand */
   wantCounts?: Record<string, number>;
+  /** mine, grouped: the collections here that are wanted only through a rule */
+  byRule?: string[];
   collections: Awaited<ReturnType<typeof collectionsOf>>;
 };
 
@@ -196,14 +204,21 @@ export function closedWantedAmong(userId: string, slugs: string[]) {
   return wantedOn(closedWantsWhere(userId), slugs);
 }
 
-/** Collections on the closed posts' want lists. */
-export async function closedWantSlugsOf(userId: string) {
+export async function partnerWantsOf(userId: string, closedOnly: boolean) {
   const rows = await db
-    .selectDistinct({ slug: listEntries.collectionSlug })
+    .select({
+      slug: listEntries.collectionSlug,
+      byHand: sql<boolean>`bool_or(${listEntries.ruleId} IS NULL)`,
+    })
     .from(listEntries)
     .innerJoin(lists, eq(lists.id, listEntries.listId))
-    .where(closedWantsWhere(userId));
-  return rows.flatMap((row) => (row.slug ? [row.slug] : []));
+    .where(
+      closedOnly
+        ? closedWantsWhere(userId)
+        : and(eq(lists.userId, userId), eq(lists.listType, "want"), eq(lists.discoverable, true)),
+    )
+    .groupBy(listEntries.collectionSlug);
+  return rows.flatMap(({ slug, byHand }) => (slug ? [{ slug, byHand }] : []));
 }
 
 async function wantedOn(where: SQL | undefined, slugs: string[]) {
@@ -223,18 +238,12 @@ async function wantedOn(where: SQL | undefined, slugs: string[]) {
   return new Set(rows.flatMap((row) => (row.slug ? [row.slug] : [])));
 }
 
-export async function wantSlugsOf(userId: string, discoverableOnly: boolean) {
+export async function wantSlugsOf(userId: string) {
   const rows = await db
     .selectDistinct({ slug: listEntries.collectionSlug })
     .from(listEntries)
     .innerJoin(lists, eq(lists.id, listEntries.listId))
-    .where(
-      and(
-        eq(lists.userId, userId),
-        eq(lists.listType, "want"),
-        discoverableOnly ? eq(lists.discoverable, true) : ownMatchList,
-      ),
-    );
+    .where(and(eq(lists.userId, userId), eq(lists.listType, "want"), ownMatchList));
   return rows.flatMap((row) => (row.slug ? [row.slug] : []));
 }
 
@@ -320,6 +329,10 @@ export type PickerOrder = { sort: "default" } | { sort: "collectionNo"; ranks: M
  * The addresses' objekts as whole collections, newest-received collection first, one page after
  * `cursor`: collections are added while they fit `CANDIDATE_PAGE_SIZE`, and one over it is a page
  * of its own. The cursor is the last collection's newest `receivedAt` and its slug.
+ *
+ * With `first`, its collections come before all the others whatever the sort, and the cursor says
+ * in `byRule` which side it ended on. A `cursor` without it was cut ungrouped, and its next page is
+ * too.
  */
 export async function ownedGroupPage(
   addresses: string[],
@@ -330,7 +343,12 @@ export async function ownedGroupPage(
     where,
     exclude,
     order = { sort: "default" },
-  }: OwnedNarrowing & { exclude?: readonly string[]; order?: PickerOrder },
+    first,
+  }: OwnedNarrowing & {
+    exclude?: readonly string[];
+    order?: PickerOrder;
+    first?: readonly string[];
+  },
 ) {
   const mine = and(inArray(objekts.owner, addresses), where);
   // aggregated over `objekt` alone: joining `collection` first makes the planner scan it
@@ -351,14 +369,19 @@ export async function ownedGroupPage(
     ? sql`unnest(${sql.param([...order.ranks.keys()])}::text[], ${sql.param([...order.ranks.values()])}::int[]) AS r(name, rank)`
     : null;
   const rank = byNo ? sql<number>`coalesce(r.rank, ${UNRANKED}::int)` : sql<number>`0`;
-  const windowOrder = byNo
-    ? collectionNoOrder({
-        no: sql`${collections.collectionNo}`,
-        rank,
-        received: sql`${g.received}`,
-        slug: sql`${collections.slug}`,
-      })
-    : sql`${g.received} desc, ${collections.slug} desc`;
+  const lead = after && after.byRule === undefined ? undefined : first;
+  const outside = (slug: SQL) => (lead ? isNotIn(slug, lead) : null);
+  const windowOrder = groupedOrder(
+    outside(sql`${collections.slug}`),
+    byNo
+      ? collectionNoOrder({
+          no: sql`${collections.collectionNo}`,
+          rank,
+          received: sql`${g.received}`,
+          slug: sql`${collections.slug}`,
+        })
+      : sql`${g.received} desc, ${collections.slug} desc`,
+  );
   let wFrom = indexer
     .select({
       collectionId: g.collectionId,
@@ -385,17 +408,21 @@ export async function ownedGroupPage(
         exclude?.length ? notInArray(collections.slug, [...exclude]) : undefined,
         !after
           ? undefined
-          : "sort" in after
-            ? collectionNoAfter(
-                {
-                  no: sql`${collections.collectionNo}`,
-                  rank,
-                  received: sql`${g.received}`,
-                  slug: sql`${collections.slug}`,
-                },
-                after,
-              )
-            : sql`(${g.received}, ${collections.slug}) < (${after.receivedAt}::timestamptz, ${after.id}::text)`,
+          : groupedAfter(
+              outside(sql`${collections.slug}`),
+              after.byRule,
+              "sort" in after
+                ? collectionNoAfter(
+                    {
+                      no: sql`${collections.collectionNo}`,
+                      rank,
+                      received: sql`${g.received}`,
+                      slug: sql`${collections.slug}`,
+                    },
+                    after,
+                  )
+                : sql`(${g.received}, ${collections.slug}) < (${after.receivedAt}::timestamptz, ${after.id}::text)`,
+            ),
       ),
     ),
   );
@@ -424,6 +451,7 @@ export async function ownedGroupPage(
     .from(p)
     .innerJoin(objekts, and(eq(objekts.collectionId, p.collectionId), mine))
     .orderBy(
+      ...(lead ? [isNotIn(sql`${p.slug}`, lead)] : []),
       ...(byNo
         ? [
             collectionNoOrder({
@@ -438,6 +466,7 @@ export async function ownedGroupPage(
       asc(objekts.id),
     );
   const last = rows.at(-1);
+  const group = lead && last ? { byRule: !lead.includes(last.slug) } : undefined;
   return {
     page: rows.map(({ groupReceivedAt: _, groupRank: __, more: ___, ...row }) => lowerOwner(row)),
     nextCursor: !last?.more
@@ -449,7 +478,8 @@ export async function ownedGroupPage(
             rank: last.groupRank,
             receivedAt: last.groupReceivedAt,
             slug: last.slug,
+            ...group,
           }
-        : { receivedAt: last.groupReceivedAt, id: last.slug },
+        : { receivedAt: last.groupReceivedAt, id: last.slug, ...group },
   };
 }

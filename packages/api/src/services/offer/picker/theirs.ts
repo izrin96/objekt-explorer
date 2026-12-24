@@ -55,7 +55,7 @@ async function collectionKeysOf(slugs: string[], filters?: Partial<CollectionFil
 }
 
 async function myWantsIf(me: string, matchOnly: boolean | undefined) {
-  return matchOnly ? new Set(await wantSlugsOf(me, false)) : null;
+  return matchOnly ? new Set(await wantSlugsOf(me)) : null;
 }
 
 /**
@@ -306,7 +306,7 @@ export async function theirCandidates(
 ) {
   const [{ items, listed, partnerLists, salePrices }, mineWanted] = await Promise.all([
     resolveTheirItems(me, addressed, { withPrices }),
-    myWants ?? wantSlugsOf(me, false),
+    myWants ?? wantSlugsOf(me),
   ]);
   const want = new Set(mineWanted);
   return candidatesPage({

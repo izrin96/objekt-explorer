@@ -2,7 +2,13 @@ import { describe, expect, it } from "bun:test";
 
 import { NO_PICKER_FILTERS } from "@/features/filters/picker-filters";
 
-import { emptyReason, viewActiveCount, viewInput, type PickerView } from "./picker-view";
+import {
+  emptyReason,
+  pickerSections,
+  viewActiveCount,
+  viewInput,
+  type PickerView,
+} from "./picker-view";
 
 const DEFAULT: PickerView = { sort: "default", hideUntransferable: false };
 const HIDE: PickerView = { sort: "default", hideUntransferable: true };
@@ -62,5 +68,74 @@ describe("emptyReason", () => {
   });
   it("falls to the plain line when nothing narrows", () => {
     expect(emptyReason(bare, DEFAULT, false)).toEqual({ reason: "plain", turnOff: false });
+  });
+});
+
+describe("pickerSections", () => {
+  const titles = { suggested: "Have", all: "All", byName: "By name", byRule: "By rule" };
+  const item = (collectionSlug: string) => ({ collectionSlug });
+  const shown = (input: Partial<Parameters<typeof pickerSections>[0]>) =>
+    pickerSections({
+      items: [],
+      suggested: [],
+      byRule: undefined,
+      titles,
+      match: null,
+      ...input,
+    }).map(({ title, items }) => [title, items.map((i) => i.collectionSlug)]);
+
+  const items = [item("named"), item("ruled")];
+  const byRule = new Set(["ruled"]);
+
+  it("splits the items under the have lists' objekts when grouped", () => {
+    expect(shown({ items, suggested: [item("named")], byRule })).toEqual([
+      ["Have", ["named"]],
+      ["By name", ["named"]],
+      ["By rule", ["ruled"]],
+    ]);
+  });
+
+  it("heads both groups with nothing above them", () => {
+    expect(shown({ items, byRule })).toEqual([
+      ["Have", []],
+      ["By name", ["named"]],
+      ["By rule", ["ruled"]],
+    ]);
+  });
+
+  it("leaves By name empty when nothing is held by name", () => {
+    expect(shown({ items: [item("ruled")], byRule })).toEqual([
+      ["Have", []],
+      ["By name", []],
+      ["By rule", ["ruled"]],
+    ]);
+  });
+
+  it("heads By name before any rule match has loaded", () => {
+    expect(shown({ items: [item("named")], byRule: new Set() })).toEqual([
+      ["Have", []],
+      ["By name", ["named"]],
+      ["By rule", []],
+    ]);
+  });
+
+  it("keeps the two sections when not grouped, titling the second only under a first", () => {
+    expect(shown({ items, suggested: [item("named")] })).toEqual([
+      ["Have", ["named"]],
+      ["All", ["named", "ruled"]],
+    ]);
+    expect(shown({ items })).toEqual([
+      ["Have", []],
+      [null, ["named", "ruled"]],
+    ]);
+  });
+
+  it("searches every section, which may empty a group", () => {
+    const match = (i: { collectionSlug: string }) => i.collectionSlug === "ruled";
+    expect(shown({ items, suggested: [item("named")], byRule, match })).toEqual([
+      ["Have", []],
+      ["By name", []],
+      ["By rule", ["ruled"]],
+    ]);
   });
 });

@@ -20,7 +20,7 @@ import { CandidateGrid } from "./candidate-grid";
 import { candidateMatcher } from "./candidate-match";
 import { pagedGridProps } from "./paged-grid-props";
 import type { Collections } from "./pick";
-import { emptyReason, type PickerView, viewActiveCount } from "./picker-view";
+import { emptyReason, pickerSections, type PickerView, viewActiveCount } from "./picker-view";
 import {
   myCandidatesOptions,
   type OfferAddress,
@@ -99,6 +99,7 @@ type Pages = {
   suggested: CandidateItem[];
   collections: Collections;
   tags?: Record<string, PickerTag>;
+  byRule?: string[];
 };
 
 function PickerGrid({
@@ -132,8 +133,8 @@ function PickerGrid({
   const collections: Collections = Object.assign({}, ...pages.map((page) => page.collections));
   const match = candidateMatcher(filters.search, collections);
   const allSuggested = pages[0]?.suggested ?? [];
-  const suggested = match ? allSuggested.filter(match) : allSuggested;
   const items = pages.flatMap((page) => page.items);
+  const byRule = pages[0]?.byRule && new Set(pages.flatMap((page) => page.byRule ?? []));
   const tags: Record<string, PickerTag> = Object.assign({}, ...pages.map((page) => page.tags));
 
   return (
@@ -156,13 +157,18 @@ function PickerGrid({
       </PickerFilterBar>
       <CandidateGrid
         {...pagedGridProps(query, items.length + allSuggested.length)}
-        sections={[
-          { title: suggestedTitle ?? null, items: suggested },
-          {
-            title: suggested.length > 0 ? (allTitle ?? null) : null,
-            items: match ? items.filter(match) : items,
+        sections={pickerSections({
+          items,
+          suggested: allSuggested,
+          byRule,
+          titles: {
+            suggested: suggestedTitle,
+            all: allTitle,
+            byName: m.offer_picker_by_name(),
+            byRule: m.offer_picker_by_rule(),
           },
-        ]}
+          match,
+        })}
         collections={collections}
         empty={empty}
         tagOf={filters.matchOnly ? (item) => tags[item.collectionSlug] : undefined}

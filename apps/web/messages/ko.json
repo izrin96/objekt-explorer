@@ -1823,6 +1823,8 @@
   "offer_picker_mine_desc": "연결한 Cosmo 프로필이 보유한 오브젝트. 보유 목록의 오브젝트가 먼저 표시됩니다.",
   "offer_picker_mine_empty": "제안할 오브젝트가 없습니다",
   "offer_picker_suggested": "내 보유 목록에서",
+  "offer_picker_by_name": "상대가 직접 고른 오브젝트",
+  "offer_picker_by_rule": "상대의 규칙에 맞는 오브젝트",
   "offer_picker_theirs_desc": "내가 볼 수 있는 {name}님의 보유·판매 목록 항목. 현재 보유 상태로 확인합니다.",
   "offer_picker_filtered": "이 필터에 맞는 항목이 없습니다",
   "offer_picker_only_they_want": "상대가 원하는 것만",
