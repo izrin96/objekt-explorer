@@ -61,10 +61,10 @@ export function cardAskText({
   }
   if (get.length === 0 && !topup) return null;
   const money = (amount: number) => formatCurrency(amount, ask.currency);
-  if (ask.unpriced > 0) {
+  if (ask.noSinglePrice > 0) {
     if (ask.amount !== null) {
       return m.offer_asked_price_partial({
-        count: formatCount(ask.unpriced),
+        count: formatCount(ask.noSinglePrice),
         total: formatCount(give.length),
         amount: money(Number(ask.amount)),
       });

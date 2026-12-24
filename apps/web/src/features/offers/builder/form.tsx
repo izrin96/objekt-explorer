@@ -337,12 +337,19 @@ export function BuilderForm({
   const askPicks = (side: OfferSide) =>
     sendable[side].map((pick) => ({ ...pick, count: countOf(pick) }));
   const wantsAsked = wantedOn !== null && wantedOn !== "closed" && markable.length > 0;
-  const ask = askOfPicks({
-    get: askPicks("get"),
-    give: askPicks("give"),
-    asks: chosen?.type === "have" && request.counter === undefined ? { kind: "have" } : null,
-    wants: !wantsAsked ? null : wantedRead.data ? (wantedRead.data.wantRatios ?? null) : "unknown",
-  });
+  const ask =
+    chosen?.type === "have" && request.counter === undefined
+      ? askOfPicks({
+          get: askPicks("get"),
+          give: askPicks("give"),
+          asks: { kind: "have" },
+          wants: !wantsAsked
+            ? null
+            : wantedRead.data
+              ? (wantedRead.data.wantRatios ?? null)
+              : "unknown",
+        })
+      : null;
   const askLine = useHeldAsk(
     builderAskText(ask, {
       topup: topupNow,

@@ -6,15 +6,20 @@ export type AskPick = Pick<
   "collectionSlug" | "objektId" | "ratio" | "ratioVaries"
 > & { count: number };
 
-/** By collection slug. "mixed": only rules want it, at different ratios. `count`: wanted by hand, this many copies. */
-export type WantRatios = Record<string, { ratio: number | "mixed"; count?: number }>;
+export type WantRatios = Record<string, { ratio: number | "mixed"; wantCount?: number }>;
 
 export type PostAsks = { kind: "have" } | { kind: "sale"; prices: ListPrices };
 
 export type OfferAsk =
   | { kind: "count"; asked: number; given: number }
   | { kind: "wants"; wouldGive: number; asked: number }
-  | { kind: "money"; amount: number | null; currency: string; unpriced: number; count: number };
+  | {
+      kind: "money";
+      amount: number | null;
+      currency: string;
+      noSinglePrice: number;
+      count: number;
+    };
 
 type Unit = { copies: number; ratio: number | "mixed" | null };
 
@@ -32,7 +37,7 @@ function giveUnits(picks: readonly AskPick[], wants: WantRatios | null): Unit[] 
   return [...given].flatMap(([slug, copies]): Unit[] => {
     const want = wants?.[slug];
     if (!want) return [{ copies, ratio: null }];
-    const wanted = Math.min(copies, want.count ?? copies);
+    const wanted = Math.min(copies, want.wantCount ?? copies);
     return [
       { copies: wanted, ratio: want.ratio },
       { copies: copies - wanted, ratio: null },
@@ -62,23 +67,17 @@ function moneyAsked(get: readonly AskPick[], prices: ListPrices): OfferAsk | nul
     kind: "money",
     amount: total.counted === 0 ? null : total.amount,
     currency,
-    unpriced: total.count - total.counted,
+    noSinglePrice: total.count - total.counted,
     count: total.count,
   };
 }
 
-/**
- * What the post asks for the picks, for the builder's line and for what an offer keeps. Pass only
- * picks that can be sent. `asks` is null on a Buy post, on no post and in a counter; `wants` is null
- * when the post's Want gives no ratio, "unknown" while it could not be read.
- */
 export function askOfPicks(i: {
   get: readonly AskPick[];
   give: readonly AskPick[];
-  asks: PostAsks | null;
+  asks: PostAsks;
   wants: WantRatios | "unknown" | null;
 }): OfferAsk | null {
-  if (i.asks === null) return null;
   if (i.asks.kind === "sale") return moneyAsked(i.get, i.asks.prices);
   if (i.wants === "unknown") return null;
   const get = getUnits(i.get);

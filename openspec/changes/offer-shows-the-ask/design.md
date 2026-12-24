@@ -38,27 +38,27 @@ export type AskPick = Pick<CandidateItem, "collectionSlug" | "objektId" | "ratio
   count: number;
 };
 
-export type WantRatios = Record<string, { ratio: number | "mixed"; count?: number }>;
+export type WantRatios = Record<string, { ratio: number | "mixed"; wantCount?: number }>;
 
 export type PostAsks = { kind: "have" } | { kind: "sale"; prices: SalePrices[string] };
 
 export type OfferAsk =
   | { kind: "count"; asked: number; given: number }
   | { kind: "wants"; wouldGive: number; asked: number }
-  | { kind: "money"; amount: number | null; currency: string; unpriced: number; count: number };
+  | { kind: "money"; amount: number | null; currency: string; noSinglePrice: number; count: number };
 
 export function askOfPicks(i: {
   get: readonly AskPick[];
   give: readonly AskPick[];
-  asks: PostAsks | null;
+  asks: PostAsks;
   wants: WantRatios | "unknown" | null;
 }): OfferAsk | null;
 ```
 
-- **What the types mean.** A pick carries its own terms on the post: `ratio`, or `ratioVaries` for an any-serial pick whose copies differ; with neither it asks 1. `WantRatios` is by collection slug. "mixed" occurs only when rules alone want a collection and their ratios differ; `count` exists only for wants added by hand. `asks` is null on a Buy post, on no post and in a counter. `wants` is null when the post has no Want that takes swaps, or the offer gives nothing. It is "unknown" while the Want's ratios load and when that read failed; the result is then null on a have post.
+- **What the types mean.** A pick carries its own terms on the post: `ratio`, or `ratioVaries` for an any-serial pick whose copies differ; with neither it asks 1. `WantRatios` is by collection slug. "mixed" occurs only when rules alone want a collection and their ratios differ; `wantCount` exists only for wants added by hand. On a Buy post, on no post and in a counter the function is not called. `wants` is null when the post has no Want that takes swaps, or the offer gives nothing. It is "unknown" while the Want's ratios load and when that read failed; the result is then null on a have post.
 - **Callers pass only what can be sent.** The builder leaves out blocked picks, as the asking total does. The server has refused them by then.
 - **Numbers.** Each pick becomes a unit, `{ copies, ratio: number | "mixed" | null }`. `null` is "no ratio" and adds 1 per copy.
-- **Money.** Each pick becomes an `AskPart` through `askPart`, and `sumAsks` adds them. Both come from `buy-on-sale-posts`, which uses them for the asking total and the amount it fills, so the asking total, an amount filled from it and the stored total cannot differ. A total of 0 is stored as 0, though that change never fills it. `amount` is null when `counted` is 0; `unpriced` is `count - counted`, in copies. The lookup `askOf(prices, pick)` moves from the web's `asking-total.ts` into `schemas/asking-total.ts`, since the server needs it too. With nothing under You get the result is null: there is no ask, and `sumAsks([])` would give a currency with neither an amount nor an unpriced copy, which `offer_ask_money_complete` refuses.
+- **Money.** Each pick becomes an `AskPart` through `askPart`, and `sumAsks` adds them. Both come from `buy-on-sale-posts`, which uses them for the asking total and the amount it fills, so the asking total, an amount filled from it and the stored total cannot differ. A total of 0 is stored as 0, though that change never fills it. `amount` is null when `counted` is 0; `noSinglePrice` is `count - counted`, in copies. The lookup `askOf(prices, pick)` moves from the web's `asking-total.ts` into `schemas/asking-total.ts`, since the server needs it too. With nothing under You get the result is null: there is no ask, and `sumAsks([])` would give a currency with neither an amount nor an unpriced copy, which `offer_ask_money_complete` refuses.
 
 *Rejected:* the client sends its number (it can be forged or stale); a second function on the server (they would drift).
 
@@ -86,10 +86,10 @@ export function askOfPicks(i: {
 | 18 | A at 2 | nothing, `wants: null` | count 2, 0 | They ask 2 for this. You give 0. |
 | 19 | #12, at 2 on "doubles" and none on "grails", offer on "grails" | 1 | null: that post's ratio | nothing |
 | 20 | sale: 6.00 and 4.00 USD | anything | money 10.00 USD, 0 of 2 | the asking total, as today |
-| 21 | sale: 6.00, QYOP, no price | anything | money 6.00, 2 of 3 unpriced | as today |
-| 22 | sale: any × 2 over 5.00 and 8.00 | anything | money null, 2 of 2 unpriced | as today |
+| 21 | sale: 6.00, QYOP, no price | anything | money 6.00, 2 of 3 with no single price | as today |
+| 22 | sale: any × 2 over 5.00 and 8.00 | anything | money null, 2 of 2 with no single price | as today |
 | 23 | sale post that takes swaps: 5.00 | X at 2 | money 5.00; never `wants` | the asking total only |
-| 24 | counter, Buy post or no post: `asks: null` | X at 3 | null | nothing |
+| 24 | counter, Buy post or no post: not called | X at 3 | nothing kept | nothing |
 | 25 | sale: nothing | X | null: nothing is asked | nothing |
 | 26 | 1 with none | X × 2, wanted twice by hand, at 2 and at 3 | wants 6, 1: the highest | They'd give 6 for these. You ask for 1. |
 
@@ -186,7 +186,7 @@ A line is two sentences, joined by `offer_ask_line`.
 
 ### 6. The recipient's card
 
-`OfferView` gains `ask?: { kind: "count"; asked: number } | { kind: "money"; amount: string | null; currency: string; unpriced: number }`. The pure `cardAskText(offer)` picks the first row that fits. "Gives" is the objekts the recipient gets.
+`OfferView` gains `ask?: { kind: "count"; asked: number } | { kind: "money"; amount: string | null; currency: string; noSinglePrice: number }`. The pure `cardAskText(offer)` picks the first row that fits. "Gives" is the objekts the recipient gets.
 
 | The offer kept | It brings | Card |
 | --- | --- | --- |
@@ -195,8 +195,8 @@ A line is two sentences, joined by `offer_ask_line`.
 | a number | only their top-up | You asked 5, they give only a top-up |
 | a number | the recipient would pay a top-up | You asked 5, they give 2 and want a top-up |
 | a price | neither objekts nor a top-up | nothing: `buy-on-sale-posts` says no price was named |
-| a price, some unpriced | anything else | 2 of 5 had no single price. The rest come to $9.00. |
-| a price, all unpriced | anything else | None of these had a single price. / This objekt had no single price. |
+| a price, some with no single price | anything else | 2 of 5 had no single price. The rest come to $9.00. |
+| a price, all with no single price | anything else | None of these had a single price. / This objekt had no single price. |
 | a price | objekts, a top-up in another currency, or one the recipient would pay | You asked $12.00 |
 | a price | their top-up alone, same currency | Matches your price / $2.00 below your price of $12.00 / $3.00 above your price of $12.00 |
 
@@ -287,6 +287,7 @@ A set picked whole stands in for its objekts:
 - 1.2: `openspec/specs/web-lists/spec.md` does not hold "Want count" yet: `want-count` is not archived, and this change is archived after it. No sentence in the main `web-trade-offers` spec says that an offer keeps no total or that the card shows no price.
 - 2.3: a shown copy with both a named and a whole-collection entry on one list now takes the named entry's ratio. It took whichever was added first.
 - 5.3: the plan hid the line while the Want's ratios load. It now stays as it was until they are read (`builder/use-held-ask.ts`, Decision 3), and the spec has a scenario for it.
+- 7.3: the comment pass deleted 20 of the 21 comments this change added; the lock-timeout one in the migration stays. Names took over what some of them said: `wantCount` (was `count`), `noSinglePrice` (was `unpriced`, which `CollectionAsk` uses for "no price listed"; the column stays `ask_unpriced`), `mayHaveRatiosOnBothSides` and `isWantOnTrade`. `askOfPicks` lost `asks: null`: the builder does not call it where there is no ask. The type comments of 4.4 went with the rest.
 - 7.6: `packages/api/AGENTS.md` is the only `AGENTS.md` that changed.
 
 ## Local proof

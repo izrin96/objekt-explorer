@@ -36,10 +36,14 @@ describe("wantRatiosOf", () => {
     [
       "by hand at 2, wanted 3 times",
       [byHand(2), byHand(2), byHand(2)],
-      { x: { ratio: 2, count: 3 } },
+      { x: { ratio: 2, wantCount: 3 } },
     ],
-    ["by hand at 2 and 3 gives the highest", [byHand(2), byHand(3)], { x: { ratio: 3, count: 2 } }],
-    ["by hand at 2 and with none", [byHand(2), byHand()], { x: { ratio: 2, count: 2 } }],
+    [
+      "by hand at 2 and 3 gives the highest",
+      [byHand(2), byHand(3)],
+      { x: { ratio: 3, wantCount: 2 } },
+    ],
+    ["by hand at 2 and with none", [byHand(2), byHand()], { x: { ratio: 2, wantCount: 2 } }],
     ["rules at 2 and 3", [byRule(2), byRule(3)], { x: { ratio: "mixed" } }],
     ["a rule at 2 and one with none", [byRule(2), byRule()], { x: { ratio: "mixed" } }],
     ["two rules at 2", [byRule(2), byRule(2)], { x: { ratio: 2 } }],
@@ -48,9 +52,9 @@ describe("wantRatiosOf", () => {
 
   test("the list's ratio reaches entries by hand and by a rule that set none", () => {
     const list = { matchHave: true, ratio: 4 };
-    expect(wantRatiosOf(list, [byHand()])).toEqual({ x: { ratio: 4, count: 1 } });
+    expect(wantRatiosOf(list, [byHand()])).toEqual({ x: { ratio: 4, wantCount: 1 } });
     expect(wantRatiosOf(list, [byRule()])).toEqual({ x: { ratio: 4 } });
-    expect(wantRatiosOf(list, [byHand(2)])).toEqual({ x: { ratio: 2, count: 1 } });
+    expect(wantRatiosOf(list, [byHand(2)])).toEqual({ x: { ratio: 2, wantCount: 1 } });
   });
 
   test("a Want that takes no swaps gives none", () => {
@@ -70,7 +74,7 @@ describe("partnerWantRatios", () => {
 
   test("only the collections on the page", () => {
     expect(partnerWantRatios("rin", { list, entries }, ["x"])).toEqual({
-      x: { ratio: 2, count: 1 },
+      x: { ratio: 2, wantCount: 1 },
     });
   });
 
@@ -111,6 +115,7 @@ describe("postWantOf", () => {
     const rows = [row(9, 1, 30), row(4, 1, 20), row(2, 5, 10)];
     expect(postWantOf(rows, 1, 9)).toBe(30);
     expect(postWantOf(rows, 1, null)).toBe(20);
+    expect(postWantOf(rows, 1, 2)).toBe(20);
   });
 
   test("a post with no Want, and a list that leads none", () => {
@@ -139,7 +144,7 @@ describe("sentPicks and postAsksOf", () => {
     asks: { collectionSlug: string; objektId?: string }[],
   ) =>
     askOfPicks({
-      get: sentPicks(asks, entries, copies),
+      get: sentPicks(asks, "doubles", entries, copies),
       give: [],
       asks: postAsksOf(entries, copies),
       wants: null,
@@ -162,9 +167,9 @@ describe("sentPicks and postAsksOf", () => {
     const entries = [entry("1", at(5000)), entry("2", at(8000))];
     expect(asked(entries, [{ ...any, objektId: "1" }])).toMatchObject({
       amount: 5000,
-      unpriced: 0,
+      noSinglePrice: 0,
     });
-    expect(asked(entries, [any])).toMatchObject({ amount: null, unpriced: 1 });
+    expect(asked(entries, [any])).toMatchObject({ amount: null, noSinglePrice: 1 });
   });
 
   test("a sale post with no currency asks nothing", () => {
@@ -186,11 +191,11 @@ describe("askColumns", () => {
     expect(askCurrency === null || amount !== null || askUnpriced! > 0).toBe(true);
     expect((amount ?? 0) >= 0 && (askUnpriced ?? 0) >= 0).toBe(true);
   };
-  const money = (amount: number | null, unpriced: number, currency = "USD"): OfferAsk => ({
+  const money = (amount: number | null, noSinglePrice: number, currency = "USD"): OfferAsk => ({
     kind: "money",
     amount,
     currency,
-    unpriced,
+    noSinglePrice,
     count: 5,
   });
   const kept = (askAmount: string | null, askUnpriced: number, askCurrency = "USD") => ({
@@ -224,13 +229,13 @@ describe("askView", () => {
       kind: "money",
       amount: "12.00",
       currency: "USD",
-      unpriced: 0,
+      noSinglePrice: 0,
     });
     expect(askView({ ...NO_ASK, askCurrency: "USD", askUnpriced: 2 })).toEqual({
       kind: "money",
       amount: null,
       currency: "USD",
-      unpriced: 2,
+      noSinglePrice: 2,
     });
     expect(askView(NO_ASK)).toBeUndefined();
   });

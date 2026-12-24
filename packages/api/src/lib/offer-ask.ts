@@ -17,7 +17,6 @@ export type WantRatioEntry = {
   ruleRatio: number | null;
 };
 
-/** The ratios a Want gives, by collection, those of 1 left out; null when it takes no swaps. */
 export function wantRatiosOf(
   list: { matchHave: boolean; ratio: number | null },
   entries: readonly WantRatioEntry[],
@@ -28,7 +27,7 @@ export function wantRatiosOf(
     const byHand = own.filter((entry) => entry.ruleId === null);
     if (byHand.length > 0) {
       const ratio = Math.max(...byHand.map((entry) => entry.ratio ?? list.ratio ?? 1));
-      if (ratio > 1) ratios[slug] = { ratio, count: byHand.length };
+      if (ratio > 1) ratios[slug] = { ratio, wantCount: byHand.length };
       continue;
     }
     const [ratio, ...others] = new Set(own.map((entry) => entry.ruleRatio ?? list.ratio ?? 1));
@@ -52,7 +51,6 @@ export function partnerWantRatios(
   return wantRatiosOf(wantList.list, entries) ?? undefined;
 }
 
-/** A Want that can't be read must never stop an offer from being sent. */
 export async function wantsOrUnknown(
   read: Promise<WantRatios | null>,
 ): Promise<WantRatios | "unknown" | null> {
@@ -64,26 +62,25 @@ export async function wantsOrUnknown(
   }
 }
 
-/** The Want of the post an offer is on: the row it names, else the lowest row its list leads. */
 export function postWantOf(
   rows: readonly Pick<PartnerRow, "id" | "leadListId" | "wantListId">[],
   stored: number,
   namedRow: number | null,
 ): number | null {
+  const leading = rows.filter(({ leadListId }) => leadListId === stored);
   const row =
-    rows.find(({ id }) => id === namedRow) ??
-    rows.filter(({ leadListId }) => leadListId === stored).toSorted((a, b) => a.id - b.id)[0];
+    leading.find(({ id }) => id === namedRow) ?? leading.toSorted((a, b) => a.id - b.id)[0];
   return row?.wantListId ?? null;
 }
 
-/** The asks with what the post's own `entries` ask for each; `spare` are the copies an any ask can take. */
 export function sentPicks(
   asks: readonly { collectionSlug: string; objektId?: string }[],
+  listSlug: string,
   entries: readonly AskedEntry[],
   spare: readonly Copy[],
 ): AskPick[] {
   const covering = entryCovering(entries);
-  const onPost = (copy: Copy) => covering(entries[0]!.listSlug, copy);
+  const onPost = (copy: Copy) => covering(listSlug, copy);
   return asks.map(({ collectionSlug, objektId }) => {
     const copies =
       objektId === undefined
@@ -98,7 +95,6 @@ export function sentPicks(
   });
 }
 
-/** What the post asks in: money on a sale list with a currency, else objekts. */
 export function postAsksOf(entries: readonly AskedEntry[], spare: readonly Copy[]): PostAsks {
   const held = spare.map((copy) => ({ ...copy, spare: true }));
   const [prices] = Object.values(saleAsksOf(entries, held));
@@ -119,7 +115,6 @@ export type AskColumns = {
   askUnpriced: number | null;
 };
 
-/** What the offer row keeps. Every answer passes the table's checks: a refused one would refuse the offer. */
 export function askColumns(ask: OfferAsk | null): AskColumns {
   if (ask?.kind === "count") return { ...NO_ASK, askCount: ask.asked };
   if (ask?.kind !== "money" || (ask.amount ?? 0) > TOPUP_MAX) return NO_ASK;
@@ -127,7 +122,7 @@ export function askColumns(ask: OfferAsk | null): AskColumns {
     askCount: null,
     askAmount: ask.amount?.toFixed(2) ?? null,
     askCurrency: normalizeCurrency(ask.currency),
-    askUnpriced: ask.unpriced,
+    askUnpriced: ask.noSinglePrice,
   };
 }
 
@@ -138,6 +133,6 @@ export function askView(row: AskColumns): OfferAskView | undefined {
     kind: "money",
     amount: row.askAmount,
     currency: row.askCurrency,
-    unpriced: row.askUnpriced,
+    noSinglePrice: row.askUnpriced,
   };
 }

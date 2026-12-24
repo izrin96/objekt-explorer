@@ -38,11 +38,11 @@ const gives = (slug: string, copies = 1): AskPick[] =>
 
 const count = (asked: number, given: number): OfferAsk => ({ kind: "count", asked, given });
 const wouldGive = (n: number, asked: number): OfferAsk => ({ kind: "wants", wouldGive: n, asked });
-const money = (amount: number | null, unpriced: number, copies: number): OfferAsk => ({
+const money = (amount: number | null, noSinglePrice: number, copies: number): OfferAsk => ({
   kind: "money",
   amount,
   currency: "USD",
-  unpriced,
+  noSinglePrice,
   count: copies,
 });
 
@@ -50,12 +50,12 @@ type Case = {
   name: string;
   get: AskPick[];
   give: AskPick[];
-  asks?: PostAsks | null;
+  asks?: PostAsks;
   wants?: WantRatios | "unknown" | null;
   is: OfferAsk | null;
 };
 
-const X3 = { x: { ratio: 3, count: 1 } };
+const X3 = { x: { ratio: 3, wantCount: 1 } };
 
 const cases: Case[] = [
   {
@@ -122,7 +122,7 @@ const cases: Case[] = [
     name: "4 copies, wanted 3 times at 2",
     get: [get("a")],
     give: gives("x", 4),
-    wants: { x: { ratio: 2, count: 3 } },
+    wants: { x: { ratio: 2, wantCount: 3 } },
     is: wouldGive(7, 1),
   },
   {
@@ -156,20 +156,12 @@ const cases: Case[] = [
     wants: X3,
     is: money(5, 0, 1),
   },
-  {
-    name: "a counter, a Buy post or no post",
-    get: [get("a", 2)],
-    give: gives("x"),
-    asks: null,
-    wants: X3,
-    is: null,
-  },
   { name: "nothing asked on a sale post", get: [], give: gives("x"), asks: sale, is: null },
   {
     name: "wanted twice, at the highest of 2 and 3",
     get: [get("a")],
     give: gives("x", 2),
-    wants: { x: { ratio: 3, count: 2 } },
+    wants: { x: { ratio: 3, wantCount: 2 } },
     is: wouldGive(6, 1),
   },
 ];
@@ -198,7 +190,7 @@ describe("askOfPicks", () => {
     );
     expect(
       askOfPicks({ get: picks, give: [], asks: { kind: "sale", prices: rm }, wants: null }),
-    ).toMatchObject({ amount: total.amount, unpriced: 0 });
+    ).toMatchObject({ amount: total.amount, noSinglePrice: 0 });
     expect(total.amount).toBe(8.29);
   });
 });

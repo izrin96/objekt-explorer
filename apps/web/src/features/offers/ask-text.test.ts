@@ -49,7 +49,13 @@ describe("builderAskText", () => {
   });
 
   test("no line for money or for nothing", () => {
-    const money = { kind: "money", amount: 1, currency: "USD", unpriced: 0, count: 1 } as const;
+    const money = {
+      kind: "money",
+      amount: 1,
+      currency: "USD",
+      noSinglePrice: 0,
+      count: 1,
+    } as const;
     expect(builderAskText(money, { topup: OFF, picks: 1 })).toBeNull();
     expect(builderAskText(null, { topup: OFF, picks: 0 })).toBeNull();
   });
@@ -57,11 +63,11 @@ describe("builderAskText", () => {
 
 describe("cardAskText", () => {
   const items = (length: number) => Array.from({ length }) as OfferView["get"];
-  const money = (amount: string | null, unpriced = 0, currency = "USD") => ({
+  const money = (amount: string | null, noSinglePrice = 0, currency = "USD") => ({
     kind: "money" as const,
     amount,
     currency,
-    unpriced,
+    noSinglePrice,
   });
   const pays = (amount: string, currency = "USD", payer: "you" | "them" = "them") => ({
     amount,

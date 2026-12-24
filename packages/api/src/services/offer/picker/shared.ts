@@ -8,7 +8,7 @@ import { type SQL, and, asc, desc, eq, gt, inArray, lt, notInArray, or, sql } fr
 
 import { wantRatiosOf } from "../../../lib/offer-ask";
 import { NOTHING_ASKED } from "../../../lib/offer-recipient-rules";
-import type { itemFlags } from "../../../lib/offer-rules";
+import { isWantOnTrade, type itemFlags } from "../../../lib/offer-rules";
 import { type MemberRanks, UNRANKED, cursorFor } from "../../../lib/picker-sort";
 import {
   collectionNoAfter,
@@ -84,7 +84,6 @@ export type CandidatesPage = {
   tags?: Record<string, PickerTag>;
   /** mine, with a want list named: how many copies of each collection here it asks for by hand */
   wantCounts?: Record<string, number>;
-  /** mine, with a want list named: what it gives for each collection here above one for one */
   wantRatios?: WantRatios;
   /** mine, grouped: the collections here that are wanted only through a rule */
   byRule?: string[];
@@ -286,10 +285,9 @@ async function readWantList(where: SQL, slugs?: string[]) {
 
 export const wantListOf = (slug: string) => readWantList(eq(lists.slug, slug));
 
-/** What a post's Want gives for these collections, under the rule `postChoices` shows a Want by. */
 export async function wantRatiosOn(wantListId: number, slugs: string[]) {
   const { list, entries } = await readWantList(eq(lists.id, wantListId), unique(slugs));
-  return list?.listType === "want" && list.discoverable ? wantRatiosOf(list, entries) : null;
+  return list && isWantOnTrade(list) ? wantRatiosOf(list, entries) : null;
 }
 
 type OwnedNarrowing = {

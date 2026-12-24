@@ -13,7 +13,6 @@ import { askOfPicks } from "../../schemas/offer-ask";
 import type { AllowedEntry } from "./core";
 import { wantRatiosOn } from "./picker/shared";
 
-/** What the post asks for the picks as the offer is sent, for the offer to keep; never read from the request. */
 export async function askAtSend(
   { give, get }: Pick<CreateOfferInput, "give" | "get">,
   on: {
@@ -25,12 +24,13 @@ export async function askAtSend(
   },
 ): Promise<AskColumns> {
   const entries = on.entries.filter((entry) => entry.listId === on.stored);
-  if (on.stored === null || entries.length === 0) return NO_ASK;
-  const picks = sentPicks(get, entries, on.spare);
+  const [first] = entries;
+  if (on.stored === null || !first) return NO_ASK;
+  const picks = sentPicks(get, first.listSlug, entries, on.spare);
   const want = postWantOf(on.rows, on.stored, on.namedRow);
-  // Read only to tell "ratios on both sides", where the sender saw no number.
-  const reads = want !== null && give.length > 0 && picks.some((pick) => pick.ratio !== undefined);
-  const wants = reads
+  const mayHaveRatiosOnBothSides =
+    want !== null && give.length > 0 && picks.some((pick) => pick.ratio !== undefined);
+  const wants = mayHaveRatiosOnBothSides
     ? await wantsOrUnknown(
         wantRatiosOn(
           want,
