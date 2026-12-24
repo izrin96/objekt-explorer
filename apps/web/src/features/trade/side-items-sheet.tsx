@@ -31,6 +31,9 @@ import { m } from "@/paraglide/messages";
 
 import { type NearOpen, type OpenSideObjekt, type SideNear } from "./near";
 import { sideItemsOptions } from "./queries";
+import { offerActions } from "./set-offer-actions";
+import { SetTiles } from "./set-tile";
+import { type FeedSet, feedSetViews, hasMoreMatches } from "./set-tiles";
 import { SideCompareContext } from "./side-compare-context";
 import type { SideProps } from "./side-props";
 import { NEAR_RING, RING, SlugTile } from "./thumb-grid";
@@ -124,7 +127,9 @@ export function SideItemsSheet({
   owner = false,
   actions,
   label,
+  onOfferSet,
 }: SideProps & {
+  onOfferSet?: (set: FeedSet) => void;
   rules?: ReactNode;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -151,6 +156,9 @@ export function SideItemsSheet({
     }
   }
   const ringed = items.filter((item) => item.ringed);
+  // every set of the side comes with the first page
+  const sets = first?.sets ?? [];
+  const ringedSets = sets.filter((set) => set.ringed);
 
   const openObjekt: OpenSideObjekt = (objekt, near, price) => {
     onOpenChange(false);
@@ -189,6 +197,20 @@ export function SideItemsSheet({
       )}
     />
   );
+
+  const setTiles = (shown: readonly FeedSet[]) =>
+    shown.length > 0 ? (
+      <SetTiles
+        sets={feedSetViews(shown, {
+          collections,
+          currency: side.list.currency,
+          near: first?.near?.verb,
+        })}
+        onOpen={openObjekt}
+        ratio={ratioSide ? { side: ratioSide, owner } : undefined}
+        actions={offerActions(side.role, shown, side.list.currency, onOfferSet)}
+      />
+    ) : null;
 
   return (
     <Sheet
@@ -242,16 +264,26 @@ export function SideItemsSheet({
                   <TabsTab value="matched">{matchLabel(first.matched)}</TabsTab>
                   <TabsTab value="all">
                     {m.trade_side_all({
-                      count: formatCount(first.items.length + first.more),
+                      count: formatCount(first.items.length + first.more + sets.length),
                     })}
                   </TabsTab>
                 </TabsList>
               ) : null}
-              <TabsPanel value="matched">
-                {grid(ringed, query.hasNextPage && ringed.length < first.matched)}
+              <TabsPanel value="matched" className="flex flex-col gap-3">
+                {setTiles(ringedSets)}
+                {grid(
+                  ringed,
+                  hasMoreMatches({
+                    hasNextPage: query.hasNextPage,
+                    ringedItems: ringed.length,
+                    ringedSets: ringedSets.length,
+                    matched: first.matched,
+                  }),
+                )}
               </TabsPanel>
               <TabsPanel value="all" className="flex flex-col gap-3">
                 {first.near && first.near.count > 0 ? <RingKey near={first.near} /> : null}
+                {setTiles(sets)}
                 {grid(items, query.hasNextPage)}
               </TabsPanel>
             </Tabs>
