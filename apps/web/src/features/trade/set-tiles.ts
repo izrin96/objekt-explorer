@@ -1,6 +1,7 @@
 import type { NearVerb } from "@repo/api/schemas/trade";
 import type { ListObjekt, ValidObjekt } from "@repo/lib/types/objekt";
 
+import { groupRatio } from "@/features/list/ratio-text";
 import { wholeSetsOnly } from "@/features/list/set-entries";
 import { setLabel } from "@/features/list/set-label";
 import { buyLabel, type SalePrice } from "@/features/offers/buy-label";
@@ -56,6 +57,8 @@ export function feedSetViews(
 export function entrySetViews(
   entries: readonly ListObjekt[],
   currency: string | null,
+  /** on a side that swaps, the list's own ratio */
+  swaps: { listRatio: number | null } | null = null,
 ): { sets: SetTileView[]; more: number } {
   const members = wholeSetsOnly(entries).flatMap((entry) =>
     entry.set ? [{ entry, set: entry.set }] : [],
@@ -74,6 +77,14 @@ export function entrySetViews(
         label: setLabel(set, currency),
         objekts: shown.map(({ entry }) => ({ slug: entry.slug, objekt: entry })),
         rest: group.length - shown.length,
+        // a number wanted replaces the objekts' ratios, as on a post
+        ratio:
+          swaps && set.asks === null
+            ? groupRatio(
+                group.map(({ entry }) => entry),
+                swaps.listRatio,
+              )?.ratio
+            : undefined,
       };
     }),
     more: Math.max(0, bySet.length - SHOWN_SETS),

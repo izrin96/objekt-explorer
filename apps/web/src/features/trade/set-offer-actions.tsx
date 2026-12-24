@@ -13,7 +13,7 @@ export function offerActions(
   onOffer: ((set: FeedSet) => void) | undefined,
 ): SetActions | undefined {
   if (!onOffer || role === "want") return undefined;
-  return (setId, close) => {
+  return (setId, { close }) => {
     const set = sets.find((entry) => entry.id === setId);
     if (!set) return null;
     return (

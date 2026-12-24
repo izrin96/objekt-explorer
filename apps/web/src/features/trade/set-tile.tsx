@@ -1,5 +1,5 @@
 import type { ValidObjekt } from "@repo/lib/types/objekt";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { MoreCount } from "@/components/shared/more-count";
 import {
@@ -20,7 +20,10 @@ import { m } from "@/paraglide/messages";
 import { moreSetsText, type SetTileView } from "./set-tiles";
 import { SlugTile, TILE } from "./thumb-grid";
 
-export type SetActions = (setId: number, close: () => void) => ReactNode;
+export type SetActions = (
+  setId: number,
+  from: { close: () => void; tile: HTMLElement | null },
+) => ReactNode;
 
 type TileProps = {
   ratio?: { side: RatioSide; owner: boolean };
@@ -70,7 +73,8 @@ export function SetTiles({
 
 function SetTile({ set, ratio, onOpen, onRest, actions }: TileProps & { set: SetTileView }) {
   const [open, setOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
+  // state, not a ref: `actions` is called while rendering and hands it on
+  const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
   const description = set.ringed
     ? m.trade_match_ring()
     : set.near
@@ -79,7 +83,7 @@ function SetTile({ set, ratio, onOpen, onRest, actions }: TileProps & { set: Set
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
-        ref={trigger}
+        ref={setTrigger}
         data-entry-thumb={`set-${set.id}`}
         className={cn(
           "hover:bg-accent/50 focus-visible:ring-ring flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg p-1 outline-none focus-visible:ring-2",
@@ -121,7 +125,7 @@ function SetTile({ set, ratio, onOpen, onRest, actions }: TileProps & { set: Set
                 )}
                 onClick={() => {
                   setOpen(false);
-                  onRest?.(trigger.current);
+                  onRest?.(trigger);
                 }}
               >
                 <MoreCount count={set.rest} />
@@ -130,7 +134,9 @@ function SetTile({ set, ratio, onOpen, onRest, actions }: TileProps & { set: Set
           ) : null}
         </ul>
         {actions ? (
-          <div className="mt-3 flex flex-wrap gap-2">{actions(set.id, () => setOpen(false))}</div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {actions(set.id, { close: () => setOpen(false), tile: trigger })}
+          </div>
         ) : null}
       </PopoverPopup>
     </Popover>

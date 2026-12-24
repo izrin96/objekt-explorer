@@ -77,6 +77,20 @@ describe("entrySetViews", () => {
     expect(more).toBe(0);
   });
 
+  test("a set with no number carries its objekts' highest ratio, on a side that swaps", () => {
+    const entries = [
+      { ...entry(1, { id: 5 }), ratio: 3 },
+      entry(2, { id: 5 }),
+      { ...entry(3, { id: 8, asks: 4 }), ratio: 3 },
+      entry(4, { id: 8, asks: 4 }),
+    ];
+    const ratios = (swaps: { listRatio: number | null } | null) =>
+      entrySetViews(entries, null, swaps).sets.map((set) => set.ratio);
+
+    expect(ratios({ listRatio: 2 })).toEqual([undefined, 3]);
+    expect(ratios(null)).toEqual([undefined, undefined]);
+  });
+
   test("shows four sets and counts the rest", () => {
     const entries = [1, 2, 3, 4, 5, 6].map((id) => entry(id, { id, size: 1 }));
     const { sets, more } = entrySetViews(entries, null);
