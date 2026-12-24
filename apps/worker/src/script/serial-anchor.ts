@@ -162,23 +162,17 @@ async function numbering(
   const byToken = (list: Row[]) => list.toSorted((a, b) => Number(a.id) - Number(b.id));
   const sorted = byToken(rows);
   if (sorted.every((o) => o.serial === 0)) fail(`${collection.slug} is not numbered yet`);
-  const headSkip = sorted[0]!.serial === 0;
-  const merge = onlineAnchors(
-    await loadOnlineConfirmedSerials(collection.slug),
-    sorted,
-    headSkip,
-    anchors,
-  );
+  const merge = onlineAnchors(await loadOnlineConfirmedSerials(collection.slug), sorted, anchors);
   tally.record(collection.id, merge);
   return {
     tally,
     gap: null,
     updates: (current: Row[]) =>
-      computeOnlineSerials(byToken(current), V1_CUTOFF_MS, headSkip, merge.anchors).updates,
+      computeOnlineSerials(byToken(current), V1_CUTOFF_MS, merge.anchors).updates,
     check: ({ own, ...added }: StoredSerial) =>
       own
         ? `${collection.slug} is online; a serial for one objekt alone is offline only`
-        : checkOnlineManualAnchor(sorted, headSkip, added, anchors),
+        : checkOnlineManualAnchor(sorted, added, anchors),
   };
 }
 

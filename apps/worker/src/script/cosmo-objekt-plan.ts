@@ -279,8 +279,6 @@ async function onlinePlan(app: Tx, slug: string, collectionId: string) {
     .where(eq(objekts.collectionId, collectionId))
     .orderBy(asc(objekts.id));
   const sorted = rows.toSorted((a, b) => Number(a.id) - Number(b.id));
-  const isNew = sorted.every((o) => o.serial === 0);
-  const headSkip = !isNew && sorted[0]?.serial === 0;
   const byId = new Map(sorted.map((o) => [o.id, o] as const));
   let rejudged = 0;
   const confirmed = reads.flatMap(({ receivedAt, eligible, ...read }) => {
@@ -299,19 +297,16 @@ async function onlinePlan(app: Tx, slug: string, collectionId: string) {
     .where(eq(collections.id, collectionId))
     .limit(1);
   const { anchors: manual } = splitStored(collection?.manual ?? []);
-  const merge = onlineAnchors(confirmed, sorted, headSkip, manual);
+  const merge = onlineAnchors(confirmed, sorted, manual);
 
   const without = new Map(sorted.map((o) => [o.id, o.serial] as const));
-  const manualOnly = onlineAnchors([], sorted, headSkip, manual).anchors;
-  for (const u of computeOnlineSerials(sorted, V1_CUTOFF_MS, headSkip, manualOnly).updates) {
+  const manualOnly = onlineAnchors([], sorted, manual).anchors;
+  for (const u of computeOnlineSerials(sorted, V1_CUTOFF_MS, manualOnly).updates) {
     without.set(u.id, u.newSerial);
   }
-  const updates = computeOnlineSerials(
-    sorted,
-    V1_CUTOFF_MS,
-    headSkip,
-    merge.anchors,
-  ).updates.filter((u) => without.get(u.id) !== u.newSerial);
+  const updates = computeOnlineSerials(sorted, V1_CUTOFF_MS, merge.anchors).updates.filter(
+    (u) => without.get(u.id) !== u.newSerial,
+  );
   if (updates.length === 0 && merge.conflicts.length === 0 && merge.refused.length === 0) {
     return { moved: 0, quiet: true };
   }

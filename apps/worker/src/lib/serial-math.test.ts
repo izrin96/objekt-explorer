@@ -37,7 +37,7 @@ const unanchored = { anchors: [], own: [], foreign: new Set<number>() };
 describe("computeOnlineSerials", () => {
   test("numbers post-cutoff objekts by tokenId order", () => {
     const rows = [objekt(1, 0), objekt(2, 0), objekt(3, 0)];
-    expect(computeOnlineSerials(rows, V1_CUTOFF_MS, false, []).updates).toEqual([
+    expect(computeOnlineSerials(rows, V1_CUTOFF_MS, []).updates).toEqual([
       { id: "1", newSerial: 1 },
       { id: "2", newSerial: 2 },
       { id: "3", newSerial: 3 },
@@ -46,14 +46,14 @@ describe("computeOnlineSerials", () => {
 
   test("never changes a pre-cutoff serial, even out of tokenId order", () => {
     const rows = [objekt(1, 5, PRE), objekt(2, 3, PRE), objekt(3, 0)];
-    expect(computeOnlineSerials(rows, V1_CUTOFF_MS, false, []).updates).toEqual([
+    expect(computeOnlineSerials(rows, V1_CUTOFF_MS, []).updates).toEqual([
       { id: "3", newSerial: 6 },
     ]);
   });
 
   test("continues above the highest pre-cutoff serial of a sparse collection", () => {
     const rows = [objekt(1, 1, PRE), objekt(2, 40, PRE), objekt(3, 0), objekt(4, 0)];
-    expect(computeOnlineSerials(rows, V1_CUTOFF_MS, false, []).updates).toEqual([
+    expect(computeOnlineSerials(rows, V1_CUTOFF_MS, []).updates).toEqual([
       { id: "3", newSerial: 41 },
       { id: "4", newSerial: 42 },
     ]);
@@ -61,29 +61,32 @@ describe("computeOnlineSerials", () => {
 
   test("heals a late-indexed objekt into tokenId order", () => {
     const rows = [objekt(1, 1), objekt(2, 3), objekt(3, 2)];
-    expect(computeOnlineSerials(rows, V1_CUTOFF_MS, false, []).updates).toEqual([
+    expect(computeOnlineSerials(rows, V1_CUTOFF_MS, []).updates).toEqual([
       { id: "2", newSerial: 2 },
       { id: "3", newSerial: 3 },
     ]);
   });
 
-  test("keeps a head serial 0 without spending a serial on it", () => {
-    const rows = [objekt(1, 0), objekt(2, 0), objekt(3, 0)];
-    expect(computeOnlineSerials(rows, V1_CUTOFF_MS, true, []).updates).toEqual([
-      { id: "2", newSerial: 1 },
-      { id: "3", newSerial: 2 },
-    ]);
+  test("gives serial 1 to a first token indexed after the ones behind it were numbered", () => {
+    const rows = [objekt(1, 0), objekt(2, 1), objekt(3, 2), objekt(4, 4)];
+    expect(computeOnlineSerials(rows, V1_CUTOFF_MS, [{ tokenId: "4", serial: 4 }]).updates).toEqual(
+      [
+        { id: "1", newSerial: 1 },
+        { id: "2", newSerial: 2 },
+        { id: "3", newSerial: 3 },
+      ],
+    );
   });
 
   test("reports nothing when every serial is already right", () => {
     const rows = [objekt(1, 1, PRE), objekt(2, 2), objekt(3, 3)];
-    expect(computeOnlineSerials(rows, V1_CUTOFF_MS, false, []).updates).toEqual([]);
+    expect(computeOnlineSerials(rows, V1_CUTOFF_MS, []).updates).toEqual([]);
   });
 
   test("an anchor ahead of mint order moves it and every later token", () => {
     const rows = [objekt(1, 1, PRE), objekt(2, 2), objekt(3, 3), objekt(4, 4)];
     expect(
-      computeOnlineSerials(rows, V1_CUTOFF_MS, false, [{ tokenId: "3", serial: 330 }]).updates,
+      computeOnlineSerials(rows, V1_CUTOFF_MS, [{ tokenId: "3", serial: 330 }]).updates,
     ).toEqual([
       { id: "3", newSerial: 330 },
       { id: "4", newSerial: 331 },
@@ -96,7 +99,7 @@ describe("computeOnlineSerials", () => {
       { tokenId: "10", serial: 120 },
       { tokenId: "12", serial: 230 },
     ];
-    expect(computeOnlineSerials(rows, V1_CUTOFF_MS, false, anchors).updates).toEqual([
+    expect(computeOnlineSerials(rows, V1_CUTOFF_MS, anchors).updates).toEqual([
       { id: "10", newSerial: 120 },
       { id: "11", newSerial: 121 },
       { id: "12", newSerial: 230 },
@@ -110,7 +113,7 @@ describe("computeOnlineSerials", () => {
       { tokenId: "100", serial: 120 },
       { tokenId: "105", serial: 124 },
     ];
-    const serials = computeOnlineSerials(rows, V1_CUTOFF_MS, false, anchors).updates.map(
+    const serials = computeOnlineSerials(rows, V1_CUTOFF_MS, anchors).updates.map(
       (u) => u.newSerial,
     );
     expect(serials).toEqual([120, 121, 122, 123, 124, 124]);
@@ -118,22 +121,22 @@ describe("computeOnlineSerials", () => {
 
   test("tokens before the first anchor keep mint order", () => {
     const rows = [objekt(1, 1), objekt(2, 2), objekt(3, 3)];
-    expect(
-      computeOnlineSerials(rows, V1_CUTOFF_MS, false, [{ tokenId: "3", serial: 9 }]).updates,
-    ).toEqual([{ id: "3", newSerial: 9 }]);
+    expect(computeOnlineSerials(rows, V1_CUTOFF_MS, [{ tokenId: "3", serial: 9 }]).updates).toEqual(
+      [{ id: "3", newSerial: 9 }],
+    );
   });
 
   test("an anchor that matches mint order moves nothing", () => {
     const rows = [objekt(1, 1), objekt(2, 2)];
-    expect(
-      computeOnlineSerials(rows, V1_CUTOFF_MS, false, [{ tokenId: "2", serial: 2 }]).updates,
-    ).toEqual([]);
+    expect(computeOnlineSerials(rows, V1_CUTOFF_MS, [{ tokenId: "2", serial: 2 }]).updates).toEqual(
+      [],
+    );
   });
 
-  test("anchors leave the head serial 0 and pre-cutoff serials alone", () => {
+  test("anchors leave pre-cutoff serials alone, an original serial 0 included", () => {
     const rows = [objekt(1, 0, PRE), objekt(2, 7, PRE), objekt(3, 0), objekt(4, 0)];
     expect(
-      computeOnlineSerials(rows, V1_CUTOFF_MS, true, [{ tokenId: "4", serial: 50 }]).updates,
+      computeOnlineSerials(rows, V1_CUTOFF_MS, [{ tokenId: "4", serial: 50 }]).updates,
     ).toEqual([
       { id: "3", newSerial: 8 },
       { id: "4", newSerial: 50 },

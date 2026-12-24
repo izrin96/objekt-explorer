@@ -201,16 +201,14 @@ export async function processCollection(
     }
   }
 
-  const headSkip = !isNew && sorted[0]!.serial === 0;
   const merge = onlineAnchors(
     await loadOnlineConfirmedSerials(slug),
     sorted,
-    headSkip,
     splitStored(collection.serialAnchors ?? []).anchors,
   );
   tally.record(collectionId, merge);
   const anchored = new Set(merge.anchors.map((a) => a.tokenId));
-  const { updates } = computeOnlineSerials(sorted, V1_CUTOFF_MS, headSkip, merge.anchors);
+  const { updates } = computeOnlineSerials(sorted, V1_CUTOFF_MS, merge.anchors);
   options.onPlan?.({ rows: sorted, updates, uncovered: 0, rediscovery: "none", ranges: 0 });
 
   if (updates.length === 0 || options.dryRun) return { written: 0, anchored };

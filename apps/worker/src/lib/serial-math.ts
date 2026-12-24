@@ -5,20 +5,17 @@ export { V1_CUTOFF_MS };
 export function computeOnlineSerials(
   sortedByTokenId: { id: string; serial: number; mintedAt: string }[],
   cutoffMs: number,
-  headSkip: boolean,
   anchors: { tokenId: string; serial: number }[],
 ): { updates: { id: string; newSerial: number }[] } {
   const anchored = new Map(anchors.map((a) => [a.tokenId, a.serial] as const));
   let maxPre = 0;
-  sortedByTokenId.forEach((o, idx) => {
-    if (headSkip && idx === 0) return;
+  sortedByTokenId.forEach((o) => {
     if (Date.parse(o.mintedAt) < cutoffMs && o.serial > maxPre) maxPre = o.serial;
   });
 
   const updates: { id: string; newSerial: number }[] = [];
   let next = maxPre + 1;
-  sortedByTokenId.forEach((o, idx) => {
-    if (headSkip && idx === 0) return;
+  sortedByTokenId.forEach((o) => {
     if (Date.parse(o.mintedAt) < cutoffMs) return;
 
     const canonical = anchored.get(o.id) ?? next;

@@ -16,23 +16,15 @@ const runsBackwards = (anchors: { tokenId: number; serial: number }[]) => {
     });
 };
 
-const postCutoffIds = (rows: { id: string; mintedAt: string }[], headSkip: boolean) => {
-  const sorted = rows.toSorted((a, b) => Number(a.id) - Number(b.id));
-  const headId = headSkip ? sorted[0]?.id : undefined;
-  return new Set(
-    sorted
-      .filter((r) => r.id !== headId && Date.parse(r.mintedAt) >= V1_CUTOFF_MS)
-      .map((r) => r.id),
-  );
-};
+const postCutoffIds = (rows: { id: string; mintedAt: string }[]) =>
+  new Set(rows.filter((r) => Date.parse(r.mintedAt) >= V1_CUTOFF_MS).map((r) => r.id));
 
 export function onlineAnchors(
   confirmed: ConfirmedSerial[],
   rows: { id: string; mintedAt: string }[],
-  headSkip: boolean,
   manual: readonly ManualAnchor[],
 ) {
-  const postCutoff = postCutoffIds(rows, headSkip);
+  const postCutoff = postCutoffIds(rows);
 
   const refused: AnchorRefusal[] = [];
   const pinned: ManualAnchor[] = [];
@@ -71,7 +63,6 @@ export function onlineAnchors(
 
 export function checkOnlineManualAnchor(
   rows: { id: string; mintedAt: string; serial: number }[],
-  headSkip: boolean,
   anchor: ManualAnchor,
   stored: readonly ManualAnchor[],
 ): string | null {
@@ -88,8 +79,8 @@ export function checkOnlineManualAnchor(
   if (!rows.some((r) => Number(r.id) === anchor.tokenId)) {
     return `token ${anchor.tokenId} not found in the collection`;
   }
-  if (!postCutoffIds(rows, headSkip).has(String(anchor.tokenId))) {
-    return `token ${anchor.tokenId} was minted before the v1 cutoff or holds the head serial 0`;
+  if (!postCutoffIds(rows).has(String(anchor.tokenId))) {
+    return `token ${anchor.tokenId} was minted before the v1 cutoff`;
   }
   const others = stored.filter((a) => a.tokenId !== anchor.tokenId);
   if (runsBackwards([...others, anchor])) {
