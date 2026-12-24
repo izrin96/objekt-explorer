@@ -339,10 +339,7 @@ export function BuilderForm({
   const ask = askOfPicks({
     get: askPicks("get"),
     give: askPicks("give"),
-    asks:
-      chosen?.type === "have" && !onBuyPost && request.counter === undefined
-        ? { kind: "have" }
-        : null,
+    asks: chosen?.type === "have" && request.counter === undefined ? { kind: "have" } : null,
     wants: !wantsAsked ? null : wantedRead.data ? (wantedRead.data.wantRatios ?? null) : "unknown",
   });
   const askText = builderAskText(ask, {
