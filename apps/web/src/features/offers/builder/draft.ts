@@ -4,6 +4,7 @@ import {
   listedAsAny,
   OFFER_NOTE_MAX_LENGTH,
   OFFER_SIDE_LIMIT,
+  type PartnerSet,
   type PerList,
   TOPUP_MAX,
   type TopupPayer,
@@ -17,6 +18,7 @@ import { m } from "@/paraglide/messages";
 import { nearPayer } from "../near-picks";
 import { blockedReason, type OfferPick, type OfferSide, toPick } from "../pick";
 import { anyTop, copiesLeft, countOf, totalOf } from "../quantity";
+import { askedThroughSets, picksOfSet } from "../set-picks";
 import { itemsOnList } from "./post-items";
 import type { AddedMatches, OfferPrefill } from "./types";
 
@@ -122,6 +124,7 @@ export function offerInput(to: OfferAddress, d: Draft): CreateOfferInput {
         collectionSlug: pick.collectionSlug,
         objektId: pick.objektId ?? undefined,
         listSlug: pick.listSlug ?? undefined,
+        ...(pick.setId !== undefined && { setId: pick.setId }),
       })),
     ),
     topup:
@@ -188,18 +191,42 @@ export function resolveAsks(
   });
 }
 
+function askedIn(ask: OfferPick, set: PartnerSet): OfferPick[] {
+  const own = picksOfSet(set);
+  for (const pick of own) pick.replaces = ask.key;
+  const only =
+    ask.setId === set.id
+      ? undefined
+      : own.find((pick) =>
+          ask.objektId === null
+            ? pick.collectionSlug === ask.collectionSlug
+            : pick.objektId === ask.objektId,
+        );
+  if (only) only.asked = true;
+  return own;
+}
+
+/** `sets` are the partner's, absent until their lists are read: only then is a named set gone. */
 export function resolveGetAsks(
   get: readonly OfferPick[],
   items: readonly CandidateItem[],
   perList?: PerList,
+  sets?: readonly PartnerSet[],
 ): OfferPick[] {
   const taken = new Set(get.flatMap((pick) => (pick.objektId ? [pick.objektId] : [])));
-  return get.flatMap((pick) => {
-    if (pick.objektId !== null || pick.listSlug === null) return [pick];
-    if (pick.flags !== null) return [pick];
-    const onList = itemsOnList(items, perList, pick.listSlug).filter(
-      (item) => item.listSlug === pick.listSlug && item.collectionSlug === pick.collectionSlug,
+  return get.flatMap((held) => {
+    if (held.flags !== null || held.kept || held.listSlug === null) return [held];
+    const onList = itemsOnList(items, perList, held.listSlug).filter(
+      (item) => item.listSlug === held.listSlug && item.collectionSlug === held.collectionSlug,
     );
+    const set = sets && askedThroughSets(held, onList, sets);
+    if (set) return askedIn(held, set);
+    let pick = held;
+    if (sets && held.setId !== undefined) {
+      const { setId: _gone, ...loose } = held;
+      pick = loose;
+    }
+    if (pick.objektId !== null) return [pick];
     if (onList.some(listedAsAny)) return [pick];
     const found: OfferPick[] = [];
     for (const copy of onList) {
@@ -221,6 +248,27 @@ export function resolveGetAsks(
   });
 }
 
+const UNREAD = { transferable: true, reserved: false, inOpenOffer: [], copies: null };
+
+/**
+ * The side as it is shown, with each ask settled into what stood for it: read again, their lists
+ * would turn the ask into another copy, or into a set.
+ */
+export function settleAsks(
+  picks: readonly OfferPick[],
+  shown: readonly OfferPick[],
+  flagsOf: (pick: OfferPick) => OfferPick["flags"],
+): OfferPick[] {
+  return picks.flatMap((pick) => {
+    if (pick.flags !== null || pick.kept) return [pick];
+    const rows = shown.filter((row) => (row.replaces ?? row.key) === pick.key);
+    if (rows.length === 0) return [pick];
+    return rows.flatMap(({ replaces: _replaces, ...row }) => [
+      { ...row, flags: flagsOf(row) ?? UNREAD },
+    ]);
+  });
+}
+
 type Live = ReadonlyMap<string, CandidateItem>;
 
 export function pickFlags(pick: OfferPick, live: Live) {
@@ -236,6 +284,7 @@ export function anyAvailable(
   picks: readonly OfferPick[],
   live: Live,
 ): number | null {
+  if (pick.setId !== undefined) return null;
   const found = live.get(pick.key);
   const copies = found?.copies ?? pick.flags?.copies;
   if (copies == null) return null;
@@ -250,18 +299,33 @@ export function anyAvailable(
   return anyTop(item, others);
 }
 
+/** One for the whole set, since its picks are only ever sent together. */
+function setProblem(id: number, get: readonly OfferPick[], set: PartnerSet | undefined) {
+  if (!set) return m.offer_flag_not_listed();
+  const members = new Map(picksOfSet(set).map((pick) => [pick.key, countOf(pick)]));
+  const gone = get.some(
+    (pick) => pick.setId === id && (members.get(pick.key) ?? 0) < countOf(pick),
+  );
+  if (gone) return m.offer_flag_not_listed();
+  return set.open ? null : m.offer_flag_reserved();
+}
+
 export function pickProblem(
   side: OfferSide,
   pick: OfferPick,
   ctx: {
     get: readonly OfferPick[];
     live: Live;
+    sets?: ReadonlyMap<number, PartnerSet>;
     loaded: boolean;
     nameOf: (pick: OfferPick) => string;
   },
 ): string | null {
   if (side === "give" && pick.objektId === null) {
     return m.offer_flag_pick_copy({ name: ctx.nameOf(pick) });
+  }
+  if (side === "get" && ctx.loaded && pick.setId !== undefined) {
+    return setProblem(pick.setId, ctx.get, ctx.sets?.get(pick.setId));
   }
   if (side === "get" && ctx.loaded && !pick.kept && !ctx.live.has(pick.key)) {
     return m.offer_flag_not_listed();

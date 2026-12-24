@@ -51,6 +51,7 @@ export function pickOnPost(
   live: ReadonlyMap<string, CandidateItem>,
   postSlug: string | null,
 ): OfferPick {
+  if (pick.setId !== undefined) return pick;
   if (pick.kept) {
     const { ratio: _ratio, ratioVaries: _varies, ...rest } = pick;
     return rest;

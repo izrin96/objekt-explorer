@@ -1,7 +1,16 @@
 import { describe, expect, test } from "bun:test";
 
-import { type NearGroup, nearPayer, takeNear, withNear } from "./near-picks";
+import {
+  type NearGroup,
+  nearBesideSets,
+  nearPayer,
+  nearPicksOf,
+  takeNear,
+  withNear,
+} from "./near-picks";
 import type { OfferPick } from "./pick";
+import { partnerSet } from "./set-fixture";
+import { picksOfSet } from "./set-picks";
 
 const pick = (key: string, collectionSlug = key): OfferPick => ({
   key,
@@ -56,5 +65,48 @@ describe("takeNear", () => {
   test("no slug, or none near, takes nothing", () => {
     expect(takeNear([sell], undefined)).toEqual({ taken: null, left: [sell] });
     expect(takeNear([sell], "z").taken).toBeNull();
+  });
+});
+
+describe("near matches in sets", () => {
+  const set = partnerSet(7, ["a:1", "b:2"]);
+  const other = partnerSet(8, ["c:3", "d:4"]);
+  const group: NearGroup = { side: "get", verb: "buy", picks: [pick("9", "e")], sets: [set] };
+  const keys = (picks: readonly OfferPick[]) => picks.map((p) => p.key);
+
+  test("a set goes in whole after the loose picks, or not at all", () => {
+    expect(keys(withNear([], group, 50).added)).toEqual(["9", "1", "2"]);
+    expect(keys(withNear([], group, 2).picks)).toEqual(["9"]);
+    expect(keys(withNear(picksOfSet(set), group, 50).added)).toEqual(["9"]);
+  });
+
+  test("a loose copy of a collection a set brings is not added", () => {
+    const loose: NearGroup = { side: "get", verb: "buy", picks: [pick("20", "a")] };
+    expect(withNear(picksOfSet(set), loose, 50).added).toEqual([]);
+  });
+
+  test("takes a loose copy first, else the set that holds the collection", () => {
+    const both: NearGroup = { ...group, picks: [pick("20", "b")] };
+    expect(takeNear([group, both], "b").taken?.pick?.key).toBe("20");
+    const { taken, left } = takeNear([group, { ...group, picks: [], sets: [other] }], "d");
+    expect(taken).toEqual({ side: "get", verb: "buy", set: other });
+    expect(left).toEqual([group]);
+  });
+
+  test("nearPicksOf counts a set's objekts", () => {
+    expect(keys(nearPicksOf(group))).toEqual(["9", "1", "2"]);
+  });
+
+  test("what a set under You get brings is no longer offered", () => {
+    const groups: NearGroup[] = [
+      { side: "give", verb: "sell", picks: [pick("30", "a")] },
+      { side: "get", verb: "buy", picks: [pick("20", "a")], sets: [set] },
+      { side: "get", verb: "swap", picks: [pick("21", "b")], sets: [other] },
+    ];
+    expect(nearBesideSets(groups, picksOfSet(set))).toEqual([
+      groups[0]!,
+      { side: "get", verb: "swap", picks: [], sets: [other] },
+    ]);
+    expect(nearBesideSets(groups, [pick("20", "a")])).toEqual(groups);
   });
 });

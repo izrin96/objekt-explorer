@@ -7,7 +7,7 @@ import { fetchNewer, invalidateChatLists } from "@/features/chat/queries";
 import { itemLabel } from "@/features/offers/format";
 import type { Collections, OfferPick } from "@/features/offers/pick";
 import { invalidateOfferLists } from "@/features/offers/queries";
-import { offerRefusalOf, offerRefusalText, refusedKeys } from "@/features/offers/refusal";
+import { offerRefusalOf, offerRefusalText, refusedPickKeys } from "@/features/offers/refusal";
 import { useMountedRef } from "@/hooks/use-mounted-ref";
 import { orpc } from "@/lib/orpc";
 import { joinList } from "@/lib/text";
@@ -21,12 +21,15 @@ export function useSendOffer({
   get,
   estimatedOf,
   collections,
+  onSetPartial,
 }: {
   onSent: (conversationId: number, ready: Promise<unknown>) => void;
   give: readonly OfferPick[];
   get: readonly OfferPick[];
   estimatedOf: (pick: OfferPick) => boolean;
   collections: Collections;
+  /** runs before their lists are read again */
+  onSetPartial: () => void;
 }) {
   const queryClient = useQueryClient();
   const [error, setError] = useState<SendFailure | null>(null);
@@ -53,16 +56,24 @@ export function useSendOffer({
       setError({ text: m.offer_send_error(), remove: false, link: false });
       return;
     }
-    const keys = refusedKeys(refusal);
+    const picks = [...give, ...get];
+    const keys = refusedPickKeys(refusal, picks);
     const named = joinList(
-      [...give, ...get]
+      picks
         .filter((pick) => keys.has(pick.key))
         .map((pick) => itemLabel({ ...pick, serialEstimated: estimatedOf(pick) }, collections)),
     );
     setRefused(keys);
     setRefusedBy(refusal.reason);
     const text = offerRefusalText(refusal, named || m.offer_refused_some()) ?? m.offer_send_error();
-    setError({ text, remove: named !== "", link: refusal.reason === "no_address" });
+    const partial = refusal.reason === "set_partial";
+    setError({ text, remove: named !== "" && !partial, link: refusal.reason === "no_address" });
+    if (partial) {
+      onSetPartial();
+      void queryClient.invalidateQueries({
+        queryKey: orpc.offer.candidates.key({ input: { side: "theirs" } }),
+      });
+    }
   };
 
   const send = (input: CreateOfferInput) =>
