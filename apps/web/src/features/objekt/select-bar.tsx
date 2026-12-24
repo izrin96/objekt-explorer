@@ -62,6 +62,8 @@ export function SelectBar({ objekts, children, secondary = NO_SECONDARY }: Selec
   const selected = objekts.filter((objekt) => ids.has(objekt.id));
   const empty = ids.size === 0;
   const allSelected = objekts.length > 0 && selected.length === objekts.length;
+  // with more than two, the bar is wider than the page below `lg`
+  const wide = secondary.length > 2;
 
   return (
     <ToolbarPrimitive.Root
@@ -83,7 +85,7 @@ export function SelectBar({ objekts, children, secondary = NO_SECONDARY }: Selec
             <Button
               size="sm"
               variant="outline"
-              className={`${selectBarActionClass} max-sm:hidden`}
+              className={cn(selectBarActionClass, wide ? "max-lg:hidden" : "max-sm:hidden")}
             />
           }
         >
@@ -122,7 +124,11 @@ export function SelectBar({ objekts, children, secondary = NO_SECONDARY }: Selec
                     size="icon-sm"
                     variant="outline"
                     aria-label={m.selection_more_actions()}
-                    className={cn(selectBarActionClass, "size-8 shrink-0 sm:hidden")}
+                    className={cn(
+                      selectBarActionClass,
+                      "shrink-0 max-sm:size-8",
+                      wide ? "lg:hidden" : "sm:hidden",
+                    )}
                   />
                 }
               />

@@ -9,7 +9,7 @@ import {
   UsersThreeIcon,
 } from "@phosphor-icons/react";
 import type { ListObjekt } from "@repo/lib/types/objekt";
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
 import { MenuItem, MenuSeparator } from "@/components/ui/menu";
 import type { SelectBarAction } from "@/features/objekt/select-bar";
@@ -17,6 +17,7 @@ import { m } from "@/paraglide/messages";
 
 import { useUngroupSets } from "./actions";
 import { AddToListMenuItem } from "./add-to-list-menu-item";
+import { LIST_TITLE_ID } from "./list-header";
 import type { SetDialogMode } from "./set-dialog";
 import { canGroup, looseOf, priceTargets, setIdsOf } from "./set-entries";
 
@@ -53,10 +54,22 @@ export function useListEntryActions({
   targets: ListObjekt[];
 }) {
   const { mutate: ungroupSets } = useUngroupSets();
+  const ungrouping = useRef(false);
   const ungroup = useCallback(
-    (objekts: ListObjekt[]) => ungroupSets({ slug, setIds: setIdsOf(objekts) }),
+    (objekts: ListObjekt[]) => {
+      ungrouping.current = true;
+      ungroupSets({ slug, setIds: setIdsOf(objekts) });
+    },
     [slug, ungroupSets],
   );
+  const setsTicked = setIdsOf(targets).length > 0;
+  useEffect(() => {
+    if (setsTicked || !ungrouping.current) return;
+    ungrouping.current = false;
+    // the bar's Ungroup went with the last ticked set, and focus with it
+    if (document.activeElement !== document.body) return;
+    document.getElementById(LIST_TITLE_ID)?.focus({ preventScroll: true });
+  }, [setsTicked]);
   // a comparison's objekts don't say which set they are in
   const sets = canSet && !comparing;
 
@@ -181,7 +194,7 @@ export function useListEntryActions({
           },
         ]
       : []),
-    ...(sets && setIdsOf(targets).length > 0
+    ...(sets && setsTicked
       ? [
           {
             label: m.list_set_ungroup(),
