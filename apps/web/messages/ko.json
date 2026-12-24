@@ -1358,6 +1358,8 @@
   "chat_attach_pick_objekts": "대신 오브젝트 고르기",
   "chat_post_title": "{name}님의 거래 게시물",
   "chat_post_price": "{min}–{max}",
+  "chat_post_card_set_one": "세트 1개",
+  "chat_post_card_sets": "세트 {count}개",
   "chat_post_open": "게시물 열기",
   "chat_post_removed": "삭제된 게시물",
   "chat_suggest_post": "안녕하세요! 게시물 봤어요. 교환하실래요?",

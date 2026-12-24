@@ -1358,6 +1358,8 @@
   "chat_attach_pick_objekts": "Pick objekts instead",
   "chat_post_title": "{name}'s trade post",
   "chat_post_price": "{min}–{max}",
+  "chat_post_card_set_one": "1 set",
+  "chat_post_card_sets": "{count} sets",
   "chat_post_open": "Open post",
   "chat_post_removed": "Post removed",
   "chat_suggest_post": "Hi! Saw your post. Open to a swap?",
