@@ -9,6 +9,7 @@ import { truncateAddress } from "@repo/lib/address";
 
 import { formatUtcDay } from "@/features/market/format-utc-day";
 import { type HistoryPoint, toRows } from "@/features/market/price-history-rows";
+import type { SalePrice } from "@/features/offers/buy-label";
 import type { OfferStart } from "@/features/offers/offer-link";
 import { isSameAddress } from "@/lib/address";
 import { formatCount } from "@/lib/number";
@@ -59,18 +60,30 @@ export const rowContact = (
   own: boolean,
 ): "open" | "closed" | "none" => (own ? "none" : item.messageable ? "open" : "closed");
 
+export const listingSalePrice = ({
+  isQyop,
+  price,
+  currency,
+}: Pick<MarketListing, "isQyop" | "price" | "currency">): SalePrice =>
+  !isQyop && price !== null && currency !== null ? { amount: price, currency } : null;
+
 export function listingPrice(
   item: Pick<MarketListing, "isQyop" | "price" | "currency" | "usdPrice">,
   viewerCurrency: string,
   formatListed: (amount: number, code: string) => string,
   formatUsd: (usd: number) => string,
 ) {
-  const { price, currency: listed, usdPrice } = item;
-  const priced = !item.isQyop && price !== null && listed !== null;
-  const label = item.isQyop ? m.objekt_qyop() : priced ? formatListed(price, listed) : "—";
+  const sale = listingSalePrice(item);
+  const label = item.isQyop
+    ? m.objekt_qyop()
+    : sale
+      ? formatListed(sale.amount, sale.currency)
+      : "—";
   const converted =
-    priced && listed !== viewerCurrency && usdPrice !== null ? formatUsd(usdPrice) : null;
-  return { label, priced, converted };
+    sale && sale.currency !== viewerCurrency && item.usdPrice !== null
+      ? formatUsd(item.usdPrice)
+      : null;
+  return { label, priced: sale !== null, converted };
 }
 
 export const onTradeText = (counts: { have: number; want: number }) =>

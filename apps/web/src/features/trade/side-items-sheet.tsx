@@ -28,7 +28,7 @@ import { nearCountText, nearRingText } from "@/lib/near-text";
 import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
 
-import { type NearOpen, type OpenObjekt, type SideNear } from "./near";
+import { type NearOpen, type OpenSideObjekt, type SideNear } from "./near";
 import { sideItemsOptions } from "./queries";
 import { SideCompareContext } from "./side-compare-context";
 import type { SideProps } from "./side-props";
@@ -48,7 +48,7 @@ function SideCard({
   item: SideItem;
   collection: ValidObjekt | undefined;
   near: NearOpen | undefined;
-  onOpen: OpenObjekt;
+  onOpen: OpenSideObjekt;
   ratioSide: RatioSide | null;
   owner: boolean;
   currency: string | null;
@@ -64,6 +64,10 @@ function SideCard({
     currency !== null
       ? stackPriceText(item, (amount) => formatCurrency(amount, currency))
       : undefined;
+  const salePrice =
+    currency && !item.qyop && item.price && item.price.min === item.price.max
+      ? { amount: item.price.min, currency }
+      : null;
   const ratio = item.ratio !== undefined && ratioSide ? item.ratio : undefined;
   return (
     <div
@@ -74,7 +78,7 @@ function SideCard({
         objekt={collection}
         image="thumbnail"
         qty={item.qty > 1 ? item.qty : undefined}
-        onOpen={(objekt) => onOpen(objekt, near)}
+        onOpen={(objekt) => onOpen(objekt, near, salePrice)}
         imageClassName={ring}
         description={description}
         price={price?.text}
@@ -149,9 +153,9 @@ export function SideItemsSheet({
   }
   const ringed = items.filter((item) => item.ringed);
 
-  const openObjekt: OpenObjekt = (objekt, near) => {
+  const openObjekt: OpenSideObjekt = (objekt, near, price) => {
     onOpenChange(false);
-    onOpen(objekt, near);
+    onOpen(objekt, near, price);
   };
   const nearOf = (myListIds: readonly number[]): NearOpen | undefined =>
     first?.near

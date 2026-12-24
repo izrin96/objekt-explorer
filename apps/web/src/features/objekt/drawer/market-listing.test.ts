@@ -13,6 +13,7 @@ import {
   floorTrend,
   isOwnListing,
   listingPrice,
+  listingSalePrice,
   messageRequest,
   offerStartOf,
   onTradeText,
@@ -160,6 +161,24 @@ describe("listingPrice", () => {
   test("shows a dash without a price or a currency", () => {
     expect(price({ price: null })).toEqual({ label: "—", priced: false, converted: null });
     expect(price({ currency: null })).toEqual({ label: "—", priced: false, converted: null });
+  });
+});
+
+describe("listingSalePrice", () => {
+  const sale = (patch: Partial<ViewerMarketListing>) => listingSalePrice(listing(patch));
+
+  test("is the price in the seller's currency", () => {
+    expect(sale({ price: 5000, currency: "KRW" })).toEqual({ amount: 5000, currency: "KRW" });
+  });
+
+  test("keeps a price of 0 as an amount", () => {
+    expect(sale({ price: 0 })).toEqual({ amount: 0, currency: "USD" });
+  });
+
+  test("is null for QYOP, no price or no currency", () => {
+    expect(sale({ isQyop: true })).toBeNull();
+    expect(sale({ price: null })).toBeNull();
+    expect(sale({ currency: null })).toBeNull();
   });
 });
 
