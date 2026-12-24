@@ -1696,7 +1696,7 @@ On the viewer's own post, on Browse, For you and the person and post pages, the 
 - **THEN** it offers no Bump
 
 ### Requirement: Make offer for one objekt of a post
-An objekt opened from a have or sale strip of another person's post, or from that strip's "+N" sheet, SHALL show a line in the objekt view offering Make offer for this objekt wherever that post's menu offers an enabled Make offer on this post. It opens the offer builder asking for that collection from that strip's list (see `web-trade-offers` Ask for one objekt of a post). A near match keeps its own line instead.
+An objekt opened from a have or sale strip of another person's post, or from that strip's "+N" sheet, SHALL show a line in the objekt view offering Make offer for this objekt (named as Buying words on an objekt of a sale post says) wherever that post's menu offers an enabled Make offer on this post. It opens the offer builder asking for that collection from that strip's list (see `web-trade-offers` Ask for one objekt of a post). A near match keeps its own line instead.
 
 #### Scenario: From a have strip
 - **WHEN** a signed-in user opens SeoYeon 204Z from the HAVE strip of rin.trades's post "doubles" and activates Make offer for this objekt
@@ -1704,7 +1704,7 @@ An objekt opened from a have or sale strip of another person's post, or from tha
 
 #### Scenario: From the sheet
 - **WHEN** a signed-in user opens an objekt from the "+N" sheet of rin.trades's sale list "spares"
-- **THEN** the objekt view offers Make offer for this objekt, asking from "spares"
+- **THEN** the objekt view offers "Buy for {price}" or "Name your price", asking from "spares"
 
 #### Scenario: Want strip
 - **WHEN** a user opens an objekt from the WANT strip of another person's post
@@ -2298,3 +2298,33 @@ A post SHALL keep its state through Edit post, whatever lists it swaps or drops,
 #### Scenario: A post first posted
 - **WHEN** a user who had Only offers with what I want on posts a new post from the composer without touching "Open to other offers"
 - **THEN** the post is open, and their older posts stay closed
+
+### Requirement: Buying words on an objekt of a sale post
+On an objekt opened from a sale strip or its "+N" sheet, the button for Make offer for this objekt SHALL say what it starts. Opened from the sheet, it SHALL read "Buy for {price}", in the list's currency, when the sheet shows one price above 0 and no copy is QYOP, else "Name your price", also on a sale list with no currency. Opened from a strip's tile, where no price is known, it SHALL read "Offer to buy".
+
+#### Scenario: One price
+- **WHEN** a signed-in user opens SeoYeon 204Z, shown at $6.00, from the "+N" sheet of rin.trades's sale list "spares"
+- **THEN** the button reads "Buy for $6.00", and the offer page opens with $6.00 in "You pay"
+
+#### Scenario: No single price
+- **WHEN** the sheet shows the objekt as QYOP, "No price", "$0.00" or "$5.00–$8.00"
+- **THEN** the button reads "Name your price"
+
+#### Scenario: A list with no currency
+- **WHEN** a user opens an objekt from the "+N" sheet of a sale list that has no currency
+- **THEN** the button reads "Name your price"
+
+#### Scenario: From a strip
+- **WHEN** a user opens an objekt from the tile of a sale strip on Browse, where no price shows
+- **THEN** the button reads "Offer to buy"
+
+#### Scenario: Have post
+- **WHEN** a user opens an objekt from a HAVE strip or its sheet
+- **THEN** the button reads "Make offer for this objekt"
+
+### Requirement: Make offer keeps its name on a row and a post
+The row's Make offer and Make offer on this post SHALL keep their names on every post, sale posts included, since a row can cover several posts and a post holds several objekts. The offer page SHALL say what the offer is once it opens (see `web-trade-offers` Offer to buy title).
+
+#### Scenario: A row with a sale post
+- **WHEN** a user sees a row whose only post is rin.trades's sale list "spares"
+- **THEN** the row reads "Make offer", and that post's menu reads "Make offer on this post"
