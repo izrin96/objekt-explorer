@@ -84,18 +84,25 @@ export function computeOfflineSerials(
     prevEnd = endFromLastAnchor(b, start, list);
   }
 
-  const nearestAnchor = (list: { tid: number; serial: number }[], tid: number) => {
-    let lo = 0;
-    let hi = list.length - 1;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (list[mid]!.tid < tid) lo = mid + 1;
-      else hi = mid;
+  const minted = objekts.map((o) => parseInt(o.id)).sort((a, b) => a - b);
+  const skippedOf = new Map<PlacedAnchor, number[] | null>();
+  const serialBetween = (a: PlacedAnchor, b: PlacedAnchor, tid: number) => {
+    let skipped = skippedOf.get(b);
+    if (skipped === undefined) {
+      skipped = skippedTokens(a, b, minted);
+      skippedOf.set(b, skipped);
     }
-    const a = list[lo]!;
-    const b = list[lo - 1];
-    if (b && Math.abs(b.tid - tid) <= Math.abs(a.tid - tid)) return b;
-    return a;
+    if (skipped) return a.serial + (tid - a.tid) - skipped.filter((t) => t < tid).length;
+    const near = tid - a.tid <= b.tid - tid ? a : b;
+    return near.serial + (tid - near.tid);
+  };
+  const anchoredSerial = (list: PlacedAnchor[], tid: number) => {
+    const i = lowerBound(list, tid, (x) => x.tid);
+    const before = list[i - 1];
+    const after = list[i];
+    if (before && after && after.tid !== tid) return serialBetween(before, after, tid);
+    const anchor = after ?? before!;
+    return anchor.serial + (tid - anchor.tid);
   };
 
   const result: { id: string; serial: number }[] = [];
@@ -106,16 +113,51 @@ export function computeOfflineSerials(
 
     const list = anchors[bi]!;
     const serial =
-      list.length > 0
-        ? (() => {
-            const anchor = nearestAnchor(list, tid);
-            return anchor.serial + (tid - anchor.tid);
-          })()
-        : serialStart[bi]! + (tid - batches[bi]!.start);
+      list.length > 0 ? anchoredSerial(list, tid) : serialStart[bi]! + (tid - batches[bi]!.start);
 
     if (serial > 0) result.push({ id: o.id, serial });
   }
   return result;
+}
+
+type PlacedAnchor = { tid: number; serial: number };
+
+function lowerBound<T>(sorted: T[], value: number, of: (item: T) => number) {
+  let lo = 0;
+  let hi = sorted.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (of(sorted[mid]!) < value) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+// The count (serial minus token id) only drops along a batch: a token reserved for another
+// collection takes no serial, and nothing adds one.
+export function countDrop(a: PlacedAnchor, b: PlacedAnchor, minted: number[]): number | null {
+  const between = b.tid - a.tid - 1;
+  const drop = between + 1 - (b.serial - a.serial);
+  const mintedBetween =
+    lowerBound(minted, b.tid, (t) => t) - lowerBound(minted, a.tid + 1, (t) => t);
+  const room = Math.min(MAX_UNMINTED_SEPARATORS, between - mintedBetween);
+  return drop >= 0 && drop <= room ? drop : null;
+}
+
+function skippedTokens(a: PlacedAnchor, b: PlacedAnchor, minted: number[]): number[] | null {
+  const drop = countDrop(a, b, minted);
+  if (drop === null) return null;
+  const isMinted = (tid: number) => minted[lowerBound(minted, tid, (t) => t)] === tid;
+  const middle = (a.tid + b.tid) / 2;
+  const skipped: number[] = [];
+  let below = Math.floor(middle);
+  let above = below + 1;
+  while (skipped.length < drop) {
+    const takeBelow = below > a.tid && (above >= b.tid || middle - below <= above - middle);
+    const tid = takeBelow ? below-- : above++;
+    if (!isMinted(tid)) skipped.push(tid);
+  }
+  return skipped;
 }
 
 function endFromLastAnchor(
@@ -198,20 +240,27 @@ export function holdoutExact(
   };
 }
 
+export function anchorProblem(
+  row: { mintedAt: string } | undefined,
+  { tokenId, serial }: ManualAnchor,
+): string | null {
+  if (!Number.isInteger(serial) || serial < 1) return `serial ${serial} is below 1`;
+  if (!row) return `token ${tokenId} not found in the collection`;
+  if (Date.parse(row.mintedAt) < V1_CUTOFF_MS) {
+    return `token ${tokenId} was minted before the v1 cutoff; its v1 serial is already authoritative`;
+  }
+  return null;
+}
+
 export function checkManualAnchor(
   rows: { id: string; serial: number; mintedAt: string }[],
   batches: { start: number; end: number }[],
   anchor: ManualAnchor,
   stored: ManualAnchor[],
 ): string | null {
-  if (!Number.isInteger(anchor.serial) || anchor.serial < 1) {
-    return `serial ${anchor.serial} is below 1`;
-  }
   const row = rows.find((o) => parseInt(o.id) === anchor.tokenId);
-  if (!row) return `token ${anchor.tokenId} not found in the collection`;
-  if (Date.parse(row.mintedAt) < V1_CUTOFF_MS) {
-    return `token ${anchor.tokenId} was minted before the v1 cutoff; its v1 serial is already authoritative`;
-  }
+  const problem = anchorProblem(row, anchor);
+  if (problem) return problem;
   if (batches.length === 0) return "the collection has no stored batches yet";
   const batch = batches.find((b) => anchor.tokenId >= b.start && anchor.tokenId <= b.end);
   if (!batch) return `token ${anchor.tokenId} is outside every stored batch`;
@@ -235,7 +284,7 @@ export function checkManualAnchor(
   return null;
 }
 
-const BLOCK_SIZE = 100;
+export const BLOCK_SIZE = 100;
 const maxGapSeparators = (gapLength: number) => Math.max(6, Math.ceil(gapLength / 200));
 export const MAX_UNMINTED_SEPARATORS = 15;
 const MAX_RESERVED_GAP = 20000;

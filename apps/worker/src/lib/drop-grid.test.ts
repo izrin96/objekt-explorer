@@ -3,9 +3,14 @@ import { describe, expect, test } from "bun:test";
 import {
   type DropRegion,
   fitDropGrid,
+  fitDropOrPartial,
+  partialReadUntil,
+  startsAfterAnotherBlock,
   fitMemberRun,
+  fitPartialGrid,
   insideDrop,
   mergeGridRanges,
+  openDropStep,
   rosterComplete,
 } from "./drop-grid";
 
@@ -210,6 +215,234 @@ describe("fitDropGrid", () => {
     test("before the start it is ignored", () => {
       expect(fitDropGrid({ ...region, siblings: [999] }).slots).toEqual([100]);
     });
+  });
+});
+
+const cream02322a: DropRegion = {
+  start: 29951572,
+  memberTokens: [
+    [29951576, 29951665],
+    [29952097, 29952176],
+    [29952502, 29952589],
+    [29952613, 29952696],
+    [29952726, 29952775],
+    [29952830, 29952891],
+    [29952938, 29953003],
+    [29953181],
+    [29953259, 29953291],
+    [29953352, 29953414],
+    [29953450, 29953515],
+    [29953578, 29953622],
+  ],
+  foreign: runs(
+    [29951672, 29951675],
+    [29951776, 29951778],
+    [29951879, 29951880],
+    [29951981, 29951982],
+    [29952083, 29952084],
+    [29952185, 29952186],
+    [29952287, 29952292],
+    [29952393, 29952395],
+    [29952496, 29952496],
+    [29952597, 29952598],
+    [29952799, 29952799],
+    [29952900, 29952908],
+    [29953009, 29953012],
+    [29953113, 29953115],
+    [29953216, 29953219],
+    [29953320, 29953323],
+    [29953424, 29953426],
+    [29953527, 29953528],
+    [29953729, 29953729],
+    [29953830, 29953830],
+  ),
+  readUntil: 29958622,
+};
+
+const sixMembers: DropRegion = {
+  start: 1000,
+  memberTokens: Array.from({ length: 6 }, (_, i) => [1010 + i * 100, 1090 + i * 100]),
+  foreign: [1600],
+  readUntil: 3000,
+};
+
+describe("fitPartialGrid", () => {
+  test("Cream02 322A fits 100-token slots with half its members minted", () => {
+    expect(fitDropGrid(cream02322a).grid).toBeNull();
+    const { slots, grid } = fitPartialGrid(cream02322a, 24);
+    expect(slots).toEqual([100]);
+    expect(grid!.end).toBe(29953628);
+    expect(grid!.ranges).toHaveLength(12);
+    expect(grid!.ranges[4]).toEqual([{ start: 29952699, end: 29952798 }]);
+    expect(serialOf(grid!.ranges[4]!, 29952726)).toBe(28);
+    expect(grid!.ranges[1]![0]!.start).toBe(29952085);
+    expect(grid!.ranges[11]![0]!.start).toBe(29953529);
+    expect(grid!.ranges[11]!.at(-1)!.end).toBe(29953628);
+  });
+
+  test("a member minting later takes its own slot", () => {
+    const memberTokens = [...cream02322a.memberTokens, [29953640]];
+    const { grid } = fitPartialGrid({ ...cream02322a, memberTokens }, 24);
+    expect(grid!.ranges[12]![0]!.start).toBe(29953629);
+    expect(serialOf(grid!.ranges[12]!, 29953640)).toBe(12);
+  });
+
+  test("a member's token in a neighbour's slot rules a size out", () => {
+    const memberTokens = cream02322a.memberTokens.map((t) => [...t]);
+    memberTokens[4] = [29952690, ...memberTokens[4]!];
+    expect(fitPartialGrid({ ...cream02322a, memberTokens }, 24).slots).not.toContain(100);
+  });
+
+  test("a token past the roster's last slot is ignored", () => {
+    const memberTokens = sixMembers.memberTokens.map((t) => [...t]);
+    memberTokens[0]!.push(2500);
+    expect(fitPartialGrid({ ...sixMembers, memberTokens }, 8).slots).toContain(100);
+  });
+
+  test("two working sizes are no grid", () => {
+    const { slots, grid } = fitPartialGrid({ ...sixMembers, foreign: [1600, 1603, 1608] }, 8);
+    expect(slots).toEqual([100, 101]);
+    expect(grid).toBeNull();
+  });
+
+  test("the first minted member must hold the first slot", () => {
+    const region = { ...sixMembers, foreign: [1700] };
+    const memberTokens = region.memberTokens.map((t) => t.map((token) => token + 100));
+    expect(fitPartialGrid({ ...region, memberTokens }, 8).slots).toEqual([]);
+    expect(fitPartialGrid({ ...region, memberTokens, start: 1100 }, 8).slots).toEqual([100]);
+  });
+
+  test("another A drop's token inside rules the size out", () => {
+    const memberTokens = sixMembers.memberTokens.map((t, i) => (i < 3 ? t : t.map((x) => x + 1)));
+    const region = { ...sixMembers, memberTokens, foreign: [1300, 1601] };
+    expect(fitPartialGrid(region, 8).slots).toEqual([100]);
+    expect(fitPartialGrid({ ...region, siblings: [1300] }, 8).slots).toEqual([]);
+  });
+
+  test("fewer than half the roster is too few", () => {
+    const region: DropRegion = {
+      start: 1000,
+      memberTokens: Array.from({ length: 8 }, (_, i) => [1010 + i * 100, 1090 + i * 100]),
+      foreign: [1800],
+      readUntil: 3000,
+    };
+    expect(fitPartialGrid(region, 16).grid).not.toBeNull();
+    expect(fitPartialGrid(region, 24).grid).toBeNull();
+  });
+
+  test("fewer than 5 members are too few", () => {
+    const memberTokens = sixMembers.memberTokens.slice(0, 3);
+    const region = { ...sixMembers, memberTokens, foreign: [1300] };
+    expect(fitPartialGrid(region, 4).grid).toBeNull();
+  });
+
+  test("a member's token in a later slot of the roster leaves its only size unwritten", () => {
+    const memberTokens = sixMembers.memberTokens.map((t) => [...t]);
+    memberTokens[0]!.push(1650);
+    const { slots, grid } = fitPartialGrid({ ...sixMembers, memberTokens }, 8);
+    expect(slots).toEqual([100]);
+    expect(grid).toBeNull();
+  });
+
+  test("a restock never makes one of two working sizes look like the only one", () => {
+    const memberTokens = sixMembers.memberTokens.map((t) => [...t]);
+    memberTokens[5]!.push(1806);
+    const region = { ...sixMembers, memberTokens, foreign: [1600, 1603, 1608] };
+    expect(fitPartialGrid(region, 8).slots).toEqual([100, 101]);
+  });
+
+  test("an odd size is no grid, even as the only one", () => {
+    const { slots, grid } = fitPartialGrid({ ...sixMembers, foreign: [1606] }, 8);
+    expect(slots).toEqual([101]);
+    expect(grid).toBeNull();
+  });
+
+  test("a drop at its roster takes no partial fit", () => {
+    expect(fitPartialGrid(sixMembers, 6).grid).toBeNull();
+    expect(fitPartialGrid(sixMembers, 0).grid).toBeNull();
+  });
+});
+
+describe("fitDropOrPartial", () => {
+  const open = { pinned: true, startProven: true, roster: 24 };
+
+  test("falls back to a partial fit only when no size fits the whole drop", () => {
+    expect(fitDropOrPartial(cream02322a, open)).toMatchObject({ slots: [100], partial: true });
+    expect(fitDropOrPartial(sixMembers, { ...open, roster: 8 })).toMatchObject({
+      slots: [100],
+      partial: false,
+    });
+    const twoSizes = { ...sixMembers, foreign: [1600, 1603, 1608] };
+    const several = fitDropOrPartial(twoSizes, { ...open, roster: 8 });
+    expect(several.slots.length).toBeGreaterThan(1);
+    expect(several.grid).toBeNull();
+  });
+
+  test("an unpinned drop takes no partial fit", () => {
+    expect(fitDropOrPartial(cream02322a, { ...open, pinned: false }).grid).toBeNull();
+  });
+
+  test("a start not proven to follow another collection's block takes no partial fit", () => {
+    const foreign = Array.from({ length: 40 }, (_, i) => 1100 + i * 101);
+    const region: DropRegion = {
+      start: 1101,
+      memberTokens: [0, 1, 2, 3, 6, 7].map((i) => [1101 + i * 404]),
+      foreign: foreign.filter((t) => t > 1101),
+      readUntil: 9000,
+    };
+    expect(fitPartialGrid(region, 8).slots).toContain(400);
+    expect(fitDropOrPartial(region, { ...open, roster: 8, startProven: false }).grid).toBeNull();
+  });
+});
+
+describe("startsAfterAnotherBlock", () => {
+  test("another collection's mint in the block below proves the start", () => {
+    expect(startsAfterAnotherBlock(1101, [1000, 1100])).toBe(true);
+    expect(startsAfterAnotherBlock(1101, [1085, 1100])).toBe(true);
+  });
+
+  test("separators alone, or a mint further down, do not", () => {
+    expect(startsAfterAnotherBlock(1101, [1086, 1098, 1100])).toBe(false);
+    expect(startsAfterAnotherBlock(1101, [999, 1100])).toBe(false);
+  });
+});
+
+describe("partialReadUntil", () => {
+  test("reaches the end of the roster at the largest size the first tokens allow", () => {
+    expect(partialReadUntil(1000, [1010, 2100, 3050], 24)).toBe(1000 + 24 * 1025 + 5000);
+  });
+
+  test("a wrong size cannot pass as the only one because the true end was not read", () => {
+    const memberTokens = Array.from({ length: 12 }, (_, i) => [1003 + i * 1003, 1990 + i * 1000]);
+    const region = { start: 1000, memberTokens, foreign: [14039, 25001] };
+    const firstTokens = memberTokens.map((t) => t[0]!);
+    const readUntil = partialReadUntil(1000, firstTokens, 24);
+    expect(fitPartialGrid({ ...region, readUntil: 17990 }, 24).slots).toEqual([1003]);
+    expect(fitPartialGrid({ ...region, readUntil }, 24).slots).toEqual([1000, 1003]);
+  });
+});
+
+describe("openDropStep", () => {
+  const full = { fitted: true, partial: false, pinned: true, complete: true };
+
+  test("a complete full fit is written and marked", () => {
+    expect(openDropStep(full)).toEqual({ action: "write and mark" });
+  });
+
+  test("a partial fit is written without a mark", () => {
+    expect(openDropStep({ ...full, partial: true, complete: false })).toEqual({ action: "write" });
+  });
+
+  test("an unpinned or incomplete full fit changes nothing", () => {
+    expect(openDropStep({ ...full, pinned: false })).toEqual({
+      action: "none",
+      why: "not start-pinned",
+    });
+    expect(openDropStep({ ...full, complete: false })).toEqual({
+      action: "none",
+      why: "members still to mint",
+    });
+    expect(openDropStep({ ...full, fitted: false })).toEqual({ action: "none", why: "no fit" });
   });
 });
 

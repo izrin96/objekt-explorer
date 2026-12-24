@@ -73,17 +73,19 @@ async function readConfirmedSerials(slugs: string[]) {
 }
 
 export function reportMerges(tally: MergeTally) {
-  const line = tallyWarning(tally);
+  for (const detail of tallyDetails(tally)) offlineLog.debug(detail);
+  const line = tallyWarning(tally, tally.writtenShifts());
   if (!line) return;
   const conflicts = tally.conflicts().length;
-  const shifts = tally.shifts().length;
+  const shifts = tally.writtenShifts().length;
+  const setAside = tally.setAside().length;
   const refused = tally.refused().length;
-  const needsOwner = conflicts + refused > 0;
+  const needsOwner = conflicts + setAside + refused > 0;
   if (needsOwner) offlineLog.warn(line);
   else offlineLog.info(line);
-  for (const detail of tallyDetails(tally)) offlineLog.debug(detail);
   if (conflicts > 0) offlineBeat.count("confirmed conflicts", conflicts);
   if (shifts > 0) offlineBeat.count("confirmed shifts", shifts);
+  if (setAside > 0) offlineBeat.count("anchors set aside", setAside);
   if (refused > 0) offlineBeat.count("confirmed refused", refused);
 }
 
@@ -269,6 +271,7 @@ async function confirmSlug(slug: string, rows: DueRow[], tally: MergeTally): Pro
       await tx.execute(sql`SET LOCAL lock_timeout = '5s'`);
       return rewriteSerials(objektRows, batches, merge.anchors, offlineLog, slug, tx);
     });
+    tally.wrote(collection.id);
   }
 
   const present = new Set(objektRows.map((o) => o.id));

@@ -263,6 +263,92 @@ describe("computeOfflineSerials with manual anchors", () => {
   });
 });
 
+describe("computeOfflineSerials where the count drops between two anchors", () => {
+  const PRE = "2026-01-01T00:00:00Z";
+  const POST = "2026-07-01T00:00:00Z";
+  const at = (id: number, serial = 0) => ({
+    id: String(id),
+    serial,
+    mintedAt: serial > 0 ? PRE : POST,
+  });
+  const number = (
+    rows: ReturnType<typeof at>[],
+    batch: { start: number; end: number },
+    anchors: { tokenId: number; serial: number }[] = [],
+  ) =>
+    new Map(
+      computeOfflineSerials(rows, [batch], V1_CUTOFF_MS, anchors).map(
+        (s) => [Number(s.id), s.serial] as const,
+      ),
+    );
+  const batch = { start: 1000, end: 1199 };
+
+  test("the drop falls in the only place it can", () => {
+    const rows = Array.from({ length: 91 }, (_, i) => 1010 + i)
+      .filter((t) => t < 1061 || t > 1066)
+      .map((t) => at(t));
+    const serials = number(rows, batch, [
+      { tokenId: 1010, serial: 11 },
+      { tokenId: 1100, serial: 95 },
+    ]);
+    expect(serials.get(1060)).toBe(61);
+    expect(serials.get(1067)).toBe(62);
+    expect(new Set(serials.values()).size).toBe(rows.length);
+  });
+
+  test("on a tie the lower token takes no serial", () => {
+    const serials = number([at(1000), at(1002), at(1004)], batch, [
+      { tokenId: 1000, serial: 1 },
+      { tokenId: 1004, serial: 4 },
+    ]);
+    expect(serials.get(1002)).toBe(2);
+  });
+
+  test("anchors that do not fit keep the nearest one's count", () => {
+    const serials = number([at(1000, 1), at(1004), at(1006), at(1010, 40)], batch);
+    expect(serials.get(1004)).toBe(5);
+    expect(serials.get(1006)).toBe(36);
+  });
+
+  test("no serial repeats and every anchor keeps its own, on random batches", () => {
+    let seed = 1;
+    const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    for (let round = 0; round < 300; round++) {
+      let serial = 0;
+      const rows: ReturnType<typeof at>[] = [];
+      const truth = new Map<number, number>();
+      for (let t = 1000; t <= 1199; t++) {
+        if (random() < 0.05) continue;
+        serial++;
+        if (random() < 0.5) continue;
+        rows.push(at(t));
+        truth.set(t, serial);
+      }
+      const anchors = [...truth]
+        .filter(() => random() < 0.1)
+        .map(([tokenId, s]) => ({ tokenId, serial: s }));
+      if (anchors.length < 2) continue;
+      const serials = number(rows, batch, anchors);
+      const inside = [...serials].filter(
+        ([t]) => t >= anchors[0]!.tokenId && t <= anchors.at(-1)!.tokenId,
+      );
+      expect(new Set(inside.map(([, s]) => s)).size).toBe(inside.length);
+      for (const a of anchors) expect(serials.get(a.tokenId)).toBe(a.serial);
+    }
+  });
+
+  test("12,000 mints with 3,000 anchors number quickly", () => {
+    const rows = Array.from({ length: 12_000 }, (_, i) => at(2 * i + 1));
+    const anchors = Array.from({ length: 3000 }, (_, i) => ({
+      tokenId: 8 * i + 1,
+      serial: 7 * i + 1,
+    }));
+    const started = performance.now();
+    computeOfflineSerials(rows, [{ start: 1, end: 24_000 }], V1_CUTOFF_MS, anchors);
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+});
+
 describe("holdoutExact", () => {
   test("scores the ranges against v1 serials with every anchor hidden", () => {
     const rows = [objekt(105, 6, PRE), objekt(110, 99, PRE), objekt(120, 0)];

@@ -27,7 +27,7 @@ For each batch holding reads, with V its v1 serials, M its manual anchors and R 
 
 R includes a read on a manual anchor's own token. When the two agree, they are one anchor in the fit but the read still counts towards the two. When they disagree, two serials on one token never fit, so step 1 fails.
 
-"Fit" is `fitTogether` plus the present check that no objekt loses its serial. That check compares with the numbering the batch has from V + M in step 1, and from V alone in step 2. A batch with no other anchor counts from 1 at its start, so there it means no objekt may fall below serial 1, which is what `checkManualAnchor` refuses today.
+"Fit" is `fitTogether` plus the present check that no objekt loses its serial. That check compares with the numbering the batch has from V + M in step 1, and from V alone in step 2. A batch with no other anchor counts from 1 at its start, so there it means no objekt may fall below serial 1, which is what `checkManualAnchor` refuses today. Between two anchors that fit, the placement below never gives a serial under the lower anchor's, so the check only bites before a batch's first anchor.
 
 ### Two v1 serials are never tested against each other
 
@@ -61,6 +61,7 @@ The tally is recorded before a run knows whether it will write, so a collection 
 - [Two wrong reads outvote a right anchor] → Reads count only when the chain confirmed the holder. The operator can exclude one (`serial_eligible = false`).
 - [A read in a v1 batch moves its neighbours that minted after the cutoff] → Only when it fits, and the measured effect today is 0.
 - [When one of the chosen tokens mints, the next one takes its place, and the serials between the two move by 1] → Only near the midpoint, where they were a guess. A read there settles it.
+- [A set-aside anchor still marks its range exact in `anchoredSerialIds`, so a range numbered by reads at two counts shows no "~"] → Accepted: it needs a set-aside anchor and a drop between the reads in one range, and the warning asks the owner to clear the anchor.
 - [A set-aside anchor still shields its batch from drift probes] → Accepted: the reads anchor that batch.
 
 ## Migration Plan

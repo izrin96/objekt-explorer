@@ -33,7 +33,7 @@ When a batch's anchors do not all fit together, and at least two of its confirme
 - **THEN** the batch follows the manual anchor, and the run reports two conflicts
 
 ### Requirement: A manual anchor set aside is kept and reported
-Setting a manual anchor aside SHALL NOT delete or change it. Each run that sets one aside SHALL warn the operator with its token id, its stored serial and the serial its token gets instead. The operator script SHALL say so when the anchor being added would be set aside.
+Setting a manual anchor aside SHALL NOT delete or change it. Each run that sets one aside SHALL warn the operator with its token id, its stored serial and the serial its token gets instead, naming at most 20 and counting the rest. The operator script SHALL say so when the anchor being added would be set aside.
 
 #### Scenario: The warning
 - **WHEN** a run sets aside the anchor of 380 on token 29519351
@@ -98,8 +98,8 @@ When the anchors of a batch with a v1 serial or manual anchor do not fit togethe
 - **THEN** the batch follows the manual anchor alone, and the run reports one conflict naming token 1050
 
 #### Scenario: A read that would push an objekt below serial 1
-- **WHEN** a manual anchor puts token 1010 at 1, and a read of token 1027 as serial 3 would leave the minted token 1019 below serial 1
-- **THEN** the batch follows the manual anchor alone, and every read of the batch that disagrees with it is reported as a conflict
+- **WHEN** a manual anchor puts token 1010 at 30, and reads confirm token 1050 as 20 and token 1060 as 30, which would leave the minted token 1000 below serial 1
+- **THEN** the batch follows the manual anchor alone, and both reads are reported as conflicts
 
 #### Scenario: A v1 serial in the batch
 - **WHEN** a batch holds a v1 serial and a manual anchor, and its only read is 1 above their numbering
@@ -128,7 +128,7 @@ A confirmed serial SHALL NOT override a v1 serial. It SHALL count in a batch wit
 - **THEN** nothing changes and nothing is reported
 
 ### Requirement: Confirmed serials that disagree with each other are left out
-Within one batch that no manual anchor or v1 serial pins, confirmed serials SHALL anchor it only while they fit together. Two agree when their serials differ by exactly as much as their token ids; two that disagree can still fit together. When they do not all fit, none of that batch's confirmed serials SHALL anchor it, and each SHALL be reported to the operator as a conflict.
+Within one batch that no manual anchor or v1 serial pins, confirmed serials SHALL anchor it only while they fit together. Two agree when their serials differ by exactly as much as their token ids; two that disagree can still fit together. When they do not all fit, none of that batch's confirmed serials SHALL anchor it, and each SHALL be reported to the operator as a conflict, or as refused when only an objekt left below serial 1 stops them.
 
 #### Scenario: Two reads of one batch disagree
 - **WHEN** anchors are enabled, a batch has no manual anchor or v1 serial, and reads confirm token 51000250 as serial 251 and token 51000260 as serial 262

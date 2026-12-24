@@ -2,6 +2,7 @@ import {
   type Anchor,
   type AnchorConflict,
   type AnchorRefusal,
+  type AnchorSetAside,
   type AnchorShift,
   type ConfirmedSerial,
   mergeAnchors,
@@ -11,9 +12,10 @@ type Merge = {
   anchors: Anchor[];
   conflicts: AnchorConflict[];
   shifts: AnchorShift[];
+  setAside: AnchorSetAside[];
   refused: AnchorRefusal[];
 };
-type Reported = Pick<Merge, "conflicts" | "refused"> & { shifts?: AnchorShift[] };
+type Reported = Pick<Merge, "conflicts" | "refused"> & Partial<Pick<Merge, "shifts" | "setAside">>;
 
 export function withConfirmed(
   manual: Anchor[],
@@ -22,41 +24,61 @@ export function withConfirmed(
   batches: { start: number; end: number }[],
 ): Merge {
   if (!confirmed || confirmed.length === 0) {
-    return { anchors: manual, conflicts: [], shifts: [], refused: [] };
+    return { anchors: manual, conflicts: [], shifts: [], setAside: [], refused: [] };
   }
   return mergeAnchors({ manual, confirmed, rows, batches });
 }
 
+const byToken = (a: { tokenId: number }, b: { tokenId: number }) => a.tokenId - b.tokenId;
+
 export function mergeTally() {
   const byKey = new Map<string, Required<Reported>>();
+  const written = new Set<string>();
+  const merges = () => [...byKey.values()];
   return {
-    record(key: string, { conflicts, refused, shifts = [] }: Reported) {
-      if (conflicts.length + refused.length + shifts.length === 0) byKey.delete(key);
-      else byKey.set(key, { conflicts, refused, shifts });
+    record(key: string, { conflicts, refused, shifts = [], setAside = [] }: Reported) {
+      if (conflicts.length + refused.length + shifts.length + setAside.length === 0) {
+        byKey.delete(key);
+      } else byKey.set(key, { conflicts, refused, shifts, setAside });
     },
+    wrote: (key: string) => void written.add(key),
     conflicts: () =>
-      [...byKey.values()].flatMap((m) => m.conflicts).toSorted((a, b) => a.tokenId - b.tokenId),
+      merges()
+        .flatMap((m) => m.conflicts)
+        .toSorted(byToken),
     shifts: () =>
-      [...byKey.values()].flatMap((m) => m.shifts).toSorted((a, b) => a.tokenId - b.tokenId),
+      merges()
+        .flatMap((m) => m.shifts)
+        .toSorted(byToken),
+    writtenShifts: () =>
+      [...byKey].flatMap(([key, m]) => (written.has(key) ? m.shifts : [])).toSorted(byToken),
+    setAside: () =>
+      merges()
+        .flatMap((m) => m.setAside)
+        .toSorted(byToken),
     refused: () =>
-      [...byKey.values()].flatMap((m) => m.refused).toSorted((a, b) => a.tokenId - b.tokenId),
+      merges()
+        .flatMap((m) => m.refused)
+        .toSorted(byToken),
   };
 }
 export type MergeTally = ReturnType<typeof mergeTally>;
 
 const LISTED = 20;
 
-function tokenList(items: { tokenId: number }[]) {
-  const ids = items.slice(0, LISTED).map((c) => c.tokenId);
+function capped(items: (string | number)[]) {
   const more = items.length > LISTED ? ` +${items.length - LISTED} more` : "";
-  return `(tokens ${ids.join(", ")}${more})`;
+  return `${items.slice(0, LISTED).join(", ")}${more}`;
 }
 
-export function tallyWarning(tally: MergeTally): string | null {
+const tokenList = (items: { tokenId: number }[]) =>
+  `(tokens ${capped(items.map((c) => c.tokenId))})`;
+
+export function tallyWarning(tally: MergeTally, shifts = tally.shifts()): string | null {
   const conflicts = tally.conflicts();
-  const shifts = tally.shifts();
+  const setAside = tally.setAside();
   const refused = tally.refused();
-  if (conflicts.length + shifts.length + refused.length === 0) return null;
+  if (conflicts.length + shifts.length + setAside.length + refused.length === 0) return null;
   const parts: string[] = [];
   if (conflicts.length > 0) {
     parts.push(
@@ -65,7 +87,14 @@ export function tallyWarning(tally: MergeTally): string | null {
   }
   if (shifts.length > 0) {
     parts.push(
-      `${shifts.length} used at another count than their manual anchor ${tokenList(shifts)}`,
+      `${shifts.length} used at another serial than the v1 serials and manual anchors of their batch give ${tokenList(shifts)}`,
+    );
+  }
+  if (setAside.length > 0) {
+    parts.push(
+      `${setAside.length} manual anchor(s) set aside for the confirmed serials of their batch (${capped(
+        setAside.map((a) => `token ${a.tokenId}: ${a.serial}, now ${a.instead ?? "none"}`),
+      )})`,
     );
   }
   if (refused.length > 0) parts.push(`${refused.length} refused`);
@@ -85,7 +114,13 @@ export function tallyDetails(tally: MergeTally): string[] {
       .shifts()
       .map(
         (s) =>
-          `confirmed serial ${s.objektNo} of ${s.tokenId} used: its manual anchor alone gives ${s.pinnedSerial ?? "none"}`,
+          `confirmed serial ${s.objektNo} of ${s.tokenId} used: the v1 serials and manual anchors of its batch alone give ${s.pinnedSerial ?? "none"}`,
+      ),
+    ...tally
+      .setAside()
+      .map(
+        (a) =>
+          `manual anchor ${a.serial} of ${a.tokenId} set aside: the confirmed serials give ${a.instead ?? "none"}`,
       ),
     ...tally
       .refused()
