@@ -312,6 +312,17 @@ export type SalePrices = Record<
   }
 >;
 
+/** What one of the partner's lists offers of one collection. */
+export type PerListCollection = {
+  /** copies this list shows by serial, in its order; empty on a list that hides serials */
+  shown: { objektId: string; ratio?: number }[];
+  /** this list's any copy, over its own entries alone; null when no copy is left */
+  any: { copies: number; hidden: number; bySerial: boolean; ratio?: number } | null;
+};
+
+/** By list slug, then collection slug: only collections on two or more of the partner's askable lists. */
+export type PerList = Record<string, Record<string, PerListCollection>>;
+
 /**
  * An any copy the partner listed as one (whole collection or hidden serials), not one over shown
  * copies. A server from before `hidden` never emitted the latter, so a missing `hidden` is listed.

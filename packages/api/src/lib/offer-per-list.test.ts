@@ -1,0 +1,152 @@
+import { describe, expect, test } from "bun:test";
+
+import { perListOf } from "./offer-per-list";
+import type { HeldCopy } from "./offer-sale-asks";
+
+const SEOYEON = "seoyeon-204z";
+const none = () => 0;
+
+const entry = (
+  listSlug: string,
+  objektId: string | null,
+  over: { hideSerial?: boolean; ratio?: number; collectionSlug?: string } = {},
+) => ({ listSlug, objektId, collectionSlug: SEOYEON, hideSerial: false, ratio: null, ...over });
+
+const held = (id: string, over: Partial<HeldCopy> = {}): HeldCopy => ({
+  id,
+  slug: SEOYEON,
+  spare: true,
+  ...over,
+});
+
+const hidden = { hideSerial: true };
+
+describe("perListOf", () => {
+  test("a collection on one list is absent, and with none on two there is nothing", () => {
+    const other = { collectionSlug: "hyerin-301z" };
+    const entries = [entry("doubles", "12"), entry("spares", "12"), entry("spares", "7", other)];
+    const copies = [held("12"), held("7", { slug: "hyerin-301z" })];
+    const perList = perListOf(entries, copies, none);
+    expect(Object.keys(perList!)).toEqual(["doubles", "spares"]);
+    expect(Object.keys(perList!.spares!)).toEqual([SEOYEON]);
+    expect(perListOf([entry("doubles", "12"), entry("doubles", "40")], copies, none)).toBe(
+      undefined,
+    );
+  });
+
+  test("#12 on both is shown under both, each with its own ratio, in each list's order", () => {
+    const perList = perListOf(
+      [
+        entry("doubles", "40", { ratio: 2 }),
+        entry("doubles", "12", { ratio: 2 }),
+        entry("spares", "12", { ratio: 3 }),
+        entry("spares", "40"),
+      ],
+      [held("12"), held("40")],
+      none,
+    )!;
+    expect(perList.doubles![SEOYEON]).toEqual({
+      shown: [
+        { objektId: "40", ratio: 2 },
+        { objektId: "12", ratio: 2 },
+      ],
+      any: { copies: 2, hidden: 0, bySerial: false, ratio: 2 },
+    });
+    expect(perList.spares![SEOYEON]).toEqual({
+      shown: [{ objektId: "12", ratio: 3 }, { objektId: "40" }],
+      any: { copies: 2, hidden: 0, bySerial: false, ratio: 3 },
+    });
+  });
+
+  test("a copy on a hidden and a shown list: the hidden one has any and no ids", () => {
+    const perList = perListOf(
+      [entry("quiet", "12", hidden), entry("spares", "12")],
+      [held("12"), held("40")],
+      none,
+    )!;
+    expect(perList.quiet![SEOYEON]).toEqual({
+      shown: [],
+      any: { copies: 1, hidden: 1, bySerial: false },
+    });
+    expect(JSON.stringify(perList.quiet)).not.toContain('"12"');
+    expect(perList.spares![SEOYEON]!.shown).toEqual([{ objektId: "12" }]);
+  });
+
+  test("a hidden list with the whole collection names no copy either", () => {
+    const perList = perListOf(
+      [entry("quiet", null, hidden), entry("spares", "12")],
+      [held("12"), held("40")],
+      none,
+    )!;
+    expect(perList.quiet![SEOYEON]).toEqual({
+      shown: [],
+      any: { copies: 2, hidden: 2, bySerial: false },
+    });
+  });
+
+  test("Any serial counts one post: two copies on one hidden list, a third on another", () => {
+    const perList = perListOf(
+      [entry("doubles", "1", hidden), entry("doubles", "2", hidden), entry("spares", "3", hidden)],
+      [held("1"), held("2"), held("3")],
+      none,
+    )!;
+    expect(perList.doubles![SEOYEON]!.any).toMatchObject({ copies: 2, hidden: 2 });
+    expect(perList.spares![SEOYEON]!.any).toMatchObject({ copies: 1, hidden: 1 });
+  });
+
+  test("copies promised to other trades come off each list, as its picker takes them off", () => {
+    const perList = perListOf(
+      [entry("doubles", "1", hidden), entry("doubles", "2", hidden), entry("spares", "3", hidden)],
+      [held("1"), held("2"), held("3")],
+      (slug) => (slug === SEOYEON ? 1 : 0),
+    )!;
+    expect(perList.doubles![SEOYEON]!.any).toMatchObject({ copies: 1, hidden: 1 });
+    expect(perList.spares![SEOYEON]!.any).toBeNull();
+  });
+
+  test("a sold copy leaves its list empty, still beside the other", () => {
+    const perList = perListOf([entry("doubles", "1"), entry("spares", "3")], [held("1")], none)!;
+    expect(perList.spares![SEOYEON]).toEqual({ shown: [], any: null });
+  });
+
+  test("a copy that can't be sent is shown and not counted", () => {
+    const perList = perListOf(
+      [entry("doubles", "1"), entry("doubles", "2"), entry("spares", "1")],
+      [held("1", { spare: false }), held("2")],
+      none,
+    )!;
+    expect(perList.doubles![SEOYEON]).toEqual({
+      shown: [{ objektId: "1" }, { objektId: "2" }],
+      any: { copies: 1, hidden: 0, bySerial: false },
+    });
+    expect(perList.spares![SEOYEON]).toEqual({ shown: [{ objektId: "1" }], any: null });
+  });
+
+  test("a whole-collection entry shows every copy once, named ones first with their own ratio", () => {
+    const perList = perListOf(
+      [
+        entry("doubles", "2", { ratio: 5 }),
+        entry("doubles", null, { ratio: 2 }),
+        entry("spares", "1"),
+      ],
+      [held("1"), held("2")],
+      none,
+    )!;
+    expect(perList.doubles![SEOYEON]).toEqual({
+      shown: [
+        { objektId: "2", ratio: 5 },
+        { objektId: "1", ratio: 2 },
+      ],
+      any: { copies: 2, hidden: 0, bySerial: true, ratio: 2 },
+    });
+  });
+
+  test("an entry naming a copy of another collection shows nothing", () => {
+    const perList = perListOf(
+      [entry("doubles", "9"), entry("spares", "1")],
+      [held("9", { slug: "hyerin-301z" }), held("1")],
+      none,
+    )!;
+    expect(perList.doubles![SEOYEON]).toEqual({ shown: [], any: null });
+  });
+});
