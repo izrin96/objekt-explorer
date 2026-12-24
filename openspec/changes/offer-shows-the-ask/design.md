@@ -113,7 +113,8 @@ A top-up changes only the words (Decision 5).
 - **A set rule's ratio is per objekt.** Its dialog says so.
 - **Want count.** The ratio applies up to the count, and each further copy counts as 1. It already carries "They want 3" (`want-count`). *Rejected:* counting it as 0, which would treat it worse than a give that is not on Want at all.
 - **A Want for selling only** (`match_have` false) gives no ratio. Trade hides it there too (`showsRatio`, `api/lib/trade-feed.ts:21`).
-- **While the read runs, and when it fails,** neither line shows. Otherwise "They ask 2" could flash and vanish when a give turns out to carry a ratio, or stay up beside one we could not read. Send works all the same.
+- **While the read runs,** the last line of the same post stays (`useHeldAsk`), and none appears where none showed. *Changed after the browser pass, 2026-12-25:* the plan hid the line, but it then left and came back with every give added, about 300 ms on a local server. The new count is never shown before the read, since "They ask 2" could turn out wrong when the give carries a ratio.
+- **When the read fails,** neither line shows: it would stay up beside a ratio we could not read. Send works all the same.
 
 ### 4. Columns on `offer`
 
@@ -285,3 +286,37 @@ A set picked whole stands in for its objekts:
 - 1.1: every place design.md names was found. `askOf` and `ListPrices` were in `offers/asking-total.ts`. Not used: `haveRatiosOf`, the `HaveRatios` type and the builder's `ratioOf`; Decision 2 says why.
 - 1.2: `openspec/specs/web-lists/spec.md` does not hold "Want count" yet: `want-count` is not archived, and this change is archived after it. No sentence in the main `web-trade-offers` spec says that an offer keeps no total or that the card shows no price.
 - 2.3: a shown copy with both a named and a whole-collection entry on one list now takes the named entry's ratio. It took whichever was added first.
+- 5.3: the plan hid the line while the Want's ratios load. It now stays as it was until they are read (`builder/use-held-ask.ts`, Decision 3), and the spec has a scenario for it.
+- 7.6: `packages/api/AGENTS.md` is the only `AGENTS.md` that changed.
+
+## Local proof
+
+2026-12-25, on a throwaway copy of the local database (dropped after), with two test accounts, seeded posts and a dev server of its own. The three migrations the copy was missing ran there and nowhere else, this one last. The 27,195 offers already in it hold four nulls.
+
+**What an offer keeps.** 28 offers sent as the test buyer, each read back from the table:
+
+| Offer | Kept |
+| --- | --- |
+| Swap at 2, 2 and none; the same with a forged number in the request | 5 |
+| The same with a give their Want has at 3:1, or in a set rule at 2 | nothing |
+| Any serial × 2, all at 2; any serial over 2, 3 and none | 4; nothing |
+| No ratio; a ratio on the Want only; the same copy on a list that asks none | nothing |
+| Closed post, 1 given for 3 asked | 3, sent |
+| Sale at 12.00 USD paid 12, 10, 15 or 15,000 KRW, with an objekt, with objekts only, with nothing | 12.00 USD, 0 unpriced |
+| 5 on sale, one QYOP and one with no price; 2 QYOP; hidden copies at 5,000 and 8,000 | 9.00 USD and 2; no amount and 2; no amount and 1 |
+| List currency "WON" paid in KRW | 14,000.00 KRW |
+| Sale list with no currency; only gives on a sale post; a Buy post | nothing |
+| Owner's counter, a counter to it, an offer from Trade over the owner's open one | nothing |
+| `wantRatiosOn` made to throw, with a give; without one | sent, nothing kept, error logged; 4 |
+
+The change was undone after the last row, and the next send kept its number.
+
+**Who receives it.** `offer.views` gave the owner an `ask` for every offer that kept one, and the sender no `ask` key in any of 29. On the list that hides serials, the builder's response said `ratioVaries` for the mixed collection, 2 for the ones that agree, and held none of its objekt ids. The number of database reads in each function is the same as before; `wantRatiosOn` is the one new read.
+
+**The card.** Each of the 36 cards in the owner's thread read as Decision 6 says, or had no line. After every ratio on the have post was cleared and the sale price raised to 15.00, two offers still returned 5 and 12.00 USD. Collapsed cards, the sender's cards, the trade page, My trades and the notification had no line; the accepted card still did once expanded. 5 for 1 opened the confirmation with "You asked 10, they give 1"; 3 for 2 with 5 asked was accepted on one press, with none.
+
+**The builder.** In English at 1440 px: the counts, each top-up wording, a give not on their Want, want counts, by hand and by rule, two rules, a set rule, a Want that only buys, ratios on both sides, mixed copies, a switch of Offer on, a sale post, a counter, a pick in a trade in progress. With the Want's read blocked, no line showed and Send worked. A real Send from the page, below the number on a closed post, went through and carried no new field. Not looked at: the chips on the rows and header of the serial dialog, whose file this change does not touch.
+
+**Adding a give.** The line was gone for 293 ms on each give added. With `useHeldAsk` it goes from "You give 1." to "You give 2." in one step.
+
+**Widths and languages.** Not every scenario was repeated at 390 px, only the two lines and four of the cards. There each line sits under its tiles and above the Send bar. The longest builder line and "2 of 5 had no single price…" wrap to two lines in Korean and Japanese, with no sideways scroll at 390 or 1440 px.
