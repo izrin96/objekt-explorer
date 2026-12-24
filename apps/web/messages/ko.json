@@ -2605,6 +2605,8 @@
   "list_set_missing_some": "세트 {count}개에 빠진 오브젝트가 있습니다. 다른 사람에게 보이지 않습니다.",
   "list_set_remove_one": "세트 1개가 불완전해집니다. 고칠 때까지 다른 사람에게 보이지 않습니다.",
   "list_set_remove_some": "세트 {count}개가 불완전해집니다. 고칠 때까지 다른 사람에게 보이지 않습니다.",
+  "list_set_copy_kept": "그대로 유지되는 세트: {count}개",
+  "list_set_copy_loose": "세트에서 풀려 추가되는 오브젝트: {count}개",
   "ratio_you_ask": "이것 하나에 {count}개를 요청",
   "ratio_they_ask": "상대가 이것 하나에 {count}개를 요청",
   "ratio_you_give": "이것 하나에 {count}개를 줄 수 있음",

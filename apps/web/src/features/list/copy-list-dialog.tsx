@@ -106,16 +106,29 @@ function CopyListForm({ list, onDone }: { list: StoredList; onDone: () => void }
           showOpenTo
           notice={
             // mounted empty so the text, once it arrives, is announced
-            <p role="status" className="text-muted-foreground text-xs text-pretty empty:sr-only">
-              {needsPreview && preview
-                ? (preview.unit === "copies"
-                    ? m.list_copy_hint_copies
-                    : m.list_copy_hint_collections)({
-                    carried: formatCount(preview.carried),
-                    leftOut: formatCount(preview.leftOut),
-                  })
-                : null}
-            </p>
+            <div
+              role="status"
+              className="text-muted-foreground flex flex-col gap-1 text-xs text-pretty empty:sr-only"
+            >
+              {needsPreview && preview ? (
+                <>
+                  <p>
+                    {(preview.unit === "copies"
+                      ? m.list_copy_hint_copies
+                      : m.list_copy_hint_collections)({
+                      carried: formatCount(preview.carried),
+                      leftOut: formatCount(preview.leftOut),
+                    })}
+                  </p>
+                  {preview.sets ? (
+                    <p>{m.list_set_copy_kept({ count: formatCount(preview.sets) })}</p>
+                  ) : null}
+                  {preview.loosened ? (
+                    <p>{m.list_set_copy_loose({ count: formatCount(preview.loosened) })}</p>
+                  ) : null}
+                </>
+              ) : null}
+            </div>
           }
         />
       </DialogPanel>

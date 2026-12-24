@@ -2605,6 +2605,8 @@
   "list_set_missing_some": "{count}組のセットにObjektが不足しています。ほかの人には表示されません。",
   "list_set_remove_one": "1組のセットが不完全になります。直すまでほかの人には表示されません。",
   "list_set_remove_some": "{count}組のセットが不完全になります。直すまでほかの人には表示されません。",
+  "list_set_copy_kept": "そのまま残るセット：{count}組",
+  "list_set_copy_loose": "セットから外れて追加されるObjekt：{count}点",
   "ratio_you_ask": "これ1つに{count}つを求めています",
   "ratio_they_ask": "相手はこれ1つに{count}つを求めています",
   "ratio_you_give": "これ1つに{count}つ出せます",

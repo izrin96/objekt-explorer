@@ -2605,6 +2605,8 @@
   "list_set_missing_some": "{count} sets are missing objekts. People can't see them.",
   "list_set_remove_one": "This leaves 1 set incomplete. People won't see it until you fix it.",
   "list_set_remove_some": "This leaves {count} sets incomplete. People won't see them until you fix them.",
+  "list_set_copy_kept": "Sets that stay together: {count}",
+  "list_set_copy_loose": "Objekts that arrive loose out of a set: {count}",
   "ratio_you_ask": "You ask {count} for this",
   "ratio_they_ask": "They ask {count} for this",
   "ratio_you_give": "You'd give {count} for this",
