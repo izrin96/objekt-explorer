@@ -29,6 +29,8 @@
 
   - `cream02-s3-x-s23-601a`: 23316108-23316307 becomes 23316208-23316307. 8 serials move by -100: tokens 23316231 to 23316233 (124 to 126 become 24 to 26) and 23316235 to 23316239 (128 to 132 become 28 to 32).
   - `atom02-lynn-301a`: gains 8869603-8869702 and 8869704-8869803, where none of its tokens has minted. No serial moves for the step. Token 8858275 has 499 stored and computes to 498 with or without it.
+  Repeated the same day after the review fixes, calling `closeGapsThenMerge` itself on the 1,573 collections and the same saved rows: the same two collections, the same ranges and the same 8 serials. The final run waits for the archive.
+
 - [ ] 3.2 After the owner deploys the worker, read its log once both collections have had a mint or a read. Verify: one "gap closed" line for each, only the serials of 3.1 moved, and no gap is closed twice.
 
 ## 4. Documentation

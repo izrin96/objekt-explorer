@@ -38,6 +38,7 @@ None.
 ## Non-goals
 
 - Gaps that more than one place could explain. 17 collections have one, with 12,421 minted objekts in the ranges before it (Atom02 JinSoul 302A among them). Some of those serials are probably wrong, but nothing says which. `script/anchor-gaps.ts` lists them.
+- A gap in a collection whose ranges a drop or member run sets, for example when a restock's read disagrees with the slot. The read numbers its own range and the slot stays, so the two can repeat a serial. No collection has this today.
 - Collections with no known serial: nothing shows that their ranges are wrong.
 - Atom01 to Ever01, where the block rules do not hold, and online collections.
 - Finding out why discovery stored a range that was too long.
