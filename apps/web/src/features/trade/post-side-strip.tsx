@@ -16,6 +16,9 @@ import { MatchedListsChip } from "./matched-lists";
 import { PostStrip, SIDE_LINK } from "./post-side";
 import type { PersonPostData } from "./post-types";
 import { RuleTiles } from "./rule-tile";
+import { offerActions } from "./set-offer-actions";
+import { SetTiles } from "./set-tile";
+import { type FeedSet, feedSetViews, looseCopies } from "./set-tiles";
 import { SideItemsSheet } from "./side-items-sheet";
 import type { SideProps } from "./side-props";
 import { TILE } from "./thumb-grid";
@@ -38,14 +41,16 @@ export function SideStrip({
   owner = false,
   label,
   note,
+  onOfferSet,
 }: SideProps & {
+  onOfferSet?: (set: FeedSet) => void;
   lead?: ReactNode;
   note?: ReactNode;
   count: number;
   matchedListIds?: readonly number[];
   ruleMatches?: PersonPostData["ruleMatches"];
   collections: Readonly<Record<string, ValidObjekt | undefined>>;
-  onShowAll: () => void;
+  onShowAll: (returnTo?: HTMLElement | null) => void;
 }) {
   const { list } = side;
   const role = LIST_TYPE_LABEL[side.role]();
@@ -120,14 +125,24 @@ export function SideStrip({
       }))}
       ratio={ratioSide ? { side: ratioSide, owner } : undefined}
       hidden={side.more}
-      copies={
-        inCollections
-          ? undefined
-          : side.copyCount - side.rules.reduce((sum, tile) => sum + tile.count, 0)
-      }
+      copies={inCollections ? undefined : looseCopies(side)}
       rules={
         side.rules.length > 0 ? (
           <RuleTiles tiles={side.rules} collections={collections} onOpen={onOpen} owner={owner} />
+        ) : side.sets ? (
+          <SetTiles
+            sets={feedSetViews(side.sets, {
+              collections,
+              currency: list.currency,
+              near: near?.verb,
+            })}
+            more={side.moreSets}
+            onMore={() => onShowAll()}
+            onRest={onShowAll}
+            onOpen={onOpen}
+            ratio={ratioSide ? { side: ratioSide, owner } : undefined}
+            actions={offerActions(side.role, side.sets, list.currency, onOfferSet)}
+          />
         ) : undefined
       }
       collections={collections}
@@ -137,7 +152,7 @@ export function SideStrip({
         <button
           type="button"
           className={cn(TILE, STRIP_MORE, "w-full cursor-pointer")}
-          onClick={onShowAll}
+          onClick={() => onShowAll()}
         >
           <MoreCount count={count} />
         </button>
@@ -151,7 +166,7 @@ export function SideStrip({
                 "text-muted-foreground hover:text-foreground cursor-pointer text-xs whitespace-nowrap",
                 SIDE_LINK,
               )}
-              onClick={onShowAll}
+              onClick={() => onShowAll()}
             >
               {m.trade_strip_total({ total })}
             </button>
@@ -183,7 +198,9 @@ export function SideAllDialog({
   owner = false,
   actions,
   label,
+  onOfferSet,
 }: SideProps & {
+  onOfferSet?: (set: FeedSet) => void;
   collections: Readonly<Record<string, ValidObjekt | undefined>>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -201,6 +218,7 @@ export function SideAllDialog({
       owner={owner}
       actions={actions}
       label={label}
+      onOfferSet={onOfferSet}
       rules={
         side.rules.length > 0 ? (
           <RuleTiles

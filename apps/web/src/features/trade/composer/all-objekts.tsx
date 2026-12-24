@@ -3,10 +3,14 @@ import {
   CaretUpIcon,
   CurrencyDollarIcon,
   DotsThreeIcon,
+  LinkBreakIcon,
+  PencilSimpleIcon,
   PlusIcon,
   ScalesIcon,
+  StackIcon,
   StackPlusIcon,
   TrashIcon,
+  UsersThreeIcon,
 } from "@phosphor-icons/react";
 import type { ListObjekt } from "@repo/lib/types/objekt";
 import { useQuery } from "@tanstack/react-query";
@@ -29,6 +33,8 @@ import { formatPrice } from "@/features/list/list-price";
 import { listEntriesOptions, listFindOptions } from "@/features/list/queries";
 import { RatioChip } from "@/features/list/ratio-chip";
 import { groupRatio, type RatioSide, ratioName } from "@/features/list/ratio-text";
+import { ratioCopies } from "@/features/list/set-entries";
+import { setLabel } from "@/features/list/set-label";
 import { useOpenAddToList } from "@/features/list/use-open-add-to-list";
 import { entryTiles, type Tile } from "@/features/list/want-tiles";
 import { CardGridSkeleton } from "@/features/objekt/card-grid";
@@ -39,6 +45,7 @@ import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
 
 import { SideAddToList } from "./preview-entries";
+import { tickActions } from "./tick-actions";
 import { TickTile } from "./tick-tile";
 import { tickedName, tileName } from "./ticked-name";
 import { TickedTray } from "./ticked-tray";
@@ -72,15 +79,16 @@ function AllObjektsBody({
   const entriesQuery = useQuery(listEntriesOptions(slug, []));
   const title = useRef<HTMLHeadingElement>(null);
   const change = useRef<HTMLButtonElement>(null);
-  const { bulkActions, dialogs, currency } = useSideDialogs({
+  const [ticked, setTicked] = useState<ReadonlySet<number>>(() => new Set());
+  const { bulkActions, dialogs, currency, takesSets } = useSideDialogs({
     slug,
     stored,
     side: ratio,
     fallback: title,
+    onGrouped: () => setTicked(new Set()),
   });
   const openAddToList = useOpenAddToList();
   const [filters, setFilters] = useState(NO_PICKER_FILTERS);
-  const [ticked, setTicked] = useState<ReadonlySet<number>>(() => new Set());
 
   const entries = entriesQuery.data ?? [];
   const filtered = pickerFiltered(filters);
@@ -114,8 +122,14 @@ function AllObjektsBody({
     });
 
   const { price, ratio: setRatio, count: setCount, remove } = bulkActions;
+  const takes = tickActions(selected, takesSets);
+  const setAction = (
+    label: string,
+    icon: ReactNode,
+    act: (objekts: typeof selected, from: HTMLElement | null) => void,
+  ): Action => ({ label, icon, run: (from) => act(selected, from) });
   const actions: Action[] = [
-    ...(setRatio
+    ...(setRatio && takes.terms
       ? [
           {
             label: m.filter_set_ratio(),
@@ -133,7 +147,7 @@ function AllObjektsBody({
           },
         ]
       : []),
-    ...(price
+    ...(price && takes.terms
       ? [
           {
             label: m.filter_set_price(),
@@ -141,6 +155,16 @@ function AllObjektsBody({
             run: (from: HTMLElement | null) => price(selected, from),
           },
         ]
+      : []),
+    ...(takes.group
+      ? [
+          setAction(m.list_set_make(), <StackIcon />, bulkActions.make),
+          setAction(m.list_set_split(), <UsersThreeIcon />, bulkActions.split),
+        ]
+      : []),
+    ...(takes.edit ? [setAction(m.list_set_edit(), <PencilSimpleIcon />, bulkActions.edit)] : []),
+    ...(takes.ungroup
+      ? [setAction(m.list_set_ungroup(), <LinkBreakIcon />, bulkActions.ungroup)]
       : []),
     {
       label: m.trade_composer_all_add_to_list(),
@@ -326,7 +350,7 @@ function EntryTile({
   currency: string | null;
 }) {
   const [entry] = tile;
-  const applied = side ? groupRatio(tile, listRatio) : null;
+  const applied = side ? groupRatio(ratioCopies(tile), listRatio) : null;
   return (
     <TickTile
       objekt={entry}
@@ -352,7 +376,13 @@ function EntryTile({
         ) : undefined
       }
       caption={
-        currency === null ? undefined : (
+        entry.set ? (
+          // the set's label replaces the objekt's own price
+          <PriceCaption
+            price={setLabel(entry.set, currency)}
+            note={currency !== null ? entry.note : undefined}
+          />
+        ) : currency === null ? undefined : (
           <PriceCaption
             price={formatPrice(currency, entry, false)}
             priceMuted={entry.price === null && !entry.isQyop}

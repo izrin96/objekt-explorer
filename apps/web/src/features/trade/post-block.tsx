@@ -48,6 +48,7 @@ import { SideAllDialog, SideStrip } from "./post-side-strip";
 import { PostTitle } from "./post-title";
 import { postTitleText } from "./post-title-text";
 import type { PersonPostData, PostSideData } from "./post-types";
+import type { FeedSet } from "./set-tiles";
 import { SideCompareContext } from "./side-compare-context";
 import { NoProfileOffer, type TradeContact } from "./trade-actions";
 import { TradeSides } from "./trade-row";
@@ -75,6 +76,7 @@ function unringed(post: PersonPostData): PersonPostData {
     sides: post.sides.map((side) => ({
       ...side,
       items: side.items.map(({ ringed: _ringed, near: _near, ...item }) => item),
+      sets: side.sets?.map(({ ringed: _ringed, near: _near, ...set }) => set),
       rules: side.rules.map((tile) => ({ ...tile, matched: null, matchedSlugs: [] })),
       near: undefined,
     })),
@@ -133,13 +135,15 @@ export function PostBlock({
   const menuRef = useRef<HTMLButtonElement>(null);
   const [allOpen, setAllOpen] = useState<number | null>(null);
   const [mounted, setMounted] = useState<ReadonlySet<number>>(new Set());
-  const [fromMenu, setFromMenu] = useState(false);
+  const returnRef = useRef<HTMLElement | null>(null);
+  const [returns, setReturns] = useState(false);
   const [reportRequest, setReportRequest] = useState(0);
-  const showAll = (listId: number, viaMenu: boolean) => {
+  const showAll = (listId: number, returnTo: HTMLElement | null = null) => {
     // committed closed first: Base UI skips the enter animation of a sheet that mounts open
     if (!mounted.has(listId))
       flushSync(() => setMounted((current) => new Set(current).add(listId)));
-    setFromMenu(viaMenu);
+    returnRef.current = returnTo;
+    setReturns(returnTo !== null);
     setAllOpen(listId);
   };
   const offersHere = contact.kind === "open" && !!anchor && offerHandle !== null;
@@ -184,6 +188,21 @@ export function PostBlock({
           : undefined;
       openNear(objekt, near, ask);
     };
+  const offerSet = (side: PostSideData) =>
+    offersHere && side.role !== "want"
+      ? (set: FeedSet) => {
+          setAllOpen(null);
+          openOffer({
+            handle: offerHandle,
+            to: { list: anchor.list.slug },
+            startList: side.list.slug,
+            postId: post.id,
+            // any one of its objekts names the ask; `set` asks for all of them
+            ask: { collectionSlug: set.slugs[0]!, objektId: null, serial: null },
+            set: set.id,
+          });
+        }
+      : undefined;
   const makeOffer = (addNear?: string) => {
     if (!anchor || offerHandle === null) return;
     const matched =
@@ -240,7 +259,7 @@ export function PostBlock({
       {viewable.length > 0 ? (
         <>
           {viewable.map((side) => (
-            <MenuItem key={side.list.id} onClick={() => showAll(side.list.id, true)}>
+            <MenuItem key={side.list.id} onClick={() => showAll(side.list.id, menuRef.current)}>
               <SquaresFourIcon />
               {labelOf(side)
                 ? m.trade_post_show_all_role({ role: LIST_TYPE_LABEL[side.role]() })
@@ -308,7 +327,8 @@ export function PostBlock({
               narrowed={post.narrowed}
               collections={collections}
               onOpen={openFrom(side)}
-              onShowAll={() => showAll(side.list.id, false)}
+              onShowAll={(returnTo) => showAll(side.list.id, returnTo)}
+              onOfferSet={offerSet(side)}
               owner={own}
               label={labelOf(side)}
               note={side.role === "want" ? <OfferRuleNote rule={offerRule} inStrip /> : undefined}
@@ -321,7 +341,7 @@ export function PostBlock({
             side={side}
             surface={surface}
             label={labelOf(side)}
-            onShowAll={() => showAll(side.list.id, false)}
+            onShowAll={() => showAll(side.list.id)}
           />
         ))}
         {wantInStrip ? null : <OfferRuleNote rule={offerRule} />}
@@ -381,7 +401,8 @@ export function PostBlock({
             onOpen={openFrom(side)}
             open={allOpen === side.list.id}
             onOpenChange={(open) => setAllOpen(open ? side.list.id : null)}
-            finalFocus={fromMenu ? menuRef : undefined}
+            finalFocus={returns ? returnRef : undefined}
+            onOfferSet={offerSet(side)}
             owner={own}
             actions={sheetActions}
             label={labelOf(side)}

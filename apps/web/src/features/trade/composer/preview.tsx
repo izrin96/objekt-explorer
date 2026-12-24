@@ -17,12 +17,14 @@ import { Sheet, SheetPopup } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toastManager } from "@/components/ui/toast";
 import { EditListDialog } from "@/features/list/edit-list-dialog";
+import { FixSets } from "@/features/list/fix-sets-dialog";
 import { LIST_TYPE_LABEL, LIST_TYPE_TONE } from "@/features/list/list-type-labels";
 import { listEntriesOptions, listFindOptions } from "@/features/list/queries";
 import { type RatioSide } from "@/features/list/ratio-text";
 import { RemoveUntransferable } from "@/features/list/remove-untransferable";
 import { listRulesOptions } from "@/features/list/rules/queries";
 import { RuleForm, SHEET_PARTS } from "@/features/list/rules/rule-dialog";
+import { looseOf } from "@/features/list/set-entries";
 import { TagBadges } from "@/features/list/tag-label";
 import { untransferableOf } from "@/features/list/untransferable";
 import { entryTiles } from "@/features/list/want-tiles";
@@ -38,6 +40,8 @@ import type { PostInput } from "../composer-choice";
 import { LoadError } from "../load-error";
 import { matchLines, previewTags } from "../post-kind-text";
 import { unshownEntriesOptions } from "../queries";
+import { SetTiles } from "../set-tile";
+import { entrySetViews } from "../set-tiles";
 import { TILE } from "../thumb-grid";
 import { AddObjektsSheet } from "./add-objekts";
 import { AllObjektsSheet } from "./all-objekts";
@@ -48,6 +52,7 @@ import { OfferRuleItem } from "./offer-rule-item";
 import { EntryThumb, ListRatioControl, SideAddToList } from "./preview-entries";
 import { PreviewRules, type Rule, RuleObjektsSheet } from "./preview-rules";
 import { type PreviewSide, previewSides } from "./preview-sides";
+import { SetMemberActions } from "./set-member-actions";
 import type { SideDraft, StartBlock } from "./side-draft";
 import { StopFollowDialog } from "./stop-follow-dialog";
 import { useSideDialogs } from "./use-side-dialogs";
@@ -553,14 +558,28 @@ function PickedSide({
   const unshownIds = new Set(unshown?.entryIds ?? []);
   const unshownCount = entries.data?.filter((entry) => unshownIds.has(entry.entryId)).length ?? 0;
   const untransferable = role === "want" ? [] : untransferableOf(entries.data ?? []);
-  const tiles = entryTiles(entries.data ?? [], role === "want");
+  // objekts in a set show as the set's tile, or not at all while it is missing one
+  const tiles = entryTiles(looseOf(entries.data ?? []), role === "want");
   const shown = tiles.slice(0, SHOWN);
   const rest = tiles.length - shown.length;
   const [editOpen, setEditOpen] = useState(false);
   // Safari doesn't focus a clicked button, so the dialog's default return would land on the page
   const editButton = useRef<HTMLButtonElement>(null);
   const addTile = useRef<HTMLButtonElement>(null);
-  const { actions, dialogs } = useSideDialogs({ slug, stored, side: ratio, fallback: addTile });
+  const { actions, setTileActions, dialogs, currency } = useSideDialogs({
+    slug,
+    stored,
+    side: ratio,
+    fallback: addTile,
+  });
+  // without the list there is no currency to word a set's price in
+  const sets = entrySetViews(
+    stored ? (entries.data ?? []) : [],
+    currency,
+    ratio ? { listRatio } : null,
+  );
+  const openAll = (from: HTMLElement | null) =>
+    onOpenSheet({ view: "all", slug, name, ratio }, from);
   const rules = useQuery({ ...listRulesOptions(slug), enabled: offerRule !== null });
   const holds = total > 0 || (rules.data?.length ?? 0) > 0;
 
@@ -689,46 +708,65 @@ function PickedSide({
             ))}
           </div>
         ) : (
-          <ul data-entry-grid="" className={THUMB_GRID}>
-            <li className="@container min-w-0">
-              <button
-                ref={addTile}
-                type="button"
-                data-add-tile={slug}
-                aria-label={m.trade_composer_add_tile({ list: name })}
-                title={m.trade_composer_add_tile({ list: name })}
-                onClick={(event) => onOpenSheet({ view: "add", slug, name }, event.currentTarget)}
-                className={cn(
-                  TILE,
-                  "hover:text-foreground hover:border-foreground/40 hover:bg-muted focus-visible:ring-ring w-full border border-dashed bg-transparent outline-none focus-visible:ring-2",
+          // one focus order over the set tiles and the thumbnails
+          <div data-entry-grid="" className="contents">
+            {sets.sets.length > 0 ? (
+              <SetTiles
+                sets={sets.sets}
+                more={sets.more}
+                onMore={openAll}
+                onRest={openAll}
+                ratio={ratio ? { side: ratio, owner: true } : undefined}
+                actions={(setId, from) => (
+                  <SetMemberActions
+                    members={(entries.data ?? []).filter((entry) => entry.set?.id === setId)}
+                    from={from}
+                    actions={setTileActions}
+                  />
                 )}
-              >
-                <PlusIcon aria-hidden className="size-5" />
-              </button>
-            </li>
-            {shown.map((tile) => (
-              <li key={tile[0].entryId} className="min-w-0">
-                <EntryThumb tile={tile} side={ratio} listRatio={listRatio} actions={actions} />
-              </li>
-            ))}
-            {rest > 0 ? (
+              />
+            ) : null}
+            <ul className={THUMB_GRID}>
               <li className="@container min-w-0">
                 <button
+                  ref={addTile}
                   type="button"
-                  data-entry-more=""
-                  onClick={(event) =>
-                    onOpenSheet({ view: "all", slug, name, ratio }, event.currentTarget)
-                  }
+                  data-add-tile={slug}
+                  aria-label={m.trade_composer_add_tile({ list: name })}
+                  title={m.trade_composer_add_tile({ list: name })}
+                  onClick={(event) => onOpenSheet({ view: "add", slug, name }, event.currentTarget)}
                   className={cn(
                     TILE,
-                    "hover:text-foreground focus-visible:ring-ring w-full text-xs outline-none focus-visible:ring-2",
+                    "hover:text-foreground hover:border-foreground/40 hover:bg-muted focus-visible:ring-ring w-full border border-dashed bg-transparent outline-none focus-visible:ring-2",
                   )}
                 >
-                  <MoreCount count={rest} />
+                  <PlusIcon aria-hidden className="size-5" />
                 </button>
               </li>
-            ) : null}
-          </ul>
+              {shown.map((tile) => (
+                <li key={tile[0].entryId} className="min-w-0">
+                  <EntryThumb tile={tile} side={ratio} listRatio={listRatio} actions={actions} />
+                </li>
+              ))}
+              {rest > 0 ? (
+                <li className="@container min-w-0">
+                  <button
+                    type="button"
+                    data-entry-more=""
+                    onClick={(event) =>
+                      onOpenSheet({ view: "all", slug, name, ratio }, event.currentTarget)
+                    }
+                    className={cn(
+                      TILE,
+                      "hover:text-foreground focus-visible:ring-ring w-full text-xs outline-none focus-visible:ring-2",
+                    )}
+                  >
+                    <MoreCount count={rest} />
+                  </button>
+                </li>
+              ) : null}
+            </ul>
+          </div>
         )}
         {unshownCount > 0 ? (
           <p className="text-muted-foreground flex items-start gap-1.5 text-xs text-pretty">
@@ -742,6 +780,13 @@ function PickedSide({
                   })}
           </p>
         ) : null}
+        <FixSets
+          entries={entries.data ?? []}
+          slug={slug}
+          currency={currency}
+          finalFocus={() => addTile.current}
+          className="flex flex-wrap items-center gap-x-3 gap-y-2"
+        />
         <RemoveUntransferable
           objekts={untransferable}
           slug={slug}

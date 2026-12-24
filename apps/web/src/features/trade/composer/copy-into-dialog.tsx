@@ -87,17 +87,31 @@ export function CopyIntoDialog({
               </SelectPopup>
             </Select>
           </div>
-          <p role="status" className="text-muted-foreground text-xs text-pretty empty:sr-only">
-            {preview
-              ? (preview.unit === "copies"
-                  ? m.trade_composer_copy_into_counts_copies
-                  : m.trade_composer_copy_into_counts_collections)({
-                  carried: formatCount(preview.carried),
-                  leftOut: formatCount(preview.leftOut),
-                  skipped: formatCount(preview.skipped),
-                })
-              : null}
-          </p>
+          {/* mounted empty so the text, once it arrives, is announced */}
+          <div
+            role="status"
+            className="text-muted-foreground flex flex-col gap-1 text-xs text-pretty empty:sr-only"
+          >
+            {preview ? (
+              <>
+                <p>
+                  {(preview.unit === "copies"
+                    ? m.trade_composer_copy_into_counts_copies
+                    : m.trade_composer_copy_into_counts_collections)({
+                    carried: formatCount(preview.carried),
+                    leftOut: formatCount(preview.leftOut),
+                    skipped: formatCount(preview.skipped),
+                  })}
+                </p>
+                {preview.sets ? (
+                  <p>{m.list_set_copy_kept({ count: formatCount(preview.sets) })}</p>
+                ) : null}
+                {preview.loosened ? (
+                  <p>{m.list_set_copy_loose({ count: formatCount(preview.loosened) })}</p>
+                ) : null}
+              </>
+            ) : null}
+          </div>
         </DialogHeader>
         <DialogFooter>
           <DialogClose render={<Button variant="outline" />}>{m.common_modal_cancel()}</DialogClose>
