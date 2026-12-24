@@ -24,6 +24,7 @@ import { type ExchangeFilter, decideCount, exchangeGroups, filterCounts } from "
 import { Group } from "./exchange-group";
 import { Progress, TopupText } from "./mono";
 import { type Leg, type SideStatus, sideStatus } from "./next-step";
+import { unverifiedText } from "./next-step-text";
 import type { Collections, OfferSide } from "./pick";
 import { TradeReceiveAt } from "./receive-at-select";
 import { StillWanted } from "./still-wanted";
@@ -210,9 +211,7 @@ export function TradeExchange({
             {m.offer_exchange_title()}
           </h2>
           <span className="text-muted-foreground text-xs">
-            {ended && trade.progress.verified === 0 ? (
-              m.offer_exchange_nothing_sent()
-            ) : (
+            {unverifiedText(trade) ?? (
               <>
                 <Progress {...trade.progress} />
                 {toDecide > 0 ? (

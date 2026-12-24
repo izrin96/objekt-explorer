@@ -434,7 +434,7 @@ const tradeLegViewSchema = z.object({
   /** set when the leg verified with another objekt than it asked for */
   verifiedSerial: z.number().nullable(),
   verifiedSerialEstimated: z.boolean(),
-  /** wrong copies before the receiver, while the leg waits */
+  /** wrong copies that verified no leg; only a waiting leg's are up for a decision */
   substitutes: z
     .object({
       id: z.number(),
@@ -649,6 +649,8 @@ export const tradePayloadSchema = z.object({
   /** legs verified of all legs, when the row was written */
   progress: progressSchema,
   partner: notePartnerSchema,
+  /** on `leg_verified`: whose transfer it was; absent when both, and on older rows */
+  sender: z.enum(["you", "partner"]).optional(),
   copy: z.object({ asked: shownSerialSchema, sent: shownSerialSchema }).optional(),
   /** ISO time the copy counts as accepted, on `wrong_copy` and `wrong_copy_due` */
   acceptBy: z.string().optional(),
