@@ -36,7 +36,7 @@ export const Route = createFileRoute("/(container)/trade/@{$handle}/offer")({
       title: loaderData?.name
         ? match.search.counter !== undefined
           ? m.offer_builder_counter_title({ name: loaderData.name })
-          : !loaderData.foreign && startsOnSale(match.search, loaderData.saleLists)
+          : startsOnSale(match.search, loaderData.saleLists)
             ? m.offer_buy_title({ name: loaderData.name })
             : m.offer_builder_title({ name: loaderData.name })
         : m.page_titles_trade(),
@@ -75,7 +75,7 @@ function OfferRoute() {
     ? counterRequest(counter.offer, name, counter.collections)
     : {
         ...requestOf(foreign ? withoutLists(search) : search, { userId: person.userId, name }),
-        onSale: !foreign && startsOnSale(search, saleLists),
+        onSale: startsOnSale(search, saleLists),
       };
   const { from: _from, ...start } = search;
   return <OfferPage key={JSON.stringify(start)} request={request} backHref={back} />;

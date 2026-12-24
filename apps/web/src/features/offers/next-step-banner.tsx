@@ -29,7 +29,7 @@ import { AnswerCancelActions, WithdrawCancel } from "./cancel-trade";
 import { itemLabel, leftLabel, shortDate, topupAmount } from "./format";
 import { MakeOfferButton } from "./make-offer-button";
 import { AwayHint } from "./mark-received";
-import { type Leg, type NextStep, tradeEnd } from "./next-step";
+import { type Leg, type NextStep, type Payer, tradeEnd } from "./next-step";
 import {
   askCancelText,
   deadlineText,
@@ -108,7 +108,7 @@ export function NextStepBanner({
     </Button>
   );
 
-  const paymentText = (pay: "you" | "them" | null) =>
+  const paymentText = (pay: Payer | null) =>
     pay && trade.topup ? payText(pay, { name, amount: topupAmount(trade.topup) }) : null;
 
   const view = ((): View => {

@@ -19,7 +19,7 @@ export function Pay({
   asked,
   onAsk,
   onName,
-  sendable,
+  sendableCopies,
   saleCurrency,
   hint,
   total,
@@ -31,7 +31,7 @@ export function Pay({
   asked: boolean;
   onAsk: () => void;
   onName: () => void;
-  sendable: number;
+  sendableCopies: number;
   saleCurrency: string | null;
   hint: PayHint | null;
   total: TotalLine | null;
@@ -74,11 +74,11 @@ export function Pay({
         {total ? <AskingTotalLine line={total} /> : null}
         {blank && hint ? (
           <p className="text-muted-foreground text-sm text-pretty">
-            {hintText(hint, { name, sendable, saleCurrency })}
+            {hintText(hint, { name, sendableCopies, saleCurrency })}
           </p>
         ) : null}
       </div>
-      {blank && sendable > 0 ? (
+      {blank && sendableCopies > 0 ? (
         <Button
           variant="outline"
           size="sm"
@@ -110,7 +110,11 @@ function FieldsSkeleton() {
 
 function hintText(
   hint: PayHint,
-  { name, sendable, saleCurrency }: { name: string; sendable: number; saleCurrency: string | null },
+  {
+    name,
+    sendableCopies,
+    saleCurrency,
+  }: { name: string; sendableCopies: number; saleCurrency: string | null },
 ) {
   switch (hint) {
     case "rates_failed":
@@ -120,7 +124,7 @@ function hintText(
     case "unpriced":
       return m.offer_pay_unpriced({ name });
     case "partial":
-      return m.offer_pay_partial({ count: formatCount(sendable) });
+      return m.offer_pay_partial({ count: formatCount(sendableCopies) });
     case "plain":
       return m.offer_pay_hint();
   }

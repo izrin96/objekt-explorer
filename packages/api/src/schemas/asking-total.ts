@@ -12,10 +12,13 @@ export function centsShown(amount: number, currency: string): number {
   return Math.round(amount * 10 ** digits) * 10 ** (2 - digits);
 }
 
+export function singlePrice({ price, qyop, unpriced }: CollectionAsk): number | null {
+  return !qyop && !unpriced && price && price.min === price.max ? price.min : null;
+}
+
 export function askPart(ask: CollectionAsk, copies: number, currency: string): AskPart {
-  const { price, qyop, unpriced } = ask;
-  if (qyop || unpriced || !price || price.min !== price.max) return { copies, totalCents: null };
-  return { copies, totalCents: centsShown(price.min, currency) * copies };
+  const price = singlePrice(ask);
+  return { copies, totalCents: price === null ? null : centsShown(price, currency) * copies };
 }
 
 export function sumAsks(parts: readonly AskPart[], currency: string): AskingTotal {

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { askPart, centsShown, sumAsks } from "./asking-total";
+import { askPart, centsShown, singlePrice, sumAsks } from "./asking-total";
 
 const one = (amount: number) => ({ price: { min: amount, max: amount } });
 
@@ -17,6 +17,7 @@ describe("askPart", () => {
   });
 
   test("a price of 0 is one price", () => {
+    expect(singlePrice(one(0))).toBe(0);
     expect(askPart(one(0), 2, "KRW")).toEqual({ copies: 2, totalCents: 0 });
   });
 
@@ -29,6 +30,7 @@ describe("askPart", () => {
       { ...one(5000), unpriced: true as const },
       {},
     ]) {
+      expect(singlePrice(ask)).toBeNull();
       expect(askPart(ask, 2, "KRW")).toEqual({ copies: 2, totalCents: null });
     }
   });

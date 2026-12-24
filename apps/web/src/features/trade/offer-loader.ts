@@ -89,7 +89,7 @@ export async function loadOfferPage({
       );
       foreign = hasForeignList(deps.lists, owners, person.userId, theirs);
     }
-    return { ...none, name, foreign, saleLists };
+    return { ...none, name, foreign, saleLists: foreign ? [] : saleLists };
   } catch (error) {
     if (isClientError(error)) {
       return {

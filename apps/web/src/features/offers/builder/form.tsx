@@ -62,6 +62,7 @@ import {
   editAmount,
   editCurrency,
   fillOf,
+  heldTopup,
   moneyView,
   namePrice,
   payerStartOf,
@@ -280,11 +281,11 @@ export function BuilderForm({
     return ask && salePrices ? askCaption(ask, salePrices.currency) : null;
   };
   const total = askingTotal(getShown, salePrices, sendableGet);
-  const sendable = totalOf(getShown.filter(sendableGet));
-  const fill = fillOf(total, sendable, codes);
+  const sendableCopies = totalOf(getShown.filter(sendableGet));
+  const fill = fillOf(total, sendableCopies, codes);
   const saleCurrency = salePrices?.currency ?? null;
   const start = currencyStart(saleCurrency, codes, rates, preferred);
-  const onSale = theirs.isPending ? request.onSale === true : chosen?.type === "sale";
+  const onSale = theirs.data ? chosen?.type === "sale" : request.onSale === true;
   const buysWith = (gives: readonly OfferPick[]) =>
     onSale && gives.length === 0 && request.counter === undefined;
   const buying = buysWith(give);
@@ -327,7 +328,9 @@ export function BuilderForm({
     topup: topupNow,
     note,
     buying,
-    loading: moneyLoading,
+    loading: theirs.isPending
+      ? give.length === 0 && request.counter === undefined
+      : buying && topupNow.loading,
   });
   const { noteLength, noteTooLong, topupError } = gate;
 
@@ -396,9 +399,9 @@ export function BuilderForm({
     collections,
   });
 
-  const heldTopup = topupNow.following ? { ...topupNow, on: false } : topupNow;
   const holdsDraft =
-    !create.isPending && holdsDraftOf({ give, get, topup: heldTopup, note }, prefill);
+    !create.isPending &&
+    holdsDraftOf({ give, get, topup: heldTopup(topup, topupNow), note }, prefill);
 
   useEffect(() => {
     onDraft(() => holdsDraft);
@@ -505,7 +508,7 @@ export function BuilderForm({
                   onChange={(post) => {
                     setChosenPost(post);
                     // The select also fires when the post already chosen is picked again.
-                    if (post !== postKey) setTopup(postChanged);
+                    if (post !== postKey) setTopup((t) => postChanged(t, topupNow));
                   }}
                 />
               </div>
@@ -580,9 +583,13 @@ export function BuilderForm({
                 asked={topupNow.asked}
                 onAsk={() => setTopup(askPrice)}
                 onName={() => setTopup(namePrice)}
-                sendable={sendable}
+                sendableCopies={sendableCopies}
                 saleCurrency={saleCurrency}
-                hint={payHint(total, sendable, fill, saleCurrency, start)}
+                hint={
+                  theirs.isError
+                    ? "plain"
+                    : payHint(total, sendableCopies, fill, saleCurrency, start)
+                }
                 total={totalLine}
               />
             ) : (

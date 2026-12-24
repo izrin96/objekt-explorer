@@ -64,7 +64,7 @@ type MoneyView = TopupValue & {
   loading: boolean;
 };
 currencyStart(saleCurrency: string | null, codes: readonly string[], rates: RatesStatus, preferred: string): CurrencyStart;
-fillOf(total: AskingTotal | null, sendable: number, codes: readonly string[]): Fill | null;
+fillOf(total: AskingTotal | null, sendableCopies: number, codes: readonly string[]): Fill | null;
 moneyView(t: TopupState, c: MoneyContext): MoneyView;
 ```
 
@@ -99,7 +99,7 @@ Events. "Shown" means the current `MoneyView`.
 | Picks, prices, rates or sendability change | none | Following: the new fill, or blank. Every other state: no change |
 | Matches or one objekt arrive by prefill | `initialTopup` | Off, so a purchase fills at once. A near match with a payer: Open. A counter's top-up: Typed, or Typed for them |
 | Sender changes the amount | `editAmount` | Typed, keeping the shown currency and payer. The same number as shown: no change |
-| Sender empties the amount | `editAmount` | Emptied; in a purchase also `on: false` and no payer. It does not refill by itself |
+| Sender empties the amount | `editAmount` | Emptied; in a purchase also closed and with no payer (see What is cleared). It does not refill by itself |
 | Sender changes the currency | `editCurrency` | A followed amount goes blank: Emptied, in the new currency. A typed one stays. The same code: no change |
 | Sender picks who pays | `pickPayer` | Only the payer changes. A purchase has no such choice |
 | "Use {amount}" | `takeTotal` | In a purchase: Off, so it follows again. Otherwise: Typed with the fill, paid by the sender |
@@ -107,15 +107,15 @@ Events. "Shown" means the current `MoneyView`.
 | "Name a price" | `namePrice` | Off |
 | You give gets its first objekt, by the picker, a near match or Undo | none | The top-up column of the States table: a filled amount is gone, since it was never stored; a typed one stays |
 | You give loses its last objekt | none | The purchase column of the States table |
-| Offer on changes | `postChanged` | Asked: Off. Emptied: `edited` and the currency are cleared, so it is Off, or Open if `on`. Typed: no change. Following reads the new post by itself |
+| Offer on changes | `postChanged` | Asked: Off. Emptied: `edited` and the currency are cleared, so it is Off, or Open if `on`. A blank top-up a near match had opened is closed in a purchase. Typed: it keeps the currency it shows, also one the sender never chose. Following reads the new post by itself |
 | Add a money top-up | `toggleTopup(on)` | Open, or Typed when it still remembers a number, as today |
 | Remove top-up | `toggleTopup(off)` | Off, remembering amount, currency and payer, as today |
-| A near sell match is added | `topupForNear` | On is false: Open with "{name} pays", also from Asked or Emptied. Otherwise no change |
-| A near buy match is added | `topupForNear` | As a near sell, with "You pay". Asked in a purchase: no change |
+| A near sell match is added | `topupForNear` | Open with "{name} pays", also from Asked, Emptied, and a blank top-up left open in a purchase. Typed, or a top-up already open in a swap: no change |
+| A near buy match is added | `topupForNear` | In a swap: as a near sell, with "You pay". In a purchase it only adds its reason: a typed amount, an emptied one and an asked price stay |
 | Remove matches | `topupWithoutNear` | As today, and the payer goes back to null |
 | Undo | `topupRestored` | As today: it brings back a top-up a near match had opened, by the rules of `topupForNear`, and opens nothing else |
 
-What is cleared: `askPrice`, `namePrice`, and `takeTotal` in a purchase set `on` and `edited` to false and clear the amount, the currency and the payer. They keep `near`, which words the reason. Only Remove top-up remembers a number.
+What is cleared: `askPrice`, `namePrice`, and `takeTotal` in a purchase clear the amount, the currency, the payer, `on` and `edited`; emptying the amount or changing a followed currency does the same, then sets `edited` and the currency. A near buy stays with `on` and payer "from" (`blankPurchase`), so a give still leaves the top-up open with its reason; a near sell goes, since its objekt has left You give. Only Remove top-up remembers a number.
 
 Edge cases, all from the rules above:
 
@@ -128,7 +128,7 @@ Edge cases, all from the rules above:
 - **A pick that can't be sent:** left out of the total and of the count. Send is already blocked until it is removed.
 - **A sale list with no currency:** still a purchase, always blank, in the sender's currency.
 
-`payHint(total, sendable, fill, saleCurrency, start)` picks the hint for a blank amount, first match wins: no hint with no sendable copy; the plain one when there is a fill (the sender emptied the field); failed rates; no rate; no copy priced; some priced; else the plain one.
+`payHint(total, sendableCopies, fill, saleCurrency, start)` picks the hint for a blank amount, first match wins: no hint with no sendable copy; the plain one when there is a fill (the sender emptied the field); failed rates; no rate; no copy priced; some priced; else the plain one.
 
 Why a currency change blanks a followed amount: 9,000 KRW turned into 9,000 USD would be a price nobody chose.
 
@@ -226,9 +226,11 @@ This change ships before `offer-shows-the-ask` and `trade-sets`.
 - **The near reason** shows in "You pay" for a buy match only. A sell match's reason is about an objekt that has left You give.
 - **No error on leaving a blank amount**, in "You pay" and in the top-up. The line appeared on mousedown and moved the payer choice, so the first press on "{name} pays" missed; the top-up had this before this change. Editing the amount and pressing Send still show it.
 - **`useCurrency`** reads "failed" from `isFetched`, not from the query's status: a refetch after a failure returns the query to pending, and mounting the fields starts one.
-- **`moneyView().loading`** is also true in a top-up, for `editAmount`. Send waits for it only in a purchase.
+- **`moneyView().loading`** is also true in a top-up, for `editAmount`. Send waits for it only in a purchase. While the partner's lists load, Send waits in any offer with an empty You give, since Offer on may still turn out to be a sale post.
 - **`startsOnSale`** is false with a bare `post` too, since such a link opens with matches.
 - Left as it is: after an amount typed with "{name} pays", a purchase whose amount is blank shows its error without a press on Send.
+- **When the partner's lists can't be read,** the page keeps what the link said about the post, so "You pay" stays and an offer can't leave with no money by accident.
+- **Code review** against `09afca3d`: the spec side found six ways the money could go wrong in rare orders of events, all fixed with a test each: a purchase that could be sent before the lists loaded; a near buy that lost its reason, or refilled an emptied amount; a near sell that kept "You pay" on a blank top-up; a typed amount that changed currency with the post; and a hidden "{name} pays" amount that was not counted as a draft. A blank top-up the sender opened stays open after a purchase; the spec now says so.
 - **Comment pass** on `7e32d8b1..HEAD`: 7 of 9 comments deleted, 7 `MUST KILL`. Fixed: `centsOf` is `centsShown` again, the guessed currency has a name (`currencyIsGuess`), the card test's fixture is `noPriceOffer`, and the blur trap moved to `apps/web/docs/offers.md`. Left open, with the reason:
   - `MoneyFields`, reserve space for the error line: a blank line would stand under every amount, and nothing shows an error on blur any more.
   - `SalePrice`, named states for null and undefined: `buyLabel` is the one reader that tells them apart, in three lines, and its tests name both.

@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: A near buy in a purchase
-When a near match with the verb buy is added to a purchase (see `web-trade-offers` You pay on a sale post), "You pay" SHALL say that the person only sells it, and its amount SHALL fill and follow as for any pick. When You give then gains an objekt, the top-up SHALL be open and blank with the same reason, unless the sender typed an amount.
+When a near match with the verb buy is added to a purchase (see `web-trade-offers` You pay on a sale post), "You pay" SHALL say that the person only sells it, and its amount SHALL fill and follow as for any pick. An amount the sender typed or emptied, and a price they asked for, SHALL stay. When You give then gains an objekt, the top-up SHALL be open and blank with the same reason, unless the sender typed an amount.
 
 #### Scenario: Buy from a sale post
 - **WHEN** a near match with the verb buy, listed at 6,000 KRW on the sale post under Offer on, is added while You give holds nothing
@@ -12,6 +12,10 @@ When a near match with the verb buy is added to a purchase (see `web-trade-offer
 #### Scenario: Then a swap
 - **WHEN** the sender then adds an objekt under You give
 - **THEN** the top-up is open with "You pay" picked, no amount, and the line that the person only sells it
+
+#### Scenario: After emptying the amount
+- **WHEN** the sender emptied the amount, then adds such a match
+- **THEN** the amount stays blank, and "You pay" says the person only sells it
 
 ### Requirement: A near sell in a purchase
 When a near match with the verb sell is added to a purchase, the offer SHALL stop being one and an amount the site filled SHALL go. The top-up SHALL open as Top-up for a near sale or buy says, with the person as payer. An amount the sender typed SHALL stay, paid by the sender.

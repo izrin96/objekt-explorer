@@ -57,26 +57,28 @@ export function initialTopup(
   };
 }
 
-const keepsAsked = (t: TopupState, verb: NearVerb, buying: boolean) =>
-  t.asked && verb === "buy" && buying;
-
 export function topupForNear(
   t: TopupState,
   verb: NearVerb,
   fresh: OfferPick[],
   buying: boolean,
 ): TopupState {
-  const preset = nearPayer(verb);
-  if (!preset || t.on || fresh.length === 0 || keepsAsked(t, verb, buying)) return t;
+  const payer = nearPayer(verb);
+  if (!payer || fresh.length === 0) return t;
+  const near = { verb, picks: fresh };
+  const staysPurchase = buying && verb === "buy";
+  const saysWhy = t.near?.verb === "buy";
+  if (t.on && t.amount !== null) return staysPurchase && !saysWhy ? { ...t, near } : t;
+  if (t.on && (!buying || (staysPurchase && saysWhy))) return t;
   return {
     ...t,
     on: true,
-    payer: preset,
     amount: null,
+    payer,
     touched: false,
-    near: { verb, picks: fresh },
-    edited: false,
-    asked: false,
+    near,
+    edited: staysPurchase && t.edited,
+    asked: staysPurchase && t.asked,
   };
 }
 
@@ -283,7 +285,6 @@ export function sendGate(d: {
   const noteTooLong = noteLength > OFFER_NOTE_MAX_LENGTH;
   const empty = d.give.length + d.get.length === 0;
   const overLimit = totalOf(d.give) > OFFER_SIDE_LIMIT || totalOf(d.get) > OFFER_SIDE_LIMIT;
-  const loading = d.buying === true && d.loading === true;
   const { on, amount, currency } = d.topup;
   const topupError = !on
     ? null
@@ -295,7 +296,7 @@ export function sendGate(d: {
   const noCurrency = on && currency === "" && topupError === null;
   const hint = empty
     ? m.offer_builder_empty_hint()
-    : loading
+    : d.loading && d.buying
       ? m.offer_pay_loading()
       : overLimit
         ? m.offer_refused_too_many({ max: OFFER_SIDE_LIMIT })
@@ -315,13 +316,13 @@ export function sendGate(d: {
     hint,
     canSend:
       !empty &&
-      !loading &&
+      !d.loading &&
       !d.blocked &&
       !overLimit &&
       topupError === null &&
       !noCurrency &&
       !noteTooLong,
-    disabled: empty || loading || d.blocked || overLimit || noCurrency || noteTooLong,
+    disabled: empty || d.loading === true || d.blocked || overLimit || noCurrency || noteTooLong,
     ariaDisabled: topupError !== null,
   };
 }

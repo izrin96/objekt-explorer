@@ -23,7 +23,7 @@ An offer is a purchase while Offer on names a sale post, You give holds nothing 
 
 #### Scenario: While the prices load
 - **WHEN** the page opens from a sale post and the partner's lists are still loading
-- **THEN** "You pay" shows a placeholder for its fields, and the offer can't be sent yet
+- **THEN** "You pay" shows a placeholder for its fields, and the offer can't be sent yet, matches or not
 
 ### Requirement: The amount follows the picks
 In "You pay", the amount SHALL be the asking total and SHALL follow it as the picks change, until the sender edits it. It SHALL fill only when every You get copy that can be sent has one price, the sale post's currency has a rate, and the total is above 0 and within the top-up's limit. Otherwise a followed amount SHALL be blank: a part of the picks' prices is never filled in. An amount the sender typed SHALL never be changed by the site.
@@ -125,7 +125,7 @@ While the amount in "You pay" is blank and You get holds a copy that can be sent
 - **THEN** "Ask for their price" does not show, and it shows once the sender empties the amount
 
 ### Requirement: Money when the purchase changes
-When You give gains its first objekt, however it is added, "You pay" SHALL become the top-up. An amount the site filled SHALL go and the top-up SHALL be closed; an amount the sender typed SHALL stay, paid by the sender. When You give is empty again, the amount SHALL follow the picks, unless the sender typed one. When Offer on changes, a typed amount SHALL stay with its currency, and a filled one SHALL be worked out again for the new post, or go when that post does not sell.
+When You give gains its first objekt, "You pay" SHALL become the top-up. An amount the site filled SHALL go and the top-up SHALL be closed, or blank if the sender or a near match had opened it; a typed amount SHALL stay, paid by the sender. When You give is empty again, the amount SHALL follow the picks, unless the sender typed one. When Offer on changes, a typed amount SHALL stay with its currency, and a filled one SHALL be worked out again for the new post, or go when that post does not sell.
 
 #### Scenario: Adding an objekt to swap
 - **WHEN** the amount follows at 9,000 KRW and the sender adds JinSoul 101A under You give
@@ -208,7 +208,7 @@ While the offer is a purchase (see You pay on a sale post), the page's title SHA
 - **THEN** the title reads "New offer to rin.trades", and focus does not move to it
 
 ### Requirement: Leaving with a filled amount
-An amount the site filled SHALL not count as a draft (see Closing after matches were added), and neither SHALL pressing Ask for their price. An amount the sender typed SHALL count.
+An amount the site filled SHALL not count as a draft (see Closing after matches were added), and neither SHALL pressing Ask for their price. An amount the sender typed SHALL count, also while a purchase hides it (see Money the other person was to pay).
 
 #### Scenario: Untouched
 - **WHEN** the sender opens the page from an objekt at 6,000 KRW, the amount fills, and they activate Back

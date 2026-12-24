@@ -41,10 +41,10 @@ export function currencyStart(
 
 export function fillOf(
   total: AskingTotal | null,
-  sendable: number,
+  sendableCopies: number,
   codes: readonly string[],
 ): Fill | null {
-  if (!total || sendable === 0 || total.counted !== sendable) return null;
+  if (!total || sendableCopies === 0 || total.counted !== sendableCopies) return null;
   const code = totalTopupCode(total.currency, codes);
   if (code === null || total.amount <= 0 || total.amount > TOPUP_MAX) return null;
   return { amount: total.amount, code };
@@ -92,16 +92,20 @@ export function moneyView(t: TopupState, c: MoneyContext): MoneyView {
   };
 }
 
+export function heldTopup(t: TopupState, view: MoneyView): TopupValue {
+  return view.following ? { ...view, on: t.on, amount: t.amount } : view;
+}
+
 export type PayHint = "plain" | "rates_failed" | "no_rate" | "unpriced" | "partial";
 
 export function payHint(
   total: AskingTotal | null,
-  sendable: number,
+  sendableCopies: number,
   fill: Fill | null,
   saleCurrency: string | null,
   start: CurrencyStart,
 ): PayHint | null {
-  if (sendable === 0) return null;
+  if (sendableCopies === 0) return null;
   if (fill) return "plain";
   if (start.status === "failed") return "rates_failed";
   if (
@@ -112,7 +116,7 @@ export function payHint(
     return "no_rate";
   }
   if (!total) return "unpriced";
-  return total.counted < sendable ? "partial" : "plain";
+  return total.counted < sendableCopies ? "partial" : "plain";
 }
 
 export function canTakeTotal(fill: Fill | null, view: MoneyView): boolean {
@@ -125,16 +129,33 @@ export function canTakeTotal(fill: Fill | null, view: MoneyView): boolean {
   );
 }
 
+function blankPurchase(t: TopupState): TopupState {
+  const near = t.near?.verb === "buy" ? t.near : null;
+  return {
+    on: near !== null,
+    amount: null,
+    chosenCurrency: null,
+    payer: near && "from",
+    touched: false,
+    near,
+    edited: false,
+    asked: false,
+  };
+}
+
 export function editAmount(t: TopupState, view: MoneyView, amount: number | null): TopupState {
   if (amount === view.amount) return t;
-  const emptiedPurchase = amount === null && view.place === "pay";
   const currencyIsGuess = view.loading && t.chosenCurrency === null;
+  const chosenCurrency = currencyIsGuess ? null : view.currency;
+  if (amount === null && view.place === "pay") {
+    return { ...blankPurchase(t), chosenCurrency, touched: true, edited: true };
+  }
   return {
     ...t,
-    on: !emptiedPurchase,
+    on: true,
     amount,
-    chosenCurrency: currencyIsGuess ? null : view.currency,
-    payer: emptiedPurchase ? null : view.payer,
+    chosenCurrency,
+    payer: view.payer,
     touched: true,
     edited: true,
     asked: false,
@@ -144,28 +165,15 @@ export function editAmount(t: TopupState, view: MoneyView, amount: number | null
 export function editCurrency(t: TopupState, view: MoneyView, currency: string): TopupState {
   if (currency === view.currency) return t;
   if (!view.following) return { ...t, chosenCurrency: currency };
-  return { ...t, on: false, amount: null, chosenCurrency: currency, payer: null, edited: true };
+  return { ...blankPurchase(t), chosenCurrency: currency, edited: true };
 }
 
 export function pickPayer(t: TopupState, payer: TopupPayer): TopupState {
   return { ...t, payer };
 }
 
-function cleared(t: TopupState): TopupState {
-  return {
-    on: false,
-    amount: null,
-    chosenCurrency: null,
-    payer: null,
-    touched: false,
-    near: t.near,
-    edited: false,
-    asked: false,
-  };
-}
-
 export function takeTotal(t: TopupState, view: MoneyView, fill: Fill): TopupState {
-  if (view.place === "pay") return cleared(t);
+  if (view.place === "pay") return blankPurchase(t);
   return {
     on: true,
     amount: fill.amount,
@@ -179,15 +187,20 @@ export function takeTotal(t: TopupState, view: MoneyView, fill: Fill): TopupStat
 }
 
 export function askPrice(t: TopupState): TopupState {
-  return { ...cleared(t), asked: true };
+  return { ...blankPurchase(t), asked: true };
 }
 
 export function namePrice(t: TopupState): TopupState {
-  return cleared(t);
+  return blankPurchase(t);
 }
 
-export function postChanged(t: TopupState): TopupState {
-  if (t.asked) return { ...t, asked: false };
-  if (!t.edited || t.amount !== null) return t;
-  return { ...t, edited: false, chosenCurrency: null, touched: false };
+export function postChanged(t: TopupState, view: MoneyView): TopupState {
+  if (t.amount !== null) {
+    const currencyUnset = t.chosenCurrency === null && !view.loading;
+    return currencyUnset ? { ...t, chosenCurrency: view.currency } : t;
+  }
+  const left = view.place === "pay" && t.near ? { ...t, on: false, payer: null, near: null } : t;
+  if (left.asked) return { ...left, asked: false };
+  if (!left.edited) return left;
+  return { ...left, edited: false, chosenCurrency: null, touched: false };
 }

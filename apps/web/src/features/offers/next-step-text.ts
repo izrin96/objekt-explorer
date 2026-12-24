@@ -4,7 +4,7 @@ import { formatCount } from "@/lib/number";
 import { joinSentences } from "@/lib/text";
 import { m } from "@/paraglide/messages";
 
-import type { Deadline, Leg, NextStep, Note, StepKind } from "./next-step";
+import type { Deadline, Leg, NextStep, Note, Payer, StepKind } from "./next-step";
 
 export type CardFormat = {
   left: (iso: string) => string;
@@ -121,7 +121,7 @@ export function yourTurnText(
   };
 }
 
-export function payText(pay: "you" | "them", i: { name: string; amount: string }) {
+export function payText(pay: Payer, i: { name: string; amount: string }) {
   return pay === "you" ? m.offer_next_pay(i) : m.offer_next_agree_payment(i);
 }
 

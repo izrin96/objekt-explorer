@@ -1,3 +1,5 @@
+import type { Payer } from "./next-step";
+
 const LOPSIDED_RATIO = 5;
 
 export function isLopsided(offer: { give: readonly unknown[]; get: readonly unknown[] }) {
@@ -9,9 +11,6 @@ export function isLopsided(offer: { give: readonly unknown[]; get: readonly unkn
   );
 }
 
-export function bringsNothing(offer: {
-  get: readonly unknown[];
-  topup: { payer: "you" | "them" } | null;
-}) {
+export function bringsNothing(offer: { get: readonly unknown[]; topup: { payer: Payer } | null }) {
   return offer.get.length === 0 && offer.topup?.payer !== "them";
 }

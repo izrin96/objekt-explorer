@@ -1,4 +1,5 @@
 import type { Outputs } from "@repo/api";
+import { singlePrice } from "@repo/api/schemas/asking-total";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -64,10 +65,8 @@ function SideCard({
     currency !== null
       ? stackPriceText(item, (amount) => formatCurrency(amount, currency))
       : undefined;
-  const salePrice =
-    currency && !item.qyop && item.price && item.price.min === item.price.max
-      ? { amount: item.price.min, currency }
-      : null;
+  const amount = singlePrice(item);
+  const salePrice = currency && amount !== null ? { amount, currency } : null;
   const ratio = item.ratio !== undefined && ratioSide ? item.ratio : undefined;
   return (
     <div

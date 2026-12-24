@@ -32,7 +32,7 @@ type SendBody = "send" | "firstYou" | "firstThem" | "firstThemSent";
 
 export type Primary = "decide" | null;
 
-type Payer = "you" | "them" | null;
+export type Payer = "you" | "them";
 
 type Base = { deadline: Deadline; primary: Primary };
 type Live = Base & { notes: Note[] };
@@ -49,11 +49,11 @@ export type NextStep =
       legs: Leg[];
       body: SendBody;
       canCancel: boolean;
-      pay: Payer;
+      pay: Payer | null;
     })
   | (Live & { kind: "stuck"; leg: Leg })
   | (Live & ({ kind: "theyDecide" } & HeldCopy))
-  | (Live & { kind: "theirTurn"; canReport: boolean; pay: Payer });
+  | (Live & { kind: "theirTurn"; canReport: boolean; pay: Payer | null });
 
 export type StepKind = NextStep["kind"];
 

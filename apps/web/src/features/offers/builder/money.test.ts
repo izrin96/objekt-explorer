@@ -9,6 +9,7 @@ import type { OfferPick } from "@/features/offers/pick";
 import { totalOf } from "@/features/offers/quantity";
 
 import {
+  holdsDraft,
   initialTopup,
   offerInput,
   toggleTopup,
@@ -25,6 +26,7 @@ import {
   editCurrency,
   type Fill,
   fillOf,
+  heldTopup,
   type MoneyContext,
   moneyView,
   namePrice,
@@ -185,6 +187,8 @@ describe("states in a top-up", () => {
 
 describe("events", () => {
   const near1 = { verb: "sell", picks: near } as const;
+  const nearBuy = { verb: "buy", picks: near } as const;
+  const openedByBuy = initialTopup(undefined, nearBuy);
 
   test("a new fill moves a followed amount and no other", () => {
     expect(moneyView(off, buy(krw(9000))).amount).toBe(9000);
@@ -306,15 +310,15 @@ describe("events", () => {
     }
   });
 
-  test("asking for a price clears the money and keeps why the top-up opened", () => {
-    const sell = { ...typed, near: near1 };
-    expect(askPrice(sell)).toEqual({ ...off, asked: true, near: near1 });
+  test("asking for a price clears the money and keeps only a near buy", () => {
     expect(askPrice(emptied)).toEqual(asked);
+    expect(askPrice({ ...typed, near: near1 })).toEqual(asked);
+    expect(askPrice({ ...typed, near: nearBuy })).toEqual({ ...openedByBuy, asked: true });
   });
 
   test("naming a price after all follows again", () => {
     expect(namePrice(asked)).toEqual(off);
-    expect(namePrice({ ...asked, near: near1 }).near).toEqual(near1);
+    expect(namePrice({ ...openedByBuy, asked: true })).toEqual(openedByBuy);
   });
 
   test("a first objekt to give takes a filled amount and leaves a typed one", () => {
@@ -329,13 +333,34 @@ describe("events", () => {
   });
 
   test("another post ends asking and an emptied amount, never a typed one", () => {
-    expect(postChanged(asked)).toEqual(off);
-    expect(postChanged(emptied)).toEqual(off);
-    expect(postChanged({ ...emptied, on: true })).toEqual(open);
-    expect(postChanged(typed)).toBe(typed);
-    expect(postChanged(typedForThem)).toBe(typedForThem);
-    expect(postChanged(off)).toBe(off);
-    expect(postChanged(open)).toBe(open);
+    const change = (t: TopupState) => postChanged(t, moneyView(t, buy(krw(9000))));
+    expect(change(asked)).toEqual(off);
+    expect(change(emptied)).toEqual(off);
+    expect(change({ ...emptied, on: true })).toEqual(open);
+    expect(change(typed)).toBe(typed);
+    expect(change(typedForThem)).toBe(typedForThem);
+    expect(change(off)).toBe(off);
+    expect(change(open)).toBe(open);
+  });
+
+  test("another post ends a near match's hold on a purchase, not on a swap", () => {
+    for (const t of [openedByBuy, askPrice(openedByBuy), initialTopup(undefined, near1)]) {
+      expect(postChanged(t, moneyView(t, buy(krw(9000))))).toEqual(off);
+      const left = postChanged(t, moneyView(t, swap(krw(9000))));
+      expect(left).toEqual({ ...t, asked: false });
+    }
+  });
+
+  test("another post leaves a typed amount in the currency it was typed in", () => {
+    const loading = swap(null, { start: currencyStart(null, ["USD"], "loading", "KRW") });
+    const t = editAmount(open, moneyView(open, loading), 9000);
+    const changed = postChanged(t, moneyView(t, swap(null)));
+    expect(sent(changed, swap(null, { start: start("USD") }))).toEqual({
+      amount: 9000,
+      currency: "KRW",
+      payer: "from",
+    });
+    expect(postChanged(t, moneyView(t, loading))).toBe(t);
   });
 
   test("adding a top-up opens it blank, or typed with a remembered number", () => {
@@ -359,21 +384,28 @@ describe("events", () => {
       const next = topupForNear({ ...t, chosenCurrency: null }, "sell", near, true);
       expect(moneyView(next, swap(krw(9000)))).toMatchObject({ ...left, on: true });
     }
-    expect(topupForNear(open, "sell", near, true)).toBe(open);
+    expect(topupForNear(open, "sell", near, false)).toBe(open);
     expect(topupForNear(typed, "sell", near, true)).toBe(typed);
   });
 
-  test("a near buy opens it for the sender to pay, but not over an asked price", () => {
-    for (const t of [off, emptied]) {
-      expect(topupForNear(t, "buy", near, true)).toMatchObject({
+  test("a near buy leaves the money of a purchase as it was", () => {
+    for (const t of [off, open, typed, typedForThem, emptied, asked]) {
+      for (const c of [buy(krw(9000)), buy(null)]) {
+        expect(moneyView(topupForNear(t, "buy", near, true), c)).toEqual(moneyView(t, c));
+      }
+    }
+  });
+
+  test("a near buy in a swap opens a blank top-up for the sender to pay", () => {
+    for (const t of [off, emptied, asked]) {
+      const next = topupForNear({ ...t, chosenCurrency: null }, "buy", near, false);
+      expect(moneyView(next, swap(krw(9000)))).toMatchObject({
         on: true,
         amount: null,
-        edited: false,
         payer: "from",
       });
+      expect(next.asked).toBe(false);
     }
-    expect(topupForNear(asked, "buy", near, true)).toBe(asked);
-    expect(topupForNear(asked, "buy", near, false)).toMatchObject({ on: true, asked: false });
   });
 
   test("removing the matches closes their top-up and forgets who pays", () => {
@@ -591,6 +623,26 @@ describe("canTakeTotal", () => {
   });
 });
 
+describe("heldTopup", () => {
+  const isDraft = (t: TopupState, c: MoneyContext) =>
+    holdsDraft(
+      { give: [], get: near, topup: heldTopup(t, moneyView(t, c)), note: "" },
+      { get: near },
+    );
+
+  test("an amount the site filled, a blank one and an asked price are no draft", () => {
+    for (const t of [off, open, emptied, asked, initialTopup(undefined, undefined)]) {
+      expect(isDraft(t, buy(krw(9000)))).toBe(false);
+    }
+  });
+
+  test("a typed amount is a draft, also while a purchase hides it", () => {
+    expect(isDraft(typed, buy(krw(9000)))).toBe(true);
+    expect(isDraft(typedForThem, buy(krw(9000)))).toBe(true);
+    expect(isDraft(toggleTopup(typedForThem, false), buy(krw(9000)))).toBe(false);
+  });
+});
+
 describe("sequences", () => {
   test("a swap built get side first starts with no money", () => {
     expect(moneyView(off, buy(krw(9000)))).toMatchObject(following(9000));
@@ -662,7 +714,7 @@ describe("sequences", () => {
     let t = toggleTopup(off, true);
     t = editAmount(t, moneyView(t, onBuyPost), 5000);
     expect(t.payer).toBe("to");
-    t = postChanged(t);
+    t = postChanged(t, moneyView(t, onBuyPost));
     expect(moneyView(t, buy(krw(6000)))).toMatchObject(following(6000));
   });
 
@@ -685,6 +737,34 @@ describe("sequences", () => {
     const t = topupForNear(off, "buy", near, true);
     expect(moneyView(t, buy(krw(12_000)))).toMatchObject(following(12_000));
     expect(moneyView(t, swap(krw(12_000)))).toMatchObject({ on: true, amount: null });
+  });
+
+  test("whatever the sender does after a near buy, a give leaves it open with its reason", () => {
+    const c = buy(krw(9000));
+    const start0 = topupForNear(off, "buy", near, true);
+    const emptiedNow = editAmount(start0, moneyView(start0, c), null);
+    const usd = editCurrency(start0, moneyView(start0, c), "USD");
+    const ask = askPrice(start0);
+    const own = editAmount(start0, moneyView(start0, c), 8000);
+    const taken = takeTotal(own, moneyView(own, c), krw(9000));
+    for (const t of [emptiedNow, usd, ask, namePrice(ask), taken]) {
+      expect(moneyView(t, swap(krw(9000)))).toMatchObject({
+        on: true,
+        amount: null,
+        payer: "from",
+      });
+      expect(t.near).toEqual({ verb: "buy", picks: near });
+    }
+  });
+
+  test("a near buy over an emptied amount never refills it, nor does Undo", () => {
+    const c = buy(krw(9000));
+    const blank = { on: true, amount: null, following: false };
+    const t = topupForNear(editAmount(off, moneyView(off, c), null), "buy", near, true);
+    expect(moneyView(t, c)).toMatchObject(blank);
+    const { topup, taken } = topupWithoutNear(t);
+    expect(moneyView(topup, c)).toMatchObject(blank);
+    expect(moneyView(topupRestored(topup, taken, true), c)).toMatchObject(blank);
   });
 
   test("after a currency change, Use, Ask and Name a price each lead back to the post's", () => {
