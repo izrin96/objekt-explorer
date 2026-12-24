@@ -24,6 +24,18 @@ A want list's `remove_on_receive` (each delivered copy lowers the want count by 
 
 Import (`list.importPreview`, `list.importEntries`) plans the preview and the save with one planner, `planImport` (`lib/list-import.ts`), so a rule about rows belongs there. On a bound list, a row that names no copy uses up a listed copy of its collection before it takes a free one, or a second import of the same file would add more copies. The dialog saves the token ids the preview chose, for rows with a serial as well: serials repeat and estimates move, so a planner left to choose again could add a copy the preview never showed. The save reads the list's own entries again under `lockList`, for the reason `writeCopyInto` does; the indexer reads stay outside the transaction.
 
+## Sets
+
+A set is a `list_bundle` row (`size`, `price` or `asks`) and the `list_entries` rows whose `bundle_id` names it; only the schema says "bundle". Only a have or sale list bound to a profile holds sets (`canHoldSets`), and a price goes on a sale list's set, a number wanted on a have list's.
+
+`size` is how many objekts the set was made with, and only `writeSets` and `keepSet` write it. No deleting writer knows about sets: whatever makes an entry leave (a removal, the drain, an unlinked profile's cleanup), the set then has fewer members than its `size`. A set never shrinks on its own, since its price or number was for all of it. A set whose entries are all gone is a row no read shows; `writeSets` and `ungroupSets` delete such rows of their list.
+
+The only writers of `bundle_id` are `writeSets`, `keepSet` and `ungroupSets` (`services/list/sets.ts`). `writeSets` also holds the limit of 500 sets a list: it writes the groups that fit and returns how many, so `list.makeSets` rolls back and a copy leaves the rest loose. A copy keeps a set only when the target takes the same copies and every objekt the set was made with is really inserted (`setsCarried`, `lib/list-copy.ts`).
+
+Whether a set is missing an objekt is decided once, by `settleSets` (`lib/list-sets.ts`): a member counts while it is on the list, held by one of the owner's linked addresses and transferable. `fetchListSets` settles over all of a set's members, however few the caller read. Don't test this another way in a reader.
+
+Every set write to an existing list runs under its row lock (`lockList`), taking the list's row before any `list_bundle` or `list_entries` row. The drain takes no list lock and updates the same entries in no shared order, so the writers turn a deadlock (40P01) into `list_set_changed`. `keepSet` asks the indexer which members can be traded before its transaction, then compares the members again under the lock. The writers leave `touchList` to their route, which keeps `sets.ts` free of Redis for a module the worker bundles to import.
+
 ## Want count
 
 "Want 3" of a collection is three hand-added `list_entries` rows of it on the want list: same `list_id` and `collection_slug`, null `objekt_id` and `rule_id`. No column holds the number, so matching, alerts, Trade tiles, the CSV and `/api/v1` read it as they read any rows. The most is `WANT_COUNT_MAX` (20). A rule's row for the same collection adds nothing to the number, and nothing sets or lowers it.
