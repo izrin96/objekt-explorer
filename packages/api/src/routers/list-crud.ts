@@ -1,4 +1,4 @@
-import { setCounts } from "../lib/list-copy";
+import { countSets } from "../lib/list-copy";
 import { refuse } from "../lib/refuse";
 import { authed, pub } from "../orpc";
 import { documented } from "../schemas/common/documented";
@@ -108,7 +108,7 @@ export const listCrud = {
           target,
           user.id,
         );
-        return { carried, leftOut, unit, ...setCounts(rows, sourceSets, LIST_SETS_MAX) };
+        return { carried, leftOut, unit, ...countSets(rows, sourceSets, LIST_SETS_MAX) };
       },
     ),
 

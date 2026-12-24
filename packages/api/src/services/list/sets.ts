@@ -34,7 +34,6 @@ export async function fetchSetRows(of: SetsOf): Promise<SetRow[]> {
     .orderBy(listBundle.id);
 }
 
-/** Whether each of `members` is held by one of its owner's linked addresses and transferable. */
 async function readTradeable<M extends OwnedRef>(members: M[]) {
   const untradeable = await fetchUntradeable(
     members,

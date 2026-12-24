@@ -15,7 +15,7 @@ import {
   heldCopiesBySlug,
   heldTokens,
   type OwnedCopy,
-  setCounts,
+  countSets,
   setsCarried,
   withoutHeld,
 } from "../../lib/list-copy";
@@ -206,7 +206,7 @@ export async function planCopyInto(target: List, source: List, userId: string) {
     rows,
     sourceSets,
     counts: { carried, leftOut: plan.leftOut, skipped, unit: plan.unit },
-    setCounts: setCounts(rows, sourceSets, room),
+    setCounts: countSets(rows, sourceSets, room),
   };
 }
 

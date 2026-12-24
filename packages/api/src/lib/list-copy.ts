@@ -187,7 +187,7 @@ export function setsCarried<R extends Pick<CopyRow, "sourceSetId">>(
 }
 
 /** What a copy says of its sets; nothing when no row comes out of one. */
-export function setCounts(
+export function countSets(
   rows: readonly Pick<CopyRow, "sourceSetId">[],
   sets: readonly SourceSet[],
   room: number,

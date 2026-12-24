@@ -9,7 +9,7 @@ import {
   heldTokens,
   type OwnedCopy,
   rulesNotHeld,
-  setCounts,
+  countSets,
   setsCarried,
   withoutHeld,
 } from "./list-copy";
@@ -374,13 +374,13 @@ describe("setsCarried", () => {
       const { rows } = buildCopyRows(mode, entries, held, false);
       expect(rows.length).toBeGreaterThan(0);
       expect(carried(setsCarried(rows, [set(7, 2)], 500))).toEqual({ sets: [], loosened: 0 });
-      expect(setCounts(rows, [set(7, 2)], 500)).toBeUndefined();
+      expect(countSets(rows, [set(7, 2)], 500)).toBeUndefined();
     }
   });
 
   test("a copy with no row out of a set says nothing of sets", () => {
-    expect(setCounts(tokens([inSet("1")], ["1"]), [], 500)).toBeUndefined();
-    expect(setCounts(tokens(three, ["1", "2"]), [set(7, 3)], 500)).toEqual({
+    expect(countSets(tokens([inSet("1")], ["1"]), [], 500)).toBeUndefined();
+    expect(countSets(tokens(three, ["1", "2"]), [set(7, 3)], 500)).toEqual({
       sets: 0,
       loosened: 2,
     });
