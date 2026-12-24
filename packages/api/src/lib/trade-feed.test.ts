@@ -13,6 +13,9 @@ import {
   untradeableKey,
   ruleTiles,
   withSets,
+  setTiles,
+  FEED_SETS,
+  SET_TILE_SLUGS,
 } from "./trade-feed";
 import { type FeedEntry, pairPosts, type TradeList } from "./trade-posts";
 import {
@@ -1157,5 +1160,153 @@ describe("ratios", () => {
         items: side.items.map((item) => ({ ...item, ratio: undefined })),
       }));
     expect(strip(withRatio)).toEqual(strip(plain));
+  });
+});
+
+describe("sets", () => {
+  const none = new Map<string, number[]>();
+  const viewer: Viewer = {
+    have: none,
+    tradeHave: none,
+    saleHave: none,
+    want: none,
+    tradeWant: none,
+    saleWant: none,
+  };
+  const wants = (tradeWant: string[], saleWant: string[] = []): Viewer => ({
+    ...viewer,
+    tradeWant: new Map(tradeWant.map((slug) => [slug, [9]])),
+    saleWant: new Map(saleWant.map((slug) => [slug, [8]])),
+  });
+  const member = (
+    id: number,
+    slug: string,
+    setId = 1,
+    terms: { price?: number; asks?: number } = {},
+  ): FeedEntry => ({
+    ...entry(id, slug),
+    set: { id: setId, size: 4, price: terms.price ?? null, asks: terms.asks ?? null },
+  });
+  const set = (setId: number, from: number, terms: { price?: number; asks?: number } = {}) =>
+    [0, 1, 2, 3].map((i) => member(from + i, `set${setId}-${i}`, setId, terms));
+  const [post] = pairPosts([list({ id: 1, listType: "have" })]);
+  const have = list({ id: 1, listType: "have" });
+  const sideOf = (
+    entries: FeedEntry[],
+    against: Viewer | null = null,
+    filter: Parameters<typeof assemblePost>[3] = NO_FILTER,
+  ) => assemblePost(post!, () => entries, against, filter)?.sides[0];
+
+  test("members are one tile, never items", () => {
+    const side = sideOf([...set(1, 1, { price: 9 }), entry(9, "loose")]);
+    expect(side?.items.map((item) => item.slug)).toEqual(["loose"]);
+    expect(side?.sets).toEqual([
+      { id: 1, size: 4, price: 9, slugs: ["set1-3", "set1-2", "set1-1", "set1-0"] },
+    ]);
+    expect(side?.moreSets).toBe(0);
+  });
+
+  test("a price of 0 is a price, and a number wanted is carried", () => {
+    expect(setTiles(set(1, 1, { price: 0 }), null)[0]?.price).toBe(0);
+    expect(setTiles(set(1, 1, { asks: 2 }), null)[0]?.asks).toBe(2);
+  });
+
+  test("copyCount counts members", () => {
+    const side = sideOf([...set(1, 1), entry(9, "loose")]);
+    expect(side).toMatchObject({ copyCount: 5, others: 0, collectionCount: 5 });
+  });
+
+  test("a loose copy of a member's collection keeps its own tile", () => {
+    const side = sideOf([...set(1, 1), entry(9, "set1-0")]);
+    expect(side?.items).toEqual([{ entryId: 9, slug: "set1-0", qty: 1 }]);
+    expect(side?.sets?.[0]?.slugs).toHaveLength(4);
+  });
+
+  test("ringed sets first, then near ones, then the newest made", () => {
+    const entries = [...set(1, 1), ...set(2, 11), ...set(3, 21), ...set(4, 31)];
+    const tiles = sideOf(entries, wants(["set2-1"], ["set1-0", "set1-1"]))?.sets;
+    expect(tiles?.map((tile) => [tile.id, tile.ringed ?? false, tile.near ?? null])).toEqual([
+      [2, true, null],
+      [1, false, [8]],
+      [4, false, null],
+      [3, false, null],
+    ]);
+  });
+
+  test("a feed side shows a few sets with a few slugs each, and counts the rest", () => {
+    const big = Array.from({ length: SET_TILE_SLUGS + 6 }, (_, i) => member(1000 + i, `b${i}`, 99));
+    const many = [1, 2, 3, 4, 5].flatMap((id) => set(id, id * 10));
+    const side = sideOf([...big, ...many]);
+    expect(side?.sets?.map((tile) => tile.id)).toEqual([99, 5, 4, 3]);
+    expect(side?.sets).toHaveLength(FEED_SETS);
+    expect(side?.sets?.[0]?.slugs).toHaveLength(SET_TILE_SLUGS);
+    expect(side?.moreSets).toBe(2);
+  });
+
+  test("the sheet carries every set with every slug, on its first page only", () => {
+    const big = Array.from({ length: SET_TILE_SLUGS + 6 }, (_, i) => member(1000 + i, `b${i}`, 99));
+    const entries = [...big, ...[1, 2, 3, 4, 5].flatMap((id) => set(id, id * 10)), entry(1, "x")];
+    const first = fullSide("have", have, [...entries, entry(2, "y")], null, { limit: 1 });
+    expect(first.sets).toHaveLength(6);
+    expect(first.sets?.[0]?.slugs).toHaveLength(SET_TILE_SLUGS + 6);
+    expect(first.items.map((item) => item.slug)).toEqual(["y"]);
+    expect(first).toMatchObject({ more: 1, nextCursor: 1, copyCount: 52 });
+    const second = fullSide("have", have, entries, null, { offset: 1, limit: 1 });
+    expect("sets" in second).toBe(false);
+  });
+
+  test("a set takes four places of a feed side's limit", () => {
+    const loose = Array.from({ length: SOLO_PREVIEW_LIMIT }, (_, i) => entry(100 + i, `l${i}`));
+    const side = sideOf([...set(1, 1), ...set(2, 11), ...loose]);
+    expect(side?.items).toHaveLength(SOLO_PREVIEW_LIMIT - 8);
+    expect(side?.more).toBe(8);
+  });
+
+  test("one member a filter passes keeps the whole set", () => {
+    const entries = [...set(1, 1), entry(9, "loose")];
+    const side = sideOf(entries, null, { ...NO_FILTER, slug: "set1-2" });
+    expect(side?.sets?.[0]?.slugs).toHaveLength(4);
+    expect(side?.items).toEqual([]);
+    expect(side).toMatchObject({ copyCount: 4, others: 1 });
+  });
+
+  test("one member that matches keeps and rings the whole set", () => {
+    const side = sideOf([...set(1, 1), entry(9, "loose")], wants(["set1-2"]), {
+      ...NO_FILTER,
+      onlyMatches: true,
+    });
+    expect(side?.sets?.[0]).toMatchObject({ ringed: true, size: 4 });
+    expect(side).toMatchObject({ copyCount: 4, others: 1 });
+  });
+
+  test("a matched set is one of fullSide's matches, beside ringed loose collections", () => {
+    const entries = [...set(1, 1), ...set(2, 11), entry(30, "set1-0"), entry(31, "other")];
+    const side = fullSide("have", have, entries, wants(["set1-0", "set1-1"]));
+    expect(side.matched).toBe(2);
+    expect(side.items.filter((item) => item.ringed)).toHaveLength(1);
+    expect(side.sets?.filter((tile) => tile.ringed)).toHaveLength(1);
+  });
+
+  test("a side with only sets is not empty", () => {
+    const side = sideOf(set(1, 1));
+    expect(side?.items).toEqual([]);
+    expect(side?.sets).toHaveLength(1);
+  });
+
+  test("a side with no set carries neither field", () => {
+    const side = sideOf([entry(1, "a")]);
+    expect("sets" in side!).toBe(false);
+    expect("moreSets" in side!).toBe(false);
+    expect("sets" in fullSide("have", have, [entry(1, "a")], null)).toBe(false);
+  });
+
+  test("with no number wanted, a set carries its highest ratio where ratios show", () => {
+    const rated = set(1, 1);
+    for (const [i, each] of rated.entries()) each.ratio = i + 1;
+    expect(sideOf(rated)?.sets?.[0]?.ratio).toBe(4);
+    expect(setTiles(rated, null, null, false)[0]?.ratio).toBeUndefined();
+    const asking = set(1, 1, { asks: 2 });
+    for (const each of asking) each.ratio = 3;
+    expect(sideOf(asking)?.sets?.[0]?.ratio).toBeUndefined();
   });
 });
