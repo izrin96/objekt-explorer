@@ -66,7 +66,7 @@ A post SHALL not show a set that is missing an objekt (see `web-lists` A set mis
 - **THEN** the post leaves Browse until the set is fixed or complete again
 
 ### Requirement: Sets in the composer
-The preview of a side that takes sets SHALL show them as the post will, before the loose objekts. Group as a set, Group by member, Edit this set and Ungroup SHALL be offered there and in All objekts as on the list page, for the same ticks and with the same dialogs. Ticking a set's tile in the preview SHALL tick all its objekts. A set missing an objekt SHALL show there as left out of the post, with Fix sets.
+The preview of a side that takes sets SHALL show them as the post will, before the loose objekts. All objekts SHALL offer Group as a set, Group by member and Ungroup for the same ticks and with the same dialogs as the list page, and Edit this set when every tick is in one set. A set's tile in the preview SHALL offer Edit this set and Ungroup. A set missing an objekt SHALL show there as left out of the post, with Fix sets.
 
 #### Scenario: Group in All objekts
 - **WHEN** the owner ticks 4 loose objekts of Has in All objekts and presses Group as a set
