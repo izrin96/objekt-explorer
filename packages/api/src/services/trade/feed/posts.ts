@@ -193,6 +193,7 @@ export async function loadPosts(ctx: LoadContext, rows: FeedRow[], need: number)
           first: side.first,
           items: side.items,
           more: side.more,
+          ...(side.sets && { sets: side.sets, moreSets: side.moreSets }),
           copyCount: side.copyCount,
           others: side.others,
           collectionCount: side.collectionCount,
