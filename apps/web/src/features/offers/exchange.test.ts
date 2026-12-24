@@ -200,3 +200,21 @@ describe("openingSide", () => {
     expect(openingSide(trade({ legs: [verified(), leg({ fromYou: false })] }))).toBe("give");
   });
 });
+
+describe("different copies on closed and verified legs", () => {
+  const substitutes = [copy({ status: "declined" }), copy({ acceptBy: null })];
+  const closed = leg({ fromYou: false, open: false, state: "closed", substitutes });
+  const done = verified({ fromYou: false, substitutes });
+
+  test("nothing counts as to decide or as needing the viewer", () => {
+    const legs = [closed, done];
+    expect(decideCount(legs, true)).toBe(0);
+    expect(filterCounts(legs, true)).toEqual({ all: 2, needsYou: 0, waiting: 0, verified: 1 });
+    expect(keys(exchangeGroups(legs, { ended: true, collections }))).toEqual([
+      ["verified", null, 1],
+      ["notSent", null, 1],
+    ]);
+    expect(needsYouCount(trade({ status: "failed", legs }))).toBe(0);
+    expect(decideCount([done], false)).toBe(0);
+  });
+});

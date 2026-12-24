@@ -433,7 +433,7 @@ const tradeLegViewSchema = z.object({
   /** set when the leg verified with another objekt than it asked for */
   verifiedSerial: z.number().nullable(),
   verifiedSerialEstimated: z.boolean(),
-  /** wrong copies before the receiver, while the leg waits */
+  /** wrong copies that verified no leg; only a waiting leg's are up for a decision */
   substitutes: z
     .object({
       id: z.number(),

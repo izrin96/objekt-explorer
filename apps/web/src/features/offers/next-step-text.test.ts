@@ -13,9 +13,10 @@ import {
   noteText,
   payText,
   stepChipText,
+  unverifiedText,
   yourTurnText,
 } from "./next-step-text";
-import { ACCEPTED, DAY, leg, trade } from "./trade-fixture";
+import { ACCEPTED, DAY, copy, leg, trade, verified } from "./trade-fixture";
 
 const NOW = new Date(ACCEPTED).getTime() + 4 * DAY;
 const FORMAT = {
@@ -31,7 +32,12 @@ describe("endedText", () => {
     status: "failed" | "cancelled",
     cancelReason: Parameters<typeof endedText>[0]["cancelReason"],
     cancelledByYou: boolean | null = null,
-  ) => endedText({ status, cancelReason, cancelledByYou }, "binary.bin");
+    verified = 1,
+  ) =>
+    endedText(
+      { status, cancelReason, cancelledByYou, progress: { verified, total: 2 } },
+      "binary.bin",
+    );
 
   test("failed and expired", () => {
     check(ended("failed", "expired")).toBe(
@@ -43,6 +49,13 @@ describe("endedText", () => {
     check(ended("failed", null)).toBe(
       "An objekt went to someone else after a transfer was verified. You can report a problem.",
     );
+  });
+
+  test("failed with only a different copy sent", () => {
+    check(ended("failed", null, null, 0)).toBe(
+      "An objekt went to someone else after a different copy was sent. You can report a problem.",
+    );
+    check(ended("failed", "expired", null, 0)).toBe(ended("failed", "expired"));
   });
 
   test("cancelled because the token moved", () => {
@@ -78,6 +91,35 @@ describe("endedText", () => {
         "You and binary.bin agreed to cancel this trade.",
       );
     }
+  });
+});
+
+describe("unverifiedText", () => {
+  const closed = (...substitutes: ReturnType<typeof copy>[]) =>
+    leg({ fromYou: false, open: false, state: "closed", substitutes });
+  const failed = (...legs: Leg[]) => unverifiedText(trade({ status: "failed", legs }));
+  const declined = (txHash: string) => copy({ status: "declined", txHash, acceptBy: null });
+
+  test("nothing at all", () => {
+    check(failed(closed(), closed())).toBe("Nothing was sent");
+  });
+
+  test("one different copy, also when two legs hold it", () => {
+    check(failed(closed(declined("0x1")), closed())).toBe("Only a different copy was sent");
+    check(failed(closed(declined("0x1")), closed(declined("0x1")))).toBe(
+      "Only a different copy was sent",
+    );
+  });
+
+  test("several different copies", () => {
+    check(failed(closed(declined("0x1"), copy({ txHash: "0x2" })))).toBe(
+      "Only different copies were sent",
+    );
+  });
+
+  test("no summary while the trade runs or once a transfer verified", () => {
+    check(unverifiedText(trade({ legs: [leg({ substitutes: [copy()] })] }))).toBeNull();
+    check(failed(verified(), closed(declined("0x1")))).toBeNull();
   });
 });
 
