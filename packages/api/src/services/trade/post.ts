@@ -1,11 +1,12 @@
 import { ORPCError } from "@orpc/server";
-import { db } from "@repo/db";
+import { db, type Tx } from "@repo/db";
 import { lists, tradePost } from "@repo/db/schema";
-import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
 
 import { refuse } from "../../lib/refuse";
 import { draftItemIds } from "../../lib/trade-drafts";
 import { postRowOf } from "../../lib/trade-post-rows";
+import { postOfRow, saveChange } from "../../lib/trade-post-save";
 import { postLabelSql } from "../../lib/trade-sql";
 import type { TradePostRefusal } from "../../schemas/trade";
 import {
@@ -15,7 +16,7 @@ import {
   postHolding,
   postsOf,
 } from "../../schemas/trade-post";
-import { lockPosts, lockTradeLists, touchList, writePosts } from "../list/shared";
+import { type LockedPosts, lockPosts, lockTradeLists, touchList, writePosts } from "../list/shared";
 import { bumpTradeVersions } from "../moderation/safety-cache";
 import { draftGroupOf } from "./draft-group";
 
@@ -32,7 +33,8 @@ const REFUSAL_MESSAGE: Record<TradePostRefusal, string> = {
  * Saves a post's lists, pairing, Open to and Trade state in one transaction. A post's post-only
  * lists are then named by its label, take the description, and the ones the edit drops are
  * deleted (design.md 6c). A sent `name` goes on the post's row; an absent one keeps it, as an
- * absent `openToOffers` keeps the row's Want item.
+ * absent `openToOffers` keeps the row's Want item. `again` is the number of the post the save
+ * edits, on Trade by now or not; with no such post the save makes a new one.
  */
 export async function savePost(
   userId: string,
@@ -40,12 +42,19 @@ export async function savePost(
     description,
     name,
     openToOffers,
+    again,
     ...choice
-  }: PostChoice & { description?: string | null; name?: string | null; openToOffers?: boolean },
+  }: PostChoice & {
+    description?: string | null;
+    name?: string | null;
+    openToOffers?: boolean;
+    again?: number;
+  },
 ) {
   const changed = await db.transaction(async (tx) => {
     const locked = await lockPosts(tx, userId);
-    const plan = planPost(locked.lists, choice);
+    const againRow = again === undefined ? null : await rowNumbered(tx, userId, locked, again);
+    const plan = planPost(locked.lists, choice, againRow && postOfRow(locked.lists, againRow));
     if (!plan.ok) {
       if (plan.reason === "not_found") throw new ORPCError("NOT_FOUND");
       refuse("BAD_REQUEST", plan.reason, REFUSAL_MESSAGE[plan.reason], {
@@ -71,30 +80,13 @@ export async function savePost(
     for (const id of plan.off) touched.add(id);
 
     const postOnly = new Set(locked.lists.filter((list) => list.postOnly).map((list) => list.id));
-    const dropped = plan.off.filter((id) => postOnly.has(id));
-
-    const row = plan.replaced === null ? null : postRowOf(locked.current.rows, plan.replaced);
-    const edited = locked.current.rows.find((entry) => entry.id === row);
-    const freed = plan.off.filter(
-      (id) => !postOnly.has(id) && (edited?.leadListId === id || edited?.wantListId === id),
-    );
-    const relinked = await writePosts(tx, userId, locked, {
-      removed: dropped,
-      freed,
-      pair: plan.link,
-      unpair: plan.unlink,
-      post: row === null ? null : { row, lead: plan.lead },
-      sides: [
-        ...plan.on.map(({ id, flags }) => ({
-          listId: id,
-          on: true,
-          ...flags,
-          ...(plan.saleSwaps?.id === id ? { takesSwaps: plan.saleSwaps.takesSwaps } : {}),
-          ...(id === plan.lead && openToOffers !== undefined ? { openToOffers } : {}),
-        })),
-        ...plan.off.map((id) => ({ listId: id, on: false })),
-      ],
-    });
+    const replacedRow =
+      plan.replaced === null ? null : postRowOf(locked.current.rows, plan.replaced);
+    const edited =
+      againRow ?? locked.current.rows.find((entry) => entry.id === replacedRow) ?? null;
+    const change = saveChange(plan, edited, postOnly, openToOffers);
+    const dropped = change.removed;
+    const relinked = await writePosts(tx, userId, locked, change);
     for (const id of relinked) touched.add(id);
 
     const onIds = plan.on.map(({ id }) => id).filter((id) => postOnly.has(id));
@@ -118,7 +110,7 @@ export async function savePost(
             .select({ id: tradePost.id, wantListId: tradePost.wantListId })
             .from(tradePost)
             .where(eq(tradePost.leadListId, plan.lead))
-            .orderBy(asc(tradePost.id))
+            .orderBy(...(againRow ? [desc(eq(tradePost.id, againRow.id))] : []), asc(tradePost.id))
             .limit(1)
         : [];
     if (openUnwritten !== undefined && post) {
@@ -143,7 +135,7 @@ export async function savePost(
       }
     }
 
-    const oldLead = locked.current.rows.find((entry) => entry.id === row)?.leadListId;
+    const oldLead = edited?.leadListId;
     if (
       description === undefined &&
       oldLead !== undefined &&
@@ -165,6 +157,15 @@ export async function savePost(
     return [...touched];
   });
   await touchList(changed);
+}
+
+/** The caller's post by its number, read under the lock its row's writers take. */
+async function rowNumbered(tx: Tx, userId: string, locked: LockedPosts, number: number) {
+  const [found] = await tx
+    .select({ id: tradePost.id })
+    .from(tradePost)
+    .where(and(eq(tradePost.userId, userId), eq(tradePost.number, number)));
+  return locked.current.rows.find((row) => row.id === found?.id) ?? null;
 }
 
 /**
