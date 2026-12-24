@@ -149,7 +149,7 @@ async function numbering(
     return {
       tally,
       gap: closed && { stored, next: closed },
-      updates: (current: Row[]) => computeOfflineSerialUpdates(current, batches, merge.anchors),
+      updates: (current: Row[]) => computeOfflineSerialUpdates(current, batches, merge),
       check: (added: StoredAnchor) => checkManualAnchor(rows, batches, added, anchors),
     };
   }

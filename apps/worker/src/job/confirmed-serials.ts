@@ -264,7 +264,7 @@ async function confirmSlug(slug: string, rows: DueRow[], tally: MergeTally): Pro
   );
   tally.record(collection.id, merge);
 
-  const updates = computeOfflineSerialUpdates(objektRows, batches, merge.anchors);
+  const updates = computeOfflineSerialUpdates(objektRows, batches, merge);
   let written = 0;
   if (closed || updates.length > 0) {
     if (updates.length > 0) {
@@ -278,7 +278,7 @@ async function confirmSlug(slug: string, rows: DueRow[], tally: MergeTally): Pro
       // SET LOCAL, so the timeout ends with the transaction and never leaks through pgbouncer
       await tx.execute(sql`SET LOCAL lock_timeout = '5s'`);
       if (closed) await storeRanges(collection.id, stored, closed, tx);
-      return rewriteSerials(objektRows, batches, merge.anchors, offlineLog, slug, tx);
+      return rewriteSerials(objektRows, batches, merge, offlineLog, slug, tx);
     });
     if (closed) reportClosedGap(slug, closed.change);
     if (written > 0) tally.wrote(collection.id);

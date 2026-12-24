@@ -1,12 +1,12 @@
 import { indexer } from "@repo/db/indexer";
 import { collections, objekts } from "@repo/db/indexer/schema";
 import { isGridDrop, preBlockSeasons } from "@repo/lib/serial";
-import { and, eq, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 
 import type { ConfirmedSerial } from "@/lib/cosmo-anchors";
 import { type DropGrid, mergeGridRanges } from "@/lib/drop-grid";
 import type { Logger } from "@/lib/log";
-import { withConfirmed } from "@/lib/merge-tally";
+import { foreignSpansToRead, withConfirmed } from "@/lib/merge-tally";
 import {
   anchorGapHoles,
   anchorGaps,
@@ -17,6 +17,7 @@ import {
   gapSeparators,
   type ManualAnchor,
   mayHoldReservedBlocks,
+  type Numbering,
   planRediscovery,
   shiftedSerials,
   snapBatchLengths,
@@ -178,6 +179,36 @@ async function closeStoredGaps(
   return { ...next, change: describeClosedGap(stored, next.batches) };
 }
 
+async function foreignInside(collectionId: string, rows: SerialRow[], spans: Batch[]) {
+  if (spans.length === 0) return new Set<number>();
+  const own = new Set(rows.map((o) => o.id));
+  const inside = await indexer
+    .select({ id: objekts.id })
+    .from(objekts)
+    .where(or(...spans.map((s) => tokenIdRange(s.start, s.end))));
+  // The span query stays on the primary key: checking the collection there reads the table for
+  // every token. Rows lack the newest mints, so what is left can still be the collection's own.
+  const others = inside.map((o) => o.id).filter((id) => !own.has(id));
+  if (others.length === 0) return new Set<number>();
+  const foreign = await indexer
+    .select({ id: objekts.id })
+    .from(objekts)
+    .where(and(inArray(objekts.id, others), ne(objekts.collectionId, collectionId)));
+  return new Set(foreign.map((o) => parseInt(o.id)));
+}
+
+export async function mergeConfirmed(
+  collectionId: string,
+  manual: Parameters<typeof withConfirmed>[0],
+  confirmed: ConfirmedSerial[] | undefined,
+  rows: SerialRow[],
+  batches: Batch[],
+) {
+  const spans = foreignSpansToRead(manual, confirmed, rows, batches);
+  const foreign = await foreignInside(collectionId, rows, spans);
+  return { ...withConfirmed(manual, confirmed, rows, batches, foreign), foreign };
+}
+
 export async function closeGapsThenMerge(
   collection: { id: string; season: string },
   stored: Batch[],
@@ -185,11 +216,12 @@ export async function closeGapsThenMerge(
   manual: Parameters<typeof withConfirmed>[0],
   confirmed: ConfirmedSerial[] | undefined,
 ) {
-  const mergeOn = (batches: Batch[]) => withConfirmed(manual, confirmed, rows, batches);
-  const merge = mergeOn(stored);
+  const mergeOn = (batches: Batch[]) =>
+    mergeConfirmed(collection.id, manual, confirmed, rows, batches);
+  const merge = await mergeOn(stored);
   const closed = await closeStoredGaps(collection, stored, rows, merge.anchors);
   if (!closed) return { batches: stored, merge, closed };
-  return { batches: closed.batches, merge: mergeOn(closed.batches), closed };
+  return { batches: closed.batches, merge: await mergeOn(closed.batches), closed };
 }
 
 export type GridPlan = {
@@ -199,7 +231,7 @@ export type GridPlan = {
   batches: Batch[];
   updates: { id: string; newSerial: number }[];
   rangesChange: boolean;
-  merge: ReturnType<typeof withConfirmed>;
+  merge: Awaited<ReturnType<typeof mergeConfirmed>>;
 };
 
 export async function planGridWrites(
@@ -233,20 +265,23 @@ export async function planGridWrites(
     .where(inArray(collections.id, ids));
   const anchorsOf = new Map(anchorRows.map((r) => [r.id, r.anchors ?? []] as const));
 
-  return members.map((member, i) => {
+  const plans: GridPlan[] = [];
+  for (const [i, member] of members.entries()) {
     const own = rows.filter((r) => r.collectionId === member.id);
     const batches = mergeGridRanges(member.batches, grid.ranges[i]!, span, member.tokens);
-    const merge = withConfirmed(
+    const merge = await mergeConfirmed(
+      member.id,
       anchorsOf.get(member.id) ?? [],
       opts.confirmed?.get(member.slug),
       own,
       batches,
     );
-    const { anchors } = merge;
     const rangesChange = !sameRanges(batches, member.batches);
-    const updates = computeOfflineSerialUpdates(own, batches, anchors);
-    return { member, own, anchors, batches, updates, rangesChange, merge };
-  });
+    const updates = computeOfflineSerialUpdates(own, batches, merge);
+    const { anchors } = merge;
+    plans.push({ member, own, anchors, batches, updates, rangesChange, merge });
+  }
+  return plans;
 }
 
 export async function applyGridWrites(plans: GridPlan[], markIds: string[]) {
@@ -323,12 +358,12 @@ export async function storeRanges(
 export async function rewriteSerials(
   rows: { id: string; serial: number; mintedAt: string }[],
   batches: Batch[],
-  anchors: ManualAnchor[],
+  numbering: Numbering,
   logger: Logger,
   label: string,
   tx?: IndexerTransaction,
 ) {
-  const updates = computeOfflineSerialUpdates(rows, batches, anchors);
+  const updates = computeOfflineSerialUpdates(rows, batches, numbering);
   if (updates.length === 0) return 0;
   const shift = shiftedSerials(rows, updates);
   if (shift) {

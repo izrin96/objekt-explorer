@@ -12,7 +12,8 @@ import { chunk } from "@repo/lib";
 import { and, asc, eq, inArray, isNotNull, or } from "drizzle-orm";
 
 import { loadConfirmedSerials } from "@/job/confirmed-serials";
-import { mergeTally, tallyDetails, tallyWarning, withConfirmed } from "@/lib/merge-tally";
+import { mergeConfirmed } from "@/job/serial-batches";
+import { mergeTally, tallyDetails, tallyWarning } from "@/lib/merge-tally";
 import { preAssignedCollections } from "@/lib/serial-constants";
 import { anchorGaps, V1_CUTOFF_MS } from "@/lib/serial-math";
 
@@ -72,7 +73,7 @@ async function processOne(t: (typeof targets)[number]) {
   }
   s.collections++;
 
-  const merge = withConfirmed(t.anchors ?? [], confirmed.get(t.slug), rows, batches);
+  const merge = await mergeConfirmed(t.id, t.anchors ?? [], confirmed.get(t.slug), rows, batches);
   tally.record(t.id, merge);
   const gaps = anchorGaps(rows, batches, merge.anchors);
   if (gaps.length === 0) return;
