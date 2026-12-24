@@ -81,8 +81,14 @@ Read first: this change's `design.md`, `packages/api/docs/lists.md`, `packages/a
 ## 9. Deploy
 
 - [x] 9.1 With the owner's go-ahead, record a baseline on production, read-only: the matching reads for a heavy want-list user, hand-added want rows, and collections with several rows.
-- [ ] 9.2 Owner: push, CI, then rebuild and restart the **worker**. Confirm on the VPS that it runs the new image before going on.
+- [x] 9.2 Owner: push, CI, then rebuild and restart the **worker**. Confirm on the VPS that it runs the new image before going on.
+  - Deployed 2026-12-24 at 04:26 UTC, `13af304a` confirmed on the server. The old worker stopped cleanly and its log was saved first. The same deploy shipped the serial changes on `main` (`partial-drop-grid`, `cosmo-reads-fit-any-batch`, `cosmo-lookup-limit`).
+  - First hour, to 05:26 UTC: no error, warning or restart. 13 alert runs, median 26 s, slowest 101 s, 399 Can swap tests a run, and the queue of unread entries empty after each. The old worker's 97 runs over the 8 hours before had a median of 19 s and a slowest of 190 s.
 - [ ] 9.3 Owner: deploy the web. Then check, read-only: a want list with several rows shows one tile, its Trade post shows the same number, the builder shows "They want" past it, and Sentry shows no new issue. Verify Set count up to the request boundary, and record it as "read-only verified".
+  - Deployed 2026-12-24 at 04:36 UTC. Both containers run the image CI built from `13af304a`, with no restart. In the first 50 minutes, 45,445 requests: six answered 502, all on the page-view tracker `/m/e`, which did the same before the deploy. No new Sentry issue.
+  - The want list `AhvWFdv_c`, signed out: 21 tiles, one per collection, 16 of them with a 2, and "37 total". Its Trade post shows the same 21 collections, with "2 copies" on those.
+  - Set count, read-only verified: on the owner's own want list the dialog sent `list.setCount` with the list, the collection and count 2. The browser refused the request, and the list was unchanged after a reload. Three real uses in the first 50 minutes were answered with 200.
+  - Still open: "They want {count}" has not been seen on production. The owner's account holds nothing `AhvWFdv_c` wants, and the check on other posts was stopped early. It is covered by the local run in 8.2 and the tests of `giveMarks`.
 - [ ] 9.4 A week later, with the owner's go-ahead, repeat 9.1's reads for the same three members and compare pages and data size first (design, Production baseline). Report the rows added and the timings.
 
 ## 10. Docs
