@@ -349,6 +349,65 @@ describe("computeOfflineSerials where the count drops between two anchors", () =
   });
 });
 
+describe("computeOfflineSerials between two anchors that count down", () => {
+  const serialOf = (
+    rows: ReturnType<typeof objekt>[],
+    tokenId: number,
+    anchors: { tokenId: number; serial: number }[] = [],
+  ) => {
+    const batches = [{ start: 1, end: 200000 }];
+    const computed = computeOfflineSerials(rows, batches, V1_CUTOFF_MS, anchors);
+    return computed.find((o) => o.id === String(tokenId))?.serial;
+  };
+
+  test("a late mint takes the serial its neighbours leave open", () => {
+    const rows = [objekt(123876, 3818, PRE), objekt(123877, 0), objekt(123878, 3816, PRE)];
+    expect(serialOf(rows, 123877)).toBe(3817);
+  });
+
+  test("the whole stretch counts down, on both sides of halfway", () => {
+    const rows = [
+      objekt(82872, 2815, PRE),
+      objekt(82873, 0),
+      objekt(82880, 0),
+      objekt(82882, 2805, PRE),
+    ];
+    expect(serialOf(rows, 82873)).toBe(2814);
+    expect(serialOf(rows, 82880)).toBe(2807);
+  });
+
+  test("at the edge of a run the nearer anchor still counts up", () => {
+    const rows = [
+      objekt(48616, 564, PRE),
+      objekt(48626, 554, PRE),
+      objekt(48629, 0),
+      objekt(48631, 649, PRE),
+      objekt(48633, 647, PRE),
+    ];
+    expect(serialOf(rows, 48629)).toBe(647);
+  });
+
+  test("serials that count up are untouched", () => {
+    const rows = [objekt(1010, 11, PRE), objekt(1015, 0), objekt(1020, 21, PRE)];
+    expect(serialOf(rows, 1015)).toBe(16);
+  });
+
+  test("manual anchors count down too", () => {
+    const anchors = [
+      { tokenId: 500, serial: 90 },
+      { tokenId: 510, serial: 80 },
+    ];
+    expect(serialOf([objekt(500, 0), objekt(503, 0), objekt(510, 0)], 503, anchors)).toBe(87);
+  });
+
+  test("only the late mint is rewritten, never a v1 serial", () => {
+    const rows = [objekt(123876, 3818, PRE), objekt(123877, 3819), objekt(123878, 3816, PRE)];
+    expect(computeOfflineSerialUpdates(rows, [{ start: 120012, end: 124025 }], [])).toEqual([
+      { id: "123877", newSerial: 3817 },
+    ]);
+  });
+});
+
 describe("holdoutExact", () => {
   test("scores the ranges against v1 serials with every anchor hidden", () => {
     const rows = [objekt(105, 6, PRE), objekt(110, 99, PRE), objekt(120, 0)];
