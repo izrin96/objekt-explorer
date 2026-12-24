@@ -89,15 +89,7 @@ export function topupWithoutNear(t: TopupState): { topup: TopupState; taken: Nea
 }
 
 export function topupRestored(t: TopupState, near: NearTopup | null, buying: boolean): TopupState {
-  if (!near || t.on || keepsAsked(t, near.verb, buying)) return t;
-  return {
-    ...t,
-    on: true,
-    payer: nearPayer(near.verb) ?? t.payer,
-    near,
-    edited: false,
-    asked: false,
-  };
+  return near ? topupForNear(t, near.verb, near.picks, buying) : t;
 }
 
 export function toggleTopup(t: TopupState, on: boolean): TopupState {

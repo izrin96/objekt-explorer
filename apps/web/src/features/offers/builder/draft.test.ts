@@ -876,11 +876,17 @@ describe("top-up state", () => {
     expect(topupRestored(on, { verb: "sell", picks: fresh }, false)).toBe(on);
   });
 
-  test("topupRestored: reopens with the payer and keeps amount and touched", () => {
+  test("topupRestored: reopens blank, without a number the sender had removed", () => {
     const near = { verb: "sell", picks: fresh } as const;
-    const t = { ...off, amount: 5, touched: true };
-    const next = topupRestored(t, near, false);
-    expect(next).toEqual({ ...t, on: true, payer: "to", near });
+    const removed = { ...off, amount: 5, chosenCurrency: "EUR", touched: true };
+    expect(topupRestored(removed, near, false)).toEqual({
+      ...removed,
+      on: true,
+      amount: null,
+      payer: "to",
+      touched: false,
+      near,
+    });
   });
 
   test("topupRestored: opening forgets an emptied amount and an asked price", () => {

@@ -443,7 +443,10 @@ export function BuilderForm({
     amountRef,
     amount: topupNow.amount,
     onAmount: (next: number | null) => setTopup((t) => editAmount(t, topupNow, next)),
-    onAmountBlur: () => setTopup(touchTopup),
+    // An error that appears on blur would move "Ask for their price" from under the pointer.
+    onAmountBlur: () => {
+      if (!topupNow.following) setTopup(touchTopup);
+    },
     currency: topupNow.currency,
     onCurrency: (code: string) => setTopup((t) => editCurrency(t, topupNow, code)),
     error: topup.touched ? topupError : null,
@@ -576,7 +579,7 @@ export function BuilderForm({
               <Pay
                 {...moneyFields}
                 name={name}
-                reason={topupReason}
+                reason={topup.near?.verb === "buy" ? topupReason : undefined}
                 loading={moneyLoading}
                 asked={topupNow.asked}
                 onAsk={() => setTopup(askPrice)}
