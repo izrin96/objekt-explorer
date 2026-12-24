@@ -9,9 +9,17 @@
 
 - [x] 2.1 Use it in `processCollectionOffline` when no rediscovery is needed, honouring `dryRun`, and in `confirmSlug`. Merge the anchors again on the new ranges, write both parts together, and add the log line and the "gaps closed" count. Lint, typecheck and build for `worker` pass.
 - [x] 2.2 Print the changed ranges in `script/renumber-serials.ts` and `script/serial-anchor.ts`, and store them with the anchor under `APPLY=1`. Verify: a read-only dry run of `renumber-serials.ts --stored-ranges cream02-s3-x-s23-601a` lists the range and 8 serials by -100. Lint, typecheck and build for `worker` pass.
+
+  Also run 2026-12-24, read-only and before the review fixes: a dry run of `serial-anchor.ts add 23316623 412` listed the same range, 23316108-23316307 to 23316208-23316307, and the same 8 serials by -100, and wrote nothing.
 - [x] 2.3 On a throwaway local database holding KimLip's saved rows, its old ranges and its read marked due, run the confirmed-serial step. Verify: 274 serials move by -1200, the range is stored and the read is settled; a second run writes nothing; and when the serial write is made to fail, the old range is still stored and the read is still due. Drop the database afterwards.
 
-  Done 2026-12-24 on two local databases (`gaps_test_*`, dropped after). The reads are older than the 30-day due window, so the test dated them a day before the run. `confirmSlug`: with the serial write failing, the range stayed 24482806 to 24484205 and the read stayed due; the next run moved 274 serials by -1200, stored 24484006 to 24484205 and settled the read; a second run wrote nothing. The populate job gave the same, then numbered only the new mint. A dry run wrote and counted nothing.
+  Done 2026-12-24 on the reviewed code (`e5eb1d98`), on two new local databases (`gaps_test_*`, dropped after). The reads are older than the 30-day due window, so the test dated them a day before the run.
+
+  - KimLip, `confirmSlug` and the populate job: with the serial write made to fail, the range stayed 24482806 to 24484205, no serial changed and the read stayed due. The next run moved 274 serials by -1200, stored 24484006 to 24484205 and settled the read. A second run wrote nothing. The populate job also numbered its new mint.
+  - Two collections in one populate run, KimLip's write made to fail: the other was numbered, the confirmed-serial step still ran, and the log warned "1 collection(s) failed".
+  - The first member of a fitted drop (slot 400 from token 1000, first mint 1250, a restock 9000 to 9099 with 9010 = #211): no range changed, the drop still fitted and `grid_fitted_at` stayed. The read moved the restock's serials by -200, so token 9050 then repeats 1250's #251. With the token after the drop removed, so that no grid fits, the same data closed the gap to 1200 to 1399.
+  - A token outside the ranges: `closeGapsThenMerge` closed nothing, and `confirmSlug` wrote no range. Without that token the gap closed.
+  - `serial-anchor.ts` under `APPLY=1`: an add that closes the gap stored the range and 274 serials and read back 0 differences. With the job's lock held and another range added between the plan and the write, it wrote nothing and exited with status 1.
 
 ## 3. Production
 
