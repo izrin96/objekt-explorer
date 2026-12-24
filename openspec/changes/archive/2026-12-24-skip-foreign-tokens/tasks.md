@@ -14,7 +14,9 @@
 
 ## 3. Production
 
-- [ ] 3.1 After the owner deploys the worker, and with their approval, apply `atom02-nien-301a` and `atom02-lynn-301a` with `renumber-serials.ts --apply`. Verify: the three serials read back, a second dry run plans no change, and a check that does not use the worker's code finds no provable serial wrong.
+- [x] 3.1 After the owner deploys the worker, and with their approval, apply `atom02-nien-301a` and `atom02-lynn-301a` with `renumber-serials.ts --apply`. Verify: the three serials read back, a second dry run plans no change, and a check that does not use the worker's code finds no provable serial wrong.
+
+  Done 2026-12-24 on worker `d0787ce9`, with the owner's approval: the three serials read back as listed, nothing else in the two collections moved, and a second dry run planned no change. The independent check over every offline collection found 0 of 622,333 provable serials wrong.
 
 ## Workflow
 
