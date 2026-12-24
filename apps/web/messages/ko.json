@@ -1695,7 +1695,7 @@
   "offer_still_wanted_remove": "제거",
   "offer_still_wanted_remove_all": "{count}장 모두 제거",
   "offer_still_wanted_always": "거래로 받으면 제거",
-  "offer_still_wanted_always_desc": "이번 거래로 받은 만큼 제거하고, 이후 거래에서도 똑같이 제거합니다.",
+  "offer_still_wanted_always_desc": "이번 거래로 받은 만큼 이 목록에서 제거하고, 이후 거래에서도 똑같이 제거합니다.",
   "offer_still_wanted_always_on": "이후 거래에서도 똑같이 적용됩니다.",
   "offer_still_wanted_removed": "‘{list}’에서 제거했습니다",
   "offer_still_wanted_lowered": "‘{list}’의 수량을 줄였습니다",

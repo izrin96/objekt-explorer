@@ -1,6 +1,7 @@
 import type { PartnerList, PartnerPost, PickerNarrowing } from "@repo/api/schemas/offer";
 
 import type { OfferPick } from "@/features/offers/pick";
+import { countOf } from "@/features/offers/quantity";
 
 type Post = { postId?: number | null; slug: string; want?: string | null; buy?: boolean };
 
@@ -254,18 +255,30 @@ export function markLevel(
   return "warn";
 }
 
-type Give = Pick<OfferPick, "key" | "objektId" | "collectionSlug">;
+type Give = Pick<OfferPick, "key" | "objektId" | "collectionSlug" | "count">;
 
-export type Asked = { ids: ReadonlySet<string>; anyCopy: ReadonlyMap<string, number> };
+type Asked = { ids: ReadonlySet<string>; anyCopy: ReadonlyMap<string, number> };
+
+export function askedOf(picks: readonly Omit<Give, "key">[]): Asked {
+  const ids = new Set<string>();
+  const anyCopy = new Map<string, number>();
+  for (const pick of picks) {
+    const { objektId, collectionSlug } = pick;
+    if (objektId !== null) ids.add(objektId);
+    else anyCopy.set(collectionSlug, (anyCopy.get(collectionSlug) ?? 0) + countOf(pick));
+  }
+  return { ids, anyCopy };
+}
 
 export function askedGives(picks: readonly Give[], asked: Asked): Set<string> {
   const open = new Map(asked.anyCopy);
   const keys = new Set<string>();
-  for (const { key, objektId, collectionSlug } of picks) {
+  for (const pick of picks) {
+    const { key, objektId, collectionSlug } = pick;
     if (objektId === null || !asked.ids.has(objektId)) {
       const left = open.get(collectionSlug) ?? 0;
       if (left === 0) continue;
-      open.set(collectionSlug, left - 1);
+      open.set(collectionSlug, Math.max(0, left - countOf(pick)));
     }
     keys.add(key);
   }
@@ -284,14 +297,14 @@ export function giveMarks(
   const marks = new Map<string, GiveMark>();
   if (i.level === null || i.wanted === undefined) return marks;
   const given = new Map<string, number>();
-  const give = (slug: string) => {
-    const count = (given.get(slug) ?? 0) + 1;
-    given.set(slug, count);
+  const give = (pick: Give) => {
+    const count = (given.get(pick.collectionSlug) ?? 0) + countOf(pick);
+    given.set(pick.collectionSlug, count);
     return count;
   };
   const asked = askedGives(picks, i.asked);
   // what they asked for takes up their count first, wherever it stands in the side
-  for (const pick of picks) if (asked.has(pick.key)) give(pick.collectionSlug);
+  for (const pick of picks) if (asked.has(pick.key)) give(pick);
   for (const pick of picks) {
     if (pick.objektId === null || asked.has(pick.key)) continue;
     const offWant = i.wanted === "none" || !i.wanted.has(pick.objektId);
@@ -300,7 +313,7 @@ export function giveMarks(
       continue;
     }
     const count = i.wantCounts?.[pick.collectionSlug];
-    if (count !== undefined && give(pick.collectionSlug) > count) {
+    if (count !== undefined && give(pick) > count) {
       marks.set(pick.key, { kind: "overCount", count });
     }
   }

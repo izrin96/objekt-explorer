@@ -36,10 +36,10 @@ export function removeText({ count = 1 }: WantedOn) {
 /** `always` takes the list's other lines too, and `left` can name one of those. */
 export function droppedText(
   { collectionSlug, list: { name: list } }: StillWantedLine,
-  { removed, left }: { removed: number; left: readonly string[] },
+  { removed, left }: { removed: number; left?: readonly string[] },
 ) {
   if (removed === 0) return null;
-  return left.includes(collectionSlug)
+  return left?.includes(collectionSlug)
     ? m.offer_still_wanted_lowered({ list })
     : m.offer_still_wanted_removed({ list });
 }

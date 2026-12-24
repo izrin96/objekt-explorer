@@ -197,9 +197,15 @@ The list page's grid sorts a tile's rows with the page, newest first, while the 
 - **An any-copy ask.** It freed every copy of its collection from "They want 1". `askedGives` now lets each ask cover one copy, the first added. "Not on their Want" still skips every copy of a collection they asked for, as before this change. Tests cover both.
 - **The message after Always remove.** With two collections on one list it could say the count went down for one that had left. `left` now names the collections still on the list, and the message is about the line pressed. Tests cover it.
 
+### Three more fixes, from a review of those fixes
+
+- **An ask for several any-copies.** A counter merges "any copy" picks of one collection into one pick with a count, and the first fix counted that pick as one copy, so the second copy they asked for could read "They want 1". `askedOf` now adds up the counts, and `askedGives` and `giveMarks` count a pick still waiting for its copies in full. Tests cover both.
+- **New page, old server.** While the web is being swapped, or after a rollback, `dropReceived` answers without `left`, and the page said "Couldn't remove it" after the entries were gone. `droppedText` now reads a missing `left` as removed, which is what that server does. A test covers it.
+- **Compare after a rule change.** Adding, editing, deleting or turning a rule into objekts left Compare's old rows. `RULE_KEYS` now includes Compare.
+
 ### The two buttons on the trade page, reworded
 
-With a count, Remove took off all 3 while Always remove from this list took off only the copy received, so the stronger words did less. Owner, 2026-12-23: Remove reads "Remove all 3", and the other button "Remove what I get in trades", with a line under it and a second line in its message that later trades do the same. What the buttons do is unchanged. This document still calls the second one Always remove.
+With a count, Remove took off all 3 while Always remove from this list took off only the copy received, so the stronger words did less. Owner, 2026-12-23: Remove reads "Remove all 3", and the other button "Remove what I get in trades", with a line under it and a second line in its message that later trades do the same. Since 2026-12-24 the line under it also says "this list", because the switch belongs to one list. What the buttons do is unchanged. This document still calls the second one Always remove.
 
 ### Service checks
 

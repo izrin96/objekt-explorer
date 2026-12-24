@@ -76,6 +76,10 @@ describe("droppedText", () => {
     check(droppedText(heejin, result)).toBe(lowered);
   });
 
+  test("a server before `left` took every copy off", () => {
+    check(droppedText(haseul, { removed: 3 })).toBe(removed);
+  });
+
   test("nothing changed says nothing", () => {
     expect(droppedText(haseul, { removed: 0, left: ["haseul-302z"] })).toBeNull();
   });

@@ -1695,7 +1695,7 @@
   "offer_still_wanted_remove": "Remove",
   "offer_still_wanted_remove_all": "Remove all {count}",
   "offer_still_wanted_always": "Remove what I get in trades",
-  "offer_still_wanted_always_desc": "Takes off what this trade delivered, and does the same for later trades.",
+  "offer_still_wanted_always_desc": "Takes off this list what this trade delivered, and does the same for later trades.",
   "offer_still_wanted_always_on": "Later trades will do this too.",
   "offer_still_wanted_removed": "Removed from “{list}”",
   "offer_still_wanted_lowered": "Lowered the count on “{list}”",

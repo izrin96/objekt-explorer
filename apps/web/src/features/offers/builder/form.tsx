@@ -64,8 +64,8 @@ import { BuilderBody } from "./layout";
 import { addedKeys, matchesLine } from "./matches";
 import { MatchesLine, NearLine } from "./matches-line";
 import {
-  type Asked,
   askedGives,
+  askedOf,
   chosenPostOf,
   giveMarks,
   giveMatch,
@@ -84,14 +84,6 @@ import { SideColumn } from "./side-column";
 import { Topup } from "./topup";
 import type { AddedMatches, OfferRequest } from "./types";
 import { useSendOffer } from "./use-send-offer";
-
-function counterAsks(request: OfferRequest): Asked {
-  const asked = request.counter === undefined ? [] : (request.prefill?.give ?? []);
-  const anyCopy = new Map<string, number>();
-  for (const { objektId, collectionSlug } of asked)
-    if (objektId === null) anyCopy.set(collectionSlug, (anyCopy.get(collectionSlug) ?? 0) + 1);
-  return { ids: new Set(asked.flatMap((pick) => pick.objektId ?? [])), anyCopy };
-}
 
 export function BuilderForm({
   request,
@@ -226,7 +218,7 @@ export function BuilderForm({
       : (postName ?? postSlug),
   );
   const level = markLevel(gives, offerOn.gives, heldOpen);
-  const asked = counterAsks(request);
+  const asked = askedOf(request.counter === undefined ? [] : (request.prefill?.give ?? []));
   const answers = askedGives(giveShown, asked);
   const markable = giveShown
     .flatMap((pick) => (pick.objektId !== null && !answers.has(pick.key) ? [pick.objektId] : []))

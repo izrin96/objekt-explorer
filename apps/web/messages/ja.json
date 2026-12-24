@@ -1695,7 +1695,7 @@
   "offer_still_wanted_remove": "外す",
   "offer_still_wanted_remove_all": "{count}枚すべて外す",
   "offer_still_wanted_always": "取引で受け取ったら外す",
-  "offer_still_wanted_always_desc": "この取引で受け取った分を外し、今後の取引でも同じように外します。",
+  "offer_still_wanted_always_desc": "この取引で受け取った分をこのリストから外し、今後の取引でも同じように外します。",
   "offer_still_wanted_always_on": "今後の取引でも同じように外します。",
   "offer_still_wanted_removed": "「{list}」から外しました",
   "offer_still_wanted_lowered": "「{list}」の枚数を減らしました",

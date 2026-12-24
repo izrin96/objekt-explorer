@@ -21,4 +21,9 @@ export const ruleObjektsOptions = (slug: string, ruleId: number) =>
     gcTime: 0,
   });
 
-export const RULE_KEYS = [orpc.list.rules.key(), orpc.list.ruleObjekts.key(), orpc.trade.key()];
+export const RULE_KEYS = [
+  orpc.list.rules.key(),
+  orpc.list.ruleObjekts.key(),
+  orpc.trade.key(),
+  orpc.compare.compare.key(),
+];

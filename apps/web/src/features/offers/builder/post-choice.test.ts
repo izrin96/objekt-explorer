@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  askedOf,
   buyPostsOf,
   chosenPostOf,
   giveLocked,
@@ -523,6 +524,23 @@ describe("giveMarks", () => {
         asked: { ids: new Set(), anyCopy: new Map([["lynn-sco", 1]]) },
       });
       expect([...marks]).toEqual([["2", over(1)]]);
+    });
+
+    describe("they asked for any two copies", () => {
+      const asked = askedOf([{ objektId: null, collectionSlug: "lynn-sco", count: 2 }]);
+      const marksOf = (picks: Parameters<typeof giveMarks>[0]) => [
+        ...giveMarks(picks, { level: "warn", wanted, wantCounts: { "lynn-sco": 1 }, asked }),
+      ];
+
+      test("two copies carry no mark, and the third is past the count", () => {
+        expect(marksOf(four.slice(0, 2))).toEqual([]);
+        expect(marksOf(four.slice(0, 3))).toEqual([["3", over(1)]]);
+      });
+
+      test("before its copies are named, the ask still leaves none for another copy", () => {
+        const ask = { key: "any:lynn-sco", objektId: null, collectionSlug: "lynn-sco", count: 2 };
+        expect(marksOf([ask, pick("3", "lynn-sco")])).toEqual([["3", over(1)]]);
+      });
     });
 
     test("an objekt they asked for leaves the any-copy ask to another copy", () => {
