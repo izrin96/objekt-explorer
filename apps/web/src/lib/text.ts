@@ -10,19 +10,22 @@ export const joinSentences = (
 
 const listFormats = new Map<string, Intl.ListFormat>();
 
-/** `prose` for a sentence ("A, B, and C"), `compact` for a dense line ("A, B, C"). */
+const LIST_FORMAT = {
+  prose: { type: "conjunction", style: "long" },
+  compact: { type: "conjunction", style: "narrow" },
+  either: { type: "disjunction", style: "long" },
+} as const;
+
+/** `prose` for a sentence ("A, B, and C"), `compact` for a dense line ("A, B, C"), `either` for a choice ("A, B, or C"). */
 export function joinList(
   items: readonly string[],
-  kind: "prose" | "compact" = "prose",
+  kind: keyof typeof LIST_FORMAT = "prose",
   locale: string = getLocale(),
 ) {
   const key = `${locale}:${kind}`;
   let format = listFormats.get(key);
   if (!format) {
-    format = new Intl.ListFormat(locale, {
-      type: "conjunction",
-      style: kind === "prose" ? "long" : "narrow",
-    });
+    format = new Intl.ListFormat(locale, LIST_FORMAT[kind]);
     listFormats.set(key, format);
   }
   return format.format(items);

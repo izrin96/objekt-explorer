@@ -209,7 +209,16 @@ const feedSideSchema = z.object({
   rules: z.array(
     z.object({
       ruleId: z.number().int(),
-      count: z.number().int(),
+      count: z.number().int().meta({
+        description: "How many objekts the rule wants among those the feed's filters keep",
+      }),
+      total: z.number().int().meta({
+        description: "How many objekts the rule wants, whatever the filters",
+      }),
+      samples: z.array(z.string()).meta({
+        description:
+          "Slugs of up to three objekts that picture the rule, front first, from those `count` counts",
+      }),
       matched: z.number().int().nullable(),
       matchedSlugs: z.array(z.string()),
       rule: ruleDefSchema,

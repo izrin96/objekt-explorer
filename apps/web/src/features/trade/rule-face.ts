@@ -1,0 +1,36 @@
+import { type ListRuleDef, ruleParts } from "@repo/api/schemas/list-rule";
+
+import { formatCount } from "@/lib/number";
+import { joinList } from "@/lib/text";
+import { m } from "@/paraglide/messages";
+
+export type RuleFaceText = {
+  name: string;
+  about: string | null;
+  count: string;
+  viewerHasSome: boolean;
+  prio: string | null;
+};
+
+export function ruleFaceText(
+  rule: ListRuleDef,
+  { artistTitle, total, matched = 0 }: { artistTitle?: string; total: number; matched?: number },
+): RuleFaceText {
+  const { members, title, ...parts } = ruleParts(rule);
+  const artist = artistTitle ?? parts.artist;
+  const namesMembers = members.length > 0;
+  const what = namesMembers ? joinList(members, "either") : title;
+  const viewerHasSome = matched > 0;
+  return {
+    name: m.trade_rule_any({ what: what || artist }),
+    about: [what && artist, namesMembers && title].filter(Boolean).join(" · ") || null,
+    count: viewerHasSome
+      ? m.trade_list_count_you_have({ count: formatCount(matched) })
+      : total === 1
+        ? m.objekt_count_single()
+        : m.objekt_count_multiple({ count: formatCount(total) }),
+    viewerHasSome,
+    prio:
+      rule.prio.length > 0 ? m.rule_prio_line({ members: joinList(rule.prio, "compact") }) : null,
+  };
+}

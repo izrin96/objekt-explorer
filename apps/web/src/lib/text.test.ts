@@ -43,4 +43,12 @@ describe("joinList", () => {
     expect(joinList(two, "compact", "ko")).toBe("A 및 B");
     expect(joinList(three, "compact", "ko")).toBe("A, B 및 C");
   });
+
+  it("either", () => {
+    expect(joinList(one, "either", "en")).toBe("A");
+    expect(joinList(two, "either", "en")).toBe("A or B");
+    expect(joinList(three, "either", "en")).toBe("A, B, or C");
+    expect(joinList(two, "either", "ja")).toBe("AまたはB");
+    expect(joinList(two, "either", "ko")).toBe("A 또는 B");
+  });
 });

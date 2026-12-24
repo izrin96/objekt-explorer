@@ -1,5 +1,6 @@
 import { offersSwaps } from "../schemas/open-to";
 import { PREVIEW_LIMIT, SOLO_PREVIEW_LIMIT } from "../schemas/trade";
+import { ruleSamples } from "./rule-samples";
 import type { FeedEntry, ListState, Post, TradeList } from "./trade-posts";
 import {
   indexFor,
@@ -22,7 +23,23 @@ function showsRatio(role: "have" | "want" | "sale", list: Pick<TradeList, "match
   return role === "have" || (role === "want" && list.matchHave);
 }
 
-export function ruleTiles(entries: FeedEntry[], index: SlugIndex | null, ratios = false) {
+function countByRule(entries: readonly FeedEntry[]) {
+  const counts = new Map<number, number>();
+  for (const { ruleId } of entries) {
+    if (ruleId !== undefined) counts.set(ruleId, (counts.get(ruleId) ?? 0) + 1);
+  }
+  return counts;
+}
+
+export function ruleTiles(
+  entries: FeedEntry[],
+  index: SlugIndex | null,
+  {
+    ratios = false,
+    beforeFilters = entries,
+  }: { ratios?: boolean; beforeFilters?: readonly FeedEntry[] } = {},
+) {
+  const totals = countByRule(beforeFilters);
   const byRule = new Map<number, { count: number; slugs: string[]; entries: FeedEntry[] }>();
   for (const entry of entries) {
     if (entry.ruleId === undefined) continue;
@@ -38,12 +55,16 @@ export function ruleTiles(entries: FeedEntry[], index: SlugIndex | null, ratios 
       const out: {
         ruleId: number;
         count: number;
+        total: number;
+        samples: string[];
         matched: number;
         matchedSlugs: string[];
         ratio?: number;
       } = {
         ruleId,
         count: tile.count,
+        total: totals.get(ruleId) ?? tile.count,
+        samples: ruleSamples(tile.entries, index ? (slug) => index.has(slug) : undefined),
         matched: tile.slugs.length,
         matchedSlugs: tile.slugs.slice(0, RULE_TILE_SLUGS),
       };
@@ -166,7 +187,7 @@ export function assemblePost<L extends TradeList>(
       (!filter.onlyMatches || (index?.has(entry.slug) ?? false));
     const related = entries.filter(isRelated);
     const ratios = showsRatio(role, list);
-    const rules = ruleTiles(related, index, ratios);
+    const rules = ruleTiles(related, index, { ratios, beforeFilters: entries });
     const { items, more } = previewSide(
       related.filter((entry) => entry.ruleId === undefined),
       index,

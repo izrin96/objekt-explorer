@@ -165,8 +165,10 @@ export function collectionCode(artist: string, season: string, collectionNo: str
 
 /** The parts a rule is named by; the web words `members: []` and a null season in its locale. */
 export function ruleParts(rule: ListRuleDef) {
+  const artist = artistName(rule.artist);
   if (rule.kind === "collection") {
     return {
+      artist,
       title: collectionCode(rule.artist, rule.season ?? "", rule.collectionNo ?? ""),
       season: rule.season,
       members: [] as string[],
@@ -176,6 +178,7 @@ export function ruleParts(rule: ListRuleDef) {
   const cls = rule.class ?? "";
   const editions = rule.editions.map((e) => ORDINAL[e] ?? String(e)).join("/");
   return {
+    artist,
     title: [rule.season, CLASS_SHORT[cls] ?? cls, editions].filter(Boolean).join(" "),
     season: rule.season,
     members: rule.members,
@@ -203,7 +206,7 @@ export function ruleLabel(
 ) {
   const parts = ruleParts(rule);
   const who = parts.members.length > 0 ? parts.members.join(", ") : words.anyMember;
-  const artist = words.artistTitle?.(rule.artist) ?? artistName(rule.artist);
+  const artist = words.artistTitle?.(rule.artist) ?? parts.artist;
   if (rule.kind === "collection") return `${artist} · ${parts.title} · ${who}`;
   const cls = rule.class === null ? words.anyClass : (CLASS_SHORT[rule.class] ?? rule.class);
   const editions = rule.editions.map((e) => ORDINAL[e] ?? String(e)).join("/");
@@ -215,7 +218,7 @@ export function ruleLine(rule: ListRuleDef) {
   const parts = ruleParts(rule);
   const title =
     rule.kind === "set" && rule.class === null
-      ? [artistName(rule.artist), parts.title].filter(Boolean).join(" ")
+      ? [parts.artist, parts.title].filter(Boolean).join(" ")
       : rule.kind === "set" && rule.season === null
         ? `${parts.title}, any season`
         : parts.title;
@@ -275,6 +278,9 @@ export const listRulesOutputSchema = z.array(
     ratio: z.number().int().nullable(),
     ...ruleCountFields,
     range: z.object({ from: z.string(), to: z.string(), count: z.number().int() }).nullable(),
+    samples: z.array(indexedObjektSchema).meta({
+      description: "Up to three collections the rule wants now, front first, to picture it",
+    }),
   }),
 );
 

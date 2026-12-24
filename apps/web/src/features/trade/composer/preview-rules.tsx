@@ -2,7 +2,6 @@ import { DotsThreeIcon, PlusIcon } from "@phosphor-icons/react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Menu, MenuPopup, MenuTrigger } from "@/components/ui/menu";
 import { Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
@@ -21,10 +20,11 @@ import { CardGridSkeleton } from "@/features/objekt/card-grid";
 import { ObjektCard } from "@/features/objekt/objekt-card";
 import { PanelCardGrid } from "@/features/objekt/virtual-card-grid";
 import { LoadError } from "@/features/trade/load-error";
+import { RuleFace } from "@/features/trade/rule-tile";
+import { useRuleFaceText } from "@/features/trade/use-rule-face-text";
 import { formatCount } from "@/lib/number";
 import { client } from "@/lib/orpc";
 import { refusalText } from "@/lib/refusal";
-import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
 export type Rule = Awaited<ReturnType<typeof client.list.rules>>[number];
@@ -70,9 +70,9 @@ export function PreviewRules({
         </p>
       ) : null}
       {rules && rules.length > 0 ? (
-        <ul className="flex flex-wrap gap-1.5">
+        <ul className="flex flex-wrap gap-x-4 gap-y-2">
           {rules.map((rule) => (
-            <li key={rule.id} className="flex min-w-0 items-start gap-0.5">
+            <li key={rule.id} className="flex min-w-0 items-center gap-0.5">
               <RuleChip rule={rule} slug={slug} listRatio={listRatio} ratio={ratio} />
               <RuleMenu
                 rule={rule}
@@ -203,9 +203,6 @@ export function RuleObjektsSheet({ slug, rule }: { slug: string; rule: Rule }) {
   );
 }
 
-const RULE_BOX =
-  "flex max-w-64 min-w-0 items-start gap-1.5 rounded-lg border px-2 py-1 text-start text-xs";
-
 function RuleChip({
   rule,
   slug,
@@ -220,49 +217,41 @@ function RuleChip({
   const ruleText = useRuleText();
   const [open, setOpen] = useState(false);
   const applied = ratio ? appliedRatio(rule.ratio, listRatio) : null;
-  const text = ruleText(rule);
+  const text = useRuleFaceText()(rule, rule.canMatch);
+  const spoken = [text.name, text.about, text.count, text.prio].filter(Boolean).join(" · ");
   const face = (
-    <>
-      <Badge variant="outline" size="sm" className="shrink-0 tracking-wide">
-        {m.trade_rule_tag()}
-      </Badge>
-      <span className="min-w-0 flex-1 text-pretty">{text}</span>
-      {applied && ratio ? (
-        <RatioChip
-          ratio={applied.ratio}
-          side={ratio}
-          owner
-          inherited={applied.inherited}
-          className="shrink-0"
-        />
-      ) : null}
-    </>
+    <RuleFace
+      text={text}
+      samples={rule.samples}
+      chip={
+        applied && ratio ? (
+          <RatioChip ratio={applied.ratio} side={ratio} owner inherited={applied.inherited} />
+        ) : null
+      }
+    />
   );
-  if (!ratio) return <div className={RULE_BOX}>{face}</div>;
+  if (!ratio) return face;
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
-        className={cn(
-          RULE_BOX,
-          "hover:bg-accent/50 focus-visible:ring-ring cursor-pointer outline-none focus-visible:ring-2",
-        )}
+        className="hover:bg-accent/50 focus-visible:ring-ring min-w-0 cursor-pointer rounded-lg outline-none focus-visible:ring-2"
         aria-label={
           applied
             ? m.trade_composer_rule_ratio_set({
-                rule: text,
+                rule: spoken,
                 ratio: ratioLabel(applied.ratio, ratio, {
                   owner: true,
                   inherited: applied.inherited,
                 }),
               })
-            : m.trade_composer_rule_ratio({ rule: text })
+            : m.trade_composer_rule_ratio({ rule: spoken })
         }
       >
         {face}
       </PopoverTrigger>
       <PopoverPopup className="w-80">
-        <PopoverTitle className="text-sm">{text}</PopoverTitle>
+        <PopoverTitle className="text-sm">{ruleText(rule)}</PopoverTitle>
         <div className="mt-2">
           <RuleRatioPicker
             rule={rule}

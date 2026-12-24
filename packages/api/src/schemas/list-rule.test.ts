@@ -9,6 +9,7 @@ import {
   ruleHasEditions,
   ruleIdInputSchema,
   ruleLabel,
+  ruleParts,
   updateRuleInputSchema,
   ruleLine,
   ruleProblem,
@@ -174,6 +175,23 @@ describe("labels", () => {
     expect(ruleLabel(parse({ ...third, members: ["Lynn"], editions: [1, 2] }))).toBe(
       "tripleS · Cream02 · FCO · 1st/2nd · Lynn",
     );
+  });
+
+  test("the parts a post names a rule by", () => {
+    const set = { kind: "set", artist: "triples", season: null, class: null };
+    const parts = (def: ListRuleDef) => {
+      const { artist, members, title } = ruleParts(def);
+      return [artist, members, title];
+    };
+    expect(parts(anyCc366)).toEqual(["tripleS", [], "CC366"]);
+    expect(parts(third)).toEqual(["tripleS", [], "Cream02 FCO 3rd"]);
+    expect(parts(parse(set))).toEqual(["tripleS", [], ""]);
+    expect(parts(parse({ ...set, class: "Double" }))).toEqual(["tripleS", [], "DCO"]);
+    expect(parts(parse({ ...third, members: ["Lynn"] }))).toEqual([
+      "tripleS",
+      ["Lynn"],
+      "Cream02 FCO 3rd",
+    ]);
   });
 
   test("export lines", () => {
