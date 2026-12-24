@@ -7,6 +7,8 @@ import { fromPartial } from "@total-typescript/shoehorn";
 import { askingTotal } from "@/features/offers/asking-total";
 import type { OfferPick } from "@/features/offers/pick";
 import { totalOf } from "@/features/offers/quantity";
+import { partnerSet } from "@/features/offers/set-fixture";
+import { picksOfSet } from "@/features/offers/set-picks";
 
 import {
   holdsDraft,
@@ -478,6 +480,31 @@ describe("fillOf", () => {
     const total: AskingTotal = { amount: TOPUP_MAX, counted: 1, count: 1, currency: "KRW" };
     expect(fillOf(total, 1, codes)).toEqual(krw(TOPUP_MAX));
     expect(fillOf({ ...total, amount: TOPUP_MAX + 1 }, 1, codes)).toBeNull();
+  });
+});
+
+describe("fillOf with a set", () => {
+  const usd: ListPrices = { currency: "USD", objekts: { "9": 6 }, any: {} };
+  const fill = (price: number | null, loose: OfferPick[]) => {
+    const set = partnerSet(7, ["a:1", "b:2", "c:3", "d:4"], { price });
+    const picks = [...picksOfSet(set), ...loose];
+    return fillOf(
+      askingTotal(picks, usd, () => true, { 7: set }),
+      totalOf(picks),
+      codes,
+    );
+  };
+
+  test("a priced set and a loose objekt fill their total", () => {
+    expect(fill(9, [serial("9")])).toEqual({ amount: 15, code: "USD" });
+  });
+
+  test("a set with no price fills nothing", () => {
+    expect(fill(null, [serial("9")])).toBeNull();
+  });
+
+  test("a set at 0 alone fills nothing", () => {
+    expect(fill(0, [])).toBeNull();
   });
 });
 
