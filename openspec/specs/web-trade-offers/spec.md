@@ -167,7 +167,7 @@ Of two offers holding the same objekt, the first accepted wins. Either party SHA
 
 ### Requirement: Offer builder
 The builder SHALL be a page, `/trade/@<handle>/offer` (see Offer page), never a dialog. It shows:
-- You give, with an Add picker over the sender's own objekts, entries on their bound have and sale lists first;
+- You give, with an Add picker over the sender's own objekts, entries on their bound have and sale lists first (while the picker is grouped, only those the partner added by hand: see From your have lists in a grouped picker);
 - You get, with an Add picker over the allowed entries of the post chosen under Offer on, labelled "Add from {post}", and no Add picker while Offer on names one of the partner's Buy posts (see Choosing the post); or, when the partner has no have or sale list bound to a Cosmo profile and on Trade, no Add picker, and a line saying {name} has nothing on Trade to ask for and that the sender can still offer objekts or a top-up;
 - the top-up and the note.
 
@@ -1544,7 +1544,7 @@ Under "Collection No.", collections SHALL come by collection number, low to high
 - **THEN** SeoYeon Binary01 101Z comes first, as it does under "Newest received"
 
 ### Requirement: Sorting keeps collections whole
-Sort SHALL order whole collections, each tile's copies in ascending serial order, and a page SHALL still end where a collection ends. Loading more SHALL continue in the chosen order. "From your have lists" SHALL follow Collection No. when chosen, else keep its list order. Changing Sort SHALL show the first page again and keep every pick.
+Sort SHALL order whole collections, each tile's copies in ascending serial order, and a page SHALL still end where a collection ends. Loading more SHALL continue in the chosen order, group by group in a grouped picker. "From your have lists" SHALL follow Collection No. when chosen, else keep its list order. Changing Sort SHALL show the first page again and keep every pick.
 
 #### Scenario: Paging by collection number
 - **WHEN** the sender holds one copy each of 260 collections and sorts You give's picker by "Collection No."
@@ -1782,3 +1782,74 @@ You give's "Only what they want" SHALL be on each time the picker opens, and tur
 #### Scenario: Before their posts load
 - **WHEN** the sender opens the builder on rin.trades's open post "doubles", paired with "hunting", and the builder is still reading rin.trades's posts
 - **THEN** You give's Add button, like You get's, stays disabled until they load, so You give's picker never opens on another post's want list
+
+### Requirement: Wants added by hand come first
+You give's picker SHALL be grouped while "Only what they want" is on and the want lists it keeps to hold both collections added by hand and collections wanted only through a rule. A grouped picker SHALL show the collections added by hand first, under the heading "Wanted by name", and the others below them, under "Wanted through a rule". A heading with nothing under it SHALL not show.
+
+#### Scenario: Named wants above a broad rule
+- **WHEN** rin.trades's "hunting", the want list of the open post "doubles", holds five collections by hand and an any-FCO rule, the sender holds two of the five and 300 other FCO collections, and opens You give's picker on "doubles"
+- **THEN** the two show first under "Wanted by name", and the FCO collections show below them under "Wanted through a rule"
+
+#### Scenario: Nothing held by name
+- **WHEN** the sender holds none of the five, and holds FCO collections the rule takes
+- **THEN** the picker shows them under "Wanted through a rule", with no "Wanted by name" heading and no empty message
+
+#### Scenario: A rule match is a valid give
+- **WHEN** "doubles" is closed and the sender picks a collection under "Wanted through a rule"
+- **THEN** it joins You give with no "Not on their Want" mark, and the offer can be sent
+
+#### Scenario: Narrowed
+- **WHEN** the sender picks a member, searches, picks one of their lists under List, or turns on Hide not transferable in a grouped picker
+- **THEN** both groups keep only what is left, still in the same order
+
+### Requirement: What counts as added by hand
+A collection SHALL count as added by hand when any want list the switch keeps to holds it by hand, even if a rule on one of those lists takes it too. It SHALL then show under "Wanted by name" and never under "Wanted through a rule". A want list the switch does not keep to SHALL not count.
+
+#### Scenario: By hand and through a rule
+- **WHEN** "hunting" holds SeoYeon 101Z by hand, its any-FCO rule takes SeoYeon 101Z too, and the sender holds it
+- **THEN** SeoYeon 101Z shows under "Wanted by name" and not under "Wanted through a rule"
+
+#### Scenario: By hand on another post's want list
+- **WHEN** rin.trades's "wishlist", the want list of "spares", holds HeeJin 101Z by hand, "hunting" wants it only through its rule, and Offer on reads "doubles"
+- **THEN** HeeJin 101Z shows under "Wanted through a rule"
+
+#### Scenario: Offer on no post
+- **WHEN** a counter is on no post, so the switch keeps to every want list rin.trades has on Trade, and the sender opens You give's picker
+- **THEN** HeeJin 101Z, by hand on "wishlist", shows under "Wanted by name"
+
+### Requirement: From your have lists in a grouped picker
+While You give's picker is grouped, "From your have lists" SHALL stay above both groups and hold only collections added by hand. What the sender's have and sale lists hold that is wanted only through a rule SHALL show in "Wanted through a rule", with the sender's other copies.
+
+#### Scenario: Rule matches on the sender's have list
+- **WHEN** the sender's have list holds SeoYeon 204Z, which "hunting" holds by hand, and 80 FCO collections only its rule takes
+- **THEN** "From your have lists" holds SeoYeon 204Z alone, and the 80 show under "Wanted through a rule"
+
+#### Scenario: Nothing by name on the sender's have list
+- **WHEN** the sender's have list holds only FCO collections the rule takes
+- **THEN** the picker shows no "From your have lists" heading
+
+### Requirement: Sort and pages in a grouped picker
+Sort SHALL order each group of a grouped picker on its own. Loading more SHALL finish "Wanted by name" before "Wanted through a rule" starts, and one page MAY hold the end of the first and the start of the second.
+
+#### Scenario: Sorting a grouped picker
+- **WHEN** "hunting" holds SeoYeon 204Z and JiWoo 207Z by hand and an any-FCO rule that takes HeeJin 101Z and Mayu 105Z, the sender holds all four, and sorts You give's picker by "Collection No."
+- **THEN** "Wanted by name" reads SeoYeon 204Z, JiWoo 207Z, and "Wanted through a rule" below it reads HeeJin 101Z, Mayu 105Z
+
+#### Scenario: Paging a grouped picker
+- **WHEN** the sender holds one copy each of 150 collections "hunting" holds by hand and of 300 it wants only through a rule
+- **THEN** the first page holds the 150 and the first 50 of the 300, later pages hold the other 250, and no collection shows in both groups
+
+### Requirement: Pickers that are not grouped
+You give's picker SHALL show no group heading, and keep its sections and order, while the switch is off or absent, while the want lists it keeps to hold no collection by hand, and while they hold none that is wanted only through a rule. You get's picker SHALL never be grouped.
+
+#### Scenario: Want list of rules only
+- **WHEN** "hunting" holds only an any-FCO rule, and the sender's have list and wallet hold FCO collections
+- **THEN** the picker shows "From your have lists", then "All your objekts", with neither group heading
+
+#### Scenario: Want list without rules
+- **WHEN** every collection on "hunting" was added by hand
+- **THEN** the picker shows neither group heading
+
+#### Scenario: Switch turned off
+- **WHEN** the sender turns "Only what they want" off in a grouped picker
+- **THEN** the picker lists every objekt the sender can offer, with "From your have lists" first and neither group heading

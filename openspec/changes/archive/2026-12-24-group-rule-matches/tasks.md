@@ -43,6 +43,5 @@ Every task ends with lint, typecheck and build passing for the package it touche
 
 ## Workflow follow-up
 
-- Deploy is manual: pushing to main builds the web image, and the owner deploys it in Dokploy.
-- After the deploy, open You give's picker on a production post whose want list holds both kinds, look only, and record what it shows.
-- Archive this change once that check has passed.
+- Deployed 2026-12-24 at 08:01 UTC from `52c32a11` (web only). Both containers run the image CI built from that push, with no restart, and it holds the new headings.
+- Checked on production, signed in as the owner, look only. Post 1002151 (open): "From your have lists" 1, "Wanted by name" 11, "Wanted through a rule" 33. Post 1004203 (closed): "Wanted by name" 2, "Wanted through a rule" 10. Both match a read-only count of the same want lists against the owner's holdings, and no collection was in both groups. Nothing was picked or sent.
