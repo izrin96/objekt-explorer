@@ -36,7 +36,9 @@ const DOT = {
 function dotClass(row: TimelineRow, trade: Trade, hydrated: boolean) {
   if (row.kind === "end") return TONE_SOLID[END_TONE[trade.status]];
   if (!hydrated) return DOT.future;
-  if (row.kind === "copyArrived" && row.copy.status === "pending") return TONE_SOLID.warning;
+  if (row.kind === "copyArrived" && row.copy.status === "pending" && row.leg.state === "waiting") {
+    return TONE_SOLID.warning;
+  }
   return DOT[row.when];
 }
 

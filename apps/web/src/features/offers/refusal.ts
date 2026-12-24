@@ -30,7 +30,11 @@ export function offerRefusalOf(error: unknown) {
 
 export type OfferRefusalInfo = NonNullable<ReturnType<typeof offerRefusalOf>>;
 
-export function offerRefusalText(refusal: OfferRefusalInfo, named: string) {
+export function offerRefusalText(
+  refusal: OfferRefusalInfo,
+  named: string,
+  action: "send" | "accept" = "send",
+) {
   const reason: OfferRefusal = refusal.reason;
   switch (reason) {
     case "not_owned":
@@ -100,6 +104,9 @@ export function offerRefusalText(refusal: OfferRefusalInfo, named: string) {
     case "receive_profile":
       return m.offer_refused_receive_profile();
     case "no_address":
+      return action === "accept" ? m.offer_accept_no_profile() : m.offer_no_profile();
+    case "partner_no_address":
+      return m.offer_accept_partner_no_profile();
     case "self":
     case "not_accepting":
     case "message_limit":

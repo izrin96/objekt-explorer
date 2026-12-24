@@ -16,6 +16,10 @@ Make offer and Counter are the page `routes/(container)/trade/@{$handle}/offer.t
 
 Layout lives in `builder/layout.tsx`. The matches line is one `role="status"` node mounted from the first frame to the leaving, so a screen reader hears every change in one place. Post choice and give rules: `builder/post-choice.ts` (tested) and the `web-trade-offers` spec.
 
+What the builder shows or checks for an ask comes from the chosen post's list: read the partner's items through `itemsOnList` (`builder/post-items.ts`), never from the whole read, which names only one list per copy. A pick in state keeps the list it was picked from; `pickOnPost` gives the shown and sent pick the post's list and ratio, since the server refuses an any-serial ask that names another list. An ask the builder started with becomes a copy through its own list, so changing Offer on never swaps the copy.
+
+An objekt the partner offered in the countered offer is `kept` by its id (`kept.ts`), whichever way it came back under You get, as the server's `placeAsks` decides.
+
 "They want 3" (`giveMarks`' `overCount` mark) is a warning at every level, on a closed post too, so it stays out of `reasonOf` and never blocks Send. The server never checks a want count: only the sender sees the mark.
 
 The builder's Receive at lists the sender's own profiles from `currentUserOptions` and sends `receiveAt` only off the default (`offerReceiveAt`). `OfferPrefill` never carries it, so a counter starts on the default.

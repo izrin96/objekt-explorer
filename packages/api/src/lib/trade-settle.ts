@@ -1,5 +1,6 @@
 import type { TradePayload } from "../schemas/offer";
 import { type LegResult, legVerifiedNoted, type SettledTrade, tradeOutcome } from "./trade-match";
+import { unique } from "./unique";
 
 export type SettleCounts = {
   alreadyVerified: number;
@@ -51,16 +52,26 @@ export function settlePlan(
   };
 }
 
+export function sendersOf(legs: { id: number; from_user_id: string }[], recordedIds: number[]) {
+  return legs.filter((leg) => recordedIds.includes(leg.id)).map((leg) => leg.from_user_id);
+}
+
 /** The note each party gets, naming the other; `confirmed` only when a leg was confirmed received. */
 export function settleNotes(
   settled: SettledTrade,
   plan: Pick<ReturnType<typeof settlePlan>, "note">,
   name: Name,
   confirmed: boolean,
+  senders: string[] = [],
 ) {
   const { note } = plan;
   if (note === null) return [];
   const { tradeId, userA, userB } = settled;
+  const [sender, other] = note.event === "leg_verified" ? unique(senders) : [];
+  const senderFor = (userId: string) => {
+    if (sender === undefined || other !== undefined) return undefined;
+    return userId === sender ? ("you" as const) : ("partner" as const);
+  };
   return [userA, userB].map((userId) => ({
     type: "trade" as const,
     userId,
@@ -72,6 +83,7 @@ export function settleNotes(
       reason: note.reason,
       progress: note.progress,
       partner: name(userId === userA ? userB : userA),
+      ...(senderFor(userId) ? { sender: senderFor(userId) } : {}),
       ...(confirmed ? { confirmed } : {}),
     },
   }));

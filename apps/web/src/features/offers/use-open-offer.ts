@@ -6,7 +6,7 @@ import { offerLink, type OfferStart } from "./offer-link";
 import { forgetOpener, rememberOpener } from "./return-focus";
 
 export function useOpenOffer() {
-  const { gate } = useStartGate();
+  const { gate } = useStartGate("offer");
   const navigate = useNavigate();
   const router = useRouter();
   return (start: OfferStart, opener?: string) => {

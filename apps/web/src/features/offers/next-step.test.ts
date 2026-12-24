@@ -480,3 +480,31 @@ describe("nextStep, payment line", () => {
     });
   });
 });
+
+describe("different copies on closed and verified legs", () => {
+  const copies = () => [copy({ status: "declined" }), copy({ acceptBy: null })];
+  const closed = (fromYou: boolean) =>
+    leg({ fromYou, open: false, state: "closed", substitutes: copies() });
+
+  test("a closed leg reads Not sent", () => {
+    expect(legChip(closed(true), true)).toBe("notSent");
+    expect(legChip(closed(false), true)).toBe("notSent");
+  });
+
+  test("an ended trade has nothing to decide", () => {
+    for (const status of ["failed", "cancelled"] as const) {
+      const t = trade({ status, legs: [closed(true), closed(false)] });
+      expect(stepKind(t)).toBe(status);
+      expect(step(t).primary).toBeNull();
+      expect(sideStatus(t, "get")).toBe("notSent");
+      expect(canMarkReceived(t.legs[1]!, true)).toBe(false);
+    }
+  });
+
+  test("a verified leg keeps its chip and asks nothing", () => {
+    const done = verified({ fromYou: false, substitutes: copies() });
+    expect(legChip(done, false)).toBe("verified");
+    expect(legChip(done, true)).toBe("verified");
+    expect(stepKind(trade({ legs: [leg(), done] }))).toBe("yourTurn");
+  });
+});

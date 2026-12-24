@@ -42,6 +42,8 @@ Writers:
 - `lockPosts` takes `lockTradeLists`, then reads the person's lists and rows in a statement of its own: the locking statement returns only the lists that existed when it began.
 - `writePosts` runs the pure `planPostChange`, which plans only the rows the write names (its component) and leaves every other row as it is. A row a missed writer left wrong stays wrong until drift finds it (`apps/worker/src/script/trade-post-drift.ts`).
 - A post keeps its row id while it stays one post: the planner changes a row's lead rather than deleting and re-inserting it.
+- `savePost` finds the row it edits by `replaces` (the anchor's slug, among posts on Trade) or by `again` (the caller's id and the post's number, on Trade or not; Post again). A slug can't name a post off Trade: a list can be in two posts. With `again`, `planPost` takes the row's own lists as the post being edited (`postOfRow`), so sides the save drops leave as in Edit post. With neither, or a number that is gone, it is a new post, which lands on a row its lists lead.
+- `saveChange` (`lib/trade-post-save.ts`) turns the plan into what `writePosts` writes; its tests hold the saves that must keep the row.
 - `writePosts` writes `lists.discoverable` last ("on Trade in some post"); other writers leave it.
 - `bumpPerson` bumps under `lockTradeLists`: its statement reads the snapshot it began with and would otherwise miss a row inserted while it waited.
 - `list.edit` takes no Trade state. Off Trade, its Open to and `takes_swaps` writes are a `CASE` that keeps the stored flags if the list went on Trade, or was paired, since it was read.

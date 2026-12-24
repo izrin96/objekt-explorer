@@ -361,24 +361,33 @@ export const postNameSchema = z
     message: `A post name holds up to ${POST_NAME_MAX} characters`,
   });
 
-/** A post by what it is for and its lists, each by slug; `replaces` names the post being edited by its anchor list's slug. */
-export const savePostInputSchema = z.object({
-  kind: z.enum(POST_KINDS),
-  have: z.string().min(1).nullish(),
-  want: z.string().min(1).nullish(),
-  sale: z.string().min(1).nullish(),
-  alsoPay: z.boolean().default(false),
-  /** Sell: whether the sale list takes swaps */
-  alsoSwap: z.boolean().default(false),
-  unpair: z.boolean().default(false),
-  replaces: z.string().min(1).nullish(),
-  /** the post's description, stored on its post-only lead list; an open tab sends none, and none keeps the stored text */
-  description: listDescriptionSchema.optional(),
-  /** absent keeps the stored name, as an open tab sends none */
-  name: postNameSchema.nullish(),
-  /** the Want item "Open to other offers"; absent keeps the post's, and a new post is open */
-  openToOffers: z.boolean().optional(),
-});
+/**
+ * A post by what it is for and its lists, each by slug. `replaces` names the post being edited by
+ * its anchor list's slug, `again` by its number, on Trade or not.
+ */
+export const savePostInputSchema = z
+  .object({
+    kind: z.enum(POST_KINDS),
+    have: z.string().min(1).nullish(),
+    want: z.string().min(1).nullish(),
+    sale: z.string().min(1).nullish(),
+    alsoPay: z.boolean().default(false),
+    /** Sell: whether the sale list takes swaps */
+    alsoSwap: z.boolean().default(false),
+    unpair: z.boolean().default(false),
+    replaces: z.string().min(1).nullish(),
+    again: z.int32().positive().optional(),
+    /** the post's description, stored on its post-only lead list; an open tab sends none, and none keeps the stored text */
+    description: listDescriptionSchema.optional(),
+    /** absent keeps the stored name, as an open tab sends none */
+    name: postNameSchema.nullish(),
+    /** the Want item "Open to other offers"; absent keeps the post's, and a new post is open */
+    openToOffers: z.boolean().optional(),
+  })
+  .refine((input) => input.again === undefined || !input.replaces, {
+    path: ["again"],
+    message: "`again` and `replaces` can't both name the post",
+  });
 
 /**
  * One composer side's list, made at the side's first edit. `name` is the web's localized "New

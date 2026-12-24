@@ -389,3 +389,44 @@ describe("timelineRows, transfers by day", () => {
     ]);
   });
 });
+
+describe("timelineRows, different copies on closed legs", () => {
+  const closed = (status: "declined" | "pending", acceptBy: string | null) =>
+    leg({
+      fromYou: false,
+      open: false,
+      state: "closed",
+      substitutes: [copy({ status, acceptBy, txHash: "0x1207" })],
+    });
+
+  test("the arrival stays with its hash, with no deadline row", () => {
+    for (const cancelReason of ["expired", "agreed"] as const) {
+      for (const status of ["declined", "pending"] as const) {
+        for (const acceptBy of [null, "2026-10-20T00:00:00.000Z"]) {
+          const rows = timelineRows(
+            trade({
+              status: cancelReason === "agreed" ? "cancelled" : "failed",
+              cancelReason,
+              endedAt: "2026-10-22T00:00:00.000Z",
+              legs: [closed(status, acceptBy)],
+            }),
+            NOW,
+          );
+          expect(rows.find((row) => row.kind === "copyArrived")).toMatchObject({
+            txHash: "0x1207",
+          });
+          expect(rows.map((row) => row.kind)).not.toContain("copyDue");
+        }
+      }
+    }
+  });
+
+  test("a declined copy stays after the asked objekt verifies the leg", () => {
+    const rows = timelineRows(
+      trade({ legs: [verified({ substitutes: [copy({ status: "declined" })] }), leg()] }),
+      NOW,
+    );
+    expect(rows.map((row) => row.kind)).toContain("copyArrived");
+    expect(rows.map((row) => row.kind)).not.toContain("copyDue");
+  });
+});

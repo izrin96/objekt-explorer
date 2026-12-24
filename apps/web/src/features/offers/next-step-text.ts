@@ -31,12 +31,15 @@ export function noteText(
 }
 
 export function endedText(
-  t: Pick<Trade, "status" | "cancelReason" | "cancelledByYou">,
+  t: Pick<Trade, "status" | "cancelReason" | "cancelledByYou" | "progress">,
   name: string,
 ) {
   if (t.status === "failed") {
-    return t.cancelReason === "expired"
-      ? m.offer_trade_failed_expired_desc({ days: TRADE_EXPIRE_DAYS })
+    if (t.cancelReason === "expired") {
+      return m.offer_trade_failed_expired_desc({ days: TRADE_EXPIRE_DAYS });
+    }
+    return t.progress.verified === 0
+      ? m.offer_trade_failed_copy_desc()
       : m.offer_trade_failed_desc();
   }
   if (t.cancelReason === "agreed") return m.offer_trade_cancelled_agreed({ name });
@@ -48,6 +51,15 @@ export function endedText(
   return t.cancelledByYou
     ? m.offer_trade_cancelled_by_you()
     : m.offer_trade_cancelled_by_them({ name });
+}
+
+export function unverifiedText(t: Pick<Trade, "status" | "progress" | "legs">) {
+  if (t.status === "in_progress" || t.progress.verified > 0) return null;
+  const distinctCopies = new Set(
+    t.legs.flatMap((leg) => leg.substitutes.map((copy) => `${copy.txHash}:${copy.objektId}`)),
+  ).size;
+  if (distinctCopies === 0) return m.offer_exchange_nothing_sent();
+  return distinctCopies === 1 ? m.offer_exchange_copy_sent() : m.offer_exchange_copies_sent();
 }
 
 export function deadlineText(d: Deadline, f: Pick<CardFormat, "left" | "date">) {

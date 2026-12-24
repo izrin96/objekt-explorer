@@ -6,6 +6,7 @@ import {
   composerWrites,
   type PlanList,
   planPost,
+  postGroupOf,
   LABEL_WITH_NAME,
   namedByLabel,
   postLabel,
@@ -396,6 +397,86 @@ describe("planPost", () => {
   });
 });
 
+describe("planPost with the post being edited", () => {
+  const swapOff = () => {
+    const spares = list({ slug: "spares", listType: "have" });
+    const hunt = list({ slug: "hunt", listType: "want", postOnly: true });
+    const copy = list({ slug: "copy", listType: "have", postOnly: true });
+    pair(spares, hunt);
+    return { spares, hunt, copy, lists: [spares, hunt, copy] };
+  };
+
+  test("a followed Has dropped for a copy leaves the post unlinked, with no paired refusal", () => {
+    const { spares, hunt, copy, lists } = swapOff();
+    const choice = { kind: "swap", have: "copy", want: "hunt" } as const;
+    expect(
+      planPost(
+        lists,
+        choice,
+        postGroupOf([spares, hunt], () => false),
+      ),
+    ).toEqual({
+      ok: true,
+      on: [
+        { id: copy.id, flags: null },
+        { id: hunt.id, flags: SWAPS },
+      ],
+      saleSwaps: null,
+      off: [spares.id],
+      link: [copy.id, hunt.id],
+      unlink: [hunt.id, spares.id],
+      replaced: spares.id,
+      lead: copy.id,
+    });
+    expect(planPost(lists, choice)).toMatchObject({ reason: "trade_post_list_paired" });
+  });
+
+  test("a picked list paired outside the post still asks to unpair", () => {
+    const { copy, spares, lists } = swapOff();
+    expect(
+      planPost(
+        lists,
+        { kind: "buy", want: "hunt" },
+        postGroupOf([copy], () => false),
+      ),
+    ).toMatchObject({
+      reason: "trade_post_list_paired",
+      partner: spares.slug,
+    });
+  });
+
+  test("a post back on Trade takes its own lists; a list on Trade in another post is refused", () => {
+    const { spares, hunt, lists } = swapOff();
+    spares.discoverable = true;
+    hunt.discoverable = true;
+    const choice = { kind: "swap", have: "spares", want: "hunt" } as const;
+    expect(
+      planPost(
+        lists,
+        choice,
+        postGroupOf([spares, hunt], () => true),
+      ),
+    ).toMatchObject({
+      ok: true,
+      off: [],
+    });
+    expect(
+      planPost(
+        lists,
+        choice,
+        postGroupOf([spares, hunt], () => false),
+      ),
+    ).toMatchObject({
+      reason: "trade_post_list_in_post",
+      slug: "spares",
+    });
+  });
+
+  test("a group of no lists is no post", () => {
+    expect(postGroupOf([], () => true)).toBeNull();
+  });
+});
+
 describe("composer rows and starts", () => {
   test("a list in another post is blocked, naming that post's kind; the edited post's own pass", () => {
     const store = list({ slug: "store", listType: "want", discoverable: true, ...BUYING });
@@ -407,6 +488,16 @@ describe("composer rows and starts", () => {
       slug: "store",
     });
     expect(rowBlock(lists, store, "buy", "store")).toBeNull();
+    expect(
+      rowBlock(
+        lists,
+        store,
+        "buy",
+        null,
+        false,
+        postGroupOf([store], () => true),
+      ),
+    ).toBeNull();
     expect(rowBlock(lists, loose, "swap", null)).toEqual({ reason: "needs_profile" });
   });
 

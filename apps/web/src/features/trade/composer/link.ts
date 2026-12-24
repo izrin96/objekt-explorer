@@ -30,6 +30,7 @@ export const composerSearchSchema = z.object({
   alsoPay: flag(),
   alsoSwap: flag(),
   edit: slug,
+  again: z.coerce.number().pipe(z.int32().positive()).optional().catch(undefined),
   from: z.string().max(2048).refine(isSafeRedirect).optional().catch(undefined),
 });
 
@@ -44,6 +45,7 @@ export function composerSearch(start: ComposerStart, from?: string): ComposerSea
     ...(start.alsoPay && { alsoPay: true }),
     ...(start.alsoSwap && { alsoSwap: true }),
     ...(start.replaces && { edit: start.replaces }),
+    ...(!start.replaces && start.again !== undefined && { again: start.again }),
     ...(from !== undefined && isSafeRedirect(from) && { from }),
   };
 }
@@ -67,7 +69,20 @@ export function resolveStart(search: ComposerSearch, lists: PlanList[]): Compose
     alsoPay: search.alsoPay ?? false,
     alsoSwap: search.alsoSwap ?? false,
     replaces: edit,
+    ...(search.edit === undefined && search.again !== undefined && { again: search.again }),
   };
+}
+
+export function startAgain(
+  start: ComposerStart,
+  items: readonly { number: number | null; sides: readonly { slug: string }[] }[],
+): ComposerStart {
+  const picks = [start.have, start.sale, start.want];
+  const opensEverySide = (sides: readonly { slug: string }[]) =>
+    sides.length > 0 && sides.every((side) => picks.includes(side.slug));
+  const item = items.find(({ number, sides }) => number !== null && opensEverySide(sides));
+  if (start.replaces !== null || !item || item.number === null) return start;
+  return { ...start, again: item.number };
 }
 
 export function returnPath(from: string | undefined) {
@@ -76,7 +91,7 @@ export function returnPath(from: string | undefined) {
 
 export function picksChanged(
   start: ComposerStart,
-  choice: Omit<ComposerStart, "replaces"> & { unpair: boolean },
+  choice: Omit<ComposerStart, "replaces" | "again"> & { unpair: boolean },
   typed: { name: string | null; description: string | null; openToOffers: boolean | null },
 ) {
   return (
@@ -101,7 +116,7 @@ export function picksChanged(
 export function saveUnchanged(
   lists: PlanList[],
   start: ComposerStart,
-  choice: Omit<ComposerStart, "replaces"> & { unpair: boolean },
+  choice: Omit<ComposerStart, "replaces" | "again"> & { unpair: boolean },
   typed: { name: string | null; description: string | null; openToOffers: boolean | null },
 ) {
   return (

@@ -88,7 +88,7 @@ async function sidePage(
   if (input.side === "mine") return mineCandidates(me, addressed, input.cursor, input);
   if (input.offset !== undefined) return theirPickerPage(me, addressed, input.offset, input);
   const [page, choices] = await Promise.all([
-    theirCandidates(me, addressed, { withPrices: true }),
+    theirCandidates(me, addressed, { forBuilder: true }),
     partnerListChoices(addressed),
   ]);
   return { ...page, lists: choices.lists, wantLists: choices.wantLists, posts: choices.posts };

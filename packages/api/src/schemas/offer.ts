@@ -113,6 +113,7 @@ export const OFFER_REFUSALS = [
   "not_completed",
   "rating_closed",
   "no_address",
+  "partner_no_address",
   "links_changed",
   "cancel_asked",
   "cancel_wait",
@@ -312,6 +313,16 @@ export type SalePrices = Record<
   }
 >;
 
+export type PerListCollection = {
+  /** copies this list shows by serial, in its order; empty on a list that hides serials */
+  shown: { objektId: string; ratio?: number }[];
+  /** this list's any copy, over its own entries alone; null when no copy is left */
+  any: { copies: number; hidden: number; bySerial: boolean; ratio?: number } | null;
+};
+
+/** By list slug, then collection slug: only collections on two or more of the partner's askable lists. */
+export type PerList = Record<string, Record<string, PerListCollection>>;
+
 /**
  * An any copy the partner listed as one (whole collection or hidden serials), not one over shown
  * copies. A server from before `hidden` never emitted the latter, so a missing `hidden` is listed.
@@ -433,7 +444,7 @@ const tradeLegViewSchema = z.object({
   /** set when the leg verified with another objekt than it asked for */
   verifiedSerial: z.number().nullable(),
   verifiedSerialEstimated: z.boolean(),
-  /** wrong copies before the receiver, while the leg waits */
+  /** wrong copies that verified no leg; only a waiting leg's are up for a decision */
   substitutes: z
     .object({
       id: z.number(),
@@ -648,6 +659,8 @@ export const tradePayloadSchema = z.object({
   /** legs verified of all legs, when the row was written */
   progress: progressSchema,
   partner: notePartnerSchema,
+  /** on `leg_verified`: whose transfer it was; absent when both, and on older rows */
+  sender: z.enum(["you", "partner"]).optional(),
   copy: z.object({ asked: shownSerialSchema, sent: shownSerialSchema }).optional(),
   /** ISO time the copy counts as accepted, on `wrong_copy` and `wrong_copy_due` */
   acceptBy: z.string().optional(),

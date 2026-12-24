@@ -193,8 +193,8 @@ export async function fetchTrade(me: string, tradeId: number) {
         leg.verifiedObjektId !== leg.objektId
           ? serialOf(leg.verifiedObjektId)
           : null;
-      const subs = leg.open ? substitutes.filter((sub) => sub.legId === leg.id) : [];
-      const due = firstPending(subs);
+      const subs = substitutes.filter((sub) => sub.legId === leg.id);
+      const due = leg.open ? firstPending(subs) : null;
       return {
         id: leg.id,
         collectionSlug: leg.collectionSlug,

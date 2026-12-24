@@ -1,4 +1,9 @@
-import type { PartnerList, PartnerPost, PickerNarrowing } from "@repo/api/schemas/offer";
+import type {
+  CandidateItem,
+  PartnerList,
+  PartnerPost,
+  PickerNarrowing,
+} from "@repo/api/schemas/offer";
 
 import type { OfferPick } from "@/features/offers/pick";
 import { countOf } from "@/features/offers/quantity";
@@ -138,12 +143,14 @@ export function chosenPostOf(
 }
 
 export function postProblem(
-  pick: Pick<OfferPick, "listSlug" | "kept">,
+  pick: Pick<OfferPick, "key" | "listSlug" | "kept">,
   hasPosts: boolean,
   post: string | null,
+  live: ReadonlyMap<string, Pick<CandidateItem, "listSlug">>,
 ): "other_post" | null {
   if (!hasPosts || pick.kept) return null;
-  return pick.listSlug !== null && pick.listSlug !== post ? "other_post" : null;
+  const { listSlug } = live.get(pick.key) ?? pick;
+  return listSlug !== null && listSlug !== post ? "other_post" : null;
 }
 
 export function startWantOf(

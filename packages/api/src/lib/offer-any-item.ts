@@ -26,3 +26,13 @@ export function anyCopyItem(input: {
   );
   return { copies, hidden: Math.max(0, copies - standing.size), listSlug: source.listSlug };
 }
+
+type Listed = { collectionSlug: string; objektId: string | null; listSlug: string | null };
+
+/** The copies a list shows by serial, by collection. One they offered in a countered offer sits on no list, and a hidden-serial list's any copy still covers it. */
+export function shownOnLists<I extends Listed>(items: readonly I[]): Map<string, I[]> {
+  return Map.groupBy(
+    items.filter((item) => item.objektId !== null && item.listSlug !== null),
+    (item) => item.collectionSlug,
+  );
+}

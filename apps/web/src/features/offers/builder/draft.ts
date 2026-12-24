@@ -4,6 +4,7 @@ import {
   listedAsAny,
   OFFER_NOTE_MAX_LENGTH,
   OFFER_SIDE_LIMIT,
+  type PerList,
   TOPUP_MAX,
   type TopupPayer,
 } from "@repo/api/schemas/offer";
@@ -16,6 +17,7 @@ import { m } from "@/paraglide/messages";
 import { nearPayer } from "../near-picks";
 import { blockedReason, type OfferPick, type OfferSide, toPick } from "../pick";
 import { anyTop, copiesLeft, countOf, totalOf } from "../quantity";
+import { itemsOnList } from "./post-items";
 import type { AddedMatches, OfferPrefill } from "./types";
 
 type Draft = {
@@ -189,12 +191,13 @@ export function resolveAsks(
 export function resolveGetAsks(
   get: readonly OfferPick[],
   items: readonly CandidateItem[],
+  perList?: PerList,
 ): OfferPick[] {
   const taken = new Set(get.flatMap((pick) => (pick.objektId ? [pick.objektId] : [])));
   return get.flatMap((pick) => {
     if (pick.objektId !== null || pick.listSlug === null) return [pick];
     if (pick.flags !== null) return [pick];
-    const onList = items.filter(
+    const onList = itemsOnList(items, perList, pick.listSlug).filter(
       (item) => item.listSlug === pick.listSlug && item.collectionSlug === pick.collectionSlug,
     );
     if (onList.some(listedAsAny)) return [pick];

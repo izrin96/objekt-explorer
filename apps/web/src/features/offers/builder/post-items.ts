@@ -1,0 +1,57 @@
+import type { CandidateItem, PerList } from "@repo/api/schemas/offer";
+
+import { type OfferPick, pickKey } from "@/features/offers/pick";
+
+export function itemsOnList(
+  items: readonly CandidateItem[],
+  perList: PerList | undefined,
+  listSlug: string | null,
+): readonly CandidateItem[] {
+  const onList = listSlug === null ? undefined : perList?.[listSlug];
+  if (listSlug === null || !onList) return items;
+  const copies = new Map(items.map((item) => [item.objektId, item]));
+  const placed = new Set<string>();
+  return items.flatMap((item): CandidateItem[] => {
+    const slug = item.collectionSlug;
+    const own = onList[slug];
+    if (!own) return [item];
+    if (placed.has(slug)) return [];
+    placed.add(slug);
+    const shown = own.shown.flatMap(({ objektId, ratio }) => {
+      const copy = copies.get(objektId);
+      return copy ? [{ ...copy, listSlug, ratio }] : [];
+    });
+    if (!own.any) return shown;
+    const any = {
+      collectionSlug: slug,
+      objektId: null,
+      serial: null,
+      serialEstimated: false,
+      transferable: true,
+      reserved: false,
+      inOpenOffer: [],
+      listSlug,
+      ...own.any,
+    };
+    return [any, ...shown];
+  });
+}
+
+export function liveWithOffered(
+  items: readonly CandidateItem[],
+  onPost: readonly CandidateItem[],
+  offered: ReadonlySet<string>,
+): Map<string, CandidateItem> {
+  const theirs = items.filter((item) => item.objektId !== null && offered.has(item.objektId));
+  return new Map([...theirs, ...onPost].map((item) => [pickKey(item), item]));
+}
+
+export function pickOnPost(
+  pick: OfferPick,
+  live: ReadonlyMap<string, CandidateItem>,
+  postSlug: string | null,
+): OfferPick {
+  const item = live.get(pick.key);
+  if (pick.kept || postSlug === null || item?.listSlug !== postSlug) return pick;
+  return { ...pick, listSlug: postSlug, ratio: item.ratio };
+}

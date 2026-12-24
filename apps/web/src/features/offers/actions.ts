@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { toastManager } from "@/components/ui/toast";
 import { fetchNewer, invalidateChatLists } from "@/features/chat/queries";
+import { useStartGate } from "@/features/user/start-gate";
 import { orpc } from "@/lib/orpc";
 import { isNotFound } from "@/lib/orpc-error";
 import { m } from "@/paraglide/messages";
@@ -14,6 +15,7 @@ export function useOfferActions(
   named: (keys: ReadonlySet<string>) => string,
 ) {
   const queryClient = useQueryClient();
+  const { offerLink } = useStartGate("offer");
   const refresh = () =>
     Promise.all([
       fetchNewer(queryClient, conversationId),
@@ -38,8 +40,18 @@ export function useOfferActions(
     },
   };
 
+  const onAcceptError = (error: Error) => {
+    const refusal = offerRefusalOf(error);
+    if (refusal?.reason !== "no_address") {
+      options.onError(error);
+      return;
+    }
+    void refresh();
+    offerLink(offerRefusalText(refusal, "", "accept"));
+  };
+
   return {
-    accept: useMutation(orpc.offer.accept.mutationOptions(options)),
+    accept: useMutation(orpc.offer.accept.mutationOptions({ ...options, onError: onAcceptError })),
     decline: useMutation(orpc.offer.decline.mutationOptions(options)),
     withdraw: useMutation(orpc.offer.withdraw.mutationOptions(options)),
     cancelTrade: useMutation(orpc.offer.cancelTrade.mutationOptions(options)),

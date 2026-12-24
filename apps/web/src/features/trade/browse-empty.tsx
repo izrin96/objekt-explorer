@@ -9,7 +9,9 @@ import { m } from "@/paraglide/messages";
 
 import { type FeedSearch, forYouFallback } from "./browse-search";
 import { type comparedList, pickOf, type tradeListsOf } from "./compare-rule";
+import { isScopeChecked, matchHintOf } from "./empty-hint";
 import { NoMatches } from "./no-matches";
+import { nothingListedHint, useNothingListed } from "./use-nothing-listed";
 
 export function BrowseEmpty({
   search,
@@ -41,6 +43,14 @@ export function BrowseEmpty({
   onSearch: (patch: Partial<FeedSearch>) => void;
 }) {
   const comparedName = comparedTrade?.name;
+  const counted = comparedTrade
+    ? [comparedTrade, pickOf(comparedTrade, tradeLists).paired].flatMap((list) =>
+        list ? [list.slug] : [],
+      )
+    : tradeLists.map((list) => list.slug);
+  const narrowed = isScopeChecked(scopeNarrowed, search);
+  const nothingListed = useNothingListed(mutual && narrowed ? counted : []);
+  const mutualHint = matchHintOf({ mutual: true, narrowed, nothingListed, typed: false });
   return forYou && collectionFiltering ? (
     <EmptyState
       icon={CardsThreeIcon}
@@ -56,7 +66,13 @@ export function BrowseEmpty({
           ? m.trade_browse_no_mutual_list_title({ list: comparedName })
           : m.trade_browse_no_mutual_title()
       }
-      hint={m.trade_browse_no_mutual_hint()}
+      hint={
+        mutualHint === "nothing_listed"
+          ? nothingListedHint(comparedName)
+          : mutualHint === "scope_checked"
+            ? m.trade_browse_scope_checked_hint()
+            : m.trade_browse_no_mutual_hint()
+      }
       action={
         <div className="flex flex-wrap justify-center gap-2">
           {comparedName ? (
@@ -75,13 +91,8 @@ export function BrowseEmpty({
       compared={
         comparedTrade ? userLists.find((list) => list.slug === comparedTrade.slug) : undefined
       }
-      counted={
-        comparedTrade
-          ? [comparedTrade, pickOf(comparedTrade, tradeLists).paired].flatMap((list) =>
-              list ? [list.slug] : [],
-            )
-          : tradeLists.map((list) => list.slug)
-      }
+      counted={counted}
+      narrowed={narrowed}
       showAll={forYouFallback(search)}
       onAllLists={() => onSearch({ list: undefined })}
       type={

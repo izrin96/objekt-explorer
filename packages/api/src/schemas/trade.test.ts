@@ -139,3 +139,25 @@ describe("post name", () => {
     expect(savePostInputSchema.parse({ ...base, name: " " }).name).toBeNull();
   });
 });
+
+describe("savePostInputSchema again", () => {
+  const base = { kind: "buy" as const, want: "hunt" };
+
+  test("absent stays absent, beside replaces or not", () => {
+    expect(savePostInputSchema.parse(base).again).toBeUndefined();
+    expect(savePostInputSchema.parse({ ...base, replaces: "hunt" }).again).toBeUndefined();
+  });
+
+  test("names a post by its number; replaces may be null beside it, never a slug", () => {
+    expect(savePostInputSchema.parse({ ...base, again: 7, replaces: null }).again).toBe(7);
+    expect(savePostInputSchema.safeParse({ ...base, again: 7, replaces: "hunt" }).success).toBe(
+      false,
+    );
+  });
+
+  test("refuses what is no post number", () => {
+    for (const again of [0, -7, 1.5, 2 ** 31, "7"]) {
+      expect(savePostInputSchema.safeParse({ ...base, again }).success).toBe(false);
+    }
+  });
+});

@@ -22,7 +22,7 @@ export function MakeOfferButton({
   variant = "outline",
   className,
 }: MakeOfferProps) {
-  const { gate } = useStartGate();
+  const { gate } = useStartGate("offer");
   const from = useLocation({ select: (location) => location.href });
   const ref = useRef<HTMLAnchorElement>(null);
   const opener = `offer:${JSON.stringify(start)}`;

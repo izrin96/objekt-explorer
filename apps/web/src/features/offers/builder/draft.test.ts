@@ -381,6 +381,34 @@ describe("resolveGetAsks", () => {
     });
   });
 
+  describe("copies on two lists", () => {
+    const on = (listSlug: string) => [getAsk({ listSlug })];
+    const items = [theirs(null, { copies: 2, hidden: 0 }), theirs("c40"), theirs("c12")];
+    const any = { copies: 2, hidden: 0, bySerial: false };
+    const both = [{ objektId: "c12", ratio: 3 }, { objektId: "c40" }];
+    const perList = {
+      doubles: { [SLUG]: { shown: both.toReversed(), any } },
+      spares: { [SLUG]: { shown: both, any } },
+    };
+
+    test("Copy also on another list: the ask becomes the copy from the list it names", () => {
+      const one = { ...any, copies: 1 };
+      const shown = resolveGetAsks(on("spares"), [theirs("c12")], {
+        doubles: { [SLUG]: { shown: [{ objektId: "c12" }], any: one } },
+        spares: { [SLUG]: { shown: [{ objektId: "c12" }], any: one } },
+      });
+      expect(shown).toHaveLength(1);
+      expect(shown[0]).toMatchObject({ objektId: "c12", listSlug: "spares" });
+    });
+
+    test("One of two copies also on another list: the first that list offers", () => {
+      const shown = resolveGetAsks(on("spares"), items, perList);
+      expect(shown).toHaveLength(1);
+      expect(shown[0]).toMatchObject({ objektId: "c12", listSlug: "spares", ratio: 3 });
+      expect(keysOf(resolveGetAsks(on("doubles"), items, perList))).toEqual(["c40"]);
+    });
+  });
+
   test("the first copy that can be sent stands in for the ask", () => {
     const shown = resolveGetAsks([getAsk()], [theirs("c1"), theirs("c2")]);
     expect(keysOf(shown)).toEqual(["c1"]);
