@@ -64,6 +64,16 @@ Groups 2 to 8 do not depend on each other. Group 1 goes first and can ship alone
 
 ## 9. The whole change
 
-- [ ] 9.1 In a browser on a throwaway copy of the database, as an account made in that copy, at 1440 px and 390 px: each scenario of groups 3, 4, 5, 7 and 8, and the trade page of a trade with a declined copy. Record what was seen. On production, look only, up to the request.
-- [ ] 9.2 `bun run check` and `bun run build --filter=web` pass on the whole repo.
-- [ ] 9.3 Check the `AGENTS.md` of `apps/web`, `packages/api` and `apps/worker`: update a trap this change alters, or record here that none changed.
+- [x] 9.1 In a browser on a throwaway copy of the database, as an account made in that copy, at 1440 px and 390 px: each scenario of groups 3, 4, 5, 7 and 8, and the trade page of a trade with a declined copy. Record what was seen. On production, look only, up to the request.
+  - Seen 2026-12-25 on a throwaway copy, dropped afterwards, signed in as local test accounts, at 1440 px and 390 px, with no sideways scroll:
+  - Group 2: the bell showed all three verified texts: yours, theirs, and the neutral one for a note with no sender.
+  - Group 3: a Buy post, a have post with a give and no get, and a counter to a request for a price start on the other person paying. Nothing given, or a get added, starts on You pay. A payer picked by hand stayed.
+  - Group 4: "spares" gave #141 with its own 1:3 although "doubles" also holds it. Changing Offer on from "doubles" to "spares" kept #141 and changed 1:2 to 1:3. The hidden list read "1 available". After its copy left the list, the pick read "Not on hidden spares" and Send was disabled. In a counter, #141 taken out and picked again from an open post kept the rule that they take only what is on their want lists.
+  - Group 5: leaving after a change of kind changed nothing in the database. `#P-001` Swap to Buy, `#P-002` with a copy in place of a followed list, and `#P-003` Buy to Swap following the list that led `#P-004` each kept row, number and name. The hide of `#P-001` stayed and the hide of `#P-004` moved. Two tabs on one post saved into that post.
+  - Group 6: a declined copy and a pending one on ended trades showed in both people's Timeline with serial and hash, with no deadline and no Accept. The three summary texts and both failed texts showed in their cases.
+  - Group 7: with only one artist selected, For you and Can swap said that only the selected artists are checked.
+  - Group 8: Make offer and Offer to buy asked to link a profile to make offers, and Message kept its words. Go back came first after linking and returned to the post; an address on another site gave no Go back. Accepting an offer whose sender had unlinked showed the new refusal with no link button. The link steps ran on stubbed answers in the browser, so a real Cosmo link with a way back was not tested.
+- [x] 9.2 `bun run check` and `bun run build --filter=web` pass on the whole repo.
+  - 2026-12-25: `check` passed 27 of 27 tasks and the web build succeeded, on the commit before this record.
+- [x] 9.3 Check the `AGENTS.md` of `apps/web`, `packages/api` and `apps/worker`: update a trap this change alters, or record here that none changed.
+  - `packages/api/AGENTS.md`: the trade row now names `lib/trade-post-save.ts`. Nothing in the `AGENTS.md` of `apps/web` or `apps/worker` changed meaning.
