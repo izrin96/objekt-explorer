@@ -1,0 +1,323 @@
+import { describe, expect, test } from "bun:test";
+
+import type { ListType } from "../schemas/list";
+import type { ImportRow } from "../schemas/list-import";
+import { type ImportCopy, type ImportFound, planImport } from "./list-import";
+
+type HandAdded = Parameters<typeof planImport>[3];
+
+const SLUGS = new Set(["a", "b", "c"]);
+
+const sheet = (...rows: Omit<ImportRow, "row">[]): ImportRow[] =>
+  rows.map((row, i) => Object.assign({ row: i + 2 }, row));
+
+const times = <T>(n: number, value: T) => Array.from({ length: n }, () => value);
+
+const copy = (id: string, serial: number, extra: Partial<ImportCopy> = {}): ImportCopy => ({
+  id,
+  slug: "a",
+  serial,
+  transferable: true,
+  ...extra,
+});
+
+const listedCopy = (objektId: string, collectionSlug = "a") => ({ collectionSlug, objektId });
+const listedCollection = (collectionSlug: string) => ({ collectionSlug, objektId: null });
+
+const reasons = (plan: ReturnType<typeof planImport>) =>
+  plan.problems.map(({ row, reason }) => [row, reason]);
+
+describe("a bound list", () => {
+  const plan = (
+    rows: ImportRow[],
+    copies: ImportCopy[],
+    handAdded: HandAdded = [],
+    listType: ListType = "have",
+  ) =>
+    planImport({ listType, ratio: null }, rows, { bound: true, slugs: SLUGS, copies }, handAdded);
+  const added = (result: ReturnType<typeof plan>) => result.entries.map((e) => e.objektId);
+  const picked = (result: ReturnType<typeof plan>) =>
+    result.pins.map((pin) => [pin.row, pin.copy.id]);
+
+  const three = [copy("1", 12), copy("2", 2041), copy("3", 340)];
+
+  test("a token id takes its copy, whatever the row's slug and serial say", () => {
+    const result = plan(sheet({ tokenId: "1", slug: "b", serial: 340 }), three);
+    expect(result.entries).toEqual([
+      {
+        collectionSlug: "a",
+        objektId: "1",
+        price: null,
+        isQyop: false,
+        note: null,
+        ratio: null,
+      },
+    ]);
+    expect(result.pins).toEqual([]);
+  });
+
+  test("a serial takes a copy of the collection with it, and the copy is returned to pin", () => {
+    const result = plan(sheet({ slug: "a", serial: 340 }), three);
+    expect(added(result)).toEqual(["3"]);
+    expect(picked(result)).toEqual([[2, "3"]]);
+  });
+
+  test("a collection alone takes the highest serials first", () => {
+    const result = plan(sheet({ slug: "a" }, { slug: "a" }), three);
+    expect(added(result)).toEqual(["2", "3"]);
+    expect(picked(result)).toEqual([
+      [2, "2"],
+      [3, "3"],
+    ]);
+  });
+
+  test("copies with no known serial come last", () => {
+    const copies = [copy("1", 0), copy("2", 5), copy("3", -1)];
+    expect(added(plan(sheet(...times(3, { slug: "a" })), copies))).toEqual(["2", "1", "3"]);
+  });
+
+  test("rows that name a copy get it before rows that don't, whatever their order", () => {
+    const rows = sheet({ slug: "a" }, { slug: "a", serial: 340 }, { tokenId: "2" });
+    const result = plan(rows, three);
+    expect(added(result)).toEqual(["1", "3", "2"]);
+    expect(result.problems).toEqual([]);
+  });
+
+  test("a token id gets its copy before a row with the same serial", () => {
+    const copies = [copy("1", 7), copy("2", 7)];
+    expect(added(plan(sheet({ slug: "a", serial: 7 }, { tokenId: "1" }), copies))).toEqual([
+      "2",
+      "1",
+    ]);
+  });
+
+  test("a repeated serial gives each row a copy of its own", () => {
+    const copies = [copy("1", 7), copy("2", 7)];
+    const result = plan(sheet(...times(3, { slug: "a", serial: 7 })), copies);
+    expect(added(result)).toEqual(["1", "2"]);
+    expect(reasons(result)).toEqual([[4, "same_copy"]]);
+  });
+
+  test("a copy both reads found counts once", () => {
+    const result = plan(sheet({ slug: "a" }, { tokenId: "1" }), [copy("1", 5), copy("1", 5)]);
+    expect(added(result)).toEqual(["1"]);
+    expect(reasons(result)).toEqual([[2, "not_held"]]);
+  });
+
+  describe("copies already listed", () => {
+    test("a token id or serial of one is already on the list", () => {
+      const rows = sheet({ tokenId: "1" }, { slug: "a", serial: 340 });
+      const result = plan(rows, three, [listedCopy("1"), listedCopy("3")]);
+      expect(result).toEqual({ entries: [], onListRows: [2, 3], problems: [], pins: [] });
+    });
+
+    test("a row that names no copy uses one up before it takes a free one", () => {
+      const result = plan(sheet({ slug: "a" }, { slug: "a" }), three, [listedCopy("1")]);
+      expect(result.onListRows).toEqual([2]);
+      expect(added(result)).toEqual(["2"]);
+    });
+
+    test("one used by a row that names it isn't used again", () => {
+      const result = plan(sheet({ slug: "a" }, { tokenId: "1" }), three, [listedCopy("1")]);
+      expect(result.onListRows).toEqual([3]);
+      expect(added(result)).toEqual(["2"]);
+    });
+
+    test("a repeated serial uses up the listed copy first", () => {
+      const copies = [copy("1", 7), copy("2", 7)];
+      const result = plan(sheet(...times(2, { slug: "a", serial: 7 })), copies, [listedCopy("2")]);
+      expect(result.onListRows).toEqual([2]);
+      expect(added(result)).toEqual(["1"]);
+    });
+
+    test("one that can't be transferred is still already on the list", () => {
+      const copies = [copy("1", 12, { transferable: false })];
+      for (const row of [{ tokenId: "1" }, { slug: "a", serial: 12 }, { slug: "a" }]) {
+        const result = plan(sheet(row), copies, [listedCopy("1")]);
+        expect(result.onListRows).toEqual([2]);
+        expect(result.problems).toEqual([]);
+      }
+    });
+
+    test("one the profile no longer holds is already on the list by its token id", () => {
+      expect(plan(sheet({ tokenId: "9" }), [], [listedCopy("9")]).onListRows).toEqual([2]);
+    });
+  });
+
+  describe("reasons", () => {
+    test("unknown: no such collection", () => {
+      const rows = sheet({ slug: "nope" }, { slug: "nope", serial: 1 });
+      expect(reasons(plan(rows, three))).toEqual([
+        [2, "unknown"],
+        [3, "unknown"],
+      ]);
+    });
+
+    test("not held: a token id, a serial, a collection, or more rows than copies", () => {
+      const rows = sheet(
+        { tokenId: "9", slug: "a" },
+        { slug: "a", serial: 77 },
+        { slug: "b" },
+        ...times(4, { slug: "a" }),
+      );
+      const result = plan(rows, three);
+      expect(added(result)).toEqual(["2", "3", "1"]);
+      expect(reasons(result)).toEqual([
+        [2, "not_held"],
+        [3, "not_held"],
+        [4, "not_held"],
+        [8, "not_held"],
+      ]);
+    });
+
+    test("not transferable: named, by serial, or the only copy left", () => {
+      const copies = [copy("1", 12, { transferable: false }), copy("2", 5)];
+      const rows = sheet({ tokenId: "1" }, { slug: "a", serial: 12 }, { slug: "a" }, { slug: "a" });
+      const result = plan(rows, copies);
+      expect(added(result)).toEqual(["2"]);
+      expect(reasons(result)).toEqual([
+        [2, "not_transferable"],
+        [3, "not_transferable"],
+        [5, "not_transferable"],
+      ]);
+    });
+
+    test("same copy: a second row with the token id or its serial", () => {
+      const rows = sheet({ tokenId: "1" }, { tokenId: "1" }, { slug: "a", serial: 12 });
+      const result = plan(rows, three);
+      expect(added(result)).toEqual(["1"]);
+      expect(reasons(result)).toEqual([
+        [3, "same_copy"],
+        [4, "same_copy"],
+      ]);
+    });
+  });
+
+  test("planning a file again with its result listed adds nothing", () => {
+    const copies = [
+      ...three,
+      copy("4", 7),
+      copy("5", 7),
+      copy("6", 9, { transferable: false }),
+      copy("7", 1, { slug: "b" }),
+      copy("8", 2, { slug: "b" }),
+    ];
+    const rows = sheet(
+      { slug: "a" },
+      { slug: "a", serial: 7 },
+      { tokenId: "1" },
+      { tokenId: "1" },
+      { tokenId: "6" },
+      { slug: "b" },
+      { slug: "nope" },
+    );
+    const first = plan(rows, copies);
+    expect(added(first)).toEqual(["2", "4", "1", "8"]);
+    const second = plan(rows, copies, first.entries);
+    expect(second.entries).toEqual([]);
+    expect(second.onListRows).toEqual([2, 3, 4, 5, 7]);
+  });
+});
+
+describe("an unbound list", () => {
+  const plan = (rows: ImportRow[], handAdded: HandAdded = [], listType: ListType = "general") => {
+    const found: ImportFound<ImportCopy> = {
+      bound: false,
+      slugs: SLUGS,
+      slugByToken: new Map([["1", "a"]]),
+    };
+    return planImport({ listType, ratio: null }, rows, found, handAdded);
+  };
+  const added = (result: ReturnType<typeof plan>) => result.entries.map((e) => e.collectionSlug);
+
+  test("repeated rows add an entry each, with their own values", () => {
+    const rows = sheet({ slug: "a", price: 5000 }, { slug: "a", price: 6000, note: "signed" });
+    const base = { collectionSlug: "a", objektId: null, isQyop: false, ratio: null };
+    expect(plan(rows, [], "sale")).toEqual({
+      entries: [
+        { ...base, price: 5000, note: null },
+        { ...base, price: 6000, note: "signed" },
+      ],
+      onListRows: [],
+      problems: [],
+      pins: [],
+    });
+  });
+
+  test("a collection listed before the import skips all its rows", () => {
+    const rows = sheet({ slug: "a" }, { slug: "b" }, { slug: "a" });
+    const result = plan(rows, [listedCollection("a")]);
+    expect(result.onListRows).toEqual([2, 4]);
+    expect(added(result)).toEqual(["b"]);
+  });
+
+  test("a token id gives its collection, over the slug", () => {
+    expect(added(plan(sheet({ tokenId: "1", slug: "b" })))).toEqual(["a"]);
+  });
+
+  test("a token id or slug that doesn't exist is unknown", () => {
+    const result = plan(sheet({ tokenId: "9", slug: "a" }, { slug: "nope" }));
+    expect(result.entries).toEqual([]);
+    expect(reasons(result)).toEqual([
+      [2, "unknown"],
+      [3, "unknown"],
+    ]);
+  });
+
+  test("a want list takes 20 of a collection, by slug and token id together", () => {
+    const rows = sheet(...times(20, { slug: "a" }), { tokenId: "1" }, { slug: "a" }, { slug: "b" });
+    const result = plan(rows, [], "want");
+    expect(result.entries).toHaveLength(21);
+    expect(reasons(result)).toEqual([
+      [22, "over_limit"],
+      [23, "over_limit"],
+    ]);
+    expect(plan(rows).entries).toHaveLength(23);
+  });
+
+  test("a collection not added by hand is added", () => {
+    expect(added(plan(sheet({ slug: "a" }), [listedCollection("b")], "want"))).toEqual(["a"]);
+  });
+
+  test("planning a file again with its result listed adds nothing", () => {
+    const rows = sheet(...times(22, { slug: "a" }), { tokenId: "1" }, { slug: "b" });
+    const again = plan(rows, plan(rows, [], "want").entries, "want");
+    expect(again).toMatchObject({ entries: [], problems: [] });
+    expect(again.onListRows).toHaveLength(24);
+  });
+});
+
+describe("values", () => {
+  const valuesOf = (listType: ListType, ratio: number | null, row: Partial<ImportRow>) => {
+    const found = { bound: false, slugs: SLUGS, slugByToken: new Map() } as const;
+    const { entries } = planImport({ listType, ratio }, sheet({ slug: "a", ...row }), found, []);
+    const { price, isQyop, note, ratio: own } = entries[0]!;
+    return { price, isQyop, note, ratio: own };
+  };
+  const none = { price: null, isQyop: false, note: null, ratio: null };
+  const all = { price: 5, isQyop: false, note: "n", ratio: 3 };
+
+  test("a list's type decides the columns it keeps", () => {
+    expect(valuesOf("sale", null, all)).toEqual({ ...none, price: 5, note: "n" });
+    expect(valuesOf("have", null, all)).toEqual({ ...none, ratio: 3 });
+    expect(valuesOf("want", null, all)).toEqual({ ...none, ratio: 3 });
+    expect(valuesOf("general", null, all)).toEqual(none);
+    expect(valuesOf("want", null, { isQyop: true })).toEqual(none);
+  });
+
+  test("a price of 0 is no price, and quote your own price clears it", () => {
+    expect(valuesOf("sale", null, { price: 0 })).toEqual(none);
+    expect(valuesOf("sale", null, { price: 5, isQyop: true })).toEqual({ ...none, isQyop: true });
+  });
+
+  test("a note is trimmed, and a blank one is none", () => {
+    expect(valuesOf("sale", null, { note: " mint " }).note).toBe("mint");
+    expect(valuesOf("sale", null, { note: "  " }).note).toBeNull();
+  });
+
+  test("a ratio equal to the list's follows the list", () => {
+    expect(valuesOf("have", 2, { ratio: 2 }).ratio).toBeNull();
+    expect(valuesOf("have", 2, { ratio: 3 }).ratio).toBe(3);
+    expect(valuesOf("have", 2, {}).ratio).toBeNull();
+  });
+});

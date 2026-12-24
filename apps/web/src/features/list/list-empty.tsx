@@ -9,6 +9,7 @@ import { useCurrentUser } from "@/features/user/hooks";
 import { displayNickname, nicknameParam } from "@/lib/address";
 import { m } from "@/paraglide/messages";
 
+import { ImportListButton } from "./import/import-list-dialog";
 import { RuleDialog } from "./rules/rule-dialog";
 import { useListOwned } from "./use-list-owned";
 import { useListTarget } from "./use-list-target";
@@ -55,6 +56,7 @@ export function EmptyList() {
               <Button variant="outline" size="sm" onClick={() => setRuleOpen(true)}>
                 {m.rule_add()}
               </Button>
+              <ImportListButton list={list} />
             </div>
           }
         />
@@ -77,18 +79,21 @@ export function EmptyList() {
         title={m.list_empty_title()}
         hint={m.list_empty_bound_hint({ profile })}
         action={
-          <Button
-            variant="outline"
-            size="sm"
-            render={
-              <Link
-                to="/@{$nickname}"
-                params={{ nickname: nicknameParam(list.profileAddress, list.profile?.nickname) }}
-              />
-            }
-          >
-            {m.list_open_profile_collection({ profile })}
-          </Button>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              render={
+                <Link
+                  to="/@{$nickname}"
+                  params={{ nickname: nicknameParam(list.profileAddress, list.profile?.nickname) }}
+                />
+              }
+            >
+              {m.list_open_profile_collection({ profile })}
+            </Button>
+            <ImportListButton list={list} />
+          </div>
         }
       />
     );
@@ -100,9 +105,12 @@ export function EmptyList() {
       title={m.list_empty_title()}
       hint={m.list_empty_hint()}
       action={
-        <Button variant="outline" size="sm" render={<Link to="/" />}>
-          {m.list_browse_objekts()}
-        </Button>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Button variant="outline" size="sm" render={<Link to="/" />}>
+            {m.list_browse_objekts()}
+          </Button>
+          <ImportListButton list={list} />
+        </div>
       }
     />
   );

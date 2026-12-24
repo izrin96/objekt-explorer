@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { toastManager } from "@/components/ui/toast";
 import { useCosmoArtist } from "@/features/artist/use-cosmo-artist";
+import { downloadFile } from "@/lib/download";
 import { orpc } from "@/lib/orpc";
 import { refusalText } from "@/lib/refusal";
 import { m } from "@/paraglide/messages";
@@ -29,12 +30,7 @@ export function ExportListDialog({
   const exportList = useMutation(
     orpc.list.export.mutationOptions({
       onSuccess: (file) => {
-        const url = URL.createObjectURL(file);
-        const anchor = document.createElement("a");
-        anchor.href = url;
-        anchor.download = file.name;
-        anchor.click();
-        URL.revokeObjectURL(url);
+        downloadFile(file);
         onOpenChange(false);
       },
       onError: (error) => {

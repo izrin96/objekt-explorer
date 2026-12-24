@@ -191,6 +191,35 @@ export function useAddToList() {
   );
 }
 
+export function useImportEntries() {
+  const invalidate = useListInvalidation();
+
+  return useMutation(
+    orpc.list.importEntries.mutationOptions({
+      onSuccess: ({ added }, { rows }) => {
+        const fewer = rows.length - added;
+        toastManager.add({
+          type: added > 0 ? "success" : "info",
+          title:
+            added > 0
+              ? m.list_import_added({ count: formatCount(added) })
+              : m.actions_add_to_list_nothing(),
+          description:
+            fewer > 0 ? m.list_import_added_fewer({ count: formatCount(fewer) }) : undefined,
+        });
+      },
+      onError: (error) => {
+        toastManager.add({
+          type: "error",
+          title: m.list_import_error(),
+          description: refusalText(error),
+        });
+      },
+      onSettled: (_result, _error, { slug }) => invalidate(slug),
+    }),
+  );
+}
+
 export function useRemoveObjektsFromList() {
   const invalidate = useListInvalidation();
 

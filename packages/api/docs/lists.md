@@ -8,7 +8,7 @@ Part of `packages/api/AGENTS.md`, which points here.
 
 `bumpPerson` takes `lockTradeLists` alone; every pair writer takes `lockPosts` then `writePosts` (`docs/trade.md`, Trade posts). Any other order deadlocks against them.
 
-A bound have or sale list takes only copies whose `objekt.transferable` is true: every add and copy path runs its held copies through `keepTransferable` (`lib/list-transferable.ts`), and `addToList` counts the rest as `untransferable`, apart from `skipped` (duplicates) and `unowned`. An untransferable entry already there is marked on the list and removed only by its owner; nothing removes it automatically.
+A bound have or sale list takes only copies whose `objekt.transferable` is true: every add and copy path runs its held copies through `keepTransferable` (`lib/list-transferable.ts`), but import, whose planner keeps the rest to report them by row, and `addToList` counts the rest as `untransferable`, apart from `skipped` (duplicates) and `unowned`. An untransferable entry already there is marked on the list and removed only by its owner; nothing removes it automatically.
 
 `planCopy` checks that the caller owns the target profile before reading its holdings, so `list.copyPreview` cannot read another user's holdings.
 
@@ -22,11 +22,13 @@ A want list's `remove_on_receive` (each delivered copy lowers the want count by 
 
 `writeCopyInto` locks the target's `lists` row `FOR NO KEY UPDATE`, the lock Add rule queues on, so two copies, or a copy and Add rule, cannot pass the 20-rule limit or add a row twice. A collection entry has no unique key, so its skip is `withoutHeld`'s, not `onConflictDoNothing`'s.
 
+Import (`list.importPreview`, `list.importEntries`) plans the preview and the save with one planner, `planImport` (`lib/list-import.ts`), so a rule about rows belongs there. On a bound list, a row that names no copy uses up a listed copy of its collection before it takes a free one, or a second import of the same file would add more copies. The dialog saves the token ids the preview chose, for rows with a serial as well: serials repeat and estimates move, so a planner left to choose again could add a copy the preview never showed. The save reads the list's own entries again under `lockList`, for the reason `writeCopyInto` does; the indexer reads stay outside the transaction.
+
 ## Want count
 
 "Want 3" of a collection is three hand-added `list_entries` rows of it on the want list: same `list_id` and `collection_slug`, null `objekt_id` and `rule_id`. No column holds the number, so matching, alerts, Trade tiles, the CSV and `/api/v1` read it as they read any rows. The most is `WANT_COUNT_MAX` (20). A rule's row for the same collection adds nothing to the number, and nothing sets or lowers it.
 
-The arithmetic is in `lib/want-count.ts`. Every write that can change a count holds the list's row lock (`lockList`, `services/list/lock.ts`), so two at once cannot both read the old number: `list.setCount`, `addToList`, Copy into, Turn into objekts, a verified delivery (`removeReceived`) and Remove what I get in trades (`dropReceived`). Removing entries needs no lock, since it deletes every row it names. A write that also locks a trade row takes the trade first.
+The arithmetic is in `lib/want-count.ts`. Every write that can change a count holds the list's row lock (`lockList`, `services/list/lock.ts`), so two at once cannot both read the old number: `list.setCount`, `addToList`, Copy into, Turn into objekts, import (`saveImport`), a verified delivery (`removeReceived`) and Remove what I get in trades (`dropReceived`). Removing entries needs no lock, since it deletes every row it names. A write that also locks a trade row takes the trade first.
 
 `list.setCount` takes collections and a target number, never a difference, so sending it twice ends in the same state. A row it adds copies the collection's newest `created_at`: the want is not new, and the want-alert query reads an entry newer than a hide as a reason to alert past that hide (`apps/worker/src/job/want-alerts/pairs.ts`).
 

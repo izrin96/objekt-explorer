@@ -28,7 +28,7 @@ import {
 } from "../../schemas/list-copy";
 import { assertProfileOwned } from "../profile";
 import { type PreparedList, writeList } from "./create";
-import { ownedCopiesOf } from "./entries";
+import { ownedCopiesOf, readHandAdded } from "./entries";
 import { lockList } from "./lock";
 import { copyRulesIntoTx, copyRulesTx } from "./rules";
 
@@ -102,13 +102,17 @@ export async function planCopy(source: List, target: CopyTarget, userId: string)
 }
 
 export async function insertCopyRows(tx: Tx, listId: number, rows: CopyRow[]) {
+  let inserted = 0;
   for (let i = 0; i < rows.length; i += TOKEN_CHUNK_SIZE) {
-    await tx
+    const added = await tx
       .insert(listEntries)
       // oxlint-disable-next-line oxc/no-map-spread
       .values(rows.slice(i, i + TOKEN_CHUNK_SIZE).map((row) => ({ listId, ...row })))
-      .onConflictDoNothing();
+      .onConflictDoNothing()
+      .returning({ id: listEntries.id });
+    inserted += added.length;
   }
+  return inserted;
 }
 
 /** Creates the copy, its rows, a carried Ratio for all and a want list's rules, in one transaction. */
@@ -148,10 +152,7 @@ export async function planCopyInto(target: List, source: List, userId: string) {
       },
       userId,
     ),
-    db
-      .select({ collectionSlug: listEntries.collectionSlug, objektId: listEntries.objektId })
-      .from(listEntries)
-      .where(and(eq(listEntries.listId, target.id), isNull(listEntries.ruleId))),
+    readHandAdded(db, target.id),
   ]);
 
   const ratio = carriesRatios(source.listType, target.listType) ? source.ratio : null;
@@ -173,10 +174,7 @@ export async function planCopyInto(target: List, source: List, userId: string) {
 export async function writeCopyInto(target: List, source: List, rows: CopyRow[]) {
   await db.transaction(async (tx) => {
     if (!(await lockList(tx, target.id))) throw new ORPCError("NOT_FOUND");
-    const held = await tx
-      .select({ collectionSlug: listEntries.collectionSlug, objektId: listEntries.objektId })
-      .from(listEntries)
-      .where(and(eq(listEntries.listId, target.id), isNull(listEntries.ruleId)));
+    const held = await readHandAdded(tx, target.id);
     await insertCopyRows(tx, target.id, withoutHeld(rows, held).rows);
     if (target.listType === "want" && source.listType === "want") {
       await copyRulesIntoTx(tx, source.id, target.id);

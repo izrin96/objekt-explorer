@@ -31,7 +31,6 @@ export function assertTakesPrices(list: Pick<List, "listType">) {
   }
 }
 
-/** Every copy `owner` holds of the collections named by `slugs`, with its slug and serial. */
 export function ownedCopiesOf(owner: string, slugs: string[]) {
   return chunkMap(slugs, TOKEN_CHUNK_SIZE, (batch) =>
     indexer
@@ -39,6 +38,7 @@ export function ownedCopiesOf(owner: string, slugs: string[]) {
         id: objekts.id,
         slug: collections.slug,
         serial: objekts.serial,
+        mintedAt: objekts.mintedAt,
         transferable: objekts.transferable,
       })
       .from(objekts)
@@ -192,7 +192,7 @@ async function addWants(listId: number, slugs: string[], skipDups: boolean) {
   return added;
 }
 
-async function knownSlugs(slugs: string[]) {
+export async function knownSlugs(slugs: string[]) {
   const found = await chunkMap(Array.from(new Set(slugs)), TOKEN_CHUNK_SIZE, (batch) =>
     indexer
       .select({ slug: collections.slug })
@@ -201,6 +201,12 @@ async function knownSlugs(slugs: string[]) {
   );
   return new Set(found.map((row) => row.slug));
 }
+
+export const readHandAdded = (from: typeof db | Tx, listId: number) =>
+  from
+    .select({ collectionSlug: listEntries.collectionSlug, objektId: listEntries.objektId })
+    .from(listEntries)
+    .where(and(eq(listEntries.listId, listId), isNull(listEntries.ruleId)));
 
 async function resolveEntryTokens(slug: string, entryIds: number[]) {
   const source = await db.query.lists.findFirst({ columns: { id: true }, where: { slug } });

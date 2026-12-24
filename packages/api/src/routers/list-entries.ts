@@ -15,9 +15,11 @@ import {
   dropReceivedInputSchema,
   removeObjektsFromListInputSchema,
 } from "../schemas/list";
+import { importEntriesInputSchema, importEntriesOutputSchema } from "../schemas/list-import";
 import { addCandidates } from "../services/list/add-candidates";
 import { addEntries, assertTakesPrices, removeEntries } from "../services/list/entries";
 import { buildListEntries } from "../services/list/entry-view";
+import { previewImport, saveImport } from "../services/list/import";
 import {
   fetchListPreviews,
   fetchListWithEntries,
@@ -30,6 +32,8 @@ import { dropReceived } from "../services/list/received";
 import { touchList } from "../services/list/shared";
 import { findTrade } from "../services/offer/trades";
 import { refuseOverUserLimit } from "../services/redis";
+
+const limitImports = (userId: string) => refuseOverUserLimit("list-import", userId, 60, 60);
 
 export const listEntriesRouter = {
   listEntries: pub
@@ -126,6 +130,22 @@ export const listEntriesRouter = {
       return { entries, skipped, unowned, untransferable, overLimit };
     },
   ),
+
+  importPreview: authed
+    .input(importEntriesInputSchema)
+    .output(importEntriesOutputSchema)
+    .handler(async ({ input: { slug, rows }, context: { session } }) => {
+      await limitImports(session.user.id);
+      return previewImport(await findHeldList(slug, session.user.id), rows);
+    }),
+
+  importEntries: authed
+    .input(importEntriesInputSchema)
+    .output(importEntriesOutputSchema)
+    .handler(async ({ input: { slug, rows }, context: { session } }) => {
+      await limitImports(session.user.id);
+      return saveImport(await findHeldList(slug, session.user.id), rows);
+    }),
 
   removeObjektsFromList: authed.input(removeObjektsFromListInputSchema).handler(
     async ({

@@ -1,0 +1,12 @@
+import { expect, test } from "bun:test";
+
+import { templateCsv } from "./template";
+
+test("the template has the columns that fit the list", () => {
+  expect(templateCsv({ listType: "general", isProfileBind: false })).toBe("collection_id");
+  expect(templateCsv({ listType: "want", isProfileBind: false })).toBe("collection_id,ratio");
+  expect(templateCsv({ listType: "have", isProfileBind: true })).toBe("collection_id,serial,ratio");
+  expect(templateCsv({ listType: "sale", isProfileBind: true })).toBe(
+    "collection_id,serial,price,is_qyop,note",
+  );
+});

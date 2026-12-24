@@ -9,6 +9,7 @@ import {
   PencilSimpleIcon,
   ShareNetworkIcon,
   TrashIcon,
+  UploadSimpleIcon,
   UsersIcon,
 } from "@phosphor-icons/react";
 import { canBeOnTrade, pickedSides, tradeSideOf } from "@repo/api/schemas/list";
@@ -38,6 +39,7 @@ import { CopyListDialog } from "./copy-list-dialog";
 import { DeleteListDialog } from "./delete-list-dialog";
 import { EditListDialog } from "./edit-list-dialog";
 import { ExportListDialog } from "./export-list-dialog";
+import { ImportListDialog } from "./import/import-list-dialog";
 import { getListLinkOption, tradePostLink } from "./list-link";
 import { listPostTags } from "./list-post-tags";
 import {
@@ -63,6 +65,7 @@ export function ListHeader() {
   const canTradeMatch = isOwner && (side === "want" || (side === "have" && list.isProfileBind));
   const [compareOpen, setCompareOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [copyOpen, setCopyOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -185,6 +188,12 @@ export function ListHeader() {
                 <DownloadSimpleIcon />
                 {m.common_actions_export()}
               </MenuItem>
+              {isOwner ? (
+                <MenuItem onClick={() => setImportOpen(true)}>
+                  <UploadSimpleIcon />
+                  {m.list_import_action()}
+                </MenuItem>
+              ) : null}
               <MenuItem
                 onClick={() =>
                   void copyWithToast(list.slug, {
@@ -239,6 +248,7 @@ export function ListHeader() {
             onOpenChange={setEditOpen}
             redirectOnSave
           />
+          <ImportListDialog list={list} open={importOpen} onOpenChange={setImportOpen} />
           <CopyListDialog slug={list.slug} open={copyOpen} onOpenChange={setCopyOpen} />
           {canAddRule ? (
             <RuleDialog

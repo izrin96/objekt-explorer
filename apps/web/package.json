@@ -59,6 +59,7 @@
     "react-day-picker": "^10.0.3",
     "react-dom": "catalog:",
     "react-intersection-observer": "^11.0.1",
+    "read-excel-file": "^9.3.32",
     "recharts": "^3.11.3",
     "tailwind-merge": "^3.7.3",
     "virtua": "^0.56.1",
