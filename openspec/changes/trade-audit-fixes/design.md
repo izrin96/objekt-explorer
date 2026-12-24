@@ -92,7 +92,9 @@ While `again` is set:
 
 The rest of `planPost` and `savePost` then works as for Edit post: sides not picked are `off`, own ones are deleted after the description is copied to the new lead, followed ones are freed, and `writePosts` gives the row its new lead. The `trade_post_list_paired` refusal does not fire for a partner the edit itself drops.
 
-The row planner needs no change. A script over the pure planner checked ten saves of an off-Trade post named this way: Swap to Buy with own and followed sides, a followed Has replaced by a copy, Swap to Sell, Buy to Swap, both sides replaced, another post on Trade, and a post already back on Trade. Each kept its row, with no delete and no insert.
+The row planner needs one change. A script over the pure planner checked ten saves of an off-Trade post named this way: Swap to Buy with own and followed sides, a followed Has replaced by a copy, Swap to Sell, Buy to Swap, both sides replaced, another post on Trade, and a post already back on Trade. Each kept its row, with no delete and no insert.
+
+An eleventh save did not: a Buy post becomes a Swap or a Sell that takes swaps, and its new Has or Sale follows a list that already leads another post off Trade. Both rows are off Trade, so the planner kept the lead's row and deleted the one being edited. `planPostRows` now keeps the row of the post being edited whenever its want list joins the new lead. The other post ends and its hides move over, as in every merge of two rows. `trade-post-save.test.ts` holds all eleven.
 
 *Rejected:* naming the post by a list's slug, as `replaces` does. A list can be in two posts, so a slug can name the wrong one.
 
