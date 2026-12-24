@@ -12,6 +12,7 @@ import {
   tradeableEntries,
   untradeableKey,
   ruleTiles,
+  withSets,
 } from "./trade-feed";
 import { type FeedEntry, pairPosts, type TradeList } from "./trade-posts";
 import {
@@ -73,6 +74,35 @@ describe("ownership", () => {
     const [post] = pairPosts([list({ id: 1, listType: "have" })]);
     const sold = tradeableEntries([entry(1, "s2", "t2")], "u1", untradeable);
     expect(assemblePost(post!, () => sold, null, NO_FILTER)).toBeNull();
+  });
+});
+
+describe("withSets", () => {
+  const row = { id: 7, listId: 1, size: 3, price: 9, asks: null };
+  const member = (id: number, setId: number | null = 7) => ({ ...entry(id, `s${id}`), setId });
+
+  test("a whole set's entries carry it, and a loose one carries none", () => {
+    const set = { id: 7, size: 3, price: 9, asks: null };
+    expect(withSets([member(1), member(2), member(3), member(4, null)], [row])).toEqual([
+      { ...entry(1, "s1"), set },
+      { ...entry(2, "s2"), set },
+      { ...entry(3, "s3"), set },
+      entry(4, "s4"),
+    ]);
+  });
+
+  test("a member the owner can't trade takes the whole set with it", () => {
+    const members = [member(1), member(2), member(3), member(4, null)];
+    const shown = tradeableEntries(
+      members,
+      "u1",
+      new Set([untradeableKey("u1", { objektId: null, slug: "s2" })]),
+    );
+    expect(withSets(shown, [row])).toEqual([entry(4, "s4")]);
+  });
+
+  test("a set with no row, ungrouped since the entries were read, leaves them loose", () => {
+    expect(withSets([member(1)], [])).toEqual([entry(1, "s1")]);
   });
 });
 

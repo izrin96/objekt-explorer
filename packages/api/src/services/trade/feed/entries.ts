@@ -2,11 +2,12 @@ import { db } from "@repo/db";
 import { listEntries, listRule, lists, tradePost } from "@repo/db/schema";
 import { type SQL, and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 
-import { tradeableEntries } from "../../../lib/trade-feed";
+import { tradeableEntries, withSets } from "../../../lib/trade-feed";
 import { type PostRow } from "../../../lib/trade-post-state";
 import { type FeedEntry, type PostFields, postFromRow } from "../../../lib/trade-posts";
 import { listTradeStateSql } from "../../../lib/trade-sql";
 import type { ListType } from "../../../schemas/list";
+import { fetchSetRows } from "../../list/sets";
 import { redis, redisFailOpen } from "../../redis";
 import { postRowColumns } from "../lists";
 import { fetchUntradeable } from "../untradeable";
@@ -97,7 +98,7 @@ export function postOfFeedRow<L extends FeedListRow>(
 }
 
 const postKey = (list: Pick<FeedList, "id" | "updatedAt">) =>
-  `trade:post:4:${list.id}:${list.updatedAt}`;
+  `trade:post:5:${list.id}:${list.updatedAt}`;
 
 type StoredPost = { at: number; entries: FeedEntry[] };
 
@@ -191,6 +192,7 @@ async function computePostEntries(
       objektId: listEntries.objektId,
       ruleId: listEntries.ruleId,
       ratio: sql<number | null>`coalesce(${listEntries.ratio}, ${listRule.ratio}, ${lists.ratio})`,
+      setId: listEntries.bundleId,
     })
     .from(listEntries)
     .innerJoin(lists, eq(lists.id, listEntries.listId))
@@ -205,7 +207,7 @@ async function computePostEntries(
       ),
     );
 
-  const byList = new Map<number, FeedEntry[]>();
+  const byList = new Map<number, (FeedEntry & { setId: number | null })[]>();
   for (const row of rows) {
     const entries = byList.get(row.listId) ?? [];
     entries.push({
@@ -214,29 +216,36 @@ async function computePostEntries(
       objektId: row.objektId,
       ...(row.ruleId !== null && { ruleId: row.ruleId }),
       ...(row.ratio !== null && { ratio: row.ratio }),
+      setId: row.setId,
     });
     byList.set(row.listId, entries);
   }
 
-  const untradeable = await fetchUntradeable(
-    feedLists
-      .filter((list) => list.listType !== "want")
-      .flatMap((list) =>
-        (byList.get(list.id) ?? []).map((entry) => ({
-          userId: list.userId,
-          objektId: entry.objektId,
-          slug: entry.slug,
-        })),
-      ),
-    addressesOf,
-  );
+  const [setRows, untradeable] = await Promise.all([
+    fetchSetRows({ setIds: rows.flatMap((row) => row.setId ?? []) }),
+    fetchUntradeable(
+      feedLists
+        .filter((list) => list.listType !== "want")
+        .flatMap((list) =>
+          (byList.get(list.id) ?? []).map((entry) => ({
+            userId: list.userId,
+            objektId: entry.objektId,
+            slug: entry.slug,
+          })),
+        ),
+      addressesOf,
+    ),
+  ]);
+  const setsByList = Map.groupBy(setRows, (set) => set.listId);
 
   const result = new Map<number, FeedEntry[]>();
   await Promise.all(
     feedLists.map((list) => {
       const entries = byList.get(list.id) ?? [];
-      const shown =
-        list.listType === "want" ? entries : tradeableEntries(entries, list.userId, untradeable);
+      const shown = withSets(
+        list.listType === "want" ? entries : tradeableEntries(entries, list.userId, untradeable),
+        setsByList.get(list.id) ?? [],
+      );
       result.set(list.id, shown);
       const stored: StoredPost = { at, entries: shown };
       return redisFailOpen("trade post", () =>

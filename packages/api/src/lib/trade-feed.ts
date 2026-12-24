@@ -1,5 +1,6 @@
 import { offersSwaps } from "../schemas/open-to";
 import { PREVIEW_LIMIT, SOLO_PREVIEW_LIMIT } from "../schemas/trade";
+import { isWhole, type SetRow, settleSets } from "./list-sets";
 import { ruleSamples } from "./rule-samples";
 import type { FeedEntry, ListState, Post, TradeList } from "./trade-posts";
 import {
@@ -82,12 +83,30 @@ export function untradeableKey(userId: string, entry: { objektId: string | null;
     : `${userId}:objekt:${entry.objektId}`;
 }
 
-export function tradeableEntries(
-  entries: FeedEntry[],
+export function tradeableEntries<E extends FeedEntry>(
+  entries: E[],
   userId: string,
   untradeable: ReadonlySet<string>,
-): FeedEntry[] {
+): E[] {
   return entries.filter((entry) => !untradeable.has(untradeableKey(userId, entry)));
+}
+
+/**
+ * `entries` are those of one list its owner can still trade, so a set they don't fill up to its
+ * `size` loses all of them. An entry whose set has no row is loose.
+ */
+export function withSets(
+  entries: readonly (FeedEntry & { setId: number | null })[],
+  rows: readonly SetRow[],
+): FeedEntry[] {
+  const states = settleSets(rows, entries, () => true);
+  return entries.flatMap(({ setId, ...entry }) => {
+    const state = setId === null ? undefined : states.get(setId);
+    if (!state) return [entry];
+    if (!isWhole(state)) return [];
+    const { id, size, price, asks } = state;
+    return [{ ...entry, set: { id, size, price, asks } }];
+  });
 }
 
 type PreviewItem = {

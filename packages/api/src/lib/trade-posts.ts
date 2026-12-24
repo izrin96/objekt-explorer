@@ -115,6 +115,8 @@ export function nextBumpAt(bumpedAt: string | null, now: Date): string | null {
   return next > now.getTime() ? new Date(next).toISOString() : null;
 }
 
+export type EntrySet = { id: number; size: number; price: number | null; asks: number | null };
+
 export type FeedEntry = {
   id: number;
   slug: string;
@@ -123,4 +125,6 @@ export type FeedEntry = {
   ruleId?: number;
   /** the trade ratio that applies (the entry's or rule's, else the list's); absent is 1:1 */
   ratio?: number;
+  /** the set the entry goes with; only a whole set's entries carry one, the rest are left out */
+  set?: EntrySet;
 };
