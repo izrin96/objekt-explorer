@@ -324,3 +324,18 @@ The change was undone after the last row, and the next send kept its number.
 **After the proof.** The renames and the review fixes of 7.3 came later. They have unit tests, the full check and the build, and were not run against a database or a browser again.
 
 **Widths and languages.** Not every scenario was repeated at 390 px, only the two lines and four of the cards. There each line sits under its tiles and above the Send bar. The longest builder line and "2 of 5 had no single price…" wrap to two lines in Korean and Japanese, with no sideways scroll at 390 or 1440 px.
+
+## Production counts
+
+2026-12-25, about 07:00 MYT, read-only, server load 3.7 on 2 cores. Times are the server's own (`EXPLAIN (ANALYZE, BUFFERS)`), three rounds in one session, everything already in memory.
+
+- `offer` holds 29,761 rows: 5.4 MB, 13 MB with its indexes. 426 offers were sent in the last 24 hours. No transaction held it, and none was running long. The migration's four checks read those 5.4 MB once.
+- The largest want list on Trade has 12,727 entries, all through rules. `list_rule` has 686 rows.
+
+| Read | Rounds | Median |
+| --- | --- | --- |
+| `wantListOf` before, whole list | 10.7, 15.9, 20.1 ms | 15.9 ms |
+| `wantListOf` now, whole list | 23.7, 26.5, 23.1 ms | 23.7 ms |
+| `wantRatiosOn`, 200 collections of it | 10.5, 9.7, 6.3 ms | 9.7 ms |
+
+Both are under the 50 ms limit of task 7.1, on the worst list there is. The added time is the join to `list_rule` over 12,727 rows; it reads 14 more pages.
