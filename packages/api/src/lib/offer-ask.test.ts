@@ -215,6 +215,7 @@ describe("askColumns", () => {
     ["a total of 0", money(0, 0), kept("0.00", 0)],
     ["the largest total", money(TOPUP_MAX, 0), kept("9999999999.99", 0)],
     ["a total too large to hold", money(TOPUP_MAX + 1, 0), NO_ASK],
+    ["a total below 0, from a price older than the rule against it", money(-1, 0), NO_ASK],
     ["another name for a currency", money(14_000, 0, "WON"), kept("14000.00", 0, "KRW")],
   ])("%s", (_, ask, columns) => {
     expect(askColumns(ask)).toEqual(columns);

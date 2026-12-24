@@ -144,7 +144,7 @@ Checks:
 - `offer_ask_money_complete`: `(ask_currency IS NULL) = (ask_unpriced IS NULL) AND (ask_amount IS NULL OR ask_currency IS NOT NULL) AND (ask_currency IS NULL OR ask_amount IS NOT NULL OR ask_unpriced > 0)`
 - `offer_ask_money_range`: `ask_amount >= 0 AND ask_unpriced >= 0`. Zero is allowed: a list price can be 0.
 
-A failed check would refuse an offer, which this change must never do. So one pure mapper, `askColumns(ask)`, builds the four values. It returns all nulls for a total above `TOPUP_MAX`, and its tests cover every row above.
+A failed check would refuse an offer, which this change must never do. So one pure mapper, `askColumns(ask)`, builds the four values. It returns all nulls for a total above `TOPUP_MAX` or below 0 (the API took negative prices until June 2026), and its tests cover every row above.
 
 `ask_count` is `integer`, not `smallint`: 200 picks at 5 fit either, but a set's number has no limit yet.
 
@@ -287,7 +287,8 @@ A set picked whole stands in for its objekts:
 - 1.2: `openspec/specs/web-lists/spec.md` does not hold "Want count" yet: `want-count` is not archived, and this change is archived after it. No sentence in the main `web-trade-offers` spec says that an offer keeps no total or that the card shows no price.
 - 2.3: a shown copy with both a named and a whole-collection entry on one list now takes the named entry's ratio. It took whichever was added first.
 - 5.3: the plan hid the line while the Want's ratios load. It now stays as it was until they are read (`builder/use-held-ask.ts`, Decision 3), and the spec has a scenario for it.
-- 7.3: the comment pass deleted 20 of the 21 comments this change added; the lock-timeout one in the migration stays. Names took over what some of them said: `wantCount` (was `count`), `noSinglePrice` (was `unpriced`, which `CollectionAsk` uses for "no price listed"; the column stays `ask_unpriced`), `mayHaveRatiosOnBothSides` and `isWantOnTrade`. `askOfPicks` lost `asks: null`: the builder does not call it where there is no ask. The type comments of 4.4 went with the rest.
+- 7.3: the comment pass deleted 20 of the 21 comments this change added; the lock-timeout one in the migration stays. Names took over what some of them said: `wantCount` (was `count`), `noSinglePrice` (was `unpriced`, which `CollectionAsk` uses for "no price listed"; the column stays `ask_unpriced`), `mayHaveRatiosOnBothSides` and `isWantOnTrade`. `askOfPicks` lost `asks: null`: the builder does not call it where there is no ask. The type comments of 4.4 went with the rest. Two flags of the pass were not taken as asked: `TOPUP_MAX` keeps its name, since the builder's own total uses it too and a test pins the largest total the column holds; `itemsOnLists` still drops an any item's ratio, which a test now states.
+- 7.3, code review: four fixes. A total below 0 would have failed `offer_ask_money_range` and refused the offer; it now keeps nothing. The held line is tied to the post, not its list, since two posts can share a list. The price comparison rounds as the currency is shown, so 14,000.40 against 14,000 KRW matches. The spec now says that a pick that can't be sent does not count, as Decision 1 does. Left as they are: `postWantOf` states in TypeScript the row the insert picks in SQL, where a post deleted meanwhile must still fall back; its test covers the same three cases.
 - 7.6: `packages/api/AGENTS.md` is the only `AGENTS.md` that changed.
 
 ## Local proof
@@ -319,5 +320,7 @@ The change was undone after the last row, and the next send kept its number.
 **The builder.** In English at 1440 px: the counts, each top-up wording, a give not on their Want, want counts, by hand and by rule, two rules, a set rule, a Want that only buys, ratios on both sides, mixed copies, a switch of Offer on, a sale post, a counter, a pick in a trade in progress. With the Want's read blocked, no line showed and Send worked. A real Send from the page, below the number on a closed post, went through and carried no new field. Not looked at: the chips on the rows and header of the serial dialog, whose file this change does not touch.
 
 **Adding a give.** The line was gone for 293 ms on each give added. With `useHeldAsk` it goes from "You give 1." to "You give 2." in one step.
+
+**After the proof.** The renames and the review fixes of 7.3 came later. They have unit tests, the full check and the build, and were not run against a database or a browser again.
 
 **Widths and languages.** Not every scenario was repeated at 390 px, only the two lines and four of the cards. There each line sits under its tiles and above the Send bar. The longest builder line and "2 of 5 had no single price…" wrap to two lines in Korean and Japanese, with no sideways scroll at 390 or 1440 px.

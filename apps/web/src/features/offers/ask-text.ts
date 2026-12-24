@@ -1,3 +1,4 @@
+import { centsShown } from "@repo/api/schemas/asking-total";
 import type { OfferView } from "@repo/api/schemas/offer";
 import type { OfferAsk } from "@repo/api/schemas/offer-ask";
 import { normalizeCurrency } from "@repo/lib/currency";
@@ -7,11 +8,14 @@ import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
 
 import type { MoneyView } from "./builder/money";
+import type { OfferSide } from "./pick";
+
+export type AskText = { side: OfferSide; text: string };
 
 export function builderAskText(
   ask: OfferAsk | null,
   { topup, picks }: { topup: Pick<MoneyView, "on" | "amount" | "payer">; picks: number },
-): { side: "get" | "give"; text: string } | null {
+): AskText | null {
   if (ask === null || ask.kind === "money") return null;
   const payer = topup.on && (topup.amount ?? 0) > 0 ? topup.payer : null;
   if (ask.kind === "count") {
@@ -41,8 +45,6 @@ export function builderAskText(
   const first = theyGive({ count: formatCount(ask.wouldGive) });
   return { side: "give", text: m.offer_ask_line({ first, second }) };
 }
-
-const cents = (amount: string) => Math.round(Number(amount) * 100);
 
 export function cardAskText({
   ask,
@@ -80,7 +82,8 @@ export function cardAskText({
   ) {
     return m.offer_asked_price({ total });
   }
-  const over = cents(topup.amount) - cents(ask.amount);
+  const shown = (amount: string) => centsShown(Number(amount), ask.currency);
+  const over = shown(topup.amount) - shown(ask.amount);
   if (over === 0) return m.offer_asked_price_match();
   const difference = money(Math.abs(over) / 100);
   return over < 0

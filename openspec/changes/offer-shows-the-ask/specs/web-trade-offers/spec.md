@@ -47,7 +47,7 @@ An any-serial tile, control or pick SHALL carry the ratio chip only when every c
 - **THEN** neither the tile nor the pick carries a chip
 
 ### Requirement: What they ask for the picks
-While Offer on names a have post and at least one objekt under You get carries a ratio, the builder SHALL show one line under You get: "They ask {asked} for these. You give {given}." {asked} SHALL be the sum of the picks' ratios, a pick with no ratio counting as 1. {given} SHALL be the number of objekts under You give, on the post's Want or not. With exactly one objekt under You get, the line SHALL open "They ask {asked} for this."
+While Offer on names a have post and at least one objekt under You get carries a ratio, the builder SHALL show one line under You get: "They ask {asked} for these. You give {given}." {asked} SHALL be the sum of the picks' ratios, a pick with no ratio counting as 1. {given} SHALL be the number of objekts under You give, on the post's Want or not. A pick that can't be sent, on either side, SHALL not count. With exactly one objekt under You get, the line SHALL open "They ask {asked} for this."
 
 #### Scenario: Two at 1:2 and one with no ratio
 - **WHEN** the sender picks A and B, each at ratio 2, and C with no ratio from rin.trades's "doubles", and gives 2 objekts
@@ -244,6 +244,10 @@ On an offer that keeps a total with every pick priced, brings no objekts and car
 #### Scenario: Above
 - **WHEN** the picks asked 12.00 USD and the sender pays 15.00 USD
 - **THEN** the card reads "$3.00 above your price of $12.00"
+
+#### Scenario: A difference too small to show
+- **WHEN** the picks asked 14,000 KRW and the sender pays 14,000.40 KRW
+- **THEN** the card reads "Matches your price"
 
 #### Scenario: Another name for the same currency
 - **WHEN** the list's currency is written "WON", the picks asked 14,000 and the sender pays 14,000 KRW

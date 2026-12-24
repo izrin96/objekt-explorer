@@ -2,13 +2,12 @@ import { normalizeCurrency } from "@repo/lib/currency";
 
 import { type OfferAskView, TOPUP_MAX } from "../schemas/offer";
 import type { AskPick, OfferAsk, PostAsks, WantRatios } from "../schemas/offer-ask";
-import { anyRatioOf, entryCovering } from "./offer-entry-ratio";
+import { anyRatioOf, type Copy, entryCovering } from "./offer-entry-ratio";
 import type { PartnerRow } from "./offer-recipient-rules";
 import { isPartnerWants, type WantListRef } from "./offer-rules";
 import { type PricedEntry, saleAsksOf } from "./offer-sale-asks";
 
 type AskedEntry = PricedEntry & { ratio: number | null };
-type Copy = { id: string; slug: string };
 
 export type WantRatioEntry = {
   slug: string;
@@ -117,7 +116,8 @@ export type AskColumns = {
 
 export function askColumns(ask: OfferAsk | null): AskColumns {
   if (ask?.kind === "count") return { ...NO_ASK, askCount: ask.asked };
-  if (ask?.kind !== "money" || (ask.amount ?? 0) > TOPUP_MAX) return NO_ASK;
+  if (ask?.kind !== "money") return NO_ASK;
+  if (ask.amount !== null && (ask.amount < 0 || ask.amount > TOPUP_MAX)) return NO_ASK;
   return {
     askCount: null,
     askAmount: ask.amount?.toFixed(2) ?? null,

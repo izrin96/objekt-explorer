@@ -7,6 +7,7 @@ import {
   sentPicks,
   wantsOrUnknown,
 } from "../../lib/offer-ask";
+import type { Copy } from "../../lib/offer-entry-ratio";
 import type { PartnerRow } from "../../lib/offer-recipient-rules";
 import type { CreateOfferInput } from "../../schemas/offer";
 import { askOfPicks } from "../../schemas/offer-ask";
@@ -20,7 +21,7 @@ export async function askAtSend(
     namedRow: number | null;
     rows: readonly PartnerRow[];
     entries: readonly AllowedEntry[];
-    spare: readonly { id: string; slug: string }[];
+    spare: readonly Copy[];
   },
 ): Promise<AskColumns> {
   const entries = on.entries.filter((entry) => entry.listId === on.stored);

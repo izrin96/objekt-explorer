@@ -289,7 +289,7 @@ const candidateItemSchema = z.object({
   bySerial: z.boolean(),
   /** any copy only: of `copies`, those no serial in this read stands for, which only Any serial reaches */
   hidden: z.number().int().optional(),
-  /** theirs from a have list: the trade ratio its entry asks (the entry's, else the list's); shown, never checked */
+  /** theirs from a have list: the trade ratio its entry asks (the entry's, else the list's), for any copy only when all agree; shown, never checked */
   ratio: z.number().int().optional(),
   ratioVaries: z.literal(true).optional(),
 });

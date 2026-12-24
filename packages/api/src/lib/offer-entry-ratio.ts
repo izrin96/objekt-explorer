@@ -1,7 +1,7 @@
 import type { CandidateItem } from "../schemas/offer";
 import type { ListEntryRef } from "./offer-rules";
 
-type Copy = { id: string; slug: string };
+export type Copy = { id: string; slug: string };
 
 export function entryCovering<E extends ListEntryRef>(entries: readonly E[]) {
   const named = new Map<string, E>();

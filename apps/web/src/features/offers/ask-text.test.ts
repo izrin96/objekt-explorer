@@ -120,5 +120,6 @@ describe("cardAskText", () => {
     const ask = money("14000.00", 0, "WON");
     expect(card(ask, 0, pays("14000.00", "KRW"))).toBe("Matches your price");
     expect(card(ask, 0, pays("9000.00", "KRW"))).toBe("₩5,000 below your price of ₩14,000");
+    expect(card(ask, 0, pays("14000.40", "KRW"))).toBe("Matches your price");
   });
 });

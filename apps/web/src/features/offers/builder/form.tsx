@@ -355,7 +355,7 @@ export function BuilderForm({
       topup: topupNow,
       picks: totalOf(sendable[ask?.kind === "wants" ? "give" : "get"]),
     }),
-    postSlug,
+    postKey,
     wantsAsked && wantedRead.isLoading && wantedRead.failureCount === 0,
   );
 
