@@ -17,7 +17,6 @@ export type MoneyFieldsProps = {
   amountRef: RefObject<HTMLInputElement | null>;
   amount: number | null;
   onAmount: (amount: number | null) => void;
-  onAmountBlur: () => void;
   currency: string;
   onCurrency: (currency: string) => void;
   error: string | null;
@@ -27,7 +26,6 @@ export function MoneyFields({
   amountRef,
   amount,
   onAmount,
-  onAmountBlur,
   currency,
   onCurrency,
   error,
@@ -54,7 +52,6 @@ export function MoneyFields({
               className="text-start"
               aria-invalid={error !== null || undefined}
               aria-describedby={error !== null ? errorId : undefined}
-              onBlur={onAmountBlur}
             />
           </NumberFieldGroup>
         </NumberField>
