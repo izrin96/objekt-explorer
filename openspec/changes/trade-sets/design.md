@@ -498,3 +498,30 @@ In psql on the clone, each in a transaction rolled back: an entry can't take a s
 - A set id that is gone or on another list refuses `list_set_changed`. A set's price is at most 9,999,999,999.99, what the column holds.
 - A copy names `sets` and `loosened` only where it takes the source's own copies. A copy to another profile, or to a list with no profile, adds collections or other copies, so nothing in it comes out of a set.
 - The chat card has no set tile, so its strip keeps showing the objekts of whole sets, and only the count names the sets.
+- `checkSets` runs only when an asked collection is in a set of the list the offer is on. The second read of that list's entries happens then, and never for a list with no set.
+- An ask for any copy is also capped at the list's loose entries of that collection: the picker's "N available" would otherwise promise a copy that Send refuses. A loose copy asked for by token takes one of them.
+- Where serials are hidden, a loose copy can hide from the count that a set's own copy is gone. So `refuseCopyShortfall` refuses a set asked for by name with `set_partial` when it no longer has every objekt, and such a set keeps nothing back.
+- `askSetsOf` takes no list ratio: `allowedEntries` already puts it on each entry. `saleAsksOf` takes the members too, for their list's currency only, since a list of nothing but sets still has one.
+- In the whole-list answer, the any item of a collection that is in a set names the list that can spare most. A match held to one other list can therefore get an any item that only this list can fill; Send refuses it and says why.
+- `chooseSets` can add two sets that need the same last copy, as `open` is worked out for each set alone. Send refuses the second.
+- `sets`, `leftOut` and the other new fields are absent when empty, so an answer about a partner with no set is the same as before.
+
+## Local proof
+
+**Server, 2026-12-25, on a throwaway clone of the local production copy**, over HTTP, with two test accounts holding 700 and 4 objekts. The statement log was on for the clone only.
+
+| Part | Checks | Result |
+| --- | --- | --- |
+| Make, edit, ungroup, keep, limits, refusals | 32 | pass |
+| Copies: new list, into a list, no profile, another profile, 499 sets there | 12 | pass |
+| Entries: size and missing with and without an artist filter, statements | 4 | pass |
+| Feed, sheet, counts, chat cards, a set broken by hand | 19 | pass |
+| Offers, serials shown: cases 1 to 3, 8, 15, 16, 18, counters, accept | 20 | pass |
+| Offers, serials hidden: cases 7, 10 to 12, 17, 19 to 22, a set or a loose copy accepted for another trade, a member gone | 25 | pass |
+| Stored totals on sale lists: priced, unpriced, with a loose objekt, KRW | 10 | pass |
+| Market: a copy at 3 in a set and at 7 loose | 3 | pass |
+
+- 175 sets of 4 take 12 statements, as many as 3 sets do.
+- With no set anywhere, 66 answers of the build before this change and of this one are the same byte for byte, but for Market's summary, whose rows come in no fixed order: feed, sheets, list entries, Market, post counts, `offer.candidates` and `offer.suggest`. A feed, a count, a list or an offer with no set reads `list_bundle` no time.
+- On a list that hides serials, no answer held an id or a serial of a member, before or after a set was accepted, and a member's token and a loose copy's token got the same `not_listed`.
+- The build before this change, on the same database, reads a list with sets, the feed, the picker and Market, sends an offer for one member of a set and removes a member. The new build then reads the set as 4 with 1 missing, and its owner can still accept that offer.
