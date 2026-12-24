@@ -26,6 +26,10 @@ Part of `apps/worker/AGENTS.md`, which points here.
 
 An anchored batch that starts at another serial than the batches before it add up to is an **anchor gap**: the measured error of those ranges. `script/anchor-gaps.ts` lists them. `closeAnchorGaps` closes a gap only when it is whole blocks and exactly one place explains it, which is why `fitRanges` takes the collection's rows and anchors. A collection closed this way has a non-blind holdout score, since its ranges used the anchors.
 
+- A gap is closed when ranges are fitted (a rediscovery, `script/refine-serial-batches.ts`) and on every renumbering from stored ranges (`closeStoredGaps`): the populate job numbering a new mint, the first use of a confirmed serial and `script/serial-anchor.ts`. The step only closes gaps and reapplies the grid, so nothing else moves ranges, and it makes no Cosmo call. A collection with no new mint or read keeps its gap; `refine-serial-batches.ts` with its slug applies it.
+- A renumbering writes the corrected ranges and their serials in one transaction: `confirmSlug` settles its read after the write, so ranges stored alone would leave the old serials until the next mint.
+- Removing or excluding an anchor does not put a range back, since the ranges no longer record what they were. The `anchor gap closed` log line holds the old range, and a mint in the removed tokens causes a rediscovery.
+
 ## Grids
 
 - An "A" drop of a block season gives each member an equal **slot**. `fitDropGrid` fits the slot size from the whole drop and refuses a fit with another A drop of the same season and artist inside it (`DropRegion.siblings`): without that, a drop reserved member by member fits a too-wide slot by skipping its neighbours (Winter26 207A fitted 514 against a real 200).

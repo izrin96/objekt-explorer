@@ -16,11 +16,18 @@
 ## 3. Production
 
 - [ ] 3.1 Archive `cosmo-reads-fit-any-batch` first. Then, read-only, compare every block-season offline collection before and after, with the worker's `COSMO_OBJEKT_WRITES`. Verify: list for the owner every range and serial that would move. Today that is 8 serials of `cream02-s3-x-s23-601a` and two blocks without objekts in `atom02-lynn-301a`; explain anything else before the deploy.
+
+  Early run 2026-12-24, read-only, before the archive: 1,573 offline collections and the 6 pre-assigned ones, on rows read that day. Two change their ranges.
+
+  - `cream02-s3-x-s23-601a`: 23316108-23316307 becomes 23316208-23316307. 8 serials move by -100: tokens 23316231 to 23316233 (124 to 126 become 24 to 26) and 23316235 to 23316239 (128 to 132 become 28 to 32).
+  - `atom02-lynn-301a`: gains 8869603-8869702 and 8869704-8869803, where none of its tokens has minted. No serial moves for the step. Token 8858275 has 499 stored and computes to 498 with or without it.
 - [ ] 3.2 After the owner deploys the worker, read its log once both collections have had a mint or a read. Verify: one "gap closed" line for each, only the serials of 3.1 moved, and no gap is closed twice.
 
 ## 4. Documentation
 
-- [ ] 4.1 Update `apps/worker/docs/offline-serials.md` ("Anchor gaps"): when a gap is closed, that ranges and serials are written together, and that removing an anchor does not put a range back. Check `apps/worker/AGENTS.md` and state whether it changed. Verify: `bun run check` passes.
+- [x] 4.1 Update `apps/worker/docs/offline-serials.md` ("Anchor gaps"): when a gap is closed, that ranges and serials are written together, and that removing an anchor does not put a range back. Check `apps/worker/AGENTS.md` and state whether it changed. Verify: `bun run check` passes.
+
+  `apps/worker/AGENTS.md` did not change: it already sends a reader of these files to `offline-serials.md`.
 
 ## Workflow follow-up
 
