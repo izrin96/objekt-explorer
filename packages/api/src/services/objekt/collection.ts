@@ -349,7 +349,6 @@ async function readSerialList(slug: string): Promise<SerialsOutput> {
   };
 }
 
-/** The transfer history of every objekt with one serial. */
 export async function fetchSerialTransfers(
   slug: string,
   serial: number,

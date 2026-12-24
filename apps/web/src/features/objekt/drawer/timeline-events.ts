@@ -57,7 +57,12 @@ export function serialObjekts({
   });
 }
 
-export function mintedAtOf(objekt: SerialObjekt | undefined): Date | null {
-  const first = objekt?.events.at(-1);
-  return first?.kind === "mint" ? first.at : null;
+export function keptSerials(serials: number[], spun: number[]): number[] {
+  const spunLeft = new Map<number, number>();
+  for (const serial of spun) spunLeft.set(serial, (spunLeft.get(serial) ?? 0) + 1);
+  return serials.filter((serial) => {
+    const left = spunLeft.get(serial) ?? 0;
+    if (left > 0) spunLeft.set(serial, left - 1);
+    return left === 0;
+  });
 }

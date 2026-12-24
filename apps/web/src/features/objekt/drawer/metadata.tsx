@@ -52,7 +52,6 @@ function MetaLink({ href }: { href: string | null }) {
 export function MetadataPanel({
   objekt,
   originals,
-  mintedAt,
 }: {
   objekt: ValidObjekt;
   originals:
@@ -61,7 +60,6 @@ export function MetadataPanel({
         "originalFrontImage" | "originalBackImage" | "originalFrontMedia"
       >
     | undefined;
-  mintedAt: Date | null;
 }) {
   const owned = isObjektOwned(objekt);
   const { getArtist } = useCosmoArtist();
@@ -161,7 +159,7 @@ export function MetadataPanel({
             {formatTimestamp(new Date(objekt.receivedAt))}
           </MetaRow>
           <MetaRow label={m.objekt_minted_at()} tabular>
-            {mintedAt === null ? "—" : formatTimestamp(mintedAt)}
+            {formatTimestamp(new Date(objekt.mintedAt))}
           </MetaRow>
         </>
       )}

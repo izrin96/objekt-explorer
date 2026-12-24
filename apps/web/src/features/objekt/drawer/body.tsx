@@ -1,7 +1,7 @@
 import { CheckIcon, DotsThreeIcon } from "@phosphor-icons/react";
 import type { OwnedGridObjekt, ValidObjekt } from "@repo/lib/types/objekt";
 import { useQuery } from "@tanstack/react-query";
-import { type ReactNode, useMemo, useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -27,7 +27,6 @@ import { OwnedPanel, type OwnedRowMenu } from "./owned";
 import { SerialsPanel } from "./serials";
 import { ObjektSummary } from "./summary";
 import { Timeline } from "./timeline";
-import { mintedAtOf, serialObjekts } from "./timeline-events";
 
 export type DrawerTab = "owned" | "serials" | "market" | "metadata" | "holders";
 
@@ -89,16 +88,6 @@ export function DrawerBody({
 
   const selected = serial ?? serials.data?.serials[0] ?? null;
   const transfers = useQuery(transfersOptions(objekt.slug, selected));
-
-  const sameSerial = ownSerial !== null && ownSerial === selected;
-  const ownTransfers = useQuery(transfersOptions(objekt.slug, sameSerial ? null : ownSerial));
-  const own = sameSerial ? transfers : ownTransfers;
-
-  const ownTokenId = owned ? objekt.tokenId : null;
-  const mintedAt = useMemo(() => {
-    if (ownTokenId === null || !own.data) return null;
-    return mintedAtOf(serialObjekts(own.data).find((copy) => copy.tokenId === ownTokenId));
-  }, [ownTokenId, own.data]);
 
   const artistName = getArtist(objekt.artist)?.title ?? objekt.artist;
 
@@ -219,7 +208,7 @@ export function DrawerBody({
             <HoldersPanel slug={objekt.slug} physical={objekt.onOffline === "offline"} />
           </TabsPanel>
           <TabsPanel value="metadata">
-            <MetadataPanel objekt={objekt} originals={metadata.data} mintedAt={mintedAt} />
+            <MetadataPanel objekt={objekt} originals={metadata.data} />
           </TabsPanel>
         </Tabs>
       </DrawerPanel>

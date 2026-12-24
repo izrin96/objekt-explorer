@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import type { SerialTransfersOutput } from "@repo/api/schemas/collections";
 import { Addresses } from "@repo/lib";
 
-import { mintedAtOf, serialObjekts } from "./timeline-events";
+import { keptSerials, serialObjekts } from "./timeline-events";
 
 const row = (id: string, tokenId: string, to: string, day: number, nickname?: string) => ({
   id,
@@ -44,12 +44,8 @@ describe("serialObjekts", () => {
   });
 });
 
-describe("mintedAtOf", () => {
-  test("reads each objekt's own mint", () => {
-    expect(serialObjekts(shared).map((o) => mintedAtOf(o)?.getUTCDate())).toEqual([2, 1]);
-  });
-
-  test("is null without an objekt", () => {
-    expect(mintedAtOf(undefined)).toBeNull();
+describe("keptSerials", () => {
+  test("keeps a serial while one of its objekts is not spun", () => {
+    expect(keptSerials([4, 5, 5, 6, 7, 7], [5, 6, 7, 7])).toEqual([4, 5]);
   });
 });

@@ -137,7 +137,7 @@ export const collectionsRouter = {
       method: "GET",
       path: "/collections/{collectionSlug}/serials/{serial}/transfers",
       tags: ["Collections"],
-      summary: "One serial's transfer history",
+      summary: "The transfer history of every objekt with one serial",
       spec: errorResponses(400),
     })
     .input(serialTransfersInputSchema)

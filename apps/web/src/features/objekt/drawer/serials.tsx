@@ -18,6 +18,7 @@ import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
 
 import { type Stat, StatRow } from "./stat-row";
+import { keptSerials } from "./timeline-events";
 
 const SCOPES = ["all", "spun", "kept"] as const;
 type SerialScope = (typeof SCOPES)[number];
@@ -52,14 +53,10 @@ export function SerialsPanel({
   children: ReactNode;
 }) {
   const [scope, setScope] = useState<SerialScope>("all");
-  const spunSet = useMemo(() => new Set(spun), [spun]);
+  const kept = useMemo(() => keptSerials(serials, spun), [serials, spun]);
 
   const serialsIn = (target: SerialScope) =>
-    target === "all"
-      ? serials
-      : target === "spun"
-        ? spun
-        : serials.filter((value) => !spunSet.has(value));
+    target === "all" ? serials : target === "spun" ? spun : kept;
   const scoped = serialsIn(scope);
 
   const updateSerial = (mode: "first" | "prev" | "next" | "last") => {
@@ -89,7 +86,7 @@ export function SerialsPanel({
   const scopeEmpty: Record<SerialScope, boolean> = {
     all: serials.length === 0,
     spun: spun.length === 0,
-    kept: spun.length === serials.length,
+    kept: kept.length === 0,
   };
 
   return (
