@@ -24,7 +24,15 @@ export function heldCopies(
 
 const entryAsk = (ask: SaleEntryAsk): EntryAsk => (ask.qyop ? "qyop" : ask.price);
 
-export function saleAsksOf(entries: readonly PricedEntry[], held: readonly HeldCopy[]): SalePrices {
+/**
+ * `entries` are loose ones only. A copy in a set has no price of its own to show, so of `members`
+ * only the list and its currency are read: a list holding nothing but sets still has a currency.
+ */
+export function saleAsksOf(
+  entries: readonly PricedEntry[],
+  held: readonly HeldCopy[],
+  members: readonly PricedEntry[] = [],
+): SalePrices {
   const heldBySlug = Map.groupBy(held, (copy) => copy.slug);
   const priced = entries.filter((entry) => entry.ask !== null);
   const byList = Map.groupBy(priced, (entry) => entry.listSlug);
@@ -57,6 +65,9 @@ export function saleAsksOf(entries: readonly PricedEntry[], held: readonly HeldC
       if (spare > 0) any[slug] = folded;
     }
     prices[listSlug] = { currency: listEntries[0]!.ask!.currency, objekts, any };
+  }
+  for (const { listSlug, ask } of members) {
+    if (ask) prices[listSlug] ??= { currency: ask.currency, objekts: {}, any: {} };
   }
   return prices;
 }

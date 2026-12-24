@@ -126,6 +126,7 @@ export const OFFER_REFUSALS = [
   "not_wanted",
   "other_post",
   "receive_profile",
+  "set_partial",
 ] as const;
 export type OfferRefusal = (typeof OFFER_REFUSALS)[number];
 
@@ -146,11 +147,15 @@ const giveItemInputSchema = z.object({
   objektId: objektIdSchema,
 });
 
-/** No `objektId` asks for any copy of the collection; `listSlug` names the list it was picked from. */
+/**
+ * No `objektId` asks for any copy of the collection; `listSlug` names the list it was picked from.
+ * `setId` names the set the ask is part of; the server reads it only on an ask with no `objektId`.
+ */
 const getItemInputSchema = z.object({
   collectionSlug: slugSchema,
   objektId: objektIdSchema.optional(),
   listSlug: z.string().min(1).max(12).optional(),
+  setId: z.int().positive().optional(),
 });
 
 const topupInputSchema = z.object({
@@ -294,6 +299,24 @@ const candidateItemSchema = z.object({
   ratioVaries: z.literal(true).optional(),
 });
 export type CandidateItem = z.infer<typeof candidateItemSchema>;
+
+/** A set on one of the partner's have or sale lists, missing no objekt: asked for whole or not at all. */
+const partnerSetSchema = z.object({
+  id: z.number(),
+  listSlug: z.string(),
+  size: z.number().int(),
+  /** sale lists: the price of the whole set, in the list's currency */
+  price: z.number().nullable(),
+  /** have lists: how many objekts the partner wants for it; shown, never checked */
+  asks: z.number().int().nullable(),
+  /** its objekts' own ratios added up, 1 for one with none */
+  ownRatioSum: z.number().int(),
+  /** false while a trade in progress holds a copy it needs */
+  open: z.boolean(),
+  /** one per objekt; on a list that hides serials, with nothing that tells which copy it is */
+  items: candidateItemSchema.array(),
+});
+export type PartnerSet = z.infer<typeof partnerSetSchema>;
 
 /** What one sale entry asks: its price, "qyop", or null when listed with no price. */
 export type EntryAsk = number | "qyop" | null;

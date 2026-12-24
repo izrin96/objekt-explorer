@@ -1,6 +1,14 @@
 import { describe, expect, test } from "bun:test";
 
-import { askOf, askPart, centsShown, type ListPrices, singlePrice, sumAsks } from "./asking-total";
+import {
+  askOf,
+  askPart,
+  centsShown,
+  type ListPrices,
+  setPart,
+  singlePrice,
+  sumAsks,
+} from "./asking-total";
 
 const one = (amount: number) => ({ price: { min: amount, max: amount } });
 
@@ -59,6 +67,18 @@ describe("askPart", () => {
       expect(singlePrice(ask)).toBeNull();
       expect(askPart(ask, 2, "KRW")).toEqual({ copies: 2, totalCents: null });
     }
+  });
+});
+
+describe("setPart", () => {
+  test("one price for all its copies, 0 included, in the currency's own digits", () => {
+    expect(setPart({ size: 4, price: 9 }, "USD")).toEqual({ copies: 4, totalCents: 900 });
+    expect(setPart({ size: 4, price: 0 }, "USD")).toEqual({ copies: 4, totalCents: 0 });
+    expect(setPart({ size: 2, price: 4999.5 }, "KRW")).toEqual({ copies: 2, totalCents: 500_000 });
+  });
+
+  test("no price leaves its copies unpriced", () => {
+    expect(setPart({ size: 4, price: null }, "USD")).toEqual({ copies: 4, totalCents: null });
   });
 });
 
