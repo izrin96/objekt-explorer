@@ -11,30 +11,51 @@ import { listRulesOptions } from "@/features/list/rules/queries";
 import { useUserLists } from "@/features/user/hooks";
 import { m } from "@/paraglide/messages";
 
+import { matchHintOf } from "./empty-hint";
+
+/** Whether every list the matches were taken from holds no objekts and no rule. */
+export function useNothingListed(counted: string[]) {
+  const { data: previews } = useQuery({
+    ...listPreviewsOptions(counted),
+    enabled: counted.length > 0,
+  });
+  const lists = useUserLists();
+  const wants = counted.filter(
+    (slug) => lists.find((list) => list.slug === slug)?.listType === "want",
+  );
+  const rules = useQueries({ queries: wants.map((slug) => listRulesOptions(slug)) });
+  return (
+    previews !== undefined &&
+    counted.length > 0 &&
+    rules.every((query) => query.data !== undefined && query.data.length === 0) &&
+    counted.every((slug) => (previews.get(slug)?.count ?? 0) === 0)
+  );
+}
+
+/** The hint for lists with no objekts, naming the compared one. */
+export function nothingListedHint(name: string | undefined) {
+  return name
+    ? m.trade_browse_no_matches_list_empty_hint({ list: name })
+    : m.trade_browse_no_matches_empty_hint();
+}
+
 export function NoMatches({
   compared,
   counted,
+  narrowed,
   showAll,
   onAllLists,
   type,
 }: {
   compared: PublicList | undefined;
   counted: string[];
+  narrowed: boolean;
   showAll: LinkComponentProps["search"];
   onAllLists: () => void;
   type?: { name: string; onAll: () => void };
 }) {
-  const { data: previews } = useQuery(listPreviewsOptions(counted));
-  const lists = useUserLists();
-  const wants = counted.filter(
-    (slug) => lists.find((list) => list.slug === slug)?.listType === "want",
-  );
-  const rules = useQueries({ queries: wants.map((slug) => listRulesOptions(slug)) });
-  const empty =
-    previews !== undefined &&
-    counted.length > 0 &&
-    rules.every((query) => query.data !== undefined && query.data.length === 0) &&
-    counted.every((slug) => (previews.get(slug)?.count ?? 0) === 0);
+  const nothingListed = useNothingListed(counted);
+  const hint = matchHintOf({ mutual: false, narrowed, nothingListed, typed: type !== undefined });
 
   return (
     <EmptyState
@@ -45,13 +66,13 @@ export function NoMatches({
           : m.trade_browse_no_matches_title()
       }
       hint={
-        empty
-          ? compared
-            ? m.trade_browse_no_matches_list_empty_hint({ list: compared.name })
-            : m.trade_browse_no_matches_empty_hint()
-          : type
-            ? m.trade_browse_no_matches_type_hint({ type: type.name })
-            : m.trade_browse_no_matches_hint()
+        hint === "nothing_listed"
+          ? nothingListedHint(compared?.name)
+          : hint === "scope_checked"
+            ? m.trade_browse_scope_checked_hint()
+            : type
+              ? m.trade_browse_no_matches_type_hint({ type: type.name })
+              : m.trade_browse_no_matches_hint()
       }
       action={
         <div className="flex flex-wrap justify-center gap-2">
