@@ -26,7 +26,8 @@
 
   Run 2026-12-24 against `main` at `3383bf04`: 3,020 collections, 2,469,672 objekts, exactly the 13 above move. Repeated serials go from 8 to 2 (`atom01-hyerin-105a`, `atom01-jiwoo-108a`). Conflicts 0 and shifts 4, before and after.
 
-- [ ] 2.2 After the owner deploys the worker, dry-run `script/renumber-serials.ts` on the 13 collections, then run it with `--apply` once the owner approves that write. Verify: the 13 serials read back as listed, and a second dry run plans no change. On 2026-12-24, before the change, a dry run of the 13 planned none.
+- [x] 2.2 After the owner deploys the worker, dry-run `script/renumber-serials.ts` on the 13 collections, then run it with `--apply` once the owner approves that write. Verify: the 13 serials read back as listed, and a second dry run plans no change. On 2026-12-24, before the change, a dry run of the 13 planned none.
+  Done 2026-12-24 on worker `fb4e5d4c`, with the owner's approval: the 13 serials read back as listed, nothing else in the 13 collections changed, and a second dry run planned no change.
 
 ## 3. Documentation
 
