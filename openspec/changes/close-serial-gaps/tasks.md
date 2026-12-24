@@ -2,7 +2,7 @@
 
 ## 1. The step (apps/worker/src/job)
 
-- [ ] 1.1 Add tests to `lib/serial-math.test.ts` for the two real cases, with their ranges, first minted tokens and reads taken once from production, read-only: `atom02-kimlip-301a` as it was before 2026-12-24 (saved in `.claude/worktrees/prototypes/serial-checks/kimlip-301a-*`) and `cream02-s3-x-s23-601a`. Verify: the first ranges become 24484006 to 24484205 and 23316208 to 23316307, no serial repeats, and each read keeps its serial. Lint, typecheck and build for `worker` pass.
+- [x] 1.1 Add tests to `lib/serial-math.test.ts` for the two real cases, with their ranges, first minted tokens and reads taken once from production, read-only: `atom02-kimlip-301a` as it was before 2026-12-24 (saved in `.claude/worktrees/prototypes/serial-checks/kimlip-301a-*`) and `cream02-s3-x-s23-601a`. Verify: the first ranges become 24484006 to 24484205 and 23316208 to 23316307, no serial repeats, and each read keeps its serial. Lint, typecheck and build for `worker` pass.
 - [ ] 1.2 Add `closeStoredGaps` to `serial-batches.ts` and let `storeRanges` take a transaction, per design ("One shared step that only closes gaps", "Ranges and serials in one transaction"). Verify: read-only, it returns null for `atom02-kimlip-301a` and the expected range for `cream02-s3-x-s23-601a`. Lint, typecheck and build for `worker` pass.
 
 ## 2. The writers

@@ -830,3 +830,91 @@ describe("closeAnchorGaps", () => {
     });
   });
 });
+
+// Real ranges, tokens and reads, taken from production on 2026-12-24.
+describe("closeAnchorGaps on collections that had a wrong first range", () => {
+  const fix = (
+    batches: { start: number; end: number }[],
+    rows: ReturnType<typeof objekt>[],
+    reads: { tokenId: number; serial: number }[],
+  ) => {
+    const tokens = rows.map((o) => parseInt(o.id));
+    const closed = closeAnchorGaps(batches, tokens, anchorGaps(rows, batches, reads), []);
+    const moved = new Map(
+      computeOfflineSerialUpdates(rows, closed, reads).map((u) => [u.id, u.newSerial]),
+    );
+    const after = new Map(rows.map((o) => [o.id, moved.get(o.id) ?? o.serial]));
+    return { closed, after, serials: [...after.values()] };
+  };
+
+  test("atom02-kimlip-301a loses 1,200 tokens from its first range", () => {
+    const batches = [
+      { start: 24482806, end: 24484205 },
+      { start: 24484207, end: 24484606 },
+      { start: 24484608, end: 24486007 },
+      { start: 24486009, end: 24486108 },
+      { start: 24486110, end: 24487509 },
+      { start: 24487511, end: 24487710 },
+      { start: 24487712, end: 24488811 },
+      { start: 24488813, end: 24488912 },
+      { start: 24488914, end: 24489013 },
+      { start: 24489015, end: 24490014 },
+    ];
+    const rows = [
+      objekt(24484021, 1216),
+      objekt(24484208, 1402),
+      objekt(24484609, 1802),
+      objekt(24486009, 3201),
+      objekt(24486131, 3322),
+      objekt(24486743, 3934),
+      objekt(24487516, 4706),
+      objekt(24487638, 4828),
+      objekt(24487645, 4835),
+      objekt(24487712, 3701),
+      objekt(24487945, 3934),
+      objekt(24488027, 4016),
+      objekt(24488840, 4828),
+      objekt(24488847, 4835),
+      objekt(24489568, 5554),
+    ];
+    expect(new Set(rows.map((o) => o.serial)).size).toBeLessThan(rows.length);
+
+    const { closed, after, serials } = fix(batches, rows, [
+      { tokenId: 24488027, serial: 4016 },
+      { tokenId: 24489568, serial: 5554 },
+    ]);
+
+    expect(closed).toEqual([{ start: 24484006, end: 24484205 }, ...batches.slice(1)]);
+    expect(new Set(serials).size).toBe(rows.length);
+    expect(after.get("24484021")).toBe(16);
+    expect(after.get("24487712")).toBe(3701);
+    expect(after.get("24488027")).toBe(4016);
+    expect(after.get("24489568")).toBe(5554);
+  });
+
+  test("cream02-s3-x-s23-601a loses 100 tokens from its first range", () => {
+    const batches = [
+      { start: 23316108, end: 23316307 },
+      { start: 23316312, end: 23316811 },
+    ];
+    const rows = [
+      objekt(23316231, 124),
+      objekt(23316232, 125),
+      objekt(23316233, 126),
+      objekt(23316235, 128),
+      objekt(23316236, 129),
+      objekt(23316237, 130),
+      objekt(23316238, 131),
+      objekt(23316239, 132),
+      objekt(23316376, 165),
+      objekt(23316623, 412),
+    ];
+
+    const { closed, after, serials } = fix(batches, rows, [{ tokenId: 23316623, serial: 412 }]);
+
+    expect(closed).toEqual([{ start: 23316208, end: 23316307 }, batches[1]!]);
+    expect(new Set(serials).size).toBe(rows.length);
+    expect(serials).toEqual([24, 25, 26, 28, 29, 30, 31, 32, 165, 412]);
+    expect(after.get("23316623")).toBe(412);
+  });
+});
