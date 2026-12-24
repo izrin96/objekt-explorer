@@ -2,9 +2,11 @@ import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import type { GridObjekt } from "@repo/lib/types/objekt";
 import { createFileRoute } from "@tanstack/react-router";
 
+import { PendingStatus } from "@/components/router/pending";
 import { CountBar, TotalCount } from "@/components/shared/count-bar";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
+import { useCosmoArtist } from "@/features/artist/use-cosmo-artist";
 import { useScopedFacets } from "@/features/filters/facets";
 import { FilterBar } from "@/features/filters/filter-bar";
 import { MemberChips } from "@/features/filters/member-chips";
@@ -34,14 +36,14 @@ export const Route = createFileRoute("/(container)/")({
   validateSearch: filterSearchSchema.extend(objektSearchSchema.omit({ id: true }).shape),
   loaderDeps: ({ search }) => ({ filtered: Object.keys(pickFilters(search)).length > 0 }),
   loader: async ({ deps, context: { queryClient } }) => {
-    if (!import.meta.env.SSR || deps.filtered) return { lead: [] };
+    if (!import.meta.env.SSR || deps.filtered) return { lead: [], artist: [] };
     const artist = await queryClient
       .query({ ...orpc.config.getSelectedArtists.queryOptions(), staleTime: "static" })
       .catch(() => []);
     const { collections } = await client.collections
       .lead({ artist })
       .catch(() => ({ collections: [] }));
-    return { lead: collections };
+    return { lead: collections, artist };
   },
   head: ({ match, loaderData }) => {
     const artist = match.context.queryClient.getQueryData(
@@ -71,11 +73,19 @@ export const Route = createFileRoute("/(container)/")({
   component: HomePage,
 });
 
+function leadForArtists(
+  loaded: { lead: Parameters<typeof toGridCollections>[0]; artist: readonly string[] },
+  selected: readonly string[],
+) {
+  return loaded.artist.join() === selected.join() ? toGridCollections(loaded.lead) : [];
+}
+
 function HomePage() {
   const { data: user } = useCurrentUser();
   const { facets, groups } = useScopedFacets();
   const { objekts, filtered, filters, rarityMap, isPending } = useCollectionObjekts();
-  const lead = toGridCollections(Route.useLoaderData({ select: (data) => data.lead }));
+  const { selectedArtistIds } = useCosmoArtist();
+  const lead = leadForArtists(Route.useLoaderData(), selectedArtistIds);
   const reset = useResetFilters();
   const ids = useSelection((s) => s.ids);
   const toggle = useSelection((s) => s.toggle);
@@ -126,7 +136,10 @@ function HomePage() {
       </CountBar>
 
       {isPending ? (
-        <SkeletonGrid lead={lead} />
+        <>
+          <PendingStatus />
+          <SkeletonGrid lead={lead} />
+        </>
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={MagnifyingGlassIcon}

@@ -196,6 +196,8 @@ export function DrawerBody({
               metadata={metadata}
               physical={objekt.onOffline === "offline"}
               loading={serials.isPending}
+              failed={serials.isError && !serials.data}
+              onRetry={() => void serials.refetch()}
               onSerialChange={changeSerial}
             >
               <Timeline serial={selected} query={transfers} />

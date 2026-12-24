@@ -120,7 +120,7 @@ function ConversationListBody({
   const draft = useDraftThread(rows, box, q);
   if (query.isPending) return <ConversationListSkeleton />;
 
-  if (query.isError) {
+  if (!query.data) {
     return (
       <EmptyState
         icon={WarningIcon}
@@ -271,7 +271,7 @@ function WaitingRequests() {
   );
 }
 
-export function ConversationListSkeleton() {
+function ConversationListSkeleton() {
   return (
     <div className="flex flex-col gap-1 p-2">
       <PendingStatus />

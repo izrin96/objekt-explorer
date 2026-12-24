@@ -1,6 +1,7 @@
 import type { StaffTrade } from "@repo/api/schemas/staff-totals";
 import { useQuery } from "@tanstack/react-query";
 
+import { PendingStatus } from "@/components/router/pending";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { serialText } from "@/features/offers/format";
@@ -142,6 +143,7 @@ const REQUEST_STATUS: Record<StaffTrade["cancelRequests"][number]["status"], () 
 export function StaffTradeSkeleton() {
   return (
     <div className="flex flex-col gap-6">
+      <PendingStatus />
       <Skeleton className="h-16 rounded-lg" />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_--spacing(88)]">
         <Skeleton className="h-48 rounded-lg" />

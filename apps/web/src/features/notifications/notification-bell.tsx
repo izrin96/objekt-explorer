@@ -85,7 +85,7 @@ export function NotificationBell() {
 function PanelFallback() {
   return (
     <div className="p-3">
-      <RowsSkeleton status />
+      <RowsSkeleton />
     </div>
   );
 }

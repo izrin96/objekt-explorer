@@ -7,7 +7,6 @@ import { useMemo, useState } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
 import { PageHeader } from "@/components/shared/page-header";
-import { Skeleton } from "@/components/ui/skeleton";
 import { ActiveChips } from "@/features/filters/active-chips";
 import { ExtraFacetControls, FacetControls } from "@/features/filters/facet-controls";
 import { type ExtraFacet, FACET_KEYS, facetValues } from "@/features/filters/facet-keys";
@@ -23,7 +22,7 @@ import { useCanonicalFilters, useSetFacet, useSetFilters } from "@/features/filt
 import { ObjektDrawer } from "@/features/objekt/drawer";
 import { m } from "@/paraglide/messages";
 
-import { ActivityTable } from "./activity-table";
+import { ActivityTable, ActivityTableSkeleton } from "./activity-table";
 import { useActivityType, useResetActivity, useSetActivityType } from "./search-schema";
 import { SpinGroupToggle } from "./spin-grouping";
 import { foldSpinRows } from "./spin-rows";
@@ -144,11 +143,7 @@ export function ActivityView() {
       />
 
       {query.isPending ? (
-        <div className="flex flex-col gap-1.5">
-          {Array.from({ length: 8 }).map((_, index) => (
-            <Skeleton key={index} className="h-11 rounded-lg" />
-          ))}
-        </div>
+        <ActivityTableSkeleton />
       ) : rows.length === 0 ? (
         <EmptyState
           icon={PulseIcon}

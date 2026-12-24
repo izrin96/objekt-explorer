@@ -2,6 +2,7 @@ import type { Outputs } from "@repo/api";
 import { type InfiniteData, type QueryClient, noop } from "@tanstack/react-query";
 
 import { currentUserOptions } from "@/features/user/queries";
+import { awaitOnServer } from "@/lib/await-on-server";
 import { orpc } from "@/lib/orpc";
 import { isClientError } from "@/lib/orpc-error";
 
@@ -41,7 +42,7 @@ export async function loadBrowse({
     user && surface === "browse"
       ? queryClient.query({ ...myDraftsOptions(), staleTime: "static" }).catch(noop)
       : undefined;
-  await Promise.all([feed, mine, drafts]);
+  await awaitOnServer(Promise.all([feed, mine, drafts]));
 }
 
 export const personSearch = (userId: string): FeedSearch => ({ person: userId });

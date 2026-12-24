@@ -3,6 +3,7 @@ import { Link, Outlet, createFileRoute, notFound, redirect } from "@tanstack/rea
 
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
+import { HandlePending } from "@/features/trade/handle-pending";
 import { withHandle } from "@/features/trade/person-page";
 import { tradePersonOptions } from "@/features/trade/queries";
 import { generateMetadata } from "@/lib/meta";
@@ -38,6 +39,7 @@ export const Route = createFileRoute("/(container)/trade/@{$handle}")({
   head: () => generateMetadata({ title: m.page_titles_trade() }),
   notFoundComponent: PersonNotFound,
   component: Outlet,
+  pendingComponent: HandlePending,
 });
 
 function PersonNotFound() {

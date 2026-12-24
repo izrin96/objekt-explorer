@@ -187,6 +187,16 @@ export function PersonPageRefused({ refusal }: { refusal: string | null }) {
   );
 }
 
+export function PersonPagePending() {
+  return (
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-3">
+      <BackToTrade />
+      <PendingStatus />
+      <PersonRowSkeleton />
+    </div>
+  );
+}
+
 function BackToTrade() {
   return (
     <Button variant="ghost" size="sm" className="-ms-2 w-fit" render={<Link to="/trade" />}>

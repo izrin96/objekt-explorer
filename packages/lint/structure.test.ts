@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
-import { join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 
 import { CANDIDATE_PAGE_SIZE, OFFER_SIDE_LIMIT } from "../api/src/schemas/offer";
 
@@ -474,6 +474,51 @@ describe("vendored ui components", () => {
       .map((f) => `${UI}/${f}`);
     check(
       "A cnippet usage variant (v-<component>-<n>.tsx) is a composition: it belongs in features/* or components/shared/*, never in components/ui, which holds registry primitives only.",
+      problems,
+    );
+  });
+});
+
+describe("web loading skeletons", () => {
+  const SRC = "apps/web/src";
+  const HEAVY =
+    /^(recharts$|apps\/web\/src\/(components\/ui\/chart|features\/objekt\/drawer\/(index|body))\.tsx$)/;
+
+  const resolve = (from: string, specifier: string) => {
+    const base = specifier.startsWith("@/")
+      ? join(SRC, specifier.slice(2))
+      : specifier.startsWith(".")
+        ? join(dirname(from), specifier)
+        : null;
+    if (base === null) return specifier;
+    const files = ["", ".ts", ".tsx", "/index.ts", "/index.tsx"].map((end) => `${base}${end}`);
+    return files.find(
+      (file) => existsSync(join(ROOT, file)) && lstatSync(join(ROOT, file)).isFile(),
+    );
+  };
+
+  const importsOf = (file: string) =>
+    new Bun.Transpiler({ loader: file.endsWith(".tsx") ? "tsx" : "ts" })
+      .scanImports(read(file))
+      .filter((found) => found.kind === "import-statement")
+      .flatMap((found) => resolve(file, found.path) ?? []);
+
+  test("the profile skeleton reaches neither the charts nor the objekt drawer", () => {
+    const start = `${SRC}/features/profile/profile-pending.tsx`;
+    const from = new Map<string, string | null>([[start, null]]);
+    const problems: string[] = [];
+    for (const [file] of from) {
+      if (HEAVY.test(file)) {
+        const path: string[] = [];
+        for (let at: string | null = file; at !== null; at = from.get(at) ?? null) path.unshift(at);
+        problems.push(path.join(" -> "));
+      } else if (file.startsWith(SRC) && /\.tsx?$/.test(file)) {
+        for (const next of importsOf(file)) if (!from.has(next)) from.set(next, file);
+      }
+    }
+    expect(from.size).toBeGreaterThan(20);
+    check(
+      "The profile skeleton's chunk has to arrive before anything shows, so it imports light files only: move the shared part out of the heavy one.",
       problems,
     );
   });

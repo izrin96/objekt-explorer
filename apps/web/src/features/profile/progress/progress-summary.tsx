@@ -1,5 +1,3 @@
-import type { ReactNode } from "react";
-
 import { MessageMarkup } from "@/components/shared/message-markup";
 import { Meter, MeterIndicator, MeterTrack } from "@/components/ui/meter";
 import { FOCUS_RING } from "@/lib/a11y";
@@ -8,15 +6,7 @@ import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
 import type { MemberProgress, Tally } from "./shape-progress";
-
-function Panel({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="bg-card rounded-lg border px-4 py-3.5">
-      <h2 className="font-display text-foreground/80 mb-2.5 text-sm font-semibold">{title}</h2>
-      {children}
-    </section>
-  );
-}
+import { SummaryGrid, SummaryPanel } from "./summary-panel";
 
 export function ProgressSummary({
   totals,
@@ -30,8 +20,8 @@ export function ProgressSummary({
   onPickMember: (member: string) => void;
 }) {
   return (
-    <div className="grid gap-3 md:grid-cols-[1.4fr_1fr]">
-      <Panel title={m.progress_overall()}>
+    <SummaryGrid>
+      <SummaryPanel title={m.progress_overall()}>
         <div aria-hidden className="text-3xl leading-none font-semibold tracking-tight">
           {totals.pct.toFixed(1)}
           <small className="text-muted-foreground text-sm font-medium tracking-normal">
@@ -56,8 +46,8 @@ export function ProgressSummary({
             <b className="text-foreground">{best.pct.toFixed(0)}%</b>
           </p>
         )}
-      </Panel>
-      <Panel title={m.progress_closest_title()}>
+      </SummaryPanel>
+      <SummaryPanel title={m.progress_closest_title()}>
         {closest.length === 0 && (
           <p className="text-muted-foreground text-sm">{m.progress_closest_empty()}</p>
         )}
@@ -89,7 +79,7 @@ export function ProgressSummary({
             </li>
           ))}
         </ul>
-      </Panel>
-    </div>
+      </SummaryPanel>
+    </SummaryGrid>
   );
 }

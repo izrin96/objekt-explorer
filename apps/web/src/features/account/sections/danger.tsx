@@ -8,6 +8,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 
+import { PendingStatus } from "@/components/router/pending";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
@@ -79,7 +80,10 @@ export function DangerSection({ refused }: { refused: DeleteRefusal | null }) {
         </p>
       ) : null}
       {check.isPending ? (
-        <Skeleton className="h-8 w-36 rounded-md" />
+        <>
+          <PendingStatus />
+          <Skeleton className="h-8 w-36 rounded-md" />
+        </>
       ) : check.isError ? (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-muted-foreground text-sm">{m.common_error_loading_data()}</span>

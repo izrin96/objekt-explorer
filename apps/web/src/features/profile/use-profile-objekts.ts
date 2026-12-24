@@ -22,7 +22,7 @@ const NO_LOCKS: ReadonlySet<string> = new Set();
 
 function usePinsAndLocks(address: string) {
   const [pins, locks] = useQueries({ queries: [pinsOptions(address), locksOptions(address)] });
-  return { pins: pins.data ?? NO_PINS, locks: locks.data ?? NO_LOCKS };
+  return { pins: pins.data, locks: locks.data };
 }
 
 export function isSpinAddress(address: string): boolean {
@@ -101,7 +101,7 @@ function useProfileSources() {
 export function useProfileObjekts() {
   const { profile, deferredFilters, owned: ownedPages, collections } = useProfileSources();
   const { objekts, isPending, hasNextPage, isFetchingNextPage, fetchNextPage } = ownedPages;
-  const { pins, locks } = usePinsAndLocks(profile.address);
+  const { pins = NO_PINS, locks = NO_LOCKS } = usePinsAndLocks(profile.address);
   const { rarityMap, isLoading: rarityLoading } = useCollectionRarity();
 
   const pastState = Boolean(deferredFilters.at);
@@ -171,8 +171,8 @@ export function useProfileSummary() {
     ...counts,
     partial: hasNextPage,
     isPending,
-    pins: pins.size,
-    locks: locks.size,
+    pins: pins?.size,
+    locks: locks?.size,
   };
 }
 

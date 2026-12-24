@@ -3,16 +3,15 @@ import type { GridObjekt } from "@repo/lib/types/objekt";
 import { useMemo } from "react";
 import { Pie, PieChart } from "recharts";
 
+import { PendingStatus } from "@/components/router/pending";
 import { EmptyState } from "@/components/shared/empty-state";
 import { WidgetBoundary } from "@/components/shared/widget-boundary";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
-import { Skeleton } from "@/components/ui/skeleton";
 import { LONG_TAIL } from "@/features/filters/long-tail";
 import { useMemberColor } from "@/features/filters/member-colors";
 import { EmptyStateReset } from "@/features/filters/reset-button";
@@ -27,6 +26,7 @@ import { memberProgress, rankableMembers } from "../progress/shape-progress";
 import { useChartMembers } from "../progress/use-chart-members";
 import { useProfile } from "../use-profile";
 import { isSpinAddress, useProfileCatalogue } from "../use-profile-objekts";
+import { StatsCards, StatsSkeleton } from "./stats-cards";
 
 type Slice = { name: string; count: number; percentage: number; fill: string };
 
@@ -108,26 +108,6 @@ function BreakdownPie({ data, label }: { data: Slice[]; label: string }) {
   );
 }
 
-function StatsCard({
-  title,
-  description,
-  children,
-}: {
-  title: string;
-  description: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <Card>
-      <CardHeader className="gap-1 p-4 pb-0">
-        <CardTitle className="font-display text-base">{title}</CardTitle>
-        <CardDescription>{description}</CardDescription>
-      </CardHeader>
-      <CardContent className="p-4">{children}</CardContent>
-    </Card>
-  );
-}
-
 export function StatsView() {
   const { owned, catalogue, filters, isPending } = useProfileCatalogue();
   const profile = useProfile();
@@ -173,7 +153,10 @@ export function StatsView() {
       />
 
       {isPending ? (
-        <Skeleton className="h-64 w-full rounded-lg" />
+        <>
+          <PendingStatus />
+          <StatsSkeleton />
+        </>
       ) : owned.length === 0 ? (
         <EmptyState
           icon={ChartPieSliceIcon}
@@ -182,32 +165,23 @@ export function StatsView() {
           action={<EmptyStateReset onReset={reset} />}
         />
       ) : (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,520px),1fr))] gap-4">
-          <StatsCard
-            title={m.stats_breakdown_member_title()}
-            description={m.stats_breakdown_member_description()}
-          >
+        <StatsCards
+          member={
             <WidgetBoundary>
               <BreakdownPie data={byMember} label={m.stats_breakdown_member_title()} />
             </WidgetBoundary>
-          </StatsCard>
-          <StatsCard
-            title={m.stats_breakdown_season_title()}
-            description={m.stats_breakdown_season_description()}
-          >
+          }
+          season={
             <WidgetBoundary>
               <BreakdownPie data={bySeason} label={m.stats_breakdown_season_title()} />
             </WidgetBoundary>
-          </StatsCard>
-          <StatsCard
-            title={m.stats_member_progress_title()}
-            description={m.stats_member_progress_description()}
-          >
+          }
+          progress={
             <WidgetBoundary>
               <MemberProgressChart rows={progress} />
             </WidgetBoundary>
-          </StatsCard>
-        </div>
+          }
+        />
       )}
     </>
   );

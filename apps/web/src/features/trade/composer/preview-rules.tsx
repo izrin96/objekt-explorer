@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Menu, MenuPopup, MenuTrigger } from "@/components/ui/menu";
 import { Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { SheetDescription, SheetHeader, SheetPanel, SheetTitle } from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
 import { toastManager } from "@/components/ui/toast";
 import { RatioChip } from "@/features/list/ratio-chip";
 import { RatioPicker } from "@/features/list/ratio-picker";
@@ -18,6 +17,7 @@ import { ruleInputOf } from "@/features/list/rules/rule-draft";
 import { mergeRulePages } from "@/features/list/rules/rule-layout";
 import { RuleMenuItems } from "@/features/list/rules/rule-menu-items";
 import { shortNo, useRuleText } from "@/features/list/rules/words";
+import { CardGridSkeleton } from "@/features/objekt/card-grid";
 import { ObjektCard } from "@/features/objekt/objekt-card";
 import { PanelCardGrid } from "@/features/objekt/virtual-card-grid";
 import { LoadError } from "@/features/trade/load-error";
@@ -179,11 +179,7 @@ export function RuleObjektsSheet({ slug, rule }: { slug: string; rule: Rule }) {
           query.isError ? (
             <LoadError bordered={false} error={query.error} onRetry={() => void query.refetch()} />
           ) : (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-3">
-              {Array.from({ length: 8 }, (_, index) => (
-                <Skeleton key={index} className="rounded-photocard aspect-photocard" />
-              ))}
-            </div>
+            <CardGridSkeleton />
           )
         ) : groups.length === 0 && !query.hasNextPage ? (
           <p className="text-muted-foreground text-sm">{m.rule_no_collections()}</p>

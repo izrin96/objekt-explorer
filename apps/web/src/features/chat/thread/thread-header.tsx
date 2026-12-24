@@ -14,7 +14,7 @@ import { displayNickname } from "@/lib/address";
 import { joinList } from "@/lib/text";
 import { m } from "@/paraglide/messages";
 
-function ThreadBackButton() {
+export function ThreadBackButton() {
   const router = useRouter();
   const hydrated = useHydrated();
   const marked = useLocation({ select: (location) => location.state.fromMessage === true });

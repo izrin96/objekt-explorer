@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tansta
 import { useDeferredValue, useId, useRef, useState } from "react";
 import { WindowVirtualizer } from "virtua";
 
+import { PendingStatus } from "@/components/router/pending";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -338,27 +339,7 @@ export function CollectionsView() {
             aria-rowcount={rows.length + 1}
             className="bg-card min-w-max rounded-xl border text-sm"
           >
-            <div role="rowgroup">
-              <div
-                role="row"
-                aria-rowindex={1}
-                className={cn(
-                  COLUMNS,
-                  "text-muted-foreground border-b px-3 py-2 text-xs font-medium",
-                )}
-              >
-                <span role="columnheader">
-                  <span className="sr-only">{m.mod_collections_column_card()}</span>
-                </span>
-                <span role="columnheader">{m.mod_collections_column_collection()}</span>
-                <span role="columnheader">{m.mod_collections_column_text()}</span>
-                <span role="columnheader">{m.mod_collections_column_background()}</span>
-                <span role="columnheader">{m.mod_collections_column_changed()}</span>
-                <span role="columnheader">
-                  <span className="sr-only">{m.mod_collections_column_actions()}</span>
-                </span>
-              </div>
-            </div>
+            <ColumnHeads />
             <div role="rowgroup">
               <WindowVirtualizer ref={virtualizer} data={rows}>
                 {(collection: Listed, index: number) => {
@@ -434,21 +415,75 @@ export function CollectionsView() {
   );
 }
 
+function ColumnHeads() {
+  return (
+    <div role="rowgroup">
+      <div
+        role="row"
+        aria-rowindex={1}
+        className={cn(COLUMNS, "text-muted-foreground border-b px-3 py-2 text-xs font-medium")}
+      >
+        <span role="columnheader">
+          <span className="sr-only">{m.mod_collections_column_card()}</span>
+        </span>
+        <span role="columnheader">{m.mod_collections_column_collection()}</span>
+        <span role="columnheader">{m.mod_collections_column_text()}</span>
+        <span role="columnheader">{m.mod_collections_column_background()}</span>
+        <span role="columnheader">{m.mod_collections_column_changed()}</span>
+        <span role="columnheader">
+          <span className="sr-only">{m.mod_collections_column_actions()}</span>
+        </span>
+      </div>
+    </div>
+  );
+}
+
 function TableSkeleton() {
   return (
-    <div className="flex flex-col gap-2" aria-hidden>
-      {Array.from({ length: 8 }, (_, i) => (
-        <Skeleton key={i} className="h-16 w-full rounded-lg" />
-      ))}
-    </div>
+    <>
+      <PendingStatus />
+      <div className="overflow-x-auto" data-overflow-ok aria-hidden>
+        <div className="bg-card min-w-max rounded-xl border text-sm">
+          <ColumnHeads />
+          {Array.from({ length: 8 }, (_, row) => (
+            <div key={row} className={cn(COLUMNS, "border-b px-3 py-2 last:border-b-0")}>
+              <Skeleton className="aspect-photocard w-12" />
+              <div className="flex flex-col gap-1.5">
+                <Skeleton className="h-4 w-36" />
+                <Skeleton className="h-3 w-28" />
+              </div>
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-3 w-24" />
+              <Skeleton className="h-7 w-10 justify-self-end rounded-lg" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </>
   );
 }
 
 export function CollectionsSkeleton() {
   return (
     <>
-      <PageHeader title={m.mod_collections_title()} description={m.mod_collections_description()} />
-      <Skeleton className="h-8 w-80" />
+      <PageHeader
+        title={m.mod_collections_title()}
+        description={m.mod_collections_description()}
+        aside={
+          <Button variant="outline" size="sm" disabled>
+            <ArrowsClockwiseIcon />
+            {m.mod_collections_refresh()}
+          </Button>
+        }
+      />
+      <CosmoMediaSummary />
+      <div className="flex flex-wrap items-center gap-2">
+        <Skeleton className="h-9 w-full max-w-xs rounded-lg sm:h-8" />
+        {["w-28", "w-32", "w-30"].map((width) => (
+          <Skeleton key={width} className={cn("h-8 rounded-lg sm:h-7", width)} />
+        ))}
+      </div>
       <TableSkeleton />
     </>
   );

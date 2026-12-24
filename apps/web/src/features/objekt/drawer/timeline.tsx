@@ -9,6 +9,7 @@ import { truncateAddress } from "@repo/lib/address";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { type ReactNode, useMemo, useState } from "react";
 
+import { PendingStatus } from "@/components/router/pending";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Timestamp } from "@/components/shared/timestamp";
 import { Badge } from "@/components/ui/badge";
@@ -156,6 +157,7 @@ export function Timeline({
   if (view.kind === "loading") {
     return (
       <div className="flex flex-col gap-1.5">
+        <PendingStatus />
         <OwnershipHead objekt={null} />
         <Skeleton className="h-21 w-full rounded-lg" />
       </div>

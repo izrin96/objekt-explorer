@@ -3,7 +3,11 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { loadPersonRow } from "@/features/trade/browse-loader";
 import { slugTarget } from "@/features/trade/person-page";
 import { personPageHead } from "@/features/trade/person-page-head";
-import { PersonPageRefused, PersonPageView } from "@/features/trade/person-page-view";
+import {
+  PersonPagePending,
+  PersonPageRefused,
+  PersonPageView,
+} from "@/features/trade/person-page-view";
 import { sharePreview } from "@/features/trade/share-preview";
 
 export const Route = createFileRoute("/(container)/trade/@{$handle}/$slug")({
@@ -29,6 +33,7 @@ export const Route = createFileRoute("/(container)/trade/@{$handle}/$slug")({
   },
   head: ({ loaderData }) => personPageHead(loaderData),
   component: PostPage,
+  pendingComponent: PersonPagePending,
 });
 
 function PostPage() {

@@ -15,14 +15,17 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useHydrated } from "@tanstack/react-router";
 import { type ReactNode, useId, useRef, useState } from "react";
 
+import { PendingStatus } from "@/components/router/pending";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "@/components/ui/menu";
+import { Skeleton } from "@/components/ui/skeleton";
 import { toastManager } from "@/components/ui/toast";
 import { TagBadges } from "@/features/list/tag-label";
 import { formatCount } from "@/lib/number";
 import { relativeTime } from "@/lib/time";
+import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 import { useSettings } from "@/stores/settings";
 
@@ -51,7 +54,7 @@ export function MyPosts({ onNew, onEdit }: MyPostsProps) {
   const hydrated = useHydrated();
   const now = query.dataUpdatedAt;
 
-  if (query.isPending) return null;
+  if (query.isPending) return <MyPostsSkeleton />;
   if (query.isError && !query.data) {
     return (
       <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed px-4 py-2.5 text-sm">
@@ -196,6 +199,22 @@ export function MyPosts({ onNew, onEdit }: MyPostsProps) {
       </Collapsible>
       <NotOnTrade items={drafts} />
     </section>
+  );
+}
+
+function MyPostsSkeleton() {
+  return (
+    <div className="bg-card flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-2.5">
+      <PendingStatus />
+      <div className="min-w-0 grow basis-64">
+        <Skeleton className="my-0.5 h-4 w-72 max-w-full" />
+      </div>
+      <div className="flex max-w-full min-w-0 flex-wrap items-center gap-1">
+        {["w-25", "w-24", "w-20", "w-18"].map((width) => (
+          <Skeleton key={width} className={cn("h-8 rounded-lg sm:h-7", width)} />
+        ))}
+      </div>
+    </div>
   );
 }
 

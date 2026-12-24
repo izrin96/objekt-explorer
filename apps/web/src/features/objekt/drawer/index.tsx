@@ -1,6 +1,7 @@
 import type { OwnedGridObjekt, ValidObjekt } from "@repo/lib/types/objekt";
 import { type ReactNode, Suspense, lazy, useEffect, useState } from "react";
 
+import { PendingStatus } from "@/components/router/pending";
 import { Drawer, DrawerPopup } from "@/components/ui/drawer";
 import { Skeleton } from "@/components/ui/skeleton";
 import { preloadWhenIdle } from "@/lib/preload";
@@ -81,6 +82,7 @@ export function ObjektDrawer({
 function BodyFallback() {
   return (
     <div className="flex flex-col gap-4 p-6">
+      <PendingStatus />
       <Skeleton className="aspect-[5.5/8.5] w-full rounded-xl" />
       <Skeleton className="h-6 w-2/3" />
       <Skeleton className="h-40 w-full" />

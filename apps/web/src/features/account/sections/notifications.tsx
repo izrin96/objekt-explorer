@@ -1,11 +1,13 @@
 import type { NotificationType } from "@repo/api/schemas/notification";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { PendingStatus } from "@/components/router/pending";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { toastManager } from "@/components/ui/toast";
 import { notificationPrefsOptions } from "@/features/notifications/queries";
+import { LoadError } from "@/features/trade/load-error";
 import { orpc } from "@/lib/orpc";
 import { m } from "@/paraglide/messages";
 
@@ -56,8 +58,13 @@ export function NotificationsSection() {
     }),
   );
 
+  if (prefs.isError && !prefs.data) {
+    return <LoadError bordered={false} onRetry={() => void prefs.refetch()} />;
+  }
+
   return (
     <div className="flex flex-col gap-4">
+      {prefs.isPending ? <PendingStatus /> : null}
       {SWITCH_ROWS.map((row) => (
         <Label
           key={row.type}

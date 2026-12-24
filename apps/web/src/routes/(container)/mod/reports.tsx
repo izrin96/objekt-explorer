@@ -1,11 +1,11 @@
 import { noop } from "@tanstack/react-query";
 import { Outlet, createFileRoute, notFound, useParams } from "@tanstack/react-router";
-import type { ReactNode } from "react";
 
 import { PageHeader } from "@/components/shared/page-header";
 import { queueOptions } from "@/features/moderation/console/queries";
-import { ModQueue, ModQueueSkeleton } from "@/features/moderation/console/queue";
+import { ModQueue } from "@/features/moderation/console/queue";
 import { canOpenTab } from "@/features/moderation/staff-tabs";
+import { awaitOnServer } from "@/lib/await-on-server";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
@@ -14,34 +14,14 @@ export const Route = createFileRoute("/(container)/mod/reports")({
     if (!canOpenTab("reports", viewerRole)) throw notFound();
   },
   loader: async ({ context: { queryClient } }) => {
-    await queryClient.query({ ...queueOptions(), staleTime: "static" }).catch(noop);
+    const queue = queryClient.query({ ...queueOptions(), staleTime: "static" }).catch(noop);
+    await awaitOnServer(queue);
   },
   component: ConsoleLayout,
-  pendingComponent: ConsolePending,
 });
 
 function ConsoleLayout() {
   const accountOpen = useParams({ strict: false, select: (params) => params.userId !== undefined });
-  return (
-    <ConsoleFrame accountOpen={accountOpen} queue={<ModQueue />}>
-      <Outlet />
-    </ConsoleFrame>
-  );
-}
-
-function ConsolePending() {
-  return <ConsoleFrame accountOpen={false} queue={<ModQueueSkeleton />} />;
-}
-
-function ConsoleFrame({
-  accountOpen,
-  queue,
-  children,
-}: {
-  accountOpen: boolean;
-  queue: ReactNode;
-  children?: ReactNode;
-}) {
   return (
     <>
       <div className={cn(accountOpen && "max-xl:sr-only")}>
@@ -54,9 +34,9 @@ function ConsoleFrame({
             accountOpen && "max-xl:hidden",
           )}
         >
-          {queue}
+          <ModQueue />
         </aside>
-        {children}
+        <Outlet />
       </div>
     </>
   );

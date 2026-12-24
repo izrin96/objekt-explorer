@@ -14,6 +14,7 @@ import {
   startsOnSale,
   withoutLists,
 } from "@/features/offers/offer-link";
+import { OfferPagePending } from "@/features/offers/offer-pending";
 import { useLeaveOffer } from "@/features/offers/use-leave-offer";
 import { loadOfferPage } from "@/features/trade/offer-loader";
 import { PersonPageRefused } from "@/features/trade/person-page-view";
@@ -42,6 +43,7 @@ export const Route = createFileRoute("/(container)/trade/@{$handle}/offer")({
         : m.page_titles_trade(),
     }),
   component: OfferRoute,
+  pendingComponent: OfferPagePending,
 });
 
 function OfferRoute() {

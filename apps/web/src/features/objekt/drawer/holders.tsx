@@ -3,6 +3,7 @@ import type { HolderBucketKey, HolderRow, HoldersOutput } from "@repo/api/schema
 import { truncateAddress } from "@repo/lib/address";
 import { useInfiniteQuery } from "@tanstack/react-query";
 
+import { PendingStatus } from "@/components/router/pending";
 import { EmptyState } from "@/components/shared/empty-state";
 import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
 import { Badge } from "@/components/ui/badge";
@@ -115,6 +116,7 @@ export function HoldersPanel({ slug, physical }: { slug: string; physical: boole
 
       {summary === undefined ? (
         <>
+          <PendingStatus />
           <div className="flex flex-col gap-1.5">
             <Skeleton className="h-5 rounded-md" />
             <Skeleton className="h-5 rounded-md" />

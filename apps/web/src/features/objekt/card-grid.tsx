@@ -1,3 +1,4 @@
+import { PendingStatus } from "@/components/router/pending";
 import { cn } from "@/lib/utils";
 
 import { PhotocardSkeleton } from "./photocard-skeleton";
@@ -12,15 +13,18 @@ function columnsStyle(columns: number) {
 export function CardGridSkeleton({ rows = 2 }: { rows?: number }) {
   const { ref, measured, columns } = useCardColumns<HTMLDivElement>();
   return (
-    <div
-      ref={ref}
-      aria-busy
-      className={cn("grid", GAPS, !measured && "invisible")}
-      style={columnsStyle(columns)}
-    >
-      {Array.from({ length: columns * rows }, (_, i) => (
-        <PhotocardSkeleton key={i} />
-      ))}
-    </div>
+    <>
+      <PendingStatus />
+      <div
+        ref={ref}
+        aria-busy
+        className={cn("grid", GAPS, !measured && "invisible")}
+        style={columnsStyle(columns)}
+      >
+        {Array.from({ length: columns * rows }, (_, i) => (
+          <PhotocardSkeleton key={i} />
+        ))}
+      </div>
+    </>
   );
 }

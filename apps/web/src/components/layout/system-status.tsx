@@ -1,6 +1,7 @@
 import { PulseIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 
+import { PendingStatus } from "@/components/router/pending";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "@/components/ui/popover";
@@ -15,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 import { useUserSocketLive } from "@/stores/user-socket";
 
-type OverallStatus = "up" | "down";
+type OverallStatus = "unknown" | "up" | "down";
 
 function useStatus() {
   return useQuery(orpc.status.get.queryOptions());
@@ -30,9 +31,9 @@ function overallStatus(
 }
 
 function useOverallStatus(): OverallStatus {
-  const { data } = useStatus();
+  const { data, isPending } = useStatus();
 
-  return overallStatus(data);
+  return isPending ? "unknown" : overallStatus(data);
 }
 
 function triggerClass(overall: OverallStatus): string {
@@ -147,6 +148,7 @@ function LastTransfer({ date }: { date: Date }) {
 function StatusSkeleton() {
   return (
     <div className="flex flex-col gap-3">
+      <PendingStatus />
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between">
           <Skeleton className="h-4 w-16" />

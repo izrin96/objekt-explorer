@@ -5,7 +5,7 @@ import { CreateListDialog } from "@/features/list/create-list-dialog";
 import { EMPTY_DRAFT } from "@/features/list/list-draft";
 import { loadBrowse, oldPersonTarget } from "@/features/trade/browse-loader";
 import { canMatchOf, forYouNormalise, forYouSearchSchema } from "@/features/trade/browse-search";
-import { BrowsePending, BrowseView } from "@/features/trade/browse-view";
+import { BrowseView } from "@/features/trade/browse-view";
 import { CantMatch } from "@/features/trade/cant-match";
 import { useUserLists } from "@/features/user/hooks";
 import { currentUserOptions, requireSignedIn } from "@/features/user/queries";
@@ -32,7 +32,6 @@ export const Route = createFileRoute("/(container)/trade/for-you")({
   },
   head: () => generateMetadata({ title: m.page_titles_trade_for_you() }),
   component: ForYouPage,
-  pendingComponent: BrowsePending,
 });
 
 function ForYouPage() {
