@@ -87,6 +87,7 @@ export function computeOfflineSerials(
   const minted = objekts.map((o) => parseInt(o.id)).sort((a, b) => a - b);
   const skippedOf = new Map<PlacedAnchor, number[] | null>();
   const serialBetween = (a: PlacedAnchor, b: PlacedAnchor, tid: number) => {
+    if (countsDown(a, b)) return a.serial - (tid - a.tid);
     let skipped = skippedOf.get(b);
     if (skipped === undefined) {
       skipped = skippedTokens(a, b, minted);
@@ -143,6 +144,8 @@ export function countDrop(a: PlacedAnchor, b: PlacedAnchor, minted: number[]): n
   const room = Math.min(MAX_UNMINTED_SEPARATORS, between - mintedBetween);
   return drop >= 0 && drop <= room ? drop : null;
 }
+
+const countsDown = (a: PlacedAnchor, b: PlacedAnchor) => b.serial - a.serial === a.tid - b.tid;
 
 function skippedTokens(a: PlacedAnchor, b: PlacedAnchor, minted: number[]): number[] | null {
   const drop = countDrop(a, b, minted);
