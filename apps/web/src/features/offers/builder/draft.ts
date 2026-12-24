@@ -215,11 +215,11 @@ export function resolveGetAsks(
 ): OfferPick[] {
   const taken = new Set(get.flatMap((pick) => (pick.objektId ? [pick.objektId] : [])));
   return get.flatMap((held) => {
-    if (held.flags !== null || held.kept || held.listSlug === null) return [held];
+    if (held.flags !== null || held.listSlug === null) return [held];
     const onList = itemsOnList(items, perList, held.listSlug).filter(
       (item) => item.listSlug === held.listSlug && item.collectionSlug === held.collectionSlug,
     );
-    const set = sets && askedThroughSets(held, onList, sets);
+    const set = sets && !held.kept && askedThroughSets(held, onList, sets);
     if (set) return askedIn(held, set);
     let pick = held;
     if (sets && held.setId !== undefined) {
