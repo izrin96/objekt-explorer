@@ -1,9 +1,10 @@
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { canHoldSets } from "@repo/api/schemas/list";
 import { ruleLine } from "@repo/api/schemas/list-rule";
 import type { ValidCustomSort } from "@repo/cosmo/types/common";
 import type { ListObjekt } from "@repo/lib/types/objekt";
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useDeferredValue, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useMemo, useRef, useState } from "react";
 
 import { CountBar, TotalCount } from "@/components/shared/count-bar";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -22,7 +23,7 @@ import { LONG_TAIL } from "@/features/filters/long-tail";
 import { EmptyStateReset } from "@/features/filters/reset-button";
 import { useCanonicalFilters, useResetFilters } from "@/features/filters/use-filters";
 import { ObjektDrawer } from "@/features/objekt/drawer";
-import { ObjektCard } from "@/features/objekt/objekt-card";
+import { ObjektCard, PriceCaption } from "@/features/objekt/objekt-card";
 import { ObjektCardMenu } from "@/features/objekt/objekt-card-menu";
 import { ownedCopiesOf } from "@/features/objekt/objekt-utils";
 import { type CardRing, ObjektVirtualGrid } from "@/features/objekt/objekt-virtual-grid";
@@ -56,6 +57,9 @@ import { RemoveUntransferable } from "./remove-untransferable";
 import { useListRules } from "./rules/queries";
 import { RulesStrip } from "./rules/rules-strip";
 import { SetCountDialog } from "./set-count-dialog";
+import { SetDialog } from "./set-dialog";
+import { looseOf, ratioCopies, wholeSetsOnly } from "./set-entries";
+import { setLabel } from "./set-label";
 import { SetPriceDialog } from "./set-price-dialog";
 import { SetRatioDialog } from "./set-ratio-dialog";
 import { isUntransferableGroup, untransferableOf, withoutUntransferable } from "./untransferable";
@@ -118,10 +122,11 @@ function ListEntries() {
   const compareQuery = useCompareQuery(list.slug, compare);
   const query = compare !== null ? compareQuery : entriesQuery;
 
-  const objekts = useMemo(
-    () => (compare !== null ? (compareQuery.data?.objekts ?? []) : (entriesQuery.data ?? [])),
-    [compare, compareQuery.data, entriesQuery.data],
-  );
+  const objekts = useMemo(() => {
+    if (compare !== null) return compareQuery.data?.objekts ?? [];
+    const entries = entriesQuery.data ?? [];
+    return isOwner ? entries : wholeSetsOnly(entries);
+  }, [compare, compareQuery.data, entriesQuery.data, isOwner]);
 
   const { facets, groups } = useScopedFacets();
   const { rarityMap, isLoading: rarityLoading } = useCollectionRarity();
@@ -161,6 +166,7 @@ function ListEntries() {
   const ratioSide = ratioSideOf(list.listType);
   const canRatio = isOwner && ratioSide !== null;
   const canCount = isOwner && isWant;
+  const canSet = isOwner && canHoldSets(list.listType, list.isProfileBind);
   const listRatio = list.ratio ?? null;
   const currency = list.currency ?? "";
   const { formatConverted } = useCurrency();
@@ -180,7 +186,9 @@ function ListEntries() {
   );
 
   const dialogs = useEntryDialogs();
-  const { openPrice, openRatio, openCount, openRemove } = dialogs;
+  const { openPrice, openRatio, openCount, openRemove, openSet } = dialogs;
+  // grouping uses up the ticks, and the bar that opened the dialog goes with them
+  const ticksUsed = useRef(false);
 
   const selectable = useMemo(
     () => (isWant ? wantTiles(filtered).map(([lead]) => lead) : filtered),
@@ -196,15 +204,18 @@ function ListEntries() {
   );
 
   const { menuItems, ownerActions } = useListEntryActions({
+    slug: list.slug,
     isOwner,
     canPrice,
     canRatio,
     canCount,
+    canSet,
     comparing: compare !== null,
     openPrice,
     openRatio,
     openCount,
     openRemove,
+    openSet,
     selected,
     targets,
   });
@@ -215,8 +226,14 @@ function ListEntries() {
       const item = isWant ? oldestFirst(cell.item) : cell.item;
       const objekt = item[0];
       if (!objekt) return null;
-      const unpriced = objekt.price === null && !objekt.isQyop;
-      const ratio = ratioSide ? groupRatio(item, listRatio) : null;
+      const labels = [
+        ...new Set(item.flatMap((copy) => (copy.set ? setLabel(copy.set, currency) : []))),
+      ];
+      // a set's label replaces its objekts' prices, so only a loose copy shows one
+      const priced = isSale ? looseOf(item)[0] : undefined;
+      const member = item.find((copy) => copy.set);
+      const unpriced = priced !== undefined && priced.price === null && !priced.isQyop;
+      const ratio = ratioSide ? groupRatio(ratioCopies(item), listRatio) : null;
 
       return (
         <ObjektCard
@@ -227,21 +244,32 @@ function ListEntries() {
           qty={item.length > 1 ? item.length : undefined}
           hideSerial={grouped || list.hideSerial === true}
           untransferable={isUntransferableGroup(item)}
-          price={isSale ? formatPrice(currency, objekt, canPrice) : undefined}
-          priceMuted={isSale && unpriced}
+          price={priced ? formatPrice(currency, priced, canPrice) : undefined}
+          priceMuted={unpriced}
           priceConverted={
-            isSale ? formatConvertedPrice(currency, objekt, formatConverted) : undefined
+            priced ? formatConvertedPrice(currency, priced, formatConverted) : undefined
           }
           onPriceClick={canPrice && compare === null ? () => openPrice(item) : undefined}
-          note={isSale ? objekt.note : undefined}
+          note={priced?.note}
           badge={
-            ratio && ratioSide ? (
-              <RatioChip
-                ratio={ratio.ratio}
-                side={ratioSide}
-                owner={isOwner}
-                inherited={ratio.inherited}
-              />
+            labels.length > 0 || ratio ? (
+              <div className="flex min-w-0 flex-col items-center gap-1.5">
+                {labels.map((label, i) => (
+                  <PriceCaption
+                    key={label}
+                    price={label}
+                    note={isSale && i === 0 ? member?.note : undefined}
+                  />
+                ))}
+                {ratio && ratioSide ? (
+                  <RatioChip
+                    ratio={ratio.ratio}
+                    side={ratioSide}
+                    owner={isOwner}
+                    inherited={ratio.inherited}
+                  />
+                ) : null}
+              </div>
             ) : undefined
           }
           priority={rowIndex < 2}
@@ -285,8 +313,13 @@ function ListEntries() {
   const activeObjekt = activeGroup[0] ?? null;
   // the drawer outlives a Set count, and Remove from the rows it opened with would miss the new ones
   const activeTile = useMemo(() => {
+    if (!isWant) {
+      // and an Ungroup: the rows it opened with still say which set they were in
+      const now = new Map(filtered.map((objekt) => [objekt.entryId, objekt]));
+      return activeGroup.map((objekt) => now.get(objekt.entryId) ?? objekt);
+    }
     const slug = activeGroup[0]?.slug;
-    const now = isWant ? filtered.filter((objekt) => objekt.slug === slug) : [];
+    const now = filtered.filter((objekt) => objekt.slug === slug);
     return now.length > 0 ? now : activeGroup;
   }, [isWant, activeGroup, filtered]);
   const openComposer = useOpenComposer();
@@ -451,6 +484,22 @@ function ListEntries() {
         />
       ) : null}
       {canCount ? <SetCountDialog {...dialogs.count} slug={list.slug} /> : null}
+      {canSet ? (
+        <SetDialog
+          {...dialogs.set}
+          slug={list.slug}
+          listType={list.listType}
+          currency={list.currency ?? null}
+          onSaved={() => {
+            ticksUsed.current = dialogs.set.mode !== "edit";
+          }}
+          finalFocus={() => {
+            const used = ticksUsed.current;
+            ticksUsed.current = false;
+            return used ? document.getElementById(LIST_TITLE_ID) : true;
+          }}
+        />
+      ) : null}
       {isOwner ? <RemoveFromListDialog {...dialogs.remove} slug={list.slug} /> : null}
     </>
   );

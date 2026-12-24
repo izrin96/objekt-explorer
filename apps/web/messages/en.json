@@ -2598,6 +2598,7 @@
   "list_set_left_out": "Left out because they can't be transferred: {count}",
   "list_set_split_none": "No set to make. Tick two or more numbers that at least one member has all of.",
   "list_set_max": "A set holds at most {max} objekts.",
+  "list_set_ungroup": "Ungroup",
   "ratio_you_ask": "You ask {count} for this",
   "ratio_they_ask": "They ask {count} for this",
   "ratio_you_give": "You'd give {count} for this",

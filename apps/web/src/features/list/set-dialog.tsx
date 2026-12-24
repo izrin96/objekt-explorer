@@ -33,7 +33,7 @@ type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   mode: SetDialogMode;
-  /** the ticked objekts, none in a set; to edit, the objekts of the one set */
+  /** the ticked objekts, none in a set; to edit, a tile whose first objekt in a set names it */
   objekts: ListObjekt[];
   slug: string;
   listType: ListType;
@@ -71,7 +71,7 @@ function SetForm({
   const make = useMakeSets();
   const edit = useEditSet();
   const clearSelection = useSelection((s) => s.clear);
-  const set = mode === "edit" ? objekts[0]?.set : undefined;
+  const set = mode === "edit" ? objekts.find((objekt) => objekt.set)?.set : undefined;
   const [price, setPrice] = useState(set?.price ?? null);
   const [asks, setAsks] = useState(set?.asks ?? null);
 

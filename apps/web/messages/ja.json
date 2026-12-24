@@ -2598,6 +2598,7 @@
   "list_set_left_out": "譲渡できないため除外したObjekt：{count}点",
   "list_set_split_none": "作れるセットがありません。1人のメンバーがすべてそろっている番号を2つ以上選んでください。",
   "list_set_max": "1つのセットに入るObjektは{max}点までです。",
+  "list_set_ungroup": "セットを解除",
   "ratio_you_ask": "これ1つに{count}つを求めています",
   "ratio_they_ask": "相手はこれ1つに{count}つを求めています",
   "ratio_you_give": "これ1つに{count}つ出せます",

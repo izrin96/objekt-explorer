@@ -1,4 +1,13 @@
-import { CurrencyDollarIcon, ScalesIcon, StackPlusIcon, TrashIcon } from "@phosphor-icons/react";
+import {
+  CurrencyDollarIcon,
+  LinkBreakIcon,
+  PencilSimpleIcon,
+  ScalesIcon,
+  StackIcon,
+  StackPlusIcon,
+  TrashIcon,
+  UsersThreeIcon,
+} from "@phosphor-icons/react";
 import type { ListObjekt } from "@repo/lib/types/objekt";
 import { useCallback } from "react";
 
@@ -6,47 +15,79 @@ import { MenuItem, MenuSeparator } from "@/components/ui/menu";
 import type { SelectBarAction } from "@/features/objekt/select-bar";
 import { m } from "@/paraglide/messages";
 
+import { useUngroupSets } from "./actions";
 import { AddToListMenuItem } from "./add-to-list-menu-item";
+import type { SetDialogMode } from "./set-dialog";
+import { canGroup, looseOf, priceTargets, setIdsOf } from "./set-entries";
 
 export function useListEntryActions({
+  slug,
   isOwner,
   canPrice,
   canRatio,
   canCount,
+  canSet,
   comparing,
   openPrice,
   openRatio,
   openCount,
   openRemove,
+  openSet,
   selected,
   targets,
 }: {
+  slug: string;
   isOwner: boolean;
   canPrice: boolean;
   canRatio: boolean;
   canCount: boolean;
+  /** the owner's list takes sets */
+  canSet: boolean;
   comparing: boolean;
   openPrice: (objekts: ListObjekt[]) => void;
   openRatio: (objekts: ListObjekt[]) => void;
   openCount: (objekts: ListObjekt[]) => void;
   openRemove: (objekts: ListObjekt[]) => void;
+  openSet: (mode: SetDialogMode, objekts: ListObjekt[]) => void;
   selected: ListObjekt[];
   targets: ListObjekt[];
 }) {
+  const { mutate: ungroupSets } = useUngroupSets();
+  const ungroup = useCallback(
+    (objekts: ListObjekt[]) => ungroupSets({ slug, setIds: setIdsOf(objekts) }),
+    [slug, ungroupSets],
+  );
+  // a comparison's objekts don't say which set they are in
+  const sets = canSet && !comparing;
+
   const menuItems = useCallback(
     (objekts: ListObjekt[]) => {
       const objekt = objekts[0];
       if (!objekt) return null;
+      const loose = looseOf(objekts).length > 0;
+      const inSet = setIdsOf(objekts).length > 0;
       return (
         <>
           <AddToListMenuItem objekts={[objekt]} />
-          {canPrice && !comparing ? (
+          {sets && inSet ? (
+            <>
+              <MenuItem onClick={() => openSet("edit", objekts)}>
+                <PencilSimpleIcon />
+                {m.list_set_edit()}
+              </MenuItem>
+              <MenuItem onClick={() => ungroup(objekts)}>
+                <LinkBreakIcon />
+                {m.list_set_ungroup()}
+              </MenuItem>
+            </>
+          ) : null}
+          {canPrice && !comparing && loose ? (
             <MenuItem onClick={() => openPrice(objekts)}>
               <CurrencyDollarIcon />
               {m.objekt_menu_set_price()}
             </MenuItem>
           ) : null}
-          {canRatio && !comparing ? (
+          {canRatio && !comparing && loose ? (
             <MenuItem onClick={() => openRatio(objekts)}>
               <ScalesIcon />
               {m.objekt_menu_set_ratio()}
@@ -70,8 +111,23 @@ export function useListEntryActions({
         </>
       );
     },
-    [isOwner, canPrice, canRatio, canCount, comparing, openPrice, openRatio, openCount, openRemove],
+    [
+      isOwner,
+      canPrice,
+      canRatio,
+      canCount,
+      sets,
+      comparing,
+      openPrice,
+      openRatio,
+      openCount,
+      openRemove,
+      openSet,
+      ungroup,
+    ],
   );
+
+  const priced = priceTargets(selected, targets);
 
   const ownerActions: SelectBarAction[] = [
     ...(isOwner
@@ -84,16 +140,16 @@ export function useListEntryActions({
           },
         ]
       : []),
-    ...(canPrice
+    ...(canPrice && (selected.length === 0 || priced.length > 0)
       ? [
           {
             label: m.filter_set_price(),
             icon: <CurrencyDollarIcon />,
-            onClick: () => openPrice(selected),
+            onClick: () => openPrice(priced),
           },
         ]
       : []),
-    ...(canRatio
+    ...(canRatio && (targets.length === 0 || looseOf(targets).length > 0)
       ? [
           {
             label: m.filter_set_ratio(),
@@ -108,6 +164,29 @@ export function useListEntryActions({
             label: m.want_count_set(),
             icon: <StackPlusIcon />,
             onClick: () => openCount(targets),
+          },
+        ]
+      : []),
+    ...(sets && canGroup(targets)
+      ? [
+          {
+            label: m.list_set_make(),
+            icon: <StackIcon />,
+            onClick: () => openSet("make", targets),
+          },
+          {
+            label: m.list_set_split(),
+            icon: <UsersThreeIcon />,
+            onClick: () => openSet("split", targets),
+          },
+        ]
+      : []),
+    ...(sets && setIdsOf(targets).length > 0
+      ? [
+          {
+            label: m.list_set_ungroup(),
+            icon: <LinkBreakIcon />,
+            onClick: () => ungroup(targets),
           },
         ]
       : []),

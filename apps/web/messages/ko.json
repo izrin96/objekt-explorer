@@ -2598,6 +2598,7 @@
   "list_set_left_out": "전송할 수 없어 제외된 오브젝트: {count}개",
   "list_set_split_none": "만들 세트가 없습니다. 한 멤버가 모두 가진 번호를 두 개 이상 선택하세요.",
   "list_set_max": "세트 하나에 오브젝트는 최대 {max}개입니다.",
+  "list_set_ungroup": "세트 풀기",
   "ratio_you_ask": "이것 하나에 {count}개를 요청",
   "ratio_they_ask": "상대가 이것 하나에 {count}개를 요청",
   "ratio_you_give": "이것 하나에 {count}개를 줄 수 있음",
