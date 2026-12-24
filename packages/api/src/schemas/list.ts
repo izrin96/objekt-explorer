@@ -254,6 +254,10 @@ const copyCountsSchema = z.object({
   carried: z.number(),
   leftOut: z.number(),
   unit: z.enum(["collections", "copies"]),
+  /** sets that stay together; absent when no objekt added comes out of a set */
+  sets: z.number().int().optional(),
+  /** objekts added loose out of a set; absent with `sets` */
+  loosened: z.number().int().optional(),
 });
 
 /** Adds a list's entries to another of the caller's lists; the target's settings stay. */

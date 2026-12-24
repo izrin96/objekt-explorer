@@ -9,6 +9,8 @@ import {
   heldTokens,
   type OwnedCopy,
   rulesNotHeld,
+  setCounts,
+  setsCarried,
   withoutHeld,
 } from "./list-copy";
 
@@ -23,6 +25,7 @@ const entry = (
   isQyop: false,
   note: null,
   ratio: null,
+  sourceSetId: null,
   ...extra,
 });
 
@@ -294,5 +297,92 @@ describe("the copies a bound target can hold", () => {
     const out = buildCopyRows("expand", [entry("a"), entry("b")], held, false);
     expect(out.rows.map((r) => r.objektId)).toEqual(["2"]);
     expect(out).toMatchObject({ carried: 1, leftOut: 1 });
+  });
+});
+
+describe("setsCarried", () => {
+  const inSet = (objektId: string, sourceSetId: number | null = null) =>
+    entry("a", objektId, { sourceSetId });
+  const set = (id: number, size: number) => ({ id, size, price: null, asks: null });
+  const tokens = (entries: CopySourceEntry[], held: string[]) =>
+    buildCopyRows("tokens", entries, new Set(held), false).rows;
+  const carried = (result: ReturnType<typeof setsCarried<CopyRow>>) => ({
+    sets: result.groups.map((group) => [group.set.id, group.rows.map((row) => row.objektId)]),
+    loosened: result.loosened,
+  });
+  const three = [inSet("1", 7), inSet("2", 7), inSet("3", 7), inSet("4")];
+
+  test("a whole set stays together, and loose rows count for nothing", () => {
+    const rows = tokens(three, ["1", "2", "3", "4"]);
+    expect(carried(setsCarried(rows, [set(7, 3)], 500))).toEqual({
+      sets: [[7, ["1", "2", "3"]]],
+      loosened: 0,
+    });
+  });
+
+  test("one not held leaves the rest of its set loose", () => {
+    const rows = tokens(three, ["1", "2", "4"]);
+    expect(carried(setsCarried(rows, [set(7, 3)], 500))).toEqual({ sets: [], loosened: 2 });
+  });
+
+  test("a set already missing an objekt is not carried", () => {
+    const rows = tokens(three, ["1", "2", "3"]);
+    expect(carried(setsCarried(rows, [set(7, 4)], 500))).toEqual({ sets: [], loosened: 3 });
+  });
+
+  test("one already in the target leaves the other three loose", () => {
+    const four = ["1", "2", "3", "4"].map((id) => inSet(id, 7));
+    const { rows } = withoutHeld(tokens(four, ["1", "2", "3", "4"]), [
+      { collectionSlug: "a", objektId: "2" },
+    ]);
+    expect(carried(setsCarried(rows, [set(7, 4)], 500))).toEqual({ sets: [], loosened: 3 });
+  });
+
+  test("of two sets, only the whole one is carried", () => {
+    const entries = [inSet("1", 7), inSet("2", 7), inSet("3", 8), inSet("4", 8)];
+    const rows = tokens(entries, ["1", "2", "3"]);
+    expect(carried(setsCarried(rows, [set(7, 2), set(8, 2)], 500))).toEqual({
+      sets: [[7, ["1", "2"]]],
+      loosened: 1,
+    });
+  });
+
+  test("with room for one of three, the lowest source set is carried", () => {
+    const entries = [9, 9, 7, 7, 8, 8].map((id, i) => inSet(String(i), id));
+    const rows = tokens(entries, ["0", "1", "2", "3", "4", "5"]);
+    const sets = [set(9, 2), set(7, 2), set(8, 2)];
+    expect(carried(setsCarried(rows, sets, 1))).toEqual({ sets: [[7, ["2", "3"]]], loosened: 4 });
+    expect(carried(setsCarried(rows, sets, -1))).toEqual({ sets: [], loosened: 6 });
+  });
+
+  test("every other mode carries none", () => {
+    const entries = [inSet("1", 7), inSet("2", 7)];
+    const owned = new Map([
+      [
+        "a",
+        [
+          { id: "1", serial: 1 },
+          { id: "2", serial: 2 },
+        ],
+      ],
+    ]);
+    for (const [mode, held] of [
+      ["rows", new Set<string>()],
+      ["distinct-collections", new Set<string>()],
+      ["expand", owned],
+    ] as const) {
+      const { rows } = buildCopyRows(mode, entries, held, false);
+      expect(rows.length).toBeGreaterThan(0);
+      expect(carried(setsCarried(rows, [set(7, 2)], 500))).toEqual({ sets: [], loosened: 0 });
+      expect(setCounts(rows, [set(7, 2)], 500)).toBeUndefined();
+    }
+  });
+
+  test("a copy with no row out of a set says nothing of sets", () => {
+    expect(setCounts(tokens([inSet("1")], ["1"]), [], 500)).toBeUndefined();
+    expect(setCounts(tokens(three, ["1", "2"]), [set(7, 3)], 500)).toEqual({
+      sets: 0,
+      loosened: 2,
+    });
   });
 });
