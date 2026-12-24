@@ -8,7 +8,7 @@ A long-lived subscription that must run on one worker only goes through `whileLe
 
 ## Logging
 
-A run that changed something logs one `info` summary; a run that changed nothing stays silent, except in Want alerts (below). Per-item lines are `debug`. A frequent job adds its counts to a `heartbeat`. Drift and self-retrying failures are one `warn` per run with a count. A failed job, or a failure only a person can fix (an expired Cosmo refresh token), is `error`, which also goes to Sentry under the privacy rules in `apps/web/AGENTS.md` (Error tracking).
+A run that changed something logs one `info` summary; a run that changed nothing stays silent, except in Want alerts and the Serial check (below). Per-item lines are `debug`. A frequent job adds its counts to a `heartbeat`. Drift and self-retrying failures are one `warn` per run with a count. A failed job, or a failure only a person can fix (an expired Cosmo refresh token), is `error`, which also goes to Sentry through the scrubber in `@repo/lib/error-scrub`.
 
 ## Held transfers
 
@@ -17,6 +17,16 @@ A run that changed something logs one `info` summary; a run that changed nothing
 ## Offline serials
 
 Read `docs/offline-serials.md` before changing `job/serial-*.ts`, `job/populate-serial.ts`, `job/verify-batch-boundaries.ts`, `lib/drop-grid.ts`, `lib/drift-candidates.ts`, `lib/serial-*.ts`, or the serial scripts.
+
+## Serial check
+
+`job/check-serials.ts` reads the shown serials once a day and after each start, and never writes. It logs an `error` for what it finds, since the serial jobs have already had their chance and a `warn` is lost with the container; a clean run logs one line, so that silence means it stopped running. What each finding points to:
+
+- **Still at #0**: the collection's job skips it or takes it for numbered. Read what that job logs at `WORKER_LOG_LEVEL=debug`; most of its lines name the collection by id, not slug.
+- **A Cosmo read disagrees**: the job refused the read or it conflicts with another one, which its `confirmed serials` lines say at `debug`. Compare it with the other known serials of the collection before adding an anchor.
+- **A calculated repeat**: dry-run `script/renumber-serials.ts` on the collection. If nothing moves, the count ran into a known serial and only a closer one can settle it.
+
+`KNOWN_REPEATS` (`lib/serial-check.ts`) leaves out repeats nobody can settle yet. Delete a row once the real number is known.
 
 ## Collection media
 

@@ -4,6 +4,7 @@ import { cron, type CronJob } from "bun";
 import { flushErrorTracking } from "./instrument";
 import { relayActivity } from "./job/activity-relay";
 import { applyAddressMap } from "./job/address-map";
+import { checkSerials } from "./job/check-serials";
 import { replayPendingTransfers } from "./job/collection";
 import { syncCollectionMedia } from "./job/collection-media";
 import { copyCollectionMedia } from "./job/copy-collection-media";
@@ -164,6 +165,12 @@ if (indexerWrites && autoApply === "on") {
 const runVerifier = safeRun("verifier", runTradeVerifier, { lock: false });
 startupRuns.unshift(runVerifier);
 crons.push(cron("*/2 * * * *", runVerifier));
+
+if (indexerWrites) {
+  const runSerialCheck = safeRun("serial-check", checkSerials);
+  startupRuns.push(runSerialCheck);
+  crons.push(cron("22 20 * * *", runSerialCheck));
+}
 
 let stopVerifierTriggers: (() => void) | null = null;
 let stopTransfersRelay: (() => void) | null = null;
