@@ -43,6 +43,7 @@
     - the server's location got the copy made for Singapore, so one copy serves both, and it did not start the time again: it expired at the refresh time too;
     - the copies kept after the refresh time had `s-maxage=5388`, so none outlives 90 minutes.
 - [ ] 3.3 Two hours after the rule, count again as in 2.1. Verify: no more than 4,500 holders requests an hour reach the host at the same demand (2,336 expected). A missed target is reported to the owner, with the share of `HIT` by location if tiered caching looks at fault.
+  - Skipped: the owner decided on 2026-12-23 that the count is not needed. So the 4,500 an hour was never checked. That the CDN answers repeats, and lets go of them at the refresh time, was checked in 3.2.
 
 ## Workflow follow-up
 
