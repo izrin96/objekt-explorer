@@ -14,8 +14,8 @@
 
 ## 3. Production
 
-- [ ] 3.1 Give the owner the moves per collection and get their approval **before the worker is deployed**, since the new worker applies them at each collection's next mint or read.
-- [ ] 3.2 After the deploy, save the 23 collections' serials, then run `renumber-serials.ts --apply` on them. Verify: the serials read back as planned, a second dry run plans no change, and the online job no longer warns about the 59.
+- [x] 3.1 Give the owner the moves per collection and get their approval **before the worker is deployed**, since the new worker applies them at each collection's next mint or read. Done 2026-12-24: list and totals given, approved.
+- [ ] 3.2 After the deploy, save the 23 collections' serials, then run `renumber-serials.ts --apply` on them. Verify: the serials read back as planned, a second dry run plans no change, and the online job no longer warns about the 59. 2026-12-24, worker `b467e7eb`: 1,831 written as planned, the second dry run plans 0, 0 of 243 reads contradicted, the 20:05 MYT run kept them. Archived with one part open, at the owner's request: the job rechecks the last 13 reads about 21:15 MYT, and only then can its log show that the warning is gone. The dry run, which takes the same step, reports no conflict.
 
 ## Workflow
 
