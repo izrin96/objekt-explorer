@@ -8,7 +8,7 @@ import { m } from "@/paraglide/messages";
 
 import { anyAvailable, offerInput, pickFlags, pickProblem, resolveGetAsks } from "./draft";
 import { postProblem } from "./post-choice";
-import { itemsOnPost, liveOnPost, pickOnPost } from "./post-items";
+import { itemsOnList, liveWithOffered, pickOnPost } from "./post-items";
 
 const SLUG = "seoyeon-204z";
 const OFF = { on: false, amount: null, currency: "USD", payer: "from" } as const;
@@ -43,7 +43,7 @@ function builderOn(
   { items, perList }: { items: CandidateItem[]; perList?: PerList },
   offered: ReadonlySet<string> = new Set(),
 ) {
-  const live = liveOnPost(items, itemsOnPost(items, perList, post), offered);
+  const live = liveWithOffered(items, itemsOnList(items, perList, post), offered);
   const shown = resolveGetAsks(get, items, perList).map((pick) =>
     pickOnPost(markKept(pick, offered), live, post),
   );
@@ -60,7 +60,7 @@ function builderOn(
   };
 }
 
-describe("itemsOnPost", () => {
+describe("itemsOnList", () => {
   const other = item("7", { collectionSlug: "hyerin-301z" });
   const items = [anyItem(3, 1), item("12", { ratio: 2, reserved: true }), other, item("40")];
   const perList: PerList = {
@@ -74,7 +74,7 @@ describe("itemsOnPost", () => {
   };
 
   test("the post's copies in its order, with its ratio, keeping each copy's flags", () => {
-    const shown = itemsOnPost(items, perList, "spares");
+    const shown = itemsOnList(items, perList, "spares");
     expect(shown.map((i) => i.objektId)).toEqual([null, "40", "12", "7"]);
     expect(shown[0]).toMatchObject({
       listSlug: "spares",
@@ -90,13 +90,13 @@ describe("itemsOnPost", () => {
   });
 
   test("a post with no copy left has no any-serial item", () => {
-    expect(itemsOnPost(items, perList, "doubles").map((i) => i.objektId)).toEqual(["12", "7"]);
+    expect(itemsOnList(items, perList, "doubles").map((i) => i.objektId)).toEqual(["12", "7"]);
   });
 
   test("with no post, no perList, or a post without the collection, items stay as they are", () => {
-    expect(itemsOnPost(items, perList, null)).toBe(items);
-    expect(itemsOnPost(items, undefined, "spares")).toBe(items);
-    expect(itemsOnPost(items, perList, "extras")).toBe(items);
+    expect(itemsOnList(items, perList, null)).toBe(items);
+    expect(itemsOnList(items, undefined, "spares")).toBe(items);
+    expect(itemsOnList(items, perList, "extras")).toBe(items);
   });
 });
 
@@ -113,7 +113,7 @@ describe("copies and counts of the chosen post", () => {
       },
     },
   });
-  const [picked] = itemsOnPost(hiddenBoth(1).items, hiddenBoth(1).perList, "spares").map(toPick);
+  const [picked] = itemsOnList(hiddenBoth(1).items, hiddenBoth(1).perList, "spares").map(toPick);
 
   test("Any serial counts one post", () => {
     const on = builderOn("spares", [picked!], hiddenBoth(1));

@@ -173,12 +173,14 @@ export function postsOf(lists: PlanList[]) {
   return groupPosts(lists.filter(isOnTrade));
 }
 
-/**
- * One post of these lists, on Trade or not, as `planPost` takes the post being edited. Each
- * list's `discoverable` is its Trade state in that post, not in some post.
- */
-export function postGroupOf(members: PlanList[]): PostGroup<PlanList> | null {
-  const side = (type: ListType) => members.find((list) => list.listType === type) ?? null;
+export function postGroupOf(
+  members: readonly PlanList[],
+  onTradeInPost: (list: PlanList) => boolean,
+): PostGroup<PlanList> | null {
+  const side = (type: ListType) => {
+    const list = members.find((entry) => entry.listType === type);
+    return list ? { ...list, discoverable: onTradeInPost(list) } : null;
+  };
   const [have, sale, want] = [side("have"), side("sale"), side("want")];
   const anchor = have ?? sale ?? want;
   return anchor && { anchor, have, want, sale };
@@ -232,7 +234,6 @@ export type PostPlan =
       link: [number, number] | null;
       /** lists whose link to their partner is cleared, both halves listed */
       unlink: number[];
-      /** the anchor list id of the post being edited, or null */
       replaced: number | null;
       /** the list that leads the post's row after the save */
       lead: number;
@@ -245,10 +246,7 @@ export function keepsPair(kind: PostKind, alsoSwap: boolean) {
   return kind === "swap" || (kind === "sell" && alsoSwap);
 }
 
-/**
- * What `trade.savePost` writes for a choice over the poster's lists, or why it refuses. `edited`
- * is the post Post again names (`postGroupOf`), in place of the one `replaces` finds on Trade.
- */
+/** What `trade.savePost` writes for a choice over the poster's lists, or why it refuses. */
 export function planPost(
   lists: PlanList[],
   choice: PostChoice,
@@ -383,7 +381,6 @@ export type ComposerStart = {
   alsoPay: boolean;
   alsoSwap: boolean;
   replaces: string | null;
-  /** the number of the post off Trade that Post again edits; never beside `replaces` */
   again?: number;
 };
 

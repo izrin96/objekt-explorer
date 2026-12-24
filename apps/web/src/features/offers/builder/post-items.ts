@@ -2,24 +2,24 @@ import type { CandidateItem, PerList } from "@repo/api/schemas/offer";
 
 import { type OfferPick, pickKey } from "@/features/offers/pick";
 
-export function itemsOnPost(
+export function itemsOnList(
   items: readonly CandidateItem[],
   perList: PerList | undefined,
-  postSlug: string | null,
+  listSlug: string | null,
 ): readonly CandidateItem[] {
-  const onPost = postSlug === null ? undefined : perList?.[postSlug];
-  if (postSlug === null || !onPost) return items;
+  const onList = listSlug === null ? undefined : perList?.[listSlug];
+  if (listSlug === null || !onList) return items;
   const copies = new Map(items.map((item) => [item.objektId, item]));
   const placed = new Set<string>();
   return items.flatMap((item): CandidateItem[] => {
     const slug = item.collectionSlug;
-    const own = onPost[slug];
+    const own = onList[slug];
     if (!own) return [item];
     if (placed.has(slug)) return [];
     placed.add(slug);
     const shown = own.shown.flatMap(({ objektId, ratio }) => {
       const copy = copies.get(objektId);
-      return copy ? [{ ...copy, listSlug: postSlug, ratio }] : [];
+      return copy ? [{ ...copy, listSlug, ratio }] : [];
     });
     if (!own.any) return shown;
     const any = {
@@ -30,19 +30,18 @@ export function itemsOnPost(
       transferable: true,
       reserved: false,
       inOpenOffer: [],
-      listSlug: postSlug,
+      listSlug,
       ...own.any,
     };
     return [any, ...shown];
   });
 }
 
-export function liveOnPost(
+export function liveWithOffered(
   items: readonly CandidateItem[],
   onPost: readonly CandidateItem[],
   offered: ReadonlySet<string>,
 ): Map<string, CandidateItem> {
-  // what they offered needs no post, but its flags still decide whether it can be sent
   const theirs = items.filter((item) => item.objektId !== null && offered.has(item.objektId));
   return new Map([...theirs, ...onPost].map((item) => [pickKey(item), item]));
 }

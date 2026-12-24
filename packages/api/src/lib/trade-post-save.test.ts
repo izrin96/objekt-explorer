@@ -40,7 +40,6 @@ const row = (id: PostId, leadListId: number, wantListId: number | null, on = fal
   },
 });
 
-/** Saves `choice` naming row SEVEN, as `savePost` does with `again`. */
 function save(rows: PostRow[], followed: number[], choice: PostChoice) {
   const lists = Object.entries(TYPES).map(([key, listType]) => {
     const id = Number(key);
@@ -85,7 +84,6 @@ function save(rows: PostRow[], followed: number[], choice: PostChoice) {
   };
 }
 
-/** `#P-007` kept its row and its closed Want item; no post was made, ended or changed beside it. */
 const KEPT = {
   deletes: [],
   inserts: [],

@@ -7,11 +7,6 @@ type RatioEntry = ListEntryRef & { ratio: number | null };
 
 const withRatio = (ratio: number | null) => (ratio === null ? {} : { ratio });
 
-/**
- * What each of the partner's askable lists offers of the collections that two or more of them
- * hold, as a picker read of that list alone gives it, or undefined when no collection is on two.
- * `promised` is the open any-copy legs of a collection.
- */
 export function perListOf(
   entries: readonly RatioEntry[],
   held: readonly HeldCopy[],
@@ -39,7 +34,6 @@ function collectionOn(
   const byId = new Map(copies.map((copy) => [copy.id, copy]));
   const shown = new Map<string, { copy: HeldCopy; ratio: number | null }>();
   for (const entry of entries) {
-    // a hidden-serial list names no copy: its ids would tell the sender what asking there does not
     if (entry.hideSerial) continue;
     const named = entry.objektId === null ? copies : [byId.get(entry.objektId)];
     for (const copy of named) {

@@ -33,8 +33,7 @@ const REFUSAL_MESSAGE: Record<TradePostRefusal, string> = {
  * Saves a post's lists, pairing, Open to and Trade state in one transaction. A post's post-only
  * lists are then named by its label, take the description, and the ones the edit drops are
  * deleted (design.md 6c). A sent `name` goes on the post's row; an absent one keeps it, as an
- * absent `openToOffers` keeps the row's Want item. `again` is the number of the post the save
- * edits, on Trade by now or not; with no such post the save makes a new one.
+ * absent `openToOffers` keeps the row's Want item.
  */
 export async function savePost(
   userId: string,
@@ -159,7 +158,6 @@ export async function savePost(
   await touchList(changed);
 }
 
-/** The caller's post by its number, read under the lock its row's writers take. */
 async function rowNumbered(tx: Tx, userId: string, locked: LockedPosts, number: number) {
   const [found] = await tx
     .select({ id: tradePost.id })

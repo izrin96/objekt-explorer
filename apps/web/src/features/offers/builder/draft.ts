@@ -17,7 +17,7 @@ import { m } from "@/paraglide/messages";
 import { nearPayer } from "../near-picks";
 import { blockedReason, type OfferPick, type OfferSide, toPick } from "../pick";
 import { anyTop, copiesLeft, countOf, totalOf } from "../quantity";
-import { itemsOnPost } from "./post-items";
+import { itemsOnList } from "./post-items";
 import type { AddedMatches, OfferPrefill } from "./types";
 
 type Draft = {
@@ -197,8 +197,7 @@ export function resolveGetAsks(
   return get.flatMap((pick) => {
     if (pick.objektId !== null || pick.listSlug === null) return [pick];
     if (pick.flags !== null) return [pick];
-    // read through the ask's own list, so the copy it becomes stays the same when Offer on changes
-    const onList = itemsOnPost(items, perList, pick.listSlug).filter(
+    const onList = itemsOnList(items, perList, pick.listSlug).filter(
       (item) => item.listSlug === pick.listSlug && item.collectionSlug === pick.collectionSlug,
     );
     if (onList.some(listedAsAny)) return [pick];

@@ -5,7 +5,6 @@ import { listRulesOptions } from "@/features/list/rules/queries";
 import { useUserLists } from "@/features/user/hooks";
 import { m } from "@/paraglide/messages";
 
-/** Whether every list the matches were taken from holds no objekts and no rule. */
 export function useNothingListed(counted: string[]) {
   const { data: previews } = useQuery({
     ...listPreviewsOptions(counted),
@@ -24,7 +23,6 @@ export function useNothingListed(counted: string[]) {
   );
 }
 
-/** The hint for lists with no objekts, naming the compared one. */
 export function nothingListedHint(name: string | undefined) {
   return name
     ? m.trade_browse_no_matches_list_empty_hint({ list: name })

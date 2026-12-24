@@ -1,22 +1,14 @@
 import { type PlanList, postGroupOf, type PostPlan } from "../schemas/trade-post";
 import type { PostChange, PostRow } from "./trade-post-rows";
 
-/** The post a row holds, on Trade or not, each list with its Trade state in that row. */
 export function postOfRow(lists: readonly PlanList[], row: PostRow) {
   const { leadOnTrade, wantOnTrade } = row.state;
   return postGroupOf(
-    lists.flatMap((list) => {
-      if (list.id === row.leadListId) return [{ ...list, discoverable: leadOnTrade }];
-      if (list.id === row.wantListId) return [{ ...list, discoverable: wantOnTrade }];
-      return [];
-    }),
+    lists.filter((list) => list.id === row.leadListId || list.id === row.wantListId),
+    (list) => (list.id === row.leadListId ? leadOnTrade : wantOnTrade),
   );
 }
 
-/**
- * What `savePost` has `writePosts` write for a plan. `row` is the edited post's row, null for a
- * new post. The own lists the edit drops are `removed`; the caller deletes them after the write.
- */
 export function saveChange(
   plan: Extract<PostPlan, { ok: true }>,
   row: PostRow | null,

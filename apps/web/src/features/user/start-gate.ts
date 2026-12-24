@@ -4,7 +4,6 @@ import { useCurrentUser } from "@/features/user/hooks";
 import { addActionToast } from "@/lib/action-toast";
 import { m } from "@/paraglide/messages";
 
-/** Sends a signed-out person to sign in, and one with no linked profile to the link steps. */
 export function useStartGate(action: "message" | "offer" = "message") {
   const { data: current } = useCurrentUser();
   const navigate = useNavigate();

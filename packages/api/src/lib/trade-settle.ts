@@ -52,7 +52,6 @@ export function settlePlan(
   };
 }
 
-/** Who gave the legs recorded in this run. */
 export function sendersOf(legs: { id: number; from_user_id: string }[], recordedIds: number[]) {
   return legs.filter((leg) => recordedIds.includes(leg.id)).map((leg) => leg.from_user_id);
 }
@@ -63,7 +62,6 @@ export function settleNotes(
   plan: Pick<ReturnType<typeof settlePlan>, "note">,
   name: Name,
   confirmed: boolean,
-  /** givers of the transfers verified now, without the copies accepted automatically */
   senders: string[] = [],
 ) {
   const { note } = plan;

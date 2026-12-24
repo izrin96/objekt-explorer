@@ -24,7 +24,6 @@ export function keptRow(rows: readonly OffRow[], picks: Picks, pairKept: boolean
 
 type Numbered = Omit<OffRow, "number" | "slugs">;
 
-/** The viewer's post of that number and whether it is on Trade: another tab may have posted it again. */
 export function rowNumbered(
   number: number,
   offRows: readonly OffRow[],

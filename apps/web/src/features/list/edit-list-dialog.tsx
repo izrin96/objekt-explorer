@@ -118,6 +118,7 @@ function EditListForm({
   const planLists = usePlanLists();
   const openComposer = useOpenComposer();
   const queryClient = useQueryClient();
+  // read ahead, so the composer opens at once
   useQuery({ ...myDraftsOptions(), enabled: showTradeLine });
   const edit = useEditList();
   const [seed] = useState(() => toDraft(list));

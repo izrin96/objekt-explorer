@@ -89,7 +89,7 @@ import {
   postProblem,
   startWantOf,
 } from "./post-choice";
-import { itemsOnPost, liveOnPost, pickOnPost } from "./post-items";
+import { itemsOnList, liveWithOffered, pickOnPost } from "./post-items";
 import { BuilderRefused, SendError } from "./refused";
 import { SideColumn } from "./side-column";
 import { Topup } from "./topup";
@@ -168,9 +168,9 @@ export function BuilderForm({
   const postName = chosen?.name ?? null;
   const onBuyPost = chosen?.buy === true;
   const theirItems = theirs.data?.items ?? [];
-  const onPost = itemsOnPost(theirItems, theirs.data?.perList, postSlug);
+  const onPost = itemsOnList(theirItems, theirs.data?.perList, postSlug);
   const offered = offeredIds(prefill?.get);
-  const theirFlags = liveOnPost(theirItems, onPost, offered);
+  const theirFlags = liveWithOffered(theirItems, onPost, offered);
   const collections: Collections = {
     ...theirs.data?.collections,
     ...seen,

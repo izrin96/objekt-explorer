@@ -409,7 +409,13 @@ describe("planPost with the post being edited", () => {
   test("a followed Has dropped for a copy leaves the post unlinked, with no paired refusal", () => {
     const { spares, hunt, copy, lists } = swapOff();
     const choice = { kind: "swap", have: "copy", want: "hunt" } as const;
-    expect(planPost(lists, choice, postGroupOf([spares, hunt]))).toEqual({
+    expect(
+      planPost(
+        lists,
+        choice,
+        postGroupOf([spares, hunt], () => false),
+      ),
+    ).toEqual({
       ok: true,
       on: [
         { id: copy.id, flags: null },
@@ -427,7 +433,13 @@ describe("planPost with the post being edited", () => {
 
   test("a picked list paired outside the post still asks to unpair", () => {
     const { copy, spares, lists } = swapOff();
-    expect(planPost(lists, { kind: "buy", want: "hunt" }, postGroupOf([copy]))).toMatchObject({
+    expect(
+      planPost(
+        lists,
+        { kind: "buy", want: "hunt" },
+        postGroupOf([copy], () => false),
+      ),
+    ).toMatchObject({
       reason: "trade_post_list_paired",
       partner: spares.slug,
     });
@@ -438,22 +450,30 @@ describe("planPost with the post being edited", () => {
     spares.discoverable = true;
     hunt.discoverable = true;
     const choice = { kind: "swap", have: "spares", want: "hunt" } as const;
-    expect(planPost(lists, choice, postGroupOf([spares, hunt]))).toMatchObject({
+    expect(
+      planPost(
+        lists,
+        choice,
+        postGroupOf([spares, hunt], () => true),
+      ),
+    ).toMatchObject({
       ok: true,
       off: [],
     });
-    const off = [
-      { ...spares, discoverable: false },
-      { ...hunt, discoverable: false },
-    ];
-    expect(planPost(lists, choice, postGroupOf(off))).toMatchObject({
+    expect(
+      planPost(
+        lists,
+        choice,
+        postGroupOf([spares, hunt], () => false),
+      ),
+    ).toMatchObject({
       reason: "trade_post_list_in_post",
       slug: "spares",
     });
   });
 
   test("a group of no lists is no post", () => {
-    expect(postGroupOf([])).toBeNull();
+    expect(postGroupOf([], () => true)).toBeNull();
   });
 });
 
@@ -468,7 +488,16 @@ describe("composer rows and starts", () => {
       slug: "store",
     });
     expect(rowBlock(lists, store, "buy", "store")).toBeNull();
-    expect(rowBlock(lists, store, "buy", null, false, postGroupOf([store]))).toBeNull();
+    expect(
+      rowBlock(
+        lists,
+        store,
+        "buy",
+        null,
+        false,
+        postGroupOf([store], () => true),
+      ),
+    ).toBeNull();
     expect(rowBlock(lists, loose, "swap", null)).toEqual({ reason: "needs_profile" });
   });
 

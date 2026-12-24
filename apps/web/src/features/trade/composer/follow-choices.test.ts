@@ -77,7 +77,15 @@ describe("followChoices", () => {
 
   test("the lists of a post put back on Trade meanwhile are not blocked for its own composer", () => {
     const lists = [list({ id: 1, slug: "spares", listType: "have", discoverable: true })];
-    const choices = followChoices(lists, "have", "swap", null, false, [], postGroupOf(lists));
+    const choices = followChoices(
+      lists,
+      "have",
+      "swap",
+      null,
+      false,
+      [],
+      postGroupOf(lists, () => true),
+    );
     expect(pick(choices, "spares")?.block).toBeNull();
   });
 

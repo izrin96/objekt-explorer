@@ -363,7 +363,7 @@ export const postNameSchema = z
 
 /**
  * A post by what it is for and its lists, each by slug. `replaces` names the post being edited by
- * its anchor list's slug, `again` one taken off Trade by its number.
+ * its anchor list's slug, `again` by its number, on Trade or not.
  */
 export const savePostInputSchema = z
   .object({
@@ -376,7 +376,6 @@ export const savePostInputSchema = z
     alsoSwap: z.boolean().default(false),
     unpair: z.boolean().default(false),
     replaces: z.string().min(1).nullish(),
-    /** absent, as an open tab sends none, the save makes a new post or lands on a row its lists lead */
     again: z.int32().positive().optional(),
     /** the post's description, stored on its post-only lead list; an open tab sends none, and none keeps the stored text */
     description: listDescriptionSchema.optional(),

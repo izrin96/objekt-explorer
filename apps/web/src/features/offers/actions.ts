@@ -27,11 +27,6 @@ export function useOfferActions(
     onError: (error: Error) => {
       void refresh();
       const refusal = offerRefusalOf(error);
-      // only accept is refused for the reader's own missing profile
-      if (refusal?.reason === "no_address") {
-        offerLink(offerRefusalText(refusal, "", "accept"));
-        return;
-      }
       const keys = refusedKeys(refusal ?? { objektIds: [], collectionSlugs: [] });
       toastManager.add({
         type: "error",
@@ -45,8 +40,18 @@ export function useOfferActions(
     },
   };
 
+  const onAcceptError = (error: Error) => {
+    const refusal = offerRefusalOf(error);
+    if (refusal?.reason !== "no_address") {
+      options.onError(error);
+      return;
+    }
+    void refresh();
+    offerLink(offerRefusalText(refusal, "", "accept"));
+  };
+
   return {
-    accept: useMutation(orpc.offer.accept.mutationOptions(options)),
+    accept: useMutation(orpc.offer.accept.mutationOptions({ ...options, onError: onAcceptError })),
     decline: useMutation(orpc.offer.decline.mutationOptions(options)),
     withdraw: useMutation(orpc.offer.withdraw.mutationOptions(options)),
     cancelTrade: useMutation(orpc.offer.cancelTrade.mutationOptions(options)),

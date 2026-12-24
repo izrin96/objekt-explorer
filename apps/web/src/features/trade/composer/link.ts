@@ -73,19 +73,14 @@ export function resolveStart(search: ComposerSearch, lists: PlanList[]): Compose
   };
 }
 
-/**
- * A list page's start as Post again on the post off Trade that holds the list. A post with a side
- * the start does not open on is left out: Post would drop that side unseen.
- */
 export function startAgain(
   start: ComposerStart,
   items: readonly { number: number | null; sides: readonly { slug: string }[] }[],
 ): ComposerStart {
   const picks = [start.have, start.sale, start.want];
-  const item = items.find(
-    ({ number, sides }) =>
-      number !== null && sides.length > 0 && sides.every((side) => picks.includes(side.slug)),
-  );
+  const opensEverySide = (sides: readonly { slug: string }[]) =>
+    sides.length > 0 && sides.every((side) => picks.includes(side.slug));
+  const item = items.find(({ number, sides }) => number !== null && opensEverySide(sides));
   if (start.replaces !== null || !item || item.number === null) return start;
   return { ...start, again: item.number };
 }

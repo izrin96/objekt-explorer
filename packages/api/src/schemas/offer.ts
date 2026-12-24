@@ -313,7 +313,6 @@ export type SalePrices = Record<
   }
 >;
 
-/** What one of the partner's lists offers of one collection. */
 export type PerListCollection = {
   /** copies this list shows by serial, in its order; empty on a list that hides serials */
   shown: { objektId: string; ratio?: number }[];

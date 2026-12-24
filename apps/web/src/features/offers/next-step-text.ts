@@ -53,15 +53,13 @@ export function endedText(
     : m.offer_trade_cancelled_by_them({ name });
 }
 
-/** The exchange's summary for an ended trade with no transfer verified; null otherwise. */
 export function unverifiedText(t: Pick<Trade, "status" | "progress" | "legs">) {
   if (t.status === "in_progress" || t.progress.verified > 0) return null;
-  // One transfer can be held on two legs that ask the same collection.
-  const copies = new Set(
+  const distinctCopies = new Set(
     t.legs.flatMap((leg) => leg.substitutes.map((copy) => `${copy.txHash}:${copy.objektId}`)),
   ).size;
-  if (copies === 0) return m.offer_exchange_nothing_sent();
-  return copies === 1 ? m.offer_exchange_copy_sent() : m.offer_exchange_copies_sent();
+  if (distinctCopies === 0) return m.offer_exchange_nothing_sent();
+  return distinctCopies === 1 ? m.offer_exchange_copy_sent() : m.offer_exchange_copies_sent();
 }
 
 export function deadlineText(d: Deadline, f: Pick<CardFormat, "left" | "date">) {

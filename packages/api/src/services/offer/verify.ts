@@ -174,11 +174,14 @@ export async function finishSettle(
   /** `autoAccepted`: how many of `verified` were wrong copies accepted automatically */
   counts: { alreadyVerified: number; verified: number; total: number; autoAccepted?: number },
   name: (userId: string) => { userId: string; name: string },
-  /**
-   * `noteLegs`: false when the caller writes its own note for a leg that closed without ending
-   * the trade. `senders`: givers of the transfers verified now, automatic accepts left out.
-   */
-  { noteLegs = true, senders = [] }: { noteLegs?: boolean; senders?: string[] } = {},
+  {
+    noteLegs = true,
+    senders = [],
+  }: {
+    /** false when the caller writes its own note for a leg that closed without ending the trade */
+    noteLegs?: boolean;
+    senders?: string[];
+  } = {},
 ) {
   const { tradeId, userA, userB } = settled;
   const held = needsHeld(applied) ? await heldCopies(tx, tradeId) : 0;

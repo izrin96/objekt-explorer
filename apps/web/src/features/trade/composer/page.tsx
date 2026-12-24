@@ -66,6 +66,7 @@ export function ComposerPage({
     });
   const editing = start.replaces !== null;
   const { again } = start;
+  const editsAPost = editing || again !== undefined;
   const kind = choice.kind;
   const startLists = [start.have, start.want, start.sale].flatMap((slug) =>
     slug === null ? [] : lists.filter((list) => list.slug === slug),
@@ -102,9 +103,8 @@ export function ComposerPage({
   const againGroup =
     againPost &&
     postGroupOf(
-      lists
-        .filter((list) => againPost.row.slugs.includes(list.slug))
-        .map((list) => Object.assign({}, list, { discoverable: againPost.onTrade })),
+      lists.filter((list) => againPost.row.slugs.includes(list.slug)),
+      () => againPost.onTrade,
     );
   const pairKept = kind !== null && keepsPair(kind, choice.alsoSwap) && !choice.unpair;
   const landsOn = editing
@@ -175,7 +175,7 @@ export function ComposerPage({
   };
 
   const dropNow = (slugs: string[]) => {
-    const keep = editing || again !== undefined ? [start.have, start.want, start.sale] : [];
+    const keep = editsAPost ? [start.have, start.want, start.sale] : [];
     for (const slug of slugs) {
       if (!keep.includes(slug)) dropSide.mutate({ slug });
     }
@@ -210,7 +210,7 @@ export function ComposerPage({
   };
 
   const offTrade = (role: Slot) =>
-    editing || again !== undefined
+    editsAPost
       ? []
       : offRows.flatMap((row) =>
           firstSlug !== null && row.slugs.includes(firstSlug)
@@ -378,7 +378,7 @@ export function ComposerPage({
               {editing ? m.trade_composer_discard_title_edit() : m.trade_composer_discard_title()}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {editing || again !== undefined
+              {editsAPost
                 ? m.trade_composer_discard_desc()
                 : followedCount === 0
                   ? m.trade_composer_discard_desc_draft()
