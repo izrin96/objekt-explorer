@@ -121,6 +121,10 @@ export function yourTurnText(
   };
 }
 
+export function payText(pay: "you" | "them", i: { name: string; amount: string }) {
+  return pay === "you" ? m.offer_next_pay(i) : m.offer_next_agree_payment(i);
+}
+
 export function askCancelText(kind: "theyAskCancel" | "youAskCancel", name: string) {
   return kind === "theyAskCancel"
     ? { title: m.offer_next_they_ask_cancel({ name }), body: m.offer_next_they_ask_cancel_body() }

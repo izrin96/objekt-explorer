@@ -11,6 +11,7 @@ import {
   deadlineText,
   endedText,
   noteText,
+  payText,
   stepChipText,
   yourTurnText,
 } from "./next-step-text";
@@ -77,6 +78,22 @@ describe("endedText", () => {
         "You and binary.bin agreed to cancel this trade.",
       );
     }
+  });
+});
+
+describe("payText", () => {
+  const i = { name: "binary.bin", amount: "$10.00" };
+
+  test("the viewer pays", () => {
+    check(payText("you", i)).toBe(
+      "Pay binary.bin $10.00 outside the site, if you haven't yet. We can't see payments.",
+    );
+  });
+
+  test("the other person pays", () => {
+    check(payText("them", i)).toBe(
+      "Agree on payment with binary.bin before you send. They pay $10.00 outside the site, and we can't see payments.",
+    );
   });
 });
 
