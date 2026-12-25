@@ -9,6 +9,7 @@ import { formatCount } from "@/lib/number";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
+import { itemLabel } from "./format";
 import type { Collections } from "./pick";
 import { PickerSelectionContext } from "./picker-selection";
 import { addSet, holdsSet } from "./set-picks";
@@ -48,6 +49,7 @@ export function SetTiles({
             <SetTile
               label={partnerSetLabel(set, prices)}
               objekts={setObjekts(set.items, collections)}
+              names={set.items.map((item) => itemLabel(item, collections))}
               pressed={pressed}
               reason={reason}
               onToggle={() => selection.onToggleSet(set, collections)}
@@ -62,12 +64,14 @@ export function SetTiles({
 function SetTile({
   label,
   objekts,
+  names,
   pressed,
   reason,
   onToggle,
 }: {
   label: string;
   objekts: readonly ValidObjekt[];
+  names: string[];
   pressed: boolean;
   reason: string | null;
   onToggle: () => void;
@@ -92,6 +96,7 @@ function SetTile({
         <SetFace
           label={label}
           objekts={objekts}
+          names={names}
           className={cn("flex-1", disabled && "opacity-64")}
         />
         {pressed ? (

@@ -34,7 +34,7 @@ import {
 } from "@/features/offers/queries";
 import { linkedReceiveOptions, offerReceiveAt } from "@/features/offers/receive-at";
 import { ReceiveAtSelect } from "@/features/offers/receive-at-select";
-import { offerRefusalOf } from "@/features/offers/refusal";
+import { offerRefusalOf, stillRefused } from "@/features/offers/refusal";
 import { sendablePicks, withWholeSets } from "@/features/offers/set-picks";
 import { partnerSetLabel } from "@/features/offers/set-view";
 import { useCurrency } from "@/features/settings/use-currency";
@@ -614,7 +614,7 @@ export function BuilderForm({
                     setLabelOf={(set) =>
                       partnerSetLabel(set, theirs.data?.salePrices?.[set.listSlug])
                     }
-                    refused={refused}
+                    refused={stillRefused(refused, refusedBy, shown[side])}
                     refusedLabel={
                       refusedBy === "not_wanted"
                         ? m.offer_flag_not_wanted()

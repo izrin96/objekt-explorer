@@ -34,7 +34,7 @@ A set the partner trades whole comes in `sets` of the whole read, never in `item
 
 A set enters both sums, `askingTotal` and `askOfPicks`, as one part at its own price or number. One pick that can't be sent leaves the whole set out of both (`sendablePicks`).
 
-An ask the builder started with becomes a set through `askedThroughSets`, worked out on each render as copies are. After a `set_partial` refusal `settleAsks` fixes each ask to the copy shown before their lists are read again, or the refused copy would turn into the whole set.
+An ask the builder started with becomes a set through `askedThroughSets`, worked out on each render as copies are. After a `set_partial` refusal `settleAsks` fixes each ask to the copy shown before their lists are read again, or the refused copy would turn into the whole set. Those lists then judge a set, so `stillRefused` clears the mark from an objekt whose whole set was added since.
 
 On a sale post with nothing under You give, the amount follows the picks. `builder/money.ts` works it out on each render and never stores it, which is also why it goes when a give is added: never copy it into state. A set price, or any other new price, enters through `askParts` (`asking-total.ts`), and the sum lives in `packages/api/src/schemas/asking-total.ts`.
 

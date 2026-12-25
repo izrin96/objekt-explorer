@@ -134,3 +134,14 @@ export function refusedPickKeys(
   );
   return new Set([...refusedKeys(refusal), ...inSets.map((pick) => pick.key)]);
 }
+
+/** After `set_partial` the lists are read again and judge a set, so only loose picks stay marked. */
+export function stillRefused(
+  keys: ReadonlySet<string>,
+  reason: OfferRefusal | null,
+  picks: readonly OfferPick[],
+): ReadonlySet<string> {
+  if (reason !== "set_partial") return keys;
+  const inSets = new Set(picks.flatMap((pick) => (pick.setId === undefined ? [] : [pick.key])));
+  return new Set([...keys].filter((key) => !inSets.has(key)));
+}
