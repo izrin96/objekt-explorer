@@ -11,9 +11,17 @@ export function setIdsOf(objekts: readonly Entry[]): number[] {
   return [...new Set(objekts.flatMap((objekt) => objekt.set?.id ?? []))];
 }
 
-export function setMembersOf<T extends Entry>(entries: readonly T[], objekts: readonly Entry[]) {
+export type SetGroup<T extends Entry> = { id: number; members: T[] };
+
+export function setsOf<T extends Entry>(
+  entries: readonly T[],
+  objekts: readonly Entry[],
+): SetGroup<T>[] {
   const ids = new Set(setIdsOf(objekts));
-  return entries.filter((entry) => entry.set && ids.has(entry.set.id));
+  const members = entries.filter((entry) => entry.set && ids.has(entry.set.id));
+  return [...Map.groupBy(members, (entry) => entry.set!.id)]
+    .map(([id, group]) => ({ id, members: group }))
+    .toSorted((a, b) => b.id - a.id);
 }
 
 export function hasSet(entries: readonly Entry[] | undefined, id: number): boolean {
@@ -24,21 +32,12 @@ export function canGroup(objekts: readonly Entry[]): boolean {
   return objekts.length >= SET_SIZE_MIN && looseOf(objekts).length === objekts.length;
 }
 
-export type SetGroup<T extends Entry> = { id: number; members: T[] };
-
 export function splitSets<T extends Entry>(
   entries: readonly T[],
   passes: (entry: T) => boolean,
 ): { sets: SetGroup<T>[]; loose: T[] } {
   const passing = entries.filter(passes);
-  const ids = new Set(setIdsOf(passing));
-  const members = entries.filter((entry) => entry.set && ids.has(entry.set.id));
-  return {
-    sets: [...Map.groupBy(members, (entry) => entry.set!.id)]
-      .map(([id, group]) => ({ id, members: group }))
-      .toSorted((a, b) => b.id - a.id),
-    loose: looseOf(passing),
-  };
+  return { sets: setsOf(entries, passing), loose: looseOf(passing) };
 }
 
 export function partlyTicked<T extends Entry>(

@@ -2,7 +2,7 @@ import type { ListObjekt } from "@repo/lib/types/objekt";
 import { useCallback, useState } from "react";
 
 import type { SetDialogMode } from "./set-dialog";
-import { looseOf } from "./set-entries";
+import { looseOf, type SetGroup } from "./set-entries";
 
 export function useEntryDialogs() {
   const [priceTarget, setPriceTarget] = useState<ListObjekt[]>([]);
@@ -18,7 +18,7 @@ export function useEntryDialogs() {
     objekts: [],
   });
   const [setOpen, setSetOpen] = useState(false);
-  const [ungroupTarget, setUngroupTarget] = useState<ListObjekt[]>([]);
+  const [ungroupTarget, setUngroupTarget] = useState<SetGroup<ListObjekt>[]>([]);
   const [ungroupOpen, setUngroupOpen] = useState(false);
 
   const openPrice = useCallback((objekts: ListObjekt[]) => {
@@ -46,14 +46,14 @@ export function useEntryDialogs() {
     setSetOpen(true);
   }, []);
 
-  const openUngroup = useCallback((members: ListObjekt[]) => {
-    setUngroupTarget(members);
+  const openUngroup = useCallback((sets: SetGroup<ListObjekt>[]) => {
+    setUngroupTarget(sets);
     setUngroupOpen(true);
   }, []);
 
   return {
     openUngroup,
-    ungroup: { open: ungroupOpen, onOpenChange: setUngroupOpen, members: ungroupTarget },
+    ungroup: { open: ungroupOpen, onOpenChange: setUngroupOpen, sets: ungroupTarget },
     openSet,
     set: { open: setOpen, onOpenChange: setSetOpen, ...setTarget },
     openPrice,

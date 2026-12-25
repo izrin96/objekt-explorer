@@ -14,10 +14,9 @@ export type SetTerms = {
   missing?: number;
 };
 
-export type SetListTerms = {
-  currency: string | null;
-  swaps: { listRatio: number | null } | null;
-};
+export type SetListTerms =
+  | { kind: "sale"; currency: string | null }
+  | { kind: "swap"; listRatio: number | null };
 
 export const setListTerms = ({
   side,
@@ -27,7 +26,10 @@ export const setListTerms = ({
   side: RatioSide | null;
   currency: string | null;
   listRatio: number | null;
-}): SetListTerms => ({ currency, swaps: side === "have" ? { listRatio } : null });
+}): SetListTerms => (side === "have" ? { kind: "swap", listRatio } : { kind: "sale", currency });
+
+export const currencyOf = (terms: SetListTerms): string | null =>
+  terms.kind === "sale" ? terms.currency : null;
 
 export function setLabel(
   { size, price, asks, missing = 0 }: SetTerms,
@@ -51,11 +53,11 @@ type Rated = Pick<ListObjekt, "ratio">;
 export function memberWants(
   members: readonly Rated[],
   set: Pick<SetTerms, "size" | "asks">,
-  swaps: SetListTerms["swaps"],
+  terms: SetListTerms,
 ): number | null {
-  if (!swaps) return null;
+  if (terms.kind === "sale") return null;
   const ownRatioSum = ownRatioSumOf(
-    members.map(({ ratio }) => ({ ratio: ratio ?? swaps.listRatio })),
+    members.map(({ ratio }) => ({ ratio: ratio ?? terms.listRatio })),
   );
   return wantsOf({ ...set, ownRatioSum });
 }
@@ -63,8 +65,8 @@ export function memberWants(
 export const memberSetLabel = (
   members: readonly Rated[],
   set: SetTerms,
-  { currency, swaps }: SetListTerms,
-): string => setLabel({ ...set, asks: memberWants(members, set, swaps) }, currency);
+  terms: SetListTerms,
+): string => setLabel({ ...set, asks: memberWants(members, set, terms) }, currencyOf(terms));
 
 export const entrySetLabel = (
   members: readonly Pick<ListObjekt, "set" | "ratio">[],

@@ -14,7 +14,7 @@ import {
   setBroken,
   setPicked,
   takeOutSet,
-  withoutGrouped,
+  withoutLooseInAddedSets,
   withWholeSets,
 } from "./set-picks";
 
@@ -171,20 +171,20 @@ describe("taking a set out", () => {
   });
 });
 
-describe("withoutGrouped", () => {
+describe("withoutLooseInAddedSets", () => {
   const nothingLoose = () => false;
   const ask = loose("a");
   const other = loose("e", "9");
 
   test("the set added stands for the copy its owner grouped", () => {
     const after = [ask, other, ...picksOfSet(hidden)];
-    const left = withoutGrouped(after, [ask, other], [hidden], nothingLoose);
+    const left = withoutLooseInAddedSets(after, [ask, other], [hidden], nothingLoose);
     expect(left).toEqual([other, ...picksOfSet(hidden)]);
   });
 
   test("a loose copy still on that list keeps the pick", () => {
     const after = [ask, ...picksOfSet(hidden)];
-    expect(withoutGrouped(after, [ask], [hidden], (pick) => pick === ask)).toEqual(after);
+    expect(withoutLooseInAddedSets(after, [ask], [hidden], (pick) => pick === ask)).toEqual(after);
   });
 
   test("a set of another list, or of other collections, leaves it", () => {
@@ -193,19 +193,24 @@ describe("withoutGrouped", () => {
       partnerSet(9, ["x", "y"]),
     ]) {
       const after = [ask, ...picksOfSet(set)];
-      expect(withoutGrouped(after, [ask], [set], nothingLoose)).toEqual(after);
+      expect(withoutLooseInAddedSets(after, [ask], [set], nothingLoose)).toEqual(after);
     }
   });
 
   test("Done with no set added takes nothing out", () => {
     const picks = [ask, ...picksOfSet(hidden)];
-    expect(withoutGrouped(picks, picks, [hidden], nothingLoose)).toEqual(picks);
+    expect(withoutLooseInAddedSets(picks, picks, [hidden], nothingLoose)).toEqual(picks);
   });
 
   test("a set picked again after it changed counts as added", () => {
     const short = partnerSet(8, ["a", "b", "c"]);
     const after = [ask, ...picksOfSet(short)];
-    const left = withoutGrouped(after, [ask, ...picksOfSet(hidden)], [short], nothingLoose);
+    const left = withoutLooseInAddedSets(
+      after,
+      [ask, ...picksOfSet(hidden)],
+      [short],
+      nothingLoose,
+    );
     expect(left).toEqual(picksOfSet(short));
   });
 });

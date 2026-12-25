@@ -3,16 +3,14 @@ import { canHoldSets } from "@repo/api/schemas/list";
 import { ruleLine } from "@repo/api/schemas/list-rule";
 import type { ValidCustomSort } from "@repo/cosmo/types/common";
 import type { ListObjekt } from "@repo/lib/types/objekt";
-import { useQuery } from "@tanstack/react-query";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 
 import { CountBar, TotalCount } from "@/components/shared/count-bar";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
-import { useCosmoArtist } from "@/features/artist/use-cosmo-artist";
 import { CompareBanner } from "@/features/compare/compare-banner";
 import { isComparing } from "@/features/compare/search-schema";
-import { useCompareQuery, useCompareSearch, useSetCompare } from "@/features/compare/use-compare";
+import { useCompareSearch, useSetCompare } from "@/features/compare/use-compare";
 import { GenerateDiscordButton } from "@/features/discord/generate-discord-button";
 import type { ExtraFacet } from "@/features/filters/facet-keys";
 import { useScopedFacets } from "@/features/filters/facets";
@@ -51,7 +49,6 @@ import { LIST_TITLE_ID } from "./list-header";
 import { formatConvertedPrice, formatPrice } from "./list-price";
 import { ListPartHeading, ListSets } from "./list-sets";
 import { activeNearOf } from "./list-view-rules";
-import { listEntriesOptions } from "./queries";
 import { RatioChip } from "./ratio-chip";
 import { groupRatio, ratioSideOf, ratioTargets } from "./ratio-text";
 import { RemoveFromListDialog } from "./remove-from-list-dialog";
@@ -60,14 +57,7 @@ import { useListRules } from "./rules/queries";
 import { RulesStrip } from "./rules/rules-strip";
 import { SetCountDialog } from "./set-count-dialog";
 import { SetDialog } from "./set-dialog";
-import {
-  hasCutSet,
-  looseOf,
-  partlyTicked,
-  setMembersOf,
-  splitSets,
-  wholeSetsOnly,
-} from "./set-entries";
+import { looseOf, partlyTicked, setsOf, splitSets } from "./set-entries";
 import { entrySetLabel, setListTerms } from "./set-label";
 import { SetMemberActions } from "./set-member-actions";
 import { setNameOf } from "./set-name";
@@ -78,6 +68,7 @@ import type { SetActions } from "./set-tile";
 import { UngroupDialog } from "./ungroup-dialog";
 import { isUntransferableGroup, untransferableOf, withoutUntransferable } from "./untransferable";
 import { useEntryDialogs } from "./use-entry-dialogs";
+import { useListEntries } from "./use-list-entries";
 import { useListEntryActions } from "./use-list-entry-actions";
 import { useListOwned } from "./use-list-owned";
 import { useListTarget } from "./use-list-target";
@@ -120,42 +111,13 @@ function ListEntries() {
   const ruleLines =
     list.listType === "want" && rules && rules.length > 0 ? rules.map(ruleLine) : undefined;
 
-  const { selectedArtistIds } = useCosmoArtist();
-  const entriesQuery = useQuery({
-    ...listEntriesOptions(list.slug, selectedArtistIds),
-    staleTime: 30_000,
-    enabled: compare === null,
-  });
-  const compareQuery = useCompareQuery(list.slug, compare);
-  const objekts = useMemo(() => {
-    if (compare !== null) return compareQuery.data?.objekts ?? [];
-    const entries = entriesQuery.data ?? [];
-    return isOwner ? entries : wholeSetsOnly(entries);
-  }, [compare, compareQuery.data, entriesQuery.data, isOwner]);
-
   const ownerSees = isOwner && list.isProfileBind && compare === null;
-  const byArtist = selectedArtistIds.length > 0;
-  const cutSet = useMemo(
-    () => compare === null && byArtist && hasCutSet(objekts),
-    [compare, byArtist, objekts],
-  );
-  const readsWhole = (ownerSees && byArtist) || cutSet;
-  const wholeQuery = useQuery({
-    ...listEntriesOptions(list.slug, []),
-    staleTime: 30_000,
-    enabled: readsWhole,
+  const { query, objekts, wholeList, setEntries } = useListEntries({
+    slug: list.slug,
+    compare,
+    isOwner,
+    needsWhole: ownerSees,
   });
-  // a disabled query still hands back what an earlier read left in the cache
-  const wholeRead = readsWhole ? wholeQuery.data : undefined;
-  const wholeEntries = byArtist ? wholeRead : entriesQuery.data;
-  const listQuery = cutSet && !wholeRead ? wholeQuery : entriesQuery;
-  const query = compare !== null ? compareQuery : listQuery;
-
-  const setEntries = useMemo(() => {
-    if (compare !== null || !objekts.some((objekt) => objekt.set)) return null;
-    const entries = wholeEntries ?? objekts;
-    return isOwner ? entries : wholeSetsOnly(entries);
-  }, [compare, objekts, wholeEntries, isOwner]);
 
   const { facets, groups } = useScopedFacets();
   const { rarityMap, isLoading: rarityLoading } = useCollectionRarity();
@@ -201,7 +163,7 @@ function ListEntries() {
   const ids = useSelection((s) => s.ids);
   const toggle = useSelection((s) => s.toggle);
   const [activeGroup, setActiveGroup] = useState<ListObjekt[]>([]);
-  const setOpener = useRef<Element | null>(null);
+  const openedSetTile = useRef<Element | null>(null);
 
   useClearSelectionOnNavigate();
   useEffect(() => {
@@ -237,7 +199,7 @@ function ListEntries() {
   const dialogs = useEntryDialogs();
   const { openPrice, openRatio, openCount, openRemove, openSet, openUngroup } = dialogs;
   const openUngroupOf = useCallback(
-    (inSets: ListObjekt[]) => openUngroup(setMembersOf(setEntries ?? [], inSets)),
+    (inSets: ListObjekt[]) => openUngroup(setsOf(setEntries ?? [], inSets)),
     [openUngroup, setEntries],
   );
 
@@ -299,7 +261,7 @@ function ListEntries() {
           selected={ids.has(objekt.id)}
           onToggleSelect={user ? (value) => toggle(value.id) : undefined}
           onOpen={() => {
-            setOpener.current = null;
+            openedSetTile.current = null;
             setActiveGroup(item);
           }}
           qty={item.length > 1 ? item.length : undefined}
@@ -351,8 +313,8 @@ function ListEntries() {
   );
 
   const untransferable = useMemo(
-    () => (ownerSees ? untransferableOf(wholeEntries ?? []) : []),
-    [ownerSees, wholeEntries],
+    () => (ownerSees ? untransferableOf(wholeList ?? []) : []),
+    [ownerSees, wholeList],
   );
   const discordObjekts = useMemo(
     () => (list.isProfileBind ? withoutUntransferable(filtered) : filtered),
@@ -388,13 +350,13 @@ function ListEntries() {
     [activeObjekt, shown, showOwned],
   );
 
-  if (compare !== null && compareQuery.isError) {
+  if (compare !== null && query.isError) {
     return (
       <CompareBanner
         compare={compare}
         targetName={compareName}
         onClear={clearCompare}
-        error={refusalText(compareQuery.error)}
+        error={refusalText(query.error)}
       />
     );
   }
@@ -402,7 +364,7 @@ function ListEntries() {
   const setTileProps = {
     terms: listTerms,
     onOpen: (objekt: ListObjekt) => {
-      setOpener.current = document.activeElement;
+      openedSetTile.current = document.activeElement;
       setActiveGroup([objekt]);
     },
     actions: setTileActions
@@ -481,7 +443,7 @@ function ListEntries() {
       </RemoveUntransferable>
 
       <FixSets
-        entries={ownerSees ? (wholeEntries ?? []) : []}
+        entries={ownerSees ? (wholeList ?? []) : []}
         slug={list.slug}
         sale={list.listType === "sale"}
         currency={list.currency ?? null}
@@ -573,7 +535,9 @@ function ListEntries() {
         ownedMenu={user ? (item) => <AddToListMenuItem objekts={[item]} /> : undefined}
         selectable={Boolean(user) && !activeSet}
         finalFocus={() =>
-          setOpener.current?.isConnected === false ? document.getElementById(LIST_TITLE_ID) : true
+          openedSetTile.current?.isConnected === false
+            ? document.getElementById(LIST_TITLE_ID)
+            : true
         }
         menu={user ? menuItems(activeTile) : undefined}
         note={
@@ -611,7 +575,7 @@ function ListEntries() {
       {canSet ? (
         <SetDialog
           {...dialogs.set}
-          entries={wholeEntries}
+          wholeList={wholeList}
           slug={list.slug}
           listType={list.listType}
           listRatio={listRatio}

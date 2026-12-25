@@ -7,7 +7,7 @@ import type { RatioSide } from "@/features/list/ratio-text";
 import { RemoveFromListDialog } from "@/features/list/remove-from-list-dialog";
 import { SetCountDialog } from "@/features/list/set-count-dialog";
 import { SetDialog, type SetDialogMode } from "@/features/list/set-dialog";
-import { setMembersOf } from "@/features/list/set-entries";
+import { setsOf } from "@/features/list/set-entries";
 import { setListTerms } from "@/features/list/set-label";
 import type { SetTileActions } from "@/features/list/set-member-actions";
 import { SetPriceDialog } from "@/features/list/set-price-dialog";
@@ -15,6 +15,7 @@ import { SetRatioDialog } from "@/features/list/set-ratio-dialog";
 import { UngroupDialog } from "@/features/list/ungroup-dialog";
 import { useEntryDialogs } from "@/features/list/use-entry-dialogs";
 import type { Tile } from "@/features/list/want-tiles";
+import { focusIfLost } from "@/lib/a11y";
 
 import type { EntryActions } from "./preview-entries";
 
@@ -108,14 +109,12 @@ export function useSideDialogs({
   useEffect(() => {
     if (!pressed.current || pressed.current.isConnected) return;
     pressed.current = null;
-    if (document.activeElement === null || document.activeElement === document.body) {
-      finalFocus()?.focus();
-    }
+    focusIfLost(finalFocus);
   });
   const askUngroup = (objekts: ListObjekt[], from: HTMLElement | null, back: FocusTarget) => {
     target.current = back;
     ungroupFrom.current = from;
-    openUngroup(setMembersOf(entries, objekts));
+    openUngroup(setsOf(entries, objekts));
   };
   const openSetAll = (mode: SetDialogMode) => (objekts: ListObjekt[], from: HTMLElement | null) =>
     openAll((ticked) => openSet(mode, ticked), objekts, from);
@@ -165,7 +164,7 @@ export function useSideDialogs({
       {takesSets ? (
         <SetDialog
           {...set}
-          entries={entries}
+          wholeList={entries}
           slug={slug}
           listType={stored.listType}
           listRatio={listRatio}

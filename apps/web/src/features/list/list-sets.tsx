@@ -4,6 +4,7 @@ import { memo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 import { Button } from "@/components/ui/button";
+import { focusIfLost } from "@/lib/a11y";
 import { formatCount } from "@/lib/number";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
@@ -67,9 +68,7 @@ const ListSet = memo(function ListSet({
           pressed={pressed}
           onToggle={() => {
             flushSync(() => toggleSet(members));
-            if (document.activeElement === document.body) {
-              item.current?.querySelector("button")?.focus();
-            }
+            focusIfLost(() => item.current?.querySelector("button"));
           }}
         />
       ) : (

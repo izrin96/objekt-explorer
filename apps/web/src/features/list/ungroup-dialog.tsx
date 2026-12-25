@@ -3,7 +3,7 @@ import type { ListObjekt } from "@repo/lib/types/objekt";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 
 import { useUngroupSets } from "./actions";
-import { setIdsOf } from "./set-entries";
+import type { SetGroup } from "./set-entries";
 import { SetFace } from "./set-face";
 import { entrySetLabel, type SetListTerms } from "./set-label";
 import { inNameOrder, setNameOf } from "./set-name";
@@ -12,7 +12,7 @@ import { ungroupText } from "./ungroup-text";
 export function UngroupDialog({
   open,
   onOpenChange,
-  members,
+  sets,
   slug,
   listTerms,
   finalFocus,
@@ -22,7 +22,7 @@ export function UngroupDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  members: readonly ListObjekt[];
+  sets: readonly SetGroup<ListObjekt>[];
   slug: string;
   listTerms: SetListTerms;
   finalFocus?: () => HTMLElement | boolean | null;
@@ -31,8 +31,8 @@ export function UngroupDialog({
   onError?: () => void;
 }) {
   const ungroup = useUngroupSets();
-  const sets = new Map(members.flatMap(({ set }) => (set ? [[set.id, set] as const] : [])));
-  const { title, description, confirm } = ungroupText([...sets.values()]);
+  const { title, description, confirm } = ungroupText(sets.map(({ members }) => members[0]!.set!));
+  const only = sets.length === 1 ? sets[0]!.members : null;
 
   return (
     <ConfirmDialog
@@ -42,12 +42,12 @@ export function UngroupDialog({
       title={title}
       description={
         <>
-          {sets.size === 1 ? (
+          {only ? (
             <SetFace
               className="text-foreground mt-2 mb-3 max-sm:justify-center"
-              name={setNameOf(members)}
-              label={entrySetLabel(members, listTerms)}
-              objekts={inNameOrder(members, ({ slug }) => slug)}
+              name={setNameOf(only)}
+              label={entrySetLabel(only, listTerms)}
+              objekts={inNameOrder(only, ({ slug }) => slug)}
               names={[]}
             />
           ) : null}
@@ -57,7 +57,7 @@ export function UngroupDialog({
       confirmLabel={confirm}
       onConfirm={() => {
         onConfirm?.();
-        ungroup.mutate({ slug, setIds: setIdsOf(members) }, { onSuccess, onError });
+        ungroup.mutate({ slug, setIds: sets.map(({ id }) => id) }, { onSuccess, onError });
       }}
     />
   );

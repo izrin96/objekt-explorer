@@ -10,8 +10,8 @@ import {
   looseOf,
   partlyTicked,
   setIdsOf,
-  setMembersOf,
   setsBroken,
+  setsOf,
   setsToFix,
   splitSets,
   wholeSetsOnly,
@@ -63,16 +63,19 @@ describe("set entries", () => {
   });
 });
 
-describe("setMembersOf", () => {
+describe("setsOf", () => {
   const entries = [loose, member, other, broken];
 
   test("takes the whole set of one objekt", () => {
-    expect(setMembersOf(entries, [member])).toEqual([member, other]);
+    expect(setsOf(entries, [member])).toEqual([{ id: 7, members: [member, other] }]);
   });
 
   test("takes every set the objekts touch, and none for loose ones", () => {
-    expect(setMembersOf(entries, [other, loose, broken])).toEqual([member, other, broken]);
-    expect(setMembersOf(entries, [loose])).toEqual([]);
+    expect(setsOf(entries, [other, loose, broken])).toEqual([
+      { id: 8, members: [broken] },
+      { id: 7, members: [member, other] },
+    ]);
+    expect(setsOf(entries, [loose])).toEqual([]);
   });
 });
 

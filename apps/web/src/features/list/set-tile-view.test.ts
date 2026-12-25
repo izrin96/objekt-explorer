@@ -22,8 +22,8 @@ const entry = (
     set: { size: 2, price: null, asks: null, missing: 0, ...set },
   });
 
-const sale = { currency: "USD", swaps: null };
-const swap = { currency: null, swaps: { listRatio: null } };
+const sale = { kind: "sale", currency: "USD" } as const;
+const swap = { kind: "swap", listRatio: null } as const;
 
 describe("entrySetView", () => {
   const members = [103, 101, 102].map((id) => entry(id, { id: 1, size: 3 }));

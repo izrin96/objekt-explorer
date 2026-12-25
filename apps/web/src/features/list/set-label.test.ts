@@ -10,6 +10,8 @@ const set = (extra: Partial<Parameters<typeof setLabel>[0]> = {}) => ({
   ...extra,
 });
 
+const sale = { kind: "sale", currency: "USD" } as const;
+
 describe("setLabel", () => {
   test("one price for the whole set", () => {
     expect(setLabel(set({ price: 9 }), "USD")).toBe("Set of 4 · $9.00");
@@ -48,7 +50,7 @@ describe("entrySetLabel", () => {
     ratio,
   });
   const label = (members: ReturnType<typeof member>[], listRatio: number | null = null) =>
-    entrySetLabel(members, { currency: null, swaps: { listRatio } });
+    entrySetLabel(members, { kind: "swap", listRatio });
 
   test("a set with no number wants the sum of its objekts' ratios", () => {
     expect(label([member(null, 3), member(null)])).toBe("Set of 2 · wants 4");
@@ -68,27 +70,23 @@ describe("entrySetLabel", () => {
   });
 
   test("a sale list wants no number", () => {
-    expect(entrySetLabel([member(null, 3), member(null)], { currency: "USD", swaps: null })).toBe(
-      "Set of 2",
-    );
+    expect(entrySetLabel([member(null, 3), member(null)], sale)).toBe("Set of 2");
   });
 });
 
 describe("a set not made yet", () => {
   const four = [{ ratio: 2 }, { ratio: null }, { ratio: null }, { ratio: null }];
-  const swaps = { currency: null, swaps: { listRatio: null } };
+  const swap = { kind: "swap", listRatio: null } as const;
 
   test("reads as it will once made", () => {
-    expect(memberSetLabel(four, set({ price: 9 }), { currency: "USD", swaps: null })).toBe(
-      "Set of 4 · $9.00",
-    );
-    expect(memberSetLabel(four, set({ asks: 6 }), swaps)).toBe("Set of 4 · wants 6");
-    expect(memberSetLabel(four, set(), swaps)).toBe("Set of 4 · wants 5");
+    expect(memberSetLabel(four, set({ price: 9 }), sale)).toBe("Set of 4 · $9.00");
+    expect(memberSetLabel(four, set({ asks: 6 }), swap)).toBe("Set of 4 · wants 6");
+    expect(memberSetLabel(four, set(), swap)).toBe("Set of 4 · wants 5");
   });
 
   test("left blank it wants its objekts' ratios added up, when that is not its size", () => {
-    expect(memberWants(four, set(), swaps.swaps)).toBe(5);
-    expect(memberWants(four.slice(1), set({ size: 3 }), swaps.swaps)).toBeNull();
-    expect(memberWants(four, set(), null)).toBeNull();
+    expect(memberWants(four, set(), swap)).toBe(5);
+    expect(memberWants(four.slice(1), set({ size: 3 }), swap)).toBeNull();
+    expect(memberWants(four, set(), sale)).toBeNull();
   });
 });

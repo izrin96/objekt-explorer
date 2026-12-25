@@ -35,7 +35,7 @@ import {
 import { linkedReceiveOptions, offerReceiveAt } from "@/features/offers/receive-at";
 import { ReceiveAtSelect } from "@/features/offers/receive-at-select";
 import { offerRefusalOf, stillRefused } from "@/features/offers/refusal";
-import { sendablePicks, withoutGrouped, withWholeSets } from "@/features/offers/set-picks";
+import { sendablePicks, withoutLooseInAddedSets, withWholeSets } from "@/features/offers/set-picks";
 import { partnerSetLabel } from "@/features/offers/set-view";
 import { useCurrency } from "@/features/settings/use-currency";
 import { currentUserOptions } from "@/features/user/queries";
@@ -768,7 +768,7 @@ export function BuilderForm({
               onDone={(picks, found) => {
                 const kept =
                   picking === "get"
-                    ? withoutGrouped(picks, getShown, liveSets.values(), (pick) =>
+                    ? withoutLooseInAddedSets(picks, getShown, liveSets.values(), (pick) =>
                         holdsLoose(theirItems, theirs.data?.perList, pick),
                       )
                     : picks;

@@ -35,6 +35,6 @@ export function entrySetView(
     matched: matches ? shown.filter(({ slug }) => matches.has(slug)).length : 0,
     rest: members.length - shown.length,
     near,
-    notes: terms.swaps ? [] : [...new Set(members.flatMap(({ note }) => note || []))],
+    notes: terms.kind === "sale" ? [...new Set(members.flatMap(({ note }) => note || []))] : [],
   };
 }

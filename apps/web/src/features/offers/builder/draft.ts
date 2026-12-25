@@ -19,7 +19,7 @@ import { m } from "@/paraglide/messages";
 import { nearPayer } from "../near-picks";
 import { blockedReason, type OfferPick, type OfferSide, toPick } from "../pick";
 import { anyTop, copiesLeft, countOf, totalOf } from "../quantity";
-import { askedThroughSets, picksOfSet, setBroken } from "../set-picks";
+import { askedThroughSets, picksOfSet, serialHidden, setBroken } from "../set-picks";
 import { itemsOnList } from "./post-items";
 import type { AddedMatches, OfferPrefill } from "./types";
 
@@ -341,7 +341,7 @@ const onlyInSets = (pick: OfferPick, sets: ReadonlyMap<number, PartnerSet> = new
     (set) =>
       set.listSlug === pick.listSlug &&
       set.items.some((item) =>
-        item.objektId === null || pick.objektId === null
+        serialHidden(item, pick)
           ? item.collectionSlug === pick.collectionSlug
           : item.objektId === pick.objektId,
       ),

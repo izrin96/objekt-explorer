@@ -12,6 +12,7 @@ import { useCallback, useLayoutEffect, useRef } from "react";
 
 import { MenuItem, MenuSeparator } from "@/components/ui/menu";
 import type { SelectBarAction } from "@/features/objekt/select-bar";
+import { focusIfLost } from "@/lib/a11y";
 import { m } from "@/paraglide/messages";
 
 import { AddToListMenuItem } from "./add-to-list-menu-item";
@@ -59,10 +60,11 @@ export function useListEntryActions({
     opener.current = { from, gone: false };
     open();
   }, []);
+  const title = () => document.getElementById(LIST_TITLE_ID);
   const finalFocus = () => {
     const { from, gone } = opener.current;
     const lost = from instanceof HTMLElement && !from.isConnected;
-    if (gone || lost) return document.getElementById(LIST_TITLE_ID);
+    if (gone || lost) return title();
     return from instanceof HTMLElement ? from : true;
   };
   const setDialog = {
@@ -72,9 +74,8 @@ export function useListEntryActions({
     },
   };
   const ungrouping = useRef(false);
-  const focusTitle = () => document.getElementById(LIST_TITLE_ID)?.focus({ preventScroll: true });
   useLayoutEffect(() => {
-    if (ungrouping.current && document.activeElement === document.body) focusTitle();
+    if (ungrouping.current) focusIfLost(title, { preventScroll: true });
   });
   const ungroupDialog = {
     finalFocus,
@@ -85,7 +86,8 @@ export function useListEntryActions({
       if (!ungrouping.current) return;
       ungrouping.current = false;
       opener.current.gone = true;
-      if (document.activeElement?.closest("[role=toolbar]")) focusTitle();
+      const inBar = document.activeElement?.closest("[role=toolbar]") != null;
+      if (opener.current.from === "bar" && inBar) title()?.focus({ preventScroll: true });
     },
     onError: () => {
       ungrouping.current = false;

@@ -23,9 +23,10 @@ import { useSelection } from "@/stores/selection";
 
 import { useEditSet, useMakeSets } from "./actions";
 import { ratioSideOf } from "./ratio-text";
-import { hasSet, setMembersOf } from "./set-entries";
+import { hasSet, setsOf } from "./set-entries";
 import { SetFace, SetName } from "./set-face";
 import {
+  currencyOf,
   entrySetLabel,
   memberSetLabel,
   memberWants,
@@ -56,7 +57,7 @@ export function SetDialog({
   onOpenChange,
   mode,
   objekts,
-  entries,
+  wholeList,
   slug,
   listType,
   listRatio,
@@ -68,7 +69,7 @@ export function SetDialog({
   onOpenChange: (open: boolean) => void;
   mode: SetDialogMode;
   objekts: ListObjekt[];
-  entries: readonly ListObjekt[] | undefined;
+  wholeList: readonly ListObjekt[] | undefined;
   slug: string;
   listType: ListType;
   listRatio: number | null;
@@ -97,7 +98,7 @@ export function SetDialog({
         // the status lines are there as it opens, so a live region alone would not read them
         aria-describedby={`${id}-desc ${id}-status`}
       >
-        {mode === "edit" ? <EditSet {...form} entries={entries} /> : <MakeSets {...form} />}
+        {mode === "edit" ? <EditSet {...form} wholeList={wholeList} /> : <MakeSets {...form} />}
       </DialogPopup>
     </Dialog>
   );
@@ -249,7 +250,7 @@ function MakeSets({ id, objekts, slug, sale, listTerms, onSaved }: FormProps) {
       <SetTermsField
         id={`${id}-terms`}
         sale={sale}
-        currency={listTerms.currency}
+        currency={currencyOf(listTerms)}
         terms={terms}
         onChange={setTerms}
       >
@@ -306,18 +307,18 @@ function SplitNotes({ split: { sets, loose, drop } }: { split: Split<ListObjekt>
 function EditSet({
   id,
   objekts,
-  entries,
+  wholeList,
   slug,
   sale,
   listTerms,
   onSaved,
-}: FormProps & { entries: readonly ListObjekt[] | undefined }) {
+}: FormProps & { wholeList: readonly ListObjekt[] | undefined }) {
   const edit = useEditSet();
   const set = objekts.find((objekt) => objekt.set)?.set;
   const [terms, setTerms] = useState({ price: set?.price ?? null, asks: set?.asks ?? null });
 
-  const members = set ? setMembersOf(entries ?? [], [{ set }]) : [];
-  const blank = set ? memberWants(members, { ...set, asks: null }, listTerms.swaps) : null;
+  const members = set ? (setsOf(wholeList ?? [], [{ set }])[0]?.members ?? []) : [];
+  const blank = set ? memberWants(members, { ...set, asks: null }, listTerms) : null;
 
   return (
     <SetForm
@@ -325,7 +326,7 @@ function EditSet({
       title={m.list_set_edit()}
       submitLabel={m.common_actions_save()}
       pending={edit.isPending}
-      blocked={!set || !hasSet(entries, set.id) || !validAsks(terms.asks)}
+      blocked={!set || !hasSet(wholeList, set.id) || !validAsks(terms.asks)}
       onSubmit={() => {
         if (set) edit.mutate({ slug, setId: set.id, ...terms }, { onSuccess: onSaved });
       }}
@@ -340,7 +341,7 @@ function EditSet({
       <SetTermsField
         id={`${id}-terms`}
         sale={sale}
-        currency={listTerms.currency}
+        currency={currencyOf(listTerms)}
         terms={terms}
         onChange={setTerms}
       >

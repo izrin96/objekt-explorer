@@ -86,8 +86,8 @@ const entry = (entryId: number, set?: Partial<Set>) =>
     ...(set && { set: { size: 2, price: null, asks: null, missing: 0, ...set } }),
   });
 
-const sale = { currency: "USD", swaps: null };
-const swap = { currency: null, swaps: { listRatio: null } };
+const sale = { kind: "sale", currency: "USD" } as const;
+const swap = { kind: "swap", listRatio: null } as const;
 
 describe("entrySetViews", () => {
   test("whole sets only, newest set first, objekts in the order of the name", () => {
@@ -119,7 +119,7 @@ describe("entrySetViews", () => {
       const { ratio = null, listRatio = null } = ratios;
       const [preview] = entrySetViews(
         numbers.map((id) => ({ ...entry(id, { ...own, ...terms }), ratio })),
-        onSale ? sale : { currency: null, swaps: { listRatio } },
+        onSale ? sale : { kind: "swap", listRatio },
       ).sets;
       const side = previewSide(
         numbers.map((id) => ({

@@ -13,6 +13,7 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { focusIfLost } from "@/lib/a11y";
 import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
 
@@ -96,8 +97,8 @@ function FixSetsDialog({
   const rows = sets.map(rowKey).join();
 
   useEffect(() => {
-    if (pending || document.activeElement !== document.body) return;
-    listRef.current?.querySelector<HTMLElement>("[data-set-actions] button")?.focus();
+    if (pending) return;
+    focusIfLost(() => listRef.current?.querySelector<HTMLElement>("[data-set-actions] button"));
   }, [pending, rows]);
 
   return (

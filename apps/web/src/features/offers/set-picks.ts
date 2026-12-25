@@ -3,6 +3,10 @@ import { type CandidateItem, listedAsAny, type PartnerSet } from "@repo/api/sche
 import { blockedReason, type OfferPick, toPick } from "./pick";
 import { countOf, mergeCounts, totalOf } from "./quantity";
 
+type Named = { objektId: string | null };
+
+export const serialHidden = (a: Named, b: Named) => a.objektId === null || b.objektId === null;
+
 const memberKey = (set: PartnerSet, item: CandidateItem) =>
   item.objektId ?? `set:${set.id}:${item.collectionSlug}`;
 
@@ -41,7 +45,7 @@ export function picksBeside(
     const sameCopy = more.some((other) => other.key === pick.key);
     const sameName = more.some(
       (other) =>
-        (other.objektId === null || pick.objektId === null) &&
+        serialHidden(other, pick) &&
         other.collectionSlug === pick.collectionSlug &&
         other.listSlug === pick.listSlug,
     );
@@ -77,7 +81,7 @@ export function addSet(
 export const takeOutSet = (picks: readonly OfferPick[], id: number) =>
   picks.filter((pick) => pick.setId !== id);
 
-export function withoutGrouped(
+export function withoutLooseInAddedSets(
   picks: readonly OfferPick[],
   before: readonly OfferPick[],
   sets: Iterable<PartnerSet>,
