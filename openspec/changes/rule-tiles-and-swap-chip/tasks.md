@@ -1,6 +1,6 @@
 # Tasks
 
-1.1 to 2.3 are done and 4.1 is built, from `ba0a37cf`, before `trade-sets`. The rest starts after `trade-sets` is merged into `main`: rebase this branch, then read `list-view.tsx`, `post-side-strip.tsx` and `trade-feed.ts` again before 3.1. "Checks pass" means lint, typecheck, test and build for the packages touched.
+1.1 to 2.3 and 4.1 are done, from `ba0a37cf`, before `trade-sets`. The rest starts after `trade-sets` is merged into `main`: rebase this branch, then read `list-view.tsx`, `post-side-strip.tsx` and `trade-feed.ts` again before 3.1. "Checks pass" means lint, typecheck, test and build for the packages touched.
 
 ## 1. The counts from the API
 
@@ -20,7 +20,7 @@
 
 ## 4. The Trade row
 
-- [ ] 4.1 **Built, not yet looked at signed in.** The swap post first, and the chip on it or beside the name (decision 6). Delete `swapThroughRules` and the three `trade_through_rules` keys. Verify: `person-row.test.ts` covers the swap post before one with more matches, no pair, and a pair whose post the row doesn't hold; the scenarios of Swap chip on its post in the browser at both widths; Message and Make offer open on that post, stopped before sending. Checks pass for `web`.
+- [x] 4.1 The swap post first, and the chip on it or beside the name (decision 6). Delete `swapThroughRules` and the three `trade_through_rules` keys. Verify: `person-row.test.ts` covers the swap post before one with more matches, no pair, and a pair whose post the row doesn't hold; the scenarios of Swap chip on its post in the browser at both widths; Message and Make offer open on that post, stopped before sending. Checks pass for `web`.
 - [ ] 4.2 `MATCH_CHIP`, the swap chip's look and the rule's count (decision 7), and the Ink role in `DESIGN.md`. Verify: Browse, For you, a person's page, a post's page and a list page in light and dark; every chip's text has at least 4.5:1 contrast on its row; no match mark is green or indigo. Checks pass for `web`.
 
 ## 5. The whole change
@@ -31,8 +31,7 @@
 
 ## Workflow follow-up
 
-- Look at the owner's edit and confirm dialogs on a rule tile, and at a list of exactly 8 rules (2.2, 2.3): the browser look used lists of 1, 3, 9 and 11 rules, and the owner's menu without its dialogs.
-- Look at the swap chip signed in, on a pair and at 390 px (4.1): done so far only with a stand-in chip, which leaves a pair's strips level from 1024 px up; at 900 px and below, a heading it wraps starts 22 px lower, as a long list name already did.
+- Looked at signed in on 2026-12-25, on a throwaway copy of the local database: the chip on its post, a filter that hides that post, another post's page, Message and Make offer, a list of exactly 8 rules, and the owner's edit and delete dialogs, in dark mode. Light mode is looked at with 4.2. In a pair at 900 px and below, a heading the chip wraps starts its thumbnails about 22 px lower, as a long list name already did.
 - One deploy later, remove `counts.swapTheyHave` and `ruleMatches[].swap`, which only tabs from before this change read.
 - The owner runs `/pstack:no-comments`, then the diff is reviewed against the specs.
 - The owner has a native reader check the ko and ja text.
