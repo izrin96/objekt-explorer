@@ -27,10 +27,10 @@ import { type GetSource, addLabel, pickerDescription } from "./get-source";
 import { MineGrid, TheirsGrid } from "./offer-picker-grids";
 import { type Collections, type OfferPick, type OfferSide, pickKey, toPick } from "./pick";
 import { PickerSelectionContext } from "./picker-selection";
-import { anyTop, totalOf, withCount } from "./quantity";
+import { anyTop, countOf, totalOf, withCount } from "./quantity";
 import type { OfferAddress } from "./queries";
 import { SerialDialog } from "./serial-dialog";
-import { addSet, holdsSet, takeOutSet } from "./set-picks";
+import { addSet, picksBeside, setPicked, takeOutSet } from "./set-picks";
 
 export type PickerRules = {
   give: GiveMatch;
@@ -54,6 +54,7 @@ export function OfferPicker({
   startList,
   rules,
   picked,
+  live,
   onDone,
 }: {
   open: boolean;
@@ -66,6 +67,8 @@ export function OfferPicker({
   startList?: string;
   rules: PickerRules;
   picked: OfferPick[];
+  /** the partner's sets as last read, on every list; none before that */
+  live?: ReadonlyMap<number, PartnerSet>;
   onDone: (picks: OfferPick[], collections: Collections) => void;
 }) {
   return (
@@ -84,6 +87,7 @@ export function OfferPicker({
           startList={startList}
           rules={rules}
           picked={picked}
+          live={live}
           onDone={onDone}
         />
       </SheetPopup>
@@ -100,6 +104,7 @@ function PickerBody({
   startList,
   rules,
   picked,
+  live,
   onDone,
 }: {
   side: OfferSide;
@@ -110,6 +115,7 @@ function PickerBody({
   startList?: string;
   rules: PickerRules;
   picked: OfferPick[];
+  live?: ReadonlyMap<number, PartnerSet>;
   onDone: (picks: OfferPick[], collections: Collections) => void;
 }) {
   const [selection, setSelection] = useState(() => new Map(picked.map((p) => [p.key, p])));
@@ -131,35 +137,47 @@ function PickerBody({
     if (collection) seen.current[slug] = collection;
   };
 
+  const beside = (current: ReadonlyMap<string, OfferPick>, items: readonly CandidateItem[]) =>
+    new Map(
+      picksBeside([...current.values()], items.map(toPick), live).map((pick) => [pick.key, pick]),
+    );
+
   const toggle = (item: CandidateItem, collections: Collections) => {
     const key = pickKey(item);
     setSelection((current) => {
-      const next = new Map(current);
-      if (next.has(key)) next.delete(key);
-      else if (
-        totalOf(next.values()) < OFFER_SIDE_LIMIT &&
-        (item.objektId !== null || anyTop(item, next.values()) > 0)
-      ) {
-        next.set(key, toPick(item));
+      const held = current.get(key);
+      if (held && held.setId === undefined) {
+        const next = new Map(current);
+        next.delete(key);
+        return next;
       }
-      return next;
+      const next = beside(current, [item]);
+      if (
+        totalOf(next.values()) >= OFFER_SIDE_LIMIT ||
+        (item.objektId === null && anyTop(item, next.values()) === 0)
+      ) {
+        return current;
+      }
+      return next.set(key, toPick(item));
     });
     remember(item.collectionSlug, collections);
   };
 
   const setCount = (item: CandidateItem, count: number, collections: Collections) => {
-    setSelection((current) =>
-      withCount(current, toPick(item), count, anyTop(item, current.values()), OFFER_SIDE_LIMIT),
-    );
+    setSelection((current) => {
+      const more = count > countOf(current.get(pickKey(item)) ?? { count: 0 });
+      const from = more ? beside(current, [item]) : current;
+      return withCount(from, toPick(item), count, anyTop(item, from.values()), OFFER_SIDE_LIMIT);
+    });
     remember(item.collectionSlug, collections);
   };
 
   const toggleSet = (set: PartnerSet, collections: Collections) => {
     setSelection((current) => {
       const picks = [...current.values()];
-      const next = holdsSet(picks, set.id)
+      const next = setPicked(picks, set)
         ? takeOutSet(picks, set.id)
-        : addSet(picks, set, OFFER_SIDE_LIMIT);
+        : addSet(picks, set, OFFER_SIDE_LIMIT, live);
       return next === null ? current : new Map(next.map((pick) => [pick.key, pick]));
     });
     for (const { collectionSlug } of set.items) remember(collectionSlug, collections);
@@ -168,8 +186,9 @@ function PickerBody({
   const prices = rules.post?.prices;
   const selected = {
     selection,
-    room: OFFER_SIDE_LIMIT - total,
-    full,
+    live,
+    roomFor: (items: readonly CandidateItem[]) =>
+      OFFER_SIDE_LIMIT - totalOf(beside(selection, items).values()),
     lists: side === "get" && source === "lists" ? theirLists : [],
     sale:
       side === "get" && prices
@@ -236,6 +255,7 @@ function PickerBody({
           lists={theirLists}
           saleCurrency={selected.sale?.currency}
           selection={selection}
+          live={live}
           opens={opens}
           finalFocus={() =>
             document.querySelector<HTMLElement>(
@@ -247,7 +267,7 @@ function PickerBody({
           onOpenChange={(open) => setDialog((current) => current && { ...current, open })}
           onClosed={() => setDialog(null)}
           onConfirm={(draft) => {
-            setSelection((current) => applyGroup(current, dialog.group, draft));
+            setSelection((current) => applyGroup(current, dialog.group, draft, live));
             remember(dialog.group.slug, dialog.collections);
           }}
         />

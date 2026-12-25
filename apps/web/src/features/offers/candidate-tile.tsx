@@ -69,7 +69,6 @@ export function CandidateTile({
   collection,
   selection,
   room,
-  full,
   fullId,
   groupKey,
   onToggle,
@@ -82,7 +81,6 @@ export function CandidateTile({
   collection: ValidObjekt | undefined;
   selection: ReadonlyMap<string, OfferPick>;
   room: number;
-  full: boolean;
   fullId: string;
   groupKey: string;
   onToggle: (item: CandidateItem) => void;
@@ -92,6 +90,7 @@ export function CandidateTile({
   saleCurrency?: string;
 }) {
   const tile = tileOf(group, selection, room);
+  const full = room <= 0;
   const [first, ...rest] = tile.lines;
   const single = tile.kind === "toggle" ? group.shown[0]! : null;
   const blocked = single ? blockedReason(single) : null;

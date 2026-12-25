@@ -10,7 +10,7 @@ import { m } from "@/paraglide/messages";
 import { itemLabel } from "./format";
 import type { Collections } from "./pick";
 import { PickerSelectionContext } from "./picker-selection";
-import { addSet, holdsSet } from "./set-picks";
+import { addSet, setPicked } from "./set-picks";
 import { partnerSetLabel, partnerSetName, setObjekts, itemsInNameOrder } from "./set-view";
 
 export function PickerSetTiles({
@@ -31,10 +31,10 @@ export function PickerSetTiles({
     <ul role="presentation" className={cn(SET_TOGGLES, "pb-3")}>
       {sets.map((set) => {
         const items = itemsInNameOrder(set.items, wantedFirst);
-        const pressed = holdsSet(picks, set.id);
+        const pressed = setPicked(picks, set);
         const reason = !set.open
           ? m.offer_flag_reserved()
-          : !pressed && addSet(picks, set, OFFER_SIDE_LIMIT) === null
+          : !pressed && addSet(picks, set, OFFER_SIDE_LIMIT, selection.live) === null
             ? m.offer_set_no_room({ count: formatCount(set.size) })
             : null;
         return (

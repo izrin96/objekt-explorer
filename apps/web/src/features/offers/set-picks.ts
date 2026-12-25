@@ -20,17 +20,59 @@ export function picksOfSet(set: PartnerSet): OfferPick[] {
 export const holdsSet = (picks: readonly OfferPick[], id: number) =>
   picks.some((pick) => pick.setId === id);
 
+/** Whether a picked set is gone, or no longer holds what was picked of it. */
+export function setBroken(picks: readonly OfferPick[], id: number, set: PartnerSet | undefined) {
+  if (!set) return true;
+  const members = new Map(picksOfSet(set).map((pick) => [pick.key, countOf(pick)]));
+  return picks.some((pick) => pick.setId === id && (members.get(pick.key) ?? 0) < countOf(pick));
+}
+
+export const setPicked = (picks: readonly OfferPick[], set: PartnerSet) =>
+  holdsSet(picks, set.id) && !setBroken(picks, set.id, set);
+
+/** What stays when `more` is picked: a set never loses a part, so one that shares an objekt goes whole. */
+export function picksBeside(
+  picks: readonly OfferPick[],
+  more: readonly OfferPick[],
+  live?: ReadonlyMap<number, PartnerSet>,
+): readonly OfferPick[] {
+  const taken = new Set<number>();
+  for (const pick of picks) {
+    const { setId } = pick;
+    if (setId === undefined || taken.has(setId)) continue;
+    const sameCopy = more.some((other) => other.key === pick.key);
+    // no token to compare where serials are hidden, and there a set still on the list keeps its own
+    const sameName = more.some(
+      (other) =>
+        (other.objektId === null || pick.objektId === null) &&
+        other.collectionSlug === pick.collectionSlug &&
+        other.listSlug === pick.listSlug,
+    );
+    if (sameCopy || (sameName && live && setBroken(picks, setId, live.get(setId)))) {
+      taken.add(setId);
+    }
+  }
+  return taken.size === 0
+    ? picks
+    : picks.filter((pick) => pick.setId === undefined || !taken.has(pick.setId));
+}
+
 export function addSet(
   picks: readonly OfferPick[],
   set: PartnerSet,
   limit: number,
+  live?: ReadonlyMap<number, PartnerSet>,
 ): readonly OfferPick[] | null {
-  if (holdsSet(picks, set.id)) return null;
+  if (setPicked(picks, set)) return null;
   const own = picksOfSet(set);
   const keys = new Set(own.map((pick) => pick.key));
   const byName = new Set(own.flatMap((pick) => (pick.objektId ? [] : [pick.collectionSlug])));
-  const left = picks.filter(
-    (pick) => !keys.has(pick.key) && !(pick.kept && byName.has(pick.collectionSlug)),
+  const names = new Set(own.map((pick) => pick.collectionSlug));
+  const left = picksBeside(takeOutSet(picks, set.id), own, live).filter(
+    (pick) =>
+      !keys.has(pick.key) &&
+      !(pick.kept && byName.has(pick.collectionSlug)) &&
+      !(pick.setGone && pick.listSlug === set.listSlug && names.has(pick.collectionSlug)),
   );
   return totalOf(left) + totalOf(own) > limit ? null : [...left, ...own];
 }

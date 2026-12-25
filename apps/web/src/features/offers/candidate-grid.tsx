@@ -56,7 +56,7 @@ function CandidateTiles({
   more,
   tagOf,
 }: GridProps & { Grid: typeof PanelCardGrid }) {
-  const { selection, room, full, lists, sale, fullId, onToggle, onCount, onOpen } =
+  const { selection, roomFor, lists, sale, fullId, onToggle, onCount, onOpen } =
     usePickerSelection();
   if (pending) {
     return <CardGridSkeleton />;
@@ -112,8 +112,7 @@ function CandidateTiles({
           groupKey={key}
           collection={collections[group.slug]}
           selection={selection}
-          room={room}
-          full={full}
+          room={roomFor(group.any ? [group.any, ...group.shown] : group.shown)}
           fullId={fullId}
           onToggle={(item) => onToggle(item, collections)}
           onCount={(item, next) => onCount(item, next, collections)}

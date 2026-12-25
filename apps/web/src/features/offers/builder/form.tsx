@@ -764,6 +764,7 @@ export function BuilderForm({
                   }),
               }}
               picked={shown[picking]}
+              live={theirSets && liveSets}
               onDone={(picks, found) => {
                 sides[picking][1](picks.map(({ replaces: _r, ...pick }) => pick));
                 setSeen((current) => ({ ...current, ...found }));

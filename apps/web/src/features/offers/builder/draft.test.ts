@@ -1148,6 +1148,15 @@ describe("sets under You get", () => {
       expect(read(resolveGetAsks([ask], [], undefined, []), {})).toEqual([gone]);
     });
 
+    test("the same link after the picker's Done adds no other set, and a loose copy settles it", () => {
+      const ask = pick({ key: "any:a", collectionSlug: "a", listSlug: "spares", setId: 5 });
+      const dearer = partnerSet(9, ["a:1", "b:2"], { price: 20 });
+      const once = resolveGetAsks([ask], [], undefined, [dearer]);
+      expect(resolveGetAsks(once, [], undefined, [dearer])).toEqual(once);
+      const any = copy(null, { collectionSlug: "a", listSlug: "spares", copies: 1, hidden: 1 });
+      expect(resolveGetAsks(once, [any], undefined, [dearer])[0]).not.toHaveProperty("setGone");
+    });
+
     test("a loose copy on another list does not stand in for the gone set, until Offer on is there", () => {
       const ask = pick({ key: "any:a", collectionSlug: "a", listSlug: "spares", setId: 5 });
       const dearer = partnerSet(9, ["a:1", "b:2"], { price: 20 });

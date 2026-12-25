@@ -8,8 +8,11 @@ import {
   addSet,
   askedThroughSets,
   objektsIn,
+  picksBeside,
   picksOfSet,
   sendablePicks,
+  setBroken,
+  setPicked,
   takeOutSet,
   withWholeSets,
 } from "./set-picks";
@@ -76,6 +79,80 @@ describe("addSet", () => {
 
   test("a set already there is not added again", () => {
     expect(addSet(added([], shown), shown, LIMIT)).toBeNull();
+  });
+});
+
+describe("a picked set that is gone or changed", () => {
+  const live = (...sets: (typeof shown)[]) => new Map(sets.map((set) => [set.id, set]));
+  const other = loose("e", "9");
+
+  test("broken when it is gone or holds less than was picked", () => {
+    expect(setBroken(picksOfSet(shown), 7, shown)).toBe(false);
+    expect(setBroken(picksOfSet(shown), 7, undefined)).toBe(true);
+    const short = partnerSet(7, ["a:1", "b:2", "c:3"]);
+    expect(setBroken(picksOfSet(shown), 7, short)).toBe(true);
+    expect(setPicked(picksOfSet(shown), short)).toBe(false);
+    expect(setPicked(picksOfSet(shown), shown)).toBe(true);
+  });
+
+  test("picking one of its loose objekts takes the whole set out", () => {
+    const picks = [other, ...picksOfSet(shown)];
+    expect(keysOf(picksBeside(picks, [loose("b", "2")], live()))).toEqual(["9"]);
+  });
+
+  test("where serials are hidden, any copy of its collections does", () => {
+    const picks = [other, ...picksOfSet(hidden)];
+    expect(keysOf(picksBeside(picks, [loose("b")], live()))).toEqual(["9"]);
+  });
+
+  test("a pick of anything else leaves it alone", () => {
+    const picks = [...picksOfSet(shown), ...picksOfSet(hidden)];
+    expect(picksBeside(picks, [loose("e")], live())).toBe(picks);
+    expect(picksBeside(picksOfSet(shown), [loose("b", "22")], live())).toHaveLength(4);
+    const elsewhere = loose("b", null, { listSlug: "doubles" });
+    expect(picksBeside(picks, [elsewhere], live())).toBe(picks);
+  });
+
+  test("a set still on the list stays beside any copy of its collections", () => {
+    const picks = picksOfSet(hidden);
+    expect(picksBeside(picks, [loose("b")], live(hidden))).toBe(picks);
+    expect(picksBeside(picks, [loose("b")])).toBe(picks);
+  });
+
+  test("a set that shares one objekt takes its place whole", () => {
+    const smaller = partnerSet(20, ["a:1", "b:2"]);
+    const added = addSet([other, ...picksOfSet(shown)], smaller, LIMIT, live(smaller))!;
+    expect(added.map((pick) => [pick.key, pick.setId])).toEqual([
+      ["9", undefined],
+      ["1", 20],
+      ["2", 20],
+    ]);
+  });
+
+  test("grouped again, the new set takes its place, also where serials are hidden", () => {
+    for (const set of [shown, hidden]) {
+      const again = { ...set, id: 20, price: 12 };
+      const added = addSet(picksOfSet(set), again, LIMIT, live(again))!;
+      expect(added.map((pick) => pick.setId)).toEqual([20, 20, 20, 20]);
+    }
+  });
+
+  test("kept as a smaller set under its own id, it can be picked again", () => {
+    const short = partnerSet(7, ["a:1", "b:2", "c:3"]);
+    expect(keysOf(addSet(picksOfSet(shown), short, LIMIT, live(short))!)).toEqual(["1", "2", "3"]);
+  });
+
+  test("its room counts for what takes its place", () => {
+    const again = { ...shown, id: 20 };
+    const full = [other, loose("f", "10"), ...picksOfSet(shown)];
+    expect(totalOf(addSet(full, again, 6, live(again))!)).toBe(6);
+    expect(addSet(full, partnerSet(21, ["x:30", "y:31"]), 6, live(again))).toBeNull();
+  });
+
+  test("the ask of a link to a gone set goes when a set brings its collection", () => {
+    const ask = loose("a", null, { flags: null, setGone: true });
+    expect(keysOf(addSet([ask], shown, LIMIT)!)).toEqual(["1", "2", "3", "4"]);
+    expect(keysOf(addSet([ask], partnerSet(9, ["x:30"]), LIMIT)!)).toEqual([anyKey("a"), "30"]);
   });
 });
 

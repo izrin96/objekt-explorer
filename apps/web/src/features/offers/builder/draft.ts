@@ -19,7 +19,7 @@ import { m } from "@/paraglide/messages";
 import { nearPayer } from "../near-picks";
 import { blockedReason, type OfferPick, type OfferSide, toPick } from "../pick";
 import { anyTop, copiesLeft, countOf, totalOf } from "../quantity";
-import { askedThroughSets, picksOfSet } from "../set-picks";
+import { askedThroughSets, picksOfSet, setBroken } from "../set-picks";
 import { itemsOnList } from "./post-items";
 import type { AddedMatches, OfferPrefill } from "./types";
 
@@ -219,12 +219,15 @@ export function resolveGetAsks(
     const onList = itemsOnList(items, perList, held.listSlug).filter(
       (item) => item.listSlug === held.listSlug && item.collectionSlug === held.collectionSlug,
     );
-    const set = sets && !held.kept && askedThroughSets(held, onList, sets);
+    const set = sets && !held.kept && !held.setGone && askedThroughSets(held, onList, sets);
     if (set) return askedIn(held, set);
     let pick = held;
-    if (sets && held.setId !== undefined) {
-      const { setId: _gone, ...loose } = held;
-      pick = { ...loose, setGone: true };
+    if (sets && (held.setId !== undefined || held.setGone)) {
+      const { setId: _set, setGone: _gone, ...loose } = held;
+      const listed = onList.some((item) =>
+        held.objektId === null ? listedAsAny(item) : item.objektId === held.objektId,
+      );
+      pick = listed ? loose : { ...loose, setGone: true };
     }
     if (pick.objektId !== null) return [pick];
     if (onList.some(listedAsAny)) return [pick];
@@ -326,8 +329,7 @@ function setProblem(
 ) {
   const set = sets.get(id);
   const picked = get.filter((pick) => pick.setId === id);
-  const members = new Map((set ? picksOfSet(set) : []).map((pick) => [pick.key, countOf(pick)]));
-  if (!set || picked.some((pick) => (members.get(pick.key) ?? 0) < countOf(pick))) {
+  if (!set || setBroken(picked, id, set)) {
     const slugs = picked.map((pick) => pick.collectionSlug);
     return goneSetReason(listSlug, slugs, their, sets.values());
   }

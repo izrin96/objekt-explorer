@@ -11,8 +11,10 @@ import type { Collections, OfferPick } from "./pick";
 
 export type PickerSelection = {
   selection: ReadonlyMap<string, OfferPick>;
-  room: number;
-  full: boolean;
+  /** the partner's sets as last read; a picked one that is not here is gone */
+  live?: ReadonlyMap<number, PartnerSet>;
+  /** the room there is for one of these */
+  roomFor: (items: readonly CandidateItem[]) => number;
   lists: readonly PartnerList[];
   sale?: { askOf: (item: CandidateItem) => CollectionAsk | null; currency: string };
   fullId: string;
