@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { setNameParts } from "@repo/api/lib/set-name";
+import { setNameParts } from "@repo/api/schemas/set-name";
 import type { ListObjekt, ValidObjekt } from "@repo/lib/types/objekt";
 import { fromPartial } from "@total-typescript/shoehorn";
 

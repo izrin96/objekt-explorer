@@ -14,7 +14,6 @@ import {
   sentPicks,
   type WantRatioEntry,
   wantRatiosOf,
-  wantsOf,
   wantsOrUnknown,
 } from "./offer-ask";
 import { splitSets } from "./offer-sets";
@@ -206,22 +205,6 @@ describe("askSetsOf", () => {
       1: { size: 2, price: null, asks: 6, ownRatioSum: 3 },
       2: { size: 2, price: 9, asks: null, ownRatioSum: 2 },
     });
-  });
-});
-
-describe("wantsOf", () => {
-  test("a set's own number, also at its size", () => {
-    expect(wantsOf({ size: 4, asks: 6, ownRatioSum: 5 })).toBe(6);
-    expect(wantsOf({ size: 4, asks: 4, ownRatioSum: 5 })).toBe(4);
-  });
-
-  test("with none, the sum of the ratios, unless that is its size", () => {
-    expect(wantsOf({ size: 4, asks: null, ownRatioSum: 5 })).toBe(5);
-    expect(wantsOf({ size: 4, asks: null, ownRatioSum: 4 })).toBeNull();
-  });
-
-  test("an objekt missing from the set is not a smaller number wanted", () => {
-    expect(wantsOf({ size: 4, asks: null, ownRatioSum: 3 })).toBeNull();
   });
 });
 

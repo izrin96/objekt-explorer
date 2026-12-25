@@ -1,6 +1,6 @@
-import { wantsOf } from "@repo/api/lib/offer-ask";
-import { setNameParts } from "@repo/api/lib/set-name";
 import type { CandidateItem, PartnerSet, SalePrices } from "@repo/api/schemas/offer";
+import { wantsOf } from "@repo/api/schemas/offer-ask";
+import { setNameParts } from "@repo/api/schemas/set-name";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 
 import { filterObjekts } from "@/features/filters/filter-utils";

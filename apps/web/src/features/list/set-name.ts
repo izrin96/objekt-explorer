@@ -1,4 +1,4 @@
-import { compareSetSlugs, type SetNameParts, setNameParts } from "@repo/api/lib/set-name";
+import { compareSetSlugs, type SetNameParts, setNameParts } from "@repo/api/schemas/set-name";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 
 import { collectionName } from "@/features/objekt/collection-name";

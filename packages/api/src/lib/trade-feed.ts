@@ -1,9 +1,9 @@
+import { ownRatioSumOf, wantsOf } from "../schemas/offer-ask";
 import { offersSwaps } from "../schemas/open-to";
+import { compareSetSlugs, type SetNameParts, setNameParts } from "../schemas/set-name";
 import { FEED_SETS, PREVIEW_LIMIT, SET_TILE_SLUGS, SOLO_PREVIEW_LIMIT } from "../schemas/trade";
 import { isWhole, type SetRow, settleSets } from "./list-sets";
-import { ownRatioSumOf, wantsOf } from "./offer-ask";
 import { ruleSamples } from "./rule-samples";
-import { compareSetSlugs, type SetNameParts, setNameParts } from "./set-name";
 import type { FeedEntry, ListState, Post, TradeList } from "./trade-posts";
 import {
   indexFor,

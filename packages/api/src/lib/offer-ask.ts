@@ -1,13 +1,13 @@
 import { normalizeCurrency } from "@repo/lib/currency";
 
 import { type OfferAskView, TOPUP_MAX } from "../schemas/offer";
-import type {
-  AskPick,
-  AskSet,
-  AskSets,
-  OfferAsk,
-  PostAsks,
-  WantRatios,
+import {
+  type AskPick,
+  type AskSets,
+  type OfferAsk,
+  ownRatioSumOf,
+  type PostAsks,
+  type WantRatios,
 } from "../schemas/offer-ask";
 import type { SetRow } from "./list-sets";
 import { anyRatioOf, type Copy, entryCovering } from "./offer-entry-ratio";
@@ -79,18 +79,6 @@ export function postWantOf(
     leading.find(({ id }) => id === namedRow) ?? leading.toSorted((a, b) => a.id - b.id)[0];
   return row?.wantListId ?? null;
 }
-
-type Rated = { ratio?: number | null };
-
-export const ownRatioSumOf = (members: readonly Rated[]) =>
-  members.reduce((sum, { ratio }) => sum + (ratio ?? 1), 0);
-
-export const wantsOf = ({
-  size,
-  asks,
-  ownRatioSum,
-}: Pick<AskSet, "size" | "asks" | "ownRatioSum">): number | null =>
-  asks ?? (ownRatioSum > size ? ownRatioSum : null);
 
 export function askSetsOf(
   sets: readonly SetRow[],

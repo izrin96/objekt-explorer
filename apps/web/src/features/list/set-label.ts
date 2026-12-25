@@ -1,4 +1,4 @@
-import { ownRatioSumOf, wantsOf } from "@repo/api/lib/offer-ask";
+import { ownRatioSumOf, wantsOf } from "@repo/api/schemas/offer-ask";
 import type { ListObjekt } from "@repo/lib/types/objekt";
 
 import { formatCurrency } from "@/features/settings/currency-format";

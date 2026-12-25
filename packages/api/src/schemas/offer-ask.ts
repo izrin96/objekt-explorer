@@ -28,6 +28,18 @@ export type OfferAsk =
       count: number;
     };
 
+type Rated = { ratio?: number | null };
+
+export const ownRatioSumOf = (members: readonly Rated[]) =>
+  members.reduce((sum, { ratio }) => sum + (ratio ?? 1), 0);
+
+export const wantsOf = ({
+  size,
+  asks,
+  ownRatioSum,
+}: Pick<AskSet, "size" | "asks" | "ownRatioSum">): number | null =>
+  asks ?? (ownRatioSum > size ? ownRatioSum : null);
+
 type Unit = { copies: number; ratio: number | "mixed" | null };
 
 function bySet(picks: readonly AskPick[], sets: AskSets | undefined) {
