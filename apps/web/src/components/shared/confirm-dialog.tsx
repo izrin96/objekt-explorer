@@ -40,7 +40,12 @@ export function ConfirmDialog({
       <AlertDialogPopup className="max-w-sm" finalFocus={finalFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle className="font-display">{title}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
+          <AlertDialogDescription
+            // a paragraph may not hold what a description with pictures does
+            render={typeof description === "string" ? undefined : <div />}
+          >
+            {description}
+          </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogClose render={<Button variant="outline" />}>

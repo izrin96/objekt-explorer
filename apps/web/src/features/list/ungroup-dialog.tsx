@@ -43,7 +43,7 @@ export function UngroupDialog({
         <>
           {sets.size === 1 ? (
             <SetFace
-              className="text-foreground mb-3"
+              className="text-foreground mt-2 mb-3"
               name={setNameOf(members)}
               label={entrySetLabel(members, listTerms)}
               objekts={inNameOrder(members, ({ slug }) => slug)}
