@@ -1199,14 +1199,20 @@ describe("sets", () => {
     const side = sideOf([...set(1, 1, { price: 9 }), entry(9, "loose")]);
     expect(side?.items.map((item) => item.slug)).toEqual(["loose"]);
     expect(side?.sets).toEqual([
-      { id: 1, size: 4, price: 9, slugs: ["set1-3", "set1-2", "set1-1", "set1-0"] },
+      {
+        id: 1,
+        size: 4,
+        price: 9,
+        name: { members: 4, first: "set1-0", runs: [], rest: 3 },
+        slugs: ["set1-0", "set1-1", "set1-2", "set1-3"],
+        matched: 0,
+      },
     ]);
     expect(side?.moreSets).toBe(0);
   });
 
-  test("a price of 0 is a price, and a number wanted is carried", () => {
+  test("a price of 0 is a price", () => {
     expect(setTiles(set(1, 1, { price: 0 }), null)[0]?.price).toBe(0);
-    expect(setTiles(set(1, 1, { asks: 2 }), null)[0]?.asks).toBe(2);
   });
 
   test("copyCount counts members", () => {
@@ -1300,13 +1306,82 @@ describe("sets", () => {
     expect("sets" in fullSide("have", have, [entry(1, "a")], null)).toBe(false);
   });
 
-  test("with no number wanted, a set carries its highest ratio where ratios show", () => {
-    const rated = set(1, 1);
-    for (const [i, each] of rated.entries()) each.ratio = i + 1;
-    expect(sideOf(rated)?.sets?.[0]?.ratio).toBe(4);
-    expect(setTiles(rated, null, null, false)[0]?.ratio).toBeUndefined();
-    const asking = set(1, 1, { asks: 2 });
-    for (const each of asking) each.ratio = 3;
-    expect(sideOf(asking)?.sets?.[0]?.ratio).toBeUndefined();
+  const oneRated = (terms: { asks?: number } = {}) =>
+    set(1, 1, terms).map((each, i) => (i === 0 ? Object.assign(each, { ratio: 2 }) : each));
+
+  test("a set wants its own number, else what its objekts' ratios add up to", () => {
+    expect(sideOf(oneRated({ asks: 6 }))?.sets?.[0]?.asks).toBe(6);
+    expect(sideOf(oneRated({ asks: 4 }))?.sets?.[0]?.asks).toBe(4);
+    expect(sideOf(oneRated())?.sets?.[0]?.asks).toBe(5);
+    expect(sideOf(oneRated())?.sets?.[0]).not.toHaveProperty("ratio");
+    expect(sideOf(set(1, 1))?.sets?.[0]).not.toHaveProperty("asks");
+  });
+
+  test("a set on a sale side wants no number", () => {
+    const sale = list({ id: 1, listType: "sale" });
+    const [tile] = fullSide("sale", sale, oneRated(), null).sets!;
+    expect(tile).not.toHaveProperty("asks");
+    expect(tile).not.toHaveProperty("ratio");
+  });
+
+  const lynn = (count: number) =>
+    Array.from({ length: count }, (_, i) => member(1000 + i, `atom02-lynn-${101 + i}z`, 99));
+
+  test("a match late in a big set comes first, and the name stays", () => {
+    const tile = sideOf(lynn(60), wants(["atom02-lynn-150z"]))?.sets?.[0];
+    expect(tile).toMatchObject({
+      ringed: true,
+      matched: 1,
+      name: {
+        members: 1,
+        first: "atom02-lynn-101z",
+        runs: [{ first: "atom02-lynn-101z", last: "atom02-lynn-160z" }],
+        rest: 0,
+      },
+    });
+    expect(tile?.slugs.slice(0, 3)).toEqual([
+      "atom02-lynn-150z",
+      "atom02-lynn-101z",
+      "atom02-lynn-102z",
+    ]);
+    expect(tile?.slugs).toHaveLength(SET_TILE_SLUGS);
+  });
+
+  test("near ones come first only in a set with no match", () => {
+    const near = sideOf(lynn(4), wants([], ["atom02-lynn-104z", "atom02-lynn-103z"]));
+    expect(near?.sets?.[0]).toMatchObject({
+      near: [8],
+      matched: 2,
+      slugs: ["atom02-lynn-103z", "atom02-lynn-104z", "atom02-lynn-101z", "atom02-lynn-102z"],
+    });
+    const both = sideOf(lynn(4), wants(["atom02-lynn-102z"], ["atom02-lynn-104z"]));
+    expect(both?.sets?.[0]).toMatchObject({
+      ringed: true,
+      matched: 1,
+      slugs: ["atom02-lynn-102z", "atom02-lynn-101z", "atom02-lynn-103z", "atom02-lynn-104z"],
+    });
+    expect(both?.sets?.[0]).not.toHaveProperty("near");
+  });
+
+  test("a feed side counts no more matches than the slugs it names, the sheet all", () => {
+    const all = wants(lynn(30).map((each) => each.slug));
+    expect(sideOf(lynn(30), all)?.sets?.[0]?.matched).toBe(SET_TILE_SLUGS);
+    expect(fullSide("have", have, lynn(30), all).sets?.[0]?.matched).toBe(30);
+  });
+
+  test("the name counts every member although the feed cuts the slugs", () => {
+    const members = Array.from({ length: 19 }, (_, i) => `member${i}`);
+    const entries = members.flatMap((name, at) =>
+      [101, 102, 103, 104, 105, 106].map((no, i) =>
+        member(1000 + at * 6 + i, `atom02-${name}-${no}z`, 99),
+      ),
+    );
+    const tile = sideOf(entries)?.sets?.[0];
+    expect(tile?.slugs).toHaveLength(SET_TILE_SLUGS);
+    expect(tile?.name).toMatchObject({
+      members: 19,
+      runs: [{ first: "atom02-member0-101z", last: "atom02-member0-106z" }],
+      rest: 0,
+    });
   });
 });

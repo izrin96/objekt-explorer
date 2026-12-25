@@ -1,7 +1,9 @@
 import { offersSwaps } from "../schemas/open-to";
 import { FEED_SETS, PREVIEW_LIMIT, SET_TILE_SLUGS, SOLO_PREVIEW_LIMIT } from "../schemas/trade";
 import { isWhole, type SetRow, settleSets } from "./list-sets";
+import { ownRatioSumOf, wantsOf } from "./offer-ask";
 import { ruleSamples } from "./rule-samples";
+import { compareSetSlugs, type SetNameParts, setNameParts } from "./set-name";
 import type { FeedEntry, ListState, Post, TradeList } from "./trade-posts";
 import {
   indexFor,
@@ -83,10 +85,11 @@ export type SetTile = {
   size: number;
   price?: number;
   asks?: number;
+  name: SetNameParts;
   slugs: string[];
+  matched: number;
   ringed?: true;
   near?: number[];
-  ratio?: number;
 };
 
 const TILE_PLACES_PER_SET = 4;
@@ -105,17 +108,24 @@ export function setTiles(
   );
   return Array.from(bySet.values(), (members) => {
     const { id, size, price, asks } = members[0]!.set!;
-    const newest = members.toSorted((a, b) => b.id - a.id);
-    const tile: SetTile = { id, size, slugs: newest.map((member) => member.slug) };
+    const byName = members.map((member) => member.slug).toSorted(compareSetSlugs);
+    const ringed = byName.some((slug) => index?.has(slug));
+    const marked = ringed ? index : near;
+    const matches = byName.filter((slug) => marked?.has(slug));
+    const tile: SetTile = {
+      id,
+      size,
+      name: setNameParts(byName),
+      slugs: [...matches, ...byName.filter((slug) => !marked?.has(slug))],
+      matched: matches.length,
+    };
     if (price !== null) tile.price = price;
-    if (asks !== null) tile.asks = asks;
-    if (tile.slugs.some((slug) => index?.has(slug))) tile.ringed = true;
-    else {
-      const listIds = unique(tile.slugs.flatMap((slug) => near?.get(slug) ?? []));
-      if (listIds.length > 0) tile.near = listIds;
+    const wants = ratios ? wantsOf({ size, asks, ownRatioSum: ownRatioSumOf(members) }) : null;
+    if (wants !== null) tile.asks = wants;
+    if (ringed) tile.ringed = true;
+    else if (matches.length > 0) {
+      tile.near = unique(matches.flatMap((slug) => near?.get(slug) ?? []));
     }
-    const ratio = ratios && asks === null ? highestRatio(members) : undefined;
-    if (ratio !== undefined) tile.ratio = ratio;
     return tile;
   }).toSorted((a, b) => setRank(b) - setRank(a) || b.id - a.id);
 }
@@ -201,7 +211,10 @@ export function previewSide(
 ) {
   const all = setTiles(entries, ringed, near, ratios);
   const sets = all.slice(0, FEED_SETS);
-  for (const set of sets) set.slugs = set.slugs.slice(0, SET_TILE_SLUGS);
+  for (const set of sets) {
+    set.slugs = set.slugs.slice(0, SET_TILE_SLUGS);
+    set.matched = Math.min(set.matched, SET_TILE_SLUGS);
+  }
   const places = Math.max(0, limit - sets.length * TILE_PLACES_PER_SET);
   const loose = entries.filter((entry) => entry.set === undefined);
   const { stacks, toItem } = rankedStacks(loose, ringed, near, ratios);

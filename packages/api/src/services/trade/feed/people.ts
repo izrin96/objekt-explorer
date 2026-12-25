@@ -182,7 +182,7 @@ async function collectionsOf(people: Pick<Loaded["person"], "posts">[]) {
           .flatMap((s) => [
             ...(s.first ? [s.first] : []),
             ...s.items.map((i) => i.slug),
-            ...(s.sets ?? []).flatMap((set) => set.slugs),
+            ...(s.sets ?? []).flatMap((set) => [set.name.first].concat(set.slugs)),
             ...s.rules.flatMap((r) => [...r.samples, ...r.matchedSlugs]),
           ])
           .concat(post.ruleMatches.map((found) => found.slug)),
