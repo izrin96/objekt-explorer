@@ -11,8 +11,8 @@ import type { MatchBand } from "./person-row";
 export function MatchChip({ band }: { band: MatchBand }) {
   if (band.kind !== "swap") return null;
   return (
-    <Badge variant="outline" className={cn(toneChip("progress"), "gap-1.5")}>
-      <ArrowsLeftRightIcon aria-hidden />
+    <Badge variant="outline" className={cn(toneChip("progress"), "h-5 gap-1.5 text-xs sm:h-4.5")}>
+      <ArrowsLeftRightIcon aria-hidden className="size-3" />
       <span>
         <WithNumber render={(count) => m.trade_person_swap({ count })} count={band.swap} />
       </span>
