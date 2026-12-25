@@ -91,7 +91,7 @@ A Rules strip SHALL show its first 8 rules, then, when there are more, "Show all
 - **THEN** all 8 show, with no such button
 
 ### Requirement: Opening a rule on the list page
-Choosing a rule's tile SHALL open or close its objekts under its line of tiles, across the strip's width, and the tile SHALL show which. Screen readers SHALL hear the tile's name and lines, and whether it is open. The opened objekts SHALL be led by the rule's full wording, with what it leaves open ("tripleS · any season · FCO · Mayu"). One rule SHALL be open at a time: opening another closes it, and the tile chosen SHALL stay where it was on the screen, or as near as the top of the page allows.
+Choosing a rule's tile SHALL open or close its objekts under its line of tiles, across the strip's width, and the tile SHALL show which. Screen readers SHALL hear the tile's name and lines, and whether it is open. The opened objekts SHALL be led by the rule's full wording, with what it leaves open ("tripleS · any season · FCO · Mayu"). One rule SHALL be open at a time: opening another closes it, and the tile chosen SHALL stay where it was on the screen, or as near as the length of the page allows.
 
 #### Scenario: Open one of three in a line
 - **WHEN** at 1280 px the viewer chooses the second of three tiles in a line

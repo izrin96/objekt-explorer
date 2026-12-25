@@ -59,7 +59,7 @@ export function RulesStrip() {
             key={rule.id}
             rule={rule}
             expanded={rule.id === openRuleId}
-            otherExpanded={openRuleId !== null && rule.id !== openRuleId}
+            closeAtOnce={openRuleId !== null && rule.id !== openRuleId}
             onExpandedChange={(expanded) => setOpenRuleId(expanded ? rule.id : null)}
             tileRef={i === FIRST_RULES ? firstHidden : undefined}
           />
@@ -82,16 +82,23 @@ export function RulesStrip() {
   );
 }
 
+function holdInPlace(element: HTMLElement | null, change: () => void) {
+  const top = () => element?.getBoundingClientRect().top ?? 0;
+  const before = top();
+  flushSync(change);
+  window.scrollBy({ top: top() - before, behavior: "instant" });
+}
+
 function RuleRow({
   rule,
   expanded,
-  otherExpanded,
+  closeAtOnce,
   onExpandedChange,
   tileRef,
 }: {
   rule: Rule;
   expanded: boolean;
-  otherExpanded: boolean;
+  closeAtOnce: boolean;
   onExpandedChange: (expanded: boolean) => void;
   tileRef?: Ref<HTMLButtonElement>;
 }) {
@@ -121,16 +128,11 @@ function RuleRow({
         : m.rule_includes_owned_theirs(),
   ].filter((part) => part !== null);
 
-  // the rule this one closes may sit above it, thousands of pixels tall
-  const expandInPlace = (next: boolean) => {
-    const top = rowRef.current?.getBoundingClientRect().top ?? 0;
-    flushSync(() => onExpandedChange(next));
-    const moved = (rowRef.current?.getBoundingClientRect().top ?? 0) - top;
-    window.scrollBy({ top: moved, behavior: "instant" });
-  };
+  const changeExpanded = (next: boolean) =>
+    holdInPlace(rowRef.current, () => onExpandedChange(next));
 
   return (
-    <Collapsible open={expanded} onOpenChange={expandInPlace} render={<li />} className="contents">
+    <Collapsible open={expanded} onOpenChange={changeExpanded} render={<li />} className="contents">
       <div ref={rowRef} className="flex min-w-0 items-center gap-1 py-1">
         <CollapsibleTrigger
           ref={tileRef}
@@ -181,7 +183,7 @@ function RuleRow({
               <RuleMenuItems
                 covers={rule.covers}
                 expanded={expanded}
-                onSeeObjekts={() => expandInPlace(!expanded)}
+                onSeeObjekts={() => changeExpanded(!expanded)}
                 onEdit={() => setEditOpen(true)}
                 onConfirm={setConfirm}
               />
@@ -189,16 +191,20 @@ function RuleRow({
           </Menu>
         ) : null}
       </div>
-      {otherExpanded ? null : (
-        <CollapsiblePanel className="col-span-full min-w-0 motion-reduce:transition-none">
-          <div className="mx-2 mt-1 mb-2 rounded-xl border">
-            <h3 className="px-3 pt-3 pb-2 text-sm font-medium text-pretty wrap-anywhere">
-              {ruleText(rule)}
-            </h3>
-            <RuleObjekts slug={list.slug} ruleId={rule.id} owner={isOwner} />
-          </div>
-        </CollapsiblePanel>
-      )}
+      {/* `hidden`: `holdInPlace` measures at once, before a height transition could end */}
+      <CollapsiblePanel
+        className={cn(
+          "col-span-full min-w-0 motion-reduce:transition-none",
+          closeAtOnce && "hidden",
+        )}
+      >
+        <div className="mx-2 mt-1 mb-2 rounded-xl border">
+          <h3 className="px-3 pt-3 pb-2 text-sm font-medium text-pretty wrap-anywhere">
+            {ruleText(rule)}
+          </h3>
+          <RuleObjekts slug={list.slug} ruleId={rule.id} owner={isOwner} />
+        </div>
+      </CollapsiblePanel>
       {isOwner ? (
         <>
           <RuleDialog
