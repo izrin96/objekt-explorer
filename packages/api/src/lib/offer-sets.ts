@@ -123,7 +123,7 @@ export function shareCopies(
   return { open, keptBack };
 }
 
-type ListedEntry = ListEntryRef & { setId: number | null };
+type ListedEntry = ListEntryRef & { id: number; setId: number | null };
 
 type HeldTokens = ReadonlyMap<string, { slug: string; transferable: boolean }>;
 
@@ -184,7 +184,7 @@ export function shareOnList({
 }
 
 export type SetShares = {
-  members: readonly ListedEntry[];
+  members: readonly (ListEntryRef & { setId: number | null })[];
   keptBack: (listSlug: string, collectionSlug: string) => number;
 };
 

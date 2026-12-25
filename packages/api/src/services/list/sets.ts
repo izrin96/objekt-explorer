@@ -48,6 +48,7 @@ export async function fetchListSets(of: SetsOf): Promise<Map<number, SetState>> 
 
   const members = await db
     .select({
+      id: listEntries.id,
       setId: listEntries.bundleId,
       userId: lists.userId,
       objektId: listEntries.objektId,
@@ -75,7 +76,9 @@ async function sweepEmptySets(tx: Tx, listId: number) {
   await tx.delete(listBundle).where(and(eq(listBundle.listId, listId), sql`NOT ${holdsEntry}`));
 }
 
-export type NewSet = { entryIds: number[]; price: number | null; asks: number | null };
+type SetTerms = { price: number | null; asks: number | null };
+
+export type NewSet = SetTerms & { entryIds: number[] };
 
 export async function writeSets(tx: Tx, listId: number, groups: NewSet[]) {
   await sweepEmptySets(tx, listId);
@@ -145,11 +148,7 @@ export function makeSets(listId: number, groups: NewSet[]) {
   });
 }
 
-export function editSet(
-  listId: number,
-  setId: number,
-  terms: { price: number | null; asks: number | null },
-) {
+export function editSet(listId: number, setId: number, terms: SetTerms) {
   return underListLock(listId, async (tx) => {
     const edited = await tx
       .update(listBundle)
@@ -191,6 +190,7 @@ export async function keepSet(
   list: Pick<List, "id" | "userId">,
   setId: number,
   expectedLeft: number,
+  terms: Partial<SetTerms>,
 ) {
   const seen = await readMembers(db, list.id, setId);
   const members = seen.map((member) => ({
@@ -209,6 +209,9 @@ export async function keepSet(
     if (gone.length > 0) {
       await tx.update(listEntries).set({ bundleId: null }).where(inArray(listEntries.id, gone));
     }
-    await tx.update(listBundle).set({ size: left }).where(inList(list.id, setId));
+    await tx
+      .update(listBundle)
+      .set({ size: left, ...terms })
+      .where(inList(list.id, setId));
   });
 }

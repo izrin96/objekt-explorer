@@ -6,22 +6,20 @@ export type SetRow = {
   asks: number | null;
 };
 
-export type SetState = SetRow & { left: number; missing: number };
+export type SetState = SetRow & { left: number; missing: number; gone: ReadonlySet<number> };
 
-export function settleSets<E extends { setId: number | null }>(
+export function settleSets<E extends { id: number; setId: number | null }>(
   rows: readonly SetRow[],
   entries: readonly E[],
   tradeable: (entry: E) => boolean,
 ): Map<number, SetState> {
-  const left = new Map<number, number>();
-  for (const entry of entries) {
-    if (entry.setId === null || !tradeable(entry)) continue;
-    left.set(entry.setId, (left.get(entry.setId) ?? 0) + 1);
-  }
+  const members = Map.groupBy(entries, (entry) => entry.setId);
   return new Map(
     rows.map((row) => {
-      const here = left.get(row.id) ?? 0;
-      return [row.id, { ...row, left: here, missing: row.size - here }];
+      const here = members.get(row.id) ?? [];
+      const gone = new Set(here.filter((entry) => !tradeable(entry)).map((entry) => entry.id));
+      const left = here.length - gone.size;
+      return [row.id, { ...row, left, missing: row.size - left, gone }];
     }),
   );
 }

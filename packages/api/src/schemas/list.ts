@@ -147,6 +147,9 @@ const listEntryFields = {
       missing: z.number().int().meta({
         description: "How many of the set's objekts can't be traded now; 0 when it is whole",
       }),
+      gone: z.literal(true).optional().meta({
+        description: "This entry's objekt is one the set is missing: it can't be traded now",
+      }),
     })
     .optional()
     .meta({
@@ -434,6 +437,8 @@ export const keepSetInputSchema = z.object({
   slug: z.string(),
   setId: z.int32().positive(),
   expectedLeft: z.int().min(SET_SIZE_MIN).max(SET_SIZE_MAX),
+  price: setTermsFields.price.optional(),
+  asks: setTermsFields.asks.optional(),
 });
 
 export const generateDiscordFormatInputSchema = z.object({

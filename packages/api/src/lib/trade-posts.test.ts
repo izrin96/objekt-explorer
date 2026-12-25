@@ -260,6 +260,7 @@ describe("brokenSetsByList", () => {
     asks: null,
     left,
     missing: 4 - left,
+    gone: new Set<number>(),
   });
 
   test("counts the sets missing an objekt, not whole ones nor fully sold ones", () => {

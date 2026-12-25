@@ -3,33 +3,36 @@ import { describe, expect, test } from "bun:test";
 import { isWhole, needsFix, type SetRow, settleSets } from "./list-sets";
 
 const row = (id: number, size: number): SetRow => ({ id, listId: 1, size, price: 9, asks: null });
-const entry = (setId: number | null, tradeable = true) => ({ setId, tradeable });
+let entryId = 0;
+const entry = (setId: number | null, tradeable = true) => ({ id: ++entryId, setId, tradeable });
 const settle = (rows: SetRow[], entries: ReturnType<typeof entry>[]) =>
   settleSets(rows, entries, (e) => e.tradeable);
 
 describe("settleSets", () => {
   test("a set with all its objekts is whole", () => {
     const set = settle([row(1, 3)], [entry(1), entry(1), entry(1)]).get(1)!;
-    expect(set).toEqual({ ...row(1, 3), left: 3, missing: 0 });
+    expect(set).toEqual({ ...row(1, 3), left: 3, missing: 0, gone: new Set() });
     expect(isWhole(set)).toBe(true);
     expect(needsFix(set)).toBe(false);
   });
 
   test("an objekt that left the list is missing", () => {
     const set = settle([row(1, 3)], [entry(1), entry(1)]).get(1)!;
-    expect(set).toMatchObject({ left: 2, missing: 1 });
+    expect(set).toMatchObject({ left: 2, missing: 1, gone: new Set() });
     expect(isWhole(set)).toBe(false);
     expect(needsFix(set)).toBe(true);
   });
 
   test("an objekt on the list that can't be traded is missing", () => {
-    const set = settle([row(1, 3)], [entry(1), entry(1), entry(1, false)]).get(1)!;
-    expect(set).toMatchObject({ left: 2, missing: 1 });
+    const stuck = entry(1, false);
+    const set = settle([row(1, 3)], [entry(1), entry(1), stuck]).get(1)!;
+    expect(set).toMatchObject({ left: 2, missing: 1, gone: new Set([stuck.id]) });
   });
 
   test("one gone and one that can't be traded are both missing", () => {
-    const set = settle([row(1, 3)], [entry(1), entry(1, false)]).get(1)!;
-    expect(set).toMatchObject({ left: 1, missing: 2 });
+    const stuck = entry(1, false);
+    const set = settle([row(1, 3)], [entry(1), stuck]).get(1)!;
+    expect(set).toMatchObject({ left: 1, missing: 2, gone: new Set([stuck.id]) });
     expect(needsFix(set)).toBe(true);
   });
 
