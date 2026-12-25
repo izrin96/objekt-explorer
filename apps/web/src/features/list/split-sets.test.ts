@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { type Split, type SplitObjekt, splitByMember } from "./split-sets";
+import { hasSplitChoice, type Split, type SplitObjekt, splitByMember } from "./split-sets";
 
 const Z = ["101Z", "102Z", "103Z", "104Z"];
 
@@ -273,7 +273,40 @@ describe("splitByMember's drop", () => {
     expect(splitByMember(ticked).drop).toEqual({ number: "104Z", members: 1, sets: 3 });
   });
 
+  test("names the artist of a number two artists share", () => {
+    const artms = { artist: "artms" };
+    const ticked = [
+      ...each("Lynn", Z),
+      ...each("HeeJin", Z, artms),
+      ...each("HaSeul", Z.slice(0, 3), artms),
+    ];
+    expect(splitByMember(ticked).drop).toEqual({
+      number: "104Z",
+      artist: "artms",
+      members: 1,
+      sets: 3,
+    });
+  });
+
   test("nothing ticked has nothing to drop", () => {
     expect(splitByMember([])).toEqual({ sets: [], loose: [], drop: null });
+  });
+});
+
+describe("hasSplitChoice", () => {
+  const choice = (ticked: readonly SplitObjekt[]) => hasSplitChoice(splitByMember(ticked));
+
+  test("not for one set of all the ticks, nor for no set at all", () => {
+    expect(choice(each("Lynn", Z))).toBe(false);
+    expect(choice([objekt("Lynn", "101Z"), objekt("Lynn", "101Z")])).toBe(false);
+  });
+
+  test("for several sets, or one that leaves some loose", () => {
+    expect(choice([...each("Lynn", Z), ...each("Mayu", Z)])).toBe(true);
+    expect(choice([...each("Lynn", Z), objekt("Lynn", "101Z")])).toBe(true);
+  });
+
+  test("for no set, when a number fewer would make one", () => {
+    expect(choice([...each("Lynn", ["101Z", "102Z"]), objekt("Mayu", "103Z")])).toBe(true);
   });
 });

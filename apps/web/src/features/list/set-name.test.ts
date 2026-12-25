@@ -5,7 +5,7 @@ import { fromPartial } from "@total-typescript/shoehorn";
 
 import { overwriteGetLocale } from "@/paraglide/runtime";
 
-import { setNameOf } from "./set-name";
+import { objektNames, setNameOf } from "./set-name";
 
 const objekt = (
   artist: ValidObjekt["artist"],
@@ -93,5 +93,18 @@ describe("setNameOf", () => {
     expect(setNameOf(same)).toBe("멤버 2명, D324Z–325Z, 327Z");
     overwriteGetLocale(() => "ja");
     expect(setNameOf(same)).toBe("メンバー2人、D324Z–325Z, 327Z");
+  });
+});
+
+describe("objektNames", () => {
+  const four = triples("Atom02", "Lynn", 104, 101, 103, 102);
+
+  test("names all of them, in the order a set's name goes", () => {
+    expect(objektNames(four)).toBe("Lynn A2 101Z, Lynn A2 102Z, Lynn A2 103Z, Lynn A2 104Z");
+  });
+
+  test("counts those past the limit", () => {
+    expect(objektNames(four, 2)).toBe("Lynn A2 101Z, Lynn A2 102Z, +2");
+    expect(objektNames(four, 4)).toBe(objektNames(four));
   });
 });

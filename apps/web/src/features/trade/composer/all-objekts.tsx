@@ -10,7 +10,6 @@ import {
   StackIcon,
   StackPlusIcon,
   TrashIcon,
-  UsersThreeIcon,
 } from "@phosphor-icons/react";
 import type { ListObjekt } from "@repo/lib/types/objekt";
 import { useQuery } from "@tanstack/react-query";
@@ -161,12 +160,7 @@ function AllObjektsBody({
           },
         ]
       : []),
-    ...(takes.group
-      ? [
-          setAction(m.list_set_make(), <StackIcon />, bulkActions.make),
-          setAction(m.list_set_split(), <UsersThreeIcon />, bulkActions.split),
-        ]
-      : []),
+    ...(takes.group ? [setAction(m.list_set_make(), <StackIcon />, bulkActions.make)] : []),
     ...(takes.edit ? [setAction(m.list_set_edit(), <PencilSimpleIcon />, bulkActions.edit)] : []),
     ...(takes.ungroup
       ? [setAction(m.list_set_ungroup(), <LinkBreakIcon />, bulkActions.ungroup)]

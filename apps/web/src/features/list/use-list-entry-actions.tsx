@@ -6,7 +6,6 @@ import {
   StackIcon,
   StackPlusIcon,
   TrashIcon,
-  UsersThreeIcon,
 } from "@phosphor-icons/react";
 import type { ListObjekt } from "@repo/lib/types/objekt";
 import { useCallback, useEffect, useRef } from "react";
@@ -191,11 +190,6 @@ export function useListEntryActions({
             label: m.list_set_make(),
             icon: <StackIcon />,
             onClick: () => openSet("make", targets),
-          },
-          {
-            label: m.list_set_split(),
-            icon: <UsersThreeIcon />,
-            onClick: () => openSet("split", targets),
           },
         ]
       : []),

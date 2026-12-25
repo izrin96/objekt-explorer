@@ -144,7 +144,6 @@ export function useSideDialogs({
       : null,
     remove: (objekts: ListObjekt[], from: HTMLElement | null) => openAll(openRemove, objekts, from),
     make: openSetAll("make"),
-    split: openSetAll("split"),
     edit: openSetAll("edit"),
     ungroup: (objekts: ListObjekt[], from: HTMLElement | null) => {
       target.current = { kind: "bulk", from, removed: false };
