@@ -27,7 +27,6 @@ function numbersText(runs: SetNameParts["runs"], artist: ValidObjekt["artist"]) 
     .join(", ");
 }
 
-/** A set's name; `collection` is the one of `parts.first`. */
 export function setName(parts: SetNameParts, collection: NamedCollection | undefined): string {
   const { members, first, runs, rest } = parts;
   if (!collection) return first;
@@ -41,7 +40,6 @@ export function setName(parts: SetNameParts, collection: NamedCollection | undef
   return rest > 0 ? `${name} +${formatCount(rest)}` : name;
 }
 
-/** The name of the set that holds exactly these objekts. */
 export function setNameOf(objekts: readonly (NamedCollection & { slug: string })[]): string {
   const parts = setNameParts(objekts.map((objekt) => objekt.slug));
   return setName(
@@ -50,7 +48,6 @@ export function setNameOf(objekts: readonly (NamedCollection & { slug: string })
   );
 }
 
-/** Objekts by name, in the order a set's name lists them; those past `max` are only counted. */
 export function objektNames(
   objekts: readonly (NamedCollection & { slug: string })[],
   max = objekts.length,
@@ -63,7 +60,6 @@ export function objektNames(
   return rest > 0 ? `${named} +${formatCount(rest)}` : named;
 }
 
-/** A set's objekts in the order its name lists them, those of the collections in `first` ahead. */
 export function inNameOrder<T>(
   objekts: readonly T[],
   slugOf: (objekt: T) => string,

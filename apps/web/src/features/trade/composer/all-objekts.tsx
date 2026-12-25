@@ -97,7 +97,6 @@ function AllObjektsBody({
   const [filters, setFilters] = useState(NO_PICKER_FILTERS);
 
   const entries = entriesQuery.data ?? NO_ENTRIES;
-  // another tab can group some of the ticked objekts with others
   const partly = partlyTicked(entries, ({ entryId }) => ticked.has(entryId));
   if (partly.length > 0) {
     const cut = new Set(partly.map(({ entryId }) => entryId));
@@ -368,7 +367,6 @@ function AllObjektsBody({
   );
 }
 
-// memo: a side can hold 500 sets, and each tick would draw every one again
 const SetTick = memo(function SetTick({
   members,
   terms,

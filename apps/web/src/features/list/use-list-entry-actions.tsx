@@ -73,7 +73,6 @@ export function useListEntryActions({
   };
   const ungrouping = useRef(false);
   const focusTitle = () => document.getElementById(LIST_TITLE_ID)?.focus({ preventScroll: true });
-  // the list is read again without the set's tile, or the bar's Ungroup, that had the focus
   useLayoutEffect(() => {
     if (ungrouping.current && document.activeElement === document.body) focusTitle();
   });
@@ -86,7 +85,6 @@ export function useListEntryActions({
       if (!ungrouping.current) return;
       ungrouping.current = false;
       opener.current.gone = true;
-      // a narrow bar's More button outlives the Ungroup in its menu
       if (document.activeElement?.closest("[role=toolbar]")) focusTitle();
     },
     onError: () => {

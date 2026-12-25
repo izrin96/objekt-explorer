@@ -13,7 +13,6 @@ function nameOf(objekt: ValidObjekt) {
   return isObjektOwned(objekt) ? `${name} #${objekt.serial}` : name;
 }
 
-/** A set's name, wrapped between its number ranges and never inside one. */
 export function SetName({ children }: { children: string }) {
   return children.split(/(\S+–\S+)/).map((part, i) =>
     i % 2 === 1 ? (
@@ -38,7 +37,6 @@ export function SetFace({
   label: string;
   objekts: readonly ValidObjekt[];
   names?: string[];
-  /** ids of the objekts whose picture is dimmed */
   dimmed?: ReadonlySet<string>;
   className?: string;
 }) {

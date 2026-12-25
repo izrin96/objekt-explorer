@@ -135,7 +135,6 @@ function ListEntries() {
 
   const ownerSees = isOwner && list.isProfileBind && compare === null;
   const byArtist = selectedArtistIds.length > 0;
-  // a set is named, counted and ticked from all of it, also what the chosen artists leave out
   const cutSet = useMemo(
     () => compare === null && byArtist && hasCutSet(objekts),
     [compare, byArtist, objekts],
@@ -202,7 +201,6 @@ function ListEntries() {
   const ids = useSelection((s) => s.ids);
   const toggle = useSelection((s) => s.toggle);
   const [activeGroup, setActiveGroup] = useState<ListObjekt[]>([]);
-  // Ungroup in the drawer takes away the set tile the drawer was opened from
   const setOpener = useRef<Element | null>(null);
 
   useClearSelectionOnNavigate();

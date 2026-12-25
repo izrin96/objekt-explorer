@@ -6,7 +6,6 @@ import { m } from "@/paraglide/messages";
 
 import { SetName } from "./set-face";
 
-/** For an objekt drawer's `note`: this copy goes only as part of a set. */
 export function SetPartNote({
   name,
   label,

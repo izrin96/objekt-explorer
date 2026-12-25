@@ -8,11 +8,10 @@ import { SetFace } from "./set-face";
 
 export const SET_TOGGLES = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,14rem),1fr))] gap-1";
 
-/** A list item with one set. The padding keeps a ring inside: content-visibility clips what it draws. */
+/** The padding keeps a ring inside: content-visibility clips what it draws. */
 export const SET_ITEM =
   "min-w-0 p-0.5 [contain-intrinsic-size:auto_5.5rem] [content-visibility:auto]";
 
-/** A set's tile while objekts are being picked: it takes the whole set, or takes it out. */
 export function SetToggle({
   name,
   label,
@@ -27,7 +26,6 @@ export function SetToggle({
   objekts: readonly ValidObjekt[];
   names?: string[];
   pressed: boolean;
-  /** why it can't be taken */
   reason?: string | null;
   onToggle: () => void;
 }) {

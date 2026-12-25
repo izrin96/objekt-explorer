@@ -4,7 +4,6 @@ import { m } from "@/paraglide/messages";
 
 import type { OwnTerms } from "./set-terms";
 
-/** What Ungroup asks before it takes these sets apart. */
 export function ungroupText(sets: readonly OwnTerms[]): {
   title: string;
   description: string;

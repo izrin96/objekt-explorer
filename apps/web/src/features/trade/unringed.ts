@@ -1,6 +1,5 @@
 import type { PersonPostData } from "./post-types";
 
-/** Your own post, without what the feed marks as a match of yours. */
 export function unringed(post: PersonPostData): PersonPostData {
   return {
     ...post,

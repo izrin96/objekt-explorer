@@ -7,13 +7,11 @@ import { m } from "@/paraglide/messages";
 import type { SetActions } from "./set-tile";
 import type { Tile } from "./want-tiles";
 
-/** What a set's tile runs; `tile` is where the focus belongs while the set is still there. */
 export type SetTileActions = {
   edit: (members: Tile<ListObjekt>, tile: HTMLElement) => void;
   ungroup: (members: ListObjekt[], tile: HTMLElement) => void;
 };
 
-/** Edit this set and Ungroup, for the owner, where a set's tile is opened. */
 export function SetMemberActions({
   members,
   from: { close, tile },

@@ -22,7 +22,6 @@ export function UngroupDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** every objekt of the sets to take apart, from `setMembersOf` */
   members: readonly ListObjekt[];
   slug: string;
   listTerms: SetListTerms;

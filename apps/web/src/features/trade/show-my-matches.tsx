@@ -96,7 +96,6 @@ export function NearMatches<T extends GridObjekt>({
 }: {
   near: SideNear;
   objekts: readonly T[];
-  /** what stands between the heading and the cards */
   above?: ReactNode;
 } & Omit<ComponentProps<typeof ObjektStaticGrid<T>>, "objekts" | "ring">) {
   const tiles = grid.filters.grouped

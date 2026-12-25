@@ -46,7 +46,6 @@ type SelectBarProps = {
   objekts: ValidObjekt[];
   children?: ReactNode;
   secondary?: SelectBarAction[];
-  /** ids ticked and unticked together with this objekt, its own included */
   tickedWith?: (objekt: ValidObjekt) => readonly string[] | undefined;
 };
 

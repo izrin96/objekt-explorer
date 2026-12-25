@@ -10,18 +10,15 @@ import type { RatioSide } from "./ratio-text";
 export type SetTerms = {
   size: number;
   price: number | null;
-  /** the number it wants, from `wantsOf` */
   asks: number | null;
   missing?: number;
 };
 
 export type SetListTerms = {
   currency: string | null;
-  /** null on a sale list */
   swaps: { listRatio: number | null } | null;
 };
 
-/** What the labels of a list's sets need of the list; only a have list's sets want a number. */
 export const setListTerms = ({
   side,
   currency,
@@ -51,7 +48,6 @@ export function setLabel(
 
 type Rated = Pick<ListObjekt, "ratio">;
 
-/** The number a set of these entries wants, its own or its objekts' ratios added up. */
 export function memberWants(
   members: readonly Rated[],
   set: Pick<SetTerms, "size" | "asks">,
@@ -64,14 +60,12 @@ export function memberWants(
   return wantsOf({ ...set, ownRatioSum });
 }
 
-/** The label a set of exactly these entries has, or would have, with these terms. */
 export const memberSetLabel = (
   members: readonly Rated[],
   set: SetTerms,
   { currency, swaps }: SetListTerms,
 ): string => setLabel({ ...set, asks: memberWants(members, set, swaps) }, currency);
 
-/** The label of the set that holds exactly these entries of a list. */
 export const entrySetLabel = (
   members: readonly Pick<ListObjekt, "set" | "ratio">[],
   terms: SetListTerms,

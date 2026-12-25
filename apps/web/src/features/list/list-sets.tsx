@@ -17,7 +17,6 @@ import { SET_ITEM, SET_TOGGLES, SetToggle } from "./set-toggle";
 
 const LIST_SETS_SHOWN = 8;
 
-/** The heading of a list page's sets, or of its loose objekts. */
 export function ListPartHeading({ title, count }: { title: string; count: number }) {
   return (
     <h2 className="font-display flex items-baseline gap-2 text-lg font-semibold">
@@ -36,14 +35,12 @@ function toggleSet(members: readonly ListObjekt[]) {
 
 type TileProps = {
   terms: SetListTerms;
-  /** slugs that match, or are near with `near`: they come first and are ringed */
   matches?: ReadonlySet<string>;
   near?: NearVerb;
   onOpen: (objekt: ListObjekt) => void;
   actions?: SetActions;
 };
 
-// memo: a list can hold 500 sets, and each tick would draw every one again
 const ListSet = memo(function ListSet({
   members,
   terms,
@@ -70,7 +67,6 @@ const ListSet = memo(function ListSet({
           pressed={pressed}
           onToggle={() => {
             flushSync(() => toggleSet(members));
-            // with nothing ticked any more, the page may leave select mode and swap the tile
             if (document.activeElement === document.body) {
               item.current?.querySelector("button")?.focus();
             }
@@ -90,7 +86,6 @@ const ListSet = memo(function ListSet({
   );
 });
 
-/** A list page's sets, whole; while objekts are being selected each is ticked whole. */
 export function ListSets({ sets, ...tile }: TileProps & { sets: readonly SetGroup<ListObjekt>[] }) {
   const list = useRef<HTMLUListElement>(null);
   const [all, setAll] = useState(false);

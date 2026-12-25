@@ -37,7 +37,6 @@ export function itemsOnList(
   });
 }
 
-/** Whether the pick's list still holds a loose copy of its collection. */
 export const holdsLoose = (
   items: readonly CandidateItem[],
   perList: PerList | undefined,

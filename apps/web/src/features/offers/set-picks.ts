@@ -20,7 +20,6 @@ export function picksOfSet(set: PartnerSet): OfferPick[] {
 export const holdsSet = (picks: readonly OfferPick[], id: number) =>
   picks.some((pick) => pick.setId === id);
 
-/** Whether a picked set is gone, or no longer holds what was picked of it. */
 export function setBroken(picks: readonly OfferPick[], id: number, set: PartnerSet | undefined) {
   if (!set) return true;
   const members = new Map(picksOfSet(set).map((pick) => [pick.key, countOf(pick)]));
@@ -30,7 +29,6 @@ export function setBroken(picks: readonly OfferPick[], id: number, set: PartnerS
 export const setPicked = (picks: readonly OfferPick[], set: PartnerSet) =>
   holdsSet(picks, set.id) && !setBroken(picks, set.id, set);
 
-/** What stays when `more` is picked: a set never loses a part, so one that shares an objekt goes whole. */
 export function picksBeside(
   picks: readonly OfferPick[],
   more: readonly OfferPick[],
@@ -41,7 +39,6 @@ export function picksBeside(
     const { setId } = pick;
     if (setId === undefined || taken.has(setId)) continue;
     const sameCopy = more.some((other) => other.key === pick.key);
-    // no token to compare where serials are hidden, and there a set still on the list keeps its own
     const sameName = more.some(
       (other) =>
         (other.objektId === null || pick.objektId === null) &&
@@ -80,7 +77,6 @@ export function addSet(
 export const takeOutSet = (picks: readonly OfferPick[], id: number) =>
   picks.filter((pick) => pick.setId !== id);
 
-/** Takes out the picks of any copy that a set added since brings, once the list holds no loose one. */
 export function withoutGrouped(
   picks: readonly OfferPick[],
   before: readonly OfferPick[],

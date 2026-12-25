@@ -13,7 +13,6 @@ export type SplitObjekt = {
 export type Split<T extends SplitObjekt = SplitObjekt> = {
   sets: { entryIds: number[] }[];
   loose: T[];
-  /** `artist` only when two ticked artists share the number */
   drop: { number: string; artist?: string; members: number; sets: number } | null;
 };
 
@@ -21,7 +20,6 @@ const fitsSet = (size: number) => size >= SET_SIZE_MIN && size <= SET_SIZE_MAX;
 
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
 
-/** The sets of one artist's season, and the numbers whose removal would make more of them. */
 function splitPart(part: readonly SplitObjekt[]) {
   const { artist, season } = part[0]!;
   const numbers = [...new Set(part.map((objekt) => objekt.collectionNo))].toSorted((a, b) =>
@@ -93,10 +91,8 @@ export function splitByMember<T extends SplitObjekt>(objekts: readonly T[]): Spl
 
 export type SplitWay = "one" | "member";
 
-/** The way picked at first: none when neither can make a set. */
 export const startWay = (ticked: number, { sets }: Pick<Split, "sets">): SplitWay | null =>
   ticked <= SET_SIZE_MAX ? "one" : sets.length > 0 ? "member" : null;
 
-/** Whether One set per member makes any set other than one of all the ticks, or would with a number fewer. */
 export const hasSplitChoice = ({ sets, loose, drop }: Split): boolean =>
   drop !== null || sets.length > 1 || (sets.length === 1 && loose.length > 0);

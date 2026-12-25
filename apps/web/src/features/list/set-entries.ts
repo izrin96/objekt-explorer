@@ -11,13 +11,11 @@ export function setIdsOf(objekts: readonly Entry[]): number[] {
   return [...new Set(objekts.flatMap((objekt) => objekt.set?.id ?? []))];
 }
 
-/** Every entry of the sets that any of these objekts is in. */
 export function setMembersOf<T extends Entry>(entries: readonly T[], objekts: readonly Entry[]) {
   const ids = new Set(setIdsOf(objekts));
   return entries.filter((entry) => entry.set && ids.has(entry.set.id));
 }
 
-/** Whether the list still has this set; an unread list is taken to have it. */
 export function hasSet(entries: readonly Entry[] | undefined, id: number): boolean {
   return entries === undefined || entries.some(({ set }) => set?.id === id);
 }
@@ -28,10 +26,6 @@ export function canGroup(objekts: readonly Entry[]): boolean {
 
 export type SetGroup<T extends Entry> = { id: number; members: T[] };
 
-/**
- * The sets with an entry that passes, whole and the newest made first, and the loose entries that
- * pass.
- */
 export function splitSets<T extends Entry>(
   entries: readonly T[],
   passes: (entry: T) => boolean,
@@ -47,7 +41,6 @@ export function splitSets<T extends Entry>(
   };
 }
 
-/** The ticked entries of each set that is ticked in part, as when another tab grouped them since. */
 export function partlyTicked<T extends Entry>(
   entries: readonly T[],
   isTicked: (entry: T) => boolean,
@@ -58,7 +51,6 @@ export function partlyTicked<T extends Entry>(
   });
 }
 
-/** Whether these entries, read for some artists only, hold a part of a set. */
 export function hasCutSet(entries: readonly Entry[]): boolean {
   const tradeable = entries.flatMap(({ set }) => (set && !set.gone ? [set] : []));
   return [...Map.groupBy(tradeable, (set) => set.id).values()].some(

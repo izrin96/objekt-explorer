@@ -10,16 +10,13 @@ export type SetTileView = {
   label: string;
   price?: number;
   objekts: readonly { slug: string; objekt: ValidObjekt | undefined; gone?: boolean }[];
-  /** how many of the first `objekts` match, or are near when the set holds only those */
   matched: number;
   rest: number;
   ringed?: boolean;
   near?: NearVerb;
-  /** the seller's different notes on its objekts */
   notes?: readonly string[];
 };
 
-/** The tile of the set that holds exactly these entries. */
 export function entrySetView(
   members: readonly ListObjekt[],
   terms: SetListTerms,
@@ -38,7 +35,6 @@ export function entrySetView(
     matched: matches ? shown.filter(({ slug }) => matches.has(slug)).length : 0,
     rest: members.length - shown.length,
     near,
-    // a note is written beside a price, and shows on sale lists only
     notes: terms.swaps ? [] : [...new Set(members.flatMap(({ note }) => note || []))],
   };
 }

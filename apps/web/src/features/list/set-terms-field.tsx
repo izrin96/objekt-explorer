@@ -8,7 +8,6 @@ import { m } from "@/paraglide/messages";
 import { AmountField } from "./price-fields";
 import type { OwnTerms } from "./set-terms";
 
-/** The price of a set on a sale list, or the number wanted for it on a have list. */
 export function SetTermsField({
   id,
   sale,

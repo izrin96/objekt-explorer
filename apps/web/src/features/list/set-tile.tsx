@@ -30,7 +30,6 @@ export type SetTileProps = {
   actions?: SetActions;
 };
 
-/** A set as one tile, which opens to its objekts. */
 export function SetTile({ set, onOpen, onRest, actions }: SetTileProps & { set: SetTileView }) {
   const [open, setOpen] = useState(false);
   const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);

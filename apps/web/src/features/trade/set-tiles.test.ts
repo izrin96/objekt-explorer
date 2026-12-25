@@ -111,7 +111,6 @@ describe("entrySetViews", () => {
   test("the preview reads as the post will", () => {
     const numbers = [103, 101, 102];
     const own = { id: 1, size: 3, price: null, asks: null };
-    // the feed's entries come with their list's ratio already on them
     const texts = (
       terms: { price?: number; asks?: number },
       ratios: { ratio?: number; listRatio?: number } = {},

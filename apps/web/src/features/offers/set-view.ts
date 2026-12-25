@@ -29,11 +29,9 @@ export function partnerSetName(
   return setName(parts, collections[parts.first]);
 }
 
-/** Each copy a set's picks stand for: where serials are hidden, one pick can be two. */
 export const copiesOf = (picks: readonly OfferPick[]) =>
   picks.flatMap((pick) => Array.from({ length: countOf(pick) }, () => pick));
 
-/** A picked set's name and label. One that changed since reads as what was picked, with no terms. */
 export function pickedSetText(
   set: PartnerSet,
   picks: readonly OfferPick[],

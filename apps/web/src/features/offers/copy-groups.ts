@@ -86,7 +86,6 @@ const anyHeld = (group: CopyGroup, selection: Selection) =>
     ? countOf(selection.get(anyKey(group.slug)) ?? { count: 0 })
     : 0;
 
-// a set picked elsewhere, or gone since, can hold the token of a copy that is loose here
 const looseAt = (selection: Selection, key: string) => {
   const pick = selection.get(key);
   return pick !== undefined && pick.setId === undefined;
@@ -230,7 +229,6 @@ export function draftOf(group: CopyGroup, selection: Selection) {
   return new Map([...selection].filter(([key]) => keys.has(key) && looseAt(selection, key)));
 }
 
-/** The room for the group's own picks once `draft` is confirmed. */
 export function dialogRoom(
   group: CopyGroup,
   selection: Selection,
@@ -243,7 +241,6 @@ export function dialogRoom(
   );
 }
 
-/** The picks a draft leaves: a set goes when the draft adds one of its objekts. */
 function beside(selection: Selection, draft: Selection, live: LiveSets | undefined): Selection {
   const more = [...draft.values()].filter((pick) => {
     const held = selection.get(pick.key);

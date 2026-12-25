@@ -67,7 +67,6 @@ export function OfferPicker({
   startList?: string;
   rules: PickerRules;
   picked: OfferPick[];
-  /** the partner's sets as last read, on every list; none before that */
   live?: ReadonlyMap<number, PartnerSet>;
   onDone: (picks: OfferPick[], collections: Collections) => void;
 }) {

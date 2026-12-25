@@ -336,7 +336,6 @@ function setProblem(
   return set.open ? null : m.offer_flag_reserved();
 }
 
-// a set of a list that hides serials holds no token: its collections alone decide, as in the picker
 const onlyInSets = (pick: OfferPick, sets: ReadonlyMap<number, PartnerSet> = new Map()) =>
   [...sets.values()].some(
     (set) =>

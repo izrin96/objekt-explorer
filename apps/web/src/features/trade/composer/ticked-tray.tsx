@@ -17,7 +17,6 @@ export type Ticked = ReadonlyMap<string, ValidObjekt>;
 
 type Entry = [key: string, objekt: ValidObjekt];
 
-/** The set of each ticked objekt that is in one: the tray takes sets out whole. */
 type TickedSets = ReadonlyMap<string, { id: number; name: string }>;
 
 function groupsOf(ticked: Ticked, stacked: boolean) {

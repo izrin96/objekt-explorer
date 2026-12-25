@@ -68,7 +68,6 @@ export function SetDialog({
   onOpenChange: (open: boolean) => void;
   mode: SetDialogMode;
   objekts: ListObjekt[];
-  /** all of the list, whatever its filters show: an edited set is named from it. None before it is read */
   entries: readonly ListObjekt[] | undefined;
   slug: string;
   listType: ListType;
