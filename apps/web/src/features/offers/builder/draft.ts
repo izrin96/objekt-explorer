@@ -341,7 +341,6 @@ export function pickProblem(
     get: readonly OfferPick[];
     live: Live;
     sets?: ReadonlyMap<number, PartnerSet>;
-    /** the partner's whole read; undefined until it loads */
     their: TheirRead | undefined;
     nameOf: (pick: OfferPick) => string;
   },
@@ -352,10 +351,13 @@ export function pickProblem(
   if (side === "get" && ctx.their && pick.setId !== undefined) {
     return setProblem(pick.setId, pick.listSlug, ctx.get, ctx.their, ctx.sets);
   }
-  if (side === "get" && ctx.their && !pick.kept && !ctx.live.has(pick.key)) {
-    return pick.setGone
-      ? goneSetReason(pick.listSlug, [pick.collectionSlug], ctx.their, ctx.sets?.values() ?? [])
-      : m.offer_flag_not_listed();
+  if (side === "get" && ctx.their && !pick.kept) {
+    const item = ctx.live.get(pick.key);
+    if (pick.setGone && item?.listSlug !== pick.listSlug) {
+      const sets = ctx.sets?.values() ?? [];
+      return goneSetReason(pick.listSlug, [pick.collectionSlug], ctx.their, sets);
+    }
+    if (!item) return m.offer_flag_not_listed();
   }
   if (side === "get" && pick.objektId === null) {
     const left = anyAvailable(pick, ctx.get, ctx.live);

@@ -1147,6 +1147,23 @@ describe("sets under You get", () => {
       expect(read(linked, { sets: [dearer] })).toEqual([changed]);
       expect(read(resolveGetAsks([ask], [], undefined, []), {})).toEqual([gone]);
     });
+
+    test("a loose copy on another list does not stand in for the gone set, until Offer on is there", () => {
+      const ask = pick({ key: "any:a", collectionSlug: "a", listSlug: "spares", setId: 5 });
+      const dearer = partnerSet(9, ["a:1", "b:2"], { price: 20 });
+      const [linked] = resolveGetAsks([ask], [], undefined, [dearer]);
+      const loose = copy(null, { collectionSlug: "a", listSlug: "doubles", copies: 1 });
+      const live = new Map([["any:a", loose]]);
+      const problem = (p: OfferPick, post: string) =>
+        postProblem(p, true, post, live) ??
+        pickProblem("get", p, {
+          ...ctx([p], [dearer]),
+          live,
+          their: { items: [loose], lists },
+        });
+      expect(problem(linked!, "spares")).toBe(changed);
+      expect(problem(pickOnPost(linked!, live, "doubles"), "doubles")).toBeNull();
+    });
   });
 
   test("a set in a trade reads as a reserved objekt does", () => {

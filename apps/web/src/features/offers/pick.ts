@@ -23,7 +23,6 @@ export type OfferPick = {
   ratioVaries?: true;
   setId?: number;
   onlyInSet?: true;
-  /** an ask whose named set is no longer on their lists */
   setGone?: true;
 };
 
