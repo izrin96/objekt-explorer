@@ -17,6 +17,7 @@ export function UngroupDialog({
   listTerms,
   finalFocus,
   onConfirm,
+  onSuccess,
   onError,
 }: {
   open: boolean;
@@ -27,6 +28,7 @@ export function UngroupDialog({
   listTerms: SetListTerms;
   finalFocus?: () => HTMLElement | boolean | null;
   onConfirm?: () => void;
+  onSuccess?: () => void;
   onError?: () => void;
 }) {
   const ungroup = useUngroupSets();
@@ -56,7 +58,7 @@ export function UngroupDialog({
       confirmLabel={confirm}
       onConfirm={() => {
         onConfirm?.();
-        ungroup.mutate({ slug, setIds: setIdsOf(members) }, { onError });
+        ungroup.mutate({ slug, setIds: setIdsOf(members) }, { onSuccess, onError });
       }}
     />
   );

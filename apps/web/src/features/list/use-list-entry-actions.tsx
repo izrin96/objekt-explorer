@@ -8,7 +8,7 @@ import {
   TrashIcon,
 } from "@phosphor-icons/react";
 import type { ListObjekt } from "@repo/lib/types/objekt";
-import { useCallback, useRef } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 
 import { MenuItem, MenuSeparator } from "@/components/ui/menu";
 import type { SelectBarAction } from "@/features/objekt/select-bar";
@@ -61,7 +61,8 @@ export function useListEntryActions({
   }, []);
   const finalFocus = () => {
     const { from, gone } = opener.current;
-    if (gone) return document.getElementById(LIST_TITLE_ID);
+    const lost = from instanceof HTMLElement && !from.isConnected;
+    if (gone || lost) return document.getElementById(LIST_TITLE_ID);
     return from instanceof HTMLElement ? from : true;
   };
   const setDialog = {
@@ -70,10 +71,26 @@ export function useListEntryActions({
       opener.current.gone = opener.current.from === "bar";
     },
   };
+  const ungrouping = useRef(false);
+  const focusTitle = () => document.getElementById(LIST_TITLE_ID)?.focus({ preventScroll: true });
+  // the list is read again without the set's tile, or the bar's Ungroup, that had the focus
+  useLayoutEffect(() => {
+    if (ungrouping.current && document.activeElement === document.body) focusTitle();
+  });
   const ungroupDialog = {
     finalFocus,
     onConfirm: () => {
-      opener.current.gone = opener.current.from !== "menu";
+      ungrouping.current = opener.current.from !== "menu";
+    },
+    onSuccess: () => {
+      if (!ungrouping.current) return;
+      ungrouping.current = false;
+      opener.current.gone = true;
+      // a narrow bar's More button outlives the Ungroup in its menu
+      if (document.activeElement?.closest("[role=toolbar]")) focusTitle();
+    },
+    onError: () => {
+      ungrouping.current = false;
     },
   };
   const sets = canSet && !comparing;
