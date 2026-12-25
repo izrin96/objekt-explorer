@@ -399,7 +399,7 @@ describe("placeAsks", () => {
     });
     expect(placed).toMatchObject({
       ok: true,
-      rows: [{ listId: null, kept: true, byCollection: false }],
+      rows: [{ listId: null, keptFromOffer: true, byCollection: false }],
       chosen: null,
       newAsk: false,
     });
@@ -503,10 +503,7 @@ describe("placeAsks", () => {
     });
     expect(placed).toMatchObject({
       ok: true,
-      rows: [
-        { listId: 1, kept: false },
-        { listId: 2, kept: false },
-      ],
+      rows: [{ listId: 1 }, { listId: 2 }],
       chosen: 2,
       newAsk: true,
     });

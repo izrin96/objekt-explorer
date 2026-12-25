@@ -1,4 +1,4 @@
-import { OFFER_NOTE_MAX_LENGTH, OFFER_SIDE_LIMIT } from "@repo/api/schemas/offer";
+import { OFFER_NOTE_MAX_LENGTH, OFFER_SIDE_LIMIT, type PartnerSet } from "@repo/api/schemas/offer";
 import { askOfPicks } from "@repo/api/schemas/offer-ask";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
@@ -34,7 +34,9 @@ import {
 } from "@/features/offers/queries";
 import { linkedReceiveOptions, offerReceiveAt } from "@/features/offers/receive-at";
 import { ReceiveAtSelect } from "@/features/offers/receive-at-select";
-import { offerRefusalOf } from "@/features/offers/refusal";
+import { offerRefusalOf, stillRefused } from "@/features/offers/refusal";
+import { sendablePicks, withoutLooseInAddedSets, withWholeSets } from "@/features/offers/set-picks";
+import { partnerSetLabel } from "@/features/offers/set-view";
 import { useCurrency } from "@/features/settings/use-currency";
 import { currentUserOptions } from "@/features/user/queries";
 import { formatCount } from "@/lib/number";
@@ -42,7 +44,7 @@ import { joinList } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
-import { type NearGroup, withNear } from "../near-picks";
+import { type NearGroup, nearBesideSets, nearPicksOf, withNear } from "../near-picks";
 import {
   asksOf,
   holdsDraft as holdsDraftOf,
@@ -55,6 +57,7 @@ import {
   resolveAsks,
   resolveGetAsks,
   sendGate,
+  settleAsks,
   toggleTopup,
   topupForNear,
   topupRestored,
@@ -98,7 +101,7 @@ import {
   postProblem,
   startWantOf,
 } from "./post-choice";
-import { itemsOnList, liveWithOffered, pickOnPost } from "./post-items";
+import { holdsLoose, itemsOnList, liveWithOffered, pickOnPost } from "./post-items";
 import { BuilderRefused, SendError } from "./refused";
 import { SideColumn } from "./side-column";
 import { Topup } from "./topup";
@@ -129,6 +132,9 @@ export function BuilderForm({
   const [give, setGive] = useState<OfferPick[]>(prefill?.give ?? []);
   const [get, setGet] = useState<OfferPick[]>(prefill?.get ?? []);
   const [seen, setSeen] = useState<Collections>(prefill?.collections ?? {});
+  const [seenSets, setSeenSets] = useState<ReadonlyMap<number, PartnerSet>>(
+    () => new Map(prefill?.sets?.map((set) => [set.id, set])),
+  );
   const [topup, setTopup] = useState(() => initialTopup(prefill?.topup, added?.nearTopup));
   const [note, setNote] = useState(prefill?.note ?? "");
   const [receiveAt, setReceiveAt] = useState<string | null>(null);
@@ -185,6 +191,15 @@ export function BuilderForm({
     ...theirs.data?.collections,
     ...seen,
   };
+  const theirSets = theirs.data && (theirs.data.sets ?? []);
+  const liveSets = new Map(theirSets?.map((set) => [set.id, set]));
+  const knownSets = new Map([...seenSets, ...liveSets]);
+  const keepSets = (more: readonly PartnerSet[] = []) =>
+    setSeenSets(
+      (current) =>
+        new Map([...current, ...more.map((set) => [set.id, set] as const), ...knownSets]),
+    );
+  const postSets = (theirSets ?? []).filter((set) => set.listSlug === postSlug);
   const unflagged = give
     .flatMap((pick) => (pick.objektId !== null && pick.flags === null ? [pick.objektId] : []))
     .toSorted();
@@ -204,12 +219,18 @@ export function BuilderForm({
     asks.map(() => askCopies.data),
   );
 
-  const getShown = resolveGetAsks(get, theirItems, theirs.data?.perList).map((pick) =>
+  const getShown = resolveGetAsks(get, theirItems, theirs.data?.perList, theirSets).map((pick) =>
     pickOnPost(markKept(pick, offered), theirFlags, postSlug),
   );
   const loadingGet = new Set(
     theirs.isPending
-      ? get.filter((pick) => pick.objektId === null && pick.listSlug !== null).map((p) => p.key)
+      ? get
+          .filter(
+            (pick) =>
+              pick.listSlug !== null &&
+              (pick.objektId === null || (pick.setId !== undefined && pick.flags === null)),
+          )
+          .map((p) => p.key)
       : [],
   );
 
@@ -286,7 +307,8 @@ export function BuilderForm({
     pickProblem(side, pick, {
       get: getShown,
       live: side === "give" ? myFlags : theirFlags,
-      loaded: theirs.data !== undefined,
+      sets: liveSets,
+      their: theirs.data,
       nameOf: (p) => itemName(p, collections),
     });
 
@@ -297,8 +319,10 @@ export function BuilderForm({
     const ask = shownAsk(salePrices, pick, sendableGet);
     return ask && salePrices ? askCaption(ask, salePrices.currency) : null;
   };
-  const total = askingTotal(getShown, salePrices, sendableGet);
-  const sendableCopies = totalOf(getShown.filter(sendableGet));
+  const askSets = Object.fromEntries(postSets.map((set) => [set.id, set]));
+  const total = askingTotal(getShown, salePrices, sendableGet, askSets);
+  const ableGet = sendablePicks(getShown, sendableGet);
+  const sendableCopies = totalOf(ableGet);
   const fill = fillOf(total, sendableCopies, codes);
   const saleCurrency = salePrices?.currency ?? null;
   const start = currencyStart(saleCurrency, codes, rates, preferred);
@@ -332,7 +356,7 @@ export function BuilderForm({
 
   const sendable = {
     give: giveShown.filter((pick) => reasonOf("give", pick) === null),
-    get: getShown.filter(sendableGet),
+    get: ableGet,
   };
   const askPicks = (side: OfferSide) =>
     sendable[side].map((pick) => ({ ...pick, count: countOf(pick) }));
@@ -342,7 +366,7 @@ export function BuilderForm({
       ? askOfPicks({
           get: askPicks("get"),
           give: askPicks("give"),
-          asks: { kind: "have" },
+          asks: { kind: "have", sets: askSets },
           wants: !wantsAsked
             ? null
             : wantedRead.data
@@ -382,6 +406,7 @@ export function BuilderForm({
   const { give: addedGive, get: addedGet } = addedKeys(added, nearKeys);
   const names = (picks: readonly OfferPick[]) =>
     joinList(picks.map((pick) => itemName(pick, collections)));
+  const nearShown = nearBesideSets(nearLeft, get);
   const addNear = (group: NearGroup) => {
     const { picks, added: fresh } = withNear(
       group.side === "give" ? give : get,
@@ -394,7 +419,8 @@ export function BuilderForm({
         ...keys,
         [group.side]: [...keys[group.side], ...fresh.map((pick) => pick.key)],
       }));
-      setNearLeft((groups) => groups.filter((g) => g !== group));
+      setNearLeft((groups) => groups.filter((g) => g.side !== group.side || g.verb !== group.verb));
+      if (group.sets) keepSets(group.sets);
       setTopup(topupForNear(topup, group.verb, fresh, buying));
     });
     (removeRef.current ?? undoRef.current)?.focus();
@@ -408,7 +434,7 @@ export function BuilderForm({
   const line = matchesLine({ added, nearKeys, give, get, removed });
   const removeMatches = () => {
     const gave = takeOutAdded(give, addedGive);
-    const got = takeOutAdded(get, addedGet);
+    const got = takeOutAdded(get, withWholeSets(get, addedGet));
     const { topup: next, taken } = topupWithoutNear(topup);
     flushSync(() => {
       setGive(gave.left);
@@ -442,6 +468,10 @@ export function BuilderForm({
     get: getShown,
     estimatedOf,
     collections,
+    onSetPartial: () => {
+      keepSets();
+      setGet((current) => settleAsks(current, getShown, flagsOf));
+    },
   });
 
   const holdsDraft =
@@ -502,7 +532,7 @@ export function BuilderForm({
   }
 
   const matchesPortal =
-    region && (line || nearLeft.length > 0)
+    region && (line || nearShown.length > 0)
       ? createPortal(
           <div className="flex flex-col gap-2">
             {line ? (
@@ -517,13 +547,13 @@ export function BuilderForm({
                 undoRef={undoRef}
               />
             ) : null}
-            {nearLeft
+            {nearShown
               .filter((group) => !(onBuyPost && group.side === "get"))
               .map((group) => (
                 <NearLine
                   key={`${group.side}:${group.verb}`}
                   group={group}
-                  names={names(group.picks)}
+                  names={names(nearPicksOf(group))}
                   onAdd={() => addNear(group)}
                 />
               ))}
@@ -579,7 +609,11 @@ export function BuilderForm({
                     estimatedOf={estimatedOf}
                     reasonOf={(pick) => reasonOf(side, pick)}
                     warnOf={side === "give" ? giveWarning : undefined}
-                    refused={refused}
+                    sets={side === "get" ? knownSets : undefined}
+                    setLabelOf={(set) =>
+                      partnerSetLabel(set, theirs.data?.salePrices?.[set.listSlug])
+                    }
+                    refused={stillRefused(refused, refusedBy, shown[side])}
                     refusedLabel={
                       refusedBy === "not_wanted"
                         ? m.offer_flag_not_wanted()
@@ -719,13 +753,28 @@ export function BuilderForm({
                 give: giveMatched,
                 ...(onePost &&
                   postSlug !== null && {
-                    post: { slug: postSlug, name: postName ?? postSlug, prices: salePrices },
+                    post: {
+                      slug: postSlug,
+                      name: postName ?? postSlug,
+                      prices: salePrices,
+                      ...(postSets.length > 0 && {
+                        sets: { all: postSets, collections, wanted: theirs.data?.wanted ?? [] },
+                      }),
+                    },
                   }),
               }}
               picked={shown[picking]}
+              live={theirSets && liveSets}
               onDone={(picks, found) => {
-                sides[picking][1](picks.map(({ replaces: _r, ...pick }) => pick));
+                const kept =
+                  picking === "get"
+                    ? withoutLooseInAddedSets(picks, getShown, liveSets.values(), (pick) =>
+                        holdsLoose(theirItems, theirs.data?.perList, pick),
+                      )
+                    : picks;
+                sides[picking][1](kept.map(({ replaces: _r, ...pick }) => pick));
                 setSeen((current) => ({ ...current, ...found }));
+                if (knownSets.size > 0) keepSets();
                 setPicking(null);
               }}
             />

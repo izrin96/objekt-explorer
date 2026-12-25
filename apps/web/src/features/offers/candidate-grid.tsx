@@ -4,9 +4,11 @@ import type { PickerTag } from "@repo/api/schemas/trade";
 import { type ReactNode, use } from "react";
 
 import { EmptyState } from "@/components/shared/empty-state";
+import { FadeScrollArea } from "@/components/shared/fade-scroll-area";
 import { Button } from "@/components/ui/button";
+import { ScrollAreaPrimitive } from "@/components/ui/scroll-area";
 import { CardGridSkeleton } from "@/features/objekt/card-grid";
-import { VirtualCardGrid } from "@/features/objekt/virtual-card-grid";
+import { PanelCardGrid, VirtualCardGrid } from "@/features/objekt/virtual-card-grid";
 import { m } from "@/paraglide/messages";
 
 import { CandidateTile } from "./candidate-tile";
@@ -20,15 +22,7 @@ function usePickerSelection(): PickerSelection {
   return selection;
 }
 
-export function CandidateGrid({
-  sections,
-  collections,
-  pending,
-  error,
-  empty,
-  more,
-  tagOf,
-}: {
+type GridProps = {
   sections: { title: string | null; items: CandidateItem[] }[];
   collections: Collections;
   pending: boolean;
@@ -36,8 +30,33 @@ export function CandidateGrid({
   empty: { title: string; hint?: string; action?: ReactNode };
   more?: { has: boolean; loading: boolean; failed: boolean; load: () => void };
   tagOf?: (item: CandidateItem) => PickerTag | undefined;
-}) {
-  const { selection, room, full, lists, sale, fullId, onToggle, onCount, onOpen } =
+};
+
+export function CandidateGrid({ above, ...grid }: GridProps & { above?: ReactNode }) {
+  if (!above) return <CandidateTiles {...grid} Grid={VirtualCardGrid} />;
+  const bare = !grid.pending && !grid.error && isEmpty(grid);
+  return (
+    <FadeScrollArea wrapContent={false} className="flex-1">
+      <ScrollAreaPrimitive.Content style={{ minWidth: 0 }}>{above}</ScrollAreaPrimitive.Content>
+      {bare ? null : <CandidateTiles {...grid} Grid={PanelCardGrid} />}
+    </FadeScrollArea>
+  );
+}
+
+const isEmpty = ({ sections, more }: Pick<GridProps, "sections" | "more">) =>
+  sections.every((section) => section.items.length === 0) && !more?.has;
+
+function CandidateTiles({
+  Grid,
+  sections,
+  collections,
+  pending,
+  error,
+  empty,
+  more,
+  tagOf,
+}: GridProps & { Grid: typeof PanelCardGrid }) {
+  const { selection, roomFor, lists, sale, fullId, onToggle, onCount, onOpen } =
     usePickerSelection();
   if (pending) {
     return <CardGridSkeleton />;
@@ -64,7 +83,7 @@ export function CandidateGrid({
       />
     );
   }
-  if (sections.every((section) => section.items.length === 0) && !more?.has) {
+  if (isEmpty({ sections, more })) {
     return (
       <EmptyState
         icon={CardsThreeIcon}
@@ -77,7 +96,7 @@ export function CandidateGrid({
   }
 
   return (
-    <VirtualCardGrid
+    <Grid
       sections={sections.map((section, index) => ({
         ...section,
         items: groupItems(section.items, lists, sale?.askOf).map((group) => ({
@@ -93,8 +112,7 @@ export function CandidateGrid({
           groupKey={key}
           collection={collections[group.slug]}
           selection={selection}
-          room={room}
-          full={full}
+          room={roomFor(group.any ? [group.any, ...group.shown] : group.shown)}
           fullId={fullId}
           onToggle={(item) => onToggle(item, collections)}
           onCount={(item, next) => onCount(item, next, collections)}

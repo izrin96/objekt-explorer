@@ -1,0 +1,92 @@
+import { describe, expect, test } from "bun:test";
+
+import { entrySetLabel, memberSetLabel, memberWants, setLabel } from "./set-label";
+
+const set = (extra: Partial<Parameters<typeof setLabel>[0]> = {}) => ({
+  size: 4,
+  price: null,
+  asks: null,
+  missing: 0,
+  ...extra,
+});
+
+const sale = { kind: "sale", currency: "USD" } as const;
+
+describe("setLabel", () => {
+  test("one price for the whole set", () => {
+    expect(setLabel(set({ price: 9 }), "USD")).toBe("Set of 4 · $9.00");
+  });
+
+  test("a price of 0 shows", () => {
+    expect(setLabel(set({ price: 0 }), "USD")).toBe("Set of 4 · $0.00");
+  });
+
+  test("a number wanted, below or above the size", () => {
+    expect(setLabel(set({ asks: 3 }), null)).toBe("Set of 4 · wants 3");
+    expect(setLabel(set({ asks: 6 }), null)).toBe("Set of 4 · wants 6");
+  });
+
+  test("an even swap says only the size", () => {
+    expect(setLabel(set({ asks: 4 }), null)).toBe("Set of 4");
+  });
+
+  test("neither", () => {
+    expect(setLabel(set(), "USD")).toBe("Set of 4");
+  });
+
+  test("missing replaces the price or number", () => {
+    expect(setLabel(set({ price: 9, missing: 1 }), "USD")).toBe("Set of 4 · 1 missing");
+    expect(setLabel(set({ asks: 4, missing: 2 }), null)).toBe("Set of 4 · 2 missing");
+  });
+
+  test("a currency with no decimals", () => {
+    expect(setLabel(set({ price: 12000 }), "KRW")).toBe("Set of 4 · ₩12,000");
+  });
+});
+
+describe("entrySetLabel", () => {
+  const member = (asks: number | null, ratio: number | null = null) => ({
+    set: { id: 1, size: 2, price: null, asks, missing: 0 },
+    ratio,
+  });
+  const label = (members: ReturnType<typeof member>[], listRatio: number | null = null) =>
+    entrySetLabel(members, { kind: "swap", listRatio });
+
+  test("a set with no number wants the sum of its objekts' ratios", () => {
+    expect(label([member(null, 3), member(null)])).toBe("Set of 2 · wants 4");
+  });
+
+  test("the list's ratio counts for an objekt with none", () => {
+    expect(label([member(null, 3), member(null)], 2)).toBe("Set of 2 · wants 5");
+  });
+
+  test("a sum equal to the size stays out", () => {
+    expect(label([member(null, 1), member(null)])).toBe("Set of 2");
+  });
+
+  test("its own number beats the sum", () => {
+    expect(label([member(2, 3), member(2)])).toBe("Set of 2");
+    expect(label([member(3), member(3)])).toBe("Set of 2 · wants 3");
+  });
+
+  test("a sale list wants no number", () => {
+    expect(entrySetLabel([member(null, 3), member(null)], sale)).toBe("Set of 2");
+  });
+});
+
+describe("a set not made yet", () => {
+  const four = [{ ratio: 2 }, { ratio: null }, { ratio: null }, { ratio: null }];
+  const swap = { kind: "swap", listRatio: null } as const;
+
+  test("reads as it will once made", () => {
+    expect(memberSetLabel(four, set({ price: 9 }), sale)).toBe("Set of 4 · $9.00");
+    expect(memberSetLabel(four, set({ asks: 6 }), swap)).toBe("Set of 4 · wants 6");
+    expect(memberSetLabel(four, set(), swap)).toBe("Set of 4 · wants 5");
+  });
+
+  test("left blank it wants its objekts' ratios added up, when that is not its size", () => {
+    expect(memberWants(four, set(), swap)).toBe(5);
+    expect(memberWants(four.slice(1), set({ size: 3 }), swap)).toBeNull();
+    expect(memberWants(four, set(), sale)).toBeNull();
+  });
+});

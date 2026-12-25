@@ -258,3 +258,25 @@ describe("heldCopies", () => {
     ]);
   });
 });
+
+test("a list holding nothing but sets keeps its currency and shows no price", () => {
+  const member = {
+    listSlug: "sets-only",
+    collectionSlug: "lynn-101z",
+    objektId: "1",
+    hideSerial: false,
+    ask: { price: 7, qyop: false, currency: "KRW" },
+  };
+  const held = [{ id: "1", slug: "lynn-101z", spare: true }];
+  expect(saleAsksOf([], held, [member])).toEqual({
+    "sets-only": { currency: "KRW", objekts: {}, any: {} },
+  });
+  const loose = { ...member, objektId: "2", ask: { ...member.ask, price: 9 } };
+  expect(saleAsksOf([loose], [...held, { ...held[0]!, id: "2" }], [member])).toEqual({
+    "sets-only": {
+      currency: "KRW",
+      objekts: { "2": 9 },
+      any: { "lynn-101z": { price: { min: 9, max: 9 } } },
+    },
+  });
+});

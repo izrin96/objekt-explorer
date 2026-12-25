@@ -1,4 +1,9 @@
-import { OFFER_SIDE_LIMIT, type PartnerList } from "@repo/api/schemas/offer";
+import {
+  type CandidateItem,
+  OFFER_SIDE_LIMIT,
+  type PartnerList,
+  type PartnerSet,
+} from "@repo/api/schemas/offer";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { Fragment, type ReactNode, useId, useState } from "react";
 
@@ -66,6 +71,7 @@ export function SerialDialog({
   lists,
   saleCurrency,
   selection,
+  live,
   opens,
   finalFocus,
   onOpenChange,
@@ -80,6 +86,7 @@ export function SerialDialog({
   lists: readonly PartnerList[];
   saleCurrency?: string;
   selection: Selection;
+  live?: ReadonlyMap<number, PartnerSet>;
   opens: number;
   finalFocus: () => HTMLElement | boolean;
   onOpenChange: (open: boolean) => void;
@@ -110,6 +117,7 @@ export function SerialDialog({
           lists={lists}
           saleCurrency={saleCurrency}
           selection={selection}
+          live={live}
           onClose={() => onOpenChange(false)}
           onConfirm={onConfirm}
         />
@@ -126,6 +134,7 @@ function SerialDialogBody({
   lists,
   saleCurrency,
   selection,
+  live,
   onClose,
   onConfirm,
 }: {
@@ -136,6 +145,7 @@ function SerialDialogBody({
   lists: readonly PartnerList[];
   saleCurrency?: string;
   selection: Selection;
+  live?: ReadonlyMap<number, PartnerSet>;
   onClose: () => void;
   onConfirm: (draft: Selection) => void;
 }) {
@@ -145,15 +155,22 @@ function SerialDialogBody({
   const fullId = `${baseId}-full`;
 
   const any = group.any;
-  const room = dialogRoom(group, selection);
+  const roomWith = (items: readonly CandidateItem[], current = draft) => {
+    const more = items.map((item) => [pickKey(item), toPick(item)] as const);
+    return dialogRoom(group, selection, new Map([...more, ...current]), live);
+  };
+  const room = roomWith([]);
   const footer = dialogFooter(group, draft, room);
   const confirm = confirmOf(group, draft, selection);
   const label = collectionName(group.slug, collection);
-  const control = anyControlOf(group, draft, room, selection);
-  const canAll = canSelectAll(group, draft, room);
+  const control = anyControlOf(group, draft, roomWith(any ? [any] : []), selection);
+  const nextCopy = group.shown.find(
+    (item) => blockedReason(item) === null && !draft.has(pickKey(item)),
+  );
+  const canAll = nextCopy !== undefined && canSelectAll(group, draft, roomWith([nextCopy]));
   const canClear = footer.picked > 0;
   const anyBlocked = control.kind === "checkbox" && control.disabled;
-  const firstRow = group.shown.findIndex((item) => !rowOf(item, draft, room).disabled);
+  const firstRow = group.shown.findIndex((item) => !rowOf(item, draft, roomWith([item])).disabled);
   const anyFirst = control.kind === "count" || (control.kind === "checkbox" && !anyBlocked);
 
   const listNames =
@@ -220,7 +237,8 @@ function SerialDialogBody({
           aria-disabled={!canAll || undefined}
           className="aria-disabled:pointer-events-none aria-disabled:opacity-64"
           onClick={() => {
-            if (canAll) setDraft((current) => selectAll(group, current, room));
+            if (canAll)
+              setDraft((current) => selectAll(group, current, roomWith([nextCopy], current)));
           }}
         >
           {m.offer_picker_select_all()}
@@ -278,7 +296,7 @@ function SerialDialogBody({
                         toPick(any),
                         next,
                         draftedTop(group, current, selection),
-                        room,
+                        roomWith([any], current),
                       ),
                     )
                   }
@@ -296,7 +314,7 @@ function SerialDialogBody({
                 aria-disabled={anyBlocked || undefined}
                 className="aria-disabled:opacity-64"
                 aria-labelledby={`${baseId}-any`}
-                aria-describedby={footer.full && !control.checked ? fullId : undefined}
+                aria-describedby={footer.full && anyBlocked ? fullId : undefined}
                 onCheckedChange={() => {
                   if (!anyBlocked) setDraft((current) => toggleAny(group, current));
                 }}
@@ -327,7 +345,7 @@ function SerialDialogBody({
           ) : null}
           <ul className="flex flex-col">
             {group.shown.map((item, index) => {
-              const row = rowOf(item, draft, room);
+              const row = rowOf(item, draft, roomWith([item]));
               const key = pickKey(item);
               const flag = blockedReason(item);
               const parts: ReactNode[] = [];
@@ -370,9 +388,7 @@ function SerialDialogBody({
                       aria-disabled={row.disabled || undefined}
                       className="aria-disabled:opacity-64"
                       aria-labelledby={`${baseId}-${key}`}
-                      aria-describedby={
-                        footer.full && flag === null && !row.checked ? fullId : undefined
-                      }
+                      aria-describedby={row.disabled && flag === null ? fullId : undefined}
                       onCheckedChange={() => {
                         if (!row.disabled) setDraft((current) => toggleCopy(group, current, item));
                       }}

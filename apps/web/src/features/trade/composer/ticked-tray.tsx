@@ -17,6 +17,8 @@ export type Ticked = ReadonlyMap<string, ValidObjekt>;
 
 type Entry = [key: string, objekt: ValidObjekt];
 
+type TickedSets = ReadonlyMap<string, { id: number; name: string }>;
+
 function groupsOf(ticked: Ticked, stacked: boolean) {
   const groups = new Map<string, Entry[]>();
   for (const [key, objekt] of ticked) {
@@ -37,6 +39,7 @@ export function TickedTray({
   action,
   stacked = false,
   emptyText = m.trade_composer_add_tray_empty(),
+  sets,
 }: {
   ticked: Ticked;
   onUntick: (key: string, objekt: ValidObjekt) => void;
@@ -46,6 +49,7 @@ export function TickedTray({
   action?: ReactNode;
   stacked?: boolean;
   emptyText?: string;
+  sets?: TickedSets;
 }) {
   const heading = useRef<HTMLSpanElement>(null);
   const count = ticked.size;
@@ -84,6 +88,7 @@ export function TickedTray({
           onEmptied={() => heading.current?.focus()}
           scrollClassName={scrollClassName}
           className={listClassName}
+          sets={sets}
         />
       )}
     </>
@@ -96,20 +101,28 @@ function TickedList({
   onEmptied,
   scrollClassName,
   className,
+  sets,
 }: {
   groups: [id: string, entries: Entry[]][];
   onUntick: (key: string, objekt: ValidObjekt) => void;
   onEmptied: () => void;
   scrollClassName: string;
   className: string;
+  sets: TickedSets | undefined;
 }) {
   const listRef = useRef<HTMLUListElement>(null);
-  const untick = (index: number, group: Entry[]) => {
+  const setOf = (group: Entry[]) => sets?.get(group[0]![0]);
+  const untick = (index: number) => {
+    const set = setOf(groups[index]![1]);
+    const goes = groups.map(([, group], i) => (set ? setOf(group)?.id === set.id : i === index));
     const buttons = listRef.current?.querySelectorAll("button") ?? [];
-    const next = buttons[index + 1] ?? buttons[index - 1];
-    if (next) next.focus();
+    const next = goes.indexOf(false, index);
+    const stays = buttons[next === -1 ? goes.lastIndexOf(false, index) : next];
+    if (stays) stays.focus();
     else onEmptied();
-    for (const [key, objekt] of group) onUntick(key, objekt);
+    groups.forEach(([, group], i) => {
+      if (goes[i]) for (const [key, objekt] of group) onUntick(key, objekt);
+    });
   };
   return (
     <FadeScrollArea className={scrollClassName}>
@@ -139,9 +152,11 @@ function TickedList({
                         count: formatCount(group.length),
                         name: collectionName(objekt.slug, objekt),
                       })
-                    : m.trade_composer_add_untick({ name: tickedName(objekt) })
+                    : m.trade_composer_add_untick({
+                        name: setOf(group)?.name ?? tickedName(objekt),
+                      })
                 }
-                onClick={() => untick(index, group)}
+                onClick={() => untick(index)}
                 className="bg-background hover:bg-muted focus-visible:ring-ring absolute end-0.5 top-0.5 z-10 grid size-6 place-items-center rounded-full border shadow-xs outline-none focus-visible:ring-2"
               >
                 <XIcon className="size-3" />

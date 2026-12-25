@@ -24,9 +24,19 @@ Every task ends with `bun run check` passing at the root, and the build passing 
 
 - [x] 4.1 With the owner's go-ahead, count list alert rows per day for the 3 days before the deploy, read-only. Verify: the three numbers and their average are recorded here. Counted 2026-12-22 11:24 UTC, whole UTC days: 4,078 on 12-19, 3,720 on 12-20, 3,494 on 12-21, average 3,764, so the 40% target is 2,258 or fewer made plus returned per day. Also then: 2,916 lists had 23,420 unread alerts, 2,136 of them more than one, the most 58.
 - [x] 4.2 The owner deploys the worker, then the web. Verify read-only: the worker runs this commit, the counters appear within an hour, and no list that got a match since the deploy has more than one unread alert. Checked 2026-12-22: the worker started at 11:26:28 UTC with this commit (the web went out about a minute earlier, which did no harm), none of the 87 lists alerted by 11:33 had two unread, and the counters came at 12:28: in 62 minutes 84 made, 50 returned, 1,294 joined, 85 quiet, 8,492 older ones marked read. That hour caught up 10,077 entries, so it is not a daily rate.
-- [ ] 4.3 After 3 full days, and before `want-alert-rechecks` deploys, add up alerts made plus returned per day from the worker's log, which a redeploy deletes. Verify: the average is recorded here beside 4.1's with the change in percent, and the owner is told if it is under 40%.
+- [x] 4.3 After 3 full days, and before `want-alert-rechecks` deploys, add up alerts made plus returned per day from the worker's log, which a redeploy deletes. Verify: the average is recorded here beside 4.1's with the change in percent, and the owner is told if it is under 40%.
   - Early count, 2026-12-22 11:26 to 22:52 UTC, because the owner chose to deploy `want-alert-rechecks` before the 3 days were up: 410 made and 283 returned, 693 in 11.4 hours (6,014 joined, 911 quiet). At an even rate that is about 1,450 a day, 61% under 4.1's 3,764. The other half of the day is not counted, so this is an estimate: it could hold up to 1,565 more and still meet the target. The worker's log for these hours is saved outside git. Counts after that deploy mix both changes.
-- [ ] 4.4 Correct `apps/worker/AGENTS.md` where production showed something else, or state here that nothing changed.
+  - Done 2026-12-25 with the owner's go-ahead, from saved logs instead of one unbroken log, since the worker was deployed several times in between. From 2026-12-22 11:26 to 2026-12-25 12:31 UTC the hourly counts cover 55.4 of 73 hours; the longest gap is 2026-12-24 10:11 to 23:04. 2,836 made and 1,161 returned, 3,997 in all (31,042 joined, 5,090 quiet).
+
+    | | Hours counted | Made plus returned | A day at that rate | Against 3,764 |
+    | --- | --- | --- | --- | --- |
+    | Before `want-alert-rechecks` | 11.4 | 693 | 1,453 | 61% fewer |
+    | After it, so both changes | 44.0 | 3,304 | 1,803 | 52% fewer |
+    | All | 55.4 | 3,997 | 1,731 | 54% fewer |
+
+  - The target of 40% is met. With each hour of the day counted once, so that no part of the day weighs more, it is 1,638 a day, 56% fewer.
+- [x] 4.4 Correct `apps/worker/AGENTS.md` where production showed something else, or state here that nothing changed.
+  - 2026-12-25: nothing changed.
 
 ## Workflow follow-up
 

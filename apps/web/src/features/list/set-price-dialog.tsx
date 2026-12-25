@@ -12,6 +12,7 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
 
 import { useUpdateEntryPrices } from "./actions";
@@ -66,6 +67,11 @@ function SetPriceForm({
       <DialogHeader>
         <DialogTitle className="font-display">{m.list_manage_objekt_set_price_title()}</DialogTitle>
         <DialogDescription>{m.list_manage_objekt_set_price_desc({ currency })}</DialogDescription>
+        <p className="text-sm font-medium">
+          {objekts.length === 1
+            ? m.objekt_count_single()
+            : m.objekt_count_multiple({ count: formatCount(objekts.length) })}
+        </p>
       </DialogHeader>
       <DialogPanel className="flex flex-col gap-4">
         <PriceFields

@@ -1,6 +1,7 @@
 import type { ListType } from "../schemas/list";
 import type { OpenToFlags } from "../schemas/open-to";
 import { groupPosts, type PostTag, tagsOf } from "../schemas/trade-post";
+import { needsFix, type SetState } from "./list-sets";
 import { HOUR_MS } from "./time";
 import { type PostRow, sideStateOf, type SideList } from "./trade-post-state";
 import { isIdle } from "./trade-rank";
@@ -91,6 +92,14 @@ export function postFromRow<L extends SideList & { userId: string; updatedAt: st
   return pairPosts([...copy(lead, row.wantListId), ...copy(want, row.leadListId)]);
 }
 
+export function brokenSetsByList(sets: Iterable<SetState>): Map<number, number> {
+  const broken = new Map<number, number>();
+  for (const set of sets) {
+    if (needsFix(set)) broken.set(set.listId, (broken.get(set.listId) ?? 0) + 1);
+  }
+  return broken;
+}
+
 type Ordered = { bumpedAt: string | null; updatedAt: string; anchor: { id: number } };
 
 /**
@@ -115,6 +124,8 @@ export function nextBumpAt(bumpedAt: string | null, now: Date): string | null {
   return next > now.getTime() ? new Date(next).toISOString() : null;
 }
 
+export type EntrySet = { id: number; size: number; price: number | null; asks: number | null };
+
 export type FeedEntry = {
   id: number;
   slug: string;
@@ -123,4 +134,5 @@ export type FeedEntry = {
   ruleId?: number;
   /** the trade ratio that applies (the entry's or rule's, else the list's); absent is 1:1 */
   ratio?: number;
+  set?: EntrySet;
 };

@@ -1,6 +1,7 @@
 import {
   type AskColumns,
   askColumns,
+  askSetsOf,
   NO_ASK,
   postAsksOf,
   postWantOf,
@@ -9,10 +10,12 @@ import {
 } from "../../lib/offer-ask";
 import type { Copy } from "../../lib/offer-entry-ratio";
 import type { PartnerRow } from "../../lib/offer-recipient-rules";
+import { splitSets } from "../../lib/offer-sets";
 import type { CreateOfferInput } from "../../schemas/offer";
-import { askOfPicks } from "../../schemas/offer-ask";
+import { askCarriesRatio, askOfPicks } from "../../schemas/offer-ask";
 import type { AllowedEntry } from "./core";
 import { wantRatiosOn } from "./picker/shared";
+import type { SetsAtSend } from "./set-asks";
 
 export async function askAtSend(
   { give, get }: Pick<CreateOfferInput, "give" | "get">,
@@ -21,16 +24,18 @@ export async function askAtSend(
     namedRow: number | null;
     rows: readonly PartnerRow[];
     entries: readonly AllowedEntry[];
+    sets: SetsAtSend | null;
     spare: readonly Copy[];
   },
 ): Promise<AskColumns> {
   const entries = on.entries.filter((entry) => entry.listId === on.stored);
   const [first] = entries;
   if (on.stored === null || !first) return NO_ASK;
-  const picks = sentPicks(get, first.listSlug, entries, on.spare);
+  const { loose, members } = splitSets(entries);
+  const picks = sentPicks(get, first.listSlug, loose, on.spare, on.sets?.setIdByAsk);
+  const sets = askSetsOf(on.sets?.sets ?? [], members);
   const want = postWantOf(on.rows, on.stored, on.namedRow);
-  const mayHaveRatiosOnBothSides =
-    want !== null && give.length > 0 && picks.some((pick) => pick.ratio !== undefined);
+  const mayHaveRatiosOnBothSides = want !== null && give.length > 0 && askCarriesRatio(picks, sets);
   const wants = mayHaveRatiosOnBothSides
     ? await wantsOrUnknown(
         wantRatiosOn(
@@ -43,7 +48,7 @@ export async function askAtSend(
     askOfPicks({
       get: picks,
       give: give.map((item) => ({ ...item, count: 1 })),
-      asks: postAsksOf(entries, on.spare),
+      asks: { ...postAsksOf(loose, on.spare, members), sets },
       wants,
     }),
   );

@@ -213,6 +213,22 @@ describe("sortObjekts", () => {
     ]);
   });
 
+  test("price sorts an objekt of a set as one with no price", () => {
+    const set = { id: 1, size: 2, price: 9, asks: null, missing: 0 };
+    const priced = [
+      row("set", { price: 1, set }),
+      row("dear", { price: 5 }),
+      row("cheap", { price: 3 }),
+    ];
+    const by = (sort_dir: "asc" | "desc") =>
+      sortObjekts(priced, { sort: "price", sort_dir }, compareMember, compareSeason).map(
+        (r) => r.slug,
+      );
+
+    expect(by("asc")).toEqual(["cheap", "dear", "set"]);
+    expect(by("desc")).toEqual(["dear", "cheap", "set"]);
+  });
+
   test("keeps the input order on a full tie and leaves the input alone", () => {
     const twins = [card("x", "SeoYeon", "Atom01", "101Z"), card("y", "SeoYeon", "Atom01", "101Z")];
     const sorted = sortObjekts(twins, { sort: "member" }, compareMember, compareSeason);

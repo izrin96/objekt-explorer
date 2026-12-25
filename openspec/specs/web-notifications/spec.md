@@ -6,7 +6,7 @@ In-app notifications on `apps/web`: what a signed-in user is told, how they see 
 ## Requirements
 
 ### Requirement: Notification bell and popover
-A signed-in visitor SHALL see a bell in the frame with a dot while any notification is unread, and none at zero; the bell's label carries the count, and the popover's header shows it as "N new". Activating the bell SHALL open a popover that lists the user's notifications newest first, 20 rows at a time with a control to load more. Each row shows:
+A signed-in visitor SHALL see a bell in the frame with a dot while any notification is unread, and none at zero; the bell's label carries the count, and the popover's header shows it as "N new". Activating the bell SHALL open a popover that lists the user's notifications newest first, a list alert by when it was last unread and updated (see Quiet matches update a read alert), 20 rows at a time with a control to load more. Each row shows:
 - what happened, as a headline with the person it involves in bold;
 - for an offer, a trade or a list alert, the objekts it names, as names in monospace;
 - for an offer or a trade, its reference (`O-881`, `T-1042`) as a monospace chip, and for a trade its progress as "N of M" beside a bar of M segments;
@@ -27,7 +27,7 @@ The tiles and badges SHALL use no colour of their own. The only colours in the p
 
 **Objekts in place of the tile.** Where a notification names objekts whose collections the bell has loaded, it SHALL lead with them instead of the tile, in the same slot, so the text column does not move:
 - a want-list or reverse-direction alert with one match: that objekt, framed in its want or have colour;
-- such an alert with two or three or more matches: the newest two or three objekts as an offset stack, the front one in full and the ones behind it faded, each framed in its colour;
+- such an alert with two or more matches: the objekts of up to three of them as an offset stack, newest first, with any Can swap ones ahead while it is unread, the leading match's (see A Can swap match leads an unread alert) in full at the front and the ones behind it faded, each framed in its colour;
 - an offer or trade notification: up to three of the offer's objekts as an offset stack, what the reader gets first and then what they give, with the event's glyph from the list above as a small badge on one corner and the partner's current avatar, small, on the other.
 
 The count in the text SHALL still give the total, which can be higher than three. An offer or trade notification with no loaded objekts, including one written before objekts were stored, SHALL lead with the partner's current avatar, or the first letter of their name when they have none, with the event's glyph as its badge. A list alert with none, and every sanction notice, SHALL keep the tile.
@@ -197,7 +197,7 @@ The Notifications section of the account page (`/account/notifications`) SHALL h
 - Offers;
 - Trades.
 
-Each of the two alert switches SHALL say when it alerts (see Which matches alert): for an objekt the user can buy or swap for, and, for a list posted with a list on the other side, a swap only once the user can swap with the other person. A change SHALL save on its own.
+Each of the two alert switches SHALL say when it alerts (see Which matches alert): for an objekt the user can buy or swap for, and, for a list posted with a list on the other side, a swap only once the user can swap with the other person. Each SHALL also say that a list alerts once a day, and again when the user can swap. A change SHALL save on its own.
 
 A user who had turned either alert off, by picking Off before this change or by its switch, SHALL keep it off. Every other user, including one who had picked Any or Can swap, SHALL have it on, and that earlier pick SHALL no longer change which matches alert.
 
@@ -228,13 +228,13 @@ Turning a type off SHALL stop new notifications of that type. Notifications alre
 - **THEN** no notification is created, and the trade page still shows the leg Verified
 
 ### Requirement: Want-list alerts
-For each of a user's want lists, whether or not it is on Trade, except a post's own list while its side is off Trade (see Alerts leave out a post's lists off Trade), the system SHALL notify the user when an entry for a collection on that want list is newly added to another account's discoverable have list bound to a Cosmo profile, or to such a sale list set to Sell or swap, when the want list is open to swaps, or to such a sale list when the want list is open to buying (see `web-lists` Want list match option and Sale list Open to), as Which matches alert says. Which of another account's lists take part SHALL follow the same rules as For you (see `web-trade-for-you` Account-wide matches): an idle list does not alert, and neither does a hidden, blocking, blocked or trade-blocked account's list. It SHALL also notify when such a list becomes discoverable. The alert SHALL arrive within 10 minutes, including when entries are committed out of order. An entry SHALL still alert when its save commits up to 10 minutes after it began. A stop of the alert job SHALL delay alerts, not drop them: once the job runs again, every entry added in the meantime SHALL alert, each at most once. Losing the cache server SHALL neither skip nor repeat an alert. Alerts SHALL be grouped as one unread notification per want list per day. While that notification is unread, further matches SHALL update its count and the latest objekts instead of creating new ones. A given want list, source list and collection SHALL alert at most once, even if the entry is removed and added again.
+For each of a user's want lists, whether or not it is on Trade, except a post's own list while its side is off Trade (see Alerts leave out a post's lists off Trade), the system SHALL notify the user when an entry for a collection on that want list is newly added to another account's discoverable have list bound to a Cosmo profile, or to such a sale list set to Sell or swap, when the want list is open to swaps, or to such a sale list when the want list is open to buying (see `web-lists` Want list match option and Sale list Open to), as Which matches alert says. Which of another account's lists take part SHALL follow the same rules as For you (see `web-trade-for-you` Account-wide matches): an idle list does not alert, and neither does a hidden, blocking, blocked or trade-blocked account's list. It SHALL also notify when such a list becomes discoverable. The user's own entry SHALL have been there first (see Only a match already waiting can alert later). The alert SHALL arrive within 10 minutes, including when entries are committed out of order, except when a busy run carries its test over (see A busy run carries tests over). An entry SHALL still alert when its save commits up to 10 minutes after it began. A stop of the alert job SHALL delay alerts, not drop them: once the job runs again, every entry added in the meantime SHALL alert, each at most once. Losing the cache server SHALL neither skip nor repeat an alert for a newly added entry; a change to a waiting match that is lost with it SHALL be found as Every waiting match is tested every 6 hours says. Alerts SHALL be grouped per want list, as One unread alert per list and A list alerts once a day say. While a list's notification is unread, further matches SHALL update its count and objekts instead of creating new ones. A given want list, source list and collection SHALL alert at most once, even if the entry is removed and added again.
 
 No want-list alert SHALL be created while the user has "Someone has what you want" off (see Notification settings).
 
 **Can swap.** The Can swap test applies to a swap match whose want list is in a post with a have list of the user's, or a sale list of the user's set to Sell or swap, that it can swap with. It SHALL be the one For you applies on the page the alert opens: Compare with naming the alert's want list, which compares that list and its linked list (see `web-trade-browse` Matches and Compare with). It passes when one of the other account's posts can swap with that pair: it holds a collection on the alert's want list, and its want list, open to swaps, wants a collection the user still owns on the list linked to that want list (see `web-trade-browse` Matches to the signed-in viewer). The post holding the new match need not be that post.
 
-The alert's target SHALL be For you with Compare with naming that want list (see `web-trade-browse`): `/trade/for-you?match=mutual&list=<want-list-slug>` for a Can swap alert, and `/trade/for-you?match=any&list=<want-list-slug>` for any other. A grouped notification SHALL lead to the target of its latest match. A notification made before the Any or Can swap choice existed SHALL lead to `match=any`, and one made under that choice SHALL keep its target.
+The alert's target SHALL be For you with Compare with naming that want list (see `web-trade-browse`): `/trade/for-you?match=mutual&list=<want-list-slug>` for a Can swap alert, and `/trade/for-you?match=any&list=<want-list-slug>` for any other. A grouped notification SHALL lead to the target of the match that leads it (see A Can swap match leads an unread alert). A notification made before the Any or Can swap choice existed SHALL lead to `match=any`, and one made under that choice SHALL keep its target.
 
 No alert SHALL be created for:
 - the user's own lists;
@@ -243,7 +243,7 @@ No alert SHALL be created for:
 
 Whether the user already owns a copy of the collection SHALL not matter, as on For you: a want list can ask for another copy.
 
-An entry left out only because its owner cannot trade it yet, or only because it waits on the Can swap test, SHALL be checked again on alert runs for 24 hours after the run that first left it out (for an entry added to a list already on Trade, about 24 hours after it was added), while the job has room to hold it: at most 20,000 entries waiting on ownership and 5,000 waiting on Can swap, beyond which the oldest are dropped and SHALL not alert. It SHALL alert on the first run that finds it passes, and after those 24 hours it SHALL not alert. A For sale match, and a swap match on a list with no such post, SHALL never wait on the Can swap test.
+An entry left out only because its owner cannot trade it yet, or only because it waits on the Can swap test, SHALL wait for 24 hours from the run that first left it out (for an entry added to a list already on Trade, about 24 hours from when it was added), as Left-out matches wait 24 hours says. It SHALL alert on the first run that finds it passes, and after those 24 hours it SHALL not alert. A For sale match, and a swap match on a list with no such post, SHALL never wait on the Can swap test.
 
 #### Scenario: Objekt arrives after it is listed
 - **WHEN** another account adds SeoYeon 204Z to a sale list on Trade, SeoYeon 204Z is on the user's want list "Binary hunt", open to buying, and the objekt reaches that account's linked address 20 minutes later
@@ -579,7 +579,7 @@ No want-list alert and no reverse-direction alert SHALL be created for a post's 
 
 ### Requirement: A post's lists back on Trade
 
-When a post's own list goes back on Trade, it SHALL alert as Want-list alerts and Reverse-direction alerts say for entries other accounts add from then on. An entry added while it was off SHALL NOT alert for it, except one the alert job read in the 24 hours before the return or had not yet read, and one on another account's list that goes on Trade later. But a want list, source list and collection that alerted either person in an earlier run, as Post again can, SHALL NOT alert again.
+When a post's own list goes back on Trade, it SHALL alert as Want-list alerts and Reverse-direction alerts say for entries other accounts add from then on. An entry added while it was off SHALL NOT alert for it, except one the alert job had not yet read, one so new that the job still reads it again for a late save, and one on another account's list that goes on Trade later. A match that was already waiting when the list left Trade SHALL wait on, within the same 24 hours (see Only a match already waiting can alert later). But a want list, source list and collection that alerted either person in an earlier run, as Post again can, SHALL NOT alert again.
 
 #### Scenario: A new listing after Post again
 
@@ -654,7 +654,7 @@ A want-list or reverse-direction alert SHALL be judged from the user's list the 
 
 ### Requirement: Alert reasons in the bell
 
-A want-list or reverse-direction alert SHALL show the label of its latest match beside its objekts: For sale on a want-list alert's sale match, Wants to buy on a reverse-direction alert's sale match, Can swap, or none. A notification made before labels existed SHALL show none. See matches SHALL open what A list alert opens the other person's post says.
+A want-list or reverse-direction alert SHALL show the label of the match that leads it (see A Can swap match leads an unread alert) beside its objekts: For sale on a want-list alert's sale match, Wants to buy on a reverse-direction alert's sale match, Can swap, or none. A notification made before labels existed SHALL show none. See matches SHALL open what A list alert opens the other person's post says.
 
 #### Scenario: A sale alert
 
@@ -673,7 +673,7 @@ A want-list or reverse-direction alert SHALL show the label of its latest match 
 
 #### Scenario: The latest match leads
 
-- **WHEN** an unread alert for "binary hunt" counted a Can swap match from rin.trades this morning, and a For sale match for it from sodalove arrives in the afternoon
+- **WHEN** an unread alert for "binary hunt" counted a match with no label from rin.trades this morning, and a For sale match for it from sodalove arrives in the afternoon
 - **THEN** the user has one notification for "binary hunt" counting two matches, showing For sale and opening `/trade/for-you?match=any&list=binary-hunt`
 
 #### Scenario: An alert from before
@@ -758,3 +758,183 @@ The post a list alert opens SHALL be found by the post itself, not by the addres
 
 - **WHEN** the alert came from `#P-017`, and rin.trades then edits `#P-017` so another of their lists holds its Has
 - **THEN** activating the alert opens `#P-017` at the slug of the list that now leads it
+
+### Requirement: One unread alert per list
+
+A list SHALL have at most one unread want-list or reverse-direction alert. While it is unread, every further match SHALL join it, on later days too, and move it to the top of the bell. When a match arrives for a list that already has several unread alerts, the newest SHALL take it and the others SHALL be marked read. None SHALL be deleted.
+
+#### Scenario: Unread across days
+
+- **WHEN** the alert for "binary hunt" has been unread since yesterday with 4 matches, and rin.trades lists another collection on "binary hunt" today
+- **THEN** the user still has one unread alert for "binary hunt", now counting 5 matches, under Today
+
+#### Scenario: Several unread alerts from before
+
+- **WHEN** "binary hunt" has unread alerts from three days made before this change, and a new match arrives
+- **THEN** the newest of them counts the match and stays unread, the other two show as read, and the bell's count falls by two
+
+#### Scenario: No new match
+
+- **WHEN** "wishlist" has unread alerts from three days made before this change, and no match arrives for it
+- **THEN** all three stay unread until the user reads them
+
+### Requirement: A list alerts once a day
+
+Once a list's alert is read, further matches the same UTC day SHALL NOT make another alert or turn it unread, except as Can swap alerts again the same day says. A list has alerted on a day when its alert was made that day, or was updated that day while unread. On a later day, the next match SHALL make a new alert that counts from one, and the read one SHALL stay as it was.
+
+#### Scenario: Read, then more matches
+
+- **WHEN** the user reads the alert for "wishlist", a want list in no post, at 10:00 UTC, and rin.trades lists two collections on it at 11:00 UTC on a have list on Trade
+- **THEN** no new alert appears, the bell shows no dot for them, and they join the read alert
+
+#### Scenario: Read today, last updated yesterday
+
+- **WHEN** the alert for "wishlist" was last updated yesterday, the user reads it at 12:00 UTC today, and a match arrives at 13:00 UTC
+- **THEN** the user has a new unread alert for "wishlist" counting one match, and the earlier one stays read
+
+#### Scenario: The next day
+
+- **WHEN** the user reads the alert for "wishlist" at 22:00 UTC, a match arrives at 23:00 UTC, and another at 01:00 UTC
+- **THEN** the first joins the read alert, and the second makes a new unread alert counting one match
+
+#### Scenario: Two lists
+
+- **WHEN** the user has read today's alert for "wishlist", and a match arrives for "bulk buys", which has not alerted today
+- **THEN** the user has an unread alert for "bulk buys"
+
+### Requirement: Can swap alerts again the same day
+
+When a match that passed the Can swap test arrives for a list that has already alerted that UTC day and whose alert is read, that alert SHALL turn unread again, move to the top of the bell and count the match, and no second alert SHALL be made. This SHALL happen each time such a match arrives, with no limit per day. A For sale, Wants to buy or unlabelled match SHALL not do so.
+
+#### Scenario: A swap after reading
+
+- **WHEN** the user read the alert for "binary hunt" with 9 matches at 10:00 UTC, and a Can swap match from rin.trades arrives at 11:00 UTC
+- **THEN** the same alert is unread at the top of the bell, counts 10 matches and leads with rin.trades's objekt, labelled Can swap
+
+#### Scenario: A sale after reading
+
+- **WHEN** the user read the alert for "bulk buys" at 10:00 UTC, and a For sale match for it arrives at 11:00 UTC
+- **THEN** the alert stays read
+
+### Requirement: Quiet matches update a read alert
+
+A match that joins a read alert SHALL update its total, its objekts and its link, with the new matches in front of those it already showed, and SHALL leave it read, in its place and with its time. The alert SHALL then say how many matches joined since it was read, for example "5 more since you read it". That text SHALL go when the alert turns unread, and count from zero after it is read again.
+
+#### Scenario: Five more
+
+- **WHEN** the user read the alert for "wishlist" with 9 matches, and 5 more arrive the same UTC day with no Can swap among them
+- **THEN** its row is still dimmed and in its place, says 14 matches and "5 more since you read it", and leads with the newest of them
+
+#### Scenario: Read again
+
+- **WHEN** a Can swap match then turns that alert unread, the user reads it, and 2 more matches arrive the same day
+- **THEN** the row says "2 more since you read it"
+
+### Requirement: A Can swap match leads an unread alert
+
+An unread alert that counts a match that passed the Can swap test SHALL lead with the newest such match until it is read: its objekt first, its person in the headline, its label, and its target. With more than one match, the headline SHALL say the user can swap for it, not that it is the latest. An alert that counts none SHALL lead with its newest match. A read alert SHALL keep its lead until another match joins it.
+
+#### Scenario: A swap under later matches
+
+- **WHEN** the unread alert for "binary hunt" counts a Can swap match for SeoYeon 204Z from rin.trades, and 13 matches that are not Can swap arrive over the next two days from other people
+- **THEN** its row reads "14 matches for your want list “binary hunt”, can swap for SeoYeon 204Z with rin.trades", shows Can swap, and opens `/trade/for-you?match=mutual&list=binary-hunt`
+
+#### Scenario: Two swaps
+
+- **WHEN** a second Can swap match, from sodalove, then arrives
+- **THEN** the row leads with sodalove's objekt
+
+### Requirement: Left-out matches wait 24 hours
+
+A match left out only because the offering side cannot trade it yet, or only because it waits on the Can swap test, SHALL wait 24 hours from the run that first left it out. The 24 hours SHALL run once: no later test, change or restart of the job SHALL extend them. No limit on how many matches wait SHALL drop one. An entry on a list that goes on Trade SHALL count as new at that moment.
+
+#### Scenario: Many matches wait at once
+
+- **WHEN** rin.trades's SeoYeon 204Z is left out for the user's want list "Binary hunt" because it waits on the Can swap test, 70,000 other entries are added to lists on Trade in the next 20 hours, and rin.trades then adds to their want list a collection the user holds on the linked have list "spares"
+- **THEN** within 10 minutes the user has an alert for "Binary hunt" naming SeoYeon 204Z, labelled Can swap
+
+#### Scenario: Waiting on both in turn
+
+- **WHEN** an entry is first left out because its owner does not hold the objekt, the objekt arrives 20 hours later, the entry then waits on the Can swap test, and that test would first pass 25 hours after the entry was first left out
+- **THEN** no alert is created for it
+
+#### Scenario: A list put on Trade with old entries
+
+- **WHEN** rin.trades puts on Trade a have list whose SeoYeon 204Z was added five days ago, it is left out for the user's want list "Binary hunt" because it waits on the Can swap test, and the test passes 10 hours later
+- **THEN** the user has an alert for "Binary hunt" naming SeoYeon 204Z
+
+#### Scenario: A want added before the list goes on Trade
+
+- **WHEN** rin.trades, who holds SeoYeon 204Z, adds it to a sale list that is off Trade at 12:00, the user adds SeoYeon 204Z to "Binary hunt", open to buying, at 12:05, and rin.trades puts the list on Trade at 12:08
+- **THEN** within 10 minutes of 12:08 the user has an alert for "Binary hunt" naming SeoYeon 204Z, labelled For sale
+
+### Requirement: A change tests a waiting match again
+
+A waiting match SHALL be tested again within 10 minutes of a change to either person that can let it pass: a change to their lists, posts, hides, blocks, trade block or Cosmo links; an alert turned on; or an objekt whose collection is on one of their have or sale lists reaching a linked address, or becoming transferable. For an objekt, the 10 minutes SHALL run from when the transfer or the change is indexed. A trade block that reaches its end date SHALL count as a change.
+
+#### Scenario: The user receives what the other person wants
+
+- **WHEN** a match for "Binary hunt" waits on the Can swap test, rin.trades wants Nien 205Z, Nien 205Z is on the user's linked have list "spares" but the user no longer holds a copy, and a copy then reaches the user's linked address
+- **THEN** within 10 minutes of the transfer being indexed the user has an alert for "Binary hunt", labelled Can swap
+
+#### Scenario: The objekt becomes transferable
+
+- **WHEN** a sale listing matches "Binary hunt", open to buying, but waits because rin.trades's copy is not transferable, and the copy becomes transferable 5 hours later
+- **THEN** within 10 minutes of that being indexed the user has an alert for "Binary hunt", labelled For sale
+
+#### Scenario: A trade block runs out
+
+- **WHEN** a match between the user and rin.trades waits on the Can swap test, rin.trades is given a trade block that ends 6 hours later, and meanwhile rin.trades's want list gains a collection the user holds on "spares"
+- **THEN** no alert is created while the trade block is active, and within 10 minutes of its end the user has the alert
+
+#### Scenario: A bump brings back an idle post
+
+- **WHEN** a match between the user and rin.trades waits on the Can swap test only because the post holding rin.trades's want list is idle, and rin.trades bumps their posts
+- **THEN** within 10 minutes the user has an alert for "Binary hunt", labelled Can swap
+
+### Requirement: Every waiting match is tested every 6 hours
+
+Every waiting match SHALL be tested at least once every 6 hours whether or not a change was seen. A match whose change the system missed SHALL alert within 6 hours of the change, unless its 24 hours end first.
+
+#### Scenario: A missed change
+
+- **WHEN** a match waits on the Can swap test, the cache server is down while rin.trades adds to their want list a collection the user holds on "spares", and 8 of the match's 24 hours have passed
+- **THEN** within 6 hours of that edit the user has the alert, labelled Can swap
+
+#### Scenario: A missed change near the end
+
+- **WHEN** the same edit is missed after 23 of the match's 24 hours, and no test runs for the match before the 24 hours end
+- **THEN** no alert is created for it
+
+### Requirement: Only a match already waiting can alert later
+
+A match left out for any other reason SHALL not alert later, in either direction: the user's own entry is newer than the other person's, their alert was off, their list was off Trade or not open to it, or either had blocked the other. A match already waiting SHALL wait on through such a change, within the same 24 hours. While the job still reads a new entry again for a late save, for about 20 minutes, a changed setting, list or block SHALL count as made before it.
+
+#### Scenario: A want added later
+
+- **WHEN** rin.trades lists SeoYeon 204Z, which rin.trades holds, on a sale list on Trade at 12:00, and the user adds SeoYeon 204Z to "Binary hunt", on Trade and open to buying, at 17:00
+- **THEN** the user gets no alert for that listing, For you counts the match, and rin.trades gets "Someone wants what you have" if they have that alert on
+
+#### Scenario: Alert turned on later
+
+- **WHEN** the user has "Someone has what you want" off, rin.trades lists SeoYeon 204Z, which is on "Binary hunt", at 12:00, and the user turns the alert on at 17:00
+- **THEN** no alert is created for that listing, and a SeoYeon 204Z that another account lists after 17:00 alerts as usual
+
+#### Scenario: Unblocked later
+
+- **WHEN** the user has blocked rin.trades, rin.trades lists SeoYeon 204Z, which is on "Binary hunt", at 12:00, and the user unblocks them at 17:00
+- **THEN** no alert is created for that listing
+
+#### Scenario: Blocked while waiting
+
+- **WHEN** a match between the user and rin.trades has waited 2 hours on the Can swap test, the user blocks rin.trades for an hour and unblocks them, and rin.trades then adds to their want list a collection the user holds on "spares"
+- **THEN** within 10 minutes the user has the alert, and the match would have stopped waiting 24 hours after it was first left out
+
+### Requirement: A busy run carries tests over
+
+One run SHALL make at most 1,000 Can swap tests. The tests left SHALL be made first in the runs after it, oldest first, and none SHALL be dropped, so an alert that waits on one can take longer than 10 minutes. A match's 24 hours SHALL not stop while its test is carried over.
+
+#### Scenario: More tests than one run makes
+
+- **WHEN** changes and new entries in one run call for 1,400 Can swap tests
+- **THEN** that run makes 1,000 of them, and the next run makes the other 400 before any newer one

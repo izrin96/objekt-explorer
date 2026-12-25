@@ -21,6 +21,9 @@ export type OfferPick = {
   skip?: readonly string[];
   ratio?: number;
   ratioVaries?: true;
+  setId?: number;
+  onlyInSet?: true;
+  setGone?: true;
 };
 
 export const anyKey = (collectionSlug: string) => `any:${collectionSlug}`;

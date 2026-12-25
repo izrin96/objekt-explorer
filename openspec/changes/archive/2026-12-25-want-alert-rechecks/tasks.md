@@ -73,10 +73,24 @@ Every task ends with `bun run check` passing at the root, and the worker's build
 
 ## 7. Production
 
-- [ ] 7.1 The owner runs the migrate app, then deploys the worker and the web. Verify read-only: the table exists, the worker runs this commit, the first run logs the seed range, and no run logs an error in the first hour.
-- [ ] 7.2 After one full day, counted from the deploy in 9.6, and with a new go-ahead, check the targets in design's Migration Plan read-only: the oldest row, average tests per run, a normal run's length, and tests carried over. Verify: each number is recorded here beside its target, and a missed one is reported to the owner.
+- [x] 7.1 The owner runs the migrate app, then deploys the worker and the web. Verify read-only: the table exists, the worker runs this commit, the first run logs the seed range, and no run logs an error in the first hour.
+  - Done 2026-12-22, `0a7d0aa3`. The first run finished at 23:41 UTC and logged "waiting matches start from entries 6580984 to 6668967". `want_alert_waiting` was there with its key and three indexes, and the first hour had no error.
+- [x] 7.2 After one full day, counted from the deploy in 9.6, and with a new go-ahead, check the targets in design's Migration Plan read-only: the oldest row, average tests per run, a normal run's length, and tests carried over. Verify: each number is recorded here beside its target, and a missed one is reported to the owner.
   - First look, 2026-12-23, from the log. The first hour, 62 minutes to 00:41 UTC: 281 Can swap tests a run on average, none failed or carried over, slowest run 90 s. The next 69 minutes, with new collections coming out and the server overloaded: 455 a run, 527 carried over at most, slowest run 550 s. The one-minute target is missed, which led to section 8.
-- [ ] 7.3 Correct `apps/worker/AGENTS.md` where the day on production showed something else, or state here that nothing changed.
+  - Done 2026-12-25 at 12:40 UTC, read-only. Other worker deploys fell inside the day, so it is put together from saved logs: 246 logged runs between 2026-12-23 11:51 and 2026-12-24 10:26 UTC (05:26 to 07:06 is missing), and 156 runs of the worker started on 2026-12-24 at 23:04 UTC, up to 12:36 UTC. The alert job's own code is the same in all of them.
+
+    | | Target | 23 to 24 Dec | 24 to 25 Dec |
+    | --- | --- | --- | --- |
+    | Oldest waiting row | 24 hours plus one run | 24 hours in the log | 23:59:40 in the table, 322,925 rows, none past 24:10 |
+    | Can swap tests a run, average | under 400 | 351 | 388 |
+    | Length of a normal run | under 60 s | median 19 s, 90% within 43 s | median 18 s, 90% within 42 s |
+    | Runs over 60 s | none set | 17, slowest 190 s | 8, slowest 138 s |
+    | Most tests carried over | none set | 73 | 255 |
+
+  - Every target is met. No run logged an error or a failed test. 17 of the 25 runs over 60 s finished at minutes 17 to 19 of the hour.
+  - 13 of the 402 runs left entries unread, 10,936 at most (2026-12-25 11:46 UTC); that queue was empty again 15 minutes later.
+- [x] 7.3 Correct `apps/worker/AGENTS.md` where the day on production showed something else, or state here that nothing changed.
+  - 2026-12-25: nothing changed. The section names no run times, and the 24 hours and the test limit held.
 
 ## 8. A rule update tests only what it touches (before 7.2)
 
@@ -108,10 +122,12 @@ Design Decision 9. Worker only, no migration.
   - A forced six-hour pass over all 151,893 waiting matches afterwards found no further alert. A plain bump of one person's trade version still read all 9,776 of their matches again.
   - The copies were dropped the same day.
   - The timing on production was not made. The server's load was 14 to 26 on 2026-12-23, and the owner chose to ship without it. 8.8 watches the new reads instead, through "slowest reads ms" in the heartbeat.
-- [ ] 8.8 Save the worker's log, then the owner deploys the worker, after 8.9 and while no rule job runs. Verify read-only: the worker runs this commit, no run logs an error in the first hour, and after the next rule update of 20 lists or more the run reads no more than 20,000 pairs because of it. Record the queue of unread entries two hours after that update; if it is above zero, ask the owner about the limit of new pairs a run.
+- [x] 8.8 Save the worker's log, then the owner deploys the worker, after 8.9 and while no rule job runs. Verify read-only: the worker runs this commit, no run logs an error in the first hour, and after the next rule update of 20 lists or more the run reads no more than 20,000 pairs because of it. Record the queue of unread entries two hours after that update; if it is above zero, ask the owner about the limit of new pairs a run.
   - Deployed 2026-12-23 at 04:09 UTC, `986a9498`. No run logged an error between then and 10:49 UTC. Still open: no rule update in that time changed more than 9 lists, so the 20,000 pairs have not been seen; 9.6 watches for it.
   - 56 logged runs to 09:36 UTC: median 102 s, 394 to 503 tests a run by hour, none failed. After a batch of entries at 08:13 UTC the queue reached 13,284 and was empty again at 09:36. The owner agreed to a higher limit the same day, which led to section 9.
   - From 09:36 to 10:46 UTC, with the holders cache live and the queue empty: 11 logged runs, median 30 s, slowest 76 s.
+  - Done 2026-12-25, from the saved logs. The first such update, 62 lists on 2026-12-24 at 01:09 UTC, was followed by a run of 10,288 pairs in all, and the queue was empty two hours later.
+  - 16 updates of 59 to 80 lists in the two days, all between 01:09 and 02:49 UTC. The log does not say which pairs came from the rules, so these are whole runs: median 20,297 pairs after such an update, 20,978 in the other runs of those hours. The largest, 74,110, has larger ones beside it with no update of that size (up to 164,690). Two hours later the queue was empty after 15 of the 16; after the other it held 259 entries from a later batch, gone in the next run.
 - [x] 8.9 Before 8.8, fix what the code review of 2026-12-23 found: an edit made after a run that read between a rule update's two bumps showed as no change, and so did an edit followed by a loss of Redis for someone only rules had changed. Verify: a test for each fails on the code before the fix, and `bun run check` passes.
   - Done 2026-12-23, with 2 new tests and the one for an edit between the bumps rewritten. The two cases came out as no change in the code before. `changedPeople` replaces three helpers and keeps both counters as Redis has them; over 4,116 combinations of counters it decides the same as those helpers with the two fixes. On `prodcopy`, read-only, 56 rule updates and 66 made-up arrivals gave the same couples as before. The worker's own schedule was not run again on a copy.
 
@@ -139,11 +155,12 @@ Design Decision 10. A worker deploy and no migration. The query is shared, so th
   - The same 12,416 alerts and the same posts brought back. No test was carried over and no run logged an error. The parts add up to the run within 2 ms.
   - Of about 244,000 waiting rows, 35 were only on the old copy and 2 only on the new. None of the 37 can alert: 33 belong to a match already alerted through another entry of the same list, and 4 waited to bring back a post that is back. Both versions leave such rows until their 24 hours end; which ones depends on which entries share a run.
   - The three databases were dropped the same day.
-- [ ] 9.6 Save the worker's log, then the owner deploys the worker while no rule job runs. Verify read-only: the worker runs this commit, no run logs an error in the first hour, and the median run is recorded here beside the 102 s and 30 s in 8.8. After the next rule update of 20 lists or more, check 8.8's 20,000 pairs and the queue two hours later. 7.2's day starts here.
+- [x] 9.6 Save the worker's log, then the owner deploys the worker while no rule job runs. Verify read-only: the worker runs this commit, no run logs an error in the first hour, and the median run is recorded here beside the 102 s and 30 s in 8.8. After the next rule update of 20 lists or more, check 8.8's 20,000 pairs and the queue two hours later. 7.2's day starts here.
   - Deployed 2026-12-23 at 11:49 UTC, `5b78a5ab` confirmed on the server. No run logged an error or a failed test up to 12:56 UTC.
   - 15 logged runs: median 24 s, slowest 88 s, and the queue of unread entries empty after each. The slowest, at 12:17, tested only 305 lists; the server was at 18% idle in those ten minutes, against 41 to 49% in the rest of the hour. The next slowest took 39 s.
   - 444 tests a run on average, above the 400 that 7.2 aims for over a day.
   - Still open: no rule update reached 20 lists; the largest changed 9.
+  - Done 2026-12-25: rule updates of 59 to 80 lists were seen, with the numbers under 8.8.
 - [x] 9.7 Before the next web deploy, with a new go-ahead and load under 8, time the read behind a page of 20 people and one person page on production, old and new, read-only. 9.2 timed the alert job's questions only; on the copy these two went from 19.2 to 10.4 ms and from 17.8 to 8.9. Verify: the same answers, and no slower.
   - Done 2026-12-23 at load 3.8 to 5.3, one statement at a time with a 20-second limit: 3 people with the most waiting matches and 5 ordinary ones, each with two pages of 20 people, the page of a busy partner and that of an ordinary person. The same answers in all 32 reads.
 

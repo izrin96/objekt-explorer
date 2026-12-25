@@ -1,4 +1,4 @@
-import type { TopupPayer } from "@repo/api/schemas/offer";
+import type { PartnerSet, TopupPayer } from "@repo/api/schemas/offer";
 
 import type { NearGroup } from "@/features/offers/near-picks";
 import type { Collections, OfferPick } from "@/features/offers/pick";
@@ -12,6 +12,7 @@ export type OfferPrefill = {
   topup?: TopupDraft;
   note?: string;
   collections?: Collections;
+  sets?: PartnerSet[];
 };
 
 export type OfferMatches = {
@@ -26,6 +27,8 @@ export type OfferMatches = {
 export type AddedMatches = {
   keys: { give: string[]; get: string[] };
   matched: { give: number; get: number };
+  getObjekts?: number;
+  getLeftOut?: number;
   postName: string | null;
   postSlug: string | null;
   postId: number | null;

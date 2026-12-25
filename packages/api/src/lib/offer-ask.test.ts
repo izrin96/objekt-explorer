@@ -5,6 +5,7 @@ import { askOfPicks, type OfferAsk, type WantRatios } from "../schemas/offer-ask
 import {
   type AskColumns,
   askColumns,
+  askSetsOf,
   askView,
   NO_ASK,
   partnerWantRatios,
@@ -15,6 +16,7 @@ import {
   wantRatiosOf,
   wantsOrUnknown,
 } from "./offer-ask";
+import { splitSets } from "./offer-sets";
 
 describe("wantRatiosOf", () => {
   const open = { matchHave: true, ratio: null };
@@ -178,6 +180,112 @@ describe("sentPicks and postAsksOf", () => {
 
   test("nothing asked, with no entry read", () => {
     expect(asked([], [])).toBeNull();
+  });
+});
+
+describe("askSetsOf", () => {
+  const row = (id: number, over: { price?: number; asks?: number } = {}) => ({
+    id,
+    listId: 7,
+    size: 2,
+    price: null,
+    asks: null,
+    ...over,
+  });
+
+  test("own ratios added up per set, 1 for an objekt with none", () => {
+    const members = [
+      { setId: 1, ratio: 2 },
+      { setId: 1, ratio: null },
+      { setId: 2, ratio: null },
+      { setId: 2, ratio: null },
+      { setId: null, ratio: 5 },
+    ];
+    expect(askSetsOf([row(1, { asks: 6 }), row(2, { price: 9 })], members)).toEqual({
+      1: { size: 2, price: null, asks: 6, ownRatioSum: 3 },
+      2: { size: 2, price: 9, asks: null, ownRatioSum: 2 },
+    });
+  });
+});
+
+describe("the ask kept for sets", () => {
+  const entry = (
+    objektId: string,
+    setId: number | null,
+    over: { hideSerial?: boolean; ratio?: number; price?: number | null } = {},
+  ) => ({
+    listSlug: "spares",
+    collectionSlug: objektId.replace(/\d+$/, ""),
+    objektId,
+    setId,
+    hideSerial: over.hideSerial ?? false,
+    ratio: over.ratio ?? null,
+    ask: over.price === undefined ? null : { price: over.price, qyop: false, currency: "USD" },
+  });
+  const kept = (
+    entries: ReturnType<typeof entry>[],
+    terms: { price?: number; asks?: number },
+    asks: { collectionSlug: string; objektId?: string }[],
+    setIdByAsk: (number | null)[],
+  ) => {
+    const { loose, members } = splitSets(entries);
+    const copies = entries.map((e) => ({ id: e.objektId, slug: e.collectionSlug }));
+    const set = { id: 1, listId: 7, size: 2, price: null, asks: null, ...terms };
+    return askColumns(
+      askOfPicks({
+        get: sentPicks(asks, "spares", loose, copies, setIdByAsk),
+        give: [],
+        asks: { ...postAsksOf(loose, copies, members), sets: askSetsOf([set], members) },
+        wants: null,
+      }),
+    );
+  };
+  const token = (objektId: string) => ({
+    collectionSlug: objektId.replace(/\d+$/, ""),
+    objektId,
+  });
+  const any = (collectionSlug: string) => ({ collectionSlug });
+  const sold = (amount: string | null, unpriced: number) => ({
+    ...NO_ASK,
+    askAmount: amount,
+    askCurrency: "USD",
+    askUnpriced: unpriced,
+  });
+
+  test("a set for 6 and a loose one keep 7, by token or by name", () => {
+    const have = (hideSerial: boolean) => [
+      entry("a1", 1, { hideSerial, ratio: 3 }),
+      entry("b1", 1, { hideSerial }),
+      entry("a2", null, { hideSerial }),
+    ];
+    const seven = { ...NO_ASK, askCount: 7 };
+    const byToken = [token("a1"), token("b1"), token("a2")];
+    expect(kept(have(false), { asks: 6 }, byToken, [1, 1, null])).toEqual(seven);
+    expect(kept(have(true), { asks: 6 }, [any("a"), any("a"), any("b")], [null, 1, 1])).toEqual(
+      seven,
+    );
+  });
+
+  test("a set's price on a list that holds nothing loose", () => {
+    const entries = [entry("a1", 1, { price: 5 }), entry("b1", 1, { price: 7 })];
+    const both = [token("a1"), token("b1")];
+    expect(kept(entries, { price: 9 }, both, [1, 1])).toEqual(sold("9.00", 0));
+    expect(kept(entries, {}, both, [1, 1])).toEqual(sold(null, 2));
+  });
+
+  test("any serial of the loose copy reads its price alone, not the one in the set", () => {
+    const entries = [
+      entry("a1", 1, { hideSerial: true, price: 5 }),
+      entry("b1", 1, { hideSerial: true, price: 5 }),
+      entry("a2", null, { hideSerial: true, price: 8 }),
+    ];
+    expect(kept(entries, { price: 9 }, [any("a")], [null])).toEqual(sold("8.00", 0));
+  });
+
+  test("a set at the largest price beside a loose one is too large to hold, and keeps nothing", () => {
+    const entries = [entry("a1", 1, { price: 1 }), entry("b1", 1), entry("c1", null, { price: 1 })];
+    const all = [token("a1"), token("b1"), token("c1")];
+    expect(kept(entries, { price: TOPUP_MAX }, all, [1, 1, null])).toEqual(NO_ASK);
   });
 });
 

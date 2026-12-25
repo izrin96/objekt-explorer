@@ -1,8 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
-import type { OfferPick } from "@/features/offers/pick";
+import { OFFER_SIDE_LIMIT } from "@repo/api/schemas/offer";
 
-import { addedKeys, matchesLine } from "./matches";
+import type { OfferPick } from "@/features/offers/pick";
+import { partnerSet } from "@/features/offers/set-fixture";
+import { picksOfSet } from "@/features/offers/set-picks";
+
+import { addedKeys, matchesFit, matchesLine } from "./matches";
 import type { AddedMatches } from "./types";
 
 const pick = (key: string): OfferPick => ({
@@ -142,5 +146,37 @@ describe("matchesLine", () => {
     });
     expect(line?.nearPicks).toEqual([near]);
     expect(line?.added.keys).toEqual({ give: [], get: [] });
+  });
+});
+
+describe("matches in sets", () => {
+  test("Remove counts every copy a set asks for", () => {
+    const set = picksOfSet(partnerSet(7, ["a", "b", "a"]));
+    const line = matchesLine({
+      added: added(
+        ["g"],
+        set.map((p) => p.key),
+      ),
+      nearKeys: NO_NEAR,
+      give: [],
+      get: [],
+      removed: { give: [pick("g")], get: set },
+    });
+    expect(line?.taken).toBe(4);
+  });
+
+  test("the matches left out say how many fit", () => {
+    expect(matchesFit({ matched: { give: 0, get: 40 }, getLeftOut: 20 })).toEqual({
+      give: null,
+      get: 20,
+    });
+  });
+
+  test("with no set, the first number is the side's limit, and none shows when all fit", () => {
+    expect(matchesFit({ matched: { give: 210, get: 210 }, getLeftOut: 10 })).toEqual({
+      give: OFFER_SIDE_LIMIT,
+      get: OFFER_SIDE_LIMIT,
+    });
+    expect(matchesFit({ matched: { give: 3, get: 5 } })).toEqual({ give: null, get: null });
   });
 });

@@ -1,5 +1,4 @@
 import { ArrowsLeftRightIcon, WarningIcon } from "@phosphor-icons/react";
-import { OFFER_SIDE_LIMIT } from "@repo/api/schemas/offer";
 import type { ReactNode, Ref } from "react";
 
 import { WithNumber, WithNumbers } from "@/components/shared/with-number";
@@ -9,7 +8,9 @@ import { TONE_EDGE, TONE_FILL, TONE_INK } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
-import type { NearGroup } from "../near-picks";
+import { type NearGroup, nearPicksOf } from "../near-picks";
+import { objektsIn } from "../set-picks";
+import { matchesFit } from "./matches";
 import type { AddedMatches } from "./types";
 
 export function NearLine({
@@ -21,13 +22,14 @@ export function NearLine({
   names: string;
   onAdd: () => void;
 }) {
+  const count = objektsIn(nearPicksOf(group));
   return (
     <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-dashed px-3 py-2">
       <p className="min-w-0 flex-1 text-sm text-pretty">
-        {m.offer_near_line({ more: nearCountText(group.verb, group.picks.length), names })}
+        {m.offer_near_line({ more: nearCountText(group.verb, count), names })}
       </p>
       <Button variant="outline" size="xs" onClick={onAdd}>
-        {group.picks.length === 1 ? m.offer_near_add_one() : m.offer_near_add()}
+        {count === 1 ? m.offer_near_add_one() : m.offer_near_add()}
       </Button>
     </div>
   );
@@ -133,7 +135,8 @@ export function MatchesLine({
     );
   }
   const give = added.keys.give.length;
-  const get = added.keys.get.length;
+  const get = added.keys.get.length === 0 ? 0 : (added.getObjekts ?? added.keys.get.length);
+  const fit = matchesFit(added);
   const remove = (
     <Button ref={removeRef} variant="outline" size="xs" onClick={onRemove}>
       {nearOnly ? m.common_actions_remove() : m.offer_matches_remove()}
@@ -152,18 +155,19 @@ export function MatchesLine({
         numbers={{
           give,
           get,
-          max: OFFER_SIDE_LIMIT,
+          fitGive: fit.give ?? 0,
+          fitGet: fit.get ?? 0,
           matchedGive: added.matched.give,
           matchedGet: added.matched.get,
         }}
         render={(marks) => {
           const line = addedText({ give, get, list: added.postName }, marks);
           const caps = [
-            added.matched.give > OFFER_SIDE_LIMIT
-              ? m.offer_matches_capped_give({ max: marks.max, count: marks.matchedGive })
+            fit.give !== null
+              ? m.offer_matches_capped_give({ max: marks.fitGive, count: marks.matchedGive })
               : null,
-            added.matched.get > OFFER_SIDE_LIMIT
-              ? m.offer_matches_capped_get({ max: marks.max, count: marks.matchedGet })
+            fit.get !== null
+              ? m.offer_matches_capped_get({ max: marks.fitGet, count: marks.matchedGet })
               : null,
           ].filter((cap) => cap !== null);
           const capped =

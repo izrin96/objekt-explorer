@@ -11,6 +11,7 @@ import { getListLinkOption } from "@/features/list/list-link";
 import { LIST_TYPE_LABEL } from "@/features/list/list-type-labels";
 import { TagBadges } from "@/features/list/tag-label";
 import { OfferThumb } from "@/features/offers/offer-item";
+import { formatCount } from "@/lib/number";
 import { TONE_INK } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
@@ -33,6 +34,8 @@ export function PostCardMessage({
   action?: ReactNode;
 }) {
   const { post, match } = view;
+  const price = !match && post && !post.wants ? post.price : null;
+  const sets = post?.sets ?? 0;
   const title =
     post && post.number !== null ? postTitle({ name: post.name, number: post.number }) : null;
 
@@ -83,11 +86,11 @@ export function PostCardMessage({
           ) : null}
           {post.wants ? (
             <Strip role="want" side={post.wants} collections={collections} onOpen={onOpen} />
-          ) : post.price ? (
-            <PostPrice price={post.price} />
           ) : null}
         </>
       ) : null}
+
+      {price || sets > 0 ? <PostTerms price={price} sets={sets} /> : null}
 
       {post ? (
         <Link
@@ -184,11 +187,28 @@ function MatchRow({
   );
 }
 
-function PostPrice({ price }: { price: NonNullable<NonNullable<PostCardView["post"]>["price"]> }) {
-  const { min, max } = formatPostPrices(price.min, price.max, price.currency);
+function PostTerms({
+  price,
+  sets,
+}: {
+  price: NonNullable<PostCardView["post"]>["price"];
+  sets: number;
+}) {
+  const range = price && formatPostPrices(price.min, price.max, price.currency);
   return (
-    <p className="font-semibold">
-      {price.min === price.max ? min : m.chat_post_price({ min, max })}
+    <p className="flex flex-wrap items-baseline gap-x-2">
+      {price && range ? (
+        <span className="font-semibold">
+          {price.min === price.max ? range.min : m.chat_post_price(range)}
+        </span>
+      ) : null}
+      {sets > 0 ? (
+        <span className="text-muted-foreground">
+          {sets === 1
+            ? m.chat_post_card_set_one()
+            : m.chat_post_card_sets({ count: formatCount(sets) })}
+        </span>
+      ) : null}
     </p>
   );
 }

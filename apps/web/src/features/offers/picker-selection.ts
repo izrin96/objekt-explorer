@@ -1,4 +1,9 @@
-import type { CandidateItem, CollectionAsk, PartnerList } from "@repo/api/schemas/offer";
+import type {
+  CandidateItem,
+  CollectionAsk,
+  PartnerList,
+  PartnerSet,
+} from "@repo/api/schemas/offer";
 import { createContext } from "react";
 
 import type { CopyGroup } from "./copy-groups";
@@ -6,8 +11,8 @@ import type { Collections, OfferPick } from "./pick";
 
 export type PickerSelection = {
   selection: ReadonlyMap<string, OfferPick>;
-  room: number;
-  full: boolean;
+  live?: ReadonlyMap<number, PartnerSet>;
+  roomFor: (items: readonly CandidateItem[]) => number;
   lists: readonly PartnerList[];
   sale?: { askOf: (item: CandidateItem) => CollectionAsk | null; currency: string };
   fullId: string;
@@ -19,6 +24,7 @@ export type PickerSelection = {
     opener: HTMLElement,
     groupKey: string,
   ) => void;
+  onToggleSet: (set: PartnerSet, collections: Collections) => void;
 };
 
 export const PickerSelectionContext = createContext<PickerSelection | null>(null);

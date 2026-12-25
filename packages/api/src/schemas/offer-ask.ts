@@ -1,14 +1,21 @@
-import { askOf, askPart, type ListPrices, sumAsks } from "./asking-total";
-import type { CandidateItem } from "./offer";
+import { askOf, askPart, type ListPrices, setPart, sumAsks } from "./asking-total";
+import type { CandidateItem, PartnerSet } from "./offer";
 
 export type AskPick = Pick<
   CandidateItem,
   "collectionSlug" | "objektId" | "ratio" | "ratioVaries"
-> & { count: number };
+> & { count: number; setId?: number };
+
+export type AskSet = Pick<PartnerSet, "size" | "price" | "asks" | "ownRatioSum">;
+
+export type AskSets = Record<number, AskSet>;
 
 export type WantRatios = Record<string, { ratio: number | "mixed"; wantCount?: number }>;
 
-export type PostAsks = { kind: "have" } | { kind: "sale"; prices: ListPrices };
+export type PostAsks = { sets?: AskSets } & (
+  | { kind: "have" }
+  | { kind: "sale"; prices: ListPrices }
+);
 
 export type OfferAsk =
   | { kind: "count"; asked: number; given: number }
@@ -21,13 +28,46 @@ export type OfferAsk =
       count: number;
     };
 
+type Rated = { ratio?: number | null };
+
+export const ownRatioSumOf = (members: readonly Rated[]) =>
+  members.reduce((sum, { ratio }) => sum + (ratio ?? 1), 0);
+
+export const wantsOf = ({
+  size,
+  asks,
+  ownRatioSum,
+}: Pick<AskSet, "size" | "asks" | "ownRatioSum">): number | null =>
+  asks ?? (ownRatioSum > size ? ownRatioSum : null);
+
 type Unit = { copies: number; ratio: number | "mixed" | null };
 
-const getUnits = (picks: readonly AskPick[]): Unit[] =>
-  picks.map(({ count, ratio, ratioVaries }) => ({
-    copies: count,
-    ratio: ratioVaries ? "mixed" : (ratio ?? null),
-  }));
+function bySet(picks: readonly AskPick[], sets: AskSets | undefined) {
+  const loose: AskPick[] = [];
+  const whole = new Map<number, AskSet>();
+  for (const pick of picks) {
+    const set = pick.setId === undefined ? undefined : sets?.[pick.setId];
+    if (pick.setId === undefined || !set) loose.push(pick);
+    else whole.set(pick.setId, set);
+  }
+  return { loose, whole: [...whole.values()] };
+}
+
+const setUnit = ({ size, asks, ownRatioSum }: AskSet): Unit =>
+  asks === null && ownRatioSum <= size
+    ? { copies: size, ratio: null }
+    : { copies: 1, ratio: asks ?? ownRatioSum };
+
+function getUnits(picks: readonly AskPick[], sets: AskSets | undefined): Unit[] {
+  const { loose, whole } = bySet(picks, sets);
+  return [
+    ...loose.map(({ count, ratio, ratioVaries }): Unit => ({
+      copies: count,
+      ratio: ratioVaries ? "mixed" : (ratio ?? null),
+    })),
+    ...whole.map(setUnit),
+  ];
+}
 
 function giveUnits(picks: readonly AskPick[], wants: WantRatios | null): Unit[] {
   const given = new Map<string, number>();
@@ -56,11 +96,24 @@ const worthOf = (units: readonly Unit[]) =>
 const carriesRatio = (units: readonly Unit[]) =>
   units.some((unit) => typeof unit.ratio === "number");
 
-function moneyAsked(get: readonly AskPick[], prices: ListPrices): OfferAsk | null {
+export const askCarriesRatio = (get: readonly AskPick[], sets: AskSets | undefined) =>
+  carriesRatio(getUnits(get, sets));
+
+function moneyAsked(
+  get: readonly AskPick[],
+  prices: ListPrices,
+  sets: AskSets | undefined,
+): OfferAsk | null {
   if (get.length === 0) return null;
   const { currency } = prices;
+  const { loose, whole } = bySet(get, sets);
   const total = sumAsks(
-    get.map((pick) => askPart(askOf(prices, pick) ?? { unpriced: true }, pick.count, currency)),
+    [
+      ...loose.map((pick) =>
+        askPart(askOf(prices, pick) ?? { unpriced: true }, pick.count, currency),
+      ),
+      ...whole.map((set) => setPart(set, currency)),
+    ],
     currency,
   );
   return {
@@ -78,9 +131,9 @@ export function askOfPicks(i: {
   asks: PostAsks;
   wants: WantRatios | "unknown" | null;
 }): OfferAsk | null {
-  if (i.asks.kind === "sale") return moneyAsked(i.get, i.asks.prices);
+  if (i.asks.kind === "sale") return moneyAsked(i.get, i.asks.prices, i.asks.sets);
   if (i.wants === "unknown") return null;
-  const get = getUnits(i.get);
+  const get = getUnits(i.get, i.asks.sets);
   const give = giveUnits(i.give, i.wants);
   if ([...get, ...give].some((unit) => unit.ratio === "mixed")) return null;
   if (carriesRatio(get) === carriesRatio(give)) return null;

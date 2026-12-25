@@ -36,6 +36,7 @@ const REFUSAL_STATUS: Record<OfferRefusal, ConstructorParameters<typeof ORPCErro
   not_listed: "BAD_REQUEST",
   not_wanted: "BAD_REQUEST",
   other_post: "BAD_REQUEST",
+  set_partial: "BAD_REQUEST",
   receive_profile: "BAD_REQUEST",
   self: "BAD_REQUEST",
   not_owned: "CONFLICT",
@@ -334,7 +335,9 @@ export async function resolveAddressed(
 }
 
 export type AllowedEntry = ListEntryRef & {
+  id: number;
   listId: number;
+  setId: number | null;
   /** what a have list's entry asks, else null; shown in the picker, never checked */
   ratio: number | null;
   /** what a sale list's entry asks, on a list with a currency, else null; shown, never checked */
@@ -350,10 +353,12 @@ export async function allowedEntries(
   if (slugs?.length === 0) return [];
   const rows = await db
     .select({
+      id: listEntries.id,
       listId: listEntries.listId,
       listSlug: lists.slug,
       collectionSlug: listEntries.collectionSlug,
       objektId: listEntries.objektId,
+      setId: listEntries.bundleId,
       hideSerial: lists.hideSerial,
       listType: lists.listType,
       entryRatio: listEntries.ratio,
@@ -378,10 +383,12 @@ export async function allowedEntries(
       ? []
       : [
           {
+            id: row.id,
             listId: row.listId,
             listSlug: row.listSlug,
             collectionSlug: row.collectionSlug,
             objektId: row.objektId,
+            setId: row.setId,
             hideSerial: row.hideSerial,
             ratio: row.listType === "have" ? (row.entryRatio ?? row.listRatio) : null,
             ask:

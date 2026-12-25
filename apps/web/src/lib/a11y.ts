@@ -14,6 +14,15 @@ export function activateOnKey(event: KeyboardEvent, activate: () => void): void 
   activate();
 }
 
+/** Moves focus to `target` when the element that had it was removed or disabled. */
+export function focusIfLost(
+  target: () => HTMLElement | null | undefined,
+  options?: FocusOptions,
+): void {
+  const active = document.activeElement;
+  if (active === null || active === document.body) target()?.focus(options);
+}
+
 /** The kit `Button`'s focus ring, for a control that can't be one (a chip, a table cell, a grid row). */
 export const FOCUS_RING =
   "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background";

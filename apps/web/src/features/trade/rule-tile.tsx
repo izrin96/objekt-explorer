@@ -6,12 +6,12 @@ import { RuleFace } from "@/features/list/rules/rule-face";
 import { useRuleFaceText } from "@/features/list/rules/use-rule-face-text";
 import { useRuleText } from "@/features/list/rules/words";
 import { ObjektCard } from "@/features/objekt/objekt-card";
+import { RING, SlugTile } from "@/features/objekt/thumb-grid";
 import { formatCount } from "@/lib/number";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
 import type { PostSideData } from "./post-types";
-import { RING, SlugTile } from "./thumb-grid";
 
 type RuleTileData = PostSideData["rules"][number];
 

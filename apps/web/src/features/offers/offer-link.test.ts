@@ -162,6 +162,34 @@ describe("offerLink and requestOf", () => {
     ]);
   });
 
+  test("a set's link names one of its objekts and the set", () => {
+    const { link, request } = roundTrip({
+      handle: "rin.trades",
+      to: { list: "spares001" },
+      startList: "spares001",
+      postId: 1000123,
+      ask: { collectionSlug: "artms-seoyeon-204z", objektId: null, serial: null },
+      set: 77,
+    });
+    expect(link.search).toEqual({
+      to: "spares001",
+      start: "spares001",
+      postId: 1000123,
+      ask: "artms-seoyeon-204z",
+      set: 77,
+    });
+    expect(request.prefill?.get?.[0]).toMatchObject({
+      collectionSlug: "artms-seoyeon-204z",
+      listSlug: "spares001",
+      setId: 77,
+    });
+  });
+
+  test("a set that isn't a whole number is left out", () => {
+    const search = offerSearchSchema.parse({ ask: "c", start: "spares001", set: "x" });
+    expect(requestOf(search, partner).prefill?.get?.[0]).not.toHaveProperty("setId");
+  });
+
   test("ids the URL parser read as numbers come back as strings", () => {
     const search = offerSearchSchema.parse({ to: 123456789, ask: "c", objekt: 8812 });
     expect(search.to).toBe("123456789");
@@ -250,6 +278,7 @@ describe("lists a URL names", () => {
       ask: "c",
       objekt: "1",
       serial: 2,
+      set: 77,
       list: "mine",
       mutual: true,
       from: "/trade",

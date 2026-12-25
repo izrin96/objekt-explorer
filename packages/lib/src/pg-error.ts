@@ -12,3 +12,6 @@ export function findPgError(error: unknown, match: (error: PgError) => boolean):
 
 export const isUniqueViolation = (error: unknown) =>
   findPgError(error, (e) => e.code === "23505") !== null;
+
+export const isDeadlock = (error: unknown) =>
+  findPgError(error, (e) => e.code === "40P01") !== null;

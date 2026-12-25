@@ -5,16 +5,21 @@ import {
   createOfferInputSchema,
   OFFER_NOTE_MAX_LENGTH,
   OFFER_SIDE_LIMIT,
+  type PartnerSet,
+  type PerList,
   TOPUP_MAX,
 } from "@repo/api/schemas/offer";
 import { fromPartial } from "@total-typescript/shoehorn";
 
 import type { OfferPick } from "@/features/offers/pick";
-import { takeOut } from "@/features/offers/quantity";
+import { takeOut, takeOutAll } from "@/features/offers/quantity";
+import { partnerSet } from "@/features/offers/set-fixture";
+import { picksOfSet } from "@/features/offers/set-picks";
 import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
 
 import {
+  anyAvailable,
   asksOf,
   holdsDraft,
   initialTopup,
@@ -25,6 +30,7 @@ import {
   resolveAsks,
   resolveGetAsks,
   sendGate,
+  settleAsks,
   toggleTopup,
   topupForNear,
   topupRestored,
@@ -33,6 +39,8 @@ import {
   type TopupState,
 } from "./draft";
 import { askPrice, editAmount, type MoneyContext, moneyView } from "./money";
+import { postProblem } from "./post-choice";
+import { pickOnPost } from "./post-items";
 import type { OfferPrefill } from "./types";
 
 type Draft = Parameters<typeof holdsDraft>[0];
@@ -465,7 +473,7 @@ describe("pickProblem", () => {
   const ctx = (over: Partial<Parameters<typeof pickProblem>[2]> = {}) => ({
     get: [],
     live: liveOf(),
-    loaded: true,
+    their: { items: [] },
     nameOf: (p: OfferPick) => `name of ${p.key}`,
     ...over,
   });
@@ -482,7 +490,7 @@ describe("pickProblem", () => {
 
   test("a get pick is not checked against lists when kept, or before load", () => {
     expect(pickProblem("get", { ...ask(), kept: true }, ctx())).toBeNull();
-    expect(pickProblem("get", ask(), ctx({ loaded: false }))).toBeNull();
+    expect(pickProblem("get", ask(), ctx({ their: undefined }))).toBeNull();
   });
 
   test("a give pick named by serial is never not listed", () => {
@@ -1033,5 +1041,277 @@ describe("top-up state", () => {
       ];
       for (const o of outs) expect(o.near === null || o.on).toBe(true);
     }
+  });
+});
+
+describe("sets under You get", () => {
+  const shown = partnerSet(7, ["a:1", "b:2", "c:3", "d:4"]);
+  const hidden = partnerSet(8, ["a", "b", "a"]);
+  const ctx = (get: readonly OfferPick[], sets = [shown, hidden]) => ({
+    get,
+    live: new Map<string, CandidateItem>(),
+    sets: new Map(sets.map((set) => [set.id, set])),
+    their: { items: [] },
+    nameOf: () => "x",
+  });
+  const problems = (get: readonly OfferPick[], sets = [shown, hidden]) =>
+    get.map((p) => pickProblem("get", p, ctx(get, sets)));
+
+  test("Send names the set on every copy of it, by token and by collection", () => {
+    const { get } = build({ get: [...picksOfSet(shown), ...picksOfSet(hidden)] });
+    expect(get.map((item) => [item.collectionSlug, item.objektId, item.setId])).toEqual([
+      ["a", "1", 7],
+      ["b", "2", 7],
+      ["c", "3", 7],
+      ["d", "4", 7],
+      ["a", undefined, 8],
+      ["a", undefined, 8],
+      ["b", undefined, 8],
+    ]);
+  });
+
+  test("a loose pick names none", () => {
+    expect(build({ get: [pick({ key: "o1", objektId: "o1" })] }).get[0]).not.toHaveProperty(
+      "setId",
+    );
+  });
+
+  test("a set on their lists has no problem, though no loose item stands for its objekts", () => {
+    expect(problems([...picksOfSet(shown), ...picksOfSet(hidden)])).toEqual(
+      Array.from({ length: 6 }, () => null),
+    );
+  });
+
+  describe("a picked set that is no longer there", () => {
+    const changed = m.offer_set_changed({ list: "Spares" });
+    const gone = m.offer_flag_not_listed();
+    const lists = [{ slug: "spares", name: "Spares" }];
+    const loose = (...slugs: string[]) =>
+      slugs.map((slug) => copy(`9${slug}`, { collectionSlug: slug, listSlug: "spares" }));
+    const read = (
+      get: readonly OfferPick[],
+      over: { sets?: PartnerSet[]; items?: CandidateItem[]; perList?: PerList },
+    ) =>
+      get.map((p) =>
+        pickProblem("get", p, {
+          ...ctx(get, over.sets ?? []),
+          their: { items: over.items ?? [], perList: over.perList, lists },
+        }),
+      );
+    const all = (get: readonly OfferPick[], reason: string) => get.map(() => reason);
+
+    test("grouped again, it says the set changed", () => {
+      for (const set of [shown, hidden]) {
+        const get = picksOfSet(set);
+        expect(read(get, { sets: [{ ...set, id: 20 }] })).toEqual(all(get, changed));
+      }
+    });
+
+    test("kept as a smaller set under its own id, every pick says it changed", () => {
+      const get = picksOfSet(shown);
+      const short = partnerSet(7, ["a:1", "b:2", "c:3"]);
+      expect(read(get, { sets: [short] })).toEqual(all(get, changed));
+      const fewer = picksOfSet(hidden);
+      expect(read(fewer, { sets: [partnerSet(8, ["a", "b"])] })).toEqual(all(fewer, changed));
+    });
+
+    test("with one objekt gone, it is not listed, though the others are on the list", () => {
+      const beside = { sets: [partnerSet(9, ["x:5", "y:6"])], items: loose("z") };
+      for (const set of [shown, hidden]) {
+        expect(read(picksOfSet(set), beside)).toEqual(all(picksOfSet(set), gone));
+      }
+    });
+
+    test("ungrouped with objekts still there, it says the set changed", () => {
+      const get = picksOfSet(shown);
+      expect(read(get, { items: loose("d") })).toEqual(all(get, changed));
+    });
+
+    test("with none of its objekts on that list, they are not listed", () => {
+      const get = picksOfSet(shown);
+      const elsewhere = [copy("1", { collectionSlug: "a", listSlug: "doubles" })];
+      expect(read(get, {})).toEqual(all(get, gone));
+      expect(read(get, { items: elsewhere })).toEqual(all(get, gone));
+      expect(read(get, { items: loose("z") })).toEqual(all(get, gone));
+      expect(read(get, { sets: [partnerSet(9, ["a:1"], { listSlug: "doubles" })] })).toEqual(
+        all(get, gone),
+      );
+    });
+
+    test("a loose copy counts on each list that has one, not only the list the item names", () => {
+      const get = picksOfSet(shown);
+      const items = [copy("5", { collectionSlug: "a", listSlug: "doubles" })];
+      const onBoth = { shown: [{ objektId: "5" }], any: null };
+      const perList: PerList = { spares: { a: onBoth }, doubles: { a: onBoth } };
+      expect(read(get, { items, perList })).toEqual(all(get, changed));
+    });
+
+    test("a link to a set that is gone says the same of its objekt", () => {
+      const ask = pick({ key: "any:a", collectionSlug: "a", listSlug: "spares", setId: 5 });
+      const dearer = partnerSet(9, ["a:1", "b:2"], { price: 20 });
+      const linked = resolveGetAsks([ask], [], undefined, [dearer]);
+      expect(keysOf(linked)).toEqual(["any:a"]);
+      expect(read(linked, { sets: [dearer] })).toEqual([changed]);
+      expect(read(resolveGetAsks([ask], [], undefined, []), {})).toEqual([gone]);
+    });
+
+    test("the same link after the picker's Done adds no other set, and a loose copy settles it", () => {
+      const ask = pick({ key: "any:a", collectionSlug: "a", listSlug: "spares", setId: 5 });
+      const dearer = partnerSet(9, ["a:1", "b:2"], { price: 20 });
+      const once = resolveGetAsks([ask], [], undefined, [dearer]);
+      expect(resolveGetAsks(once, [], undefined, [dearer])).toEqual(once);
+      const any = copy(null, { collectionSlug: "a", listSlug: "spares", copies: 1, hidden: 1 });
+      expect(resolveGetAsks(once, [any], undefined, [dearer])[0]).not.toHaveProperty("setGone");
+    });
+
+    test("a loose copy on another list does not stand in for the gone set, until Offer on is there", () => {
+      const ask = pick({ key: "any:a", collectionSlug: "a", listSlug: "spares", setId: 5 });
+      const dearer = partnerSet(9, ["a:1", "b:2"], { price: 20 });
+      const [linked] = resolveGetAsks([ask], [], undefined, [dearer]);
+      const loose = copy(null, { collectionSlug: "a", listSlug: "doubles", copies: 1 });
+      const live = new Map([["any:a", loose]]);
+      const problem = (p: OfferPick, post: string) =>
+        postProblem(p, true, post, live) ??
+        pickProblem("get", p, {
+          ...ctx([p], [dearer]),
+          live,
+          their: { items: [loose], lists },
+        });
+      expect(problem(linked!, "spares")).toBe(changed);
+      expect(problem(pickOnPost(linked!, live, "doubles"), "doubles")).toBeNull();
+    });
+  });
+
+  describe("a loose pick its owner has grouped since", () => {
+    const partOf = m.list_set_part_of();
+    const notListed = m.offer_flag_not_listed();
+    const loose = (slug: string, objektId: string | null, listSlug = "spares") =>
+      pick({
+        key: objektId ?? `any:${slug}`,
+        collectionSlug: slug,
+        objektId,
+        listSlug,
+        flags: { transferable: true, reserved: false, inOpenOffer: [], copies: null },
+      });
+
+    test("the copy itself goes only as part of a set, another copy is not listed", () => {
+      expect(problems([loose("a", "1")], [shown])).toEqual([partOf]);
+      expect(problems([loose("a", "99")], [shown])).toEqual([notListed]);
+    });
+
+    test("any copy goes by its collection", () => {
+      expect(problems([loose("a", null)], [shown])).toEqual([partOf]);
+      expect(problems([loose("a", null)], [hidden])).toEqual([partOf]);
+      expect(problems([loose("z", null)], [shown, hidden])).toEqual([notListed]);
+    });
+
+    test("where serials are hidden, every serial gets the same answer", () => {
+      for (const id of ["1", "99"]) expect(problems([loose("a", id)], [hidden])).toEqual([partOf]);
+    });
+
+    test("a set on another list does not count", () => {
+      expect(problems([loose("a", "1", "doubles")], [shown])).toEqual([notListed]);
+    });
+  });
+
+  test("a set in a trade reads as a reserved objekt does", () => {
+    const get = picksOfSet(shown);
+    expect(problems(get, [{ ...shown, open: false }])).toEqual(
+      get.map(() => m.offer_flag_reserved()),
+    );
+  });
+
+  test("before their lists load, a set has no problem", () => {
+    const get = picksOfSet(shown);
+    expect(pickProblem("get", get[0]!, { ...ctx(get, []), their: undefined })).toBeNull();
+  });
+
+  test("a set's copies take none of the loose ones", () => {
+    const any = pick({ key: "any:a", collectionSlug: "a" });
+    const live = new Map([["any:a", copy(null, { collectionSlug: "a", copies: 1, hidden: 1 })]]);
+    const get = [any, ...picksOfSet(shown), ...picksOfSet(hidden)];
+    expect(anyAvailable(any, get, live)).toBe(1);
+    expect(anyAvailable(get.at(-1)!, get, live)).toBeNull();
+  });
+
+  test("a member loose on another list keeps the set's list and no ratio", () => {
+    const [first] = picksOfSet(shown);
+    const live = new Map([["1", copy("1", { listSlug: "doubles", ratio: 3 })]]);
+    expect(postProblem(first!, true, "spares", live)).toBeNull();
+    expect(postProblem(first!, true, "doubles", live)).toBe("other_post");
+    expect(pickOnPost(first!, live, "doubles")).toBe(first!);
+  });
+
+  describe("an ask the offer was started with", () => {
+    const start = (over: Partial<OfferPick> = {}) =>
+      pick({ key: "any:a", collectionSlug: "a", listSlug: "spares", ...over });
+
+    test("one objekt only in a set brings the whole set, and marks that objekt", () => {
+      const got = resolveGetAsks([start()], [], undefined, [shown]);
+      expect(keysOf(got)).toEqual(["1", "2", "3", "4"]);
+      expect(got.map((p) => p.onlyInSet)).toEqual([true, undefined, undefined, undefined]);
+      const token = resolveGetAsks([start({ key: "2", objektId: "2" })], [], undefined, [shown]);
+      expect(token.map((p) => p.onlyInSet)).toEqual([undefined, true, undefined, undefined]);
+    });
+
+    test("a named set comes whole with no objekt marked", () => {
+      const got = resolveGetAsks([start({ setId: 7 })], [], undefined, [shown]);
+      expect(keysOf(got)).toEqual(["1", "2", "3", "4"]);
+      expect(got.some((p) => p.onlyInSet)).toBe(false);
+    });
+
+    test("Remove on the set takes the ask out", () => {
+      for (const set of [shown, hidden]) {
+        const ask = start({ setId: set.id });
+        expect(takeOutAll([ask], resolveGetAsks([ask], [], undefined, [set]))).toEqual([]);
+      }
+    });
+
+    test("a loose copy is asked for alone", () => {
+      const items = [copy("20", { collectionSlug: "a", listSlug: "spares" })];
+      expect(keysOf(resolveGetAsks([start()], items, undefined, [shown]))).toEqual(["20"]);
+    });
+
+    test("a named set that is gone leaves the loose objekt, or an ask not on their lists", () => {
+      const items = [copy("20", { collectionSlug: "a", listSlug: "spares" })];
+      const ask = start({ setId: 5, key: "20", objektId: "20" });
+      const [loose] = resolveGetAsks([ask], items, undefined, []);
+      expect(loose).not.toHaveProperty("setId");
+      expect(loose?.key).toBe("20");
+      const got = resolveGetAsks([start({ setId: 5 })], [], undefined, [shown]);
+      expect(keysOf(got)).toEqual(["any:a"]);
+      expect(got[0]).not.toHaveProperty("setId");
+    });
+
+    test("nothing changes until their lists are read", () => {
+      const ask = start({ setId: 5 });
+      expect(resolveGetAsks([ask], [])).toEqual([ask]);
+    });
+
+    test("an objekt kept from the countered offer never brings its set", () => {
+      const kept = start({ key: "1", objektId: "1", kept: true });
+      expect(resolveGetAsks([kept], [], undefined, [shown])).toEqual([kept]);
+    });
+
+    test("settled after a refusal, an ask stays the copy it stood for once that is in a set", () => {
+      const items = [copy("1", { collectionSlug: "a", listSlug: "spares" })];
+      const flagsOf = (p: OfferPick) => p.flags;
+      const byName = start();
+      const byToken = start({ key: "1", objektId: "1" });
+      for (const ask of [byName, byToken]) {
+        const got = resolveGetAsks([ask], items, undefined, []);
+        const settled = settleAsks([ask], got, flagsOf);
+        expect(settled[0]).not.toHaveProperty("replaces");
+        const after = resolveGetAsks(settled, [], undefined, [shown]);
+        expect(keysOf(after)).toEqual(["1"]);
+        expect(problems(after)).toEqual([m.list_set_part_of()]);
+      }
+    });
+
+    test("settling leaves picks of the picker and kept ones alone", () => {
+      const kept = start({ key: "1", objektId: "1", kept: true });
+      const picks = [kept, ...picksOfSet(shown)];
+      expect(settleAsks(picks, picks, () => null)).toEqual(picks);
+    });
   });
 });

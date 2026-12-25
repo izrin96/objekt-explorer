@@ -1,14 +1,21 @@
+import { canHoldSets } from "@repo/api/schemas/list";
 import type { ListObjekt } from "@repo/lib/types/objekt";
-import { type RefObject, useRef } from "react";
+import { type RefObject, useEffect, useRef } from "react";
 
 import type { StoredList } from "@/features/list/list-draft";
 import type { RatioSide } from "@/features/list/ratio-text";
 import { RemoveFromListDialog } from "@/features/list/remove-from-list-dialog";
 import { SetCountDialog } from "@/features/list/set-count-dialog";
+import { SetDialog, type SetDialogMode } from "@/features/list/set-dialog";
+import { setsOf } from "@/features/list/set-entries";
+import { setListTerms } from "@/features/list/set-label";
+import type { SetTileActions } from "@/features/list/set-member-actions";
 import { SetPriceDialog } from "@/features/list/set-price-dialog";
 import { SetRatioDialog } from "@/features/list/set-ratio-dialog";
+import { UngroupDialog } from "@/features/list/ungroup-dialog";
 import { useEntryDialogs } from "@/features/list/use-entry-dialogs";
 import type { Tile } from "@/features/list/want-tiles";
+import { focusIfLost } from "@/lib/a11y";
 
 import type { EntryActions } from "./preview-entries";
 
@@ -44,39 +51,48 @@ function focusTarget(target: FocusTarget | null, fallback: HTMLElement | null) {
 
 export function useSideDialogs({
   slug,
+  entries,
   stored,
   side,
   fallback,
+  onGrouped,
 }: {
   slug: string;
+  entries: readonly ListObjekt[];
   stored: StoredList | undefined;
   side: RatioSide | null;
   fallback: RefObject<HTMLElement | null>;
+  onGrouped?: () => void;
 }) {
-  const { openPrice, openRatio, openCount, openRemove, price, ratio, count, remove } =
+  const { openPrice, openRatio, openCount, openRemove, openSet, openUngroup, ...opened } =
     useEntryDialogs();
+  const { price, ratio, count, remove, set, ungroup } = opened;
   const target = useRef<FocusTarget | null>(null);
   const currency = stored?.listType === "sale" ? (stored.currency ?? null) : null;
   const listRatio = stored?.ratio ?? null;
 
   const isWant = stored?.listType === "want";
+  const takesSets = stored !== undefined && canHoldSets(stored.listType, stored.isProfileBind);
 
+  const entryTarget = (thumb: HTMLElement): EntryTarget => {
+    const grid = thumb.closest("[data-entry-grid]");
+    const thumbs = grid ? [...grid.querySelectorAll<HTMLElement>(THUMBS)] : [];
+    const index = thumbs.indexOf(thumb);
+    return {
+      kind: "entry",
+      grid,
+      id: thumb.dataset.entryThumb!,
+      next: thumbs[index + 1]?.dataset.entryThumb ?? null,
+      index,
+      removed: false,
+    };
+  };
   const openAt = (
     open: (objekts: ListObjekt[]) => void,
     tile: Tile<ListObjekt>,
     thumb: HTMLElement,
   ) => {
-    const grid = thumb.closest("[data-entry-grid]");
-    const thumbs = grid ? [...grid.querySelectorAll<HTMLElement>(THUMBS)] : [];
-    const index = thumbs.indexOf(thumb);
-    target.current = {
-      kind: "entry",
-      grid,
-      id: String(tile[0].entryId),
-      next: thumbs[index + 1]?.dataset.entryThumb ?? null,
-      index,
-      removed: false,
-    };
+    target.current = entryTarget(thumb);
     open(tile);
   };
   const openAll = (
@@ -88,6 +104,24 @@ export function useSideDialogs({
     open(objekts);
   };
   const finalFocus = () => focusTarget(target.current, fallback.current);
+  const ungroupFrom = useRef<HTMLElement | null>(null);
+  const pressed = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!pressed.current || pressed.current.isConnected) return;
+    pressed.current = null;
+    focusIfLost(finalFocus);
+  });
+  const askUngroup = (objekts: ListObjekt[], from: HTMLElement | null, back: FocusTarget) => {
+    target.current = back;
+    ungroupFrom.current = from;
+    openUngroup(setsOf(entries, objekts));
+  };
+  const openSetAll = (mode: SetDialogMode) => (objekts: ListObjekt[], from: HTMLElement | null) =>
+    openAll((ticked) => openSet(mode, ticked), objekts, from);
+  const setTileActions: SetTileActions = {
+    edit: (members, tile) => openAt((objekts) => openSet("edit", objekts), members, tile),
+    ungroup: (members, tile) => askUngroup(members, tile, entryTarget(tile)),
+  };
   const bulkActions = {
     price:
       currency === null
@@ -101,6 +135,10 @@ export function useSideDialogs({
       ? (objekts: ListObjekt[], from: HTMLElement | null) => openAll(openCount, objekts, from)
       : null,
     remove: (objekts: ListObjekt[], from: HTMLElement | null) => openAll(openRemove, objekts, from),
+    make: openSetAll("make"),
+    edit: openSetAll("edit"),
+    ungroup: (objekts: ListObjekt[], from: HTMLElement | null) =>
+      askUngroup(objekts, from, { kind: "bulk", from, removed: false }),
   };
   const actions: EntryActions = {
     price: currency === null ? null : (tile, thumb) => openAt(openPrice, tile, thumb),
@@ -123,6 +161,37 @@ export function useSideDialogs({
         />
       )}
       {isWant ? <SetCountDialog {...count} slug={slug} finalFocus={finalFocus} /> : null}
+      {takesSets ? (
+        <SetDialog
+          {...set}
+          wholeList={entries}
+          slug={slug}
+          listType={stored.listType}
+          listRatio={listRatio}
+          currency={currency}
+          finalFocus={finalFocus}
+          onSaved={() => {
+            if (set.mode === "edit") return;
+            if (target.current?.kind === "bulk") target.current.removed = true;
+            onGrouped?.();
+          }}
+        />
+      ) : null}
+      {takesSets ? (
+        <UngroupDialog
+          {...ungroup}
+          slug={slug}
+          listTerms={setListTerms({ side, currency, listRatio })}
+          finalFocus={() => (ungroupFrom.current?.isConnected ? ungroupFrom.current : finalFocus())}
+          onConfirm={() => {
+            pressed.current = ungroupFrom.current;
+            if (target.current?.kind === "entry") target.current.removed = true;
+          }}
+          onError={() => {
+            pressed.current = null;
+          }}
+        />
+      ) : null}
       <RemoveFromListDialog
         {...remove}
         slug={slug}
@@ -133,5 +202,5 @@ export function useSideDialogs({
       />
     </>
   );
-  return { actions, bulkActions, dialogs, currency };
+  return { actions, bulkActions, setTileActions, dialogs, currency, takesSets };
 }

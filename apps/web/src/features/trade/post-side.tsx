@@ -8,6 +8,7 @@ import { RatioChip } from "@/features/list/ratio-chip";
 import { type RatioSide, ratioName } from "@/features/list/ratio-text";
 import { collectionName } from "@/features/objekt/collection-name";
 import { ObjektCard, QTY_BADGE, RATIO_ON_CARD } from "@/features/objekt/objekt-card";
+import { NEAR_RING, RING, SlugTile } from "@/features/objekt/thumb-grid";
 import { useElementSize } from "@/hooks/use-element-size";
 import { nearRingText } from "@/lib/near-text";
 import { formatCount } from "@/lib/number";
@@ -21,7 +22,6 @@ import { type OfferRule, offerRuleText } from "./offer-rule";
 import type { PostSideData } from "./post-types";
 import { fitCount, hiddenCopies } from "./strip-fit";
 import { stripTileTitle } from "./strip-tile-title";
-import { NEAR_RING, RING, SlugTile } from "./thumb-grid";
 
 const FIT = { thumb: 40, gap: 6, fallback: 4, lines: 1 };
 
@@ -156,7 +156,7 @@ const StripTile = memo(function StripTile({
           objekt={collection}
           image="thumbnail"
           hideLabel
-          onOpen={(objekt) => onOpen(objekt, near)}
+          onOpen={(objekt) => onOpen(objekt, { near })}
           className={ring}
           description={description}
         />

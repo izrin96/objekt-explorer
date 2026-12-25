@@ -22,6 +22,7 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "@/components/ui/menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toastManager } from "@/components/ui/toast";
+import { missingSetsText } from "@/features/list/set-label";
 import { TagBadges } from "@/features/list/tag-label";
 import { formatCount } from "@/lib/number";
 import { relativeTime } from "@/lib/time";
@@ -276,6 +277,7 @@ function MyPostRow({
     followed === 0 ? null : m.trade_post_follows_lists(),
     changed ? m.trade_updated_at({ time: when }) : null,
     post.listed ? null : m.trade_post_idle_hint(),
+    post.missingSets > 0 ? missingSetsText(post.missingSets) : null,
     closedLine(
       post.openToOffers,
       post.lists.some((list) => list.role === "want"),
@@ -441,6 +443,7 @@ function NotPostedRow({ item }: { item: NotPosted }) {
         <p className="text-muted-foreground text-xs text-pretty">
           {[
             ...item.sides.map(sideText),
+            item.missingSets > 0 ? missingSetsText(item.missingSets) : null,
             closedLine(
               item.openToOffers,
               item.sides.some((side) => side.role === "want" && side.count + side.rules > 0),

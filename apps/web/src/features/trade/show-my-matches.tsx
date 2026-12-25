@@ -1,14 +1,14 @@
 import type { GridObjekt } from "@repo/lib/types/objekt";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { useId } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { TogglePrimitive } from "@/components/ui/toggle";
 import { ObjektStaticGrid } from "@/features/objekt/objekt-virtual-grid";
+import { NEAR_RING } from "@/features/objekt/thumb-grid";
 import { MatchedListsChip } from "@/features/trade/matched-lists";
 import type { SideNear } from "@/features/trade/near";
-import { NEAR_RING } from "@/features/trade/thumb-grid";
 import { nearCountText, nearRingText } from "@/lib/near-text";
 import { formatCount } from "@/lib/number";
 import { refusalText } from "@/lib/refusal";
@@ -91,10 +91,12 @@ const NEAR_SHOWN = 120;
 export function NearMatches<T extends GridObjekt>({
   near,
   objekts,
+  above,
   ...grid
 }: {
   near: SideNear;
   objekts: readonly T[];
+  above?: ReactNode;
 } & Omit<ComponentProps<typeof ObjektStaticGrid<T>>, "objekts" | "ring">) {
   const tiles = grid.filters.grouped
     ? [...Map.groupBy(objekts, (objekt) => objekt.collectionId).values()]
@@ -107,6 +109,7 @@ export function NearMatches<T extends GridObjekt>({
       <h3 id={titleId} className="text-muted-foreground text-sm">
         {nearCountText(near.verb, near.count)}
       </h3>
+      {above}
       <ObjektStaticGrid
         {...grid}
         objekts={shown}

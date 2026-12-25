@@ -25,6 +25,7 @@ import {
   type CandidateItem,
   type PartnerList,
   type PartnerPost,
+  type PartnerSet,
   type PerList,
   type SalePrices,
 } from "../../../schemas/offer";
@@ -79,6 +80,7 @@ export type CandidatesPage = {
   salePrices?: SalePrices;
   /** theirs, whole list only: what each list offers of a collection on two or more; absent, `items` is right for every list */
   perList?: PerList;
+  sets?: PartnerSet[];
   wanted: string[];
   /** with Only what they want on: each near or loose copy's tag, by collection */
   tags?: Record<string, PickerTag>;

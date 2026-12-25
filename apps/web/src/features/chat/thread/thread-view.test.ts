@@ -146,6 +146,7 @@ describe("postOfferOf", () => {
         list: { id: 1, slug: "post-slug", name: "Post", profileSlug: null, profile: null },
         has: has ? side : null,
         wants: null,
+        sets: 0,
         price: null,
       },
       match: withMatch ? match : null,
