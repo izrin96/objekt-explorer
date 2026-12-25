@@ -38,6 +38,7 @@ export function RulesStrip() {
   const list = useListTarget();
   const { data: rules } = useListRules(list.slug, list.listType);
   const [showAll, setShowAll] = useState(false);
+  const [openRuleId, setOpenRuleId] = useState<number | null>(null);
   const firstHidden = useRef<HTMLButtonElement>(null);
   const headingId = useId();
 
@@ -57,6 +58,9 @@ export function RulesStrip() {
           <RuleRow
             key={rule.id}
             rule={rule}
+            expanded={rule.id === openRuleId}
+            otherExpanded={openRuleId !== null && rule.id !== openRuleId}
+            onExpandedChange={(expanded) => setOpenRuleId(expanded ? rule.id : null)}
             tileRef={i === FIRST_RULES ? firstHidden : undefined}
           />
         ))}
@@ -78,12 +82,24 @@ export function RulesStrip() {
   );
 }
 
-function RuleRow({ rule, tileRef }: { rule: Rule; tileRef?: Ref<HTMLButtonElement> }) {
+function RuleRow({
+  rule,
+  expanded,
+  otherExpanded,
+  onExpandedChange,
+  tileRef,
+}: {
+  rule: Rule;
+  expanded: boolean;
+  otherExpanded: boolean;
+  onExpandedChange: (expanded: boolean) => void;
+  tileRef?: Ref<HTMLButtonElement>;
+}) {
   const ruleText = useRuleText();
   const text = useRuleFaceText()(rule, { total: rule.canMatch });
   const list = useListTarget();
   const isOwner = useListOwned();
-  const [expanded, setExpanded] = useState(false);
+  const rowRef = useRef<HTMLDivElement>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [confirm, setConfirm] = useState<"delete" | "detach" | null>(null);
   const ratio = appliedRatio(rule.ratio, list.ratio);
@@ -105,9 +121,17 @@ function RuleRow({ rule, tileRef }: { rule: Rule; tileRef?: Ref<HTMLButtonElemen
         : m.rule_includes_owned_theirs(),
   ].filter((part) => part !== null);
 
+  // the rule this one closes may sit above it, thousands of pixels tall
+  const expandInPlace = (next: boolean) => {
+    const top = rowRef.current?.getBoundingClientRect().top ?? 0;
+    flushSync(() => onExpandedChange(next));
+    const moved = (rowRef.current?.getBoundingClientRect().top ?? 0) - top;
+    window.scrollBy({ top: moved, behavior: "instant" });
+  };
+
   return (
-    <Collapsible open={expanded} onOpenChange={setExpanded} render={<li />} className="contents">
-      <div className="flex min-w-0 items-center gap-1 py-1">
+    <Collapsible open={expanded} onOpenChange={expandInPlace} render={<li />} className="contents">
+      <div ref={rowRef} className="flex min-w-0 items-center gap-1 py-1">
         <CollapsibleTrigger
           ref={tileRef}
           className={cn(
@@ -157,7 +181,7 @@ function RuleRow({ rule, tileRef }: { rule: Rule; tileRef?: Ref<HTMLButtonElemen
               <RuleMenuItems
                 covers={rule.covers}
                 expanded={expanded}
-                onSeeObjekts={() => setExpanded((value) => !value)}
+                onSeeObjekts={() => expandInPlace(!expanded)}
                 onEdit={() => setEditOpen(true)}
                 onConfirm={setConfirm}
               />
@@ -165,14 +189,16 @@ function RuleRow({ rule, tileRef }: { rule: Rule; tileRef?: Ref<HTMLButtonElemen
           </Menu>
         ) : null}
       </div>
-      <CollapsiblePanel className="col-span-full min-w-0 motion-reduce:transition-none">
-        <div className="mx-2 mt-1 mb-2 rounded-xl border">
-          <h3 className="px-3 pt-3 pb-2 text-sm font-medium text-pretty wrap-anywhere">
-            {ruleText(rule)}
-          </h3>
-          <RuleObjekts slug={list.slug} ruleId={rule.id} owner={isOwner} />
-        </div>
-      </CollapsiblePanel>
+      {otherExpanded ? null : (
+        <CollapsiblePanel className="col-span-full min-w-0 motion-reduce:transition-none">
+          <div className="mx-2 mt-1 mb-2 rounded-xl border">
+            <h3 className="px-3 pt-3 pb-2 text-sm font-medium text-pretty wrap-anywhere">
+              {ruleText(rule)}
+            </h3>
+            <RuleObjekts slug={list.slug} ruleId={rule.id} owner={isOwner} />
+          </div>
+        </CollapsiblePanel>
+      )}
       {isOwner ? (
         <>
           <RuleDialog
