@@ -22,6 +22,7 @@ import { m } from "@/paraglide/messages";
 import { useSelection } from "@/stores/selection";
 
 import { useEditSet, useMakeSets } from "./actions";
+import { hasSet, setMembersOf } from "./set-entries";
 import { SetFace, SetName } from "./set-face";
 import { entrySetLabel, memberSetLabel, memberWants, type SetListTerms } from "./set-label";
 import { inNameOrder, objektNames, setNameOf } from "./set-name";
@@ -60,8 +61,8 @@ export function SetDialog({
   onOpenChange: (open: boolean) => void;
   mode: SetDialogMode;
   objekts: ListObjekt[];
-  /** all of the list, whatever its filters show: an edited set is named from it */
-  entries: readonly ListObjekt[];
+  /** all of the list, whatever its filters show: an edited set is named from it. None before it is read */
+  entries: readonly ListObjekt[] | undefined;
   slug: string;
   listType: ListType;
   listRatio: number | null;
@@ -304,12 +305,12 @@ function EditSet({
   sale,
   listTerms,
   onSaved,
-}: FormProps & { entries: readonly ListObjekt[] }) {
+}: FormProps & { entries: readonly ListObjekt[] | undefined }) {
   const edit = useEditSet();
   const set = objekts.find((objekt) => objekt.set)?.set;
   const [terms, setTerms] = useState({ price: set?.price ?? null, asks: set?.asks ?? null });
 
-  const members = set ? entries.filter((entry) => entry.set?.id === set.id) : [];
+  const members = set ? setMembersOf(entries ?? [], [{ set }]) : [];
   const blank = set ? memberWants(members, { ...set, asks: null }, listTerms.swaps) : null;
 
   return (
@@ -318,7 +319,7 @@ function EditSet({
       title={m.list_set_edit()}
       submitLabel={m.common_actions_save()}
       pending={edit.isPending}
-      blocked={!set || !validAsks(terms.asks)}
+      blocked={!set || !hasSet(entries, set.id) || !validAsks(terms.asks)}
       onSubmit={() => {
         if (set) edit.mutate({ slug, setId: set.id, ...terms }, { onSuccess: onSaved });
       }}

@@ -592,7 +592,7 @@ function ListEntries() {
       {canSet ? (
         <SetDialog
           {...dialogs.set}
-          entries={wholeEntries ?? []}
+          entries={wholeEntries}
           slug={list.slug}
           listType={list.listType}
           listRatio={listRatio}

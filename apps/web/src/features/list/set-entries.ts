@@ -17,6 +17,11 @@ export function setMembersOf<T extends Entry>(entries: readonly T[], objekts: re
   return entries.filter((entry) => entry.set && ids.has(entry.set.id));
 }
 
+/** Whether the list still has this set; an unread list is taken to have it. */
+export function hasSet(entries: readonly Entry[] | undefined, id: number): boolean {
+  return entries === undefined || entries.some(({ set }) => set?.id === id);
+}
+
 export function canGroup(objekts: readonly Entry[]): boolean {
   return objekts.length >= SET_SIZE_MIN && looseOf(objekts).length === objekts.length;
 }

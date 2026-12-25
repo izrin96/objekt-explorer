@@ -6,6 +6,7 @@ import { fromPartial } from "@total-typescript/shoehorn";
 import {
   canGroup,
   hasCutSet,
+  hasSet,
   looseOf,
   setIdsOf,
   setMembersOf,
@@ -41,6 +42,13 @@ describe("set entries", () => {
 
   test("setIdsOf names each set once", () => {
     expect(setIdsOf([loose, member, other, broken])).toEqual([7, 8]);
+  });
+
+  test("hasSet is false only once the list was read without it", () => {
+    expect(hasSet([loose, member], 7)).toBe(true);
+    expect(hasSet([loose, broken], 7)).toBe(false);
+    expect(hasSet([], 7)).toBe(false);
+    expect(hasSet(undefined, 7)).toBe(true);
   });
 
   test("canGroup needs two or more, all loose", () => {
