@@ -3,6 +3,8 @@ import type { ValidObjekt } from "@repo/lib/types/objekt";
 
 import type { SalePrice } from "@/features/offers/buy-label";
 
+import type { SetTileView } from "./set-tiles";
+
 export type { NearVerb, SideNear };
 
 export type NearOpen = {
@@ -14,14 +16,20 @@ export type NearOpen = {
   makeOffer?: () => void;
 };
 
-export type ObjektAsk = {
-  person: string;
-  list: string;
-  sale: boolean;
-  price?: SalePrice;
-  offer: () => void;
-};
+export type ObjektAsk =
+  | {
+      set?: undefined;
+      person: string;
+      list: string;
+      sale: boolean;
+      price?: SalePrice;
+      offer: () => void;
+    }
+  | { set: { name: string; label: string }; button?: { label: string; offer: () => void } };
 
 export type OpenObjekt = (objekt: ValidObjekt, near?: NearOpen, ask?: ObjektAsk) => void;
 
-export type OpenSideObjekt = (objekt: ValidObjekt, near?: NearOpen, price?: SalePrice) => void;
+export type OpenSideObjekt = (
+  objekt: ValidObjekt,
+  from?: { near?: NearOpen; price?: SalePrice; set?: SetTileView },
+) => void;

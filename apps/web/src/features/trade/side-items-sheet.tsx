@@ -33,7 +33,7 @@ import { type NearOpen, type OpenSideObjekt, type SideNear } from "./near";
 import { sideItemsOptions } from "./queries";
 import { offerActions } from "./set-offer-actions";
 import { SetTiles } from "./set-tile";
-import { type FeedSet, feedSetViews, hasMoreMatches } from "./set-tiles";
+import { feedSetViews, hasMoreMatches, type SetTileView } from "./set-tiles";
 import { SideCompareContext } from "./side-compare-context";
 import type { SideProps } from "./side-props";
 import { NEAR_RING, RING, SlugTile } from "./thumb-grid";
@@ -80,7 +80,7 @@ function SideCard({
         objekt={collection}
         image="thumbnail"
         qty={item.qty > 1 ? item.qty : undefined}
-        onOpen={(objekt) => onOpen(objekt, near, salePrice)}
+        onOpen={(objekt) => onOpen(objekt, { near, price: salePrice })}
         imageClassName={ring}
         description={description}
         price={price?.text}
@@ -129,7 +129,7 @@ export function SideItemsSheet({
   label,
   onOfferSet,
 }: SideProps & {
-  onOfferSet?: (set: FeedSet) => void;
+  onOfferSet?: (set: SetTileView) => void;
   rules?: ReactNode;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -156,12 +156,16 @@ export function SideItemsSheet({
     }
   }
   const ringed = items.filter((item) => item.ringed);
-  const sets = first?.sets ?? [];
+  const sets = feedSetViews(first?.sets ?? [], {
+    collections,
+    currency: side.list.currency,
+    near: first?.near?.verb,
+  });
   const ringedSets = sets.filter((set) => set.ringed);
 
-  const openObjekt: OpenSideObjekt = (objekt, near, price) => {
+  const openObjekt: OpenSideObjekt = (objekt, from) => {
     onOpenChange(false);
-    onOpen(objekt, near, price);
+    onOpen(objekt, from);
   };
   const nearOf = (myListIds: readonly number[]): NearOpen | undefined =>
     first?.near
@@ -197,15 +201,11 @@ export function SideItemsSheet({
     />
   );
 
-  const setTiles = (shown: readonly FeedSet[]) =>
+  const setTiles = (shown: readonly SetTileView[]) =>
     shown.length > 0 ? (
       <SetTiles
-        sets={feedSetViews(shown, {
-          collections,
-          currency: side.list.currency,
-          near: first?.near?.verb,
-        })}
-        onOpen={openObjekt}
+        sets={shown}
+        onOpen={(objekt, set) => openObjekt(objekt, { set })}
         actions={offerActions(side.role, shown, side.list.currency, onOfferSet)}
       />
     ) : null;

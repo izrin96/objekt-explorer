@@ -3,13 +3,13 @@ import { HandshakeIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 
 import type { SetActions } from "./set-tile";
-import { type FeedSet, setOfferLabel } from "./set-tiles";
+import { setOfferLabel, type SetTileView } from "./set-tiles";
 
 export function offerActions(
   role: "have" | "want" | "sale",
-  sets: readonly FeedSet[],
+  sets: readonly SetTileView[],
   currency: string | null,
-  onOffer: ((set: FeedSet) => void) | undefined,
+  onOffer: ((set: SetTileView) => void) | undefined,
 ): SetActions | undefined {
   if (!onOffer || role === "want") return undefined;
   return (setId, { close }) => {

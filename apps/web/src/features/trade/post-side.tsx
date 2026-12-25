@@ -156,7 +156,7 @@ const StripTile = memo(function StripTile({
           objekt={collection}
           image="thumbnail"
           hideLabel
-          onOpen={(objekt) => onOpen(objekt, near)}
+          onOpen={(objekt) => onOpen(objekt, { near })}
           className={ring}
           description={description}
         />

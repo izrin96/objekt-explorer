@@ -44,6 +44,7 @@ describe("feedSetViews", () => {
       id: 1,
       name: "Lynn A2 1Z–2Z",
       label: "Set of 2 · $9.00",
+      price: 9,
       rest: 0,
     });
     expect(view!.objekts).toEqual([

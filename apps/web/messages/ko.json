@@ -2590,6 +2590,7 @@
   "list_set_label_price": "{count}개 세트 · {price}",
   "list_set_label_asks": "{count}개 세트 · {asks}개 희망",
   "list_set_name_members": "멤버 {count}명, {numbers}",
+  "list_set_part_of": "이 오브젝트는 세트로만 거래됩니다.",
   "list_set_label_missing": "{count}개 세트 · {missing}개 없음",
   "list_set_make": "세트로 묶기",
   "list_set_split": "멤버별로 묶기",

@@ -2590,6 +2590,7 @@
   "list_set_label_price": "Set of {count} · {price}",
   "list_set_label_asks": "Set of {count} · wants {asks}",
   "list_set_name_members": "{count} members, {numbers}",
+  "list_set_part_of": "This copy goes only as part of a set.",
   "list_set_label_missing": "Set of {count} · {missing} missing",
   "list_set_make": "Group as a set",
   "list_set_split": "Group by member",
