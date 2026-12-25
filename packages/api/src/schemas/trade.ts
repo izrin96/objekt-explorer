@@ -193,6 +193,21 @@ const feedCollectionsSchema = z.record(
   z.union([ownedObjektSchema, indexedObjektSchema]),
 );
 
+const setNamePartsSchema = z
+  .object({
+    members: z.number().int().meta({ description: "How many members its objekts are of" }),
+    first: z.string().meta({ description: "The slug of its first objekt" }),
+    runs: z.array(z.object({ first: z.string(), last: z.string() })).meta({
+      description:
+        "Up to two runs of consecutive numbers, by their first and last slugs, which are the first member's; empty when its members have different numbers or more than two runs",
+    }),
+    rest: z.number().int().meta({
+      description:
+        "How many of its objekts neither the runs nor, when there are none, the first objekt covers",
+    }),
+  })
+  .meta({ description: "What the set's name is made of, from all its objekts" });
+
 const sideSetSchema = z
   .object({
     id: z.number().int(),
@@ -202,20 +217,23 @@ const sideSetSchema = z
       .optional()
       .meta({ description: "The price of the whole set, on a sale side that names one" }),
     asks: z.number().int().optional().meta({
-      description: "How many objekts the owner wants for the whole set, on a have side that says",
+      description:
+        "How many objekts the owner wants for the whole set, on a have side: the set's own number, or what its objekts' trade ratios add up to; absent when it has no number and no objekt has a ratio",
     }),
+    name: setNamePartsSchema,
     slugs: z.array(z.string()).meta({
       description:
-        "The collection of each of its objekts, newest first; a feed post names up to 24",
+        "The collection of each of its objekts, those that match first, then by member, season and number; a feed post names up to 24",
+    }),
+    matched: z.number().int().meta({
+      description:
+        "How many of the first `slugs` match, or are near matches when it holds only those",
     }),
     ringed: z.literal(true).optional().meta({ description: "One of its objekts matches" }),
     near: z
       .array(z.number().int())
       .optional()
       .meta({ description: "It holds near matches only: the viewer's lists behind them" }),
-    ratio: z.number().int().optional().meta({
-      description: "With no `asks`, the highest trade ratio of its objekts; absent is 1:1",
-    }),
   })
   .meta({ description: "Objekts of one side that go only together" });
 

@@ -1,7 +1,14 @@
 import { normalizeCurrency } from "@repo/lib/currency";
 
 import { type OfferAskView, TOPUP_MAX } from "../schemas/offer";
-import type { AskPick, AskSets, OfferAsk, PostAsks, WantRatios } from "../schemas/offer-ask";
+import type {
+  AskPick,
+  AskSet,
+  AskSets,
+  OfferAsk,
+  PostAsks,
+  WantRatios,
+} from "../schemas/offer-ask";
 import type { SetRow } from "./list-sets";
 import { anyRatioOf, type Copy, entryCovering } from "./offer-entry-ratio";
 import type { PartnerRow } from "./offer-recipient-rules";
@@ -73,16 +80,28 @@ export function postWantOf(
   return row?.wantListId ?? null;
 }
 
+type Rated = { ratio?: number | null };
+
+export const ownRatioSumOf = (members: readonly Rated[]) =>
+  members.reduce((sum, { ratio }) => sum + (ratio ?? 1), 0);
+
+export const wantsOf = ({
+  size,
+  asks,
+  ownRatioSum,
+}: Pick<AskSet, "size" | "asks" | "ownRatioSum">): number | null =>
+  asks ?? (ownRatioSum > size ? ownRatioSum : null);
+
 export function askSetsOf(
   sets: readonly SetRow[],
   members: readonly { setId: number | null; ratio: number | null }[],
 ): AskSets {
   const own = Map.groupBy(members, (member) => member.setId);
   return Object.fromEntries(
-    sets.map(({ id, size, price, asks }) => {
-      const ownRatioSum = (own.get(id) ?? []).reduce((sum, { ratio }) => sum + (ratio ?? 1), 0);
-      return [id, { size, price, asks, ownRatioSum }];
-    }),
+    sets.map(({ id, size, price, asks }) => [
+      id,
+      { size, price, asks, ownRatioSum: ownRatioSumOf(own.get(id) ?? []) },
+    ]),
   );
 }
 
