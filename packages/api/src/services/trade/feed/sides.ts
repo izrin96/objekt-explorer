@@ -69,7 +69,7 @@ async function fetchAsks(ids: readonly number[]) {
   return new Map(rows.map((row) => [row.id, row]));
 }
 
-/** Which of a list's collections match the viewer's lists, and which of theirs: none on their own. */
+/** Which of a list's collections and rules match the viewer's lists, and which of theirs: none on their own. */
 export async function fetchListMatches(viewerId: string, listId: number) {
   const list = await findTradeList(viewerId, listId);
   if (list.userId === viewerId) {

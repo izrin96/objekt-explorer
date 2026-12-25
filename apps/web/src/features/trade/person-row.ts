@@ -40,7 +40,6 @@ export function leadPost<P extends RowPost>(
   return orderPosts(posts, swapPostId)[0];
 }
 
-/** The shown post that carries the row's swap chip; with none, the chip goes beside the name. */
 export function swapChipPost<P extends { id: number }>(shown: readonly P[], swapPostId?: number) {
   return shown.find((post) => post.id === swapPostId);
 }
