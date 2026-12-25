@@ -83,6 +83,7 @@ export function PostBlock({
   handle,
   offerHandle,
   focused,
+  swapChip,
   collections,
   onOpen,
 }: {
@@ -96,6 +97,7 @@ export function PostBlock({
   handle: string | null;
   offerHandle: string | null;
   focused: boolean;
+  swapChip?: ReactNode;
   collections: Readonly<Record<string, ValidObjekt | undefined>>;
   onOpen: OpenObjekt;
 }) {
@@ -106,6 +108,7 @@ export function PostBlock({
     <>
       <TagBadges tags={post.tags} className="flex-wrap font-sans normal-case" />
       <PostTitle name={post.name} number={post.number} />
+      {swapChip ? <span className="flex font-sans normal-case">{swapChip}</span> : null}
     </>
   );
   const offerRule = offerRuleOf(post.openToOffers, feedWantHolds(post.sides));

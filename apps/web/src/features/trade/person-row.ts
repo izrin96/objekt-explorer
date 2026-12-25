@@ -23,14 +23,25 @@ const bumpTime = (post: RowPost) => Date.parse(post.bumpedAt ?? post.updatedAt);
 
 const anchorId = (post: RowPost) => post.sides[0]?.list.id ?? 0;
 
-export function orderPosts<P extends RowPost>(posts: readonly P[]): P[] {
+export function orderPosts<P extends RowPost>(posts: readonly P[], swapPostId?: number): P[] {
   return posts.toSorted(
-    (a, b) => hits(b) - hits(a) || bumpTime(b) - bumpTime(a) || anchorId(b) - anchorId(a),
+    (a, b) =>
+      Number(b.id === swapPostId) - Number(a.id === swapPostId) ||
+      hits(b) - hits(a) ||
+      bumpTime(b) - bumpTime(a) ||
+      anchorId(b) - anchorId(a),
   );
 }
 
-export function leadPost<P extends RowPost>(posts: readonly P[]): P | undefined {
-  return orderPosts(posts)[0];
+export function leadPost<P extends RowPost>(
+  posts: readonly P[],
+  swapPostId?: number,
+): P | undefined {
+  return orderPosts(posts, swapPostId)[0];
+}
+
+export function swapChipPost<P extends { id: number }>(shown: readonly P[], swapPostId?: number) {
+  return shown.find((post) => post.id === swapPostId);
 }
 
 export type MatchBand =
@@ -44,30 +55,6 @@ export function matchBand(counts: MatchCounts | undefined): MatchBand | null {
   const swap = mutualOf(counts);
   if (swap > 0) return { kind: "swap", swap, theyHave, youHave };
   return { kind: "oneWay", theyHave, youHave };
-}
-
-export function swapThroughRules(
-  counts: MatchCounts | undefined,
-  posts: readonly {
-    id: number;
-    ruleMatches: readonly { slug: string; listId: number; swap: boolean }[];
-  }[],
-) {
-  if (!counts?.swapPair) return 0;
-  const swap = mutualOf(counts);
-  if (swap === 0) return 0;
-  const { myListIds, theirPostId } = counts.swapPair;
-  const viaRules = new Set(
-    posts.flatMap((post) =>
-      post.id === theirPostId
-        ? post.ruleMatches.flatMap((found) =>
-            found.swap && myListIds.includes(found.listId) ? [found.slug] : [],
-          )
-        : [],
-    ),
-  ).size;
-  const byHand = Math.max(0, counts.swapTheyHave - viaRules);
-  return Math.max(0, swap - byHand);
 }
 
 export function listCount(post: RowPost, side: { role: "have" | "want" | "sale" }) {

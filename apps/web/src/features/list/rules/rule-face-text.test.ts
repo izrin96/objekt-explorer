@@ -4,7 +4,7 @@ import type { ListRuleDef } from "@repo/api/schemas/list-rule";
 
 import { check } from "@/test/check";
 
-import { ruleFaceText } from "./rule-face";
+import { ruleFaceText } from "./rule-face-text";
 
 const rule = (over: Partial<ListRuleDef>): ListRuleDef => ({
   kind: "set",
@@ -80,5 +80,29 @@ describe("ruleFaceText", () => {
   test("one objekt, and none", () => {
     check(lines(cc366, { total: 1 })[1]).toBe("tripleS · 1 objekt");
     check(lines(cc366, { total: 0 })[1]).toBe("tripleS · 0 objekts");
+  });
+
+  test("one rule takes every match of the strip, so the count shows once", () => {
+    const text = ruleFaceText(rule({}), { total: 2711, matched: 9, sideMatched: 9 });
+    check(text.count).toBe("2,711 objekts");
+    check(text.viewerHasSome).toBe(true);
+    check(text.countIsViewers).toBe(false);
+  });
+
+  test("two rules share the strip's matches", () => {
+    const counts = [7, 2].map((matched) => {
+      const text = ruleFaceText(rule({}), { total: 2711, matched, sideMatched: 9 });
+      return [text.count, text.countIsViewers];
+    });
+    check(counts).toEqual([
+      ["7 you have", true],
+      ["2 you have", true],
+    ]);
+  });
+
+  test("no side count, as in the sheet", () => {
+    const text = ruleFaceText(rule({}), { total: 2711, matched: 9 });
+    check([text.count, text.countIsViewers]).toEqual(["9 you have", true]);
+    check(ruleFaceText(rule({}), { total: 2711 }).countIsViewers).toBe(false);
   });
 });

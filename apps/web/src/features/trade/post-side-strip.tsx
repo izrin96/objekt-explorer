@@ -132,7 +132,13 @@ export function SideStrip({
       copies={inCollections ? undefined : looseCopies(side)}
       rules={
         side.rules.length > 0 ? (
-          <RuleTiles tiles={side.rules} collections={collections} onOpen={onOpen} owner={owner} />
+          <RuleTiles
+            tiles={side.rules}
+            collections={collections}
+            onOpen={onOpen}
+            owner={owner}
+            sideMatched={count}
+          />
         ) : sets ? (
           <SetTiles
             sets={sets}
@@ -167,7 +173,7 @@ export function SideStrip({
               )}
               onClick={() => onShowAll()}
             >
-              {m.trade_strip_total({ total })}
+              {m.trade_strip_total({ total: formatCount(total) })}
             </button>
           ) : (
             <Link
@@ -177,7 +183,7 @@ export function SideStrip({
                 SIDE_LINK,
               )}
             >
-              {m.trade_strip_total({ total })}
+              {m.trade_strip_total({ total: formatCount(total) })}
             </Link>
           )
         ) : undefined

@@ -69,12 +69,32 @@ async function fetchAsks(ids: readonly number[]) {
   return new Map(rows.map((row) => [row.id, row]));
 }
 
-/** Which of a list's collections match the viewer's lists, and which of theirs: none on their own. */
+/** Which of a list's collections and rules match the viewer's lists, and which of theirs: none on their own. */
 export async function fetchListMatches(viewerId: string, listId: number) {
   const list = await findTradeList(viewerId, listId);
-  if (list.userId === viewerId) return { slugs: [], listIds: [], near: null };
+  if (list.userId === viewerId) {
+    return {
+      slugs: [],
+      count: 0,
+      rules: [],
+      collections: {} as Record<string, ValidObjekt>,
+      listIds: [],
+      near: null,
+    };
+  }
   const [entries, viewer] = await Promise.all([tradeEntriesOf(list), fetchViewer(viewerId)]);
-  return listMatchesOf(list.listType, list, entries, viewer);
+  const matches = listMatchesOf(list.listType, list, entries, viewer);
+  const collectionRows = await fetchCollectionsBySlug(
+    matches.rules.flatMap((rule) => [...rule.samples, ...rule.matchedSlugs]),
+    [],
+  );
+  return {
+    ...matches,
+    collections: Object.fromEntries(collectionRows.map((c) => [c.slug, c])) as Record<
+      string,
+      ValidObjekt
+    >,
+  };
 }
 
 /**

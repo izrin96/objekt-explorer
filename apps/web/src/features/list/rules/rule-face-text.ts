@@ -9,27 +9,32 @@ export type RuleFaceText = {
   about: string | null;
   count: string;
   viewerHasSome: boolean;
+  countIsViewers: boolean;
   prio: string | null;
 };
 
+export type RuleFaceCounts = { total: number; matched?: number; sideMatched?: number };
+
 export function ruleFaceText(
   rule: ListRuleDef,
-  { artistTitle, total, matched = 0 }: { artistTitle?: string; total: number; matched?: number },
+  { artistTitle, total, matched = 0, sideMatched }: RuleFaceCounts & { artistTitle?: string },
 ): RuleFaceText {
   const { members, title, ...parts } = ruleParts(rule);
   const artist = artistTitle ?? parts.artist;
   const namesMembers = members.length > 0;
   const what = namesMembers ? joinList(members, "either") : title;
   const viewerHasSome = matched > 0;
+  const countIsViewers = viewerHasSome && matched !== sideMatched;
   return {
     name: m.trade_rule_any({ what: what || artist }),
     about: [what && artist, namesMembers && title].filter(Boolean).join(" · ") || null,
-    count: viewerHasSome
+    count: countIsViewers
       ? m.trade_list_count_you_have({ count: formatCount(matched) })
       : total === 1
         ? m.objekt_count_single()
         : m.objekt_count_multiple({ count: formatCount(total) }),
     viewerHasSome,
+    countIsViewers,
     prio:
       rule.prio.length > 0 ? m.rule_prio_line({ members: joinList(rule.prio, "compact") }) : null,
   };

@@ -25,7 +25,7 @@ import { CopyLinkItem, ReasonItem } from "./copy-link-item";
 import { MatchChip, MatchCounts } from "./match-summary";
 import type { OpenObjekt } from "./near";
 import { anchorOf, offerHandleOf } from "./person-page";
-import { leadPost, listCount, matchBand, orderPosts, swapThroughRules } from "./person-row";
+import { leadPost, listCount, matchBand, orderPosts, swapChipPost } from "./person-row";
 import { PostBlock } from "./post-block";
 import { postTime } from "./post-time";
 import type { PersonData } from "./post-types";
@@ -67,12 +67,14 @@ export const PersonRow = memo(function PersonRow({
   const [expanded, setExpanded] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
   const band = own || !signedIn ? null : matchBand(person.counts);
-  const posts = orderPosts(person.posts);
+  const swapPostId = person.counts?.swapPair?.theirPostId;
+  const posts = orderPosts(person.posts, swapPostId);
   const focused = focus === undefined ? undefined : posts.find((post) => post.id === focus);
   const rest = focused ? posts.filter((post) => post !== focused) : [];
   const shownPosts = focused ? [focused, ...(expanded ? rest : [])] : posts;
-  const throughRules = swapThroughRules(person.counts, person.posts);
-  const lead = focused ?? leadPost(person.posts);
+  const chipPost = swapChipPost(shownPosts, swapPostId);
+  const swapChip = band ? <MatchChip band={band} /> : undefined;
+  const lead = focused ?? leadPost(person.posts, swapPostId);
   const anchor = lead ? anchorOf(lead) : undefined;
   const counts = person.counts;
   const matches = !!counts && (counts.theyHave > 0 || counts.youHave > 0);
@@ -158,11 +160,7 @@ export const PersonRow = memo(function PersonRow({
               ? handleName(person.handle)
               : undefined
           }
-          badge={
-            band ? (
-              <MatchChip band={band} throughRules={surface === "forYou" ? throughRules : 0} />
-            ) : undefined
-          }
+          badge={chipPost ? undefined : swapChip}
           note={band ? <MatchCounts band={band} /> : undefined}
           meta={
             <>
@@ -248,6 +246,7 @@ export const PersonRow = memo(function PersonRow({
                 signedIn={signedIn}
                 ownerId={person.userId}
                 focused={post === focused}
+                swapChip={post === chipPost ? swapChip : undefined}
                 collections={collections}
                 onOpen={onOpen}
               />

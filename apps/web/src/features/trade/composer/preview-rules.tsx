@@ -13,15 +13,15 @@ import { appliedRatio, type RatioSide, ratioLabel } from "@/features/list/ratio-
 import { ConfirmRule } from "@/features/list/rules/confirm-rule";
 import { listRulesOptions, RULE_KEYS, ruleObjektsOptions } from "@/features/list/rules/queries";
 import { ruleInputOf } from "@/features/list/rules/rule-draft";
+import { RuleFace } from "@/features/list/rules/rule-face";
 import { mergeRulePages } from "@/features/list/rules/rule-layout";
 import { RuleMenuItems } from "@/features/list/rules/rule-menu-items";
+import { useRuleFaceText } from "@/features/list/rules/use-rule-face-text";
 import { shortNo, useRuleText } from "@/features/list/rules/words";
 import { CardGridSkeleton } from "@/features/objekt/card-grid";
 import { ObjektCard } from "@/features/objekt/objekt-card";
 import { PanelCardGrid } from "@/features/objekt/virtual-card-grid";
 import { LoadError } from "@/features/trade/load-error";
-import { RuleFace } from "@/features/trade/rule-tile";
-import { useRuleFaceText } from "@/features/trade/use-rule-face-text";
 import { formatCount } from "@/lib/number";
 import { client } from "@/lib/orpc";
 import { refusalText } from "@/lib/refusal";
@@ -217,7 +217,7 @@ function RuleChip({
   const ruleText = useRuleText();
   const [open, setOpen] = useState(false);
   const applied = ratio ? appliedRatio(rule.ratio, listRatio) : null;
-  const text = useRuleFaceText()(rule, rule.canMatch);
+  const text = useRuleFaceText()(rule, { total: rule.canMatch });
   const spoken = [text.name, text.about, text.count, text.prio].filter(Boolean).join(" · ");
   const face = (
     <RuleFace
