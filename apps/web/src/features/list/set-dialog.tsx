@@ -22,9 +22,16 @@ import { m } from "@/paraglide/messages";
 import { useSelection } from "@/stores/selection";
 
 import { useEditSet, useMakeSets } from "./actions";
+import { ratioSideOf } from "./ratio-text";
 import { hasSet, setMembersOf } from "./set-entries";
 import { SetFace, SetName } from "./set-face";
-import { entrySetLabel, memberSetLabel, memberWants, type SetListTerms } from "./set-label";
+import {
+  entrySetLabel,
+  memberSetLabel,
+  memberWants,
+  type SetListTerms,
+  setListTerms,
+} from "./set-label";
 import { inNameOrder, objektNames, setNameOf } from "./set-name";
 import { validAsks } from "./set-terms";
 import { SetTermsField } from "./set-terms-field";
@@ -77,7 +84,7 @@ export function SetDialog({
     objekts,
     slug,
     sale,
-    listTerms: { currency, swaps: sale ? null : { listRatio } },
+    listTerms: setListTerms({ side: ratioSideOf(listType), currency, listRatio }),
     onSaved: () => {
       onSaved?.();
       onOpenChange(false);

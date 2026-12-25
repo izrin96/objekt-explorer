@@ -8,6 +8,7 @@ import { RemoveFromListDialog } from "@/features/list/remove-from-list-dialog";
 import { SetCountDialog } from "@/features/list/set-count-dialog";
 import { SetDialog, type SetDialogMode } from "@/features/list/set-dialog";
 import { setMembersOf } from "@/features/list/set-entries";
+import { setListTerms } from "@/features/list/set-label";
 import type { SetTileActions } from "@/features/list/set-member-actions";
 import { SetPriceDialog } from "@/features/list/set-price-dialog";
 import { SetRatioDialog } from "@/features/list/set-ratio-dialog";
@@ -181,7 +182,7 @@ export function useSideDialogs({
         <UngroupDialog
           {...ungroup}
           slug={slug}
-          listTerms={{ currency, swaps: side === "have" ? { listRatio } : null }}
+          listTerms={setListTerms({ side, currency, listRatio })}
           finalFocus={() => (ungroupFrom.current?.isConnected ? ungroupFrom.current : finalFocus())}
           onConfirm={() => {
             pressed.current = ungroupFrom.current;

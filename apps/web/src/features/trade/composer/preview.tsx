@@ -25,6 +25,7 @@ import { RemoveUntransferable } from "@/features/list/remove-untransferable";
 import { listRulesOptions } from "@/features/list/rules/queries";
 import { RuleForm, SHEET_PARTS } from "@/features/list/rules/rule-dialog";
 import { looseOf } from "@/features/list/set-entries";
+import { setListTerms } from "@/features/list/set-label";
 import { SetMemberActions } from "@/features/list/set-member-actions";
 import { TagBadges } from "@/features/list/tag-label";
 import { untransferableOf } from "@/features/list/untransferable";
@@ -572,10 +573,10 @@ function PickedSide({
     side: ratio,
     fallback: addTile,
   });
-  const sets = entrySetViews(stored ? (entries.data ?? []) : [], {
-    currency,
-    swaps: ratio === "have" ? { listRatio } : null,
-  });
+  const sets = entrySetViews(
+    stored ? (entries.data ?? []) : [],
+    setListTerms({ side: ratio, currency, listRatio }),
+  );
   const openAll = (from: HTMLElement | null) =>
     onOpenSheet({ view: "all", slug, name, ratio }, from);
   const rules = useQuery({ ...listRulesOptions(slug), enabled: offerRule !== null });

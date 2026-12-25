@@ -5,6 +5,8 @@ import { formatCurrency } from "@/features/settings/currency-format";
 import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
 
+import type { RatioSide } from "./ratio-text";
+
 export type SetTerms = {
   size: number;
   price: number | null;
@@ -18,6 +20,17 @@ export type SetListTerms = {
   /** null on a sale list */
   swaps: { listRatio: number | null } | null;
 };
+
+/** What the labels of a list's sets need of the list; only a have list's sets want a number. */
+export const setListTerms = ({
+  side,
+  currency,
+  listRatio,
+}: {
+  side: RatioSide | null;
+  currency: string | null;
+  listRatio: number | null;
+}): SetListTerms => ({ currency, swaps: side === "have" ? { listRatio } : null });
 
 export function setLabel(
   { size, price, asks, missing = 0 }: SetTerms,
