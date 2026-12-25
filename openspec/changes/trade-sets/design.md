@@ -676,3 +676,36 @@ Left alone, with the reason: `sets` undefined means "not read yet" in `resolveGe
 **After the comment pass and the review, 2026-12-25**, on the same clone from fresh seeds: all 125 server checks passed again, the 55 on offers once more after the review's fixes, with 4 new ones for a list that shows serials whose only copy left is a set's own. The comparison of old and new builds was not repeated. In the browser again: Ungroup from the bar and in the composer, working and failing, a link to a set that is gone, the set's card and tile, 50 sets on a side, Fix sets, both copy dialogs, and grouping in the composer.
 
 `bun run check` passes in every package (web 2,290 tests, API 1,870, worker 868), and web and worker build. The API's lint adds five advisory `no-map-spread` warnings to the three it had.
+
+**Section 13, 2026-12-25**, by someone who did not build it, on the same clone, one fresh seed for each script. In Chrome as the owner, a buyer and signed out, at 1440 and 390 px, by script reading the page, with pictures of each screen.
+
+| Part | Result |
+| --- | --- |
+| Server again from before: lists 32, copies 12, Market 3, posts 19, entries 4, Keep with a price or number and what is gone 25, offers 59 | pass; one check on posts had a list of allowed keys from before `name` and `matched`, and its answer was read by hand: no id, no serial |
+| The build before, reading and writing a list with sets, 8 checks | pass |
+| List page: names, labels, the Sets block, filters, Show my matches, notes, the objekt view, total, ticks, 170 sets and none | pass |
+| A near set with one wanted objekt: one dashed ring, on that objekt, in front | pass |
+| Group as a set: two seasons, two artists, a stray number, 43 sets, 700 ticks, one that can't be transferred is left out | pass, but fault 3 |
+| Ungroup from a tile, the bar, the objekt view's menu, All objekts and a preview tile: cancelled, failed and confirmed; focus never on the page | pass |
+| Fix sets on the list page and in the preview; a set changed in another tab | pass |
+| Browse, a person's page, a post's page and the "+N" sheet: names, the match in front and ringed, near sets, all 36 of a big set, a set missing an objekt hidden | pass |
+| An objekt opened from a set: note and button for a buyer, no button for the owner, the loose tile offers itself alone | pass |
+| Composer: a side with its own objekts and one that follows a list, All objekts with 170 sets by keyboard and mouse, Copy, Keep a copy, Your posts | pass |
+| Offer page: picker by keyboard, Only what I want, a set in a trade, 198 picked, links to a set that is gone | pass |
+| A picked set grouped again at $12.00, ungrouped with its objekts still there, and gone with none left | pass, but fault 1 |
+| Sent from the page: a buy at the price and below it, a swap for a number, a counter with part of a set and with all of it, a list that hides serials, a refusal | pass, but fault 2 |
+| Korean and Japanese at 390 px: 19 screens each, no English set text left, no name or label cut, no sideways scroll | pass |
+| `bun run check` (web 2,353 tests, API 1,893, worker 868) and `bun run build`, the build with addresses that reach nothing | pass |
+
+**With no set anywhere, against the build before.** Of 242 answers, 222 are the same byte for byte. 18 of `offer.candidates` hold the same values with the keys of an item in another order. 2 of `trade.myPosts` gain `"missingSets": 0` on each post. 10 offers got the same answer and stored the same row. A feed, a person, a sheet, a count, a list, a picker and an offer read `list_bundle` no time. Five lists with no set drew the same text and boxes and sent the same requests as before, and seven lists with sets gave the same CSV. Discord text was the same in 7 of 8 cases; the eighth leaves out, for a visitor, an objekt of a set missing one, as the spec asks.
+
+**Faults found, none fixed here.**
+
+1. A picked set that its owner ungrouped says "Pick it again from Spares.", but the picker shows its objekts already ticked. Pressing one takes it out, and the card still reads "Set of 4 · $9.00" with three left. Only Remove them, then ticking each, works.
+2. A loose objekt picked before its owner grouped it reads "Not on their lists", beside "Only goes as part of a set". It is on that list, in the set.
+3. With over 200 ticks and no member holding every number, One set per member is picked with "Make 0 sets". The spec picks it only when it makes any.
+4. The two differences in answers above.
+5. Edit this set, after the set was ungrouped in another tab: once refused, the dialog loses its name and pictures while Save stays on.
+6. A failed Ungroup from a list page tile puts focus on the list's title, not back on the tile, as the composer does.
+
+**Not run.** A real phone, Safari or a screen reader (names were read from Chrome's accessibility tree); production timing (task 11.2); more than 170 sets in the browser; Korean and Japanese at 1440 px; signed out past the sign-in page, which returns to the post and not to the offer, by code this change leaves alone.
