@@ -40,13 +40,15 @@
 
 **8. "of N".** `collectionCount` counts the distinct slugs of all entries. It adds one set per rule list to a pass that already visits each entry, the largest rule wanting about 10,000.
 
-**9. A count shows once.** `ruleFaceText` takes `stripCount` and keeps the total when `matched` equals it. `viewerHasSome` still drives the ring and the popover.
+**9. A count shows once.** `ruleFaceText` takes `sideMatched`, the count of the tile's side, and keeps the total when `matched` equals it. `viewerHasSome` still drives the ring and the popover.
 
 **10. Texts.** `rules_summary`, `rule_can_match_label` and the three `trade_through_rules` keys go, with `swapThroughRules`. The ko and ja drafts are for a native reader.
 
 | Key | en | ko | ja |
 | --- | --- | --- | --- |
 | `rules_show_all` (new) | Show all {count} rules | 규칙 {count}개 모두 보기 | ルール{count}件をすべて表示 |
+
+**11. Where the shared tile lives (built).** Lint keeps `features/list` from importing `features/trade`, so `RuleFace`, `ruleFaceText` and `useRuleFaceText` moved to `features/list/rules/`; `features/trade/rule-tile.tsx` keeps `RuleTiles` and gives the tile its match ring.
 
 ## Risks / Trade-offs
 
