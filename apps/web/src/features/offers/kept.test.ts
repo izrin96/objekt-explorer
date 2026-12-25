@@ -35,6 +35,10 @@ describe("picking back what they offered", () => {
     expect(markKept(pick(null), offered).kept).toBeUndefined();
   });
 
+  test("a pick of a set is a new ask, even of an objekt they offered", () => {
+    expect(markKept(pick("12", { setId: 7 }), offered).kept).toBeUndefined();
+  });
+
   test("only what the countered offer held counts, not picks the site or a start added", () => {
     expect(offeredIds([pick("12")]).size).toBe(0);
     expect(offeredIds(undefined).size).toBe(0);

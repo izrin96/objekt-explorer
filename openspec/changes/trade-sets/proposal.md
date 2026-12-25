@@ -7,11 +7,14 @@ Some owners trade objekts only together: "4 for 4", "$7.50 a set". The site can'
 ## What Changes
 
 - **Make a set.** On a have or sale list bound to a profile, the owner ticks 2 to 200 objekts and presses "Group as a set". The set takes one price on a sale list, or a number wanted on a have list. Both are optional.
-- **Many at once.** "Group by member" turns the ticked objekts into one set per member, with a preview: "43 sets of 4. Loose: 12."
-- **One tile.** A post shows the set as one tile, "Set of 4 · $9.00" or "Set of 4 for 4", beside its loose objekts.
+- **Many at once.** The same button makes one set per member instead, each artist and season on its own. It lists every set by name, and what stays loose, before it writes.
+- **One tile, named by its objekts.** A post shows the set as one tile, "Lynn A2 101Z–104Z" with "Set of 4 · $9.00" or "Set of 4 · wants 6" below, beside its loose objekts. An even swap reads "Set of 4". With no number, it wants what its objekts' own ratios add up to, as the offer page says.
+- **Sets on the list page.** They stand in a block above the loose objekts, as they do on a post. Filters, search and Show my matches keep a set whole, and a set is ticked whole. All objekts in the composer shows them the same way.
+- **The objekt that matched.** It is the front picture of its set, and ringed where the set is opened. An objekt opened from a set names the set and offers the whole of it.
+- **Ungroup asks first.** It says how many sets it takes apart and that their prices or numbers are not kept.
 - **All or nothing.** In the offer page, one tile adds and removes the whole set. The server refuses an offer that newly asks for part of one. The owner's own counter can still split it.
 - **The numbers fit.** The set's price counts once in the asking total. Its number replaces its objekts' own ratios in "They ask 5 for these".
-- **A missing objekt.** When an objekt of a set is gone, visitors no longer see the set. The owner sees "1 missing" and picks "Keep as a set of 3" or "Ungroup".
+- **A missing objekt.** When an objekt of a set is gone, visitors no longer see the set. The owner sees "1 missing", which objekt it is, and picks "Keep as a set of 3", at the same price or another, or "Ungroup".
 - **Copies keep sets.** Copy from a list, Copy as new list and Keep a copy carry a set when all of it is copied. Otherwise its objekts arrive loose, and the dialog says so.
 - **Market.** An objekt in a set is no Market listing and sets no floor. It never hides the seller's ordinary listing of the same copy.
 

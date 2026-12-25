@@ -6,6 +6,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { refuse } from "../../../lib/refuse";
 import { iso } from "../../../lib/time";
 import {
+  brokenSetsByList,
   BUMP_COOLDOWN_HOURS,
   comparePosts,
   isPostIdle,
@@ -15,6 +16,7 @@ import {
 import { personBumpSql } from "../../../lib/trade-sql";
 import { tradeHandle } from "../../../schemas/trade-person";
 import { postKindOf } from "../../../schemas/trade-post";
+import { fetchListSets } from "../../list/sets";
 import { lockTradeLists } from "../../list/shared";
 import { notTradeSanctioned } from "../../moderation/safety";
 import { bumpTradeVersions } from "../../moderation/safety-cache";
@@ -51,6 +53,10 @@ export async function fetchMyPosts(userId: string) {
     isTradeBlocked(userId),
     fetchAddresses([userId]),
   ]);
+  const sets = await fetchListSets({
+    listIds: own.flatMap((post) => [post.have, post.sale].flatMap((list) => list?.id ?? [])),
+  });
+  const broken = brokenSetsByList(sets.values());
   const next = nextBumpAt(lastBump, now);
   const handle = tradeHandle(addressRows);
   return own.toSorted(comparePosts).map((post) => ({
@@ -75,6 +81,7 @@ export async function fetchMyPosts(userId: string) {
           ]
         : [],
     ),
+    missingSets: (broken.get(post.have?.id ?? 0) ?? 0) + (broken.get(post.sale?.id ?? 0) ?? 0),
     listed: !isPostIdle(post, now),
     bumpedAt: iso(post.bumpedAt),
     updatedAt: iso(post.updatedAt)!,

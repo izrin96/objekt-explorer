@@ -36,6 +36,13 @@ export function askPart(ask: CollectionAsk, copies: number, currency: string): A
   return { copies, totalCents: price === null ? null : centsShown(price, currency) * copies };
 }
 
+export function setPart(
+  { size, price }: { size: number; price: number | null },
+  currency: string,
+): AskPart {
+  return { copies: size, totalCents: price === null ? null : centsShown(price, currency) };
+}
+
 export function sumAsks(parts: readonly AskPart[], currency: string): AskingTotal {
   let cents = 0;
   let counted = 0;

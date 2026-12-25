@@ -1,41 +1,73 @@
 import type { PerList, PerListCollection } from "../schemas/offer";
 import { anyCopyItem } from "./offer-any-item";
 import { anyRatioOf, entryCovering } from "./offer-entry-ratio";
-import { anyCopyScope, inAnyCopyScope, type ListEntryRef } from "./offer-rules";
+import { anyCopyScope, entryObjektId, inAnyCopyScope, type ListEntryRef } from "./offer-rules";
 import type { HeldCopy } from "./offer-sale-asks";
+import type { SetShares } from "./offer-sets";
 
 type RatioEntry = ListEntryRef & { ratio: number | null };
 
+const NO_SETS: SetShares = { members: [], keptBack: () => 0 };
+
 export function perListOf(
-  entries: readonly RatioEntry[],
+  loose: readonly RatioEntry[],
   held: readonly HeldCopy[],
   promised: (collectionSlug: string) => number,
+  sets: SetShares = NO_SETS,
 ): PerList | undefined {
   const heldBySlug = Map.groupBy(held, (copy) => copy.slug);
+  const membersOf = Map.groupBy(sets.members, (member) => member.collectionSlug);
   const perList: PerList = {};
-  for (const [slug, slugEntries] of Map.groupBy(entries, (entry) => entry.collectionSlug)) {
+  for (const [slug, slugEntries] of Map.groupBy(loose, (entry) => entry.collectionSlug)) {
     const byList = Map.groupBy(slugEntries, (entry) => entry.listSlug);
     if (byList.size < 2) continue;
     const copies = heldBySlug.get(slug) ?? [];
+    const here = { members: membersOf.get(slug) ?? [], keptBack: sets.keptBack };
     for (const [listSlug, own] of byList) {
-      (perList[listSlug] ??= {})[slug] = collectionOn(own, copies, promised(slug));
+      (perList[listSlug] ??= {})[slug] = collectionOn(own, copies, promised(slug), here);
     }
   }
   return Object.keys(perList).length > 0 ? perList : undefined;
 }
 
-function collectionOn(
-  entries: RatioEntry[],
+export function anyOnBestList(
+  loose: readonly RatioEntry[],
   copies: readonly HeldCopy[],
   promised: number,
+  sets: SetShares,
+) {
+  const anys = [...Map.groupBy(loose, (entry) => entry.listSlug)].flatMap(([listSlug, own]) => {
+    const { any } = collectionOn(own, copies, promised, sets);
+    const listedAny = own.some((entry) => entryObjektId(entry) === null);
+    return any ? [{ listSlug, copies: any.copies, hidden: any.hidden, listedAny }] : [];
+  });
+  const [most] = anys.toSorted(
+    (a, b) => b.copies - a.copies || Number(b.listedAny) - Number(a.listedAny),
+  );
+  if (!most) return null;
+  return {
+    copies: most.copies,
+    hidden: Math.max(...anys.map((any) => any.hidden)),
+    listSlug: most.listSlug,
+  };
+}
+
+function collectionOn(
+  loose: RatioEntry[],
+  copies: readonly HeldCopy[],
+  promised: number,
+  sets: SetShares,
 ): PerListCollection {
-  const scope = anyCopyScope(entries);
-  const { listSlug } = entries[0]!;
-  const covering = entryCovering(entries);
+  const { listSlug, collectionSlug } = loose[0]!;
+  const members = sets.members.filter(
+    (member) => member.listSlug === listSlug && member.collectionSlug === collectionSlug,
+  );
+  const scope = anyCopyScope([...loose, ...members]);
+  const covering = entryCovering(loose);
   const spare = copies.filter((copy) => copy.spare && inAnyCopyScope(scope, copy));
   const byId = new Map(copies.map((copy) => [copy.id, copy]));
   const shown = new Map<string, HeldCopy>();
-  for (const entry of entries) {
+  for (const entry of loose) {
     if (entry.hideSerial) continue;
     const named = entry.objektId === null ? copies : [byId.get(entry.objektId)];
     for (const copy of named) {
@@ -43,7 +75,7 @@ function collectionOn(
     }
   }
   const any = anyCopyItem({
-    entries,
+    entries: loose,
     spareIds: spare.map((copy) => copy.id),
     shown: [...shown.values()].map((copy) => ({
       id: copy.id,
@@ -51,7 +83,8 @@ function collectionOn(
       reserved: false,
       inScope: inAnyCopyScope(scope, copy),
     })),
-    promised,
+    promised: promised + sets.keptBack(listSlug, collectionSlug),
+    ...(members.length > 0 && { looseListed: loose.length }),
   });
   return {
     shown: [...shown.values()].map((copy) => {
@@ -61,7 +94,7 @@ function collectionOn(
     any: any && {
       copies: any.copies,
       hidden: any.hidden,
-      bySerial: entries.some((entry) => !entry.hideSerial && entry.objektId === null),
+      bySerial: loose.some((entry) => !entry.hideSerial && entry.objektId === null),
       ...anyRatioOf((copy) => covering(listSlug, copy), spare),
     },
   };

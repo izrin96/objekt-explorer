@@ -15,10 +15,13 @@ import {
   heldCopiesBySlug,
   heldTokens,
   type OwnedCopy,
+  type SourceSet,
+  countSets,
+  setsCarried,
   withoutHeld,
 } from "../../lib/list-copy";
 import { refuse } from "../../lib/refuse";
-import { type copyPreviewInputSchema } from "../../schemas/list";
+import { type copyPreviewInputSchema, LIST_SETS_MAX } from "../../schemas/list";
 import {
   carriesPrices,
   carriesRatios,
@@ -31,6 +34,7 @@ import { type PreparedList, writeList } from "./create";
 import { ownedCopiesOf, readHandAdded } from "./entries";
 import { lockList } from "./lock";
 import { copyRulesIntoTx, copyRulesTx } from "./rules";
+import { countHeldSets, fetchSetRows, writeSets } from "./sets";
 
 type CopyTarget = Pick<
   z.infer<typeof copyPreviewInputSchema>,
@@ -55,7 +59,7 @@ export async function planCopy(source: List, target: CopyTarget, userId: string)
   }
   const profile = holdings ? target.profileAddress : null;
 
-  const [entries] = await Promise.all([
+  const [entries, , setRows] = await Promise.all([
     db
       .select({
         collectionSlug: listEntries.collectionSlug,
@@ -64,11 +68,13 @@ export async function planCopy(source: List, target: CopyTarget, userId: string)
         isQyop: listEntries.isQyop,
         note: listEntries.note,
         ratio: listEntries.ratio,
+        sourceSetId: listEntries.bundleId,
       })
       .from(listEntries)
       .where(and(eq(listEntries.listId, source.id), isNull(listEntries.ruleId)))
       .orderBy(listEntries.id),
     profile ? assertProfileOwned(profile, userId) : undefined,
+    mode === "tokens" ? fetchSetRows({ listIds: [source.id] }) : [],
   ]);
 
   let owned: ReadonlySet<string> | ReadonlyMap<string, OwnedCopy[]> = new Set<string>();
@@ -90,48 +96,72 @@ export async function planCopy(source: List, target: CopyTarget, userId: string)
     }
   }
 
-  const plan = buildCopyRows(
-    mode,
-    entries,
-    owned,
-    carriesPrices(source.listType, target.listType),
-    carriesRatios(source.listType, target.listType),
-    target.listType,
+  const prices = carriesPrices(source.listType, target.listType);
+  const ratios = carriesRatios(source.listType, target.listType);
+  const plan = buildCopyRows(mode, entries, owned, prices, ratios, target.listType);
+  const sourceSets = setRows.map((set) =>
+    Object.assign(set, { price: prices ? set.price : null, asks: ratios ? set.asks : null }),
   );
-  return { ...plan, unit: copyUnit(mode) };
+  return { ...plan, unit: copyUnit(mode), sourceSets };
 }
 
 export async function insertCopyRows(tx: Tx, listId: number, rows: CopyRow[]) {
-  let inserted = 0;
-  for (let i = 0; i < rows.length; i += TOKEN_CHUNK_SIZE) {
-    const added = await tx
+  return chunkMap(rows, TOKEN_CHUNK_SIZE, (batch) =>
+    tx
       .insert(listEntries)
       // oxlint-disable-next-line oxc/no-map-spread
-      .values(rows.slice(i, i + TOKEN_CHUNK_SIZE).map((row) => ({ listId, ...row })))
+      .values(batch.map(({ sourceSetId: _, ...row }) => ({ listId, ...row })))
       .onConflictDoNothing()
-      .returning({ id: listEntries.id });
-    inserted += added.length;
-  }
-  return inserted;
+      .returning({ id: listEntries.id, objektId: listEntries.objektId }),
+  );
 }
 
-/** Creates the copy, its rows, a carried Ratio for all and a want list's rules, in one transaction. */
+async function groupCopied(
+  tx: Tx,
+  listId: number,
+  rows: CopyRow[],
+  added: Awaited<ReturnType<typeof insertCopyRows>>,
+  sourceSets: readonly SourceSet[],
+) {
+  const setOf = new Map(rows.map((row) => [row.objektId, row.sourceSetId]));
+  const inserted = added.map(({ id, objektId }) => ({ id, sourceSetId: setOf.get(objektId) }));
+  const { groups, loosened } = setsCarried(inserted, sourceSets, Infinity);
+  if (groups.length === 0 && loosened === 0) return undefined;
+
+  const written =
+    groups.length === 0
+      ? 0
+      : await writeSets(
+          tx,
+          listId,
+          groups.map(({ set, rows }) => ({
+            entryIds: rows.map((row) => row.id),
+            price: set.price,
+            asks: set.asks,
+          })),
+        );
+  const overLimit = groups.slice(written).reduce((sum, group) => sum + group.rows.length, 0);
+  return { sets: written, loosened: loosened + overLimit };
+}
+
 export async function writeCopy(
   source: List,
   listType: CopyTarget["listType"],
   prepared: PreparedList,
   rows: CopyRow[],
+  sourceSets: readonly SourceSet[],
 ) {
   return db.transaction(async (tx) => {
     const created = await writeList(tx, prepared);
-    await insertCopyRows(tx, created.id, rows);
+    const added = await insertCopyRows(tx, created.id, rows);
+    const counts = await groupCopied(tx, created.id, rows, added, sourceSets);
     if (source.ratio !== null && carriesRatios(source.listType, listType)) {
       await tx.update(lists).set({ ratio: source.ratio }).where(eq(lists.id, created.id));
     }
     if (listType === "want" && source.listType === "want") {
       await copyRulesTx(tx, source.id, created.id);
     }
-    return created;
+    return { changed: created.changed, slug: created.slug, setCounts: counts };
   });
 }
 
@@ -163,21 +193,31 @@ export async function planCopyInto(target: List, source: List, userId: string) {
     plan.unit === "collections" && rows.some((row) => row.objektId !== null)
       ? new Set(rows.map((row) => row.collectionSlug)).size
       : rows.length;
-  return { rows, carried, leftOut: plan.leftOut, skipped, unit: plan.unit };
+  const { sourceSets } = plan;
+  const whole = setsCarried(rows, sourceSets, Infinity).groups.length > 0;
+  const room = whole ? LIST_SETS_MAX - (await countHeldSets(target.id)) : 0;
+  return {
+    rows,
+    sourceSets,
+    counts: { carried, leftOut: plan.leftOut, skipped, unit: plan.unit },
+    setCounts: countSets(rows, sourceSets, room),
+  };
 }
 
-/**
- * Adds the source's rows, and a want list's rules from a want list, to the target in one
- * transaction. What the target holds is read under its row lock, the lock Add rule queues on, so
- * two copies or adds can't pass the rule limit or add a row twice together.
- */
-export async function writeCopyInto(target: List, source: List, rows: CopyRow[]) {
-  await db.transaction(async (tx) => {
+export async function writeCopyInto(
+  target: List,
+  source: List,
+  rows: CopyRow[],
+  sourceSets: readonly SourceSet[],
+) {
+  return db.transaction(async (tx) => {
     if (!(await lockList(tx, target.id))) throw new ORPCError("NOT_FOUND");
-    const held = await readHandAdded(tx, target.id);
-    await insertCopyRows(tx, target.id, withoutHeld(rows, held).rows);
+    const fresh = withoutHeld(rows, await readHandAdded(tx, target.id)).rows;
+    const added = await insertCopyRows(tx, target.id, fresh);
+    const counts = await groupCopied(tx, target.id, fresh, added, sourceSets);
     if (target.listType === "want" && source.listType === "want") {
       await copyRulesIntoTx(tx, source.id, target.id);
     }
+    return counts;
   });
 }

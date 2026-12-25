@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Sets are asked for whole
-An offer that newly asks for an objekt of a set SHALL ask for every objekt of it, on the list the offer is on; else it SHALL be refused as asking for part of a set, naming the objekts asked for, and nothing SHALL be sent. A set missing an objekt SHALL be refused the same way. Two sets in one offer SHALL each be checked alone. The rule follows the list the offer is on: a copy that is loose on that list MAY be asked for alone, whatever sets it is in elsewhere.
+An offer that newly asks for an objekt of a set SHALL ask for every objekt of it, on the list the offer is on; else it SHALL be refused as asking for part of a set, naming the objekts asked for, and nothing SHALL be sent. A set missing an objekt SHALL be refused too. Two sets in one offer SHALL each be checked alone. The rule follows the list the offer is on: a copy that is loose on that list MAY be asked for alone, whatever sets it is in elsewhere.
 
 #### Scenario: Three of four
 - **WHEN** an offer on "spares" asks for three objekts of a set of 4
@@ -17,6 +17,10 @@ An offer that newly asks for an objekt of a set SHALL ask for every objekt of it
 - **WHEN** an offer asks for all of one set and two of another set's four
 - **THEN** it is refused, naming the two
 
+#### Scenario: A set missing an objekt
+- **WHEN** an offer asks for all four objekts of a set by serial, and the owner has sent one of them away
+- **THEN** it is refused for that objekt, and one that asks for the three left is refused as part of a set
+
 #### Scenario: Loose on another list
 - **WHEN** Lynn 101Z #12 is in a set on "spares" and loose on "doubles", and the offer is on "doubles"
 - **THEN** #12 can be asked for alone
@@ -26,7 +30,7 @@ An offer that newly asks for an objekt of a set SHALL ask for every objekt of it
 - **THEN** the offer is sent as one for loose objekts
 
 #### Scenario: The number wanted
-- **WHEN** an offer asks for "Set of 4 for 4" and gives 1 objekt
+- **WHEN** an offer asks for a set of 4 that wants 6 and gives 1 objekt
 - **THEN** it is sent: the number is never a reason to refuse
 
 ### Requirement: Sets where serials are hidden
@@ -49,7 +53,7 @@ On a list that hides its serials, an offer SHALL ask for a set by naming it, wit
 - **THEN** it is refused as part of a set, naming Lynn 101Z and no serial
 
 ### Requirement: Copies a set needs
-This limits what an ask for any copy draws on (see Hidden serials stay hidden in offers). An accepted one promises a copy of its collection until its trade ends. A set SHALL not be asked for while a collection of it has fewer copies on the list, transferable, not reserved and not promised, than the set takes. A set that can still be asked for SHALL keep back the copies it takes, so an ask for any copy that names no set reaches only the rest. A set that can't SHALL keep back none.
+An accepted ask for any copy promises one until its trade ends (see Hidden serials stay hidden in offers). A set SHALL not be asked for while a collection of it has fewer copies on the list, transferable, not reserved and not promised, than it takes. On a list that shows serials, an ask for any copy that names no set SHALL never reach a set's own copy. Where they are hidden, a set that can be asked for SHALL keep back the copies it takes, and one that can't SHALL keep back none.
 
 #### Scenario: The set was sold
 - **WHEN** "quiet sale" hides serials and its set of 4 is in an accepted trade, and another buyer opens the picker
@@ -58,6 +62,10 @@ This limits what an ask for any copy draws on (see Hidden serials stay hidden in
 #### Scenario: A loose copy beside a sold set
 - **WHEN** a second copy of Lynn 101Z is loose on "quiet sale" beside that sold set
 - **THEN** the picker reads "Any serial · 1 available" for Lynn 101Z, and an offer for it is sent
+
+#### Scenario: Only the set's own copy is left
+- **WHEN** "spares" shows its serials, one objekt of a set is in a trade, and the loose copy of Lynn 101Z beside that set is in a trade too
+- **THEN** the picker offers no copy of Lynn 101Z, though the set still holds one
 
 #### Scenario: The loose copy was sold
 - **WHEN** the loose copy of Lynn 101Z was accepted as any copy, and the set is still free
@@ -91,11 +99,15 @@ Objekts the partner put up in the offer being countered SHALL be kept without th
 - **THEN** the accept goes through
 
 ### Requirement: Set tile in the picker
-You get's picker SHALL show each set of the list it is on as one tile above the objekts, with its label and up to four thumbnails. One press SHALL add all its objekts, another SHALL take them all out. Its objekts SHALL not be offered one by one. A set SHALL show while any of its objekts passes the filters and search. A set with an objekt in a trade in progress, or too few copies left (see Copies a set needs), SHALL be disabled and say so. A set missing an objekt SHALL not show.
+You get's picker SHALL show each set of the list it is on as one tile above the objekts, with its name, its label and up to four thumbnails. One press SHALL add all its objekts, another SHALL take them all out. Its objekts SHALL not be offered one by one. A set SHALL show while any of its objekts passes the filters and search. A set with an objekt in a trade in progress, or too few copies left (see Copies a set needs), SHALL be disabled and say so. A set missing an objekt SHALL not show.
 
 #### Scenario: Add and remove
 - **WHEN** the sender presses "Set of 4 · $9.00", then presses it again
 - **THEN** You get gains 4 objekts, then loses them
+
+#### Scenario: Only what I want
+- **WHEN** the sender turns on Only what I want, and a set holds Lynn 103Z, the one they want
+- **THEN** the set shows whole, with Lynn 103Z as its front picture
 
 #### Scenario: Reserved
 - **WHEN** one of the four is in an accepted trade still in progress
@@ -103,7 +115,7 @@ You get's picker SHALL show each set of the list it is on as one tile above the 
 
 #### Scenario: Keyboard and screen reader
 - **WHEN** a sender reaches the tile by keyboard
-- **THEN** it is one stop, named by its label and its objekts, and its pressed state is announced
+- **THEN** it is one stop, named by its name, its label and its objekts, and its pressed state is announced
 
 ### Requirement: No room for a set
 A set SHALL be added whole or not at all. When You get has less room than the set needs under the limit of 200, its tile SHALL be disabled and say so.
@@ -113,15 +125,19 @@ A set SHALL be added whole or not at all. When You get has less room than the se
 - **THEN** its tile is disabled and reads "No room for all 4", and nothing is added in part
 
 ### Requirement: A set among the picks
-Under You get a picked set SHALL show as one card with its label and its objekts' names, and one Remove for all of it. When any of its objekts can't be sent, the whole card SHALL be outlined with that reason, and Send SHALL stay disabled until it is removed.
+Under You get a picked set SHALL show as one card with its name, its label, its objekts' names and one Remove for all of it. When any objekt can't be sent, the whole card SHALL be outlined with that reason, and Send SHALL stay disabled until it is removed. When the set is gone or holds other objekts now, but any it had is still on that list, the reason SHALL say to pick it again from that list. A set that only lost an objekt can't be picked again, so it SHALL read as not on their lists.
 
 #### Scenario: Remove
 - **WHEN** the sender presses Remove on the set's card
 - **THEN** all four leave You get, and focus moves as after any removal
 
 #### Scenario: Gone after a refresh
-- **WHEN** the partner's lists are read again and the set is no longer there
+- **WHEN** the partner's lists are read again, and neither the set nor any of its objekts is on that list
 - **THEN** the card is outlined as not on their lists, and Send is disabled
+
+#### Scenario: Grouped again at another price
+- **WHEN** the seller ungroups a set that is picked and groups the same objekts at $12.00, and "spares" is read again
+- **THEN** the card reads "This set has changed. Pick it again from spares.", Send is disabled, and the picker shows the set at $12.00
 
 ### Requirement: Matches found only in a set
 When the builder adds matches or a near match, a collection with a loose copy on the list SHALL be added as that copy. One found only in a set SHALL add the whole set: the first one that can be asked for, if there is room. A set SHALL be added once, however many matches it holds, and no loose copy SHALL be added of a collection an added set already brings.
@@ -143,15 +159,23 @@ When the builder adds matches or a near match, a collection with a loose copy on
 - **THEN** the set is added once
 
 ### Requirement: Ask for a set, or for an objekt only in one
-Started from a set, the offer page SHALL ask for all of it. Started from one objekt that its list holds only in a set, it SHALL ask for that whole set, and SHALL say that the objekt goes only as part of one. With a loose copy on that list, it SHALL ask for the loose copy. When the set is gone or missing an objekt, the pick SHALL show as one that can't be sent.
+Started from a set, or from an objekt opened in one, the offer page SHALL ask for all of it. Started from one objekt and no set, it SHALL ask for a loose copy on that list; with none, for the whole set that holds it, and SHALL say that the objekt goes only as part of one. When the named set is gone or missing an objekt, it SHALL ask for the loose copy, never for another set; with no loose copy the pick SHALL show as one that can't be sent.
 
 #### Scenario: From one objekt
-- **WHEN** the sender opens Lynn 101Z from "spares", where it is only in a set of 4, and presses the button to ask for it
+- **WHEN** a link asks for Lynn 101Z from "spares" and names no set, and "spares" holds it only in a set of 4
 - **THEN** You get holds the set of 4, with a line saying Lynn 101Z only goes as part of it
+
+#### Scenario: From an objekt opened in the set
+- **WHEN** the sender opens Lynn 101Z from a set of 4 on "spares", which also holds it loose, and presses the set's button
+- **THEN** You get holds the set of 4 and no loose copy
 
 #### Scenario: The set was ungrouped
 - **WHEN** the link names a set that no longer exists and the objekt is now loose
 - **THEN** You get holds the loose objekt
+
+#### Scenario: Another set holds it
+- **WHEN** the link names a set at $9.00 that no longer exists, and the objekt is now only in a set at $20.00
+- **THEN** the pick can't be sent and says that the set has changed and to pick it again from that list, and the set at $20.00 is not added
 
 ### Requirement: A set in the asking total
 In the asking total a picked set SHALL add its own price once, and its objekts' own prices SHALL not be read. Its objekts SHALL count as priced copies in "{counted} of {count}". A set with no price SHALL count all its objekts as copies with no price. An offer sent for sets SHALL store the same total, so the recipient's comparison uses it (see The recipient sees how the money compares).
@@ -176,8 +200,16 @@ In the asking total a picked set SHALL add its own price once, and its objekts' 
 A picked set with a number wanted SHALL add that number to what they ask, in place of its objekts' own ratios, and SHALL make the ask line show. A set with no number SHALL add its objekts one by one, each at its own ratio. The offer SHALL store the same number.
 
 #### Scenario: A set and a loose objekt
-- **WHEN** You get holds "Set of 4 for 6" and one loose objekt with no ratio, and the sender gives 2
+- **WHEN** You get holds a set of 4 that wants 6 and one loose objekt with no ratio, and the sender gives 2
 - **THEN** the line reads "They ask 7 for these. You give 2."
+
+#### Scenario: An even swap
+- **WHEN** You get holds only a set of 4 with 4 as its number wanted, and the sender gives 2
+- **THEN** the line reads "They ask 4 for these. You give 2.", though the set's label reads "Set of 4"
+
+#### Scenario: No number, but a ratio on an objekt
+- **WHEN** You get holds only a set of 4 with no number, one of its objekts has a ratio of 2, and the sender gives 2
+- **THEN** the line reads "They ask 5 for these. You give 2.", as the set's label reads "Set of 4 · wants 5"
 
 #### Scenario: No number
 - **WHEN** You get holds only a set of 4 with no number, and none of its objekts carries a ratio

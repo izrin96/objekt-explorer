@@ -18,6 +18,7 @@ import { m } from "@/paraglide/messages";
 import { giveLocked, type GiveMatch, matchOn } from "./builder/post-choice";
 import { CandidateGrid } from "./candidate-grid";
 import { candidateMatcher } from "./candidate-match";
+import type { PickerRules } from "./offer-picker";
 import { pagedGridProps } from "./paged-grid-props";
 import type { Collections } from "./pick";
 import { emptyReason, pickerSections, type PickerView, viewActiveCount } from "./picker-view";
@@ -27,6 +28,8 @@ import {
   type PickerFilters,
   theirPickerOptions,
 } from "./queries";
+import { PickerSetTiles } from "./set-tile";
+import { visibleSets } from "./set-view";
 import { turnOffHide, usePickerView } from "./use-picker-view";
 
 type GridProps = { to: OfferAddress };
@@ -114,6 +117,7 @@ function PickerGrid({
   suggestedTitle,
   allTitle,
   empty,
+  above,
 }: {
   query: Parameters<typeof pagedGridProps>[0] & { data?: { pages: Pages[] } };
   filters: Filters;
@@ -126,6 +130,7 @@ function PickerGrid({
   suggestedTitle?: string;
   allTitle?: string;
   empty: { title: string; hint?: string };
+  above?: ReactNode;
 }) {
   const view = usePickerView();
   useLoadAllPages(filters.search.trim().length > 0, query);
@@ -171,6 +176,7 @@ function PickerGrid({
         })}
         collections={collections}
         empty={empty}
+        above={above}
         tagOf={filters.matchOnly ? (item) => tags[item.collectionSlug] : undefined}
       />
     </div>
@@ -264,14 +270,18 @@ export function TheirsGrid({
   name: string;
   lists: PartnerList[];
   startList?: string;
-  post?: string;
+  post?: PickerRules["post"];
 }) {
   const [filters, setFilters] = useState(NO_FILTERS);
   const [picked, setList] = useListChoice(lists, startList);
-  const fromList = post ?? picked;
+  const fromList = post?.slug ?? picked;
   const view = usePickerView();
   const query = useInfiniteQuery(theirPickerOptions(to, filters, view, fromList));
   const listed = query.data?.pages[0]?.listed ?? true;
+  const wanted = new Set(post?.sets?.wanted);
+  const sets = post?.sets
+    ? visibleSets(post.sets.all, filters, { collections: post.sets.collections, wanted })
+    : [];
 
   return (
     <PickerGrid
@@ -292,6 +302,16 @@ export function TheirsGrid({
       matchLabel={m.offer_picker_only_i_want()}
       defaultSortLabel={m.offer_picker_sort_list()}
       empty={theirsEmpty(name, listed, filters, view, setFilters, fromList)}
+      above={
+        post?.sets && sets.length > 0 ? (
+          <PickerSetTiles
+            sets={sets}
+            collections={post.sets.collections}
+            prices={post.prices}
+            wantedFirst={filters.matchOnly ? wanted : undefined}
+          />
+        ) : null
+      }
     />
   );
 }

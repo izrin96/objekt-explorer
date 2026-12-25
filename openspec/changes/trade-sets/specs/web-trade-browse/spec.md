@@ -3,11 +3,11 @@
 ## ADDED Requirements
 
 ### Requirement: Set tile on a post
-A have or sale strip SHALL show each set as one tile, before the loose objekts: up to four of its thumbnails and its label, "Set of 4 · $9.00", "Set of 4 for 4" or "Set of 4". Its objekts SHALL not show again as tiles of their own; a loose copy of the same collection SHALL. A strip SHALL show a few sets and say how many more there are, which opens the "+N" sheet. Counts of the side's copies SHALL include the objekts in sets.
+A have or sale strip SHALL show each set as one tile, before the loose objekts: up to four of its thumbnails, its name and its label (see `web-lists` Set name and Set label). Its objekts SHALL not show again as tiles of their own; a loose copy of the same collection SHALL. A strip SHALL show a few sets and say how many more there are, which opens the "+N" sheet. Counts of the side's copies SHALL include the objekts in sets.
 
 #### Scenario: Beside loose objekts
-- **WHEN** rin.trades's sale list "spares" holds a set of 4 at $9.00 and three loose objekts
-- **THEN** the strip shows one tile "Set of 4 · $9.00", then three objekt tiles
+- **WHEN** rin.trades's sale list "spares" holds Lynn A2 101Z to 104Z as a set at $9.00 and three loose objekts
+- **THEN** the strip shows one tile "Lynn A2 101Z–104Z" with "Set of 4 · $9.00", then three objekt tiles
 
 #### Scenario: The same collection loose
 - **WHEN** Lynn 101Z is in the set and a second copy of it is loose
@@ -15,11 +15,11 @@ A have or sale strip SHALL show each set as one tile, before the loose objekts: 
 
 #### Scenario: The whole post is one set
 - **WHEN** every objekt of the list is in one set of 21
-- **THEN** the strip shows one tile, "Set of 21", and the post is listed as any other
+- **THEN** the strip shows one tile with its name and "Set of 21", and the post is listed as any other
 
 #### Scenario: Someone browsing with a phone
 - **WHEN** a strip with sets shows at 390 px
-- **THEN** the tiles wrap, no label is cut, and the page does not scroll sideways
+- **THEN** the tiles wrap, no name or label is cut, and the page does not scroll sideways
 
 ### Requirement: Opening a set
 Activating a set tile SHALL show all its objekts and say that they go together. On another person's post, wherever that post offers an enabled Make offer on this post, it SHALL offer Make offer for this set. On a sale post that button SHALL read "Buy for {price}", or "Name your price" when the set has no price, a price of 0, or its list no currency. It opens the offer page with the whole set asked for. The owner SHALL see no such button.
@@ -32,6 +32,21 @@ Activating a set tile SHALL show all its objekts and say that they go together. 
 - **WHEN** a set of 60 is opened from a strip
 - **THEN** its first objekts show with a count of the rest, which opens the "+N" sheet, where all 60 can be seen
 
+### Requirement: An objekt opened from a set
+An objekt opened from a set on a post, or in its "+N" sheet, SHALL say in the objekt view that this copy goes only as part of a set, with the set's name and label. Where Make offer for one objekt of a post would offer that objekt, this line SHALL replace it, with the set's own button (see Opening a set), which asks for the whole set. It SHALL do so also when the same collection is loose on that post, and when the set is only a near match. Elsewhere it SHALL show no button.
+
+#### Scenario: At the set's price
+- **WHEN** a signed-in user opens Lynn A2 101Z from "Set of 4 · $9.00" on "spares", which also holds a loose copy of it at $4.00
+- **THEN** the objekt view shows "Lynn A2 101Z–104Z" and "Set of 4 · $9.00", its button reads "Buy for $9.00", and the offer page opens with the four objekts under You get
+
+#### Scenario: From the loose tile
+- **WHEN** the user opens the loose Lynn A2 101Z of that post instead
+- **THEN** the objekt view offers that objekt alone, as before
+
+#### Scenario: Own post
+- **WHEN** the owner opens an objekt from a set of their own post
+- **THEN** the objekt view names the set and shows no button
+
 ### Requirement: Sets in the "+N" sheet
 The "+N" sheet of a side SHALL show its sets above its objekts, with the same tiles, and SHALL load all of them with its first page. Its matched tab SHALL hold the ringed sets beside the ringed objekts.
 
@@ -40,11 +55,15 @@ The "+N" sheet of a side SHALL show its sets above its objekts, with the same ti
 - **THEN** the sheet lists 175 set tiles, and the strip showed the first few with a count of the rest
 
 ### Requirement: Matches inside a set
-Any one objekt of a set SHALL match as a loose one does. A set that holds a match SHALL be ringed as a whole, or marked as a near match when it holds only near ones. A filter that keeps one objekt of a set SHALL keep the whole set.
+Any one objekt of a set SHALL match as a loose one does. A set that holds a match SHALL be ringed as a whole, or marked as a near match when it holds only near ones. The objekts that match, or are near, SHALL come first in its pictures and be marked the same way where the set is opened. Its name SHALL not change. A filter that keeps one objekt of a set SHALL keep the whole set.
 
 #### Scenario: One of four is wanted
 - **WHEN** the viewer wants only Lynn 103Z and a post shows it in a set of 4
-- **THEN** the post counts one match, and the set's tile is ringed and comes first
+- **THEN** the post counts one match, the set's tile is ringed and comes first, Lynn 103Z is its front picture, and it alone is ringed where the set is opened
+
+#### Scenario: A match late in a big set
+- **WHEN** the one objekt the viewer wants is the 50th of a set of 60 by name
+- **THEN** it is still the tile's front picture and the first objekt shown where the set is opened
 
 #### Scenario: Filtered by collection
 - **WHEN** Browse is filtered to Lynn 103Z
@@ -66,11 +85,15 @@ A post SHALL not show a set that is missing an objekt (see `web-lists` A set mis
 - **THEN** the post leaves Browse until the set is fixed or complete again
 
 ### Requirement: Sets in the composer
-The preview of a side that takes sets SHALL show them as the post will, before the loose objekts. Group as a set, Group by member, Edit this set and Ungroup SHALL be offered there and in All objekts as on the list page, for the same ticks and with the same dialogs. Ticking a set's tile in the preview SHALL tick all its objekts. A set missing an objekt SHALL show there as left out of the post, with Fix sets.
+The preview of a side that takes sets SHALL show them as the post will, before the loose objekts; a tile there SHALL offer Edit this set and Ungroup. All objekts SHALL show every set as one tile above the loose objekts, ticked whole, and offer Group as a set, Ungroup, and Edit this set when every tick is in one set, with the list page's dialogs. A set missing an objekt SHALL show in the preview as left out of the post, with Fix sets.
 
 #### Scenario: Group in All objekts
 - **WHEN** the owner ticks 4 loose objekts of Has in All objekts and presses Group as a set
 - **THEN** the preview shows them as one tile
+
+#### Scenario: Many sets
+- **WHEN** Has holds 169 sets of 4 and the owner presses "165 more sets" in the preview
+- **THEN** All objekts opens with 169 named tiles, and ticking one offers Edit this set and Ungroup
 
 #### Scenario: A set the post leaves out
 - **WHEN** Selling holds a set with 1 missing

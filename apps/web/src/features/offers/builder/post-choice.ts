@@ -143,13 +143,13 @@ export function chosenPostOf(
 }
 
 export function postProblem(
-  pick: Pick<OfferPick, "key" | "listSlug" | "kept">,
+  pick: Pick<OfferPick, "key" | "listSlug" | "kept" | "setId" | "setGone">,
   hasPosts: boolean,
   post: string | null,
   live: ReadonlyMap<string, Pick<CandidateItem, "listSlug">>,
 ): "other_post" | null {
-  if (!hasPosts || pick.kept) return null;
-  const { listSlug } = live.get(pick.key) ?? pick;
+  if (!hasPosts || pick.kept || (pick.setGone && pick.listSlug === post)) return null;
+  const { listSlug } = (pick.setId === undefined ? live.get(pick.key) : undefined) ?? pick;
   return listSlug !== null && listSlug !== post ? "other_post" : null;
 }
 

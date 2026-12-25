@@ -15,8 +15,9 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { type NearGroup, nearPayer, takeNear, withNear } from "@/features/offers/near-picks";
-import { pickKey, toPick } from "@/features/offers/pick";
+import { type OfferPick, pickKey, toPick } from "@/features/offers/pick";
 import { suggestOptions } from "@/features/offers/queries";
+import { addSet, objektsIn } from "@/features/offers/set-picks";
 import { useMountedRef } from "@/hooks/use-mounted-ref";
 import { m } from "@/paraglide/messages";
 
@@ -54,18 +55,34 @@ function MatchesBuilder({
     side: group.side,
     verb: group.verb,
     picks: group.items.map(toPick),
+    sets: group.sets,
   }));
   const { taken, left } = takeNear(groups, request.addNear);
-  const start = (side: "give" | "get") => {
-    const base = (data?.[side] ?? []).map(toPick);
-    return taken?.side === side
-      ? withNear(base, { side, verb: taken.verb, picks: [taken.pick] }, OFFER_SIDE_LIMIT)
+  const start = (side: "give" | "get", base: OfferPick[]) =>
+    taken?.side === side
+      ? withNear(
+          base,
+          {
+            side,
+            verb: taken.verb,
+            picks: taken.pick ? [taken.pick] : [],
+            sets: taken.set && [taken.set],
+          },
+          OFFER_SIDE_LIMIT,
+        )
       : { picks: base, added: [] };
-  };
-  const give = start("give");
-  const get = start("get");
+  const matchedGet = (data?.sets ?? []).reduce<readonly OfferPick[]>(
+    (picks, set) => addSet(picks, set, OFFER_SIDE_LIMIT) ?? picks,
+    (data?.get ?? []).map(toPick),
+  );
+  const give = start("give", (data?.give ?? []).map(toPick));
+  const get = start("get", [...matchedGet]);
   const addedAtOpen = [...give.added, ...get.added];
-  const missed = data !== undefined && request.addNear !== undefined && addedAtOpen.length === 0;
+  const inSet = matchedGet.some(
+    (pick) => pick.setId !== undefined && pick.collectionSlug === request.addNear,
+  );
+  const missed =
+    data !== undefined && request.addNear !== undefined && addedAtOpen.length === 0 && !inSet;
   return (
     <BuilderGrid>
       <BuilderTitle>
@@ -102,6 +119,7 @@ function MatchesBuilder({
                     give: give.picks,
                     get: get.picks,
                     collections: data.collections,
+                    sets: [...(data.sets ?? []), ...(taken?.set ? [taken.set] : [])],
                   },
                 }
               : request
@@ -110,8 +128,10 @@ function MatchesBuilder({
           added={
             data
               ? {
-                  keys: { give: data.give.map(pickKey), get: data.get.map(pickKey) },
+                  keys: { give: data.give.map(pickKey), get: matchedGet.map((pick) => pick.key) },
                   matched: data.matched,
+                  getObjekts: objektsIn(matchedGet),
+                  getLeftOut: data.leftOut,
                   postName: data.postName,
                   postSlug: data.postSlug,
                   postId: data.postId ?? null,

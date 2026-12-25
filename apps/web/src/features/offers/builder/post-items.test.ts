@@ -49,7 +49,12 @@ function builderOn(
   );
   const problemOf = (pick: OfferPick) =>
     postProblem(pick, true, post, live) ??
-    pickProblem("get", pick, { get: shown, live, loaded: true, nameOf: () => "SeoYeon 204Z" });
+    pickProblem("get", pick, {
+      get: shown,
+      live,
+      their: { items, perList },
+      nameOf: () => "SeoYeon 204Z",
+    });
   return {
     shown,
     keys: shown.map((pick) => pick.key),

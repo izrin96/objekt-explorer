@@ -23,6 +23,12 @@ export const PREVIEW_LIMIT = 22;
 /** the same for a one-sided post, whose side takes the whole middle column */
 export const SOLO_PREVIEW_LIMIT = 46;
 
+/** sets drawn per side of a post in a feed or a preview; the rest are counted */
+export const FEED_SETS = 4;
+
+/** collections named per set tile */
+export const SET_TILE_SLUGS = 24;
+
 /** Whether `filter` can show anything for these sides: a one-way view needs its own side. */
 export function filterFits(filter: TradeFilter, sides: { have: boolean; want: boolean }) {
   switch (filter) {
@@ -187,6 +193,50 @@ const feedCollectionsSchema = z.record(
   z.union([ownedObjektSchema, indexedObjektSchema]),
 );
 
+const setNamePartsSchema = z
+  .object({
+    members: z.number().int().meta({ description: "How many members its objekts are of" }),
+    first: z.string().meta({ description: "The slug of its first objekt" }),
+    runs: z.array(z.object({ first: z.string(), last: z.string() })).meta({
+      description:
+        "Up to two runs of consecutive numbers, by their first and last slugs, which are the first member's; empty when its members have different numbers or more than two runs",
+    }),
+    rest: z.number().int().meta({
+      description:
+        "How many of its objekts neither the runs nor, when there are none, the first objekt covers",
+    }),
+  })
+  .meta({ description: "What the set's name is made of, from all its objekts" });
+
+const sideSetSchema = z
+  .object({
+    id: z.number().int(),
+    size: z.number().int().meta({ description: "How many objekts the set holds" }),
+    price: z
+      .number()
+      .optional()
+      .meta({ description: "The price of the whole set, on a sale side that names one" }),
+    asks: z.number().int().optional().meta({
+      description:
+        "How many objekts the owner wants for the whole set, on a have side: the set's own number, or what its objekts' trade ratios add up to; absent when it has no number and no objekt has a ratio",
+    }),
+    name: setNamePartsSchema,
+    slugs: z.array(z.string()).meta({
+      description:
+        "The collection of each of its objekts, those that match first, then by member, season and number; a feed post names up to 24",
+    }),
+    matched: z.number().int().meta({
+      description:
+        "How many of the first `slugs` match, or are near matches when it holds only those",
+    }),
+    ringed: z.literal(true).optional().meta({ description: "One of its objekts matches" }),
+    near: z
+      .array(z.number().int())
+      .optional()
+      .meta({ description: "It holds near matches only: the viewer's lists behind them" }),
+  })
+  .meta({ description: "Objekts of one side that go only together" });
+
 const feedSideSchema = z.object({
   role: z.enum(["have", "want", "sale"]),
   list: z.object({
@@ -201,8 +251,21 @@ const feedSideSchema = z.object({
   }),
   /** a have or sale side's first collection in the list's own order, unringed and unfiltered: a share preview's image */
   first: z.string().optional(),
-  items: z.array(previewItemSchema),
+  items: z.array(previewItemSchema).meta({
+    description: "The loose objekts, copies stacked by collection; objekts in a set are in `sets`",
+  }),
   more: z.number().int(),
+  sets: z.array(sideSetSchema).optional().meta({
+    description: "The first few sets of the side, ringed ones first; absent on a side with no set",
+  }),
+  moreSets: z
+    .number()
+    .int()
+    .optional()
+    .meta({ description: "Sets after those in `sets`; absent on a side with no set" }),
+  setCopies: z.number().int().optional().meta({
+    description: "How many of `copyCount` are in a set, shown or not; absent on a side with no set",
+  }),
   copyCount: z.number().int(),
   others: z.number().int(),
   collectionCount: z.number().int(),
@@ -333,6 +396,10 @@ export const sideItemsOutputSchema = z.object({
   copyCount: z.number().int(),
   matched: z.number().int(),
   near: sideNearSchema.nullable(),
+  sets: z.array(sideSetSchema).optional().meta({
+    description:
+      "Every set of the side, ringed ones first, on the first page only; absent on a side with no set",
+  }),
   collections: feedCollectionsSchema,
 });
 

@@ -63,6 +63,7 @@ import {
   wantListsWantedAmong,
   wantListWantedAmong,
 } from "./picker/shared";
+import { checkSetsAtSend } from "./set-asks";
 import {
   type OfferRow,
   findOffer,
@@ -167,6 +168,7 @@ export async function createOffer(
   });
   if (!placed.ok) refuseOffer(placed.reason, placed.detail);
   const { rows: getRows, chosen, onPost } = placed;
+  const onSets = await checkSetsAtSend(addressed, { chosen, entries, asks: getRows });
   const { check, stored } = givesRuleOf({
     newAsk: placed.newAsk,
     counter: input.counters !== undefined,
@@ -199,7 +201,9 @@ export async function createOffer(
       refuseOffer("not_listed", { objektIds: refused.map((item) => item.objektId!) });
     }
   }
-  const keptIds = new Set(getRows.flatMap((row) => (row.kept ? [row.item.objektId!] : [])));
+  const keptIds = new Set(
+    getRows.flatMap((row) => (row.listId === null ? [row.item.objektId!] : [])),
+  );
   const asksThroughList = getRows.some((row) => row.listId !== null);
   const items: ItemRow[] = [
     ...input.give.map((item) => ({
@@ -214,14 +218,21 @@ export async function createOffer(
     })),
   ];
   const specificIds = items.flatMap((item) => (item.objektId ? [item.objektId] : []));
+  const anyAsked = new Set(
+    input.get.flatMap((item) => (item.objektId === undefined ? [item.collectionSlug] : [])),
+  );
+  const anyOfSets = onSets?.entries.some(
+    (entry) => entry.setId !== null && anyAsked.has(entry.collectionSlug),
+  );
   const [copyNeeds, wantedGive, holders, name] = await Promise.all([
     checkItems(items, {
       giverId: (side) => (side === "give" ? me : partnerId),
       holders: (side) => (side === "give" ? myAddresses : partnerAddresses),
       copyHolders: (side) => (side === "give" ? myAddresses : partnerAddresses),
       getScope: anyCopyScope(
-        chosen === null ? entries : entries.filter((e) => e.listId === chosen),
+        onSets?.entries ?? (chosen === null ? entries : entries.filter((e) => e.listId === chosen)),
       ),
+      getSets: onSets && anyOfSets ? onSets : undefined,
     }),
     firstCtx !== null &&
       !asksThroughList &&
@@ -246,7 +257,8 @@ export async function createOffer(
           stored,
           namedRow,
           rows,
-          entries,
+          entries: onSets?.entries ?? entries,
+          sets: onSets,
           spare: copyNeeds.flatMap((need) =>
             need.side === "get" ? [...need.counted, ...need.named] : [],
           ),

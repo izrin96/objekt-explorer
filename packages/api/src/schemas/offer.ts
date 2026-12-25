@@ -126,6 +126,7 @@ export const OFFER_REFUSALS = [
   "not_wanted",
   "other_post",
   "receive_profile",
+  "set_partial",
 ] as const;
 export type OfferRefusal = (typeof OFFER_REFUSALS)[number];
 
@@ -146,11 +147,11 @@ const giveItemInputSchema = z.object({
   objektId: objektIdSchema,
 });
 
-/** No `objektId` asks for any copy of the collection; `listSlug` names the list it was picked from. */
 const getItemInputSchema = z.object({
   collectionSlug: slugSchema,
   objektId: objektIdSchema.optional(),
   listSlug: z.string().min(1).max(12).optional(),
+  setId: z.int().positive().optional(),
 });
 
 const topupInputSchema = z.object({
@@ -294,6 +295,18 @@ const candidateItemSchema = z.object({
   ratioVaries: z.literal(true).optional(),
 });
 export type CandidateItem = z.infer<typeof candidateItemSchema>;
+
+const partnerSetSchema = z.object({
+  id: z.number(),
+  listSlug: z.string(),
+  size: z.number().int(),
+  price: z.number().nullable(),
+  asks: z.number().int().nullable(),
+  ownRatioSum: z.number().int(),
+  open: z.boolean(),
+  items: candidateItemSchema.array(),
+});
+export type PartnerSet = z.infer<typeof partnerSetSchema>;
 
 /** What one sale entry asks: its price, "qyop", or null when listed with no price. */
 export type EntryAsk = number | "qyop" | null;

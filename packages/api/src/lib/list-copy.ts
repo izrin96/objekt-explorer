@@ -1,6 +1,7 @@
 import { type ListType, WANT_COUNT_MAX } from "../schemas/list";
 import type { CopyMode } from "../schemas/list-copy";
 import type { ListRuleDef } from "../schemas/list-rule";
+import type { SetRow } from "./list-sets";
 import { keepTransferable } from "./list-transferable";
 
 export type CopySourceEntry = {
@@ -10,6 +11,7 @@ export type CopySourceEntry = {
   isQyop: boolean;
   note: string | null;
   ratio: number | null;
+  sourceSetId: number | null;
 };
 
 export type CopyRow = {
@@ -19,6 +21,7 @@ export type CopyRow = {
   isQyop: boolean;
   note: string | null;
   ratio: number | null;
+  sourceSetId?: number | null;
 };
 
 export type OwnedCopy = { id: string; serial: number };
@@ -81,7 +84,8 @@ export function buildCopyRows(
       if (collectionSlug === null || objektId === null || !held.has(objektId)) leftOut++;
       else if (!seen.has(objektId)) {
         seen.add(objektId);
-        rows.push({ collectionSlug, objektId, ...priced(entry) });
+        const { sourceSetId } = entry;
+        rows.push({ collectionSlug, objektId, ...priced(entry), sourceSetId });
       }
     }
     return { rows, carried: rows.length, leftOut };
@@ -148,6 +152,42 @@ export function withoutHeld(
     row.objektId === null ? !collections.has(row.collectionSlug) : !objekts.has(row.objektId),
   );
   return { rows: kept, skipped: rows.length - kept.length };
+}
+
+export type SourceSet = Pick<SetRow, "id" | "size" | "price" | "asks">;
+
+export function setsCarried<R extends Pick<CopyRow, "sourceSetId">>(
+  rows: readonly R[],
+  sets: readonly SourceSet[],
+  room: number,
+): { groups: { set: SourceSet; rows: R[] }[]; loosened: number } {
+  const bySet = new Map<number, R[]>();
+  let inSets = 0;
+  for (const row of rows) {
+    if (row.sourceSetId == null) continue;
+    inSets++;
+    const group = bySet.get(row.sourceSetId);
+    if (group) group.push(row);
+    else bySet.set(row.sourceSetId, [row]);
+  }
+  const groups = sets
+    .toSorted((a, b) => a.id - b.id)
+    .flatMap((set) => {
+      const members = bySet.get(set.id);
+      return members?.length === set.size ? [{ set, rows: members }] : [];
+    })
+    .slice(0, Math.max(room, 0));
+  return { groups, loosened: inSets - groups.reduce((sum, group) => sum + group.rows.length, 0) };
+}
+
+export function countSets(
+  rows: readonly Pick<CopyRow, "sourceSetId">[],
+  sets: readonly SourceSet[],
+  room: number,
+) {
+  if (!rows.some((row) => row.sourceSetId != null)) return undefined;
+  const { groups, loosened } = setsCarried(rows, sets, room);
+  return { sets: groups.length, loosened };
 }
 
 export const ruleDefKey = (def: ListRuleDef) =>

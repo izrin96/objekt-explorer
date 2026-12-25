@@ -23,6 +23,7 @@ import { orpc } from "@/lib/orpc";
 import { m } from "@/paraglide/messages";
 
 import { useCopyList } from "./actions";
+import { CopiedSets } from "./copied-sets";
 import { toCopyDraft } from "./copy-draft";
 import { type ListDraft, listDraftSchema, toCreateInput } from "./list-draft";
 import { ListForm } from "./list-form";
@@ -106,16 +107,24 @@ function CopyListForm({ list, onDone }: { list: StoredList; onDone: () => void }
           showOpenTo
           notice={
             // mounted empty so the text, once it arrives, is announced
-            <p role="status" className="text-muted-foreground text-xs text-pretty empty:sr-only">
-              {needsPreview && preview
-                ? (preview.unit === "copies"
-                    ? m.list_copy_hint_copies
-                    : m.list_copy_hint_collections)({
-                    carried: formatCount(preview.carried),
-                    leftOut: formatCount(preview.leftOut),
-                  })
-                : null}
-            </p>
+            <div
+              role="status"
+              className="text-muted-foreground flex flex-col gap-1 text-xs text-pretty empty:sr-only"
+            >
+              {needsPreview && preview ? (
+                <>
+                  <p>
+                    {(preview.unit === "copies"
+                      ? m.list_copy_hint_copies
+                      : m.list_copy_hint_collections)({
+                      carried: formatCount(preview.carried),
+                      leftOut: formatCount(preview.leftOut),
+                    })}
+                  </p>
+                  <CopiedSets sets={preview.sets} loosened={preview.loosened} />
+                </>
+              ) : null}
+            </div>
           }
         />
       </DialogPanel>

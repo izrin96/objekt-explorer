@@ -71,7 +71,7 @@ type PlacedEntry = ListEntryRef & { listId: number };
 export type PlacedAsk = {
   item: GetItemInput;
   listId: number | null;
-  kept: boolean;
+  keptFromOffer: boolean;
   byCollection: boolean;
 };
 
@@ -96,13 +96,13 @@ export function placeAsks(i: {
   const getRows: PlacedAsk[] = [];
   for (const item of i.asks) {
     const entry = matchEntry(item, entries);
+    const keptFromOffer = keptObjekt(item);
     if (entry) {
       const byCollection = item.objektId !== undefined && entry.objektId === null;
-      getRows.push({ item, listId: entry.listId, kept: false, byCollection });
+      getRows.push({ item, listId: entry.listId, keptFromOffer, byCollection });
       continue;
     }
-    const keeps = keptObjekt(item);
-    if (!keeps) {
+    if (!keptFromOffer) {
       return {
         ok: false,
         reason: "not_listed",
@@ -111,7 +111,7 @@ export function placeAsks(i: {
           : { collectionSlugs: [item.collectionSlug] },
       };
     }
-    getRows.push({ item, listId: null, kept: true, byCollection: false });
+    getRows.push({ item, listId: null, keptFromOffer, byCollection: false });
   }
   let onPost = i.post;
   let chosen: number | null = null;
@@ -123,7 +123,7 @@ export function placeAsks(i: {
       const fitting = unique(entriesFitting(row.item, entries).map((entry) => entry.listId));
       return {
         item: row,
-        kept: keptObjekt(row.item),
+        kept: row.keptFromOffer,
         candidates: askCandidates(row.item, fitting, preferred),
         preferred,
       };
@@ -146,7 +146,7 @@ export function placeAsks(i: {
     chosen = verdict.listId;
     const onChosen = entries.filter((entry) => entry.listId === chosen);
     for (const row of getRows) {
-      if (chosen !== null && row.listId !== null && !keptObjekt(row.item)) {
+      if (chosen !== null && row.listId !== null && !row.keptFromOffer) {
         row.listId = chosen;
         row.byCollection =
           row.item.objektId !== undefined && matchEntry(row.item, onChosen)?.objektId === null;
@@ -154,7 +154,7 @@ export function placeAsks(i: {
     }
     onPost ??= chosen;
   }
-  const newAsk = getRows.some((row) => !keptObjekt(row.item));
+  const newAsk = getRows.some((row) => !row.keptFromOffer);
   return { ok: true, rows: getRows, chosen, onPost, newAsk };
 }
 

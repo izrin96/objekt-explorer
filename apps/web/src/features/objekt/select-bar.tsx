@@ -46,11 +46,17 @@ type SelectBarProps = {
   objekts: ValidObjekt[];
   children?: ReactNode;
   secondary?: SelectBarAction[];
+  tickedWith?: (objekt: ValidObjekt) => readonly string[] | undefined;
 };
 
 const NO_SECONDARY: SelectBarAction[] = [];
 
-export function SelectBar({ objekts, children, secondary = NO_SECONDARY }: SelectBarProps) {
+export function SelectBar({
+  objekts,
+  children,
+  secondary = NO_SECONDARY,
+  tickedWith,
+}: SelectBarProps) {
   const ids = useSelection((s) => s.ids);
   const barRef = useRef<HTMLDivElement>(null);
   const selecting = useSelection(selectIsSelecting);
@@ -62,6 +68,7 @@ export function SelectBar({ objekts, children, secondary = NO_SECONDARY }: Selec
   const selected = objekts.filter((objekt) => ids.has(objekt.id));
   const empty = ids.size === 0;
   const allSelected = objekts.length > 0 && selected.length === objekts.length;
+  const overflowsBelowLg = secondary.length > 2;
 
   return (
     <ToolbarPrimitive.Root
@@ -69,7 +76,12 @@ export function SelectBar({ objekts, children, secondary = NO_SECONDARY }: Selec
       aria-label={m.selection_toolbar_aria()}
       className="bg-foreground text-background sticky bottom-4 z-5 mx-auto mt-auto flex w-max max-w-full min-w-0 items-center gap-1.5 rounded-xl py-1.5 pr-1.5 pl-3.5 text-base shadow-lg sm:text-sm"
     >
-      <SelectedPopover objekts={selected} count={ids.size} anchor={barRef} />
+      <SelectedPopover
+        objekts={selected}
+        count={ids.size}
+        anchor={barRef}
+        tickedWith={tickedWith}
+      />
       <span className="bg-background/25 mx-1 h-5 w-px shrink-0 max-sm:hidden" />
       {children}
 
@@ -83,7 +95,10 @@ export function SelectBar({ objekts, children, secondary = NO_SECONDARY }: Selec
             <Button
               size="sm"
               variant="outline"
-              className={`${selectBarActionClass} max-sm:hidden`}
+              className={cn(
+                selectBarActionClass,
+                overflowsBelowLg ? "max-lg:hidden" : "max-sm:hidden",
+              )}
             />
           }
         >
@@ -122,7 +137,11 @@ export function SelectBar({ objekts, children, secondary = NO_SECONDARY }: Selec
                     size="icon-sm"
                     variant="outline"
                     aria-label={m.selection_more_actions()}
-                    className={cn(selectBarActionClass, "size-8 shrink-0 sm:hidden")}
+                    className={cn(
+                      selectBarActionClass,
+                      "shrink-0 max-sm:size-8",
+                      overflowsBelowLg ? "lg:hidden" : "sm:hidden",
+                    )}
                   />
                 }
               />
@@ -162,12 +181,15 @@ function SelectedPopover({
   objekts,
   count,
   anchor,
+  tickedWith,
 }: {
   objekts: ValidObjekt[];
   count: number;
   anchor: RefObject<HTMLDivElement | null>;
+  tickedWith: SelectBarProps["tickedWith"];
 }) {
   const toggle = useSelection((s) => s.toggle);
+  const drop = useSelection((s) => s.drop);
   const [open, setOpen] = useState(false);
   const shown = objekts.slice(0, SELECTED_PREVIEW_MAX);
   const rest = count - shown.length;
@@ -220,8 +242,10 @@ function SelectedPopover({
                   variant="ghost"
                   aria-label={m.objekt_deselect_aria()}
                   onClick={() => {
-                    if (count === 1) setOpen(false);
-                    toggle(objekt.id);
+                    const together = tickedWith?.(objekt);
+                    if (count === (together?.length ?? 1)) setOpen(false);
+                    if (together) drop(together);
+                    else toggle(objekt.id);
                   }}
                   className="size-7 shrink-0"
                 >

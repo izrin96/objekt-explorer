@@ -1,10 +1,18 @@
-import { type CandidateItem, type CollectionAsk, OFFER_SIDE_LIMIT } from "@repo/api/schemas/offer";
+import {
+  type CandidateItem,
+  type CollectionAsk,
+  OFFER_SIDE_LIMIT,
+  type PartnerSet,
+} from "@repo/api/schemas/offer";
 
 import { groupAsk } from "./asking-total";
 import { type OfferPick, anyKey, pickKey, toPick } from "./pick";
 import { anyTop, copiesLeft, countOf, totalOf } from "./quantity";
+import { picksBeside } from "./set-picks";
 
 type Selection = ReadonlyMap<string, OfferPick>;
+
+type LiveSets = ReadonlyMap<number, PartnerSet>;
 
 export type CopyGroup = {
   slug: string;
@@ -78,9 +86,14 @@ const anyHeld = (group: CopyGroup, selection: Selection) =>
     ? countOf(selection.get(anyKey(group.slug)) ?? { count: 0 })
     : 0;
 
+const looseAt = (selection: Selection, key: string) => {
+  const pick = selection.get(key);
+  return pick !== undefined && pick.setId === undefined;
+};
+
 function pickedOf(group: CopyGroup, selection: Selection) {
   let picked = anyHeld(group, selection);
-  for (const item of group.shown) if (selection.has(pickKey(item))) picked += 1;
+  for (const item of group.shown) if (looseAt(selection, pickKey(item))) picked += 1;
   return picked;
 }
 
@@ -213,13 +226,28 @@ function settle(group: CopyGroup, draft: Selection): Map<string, OfferPick> {
 
 export function draftOf(group: CopyGroup, selection: Selection) {
   const keys = new Set(groupKeys(group, selection));
-  return new Map([...selection].filter(([key]) => keys.has(key)));
+  return new Map([...selection].filter(([key]) => keys.has(key) && looseAt(selection, key)));
 }
 
-export function dialogRoom(group: CopyGroup, selection: Selection) {
-  const keys = new Set(groupKeys(group, selection));
-  const others = [...selection].filter(([key]) => !keys.has(key)).map(([, pick]) => pick);
-  return OFFER_SIDE_LIMIT - totalOf(others);
+export function dialogRoom(
+  group: CopyGroup,
+  selection: Selection,
+  draft: Selection = new Map(),
+  live?: LiveSets,
+) {
+  const own = draftOf(group, selection);
+  return (
+    OFFER_SIDE_LIMIT + totalOf(own.values()) - totalOf(beside(selection, draft, live).values())
+  );
+}
+
+function beside(selection: Selection, draft: Selection, live: LiveSets | undefined): Selection {
+  const more = [...draft.values()].filter((pick) => {
+    const held = selection.get(pick.key);
+    return held?.setId !== undefined || countOf(pick) > countOf(held ?? { count: 0 });
+  });
+  const left = picksBeside([...selection.values()], more, live);
+  return new Map(left.map((pick) => [pick.key, pick]));
 }
 
 export function toggleAny(group: CopyGroup, draft: Selection) {
@@ -279,9 +307,15 @@ export function clearGroup(group: CopyGroup, draft: Selection) {
   return next;
 }
 
-export function applyGroup(selection: Selection, group: CopyGroup, draft: Selection) {
+export function applyGroup(
+  selection: Selection,
+  group: CopyGroup,
+  draft: Selection,
+  live?: LiveSets,
+) {
   const keys = new Set(groupKeys(group, selection));
-  const next = new Map([...selection].filter(([key]) => !keys.has(key)));
+  const left = beside(selection, draft, live);
+  const next = new Map([...left].filter(([key]) => !keys.has(key) || !looseAt(left, key)));
   for (const [key, pick] of draft) if (keys.has(key)) next.set(key, pick);
   return next;
 }

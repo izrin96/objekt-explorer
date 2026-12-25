@@ -12,6 +12,7 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
 
 import { useSetRatio } from "./actions";
@@ -76,6 +77,11 @@ function SetRatioForm({
               ? m.ratio_set_have_desc_list({ ratio: ratioText(listRatio, side) })
               : m.ratio_set_want_desc_list({ ratio: ratioText(listRatio, side) })}
         </DialogDescription>
+        <p className="text-sm font-medium">
+          {objekts.length === 1
+            ? m.objekt_count_single()
+            : m.objekt_count_multiple({ count: formatCount(objekts.length) })}
+        </p>
       </DialogHeader>
       <DialogPanel>
         <RatioPicker

@@ -1,5 +1,5 @@
 import type { ListType } from "../schemas/list";
-import { type CandidateItem, OFFER_SIDE_LIMIT } from "../schemas/offer";
+import { type CandidateItem, OFFER_SIDE_LIMIT, type PartnerSet } from "../schemas/offer";
 import type { MatchCounts, NearVerb } from "../schemas/trade";
 import { entryObjektId, type ListEntryRef, matchEntry } from "./offer-rules";
 import { bestPairing, type MatchPosts } from "./trade-person";
@@ -36,28 +36,60 @@ function getChoice(items: readonly CandidateItem[]) {
   return best;
 }
 
-function pick(matches: readonly MatchCandidates[], choose: typeof giveChoice) {
-  const chosen = matches.flatMap((match) => {
-    const item = choose(match.items);
-    return item ? [item] : [];
-  });
+/**
+ * One copy per matched collection, up to the side limit. `matched` counts the collections that had
+ * a copy to add, before the limit, so the builder can say what didn't fit.
+ */
+export function chooseGives(matches: readonly MatchCandidates[]) {
+  const chosen = matches.flatMap((match) => giveChoice(match.items) ?? []);
   return { items: chosen.slice(0, OFFER_SIDE_LIMIT), matched: chosen.length };
 }
 
-/**
- * One copy per matched collection on each side, up to the side limit. `matched` counts the
- * collections that had a copy to add, before the limit, so the builder can say what didn't fit.
- */
-export function chooseMatchPicks(
-  give: readonly MatchCandidates[],
-  get: readonly MatchCandidates[],
+export function chooseSets(
+  matches: readonly (MatchCandidates & { lists: ReadonlySet<string> })[],
+  sets: readonly PartnerSet[],
 ) {
-  const gave = pick(give, giveChoice);
-  const got = pick(get, getChoice);
+  const holding = new Map<string, PartnerSet[]>();
+  for (const set of sets.toSorted((a, b) => a.id - b.id)) {
+    if (!set.open) continue;
+    for (const slug of new Set(set.items.map((item) => item.collectionSlug))) {
+      holding.set(slug, [...(holding.get(slug) ?? []), set]);
+    }
+  }
+  const loose = new Map<string, CandidateItem>();
+  const taken: PartnerSet[] = [];
+  const brought = new Set<string>();
+  const matched: string[] = [];
+  let used = 0;
+  for (const { slug, items, lists } of matches) {
+    const item = getChoice(items);
+    const able = (holding.get(slug) ?? []).filter((set) => lists.has(set.listSlug));
+    if (!item && able.length === 0) continue;
+    matched.push(slug);
+    if (brought.has(slug)) continue;
+    if (item) {
+      if (used === OFFER_SIDE_LIMIT) continue;
+      loose.set(slug, item);
+      used++;
+      continue;
+    }
+    for (const set of able) {
+      const slugs = new Set(set.items.map((member) => member.collectionSlug));
+      const replaced = [...slugs].filter((member) => loose.has(member));
+      const after = used + set.size - replaced.length;
+      if (after > OFFER_SIDE_LIMIT) continue;
+      for (const member of replaced) loose.delete(member);
+      for (const member of slugs) brought.add(member);
+      taken.push(set);
+      used = after;
+      break;
+    }
+  }
   return {
-    give: gave.items,
-    get: got.items,
-    matched: { give: gave.matched, get: got.matched },
+    items: [...loose.values()],
+    sets: taken,
+    matched: matched.length,
+    leftOut: matched.filter((slug) => !loose.has(slug) && !brought.has(slug)).length,
   };
 }
 

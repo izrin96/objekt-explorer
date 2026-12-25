@@ -10,7 +10,7 @@ import { errorData, errorReason } from "@/lib/orpc-error";
 import { untilLabel } from "@/lib/time";
 import { m } from "@/paraglide/messages";
 
-import { anyKey } from "./pick";
+import { anyKey, type OfferPick } from "./pick";
 
 export function offerRefusalOf(error: unknown) {
   const { reason: code, retryAt } = errorReason(error);
@@ -51,6 +51,8 @@ export function offerRefusalText(
       return m.offer_refused_not_wanted({ objekts: named });
     case "other_post":
       return m.offer_refused_other_post({ objekts: named });
+    case "set_partial":
+      return m.offer_refused_set_partial({ objekts: named });
     case "empty":
       return m.offer_refused_empty();
     case "too_many":
@@ -117,4 +119,27 @@ export function offerRefusalText(
 
 export function refusedKeys(refusal: Pick<OfferRefusalInfo, "objektIds" | "collectionSlugs">) {
   return new Set([...refusal.objektIds, ...refusal.collectionSlugs.map(anyKey)]);
+}
+
+export function refusedPickKeys(
+  refusal: Pick<OfferRefusalInfo, "objektIds" | "collectionSlugs">,
+  picks: readonly OfferPick[],
+) {
+  const inSets = picks.filter(
+    (pick) =>
+      pick.setId !== undefined &&
+      pick.objektId === null &&
+      refusal.collectionSlugs.includes(pick.collectionSlug),
+  );
+  return new Set([...refusedKeys(refusal), ...inSets.map((pick) => pick.key)]);
+}
+
+export function stillRefused(
+  keys: ReadonlySet<string>,
+  reason: OfferRefusal | null,
+  picks: readonly OfferPick[],
+): ReadonlySet<string> {
+  if (reason !== "set_partial") return keys;
+  const inSets = new Set(picks.flatMap((pick) => (pick.setId === undefined ? [] : [pick.key])));
+  return new Set([...keys].filter((key) => !inSets.has(key)));
 }

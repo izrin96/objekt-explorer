@@ -244,3 +244,16 @@ describe("byCollection", () => {
     expect(picks.map((p) => p.serial)).toEqual([2, 1]);
   });
 });
+
+describe("picks of a set beside loose copies", () => {
+  const picks = [
+    { collectionSlug: "204z", objektId: "537", setId: 7 },
+    { collectionSlug: "204z", objektId: null, setId: 8, count: 2 },
+  ];
+
+  test("take no loose copy and hold no any pick", () => {
+    expect(copiesLeft(picks, "204z", 1)).toBe(1);
+    const item = { collectionSlug: "204z", copies: 1, bySerial: false, hidden: 1 };
+    expect(anyTop(item, picks)).toBe(1);
+  });
+});

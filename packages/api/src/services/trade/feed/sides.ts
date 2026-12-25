@@ -35,7 +35,7 @@ export async function fetchSideItems(viewerId: string | null, input: SideItemsIn
   );
   const [collectionRows, asks] = await Promise.all([
     fetchCollectionsBySlug(
-      side.items.map((item) => item.slug),
+      [...side.items.map((item) => item.slug), ...(side.sets ?? []).flatMap((set) => set.slugs)],
       [],
     ),
     list.listType === "sale" ? fetchAsks(copyIds.flat()) : null,

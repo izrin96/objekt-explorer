@@ -10,10 +10,12 @@ import {
   itemVerdict,
   overPromisedCopies,
 } from "../../lib/offer-rules";
+import { shareOnList } from "../../lib/offer-sets";
 import { transferKey } from "../../lib/trade-match";
 import { copyKey } from "../../lib/trade-rank";
 import { unique } from "../../lib/unique";
 import { fetchCopies, fetchObjekts, openAnyCopyLegs, refuseOffer, reservedIds } from "./core";
+import type { SetsAtSend } from "./set-asks";
 import { usedTransfers } from "./verify";
 
 export type Side = "give" | "get";
@@ -25,6 +27,7 @@ type ItemParties = {
   copyHolders: (side: Side) => ReadonlySet<string>;
   sent?: { since: string; receivers: (side: Side) => ReadonlySet<string> };
   getScope?: ReadonlyMap<string, ReadonlySet<string> | null>;
+  getSets?: SetsAtSend;
 };
 
 async function sentEarly(items: ItemRow[], parties: ItemParties, tx: Tx | typeof db) {
@@ -68,15 +71,13 @@ type CopyNeed = {
   specificSlugs: string[];
   named: { id: string; slug: string }[];
   counted: { id: string; slug: string }[];
+  sets?: {
+    slugs: string[];
+    askedByName: ReadonlyMap<number, string[]>;
+    share: (promised: (slug: string) => number) => ReturnType<typeof shareOnList>;
+  };
 };
 
-/**
- * Specific objekts must sit with the side that gives them, transferable and unreserved;
- * any-copy items need as many such copies, beyond the ones named and the ones already
- * promised to open any-copy legs, as the offer asks for, and a named copy must not be one
- * those legs already count on. Returns the copies counted before
- * the promised ones, so accept can recheck those under its lock.
- */
 export async function checkItems(
   items: ItemRow[],
   parties: ItemParties,
@@ -98,11 +99,17 @@ export async function checkItems(
         .filter((item) => item.side === side && !early.has(item.objektId!))
         .map((item) => item.collectionSlug),
     );
+  const setSlugs = unique(
+    (parties.getSets?.entries ?? []).flatMap((entry) =>
+      entry.setId === null ? [] : [entry.collectionSlug],
+    ),
+  );
   const copies = await Promise.all(
     (["give", "get"] as const).map((side) =>
-      fetchCopies(unique([...slugsOf(side), ...specificSlugsOf(side)]), [
-        ...parties.copyHolders(side),
-      ]),
+      fetchCopies(
+        unique([...slugsOf(side), ...specificSlugsOf(side), ...(side === "get" ? setSlugs : [])]),
+        [...parties.copyHolders(side)],
+      ),
     ),
   );
   const reserved = await reservedIds(
@@ -127,10 +134,12 @@ export async function checkItems(
   const named = new Set(specific.map((item) => item.objektId!));
   const needs = (["give", "get"] as const).map((side, i): CopyNeed => {
     const counted: CopyNeed["counted"] = [];
+    const asked = new Set([...slugsOf(side), ...specificSlugsOf(side)]);
     for (const copy of copies[i]!) {
+      if (!asked.has(copy.slug)) continue;
       if (!copy.transferable || reserved.has(copy.id) || named.has(copy.id)) continue;
-      const asked = side === "get" && slugsOf(side).includes(copy.slug);
-      if (asked && parties.getScope && !inAnyCopyScope(parties.getScope, copy)) continue;
+      const anyAsked = side === "get" && slugsOf(side).includes(copy.slug);
+      if (anyAsked && parties.getScope && !inAnyCopyScope(parties.getScope, copy)) continue;
       counted.push({ id: copy.id, slug: copy.slug });
     }
     return {
@@ -144,16 +153,44 @@ export async function checkItems(
           : [],
       ),
       counted,
+      ...(side === "get" &&
+        parties.getSets && {
+          sets: {
+            slugs: setSlugs,
+            askedByName: parties.getSets.askedByName,
+            share: shareOfSets(parties.getSets, copies[i]!, { reserved, named }),
+          },
+        }),
     };
   });
   await refuseCopyShortfall(anyCopy, needs, tx);
   return needs;
 }
 
+function shareOfSets(
+  { entries, sets, askedByName }: SetsAtSend,
+  copies: readonly { id: string; slug: string; transferable: boolean }[],
+  taken: { reserved: ReadonlySet<string>; named: ReadonlySet<string> },
+) {
+  const held = new Map(copies.map((copy) => [copy.id, copy]));
+  const asked = new Set(askedByName.keys());
+  return (promised: (slug: string) => number) =>
+    shareOnList({ entries, sets, held, ...taken, asked, promised });
+}
+
 function countCopies(counted: CopyNeed["counted"]) {
   const held = new Map<string, number>();
   for (const copy of counted) held.set(copy.slug, (held.get(copy.slug) ?? 0) + 1);
   return { held };
+}
+
+function refuseBrokenSets(
+  askedByName: ReadonlyMap<number, readonly string[]>,
+  whole: readonly { id: number }[],
+) {
+  const ids = new Set(whole.map((set) => set.id));
+  const broken = [...askedByName].flatMap(([id, slugs]) => (ids.has(id) ? [] : slugs));
+  if (broken.length > 0) refuseOffer("set_partial", { collectionSlugs: unique(broken) });
 }
 
 /**
@@ -191,22 +228,28 @@ export async function refuseCopyShortfall(
     );
   if (needs.every((need) => slugsOf(need).length === 0)) return;
   const promised = await openAnyCopyLegs(
-    needs.map((need) => ({ userId: need.giverId, slugs: slugsOf(need) })),
+    needs.map((need) => ({
+      userId: need.giverId,
+      slugs: unique([...slugsOf(need), ...(need.sets?.slugs ?? [])]),
+    })),
     tx,
   );
   const collectionSlugs: string[] = [];
   const objektIds: string[] = [];
   for (const need of needs) {
+    const promisedOf = (slug: string) => promised.get(copyKey(need.giverId, slug)) ?? 0;
     const left = new Map(
-      slugsOf(need).map((slug) => [
-        slug,
-        (need.held.get(slug) ?? 0) - (promised.get(copyKey(need.giverId, slug)) ?? 0),
-      ]),
+      slugsOf(need).map((slug) => [slug, (need.held.get(slug) ?? 0) - promisedOf(slug)]),
+    );
+    const share = need.sets?.share(promisedOf);
+    if (need.sets && share) refuseBrokenSets(need.sets.askedByName, share.whole);
+    const forAny = new Map(
+      [...left].map(([slug, copies]) => [slug, copies - (share?.keptBack.get(slug) ?? 0)]),
     );
     collectionSlugs.push(
       ...anyCopyShortfall(
         anyCopy.filter((item) => item.side === need.side),
-        left,
+        forAny,
       ),
     );
     objektIds.push(...overPromisedCopies(need.named, left));

@@ -21,8 +21,10 @@ import { stackPriceText } from "@/features/list/list-price";
 import { LIST_TYPE_LABEL } from "@/features/list/list-type-labels";
 import { RatioChip } from "@/features/list/ratio-chip";
 import { type RatioSide, ratioName, ratioSideOf } from "@/features/list/ratio-text";
+import type { SetTileView } from "@/features/list/set-tile-view";
 import { CardGridSkeleton } from "@/features/objekt/card-grid";
 import { ObjektCard, RATIO_ON_CARD } from "@/features/objekt/objekt-card";
+import { NEAR_RING, RING, SlugTile } from "@/features/objekt/thumb-grid";
 import { PanelCardGrid } from "@/features/objekt/virtual-card-grid";
 import { formatCurrency } from "@/features/settings/currency-format";
 import { nearCountText, nearRingText } from "@/lib/near-text";
@@ -31,9 +33,11 @@ import { m } from "@/paraglide/messages";
 
 import { type NearOpen, type OpenSideObjekt, type SideNear } from "./near";
 import { sideItemsOptions } from "./queries";
+import { offerActions } from "./set-offer-actions";
+import { SetTiles } from "./set-tile";
+import { feedSetViews, hasMoreMatches } from "./set-tiles";
 import { SideCompareContext } from "./side-compare-context";
 import type { SideProps } from "./side-props";
-import { NEAR_RING, RING, SlugTile } from "./thumb-grid";
 
 type SideItem = Outputs["trade"]["sideItems"]["items"][number];
 
@@ -77,7 +81,7 @@ function SideCard({
         objekt={collection}
         image="thumbnail"
         qty={item.qty > 1 ? item.qty : undefined}
-        onOpen={(objekt) => onOpen(objekt, near, salePrice)}
+        onOpen={(objekt) => onOpen(objekt, { near, price: salePrice })}
         imageClassName={ring}
         description={description}
         price={price?.text}
@@ -124,7 +128,9 @@ export function SideItemsSheet({
   owner = false,
   actions,
   label,
+  onOfferSet,
 }: SideProps & {
+  onOfferSet?: (set: SetTileView) => void;
   rules?: ReactNode;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -151,10 +157,16 @@ export function SideItemsSheet({
     }
   }
   const ringed = items.filter((item) => item.ringed);
+  const sets = feedSetViews(first?.sets ?? [], {
+    collections,
+    currency: side.list.currency,
+    near: first?.near?.verb,
+  });
+  const ringedSets = sets.filter((set) => set.ringed);
 
-  const openObjekt: OpenSideObjekt = (objekt, near, price) => {
+  const openObjekt: OpenSideObjekt = (objekt, from) => {
     onOpenChange(false);
-    onOpen(objekt, near, price);
+    onOpen(objekt, from);
   };
   const nearOf = (myListIds: readonly number[]): NearOpen | undefined =>
     first?.near
@@ -189,6 +201,15 @@ export function SideItemsSheet({
       )}
     />
   );
+
+  const setTiles = (shown: readonly SetTileView[]) =>
+    shown.length > 0 ? (
+      <SetTiles
+        sets={shown}
+        onOpen={(objekt, set) => openObjekt(objekt, { set })}
+        actions={offerActions(side.role, shown, side.list.currency, onOfferSet)}
+      />
+    ) : null;
 
   return (
     <Sheet
@@ -242,16 +263,26 @@ export function SideItemsSheet({
                   <TabsTab value="matched">{matchLabel(first.matched)}</TabsTab>
                   <TabsTab value="all">
                     {m.trade_side_all({
-                      count: formatCount(first.items.length + first.more),
+                      count: formatCount(first.items.length + first.more + sets.length),
                     })}
                   </TabsTab>
                 </TabsList>
               ) : null}
-              <TabsPanel value="matched">
-                {grid(ringed, query.hasNextPage && ringed.length < first.matched)}
+              <TabsPanel value="matched" className="flex flex-col gap-3">
+                {setTiles(ringedSets)}
+                {grid(
+                  ringed,
+                  hasMoreMatches({
+                    hasNextPage: query.hasNextPage,
+                    ringedItems: ringed.length,
+                    ringedSets: ringedSets.length,
+                    matched: first.matched,
+                  }),
+                )}
               </TabsPanel>
               <TabsPanel value="all" className="flex flex-col gap-3">
                 {first.near && first.near.count > 0 ? <RingKey near={first.near} /> : null}
+                {setTiles(sets)}
                 {grid(items, query.hasNextPage)}
               </TabsPanel>
             </Tabs>

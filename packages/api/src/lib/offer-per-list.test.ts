@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { perListOf } from "./offer-per-list";
+import { anyOnBestList, perListOf } from "./offer-per-list";
 import type { HeldCopy } from "./offer-sale-asks";
 
 const SEOYEON = "seoyeon-204z";
@@ -164,5 +164,75 @@ describe("perListOf", () => {
       none,
     )!;
     expect(perList.doubles![SEOYEON]).toEqual({ shown: [], any: null });
+  });
+});
+
+describe("beside a set", () => {
+  const member = (listSlug: string, objektId: string, hideSerial = true) => ({
+    ...entry(listSlug, objektId, { hideSerial }),
+    setId: 1,
+  });
+  const besideSet = (kept: number, ...members: ReturnType<typeof member>[]) => ({
+    members,
+    keptBack: (listSlug: string) => (listSlug === "quiet" ? kept : 0),
+  });
+  const on = (listSlug: string, ...ids: string[]) => ids.map((id) => entry(listSlug, id, hidden));
+  const copies = (...ids: string[]) => ids.map((id) => held(id));
+
+  test("the set keeps one of two copies, sold or not", () => {
+    const quiet = on("quiet", "2");
+    const both = copies("1", "2");
+    const free = { copies: 1, hidden: 1, listSlug: "quiet" };
+    expect(anyOnBestList(quiet, both, 0, besideSet(1, member("quiet", "1")))).toEqual(free);
+    expect(anyOnBestList(quiet, both, 1, besideSet(0, member("quiet", "1")))).toEqual(free);
+    expect(anyOnBestList(quiet, both, 1, besideSet(1, member("quiet", "1")))).toBeNull();
+  });
+
+  test("never more than the list holds loose, as Send refuses it", () => {
+    const sets = besideSet(0, member("quiet", "1"));
+    expect(anyOnBestList(on("quiet", "2"), copies("1", "2"), 0, sets)?.copies).toBe(1);
+  });
+
+  test("a shown list's member leaves no copy that only any serial reaches", () => {
+    const sets = besideSet(0, member("spares", "1", false));
+    expect(anyOnBestList([entry("spares", "2")], copies("1", "2"), 0, sets)).toEqual({
+      copies: 1,
+      hidden: 0,
+      listSlug: "spares",
+    });
+  });
+
+  test("over two lists, the most that one can spare, and that list", () => {
+    const entries = [...on("quiet", "2"), ...on("doubles", "3", "4")];
+    const sets = besideSet(1, member("quiet", "1"));
+    expect(anyOnBestList(entries, copies("1", "2", "3", "4"), 0, sets)).toEqual({
+      copies: 2,
+      hidden: 2,
+      listSlug: "doubles",
+    });
+  });
+
+  test("a hidden copy still counts as one only any serial reaches", () => {
+    const entries = [...on("quiet", "2"), entry("spares", "3"), entry("spares", "4")];
+    const sets = besideSet(1, member("quiet", "1"));
+    expect(anyOnBestList(entries, copies("1", "2", "3", "4"), 0, sets)).toEqual({
+      copies: 2,
+      hidden: 1,
+      listSlug: "spares",
+    });
+  });
+
+  test("each list's own count agrees, and a member is never shown", () => {
+    const entries = [...on("quiet", "2"), entry("spares", "3")];
+    const sets = besideSet(1, member("quiet", "1"), member("spares", "4", false));
+    const perList = perListOf(entries, copies("1", "2", "3", "4"), none, sets)!;
+    expect(perList.quiet![SEOYEON]).toEqual({
+      shown: [],
+      any: { copies: 1, hidden: 1, bySerial: false },
+    });
+    expect(perList.spares![SEOYEON]).toEqual({
+      shown: [{ objektId: "3" }],
+      any: { copies: 1, hidden: 0, bySerial: false },
+    });
   });
 });

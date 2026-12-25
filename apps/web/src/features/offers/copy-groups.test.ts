@@ -21,6 +21,8 @@ import {
   toggleCopy,
 } from "./copy-groups";
 import { type OfferPick, anyKey, toPick } from "./pick";
+import { partnerSet } from "./set-fixture";
+import { picksOfSet } from "./set-picks";
 
 function copy(slug: string, serial: number, over: Partial<CandidateItem> = {}): CandidateItem {
   return {
@@ -484,6 +486,45 @@ describe("dialogFooter and confirmOf", () => {
       kind: "pick",
       count: 2,
     });
+  });
+});
+
+describe("a gone set's picks beside its objekts, loose now", () => {
+  const items = [copy("a", 1), copy("a", 2)];
+  const group = groupOf(...items);
+  const set = partnerSet(7, ["a:a-1", "b:b-1", "c:c-1"], { listSlug: "doubles" });
+  const others = Array.from({ length: OFFER_SIDE_LIMIT - 3 }, (_, i) => copy("z", i + 1));
+  const gone = new Map(picksOfSet(set).map((pick) => [pick.key, pick]));
+  const full = new Map([...picks(...others), ...gone]);
+  const live = new Map();
+
+  test("a tile does not show them as picked", () => {
+    expect(tileOf(groupOf(items[0]!), gone, 50).mark).toBeNull();
+    expect(lines(group, gone)).toEqual([{ kind: "choose", count: 2 }]);
+    expect(draftOf(group, gone).size).toBe(0);
+  });
+
+  test("confirming one of its objekts takes the set out, another copy leaves it whole", () => {
+    expect([...applyGroup(gone, group, picks(items[0]!), live).keys()]).toEqual(["a-1"]);
+    expect(applyGroup(gone, group, picks(items[1]!), live).size).toBe(4);
+    expect(applyGroup(gone, group, none, live).size).toBe(3);
+  });
+
+  test("on a full side there is room for its objekt, and none for another copy", () => {
+    expect(dialogRoom(group, full, none, live)).toBe(0);
+    expect(dialogRoom(group, full, picks(items[1]!), live)).toBe(0);
+    expect(dialogRoom(group, full, picks(items[0]!), live)).toBe(3);
+  });
+
+  test("a count held before is no new pick, and one more is", () => {
+    const hidden = partnerSet(8, ["a", "b"], { listSlug: "doubles" });
+    const any = anyOf("a", 3);
+    const held = new Map([
+      ...picks(any),
+      ...picksOfSet(hidden).map((pick) => [pick.key, pick] as const),
+    ]);
+    expect(applyGroup(held, groupOf(any), picks(any), live).size).toBe(3);
+    expect([...applyGroup(held, groupOf(any), withCount(any, 2), live).keys()]).toEqual(["any:a"]);
   });
 });
 

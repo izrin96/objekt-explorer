@@ -76,9 +76,12 @@ function loadAhead(scroll: { size: number; offset: number; viewport: number }, m
   if (scroll.size - scroll.offset - scroll.viewport < scroll.viewport) more.load();
 }
 
-export function VirtualCardGrid<T>(props: GridProps<T>) {
+export function VirtualCardGrid<T>({ above, ...props }: GridProps<T> & { above?: ReactNode }) {
   return (
     <FadeScrollArea wrapContent={false} className="flex-1">
+      {above ? (
+        <ScrollAreaPrimitive.Content style={{ minWidth: 0 }}>{above}</ScrollAreaPrimitive.Content>
+      ) : null}
       <PanelCardGrid {...props} />
     </FadeScrollArea>
   );

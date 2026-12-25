@@ -1,7 +1,7 @@
 import { db } from "@repo/db";
 import { listEntries, lists } from "@repo/db/schema";
 import { CURRENCY_ALIASES } from "@repo/lib/currency";
-import { and, eq, isNotNull, sql, type SQL } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
 import { alias, type AnyPgColumn } from "drizzle-orm/pg-core";
 
 import type { MarketSummaryEntry } from "../../schemas/market";
@@ -72,6 +72,7 @@ function cheapestOfCopy(rates: Record<string, number>): SQL {
       AND NOT ${lists.hideSerial}
       AND NOT ${dupList.hideSerial}
       AND ${dupEntry.collectionSlug} IS NOT NULL
+      AND ${dupEntry.bundleId} IS NULL
       AND ${shownSaleList(dupList)}
       AND (${other.tier}, ${other.usd}, ${listEntries.createdAt}, ${listEntries.id})
         < (${mine.tier}, ${mine.usd}, ${dupEntry.createdAt}, ${dupEntry.id})
@@ -82,6 +83,7 @@ export function countedListings(rates: Record<string, number>) {
   return and(
     shownSaleList(lists),
     isNotNull(listEntries.collectionSlug),
+    isNull(listEntries.bundleId),
     notTradeSanctioned(sql`${lists.userId}`),
     cheapestOfCopy(rates),
   );

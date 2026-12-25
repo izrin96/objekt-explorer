@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { findPgError, isUniqueViolation } from "./pg-error";
+import { findPgError, isDeadlock, isUniqueViolation } from "./pg-error";
 
 const pg = (code: string, constraint?: string) =>
   Object.assign(new Error("db"), { code, constraint });
@@ -34,4 +34,9 @@ describe("isUniqueViolation", () => {
     expect(isUniqueViolation(new Error("x"))).toBe(false);
     expect(isUniqueViolation("23505")).toBe(false);
   });
+});
+
+test("isDeadlock finds a deadlock under a wrapper and nothing else", () => {
+  expect(isDeadlock(new Error("wrapped", { cause: pg("40P01") }))).toBe(true);
+  expect(isDeadlock(pg("23505"))).toBe(false);
 });

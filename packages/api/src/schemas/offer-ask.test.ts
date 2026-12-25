@@ -3,10 +3,12 @@ import { describe, expect, test } from "bun:test";
 import { askOf, askPart, type ListPrices, sumAsks } from "./asking-total";
 import {
   type AskPick,
+  type AskSet,
   askOfPicks,
   type OfferAsk,
   type PostAsks,
   type WantRatios,
+  wantsOf,
 } from "./offer-ask";
 
 const have: PostAsks = { kind: "have" };
@@ -192,5 +194,116 @@ describe("askOfPicks", () => {
       askOfPicks({ get: picks, give: [], asks: { kind: "sale", prices: rm }, wants: null }),
     ).toMatchObject({ amount: total.amount, noSinglePrice: 0 });
     expect(total.amount).toBe(8.29);
+  });
+});
+
+describe("askOfPicks with sets", () => {
+  const S = 1;
+  const T = 2;
+  const set = (over: Partial<AskSet> = {}): AskSet => ({
+    size: 4,
+    price: null,
+    asks: null,
+    ownRatioSum: 4,
+    ...over,
+  });
+  const members = (setId = S, ratio?: number) =>
+    ["1", "2", "3", "4"].map((id) => ({ ...get(`s${setId}-${id}`, ratio), setId }));
+  const asked = (i: {
+    get: AskPick[];
+    sets: Record<number, AskSet>;
+    give?: AskPick[];
+    wants?: WantRatios;
+    asks?: PostAsks;
+  }) =>
+    askOfPicks({
+      get: i.get,
+      give: i.give ?? [],
+      asks: { ...(i.asks ?? have), sets: i.sets },
+      wants: i.wants ?? null,
+    });
+
+  test("a set for 6 and a loose objekt ask 7", () => {
+    const picks = [...members(), get("a")];
+    expect(asked({ get: picks, sets: { [S]: set({ asks: 6 }) }, give: gives("y", 2) })).toEqual(
+      count(7, 2),
+    );
+  });
+
+  test("a set for 1 still gives a number", () => {
+    expect(asked({ get: members(), sets: { [S]: set({ asks: 1 }) } })).toEqual(count(1, 0));
+  });
+
+  test("a number stands in place of the objekts' own ratios", () => {
+    const sets = { [S]: set({ asks: 6, ownRatioSum: 8 }) };
+    expect(asked({ get: members(S, 2), sets })).toEqual(count(6, 0));
+  });
+
+  test("with no number, own ratios 2, 1, 1 and 1 add up to 5", () => {
+    expect(asked({ get: members(), sets: { [S]: set({ ownRatioSum: 5 }) } })).toEqual(count(5, 0));
+  });
+
+  test("no number and no ratio gives nothing", () => {
+    expect(asked({ get: members(), sets: { [S]: set() } })).toBeNull();
+  });
+
+  test("two sets", () => {
+    const sets = { [S]: set({ asks: 6 }), [T]: set({ ownRatioSum: 5 }) };
+    expect(asked({ get: [...members(S), ...members(T)], sets })).toEqual(count(11, 0));
+  });
+
+  test("a set for 4 against a give at 3 has ratios on both sides", () => {
+    const sets = { [S]: set({ asks: 4 }) };
+    expect(asked({ get: members(), sets, give: gives("x"), wants: X3 })).toBeNull();
+  });
+
+  test("a set with no number counts its objekts against a give at 3", () => {
+    const sets = { [S]: set() };
+    expect(asked({ get: members(), sets, give: gives("x"), wants: X3 })).toEqual(wouldGive(3, 4));
+  });
+
+  test("a set at 9.00 and a loose 6.00", () => {
+    const picks = [...members(), get("p6")];
+    expect(asked({ get: picks, sets: { [S]: set({ price: 9 }) }, asks: sale })).toEqual(
+      money(15, 0, 5),
+    );
+  });
+
+  test("a set with no price reads none of its objekts' own", () => {
+    const picks = ["p6", "p5", "p4", "none"].map((id) => ({ ...get(id), setId: S }));
+    expect(asked({ get: picks, sets: { [S]: set() }, asks: sale })).toEqual(money(null, 4, 4));
+    expect(asked({ get: [...picks, get("p6")], sets: { [S]: set() }, asks: sale })).toEqual(
+      money(6, 4, 5),
+    );
+  });
+
+  test("a set at 0 is priced", () => {
+    expect(asked({ get: members(), sets: { [S]: set({ price: 0 }) }, asks: sale })).toEqual(
+      money(0, 0, 4),
+    );
+  });
+
+  test("a set asked for by name is one unit too", () => {
+    const picks = [
+      { ...anyOf(2, { ratio: 2 }), setId: S },
+      { ...anyOf(2), setId: S },
+    ];
+    expect(asked({ get: picks, sets: { [S]: set({ asks: 6 }) } })).toEqual(count(6, 0));
+  });
+});
+
+describe("wantsOf", () => {
+  test("a set's own number, also at its size", () => {
+    expect(wantsOf({ size: 4, asks: 6, ownRatioSum: 5 })).toBe(6);
+    expect(wantsOf({ size: 4, asks: 4, ownRatioSum: 5 })).toBe(4);
+  });
+
+  test("with none, the sum of the ratios, unless that is its size", () => {
+    expect(wantsOf({ size: 4, asks: null, ownRatioSum: 5 })).toBe(5);
+    expect(wantsOf({ size: 4, asks: null, ownRatioSum: 4 })).toBeNull();
+  });
+
+  test("an objekt missing from the set is not a smaller number wanted", () => {
+    expect(wantsOf({ size: 4, asks: null, ownRatioSum: 3 })).toBeNull();
   });
 });

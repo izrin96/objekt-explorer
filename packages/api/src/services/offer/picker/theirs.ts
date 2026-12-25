@@ -6,11 +6,13 @@ import { type AnyColumn, and, eq, inArray, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import { anyCopyItem, shownOnLists } from "../../../lib/offer-any-item";
+import { askSetsOf } from "../../../lib/offer-ask";
 import { anyRatioOf, entryCovering } from "../../../lib/offer-entry-ratio";
 import { orderByCollection, pageByCollection } from "../../../lib/offer-paging";
-import { perListOf } from "../../../lib/offer-per-list";
+import { anyOnBestList, perListOf } from "../../../lib/offer-per-list";
 import { anyCopyScope, entryObjektId, inAnyCopyScope, itemFlags } from "../../../lib/offer-rules";
 import { heldCopies, saleAsksOf } from "../../../lib/offer-sale-asks";
+import { shareByList, splitSets } from "../../../lib/offer-sets";
 import { byCollectionNo, memberRanks, rankOf } from "../../../lib/picker-sort";
 import { copyKey } from "../../../lib/trade-rank";
 import { unique } from "../../../lib/unique";
@@ -20,9 +22,11 @@ import {
   type CandidateItem,
   type PartnerList,
   type PartnerPost,
+  type PartnerSet,
   type PickerNarrowing,
 } from "../../../schemas/offer";
 import { getArtists } from "../../artist";
+import { fetchSetRows } from "../../list/sets";
 import { anchoredSerialIds } from "../../objekt/serial-anchored";
 import { pickerTagsFor } from "../../trade/feed/near";
 import { askableOnTrade, postPartnerSql } from "../../trade/lists";
@@ -60,23 +64,32 @@ async function myWantsIf(me: string, matchOnly: boolean | undefined) {
   return matchOnly ? new Set(await wantSlugsOf(me)) : null;
 }
 
-/** The allowed list entries resolved against the partner's current wallet. */
+const NO_COPY_NAMED = {
+  objektId: null,
+  serial: null,
+  serialEstimated: false,
+  transferable: true,
+  reserved: false,
+  inOpenOffer: [],
+} satisfies Partial<CandidateItem>;
+
 export async function resolveTheirItems(
   me: string,
   addressed: Addressed,
   { fromList, forBuilder }: { fromList?: string; forBuilder?: boolean } = {},
 ) {
   const { partnerId } = addressed;
-  const [entries, linked, kept, hasLists] = await Promise.all([
+  const [allowed, linked, kept, hasLists] = await Promise.all([
     allowedEntries(addressed, undefined, fromList),
     linkedAddresses([partnerId]),
     fromList ? null : counteredGives(addressed.conversationId, me),
     partnerHasLists(partnerId),
   ]);
+  const { loose: entries, members } = splitSets(allowed);
   const keptIds = [...(kept?.objekts.keys() ?? [])];
   const theirs = linked.get(partnerId) ?? new Set<string>();
   const addresses = [...theirs];
-  const anySlugs = unique(entries.map((e) => e.collectionSlug));
+  const anySlugs = unique(allowed.map((e) => e.collectionSlug));
   const entriesBySlug = Map.groupBy(entries, (e) => e.collectionSlug);
   const scope = anyCopyScope(entries);
   const bySerial = new Set(
@@ -86,11 +99,17 @@ export async function resolveTheirItems(
     entries.flatMap((e) => (entryObjektId(e) === null ? [e.collectionSlug] : [])),
   );
 
-  const [tokens, copies, promised] = await Promise.all([
-    fetchObjekts([...entries.flatMap((e) => entryObjektId(e) ?? []), ...keptIds]),
+  const [tokens, copies, promised, setRows] = await Promise.all([
+    fetchObjekts([
+      ...entries.flatMap((e) => entryObjektId(e) ?? []),
+      ...members.flatMap((e) => e.objektId ?? []),
+      ...keptIds,
+    ]),
     fetchCopies([...listedAsAny], addresses),
     openAnyCopyLegs([{ userId: partnerId, slugs: anySlugs }]),
+    fetchSetRows({ setIds: members.map((e) => e.setId) }),
   ]);
+  const promisedOf = (slug: string) => promised.get(copyKey(partnerId, slug)) ?? 0;
   const ids = unique([...tokens.keys(), ...copies.map((o) => o.id)]);
   const [reserved, holders, anchored] = await Promise.all([
     reservedIds(ids),
@@ -107,6 +126,19 @@ export async function resolveTheirItems(
     ),
     (o) => o.slug,
   );
+  const held = heldCopies([...tokens.values(), ...copies], theirs, reserved);
+  const shares = shareByList({
+    entries: allowed,
+    sets: setRows,
+    held: new Map(
+      [...tokens.values(), ...copies].flatMap((o) => (theirs.has(o.owner) ? [[o.id, o]] : [])),
+    ),
+    reserved,
+    promised: promisedOf,
+  });
+  const besideSets = { members, keptBack: shares.keptBack };
+  const inSets = new Set(members.map((e) => e.collectionSlug));
+  const heldBySlug = Map.groupBy(held, (copy) => copy.slug);
   const covering = entryCovering(entries);
   const copyOn = (listSlug: string, objekt: IndexedObjekt) =>
     toCandidate(
@@ -155,28 +187,30 @@ export async function resolveTheirItems(
   const placed: { at: number; item: CandidateItem }[] = [];
   for (const { slug, at } of anyAt) {
     const spareHere = spare.get(slug) ?? [];
-    const decided = anyCopyItem({
-      entries: entriesBySlug.get(slug)!,
-      spareIds: spareHere.map((o) => o.id),
-      promised: promised.get(copyKey(partnerId, slug)) ?? 0,
-      shown: (shownBySlug.get(slug) ?? []).map((item) => ({
-        id: item.objektId!,
-        transferable: item.transferable,
-        reserved: item.reserved,
-        inScope: inAnyCopyScope(scope, { id: item.objektId!, slug }),
-      })),
-    });
+    const decided = inSets.has(slug)
+      ? anyOnBestList(
+          entriesBySlug.get(slug)!,
+          heldBySlug.get(slug) ?? [],
+          promisedOf(slug),
+          besideSets,
+        )
+      : anyCopyItem({
+          entries: entriesBySlug.get(slug)!,
+          spareIds: spareHere.map((o) => o.id),
+          promised: promisedOf(slug),
+          shown: (shownBySlug.get(slug) ?? []).map((item) => ({
+            id: item.objektId!,
+            transferable: item.transferable,
+            reserved: item.reserved,
+            inScope: inAnyCopyScope(scope, { id: item.objektId!, slug }),
+          })),
+        });
     if (!decided) continue;
     placed.push({
       at,
       item: {
+        ...NO_COPY_NAMED,
         collectionSlug: slug,
-        objektId: null,
-        serial: null,
-        serialEstimated: false,
-        transferable: true,
-        reserved: false,
-        inOpenOffer: [],
         listSlug: decided.listSlug,
         copies: decided.copies,
         bySerial: bySerial.has(slug),
@@ -192,17 +226,47 @@ export async function resolveTheirItems(
     if (i < items.length) ordered.push(items[i]!);
   }
 
-  const held = forBuilder && heldCopies([...tokens.values(), ...copies], theirs, reserved);
+  const askSets = askSetsOf(shares.whole, members);
+  const membersOf = Map.groupBy(members, (e) => e.setId);
+  const sets = shares.whole.map(({ id, size, price, asks }): PartnerSet => {
+    const own = membersOf.get(id)!;
+    const { listSlug } = own[0]!;
+    return {
+      id,
+      listSlug,
+      size,
+      price,
+      asks,
+      ownRatioSum: askSets[id]!.ownRatioSum,
+      open: shares.open.has(id),
+      items: own.map((e) => {
+        if (e.hideSerial) return hiddenMember(e.collectionSlug, listSlug);
+        const objekt = tokens.get(e.objektId!)!;
+        return toCandidate(objekt, flags(objekt), anchored, listSlug);
+      }),
+    };
+  });
+
   return {
     items: ordered,
-    listed: entries.length > 0 || keptIds.length > 0,
+    sets,
+    listSlugs: new Map(allowed.map((e) => [e.listId, e.listSlug])),
+    listed: allowed.length > 0 || keptIds.length > 0,
     partnerLists: hasLists,
-    ...(held && {
-      salePrices: saleAsksOf(entries, held),
-      perList: perListOf(entries, held, (slug) => promised.get(copyKey(partnerId, slug)) ?? 0),
+    ...(forBuilder && {
+      salePrices: saleAsksOf(entries, held, members),
+      perList: perListOf(entries, held, promisedOf, besideSets),
     }),
   };
 }
+
+const hiddenMember = (collectionSlug: string, listSlug: string): CandidateItem => ({
+  ...NO_COPY_NAMED,
+  collectionSlug,
+  listSlug,
+  copies: null,
+  bySerial: false,
+});
 
 /**
  * The partner's lists on Trade, for the picker's List choice, their want lists on Trade with
@@ -307,19 +371,22 @@ export async function theirCandidates(
   addressed: Addressed,
   { myWants, forBuilder }: { myWants?: string[]; forBuilder?: boolean } = {},
 ) {
-  const [{ items, listed, partnerLists, salePrices, perList }, mineWanted] = await Promise.all([
-    resolveTheirItems(me, addressed, { forBuilder }),
-    myWants ?? wantSlugsOf(me),
-  ]);
+  const [{ items, sets, listed, partnerLists, salePrices, perList }, mineWanted] =
+    await Promise.all([
+      resolveTheirItems(me, addressed, { forBuilder }),
+      myWants ?? wantSlugsOf(me),
+    ]);
   const want = new Set(mineWanted);
+  const slugs = unique(
+    [...items, ...sets.flatMap((set) => set.items)].map((item) => item.collectionSlug),
+  );
   return candidatesPage({
     items,
     listed,
     partnerLists,
-    wanted: unique(
-      items.flatMap((item) => (want.has(item.collectionSlug) ? [item.collectionSlug] : [])),
-    ),
-    collections: await collectionsOf(items.map((item) => item.collectionSlug)),
+    wanted: slugs.filter((slug) => want.has(slug)),
+    collections: await collectionsOf(slugs),
+    ...(sets.length > 0 && { sets }),
     ...(salePrices && { salePrices }),
     ...(perList && { perList }),
   });

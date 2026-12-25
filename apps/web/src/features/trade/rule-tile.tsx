@@ -6,13 +6,13 @@ import { RatioChip } from "@/features/list/ratio-chip";
 import { useRuleText } from "@/features/list/rules/words";
 import { ObjektArtwork } from "@/features/objekt/objekt-artwork";
 import { ObjektCard } from "@/features/objekt/objekt-card";
+import { RING, SlugTile } from "@/features/objekt/thumb-grid";
 import { formatCount } from "@/lib/number";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
 import type { PostSideData } from "./post-types";
 import type { RuleFaceText } from "./rule-face";
-import { RING, SlugTile } from "./thumb-grid";
 import { useRuleFaceText } from "./use-rule-face-text";
 
 type RuleTileData = PostSideData["rules"][number];

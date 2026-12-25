@@ -71,6 +71,15 @@ export function pickedSides<L extends TradeListRef>(list: L, onTrade: readonly L
   return { haveListIds: ids("have"), wantListIds: ids("want"), paired };
 }
 
+export function canHoldSets(type: ListType, isProfileBind: boolean) {
+  return (type === "have" || type === "sale") && isProfileBind;
+}
+
+export const LIST_SETS_MAX = 500;
+export const SET_SIZE_MIN = 2;
+export const SET_SIZE_MAX = 200;
+export const SET_PRICE_MAX = 9_999_999_999.99;
+
 const baseListSchema = z.object({
   id: z.number(),
   slug: z.string(),
@@ -125,6 +134,28 @@ const listEntryFields = {
   note: z.string().nullable(),
   /** the entry's own; null follows the list's `ratio` */
   ratio: z.number().int().nullable(),
+  set: z
+    .object({
+      id: z.number().int(),
+      size: z.number().int().meta({ description: "How many objekts the set was made with" }),
+      price: z.number().nullable().meta({
+        description: "One price for the whole set, in the list's currency; a sale list's only",
+      }),
+      asks: z.number().int().nullable().meta({
+        description: "How many objekts the owner wants for the whole set; a have list's only",
+      }),
+      missing: z.number().int().meta({
+        description: "How many of the set's objekts can't be traded now; 0 when it is whole",
+      }),
+      gone: z.literal(true).optional().meta({
+        description: "This entry's objekt is one the set is missing: it can't be traded now",
+      }),
+    })
+    .optional()
+    .meta({
+      description:
+        "The set this entry is in, whose objekts go only together; absent for an entry in no set",
+    }),
 };
 
 const listObjektSchema = z.union([
@@ -226,6 +257,8 @@ const copyCountsSchema = z.object({
   carried: z.number(),
   leftOut: z.number(),
   unit: z.enum(["collections", "copies"]),
+  sets: z.number().int().optional(),
+  loosened: z.number().int().optional(),
 });
 
 /** Adds a list's entries to another of the caller's lists; the target's settings stay. */
@@ -370,6 +403,44 @@ export const updateEntryPricesInputSchema = z.object({
     .max(50000),
 });
 
+const setTermsFields = {
+  price: z.number().min(0).max(SET_PRICE_MAX).nullable(),
+  asks: z.int().min(1).max(SET_SIZE_MAX).nullable(),
+};
+
+export const makeSetsInputSchema = z.object({
+  slug: z.string(),
+  sets: z
+    .object({ entryIds: z.int32().positive().array().min(SET_SIZE_MIN).max(SET_SIZE_MAX) })
+    .array()
+    .min(1)
+    .max(LIST_SETS_MAX)
+    .refine((sets) => {
+      const ids = sets.flatMap((set) => set.entryIds);
+      return new Set(ids).size === ids.length;
+    }, "An objekt goes in one set only"),
+  ...setTermsFields,
+});
+
+export const editSetInputSchema = z.object({
+  slug: z.string(),
+  setId: z.int32().positive(),
+  ...setTermsFields,
+});
+
+export const ungroupSetsInputSchema = z.object({
+  slug: z.string(),
+  setIds: z.int32().positive().array().min(1).max(LIST_SETS_MAX),
+});
+
+export const keepSetInputSchema = z.object({
+  slug: z.string(),
+  setId: z.int32().positive(),
+  expectedLeft: z.int().min(SET_SIZE_MIN).max(SET_SIZE_MAX),
+  price: setTermsFields.price.optional(),
+  asks: setTermsFields.asks.optional(),
+});
+
 export const generateDiscordFormatInputSchema = z.object({
   haveListSlug: z.string().optional(),
   wantListSlug: z.string().optional(),
@@ -395,4 +466,8 @@ export const LIST_REFUSALS = [
   "list_count_list_type",
   "list_count_entry",
   "list_copy_same",
+  "list_set_list",
+  "list_set_entries",
+  "list_set_many",
+  "list_set_changed",
 ] as const;

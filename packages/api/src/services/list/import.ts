@@ -33,7 +33,7 @@ export async function saveImport(list: ImportList, rows: ImportRow[]) {
   const { plan, added } = await db.transaction(async (tx) => {
     if (!(await lockList(tx, list.id))) throw new ORPCError("NOT_FOUND");
     const planned = planImport(list, rows, found, await readHandAdded(tx, list.id));
-    return { plan: planned, added: await insertCopyRows(tx, list.id, planned.entries) };
+    return { plan: planned, added: (await insertCopyRows(tx, list.id, planned.entries)).length };
   });
   if (added > 0) await touchList([list.id]);
   return toResult(plan, added);

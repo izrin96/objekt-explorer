@@ -6,6 +6,8 @@ import { MoreCount } from "@/components/shared/more-count";
 import { getListLinkOption } from "@/features/list/list-link";
 import { LIST_TYPE_LABEL, LIST_TYPE_TONE } from "@/features/list/list-type-labels";
 import { ratioSideOf } from "@/features/list/ratio-text";
+import type { SetTileView } from "@/features/list/set-tile-view";
+import { TILE } from "@/features/objekt/thumb-grid";
 import { nearCountText } from "@/lib/near-text";
 import { formatCount } from "@/lib/number";
 import { TONE_INK, toneChip } from "@/lib/tone";
@@ -16,9 +18,11 @@ import { MatchedListsChip } from "./matched-lists";
 import { PostStrip, SIDE_LINK } from "./post-side";
 import type { PersonPostData } from "./post-types";
 import { RuleTiles } from "./rule-tile";
+import { offerActions } from "./set-offer-actions";
+import { SetTiles } from "./set-tile";
+import { feedSetViews, looseCopies } from "./set-tiles";
 import { SideItemsSheet } from "./side-items-sheet";
 import type { SideProps } from "./side-props";
-import { TILE } from "./thumb-grid";
 
 const STRIP_MORE =
   "hover:text-foreground focus-visible:ring-ring text-xs outline-none focus-visible:ring-2";
@@ -38,14 +42,16 @@ export function SideStrip({
   owner = false,
   label,
   note,
+  onOfferSet,
 }: SideProps & {
+  onOfferSet?: (set: SetTileView) => void;
   lead?: ReactNode;
   note?: ReactNode;
   count: number;
   matchedListIds?: readonly number[];
   ruleMatches?: PersonPostData["ruleMatches"];
   collections: Readonly<Record<string, ValidObjekt | undefined>>;
-  onShowAll: () => void;
+  onShowAll: (returnTo?: HTMLElement | null) => void;
 }) {
   const { list } = side;
   const role = LIST_TYPE_LABEL[side.role]();
@@ -53,6 +59,9 @@ export function SideStrip({
   const total = inCollections ? side.collectionCount : side.copyCount + side.others;
   const near = side.near;
   const ratioSide = ratioSideOf(side.role);
+  const sets =
+    side.sets &&
+    feedSetViews(side.sets, { collections, currency: list.currency, near: near?.verb });
   const roleText = narrowed && count === 0 ? `${role} ${side.copyCount}` : role;
   const text = (
     <>
@@ -120,14 +129,19 @@ export function SideStrip({
       }))}
       ratio={ratioSide ? { side: ratioSide, owner } : undefined}
       hidden={side.more}
-      copies={
-        inCollections
-          ? undefined
-          : side.copyCount - side.rules.reduce((sum, tile) => sum + tile.count, 0)
-      }
+      copies={inCollections ? undefined : looseCopies(side)}
       rules={
         side.rules.length > 0 ? (
           <RuleTiles tiles={side.rules} collections={collections} onOpen={onOpen} owner={owner} />
+        ) : sets ? (
+          <SetTiles
+            sets={sets}
+            more={side.moreSets}
+            onMore={() => onShowAll()}
+            onRest={onShowAll}
+            onOpen={(objekt, set) => onOpen(objekt, { set })}
+            actions={offerActions(side.role, sets, list.currency, onOfferSet)}
+          />
         ) : undefined
       }
       collections={collections}
@@ -137,7 +151,7 @@ export function SideStrip({
         <button
           type="button"
           className={cn(TILE, STRIP_MORE, "w-full cursor-pointer")}
-          onClick={onShowAll}
+          onClick={() => onShowAll()}
         >
           <MoreCount count={count} />
         </button>
@@ -151,7 +165,7 @@ export function SideStrip({
                 "text-muted-foreground hover:text-foreground cursor-pointer text-xs whitespace-nowrap",
                 SIDE_LINK,
               )}
-              onClick={onShowAll}
+              onClick={() => onShowAll()}
             >
               {m.trade_strip_total({ total })}
             </button>
@@ -183,7 +197,9 @@ export function SideAllDialog({
   owner = false,
   actions,
   label,
+  onOfferSet,
 }: SideProps & {
+  onOfferSet?: (set: SetTileView) => void;
   collections: Readonly<Record<string, ValidObjekt | undefined>>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -201,6 +217,7 @@ export function SideAllDialog({
       owner={owner}
       actions={actions}
       label={label}
+      onOfferSet={onOfferSet}
       rules={
         side.rules.length > 0 ? (
           <RuleTiles
