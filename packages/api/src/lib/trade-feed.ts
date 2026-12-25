@@ -94,22 +94,24 @@ export type SetTile = {
 
 const TILE_PLACES_PER_SET = 4;
 
-const setRank = (tile: SetTile) => (tile.ringed ? 2 : tile.near ? 1 : 0);
-
-export function setTiles(
+function rankedSets(
   entries: readonly FeedEntry[],
   index: SlugIndex | null,
-  near: SlugIndex | null = null,
-  ratios = false,
-): SetTile[] {
+  near: SlugIndex | null,
+  ratios: boolean,
+) {
   const bySet = Map.groupBy(
     entries.filter((entry) => entry.set !== undefined),
     (entry) => entry.set!.id,
   );
-  return Array.from(bySet.values(), (members) => {
-    const { id, size, price, asks } = members[0]!.set!;
+  const sets = Array.from(bySet.values(), (members) => {
+    const ringed = members.some(({ slug }) => index?.has(slug));
+    const rank = ringed ? 2 : members.some(({ slug }) => near?.has(slug)) ? 1 : 0;
+    return { set: members[0]!.set!, members, ringed, rank };
+  }).toSorted((a, b) => b.rank - a.rank || b.set.id - a.set.id);
+  const toTile = ({ set, members, ringed }: (typeof sets)[number]): SetTile => {
+    const { id, size, price, asks } = set;
     const byName = members.map((member) => member.slug).toSorted(compareSetSlugs);
-    const ringed = byName.some((slug) => index?.has(slug));
     const marked = ringed ? index : near;
     const matches = byName.filter((slug) => marked?.has(slug));
     const tile: SetTile = {
@@ -127,7 +129,8 @@ export function setTiles(
       tile.near = unique(matches.flatMap((slug) => near?.get(slug) ?? []));
     }
     return tile;
-  }).toSorted((a, b) => setRank(b) - setRank(a) || b.id - a.id);
+  };
+  return { sets, toTile };
 }
 
 export function untradeableKey(userId: string, entry: { objektId: string | null; slug: string }) {
@@ -209,8 +212,8 @@ export function previewSide(
   near: SlugIndex | null = null,
   ratios = false,
 ) {
-  const all = setTiles(entries, ringed, near, ratios);
-  const sets = all.slice(0, FEED_SETS);
+  const { sets: ranked, toTile } = rankedSets(entries, ringed, near, ratios);
+  const sets = ranked.slice(0, FEED_SETS).map(toTile);
   for (const set of sets) {
     set.slugs = set.slugs.slice(0, SET_TILE_SLUGS);
     set.matched = Math.min(set.matched, SET_TILE_SLUGS);
@@ -232,7 +235,7 @@ export function previewSide(
   };
   if (sets.length > 0) {
     side.sets = sets;
-    side.moreSets = all.length - sets.length;
+    side.moreSets = ranked.length - sets.length;
     side.setCopies = entries.length - loose.length;
   }
   return side;
@@ -367,7 +370,8 @@ export function fullSide(
   const objekts = entries.filter((entry) => entry.ruleId === undefined);
   const loose = objekts.filter((entry) => entry.set === undefined);
   const ratios = showsRatio(role, list);
-  const sets = setTiles(objekts, index, near?.index ?? null, ratios);
+  const { sets: ranked, toTile } = rankedSets(objekts, index, near?.index ?? null, ratios);
+  const sets = ranked.map(toTile);
   const { stacks, toItem } = rankedStacks(loose, index, near?.index ?? null, ratios);
   const page = stacks.slice(offset, offset + limit);
   const matched = index

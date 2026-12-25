@@ -13,7 +13,6 @@ import {
   untradeableKey,
   ruleTiles,
   withSets,
-  setTiles,
 } from "./trade-feed";
 import { type FeedEntry, pairPosts, type TradeList } from "./trade-posts";
 import {
@@ -1212,7 +1211,7 @@ describe("sets", () => {
   });
 
   test("a price of 0 is a price", () => {
-    expect(setTiles(set(1, 1, { price: 0 }), null)[0]?.price).toBe(0);
+    expect(sideOf(set(1, 1, { price: 0 }))?.sets?.[0]?.price).toBe(0);
   });
 
   test("copyCount counts members", () => {
