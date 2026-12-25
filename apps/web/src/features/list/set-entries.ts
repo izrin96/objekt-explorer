@@ -30,10 +30,6 @@ export function priceTargets<T extends Entry & { collectionId: string }>(
   ];
 }
 
-export function ratioCopies<T extends Entry>(objekts: readonly T[]): T[] {
-  return objekts.filter((objekt) => !objekt.set || objekt.set.asks === null);
-}
-
 export function wholeSetsOnly<T extends Entry>(objekts: readonly T[]): T[] {
   return objekts.filter((objekt) => !objekt.set || objekt.set.missing === 0);
 }

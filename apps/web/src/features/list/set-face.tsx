@@ -14,11 +14,13 @@ function nameOf(objekt: ValidObjekt) {
 }
 
 export function SetFace({
+  name,
   label,
   objekts,
   names = objekts.map(nameOf),
   className,
 }: {
+  name: string;
   label: string;
   objekts: readonly ValidObjekt[];
   names?: string[];
@@ -46,7 +48,10 @@ export function SetFace({
           </span>
         ))}
       </span>
-      <span className="min-w-0 text-sm font-medium text-pretty wrap-anywhere">{label}</span>
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="text-sm font-medium text-pretty wrap-anywhere">{name}</span>
+        <span className="text-muted-foreground text-xs text-pretty">{label}</span>
+      </span>
       <span className="sr-only">{joinList(names, "compact")}</span>
     </span>
   );

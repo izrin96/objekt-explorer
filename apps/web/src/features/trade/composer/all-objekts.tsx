@@ -33,8 +33,8 @@ import { formatPrice } from "@/features/list/list-price";
 import { listEntriesOptions, listFindOptions } from "@/features/list/queries";
 import { RatioChip } from "@/features/list/ratio-chip";
 import { groupRatio, type RatioSide, ratioName } from "@/features/list/ratio-text";
-import { ratioCopies } from "@/features/list/set-entries";
-import { setLabel } from "@/features/list/set-label";
+import { looseOf } from "@/features/list/set-entries";
+import { entrySetLabels } from "@/features/list/set-label";
 import { useOpenAddToList } from "@/features/list/use-open-add-to-list";
 import { entryTiles, type Tile } from "@/features/list/want-tiles";
 import { CardGridSkeleton } from "@/features/objekt/card-grid";
@@ -102,6 +102,10 @@ function AllObjektsBody({
   const count = selected.length;
   const none = count === 0;
   const listRatio = stored?.ratio ?? null;
+  const setLabels = entrySetLabels(entries, {
+    currency,
+    swaps: ratio === "have" ? { listRatio } : null,
+  });
 
   const toggle = (entryId: number) =>
     setTicked((prev) => {
@@ -254,6 +258,7 @@ function AllObjektsBody({
                     side={ratio}
                     listRatio={listRatio}
                     currency={currency}
+                    setLabel={tile[0].set && setLabels.get(tile[0].set.id)}
                   />
                 )}
               />
@@ -341,6 +346,7 @@ function EntryTile({
   side,
   listRatio,
   currency,
+  setLabel,
 }: {
   tile: Tile<ListObjekt>;
   ticked: boolean;
@@ -348,9 +354,10 @@ function EntryTile({
   side: RatioSide | null;
   listRatio: number | null;
   currency: string | null;
+  setLabel: string | undefined;
 }) {
   const [entry] = tile;
-  const applied = side ? groupRatio(ratioCopies(tile), listRatio) : null;
+  const applied = side ? groupRatio(looseOf(tile), listRatio) : null;
   return (
     <TickTile
       objekt={entry}
@@ -376,11 +383,8 @@ function EntryTile({
         ) : undefined
       }
       caption={
-        entry.set ? (
-          <PriceCaption
-            price={setLabel(entry.set, currency)}
-            note={currency !== null ? entry.note : undefined}
-          />
+        setLabel !== undefined ? (
+          <PriceCaption price={setLabel} note={currency !== null ? entry.note : undefined} />
         ) : currency === null ? undefined : (
           <PriceCaption
             price={formatPrice(currency, entry, false)}

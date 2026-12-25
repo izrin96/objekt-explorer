@@ -1,9 +1,9 @@
 import { FEED_SETS, type NearVerb, SET_TILE_SLUGS } from "@repo/api/schemas/trade";
 import type { ListObjekt, ValidObjekt } from "@repo/lib/types/objekt";
 
-import { groupRatio } from "@/features/list/ratio-text";
 import { wholeSetsOnly } from "@/features/list/set-entries";
-import { setLabel } from "@/features/list/set-label";
+import { entrySetLabel, type SetListTerms, setLabel } from "@/features/list/set-label";
+import { inNameOrder, setName, setNameOf } from "@/features/list/set-name";
 import { buyLabel, type SalePrice } from "@/features/offers/buy-label";
 import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
@@ -14,12 +14,12 @@ export type FeedSet = NonNullable<PostSideData["sets"]>[number];
 
 export type SetTileView = {
   id: number;
+  name: string;
   label: string;
   objekts: readonly { slug: string; objekt: ValidObjekt | undefined }[];
   rest: number;
   ringed?: boolean;
   near?: NearVerb;
-  ratio?: number;
 };
 
 export function feedSetViews(
@@ -36,44 +36,30 @@ export function feedSetViews(
 ): SetTileView[] {
   return sets.map((set) => ({
     id: set.id,
+    name: setName(set.name, collections[set.name.first]),
     label: setLabel({ size: set.size, price: set.price ?? null, asks: set.asks ?? null }, currency),
     objekts: set.slugs.map((slug) => ({ slug, objekt: collections[slug] })),
     rest: set.size - set.slugs.length,
     ringed: set.ringed,
     near: set.near ? near : undefined,
-    ratio: set.ratio,
   }));
 }
 
 export function entrySetViews(
   entries: readonly ListObjekt[],
-  currency: string | null,
-  swaps: { listRatio: number | null } | null = null,
+  terms: SetListTerms,
 ): { sets: SetTileView[]; more: number } {
-  const members = wholeSetsOnly(entries).flatMap((entry) =>
-    entry.set ? [{ entry, set: entry.set }] : [],
-  );
-  const bySet = [...Map.groupBy(members, ({ set }) => set.id).values()].toSorted(
-    (a, b) => b[0]!.set.id - a[0]!.set.id,
-  );
+  const members = wholeSetsOnly(entries).filter((entry) => entry.set);
+  const bySet = [...Map.groupBy(members, (entry) => entry.set!.id)].toSorted(([a], [b]) => b - a);
   return {
-    sets: bySet.slice(0, FEED_SETS).map((group) => {
-      const { set } = group[0]!;
-      const shown = group
-        .toSorted((a, b) => b.entry.entryId - a.entry.entryId)
-        .slice(0, SET_TILE_SLUGS);
+    sets: bySet.slice(0, FEED_SETS).map(([id, group]) => {
+      const shown = inNameOrder(group, ({ slug }) => slug).slice(0, SET_TILE_SLUGS);
       return {
-        id: set.id,
-        label: setLabel(set, currency),
-        objekts: shown.map(({ entry }) => ({ slug: entry.slug, objekt: entry })),
+        id,
+        name: setNameOf(group),
+        label: entrySetLabel(group, terms),
+        objekts: shown.map((entry) => ({ slug: entry.slug, objekt: entry })),
         rest: group.length - shown.length,
-        ratio:
-          swaps && set.asks === null
-            ? groupRatio(
-                group.map(({ entry }) => entry),
-                swaps.listRatio,
-              )?.ratio
-            : undefined,
       };
     }),
     more: Math.max(0, bySet.length - FEED_SETS),

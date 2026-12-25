@@ -571,11 +571,10 @@ function PickedSide({
     side: ratio,
     fallback: addTile,
   });
-  const sets = entrySetViews(
-    stored ? (entries.data ?? []) : [],
+  const sets = entrySetViews(stored ? (entries.data ?? []) : [], {
     currency,
-    ratio ? { listRatio } : null,
-  );
+    swaps: ratio === "have" ? { listRatio } : null,
+  });
   const openAll = (from: HTMLElement | null) =>
     onOpenSheet({ view: "all", slug, name, ratio }, from);
   const rules = useQuery({ ...listRulesOptions(slug), enabled: offerRule !== null });
@@ -713,7 +712,6 @@ function PickedSide({
                 more={sets.more}
                 onMore={openAll}
                 onRest={openAll}
-                ratio={ratio ? { side: ratio, owner: true } : undefined}
                 actions={(setId, from) => (
                   <SetMemberActions
                     members={(entries.data ?? []).filter((entry) => entry.set?.id === setId)}

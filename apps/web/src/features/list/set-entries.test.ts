@@ -7,7 +7,6 @@ import {
   canGroup,
   looseOf,
   priceTargets,
-  ratioCopies,
   setIdsOf,
   setsBroken,
   setsToFix,
@@ -56,10 +55,6 @@ describe("set entries", () => {
   test("priceTargets drops a tile with no loose copy", () => {
     expect(priceTargets([other, loose], [other, loose, member])).toEqual([loose]);
     expect(priceTargets([member], [member])).toEqual([]);
-  });
-
-  test("ratioCopies leaves out the members of a set with a number", () => {
-    expect(ratioCopies([loose, member, broken])).toEqual([loose, member]);
   });
 
   test("wholeSetsOnly leaves out every objekt of a set missing one", () => {

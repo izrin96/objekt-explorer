@@ -12,6 +12,7 @@ import { ObjektTile, type TileNote } from "@/features/offers/objekt-tile";
 import type { Collections, OfferPick, OfferSide } from "@/features/offers/pick";
 import { byCollection, countOf, totalOf } from "@/features/offers/quantity";
 import { objektsIn } from "@/features/offers/set-picks";
+import { partnerSetName } from "@/features/offers/set-view";
 import { AnySerial } from "@/features/offers/wrong-copy";
 import { formatCount } from "@/lib/number";
 import { joinList } from "@/lib/text";
@@ -220,17 +221,18 @@ export function SideColumn({
       {picks.length > 0 ? (
         <ul ref={listRef} className="grid grid-cols-4 gap-1 p-0.5 @sm:grid-cols-6">
           {cards.map(({ set, own }, i) => {
-            const label = setLabelOf(set);
+            const name = partnerSetName(set, collections);
             return (
               <li key={`set:${set.id}`} className="col-span-full min-w-0">
                 <SetCard
-                  label={label}
+                  name={name}
+                  label={setLabelOf(set)}
                   picks={own}
                   collections={collections}
                   problem={problems.get(own[0]!.key) ?? null}
                   slot={
                     <RemoveButton
-                      name={label}
+                      name={name}
                       onRemove={() => {
                         flushSync(() => onRemoveMany(own));
                         focusPick(i);

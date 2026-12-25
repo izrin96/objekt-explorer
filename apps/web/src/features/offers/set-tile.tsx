@@ -13,7 +13,7 @@ import { itemLabel } from "./format";
 import type { Collections } from "./pick";
 import { PickerSelectionContext } from "./picker-selection";
 import { addSet, holdsSet } from "./set-picks";
-import { partnerSetLabel, setObjekts } from "./set-view";
+import { itemsInNameOrder, partnerSetLabel, partnerSetName, setObjekts } from "./set-view";
 
 export function PickerSetTiles({
   sets,
@@ -33,6 +33,7 @@ export function PickerSetTiles({
       className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,14rem),1fr))] gap-1 pb-3"
     >
       {sets.map((set) => {
+        const items = itemsInNameOrder(set.items);
         const pressed = holdsSet(picks, set.id);
         const reason = !set.open
           ? m.offer_flag_reserved()
@@ -47,9 +48,10 @@ export function PickerSetTiles({
             className="min-w-0 p-0.5 [contain-intrinsic-size:auto_5.5rem] [content-visibility:auto]"
           >
             <SetTile
+              name={partnerSetName(set, collections)}
               label={partnerSetLabel(set, prices)}
-              objekts={setObjekts(set.items, collections)}
-              names={set.items.map((item) => itemLabel(item, collections))}
+              objekts={setObjekts(items, collections)}
+              names={items.map((item) => itemLabel(item, collections))}
               pressed={pressed}
               reason={reason}
               onToggle={() => selection.onToggleSet(set, collections)}
@@ -62,6 +64,7 @@ export function PickerSetTiles({
 }
 
 function SetTile({
+  name,
   label,
   objekts,
   names,
@@ -69,6 +72,7 @@ function SetTile({
   reason,
   onToggle,
 }: {
+  name: string;
   label: string;
   objekts: readonly ValidObjekt[];
   names: string[];
@@ -94,6 +98,7 @@ function SetTile({
         )}
       >
         <SetFace
+          name={name}
           label={label}
           objekts={objekts}
           names={names}

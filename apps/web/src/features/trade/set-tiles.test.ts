@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import { setNameParts } from "@repo/api/lib/set-name";
 import type { ListObjekt, ValidObjekt } from "@repo/lib/types/objekt";
 import { fromPartial } from "@total-typescript/shoehorn";
 
@@ -13,30 +14,47 @@ import {
   setOfferLabel,
 } from "./set-tiles";
 
+const slugOf = (number: number) => `atom02-lynn-${number}z`;
+const lynn = (number: number) =>
+  ({
+    artist: "triples",
+    season: "Atom02",
+    member: "Lynn",
+    collectionNo: `${number}Z`,
+    slug: slugOf(number),
+  }) as const;
+const objekt = (number: number) => fromPartial<ValidObjekt>(lynn(number));
+
 const feed = (extra: Partial<FeedSet> = {}): FeedSet => ({
   id: 1,
   size: 2,
-  slugs: ["a", "b"],
+  name: setNameParts([slugOf(1), slugOf(2)]),
+  slugs: [slugOf(1), slugOf(2)],
+  matched: 0,
   ...extra,
 });
 
-const objekt = (slug: string) => fromPartial<ValidObjekt>({ slug });
-const context = { collections: { a: objekt("a") }, currency: "USD", near: undefined };
+const context = { collections: { [slugOf(1)]: objekt(1) }, currency: "USD", near: undefined };
 
 describe("feedSetViews", () => {
   test("labels the set and names each objekt, known or not", () => {
     const [view] = feedSetViews([feed({ price: 9 })], context);
 
-    expect(view).toMatchObject({ id: 1, label: "Set of 2 · $9.00", rest: 0 });
+    expect(view).toMatchObject({
+      id: 1,
+      name: "Lynn A2 1Z–2Z",
+      label: "Set of 2 · $9.00",
+      rest: 0,
+    });
     expect(view!.objekts).toEqual([
-      { slug: "a", objekt: objekt("a") },
-      { slug: "b", objekt: undefined },
+      { slug: slugOf(1), objekt: objekt(1) },
+      { slug: slugOf(2), objekt: undefined },
     ]);
   });
 
   test("counts the objekts a post leaves unnamed", () => {
-    expect(feedSetViews([feed({ size: 60, asks: 4 })], context)[0]).toMatchObject({
-      label: "Set of 60 for 4",
+    expect(feedSetViews([feed({ size: 60, asks: 70 })], context)[0]).toMatchObject({
+      label: "Set of 60 · wants 70",
       rest: 58,
     });
   });
@@ -54,12 +72,15 @@ type Set = NonNullable<ListObjekt["set"]>;
 const entry = (entryId: number, set?: Partial<Set>) =>
   fromPartial<ListObjekt>({
     entryId,
-    slug: `slug-${entryId}`,
+    ...lynn(entryId),
     ...(set && { set: { size: 2, price: null, asks: null, missing: 0, ...set } }),
   });
 
+const sale = { currency: "USD", swaps: null };
+const swap = { currency: null, swaps: { listRatio: null } };
+
 describe("entrySetViews", () => {
-  test("whole sets only, newest set and newest objekt first", () => {
+  test("whole sets only, newest set first, objekts in the order of the name", () => {
     const entries = [
       entry(1, { id: 5 }),
       entry(2, { id: 5 }),
@@ -68,32 +89,40 @@ describe("entrySetViews", () => {
       entry(5, { id: 9, missing: 1 }),
       entry(6),
     ];
-    const { sets, more } = entrySetViews(entries, "USD");
+    const { sets, more } = entrySetViews(entries, sale);
 
     expect(sets.map((set) => [set.id, set.label, set.objekts.map((o) => o.slug)])).toEqual([
-      [8, "Set of 2 · $9.00", ["slug-4", "slug-3"]],
-      [5, "Set of 2", ["slug-2", "slug-1"]],
+      [8, "Set of 2 · $9.00", [slugOf(3), slugOf(4)]],
+      [5, "Set of 2", [slugOf(1), slugOf(2)]],
     ]);
     expect(more).toBe(0);
   });
 
-  test("a set with no number carries its objekts' highest ratio, on a side that swaps", () => {
-    const entries = [
-      { ...entry(1, { id: 5 }), ratio: 3 },
-      entry(2, { id: 5 }),
-      { ...entry(3, { id: 8, asks: 4 }), ratio: 3 },
-      entry(4, { id: 8, asks: 4 }),
-    ];
-    const ratios = (swaps: { listRatio: number | null } | null) =>
-      entrySetViews(entries, null, swaps).sets.map((set) => set.ratio);
+  test("the preview reads as the post will", () => {
+    const numbers = [103, 101, 102];
+    const slugs = numbers.map(slugOf);
+    const preview = (terms: Partial<Set>, ratio: number | null = null) =>
+      entrySetViews(
+        numbers.map((id) => ({ ...entry(id, { id: 1, size: 3, ...terms }), ratio })),
+        terms.price === undefined ? swap : sale,
+      ).sets[0]!;
+    const post = (terms: Partial<FeedSet>) =>
+      feedSetViews([feed({ size: 3, slugs, name: setNameParts(slugs), ...terms })], {
+        collections: Object.fromEntries(numbers.map((id) => [slugOf(id), objekt(id)])),
+        currency: terms.price === undefined ? null : "USD",
+        near: undefined,
+      })[0]!;
+    const text = ({ name, label }: ReturnType<typeof post>) => [name, label];
 
-    expect(ratios({ listRatio: 2 })).toEqual([undefined, 3]);
-    expect(ratios(null)).toEqual([undefined, undefined]);
+    expect(text(preview({ price: 9 }))).toEqual(text(post({ price: 9 })));
+    expect(text(preview({ asks: 5 }))).toEqual(text(post({ asks: 5 })));
+    expect(text(preview({}, 2))).toEqual(text(post({ asks: 6 })));
+    expect(text(post({ asks: 6 }))).toEqual(["Lynn A2 101Z–103Z", "Set of 3 · wants 6"]);
   });
 
   test("shows four sets and counts the rest", () => {
     const entries = [1, 2, 3, 4, 5, 6].map((id) => entry(id, { id, size: 1 }));
-    const { sets, more } = entrySetViews(entries, null);
+    const { sets, more } = entrySetViews(entries, swap);
 
     expect(sets.map((set) => set.id)).toEqual([6, 5, 4, 3]);
     expect(more).toBe(2);
@@ -101,7 +130,7 @@ describe("entrySetViews", () => {
 
   test("names 24 objekts of a set and counts the rest", () => {
     const entries = Array.from({ length: 30 }, (_, i) => entry(i + 1, { id: 1, size: 30 }));
-    const [set] = entrySetViews(entries, null).sets;
+    const [set] = entrySetViews(entries, swap).sets;
 
     expect(set!.objekts).toHaveLength(24);
     expect(set!.rest).toBe(6);

@@ -206,7 +206,6 @@ export function SideItemsSheet({
           near: first?.near?.verb,
         })}
         onOpen={openObjekt}
-        ratio={ratioSide ? { side: ratioSide, owner } : undefined}
         actions={offerActions(side.role, shown, side.list.currency, onOfferSet)}
       />
     ) : null;

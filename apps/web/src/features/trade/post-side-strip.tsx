@@ -140,7 +140,6 @@ export function SideStrip({
             onMore={() => onShowAll()}
             onRest={onShowAll}
             onOpen={onOpen}
-            ratio={ratioSide ? { side: ratioSide, owner } : undefined}
             actions={offerActions(side.role, side.sets, list.currency, onOfferSet)}
           />
         ) : undefined

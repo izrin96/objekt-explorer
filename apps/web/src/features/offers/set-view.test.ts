@@ -6,7 +6,7 @@ import { fromPartial } from "@total-typescript/shoehorn";
 import { NO_PICKER_FILTERS } from "@/features/filters/picker-filters";
 
 import { member, partnerSet } from "./set-fixture";
-import { partnerSetLabel, setObjekts, visibleSets } from "./set-view";
+import { partnerSetLabel, partnerSetName, setObjekts, visibleSets } from "./set-view";
 
 const collection = (slug: string, name: string, collectionNo: string) =>
   fromPartial<ValidObjekt>({
@@ -78,4 +78,14 @@ describe("partnerSetLabel", () => {
     );
     expect(partnerSetLabel(set, undefined)).toBe("Set of 2");
   });
+
+  test("a set with no number wants what its objekts' ratios add up to", () => {
+    const blank = partnerSet(1, ["lynn:1", "mayu:2"], { ownRatioSum: 5 });
+    expect(partnerSetLabel(blank, undefined)).toBe("Set of 2 · wants 5");
+    expect(partnerSetLabel({ ...blank, asks: 2 }, undefined)).toBe("Set of 2");
+  });
+});
+
+test("partnerSetName starts with the first objekt by name", () => {
+  expect(partnerSetName(partnerSet(1, ["mayu:2", "lynn:1"]), collections)).toBe("Lynn A101Z +1");
 });

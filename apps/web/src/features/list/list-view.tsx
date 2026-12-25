@@ -59,8 +59,8 @@ import { useListRules } from "./rules/queries";
 import { RulesStrip } from "./rules/rules-strip";
 import { SetCountDialog } from "./set-count-dialog";
 import { SetDialog } from "./set-dialog";
-import { looseOf, ratioCopies, wholeSetsOnly } from "./set-entries";
-import { setLabel } from "./set-label";
+import { looseOf, wholeSetsOnly } from "./set-entries";
+import { entrySetLabels } from "./set-label";
 import { SetPriceDialog } from "./set-price-dialog";
 import { SetRatioDialog } from "./set-ratio-dialog";
 import { isUntransferableGroup, untransferableOf, withoutUntransferable } from "./untransferable";
@@ -220,6 +220,15 @@ function ListEntries() {
     targets,
   });
 
+  const setLabels = useMemo(
+    () =>
+      entrySetLabels(wholeEntries ?? objekts, {
+        currency,
+        swaps: ratioSide === "have" ? { listRatio } : null,
+      }),
+    [wholeEntries, objekts, currency, ratioSide, listRatio],
+  );
+
   const renderObjekt = useCallback(
     (cell: { item: ListObjekt[]; rowIndex: number; ring?: CardRing }) => {
       const { rowIndex, ring } = cell;
@@ -227,12 +236,12 @@ function ListEntries() {
       const objekt = item[0];
       if (!objekt) return null;
       const labels = [
-        ...new Set(item.flatMap((copy) => (copy.set ? setLabel(copy.set, currency) : []))),
+        ...new Set(item.flatMap((copy) => (copy.set && setLabels.get(copy.set.id)) ?? [])),
       ];
       const priced = isSale ? looseOf(item)[0] : undefined;
       const member = item.find((copy) => copy.set);
       const unpriced = priced !== undefined && priced.price === null && !priced.isQyop;
-      const ratio = ratioSide ? groupRatio(ratioCopies(item), listRatio) : null;
+      const ratio = ratioSide ? groupRatio(looseOf(item), listRatio) : null;
 
       return (
         <ObjektCard
@@ -292,6 +301,7 @@ function ListEntries() {
       openPrice,
       grouped,
       list.hideSerial,
+      setLabels,
       menuItems,
       ratioSide,
       listRatio,

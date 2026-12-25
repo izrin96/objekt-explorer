@@ -9,8 +9,6 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { RatioChip } from "@/features/list/ratio-chip";
-import type { RatioSide } from "@/features/list/ratio-text";
 import { SetFace } from "@/features/list/set-face";
 import { ObjektCard } from "@/features/objekt/objekt-card";
 import { nearRingText } from "@/lib/near-text";
@@ -26,7 +24,6 @@ export type SetActions = (
 ) => ReactNode;
 
 type TileProps = {
-  ratio?: { side: RatioSide; owner: boolean };
   onOpen?: (objekt: ValidObjekt) => void;
   onRest?: (from: HTMLElement | null) => void;
   actions?: SetActions;
@@ -69,7 +66,7 @@ export function SetTiles({
   );
 }
 
-function SetTile({ set, ratio, onOpen, onRest, actions }: TileProps & { set: SetTileView }) {
+function SetTile({ set, onOpen, onRest, actions }: TileProps & { set: SetTileView }) {
   const [open, setOpen] = useState(false);
   const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
   const description = set.ringed
@@ -90,10 +87,11 @@ function SetTile({ set, ratio, onOpen, onRest, actions }: TileProps & { set: Set
             "outline-muted-foreground outline-2 outline-offset-1 outline-dashed",
         )}
       >
-        <SetFace label={set.label} objekts={set.objekts.flatMap((entry) => entry.objekt ?? [])} />
-        {set.ratio !== undefined && ratio ? (
-          <RatioChip ratio={set.ratio} side={ratio.side} owner={ratio.owner} className="shrink-0" />
-        ) : null}
+        <SetFace
+          name={set.name}
+          label={set.label}
+          objekts={set.objekts.flatMap((entry) => entry.objekt ?? [])}
+        />
         {description ? <span className="sr-only">{description}</span> : null}
       </PopoverTrigger>
       <PopoverPopup className="w-72">

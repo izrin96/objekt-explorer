@@ -1,9 +1,12 @@
+import { wantsOf } from "@repo/api/lib/offer-ask";
+import { setNameParts } from "@repo/api/lib/set-name";
 import type { CandidateItem, PartnerSet, SalePrices } from "@repo/api/schemas/offer";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 
 import { filterObjekts } from "@/features/filters/filter-utils";
 import { pickerFacetCount, toFilterSearch } from "@/features/filters/picker-filters";
 import { setLabel } from "@/features/list/set-label";
+import { inNameOrder, setName } from "@/features/list/set-name";
 import { mapObjektWithTag } from "@/features/objekt/objekt-utils";
 
 import { candidateMatcher } from "./candidate-match";
@@ -11,8 +14,18 @@ import type { Collections } from "./pick";
 import type { PickerFilters } from "./queries";
 
 export function partnerSetLabel(set: PartnerSet, prices: SalePrices[string] | undefined) {
-  return setLabel(prices ? set : { ...set, price: null }, prices?.currency ?? null);
+  const { size } = set;
+  const price = prices ? set.price : null;
+  return setLabel({ size, price, asks: wantsOf(set) }, prices?.currency ?? null);
 }
+
+export function partnerSetName({ items }: Pick<PartnerSet, "items">, collections: Collections) {
+  const parts = setNameParts(items.map((item) => item.collectionSlug));
+  return setName(parts, collections[parts.first]);
+}
+
+export const itemsInNameOrder = <T extends { collectionSlug: string }>(items: readonly T[]) =>
+  inNameOrder(items, ({ collectionSlug }) => collectionSlug);
 
 export function setObjekts(
   items: readonly Pick<CandidateItem, "collectionSlug" | "objektId" | "serial">[],

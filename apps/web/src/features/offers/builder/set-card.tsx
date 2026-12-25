@@ -4,25 +4,29 @@ import { SetFace } from "@/features/list/set-face";
 import { itemLabel, itemName } from "@/features/offers/format";
 import type { Collections, OfferPick } from "@/features/offers/pick";
 import { countOf } from "@/features/offers/quantity";
-import { setObjekts } from "@/features/offers/set-view";
+import { itemsInNameOrder, setObjekts } from "@/features/offers/set-view";
 import { joinList } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
 export function SetCard({
+  name,
   label,
   picks,
   collections,
   problem,
   slot,
 }: {
+  name: string;
   label: string;
   picks: readonly OfferPick[];
   collections: Collections;
   problem: string | null;
   slot: ReactNode;
 }) {
-  const members = picks.flatMap((pick) => Array.from({ length: countOf(pick) }, () => pick));
+  const members = itemsInNameOrder(
+    picks.flatMap((pick) => Array.from({ length: countOf(pick) }, () => pick)),
+  );
   const onlyInSet = picks.find((pick) => pick.onlyInSet);
   return (
     <div
@@ -32,7 +36,7 @@ export function SetCard({
       )}
     >
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <SetFace label={label} objekts={setObjekts(members, collections)} names={[]} />
+        <SetFace name={name} label={label} objekts={setObjekts(members, collections)} names={[]} />
         <p className="text-muted-foreground text-xs text-pretty wrap-anywhere">
           {joinList(
             members.map((pick) => itemLabel(pick, collections)),

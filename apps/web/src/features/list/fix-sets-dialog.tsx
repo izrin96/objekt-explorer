@@ -20,6 +20,7 @@ import { useKeepSet, useUngroupSets } from "./actions";
 import { setsToFix } from "./set-entries";
 import { SetFace } from "./set-face";
 import { missingSetsText, setLabel } from "./set-label";
+import { inNameOrder, setNameOf } from "./set-name";
 
 export function FixSets({
   entries,
@@ -103,7 +104,11 @@ function FixSetsDialog({
               return (
                 <li key={set.id} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
                   <span id={face}>
-                    <SetFace label={setLabel(set, currency)} objekts={objekts} />
+                    <SetFace
+                      name={setNameOf(objekts)}
+                      label={setLabel(set, currency)}
+                      objekts={inNameOrder(objekts, ({ slug }) => slug)}
+                    />
                   </span>
                   <div className="flex flex-wrap gap-2">
                     {left >= SET_SIZE_MIN ? (
