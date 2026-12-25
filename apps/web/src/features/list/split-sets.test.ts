@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
-import { hasSplitChoice, type Split, type SplitObjekt, splitByMember } from "./split-sets";
+import {
+  hasSplitChoice,
+  type Split,
+  type SplitObjekt,
+  splitByMember,
+  startWay,
+} from "./split-sets";
 
 const Z = ["101Z", "102Z", "103Z", "104Z"];
 
@@ -290,6 +296,21 @@ describe("splitByMember's drop", () => {
 
   test("nothing ticked has nothing to drop", () => {
     expect(splitByMember([])).toEqual({ sets: [], loose: [], drop: null });
+  });
+});
+
+describe("startWay", () => {
+  const some = { sets: [{ entryIds: [1, 2] }] };
+  const none = { sets: [] };
+
+  test("one set, up to the most a set holds", () => {
+    expect(startWay(200, some)).toBe("one");
+    expect(startWay(200, none)).toBe("one");
+  });
+
+  test("past that, one per member only when it makes any", () => {
+    expect(startWay(201, some)).toBe("member");
+    expect(startWay(201, none)).toBeNull();
   });
 });
 

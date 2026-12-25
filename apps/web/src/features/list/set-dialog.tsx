@@ -27,7 +27,7 @@ import { entrySetLabel, memberSetLabel, memberWants, type SetListTerms } from ".
 import { inNameOrder, objektNames, setNameOf } from "./set-name";
 import { validAsks } from "./set-terms";
 import { SetTermsField } from "./set-terms-field";
-import { hasSplitChoice, type Split, splitByMember } from "./split-sets";
+import { hasSplitChoice, type Split, splitByMember, type SplitWay, startWay } from "./split-sets";
 import { withoutUntransferable } from "./untransferable";
 
 export type SetDialogMode = "make" | "edit";
@@ -151,14 +151,15 @@ function MakeSets({ id, objekts, slug, sale, listTerms, onSaved }: FormProps) {
   const split = splitByMember(usable);
   const choice = hasSplitChoice(split);
   const tooBig = usable.length > SET_SIZE_MAX;
-  const [perMember, setPerMember] = useState(choice && tooBig);
+  const [way, setWay] = useState(choice ? startWay(usable.length, split) : "one");
 
   const byEntry = new Map(usable.map((objekt) => [objekt.entryId, objekt]));
-  const sets = perMember
-    ? split.sets.map(({ entryIds }) => entryIds.map((entryId) => byEntry.get(entryId)!))
-    : tooBig || usable.length < SET_SIZE_MIN
-      ? []
-      : [usable];
+  const sets =
+    way === "member"
+      ? split.sets.map(({ entryIds }) => entryIds.map((entryId) => byEntry.get(entryId)!))
+      : tooBig || usable.length < SET_SIZE_MIN
+        ? []
+        : [usable];
   const names = sets.map(setNameOf);
   const tooMany = sets.length > LIST_SETS_MAX;
   const maxText = m.list_set_max({ max: formatCount(SET_SIZE_MAX) });
@@ -168,9 +169,11 @@ function MakeSets({ id, objekts, slug, sale, listTerms, onSaved }: FormProps) {
       id={id}
       title={m.list_set_make()}
       submitLabel={
-        sets.length === 1
-          ? m.list_set_make_one()
-          : m.list_set_make_some({ count: formatCount(sets.length) })
+        sets.length === 0
+          ? m.list_set_make()
+          : sets.length === 1
+            ? m.list_set_make_one()
+            : m.list_set_make_some({ count: formatCount(sets.length) })
       }
       pending={make.isPending}
       blocked={sets.length === 0 || tooMany || !validAsks(terms.asks)}
@@ -197,8 +200,8 @@ function MakeSets({ id, objekts, slug, sale, listTerms, onSaved }: FormProps) {
           </span>
           <RadioGroup
             aria-labelledby={`${id}-choice`}
-            value={perMember ? "member" : "one"}
-            onValueChange={(next) => setPerMember(next === "member")}
+            value={way}
+            onValueChange={(next: SplitWay) => setWay(next)}
             className="gap-2"
           >
             <Way value="one" disabled={tooBig} note={tooBig ? maxText : undefined}>
@@ -230,7 +233,7 @@ function MakeSets({ id, objekts, slug, sale, listTerms, onSaved }: FormProps) {
           role="status"
           className="flex flex-col gap-1.5 text-sm text-pretty empty:sr-only"
         >
-          {perMember ? <SplitNotes split={split} /> : null}
+          {way !== "one" ? <SplitNotes split={split} /> : null}
           {leftOut > 0 ? <p>{m.list_set_left_out({ count: formatCount(leftOut) })}</p> : null}
           {tooBig && !choice ? <p>{maxText}</p> : null}
           {tooMany ? <p>{m.list_set_refused_many({ max: formatCount(LIST_SETS_MAX) })}</p> : null}

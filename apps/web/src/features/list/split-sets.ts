@@ -91,6 +91,12 @@ export function splitByMember<T extends SplitObjekt>(objekts: readonly T[]): Spl
   };
 }
 
+export type SplitWay = "one" | "member";
+
+/** The way picked at first: none when neither can make a set. */
+export const startWay = (ticked: number, { sets }: Pick<Split, "sets">): SplitWay | null =>
+  ticked <= SET_SIZE_MAX ? "one" : sets.length > 0 ? "member" : null;
+
 /** Whether One set per member makes any set other than one of all the ticks, or would with a number fewer. */
 export const hasSplitChoice = ({ sets, loose, drop }: Split): boolean =>
   drop !== null || sets.length > 1 || (sets.length === 1 && loose.length > 0);
