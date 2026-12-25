@@ -87,7 +87,7 @@
 
 ## 10. Local proof
 
-- [ ] 10.1 **Needs the owner's go-ahead: local accounts and rows.** On `.env.local`, two local accounts with linked profiles, one with 4 objekts and one with 700. Use the `browser-use` CLI against the automation Chrome (`BU_CDP_URL=http://127.0.0.1:9333`): drive a tab of your own by target id; use an isolated context for the second account; leave cookies and storage as they are; wait until a login form has hydrated before submitting it. If a credential leaks into a URL or a log, delete the log and tell the owner to rotate it. At 1440 px and at 390 px:
+- [x] 10.1 **Needs the owner's go-ahead: local accounts and rows.** On `.env.local`, two local accounts with linked profiles, one with 4 objekts and one with 700. Use the `browser-use` CLI against the automation Chrome (`BU_CDP_URL=http://127.0.0.1:9333`): drive a tab of your own by target id; use an isolated context for the second account; leave cookies and storage as they are; wait until a login form has hydrated before submitting it. If a credential leaks into a URL or a log, delete the log and tell the owner to rotate it. At 1440 px and at 390 px:
   - make, split, edit, ungroup and fix, on the list page and in the composer;
   - buy a set at $9.00 from its tile to Send: the amount fills, and the seller's card reads "Matches your price";
   - swap for "Set of 4 for 6" and a loose objekt: the builder and the owner's card both say 7;
@@ -99,7 +99,7 @@
   - Korean and Japanese labels at 390 px with no sideways scroll.
 
   Verify: each result is under "Local proof" in design.md, and `bun run check` and `bun run build` pass.
-- [ ] 10.2 Old and new builds together. On the same local database, run the build from before this change: it reads a list with sets, removes one objekt of a set, sends an offer and records prices. Then run the new build. Verify: nothing errors, the set reads "1 missing", and the results are under "Local proof".
+- [x] 10.2 Old and new builds together. On the same local database, run the build from before this change: it reads a list with sets, removes one objekt of a set, sends an offer and records prices. Then run the new build. Verify: nothing errors, the set reads "1 missing", and the results are under "Local proof".
 - [ ] 10.3 Run `/pstack:no-comments` on this change's own diff, before the code review: the files this change touched since its base commit, never the whole working tree, which can hold another session's work. Only the owner can start it, so ask for it. Fix the findings that hold. Verify: its report is in, and each `MUST KILL` is fixed or listed as open in design.md under "As built".
 
 ## 11. Rollout

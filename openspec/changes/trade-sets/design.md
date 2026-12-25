@@ -563,3 +563,5 @@ In psql on the clone, each in a transaction rolled back: an entry can't take a s
 | 170 sets in the "+N" sheet: about 1.6 s to open on the dev server, 12 ms a frame while scrolling, 125 ms at worst | pass |
 | Keyboard only: a set's popover, the picker's tile with Space and Enter, focus after each removal | pass |
 | Korean and Japanese at 390 px: list, dialogs, offer page, picker, no sideways scroll | pass |
+
+`bun run check` passes in every package (web 2,290 tests, API 1,867, worker 868), and web and worker build. The API's lint adds five advisory `no-map-spread` warnings to the three it had.
