@@ -5,6 +5,8 @@ import {
   createOfferInputSchema,
   OFFER_NOTE_MAX_LENGTH,
   OFFER_SIDE_LIMIT,
+  type PartnerSet,
+  type PerList,
   TOPUP_MAX,
 } from "@repo/api/schemas/offer";
 import { fromPartial } from "@total-typescript/shoehorn";
@@ -471,7 +473,7 @@ describe("pickProblem", () => {
   const ctx = (over: Partial<Parameters<typeof pickProblem>[2]> = {}) => ({
     get: [],
     live: liveOf(),
-    loaded: true,
+    their: { items: [] },
     nameOf: (p: OfferPick) => `name of ${p.key}`,
     ...over,
   });
@@ -488,7 +490,7 @@ describe("pickProblem", () => {
 
   test("a get pick is not checked against lists when kept, or before load", () => {
     expect(pickProblem("get", { ...ask(), kept: true }, ctx())).toBeNull();
-    expect(pickProblem("get", ask(), ctx({ loaded: false }))).toBeNull();
+    expect(pickProblem("get", ask(), ctx({ their: undefined }))).toBeNull();
   });
 
   test("a give pick named by serial is never not listed", () => {
@@ -1049,7 +1051,7 @@ describe("sets under You get", () => {
     get,
     live: new Map<string, CandidateItem>(),
     sets: new Map(sets.map((set) => [set.id, set])),
-    loaded: true,
+    their: { items: [] },
     nameOf: () => "x",
   });
   const problems = (get: readonly OfferPick[], sets = [shown, hidden]) =>
@@ -1080,15 +1082,71 @@ describe("sets under You get", () => {
     );
   });
 
-  test("a set that is gone, or one member short, blocks all its picks", () => {
-    const get = picksOfSet(shown);
-    const gone = get.map(() => m.offer_flag_not_listed());
-    expect(problems(get, [hidden])).toEqual(gone);
-    expect(problems(get, [partnerSet(7, ["a:1", "b:2", "c:3"])])).toEqual(gone);
-    expect(problems(picksOfSet(hidden), [partnerSet(8, ["a", "b"])])).toEqual([
-      m.offer_flag_not_listed(),
-      m.offer_flag_not_listed(),
-    ]);
+  describe("a picked set that is no longer there", () => {
+    const changed = m.offer_set_changed({ list: "Spares" });
+    const gone = m.offer_flag_not_listed();
+    const lists = [{ slug: "spares", name: "Spares" }];
+    const loose = (...slugs: string[]) =>
+      slugs.map((slug) => copy(`9${slug}`, { collectionSlug: slug, listSlug: "spares" }));
+    const read = (
+      get: readonly OfferPick[],
+      over: { sets?: PartnerSet[]; items?: CandidateItem[]; perList?: PerList },
+    ) =>
+      get.map((p) =>
+        pickProblem("get", p, {
+          ...ctx(get, over.sets ?? []),
+          their: { items: over.items ?? [], perList: over.perList, lists },
+        }),
+      );
+    const all = (get: readonly OfferPick[], reason: string) => get.map(() => reason);
+
+    test("grouped again, it says the set changed", () => {
+      for (const set of [shown, hidden]) {
+        const get = picksOfSet(set);
+        expect(read(get, { sets: [{ ...set, id: 20 }] })).toEqual(all(get, changed));
+      }
+    });
+
+    test("one member short, all its picks say so", () => {
+      const get = picksOfSet(shown);
+      const short = partnerSet(7, ["a:1", "b:2", "c:3"]);
+      expect(read(get, { sets: [short] })).toEqual(all(get, changed));
+      const fewer = picksOfSet(hidden);
+      expect(read(fewer, { sets: [partnerSet(8, ["a", "b"])] })).toEqual(all(fewer, changed));
+    });
+
+    test("ungrouped with objekts still there, it says the set changed", () => {
+      const get = picksOfSet(shown);
+      expect(read(get, { items: loose("d") })).toEqual(all(get, changed));
+    });
+
+    test("with none of its objekts on that list, they are not listed", () => {
+      const get = picksOfSet(shown);
+      const elsewhere = [copy("1", { collectionSlug: "a", listSlug: "doubles" })];
+      expect(read(get, {})).toEqual(all(get, gone));
+      expect(read(get, { items: elsewhere })).toEqual(all(get, gone));
+      expect(read(get, { items: loose("z") })).toEqual(all(get, gone));
+      expect(read(get, { sets: [partnerSet(9, ["a:1"], { listSlug: "doubles" })] })).toEqual(
+        all(get, gone),
+      );
+    });
+
+    test("a loose copy counts on each list that has one, not only the list the item names", () => {
+      const get = picksOfSet(shown);
+      const items = [copy("5", { collectionSlug: "a", listSlug: "doubles" })];
+      const onBoth = { shown: [{ objektId: "5" }], any: null };
+      const perList: PerList = { spares: { a: onBoth }, doubles: { a: onBoth } };
+      expect(read(get, { items, perList })).toEqual(all(get, changed));
+    });
+
+    test("a link to a set that is gone says the same of its objekt", () => {
+      const ask = pick({ key: "any:a", collectionSlug: "a", listSlug: "spares", setId: 5 });
+      const dearer = partnerSet(9, ["a:1", "b:2"], { price: 20 });
+      const linked = resolveGetAsks([ask], [], undefined, [dearer]);
+      expect(keysOf(linked)).toEqual(["any:a"]);
+      expect(read(linked, { sets: [dearer] })).toEqual([changed]);
+      expect(read(resolveGetAsks([ask], [], undefined, []), {})).toEqual([gone]);
+    });
   });
 
   test("a set in a trade reads as a reserved objekt does", () => {
@@ -1100,7 +1158,7 @@ describe("sets under You get", () => {
 
   test("before their lists load, a set has no problem", () => {
     const get = picksOfSet(shown);
-    expect(pickProblem("get", get[0]!, { ...ctx(get, []), loaded: false })).toBeNull();
+    expect(pickProblem("get", get[0]!, { ...ctx(get, []), their: undefined })).toBeNull();
   });
 
   test("a set's copies take none of the loose ones", () => {
@@ -1155,10 +1213,9 @@ describe("sets under You get", () => {
       const [loose] = resolveGetAsks([ask], items, undefined, []);
       expect(loose).not.toHaveProperty("setId");
       expect(loose?.key).toBe("20");
-      for (const others of [[], [shown]]) {
-        const got = resolveGetAsks([start({ setId: 5 })], [], undefined, others);
-        expect(problems(got, [])).toEqual([m.offer_flag_not_listed()]);
-      }
+      const got = resolveGetAsks([start({ setId: 5 })], [], undefined, [shown]);
+      expect(keysOf(got)).toEqual(["any:a"]);
+      expect(got[0]).not.toHaveProperty("setId");
     });
 
     test("nothing changes until their lists are read", () => {

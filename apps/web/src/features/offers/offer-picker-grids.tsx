@@ -278,11 +278,9 @@ export function TheirsGrid({
   const view = usePickerView();
   const query = useInfiniteQuery(theirPickerOptions(to, filters, view, fromList));
   const listed = query.data?.pages[0]?.listed ?? true;
+  const wanted = new Set(post?.sets?.wanted);
   const sets = post?.sets
-    ? visibleSets(post.sets.all, filters, {
-        collections: post.sets.collections,
-        wanted: new Set(post.sets.wanted),
-      })
+    ? visibleSets(post.sets.all, filters, { collections: post.sets.collections, wanted })
     : [];
 
   return (
@@ -306,7 +304,12 @@ export function TheirsGrid({
       empty={theirsEmpty(name, listed, filters, view, setFilters, fromList)}
       above={
         post?.sets && sets.length > 0 ? (
-          <PickerSetTiles sets={sets} collections={post.sets.collections} prices={post.prices} />
+          <PickerSetTiles
+            sets={sets}
+            collections={post.sets.collections}
+            prices={post.prices}
+            wantedFirst={filters.matchOnly ? wanted : undefined}
+          />
         ) : null
       }
     />

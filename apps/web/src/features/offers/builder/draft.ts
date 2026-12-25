@@ -4,6 +4,7 @@ import {
   listedAsAny,
   OFFER_NOTE_MAX_LENGTH,
   OFFER_SIDE_LIMIT,
+  type PartnerList,
   type PartnerSet,
   type PerList,
   TOPUP_MAX,
@@ -223,7 +224,7 @@ export function resolveGetAsks(
     let pick = held;
     if (sets && held.setId !== undefined) {
       const { setId: _gone, ...loose } = held;
-      pick = loose;
+      pick = { ...loose, setGone: true };
     }
     if (pick.objektId !== null) return [pick];
     if (onList.some(listedAsAny)) return [pick];
@@ -294,13 +295,42 @@ export function anyAvailable(
   return anyTop(item, others);
 }
 
-function setProblem(id: number, get: readonly OfferPick[], set: PartnerSet | undefined) {
-  if (!set) return m.offer_flag_not_listed();
-  const members = new Map(picksOfSet(set).map((pick) => [pick.key, countOf(pick)]));
-  const gone = get.some(
-    (pick) => pick.setId === id && (members.get(pick.key) ?? 0) < countOf(pick),
-  );
-  if (gone) return m.offer_flag_not_listed();
+type TheirRead = {
+  items: readonly CandidateItem[];
+  perList?: PerList;
+  lists?: readonly Pick<PartnerList, "slug" | "name">[];
+};
+
+function goneSetReason(
+  listSlug: string | null,
+  collectionSlugs: readonly string[],
+  their: TheirRead,
+  sets: Iterable<PartnerSet>,
+) {
+  const asked = new Set(collectionSlugs);
+  const onList = [
+    ...itemsOnList(their.items, their.perList, listSlug),
+    ...[...sets].flatMap((set) => set.items),
+  ].some((item) => item.listSlug === listSlug && asked.has(item.collectionSlug));
+  if (listSlug === null || !onList) return m.offer_flag_not_listed();
+  const list = their.lists?.find(({ slug }) => slug === listSlug)?.name ?? listSlug;
+  return m.offer_set_changed({ list });
+}
+
+function setProblem(
+  id: number,
+  listSlug: string | null,
+  get: readonly OfferPick[],
+  their: TheirRead,
+  sets: ReadonlyMap<number, PartnerSet> = new Map(),
+) {
+  const set = sets.get(id);
+  const picked = get.filter((pick) => pick.setId === id);
+  const members = new Map((set ? picksOfSet(set) : []).map((pick) => [pick.key, countOf(pick)]));
+  if (!set || picked.some((pick) => (members.get(pick.key) ?? 0) < countOf(pick))) {
+    const slugs = picked.map((pick) => pick.collectionSlug);
+    return goneSetReason(listSlug, slugs, their, sets.values());
+  }
   return set.open ? null : m.offer_flag_reserved();
 }
 
@@ -311,18 +341,21 @@ export function pickProblem(
     get: readonly OfferPick[];
     live: Live;
     sets?: ReadonlyMap<number, PartnerSet>;
-    loaded: boolean;
+    /** the partner's whole read; undefined until it loads */
+    their: TheirRead | undefined;
     nameOf: (pick: OfferPick) => string;
   },
 ): string | null {
   if (side === "give" && pick.objektId === null) {
     return m.offer_flag_pick_copy({ name: ctx.nameOf(pick) });
   }
-  if (side === "get" && ctx.loaded && pick.setId !== undefined) {
-    return setProblem(pick.setId, ctx.get, ctx.sets?.get(pick.setId));
+  if (side === "get" && ctx.their && pick.setId !== undefined) {
+    return setProblem(pick.setId, pick.listSlug, ctx.get, ctx.their, ctx.sets);
   }
-  if (side === "get" && ctx.loaded && !pick.kept && !ctx.live.has(pick.key)) {
-    return m.offer_flag_not_listed();
+  if (side === "get" && ctx.their && !pick.kept && !ctx.live.has(pick.key)) {
+    return pick.setGone
+      ? goneSetReason(pick.listSlug, [pick.collectionSlug], ctx.their, ctx.sets?.values() ?? [])
+      : m.offer_flag_not_listed();
   }
   if (side === "get" && pick.objektId === null) {
     const left = anyAvailable(pick, ctx.get, ctx.live);
