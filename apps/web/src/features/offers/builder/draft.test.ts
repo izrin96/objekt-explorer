@@ -1175,6 +1175,38 @@ describe("sets under You get", () => {
     });
   });
 
+  describe("a loose pick its owner has grouped since", () => {
+    const partOf = m.list_set_part_of();
+    const notListed = m.offer_flag_not_listed();
+    const loose = (slug: string, objektId: string | null, listSlug = "spares") =>
+      pick({
+        key: objektId ?? `any:${slug}`,
+        collectionSlug: slug,
+        objektId,
+        listSlug,
+        flags: { transferable: true, reserved: false, inOpenOffer: [], copies: null },
+      });
+
+    test("the copy itself goes only as part of a set, another copy is not listed", () => {
+      expect(problems([loose("a", "1")], [shown])).toEqual([partOf]);
+      expect(problems([loose("a", "99")], [shown])).toEqual([notListed]);
+    });
+
+    test("any copy goes by its collection", () => {
+      expect(problems([loose("a", null)], [shown])).toEqual([partOf]);
+      expect(problems([loose("a", null)], [hidden])).toEqual([partOf]);
+      expect(problems([loose("z", null)], [shown, hidden])).toEqual([notListed]);
+    });
+
+    test("where serials are hidden, every serial gets the same answer", () => {
+      for (const id of ["1", "99"]) expect(problems([loose("a", id)], [hidden])).toEqual([partOf]);
+    });
+
+    test("a set on another list does not count", () => {
+      expect(problems([loose("a", "1", "doubles")], [shown])).toEqual([notListed]);
+    });
+  });
+
   test("a set in a trade reads as a reserved objekt does", () => {
     const get = picksOfSet(shown);
     expect(problems(get, [{ ...shown, open: false }])).toEqual(
@@ -1265,7 +1297,7 @@ describe("sets under You get", () => {
         expect(settled[0]).not.toHaveProperty("replaces");
         const after = resolveGetAsks(settled, [], undefined, [shown]);
         expect(keysOf(after)).toEqual(["1"]);
-        expect(problems(after)).toEqual([m.offer_flag_not_listed()]);
+        expect(problems(after)).toEqual([m.list_set_part_of()]);
       }
     });
 

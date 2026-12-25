@@ -336,6 +336,18 @@ function setProblem(
   return set.open ? null : m.offer_flag_reserved();
 }
 
+// a set of a list that hides serials holds no token: its collections alone decide, as in the picker
+const onlyInSets = (pick: OfferPick, sets: ReadonlyMap<number, PartnerSet> = new Map()) =>
+  [...sets.values()].some(
+    (set) =>
+      set.listSlug === pick.listSlug &&
+      set.items.some((item) =>
+        item.objektId === null || pick.objektId === null
+          ? item.collectionSlug === pick.collectionSlug
+          : item.objektId === pick.objektId,
+      ),
+  );
+
 export function pickProblem(
   side: OfferSide,
   pick: OfferPick,
@@ -359,7 +371,9 @@ export function pickProblem(
       const sets = ctx.sets?.values() ?? [];
       return goneSetReason(pick.listSlug, [pick.collectionSlug], ctx.their, sets);
     }
-    if (!item) return m.offer_flag_not_listed();
+    if (!item) {
+      return onlyInSets(pick, ctx.sets) ? m.list_set_part_of() : m.offer_flag_not_listed();
+    }
   }
   if (side === "get" && pick.objektId === null) {
     const left = anyAvailable(pick, ctx.get, ctx.live);
