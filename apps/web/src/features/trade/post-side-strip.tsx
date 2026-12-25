@@ -132,7 +132,7 @@ export function SideStrip({
             collections={collections}
             onOpen={onOpen}
             owner={owner}
-            stripCount={count}
+            sideMatched={count}
           />
         ) : undefined
       }
@@ -159,7 +159,7 @@ export function SideStrip({
               )}
               onClick={onShowAll}
             >
-              {m.trade_strip_total({ total })}
+              {m.trade_strip_total({ total: formatCount(total) })}
             </button>
           ) : (
             <Link
@@ -169,7 +169,7 @@ export function SideStrip({
                 SIDE_LINK,
               )}
             >
-              {m.trade_strip_total({ total })}
+              {m.trade_strip_total({ total: formatCount(total) })}
             </Link>
           )
         ) : undefined

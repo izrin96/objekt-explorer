@@ -83,7 +83,7 @@ describe("ruleFaceText", () => {
   });
 
   test("one rule takes every match of the strip, so the count shows once", () => {
-    const text = ruleFaceText(rule({}), { total: 2711, matched: 9, stripCount: 9 });
+    const text = ruleFaceText(rule({}), { total: 2711, matched: 9, sideMatched: 9 });
     check(text.count).toBe("2,711 objekts");
     check(text.viewerHasSome).toBe(true);
     check(text.countIsViewers).toBe(false);
@@ -91,7 +91,7 @@ describe("ruleFaceText", () => {
 
   test("two rules share the strip's matches", () => {
     const counts = [7, 2].map((matched) => {
-      const text = ruleFaceText(rule({}), { total: 2711, matched, stripCount: 9 });
+      const text = ruleFaceText(rule({}), { total: 2711, matched, sideMatched: 9 });
       return [text.count, text.countIsViewers];
     });
     check(counts).toEqual([
@@ -100,7 +100,7 @@ describe("ruleFaceText", () => {
     ]);
   });
 
-  test("no strip count, as in the sheet", () => {
+  test("no side count, as in the sheet", () => {
     const text = ruleFaceText(rule({}), { total: 2711, matched: 9 });
     check([text.count, text.countIsViewers]).toEqual(["9 you have", true]);
     check(ruleFaceText(rule({}), { total: 2711 }).countIsViewers).toBe(false);

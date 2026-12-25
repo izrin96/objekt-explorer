@@ -217,7 +217,7 @@ function RuleChip({
   const ruleText = useRuleText();
   const [open, setOpen] = useState(false);
   const applied = ratio ? appliedRatio(rule.ratio, listRatio) : null;
-  const text = useRuleFaceText()(rule, rule.canMatch);
+  const text = useRuleFaceText()(rule, { total: rule.canMatch });
   const spoken = [text.name, text.about, text.count, text.prio].filter(Boolean).join(" · ");
   const face = (
     <RuleFace

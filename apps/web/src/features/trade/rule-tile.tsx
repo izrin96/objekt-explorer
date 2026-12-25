@@ -20,13 +20,13 @@ export function RuleTiles({
   collections,
   onOpen,
   owner = false,
-  stripCount,
+  sideMatched,
 }: {
   tiles: readonly RuleTileData[];
   collections: Readonly<Record<string, ValidObjekt | undefined>>;
   onOpen: (objekt: ValidObjekt) => void;
   owner?: boolean;
-  stripCount?: number;
+  sideMatched?: number;
 }) {
   return (
     <ul
@@ -42,7 +42,7 @@ export function RuleTiles({
             collections={collections}
             onOpen={onOpen}
             owner={owner}
-            stripCount={stripCount}
+            sideMatched={sideMatched}
           />
         </li>
       ))}
@@ -55,16 +55,20 @@ function RuleTile({
   collections,
   onOpen,
   owner,
-  stripCount,
+  sideMatched,
 }: {
   tile: RuleTileData;
   collections: Readonly<Record<string, ValidObjekt | undefined>>;
   onOpen: (objekt: ValidObjekt) => void;
   owner: boolean;
-  stripCount: number | undefined;
+  sideMatched: number | undefined;
 }) {
   const ruleText = useRuleText();
-  const text = useRuleFaceText()(tile.rule, tile.total, tile.matched ?? 0, stripCount);
+  const text = useRuleFaceText()(tile.rule, {
+    total: tile.total,
+    matched: tile.matched ?? 0,
+    sideMatched,
+  });
   const face = (
     <RuleFace
       text={text}

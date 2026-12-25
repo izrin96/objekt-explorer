@@ -13,21 +13,18 @@ export type RuleFaceText = {
   prio: string | null;
 };
 
+export type RuleFaceCounts = { total: number; matched?: number; sideMatched?: number };
+
 export function ruleFaceText(
   rule: ListRuleDef,
-  {
-    artistTitle,
-    total,
-    matched = 0,
-    stripCount,
-  }: { artistTitle?: string; total: number; matched?: number; stripCount?: number },
+  { artistTitle, total, matched = 0, sideMatched }: RuleFaceCounts & { artistTitle?: string },
 ): RuleFaceText {
   const { members, title, ...parts } = ruleParts(rule);
   const artist = artistTitle ?? parts.artist;
   const namesMembers = members.length > 0;
   const what = namesMembers ? joinList(members, "either") : title;
   const viewerHasSome = matched > 0;
-  const countIsViewers = viewerHasSome && matched !== stripCount;
+  const countIsViewers = viewerHasSome && matched !== sideMatched;
   return {
     name: m.trade_rule_any({ what: what || artist }),
     about: [what && artist, namesMembers && title].filter(Boolean).join(" · ") || null,

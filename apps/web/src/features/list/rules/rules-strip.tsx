@@ -80,7 +80,7 @@ export function RulesStrip() {
 
 function RuleRow({ rule, tileRef }: { rule: Rule; tileRef?: Ref<HTMLButtonElement> }) {
   const ruleText = useRuleText();
-  const text = useRuleFaceText()(rule, rule.canMatch);
+  const text = useRuleFaceText()(rule, { total: rule.canMatch });
   const list = useListTarget();
   const isOwner = useListOwned();
   const [expanded, setExpanded] = useState(false);
