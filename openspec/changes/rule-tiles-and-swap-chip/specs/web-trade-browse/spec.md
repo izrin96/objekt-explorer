@@ -258,6 +258,14 @@ The "You can swap N" chip SHALL sit on the post the mutual score comes from, aft
 - **WHEN** the viewer filters to a member only rin.trades's other WTT post holds
 - **THEN** that post shows with no chip, and "You can swap 2" sits beside the name
 
+#### Scenario: Message when the post is filtered out
+- **WHEN** a filter leaves the post the two can swap through out of rin.trades's row, and the viewer activates Message on the row
+- **THEN** the post card is for the first post the row shows, its lead post, though "You can swap 2" sits beside the name
+
+#### Scenario: Make offer when the post is filtered out
+- **WHEN** the viewer activates Make offer on that row
+- **THEN** the offer opens with the matches of the swap "You can swap 2" counts, on the post they come from
+
 #### Scenario: Another post's page
 - **WHEN** the viewer opens the page of rin.trades's WTS post
 - **THEN** "You can swap 2" sits beside the name, and once "Show 1 more" is chosen it sits on the WTT post only
