@@ -455,13 +455,13 @@ The dialogs that make sets leave out ticked objekts that can't be transferred, a
 - **Eight, then a button.** `LIST_SETS_SHOWN = 8`; "Show all 170 sets" draws the rest in place. Without it the loose objekts would be far down: in the "+N" sheet, 169 sets take about 13,100 px on a phone. Tiles use `content-visibility`, as the picker's do. Sets come newest made first, those with a match first while Show my matches is on.
 - **Ticks.** The store holds objekt ids, and a set's tile adds or takes out all of its set's. While selecting, the tile is the picker's toggle: `SetToggle` moves from `web/offers/set-tile.tsx` to `web/list/set-toggle.tsx`. Otherwise it opens. `selectable` is every entry of the sets that pass, shown or not, plus the loose ones, so Select all takes them. The drawer of an objekt in a set gets `selectable={false}`; its menu still removes that one objekt.
 - **The total** counts entries, those of whole sets included. **Discord text** keeps reading what the filters pass, not the widened sets, so it writes what it did before.
-- **Notes.** A seller's note sits on an objekt, and those of a set often hold its terms. The opened set lists its different notes once each.
+- **Notes.** A seller's note sits on an objekt, and those of a set often hold its terms. On a sale list the opened set lists its different notes once each. Other lists show no notes, on loose cards either.
 - **A set missing an objekt** stays in the block for the owner, with the gone objekt dimmed where it opens. Visitors get `wholeSetsOnly`, as before.
 - A Compare's objekts carry no set, so it has no block. The combined tile that stood for a set's copy and a loose one, with a label and a price on it, can't occur any more, and its code goes.
 
 **All objekts in the composer** gets the same toggles above its grid, from the same `splitSets`, all of them: it is opened from "165 more sets". A tick on a tile ticks the set, and Edit this set and Ungroup act on the ticks as today. Taking one objekt of a set out of the ticked tray takes out all of it.
 
-**The picker.** With Only what I want on, a set's wanted objekts come first in its tile. A picked set that is gone, or no longer holds what was picked, reads `offer_set_changed` when any collection of it is still on that list, loose or in a set, and "Not on their lists" when none is. The same check covers an ask from a link whose set is gone (`pickProblem` in `builder/draft.ts`). The first build said "Not on their lists" for a set that its owner had only given a new price by grouping it again.
+**The picker.** With Only what I want on, a set's wanted objekts come first in its tile. A picked set that is gone, or no longer holds what was picked, reads `offer_set_changed` when any collection of it is still on that list, loose or in a set, and "Not on their lists" when none is. The same check covers an ask from a link whose set is gone (`pickProblem` in `builder/draft.ts`). The first build said "Not on their lists" for a set that its owner had only given a new price by grouping it again. A set that only lost an objekt still reads "Not on their lists", though the others are on the list: the picker's answer holds no broken set, and "Pick it again" would send the buyer to a set nobody can pick.
 
 ### 10. Market and the price record
 
@@ -543,7 +543,7 @@ None. The owner settled the last one on 2026-12-24: a sale list's set carries no
 
 ## After the owner's look
 
-On 2026-12-25 the owner opened the build and asked what "Set of 4 for 4" and Group by member meant, and how to see a list's sets. Two reviewers then went through it as an owner and as a buyer. All of this was checked in the code or on a screenshot, and is not built yet (tasks, section 13). "As built" and "Local proof" below describe the build before it.
+On 2026-12-25 the owner opened the build and asked what "Set of 4 for 4" and Group by member meant, and how to see a list's sets. Two reviewers then went through it as an owner and as a buyer. All of this was checked in the code or on a screenshot, and was built the same day (tasks, section 13). "As built" and "Local proof" below cover the build before it, except where they name section 13.
 
 | What was wrong | Now | Where |
 | --- | --- | --- |
@@ -630,6 +630,22 @@ Left alone, with the reason: `sets` undefined means "not read yet" in `resolveGe
 - A link to a set that was gone could bring another set that holds the same objekt, at another price. It now brings the loose copy or shows an ask that can't be sent.
 - The spec said a set missing an objekt is refused as part of a set. Asked for by serial it is refused for the objekt that can't be traded, which says more, so the spec now allows both.
 
+**Review of section 13, 2026-12-25:** two reviews of the code. What they found, now fixed:
+
+- **List page.** Add to list left out ticked near objekts, sets and loose; it now gets them, while Select all takes what it did. With artists chosen, sets could show an old price from the whole list as read before that: a query that is turned off still hands back its cache. Its data now counts only while it is on. For a visitor, a set missing an objekt no longer causes a read of the whole list.
+- **Ticks after another tab groups.** Part of a set could stay ticked. When the entries change, the list page and All objekts drop the ticks of each set ticked in part (`partlyTicked`).
+- **Fix sets.** Keep could write back a price or number that another tab had changed. A row now starts again when its set's price or number changes, and focus stays in the dialog.
+- **All objekts.** One tick drew every set again, 170 of 170. It now draws one. The React Compiler skipped the ticked tray; it no longer does.
+- **Posts.** The owner's own post ringed the objekts they want in their own sets. An objekt opened from a set gave the offer page the set's first objekt, which was wrong once the set had been ungrouped; it now gives its own.
+- **Feed.** A side of a post named and sorted all its sets to show four. It now ranks them, then names the four. 204 answers were the same byte for byte.
+- **Offer page.** Each reason in the red box has a line of its own. A picked set that changed under the same id keeps the name of what was picked, and says "Set of 4" with no price. A loose any-serial pick goes on Done when a set added there brings its collection and that list has no loose copy left.
+- **Code.** `setListTerms` replaces five copies of the same object.
+
+Left, with the reason:
+
+- A link to a set knows one collection of it, so once the set is gone it can read "Not on their lists" while other objekts of it are still there. A fix would put every collection in the link, and the pick can't be sent either way.
+- A loose objekt that was just sent away can still be grouped for up to about 2 minutes, until the drain runs. A check would cost an indexer read on every grouping, and Fix sets shows it.
+
 **AGENTS.md (task 12.2):** the read-first table of `packages/api/AGENTS.md` names the new Sets section, and that of `apps/web/AGENTS.md` sends the list page's set files to `docs/trade.md`.
 
 ## Local proof
@@ -704,7 +720,7 @@ Left alone, with the reason: `sets` undefined means "not read yet" in `resolveGe
 1. A picked set that its owner ungrouped said "Pick it again from Spares.", but the picker showed its objekts already ticked: the broken set's picks have their keys. Pressing one took it out, and the card still read "Set of 4 · $9.00" with three left. Fixed: a set's picks never tick a loose objekt, and picking a loose objekt or a set that shares an objekt with a broken set takes all of that set out (`picksBeside`, `setBroken` in `set-picks.ts`). Tokens decide where serials show; where they are hidden, the collection on that list does. A pick of anything else leaves the card alone.
    - Seen: Cancel and Done, serials shown and hidden, the dialog of a collection with two copies, a set grouped again at another price. With 200 of 200 picked and one of the 50 sets ungrouped, only its four objekts can be pressed.
    - Found beside it: after a link to a gone set, Done in the picker added the other set that holds the objekt now, against "Another set holds it". That ask now stays one that can't be sent, and goes when a set with its collection is picked.
-   - Left: on a list that hides serials, a loose pick whose owner grouped it stays, blocked, beside the set added after it. Remove them clears it.
+   - Left then, and fixed in the review of section 13: on a list that hides serials, a loose pick whose owner grouped it stayed, blocked, beside the set added after it.
 2. A loose objekt picked before its owner grouped it read "Not on their lists", though it is on that list, in the set. Fixed: its tile and the red box read `list_set_part_of`. Where serials are hidden the collection alone decides, so every serial gets the same answer.
 3. With over 200 ticks and no member holding every number, One set per member was picked with "Make 0 sets". Fixed: neither way is picked (`startWay` in `split-sets.ts`), the notes still say why, and a button with nothing to make reads "Group as a set".
 4. The two differences in answers above. **They stay.** The order of keys in `offer.candidates` means nothing to a reader of JSON, and `"missingSets": 0` says what is true of a post with no set.

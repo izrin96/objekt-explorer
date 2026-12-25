@@ -88,7 +88,7 @@ Wherever a set shows as one tile, card or row, it SHALL carry a name made from i
 - **THEN** Fix sets names it "Lynn A2 101Z–103Z", with "Set of 4 · 1 missing" below
 
 ### Requirement: Sets on the list page
-A list page SHALL show its sets in a block of their own above its loose objekts, each as the tile a Trade post shows. With any set, both parts SHALL have a heading with a count. Past 8 sets, a button SHALL show the rest in place. An objekt in a set SHALL not show again among the loose ones; a loose copy of the same collection SHALL. A tile SHALL open to the set's objekts and their notes, and for the owner to Edit this set and Ungroup. The page's total SHALL count every objekt.
+A list page SHALL show its sets in a block of their own above its loose objekts, each as the tile a Trade post shows. With any set, both parts SHALL have a heading and count. Past 8 sets, a button SHALL show the rest in place. An objekt in a set SHALL not show among the loose ones; a loose copy of the same collection SHALL. A tile SHALL open to the set's objekts, on a sale list their notes, as on loose cards, and for the owner Edit this set and Ungroup. The page's total SHALL count every objekt.
 
 #### Scenario: Beside loose objekts
 - **WHEN** a list holds 2 sets of 4 and 3 loose objekts

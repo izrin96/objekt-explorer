@@ -125,7 +125,7 @@ A set SHALL be added whole or not at all. When You get has less room than the se
 - **THEN** its tile is disabled and reads "No room for all 4", and nothing is added in part
 
 ### Requirement: A set among the picks
-Under You get a picked set SHALL show as one card with its name, its label and its objekts' names, and one Remove for all of it. When any of its objekts can't be sent, the whole card SHALL be outlined with that reason, and Send SHALL stay disabled until it is removed. When the set is gone or holds other objekts now, but any it had is still on that list, the reason SHALL say that the set has changed and to pick it again from that list.
+Under You get a picked set SHALL show as one card with its name, its label, its objekts' names and one Remove for all of it. When any objekt can't be sent, the whole card SHALL be outlined with that reason, and Send SHALL stay disabled until it is removed. When the set is gone or holds other objekts now, but any it had is still on that list, the reason SHALL say to pick it again from that list. A set that only lost an objekt can't be picked again, so it SHALL read as not on their lists.
 
 #### Scenario: Remove
 - **WHEN** the sender presses Remove on the set's card
