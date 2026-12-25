@@ -63,6 +63,15 @@ export function objektNames(
   return rest > 0 ? `${named} +${formatCount(rest)}` : named;
 }
 
-/** A set's objekts in the order its name lists them. */
-export const inNameOrder = <T>(objekts: readonly T[], slugOf: (objekt: T) => string): T[] =>
-  objekts.toSorted((a, b) => compareSetSlugs(slugOf(a), slugOf(b)));
+/** A set's objekts in the order its name lists them, those of the collections in `first` ahead. */
+export function inNameOrder<T>(
+  objekts: readonly T[],
+  slugOf: (objekt: T) => string,
+  first?: ReadonlySet<string>,
+): T[] {
+  const rank = (slug: string) => (first?.has(slug) ? 0 : 1);
+  return objekts.toSorted((a, b) => {
+    const [x, y] = [slugOf(a), slugOf(b)];
+    return rank(x) - rank(y) || compareSetSlugs(x, y);
+  });
+}

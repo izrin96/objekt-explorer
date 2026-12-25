@@ -21,19 +21,33 @@ export function canGroup(objekts: readonly Entry[]): boolean {
   return objekts.length >= SET_SIZE_MIN && looseOf(objekts).length === objekts.length;
 }
 
-export function priceTargets<T extends Entry & { collectionId: string }>(
-  selected: readonly T[],
-  targets: readonly T[],
-): T[] {
-  return [
-    ...new Set(
-      selected.flatMap((entry) =>
-        entry.set
-          ? (targets.find((copy) => !copy.set && copy.collectionId === entry.collectionId) ?? [])
-          : entry,
-      ),
-    ),
-  ];
+export type SetGroup<T extends Entry> = { id: number; members: T[] };
+
+/**
+ * The sets with an entry that passes, whole and the newest made first, and the loose entries that
+ * pass.
+ */
+export function splitSets<T extends Entry>(
+  entries: readonly T[],
+  passes: (entry: T) => boolean,
+): { sets: SetGroup<T>[]; loose: T[] } {
+  const passing = entries.filter(passes);
+  const ids = new Set(setIdsOf(passing));
+  const members = entries.filter((entry) => entry.set && ids.has(entry.set.id));
+  return {
+    sets: [...Map.groupBy(members, (entry) => entry.set!.id)]
+      .map(([id, group]) => ({ id, members: group }))
+      .toSorted((a, b) => b.id - a.id),
+    loose: looseOf(passing),
+  };
+}
+
+/** Whether these entries, read for some artists only, hold a part of a set. */
+export function hasCutSet(entries: readonly Entry[]): boolean {
+  const tradeable = entries.flatMap(({ set }) => (set && !set.gone ? [set] : []));
+  return [...Map.groupBy(tradeable, (set) => set.id).values()].some(
+    (sets) => sets.length < sets[0]!.size - sets[0]!.missing,
+  );
 }
 
 export function wholeSetsOnly<T extends Entry>(objekts: readonly T[]): T[] {

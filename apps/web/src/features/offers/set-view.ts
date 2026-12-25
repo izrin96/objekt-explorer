@@ -24,18 +24,10 @@ export function partnerSetName({ items }: Pick<PartnerSet, "items">, collections
   return setName(parts, collections[parts.first]);
 }
 
-export const itemsInNameOrder = <T extends { collectionSlug: string }>(items: readonly T[]) =>
-  inNameOrder(items, ({ collectionSlug }) => collectionSlug);
-
-export function tileItems<T extends { collectionSlug: string }>(
+export const itemsInNameOrder = <T extends { collectionSlug: string }>(
   items: readonly T[],
-  wanted: ReadonlySet<string> | undefined,
-): T[] {
-  const sorted = itemsInNameOrder(items);
-  if (!wanted) return sorted;
-  const rank = (item: T) => (wanted.has(item.collectionSlug) ? 0 : 1);
-  return sorted.toSorted((a, b) => rank(a) - rank(b));
-}
+  wantedFirst?: ReadonlySet<string>,
+) => inNameOrder(items, ({ collectionSlug }) => collectionSlug, wantedFirst);
 
 export function setObjekts(
   items: readonly Pick<CandidateItem, "collectionSlug" | "objektId" | "serial">[],

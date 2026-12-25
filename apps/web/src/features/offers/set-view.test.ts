@@ -6,7 +6,13 @@ import { fromPartial } from "@total-typescript/shoehorn";
 import { NO_PICKER_FILTERS } from "@/features/filters/picker-filters";
 
 import { member, partnerSet } from "./set-fixture";
-import { partnerSetLabel, partnerSetName, setObjekts, tileItems, visibleSets } from "./set-view";
+import {
+  partnerSetLabel,
+  partnerSetName,
+  setObjekts,
+  itemsInNameOrder,
+  visibleSets,
+} from "./set-view";
 
 const collection = (slug: string, name: string, collectionNo: string) =>
   fromPartial<ValidObjekt>({
@@ -90,10 +96,10 @@ test("partnerSetName starts with the first objekt by name", () => {
   expect(partnerSetName(partnerSet(1, ["mayu:2", "lynn:1"]), collections)).toBe("Lynn A101Z +1");
 });
 
-describe("tileItems", () => {
+describe("itemsInNameOrder", () => {
   const items = [member("mayu", "3"), member("lynn", "1"), member("nien", "2")];
   const slugs = (wanted?: string[]) =>
-    tileItems(items, wanted && new Set(wanted)).map((item) => item.collectionSlug);
+    itemsInNameOrder(items, wanted && new Set(wanted)).map((item) => item.collectionSlug);
 
   test("name order, with the wanted ones first", () => {
     expect(slugs()).toEqual(["lynn", "mayu", "nien"]);

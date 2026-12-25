@@ -23,7 +23,7 @@ import { LONG_TAIL } from "@/features/filters/long-tail";
 import { EmptyStateReset } from "@/features/filters/reset-button";
 import { useCanonicalFilters, useResetFilters } from "@/features/filters/use-filters";
 import { ObjektDrawer } from "@/features/objekt/drawer";
-import { ObjektCard, PriceCaption } from "@/features/objekt/objekt-card";
+import { ObjektCard } from "@/features/objekt/objekt-card";
 import { ObjektCardMenu } from "@/features/objekt/objekt-card-menu";
 import { ownedCopiesOf } from "@/features/objekt/objekt-utils";
 import { type CardRing, ObjektVirtualGrid } from "@/features/objekt/objekt-virtual-grid";
@@ -49,6 +49,7 @@ import { FixSets } from "./fix-sets-dialog";
 import { EmptyList } from "./list-empty";
 import { LIST_TITLE_ID } from "./list-header";
 import { formatConvertedPrice, formatPrice } from "./list-price";
+import { ListPartHeading, ListSets } from "./list-sets";
 import { activeNearOf } from "./list-view-rules";
 import { listEntriesOptions } from "./queries";
 import { RatioChip } from "./ratio-chip";
@@ -59,10 +60,14 @@ import { useListRules } from "./rules/queries";
 import { RulesStrip } from "./rules/rules-strip";
 import { SetCountDialog } from "./set-count-dialog";
 import { SetDialog } from "./set-dialog";
-import { looseOf, setMembersOf, wholeSetsOnly } from "./set-entries";
-import { entrySetLabels, type SetListTerms } from "./set-label";
+import { hasCutSet, looseOf, setMembersOf, splitSets, wholeSetsOnly } from "./set-entries";
+import { entrySetLabel, type SetListTerms } from "./set-label";
+import { SetMemberActions } from "./set-member-actions";
+import { setNameOf } from "./set-name";
+import { SetPartNote } from "./set-part-note";
 import { SetPriceDialog } from "./set-price-dialog";
 import { SetRatioDialog } from "./set-ratio-dialog";
+import type { SetActions } from "./set-tile";
 import { UngroupDialog } from "./ungroup-dialog";
 import { isUntransferableGroup, untransferableOf, withoutUntransferable } from "./untransferable";
 import { useEntryDialogs } from "./use-entry-dialogs";
@@ -115,20 +120,31 @@ function ListEntries() {
     enabled: compare === null,
   });
   const ownerSees = isOwner && list.isProfileBind && compare === null;
+  // a set is named, counted and ticked from all of it, also what the chosen artists leave out
+  const cutSet = useMemo(
+    () => compare === null && selectedArtistIds.length > 0 && hasCutSet(entriesQuery.data ?? []),
+    [compare, selectedArtistIds, entriesQuery.data],
+  );
   const wholeQuery = useQuery({
     ...listEntriesOptions(list.slug, []),
     staleTime: 30_000,
-    enabled: ownerSees && selectedArtistIds.length > 0,
+    enabled: (ownerSees && selectedArtistIds.length > 0) || cutSet,
   });
   const wholeEntries = selectedArtistIds.length > 0 ? wholeQuery.data : entriesQuery.data;
   const compareQuery = useCompareQuery(list.slug, compare);
-  const query = compare !== null ? compareQuery : entriesQuery;
+  const listQuery = cutSet && !wholeQuery.data ? wholeQuery : entriesQuery;
+  const query = compare !== null ? compareQuery : listQuery;
 
   const objekts = useMemo(() => {
     if (compare !== null) return compareQuery.data?.objekts ?? [];
     const entries = entriesQuery.data ?? [];
     return isOwner ? entries : wholeSetsOnly(entries);
   }, [compare, compareQuery.data, entriesQuery.data, isOwner]);
+  const setEntries = useMemo(() => {
+    if (compare !== null || !objekts.some((objekt) => objekt.set)) return null;
+    const entries = wholeEntries ?? objekts;
+    return isOwner ? entries : wholeSetsOnly(entries);
+  }, [compare, objekts, wholeEntries, isOwner]);
 
   const { facets, groups } = useScopedFacets();
   const { rarityMap, isLoading: rarityLoading } = useCollectionRarity();
@@ -140,10 +156,24 @@ function ListEntries() {
     const matched = matches.slugs;
     return matched ? kept.filter((objekt) => matched.has(objekt.slug)) : kept;
   }, [kept, matches.slugs]);
-  const nearObjekts = useMemo(() => {
-    const near = matches.near?.slugs;
-    return near ? kept.filter((o) => near.has(o.slug)) : [];
-  }, [kept, matches.near]);
+  const { sets, loose } = useMemo(() => {
+    if (!setEntries) return { sets: [], loose: filtered };
+    const passing = new Set(filtered.map((objekt) => objekt.entryId));
+    return splitSets(setEntries, (entry) => passing.has(entry.entryId));
+  }, [setEntries, filtered]);
+  const shown = useMemo(
+    () => (sets.length > 0 ? [...sets.flatMap(({ members }) => members), ...loose] : loose),
+    [sets, loose],
+  );
+  const near = useMemo(() => {
+    const slugs = matches.near?.slugs;
+    const objektsNear = slugs ? kept.filter((o) => slugs.has(o.slug)) : [];
+    if (!setEntries) return { sets: [], loose: objektsNear };
+    const passing = new Set(objektsNear.map((objekt) => objekt.entryId));
+    const split = splitSets(setEntries, (entry) => passing.has(entry.entryId));
+    const matched = new Set(sets.map(({ id }) => id));
+    return { sets: split.sets.filter(({ id }) => !matched.has(id)), loose: split.loose };
+  }, [kept, matches.near, setEntries, sets]);
 
   const isWant = list.listType === "want";
   const grouped = isWant || filters.grouped === true;
@@ -160,6 +190,8 @@ function ListEntries() {
   const ids = useSelection((s) => s.ids);
   const toggle = useSelection((s) => s.toggle);
   const [activeGroup, setActiveGroup] = useState<ListObjekt[]>([]);
+  // Ungroup in the drawer takes away the set tile the drawer was opened from
+  const setOpener = useRef<Element | null>(null);
 
   useClearSelectionOnNavigate();
 
@@ -190,99 +222,85 @@ function ListEntries() {
   const dialogs = useEntryDialogs();
   const { openPrice, openRatio, openCount, openRemove, openSet, openUngroup } = dialogs;
   const openUngroupOf = useCallback(
-    (inSets: ListObjekt[]) => openUngroup(setMembersOf(wholeEntries ?? objekts, inSets)),
-    [openUngroup, wholeEntries, objekts],
+    (inSets: ListObjekt[]) => openUngroup(setMembersOf(setEntries ?? [], inSets)),
+    [openUngroup, setEntries],
   );
-  const openerGone = useRef(false);
 
   const selectable = useMemo(
-    () => (isWant ? wantTiles(filtered).map(([lead]) => lead) : filtered),
-    [isWant, filtered],
+    () => (isWant ? wantTiles(loose).map(([lead]) => lead) : shown),
+    [isWant, loose, shown],
   );
   const selected = useMemo(
     () => selectable.filter((objekt) => ids.has(objekt.id)),
     [selectable, ids],
   );
   const targets = useMemo(
-    () => ratioTargets(selected, filtered, grouped),
-    [grouped, selected, filtered],
+    () => [
+      ...selected.filter((objekt) => objekt.set),
+      ...ratioTargets(looseOf(selected), loose, grouped),
+    ],
+    [grouped, selected, loose],
   );
 
-  const { menuItems, ownerActions, ungroupEvents } = useListEntryActions({
-    isOwner,
-    canPrice,
-    canRatio,
-    canCount,
-    canSet,
-    comparing: compare !== null,
-    openPrice,
-    openRatio,
-    openCount,
-    openRemove,
-    openSet,
-    openUngroup: openUngroupOf,
-    selected,
-    targets,
-  });
+  const { menuItems, ownerActions, setTileActions, setDialog, ungroupDialog } = useListEntryActions(
+    {
+      isOwner,
+      canPrice,
+      canRatio,
+      canCount,
+      canSet,
+      comparing: compare !== null,
+      openPrice,
+      openRatio,
+      openCount,
+      openRemove,
+      openSet,
+      openUngroup: openUngroupOf,
+      selected,
+      targets,
+    },
+  );
 
   const listTerms = useMemo<SetListTerms>(
     () => ({ currency, swaps: ratioSide === "have" ? { listRatio } : null }),
     [currency, ratioSide, listRatio],
   );
-  const setLabels = useMemo(
-    () => entrySetLabels(wholeEntries ?? objekts, listTerms),
-    [wholeEntries, objekts, listTerms],
-  );
-
   const renderObjekt = useCallback(
     (cell: { item: ListObjekt[]; rowIndex: number; ring?: CardRing }) => {
       const { rowIndex, ring } = cell;
       const item = isWant ? oldestFirst(cell.item) : cell.item;
       const objekt = item[0];
       if (!objekt) return null;
-      const labels = [
-        ...new Set(item.flatMap((copy) => (copy.set && setLabels.get(copy.set.id)) ?? [])),
-      ];
-      const priced = isSale ? looseOf(item)[0] : undefined;
-      const member = item.find((copy) => copy.set);
-      const unpriced = priced !== undefined && priced.price === null && !priced.isQyop;
-      const ratio = ratioSide ? groupRatio(looseOf(item), listRatio) : null;
+      const unpriced = objekt.price === null && !objekt.isQyop;
+      const ratio = ratioSide ? groupRatio(item, listRatio) : null;
 
       return (
         <ObjektCard
           objekt={objekt}
           selected={ids.has(objekt.id)}
           onToggleSelect={user ? (value) => toggle(value.id) : undefined}
-          onOpen={() => setActiveGroup(item)}
+          onOpen={() => {
+            setOpener.current = null;
+            setActiveGroup(item);
+          }}
           qty={item.length > 1 ? item.length : undefined}
           hideSerial={grouped || list.hideSerial === true}
           untransferable={isUntransferableGroup(item)}
-          price={priced ? formatPrice(currency, priced, canPrice) : undefined}
-          priceMuted={unpriced}
+          price={isSale ? formatPrice(currency, objekt, canPrice) : undefined}
+          priceMuted={isSale && unpriced}
           priceConverted={
-            priced ? formatConvertedPrice(currency, priced, formatConverted) : undefined
+            isSale ? formatConvertedPrice(currency, objekt, formatConverted) : undefined
           }
           onPriceClick={canPrice && compare === null ? () => openPrice(item) : undefined}
-          note={priced?.note}
+          note={isSale ? objekt.note : undefined}
           badge={
-            labels.length > 0 || ratio ? (
-              <div className="flex min-w-0 flex-col items-center gap-1.5">
-                {labels.map((label, i) => (
-                  <PriceCaption
-                    key={label}
-                    price={label}
-                    note={isSale && i === 0 ? member?.note : undefined}
-                  />
-                ))}
-                {ratio && ratioSide ? (
-                  <RatioChip
-                    ratio={ratio.ratio}
-                    side={ratioSide}
-                    owner={isOwner}
-                    inherited={ratio.inherited}
-                  />
-                ) : null}
-              </div>
+            ratio && ratioSide ? (
+              <RatioChip
+                ratio={ratio.ratio}
+                side={ratioSide}
+                owner={isOwner}
+                inherited={ratio.inherited}
+              />
             ) : undefined
           }
           priority={rowIndex < 2}
@@ -306,7 +324,6 @@ function ListEntries() {
       openPrice,
       grouped,
       list.hideSerial,
-      setLabels,
       menuItems,
       ratioSide,
       listRatio,
@@ -328,18 +345,28 @@ function ListEntries() {
   // the drawer outlives a Set count, and Remove from the rows it opened with would miss the new ones
   const activeTile = useMemo(() => {
     if (!isWant) {
-      const now = new Map(filtered.map((objekt) => [objekt.entryId, objekt]));
+      const now = new Map(
+        [...shown, ...near.sets.flatMap(({ members }) => members)].map((objekt) => [
+          objekt.entryId,
+          objekt,
+        ]),
+      );
       return activeGroup.map((objekt) => now.get(objekt.entryId) ?? objekt);
     }
     const slug = activeGroup[0]?.slug;
     const now = filtered.filter((objekt) => objekt.slug === slug);
     return now.length > 0 ? now : activeGroup;
-  }, [isWant, activeGroup, filtered]);
+  }, [isWant, activeGroup, filtered, shown, near.sets]);
+  const activeSet =
+    activeObjekt &&
+    [...sets, ...near.sets].find(({ members }) =>
+      members.some((member) => member.entryId === activeObjekt.entryId),
+    );
   const openComposer = useOpenComposer();
   const activeNear = activeNearOf(activeObjekt, matches.near, list);
   const ownedCopies = useMemo(
-    () => (showOwned ? ownedCopiesOf(filtered, activeObjekt) : []),
-    [activeObjekt, filtered, showOwned],
+    () => (showOwned ? ownedCopiesOf(shown, activeObjekt) : []),
+    [activeObjekt, shown, showOwned],
   );
 
   if (compare !== null && compareQuery.isError) {
@@ -353,14 +380,40 @@ function ListEntries() {
     );
   }
 
+  const setTileProps = {
+    terms: listTerms,
+    onOpen: (objekt: ListObjekt) => {
+      setOpener.current = document.activeElement;
+      setActiveGroup([objekt]);
+    },
+    actions: setTileActions
+      ? (setId: number, from: Parameters<SetActions>[1]) => (
+          <SetMemberActions
+            members={sets.find(({ id }) => id === setId)?.members ?? []}
+            from={from}
+            actions={setTileActions}
+          />
+        )
+      : undefined,
+  };
   const nearSection =
-    matches.near && nearObjekts.length > 0 ? (
+    matches.near && near.sets.length + near.loose.length > 0 ? (
       <NearMatches
         near={matches.near.side}
-        objekts={nearObjekts}
+        objekts={near.loose}
         filters={gridFilters}
         rarityMap={rarityMap}
         renderItem={renderObjekt}
+        above={
+          near.sets.length > 0 ? (
+            <ListSets
+              {...setTileProps}
+              sets={near.sets}
+              matches={matches.near.slugs}
+              near={matches.near.side.verb}
+            />
+          ) : null
+        }
       />
     ) : null;
   return (
@@ -435,7 +488,7 @@ function ListEntries() {
         ) : (
           <EmptyList />
         )
-      ) : filtered.length === 0 && matches.slugs ? (
+      ) : shown.length === 0 && matches.slugs ? (
         <>
           <EmptyState
             icon={MagnifyingGlassIcon}
@@ -449,7 +502,7 @@ function ListEntries() {
           />
           {nearSection}
         </>
-      ) : filtered.length === 0 ? (
+      ) : shown.length === 0 ? (
         <EmptyState
           icon={MagnifyingGlassIcon}
           title={m.home_empty_title()}
@@ -459,10 +512,19 @@ function ListEntries() {
       ) : (
         <>
           <CountBar aside={user && <SelectModeButton />}>
-            <TotalCount count={filtered.length} />
+            <TotalCount count={shown.length} />
           </CountBar>
+          {sets.length > 0 ? (
+            <>
+              <ListPartHeading title={m.list_set_heading()} count={sets.length} />
+              <ListSets {...setTileProps} sets={sets} matches={matches.slugs ?? undefined} />
+              {loose.length > 0 ? (
+                <ListPartHeading title={m.list_set_heading_loose()} count={loose.length} />
+              ) : null}
+            </>
+          ) : null}
           <ObjektVirtualGrid
-            objekts={filtered}
+            objekts={loose}
             filters={gridFilters}
             rarityMap={rarityMap}
             renderItem={renderObjekt}
@@ -472,7 +534,15 @@ function ListEntries() {
       )}
 
       {user && (
-        <SelectBar objekts={selectable} secondary={ownerActions}>
+        <SelectBar
+          objekts={selectable}
+          secondary={ownerActions}
+          tickedWith={(objekt) =>
+            sets
+              .find(({ members }) => members.some(({ id }) => id === objekt.id))
+              ?.members.map(({ id }) => id)
+          }
+        >
           <AddToListAction objekts={selectable} />
         </SelectBar>
       )}
@@ -482,16 +552,29 @@ function ListEntries() {
         onClose={() => setActiveGroup([])}
         owned={showOwned ? ownedCopies : undefined}
         ownedMenu={user ? (item) => <AddToListMenuItem objekts={[item]} /> : undefined}
-        selectable={Boolean(user)}
+        selectable={Boolean(user) && !activeSet}
+        finalFocus={() =>
+          setOpener.current?.isConnected === false ? document.getElementById(LIST_TITLE_ID) : true
+        }
         menu={user ? menuItems(activeTile) : undefined}
         note={
-          activeObjekt && activeNear ? (
-            <NearNote
-              objekt={activeObjekt}
-              near={activeNear}
-              onClose={() => setActiveGroup([])}
-              onCompose={openComposer}
-            />
+          activeObjekt && (activeSet || activeNear) ? (
+            <>
+              {activeSet ? (
+                <SetPartNote
+                  name={setNameOf(activeSet.members)}
+                  label={entrySetLabel(activeSet.members, listTerms)}
+                />
+              ) : null}
+              {activeNear ? (
+                <NearNote
+                  objekt={activeObjekt}
+                  near={activeNear}
+                  onClose={() => setActiveGroup([])}
+                  onCompose={openComposer}
+                />
+              ) : null}
+            </>
           ) : undefined
         }
       />
@@ -514,20 +597,13 @@ function ListEntries() {
           listType={list.listType}
           listRatio={listRatio}
           currency={list.currency ?? null}
-          onSaved={() => {
-            openerGone.current = dialogs.set.mode !== "edit";
-          }}
-          finalFocus={() => {
-            const gone = openerGone.current;
-            openerGone.current = false;
-            return gone ? document.getElementById(LIST_TITLE_ID) : true;
-          }}
+          {...setDialog}
         />
       ) : null}
       {canSet ? (
         <UngroupDialog
           {...dialogs.ungroup}
-          {...ungroupEvents}
+          {...ungroupDialog}
           slug={list.slug}
           listTerms={listTerms}
         />

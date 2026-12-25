@@ -23,6 +23,7 @@ type Props = {
   serial?: number;
   onSerialChange?: (serial: number | undefined) => void;
   note?: ReactNode;
+  finalFocus?: () => HTMLElement | boolean | null;
 };
 
 export function ObjektDrawer({
@@ -36,6 +37,7 @@ export function ObjektDrawer({
   serial,
   onSerialChange,
   note,
+  finalFocus,
 }: Props) {
   const showOwned = owned !== undefined;
   useEffect(() => preloadWhenIdle(loadBody), []);
@@ -56,7 +58,7 @@ export function ObjektDrawer({
         if (!open) onClose();
       }}
     >
-      <DrawerPopup showCloseButton className="sm:max-w-xl">
+      <DrawerPopup showCloseButton className="sm:max-w-xl" finalFocus={finalFocus}>
         {objekt && (
           <Suspense fallback={<BodyFallback />}>
             <DrawerBody

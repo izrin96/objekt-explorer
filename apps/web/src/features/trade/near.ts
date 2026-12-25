@@ -1,9 +1,8 @@
 import type { NearVerb, SideNear } from "@repo/api/schemas/trade";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 
+import type { SetTileView } from "@/features/list/set-tile-view";
 import type { SalePrice } from "@/features/offers/buy-label";
-
-import type { SetTileView } from "./set-tiles";
 
 export type { NearVerb, SideNear };
 

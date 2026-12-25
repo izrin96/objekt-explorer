@@ -5,12 +5,13 @@ import { fromPartial } from "@total-typescript/shoehorn";
 
 import {
   canGroup,
+  hasCutSet,
   looseOf,
-  priceTargets,
   setIdsOf,
   setMembersOf,
   setsBroken,
   setsToFix,
+  splitSets,
   wholeSetsOnly,
 } from "./set-entries";
 
@@ -46,16 +47,6 @@ describe("set entries", () => {
     expect(canGroup([loose])).toBe(false);
     expect(canGroup([loose, entry(5, "d")])).toBe(true);
     expect(canGroup([loose, entry(5, "d"), member])).toBe(false);
-  });
-
-  test("priceTargets takes a tile's loose copy where its lead is in a set", () => {
-    expect(priceTargets([member], [member, loose])).toEqual([loose]);
-    expect(priceTargets([loose, member], [loose, member])).toEqual([loose]);
-  });
-
-  test("priceTargets drops a tile with no loose copy", () => {
-    expect(priceTargets([other, loose], [other, loose, member])).toEqual([loose]);
-    expect(priceTargets([member], [member])).toEqual([]);
   });
 
   test("wholeSetsOnly leaves out every objekt of a set missing one", () => {
@@ -125,5 +116,80 @@ describe("setsBroken", () => {
 
   test("nothing in a set", () => {
     expect(setsBroken(ids(7), list)).toBe(0);
+  });
+});
+
+describe("splitSets", () => {
+  const four = set(7, { size: 4 });
+  const [a, b, c, d] = [
+    entry(1, "a", { set: four }),
+    entry(2, "b", { set: four }),
+    entry(3, "c", { set: four }),
+    entry(4, "d", { set: four }),
+  ];
+  const looseB = entry(5, "b");
+  const looseE = entry(6, "e");
+  const newer = [entry(7, "f", { set: set(9) }), entry(8, "g", { set: set(9) })];
+  const list = [a, looseB, b, ...newer, c, looseE, d];
+  const whole = { id: 7, members: [a, b, c, d] };
+  const of = (...ids: string[]) =>
+    splitSets(list, ({ collectionId }) => ids.includes(collectionId));
+
+  test("one of four passes: the set is whole", () => {
+    expect(of("c")).toEqual({ sets: [whole], loose: [] });
+  });
+
+  test("none passes", () => {
+    expect(of("z")).toEqual({ sets: [], loose: [] });
+  });
+
+  test("all pass: the newest set first, the loose ones in their own order", () => {
+    expect(splitSets(list, () => true)).toEqual({
+      sets: [{ id: 9, members: newer }, whole],
+      loose: [looseB, looseE],
+    });
+  });
+
+  test("a loose copy of a set's collection stays loose", () => {
+    expect(of("b")).toEqual({ sets: [whole], loose: [looseB] });
+  });
+
+  test("a set missing one shows to its owner, with the gone one, and not to a visitor", () => {
+    const short = set(3, { size: 3, missing: 1 });
+    const gone = entry(1, "a", { set: { ...short, gone: true } });
+    const left = [entry(2, "b", { set: short }), entry(3, "c", { set: short })];
+    const entries = [gone, ...left, looseE];
+
+    expect(splitSets(entries, () => true).sets).toEqual([{ id: 3, members: [gone, ...left] }]);
+    expect(splitSets(wholeSetsOnly(entries), () => true)).toEqual({ sets: [], loose: [looseE] });
+  });
+
+  test("near ones: the set of a near objekt is whole, and a loose near one beside it", () => {
+    const near = new Set(["f", "e"]);
+    expect(splitSets(list, ({ collectionId }) => near.has(collectionId))).toEqual({
+      sets: [{ id: 9, members: newer }],
+      loose: [looseE],
+    });
+  });
+});
+
+describe("hasCutSet", () => {
+  const of = (count: number, extra: Partial<Set>) =>
+    Array.from({ length: count }, (_, i) => entry(i + 1, `c${i}`, { set: set(1, extra) }));
+
+  test("a set with fewer entries than it has left was cut", () => {
+    expect(hasCutSet([loose, ...of(3, { size: 4 })])).toBe(true);
+    expect(hasCutSet([loose, ...of(4, { size: 4 })])).toBe(false);
+  });
+
+  test("one missing is not a cut, and a gone one does not make up for it", () => {
+    expect(hasCutSet(of(3, { size: 4, missing: 1 }))).toBe(false);
+    const gone = entry(9, "z", { set: set(1, { size: 4, missing: 1, gone: true }) });
+    expect(hasCutSet([gone, ...of(2, { size: 4, missing: 1 })])).toBe(true);
+    expect(hasCutSet([gone, ...of(3, { size: 4, missing: 1 })])).toBe(false);
+  });
+
+  test("no set, no cut", () => {
+    expect(hasCutSet([loose])).toBe(false);
   });
 });

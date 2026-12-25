@@ -6,6 +6,8 @@ import { MoreCount } from "@/components/shared/more-count";
 import { getListLinkOption } from "@/features/list/list-link";
 import { LIST_TYPE_LABEL, LIST_TYPE_TONE } from "@/features/list/list-type-labels";
 import { ratioSideOf } from "@/features/list/ratio-text";
+import type { SetTileView } from "@/features/list/set-tile-view";
+import { TILE } from "@/features/objekt/thumb-grid";
 import { nearCountText } from "@/lib/near-text";
 import { formatCount } from "@/lib/number";
 import { TONE_INK, toneChip } from "@/lib/tone";
@@ -18,10 +20,9 @@ import type { PersonPostData } from "./post-types";
 import { RuleTiles } from "./rule-tile";
 import { offerActions } from "./set-offer-actions";
 import { SetTiles } from "./set-tile";
-import { type SetTileView, feedSetViews, looseCopies } from "./set-tiles";
+import { feedSetViews, looseCopies } from "./set-tiles";
 import { SideItemsSheet } from "./side-items-sheet";
 import type { SideProps } from "./side-props";
-import { TILE } from "./thumb-grid";
 
 const STRIP_MORE =
   "hover:text-foreground focus-visible:ring-ring text-xs outline-none focus-visible:ring-2";

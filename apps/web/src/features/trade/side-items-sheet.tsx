@@ -21,8 +21,10 @@ import { stackPriceText } from "@/features/list/list-price";
 import { LIST_TYPE_LABEL } from "@/features/list/list-type-labels";
 import { RatioChip } from "@/features/list/ratio-chip";
 import { type RatioSide, ratioName, ratioSideOf } from "@/features/list/ratio-text";
+import type { SetTileView } from "@/features/list/set-tile-view";
 import { CardGridSkeleton } from "@/features/objekt/card-grid";
 import { ObjektCard, RATIO_ON_CARD } from "@/features/objekt/objekt-card";
+import { NEAR_RING, RING, SlugTile } from "@/features/objekt/thumb-grid";
 import { PanelCardGrid } from "@/features/objekt/virtual-card-grid";
 import { formatCurrency } from "@/features/settings/currency-format";
 import { nearCountText, nearRingText } from "@/lib/near-text";
@@ -33,10 +35,9 @@ import { type NearOpen, type OpenSideObjekt, type SideNear } from "./near";
 import { sideItemsOptions } from "./queries";
 import { offerActions } from "./set-offer-actions";
 import { SetTiles } from "./set-tile";
-import { feedSetViews, hasMoreMatches, type SetTileView } from "./set-tiles";
+import { feedSetViews, hasMoreMatches } from "./set-tiles";
 import { SideCompareContext } from "./side-compare-context";
 import type { SideProps } from "./side-props";
-import { NEAR_RING, RING, SlugTile } from "./thumb-grid";
 
 type SideItem = Outputs["trade"]["sideItems"]["items"][number];
 

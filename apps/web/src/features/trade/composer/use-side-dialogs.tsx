@@ -8,6 +8,7 @@ import { RemoveFromListDialog } from "@/features/list/remove-from-list-dialog";
 import { SetCountDialog } from "@/features/list/set-count-dialog";
 import { SetDialog, type SetDialogMode } from "@/features/list/set-dialog";
 import { setMembersOf } from "@/features/list/set-entries";
+import type { SetTileActions } from "@/features/list/set-member-actions";
 import { SetPriceDialog } from "@/features/list/set-price-dialog";
 import { SetRatioDialog } from "@/features/list/set-ratio-dialog";
 import { UngroupDialog } from "@/features/list/ungroup-dialog";
@@ -117,11 +118,9 @@ export function useSideDialogs({
   };
   const openSetAll = (mode: SetDialogMode) => (objekts: ListObjekt[], from: HTMLElement | null) =>
     openAll((ticked) => openSet(mode, ticked), objekts, from);
-  const setTileActions = {
-    edit: (members: Tile<ListObjekt>, tile: HTMLElement) =>
-      openAt((objekts) => openSet("edit", objekts), members, tile),
-    ungroup: (members: ListObjekt[], tile: HTMLElement) =>
-      askUngroup(members, tile, entryTarget(tile)),
+  const setTileActions: SetTileActions = {
+    edit: (members, tile) => openAt((objekts) => openSet("edit", objekts), members, tile),
+    ungroup: (members, tile) => askUngroup(members, tile, entryTarget(tile)),
   };
   const bulkActions = {
     price:

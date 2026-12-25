@@ -4,9 +4,16 @@ import type { ListObjekt } from "@repo/lib/types/objekt";
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 
-import type { SetActions } from "../set-tile";
-import type { useSideDialogs } from "./use-side-dialogs";
+import type { SetActions } from "./set-tile";
+import type { Tile } from "./want-tiles";
 
+/** What a set's tile runs; `tile` is where the focus belongs while the set is still there. */
+export type SetTileActions = {
+  edit: (members: Tile<ListObjekt>, tile: HTMLElement) => void;
+  ungroup: (members: ListObjekt[], tile: HTMLElement) => void;
+};
+
+/** Edit this set and Ungroup, for the owner, where a set's tile is opened. */
 export function SetMemberActions({
   members,
   from: { close, tile },
@@ -14,7 +21,7 @@ export function SetMemberActions({
 }: {
   members: ListObjekt[];
   from: Parameters<SetActions>[1];
-  actions: ReturnType<typeof useSideDialogs>["setTileActions"];
+  actions: SetTileActions;
 }) {
   const [first, ...rest] = members;
   if (!first) return null;

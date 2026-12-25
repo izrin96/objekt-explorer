@@ -1,9 +1,10 @@
 import { HandshakeIcon } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
+import type { SetActions } from "@/features/list/set-tile";
+import type { SetTileView } from "@/features/list/set-tile-view";
 
-import type { SetActions } from "./set-tile";
-import { setOfferLabel, type SetTileView } from "./set-tiles";
+import { setOfferLabel } from "./set-tiles";
 
 export function offerActions(
   role: "have" | "want" | "sale",

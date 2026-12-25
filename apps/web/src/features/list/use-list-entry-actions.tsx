@@ -8,7 +8,7 @@ import {
   TrashIcon,
 } from "@phosphor-icons/react";
 import type { ListObjekt } from "@repo/lib/types/objekt";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useRef } from "react";
 
 import { MenuItem, MenuSeparator } from "@/components/ui/menu";
 import type { SelectBarAction } from "@/features/objekt/select-bar";
@@ -17,7 +17,8 @@ import { m } from "@/paraglide/messages";
 import { AddToListMenuItem } from "./add-to-list-menu-item";
 import { LIST_TITLE_ID } from "./list-header";
 import type { SetDialogMode } from "./set-dialog";
-import { canGroup, looseOf, priceTargets, setIdsOf } from "./set-entries";
+import { canGroup, looseOf, setIdsOf } from "./set-entries";
+import type { SetTileActions } from "./set-member-actions";
 
 export function useListEntryActions({
   isOwner,
@@ -50,64 +51,67 @@ export function useListEntryActions({
   selected: ListObjekt[];
   targets: ListObjekt[];
 }) {
-  const fromBar = useRef(false);
-  const ungrouping = useRef(false);
-  const ungroup = useCallback(
-    (objekts: ListObjekt[]) => {
-      fromBar.current = false;
-      openUngroup(objekts);
-    },
-    [openUngroup],
-  );
-  const ungroupTicked = () => {
-    fromBar.current = true;
-    openUngroup(targets);
+  const opener = useRef<{ from: "menu" | "bar" | HTMLElement; gone: boolean }>({
+    from: "menu",
+    gone: false,
+  });
+  const openFrom = useCallback((from: "menu" | "bar" | HTMLElement, open: () => void) => {
+    opener.current = { from, gone: false };
+    open();
+  }, []);
+  const finalFocus = () => {
+    const { from, gone } = opener.current;
+    if (gone) return document.getElementById(LIST_TITLE_ID);
+    return from instanceof HTMLElement ? from : true;
   };
-  const ungroupEvents = {
+  const setDialog = {
+    finalFocus,
+    onSaved: () => {
+      opener.current.gone = opener.current.from === "bar";
+    },
+  };
+  const ungroupDialog = {
+    finalFocus,
     onConfirm: () => {
-      ungrouping.current = fromBar.current;
-    },
-    onError: () => {
-      ungrouping.current = false;
+      opener.current.gone = opener.current.from !== "menu";
     },
   };
-  const setsTicked = setIdsOf(targets).length > 0;
-  useEffect(() => {
-    if (setsTicked || !ungrouping.current) return;
-    ungrouping.current = false;
-    if (document.activeElement !== document.body) return;
-    document.getElementById(LIST_TITLE_ID)?.focus({ preventScroll: true });
-  }, [setsTicked]);
   const sets = canSet && !comparing;
+  const setsTicked = setIdsOf(targets).length > 0;
+  const setTileActions: SetTileActions | undefined = sets
+    ? {
+        edit: (members, tile) => openFrom(tile, () => openSet("edit", members)),
+        ungroup: (members, tile) => openFrom(tile, () => openUngroup(members)),
+      }
+    : undefined;
 
   const menuItems = useCallback(
     (objekts: ListObjekt[]) => {
       const objekt = objekts[0];
       if (!objekt) return null;
-      const loose = looseOf(objekts).length > 0;
-      const inSet = setIdsOf(objekts).length > 0;
+      const inSet = objekt.set !== undefined;
       return (
         <>
           <AddToListMenuItem objekts={[objekt]} />
           {sets && inSet ? (
             <>
-              <MenuItem onClick={() => openSet("edit", objekts)}>
+              <MenuItem onClick={() => openFrom("menu", () => openSet("edit", objekts))}>
                 <PencilSimpleIcon />
                 {m.list_set_edit()}
               </MenuItem>
-              <MenuItem onClick={() => ungroup(objekts)}>
+              <MenuItem onClick={() => openFrom("menu", () => openUngroup(objekts))}>
                 <LinkBreakIcon />
                 {m.list_set_ungroup()}
               </MenuItem>
             </>
           ) : null}
-          {canPrice && !comparing && loose ? (
+          {canPrice && !comparing && !inSet ? (
             <MenuItem onClick={() => openPrice(objekts)}>
               <CurrencyDollarIcon />
               {m.objekt_menu_set_price()}
             </MenuItem>
           ) : null}
-          {canRatio && !comparing && loose ? (
+          {canRatio && !comparing && !inSet ? (
             <MenuItem onClick={() => openRatio(objekts)}>
               <ScalesIcon />
               {m.objekt_menu_set_ratio()}
@@ -143,11 +147,12 @@ export function useListEntryActions({
       openCount,
       openRemove,
       openSet,
-      ungroup,
+      openUngroup,
+      openFrom,
     ],
   );
 
-  const priced = priceTargets(selected, targets);
+  const priced = looseOf(selected);
 
   const ownerActions: SelectBarAction[] = [
     ...(isOwner
@@ -192,7 +197,7 @@ export function useListEntryActions({
           {
             label: m.list_set_make(),
             icon: <StackIcon />,
-            onClick: () => openSet("make", targets),
+            onClick: () => openFrom("bar", () => openSet("make", targets)),
           },
         ]
       : []),
@@ -201,11 +206,11 @@ export function useListEntryActions({
           {
             label: m.list_set_ungroup(),
             icon: <LinkBreakIcon />,
-            onClick: ungroupTicked,
+            onClick: () => openFrom("bar", () => openUngroup(targets)),
           },
         ]
       : []),
   ];
 
-  return { menuItems, ownerActions, ungroupEvents };
+  return { menuItems, ownerActions, setTileActions, setDialog, ungroupDialog };
 }
