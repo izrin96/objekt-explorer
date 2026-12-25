@@ -2601,7 +2601,6 @@
   "list_set_split_result": "{size}개 세트 {sets}개.",
   "list_set_split_result_one": "{size}개 세트 1개.",
   "list_set_split_loose": "묶이지 않는 오브젝트: {loose}개.",
-  "list_set_split_numbers": "번호: {numbers}",
   "list_set_split_drop": "가진 멤버가 가장 적은 번호: {number}, {members}명. 이 번호를 빼면 세트: {sets}개.",
   "list_set_left_out": "전송할 수 없어 제외된 오브젝트: {count}개",
   "list_set_split_none": "만들 세트가 없습니다. 한 멤버가 모두 가진 번호를 두 개 이상 선택하세요.",

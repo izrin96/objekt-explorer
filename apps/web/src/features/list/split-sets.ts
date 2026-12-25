@@ -10,78 +10,83 @@ export type SplitObjekt = {
   set?: unknown;
 };
 
-export type Split = {
+export type Split<T extends SplitObjekt = SplitObjekt> = {
   sets: { entryIds: number[] }[];
-  size: number;
-  loose: number;
-  numbers: string[];
+  loose: T[];
   drop: { number: string; members: number; sets: number } | null;
 };
-
-const kindOf = (objekt: SplitObjekt) => `${objekt.artist}|${objekt.season}|${objekt.collectionNo}`;
 
 const fitsSet = (size: number) => size >= SET_SIZE_MIN && size <= SET_SIZE_MAX;
 
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
 
-function kindsOf(objekts: readonly SplitObjekt[]) {
-  const kinds = [...new Map(objekts.map((objekt) => [kindOf(objekt), objekt])).values()].toSorted(
-    (a, b) =>
-      a.collectionNo.localeCompare(b.collectionNo) ||
-      a.season.localeCompare(b.season) ||
-      a.artist.localeCompare(b.artist),
+/** The sets of one artist's season, and the numbers whose removal would make more of them. */
+function splitPart(part: readonly SplitObjekt[]) {
+  const { artist, season } = part[0]!;
+  const numbers = [...new Set(part.map((objekt) => objekt.collectionNo))].toSorted((a, b) =>
+    a.localeCompare(b),
   );
-  const seasons = Map.groupBy(kinds, (kind) => kind.collectionNo);
-
-  return kinds.map((kind) => ({
-    key: kindOf(kind),
-    number:
-      new Set(seasons.get(kind.collectionNo)?.map((other) => other.season)).size > 1
-        ? `${kind.season} ${kind.collectionNo}`
-        : kind.collectionNo,
-  }));
-}
-
-export function splitByMember(objekts: readonly SplitObjekt[]): Split {
-  const ticked = objekts.filter((objekt) => !objekt.set);
-  const kinds = kindsOf(ticked);
-  const size = kinds.length;
-
-  const members = [
-    ...Map.groupBy(ticked, (objekt) => `${objekt.artist}|${objekt.member}`).values(),
-  ].map((own) => {
+  const members = [...Map.groupBy(part, (objekt) => objekt.member).values()].map((own) => {
     const copies = Map.groupBy(
       own.toSorted((a, b) => (a.serial ?? 0) - (b.serial ?? 0) || a.entryId - b.entryId),
-      kindOf,
+      (objekt) => objekt.collectionNo,
     );
-    const held = kinds.map((kind) => copies.get(kind.key)?.length ?? 0);
+    const held = numbers.map((number) => copies.get(number)?.length ?? 0);
     return { copies, held };
   });
 
   const sets = members.flatMap(({ copies, held }) =>
-    Array.from({ length: fitsSet(size) ? Math.min(...held) : 0 }, (_, i) => ({
-      entryIds: kinds.map((kind) => copies.get(kind.key)![i]!.entryId),
+    Array.from({ length: fitsSet(numbers.length) ? Math.min(...held) : 0 }, (_, i) => ({
+      entryIds: numbers.map((number) => copies.get(number)![i]!.entryId),
     })),
   );
 
-  const having = kinds.map((_, k) => members.filter(({ held }) => held[k]! > 0).length);
+  const having = numbers.map((_, k) => members.filter(({ held }) => held[k]! > 0).length);
   const least = Math.min(...having);
-  let drop: Split["drop"] = null;
-  for (const [k, kind] of kinds.entries()) {
-    if (having[k] !== least || !fitsSet(size - 1)) continue;
+  const drops = numbers.flatMap((collectionNo, k) => {
+    if (having[k] !== least || !fitsSet(numbers.length - 1)) return [];
     const without = sum(
       members.map(({ held }) => Math.min(...held.filter((_, other) => other !== k))),
     );
-    if (without > (drop?.sets ?? sets.length)) {
-      drop = { number: kind.number, members: least, sets: without };
-    }
-  }
+    const gain = without - sets.length;
+    return gain > 0 ? [{ artist, season, collectionNo, members: least, gain }] : [];
+  });
+
+  return { sets, drops };
+}
+
+export function splitByMember<T extends SplitObjekt>(objekts: readonly T[]): Split<T> {
+  const ticked = objekts.filter((objekt) => !objekt.set);
+  const parts = [
+    ...Map.groupBy(ticked, (objekt) => `${objekt.artist}|${objekt.season}`).values(),
+  ].map(splitPart);
+  const sets = parts.flatMap((part) => part.sets);
+  const used = new Set(sets.flatMap((set) => set.entryIds));
+
+  const [best] = parts
+    .flatMap((part) => part.drops)
+    .toSorted(
+      (a, b) =>
+        b.gain - a.gain ||
+        a.collectionNo.localeCompare(b.collectionNo) ||
+        a.season.localeCompare(b.season) ||
+        a.artist.localeCompare(b.artist),
+    );
+  const seasons = new Set(
+    ticked
+      .filter((objekt) => objekt.collectionNo === best?.collectionNo)
+      .map((objekt) => objekt.season),
+  );
 
   return {
     sets,
-    size,
-    loose: ticked.length - sum(sets.map((set) => set.entryIds.length)),
-    numbers: kinds.map((kind) => kind.number),
-    drop,
+    loose: ticked.filter((objekt) => !used.has(objekt.entryId)),
+    drop: best
+      ? {
+          number: seasons.size > 1 ? `${best.season} ${best.collectionNo}` : best.collectionNo,
+          members: best.members,
+          sets: sets.length + best.gain,
+        }
+      : null,
   };
 }

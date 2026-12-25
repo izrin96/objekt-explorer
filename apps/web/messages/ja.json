@@ -2601,7 +2601,6 @@
   "list_set_split_result": "{size}点セットが{sets}組。",
   "list_set_split_result_one": "{size}点セットが1組。",
   "list_set_split_loose": "まとめないObjekt：{loose}点。",
-  "list_set_split_numbers": "番号：{numbers}",
   "list_set_split_drop": "持っているメンバーが最も少ない番号：{number}、{members}人。外した場合のセット：{sets}組。",
   "list_set_left_out": "譲渡できないため除外したObjekt：{count}点",
   "list_set_split_none": "作れるセットがありません。1人のメンバーがすべてそろっている番号を2つ以上選んでください。",

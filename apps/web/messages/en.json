@@ -2601,7 +2601,6 @@
   "list_set_split_result": "{sets} sets of {size}.",
   "list_set_split_result_one": "1 set of {size}.",
   "list_set_split_loose": "Loose: {loose}.",
-  "list_set_split_numbers": "Numbers: {numbers}",
   "list_set_split_drop": "Fewest members have {number}: {members}. Sets without it: {sets}.",
   "list_set_left_out": "Left out because they can't be transferred: {count}",
   "list_set_split_none": "No set to make. Tick two or more numbers that at least one member has all of.",
