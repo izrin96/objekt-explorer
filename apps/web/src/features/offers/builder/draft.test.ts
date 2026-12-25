@@ -1107,12 +1107,20 @@ describe("sets under You get", () => {
       }
     });
 
-    test("one member short, all its picks say so", () => {
+    test("kept as a smaller set under its own id, every pick says it changed", () => {
       const get = picksOfSet(shown);
       const short = partnerSet(7, ["a:1", "b:2", "c:3"]);
       expect(read(get, { sets: [short] })).toEqual(all(get, changed));
       const fewer = picksOfSet(hidden);
       expect(read(fewer, { sets: [partnerSet(8, ["a", "b"])] })).toEqual(all(fewer, changed));
+    });
+
+    // the server sends neither a set missing an objekt nor the ones it has left
+    test("with one objekt gone, it is not listed, though the others are on the list", () => {
+      const beside = { sets: [partnerSet(9, ["x:5", "y:6"])], items: loose("z") };
+      for (const set of [shown, hidden]) {
+        expect(read(picksOfSet(set), beside)).toEqual(all(picksOfSet(set), gone));
+      }
     });
 
     test("ungrouped with objekts still there, it says the set changed", () => {

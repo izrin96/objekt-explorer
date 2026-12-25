@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
+import { previewSide } from "@repo/api/lib/trade-feed";
 import { setNameParts } from "@repo/api/schemas/set-name";
+import { PREVIEW_LIMIT } from "@repo/api/schemas/trade";
 import type { ListObjekt, ValidObjekt } from "@repo/lib/types/objekt";
 import { fromPartial } from "@total-typescript/shoehorn";
 
@@ -108,24 +110,47 @@ describe("entrySetViews", () => {
 
   test("the preview reads as the post will", () => {
     const numbers = [103, 101, 102];
-    const slugs = numbers.map(slugOf);
-    const preview = (terms: Partial<Set>, ratio: number | null = null) =>
-      entrySetViews(
-        numbers.map((id) => ({ ...entry(id, { id: 1, size: 3, ...terms }), ratio })),
-        terms.price === undefined ? swap : sale,
-      ).sets[0]!;
-    const post = (terms: Partial<FeedSet>) =>
-      feedSetViews([feed({ size: 3, slugs, name: setNameParts(slugs), ...terms })], {
+    const own = { id: 1, size: 3, price: null, asks: null };
+    // the feed's entries come with their list's ratio already on them
+    const texts = (
+      terms: { price?: number; asks?: number },
+      ratios: { ratio?: number; listRatio?: number } = {},
+    ) => {
+      const onSale = terms.price !== undefined;
+      const { ratio = null, listRatio = null } = ratios;
+      const [preview] = entrySetViews(
+        numbers.map((id) => ({ ...entry(id, { ...own, ...terms }), ratio })),
+        onSale ? sale : { currency: null, swaps: { listRatio } },
+      ).sets;
+      const side = previewSide(
+        numbers.map((id) => ({
+          id,
+          slug: slugOf(id),
+          objektId: null,
+          ratio: ratio ?? listRatio ?? undefined,
+          set: { ...own, ...terms },
+        })),
+        null,
+        PREVIEW_LIMIT,
+        null,
+        !onSale,
+      );
+      const [post] = feedSetViews(side.sets!, {
         collections: Object.fromEntries(numbers.map((id) => [slugOf(id), objekt(id)])),
-        currency: terms.price === undefined ? null : "USD",
+        currency: onSale ? "USD" : null,
         near: undefined,
-      })[0]!;
-    const text = ({ name, label }: ReturnType<typeof post>) => [name, label];
+      });
+      return [preview!, post!].map(({ name, label }) => [name, label]);
+    };
+    const both = (label: string) => Array(2).fill(["Lynn A2 101Z–103Z", label]);
 
-    expect(text(preview({ price: 9 }))).toEqual(text(post({ price: 9 })));
-    expect(text(preview({ asks: 5 }))).toEqual(text(post({ asks: 5 })));
-    expect(text(preview({}, 2))).toEqual(text(post({ asks: 6 })));
-    expect(text(post({ asks: 6 }))).toEqual(["Lynn A2 101Z–103Z", "Set of 3 · wants 6"]);
+    expect(texts({ price: 9 })).toEqual(both("Set of 3 · $9.00"));
+    expect(texts({ asks: 5 })).toEqual(both("Set of 3 · wants 5"));
+    expect(texts({})).toEqual(both("Set of 3"));
+    expect(texts({}, { ratio: 2 })).toEqual(both("Set of 3 · wants 6"));
+    expect(texts({}, { listRatio: 3 })).toEqual(both("Set of 3 · wants 9"));
+    expect(texts({}, { ratio: 2, listRatio: 3 })).toEqual(both("Set of 3 · wants 6"));
+    expect(texts({ asks: 4 }, { listRatio: 3 })).toEqual(both("Set of 3 · wants 4"));
   });
 
   test("shows four sets and counts the rest", () => {
