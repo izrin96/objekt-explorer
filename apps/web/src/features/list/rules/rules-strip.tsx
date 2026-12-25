@@ -34,15 +34,18 @@ type Rule = Awaited<ReturnType<typeof client.list.rules>>[number];
 
 const FIRST_RULES = 8;
 
-export function RulesStrip() {
+export function RulesStrip({ openSingle }: { openSingle: boolean }) {
   const list = useListTarget();
   const { data: rules } = useListRules(list.slug, list.listType);
   const [showAll, setShowAll] = useState(false);
-  const [openRuleId, setOpenRuleId] = useState<number | null>(null);
+  const [chosenRuleId, setChosenRuleId] = useState<number | null>();
   const firstHidden = useRef<HTMLButtonElement>(null);
   const headingId = useId();
 
   if (list.listType !== "want" || !rules || rules.length === 0) return null;
+
+  const single = openSingle && rules.length === 1 ? rules[0]!.id : null;
+  const openRuleId = chosenRuleId === undefined ? single : chosenRuleId;
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-1">
@@ -60,7 +63,7 @@ export function RulesStrip() {
             rule={rule}
             expanded={rule.id === openRuleId}
             closeAtOnce={openRuleId !== null && rule.id !== openRuleId}
-            onExpandedChange={(expanded) => setOpenRuleId(expanded ? rule.id : null)}
+            onExpandedChange={(expanded) => setChosenRuleId(expanded ? rule.id : null)}
             tileRef={i === FIRST_RULES ? firstHidden : undefined}
           />
         ))}

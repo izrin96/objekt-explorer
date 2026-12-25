@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { activeNearOf, isTradeRole } from "./list-view-rules";
+import { activeNearOf, isTradeRole, rulesOnly } from "./list-view-rules";
 
 const near = {
   slugs: new Set(["a"]),
@@ -12,6 +12,29 @@ const list = { listType: "want", name: "Mine", user: { name: "Ann" }, profileAdd
 describe("isTradeRole", () => {
   test("have, want and sale only", () => {
     expect(["have", "want", "sale", "other"].map(isTradeRole)).toEqual([true, true, true, false]);
+  });
+});
+
+describe("rulesOnly", () => {
+  const page = { rules: ["rule"], entries: [], comparing: false, scopeNarrowed: false };
+
+  test("rules and no objekt added by hand", () => {
+    expect(rulesOnly(page)).toBe(true);
+  });
+
+  test("an objekt added by hand, or no rules", () => {
+    expect(rulesOnly({ ...page, entries: ["objekt"] })).toBe(false);
+    expect(rulesOnly({ ...page, rules: [] })).toBe(false);
+  });
+
+  test("not known while either is still loading", () => {
+    expect(rulesOnly({ ...page, rules: undefined })).toBe(false);
+    expect(rulesOnly({ ...page, entries: undefined })).toBe(false);
+  });
+
+  test("a comparison, or an artist choice that may hide objekts", () => {
+    expect(rulesOnly({ ...page, comparing: true })).toBe(false);
+    expect(rulesOnly({ ...page, scopeNarrowed: true })).toBe(false);
   });
 });
 

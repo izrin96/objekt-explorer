@@ -8,6 +8,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } f
 import { CountBar, TotalCount } from "@/components/shared/count-bar";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
+import { useArtistScopeNarrowed } from "@/features/artist/use-cosmo-artist";
 import { CompareBanner } from "@/features/compare/compare-banner";
 import { isComparing } from "@/features/compare/search-schema";
 import { useCompareSearch, useSetCompare } from "@/features/compare/use-compare";
@@ -48,7 +49,7 @@ import { EmptyList } from "./list-empty";
 import { LIST_TITLE_ID } from "./list-header";
 import { formatConvertedPrice, formatPrice } from "./list-price";
 import { ListPartHeading, ListSets } from "./list-sets";
-import { activeNearOf } from "./list-view-rules";
+import { activeNearOf, rulesOnly } from "./list-view-rules";
 import { RatioChip } from "./ratio-chip";
 import { groupRatio, ratioSideOf, ratioTargets } from "./ratio-text";
 import { RemoveFromListDialog } from "./remove-from-list-dialog";
@@ -82,7 +83,6 @@ export function ListView() {
       address={list.isProfileBind ? (list.profileAddress ?? undefined) : undefined}
       sourceList={list.isProfileBind && list.hideSerial === true ? list.slug : undefined}
     >
-      <RulesStrip />
       <ListEntries />
     </AddToListProvider>
   );
@@ -90,6 +90,7 @@ export function ListView() {
 
 function ListEntries() {
   const list = useListTarget();
+  const isWant = list.listType === "want";
   const isOwner = useListOwned();
   const { data: user } = useCurrentUser();
 
@@ -107,9 +108,10 @@ function ListEntries() {
   const [showMatches, setShowMatches] = useState(false);
   const matches = useListMatches(list, matchable && showMatches);
 
-  const { data: rules } = useListRules(list.slug, list.listType);
-  const ruleLines =
-    list.listType === "want" && rules && rules.length > 0 ? rules.map(ruleLine) : undefined;
+  const rulesQuery = useListRules(list.slug, list.listType);
+  const rules = rulesQuery.data;
+  const scopeNarrowed = useArtistScopeNarrowed();
+  const ruleLines = isWant && rules && rules.length > 0 ? rules.map(ruleLine) : undefined;
 
   const ownerSees = isOwner && list.isProfileBind && compare === null;
   const { query, objekts, wholeList, setEntries } = useListEntries({
@@ -118,6 +120,13 @@ function ListEntries() {
     isOwner,
     needsWhole: ownerSees,
   });
+  const onlyRules = rulesOnly({
+    rules,
+    entries: query.data ? objekts : undefined,
+    comparing: compare !== null,
+    scopeNarrowed,
+  });
+  const rulesUnread = isWant && !rules && !scopeNarrowed;
 
   const { facets, groups } = useScopedFacets();
   const { rarityMap, isLoading: rarityLoading } = useCollectionRarity();
@@ -148,7 +157,6 @@ function ListEntries() {
     return { sets: split.sets.filter(({ id }) => !matched.has(id)), loose: split.loose };
   }, [kept, matches.near, setEntries, sets]);
 
-  const isWant = list.listType === "want";
   const grouped = isWant || filters.grouped === true;
   const gridFilters = useMemo(
     () => (isWant ? { ...deferredFilters, grouped: true } : deferredFilters),
@@ -350,14 +358,24 @@ function ListEntries() {
     [activeObjekt, shown, showOwned],
   );
 
+  const rulesPart =
+    isWant && rulesQuery.isError && !rules ? (
+      <LoadError error={rulesQuery.error} onRetry={() => void rulesQuery.refetch()} />
+    ) : (
+      <RulesStrip openSingle={onlyRules} />
+    );
+
   if (compare !== null && query.isError) {
     return (
-      <CompareBanner
-        compare={compare}
-        targetName={compareName}
-        onClear={clearCompare}
-        error={refusalText(query.error)}
-      />
+      <>
+        {rulesPart}
+        <CompareBanner
+          compare={compare}
+          targetName={compareName}
+          onClear={clearCompare}
+          error={refusalText(query.error)}
+        />
+      </>
     );
   }
 
@@ -397,33 +415,39 @@ function ListEntries() {
         }
       />
     ) : null;
+  const actions = (
+    <>
+      {matchable ? (
+        <ShowMyMatches
+          matching={isWant ? "have" : "want"}
+          on={showMatches}
+          onChange={setShowMatches}
+          count={matches.slugs?.size ?? null}
+          listIds={matches.listIds}
+          near={matches.near?.side}
+          pending={matches.pending}
+          error={matches.error}
+        />
+      ) : null}
+      <GenerateDiscordButton objekts={discordObjekts} rules={ruleLines} />
+    </>
+  );
   return (
     <>
-      <FilterBar
-        facets={facets}
-        groups={groups}
-        sorts={sorts}
-        longTail={LONG_TAIL.list}
-        extras={extras}
-        alwaysGrouped={isWant}
-        actions={
-          <>
-            {matchable ? (
-              <ShowMyMatches
-                matching={list.listType === "want" ? "have" : "want"}
-                on={showMatches}
-                onChange={setShowMatches}
-                count={matches.slugs?.size ?? null}
-                listIds={matches.listIds}
-                near={matches.near?.side}
-                pending={matches.pending}
-                error={matches.error}
-              />
-            ) : null}
-            <GenerateDiscordButton objekts={discordObjekts} rules={ruleLines} />
-          </>
-        }
-      />
+      {rulesPart}
+      {onlyRules ? (
+        <div className="flex flex-wrap items-center gap-2">{actions}</div>
+      ) : (
+        <FilterBar
+          facets={facets}
+          groups={groups}
+          sorts={sorts}
+          longTail={LONG_TAIL.list}
+          extras={extras}
+          alwaysGrouped={isWant}
+          actions={actions}
+        />
+      )}
 
       {compare !== null ? (
         <CompareBanner compare={compare} targetName={compareName} onClear={clearCompare} />
@@ -451,7 +475,7 @@ function ListEntries() {
         className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2"
       />
 
-      {query.isPending || rarityLoading ? (
+      {onlyRules ? null : query.isPending || rarityLoading ? (
         <CountedGridSkeleton priced={isSale} />
       ) : query.isError && !query.data ? (
         <LoadError error={query.error} onRetry={() => void query.refetch()} />
@@ -466,6 +490,10 @@ function ListEntries() {
                 : m.compare_view_empty_matches()
             }
           />
+        ) : rulesUnread ? (
+          rulesQuery.isPending ? (
+            <CountedGridSkeleton />
+          ) : null
         ) : (
           <EmptyList />
         )
