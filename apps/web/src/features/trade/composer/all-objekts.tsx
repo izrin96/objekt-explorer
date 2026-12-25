@@ -343,10 +343,11 @@ function AllObjektsBody({
               variant="destructive-outline"
               className="min-w-0 flex-1"
               disabled={none}
+              aria-label={removeLabel}
               onClick={(event) => remove(selected, event.currentTarget)}
             >
               <TrashIcon />
-              <span className="truncate">{removeLabel}</span>
+              <span className="truncate">{m.trade_composer_all_remove_none()}</span>
             </Button>
           </div>
         </div>
