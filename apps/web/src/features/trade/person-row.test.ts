@@ -7,7 +7,7 @@ import {
   matchedListIds,
   orderPosts,
   ruleCountsOf,
-  swapThroughRules,
+  swapChipPost,
 } from "./person-row";
 
 const post = (
@@ -65,6 +65,51 @@ describe("orderPosts", () => {
 
   test("no posts has no lead", () => {
     expect(leadPost([])).toBeUndefined();
+  });
+
+  const spares = post(1, "2026-10-12T00:00:00Z", { youHave: 0, youWant: 14 });
+  const swapped = post(2, "2026-09-01T00:00:00Z", { youHave: 2, youWant: 2 });
+  const other = post(3, "2026-10-01T00:00:00Z");
+
+  test("the swap post comes before one with more matches, the rest as before", () => {
+    expect(orderPosts([other, spares, swapped], 2).map((p) => p.id)).toEqual([2, 1, 3]);
+    expect(leadPost([other, spares, swapped], 2)?.id).toBe(2);
+  });
+
+  test("with no pair the matches set the order", () => {
+    expect(orderPosts([other, swapped, spares], undefined).map((p) => p.id)).toEqual([1, 2, 3]);
+    expect(leadPost([other, swapped, spares], undefined)?.id).toBe(1);
+  });
+
+  test("a pair whose post the row doesn't hold changes nothing", () => {
+    expect(orderPosts([other, swapped, spares], 9).map((p) => p.id)).toEqual([1, 2, 3]);
+    expect(leadPost([other, swapped, spares], 9)?.id).toBe(1);
+  });
+});
+
+describe("swapChipPost", () => {
+  const spares = { id: 1 };
+  const swapped = { id: 2 };
+
+  test("on a feed row, the post the swap comes from", () => {
+    expect(swapChipPost([swapped, spares], 2)).toBe(swapped);
+  });
+
+  test("beside the name when a filter leaves that post out", () => {
+    expect(swapChipPost([spares], 2)).toBeUndefined();
+  });
+
+  test("on another post's page, beside the name until Show more, then on its post", () => {
+    expect(swapChipPost([spares], 2)).toBeUndefined();
+    expect(swapChipPost([spares, swapped], 2)).toBe(swapped);
+  });
+
+  test("on that post's own page, on the post", () => {
+    expect(swapChipPost([swapped], 2)).toBe(swapped);
+  });
+
+  test("no pair, no post", () => {
+    expect(swapChipPost([swapped, spares], undefined)).toBeUndefined();
   });
 });
 
@@ -174,61 +219,5 @@ describe("ruleCountsOf", () => {
 
   test("a list matched by hand alone has no rule lines", () => {
     expect(ruleCountsOf(matches, 8)).toEqual([]);
-  });
-});
-
-describe("swapThroughRules", () => {
-  const PAIR = { myListIds: [1, 2], theirPostId: 10 };
-  const counts = (theyHave: number, youHave: number) => ({
-    theyHave,
-    youHave,
-    swap: Math.min(theyHave, youHave),
-    swapTheyHave: theyHave,
-    swapPair: PAIR,
-  });
-  const on = (id: number, listId: number, ...slugs: string[]) => [
-    { id, ruleMatches: slugs.map((slug) => ({ slug, listId, swap: true })) },
-  ];
-  const via = (...slugs: string[]) => on(10, 2, ...slugs);
-
-  test("every collection of the swap through rules", () => {
-    expect(swapThroughRules(counts(2, 2), via("a", "b"))).toBe(2);
-  });
-
-  test("collections wanted by hand cover the swap first", () => {
-    expect(swapThroughRules(counts(3, 1), via("a"))).toBe(0);
-  });
-
-  test("only the shortfall counts", () => {
-    expect(swapThroughRules(counts(3, 2), via("a", "b"))).toBe(1);
-  });
-
-  test("a collection found in two posts counts once", () => {
-    expect(swapThroughRules(counts(1, 1), [...via("a"), ...via("a")])).toBe(1);
-  });
-
-  test("a rule match that is not a swap counts for nothing", () => {
-    const sale = [{ id: 10, ruleMatches: [{ slug: "a", listId: 2, swap: false }] }];
-    expect(swapThroughRules(counts(1, 1), sale)).toBe(0);
-  });
-
-  test("no swap, nothing through rules", () => {
-    expect(swapThroughRules(counts(2, 0), via("a", "b"))).toBe(0);
-    expect(swapThroughRules(undefined, via("a"))).toBe(0);
-  });
-  test("measures the counted pairing of posts, not every list", () => {
-    const counted = { ...counts(4, 1), swapTheyHave: 1 };
-    expect(swapThroughRules(counted, via("a"))).toBe(1);
-  });
-
-  test("swaps across posts score nothing through rules", () => {
-    expect(
-      swapThroughRules({ ...counts(2, 2), swap: 0, swapTheyHave: 0, swapPair: null }, via("a")),
-    ).toBe(0);
-  });
-
-  test("rule matches outside the counted pairing are no part of the swap", () => {
-    expect(swapThroughRules(counts(2, 2), on(20, 4, "r1", "r2", "r3"))).toBe(0);
-    expect(swapThroughRules(counts(2, 2), on(10, 4, "r1", "r2"))).toBe(0);
   });
 });
