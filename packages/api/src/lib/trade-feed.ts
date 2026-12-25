@@ -294,15 +294,17 @@ export function listMatchesOf(
   entries: FeedEntry[],
   viewer: Viewer,
 ) {
-  const { slugs, listIds } = matchCollections([
-    {
-      entries: entries.filter((entry) => entry.ruleId === undefined),
-      index: indexFor(role, list, viewer),
-    },
+  const index = indexFor(role, list, viewer);
+  const { count, listIds } = matchCollections([{ entries, index }]);
+  const { slugs } = matchCollections([
+    { entries: entries.filter((entry) => entry.ruleId === undefined), index },
   ]);
+  const rules = ruleTiles(entries, index, { ratios: showsRatio(role, list) });
   const near = nearOf(role, list, entries, viewer);
   return {
     slugs,
+    count,
+    rules: rules.filter((rule) => rule.matched > 0),
     listIds,
     near: near
       ? {

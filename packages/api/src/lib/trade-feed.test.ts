@@ -833,6 +833,8 @@ describe("listMatchesOf", () => {
   test("a have list matches the viewer's want lists open to swaps, once per collection", () => {
     expect(listMatchesOf("have", list({ id: 1, listType: "have" }), entries, viewer)).toEqual({
       slugs: ["a"],
+      count: 1,
+      rules: [],
       listIds: [9],
       near: { verb: "swap", slugs: ["b"], listIds: [10], listIdsOf: { b: [10] } },
     });
@@ -842,6 +844,8 @@ describe("listMatchesOf", () => {
     const sale = list({ id: 1, listType: "sale", takesSwaps: true });
     expect(listMatchesOf("sale", sale, entries, viewer)).toEqual({
       slugs: ["a", "b"],
+      count: 2,
+      rules: [],
       listIds: [9, 10],
       near: null,
     });
@@ -853,18 +857,46 @@ describe("listMatchesOf", () => {
     const both = list({ id: 1, listType: "want" });
     expect(listMatchesOf("want", both, entries, viewer)).toEqual({
       slugs: ["x", "y"],
+      count: 2,
+      rules: [],
       listIds: [7, 8],
       near: null,
     });
   });
 
-  test("a rule's entries are left out, as the list page's grid leaves them out", () => {
-    const withRule = [entry(1, "x"), { ...entry(2, "y"), ruleId: 4 }];
-    const both = list({ id: 1, listType: "want" });
-    expect(listMatchesOf("want", both, withRule, viewer)).toEqual({
+  const ruled = (id: number, slug: string, ruleId: number) => ({ ...entry(id, slug), ruleId });
+  const wantBoth = list({ id: 1, listType: "want" });
+
+  test("a list of rules only counts its matches and names their lists", () => {
+    const rulesOnly = [ruled(1, "x", 4), ruled(2, "y", 4), ruled(3, "z", 4)];
+    expect(listMatchesOf("want", wantBoth, rulesOnly, viewer)).toMatchObject({
+      slugs: [],
+      count: 2,
+      rules: [{ ruleId: 4, count: 3, total: 3, matched: 2, matchedSlugs: ["x", "y"] }],
+      listIds: [7, 8],
+    });
+  });
+
+  test("a collection wanted by hand and by a rule is counted once", () => {
+    const mixed = [entry(1, "x"), ruled(2, "x", 4), ruled(3, "y", 4)];
+    expect(listMatchesOf("want", wantBoth, mixed, viewer)).toMatchObject({
       slugs: ["x"],
-      listIds: [7],
-      near: null,
+      count: 2,
+      rules: [{ ruleId: 4, matched: 2 }],
+    });
+  });
+
+  test("a rule with no match is left out", () => {
+    const two = [ruled(1, "z", 4), ruled(2, "x", 6)];
+    const { rules } = listMatchesOf("want", wantBoth, two, viewer);
+    expect(rules.map((rule) => rule.ruleId)).toEqual([6]);
+  });
+
+  test("a list matched through a rule only is named", () => {
+    const mixed = [entry(1, "x"), ruled(2, "y", 4)];
+    expect(listMatchesOf("want", wantBoth, mixed, viewer)).toMatchObject({
+      slugs: ["x"],
+      listIds: [7, 8],
     });
   });
 
@@ -872,6 +904,8 @@ describe("listMatchesOf", () => {
     const empty = { ...viewer, tradeWant: none, saleWant: none };
     expect(listMatchesOf("have", list({ id: 1, listType: "have" }), entries, empty)).toEqual({
       slugs: [],
+      count: 0,
+      rules: [],
       listIds: [],
       near: null,
     });
