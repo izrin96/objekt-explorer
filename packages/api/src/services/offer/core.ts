@@ -335,6 +335,7 @@ export async function resolveAddressed(
 }
 
 export type AllowedEntry = ListEntryRef & {
+  id: number;
   listId: number;
   setId: number | null;
   /** what a have list's entry asks, else null; shown in the picker, never checked */
@@ -352,6 +353,7 @@ export async function allowedEntries(
   if (slugs?.length === 0) return [];
   const rows = await db
     .select({
+      id: listEntries.id,
       listId: listEntries.listId,
       listSlug: lists.slug,
       collectionSlug: listEntries.collectionSlug,
@@ -381,6 +383,7 @@ export async function allowedEntries(
       ? []
       : [
           {
+            id: row.id,
             listId: row.listId,
             listSlug: row.listSlug,
             collectionSlug: row.collectionSlug,

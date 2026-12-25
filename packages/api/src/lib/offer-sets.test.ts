@@ -9,6 +9,7 @@ const T = 2;
 const LIST = 7;
 
 type Entry = {
+  id: number;
   listId: number;
   listSlug: string;
   collectionSlug: string;
@@ -19,8 +20,10 @@ type Entry = {
 
 const collectionOfToken = (objektId: string) => objektId.replace(/\d+$/, "");
 
+let entryId = 0;
 const on = (objektIds: string, setId: number | null = null, listSlug = "spares"): Entry[] =>
   objektIds.split(" ").map((objektId) => ({
+    id: ++entryId,
     listId: LIST,
     listSlug,
     collectionSlug: collectionOfToken(objektId),

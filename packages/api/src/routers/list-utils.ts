@@ -34,7 +34,7 @@ import { refuseOverUserLimit } from "../services/redis";
 async function findSetList(
   slug: string,
   userId: string,
-  terms?: { price: number | null; asks: number | null },
+  terms?: { price?: number | null; asks?: number | null },
 ) {
   await refuseOverUserLimit("list-add", userId, 60, 60);
   const list = await findHeldList(slug, userId);
@@ -94,13 +94,13 @@ export const listUtils = {
 
   keepSet: authed.input(keepSetInputSchema).handler(
     async ({
-      input: { slug, setId, expectedLeft },
+      input: { slug, setId, expectedLeft, price, asks },
       context: {
         session: { user },
       },
     }) => {
-      const list = await findSetList(slug, user.id);
-      await keepSet(list, setId, expectedLeft);
+      const list = await findSetList(slug, user.id, { price, asks });
+      await keepSet(list, setId, expectedLeft, { price, asks });
       await touchList([list.id]);
     },
   ),

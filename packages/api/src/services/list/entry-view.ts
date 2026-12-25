@@ -43,6 +43,7 @@ function entryFields(
         price: set.price,
         asks: set.asks,
         missing: set.missing,
+        ...(set.gone.has(entry.id) && { gone: true }),
       },
     }),
   };
