@@ -506,6 +506,23 @@ In psql on the clone, each in a transaction rolled back: an entry can't take a s
 - `chooseSets` can add two sets that need the same last copy, as `open` is worked out for each set alone. Send refuses the second.
 - `sets`, `leftOut` and the other new fields are absent when empty, so an answer about a partner with no set is the same as before.
 
+**Changes from the plan, web side:**
+
+- The preview lost its ticks in `rule-card-stack`, after this plan was written. So All objekts offers Group as a set, Group by member and Ungroup, and Edit this set when every tick is in one set. A set's tile in the preview holds Edit this set and Ungroup. The spec and task 8.3 say so now.
+- With more than two extra actions the list page's select bar keeps them in its "…" menu below 1024 px: four buttons ran over the bar between 640 and 850 px.
+- After Ungroup from that bar, and after each set fixed in Fix sets, focus goes to the list's title or to the next button; it used to fall to the page.
+- A price or number dialog that would cover both sets and loose objekts counts objekts. A set's label never carries "≈". A combined tile of two sets shows both labels, and Edit takes the first. The Compare view has no set actions.
+- A post shows four sets, then "N more sets", which opens the sheet. The sheet's "All" counts sets too. The chat card names its sets even with no price range. An objekt opened from a set's popover still has its offer button, which brings the set.
+- An ask with no loose copy takes the first set that is open, or the first of all. A loose copy that is in a trade does not stop it from taking the set.
+- After `set_partial` the builder fixes each ask to the copy shown, reads the partner's lists again, and has no "Remove it, then send again" button, since adding the whole set is the other way out. Adding it clears the red mark.
+- Remove matches takes a set out whole. A near line counts and names every objekt of its sets.
+- The picker filters sets in the browser (`set-view.ts`): the whole read already holds them all.
+- An estimated serial in a set's tile reads "~#12", as on the rest of the offer page. Lists and posts mark no estimate anywhere, so sets there don't either.
+
+**Left as it is:** a set's tile and card carry no "Also in your open offer"; the line "only goes as part of this set" is not announced; a refusal that names a collection picked both loose and in a hidden set outlines both; a counter to an offer from a list that hides serials opens on the partner's first post, as it does today.
+
+**AGENTS.md (task 12.2):** none changed. The read-first table of `packages/api/AGENTS.md` covers `services/list/`, `lib/list-*.ts`, `lib/offer-*.ts` and `services/trade/`; the traps of this change are in `apps/web/docs/trade.md` and `apps/web/docs/offers.md`.
+
 ## Local proof
 
 **Server, 2026-12-25, on a throwaway clone of the local production copy**, over HTTP, with two test accounts holding 700 and 4 objekts. The statement log was on for the clone only.
@@ -525,3 +542,24 @@ In psql on the clone, each in a transaction rolled back: an entry can't take a s
 - With no set anywhere, 66 answers of the build before this change and of this one are the same byte for byte, but for Market's summary, whose rows come in no fixed order: feed, sheets, list entries, Market, post counts, `offer.candidates` and `offer.suggest`. A feed, a count, a list or an offer with no set reads `list_bundle` no time.
 - On a list that hides serials, no answer held an id or a serial of a member, before or after a set was accepted, and a member's token and a loose copy's token got the same `not_listed`.
 - The build before this change, on the same database, reads a list with sets, the feed, the picker and Market, sends an offer for one member of a set and removes a member. The new build then reads the set as 4 with 1 missing, and its owner can still accept that offer.
+
+**Web, 2026-12-25, on the same clone**, in Chrome with the two accounts in contexts of their own, at 1440 and 390 px, mostly by script reading the page and with pictures of each screen.
+
+| Flow | Result |
+| --- | --- |
+| Group, edit, price, remove from, ungroup and fix sets on a list; ungroup brings prices back | pass |
+| Group by member, with sets to make and with none | pass |
+| The same in the composer: All objekts, the preview's tiles, a side that follows a list, Fix sets | pass |
+| Copy a list with a set, on the list page and into a new post's side ("Sets that stay together: 1") | pass |
+| Your posts and the preview say "1 set is missing an objekt. People can't see it." | pass |
+| Buy the set at $9.00 from its tile: the amount fills with 9, and the seller's card reads "Matches your price" | pass |
+| Swap for "Set of 4 for 6" and a loose objekt, giving 2: the builder says 7, the owner's card "You asked 7, they give 2" | pass |
+| Matches with a set in them, alone and with a loose objekt ($14.00); Remove matches and Undo | pass |
+| An ask for an objekt that is only in a set brings the set and says so | pass |
+| A list that hides serials: the owner counters with two of three, the buyer keeps them, then adds the set, and the two leave | pass |
+| A set grouped while the offer page was open: refused, then the whole set added and sent at $10.00 | pass, after the fix above |
+| A set in a trade in progress: its tile is off and says so | pass |
+| 50 sets fill a side of 200; the next tiles say "No room for all 4"; taking one out frees them | pass |
+| 170 sets in the "+N" sheet: about 1.6 s to open on the dev server, 12 ms a frame while scrolling, 125 ms at worst | pass |
+| Keyboard only: a set's popover, the picker's tile with Space and Enter, focus after each removal | pass |
+| Korean and Japanese at 390 px: list, dialogs, offer page, picker, no sideways scroll | pass |
