@@ -127,7 +127,13 @@ export function SideStrip({
       }
       rules={
         side.rules.length > 0 ? (
-          <RuleTiles tiles={side.rules} collections={collections} onOpen={onOpen} owner={owner} />
+          <RuleTiles
+            tiles={side.rules}
+            collections={collections}
+            onOpen={onOpen}
+            owner={owner}
+            stripCount={count}
+          />
         ) : undefined
       }
       collections={collections}

@@ -1,6 +1,7 @@
-import { CaretDownIcon, DotsThreeIcon, ListBulletsIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, DotsThreeIcon } from "@phosphor-icons/react";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { type Ref, useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { WindowVirtualizer } from "virtua";
 
 import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
@@ -13,7 +14,6 @@ import { useElementSize } from "@/hooks/use-element-size";
 import { formatCount } from "@/lib/number";
 import type { client } from "@/lib/orpc";
 import { refusalText } from "@/lib/refusal";
-import { joinList } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
@@ -24,52 +24,63 @@ import { useListTarget } from "../use-list-target";
 import { ConfirmRule } from "./confirm-rule";
 import { ruleObjektsOptions, useListRules } from "./queries";
 import { RuleDialog } from "./rule-dialog";
+import { RuleFace } from "./rule-face";
 import { mergeRulePages, ruleColumns, ruleRows } from "./rule-layout";
 import { RuleMenuItems } from "./rule-menu-items";
+import { useRuleFaceText } from "./use-rule-face-text";
 import { shortNo, useRuleText } from "./words";
 
 type Rule = Awaited<ReturnType<typeof client.list.rules>>[number];
 
+const FIRST_RULES = 8;
+
 export function RulesStrip() {
   const list = useListTarget();
   const { data: rules } = useListRules(list.slug, list.listType);
-  const [open, setOpen] = useState(true);
+  const [showAll, setShowAll] = useState(false);
+  const firstHidden = useRef<HTMLButtonElement>(null);
+  const headingId = useId();
 
   if (list.listType !== "want" || !rules || rules.length === 0) return null;
-  const canMatch = rules.reduce((sum, rule) => sum + rule.canMatch, 0);
 
   return (
-    <Collapsible open={open} onOpenChange={setOpen} className="rounded-xl border">
-      <CollapsibleTrigger className="hover:bg-muted/48 flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-start">
-        <ListBulletsIcon className="text-muted-foreground size-4 shrink-0" aria-hidden />
-        <span className="text-sm font-semibold">{m.rules_heading()}</span>
-        <span className="text-muted-foreground text-sm">
-          {m.rules_summary({
-            count: formatCount(rules.length),
-            canMatch: formatCount(canMatch),
-          })}
+    <section aria-labelledby={headingId} className="flex flex-col gap-1">
+      <h2 id={headingId} className="flex items-baseline gap-2 text-sm font-semibold">
+        {m.rules_heading()}
+        <span className="sr-only">: </span>
+        <span className="text-muted-foreground text-xs font-normal">
+          {formatCount(rules.length)}
         </span>
-        <CaretDownIcon
-          aria-hidden
-          className={cn(
-            "text-muted-foreground ms-auto size-4 shrink-0 motion-safe:transition-transform",
-            open && "rotate-180",
-          )}
-        />
-      </CollapsibleTrigger>
-      <CollapsiblePanel>
-        <ul className="flex flex-col border-t">
-          {rules.map((rule) => (
-            <RuleRow key={rule.id} rule={rule} />
-          ))}
-        </ul>
-      </CollapsiblePanel>
-    </Collapsible>
+      </h2>
+      <ul className="-mx-2 grid grid-flow-row-dense grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-x-4">
+        {(showAll ? rules : rules.slice(0, FIRST_RULES)).map((rule, i) => (
+          <RuleRow
+            key={rule.id}
+            rule={rule}
+            tileRef={i === FIRST_RULES ? firstHidden : undefined}
+          />
+        ))}
+      </ul>
+      {rules.length > FIRST_RULES && !showAll ? (
+        <Button
+          variant="outline"
+          size="sm"
+          className="w-fit"
+          onClick={() => {
+            flushSync(() => setShowAll(true));
+            firstHidden.current?.focus();
+          }}
+        >
+          {m.rules_show_all({ count: formatCount(rules.length) })}
+        </Button>
+      ) : null}
+    </section>
   );
 }
 
-function RuleRow({ rule }: { rule: Rule }) {
+function RuleRow({ rule, tileRef }: { rule: Rule; tileRef?: Ref<HTMLButtonElement> }) {
   const ruleText = useRuleText();
+  const text = useRuleFaceText()(rule, rule.canMatch);
   const list = useListTarget();
   const isOwner = useListOwned();
   const [expanded, setExpanded] = useState(false);
@@ -83,7 +94,6 @@ function RuleRow({ rule }: { rule: Rule }) {
         ? shortNo(rule.season, rule.range.from)
         : `${shortNo(rule.season, rule.range.from)}–${shortNo(rule.season, rule.range.to)}`
       : null,
-    rule.prio.length > 0 ? m.rule_prio_line({ members: joinList(rule.prio, "compact") }) : null,
     rule.skipOwned
       ? rule.owned > 0
         ? isOwner
@@ -96,47 +106,39 @@ function RuleRow({ rule }: { rule: Rule }) {
   ].filter((part) => part !== null);
 
   return (
-    <Collapsible
-      open={expanded}
-      onOpenChange={setExpanded}
-      render={<li />}
-      className="flex flex-col border-b last:border-b-0"
-    >
-      <div className="flex items-center gap-1 pe-2">
-        <CollapsibleTrigger className="hover:bg-muted/48 focus-visible:ring-ring flex min-w-0 flex-1 items-center gap-3 rounded-lg py-2.5 ps-3 pe-2 text-start outline-none focus-visible:ring-2">
-          <CaretDownIcon
-            aria-hidden
-            className={cn(
-              "text-muted-foreground size-4 shrink-0 motion-safe:transition-transform",
-              !expanded && "-rotate-90",
-            )}
-          />
-          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="text-sm text-pretty">
-              {ruleText(rule)}
-              {ratio ? (
-                <>
-                  {" "}
+    <Collapsible open={expanded} onOpenChange={setExpanded} render={<li />} className="contents">
+      <div className="flex min-w-0 items-center gap-1 py-1">
+        <CollapsibleTrigger
+          ref={tileRef}
+          className={cn(
+            "focus-visible:ring-ring flex min-w-0 flex-1 items-center gap-2 self-stretch rounded-lg p-2 outline-none focus-visible:ring-2",
+            expanded ? "bg-muted" : "hover:bg-muted/48",
+          )}
+        >
+          <span className="min-w-0 flex-1">
+            <RuleFace
+              text={text}
+              samples={rule.samples}
+              details={details.join(" · ")}
+              chip={
+                ratio ? (
                   <RatioChip
                     ratio={ratio.ratio}
                     side="want"
                     owner={isOwner}
                     inherited={ratio.inherited}
-                    className="align-text-bottom"
                   />
-                </>
-              ) : null}
-            </span>
-            {details.length > 0 ? (
-              <span className="text-muted-foreground line-clamp-2 text-xs">
-                {details.join(" · ")}
-              </span>
-            ) : null}
+                ) : null
+              }
+            />
           </span>
-          <span className="flex shrink-0 flex-col items-end">
-            <span className="text-sm font-semibold tabular-nums">{formatCount(rule.canMatch)}</span>
-            <span className="text-muted-foreground text-xs">{m.rule_can_match_label()}</span>
-          </span>
+          <CaretDownIcon
+            aria-hidden
+            className={cn(
+              "text-muted-foreground size-4 shrink-0 motion-safe:transition-transform",
+              expanded && "rotate-180",
+            )}
+          />
         </CollapsibleTrigger>
         {isOwner ? (
           <Menu>
@@ -163,8 +165,13 @@ function RuleRow({ rule }: { rule: Rule }) {
           </Menu>
         ) : null}
       </div>
-      <CollapsiblePanel className="motion-reduce:transition-none">
-        <RuleObjekts slug={list.slug} ruleId={rule.id} owner={isOwner} />
+      <CollapsiblePanel className="col-span-full min-w-0 motion-reduce:transition-none">
+        <div className="mx-2 mt-1 mb-2 rounded-xl border">
+          <h3 className="px-3 pt-3 pb-2 text-sm font-medium text-pretty wrap-anywhere">
+            {ruleText(rule)}
+          </h3>
+          <RuleObjekts slug={list.slug} ruleId={rule.id} owner={isOwner} />
+        </div>
       </CollapsiblePanel>
       {isOwner ? (
         <>
