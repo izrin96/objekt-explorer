@@ -104,7 +104,7 @@ describe("objektNames", () => {
   });
 
   test("counts those past the limit", () => {
-    expect(objektNames(four, 2)).toBe("Lynn A2 101Z, Lynn A2 102Z, +2");
+    expect(objektNames(four, 2)).toBe("Lynn A2 101Z, Lynn A2 102Z +2");
     expect(objektNames(four, 4)).toBe(objektNames(four));
   });
 });

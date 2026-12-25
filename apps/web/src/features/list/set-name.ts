@@ -59,7 +59,8 @@ export function objektNames(
     .slice(0, max)
     .map((objekt) => collectionName(objekt.slug, objekt));
   const rest = objekts.length - names.length;
-  return joinList(rest > 0 ? [...names, `+${formatCount(rest)}`] : names, "compact");
+  const named = joinList(names, "compact");
+  return rest > 0 ? `${named} +${formatCount(rest)}` : named;
 }
 
 /** A set's objekts in the order its name lists them. */
