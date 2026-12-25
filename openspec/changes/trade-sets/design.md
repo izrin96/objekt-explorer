@@ -444,7 +444,7 @@ The dialogs that make sets leave out ticked objekts that can't be transferred, a
 - When a filter passes one entry of a set, all its entries count as related.
 - `fullSide`'s `matched` counts ringed loose collections plus ringed sets. Otherwise the matched tab would load page after page, looking for objekts that are never in `items`.
 - **The number.** A feed set's `asks` is the number its label shows: `wantsOf` of Decision 8, over all its objekts, left out when the set has none of its own and the sum is its size. There is no `ratio` on a feed set.
-- **The match in front.** `setTiles` puts the objekts that match first, or the near ones in a set that holds only those, both parts in the order of the name, then cuts to 24. `matched` says how many of the first `slugs` they are, counted before the cut and capped at it. `SetTiles` rings that many where the set is opened, with the ring of an objekt tile, and says it as one does. The first objekt's collection still comes with `name`, whose parts are worked out from all slugs in their own order.
+- **The match in front.** `rankedSets` puts the objekts that match first, or the near ones in a set that holds only those, both parts in the order of the name, then cuts to 24. `matched` says how many of the first `slugs` they are, counted before the cut and capped at it. `SetTiles` rings that many where the set is opened, with the ring of an objekt tile, and says it as one does. The first objekt's collection still comes with `name`, whose parts are worked out from all slugs in their own order.
 - **An objekt opened from a set.** `SetTiles` calls `onOpen(objekt, set)`. `ObjektAsk` gains `set: { name, label }`, and `openFrom` in `post-block.tsx` then uses what `offerSet` does: the `OfferStart` with `set`. `ObjektOfferNote` shows `list_set_part_of`, the name, the label and the button of `setOfferLabel`. The list page's drawer shows the same note with no button. So a buyer who opens Lynn 101Z from a $9.00 set can't end up with the loose copy at $4.00.
 - `SetTile` (`web/trade/set-tile.tsx`) follows `RuleTile`: a card that opens a popover. It goes in `PostStrip`'s `rules` slot, which only want strips fill today. `RuleTile` itself does not fit: it draws a rule's text.
 - List page: `useListEntryActions` and `useEntryDialogs` gain the set actions, and the composer reuses the same dialogs through `use-side-dialogs.tsx`. With duplicates combined, a tile stands for several copies: the group actions and Ungroup work on `targets`, which holds every copy, never on `selected`, which holds each tile's lead entry. The Fix sets line and `setsBroken` read the whole list, never the filtered one. One new `SetDialog` serves make and edit; `FixSetsDialog` lists the broken sets with their two buttons.
@@ -646,6 +646,18 @@ Left, with the reason:
 - A link to a set knows one collection of it, so once the set is gone it can read "Not on their lists" while other objekts of it are still there. A fix would put every collection in the link, and the pick can't be sent either way.
 - A loose objekt that was just sent away can still be grouped for up to about 2 minutes, until the drain runs. A check would cost an indexer read on every grouping, and Fix sets shows it.
 
+**Comment pass on section 13 (task 13.13), 2026-12-26:** 70 comments went and one lost a sentence, in 33 files. Four stay: a paragraph can't hold a picture, a disabled query still returns its cache, what the React Compiler puts in one block, and what `content-visibility` clips. No lint or TypeScript rule is turned off in the section's code. Of the code it condemned, this was fixed:
+
+- Three places that gave focus a new home when a control went away share `focusIfLost` (`lib/a11y.ts`), and so does the composer's. After Ungroup from the select bar, the title takes focus only if the dialog was opened from the bar, not whenever focus is in a toolbar.
+- The list page's reads, with the whole list beside a chosen artist's part, are one hook, `useListEntries`.
+- `SetListTerms` says which kind of list it is, sale or swap, where `swaps: null` had to be read as a sale.
+- `UngroupDialog` takes whole sets (`setsOf`, which replaces `setMembersOf`), so it can't be handed part of one.
+- `serialHidden` names the case in which only the collection can tell two copies apart. `wholeList`, `openedSetTile` and `withoutLooseInAddedSets` say what a comment said.
+
+Left alone, with the reason: `matched` stays a count, as the feed sends it (Decision 9); a member with a token keeps its token as key beside loose copies (Decision 5), and `looseAt` checks for it; `Split` names an artist only where two of them share the number, which it knows from the ticks and its tests cover.
+
+**AGENTS.md (task 13.14):** `apps/web/AGENTS.md` names the set files added in section 13 in the line that sends to `docs/trade.md`. `packages/api/AGENTS.md` did not change.
+
 **AGENTS.md (task 12.2):** the read-first table of `packages/api/AGENTS.md` names the new Sets section, and that of `apps/web/AGENTS.md` sends the list page's set files to `docs/trade.md`.
 
 ## Local proof
@@ -730,5 +742,7 @@ Left, with the reason:
 After the fixes, the scripts for the offer page, the list page, a failed Ungroup and All objekts passed again on fresh seeds, with web lint, typecheck and 2,375 web tests. One check in All objekts at 390 px still reports a cut line: that line is only for screen readers there, so nothing seen is cut.
 
 Remove in All objekts is whole at 390 px in English, Korean and Japanese, with the count in its name. At 320 px Korean and Japanese are whole, but English cuts both Change and Remove. Left as it is.
+
+After the comment pass of 2026-12-26 the scripts for focus after Ungroup, the unread list, the list page, its ticks and reads, Fix sets, All objekts, the composer and the offer dialog passed again on fresh seeds. In the first composer run one Ungroup meant to fail went through, since the script's block of the request did not hold; two more runs were clean, and why is not known. The server scripts were not run again, as no server code changed. `bun run check` (web 2,391 tests, API 1,893, worker 868) and `bun run build` pass.
 
 **Not run.** A real phone, Safari or a screen reader (names were read from Chrome's accessibility tree); production timing (task 11.2); more than 170 sets in the browser; Korean and Japanese at 1440 px; signed out past the sign-in page, which returns to the post and not to the offer, by code this change leaves alone.

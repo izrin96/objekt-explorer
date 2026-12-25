@@ -4,7 +4,7 @@ A new shared export in `components/shared/`, `hooks/` or `lib/` opens with a one
 
 ## Feature docs
 
-- Changing `features/trade/`, `routes/(container)/trade/`, `features/list/{ratio-chip,want-tiles,use-list-entry-actions}`, or sets on a list (`features/list/{set-*,split-sets,fix-sets-dialog}`): read `docs/trade.md`.
+- Changing `features/trade/`, `routes/(container)/trade/`, `features/list/{ratio-chip,want-tiles,use-list-entry-actions}`, or sets on a list (`features/list/{set-*,list-sets,split-sets,use-list-entries,fix-sets-dialog,ungroup-*}`): read `docs/trade.md`.
 - Changing `features/offers/`, `stores/offer-holds.ts` or the offer route: read `docs/offers.md`.
 - Changing `features/chat/` or `stores/chat-draft.ts`: read `docs/chat.md`.
 - Changing how a screen looks: read `DESIGN.md`.

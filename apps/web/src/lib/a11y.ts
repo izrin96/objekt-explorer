@@ -14,6 +14,7 @@ export function activateOnKey(event: KeyboardEvent, activate: () => void): void 
   activate();
 }
 
+/** Moves focus to `target` when the element that had it was removed or disabled. */
 export function focusIfLost(
   target: () => HTMLElement | null | undefined,
   options?: FocusOptions,

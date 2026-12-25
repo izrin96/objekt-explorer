@@ -2,16 +2,21 @@
 
 ## Trade ratio
 
-Every surface draws a ratio with `RatioChip` (`features/list/ratio-chip.tsx`), worded in `ratio-text.ts`. On the Trade strip, the "+N" sheet and the composer the chip lies inert on the card's corner, so the tile carries `ratioName` as its tooltip (a strip tile leads with its member and collection number, joined by " · ", and carries that alone with no ratio); the list page and the offer builder show it under the label. A set's tile draws it beside its label, with its own tooltip.
+Every surface draws a ratio with `RatioChip` (`features/list/ratio-chip.tsx`), worded in `ratio-text.ts`. On the Trade strip, the "+N" sheet and the composer the chip lies inert on the card's corner, so the tile carries `ratioName` as its tooltip (a strip tile leads with its member and collection number, joined by " · ", and carries that alone with no ratio); the list page and the offer builder show it under the label. A set has no chip: its label says the number wanted for the whole set ("Set of 4 · wants 6"), and nothing for an even swap.
 
 ## Sets
 
 - A post's sets are in `side.sets`, never in `side.items`; `copyCount` counts their objekts, so a strip's loose copies are `copyCount` less `setCopies` and the rules' counts (`set-tiles.ts`).
 - The "+N" sheet gets every set on its first page, and `matched` counts ringed sets as well as ringed collections: compare it with both, or the matched tab pages forever.
+- A set's name is worked out from its objekts' slugs and never stored: `setNameParts` (`@repo/api/schemas/set-name`) gives the parts, `setName` (`features/list/set-name.ts`) words them. The feed cuts a set's slugs, so it sends the parts of the whole set in `name`: never name a feed set from its `slugs`. The first `matched` of its `slugs` are the ones to ring, or to dash when it holds near matches only.
+- Shared set code sits in `@repo/api/schemas/*`, since `@repo/api/lib/*` is mocked in the browser at runtime while typecheck and tests pass.
+- The list page and All objekts take their sets from `splitSets` (`features/list/set-entries.ts`): one objekt that passes the filters brings its whole set, and ticks take a set whole. So a set has to be given all its entries. With artists chosen a list's read can hold part of one, and `useListEntries` then reads the whole list too.
+- Another tab can group ticked objekts with others, so both drop the ticks of a set ticked in part when the entries change (`partlyTicked`).
+- `ListSet` and `SetTick` are memoized by hand, and so is the `splitSets` call in All objekts: a list holds up to 500 sets, and without them one tick draws every one again.
 - One set can hold two copies of one collection, so an id or a slug is not unique inside it.
-- A set write reloads the list when it fails too: the refusals say the list changed. Fix sets, Ungroup and Group as a set each take the control that was pressed away with them, so each moves focus itself.
+- A set write reloads the list when it fails too: the refusals say the list changed. Fix sets, Ungroup and Group as a set each take the control that was pressed away with them, so each moves focus itself, through `focusIfLost` (`lib/a11y.ts`) when the element that had it went away or was turned off.
 - The Compare view's objekts carry no `set`, so it has no set actions.
-- The composer draws sets from the entries (`entry.set`), with the list page's helpers and dialogs (`features/list/set-*`, `fix-sets-dialog.tsx`). The preview has no ticks, so Group as a set is All objekts' only and a set's tile there holds Edit this set and Ungroup.
+- The composer draws sets from the entries (`entry.set`), with the list page's helpers and dialogs (`features/list/set-*`, `fix-sets-dialog.tsx`). The preview draws a set as the post will, so both label it through `setLabel`. It has no ticks, so Group as a set is All objekts' only, and pressing a set there opens its objekts with Edit this set and Ungroup.
 
 ## Post composer
 
