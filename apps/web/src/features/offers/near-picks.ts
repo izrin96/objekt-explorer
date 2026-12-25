@@ -34,7 +34,8 @@ export function withNear(picks: readonly OfferPick[], group: NearGroup, limit: n
   let next: readonly OfferPick[] = [...picks, ...added];
   for (const set of group.sets ?? []) {
     const withSet = addSet(next, set, limit);
-    if (withSet !== next) added.push(...picksOfSet(set));
+    if (!withSet) continue;
+    added.push(...picksOfSet(set));
     next = withSet;
   }
   return { picks: [...next], added };

@@ -27,8 +27,8 @@ export type OfferMatches = {
 export type AddedMatches = {
   keys: { give: string[]; get: string[] };
   matched: { give: number; get: number };
-  getCount?: number;
-  leftOut?: number;
+  getObjekts?: number;
+  getLeftOut?: number;
   postName: string | null;
   postSlug: string | null;
   postId: number | null;

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { PREVIEW_LIMIT, SOLO_PREVIEW_LIMIT } from "../schemas/trade";
+import { FEED_SETS, PREVIEW_LIMIT, SET_TILE_SLUGS, SOLO_PREVIEW_LIMIT } from "../schemas/trade";
 import {
   firstSlug,
   assemblePost,
@@ -14,8 +14,6 @@ import {
   ruleTiles,
   withSets,
   setTiles,
-  FEED_SETS,
-  SET_TILE_SLUGS,
 } from "./trade-feed";
 import { type FeedEntry, pairPosts, type TradeList } from "./trade-posts";
 import {

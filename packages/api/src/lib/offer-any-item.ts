@@ -11,10 +11,13 @@ export function anyCopyItem(input: {
   spareIds: readonly string[];
   shown: readonly ShownCopy[];
   promised: number;
-  most?: number;
+  looseListed?: number;
 }) {
   const source = anyEntryOf(input.entries);
-  const copies = Math.min(new Set(input.spareIds).size - input.promised, input.most ?? Infinity);
+  const copies = Math.min(
+    new Set(input.spareIds).size - input.promised,
+    input.looseListed ?? Infinity,
+  );
   if (!source || copies <= 0) return null;
   const standing = new Set(
     input.shown.flatMap((c) => (c.inScope && c.transferable && !c.reserved ? [c.id] : [])),

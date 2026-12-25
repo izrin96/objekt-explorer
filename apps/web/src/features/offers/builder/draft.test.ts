@@ -1126,15 +1126,15 @@ describe("sets under You get", () => {
     test("one objekt only in a set brings the whole set, and marks that objekt", () => {
       const got = resolveGetAsks([start()], [], undefined, [shown]);
       expect(keysOf(got)).toEqual(["1", "2", "3", "4"]);
-      expect(got.map((p) => p.asked)).toEqual([true, undefined, undefined, undefined]);
+      expect(got.map((p) => p.onlyInSet)).toEqual([true, undefined, undefined, undefined]);
       const token = resolveGetAsks([start({ key: "2", objektId: "2" })], [], undefined, [shown]);
-      expect(token.map((p) => p.asked)).toEqual([undefined, true, undefined, undefined]);
+      expect(token.map((p) => p.onlyInSet)).toEqual([undefined, true, undefined, undefined]);
     });
 
     test("a named set comes whole with no objekt marked", () => {
       const got = resolveGetAsks([start({ setId: 7 })], [], undefined, [shown]);
       expect(keysOf(got)).toEqual(["1", "2", "3", "4"]);
-      expect(got.some((p) => p.asked)).toBe(false);
+      expect(got.some((p) => p.onlyInSet)).toBe(false);
     });
 
     test("Remove on the set takes the ask out", () => {

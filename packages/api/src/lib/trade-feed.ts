@@ -1,5 +1,5 @@
 import { offersSwaps } from "../schemas/open-to";
-import { PREVIEW_LIMIT, SOLO_PREVIEW_LIMIT } from "../schemas/trade";
+import { FEED_SETS, PREVIEW_LIMIT, SET_TILE_SLUGS, SOLO_PREVIEW_LIMIT } from "../schemas/trade";
 import { isWhole, type SetRow, settleSets } from "./list-sets";
 import { ruleSamples } from "./rule-samples";
 import type { FeedEntry, ListState, Post, TradeList } from "./trade-posts";
@@ -89,8 +89,6 @@ export type SetTile = {
   ratio?: number;
 };
 
-export const FEED_SETS = 4;
-export const SET_TILE_SLUGS = 24;
 const SET_PLACES = 4;
 
 const setRank = (tile: SetTile) => (tile.ringed ? 2 : tile.near ? 1 : 0);

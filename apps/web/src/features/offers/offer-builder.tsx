@@ -72,7 +72,7 @@ function MatchesBuilder({
         )
       : { picks: base, added: [] };
   const matchedGet = (data?.sets ?? []).reduce<readonly OfferPick[]>(
-    (picks, set) => addSet(picks, set, OFFER_SIDE_LIMIT),
+    (picks, set) => addSet(picks, set, OFFER_SIDE_LIMIT) ?? picks,
     (data?.get ?? []).map(toPick),
   );
   const give = start("give", (data?.give ?? []).map(toPick));
@@ -130,8 +130,8 @@ function MatchesBuilder({
               ? {
                   keys: { give: data.give.map(pickKey), get: matchedGet.map((pick) => pick.key) },
                   matched: data.matched,
-                  getCount: objektsIn(matchedGet),
-                  leftOut: data.leftOut,
+                  getObjekts: objektsIn(matchedGet),
+                  getLeftOut: data.leftOut,
                   postName: data.postName,
                   postSlug: data.postSlug,
                   postId: data.postId ?? null,

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { type CandidateItem, OFFER_SIDE_LIMIT, type PartnerSet } from "../schemas/offer";
 import {
-  chooseMatchPicks,
+  chooseGives,
   chooseSets,
   fillMatches,
   itemsOnLists,
@@ -36,117 +36,75 @@ function item(
 
 const ids = (items: CandidateItem[]) => items.map((i) => i.objektId);
 
-describe("chooseMatchPicks", () => {
+describe("chooseGives", () => {
   test("gives the highest serial", () => {
-    const { give } = chooseMatchPicks(
-      [{ slug: "204z", items: [item("204z", 12), item("204z", 537)] }],
-      [],
-    );
-    expect(ids(give)).toEqual(["204z-537"]);
+    const { items } = chooseGives([{ slug: "204z", items: [item("204z", 12), item("204z", 537)] }]);
+    expect(ids(items)).toEqual(["204z-537"]);
   });
 
   test("a copy in another open offer loses to one in none", () => {
-    const { give } = chooseMatchPicks(
-      [{ slug: "204z", items: [item("204z", 12), item("204z", 537, { inOpenOffer: [7] })] }],
-      [],
-    );
-    expect(ids(give)).toEqual(["204z-12"]);
+    const { items } = chooseGives([
+      { slug: "204z", items: [item("204z", 12), item("204z", 537, { inOpenOffer: [7] })] },
+    ]);
+    expect(ids(items)).toEqual(["204z-12"]);
   });
 
   test("falls back to a copy in another open offer when it is the only one", () => {
-    const { give } = chooseMatchPicks(
-      [{ slug: "204z", items: [item("204z", 537, { inOpenOffer: [7] })] }],
-      [],
-    );
-    expect(ids(give)).toEqual(["204z-537"]);
+    const { items } = chooseGives([
+      { slug: "204z", items: [item("204z", 537, { inOpenOffer: [7] })] },
+    ]);
+    expect(ids(items)).toEqual(["204z-537"]);
   });
 
   test("never chooses a reserved or non-transferable copy", () => {
-    const { give, get, matched } = chooseMatchPicks(
-      [{ slug: "204z", items: [item("204z", 900, { reserved: true }), item("204z", 3)] }],
-      [{ slug: "302z", items: [item("302z", 1, { transferable: false })] }],
-    );
-    expect(ids(give)).toEqual(["204z-3"]);
-    expect(get).toEqual([]);
-    expect(matched).toEqual({ give: 1, get: 0 });
-  });
-
-  test("asks for any copy over a serial", () => {
-    const { get } = chooseMatchPicks(
-      [],
-      [{ slug: "302z", items: [item("302z", 88), item("302z", null)] }],
-    );
-    expect(get).toHaveLength(1);
-    expect(get[0]!.objektId).toBeNull();
+    const { items, matched } = chooseGives([
+      {
+        slug: "204z",
+        items: [
+          item("204z", 900, { reserved: true }),
+          item("204z", 800, { transferable: false }),
+          item("204z", 3),
+        ],
+      },
+    ]);
+    expect(ids(items)).toEqual(["204z-3"]);
+    expect(matched).toBe(1);
   });
 
   test("gives a numbered copy over one with no serial", () => {
-    const { give } = chooseMatchPicks(
-      [
-        {
-          slug: "204z",
-          items: [item("204z", null, { objektId: "t1", copies: null }), item("204z", 4)],
-        },
-      ],
-      [],
-    );
-    expect(ids(give)).toEqual(["204z-4"]);
+    const unnumbered = item("204z", null, { objektId: "t1", copies: null });
+    const { items } = chooseGives([{ slug: "204z", items: [unnumbered, item("204z", 4)] }]);
+    expect(ids(items)).toEqual(["204z-4"]);
   });
 
-  test("asks for a numbered copy over one with no serial", () => {
-    const { get } = chooseMatchPicks(
-      [],
-      [
-        {
-          slug: "302z",
-          items: [item("302z", null, { objektId: "t1", copies: null }), item("302z", 88)],
-        },
-      ],
+  test("stops at the side limit and counts every eligible match", () => {
+    const { items, matched } = chooseGives(
+      Array.from({ length: OFFER_SIDE_LIMIT + 10 }, (_, n) => ({
+        slug: `c${n}`,
+        items: [item(`c${n}`, n + 1)],
+      })),
     );
-    expect(ids(get)).toEqual(["302z-88"]);
-  });
-
-  test("asks for the lowest serial", () => {
-    const { get } = chooseMatchPicks(
-      [],
-      [{ slug: "302z", items: [item("302z", 140), item("302z", 88)] }],
-    );
-    expect(ids(get)).toEqual(["302z-88"]);
-  });
-
-  test("caps each side at the side limit and counts every eligible match", () => {
-    const give = Array.from({ length: OFFER_SIDE_LIMIT + 10 }, (_, n) => ({
-      slug: `c${n}`,
-      items: [item(`c${n}`, n + 1)],
-    }));
-    const picks = chooseMatchPicks(give, [{ slug: "302z", items: [item("302z", 5)] }]);
-    expect(picks.give).toHaveLength(OFFER_SIDE_LIMIT);
-    expect(picks.matched).toEqual({ give: OFFER_SIDE_LIMIT + 10, get: 1 });
+    expect(items).toHaveLength(OFFER_SIDE_LIMIT);
+    expect(matched).toBe(OFFER_SIDE_LIMIT + 10);
   });
 
   test("keeps the order the matches came in", () => {
-    const { give } = chooseMatchPicks(
-      [
-        { slug: "b", items: [item("b", 1)] },
-        { slug: "a", items: [item("a", 1)] },
-        { slug: "c", items: [item("c", 1)] },
-      ],
-      [],
-    );
-    expect(give.map((i) => i.collectionSlug)).toEqual(["b", "a", "c"]);
+    const { items } = chooseGives([
+      { slug: "b", items: [item("b", 1)] },
+      { slug: "a", items: [item("a", 1)] },
+      { slug: "c", items: [item("c", 1)] },
+    ]);
+    expect(items.map((i) => i.collectionSlug)).toEqual(["b", "a", "c"]);
   });
 
   test("a slug with nothing eligible drops out and isn't counted", () => {
-    const { give, matched } = chooseMatchPicks(
-      [
-        { slug: "a", items: [item("a", 1, { reserved: true })] },
-        { slug: "b", items: [] },
-        { slug: "c", items: [item("c", 2)] },
-      ],
-      [],
-    );
-    expect(ids(give)).toEqual(["c-2"]);
-    expect(matched.give).toBe(1);
+    const { items, matched } = chooseGives([
+      { slug: "a", items: [item("a", 1, { reserved: true })] },
+      { slug: "b", items: [] },
+      { slug: "c", items: [item("c", 2)] },
+    ]);
+    expect(ids(items)).toEqual(["c-2"]);
+    expect(matched).toBe(1);
   });
 });
 
@@ -414,8 +372,16 @@ describe("which copy a match adds", () => {
     slug: string,
     listIds: number[],
   ) =>
-    chooseMatchPicks([], [{ slug, items: itemsOnLists(items, entries, slug, new Set(listIds)) }])
-      .get;
+    chooseSets(
+      [
+        {
+          slug,
+          items: itemsOnLists(items, entries, slug, new Set(listIds)),
+          lists: new Set(entries.map((e) => e.listSlug)),
+        },
+      ],
+      [],
+    ).items;
   const shownOnly = { hidden: 0 };
 
   test("serials named on a list beat the any item that stands beside them", () => {
@@ -691,14 +657,32 @@ describe("chooseSets", () => {
     expect(chosen([match("b"), loose], [set(1, ["a", "b"])])).toEqual(only);
   });
 
-  test("with no set it picks and counts as the matches do", () => {
-    const matches = names("x", 210).map((slug) => match(slug, [item(slug, 1), item(slug, null)]));
-    const { get, matched } = chooseMatchPicks([], matches);
-    expect(chooseSets(matches, [])).toEqual({
-      items: get,
-      sets: [],
-      matched: matched.get,
-      leftOut: 10,
+  test("with no set it stops at the side limit and counts every match", () => {
+    const matches = names("x", OFFER_SIDE_LIMIT + 10).map((slug) => match(slug, [item(slug, 1)]));
+    const { items, ...rest } = chosen(matches, []);
+    expect(items).toHaveLength(OFFER_SIDE_LIMIT);
+    expect(rest).toEqual({ sets: [], matched: OFFER_SIDE_LIMIT + 10, leftOut: 10 });
+  });
+
+  describe("which copy it asks for", () => {
+    const asked = (...items: CandidateItem[]) => chooseSets([match("a", items)], []).items;
+
+    test("any copy over a serial", () => {
+      expect(ids(asked(item("a", 88), item("a", null)))).toEqual([null]);
+    });
+
+    test("a numbered copy over one with no serial", () => {
+      const unnumbered = item("a", null, { objektId: "t1", copies: null });
+      expect(ids(asked(unnumbered, item("a", 88)))).toEqual(["a-88"]);
+    });
+
+    test("the lowest serial", () => {
+      expect(ids(asked(item("a", 140), item("a", 88)))).toEqual(["a-88"]);
+    });
+
+    test("never one that can't be sent", () => {
+      const stuck = item("a", 1, { transferable: false });
+      expect(ids(asked(stuck, item("a", 2, { reserved: true })))).toEqual([]);
     });
   });
 });

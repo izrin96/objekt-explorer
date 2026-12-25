@@ -71,7 +71,6 @@ type PlacedEntry = ListEntryRef & { listId: number };
 export type PlacedAsk = {
   item: GetItemInput;
   listId: number | null;
-  kept: boolean;
   keptFromOffer: boolean;
   byCollection: boolean;
 };
@@ -100,7 +99,7 @@ export function placeAsks(i: {
     const keptFromOffer = keptObjekt(item);
     if (entry) {
       const byCollection = item.objektId !== undefined && entry.objektId === null;
-      getRows.push({ item, listId: entry.listId, kept: false, keptFromOffer, byCollection });
+      getRows.push({ item, listId: entry.listId, keptFromOffer, byCollection });
       continue;
     }
     if (!keptFromOffer) {
@@ -112,7 +111,7 @@ export function placeAsks(i: {
           : { collectionSlugs: [item.collectionSlug] },
       };
     }
-    getRows.push({ item, listId: null, kept: true, keptFromOffer, byCollection: false });
+    getRows.push({ item, listId: null, keptFromOffer, byCollection: false });
   }
   let onPost = i.post;
   let chosen: number | null = null;

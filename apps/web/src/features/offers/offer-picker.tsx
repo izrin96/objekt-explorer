@@ -160,7 +160,7 @@ function PickerBody({
       const next = holdsSet(picks, set.id)
         ? takeOutSet(picks, set.id)
         : addSet(picks, set, OFFER_SIDE_LIMIT);
-      return next === picks ? current : new Map(next.map((pick) => [pick.key, pick]));
+      return next === null ? current : new Map(next.map((pick) => [pick.key, pick]));
     });
     for (const { collectionSlug } of set.items) remember(collectionSlug, collections);
   };

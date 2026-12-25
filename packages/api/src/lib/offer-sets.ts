@@ -47,7 +47,7 @@ export function checkSets({
   const setOf = ({ setId }: { setId?: number | null }) =>
     setId != null && known.has(setId) ? setId : null;
 
-  const setOfToken = new Map(
+  const setOfShownToken = new Map(
     hideSerial
       ? []
       : entries.flatMap((entry) =>
@@ -55,7 +55,7 @@ export function checkSets({
         ),
   );
   const setIdByAsk = asks.map((ask) =>
-    ask.objektId === undefined ? setOf(ask) : (setOfToken.get(ask.objektId) ?? null),
+    ask.objektId === undefined ? setOf(ask) : (setOfShownToken.get(ask.objektId) ?? null),
   );
 
   const refused = new Set<SetAsk>();
@@ -159,8 +159,9 @@ export function shareOnList({
   const membersOf = Map.groupBy(members, (member) => member.setId);
   const needs = whole.flatMap(({ id }): SetNeed[] => {
     const own = membersOf.get(id) ?? [];
-    const out = !hideSerial && own.some(({ objektId }) => objektId !== null && taken(objektId));
-    return out ? [] : [{ id, needs: tally(own.map(slugOf)) }];
+    const shownTaken =
+      !hideSerial && own.some(({ objektId }) => objektId !== null && taken(objektId));
+    return shownTaken ? [] : [{ id, needs: tally(own.map(slugOf)) }];
   });
 
   const scope = anyCopyScope(entries);

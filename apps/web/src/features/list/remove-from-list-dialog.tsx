@@ -44,15 +44,15 @@ export function RemoveFromListDialog({
   const clearSelection = useSelection((s) => s.clear);
   const dropFromSelection = useSelection((s) => s.drop);
   const whole = useQuery({ ...listEntriesOptions(slug, []), staleTime: 30_000, enabled: open });
-  const [atRemove, setAtRemove] = useState<number | null>(null);
-  const broken = atRemove ?? setsBroken(objekts, whole.data ?? []);
+  const [brokenAtClick, setBrokenAtClick] = useState<number | null>(null);
+  const broken = brokenAtClick ?? setsBroken(objekts, whole.data ?? []);
 
   return (
     <AlertDialog
       open={open}
       onOpenChange={onOpenChange}
       onOpenChangeComplete={(next) => {
-        if (!next) setAtRemove(null);
+        if (!next) setBrokenAtClick(null);
       }}
     >
       <AlertDialogPopup className="max-w-sm" finalFocus={finalFocus}>
@@ -79,7 +79,7 @@ export function RemoveFromListDialog({
             variant="destructive"
             loading={remove.isPending}
             onClick={() => {
-              setAtRemove(broken);
+              setBrokenAtClick(broken);
               remove.mutate(
                 { slug, entryIds: objekts.map((objekt) => objekt.entryId) },
                 {

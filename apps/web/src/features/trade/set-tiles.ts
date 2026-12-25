@@ -1,4 +1,4 @@
-import type { NearVerb } from "@repo/api/schemas/trade";
+import { FEED_SETS, type NearVerb, SET_TILE_SLUGS } from "@repo/api/schemas/trade";
 import type { ListObjekt, ValidObjekt } from "@repo/lib/types/objekt";
 
 import { groupRatio } from "@/features/list/ratio-text";
@@ -11,9 +11,6 @@ import { m } from "@/paraglide/messages";
 import type { PostSideData } from "./post-types";
 
 export type FeedSet = NonNullable<PostSideData["sets"]>[number];
-
-const SHOWN_SETS = 4;
-const SHOWN_OBJEKTS = 24;
 
 export type SetTileView = {
   id: number;
@@ -60,11 +57,11 @@ export function entrySetViews(
     (a, b) => b[0]!.set.id - a[0]!.set.id,
   );
   return {
-    sets: bySet.slice(0, SHOWN_SETS).map((group) => {
+    sets: bySet.slice(0, FEED_SETS).map((group) => {
       const { set } = group[0]!;
       const shown = group
         .toSorted((a, b) => b.entry.entryId - a.entry.entryId)
-        .slice(0, SHOWN_OBJEKTS);
+        .slice(0, SET_TILE_SLUGS);
       return {
         id: set.id,
         label: setLabel(set, currency),
@@ -79,7 +76,7 @@ export function entrySetViews(
             : undefined,
       };
     }),
-    more: Math.max(0, bySet.length - SHOWN_SETS),
+    more: Math.max(0, bySet.length - FEED_SETS),
   };
 }
 

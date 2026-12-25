@@ -9,15 +9,15 @@ const loose = fromPartial<ListObjekt>({});
 const member = (id: number) => fromPartial<ListObjekt>({ set: { id } });
 
 describe("tickActions", () => {
-  test("loose ticks take terms, and two or more can be grouped", () => {
+  test("loose ticks take a price or ratio, and two or more can be grouped", () => {
     expect(tickActions([], true)).toEqual({
-      terms: true,
+      priceOrRatio: true,
       group: false,
       edit: false,
       ungroup: false,
     });
     expect(tickActions([loose, loose], true)).toEqual({
-      terms: true,
+      priceOrRatio: true,
       group: true,
       edit: false,
       ungroup: false,
@@ -26,7 +26,7 @@ describe("tickActions", () => {
 
   test("ticks inside one set take no price or ratio", () => {
     expect(tickActions([member(1), member(1)], true)).toEqual({
-      terms: false,
+      priceOrRatio: false,
       group: false,
       edit: true,
       ungroup: true,
@@ -40,7 +40,7 @@ describe("tickActions", () => {
     ]) {
       expect(tickActions(ticked, true)).toMatchObject({ group: false, edit: false, ungroup: true });
     }
-    expect(tickActions([member(1), loose], true).terms).toBe(true);
+    expect(tickActions([member(1), loose], true).priceOrRatio).toBe(true);
   });
 
   test("a list that takes no sets", () => {

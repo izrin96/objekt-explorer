@@ -5,7 +5,7 @@ import { alias } from "drizzle-orm/pg-core";
 
 import { holdsMessage, pairKey } from "../../../lib/chat-rules";
 import {
-  chooseMatchPicks,
+  chooseGives,
   chooseSets,
   fillMatches,
   itemsOnLists,
@@ -248,12 +248,11 @@ export async function suggestOffer(
       : [],
     nearPicks(me, addressed, nearWanted, theirsRead),
   ]);
-  const { give, matched } = chooseMatchPicks(
+  const give = chooseGives(
     giveMatches.map((match) => ({
       slug: match.slug,
       items: mine.filter((item) => item.collectionSlug === match.slug),
     })),
-    [],
   );
   const got = getPicks(
     theirs,
@@ -264,9 +263,9 @@ export async function suggestOffer(
     })),
   );
   return {
-    give,
+    give: give.items,
     get: got.items,
-    matched: { give: matched.give, get: got.matched },
+    matched: { give: give.matched, get: got.matched },
     ...(got.sets.length > 0 && { sets: got.sets }),
     ...(got.leftOut > 0 && { leftOut: got.leftOut }),
     near,
@@ -280,7 +279,7 @@ export async function suggestOffer(
       : (onePost?.row ?? (pairPost ? swapPair!.theirPostId : null) ?? postLists?.row ?? null),
     collections: await collectionsOf(
       [
-        ...give,
+        ...give.items,
         ...got.items,
         ...near.flatMap((group) => group.items),
         ...[...got.sets, ...near.flatMap((group) => group.sets ?? [])].flatMap((set) => set.items),
@@ -361,14 +360,13 @@ async function nearPicks(
       if (items.length + sets.length === 0) return [];
       return [{ side, verb, items, ...(sets.length > 0 && { sets }) }];
     }
-    const { give } = chooseMatchPicks(
+    const { items } = chooseGives(
       matches.map((match) => ({
         slug: match.slug,
         items: mine.filter((item) => item.collectionSlug === match.slug),
       })),
-      [],
     );
-    return give.length > 0 ? [{ side, verb, items: give }] : [];
+    return items.length > 0 ? [{ side, verb, items }] : [];
   });
 }
 

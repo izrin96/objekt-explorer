@@ -135,7 +135,7 @@ export function MatchesLine({
     );
   }
   const give = added.keys.give.length;
-  const get = added.keys.get.length === 0 ? 0 : (added.getCount ?? added.keys.get.length);
+  const get = added.keys.get.length === 0 ? 0 : (added.getObjekts ?? added.keys.get.length);
   const fit = matchesFit(added);
   const remove = (
     <Button ref={removeRef} variant="outline" size="xs" onClick={onRemove}>

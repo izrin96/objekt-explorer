@@ -23,7 +23,7 @@ export function SetCard({
   slot: ReactNode;
 }) {
   const members = picks.flatMap((pick) => Array.from({ length: countOf(pick) }, () => pick));
-  const asked = picks.find((pick) => pick.asked);
+  const onlyInSet = picks.find((pick) => pick.onlyInSet);
   return (
     <div
       className={cn(
@@ -32,10 +32,7 @@ export function SetCard({
       )}
     >
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div aria-hidden>
-          <SetFace label={label} objekts={setObjekts(members, collections)} />
-        </div>
-        <span className="sr-only">{label}</span>
+        <SetFace label={label} objekts={setObjekts(members, collections)} names={[]} />
         <p className="text-muted-foreground text-xs text-pretty wrap-anywhere">
           {joinList(
             members.map((pick) => itemLabel(pick, collections)),
@@ -45,9 +42,9 @@ export function SetCard({
         {problem ? (
           <p className="text-destructive-foreground text-xs text-pretty">{problem}</p>
         ) : null}
-        {asked ? (
+        {onlyInSet ? (
           <p className="text-xs text-pretty">
-            {m.offer_set_only({ name: itemName(asked, collections) })}
+            {m.offer_set_only({ name: itemName(onlyInSet, collections) })}
           </p>
         ) : null}
       </div>

@@ -36,29 +36,13 @@ function getChoice(items: readonly CandidateItem[]) {
   return best;
 }
 
-function pick(matches: readonly MatchCandidates[], choose: typeof giveChoice) {
-  const chosen = matches.flatMap((match) => {
-    const item = choose(match.items);
-    return item ? [item] : [];
-  });
-  return { items: chosen.slice(0, OFFER_SIDE_LIMIT), matched: chosen.length };
-}
-
 /**
- * One copy per matched collection on each side, up to the side limit. `matched` counts the
- * collections that had a copy to add, before the limit, so the builder can say what didn't fit.
+ * One copy per matched collection, up to the side limit. `matched` counts the collections that had
+ * a copy to add, before the limit, so the builder can say what didn't fit.
  */
-export function chooseMatchPicks(
-  give: readonly MatchCandidates[],
-  get: readonly MatchCandidates[],
-) {
-  const gave = pick(give, giveChoice);
-  const got = pick(get, getChoice);
-  return {
-    give: gave.items,
-    get: got.items,
-    matched: { give: gave.matched, get: got.matched },
-  };
+export function chooseGives(matches: readonly MatchCandidates[]) {
+  const chosen = matches.flatMap((match) => giveChoice(match.items) ?? []);
+  return { items: chosen.slice(0, OFFER_SIDE_LIMIT), matched: chosen.length };
 }
 
 export function chooseSets(

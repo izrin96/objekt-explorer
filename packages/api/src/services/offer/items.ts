@@ -184,6 +184,15 @@ function countCopies(counted: CopyNeed["counted"]) {
   return { held };
 }
 
+function refuseBrokenSets(
+  askedByName: ReadonlyMap<number, readonly string[]>,
+  whole: readonly { id: number }[],
+) {
+  const ids = new Set(whole.map((set) => set.id));
+  const broken = [...askedByName].flatMap(([id, slugs]) => (ids.has(id) ? [] : slugs));
+  if (broken.length > 0) refuseOffer("set_partial", { collectionSlugs: unique(broken) });
+}
+
 /**
  * Under the givers' any-copy locks, `recheck` first drops the counted copies that an accept
  * committed since reserved by name, which the open any-copy legs alone would miss.
@@ -233,15 +242,7 @@ export async function refuseCopyShortfall(
       slugsOf(need).map((slug) => [slug, (need.held.get(slug) ?? 0) - promisedOf(slug)]),
     );
     const share = need.sets?.share(promisedOf);
-    if (need.sets && share) {
-      const whole = new Set(share.whole.map((set) => set.id));
-      const broken = [...need.sets.askedByName].filter(([id]) => !whole.has(id));
-      if (broken.length > 0) {
-        refuseOffer("set_partial", {
-          collectionSlugs: unique(broken.flatMap(([, slugs]) => slugs)),
-        });
-      }
-    }
+    if (need.sets && share) refuseBrokenSets(need.sets.askedByName, share.whole);
     const forAny = new Map(
       [...left].map(([slug, copies]) => [slug, copies - (share?.keptBack.get(slug) ?? 0)]),
     );

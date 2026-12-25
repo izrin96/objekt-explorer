@@ -89,11 +89,11 @@ export function askSetsOf(
 export function sentPicks(
   asks: readonly { collectionSlug: string; objektId?: string }[],
   listSlug: string,
-  entries: readonly AskedEntry[],
+  loose: readonly AskedEntry[],
   spare: readonly Copy[],
   setIdByAsk: readonly (number | null)[] = [],
 ): AskPick[] {
-  const covering = entryCovering(entries);
+  const covering = entryCovering(loose);
   const onPost = (copy: Copy) => covering(listSlug, copy);
   return asks.map(({ collectionSlug, objektId }, at) => {
     const setId = setIdByAsk[at] ?? null;
@@ -112,12 +112,12 @@ export function sentPicks(
 }
 
 export function postAsksOf(
-  entries: readonly AskedEntry[],
+  loose: readonly AskedEntry[],
   spare: readonly Copy[],
   members: readonly AskedEntry[] = [],
 ): PostAsks {
   const held = spare.map((copy) => ({ ...copy, spare: true }));
-  const [prices] = Object.values(saleAsksOf(entries, held, members));
+  const [prices] = Object.values(saleAsksOf(loose, held, members));
   return prices ? { kind: "sale", prices } : { kind: "have" };
 }
 

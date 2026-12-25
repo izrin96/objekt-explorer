@@ -45,13 +45,16 @@ describe("picksOfSet", () => {
 });
 
 describe("addSet", () => {
+  const added = (picks: OfferPick[], set: typeof shown, limit = LIMIT) =>
+    addSet(picks, set, limit)!;
+
   test("a loose any pick stays beside a set of the same collection", () => {
-    const picks = addSet([loose("a")], hidden, LIMIT);
+    const picks = added([loose("a")], hidden);
     expect(keysOf(picks)).toEqual([anyKey("a"), "set:8:a", "set:8:b", "set:8:c", "set:8:d"]);
   });
 
   test("a pick with the same key is taken over, a kept one included", () => {
-    const picks = addSet([loose("a", "1", { kept: true }), loose("e", "9")], shown, LIMIT);
+    const picks = added([loose("a", "1", { kept: true }), loose("e", "9")], shown);
     expect(keysOf(picks)).toEqual(["9", "1", "2", "3", "4"]);
     expect(picks.find((pick) => pick.key === "1")).toMatchObject({ setId: 7 });
     expect(picks.some((pick) => pick.kept)).toBe(false);
@@ -59,21 +62,20 @@ describe("addSet", () => {
 
   test("where serials are hidden, kept picks of its collections go and the others stay", () => {
     const kept = (slug: string, id: string) => loose(slug, id, { kept: true });
-    const picks = addSet([kept("a", "1"), kept("b", "2"), kept("e", "9")], hidden, LIMIT);
+    const picks = added([kept("a", "1"), kept("b", "2"), kept("e", "9")], hidden);
     expect(keysOf(picks)).toEqual(["9", "set:8:a", "set:8:b", "set:8:c", "set:8:d"]);
   });
 
-  test("no room changes nothing, and a pick it takes over makes room", () => {
+  test("no room adds nothing, and a pick it takes over makes room", () => {
     const three = [loose("x", "11"), loose("y", "12"), loose("z", "13")];
-    expect(addSet(three, shown, 6)).toBe(three);
-    expect(totalOf(addSet(three, shown, 7))).toBe(7);
+    expect(addSet(three, shown, 6)).toBeNull();
+    expect(totalOf(added(three, shown, 7))).toBe(7);
     const withOne = [...three, loose("a", "1")];
-    expect(totalOf(addSet(withOne, shown, 7))).toBe(7);
+    expect(totalOf(added(withOne, shown, 7))).toBe(7);
   });
 
   test("a set already there is not added again", () => {
-    const picks = addSet([], shown, LIMIT);
-    expect(addSet(picks, shown, LIMIT)).toBe(picks);
+    expect(addSet(added([], shown), shown, LIMIT)).toBeNull();
   });
 });
 

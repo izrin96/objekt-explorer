@@ -9,7 +9,7 @@ import { anyCopyItem, shownOnLists } from "../../../lib/offer-any-item";
 import { askSetsOf } from "../../../lib/offer-ask";
 import { anyRatioOf, entryCovering } from "../../../lib/offer-entry-ratio";
 import { orderByCollection, pageByCollection } from "../../../lib/offer-paging";
-import { anyAcrossLists, perListOf } from "../../../lib/offer-per-list";
+import { anyOnBestList, perListOf } from "../../../lib/offer-per-list";
 import { anyCopyScope, entryObjektId, inAnyCopyScope, itemFlags } from "../../../lib/offer-rules";
 import { heldCopies, saleAsksOf } from "../../../lib/offer-sale-asks";
 import { shareByList, splitSets } from "../../../lib/offer-sets";
@@ -63,6 +63,15 @@ async function collectionKeysOf(slugs: string[], filters?: Partial<CollectionFil
 async function myWantsIf(me: string, matchOnly: boolean | undefined) {
   return matchOnly ? new Set(await wantSlugsOf(me)) : null;
 }
+
+const NO_COPY_NAMED = {
+  objektId: null,
+  serial: null,
+  serialEstimated: false,
+  transferable: true,
+  reserved: false,
+  inOpenOffer: [],
+} satisfies Partial<CandidateItem>;
 
 export async function resolveTheirItems(
   me: string,
@@ -179,7 +188,7 @@ export async function resolveTheirItems(
   for (const { slug, at } of anyAt) {
     const spareHere = spare.get(slug) ?? [];
     const decided = inSets.has(slug)
-      ? anyAcrossLists(
+      ? anyOnBestList(
           entriesBySlug.get(slug)!,
           heldBySlug.get(slug) ?? [],
           promisedOf(slug),
@@ -200,13 +209,8 @@ export async function resolveTheirItems(
     placed.push({
       at,
       item: {
+        ...NO_COPY_NAMED,
         collectionSlug: slug,
-        objektId: null,
-        serial: null,
-        serialEstimated: false,
-        transferable: true,
-        reserved: false,
-        inOpenOffer: [],
         listSlug: decided.listSlug,
         copies: decided.copies,
         bySerial: bySerial.has(slug),
@@ -257,13 +261,8 @@ export async function resolveTheirItems(
 }
 
 const hiddenMember = (collectionSlug: string, listSlug: string): CandidateItem => ({
+  ...NO_COPY_NAMED,
   collectionSlug,
-  objektId: null,
-  serial: null,
-  serialEstimated: false,
-  transferable: true,
-  reserved: false,
-  inOpenOffer: [],
   listSlug,
   copies: null,
   bySerial: false,

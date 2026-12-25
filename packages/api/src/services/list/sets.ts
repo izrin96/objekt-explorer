@@ -2,7 +2,7 @@ import { ORPCError } from "@orpc/server";
 import { db, type Tx } from "@repo/db";
 import { listBundle, listEntries, lists } from "@repo/db/schema";
 import type { List } from "@repo/db/schema";
-import { findPgError } from "@repo/lib/pg-error";
+import { isDeadlock } from "@repo/lib/pg-error";
 import { and, eq, inArray, sql } from "drizzle-orm";
 
 import { type SetRow, type SetState, settleSets } from "../../lib/list-sets";
@@ -129,7 +129,7 @@ async function underListLock<T>(listId: number, run: (tx: Tx) => Promise<T>): Pr
       return run(tx);
     });
   } catch (error) {
-    if (findPgError(error, (e) => e.code === "40P01")) refuseChanged();
+    if (isDeadlock(error)) refuseChanged();
     throw error;
   }
 }
@@ -187,7 +187,11 @@ const readMembers = (from: typeof db | Tx, listId: number, setId: number) =>
     .where(and(eq(listEntries.listId, listId), eq(listEntries.bundleId, setId)))
     .orderBy(listEntries.id);
 
-export async function keepSet(list: Pick<List, "id" | "userId">, setId: number, expected: number) {
+export async function keepSet(
+  list: Pick<List, "id" | "userId">,
+  setId: number,
+  expectedLeft: number,
+) {
   const seen = await readMembers(db, list.id, setId);
   const members = seen.map((member) => ({
     ...member,
@@ -201,7 +205,7 @@ export async function keepSet(list: Pick<List, "id" | "userId">, setId: number, 
   await underListLock(list.id, async (tx) => {
     const now = await readMembers(tx, list.id, setId);
     const same = now.length === seen.length && now.every((member, i) => member.id === seen[i]!.id);
-    if (!same || left !== expected) refuseChanged();
+    if (!same || left !== expectedLeft) refuseChanged();
     if (gone.length > 0) {
       await tx.update(listEntries).set({ bundleId: null }).where(inArray(listEntries.id, gone));
     }

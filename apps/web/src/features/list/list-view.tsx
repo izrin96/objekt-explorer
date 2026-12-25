@@ -188,7 +188,7 @@ function ListEntries() {
 
   const dialogs = useEntryDialogs();
   const { openPrice, openRatio, openCount, openRemove, openSet } = dialogs;
-  const ticksUsed = useRef(false);
+  const openerGone = useRef(false);
 
   const selectable = useMemo(
     () => (isWant ? wantTiles(filtered).map(([lead]) => lead) : filtered),
@@ -497,12 +497,12 @@ function ListEntries() {
           listType={list.listType}
           currency={list.currency ?? null}
           onSaved={() => {
-            ticksUsed.current = dialogs.set.mode !== "edit";
+            openerGone.current = dialogs.set.mode !== "edit";
           }}
           finalFocus={() => {
-            const used = ticksUsed.current;
-            ticksUsed.current = false;
-            return used ? document.getElementById(LIST_TITLE_ID) : true;
+            const gone = openerGone.current;
+            openerGone.current = false;
+            return gone ? document.getElementById(LIST_TITLE_ID) : true;
           }}
         />
       ) : null}

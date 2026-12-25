@@ -432,7 +432,7 @@ export const ungroupSetsInputSchema = z.object({
 export const keepSetInputSchema = z.object({
   slug: z.string(),
   setId: z.int32().positive(),
-  expected: z.int().min(SET_SIZE_MIN).max(SET_SIZE_MAX),
+  expectedLeft: z.int().min(SET_SIZE_MIN).max(SET_SIZE_MAX),
 });
 
 export const generateDiscordFormatInputSchema = z.object({

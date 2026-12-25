@@ -36,7 +36,7 @@ export function SetTiles({
         const pressed = holdsSet(picks, set.id);
         const reason = !set.open
           ? m.offer_flag_reserved()
-          : !pressed && addSet(picks, set, OFFER_SIDE_LIMIT) === picks
+          : !pressed && addSet(picks, set, OFFER_SIDE_LIMIT) === null
             ? m.offer_set_no_room({ count: formatCount(set.size) })
             : null;
         return (

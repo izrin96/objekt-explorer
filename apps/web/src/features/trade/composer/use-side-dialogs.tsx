@@ -109,7 +109,14 @@ export function useSideDialogs({
   });
   const ungroup = (objekts: ListObjekt[], from: HTMLElement | null) => {
     pressed.current = from;
-    ungroupSets.mutate({ slug, setIds: setIdsOf(objekts) });
+    ungroupSets.mutate(
+      { slug, setIds: setIdsOf(objekts) },
+      {
+        onError: () => {
+          pressed.current = null;
+        },
+      },
+    );
   };
   const openSetAll = (mode: SetDialogMode) => (objekts: ListObjekt[], from: HTMLElement | null) =>
     openAll((ticked) => openSet(mode, ticked), objekts, from);

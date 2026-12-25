@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { anyAcrossLists, perListOf } from "./offer-per-list";
+import { anyOnBestList, perListOf } from "./offer-per-list";
 import type { HeldCopy } from "./offer-sale-asks";
 
 const SEOYEON = "seoyeon-204z";
@@ -183,19 +183,19 @@ describe("beside a set", () => {
     const quiet = on("quiet", "2");
     const both = copies("1", "2");
     const free = { copies: 1, hidden: 1, listSlug: "quiet" };
-    expect(anyAcrossLists(quiet, both, 0, besideSet(1, member("quiet", "1")))).toEqual(free);
-    expect(anyAcrossLists(quiet, both, 1, besideSet(0, member("quiet", "1")))).toEqual(free);
-    expect(anyAcrossLists(quiet, both, 1, besideSet(1, member("quiet", "1")))).toBeNull();
+    expect(anyOnBestList(quiet, both, 0, besideSet(1, member("quiet", "1")))).toEqual(free);
+    expect(anyOnBestList(quiet, both, 1, besideSet(0, member("quiet", "1")))).toEqual(free);
+    expect(anyOnBestList(quiet, both, 1, besideSet(1, member("quiet", "1")))).toBeNull();
   });
 
   test("never more than the list holds loose, as Send refuses it", () => {
     const sets = besideSet(0, member("quiet", "1"));
-    expect(anyAcrossLists(on("quiet", "2"), copies("1", "2"), 0, sets)?.copies).toBe(1);
+    expect(anyOnBestList(on("quiet", "2"), copies("1", "2"), 0, sets)?.copies).toBe(1);
   });
 
   test("a shown list's member leaves no copy that only any serial reaches", () => {
     const sets = besideSet(0, member("spares", "1", false));
-    expect(anyAcrossLists([entry("spares", "2")], copies("1", "2"), 0, sets)).toEqual({
+    expect(anyOnBestList([entry("spares", "2")], copies("1", "2"), 0, sets)).toEqual({
       copies: 1,
       hidden: 0,
       listSlug: "spares",
@@ -205,7 +205,7 @@ describe("beside a set", () => {
   test("over two lists, the most that one can spare, and that list", () => {
     const entries = [...on("quiet", "2"), ...on("doubles", "3", "4")];
     const sets = besideSet(1, member("quiet", "1"));
-    expect(anyAcrossLists(entries, copies("1", "2", "3", "4"), 0, sets)).toEqual({
+    expect(anyOnBestList(entries, copies("1", "2", "3", "4"), 0, sets)).toEqual({
       copies: 2,
       hidden: 2,
       listSlug: "doubles",
@@ -215,7 +215,7 @@ describe("beside a set", () => {
   test("a hidden copy still counts as one only any serial reaches", () => {
     const entries = [...on("quiet", "2"), entry("spares", "3"), entry("spares", "4")];
     const sets = besideSet(1, member("quiet", "1"));
-    expect(anyAcrossLists(entries, copies("1", "2", "3", "4"), 0, sets)).toEqual({
+    expect(anyOnBestList(entries, copies("1", "2", "3", "4"), 0, sets)).toEqual({
       copies: 2,
       hidden: 1,
       listSlug: "spares",

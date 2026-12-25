@@ -94,13 +94,13 @@ export const listUtils = {
 
   keepSet: authed.input(keepSetInputSchema).handler(
     async ({
-      input: { slug, setId, expected },
+      input: { slug, setId, expectedLeft },
       context: {
         session: { user },
       },
     }) => {
       const list = await findSetList(slug, user.id);
-      await keepSet(list, setId, expected);
+      await keepSet(list, setId, expectedLeft);
       await touchList([list.id]);
     },
   ),

@@ -166,14 +166,14 @@ describe("matches in sets", () => {
   });
 
   test("the matches left out say how many fit", () => {
-    expect(matchesFit({ matched: { give: 0, get: 40 }, leftOut: 20 })).toEqual({
+    expect(matchesFit({ matched: { give: 0, get: 40 }, getLeftOut: 20 })).toEqual({
       give: null,
       get: 20,
     });
   });
 
   test("with no set, the first number is the side's limit, and none shows when all fit", () => {
-    expect(matchesFit({ matched: { give: 210, get: 210 }, leftOut: 10 })).toEqual({
+    expect(matchesFit({ matched: { give: 210, get: 210 }, getLeftOut: 10 })).toEqual({
       give: OFFER_SIDE_LIMIT,
       get: OFFER_SIDE_LIMIT,
     });

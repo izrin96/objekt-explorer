@@ -113,7 +113,7 @@ function FixSetsDialog({
                         aria-describedby={face}
                         disabled={pending}
                         loading={keep.isPending && keep.variables?.setId === set.id}
-                        onClick={() => keep.mutate({ slug, setId: set.id, expected: left })}
+                        onClick={() => keep.mutate({ slug, setId: set.id, expectedLeft: left })}
                       >
                         {m.list_set_keep({ count: formatCount(left) })}
                       </Button>

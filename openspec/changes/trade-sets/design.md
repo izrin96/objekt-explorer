@@ -244,7 +244,7 @@ export type PartnerSet = {
 
 **Matches.** Pure `chooseSets` in `api/lib/offer-prefill.ts`, per matched collection, on the lists the match allows:
 
-1. If `chooseMatchPicks` finds a loose copy, it is a candidate.
+1. If there is a loose copy that can be sent, it is a candidate.
 2. Else take the lowest-id set that holds the collection, is `open` and has room. A set already taken covers it.
 3. Drop the loose candidates whose collection a taken set brings.
 
@@ -302,12 +302,12 @@ Four procedures in the `list` router, over `findHeldList` as the price update is
 | `list.makeSets` | `slug`, `sets: { entryIds }[]` (1 to 500 sets, 2 to 200 ids each), `price`, `asks` | One transaction under `lockList`: checks, `writeSets`, sweep of empty sets |
 | `list.editSet` | `slug`, `setId`, `price`, `asks` | Updates the row |
 | `list.ungroupSets` | `slug`, `setIds` | Clears the entries, deletes the rows |
-| `list.keepSet` | `slug`, `setId`, `expected` | Clears members that can't be traded, sets `size` to what is left. Refused unless that equals `expected` and is 2 or more. Reads tradeability before the transaction |
+| `list.keepSet` | `slug`, `setId`, `expectedLeft` | Clears members that can't be traded, sets `size` to what is left. Refused unless that equals `expectedLeft` and is 2 or more. Reads tradeability before the transaction |
 
 All end with `touchList`. `writeSets` takes its ids from the sequence first, inserts all rows in one statement and updates the entries in one `UPDATE … FROM unnest(…)`. It then checks that it updated as many entries as asked. An entry that is gone, on another list or already in a set makes it fewer, and the transaction rolls back. The drain takes no list lock; a row it deletes first is simply not updated.
 
 - **The limit of 500 sits in `writeSets`,** the one function that inserts sets. Under the list lock it sweeps empty sets, counts the rest, writes only the groups that fit and returns how many. `makeSets` refuses `list_set_many` and rolls back when that is fewer than asked. A copy leaves the rest loose (Decision 7).
-- **`keepSet` reads the indexer first.** Which members can be traded comes from the indexer, and `packages/api/docs/lists.md` keeps such reads out of a write's transaction, where they would hold a connection and the list lock. So it reads the members and their tradeability, then locks the list, reads the members again, and refuses `list_set_changed` when they differ or when what is left is not `expected`.
+- **`keepSet` reads the indexer first.** Which members can be traded comes from the indexer, and `packages/api/docs/lists.md` keeps such reads out of a write's transaction, where they would hold a connection and the list lock. So it reads the members and their tradeability, then locks the list, reads the members again, and refuses `list_set_changed` when they differ or when what is left is not `expectedLeft`.
 - **Deadlock.** The drain deletes many entries in one statement and the set writers update many, in no shared order, so each can hold a row the other needs. Postgres then ends one with SQLSTATE 40P01. The set writers turn that into `list_set_changed`, which tells the owner to refresh and try again; the drain runs again by itself.
 
 New `LIST_REFUSALS`: `list_set_list` (wrong list or wrong term), `list_set_entries`, `list_set_many` (over 500 on the list), `list_set_changed`.
@@ -520,6 +520,17 @@ In psql on the clone, each in a transaction rolled back: an entry can't take a s
 - An estimated serial in a set's tile reads "~#12", as on the rest of the offer page. Lists and posts mark no estimate anywhere, so sets there don't either.
 
 **Left as it is:** a set's tile and card carry no "Also in your open offer"; the line "only goes as part of this set" is not announced; a refusal that names a collection picked both loose and in a hidden set outlines both; a counter to an offer from a list that hides serials opens on the partner's first post, as it does today.
+
+**Comment pass (task 10.3), 2026-12-25:** 174 comments went, 274 lines in 70 files. Six stay: two on the locks in the migration, two on live regions, one on focus, one on `content-visibility`. Facts the code can't show moved into the docs of both packages. Of the code it condemned, this was fixed:
+
+- After a failed Ungroup, from the list page's bar or in the composer, the page still waited to move focus, so a later untick could throw it to the title. A failure now ends the wait, and Ungroup from a card's menu never starts it.
+- `placeAsks` rows have no `kept` any more: it was true exactly where `listId` is null, which `createOffer` now reads.
+- `chooseMatchPicks` lost its get side, which `chooseSets` had replaced, and is `chooseGives`.
+- `addSet` returns null when it adds nothing, instead of the same array.
+- `FEED_SETS` and `SET_TILE_SLUGS` live once, in `schemas/trade.ts`, for the feed and the preview.
+- `list.keepSet` takes `expectedLeft`. Other names now say what a comment said.
+
+Left alone, with the reason: `sets` undefined means "not read yet" in `resolveGetAsks`, as every query's data does; `SetDialog` takes the objekts that were pressed in all three modes and finds the set from them; the list page and the composer each keep their own way to give focus back, since one watches the ticks (its button can sit in the "…" menu) and the other the pressed control; the `"a:1"` shorthand stays inside the test fixture.
 
 **AGENTS.md (task 12.2):** none changed. The read-first table of `packages/api/AGENTS.md` covers `services/list/`, `lib/list-*.ts`, `lib/offer-*.ts` and `services/trade/`; the traps of this change are in `apps/web/docs/trade.md` and `apps/web/docs/offers.md`.
 

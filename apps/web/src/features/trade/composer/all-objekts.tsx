@@ -129,7 +129,7 @@ function AllObjektsBody({
     act: (objekts: typeof selected, from: HTMLElement | null) => void,
   ): Action => ({ label, icon, run: (from) => act(selected, from) });
   const actions: Action[] = [
-    ...(setRatio && takes.terms
+    ...(setRatio && takes.priceOrRatio
       ? [
           {
             label: m.filter_set_ratio(),
@@ -147,7 +147,7 @@ function AllObjektsBody({
           },
         ]
       : []),
-    ...(price && takes.terms
+    ...(price && takes.priceOrRatio
       ? [
           {
             label: m.filter_set_price(),

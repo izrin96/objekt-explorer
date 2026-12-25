@@ -55,12 +55,20 @@ export function useListEntryActions({
   const { mutate: ungroupSets } = useUngroupSets();
   const ungrouping = useRef(false);
   const ungroup = useCallback(
-    (objekts: ListObjekt[]) => {
-      ungrouping.current = true;
-      ungroupSets({ slug, setIds: setIdsOf(objekts) });
-    },
+    (objekts: ListObjekt[]) => ungroupSets({ slug, setIds: setIdsOf(objekts) }),
     [slug, ungroupSets],
   );
+  const ungroupTicked = () => {
+    ungrouping.current = true;
+    ungroupSets(
+      { slug, setIds: setIdsOf(targets) },
+      {
+        onError: () => {
+          ungrouping.current = false;
+        },
+      },
+    );
+  };
   const setsTicked = setIdsOf(targets).length > 0;
   useEffect(() => {
     if (setsTicked || !ungrouping.current) return;
@@ -196,7 +204,7 @@ export function useListEntryActions({
           {
             label: m.list_set_ungroup(),
             icon: <LinkBreakIcon />,
-            onClick: () => ungroup(targets),
+            onClick: ungroupTicked,
           },
         ]
       : []),

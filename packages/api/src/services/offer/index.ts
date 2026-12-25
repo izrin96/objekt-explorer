@@ -201,7 +201,9 @@ export async function createOffer(
       refuseOffer("not_listed", { objektIds: refused.map((item) => item.objektId!) });
     }
   }
-  const keptIds = new Set(getRows.flatMap((row) => (row.kept ? [row.item.objektId!] : [])));
+  const keptIds = new Set(
+    getRows.flatMap((row) => (row.listId === null ? [row.item.objektId!] : [])),
+  );
   const asksThroughList = getRows.some((row) => row.listId !== null);
   const items: ItemRow[] = [
     ...input.give.map((item) => ({

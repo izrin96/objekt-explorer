@@ -62,7 +62,7 @@ export function SelectBar({ objekts, children, secondary = NO_SECONDARY }: Selec
   const selected = objekts.filter((objekt) => ids.has(objekt.id));
   const empty = ids.size === 0;
   const allSelected = objekts.length > 0 && selected.length === objekts.length;
-  const wide = secondary.length > 2;
+  const overflowsBelowLg = secondary.length > 2;
 
   return (
     <ToolbarPrimitive.Root
@@ -84,7 +84,10 @@ export function SelectBar({ objekts, children, secondary = NO_SECONDARY }: Selec
             <Button
               size="sm"
               variant="outline"
-              className={cn(selectBarActionClass, wide ? "max-lg:hidden" : "max-sm:hidden")}
+              className={cn(
+                selectBarActionClass,
+                overflowsBelowLg ? "max-lg:hidden" : "max-sm:hidden",
+              )}
             />
           }
         >
@@ -126,7 +129,7 @@ export function SelectBar({ objekts, children, secondary = NO_SECONDARY }: Selec
                     className={cn(
                       selectBarActionClass,
                       "shrink-0 max-sm:size-8",
-                      wide ? "lg:hidden" : "sm:hidden",
+                      overflowsBelowLg ? "lg:hidden" : "sm:hidden",
                     )}
                   />
                 }

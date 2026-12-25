@@ -202,7 +202,7 @@ function askedIn(ask: OfferPick, set: PartnerSet): OfferPick[] {
             ? pick.collectionSlug === ask.collectionSlug
             : pick.objektId === ask.objektId,
         );
-  if (only) only.asked = true;
+  if (only) only.onlyInSet = true;
   return own;
 }
 

@@ -24,15 +24,15 @@ export function addSet(
   picks: readonly OfferPick[],
   set: PartnerSet,
   limit: number,
-): readonly OfferPick[] {
-  if (holdsSet(picks, set.id)) return picks;
+): readonly OfferPick[] | null {
+  if (holdsSet(picks, set.id)) return null;
   const own = picksOfSet(set);
   const keys = new Set(own.map((pick) => pick.key));
   const byName = new Set(own.flatMap((pick) => (pick.objektId ? [] : [pick.collectionSlug])));
   const left = picks.filter(
     (pick) => !keys.has(pick.key) && !(pick.kept && byName.has(pick.collectionSlug)),
   );
-  return totalOf(left) + totalOf(own) > limit ? picks : [...left, ...own];
+  return totalOf(left) + totalOf(own) > limit ? null : [...left, ...own];
 }
 
 export const takeOutSet = (picks: readonly OfferPick[], id: number) =>

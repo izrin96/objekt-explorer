@@ -23,6 +23,12 @@ export const PREVIEW_LIMIT = 22;
 /** the same for a one-sided post, whose side takes the whole middle column */
 export const SOLO_PREVIEW_LIMIT = 46;
 
+/** sets drawn per side of a post in a feed or a preview; the rest are counted */
+export const FEED_SETS = 4;
+
+/** collections named per set tile */
+export const SET_TILE_SLUGS = 24;
+
 /** Whether `filter` can show anything for these sides: a one-way view needs its own side. */
 export function filterFits(filter: TradeFilter, sides: { have: boolean; want: boolean }) {
   switch (filter) {
@@ -187,28 +193,31 @@ const feedCollectionsSchema = z.record(
   z.union([ownedObjektSchema, indexedObjektSchema]),
 );
 
-const sideSetSchema = z.object({
-  id: z.number().int(),
-  size: z.number().int().meta({ description: "How many objekts the set holds" }),
-  price: z
-    .number()
-    .optional()
-    .meta({ description: "The price of the whole set, on a sale side that names one" }),
-  asks: z.number().int().optional().meta({
-    description: "How many objekts the owner wants for the whole set, on a have side that says",
-  }),
-  slugs: z.array(z.string()).meta({
-    description: "The collection of each of its objekts, newest first; a feed post names up to 24",
-  }),
-  ringed: z.literal(true).optional().meta({ description: "One of its objekts matches" }),
-  near: z
-    .array(z.number().int())
-    .optional()
-    .meta({ description: "It holds near matches only: the viewer's lists behind them" }),
-  ratio: z.number().int().optional().meta({
-    description: "With no `asks`, the highest trade ratio of its objekts; absent is 1:1",
-  }),
-});
+const sideSetSchema = z
+  .object({
+    id: z.number().int(),
+    size: z.number().int().meta({ description: "How many objekts the set holds" }),
+    price: z
+      .number()
+      .optional()
+      .meta({ description: "The price of the whole set, on a sale side that names one" }),
+    asks: z.number().int().optional().meta({
+      description: "How many objekts the owner wants for the whole set, on a have side that says",
+    }),
+    slugs: z.array(z.string()).meta({
+      description:
+        "The collection of each of its objekts, newest first; a feed post names up to 24",
+    }),
+    ringed: z.literal(true).optional().meta({ description: "One of its objekts matches" }),
+    near: z
+      .array(z.number().int())
+      .optional()
+      .meta({ description: "It holds near matches only: the viewer's lists behind them" }),
+    ratio: z.number().int().optional().meta({
+      description: "With no `asks`, the highest trade ratio of its objekts; absent is 1:1",
+    }),
+  })
+  .meta({ description: "Objekts of one side that go only together" });
 
 const feedSideSchema = z.object({
   role: z.enum(["have", "want", "sale"]),

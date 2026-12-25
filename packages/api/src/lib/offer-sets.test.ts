@@ -17,13 +17,13 @@ type Entry = {
   hideSerial: boolean;
 };
 
-const slugOf = (objektId: string) => objektId.replace(/\d+$/, "");
+const collectionOfToken = (objektId: string) => objektId.replace(/\d+$/, "");
 
 const on = (objektIds: string, setId: number | null = null, listSlug = "spares"): Entry[] =>
   objektIds.split(" ").map((objektId) => ({
     listId: LIST,
     listSlug,
-    collectionSlug: slugOf(objektId),
+    collectionSlug: collectionOfToken(objektId),
     objektId,
     setId,
     hideSerial: false,
@@ -40,7 +40,9 @@ const row = (id: number, size: number): SetRow => ({
 
 type Ask = { collectionSlug: string; objektId?: string; setId?: number };
 const byToken = (objektIds: string): Ask[] =>
-  objektIds.split(" ").map((objektId) => ({ collectionSlug: slugOf(objektId), objektId }));
+  objektIds
+    .split(" ")
+    .map((objektId) => ({ collectionSlug: collectionOfToken(objektId), objektId }));
 const anyOf = (slugs: string, setId?: number): Ask[] =>
   slugs.split(" ").map((collectionSlug) => ({ collectionSlug, setId }));
 
@@ -59,7 +61,7 @@ const refused = (objektIds: string, collectionSlugs = "") => ({
 });
 const passed = (...setIdByAsk: (number | null)[]) => ({ ok: true as const, setIdByAsk });
 
-function place(entries: Entry[], sets: SetRow[], asks: Ask[], offered: string) {
+function placeThenCheck(entries: Entry[], sets: SetRow[], asks: Ask[], offered: string) {
   const placed = placeAsks({
     asks,
     entries,
@@ -197,34 +199,38 @@ describe("placeAsks and checkSets on a counter", () => {
   });
 
   test("7. kept objekts alone", () => {
-    expect(place(four, s4, byToken("a b"), AB)).toMatchObject({ ok: true });
+    expect(placeThenCheck(four, s4, byToken("a b"), AB)).toMatchObject({ ok: true });
   });
 
   test("8. a third objekt", () => {
-    expect(place(four, s4, byToken("a b c"), AB)).toEqual(refused("c"));
+    expect(placeThenCheck(four, s4, byToken("a b c"), AB)).toEqual(refused("c"));
   });
 
   test("9. the rest of the set", () => {
-    expect(place(four, s4, byToken("a b c d"), AB)).toEqual(passed(S, S, S, S));
+    expect(placeThenCheck(four, s4, byToken("a b c d"), AB)).toEqual(passed(S, S, S, S));
   });
 
   test("18. a loose objekt", () => {
-    expect(place([...four, ...on("e")], s4, byToken("a b e"), AB)).toMatchObject({ ok: true });
+    expect(placeThenCheck([...four, ...on("e")], s4, byToken("a b e"), AB)).toMatchObject({
+      ok: true,
+    });
   });
 
   test("19. hidden serials, the whole set by name", () => {
     const asks = [...byToken("a b"), ...anyOf("a b c d", S)];
-    expect(place(quiet, s4, asks, AB)).toEqual(passed(null, null, S, S, S, S));
+    expect(placeThenCheck(quiet, s4, asks, AB)).toEqual(passed(null, null, S, S, S, S));
   });
 
   test("20. hidden serials, a third by name of its collection alone", () => {
-    expect(place(quiet, s4, [...byToken("a b"), ...anyOf("c")], AB)).toEqual(refused("", "c"));
+    expect(placeThenCheck(quiet, s4, [...byToken("a b"), ...anyOf("c")], AB)).toEqual(
+      refused("", "c"),
+    );
   });
 
   test("21 and 22. hidden serials, a token not kept: a member's, a loose copy's and one on no list answer alike", () => {
     const entries = hidden([...four, ...on("a2")]);
     const answerTo = (objektId: string) =>
-      place(entries, s4, [...byToken(objektId), ...anyOf("a b c d", S)], "z");
+      placeThenCheck(entries, s4, [...byToken(objektId), ...anyOf("a b c d", S)], "z");
     const member = answerTo("a");
     const loose = answerTo("a2");
     expect(member).toEqual(notListed("a"));
@@ -238,8 +244,8 @@ describe("placeAsks and checkSets on a counter", () => {
   test("hidden serials, a kept member and a kept loose copy answer alike", () => {
     const entries = hidden([...four, ...on("a2")]);
     for (const asks of [anyOf("a"), anyOf("a a"), anyOf("c"), anyOf("a b c d", S)]) {
-      const member = place(entries, s4, [...byToken("a"), ...asks], "a a2");
-      expect(member).toEqual(place(entries, s4, [...byToken("a2"), ...asks], "a a2"));
+      const member = placeThenCheck(entries, s4, [...byToken("a"), ...asks], "a a2");
+      expect(member).toEqual(placeThenCheck(entries, s4, [...byToken("a2"), ...asks], "a a2"));
       expect(member).not.toMatchObject({ objektIds: [expect.anything()] });
     }
   });
@@ -310,7 +316,10 @@ describe("shareOnList", () => {
     new Map(
       objektIds
         .split(" ")
-        .map((id) => [id, { slug: slugOf(id), transferable: !stuck.split(" ").includes(id) }]),
+        .map((id) => [
+          id,
+          { slug: collectionOfToken(id), transferable: !stuck.split(" ").includes(id) },
+        ]),
     );
   const base = {
     sets: s4,

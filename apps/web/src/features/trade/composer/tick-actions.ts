@@ -6,7 +6,7 @@ export function tickActions(ticked: readonly Ticked[], takesSets: boolean) {
   const loose = looseOf(ticked).length;
   const setIds = takesSets ? setIdsOf(ticked) : [];
   return {
-    terms: ticked.length === 0 || loose > 0,
+    priceOrRatio: ticked.length === 0 || loose > 0,
     group: takesSets && canGroup(ticked),
     edit: setIds.length === 1 && loose === 0,
     ungroup: setIds.length > 0,

@@ -8,6 +8,9 @@ Every surface draws a ratio with `RatioChip` (`features/list/ratio-chip.tsx`), w
 
 - A post's sets are in `side.sets`, never in `side.items`; `copyCount` counts their objekts, so a strip's loose copies are `copyCount` less `setCopies` and the rules' counts (`set-tiles.ts`).
 - The "+N" sheet gets every set on its first page, and `matched` counts ringed sets as well as ringed collections: compare it with both, or the matched tab pages forever.
+- One set can hold two copies of one collection, so an id or a slug is not unique inside it.
+- A set write reloads the list when it fails too: the refusals say the list changed. Fix sets, Ungroup and Group as a set each take the control that was pressed away with them, so each moves focus itself.
+- The Compare view's objekts carry no `set`, so it has no set actions.
 - The composer draws sets from the entries (`entry.set`), with the list page's helpers and dialogs (`features/list/set-*`, `fix-sets-dialog.tsx`). The preview has no ticks, so Group as a set is All objekts' only and a set's tile there holds Edit this set and Ungroup.
 
 ## Post composer

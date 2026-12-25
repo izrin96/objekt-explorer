@@ -22,11 +22,11 @@ const heldIn = (picks: readonly OfferPick[], keys: readonly string[]) =>
 
 export function matchesFit({
   matched,
-  leftOut = 0,
-}: Pick<AddedMatches, "matched" | "leftOut">): Sides<number | null> {
+  getLeftOut = 0,
+}: Pick<AddedMatches, "matched" | "getLeftOut">): Sides<number | null> {
   return {
     give: matched.give > OFFER_SIDE_LIMIT ? OFFER_SIDE_LIMIT : null,
-    get: leftOut > 0 ? matched.get - leftOut : null,
+    get: getLeftOut > 0 ? matched.get - getLeftOut : null,
   };
 }
 

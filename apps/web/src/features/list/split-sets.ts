@@ -55,12 +55,11 @@ export function splitByMember(objekts: readonly SplitObjekt[]): Split {
       kindOf,
     );
     const held = kinds.map((kind) => copies.get(kind.key)?.length ?? 0);
-    const [fewest = 0, second = 0] = held.toSorted((a, b) => a - b);
-    return { copies, held, fewest, second };
+    return { copies, held };
   });
 
-  const sets = members.flatMap(({ copies, fewest }) =>
-    Array.from({ length: fitsSet(size) ? fewest : 0 }, (_, i) => ({
+  const sets = members.flatMap(({ copies, held }) =>
+    Array.from({ length: fitsSet(size) ? Math.min(...held) : 0 }, (_, i) => ({
       entryIds: kinds.map((kind) => copies.get(kind.key)![i]!.entryId),
     })),
   );
@@ -71,7 +70,7 @@ export function splitByMember(objekts: readonly SplitObjekt[]): Split {
   for (const [k, kind] of kinds.entries()) {
     if (having[k] !== least || !fitsSet(size - 1)) continue;
     const without = sum(
-      members.map(({ held, fewest, second }) => (held[k] === fewest ? second : fewest)),
+      members.map(({ held }) => Math.min(...held.filter((_, other) => other !== k))),
     );
     if (without > (drop?.sets ?? sets.length)) {
       drop = { number: kind.number, members: least, sets: without };

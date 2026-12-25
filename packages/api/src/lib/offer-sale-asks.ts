@@ -25,12 +25,12 @@ export function heldCopies(
 const entryAsk = (ask: SaleEntryAsk): EntryAsk => (ask.qyop ? "qyop" : ask.price);
 
 export function saleAsksOf(
-  entries: readonly PricedEntry[],
+  loose: readonly PricedEntry[],
   held: readonly HeldCopy[],
   members: readonly PricedEntry[] = [],
 ): SalePrices {
   const heldBySlug = Map.groupBy(held, (copy) => copy.slug);
-  const priced = entries.filter((entry) => entry.ask !== null);
+  const priced = loose.filter((entry) => entry.ask !== null);
   const byList = Map.groupBy(priced, (entry) => entry.listSlug);
   const covering = entryCovering(priced);
   const prices: SalePrices = {};
