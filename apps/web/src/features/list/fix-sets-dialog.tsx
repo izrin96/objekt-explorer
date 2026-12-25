@@ -26,6 +26,9 @@ import { SetTermsField } from "./set-terms-field";
 
 type SetToFix = ReturnType<typeof setsToFix<ListObjekt>>[number];
 
+/** All its row fills in: with any of it changed, what was typed is out of date. */
+const rowKey = ({ set, left }: SetToFix) => [set.id, left, set.price, set.asks].join("-");
+
 export function FixSets({
   entries,
   slug,
@@ -91,12 +94,14 @@ function FixSetsDialog({
   const ungroup = useUngroupSets();
   const pending = keep.isPending || ungroup.isPending;
   const listRef = useRef<HTMLUListElement>(null);
+  const rows = sets.map(rowKey).join();
 
   useEffect(() => {
-    // a fixed set's row goes, and a button turns off while it saves: focus goes with either
+    // a fixed set's row goes, one another tab changed is drawn anew, and a button turns off while
+    // it saves: focus goes with each
     if (pending || document.activeElement !== document.body) return;
     listRef.current?.querySelector<HTMLElement>("[data-set-actions] button")?.focus();
-  }, [pending, sets.length]);
+  }, [pending, rows]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -109,7 +114,7 @@ function FixSetsDialog({
           <ul ref={listRef} className="flex flex-col divide-y">
             {sets.map((entry) => (
               <SetRow
-                key={`${entry.set.id}-${entry.left}`}
+                key={rowKey(entry)}
                 {...entry}
                 sale={sale}
                 currency={currency}
