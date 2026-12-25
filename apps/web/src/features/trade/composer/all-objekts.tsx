@@ -13,7 +13,7 @@ import {
 } from "@phosphor-icons/react";
 import type { ListObjekt } from "@repo/lib/types/objekt";
 import { useQuery } from "@tanstack/react-query";
-import { type ReactNode, useRef, useState } from "react";
+import { memo, type ReactNode, useRef, useState } from "react";
 
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
@@ -32,8 +32,11 @@ import { formatPrice } from "@/features/list/list-price";
 import { listEntriesOptions, listFindOptions } from "@/features/list/queries";
 import { RatioChip } from "@/features/list/ratio-chip";
 import { groupRatio, type RatioSide, ratioName } from "@/features/list/ratio-text";
-import { looseOf } from "@/features/list/set-entries";
-import { entrySetLabels } from "@/features/list/set-label";
+import { splitSets } from "@/features/list/set-entries";
+import type { SetListTerms } from "@/features/list/set-label";
+import { setNameOf } from "@/features/list/set-name";
+import { entrySetView } from "@/features/list/set-tile-view";
+import { SET_ITEM, SET_TOGGLES, SetToggle } from "@/features/list/set-toggle";
 import { useOpenAddToList } from "@/features/list/use-open-add-to-list";
 import { entryTiles, type Tile } from "@/features/list/want-tiles";
 import { CardGridSkeleton } from "@/features/objekt/card-grid";
@@ -41,6 +44,7 @@ import { PriceCaption, RATIO_ON_CARD } from "@/features/objekt/objekt-card";
 import { VirtualCardGrid } from "@/features/objekt/virtual-card-grid";
 import { LoadError } from "@/features/trade/load-error";
 import { formatCount } from "@/lib/number";
+import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
 import { SideAddToList } from "./preview-entries";
@@ -93,37 +97,34 @@ function AllObjektsBody({
   const entries = entriesQuery.data ?? [];
   const filtered = pickerFiltered(filters);
   const isWant = stored?.listType === "want";
-  const rows = entryTiles(
-    filtered ? filterObjekts(toFilterSearch(filters), entries) : entries,
-    isWant,
+  const passing = new Set(
+    (filtered ? filterObjekts(toFilterSearch(filters), entries) : entries).map(
+      ({ entryId }) => entryId,
+    ),
   );
+  const { sets, loose } = splitSets(entries, ({ entryId }) => passing.has(entryId));
+  const rows = entryTiles(loose, isWant);
   const selectedTiles = entryTiles(entries, isWant).filter(([lead]) => ticked.has(lead.entryId));
   const selected = selectedTiles.flat();
   const count = selected.length;
   const none = count === 0;
   const listRatio = stored?.ratio ?? null;
-  const setLabels = entrySetLabels(entries, {
-    currency,
-    swaps: ratio === "have" ? { listRatio } : null,
-  });
+  const listTerms: SetListTerms = { currency, swaps: ratio === "have" ? { listRatio } : null };
 
-  const toggle = (entryId: number) =>
+  const tickedAll = (tiles: readonly ListObjekt[]) =>
+    tiles.length > 0 && tiles.every(({ entryId }) => ticked.has(entryId));
+  const toggle = (tiles: readonly ListObjekt[]) =>
     setTicked((prev) => {
       const next = new Set(prev);
-      if (next.has(entryId)) next.delete(entryId);
-      else next.add(entryId);
-      return next;
-    });
-  const allTicked = rows.length > 0 && rows.every(([lead]) => ticked.has(lead.entryId));
-  const tickRows = () =>
-    setTicked((prev) => {
-      const next = new Set(prev);
-      for (const [lead] of rows) {
-        if (allTicked) next.delete(lead.entryId);
-        else next.add(lead.entryId);
+      const on = tiles.some(({ entryId }) => !prev.has(entryId));
+      for (const { entryId } of tiles) {
+        if (on) next.add(entryId);
+        else next.delete(entryId);
       }
       return next;
     });
+  const shown = [...sets.flatMap(({ members }) => members), ...rows.map(([lead]) => lead)];
+  const allTicked = tickedAll(shown);
 
   const { price, ratio: setRatio, count: setCount, remove } = bulkActions;
   const takes = tickActions(selected, takesSets);
@@ -175,6 +176,12 @@ function AllObjektsBody({
     ? m.trade_composer_all_remove_none()
     : m.trade_composer_all_remove({ count: formatCount(count) });
 
+  const tickedSets = new Map(
+    splitSets(selected, () => true).sets.flatMap(({ id, members }) => {
+      const set = { id, name: setNameOf(members) };
+      return members.map(({ entryId }) => [String(entryId), set] as const);
+    }),
+  );
   const tray = {
     ticked: new Map(selected.map((entry) => [String(entry.entryId), entry])),
     onUntick: (key: string) =>
@@ -185,8 +192,9 @@ function AllObjektsBody({
       }),
     onClear: () => setTicked(new Set()),
     stacked: isWant,
+    sets: tickedSets,
     action: (
-      <Button variant="ghost" size="xs" disabled={rows.length === 0} onClick={tickRows}>
+      <Button variant="ghost" size="xs" disabled={shown.length === 0} onClick={() => toggle(shown)}>
         {filtered
           ? allTicked
             ? m.trade_composer_all_untick_shown()
@@ -231,7 +239,7 @@ function AllObjektsBody({
               />
             ) : entriesQuery.isPending ? (
               <CardGridSkeleton />
-            ) : rows.length === 0 ? (
+            ) : shown.length === 0 ? (
               <EmptyState
                 icon={CardsThreeIcon}
                 bordered={false}
@@ -243,17 +251,31 @@ function AllObjektsBody({
               />
             ) : (
               <VirtualCardGrid
+                above={
+                  sets.length > 0 ? (
+                    <ul role="presentation" className={cn(SET_TOGGLES, "pb-3")}>
+                      {sets.map(({ id, members }) => (
+                        <SetTick
+                          key={id}
+                          members={members}
+                          terms={listTerms}
+                          ticked={tickedAll(members)}
+                          onToggle={toggle}
+                        />
+                      ))}
+                    </ul>
+                  ) : null
+                }
                 sections={[{ title: null, items: rows }]}
                 getKey={([lead]) => String(lead.entryId)}
                 renderItem={(tile) => (
                   <EntryTile
                     tile={tile}
                     ticked={ticked.has(tile[0].entryId)}
-                    onToggle={() => toggle(tile[0].entryId)}
+                    onToggle={() => toggle([tile[0]])}
                     side={ratio}
                     listRatio={listRatio}
                     currency={currency}
-                    setLabel={tile[0].set && setLabels.get(tile[0].set.id)}
                   />
                 )}
               />
@@ -334,6 +356,32 @@ function AllObjektsBody({
   );
 }
 
+// memo: a side can hold 500 sets, and each tick would draw every one again
+const SetTick = memo(function SetTick({
+  members,
+  terms,
+  ticked,
+  onToggle,
+}: {
+  members: readonly ListObjekt[];
+  terms: SetListTerms;
+  ticked: boolean;
+  onToggle: (members: readonly ListObjekt[]) => void;
+}) {
+  const { name, label, objekts } = entrySetView(members, terms);
+  return (
+    <li role="presentation" className={SET_ITEM}>
+      <SetToggle
+        name={name}
+        label={label}
+        objekts={objekts.flatMap(({ objekt }) => objekt ?? [])}
+        pressed={ticked}
+        onToggle={() => onToggle(members)}
+      />
+    </li>
+  );
+});
+
 function EntryTile({
   tile,
   ticked,
@@ -341,7 +389,6 @@ function EntryTile({
   side,
   listRatio,
   currency,
-  setLabel,
 }: {
   tile: Tile<ListObjekt>;
   ticked: boolean;
@@ -349,10 +396,9 @@ function EntryTile({
   side: RatioSide | null;
   listRatio: number | null;
   currency: string | null;
-  setLabel: string | undefined;
 }) {
   const [entry] = tile;
-  const applied = side ? groupRatio(looseOf(tile), listRatio) : null;
+  const applied = side ? groupRatio(tile, listRatio) : null;
   return (
     <TickTile
       objekt={entry}
@@ -378,9 +424,7 @@ function EntryTile({
         ) : undefined
       }
       caption={
-        setLabel !== undefined ? (
-          <PriceCaption price={setLabel} note={currency !== null ? entry.note : undefined} />
-        ) : currency === null ? undefined : (
+        currency === null ? undefined : (
           <PriceCaption
             price={formatPrice(currency, entry, false)}
             priceMuted={entry.price === null && !entry.isQyop}

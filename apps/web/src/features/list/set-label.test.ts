@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { entrySetLabels, memberSetLabel, memberWants, setLabel } from "./set-label";
+import { entrySetLabel, memberSetLabel, memberWants, setLabel } from "./set-label";
 
 const set = (extra: Partial<Parameters<typeof setLabel>[0]> = {}) => ({
   size: 4,
@@ -42,39 +42,35 @@ describe("setLabel", () => {
   });
 });
 
-describe("entrySetLabels", () => {
-  const member = (id: number, asks: number | null, ratio: number | null = null) => ({
-    set: { id, size: 2, price: null, asks, missing: 0 },
+describe("entrySetLabel", () => {
+  const member = (asks: number | null, ratio: number | null = null) => ({
+    set: { id: 1, size: 2, price: null, asks, missing: 0 },
     ratio,
   });
-  const labels = (entries: ReturnType<typeof member>[], listRatio: number | null = null) =>
-    Object.fromEntries(entrySetLabels(entries, { currency: null, swaps: { listRatio } }));
+  const label = (members: ReturnType<typeof member>[], listRatio: number | null = null) =>
+    entrySetLabel(members, { currency: null, swaps: { listRatio } });
 
   test("a set with no number wants the sum of its objekts' ratios", () => {
-    expect(labels([member(1, null, 3), member(1, null)])).toEqual({ 1: "Set of 2 · wants 4" });
+    expect(label([member(null, 3), member(null)])).toBe("Set of 2 · wants 4");
   });
 
   test("the list's ratio counts for an objekt with none", () => {
-    expect(labels([member(1, null, 3), member(1, null)], 2)).toEqual({ 1: "Set of 2 · wants 5" });
+    expect(label([member(null, 3), member(null)], 2)).toBe("Set of 2 · wants 5");
   });
 
   test("a sum equal to the size stays out", () => {
-    expect(labels([member(1, null, 1), member(1, null)])).toEqual({ 1: "Set of 2" });
+    expect(label([member(null, 1), member(null)])).toBe("Set of 2");
   });
 
   test("its own number beats the sum", () => {
-    expect(labels([member(1, 2, 3), member(1, 2), member(2, 3), member(2, 3)])).toEqual({
-      1: "Set of 2",
-      2: "Set of 2 · wants 3",
-    });
+    expect(label([member(2, 3), member(2)])).toBe("Set of 2");
+    expect(label([member(3), member(3)])).toBe("Set of 2 · wants 3");
   });
 
   test("a sale list wants no number", () => {
-    const sale = entrySetLabels([member(1, null, 3), member(1, null)], {
-      currency: "USD",
-      swaps: null,
-    });
-    expect(sale.get(1)).toBe("Set of 2");
+    expect(entrySetLabel([member(null, 3), member(null)], { currency: "USD", swaps: null })).toBe(
+      "Set of 2",
+    );
   });
 });
 

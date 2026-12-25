@@ -64,20 +64,6 @@ export const entrySetLabel = (
   terms: SetListTerms,
 ): string => memberSetLabel(members, members[0]!.set!, terms);
 
-/** Each set's label by its id, from all of the list's entries. */
-export function entrySetLabels(
-  entries: readonly Pick<ListObjekt, "set" | "ratio">[],
-  terms: SetListTerms,
-): ReadonlyMap<number, string> {
-  const inSets = entries.filter((entry) => entry.set);
-  return new Map(
-    Array.from(
-      Map.groupBy(inSets, (entry) => entry.set!.id),
-      ([id, members]) => [id, entrySetLabel(members, terms)],
-    ),
-  );
-}
-
 export function missingSetsText(count: number): string {
   return count === 1
     ? m.list_set_missing_one()
