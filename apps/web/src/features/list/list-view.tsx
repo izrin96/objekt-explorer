@@ -109,9 +109,9 @@ function ListEntries() {
   const matches = useListMatches(list, matchable && showMatches);
 
   const rulesQuery = useListRules(list.slug, list.listType);
-  const rules = rulesQuery.data;
+  const rules = isWant ? rulesQuery.data : undefined;
   const scopeNarrowed = useArtistScopeNarrowed();
-  const ruleLines = isWant && rules && rules.length > 0 ? rules.map(ruleLine) : undefined;
+  const ruleLines = rules && rules.length > 0 ? rules.map(ruleLine) : undefined;
 
   const ownerSees = isOwner && list.isProfileBind && compare === null;
   const { query, objekts, wholeList, setEntries } = useListEntries({
@@ -362,7 +362,7 @@ function ListEntries() {
     isWant && rulesQuery.isError && !rules ? (
       <LoadError error={rulesQuery.error} onRetry={() => void rulesQuery.refetch()} />
     ) : (
-      <RulesStrip openSingle={onlyRules} />
+      <RulesStrip rules={rules} opensSingle={query.data ? onlyRules : undefined} />
     );
 
   if (compare !== null && query.isError) {
@@ -434,10 +434,9 @@ function ListEntries() {
   );
   return (
     <>
+      {onlyRules ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
       {rulesPart}
-      {onlyRules ? (
-        <div className="flex flex-wrap items-center gap-2">{actions}</div>
-      ) : (
+      {onlyRules ? null : (
         <FilterBar
           facets={facets}
           groups={groups}

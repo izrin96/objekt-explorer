@@ -133,7 +133,7 @@ When a want list's rules can't be read, the page SHALL say so with a way to try 
 
 #### Scenario: The rules read fails
 - **WHEN** the objekts of a list of rules only load, and its rules fail to
-- **THEN** the page shows the reason with Try again, and choosing it brings the rules
+- **THEN** the page says it could not load them, with Retry, and choosing it brings the rules
 
 ### Requirement: Show my matches on rules
 While Show my matches is on, the Rules strip SHALL show only the rules that want an objekt the viewer has, by the rules For you uses, all of them at once. Each SHALL read "N you have" in place of how many objekts it wants and carry the match ring on its front card, one of the viewer's own. Choosing one SHALL list the viewer's objekts it takes, as its tile on a post does. The page SHALL say that nothing matches only when no objekt and no rule matches.

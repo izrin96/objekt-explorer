@@ -17,12 +17,13 @@ import { refusalText } from "@/lib/refusal";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
+import { LIST_TITLE_ID } from "../list-header";
 import { RatioChip } from "../ratio-chip";
 import { appliedRatio } from "../ratio-text";
 import { useListOwned } from "../use-list-owned";
 import { useListTarget } from "../use-list-target";
 import { ConfirmRule } from "./confirm-rule";
-import { ruleObjektsOptions, useListRules } from "./queries";
+import { ruleObjektsOptions } from "./queries";
 import { RuleDialog } from "./rule-dialog";
 import { RuleFace } from "./rule-face";
 import { mergeRulePages, ruleColumns, ruleRows } from "./rule-layout";
@@ -34,18 +35,23 @@ type Rule = Awaited<ReturnType<typeof client.list.rules>>[number];
 
 const FIRST_RULES = 8;
 
-export function RulesStrip({ openSingle }: { openSingle: boolean }) {
-  const list = useListTarget();
-  const { data: rules } = useListRules(list.slug, list.listType);
+export function RulesStrip({
+  rules,
+  opensSingle,
+}: {
+  rules: readonly Rule[] | undefined;
+  opensSingle: boolean | undefined;
+}) {
   const [showAll, setShowAll] = useState(false);
-  const [chosenRuleId, setChosenRuleId] = useState<number | null>();
+  const [openRuleId, setOpenRuleId] = useState<number | null>();
   const firstHidden = useRef<HTMLButtonElement>(null);
   const headingId = useId();
 
-  if (list.listType !== "want" || !rules || rules.length === 0) return null;
+  if (openRuleId === undefined && rules && opensSingle !== undefined) {
+    setOpenRuleId(opensSingle && rules.length === 1 ? rules[0]!.id : null);
+  }
 
-  const single = openSingle && rules.length === 1 ? rules[0]!.id : null;
-  const openRuleId = chosenRuleId === undefined ? single : chosenRuleId;
+  if (!rules || rules.length === 0) return null;
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-1">
@@ -62,8 +68,8 @@ export function RulesStrip({ openSingle }: { openSingle: boolean }) {
             key={rule.id}
             rule={rule}
             expanded={rule.id === openRuleId}
-            closeAtOnce={openRuleId !== null && rule.id !== openRuleId}
-            onExpandedChange={(expanded) => setChosenRuleId(expanded ? rule.id : null)}
+            closeAtOnce={openRuleId != null && rule.id !== openRuleId}
+            onExpandedChange={(expanded) => setOpenRuleId(expanded ? rule.id : null)}
             tileRef={i === FIRST_RULES ? firstHidden : undefined}
           />
         ))}
@@ -223,6 +229,7 @@ function RuleRow({
             rule={rule}
             action={confirm}
             onClose={() => setConfirm(null)}
+            focusAfterDone={() => document.getElementById(LIST_TITLE_ID)}
           />
         </>
       ) : null}

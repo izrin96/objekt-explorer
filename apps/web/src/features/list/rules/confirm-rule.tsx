@@ -1,5 +1,5 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type RefObject, useRef } from "react";
+import { matchQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useRef } from "react";
 
 import { rich } from "@/components/shared/rich-message";
 import {
@@ -33,7 +33,7 @@ export function ConfirmRule({
   rule: Rule;
   action: "delete" | "detach" | null;
   onClose: () => void;
-  focusAfterDone?: RefObject<HTMLElement | null>;
+  focusAfterDone?: () => HTMLElement | null;
 }) {
   const queryClient = useQueryClient();
   const done = useRef(false);
@@ -55,9 +55,15 @@ export function ConfirmRule({
               ? m.rule_detached_one()
               : m.rule_detached({ count: formatCount(rule.canMatch) }),
       });
+      // before the rules: a list whose last rule is gone and whose objekts are still to come reads as empty
+      const entries = { queryKey: orpc.list.listEntries.key() };
+      await queryClient.invalidateQueries(entries);
       await Promise.all(
         [...RULE_KEYS, orpc.list.key()].map((queryKey) =>
-          queryClient.invalidateQueries({ queryKey }),
+          queryClient.invalidateQueries({
+            queryKey,
+            predicate: (query) => !matchQuery(entries, query),
+          }),
         ),
       );
     },
@@ -76,9 +82,7 @@ export function ConfirmRule({
     <AlertDialog open={action !== null} onOpenChange={(open) => !open && onClose()}>
       <AlertDialogPopup
         className="max-w-sm"
-        finalFocus={
-          focusAfterDone ? () => (done.current ? focusAfterDone.current : true) : undefined
-        }
+        finalFocus={focusAfterDone ? () => (done.current ? focusAfterDone() : true) : undefined}
       >
         <AlertDialogHeader>
           <AlertDialogTitle className="font-display">

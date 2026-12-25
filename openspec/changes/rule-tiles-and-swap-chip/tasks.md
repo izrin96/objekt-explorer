@@ -15,7 +15,7 @@
 
 ## 3. The list page around it
 
-- [ ] 3.1 `rulesOnly`, the bar with its actions alone, the single rule open, and `LoadError` for a failed rules read (decision 4). Verify: `list-view-rules.test.ts` covers rules only, rules and objekts, no rules, comparing and a narrowed artist choice; the scenarios of A list of rules only and Rules that don't load in the browser, as owner and signed out. Checks pass for `web`.
+- [x] 3.1 `rulesOnly`, the bar with its actions alone, the single rule open, and `LoadError` for a failed rules read (decision 4). Verify: `list-view-rules.test.ts` covers rules only, rules and objekts, no rules, comparing and a narrowed artist choice; the scenarios of A list of rules only and Rules that don't load in the browser, as owner and signed out. Checks pass for `web`.
 - [ ] 3.2 Show my matches on rules, with Trade's `RuleTiles` while the toggle is on (decision 5). Verify: the four scenarios of Show my matches on rules in the browser, and a have list's toggle as before, sets included. Checks pass for `web`.
 
 ## 4. The Trade row

@@ -6,7 +6,7 @@ import {
 } from "@repo/api/schemas/list-rule";
 import type { ValidArtist } from "@repo/cosmo/types/common";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useDeferredValue, useId, useState } from "react";
+import { useDeferredValue, useId, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -67,6 +67,7 @@ export function RuleDialog({
   rule,
   open,
   onOpenChange,
+  focusAfterDone,
 }: {
   slug: string;
   listName: string;
@@ -74,17 +75,25 @@ export function RuleDialog({
   rule?: EditedRule;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  focusAfterDone?: () => HTMLElement | null;
 }) {
+  const done = useRef(false);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogPopup className="max-w-lg">
+      <DialogPopup
+        className="max-w-lg"
+        finalFocus={focusAfterDone ? () => (done.current ? focusAfterDone() : true) : undefined}
+      >
         {open ? (
           <RuleForm
             slug={slug}
             listName={listName}
             listRatio={listRatio}
             rule={rule}
-            onDone={() => onOpenChange(false)}
+            onDone={() => {
+              done.current = true;
+              onOpenChange(false);
+            }}
           />
         ) : null}
       </DialogPopup>
