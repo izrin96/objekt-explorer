@@ -47,6 +47,17 @@ export function splitSets<T extends Entry>(
   };
 }
 
+/** The ticked entries of each set that is ticked in part, as when another tab grouped them since. */
+export function partlyTicked<T extends Entry>(
+  entries: readonly T[],
+  isTicked: (entry: T) => boolean,
+): T[] {
+  return splitSets(entries, isTicked).sets.flatMap(({ members }) => {
+    const ticked = members.filter(isTicked);
+    return ticked.length < members.length ? ticked : [];
+  });
+}
+
 /** Whether these entries, read for some artists only, hold a part of a set. */
 export function hasCutSet(entries: readonly Entry[]): boolean {
   const tradeable = entries.flatMap(({ set }) => (set && !set.gone ? [set] : []));

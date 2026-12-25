@@ -4,7 +4,7 @@ import { ruleLine } from "@repo/api/schemas/list-rule";
 import type { ValidCustomSort } from "@repo/cosmo/types/common";
 import type { ListObjekt } from "@repo/lib/types/objekt";
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useDeferredValue, useMemo, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 
 import { CountBar, TotalCount } from "@/components/shared/count-bar";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -60,8 +60,15 @@ import { useListRules } from "./rules/queries";
 import { RulesStrip } from "./rules/rules-strip";
 import { SetCountDialog } from "./set-count-dialog";
 import { SetDialog } from "./set-dialog";
-import { hasCutSet, looseOf, setMembersOf, splitSets, wholeSetsOnly } from "./set-entries";
-import { entrySetLabel, type SetListTerms } from "./set-label";
+import {
+  hasCutSet,
+  looseOf,
+  partlyTicked,
+  setMembersOf,
+  splitSets,
+  wholeSetsOnly,
+} from "./set-entries";
+import { entrySetLabel, setListTerms } from "./set-label";
 import { SetMemberActions } from "./set-member-actions";
 import { setNameOf } from "./set-name";
 import { SetPartNote } from "./set-part-note";
@@ -119,27 +126,32 @@ function ListEntries() {
     staleTime: 30_000,
     enabled: compare === null,
   });
-  const ownerSees = isOwner && list.isProfileBind && compare === null;
-  // a set is named, counted and ticked from all of it, also what the chosen artists leave out
-  const cutSet = useMemo(
-    () => compare === null && selectedArtistIds.length > 0 && hasCutSet(entriesQuery.data ?? []),
-    [compare, selectedArtistIds, entriesQuery.data],
-  );
-  const wholeQuery = useQuery({
-    ...listEntriesOptions(list.slug, []),
-    staleTime: 30_000,
-    enabled: (ownerSees && selectedArtistIds.length > 0) || cutSet,
-  });
-  const wholeEntries = selectedArtistIds.length > 0 ? wholeQuery.data : entriesQuery.data;
   const compareQuery = useCompareQuery(list.slug, compare);
-  const listQuery = cutSet && !wholeQuery.data ? wholeQuery : entriesQuery;
-  const query = compare !== null ? compareQuery : listQuery;
-
   const objekts = useMemo(() => {
     if (compare !== null) return compareQuery.data?.objekts ?? [];
     const entries = entriesQuery.data ?? [];
     return isOwner ? entries : wholeSetsOnly(entries);
   }, [compare, compareQuery.data, entriesQuery.data, isOwner]);
+
+  const ownerSees = isOwner && list.isProfileBind && compare === null;
+  const byArtist = selectedArtistIds.length > 0;
+  // a set is named, counted and ticked from all of it, also what the chosen artists leave out
+  const cutSet = useMemo(
+    () => compare === null && byArtist && hasCutSet(objekts),
+    [compare, byArtist, objekts],
+  );
+  const readsWhole = (ownerSees && byArtist) || cutSet;
+  const wholeQuery = useQuery({
+    ...listEntriesOptions(list.slug, []),
+    staleTime: 30_000,
+    enabled: readsWhole,
+  });
+  // a disabled query still hands back what an earlier read left in the cache
+  const wholeRead = readsWhole ? wholeQuery.data : undefined;
+  const wholeEntries = byArtist ? wholeRead : entriesQuery.data;
+  const listQuery = cutSet && !wholeRead ? wholeQuery : entriesQuery;
+  const query = compare !== null ? compareQuery : listQuery;
+
   const setEntries = useMemo(() => {
     if (compare !== null || !objekts.some((objekt) => objekt.set)) return null;
     const entries = wholeEntries ?? objekts;
@@ -194,6 +206,11 @@ function ListEntries() {
   const setOpener = useRef<Element | null>(null);
 
   useClearSelectionOnNavigate();
+  useEffect(() => {
+    const { ids: ticked, drop } = useSelection.getState();
+    const partly = partlyTicked(setEntries ?? [], ({ id }) => ticked.has(id));
+    if (partly.length > 0) drop(partly.map(({ id }) => id));
+  }, [setEntries]);
 
   const isSale = list.listType === "sale" && list.currency !== null;
   const canPrice = isOwner && isSale;
@@ -234,6 +251,10 @@ function ListEntries() {
     () => selectable.filter((objekt) => ids.has(objekt.id)),
     [selectable, ids],
   );
+  const addable = useMemo(
+    () => [...selectable, ...near.sets.flatMap(({ members }) => members), ...near.loose],
+    [selectable, near],
+  );
   const targets = useMemo(
     () => [
       ...selected.filter((objekt) => objekt.set),
@@ -261,8 +282,8 @@ function ListEntries() {
     },
   );
 
-  const listTerms = useMemo<SetListTerms>(
-    () => ({ currency, swaps: ratioSide === "have" ? { listRatio } : null }),
+  const listTerms = useMemo(
+    () => setListTerms({ side: ratioSide, currency, listRatio }),
     [currency, ratioSide, listRatio],
   );
   const renderObjekt = useCallback(
@@ -538,12 +559,12 @@ function ListEntries() {
           objekts={selectable}
           secondary={ownerActions}
           tickedWith={(objekt) =>
-            sets
+            [...sets, ...near.sets]
               .find(({ members }) => members.some(({ id }) => id === objekt.id))
               ?.members.map(({ id }) => id)
           }
         >
-          <AddToListAction objekts={selectable} />
+          <AddToListAction objekts={addable} />
         </SelectBar>
       )}
 

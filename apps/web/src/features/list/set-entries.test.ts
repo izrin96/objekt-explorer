@@ -8,6 +8,7 @@ import {
   hasCutSet,
   hasSet,
   looseOf,
+  partlyTicked,
   setIdsOf,
   setMembersOf,
   setsBroken,
@@ -181,6 +182,26 @@ describe("splitSets", () => {
   });
 });
 
+describe("partlyTicked", () => {
+  const list = [loose, member, other, broken];
+  const of = (...ids: number[]) => partlyTicked(list, ({ entryId }) => ids.includes(entryId));
+
+  test("names what is ticked of a set that is not ticked whole", () => {
+    expect(of(1, 2)).toEqual([member]);
+  });
+
+  test("a whole set, one with all it has left, and loose ones stay ticked", () => {
+    expect(of(1, 2, 3, 4)).toEqual([]);
+    expect(of()).toEqual([]);
+  });
+
+  test("grouped again another way, each new set is looked at alone", () => {
+    const again = [1, 2, 3, 4, 5].map((id) => entry(id, `c${id}`, { set: set(id < 4 ? 20 : 21) }));
+    const ticked = new Set([1, 2, 3, 4]);
+    expect(partlyTicked(again, ({ entryId }) => ticked.has(entryId))).toEqual([again[3]!]);
+  });
+});
+
 describe("hasCutSet", () => {
   const of = (count: number, extra: Partial<Set>) =>
     Array.from({ length: count }, (_, i) => entry(i + 1, `c${i}`, { set: set(1, extra) }));
@@ -195,6 +216,13 @@ describe("hasCutSet", () => {
     const gone = entry(9, "z", { set: set(1, { size: 4, missing: 1, gone: true }) });
     expect(hasCutSet([gone, ...of(2, { size: 4, missing: 1 })])).toBe(true);
     expect(hasCutSet([gone, ...of(3, { size: 4, missing: 1 })])).toBe(false);
+  });
+
+  test("to a visitor, who never sees it, a set missing one is no cut", () => {
+    const cut = [loose, ...of(2, { size: 4, missing: 1 })];
+    expect(hasCutSet(cut)).toBe(true);
+    expect(hasCutSet(wholeSetsOnly(cut))).toBe(false);
+    expect(hasCutSet(wholeSetsOnly([...cut, ...of(3, { id: 2, size: 4 })]))).toBe(true);
   });
 
   test("no set, no cut", () => {
