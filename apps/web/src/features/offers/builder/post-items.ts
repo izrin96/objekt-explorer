@@ -37,6 +37,16 @@ export function itemsOnList(
   });
 }
 
+/** Whether the pick's list still holds a loose copy of its collection. */
+export const holdsLoose = (
+  items: readonly CandidateItem[],
+  perList: PerList | undefined,
+  { listSlug, collectionSlug }: OfferPick,
+) =>
+  itemsOnList(items, perList, listSlug).some(
+    (item) => item.listSlug === listSlug && item.collectionSlug === collectionSlug,
+  );
+
 export function liveWithOffered(
   items: readonly CandidateItem[],
   onPost: readonly CandidateItem[],

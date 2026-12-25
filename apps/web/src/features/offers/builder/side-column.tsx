@@ -12,7 +12,7 @@ import { ObjektTile, type TileNote } from "@/features/offers/objekt-tile";
 import type { Collections, OfferPick, OfferSide } from "@/features/offers/pick";
 import { byCollection, countOf, totalOf } from "@/features/offers/quantity";
 import { objektsIn } from "@/features/offers/set-picks";
-import { partnerSetName } from "@/features/offers/set-view";
+import { pickedSetText } from "@/features/offers/set-view";
 import { AnySerial } from "@/features/offers/wrong-copy";
 import { formatCount } from "@/lib/number";
 import { joinList } from "@/lib/text";
@@ -148,7 +148,7 @@ export function SideColumn({
     for (const pick of own) problems.set(pick.key, problem);
   }
   const blockedPicks = picks.filter((pick) => problems.get(pick.key) !== null);
-  const blockedReasons = [...new Set(blockedPicks.map((pick) => problems.get(pick.key)))];
+  const blockedReasons = [...new Set(blockedPicks.flatMap((pick) => problems.get(pick.key) ?? []))];
   const focusPick = (index: number) => {
     const xs = listRef.current?.querySelectorAll<HTMLButtonElement>("[data-pick-remove]");
     (xs?.[Math.min(index, xs.length - 1)] ?? addRef.current)?.focus();
@@ -203,7 +203,11 @@ export function SideColumn({
               <span className="text-destructive-foreground font-medium">
                 {m.offer_blocked_banner({ count: formatCount(objektsIn(blockedPicks)) })}
               </span>
-              <span className="text-muted-foreground block">{blockedReasons.join(" · ")}</span>
+              {blockedReasons.map((reason) => (
+                <span key={reason} className="text-muted-foreground block">
+                  {reason}
+                </span>
+              ))}
             </p>
             <Button
               variant="outline"
@@ -221,12 +225,12 @@ export function SideColumn({
       {picks.length > 0 ? (
         <ul ref={listRef} className="grid grid-cols-4 gap-1 p-0.5 @sm:grid-cols-6">
           {cards.map(({ set, own }, i) => {
-            const name = partnerSetName(set, collections);
+            const { name, label } = pickedSetText(set, own, collections, setLabelOf);
             return (
               <li key={`set:${set.id}`} className="col-span-full min-w-0">
                 <SetCard
                   name={name}
-                  label={setLabelOf(set)}
+                  label={label}
                   picks={own}
                   collections={collections}
                   problem={problems.get(own[0]!.key) ?? null}

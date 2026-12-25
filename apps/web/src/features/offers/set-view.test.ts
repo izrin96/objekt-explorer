@@ -6,9 +6,11 @@ import { fromPartial } from "@total-typescript/shoehorn";
 import { NO_PICKER_FILTERS } from "@/features/filters/picker-filters";
 
 import { member, partnerSet } from "./set-fixture";
+import { picksOfSet } from "./set-picks";
 import {
   partnerSetLabel,
   partnerSetName,
+  pickedSetText,
   setObjekts,
   itemsInNameOrder,
   visibleSets,
@@ -106,5 +108,39 @@ describe("itemsInNameOrder", () => {
     expect(slugs(["nien"])).toEqual(["nien", "lynn", "mayu"]);
     expect(slugs(["nien", "mayu"])).toEqual(["mayu", "nien", "lynn"]);
     expect(slugs([])).toEqual(["lynn", "mayu", "nien"]);
+  });
+});
+
+describe("pickedSetText", () => {
+  const number = (no: number) => `atom01-lynn-${no}z`;
+  const lynns = Object.fromEntries(
+    [101, 102, 103, 104].map((no) => [number(no), collection(number(no), "Lynn", `${no}Z`)]),
+  );
+  const four = partnerSet(
+    7,
+    [101, 102, 103, 104].map((no) => `${number(no)}:${no}`),
+    { price: 9 },
+  );
+  const priced = (set: typeof four) =>
+    partnerSetLabel(set, { currency: "USD", objekts: {}, any: {} });
+  const text = (set: typeof four) => pickedSetText(set, picksOfSet(four), lynns, priced);
+
+  test("a set as it was picked has its own name and label, a new price included", () => {
+    expect(text(four)).toEqual({ name: "Lynn A101Z–104Z", label: "Set of 4 · $9.00" });
+    expect(text({ ...four, price: 12 }).label).toBe("Set of 4 · $12.00");
+  });
+
+  test("kept with fewer objekts, it reads as what was picked, with no price", () => {
+    const three = { ...four, size: 3, price: 7, items: four.items.slice(0, 3) };
+    expect(text(three)).toEqual({ name: "Lynn A101Z–104Z", label: "Set of 4" });
+  });
+
+  test("where serials are hidden, two copies in one pick count as two", () => {
+    const both = partnerSet(8, [number(101), number(102), number(101)]);
+    const fewer = partnerSet(8, [number(101), number(102)]);
+    expect(pickedSetText(fewer, picksOfSet(both), lynns, priced)).toEqual({
+      name: "Lynn A101Z–102Z +1",
+      label: "Set of 3",
+    });
   });
 });

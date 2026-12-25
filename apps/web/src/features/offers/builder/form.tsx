@@ -35,7 +35,7 @@ import {
 import { linkedReceiveOptions, offerReceiveAt } from "@/features/offers/receive-at";
 import { ReceiveAtSelect } from "@/features/offers/receive-at-select";
 import { offerRefusalOf, stillRefused } from "@/features/offers/refusal";
-import { sendablePicks, withWholeSets } from "@/features/offers/set-picks";
+import { sendablePicks, withoutGrouped, withWholeSets } from "@/features/offers/set-picks";
 import { partnerSetLabel } from "@/features/offers/set-view";
 import { useCurrency } from "@/features/settings/use-currency";
 import { currentUserOptions } from "@/features/user/queries";
@@ -101,7 +101,7 @@ import {
   postProblem,
   startWantOf,
 } from "./post-choice";
-import { itemsOnList, liveWithOffered, pickOnPost } from "./post-items";
+import { holdsLoose, itemsOnList, liveWithOffered, pickOnPost } from "./post-items";
 import { BuilderRefused, SendError } from "./refused";
 import { SideColumn } from "./side-column";
 import { Topup } from "./topup";
@@ -766,7 +766,13 @@ export function BuilderForm({
               picked={shown[picking]}
               live={theirSets && liveSets}
               onDone={(picks, found) => {
-                sides[picking][1](picks.map(({ replaces: _r, ...pick }) => pick));
+                const kept =
+                  picking === "get"
+                    ? withoutGrouped(picks, getShown, liveSets.values(), (pick) =>
+                        holdsLoose(theirItems, theirs.data?.perList, pick),
+                      )
+                    : picks;
+                sides[picking][1](kept.map(({ replaces: _r, ...pick }) => pick));
                 setSeen((current) => ({ ...current, ...found }));
                 if (knownSets.size > 0) keepSets();
                 setPicking(null);

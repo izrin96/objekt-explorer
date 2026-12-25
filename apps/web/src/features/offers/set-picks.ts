@@ -80,6 +80,27 @@ export function addSet(
 export const takeOutSet = (picks: readonly OfferPick[], id: number) =>
   picks.filter((pick) => pick.setId !== id);
 
+/** Takes out the picks of any copy that a set added since brings, once the list holds no loose one. */
+export function withoutGrouped(
+  picks: readonly OfferPick[],
+  before: readonly OfferPick[],
+  sets: Iterable<PartnerSet>,
+  listsLoose: (pick: OfferPick) => boolean,
+): OfferPick[] {
+  const added = [...sets].filter((set) => setPicked(picks, set) && !setPicked(before, set));
+  return picks.filter(
+    (pick) =>
+      pick.setId !== undefined ||
+      pick.objektId !== null ||
+      listsLoose(pick) ||
+      !added.some(
+        (set) =>
+          set.listSlug === pick.listSlug &&
+          set.items.some((item) => item.collectionSlug === pick.collectionSlug),
+      ),
+  );
+}
+
 export function withWholeSets(
   picks: readonly OfferPick[],
   keys: ReadonlySet<string>,

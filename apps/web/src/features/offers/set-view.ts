@@ -10,8 +10,10 @@ import { inNameOrder, setName } from "@/features/list/set-name";
 import { mapObjektWithTag } from "@/features/objekt/objekt-utils";
 
 import { candidateMatcher } from "./candidate-match";
-import type { Collections } from "./pick";
+import type { Collections, OfferPick } from "./pick";
+import { countOf } from "./quantity";
 import type { PickerFilters } from "./queries";
+import { setBroken } from "./set-picks";
 
 export function partnerSetLabel(set: PartnerSet, prices: SalePrices[string] | undefined) {
   const { size } = set;
@@ -19,9 +21,33 @@ export function partnerSetLabel(set: PartnerSet, prices: SalePrices[string] | un
   return setLabel({ size, price, asks: wantsOf(set) }, prices?.currency ?? null);
 }
 
-export function partnerSetName({ items }: Pick<PartnerSet, "items">, collections: Collections) {
+export function partnerSetName(
+  { items }: { items: readonly Pick<CandidateItem, "collectionSlug">[] },
+  collections: Collections,
+) {
   const parts = setNameParts(items.map((item) => item.collectionSlug));
   return setName(parts, collections[parts.first]);
+}
+
+/** Each copy a set's picks stand for: where serials are hidden, one pick can be two. */
+export const copiesOf = (picks: readonly OfferPick[]) =>
+  picks.flatMap((pick) => Array.from({ length: countOf(pick) }, () => pick));
+
+/** A picked set's name and label. One that changed since reads as what was picked, with no terms. */
+export function pickedSetText(
+  set: PartnerSet,
+  picks: readonly OfferPick[],
+  collections: Collections,
+  labelOf: (set: PartnerSet) => string,
+) {
+  if (!setBroken(picks, set.id, set)) {
+    return { name: partnerSetName(set, collections), label: labelOf(set) };
+  }
+  const items = copiesOf(picks);
+  return {
+    name: partnerSetName({ items }, collections),
+    label: setLabel({ size: items.length, price: null, asks: null }, null),
+  };
 }
 
 export const itemsInNameOrder = <T extends { collectionSlug: string }>(

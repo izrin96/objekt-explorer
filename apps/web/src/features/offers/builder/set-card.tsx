@@ -3,8 +3,7 @@ import type { ReactNode } from "react";
 import { SetFace } from "@/features/list/set-face";
 import { itemLabel, itemName } from "@/features/offers/format";
 import type { Collections, OfferPick } from "@/features/offers/pick";
-import { countOf } from "@/features/offers/quantity";
-import { itemsInNameOrder, setObjekts } from "@/features/offers/set-view";
+import { copiesOf, itemsInNameOrder, setObjekts } from "@/features/offers/set-view";
 import { joinList } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
@@ -24,9 +23,7 @@ export function SetCard({
   problem: string | null;
   slot: ReactNode;
 }) {
-  const members = itemsInNameOrder(
-    picks.flatMap((pick) => Array.from({ length: countOf(pick) }, () => pick)),
-  );
+  const members = itemsInNameOrder(copiesOf(picks));
   const onlyInSet = picks.find((pick) => pick.onlyInSet);
   return (
     <div
