@@ -139,9 +139,9 @@ describe("askedThroughSets", () => {
     expect(askedThroughSets(ask({ setId: 5 }), [member("a", "20")], [shown, named])).toBe(named);
   });
 
-  test("a named set that is gone falls back to the loose copy, else another set", () => {
+  test("a named set that is gone never becomes another set", () => {
     expect(askedThroughSets(ask({ setId: 5 }), [member("a", "20")], [shown])).toBeNull();
-    expect(askedThroughSets(ask({ setId: 5 }), [], [shown])).toBe(shown);
+    expect(askedThroughSets(ask({ setId: 5 }), [], [shown])).toBeNull();
   });
 
   test("a set on another list, or nothing, leaves the ask as it is", () => {

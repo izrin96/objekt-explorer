@@ -19,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { CopiedSets } from "@/features/list/copied-sets";
 import { ListLabel } from "@/features/list/list-label";
 import { useShelfLists } from "@/features/user/hooks";
 import { formatCount } from "@/lib/number";
@@ -103,12 +104,7 @@ export function CopyIntoDialog({
                     skipped: formatCount(preview.skipped),
                   })}
                 </p>
-                {preview.sets ? (
-                  <p>{m.list_set_copy_kept({ count: formatCount(preview.sets) })}</p>
-                ) : null}
-                {preview.loosened ? (
-                  <p>{m.list_set_copy_loose({ count: formatCount(preview.loosened) })}</p>
-                ) : null}
+                <CopiedSets sets={preview.sets} loosened={preview.loosened} />
               </>
             ) : null}
           </div>

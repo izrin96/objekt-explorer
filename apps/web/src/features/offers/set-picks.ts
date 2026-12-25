@@ -76,8 +76,7 @@ export function askedThroughSets(
   sets: readonly PartnerSet[],
 ): PartnerSet | null {
   const here = sets.filter((set) => set.listSlug === ask.listSlug);
-  const named = here.find((set) => set.id === ask.setId);
-  if (named) return named;
+  if (ask.setId !== undefined) return here.find((set) => set.id === ask.setId) ?? null;
   const isAsked = (item: CandidateItem) =>
     ask.objektId === null
       ? item.collectionSlug === ask.collectionSlug

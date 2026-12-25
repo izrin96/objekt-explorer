@@ -154,7 +154,7 @@ export function withoutHeld(
   return { rows: kept, skipped: rows.length - kept.length };
 }
 
-type SourceSet = Pick<SetRow, "id" | "size" | "price" | "asks">;
+export type SourceSet = Pick<SetRow, "id" | "size" | "price" | "asks">;
 
 export function setsCarried<R extends Pick<CopyRow, "sourceSetId">>(
   rows: readonly R[],

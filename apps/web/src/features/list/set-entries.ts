@@ -1,3 +1,4 @@
+import { SET_SIZE_MIN } from "@repo/api/schemas/list";
 import type { ListObjekt } from "@repo/lib/types/objekt";
 
 type Entry = Pick<ListObjekt, "set">;
@@ -11,7 +12,7 @@ export function setIdsOf(objekts: readonly Entry[]): number[] {
 }
 
 export function canGroup(objekts: readonly Entry[]): boolean {
-  return objekts.length >= 2 && looseOf(objekts).length === objekts.length;
+  return objekts.length >= SET_SIZE_MIN && looseOf(objekts).length === objekts.length;
 }
 
 export function priceTargets<T extends Entry & { collectionId: string }>(

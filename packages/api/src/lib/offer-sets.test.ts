@@ -337,11 +337,30 @@ describe("shareOnList", () => {
     expect(shared({})).toEqual({ whole: [S], open: [S], a: 1 });
   });
 
-  test("a reserved or named member closes the set and keeps nothing, where serials show", () => {
+  test("a reserved or named member closes the set, where serials show", () => {
     const closed = { whole: [S], open: [], a: 0 };
     expect(shared({ reserved: new Set(["a"]) })).toEqual(closed);
     expect(shared({ named: new Set(["a"]) })).toEqual(closed);
     expect(shared({ reserved: new Set(["a2"]) })).toEqual({ whole: [S], open: [S], a: 1 });
+  });
+
+  test("a set that can't be asked for keeps its free copies only where serials show", () => {
+    const states = [
+      { reserved: new Set(["b"]) },
+      { named: new Set(["b"]) },
+      { held: holds("a c d a2") },
+      { held: holds("a b c d a2", "b") },
+      { promised: (slug: string) => (slug === "b" ? 1 : 0) },
+    ];
+    for (const state of states) expect(shared(state)).toMatchObject({ open: [], a: 1 });
+    for (const state of states.slice(2)) {
+      expect(shared({ ...state, entries: hidden(spares) })).toMatchObject({ open: [], a: 0 });
+    }
+  });
+
+  test("a set asked for by name keeps nothing back from the offer that takes it", () => {
+    expect(shared({ asked: new Set([S]) }).a).toBe(0);
+    expect(shared({ asked: new Set([S]), entries: hidden(spares) }).a).toBe(0);
   });
 
   test("where serials are hidden, a taken member and a taken loose copy read the same", () => {
@@ -354,17 +373,17 @@ describe("shareOnList", () => {
   });
 
   test("promised copies come off before the sets take theirs", () => {
-    const sold = (slug: string) => (slug === "e" ? 0 : 1);
-    expect(shared({ promised: sold })).toEqual({ whole: [S], open: [], a: 0 });
-    expect(shared({ promised: (slug) => (slug === "a" ? 1 : 0) })).toEqual({
+    const entries = hidden(spares);
+    expect(shared({ entries, promised: () => 1 })).toEqual({ whole: [S], open: [], a: 0 });
+    expect(shared({ entries, promised: (slug) => (slug === "a" ? 1 : 0) })).toEqual({
       whole: [S],
       open: [S],
       a: 1,
     });
   });
 
-  test("a set missing an objekt is not whole and keeps nothing", () => {
-    const gone = { whole: [], open: [], a: 0 };
+  test("a set missing an objekt is neither whole nor open", () => {
+    const gone = { whole: [], open: [], a: 1 };
     expect(shared({ held: holds("a b c a2") })).toEqual(gone);
     expect(shared({ held: holds("a b c d a2", "d") })).toEqual(gone);
     expect(shared({ entries: spares.filter((entry) => entry.objektId !== "d") })).toEqual(gone);

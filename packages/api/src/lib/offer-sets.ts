@@ -150,10 +150,11 @@ export function shareOnList({
   const { members } = splitSets(entries);
   const hideSerial = entries.some((entry) => entry.hideSerial);
   const taken = (id: string) => reserved.has(id) || named.has(id);
-  const states = settleSets(sets, members, ({ objektId, collectionSlug }) => {
+  const tradeable = ({ objektId, collectionSlug }: ListedEntry) => {
     const copy = objektId === null ? undefined : held.get(objektId);
     return copy !== undefined && copy.transferable && copy.slug === collectionSlug;
-  });
+  };
+  const states = settleSets(sets, members, tradeable);
   const whole = sets.filter((set) => isWhole(states.get(set.id)!));
 
   const membersOf = Map.groupBy(members, (member) => member.setId);
@@ -174,7 +175,12 @@ export function shareOnList({
     ),
   );
   const left = new Map([...slugs].map((slug) => [slug, (spare.get(slug) ?? 0) - promised(slug)]));
-  return { whole, ...shareCopies(left, needs, asked) };
+  const { open, keptBack } = shareCopies(left, needs, asked);
+  if (hideSerial) return { whole, open, keptBack };
+  const free = members.filter(
+    (member) => !asked.has(member.setId) && tradeable(member) && !taken(member.objektId!),
+  );
+  return { whole, open, keptBack: tally(free.map(slugOf)) };
 }
 
 export type SetShares = {

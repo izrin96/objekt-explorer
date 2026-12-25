@@ -89,7 +89,7 @@ export type SetTile = {
   ratio?: number;
 };
 
-const SET_PLACES = 4;
+const TILE_PLACES_PER_SET = 4;
 
 const setRank = (tile: SetTile) => (tile.ringed ? 2 : tile.near ? 1 : 0);
 
@@ -202,7 +202,7 @@ export function previewSide(
   const all = setTiles(entries, ringed, near, ratios);
   const sets = all.slice(0, FEED_SETS);
   for (const set of sets) set.slugs = set.slugs.slice(0, SET_TILE_SLUGS);
-  const places = Math.max(0, limit - sets.length * SET_PLACES);
+  const places = Math.max(0, limit - sets.length * TILE_PLACES_PER_SET);
   const loose = entries.filter((entry) => entry.set === undefined);
   const { stacks, toItem } = rankedStacks(loose, ringed, near, ratios);
   const side: {

@@ -750,9 +750,7 @@ function PickedSide({
                   <button
                     type="button"
                     data-entry-more=""
-                    onClick={(event) =>
-                      onOpenSheet({ view: "all", slug, name, ratio }, event.currentTarget)
-                    }
+                    onClick={(event) => openAll(event.currentTarget)}
                     className={cn(
                       TILE,
                       "hover:text-foreground focus-visible:ring-ring w-full text-xs outline-none focus-visible:ring-2",

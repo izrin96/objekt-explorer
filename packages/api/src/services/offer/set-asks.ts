@@ -11,7 +11,7 @@ export type SetsAtSend = {
   askedByName: Map<number, string[]>;
 };
 
-export async function refusePartialSets(
+export async function checkSetsAtSend(
   addressed: Addressed,
   i: { chosen: number | null; entries: readonly AllowedEntry[]; asks: readonly PlacedAsk[] },
 ): Promise<SetsAtSend | null> {

@@ -15,6 +15,7 @@ import {
   heldCopiesBySlug,
   heldTokens,
   type OwnedCopy,
+  type SourceSet,
   countSets,
   setsCarried,
   withoutHeld,
@@ -120,7 +121,7 @@ async function groupCopied(
   listId: number,
   rows: CopyRow[],
   added: Awaited<ReturnType<typeof insertCopyRows>>,
-  sourceSets: Awaited<ReturnType<typeof planCopy>>["sourceSets"],
+  sourceSets: readonly SourceSet[],
 ) {
   const setOf = new Map(rows.map((row) => [row.objektId, row.sourceSetId]));
   const inserted = added.map(({ id, objektId }) => ({ id, sourceSetId: setOf.get(objektId) }));
@@ -148,7 +149,7 @@ export async function writeCopy(
   listType: CopyTarget["listType"],
   prepared: PreparedList,
   rows: CopyRow[],
-  sourceSets: Awaited<ReturnType<typeof planCopy>>["sourceSets"],
+  sourceSets: readonly SourceSet[],
 ) {
   return db.transaction(async (tx) => {
     const created = await writeList(tx, prepared);
@@ -207,7 +208,7 @@ export async function writeCopyInto(
   target: List,
   source: List,
   rows: CopyRow[],
-  sourceSets: Awaited<ReturnType<typeof planCopy>>["sourceSets"],
+  sourceSets: readonly SourceSet[],
 ) {
   return db.transaction(async (tx) => {
     if (!(await lockList(tx, target.id))) throw new ORPCError("NOT_FOUND");

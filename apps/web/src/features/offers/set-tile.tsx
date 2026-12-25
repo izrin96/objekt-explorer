@@ -15,7 +15,7 @@ import { PickerSelectionContext } from "./picker-selection";
 import { addSet, holdsSet } from "./set-picks";
 import { partnerSetLabel, setObjekts } from "./set-view";
 
-export function SetTiles({
+export function PickerSetTiles({
   sets,
   collections,
   prices,
@@ -25,7 +25,7 @@ export function SetTiles({
   prices: ListPrices | undefined;
 }) {
   const selection = use(PickerSelectionContext);
-  if (!selection) throw new Error("SetTiles must be used within PickerSelectionContext");
+  if (!selection) throw new Error("PickerSetTiles must be used within PickerSelectionContext");
   const picks = [...selection.selection.values()];
   return (
     <ul

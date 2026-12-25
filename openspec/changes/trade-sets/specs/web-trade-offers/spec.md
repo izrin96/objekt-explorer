@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Sets are asked for whole
-An offer that newly asks for an objekt of a set SHALL ask for every objekt of it, on the list the offer is on; else it SHALL be refused as asking for part of a set, naming the objekts asked for, and nothing SHALL be sent. A set missing an objekt SHALL be refused the same way. Two sets in one offer SHALL each be checked alone. The rule follows the list the offer is on: a copy that is loose on that list MAY be asked for alone, whatever sets it is in elsewhere.
+An offer that newly asks for an objekt of a set SHALL ask for every objekt of it, on the list the offer is on; else it SHALL be refused as asking for part of a set, naming the objekts asked for, and nothing SHALL be sent. A set missing an objekt SHALL be refused too. Two sets in one offer SHALL each be checked alone. The rule follows the list the offer is on: a copy that is loose on that list MAY be asked for alone, whatever sets it is in elsewhere.
 
 #### Scenario: Three of four
 - **WHEN** an offer on "spares" asks for three objekts of a set of 4
@@ -16,6 +16,10 @@ An offer that newly asks for an objekt of a set SHALL ask for every objekt of it
 #### Scenario: One whole set, one partial
 - **WHEN** an offer asks for all of one set and two of another set's four
 - **THEN** it is refused, naming the two
+
+#### Scenario: A set missing an objekt
+- **WHEN** an offer asks for all four objekts of a set by serial, and the owner has sent one of them away
+- **THEN** it is refused for that objekt, and one that asks for the three left is refused as part of a set
 
 #### Scenario: Loose on another list
 - **WHEN** Lynn 101Z #12 is in a set on "spares" and loose on "doubles", and the offer is on "doubles"
@@ -49,7 +53,7 @@ On a list that hides its serials, an offer SHALL ask for a set by naming it, wit
 - **THEN** it is refused as part of a set, naming Lynn 101Z and no serial
 
 ### Requirement: Copies a set needs
-This limits what an ask for any copy draws on (see Hidden serials stay hidden in offers). An accepted one promises a copy of its collection until its trade ends. A set SHALL not be asked for while a collection of it has fewer copies on the list, transferable, not reserved and not promised, than the set takes. A set that can still be asked for SHALL keep back the copies it takes, so an ask for any copy that names no set reaches only the rest. A set that can't SHALL keep back none.
+An accepted ask for any copy promises one until its trade ends (see Hidden serials stay hidden in offers). A set SHALL not be asked for while a collection of it has fewer copies on the list, transferable, not reserved and not promised, than it takes. On a list that shows serials, an ask for any copy that names no set SHALL never reach a set's own copy. Where they are hidden, a set that can be asked for SHALL keep back the copies it takes, and one that can't SHALL keep back none.
 
 #### Scenario: The set was sold
 - **WHEN** "quiet sale" hides serials and its set of 4 is in an accepted trade, and another buyer opens the picker
@@ -58,6 +62,10 @@ This limits what an ask for any copy draws on (see Hidden serials stay hidden in
 #### Scenario: A loose copy beside a sold set
 - **WHEN** a second copy of Lynn 101Z is loose on "quiet sale" beside that sold set
 - **THEN** the picker reads "Any serial · 1 available" for Lynn 101Z, and an offer for it is sent
+
+#### Scenario: Only the set's own copy is left
+- **WHEN** "spares" shows its serials, one objekt of a set is in a trade, and the loose copy of Lynn 101Z beside that set is in a trade too
+- **THEN** the picker offers no copy of Lynn 101Z, though the set still holds one
 
 #### Scenario: The loose copy was sold
 - **WHEN** the loose copy of Lynn 101Z was accepted as any copy, and the set is still free
@@ -143,7 +151,7 @@ When the builder adds matches or a near match, a collection with a loose copy on
 - **THEN** the set is added once
 
 ### Requirement: Ask for a set, or for an objekt only in one
-Started from a set, the offer page SHALL ask for all of it. Started from one objekt that its list holds only in a set, it SHALL ask for that whole set, and SHALL say that the objekt goes only as part of one. With a loose copy on that list, it SHALL ask for the loose copy. When the set is gone or missing an objekt, the pick SHALL show as one that can't be sent.
+Started from a set, the offer page SHALL ask for all of it. Started from one objekt that its list holds only in a set, it SHALL ask for that whole set, and SHALL say that the objekt goes only as part of one. With a loose copy on that list, it SHALL ask for the loose copy. When the set is gone or missing an objekt, it SHALL ask for the loose copy as well, never for another set; with no loose copy the pick SHALL show as one that can't be sent.
 
 #### Scenario: From one objekt
 - **WHEN** the sender opens Lynn 101Z from "spares", where it is only in a set of 4, and presses the button to ask for it
@@ -152,6 +160,10 @@ Started from a set, the offer page SHALL ask for all of it. Started from one obj
 #### Scenario: The set was ungrouped
 - **WHEN** the link names a set that no longer exists and the objekt is now loose
 - **THEN** You get holds the loose objekt
+
+#### Scenario: Another set holds it
+- **WHEN** the link names a set at $9.00 that no longer exists, and the objekt is now only in a set at $20.00
+- **THEN** the pick shows as one that can't be sent, and the set at $20.00 is not added
 
 ### Requirement: A set in the asking total
 In the asking total a picked set SHALL add its own price once, and its objekts' own prices SHALL not be read. Its objekts SHALL count as priced copies in "{counted} of {count}". A set with no price SHALL count all its objekts as copies with no price. An offer sent for sets SHALL store the same total, so the recipient's comparison uses it (see The recipient sees how the money compares).

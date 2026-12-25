@@ -28,7 +28,7 @@ import {
   type PickerFilters,
   theirPickerOptions,
 } from "./queries";
-import { SetTiles } from "./set-tile";
+import { PickerSetTiles } from "./set-tile";
 import { visibleSets } from "./set-view";
 import { turnOffHide, usePickerView } from "./use-picker-view";
 
@@ -306,7 +306,7 @@ export function TheirsGrid({
       empty={theirsEmpty(name, listed, filters, view, setFilters, fromList)}
       above={
         post?.sets && sets.length > 0 ? (
-          <SetTiles sets={sets} collections={post.sets.collections} prices={post.prices} />
+          <PickerSetTiles sets={sets} collections={post.sets.collections} prices={post.prices} />
         ) : null
       }
     />

@@ -63,7 +63,7 @@ import {
   wantListsWantedAmong,
   wantListWantedAmong,
 } from "./picker/shared";
-import { refusePartialSets } from "./set-asks";
+import { checkSetsAtSend } from "./set-asks";
 import {
   type OfferRow,
   findOffer,
@@ -168,7 +168,7 @@ export async function createOffer(
   });
   if (!placed.ok) refuseOffer(placed.reason, placed.detail);
   const { rows: getRows, chosen, onPost } = placed;
-  const onSets = await refusePartialSets(addressed, { chosen, entries, asks: getRows });
+  const onSets = await checkSetsAtSend(addressed, { chosen, entries, asks: getRows });
   const { check, stored } = givesRuleOf({
     newAsk: placed.newAsk,
     counter: input.counters !== undefined,

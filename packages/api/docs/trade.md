@@ -53,5 +53,6 @@ Reads:
 
 - **Posts are built per row**: a list in two rows is in two posts, each taking its row's Trade state and bump (`sideStateOf`, `sideStateSql`).
 - **A read that names only a list takes the union** of its sides (`listTradeStateSql`); a read about a list as such stays on `lists`.
+- **`fetchUntradeable` is `entryVerdict` in SQL**: what a post drops as gone is what For you calls not tradeable, so change both together.
 - **A set shows whole or not at all.** `computePostEntries` drops every entry of a set the owner's tradeable entries don't fill up to its `size`, so no reader of a post's entries checks again. `computePostCounts` reads `list_entries` itself, so it alone settles sets too.
 - **A side's `items` never holds a set's objekt**: the sets are in `sets`, and `copyCount` still counts their objekts. The chat card alone keeps them in its strip, with no price: it has no set tile, and none can be bought alone.

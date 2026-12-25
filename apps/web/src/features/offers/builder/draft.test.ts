@@ -1155,8 +1155,10 @@ describe("sets under You get", () => {
       const [loose] = resolveGetAsks([ask], items, undefined, []);
       expect(loose).not.toHaveProperty("setId");
       expect(loose?.key).toBe("20");
-      const got = resolveGetAsks([start({ setId: 5 })], [], undefined, []);
-      expect(problems(got, [])).toEqual([m.offer_flag_not_listed()]);
+      for (const others of [[], [shown]]) {
+        const got = resolveGetAsks([start({ setId: 5 })], [], undefined, others);
+        expect(problems(got, [])).toEqual([m.offer_flag_not_listed()]);
+      }
     });
 
     test("nothing changes until their lists are read", () => {

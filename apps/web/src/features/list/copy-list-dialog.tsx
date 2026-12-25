@@ -23,6 +23,7 @@ import { orpc } from "@/lib/orpc";
 import { m } from "@/paraglide/messages";
 
 import { useCopyList } from "./actions";
+import { CopiedSets } from "./copied-sets";
 import { toCopyDraft } from "./copy-draft";
 import { type ListDraft, listDraftSchema, toCreateInput } from "./list-draft";
 import { ListForm } from "./list-form";
@@ -120,12 +121,7 @@ function CopyListForm({ list, onDone }: { list: StoredList; onDone: () => void }
                       leftOut: formatCount(preview.leftOut),
                     })}
                   </p>
-                  {preview.sets ? (
-                    <p>{m.list_set_copy_kept({ count: formatCount(preview.sets) })}</p>
-                  ) : null}
-                  {preview.loosened ? (
-                    <p>{m.list_set_copy_loose({ count: formatCount(preview.loosened) })}</p>
-                  ) : null}
+                  <CopiedSets sets={preview.sets} loosened={preview.loosened} />
                 </>
               ) : null}
             </div>

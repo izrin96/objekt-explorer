@@ -137,7 +137,7 @@ export function checkSets(i: {
 
 `setIdByAsk` holds one entry per ask, in the order of `asks`; null means a loose ask.
 
-`kept` means the partner put that objekt up in the offer being countered. `placeAsks` works this out (its `keptObjekt`) but does not return it: its `row.kept` is true only for an objekt that no list entry fits, and an objekt of a set always fits one. So each row gains `keptFromOffer`, and `checkSets` gets that. `row.kept` keeps its meaning, which `keptIds` in `createOffer` needs.
+`kept` means the partner put that objekt up in the offer being countered. `placeAsks` works this out (its `keptObjekt`) but does not return it: its `row.kept` is true only for an objekt that no list entry fits, and an objekt of a set always fits one. So each row gains `keptFromOffer`, and `checkSets` gets that. `createOffer`'s `keptIds` reads the rows no entry fits, whose `listId` is null.
 
 1. **By token:** an ask naming a member's token belongs to that set, whatever `setId` it sends. Skipped on a list that hides serials.
 2. **By name:** an ask with no token and a `setId` that is a set of this list belongs to it. An unknown `setId` is ignored: the set was ungrouped, and the ask is a loose one.
@@ -196,7 +196,7 @@ export function shareCopies(
 - `needs`: how many copies of each collection the set takes. `asked`: the sets this offer names; the picker passes none.
 - `open`: the sets whose every need fits `left`. Any other set can't be picked.
 - `keptBack`: first the asked sets take their needs from `left`. Then each other set, lowest id first, that still fits keeps its needs back. A set that no longer fits keeps nothing. A loose any-serial ask may draw on `left` minus `keptBack`.
-- On a list that shows serials, a set with a reserved member can't be picked, and one with a reserved or named member keeps nothing back: the caller leaves it out of `sets`. On a list that hides them the caller must not, since that would tell which copy is in the set. There only the counts decide.
+- On a list that shows serials, a set with a reserved member can't be picked, and one with a reserved or named member keeps nothing back: the caller leaves it out of `sets` (changed since, see "Review against the spec"). On a list that hides them the caller must not, since that would tell which copy is in the set. There only the counts decide.
 
 | List that hides serials | `left` | Result |
 | --- | --- | --- |
@@ -532,7 +532,13 @@ In psql on the clone, each in a transaction rolled back: an entry can't take a s
 
 Left alone, with the reason: `sets` undefined means "not read yet" in `resolveGetAsks`, as every query's data does; `SetDialog` takes the objekts that were pressed in all three modes and finds the set from them; the list page and the composer each keep their own way to give focus back, since one watches the ticks (its button can sit in the "…" menu) and the other the pressed control; the `"a:1"` shorthand stays inside the test fixture.
 
-**AGENTS.md (task 12.2):** none changed. The read-first table of `packages/api/AGENTS.md` covers `services/list/`, `lib/list-*.ts`, `lib/offer-*.ts` and `services/trade/`; the traps of this change are in `apps/web/docs/trade.md` and `apps/web/docs/offers.md`.
+**Review against the spec, 2026-12-25:** three edge cases, all fixed.
+
+- On a list that shows serials, an ask for any copy could reach a set's own copy: with the set closed by a reserved member and the loose copy reserved too, the picker still read "1 available". Decision 4 had such a set keep nothing back. There every free copy of a set is now kept back, whatever state the set is in. A list that hides serials still goes by the counts alone.
+- A link to a set that was gone could bring another set that holds the same objekt, at another price. It now brings the loose copy or shows an ask that can't be sent.
+- The spec said a set missing an objekt is refused as part of a set. Asked for by serial it is refused for the objekt that can't be traded, which says more, so the spec now allows both.
+
+**AGENTS.md (task 12.2):** the read-first table of `packages/api/AGENTS.md` names the new Sets section, and that of `apps/web/AGENTS.md` sends the list page's set files to `docs/trade.md`.
 
 ## Local proof
 
@@ -575,4 +581,6 @@ Left alone, with the reason: `sets` undefined means "not read yet" in `resolveGe
 | Keyboard only: a set's popover, the picker's tile with Space and Enter, focus after each removal | pass |
 | Korean and Japanese at 390 px: list, dialogs, offer page, picker, no sideways scroll | pass |
 
-`bun run check` passes in every package (web 2,290 tests, API 1,867, worker 868), and web and worker build. The API's lint adds five advisory `no-map-spread` warnings to the three it had.
+**After the comment pass and the review, 2026-12-25**, on the same clone from fresh seeds: all 125 server checks passed again, the 55 on offers once more after the review's fixes, with 4 new ones for a list that shows serials whose only copy left is a set's own. The comparison of old and new builds was not repeated. In the browser again: Ungroup from the bar and in the composer, working and failing, a link to a set that is gone, the set's card and tile, 50 sets on a side, Fix sets, both copy dialogs, and grouping in the composer.
+
+`bun run check` passes in every package (web 2,290 tests, API 1,870, worker 868), and web and worker build. The API's lint adds five advisory `no-map-spread` warnings to the three it had.

@@ -78,6 +78,7 @@ export function canHoldSets(type: ListType, isProfileBind: boolean) {
 export const LIST_SETS_MAX = 500;
 export const SET_SIZE_MIN = 2;
 export const SET_SIZE_MAX = 200;
+export const SET_PRICE_MAX = 9_999_999_999.99;
 
 const baseListSchema = z.object({
   id: z.number(),
@@ -400,7 +401,7 @@ export const updateEntryPricesInputSchema = z.object({
 });
 
 const setTermsFields = {
-  price: z.number().min(0).max(9_999_999_999.99).nullable(),
+  price: z.number().min(0).max(SET_PRICE_MAX).nullable(),
   asks: z.int().min(1).max(SET_SIZE_MAX).nullable(),
 };
 

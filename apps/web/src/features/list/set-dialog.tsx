@@ -1,4 +1,10 @@
-import { LIST_SETS_MAX, type ListType, SET_SIZE_MAX, SET_SIZE_MIN } from "@repo/api/schemas/list";
+import {
+  LIST_SETS_MAX,
+  type ListType,
+  SET_PRICE_MAX,
+  SET_SIZE_MAX,
+  SET_SIZE_MIN,
+} from "@repo/api/schemas/list";
 import type { ListObjekt } from "@repo/lib/types/objekt";
 import { useId, useState } from "react";
 
@@ -156,7 +162,7 @@ function SetForm({
             currency={currency}
             value={price}
             onChange={setPrice}
-            max={9_999_999_999.99}
+            max={SET_PRICE_MAX}
             describedBy={`${id}-hint`}
           >
             <p id={`${id}-hint`} className="text-muted-foreground text-xs text-pretty">
