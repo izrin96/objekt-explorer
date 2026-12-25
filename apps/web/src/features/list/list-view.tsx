@@ -503,8 +503,10 @@ function ListEntries() {
       {canSet ? (
         <SetDialog
           {...dialogs.set}
+          entries={wholeEntries ?? []}
           slug={list.slug}
           listType={list.listType}
+          listRatio={listRatio}
           currency={list.currency ?? null}
           onSaved={() => {
             openerGone.current = dialogs.set.mode !== "edit";

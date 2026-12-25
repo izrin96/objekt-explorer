@@ -13,6 +13,19 @@ function nameOf(objekt: ValidObjekt) {
   return isObjektOwned(objekt) ? `${name} #${objekt.serial}` : name;
 }
 
+/** A set's name, wrapped between its number ranges and never inside one. */
+export function SetName({ children }: { children: string }) {
+  return children.split(/(\S+–\S+)/).map((part, i) =>
+    i % 2 === 1 ? (
+      <span key={i} className="whitespace-nowrap">
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
+}
+
 export function SetFace({
   name,
   label,
@@ -49,7 +62,9 @@ export function SetFace({
         ))}
       </span>
       <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-sm font-medium text-pretty wrap-anywhere">{name}</span>
+        <span className="text-sm font-medium text-pretty wrap-anywhere">
+          <SetName>{name}</SetName>
+        </span>
         <span className="text-muted-foreground text-xs text-pretty">{label}</span>
       </span>
       <span className="sr-only">{joinList(names, "compact")}</span>

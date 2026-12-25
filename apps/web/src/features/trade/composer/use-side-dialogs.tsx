@@ -48,12 +48,14 @@ function focusTarget(target: FocusTarget | null, fallback: HTMLElement | null) {
 
 export function useSideDialogs({
   slug,
+  entries,
   stored,
   side,
   fallback,
   onGrouped,
 }: {
   slug: string;
+  entries: readonly ListObjekt[];
   stored: StoredList | undefined;
   side: RatioSide | null;
   fallback: RefObject<HTMLElement | null>;
@@ -173,8 +175,10 @@ export function useSideDialogs({
       {takesSets ? (
         <SetDialog
           {...set}
+          entries={entries}
           slug={slug}
           listType={stored.listType}
+          listRatio={listRatio}
           currency={currency}
           finalFocus={finalFocus}
           onSaved={() => {

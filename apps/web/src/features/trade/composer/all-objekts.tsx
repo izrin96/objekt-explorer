@@ -82,6 +82,7 @@ function AllObjektsBody({
   const [ticked, setTicked] = useState<ReadonlySet<number>>(() => new Set());
   const { bulkActions, dialogs, currency, takesSets } = useSideDialogs({
     slug,
+    entries: entriesQuery.data ?? [],
     stored,
     side: ratio,
     fallback: title,

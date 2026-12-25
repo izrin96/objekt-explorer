@@ -28,6 +28,9 @@ import { useSelection } from "@/stores/selection";
 
 import { useEditSet, useMakeSets } from "./actions";
 import { AmountField } from "./price-fields";
+import { SetFace } from "./set-face";
+import { entrySetLabel } from "./set-label";
+import { inNameOrder, setNameOf } from "./set-name";
 import { type Split, splitByMember } from "./split-sets";
 import { withoutUntransferable } from "./untransferable";
 
@@ -38,8 +41,11 @@ type Props = {
   onOpenChange: (open: boolean) => void;
   mode: SetDialogMode;
   objekts: ListObjekt[];
+  /** all of the list, whatever its filters show: an edited set is named from it */
+  entries: readonly ListObjekt[];
   slug: string;
   listType: ListType;
+  listRatio: number | null;
   currency: string | null;
   finalFocus?: () => HTMLElement | boolean | null;
   onSaved?: () => void;
@@ -65,8 +71,10 @@ function SetForm({
   id,
   mode,
   objekts,
+  entries,
   slug,
   listType,
+  listRatio,
   currency,
   onSaved,
   onDone,
@@ -77,6 +85,8 @@ function SetForm({
   const set = mode === "edit" ? objekts.find((objekt) => objekt.set)?.set : undefined;
   const [price, setPrice] = useState(set?.price ?? null);
   const [asks, setAsks] = useState(set?.asks ?? null);
+
+  const members = set ? entries.filter((entry) => entry.set?.id === set.id) : [];
 
   const usable = withoutUntransferable(objekts);
   const leftOut = mode === "edit" ? 0 : objekts.length - usable.length;
@@ -124,6 +134,13 @@ function SetForm({
         <DialogDescription id={`${id}-desc`}>{m.list_set_desc()}</DialogDescription>
       </DialogHeader>
       <DialogPanel className="flex flex-col gap-4">
+        {members.length > 0 ? (
+          <SetFace
+            name={setNameOf(members)}
+            label={entrySetLabel(members, { currency, swaps: sale ? null : { listRatio } })}
+            objekts={inNameOrder(members, ({ slug }) => slug)}
+          />
+        ) : null}
         <div
           id={`${id}-status`}
           role="status"

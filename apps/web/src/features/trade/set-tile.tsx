@@ -9,14 +9,14 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { SetFace } from "@/features/list/set-face";
+import { SetFace, SetName } from "@/features/list/set-face";
 import { ObjektCard } from "@/features/objekt/objekt-card";
 import { nearRingText } from "@/lib/near-text";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
 import { moreSetsText, type SetTileView } from "./set-tiles";
-import { SlugTile, TILE } from "./thumb-grid";
+import { NEAR_RING, RING, SlugTile, TILE } from "./thumb-grid";
 
 export type SetActions = (
   setId: number,
@@ -74,6 +74,7 @@ function SetTile({ set, onOpen, onRest, actions }: TileProps & { set: SetTileVie
     : set.near
       ? nearRingText(set.near, 1)
       : undefined;
+  const ring = set.ringed ? RING : set.near ? NEAR_RING : undefined;
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
@@ -95,20 +96,38 @@ function SetTile({ set, onOpen, onRest, actions }: TileProps & { set: SetTileVie
         {description ? <span className="sr-only">{description}</span> : null}
       </PopoverTrigger>
       <PopoverPopup className="w-72">
-        <PopoverTitle className="text-sm">{set.label}</PopoverTitle>
+        <PopoverTitle className="flex flex-col gap-1 text-sm">
+          <span className="leading-snug text-pretty wrap-anywhere">
+            <SetName>{set.name}</SetName>
+          </span>
+          <span className="text-muted-foreground text-xs font-normal">{set.label}</span>
+        </PopoverTitle>
         <PopoverDescription className="mt-1 text-xs text-pretty">
           {m.list_set_desc()}
         </PopoverDescription>
         <ul className="mt-2 grid grid-cols-6 gap-1.5">
-          {set.objekts.map(({ slug, objekt }, index) => (
-            <li key={`${slug}-${index}`} className="@container">
-              {objekt ? (
-                <ObjektCard objekt={objekt} image="thumbnail" hideLabel onOpen={onOpen} />
-              ) : (
-                <SlugTile className="text-xxs p-0.5">{slug}</SlugTile>
-              )}
-            </li>
-          ))}
+          {set.objekts.map(({ slug, objekt }, index) => {
+            const marked = index < set.matched;
+            return (
+              <li key={`${slug}-${index}`} className="@container">
+                {objekt ? (
+                  <ObjektCard
+                    objekt={objekt}
+                    image="thumbnail"
+                    hideLabel
+                    onOpen={onOpen}
+                    imageClassName={marked ? ring : undefined}
+                    description={marked ? description : undefined}
+                  />
+                ) : (
+                  <SlugTile className={cn("text-xxs p-0.5", marked && ring)}>
+                    {slug}
+                    {marked && description ? <span className="sr-only">{description}</span> : null}
+                  </SlugTile>
+                )}
+              </li>
+            );
+          })}
           {set.rest > 0 ? (
             <li className="@container">
               <button

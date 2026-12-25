@@ -567,6 +567,7 @@ function PickedSide({
   const addTile = useRef<HTMLButtonElement>(null);
   const { actions, setTileActions, dialogs, currency } = useSideDialogs({
     slug,
+    entries: entries.data ?? [],
     stored,
     side: ratio,
     fallback: addTile,

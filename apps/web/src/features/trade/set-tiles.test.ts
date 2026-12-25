@@ -59,6 +59,13 @@ describe("feedSetViews", () => {
     });
   });
 
+  test("says how many of its first objekts match", () => {
+    expect(feedSetViews([feed({ matched: 1, ringed: true })], context)[0]).toMatchObject({
+      matched: 1,
+      ringed: true,
+    });
+  });
+
   test("a near set takes the side's verb", () => {
     const near = feed({ near: [3] });
 
