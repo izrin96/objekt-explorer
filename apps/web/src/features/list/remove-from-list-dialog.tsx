@@ -44,7 +44,6 @@ export function RemoveFromListDialog({
   const clearSelection = useSelection((s) => s.clear);
   const dropFromSelection = useSelection((s) => s.drop);
   const whole = useQuery({ ...listEntriesOptions(slug, []), staleTime: 30_000, enabled: open });
-  // the refetch after removing no longer holds what was removed, so the count is kept from the click
   const [atRemove, setAtRemove] = useState<number | null>(null);
   const broken = atRemove ?? setsBroken(objekts, whole.data ?? []);
 

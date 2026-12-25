@@ -9,7 +9,6 @@ type RatioEntry = ListEntryRef & { ratio: number | null };
 
 const NO_SETS: SetShares = { members: [], keptBack: () => 0 };
 
-/** `entries` are loose ones only; `sets` says what the sets beside them hold and keep back. */
 export function perListOf(
   entries: readonly RatioEntry[],
   held: readonly HeldCopy[],
@@ -31,11 +30,6 @@ export function perListOf(
   return Object.keys(perList).length > 0 ? perList : undefined;
 }
 
-/**
- * The any item of a collection that is in a set somewhere, over all lists: an offer draws on one
- * list, so its count is the most that any one of them can spare. `entries` are the collection's
- * loose ones, `copies` the held ones of it.
- */
 export function anyAcrossLists(
   entries: readonly RatioEntry[],
   copies: readonly HeldCopy[],

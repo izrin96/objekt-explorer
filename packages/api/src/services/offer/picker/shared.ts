@@ -80,7 +80,6 @@ export type CandidatesPage = {
   salePrices?: SalePrices;
   /** theirs, whole list only: what each list offers of a collection on two or more; absent, `items` is right for every list */
   perList?: PerList;
-  /** theirs, whole list only: the sets on their lists that miss no objekt; absent when there is none. Their objekts are not in `items` */
   sets?: PartnerSet[];
   wanted: string[];
   /** with Only what they want on: each near or loose copy's tag, by collection */

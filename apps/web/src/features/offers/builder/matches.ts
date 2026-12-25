@@ -20,7 +20,6 @@ export function addedKeys(
 const heldIn = (picks: readonly OfferPick[], keys: readonly string[]) =>
   picks.filter((pick) => keys.includes(pick.key));
 
-/** How many of the matches fit each side, null where all did. */
 export function matchesFit({
   matched,
   leftOut = 0,

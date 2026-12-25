@@ -21,7 +21,6 @@ import { setsToFix } from "./set-entries";
 import { SetFace } from "./set-face";
 import { missingSetsText, setLabel } from "./set-label";
 
-/** The line naming the sets missing an objekt, with Fix sets; nothing when every set is whole. */
 export function FixSets({
   entries,
   slug,
@@ -29,11 +28,9 @@ export function FixSets({
   finalFocus,
   className,
 }: {
-  /** the whole list's, never a filtered one */
   entries: readonly ListObjekt[];
   slug: string;
   currency: string | null;
-  /** where focus goes once no set is left to fix, the button being gone with them */
   finalFocus: () => HTMLElement | null;
   className?: string;
 }) {

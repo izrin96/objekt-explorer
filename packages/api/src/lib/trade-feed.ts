@@ -91,15 +91,10 @@ export type SetTile = {
 
 export const FEED_SETS = 4;
 export const SET_TILE_SLUGS = 24;
-/** how many of a feed side's tile places each set takes */
 const SET_PLACES = 4;
 
 const setRank = (tile: SetTile) => (tile.ringed ? 2 : tile.near ? 1 : 0);
 
-/**
- * The sets among `entries`, ringed ones first, then near ones, then the newest made. Each holds
- * one slug per entry, newest first. A set with a number wanted shows that, and no ratio.
- */
 export function setTiles(
   entries: readonly FeedEntry[],
   index: SlugIndex | null,
@@ -141,10 +136,6 @@ export function tradeableEntries<E extends FeedEntry>(
   return entries.filter((entry) => !untradeable.has(untradeableKey(userId, entry)));
 }
 
-/**
- * `entries` are those of one list its owner can still trade, so a set they don't fill up to its
- * `size` loses all of them. An entry whose set has no row is loose.
- */
 export function withSets(
   entries: readonly (FeedEntry & { setId: number | null })[],
   rows: readonly SetRow[],
@@ -203,12 +194,6 @@ function rankedStacks(
   return { stacks, toItem };
 }
 
-/**
- * A feed side's sets, then its loose collections: a set's entries never show as items, and each
- * set takes `SET_PLACES` of `limit`. `more` counts the loose collections past what is left,
- * `moreSets` the sets past `FEED_SETS`, `setCopies` the entries in any set, and `copyCount` every
- * entry. A side with no set has none of the three set fields.
- */
 export function previewSide(
   entries: FeedEntry[],
   ringed: SlugIndex | null,
@@ -256,7 +241,6 @@ type PostFilter = {
   onlyMatches: boolean;
 };
 
-/** The entries `keep` passes, and every entry of a set it passes one of. */
 function keptWhole(entries: readonly FeedEntry[], keep: (entry: FeedEntry) => boolean) {
   const sets = new Set(entries.filter(keep).flatMap((entry) => entry.set?.id ?? []));
   return entries.filter((entry) => (entry.set ? sets.has(entry.set.id) : keep(entry)));
@@ -387,7 +371,6 @@ export function fullSide(
     copyCount: objekts.length,
     matched,
     near: near ? { verb: near.verb, count: near.slugs.length, listIds: near.listIds } : null,
-    // the sets aren't paged: the first page holds them all
     ...(offset === 0 && sets.length > 0 && { sets }),
   };
 }

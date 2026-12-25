@@ -62,7 +62,6 @@ export function SelectBar({ objekts, children, secondary = NO_SECONDARY }: Selec
   const selected = objekts.filter((objekt) => ids.has(objekt.id));
   const empty = ids.size === 0;
   const allSelected = objekts.length > 0 && selected.length === objekts.length;
-  // with more than two, the bar is wider than the page below `lg`
   const wide = secondary.length > 2;
 
   return (

@@ -188,7 +188,6 @@ function ListEntries() {
 
   const dialogs = useEntryDialogs();
   const { openPrice, openRatio, openCount, openRemove, openSet } = dialogs;
-  // grouping uses up the ticks, and the bar that opened the dialog goes with them
   const ticksUsed = useRef(false);
 
   const selectable = useMemo(
@@ -230,7 +229,6 @@ function ListEntries() {
       const labels = [
         ...new Set(item.flatMap((copy) => (copy.set ? setLabel(copy.set, currency) : []))),
       ];
-      // a set's label replaces its objekts' prices, so only a loose copy shows one
       const priced = isSale ? looseOf(item)[0] : undefined;
       const member = item.find((copy) => copy.set);
       const unpriced = priced !== undefined && priced.price === null && !priced.isQyop;
@@ -315,7 +313,6 @@ function ListEntries() {
   // the drawer outlives a Set count, and Remove from the rows it opened with would miss the new ones
   const activeTile = useMemo(() => {
     if (!isWant) {
-      // and an Ungroup: the rows it opened with still say which set they were in
       const now = new Map(filtered.map((objekt) => [objekt.entryId, objekt]));
       return activeGroup.map((objekt) => now.get(objekt.entryId) ?? objekt);
     }

@@ -72,7 +72,6 @@ export type PlacedAsk = {
   item: GetItemInput;
   listId: number | null;
   kept: boolean;
-  /** the partner put the objekt up in the countered offer, whether or not a list still fits it */
   keptFromOffer: boolean;
   byCollection: boolean;
 };

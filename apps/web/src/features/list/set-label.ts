@@ -6,7 +6,6 @@ export type SetTerms = {
   size: number;
   price: number | null;
   asks: number | null;
-  /** objekts the set can no longer trade; absent where only whole sets are read */
   missing?: number;
 };
 

@@ -7,7 +7,6 @@ import { m } from "@/paraglide/messages";
 import type { SetActions } from "../set-tile";
 import type { useSideDialogs } from "./use-side-dialogs";
 
-/** Edit this set and Ungroup, on a set's tile in the preview. */
 export function SetMemberActions({
   members,
   from: { close, tile },

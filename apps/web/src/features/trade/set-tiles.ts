@@ -12,7 +12,6 @@ import type { PostSideData } from "./post-types";
 
 export type FeedSet = NonNullable<PostSideData["sets"]>[number];
 
-/** As many as a feed post carries: the sets on a strip, and the objekts each one names. */
 const SHOWN_SETS = 4;
 const SHOWN_OBJEKTS = 24;
 
@@ -20,7 +19,6 @@ export type SetTileView = {
   id: number;
   label: string;
   objekts: readonly { slug: string; objekt: ValidObjekt | undefined }[];
-  /** objekts past those in `objekts` */
   rest: number;
   ringed?: boolean;
   near?: NearVerb;
@@ -50,14 +48,9 @@ export function feedSetViews(
   }));
 }
 
-/**
- * The sets of a list's own entries as its post shows them: the newest few that are whole, and how
- * many come after.
- */
 export function entrySetViews(
   entries: readonly ListObjekt[],
   currency: string | null,
-  /** on a side that swaps, the list's own ratio */
   swaps: { listRatio: number | null } | null = null,
 ): { sets: SetTileView[]; more: number } {
   const members = wholeSetsOnly(entries).flatMap((entry) =>
@@ -77,7 +70,6 @@ export function entrySetViews(
         label: setLabel(set, currency),
         objekts: shown.map(({ entry }) => ({ slug: entry.slug, objekt: entry })),
         rest: group.length - shown.length,
-        // a number wanted replaces the objekts' ratios, as on a post
         ratio:
           swaps && set.asks === null
             ? groupRatio(
@@ -91,7 +83,6 @@ export function entrySetViews(
   };
 }
 
-/** The button of a set on another person's post. */
 export function setOfferLabel(
   role: "have" | "sale",
   { price }: { price?: number },
@@ -105,7 +96,6 @@ export function setOfferLabel(
 export const moreSetsText = (count: number): string =>
   count === 1 ? m.trade_sets_more_one() : m.trade_sets_more({ count: formatCount(count) });
 
-/** A strip's loose copies: those its rules keep and those in a set show as tiles of their own. */
 export function looseCopies({
   copyCount,
   setCopies = 0,
@@ -118,7 +108,6 @@ export function looseCopies({
   return copyCount - setCopies - rules.reduce((sum, tile) => sum + tile.count, 0);
 }
 
-/** `matched` counts ringed sets too, which no later page brings. */
 export function hasMoreMatches(i: {
   hasNextPage: boolean;
   ringedItems: number;

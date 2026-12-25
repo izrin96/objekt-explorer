@@ -14,7 +14,6 @@ export type OfferStart = {
   counter?: number;
   startList?: string;
   ask?: { collectionSlug: string; objektId: string | null; serial: number | null };
-  /** the set to ask for whole, sent with `ask`: any one of its objekts */
   set?: number;
   from?: string;
 };

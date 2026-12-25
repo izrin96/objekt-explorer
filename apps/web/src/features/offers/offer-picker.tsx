@@ -37,11 +37,9 @@ export type PickerRules = {
   post?: { slug: string; name: string; prices?: ListPrices; sets?: PickerSets };
 };
 
-/** The post's whole sets, which the picker's own pages don't bring. */
 export type PickerSets = {
   all: readonly PartnerSet[];
   collections: Collections;
-  /** the collections on the sender's want lists */
   wanted: readonly string[];
 };
 

@@ -15,7 +15,6 @@ export type DraftRow = {
   updatedAt: string;
   count: number;
   rules: number;
-  /** how many of the list's sets are missing an objekt and have one left (`needsFix`) */
   missingSets: number;
   postId: number | null;
   number: number | null;

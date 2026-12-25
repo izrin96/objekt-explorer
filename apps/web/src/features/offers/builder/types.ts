@@ -12,7 +12,6 @@ export type OfferPrefill = {
   topup?: TopupDraft;
   note?: string;
   collections?: Collections;
-  /** the sets `get` holds picks of */
   sets?: PartnerSet[];
 };
 
@@ -28,9 +27,7 @@ export type OfferMatches = {
 export type AddedMatches = {
   keys: { give: string[]; get: string[] };
   matched: { give: number; get: number };
-  /** objekts under You get, where a set asks for two copies under one key */
   getCount?: number;
-  /** of `matched.get`, those with no room */
   leftOut?: number;
   postName: string | null;
   postSlug: string | null;

@@ -57,7 +57,6 @@ export function useSideDialogs({
   stored: StoredList | undefined;
   side: RatioSide | null;
   fallback: RefObject<HTMLElement | null>;
-  /** grouping uses up the ticks */
   onGrouped?: () => void;
 }) {
   const { openPrice, openRatio, openCount, openRemove, openSet, price, ratio, count, remove, set } =
@@ -100,7 +99,6 @@ export function useSideDialogs({
     open(objekts);
   };
   const finalFocus = () => focusTarget(target.current, fallback.current);
-  // Ungroup has no dialog to return focus, and takes the control that was pressed with it
   const pressed = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (!pressed.current || pressed.current.isConnected) return;
@@ -115,7 +113,6 @@ export function useSideDialogs({
   };
   const openSetAll = (mode: SetDialogMode) => (objekts: ListObjekt[], from: HTMLElement | null) =>
     openAll((ticked) => openSet(mode, ticked), objekts, from);
-  /** what a set's tile in the preview offers */
   const setTileActions = {
     edit: (members: Tile<ListObjekt>, tile: HTMLElement) =>
       openAt((objekts) => openSet("edit", objekts), members, tile),
@@ -175,7 +172,6 @@ export function useSideDialogs({
           finalFocus={finalFocus}
           onSaved={() => {
             if (set.mode === "edit") return;
-            // the control that opened it goes with the ticks
             if (target.current?.kind === "bulk") target.current.removed = true;
             onGrouped?.();
           }}

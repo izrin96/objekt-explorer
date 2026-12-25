@@ -196,7 +196,6 @@ export async function fetchPostCards(
 
   const side = (list: FeedList | null) => {
     if (!list) return null;
-    // a card has no set tile, so a set's objekts stay in its strip
     const entries = (entriesOf.get(list.id) ?? []).flatMap(({ set: _set, ...entry }) =>
       entry.ruleId === undefined ? [entry] : [],
     );

@@ -7,11 +7,6 @@ import { unique } from "../../lib/unique";
 export type OwnedRef = { userId: string; objektId: string | null; slug: string };
 type FailureRow = { u: number; key: string; token: boolean };
 
-/**
- * The have and sale entries their owner can no longer trade, by the rule For you uses: a
- * token held by none of the owner's addresses or not transferable, or a collection with no
- * transferable copy at those addresses. Keys come from `untradeableKey`.
- */
 export async function fetchUntradeable(
   refs: OwnedRef[],
   addressesOf: ReadonlyMap<string, ReadonlySet<string>>,

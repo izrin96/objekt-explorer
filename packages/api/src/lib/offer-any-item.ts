@@ -6,13 +6,6 @@ function anyEntryOf<E extends ListEntryRef>(entries: readonly E[]): E | undefine
 
 type ShownCopy = { id: string; transferable: boolean; reserved: boolean; inScope: boolean };
 
-/**
- * The any item of one collection, or null when no copy is left to ask for. `hidden` is
- * `max(0, copies - in-scope shown copies that are transferable and unreserved)`: the copies only
- * Any serial reaches. `spareIds` are the held copies in scope that are transferable and
- * unreserved; a copy named twice counts once. `promised` includes what sets keep back, and `most`
- * is how many copies the list holds loose beside a set: Send refuses to take more.
- */
 export function anyCopyItem(input: {
   entries: readonly ListEntryRef[];
   spareIds: readonly string[];

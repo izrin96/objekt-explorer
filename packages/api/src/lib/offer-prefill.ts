@@ -61,11 +61,6 @@ export function chooseMatchPicks(
   };
 }
 
-/**
- * You get's picks: a loose copy of each matched collection, else the whole set with the lowest id
- * that holds it, can be asked for and has room. `lists` are the slugs of the lists a match may
- * take from. `matched` counts collections, and `leftOut` those of them that found no room.
- */
 export function chooseSets(
   matches: readonly (MatchCandidates & { lists: ReadonlySet<string> })[],
   sets: readonly PartnerSet[],

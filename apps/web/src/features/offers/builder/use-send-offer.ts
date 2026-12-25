@@ -28,7 +28,6 @@ export function useSendOffer({
   get: readonly OfferPick[];
   estimatedOf: (pick: OfferPick) => boolean;
   collections: Collections;
-  /** runs before their lists are read again */
   onSetPartial: () => void;
 }) {
   const queryClient = useQueryClient();

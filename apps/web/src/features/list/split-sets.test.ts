@@ -28,7 +28,6 @@ const summary = (objekts: readonly SplitObjekt[]) => {
   return { sets: sets.length, size, loose };
 };
 
-/** 24 members with the same six numbers, and one 201A */
 const strayTick = () => {
   const six = ["101Z", "102Z", "103Z", "104Z", "105Z", "106Z"];
   const members = Array.from({ length: 24 }, (_, i) => `M${i}`);

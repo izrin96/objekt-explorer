@@ -10,12 +10,10 @@ import { candidateMatcher } from "./candidate-match";
 import type { Collections } from "./pick";
 import type { PickerFilters } from "./queries";
 
-/** A price needs its list's currency, which the whole read brings: until then the label has none. */
 export function partnerSetLabel(set: PartnerSet, prices: SalePrices[string] | undefined) {
   return setLabel(prices ? set : { ...set, price: null }, prices?.currency ?? null);
 }
 
-/** What `SetFace` draws. Two copies of one collection share its id, so each gets its own. */
 export function setObjekts(
   items: readonly Pick<CandidateItem, "collectionSlug" | "objektId" | "serial">[],
   collections: Collections,
@@ -30,7 +28,6 @@ export function setObjekts(
   });
 }
 
-/** The sets with an objekt that passes the picker's filters, as the server narrows loose ones. */
 export function visibleSets(
   sets: readonly PartnerSet[],
   filters: PickerFilters & { search: string },

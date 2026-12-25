@@ -21,7 +21,6 @@ export type CopyRow = {
   isQyop: boolean;
   note: string | null;
   ratio: number | null;
-  /** the source's set the row is in, only where the copy can carry it; never stored */
   sourceSetId?: number | null;
 };
 
@@ -157,11 +156,6 @@ export function withoutHeld(
 
 type SourceSet = Pick<SetRow, "id" | "size" | "price" | "asks">;
 
-/**
- * The source's sets that stay together among the rows added: those with as many rows as the set
- * was made with, lowest first, at most `room` of them. `loosened` counts the rows that are in a
- * set on the source and arrive in none.
- */
 export function setsCarried<R extends Pick<CopyRow, "sourceSetId">>(
   rows: readonly R[],
   sets: readonly SourceSet[],
@@ -186,7 +180,6 @@ export function setsCarried<R extends Pick<CopyRow, "sourceSetId">>(
   return { groups, loosened: inSets - groups.reduce((sum, group) => sum + group.rows.length, 0) };
 }
 
-/** What a copy says of its sets; nothing when no row comes out of one. */
 export function countSets(
   rows: readonly Pick<CopyRow, "sourceSetId">[],
   sets: readonly SourceSet[],

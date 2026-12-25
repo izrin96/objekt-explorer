@@ -322,7 +322,6 @@ function useSetWrite() {
         description: refusalText(error),
       });
     },
-    // the refusals say the list changed, so a failed write reloads it too
     onSettled: (_data: unknown, _error: unknown, { slug }: { slug: string }) => invalidate(slug),
   };
 }

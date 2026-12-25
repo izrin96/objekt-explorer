@@ -17,7 +17,6 @@ type Entry = {
   hideSerial: boolean;
 };
 
-/** The copy "a2" is of the collection "a". */
 const slugOf = (objektId: string) => objektId.replace(/\d+$/, "");
 
 const on = (objektIds: string, setId: number | null = null, listSlug = "spares"): Entry[] =>
@@ -60,7 +59,6 @@ const refused = (objektIds: string, collectionSlugs = "") => ({
 });
 const passed = (...setIdByAsk: (number | null)[]) => ({ ok: true as const, setIdByAsk });
 
-/** As `createOffer` runs them: only `placeAsks` says what was kept. */
 function place(entries: Entry[], sets: SetRow[], asks: Ask[], offered: string) {
   const placed = placeAsks({
     asks,

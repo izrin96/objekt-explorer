@@ -98,7 +98,6 @@ export async function planCopy(source: List, target: CopyTarget, userId: string)
   const prices = carriesPrices(source.listType, target.listType);
   const ratios = carriesRatios(source.listType, target.listType);
   const plan = buildCopyRows(mode, entries, owned, prices, ratios, target.listType);
-  // a set's price goes with entry prices, its number with ratios: sale to sale, have to have
   const sourceSets = setRows.map((set) =>
     Object.assign(set, { price: prices ? set.price : null, asks: ratios ? set.asks : null }),
   );
@@ -116,10 +115,6 @@ export async function insertCopyRows(tx: Tx, listId: number, rows: CopyRow[]) {
   );
 }
 
-/**
- * Groups the rows really inserted as the source had them. A row the target skipped leaves its set
- * short, so the rest of that set stays loose.
- */
 async function groupCopied(
   tx: Tx,
   listId: number,
@@ -148,7 +143,6 @@ async function groupCopied(
   return { sets: written, loosened: loosened + overLimit };
 }
 
-/** Creates the copy, its rows and sets, a carried Ratio for all and a want list's rules, in one transaction. */
 export async function writeCopy(
   source: List,
   listType: CopyTarget["listType"],
@@ -199,7 +193,6 @@ export async function planCopyInto(target: List, source: List, userId: string) {
       ? new Set(rows.map((row) => row.collectionSlug)).size
       : rows.length;
   const { sourceSets } = plan;
-  // the target's sets are counted only when a set would be written
   const whole = setsCarried(rows, sourceSets, Infinity).groups.length > 0;
   const room = whole ? LIST_SETS_MAX - (await countHeldSets(target.id)) : 0;
   return {
@@ -210,11 +203,6 @@ export async function planCopyInto(target: List, source: List, userId: string) {
   };
 }
 
-/**
- * Adds the source's rows and sets, and a want list's rules from a want list, to the target in one
- * transaction. What the target holds is read under its row lock, the lock Add rule queues on, so
- * two copies or adds can't pass the rule limit or add a row twice together.
- */
 export async function writeCopyInto(
   target: List,
   source: List,

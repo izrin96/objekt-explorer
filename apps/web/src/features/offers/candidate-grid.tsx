@@ -32,7 +32,6 @@ type GridProps = {
   tagOf?: (item: CandidateItem) => PickerTag | undefined;
 };
 
-/** `above` scrolls with the tiles, stays while they load, and stands in for the empty state. */
 export function CandidateGrid({ above, ...grid }: GridProps & { above?: ReactNode }) {
   if (!above) return <CandidateTiles {...grid} Grid={VirtualCardGrid} />;
   const bare = !grid.pending && !grid.error && isEmpty(grid);

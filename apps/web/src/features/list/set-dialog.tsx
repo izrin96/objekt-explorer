@@ -33,7 +33,6 @@ type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   mode: SetDialogMode;
-  /** the ticked objekts, none in a set; to edit, a tile whose first objekt in a set names it */
   objekts: ListObjekt[];
   slug: string;
   listType: ListType;
@@ -95,7 +94,6 @@ function SetForm({
     (Number.isInteger(terms.asks) && terms.asks >= 1 && terms.asks <= SET_SIZE_MAX);
 
   const saved = () => {
-    // grouped ticks are used up; left ticked they would mix with the next ones picked
     if (mode !== "edit") clearSelection();
     onSaved?.();
     onDone();

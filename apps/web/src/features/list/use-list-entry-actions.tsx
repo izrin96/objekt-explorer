@@ -42,7 +42,6 @@ export function useListEntryActions({
   canPrice: boolean;
   canRatio: boolean;
   canCount: boolean;
-  /** the owner's list takes sets */
   canSet: boolean;
   comparing: boolean;
   openPrice: (objekts: ListObjekt[]) => void;
@@ -66,11 +65,9 @@ export function useListEntryActions({
   useEffect(() => {
     if (setsTicked || !ungrouping.current) return;
     ungrouping.current = false;
-    // the bar's Ungroup went with the last ticked set, and focus with it
     if (document.activeElement !== document.body) return;
     document.getElementById(LIST_TITLE_ID)?.focus({ preventScroll: true });
   }, [setsTicked]);
-  // a comparison's objekts don't say which set they are in
   const sets = canSet && !comparing;
 
   const menuItems = useCallback(

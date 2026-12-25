@@ -121,7 +121,6 @@ export function refusedKeys(refusal: Pick<OfferRefusalInfo, "objektIds" | "colle
   return new Set([...refusal.objektIds, ...refusal.collectionSlugs.map(anyKey)]);
 }
 
-/** `refusedKeys`, with the picks of a set asked for by collection, whose keys name the set. */
 export function refusedPickKeys(
   refusal: Pick<OfferRefusalInfo, "objektIds" | "collectionSlugs">,
   picks: readonly OfferPick[],
@@ -135,7 +134,6 @@ export function refusedPickKeys(
   return new Set([...refusedKeys(refusal), ...inSets.map((pick) => pick.key)]);
 }
 
-/** After `set_partial` the lists are read again and judge a set, so only loose picks stay marked. */
 export function stillRefused(
   keys: ReadonlySet<string>,
   reason: OfferRefusal | null,

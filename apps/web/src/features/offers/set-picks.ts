@@ -3,7 +3,6 @@ import { type CandidateItem, listedAsAny, type PartnerSet } from "@repo/api/sche
 import { blockedReason, type OfferPick, toPick } from "./pick";
 import { countOf, mergeCounts, totalOf } from "./quantity";
 
-/** Where serials are hidden a member has no token, and `any:{slug}` may be a loose pick beside it. */
 const memberKey = (set: PartnerSet, item: CandidateItem) =>
   item.objektId ?? `set:${set.id}:${item.collectionSlug}`;
 
@@ -21,7 +20,6 @@ export function picksOfSet(set: PartnerSet): OfferPick[] {
 export const holdsSet = (picks: readonly OfferPick[], id: number) =>
   picks.some((pick) => pick.setId === id);
 
-/** The picks with the whole set added, or `picks` itself when it is there or has no room. */
 export function addSet(
   picks: readonly OfferPick[],
   set: PartnerSet,
@@ -40,7 +38,6 @@ export function addSet(
 export const takeOutSet = (picks: readonly OfferPick[], id: number) =>
   picks.filter((pick) => pick.setId !== id);
 
-/** `keys`, with every pick of a set that holds one of them: a set never leaves in part. */
 export function withWholeSets(
   picks: readonly OfferPick[],
   keys: ReadonlySet<string>,
@@ -55,7 +52,6 @@ export function withWholeSets(
   ]);
 }
 
-/** The picks that can be sent. A set with one that can't is left out whole. */
 export function sendablePicks(
   picks: readonly OfferPick[],
   sendable: (pick: OfferPick) => boolean,
@@ -71,14 +67,9 @@ export function sendablePicks(
     : able.filter((pick) => pick.setId === undefined || !held.has(pick.setId));
 }
 
-/** Objekts as the status lines count them: every copy a set asks for, and one for any other pick. */
 export const objektsIn = (picks: readonly OfferPick[]) =>
   picks.reduce((sum, pick) => sum + (pick.setId === undefined ? 1 : countOf(pick)), 0);
 
-/**
- * The set an ask the offer was started with goes through: the one it names, else, with no loose
- * copy to ask for on its list, one there that holds the objekt. Null leaves the ask a loose one.
- */
 export function askedThroughSets(
   ask: OfferPick,
   onList: readonly CandidateItem[],

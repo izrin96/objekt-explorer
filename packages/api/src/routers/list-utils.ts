@@ -31,7 +31,6 @@ import { editSet, keepSet, makeSets, ungroupSets } from "../services/list/sets";
 import { touchList } from "../services/list/shared";
 import { refuseOverUserLimit } from "../services/redis";
 
-/** The caller's list for a set write; a set takes a price on a sale list, a number on a have list. */
 async function findSetList(
   slug: string,
   userId: string,

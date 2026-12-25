@@ -18,7 +18,6 @@ export const member = (
   ...over,
 });
 
-/** A set on "spares" for tests: `["a:1", "b:2"]` names tokens, `["a", "b"]` hides serials. */
 export const partnerSet = (
   id: number,
   members: readonly string[],

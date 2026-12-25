@@ -149,7 +149,6 @@ export function postProblem(
   live: ReadonlyMap<string, Pick<CandidateItem, "listSlug">>,
 ): "other_post" | null {
   if (!hasPosts || pick.kept) return null;
-  // An objekt of a set can be loose on another list, where `live` would find it.
   const { listSlug } = (pick.setId === undefined ? live.get(pick.key) : undefined) ?? pick;
   return listSlug !== null && listSlug !== post ? "other_post" : null;
 }

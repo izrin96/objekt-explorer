@@ -73,7 +73,6 @@ export function postWantOf(
   return row?.wantListId ?? null;
 }
 
-/** `members` carry their own ratio, else their list's. */
 export function askSetsOf(
   sets: readonly SetRow[],
   members: readonly { setId: number | null; ratio: number | null }[],
@@ -87,7 +86,6 @@ export function askSetsOf(
   );
 }
 
-/** `entries` are loose ones only. `setIdByAsk` is the server's own answer, one per ask, never the input's. */
 export function sentPicks(
   asks: readonly { collectionSlug: string; objektId?: string }[],
   listSlug: string,

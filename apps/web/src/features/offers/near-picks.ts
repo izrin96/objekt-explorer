@@ -42,7 +42,6 @@ export function withNear(picks: readonly OfferPick[], group: NearGroup, limit: n
 
 type TakenNear = Pick<NearGroup, "side" | "verb"> & { pick?: OfferPick; set?: PartnerSet };
 
-/** The one pick on that collection, else the set that brings it. */
 export function takeNear(
   groups: readonly NearGroup[],
   slug: string | undefined,
@@ -71,13 +70,11 @@ export function takeNear(
 
 const hasNear = ({ picks, sets = [] }: NearGroup) => picks.length + sets.length > 0;
 
-/** Every pick a near group would add. */
 export const nearPicksOf = ({ picks, sets = [] }: NearGroup): OfferPick[] => [
   ...picks,
   ...sets.flatMap(picksOfSet),
 ];
 
-/** The groups less what the sets under You get already bring; one with nothing left goes. */
 export function nearBesideSets(
   groups: readonly NearGroup[],
   get: readonly OfferPick[],

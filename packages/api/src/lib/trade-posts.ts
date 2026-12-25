@@ -92,7 +92,6 @@ export function postFromRow<L extends SideList & { userId: string; updatedAt: st
   return pairPosts([...copy(lead, row.wantListId), ...copy(want, row.leadListId)]);
 }
 
-/** How many of each list's sets `needsFix`, by list id; a list with none has no entry. */
 export function brokenSetsByList(sets: Iterable<SetState>): Map<number, number> {
   const broken = new Map<number, number>();
   for (const set of sets) {
@@ -135,6 +134,5 @@ export type FeedEntry = {
   ruleId?: number;
   /** the trade ratio that applies (the entry's or rule's, else the list's); absent is 1:1 */
   ratio?: number;
-  /** the set the entry goes with; only a whole set's entries carry one, the rest are left out */
   set?: EntrySet;
 };

@@ -193,7 +193,6 @@ export function BuilderForm({
   };
   const theirSets = theirs.data && (theirs.data.sets ?? []);
   const liveSets = new Map(theirSets?.map((set) => [set.id, set]));
-  // A set gone from their lists still draws as the card it was picked as.
   const knownSets = new Map([...seenSets, ...liveSets]);
   const keepSets = (more: readonly PartnerSet[] = []) =>
     setSeenSets(

@@ -7,17 +7,14 @@ export type SplitObjekt = {
   season: string;
   collectionNo: string;
   serial?: number;
-  /** an objekt already in a set is neither used nor counted */
   set?: unknown;
 };
 
 export type Split = {
   sets: { entryIds: number[] }[];
-  /** how many numbers each set holds */
   size: number;
   loose: number;
   numbers: string[];
-  /** the number the fewest members have, only where leaving it out makes more sets */
   drop: { number: string; members: number; sets: number } | null;
 };
 
@@ -45,7 +42,6 @@ function kindsOf(objekts: readonly SplitObjekt[]) {
   }));
 }
 
-/** Sets of one member's objekts each, one copy of every number ticked. */
 export function splitByMember(objekts: readonly SplitObjekt[]): Split {
   const ticked = objekts.filter((objekt) => !objekt.set);
   const kinds = kindsOf(ticked);
@@ -74,7 +70,6 @@ export function splitByMember(objekts: readonly SplitObjekt[]): Split {
   let drop: Split["drop"] = null;
   for (const [k, kind] of kinds.entries()) {
     if (having[k] !== least || !fitsSet(size - 1)) continue;
-    // without number k a member's fewest is the second fewest where k was the fewest
     const without = sum(
       members.map(({ held, fewest, second }) => (held[k] === fewest ? second : fewest)),
     );

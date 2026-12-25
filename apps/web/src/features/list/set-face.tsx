@@ -13,10 +13,6 @@ function nameOf(objekt: ValidObjekt) {
   return isObjektOwned(objekt) ? `${name} #${objekt.serial}` : name;
 }
 
-/**
- * A set as one thing: up to four of its objekts, overlapped, beside its label. Its text names every
- * objekt, so a control around it needs no name of its own.
- */
 export function SetFace({
   label,
   objekts,
@@ -33,7 +29,6 @@ export function SetFace({
       <span aria-hidden className="isolate flex shrink-0">
         {objekts.slice(0, BEHIND.length).map((objekt, i) => (
           <span
-            // a post can list one collection twice in a set
             key={`${objekt.id}-${i}`}
             className={cn("@container w-10", i > 0 && "-ms-8")}
             style={{ zIndex: BEHIND.length - i }}

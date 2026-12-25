@@ -558,7 +558,6 @@ function PickedSide({
   const unshownIds = new Set(unshown?.entryIds ?? []);
   const unshownCount = entries.data?.filter((entry) => unshownIds.has(entry.entryId)).length ?? 0;
   const untransferable = role === "want" ? [] : untransferableOf(entries.data ?? []);
-  // objekts in a set show as the set's tile, or not at all while it is missing one
   const tiles = entryTiles(looseOf(entries.data ?? []), role === "want");
   const shown = tiles.slice(0, SHOWN);
   const rest = tiles.length - shown.length;
@@ -572,7 +571,6 @@ function PickedSide({
     side: ratio,
     fallback: addTile,
   });
-  // without the list there is no currency to word a set's price in
   const sets = entrySetViews(
     stored ? (entries.data ?? []) : [],
     currency,
@@ -708,7 +706,6 @@ function PickedSide({
             ))}
           </div>
         ) : (
-          // one focus order over the set tiles and the thumbnails
           <div data-entry-grid="" className="contents">
             {sets.sets.length > 0 ? (
               <SetTiles

@@ -21,9 +21,7 @@ export type OfferPick = {
   skip?: readonly string[];
   ratio?: number;
   ratioVaries?: true;
-  /** the set the pick goes with; its picks are added, removed and sent together */
   setId?: number;
-  /** the objekt the offer was started from, which its list holds only in this set */
   asked?: true;
 };
 

@@ -8,7 +8,6 @@ export type AskPick = Pick<
 
 export type AskSet = Pick<PartnerSet, "size" | "price" | "asks" | "ownRatioSum">;
 
-/** The sets of the list the offer is on, by id. */
 export type AskSets = Record<number, AskSet>;
 
 export type WantRatios = Record<string, { ratio: number | "mixed"; wantCount?: number }>;

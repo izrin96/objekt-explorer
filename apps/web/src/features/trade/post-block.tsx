@@ -197,7 +197,6 @@ export function PostBlock({
             to: { list: anchor.list.slug },
             startList: side.list.slug,
             postId: post.id,
-            // any one of its objekts names the ask; `set` asks for all of them
             ask: { collectionSlug: set.slugs[0]!, objektId: null, serial: null },
             set: set.id,
           });

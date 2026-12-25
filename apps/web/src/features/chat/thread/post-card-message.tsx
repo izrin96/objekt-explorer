@@ -34,7 +34,6 @@ export function PostCardMessage({
   action?: ReactNode;
 }) {
   const { post, match } = view;
-  // the range is for loose objekts, and shows only where no Wants strip does
   const price = !match && post && !post.wants ? post.price : null;
   const sets = post?.sets ?? 0;
   const title =

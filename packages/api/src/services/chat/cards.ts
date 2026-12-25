@@ -104,7 +104,6 @@ export async function hydrateCards(cards: CardRef[], viewerId: string | null) {
               (hidden || card.objektId === undefined || e.objektId === card.objektId),
           )
         : [];
-    // an objekt that is only in a set can't be bought alone, so the card shows no price for it
     const entry = fits.find((e) => e.setId === null);
     return {
       kind: "objekt",

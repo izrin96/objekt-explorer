@@ -64,10 +64,6 @@ async function myWantsIf(me: string, matchOnly: boolean | undefined) {
   return matchOnly ? new Set(await wantSlugsOf(me)) : null;
 }
 
-/**
- * The allowed list entries resolved against the partner's current wallet. `items`, prices and
- * `perList` come from loose entries alone; an entry in a set is only ever part of `sets`.
- */
 export async function resolveTheirItems(
   me: string,
   addressed: Addressed,
@@ -260,10 +256,6 @@ export async function resolveTheirItems(
   };
 }
 
-/**
- * One objekt of a set on a list that hides serials. Its flags are the set's, never the copy's:
- * "reserved", or an open offer that holds it, would tell a sender who knows the copy that it is here.
- */
 const hiddenMember = (collectionSlug: string, listSlug: string): CandidateItem => ({
   collectionSlug,
   objektId: null,

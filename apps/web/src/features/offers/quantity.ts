@@ -12,7 +12,6 @@ export const totalOf = (picks: Iterable<{ count?: number }>) => {
 
 type Held = { collectionSlug: string; objektId: string | null; setId?: number };
 
-/** `copies` are the loose ones, so a pick of a set takes none of them. */
 export function copiesLeft(picks: Iterable<Held>, slug: string, copies: number) {
   let named = 0;
   for (const pick of picks) {

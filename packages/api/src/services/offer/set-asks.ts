@@ -5,16 +5,12 @@ import { fetchSetRows } from "../list/sets";
 import { type Addressed, type AllowedEntry, allowedEntries, refuseOffer } from "./core";
 
 export type SetsAtSend = {
-  /** all entries of the list the offer is on, whatever was asked for */
   entries: AllowedEntry[];
   sets: SetRow[];
-  /** the set each ask belongs to by those rows, in the asks' order */
   setIdByAsk: (number | null)[];
-  /** each set asked for by name, with the collections of those asks */
   askedByName: Map<number, string[]>;
 };
 
-/** Refuses an offer for part of a set. Null, with nothing read, when no asked collection is in one. */
 export async function refusePartialSets(
   addressed: Addressed,
   i: { chosen: number | null; entries: readonly AllowedEntry[]; asks: readonly PlacedAsk[] },

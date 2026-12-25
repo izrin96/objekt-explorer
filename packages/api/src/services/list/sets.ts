@@ -42,7 +42,6 @@ async function readTradeable<M extends OwnedRef>(members: M[]) {
   return (member: M) => !untradeable.has(untradeableKey(member.userId, member));
 }
 
-/** Settled over all of each set's members, however few of them the caller has read. */
 export async function fetchListSets(of: SetsOf): Promise<Map<number, SetState>> {
   const rows = await fetchSetRows(of);
   if (rows.length === 0) return new Map();
@@ -68,23 +67,16 @@ export async function fetchListSets(of: SetsOf): Promise<Map<number, SetState>> 
 
 const holdsEntry = sql`EXISTS (SELECT 1 FROM ${listEntries} WHERE ${listEntries.bundleId} = ${listBundle.id})`;
 
-/** How many of the list's sets still hold an entry: what `writeSets` counts against the limit. */
 export function countHeldSets(listId: number) {
   return db.$count(listBundle, and(eq(listBundle.listId, listId), holdsEntry));
 }
 
-/** A set whose objekts all left the list is a row no read shows. */
 async function sweepEmptySets(tx: Tx, listId: number) {
   await tx.delete(listBundle).where(and(eq(listBundle.listId, listId), sql`NOT ${holdsEntry}`));
 }
 
 export type NewSet = { entryIds: number[]; price: number | null; asks: number | null };
 
-/**
- * The one writer of new sets, and the one holder of the limit: writes the groups that fit, in
- * order, and returns how many. The caller holds the list's lock or has just made the list.
- * Refuses when an entry is gone, on another list or already in a set.
- */
 export async function writeSets(tx: Tx, listId: number, groups: NewSet[]) {
   await sweepEmptySets(tx, listId);
   const held = await tx.$count(listBundle, eq(listBundle.listId, listId));
@@ -130,10 +122,6 @@ function refuseChanged(): never {
   refuse("CONFLICT", "list_set_changed", "This set changed; reload the list and try again");
 }
 
-/**
- * The transaction every set writer runs in, under the list's lock. The drain takes no such lock and
- * updates the same rows in no shared order, so a deadlock with it reads as a change to try again.
- */
 async function underListLock<T>(listId: number, run: (tx: Tx) => Promise<T>): Promise<T> {
   try {
     return await db.transaction(async (tx) => {
@@ -184,7 +172,6 @@ export function ungroupSets(listId: number, setIds: number[]) {
       .update(listEntries)
       .set({ bundleId: null })
       .where(and(eq(listEntries.listId, listId), inArray(listEntries.bundleId, ids)));
-    // deletes the rows just emptied, along with any left empty before
     await sweepEmptySets(tx, listId);
   });
 }
@@ -200,10 +187,6 @@ const readMembers = (from: typeof db | Tx, listId: number, setId: number) =>
     .where(and(eq(listEntries.listId, listId), eq(listEntries.bundleId, setId)))
     .orderBy(listEntries.id);
 
-/**
- * Shrinks a set to the `expected` objekts that can still be traded, and makes the others loose.
- * The indexer is read before the transaction, which would otherwise hold the list's lock across it.
- */
 export async function keepSet(list: Pick<List, "id" | "userId">, setId: number, expected: number) {
   const seen = await readMembers(db, list.id, setId);
   const members = seen.map((member) => ({

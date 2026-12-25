@@ -32,10 +32,6 @@ export function splitSets<E extends { setId: number | null }>(entries: readonly 
   return { loose, members };
 }
 
-/**
- * Whether the asks take each set of one list whole or not at all. `entries` are all of that list,
- * whatever was asked for, and `kept` is an objekt the partner put up in the countered offer.
- */
 export function checkSets({
   asks,
   entries,
@@ -51,7 +47,6 @@ export function checkSets({
   const setOf = ({ setId }: { setId?: number | null }) =>
     setId != null && known.has(setId) ? setId : null;
 
-  // Where serials are hidden no token is read, here or below: the answer would tell which copy is in a set.
   const setOfToken = new Map(
     hideSerial
       ? []
@@ -105,10 +100,6 @@ export function checkSets({
 
 export type SetNeed = { id: number; needs: ReadonlyMap<string, number> };
 
-/**
- * Shares out the copies `left` of each collection. `open` holds the sets that fit; `keptBack` is
- * what the sets not `asked` for keep, once the asked ones took their share.
- */
 export function shareCopies(
   left: ReadonlyMap<string, number>,
   sets: readonly SetNeed[],
@@ -138,14 +129,11 @@ type HeldTokens = ReadonlyMap<string, { slug: string; transferable: boolean }>;
 
 type Shared = {
   sets: readonly SetRow[];
-  /** the copies the partner holds at a linked address, by objekt id */
   held: HeldTokens;
   reserved: ReadonlySet<string>;
-  /** open any-copy legs of a collection */
   promised: (collectionSlug: string) => number;
 };
 
-/** `shareCopies` over one list, whose `entries` are all of it; a set missing an objekt takes no part. */
 export function shareOnList({
   entries,
   sets,
@@ -156,9 +144,7 @@ export function shareOnList({
   asked = new Set(),
 }: Shared & {
   entries: ListedEntry[];
-  /** the objekts this offer names */
   named?: ReadonlySet<string>;
-  /** the sets this offer asks for */
   asked?: ReadonlySet<number>;
 }) {
   const { members } = splitSets(entries);
@@ -173,7 +159,6 @@ export function shareOnList({
   const membersOf = Map.groupBy(members, (member) => member.setId);
   const needs = whole.flatMap(({ id }): SetNeed[] => {
     const own = membersOf.get(id) ?? [];
-    // Where serials are hidden, leaving the set out would tell that the taken copy is in it.
     const out = !hideSerial && own.some(({ objektId }) => objektId !== null && taken(objektId));
     return out ? [] : [{ id, needs: tally(own.map(slugOf)) }];
   });
@@ -192,12 +177,10 @@ export function shareOnList({
 }
 
 export type SetShares = {
-  /** the entries that are in a set, on any of the lists */
   members: readonly ListedEntry[];
   keptBack: (listSlug: string, collectionSlug: string) => number;
 };
 
-/** `shareOnList` for each of the partner's lists that holds a set, for the picker. */
 export function shareByList({
   entries,
   sets,

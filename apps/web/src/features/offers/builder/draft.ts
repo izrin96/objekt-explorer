@@ -206,7 +206,6 @@ function askedIn(ask: OfferPick, set: PartnerSet): OfferPick[] {
   return own;
 }
 
-/** `sets` are the partner's, absent until their lists are read: only then is a named set gone. */
 export function resolveGetAsks(
   get: readonly OfferPick[],
   items: readonly CandidateItem[],
@@ -250,10 +249,6 @@ export function resolveGetAsks(
 
 const UNREAD = { transferable: true, reserved: false, inOpenOffer: [], copies: null };
 
-/**
- * The side as it is shown, with each ask settled into what stood for it: read again, their lists
- * would turn the ask into another copy, or into a set.
- */
 export function settleAsks(
   picks: readonly OfferPick[],
   shown: readonly OfferPick[],
@@ -299,7 +294,6 @@ export function anyAvailable(
   return anyTop(item, others);
 }
 
-/** One for the whole set, since its picks are only ever sent together. */
 function setProblem(id: number, get: readonly OfferPick[], set: PartnerSet | undefined) {
   if (!set) return m.offer_flag_not_listed();
   const members = new Map(picksOfSet(set).map((pick) => [pick.key, countOf(pick)]));

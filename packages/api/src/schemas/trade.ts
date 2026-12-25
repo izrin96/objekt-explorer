@@ -187,7 +187,6 @@ const feedCollectionsSchema = z.record(
   z.union([ownedObjektSchema, indexedObjektSchema]),
 );
 
-/** A set of a have or sale side: objekts that go only together, drawn as one tile. */
 const sideSetSchema = z.object({
   id: z.number().int(),
   size: z.number().int().meta({ description: "How many objekts the set holds" }),

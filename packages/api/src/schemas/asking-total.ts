@@ -36,7 +36,6 @@ export function askPart(ask: CollectionAsk, copies: number, currency: string): A
   return { copies, totalCents: price === null ? null : centsShown(price, currency) * copies };
 }
 
-/** A set is one price for all its copies; with none, its objekts' own prices are not read. */
 export function setPart(
   { size, price }: { size: number; price: number | null },
   currency: string,

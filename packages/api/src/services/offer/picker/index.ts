@@ -119,12 +119,6 @@ type SuggestInput = {
   lead?: string;
 };
 
-/**
- * The matches the partner's Trade row counts, filled by `fillMatches` (the Can swap pair, else
- * the bigger side), one copy per collection a side, chosen by `chooseMatchPicks`. `post` narrows
- * them to one post's lists: its have or sale list for the get side, its want list for the give
- * side. A row's You give is cut to one want list as You get is to one post.
- */
 export async function suggestOffer(
   me: string,
   { partnerId, list, mutual, postId, post, lead }: SuggestInput,
@@ -324,11 +318,8 @@ function chooseList<T extends { id: number; slug: string }>(
 type Suggestion = {
   give: CandidateItem[];
   get: CandidateItem[];
-  /** the matched collections on each side, those with no room included */
   matched: { give: number; get: number };
-  /** whole sets under You get, beside `get`; absent when there is none */
   sets?: PartnerSet[];
-  /** of `matched.get`, those with no room, loose or in a set; absent when there is none */
   leftOut?: number;
   near: SuggestedNear[];
   postName: string | null;
@@ -340,10 +331,6 @@ type Suggestion = {
   collections: Awaited<ReturnType<typeof collectionsOf>>;
 };
 
-/**
- * Near matches the builder offers to add, one group per side and verb, picked as matches are.
- * A group whose matches are only in sets has no `items`.
- */
 export type SuggestedNear = {
   side: "give" | "get";
   verb: NearVerb;
@@ -423,7 +410,6 @@ async function postListsOf(partnerId: string, named: { postId: number } | { slug
   return { ...postSides(rows), slug, row: own.row };
 }
 
-/** Loose entries only: one in a set stands for no copy that can be asked for alone. */
 async function partnerEntries(ids: number[], slugs: string[]) {
   if (ids.length === 0 || slugs.length === 0) return [];
   const rows = await db

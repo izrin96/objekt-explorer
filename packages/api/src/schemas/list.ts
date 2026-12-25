@@ -71,7 +71,6 @@ export function pickedSides<L extends TradeListRef>(list: L, onTrade: readonly L
   return { haveListIds: ids("have"), wantListIds: ids("want"), paired };
 }
 
-/** Whether a list takes sets: a have or sale list bound to a Cosmo profile, whose entries each name a copy. */
 export function canHoldSets(type: ListType, isProfileBind: boolean) {
   return (type === "have" || type === "sale") && isProfileBind;
 }
@@ -254,9 +253,7 @@ const copyCountsSchema = z.object({
   carried: z.number(),
   leftOut: z.number(),
   unit: z.enum(["collections", "copies"]),
-  /** sets that stay together; absent when no objekt added comes out of a set */
   sets: z.number().int().optional(),
-  /** objekts added loose out of a set; absent with `sets` */
   loosened: z.number().int().optional(),
 });
 
@@ -403,9 +400,7 @@ export const updateEntryPricesInputSchema = z.object({
 });
 
 const setTermsFields = {
-  /** one price for the whole set, on a sale list only; the column is numeric(12,2) */
   price: z.number().min(0).max(9_999_999_999.99).nullable(),
-  /** how many objekts are wanted for the whole set, on a have list only */
   asks: z.int().min(1).max(SET_SIZE_MAX).nullable(),
 };
 
@@ -434,7 +429,6 @@ export const ungroupSetsInputSchema = z.object({
   setIds: z.int32().positive().array().min(1).max(LIST_SETS_MAX),
 });
 
-/** `expected` is how many objekts the owner saw left in the set. */
 export const keepSetInputSchema = z.object({
   slug: z.string(),
   setId: z.int32().positive(),

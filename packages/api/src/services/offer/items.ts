@@ -27,7 +27,6 @@ type ItemParties = {
   copyHolders: (side: Side) => ReadonlySet<string>;
   sent?: { since: string; receivers: (side: Side) => ReadonlySet<string> };
   getScope?: ReadonlyMap<string, ReadonlySet<string> | null>;
-  /** given only when an ask for any copy is for a collection one of the list's sets holds */
   getSets?: SetsAtSend;
 };
 
@@ -73,20 +72,12 @@ type CopyNeed = {
   named: { id: string; slug: string }[];
   counted: { id: string; slug: string }[];
   sets?: {
-    /** every collection the list's sets hold, whether or not it was asked for */
     slugs: string[];
     askedByName: ReadonlyMap<number, string[]>;
     share: (promised: (slug: string) => number) => ReturnType<typeof shareOnList>;
   };
 };
 
-/**
- * Specific objekts must sit with the side that gives them, transferable and unreserved;
- * any-copy items need as many such copies, beyond the ones named and the ones already
- * promised to open any-copy legs, as the offer asks for, and a named copy must not be one
- * those legs already count on. Copies the list's sets keep back are not free for any-copy items.
- * Returns the copies counted before the promised ones, so accept can recheck those under its lock.
- */
 export async function checkItems(
   items: ItemRow[],
   parties: ItemParties,
@@ -244,7 +235,6 @@ export async function refuseCopyShortfall(
     const share = need.sets?.share(promisedOf);
     if (need.sets && share) {
       const whole = new Set(share.whole.map((set) => set.id));
-      // Where serials are hidden, a loose copy can hide from the count that the set's own is gone.
       const broken = [...need.sets.askedByName].filter(([id]) => !whole.has(id));
       if (broken.length > 0) {
         refuseOffer("set_partial", {

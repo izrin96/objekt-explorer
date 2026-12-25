@@ -28,7 +28,6 @@ export type SetActions = (
 type TileProps = {
   ratio?: { side: RatioSide; owner: boolean };
   onOpen?: (objekt: ValidObjekt) => void;
-  /** opens every objekt of the side, from a set that names only its first ones */
   onRest?: (from: HTMLElement | null) => void;
   actions?: SetActions;
 };
@@ -40,7 +39,6 @@ export function SetTiles({
   ...tile
 }: TileProps & {
   sets: readonly SetTileView[];
-  /** sets after those in `sets` */
   more?: number;
   onMore?: (from: HTMLElement) => void;
 }) {
@@ -73,7 +71,6 @@ export function SetTiles({
 
 function SetTile({ set, ratio, onOpen, onRest, actions }: TileProps & { set: SetTileView }) {
   const [open, setOpen] = useState(false);
-  // state, not a ref: `actions` is called while rendering and hands it on
   const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
   const description = set.ringed
     ? m.trade_match_ring()
@@ -106,7 +103,6 @@ function SetTile({ set, ratio, onOpen, onRest, actions }: TileProps & { set: Set
         </PopoverDescription>
         <ul className="mt-2 grid grid-cols-6 gap-1.5">
           {set.objekts.map(({ slug, objekt }, index) => (
-            // a set can hold one collection twice
             <li key={`${slug}-${index}`} className="@container">
               {objekt ? (
                 <ObjektCard objekt={objekt} image="thumbnail" hideLabel onOpen={onOpen} />

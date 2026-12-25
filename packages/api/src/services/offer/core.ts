@@ -336,7 +336,6 @@ export async function resolveAddressed(
 
 export type AllowedEntry = ListEntryRef & {
   listId: number;
-  /** the set the entry is in, else null */
   setId: number | null;
   /** what a have list's entry asks, else null; shown in the picker, never checked */
   ratio: number | null;

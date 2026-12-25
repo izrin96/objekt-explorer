@@ -156,7 +156,6 @@ export function SideItemsSheet({
     }
   }
   const ringed = items.filter((item) => item.ringed);
-  // every set of the side comes with the first page
   const sets = first?.sets ?? [];
   const ringedSets = sets.filter((set) => set.ringed);
 

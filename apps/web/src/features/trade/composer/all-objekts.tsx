@@ -377,7 +377,6 @@ function EntryTile({
       }
       caption={
         entry.set ? (
-          // the set's label replaces the objekt's own price
           <PriceCaption
             price={setLabel(entry.set, currency)}
             note={currency !== null ? entry.note : undefined}

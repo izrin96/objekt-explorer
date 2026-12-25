@@ -24,10 +24,6 @@ export function heldCopies(
 
 const entryAsk = (ask: SaleEntryAsk): EntryAsk => (ask.qyop ? "qyop" : ask.price);
 
-/**
- * `entries` are loose ones only. A copy in a set has no price of its own to show, so of `members`
- * only the list and its currency are read: a list holding nothing but sets still has a currency.
- */
 export function saleAsksOf(
   entries: readonly PricedEntry[],
   held: readonly HeldCopy[],

@@ -32,7 +32,6 @@ export function SetCard({
       )}
     >
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        {/* The face names every objekt for a screen reader, which the line below does for everyone. */}
         <div aria-hidden>
           <SetFace label={label} objekts={setObjekts(members, collections)} />
         </div>
