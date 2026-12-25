@@ -18,7 +18,7 @@ import type { PersonPostData } from "./post-types";
 import { RuleTiles } from "./rule-tile";
 import { offerActions } from "./set-offer-actions";
 import { SetTiles } from "./set-tile";
-import { type FeedSet, feedSetViews, looseCopies } from "./set-tiles";
+import { type SetTileView, feedSetViews, looseCopies } from "./set-tiles";
 import { SideItemsSheet } from "./side-items-sheet";
 import type { SideProps } from "./side-props";
 import { TILE } from "./thumb-grid";
@@ -43,7 +43,7 @@ export function SideStrip({
   note,
   onOfferSet,
 }: SideProps & {
-  onOfferSet?: (set: FeedSet) => void;
+  onOfferSet?: (set: SetTileView) => void;
   lead?: ReactNode;
   note?: ReactNode;
   count: number;
@@ -58,6 +58,9 @@ export function SideStrip({
   const total = inCollections ? side.collectionCount : side.copyCount + side.others;
   const near = side.near;
   const ratioSide = ratioSideOf(side.role);
+  const sets =
+    side.sets &&
+    feedSetViews(side.sets, { collections, currency: list.currency, near: near?.verb });
   const roleText = narrowed && count === 0 ? `${role} ${side.copyCount}` : role;
   const text = (
     <>
@@ -129,18 +132,14 @@ export function SideStrip({
       rules={
         side.rules.length > 0 ? (
           <RuleTiles tiles={side.rules} collections={collections} onOpen={onOpen} owner={owner} />
-        ) : side.sets ? (
+        ) : sets ? (
           <SetTiles
-            sets={feedSetViews(side.sets, {
-              collections,
-              currency: list.currency,
-              near: near?.verb,
-            })}
+            sets={sets}
             more={side.moreSets}
             onMore={() => onShowAll()}
             onRest={onShowAll}
-            onOpen={onOpen}
-            actions={offerActions(side.role, side.sets, list.currency, onOfferSet)}
+            onOpen={(objekt, set) => onOpen(objekt, { set })}
+            actions={offerActions(side.role, sets, list.currency, onOfferSet)}
           />
         ) : undefined
       }
@@ -199,7 +198,7 @@ export function SideAllDialog({
   label,
   onOfferSet,
 }: SideProps & {
-  onOfferSet?: (set: FeedSet) => void;
+  onOfferSet?: (set: SetTileView) => void;
   collections: Readonly<Record<string, ValidObjekt | undefined>>;
   open: boolean;
   onOpenChange: (open: boolean) => void;

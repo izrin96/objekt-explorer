@@ -16,6 +16,7 @@ export type SetTileView = {
   id: number;
   name: string;
   label: string;
+  price?: number;
   objekts: readonly { slug: string; objekt: ValidObjekt | undefined }[];
   /** how many of the first `objekts` match, or are near when the set holds only those */
   matched: number;
@@ -40,6 +41,7 @@ export function feedSetViews(
     id: set.id,
     name: setName(set.name, collections[set.name.first]),
     label: setLabel({ size: set.size, price: set.price ?? null, asks: set.asks ?? null }, currency),
+    price: set.price,
     objekts: set.slugs.map((slug) => ({ slug, objekt: collections[slug] })),
     matched: set.matched,
     rest: set.size - set.slugs.length,

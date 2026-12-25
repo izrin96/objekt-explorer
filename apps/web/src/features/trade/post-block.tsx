@@ -48,7 +48,7 @@ import { SideAllDialog, SideStrip } from "./post-side-strip";
 import { PostTitle } from "./post-title";
 import { postTitleText } from "./post-title-text";
 import type { PersonPostData, PostSideData } from "./post-types";
-import type { FeedSet } from "./set-tiles";
+import { setOfferLabel, type SetTileView } from "./set-tiles";
 import { SideCompareContext } from "./side-compare-context";
 import { NoProfileOffer, type TradeContact } from "./trade-actions";
 import { TradeSides } from "./trade-row";
@@ -168,7 +168,8 @@ export function PostBlock({
     );
   const openFrom =
     (side: PostSideData): OpenSideObjekt =>
-    (objekt, near, price) => {
+    (objekt, { near, price, set } = {}) => {
+      if (set) return openNear(objekt, undefined, setAsk(side, set));
       const ask: ObjektAsk | undefined =
         offersHere && side.role !== "want"
           ? {
@@ -190,18 +191,28 @@ export function PostBlock({
     };
   const offerSet = (side: PostSideData) =>
     offersHere && side.role !== "want"
-      ? (set: FeedSet) => {
+      ? (set: SetTileView) => {
           setAllOpen(null);
           openOffer({
             handle: offerHandle,
             to: { list: anchor.list.slug },
             startList: side.list.slug,
             postId: post.id,
-            ask: { collectionSlug: set.slugs[0]!, objektId: null, serial: null },
+            ask: { collectionSlug: set.objekts[0]!.slug, objektId: null, serial: null },
             set: set.id,
           });
         }
       : undefined;
+  const setAsk = (side: PostSideData, set: SetTileView): ObjektAsk => {
+    const offer = offerSet(side);
+    return {
+      set: { name: set.name, label: set.label },
+      button:
+        offer && side.role !== "want"
+          ? { label: setOfferLabel(side.role, set, side.list.currency), offer: () => offer(set) }
+          : undefined,
+    };
+  };
   const makeOffer = (addNear?: string) => {
     if (!anchor || offerHandle === null) return;
     const matched =

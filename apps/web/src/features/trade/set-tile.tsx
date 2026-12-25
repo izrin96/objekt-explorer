@@ -24,7 +24,7 @@ export type SetActions = (
 ) => ReactNode;
 
 type TileProps = {
-  onOpen?: (objekt: ValidObjekt) => void;
+  onOpen?: (objekt: ValidObjekt, set: SetTileView) => void;
   onRest?: (from: HTMLElement | null) => void;
   actions?: SetActions;
 };
@@ -115,7 +115,7 @@ function SetTile({ set, onOpen, onRest, actions }: TileProps & { set: SetTileVie
                     objekt={objekt}
                     image="thumbnail"
                     hideLabel
-                    onOpen={onOpen}
+                    onOpen={onOpen && ((opened) => onOpen(opened, set))}
                     imageClassName={marked ? ring : undefined}
                     description={marked ? description : undefined}
                   />
