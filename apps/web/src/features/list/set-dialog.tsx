@@ -22,7 +22,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { NumberField, NumberFieldGroup, NumberFieldInput } from "@/components/ui/number-field";
 import { formatCount } from "@/lib/number";
-import { joinList, joinSentences } from "@/lib/text";
+import { joinSentences } from "@/lib/text";
 import { m } from "@/paraglide/messages";
 import { useSelection } from "@/stores/selection";
 
@@ -30,8 +30,6 @@ import { useEditSet, useMakeSets } from "./actions";
 import { AmountField } from "./price-fields";
 import { type Split, splitByMember } from "./split-sets";
 import { withoutUntransferable } from "./untransferable";
-
-const NUMBERS_SHOWN = 12;
 
 export type SetDialogMode = "make" | "split" | "edit";
 
@@ -187,38 +185,25 @@ function SetForm({
 }
 
 function SplitPreview({ split }: { split: Split }) {
-  const { sets, size, loose, numbers, drop } = split;
-  const rest = numbers.length - NUMBERS_SHOWN;
+  const { sets, loose, drop } = split;
+  const size = sets[0]?.entryIds.length ?? 0;
 
   return (
     <>
       {sets.length === 0 ? (
         <p>{m.list_set_split_none()}</p>
       ) : (
-        <>
-          <p className="font-medium">
-            {joinSentences([
-              sets.length === 1
-                ? m.list_set_split_result_one({ size: formatCount(size) })
-                : m.list_set_split_result({
-                    sets: formatCount(sets.length),
-                    size: formatCount(size),
-                  }),
-              loose > 0 ? m.list_set_split_loose({ loose: formatCount(loose) }) : null,
-            ])}
-          </p>
-          <p className="text-muted-foreground text-xs">
-            {m.list_set_split_numbers({
-              numbers: joinList(
-                [
-                  ...numbers.slice(0, NUMBERS_SHOWN),
-                  ...(rest > 0 ? [m.selection_more_count({ count: formatCount(rest) })] : []),
-                ],
-                "compact",
-              ),
-            })}
-          </p>
-        </>
+        <p className="font-medium">
+          {joinSentences([
+            sets.length === 1
+              ? m.list_set_split_result_one({ size: formatCount(size) })
+              : m.list_set_split_result({
+                  sets: formatCount(sets.length),
+                  size: formatCount(size),
+                }),
+            loose.length > 0 ? m.list_set_split_loose({ loose: formatCount(loose.length) }) : null,
+          ])}
+        </p>
       )}
       {drop ? (
         <p className="text-muted-foreground text-xs">
