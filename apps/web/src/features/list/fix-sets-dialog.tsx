@@ -20,17 +20,23 @@ import { useKeepSet, useUngroupSets } from "./actions";
 import { setsToFix } from "./set-entries";
 import { SetFace } from "./set-face";
 import { missingSetsText, setLabel } from "./set-label";
-import { inNameOrder, setNameOf } from "./set-name";
+import { inNameOrder, objektNames, setNameOf } from "./set-name";
+import { keepTerms, type OwnTerms, validAsks } from "./set-terms";
+import { SetTermsField } from "./set-terms-field";
+
+type SetToFix = ReturnType<typeof setsToFix<ListObjekt>>[number];
 
 export function FixSets({
   entries,
   slug,
+  sale,
   currency,
   finalFocus,
   className,
 }: {
   entries: readonly ListObjekt[];
   slug: string;
+  sale: boolean;
   currency: string | null;
   finalFocus: () => HTMLElement | null;
   className?: string;
@@ -56,6 +62,7 @@ export function FixSets({
         onOpenChange={setOpen}
         sets={sets}
         slug={slug}
+        sale={sale}
         currency={currency}
         finalFocus={() => (sets.length > 0 ? true : finalFocus())}
       />
@@ -68,17 +75,18 @@ function FixSetsDialog({
   onOpenChange,
   sets,
   slug,
+  sale,
   currency,
   finalFocus,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  sets: ReturnType<typeof setsToFix<ListObjekt>>;
+  sets: SetToFix[];
   slug: string;
+  sale: boolean;
   currency: string | null;
   finalFocus: () => HTMLElement | boolean | null;
 }) {
-  const id = useId();
   const keep = useKeepSet();
   const ungroup = useUngroupSets();
   const pending = keep.isPending || ungroup.isPending;
@@ -87,7 +95,7 @@ function FixSetsDialog({
   useEffect(() => {
     // a fixed set's row goes, and a button turns off while it saves: focus goes with either
     if (pending || document.activeElement !== document.body) return;
-    listRef.current?.querySelector("button")?.focus();
+    listRef.current?.querySelector<HTMLElement>("[data-set-actions] button")?.focus();
   }, [pending, sets.length]);
 
   return (
@@ -99,44 +107,21 @@ function FixSetsDialog({
         </DialogHeader>
         <DialogPanel>
           <ul ref={listRef} className="flex flex-col divide-y">
-            {sets.map(({ set, left, objekts }) => {
-              const face = `${id}-${set.id}`;
-              return (
-                <li key={set.id} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
-                  <span id={face}>
-                    <SetFace
-                      name={setNameOf(objekts)}
-                      label={setLabel(set, currency)}
-                      objekts={inNameOrder(objekts, ({ slug }) => slug)}
-                    />
-                  </span>
-                  <div className="flex flex-wrap gap-2">
-                    {left >= SET_SIZE_MIN ? (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        aria-describedby={face}
-                        disabled={pending}
-                        loading={keep.isPending && keep.variables?.setId === set.id}
-                        onClick={() => keep.mutate({ slug, setId: set.id, expectedLeft: left })}
-                      >
-                        {m.list_set_keep({ count: formatCount(left) })}
-                      </Button>
-                    ) : null}
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      aria-describedby={face}
-                      disabled={pending}
-                      loading={ungroup.isPending && ungroup.variables?.setIds[0] === set.id}
-                      onClick={() => ungroup.mutate({ slug, setIds: [set.id] })}
-                    >
-                      {m.list_set_ungroup()}
-                    </Button>
-                  </div>
-                </li>
-              );
-            })}
+            {sets.map((entry) => (
+              <SetRow
+                key={`${entry.set.id}-${entry.left}`}
+                {...entry}
+                sale={sale}
+                currency={currency}
+                pending={pending}
+                keeping={keep.isPending && keep.variables?.setId === entry.set.id}
+                ungrouping={ungroup.isPending && ungroup.variables?.setIds[0] === entry.set.id}
+                onKeep={(terms) =>
+                  keep.mutate({ slug, setId: entry.set.id, expectedLeft: entry.left, ...terms })
+                }
+                onUngroup={() => ungroup.mutate({ slug, setIds: [entry.set.id] })}
+              />
+            ))}
           </ul>
         </DialogPanel>
         <DialogFooter>
@@ -144,5 +129,94 @@ function FixSetsDialog({
         </DialogFooter>
       </DialogPopup>
     </Dialog>
+  );
+}
+
+function SetRow({
+  set,
+  left,
+  objekts,
+  sale,
+  currency,
+  pending,
+  keeping,
+  ungrouping,
+  onKeep,
+  onUngroup,
+}: SetToFix & {
+  sale: boolean;
+  currency: string | null;
+  pending: boolean;
+  keeping: boolean;
+  ungrouping: boolean;
+  onKeep: (terms: OwnTerms) => void;
+  onUngroup: () => void;
+}) {
+  const id = useId();
+  const [terms, setTerms] = useState(() => keepTerms(set, left));
+  const gone = objekts.filter((objekt) => objekt.set?.gone);
+  const removed = set.missing - gone.length;
+  const keepable = left >= SET_SIZE_MIN;
+
+  return (
+    <li className="py-4 first:pt-0 last:pb-0">
+      <form
+        className="flex flex-col gap-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (keepable && !pending && validAsks(terms.asks)) onKeep(terms);
+        }}
+      >
+        <div id={id} className="flex flex-col gap-1.5">
+          <SetFace
+            name={setNameOf(objekts)}
+            label={setLabel(set, currency)}
+            objekts={inNameOrder(objekts, ({ slug }) => slug)}
+            dimmed={new Set(gone.map((objekt) => objekt.id))}
+          />
+          {gone.length > 0 ? (
+            <p className="text-sm text-pretty">{m.list_set_gone({ objekts: objektNames(gone) })}</p>
+          ) : null}
+          {removed > 0 ? (
+            <p className="text-sm text-pretty">
+              {m.list_set_gone_off({ count: formatCount(removed) })}
+            </p>
+          ) : null}
+        </div>
+        {keepable ? (
+          <SetTermsField
+            id={`${id}-terms`}
+            sale={sale}
+            currency={currency}
+            terms={terms}
+            onChange={setTerms}
+          />
+        ) : null}
+        <div data-set-actions="" className="flex flex-wrap gap-2">
+          {keepable ? (
+            <Button
+              type="submit"
+              variant="outline"
+              size="sm"
+              aria-describedby={id}
+              disabled={pending || !validAsks(terms.asks)}
+              loading={keeping}
+            >
+              {m.list_set_keep({ count: formatCount(left) })}
+            </Button>
+          ) : null}
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-describedby={id}
+            disabled={pending}
+            loading={ungrouping}
+            onClick={onUngroup}
+          >
+            {m.list_set_ungroup()}
+          </Button>
+        </div>
+      </form>
+    </li>
   );
 }

@@ -8,6 +8,7 @@ import {
   looseOf,
   priceTargets,
   setIdsOf,
+  setMembersOf,
   setsBroken,
   setsToFix,
   wholeSetsOnly,
@@ -59,6 +60,19 @@ describe("set entries", () => {
 
   test("wholeSetsOnly leaves out every objekt of a set missing one", () => {
     expect(wholeSetsOnly([loose, member, broken])).toEqual([loose, member]);
+  });
+});
+
+describe("setMembersOf", () => {
+  const entries = [loose, member, other, broken];
+
+  test("takes the whole set of one objekt", () => {
+    expect(setMembersOf(entries, [member])).toEqual([member, other]);
+  });
+
+  test("takes every set the objekts touch, and none for loose ones", () => {
+    expect(setMembersOf(entries, [other, loose, broken])).toEqual([member, other, broken]);
+    expect(setMembersOf(entries, [loose])).toEqual([]);
   });
 });
 

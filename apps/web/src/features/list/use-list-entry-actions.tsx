@@ -14,14 +14,12 @@ import { MenuItem, MenuSeparator } from "@/components/ui/menu";
 import type { SelectBarAction } from "@/features/objekt/select-bar";
 import { m } from "@/paraglide/messages";
 
-import { useUngroupSets } from "./actions";
 import { AddToListMenuItem } from "./add-to-list-menu-item";
 import { LIST_TITLE_ID } from "./list-header";
 import type { SetDialogMode } from "./set-dialog";
 import { canGroup, looseOf, priceTargets, setIdsOf } from "./set-entries";
 
 export function useListEntryActions({
-  slug,
   isOwner,
   canPrice,
   canRatio,
@@ -33,10 +31,10 @@ export function useListEntryActions({
   openCount,
   openRemove,
   openSet,
+  openUngroup,
   selected,
   targets,
 }: {
-  slug: string;
   isOwner: boolean;
   canPrice: boolean;
   canRatio: boolean;
@@ -48,25 +46,30 @@ export function useListEntryActions({
   openCount: (objekts: ListObjekt[]) => void;
   openRemove: (objekts: ListObjekt[]) => void;
   openSet: (mode: SetDialogMode, objekts: ListObjekt[]) => void;
+  openUngroup: (objekts: ListObjekt[]) => void;
   selected: ListObjekt[];
   targets: ListObjekt[];
 }) {
-  const { mutate: ungroupSets } = useUngroupSets();
+  const fromBar = useRef(false);
   const ungrouping = useRef(false);
   const ungroup = useCallback(
-    (objekts: ListObjekt[]) => ungroupSets({ slug, setIds: setIdsOf(objekts) }),
-    [slug, ungroupSets],
+    (objekts: ListObjekt[]) => {
+      fromBar.current = false;
+      openUngroup(objekts);
+    },
+    [openUngroup],
   );
   const ungroupTicked = () => {
-    ungrouping.current = true;
-    ungroupSets(
-      { slug, setIds: setIdsOf(targets) },
-      {
-        onError: () => {
-          ungrouping.current = false;
-        },
-      },
-    );
+    fromBar.current = true;
+    openUngroup(targets);
+  };
+  const ungroupEvents = {
+    onConfirm: () => {
+      ungrouping.current = fromBar.current;
+    },
+    onError: () => {
+      ungrouping.current = false;
+    },
   };
   const setsTicked = setIdsOf(targets).length > 0;
   useEffect(() => {
@@ -204,5 +207,5 @@ export function useListEntryActions({
       : []),
   ];
 
-  return { menuItems, ownerActions };
+  return { menuItems, ownerActions, ungroupEvents };
 }
