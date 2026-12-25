@@ -13,7 +13,7 @@ import {
 } from "@phosphor-icons/react";
 import type { ListObjekt } from "@repo/lib/types/objekt";
 import { useQuery } from "@tanstack/react-query";
-import { memo, type ReactNode, useRef, useState } from "react";
+import { memo, type ReactNode, useMemo, useRef, useState } from "react";
 
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
@@ -32,8 +32,8 @@ import { formatPrice } from "@/features/list/list-price";
 import { listEntriesOptions, listFindOptions } from "@/features/list/queries";
 import { RatioChip } from "@/features/list/ratio-chip";
 import { groupRatio, type RatioSide, ratioName } from "@/features/list/ratio-text";
-import { splitSets } from "@/features/list/set-entries";
-import type { SetListTerms } from "@/features/list/set-label";
+import { partlyTicked, splitSets } from "@/features/list/set-entries";
+import { type SetListTerms, setListTerms } from "@/features/list/set-label";
 import { setNameOf } from "@/features/list/set-name";
 import { entrySetView } from "@/features/list/set-tile-view";
 import { SET_ITEM, SET_TOGGLES, SetToggle } from "@/features/list/set-toggle";
@@ -70,6 +70,8 @@ export function AllObjektsSheet(props: Props) {
   );
 }
 
+const NO_ENTRIES: never[] = [];
+
 type Action = { label: string; icon: ReactNode; run: (from: HTMLElement | null) => void };
 
 function AllObjektsBody({
@@ -94,22 +96,31 @@ function AllObjektsBody({
   const openAddToList = useOpenAddToList();
   const [filters, setFilters] = useState(NO_PICKER_FILTERS);
 
-  const entries = entriesQuery.data ?? [];
+  const entries = entriesQuery.data ?? NO_ENTRIES;
+  // another tab can group some of the ticked objekts with others
+  const partly = partlyTicked(entries, ({ entryId }) => ticked.has(entryId));
+  if (partly.length > 0) {
+    const cut = new Set(partly.map(({ entryId }) => entryId));
+    setTicked(new Set([...ticked].filter((entryId) => !cut.has(entryId))));
+  }
   const filtered = pickerFiltered(filters);
   const isWant = stored?.listType === "want";
-  const passing = new Set(
-    (filtered ? filterObjekts(toFilterSearch(filters), entries) : entries).map(
-      ({ entryId }) => entryId,
-    ),
-  );
-  const { sets, loose } = splitSets(entries, ({ entryId }) => passing.has(entryId));
+  // by hand: the compiler would put this in one block with the ticks, and draw every set on each
+  const { sets, loose } = useMemo(() => {
+    const passing = new Set(
+      (filtered ? filterObjekts(toFilterSearch(filters), entries) : entries).map(
+        ({ entryId }) => entryId,
+      ),
+    );
+    return splitSets(entries, ({ entryId }) => passing.has(entryId));
+  }, [entries, filtered, filters]);
   const rows = entryTiles(loose, isWant);
   const selectedTiles = entryTiles(entries, isWant).filter(([lead]) => ticked.has(lead.entryId));
   const selected = selectedTiles.flat();
   const count = selected.length;
   const none = count === 0;
   const listRatio = stored?.ratio ?? null;
-  const listTerms: SetListTerms = { currency, swaps: ratio === "have" ? { listRatio } : null };
+  const listTerms = setListTerms({ side: ratio, currency, listRatio });
 
   const tickedAll = (tiles: readonly ListObjekt[]) =>
     tiles.length > 0 && tiles.every(({ entryId }) => ticked.has(entryId));

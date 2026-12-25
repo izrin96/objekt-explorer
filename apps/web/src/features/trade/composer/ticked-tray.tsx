@@ -121,9 +121,9 @@ function TickedList({
     const stays = buttons[next === -1 ? goes.lastIndexOf(false, index) : next];
     if (stays) stays.focus();
     else onEmptied();
-    for (const [i, [, group]] of groups.entries()) {
+    groups.forEach(([, group], i) => {
       if (goes[i]) for (const [key, objekt] of group) onUntick(key, objekt);
-    }
+    });
   };
   return (
     <FadeScrollArea className={scrollClassName}>
