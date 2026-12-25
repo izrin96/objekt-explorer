@@ -36,17 +36,33 @@ export function setLabel(
   return m.list_set_label({ count });
 }
 
-/** The label of the set that holds exactly these entries of a list. */
-export function entrySetLabel(
-  members: readonly Pick<ListObjekt, "set" | "ratio">[],
-  { currency, swaps }: SetListTerms,
-): string {
-  const set = members[0]!.set!;
+type Rated = Pick<ListObjekt, "ratio">;
+
+/** The number a set of these entries wants, its own or its objekts' ratios added up. */
+export function memberWants(
+  members: readonly Rated[],
+  set: Pick<SetTerms, "size" | "asks">,
+  swaps: SetListTerms["swaps"],
+): number | null {
+  if (!swaps) return null;
   const ownRatioSum = ownRatioSumOf(
-    members.map(({ ratio }) => ({ ratio: ratio ?? swaps?.listRatio })),
+    members.map(({ ratio }) => ({ ratio: ratio ?? swaps.listRatio })),
   );
-  return setLabel({ ...set, asks: swaps && wantsOf({ ...set, ownRatioSum }) }, currency);
+  return wantsOf({ ...set, ownRatioSum });
 }
+
+/** The label a set of exactly these entries has, or would have, with these terms. */
+export const memberSetLabel = (
+  members: readonly Rated[],
+  set: SetTerms,
+  { currency, swaps }: SetListTerms,
+): string => setLabel({ ...set, asks: memberWants(members, set, swaps) }, currency);
+
+/** The label of the set that holds exactly these entries of a list. */
+export const entrySetLabel = (
+  members: readonly Pick<ListObjekt, "set" | "ratio">[],
+  terms: SetListTerms,
+): string => memberSetLabel(members, members[0]!.set!, terms);
 
 /** Each set's label by its id, from all of the list's entries. */
 export function entrySetLabels(

@@ -2,15 +2,15 @@ import { canHoldSets } from "@repo/api/schemas/list";
 import type { ListObjekt } from "@repo/lib/types/objekt";
 import { type RefObject, useEffect, useRef } from "react";
 
-import { useUngroupSets } from "@/features/list/actions";
 import type { StoredList } from "@/features/list/list-draft";
 import type { RatioSide } from "@/features/list/ratio-text";
 import { RemoveFromListDialog } from "@/features/list/remove-from-list-dialog";
 import { SetCountDialog } from "@/features/list/set-count-dialog";
 import { SetDialog, type SetDialogMode } from "@/features/list/set-dialog";
-import { setIdsOf } from "@/features/list/set-entries";
+import { setMembersOf } from "@/features/list/set-entries";
 import { SetPriceDialog } from "@/features/list/set-price-dialog";
 import { SetRatioDialog } from "@/features/list/set-ratio-dialog";
+import { UngroupDialog } from "@/features/list/ungroup-dialog";
 import { useEntryDialogs } from "@/features/list/use-entry-dialogs";
 import type { Tile } from "@/features/list/want-tiles";
 
@@ -61,9 +61,9 @@ export function useSideDialogs({
   fallback: RefObject<HTMLElement | null>;
   onGrouped?: () => void;
 }) {
-  const { openPrice, openRatio, openCount, openRemove, openSet, price, ratio, count, remove, set } =
+  const { openPrice, openRatio, openCount, openRemove, openSet, openUngroup, ...opened } =
     useEntryDialogs();
-  const ungroupSets = useUngroupSets();
+  const { price, ratio, count, remove, set, ungroup } = opened;
   const target = useRef<FocusTarget | null>(null);
   const currency = stored?.listType === "sale" ? (stored.currency ?? null) : null;
   const listRatio = stored?.ratio ?? null;
@@ -101,6 +101,7 @@ export function useSideDialogs({
     open(objekts);
   };
   const finalFocus = () => focusTarget(target.current, fallback.current);
+  const ungroupFrom = useRef<HTMLElement | null>(null);
   const pressed = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (!pressed.current || pressed.current.isConnected) return;
@@ -109,26 +110,18 @@ export function useSideDialogs({
       finalFocus()?.focus();
     }
   });
-  const ungroup = (objekts: ListObjekt[], from: HTMLElement | null) => {
-    pressed.current = from;
-    ungroupSets.mutate(
-      { slug, setIds: setIdsOf(objekts) },
-      {
-        onError: () => {
-          pressed.current = null;
-        },
-      },
-    );
+  const askUngroup = (objekts: ListObjekt[], from: HTMLElement | null, back: FocusTarget) => {
+    target.current = back;
+    ungroupFrom.current = from;
+    openUngroup(setMembersOf(entries, objekts));
   };
   const openSetAll = (mode: SetDialogMode) => (objekts: ListObjekt[], from: HTMLElement | null) =>
     openAll((ticked) => openSet(mode, ticked), objekts, from);
   const setTileActions = {
     edit: (members: Tile<ListObjekt>, tile: HTMLElement) =>
       openAt((objekts) => openSet("edit", objekts), members, tile),
-    ungroup: (members: ListObjekt[], tile: HTMLElement) => {
-      target.current = { ...entryTarget(tile), removed: true };
-      ungroup(members, tile);
-    },
+    ungroup: (members: ListObjekt[], tile: HTMLElement) =>
+      askUngroup(members, tile, entryTarget(tile)),
   };
   const bulkActions = {
     price:
@@ -144,12 +137,9 @@ export function useSideDialogs({
       : null,
     remove: (objekts: ListObjekt[], from: HTMLElement | null) => openAll(openRemove, objekts, from),
     make: openSetAll("make"),
-    split: openSetAll("split"),
     edit: openSetAll("edit"),
-    ungroup: (objekts: ListObjekt[], from: HTMLElement | null) => {
-      target.current = { kind: "bulk", from, removed: false };
-      ungroup(objekts, from);
-    },
+    ungroup: (objekts: ListObjekt[], from: HTMLElement | null) =>
+      askUngroup(objekts, from, { kind: "bulk", from, removed: false }),
   };
   const actions: EntryActions = {
     price: currency === null ? null : (tile, thumb) => openAt(openPrice, tile, thumb),
@@ -185,6 +175,21 @@ export function useSideDialogs({
             if (set.mode === "edit") return;
             if (target.current?.kind === "bulk") target.current.removed = true;
             onGrouped?.();
+          }}
+        />
+      ) : null}
+      {takesSets ? (
+        <UngroupDialog
+          {...ungroup}
+          slug={slug}
+          listTerms={{ currency, swaps: side === "have" ? { listRatio } : null }}
+          finalFocus={() => (ungroupFrom.current?.isConnected ? ungroupFrom.current : finalFocus())}
+          onConfirm={() => {
+            pressed.current = ungroupFrom.current;
+            if (target.current?.kind === "entry") target.current.removed = true;
+          }}
+          onError={() => {
+            pressed.current = null;
           }}
         />
       ) : null}

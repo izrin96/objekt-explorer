@@ -59,10 +59,11 @@ import { useListRules } from "./rules/queries";
 import { RulesStrip } from "./rules/rules-strip";
 import { SetCountDialog } from "./set-count-dialog";
 import { SetDialog } from "./set-dialog";
-import { looseOf, wholeSetsOnly } from "./set-entries";
-import { entrySetLabels } from "./set-label";
+import { looseOf, setMembersOf, wholeSetsOnly } from "./set-entries";
+import { entrySetLabels, type SetListTerms } from "./set-label";
 import { SetPriceDialog } from "./set-price-dialog";
 import { SetRatioDialog } from "./set-ratio-dialog";
+import { UngroupDialog } from "./ungroup-dialog";
 import { isUntransferableGroup, untransferableOf, withoutUntransferable } from "./untransferable";
 import { useEntryDialogs } from "./use-entry-dialogs";
 import { useListEntryActions } from "./use-list-entry-actions";
@@ -187,7 +188,11 @@ function ListEntries() {
   );
 
   const dialogs = useEntryDialogs();
-  const { openPrice, openRatio, openCount, openRemove, openSet } = dialogs;
+  const { openPrice, openRatio, openCount, openRemove, openSet, openUngroup } = dialogs;
+  const openUngroupOf = useCallback(
+    (inSets: ListObjekt[]) => openUngroup(setMembersOf(wholeEntries ?? objekts, inSets)),
+    [openUngroup, wholeEntries, objekts],
+  );
   const openerGone = useRef(false);
 
   const selectable = useMemo(
@@ -203,8 +208,7 @@ function ListEntries() {
     [grouped, selected, filtered],
   );
 
-  const { menuItems, ownerActions } = useListEntryActions({
-    slug: list.slug,
+  const { menuItems, ownerActions, ungroupEvents } = useListEntryActions({
     isOwner,
     canPrice,
     canRatio,
@@ -216,17 +220,18 @@ function ListEntries() {
     openCount,
     openRemove,
     openSet,
+    openUngroup: openUngroupOf,
     selected,
     targets,
   });
 
+  const listTerms = useMemo<SetListTerms>(
+    () => ({ currency, swaps: ratioSide === "have" ? { listRatio } : null }),
+    [currency, ratioSide, listRatio],
+  );
   const setLabels = useMemo(
-    () =>
-      entrySetLabels(wholeEntries ?? objekts, {
-        currency,
-        swaps: ratioSide === "have" ? { listRatio } : null,
-      }),
-    [wholeEntries, objekts, currency, ratioSide, listRatio],
+    () => entrySetLabels(wholeEntries ?? objekts, listTerms),
+    [wholeEntries, objekts, listTerms],
   );
 
   const renderObjekt = useCallback(
@@ -406,6 +411,7 @@ function ListEntries() {
       <FixSets
         entries={ownerSees ? (wholeEntries ?? []) : []}
         slug={list.slug}
+        sale={list.listType === "sale"}
         currency={list.currency ?? null}
         finalFocus={() => document.getElementById(LIST_TITLE_ID)}
         className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2"
@@ -516,6 +522,14 @@ function ListEntries() {
             openerGone.current = false;
             return gone ? document.getElementById(LIST_TITLE_ID) : true;
           }}
+        />
+      ) : null}
+      {canSet ? (
+        <UngroupDialog
+          {...dialogs.ungroup}
+          {...ungroupEvents}
+          slug={list.slug}
+          listTerms={listTerms}
         />
       ) : null}
       {isOwner ? <RemoveFromListDialog {...dialogs.remove} slug={list.slug} /> : null}

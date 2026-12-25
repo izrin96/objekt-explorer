@@ -11,6 +11,12 @@ export function setIdsOf(objekts: readonly Entry[]): number[] {
   return [...new Set(objekts.flatMap((objekt) => objekt.set?.id ?? []))];
 }
 
+/** Every entry of the sets that any of these objekts is in. */
+export function setMembersOf<T extends Entry>(entries: readonly T[], objekts: readonly Entry[]) {
+  const ids = new Set(setIdsOf(objekts));
+  return entries.filter((entry) => entry.set && ids.has(entry.set.id));
+}
+
 export function canGroup(objekts: readonly Entry[]): boolean {
   return objekts.length >= SET_SIZE_MIN && looseOf(objekts).length === objekts.length;
 }

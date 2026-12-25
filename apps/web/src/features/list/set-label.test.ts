@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { entrySetLabels, setLabel } from "./set-label";
+import { entrySetLabels, memberSetLabel, memberWants, setLabel } from "./set-label";
 
 const set = (extra: Partial<Parameters<typeof setLabel>[0]> = {}) => ({
   size: 4,
@@ -75,5 +75,24 @@ describe("entrySetLabels", () => {
       swaps: null,
     });
     expect(sale.get(1)).toBe("Set of 2");
+  });
+});
+
+describe("a set not made yet", () => {
+  const four = [{ ratio: 2 }, { ratio: null }, { ratio: null }, { ratio: null }];
+  const swaps = { currency: null, swaps: { listRatio: null } };
+
+  test("reads as it will once made", () => {
+    expect(memberSetLabel(four, set({ price: 9 }), { currency: "USD", swaps: null })).toBe(
+      "Set of 4 · $9.00",
+    );
+    expect(memberSetLabel(four, set({ asks: 6 }), swaps)).toBe("Set of 4 · wants 6");
+    expect(memberSetLabel(four, set(), swaps)).toBe("Set of 4 · wants 5");
+  });
+
+  test("left blank it wants its objekts' ratios added up, when that is not its size", () => {
+    expect(memberWants(four, set(), swaps.swaps)).toBe(5);
+    expect(memberWants(four.slice(1), set({ size: 3 }), swaps.swaps)).toBeNull();
+    expect(memberWants(four, set(), null)).toBeNull();
   });
 });

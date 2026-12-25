@@ -31,12 +31,15 @@ export function SetFace({
   label,
   objekts,
   names = objekts.map(nameOf),
+  dimmed,
   className,
 }: {
   name: string;
   label: string;
   objekts: readonly ValidObjekt[];
   names?: string[];
+  /** ids of the objekts whose picture is dimmed */
+  dimmed?: ReadonlySet<string>;
   className?: string;
 }) {
   return (
@@ -52,7 +55,7 @@ export function SetFace({
               <span
                 className={cn(
                   "bg-muted aspect-photocard rounded-photocard relative block overflow-hidden",
-                  BEHIND[i],
+                  dimmed?.has(objekt.id) ? "opacity-25 grayscale" : BEHIND[i],
                 )}
               >
                 <ObjektArtwork objekt={objekt} />

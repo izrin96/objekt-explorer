@@ -18,6 +18,8 @@ export function useEntryDialogs() {
     objekts: [],
   });
   const [setOpen, setSetOpen] = useState(false);
+  const [ungroupTarget, setUngroupTarget] = useState<ListObjekt[]>([]);
+  const [ungroupOpen, setUngroupOpen] = useState(false);
 
   const openPrice = useCallback((objekts: ListObjekt[]) => {
     setPriceTarget(looseOf(objekts));
@@ -44,7 +46,14 @@ export function useEntryDialogs() {
     setSetOpen(true);
   }, []);
 
+  const openUngroup = useCallback((members: ListObjekt[]) => {
+    setUngroupTarget(members);
+    setUngroupOpen(true);
+  }, []);
+
   return {
+    openUngroup,
+    ungroup: { open: ungroupOpen, onOpenChange: setUngroupOpen, members: ungroupTarget },
     openSet,
     set: { open: setOpen, onOpenChange: setSetOpen, ...setTarget },
     openPrice,

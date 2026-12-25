@@ -4,6 +4,7 @@ import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { collectionName } from "@/features/objekt/collection-name";
 import { getCollectionShortNo } from "@/features/objekt/objekt-utils";
 import { formatCount } from "@/lib/number";
+import { joinList } from "@/lib/text";
 import { m } from "@/paraglide/messages";
 
 type NamedCollection = Pick<ValidObjekt, "member" | "artist" | "season" | "collectionNo">;
@@ -47,6 +48,19 @@ export function setNameOf(objekts: readonly (NamedCollection & { slug: string })
     parts,
     objekts.find((objekt) => objekt.slug === parts.first),
   );
+}
+
+/** Objekts by name, in the order a set's name lists them; those past `max` are only counted. */
+export function objektNames(
+  objekts: readonly (NamedCollection & { slug: string })[],
+  max = objekts.length,
+): string {
+  const names = inNameOrder(objekts, ({ slug }) => slug)
+    .slice(0, max)
+    .map((objekt) => collectionName(objekt.slug, objekt));
+  const rest = objekts.length - names.length;
+  const named = joinList(names, "compact");
+  return rest > 0 ? `${named} +${formatCount(rest)}` : named;
 }
 
 /** A set's objekts in the order its name lists them. */

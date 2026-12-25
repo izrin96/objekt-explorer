@@ -777,6 +777,7 @@ function PickedSide({
         <FixSets
           entries={entries.data ?? []}
           slug={slug}
+          sale={role === "sale"}
           currency={currency}
           finalFocus={() => addTile.current}
           className="flex flex-wrap items-center gap-x-3 gap-y-2"

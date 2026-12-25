@@ -13,7 +13,8 @@ export type SplitObjekt = {
 export type Split<T extends SplitObjekt = SplitObjekt> = {
   sets: { entryIds: number[] }[];
   loose: T[];
-  drop: { number: string; members: number; sets: number } | null;
+  /** `artist` only when two ticked artists share the number */
+  drop: { number: string; artist?: string; members: number; sets: number } | null;
 };
 
 const fitsSet = (size: number) => size >= SET_SIZE_MIN && size <= SET_SIZE_MAX;
@@ -72,11 +73,9 @@ export function splitByMember<T extends SplitObjekt>(objekts: readonly T[]): Spl
         a.season.localeCompare(b.season) ||
         a.artist.localeCompare(b.artist),
     );
-  const seasons = new Set(
-    ticked
-      .filter((objekt) => objekt.collectionNo === best?.collectionNo)
-      .map((objekt) => objekt.season),
-  );
+  const alike = ticked.filter((objekt) => objekt.collectionNo === best?.collectionNo);
+  const seasons = new Set(alike.map((objekt) => objekt.season));
+  const artists = new Set(alike.map((objekt) => objekt.artist));
 
   return {
     sets,
@@ -84,9 +83,14 @@ export function splitByMember<T extends SplitObjekt>(objekts: readonly T[]): Spl
     drop: best
       ? {
           number: seasons.size > 1 ? `${best.season} ${best.collectionNo}` : best.collectionNo,
+          artist: artists.size > 1 ? best.artist : undefined,
           members: best.members,
           sets: sets.length + best.gain,
         }
       : null,
   };
 }
+
+/** Whether One set per member makes any set other than one of all the ticks, or would with a number fewer. */
+export const hasSplitChoice = ({ sets, loose, drop }: Split): boolean =>
+  drop !== null || sets.length > 1 || (sets.length === 1 && loose.length > 0);
