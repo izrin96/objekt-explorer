@@ -23,6 +23,7 @@ export type OfferPick = {
   ratioVaries?: true;
   setId?: number;
   onlyInSet?: true;
+  setGone?: true;
 };
 
 export const anyKey = (collectionSlug: string) => `any:${collectionSlug}`;

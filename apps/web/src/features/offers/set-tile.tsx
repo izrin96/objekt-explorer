@@ -13,16 +13,18 @@ import { itemLabel } from "./format";
 import type { Collections } from "./pick";
 import { PickerSelectionContext } from "./picker-selection";
 import { addSet, holdsSet } from "./set-picks";
-import { itemsInNameOrder, partnerSetLabel, partnerSetName, setObjekts } from "./set-view";
+import { partnerSetLabel, partnerSetName, setObjekts, tileItems } from "./set-view";
 
 export function PickerSetTiles({
   sets,
   collections,
   prices,
+  wantedFirst,
 }: {
   sets: readonly PartnerSet[];
   collections: Collections;
   prices: ListPrices | undefined;
+  wantedFirst?: ReadonlySet<string>;
 }) {
   const selection = use(PickerSelectionContext);
   if (!selection) throw new Error("PickerSetTiles must be used within PickerSelectionContext");
@@ -33,7 +35,7 @@ export function PickerSetTiles({
       className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,14rem),1fr))] gap-1 pb-3"
     >
       {sets.map((set) => {
-        const items = itemsInNameOrder(set.items);
+        const items = tileItems(set.items, wantedFirst);
         const pressed = holdsSet(picks, set.id);
         const reason = !set.open
           ? m.offer_flag_reserved()

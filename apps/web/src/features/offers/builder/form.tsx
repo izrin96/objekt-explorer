@@ -308,7 +308,7 @@ export function BuilderForm({
       get: getShown,
       live: side === "give" ? myFlags : theirFlags,
       sets: liveSets,
-      loaded: theirs.data !== undefined,
+      their: theirs.data,
       nameOf: (p) => itemName(p, collections),
     });
 
