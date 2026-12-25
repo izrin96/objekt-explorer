@@ -233,17 +233,43 @@ describe("assemblePost", () => {
     expect(sideOf(post, "have")).toMatchObject({ items: [], others: 2 });
   });
 
-  test("a side counts its collections whole, copies as one and a rule's left out", () => {
+  test("a side counts its collections whole, copies as one", () => {
     const copies: Record<number, FeedEntry[]> = {
       1: [entry(10, "offer-a"), entry(11, "offer-b"), entry(12, "offer-b")],
-      2: [entry(20, "want-a"), { ...entry(21, "want-z"), ruleId: 5 }],
+      2: [entry(20, "want-a")],
     };
     const post = assemblePost(pair!, (id) => copies[id] ?? [], viewer, {
       ...NO_FILTER,
       onlyMatches: true,
     });
     expect(sideOf(post, "have")).toMatchObject({ copyCount: 2, others: 1, collectionCount: 2 });
-    expect(sideOf(post, "want")?.collectionCount).toBe(1);
+  });
+
+  describe("the total of a list with rules", () => {
+    const ruled = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({ ...entry(100 + i, `rule-${i}`), ruleId: 5 }));
+    const wantSide = (wanted: FeedEntry[]) =>
+      sideOf(
+        assemblePost(pair!, (id) => (id === 2 ? wanted : []), viewer, {
+          ...NO_FILTER,
+          slug: "rule-0",
+        }),
+        "want",
+      );
+
+    test("a rule and one objekt add up", () => {
+      expect(wantSide([entry(20, "want-a"), ...ruled(2711)])?.collectionCount).toBe(2712);
+    });
+
+    test("an objekt the rule also wants counts once", () => {
+      expect(wantSide([entry(20, "rule-1"), ...ruled(2711)])?.collectionCount).toBe(2711);
+    });
+
+    test("no rules", () => {
+      const held = Array.from({ length: 77 }, (_, i) => entry(i + 1, `have-${i}`));
+      const post = assemblePost(pair!, (id) => (id === 1 ? held : []), viewer, NO_FILTER);
+      expect(sideOf(post, "have")?.collectionCount).toBe(77);
+    });
   });
 
   test("a one-way match keeps the empty side", () => {

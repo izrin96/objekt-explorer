@@ -196,9 +196,7 @@ export function assemblePost<L extends TradeList>(
       ratios,
     );
     const copyCount = related.length;
-    const collectionCount = new Set(
-      entries.flatMap((entry) => (entry.ruleId === undefined ? [entry.slug] : [])),
-    ).size;
+    const collectionCount = new Set(entries.map((entry) => entry.slug)).size;
     return {
       role,
       list,
