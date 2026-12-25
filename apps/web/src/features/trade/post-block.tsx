@@ -53,6 +53,7 @@ import { setOfferLabel } from "./set-tiles";
 import { SideCompareContext } from "./side-compare-context";
 import { NoProfileOffer, type TradeContact } from "./trade-actions";
 import { TradeSides } from "./trade-row";
+import { unringed } from "./unringed";
 
 function HidePostItem({ post, hidden }: { post: HidePostRef; hidden: boolean }) {
   const hide = useHidePostWithUndo();
@@ -69,19 +70,6 @@ function HidePostItem({ post, hidden }: { post: HidePostRef; hidden: boolean }) 
       {m.trade_post_hide()}
     </MenuItem>
   );
-}
-
-function unringed(post: PersonPostData): PersonPostData {
-  return {
-    ...post,
-    sides: post.sides.map((side) => ({
-      ...side,
-      items: side.items.map(({ ringed: _ringed, near: _near, ...item }) => item),
-      sets: side.sets?.map(({ ringed: _ringed, near: _near, ...set }) => set),
-      rules: side.rules.map((tile) => ({ ...tile, matched: null, matchedSlugs: [] })),
-      near: undefined,
-    })),
-  };
 }
 
 export function PostBlock({
@@ -170,7 +158,7 @@ export function PostBlock({
   const openFrom =
     (side: PostSideData): OpenSideObjekt =>
     (objekt, { near, price, set } = {}) => {
-      if (set) return openNear(objekt, undefined, setAsk(side, set));
+      if (set) return openNear(objekt, undefined, setAsk(side, set, objekt.slug));
       const ask: ObjektAsk | undefined =
         offersHere && side.role !== "want"
           ? {
@@ -192,25 +180,32 @@ export function PostBlock({
     };
   const offerSet = (side: PostSideData) =>
     offersHere && side.role !== "want"
-      ? (set: SetTileView) => {
+      ? (set: SetTileView, slug?: string) => {
           setAllOpen(null);
           openOffer({
             handle: offerHandle,
             to: { list: anchor.list.slug },
             startList: side.list.slug,
             postId: post.id,
-            ask: { collectionSlug: set.objekts[0]!.slug, objektId: null, serial: null },
+            ask: {
+              collectionSlug: slug ?? set.objekts[0]!.slug,
+              objektId: null,
+              serial: null,
+            },
             set: set.id,
           });
         }
       : undefined;
-  const setAsk = (side: PostSideData, set: SetTileView): ObjektAsk => {
+  const setAsk = (side: PostSideData, set: SetTileView, slug: string): ObjektAsk => {
     const offer = offerSet(side);
     return {
       set: { name: set.name, label: set.label },
       button:
         offer && side.role !== "want"
-          ? { label: setOfferLabel(side.role, set, side.list.currency), offer: () => offer(set) }
+          ? {
+              label: setOfferLabel(side.role, set, side.list.currency),
+              offer: () => offer(set, slug),
+            }
           : undefined,
     };
   };
