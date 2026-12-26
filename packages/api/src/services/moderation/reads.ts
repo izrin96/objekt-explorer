@@ -11,6 +11,7 @@ import {
 import { and, desc, eq, gt, inArray, ne, or, sql } from "drizzle-orm";
 
 import { flagExcerpt } from "../../lib/excerpt-flags";
+import { staffTopup } from "../../lib/sanctions";
 import { iso } from "../../lib/time";
 import { FLAG_CATEGORIES, type FlagCategory } from "../../schemas/chat";
 import {
@@ -57,6 +58,7 @@ async function attachedTrades(userId: string, tradeIds: number[]) {
       acceptedAt: t.acceptedAt,
       endedAt: t.endedAt,
       otherId: t.userA === userId ? t.userB : t.userA,
+      topup: staffTopup(t, t.userA === userId),
       legs: t.legs.map((leg) => ({
         id: leg.id,
         collectionSlug: leg.collectionSlug,

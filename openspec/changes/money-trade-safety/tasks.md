@@ -36,7 +36,7 @@
 
 ## 4. The console
 
-- [ ] 4.1 The top-up on an attached trade (Decision 5). Verify by a test on the pure step that names the payer: target pays, reporter pays, none. Checks pass for `@repo/api` and `web`.
+- [x] 4.1 The top-up on an attached trade (Decision 5). Verify by a test on the pure step that names the payer: target pays, reporter pays, none. Checks pass for `@repo/api` and `web`.
 
 ## 5. The whole change
 

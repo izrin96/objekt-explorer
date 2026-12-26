@@ -8,6 +8,7 @@ import {
   sanctionEnd,
   shapeExcerpt,
   shapeExcerptOffer,
+  staffTopup,
 } from "./sanctions";
 
 const NOW = new Date("2026-10-07T12:00:00Z");
@@ -70,6 +71,30 @@ describe("shapeExcerpt", () => {
       "offer",
       "unsent",
     ]);
+  });
+});
+
+describe("staffTopup", () => {
+  const paidBy = (topupPayer: "from" | "to") => ({
+    topupAmount: "40.00",
+    topupCurrency: "USD",
+    topupPayer,
+  });
+  const money = { amount: "40.00", currency: "USD" };
+
+  test("the target pays, whichever side of the offer they are", () => {
+    expect(staffTopup(paidBy("from"), true)).toEqual({ ...money, payer: "target" });
+    expect(staffTopup(paidBy("to"), false)).toEqual({ ...money, payer: "target" });
+  });
+
+  test("the reporter pays, whichever side of the offer they are", () => {
+    expect(staffTopup(paidBy("to"), true)).toEqual({ ...money, payer: "reporter" });
+    expect(staffTopup(paidBy("from"), false)).toEqual({ ...money, payer: "reporter" });
+  });
+
+  test("no top-up", () => {
+    const none = { topupAmount: null, topupCurrency: null, topupPayer: null };
+    expect(staffTopup(none, true)).toBeNull();
   });
 });
 

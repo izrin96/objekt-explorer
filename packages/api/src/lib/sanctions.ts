@@ -28,15 +28,29 @@ export function reportRetryAt(lastReportAt: string | null, now: Date): Date | nu
   return next > now.getTime() ? new Date(next) : null;
 }
 
-export type ExcerptOfferSource = {
+type TopupSource = {
+  topupAmount: string | null;
+  topupCurrency: string | null;
+  topupPayer: string | null;
+};
+
+export function staffTopup(offer: TopupSource, targetSent: boolean): ExcerptOffer["topup"] {
+  if (offer.topupAmount === null || offer.topupCurrency === null || offer.topupPayer === null) {
+    return null;
+  }
+  return {
+    amount: offer.topupAmount,
+    currency: offer.topupCurrency,
+    payer: (offer.topupPayer === "from") === targetSent ? "target" : "reporter",
+  };
+}
+
+export type ExcerptOfferSource = TopupSource & {
   id: number;
   fromUserId: string;
   toUserId: string;
   status: OfferStatus;
   expiresAt: string;
-  topupAmount: string | null;
-  topupCurrency: string | null;
-  topupPayer: string | null;
   note: string | null;
   items: { side: OfferSide; collectionSlug: string; objektId: string | null }[];
 };
@@ -59,14 +73,7 @@ export function shapeExcerptOffer(
     status: effectiveStatus(offer, now),
     give: offer.items.filter((i) => i.side === targetGives).map(item),
     get: offer.items.filter((i) => i.side !== targetGives).map(item),
-    topup:
-      offer.topupAmount === null || offer.topupCurrency === null || offer.topupPayer === null
-        ? null
-        : {
-            amount: offer.topupAmount,
-            currency: offer.topupCurrency,
-            payer: (offer.topupPayer === "from") === targetSent ? "target" : "reporter",
-          },
+    topup: staffTopup(offer, targetSent),
     note: offer.note,
   };
 }
