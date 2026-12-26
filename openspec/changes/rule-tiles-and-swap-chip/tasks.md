@@ -38,7 +38,7 @@
   For you is over the limit on the clock, not from this change: both versions send the same queries with the same values and give the same answer, and single runs of either swing from 22 to 33 s. The owner accepted this on 2026-12-26. Outside this task's limit, the read behind Show my matches went from 1,041 to 1,276 ms on a want list of 12,787 entries, for the pictures of the matching rules (3.2). `trade-sets` is not in these numbers; its task 11.2 times it after its migration.
 
 - [x] 5.2 Look at the list page and For you in ko and ja at 390 px. Verify: nothing cut off, no sideways scroll.
-- [ ] 5.3 `bun run check` and the web build pass, and `openspec validate rule-tiles-and-swap-chip --strict` reports nothing but long descriptions. No agent doc gains a line: `person-row.test.ts` holds what makes a post the lead post and where the chip sits.
+- [x] 5.3 `bun run check` and the web build pass, and `openspec validate rule-tiles-and-swap-chip --strict` reports nothing but long descriptions. No agent doc gains a line: `person-row.test.ts` holds what makes a post the lead post and where the chip sits.
 
 ## Workflow follow-up
 
