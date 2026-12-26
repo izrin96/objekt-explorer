@@ -7,6 +7,7 @@ import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { and, eq, inArray } from "drizzle-orm";
 
 import { hidesSerials } from "../../lib/chat-rules";
+import { withoutLostProfile } from "../../lib/lost-profile";
 import { unique } from "../../lib/unique";
 import {
   type CardView,
@@ -53,7 +54,11 @@ export async function hydrateCards(cards: CardRef[], viewerId: string | null) {
             currency: lists.currency,
             profileSlug: lists.profileSlug,
             profileAddress: lists.profileAddress,
-            nickname: userAddress.nickname,
+            userAddress: {
+              address: userAddress.address,
+              nickname: userAddress.nickname,
+              userId: userAddress.userId,
+            },
           })
           .from(lists)
           .leftJoin(userAddress, eq(userAddress.address, lists.profileAddress))
@@ -89,7 +94,7 @@ export async function hydrateCards(cards: CardRef[], viewerId: string | null) {
             ),
           );
 
-  const listById = new Map(listRows.map((row) => [row.id, row]));
+  const listById = new Map(listRows.map((row) => [row.id, withoutLostProfile(row, row.ownerId)]));
   const serialOf = new Map(serialRows.map((row) => [row.id, row]));
 
   const view = (card: CardRef): CardView => {
@@ -124,7 +129,7 @@ export async function hydrateCards(cards: CardRef[], viewerId: string | null) {
             profile: list.profileAddress
               ? {
                   address: list.profileAddress.toLowerCase(),
-                  nickname: list.nickname ?? null,
+                  nickname: list.userAddress?.nickname ?? null,
                 }
               : null,
           }

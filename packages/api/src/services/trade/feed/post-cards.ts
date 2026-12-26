@@ -3,6 +3,7 @@ import { listEntries, lists, tradePost, user } from "@repo/db/schema";
 import { type SQL, and, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
+import { withoutUnheldProfile } from "../../../lib/lost-profile";
 import { previewSide } from "../../../lib/trade-feed";
 import { type PostRow, sideStateOf } from "../../../lib/trade-post-state";
 import { pairPosts, postFromRow, type PostTag } from "../../../lib/trade-posts";
@@ -191,6 +192,7 @@ export async function fetchPostCards(
     addressesRead.then((rows) => fetchPostEntries(members, addressesByUser(rows))),
   ]);
   const accountOf = new Map(accounts.map((account) => [account.id, account]));
+  const addressesOf = addressesByUser(addressRows);
   const nicknameOf = nicknamesByAddress(addressRows);
   const priceOf = new Map(priceRows.map((row) => [row.listId, row]));
 
@@ -210,7 +212,9 @@ export async function fetchPostCards(
     const account = accountOf.get(post.anchor.userId);
     if (!account) continue;
     const price = post.sale ? priceOf.get(post.sale.id) : undefined;
-    const address = post.anchor.profileAddress?.toLowerCase() ?? null;
+    const filed = (list: FeedList) => withoutUnheldProfile(list, addressesOf.get(account.id));
+    const anchor = filed(post.anchor);
+    const address = anchor.profileAddress?.toLowerCase() ?? null;
     result.set(key, {
       postId,
       post: {
@@ -224,16 +228,16 @@ export async function fetchPostCards(
           name: toPartnerIdentity(
             account.name,
             [post.have, post.want, post.sale].flatMap((list) =>
-              list ? [{ profileAddress: list.profileAddress, matches: 0 }] : [],
+              list ? [{ profileAddress: filed(list).profileAddress, matches: 0 }] : [],
             ),
             addressRows.filter((row) => row.userId === account.id),
           ).name,
         },
         list: {
-          id: post.anchor.id,
-          slug: post.anchor.slug,
-          name: post.anchor.name,
-          profileSlug: post.anchor.profileSlug,
+          id: anchor.id,
+          slug: anchor.slug,
+          name: anchor.name,
+          profileSlug: anchor.profileSlug,
           profile: address ? { address, nickname: nicknameOf.get(address) ?? null } : null,
         },
         has: side(post.have ?? post.sale),
