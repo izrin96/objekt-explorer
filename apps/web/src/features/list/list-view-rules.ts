@@ -38,15 +38,21 @@ export function matchesBody({
   objekts,
   shown,
   hasRules,
+  scopeNarrowed,
 }: {
   matched: ReadonlySet<string> | null;
   rulesMatched: number;
-  objekts: readonly unknown[];
+  objekts: readonly { slug: string }[];
   shown: number;
   hasRules: boolean;
-}): "nothing-matches" | "rules-match" | "matches-hidden" | null {
+  scopeNarrowed: boolean;
+}): "nothing-matches" | "rules-match" | "filters-hide" | "artists-hide" | "list-behind" | null {
   if (!matched) return null;
-  if (matched.size > 0) return objekts.length > 0 && shown === 0 ? "matches-hidden" : null;
+  if (matched.size > 0) {
+    if (shown > 0) return null;
+    if (objekts.some(({ slug }) => matched.has(slug))) return "filters-hide";
+    return scopeNarrowed ? "artists-hide" : "list-behind";
+  }
   if (rulesMatched > 0) return objekts.length > 0 ? "rules-match" : null;
   return objekts.length > 0 || hasRules ? "nothing-matches" : null;
 }

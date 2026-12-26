@@ -1208,7 +1208,7 @@
   "list_sale_open_to_pair_hint": "ペアの販売リストは交換を受け付ける必要があります。",
   "list_show_my_matches": "自分のマッチを表示",
   "list_matches_empty_title": "自分のリストとマッチするものはありません",
-  "list_matches_empty_hint": "自分のリストにあるObjektはありません。",
+  "list_matches_empty_hint": "このリストのObjektの中に、自分のリストにあるものはありません。",
   "list_matches_hidden_title": "マッチしたObjektは非表示になっています",
   "list_matches_hidden_hint": "フィルターまたは選択中のアーティストの範囲によって除外されています。",
   "list_matches_show_all": "すべて表示",

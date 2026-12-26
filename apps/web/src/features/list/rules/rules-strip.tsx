@@ -1,6 +1,14 @@
 import { CaretDownIcon, DotsThreeIcon } from "@phosphor-icons/react";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { type ReactNode, type Ref, useId, useRef, useState } from "react";
+import {
+  type ReactNode,
+  type Ref,
+  type RefObject,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { flushSync } from "react-dom";
 import { WindowVirtualizer } from "virtua";
 
@@ -39,13 +47,16 @@ export function RulesStrip({
   rules,
   opensSingle,
   matched,
+  matchesToggle,
 }: {
   rules: readonly Rule[] | undefined;
   opensSingle: boolean | undefined;
   matched: { count: number; tiles: ReactNode } | null;
+  matchesToggle: RefObject<HTMLButtonElement | null>;
 }) {
   const [showAll, setShowAll] = useState(false);
   const [openRuleId, setOpenRuleId] = useState<number | null>();
+  const [closedByMatches, setClosedByMatches] = useState(0);
   const firstHidden = useRef<HTMLButtonElement>(null);
   const headingId = useId();
 
@@ -54,7 +65,13 @@ export function RulesStrip({
   }
 
   const reopeningPushesToggleAway = !opensSingle;
-  if (matched && openRuleId != null && reopeningPushesToggleAway) setOpenRuleId(null);
+  if (matched && openRuleId != null && reopeningPushesToggleAway) {
+    setOpenRuleId(null);
+    setClosedByMatches(closedByMatches + 1);
+  }
+  useLayoutEffect(() => {
+    if (closedByMatches > 0) matchesToggle.current?.scrollIntoView({ block: "nearest" });
+  }, [closedByMatches, matchesToggle]);
 
   if (!rules || rules.length === 0 || matched?.count === 0) return null;
 
