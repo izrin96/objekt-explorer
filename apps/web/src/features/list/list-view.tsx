@@ -126,8 +126,8 @@ function ListEntries() {
     comparing: compare !== null,
     scopeNarrowed,
   });
-  const rulesFailed = isWant && rulesQuery.isError && !rules?.length;
-  const rulesUnread = isWant && (!rules || rulesFailed) && !scopeNarrowed;
+  const rulesFailed = isWant && rulesQuery.isError && !rules;
+  const rulesUnread = isWant && !rules && !scopeNarrowed;
 
   const { facets, groups } = useScopedFacets();
   const { rarityMap, isLoading: rarityLoading } = useCollectionRarity();
