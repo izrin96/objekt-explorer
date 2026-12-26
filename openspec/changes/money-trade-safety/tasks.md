@@ -40,7 +40,16 @@
 
 ## 5. The whole change
 
-- [ ] 5.1 **Needs the owner's go-ahead: a throwaway copy of the local database.** In a browser, as two test accounts and a staff account, at 1440 px and 390 px, in light and dark: the scenarios of the three specs, with money trades cancelled by the payee, by agreement and by expiry, one 15 days old, and one failed with only the payee owing. File a report from a cancelled one and look at it in the console. ko and ja at 390 px. Record what was seen, then drop the copy.
+- [x] 5.1 **Needs the owner's go-ahead: a throwaway copy of the local database.** In a browser, as two test accounts and a staff account, at 1440 px and 390 px, in light and dark: the scenarios of the three specs, with money trades cancelled by the payee, by agreement and by expiry, one 15 days old, and one failed with only the payee owing. File a report from a cancelled one and look at it in the console. ko and ja at 390 px. Record what was seen, then drop the copy.
+  - 2026-12-26, on `prodcopy_mts`, a copy of the local `prodcopy`, dropped after. Three accounts made in it (payer, payee, moderator) and 16 trades. Seen:
+    - Cancelled with money, by the payee, by agreement, by expiry and because an objekt left: both people's card and menu offer Report a problem, and the card names the date, 14 days after the end (Dec 25 gives Jan 8). Cancelled 15 days ago, or with no money: neither offers it, and a request to report is refused with `not_reportable`.
+    - Failed with only the payee owing: both see "Rate your trade with …" and both ratings saved. With the payer at fault, only the payee can rate; with both owing, nobody; with no money, as before. Requests to rate against these rules are refused.
+    - Unfinished: 2 for the payer (two trades where they owed an objekt), 1 for the payee (the trade with no money). Repeat breakers lists the payer with 2, and not the payee. Messages offers the payee to rate.
+    - Both dialogs carry the money line, for payer and payee, and read as before with no money. Cancel trade and Accept and cancel both ended their trade, and the card then offered the report.
+    - One report filed from a cancelled trade. The console shows the trade as Cancelled with "kaede.k pays $40.00, outside the site". A second report the same day got the usual limit message.
+    - 1440 px and 390 px, light and dark, and ko and ja at 390 px: no sideways scroll and no cut text in what this change adds.
+    - The local `.env` still names an Abstract RPC while the indexer follows Base, so every cancel is refused as `indexer_behind` on a local server. The two cancels above ran with a stub in its place.
+    - Not from this change: on the phone trade page, the partner row's reputation line runs under View profile in en and ja.
 - [x] 5.2 `bun run check` and `bun run build --filter=web` pass on the whole repo, and `openspec validate money-trade-safety --strict` reports nothing.
 - [x] 5.3 Docs. `packages/api/docs/offers.md`: a money trade's fault rule, that `failedTrade` and `faultSql` are twins to change together, and the report window. State here which `AGENTS.md` changed, or that none did. Checks pass for `@repo/api`.
   - `packages/api/AGENTS.md` changed: its Domain docs row for offers names the new section, Money trades that end badly, and `services/trade-fault.ts`. No other `AGENTS.md` did.
