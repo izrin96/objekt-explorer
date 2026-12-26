@@ -7,6 +7,7 @@ import { hydrateCards } from "../chat";
 import { legCardRefs } from "../offer/trade-row";
 import { autoAcceptedLegs } from "../offer/verify";
 
+/** Staff read this: it must never return an offer note or message text. */
 export async function tradeDetail(tradeIds: number[]) {
   const ids = [...new Set(tradeIds)];
   if (ids.length === 0) return { trades: [], collections: {} };
