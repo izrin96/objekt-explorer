@@ -4,7 +4,7 @@ import { offer, trade, tradeFeedback, tradeLeg, tradeSubstitute } from "@repo/db
 import { and, eq, inArray, or, sql } from "drizzle-orm";
 
 import { isBehind, parseIndexerSeen } from "../../lib/indexer-seen";
-import { atFault, cancelRefusal, rateRefusal } from "../../lib/offer-rules";
+import { cancelRefusal, failedTrade, payeeOf, rateRefusal } from "../../lib/offer-rules";
 import { addressSet } from "../../lib/trade-match";
 import {
   type TradeCancelReason,
@@ -39,12 +39,20 @@ const tradeColumns = {
 /** NOT_FOUND unless the viewer is one of the trade's two parties. */
 export async function findTrade(tradeId: number, me: string) {
   const [row] = await db
-    .select({ ...tradeColumns, conversationId: offer.conversationId })
+    .select({
+      ...tradeColumns,
+      conversationId: offer.conversationId,
+      topupPayer: offer.topupPayer,
+    })
     .from(trade)
     .innerJoin(offer, eq(offer.id, trade.offerId))
     .where(and(eq(trade.id, tradeId), or(eq(trade.userA, me), eq(trade.userB, me))));
   if (!row) throw new ORPCError("NOT_FOUND");
-  return { ...row, partnerId: row.userA === me ? row.userB : row.userA };
+  return {
+    ...row,
+    partnerId: row.userA === me ? row.userB : row.userA,
+    payee: payeeOf({ sender: row.userA, recipient: row.userB }, row.topupPayer),
+  };
 }
 
 /**
@@ -142,7 +150,6 @@ export async function cancelTrade(me: string, tradeId: number) {
   );
 }
 
-/** Feedback on a completed trade, or a failed one from the party who delivered, changeable for 14 days; only totals are ever shown. */
 export async function rateTrade(me: string, tradeId: number, rating: TradeRating) {
   const row = await findTrade(tradeId, me);
   const [safety, legs] = await Promise.all([
@@ -164,7 +171,7 @@ export async function rateTrade(me: string, tradeId: number, rating: TradeRating
     },
     new Date(),
     me,
-    atFault(legs, row.userA, row.userB),
+    failedTrade(legs, row).raters,
   );
   if (refusal) refuseOffer(refusal);
 

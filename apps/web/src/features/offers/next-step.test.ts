@@ -87,9 +87,22 @@ describe("nextStep, ended", () => {
     });
   });
 
+  test("cancelled, reportable until 14 days after the end", () => {
+    const base = { status: "cancelled" as const, endedAt: "2026-12-25T10:00:00.000Z" };
+    expect(step(trade({ ...base, canReport: true }))).toMatchObject({
+      kind: "cancelled",
+      reportUntil: "2027-01-08T10:00:00.000Z",
+    });
+    expect(step(trade({ ...base, canReport: false }))).toMatchObject({ reportUntil: null });
+    expect(step(trade({ ...base, endedAt: null, canReport: true }))).toMatchObject({
+      reportUntil: null,
+    });
+  });
+
   test("cancelled", () => {
     expect(step(trade({ status: "cancelled", endedAt: "2026-10-09T00:00:00.000Z" }))).toEqual({
       kind: "cancelled",
+      reportUntil: null,
       primary: null,
       deadline: { kind: "ended", at: "2026-10-09T00:00:00.000Z" },
     });

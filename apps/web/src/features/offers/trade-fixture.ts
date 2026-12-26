@@ -98,6 +98,7 @@ export function trade(overrides: Partial<TradeView> = {}): TradeView {
     canReport: false,
     rating: null,
     canRate: false,
+    partnerAtFault: false,
     rateUntil: null,
     lastCheckedAt: null,
     cancelRequests: [],

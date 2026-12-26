@@ -1,4 +1,5 @@
 import {
+  CANCELLED_TOPUP_REPORT_DAYS,
   COPY_ACCEPT_HOURS,
   TRADE_EXPIRE_DAYS,
   type TradeView as Trade,
@@ -40,7 +41,7 @@ type Live = Base & { notes: Note[] };
 export type NextStep =
   | (Base & { kind: "completed"; canRate: boolean; confirmed: boolean })
   | (Base & { kind: "failed"; canReport: boolean; canRate: boolean })
-  | (Base & { kind: "cancelled" })
+  | (Base & { kind: "cancelled"; reportUntil: string | null })
   | (Live & { kind: "theyAskCancel"; at: string })
   | (Live & { kind: "youAskCancel"; at: string })
   | (Live & ({ kind: "youDecide" } & HeldCopy))
@@ -150,7 +151,15 @@ export function nextStep(trade: Trade, now: number): NextStep {
     };
   }
   if (kind === "cancelled") {
-    return { kind, primary: null, deadline: { kind: "ended", at: trade.endedAt } };
+    return {
+      kind,
+      reportUntil:
+        trade.canReport && trade.endedAt
+          ? new Date(time(trade.endedAt) + CANCELLED_TOPUP_REPORT_DAYS * DAY_MS).toISOString()
+          : null,
+      primary: null,
+      deadline: { kind: "ended", at: trade.endedAt },
+    };
   }
 
   const { owed, sendable, toDecide } = sets(trade);

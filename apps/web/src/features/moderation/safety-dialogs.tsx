@@ -3,9 +3,10 @@ import { type RefObject, useState } from "react";
 
 import { m } from "@/paraglide/messages";
 
-import { reportRefusal, useBlock, useReport } from "./actions";
+import { useBlock, useReport } from "./actions";
 import { BlockDialog } from "./block-dialog";
 import { ReportDialog } from "./report-dialog";
+import { reportRefusal } from "./report-refusal";
 
 /**
  * Block and Report… for one account, wherever a menu offers them. The dialogs render outside

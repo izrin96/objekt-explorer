@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 
 import { Badge } from "@/components/ui/badge";
-import { serialText, tradeNo, tradeStatusText } from "@/features/offers/format";
+import { serialText, topupAmount, tradeNo, tradeStatusText } from "@/features/offers/format";
 import { ItemLabel } from "@/features/offers/item-label";
 import type { Collections } from "@/features/offers/pick";
 import { formatCount } from "@/lib/number";
@@ -120,6 +120,14 @@ export function AttachedTrades({
                   {m.offer_trade_accepted()} <When iso={trade.acceptedAt} />
                 </span>
               </div>
+              {trade.topup ? (
+                <p className="text-sm">
+                  {m.mod_excerpt_offer_topup({
+                    name: trade.topup.payer === "target" ? targetName : other,
+                    amount: topupAmount(trade.topup),
+                  })}
+                </p>
+              ) : null}
               <TradeLegs
                 legs={trade.legs}
                 collections={collections}

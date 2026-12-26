@@ -2,7 +2,7 @@ import { db } from "@repo/db";
 import { sql } from "drizzle-orm";
 
 import { pendingCopy } from "../../lib/needs-you-sql";
-import { atFault, rateRefusal } from "../../lib/offer-rules";
+import { failedTrade, payeeOf, rateRefusal } from "../../lib/offer-rules";
 import { DAY_MS } from "../../lib/time";
 import type { DealRow } from "../../schemas/chat-deal";
 import { RATE_WINDOW_DAYS, type TradeStatus } from "../../schemas/offer";
@@ -13,6 +13,7 @@ type DealSqlRow = {
   offer_status: string;
   offer_to: string;
   offer_expires_at: string;
+  topup_payer: "from" | "to" | null;
   trade_id: number | null;
   trade_status: TradeStatus | null;
   user_a: string | null;
@@ -47,6 +48,7 @@ export async function readDeals(me: string, conversationIds: number[]) {
         o.status AS offer_status,
         o.to_user_id AS offer_to,
         o.expires_at::text AS offer_expires_at,
+        o.topup_payer,
         t.id AS trade_id,
         t.status AS trade_status,
         t.user_a,
@@ -144,7 +146,12 @@ function rating(me: string, row: DealSqlRow, now: Date) {
     verifiedLegs: 0,
     confirmedLegs: row.confirmed ?? 0,
   };
-  const refusal = rateRefusal(state, now, me, atFault(owing, a, b));
+  const { raters } = failedTrade(owing, {
+    userA: a,
+    userB: b,
+    payee: payeeOf({ sender: a, recipient: b }, row.topup_payer),
+  });
+  const refusal = rateRefusal(state, now, me, raters);
   return {
     rateable: refusal === null && row.rated !== true,
     rateUntil: new Date(new Date(row.ended_at).getTime() + RATE_WINDOW_DAYS * DAY_MS).toISOString(),

@@ -9,12 +9,12 @@ import {
   anyCopyShortfall,
   collectionAskAllowed,
   overPromisedCopies,
-  atFault,
   cancelAnswerRefusal,
   cancelAskWait,
   cancelRequestViews,
   cancelRefusal,
   canReport,
+  failedTrade,
   firstSender,
   rateRefusal,
   toReputation,
@@ -37,6 +37,7 @@ import {
   offerSummary,
   safetyRefusal,
   owingParties,
+  payeeOf,
   shownCancelReason,
   substituteRefusal,
   suggestFirstSender,
@@ -454,44 +455,59 @@ describe("substituteRefusal", () => {
   });
 });
 
-describe("atFault", () => {
+describe("payeeOf", () => {
+  test("the one the top-up is paid to, or nobody", () => {
+    expect(payeeOf({ sender: ME, recipient: RIN }, "from")).toBe(RIN);
+    expect(payeeOf({ sender: ME, recipient: RIN }, "to")).toBe(ME);
+    expect(payeeOf({ sender: ME, recipient: RIN }, null)).toBeNull();
+  });
+});
+
+describe("failedTrade", () => {
   const leg = (fromUserId: string, verified: boolean, untransferableAt: string | null = null) => ({
     fromUserId,
     verifiedAt: verified ? "2026-10-05T00:00:00Z" : null,
     untransferableAt,
   });
-
-  test("the party who still owed, when the other delivered", () => {
-    expect(atFault([leg(ME, true), leg(RIN, false)], ME, RIN)).toBe(RIN);
-    expect(atFault([leg(ME, false), leg(RIN, true)], ME, RIN)).toBe(ME);
+  const faulty = (userId: string) => ({
+    atFault: userId,
+    raters: [userId === ME ? RIN : ME],
   });
+  const nobody = { atFault: null, raters: [] };
+  const bothRate = { atFault: null, raters: [ME, RIN] };
 
-  test("one unsent leg of several is enough", () => {
-    const legs = [leg(RIN, true), leg(RIN, false), leg(ME, true)];
-    expect(atFault(legs, ME, RIN)).toBe(RIN);
-  });
+  const CASES = {
+    "one side still owes": [leg(ME, true), leg(RIN, false)],
+    "the other side still owes": [leg(ME, false), leg(RIN, true)],
+    "one unsent leg of several": [leg(RIN, true), leg(RIN, false), leg(ME, true)],
+    "a stuck leg": [leg(ME, true), leg(RIN, false, "2026-10-06T00:00:00Z")],
+    "a sale, nothing sent": [leg(RIN, false)],
+    "a sale, partly sent": [leg(RIN, true), leg(RIN, false)],
+    "a sale, all sent": [leg(RIN, true)],
+    "both still owe": [leg(ME, true), leg(ME, false), leg(RIN, false)],
+    "both delivered": [leg(ME, true), leg(RIN, true)],
+  };
 
-  test("nobody when both still owed", () => {
-    expect(atFault([leg(ME, false), leg(RIN, false)], ME, RIN)).toBeNull();
-    expect(atFault([leg(ME, true), leg(ME, false), leg(RIN, false)], ME, RIN)).toBeNull();
-  });
-
-  test("nobody when both delivered", () => {
-    expect(atFault([leg(ME, true), leg(RIN, true)], ME, RIN)).toBeNull();
-  });
-
-  test("a party with no legs delivered, so the other is at fault", () => {
-    expect(atFault([leg(RIN, false)], ME, RIN)).toBe(RIN);
-    expect(atFault([leg(RIN, true), leg(RIN, false)], ME, RIN)).toBe(RIN);
-  });
-
-  test("a cash buyer is never at fault", () => {
-    expect(atFault([leg(RIN, true)], ME, RIN)).toBeNull();
-  });
-
-  test("a stuck leg is still owed", () => {
-    const stuck = leg(RIN, false, "2026-10-06T00:00:00Z");
-    expect(atFault([leg(ME, true), stuck], ME, RIN)).toBe(RIN);
+  test.each([
+    ["one side still owes", faulty(RIN), bothRate, faulty(RIN)],
+    ["the other side still owes", faulty(ME), faulty(ME), bothRate],
+    ["one unsent leg of several", faulty(RIN), bothRate, faulty(RIN)],
+    ["a stuck leg", faulty(RIN), bothRate, faulty(RIN)],
+    ["a sale, nothing sent", faulty(RIN), bothRate, faulty(RIN)],
+    ["a sale, partly sent", faulty(RIN), bothRate, faulty(RIN)],
+    ["a sale, all sent", nobody, nobody, nobody],
+    ["both still owe", nobody, nobody, nobody],
+    ["both delivered", nobody, nobody, nobody],
+  ] as const)("%s: no top-up, paid by me, paid by the other", (name, none, byMe, byOther) => {
+    const judged = (topupPayer: "from" | "to" | null) =>
+      failedTrade(CASES[name], {
+        userA: ME,
+        userB: RIN,
+        payee: payeeOf({ sender: ME, recipient: RIN }, topupPayer),
+      });
+    expect(judged(null)).toEqual(none);
+    expect(judged("from")).toEqual(byMe);
+    expect(judged("to")).toEqual(byOther);
   });
 });
 
@@ -506,14 +522,35 @@ describe("trade rules", () => {
     ...overrides,
   });
 
-  test("canReport from 3 days in progress, and at once when failed", () => {
-    expect(canReport(trade(), NOW)).toBe(false);
-    const twoDays = new Date(NOW.getTime() - 2 * DAY).toISOString();
-    expect(canReport(trade({ acceptedAt: twoDays }), NOW)).toBe(false);
-    const threeDays = new Date(NOW.getTime() - 3 * DAY).toISOString();
-    expect(canReport(trade({ acceptedAt: threeDays }), NOW)).toBe(true);
-    expect(canReport(trade({ status: "failed" }), NOW)).toBe(true);
-    expect(canReport(trade({ status: "completed", acceptedAt: threeDays }), NOW)).toBe(false);
+  test.each([true, false])(
+    "canReport from 3 days in progress, and at once when failed (top-up: %p)",
+    (hasTopup) => {
+      const reportable = (overrides: Partial<Trade> = {}) =>
+        canReport({ ...trade(overrides), hasTopup }, NOW);
+      expect(reportable()).toBe(false);
+      const twoDays = new Date(NOW.getTime() - 2 * DAY).toISOString();
+      expect(reportable({ acceptedAt: twoDays })).toBe(false);
+      const threeDays = new Date(NOW.getTime() - 3 * DAY).toISOString();
+      expect(reportable({ acceptedAt: threeDays })).toBe(true);
+      expect(reportable({ status: "failed" })).toBe(true);
+      expect(reportable({ status: "completed", acceptedAt: threeDays, endedAt: NOW })).toBe(false);
+    },
+  );
+
+  test("canReport for 14 days after a trade with a top-up was cancelled", () => {
+    const cancelled = (msAgo: number, hasTopup = true) =>
+      canReport(
+        {
+          ...trade({ status: "cancelled", endedAt: new Date(NOW.getTime() - msAgo) }),
+          hasTopup,
+        },
+        NOW,
+      );
+    expect(cancelled(DAY)).toBe(true);
+    expect(cancelled(14 * DAY)).toBe(true);
+    expect(cancelled(14 * DAY + 1)).toBe(false);
+    expect(cancelled(DAY, false)).toBe(false);
+    expect(canReport({ ...trade({ status: "cancelled" }), hasTopup: true }, NOW)).toBe(false);
   });
 
   test("cancelling locks after the first verified leg", () => {
@@ -534,12 +571,10 @@ describe("trade rules", () => {
   });
 
   test("feedback on a completed trade, for 14 days", () => {
-    expect(rateRefusal(trade(), NOW, ME, null)).toBe("not_completed");
+    expect(rateRefusal(trade(), NOW, ME, [])).toBe("not_completed");
     const ended = (days: number) => new Date(NOW.getTime() - days * DAY).toISOString();
-    expect(
-      rateRefusal(trade({ status: "completed", endedAt: ended(13) }), NOW, ME, null),
-    ).toBeNull();
-    expect(rateRefusal(trade({ status: "completed", endedAt: ended(15) }), NOW, ME, null)).toBe(
+    expect(rateRefusal(trade({ status: "completed", endedAt: ended(13) }), NOW, ME, [])).toBeNull();
+    expect(rateRefusal(trade({ status: "completed", endedAt: ended(15) }), NOW, ME, [])).toBe(
       "rating_closed",
     );
   });
@@ -547,35 +582,57 @@ describe("trade rules", () => {
   test("a failed trade takes feedback only from the party who delivered, for 14 days", () => {
     const ended = (days: number) => new Date(NOW.getTime() - days * DAY).toISOString();
     const failed = (days: number) => trade({ status: "failed", endedAt: ended(days) });
-    expect(rateRefusal(failed(13), NOW, ME, RIN)).toBeNull();
-    expect(rateRefusal(failed(15), NOW, ME, RIN)).toBe("rating_closed");
-    expect(rateRefusal(failed(1), NOW, RIN, RIN)).toBe("not_completed");
+    expect(rateRefusal(failed(13), NOW, ME, [ME])).toBeNull();
+    expect(rateRefusal(failed(15), NOW, ME, [ME])).toBe("rating_closed");
+    expect(rateRefusal(failed(1), NOW, RIN, [ME])).toBe("not_completed");
   });
 
-  test("a failed trade with nobody at fault takes no feedback", () => {
+  test("a failed trade that nobody may rate takes no feedback", () => {
     const failed = trade({ status: "failed", endedAt: NOW.toISOString() });
-    expect(rateRefusal(failed, NOW, ME, null)).toBe("not_completed");
+    expect(rateRefusal(failed, NOW, ME, [])).toBe("not_completed");
+  });
+
+  test("a failed trade that both may rate takes feedback from either, for 14 days", () => {
+    const ended = (days: number) => new Date(NOW.getTime() - days * DAY).toISOString();
+    const failed = (days: number) => trade({ status: "failed", endedAt: ended(days) });
+    for (const viewer of [ME, RIN]) {
+      expect(rateRefusal(failed(13), NOW, viewer, [ME, RIN])).toBeNull();
+      expect(rateRefusal(failed(15), NOW, viewer, [ME, RIN])).toBe("rating_closed");
+    }
+  });
+
+  test("a payer at fault can't rate, and the payee can", () => {
+    const failed = trade({ status: "failed", endedAt: NOW.toISOString() });
+    const { raters } = failedTrade(
+      [
+        { fromUserId: ME, verifiedAt: null },
+        { fromUserId: RIN, verifiedAt: NOW },
+      ],
+      { userA: ME, userB: RIN, payee: RIN },
+    );
+    expect(rateRefusal(failed, NOW, ME, raters)).toBe("not_completed");
+    expect(rateRefusal(failed, NOW, RIN, raters)).toBeNull();
   });
 
   test("a completed trade with a leg the receiver confirmed takes no feedback", () => {
     const endedAt = NOW.toISOString();
     expect(
-      rateRefusal(trade({ status: "completed", endedAt, confirmedLegs: 1 }), NOW, ME, null),
+      rateRefusal(trade({ status: "completed", endedAt, confirmedLegs: 1 }), NOW, ME, []),
     ).toBe("confirmed_trade");
   });
 
   test("a failed trade with a confirmed leg still takes the deliverer's feedback", () => {
     const failed = trade({ status: "failed", endedAt: NOW.toISOString(), confirmedLegs: 1 });
-    expect(rateRefusal(failed, NOW, ME, RIN)).toBeNull();
-    expect(rateRefusal(failed, NOW, RIN, RIN)).toBe("not_completed");
+    expect(rateRefusal(failed, NOW, ME, [ME])).toBeNull();
+    expect(rateRefusal(failed, NOW, RIN, [ME])).toBe("not_completed");
   });
 
   test("cancelled and in-progress trades take no feedback", () => {
     const endedAt = NOW.toISOString();
-    expect(rateRefusal(trade({ status: "cancelled", endedAt }), NOW, ME, RIN)).toBe(
+    expect(rateRefusal(trade({ status: "cancelled", endedAt }), NOW, ME, [ME])).toBe(
       "not_completed",
     );
-    expect(rateRefusal(trade(), NOW, ME, RIN)).toBe("not_completed");
+    expect(rateRefusal(trade(), NOW, ME, [ME])).toBe("not_completed");
   });
 });
 

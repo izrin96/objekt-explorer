@@ -6,6 +6,7 @@ import { useState } from "react";
 import { orpc } from "@/lib/orpc";
 import { m } from "@/paraglide/messages";
 
+import { ratingTitle } from "./next-step-text";
 import { invalidateOfferLists } from "./queries";
 import { offerRefusalOf, offerRefusalText } from "./refusal";
 import { SegmentedChoice } from "./segmented-choice";
@@ -40,10 +41,7 @@ export function Feedback({ trade, name }: { trade: Trade; name: string }) {
     }),
   );
   const value = rate.isPending ? rate.variables.rating : trade.rating;
-  const title =
-    trade.status === "failed"
-      ? m.offer_rating_title_failed({ name })
-      : m.offer_rating_title({ name });
+  const title = ratingTitle(trade, name);
 
   return (
     <div className="flex flex-col gap-1.5">

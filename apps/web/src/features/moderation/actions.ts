@@ -1,4 +1,3 @@
-import { REPORT_AFTER_DAYS } from "@repo/api/schemas/offer";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { toastManager } from "@/components/ui/toast";
@@ -7,7 +6,6 @@ import { PROFILE_PAGE_KEY } from "@/features/profile/queries";
 import { addActionToast } from "@/lib/action-toast";
 import { orpc } from "@/lib/orpc";
 import { errorReason } from "@/lib/orpc-error";
-import { relativeTime } from "@/lib/time";
 import { m } from "@/paraglide/messages";
 
 function blockErrorText(error: unknown) {
@@ -84,15 +82,6 @@ export function useBlock() {
       () => undefined,
     );
   return { block, isPending: mutation.isPending };
-}
-
-export function reportRefusal(error: unknown) {
-  const { reason, retryAt } = errorReason(error);
-  if (reason === "not_reportable") return m.mod_report_not_reportable({ days: REPORT_AFTER_DAYS });
-  if (reason === "daily_limit") return m.mod_error_daily_limit();
-  if (reason !== "report_limit") return null;
-  const at = retryAt ? new Date(retryAt).getTime() : Date.now();
-  return m.mod_report_limit({ time: relativeTime(at, Date.now(), "hour") });
 }
 
 export function useReport({ onDone }: { onDone: () => void }) {

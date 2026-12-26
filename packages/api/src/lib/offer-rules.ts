@@ -1,6 +1,7 @@
 import type { ListType } from "../schemas/list";
 import {
   CANCEL_ASK_WAIT_HOURS,
+  CANCELLED_TOPUP_REPORT_DAYS,
   type CancelRequestStatus,
   type CancelRequestView,
   type OfferAction,
@@ -292,12 +293,24 @@ export type TradeState = {
 
 export type RatedTrade = Pick<TradeState, "status" | "endedAt"> & { confirmedLegs: number };
 
-export function canReport(trade: TradeState, now: Date) {
-  if (trade.status === "failed") return true;
-  return (
-    trade.status === "in_progress" &&
-    now.getTime() - new Date(trade.acceptedAt).getTime() >= REPORT_AFTER_DAYS * DAY_MS
-  );
+type ReportedTrade = Pick<TradeState, "status" | "acceptedAt" | "endedAt"> & { hasTopup: boolean };
+
+export function canReport(trade: ReportedTrade, now: Date): boolean {
+  const since = (at: string | Date) => now.getTime() - new Date(at).getTime();
+  switch (trade.status) {
+    case "failed":
+      return true;
+    case "in_progress":
+      return since(trade.acceptedAt) >= REPORT_AFTER_DAYS * DAY_MS;
+    case "cancelled":
+      return (
+        trade.hasTopup &&
+        trade.endedAt !== null &&
+        since(trade.endedAt) <= CANCELLED_TOPUP_REPORT_DAYS * DAY_MS
+      );
+    case "completed":
+      return false;
+  }
 }
 
 export function cancelRefusal(
@@ -394,23 +407,37 @@ export function substituteRefusal(
 
 type LegOwed = { fromUserId: string; verifiedAt: string | Date | null };
 
-export function atFault(legs: LegOwed[], userA: string, userB: string): string | null {
+export function payeeOf(
+  { sender, recipient }: { sender: string; recipient: string },
+  topupPayer: "from" | "to" | null,
+): string | null {
+  if (topupPayer === null) return null;
+  return topupPayer === "from" ? recipient : sender;
+}
+
+export function failedTrade(
+  legs: LegOwed[],
+  { userA, userB, payee }: { userA: string; userB: string; payee: string | null },
+): { atFault: string | null; raters: readonly string[] } {
   const owes = (userId: string) =>
     legs.some((leg) => leg.fromUserId === userId && leg.verifiedAt === null);
   const aOwes = owes(userA);
-  if (aOwes === owes(userB)) return null;
-  return aOwes ? userA : userB;
+  if (aOwes === owes(userB)) return { atFault: null, raters: [] };
+  const [owing, delivered] = aOwes ? [userA, userB] : [userB, userA];
+  const onlyPayeeOwes = owing === payee;
+  return onlyPayeeOwes
+    ? { atFault: null, raters: [userA, userB] }
+    : { atFault: owing, raters: [delivered] };
 }
 
 export function rateRefusal(
   trade: RatedTrade,
   now: Date,
   viewerId: string,
-  faultyUser: string | null,
+  raters: readonly string[],
 ): OfferRefusal | null {
   const rateable =
-    trade.status === "completed" ||
-    (trade.status === "failed" && faultyUser !== null && faultyUser !== viewerId);
+    trade.status === "completed" || (trade.status === "failed" && raters.includes(viewerId));
   if (!rateable || trade.endedAt === null) return "not_completed";
   if (trade.status === "completed" && trade.confirmedLegs > 0) return "confirmed_trade";
   const closes = new Date(trade.endedAt).getTime() + RATE_WINDOW_DAYS * DAY_MS;

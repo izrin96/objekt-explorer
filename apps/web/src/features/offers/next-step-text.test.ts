@@ -8,10 +8,12 @@ import { check } from "@/test/check";
 import { type Deadline, type Leg, type NextStep, type StepKind, nextStep } from "./next-step";
 import {
   askCancelText,
+  cancelMoneyText,
   deadlineText,
   endedText,
   noteText,
   payText,
+  ratingTitle,
   stepChipText,
   unverifiedText,
   yourTurnText,
@@ -94,6 +96,19 @@ describe("endedText", () => {
   });
 });
 
+describe("ratingTitle", () => {
+  const title = (overrides: Parameters<typeof trade>[0]) =>
+    ratingTitle(trade(overrides), "binary.bin");
+
+  test("names the fault only when the partner is at fault", () => {
+    check(title({ status: "failed", partnerAtFault: true })).toBe(
+      "Rate binary.bin: they didn't send their part",
+    );
+    check(title({ status: "failed" })).toBe("Rate your trade with binary.bin");
+    check(title({ status: "completed" })).toBe("Rate your trade with binary.bin");
+  });
+});
+
 describe("unverifiedText", () => {
   const closed = (...substitutes: ReturnType<typeof copy>[]) =>
     leg({ fromYou: false, open: false, state: "closed", substitutes });
@@ -136,6 +151,23 @@ describe("payText", () => {
     check(payText("them", i)).toBe(
       "Agree on payment with binary.bin before you send. They pay $10.00 outside the site, and we can't see payments.",
     );
+  });
+});
+
+describe("cancelMoneyText", () => {
+  const topup = { amount: "40.00", currency: "USD" };
+
+  test("tells the payer to settle, and the payee to return", () => {
+    check(cancelMoneyText({ ...topup, payer: "you" }, "binary.bin")).toBe(
+      "If you already paid $40.00, settle that with binary.bin first. You can report a problem for 14 days after it is cancelled.",
+    );
+    check(cancelMoneyText({ ...topup, payer: "them" }, "binary.bin")).toBe(
+      "If binary.bin already paid you $40.00, return it first. They can report a problem for 14 days after it is cancelled.",
+    );
+  });
+
+  test("says nothing with no top-up", () => {
+    check(cancelMoneyText(null, "binary.bin")).toBe(null);
   });
 });
 

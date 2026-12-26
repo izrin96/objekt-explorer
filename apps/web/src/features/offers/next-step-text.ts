@@ -1,9 +1,14 @@
-import { TRADE_EXPIRE_DAYS, type TradeView as Trade } from "@repo/api/schemas/offer";
+import {
+  CANCELLED_TOPUP_REPORT_DAYS,
+  TRADE_EXPIRE_DAYS,
+  type TradeView as Trade,
+} from "@repo/api/schemas/offer";
 
 import { formatCount } from "@/lib/number";
 import { joinSentences } from "@/lib/text";
 import { m } from "@/paraglide/messages";
 
+import { topupAmount } from "./format";
 import type { Deadline, Leg, NextStep, Note, Payer, StepKind } from "./next-step";
 
 export type CardFormat = {
@@ -51,6 +56,10 @@ export function endedText(
   return t.cancelledByYou
     ? m.offer_trade_cancelled_by_you()
     : m.offer_trade_cancelled_by_them({ name });
+}
+
+export function ratingTitle(t: Pick<Trade, "partnerAtFault">, name: string) {
+  return t.partnerAtFault ? m.offer_rating_title_failed({ name }) : m.offer_rating_title({ name });
 }
 
 export function unverifiedText(t: Pick<Trade, "status" | "progress" | "legs">) {
@@ -135,6 +144,14 @@ export function yourTurnText(
 
 export function payText(pay: Payer, i: { name: string; amount: string }) {
   return pay === "you" ? m.offer_next_pay(i) : m.offer_next_agree_payment(i);
+}
+
+export function cancelMoneyText(topup: Trade["topup"], name: string) {
+  if (topup === null) return null;
+  const params = { name, amount: topupAmount(topup), days: CANCELLED_TOPUP_REPORT_DAYS };
+  return topup.payer === "you"
+    ? m.offer_cancel_money_payer(params)
+    : m.offer_cancel_money_payee(params);
 }
 
 export function askCancelText(kind: "theyAskCancel" | "youAskCancel", name: string) {

@@ -18,7 +18,7 @@ type TradeMenuItem = {
 export function tradeMenuItems(trade: Trade, hydrated: boolean) {
   const list: TradeMenuItem[] = [];
   const inProgress = trade.status === "in_progress";
-  if (inProgress || (trade.status === "failed" && trade.canReport)) {
+  if (inProgress || trade.canReport) {
     const opens = new Date(Date.parse(trade.acceptedAt) + REPORT_AFTER_DAYS * DAY_MS);
     list.push({
       key: "report",

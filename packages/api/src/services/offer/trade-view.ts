@@ -14,10 +14,10 @@ import { type HeldBy, heldByProfile } from "../../lib/held-by";
 import { isBehind } from "../../lib/indexer-seen";
 import { receiveAtView } from "../../lib/offer-receive-at";
 import {
-  atFault,
   cancelRefusal,
   cancelRequestViews,
   canReport,
+  failedTrade,
   rateRefusal,
   suggestFirstSender,
   type TradeParty,
@@ -167,6 +167,7 @@ export async function fetchTrade(me: string, tradeId: number) {
       : null;
   const behind = row.status === "in_progress" && isBehind(seen, now.getTime());
   const cancel = cancelRefusal(state, behind, held);
+  const { atFault, raters } = failedTrade(legs, row);
 
   const result: TradeView = {
     id: row.id,
@@ -242,9 +243,10 @@ export async function fetchTrade(me: string, tradeId: number) {
     cancelLocked: cancel === "locked",
     seenUntil: seen?.seenUntil ?? null,
     indexerBehind: behind,
-    canReport: canReport(state, now),
+    canReport: canReport({ ...state, hasTopup: source.topup_amount !== null }, now),
     rating: feedback?.rating ?? null,
-    canRate: rateRefusal(state, now, me, atFault(legs, row.userA, row.userB)) === null,
+    canRate: rateRefusal(state, now, me, raters) === null,
+    partnerAtFault: row.status === "failed" && atFault === partnerId,
     rateUntil:
       (row.status === "completed" || row.status === "failed") && row.endedAt
         ? new Date(new Date(row.endedAt).getTime() + RATE_WINDOW_MS).toISOString()
