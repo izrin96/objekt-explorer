@@ -1,6 +1,7 @@
 import type { ListType } from "../schemas/list";
 import {
   CANCEL_ASK_WAIT_HOURS,
+  CANCELLED_REPORT_DAYS,
   type CancelRequestStatus,
   type CancelRequestView,
   type OfferAction,
@@ -292,12 +293,24 @@ export type TradeState = {
 
 export type RatedTrade = Pick<TradeState, "status" | "endedAt"> & { confirmedLegs: number };
 
-export function canReport(trade: TradeState, now: Date) {
-  if (trade.status === "failed") return true;
-  return (
-    trade.status === "in_progress" &&
-    now.getTime() - new Date(trade.acceptedAt).getTime() >= REPORT_AFTER_DAYS * DAY_MS
-  );
+type ReportedTrade = Pick<TradeState, "status" | "acceptedAt" | "endedAt"> & { hasTopup: boolean };
+
+export function canReport(trade: ReportedTrade, now: Date): boolean {
+  const since = (at: string | Date) => now.getTime() - new Date(at).getTime();
+  switch (trade.status) {
+    case "failed":
+      return true;
+    case "in_progress":
+      return since(trade.acceptedAt) >= REPORT_AFTER_DAYS * DAY_MS;
+    case "cancelled":
+      return (
+        trade.hasTopup &&
+        trade.endedAt !== null &&
+        since(trade.endedAt) <= CANCELLED_REPORT_DAYS * DAY_MS
+      );
+    case "completed":
+      return false;
+  }
 }
 
 export function cancelRefusal(

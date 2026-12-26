@@ -1479,7 +1479,7 @@
   "mod_report": "通報…",
   "mod_report_error": "通報を送信できませんでした。もう一度お試しください。",
   "mod_report_limit": "このアカウントは今日すでに通報しています。{time}に再度通報できます。",
-  "mod_report_not_reportable": "この取引の問題は、取引が失敗したとき、または{days}日以上進行中のときに報告できます。",
+  "mod_report_not_reportable": "問題を報告できるのは、失敗した取引、{days}日以上進行中の取引、または金額が含まれていて過去{window}日以内にキャンセルされた取引です。",
   "mod_report_success": "通報しました",
   "mod_report_success_blocked": "通報し、ユーザーをブロックしました",
   "mod_caution_title": "ご注意ください。",

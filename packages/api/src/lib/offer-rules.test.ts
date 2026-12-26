@@ -506,14 +506,35 @@ describe("trade rules", () => {
     ...overrides,
   });
 
-  test("canReport from 3 days in progress, and at once when failed", () => {
-    expect(canReport(trade(), NOW)).toBe(false);
-    const twoDays = new Date(NOW.getTime() - 2 * DAY).toISOString();
-    expect(canReport(trade({ acceptedAt: twoDays }), NOW)).toBe(false);
-    const threeDays = new Date(NOW.getTime() - 3 * DAY).toISOString();
-    expect(canReport(trade({ acceptedAt: threeDays }), NOW)).toBe(true);
-    expect(canReport(trade({ status: "failed" }), NOW)).toBe(true);
-    expect(canReport(trade({ status: "completed", acceptedAt: threeDays }), NOW)).toBe(false);
+  test.each([true, false])(
+    "canReport from 3 days in progress, and at once when failed (top-up: %p)",
+    (hasTopup) => {
+      const reportable = (overrides: Partial<Trade> = {}) =>
+        canReport({ ...trade(overrides), hasTopup }, NOW);
+      expect(reportable()).toBe(false);
+      const twoDays = new Date(NOW.getTime() - 2 * DAY).toISOString();
+      expect(reportable({ acceptedAt: twoDays })).toBe(false);
+      const threeDays = new Date(NOW.getTime() - 3 * DAY).toISOString();
+      expect(reportable({ acceptedAt: threeDays })).toBe(true);
+      expect(reportable({ status: "failed" })).toBe(true);
+      expect(reportable({ status: "completed", acceptedAt: threeDays, endedAt: NOW })).toBe(false);
+    },
+  );
+
+  test("canReport for 14 days after a trade with a top-up was cancelled", () => {
+    const cancelled = (msAgo: number, hasTopup = true) =>
+      canReport(
+        {
+          ...trade({ status: "cancelled", endedAt: new Date(NOW.getTime() - msAgo) }),
+          hasTopup,
+        },
+        NOW,
+      );
+    expect(cancelled(DAY)).toBe(true);
+    expect(cancelled(14 * DAY)).toBe(true);
+    expect(cancelled(14 * DAY + 1)).toBe(false);
+    expect(cancelled(DAY, false)).toBe(false);
+    expect(canReport({ ...trade({ status: "cancelled" }), hasTopup: true }, NOW)).toBe(false);
   });
 
   test("cancelling locks after the first verified leg", () => {

@@ -242,7 +242,7 @@ export async function fetchTrade(me: string, tradeId: number) {
     cancelLocked: cancel === "locked",
     seenUntil: seen?.seenUntil ?? null,
     indexerBehind: behind,
-    canReport: canReport(state, now),
+    canReport: canReport({ ...state, hasTopup: source.topup_amount !== null }, now),
     rating: feedback?.rating ?? null,
     canRate: rateRefusal(state, now, me, atFault(legs, row.userA, row.userB)) === null,
     rateUntil:

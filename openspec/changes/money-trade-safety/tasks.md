@@ -4,8 +4,8 @@
 
 ## 1. Report a cancelled money trade
 
-- [ ] 1.1 `CANCELLED_REPORT_DAYS` in `api/schemas/offer.ts`, and `canReport` with `hasTopup` (design, Decision 1). `fetchTrade` and `fileReport` pass it, `fileReport` from a join on `offer`. Verify in `offer-rules.test.ts`: cancelled with money on day 1, on the last moment of day 14 and just after it; cancelled with no money; cancelled with no `endedAt`; failed, in progress and completed as before. Checks pass for `@repo/api`.
-- [ ] 1.2 `mod_report_not_reportable` in three languages, with both numbers. Verify: `reportRefusal` fills both. Checks pass for `web`.
+- [x] 1.1 `CANCELLED_REPORT_DAYS` in `api/schemas/offer.ts`, and `canReport` with `hasTopup` (design, Decision 1). `fetchTrade` and `fileReport` pass it, `fileReport` from a join on `offer`. Verify in `offer-rules.test.ts`: cancelled with money on day 1, on the last moment of day 14 and just after it; cancelled with no money; cancelled with no `endedAt`; failed, in progress and completed as before. Checks pass for `@repo/api`.
+- [x] 1.2 `mod_report_not_reportable` in three languages, with both numbers. Verify: `reportRefusal` fills both. Checks pass for `web`.
 
 ## 2. Fault and rating
 

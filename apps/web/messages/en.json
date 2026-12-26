@@ -1479,7 +1479,7 @@
   "mod_report": "Report…",
   "mod_report_error": "Couldn't send the report. Try again.",
   "mod_report_limit": "You already reported this account today. You can report it again {time}.",
-  "mod_report_not_reportable": "You can report a problem with this trade once it has failed, or after it has been in progress for {days} days.",
+  "mod_report_not_reportable": "You can report a problem with a trade that failed, that has been in progress for {days} days, or that had money in it and was cancelled in the last {window} days.",
   "mod_report_success": "Report sent",
   "mod_report_success_blocked": "Report sent, and the user is blocked",
   "mod_caution_title": "Be careful.",

@@ -2,7 +2,7 @@ import { ORPCError } from "@orpc/server";
 import { db } from "@repo/db";
 import { indexer } from "@repo/db/indexer";
 import { objekts } from "@repo/db/indexer/schema";
-import { message, report, trade, userBlock } from "@repo/db/schema";
+import { message, offer, report, trade, userBlock } from "@repo/db/schema";
 import { and, desc, eq, gt, inArray, or, sql } from "drizzle-orm";
 
 import { canReport } from "../../lib/offer-rules";
@@ -113,8 +113,14 @@ export async function fileReport(me: string, input: ReportInput) {
   }
   if (input.tradeId !== undefined) {
     const [between] = await db
-      .select({ status: trade.status, acceptedAt: trade.acceptedAt, endedAt: trade.endedAt })
+      .select({
+        status: trade.status,
+        acceptedAt: trade.acceptedAt,
+        endedAt: trade.endedAt,
+        topupAmount: offer.topupAmount,
+      })
       .from(trade)
+      .innerJoin(offer, eq(offer.id, trade.offerId))
       .where(
         and(
           eq(trade.id, input.tradeId),
@@ -125,7 +131,7 @@ export async function fileReport(me: string, input: ReportInput) {
         ),
       );
     if (!between) throw new ORPCError("NOT_FOUND");
-    if (!canReport({ ...between, verifiedLegs: 0 }, new Date())) {
+    if (!canReport({ ...between, hasTopup: between.topupAmount !== null }, new Date())) {
       refuseModeration("not_reportable");
     }
   }
