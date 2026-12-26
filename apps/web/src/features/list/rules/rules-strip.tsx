@@ -53,6 +53,9 @@ export function RulesStrip({
     setOpenRuleId(opensSingle && rules.length === 1 ? rules[0]!.id : null);
   }
 
+  const reopeningPushesToggleAway = opensSingle === false;
+  if (matched && openRuleId != null && reopeningPushesToggleAway) setOpenRuleId(null);
+
   if (!rules || rules.length === 0 || matched?.count === 0) return null;
 
   return (
