@@ -1,4 +1,10 @@
-import { matchQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  matchQuery,
+  type Query,
+  type QueryClient,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import { rich } from "@/components/shared/rich-message";
 import {
@@ -21,6 +27,19 @@ import { useFocusAfterDone } from "./use-focus-after-done";
 import { useRuleText } from "./words";
 
 type Rule = Awaited<ReturnType<typeof client.list.rules>>[number];
+
+const CHANGED_KEYS = [...RULE_KEYS, orpc.list.key()];
+const ENTRIES = { queryKey: orpc.list.listEntries.key() };
+
+const changesWithRules = (query: Query) =>
+  CHANGED_KEYS.some((queryKey) => matchQuery({ queryKey }, query));
+
+async function refreshObjektsBeforeRules(queryClient: QueryClient) {
+  await queryClient.invalidateQueries(ENTRIES);
+  await queryClient.invalidateQueries({
+    predicate: (query) => changesWithRules(query) && !matchQuery(ENTRIES, query),
+  });
+}
 
 export function ConfirmRule({
   slug,
@@ -55,19 +74,9 @@ export function ConfirmRule({
               ? m.rule_detached_one()
               : m.rule_detached({ count: formatCount(rule.canMatch) }),
       });
-      const entries = { queryKey: orpc.list.listEntries.key() };
-      const others = [...RULE_KEYS, orpc.list.key()];
-      const entriesRead = queryClient.invalidateQueries(entries);
-      // before the rules: a list whose last rule is gone and whose objekts are still to come reads as empty
-      if (kind === "detach") await entriesRead;
-      await Promise.all([
-        entriesRead,
-        queryClient.invalidateQueries({
-          predicate: (query) =>
-            !matchQuery(entries, query) &&
-            others.some((queryKey) => matchQuery({ queryKey }, query)),
-        }),
-      ]);
+      await (kind === "detach"
+        ? refreshObjektsBeforeRules(queryClient)
+        : queryClient.invalidateQueries({ predicate: changesWithRules }));
     },
     onError: (error, kind) => {
       toastManager.add({

@@ -3,7 +3,15 @@ import { canHoldSets } from "@repo/api/schemas/list";
 import { ruleLine } from "@repo/api/schemas/list-rule";
 import type { ValidCustomSort } from "@repo/cosmo/types/common";
 import type { ListObjekt } from "@repo/lib/types/objekt";
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { CountBar, TotalCount } from "@/components/shared/count-bar";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -359,28 +367,43 @@ function ListEntries() {
     [activeObjekt, shown, showOwned],
   );
 
-  // keyed: it sits at another place when a comparison is refused, and a remount forgets the open rule
-  const rulesPart = rulesFailed ? (
-    <LoadError
-      key="rules-error"
-      error={rulesQuery.error}
-      onRetry={() => void rulesQuery.refetch()}
-    />
-  ) : (
-    <RulesStrip key="rules" rules={rules} opensSingle={query.data ? onlyRules : undefined} />
+  const actions = (
+    <>
+      {matchable ? (
+        <ShowMyMatches
+          matching={isWant ? "have" : "want"}
+          on={showMatches}
+          onChange={setShowMatches}
+          count={matches.slugs?.size ?? null}
+          listIds={matches.listIds}
+          near={matches.near?.side}
+          pending={matches.pending}
+          error={matches.error}
+        />
+      ) : null}
+      <GenerateDiscordButton objekts={discordObjekts} rules={ruleLines} />
+    </>
+  );
+  const withRules = (below: ReactNode) => (
+    <>
+      {onlyRules ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      {rulesFailed ? (
+        <LoadError error={rulesQuery.error} onRetry={() => void rulesQuery.refetch()} />
+      ) : (
+        <RulesStrip rules={rules} opensSingle={query.data ? onlyRules : undefined} />
+      )}
+      {below}
+    </>
   );
 
   if (compare !== null && query.isError) {
-    return (
-      <>
-        {rulesPart}
-        <CompareBanner
-          compare={compare}
-          targetName={compareName}
-          onClear={clearCompare}
-          error={refusalText(query.error)}
-        />
-      </>
+    return withRules(
+      <CompareBanner
+        compare={compare}
+        targetName={compareName}
+        onClear={clearCompare}
+        error={refusalText(query.error)}
+      />,
     );
   }
 
@@ -420,27 +443,8 @@ function ListEntries() {
         }
       />
     ) : null;
-  const actions = (
+  return withRules(
     <>
-      {matchable ? (
-        <ShowMyMatches
-          matching={isWant ? "have" : "want"}
-          on={showMatches}
-          onChange={setShowMatches}
-          count={matches.slugs?.size ?? null}
-          listIds={matches.listIds}
-          near={matches.near?.side}
-          pending={matches.pending}
-          error={matches.error}
-        />
-      ) : null}
-      <GenerateDiscordButton objekts={discordObjekts} rules={ruleLines} />
-    </>
-  );
-  return (
-    <>
-      {onlyRules ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
-      {rulesPart}
       {onlyRules ? null : (
         <FilterBar
           facets={facets}
@@ -624,6 +628,6 @@ function ListEntries() {
         />
       ) : null}
       {isOwner ? <RemoveFromListDialog {...dialogs.remove} slug={list.slug} /> : null}
-    </>
+    </>,
   );
 }
