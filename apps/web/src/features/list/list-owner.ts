@@ -1,12 +1,4 @@
-import type { PublicList } from "@repo/api/schemas/list";
-
 import { displayNickname } from "@/lib/address";
-
-export function lostItsProfile(
-  list: Pick<PublicList, "profileAddress" | "profileSlug" | "profile">,
-): boolean {
-  return Boolean(list.profileAddress && list.profileSlug && !list.profile);
-}
 
 export function listOwnerName(list: {
   profileAddress: string | null;

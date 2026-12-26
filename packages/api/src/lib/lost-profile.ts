@@ -9,7 +9,7 @@ type Filed = {
  * a list whose owner no longer holds its profile is filed under none.
  */
 export function withoutLostProfile<T extends Filed>(list: T, ownerId: string | null): T {
-  if (!list.userAddress || list.userAddress.userId === ownerId) return list;
+  if (list.userAddress?.userId === ownerId) return list;
   return { ...list, profileAddress: null, profileSlug: null, userAddress: null };
 }
 

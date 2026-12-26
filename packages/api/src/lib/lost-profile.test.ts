@@ -32,10 +32,10 @@ describe("withoutLostProfile", () => {
     expect(withoutLostProfile(filed("kaede"), "rin")).toEqual(unfiled);
   });
 
-  test("a list on no profile, or on one with no row, is as it was", () => {
+  test("a list on no profile, or on one with no row, is on none", () => {
     expect(withoutLostProfile(unfiled, "rin")).toEqual(unfiled);
-    const gone = { ...filed("rin"), userAddress: null };
-    expect(withoutLostProfile(gone, "rin")).toEqual(gone);
+    const gone: List = { ...filed("rin"), userAddress: null };
+    expect(withoutLostProfile(gone, "rin")).toEqual(unfiled);
   });
 });
 

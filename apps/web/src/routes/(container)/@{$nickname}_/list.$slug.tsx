@@ -31,7 +31,11 @@ export const Route = createFileRoute("/(container)/@{$nickname}_/list/$slug")({
     });
     const list = await read;
     // its owner no longer holds this profile, so the list is not the profile's
-    if (!list.profileSlug) throw redirect({ to: "/list/$slug", params: { slug: list.slug } });
+    if (!list.profileSlug) {
+      // an older copy under the plain address would redirect back here
+      queryClient.setQueryData(listBySlugQuery({ slug: list.slug }).queryKey, list);
+      throw redirect({ to: "/list/$slug", params: { slug: list.slug }, search: true });
+    }
     return { list };
   },
   head: listDetailHead,
