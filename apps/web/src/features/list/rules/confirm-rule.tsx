@@ -1,5 +1,10 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type RefObject, useRef } from "react";
+import {
+  matchQuery,
+  type Query,
+  type QueryClient,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import { rich } from "@/components/shared/rich-message";
 import {
@@ -18,9 +23,23 @@ import { refusalText } from "@/lib/refusal";
 import { m } from "@/paraglide/messages";
 
 import { RULE_KEYS } from "./queries";
+import { useFocusAfterDone } from "./use-focus-after-done";
 import { useRuleText } from "./words";
 
 type Rule = Awaited<ReturnType<typeof client.list.rules>>[number];
+
+const CHANGED_KEYS = [...RULE_KEYS, orpc.list.key()];
+const ENTRIES = { queryKey: orpc.list.listEntries.key() };
+
+const changesWithRules = (query: Query) =>
+  CHANGED_KEYS.some((queryKey) => matchQuery({ queryKey }, query));
+
+async function refreshObjektsBeforeRules(queryClient: QueryClient) {
+  await queryClient.invalidateQueries(ENTRIES);
+  await queryClient.invalidateQueries({
+    predicate: (query) => changesWithRules(query) && !matchQuery(ENTRIES, query),
+  });
+}
 
 export function ConfirmRule({
   slug,
@@ -33,10 +52,10 @@ export function ConfirmRule({
   rule: Rule;
   action: "delete" | "detach" | null;
   onClose: () => void;
-  focusAfterDone?: RefObject<HTMLElement | null>;
+  focusAfterDone?: () => HTMLElement | null;
 }) {
   const queryClient = useQueryClient();
-  const done = useRef(false);
+  const { markDone, finalFocus } = useFocusAfterDone(action !== null, focusAfterDone);
   const ruleText = useRuleText();
   const run = useMutation({
     mutationFn: (kind: "delete" | "detach") =>
@@ -44,7 +63,7 @@ export function ConfirmRule({
         ? client.list.deleteRule({ slug, ruleId: rule.id })
         : client.list.detachRule({ slug, ruleId: rule.id }),
     onSuccess: async (_data, kind) => {
-      done.current = true;
+      markDone();
       onClose();
       toastManager.add({
         type: "success",
@@ -55,11 +74,9 @@ export function ConfirmRule({
               ? m.rule_detached_one()
               : m.rule_detached({ count: formatCount(rule.canMatch) }),
       });
-      await Promise.all(
-        [...RULE_KEYS, orpc.list.key()].map((queryKey) =>
-          queryClient.invalidateQueries({ queryKey }),
-        ),
-      );
+      await (kind === "detach"
+        ? refreshObjektsBeforeRules(queryClient)
+        : queryClient.invalidateQueries({ predicate: changesWithRules }));
     },
     onError: (error, kind) => {
       toastManager.add({
@@ -74,12 +91,7 @@ export function ConfirmRule({
 
   return (
     <AlertDialog open={action !== null} onOpenChange={(open) => !open && onClose()}>
-      <AlertDialogPopup
-        className="max-w-sm"
-        finalFocus={
-          focusAfterDone ? () => (done.current ? focusAfterDone.current : true) : undefined
-        }
-      >
+      <AlertDialogPopup className="max-w-sm" finalFocus={finalFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle className="font-display">
             {action === "detach" ? m.rule_detach_title() : m.rule_delete_title()}

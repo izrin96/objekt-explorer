@@ -10,6 +10,7 @@ import { displayNickname, nicknameParam } from "@/lib/address";
 import { m } from "@/paraglide/messages";
 
 import { ImportListButton } from "./import/import-list-dialog";
+import { LIST_TITLE_ID } from "./list-header";
 import { RuleDialog } from "./rules/rule-dialog";
 import { useListOwned } from "./use-list-owned";
 import { useListTarget } from "./use-list-target";
@@ -66,6 +67,7 @@ export function EmptyList() {
           listRatio={list.ratio ?? null}
           open={ruleOpen}
           onOpenChange={setRuleOpen}
+          focusAfterDone={() => document.getElementById(LIST_TITLE_ID)}
         />
       </>
     );

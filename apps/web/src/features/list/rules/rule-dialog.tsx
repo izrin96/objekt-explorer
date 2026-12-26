@@ -59,6 +59,7 @@ import {
 } from "./rule-draft";
 import { ChipGroup, RuleKindRadio, RuleSelect } from "./rule-fields";
 import { RulePreview } from "./rule-preview";
+import { useFocusAfterDone } from "./use-focus-after-done";
 
 export function RuleDialog({
   slug,
@@ -67,6 +68,7 @@ export function RuleDialog({
   rule,
   open,
   onOpenChange,
+  focusAfterDone,
 }: {
   slug: string;
   listName: string;
@@ -74,17 +76,22 @@ export function RuleDialog({
   rule?: EditedRule;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  focusAfterDone?: () => HTMLElement | null;
 }) {
+  const { markDone, finalFocus } = useFocusAfterDone(open, focusAfterDone);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogPopup className="max-w-lg">
+      <DialogPopup className="max-w-lg" finalFocus={finalFocus}>
         {open ? (
           <RuleForm
             slug={slug}
             listName={listName}
             listRatio={listRatio}
             rule={rule}
-            onDone={() => onOpenChange(false)}
+            onDone={() => {
+              markDone();
+              onOpenChange(false);
+            }}
           />
         ) : null}
       </DialogPopup>

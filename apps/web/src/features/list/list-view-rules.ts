@@ -6,6 +6,21 @@ export function isTradeRole(listType: string): listType is "have" | "want" | "sa
   return listType === "have" || listType === "want" || listType === "sale";
 }
 
+export function rulesOnly({
+  rules,
+  entries,
+  comparing,
+  scopeNarrowed,
+}: {
+  rules: readonly unknown[] | undefined;
+  entries: readonly unknown[] | undefined;
+  comparing: boolean;
+  scopeNarrowed: boolean;
+}): boolean {
+  if (comparing || scopeNarrowed) return false;
+  return rules !== undefined && rules.length > 0 && entries?.length === 0;
+}
+
 type NearMatches = {
   slugs: ReadonlySet<string>;
   listIdsOf: Readonly<Record<string, readonly number[] | undefined>>;

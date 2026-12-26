@@ -110,7 +110,7 @@ Choosing a rule's tile SHALL open or close its objekts under its line of tiles, 
 - **THEN** its objekts close, and focus stays on the tile
 
 ### Requirement: A list of rules only
-A want list that holds rules and no objekt added by hand SHALL never say that it is empty or has no objekts. It SHALL show no controls that sort, filter or group objekts, and SHALL keep Show my matches and Discord format where they apply. When it holds one rule, that rule SHALL be open when the page loads. While the viewer's artist choice hides objekts, the page SHALL say so as it does today.
+A want list that holds rules and no objekt added by hand SHALL never say that it is empty or has no objekts. It SHALL keep Show my matches and Discord format where they apply. Unless the viewer's artist choice is narrowed, it SHALL show no controls that sort, filter or group objekts, and when it holds one rule, that rule SHALL be open when the page loads. Under a narrowed artist choice the page can't tell whether objekts added by hand are hidden, so it SHALL say that nothing is in scope, as it does today, with the filter controls and with its rules closed.
 
 #### Scenario: One rule
 - **WHEN** a visitor opens "mayu fco missing", whose one rule wants 105 objekts, and nothing else is on it
@@ -128,12 +128,16 @@ A want list that holds rules and no objekt added by hand SHALL never say that it
 - **WHEN** a visitor with only ARTMS selected opens a list whose hand-added objekts are all tripleS
 - **THEN** the page says the artist choice hides objekts, under the rules
 
+#### Scenario: Artist choice on rules alone
+- **WHEN** a visitor with only ARTMS selected opens a list that holds one rule and nothing else
+- **THEN** the rule shows closed, and under it the page says nothing is in scope, not that the list is empty
+
 ### Requirement: Rules that don't load
 When a want list's rules can't be read, the page SHALL say so with a way to try again, and SHALL NOT say that the list is empty.
 
 #### Scenario: The rules read fails
 - **WHEN** the objekts of a list of rules only load, and its rules fail to
-- **THEN** the page shows the reason with Try again, and choosing it brings the rules
+- **THEN** the page says it could not load them, with Retry, and choosing it brings the rules
 
 ### Requirement: Show my matches on rules
 While Show my matches is on, the Rules strip SHALL show only the rules that want an objekt the viewer has, by the rules For you uses, all of them at once. Each SHALL read "N you have" in place of how many objekts it wants and carry the match ring on its front card, one of the viewer's own. Choosing one SHALL list the viewer's objekts it takes, as its tile on a post does. The page SHALL say that nothing matches only when no objekt and no rule matches.

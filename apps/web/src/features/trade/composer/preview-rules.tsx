@@ -89,7 +89,7 @@ export function PreviewRules({
           key={confirm.rule.id}
           slug={slug}
           rule={confirm.rule}
-          focusAfterDone={addRef}
+          focusAfterDone={() => addRef.current}
           action={confirm.open ? confirm.action : null}
           onClose={() =>
             setConfirm((current) =>
