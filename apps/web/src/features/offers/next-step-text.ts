@@ -53,6 +53,10 @@ export function endedText(
     : m.offer_trade_cancelled_by_them({ name });
 }
 
+export function ratingTitle(t: Pick<Trade, "partnerAtFault">, name: string) {
+  return t.partnerAtFault ? m.offer_rating_title_failed({ name }) : m.offer_rating_title({ name });
+}
+
 export function unverifiedText(t: Pick<Trade, "status" | "progress" | "legs">) {
   if (t.status === "in_progress" || t.progress.verified > 0) return null;
   const distinctCopies = new Set(

@@ -12,6 +12,7 @@ import {
   endedText,
   noteText,
   payText,
+  ratingTitle,
   stepChipText,
   unverifiedText,
   yourTurnText,
@@ -91,6 +92,19 @@ describe("endedText", () => {
         "You and binary.bin agreed to cancel this trade.",
       );
     }
+  });
+});
+
+describe("ratingTitle", () => {
+  const title = (overrides: Parameters<typeof trade>[0]) =>
+    ratingTitle(trade(overrides), "binary.bin");
+
+  test("names the fault only when the partner is at fault", () => {
+    check(title({ status: "failed", partnerAtFault: true })).toBe(
+      "Rate binary.bin: they didn't send their part",
+    );
+    check(title({ status: "failed" })).toBe("Rate your trade with binary.bin");
+    check(title({ status: "completed" })).toBe("Rate your trade with binary.bin");
   });
 });
 

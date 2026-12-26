@@ -407,23 +407,42 @@ export function substituteRefusal(
 
 type LegOwed = { fromUserId: string; verifiedAt: string | Date | null };
 
-export function atFault(legs: LegOwed[], userA: string, userB: string): string | null {
+/** Who the top-up is paid to: `from` is the offer's sender, who accept writes as `userA`. */
+export function payeeOf(
+  { userA, userB }: { userA: string; userB: string },
+  topupPayer: "from" | "to" | null,
+): string | null {
+  if (topupPayer === null) return null;
+  return topupPayer === "from" ? userB : userA;
+}
+
+/**
+ * Who is at fault in a failed trade, and who may rate the other. The site can't tell a payee who
+ * stopped sending from one who was never paid, so a payee who alone still owed is not at fault and
+ * both rate. `faultSql` (`services/trade-fault.ts`) is the same fault rule in SQL: change both.
+ */
+export function failedTrade(
+  legs: LegOwed[],
+  { userA, userB, payee }: { userA: string; userB: string; payee: string | null },
+): { atFault: string | null; raters: readonly string[] } {
   const owes = (userId: string) =>
     legs.some((leg) => leg.fromUserId === userId && leg.verifiedAt === null);
   const aOwes = owes(userA);
-  if (aOwes === owes(userB)) return null;
-  return aOwes ? userA : userB;
+  if (aOwes === owes(userB)) return { atFault: null, raters: [] };
+  const [owing, delivered] = aOwes ? [userA, userB] : [userB, userA];
+  return owing === payee
+    ? { atFault: null, raters: [userA, userB] }
+    : { atFault: owing, raters: [delivered] };
 }
 
 export function rateRefusal(
   trade: RatedTrade,
   now: Date,
   viewerId: string,
-  faultyUser: string | null,
+  raters: readonly string[],
 ): OfferRefusal | null {
   const rateable =
-    trade.status === "completed" ||
-    (trade.status === "failed" && faultyUser !== null && faultyUser !== viewerId);
+    trade.status === "completed" || (trade.status === "failed" && raters.includes(viewerId));
   if (!rateable || trade.endedAt === null) return "not_completed";
   if (trade.status === "completed" && trade.confirmedLegs > 0) return "confirmed_trade";
   const closes = new Date(trade.endedAt).getTime() + RATE_WINDOW_DAYS * DAY_MS;

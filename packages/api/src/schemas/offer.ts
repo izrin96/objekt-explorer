@@ -540,6 +540,8 @@ export const tradeViewSchema = z.object({
   /** the viewer's own rating; nobody else's is ever returned */
   rating: z.enum(TRADE_RATINGS).nullable(),
   canRate: z.boolean(),
+  /** on a failed trade: the partner is at fault (`failedTrade`) */
+  partnerAtFault: z.boolean().default(false),
   rateUntil: z.string().nullable(),
   /** the verifier's last finished run, ISO; null before its first */
   lastCheckedAt: z.string().nullable(),
