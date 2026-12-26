@@ -1,0 +1,37 @@
+# Tasks
+
+"Checks pass" means `bun run lint`, `bun run typecheck` and `bun run test` pass for the package named, and `bun run build --filter=web` when it is `web`. Tests cover pure modules only. Production is only read, and each read needs the owner's go-ahead.
+
+## 1. Report a cancelled money trade
+
+- [ ] 1.1 `CANCELLED_REPORT_DAYS` in `api/schemas/offer.ts`, and `canReport` with `hasTopup` (design, Decision 1). `fetchTrade` and `fileReport` pass it, `fileReport` from a join on `offer`. Verify in `offer-rules.test.ts`: cancelled with money on day 1, on the last moment of day 14 and just after it; cancelled with no money; cancelled with no `endedAt`; failed, in progress and completed as before. Checks pass for `@repo/api`.
+- [ ] 1.2 `mod_report_not_reportable` in three languages, with both numbers. Verify: `reportRefusal` fills both. Checks pass for `web`.
+
+## 2. Fault and rating
+
+- [ ] 2.1 `failedTrade` and `payeeOf` in place of `atFault`, and `raters` in `rateRefusal` (Decision 2). `rateTrade`, `fetchTrade` and `readDeals` use them; `findTrade` and `readDeals` read `topup_payer`. Verify in `offer-rules.test.ts`: each row of the table in Decision 2, with the top-up paid by either side and with none; a sale where only one side gives; the payee can't rate a trade where the payer is at fault. Checks pass for `@repo/api`.
+- [ ] 2.2 `faultSql` (Decision 3). Verify on the local database, inside a transaction that is rolled back: failed trades for the same cases as 2.1, the ones with no top-up included, give the same culprit as `failedTrade`. Record the table here. Checks pass for `@repo/api`.
+- [ ] 2.3 `partnerAtFault` in the trade read and in `trade-fixture.ts`, and the rating title that follows it (Decision 4). Verify by a test on a pure title function: failed with the partner at fault, failed with nobody at fault, completed. Checks pass for `@repo/api` and `web`.
+
+## 3. The trade page
+
+- [ ] 3.1 The menu and the cancelled card, with `offer_cancelled_money` in three languages (Decision 4). Verify in `trade-menu-items.test.ts`: cancelled with `canReport` gives Report alone, and without it nothing. In `next-step.test.ts`: `reportUntil` is 14 days after the end, and null when it can't be reported. Checks pass for `web`.
+- [ ] 3.2 `cancelMoneyText` in the Cancel trade and the Accept and cancel dialogs, and the new sentence in `offer_stall_body`, in three languages. Verify by a test: payer, payee and no money. Checks pass for `web`.
+
+## 4. The console
+
+- [ ] 4.1 The top-up on an attached trade (Decision 5). Verify by a test on the pure step that names the payer: target pays, reporter pays, none. Checks pass for `@repo/api` and `web`.
+
+## 5. The whole change
+
+- [ ] 5.1 **Needs the owner's go-ahead: a throwaway copy of the local database.** In a browser, as two test accounts and a staff account, at 1440 px and 390 px, in light and dark: the scenarios of the three specs, with money trades cancelled by the payee, by agreement and by expiry, one 15 days old, and one failed with only the payee owing. File a report from a cancelled one and look at it in the console. ko and ja at 390 px. Record what was seen, then drop the copy.
+- [ ] 5.2 `bun run check` and `bun run build --filter=web` pass on the whole repo, and `openspec validate money-trade-safety --strict` reports nothing.
+- [ ] 5.3 Docs. `packages/api/docs/offers.md`: a money trade's fault rule, that `failedTrade` and `faultSql` are twins to change together, and the report window. State here which `AGENTS.md` changed, or that none did. Checks pass for `@repo/api`.
+
+## Workflow follow-up
+
+- The owner runs `/pstack:no-comments`, then the diff is reviewed against these specs.
+- A native reader checks the ko and ja texts.
+- After the web deploy, look only: a cancelled money trade and a failed one on production, as the owner's own account if it has any, and Sentry for new errors from `offer.*` and `moderation.report`.
+- Before archiving, compare Stalled trades with `report-help-and-reporter-note`, which modifies it too. Whichever is archived second keeps both changes: 3 days, and the cancelled money trade.
+- Once live, take C1 and C2 out of the Trade audit entry in `design/backlog.md`.
