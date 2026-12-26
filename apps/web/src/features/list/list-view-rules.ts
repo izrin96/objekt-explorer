@@ -21,6 +21,33 @@ export function rulesOnly({
   return rules !== undefined && rules.length > 0 && entries?.length === 0;
 }
 
+export function matchedRules<T extends { ruleId: number }, R extends { id: number }>(
+  tiles: readonly T[],
+  rules: readonly R[],
+): (T & { rule: R })[] {
+  const byId = new Map(rules.map((rule) => [rule.id, rule]));
+  return tiles.flatMap((tile) => {
+    const rule = byId.get(tile.ruleId);
+    return rule ? [{ ...tile, rule }] : [];
+  });
+}
+
+export function matchesBody({
+  matched,
+  rulesMatched,
+  objekts,
+  hasRules,
+}: {
+  matched: ReadonlySet<string> | null;
+  rulesMatched: number;
+  objekts: readonly unknown[];
+  hasRules: boolean;
+}): "nothing-matches" | "rules-match" | null {
+  if (!matched || matched.size > 0) return null;
+  if (rulesMatched > 0) return objekts.length > 0 ? "rules-match" : null;
+  return objekts.length > 0 || hasRules ? "nothing-matches" : null;
+}
+
 type NearMatches = {
   slugs: ReadonlySet<string>;
   listIdsOf: Readonly<Record<string, readonly number[] | undefined>>;

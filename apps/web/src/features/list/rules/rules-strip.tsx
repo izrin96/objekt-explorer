@@ -1,6 +1,6 @@
 import { CaretDownIcon, DotsThreeIcon } from "@phosphor-icons/react";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { type Ref, useId, useRef, useState } from "react";
+import { type ReactNode, type Ref, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { WindowVirtualizer } from "virtua";
 
@@ -38,9 +38,11 @@ const FIRST_RULES = 8;
 export function RulesStrip({
   rules,
   opensSingle,
+  matched,
 }: {
   rules: readonly Rule[] | undefined;
   opensSingle: boolean | undefined;
+  matched: { count: number; tiles: ReactNode } | null;
 }) {
   const [showAll, setShowAll] = useState(false);
   const [openRuleId, setOpenRuleId] = useState<number | null>();
@@ -51,7 +53,10 @@ export function RulesStrip({
     setOpenRuleId(opensSingle && rules.length === 1 ? rules[0]!.id : null);
   }
 
-  if (!rules || rules.length === 0) return null;
+  const reopeningPushesToggleAway = opensSingle === false;
+  if (matched && openRuleId != null && reopeningPushesToggleAway) setOpenRuleId(null);
+
+  if (!rules || rules.length === 0 || matched?.count === 0) return null;
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-1">
@@ -59,34 +64,40 @@ export function RulesStrip({
         {m.rules_heading()}
         <span className="sr-only">: </span>
         <span className="text-muted-foreground text-xs font-normal">
-          {formatCount(rules.length)}
+          {formatCount(matched?.count ?? rules.length)}
         </span>
       </h2>
-      <ul className="-mx-2 grid grid-flow-row-dense grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-x-4">
-        {(showAll ? rules : rules.slice(0, FIRST_RULES)).map((rule, i) => (
-          <RuleRow
-            key={rule.id}
-            rule={rule}
-            expanded={rule.id === openRuleId}
-            closeAtOnce={openRuleId != null && rule.id !== openRuleId}
-            onExpandedChange={(expanded) => setOpenRuleId(expanded ? rule.id : null)}
-            tileRef={i === FIRST_RULES ? firstHidden : undefined}
-          />
-        ))}
-      </ul>
-      {rules.length > FIRST_RULES && !showAll ? (
-        <Button
-          variant="outline"
-          size="sm"
-          className="w-fit"
-          onClick={() => {
-            flushSync(() => setShowAll(true));
-            firstHidden.current?.focus();
-          }}
-        >
-          {m.rules_show_all({ count: formatCount(rules.length) })}
-        </Button>
-      ) : null}
+      {matched ? (
+        matched.tiles
+      ) : (
+        <>
+          <ul className="-mx-2 grid grid-flow-row-dense grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-x-4">
+            {(showAll ? rules : rules.slice(0, FIRST_RULES)).map((rule, i) => (
+              <RuleRow
+                key={rule.id}
+                rule={rule}
+                expanded={rule.id === openRuleId}
+                closeAtOnce={openRuleId != null && rule.id !== openRuleId}
+                onExpandedChange={(expanded) => setOpenRuleId(expanded ? rule.id : null)}
+                tileRef={i === FIRST_RULES ? firstHidden : undefined}
+              />
+            ))}
+          </ul>
+          {rules.length > FIRST_RULES && !showAll ? (
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-fit"
+              onClick={() => {
+                flushSync(() => setShowAll(true));
+                firstHidden.current?.focus();
+              }}
+            >
+              {m.rules_show_all({ count: formatCount(rules.length) })}
+            </Button>
+          ) : null}
+        </>
+      )}
     </section>
   );
 }

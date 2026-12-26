@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { activeNearOf, isTradeRole, rulesOnly } from "./list-view-rules";
+import { activeNearOf, isTradeRole, matchedRules, matchesBody, rulesOnly } from "./list-view-rules";
 
 const near = {
   slugs: new Set(["a"]),
@@ -35,6 +35,59 @@ describe("rulesOnly", () => {
   test("a comparison, or an artist choice that may hide objekts", () => {
     expect(rulesOnly({ ...page, comparing: true })).toBe(false);
     expect(rulesOnly({ ...page, scopeNarrowed: true })).toBe(false);
+  });
+});
+
+describe("matchedRules", () => {
+  test("each match gets its rule, in the matches' order", () => {
+    const rules = [
+      { id: 1, name: "a" },
+      { id: 2, name: "b" },
+      { id: 3, name: "c" },
+    ];
+    expect(matchedRules([{ ruleId: 3 }, { ruleId: 1 }], rules)).toEqual([
+      { ruleId: 3, rule: { id: 3, name: "c" } },
+      { ruleId: 1, rule: { id: 1, name: "a" } },
+    ]);
+  });
+
+  test("a match whose rule the page doesn't hold is left out", () => {
+    expect(matchedRules([{ ruleId: 9 }], [{ id: 1 }])).toEqual([]);
+  });
+});
+
+describe("matchesBody", () => {
+  const page = {
+    matched: new Set<string>(),
+    rulesMatched: 0,
+    objekts: ["objekt"],
+    hasRules: false,
+  };
+
+  test("off, or still loading", () => {
+    expect(matchesBody({ ...page, matched: null })).toBeNull();
+  });
+
+  test("no objekt and no rule matches", () => {
+    expect(matchesBody(page)).toBe("nothing-matches");
+    expect(matchesBody({ ...page, hasRules: true })).toBe("nothing-matches");
+    expect(matchesBody({ ...page, hasRules: true, objekts: [] })).toBe("nothing-matches");
+  });
+
+  test("an objekt matches, even one the filters or the artist choice hide", () => {
+    const matched = new Set(["a"]);
+    expect(matchesBody({ ...page, matched })).toBeNull();
+    expect(matchesBody({ ...page, matched, hasRules: true, objekts: [] })).toBeNull();
+    expect(matchesBody({ ...page, matched, hasRules: true, rulesMatched: 1 })).toBeNull();
+  });
+
+  test("a list with nothing on it keeps its own empty state", () => {
+    expect(matchesBody({ ...page, objekts: [] })).toBeNull();
+  });
+
+  test("only the rules match", () => {
+    expect(matchesBody({ ...page, hasRules: true, rulesMatched: 1 })).toBe("rules-match");
+    expect(matchesBody({ ...page, hasRules: true, rulesMatched: 1, objekts: [] })).toBeNull();
   });
 });
 

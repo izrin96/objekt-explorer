@@ -1,9 +1,12 @@
 import type { PublicList } from "@repo/api/schemas/list";
+import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import type { SideNear } from "@/features/trade/near";
 import { listMatchesOptions } from "@/features/trade/queries";
+
+const NO_COLLECTIONS: Readonly<Record<string, ValidObjekt>> = Object.freeze({});
 
 export function useListMatches(list: PublicList, on: boolean) {
   const { data, isPending, error } = useQuery(listMatchesOptions(list.id, on));
@@ -23,10 +26,14 @@ export function useListMatches(list: PublicList, on: boolean) {
         : null,
     [on, data],
   );
+  const shown = on ? data : undefined;
   return {
     slugs,
+    count: shown?.count ?? null,
+    rules: shown?.rules ?? null,
+    collections: shown?.collections ?? NO_COLLECTIONS,
     near,
-    listIds: on ? (data?.listIds ?? []) : [],
+    listIds: shown?.listIds ?? [],
     pending: on && isPending,
     error: on ? error : null,
   };
