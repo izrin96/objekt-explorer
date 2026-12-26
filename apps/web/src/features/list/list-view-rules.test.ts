@@ -61,6 +61,7 @@ describe("matchesBody", () => {
     matched: new Set<string>(),
     rulesMatched: 0,
     objekts: ["objekt"],
+    shown: 0,
     hasRules: false,
   };
 
@@ -74,11 +75,18 @@ describe("matchesBody", () => {
     expect(matchesBody({ ...page, hasRules: true, objekts: [] })).toBe("nothing-matches");
   });
 
-  test("an objekt matches, even one the filters or the artist choice hide", () => {
+  test("an objekt matches", () => {
     const matched = new Set(["a"]);
-    expect(matchesBody({ ...page, matched })).toBeNull();
+    expect(matchesBody({ ...page, matched, shown: 1 })).toBeNull();
     expect(matchesBody({ ...page, matched, hasRules: true, objekts: [] })).toBeNull();
-    expect(matchesBody({ ...page, matched, hasRules: true, rulesMatched: 1 })).toBeNull();
+  });
+
+  test("the filters or the artist choice hide every objekt that matches", () => {
+    const matched = new Set(["a"]);
+    expect(matchesBody({ ...page, matched })).toBe("matches-hidden");
+    expect(matchesBody({ ...page, matched, hasRules: true, rulesMatched: 1 })).toBe(
+      "matches-hidden",
+    );
   });
 
   test("a list with nothing on it keeps its own empty state", () => {
