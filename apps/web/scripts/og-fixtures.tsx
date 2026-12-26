@@ -129,6 +129,24 @@ const CARDS: Record<string, OgCard> = {
       { role: "sale", count: 1250, art: ART.slice(4, 6) },
     ],
   },
+  "post-one-each": {
+    kind: "post",
+    name: "김채연사랑해요",
+    tags: ["wtt"],
+    sides: [
+      { role: "have", count: 1250, art: ART.slice(1, 2) },
+      { role: "want", count: 1, art: ART.slice(2, 3) },
+    ],
+  },
+  "post-three-cards": {
+    kind: "post",
+    name: "kaede",
+    tags: ["wtt"],
+    sides: [
+      { role: "have", count: 2, art: ART.slice(0, 2) },
+      { role: "want", count: 1, art: [BROKEN] },
+    ],
+  },
   "post-few-art": {
     kind: "post",
     name: "kaede",
