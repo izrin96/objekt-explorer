@@ -126,7 +126,8 @@ function ListEntries() {
     comparing: compare !== null,
     scopeNarrowed,
   });
-  const rulesUnread = isWant && !rules && !scopeNarrowed;
+  const rulesFailed = isWant && rulesQuery.isError && !rules?.length;
+  const rulesUnread = isWant && (!rules || rulesFailed) && !scopeNarrowed;
 
   const { facets, groups } = useScopedFacets();
   const { rarityMap, isLoading: rarityLoading } = useCollectionRarity();
@@ -358,12 +359,16 @@ function ListEntries() {
     [activeObjekt, shown, showOwned],
   );
 
-  const rulesPart =
-    isWant && rulesQuery.isError && !rules ? (
-      <LoadError error={rulesQuery.error} onRetry={() => void rulesQuery.refetch()} />
-    ) : (
-      <RulesStrip rules={rules} opensSingle={query.data ? onlyRules : undefined} />
-    );
+  // keyed: it sits at another place when a comparison is refused, and a remount forgets the open rule
+  const rulesPart = rulesFailed ? (
+    <LoadError
+      key="rules-error"
+      error={rulesQuery.error}
+      onRetry={() => void rulesQuery.refetch()}
+    />
+  ) : (
+    <RulesStrip key="rules" rules={rules} opensSingle={query.data ? onlyRules : undefined} />
+  );
 
   if (compare !== null && query.isError) {
     return (

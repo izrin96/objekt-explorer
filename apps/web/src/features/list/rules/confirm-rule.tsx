@@ -1,5 +1,4 @@
 import { matchQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRef } from "react";
 
 import { rich } from "@/components/shared/rich-message";
 import {
@@ -18,6 +17,7 @@ import { refusalText } from "@/lib/refusal";
 import { m } from "@/paraglide/messages";
 
 import { RULE_KEYS } from "./queries";
+import { useFocusAfterDone } from "./use-focus-after-done";
 import { useRuleText } from "./words";
 
 type Rule = Awaited<ReturnType<typeof client.list.rules>>[number];
@@ -36,7 +36,7 @@ export function ConfirmRule({
   focusAfterDone?: () => HTMLElement | null;
 }) {
   const queryClient = useQueryClient();
-  const done = useRef(false);
+  const { markDone, finalFocus } = useFocusAfterDone(action !== null, focusAfterDone);
   const ruleText = useRuleText();
   const run = useMutation({
     mutationFn: (kind: "delete" | "detach") =>
@@ -44,7 +44,7 @@ export function ConfirmRule({
         ? client.list.deleteRule({ slug, ruleId: rule.id })
         : client.list.detachRule({ slug, ruleId: rule.id }),
     onSuccess: async (_data, kind) => {
-      done.current = true;
+      markDone();
       onClose();
       toastManager.add({
         type: "success",
@@ -55,17 +55,19 @@ export function ConfirmRule({
               ? m.rule_detached_one()
               : m.rule_detached({ count: formatCount(rule.canMatch) }),
       });
-      // before the rules: a list whose last rule is gone and whose objekts are still to come reads as empty
       const entries = { queryKey: orpc.list.listEntries.key() };
-      await queryClient.invalidateQueries(entries);
-      await Promise.all(
-        [...RULE_KEYS, orpc.list.key()].map((queryKey) =>
-          queryClient.invalidateQueries({
-            queryKey,
-            predicate: (query) => !matchQuery(entries, query),
-          }),
-        ),
-      );
+      const others = [...RULE_KEYS, orpc.list.key()];
+      const entriesRead = queryClient.invalidateQueries(entries);
+      // before the rules: a list whose last rule is gone and whose objekts are still to come reads as empty
+      if (kind === "detach") await entriesRead;
+      await Promise.all([
+        entriesRead,
+        queryClient.invalidateQueries({
+          predicate: (query) =>
+            !matchQuery(entries, query) &&
+            others.some((queryKey) => matchQuery({ queryKey }, query)),
+        }),
+      ]);
     },
     onError: (error, kind) => {
       toastManager.add({
@@ -80,10 +82,7 @@ export function ConfirmRule({
 
   return (
     <AlertDialog open={action !== null} onOpenChange={(open) => !open && onClose()}>
-      <AlertDialogPopup
-        className="max-w-sm"
-        finalFocus={focusAfterDone ? () => (done.current ? focusAfterDone() : true) : undefined}
-      >
+      <AlertDialogPopup className="max-w-sm" finalFocus={finalFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle className="font-display">
             {action === "detach" ? m.rule_detach_title() : m.rule_delete_title()}
