@@ -78,7 +78,7 @@ In a trade with a top-up, the dialogs that end it as cancelled, Cancel trade and
 - **THEN** both dialogs read as before
 
 ### Requirement: Fault in a failed money trade
-This narrows Feedback and Reputation. When a trade with a top-up fails and only the payee still owed a transfer, the site can't tell whether they were paid, so neither party SHALL be at fault: the trade SHALL count toward nobody's unfinished trades, and both parties SHALL be able to rate the other for 14 days after it ended. Neither rating control SHALL say that the other didn't send their part. When only the payer still owed a transfer, or both did, Feedback and Reputation apply unchanged.
+This narrows Feedback, Reputation and Next-step states. When a trade with a top-up fails and only the payee still owed a transfer, neither party SHALL be at fault: the trade SHALL count toward nobody's unfinished trades, and both parties SHALL be able to rate the other for 14 days after it ended. Neither rating control SHALL say that the other didn't send their part. When only the payer still owed a transfer, or both did, those requirements apply unchanged.
 
 #### Scenario: The buyer never paid
 - **WHEN** the user sold 6 objekts to binary.bin for $60.00, sent 4, was never paid and stopped, and the trade fails after 14 days

@@ -97,7 +97,7 @@ Reputation is cached for 10 minutes, so an old failed money trade leaves the cou
 
 - **Modified,** because a sentence would become false: `web-verified-trades` Stalled trades and What an agreed cancel counts as; `web-admin` Repeat breakers.
 - **Added instead of modified:** Fault in a failed money trade, and Money on an attached trade. Feedback, Reputation and Reports with a trade attached hold over 500 characters, which strict validation complains about, so each new rule names what it narrows or adds to.
-- **Trade actions menu and Next-step states stay as they are.** Nothing in them becomes false, and `report-help-and-reporter-note` modifies both.
+- **Trade actions menu and Next-step states are not modified,** since `report-help-and-reporter-note` modifies both. Nothing in the first becomes false. In the second, "Failed, not delivered" gives the party who didn't send no rating controls, which is no longer so for a payee who alone still owed: Fault in a failed money trade says it narrows that.
 
 ## Risks / Trade-offs
 
@@ -115,7 +115,7 @@ An old tab after the deploy shows no Report on a cancelled trade until it reload
 
 **Rollback:** the previous web image. Reports and ratings made meanwhile stay, and the old build reads them as any other.
 
-**Branch:** from `716e6f88`, which is `origin/main`, so this can go live before `trade-sets`. Local `main` holds `trade-sets` unpushed. When both meet, expect conflicts in `apps/web/messages/*.json` only.
+**Branch:** from `716e6f88`, which is `origin/main`, so this can go live before `trade-sets`. Local `main` holds `trade-sets` unpushed. When both meet, expect one conflict, in the Domain docs table of `packages/api/AGENTS.md`: a trial merge with `3a8f0b21` on 2026-12-26 gave that one alone.
 
 ## Open Questions
 

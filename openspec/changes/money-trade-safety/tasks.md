@@ -9,8 +9,7 @@
 
 ## 2. Fault and rating
 
-- [x] 2.1 `failedTrade` and `payeeOf` in place of `atFault`, and `raters` in `rateRefusal` (Decision 2). `rateTrade`, `fetchTrade` and `readDeals` use them; `findTrade` and `readDeals` read `topup_payer`. Verify in `offer-rules.test.ts`: each row of the table in Decision 2, with the top-up paid by either side and with none; a sale where only one side gives; the payee can't rate a trade where the payer is at fault. Checks pass for `@repo/api`.
-  - The last case was built the other way round, as Decision 2 and the spec's "The payer owes objekts" say: a payer at fault can't rate, and the payee can.
+- [x] 2.1 `failedTrade` and `payeeOf` in place of `atFault`, and `raters` in `rateRefusal` (Decision 2). `rateTrade`, `fetchTrade` and `readDeals` use them; `findTrade` and `readDeals` read `topup_payer`. Verify in `offer-rules.test.ts`: each row of the table in Decision 2, with the top-up paid by either side and with none; a sale where only one side gives; where the payer is at fault, the payee can rate and the payer can't. Checks pass for `@repo/api`.
 - [x] 2.2 `faultSql` (Decision 3). Verify on the local database, inside a transaction that is rolled back: failed trades for the same cases as 2.1, the ones with no top-up included, give the same culprit as `failedTrade`. Record the table here. Checks pass for `@repo/api`.
   - 2026-12-26, on the local `prodcopy`, rolled back, with the row counts of `offer`, `trade` and `trade_leg` the same before and after. A is `user_a`, the offer's sender. All 27 culprits are the same in `faultSql` and `failedTrade`:
 
@@ -57,7 +56,7 @@
 
 ## Workflow follow-up
 
-- The owner runs `/pstack:no-comments`, then the diff is reviewed against these specs.
+- Done 2026-12-26: `/pstack:no-comments`, then a review of the diff against the repo's standards and these specs. No defect in the code; three sentences of this change's own documents were corrected.
 - A native reader checks the ko and ja texts.
 - After the web deploy, look only: a cancelled money trade and a failed one on production, as the owner's own account if it has any, and Sentry for new errors from `offer.*` and `moderation.report`.
 - Before archiving, compare Stalled trades with `report-help-and-reporter-note`, which modifies it too. Whichever is archived second keeps both changes: 3 days, and the cancelled money trade.
