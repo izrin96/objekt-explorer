@@ -2043,7 +2043,7 @@
   "trust_positive": "긍정 {percent}%",
   "trust_since": "{month}부터",
   "trust_unfinished": "미완료 {count}건",
-  "trust_none_unfinished": "확인된 거래 없음 · 미완료 {count}건",
+  "trust_none_short": "확인된 거래 없음",
   "trust_unfinished_hint": "자신의 몫을 보내지 않아 실패한 거래",
   "mod_trades_heading": "첨부된 거래 ({count})",
   "mod_trade_with": "{name}님과",

@@ -161,18 +161,19 @@ export function TradePartnerRow({ trade }: { trade: Trade }) {
   return (
     <section
       aria-label={m.offer_partner_title()}
-      className="bg-card flex items-center gap-3 rounded-xl border px-4 py-3.5"
+      className="bg-card flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3.5"
     >
       <PersonAvatar
         name={trade.partner.identity.name}
         image={user.image}
         className="size-9 shrink-0"
       />
-      <div className="flex min-w-0 flex-1 flex-col">
+      {/* Outgrows the button beside it, which fills the row only once it wraps under. */}
+      <div className="flex min-w-0 grow-999 basis-24 flex-col">
         <Name trade={trade} className="font-semibold" />
         <TrustLine reputation={reputation} variant="compact" className="self-start" />
       </div>
-      <ViewProfile trade={trade} className="h-11 shrink-0" />
+      <ViewProfile trade={trade} className="h-11 grow" />
     </section>
   );
 }

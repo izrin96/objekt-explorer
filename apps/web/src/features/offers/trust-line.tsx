@@ -34,8 +34,10 @@ export function TrustLine({
       <span className="sr-only">{m.trust_label()} </span>
       {reputation.verified === 0 ? (
         unfinished > 0 ? (
-          <span title={hint} className="text-warning-foreground whitespace-nowrap">
-            {m.trust_none_unfinished({ count })}
+          <span title={hint} className="text-warning-foreground">
+            <span className="inline-block">{m.trust_none_short()}</span>
+            {" · "}
+            <span className="inline-block">{m.trust_unfinished({ count })}</span>
             <span className="sr-only"> ({hint})</span>
           </span>
         ) : (

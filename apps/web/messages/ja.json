@@ -2043,7 +2043,7 @@
   "trust_positive": "好評{percent}%",
   "trust_since": "{month}から",
   "trust_unfinished": "未完了{count}件",
-  "trust_none_unfinished": "確認済みの取引なし · 未完了{count}件",
+  "trust_none_short": "確認済みの取引なし",
   "trust_unfinished_hint": "自分の分を送らずに失敗した取引",
   "mod_trades_heading": "添付された取引（{count}）",
   "mod_trade_with": "{name}さんと",
