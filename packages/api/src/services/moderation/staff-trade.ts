@@ -19,10 +19,6 @@ import { activeSanctionWhere } from "./safety";
 import { tradeDetail } from "./trade-detail";
 import { staffPeople } from "./trade-tracking";
 
-/**
- * One trade for staff, whoever the parties are. Of the offer it returns the id and time only:
- * never its top-up, note or caution, and no message of the conversation.
- */
 export async function staffTrade(tradeId: number): Promise<StaffTrade> {
   const detail = await tradeDetail([tradeId]);
   const found = detail.trades[0];

@@ -1,4 +1,4 @@
-import { CANCELLED_REPORT_DAYS, REPORT_AFTER_DAYS } from "@repo/api/schemas/offer";
+import { CANCELLED_TOPUP_REPORT_DAYS, REPORT_AFTER_DAYS } from "@repo/api/schemas/offer";
 
 import { errorReason } from "@/lib/orpc-error";
 import { relativeTime } from "@/lib/time";
@@ -9,7 +9,7 @@ export function reportRefusal(error: unknown) {
   if (reason === "not_reportable") {
     return m.mod_report_not_reportable({
       days: REPORT_AFTER_DAYS,
-      window: CANCELLED_REPORT_DAYS,
+      window: CANCELLED_TOPUP_REPORT_DAYS,
     });
   }
   if (reason === "daily_limit") return m.mod_error_daily_limit();

@@ -7,10 +7,6 @@ import { hydrateCards } from "../chat";
 import { legCardRefs } from "../offer/trade-row";
 import { autoAcceptedLegs } from "../offer/verify";
 
-/**
- * Trades as they stand, relative to no one: status, top-up, legs with giver and receiver, hashes
- * and times, and never message text or an offer note.
- */
 export async function tradeDetail(tradeIds: number[]) {
   const ids = [...new Set(tradeIds)];
   if (ids.length === 0) return { trades: [], collections: {} };

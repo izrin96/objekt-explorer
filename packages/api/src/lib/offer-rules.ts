@@ -1,7 +1,7 @@
 import type { ListType } from "../schemas/list";
 import {
   CANCEL_ASK_WAIT_HOURS,
-  CANCELLED_REPORT_DAYS,
+  CANCELLED_TOPUP_REPORT_DAYS,
   type CancelRequestStatus,
   type CancelRequestView,
   type OfferAction,
@@ -306,7 +306,7 @@ export function canReport(trade: ReportedTrade, now: Date): boolean {
       return (
         trade.hasTopup &&
         trade.endedAt !== null &&
-        since(trade.endedAt) <= CANCELLED_REPORT_DAYS * DAY_MS
+        since(trade.endedAt) <= CANCELLED_TOPUP_REPORT_DAYS * DAY_MS
       );
     case "completed":
       return false;
@@ -407,20 +407,14 @@ export function substituteRefusal(
 
 type LegOwed = { fromUserId: string; verifiedAt: string | Date | null };
 
-/** Who the top-up is paid to: `from` is the offer's sender, who accept writes as `userA`. */
 export function payeeOf(
-  { userA, userB }: { userA: string; userB: string },
+  { sender, recipient }: { sender: string; recipient: string },
   topupPayer: "from" | "to" | null,
 ): string | null {
   if (topupPayer === null) return null;
-  return topupPayer === "from" ? userB : userA;
+  return topupPayer === "from" ? recipient : sender;
 }
 
-/**
- * Who is at fault in a failed trade, and who may rate the other. The site can't tell a payee who
- * stopped sending from one who was never paid, so a payee who alone still owed is not at fault and
- * both rate. `faultSql` (`services/trade-fault.ts`) is the same fault rule in SQL: change both.
- */
 export function failedTrade(
   legs: LegOwed[],
   { userA, userB, payee }: { userA: string; userB: string; payee: string | null },
@@ -430,7 +424,8 @@ export function failedTrade(
   const aOwes = owes(userA);
   if (aOwes === owes(userB)) return { atFault: null, raters: [] };
   const [owing, delivered] = aOwes ? [userA, userB] : [userB, userA];
-  return owing === payee
+  const onlyPayeeOwes = owing === payee;
+  return onlyPayeeOwes
     ? { atFault: null, raters: [userA, userB] }
     : { atFault: owing, raters: [delivered] };
 }

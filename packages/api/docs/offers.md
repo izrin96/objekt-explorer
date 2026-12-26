@@ -47,9 +47,9 @@ A leg confirmed by hand (`confirmLeg`) has `verified_at` and `confirmed_at` but 
 A money trade is one whose offer has a top-up. The site never learns whether it was paid, so no rule may read as if it did.
 
 - **Fault.** `failedTrade` (`lib/offer-rules.ts`) says who is at fault in a failed trade and who may rate. A payee who alone still owed a transfer is not at fault, and both parties rate. In every other case the side that alone still owed is at fault, and only the other one rates.
-- **The SQL twin.** `faultSql` (`services/trade-fault.ts`) is the same fault rule for reputation and Repeat breakers. No test covers it, since tests can't reach a database: change the two together, and compare them on the local database in a transaction that is rolled back.
-- **Who is paid.** `payeeOf` reads `offer.topup_payer` against `trade.user_a`, which accept writes from the offer's sender.
-- **Report.** `canReport` allows a cancelled trade only with a top-up, for `CANCELLED_REPORT_DAYS` after it ended, whatever ended it. The trade read and `fileReport` both ask it, so the page never offers a report the server refuses. The web takes `canReport` and `partnerAtFault` from the read and never works them out from the legs.
+- **In SQL.** `faultSql` (`services/trade-fault.ts`), for reputation and Repeat breakers, builds its `CASE` by running `failedTrade` over every case of who owes and who pays, so the rule is changed in `failedTrade` alone. Its two `owes` reads must mean what `failedTrade` means by owing: a leg from that party with no `verified_at`.
+- **Who is paid.** `payeeOf` reads `offer.topup_payer` against the offer's sender and recipient. For a trade they are `user_a` and `user_b`, as accept writes them.
+- **Report.** `canReport` allows a cancelled trade only with a top-up, for `CANCELLED_TOPUP_REPORT_DAYS` after it ended, whatever ended it. The trade read and `fileReport` both ask it, so the page never offers a report the server refuses. The web takes `canReport` and `partnerAtFault` from the read and never works them out from the legs.
 
 ## Received objekts
 

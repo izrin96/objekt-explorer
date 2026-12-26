@@ -457,9 +457,9 @@ describe("substituteRefusal", () => {
 
 describe("payeeOf", () => {
   test("the one the top-up is paid to, or nobody", () => {
-    expect(payeeOf({ userA: ME, userB: RIN }, "from")).toBe(RIN);
-    expect(payeeOf({ userA: ME, userB: RIN }, "to")).toBe(ME);
-    expect(payeeOf({ userA: ME, userB: RIN }, null)).toBeNull();
+    expect(payeeOf({ sender: ME, recipient: RIN }, "from")).toBe(RIN);
+    expect(payeeOf({ sender: ME, recipient: RIN }, "to")).toBe(ME);
+    expect(payeeOf({ sender: ME, recipient: RIN }, null)).toBeNull();
   });
 });
 
@@ -503,7 +503,7 @@ describe("failedTrade", () => {
       failedTrade(CASES[name], {
         userA: ME,
         userB: RIN,
-        payee: payeeOf({ userA: ME, userB: RIN }, topupPayer),
+        payee: payeeOf({ sender: ME, recipient: RIN }, topupPayer),
       });
     expect(judged(null)).toEqual(none);
     expect(judged("from")).toEqual(byMe);

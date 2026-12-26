@@ -146,8 +146,11 @@ function rating(me: string, row: DealSqlRow, now: Date) {
     verifiedLegs: 0,
     confirmedLegs: row.confirmed ?? 0,
   };
-  const parties = { userA: a, userB: b };
-  const { raters } = failedTrade(owing, { ...parties, payee: payeeOf(parties, row.topup_payer) });
+  const { raters } = failedTrade(owing, {
+    userA: a,
+    userB: b,
+    payee: payeeOf({ sender: a, recipient: b }, row.topup_payer),
+  });
   const refusal = rateRefusal(state, now, me, raters);
   return {
     rateable: refusal === null && row.rated !== true,

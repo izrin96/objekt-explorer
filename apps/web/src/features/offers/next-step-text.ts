@@ -1,5 +1,5 @@
 import {
-  CANCELLED_REPORT_DAYS,
+  CANCELLED_TOPUP_REPORT_DAYS,
   TRADE_EXPIRE_DAYS,
   type TradeView as Trade,
 } from "@repo/api/schemas/offer";
@@ -148,7 +148,7 @@ export function payText(pay: Payer, i: { name: string; amount: string }) {
 
 export function cancelMoneyText(topup: Trade["topup"], name: string) {
   if (topup === null) return null;
-  const params = { name, amount: topupAmount(topup), days: CANCELLED_REPORT_DAYS };
+  const params = { name, amount: topupAmount(topup), days: CANCELLED_TOPUP_REPORT_DAYS };
   return topup.payer === "you"
     ? m.offer_cancel_money_payer(params)
     : m.offer_cancel_money_payee(params);

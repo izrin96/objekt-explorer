@@ -18,8 +18,7 @@ export const REPORT_AFTER_DAYS = 3;
 /** A trade still in progress this long after accept ends: failed with a verified leg, else cancelled. */
 export const TRADE_EXPIRE_DAYS = 14;
 export const RATE_WINDOW_DAYS = 14;
-/** A cancelled trade that had a top-up can be reported this long after it ended. */
-export const CANCELLED_REPORT_DAYS = 14;
+export const CANCELLED_TOPUP_REPORT_DAYS = 14;
 /** After a declined request to cancel, its asker can ask again this long after the decline. */
 export const CANCEL_ASK_WAIT_HOURS = 24;
 /** A pending wrong copy counts as accepted this long after it was recorded. */
@@ -540,7 +539,6 @@ export const tradeViewSchema = z.object({
   /** the viewer's own rating; nobody else's is ever returned */
   rating: z.enum(TRADE_RATINGS).nullable(),
   canRate: z.boolean(),
-  /** on a failed trade: the partner is at fault (`failedTrade`) */
   partnerAtFault: z.boolean().default(false),
   rateUntil: z.string().nullable(),
   /** the verifier's last finished run, ISO; null before its first */

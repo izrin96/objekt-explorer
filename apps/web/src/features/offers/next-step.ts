@@ -1,5 +1,5 @@
 import {
-  CANCELLED_REPORT_DAYS,
+  CANCELLED_TOPUP_REPORT_DAYS,
   COPY_ACCEPT_HOURS,
   TRADE_EXPIRE_DAYS,
   type TradeView as Trade,
@@ -155,7 +155,7 @@ export function nextStep(trade: Trade, now: number): NextStep {
       kind,
       reportUntil:
         trade.canReport && trade.endedAt
-          ? new Date(time(trade.endedAt) + CANCELLED_REPORT_DAYS * DAY_MS).toISOString()
+          ? new Date(time(trade.endedAt) + CANCELLED_TOPUP_REPORT_DAYS * DAY_MS).toISOString()
           : null,
       primary: null,
       deadline: { kind: "ended", at: trade.endedAt },

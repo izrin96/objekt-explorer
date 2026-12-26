@@ -38,7 +38,7 @@ type ReportedTrade = Pick<TradeState, "status" | "acceptedAt" | "endedAt"> & { h
 export function canReport(trade: ReportedTrade, now: Date): boolean
 ```
 
-A cancelled trade can be reported when `hasTopup` and `now` is at most `CANCELLED_REPORT_DAYS` (14) after `endedAt`. That is a constant of its own in `schemas/offer.ts`: it equals `RATE_WINDOW_DAYS` today, but answers another question.
+A cancelled trade can be reported when `hasTopup` and `now` is at most `CANCELLED_TOPUP_REPORT_DAYS` (14) after `endedAt`. That is a constant of its own in `schemas/offer.ts`: it equals `RATE_WINDOW_DAYS` today, but answers another question.
 
 `fileReport` joins `offer` to read `topup_amount`, and stops passing a made-up `verifiedLegs: 0`. `fetchTrade` passes `source.topup_amount !== null`.
 
@@ -61,20 +61,15 @@ export function failedTrade(
 
 It replaces `atFault`. `rateRefusal` takes `raters` in place of `faultyUser`, because "nobody at fault" now has two meanings: both rate, or nobody does.
 
-`payeeOf({ userA, userB }, topupPayer)` gives the payee: `userB` for `from`, `userA` for `to`, null with no top-up. `findTrade` adds `offer.topupPayer` to what it selects, since it already joins `offer`. `readDeals` adds `o.topup_payer` to its candidate rows.
+`payeeOf({ sender, recipient }, topupPayer)` gives the payee: the recipient for `from`, the sender for `to`, null with no top-up. `findTrade` adds `offer.topupPayer` to what it selects, since it already joins `offer`. `readDeals` adds `o.topup_payer` to its candidate rows.
 
-### 3. The SQL twin
+### 3. The same rule in SQL
 
-`faultSql` joins `offer` and leaves `culprit` null when it would be the payee:
+`faultSql` joins `offer` and leaves `culprit` null when it would be the payee. It writes no rule of its own: it runs `failedTrade` over every case of who owes (nobody, A, B, both) and who pays (nobody, `from`, `to`), and adds one `WHEN` for each case with a culprit.
 
-```sql
-CASE
-  WHEN a.owes AND NOT b.owes AND o.topup_payer IS DISTINCT FROM 'to' THEN t.user_a
-  WHEN b.owes AND NOT a.owes AND o.topup_payer IS DISTINCT FROM 'from' THEN t.user_b
-END AS culprit
-```
+`IS NOT DISTINCT FROM` compares the payer, because `topup_payer` is null in a trade with no money. Both readers skip a null culprit already. The join reads only failed trades, by primary key.
 
-`IS DISTINCT FROM`, because `topup_payer` is null in a trade with no money, and `<>` would then clear every culprit. Its comment names `failedTrade` as its twin. Both readers skip a null culprit already. The join reads only failed trades, by primary key.
+**Considered:** a `CASE` written by hand, as this design first had it. Replaced after the build: the two copies had only a comment to keep them the same.
 
 Reputation is cached for 10 minutes, so an old failed money trade leaves the count within that time.
 
@@ -110,7 +105,7 @@ Reputation is cached for 10 minutes, so an old failed money trade leaves the cou
 - [A buyer who never paid rates the seller Negative] → They already can today. Now the seller can answer with a rating of their own.
 - [More reports, some of them revenge after a cancel] → Only money trades, for 14 days, under the usual limits of one per person a day and 20 a day.
 - [Someone reads "report" as "get my money back"] → The report dialog promises no refund, and neither do these lines.
-- [The two fault rules drift apart] → One table of cases runs through `failedTrade` in a test, and through `faultSql` in a local read (task 2.2).
+- [The two fault rules drift apart] → They can't: `faultSql` is built from `failedTrade`. A local read compares the two once (task 2.2).
 
 ## Migration Plan
 

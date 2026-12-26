@@ -4,7 +4,7 @@
 
 ## 1. Report a cancelled money trade
 
-- [x] 1.1 `CANCELLED_REPORT_DAYS` in `api/schemas/offer.ts`, and `canReport` with `hasTopup` (design, Decision 1). `fetchTrade` and `fileReport` pass it, `fileReport` from a join on `offer`. Verify in `offer-rules.test.ts`: cancelled with money on day 1, on the last moment of day 14 and just after it; cancelled with no money; cancelled with no `endedAt`; failed, in progress and completed as before. Checks pass for `@repo/api`.
+- [x] 1.1 `CANCELLED_TOPUP_REPORT_DAYS` in `api/schemas/offer.ts`, and `canReport` with `hasTopup` (design, Decision 1). `fetchTrade` and `fileReport` pass it, `fileReport` from a join on `offer`. Verify in `offer-rules.test.ts`: cancelled with money on day 1, on the last moment of day 14 and just after it; cancelled with no money; cancelled with no `endedAt`; failed, in progress and completed as before. Checks pass for `@repo/api`.
 - [x] 1.2 `mod_report_not_reportable` in three languages, with both numbers. Verify: `reportRefusal` fills both. Checks pass for `web`.
 
 ## 2. Fault and rating
@@ -27,6 +27,7 @@
     | Both sent | nobody | nobody | nobody |
 
     The join reads only the failed trades (11 there), through `offer_pkey`.
+  - Later that day `faultSql` was built from `failedTrade` in place of the hand-written `CASE`. The same 27 cases, rolled back again, gave the same table, and none of the 11 real failed trades there changed culprit.
 - [x] 2.3 `partnerAtFault` in the trade read and in `trade-fixture.ts`, and the rating title that follows it (Decision 4). Verify by a test on a pure title function: failed with the partner at fault, failed with nobody at fault, completed. Checks pass for `@repo/api` and `web`.
 
 ## 3. The trade page
@@ -51,7 +52,7 @@
     - The local `.env` still names an Abstract RPC while the indexer follows Base, so every cancel is refused as `indexer_behind` on a local server. The two cancels above ran with a stub in its place.
     - Not from this change: on the phone trade page, the partner row's reputation line runs under View profile in en and ja.
 - [x] 5.2 `bun run check` and `bun run build --filter=web` pass on the whole repo, and `openspec validate money-trade-safety --strict` reports nothing.
-- [x] 5.3 Docs. `packages/api/docs/offers.md`: a money trade's fault rule, that `failedTrade` and `faultSql` are twins to change together, and the report window. State here which `AGENTS.md` changed, or that none did. Checks pass for `@repo/api`.
+- [x] 5.3 Docs. `packages/api/docs/offers.md`: a money trade's fault rule, that `faultSql` is built from `failedTrade`, and the report window. State here which `AGENTS.md` changed, or that none did. Checks pass for `@repo/api`.
   - `packages/api/AGENTS.md` changed: its Domain docs row for offers names the new section, Money trades that end badly, and `services/trade-fault.ts`. No other `AGENTS.md` did.
 
 ## Workflow follow-up

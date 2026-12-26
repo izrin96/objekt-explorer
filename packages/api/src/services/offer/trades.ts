@@ -51,7 +51,7 @@ export async function findTrade(tradeId: number, me: string) {
   return {
     ...row,
     partnerId: row.userA === me ? row.userB : row.userA,
-    payee: payeeOf(row, row.topupPayer),
+    payee: payeeOf({ sender: row.userA, recipient: row.userB }, row.topupPayer),
   };
 }
 
@@ -150,7 +150,6 @@ export async function cancelTrade(me: string, tradeId: number) {
   );
 }
 
-/** Feedback on a completed trade, or on a failed one from its `raters` (`failedTrade`), changeable for 14 days; only totals are ever shown. */
 export async function rateTrade(me: string, tradeId: number, rating: TradeRating) {
   const row = await findTrade(tradeId, me);
   const [safety, legs] = await Promise.all([
