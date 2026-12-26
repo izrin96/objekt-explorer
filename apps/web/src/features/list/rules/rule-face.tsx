@@ -57,7 +57,10 @@ export function RuleFace({
         <span className="text-muted-foreground text-xs text-pretty wrap-anywhere">
           {text.about ? `${text.about} · ` : null}
           <span
-            className={cn("whitespace-nowrap", text.countIsViewers && "text-success-foreground")}
+            className={cn(
+              "whitespace-nowrap",
+              text.countIsViewers && "text-foreground font-medium",
+            )}
           >
             {text.count}
           </span>

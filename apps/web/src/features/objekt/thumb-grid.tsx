@@ -7,6 +7,8 @@ export const RING = "rounded-photocard outline-foreground outline-2 outline-offs
 export const NEAR_RING =
   "rounded-photocard outline-muted-foreground outline-2 outline-dashed outline-offset-1";
 
+export const MATCH_CHIP = "border-foreground/33 text-foreground font-normal";
+
 export const TILE =
   "bg-muted text-muted-foreground rounded-photocard aspect-photocard grid place-items-center";
 

@@ -7,10 +7,10 @@ import { getListLinkOption } from "@/features/list/list-link";
 import { LIST_TYPE_LABEL, LIST_TYPE_TONE } from "@/features/list/list-type-labels";
 import { ratioSideOf } from "@/features/list/ratio-text";
 import type { SetTileView } from "@/features/list/set-tile-view";
-import { TILE } from "@/features/objekt/thumb-grid";
+import { MATCH_CHIP, TILE } from "@/features/objekt/thumb-grid";
 import { nearCountText } from "@/lib/near-text";
 import { formatCount } from "@/lib/number";
-import { TONE_INK, toneChip } from "@/lib/tone";
+import { TONE_INK } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
@@ -85,7 +85,7 @@ export function SideStrip({
           listIds={matchedListIds}
           ruleMatches={ruleMatches}
           near={near}
-          className={cn(toneChip("success"), "shrink-0 rounded-sm border px-1.5 normal-case")}
+          className={cn(MATCH_CHIP, "shrink-0 rounded-sm border px-1.5 normal-case")}
         >
           {side.role === "want"
             ? m.trade_list_count_you_have({ count: formatCount(count) })

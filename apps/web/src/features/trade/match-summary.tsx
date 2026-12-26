@@ -2,7 +2,7 @@ import { ArrowDownIcon, ArrowsLeftRightIcon, ArrowUpIcon } from "@phosphor-icons
 
 import { WithNumber } from "@/components/shared/with-number";
 import { Badge } from "@/components/ui/badge";
-import { toneChip } from "@/lib/tone";
+import { MATCH_CHIP } from "@/features/objekt/thumb-grid";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
@@ -11,7 +11,13 @@ import type { MatchBand } from "./person-row";
 export function MatchChip({ band }: { band: MatchBand }) {
   if (band.kind !== "swap") return null;
   return (
-    <Badge variant="outline" className={cn(toneChip("progress"), "h-5 gap-1.5 text-xs")}>
+    <Badge
+      variant="outline"
+      className={cn(
+        MATCH_CHIP,
+        "border-foreground h-5 gap-1.5 bg-transparent text-xs font-semibold dark:bg-transparent",
+      )}
+    >
       <ArrowsLeftRightIcon aria-hidden className="size-3" />
       <span>
         <WithNumber render={(count) => m.trade_person_swap({ count })} count={band.swap} />
