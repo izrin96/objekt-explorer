@@ -26,6 +26,17 @@
 ## 5. The whole change
 
 - [ ] 5.1 **Needs the owner's go-ahead: production read.** Time Browse and For you read-only, old and new code in turn, page 1, signed out and with the heaviest account. Verify: medians recorded here, growth at most 10%.
+
+  Timed on 2026-12-26, 06:00 to 06:40 UTC, read-only from a laptop, server load 2 to 5, caches empty, 6 rounds in alternating order. Old is `811335dc` (the API code that is live), new is `17935d72`: this change before `trade-sets` was merged in, since production has no sets table yet.
+
+  | Page 1 | Old, median | New, median | Change | Same answers replayed, no network |
+  | --- | --- | --- | --- | --- |
+  | Browse, signed out | 2,201 ms | 2,094 ms | -5% | 14 to 14 ms |
+  | Browse, heaviest account | 5,126 ms | 5,208 ms | +2% | 36 to 37 ms |
+  | For you, heaviest account | 23.4 s | 28.9 s | +24% | 219 to 221 ms |
+
+  For you is over the limit on the clock, not from this change: both versions send the same queries with the same values and give the same answer, and single runs of either swing from 22 to 33 s. Outside this task's limit, the read behind Show my matches went from 1,041 to 1,276 ms on a want list of 12,787 entries, for the pictures of the matching rules (3.2). `trade-sets` is not in these numbers; its task 11.2 times it after its migration.
+
 - [x] 5.2 Look at the list page and For you in ko and ja at 390 px. Verify: nothing cut off, no sideways scroll.
 - [ ] 5.3 `bun run check` and the web build pass, and `openspec validate rule-tiles-and-swap-chip --strict` reports nothing but long descriptions. No agent doc gains a line: `person-row.test.ts` holds what makes a post the lead post and where the chip sits.
 
