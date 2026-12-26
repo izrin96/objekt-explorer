@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
 import { compareSearchSchema, isComparing } from "@/features/compare/search-schema";
 import { filterSearchSchema } from "@/features/filters/search-schema";
@@ -29,7 +29,10 @@ export const Route = createFileRoute("/(container)/@{$nickname}_/list/$slug")({
       cause,
       comparing: deps.comparing,
     });
-    return { list: await read };
+    const list = await read;
+    // its owner no longer holds this profile, so the list is not the profile's
+    if (!list.profileSlug) throw redirect({ to: "/list/$slug", params: { slug: list.slug } });
+    return { list };
   },
   head: listDetailHead,
   component: ProfileListDetailPage,

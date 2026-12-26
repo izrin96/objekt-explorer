@@ -9,6 +9,7 @@ import { type AnyColumn, and, eq, inArray, isNotNull, isNull, sql } from "drizzl
 
 import { OBJEKT_PREVIEW_SIZE } from "../../constants";
 import { isMessageable, toMessagePref } from "../../lib/chat-rules";
+import { withoutLostProfile } from "../../lib/lost-profile";
 import { refuse } from "../../lib/refuse";
 import { firstCollections } from "../../lib/want-count";
 import { normalizeUserText } from "../../schemas/common/user-text";
@@ -46,7 +47,7 @@ async function ownerTradeHandle(userId: string | null | undefined) {
   return userId ? tradeHandle(await fetchAddresses([userId])) : null;
 }
 
-const ownerAddress = { columns: { address: true, nickname: true } } as const;
+const ownerAddress = { columns: { address: true, nickname: true, userId: true } } as const;
 
 const linkedListWith = {
   columns: {
@@ -66,7 +67,9 @@ const linkedListWith = {
   with: { userAddress: ownerAddress },
 } as const;
 
-type LinkedRow<T> = T & { userAddress: Pick<UserAddress, "address" | "nickname"> | null };
+type LinkedRow<T> = T & {
+  userAddress: Pick<UserAddress, "address" | "nickname" | "userId"> | null;
+};
 
 function toLinkedList<T>({ userAddress: owner, ...linked }: LinkedRow<T>) {
   return { ...linked, profile: owner ? toPartialProfile(owner) : null };
@@ -111,7 +114,6 @@ function readListForViewer(lookup: ListLookup) {
   return db.query.lists.findFirst({
     with: {
       ...listWith,
-      userAddress: { columns: { address: true, nickname: true, userId: true } },
       user: { with: { messagePref: { columns: { allow: true } } } },
     },
     where: listWhere(lookup),
@@ -166,8 +168,18 @@ async function offersMessage(row: ViewerListRow, viewerId: string | undefined) {
 
 /** The list page's read: the list, and whether it offers Message to this viewer. */
 export async function fetchListForViewer(lookup: ListLookup, viewerId: string | undefined) {
-  const row = await readListForViewer(lookup);
-  if (!row) return null;
+  const found = await readListForViewer(lookup);
+  if (!found) return null;
+  const shown = <T extends Parameters<typeof withoutLostProfile>[0]>(list: T | null) =>
+    list && withoutLostProfile(list, found.userId);
+  const row = {
+    ...withoutLostProfile(found, found.userId),
+    postLed: found.postLed && { ...found.postLed, wantList: shown(found.postLed.wantList) },
+    postWanted: found.postWanted && {
+      ...found.postWanted,
+      leadList: shown(found.postWanted.leadList),
+    },
+  };
   const [handle, messageable] = await Promise.all([
     listTradeHandle(row),
     offersMessage(row, viewerId),
@@ -176,7 +188,7 @@ export async function fetchListForViewer(lookup: ListLookup, viewerId: string | 
     ...toPublicList(row, handle),
     messageable,
     postOnly: row.postOnly,
-    heldByOwner: row.profileAddress === null || row.userAddress?.userId === row.userId,
+    heldByOwner: found.profileAddress === null || found.userAddress?.userId === found.userId,
   };
 }
 
@@ -206,7 +218,7 @@ export async function fetchListForCard(lookup: ListLookup) {
   });
   if (!row) return null;
   const { userAddress: profile, ...list } = row;
-  return { ...list, profile };
+  return { ...list, profile: profile && toPartialProfile(profile) };
 }
 
 export async function ownsList(slug: string, userId: string) {
