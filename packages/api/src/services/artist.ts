@@ -53,6 +53,12 @@ export async function getArtists() {
   }
 }
 
+/** An artist's name as Cosmo writes it, from the snapshot, for a read that must not ask Cosmo. */
+export function artistTitle(artist: string): string {
+  const id = artist.toLowerCase();
+  return snapshot.find((known) => known.name.toLowerCase() === id)?.title ?? artist;
+}
+
 async function fetchArtistsFromCosmo() {
   const { accessToken } = await getAccessToken();
   const artists = await fetchArtists(accessToken);

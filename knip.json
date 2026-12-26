@@ -8,7 +8,11 @@
     "apps/web": {
       "entry": ["src/routes/**/*.{ts,tsx}", "src/{client,server,router}.tsx"],
       "project": ["src/**/*.{ts,tsx,css}"],
-      "ignoreDependencies": ["@fontsource-variable/jetbrains-mono"]
+      "ignoreDependencies": [
+        "@fontsource-variable/jetbrains-mono",
+        "@fontsource-variable/noto-sans*",
+        "@emoji-components/twemoji-font"
+      ]
     },
     "apps/worker": {
       "entry": ["src/script/*.ts"],

@@ -1,8 +1,10 @@
 import type { QueryClient } from "@tanstack/react-query";
 
-import { displayNickname } from "@/lib/address";
+import { ogImage } from "@/features/og/target";
+import { displayNickname, nicknameParam } from "@/lib/address";
 import type { getProfile } from "@/lib/functions/profile";
 import { generateMetadata } from "@/lib/meta";
+import { m } from "@/paraglide/messages";
 
 import { profileQuery } from "./queries";
 
@@ -17,10 +19,21 @@ export const loadProfile = ({
 }) => queryClient.query({ ...profileQuery({ nickname: params.nickname }), staleTime: "static" });
 
 export const profileTabHead =
-  (title: (inputs: { nickname: string }) => string) =>
-  ({ loaderData }: { loaderData?: Profile }) =>
-    loaderData
-      ? generateMetadata({
-          title: title({ nickname: displayNickname(loaderData.address, loaderData.nickname) }),
-        })
-      : {};
+  (
+    title: (inputs: { nickname: string }) => string,
+    tab?: "list" | "progress" | "stats" | "trades",
+  ) =>
+  ({ loaderData }: { loaderData?: Profile }) => {
+    if (!loaderData) return {};
+    const { address, nickname } = loaderData;
+    const name = displayNickname(address, nickname);
+    const handle = nicknameParam(address, nickname);
+    return generateMetadata({
+      title: title({ nickname: name }),
+      social: {
+        description: m.profile_share_description({ nickname: name }),
+        image: ogImage({ kind: "profile", nickname: handle }),
+        url: `/@${encodeURIComponent(handle)}${tab ? `/${tab}` : ""}`,
+      },
+    });
+  };

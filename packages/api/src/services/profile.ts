@@ -113,12 +113,14 @@ export async function fetchProfilePreview(input: string): Promise<ProfilePreview
   });
   const profile = row ? toPublicProfile(row, row.user) : { address, nickname: null };
 
-  if (address === Addresses.SPIN) return { ...profile, counts: null };
+  return { ...profile, counts: await fetchProfileCounts(address) };
+}
 
-  const counts = await getCache(`profile-preview:${address}`, 300, () =>
-    fetchOwnerSummary(address),
-  );
-  return { ...profile, counts };
+/** How much an address holds, kept for five minutes; null for the Spin address. */
+export async function fetchProfileCounts(input: string): Promise<ProfilePreview["counts"]> {
+  const address = input.toLowerCase();
+  if (address === Addresses.SPIN) return null;
+  return getCache(`profile-preview:${address}`, 300, () => fetchOwnerSummary(address));
 }
 
 function safeDecode(value: string) {
@@ -127,6 +129,28 @@ function safeDecode(value: string) {
   } catch {
     return value;
   }
+}
+
+function findProfileRow(identifier: string) {
+  return db.query.userAddress.findFirst({
+    with: {
+      user: { with: { messagePref: true } },
+    },
+    where: {
+      [isAddress(identifier) ? "address" : "nickname"]: identifier,
+    },
+    orderBy: {
+      id: "desc",
+    },
+  });
+}
+
+/** The profile row a nickname or address has now, for a read that must not ask Cosmo or write one. */
+export async function fetchStoredProfile(
+  identifier: string,
+): Promise<{ address: string; nickname: string | null } | undefined> {
+  const row = await findProfileRow(identifier);
+  return row && { address: row.address, nickname: row.nickname };
 }
 
 /** `retried` marks the lookup made after caching a user, so a failed cache write cannot loop */
@@ -140,17 +164,7 @@ export async function fetchUserByIdentifier(
   const identifier = safeDecode(rawIdentifier);
   const identifierIsAddress = isAddress(identifier);
 
-  const cachedUser = await db.query.userAddress.findFirst({
-    with: {
-      user: { with: { messagePref: true } },
-    },
-    where: {
-      [identifierIsAddress ? "address" : "nickname"]: identifier,
-    },
-    orderBy: {
-      id: "desc",
-    },
-  });
+  const cachedUser = await findProfileRow(identifier);
 
   if (cachedUser) {
     const needsCheck =

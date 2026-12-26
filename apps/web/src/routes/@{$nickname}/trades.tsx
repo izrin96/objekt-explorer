@@ -8,6 +8,6 @@ import { m } from "@/paraglide/messages";
 export const Route = createFileRoute("/@{$nickname}/trades")({
   validateSearch: tradesSearchSchema,
   loader: loadProfile,
-  head: profileTabHead(m.page_titles_profile_trades),
+  head: profileTabHead(m.page_titles_profile_trades, "trades"),
   component: TradesView,
 });

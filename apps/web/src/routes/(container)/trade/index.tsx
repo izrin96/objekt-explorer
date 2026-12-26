@@ -1,9 +1,9 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
+import { pageHead } from "@/features/og/page-head";
 import { loadBrowse, oldPersonTarget } from "@/features/trade/browse-loader";
 import { browseRedirect, browseSearchSchema } from "@/features/trade/browse-search";
 import { BrowseView } from "@/features/trade/browse-view";
-import { generateMetadata } from "@/lib/meta";
 import { m } from "@/paraglide/messages";
 
 export const Route = createFileRoute("/(container)/trade/")({
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/(container)/trade/")({
   },
   loader: ({ context: { queryClient }, deps, cause }) =>
     loadBrowse({ queryClient, search: deps, cause, surface: "browse" }),
-  head: () => generateMetadata({ title: m.page_titles_trade() }),
+  head: () => pageHead("trade", m.page_titles_trade()),
   component: BrowsePage,
 });
 

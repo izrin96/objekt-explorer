@@ -644,6 +644,8 @@
   "page_titles_profile_stats": "{nickname} · Stats",
   "page_titles_profile_trades": "{nickname} · Activity history",
   "page_titles_list_detail": "{name} · List",
+  "profile_share_description": "{nickname}'s objekt collection on Cosmo",
+  "list_share_description": "{type} list by {owner}",
   "page_titles_live_og_description": "{title} · Watch {channel} live",
   "terms_privacy_title": "Terms and privacy",
   "terms_privacy_description": "How {siteName} works, and what it keeps about you.",

@@ -1,9 +1,11 @@
 import handler from "@tanstack/react-start/server-entry";
 
+import { isOgPath } from "./features/og/target";
 import {
   isCollectionListPath,
   listCacheControl,
   sharedVary,
+  withoutCookieVary,
 } from "./lib/server/collection-list-cache-rules";
 import {
   captureServerError,
@@ -63,9 +65,9 @@ function withSecurityHeaders(response: Response): Response {
 }
 
 // Paraglide adds `Vary: Cookie` to every response, and a shared cache that honours that header would
-// hold one copy per cookie. The list does not depend on the cookie, and a holders answer is shared
-// only when the request has none. Read from the final response, after the middleware, so no way out
-// of the route (a thrown error included) skips it.
+// hold one copy per cookie. The list and a social card do not depend on the cookie, and a holders
+// answer is shared only when the request has none. Read from the final response, after the
+// middleware, so no way out of the route (a thrown error included) skips it.
 function cacheHeadersOf(
   request: Request,
   { status, headers }: Response,
@@ -75,6 +77,12 @@ function cacheHeadersOf(
   const vary = headers.get("Vary");
   if (isCollectionListPath(pathname)) {
     return { cacheControl: listCacheControl(status), vary: sharedVary(status, vary) };
+  }
+  if (isOgPath(pathname)) {
+    return {
+      cacheControl: headers.get("Cache-Control") ?? "no-store",
+      vary: withoutCookieVary(vary),
+    };
   }
   const slug = holdersSlug(pathname);
   if (slug === null) return null;

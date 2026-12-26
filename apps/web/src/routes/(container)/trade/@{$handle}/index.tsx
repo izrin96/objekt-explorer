@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { loadPersonRow } from "@/features/trade/browse-loader";
-import { personPageHead } from "@/features/trade/person-page-head";
+import { pagePreview, personPageHead } from "@/features/trade/person-page-head";
 import {
   PersonPagePending,
   PersonPageRefused,
@@ -11,12 +11,16 @@ import { sharePreview } from "@/features/trade/share-preview";
 
 export const Route = createFileRoute("/(container)/trade/@{$handle}/")({
   loader: async ({ context: { queryClient, person } }) => {
-    if (!person) return { url: "", preview: null };
+    if (!person) return { preview: null };
     const loaded = await loadPersonRow({ queryClient, userId: person.userId });
+    const { handle } = person;
     return {
-      url: `/trade/@${encodeURIComponent(person.handle)}`,
       preview: loaded?.row
-        ? sharePreview({ handle: person.handle, posts: loaded.row.posts })
+        ? pagePreview(
+            sharePreview({ handle, posts: loaded.row.posts }),
+            `/trade/@${encodeURIComponent(handle)}`,
+            { kind: "person", handle },
+          )
         : null,
     };
   },

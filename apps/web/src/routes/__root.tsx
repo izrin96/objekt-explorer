@@ -14,13 +14,15 @@ import { ToastProvider } from "@/components/ui/toast";
 import { CosmoArtistProvider } from "@/features/artist/cosmo-artist-provider";
 import { FilterDataProvider } from "@/features/filters/filter-data-provider";
 import { ObjektHoverCard } from "@/features/objekt/objekt-hover-card";
+import { pageText } from "@/features/og/page-text";
+import { ogImage } from "@/features/og/target";
 import { ProfileHoverCard } from "@/features/profile/profile-hover-card";
 import { currentUserOptions } from "@/features/user/queries";
 import { startOverflowGuard } from "@/lib/dev-overflow-guard";
 import { setErrorUser } from "@/lib/error-tracking";
 import { ErrorTrackingMeta } from "@/lib/error-tracking-meta";
 import { errorTrackingOptions } from "@/lib/functions/error-tracking";
-import { pageTitle } from "@/lib/meta";
+import { pageTitle, socialMeta } from "@/lib/meta";
 import { orpc } from "@/lib/orpc";
 import { SITE_NAME, THEME_COLORS } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
@@ -74,13 +76,20 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       queryClient.query({ ...currentUserOptions, staleTime: "static" }),
     ]);
   },
-  head: () => {
+  head: ({ matches }) => {
+    const { url, ...size } = ogImage({ kind: "page", page: "home" });
+    // a page's tags replace these by name, and a tag left out there can't take one back from here
+    const sizeMayBeUnknown = matches.some((match) => match.staticData.previewSizeMayBeUnknown);
     const meta = [
       { charSet: "utf-8" },
       { title: pageTitle() },
       { name: "description", content: m.home_meta_description() },
       { name: "application-name", content: SITE_NAME },
       { property: "og:type", content: "website" },
+      ...socialMeta({
+        ...pageText("home"),
+        image: sizeMayBeUnknown ? { url } : { url, ...size },
+      }),
       { name: "keywords", content: KEYWORDS.join(",") },
       { name: "referrer", content: "origin-when-cross-origin" },
       { name: "format-detection", content: "telephone=no" },

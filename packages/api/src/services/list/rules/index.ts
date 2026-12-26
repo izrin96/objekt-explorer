@@ -276,6 +276,47 @@ export async function fetchListRules(slug: string) {
   );
 }
 
+const SAMPLE_CANDIDATES_PER_RULE = 24;
+
+/**
+ * What a list's rules add to it, from its entries alone: how many collections it does not already
+ * want by hand, each once however many rules want it, and each rule's samples.
+ */
+export async function fetchRuleAdditions(listId: number) {
+  const [counted, sampled] = await Promise.all([
+    // ranked in one pass: a LIMIT per rule was 70 times slower on a broad rule
+    db.execute<{ n: number }>(sql`
+      SELECT (
+        count(DISTINCT collection_slug)
+        - count(DISTINCT collection_slug) FILTER (WHERE rule_id IS NULL)
+      )::int AS n
+      FROM list_entries
+      WHERE list_id = ${listId}
+    `),
+    db.execute<{ id: number; rule_id: number; slug: string }>(sql`
+      SELECT id, rule_id, slug
+      FROM (
+        SELECT
+          id,
+          rule_id,
+          collection_slug AS slug,
+          row_number() OVER (PARTITION BY rule_id ORDER BY id DESC) AS place
+        FROM list_entries
+        WHERE list_id = ${listId} AND rule_id IS NOT NULL AND collection_slug IS NOT NULL
+      ) e
+      WHERE place <= ${SAMPLE_CANDIDATES_PER_RULE}
+      ORDER BY rule_id, id DESC
+    `),
+  ]);
+  const byRule = Map.groupBy(sampled.rows, (entry) => entry.rule_id);
+  const slugs = [...byRule.values()].flatMap((entries) => ruleSamples(entries));
+  const collectionOf = new Map((await fetchCollectionsBySlug(slugs, [])).map((c) => [c.slug, c]));
+  return {
+    count: counted.rows[0]?.n ?? 0,
+    samples: slugs.flatMap((slug) => collectionOf.get(slug) ?? []),
+  };
+}
+
 /** The rule definitions of several lists, with each rule's own ratio, for export and the Discord format. */
 export async function fetchRuleDefs(listIds: number[]) {
   type Def = ListRuleDef & { ratio: number | null };

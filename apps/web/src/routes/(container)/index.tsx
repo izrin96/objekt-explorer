@@ -26,7 +26,11 @@ import { toGridCollections } from "@/features/objekt/queries";
 import { SelectBar, SelectModeButton } from "@/features/objekt/select-bar";
 import { SkeletonGrid } from "@/features/objekt/skeleton-grid";
 import { useCollectionObjekts } from "@/features/objekt/use-collection-objekts";
+import { pageHead } from "@/features/og/page-head";
+import { ogImage } from "@/features/og/target";
 import { useCurrentUser } from "@/features/user/hooks";
+import { getCollectionPreview } from "@/lib/functions/collection";
+import { generateMetadata } from "@/lib/meta";
 import { client, orpc } from "@/lib/orpc";
 import { GRID_COLUMNS_MOBILE } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
@@ -35,22 +39,40 @@ import { useClearSelectionOnNavigate, useSelection } from "@/stores/selection";
 export const Route = createFileRoute("/(container)/")({
   validateSearch: filterSearchSchema.extend(objektSearchSchema.omit({ id: true }).shape),
   loaderDeps: ({ search }) => ({ filtered: Object.keys(pickFilters(search)).length > 0 }),
-  loader: async ({ deps, context: { queryClient } }) => {
-    if (!import.meta.env.SSR || deps.filtered) return { lead: [], artist: [] };
+  loader: async ({ deps, location, context: { queryClient } }) => {
+    if (!import.meta.env.SSR) return { lead: [], artist: [], opened: null };
+    // from `location`, not `loaderDeps`: opening the drawer must not run this loader again
+    const { slug } = objektSearchSchema.parse(location.search);
+    const opened = slug ? getCollectionPreview({ data: { slug } }).catch(() => null) : null;
+    if (deps.filtered) return { lead: [], artist: [], opened: await opened };
     const artist = await queryClient
       .query({ ...orpc.config.getSelectedArtists.queryOptions(), staleTime: "static" })
       .catch(() => []);
     const { collections } = await client.collections
       .lead({ artist })
       .catch(() => ({ collections: [] }));
-    return { lead: collections, artist };
+    return { lead: collections, artist, opened: await opened };
   },
   head: ({ match, loaderData }) => {
     const artist = match.context.queryClient.getQueryData(
       orpc.config.getSelectedArtists.queryKey(),
     );
+    const opened = loaderData?.opened;
+    const { meta, links } =
+      opened && opened.slug === match.search.slug
+        ? generateMetadata({
+            title: opened.name,
+            social: {
+              description: opened.description,
+              image: ogImage({ kind: "objekt", slug: opened.slug }),
+              url: `/?slug=${encodeURIComponent(opened.slug)}`,
+            },
+          })
+        : pageHead("home");
     return {
+      meta,
       links: [
+        ...links,
         ...(import.meta.env.SSR && artist
           ? [
               {

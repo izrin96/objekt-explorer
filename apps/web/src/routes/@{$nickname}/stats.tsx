@@ -8,6 +8,6 @@ import { m } from "@/paraglide/messages";
 export const Route = createFileRoute("/@{$nickname}/stats")({
   validateSearch: filterSearchSchema,
   loader: loadProfile,
-  head: profileTabHead(m.page_titles_profile_stats),
+  head: profileTabHead(m.page_titles_profile_stats, "stats"),
   component: StatsView,
 });

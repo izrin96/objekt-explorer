@@ -8,6 +8,6 @@ import { m } from "@/paraglide/messages";
 export const Route = createFileRoute("/@{$nickname}/progress")({
   validateSearch: filterSearchSchema,
   loader: loadProfile,
-  head: profileTabHead(m.page_titles_profile_progress),
+  head: profileTabHead(m.page_titles_profile_progress, "progress"),
   component: ProgressView,
 });

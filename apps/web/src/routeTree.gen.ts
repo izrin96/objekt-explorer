@@ -31,6 +31,7 @@ import { Route as ApiHealthcheckRouteImport } from './routes/api/healthcheck'
 import { Route as ApiOpenAppRouteImport } from './routes/api/open-app'
 import { Route as MERouteImport } from './routes/m/e'
 import { Route as MSRouteImport } from './routes/m/s'
+import { Route as OgSplatRouteImport } from './routes/og.$'
 import { Route as RpcSplatRouteImport } from './routes/rpc.$'
 import { Route as containerAccountIndexRouteImport } from './routes/(container)/account/index'
 import { Route as containerAccountBlockedRouteImport } from './routes/(container)/account/blocked'
@@ -196,6 +197,11 @@ const MERoute = MERouteImport.update({
 const MSRoute = MSRouteImport.update({
   id: '/m/s',
   path: '/m/s',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OgSplatRoute = OgSplatRouteImport.update({
+  id: '/og/$',
+  path: '/og/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RpcSplatRoute = RpcSplatRouteImport.update({
@@ -487,6 +493,7 @@ export interface FileRoutesByFullPath {
   '/api/open-app': typeof ApiOpenAppRoute
   '/m/e': typeof MERoute
   '/m/s': typeof MSRoute
+  '/og/$': typeof OgSplatRoute
   '/rpc/$': typeof RpcSplatRoute
   '/@{$nickname}/': typeof AtChar123nicknameChar125IndexRoute
   '/mod/trades': typeof containerModTradesRouteRouteWithChildren
@@ -554,6 +561,7 @@ export interface FileRoutesByTo {
   '/api/open-app': typeof ApiOpenAppRoute
   '/m/e': typeof MERoute
   '/m/s': typeof MSRoute
+  '/og/$': typeof OgSplatRoute
   '/rpc/$': typeof RpcSplatRoute
   '/': typeof containerIndexRoute
   '/@{$nickname}': typeof AtChar123nicknameChar125IndexRoute
@@ -625,6 +633,7 @@ export interface FileRoutesById {
   '/api/open-app': typeof ApiOpenAppRoute
   '/m/e': typeof MERoute
   '/m/s': typeof MSRoute
+  '/og/$': typeof OgSplatRoute
   '/rpc/$': typeof RpcSplatRoute
   '/(container)/': typeof containerIndexRoute
   '/@{$nickname}/': typeof AtChar123nicknameChar125IndexRoute
@@ -701,6 +710,7 @@ export interface FileRouteTypes {
     | '/api/open-app'
     | '/m/e'
     | '/m/s'
+    | '/og/$'
     | '/rpc/$'
     | '/@{$nickname}/'
     | '/mod/trades'
@@ -768,6 +778,7 @@ export interface FileRouteTypes {
     | '/api/open-app'
     | '/m/e'
     | '/m/s'
+    | '/og/$'
     | '/rpc/$'
     | '/'
     | '/@{$nickname}'
@@ -838,6 +849,7 @@ export interface FileRouteTypes {
     | '/api/open-app'
     | '/m/e'
     | '/m/s'
+    | '/og/$'
     | '/rpc/$'
     | '/(container)/'
     | '/@{$nickname}/'
@@ -900,6 +912,7 @@ export interface RootRouteChildren {
   ApiOpenAppRoute: typeof ApiOpenAppRoute
   MERoute: typeof MERoute
   MSRoute: typeof MSRoute
+  OgSplatRoute: typeof OgSplatRoute
   RpcSplatRoute: typeof RpcSplatRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiV1SplatRoute: typeof ApiV1SplatRoute
@@ -1060,6 +1073,13 @@ declare module '@tanstack/react-router' {
       path: '/m/s'
       fullPath: '/m/s'
       preLoaderRoute: typeof MSRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/og/$': {
+      id: '/og/$'
+      path: '/og/$'
+      fullPath: '/og/$'
+      preLoaderRoute: typeof OgSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/rpc/$': {
@@ -1660,6 +1680,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiOpenAppRoute: ApiOpenAppRoute,
   MERoute: MERoute,
   MSRoute: MSRoute,
+  OgSplatRoute: OgSplatRoute,
   RpcSplatRoute: RpcSplatRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiV1SplatRoute: ApiV1SplatRoute,

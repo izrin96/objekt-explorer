@@ -1,10 +1,16 @@
+import { cpSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, join, relative } from "node:path";
+
 import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import babel from "@rolldown/plugin-babel";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact, { reactCompilerPreset } from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
+
+import { FONT_PACKAGES, parseFontFaces } from "./src/lib/server/og/fonts";
 
 function sourceMapUpload() {
   const { SENTRY_AUTH_TOKEN, SENTRY_URL, SENTRY_ORG, SENTRY_PROJECT, SENTRY_RELEASE } = process.env;
@@ -21,6 +27,41 @@ function sourceMapUpload() {
     sourcemaps: { delete: true },
     telemetry: false,
   });
+}
+
+/**
+ * The image ships `dist` without node_modules, so what the card renderer opens from disk goes into
+ * `dist/server/node_modules`: the native addon for the machine that builds, and the font files.
+ */
+function ogRuntimeFiles(): Plugin {
+  return {
+    name: "og-runtime-files",
+    apply: "build",
+    applyToEnvironment: (environment) => environment.name === "ssr",
+    writeBundle({ dir }) {
+      const { resolve } = createRequire(import.meta.url);
+      const copy = (name: string, from: string, file = "") =>
+        cpSync(join(from, file), join(dir!, "node_modules", name, file), {
+          recursive: true,
+          dereference: true,
+        });
+
+      const libc = process.platform === "linux" ? "-gnu" : "";
+      const addon = `@takumi-rs/core-${process.platform}-${process.arch}${libc}`;
+      const fromCore = createRequire(resolve("@takumi-rs/core"));
+      copy(addon, dirname(fromCore.resolve(`${addon}/package.json`)));
+
+      for (const { name, css } of FONT_PACKAGES) {
+        const root = dirname(resolve(`${name}/package.json`));
+        const stylesheet = resolve(`${name}/${css}`);
+        const folder = relative(root, dirname(stylesheet));
+        const faces = parseFontFaces(readFileSync(stylesheet, "utf8"));
+        for (const file of ["package.json", "LICENSE", relative(root, stylesheet)])
+          copy(name, root, file);
+        for (const face of faces) copy(name, root, join(folder, face.file));
+      }
+    },
+  };
 }
 
 export default defineConfig(({ command }) => {
@@ -118,6 +159,7 @@ export default defineConfig(({ command }) => {
       viteReact(),
       babel({ presets: [reactCompilerPreset()] }),
       uploadPlugins,
+      ogRuntimeFiles(),
     ],
   };
 });
