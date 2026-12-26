@@ -6,6 +6,7 @@ import { filterSearchSchema } from "@/features/filters/search-schema";
 import { listDetailHead } from "@/features/list/list-head";
 import { ListHeader, ListPageSkeleton } from "@/features/list/list-header";
 import { ListNotFound } from "@/features/list/list-not-found";
+import { lostItsProfile } from "@/features/list/list-owner";
 import { ListProvider } from "@/features/list/list-provider";
 import { startListReads } from "@/features/list/list-route";
 import { ListView } from "@/features/list/list-view";
@@ -39,8 +40,8 @@ export const Route = createFileRoute("/(container)/list/$slug")({
       if (target) throw redirect(target);
     }
 
-    if (list.profileAddress && list.profileSlug) {
-      if (!list.profile) throw notFound();
+    if (lostItsProfile(list)) throw notFound();
+    if (list.profile && list.profileSlug) {
       throw redirect({
         to: "/@{$nickname}/list/$slug",
         params: {

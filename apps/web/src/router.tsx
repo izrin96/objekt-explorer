@@ -58,6 +58,7 @@ declare module "@tanstack/react-router" {
   }
   interface StaticDataRouteOption {
     tradeChrome?: boolean;
+    previewSizeMayBeUnknown?: boolean;
   }
   interface HistoryState {
     fromMessage?: boolean;

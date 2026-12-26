@@ -7,12 +7,15 @@ import type { PersonPostData, PostTag } from "./post-types";
 
 const TAG_ORDER: readonly PostTag[] = ["wtt", "wtb", "wts"];
 
-const tagsText = (tags: Iterable<PostTag>, separator: string) => {
+export function presentTags(tags: Iterable<PostTag>): PostTag[] {
   const present = new Set(tags);
-  return TAG_ORDER.filter((tag) => present.has(tag))
+  return TAG_ORDER.filter((tag) => present.has(tag));
+}
+
+const tagsText = (tags: Iterable<PostTag>, separator: string) =>
+  presentTags(tags)
     .map((tag) => tag.toUpperCase())
     .join(separator);
-};
 
 export type SharePreview = { title: string; description: string };
 

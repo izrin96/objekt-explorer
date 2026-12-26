@@ -20,7 +20,7 @@ export const Route = createFileRoute("/@{$nickname}/list")({
     ]);
     return profile;
   },
-  head: profileTabHead(m.page_titles_profile_lists),
+  head: profileTabHead(m.page_titles_profile_lists, "list"),
   component: ProfileListsPage,
   pendingComponent: ProfileListsSkeleton,
 });

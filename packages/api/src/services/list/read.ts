@@ -2,7 +2,7 @@ import { ORPCError } from "@orpc/server";
 import { db } from "@repo/db";
 import { indexer } from "@repo/db/indexer";
 import { collections, objekts } from "@repo/db/indexer/schema";
-import { listEntries, userAddress } from "@repo/db/schema";
+import { listEntries, lists, userAddress } from "@repo/db/schema";
 import type { UserAddress } from "@repo/db/schema";
 import { overrideCollection } from "@repo/lib/server/objekt";
 import { type AnyColumn, and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
@@ -109,7 +109,11 @@ function readList(lookup: ListLookup) {
 
 function readListForViewer(lookup: ListLookup) {
   return db.query.lists.findFirst({
-    with: { ...listWith, user: { with: { messagePref: { columns: { allow: true } } } } },
+    with: {
+      ...listWith,
+      userAddress: { columns: { address: true, nickname: true, userId: true } },
+      user: { with: { messagePref: { columns: { allow: true } } } },
+    },
     where: listWhere(lookup),
   });
 }
@@ -168,19 +172,45 @@ export async function fetchListForViewer(lookup: ListLookup, viewerId: string | 
     listTradeHandle(row),
     offersMessage(row, viewerId),
   ]);
-  return { ...toPublicList(row, handle), messageable, postOnly: row.postOnly };
+  return {
+    ...toPublicList(row, handle),
+    messageable,
+    postOnly: row.postOnly,
+    heldByOwner: row.profileAddress === null || row.userAddress?.userId === row.userId,
+  };
 }
 
+const heldByOwner = (list: { profileAddress: AnyColumn; userId: AnyColumn }) => sql`EXISTS (
+  SELECT 1 FROM ${userAddress}
+  WHERE ${userAddress.address} = ${list.profileAddress}
+    AND ${userAddress.userId} = ${list.userId}
+)`;
+
 function heldProfileLists(profileAddress: string) {
-  return {
-    profileAddress,
-    postOnly: false,
-    RAW: (list: { profileAddress: AnyColumn; userId: AnyColumn }) => sql`EXISTS (
-      SELECT 1 FROM ${userAddress}
-      WHERE ${userAddress.address} = ${list.profileAddress}
-        AND ${userAddress.userId} = ${list.userId}
-    )`,
-  };
+  return { profileAddress, postOnly: false, RAW: heldByOwner };
+}
+
+/**
+ * What a list's social card names, or null for a post-only list and for one on a profile its owner
+ * no longer holds, whose name could be the address's next holder's.
+ */
+export async function fetchListForCard(lookup: ListLookup) {
+  const row = await db.query.lists.findFirst({
+    columns: { id: true, slug: true, name: true, listType: true, profileAddress: true },
+    with: { userAddress: ownerAddress, user: { columns: { name: true } } },
+    where: {
+      ...listWhere(lookup),
+      postOnly: false,
+      OR: [{ profileAddress: { isNull: true } }, { RAW: heldByOwner }],
+    },
+  });
+  if (!row) return null;
+  const { userAddress: profile, ...list } = row;
+  return { ...list, profile };
+}
+
+export async function ownsList(slug: string, userId: string) {
+  return (await db.$count(lists, and(eq(lists.slug, slug), eq(lists.userId, userId)))) > 0;
 }
 
 export async function fetchOwnedLists(
@@ -240,6 +270,7 @@ export function fetchProfilePreviews(profileAddress: string): Promise<ListPrevie
 /** Each list's entry count and its latest few artworks, newest first. */
 export async function fetchListPreviews(
   source: string[] | { profileAddress: string },
+  size = OBJEKT_PREVIEW_SIZE,
 ): Promise<ListPreview[]> {
   if (Array.isArray(source) && source.length === 0) return [];
   const scope = Array.isArray(source)
@@ -270,7 +301,7 @@ export async function fetchListPreviews(
             ? { objektId: { isNotNull: true }, ruleId: { isNull: true } }
             : { collectionSlug: { isNotNull: true }, ruleId: { isNull: true } },
           orderBy: { id: "desc" },
-          limit: kind === "want" ? OBJEKT_PREVIEW_SIZE * WANT_COUNT_MAX : OBJEKT_PREVIEW_SIZE,
+          limit: kind === "want" ? size * WANT_COUNT_MAX : size,
         },
       },
     });
@@ -283,9 +314,7 @@ export async function fetchListPreviews(
   ]);
   const found = [
     ...bound,
-    ...wants.map((list) =>
-      Object.assign(list, { entries: firstCollections(list.entries, OBJEKT_PREVIEW_SIZE) }),
-    ),
+    ...wants.map((list) => Object.assign(list, { entries: firstCollections(list.entries, size) })),
     ...others,
   ];
   const entries = found.flatMap((list) => list.entries);

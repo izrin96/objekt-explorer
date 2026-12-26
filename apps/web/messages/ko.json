@@ -644,6 +644,8 @@
   "page_titles_profile_stats": "{nickname} · 통계",
   "page_titles_profile_trades": "{nickname} · 활동 내역",
   "page_titles_list_detail": "{name} · 목록",
+  "profile_share_description": "{nickname}님의 Cosmo 오브젝트 컬렉션",
+  "list_share_description": "{owner}님의 {type} 리스트",
   "page_titles_live_og_description": "{title} · {channel} 라이브 시청",
   "terms_privacy_title": "이용약관 및 개인정보처리방침",
   "terms_privacy_description": "{siteName} 이용 방법과 보관하는 정보를 안내합니다.",

@@ -644,6 +644,8 @@
   "page_titles_profile_stats": "{nickname} · 統計",
   "page_titles_profile_trades": "{nickname} · アクティビティ履歴",
   "page_titles_list_detail": "{name} · リスト",
+  "profile_share_description": "{nickname}さんのCosmo Objektコレクション",
+  "list_share_description": "{owner}さんの{type}リスト",
   "page_titles_live_og_description": "{title} · {channel}のライブを視聴",
   "terms_privacy_title": "利用規約とプライバシー",
   "terms_privacy_description": "{siteName}の使い方と、保存する情報について。",

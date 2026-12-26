@@ -4,8 +4,21 @@ import { collections, objekts, transfers } from "@repo/db/indexer/schema";
 import { Addresses, chunkMap } from "@repo/lib";
 import { heldKey } from "@repo/lib/held-by-key";
 import { mapOwnedObjekt, overrideCollection } from "@repo/lib/server/objekt";
-import type { HeldObjekt } from "@repo/lib/types/objekt";
-import { and, asc, count, desc, eq, getColumns, inArray, lt, lte, or, sql } from "drizzle-orm";
+import type { HeldObjekt, IndexedObjekt } from "@repo/lib/types/objekt";
+import {
+  type SQL,
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  getColumns,
+  inArray,
+  lt,
+  lte,
+  or,
+  sql,
+} from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 
 import { TOKEN_CHUNK_SIZE } from "../../constants";
@@ -17,6 +30,7 @@ import type {
 } from "../../schemas/objekts";
 import { getCache, redis, redisFailOpen } from "../redis";
 import { getCollectionColumns } from "./collection-columns";
+import { getValidPins } from "./pins";
 
 const PER_PAGE = 8000;
 const COPIES_PER_PAGE = 40_000;
@@ -262,4 +276,29 @@ export async function ownedTokenIds(address: string, tokenIds: number[]) {
   );
   const held = new Set(rows.map((row) => row.id));
   return wanted.filter((tokenId) => held.has(String(tokenId)));
+}
+
+const SHOWCASE_SCAN = 40;
+
+/** A profile's first `limit` collections as its grid leads with them: its pins, then the newest received. */
+export async function fetchShowcase(address: string, limit: number): Promise<IndexedObjekt[]> {
+  const owner = address.toLowerCase();
+  const read = (where: SQL | undefined) =>
+    indexer
+      .select({ id: objekts.id, collection: getCollectionColumns() })
+      .from(objekts)
+      .innerJoin(collections, eq(collections.id, objekts.collectionId))
+      .where(where)
+      .orderBy(desc(objekts.receivedAt), desc(objekts.id))
+      .limit(SHOWCASE_SCAN);
+
+  const pinned = (await getValidPins(address)).slice(0, SHOWCASE_SCAN).map((p) => `${p.tokenId}`);
+  const [pinRows, newest] = await Promise.all([
+    pinned.length > 0 ? read(inArray(objekts.id, pinned)) : [],
+    read(eq(objekts.owner, owner)),
+  ]);
+  const place = new Map(pinned.map((id, i) => [id, i]));
+  const rows = [...pinRows.toSorted((a, b) => place.get(a.id)! - place.get(b.id)!), ...newest];
+  const bySlug = new Map(rows.map((row) => [row.collection.slug, row.collection]));
+  return [...bySlug.values()].slice(0, limit).map(overrideCollection);
 }

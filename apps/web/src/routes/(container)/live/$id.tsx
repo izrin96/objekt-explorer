@@ -2,11 +2,14 @@ import { createFileRoute, lazyRouteComponent, redirect } from "@tanstack/react-r
 import * as z from "zod";
 
 import { LiveNotFound } from "@/features/live/live-not-found";
+import { pageHead } from "@/features/og/page-head";
+import { ogImage } from "@/features/og/target";
 import { checkAccess, getLiveSessionById } from "@/lib/functions/live";
 import { generateMetadata } from "@/lib/meta";
 import { m } from "@/paraglide/messages";
 
 export const Route = createFileRoute("/(container)/live/$id")({
+  staticData: { previewSizeMayBeUnknown: true },
   validateSearch: z.object({ token: z.string().optional().catch(undefined) }),
   loaderDeps: ({ search }) => ({ token: search.token }),
   beforeLoad: async ({ search }) => {
@@ -18,20 +21,18 @@ export const Route = createFileRoute("/(container)/live/$id")({
   }),
   head: ({ loaderData }) => {
     const live = loaderData?.live;
-    if (!live) return {};
+    if (!live) return pageHead("live", m.page_titles_live());
 
     const title = m.page_titles_live_detail({ title: live.title, channel: live.channel.name });
     const description = m.page_titles_live_og_description({
       title: live.title,
       channel: live.channel.name,
     });
-    const images = live.thumbnailImage ? [live.thumbnailImage] : undefined;
+    const image = live.thumbnailImage
+      ? { url: live.thumbnailImage }
+      : ogImage({ kind: "page", page: "live" });
 
-    return generateMetadata({
-      title,
-      openGraph: { description, images: images?.map((url) => ({ url })) },
-      twitter: { card: "summary_large_image", title, description, images },
-    });
+    return generateMetadata({ title, social: { description, image } });
   },
   notFoundComponent: LiveNotFound,
   component: lazyRouteComponent(() => import("@/features/live/player")),

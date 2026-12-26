@@ -2,7 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 
 import { loadPersonRow } from "@/features/trade/browse-loader";
 import { slugTarget } from "@/features/trade/person-page";
-import { personPageHead } from "@/features/trade/person-page-head";
+import { pagePreview, personPageHead } from "@/features/trade/person-page-head";
 import {
   PersonPagePending,
   PersonPageRefused,
@@ -12,7 +12,7 @@ import { sharePreview } from "@/features/trade/share-preview";
 
 export const Route = createFileRoute("/(container)/trade/@{$handle}/$slug")({
   loader: async ({ context: { queryClient, person }, params }) => {
-    if (!person) return { url: "", preview: null };
+    if (!person) return { preview: null };
     const loaded = await loadPersonRow({ queryClient, userId: person.userId });
     const row = loaded?.row;
     const target = row ? slugTarget(row.posts, params.slug) : undefined;
@@ -23,11 +23,16 @@ export const Route = createFileRoute("/(container)/trade/@{$handle}/$slug")({
         replace: true,
       });
     }
+    const { handle } = person;
+    const { slug } = params;
     return {
-      url: `/trade/@${encodeURIComponent(person.handle)}/${encodeURIComponent(params.slug)}`,
       preview:
         row && target?.kind === "post"
-          ? sharePreview({ handle: person.handle, posts: row.posts }, target.post)
+          ? pagePreview(
+              sharePreview({ handle, posts: row.posts }, target.post),
+              `/trade/@${encodeURIComponent(handle)}/${encodeURIComponent(slug)}`,
+              { kind: "post", handle, slug },
+            )
           : null,
     };
   },

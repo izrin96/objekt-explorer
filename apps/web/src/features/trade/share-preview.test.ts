@@ -35,7 +35,7 @@ describe("sharePreview", () => {
     expect(sharePreview({ handle, posts: [] }).title).toBe("0xabcd…ef01 on Trade");
   });
 
-  test("a post: its tags and its sides, with no image", () => {
+  test("a post: its tags and its sides", () => {
     const wtt = post(["wtt"], [side("have", 4), side("want", 2)]);
     expect(sharePreview({ handle: "rin.trades", posts: [wtt] }, wtt)).toEqual({
       title: "rin.trades's WTT post",

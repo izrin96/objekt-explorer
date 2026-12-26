@@ -169,7 +169,8 @@ export async function fetchLeadCollections(artist: CollectionListInput["artist"]
   return Promise.race([leadRows(artist).catch(() => NO_LEAD), timeout]);
 }
 
-async function leadRows(artist: CollectionListInput["artist"]) {
+/** The newest collections, kept for a minute. `fetchLeadCollections` is this for a page that must not wait. */
+export async function leadRows(artist: CollectionListInput["artist"]) {
   const key = artist.toSorted().join(",");
   const version = await collectionListModifiedAt().catch(() => null);
   let entry = leadCache.get(key);
