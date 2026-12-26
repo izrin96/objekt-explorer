@@ -20,7 +20,12 @@ export const linkedPreviewsOptions = (addresses: string[]) =>
 
 export function invalidateLinkChange(queryClient: QueryClient) {
   // the list routes read any copy they hold, stale or not, and its address may have changed
-  queryClient.removeQueries({ queryKey: LIST_QUERY_KEY, type: "inactive" });
+  queryClient.removeQueries({
+    queryKey: LIST_QUERY_KEY,
+    type: "inactive",
+    // removing a read still on its way fails the page that waits for it
+    predicate: (query) => query.state.data !== undefined,
+  });
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: currentUserOptions.queryKey }),
     queryClient.invalidateQueries({ queryKey: PROFILE_PAGE_KEY }),

@@ -108,8 +108,8 @@ export type ListPreview = ObjektPreview & { slug: string };
 export const publicListSchema = baseListSchema.extend({
   linkedList: baseListSchema.nullish(),
   /**
-   * The owner's Trade handle, set only when a list on Trade has no profile address of its own or
-   * through its linked list (an unbound want list), so its post page can still be linked.
+   * The owner's Trade handle, set only when a list on Trade is filed under no profile its owner
+   * holds, itself or through its linked list, so its post page can still be linked.
    */
   tradeHandle: z.string().nullish(),
 });

@@ -268,6 +268,7 @@ export async function fetchOwnedLists(
       ? await ownerTradeHandle(identifier)
       : null;
 
+  // oxlint-disable-next-line oxc/no-map-spread
   return rows.map(({ shown, linkedList, address }) => {
     const { userAddress, postLed, postWanted, postOnly, ...rest } = shown;
     return {

@@ -34,6 +34,9 @@ export const Route = createFileRoute("/(container)/@{$nickname}_/list/$slug")({
     if (!list.profileSlug) {
       // an older copy under the plain address would redirect back here
       queryClient.setQueryData(listBySlugQuery({ slug: list.slug }).queryKey, list);
+      // kept here, it would replace a newer plain copy once the profile is linked again
+      const { queryKey } = listBySlugQuery(await scoped);
+      queryClient.removeQueries({ queryKey, exact: true, type: "inactive" });
       throw redirect({ to: "/list/$slug", params: { slug: list.slug }, search: true });
     }
     return { list };
