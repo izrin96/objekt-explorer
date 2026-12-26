@@ -3,6 +3,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 
 import { compareSearchSchema, isComparing } from "@/features/compare/search-schema";
 import { filterSearchSchema } from "@/features/filters/search-schema";
+import { moveListCopy } from "@/features/list/list-copies";
 import { listDetailHead } from "@/features/list/list-head";
 import { ListHeader, ListPageSkeleton } from "@/features/list/list-header";
 import { ListNotFound } from "@/features/list/list-not-found";
@@ -30,13 +31,12 @@ export const Route = createFileRoute("/(container)/@{$nickname}_/list/$slug")({
       comparing: deps.comparing,
     });
     const list = await read;
-    // its owner no longer holds this profile, so the list is not the profile's
     if (!list.profileSlug) {
-      // an older copy under the plain address would redirect back here
-      queryClient.setQueryData(listBySlugQuery({ slug: list.slug }).queryKey, list);
-      // kept here, it would replace a newer plain copy once the profile is linked again
-      const { queryKey } = listBySlugQuery(await scoped);
-      queryClient.removeQueries({ queryKey, exact: true, type: "inactive" });
+      moveListCopy(queryClient, {
+        from: listBySlugQuery(await scoped).queryKey,
+        to: listBySlugQuery({ slug: list.slug }).queryKey,
+        list,
+      });
       throw redirect({ to: "/list/$slug", params: { slug: list.slug }, search: true });
     }
     return { list };

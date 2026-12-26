@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 
+import { dropUnshownCopies } from "@/features/list/list-copies";
 import { LIST_QUERY_KEY } from "@/features/list/queries";
 import { PROFILE_PAGE_KEY } from "@/features/profile/queries";
 import { currentUserOptions } from "@/features/user/queries";
@@ -19,13 +20,7 @@ export const linkedPreviewsOptions = (addresses: string[]) =>
   });
 
 export function invalidateLinkChange(queryClient: QueryClient) {
-  // the list routes read any copy they hold, stale or not, and its address may have changed
-  queryClient.removeQueries({
-    queryKey: LIST_QUERY_KEY,
-    type: "inactive",
-    // removing a read still on its way fails the page that waits for it
-    predicate: (query) => query.state.data !== undefined,
-  });
+  dropUnshownCopies(queryClient, LIST_QUERY_KEY);
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: currentUserOptions.queryKey }),
     queryClient.invalidateQueries({ queryKey: PROFILE_PAGE_KEY }),

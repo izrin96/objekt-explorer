@@ -462,7 +462,7 @@ export function nicknamesByAddress(rows: readonly AddressRef[]) {
 
 /**
  * Named by the profile of the list with the most matches: its nickname, else its shortened
- * address. When no matched list is filed under a profile, the account's default profile names
+ * address. When that list is filed under no profile, the account's default profile names
  * it, else the account name. A list on an address outside `addresses`, the account's own, counts
  * as filed under none, since another account may hold it.
  */

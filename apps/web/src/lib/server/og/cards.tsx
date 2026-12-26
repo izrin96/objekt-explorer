@@ -257,6 +257,7 @@ function wallPicture(art: OgArt[]): { left: number; cards: Placed[] } {
   const width = 214;
   const step = cardHeight(width) + GAP;
   const left = 548;
+  const topWithLastCardFoot = 70 - step;
   const column = (index: number, top: number, cards: OgArt[]) =>
     cards.map((each, row) => ({
       art: each,
@@ -266,10 +267,9 @@ function wallPicture(art: OgArt[]): { left: number; cards: Placed[] } {
     }));
   return {
     left,
-    // the middle column starts with the foot of a card, so its offset leaves no hole at the top
     cards: [
       ...column(0, -40, [a, b]),
-      ...column(1, 70 - step, [f, c, d]),
+      ...column(1, topWithLastCardFoot, [f, c, d]),
       ...column(2, -20, [e, f]),
     ],
   };
@@ -324,8 +324,7 @@ const SIDE_GAP = 32;
 const POST_TOP = 196;
 const POST_CARDS = 4;
 
-/** How many of its cards each side shows: one in turn until the row is full. */
-function shareOut(sides: { art: OgArt[] }[]) {
+function cardsPerSide(sides: { art: OgArt[] }[]) {
   const shown = sides.map(() => 0);
   let left = POST_CARDS;
   for (let turn = 0; turn < POST_CARDS; turn += 1)
@@ -409,7 +408,7 @@ function postCard({ name, tags, sides }: Kind<"post">) {
       </>,
     );
 
-  const slots = shareOut(shown);
+  const slots = cardsPerSide(shown);
   const total = slots.reduce((sum, n) => sum + n, 0);
   const full = total === POST_CARDS;
   const left = full ? -20 : MARGIN;

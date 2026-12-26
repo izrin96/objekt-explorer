@@ -32,7 +32,6 @@ export function inOwnMatches(list: { postOnly?: boolean; discoverable?: boolean 
   return !list.postOnly || !!list.discoverable;
 }
 
-/** A list on Trade with no address to put its post page under: an unbound want list, or a list on a lost profile. */
 export function needsTradeHandle(list: {
   listType: ListType;
   isProfileBind: boolean;

@@ -111,8 +111,8 @@ export function ListRow({
   showProfile: boolean;
   showType?: boolean;
 }) {
-  // an address with no profile is one the owner no longer holds, maybe another account's by now
-  const list = stored.profile ? stored : { ...stored, profileAddress: null };
+  const holdsProfile = !!stored.profile;
+  const list = holdsProfile ? stored : { ...stored, profileAddress: null };
   return (
     <li className="hover:bg-secondary/40 relative flex items-center gap-3 px-3 py-2.5 transition-colors">
       <ThumbStrip preview={preview} />
