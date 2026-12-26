@@ -42,6 +42,15 @@ A wrong copy is accepted in one place, `acceptCopy` (`services/offer/verify.ts`)
 
 A leg confirmed by hand (`confirmLeg`) has `verified_at` and `confirmed_at` but no `tx_hash`, so every "done" count takes it unchanged and a verified leg may have no hash. Only three reads tell it apart, through `confirmed_at`: reputation's verified count, `rateRefusal` and the trade read's `confirmedAt`. A pending wrong copy on the leg refuses `copy_pending`, since the worker's copy jobs skip a closed leg.
 
+## Money trades that end badly
+
+A money trade is one whose offer has a top-up. The site never learns whether it was paid, so no rule may read as if it did.
+
+- **Fault.** `failedTrade` (`lib/offer-rules.ts`) says who is at fault in a failed trade and who may rate. A payee who alone still owed a transfer is not at fault, and both parties rate. In every other case the side that alone still owed is at fault, and only the other one rates.
+- **The SQL twin.** `faultSql` (`services/trade-fault.ts`) is the same fault rule for reputation and Repeat breakers. No test covers it, since tests can't reach a database: change the two together, and compare them on the local database in a transaction that is rolled back.
+- **Who is paid.** `payeeOf` reads `offer.topup_payer` against `trade.user_a`, which accept writes from the offer's sender.
+- **Report.** `canReport` allows a cancelled trade only with a top-up, for `CANCELLED_REPORT_DAYS` after it ended, whatever ended it. The trade read and `fileReport` both ask it, so the page never offers a report the server refuses. The web takes `canReport` and `partnerAtFault` from the read and never works them out from the legs.
+
 ## Received objekts
 
 Every place that sets a leg's `verified_at` calls `removeReceived` (`services/list/received.ts`) for those legs in the same transaction: the worker's verifier, `acceptCopy` and `confirmLeg`. It takes leg ids, never the trade. On each want list with the switch on, each leg lowers the want count (`docs/lists.md`, Want count) by one: it takes the oldest hand-added entry of its collection that is older than the leg's `verified_at`, so a list switched on later or an entry added back is not reached. It locks the lists, in id order, before it reads their rows, or two trades delivering one collection at once would take the same row. It stays out of `finishSettle`, which an expiry that accepts a copy never calls.

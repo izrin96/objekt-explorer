@@ -41,8 +41,9 @@
 ## 5. The whole change
 
 - [ ] 5.1 **Needs the owner's go-ahead: a throwaway copy of the local database.** In a browser, as two test accounts and a staff account, at 1440 px and 390 px, in light and dark: the scenarios of the three specs, with money trades cancelled by the payee, by agreement and by expiry, one 15 days old, and one failed with only the payee owing. File a report from a cancelled one and look at it in the console. ko and ja at 390 px. Record what was seen, then drop the copy.
-- [ ] 5.2 `bun run check` and `bun run build --filter=web` pass on the whole repo, and `openspec validate money-trade-safety --strict` reports nothing.
-- [ ] 5.3 Docs. `packages/api/docs/offers.md`: a money trade's fault rule, that `failedTrade` and `faultSql` are twins to change together, and the report window. State here which `AGENTS.md` changed, or that none did. Checks pass for `@repo/api`.
+- [x] 5.2 `bun run check` and `bun run build --filter=web` pass on the whole repo, and `openspec validate money-trade-safety --strict` reports nothing.
+- [x] 5.3 Docs. `packages/api/docs/offers.md`: a money trade's fault rule, that `failedTrade` and `faultSql` are twins to change together, and the report window. State here which `AGENTS.md` changed, or that none did. Checks pass for `@repo/api`.
+  - `packages/api/AGENTS.md` changed: its Domain docs row for offers names the new section, Money trades that end badly, and `services/trade-fault.ts`. No other `AGENTS.md` did.
 
 ## Workflow follow-up
 
