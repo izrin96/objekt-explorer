@@ -31,8 +31,8 @@
 
 ## 3. The trade page
 
-- [ ] 3.1 The menu and the cancelled card, with `offer_cancelled_money` in three languages (Decision 4). Verify in `trade-menu-items.test.ts`: cancelled with `canReport` gives Report alone, and without it nothing. In `next-step.test.ts`: `reportUntil` is 14 days after the end, and null when it can't be reported. Checks pass for `web`.
-- [ ] 3.2 `cancelMoneyText` in the Cancel trade and the Accept and cancel dialogs, and the new sentence in `offer_stall_body`, in three languages. Verify by a test: payer, payee and no money. Checks pass for `web`.
+- [x] 3.1 The menu and the cancelled card, with `offer_cancelled_money` in three languages (Decision 4). Verify in `trade-menu-items.test.ts`: cancelled with `canReport` gives Report alone, and without it nothing. In `next-step.test.ts`: `reportUntil` is 14 days after the end, and null when it can't be reported. Checks pass for `web`.
+- [x] 3.2 `cancelMoneyText` in the Cancel trade and the Accept and cancel dialogs, and the new sentence in `offer_stall_body`, in three languages. Verify by a test: payer, payee and no money. Checks pass for `web`.
 
 ## 4. The console
 

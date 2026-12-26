@@ -135,12 +135,22 @@ export function NextStepBanner({
         return {
           title: m.offer_next_cancelled(),
           body: endedText(trade, name),
-          actions: handle ? (
-            <MakeOfferButton
-              label={m.offer_make_new()}
-              start={{ handle, to: { conversation: trade.conversationId } }}
-            />
-          ) : null,
+          payment:
+            step.reportUntil && hydrated
+              ? m.offer_cancelled_money({ name, date: shortDate(step.reportUntil) })
+              : null,
+          actions:
+            handle || step.reportUntil ? (
+              <>
+                {handle ? (
+                  <MakeOfferButton
+                    label={m.offer_make_new()}
+                    start={{ handle, to: { conversation: trade.conversationId } }}
+                  />
+                ) : null}
+                {step.reportUntil ? reportButton : null}
+              </>
+            ) : null,
         };
       case "theyAskCancel":
         return {

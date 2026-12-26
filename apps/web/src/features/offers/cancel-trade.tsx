@@ -16,6 +16,7 @@ import { m } from "@/paraglide/messages";
 
 import { useOfferActions } from "./actions";
 import { itemLabel, tradeNo } from "./format";
+import { cancelMoneyText } from "./next-step-text";
 import { type Collections, pickKey } from "./pick";
 
 export function CancelTrade({
@@ -34,6 +35,8 @@ export function CancelTrade({
       trade.legs.filter((leg) => keys.has(pickKey(leg))).map((leg) => itemLabel(leg, collections)),
     ),
   );
+  const name = trade.partner.identity.name;
+  const money = cancelMoneyText(trade.topup, name);
 
   return (
     <>
@@ -43,8 +46,9 @@ export function CancelTrade({
             <AlertDialogTitle>
               {m.offer_trade_cancel_title({ trade: tradeNo(trade.id) })}
             </AlertDialogTitle>
-            <AlertDialogDescription>
-              {m.offer_trade_cancel_desc({ name: trade.partner.identity.name })}
+            <AlertDialogDescription render={<div />} className="flex flex-col gap-2">
+              <p>{m.offer_trade_cancel_desc({ name })}</p>
+              {money ? <p>{money}</p> : null}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -121,6 +125,8 @@ export function AnswerCancelActions({
   const actions = useOfferActions(trade.conversationId, () => "");
   const [open, setOpen] = useState(false);
   const bar = size !== "sm";
+  const name = trade.partner.identity.name;
+  const money = cancelMoneyText(trade.topup, name);
   return (
     <>
       <Button
@@ -145,8 +151,9 @@ export function AnswerCancelActions({
             <AlertDialogTitle>
               {m.offer_cancel_accept_title({ trade: tradeNo(trade.id) })}
             </AlertDialogTitle>
-            <AlertDialogDescription>
-              {m.offer_cancel_accept_desc({ name: trade.partner.identity.name })}
+            <AlertDialogDescription render={<div />} className="flex flex-col gap-2">
+              <p>{m.offer_cancel_accept_desc({ name })}</p>
+              {money ? <p>{money}</p> : null}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

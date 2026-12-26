@@ -41,9 +41,13 @@ describe("tradeMenuItems", () => {
     expect(keys(asked)).toEqual(["report", "cancel"]);
   });
 
-  test("an ended trade offers only Report for a failed one that can be reported", () => {
+  test("an ended trade offers only Report, and only while it can be reported", () => {
     expect(keys(trade({ status: "completed" }))).toEqual([]);
-    expect(keys(trade({ status: "failed", canReport: true }))).toEqual(["report"]);
-    expect(keys(trade({ status: "failed", canReport: false }))).toEqual([]);
+    for (const status of ["failed", "cancelled"] as const) {
+      const items = tradeMenuItems(trade({ status, canReport: true }), true);
+      expect(items.map((item) => item.key)).toEqual(["report"]);
+      check(items[0]?.reason).toBe(null);
+      expect(keys(trade({ status, canReport: false }))).toEqual([]);
+    }
   });
 });

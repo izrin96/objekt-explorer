@@ -8,6 +8,7 @@ import { check } from "@/test/check";
 import { type Deadline, type Leg, type NextStep, type StepKind, nextStep } from "./next-step";
 import {
   askCancelText,
+  cancelMoneyText,
   deadlineText,
   endedText,
   noteText,
@@ -150,6 +151,23 @@ describe("payText", () => {
     check(payText("them", i)).toBe(
       "Agree on payment with binary.bin before you send. They pay $10.00 outside the site, and we can't see payments.",
     );
+  });
+});
+
+describe("cancelMoneyText", () => {
+  const topup = { amount: "40.00", currency: "USD" };
+
+  test("tells the payer to settle, and the payee to return", () => {
+    check(cancelMoneyText({ ...topup, payer: "you" }, "binary.bin")).toBe(
+      "If you already paid $40.00, settle that with binary.bin first. You can report a problem for 14 days after it is cancelled.",
+    );
+    check(cancelMoneyText({ ...topup, payer: "them" }, "binary.bin")).toBe(
+      "If binary.bin already paid you $40.00, return it first. They can report a problem for 14 days after it is cancelled.",
+    );
+  });
+
+  test("says nothing with no top-up", () => {
+    check(cancelMoneyText(null, "binary.bin")).toBe(null);
   });
 });
 
