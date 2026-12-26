@@ -212,8 +212,7 @@ export async function fetchPostCards(
     const account = accountOf.get(post.anchor.userId);
     if (!account) continue;
     const price = post.sale ? priceOf.get(post.sale.id) : undefined;
-    const filed = (list: FeedList) => withoutUnheldProfile(list, addressesOf.get(account.id));
-    const anchor = filed(post.anchor);
+    const anchor = withoutUnheldProfile(post.anchor, addressesOf.get(account.id));
     const address = anchor.profileAddress?.toLowerCase() ?? null;
     result.set(key, {
       postId,
@@ -228,7 +227,7 @@ export async function fetchPostCards(
           name: toPartnerIdentity(
             account.name,
             [post.have, post.want, post.sale].flatMap((list) =>
-              list ? [{ profileAddress: filed(list).profileAddress, matches: 0 }] : [],
+              list ? [{ profileAddress: list.profileAddress, matches: 0 }] : [],
             ),
             addressRows.filter((row) => row.userId === account.id),
           ).name,

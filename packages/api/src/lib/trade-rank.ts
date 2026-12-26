@@ -463,7 +463,8 @@ export function nicknamesByAddress(rows: readonly AddressRef[]) {
 /**
  * Named by the profile of the list with the most matches: its nickname, else its shortened
  * address. When no matched list is filed under a profile, the account's default profile names
- * it, else the account name.
+ * it, else the account name. A list on an address outside `addresses`, the account's own, counts
+ * as filed under none, since another account may hold it.
  */
 export function toPartnerIdentity(
   accountName: string,
@@ -476,16 +477,17 @@ export function toPartnerIdentity(
     nickname: nicknames.get(address) ?? null,
   });
 
-  const ranked = matchedLists.toSorted(
-    (x, y) =>
-      y.matches - x.matches ||
-      Number(y.profileAddress !== null) - Number(x.profileAddress !== null),
-  );
-  const bestAddress = ranked[0]?.profileAddress?.toLowerCase() ?? null;
+  const ranked = matchedLists
+    .map(({ profileAddress, matches }) => {
+      const address = profileAddress?.toLowerCase() ?? null;
+      return { address: address !== null && nicknames.has(address) ? address : null, matches };
+    })
+    .toSorted(
+      (x, y) => y.matches - x.matches || Number(y.address !== null) - Number(x.address !== null),
+    );
+  const bestAddress = ranked[0]?.address ?? null;
   const nickname = bestAddress ? realNickname(bestAddress, refOf(bestAddress).nickname) : null;
-  const others = new Set(
-    ranked.flatMap((list) => (list.profileAddress ? [list.profileAddress.toLowerCase()] : [])),
-  );
+  const others = new Set(ranked.flatMap((list) => list.address ?? []));
   if (bestAddress) others.delete(bestAddress);
 
   if (!bestAddress) {

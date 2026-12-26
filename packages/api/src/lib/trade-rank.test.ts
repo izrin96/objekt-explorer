@@ -695,6 +695,20 @@ describe("toPartnerIdentity", () => {
     ).toEqual({ name: "rin2", address: "0xalt", nickname: "rin2", also: [] });
   });
 
+  test("a list on an address the account does not hold is named as on none", () => {
+    const lost = { profileAddress: "0xkaede", matches: 3 };
+    expect(toPartnerIdentity("rin.account", [lost], [])).toEqual({
+      name: "rin.account",
+      address: null,
+      nickname: null,
+      also: [],
+    });
+    expect(toPartnerIdentity("rin.account", [lost], [rin]).name).toBe("rinrin");
+    expect(
+      toPartnerIdentity("rin.account", [{ profileAddress: "0xrin", matches: 4 }, lost], [rin]).also,
+    ).toEqual([]);
+  });
+
   test("no profile at all names the account", () => {
     expect(toPartnerIdentity("rin.account", [{ profileAddress: null, matches: 3 }], [])).toEqual({
       name: "rin.account",
