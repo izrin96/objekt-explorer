@@ -255,22 +255,25 @@ export async function fetchOwnedLists(
     with: { userAddress: ownerAddress, ...ownPairWith },
     orderBy: { id: "desc" },
   });
+  const rows = found.map((row) => {
+    const ownerId = column === "userId" ? identifier : (row.userAddress?.userId ?? null);
+    const paired = pairedListOf(row);
+    const linkedList = paired && withoutLostProfile(paired, ownerId);
+    const shown = withoutLostProfile(row, ownerId);
+    return { shown, linkedList, address: row.profileAddress };
+  });
   const handle =
     column === "userId" &&
-    found.some((row) => needsTradeHandle({ ...row, linkedList: pairedListOf(row) }))
+    rows.some(({ shown, linkedList }) => needsTradeHandle({ ...shown, linkedList }))
       ? await ownerTradeHandle(identifier)
       : null;
 
-  // oxlint-disable-next-line oxc/no-map-spread
-  return found.map(({ userAddress, postLed, postWanted, postOnly, ...rest }) => {
-    const paired = pairedListOf({ postLed, postWanted });
-    // the owner's own rows keep a lost profile, which the edit form shows
-    const linkedList =
-      paired && column === "profileAddress"
-        ? withoutLostProfile(paired, userAddress?.userId ?? null)
-        : paired;
+  return rows.map(({ shown, linkedList, address }) => {
+    const { userAddress, postLed, postWanted, postOnly, ...rest } = shown;
     return {
       ...rest,
+      // kept when lost: Add to list tells a bound list from a free one by it
+      profileAddress: address,
       ...(column === "userId" && {
         postOnly,
         openToOffers: postLed?.openToOffers ?? postWanted?.openToOffers ?? null,
