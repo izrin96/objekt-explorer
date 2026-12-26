@@ -2,7 +2,7 @@ import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { canHoldSets } from "@repo/api/schemas/list";
 import { ruleLine } from "@repo/api/schemas/list-rule";
 import type { ValidCustomSort } from "@repo/cosmo/types/common";
-import type { ListObjekt } from "@repo/lib/types/objekt";
+import type { ListObjekt, ValidObjekt } from "@repo/lib/types/objekt";
 import {
   type ReactNode,
   useCallback,
@@ -41,6 +41,7 @@ import { useCurrency } from "@/features/settings/use-currency";
 import { useOpenComposer } from "@/features/trade/composer/use-open-composer";
 import { LoadError } from "@/features/trade/load-error";
 import { NearNote } from "@/features/trade/near-note";
+import { RuleTiles } from "@/features/trade/rule-tile";
 import { canShowMatches } from "@/features/trade/show-matches";
 import { NearMatches, ShowMyMatches } from "@/features/trade/show-my-matches";
 import { useListMatches } from "@/features/trade/use-list-matches";
@@ -57,7 +58,7 @@ import { EmptyList } from "./list-empty";
 import { LIST_TITLE_ID } from "./list-header";
 import { formatConvertedPrice, formatPrice } from "./list-price";
 import { ListPartHeading, ListSets } from "./list-sets";
-import { activeNearOf, rulesOnly } from "./list-view-rules";
+import { activeNearOf, matchedRules, matchesBody, rulesOnly } from "./list-view-rules";
 import { RatioChip } from "./ratio-chip";
 import { groupRatio, ratioSideOf, ratioTargets } from "./ratio-text";
 import { RemoveFromListDialog } from "./remove-from-list-dialog";
@@ -181,6 +182,7 @@ function ListEntries() {
   const toggle = useSelection((s) => s.toggle);
   const [activeGroup, setActiveGroup] = useState<ListObjekt[]>([]);
   const openedSetTile = useRef<Element | null>(null);
+  const [ruleObjekt, setRuleObjekt] = useState<ValidObjekt | null>(null);
 
   useClearSelectionOnNavigate();
   useEffect(() => {
@@ -374,7 +376,7 @@ function ListEntries() {
           matching={isWant ? "have" : "want"}
           on={showMatches}
           onChange={setShowMatches}
-          count={matches.slugs?.size ?? null}
+          count={matches.count}
           listIds={matches.listIds}
           near={matches.near?.side}
           pending={matches.pending}
@@ -384,13 +386,39 @@ function ListEntries() {
       <GenerateDiscordButton objekts={discordObjekts} rules={ruleLines} />
     </>
   );
+  const ruleTiles = matches.rules && rules ? matchedRules(matches.rules, rules) : null;
+  const body = matchesBody({
+    matched: matches.slugs,
+    rulesMatched: matches.rules?.length ?? 0,
+    objekts,
+    shown: shown.length,
+    hasRules: (rules?.length ?? 0) > 0,
+  });
   const withRules = (below: ReactNode) => (
     <>
       {onlyRules ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
       {rulesFailed ? (
         <LoadError error={rulesQuery.error} onRetry={() => void rulesQuery.refetch()} />
       ) : (
-        <RulesStrip rules={rules} opensSingle={query.data ? onlyRules : undefined} />
+        <RulesStrip
+          rules={rules}
+          opensSingle={query.data ? onlyRules : undefined}
+          matched={
+            ruleTiles && {
+              count: ruleTiles.length,
+              tiles: (
+                <RuleTiles
+                  tiles={ruleTiles}
+                  collections={matches.collections}
+                  onOpen={(objekt) => {
+                    openedSetTile.current = null;
+                    setRuleObjekt(objekt);
+                  }}
+                />
+              ),
+            }
+          }
+        />
       )}
       {below}
     </>
@@ -483,10 +511,26 @@ function ListEntries() {
         className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2"
       />
 
-      {onlyRules ? null : query.isPending || rarityLoading ? (
+      {onlyRules && body === null ? null : query.isPending || rarityLoading ? (
         <CountedGridSkeleton priced={isSale} />
       ) : query.isError && !query.data ? (
         <LoadError error={query.error} onRetry={() => void query.refetch()} />
+      ) : body === "nothing-matches" ? (
+        <>
+          <EmptyState
+            icon={MagnifyingGlassIcon}
+            title={m.list_matches_empty_title()}
+            hint={nearSection ? undefined : m.list_matches_empty_hint()}
+            action={
+              <Button variant="outline" size="sm" onClick={() => setShowMatches(false)}>
+                {m.list_matches_show_all()}
+              </Button>
+            }
+          />
+          {nearSection}
+        </>
+      ) : body === "rules-match" ? (
+        nearSection
       ) : objekts.length === 0 ? (
         compare !== null ? (
           <EmptyState
@@ -505,27 +549,16 @@ function ListEntries() {
         ) : (
           <EmptyList />
         )
-      ) : shown.length === 0 && matches.slugs ? (
+      ) : shown.length === 0 ? (
         <>
           <EmptyState
             icon={MagnifyingGlassIcon}
-            title={m.list_matches_empty_title()}
-            hint={nearSection ? undefined : m.list_matches_empty_hint()}
-            action={
-              <Button variant="outline" size="sm" onClick={() => setShowMatches(false)}>
-                {m.list_matches_show_all()}
-              </Button>
-            }
+            title={m.home_empty_title()}
+            hint={m.list_filtered_empty_hint()}
+            action={<EmptyStateReset onReset={reset} />}
           />
           {nearSection}
         </>
-      ) : shown.length === 0 ? (
-        <EmptyState
-          icon={MagnifyingGlassIcon}
-          title={m.home_empty_title()}
-          hint={m.list_filtered_empty_hint()}
-          action={<EmptyStateReset onReset={reset} />}
-        />
       ) : (
         <>
           <CountBar aside={user && <SelectModeButton />}>
@@ -565,17 +598,20 @@ function ListEntries() {
       )}
 
       <ObjektDrawer
-        objekt={activeObjekt}
-        onClose={() => setActiveGroup([])}
+        objekt={activeObjekt ?? ruleObjekt}
+        onClose={() => {
+          setActiveGroup([]);
+          setRuleObjekt(null);
+        }}
         owned={showOwned ? ownedCopies : undefined}
         ownedMenu={user ? (item) => <AddToListMenuItem objekts={[item]} /> : undefined}
-        selectable={Boolean(user) && !activeSet}
+        selectable={Boolean(user) && !activeSet && !ruleObjekt}
         finalFocus={() =>
           openedSetTile.current?.isConnected === false
             ? document.getElementById(LIST_TITLE_ID)
             : true
         }
-        menu={user ? menuItems(activeTile) : undefined}
+        menu={user && !ruleObjekt ? menuItems(activeTile) : undefined}
         note={
           activeObjekt && (activeSet || activeNear) ? (
             <>
