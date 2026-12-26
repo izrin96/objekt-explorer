@@ -1,5 +1,5 @@
 import type { GridObjekt } from "@repo/lib/types/objekt";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, ReactNode, Ref } from "react";
 import { useId } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
 export function ShowMyMatches({
+  toggleRef,
   matching,
   on,
   onChange,
@@ -26,6 +27,7 @@ export function ShowMyMatches({
   pending,
   error,
 }: {
+  toggleRef?: Ref<HTMLButtonElement>;
   matching: "have" | "want";
   on: boolean;
   onChange: (on: boolean) => void;
@@ -38,13 +40,14 @@ export function ShowMyMatches({
   return (
     <>
       <TogglePrimitive
+        ref={toggleRef}
         pressed={on}
         onPressedChange={onChange}
         render={
           <Button
             size="sm"
             variant="outline"
-            className="data-pressed:border-foreground data-pressed:bg-input/64 dark:data-pressed:bg-input whitespace-nowrap"
+            className="data-pressed:border-foreground data-pressed:bg-input/64 dark:data-pressed:bg-input scroll-mt-18 whitespace-nowrap"
           />
         }
       >

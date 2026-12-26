@@ -3,11 +3,13 @@ import { canHoldSets } from "@repo/api/schemas/list";
 import { ruleLine } from "@repo/api/schemas/list-rule";
 import type { ValidCustomSort } from "@repo/cosmo/types/common";
 import type { ListObjekt, ValidObjekt } from "@repo/lib/types/objekt";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   type ReactNode,
   useCallback,
   useDeferredValue,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -59,6 +61,7 @@ import { LIST_TITLE_ID } from "./list-header";
 import { formatConvertedPrice, formatPrice } from "./list-price";
 import { ListPartHeading, ListSets } from "./list-sets";
 import { activeNearOf, matchedRules, matchesBody, rulesOnly } from "./list-view-rules";
+import { refetchStaleList } from "./queries";
 import { RatioChip } from "./ratio-chip";
 import { groupRatio, ratioSideOf, ratioTargets } from "./ratio-text";
 import { RemoveFromListDialog } from "./remove-from-list-dialog";
@@ -102,6 +105,7 @@ function ListEntries() {
   const isWant = list.listType === "want";
   const isOwner = useListOwned();
   const { data: user } = useCurrentUser();
+  const queryClient = useQueryClient();
 
   const search = useCompareSearch();
   const compare = isComparing(search) ? search : null;
@@ -116,6 +120,12 @@ function ListEntries() {
   const matchable = canShowMatches(list, !!user, isOwner) && compare === null;
   const [showMatches, setShowMatches] = useState(false);
   const matches = useListMatches(list, matchable && showMatches);
+  const matchesShown = matches.slugs !== null;
+  const matchesToggle = useRef<HTMLButtonElement>(null);
+  // a long open rule above the toggle closes when the matches show, and the page can end up past it
+  useLayoutEffect(() => {
+    if (matchesShown) matchesToggle.current?.scrollIntoView({ block: "nearest" });
+  }, [matchesShown]);
 
   const rulesQuery = useListRules(list.slug, list.listType);
   const rules = isWant ? rulesQuery.data : undefined;
@@ -373,11 +383,12 @@ function ListEntries() {
     <>
       {matchable ? (
         <ShowMyMatches
+          toggleRef={matchesToggle}
           matching={isWant ? "have" : "want"}
           on={showMatches}
           onChange={(on) => {
             setShowMatches(on);
-            if (on && isWant && rulesQuery.isStale) void rulesQuery.refetch();
+            if (on) refetchStaleList(queryClient, list.slug);
           }}
           count={matches.count}
           listIds={matches.listIds}
@@ -394,8 +405,14 @@ function ListEntries() {
     matched: matches.slugs,
     rulesMatched: matches.rules?.length ?? 0,
     objekts,
+    shown: shown.length,
     hasRules: (rules?.length ?? 0) > 0,
   });
+  const showAll = (
+    <Button variant="outline" size="sm" onClick={() => setShowMatches(false)}>
+      {m.list_matches_show_all()}
+    </Button>
+  );
   const withRules = (below: ReactNode) => (
     <>
       {onlyRules ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
@@ -523,16 +540,29 @@ function ListEntries() {
             icon={MagnifyingGlassIcon}
             title={m.list_matches_empty_title()}
             hint={nearSection || onlyRules ? undefined : m.list_matches_empty_hint()}
-            action={
-              <Button variant="outline" size="sm" onClick={() => setShowMatches(false)}>
-                {m.list_matches_show_all()}
-              </Button>
-            }
+            action={showAll}
           />
           {nearSection}
         </>
       ) : body === "rules-match" ? (
         nearSection
+      ) : body === "matches-hidden" ? (
+        <>
+          <EmptyState
+            icon={MagnifyingGlassIcon}
+            title={m.list_matches_hidden_title()}
+            hint={m.list_matches_hidden_hint()}
+            action={
+              <div className="flex flex-wrap justify-center gap-2">
+                {objekts.some((objekt) => matches.slugs?.has(objekt.slug)) ? (
+                  <EmptyStateReset onReset={reset} />
+                ) : null}
+                {showAll}
+              </div>
+            }
+          />
+          {nearSection}
+        </>
       ) : objekts.length === 0 ? (
         compare !== null ? (
           <EmptyState
@@ -552,15 +582,12 @@ function ListEntries() {
           <EmptyList />
         )
       ) : shown.length === 0 ? (
-        <>
-          <EmptyState
-            icon={MagnifyingGlassIcon}
-            title={m.home_empty_title()}
-            hint={m.list_filtered_empty_hint()}
-            action={<EmptyStateReset onReset={reset} />}
-          />
-          {nearSection}
-        </>
+        <EmptyState
+          icon={MagnifyingGlassIcon}
+          title={m.home_empty_title()}
+          hint={m.list_filtered_empty_hint()}
+          action={<EmptyStateReset onReset={reset} />}
+        />
       ) : (
         <>
           <CountBar aside={user && <SelectModeButton />}>

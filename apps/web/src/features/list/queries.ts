@@ -11,6 +11,7 @@ import { orpc } from "@/lib/orpc";
 import { preloadedGet } from "@/lib/preloaded-get";
 
 import { listEntriesUrl } from "./list-entries-url";
+import { listRulesOptions } from "./rules/queries";
 
 export const LIST_QUERY_KEY = ["list"] as const;
 
@@ -52,6 +53,17 @@ export function listEntriesPreload(queryClient: QueryClient, slug: string, searc
       crossOrigin: "anonymous" as const,
     },
   ];
+}
+
+export function refetchStaleList(queryClient: QueryClient, slug: string) {
+  for (const queryKey of [
+    orpc.list.listEntries.key({ input: { slug } }),
+    listRulesOptions(slug).queryKey,
+  ])
+    void queryClient.refetchQueries(
+      { queryKey, type: "active", stale: true },
+      { cancelRefetch: false },
+    );
 }
 
 export const listFindOptions = (slug: string, enabled: boolean) =>
