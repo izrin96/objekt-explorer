@@ -21,12 +21,12 @@
 ## 4. The Trade row
 
 - [x] 4.1 The swap post first, and the chip on it or beside the name (decision 6). Delete `swapThroughRules` and the three `trade_through_rules` keys. Verify: `person-row.test.ts` covers the swap post before one with more matches, no pair, and a pair whose post the row doesn't hold; the scenarios of Swap chip on its post in the browser at both widths; Message and Make offer open on that post, stopped before sending. Checks pass for `web`.
-- [ ] 4.2 `MATCH_CHIP`, the swap chip's look and the rule's count (decision 7), and the Ink role in `DESIGN.md`. Verify: Browse, For you, a person's page, a post's page and a list page in light and dark; every chip's text has at least 4.5:1 contrast on its row; no match mark is green or indigo. Checks pass for `web`.
+- [x] 4.2 `MATCH_CHIP`, the swap chip's look and the rule's count (decision 7), and the Ink role in `DESIGN.md`. Verify: Browse, For you, a person's page, a post's page and a list page in light and dark; every chip's text has at least 4.5:1 contrast on its row; no match mark is green or indigo. Checks pass for `web`.
 
 ## 5. The whole change
 
 - [ ] 5.1 **Needs the owner's go-ahead: production read.** Time Browse and For you read-only, old and new code in turn, page 1, signed out and with the heaviest account. Verify: medians recorded here, growth at most 10%.
-- [ ] 5.2 Look at the list page and For you in ko and ja at 390 px. Verify: nothing cut off, no sideways scroll.
+- [x] 5.2 Look at the list page and For you in ko and ja at 390 px. Verify: nothing cut off, no sideways scroll.
 - [ ] 5.3 `bun run check` and the web build pass, and `openspec validate rule-tiles-and-swap-chip --strict` reports nothing but long descriptions. No agent doc gains a line: `person-row.test.ts` holds what makes a post the lead post and where the chip sits.
 
 ## Workflow follow-up
