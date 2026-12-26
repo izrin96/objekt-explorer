@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { withoutLostProfile } from "./lost-profile";
+import { withoutLostProfile, withoutUnheldProfile } from "./lost-profile";
 
 type List = {
   slug: string;
@@ -36,5 +36,19 @@ describe("withoutLostProfile", () => {
     expect(withoutLostProfile(unfiled, "rin")).toEqual(unfiled);
     const gone = { ...filed("rin"), userAddress: null };
     expect(withoutLostProfile(gone, "rin")).toEqual(gone);
+  });
+});
+
+describe("withoutUnheldProfile", () => {
+  const list = { slug: "aB3xY9", profileAddress: "0xABC", profileSlug: "spares" };
+  const none = { slug: "aB3xY9", profileAddress: null, profileSlug: null };
+
+  test("a list stays under an address its owner holds, in any case", () => {
+    expect(withoutUnheldProfile(list, new Set(["0xabc"]))).toEqual(list);
+  });
+
+  test("a list leaves an address its owner does not hold", () => {
+    expect(withoutUnheldProfile<typeof list | typeof none>(list, new Set(["0xdef"]))).toEqual(none);
+    expect(withoutUnheldProfile<typeof list | typeof none>(list, undefined)).toEqual(none);
   });
 });

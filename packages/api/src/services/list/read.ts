@@ -155,9 +155,24 @@ function toPublicList(result: ListRow, handle: PublicList["tradeHandle"]): Publi
   };
 }
 
+function withoutLostProfiles<T extends ListRow>(found: T) {
+  const shown = <L extends Parameters<typeof withoutLostProfile>[0]>(list: L | null) =>
+    list && withoutLostProfile(list, found.userId);
+  return {
+    ...withoutLostProfile(found, found.userId),
+    postLed: found.postLed && { ...found.postLed, wantList: shown(found.postLed.wantList) },
+    postWanted: found.postWanted && {
+      ...found.postWanted,
+      leadList: shown(found.postWanted.leadList),
+    },
+  };
+}
+
 export async function fetchList(lookup: ListLookup): Promise<PublicList | null> {
-  const row = await readList(lookup);
-  return row ? toPublicList(row, await listTradeHandle(row)) : null;
+  const found = await readList(lookup);
+  if (!found) return null;
+  const row = withoutLostProfiles(found);
+  return toPublicList(row, await listTradeHandle(row));
 }
 
 async function offersMessage(row: ViewerListRow, viewerId: string | undefined) {
@@ -170,16 +185,7 @@ async function offersMessage(row: ViewerListRow, viewerId: string | undefined) {
 export async function fetchListForViewer(lookup: ListLookup, viewerId: string | undefined) {
   const found = await readListForViewer(lookup);
   if (!found) return null;
-  const shown = <T extends Parameters<typeof withoutLostProfile>[0]>(list: T | null) =>
-    list && withoutLostProfile(list, found.userId);
-  const row = {
-    ...withoutLostProfile(found, found.userId),
-    postLed: found.postLed && { ...found.postLed, wantList: shown(found.postLed.wantList) },
-    postWanted: found.postWanted && {
-      ...found.postWanted,
-      leadList: shown(found.postWanted.leadList),
-    },
-  };
+  const row = withoutLostProfiles(found);
   const [handle, messageable] = await Promise.all([
     listTradeHandle(row),
     offersMessage(row, viewerId),
@@ -257,7 +263,12 @@ export async function fetchOwnedLists(
 
   // oxlint-disable-next-line oxc/no-map-spread
   return found.map(({ userAddress, postLed, postWanted, postOnly, ...rest }) => {
-    const linkedList = pairedListOf({ postLed, postWanted });
+    const paired = pairedListOf({ postLed, postWanted });
+    // the owner's own rows keep a lost profile, which the edit form shows
+    const linkedList =
+      paired && column === "profileAddress"
+        ? withoutLostProfile(paired, userAddress?.userId ?? null)
+        : paired;
     return {
       ...rest,
       ...(column === "userId" && {

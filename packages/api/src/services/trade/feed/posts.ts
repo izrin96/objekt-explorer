@@ -6,6 +6,7 @@ import { lists, tradePost, user } from "@repo/db/schema";
 import { and, inArray } from "drizzle-orm";
 
 import { isMessageable, toMessagePref } from "../../../lib/chat-rules";
+import { withoutUnheldProfile } from "../../../lib/lost-profile";
 import { iso } from "../../../lib/time";
 import { assemblePost } from "../../../lib/trade-feed";
 import { addressesByUser, nicknamesByAddress, toPartnerIdentity } from "../../../lib/trade-rank";
@@ -110,8 +111,10 @@ export async function loadPosts(ctx: LoadContext, rows: FeedRow[], need: number)
       ? new Map<string, PersonMatch>()
       : personMatches(viewerId, ownerIds, match?.sides, { skipHiddenPosts }),
   ]);
-  const listById = new Map(feedLists.map((list) => [list.id, list]));
   const addressesOf = addressesByUser(addressRows);
+  const listById = new Map(
+    feedLists.map((list) => [list.id, withoutUnheldProfile(list, addressesOf.get(list.userId))]),
+  );
   const userMap = new Map(users.map((u) => [u.id, u]));
   const nicknameOf = nicknamesByAddress(addressRows);
 

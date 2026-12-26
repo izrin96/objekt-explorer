@@ -12,3 +12,11 @@ export function withoutLostProfile<T extends Filed>(list: T, ownerId: string | n
   if (!list.userAddress || list.userAddress.userId === ownerId) return list;
   return { ...list, profileAddress: null, profileSlug: null, userAddress: null };
 }
+
+/** {@link withoutLostProfile} by the addresses the owner holds, in lower case. */
+export function withoutUnheldProfile<
+  T extends { profileAddress: string | null; profileSlug: string | null },
+>(list: T, held: ReadonlySet<string> | undefined): T {
+  if (list.profileAddress === null || held?.has(list.profileAddress.toLowerCase())) return list;
+  return { ...list, profileAddress: null, profileSlug: null };
+}

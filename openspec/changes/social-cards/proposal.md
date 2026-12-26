@@ -20,7 +20,7 @@ A link to Objekt Tracker pasted into Discord or X shows little or nothing: only 
 ### Modified Capabilities
 
 - `web-trade-person-pages`: the share preview's card becomes a large image; its wording is unchanged.
-- `web-lists`: a list whose owner no longer holds its profile has its plain address again, so neither its page nor its preview names the profile's next holder.
+- `web-lists`: a list whose owner no longer holds its profile has its plain address again, so its page, its preview, Trade's posts and the public API never name the profile's next holder.
 
 ## Non-goals
 
