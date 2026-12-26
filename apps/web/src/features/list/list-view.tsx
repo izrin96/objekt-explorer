@@ -9,7 +9,6 @@ import {
   useCallback,
   useDeferredValue,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -120,12 +119,7 @@ function ListEntries() {
   const matchable = canShowMatches(list, !!user, isOwner) && compare === null;
   const [showMatches, setShowMatches] = useState(false);
   const matches = useListMatches(list, matchable && showMatches);
-  const matchesShown = matches.slugs !== null;
   const matchesToggle = useRef<HTMLButtonElement>(null);
-  // a long open rule above the toggle closes when the matches show, and the page can end up past it
-  useLayoutEffect(() => {
-    if (matchesShown) matchesToggle.current?.scrollIntoView({ block: "nearest" });
-  }, [matchesShown]);
 
   const rulesQuery = useListRules(list.slug, list.listType);
   const rules = isWant ? rulesQuery.data : undefined;
@@ -407,7 +401,13 @@ function ListEntries() {
     objekts,
     shown: shown.length,
     hasRules: (rules?.length ?? 0) > 0,
+    scopeNarrowed,
   });
+  const listBehind = body === "list-behind" && query.data !== undefined;
+  const { refetch } = query;
+  useEffect(() => {
+    if (listBehind) void refetch({ cancelRefetch: false });
+  }, [listBehind, refetch]);
   const showAll = (
     <Button variant="outline" size="sm" onClick={() => setShowMatches(false)}>
       {m.list_matches_show_all()}
@@ -422,6 +422,7 @@ function ListEntries() {
         <RulesStrip
           rules={rules}
           opensSingle={query.data ? onlyRules : undefined}
+          matchesToggle={matchesToggle}
           matched={
             ruleTiles && {
               count: ruleTiles.length,
@@ -539,24 +540,24 @@ function ListEntries() {
           <EmptyState
             icon={MagnifyingGlassIcon}
             title={m.list_matches_empty_title()}
-            hint={nearSection || onlyRules ? undefined : m.list_matches_empty_hint()}
+            hint={matches.near || onlyRules ? undefined : m.list_matches_empty_hint()}
             action={showAll}
           />
           {nearSection}
         </>
       ) : body === "rules-match" ? (
         nearSection
-      ) : body === "matches-hidden" ? (
+      ) : listBehind && query.isFetching ? (
+        <CountedGridSkeleton priced={isSale} />
+      ) : body !== null ? (
         <>
           <EmptyState
             icon={MagnifyingGlassIcon}
-            title={m.list_matches_hidden_title()}
-            hint={m.list_matches_hidden_hint()}
+            title={listBehind ? m.home_empty_title() : m.list_matches_hidden_title()}
+            hint={listBehind ? undefined : m.list_matches_hidden_hint()}
             action={
               <div className="flex flex-wrap justify-center gap-2">
-                {objekts.some((objekt) => matches.slugs?.has(objekt.slug)) ? (
-                  <EmptyStateReset onReset={reset} />
-                ) : null}
+                {body === "filters-hide" ? <EmptyStateReset onReset={reset} /> : null}
                 {showAll}
               </div>
             }

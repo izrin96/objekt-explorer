@@ -60,9 +60,10 @@ describe("matchesBody", () => {
   const page = {
     matched: new Set<string>(),
     rulesMatched: 0,
-    objekts: ["objekt"],
+    objekts: [{ slug: "b" }],
     shown: 0,
     hasRules: false,
+    scopeNarrowed: false,
   };
 
   test("off, or still loading", () => {
@@ -75,18 +76,28 @@ describe("matchesBody", () => {
     expect(matchesBody({ ...page, hasRules: true, objekts: [] })).toBe("nothing-matches");
   });
 
+  const matched = new Set(["a"]);
+
   test("an objekt matches", () => {
-    const matched = new Set(["a"]);
     expect(matchesBody({ ...page, matched, shown: 1 })).toBeNull();
-    expect(matchesBody({ ...page, matched, hasRules: true, objekts: [] })).toBeNull();
   });
 
-  test("the filters or the artist choice hide every objekt that matches", () => {
-    const matched = new Set(["a"]);
-    expect(matchesBody({ ...page, matched })).toBe("matches-hidden");
-    expect(matchesBody({ ...page, matched, hasRules: true, rulesMatched: 1 })).toBe(
-      "matches-hidden",
-    );
+  test("the filters hide every objekt that matches", () => {
+    const hidden = { ...page, matched, objekts: [{ slug: "a" }, { slug: "b" }] };
+    expect(matchesBody(hidden)).toBe("filters-hide");
+    expect(matchesBody({ ...hidden, scopeNarrowed: true })).toBe("filters-hide");
+    expect(matchesBody({ ...hidden, hasRules: true, rulesMatched: 1 })).toBe("filters-hide");
+  });
+
+  test("the artist choice hides every objekt that matches, or the whole list", () => {
+    const narrowed = { ...page, matched, scopeNarrowed: true };
+    expect(matchesBody(narrowed)).toBe("artists-hide");
+    expect(matchesBody({ ...narrowed, objekts: [] })).toBe("artists-hide");
+  });
+
+  test("a match the page's older entries don't hold", () => {
+    expect(matchesBody({ ...page, matched })).toBe("list-behind");
+    expect(matchesBody({ ...page, matched, hasRules: true, objekts: [] })).toBe("list-behind");
   });
 
   test("a list with nothing on it keeps its own empty state", () => {
