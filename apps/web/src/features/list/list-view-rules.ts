@@ -36,19 +36,16 @@ export function matchesBody({
   matched,
   rulesMatched,
   objekts,
-  shown,
   hasRules,
 }: {
   matched: ReadonlySet<string> | null;
   rulesMatched: number;
-  objekts: readonly { slug: string }[];
-  shown: number;
+  objekts: readonly unknown[];
   hasRules: boolean;
 }): "nothing-matches" | "rules-match" | null {
-  if (!matched || shown > 0) return null;
-  if (rulesMatched === 0) return objekts.length > 0 || hasRules ? "nothing-matches" : null;
-  if (objekts.length === 0 || objekts.some(({ slug }) => matched.has(slug))) return null;
-  return "rules-match";
+  if (!matched || matched.size > 0) return null;
+  if (rulesMatched > 0) return objekts.length > 0 ? "rules-match" : null;
+  return objekts.length > 0 || hasRules ? "nothing-matches" : null;
 }
 
 type NearMatches = {

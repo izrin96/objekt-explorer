@@ -375,7 +375,10 @@ function ListEntries() {
         <ShowMyMatches
           matching={isWant ? "have" : "want"}
           on={showMatches}
-          onChange={setShowMatches}
+          onChange={(on) => {
+            setShowMatches(on);
+            if (on && isWant && rulesQuery.isStale) void rulesQuery.refetch();
+          }}
           count={matches.count}
           listIds={matches.listIds}
           near={matches.near?.side}
@@ -391,7 +394,6 @@ function ListEntries() {
     matched: matches.slugs,
     rulesMatched: matches.rules?.length ?? 0,
     objekts,
-    shown: shown.length,
     hasRules: (rules?.length ?? 0) > 0,
   });
   const withRules = (below: ReactNode) => (
@@ -520,7 +522,7 @@ function ListEntries() {
           <EmptyState
             icon={MagnifyingGlassIcon}
             title={m.list_matches_empty_title()}
-            hint={nearSection ? undefined : m.list_matches_empty_hint()}
+            hint={nearSection || onlyRules ? undefined : m.list_matches_empty_hint()}
             action={
               <Button variant="outline" size="sm" onClick={() => setShowMatches(false)}>
                 {m.list_matches_show_all()}
