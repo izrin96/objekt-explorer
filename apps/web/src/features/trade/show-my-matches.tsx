@@ -6,13 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { TogglePrimitive } from "@/components/ui/toggle";
 import { ObjektStaticGrid } from "@/features/objekt/objekt-virtual-grid";
-import { NEAR_RING } from "@/features/objekt/thumb-grid";
+import { MATCH_CHIP, NEAR_RING } from "@/features/objekt/thumb-grid";
 import { MatchedListsChip } from "@/features/trade/matched-lists";
 import type { SideNear } from "@/features/trade/near";
 import { nearCountText, nearRingText } from "@/lib/near-text";
 import { formatCount } from "@/lib/number";
 import { refusalText } from "@/lib/refusal";
-import { toneChip } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
@@ -63,7 +62,7 @@ export function ShowMyMatches({
         <MatchedListsChip
           listIds={listIds}
           near={near}
-          className={cn(toneChip("success"), "h-6 shrink-0 rounded-sm border px-1.5 text-xs")}
+          className={cn(MATCH_CHIP, "h-6 shrink-0 rounded-sm border px-1.5 text-xs")}
         >
           {matching === "have"
             ? m.trade_list_count_you_have({ count: formatCount(count) })

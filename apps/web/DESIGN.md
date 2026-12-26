@@ -159,6 +159,7 @@ Colour off the cards has a job. Depth is flat and tonal: surfaces sit apart by a
 ## Colour roles
 
 - **Binder Black / White**: the primary button and the selected calendar day, the one solid high-contrast fill in the chrome.
+- **Ink**: a match. The ring on a matched card, the "14 you want" chips and "You can swap 2", which has the stronger edge.
 - **Index Indigo**: focus rings, the current selection, hover washes and text selection.
 - **Have Teal, Want Amber, Sale Rose**: the three list types, wherever a list, entry or post shows its kind.
 - **Progress Indigo**: a trade that is moving.
@@ -174,7 +175,7 @@ Colour off the cards has a job. Depth is flat and tonal: surfaces sit apart by a
 
 **The One Meaning Rule.** Each signal hue has one meaning: green is verified, teal is have, indigo is focus and selection. A status colour never stands in for a category (an objekt being spun is no error).
 
-**The Ink on Tint Rule.** A chip is ink on a tint with an edge, built with `toneChip` from `lib/tone.ts`. Text on a solid fill is white; the `*-foreground` tokens are ink for tints.
+**The Ink on Tint Rule.** A chip is ink on a tint with an edge, built with `toneChip` from `lib/tone.ts`. A match chip has the edge and no tint: `MATCH_CHIP` from `features/objekt/thumb-grid.tsx`. Text on a solid fill is white; the `*-foreground` tokens are ink for tints.
 
 **The Identifier Rule.** Mono (JetBrains Mono, slashed zero) is for identifiers: values read character by character to copy or compare (serials, collection numbers, addresses, deal numbers). Counts, prices, percentages, ranks and dates stay in the sans with proportional figures.
 
