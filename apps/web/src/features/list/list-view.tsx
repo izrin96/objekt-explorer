@@ -9,6 +9,7 @@ import {
   useCallback,
   useDeferredValue,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -119,6 +120,12 @@ function ListEntries() {
   const matchable = canShowMatches(list, !!user, isOwner) && compare === null;
   const [showMatches, setShowMatches] = useState(false);
   const matches = useListMatches(list, matchable && showMatches);
+  const matchesShown = matches.slugs !== null;
+  const matchesToggle = useRef<HTMLButtonElement>(null);
+  // a long open rule above the toggle closes when the matches show, and the page can end up past it
+  useLayoutEffect(() => {
+    if (matchesShown) matchesToggle.current?.scrollIntoView({ block: "nearest" });
+  }, [matchesShown]);
 
   const rulesQuery = useListRules(list.slug, list.listType);
   const rules = isWant ? rulesQuery.data : undefined;
@@ -376,6 +383,7 @@ function ListEntries() {
     <>
       {matchable ? (
         <ShowMyMatches
+          toggleRef={matchesToggle}
           matching={isWant ? "have" : "want"}
           on={showMatches}
           onChange={(on) => {
