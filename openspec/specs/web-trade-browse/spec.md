@@ -451,16 +451,16 @@ A person with posts on Trade SHALL be able to bump once every 24 hours. A bump S
 - **THEN** "binary hunt" takes the time it was posted as its bump, and the next bump is allowed 24 hours after that
 
 ### Requirement: Your posts and Post a list
-A signed-in viewer's posts SHALL be summarised above the feed in one row: the title Your posts, how many of them are listed, how many are idle, when the next bump is allowed while it is not, the one Bump control (see Bump), disabled until then, a Copy link control, a New post control that opens the post composer, and a control that shows or hides the posts. The row SHALL show on Browse; For you and a signed-out visitor SHALL keep a New post control above the feed in its place. Shown, each entry SHALL be one post and show:
+A signed-in viewer's posts SHALL be summarised above the feed in one row: the title Your posts, how many of them are listed, how many are idle, how many have nothing left (see Posts nobody can see), when the next bump is allowed while it is not and no trade block applies, the one Bump control (see Bump), disabled until then, a Copy link control, a New post control that opens the post composer, and a control that shows or hides the posts. The row SHALL show on Browse; For you and a signed-out visitor SHALL keep a New post control above the feed in its place. Shown, each entry SHALL be one post and show:
 - its tags, its kind (Swap, Sell or Buy), its name when it has one, and its label (see Post label and Names on Trade posts);
 - each side with its role: Offering for a have side, Looking for for a want side, Selling for a sale side; a side held by one of the viewer's lists, as a post that follows a list holds it, also names that list, linking to its list page;
 - the option it carries: "Would also pay" on a Swap post that would, "Also on Market" on a Sell post;
-- whether the post is listed or idle, and when it was last changed;
+- whether the post is listed, idle, out of objekts or hidden (see Posts nobody can see), and when it was last changed;
 - a menu with Edit post, View post, Copy link, Take off Trade and Delete post (see Delete post).
 
-The row's Copy link SHALL copy the viewer's person page (see `web-trade-person-pages`), `/trade/@<their handle>`, and each entry's menu SHALL also hold Copy link, copying that post's page, `/trade/@<their handle>/<anchor slug>`; each confirms with "Link copied" and the copied address. The row's Copy link SHALL be disabled while none of the posts is listed, the viewer is under a trade block, or the viewer has no linked Cosmo profile and so no handle, staying focusable and saying which reason applies. An entry's View post SHALL open that post's page in the same tab. An entry's View post and Copy link SHALL each be disabled in the same way while that post is idle, or for the same block or missing profile.
+The row's Copy link SHALL copy the viewer's person page (see `web-trade-person-pages`), `/trade/@<their handle>`, and each entry's menu SHALL also hold Copy link, copying that post's page, `/trade/@<their handle>/<anchor slug>`; each confirms with "Link copied" and the copied address. The row's Copy link SHALL be disabled while none of the posts is listed, the viewer is under a trade block, or the viewer has no linked Cosmo profile and so no handle, staying focusable and saying which reason applies. An entry's View post SHALL open that post's page in the same tab. An entry's View post and Copy link SHALL each be disabled in the same way while that post is idle or has nothing left, or for the same block or missing profile.
 
-With no choice saved in this browser, the posts SHALL start shown when any of them is idle, and hidden otherwise. Showing or hiding them SHALL be remembered in this browser, and that choice SHALL win over the default. A viewer with no posts SHALL see the row say they have no posts on Trade, with New post. A signed-out visitor activating New post SHALL be sent to `/login?redirect=/trade`.
+With no choice saved in this browser, the posts SHALL start shown when any of them is idle or has nothing left, and hidden otherwise. Showing or hiding them SHALL be remembered in this browser, and that choice SHALL win over the default. A viewer with no posts SHALL see the row say they have no posts on Trade, with New post. A signed-out visitor activating New post SHALL be sent to `/login?redirect=/trade`.
 
 #### Scenario: New post on For you
 - **WHEN** a signed-in viewer opens `/trade/for-you`
@@ -2664,3 +2664,34 @@ Copy from a list… and Keep a copy SHALL carry sets by the rule for copies of a
 #### Scenario: Keep a copy
 - **WHEN** Has follows "doubles", which holds a complete set for 4, and the viewer chooses Stop following, then Keep a copy
 - **THEN** Has holds its own copy of the set, still for 4
+
+### Requirement: Posts nobody can see
+Your posts SHALL NOT call a post listed while nobody else can see it. The first of these that holds SHALL give the post's badge:
+1. **Hidden**, while the viewer is under a trade block, with the line "Your account has a trade block, which hides your posts from Trade." once for all their posts;
+2. **Nothing left**, while no list on the post's sides on Trade holds an entry, with "Nobody sees this post. Edit it to add objekts.";
+3. **Idle**, as before;
+4. **Listed**.
+
+Under a trade block the row SHALL count no post as listed, idle or out of objekts, SHALL disable Bump with the block as its reason, reachable by keyboard, and SHALL leave out "Also on Market". A post with nothing left SHALL not say that a bump brings it back, and its View post and Copy link SHALL give its own line as their reason. The row's Copy link SHALL give that line when no post is listed and none is idle.
+
+A post SHALL count as having nothing left from its entries alone. A post whose entries are all there but can't be traded just now, such as a set missing an objekt, keeps its badge.
+
+#### Scenario: Everything was sold
+- **WHEN** the three objekts of the viewer's Sell post `#P-005` were sent away and left its list, and it was bumped yesterday
+- **THEN** its entry shows "Nothing left" and "Nobody sees this post. Edit it to add objekts.", the row counts it as 1 with nothing left and not as listed, and Edit post works
+
+#### Scenario: One side left
+- **WHEN** the have side of a Swap post is empty and its want side holds 12 collections
+- **THEN** the post reads Listed
+
+#### Scenario: Empty and idle
+- **WHEN** a post with nothing left had no bump or change for 40 days
+- **THEN** it shows "Nothing left", not Idle, and no line about bumping
+
+#### Scenario: Under a trade block
+- **WHEN** a viewer under a trade block with 3 posts opens Your posts
+- **THEN** each post shows Hidden, the block line shows once, the row counts none as listed, and Bump is disabled and says why
+
+#### Scenario: Filled again
+- **WHEN** the viewer adds an objekt to `#P-005` and saves
+- **THEN** it reads Listed, if it isn't idle

@@ -5,6 +5,8 @@ Private one-to-one chat on `apps/web` at `/messages`: one conversation per pair 
 
 ## Requirements
 
+
+
 ### Requirement: One conversation per pair
 Two accounts SHALL have at most one conversation between them, whoever starts it. Starting a chat with someone the user already has a conversation with SHALL reopen that conversation, adding any attached card as a new message. A user SHALL never start a conversation with themselves.
 
@@ -818,6 +820,7 @@ The row's deal line SHALL read as the table in "Wording by state" gives it, whic
 | Asked to cancel | the partner asked to cancel and the viewer has not answered | T-n · They asked to cancel | yes |
 | You asked to cancel | the viewer asked to cancel and the partner has not answered | T-n · Waiting for them to answer | no |
 | You decide | the partner sent a different copy the viewer has not answered | T-n · Different copy to decide | yes |
+| They send first | as Your turn, and the partner goes first (see Who sends first in `web-verified-trades`) | T-n · They send first · send N | yes |
 | Your turn | the viewer owes objekts they can send | T-n · Your turn · send N | yes |
 | Their turn | the viewer owes nothing more | T-n · Waiting for them · v of t | no |
 | Stuck | what the viewer still owes can't be transferred | T-n · Can't be sent · v of t | no |
@@ -844,6 +847,14 @@ The row's deal line SHALL read as the table in "Wording by state" gives it, whic
 #### Scenario: Asked to cancel
 - **WHEN** dalgom asked to cancel T-87, and izrin96 also owes objekts
 - **THEN** izrin96's row reads "T-87 · They asked to cancel", the conversation is under Needs you, and dalgom's row reads "T-87 · Waiting for them to answer"
+
+#### Scenario: They send first
+- **WHEN** both sides of T-89 give, neither has sent, haneul_07 was suggested to send first, and izrin96 owes 4 objekts they can send
+- **THEN** izrin96's row reads "T-89 · They send first · send 4", the conversation is under Needs you, and haneul_07's row reads "T-89 · Your turn · send 4"
+
+#### Scenario: They sent, now your turn
+- **WHEN** haneul_07 was suggested first and everything they give has verified
+- **THEN** izrin96's row reads "T-89 · Your turn · send 4"
 
 #### Scenario: Stuck
 - **WHEN** the only objekt izrin96 still owes in T-91 reads as non-transferable, and 2 of 6 are verified
@@ -967,6 +978,7 @@ Under its header, the thread SHALL show one strip for the conversation's deal: a
 | Offer to you | O-n · Waiting for you | {name} sent an offer. It expires in {time}. | Review offer |
 | Offer from you | O-n · Waiting for them | It expires in {time}. | View offer |
 | You decide | T-n · In progress · you decide · v of t | none | Open trade |
+| They send first | T-n · In progress · they send first · v of t | {name} sends first, then you send N objekts | Open trade |
 | Your turn | T-n · In progress · your turn · v of t | Send N objekts to {name} in Cosmo | Open trade |
 | Their turn | T-n · In progress · their turn · v of t | Waiting for {name} to send their part | Open trade |
 | Stuck | T-n · In progress · can't send · v of t | none | Open trade |
@@ -979,6 +991,10 @@ Under its header, the thread SHALL show one strip for the conversation's deal: a
 #### Scenario: Your turn
 - **WHEN** izrin96 opens the thread with haneul_07 while T-89 waits on izrin96 to send 4, and 2 of 8 are verified
 - **THEN** the strip reads "T-89 · In progress · your turn · 2 of 8", "Send 4 objekts to haneul_07 in Cosmo", and Open trade leads to `/trade/mine/89`
+
+#### Scenario: They send first
+- **WHEN** izrin96 opens the thread with haneul_07 at 1280 px while haneul_07 goes first in T-89, izrin96 owes 4 objekts, and 0 of 8 are verified
+- **THEN** the strip reads "T-89 · In progress · they send first · 0 of 8", then "haneul_07 sends first, then you send 4 objekts", with Open trade
 
 #### Scenario: Stuck
 - **WHEN** izrin96 opens the thread for T-91, whose objekt izrin96 owes can't be transferred, with 2 of 6 verified
@@ -1033,7 +1049,7 @@ Open trade and Rate SHALL lead to the trade's page, `/trade/mine/{n}`. Review of
 ### Requirement: Deal strip layout
 The strip's line SHALL truncate as the row's deal line does, keeping the number and "v of t" whole. Below `md` the strip SHALL be one line, without its second line and without "v of t", and keep its action as a labelled button; the strip is never a link as a whole. It SHALL stay one line and in view under the header while the message box has focus and the on-screen keyboard is open.
 
-Below `md`, a trade in the Your turn, Their turn or Stuck state SHALL read the Inbox row's short words in place of the "Strip by state" table's words: "Your turn", "Waiting for them" and "Can't be sent", so whose turn it is is not cut off; these SHALL fit whole from 360 px. Every other state SHALL read the table's words, and from `md` up every state SHALL read as the table gives it, "v of t" included.
+Below `md`, a trade in the They send first, Your turn, Their turn or Stuck state SHALL read the Inbox row's short words in place of the "Strip by state" table's words: "They send first", "Your turn", "Waiting for them" and "Can't be sent", so whose turn it is is not cut off; these SHALL fit whole from 360 px. Every other state SHALL read the table's words, and from `md` up every state SHALL read as the table gives it, "v of t" included.
 
 #### Scenario: Phone
 - **WHEN** izrin96 opens the thread with haneul_07 at 390 px and focuses the message box
@@ -1042,6 +1058,10 @@ Below `md`, a trade in the Your turn, Their turn or Stuck state SHALL read the I
 #### Scenario: Narrow phone, their turn
 - **WHEN** izrin96 opens the thread for T-89 at 360 px while it waits on haneul_07, with 2 of 8 verified
 - **THEN** the strip reads "T-89 · Waiting for them" in full, with "Open trade"
+
+#### Scenario: Narrow phone, they send first
+- **WHEN** izrin96 opens the thread for T-89 at 360 px while haneul_07 goes first
+- **THEN** the strip reads "T-89 · They send first" in full, with "Open trade"
 
 #### Scenario: Phone, a different copy to decide
 - **WHEN** izrin96 opens the thread for a trade where izrin96 must decide on a different copy, at 390 px

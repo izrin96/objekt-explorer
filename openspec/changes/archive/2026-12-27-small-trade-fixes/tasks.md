@@ -54,6 +54,6 @@
 
 ## Workflow follow-up
 
-- Take B5, B6, B8, the C4 leftover, the note and the code input out of `design/backlog.md` once they are live.
-- A native reader checks the ko and ja strings.
-- Archive after the web is live.
+- Live since 2026-12-27 12:06 UTC: web only, `6fbb853a`. Seen on production, looking only: the hints on a WTT and a WTS post, the note on hover, and Your posts with a listed post. No case of the open-offer line, Nothing left, Hidden or They send first was there to see, and the code boxes were left closed, since they start a real Cosmo sign-in. No error in the logs or Sentry in the first minutes.
+- B5, B6, B8, the C4 leftover, the note and the code input left `design/backlog.md` the same day.
+- Still owed: a native reader checks the new ko and ja strings, and `trade_own_empty_hint`, whose words changed.

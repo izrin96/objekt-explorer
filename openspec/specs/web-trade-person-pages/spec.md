@@ -113,7 +113,7 @@ When the slug names no post Browse keeps for that person, whether taken down, id
 ### Requirement: Owner's view
 The owner SHALL see their own row as on Browse: the "You" tag, no counts, no Make offer or Message, and each post's menu with the owner's actions (see `web-trade-browse` Owner actions on a post). The person page SHALL show Bump among the row's actions; a post page SHALL show Edit post, which opens the post composer for that post and returns to the page, Copy link, Take off Trade, which acts as Take off Trade in Your posts does, and Bump. Bump SHALL act as Your posts' Bump does, disabled and saying when the next bump is allowed while it is not.
 
-When the row would not show (see Nothing to show), the owner SHALL see an empty state that says why and offers the fix, the first that applies: no posts, with New post; a trade block hiding their posts; every post idle, with Bump and a link to Your posts; otherwise, that their posts have nothing left to show, with a link to Your posts.
+When the row would not show (see Nothing to show), the owner SHALL see an empty state that says why and offers the fix, the first that applies: no posts, with New post; a trade block hiding their posts; every post idle or with nothing left, at least one of them idle, with Bump and a link to Your posts; otherwise, that their posts have nothing left to show, with a link to Your posts. A post with nothing left SHALL count as that, not as idle, however long ago it was bumped (see Posts nobody can see in `web-trade-browse`), and the page SHALL NOT call it listed.
 
 #### Scenario: Owner opens their post
 - **WHEN** rin.trades opens `/trade/@rin.trades/<spares slug>`
@@ -138,6 +138,14 @@ When the row would not show (see Nothing to show), the owner SHALL see an empty 
 #### Scenario: Listed but nothing left
 - **WHEN** an owner's only listed post is a have list whose every copy has left their profile
 - **THEN** the page says their posts have nothing left to show on Trade and links to Your posts
+
+#### Scenario: One idle, one with nothing left
+- **WHEN** an owner has an idle post and a post whose every copy has left their profile, and opens their own person page
+- **THEN** the page says their posts are idle and offers Bump and a link to Your posts
+
+#### Scenario: Idle with nothing left
+- **WHEN** an owner's only post has nothing left and had no bump or change for 40 days
+- **THEN** the page says their posts have nothing left to show, links to Your posts and offers no Bump
 
 ### Requirement: Signed-out view
 A visitor without a session SHALL see the row with no counts or rings. Make offer and Message SHALL lead to sign in, returning to the same page.

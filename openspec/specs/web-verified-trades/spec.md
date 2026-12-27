@@ -276,7 +276,7 @@ The trade page SHALL suggest which party sends first, the same way to both. When
 - on a tie, the party with fewer verified trades sends first;
 - on a tie, the newer account sends first.
 
-When both parties give, the next-step banner SHALL carry the suggestion while it shows Your turn, saying it is a suggestion that stops neither party. In every other in-progress state, the trade's clock SHALL carry it in one line. It SHALL say when the suggested party has already sent ("You did, so it's their turn"). While the partner is the suggested party and has not sent everything they give, the Your turn banner SHALL say that the partner sends first and SHALL NOT say that it is the viewer's turn. The suggestion SHALL NOT block either party.
+When both parties give, the next-step banner SHALL carry the suggestion while it shows Your turn, saying it is a suggestion that stops neither party. In every other in-progress state, the trade's clock SHALL carry it in one line. It SHALL say when the suggested party has already sent ("You did, so it's their turn"). While the partner is the suggested party and has not sent everything they give, the Your turn banner SHALL say that the partner sends first and SHALL NOT say that it is the viewer's turn; the Inbox row and the chat strip SHALL say the same (see Deal line wording in `web-chat`). The trade SHALL still count as waiting on the viewer in Needs you, so it isn't forgotten if the partner never sends. The suggestion SHALL NOT block either party.
 
 #### Scenario: Newer trader
 - **WHEN** binary.bin has 31 verified trades and the user has 2, and neither has unfinished trades
@@ -304,7 +304,7 @@ When both parties give, the next-step banner SHALL carry the suggestion while it
 
 #### Scenario: Still counted as the user's turn elsewhere
 - **WHEN** binary.bin was suggested first and has not sent, and the user owes an objekt they can send
-- **THEN** My trades, the Inbox row and the chat strip show the trade as they do for any trade in Your turn
+- **THEN** My trades shows the trade as In progress, as it does any running trade, and the conversation is listed and counted under Needs you, while its row and strip say "They send first" and "they send first"
 
 ### Requirement: Cancel locks after the first transfer
 Either party SHALL be able to cancel an in-progress trade only while none of its legs is verified and it holds no received wrong copy that is waiting on the receiver or was declined (see Wrong copy sent). After that, Cancel trade SHALL show disabled in the actions menu with "Cancelling is locked after the first verified transfer", and the banner SHALL not offer it.
