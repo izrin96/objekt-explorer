@@ -32,11 +32,11 @@ import { AwayHint } from "./mark-received";
 import { type Leg, type NextStep, type Payer, tradeEnd } from "./next-step";
 import {
   askCancelText,
+  bannerChipText,
   deadlineText,
   endedText,
   noteText,
   payText,
-  stepChipText,
   yourTurnText,
   type CardFormat,
 } from "./next-step-text";
@@ -270,7 +270,7 @@ export function NextStepBanner({
         </span>
         <div className="flex min-w-0 flex-1 basis-48 flex-col gap-1.5">
           <StatusBadge tone={tone} className="self-start">
-            {stepChipText(step.kind)}
+            {bannerChipText(step)}
           </StatusBadge>
           <h1
             id={titleId}

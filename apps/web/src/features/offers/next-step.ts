@@ -266,7 +266,7 @@ export function sideStatus(trade: Trade, side: "give" | "get"): SideStatus | nul
     const youOwe = trade.legs.some(
       (leg) => leg.fromYou && leg.state === "waiting" && pending(leg).length === 0,
     );
-    return youOwe ? "afterYouSend" : "waitingOnThem";
+    return youOwe && sendBody(trade) !== "firstThem" ? "afterYouSend" : "waitingOnThem";
   }
   return side === "give" ? "sentVerified" : "verified";
 }

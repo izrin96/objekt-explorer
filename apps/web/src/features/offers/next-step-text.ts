@@ -117,7 +117,7 @@ function sendBody(step: Extract<NextStep, { kind: "yourTurn" }>, name: string) {
     case "firstYou":
       return joinSentences([m.offer_first_you(), m.offer_next_suggestion()]);
     case "firstThem":
-      return joinSentences([m.offer_first_them({ name }), m.offer_next_suggestion()]);
+      return m.offer_next_suggestion();
     case "firstThemSent":
       return joinSentences([m.offer_first_them({ name }), m.offer_first_them_sent({ name })]);
   }
@@ -130,14 +130,15 @@ export function yourTurnText(
   sendTo: string = name,
 ) {
   const [only] = step.legs;
+  const objekts =
+    step.legs.length === 1 && only
+      ? nameOf(only)
+      : m.offer_next_objekts_multiple({ count: formatCount(step.legs.length) });
   return {
-    title: m.offer_next_your_turn({
-      objekts:
-        step.legs.length === 1 && only
-          ? nameOf(only)
-          : m.offer_next_objekts_multiple({ count: formatCount(step.legs.length) }),
-      name: sendTo,
-    }),
+    title:
+      step.body === "firstThem"
+        ? m.offer_next_they_first({ name, objekts })
+        : m.offer_next_your_turn({ objekts, name: sendTo }),
     body: sendBody(step, name),
   };
 }
@@ -158,6 +159,12 @@ export function askCancelText(kind: "theyAskCancel" | "youAskCancel", name: stri
   return kind === "theyAskCancel"
     ? { title: m.offer_next_they_ask_cancel({ name }), body: m.offer_next_they_ask_cancel_body() }
     : { title: m.offer_next_you_ask_cancel({ name }), body: m.offer_next_you_ask_cancel_body() };
+}
+
+export function bannerChipText(step: NextStep) {
+  return step.kind === "yourTurn" && step.body === "firstThem"
+    ? m.offer_chip_they_first()
+    : stepChipText(step.kind);
 }
 
 export function stepChipText(kind: StepKind) {

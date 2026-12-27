@@ -331,6 +331,23 @@ describe("sideStatus", () => {
     expect(sideStatus(t, "get")).toBe("afterYouSend");
   });
 
+  test("they send first: waiting on them, even once part of it arrived", () => {
+    const firstSender = { userId: "p", you: false, sent: false };
+    const none = trade({ firstSender });
+    expect(sideStatus(none, "give")).toBe("youOwe");
+    expect(sideStatus(none, "get")).toBe("waitingOnThem");
+    const part = trade({
+      legs: [leg(), verified({ fromYou: false }), leg({ fromYou: false })],
+      firstSender,
+    });
+    expect(sideStatus(part, "get")).toBe("waitingOnThem");
+  });
+
+  test("you send first: after you send", () => {
+    const t = trade({ firstSender: { userId: "u", you: true, sent: false } });
+    expect(sideStatus(t, "get")).toBe("afterYouSend");
+  });
+
   test("a pending copy on either side reads different copy", () => {
     const received = trade({ legs: [verified(), leg({ fromYou: false, substitutes: [copy()] })] });
     expect(sideStatus(received, "get")).toBe("differentCopy");
