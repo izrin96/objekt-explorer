@@ -1544,7 +1544,7 @@ When a side is already on Trade, which only a side of the post being edited can 
 - **THEN** the sheet has no on-Trade note
 
 ### Requirement: Objekt menu in the composer
-Each objekt thumbnail of a picked side of the preview SHALL open a menu of the list page's entry actions for that objekt: Add to list… on every side, Set price on a sale list with a currency, Set ratio on a side that swaps, and Remove from list on every side. Each SHALL open the list page's own dialog, Remove asking first; Add to list… offers the lists the list page's does, a bound list's objekts also going to that profile's other bound lists. A save SHALL apply to the list at once and keep the composer's picks, also when the viewer leaves without posting. A refused save SHALL say why and keep the dialog open.
+Each objekt thumbnail of a picked side of the preview SHALL open a menu of the list page's entry actions for that objekt: Add to list… on every side, Set price on a sale list with a currency, Set ratio on a side that swaps, Set count on Wants (see `web-lists` Set count), and Remove from list on every side. Each SHALL open the list page's own dialog, Remove asking first; Add to list… offers the lists the list page's does, a bound list's objekts also going to that profile's other bound lists. A save SHALL apply to the list at once and keep the composer's picks, also when the viewer leaves without posting. A refused save SHALL say why and keep the dialog open.
 
 #### Scenario: Remove while posting
 - **WHEN** the viewer picks Swap with have list "spares" holding Lynn SCO #12 and Lynn SCO #30, opens the menu of Lynn SCO #12, chooses Remove from list and confirms
@@ -1556,7 +1556,7 @@ Each objekt thumbnail of a picked side of the preview SHALL open a menu of the l
 
 #### Scenario: What each side offers
 - **WHEN** the viewer opens the menu of an objekt on a sale list, on a Swap post's have list, and on a Buy post's want list
-- **THEN** the sale objekt offers Add to list…, Set price and Remove from list, the have objekt Add to list…, Set ratio and Remove from list, and the Buy want objekt Add to list… and Remove from list
+- **THEN** the sale objekt offers Add to list…, Set price and Remove from list, the have objekt Add to list…, Set ratio and Remove from list, and the Buy want objekt Add to list…, Set count and Remove from list
 
 #### Scenario: From the "+N" sheet
 - **WHEN** "spares" holds 30 objekts, the viewer opens "+8", and taps Lynn SCO #30 in the sheet
@@ -1565,6 +1565,10 @@ Each objekt thumbnail of a picked side of the preview SHALL open a menu of the l
 #### Scenario: Post already on Trade
 - **WHEN** the viewer edits their Sell post of "binary sale" and removes Lynn SCO #12 from it in the composer, then leaves without saving the post
 - **THEN** Lynn SCO #12 is gone from "binary sale" and from the live post at once, as with Add objekts
+
+#### Scenario: Want several copies
+- **WHEN** the viewer opens the menu of Kim Lip 201A on Wants, chooses Set count, enters 3 and saves
+- **THEN** its thumbnail shows 3, the picks are as before, and focus is on that thumbnail
 
 ### Requirement: Prices in the composer's "+N" sheet
 On a sale list with a currency, the All objekts sheet SHALL show each objekt's price and note under its card, outside the control that ticks it: the price is plain text, and the note opens from its own button without ticking the card. A price changes through Set price on the ticked objekts. The preview's thumbnails SHALL show no price.
@@ -1594,14 +1598,14 @@ Each picked side with at least one objekt SHALL offer Select by its list's name,
 
 #### Scenario: What the bar offers
 - **WHEN** the viewer ticks objekts on a Buy post's want list
-- **THEN** the sheet offers Add to another list and Remove, and no Set price or Set ratio
+- **THEN** the sheet offers Set count, Add to another list and Remove, and no Set price or Set ratio
 
 #### Scenario: Closing clears the ticks
 - **WHEN** the viewer ticks 2 objekts, closes the sheet and opens "+8" again
 - **THEN** nothing is ticked
 
 ### Requirement: Focus after an objekt action
-After a remove from a preview thumbnail's menu, focus SHALL move to the next thumbnail, else the side's Add objekts tile. Saving a price or ratio, or cancelling a dialog, opened from that menu SHALL return focus to the thumbnail. In the All objekts sheet, closing an action's dialog SHALL return focus to the control that opened it: the column's button, the phone row's Remove, or the Change menu's button. After a remove there, focus SHALL go to the sheet's title.
+After a remove from a preview thumbnail's menu, focus SHALL move to the next thumbnail, else the side's Add objekts tile. Saving a price, ratio or want count, or cancelling a dialog, opened from that menu SHALL return focus to the thumbnail. In the All objekts sheet, closing an action's dialog SHALL return focus to the control that opened it: the column's button, the phone row's Remove, or the Change menu's button. After a remove there, focus SHALL go to the sheet's title.
 
 #### Scenario: Remove the last objekt
 - **WHEN** "spares" holds only Lynn SCO #30 and the viewer removes it from its menu
@@ -1658,7 +1662,7 @@ The All objekts sheet SHALL offer Add objekts in its header, which SHALL replace
 - **THEN** the "+N" tile is gone, and focus is on the Has side's Add objekts tile
 
 ### Requirement: Ticked column in All objekts
-From the `md` width, a 16rem column beside the grid SHALL hold Add objekts' Ticked tray, with Tick all beside Clear. Under the tray it SHALL offer Set ratio on a side that swaps, Set price on a sale list with a currency, Add to another list, and Remove with the count, in that order. Each SHALL be disabled while nothing is ticked, act on every ticked objekt, and open the list page's own dialog, applying to the list at once and keeping the composer's picks.
+From the `md` width, a 16rem column beside the grid SHALL hold Add objekts' Ticked tray, with Tick all beside Clear. Under the tray it SHALL offer Set ratio on a side that swaps, Set count on Wants, Set price on a sale list with a currency, Add to another list, and Remove with the count, in that order. Each SHALL be disabled while nothing is ticked, act on every ticked objekt, and open the list page's own dialog, applying to the list at once and keeping the composer's picks.
 
 #### Scenario: Column on a sale side
 - **WHEN** the viewer opens All objekts of sale list "binary sale" in MYR at 1280 px and ticks 3 objekts
@@ -1684,7 +1688,7 @@ Tick all SHALL tick every objekt of the list. While a filter is on it SHALL read
 - **THEN** the tray shows all 3, and Remove reads "Remove 3"
 
 ### Requirement: All objekts on a phone
-Below the `md` width, one row under the grid SHALL hold the ticked count, which opens the tray in a popover; a Change menu holding Set ratio, Set price and Add to another list as the side offers them; and Remove with the count, as the column's reads. Change and Remove SHALL be disabled while nothing is ticked. The row's controls SHALL keep their places as the count changes. The sheet's description SHALL be for screen readers only, as Add objekts' is.
+Below the `md` width, one row under the grid SHALL hold the ticked count, which opens the tray in a popover; a Change menu holding Set ratio, Set count, Set price and Add to another list as the side offers them; and Remove with the count, as the column's reads. Change and Remove SHALL be disabled while nothing is ticked. The row's controls SHALL keep their places as the count changes. The sheet's description SHALL be for screen readers only, as Add objekts' is.
 
 #### Scenario: Phone
 - **WHEN** at 390 px the viewer opens All objekts of have list "spares" and ticks 2 objekts
@@ -1805,7 +1809,7 @@ The composer SHALL offer an optional description while the post's lead side (Sel
 - **THEN** no description field shows, and a note says the post shows the description of "spares", with Edit list to change it
 
 ### Requirement: Copy from a list into a side
-Copy from a list… on a side SHALL open a dialog offering the viewer's own lists of every type, each with its type, lists in a post included. Picking one SHALL say how many objekts or collections Copy will add and how many it leaves out, before Copy. Copy SHALL add them to the side once each, keeping what the side holds and its settings. Prices SHALL carry only from a sale list to Selling, ratios only between lists of one type, and rules only from a want list to Wants.
+Copy from a list… on a side SHALL open a dialog offering the viewer's own lists of every type, each with its type, lists in a post included. Picking one SHALL say how many objekts or collections Copy will add and how many it leaves out, before Copy. Copy SHALL add them to the side, skipping what the side already holds and keeping its settings. On Wants, a collection that a source not bound to a profile holds several times SHALL come along with that want count, up to 20 (see `web-lists` Want count), and a collection already there SHALL keep its own. Prices SHALL carry only from a sale list to Selling, ratios only between lists of one type, and rules only from a want list to Wants.
 
 #### Scenario: Fill Has from a have list
 - **WHEN** the viewer opens Copy from a list… on Has, picks have list "spares" holding 12 copies bound to the same profile, and copies
@@ -1817,7 +1821,7 @@ Copy from a list… on a side SHALL open a dialog offering the viewer's own list
 
 #### Scenario: What the side already holds
 - **WHEN** Wants holds Lynn SCO and the viewer copies want list "binary hunt", which holds Lynn SCO and SeoYeon 204Z
-- **THEN** the dialog says 1 will be added, and Wants holds each once
+- **THEN** the dialog says 1 will be added, and Wants holds Lynn SCO with the count it had and SeoYeon 204Z once
 
 #### Scenario: Rules come along
 - **WHEN** the viewer copies want list "binary hunt", which holds the rule CC366, into Wants
@@ -1834,6 +1838,10 @@ Copy from a list… on a side SHALL open a dialog offering the viewer's own list
 #### Scenario: No lists
 - **WHEN** a viewer who owns no list opens a side
 - **THEN** it offers no Copy from a list…
+
+#### Scenario: Want counts come along
+- **WHEN** want list "binary hunt" wants Kim Lip 201A 3 times and the viewer copies it into a Wants side without Kim Lip 201A
+- **THEN** Wants wants Kim Lip 201A 3 times
 
 ### Requirement: Post label
 Each post SHALL carry its owner's running number, shown as its label: `#P-` and at least three digits (`#P-001`, `#P-042`, `#P-1000`). A number SHALL never be used again by its owner, even after its post is deleted. A post made without lists SHALL be named by its label wherever a post is named: Offer on, notifications, reports and share previews.
@@ -2507,3 +2515,152 @@ On Browse, Reset SHALL come last on the filter row, after the Post type menu, at
 #### Scenario: Browse at 1440 px
 - **WHEN** a visitor opens Browse at 1440 px
 - **THEN** the row reads the facets, the Post type menu, then Reset
+
+### Requirement: Wants tiles in the composer
+On a Wants side, the preview and the All objekts sheet SHALL show one tile for each collection added by hand, with its want count when above 1, clear of the ratio chip. The preview's "+N" SHALL count the collections not shown. Ticking a tile in All objekts SHALL tick every copy it stands for, and the ticked numbers SHALL count copies, as Add objekts' do. The tile's accessible name SHALL say how many are wanted.
+
+#### Scenario: One tile in the preview
+- **WHEN** Wants holds Kim Lip 201A wanted 3 times and 24 other collections once
+- **THEN** the preview shows 22 tiles, Kim Lip 201A's with 3 if it is among them, and "+3"
+
+#### Scenario: Ticking in All objekts
+- **WHEN** the viewer ticks Kim Lip 201A, wanted 3 times, in All objekts and chooses Remove
+- **THEN** the button read "Remove 3", and after confirming Kim Lip 201A leaves the list
+
+#### Scenario: Has is unchanged
+- **WHEN** Has holds three copies of Lynn SCO
+- **THEN** the preview shows three tiles, each its own copy
+
+### Requirement: Want count on a post
+A post's Wants SHALL show a collection added by hand as one tile with its want count when above 1, on every page that shows the post. The count SHALL NOT change what matches: a collection wanted several times SHALL be one match in "They have N you want", "You have N they want", Can swap and Mutual, in the order of the feed and For you, in near matches and in alerts.
+
+#### Scenario: Shown on the post
+- **WHEN** a post's want list wants Kim Lip 201A 3 times
+- **THEN** its Wants shows one Kim Lip 201A tile with 3
+
+#### Scenario: Still one match
+- **WHEN** the viewer holds three copies of Kim Lip 201A on their have list, and the post wants it 3 times
+- **THEN** the match counts one collection
+
+#### Scenario: Count raised on Trade
+- **WHEN** the owner raises Kim Lip 201A from 1 to 3 on a list on Trade
+- **THEN** the post shows 3, and nobody already alerted about that match is alerted again
+
+### Requirement: Set tile on a post
+A have or sale strip SHALL show each set as one tile, before the loose objekts: up to four of its thumbnails, its name and its label (see `web-lists` Set name and Set label). Its objekts SHALL not show again as tiles of their own; a loose copy of the same collection SHALL. A strip SHALL show a few sets and say how many more there are, which opens the "+N" sheet. Counts of the side's copies SHALL include the objekts in sets.
+
+#### Scenario: Beside loose objekts
+- **WHEN** rin.trades's sale list "spares" holds Lynn A2 101Z to 104Z as a set at $9.00 and three loose objekts
+- **THEN** the strip shows one tile "Lynn A2 101Z–104Z" with "Set of 4 · $9.00", then three objekt tiles
+
+#### Scenario: The same collection loose
+- **WHEN** Lynn 101Z is in the set and a second copy of it is loose
+- **THEN** the strip shows the set tile and a Lynn 101Z tile with a quantity of 1
+
+#### Scenario: The whole post is one set
+- **WHEN** every objekt of the list is in one set of 21
+- **THEN** the strip shows one tile with its name and "Set of 21", and the post is listed as any other
+
+#### Scenario: Someone browsing with a phone
+- **WHEN** a strip with sets shows at 390 px
+- **THEN** the tiles wrap, no name or label is cut, and the page does not scroll sideways
+
+### Requirement: Opening a set
+Activating a set tile SHALL show all its objekts and say that they go together. On another person's post, wherever that post offers an enabled Make offer on this post, it SHALL offer Make offer for this set. On a sale post that button SHALL read "Buy for {price}", or "Name your price" when the set has no price, a price of 0, or its list no currency. It opens the offer page with the whole set asked for. The owner SHALL see no such button.
+
+#### Scenario: Buy a set
+- **WHEN** a signed-in user opens "Set of 4 · $9.00" on "spares" and presses "Buy for $9.00"
+- **THEN** the offer page opens on "spares" with the four objekts under You get as one set
+
+#### Scenario: A set of more objekts than fit
+- **WHEN** a set of 60 is opened from a strip
+- **THEN** its first objekts show with a count of the rest, which opens the "+N" sheet, where all 60 can be seen
+
+### Requirement: An objekt opened from a set
+An objekt opened from a set on a post, or in its "+N" sheet, SHALL say in the objekt view that this copy goes only as part of a set, with the set's name and label. Where Make offer for one objekt of a post would offer that objekt, this line SHALL replace it, with the set's own button (see Opening a set), which asks for the whole set. It SHALL do so also when the same collection is loose on that post, and when the set is only a near match. Elsewhere it SHALL show no button.
+
+#### Scenario: At the set's price
+- **WHEN** a signed-in user opens Lynn A2 101Z from "Set of 4 · $9.00" on "spares", which also holds a loose copy of it at $4.00
+- **THEN** the objekt view shows "Lynn A2 101Z–104Z" and "Set of 4 · $9.00", its button reads "Buy for $9.00", and the offer page opens with the four objekts under You get
+
+#### Scenario: From the loose tile
+- **WHEN** the user opens the loose Lynn A2 101Z of that post instead
+- **THEN** the objekt view offers that objekt alone, as before
+
+#### Scenario: Own post
+- **WHEN** the owner opens an objekt from a set of their own post
+- **THEN** the objekt view names the set and shows no button
+
+### Requirement: Sets in the "+N" sheet
+The "+N" sheet of a side SHALL show its sets above its objekts, with the same tiles, and SHALL load all of them with its first page. Its matched tab SHALL hold the ringed sets beside the ringed objekts.
+
+#### Scenario: Many sets
+- **WHEN** a side holds 175 sets of 4
+- **THEN** the sheet lists 175 set tiles, and the strip showed the first few with a count of the rest
+
+### Requirement: Matches inside a set
+Any one objekt of a set SHALL match as a loose one does. A set that holds a match SHALL be ringed as a whole, or marked as a near match when it holds only near ones. The objekts that match, or are near, SHALL come first in its pictures and be marked the same way where the set is opened. Its name SHALL not change. A filter that keeps one objekt of a set SHALL keep the whole set.
+
+#### Scenario: One of four is wanted
+- **WHEN** the viewer wants only Lynn 103Z and a post shows it in a set of 4
+- **THEN** the post counts one match, the set's tile is ringed and comes first, Lynn 103Z is its front picture, and it alone is ringed where the set is opened
+
+#### Scenario: A match late in a big set
+- **WHEN** the one objekt the viewer wants is the 50th of a set of 60 by name
+- **THEN** it is still the tile's front picture and the first objekt shown where the set is opened
+
+#### Scenario: Filtered by collection
+- **WHEN** Browse is filtered to Lynn 103Z
+- **THEN** the post shows the set tile, still "Set of 4"
+
+### Requirement: A post hides a set missing an objekt
+A post SHALL not show a set that is missing an objekt (see `web-lists` A set missing an objekt), to anyone, nor any objekt of it as a loose tile. Such a set SHALL not ring on the post. When nothing else is left on its lists, the post SHALL be left out as a post with nothing to trade is. It SHALL not count in how many posts have the objekt, either. The change MAY take up to a minute to show, as a sold objekt's does. A match count read before the check MAY still include the set.
+
+#### Scenario: One objekt sold elsewhere
+- **WHEN** one objekt of a set of 4 leaves the owner's profile
+- **THEN** within about a minute the post shows neither the set nor its other three objekts
+
+#### Scenario: The count on an objekt
+- **WHEN** the only copy of Lynn 101Z on a post is in a set missing an objekt
+- **THEN** the objekt view of Lynn 101Z does not count that post among those that have it
+
+#### Scenario: Only that set
+- **WHEN** a post with no Want holds only that set
+- **THEN** the post leaves Browse until the set is fixed or complete again
+
+### Requirement: Sets in the composer
+The preview of a side that takes sets SHALL show them as the post will, before the loose objekts; a tile there SHALL offer Edit this set and Ungroup. All objekts SHALL show every set as one tile above the loose objekts, ticked whole, and offer Group as a set, Ungroup, and Edit this set when every tick is in one set, with the list page's dialogs. A set missing an objekt SHALL show in the preview as left out of the post, with Fix sets.
+
+#### Scenario: Group in All objekts
+- **WHEN** the owner ticks 4 loose objekts of Has in All objekts and presses Group as a set
+- **THEN** the preview shows them as one tile
+
+#### Scenario: Many sets
+- **WHEN** Has holds 169 sets of 4 and the owner presses "165 more sets" in the preview
+- **THEN** All objekts opens with 169 named tiles, and ticking one offers Edit this set and Ungroup
+
+#### Scenario: A set the post leaves out
+- **WHEN** Selling holds a set with 1 missing
+- **THEN** the preview says 1 set is missing an objekt and that people can't see it, with Fix sets
+
+#### Scenario: A followed side
+- **WHEN** Has follows list "doubles", which holds sets
+- **THEN** the preview shows them, and a change made to them is a change to "doubles"
+
+### Requirement: Missing sets in Your posts
+A post in Your posts, on Trade or not, SHALL say how many of its sets are missing an objekt, with a way to Edit post. A set with nothing left SHALL not count.
+
+#### Scenario: One set is missing an objekt
+- **WHEN** a set of 4 on the viewer's post `#P-003` has 3 left
+- **THEN** `#P-003` reads "1 set is missing an objekt. People can't see it."
+
+### Requirement: Sets when copying into a side
+Copy from a list… and Keep a copy SHALL carry sets by the rule for copies of a list (see `web-lists` Sets in copies of a list). Before Copy, the dialog SHALL say how many sets stay together and how many objekts arrive loose out of a set, when there are any.
+
+#### Scenario: Fill Selling from a sale list
+- **WHEN** the viewer picks sale list "spares", with 2 complete sets of 4 and one set of 4 missing an objekt, all on the side's profile
+- **THEN** the dialog says 2 sets stay together and 3 objekts arrive loose, and after Copy the side holds just that
+
+#### Scenario: Keep a copy
+- **WHEN** Has follows "doubles", which holds a complete set for 4, and the viewer chooses Stop following, then Keep a copy
+- **THEN** Has holds its own copy of the set, still for 4

@@ -1007,7 +1007,7 @@ A trade cancelled by agreement SHALL count as cancelled everywhere: toward neith
 - **THEN** both pages offer Report a problem for 14 days, and still no rating controls
 
 ### Requirement: Received objekts leave want lists
-When a trade leg is verified, by its transfer, by the receiver marking it received, or by an accepted different copy, the leg's collection SHALL be removed from each of the receiver's want lists whose Remove objekts I get in a trade switch is on, where the entry was added by hand. It SHALL happen with the verification, whether or not the trade then completes. Entries on lists with the switch off, and entries a rule added, SHALL stay.
+When a trade leg is verified, by its transfer, by the receiver marking it received, or by an accepted different copy, the want count of the leg's collection (see `web-lists` Want count) SHALL go down by one on each of the receiver's want lists whose Remove objekts I get in a trade switch is on, where it was added by hand before the leg verified, and at zero the collection SHALL leave the list. Each verified leg SHALL lower it once, also when several verify at the same time. It SHALL happen with the verification, whether or not the trade then completes, and never when an offer is accepted. Entries on lists with the switch off, and entries a rule added, SHALL stay.
 
 #### Scenario: Transfer verified
 - **WHEN** the user's want list "binary hunt" has the switch on and holds Kim Lip 201A, and a leg sending the user Kim Lip 201A is verified
@@ -1041,23 +1041,47 @@ When a trade leg is verified, by its transfer, by the receiver marking it receiv
 - **WHEN** the leg to the user is verified and the user's own leg is never sent, so the trade ends as failed
 - **THEN** Kim Lip 201A stays off "binary hunt"
 
+#### Scenario: Wanted three times
+- **WHEN** "binary hunt" (switch on) wants Kim Lip 201A 3 times, and a leg sending the user one copy is verified
+- **THEN** "binary hunt" wants it 2 times
+
+#### Scenario: Two copies in one trade
+- **WHEN** "binary hunt" wants Kim Lip 201A 3 times, and two legs of one trade, each sending the user a copy, are verified together
+- **THEN** "binary hunt" wants it once
+
+#### Scenario: Two trades at the same moment
+- **WHEN** "binary hunt" wants Kim Lip 201A 3 times, and two trades each verify a copy to the user at the same moment
+- **THEN** "binary hunt" wants it once
+
+#### Scenario: More copies than wanted
+- **WHEN** "binary hunt" wants Kim Lip 201A once, and two copies to the user are verified
+- **THEN** it leaves "binary hunt", and nothing else changes
+
+#### Scenario: Copies on the way
+- **WHEN** "binary hunt" wants Kim Lip 201A 3 times, and the user accepts an offer giving two copies
+- **THEN** it still wants 3 until a leg is verified
+
+#### Scenario: By hand and through a rule
+- **WHEN** "binary hunt" wants Kim Lip 201A once by hand and also through a rule, and the leg is verified
+- **THEN** the hand-added one leaves, and the rule decides as it does today
+
 ### Requirement: Still on a want list
-On the trade page, You get SHALL list each collection the viewer received in a verified leg that was, before the leg verified, and still is a hand-added entry on one of their want lists with the switch off: a line naming the objekt and the list, with Remove and Always remove from this list. Remove SHALL take that entry off. Always remove from this list SHALL take off every collection the page lists for that list and turn its switch on. The partner SHALL never see the line.
+On the trade page, You get SHALL list each collection the viewer received in a verified leg that was, before the leg verified, and still is a hand-added entry on one of their want lists with the switch off: a line naming the objekt and the list, and its want count when above 1, with Remove, which reads "Remove all {count}" when the count is above 1, and Remove what I get in trades, with a line saying that it takes off this list what this trade delivered and does the same for later trades. Remove SHALL take the collection off, whatever its count. Remove what I get in trades SHALL turn the list's switch on and lower each collection the page lists for that list by the copies of it this trade has delivered to the viewer, taking it off at zero. While the switch stays on, repeating it SHALL lower nothing more. The message after each SHALL say whether the collection left the list or its count went down, and after Remove what I get in trades also that later trades will do this too. The partner SHALL never see the line.
 
 #### Scenario: Offered after the trade
 - **WHEN** the user received HaSeul 302Z in a verified leg, and it is on their want list "keepers", whose switch is off
-- **THEN** You get says HaSeul 302Z is still on their want list "keepers" and offers Remove and Always remove from this list
+- **THEN** You get says HaSeul 302Z is still on their want list "keepers" and offers Remove and Remove what I get in trades
 
 #### Scenario: Remove
 - **WHEN** the user activates Remove on that line
 - **THEN** HaSeul 302Z leaves "keepers", the line goes, and the switch on "keepers" stays off
 
 #### Scenario: Always remove
-- **WHEN** the user activates Always remove from this list
+- **WHEN** the user activates Remove what I get in trades
 - **THEN** HaSeul 302Z leaves "keepers" and the switch on "keepers" is on
 
 #### Scenario: Always remove with two lines
-- **WHEN** the user received HaSeul 302Z and HeeJin 301Z, both still on "keepers", and activates Always remove from this list on either line
+- **WHEN** the user received HaSeul 302Z and HeeJin 301Z, both still on "keepers", and activates Remove what I get in trades on either line
 - **THEN** both leave "keepers", both lines go, and the switch on "keepers" is on
 
 #### Scenario: Added after the trade
@@ -1071,6 +1095,30 @@ On the trade page, You get SHALL list each collection the viewer received in a v
 #### Scenario: The partner's view
 - **WHEN** the partner opens the same trade
 - **THEN** their You give shows no such line
+
+#### Scenario: Wanted three times
+- **WHEN** the user received one HaSeul 302Z in a verified leg, and "keepers", whose switch is off, wants it 3 times
+- **THEN** the line says HaSeul 302Z is still on "keepers", wanted 3 times, and offers Remove all 3
+
+#### Scenario: Remove with a count
+- **WHEN** the user activates Remove all 3 on that line
+- **THEN** HaSeul 302Z leaves "keepers" completely, and the switch stays off
+
+#### Scenario: Always remove with a count
+- **WHEN** the user instead activates Remove what I get in trades
+- **THEN** "keepers" wants HaSeul 302Z 2 times, its switch is on, the line goes, and the message says the count went down
+
+#### Scenario: Two copies delivered, one added since
+- **WHEN** a trade delivered two copies of HaSeul 302Z, "keepers" wanted it 3 times then, and the user has raised it to 4 since
+- **THEN** the line says it is wanted 4 times
+
+#### Scenario: A copy verified at the same moment
+- **WHEN** the user activates Remove what I get in trades while another copy in the same trade is being verified
+- **THEN** both copies lower the count
+
+#### Scenario: Always remove sent twice
+- **WHEN** the same Remove what I get in trades request reaches the server twice
+- **THEN** "keepers" wants HaSeul 302Z 2 times
 
 ### Requirement: Receive at on the trade page
 A party of an in-progress trade SHALL see "Receive at" at the head of You get when they get at least one objekt in it and had two or more profiles linked when the trade was accepted. It SHALL offer those profiles, each by its nickname or, with none, its shortened address, and SHALL start on the profile the party chose in their offer (see Receive at in the offer builder), else on their default profile.

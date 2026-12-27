@@ -633,7 +633,7 @@ From Make offer on this post, or a conversation whose newest card is the partner
 - **THEN** the offer is refused as from another post, naming that objekt, and nothing is sent
 
 ### Requirement: Which copy a match adds
-For You give, a match SHALL add the sender's copy with the highest serial they can send, preferring one in none of their other open offers. For You get, it SHALL ask for any serial where the partner listed the collection as any copy or on a list that hides serials, and otherwise for the partner's copy with the lowest serial they can send. A copy that isn't transferable or is reserved by a trade SHALL never be added.
+For You give, a match SHALL add the sender's copy with the highest serial they can send, preferring one in none of their other open offers. For You get, it SHALL ask for any serial where the partner listed the collection as any copy or on a list that hides serials, for the whole set where they offer it only in one, and otherwise for the partner's copy with the lowest serial they can send. A copy that isn't transferable or is reserved by a trade SHALL never be added.
 
 #### Scenario: Highest serial given
 - **WHEN** the sender holds SeoYeon 204Z #12 and #537, both sendable, and rin.trades wants 204Z
@@ -652,7 +652,7 @@ For You give, a match SHALL add the sender's copy with the highest serial they c
 - **THEN** You get holds #88
 
 ### Requirement: The added-matches line
-When matches were added, the status line SHALL say how many it added to each side, with Remove matches, its counts fixed when the builder opens, and SHALL say when more matched than fit a side. It SHALL be ink on the progress tint, led by the swap arrows, with its numbers in mono. With one side added it names that side only, and "from your match" for 1. From a post, or when a row's You get matches were taken from one post (see Row matches from one post), it starts "Added from {list}:".
+When matches were added, the status line SHALL say how many it added to each side, with Remove matches, its counts fixed when the builder opens, and SHALL say when not all fit a side, sets included. It SHALL be ink on the progress tint, led by the swap arrows, with its numbers in mono. With one side added it names that side only, and "from your match" for 1. From a post, or when a row's You get matches were taken from one post (see Row matches from one post), it starts "Added from {list}:".
 
 #### Scenario: Line
 - **WHEN** the builder opens with 3 under You give and 5 under You get from the matches
@@ -673,6 +673,10 @@ When matches were added, the status line SHALL say how many it added to each sid
 #### Scenario: More matched than fit
 - **WHEN** 210 of the sender's collections match rin.trades's wants, and 5 of rin.trades's match the sender's
 - **THEN** the line reads "Added 200 you give and 5 you get from your matches. Only 200 of the 210 that matched fit on You give."
+
+#### Scenario: Sets fill the side
+- **WHEN** 40 of the collections the sender wants are on the post, each only in a set of 10 of its own
+- **THEN** the line reads "Added 200 you get from your matches. Only 20 of the 40 that matched fit on You get."
 
 ### Requirement: Remove matches and Undo
 Remove matches SHALL take out every pick the matches added that is still there and keep the picks the sender added. The line SHALL then keep its slot and read "Took out {count} matches" ("1 match" for one) with Undo, and focus SHALL move to Undo. Undo SHALL put those picks back and show the line as it read when the builder opened. Once the sender has removed every added pick one by one, the line SHALL go.
@@ -739,7 +743,7 @@ If reading the matches fails, the builder SHALL open empty, and the status line 
 - **THEN** the builder opens empty, the status line reads "Couldn't add your matches. Add objekts below." in the warning tone, and both pickers work
 
 ### Requirement: Ratio hint in the builder
-In the offer builder, a get-side item drawn from an entry of the partner's have list that carries a ratio, its own or its list's, SHALL show the ratio chip with "They ask N for this", in the picker and once picked. In the picker, a collection's tile SHALL carry the chip when every copy it stands for, any serial included, asks the same ratio, and the serial dialog's header SHALL repeat it; otherwise the tile SHALL carry none, and each row of the serial dialog, and its "Any serial" control, SHALL carry its own. The hint SHALL NOT block sending, change what is added when the builder opens, or warn about the counts on either side.
+In the builder, a get-side item drawn from an entry of the partner's have list that carries a ratio, its own or its list's, SHALL show the ratio chip with "They ask N for this", in the picker and however it was picked. In the picker, a collection's tile SHALL carry the chip when every copy it stands for asks the same ratio, and the serial dialog's header SHALL repeat it; otherwise each row SHALL carry its own. The hint SHALL NOT block sending or change what the builder adds on opening.
 
 #### Scenario: Picking an item with a ratio
 - **WHEN** the viewer opens the builder with jinsoul.blue, whose have list holds Lynn SCO with ratio 2, and picks it
@@ -756,6 +760,18 @@ In the offer builder, a get-side item drawn from an entry of the partner's have 
 #### Scenario: Copies ask different ratios
 - **WHEN** "doubles", which sets no ratio of its own, asks ratio 2 for KimLip 108Z #133 and none for KimLip 108Z #540
 - **THEN** the KimLip 108Z tile carries no chip, the row for #133 in the serial dialog carries "1:2", the row for #540 carries none, and once picked the #133 card carries "1:2"
+
+#### Scenario: Picked by Make offer for this objekt
+- **WHEN** rin.trades's have list "quiet haves" hides serials and asks ratio 2 for its one SeoYeon 204Z, and the sender activates Make offer for this objekt on it
+- **THEN** the SeoYeon 204Z card under You get reads "Any serial" and carries "1:2"
+
+#### Scenario: Same copy on two have lists
+- **WHEN** Lynn 312Z #301 is on "doubles" at ratio 2 and on the have list "grails" at none, and the sender changes Offer on from "doubles" to "grails" and picks #301 there
+- **THEN** its card carries no chip
+
+#### Scenario: Kept in a counter
+- **WHEN** rin.trades offered Lynn 312Z #301, which "doubles" lists at ratio 2, and the user counters, keeping it under You get
+- **THEN** its card carries no chip: rin.trades's own offer set its terms
 
 ### Requirement: Offer page
 Every Make offer and Counter SHALL open the offer page, `/trade/@<handle>/offer` of the partner (see `web-trade-person-pages` Trade handle): on a Trade row and each post's menu, the person and post pages, a post's "+N" sheet, a near match's Make offer with it, Make offer for this objekt on an objekt from a Trade post, chat's Add to message and deal strip, Counter, the trade page's status card, and a Market tab listing. The page SHALL start as the dialog did from the same place, with the same address, prefill and matches.
@@ -2346,3 +2362,555 @@ An offer that counters or replaces the open offer SHALL be allowed to keep, from
 #### Scenario: The open offer ends meanwhile
 - **WHEN** the open offer ends between the user's check and the moment their offer is stored
 - **THEN** the offer is refused, and nothing is stored
+
+### Requirement: Copies past the want count
+Where the offer is on a post with a want list, each give of a collection on it by hand SHALL, past that collection's want count (see `web-lists` Want count), carry the warning "They want {count}", in the order the gives were added, whether the post is open or closed. The warning SHALL never disable Send, and the server SHALL NOT refuse an offer for it. Only the sender SHALL see it.
+
+#### Scenario: One past the count
+- **WHEN** "hunting", the want list of rin.trades's "doubles", wants SeoYeon 204Z 3 times, and the sender gives four copies of it on "doubles"
+- **THEN** the first three carry no mark, the fourth reads "They want 3", and Send stays enabled
+
+#### Scenario: Wanted once
+- **WHEN** "hunting" wants SeoYeon 204Z once and the sender gives two copies
+- **THEN** the second reads "They want 1"
+
+#### Scenario: Closed post
+- **WHEN** "doubles" is closed and the sender sends that offer
+- **THEN** it is sent: a closed post refuses only collections not on its Want
+
+#### Scenario: A copy removed
+- **WHEN** the sender removes the first of four copies where three are wanted
+- **THEN** no copy carries the mark
+
+#### Scenario: Only through a rule
+- **WHEN** "hunting" wants a collection only through a rule and the sender gives four copies of it
+- **THEN** none carries "They want"
+
+#### Scenario: Not on their Want
+- **WHEN** a give's collection is not on "hunting"
+- **THEN** it reads "Not on their Want", never "They want"
+
+#### Scenario: Offer on no post
+- **WHEN** the offer is on no post
+- **THEN** no give carries "They want"
+
+#### Scenario: The recipient
+- **WHEN** rin.trades opens that offer
+- **THEN** no objekt carries a mark about the count, and "Not on your wants" shows as before
+
+### Requirement: Gives the recipient asked for and the want count
+In a counter on a post with a want list, an objekt the recipient asked for in the countered offer SHALL never carry "They want {count}", but SHALL take up the count, so that another copy of its collection past the count carries it. Adding matches to an offer SHALL keep adding one copy of each matched collection, whatever its want count.
+
+#### Scenario: Asked for, then one more
+- **WHEN** the recipient asked for SeoYeon 204Z #88, the counter asks for one more objekt on their "doubles", whose "hunting" wants SeoYeon 204Z once, and it gives #88 and #91
+- **THEN** #88 carries no mark and #91 reads "They want 1"
+
+#### Scenario: Matches added
+- **WHEN** the builder adds its matches, the partner wants SeoYeon 204Z 3 times and the sender holds five copies
+- **THEN** You give gets one copy of SeoYeon 204Z
+
+### Requirement: Ratio of an any-serial ask
+An any-serial tile, control or pick SHALL carry the ratio chip only when every copy it can take from the list under Offer on asks the same ratio. When they differ, an objekt with no ratio counting as different, it SHALL carry none.
+
+#### Scenario: Copies agree
+- **WHEN** "quiet haves" hides serials and asks ratio 2 for each of its three Lynn 301A, and the sender picks two in any serial
+- **THEN** the pick carries "1:2"
+
+#### Scenario: Copies differ
+- **WHEN** "quiet haves" asks ratio 2 for one Lynn 301A, 3 for another and none for a third, and the sender picks one in any serial
+- **THEN** neither the tile nor the pick carries a chip
+
+### Requirement: What they ask for the picks
+While Offer on names a have post and at least one objekt under You get carries a ratio, the builder SHALL show one line under You get: "They ask {asked} for these. You give {given}." {asked} SHALL be the sum of the picks' ratios, a pick with no ratio counting as 1. {given} SHALL be the number of objekts under You give, on the post's Want or not. A pick that can't be sent, on either side, SHALL not count. With exactly one objekt under You get, the line SHALL open "They ask {asked} for this."
+
+#### Scenario: Two at 1:2 and one with no ratio
+- **WHEN** the sender picks A and B, each at ratio 2, and C with no ratio from rin.trades's "doubles", and gives 2 objekts
+- **THEN** the line reads "They ask 5 for these. You give 2."
+
+#### Scenario: Any-serial copies
+- **WHEN** the sender picks 2 copies in any serial of a collection whose copies all ask ratio 2, and gives nothing
+- **THEN** the line reads "They ask 4 for these. You give 0."
+
+#### Scenario: One objekt
+- **WHEN** You get holds one objekt at ratio 2 and You give holds 1
+- **THEN** the line reads "They ask 2 for this. You give 1."
+
+#### Scenario: A give that is not on their Want
+- **WHEN** the line reads "You give 1" and the sender adds an objekt marked "Not on their Want"
+- **THEN** it reads "You give 2", and the objekt keeps its mark
+
+#### Scenario: Picks change
+- **WHEN** the line reads "They ask 5 for these. You give 2." and the sender removes A
+- **THEN** it reads "They ask 3 for these. You give 2."
+
+#### Scenario: A pick that can't be sent
+- **WHEN** You get holds A and B at ratio 2, and B is in a trade in progress
+- **THEN** B is outlined with its reason, and the line reads "They ask 2 for this.", counting A alone
+
+### Requirement: Top-up in the ask line
+While the top-up holds an amount above 0, the line about what they ask SHALL name it after the count and SHALL give no amount: "You give {given} and a top-up." when the sender pays, "You give {given}, and they pay a top-up." when the partner pays. With nothing under You give and the sender paying, it SHALL read "You give only a top-up."
+
+#### Scenario: Sender pays
+- **WHEN** the picks ask 5, the sender gives 2 and adds a top-up of 10 USD paid by them
+- **THEN** the line reads "They ask 5 for these. You give 2 and a top-up."
+
+#### Scenario: Only a top-up
+- **WHEN** the picks ask 5 and the sender gives no objekt and a top-up of 10 USD
+- **THEN** the line reads "They ask 5 for these. You give only a top-up."
+
+#### Scenario: Partner pays
+- **WHEN** the picks ask 2 for one objekt, the sender gives 3 and sets the partner as payer of a top-up
+- **THEN** the line reads "They ask 2 for this. You give 3, and they pay a top-up."
+
+### Requirement: What they'd give for yours
+While Offer on names a have post and at least one objekt under You give carries a ratio on that post's Want, the builder SHALL show one line under You give: "They'd give {count} for these. You ask for {asked}." {count} SHALL be the sum of those ratios, a give with none counting as 1, and {asked} the number of objekts under You get. With exactly one objekt under You give it SHALL open "They'd give {count} for this." It SHALL name a top-up as the line about what they ask does.
+
+#### Scenario: One give at 3:1
+- **WHEN** rin.trades's "hunting", the Want of "doubles", gives 3 for SeoYeon 204Z, and the sender gives one SeoYeon 204Z for one objekt with no ratio
+- **THEN** the line reads "They'd give 3 for this. You ask for 1."
+
+#### Scenario: Ratio and none
+- **WHEN** the sender gives X at 3:1 and Y with no ratio, and asks for 2 objekts with no ratio
+- **THEN** the line reads "They'd give 4 for these. You ask for 2."
+
+#### Scenario: Asking for money too
+- **WHEN** the sender gives X at 3:1 and Y with no ratio, asks for 1 objekt and sets the partner as payer of a top-up
+- **THEN** the line reads "They'd give 4 for these. You ask for 1 and a top-up."
+
+#### Scenario: Asking only for money
+- **WHEN** the sender gives X at 3:1 and Y with no ratio, asks for no objekt and sets the partner as payer of a top-up
+- **THEN** the line reads "They'd give 4 for these. You ask for only a top-up."
+
+#### Scenario: Adding money
+- **WHEN** the sender gives X at 3:1 and Y with no ratio, asks for 5 objekts with no ratio and pays a top-up
+- **THEN** the line reads "They'd give 4 for these. You ask for 5, and you pay a top-up."
+
+### Requirement: Which want ratio a give takes
+A give's want ratio SHALL be the one its collection has on the Want of the post under Offer on. An entry added by hand SHALL win over a rule; entries by hand that differ SHALL give the highest. When only rules want the collection and they differ, the line SHALL not show. The ratio SHALL apply to as many copies as the collection's want count (see `web-lists` Want count); each further copy SHALL count as 1. A Want that takes no swaps SHALL give no ratio.
+
+#### Scenario: Past the want count
+- **WHEN** "hunting" wants SeoYeon 204Z 3 times at 2:1, and the sender gives four copies for 1 objekt
+- **THEN** the line reads "They'd give 7 for these. You ask for 1.", and the fourth copy reads "They want 3"
+
+#### Scenario: By hand and through a rule
+- **WHEN** "hunting" holds Lynn SCO by hand with no ratio and also through a rule at 2:1, and the sender gives only Lynn SCO
+- **THEN** no line shows
+
+#### Scenario: Added by hand twice
+- **WHEN** "hunting" holds SeoYeon 204Z by hand twice, at 2:1 and at 3:1, and the sender gives two copies for 1 objekt
+- **THEN** the line reads "They'd give 6 for these. You ask for 1."
+
+#### Scenario: Two rules differ
+- **WHEN** one rule on "hunting" gives 2 for a collection and another gives 3, and the sender gives a copy of it
+- **THEN** no line shows
+
+#### Scenario: Set rule
+- **WHEN** a set rule on "hunting" gives 2 for each objekt, and the sender gives a set of 4 for 5 objekts
+- **THEN** the line reads "They'd give 8 for these. You ask for 5."
+
+#### Scenario: Buying only
+- **WHEN** "hunting" is open to selling only and one of its entries carries ratio 2
+- **THEN** a give of that collection carries no want ratio
+
+### Requirement: No line about ratios
+The builder SHALL show neither line about ratios when no objekt on either side carries one; when objekts on both sides do; when an any-serial pick covers copies with different ratios; while Offer on names a sale post or a Buy post; for an offer on no post; in a counter; and when the Want's ratios of the gives could not be read. While they load after a change under You give, the line SHALL stay as it was until they are read, and none SHALL appear where none showed.
+
+#### Scenario: No ratios
+- **WHEN** the sender swaps 1 objekt for 3 and none carries a ratio
+- **THEN** no line about ratios shows
+
+#### Scenario: Ratios on both sides
+- **WHEN** You get holds A at 1:2 and You give holds X, which their Want gives 3 for
+- **THEN** no line shows, and A keeps its chip
+
+#### Scenario: Any serial with different ratios
+- **WHEN** You get holds A at ratio 2 and one any-serial pick whose copies ask 2, 3 and none
+- **THEN** no line shows
+
+#### Scenario: A give is added
+- **WHEN** the line reads "They ask 5 for these. You give 1." and the sender adds an objekt with no ratio on their Want
+- **THEN** the line goes straight to "They ask 5 for these. You give 2.", without disappearing between the two
+
+#### Scenario: The Want can't be read
+- **WHEN** You get holds A at ratio 2, You give holds X, and reading the Want's ratios fails
+- **THEN** no line shows, and the offer can be sent
+
+#### Scenario: Sale post that takes swaps
+- **WHEN** Offer on names rin.trades's sale list "spares", whose Want gives 2 for X, and the sender gives X
+- **THEN** no line about ratios shows
+
+#### Scenario: Counter
+- **WHEN** the user counters rin.trades's offer and asks for one more objekt at ratio 2 on "doubles"
+- **THEN** no line shows, and the added objekt carries its chip
+
+### Requirement: The ratio line only informs
+Neither line about ratios SHALL disable Send, ask for confirmation, or change a pick or the top-up, on a post open or closed to other offers. Both SHALL use the same neutral text at, above and below the number. The server SHALL refuse no offer for giving fewer than asked, or because it could not work out what was asked.
+
+#### Scenario: Below on a closed post
+- **WHEN** "doubles" is closed to other offers, the line reads "They ask 5 for these. You give 1.", and the sender presses Send offer
+- **THEN** the offer is sent
+
+#### Scenario: Same tone
+- **WHEN** the sender goes from giving 1 to giving 5 where they ask 5
+- **THEN** only the number in the line changes: no colour, icon or added word
+
+### Requirement: What an offer keeps of the ask
+When an offer that is not a counter is sent on a have or sale post, the server SHALL store with it what the post's owner asked for the picks at that moment. On a have post that is the number the line about what they ask shows, and nothing when that line would not show. On a sale post it is the total of the picks that have a single price, its currency, and how many have none, or nothing when no objekt is asked for. The server SHALL work it out from the post, never from the request.
+
+#### Scenario: Post edited after sending
+- **WHEN** an offer was sent when the picks asked 5, and the owner then sets every ratio on the post to 1:1
+- **THEN** the owner's card still reads "You asked 5, they give 2"
+
+#### Scenario: Price edited after sending
+- **WHEN** an offer paying 12.00 USD was sent on picks priced 12.00 USD, and the seller then raises them to 15.00
+- **THEN** the seller's card still reads "Matches your price"
+
+#### Scenario: Counter
+- **WHEN** the owner counters that offer, or the sender counters the counter
+- **THEN** the counter keeps nothing of the ask
+
+#### Scenario: Number sent by the browser
+- **WHEN** a request to send an offer carries a number asked or a price of its own
+- **THEN** it is ignored, and the stored number is the server's
+
+#### Scenario: Only gives on a sale post
+- **WHEN** an offer on the sale list "spares", which takes swaps, gives X and asks for no objekt
+- **THEN** it is sent and keeps nothing of the ask
+
+#### Scenario: The Want can't be read at Send
+- **WHEN** the picks ask 5, the sender gives 2, and the server fails to read the Want's ratios
+- **THEN** the offer is sent and keeps nothing of the ask
+
+#### Scenario: Offer on no post
+- **WHEN** an offer is on no post, or on a Buy post
+- **THEN** it keeps nothing of the ask
+
+### Requirement: The recipient sees what they asked
+On an offer that keeps a number asked, the recipient's full card SHALL read "You asked {asked}, they give {given}", {given} being the objekts under You get. When the sender pays a top-up it SHALL end "and a top-up", or read "they give only a top-up" with no objekts; when the recipient would pay, "and want a top-up". The wording and tone SHALL be the same above, at and below the number.
+
+#### Scenario: Below
+- **WHEN** the offer kept 5 and gives the recipient 2 objekts
+- **THEN** the card reads "You asked 5, they give 2"
+
+#### Scenario: Equal and above
+- **WHEN** the offer kept 5 and gives 5, and another kept 5 and gives 7
+- **THEN** the cards read "You asked 5, they give 5" and "You asked 5, they give 7"
+
+#### Scenario: With a top-up
+- **WHEN** the offer kept 5, gives 2 and carries a top-up paid by the sender
+- **THEN** the card reads "You asked 5, they give 2 and a top-up", and the top-up shows as before
+
+#### Scenario: Nothing given
+- **WHEN** the offer kept 5 and brings neither objekts nor money
+- **THEN** the card reads "You asked 5, they give 0"
+
+### Requirement: The recipient sees how the money compares
+On an offer that keeps a total with every pick priced, brings no objekts and carries a top-up paid by the sender in the same currency, the recipient's full card SHALL read "Matches your price", "{difference} below your price of {total}" or "{difference} above your price of {total}", in one neutral tone.
+
+#### Scenario: Equal
+- **WHEN** the picks asked 12.00 USD and the sender pays 12.00 USD
+- **THEN** the card reads "Matches your price"
+
+#### Scenario: Below
+- **WHEN** the picks asked 12.00 USD and the sender pays 10.00 USD
+- **THEN** the card reads "$2.00 below your price of $12.00", with no warning colour
+
+#### Scenario: Above
+- **WHEN** the picks asked 12.00 USD and the sender pays 15.00 USD
+- **THEN** the card reads "$3.00 above your price of $12.00"
+
+#### Scenario: A difference too small to show
+- **WHEN** the picks asked 14,000 KRW and the sender pays 14,000.40 KRW
+- **THEN** the card reads "Matches your price"
+
+#### Scenario: Another name for the same currency
+- **WHEN** the list's currency is written "WON", the picks asked 14,000 and the sender pays 14,000 KRW
+- **THEN** the card reads "Matches your price"
+
+### Requirement: A price with no verdict
+On an offer that keeps a total with every pick priced, the recipient's full card SHALL read "You asked {total}", with no comparison, when the top-up is in another currency, when the offer also brings objekts, or when the recipient would pay the top-up. An offer that brings neither objekts nor money SHALL show no line about the price beside what the card already says about no price being named.
+
+#### Scenario: Another currency
+- **WHEN** the picks asked 12.00 USD and the sender pays 15,000 KRW
+- **THEN** the card reads "You asked $12.00", and the top-up shows as before
+
+#### Scenario: Money and objekts
+- **WHEN** the picks asked 12.00 USD and the sender pays 5.00 USD and gives 1 objekt
+- **THEN** the card reads "You asked $12.00"
+
+#### Scenario: Objekts only
+- **WHEN** the picks asked 12.00 USD and the sender gives 2 objekts and no money
+- **THEN** the card reads "You asked $12.00"
+
+#### Scenario: They ask for the price
+- **WHEN** the sender asks for a price and sends the offer with no money and no objekts
+- **THEN** the card says that no price was named and shows no second line about the price
+
+### Requirement: Picks with no single price on the card
+When some picks of an offer on a sale post had no single price, being QYOP, unpriced or any-serial copies at different prices, the recipient's full card SHALL give no verdict. It SHALL read "{count} of {total} had no single price. The rest come to {amount}.", counting copies. With none priced it SHALL read "None of these had a single price.", or "This objekt had no single price." for one. An offer that brings neither objekts nor money SHALL show none of these.
+
+#### Scenario: Some without
+- **WHEN** an offer paying 15.00 USD asks for 5 objekts, 3 of them priced at 3.00 USD, one QYOP and one with no price
+- **THEN** the card reads "2 of 5 had no single price. The rest come to $9.00."
+
+#### Scenario: None priced
+- **WHEN** an offer paying 15.00 USD asks for 2 QYOP objekts
+- **THEN** the card reads "None of these had a single price."
+
+#### Scenario: Any serial at different prices
+- **WHEN** an offer paying 5,000 KRW asks for one ChaeYeon 105Z in any serial from "quiet sale", whose copies ask 5,000 and 8,000 KRW
+- **THEN** the card reads "This objekt had no single price."
+
+### Requirement: Who sees the comparison, and where
+The line about what the recipient asked, or their price, SHALL show on the recipient's full card at every status, and in the confirmation that Accept opens, when it opens one. The server SHALL not send it to the sender. No collapsed card, trade page, My trades row or notification SHALL show it, and it SHALL never open a confirmation of its own.
+
+#### Scenario: The sender's card
+- **WHEN** the sender opens the conversation holding the offer they sent on "doubles"
+- **THEN** their card has no line about what was asked, and the response that loads it carries none
+
+#### Scenario: Lopsided accept
+- **WHEN** the recipient presses Accept on an offer of 1 objekt for 5 whose card reads "You asked 10, they give 1"
+- **THEN** the confirmation opens as before and also reads "You asked 10, they give 1"
+
+#### Scenario: Below the ask, not lopsided
+- **WHEN** the card reads "You asked 5, they give 2" and gives away 3 objekts, and the recipient presses Accept
+- **THEN** the offer is accepted on one press
+
+#### Scenario: After the accept
+- **WHEN** the recipient expands the accepted offer's card
+- **THEN** it still reads "You asked 5, they give 2", and the trade page shows no such line
+
+#### Scenario: Sent before this existed
+- **WHEN** the recipient opens an offer that keeps nothing of the ask
+- **THEN** its card is as it was, with no line and no gap
+
+### Requirement: The ask never identifies a hidden copy
+On a list that hides serials, the builder SHALL receive ratios per collection only, never tied to an objekt id or serial. What an offer keeps SHALL be totals for the whole offer. An any-serial pick whose copies ask different ratios SHALL leave nothing kept, and one whose copies ask different prices SHALL count among those with no single price.
+
+#### Scenario: What the builder receives
+- **WHEN** the sender opens the builder on "quiet haves", which hides serials and asks different ratios for its three Lynn 301A
+- **THEN** the response says that the copies of Lynn 301A ask different ratios, and holds no objekt id or serial of that list
+
+#### Scenario: Mixed prices kept as a count
+- **WHEN** an offer asks for one ChaeYeon 105Z in any serial, whose copies ask 5,000 and 8,000 KRW
+- **THEN** the offer keeps no amount and one pick with no single price
+
+### Requirement: Sets are asked for whole
+An offer that newly asks for an objekt of a set SHALL ask for every objekt of it, on the list the offer is on; else it SHALL be refused as asking for part of a set, naming the objekts asked for, and nothing SHALL be sent. A set missing an objekt SHALL be refused too. Two sets in one offer SHALL each be checked alone. The rule follows the list the offer is on: a copy that is loose on that list MAY be asked for alone, whatever sets it is in elsewhere.
+
+#### Scenario: Three of four
+- **WHEN** an offer on "spares" asks for three objekts of a set of 4
+- **THEN** it is refused as part of a set, naming the three, and nothing is sent
+
+#### Scenario: All four and a loose one
+- **WHEN** an offer asks for the four objekts of the set and one loose objekt of "spares"
+- **THEN** it is sent
+
+#### Scenario: One whole set, one partial
+- **WHEN** an offer asks for all of one set and two of another set's four
+- **THEN** it is refused, naming the two
+
+#### Scenario: A set missing an objekt
+- **WHEN** an offer asks for all four objekts of a set by serial, and the owner has sent one of them away
+- **THEN** it is refused for that objekt, and one that asks for the three left is refused as part of a set
+
+#### Scenario: Loose on another list
+- **WHEN** Lynn 101Z #12 is in a set on "spares" and loose on "doubles", and the offer is on "doubles"
+- **THEN** #12 can be asked for alone
+
+#### Scenario: Ungrouped since
+- **WHEN** the owner ungroups the set after the sender picked it
+- **THEN** the offer is sent as one for loose objekts
+
+#### Scenario: The number wanted
+- **WHEN** an offer asks for a set of 4 that wants 6 and gives 1 objekt
+- **THEN** it is sent: the number is never a reason to refuse
+
+### Requirement: Sets where serials are hidden
+On a list that hides its serials, an offer SHALL ask for a set by naming it, with any copy of each of its collections. An ask for any copy that names no set SHALL reach loose copies only, there and on lists that show serials: asking for more of a collection than the list holds loose, while a set holds the rest, SHALL be refused as part of a set. Such a refusal SHALL name collections, never a serial or which copy is in the set.
+
+#### Scenario: A set by name
+- **WHEN** an offer names the set and asks for any copy of each of its four collections
+- **THEN** it is sent
+
+#### Scenario: A loose copy beside the set
+- **WHEN** "quiet sale" hides serials and holds Lynn 101Z once in a set and once loose, and an offer asks for one copy of it in any serial
+- **THEN** it is sent, for the loose copy's price
+
+#### Scenario: A serial the buyer knows
+- **WHEN** a buyer knows the serial of a copy in the set from an earlier offer, and a request newly asks for that copy by its objekt id
+- **THEN** the offer is refused as unlisted, with the same answer as for the loose copy or for a copy on no list
+
+#### Scenario: One too many
+- **WHEN** the same offer asks for two copies of Lynn 101Z in any serial and names no set
+- **THEN** it is refused as part of a set, naming Lynn 101Z and no serial
+
+### Requirement: Copies a set needs
+An accepted ask for any copy promises one until its trade ends (see Hidden serials stay hidden in offers). A set SHALL not be asked for while a collection of it has fewer copies on the list, transferable, not reserved and not promised, than it takes. On a list that shows serials, an ask for any copy that names no set SHALL never reach a set's own copy. Where they are hidden, a set that can be asked for SHALL keep back the copies it takes, and one that can't SHALL keep back none.
+
+#### Scenario: The set was sold
+- **WHEN** "quiet sale" hides serials and its set of 4 is in an accepted trade, and another buyer opens the picker
+- **THEN** the set's tile is disabled, and an offer that names the set is refused
+
+#### Scenario: A loose copy beside a sold set
+- **WHEN** a second copy of Lynn 101Z is loose on "quiet sale" beside that sold set
+- **THEN** the picker reads "Any serial · 1 available" for Lynn 101Z, and an offer for it is sent
+
+#### Scenario: Only the set's own copy is left
+- **WHEN** "spares" shows its serials, one objekt of a set is in a trade, and the loose copy of Lynn 101Z beside that set is in a trade too
+- **THEN** the picker offers no copy of Lynn 101Z, though the set still holds one
+
+#### Scenario: The loose copy was sold
+- **WHEN** the loose copy of Lynn 101Z was accepted as any copy, and the set is still free
+- **THEN** the set can be asked for, and no loose Lynn 101Z is offered
+
+### Requirement: Sets in a counter
+Objekts the partner put up in the offer being countered SHALL be kept without the rest of their set, and SHALL count toward the set when the counter newly asks for another objekt of it. On a list that hides serials, only asks that name the set SHALL count toward it, and adding the set SHALL take out the kept objekts of its collections. What an owner gives in their own offer or counter SHALL never be checked against their sets. Accepting an offer SHALL not check sets again.
+
+#### Scenario: The owner splits their own set
+- **WHEN** a buyer asks for a set of 4, and the owner counters giving two of the four
+- **THEN** the counter is sent
+
+#### Scenario: Keeping what they offered
+- **WHEN** the buyer counters that and keeps just those two
+- **THEN** it is sent
+
+#### Scenario: Asking for one more
+- **WHEN** the buyer keeps those two and newly asks for a third
+- **THEN** it is refused as part of a set; asking for all four is sent
+
+#### Scenario: Asking for a loose one
+- **WHEN** the buyer keeps those two and newly asks for a loose objekt of the same list
+- **THEN** it is sent
+
+#### Scenario: Where serials are hidden
+- **WHEN** the list hides serials, and the buyer who was offered two of the four adds the whole set to the counter
+- **THEN** the two leave You get, the set takes their place, and it is sent
+
+#### Scenario: Grouped after the offer
+- **WHEN** the owner groups objekts of which an open offer asks for some, then accepts that offer
+- **THEN** the accept goes through
+
+### Requirement: Set tile in the picker
+You get's picker SHALL show each set of the list it is on as one tile above the objekts, with its name, its label and up to four thumbnails. One press SHALL add all its objekts, another SHALL take them all out. Its objekts SHALL not be offered one by one. A set SHALL show while any of its objekts passes the filters and search. A set with an objekt in a trade in progress, or too few copies left (see Copies a set needs), SHALL be disabled and say so. A set missing an objekt SHALL not show.
+
+#### Scenario: Add and remove
+- **WHEN** the sender presses "Set of 4 · $9.00", then presses it again
+- **THEN** You get gains 4 objekts, then loses them
+
+#### Scenario: Only what I want
+- **WHEN** the sender turns on Only what I want, and a set holds Lynn 103Z, the one they want
+- **THEN** the set shows whole, with Lynn 103Z as its front picture
+
+#### Scenario: Reserved
+- **WHEN** one of the four is in an accepted trade still in progress
+- **THEN** the tile is disabled with the reason the objekt's own tile would show
+
+#### Scenario: Keyboard and screen reader
+- **WHEN** a sender reaches the tile by keyboard
+- **THEN** it is one stop, named by its name, its label and its objekts, and its pressed state is announced
+
+### Requirement: No room for a set
+A set SHALL be added whole or not at all. When You get has less room than the set needs under the limit of 200, its tile SHALL be disabled and say so.
+
+#### Scenario: 198 picked
+- **WHEN** You get holds 198 objekts and the sender looks at a set of 4
+- **THEN** its tile is disabled and reads "No room for all 4", and nothing is added in part
+
+### Requirement: A set among the picks
+Under You get a picked set SHALL show as one card with its name, its label, its objekts' names and one Remove for all of it. When any objekt can't be sent, the whole card SHALL be outlined with that reason, and Send SHALL stay disabled until it is removed. When the set is gone or holds other objekts now, but any it had is still on that list, the reason SHALL say to pick it again from that list. A set that only lost an objekt can't be picked again, so it SHALL read as not on their lists.
+
+#### Scenario: Remove
+- **WHEN** the sender presses Remove on the set's card
+- **THEN** all four leave You get, and focus moves as after any removal
+
+#### Scenario: Gone after a refresh
+- **WHEN** the partner's lists are read again, and neither the set nor any of its objekts is on that list
+- **THEN** the card is outlined as not on their lists, and Send is disabled
+
+#### Scenario: Grouped again at another price
+- **WHEN** the seller ungroups a set that is picked and groups the same objekts at $12.00, and "spares" is read again
+- **THEN** the card reads "This set has changed. Pick it again from spares.", Send is disabled, and the picker shows the set at $12.00
+
+### Requirement: Matches found only in a set
+When the builder adds matches or a near match, a collection with a loose copy on the list SHALL be added as that copy. One found only in a set SHALL add the whole set: the first one that can be asked for, if there is room. A set SHALL be added once, however many matches it holds, and no loose copy SHALL be added of a collection an added set already brings.
+
+#### Scenario: One match in a set
+- **WHEN** the sender wants Lynn 103Z, which rin.trades offers only in a set of 4
+- **THEN** the builder opens with the whole set under You get
+
+#### Scenario: A loose copy exists
+- **WHEN** Lynn 103Z is also loose on that list
+- **THEN** the builder adds the loose copy and no set
+
+#### Scenario: Loose on another list
+- **WHEN** Lynn 103Z #7 is loose on "doubles" and in a set on "spares", and the builder opens on "spares"
+- **THEN** the whole set is added, not #7 alone
+
+#### Scenario: Two matches in one set
+- **WHEN** the sender wants two objekts of the same set
+- **THEN** the set is added once
+
+### Requirement: Ask for a set, or for an objekt only in one
+Started from a set, or from an objekt opened in one, the offer page SHALL ask for all of it. Started from one objekt and no set, it SHALL ask for a loose copy on that list; with none, for the whole set that holds it, and SHALL say that the objekt goes only as part of one. When the named set is gone or missing an objekt, it SHALL ask for the loose copy, never for another set; with no loose copy the pick SHALL show as one that can't be sent.
+
+#### Scenario: From one objekt
+- **WHEN** a link asks for Lynn 101Z from "spares" and names no set, and "spares" holds it only in a set of 4
+- **THEN** You get holds the set of 4, with a line saying Lynn 101Z only goes as part of it
+
+#### Scenario: From an objekt opened in the set
+- **WHEN** the sender opens Lynn 101Z from a set of 4 on "spares", which also holds it loose, and presses the set's button
+- **THEN** You get holds the set of 4 and no loose copy
+
+#### Scenario: The set was ungrouped
+- **WHEN** the link names a set that no longer exists and the objekt is now loose
+- **THEN** You get holds the loose objekt
+
+#### Scenario: Another set holds it
+- **WHEN** the link names a set at $9.00 that no longer exists, and the objekt is now only in a set at $20.00
+- **THEN** the pick can't be sent and says that the set has changed and to pick it again from that list, and the set at $20.00 is not added
+
+### Requirement: A set in the asking total
+In the asking total a picked set SHALL add its own price once, and its objekts' own prices SHALL not be read. Its objekts SHALL count as priced copies in "{counted} of {count}". A set with no price SHALL count all its objekts as copies with no price. An offer sent for sets SHALL store the same total, so the recipient's comparison uses it (see The recipient sees how the money compares).
+
+#### Scenario: A set and a loose objekt
+- **WHEN** You get holds a set of 4 at $9.00 and a loose objekt at $6.00
+- **THEN** the line reads "Asking total: $15.00", and a purchase fills $15.00
+
+#### Scenario: A set with no price
+- **WHEN** You get holds a set of 4 with no price and a loose objekt at $6.00
+- **THEN** the line reads "Asking total for 1 of 5: $6.00", and no amount is filled
+
+#### Scenario: Priced at 0
+- **WHEN** You get holds only a set priced at 0
+- **THEN** no amount is filled, as for an objekt priced at 0
+
+#### Scenario: On the seller's card
+- **WHEN** a buyer sends $8.00 for a set of 4 at $9.00
+- **THEN** the seller's card reads "$1.00 below your price of $9.00"
+
+### Requirement: A set's number in the ask line
+A picked set with a number wanted SHALL add that number to what they ask, in place of its objekts' own ratios, and SHALL make the ask line show. A set with no number SHALL add its objekts one by one, each at its own ratio. The offer SHALL store the same number.
+
+#### Scenario: A set and a loose objekt
+- **WHEN** You get holds a set of 4 that wants 6 and one loose objekt with no ratio, and the sender gives 2
+- **THEN** the line reads "They ask 7 for these. You give 2."
+
+#### Scenario: An even swap
+- **WHEN** You get holds only a set of 4 with 4 as its number wanted, and the sender gives 2
+- **THEN** the line reads "They ask 4 for these. You give 2.", though the set's label reads "Set of 4"
+
+#### Scenario: No number, but a ratio on an objekt
+- **WHEN** You get holds only a set of 4 with no number, one of its objekts has a ratio of 2, and the sender gives 2
+- **THEN** the line reads "They ask 5 for these. You give 2.", as the set's label reads "Set of 4 · wants 5"
+
+#### Scenario: No number
+- **WHEN** You get holds only a set of 4 with no number, and none of its objekts carries a ratio
+- **THEN** no line shows
+
+### Requirement: The refusal for part of a set
+When an offer is refused for asking for part of a set, the builder SHALL say which objekts go only as part of a set, and to add the whole set or take them out. It SHALL read the partner's lists again, keep every pick and the note, and outline the objekts named.
+
+#### Scenario: Grouped while the page was open
+- **WHEN** the owner groups four objekts while a sender has one of them picked, and the sender presses Send offer
+- **THEN** the offer is not sent, the page names that objekt as part of a set, and the picker now shows the set's tile
