@@ -2,6 +2,8 @@
 
 ## Trade ratio
 
+Both sides read me:you, the owner's number first: "1:2" on a have list, "2:1" on a want list. "me:you" shows only where the owner sets a ratio (`RatioPicker` and the composer's Ratio for all button), since to a visitor "me" would be someone else.
+
 Every surface draws a ratio with `RatioChip` (`features/list/ratio-chip.tsx`), worded in `ratio-text.ts`. On the Trade strip, the "+N" sheet and the composer the chip lies inert on the card's corner, so the tile carries `ratioName` as its tooltip (a strip tile leads with its member and collection number, joined by " · ", and carries that alone with no ratio); the list page and the offer builder show it under the label. A set has no chip: its label says the number wanted for the whole set ("Set of 4 · wants 6"), and nothing for an even swap.
 
 ## Sets
