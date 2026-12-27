@@ -44,6 +44,9 @@ export function convertedAskText(
 
 const noteOf = ({ note }: Pick<ListObjekt, "note">) => note?.trim() || null;
 
+const termsKey = (entry: EntryTerms) =>
+  JSON.stringify([entry.isQyop || entry.price, noteOf(entry)]);
+
 export function sharedNote(entries: readonly Pick<ListObjekt, "note">[]): string | null {
   const notes = new Set(entries.map(noteOf));
   const [note = null] = notes;
@@ -51,8 +54,20 @@ export function sharedNote(entries: readonly Pick<ListObjekt, "note">[]): string
 }
 
 export function entriesDiffer(entries: readonly EntryTerms[]): boolean {
-  const terms = entries.map((entry) =>
-    JSON.stringify([entry.isQyop || entry.price, noteOf(entry)]),
-  );
-  return new Set(terms).size > 1;
+  return new Set(entries.map(termsKey)).size > 1;
+}
+
+export type NotedPrice<T> = { note: string | null; entries: T[] };
+
+export function notedPrices<T extends EntryTerms & { entryId: number }>(
+  entries: readonly T[],
+): NotedPrice<T>[] | null {
+  const told = entries
+    .filter((entry) => entry.isQyop || entry.price !== null || noteOf(entry) !== null)
+    .toSorted((a, b) => a.entryId - b.entryId);
+  if (sharedNote(entries) !== null || told.every((entry) => noteOf(entry) === null)) return null;
+  return [...Map.groupBy(told, termsKey).values()].map((same) => ({
+    note: noteOf(same[0]!),
+    entries: same,
+  }));
 }

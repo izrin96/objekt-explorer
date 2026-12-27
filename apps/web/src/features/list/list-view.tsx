@@ -50,15 +50,16 @@ import { useCurrentUser, useUserLists } from "@/features/user/hooks";
 import { formatCount } from "@/lib/number";
 import { refusalText } from "@/lib/refusal";
 import { m } from "@/paraglide/messages";
-import { useClearSelectionOnNavigate, useSelection } from "@/stores/selection";
+import { allTicked, useClearSelectionOnNavigate, useSelection } from "@/stores/selection";
 
 import { AddPriceDialog } from "./add-price-dialog";
 import { AddToListProvider } from "./add-to-list-dialog";
 import { AddToListAction, AddToListMenuItem } from "./add-to-list-menu-item";
+import { idsOfCard, partlyTickedCards } from "./card-ticks";
 import { FixSets } from "./fix-sets-dialog";
 import { EmptyList } from "./list-empty";
 import { LIST_TITLE_ID } from "./list-header";
-import { askText, convertedAskText, entriesAsk, sharedNote } from "./list-price";
+import { askText, convertedAskText, entriesAsk, notedPrices, sharedNote } from "./list-price";
 import { ListPartHeading, ListSets } from "./list-sets";
 import { activeNearOf, matchedRules, matchesBody, rulesOnly } from "./list-view-rules";
 import { everyCopyOf, refreshOpened } from "./opened-entries";
@@ -187,7 +188,7 @@ function ListEntries() {
   const ids = useSelection((s) => s.ids);
   const toggle = useSelection((s) => s.toggle);
   const [openedEntries, setOpenedEntries] = useState<ListObjekt[]>([]);
-  const openedSetTile = useRef<Element | null>(null);
+  const openedFrom = useRef<Element | null>(null);
   const [ruleObjekt, setRuleObjekt] = useState<ValidObjekt | null>(null);
 
   useClearSelectionOnNavigate();
@@ -196,10 +197,20 @@ function ListEntries() {
     const partly = partlyTicked(setEntries ?? [], ({ id }) => ticked.has(id));
     if (partly.length > 0) drop(partly.map(({ id }) => id));
   }, [setEntries]);
+  const ticksCopies = grouped && !isWant;
+  const cardCopies = useMemo(
+    () => (ticksCopies ? [...loose, ...near.loose] : []),
+    [ticksCopies, loose, near.loose],
+  );
+  useEffect(() => {
+    const { ids: ticked, drop } = useSelection.getState();
+    const partly = partlyTickedCards(cardCopies, ticked);
+    if (partly.length > 0) drop(partly);
+  }, [cardCopies]);
 
   const isSale = list.listType === "sale" && list.currency !== null;
   const canPrice = isOwner && isSale;
-  const canAddPrice = canPrice && !list.isProfileBind;
+  const canAddPrice = canPrice && !list.isProfileBind && compare === null;
   const ratioSide = ratioSideOf(list.listType);
   const canRatio = isOwner && ratioSide !== null;
   const canCount = isOwner && isWant;
@@ -245,13 +256,13 @@ function ListEntries() {
   const targets = useMemo(
     () => [
       ...selected.filter((objekt) => objekt.set),
-      ...ratioTargets(looseOf(selected), loose, grouped),
+      ...ratioTargets(looseOf(selected), loose, isWant),
     ],
-    [grouped, selected, loose],
+    [isWant, selected, loose],
   );
 
-  const { menuItems, ownerActions, setTileActions, setDialog, ungroupDialog } = useListEntryActions(
-    {
+  const { editPrice, menuItems, ownerActions, setTileActions, setDialog, ungroupDialog } =
+    useListEntryActions({
       isOwner,
       canPrice,
       canAddPrice,
@@ -266,10 +277,8 @@ function ListEntries() {
       openRemove,
       openSet,
       openUngroup: openUngroupOf,
-      selected,
       targets,
-    },
-  );
+    });
 
   const listTerms = useMemo(
     () => setListTerms({ side: ratioSide, currency, listRatio }),
@@ -281,17 +290,24 @@ function ListEntries() {
       const item = isWant ? oldestFirst(cell.item) : cell.item;
       const objekt = item[0];
       if (!objekt) return null;
+      const tickIds = isWant ? [objekt.id] : item.map(({ id }) => id);
       const ask = isSale ? entriesAsk(item) : null;
       const price = ask && askText(ask, currency, canPrice);
+      const pressPrice = canPrice && compare === null ? editPrice : undefined;
+      const priceLines = (isSale ? notedPrices(item) : null)?.map(({ note, entries }) => {
+        const { text, muted } = askText(entriesAsk(entries), currency, canPrice);
+        const onPriceClick = pressPrice && (() => pressPrice(entries));
+        return { key: entries[0]!.entryId, text, muted, note, onPriceClick };
+      });
       const ratio = ratioSide ? groupRatio(item, listRatio) : null;
 
       return (
         <ObjektCard
           objekt={objekt}
-          selected={ids.has(objekt.id)}
-          onToggleSelect={user ? (value) => toggle(value.id) : undefined}
+          selected={allTicked(ids, tickIds)}
+          onToggleSelect={user ? () => toggle(...tickIds) : undefined}
           onOpen={() => {
-            openedSetTile.current = null;
+            openedFrom.current = document.activeElement;
             setOpenedEntries(item);
           }}
           qty={item.length > 1 ? item.length : undefined}
@@ -300,7 +316,8 @@ function ListEntries() {
           price={price?.text}
           priceMuted={price?.muted}
           priceConverted={ask ? convertedAskText(ask, currency, formatConverted) : undefined}
-          onPriceClick={canPrice && compare === null ? () => openPrice(item) : undefined}
+          onPriceClick={pressPrice && (() => pressPrice(item))}
+          priceLines={priceLines}
           note={isSale ? sharedNote(item) : undefined}
           badge={
             ratio && ratioSide ? (
@@ -330,7 +347,7 @@ function ListEntries() {
       isSale,
       canPrice,
       compare,
-      openPrice,
+      editPrice,
       grouped,
       list.hideSerial,
       menuItems,
@@ -351,7 +368,7 @@ function ListEntries() {
 
   const showOwned = list.isProfileBind && list.hideSerial !== true;
   const activeObjekt = openedEntries[0] ?? null;
-  const gainsCopies = isWant || (grouped && canAddPrice);
+  const gainsCopies = isWant || (grouped && !list.isProfileBind);
   const currentEntries = useMemo(() => {
     const onPage = [...shown, ...near.sets.flatMap(({ members }) => members)];
     return gainsCopies ? everyCopyOf(openedEntries, onPage) : refreshOpened(openedEntries, onPage);
@@ -361,6 +378,10 @@ function ListEntries() {
     [...sets, ...near.sets].find(({ members }) =>
       members.some((member) => member.entryId === activeObjekt.entryId),
     );
+  const tickIdsOf = (objekt: ValidObjekt) => {
+    const onPage = idsOfCard(cardCopies, objekt.collectionId);
+    return onPage.length > 0 ? onPage : [objekt.id];
+  };
   const openComposer = useOpenComposer();
   const activeNear = activeNearOf(activeObjekt, matches.near, list);
   const ownedCopies = useMemo(
@@ -426,7 +447,7 @@ function ListEntries() {
                   tiles={ruleTiles}
                   collections={matches.collections}
                   onOpen={(objekt) => {
-                    openedSetTile.current = null;
+                    openedFrom.current = null;
                     setRuleObjekt(objekt);
                   }}
                 />
@@ -453,7 +474,7 @@ function ListEntries() {
   const setTileProps = {
     terms: listTerms,
     onOpen: (objekt: ListObjekt) => {
-      openedSetTile.current = document.activeElement;
+      openedFrom.current = document.activeElement;
       setOpenedEntries([objekt]);
     },
     actions: setTileActions
@@ -603,6 +624,7 @@ function ListEntries() {
             filters={gridFilters}
             rarityMap={rarityMap}
             renderItem={renderObjekt}
+            ticksCopies={ticksCopies}
           />
           {nearSection}
         </>
@@ -615,7 +637,7 @@ function ListEntries() {
           tickedWith={(objekt) =>
             [...sets, ...near.sets]
               .find(({ members }) => members.some(({ id }) => id === objekt.id))
-              ?.members.map(({ id }) => id)
+              ?.members.map(({ id }) => id) ?? (ticksCopies ? tickIdsOf(objekt) : undefined)
           }
         >
           <AddToListAction objekts={addable} />
@@ -631,10 +653,9 @@ function ListEntries() {
         owned={showOwned ? ownedCopies : undefined}
         ownedMenu={user ? (item) => <AddToListMenuItem objekts={[item]} /> : undefined}
         selectable={Boolean(user) && !activeSet && !ruleObjekt}
+        tickIds={ticksCopies && activeObjekt ? tickIdsOf(activeObjekt) : undefined}
         finalFocus={() =>
-          openedSetTile.current?.isConnected === false
-            ? document.getElementById(LIST_TITLE_ID)
-            : true
+          openedFrom.current?.isConnected === false ? document.getElementById(LIST_TITLE_ID) : true
         }
         menu={user && !ruleObjekt ? menuItems(currentEntries) : undefined}
         note={
@@ -659,7 +680,15 @@ function ListEntries() {
         }
       />
 
-      {canPrice ? <SetPriceDialog {...dialogs.price} slug={list.slug} currency={currency} /> : null}
+      {canPrice ? (
+        <SetPriceDialog
+          {...dialogs.price}
+          slug={list.slug}
+          currency={currency}
+          canAddPrice={canAddPrice}
+          finalFocus={setDialog.finalFocus}
+        />
+      ) : null}
       {canAddPrice ? (
         <AddPriceDialog
           {...dialogs.addPrice}

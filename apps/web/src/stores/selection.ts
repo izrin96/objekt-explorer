@@ -2,44 +2,62 @@ import { useLocation } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { create } from "zustand";
 
+export type SelectionOrder = readonly (readonly string[])[];
+
 type SelectionState = {
   ids: ReadonlySet<string>;
   mode: boolean;
   anchor: string | null;
-  toggle: (id: string) => void;
-  selectRange: (order: readonly string[], id: string) => void;
+  toggle: (...ids: string[]) => void;
+  selectRange: (order: SelectionOrder, id: string) => void;
   selectAll: (ids: string[]) => void;
   enter: () => void;
   drop: (ids: readonly string[]) => void;
   clear: () => void;
 };
 
-function toggled(ids: ReadonlySet<string>, id: string): Set<string> {
-  const next = new Set(ids);
-  if (next.has(id)) next.delete(id);
-  else next.add(id);
+export function allTicked(ticked: ReadonlySet<string>, ids: readonly string[]): boolean {
+  return ids.every((id) => ticked.has(id));
+}
+
+export function withTicks(
+  ticked: ReadonlySet<string>,
+  ids: readonly string[],
+  on: boolean,
+): Set<string> {
+  const next = new Set(ticked);
+  for (const id of ids) {
+    if (on) next.add(id);
+    else next.delete(id);
+  }
   return next;
+}
+
+export function rangeTicks(
+  { ids, anchor }: { ids: ReadonlySet<string>; anchor: string | null },
+  order: SelectionOrder,
+  id: string,
+): Set<string> {
+  const to = order.findIndex((card) => card.includes(id));
+  const from = anchor === null ? -1 : order.findIndex((card) => card.includes(anchor));
+  const card = order[to] ?? [id];
+  const range =
+    from === -1 || to === -1
+      ? card
+      : order.slice(Math.min(from, to), Math.max(from, to) + 1).flat();
+  return withTicks(ids, range, !allTicked(ids, card));
 }
 
 export const useSelection = create<SelectionState>((set) => ({
   ids: new Set(),
   mode: false,
   anchor: null,
-  toggle: (id) => set((state) => ({ ids: toggled(state.ids, id), anchor: id })),
-  selectRange: (order, id) =>
-    set((state) => {
-      const from = state.anchor === null ? -1 : order.indexOf(state.anchor);
-      const to = order.indexOf(id);
-      if (from === -1 || to === -1) return { ids: toggled(state.ids, id), anchor: id };
-
-      const select = !state.ids.has(id);
-      const next = new Set(state.ids);
-      for (const rangeId of order.slice(Math.min(from, to), Math.max(from, to) + 1)) {
-        if (select) next.add(rangeId);
-        else next.delete(rangeId);
-      }
-      return { ids: next, anchor: id };
-    }),
+  toggle: (...ids) =>
+    set((state) => ({
+      ids: withTicks(state.ids, ids, !allTicked(state.ids, ids)),
+      anchor: ids[0] ?? null,
+    })),
+  selectRange: (order, id) => set((state) => ({ ids: rangeTicks(state, order, id), anchor: id })),
   selectAll: (ids) => set({ ids: new Set(ids), anchor: null }),
   enter: () => set({ mode: true }),
   drop: (ids) =>

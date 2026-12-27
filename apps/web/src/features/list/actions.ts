@@ -191,6 +191,11 @@ export function useAddToList() {
   );
 }
 
+// TanStack holds a save started offline until the network is back; the dialog can close meanwhile
+export function isSaving(add: ReturnType<typeof useAddToList>) {
+  return add.isPending && !add.isPaused;
+}
+
 export function useImportEntries() {
   const invalidate = useListInvalidation();
 

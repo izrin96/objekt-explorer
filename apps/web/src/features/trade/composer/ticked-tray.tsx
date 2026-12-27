@@ -5,13 +5,11 @@ import { type ReactNode, useRef } from "react";
 import { FadeScrollArea } from "@/components/shared/fade-scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { collectionName } from "@/features/objekt/collection-name";
+import { collectionName, copyName } from "@/features/objekt/collection-name";
 import { ObjektCard, QTY_BADGE } from "@/features/objekt/objekt-card";
 import { formatCount } from "@/lib/number";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
-
-import { tickedName } from "./ticked-name";
 
 export type Ticked = ReadonlyMap<string, ValidObjekt>;
 
@@ -153,7 +151,7 @@ function TickedList({
                         name: collectionName(objekt.slug, objekt),
                       })
                     : m.trade_composer_add_untick({
-                        name: setOf(group)?.name ?? tickedName(objekt),
+                        name: setOf(group)?.name ?? copyName(objekt),
                       })
                 }
                 onClick={() => untick(index)}

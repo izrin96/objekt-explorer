@@ -7,6 +7,7 @@ import {
   convertedAskText,
   entriesAsk,
   entriesDiffer,
+  notedPrices,
   sharedNote,
   stackPriceText,
 } from "./list-price";
@@ -129,5 +130,58 @@ describe("entriesDiffer", () => {
     expect(entriesDiffer([entry(5)])).toBe(false);
     expect(entriesDiffer([entry(5), entry(5)])).toBe(false);
     expect(entriesDiffer([])).toBe(false);
+  });
+});
+
+describe("notedPrices", () => {
+  const numbered = (entryId: number, ...rest: Parameters<typeof entry>) => ({
+    ...entry(...rest),
+    entryId,
+  });
+  const shown = (entries: Parameters<typeof notedPrices>[0]) =>
+    notedPrices(entries)?.map(({ note, entries: same }) => [note, same.map((e) => e.entryId)]);
+
+  test("one line for each price and note, oldest first", () => {
+    const reprint = numbered(2, 5, { note: "Reprint" });
+    expect(shown([reprint, numbered(1, 12, { note: "Original" })])).toEqual([
+      ["Original", [1]],
+      ["Reprint", [2]],
+    ]);
+  });
+
+  test("copies with the same price and note share a line", () => {
+    const reprint = (id: number) => numbered(id, 5, { note: "Reprint" });
+    expect(shown([reprint(3), numbered(1, 12), reprint(2)])).toEqual([
+      [null, [1]],
+      ["Reprint", [2, 3]],
+    ]);
+  });
+
+  test("keeps the note of an entry with no price", () => {
+    expect(shown([numbered(1, null, { note: "Reprint" }), numbered(2, 5)])).toEqual([
+      ["Reprint", [1]],
+      [null, [2]],
+    ]);
+  });
+
+  test("leaves out an entry with neither, and keeps the other's note", () => {
+    expect(shown([numbered(1, null), numbered(2, 5, { note: "Reprint" })])).toEqual([
+      ["Reprint", [2]],
+    ]);
+  });
+
+  test("QYOP is a line of its own", () => {
+    const open = numbered(2, null, { isQyop: true, note: "Low serial" });
+    expect(shown([numbered(1, 12), open])).toEqual([
+      [null, [1]],
+      ["Low serial", [2]],
+    ]);
+  });
+
+  test("nothing to tell apart: no notes, or one note for all", () => {
+    expect(notedPrices([numbered(1, 12), numbered(2, 5)])).toBeNull();
+    const same = { note: "Reprint" };
+    expect(notedPrices([numbered(1, 12, same), numbered(2, 5, same)])).toBeNull();
+    expect(notedPrices([numbered(1, null), numbered(2, null)])).toBeNull();
   });
 });

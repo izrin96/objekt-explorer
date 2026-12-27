@@ -1,3 +1,5 @@
 import { createContext } from "react";
 
-export const SelectionOrderContext = createContext<readonly string[] | null>(null);
+import type { SelectionOrder } from "@/stores/selection";
+
+export const SelectionOrderContext = createContext<SelectionOrder | null>(null);

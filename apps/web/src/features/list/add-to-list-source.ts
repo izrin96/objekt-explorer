@@ -178,7 +178,10 @@ export function addToListInput(a: {
   return {
     slug: a.slug,
     skipDups: a.skipDups,
-    from: a.from,
+    from:
+      a.skipDups && a.from.type === "collections"
+        ? { ...a.from, slugs: [...new Set(a.from.slugs)] }
+        : a.from,
     ...(a.isSale && {
       isQyop: a.isQyop,
       price: a.isQyop || !a.price ? null : a.price,

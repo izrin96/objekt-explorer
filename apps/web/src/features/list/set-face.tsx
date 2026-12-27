@@ -1,17 +1,11 @@
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 
-import { collectionName } from "@/features/objekt/collection-name";
+import { copyName } from "@/features/objekt/collection-name";
 import { ObjektArtwork } from "@/features/objekt/objekt-artwork";
-import { isObjektOwned } from "@/features/objekt/objekt-utils";
 import { joinList } from "@/lib/text";
 import { cn } from "@/lib/utils";
 
 const BEHIND = ["", "opacity-80", "opacity-60", "opacity-45"];
-
-function nameOf(objekt: ValidObjekt) {
-  const name = collectionName(objekt.slug, objekt);
-  return isObjektOwned(objekt) ? `${name} #${objekt.serial}` : name;
-}
 
 export function SetName({ children }: { children: string }) {
   return children.split(/(\S+–\S+)/).map((part, i) =>
@@ -29,7 +23,7 @@ export function SetFace({
   name,
   label,
   objekts,
-  names = objekts.map(nameOf),
+  names = objekts.map(copyName),
   dimmed,
   className,
 }: {

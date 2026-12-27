@@ -13,9 +13,15 @@ Each task ends with lint, typecheck and build passing for `web`.
 
 ## 3. Adding and setting
 
-- [x] 3.1 Add the five strings to `apps/web/messages/{en,ko,ja}.json` as design.md, Decision 8 lists them, and regenerate `src/paraglide/`. Verify: every key exists in all three languages.
+- [x] 3.1 Add the strings to `apps/web/messages/{en,ko,ja}.json` as design.md, Decision 8 lists them, and regenerate `src/paraglide/`. Verify: every key exists in all three languages.
 - [x] 3.2 Add `add-price-dialog.tsx`, its state in `use-entry-dialogs.ts` and its item in `use-list-entry-actions.tsx`. Verify on a local unbound sale list: a second entry appears with its price and note and the first is unchanged; Save is disabled with only a note or with 0; QYOP alone saves; Cancel adds nothing; focus returns to the card, or to the list's title when a combined card was drawn again under its new entry. The item is missing on a bound sale list, have, want and general lists, while comparing, and for a visitor.
 - [x] 3.3 Show `list_set_price_differ` in `set-price-dialog.tsx` when `entriesDiffer`, tied to the form for a screen reader. Verify: it shows for a combined card with two prices and for ticked cards that differ, not for one entry or equal ones, and Save still works.
+
+- [x] 3.4 Make a combined card's tick cover all its copies, count them in the Remove from list dialog, keep Add another price open while it saves and return focus when the objekt view closes, as design.md, Decisions 9 and 10 say. Verify on a local sale list with Combine on: Set price and Remove from the select bar take every copy of a ticked card; Select all and one untick leaves that card alone; a shift-click range, the objekt view and the bar's list tick and untick whole cards; one copy ticked before Combine leaves nothing ticked; Combine off ticks one copy as before.
+
+- [x] 3.5 List each price with its note on a combined card whose notes differ, as design.md, Decision 6 says. Verify on a local sale list, as owner and visitor, at 1440 px and 390 px: two lines, five prices as three and "+2 more", a long note cut and opened whole, a price pressed by the owner opens Set price for that line alone, and a card without notes keeps its range.
+
+- [x] 3.6 Put Add another price in Set price as design.md, Decision 4 says; name the objekt in Set price when it changes one entry; and make the note's example in Add another price a version. Verify on a local sale list: the button swaps the form, saving adds an entry and leaves the first, focus is in the price field after the swap and back on the page after closing; the button is missing for two collections, on a bound list and in the composer.
 
 ## 4. Check
 

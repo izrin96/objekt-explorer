@@ -19,6 +19,7 @@ type Props = {
   owned?: OwnedGridObjekt[];
   ownedMenu?: OwnedRowMenu;
   selectable?: boolean;
+  tickIds?: readonly string[];
   menu?: ReactNode;
   serial?: number;
   onSerialChange?: (serial: number | undefined) => void;
@@ -33,6 +34,7 @@ export function ObjektDrawer({
   owned,
   ownedMenu,
   selectable = false,
+  tickIds,
   menu,
   serial,
   onSerialChange,
@@ -71,6 +73,7 @@ export function ObjektDrawer({
               owned={owned}
               ownedMenu={ownedMenu}
               selectable={selectable}
+              tickIds={tickIds}
               menu={menu}
               note={note}
             />

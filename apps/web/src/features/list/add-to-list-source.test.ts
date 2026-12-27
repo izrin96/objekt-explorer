@@ -319,6 +319,12 @@ describe("addToListInput", () => {
     expect(input).not.toHaveProperty("note");
   });
 
+  test("two copies of a ticked card are one collection, unless duplicates are wanted", () => {
+    const from = fromPartial<AddSource>({ type: "collections", slugs: ["a", "b", "a"] });
+    expect(build({ from }).from).toEqual({ type: "collections", slugs: ["a", "b"] });
+    expect(build({ from, skipDups: false }).from).toEqual(from);
+  });
+
   test("a sale price goes as typed", () => {
     expect(build({ price: 12.5 })).toMatchObject({ price: 12.5, isQyop: false });
   });

@@ -13,6 +13,7 @@ import { useSettings } from "@/stores/settings";
 import { ObjektArtwork } from "./objekt-artwork";
 import { ObjektNote } from "./objekt-note";
 import { getCollectionShortNo, isObjektOwned } from "./objekt-utils";
+import { PRICE_BUTTON, type PriceLine, PriceLines } from "./price-lines";
 import { SelectionOrderContext } from "./selection-order";
 
 export const QTY_BADGE =
@@ -35,6 +36,7 @@ type ObjektCardProps<T extends ValidObjekt> = {
   priceMuted?: boolean;
   priceConverted?: string;
   onPriceClick?: (objekt: T) => void;
+  priceLines?: PriceLine[];
   note?: string | null;
   badge?: ReactNode;
   cornerBadge?: ReactNode;
@@ -71,6 +73,7 @@ export function ObjektCard<T extends ValidObjekt>({
   priceMuted,
   priceConverted,
   onPriceClick,
+  priceLines,
   note,
   badge,
   cornerBadge,
@@ -251,7 +254,9 @@ export function ObjektCard<T extends ValidObjekt>({
 
           {badge != null && <div className="flex justify-center">{badge}</div>}
 
-          {price !== undefined && (
+          {priceLines ? (
+            <PriceLines lines={priceLines} converted={priceConverted} />
+          ) : price !== undefined ? (
             <PriceCaption
               price={price}
               priceMuted={priceMuted}
@@ -259,7 +264,7 @@ export function ObjektCard<T extends ValidObjekt>({
               note={note}
               onPriceClick={onPriceClick ? () => onPriceClick(objekt) : undefined}
             />
-          )}
+          ) : null}
         </div>
       )}
     </div>
@@ -287,11 +292,7 @@ export function PriceCaption({
           <button
             type="button"
             onClick={onPriceClick}
-            className={cn(
-              priceClass,
-              "focus-visible:ring-ring cursor-pointer rounded-xs underline-offset-2 outline-none hover:underline focus-visible:ring-2",
-              tone,
-            )}
+            className={cn(priceClass, PRICE_BUTTON, tone)}
           >
             {price}
           </button>

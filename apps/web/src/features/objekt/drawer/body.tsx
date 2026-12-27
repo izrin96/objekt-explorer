@@ -15,7 +15,7 @@ import { formatCount } from "@/lib/number";
 import { unobtainableSlugs } from "@/lib/unobtainables";
 import { scrollXOnlyClass } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
-import { useSelection } from "@/stores/selection";
+import { allTicked, useSelection } from "@/stores/selection";
 
 import { ObjektFlip } from "../objekt-flip";
 import { getCollectionShortNo, isObjektOwned } from "../objekt-utils";
@@ -41,6 +41,7 @@ export function DrawerBody({
   owned: ownedCopies,
   ownedMenu,
   selectable,
+  tickIds = [objekt.id],
   menu,
   note,
 }: {
@@ -52,10 +53,11 @@ export function DrawerBody({
   owned?: OwnedGridObjekt[];
   ownedMenu?: OwnedRowMenu;
   selectable: boolean;
+  tickIds?: readonly string[];
   menu?: ReactNode;
   note?: ReactNode;
 }) {
-  const isSelected = useSelection((s) => selectable && s.ids.has(objekt.id));
+  const isSelected = useSelection((s) => selectable && allTicked(s.ids, tickIds));
   const toggleSelect = useSelection((s) => s.toggle);
   const owned = isObjektOwned(objekt);
   const ownSerial = owned ? objekt.serial : null;
@@ -116,7 +118,7 @@ export function DrawerBody({
                 size="sm"
                 aria-label={m.objekt_select_aria()}
                 pressed={isSelected}
-                onPressedChange={() => toggleSelect(objekt.id)}
+                onPressedChange={() => toggleSelect(...tickIds)}
                 className="data-pressed:bg-foreground data-pressed:text-background data-pressed:border-foreground data-pressed:hover:bg-foreground/90 dark:data-pressed:bg-foreground dark:data-pressed:hover:bg-foreground/90"
               >
                 <CheckIcon weight="bold" />

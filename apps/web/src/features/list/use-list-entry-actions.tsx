@@ -22,8 +22,12 @@ import type { SetDialogMode } from "./set-dialog";
 import { canGroup, looseOf, setIdsOf } from "./set-entries";
 import type { SetTileActions } from "./set-member-actions";
 
-const openMenuTrigger = () =>
-  document.querySelector<HTMLElement>("[aria-haspopup=menu][aria-expanded=true]");
+function pressedControl(): HTMLElement | "menu" {
+  const trigger = document.querySelector<HTMLElement>("[aria-haspopup=menu][aria-expanded=true]");
+  if (trigger) return trigger;
+  const active = document.activeElement;
+  return active instanceof HTMLElement && active !== document.body ? active : "menu";
+}
 
 export function useListEntryActions({
   isOwner,
@@ -40,7 +44,6 @@ export function useListEntryActions({
   openRemove,
   openSet,
   openUngroup,
-  selected,
   targets,
 }: {
   isOwner: boolean;
@@ -57,7 +60,6 @@ export function useListEntryActions({
   openRemove: (objekts: ListObjekt[]) => void;
   openSet: (mode: SetDialogMode, objekts: ListObjekt[]) => void;
   openUngroup: (objekts: ListObjekt[]) => void;
-  selected: ListObjekt[];
   targets: ListObjekt[];
 }) {
   const opener = useRef<{ from: "menu" | "bar" | HTMLElement; gone: boolean }>({
@@ -68,6 +70,10 @@ export function useListEntryActions({
     opener.current = { from, gone: false };
     open();
   }, []);
+  const editPrice = useCallback(
+    (objekts: ListObjekt[]) => openFrom(pressedControl(), () => openPrice(objekts)),
+    [openFrom, openPrice],
+  );
   const title = () => document.getElementById(LIST_TITLE_ID);
   const finalFocus = () => {
     const { from, gone } = opener.current;
@@ -131,15 +137,13 @@ export function useListEntryActions({
             </>
           ) : null}
           {canPrice && !comparing && !inSet ? (
-            <MenuItem onClick={() => openPrice(objekts)}>
+            <MenuItem onClick={() => editPrice(objekts)}>
               <CurrencyDollarIcon />
               {m.objekt_menu_set_price()}
             </MenuItem>
           ) : null}
           {canAddPrice && !comparing ? (
-            <MenuItem
-              onClick={() => openFrom(openMenuTrigger() ?? "menu", () => openAddPrice(objekt))}
-            >
+            <MenuItem onClick={() => openFrom(pressedControl(), () => openAddPrice(objekt))}>
               <TagIcon />
               {m.objekt_menu_add_price()}
             </MenuItem>
@@ -176,7 +180,7 @@ export function useListEntryActions({
       canCount,
       sets,
       comparing,
-      openPrice,
+      editPrice,
       openAddPrice,
       openRatio,
       openCount,
@@ -195,17 +199,16 @@ export function useListEntryActions({
           {
             label: m.filter_remove_from_list(),
             icon: <TrashIcon />,
-            // a want tile stands for every copy wanted; one entry would only lower its count
-            onClick: () => openRemove(canCount ? targets : selected),
+            onClick: () => openRemove(targets),
           },
         ]
       : []),
-    ...(canPrice && (selected.length === 0 || priced.length > 0)
+    ...(canPrice && (targets.length === 0 || priced.length > 0)
       ? [
           {
             label: m.filter_set_price(),
             icon: <CurrencyDollarIcon />,
-            onClick: () => openPrice(priced),
+            onClick: () => editPrice(priced),
           },
         ]
       : []),
@@ -247,5 +250,5 @@ export function useListEntryActions({
       : []),
   ];
 
-  return { menuItems, ownerActions, setTileActions, setDialog, ungroupDialog };
+  return { editPrice, menuItems, ownerActions, setTileActions, setDialog, ungroupDialog };
 }

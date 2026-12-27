@@ -43,9 +43,9 @@ export function highestOwn(copies: readonly { ratio?: number | null }[]) {
 export function ratioTargets<T extends { collectionId: string }>(
   selected: T[],
   shown: readonly T[],
-  grouped: boolean,
+  wholeTiles: boolean,
 ): T[] {
-  if (!grouped) return selected;
+  if (!wholeTiles) return selected;
   const picked = new Set(selected.map((copy) => copy.collectionId));
   return shown.filter((copy) => picked.has(copy.collectionId));
 }

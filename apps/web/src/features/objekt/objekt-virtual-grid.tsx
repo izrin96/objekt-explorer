@@ -37,6 +37,7 @@ type ObjektVirtualGridProps<T extends GridObjekt> = {
   onLoadMore?: () => void;
   hasNextPage?: boolean;
   isFetchingNextPage?: boolean;
+  ticksCopies?: boolean;
 };
 
 export function ObjektVirtualGrid<T extends GridObjekt>({
@@ -49,6 +50,7 @@ export function ObjektVirtualGrid<T extends GridObjekt>({
   onLoadMore,
   hasNextPage = false,
   isFetchingNextPage = false,
+  ticksCopies = false,
 }: ObjektVirtualGridProps<T>) {
   const responsiveColumns = useColumns();
   const columns = columnsProp ?? responsiveColumns;
@@ -84,9 +86,11 @@ export function ObjektVirtualGrid<T extends GridObjekt>({
   const order = useMemo(
     () =>
       data.flatMap((item) =>
-        item.type === "label" ? [] : item.items.flatMap((cell) => (cell[0] ? [cell[0].id] : [])),
+        item.type === "label"
+          ? []
+          : item.items.map((cell) => (ticksCopies ? cell : cell.slice(0, 1)).map(({ id }) => id)),
       ),
-    [data],
+    [data, ticksCopies],
   );
 
   const { ref: virtualizerRef, cache: virtualizerCache } = useWindowVirtualizerRestore({

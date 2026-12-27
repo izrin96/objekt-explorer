@@ -30,6 +30,8 @@ The dialog calls `list.addToList` with `{ from: { type: "collections", slugs: [s
 
 In `menuItems`, after Set price, when `canPrice`, the list is unbound and nothing is compared. The same menu serves the card and the objekt view, which stays open after a price is added, so with Combine on it takes the new entry in as a want tile does (`everyCopyOf`). It is not in the select bar: one price for many ticked objekts is what Add to list does.
 
+Owners look for it in Set price first, so that dialog has the button too when all its entries are one collection. It swaps the form in place (`SetOrAddPrice`), so there is one dialog and one place for focus to return to. What was typed in Set price is dropped. The post composer shares Set price and doesn't get the button: its sides are bound.
+
 ### 5. The range
 
 A pure `entriesAsk(entries): StackAsk` in `list-price.ts` folds the entries, and `stackPriceText`, already used on Trade and in offers, words it. `groupAsk` in `features/offers/asking-total.ts` folds asks of another shape and `features/offers` imports from `features/list`, so it is not reused. `askText` wraps it for the list page and All objekts, in place of `formatPrice`: one entry reads as it did, and with neither a price nor QYOP the owner still reads "Set price" as a button.
@@ -40,11 +42,15 @@ The range applies to bound lists too. The code is the same, and they hide a pric
 
 ### 6. The note on a combined card
 
-"Reprint" beside a range of two versions would be wrong, so the note shows only when every entry has the same one. `sharedNote(entries)` sits beside `entriesAsk`.
+A range says there are two prices, not which one is the reprint. So when the notes differ, the card lists each price with its note (`notedPrices`, drawn by `PriceLines`), oldest first, which is the order the owner added them in. Three lines at most, and "+2 more" opens the rest. Without notes there is nothing to tell apart and the range stays; one note for all is shown once, as before (`sharedNote`).
+
+A long note is cut to the card's width, and pressing or hovering it opens it whole. The converted amount stays one line under them, as a range. Pressing a price edits that line's entries alone, which is what an owner means by it; the card's menu still sets all of them.
+
+Several prices on one entry (the owner's idea, 2026-12-28) was weighed again and dropped: an original and a reprint are two objekts, a bound entry is one copy with one serial, and it needs a migration and a change to every reader of a price.
 
 ### 7. Set price over different values
 
-With Combine on, Set price on a card changes every entry it stands for, starting from the first one's values, so one save would flatten the two prices. A line in the warning tone says so. It covers several ticked cards as well. In the select bar a ticked combined card stands for all its copies, as it does for Set ratio (`targets`); it used to stand for its first entry alone. Blocking was dropped: giving many objekts one price is what Set price is for.
+With Combine on, Set price on a card changes every entry it stands for, starting from the first one's values, so one save would flatten the two prices. A line in the warning tone says so. It covers several ticked cards as well. In the select bar it takes what is ticked (Decision 9). Blocking was dropped: giving many objekts one price is what Set price is for.
 
 ### 8. Strings
 
@@ -52,11 +58,25 @@ With Combine on, Set price on a card changes every entry it stands for, starting
 |---|---|---|---|
 | `objekt_menu_add_price` | Add another price | 다른 가격 추가 | 別の価格を追加 |
 | `list_add_another_price_desc` | Adds this objekt to the list again with its own price ({currency}) | 이 오브젝트를 별도의 가격으로 목록에 한 번 더 추가합니다({currency}) | このObjektを別の価格でリストにもう一度追加します（{currency}） |
-| `list_add_another_price_note_hint` | Say which version this price is for, such as Reprint | 어떤 버전의 가격인지 적어 주세요(예: Reprint) | どのバージョンの価格かを書いてください（例: Reprint） |
+| `list_add_another_price_note_hint` | Say which version this price is for | 어떤 버전의 가격인지 적어 주세요 | どのバージョンの価格かを書いてください |
+| `list_add_another_price_note_placeholder` | e.g., Reprint | 예: Reprint | 例: Reprint |
+| `list_set_price_one_desc` | Set the price for this objekt ({currency}) | 이 오브젝트의 가격 설정({currency}) | このObjektの価格を設定（{currency}） |
 | `list_add_another_price_success` | Price added | 가격이 추가되었습니다 | 価格を追加しました |
 | `list_set_price_differ` | These have different prices or notes. Saving gives them all the same ones. | 가격이나 메모가 서로 다릅니다. 저장하면 모두 같은 값으로 바뀝니다. | 価格またはメモが異なります。保存すると、すべて同じ内容になります。 |
 
 The dialog's title is `objekt_menu_add_price`.
+
+### 9. A combined card's tick is all its copies
+
+The tick was the first entry's id. The select bar then changed or removed one copy of the card, Select all followed by one untick left a hidden copy ticked, and a new price took the card's lead and its tick with it. So on a list with Combine on, a tick, a shift range, the objekt view's tick and the bar's own untick all take every id of the card (`toggle(...ids)`, `SelectionOrder`, `ticksCopies`), and the bar's actions take exactly the ticked entries.
+
+A card can still end up ticked in part: Combine turned on after one copy was ticked, a filter cleared, or a copy added. Its ticks are dropped (`partlyTickedCards`), as a set's are, since filling them in could widen a removal without the owner seeing it.
+
+Remove from list says how many it removes when that is more than one. Add to list takes the ticked copies too; with Skip duplicates on, copies of one collection are sent once (`addToListInput`), or the message would count the second as already in the list. Want lists keep one tick per tile, which stands for its count, and the profile, Market and Objekts grids are unchanged.
+
+### 10. Closing
+
+Add another price can't be closed while it saves: it would add the entry with nothing said. A save started offline is the exception, since it waits for the network. When the card the objekt view was opened from has been drawn again, focus goes to the list's title, as it does for a set.
 
 ## Risks / Trade-offs
 

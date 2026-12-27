@@ -23,7 +23,7 @@ import { collectionName } from "@/features/objekt/collection-name";
 import { ObjektCard, RATIO_ON_CARD } from "@/features/objekt/objekt-card";
 import { m } from "@/paraglide/messages";
 
-import { tileName } from "./ticked-name";
+import { tileName } from "./tile-name";
 
 export function SideAddToList({
   stored,

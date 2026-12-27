@@ -13,9 +13,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { toastManager } from "@/components/ui/toast";
+import { copyName } from "@/features/objekt/collection-name";
 import { m } from "@/paraglide/messages";
 
-import { useAddToList } from "./actions";
+import { isSaving, useAddToList } from "./actions";
 import { addToListInput } from "./add-to-list-source";
 import { PriceFields, type PriceValue } from "./price-fields";
 
@@ -34,11 +35,18 @@ export function AddPriceDialog({
   objekt: ListObjekt | null;
   finalFocus?: () => HTMLElement | boolean | null;
 }) {
+  const add = useAddToList();
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (next || !isSaving(add)) onOpenChange(next);
+      }}
+    >
       <DialogPopup className="max-w-sm" finalFocus={finalFocus}>
         {objekt ? (
           <AddPriceForm
+            add={add}
             objekt={objekt}
             slug={slug}
             currency={currency}
@@ -50,8 +58,13 @@ export function AddPriceDialog({
   );
 }
 
-function AddPriceForm({ objekt, slug, currency, onDone }: FormProps) {
-  const add = useAddToList();
+export function AddPriceForm({
+  add,
+  objekt,
+  slug,
+  currency,
+  onDone,
+}: FormProps & { add: ReturnType<typeof useAddToList> }) {
   const [value, setValue] = useState<PriceValue>({ price: null, isQyop: false, note: "" });
 
   const save = () =>
@@ -76,13 +89,14 @@ function AddPriceForm({ objekt, slug, currency, onDone }: FormProps) {
       <DialogHeader>
         <DialogTitle className="font-display">{m.objekt_menu_add_price()}</DialogTitle>
         <DialogDescription>{m.list_add_another_price_desc({ currency })}</DialogDescription>
-        <p className="text-sm font-medium">{objekt.collectionId}</p>
+        <p className="text-sm font-medium">{copyName(objekt)}</p>
       </DialogHeader>
       <DialogPanel className="flex flex-col gap-4">
         <PriceFields
           currency={currency}
           value={value}
           onChange={setValue}
+          notePlaceholder={m.list_add_another_price_note_placeholder()}
           noteHint={
             <span className="text-muted-foreground text-xs text-pretty">
               {m.list_add_another_price_note_hint()}
@@ -91,7 +105,9 @@ function AddPriceForm({ objekt, slug, currency, onDone }: FormProps) {
         />
       </DialogPanel>
       <DialogFooter>
-        <DialogClose render={<Button variant="outline" />}>{m.common_modal_cancel()}</DialogClose>
+        <DialogClose render={<Button variant="outline" disabled={isSaving(add)} />}>
+          {m.common_modal_cancel()}
+        </DialogClose>
         <Button disabled={!value.isQyop && !value.price} loading={add.isPending} onClick={save}>
           {m.common_actions_save()}
         </Button>

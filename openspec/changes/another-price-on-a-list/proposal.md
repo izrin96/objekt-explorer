@@ -9,7 +9,7 @@ An unbound sale list can already hold an objekt twice, each entry with its own p
 ## What Changes
 
 - On an unbound sale list, a card's menu gains **Add another price** for the owner. It asks for a price (or QYOP) and a note, and adds the same objekt again with them. The entry already there keeps its own.
-- With Combine on, a sale list's card shows the range of its copies' prices ("$5.00–$12.00") in place of the first one's, and a note only when all its copies share it.
+- With Combine on, a sale list's card shows the range of its copies' prices ("$5.00–$12.00") in place of the first one's. When its copies' notes differ, it lists each price with its note instead.
 - Set price warns when the copies it is about to change have different prices or notes, since saving gives them all the same ones.
 - The note says which version a price is for, such as "Reprint". Its hint in the new dialog says so.
 
@@ -36,5 +36,5 @@ None.
 ## Impact
 
 - `apps/web/src/features/list/`: a new `add-price-dialog.tsx`; `list-price.ts` and its test, `use-list-entry-actions.tsx`, `use-entry-dialogs.ts`, `list-view.tsx`, `set-price-dialog.tsx`.
-- `apps/web/messages/`: five new strings in en, ko and ja.
+- `apps/web/messages/`: seven new strings in en, ko and ja.
 - No API, database, worker or indexer change. `list.addToList` already takes a price, a note and `skipDups: false`.

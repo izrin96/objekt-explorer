@@ -1,12 +1,11 @@
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 import type { ReactNode } from "react";
 
+import { copyName } from "@/features/objekt/collection-name";
 import { ObjektCard } from "@/features/objekt/objekt-card";
 import { SelectedMark } from "@/features/objekt/selected-mark";
 import { activateOnKey } from "@/lib/a11y";
 import { cn } from "@/lib/utils";
-
-import { tickedName } from "./ticked-name";
 
 const noop = () => {};
 
@@ -45,7 +44,7 @@ export function TickTile({
       aria-pressed={dialog ? undefined : ticked}
       aria-haspopup={dialog ? "dialog" : undefined}
       aria-disabled={disabled || undefined}
-      aria-label={label ?? tickedName(objekt)}
+      aria-label={label ?? copyName(objekt)}
       title={title}
       onClick={disabled ? undefined : (event) => onToggle(event.currentTarget)}
       onKeyDown={(event) =>

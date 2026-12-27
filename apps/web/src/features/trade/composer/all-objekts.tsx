@@ -40,6 +40,7 @@ import { SET_ITEM, SET_TOGGLES, SetToggle } from "@/features/list/set-toggle";
 import { useOpenAddToList } from "@/features/list/use-open-add-to-list";
 import { entryTiles, type Tile } from "@/features/list/want-tiles";
 import { CardGridSkeleton } from "@/features/objekt/card-grid";
+import { copyName } from "@/features/objekt/collection-name";
 import { PriceCaption, RATIO_ON_CARD } from "@/features/objekt/objekt-card";
 import { VirtualCardGrid } from "@/features/objekt/virtual-card-grid";
 import { LoadError } from "@/features/trade/load-error";
@@ -50,8 +51,8 @@ import { m } from "@/paraglide/messages";
 import { SideAddToList } from "./preview-entries";
 import { tickActions } from "./tick-actions";
 import { TickTile } from "./tick-tile";
-import { tickedName, tileName } from "./ticked-name";
 import { TickedTray } from "./ticked-tray";
+import { tileName } from "./tile-name";
 import { useSideDialogs } from "./use-side-dialogs";
 
 type Props = {
@@ -414,7 +415,7 @@ function EntryTile({
     <TickTile
       objekt={entry}
       qty={tile.length > 1 ? tile.length : undefined}
-      label={tileName(tickedName(entry), tile)}
+      label={tileName(copyName(entry), tile)}
       ticked={ticked}
       onToggle={onToggle}
       showLabel
