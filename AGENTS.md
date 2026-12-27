@@ -1,6 +1,6 @@
 # AGENTS.md
 
-**Objekt Tracker**: a web app for exploring Cosmo digital collectibles (Objekts). Bun workspaces + Turbo; package names, scripts and versions are in each `package.json`. `apps/web`, `apps/worker`, `apps/indexer` and `packages/api` each have an `AGENTS.md` with that package's traps: read it before changing code there.
+**Objekt Tracker**: a web app for exploring Cosmo digital collectibles (Objekts). Bun workspaces + Turbo; package names, scripts and versions are in each `package.json`. `apps/web`, `apps/worker`, `apps/indexer` and `packages/api` each have an `AGENTS.md` with that package's traps: read it before changing code there. How Cosmo's objekts work (classes, spins, grids, serials, reprints), and how sure we are of each fact, is in `docs/objekts.md`.
 
 ## Checks
 

@@ -1,0 +1,126 @@
+# Objekts: what we know
+
+How Cosmo's objekts work, as far as this project has found out. Cosmo documents little of it, so each fact says where it comes from:
+
+- **Cosmo**: Cosmo or Modhaus says so.
+- **Measured**: read from the chain, our database or Cosmo's API, with the date.
+- **Code**: this repo relies on it; the file is named.
+- **Guess**: fits what we saw, not proven.
+
+A new finding goes here with its label. How our jobs use a fact stays in that package's docs.
+
+## The basics
+
+- An **objekt** is one token: one owner, one serial. A **collection** is what it is a copy of, such as Atom01 JiWoo 107Z: season, member, number. (Code)
+- Our slug comes from the name in Cosmo's metadata without its `#…` (`handleCollection`, `apps/indexer/src/main.ts`). Two things with one name are one collection to us. (Code)
+- A number ending in `Z` is **online** (digital). Any other, mostly `A`, is **offline**: a physical card, scanned by QR code. (Code: `collectionFields`, `apps/indexer/src/collection-fields.ts`)
+- Artists: tripleS, ARTMS and idntt. tripleS and ARTMS use seasons Atom, Binary, Cream, Divine and Ever, then start again as 02. idntt uses Spring25, Summer25 and so on.
+
+## Classes
+
+Numbers seen in our database (Measured, 2026-12-28). People say FCO, SCO and DCO for First, Special and Double Class Objekt.
+
+| Class   | tripleS and ARTMS, online | idntt, online |
+| ------- | ------------------------- | ------------- |
+| Welcome | 100Z                      | 100Z, 200Z    |
+| First   | 101Z to 120Z              | none          |
+| Basic   | none                      | 101Z to 108Z  |
+| Special | 201Z to 219Z              | 301Z, 302Z    |
+| Event   | none                      | 201Z to 252Z  |
+| Double  | mostly 3xxZ               | none          |
+| Premier | 401Z, 402Z                | none          |
+| Unit    | 601Z, 602Z (tripleS)      | 401Z          |
+| Motion  | 501Z to 504Z              | 501Z          |
+
+tripleS also has a Zero class (000Z).
+
+**Editions**, tripleS and ARTMS only (Code: `packages/lib/src/collection-edition.ts`):
+
+| Edition | First      | Special  | Special, tripleS Atom01 |
+| ------- | ---------- | -------- | ----------------------- |
+| 1st     | 101 to 108 | 201, 202 | 201, 202                |
+| 2nd     | 109 to 116 | 203, 204 | 216, 217                |
+| 3rd     | 117 to 120 | 205, 206 | 218, 219                |
+
+## How an objekt comes to be
+
+Every way is a mint, a transfer from the zero address. The mint never says which way it was; what happened around it does.
+
+### Spin
+
+The owner sends an objekt to the spin address and gets another one, or nothing.
+
+- We pair a spin with the owner's next mint of the same artist within 10 minutes. (Code: `packages/lib/src/spin-pairing.ts`; rules in `openspec/specs/web-spin-results/`)
+- Spins give mostly First, or Basic for idntt, and a few Welcome, Special and Premier. (Measured: one day to 2026-12-27)
+- An old season keeps growing through spins after its sale ended: 200 to 600 season 01 tripleS mints a day in the week before 2026-12-27. (Measured)
+- **Trap:** objekts bought within 10 minutes of a spin can be taken for its result. Several mints to one address in one transaction are a purchase, never a spin.
+
+### Special Grid
+
+The owner uses one full edition of a member's First objekts and gets a Special of that edition. The First objekts stay with the owner and can no longer be sent.
+
+- 1st and 2nd edition take 8 objekts, 3rd takes 4, all different numbers of one season and member. (Measured: 234 tripleS grids, 2026-12-26 and 27)
+- One of those grids held an offline First beside online ones, so a grid can mix them. (Measured, one case)
+- The chain shows the grid as a transferability change to `false` on those objekts, within about a minute of the Special's mint and usually in another transaction. We store it in `transferability_update`. (Measured)
+- To find the grid behind a Special, match owner, season, member **and edition**. By time alone, the nearest lock was another edition's for 18 of 248.
+- 14 online Divine02 Specials (201Z, 202Z) had no spin and no lock near them. We don't know where they came from.
+
+### Purchase
+
+Several objekts bought together arrive in one transaction. A single one looks like any other mint. (Measured)
+
+### Scan of a physical card
+
+An offline objekt is minted when its card is scanned. Its token id was reserved when the cards were made, so it is far lower than those of the same day: 295,242 to 13,177,125 on days when new online ids were near 32,700,000. (Measured: 127 season 01 scans, 2026-12-25 to 27)
+
+## Serials
+
+- Cosmo's public metadata has carried no serial since 2026-06-04 08:07:02 UTC. Newer serials are our own numbering. (Code: `V1_CUTOFF_MS`, `packages/lib/src/serial.ts`)
+- **Online:** they follow mint order, corrected by the serials connected accounts' Cosmo reads confirm. See `openspec/specs/worker-online-serials/`.
+- **Offline:** they follow the reserved token ids. See `apps/worker/docs/offline-serials.md`.
+- Two objekts can share a serial: Cosmo itself has minted doubles.
+
+## Sending
+
+Whether an objekt can be sent is the chain's `isObjektTransferable`. Welcome objekts and gridded ones are the usual ones that can't, and Cosmo's app and the chain do not always agree. The rules are in `apps/worker/AGENTS.md` (Cosmo objekt data) and `apps/indexer/AGENTS.md` (Transferability at mint).
+
+## Reprint Series (RS)
+
+Season 01 tripleS objekts sold again for Modhaus's 5th anniversary, on the Cosmo web shop only, from 2026-12-28 to 2027-01-01 KST. (Cosmo: <https://reprint.mod-haus.com/triples>, read 2026-12-27)
+
+- **What is sold:** every online First of Atom01 to Ever01 (1,880 collections), one season a day, and 1,127 Double collections on all five days. (Cosmo)
+- **Spin:** an RS objekt gives an RS objekt. (Cosmo)
+- **Grid:** one RS First among the 8 or 4 is enough to make the Special RS. (Cosmo)
+- **Same collection:** an RS copy has the original's name, number and image. No new collection appears. (Measured, 2026-12-27)
+- **Serials** run on from the original's last one: Atom01 JiWoo 116Z ended at 903 and went on at 904. (Checked by the owner, 2026-12-28; the same as Cosmo for 107Z #1270)
+- **Mint date does not tell them apart**, since originals still come out of spins and grids.
+
+Where the mark is:
+
+| Source                                            | Has it?                                                      |
+| ------------------------------------------------- | ------------------------------------------------------------ |
+| Cosmo's signed-in objekt list, `metadata.variant` | Yes: `"REPRINT"`, and `null` on an original                  |
+| Cosmo's public metadata                           | No                                                           |
+| Mint event and `tokenURI`                         | No                                                           |
+| Mint call                                         | None found. One of its functions was not read field by field |
+
+Without a connected account it can be worked out from how the objekt was minted. The rule, its numbers and its weak cases are in `openspec/changes/reprint-mark/`.
+
+## Where facts can be read
+
+| Source                                           | Gives                                                                        | Limits                               |
+| ------------------------------------------------ | ---------------------------------------------------------------------------- | ------------------------------------ |
+| Base chain                                       | owner, transfers, transferability                                            | never a serial, a class or a reason  |
+| `/bff/v3/objekts/nft-metadata/{tokenId}`, public | name, artist, class, member, season, number, image, background colour        | no serial, no back image, no variant |
+| `/bff/v3/objekt-summaries`, signed in            | serial, variant, grid use, why it can't be sent, back image, colours, motion | the account's own objekts only       |
+
+The signed-in list is private data: read it only as the account's consent text allows (`/account/collection-data`), and never the owner, address or user beside an objekt.
+
+The contracts and the spin address are in `packages/lib/src/index.ts` (`Addresses`). The chain has been Base since 2026-12-07; the history before it is in `apps/indexer/AGENTS.md`.
+
+## Open questions
+
+- Where do online Specials with no spin and no grid come from?
+- Do RS Specials read `REPRINT` in Cosmo, as its page says? We have read one RS objekt, a bought one.
+- Does Cosmo use other `variant` values?
+- What do the numbers in the mint call mean? In one function they look like a COMO id and amount. (Guess)
