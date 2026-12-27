@@ -2686,6 +2686,7 @@
   "ratio_they_give": "상대가 이것 하나에 {count}개를 줄 수 있음",
   "ratio_from_list": "{name} (전체 비율)",
   "ratio_label": "비율",
+  "ratio_me_you": "나:상대",
   "ratio_none_name": "1:1, 비율 없음",
   "ratio_option_name": "{ratio}, {name}",
   "ratio_same_as_list": "목록과 같음",

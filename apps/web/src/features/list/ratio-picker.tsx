@@ -29,9 +29,14 @@ export function RatioPicker({
   const inherited = listRatio === null ? null : ratioText(listRatio, side);
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <span id={`${id}-label`} className="text-sm font-medium">
-        {label}
-      </span>
+      <div className="flex flex-wrap items-baseline gap-x-1.5">
+        <span id={`${id}-label`} className="text-sm font-medium">
+          {label}
+        </span>
+        <span aria-hidden className="text-muted-foreground text-xs">
+          {m.ratio_me_you()}
+        </span>
+      </div>
       {description ? (
         <p id={`${id}-desc`} className="text-muted-foreground -mt-0.5 text-xs text-pretty">
           {description}

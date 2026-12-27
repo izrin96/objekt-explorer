@@ -2686,6 +2686,7 @@
   "ratio_they_give": "相手はこれ1つに{count}つ出せます",
   "ratio_from_list": "{name}（全体の比率）",
   "ratio_label": "比率",
+  "ratio_me_you": "自分:相手",
   "ratio_none_name": "1:1、比率なし",
   "ratio_option_name": "{ratio}、{name}",
   "ratio_same_as_list": "リストと同じ",

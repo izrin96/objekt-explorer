@@ -57,6 +57,9 @@ export function ListRatioControl({ stored, side }: { stored: StoredList; side: R
       >
         {m.ratio_for_all()}
         <span>{ratio === null ? "1:1" : ratioText(ratio, side)}</span>
+        {ratio === null ? null : (
+          <span className="text-muted-foreground font-normal">{m.ratio_me_you()}</span>
+        )}
       </PopoverTrigger>
       <PopoverPopup className="w-80" align="start">
         <RatioPicker
