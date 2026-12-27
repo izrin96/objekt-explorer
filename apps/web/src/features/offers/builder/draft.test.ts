@@ -29,6 +29,7 @@ import {
   pickProblem,
   resolveAsks,
   resolveGetAsks,
+  sellerNamesNoPrice,
   sendGate,
   settleAsks,
   toggleTopup,
@@ -589,6 +590,34 @@ describe("pickProblem", () => {
     expect(pickEstimated(named, live)).toBe(true);
     expect(pickEstimated({ ...named, serialEstimated: false }, live)).toBe(false);
     expect(pickEstimated(named, liveOf())).toBe(false);
+  });
+});
+
+describe("sellerNamesNoPrice", () => {
+  const one = pick({ key: "o1", objektId: "o1" });
+  const selling = (over: Partial<Parameters<typeof sellerNamesNoPrice>[0]> = {}) =>
+    sellerNamesNoPrice({ give: [one], get: [], topup: OFF, note: "", tags: ["wtb"], ...over });
+
+  test("objekts for nothing on a post tagged WTB", () => {
+    expect(selling()).toBe(true);
+    expect(selling({ tags: ["wtt", "wtb"] })).toBe(true);
+  });
+
+  test("not on a post that doesn't pay, on no post, or before its tags are read", () => {
+    expect(selling({ tags: ["wtt"] })).toBe(false);
+    expect(selling({ tags: ["wts"] })).toBe(false);
+    expect(selling({ tags: undefined })).toBe(false);
+  });
+
+  test("not once the top-up is open or a note is written; spaces are no note", () => {
+    expect(selling({ topup: { ...OFF, on: true } })).toBe(false);
+    expect(selling({ note: "6,000 KRW" })).toBe(false);
+    expect(selling({ note: "  " })).toBe(true);
+  });
+
+  test("not with an ask, or with nothing given", () => {
+    expect(selling({ get: [one] })).toBe(false);
+    expect(selling({ give: [] })).toBe(false);
   });
 });
 

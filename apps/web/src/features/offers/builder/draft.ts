@@ -11,11 +11,13 @@ import {
   type TopupPayer,
 } from "@repo/api/schemas/offer";
 import type { NearVerb } from "@repo/api/schemas/trade";
+import type { PostTag } from "@repo/api/schemas/trade-post";
 
 import type { OfferAddress } from "@/features/offers/queries";
 import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
 
+import { postPays } from "../card-price";
 import { nearPayer } from "../near-picks";
 import { blockedReason, type OfferPick, type OfferSide, toPick } from "../pick";
 import { anyTop, copiesLeft, countOf, totalOf } from "../quantity";
@@ -381,6 +383,21 @@ export function pickProblem(
     }
   }
   return blockedReason(pickFlags(pick, ctx.live));
+}
+
+export function sellerNamesNoPrice(
+  d: Pick<Draft, "give" | "get" | "note"> & {
+    topup: Pick<TopupValue, "on">;
+    tags: readonly PostTag[] | undefined;
+  },
+) {
+  return (
+    postPays(d.tags) &&
+    d.give.length > 0 &&
+    d.get.length === 0 &&
+    !d.topup.on &&
+    d.note.trim() === ""
+  );
 }
 
 export function sendGate(d: {

@@ -45,7 +45,7 @@ export function BuilderBody({
       </div>
       <div className="contents lg:sticky lg:top-20 lg:col-start-1 lg:row-start-2 lg:flex lg:min-w-0 lg:flex-col lg:gap-5">
         {details}
-        <div className="bg-background sticky bottom-0 z-10 -mx-5 -mb-10 flex flex-col gap-2 border-t px-5 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(4))] lg:static lg:m-0 lg:border-0 lg:bg-transparent lg:p-0 max-lg:[html:has(&)]:scroll-pb-28">
+        <div className="bg-background sticky bottom-0 z-10 -mx-5 -mb-10 flex flex-col gap-2 border-t px-5 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(4))] lg:static lg:m-0 lg:border-0 lg:bg-transparent lg:p-0 max-lg:[html:has(&)]:scroll-pb-36">
           {hint}
           <div className="flex items-center gap-2">
             {cancel}

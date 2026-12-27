@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import type { OfferView } from "@repo/api/schemas/offer";
+import type { PostTag } from "@repo/api/schemas/trade-post";
 import { fromPartial } from "@total-typescript/shoehorn";
 
 import { noPriceNamed } from "./card-price";
@@ -40,6 +41,32 @@ describe("noPriceNamed", () => {
 
   test("not when the viewer gives nothing", () => {
     expect(shown({ give: [] })).toBe(false);
+  });
+
+  describe("objekts for the owner of a post, with nothing asked", () => {
+    const sold = (tags?: PostTag[], over: Partial<Offer> = {}) =>
+      shown({ give: [], get: [item], post: { slug: "hunting", name: "Hunting", tags }, ...over });
+
+    test("on a post tagged WTB", () => {
+      expect(sold(["wtb"])).toBe(true);
+      expect(sold(["wtt", "wtb"])).toBe(true);
+      expect(sold(["wts", "wtb"])).toBe(true);
+    });
+
+    test("not on a post that doesn't pay, or whose tags are gone or not sent", () => {
+      expect(sold(["wtt"])).toBe(false);
+      expect(sold([])).toBe(false);
+      expect(sold()).toBe(false);
+    });
+
+    test("not on the seller's own card, with money, or in a swap", () => {
+      expect(sold(["wtb"], { mine: true })).toBe(false);
+      for (const payer of ["you", "them"] as const) {
+        const topup = { amount: "10.00", currency: "USD", payer };
+        expect(sold(["wtb"], { topup })).toBe(false);
+      }
+      expect(sold(["wtb"], { give: [item] })).toBe(false);
+    });
   });
 
   test("not without a post, or on one that is not the viewer's sale list", () => {

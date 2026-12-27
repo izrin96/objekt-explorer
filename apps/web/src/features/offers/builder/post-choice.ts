@@ -6,6 +6,7 @@ import type {
 } from "@repo/api/schemas/offer";
 import type { PostTag } from "@repo/api/schemas/trade-post";
 
+import { postPays } from "@/features/offers/card-price";
 import type { OfferPick } from "@/features/offers/pick";
 import { countOf } from "@/features/offers/quantity";
 
@@ -218,7 +219,7 @@ export function mayLeaveEmpty(
   if (!post?.tags) return { give: true, get: true };
   return {
     give: rule === "none" || post.tags.includes("wts"),
-    get: post.tags.includes("wtb"),
+    get: postPays(post.tags),
   };
 }
 

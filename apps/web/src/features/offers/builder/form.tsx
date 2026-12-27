@@ -44,6 +44,7 @@ import { joinList } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
+import { postPays } from "../card-price";
 import { type NearGroup, nearBesideSets, nearPicksOf, withNear } from "../near-picks";
 import {
   asksOf,
@@ -56,6 +57,7 @@ import {
   pickProblem,
   resolveAsks,
   resolveGetAsks,
+  sellerNamesNoPrice,
   sendGate,
   settleAsks,
   toggleTopup,
@@ -157,6 +159,7 @@ export function BuilderForm({
   const errorId = useId();
   const hintId = useId();
   const openOfferId = useId();
+  const noPriceId = useId();
 
   const me = useQuery(currentUserOptions);
   const receiveOptions = linkedReceiveOptions(me.data?.profiles ?? [], me.data?.defaultAddress);
@@ -406,6 +409,9 @@ export function BuilderForm({
       : buying && topupNow.loading,
   });
   const { noteLength, noteTooLong, topupError } = gate;
+  const priceDraft = { give: giveShown, get: getShown, topup: topupNow, tags: heldPost?.tags };
+  const noPrice = sellerNamesNoPrice({ ...priceDraft, note });
+  const noteHidesPriceHint = !noPrice && sellerNamesNoPrice({ ...priceDraft, note: "" });
 
   const { give: addedGive, get: addedGet } = addedKeys(added, nearKeys);
   const names = (picks: readonly OfferPick[]) =>
@@ -515,7 +521,11 @@ export function BuilderForm({
       }
       return [...marks.values()].includes("warn") ? m.offer_rule_open_warn({ name }) : null;
     }
-    if (onBuyPost) return m.offer_rule_buy_post({ post: postName ?? postSlug! });
+    if (onBuyPost) {
+      return (postPays(chosen?.tags) ? m.offer_rule_buy_post_pays : m.offer_rule_buy_post)({
+        post: postName ?? postSlug!,
+      });
+    }
     if (source === "none") return m.offer_rule_asks_closed({ name });
     if (choices.filter((post) => !post.buy).length < 2) return null;
     return m.offer_rule_one_post();
@@ -722,12 +732,26 @@ export function BuilderForm({
             {openOffer ? <OpenOfferLine id={openOfferId} offer={openOffer} name={name} /> : null}
 
             <SendError id={errorId} error={error} />
+
+            {/* keeps the line's height on a phone: a shorter page would move the note while typing */}
+            {noteHidesPriceHint ? (
+              <p aria-hidden className="invisible -mt-3 text-sm text-pretty lg:hidden">
+                {m.offer_no_price_hint()}
+              </p>
+            ) : null}
           </div>
         }
         hint={
-          <p id={hintId} className="text-muted-foreground text-xs text-pretty">
-            {gate.hint}
-          </p>
+          <>
+            {noPrice ? (
+              <p id={noPriceId} className="text-sm text-pretty">
+                {m.offer_no_price_hint()}
+              </p>
+            ) : null}
+            <p id={hintId} className="text-muted-foreground text-xs text-pretty">
+              {gate.hint}
+            </p>
+          </>
         }
         cancel={
           <Button variant="outline" onClick={onLeave}>
@@ -740,7 +764,12 @@ export function BuilderForm({
             aria-disabled={gate.ariaDisabled || undefined}
             className="flex-1 aria-disabled:opacity-64"
             loading={create.isPending}
-            aria-describedby={[hintId, openOffer && openOfferId, error && errorId]
+            aria-describedby={[
+              noPrice && noPriceId,
+              hintId,
+              openOffer && openOfferId,
+              error && errorId,
+            ]
               .filter(Boolean)
               .join(" ")}
             onClick={send}
