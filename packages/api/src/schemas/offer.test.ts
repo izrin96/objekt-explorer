@@ -61,6 +61,8 @@ describe("notification payloads", () => {
       partner: { userId: "u", name: "mina" },
     };
     expect(tradePayloadSchema.parse(trade)).toEqual(trade);
+    const paid = { ...trade, event: "reminder" as const, agreePayment: true };
+    expect(tradePayloadSchema.parse(paid)).toEqual(paid);
     expect(tradePayloadSchema.safeParse({ ...trade, objekts: ["a", "b", "c", "d"] }).success).toBe(
       false,
     );

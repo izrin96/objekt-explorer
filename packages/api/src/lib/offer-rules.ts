@@ -17,8 +17,8 @@ import {
   type TopupInput,
   type TradeStatus,
 } from "../schemas/offer";
+import { partnerGoesFirst, tradeStep } from "../schemas/trade-step";
 import { DAY_MS, iso } from "./time";
-import { unique } from "./unique";
 
 export function shownCancelReason<R extends string>(reason: R | null) {
   return reason === "blocked" ? null : reason;
@@ -393,8 +393,36 @@ export function cancelAnswerRefusal(
   return (action === "answer") === asker ? "not_allowed" : null;
 }
 
-export function owingParties(legs: { fromUserId: string; open: boolean }[]) {
-  return unique(legs.filter((leg) => leg.open).map((leg) => leg.fromUserId));
+export type ReminderLeg = {
+  fromUserId: string;
+  open: boolean;
+  verifiedAt: string | null;
+  stuck: boolean;
+  copyPending: boolean;
+};
+
+/** The parties whose turn it is, as the trade page tells them; nobody while the trade waits. */
+export function remindedParties(
+  { userA, userB }: { userA: string; userB: string },
+  legs: ReminderLeg[],
+  cancelAskedBy: string | null,
+  first: { userId: string; sent: boolean } | null,
+): string[] {
+  const parties = [userA, userB];
+  const bothGive = parties.every((id) => legs.some((leg) => leg.fromUserId === id));
+  const waiting = legs.filter((leg) => leg.open && leg.verifiedAt === null);
+  return parties.filter((id) => {
+    const owed = waiting.filter((leg) => leg.fromUserId === id);
+    const step = tradeStep({
+      owed: owed.length,
+      sendable: owed.filter((leg) => !leg.stuck && !leg.copyPending).length,
+      stuck: owed.filter((leg) => leg.stuck).length,
+      toDecide: waiting.filter((leg) => leg.fromUserId !== id && leg.copyPending).length,
+      cancelAsk: cancelAskedBy === null ? null : cancelAskedBy === id ? "you" : "them",
+    });
+    const viewed = first && { you: first.userId === id, sent: first.sent };
+    return step === "yourTurn" && !partnerGoesFirst(bothGive, viewed);
+  });
 }
 
 export function substituteRefusal(

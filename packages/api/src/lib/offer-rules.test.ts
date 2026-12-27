@@ -5,45 +5,46 @@ import {
   actionRefusal,
   allowedActions,
   anyCopyScope,
-  entriesFitting,
   anyCopyShortfall,
-  collectionAskAllowed,
-  overPromisedCopies,
   cancelAnswerRefusal,
   cancelAskWait,
-  cancelRequestViews,
   cancelRefusal,
+  cancelRequestViews,
   canReport,
-  failedTrade,
-  firstSender,
-  rateRefusal,
-  toReputation,
-  type RatedTrade,
-  type TradeState,
+  collectionAskAllowed,
   createEffect,
+  earlySend,
   effectiveStatus,
+  entriesFitting,
+  failedTrade,
   firstItemRefusal,
+  firstSender,
   giveNarrowing,
-  wantCountsOf,
-  wantGroups,
   inAnyCopyScope,
   itemFlags,
-  type ListEntryRef,
-  matchEntry,
-  earlySend,
   itemStillHeld,
   itemVerdict,
+  type ListEntryRef,
+  matchEntry,
   type OfferState,
   offerSummary,
-  safetyRefusal,
-  owingParties,
+  overPromisedCopies,
   payeeOf,
+  type RatedTrade,
+  rateRefusal,
+  remindedParties,
+  type ReminderLeg,
+  safetyRefusal,
   shownCancelReason,
   substituteRefusal,
   suggestFirstSender,
   topupAmount,
   topupPayer,
+  toReputation,
+  type TradeState,
   validateShape,
+  wantCountsOf,
+  wantGroups,
 } from "./offer-rules";
 
 const NOW = new Date("2026-10-07T12:00:00Z");
@@ -413,18 +414,64 @@ describe("suggestFirstSender", () => {
   });
 });
 
-describe("owingParties", () => {
-  test("each party still giving an open leg, once", () => {
-    const legs = [
-      { fromUserId: ME, open: true },
-      { fromUserId: ME, open: true },
-      { fromUserId: RIN, open: false },
-    ];
-    expect(owingParties(legs)).toEqual([ME]);
+describe("remindedParties", () => {
+  const row = { userA: ME, userB: RIN };
+  const leg = (fromUserId: string, overrides: Partial<ReminderLeg> = {}): ReminderLeg => ({
+    fromUserId,
+    open: true,
+    verifiedAt: null,
+    stuck: false,
+    copyPending: false,
+    ...overrides,
+  });
+  const done = (fromUserId: string) =>
+    leg(fromUserId, { open: false, verifiedAt: NOW.toISOString() });
+  const rinFirst = { userId: RIN, sent: false };
+
+  test("the only giver, while their leg waits", () => {
+    expect(remindedParties(row, [leg(ME)], null, null)).toEqual([ME]);
+    expect(remindedParties(row, [leg(ME)], null, { userId: ME, sent: false })).toEqual([ME]);
+  });
+
+  test("both owe: only the one suggested first", () => {
+    expect(remindedParties(row, [leg(ME), leg(RIN)], null, rinFirst)).toEqual([RIN]);
+  });
+
+  test("the suggested one sent part: still only them", () => {
+    const legs = [leg(ME), done(RIN), leg(RIN)];
+    expect(remindedParties(row, legs, null, rinFirst)).toEqual([RIN]);
+  });
+
+  test("the suggested one sent everything: the other", () => {
+    const first = { userId: RIN, sent: true };
+    expect(remindedParties(row, [leg(ME), done(RIN)], null, first)).toEqual([ME]);
+  });
+
+  test("a different copy waits on the partner: nobody, then the giver once it is declined", () => {
+    expect(remindedParties(row, [leg(ME, { copyPending: true }), done(RIN)], null, null)).toEqual(
+      [],
+    );
+    expect(remindedParties(row, [leg(ME), done(RIN)], null, null)).toEqual([ME]);
+  });
+
+  test("the one suggested first sent a copy the other must decide on: nobody", () => {
+    const legs = [leg(ME), leg(RIN, { copyPending: true })];
+    expect(remindedParties(row, legs, null, rinFirst)).toEqual([]);
+  });
+
+  test("a request to cancel is open, whoever asked: nobody", () => {
+    expect(remindedParties(row, [leg(ME)], ME, null)).toEqual([]);
+    expect(remindedParties(row, [leg(ME)], RIN, null)).toEqual([]);
+  });
+
+  test("an objekt that can't be sent: nobody, unless another can", () => {
+    const stuck = leg(ME, { stuck: true });
+    expect(remindedParties(row, [stuck], null, null)).toEqual([]);
+    expect(remindedParties(row, [stuck, leg(ME)], null, null)).toEqual([ME]);
   });
 
   test("nobody once every leg is closed", () => {
-    expect(owingParties([{ fromUserId: ME, open: false }])).toEqual([]);
+    expect(remindedParties(row, [done(ME)], null, null)).toEqual([]);
   });
 });
 

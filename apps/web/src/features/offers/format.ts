@@ -215,7 +215,9 @@ export function tradeNotificationText(payload: TradePayload, partner = payload.p
         ? m.notification_trade_failed_expired({ ...params, days: TRADE_EXPIRE_DAYS })
         : m.notification_trade_failed(params);
     case "reminder":
-      return m.notification_trade_reminder(params);
+      return payload.agreePayment
+        ? m.notification_trade_reminder_payment(params)
+        : m.notification_trade_reminder(params);
     case "stuck":
       return m.notification_trade_stuck(params);
     case "away": {

@@ -24,6 +24,13 @@ export type TradeCounts = {
   cancelAsk: "you" | "them" | null;
 };
 
+export function partnerGoesFirst(
+  bothGive: boolean,
+  first: { you: boolean; sent: boolean } | null,
+): boolean {
+  return bothGive && first !== null && !first.you && !first.sent;
+}
+
 export function tradeStep(t: TradeCounts): TradeStep {
   if (t.cancelAsk === "them") return "theyAskCancel";
   if (t.cancelAsk === "you") return "youAskCancel";

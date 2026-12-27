@@ -6,7 +6,7 @@ import { alertText, expiryText, sanctionText } from "./row-text";
 export const SECTIONS = ["needs-you", "today", "week", "earlier"] as const;
 export type Section = (typeof SECTIONS)[number];
 
-export type RowAction = "send" | "review" | "feedback" | "matches" | "renew";
+export type RowAction = "send" | "open" | "review" | "feedback" | "matches" | "renew";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -20,7 +20,7 @@ export function rowAction(item: Notification): RowAction | null {
         ? "review"
         : null;
     case "trade":
-      if (item.payload.event === "reminder") return "send";
+      if (item.payload.event === "reminder") return item.payload.agreePayment ? "open" : "send";
       if (item.payload.event === "completed" && !item.payload.confirmed) return "feedback";
       return null;
     case "cosmo_session_expiry":

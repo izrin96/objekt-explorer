@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { type TradeCounts, type TradeStep, tradeStep } from "./trade-step";
+import { partnerGoesFirst, type TradeCounts, type TradeStep, tradeStep } from "./trade-step";
 
 const none: TradeCounts = { owed: 0, sendable: 0, stuck: 0, toDecide: 0, cancelAsk: null };
 
@@ -31,4 +31,16 @@ const cases: [string, Partial<TradeCounts>, TradeStep][] = [
 
 test.each(cases)("%s", (_, counts, step) => {
   expect(tradeStep({ ...none, ...counts })).toBe(step);
+});
+
+const them = { you: false, sent: false };
+
+test.each<[string, boolean, Parameters<typeof partnerGoesFirst>[1], boolean]>([
+  ["the partner is suggested and has more to send", true, them, true],
+  ["the partner has sent everything", true, { ...them, sent: true }, false],
+  ["the viewer is suggested", true, { you: true, sent: false }, false],
+  ["nobody is suggested", true, null, false],
+  ["only one party gives", false, them, false],
+])("partnerGoesFirst: %s", (_, bothGive, first, waits) => {
+  expect(partnerGoesFirst(bothGive, first)).toBe(waits);
 });

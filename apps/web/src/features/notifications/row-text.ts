@@ -14,6 +14,7 @@ export type ListNotification = Extract<Notification, { type: "want_match" | "hav
 
 export const ACTION_LABEL: Record<RowAction, () => string> = {
   send: m.notification_action_send,
+  open: m.chat_deal_open_trade,
   review: m.notification_action_review,
   feedback: m.notification_action_feedback,
   matches: m.notification_action_matches,

@@ -98,6 +98,8 @@ The verifier reads the chain head through the worker's own `INDEXER_RPC_ENDPOINT
 
 Deadlines, expiry, stall reminders and the away grace are due against `seenUntil`, never the clock, so an objekt sent before the deadline but read late still verifies the leg. Every automatic accept goes through `acceptPicked` (`locked-trade.ts`), so notes and progress match whichever path accepts. A pending copy with a null `accept_by` gets its deadline from the worker the first time it sees the copy.
 
+The 72-hour reminder goes to whoever's turn it is to send (`remindedParties`, built on the trade page's `tradeStep` and `partnerGoesFirst`); while both owe, that is only the one suggested to send first. A trade in which it is nobody's turn to send keeps `reminded_at` empty, so a later run reminds once it is somebody's.
+
 `removeReceived` runs in the same transaction that records a leg (Received objekts in `packages/api/docs/offers.md`).
 
 A party on an unapplied `address_map` entry is never judged (`runSkips`), so a refused entry cancels nothing while it waits.

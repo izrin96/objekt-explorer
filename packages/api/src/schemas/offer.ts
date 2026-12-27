@@ -705,6 +705,8 @@ export const tradePayloadSchema = z.object({
   objekts: z.string().array().max(NOTE_OBJEKTS).optional(),
   /** on `completed`: a leg was confirmed by hand, so the trade takes no feedback */
   confirmed: z.boolean().optional(),
+  /** on `reminder`: the reader is paid money in this trade */
+  agreePayment: z.boolean().optional(),
 });
 export type TradePayload = z.infer<typeof tradePayloadSchema>;
 

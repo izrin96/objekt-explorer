@@ -30,6 +30,12 @@ const trade = (event: TradeEvent, createdAt = at(2026, 9, 17)): Notification => 
   },
 });
 
+const paidReminder = (): Notification => {
+  const note = trade("reminder");
+  if (note.type === "trade") note.payload.agreePayment = true;
+  return note;
+};
+
 const offer = (event: OfferEvent): Notification => ({
   id: 2,
   readAt: null,
@@ -71,6 +77,10 @@ describe("rowAction", () => {
     expect(rowAction(offer("countered"))).toBe("review");
   });
 
+  test("a reader who is paid is not told to send now", () => {
+    expect(rowAction(paidReminder())).toBe("open");
+  });
+
   test("the rest name none", () => {
     expect(rowAction(trade("leg_verified"))).toBeNull();
     const confirmed = trade("completed");
@@ -83,6 +93,7 @@ describe("rowAction", () => {
 describe("sectionOf", () => {
   test("a reminder leads", () => {
     expect(sectionOf(trade("reminder"), true, now)).toBe("needs-you");
+    expect(sectionOf(paidReminder(), true, now)).toBe("needs-you");
   });
 
   test("today starts at local midnight", () => {

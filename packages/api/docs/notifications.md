@@ -27,6 +27,8 @@ A payload's `post` names the one `trade_post` its matches came from: a number fo
 
 A `leg_verified` payload's `sender` says whose transfer verified, from the reader's side. `finishSettle` gets the givers from the verifier (the legs it recorded) and from Accept (the copy's giver), never a copy accepted automatically, which has its own note. It is absent when one settle verified transfers of both, and on older rows; both read the neutral text.
 
+A `reminder` payload's `agreePayment` is set when the reader is paid money in that trade, and tells them to agree on payment before they send. Older rows have none and read the plain text.
+
 ## Cosmo session expiry
 
 `cosmo_session_expiry` keys one group per connect (`expiryGroupKey`), and `cosmo_session.expiry_notified_at` holds the once-per-connect rule, since the unread-group index dedupes only while a notice is unread. Its payload is `{ expiresAt }` only, no nickname or address.

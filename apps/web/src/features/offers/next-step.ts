@@ -4,7 +4,7 @@ import {
   TRADE_EXPIRE_DAYS,
   type TradeView as Trade,
 } from "@repo/api/schemas/offer";
-import { tradeStep } from "@repo/api/schemas/trade-step";
+import { partnerGoesFirst, tradeStep } from "@repo/api/schemas/trade-step";
 
 export type Leg = Trade["legs"][number];
 export type Copy = Leg["substitutes"][number];
@@ -110,9 +110,9 @@ export function bothGive(trade: Pick<Trade, "legs">) {
 
 function sendBody(trade: Trade): SendBody {
   const first = trade.firstSender;
+  if (partnerGoesFirst(bothGive(trade), first)) return "firstThem";
   if (!bothGive(trade) || first === null) return "send";
-  if (first.you) return "firstYou";
-  return first.sent ? "firstThemSent" : "firstThem";
+  return first.you ? "firstYou" : "firstThemSent";
 }
 
 function endsDeadline(trade: Trade, now: number): Deadline {
