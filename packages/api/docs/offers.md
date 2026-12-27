@@ -36,7 +36,7 @@ Part of `packages/api/AGENTS.md`, which points here.
 - One post per offer refuses `other_post` unless every ask comes through one `askableOnTrade` list (`onePostVerdict`); it never trusts the client's `post`, which a sender can leave out by offering from chat.
 - The builder's "Not on their Want" mark is a web read, never the server's check.
 - An offer names its post by `postId`; `resolvePostRow` resolves another person's row or any other lead to null, never a refusal. The legacy slug fields `post` and `wantList` are read only when `postId` is absent. `fromList` and the picker's `wantList` stay list slugs.
-- `offer.post_id` is the post the "Offer on" line reads; once the row is gone the line falls back to `offer.post_list_id`, the list that led it. No post writer moves `post_id`: a merge that deletes the row sets it NULL.
+- `offer.post_id` is the post the "Offer on" line reads; once the row is gone the line falls back to `offer.post_list_id`, the list that led it. No post writer moves `post_id`: a merge that deletes the row sets it NULL. The line's tags, and those of Offer on's choices, come from the row through `leadPostTags` (`lib/trade-posts.ts`), never from the lead list alone: Open to and `takes_swaps` live on the row.
 
 ## Offer give picker
 

@@ -12,9 +12,12 @@ import {
   topupPayer,
 } from "../../lib/offer-rules";
 import { iso } from "../../lib/time";
+import type { PostRow } from "../../lib/trade-post-state";
+import { leadPostTags } from "../../lib/trade-posts";
 import { ownMatchListSql } from "../../lib/trade-sql";
 import { unique } from "../../lib/unique";
 import { type CardRef, parseCaution } from "../../schemas/chat";
+import type { ListType } from "../../schemas/list";
 import type {
   OfferCancelReason,
   OfferStatus,
@@ -22,6 +25,7 @@ import type {
   ShownSerial,
   TradeStatus,
 } from "../../schemas/offer";
+import { postRowJsonSql } from "../trade/lists";
 
 type HydratedOffer = {
   id: number;
@@ -51,6 +55,8 @@ type HydratedOffer = {
   post_list_id: number | null;
   post_slug: string | null;
   post_name: string | null;
+  post_type: ListType | null;
+  post_row: PostRow | null;
   rule_suggestable: boolean;
   items: [
     side: "give" | "get",
@@ -89,6 +95,8 @@ export async function fetchOffers(
         SELECT 1 FROM offer n WHERE n.conversation_id = o.conversation_id AND n.id > o.id
       ) AS latest,
       o.post_id, o.post_list_id, pl.slug AS post_slug, pl.name AS post_name,
+      pl.list_type AS post_type,
+      CASE WHEN op.id IS NULL THEN NULL ELSE ${postRowJsonSql("op")} END AS post_row,
       (${forReader} AND op.user_id = o.to_user_id AND op.open_to_offers AND EXISTS (
         SELECT 1 FROM list_entries we
         WHERE we.list_id = CASE
@@ -222,7 +230,12 @@ export function toOfferView(
     latest: row.latest,
     post:
       row.post_slug && row.post_name
-        ? { slug: row.post_slug, name: row.post_name, id: row.post_id }
+        ? {
+            slug: row.post_slug,
+            name: row.post_name,
+            id: row.post_id,
+            tags: row.post_row && row.post_type ? leadPostTags(row.post_row, row.post_type) : [],
+          }
         : null,
     ...(row.to_user_id === viewerId && {
       suggestWantedOnly: suggestsWantedOnly(row),

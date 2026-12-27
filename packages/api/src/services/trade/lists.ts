@@ -68,6 +68,14 @@ export const postRowColumns = {
   openToOffers: tradePost.openToOffers,
 };
 
+/** {@link postRowColumns} as one JSON value, for a raw read that joins `trade_post` as `alias`. */
+export const postRowJsonSql = (alias: string) =>
+  sql`json_build_object(${sql.raw(
+    Object.entries(postRowColumns)
+      .map(([key, { name }]) => `'${key}', ${alias}.${name}`)
+      .join(", "),
+  )})`;
+
 /** {@link matchableList} over a raw `lists` row, aliased or not. */
 export const matchableListSql = (alias?: string) =>
   sql`(${column(alias, "list_type")} = 'want' OR ${boundOfferListSql(alias)})`;

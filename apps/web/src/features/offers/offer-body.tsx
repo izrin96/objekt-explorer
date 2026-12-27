@@ -46,6 +46,7 @@ import {
 import { type HeldAction, holdLine } from "./hold";
 import { bringsNothing, isLopsided } from "./lopsided";
 import { Mono, Progress, TopupText } from "./mono";
+import { OfferOnPost } from "./offer-post-name";
 import { OfferSideList } from "./offer-side-list";
 import { type Collections, pickKey } from "./pick";
 import { allSent, endedLine, endWarning } from "./sent";
@@ -126,19 +127,21 @@ export function OfferBody({
 
   return (
     <div className="flex flex-col gap-3 p-3">
-      <header className="flex items-start justify-between gap-2">
-        <p className="flex min-w-0 flex-col">
-          <span className="text-sm font-medium break-words">{title}</span>
-          <Mono className="text-muted-foreground text-xs">{offerNo(offer.id)}</Mono>
-          {offer.post ? (
-            <span className="text-muted-foreground text-xs break-words">
-              {m.offer_on_post({ post: offer.post.name })}
-            </span>
-          ) : null}
-        </p>
-        <Badge variant={open && !offer.mine ? "secondary" : "outline"} className="shrink-0">
-          {offerStatusText(offer)}
-        </Badge>
+      <header className="flex flex-col">
+        <div className="flex items-start justify-between gap-2">
+          <p className="flex min-w-0 flex-col">
+            <span className="text-sm font-medium break-words">{title}</span>
+            <Mono className="text-muted-foreground text-xs">{offerNo(offer.id)}</Mono>
+          </p>
+          <Badge variant={open && !offer.mine ? "secondary" : "outline"} className="shrink-0">
+            {offerStatusText(offer)}
+          </Badge>
+        </div>
+        {offer.post ? (
+          <p>
+            <OfferOnPost post={offer.post} className="text-muted-foreground text-xs" />
+          </p>
+        ) : null}
       </header>
 
       <div className="grid gap-3 @md:grid-cols-[1fr_auto_1fr]">

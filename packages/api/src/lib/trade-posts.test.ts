@@ -5,6 +5,7 @@ import {
   brokenSetsByList,
   comparePosts,
   isPostIdle,
+  leadPostTags,
   nextBumpAt,
   pairPosts,
   postFromRow,
@@ -142,6 +143,41 @@ const row = (over: Partial<PostRow> & Pick<PostRow, "id" | "leadListId">): PostR
 const posted = (over: Partial<TradeList> & Pick<TradeList, "id" | "listType">) => ({
   ...list(over),
   postId: null as number | null,
+});
+
+describe("leadPostTags", () => {
+  const alone = { id: 10, leadListId: 1 };
+  const paired = { ...alone, wantListId: 2 };
+  const swaps = { matchHave: true, matchSale: false };
+  const buying = { matchHave: false, matchSale: true };
+  const both = { matchHave: true, matchSale: true };
+
+  test.each([
+    ["a have list alone", row(alone), "have", ["wtt"]],
+    ["a have list paired for swaps", row({ ...paired, ...swaps }), "have", ["wtt"]],
+    ["a pair that would also pay", row({ ...paired, ...both }), "have", ["wtt", "wtb"]],
+    [
+      "a pair whose want side is off Trade",
+      row({ ...paired, ...both, wantOnTrade: false }),
+      "have",
+      ["wtt"],
+    ],
+    ["a sale list", row({ ...alone, takesSwaps: false }), "sale", ["wts"]],
+    ["a sale list open to swaps", row(alone), "sale", ["wts", "wtt"]],
+    ["the same, paired and paying", row({ ...paired, ...both }), "sale", ["wts", "wtt", "wtb"]],
+    [
+      "a sale list whose want list is a post of its own",
+      row({ ...paired, ...both, takesSwaps: false }),
+      "sale",
+      ["wts"],
+    ],
+    ["a want list open to swaps", row({ ...alone, ...swaps }), "want", ["wtt"]],
+    ["a want list open to buying", row({ ...alone, ...buying }), "want", ["wtb"]],
+    ["a want list open to both", row({ ...alone, ...both }), "want", ["wtt", "wtb"]],
+    ["a lead off Trade", row({ ...paired, ...both, leadOnTrade: false }), "have", []],
+  ] as const)("%s", (_, post, leadType, tags) => {
+    expect(leadPostTags(post, leadType)).toEqual([...tags]);
+  });
 });
 
 describe("sideStateOf", () => {

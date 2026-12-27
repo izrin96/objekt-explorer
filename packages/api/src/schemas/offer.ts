@@ -6,6 +6,8 @@ import { addressSchema } from "./common/address";
 import { candidateCursorSchema, timestampTextSchema } from "./common/cursor";
 import { collectionFiltersSchema } from "./common/filters";
 import { reputationSchema } from "./reputation";
+import { postTagSchema } from "./trade";
+import type { PostTag } from "./trade-post";
 
 export const OFFER_SIDE_LIMIT = 200;
 export const OFFER_NOTE_MAX_LENGTH = 280;
@@ -360,6 +362,8 @@ export type PartnerPost = {
   buy: boolean;
   /** the post holds "Open to other offers"; false takes only gives on its want side */
   openToOffers: boolean;
+  tags?: PostTag[];
+  number?: number;
 };
 
 /** One of the partner's have or sale lists on Trade: a post the offer can be on. */
@@ -437,6 +441,7 @@ const offerViewSchema = z.object({
       name: z.string(),
       /** the post's row, null once it is gone; absent from a server before it */
       id: z.number().nullable().optional(),
+      tags: postTagSchema.array().optional(),
     })
     .nullable()
     .default(null),

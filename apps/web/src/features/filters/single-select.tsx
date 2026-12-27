@@ -17,6 +17,7 @@ type SingleOption<T extends string> = {
   value: T;
   label: ReactNode;
   text?: string;
+  closedLabel?: ReactNode;
   disabled?: boolean;
   hint?: string;
   group?: string;
@@ -51,17 +52,26 @@ export function SingleSelect<T extends string>({
         data-active={active || undefined}
         className={cn(toolbarTrigger, className)}
       >
-        <span>
+        {/* whitespace-pre: a flex row drops the spaces around " · " */}
+        <span className={cn(picked?.closedLabel && "flex min-w-0 items-center whitespace-pre")}>
           {label}
           {(active || showValue) && (
-            <span className="text-muted-foreground"> · {picked?.text ?? picked?.label}</span>
+            <span
+              className={cn(
+                "text-muted-foreground",
+                picked?.closedLabel && "flex min-w-0 items-center",
+              )}
+            >
+              {" · "}
+              {picked?.closedLabel ?? picked?.text ?? picked?.label}
+            </span>
           )}
         </span>
         <SelectPrimitive.Icon>
           <CaretDownIcon className="size-3.5 opacity-50" />
         </SelectPrimitive.Icon>
       </SelectPrimitive.Trigger>
-      <SelectPopup alignItemWithTrigger={false} className="min-w-40">
+      <SelectPopup alignItemWithTrigger={false} className="max-w-(--available-width) min-w-40">
         {groupRuns(options).map((run) =>
           run.group === undefined ? (
             run.options.map(optionItem)

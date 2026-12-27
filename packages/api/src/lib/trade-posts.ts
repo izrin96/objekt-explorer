@@ -92,6 +92,25 @@ export function postFromRow<L extends SideList & { userId: string; updatedAt: st
   return pairPosts([...copy(lead, row.wantListId), ...copy(want, row.leadListId)]);
 }
 
+export function leadPostTags(row: PostRow, leadType: ListType): PostTag[] {
+  if (!row.leadOnTrade) return [];
+  const side = (id: number, listType: ListType) => ({
+    id,
+    listType,
+    userId: "",
+    updatedAt: "",
+    matchHave: false,
+    matchSale: false,
+    takesSwaps: false,
+  });
+  const posts = postFromRow(
+    row,
+    side(row.leadListId, leadType),
+    row.wantListId !== null && row.wantOnTrade ? side(row.wantListId, "want") : null,
+  );
+  return posts.find((post) => post.anchor.id === row.leadListId)?.tags ?? [];
+}
+
 export function brokenSetsByList(sets: Iterable<SetState>): Map<number, number> {
   const broken = new Map<number, number>();
   for (const set of sets) {

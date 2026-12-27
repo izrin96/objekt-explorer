@@ -14,6 +14,7 @@ import { anyCopyScope, entryObjektId, inAnyCopyScope, itemFlags } from "../../..
 import { heldCopies, saleAsksOf } from "../../../lib/offer-sale-asks";
 import { shareByList, splitSets } from "../../../lib/offer-sets";
 import { byCollectionNo, memberRanks, rankOf } from "../../../lib/picker-sort";
+import { leadPostTags } from "../../../lib/trade-posts";
 import { copyKey } from "../../../lib/trade-rank";
 import { unique } from "../../../lib/unique";
 import type { CollectionFilters } from "../../../schemas/common/filters";
@@ -29,7 +30,7 @@ import { getArtists } from "../../artist";
 import { fetchSetRows } from "../../list/sets";
 import { anchoredSerialIds } from "../../objekt/serial-anchored";
 import { pickerTagsFor } from "../../trade/feed/near";
-import { askableOnTrade, postPartnerSql } from "../../trade/lists";
+import { askableOnTrade, postPartnerSql, postRowColumns } from "../../trade/lists";
 import {
   type Addressed,
   type IndexedObjekt,
@@ -339,6 +340,9 @@ async function postChoices(addressed: Addressed): Promise<PartnerPost[]> {
       want: want.slug,
       buy: sql<boolean>`${lists.listType} = 'want'`,
       openToOffers: tradePost.openToOffers,
+      number: tradePost.number,
+      leadType: lists.listType,
+      row: postRowColumns,
     })
     .from(tradePost)
     .innerJoin(lists, eq(lists.id, tradePost.leadListId))
@@ -359,7 +363,7 @@ async function postChoices(addressed: Addressed): Promise<PartnerPost[]> {
       ),
     )
     .orderBy(sql`${lists.listType} = 'want'`, tradePost.leadListId, tradePost.id);
-  return rows;
+  return rows.map(({ row, leadType, ...post }) => ({ ...post, tags: leadPostTags(row, leadType) }));
 }
 
 /**

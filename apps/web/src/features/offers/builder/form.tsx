@@ -9,7 +9,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { SingleSelect } from "@/features/filters/single-select";
 import { SendingAs } from "@/features/link/shown-as";
-import { listOption } from "@/features/list/list-option";
 import { builderAskText } from "@/features/offers/ask-text";
 import { askCaption, askingTotal, shownAsk } from "@/features/offers/asking-total";
 import { EstimatedSerialNote } from "@/features/offers/estimated-serial-note";
@@ -17,6 +16,7 @@ import { itemName } from "@/features/offers/format";
 import { type GetSource, sourceOf } from "@/features/offers/get-source";
 import { markKept, offeredIds } from "@/features/offers/kept";
 import { OfferPicker } from "@/features/offers/offer-picker";
+import { OfferOnPost, OfferPostName } from "@/features/offers/offer-post-name";
 import { type Collections, type OfferPick, type OfferSide, pickKey } from "@/features/offers/pick";
 import {
   countOf,
@@ -252,10 +252,8 @@ export function BuilderForm({
     newAsk,
     counter: request.counter !== undefined,
   });
-  const heldOpen =
-    offerOn.gives === "every"
-      ? undefined
-      : heldPostOf(theirs.data?.posts, offerOn.input)?.openToOffers;
+  const heldPost = heldPostOf(theirs.data?.posts, offerOn.input);
+  const heldOpen = offerOn.gives === "every" ? undefined : heldPost?.openToOffers;
   const gives = giveRule(rules, offerOn.gives, heldOpen);
   const offerGives = offerOn.gives;
   const giveMatched = giveMatch(
@@ -289,11 +287,11 @@ export function BuilderForm({
     wantCounts: wantedRead.data?.wantCounts,
     asked,
   });
-  const headerName =
-    postName ??
-    (!onePost && offerOn.input.wantList !== undefined
-      ? wantLists.find((list) => list.slug === offerOn.input.wantList)?.name
-      : undefined);
+  const buyList =
+    !onePost && offerOn.input.wantList !== undefined
+      ? wantLists.find((list) => list.slug === offerOn.input.wantList)
+      : undefined;
+  const headerPost = chosen ?? (buyList && { name: buyList.name, tags: heldPost?.tags });
   const giveWarning = (pick: OfferPick) => {
     const mark = marks.get(pick.key);
     if (mark === "warn") return m.offer_flag_not_wanted();
@@ -573,10 +571,13 @@ export function BuilderForm({
               <div className="flex">
                 <SingleSelect
                   label={m.offer_post_label()}
-                  options={choices.map((post) => {
-                    const { label, text } = listOption(post);
-                    return { value: postKeyOf(post), label, text };
-                  })}
+                  className="max-w-full"
+                  options={choices.map((post) => ({
+                    value: postKeyOf(post),
+                    label: <OfferPostName post={post} number={post.number} />,
+                    text: post.name,
+                    closedLabel: <OfferPostName post={post} />,
+                  }))}
                   value={postKey}
                   defaultValue={openPost}
                   showValue
@@ -587,9 +588,9 @@ export function BuilderForm({
                   }}
                 />
               </div>
-            ) : headerName ? (
-              <p className="text-muted-foreground text-sm">
-                {m.offer_on_post({ post: headerName })}
+            ) : headerPost ? (
+              <p>
+                <OfferOnPost post={headerPost} className="text-muted-foreground text-sm" />
               </p>
             ) : null}
             <div className="grid min-w-0 gap-6 md:grid-cols-2">

@@ -291,7 +291,7 @@ const feedSideSchema = z.object({
   near: sideNearSchema.optional(),
 });
 
-const postTagSchema = z.enum(["wtt", "wtb", "wts"]);
+export const postTagSchema = z.enum(["wtt", "wtb", "wts"]);
 
 const feedPostSchema = z.object({
   id: z.number().int().meta({

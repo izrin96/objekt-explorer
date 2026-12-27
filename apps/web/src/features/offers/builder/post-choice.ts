@@ -4,6 +4,7 @@ import type {
   PartnerPost,
   PickerNarrowing,
 } from "@repo/api/schemas/offer";
+import type { PostTag } from "@repo/api/schemas/trade-post";
 
 import type { OfferPick } from "@/features/offers/pick";
 import { countOf } from "@/features/offers/quantity";
@@ -21,6 +22,8 @@ type Choice = {
   type: PartnerList["type"] | "want";
   want: string | null;
   buy: boolean;
+  tags?: PostTag[];
+  number?: number;
 };
 
 export function postChoicesOf(
@@ -60,6 +63,8 @@ export function postChoicesOf(
               type: "want",
               want: null,
               buy: true,
+              tags: post.tags,
+              number: post.number,
             },
           ]
         : [];
@@ -74,6 +79,8 @@ export function postChoicesOf(
             type: list.type,
             want: post.want,
             buy: false,
+            tags: post.tags,
+            number: post.number,
           },
         ]
       : [];

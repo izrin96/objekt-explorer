@@ -619,10 +619,26 @@ describe("Offer on by post id", () => {
     { slug: "hunting", name: "hunting", buy: false },
   ];
   const posts = [
-    { postId: 1000200, lead: "doubles", want: "hunting", buy: false, openToOffers: true },
+    {
+      postId: 1000200,
+      lead: "doubles",
+      want: "hunting",
+      buy: false,
+      openToOffers: true,
+      tags: ["wtt" as const, "wtb" as const],
+      number: 3,
+    },
     { postId: 1000300, lead: "doubles", want: null, buy: false, openToOffers: true },
     { postId: 1000201, lead: "sale", want: null, buy: false, openToOffers: false },
-    { postId: 1000100, lead: "lookingfor", want: null, buy: true, openToOffers: true },
+    {
+      postId: 1000100,
+      lead: "lookingfor",
+      want: null,
+      buy: true,
+      openToOffers: true,
+      tags: ["wtt" as const],
+      number: 7,
+    },
   ];
   const choices = postChoicesOf({ lists, wantLists, posts }, { lists: true, buy: true });
 
@@ -632,6 +648,15 @@ describe("Offer on by post id", () => {
       ["1000300", "doubles", "doubles", "have", null, false],
       ["1000201", "sale", "for sale", "sale", null, false],
       ["1000100", "lookingfor", "looking for", "want", null, true],
+    ]);
+  });
+
+  test("a choice carries its post's tags and number, a Buy post too, or none from an older server", () => {
+    expect(choices.map((c) => [c.tags, c.number])).toEqual([
+      [["wtt", "wtb"], 3],
+      [undefined, undefined],
+      [undefined, undefined],
+      [["wtt"], 7],
     ]);
   });
 
