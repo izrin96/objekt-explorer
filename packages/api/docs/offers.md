@@ -87,3 +87,7 @@ The trade page offers the same to a list with the switch off. Remove deletes the
 ## Cancel by agreement
 
 Each cancel-request procedure locks the trade row `FOR UPDATE` before reading or writing a request, the order the verifier and `cancelTrade` take. Nothing closes a pending request when the trade ends another way, so every read gates on the trade being `in_progress`.
+
+## A party who can't trade
+
+A ban or trade block changes no accepted trade, only who is told to send. `firstSender` puts the sanctioned party first, so both pages, the chat deal and the reminder read one answer; overriding one viewer's page would leave each side waiting for the other. `readTradeSanctions` is read live, never through the reputation cache. `TradeView.partnerHold` picks the words, and stays set for as long as the trade runs: after the partner has sent, the payment line still needs it. A leg's `hold` keeps the viewer's own objekts out of Needs you while a banned partner still owes. Neither "Don't send" nor `hold` may outlast the partner's own part: once that has verified, not sending puts the viewer at fault.

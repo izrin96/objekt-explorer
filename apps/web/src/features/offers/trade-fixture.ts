@@ -91,6 +91,7 @@ export function trade(overrides: Partial<TradeView> = {}): TradeView {
     legs,
     progress: { verified: done, total: legs.length },
     firstSender: null,
+    partnerHold: null,
     canCancel: done === 0,
     cancelLocked: done > 0,
     seenUntil: null,

@@ -3,6 +3,7 @@ import { user } from "@repo/db/schema";
 import { inArray, sql } from "drizzle-orm";
 
 import { toReputation, type TradeParty } from "../lib/offer-rules";
+import { readTradeSanctions } from "./moderation/safety";
 import { faultSql } from "./trade-fault";
 
 type Row = {
@@ -84,12 +85,13 @@ export async function readTradeParties(
   reputationsOf: typeof computeReputation = computeReputation,
 ): Promise<Map<string, TradeParty>> {
   if (userIds.length === 0) return new Map();
-  const [reputations, accounts] = await Promise.all([
+  const [reputations, accounts, sanctions] = await Promise.all([
     reputationsOf(userIds),
     db
       .select({ id: user.id, createdAt: user.createdAt })
       .from(user)
       .where(inArray(user.id, userIds)),
+    readTradeSanctions(userIds),
   ]);
   return new Map(
     accounts.map(({ id, createdAt }) => [
@@ -99,6 +101,7 @@ export async function readTradeParties(
         verified: reputations.get(id)?.verified ?? 0,
         unfinished: reputations.get(id)?.unfinished ?? 0,
         createdAt,
+        sanction: sanctions.get(id) ?? null,
       },
     ]),
   );

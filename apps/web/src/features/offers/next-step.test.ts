@@ -1,6 +1,14 @@
 import { describe, expect, test } from "bun:test";
 
-import { canMarkReceived, legChip, nextStep, sideStatus, stepKind, timeLeft } from "./next-step";
+import {
+  canMarkReceived,
+  legChip,
+  nextStep,
+  sideStatus,
+  stepKind,
+  stepTone,
+  timeLeft,
+} from "./next-step";
 import { ACCEPTED, DAY, HOUR, confirmed, copy, leg, trade, verified } from "./trade-fixture";
 
 const NOW = new Date(ACCEPTED).getTime() + 4 * DAY;
@@ -194,6 +202,29 @@ describe("nextStep, in progress", () => {
     expect(first(false, true)).toMatchObject({ kind: "yourTurn", body: "firstThemSent" });
   });
 
+  test("a partner who can't trade and still owes changes the body, not the step", () => {
+    const held = (partnerHold: "letThemFirst" | "dontSend", sent = false) =>
+      step(trade({ partnerHold, firstSender: { userId: "p", you: false, sent } }));
+    expect(held("letThemFirst")).toMatchObject({ kind: "yourTurn", body: "letThemFirst" });
+    expect(held("dontSend")).toMatchObject({ kind: "yourTurn", body: "dontSend" });
+    expect(held("letThemFirst", true)).toMatchObject({ kind: "yourTurn", body: "firstThemSent" });
+    expect(held("dontSend", true)).toMatchObject({ kind: "yourTurn", body: "firstThemSent" });
+    expect(stepTone(held("letThemFirst"))).toBe("progress");
+    expect(stepTone(held("dontSend"))).toBe("warning");
+    expect(stepTone(held("dontSend", true))).toBe("progress");
+  });
+
+  test("a cancel request comes before a partner who can't trade", () => {
+    const s = step(
+      trade({
+        partnerHold: "dontSend",
+        firstSender: { userId: "p", you: false, sent: false },
+        cancelRequest: { byYou: false, at: ACCEPTED },
+      }),
+    );
+    expect(s.kind).toBe("theyAskCancel");
+  });
+
   test("only you give: a plain body", () => {
     const s = step(trade({ legs: [leg()], firstSender: { userId: "u", you: true, sent: false } }));
     expect(s).toMatchObject({ kind: "yourTurn", body: "send" });
@@ -261,6 +292,26 @@ describe("nextStep, in progress", () => {
       "theirStuck",
       "theirAway",
     ]);
+  });
+
+  test("an objekt away while the partner can't trade: the note doesn't say to send it", () => {
+    const away = { at: "2026-10-12T01:16:04.000Z", breaksAt: "2026-10-13T01:16:04.000Z" };
+    const kinds = (over: Parameters<typeof trade>[0], sent = false) => {
+      const s = step(
+        trade({
+          legs: [leg({ away }), leg({ fromYou: false })],
+          firstSender: { userId: "them", you: false, sent },
+          ...over,
+        }),
+      );
+      return "notes" in s && s.notes.map((n) => n.kind);
+    };
+    expect(kinds({})).toEqual(["ownAway"]);
+    expect(kinds({ partnerHold: "dontSend" })).toEqual(["ownAwayHeld"]);
+    expect(kinds({ partnerHold: "letThemFirst" })).toEqual(["ownAwayHeld"]);
+    expect(kinds({ partnerHold: "dontSend" }, true)).toEqual(["ownAway"]);
+    const firstSender = { userId: "me", you: true, sent: false };
+    expect(kinds({ partnerHold: "letThemFirst", firstSender })).toEqual(["ownAway"]);
   });
 
   test("a closed leg's away time shows nothing", () => {
@@ -395,7 +446,21 @@ describe("sideStatus", () => {
   });
 });
 
+describe("sideStatus, a partner who can't trade", () => {
+  test("You get waits on them", () => {
+    const firstSender = { userId: "p", you: false, sent: false };
+    for (const partnerHold of ["letThemFirst", "dontSend"] as const) {
+      expect(sideStatus(trade({ partnerHold, firstSender }), "get")).toBe("waitingOnThem");
+    }
+  });
+});
+
 describe("legChip", () => {
+  test("a held leg waits, and shows as sent once verified", () => {
+    expect(legChip(leg({ hold: true }), false)).toBe("waiting");
+    expect(legChip(verified({ hold: true }), false)).toBe("verified");
+  });
+
   test("verified", () => {
     expect(legChip(verified(), false)).toBe("verified");
     expect(legChip(verified(), true)).toBe("verified");
@@ -500,6 +565,28 @@ describe("nextStep, payment line", () => {
   test("the payee who has sent has nothing to agree on", () => {
     const s = step(trade({ legs: [verified(), leg({ fromYou: false })], topup: topup("them") }));
     expect(s).toMatchObject({ kind: "theirTurn", pay: null });
+  });
+
+  test("a banned partner is never someone to agree with", () => {
+    const partnerHold = "dontSend" as const;
+    const pay = (t: Parameters<typeof trade>[0]) => {
+      const s = step(trade({ partnerHold, ...t }));
+      return "pay" in s ? s.pay : undefined;
+    };
+    expect(pay({ legs: [leg({ fromYou: false })], topup: topup("you") })).toBe("dontPay");
+    expect(pay({ topup: topup("you") })).toBe("dontPay");
+    expect(pay({ topup: topup("them") })).toBeNull();
+    expect(pay({ legs: [leg()], topup: topup("them") })).toBe("onlyIfPaid");
+    expect(pay({ legs: [leg(), verified({ fromYou: false })], topup: topup("them") })).toBe(
+      "onlyIfPaid",
+    );
+    expect(pay({ legs: [leg()] })).toBeNull();
+  });
+
+  test("a trade blocked partner leaves the payment line alone", () => {
+    const partnerHold = "letThemFirst" as const;
+    expect(step(trade({ partnerHold, topup: topup("you") }))).toMatchObject({ pay: "you" });
+    expect(step(trade({ partnerHold, topup: topup("them") }))).toMatchObject({ pay: "them" });
   });
 
   test("no top-up", () => {

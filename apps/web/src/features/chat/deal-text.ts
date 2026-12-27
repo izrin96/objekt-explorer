@@ -1,11 +1,12 @@
-import type { Deal, DealState } from "@repo/api/schemas/chat-deal";
+import type { Deal } from "@repo/api/schemas/chat-deal";
 
 import { stepChipText } from "@/features/offers/next-step-text";
 import { formatCount } from "@/lib/number";
 import { STEP_TONE, type Tone } from "@/lib/tone";
 import { m } from "@/paraglide/messages";
 
-export function dealTone(state: DealState): Tone {
+export function dealTone({ state, dontSend }: Pick<Deal, "state" | "dontSend">): Tone {
+  if (dontSend) return "warning";
   switch (state) {
     case "waitingYou":
       return "warning";
@@ -43,6 +44,7 @@ export function rowText(deal: Deal): { words: string; trailing: string | null } 
     case "youDecide":
       return { words: m.chat_deal_row_you_decide(), trailing: null };
     case "yourTurn":
+      if (deal.dontSend) return { words: m.chat_deal_row_dont_send(), trailing: progress(deal) };
       return {
         words: deal.theyFirst ? m.chat_deal_row_they_first() : m.chat_deal_row_your_turn(),
         trailing: m.chat_deal_row_send({ count: formatCount(deal.count ?? 0) }),
@@ -91,7 +93,7 @@ export function stripText(
   }
   const base = {
     no: dealNo(deal),
-    tone: dealTone(deal.state),
+    tone: dealTone(deal),
     trailing: null,
     phoneWords: null,
   };
@@ -117,7 +119,11 @@ export function stripText(
     default:
       return {
         ...base,
-        words: deal.theyFirst ? m.offer_chip_they_first() : stepChipText(deal.state),
+        words: deal.dontSend
+          ? m.offer_chip_dont_send()
+          : deal.theyFirst
+            ? m.offer_chip_they_first()
+            : stepChipText(deal.state),
         phoneWords:
           deal.state === "yourTurn" || deal.state === "theirTurn" || deal.state === "stuck"
             ? rowText(deal).words
@@ -135,6 +141,7 @@ export function stripText(
 }
 
 function yourTurnLine(deal: Deal, name: string) {
+  if (deal.dontSend) return m.chat_deal_cant_trade({ name });
   const count = deal.count ?? 0;
   if (deal.theyFirst) {
     const objekts =

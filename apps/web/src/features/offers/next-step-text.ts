@@ -9,7 +9,7 @@ import { joinSentences } from "@/lib/text";
 import { m } from "@/paraglide/messages";
 
 import { topupAmount } from "./format";
-import type { Deadline, Leg, NextStep, Note, Payer, StepKind } from "./next-step";
+import type { Deadline, Leg, NextStep, Note, PayLine, StepKind } from "./next-step";
 
 export type CardFormat = {
   left: (iso: string) => string;
@@ -30,6 +30,8 @@ export function noteText(
       return m.offer_next_their_stuck({ name, objekt });
     case "ownAway":
       return m.offer_next_away({ objekt, date: date() });
+    case "ownAwayHeld":
+      return m.offer_next_away_held({ objekt, date: date() });
     case "theirAway":
       return m.offer_next_their_away({ name, objekt, date: date() });
   }
@@ -110,7 +112,18 @@ export function deadlineText(d: Deadline, f: Pick<CardFormat, "left" | "date">) 
   }
 }
 
-function sendBody(step: Extract<NextStep, { kind: "yourTurn" }>, name: string) {
+type YourTurn = Extract<NextStep, { kind: "yourTurn" }>;
+
+function dontSendBody({ canCancel, deadline }: YourTurn, date: CardFormat["date"] | null) {
+  const next = canCancel
+    ? m.offer_next_can_cancel()
+    : date && deadline.kind === "ends"
+      ? m.offer_next_ends_itself({ date: date(deadline.at) })
+      : null;
+  return joinSentences([m.offer_next_cant_trade(), next]);
+}
+
+function sendBody(step: YourTurn, name: string, date: CardFormat["date"] | null) {
   switch (step.body) {
     case "send":
       return m.offer_next_send_body();
@@ -118,16 +131,33 @@ function sendBody(step: Extract<NextStep, { kind: "yourTurn" }>, name: string) {
       return joinSentences([m.offer_first_you(), m.offer_next_suggestion()]);
     case "firstThem":
       return m.offer_next_suggestion();
+    case "letThemFirst":
+      return joinSentences([m.offer_next_cant_trade(), m.offer_next_after_theirs()]);
+    case "dontSend":
+      return dontSendBody(step, date);
     case "firstThemSent":
       return joinSentences([m.offer_first_them({ name }), m.offer_first_them_sent({ name })]);
   }
 }
 
+function sendTitle(body: YourTurn["body"], i: { name: string; objekts: string; sendTo: string }) {
+  switch (body) {
+    case "firstThem":
+      return m.offer_next_they_first(i);
+    case "letThemFirst":
+      return m.offer_next_let_first(i);
+    case "dontSend":
+      return m.offer_next_dont_send(i);
+    default:
+      return m.offer_next_your_turn({ objekts: i.objekts, name: i.sendTo });
+  }
+}
+
 export function yourTurnText(
-  step: Extract<NextStep, { kind: "yourTurn" }>,
+  step: YourTurn,
   name: string,
   nameOf: (leg: Leg) => string,
-  sendTo: string = name,
+  { sendTo = name, date = null }: { sendTo?: string; date?: CardFormat["date"] | null } = {},
 ) {
   const [only] = step.legs;
   const objekts =
@@ -135,16 +165,22 @@ export function yourTurnText(
       ? nameOf(only)
       : m.offer_next_objekts_multiple({ count: formatCount(step.legs.length) });
   return {
-    title:
-      step.body === "firstThem"
-        ? m.offer_next_they_first({ name, objekts })
-        : m.offer_next_your_turn({ objekts, name: sendTo }),
-    body: sendBody(step, name),
+    title: sendTitle(step.body, { name, objekts, sendTo }),
+    body: sendBody(step, name, date),
   };
 }
 
-export function payText(pay: Payer, i: { name: string; amount: string }) {
-  return pay === "you" ? m.offer_next_pay(i) : m.offer_next_agree_payment(i);
+export function payText(pay: PayLine, i: { name: string; amount: string }) {
+  switch (pay) {
+    case "you":
+      return m.offer_next_pay(i);
+    case "them":
+      return m.offer_next_agree_payment(i);
+    case "dontPay":
+      return m.offer_next_dont_pay(i);
+    case "onlyIfPaid":
+      return m.offer_next_only_if_paid(i);
+  }
 }
 
 export function cancelMoneyText(topup: Trade["topup"], name: string) {
@@ -162,9 +198,16 @@ export function askCancelText(kind: "theyAskCancel" | "youAskCancel", name: stri
 }
 
 export function bannerChipText(step: NextStep) {
-  return step.kind === "yourTurn" && step.body === "firstThem"
-    ? m.offer_chip_they_first()
-    : stepChipText(step.kind);
+  if (step.kind !== "yourTurn") return stepChipText(step.kind);
+  switch (step.body) {
+    case "firstThem":
+    case "letThemFirst":
+      return m.offer_chip_they_first();
+    case "dontSend":
+      return m.offer_chip_dont_send();
+    default:
+      return stepChipText(step.kind);
+  }
 }
 
 export function stepChipText(kind: StepKind) {

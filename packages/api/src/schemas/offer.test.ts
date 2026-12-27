@@ -104,6 +104,10 @@ describe("tradeViewSchema", () => {
     expect(parsed.cancelAskOpensAt).toBeNull();
   });
 
+  test("a payload from before `partnerHold` parses, with none", () => {
+    expect(view.parse(before).partnerHold).toBeNull();
+  });
+
   test("a payload from before Receive at parses, with nothing to choose", () => {
     expect(view.parse(before).receiveAt).toEqual({ chosen: null, options: [] });
   });

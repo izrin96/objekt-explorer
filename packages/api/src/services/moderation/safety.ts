@@ -1,6 +1,8 @@
 import { db } from "@repo/db";
 import { userSanction } from "@repo/db/schema";
-import { and, gt, isNull, lte, ne, or, type SQL, sql } from "drizzle-orm";
+import { and, gt, inArray, isNull, lte, ne, or, type SQL, sql } from "drizzle-orm";
+
+import type { TradeSanction } from "../../lib/offer-rules";
 
 export type UserRef = SQL | string;
 
@@ -83,4 +85,17 @@ export function notTradeSanctioned(user: UserRef) {
       AND ${tradeSanction}
       AND ${activeSanctionWhere}
   )`;
+}
+
+export async function readTradeSanctions(userIds: string[]): Promise<Map<string, TradeSanction>> {
+  if (userIds.length === 0) return new Map();
+  const rows = await db
+    .select({
+      userId: userSanction.userId,
+      banned: sql<boolean>`bool_or(${userSanction.type} = 'ban')`,
+    })
+    .from(userSanction)
+    .where(and(inArray(userSanction.userId, userIds), tradeSanction, activeSanctionWhere))
+    .groupBy(userSanction.userId);
+  return new Map(rows.map((row) => [row.userId, row.banned ? "ban" : "trade_block"]));
 }

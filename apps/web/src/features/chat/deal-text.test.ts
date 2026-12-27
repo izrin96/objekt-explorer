@@ -10,6 +10,7 @@ const offer = (state: "waitingYou" | "waitingThem"): Deal => ({
   state,
   count: null,
   theyFirst: false,
+  dontSend: false,
   verified: null,
   total: null,
   until: new Date(Date.now() + 3 * 86_400_000 + 3_600_000).toISOString(),
@@ -21,6 +22,7 @@ const trade = (state: DealState, over: Partial<Deal> = {}): Deal => ({
   state,
   count: null,
   theyFirst: false,
+  dontSend: false,
   verified: 3,
   total: 6,
   until: null,
@@ -44,6 +46,11 @@ describe("row line, as the spec's Wording by state table", () => {
       "they send first",
       trade("yourTurn", { count: 4, theyFirst: true }),
       "T-89 · They send first · send 4",
+    ],
+    [
+      "don't send",
+      trade("yourTurn", { count: 4, theyFirst: true, dontSend: true, verified: 0, total: 8 }),
+      "T-89 · Don't send · 0 of 8",
     ],
     ["their turn", trade("theirTurn"), "T-89 · Waiting for them · 3 of 6"],
     ["stuck", trade("stuck"), "T-89 · Can't be sent · 3 of 6"],
@@ -72,7 +79,7 @@ test("tones, as the spec's Tone by state table", () => {
           "completed",
           "failed",
         ] as const
-      ).map((state) => [state, dealTone(state)]),
+      ).map((state) => [state, dealTone({ state, dontSend: false })]),
     ),
   ).toEqual({
     waitingYou: "warning",
@@ -87,6 +94,10 @@ test("tones, as the spec's Tone by state table", () => {
     completed: "success",
     failed: "warning",
   });
+});
+
+test("don't send is a warning, though its state is your turn", () => {
+  expect(dealTone({ state: "yourTurn", dontSend: true })).toBe("warning");
 });
 
 describe("strip, as the spec's Strip by state table", () => {
@@ -158,6 +169,19 @@ describe("strip, as the spec's Strip by state table", () => {
     expect(stripText(trade("yourTurn", first), true, "haneul_07", format).phoneWords).toBe(
       "They send first",
     );
+  });
+
+  test("don't send", () => {
+    const held = { count: 4, theyFirst: true, dontSend: true, verified: 0, total: 8 };
+    expect(strip(trade("yourTurn", held))).toEqual({
+      line: "T-89 · In progress · don't send · 0 of 8",
+      second: "haneul_07's account can't trade right now",
+      action: "openTrade",
+    });
+    const format = { left: String, date: String };
+    const text = stripText(trade("yourTurn", held), true, "haneul_07", format);
+    expect(text.phoneWords).toBe("Don't send");
+    expect(text.tone).toBe("warning");
   });
 
   test("to rate", () => {

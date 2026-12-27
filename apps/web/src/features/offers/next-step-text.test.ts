@@ -254,7 +254,7 @@ describe("deadlineText", () => {
 
 describe("noteText", () => {
   const away = fromPartial<NonNullable<Leg["away"]>>({ breaksAt: AT });
-  const text = (kind: "ownStuck" | "theirStuck" | "ownAway" | "theirAway") =>
+  const text = (kind: "ownStuck" | "theirStuck" | "ownAway" | "ownAwayHeld" | "theirAway") =>
     noteText(
       { kind, leg: leg({ away }) },
       { name: "binary.bin", objekt: "A201Z #722", until: FORMAT.until },
@@ -271,6 +271,12 @@ describe("noteText", () => {
   test("ownAway", () => {
     check(text("ownAway")).toBe(
       `Your A201Z #722 left your wallet. Bring it back or send it by U(${AT}), or the trade ends.`,
+    );
+  });
+
+  test("ownAwayHeld", () => {
+    check(text("ownAwayHeld")).toBe(
+      `Your A201Z #722 left your wallet. Bring it back by U(${AT}), or the trade ends.`,
     );
   });
 
@@ -312,7 +318,7 @@ describe("yourTurnText", () => {
         firstSender: { userId: "p", you: false, sent: true },
       }),
     );
-    const text = yourTurnText(step, "binary.bin", nameOf, "binary_b");
+    const text = yourTurnText(step, "binary.bin", nameOf, { sendTo: "binary_b" });
     check(text.title).toBe("Your turn: send #722 to binary_b");
     check(text.body).toContain("binary.bin");
     check(text.body).not.toContain("binary_b");
@@ -335,7 +341,7 @@ describe("yourTurnText", () => {
   test("they send first: the title gives the order, and names them rather than their profile", () => {
     const firstSender = { userId: "p", you: false, sent: false };
     const one = turn(trade({ legs: [leg({ serial: 722 }), leg({ fromYou: false })], firstSender }));
-    check(yourTurnText(one, "binary.bin", nameOf, "binary_b")).toEqual({
+    check(yourTurnText(one, "binary.bin", nameOf, { sendTo: "binary_b" })).toEqual({
       title: "binary.bin sends first, then you send #722",
       body: "It's a suggestion: nothing stops either of you.",
     });
@@ -343,6 +349,66 @@ describe("yourTurnText", () => {
     check(yourTurnText(two, "binary.bin", nameOf).title).toBe(
       "binary.bin sends first, then you send 2 objekts",
     );
+  });
+
+  describe("a partner who can't trade", () => {
+    const firstSender = { userId: "p", you: false, sent: false };
+    const date = () => "Oct 22";
+    const text = (over: Parameters<typeof trade>[0], format: typeof date | null = date) =>
+      yourTurnText(turn(trade({ firstSender, ...over })), "binary.bin", nameOf, {
+        sendTo: "binary_b",
+        date: format,
+      });
+
+    test("trade blocked", () => {
+      check(text({ partnerHold: "letThemFirst" })).toEqual({
+        title: "Let binary.bin send first",
+        body: "Their account can't trade right now. Send only after theirs is verified.",
+      });
+    });
+
+    test("banned, while the viewer can cancel", () => {
+      check(text({ partnerHold: "dontSend" })).toEqual({
+        title: "Don't send to binary.bin",
+        body: "Their account can't trade right now. You can cancel this trade.",
+      });
+    });
+
+    test("banned, once cancelling is locked: the end, only where a date can show", () => {
+      const locked = { partnerHold: "dontSend", canCancel: false } as const;
+      check(text(locked).body).toBe(
+        "Their account can't trade right now. If their part doesn't arrive, the trade ends by itself on Oct 22.",
+      );
+      check(text(locked, null).body).toBe("Their account can't trade right now.");
+    });
+
+    test("banned, past the end while it is paused: no date", () => {
+      const late = nextStep(
+        trade({ firstSender, partnerHold: "dontSend", canCancel: false }),
+        Date.parse(ACCEPTED) + 15 * DAY,
+      );
+      if (late.kind !== "yourTurn") throw new Error(`expected yourTurn, got ${late.kind}`);
+      check(yourTurnText(late, "binary.bin", nameOf, { date }).body).toBe(
+        "Their account can't trade right now.",
+      );
+    });
+
+    test("chips", () => {
+      const chip = (partnerHold: "letThemFirst" | "dontSend") =>
+        bannerChipText(nextStep(trade({ firstSender, partnerHold }), NOW));
+      check(chip("letThemFirst")).toBe("In progress · they send first");
+      check(chip("dontSend")).toBe("In progress · don't send");
+    });
+
+    test("payment lines under a ban", () => {
+      const i = { name: "binary.bin", amount: "$10.00" };
+      check(payText("dontPay", i)).toBe(
+        "If you haven't paid $10.00 yet, don't. You pay outside the site, and we can't see payments.",
+      );
+      check(payText("onlyIfPaid", i)).toBe(
+        "binary.bin's account can't trade right now. Send only if they have already paid you $10.00. We can't see payments.",
+      );
+    });
   });
 
   test("they sent first and it is your turn", () => {

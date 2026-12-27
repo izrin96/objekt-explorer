@@ -2,7 +2,13 @@ import { db } from "@repo/db";
 import { sql } from "drizzle-orm";
 
 import { pendingCopy } from "../../lib/needs-you-sql";
-import { failedTrade, payeeOf, rateRefusal, suggestFirstSender } from "../../lib/offer-rules";
+import {
+  failedTrade,
+  payeeOf,
+  rateRefusal,
+  suggestFirstSender,
+  type TradeParty,
+} from "../../lib/offer-rules";
 import { DAY_MS } from "../../lib/time";
 import { unique } from "../../lib/unique";
 import { type DealRow, mayWaitForPartner } from "../../schemas/chat-deal";
@@ -107,7 +113,7 @@ export async function readDeals(me: string, conversationIds: number[]) {
     ) legs ON candidate.trade_id IS NOT NULL
   `);
   const now = new Date();
-  const theyFirst = await partnersFirst(me, result.rows);
+  const firstPartners = await readFirstPartners(me, result.rows);
   for (const row of result.rows) {
     const rows = deals.get(row.conversation_id) ?? [];
     deals.set(row.conversation_id, rows);
@@ -125,7 +131,8 @@ export async function readDeals(me: string, conversationIds: number[]) {
               verified: row.verified ?? 0,
               total: row.total ?? 0,
               ...countsOf(row),
-              theyFirst: theyFirst.has(row.trade_id),
+              theyFirst: firstPartners.has(row.trade_id),
+              dontSend: firstPartners.get(row.trade_id)?.sanction === "ban",
               ...rating(me, row, now),
             },
     });
@@ -141,7 +148,7 @@ const countsOf = (row: DealSqlRow): TradeCounts => ({
   cancelAsk: row.cancel_ask,
 });
 
-async function partnersFirst(me: string, rows: DealSqlRow[]): Promise<Set<number>> {
+async function readFirstPartners(me: string, rows: DealSqlRow[]): Promise<Map<number, TradeParty>> {
   const trades = rows.flatMap((row) => {
     const { trade_id: id, user_a: userA, user_b: userB } = row;
     if (id === null || userA === null || userB === null || row.trade_status !== "in_progress") {
@@ -154,18 +161,20 @@ async function partnersFirst(me: string, rows: DealSqlRow[]): Promise<Set<number
     };
     return mayWaitForPartner(facts) ? [{ id, userA, userB }] : [];
   });
-  if (trades.length === 0) return new Set();
+  if (trades.length === 0) return new Map();
   const parties = await readTradeParties(
     unique(trades.flatMap((trade) => [trade.userA, trade.userB])),
     reputationOf,
   );
-  return new Set(
+  return new Map(
     trades.flatMap((trade) => {
       // both sides of a trade picked here still owe something, which is all the suggestion reads
       const owing = [trade.userA, trade.userB].map((id) => ({ fromUserId: id, verifiedAt: null }));
       const first = suggestFirstSender(trade, owing, parties);
       const viewed = first && { you: first.userId === me, sent: first.sent };
-      return partnerGoesFirst(true, viewed) ? [trade.id] : [];
+      return first && partnerGoesFirst(true, viewed)
+        ? [[trade.id, parties.get(first.userId)!] as const]
+        : [];
     }),
   );
 }

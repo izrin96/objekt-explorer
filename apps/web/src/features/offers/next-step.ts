@@ -6,6 +6,8 @@ import {
 } from "@repo/api/schemas/offer";
 import { partnerGoesFirst, tradeStep } from "@repo/api/schemas/trade-step";
 
+import { STEP_TONE, type Tone } from "@/lib/tone";
+
 export type Leg = Trade["legs"][number];
 export type Copy = Leg["substitutes"][number];
 
@@ -27,13 +29,16 @@ export type Note =
   | { kind: "ownStuck"; leg: Leg }
   | { kind: "theirStuck"; leg: Leg }
   | { kind: "ownAway"; leg: Leg }
+  | { kind: "ownAwayHeld"; leg: Leg }
   | { kind: "theirAway"; leg: Leg };
 
-type SendBody = "send" | "firstYou" | "firstThem" | "firstThemSent";
+type SendBody = "send" | "firstYou" | "firstThem" | "letThemFirst" | "dontSend" | "firstThemSent";
 
 export type Primary = "decide" | null;
 
 export type Payer = "you" | "them";
+
+export type PayLine = Payer | "dontPay" | "onlyIfPaid";
 
 type Base = { deadline: Deadline; primary: Primary };
 type Live = Base & { notes: Note[] };
@@ -50,11 +55,11 @@ export type NextStep =
       legs: Leg[];
       body: SendBody;
       canCancel: boolean;
-      pay: Payer | null;
+      pay: PayLine | null;
     })
   | (Live & { kind: "stuck"; leg: Leg })
   | (Live & ({ kind: "theyDecide" } & HeldCopy))
-  | (Live & { kind: "theirTurn"; canReport: boolean; pay: Payer | null });
+  | (Live & { kind: "theirTurn"; canReport: boolean; pay: PayLine | null });
 
 export type StepKind = NextStep["kind"];
 
@@ -108,11 +113,25 @@ export function bothGive(trade: Pick<Trade, "legs">) {
   return trade.legs.some((leg) => leg.fromYou) && trade.legs.some((leg) => !leg.fromYou);
 }
 
+const waitsForPartner = (trade: Trade) => partnerGoesFirst(bothGive(trade), trade.firstSender);
+
 function sendBody(trade: Trade): SendBody {
   const first = trade.firstSender;
-  if (partnerGoesFirst(bothGive(trade), first)) return "firstThem";
+  if (waitsForPartner(trade)) return trade.partnerHold ?? "firstThem";
   if (!bothGive(trade) || first === null) return "send";
   return first.you ? "firstYou" : "firstThemSent";
+}
+
+function payLine(trade: Trade): PayLine | null {
+  const payer = trade.topup?.payer ?? null;
+  if (payer === null || trade.partnerHold !== "dontSend") return payer;
+  if (payer === "you") return "dontPay";
+  const theyOwe = trade.legs.some((leg) => !leg.fromYou && leg.state === "waiting");
+  return theyOwe ? null : "onlyIfPaid";
+}
+
+export function stepTone(step: NextStep): Tone {
+  return step.kind === "yourTurn" && step.body === "dontSend" ? "warning" : STEP_TONE[step.kind];
 }
 
 function endsDeadline(trade: Trade, now: number): Deadline {
@@ -170,8 +189,9 @@ export function nextStep(trade: Trade, now: number): NextStep {
     trade.legs.find((leg) => leg.fromYou === fromYou && leg.state === "waiting" && leg.away);
   const ownAway = awayLeg(true);
   const theirAway = awayLeg(false);
+  const ownAwayKind = trade.partnerHold && waitsForPartner(trade) ? "ownAwayHeld" : "ownAway";
   const awayNotes: Note[] = [
-    ...(ownAway ? [{ kind: "ownAway", leg: ownAway } as const] : []),
+    ...(ownAway ? [{ kind: ownAwayKind, leg: ownAway } as const] : []),
     ...(theirAway ? [{ kind: "theirAway", leg: theirAway } as const] : []),
   ];
 
@@ -202,7 +222,7 @@ export function nextStep(trade: Trade, now: number): NextStep {
         legs: sendable,
         body: sendBody(trade),
         canCancel: trade.canCancel,
-        pay: trade.topup?.payer ?? null,
+        pay: payLine(trade),
         primary: null,
         notes: [
           ...(stuck ? [{ kind: "ownStuck", leg: stuck } as const] : []),
@@ -234,7 +254,7 @@ export function nextStep(trade: Trade, now: number): NextStep {
       return {
         kind: "theirTurn",
         canReport: trade.canReport,
-        pay: trade.topup?.payer === "you" ? "you" : null,
+        pay: trade.topup?.payer === "you" ? payLine(trade) : null,
         notes: [...theirStuckNote, ...awayNotes],
         primary: null,
         deadline: ends,
@@ -266,7 +286,7 @@ export function sideStatus(trade: Trade, side: "give" | "get"): SideStatus | nul
     const youOwe = trade.legs.some(
       (leg) => leg.fromYou && leg.state === "waiting" && pending(leg).length === 0,
     );
-    return youOwe && sendBody(trade) !== "firstThem" ? "afterYouSend" : "waitingOnThem";
+    return youOwe && !waitsForPartner(trade) ? "afterYouSend" : "waitingOnThem";
   }
   return side === "give" ? "sentVerified" : "verified";
 }
@@ -284,7 +304,7 @@ export function legChip(leg: Leg, ended: boolean): LegChip {
   if (leg.state === "verified") return "verified";
   if (ended || leg.state === "closed") return "notSent";
   if (pending(leg).length > 0) return "differentCopy";
-  return leg.fromYou && !leg.stuck ? "sendThis" : "waiting";
+  return leg.fromYou && !leg.stuck && !leg.hold ? "sendThis" : "waiting";
 }
 
 export function canMarkReceived(leg: Leg, ended: boolean) {

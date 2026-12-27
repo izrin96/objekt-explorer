@@ -38,10 +38,15 @@ function NextLine({
 }) {
   if (warning) {
     return (
-      <p className="text-warning-foreground flex items-start gap-1.5 text-xs text-pretty">
-        <WarningIcon aria-hidden weight="fill" className="mt-px size-3.5 shrink-0" />
-        {warning}
-      </p>
+      <>
+        <p className="text-warning-foreground flex items-start gap-1.5 text-xs text-pretty">
+          <WarningIcon aria-hidden weight="fill" className="mt-px size-3.5 shrink-0" />
+          {warning}
+        </p>
+        {leg.hold ? (
+          <p className="text-muted-foreground text-xs text-pretty">{m.offer_next_cant_trade()}</p>
+        ) : null}
+      </>
     );
   }
   if (leg.confirmedAt !== null) {
@@ -69,7 +74,11 @@ function NextLine({
   }
   return (
     <p className="text-muted-foreground text-xs text-pretty">
-      {leg.fromYou ? m.offer_selected_send() : m.offer_selected_waiting({ name })}
+      {leg.hold
+        ? m.offer_next_cant_trade()
+        : leg.fromYou
+          ? m.offer_selected_send()
+          : m.offer_selected_waiting({ name })}
     </p>
   );
 }

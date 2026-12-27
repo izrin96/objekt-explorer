@@ -203,7 +203,7 @@ function UnreadMark({ count, muted }: { count: number; muted: boolean }) {
 }
 
 function DealLine({ deal, muted }: { deal: NonNullable<ConversationRow["deal"]>; muted: boolean }) {
-  const tone = muted ? "neutral" : dealTone(deal.state);
+  const tone = muted ? "neutral" : dealTone(deal);
   const { words, trailing } = rowText(deal);
   return (
     <span className={cn("mt-1 flex min-w-0 items-center gap-1.5 text-xs", TONE_INK[tone])}>

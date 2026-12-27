@@ -280,14 +280,22 @@ export function keptWindowStarts(
   return starts;
 }
 
+export type TradeSanction = "ban" | "trade_block";
+
 export type TradeParty = {
   userId: string;
   verified: number;
   unfinished: number;
   createdAt: string | Date;
+  sanction: TradeSanction | null;
 };
 
+const SANCTION_RANK: Record<TradeSanction, number> = { ban: 2, trade_block: 1 };
+const sanctionRank = ({ sanction }: TradeParty) => (sanction ? SANCTION_RANK[sanction] : 0);
+
 export function firstSender(a: TradeParty, b: TradeParty): string {
+  const sanctioned = sanctionRank(a) - sanctionRank(b);
+  if (sanctioned !== 0) return sanctioned > 0 ? a.userId : b.userId;
   if (a.unfinished !== b.unfinished) return a.unfinished > b.unfinished ? a.userId : b.userId;
   if (a.verified !== b.verified) return a.verified < b.verified ? a.userId : b.userId;
   const aCreated = new Date(a.createdAt).getTime();
@@ -434,11 +442,14 @@ export function remindedParties(
   legs: ReminderLeg[],
   cancelAskedBy: string | null,
   first: { userId: string; sent: boolean } | null,
+  { banned, payee }: { banned: ReadonlySet<string>; payee: string | null },
 ): string[] {
   const parties = [userA, userB];
   const bothGive = parties.every((id) => legs.some((leg) => leg.fromUserId === id));
   const waiting = legs.filter((leg) => leg.open && leg.verifiedAt === null);
   return parties.filter((id) => {
+    const partner = id === userA ? userB : userA;
+    if (banned.has(id) || (banned.has(partner) && id === payee)) return false;
     const owed = waiting.filter((leg) => leg.fromUserId === id);
     const step = tradeStep({
       owed: owed.length,

@@ -21,6 +21,7 @@ import {
   rateRefusal,
   suggestFirstSender,
   type TradeParty,
+  type TradeSanction,
 } from "../../lib/offer-rules";
 import { DAY_MS, iso } from "../../lib/time";
 import { firstPending } from "../../lib/trade-match";
@@ -33,8 +34,10 @@ import {
   VERIFIER_LAST_KEY,
   awayBreaksAt,
 } from "../../schemas/offer";
+import { partnerGoesFirst } from "../../schemas/trade-step";
 import { fetchPartners, hydrateCards } from "../chat";
 import { stillWantedOn, type WantedOn } from "../list/received";
+import { readTradeSanctions } from "../moderation/safety";
 import { redis, redisFailOpen } from "../redis";
 import { reputationOf } from "../reputation";
 import { fetchObjekts } from "./core";
@@ -42,6 +45,8 @@ import { legCardRefs } from "./trade-row";
 import { findTrade, readIndexerSeen } from "./trades";
 import { autoAcceptedLegs, heldCopyWhere } from "./verify";
 import { fetchOffers, topupView } from "./view";
+
+const PARTNER_HOLD = { ban: "dontSend", trade_block: "letThemFirst" } as const;
 
 const RATE_WINDOW_MS = RATE_WINDOW_DAYS * DAY_MS;
 
@@ -78,6 +83,7 @@ export async function fetchTrade(me: string, tradeId: number) {
     seen,
     profiles,
     cancelRows,
+    sanctions,
   ] = await Promise.all([
     fetchOffers([row.offerId], me),
     db.select().from(tradeLeg).where(eq(tradeLeg.tradeId, tradeId)).orderBy(tradeLeg.id),
@@ -124,6 +130,9 @@ export async function fetchTrade(me: string, tradeId: number) {
       .from(tradeCancelRequest)
       .where(eq(tradeCancelRequest.tradeId, tradeId))
       .orderBy(tradeCancelRequest.askedAt, tradeCancelRequest.id),
+    row.status === "in_progress"
+      ? readTradeSanctions([row.userA, row.userB])
+      : new Map<string, TradeSanction>(),
   ]);
   const source = offers.get(row.offerId)!;
   const partner = partners.get(partnerId);
@@ -160,11 +169,16 @@ export async function fetchTrade(me: string, tradeId: number) {
     verified: reputations.get(id)?.verified ?? 0,
     unfinished: reputations.get(id)?.unfinished ?? 0,
     createdAt: createdAt.get(id) ?? new Date(0),
+    sanction: sanctions.get(id) ?? null,
   });
   const first =
     row.status === "in_progress"
       ? suggestFirstSender(row, legs, new Map([row.userA, row.userB].map((id) => [id, party(id)])))
       : null;
+  const partnerSanction = sanctions.get(partnerId);
+  const firstView = first && { userId: first.userId, you: first.userId === me, sent: first.sent };
+  const bothGive = new Set(legs.map((leg) => leg.fromUserId)).size === 2;
+  const holdOwn = partnerSanction === "ban" && partnerGoesFirst(bothGive, firstView);
   const behind = row.status === "in_progress" && isBehind(seen, now.getTime());
   const cancel = cancelRefusal(state, behind, held);
   const { atFault, raters } = failedTrade(legs, row);
@@ -210,6 +224,7 @@ export async function fetchTrade(me: string, tradeId: number) {
           leg.open && leg.awayAt !== null
             ? { at: iso(leg.awayAt)!, breaksAt: awayBreaksAt(leg.awayAt) }
             : null,
+        hold: holdOwn && leg.fromUserId === me && leg.open,
         heldBy: (leg.objektId !== null && heldBy.get(leg.objektId)) || null,
         verifiedAt: iso(leg.verifiedAt),
         confirmedAt: iso(leg.confirmedAt),
@@ -238,7 +253,8 @@ export async function fetchTrade(me: string, tradeId: number) {
       };
     }),
     progress: { verified, total: legs.length },
-    firstSender: first && { userId: first.userId, you: first.userId === me, sent: first.sent },
+    firstSender: firstView,
+    partnerHold: partnerSanction ? PARTNER_HOLD[partnerSanction] : null,
     canCancel: cancel === null,
     cancelLocked: cancel === "locked",
     seenUntil: seen?.seenUntil ?? null,

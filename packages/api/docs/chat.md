@@ -14,7 +14,7 @@ Every `chat_message` event carries the viewer's counts, so a new field on that e
 
 ## Chat: deals
 
-A new trade step that waits on the viewer joins `NEEDS_YOU_STATES` and its SQL twin `needsYouSql` by hand; change both, and `lib/needs-you-sql.test.ts` locks them. `theyFirst` on a deal changes its words alone: the state stays `yourTurn`, so Needs you still lists the trade and nobody forgets it when the partner never sends. It comes from `suggestFirstSender`, as on the trade page, and only a trade `mayWaitForPartner` picks reads the two parties. `unreadCount` and `deal` keep schema defaults, so an event from the previous build still parses.
+A new trade step that waits on the viewer joins `NEEDS_YOU_STATES` and its SQL twin `needsYouSql` by hand; change both, and `lib/needs-you-sql.test.ts` locks them. `theyFirst` on a deal changes its words alone: the state stays `yourTurn`, so Needs you still lists the trade and nobody forgets it when the partner never sends. It comes from `suggestFirstSender`, as on the trade page, and only a trade `mayWaitForPartner` picks reads the two parties. `dontSend` goes with it when that partner is banned, and changes words and tone alone too. `unreadCount` and `deal` keep schema defaults, so an event from the previous build still parses.
 
 ## Chat: replies
 

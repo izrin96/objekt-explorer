@@ -473,6 +473,7 @@ const tradeLegViewSchema = z.object({
    * profile holding it now; optional so payloads from before the field still validate
    */
   heldBy: z.object({ address: z.string(), name: z.string() }).nullable().optional(),
+  hold: z.boolean().optional(),
   verifiedAt: z.string().nullable(),
   /** the receiver marked it as received by hand: `verifiedAt` is set and there is no `txHash` */
   confirmedAt: z.string().nullable().default(null),
@@ -546,6 +547,7 @@ export const tradeViewSchema = z.object({
   progress: progressSchema,
   /** a suggestion only, while in progress; `sent` once every leg that party gives is verified */
   firstSender: z.object({ userId: z.string(), you: z.boolean(), sent: z.boolean() }).nullable(),
+  partnerHold: z.enum(["letThemFirst", "dontSend"]).nullable().default(null),
   canCancel: z.boolean(),
   /** in progress, but a leg already verified or a wrong copy is held */
   cancelLocked: z.boolean(),

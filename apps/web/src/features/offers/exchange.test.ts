@@ -187,6 +187,35 @@ describe("counts", () => {
   });
 });
 
+describe("a banned partner who still owes", () => {
+  const profile = (address: string) => ({ address, name: address });
+  const held = [
+    leg({ hold: true, heldBy: profile("a") }),
+    leg({ hold: true, heldBy: profile("b") }),
+    leg({ hold: true, stuck: true }),
+    verified(),
+  ];
+
+  test("what the viewer owes is one held group, whichever profile holds it", () => {
+    expect(keys(exchangeGroups(held, { ended: false, collections }))).toEqual([
+      ["hold", null, 2],
+      ["stuck", null, 1],
+      ["verified", null, 1],
+    ]);
+  });
+
+  test("nothing held needs the viewer", () => {
+    expect(filterCounts(held, false)).toEqual({ all: 4, needsYou: 0, waiting: 0, verified: 1 });
+    expect(needsYouCount(trade({ legs: held }))).toBe(0);
+  });
+
+  test("a copy to decide still does, and opens its side", () => {
+    const t = trade({ legs: [...held, leg({ fromYou: false, substitutes: [copy()] })] });
+    expect(needsYouCount(t)).toBe(1);
+    expect(openingSide(t)).toBe("get");
+  });
+});
+
 describe("openingSide", () => {
   test("opens on You get when only a different copy there needs the viewer", () => {
     const legs = [verified(), leg({ fromYou: false, substitutes: [copy()] })];

@@ -98,7 +98,7 @@ The verifier reads the chain head through the worker's own `INDEXER_RPC_ENDPOINT
 
 Deadlines, expiry, stall reminders and the away grace are due against `seenUntil`, never the clock, so an objekt sent before the deadline but read late still verifies the leg. Every automatic accept goes through `acceptPicked` (`locked-trade.ts`), so notes and progress match whichever path accepts. A pending copy with a null `accept_by` gets its deadline from the worker the first time it sees the copy.
 
-The 72-hour reminder goes to whoever's turn it is to send (`remindedParties`, built on the trade page's `tradeStep` and `partnerGoesFirst`); while both owe, that is only the one suggested to send first. A trade in which it is nobody's turn to send keeps `reminded_at` empty, so a later run reminds once it is somebody's.
+The 72-hour reminder goes to whoever's turn it is to send (`remindedParties`, built on the trade page's `tradeStep` and `partnerGoesFirst`); while both owe, that is only the one suggested to send first. A banned party is never reminded, since they can't sign in to read it, nor a payee whose partner is banned, since the reminder would send them to agree on payment. A trade in which it is nobody's turn to send keeps `reminded_at` empty, so a later run reminds once it is somebody's.
 
 Offer upkeep counts a transfer from an item's `sent_at` when it has one, else from its offer's start: a counter keeps an objekt sent under the offer before it (`packages/api/docs/offers.md`, Objekts sent before Accept). A web that writes such items needs this worker first.
 

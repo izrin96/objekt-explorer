@@ -5,6 +5,7 @@ import {
   type TradeParty,
 } from "@repo/api/lib/offer-rules";
 import { REMIND_AFTER_HOURS } from "@repo/api/schemas/offer";
+import { readTradeSanctions } from "@repo/api/services/moderation/safety";
 import { partyNames, writeNotes } from "@repo/api/services/offer/notes";
 import { legCopies, type SettledTrade } from "@repo/api/services/offer/verify";
 import { readTradeParties } from "@repo/api/services/reputation-read";
@@ -37,7 +38,12 @@ async function readPartiesOwingBoth(tradeIds: number[]) {
   );
 }
 
-async function readReminder(tx: Tx, settled: SettledTrade, parties: Parties) {
+async function readReminder(
+  tx: Tx,
+  settled: SettledTrade,
+  parties: Parties,
+  banned: ReadonlySet<string>,
+) {
   const { tradeId, userA, userB } = settled;
   const rows = await tx
     .select({
@@ -71,9 +77,10 @@ async function readReminder(tx: Tx, settled: SettledTrade, parties: Parties) {
   }));
   const first =
     parties.has(userA) && parties.has(userB) ? suggestFirstSender(settled, legs, parties) : null;
+  const payee = payeeOf({ sender: userA, recipient: userB }, money?.topupPayer ?? null);
   return {
-    due: remindedParties(settled, legs, request?.askedBy ?? null, first),
-    payee: payeeOf({ sender: userA, recipient: userB }, money?.topupPayer ?? null),
+    due: remindedParties(settled, legs, request?.askedBy ?? null, first, { banned, payee }),
+    payee,
     progress: {
       verified: legs.filter((leg) => leg.verifiedAt !== null).length,
       total: legs.length,
@@ -81,10 +88,15 @@ async function readReminder(tx: Tx, settled: SettledTrade, parties: Parties) {
   };
 }
 
-async function remind(tx: Tx, tradeId: number, parties: Parties): Promise<Publish | null> {
+async function remind(
+  tx: Tx,
+  tradeId: number,
+  parties: Parties,
+  banned: ReadonlySet<string>,
+): Promise<Publish | null> {
   const settled = await lockTrade(tx, tradeId);
   if (!settled) return null;
-  const { due, payee, progress } = await readReminder(tx, settled, parties);
+  const { due, payee, progress } = await readReminder(tx, settled, parties, banned);
   if (due.length === 0) return null;
   const marked = await tx
     .update(trade)
@@ -119,7 +131,7 @@ async function remind(tx: Tx, tradeId: number, parties: Parties): Promise<Publis
 export async function remindStalls(seenUntil: string | null, skips: RunSkips): Promise<Publish[]> {
   if (seenUntil === null) return [];
   const stalled = await db
-    .select({ id: trade.id })
+    .select({ id: trade.id, userA: trade.userA, userB: trade.userB })
     .from(trade)
     .where(
       and(
@@ -128,13 +140,18 @@ export async function remindStalls(seenUntil: string | null, skips: RunSkips): P
         lte(trade.acceptedAt, sql`${seenUntil}::timestamptz - ${REMIND_AFTER}`),
       ),
     );
-  const ids = stalled.map((row) => row.id).filter((id) => !skips.has(id));
-  const owingBoth = await readPartiesOwingBoth(ids);
+  const due = stalled.filter((row) => !skips.has(row.id));
+  const ids = due.map((row) => row.id);
+  const [owingBoth, sanctions] = await Promise.all([
+    readPartiesOwingBoth(ids),
+    readTradeSanctions(due.flatMap((row) => [row.userA, row.userB])),
+  ]);
+  const banned = new Set([...sanctions].flatMap(([id, type]) => (type === "ban" ? [id] : [])));
   const publishes: Publish[] = [];
   for (const id of ids) {
     const publish = await skips.step(id, async () => {
       const parties = await readTradeParties(owingBoth.get(id) ?? []);
-      return db.transaction((tx) => remind(tx, id, parties));
+      return db.transaction((tx) => remind(tx, id, parties, banned));
     });
     if (publish) publishes.push(publish);
   }

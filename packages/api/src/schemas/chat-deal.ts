@@ -29,6 +29,7 @@ export const dealSchema = z.object({
   count: z.number().nullable(),
   /** on Your turn: the partner was suggested to send first and hasn't sent it all */
   theyFirst: z.boolean().default(false),
+  dontSend: z.boolean().default(false),
   /** verified objekts of all, on a running trade */
   verified: z.number().nullable(),
   total: z.number().nullable(),
@@ -50,6 +51,7 @@ export type DealRow = {
         verified: number;
         total: number;
         theyFirst: boolean;
+        dontSend: boolean;
         /** the viewer may rate now (`rateRefusal`) and has not */
         rateable: boolean;
         rateUntil: string | null;
@@ -74,6 +76,7 @@ function dealFor(row: DealRow, viewerId: string, now: Date): Deal | null {
       state: row.offerToId === viewerId ? "waitingYou" : "waitingThem",
       count: null,
       theyFirst: false,
+      dontSend: false,
       verified: null,
       total: null,
       until: new Date(row.offerExpiresAt).toISOString(),
@@ -84,6 +87,7 @@ function dealFor(row: DealRow, viewerId: string, now: Date): Deal | null {
     id: trade.id,
     count: null,
     theyFirst: false,
+    dontSend: false,
     verified: null,
     total: null,
   };
@@ -93,11 +97,13 @@ function dealFor(row: DealRow, viewerId: string, now: Date): Deal | null {
   }
   if (trade.status !== "in_progress") return null;
   const state = tradeStep(trade);
+  const theyFirst = state === "yourTurn" && trade.theyFirst;
   return {
     ...base,
     state,
     count: state === "yourTurn" ? trade.sendable : null,
-    theyFirst: state === "yourTurn" && trade.theyFirst,
+    theyFirst,
+    dontSend: theyFirst && trade.dontSend,
     verified: trade.verified,
     total: trade.total,
     until: null,

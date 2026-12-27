@@ -21,7 +21,7 @@ import { useMinuteClock } from "@/hooks/use-minute-clock";
 import { formatCount } from "@/lib/number";
 import { sentenceGap } from "@/lib/text";
 import { untilLabel } from "@/lib/time";
-import { STEP_TONE, TONE_EDGE, TONE_FILL, TONE_INK, type Tone } from "@/lib/tone";
+import { TONE_EDGE, TONE_FILL, TONE_INK, type Tone } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
@@ -29,7 +29,7 @@ import { AnswerCancelActions, WithdrawCancel } from "./cancel-trade";
 import { itemLabel, leftLabel, shortDate, topupAmount } from "./format";
 import { MakeOfferButton } from "./make-offer-button";
 import { AwayHint } from "./mark-received";
-import { type Leg, type NextStep, type Payer, tradeEnd } from "./next-step";
+import { type Leg, type NextStep, type PayLine, stepTone, tradeEnd } from "./next-step";
 import {
   askCancelText,
   bannerChipText,
@@ -96,7 +96,7 @@ export function NextStepBanner({
     until: untilLabel,
   };
   const titleId = useId();
-  const tone: Tone = STEP_TONE[step.kind];
+  const tone: Tone = stepTone(step);
   const StepIcon = ICONS[step.kind];
   const label = (leg: Leg) => itemLabel(leg, collections);
   const { identity } = trade.partner;
@@ -108,7 +108,7 @@ export function NextStepBanner({
     </Button>
   );
 
-  const paymentText = (pay: Payer | null) =>
+  const paymentText = (pay: PayLine | null) =>
     pay && trade.topup ? payText(pay, { name, amount: topupAmount(trade.topup) }) : null;
 
   const view = ((): View => {
@@ -190,17 +190,18 @@ export function NextStepBanner({
       }
       case "yourTurn": {
         const receiveAt = trade.partner.receiveAt;
-        const { title, body } = yourTurnText(
-          step,
-          name,
-          label,
-          receiveAt ? profileName(receiveAt) : name,
-        );
+        const { title, body } = yourTurnText(step, name, label, {
+          sendTo: receiveAt ? profileName(receiveAt) : name,
+          date: hydrated ? shortDate : null,
+        });
         return {
           title,
           body,
           payment: paymentText(step.pay),
-          extra: identity.address ? <SendTo partner={trade.partner} /> : null,
+          extra:
+            identity.address && step.body !== "dontSend" ? (
+              <SendTo partner={trade.partner} />
+            ) : null,
           actions: step.canCancel ? (
             <Button variant="ghost" size="sm" onClick={onCancel}>
               {m.offer_trade_cancel()}
@@ -336,7 +337,7 @@ export function NextStepBanner({
       </div>
       <TradeSteps
         trade={trade}
-        kind={step.kind}
+        tone={tone}
         className={cn("border-t px-4 pt-3.5 pb-4 sm:px-5", TONE_EDGE[tone])}
       />
     </section>

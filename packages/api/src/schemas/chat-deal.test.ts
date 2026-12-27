@@ -34,6 +34,7 @@ const trade = (over: Partial<NonNullable<DealRow["trade"]>> = {}): DealRow =>
       stuck: 0,
       toDecide: 0,
       theyFirst: false,
+      dontSend: false,
       rateable: false,
       rateUntil: null,
       cancelAsk: null,
@@ -51,6 +52,7 @@ describe("dealOf", () => {
       state: "waitingYou",
       count: null,
       theyFirst: false,
+      dontSend: false,
       verified: null,
       total: null,
       until: "2026-11-01T12:00:00.000Z",
@@ -93,9 +95,24 @@ describe("dealOf", () => {
     expect(needsYou(deal!.state)).toBe(true);
   });
 
-  test("a deal from the build before `theyFirst` still parses", () => {
-    const { theyFirst: _, ...old } = dealOf([trade({ owed: 4, sendable: 4 })], ME, NOW)!;
-    expect(dealSchema.parse(old)).toEqual({ ...old, theyFirst: false });
+  test("a deal from the build before `theyFirst` and `dontSend` still parses", () => {
+    const {
+      theyFirst: _,
+      dontSend: __,
+      ...old
+    } = dealOf([trade({ owed: 4, sendable: 4 })], ME, NOW)!;
+    expect(dealSchema.parse(old)).toEqual({ ...old, theyFirst: false, dontSend: false });
+  });
+
+  test("don't send needs them to go first, and keeps the place in Needs you", () => {
+    const sendable = { owed: 4, sendable: 4, dontSend: true };
+    const deal = dealOf([trade({ ...sendable, theyFirst: true })], ME, NOW);
+    expect(deal).toMatchObject({ state: "yourTurn", theyFirst: true, dontSend: true });
+    expect(needsYou(deal!.state)).toBe(true);
+    expect(dealOf([trade(sendable)], ME, NOW)?.dontSend).toBe(false);
+    expect(
+      dealOf([trade({ ...sendable, theyFirst: true, cancelAsk: "them" })], ME, NOW)?.dontSend,
+    ).toBe(false);
   });
 
   test("who sends first is left out of every other state", () => {
@@ -118,6 +135,7 @@ describe("dealOf", () => {
       state: "completed",
       count: null,
       theyFirst: false,
+      dontSend: false,
       verified: null,
       total: null,
       until,

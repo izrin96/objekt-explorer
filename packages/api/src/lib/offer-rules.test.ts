@@ -40,6 +40,7 @@ import {
   shownCancelReason,
   substituteRefusal,
   suggestFirstSender,
+  type TradeSanction,
   topupAmount,
   topupPayer,
   toReputation,
@@ -342,12 +343,13 @@ describe("offerSummary", () => {
 });
 
 describe("firstSender", () => {
-  const party = (userId: string, verified: number, createdAt: string, unfinished = 0) => ({
-    userId,
-    verified,
-    unfinished,
-    createdAt,
-  });
+  const party = (
+    userId: string,
+    verified: number,
+    createdAt: string,
+    unfinished = 0,
+    sanction: TradeSanction | null = null,
+  ) => ({ userId, verified, unfinished, createdAt, sanction });
 
   test("fewer verified trades sends first", () => {
     const binary = party("binary", 31, "2024-01-01T00:00:00Z");
@@ -379,13 +381,53 @@ describe("firstSender", () => {
     const user = party("user", 2, "2023-01-01T00:00:00Z", 1);
     expect(firstSender(binary, user)).toBe("user");
   });
+
+  test("a sanction outweighs any record, a ban over a trade block", () => {
+    const at = "2024-01-01T00:00:00Z";
+    const worst = party("worst", 0, at, 9);
+    const blocked = party("blocked", 90, at, 0, "trade_block");
+    const banned = party("banned", 90, at, 0, "ban");
+    for (const [a, b, first] of [
+      [worst, blocked, "blocked"],
+      [worst, banned, "banned"],
+      [blocked, banned, "banned"],
+    ] as const) {
+      expect(firstSender(a, b)).toBe(first);
+      expect(firstSender(b, a)).toBe(first);
+    }
+  });
+
+  test("under the same sanction, their records decide", () => {
+    const at = "2024-01-01T00:00:00Z";
+    const a = party("a", 3, at, 1, "trade_block");
+    const b = party("b", 3, at, 0, "trade_block");
+    expect(firstSender(b, a)).toBe("a");
+  });
 });
 
 describe("suggestFirstSender", () => {
   const row = { userA: ME, userB: RIN };
   const parties = new Map([
-    [ME, { userId: ME, verified: 31, unfinished: 0, createdAt: "2024-01-01T00:00:00Z" }],
-    [RIN, { userId: RIN, verified: 2, unfinished: 0, createdAt: "2024-01-01T00:00:00Z" }],
+    [
+      ME,
+      {
+        userId: ME,
+        verified: 31,
+        unfinished: 0,
+        createdAt: "2024-01-01T00:00:00Z",
+        sanction: null,
+      },
+    ],
+    [
+      RIN,
+      {
+        userId: RIN,
+        verified: 2,
+        unfinished: 0,
+        createdAt: "2024-01-01T00:00:00Z",
+        sanction: null,
+      },
+    ],
   ]);
   const leg = (fromUserId: string, verified = false) => ({
     fromUserId,
@@ -429,51 +471,72 @@ describe("remindedParties", () => {
   const done = (fromUserId: string) =>
     leg(fromUserId, { open: false, verifiedAt: NOW.toISOString() });
   const rinFirst = { userId: RIN, sent: false };
+  const reminded = (
+    parties: typeof row,
+    legs: ReminderLeg[],
+    cancelAskedBy: string | null,
+    first: typeof rinFirst | null,
+    banned: string[] = [],
+    payee: string | null = null,
+  ) => remindedParties(parties, legs, cancelAskedBy, first, { banned: new Set(banned), payee });
 
   test("the only giver, while their leg waits", () => {
-    expect(remindedParties(row, [leg(ME)], null, null)).toEqual([ME]);
-    expect(remindedParties(row, [leg(ME)], null, { userId: ME, sent: false })).toEqual([ME]);
+    expect(reminded(row, [leg(ME)], null, null)).toEqual([ME]);
+    expect(reminded(row, [leg(ME)], null, { userId: ME, sent: false })).toEqual([ME]);
   });
 
   test("both owe: only the one suggested first", () => {
-    expect(remindedParties(row, [leg(ME), leg(RIN)], null, rinFirst)).toEqual([RIN]);
+    expect(reminded(row, [leg(ME), leg(RIN)], null, rinFirst)).toEqual([RIN]);
   });
 
   test("the suggested one sent part: still only them", () => {
     const legs = [leg(ME), done(RIN), leg(RIN)];
-    expect(remindedParties(row, legs, null, rinFirst)).toEqual([RIN]);
+    expect(reminded(row, legs, null, rinFirst)).toEqual([RIN]);
   });
 
   test("the suggested one sent everything: the other", () => {
     const first = { userId: RIN, sent: true };
-    expect(remindedParties(row, [leg(ME), done(RIN)], null, first)).toEqual([ME]);
+    expect(reminded(row, [leg(ME), done(RIN)], null, first)).toEqual([ME]);
   });
 
   test("a different copy waits on the partner: nobody, then the giver once it is declined", () => {
-    expect(remindedParties(row, [leg(ME, { copyPending: true }), done(RIN)], null, null)).toEqual(
-      [],
-    );
-    expect(remindedParties(row, [leg(ME), done(RIN)], null, null)).toEqual([ME]);
+    expect(reminded(row, [leg(ME, { copyPending: true }), done(RIN)], null, null)).toEqual([]);
+    expect(reminded(row, [leg(ME), done(RIN)], null, null)).toEqual([ME]);
   });
 
   test("the one suggested first sent a copy the other must decide on: nobody", () => {
     const legs = [leg(ME), leg(RIN, { copyPending: true })];
-    expect(remindedParties(row, legs, null, rinFirst)).toEqual([]);
+    expect(reminded(row, legs, null, rinFirst)).toEqual([]);
   });
 
   test("a request to cancel is open, whoever asked: nobody", () => {
-    expect(remindedParties(row, [leg(ME)], ME, null)).toEqual([]);
-    expect(remindedParties(row, [leg(ME)], RIN, null)).toEqual([]);
+    expect(reminded(row, [leg(ME)], ME, null)).toEqual([]);
+    expect(reminded(row, [leg(ME)], RIN, null)).toEqual([]);
   });
 
   test("an objekt that can't be sent: nobody, unless another can", () => {
     const stuck = leg(ME, { stuck: true });
-    expect(remindedParties(row, [stuck], null, null)).toEqual([]);
-    expect(remindedParties(row, [stuck, leg(ME)], null, null)).toEqual([ME]);
+    expect(reminded(row, [stuck], null, null)).toEqual([]);
+    expect(reminded(row, [stuck, leg(ME)], null, null)).toEqual([ME]);
   });
 
   test("nobody once every leg is closed", () => {
-    expect(remindedParties(row, [done(ME)], null, null)).toEqual([]);
+    expect(reminded(row, [done(ME)], null, null)).toEqual([]);
+  });
+
+  test("a banned party who goes first: nobody", () => {
+    expect(reminded(row, [leg(ME), leg(RIN)], null, rinFirst, [RIN])).toEqual([]);
+    expect(reminded(row, [leg(RIN)], null, rinFirst, [RIN])).toEqual([]);
+  });
+
+  test("a banned party who has sent everything: the other", () => {
+    const first = { userId: RIN, sent: true };
+    expect(reminded(row, [leg(ME), done(RIN)], null, first, [RIN])).toEqual([ME]);
+  });
+
+  test("a seller is not sent to agree on payment with a banned buyer", () => {
+    expect(reminded(row, [leg(ME)], null, null, [RIN], ME)).toEqual([]);
+    expect(reminded(row, [leg(ME)], null, null, [], ME)).toEqual([ME]);
   });
 });
 

@@ -17,6 +17,7 @@ import { LegSerial } from "./wrong-copy";
 
 const GROUPS: Record<GroupKey, { title: () => string; tone: Tone }> = {
   send: { title: m.offer_group_send, tone: "progress" },
+  hold: { title: m.offer_group_hold, tone: "warning" },
   decide: { title: m.offer_group_decide, tone: "warning" },
   stuck: { title: m.offer_group_stuck, tone: "warning" },
   waiting: { title: m.offer_side_waiting_them, tone: "warning" },

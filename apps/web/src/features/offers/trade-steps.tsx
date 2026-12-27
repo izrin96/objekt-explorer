@@ -2,19 +2,18 @@ import type { TradeView } from "@repo/api/schemas/offer";
 import { useHydrated } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
-import { STEP_TONE, TONE_INK, TONE_SOLID, type Tone } from "@/lib/tone";
+import { TONE_INK, TONE_SOLID, type Tone } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
 import { shortDate } from "./format";
-import type { StepKind } from "./next-step";
 
 type Mark = "done" | "todo" | Tone;
 
-function marks(status: TradeView["status"], kind: StepKind): { marks: Mark[]; current: number } {
+function marks(status: TradeView["status"], tone: Tone): { marks: Mark[]; current: number } {
   switch (status) {
     case "in_progress":
-      return { marks: ["done", "done", STEP_TONE[kind], "todo"], current: 2 };
+      return { marks: ["done", "done", tone, "todo"], current: 2 };
     case "completed":
       return { marks: ["success", "success", "success", "success"], current: 3 };
     case "failed":
@@ -29,18 +28,18 @@ const segment = (mark: Mark) =>
 
 export function TradeSteps({
   trade,
-  kind,
+  tone,
   className,
 }: {
   trade: TradeView;
-  kind: StepKind;
+  tone: Tone;
   className?: string;
 }) {
   const hydrated = useHydrated();
   // Not named `time`: the React Compiler confuses a binding named after the `<time>` it
   // renders and skips the component
   const when = (at: string) => (hydrated ? <time dateTime={at}>{shortDate(at)}</time> : null);
-  const { marks: list, current } = marks(trade.status, kind);
+  const { marks: list, current } = marks(trade.status, tone);
   const live = trade.status === "in_progress";
 
   const steps: { key: string; label: string; detail: ReactNode }[] = [

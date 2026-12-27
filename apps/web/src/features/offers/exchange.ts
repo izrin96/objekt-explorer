@@ -25,9 +25,17 @@ export function legStatus(leg: Leg, ended: boolean): LegStatus {
 
 export type ExchangeFilter = "all" | "needsYou" | "waiting" | "verified";
 
-export type GroupKey = "send" | "decide" | "stuck" | "waiting" | "verified" | "notSent";
+export type GroupKey = "send" | "hold" | "decide" | "stuck" | "waiting" | "verified" | "notSent";
 
-const GROUP_ORDER: GroupKey[] = ["send", "decide", "stuck", "waiting", "verified", "notSent"];
+const GROUP_ORDER: GroupKey[] = [
+  "send",
+  "hold",
+  "decide",
+  "stuck",
+  "waiting",
+  "verified",
+  "notSent",
+];
 
 function groupOf(leg: Leg, status: LegStatus): GroupKey {
   switch (status.chip) {
@@ -36,7 +44,8 @@ function groupOf(leg: Leg, status: LegStatus): GroupKey {
     case "differentCopy":
       return status.needsYou ? "decide" : "waiting";
     case "waiting":
-      return leg.fromYou && status.warning === "stuck" ? "stuck" : "waiting";
+      if (leg.fromYou && status.warning === "stuck") return "stuck";
+      return leg.hold ? "hold" : "waiting";
     case "verified":
     case "confirmed":
       return "verified";
