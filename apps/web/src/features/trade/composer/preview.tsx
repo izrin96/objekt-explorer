@@ -396,10 +396,7 @@ const THUMB_GRID = "grid grid-cols-[repeat(auto-fill,minmax(3.5rem,1fr))] gap-1.
 function SideHeading({ role, children }: { role: PreviewSide["role"]; children?: ReactNode }) {
   return (
     <h3
-      className={cn(
-        "flex min-w-0 items-baseline gap-1.5 text-xs uppercase",
-        TONE_INK[LIST_TYPE_TONE[role]],
-      )}
+      className={cn("flex min-w-0 items-baseline gap-1.5 text-xs", TONE_INK[LIST_TYPE_TONE[role]])}
     >
       <span className="shrink-0">{LIST_TYPE_LABEL[role]()}</span>
       {children}
@@ -593,7 +590,7 @@ function PickedSide({
                   <span aria-hidden className="text-muted-foreground shrink-0">
                     ·
                   </span>
-                  <span className="text-foreground min-w-0 truncate normal-case" title={name}>
+                  <span className="text-foreground min-w-0 truncate" title={name}>
                     {name}
                   </span>
                 </>

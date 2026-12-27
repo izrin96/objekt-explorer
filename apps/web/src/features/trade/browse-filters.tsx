@@ -72,23 +72,21 @@ export function BrowseFilters({
           onReset={onReset}
           resetDisabled={nothingToReset}
         />
-        <div className="contents">
-          <FacetControls
-            surface="inline"
-            facets={facets}
-            groups={groups}
-            values={values}
-            onChange={setFacet}
-          />
-          <ResetButton onReset={onReset} disabled={nothingToReset} />
-        </div>
-        <div className="max-md:order-2 md:order-1">{postType}</div>
+        <FacetControls
+          surface="inline"
+          facets={facets}
+          groups={groups}
+          values={values}
+          onChange={setFacet}
+        />
+        {postType}
         {matching ? (
           <>
-            <span aria-hidden className="bg-border h-5 w-px max-md:hidden md:order-2" />
+            <span aria-hidden className="bg-border h-5 w-px max-md:hidden" />
             {matching}
           </>
         ) : null}
+        <ResetButton onReset={onReset} disabled={nothingToReset} />
       </div>
 
       {comparedLine}

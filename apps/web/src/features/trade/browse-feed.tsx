@@ -76,7 +76,7 @@ export function BrowseFeed({
             row?.heading ? (
               <h2
                 key={row.heading}
-                className="text-muted-foreground px-4 pt-1 pb-2 text-xs font-medium tracking-wide uppercase"
+                className="text-muted-foreground px-4 pt-1 pb-2 text-xs font-medium"
               >
                 {row.heading === "mutual" ? m.trade_section_mutual() : m.trade_section_one_way()}
               </h2>

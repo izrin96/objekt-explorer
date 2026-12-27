@@ -289,7 +289,7 @@ function KindSegment({
         ))}
       </RadioGroup>
       <p id={`${id}-desc`} className="text-muted-foreground min-h-8 text-xs text-pretty">
-        {kind ? KIND_DESC[kind]() : m.trade_composer_kind_prompt()}
+        {kind ? KIND_DESC[kind]() : null}
       </p>
     </div>
   );

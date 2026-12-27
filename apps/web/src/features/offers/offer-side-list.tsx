@@ -63,12 +63,12 @@ export function OfferSideList({
             type="button"
             aria-label={showAll}
             onClick={() => setSheetOpen(true)}
-            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded-sm tracking-wide uppercase outline-none focus-visible:ring-2"
+            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded-sm outline-none focus-visible:ring-2"
           >
             {label} · <span>{formatCount(items.length)}</span>
           </button>
         ) : (
-          <span className="text-muted-foreground tracking-wide uppercase">{label}</span>
+          <span className="text-muted-foreground">{label}</span>
         )}
       </h4>
       {items.length === 0 ? (

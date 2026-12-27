@@ -74,12 +74,7 @@ export function PostStrip({
 
   return (
     <section className="flex min-w-0 flex-col gap-1">
-      <h3
-        className={cn(
-          "flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs uppercase",
-          tone,
-        )}
-      >
+      <h3 className={cn("flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs", tone)}>
         {lead}
         {label}
       </h3>
@@ -210,7 +205,7 @@ export function SideNotes({ sides }: { sides: readonly PostSideData[] }) {
         >
           {noted.length > 1 ? (
             <>
-              <span className={cn("uppercase", TONE_INK[LIST_TYPE_TONE[side.role]])}>
+              <span className={TONE_INK[LIST_TYPE_TONE[side.role]]}>
                 {LIST_TYPE_LABEL[side.role]()}
               </span>{" "}
             </>
@@ -227,9 +222,7 @@ export function OfferRuleNote({ rule, inStrip = false }: { rule: OfferRule; inSt
     <p className="text-muted-foreground text-xs text-pretty">
       {inStrip ? null : (
         <>
-          <span className={cn("uppercase", TONE_INK[LIST_TYPE_TONE.want])}>
-            {LIST_TYPE_LABEL.want()}
-          </span>
+          <span className={TONE_INK[LIST_TYPE_TONE.want]}>{LIST_TYPE_LABEL.want()}</span>
           <span aria-hidden> · </span>
         </>
       )}
@@ -265,21 +258,19 @@ export function EmptySide({
   const text = (
     <>
       {wording.role}
-      <span className="normal-case">
-        {" · "}
-        {detail}
-      </span>
+      {" · "}
+      {detail}
     </>
   );
   if (label !== undefined) {
     if (side.others === 0) {
-      return <span className="text-muted-foreground w-fit text-xs uppercase">{text}</span>;
+      return <span className="text-muted-foreground w-fit text-xs">{text}</span>;
     }
     return (
       <button
         type="button"
         className={cn(
-          "text-muted-foreground hover:text-foreground w-fit cursor-pointer text-start text-xs uppercase",
+          "text-muted-foreground hover:text-foreground w-fit cursor-pointer text-start text-xs",
           SIDE_LINK,
         )}
         onClick={onShowAll}
@@ -291,10 +282,7 @@ export function EmptySide({
   return (
     <Link
       {...getListLinkOption(side.list)}
-      className={cn(
-        "text-muted-foreground hover:text-foreground w-fit text-xs uppercase",
-        SIDE_LINK,
-      )}
+      className={cn("text-muted-foreground hover:text-foreground w-fit text-xs", SIDE_LINK)}
     >
       {text}
     </Link>

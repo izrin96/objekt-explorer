@@ -82,7 +82,7 @@ export function MyTradesView() {
           key={section.key}
           title={section.title}
           rows={section.rows}
-          counted={!section.uncounted}
+          count={section.uncounted && section.rows.length > 0 ? undefined : section.rows.length}
           collections={collections}
           now={now}
         />
@@ -101,13 +101,13 @@ export function MyTradesView() {
 function MineSection({
   title,
   rows,
-  counted,
+  count,
   collections,
   now,
 }: {
   title: string;
   rows: MineRow[];
-  counted: boolean;
+  count?: number;
   collections: Collections;
   now: number;
 }) {
@@ -116,12 +116,9 @@ function MineSection({
     <section aria-labelledby={headingId} className="flex flex-col gap-2">
       <h2 id={headingId} className="flex flex-wrap items-baseline gap-x-2 text-sm font-medium">
         {title}
-        {counted ? (
-          <span className="text-muted-foreground text-xs font-normal">{rows.length}</span>
-        ) : null}
-        {rows.length === 0 ? (
-          <span className="text-muted-foreground font-normal">· {m.offer_mine_group_empty()}</span>
-        ) : null}
+        {count === undefined ? null : (
+          <span className="text-muted-foreground text-xs font-normal">{count}</span>
+        )}
       </h2>
       {rows.length === 0 ? null : (
         <ul className="flex flex-col divide-y rounded-lg border">

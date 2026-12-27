@@ -93,49 +93,47 @@ export function MatchingControls(props: MatchingProps) {
 
   return (
     <>
-      <span className="order-3 flex">
-        <SingleSelect
-          label={m.trade_list_label()}
-          options={[
-            { value: ALL_LISTS, label: COMPARE.allLabel() },
-            ...compareOptions(tradeLists).map((choice) => {
-              const item = choice.kind === "pair" ? choice.have : choice.list;
-              const refusal = compareRefusal(item, tradeLists, scope);
-              return {
-                value: item.slug,
-                label:
-                  choice.kind === "pair" ? (
-                    <span className="flex flex-wrap items-center gap-1.5">
-                      <ListRoleBadge type={choice.have.listType} />
-                      {choice.have.name}
-                      <span aria-hidden className="text-muted-foreground">
-                        ⇄
-                      </span>
-                      <ListRoleBadge type={choice.want.listType} />
-                      {choice.want.name}
+      <SingleSelect
+        label={m.trade_list_label()}
+        options={[
+          { value: ALL_LISTS, label: COMPARE.allLabel() },
+          ...compareOptions(tradeLists).map((choice) => {
+            const item = choice.kind === "pair" ? choice.have : choice.list;
+            const refusal = compareRefusal(item, tradeLists, scope);
+            return {
+              value: item.slug,
+              label:
+                choice.kind === "pair" ? (
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    <ListRoleBadge type={choice.have.listType} />
+                    {choice.have.name}
+                    <span aria-hidden className="text-muted-foreground">
+                      ⇄
                     </span>
-                  ) : (
-                    <span className="flex items-center gap-1.5">
-                      <ListRoleBadge type={item.listType} />
-                      {item.name}
-                    </span>
-                  ),
-                text:
-                  choice.kind === "pair"
-                    ? m.trade_list_pair_option({ have: choice.have.name, want: choice.want.name })
-                    : item.name,
-                disabled: refusal !== null,
-                hint: refusal ? REFUSAL_TEXT[refusal]() : undefined,
-              };
-            }),
-          ]}
-          value={selected ? compareValue(selected, tradeLists) : ALL_LISTS}
-          defaultValue={ALL_LISTS}
-          showValue
-          onChange={(value) => onChange({ list: value === ALL_LISTS ? undefined : value })}
-        />
-      </span>
-      <span className="order-3 flex items-center gap-1">
+                    <ListRoleBadge type={choice.want.listType} />
+                    {choice.want.name}
+                  </span>
+                ) : (
+                  <span className="flex items-center gap-1.5">
+                    <ListRoleBadge type={item.listType} />
+                    {item.name}
+                  </span>
+                ),
+              text:
+                choice.kind === "pair"
+                  ? m.trade_list_pair_option({ have: choice.have.name, want: choice.want.name })
+                  : item.name,
+              disabled: refusal !== null,
+              hint: refusal ? REFUSAL_TEXT[refusal]() : undefined,
+            };
+          }),
+        ]}
+        value={selected ? compareValue(selected, tradeLists) : ALL_LISTS}
+        defaultValue={ALL_LISTS}
+        showValue
+        onChange={(value) => onChange({ list: value === ALL_LISTS ? undefined : value })}
+      />
+      <span className="flex items-center gap-1">
         <MutualButton pressed={mutual} onChange={setMutual} count={count} shown={shown} />
         <MatchHelp />
       </span>
