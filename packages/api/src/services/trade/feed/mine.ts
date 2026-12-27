@@ -53,9 +53,12 @@ export async function fetchMyPosts(userId: string) {
     isTradeBlocked(userId),
     fetchAddresses([userId]),
   ]);
-  const sets = await fetchListSets({
-    listIds: own.flatMap((post) => [post.have, post.sale].flatMap((list) => list?.id ?? [])),
-  });
+  const [sets, filled] = await Promise.all([
+    fetchListSets({
+      listIds: own.flatMap((post) => [post.have, post.sale].flatMap((list) => list?.id ?? [])),
+    }),
+    listsWithEntries(own.flatMap(sidesOf).map((list) => list.id)),
+  ]);
   const broken = brokenSetsByList(sets.values());
   const next = nextBumpAt(lastBump, now);
   const handle = tradeHandle(addressRows);
@@ -68,21 +71,16 @@ export async function fetchMyPosts(userId: string) {
     tags: post.tags,
     kind: postKindOf(post).kind,
     alsoPay: postKindOf(post).alsoPay,
-    lists: [post.have, post.sale, post.want].flatMap((list) =>
-      list
-        ? [
-            {
-              slug: list.slug,
-              name: list.name,
-              listType: list.listType,
-              role: list.listType as "have" | "want" | "sale",
-              postOnly: list.postOnly,
-            },
-          ]
-        : [],
-    ),
+    lists: sidesOf(post).map((list) => ({
+      slug: list.slug,
+      name: list.name,
+      listType: list.listType,
+      role: list.listType as "have" | "want" | "sale",
+      postOnly: list.postOnly,
+    })),
     missingSets: (broken.get(post.have?.id ?? 0) ?? 0) + (broken.get(post.sale?.id ?? 0) ?? 0),
     listed: !isPostIdle(post, now),
+    empty: !sidesOf(post).some((list) => filled.has(list.id)),
     bumpedAt: iso(post.bumpedAt),
     updatedAt: iso(post.updatedAt)!,
     lastBumpAt: iso(lastBump),
@@ -90,6 +88,26 @@ export async function fetchMyPosts(userId: string) {
     tradeBlocked,
     handle,
   }));
+}
+
+const sidesOf = <L>(post: { have: L | null; sale: L | null; want: L | null }) =>
+  [post.have, post.sale, post.want].filter((list) => list !== null);
+
+/**
+ * Of `ids`, the lists that hold an entry the feed could show. The feed also drops the copies the
+ * owner no longer holds, a check that takes seconds on a large list and that Your posts, awaited
+ * on the server, can't wait for.
+ */
+async function listsWithEntries(ids: number[]) {
+  if (ids.length === 0) return new Set<number>();
+  const { rows } = await db.execute<{ id: number }>(sql`
+    SELECT wanted.id FROM unnest(${sql.param(ids)}::int[]) AS wanted (id)
+    WHERE EXISTS (
+      SELECT 1 FROM list_entries e
+      WHERE e.list_id = wanted.id AND e.collection_slug IS NOT NULL
+    )
+  `);
+  return new Set(rows.map((row) => row.id));
 }
 
 export async function isTradeBlocked(userId: string) {

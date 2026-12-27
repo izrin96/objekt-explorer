@@ -44,7 +44,7 @@ export function rowText(deal: Deal): { words: string; trailing: string | null } 
       return { words: m.chat_deal_row_you_decide(), trailing: null };
     case "yourTurn":
       return {
-        words: m.chat_deal_row_your_turn(),
+        words: deal.theyFirst ? m.chat_deal_row_they_first() : m.chat_deal_row_your_turn(),
         trailing: m.chat_deal_row_send({ count: formatCount(deal.count ?? 0) }),
       };
     case "theirTurn":
@@ -114,11 +114,10 @@ export function stripText(
         second: deal.until ? m.chat_deal_rate_by({ name, date: format.date(deal.until) }) : null,
         action: "rate",
       };
-    default: {
-      const count = deal.count ?? 0;
+    default:
       return {
         ...base,
-        words: stepChipText(deal.state),
+        words: deal.theyFirst ? m.offer_chip_they_first() : stepChipText(deal.state),
         phoneWords:
           deal.state === "yourTurn" || deal.state === "theirTurn" || deal.state === "stuck"
             ? rowText(deal).words
@@ -126,14 +125,25 @@ export function stripText(
         trailing: progress(deal),
         second:
           deal.state === "yourTurn"
-            ? count === 1
-              ? m.chat_deal_send_one({ name })
-              : m.chat_deal_send({ count: formatCount(count), name })
+            ? yourTurnLine(deal, name)
             : deal.state === "theirTurn"
               ? m.offer_next_their_turn({ name })
               : null,
         action: "openTrade",
       };
-    }
   }
+}
+
+function yourTurnLine(deal: Deal, name: string) {
+  const count = deal.count ?? 0;
+  if (deal.theyFirst) {
+    const objekts =
+      count === 1
+        ? m.objekt_count_single()
+        : m.offer_next_objekts_multiple({ count: formatCount(count) });
+    return m.offer_next_they_first({ name, objekts });
+  }
+  return count === 1
+    ? m.chat_deal_send_one({ name })
+    : m.chat_deal_send({ count: formatCount(count), name });
 }

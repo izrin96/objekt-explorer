@@ -11,12 +11,12 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { OTPField, OTPFieldInput } from "@/components/ui/otp-field";
 import { Spinner } from "@/components/ui/spinner";
 import { m } from "@/paraglide/messages";
 
-import { codeInput, type FlowState, parseCode, remaining, retryLabel } from "./connect-flow";
+import { type FlowState, parseCode, remaining, retryLabel } from "./connect-flow";
 import type { ConnectFlow } from "./use-connect-flow";
 
 function statusText(state: FlowState) {
@@ -156,6 +156,7 @@ function CodeStep({
   const [code, setCode] = useState("");
   const otp = parseCode(code);
   const sending = state.kind === "submitting";
+  const wrong = state.kind === "wrongCode" || undefined;
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -167,21 +168,24 @@ function CodeStep({
   return (
     <form onSubmit={onSubmit} className="flex w-full flex-col items-center gap-3">
       <p className="text-muted-foreground text-sm text-pretty">{m.cosmo_session_code_hint()}</p>
-      <div className="flex w-32 flex-col gap-1.5 text-start">
+      <div className="flex flex-col items-center gap-1.5">
         <Label htmlFor="cosmo-session-code">{m.cosmo_session_code_label()}</Label>
-        <Input
+        <OTPField
           id="cosmo-session-code"
-          autoFocus
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={2}
+          size="lg"
+          length={2}
           // readOnly rather than disabled while sending, so the field keeps its focus
           readOnly={sending}
-          aria-invalid={state.kind === "wrongCode"}
-          className="font-mono"
           value={code}
-          onChange={(event) => setCode(codeInput(event.target.value))}
-        />
+          onValueChange={setCode}
+        >
+          <OTPFieldInput autoFocus aria-invalid={wrong} className="font-mono" />
+          <OTPFieldInput
+            aria-label={m.cosmo_session_code_second()}
+            aria-invalid={wrong}
+            className="font-mono"
+          />
+        </OTPField>
       </div>
       <p className="text-muted-foreground text-sm tabular-nums">
         {m.cosmo_session_code_expires_in({ time: remaining(state.codeExpiresAt, flow.now) })}

@@ -75,11 +75,17 @@ export async function computeReputation(userIds: string[]) {
   return new Map(result.rows.map(({ id, ...row }) => [id, toReputation(row)]));
 }
 
-/** What `suggestFirstSender` weighs, read without the cache: the worker cannot load `./redis`. */
-export async function readTradeParties(userIds: string[]): Promise<Map<string, TradeParty>> {
+/**
+ * What `suggestFirstSender` weighs, read without the cache unless the caller hands in
+ * `reputationOf`: the worker cannot load `./redis`.
+ */
+export async function readTradeParties(
+  userIds: string[],
+  reputationsOf: typeof computeReputation = computeReputation,
+): Promise<Map<string, TradeParty>> {
   if (userIds.length === 0) return new Map();
   const [reputations, accounts] = await Promise.all([
-    computeReputation(userIds),
+    reputationsOf(userIds),
     db
       .select({ id: user.id, createdAt: user.createdAt })
       .from(user)

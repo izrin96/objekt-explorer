@@ -127,8 +127,6 @@ export function remaining(expiresAt: number, now: number) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
-export const codeInput = (raw: string) => raw.replaceAll(/\D/g, "").slice(0, 2);
-
 export function parseCode(value: string) {
   return /^\d{2}$/.test(value) ? Number(value) : null;
 }

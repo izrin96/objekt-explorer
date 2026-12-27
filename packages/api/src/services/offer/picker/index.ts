@@ -53,6 +53,7 @@ import {
   candidatesPage,
   collectionsOf,
   closedWantedAmong,
+  openOfferOf,
   toCandidate,
 } from "./shared";
 import { partnerListChoices, resolveTheirItems, theirCandidates, theirPickerPage } from "./theirs";
@@ -89,11 +90,18 @@ async function sidePage(
 ): Promise<CandidatesPage> {
   if (input.side === "mine") return mineCandidates(me, addressed, input.cursor, input);
   if (input.offset !== undefined) return theirPickerPage(me, addressed, input.offset, input);
-  const [page, choices] = await Promise.all([
+  const [page, choices, openOffer] = await Promise.all([
     theirCandidates(me, addressed, { forBuilder: true }),
     partnerListChoices(addressed),
+    openOfferOf(addressed.conversationId, me),
   ]);
-  return { ...page, lists: choices.lists, wantLists: choices.wantLists, posts: choices.posts };
+  return {
+    ...page,
+    lists: choices.lists,
+    wantLists: choices.wantLists,
+    posts: choices.posts,
+    openOffer,
+  };
 }
 
 async function partnerRulesOf(partnerId: string): Promise<PartnerRules> {

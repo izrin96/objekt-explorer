@@ -154,5 +154,12 @@ const offerListKeys = [
 ] as const;
 
 export function invalidateOfferLists(queryClient: QueryClient) {
-  return Promise.all(offerListKeys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+  return Promise.all([
+    ...offerListKeys.map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+    // the builder names the open offer: read again when it next opens, never under a draft
+    queryClient.invalidateQueries({
+      queryKey: orpc.offer.candidates.key({ input: { side: "theirs" } }),
+      refetchType: "none",
+    }),
+  ]);
 }

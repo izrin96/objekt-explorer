@@ -97,6 +97,7 @@ export function SideColumn({
   receiveAt,
   post,
   closed = false,
+  leaveEmpty,
   loading,
   source,
   onAdd,
@@ -123,6 +124,7 @@ export function SideColumn({
   receiveAt?: ReactNode;
   post?: string | null;
   closed?: boolean;
+  leaveEmpty: boolean;
   loading?: ReadonlySet<string>;
   source: GetSource | undefined;
   onAdd: () => void;
@@ -296,7 +298,11 @@ export function SideColumn({
         </ul>
       ) : (
         <p className="text-muted-foreground flex min-h-20 items-center rounded-lg border border-dashed px-3 py-4 text-sm text-pretty">
-          {side === "give" ? m.offer_side_give_empty() : m.offer_side_get_empty()}
+          {!leaveEmpty
+            ? m.offer_side_empty()
+            : side === "give"
+              ? m.offer_side_give_empty()
+              : m.offer_side_get_empty()}
         </p>
       )}
       {askLine ? <p className="text-sm text-pretty">{askLine}</p> : null}

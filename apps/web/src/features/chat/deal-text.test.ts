@@ -9,6 +9,7 @@ const offer = (state: "waitingYou" | "waitingThem"): Deal => ({
   id: 261,
   state,
   count: null,
+  theyFirst: false,
   verified: null,
   total: null,
   until: new Date(Date.now() + 3 * 86_400_000 + 3_600_000).toISOString(),
@@ -19,6 +20,7 @@ const trade = (state: DealState, over: Partial<Deal> = {}): Deal => ({
   id: 89,
   state,
   count: null,
+  theyFirst: false,
   verified: 3,
   total: 6,
   until: null,
@@ -38,6 +40,11 @@ describe("row line, as the spec's Wording by state table", () => {
     ["you asked to cancel", trade("youAskCancel"), "T-89 · Waiting for them to answer"],
     ["you decide", trade("youDecide"), "T-89 · Different copy to decide"],
     ["your turn", trade("yourTurn", { count: 4 }), "T-89 · Your turn · send 4"],
+    [
+      "they send first",
+      trade("yourTurn", { count: 4, theyFirst: true }),
+      "T-89 · They send first · send 4",
+    ],
     ["their turn", trade("theirTurn"), "T-89 · Waiting for them · 3 of 6"],
     ["stuck", trade("stuck"), "T-89 · Can't be sent · 3 of 6"],
     ["they decide", trade("theyDecide"), "T-89 · Waiting for them to decide"],
@@ -134,6 +141,22 @@ describe("strip, as the spec's Strip by state table", () => {
     });
     expect(strip(trade("yourTurn", { count: 1 })).second).toBe(
       "Send 1 objekt to haneul_07 in Cosmo",
+    );
+  });
+
+  test("they send first, several and one", () => {
+    const first = { count: 4, theyFirst: true, verified: 0, total: 8 };
+    expect(strip(trade("yourTurn", first))).toEqual({
+      line: "T-89 · In progress · they send first · 0 of 8",
+      second: "haneul_07 sends first, then you send 4 objekts",
+      action: "openTrade",
+    });
+    expect(strip(trade("yourTurn", { ...first, count: 1 })).second).toBe(
+      "haneul_07 sends first, then you send 1 objekt",
+    );
+    const format = { left: String, date: String };
+    expect(stripText(trade("yourTurn", first), true, "haneul_07", format).phoneWords).toBe(
+      "They send first",
     );
   });
 

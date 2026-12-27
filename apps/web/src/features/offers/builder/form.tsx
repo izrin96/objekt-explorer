@@ -84,6 +84,8 @@ import {
   postChanged,
   takeTotal,
 } from "./money";
+import { OpenOfferLine } from "./open-offer";
+import { openOfferToName } from "./open-offer-text";
 import { Pay } from "./pay";
 import {
   askedGives,
@@ -94,6 +96,7 @@ import {
   giveRule,
   heldPostOf,
   markLevel,
+  mayLeaveEmpty,
   offerOnOf,
   openPostOf,
   postChoicesOf,
@@ -153,6 +156,7 @@ export function BuilderForm({
   const amountRef = useRef<HTMLInputElement>(null);
   const errorId = useId();
   const hintId = useId();
+  const openOfferId = useId();
 
   const me = useQuery(currentUserOptions);
   const receiveOptions = linkedReceiveOptions(me.data?.profiles ?? [], me.data?.defaultAddress);
@@ -256,6 +260,8 @@ export function BuilderForm({
   const heldOpen = offerOn.gives === "every" ? undefined : heldPost?.openToOffers;
   const gives = giveRule(rules, offerOn.gives, heldOpen);
   const offerGives = offerOn.gives;
+  const leaveEmpty = theirs.data ? mayLeaveEmpty(heldPost, gives) : { give: false, get: false };
+  const openOffer = openOfferToName(theirs.data?.openOffer, request.counter !== undefined);
   const giveMatched = giveMatch(
     offerGives,
     gives,
@@ -634,6 +640,7 @@ export function BuilderForm({
                     }
                     post={side === "get" && onePost ? postName : null}
                     closed={side === "get" ? source === "none" || onBuyPost : gives === "none"}
+                    leaveEmpty={leaveEmpty[side]}
                     loading={side === "give" ? loadingAsks : loadingGet}
                     source={source}
                     onAdd={() => setPicking(side)}
@@ -712,6 +719,8 @@ export function BuilderForm({
 
             <SendingAs />
 
+            {openOffer ? <OpenOfferLine id={openOfferId} offer={openOffer} name={name} /> : null}
+
             <SendError id={errorId} error={error} />
           </div>
         }
@@ -731,7 +740,9 @@ export function BuilderForm({
             aria-disabled={gate.ariaDisabled || undefined}
             className="flex-1 aria-disabled:opacity-64"
             loading={create.isPending}
-            aria-describedby={error ? `${hintId} ${errorId}` : hintId}
+            aria-describedby={[hintId, openOffer && openOfferId, error && errorId]
+              .filter(Boolean)
+              .join(" ")}
             onClick={send}
           >
             {request.counter ? m.offer_send_counter() : m.offer_send()}

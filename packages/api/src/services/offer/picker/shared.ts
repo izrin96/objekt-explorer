@@ -33,6 +33,7 @@ import type { WantRatios } from "../../../schemas/offer-ask";
 import type { PickerTag } from "../../../schemas/trade";
 import { fetchCollectionsBySlug } from "../../list/collections";
 import { ownMatchList } from "../../trade/lists";
+import { openOffersWhere } from "../cancel";
 import { type IndexedObjekt, lowerOwner, objektColumns } from "../core";
 
 export function toCandidate(
@@ -78,6 +79,8 @@ export type CandidatesPage = {
   partnerRules?: PartnerRules;
   /** theirs, whole list only: each sale list's asks, by objekt on lists that show serials and by collection */
   salePrices?: SalePrices;
+  /** theirs, whole list only: the conversation's open offer, which sending another one ends */
+  openOffer?: OpenOffer | null;
   /** theirs, whole list only: what each list offers of a collection on two or more; absent, `items` is right for every list */
   perList?: PerList;
   sets?: PartnerSet[];
@@ -91,6 +94,8 @@ export type CandidatesPage = {
   byRule?: string[];
   collections: Awaited<ReturnType<typeof collectionsOf>>;
 };
+
+export type OpenOffer = { id: number; conversationId: number; mine: boolean };
 
 export type PartnerRules = {
   /** Only offers with what I want: gives come from one want list (`web-trade-offers`); a post without one takes no objekts */
@@ -151,6 +156,18 @@ export async function counteredGives(conversationId: number | null, me: string) 
     offerId: rows[0]!.offerId,
     objekts: new Map(rows.flatMap((row) => (row.objektId ? [[row.objektId, row.slug]] : []))),
   };
+}
+
+export async function openOfferOf(
+  conversationId: number | null,
+  me: string,
+): Promise<OpenOffer | null> {
+  if (conversationId === null) return null;
+  const [open] = await db
+    .select({ id: offer.id, fromUserId: offer.fromUserId })
+    .from(offer)
+    .where(openOffersWhere(eq(offer.conversationId, conversationId)));
+  return open ? { id: open.id, conversationId, mine: open.fromUserId === me } : null;
 }
 
 export async function openOfferItems(conversationId: number | null) {

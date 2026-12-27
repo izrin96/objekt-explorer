@@ -32,6 +32,7 @@ const trade = (over: Partial<NonNullable<DealRow["trade"]>> = {}): DealRow =>
       sendable: 0,
       stuck: 0,
       toDecide: 0,
+      theyFirst: false,
       rateable: false,
       rateUntil: null,
       cancelAsk: null,

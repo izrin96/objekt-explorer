@@ -211,6 +211,17 @@ export function giveRule(
   return { want: gives.want };
 }
 
+export function mayLeaveEmpty(
+  post: Pick<PartnerPost, "tags"> | undefined,
+  rule: ReturnType<typeof giveRule>,
+): { give: boolean; get: boolean } {
+  if (!post?.tags) return { give: true, get: true };
+  return {
+    give: rule === "none" || post.tags.includes("wts"),
+    get: post.tags.includes("wtb"),
+  };
+}
+
 export type GiveMatch =
   | { keep: "post"; wantList: string; post: string; locked: boolean }
   | { keep: "closed" }

@@ -8,6 +8,7 @@ export function ObjektNote({ note }: { note: string }) {
   return (
     <Popover>
       <PopoverTrigger
+        openOnHover
         render={<Button variant="ghost" size="icon-xs" aria-label={m.objekt_note_aria()} />}
       >
         <NoteIcon />

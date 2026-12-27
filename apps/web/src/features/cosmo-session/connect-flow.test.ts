@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 
 import {
   clockTick,
-  codeInput,
   expiryNotice,
   type FlowState,
   isPolling,
@@ -39,14 +38,7 @@ describe("remaining", () => {
   });
 });
 
-describe("codeInput and parseCode", () => {
-  test("keeps digits only, at most 2", () => {
-    expect(codeInput("4a")).toBe("4");
-    expect(codeInput("a b")).toBe("");
-    expect(codeInput("472")).toBe("47");
-    expect(codeInput("0 7")).toBe("07");
-  });
-
+describe("parseCode", () => {
   test("a code of fewer than 2 digits is not sent; 07 is 7", () => {
     expect(parseCode("")).toBeNull();
     expect(parseCode("4")).toBeNull();

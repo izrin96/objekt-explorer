@@ -13,6 +13,7 @@ import {
   markLevel,
   matchInput,
   matchOn,
+  mayLeaveEmpty,
   offerOnOf,
   openPostOf,
   postChoicesOf,
@@ -728,5 +729,22 @@ describe("Offer on by post id", () => {
         counter: false,
       }).input,
     ).toEqual({ post: "doubles" });
+  });
+});
+
+describe("mayLeaveEmpty", () => {
+  const post = (...tags: ("wts" | "wtt" | "wtb")[]) => ({ tags });
+
+  test.each<[string, Parameters<typeof mayLeaveEmpty>, { give: boolean; get: boolean }]>([
+    ["WTS", [post("wts"), null], { give: true, get: false }],
+    ["WTT", [post("wtt"), null], { give: false, get: false }],
+    ["WTT and WTB", [post("wtt", "wtb"), null], { give: false, get: true }],
+    ["WTB", [post("wtb"), null], { give: false, get: true }],
+    ["WTS and WTT", [post("wts", "wtt"), null], { give: true, get: false }],
+    ["closed with no want list", [post("wtt"), "none"], { give: true, get: false }],
+    ["no post", [undefined, null], { give: true, get: true }],
+    ["tags not read", [{}, null], { give: true, get: true }],
+  ])("%s", (_, args, hints) => {
+    expect(mayLeaveEmpty(...args)).toEqual(hints);
   });
 });

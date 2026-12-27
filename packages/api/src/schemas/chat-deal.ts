@@ -27,6 +27,8 @@ export const dealSchema = z.object({
   state: z.enum(DEAL_STATES),
   /** objekts the viewer can send now, on Your turn */
   count: z.number().nullable(),
+  /** on Your turn: the partner was suggested to send first and hasn't sent it all */
+  theyFirst: z.boolean().default(false),
   /** verified objekts of all, on a running trade */
   verified: z.number().nullable(),
   total: z.number().nullable(),
@@ -47,6 +49,7 @@ export type DealRow = {
         status: string;
         verified: number;
         total: number;
+        theyFirst: boolean;
         /** the viewer may rate now (`rateRefusal`) and has not */
         rateable: boolean;
         rateUntil: string | null;
@@ -57,6 +60,10 @@ export type DealRow = {
 export const needsYou = (state: DealState) =>
   (NEEDS_YOU_STATES as readonly DealState[]).includes(state);
 
+export const mayWaitForPartner = (
+  trade: TradeCounts & { bothGive: boolean; partnerUnverified: boolean },
+) => trade.bothGive && trade.partnerUnverified && tradeStep(trade) === "yourTurn";
+
 function dealFor(row: DealRow, viewerId: string, now: Date): Deal | null {
   const { trade } = row;
   if (trade === null) {
@@ -66,12 +73,20 @@ function dealFor(row: DealRow, viewerId: string, now: Date): Deal | null {
       id: row.offerId,
       state: row.offerToId === viewerId ? "waitingYou" : "waitingThem",
       count: null,
+      theyFirst: false,
       verified: null,
       total: null,
       until: new Date(row.offerExpiresAt).toISOString(),
     };
   }
-  const base = { kind: "trade" as const, id: trade.id, count: null, verified: null, total: null };
+  const base = {
+    kind: "trade" as const,
+    id: trade.id,
+    count: null,
+    theyFirst: false,
+    verified: null,
+    total: null,
+  };
   if (trade.status === "completed" || trade.status === "failed") {
     if (!trade.rateable) return null;
     return { ...base, state: trade.status, until: trade.rateUntil };
@@ -82,6 +97,7 @@ function dealFor(row: DealRow, viewerId: string, now: Date): Deal | null {
     ...base,
     state,
     count: state === "yourTurn" ? trade.sendable : null,
+    theyFirst: state === "yourTurn" && trade.theyFirst,
     verified: trade.verified,
     total: trade.total,
     until: null,

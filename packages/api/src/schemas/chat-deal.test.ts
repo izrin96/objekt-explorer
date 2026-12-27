@@ -1,6 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
-import { type DealRow, dealOf, NEEDS_YOU_STATES, needsYou } from "./chat-deal";
+import {
+  type DealRow,
+  dealOf,
+  dealSchema,
+  mayWaitForPartner,
+  NEEDS_YOU_STATES,
+  needsYou,
+} from "./chat-deal";
 
 const ME = "me";
 const NOW = new Date("2026-10-28T12:00:00Z");
@@ -26,6 +33,7 @@ const trade = (over: Partial<NonNullable<DealRow["trade"]>> = {}): DealRow =>
       sendable: 0,
       stuck: 0,
       toDecide: 0,
+      theyFirst: false,
       rateable: false,
       rateUntil: null,
       cancelAsk: null,
@@ -42,6 +50,7 @@ describe("dealOf", () => {
       id: 261,
       state: "waitingYou",
       count: null,
+      theyFirst: false,
       verified: null,
       total: null,
       until: "2026-11-01T12:00:00.000Z",
@@ -78,6 +87,23 @@ describe("dealOf", () => {
     });
   });
 
+  test("they send first is still your turn, with the same count and place in Needs you", () => {
+    const deal = dealOf([trade({ owed: 4, sendable: 4, theyFirst: true })], ME, NOW);
+    expect(deal).toMatchObject({ state: "yourTurn", count: 4, theyFirst: true });
+    expect(needsYou(deal!.state)).toBe(true);
+  });
+
+  test("a deal from the build before `theyFirst` still parses", () => {
+    const { theyFirst: _, ...old } = dealOf([trade({ owed: 4, sendable: 4 })], ME, NOW)!;
+    expect(dealSchema.parse(old)).toEqual({ ...old, theyFirst: false });
+  });
+
+  test("who sends first is left out of every other state", () => {
+    for (const over of [{ cancelAsk: "them" }, { owed: 1, stuck: 1 }, { owed: 0 }] as const) {
+      expect(dealOf([trade({ theyFirst: true, ...over })], ME, NOW)?.theyFirst).toBe(false);
+    }
+  });
+
   test("their turn", () => {
     expect(dealOf([trade()], ME, NOW)).toMatchObject({ state: "theirTurn", count: null });
   });
@@ -91,6 +117,7 @@ describe("dealOf", () => {
       id: 89,
       state: "completed",
       count: null,
+      theyFirst: false,
       verified: null,
       total: null,
       until,
@@ -148,4 +175,19 @@ test("Needs you is offer to you, asked to cancel, you decide and your turn, as n
   expect([...NEEDS_YOU_STATES]).toEqual(["waitingYou", "theyAskCancel", "youDecide", "yourTurn"]);
   expect(needsYou("stuck")).toBe(false);
   expect(needsYou("yourTurn")).toBe(true);
+});
+
+test.each<[string, Partial<Parameters<typeof mayWaitForPartner>[0]>, boolean]>([
+  ["both give and the partner sent nothing", {}, true],
+  ["only the viewer gives", { bothGive: false }, false],
+  ["the partner sent it all", { partnerUnverified: false }, false],
+  ["the viewer owes nothing", { owed: 0, sendable: 0 }, false],
+  ["nothing the viewer owes can be sent", { sendable: 0, stuck: 2 }, false],
+  ["a different copy to decide on", { toDecide: 1 }, false],
+  ["a cancel request", { cancelAsk: "them" }, false],
+])("mayWaitForPartner: %s", (_, over, expected) => {
+  const facts = { owed: 2, sendable: 2, stuck: 0, toDecide: 0, cancelAsk: null } as const;
+  expect(mayWaitForPartner({ ...facts, bothGive: true, partnerUnverified: true, ...over })).toBe(
+    expected,
+  );
 });

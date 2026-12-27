@@ -2,10 +2,14 @@ import { db } from "@repo/db";
 import { sql } from "drizzle-orm";
 
 import { pendingCopy } from "../../lib/needs-you-sql";
-import { failedTrade, payeeOf, rateRefusal } from "../../lib/offer-rules";
+import { failedTrade, payeeOf, rateRefusal, suggestFirstSender } from "../../lib/offer-rules";
 import { DAY_MS } from "../../lib/time";
-import type { DealRow } from "../../schemas/chat-deal";
+import { unique } from "../../lib/unique";
+import { type DealRow, mayWaitForPartner } from "../../schemas/chat-deal";
 import { RATE_WINDOW_DAYS, type TradeStatus } from "../../schemas/offer";
+import { partnerGoesFirst, type TradeCounts } from "../../schemas/trade-step";
+import { reputationOf } from "../reputation";
+import { readTradeParties } from "../reputation-read";
 
 type DealSqlRow = {
   conversation_id: number;
@@ -27,6 +31,7 @@ type DealSqlRow = {
   sendable: number | null;
   stuck: number | null;
   to_decide: number | null;
+  both_give: boolean | null;
   me_unverified: boolean | null;
   partner_unverified: boolean | null;
   rated: boolean | null;
@@ -90,6 +95,7 @@ export async function readDeals(me: string, conversationIds: number[]) {
         count(*) FILTER (
           WHERE l.from_user_id <> ${me} AND l.open AND l.verified_at IS NULL AND l.pending
         )::int AS to_decide,
+        coalesce(bool_or(l.from_user_id = ${me}) AND bool_or(l.from_user_id <> ${me}), false) AS both_give,
         coalesce(bool_or(l.from_user_id = ${me} AND l.verified_at IS NULL), false) AS me_unverified,
         coalesce(bool_or(l.from_user_id <> ${me} AND l.verified_at IS NULL), false) AS partner_unverified
       FROM (
@@ -101,6 +107,7 @@ export async function readDeals(me: string, conversationIds: number[]) {
     ) legs ON candidate.trade_id IS NOT NULL
   `);
   const now = new Date();
+  const theyFirst = await partnersFirst(me, result.rows);
   for (const row of result.rows) {
     const rows = deals.get(row.conversation_id) ?? [];
     deals.set(row.conversation_id, rows);
@@ -117,16 +124,50 @@ export async function readDeals(me: string, conversationIds: number[]) {
               status: row.trade_status,
               verified: row.verified ?? 0,
               total: row.total ?? 0,
-              owed: row.owed ?? 0,
-              sendable: row.sendable ?? 0,
-              stuck: row.stuck ?? 0,
-              toDecide: row.to_decide ?? 0,
-              cancelAsk: row.cancel_ask,
+              ...countsOf(row),
+              theyFirst: theyFirst.has(row.trade_id),
               ...rating(me, row, now),
             },
     });
   }
   return deals;
+}
+
+const countsOf = (row: DealSqlRow): TradeCounts => ({
+  owed: row.owed ?? 0,
+  sendable: row.sendable ?? 0,
+  stuck: row.stuck ?? 0,
+  toDecide: row.to_decide ?? 0,
+  cancelAsk: row.cancel_ask,
+});
+
+async function partnersFirst(me: string, rows: DealSqlRow[]): Promise<Set<number>> {
+  const trades = rows.flatMap((row) => {
+    const { trade_id: id, user_a: userA, user_b: userB } = row;
+    if (id === null || userA === null || userB === null || row.trade_status !== "in_progress") {
+      return [];
+    }
+    const facts = {
+      ...countsOf(row),
+      bothGive: row.both_give === true,
+      partnerUnverified: row.partner_unverified === true,
+    };
+    return mayWaitForPartner(facts) ? [{ id, userA, userB }] : [];
+  });
+  if (trades.length === 0) return new Set();
+  const parties = await readTradeParties(
+    unique(trades.flatMap((trade) => [trade.userA, trade.userB])),
+    reputationOf,
+  );
+  return new Set(
+    trades.flatMap((trade) => {
+      // both sides of a trade picked here still owe something, which is all the suggestion reads
+      const owing = [trade.userA, trade.userB].map((id) => ({ fromUserId: id, verifiedAt: null }));
+      const first = suggestFirstSender(trade, owing, parties);
+      const viewed = first && { you: first.userId === me, sent: first.sent };
+      return partnerGoesFirst(true, viewed) ? [trade.id] : [];
+    }),
+  );
 }
 
 function rating(me: string, row: DealSqlRow, now: Date) {

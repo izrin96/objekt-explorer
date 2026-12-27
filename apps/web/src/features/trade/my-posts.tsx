@@ -13,7 +13,7 @@ import {
 import type { Outputs } from "@repo/api";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useHydrated } from "@tanstack/react-router";
-import { type ReactNode, useId, useRef, useState } from "react";
+import { type ComponentProps, type ReactNode, useId, useRef, useState } from "react";
 
 import { PendingStatus } from "@/components/router/pending";
 import { Badge } from "@/components/ui/badge";
@@ -34,7 +34,7 @@ import { useBumpPost, useCopyTradeLink, useTakeDownPost } from "./actions";
 import { useOpenComposer } from "./composer/use-open-composer";
 import { CopyLinkItem, ReasonItem } from "./copy-link-item";
 import { DeletePostDialog } from "./delete-post-dialog";
-import { summarizePosts } from "./my-posts-summary";
+import { type PostShown, postShown, summarizePosts } from "./my-posts-summary";
 import { offerRuleOf, offerRuleText } from "./offer-rule";
 import { KIND_LABEL } from "./post-kind-text";
 import { postTime } from "./post-time";
@@ -49,7 +49,6 @@ export function MyPosts({ onNew, onEdit }: MyPostsProps) {
   const bump = useBumpPost();
   const copyLink = useCopyTradeLink();
   const reasonToast = useRef<string | null>(null);
-  const reasonId = useId();
   const saved = useSettings((s) => s.myPostsShown);
   const setSettings = useSettings((s) => s.set);
   const hydrated = useHydrated();
@@ -97,7 +96,11 @@ export function MyPosts({ onNew, onEdit }: MyPostsProps) {
   const nextBumpAt = posts[0]?.nextBumpAt ?? null;
   const handle = posts[0]?.handle ?? null;
   const blocked = posts[0]?.tradeBlocked ?? false;
-  const copyReason = linkReason({ handle, blocked, listed: summary.listed > 0 });
+  const copyReason = linkReason(handle, summary.overall);
+  const refuse = (reason: string) => {
+    if (reasonToast.current) toastManager.close(reasonToast.current);
+    reasonToast.current = toastManager.add({ type: "info", title: reason });
+  };
 
   const open = hydrated ? (saved ?? summary.shownByDefault) : summary.shownByDefault;
 
@@ -121,6 +124,13 @@ export function MyPosts({ onNew, onEdit }: MyPostsProps) {
                 </Badge>
               </MetaItem>
             ) : null}
+            {summary.empty > 0 ? (
+              <MetaItem>
+                <Badge variant="outline" size="sm">
+                  {m.trade_my_posts_empty({ count: formatCount(summary.empty) })}
+                </Badge>
+              </MetaItem>
+            ) : null}
             {lastBumpAt ? (
               <MetaItem>
                 <time dateTime={lastBumpAt}>
@@ -128,49 +138,42 @@ export function MyPosts({ onNew, onEdit }: MyPostsProps) {
                 </time>
               </MetaItem>
             ) : null}
-            {nextBumpAt ? (
+            {nextBumpAt && !blocked ? (
               <MetaItem>
                 {m.trade_bump_next({
                   time: relativeTime(new Date(nextBumpAt).getTime(), now, "hour"),
                 })}
               </MetaItem>
             ) : null}
+            {blocked ? (
+              <p className="basis-full text-pretty">{m.trade_post_copy_link_blocked()}</p>
+            ) : null}
           </div>
           <div className="flex max-w-full min-w-0 flex-wrap items-center gap-1">
-            <Button
-              variant="outline"
-              size="sm"
-              aria-disabled={copyReason !== null || undefined}
-              aria-describedby={copyReason ? reasonId : undefined}
-              className="aria-disabled:hover:bg-popover dark:aria-disabled:hover:bg-input/32 aria-disabled:cursor-default aria-disabled:opacity-64"
+            <ReasonButton
+              reason={copyReason}
+              onReason={refuse}
               onClick={() => {
-                if (!copyReason && handle) return void copyLink({ handle });
-                if (reasonToast.current) toastManager.close(reasonToast.current);
-                reasonToast.current = toastManager.add({ type: "info", title: copyReason });
+                if (handle) void copyLink({ handle });
               }}
             >
               <ShareNetworkIcon />
               {m.trade_post_copy_link()}
-            </Button>
-            {copyReason ? (
-              <span id={reasonId} className="sr-only">
-                {copyReason}
-              </span>
-            ) : null}
+            </ReasonButton>
             <Button size="sm" onClick={onNew}>
               <PlusIcon />
               {m.trade_new_post()}
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={nextBumpAt !== null}
+            <ReasonButton
+              reason={blocked ? m.trade_post_copy_link_blocked() : null}
+              onReason={refuse}
+              disabled={!blocked && nextBumpAt !== null}
               loading={bump.isPending}
               onClick={() => bump.mutate()}
             >
               <ArrowFatLineUpIcon />
               {m.trade_bump()}
-            </Button>
+            </ReasonButton>
             <CollapsibleTrigger render={<Button variant="ghost" size="sm" className="group" />}>
               {open ? m.trade_my_posts_hide() : m.trade_my_posts_show()}
               <CaretDownIcon
@@ -189,7 +192,7 @@ export function MyPosts({ onNew, onEdit }: MyPostsProps) {
                 now={now}
                 onEdit={onEdit}
                 handle={handle}
-                copyReason={linkReason({ handle, blocked, listed: post.listed })}
+                copyReason={linkReason(handle, postShown(post))}
                 onCopy={() => {
                   if (handle) void copyLink({ handle, slug: post.slug });
                 }}
@@ -230,20 +233,58 @@ function MetaItem({ children }: { children: ReactNode }) {
   );
 }
 
-function linkReason({
-  handle,
-  blocked,
-  listed,
-}: {
-  handle: string | null;
-  blocked: boolean;
-  listed: boolean;
-}) {
+const LINK_REASON: Record<PostShown, (() => string) | null> = {
+  hidden: m.trade_post_copy_link_blocked,
+  empty: m.trade_post_empty_hint,
+  idle: m.trade_post_copy_link_idle,
+  listed: null,
+};
+
+function linkReason(handle: string | null, shown: PostShown) {
   if (!handle) return m.trade_post_copy_link_no_profile();
-  if (blocked) return m.trade_post_copy_link_blocked();
-  if (!listed) return m.trade_post_copy_link_idle();
-  return null;
+  return LINK_REASON[shown]?.() ?? null;
 }
+
+function ReasonButton({
+  reason,
+  onReason,
+  onClick,
+  children,
+  ...props
+}: {
+  reason: string | null;
+  onReason: (reason: string) => void;
+  onClick: () => void;
+} & Pick<ComponentProps<typeof Button>, "children" | "disabled" | "loading">) {
+  const reasonId = useId();
+  return (
+    <>
+      <Button
+        variant="outline"
+        size="sm"
+        aria-disabled={reason !== null || undefined}
+        aria-describedby={reason ? reasonId : undefined}
+        className="aria-disabled:hover:bg-popover dark:aria-disabled:hover:bg-input/32 aria-disabled:cursor-default aria-disabled:opacity-64"
+        onClick={() => (reason === null ? onClick() : onReason(reason))}
+        {...props}
+      >
+        {children}
+      </Button>
+      {reason ? (
+        <span id={reasonId} className="sr-only">
+          {reason}
+        </span>
+      ) : null}
+    </>
+  );
+}
+
+const SHOWN_LABEL = {
+  hidden: m.trade_hidden,
+  empty: m.trade_post_empty,
+  idle: m.trade_idle,
+  listed: m.trade_post_listed,
+} as const satisfies Record<PostShown, () => string>;
 
 const ROLE_LABEL = {
   have: m.trade_role_have,
@@ -271,12 +312,14 @@ function MyPostRow({
   const followed = post.lists.filter((list) => !list.postOnly).length;
   const { changed, time } = postTime(post);
   const when = relativeTime(new Date(time).getTime(), now);
+  const shown = postShown(post);
   const details = [
-    post.kind === "sell" ? m.trade_post_option_market() : null,
+    post.kind === "sell" && shown !== "hidden" ? m.trade_post_option_market() : null,
     post.alsoPay ? m.trade_post_option_also_pay() : null,
     followed === 0 ? null : m.trade_post_follows_lists(),
     changed ? m.trade_updated_at({ time: when }) : null,
-    post.listed ? null : m.trade_post_idle_hint(),
+    shown === "idle" ? m.trade_post_idle_hint() : null,
+    shown === "empty" ? m.trade_post_empty_hint() : null,
     post.missingSets > 0 ? missingSetsText(post.missingSets) : null,
     closedLine(
       post.openToOffers,
@@ -308,15 +351,9 @@ function MyPostRow({
                 </Link>
               </span>
             ))}
-          {post.listed ? (
-            <Badge variant="secondary" size="sm">
-              {m.trade_post_listed()}
-            </Badge>
-          ) : (
-            <Badge variant="outline" size="sm">
-              {m.trade_idle()}
-            </Badge>
-          )}
+          <Badge variant={shown === "listed" ? "secondary" : "outline"} size="sm">
+            {SHOWN_LABEL[shown]()}
+          </Badge>
         </div>
         {details.length > 0 ? (
           <p className="text-muted-foreground text-xs text-pretty">{details.join(" · ")}</p>

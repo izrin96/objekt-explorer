@@ -42,6 +42,8 @@ Part of `packages/api/AGENTS.md`, which points here.
 
 With Only what they want on, You give's grid read groups the collections held by hand on the want lists it keeps to above those only a rule wants (`wantGroups`, `lib/offer-rules.ts`). Every cursor of a grouped read carries `byRule`. A cursor without it was cut ungrouped, before a deploy or before the partner added a rule, so `ownedGroupPage` keeps paging ungrouped: reading it as a by-hand cursor would send some collections twice. The web groups by the first page's `byRule` alone.
 
+The builder's read of `theirs` also names the conversation's open offer (`openOffer`), so the page can say that sending ends it. It only informs: `createEffect` decides at Send, from whatever is open then.
+
 ## Estimated serials
 
 An estimated serial comes from `isSerialEstimated(mintedAt, anchored)`, never from mint time alone. Load the anchored set once for the objekts a read returns, beside its other reads (`anchoredSerialIds`).
