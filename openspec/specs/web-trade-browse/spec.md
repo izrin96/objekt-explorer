@@ -1444,6 +1444,21 @@ On a side that swaps (a have list, or a want list unless the post is Buy), the p
 - **WHEN** the viewer picks Buy and want list "store hunt"
 - **THEN** the preview offers no ratio
 
+### Requirement: Ratio for all button
+In the composer the "Ratio for all" button SHALL show the ratio, followed by "me:you" when it is other than 1:1.
+
+#### Scenario: Have side
+- **WHEN** the viewer sets "Ratio for all" on have list "spares" to 1:2
+- **THEN** its button reads "Ratio for all 1:2 me:you"
+
+#### Scenario: Want side
+- **WHEN** the viewer sets "Ratio for all" on want list "binary hunt" to 2:1
+- **THEN** its button reads "Ratio for all 2:1 me:you"
+
+#### Scenario: No ratio for all
+- **WHEN** "spares" has no "Ratio for all"
+- **THEN** its button reads "Ratio for all 1:1"
+
 ### Requirement: Edit list in the composer
 A side following one of the viewer's lists, on any post, SHALL offer Edit list beside the list's name, opening the list's edit form with no Trade line (see `web-lists` Trade line in the list form). Saving SHALL apply to the list at once, keep the composer's choices and survive leaving; a rename shows in the preview. A refused save SHALL say why and keep the input. Closing the form SHALL return focus to Edit list. A side of the post's own SHALL offer no Edit list: its settings sit beside the kind.
 
