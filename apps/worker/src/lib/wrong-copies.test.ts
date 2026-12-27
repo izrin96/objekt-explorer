@@ -2,32 +2,13 @@ import { describe, expect, test } from "bun:test";
 
 import type { NearMiss, SettledTrade } from "@repo/api/lib/trade-match";
 
-import { freshMisses, noteDeadline, unrecordedMisses, wrongCopyNotes } from "./wrong-copies";
+import { freshMisses, noteDeadline, wrongCopyNotes } from "./wrong-copies";
 
 const miss = (legId: number, txHash: string, objektId: string): NearMiss => ({
   legId,
   txHash,
   objektId,
   at: "2026-11-01T10:00:00.000Z",
-});
-
-describe("unrecordedMisses", () => {
-  test("drops a miss whose leg, hash and objekt are already recorded", () => {
-    const misses = [miss(1, "0xa", "10")];
-    expect(unrecordedMisses(misses, [{ legId: 1, txHash: "0xa", objektId: "10" }])).toEqual([]);
-  });
-
-  test("keeps the same transfer for another leg", () => {
-    const misses = [miss(1, "0xa", "10"), miss(2, "0xa", "10")];
-    expect(unrecordedMisses(misses, [{ legId: 1, txHash: "0xa", objektId: "10" }])).toEqual([
-      miss(2, "0xa", "10"),
-    ]);
-  });
-
-  test("keeps a miss when only the objekt differs", () => {
-    const misses = [miss(1, "0xa", "11")];
-    expect(unrecordedMisses(misses, [{ legId: 1, txHash: "0xa", objektId: "10" }])).toEqual(misses);
-  });
 });
 
 describe("freshMisses", () => {

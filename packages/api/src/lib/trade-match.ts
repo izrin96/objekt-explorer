@@ -308,6 +308,38 @@ export function nearMisses(
   return misses;
 }
 
+export type RecordedCopy = Omit<NearMiss, "at">;
+
+const recordedKey = (row: RecordedCopy) => `${row.legId}:${row.txHash}:${row.objektId}`;
+
+export function unrecordedMisses(misses: NearMiss[], recordedRows: RecordedCopy[]) {
+  const recorded = new Set(recordedRows.map(recordedKey));
+  return misses.filter((miss) => !recorded.has(recordedKey(miss)));
+}
+
+export function legsAlike(legs: LegRow[], legId: number) {
+  const pressed = legs.find((leg) => leg.id === legId);
+  if (!pressed) return [];
+  return legs.filter(
+    (leg) =>
+      leg.from_user_id === pressed.from_user_id &&
+      leg.to_user_id === pressed.to_user_id &&
+      leg.collection_slug === pressed.collection_slug,
+  );
+}
+
+export function hasUnshownDelivery(
+  legs: LegRow[],
+  matched: { results: ReadonlyMap<number, LegResult>; nearMisses: NearMiss[] },
+  recorded: RecordedCopy[],
+) {
+  const ids = new Set(legs.map((leg) => leg.id));
+  return (
+    legs.some((leg) => matched.results.get(leg.id)?.kind === "verified") ||
+    unrecordedMisses(matched.nearMisses, recorded).some((miss) => ids.has(miss.legId))
+  );
+}
+
 function lowered(transfers: MatchTransfer[]) {
   return transfers.map((t) =>
     Object.assign({}, t, { from: t.from.toLowerCase(), to: t.to.toLowerCase() }),

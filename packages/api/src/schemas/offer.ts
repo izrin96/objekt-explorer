@@ -112,6 +112,7 @@ export const OFFER_REFUSALS = [
   "substitute_taken",
   "leg_closed",
   "copy_pending",
+  "delivery_arrived",
   "confirmed_trade",
   "not_completed",
   "rating_closed",

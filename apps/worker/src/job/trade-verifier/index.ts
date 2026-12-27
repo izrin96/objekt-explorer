@@ -7,6 +7,7 @@ import {
   giversOf,
   type LegResult,
   type NearMiss,
+  unrecordedMisses,
 } from "@repo/api/lib/trade-match";
 import { sendersOf } from "@repo/api/lib/trade-settle";
 import {
@@ -24,6 +25,7 @@ import {
   loadOpenLegs,
   matchOpenLegs,
   readTransferable,
+  recordedCopies,
   shownSerials,
 } from "@repo/api/services/offer/verify";
 import type { Tx } from "@repo/db";
@@ -43,13 +45,7 @@ import { redis } from "../../lib/redis";
 import { withRedisLock } from "../../lib/redis-lock";
 import { type Publish, publishAll } from "../../lib/trade-publish";
 import { applyStuck, partitionOpenLegs, tradeNeedsSettle } from "../../lib/verifier-settle";
-import {
-  freshMisses,
-  noteDeadline,
-  openMisses,
-  unrecordedMisses,
-  wrongCopyNotes,
-} from "../../lib/wrong-copies";
+import { freshMisses, noteDeadline, openMisses, wrongCopyNotes } from "../../lib/wrong-copies";
 import { settleCopyDeadlines } from "./copy-deadlines";
 import { readIndexerHead } from "./indexer-head";
 import { VERIFIER_LOCK, VERIFIER_LOCK_KEY } from "./lock";
@@ -487,16 +483,7 @@ async function recordAway(
 }
 
 async function unrecorded(misses: NearMiss[]) {
-  if (misses.length === 0) return misses;
-  const rows = await db
-    .select({
-      legId: tradeSubstitute.tradeLegId,
-      txHash: tradeSubstitute.txHash,
-      objektId: tradeSubstitute.objektId,
-    })
-    .from(tradeSubstitute)
-    .where(inArray(tradeSubstitute.tradeLegId, unique(misses.map((miss) => miss.legId))));
-  return unrecordedMisses(misses, rows);
+  return unrecordedMisses(misses, await recordedCopies(misses.map((miss) => miss.legId)));
 }
 
 async function recordWrongCopies(tx: Tx, misses: NearMiss[], openIds: ReadonlySet<number>) {

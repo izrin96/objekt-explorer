@@ -20,7 +20,7 @@ import { refuseOffer } from "./core";
 import { partyNames, writeNotes } from "./notes";
 import { publishTouched } from "./state";
 import { countVerified, lockTradeRow } from "./trade-row";
-import { heldCopies, loadOpenLegs, matchOpenLegs } from "./verify";
+import { heldCopies, type LegRow, loadOpenLegs, matchOpenLegs } from "./verify";
 
 const tradeColumns = {
   id: trade.id,
@@ -87,6 +87,16 @@ export async function endTradeCancelled(
 export const readIndexerSeen = async () =>
   parseIndexerSeen(await redisFailOpen("indexer seen", () => redis.get(INDEXER_SEEN_KEY)));
 
+export async function stillBehindAfterWait(legs: LegRow[]) {
+  return (
+    isBehind(await readIndexerSeen(), Date.now()) ||
+    !(await indexerCaughtUp({
+      from: legs.flatMap((leg) => Array.from(addressSet(leg.from_addresses, leg.from_current))),
+      to: legs.flatMap((leg) => Array.from(addressSet(leg.to_addresses, leg.to_current))),
+    }))
+  );
+}
+
 export async function cancelTrade(me: string, tradeId: number) {
   const row = await findTrade(tradeId, me);
   const { partnerId } = row;
@@ -95,20 +105,16 @@ export async function cancelTrade(me: string, tradeId: number) {
     const legs = await loadOpenLegs([me, partnerId]);
     const ourLegs = legs.filter((leg) => leg.trade_id === tradeId);
     const ours = new Set(ourLegs.map((leg) => leg.id));
-    const between = {
-      from: ourLegs.flatMap((leg) => Array.from(addressSet(leg.from_addresses, leg.from_current))),
-      to: ourLegs.flatMap((leg) => Array.from(addressSet(leg.to_addresses, leg.to_current))),
-    };
-    if (ours.size === 0) return between;
+    if (ours.size === 0) return ourLegs;
     const { results, nearMisses } = await matchOpenLegs(legs, null);
     const locked =
       [...ours].some((id) => results.get(id)?.kind === "verified") ||
       nearMisses.some((miss) => ours.has(miss.legId));
     if (locked) refuseOffer("locked");
-    return between;
+    return ourLegs;
   };
-  const [between, name] = await Promise.all([refuseIfSent(), partyNames([me])]);
-  const behind = isBehind(await readIndexerSeen(), Date.now()) || !(await indexerCaughtUp(between));
+  const [ourLegs, name] = await Promise.all([refuseIfSent(), partyNames([me])]);
+  const behind = await stillBehindAfterWait(ourLegs);
   if (!behind) await refuseIfSent();
 
   const notified = await db.transaction(async (tx) => {

@@ -13,10 +13,15 @@ import {
   expiredOutcome,
   firstPending,
   giversOf,
+  hasUnshownDelivery,
+  legsAlike,
   legVerifiedNoted,
   type LegResult,
+  type LegRow,
   type MatchLeg,
   type MatchTransfer,
+  type NearMiss,
+  type RecordedCopy,
   reminderCopy,
   matchLegs as matchAll,
   awayChange,
@@ -24,6 +29,7 @@ import {
   nearMisses,
   stuckChange,
   tradeOutcome,
+  unrecordedMisses,
   transferKey,
 } from "./trade-match";
 
@@ -606,6 +612,145 @@ describe("nearMisses", () => {
     expect(
       nearMisses([leg({ objektId: null })], [transfer({ objektId: "1207" })], pending),
     ).toEqual([]);
+  });
+});
+
+describe("unrecordedMisses", () => {
+  const miss = (legId: number, txHash: string, objektId: string): NearMiss => ({
+    legId,
+    txHash,
+    objektId,
+    at: "2026-11-01T10:00:00.000Z",
+  });
+
+  test("drops a miss whose leg, hash and objekt are already recorded", () => {
+    const misses = [miss(1, "0xa", "10")];
+    expect(unrecordedMisses(misses, [{ legId: 1, txHash: "0xa", objektId: "10" }])).toEqual([]);
+  });
+
+  test("keeps the same transfer for another leg", () => {
+    const misses = [miss(1, "0xa", "10"), miss(2, "0xa", "10")];
+    expect(unrecordedMisses(misses, [{ legId: 1, txHash: "0xa", objektId: "10" }])).toEqual([
+      miss(2, "0xa", "10"),
+    ]);
+  });
+
+  test("keeps a miss when only the objekt differs", () => {
+    const misses = [miss(1, "0xa", "11")];
+    expect(unrecordedMisses(misses, [{ legId: 1, txHash: "0xa", objektId: "10" }])).toEqual(misses);
+  });
+});
+
+describe("hasUnshownDelivery", () => {
+  const row = (overrides: Partial<LegRow> = {}): LegRow => ({
+    id: 1,
+    trade_id: 10,
+    offer_id: 20,
+    conversation_id: 30,
+    user_a: "giver",
+    user_b: "receiver",
+    from_user_id: "giver",
+    to_user_id: "receiver",
+    from_addresses: [GIVER],
+    to_addresses: [RECEIVER],
+    from_current: [],
+    to_current: [],
+    collection_slug: COLLECTION,
+    objekt_id: "1203",
+    untransferable_at: null,
+    away_at: null,
+    window_start: START,
+    accepted_at: ACCEPTED,
+    ...overrides,
+  });
+  const arrived = (rows: LegRow[], transfers: MatchTransfer[], recorded: RecordedCopy[] = []) => {
+    const legs = rows.map((r) =>
+      leg({
+        id: r.id,
+        objektId: r.objekt_id,
+        collectionId: r.collection_slug,
+        giver: new Set(r.from_addresses),
+        receiver: new Set(r.to_addresses),
+      }),
+    );
+    const matched = matchAll(legs, transfers);
+    return hasUnshownDelivery(
+      legsAlike(rows, 1),
+      { results: matched.results, nearMisses: nearMisses(legs, transfers, matched) },
+      recorded,
+    );
+  };
+
+  test("the pressed leg's own objekt was sent", () => {
+    expect(arrived([row()], [transfer()])).toBe(true);
+  });
+
+  test("nothing was sent", () => {
+    expect(arrived([row()], [])).toBe(false);
+  });
+
+  test("one of two any-copy legs was sent, whichever is pressed", () => {
+    const sent = [transfer({ objektId: "1207" })];
+    const older = row({ objekt_id: null });
+    expect(arrived([older, row({ id: 2, objekt_id: null })], sent)).toBe(true);
+    expect(arrived([row({ id: 0, objekt_id: null }), older], sent)).toBe(true);
+  });
+
+  test("a specific leg beside the pressed any-copy leg was sent", () => {
+    expect(arrived([row({ objekt_id: null }), row({ id: 2 })], [transfer()])).toBe(true);
+  });
+
+  test("a different copy the trade doesn't show yet", () => {
+    expect(arrived([row()], [transfer({ objektId: "1207" })])).toBe(true);
+  });
+
+  test("a different copy the trade shows doesn't count, and a newer one still does", () => {
+    const shown = transfer({ objektId: "1207" });
+    const recorded = [{ legId: 1, txHash: shown.hash, objektId: "1207" }];
+    expect(arrived([row()], [shown], recorded)).toBe(false);
+    expect(arrived([row()], [shown, transfer({ objektId: "1208" })], recorded)).toBe(true);
+    expect(arrived([row()], [shown], [{ ...recorded[0]!, legId: 2 }])).toBe(true);
+  });
+
+  test("the objekt went somewhere else", () => {
+    expect(arrived([row()], [transfer({ to: THIRD })])).toBe(false);
+  });
+
+  test("the match gives it to the same two people's other trade", () => {
+    const pressed = row({ objekt_id: null });
+    const other = row({ id: 0, trade_id: 11, objekt_id: null });
+    expect(arrived([pressed, other], [transfer()])).toBe(true);
+  });
+
+  test("a delivery of another collection, to someone else or the other way doesn't count", () => {
+    const sent = [transfer({ objektId: "1207" })];
+    expect(
+      arrived([row({ collection_slug: "other" }), row({ id: 2, objekt_id: "1207" })], sent),
+    ).toBe(false);
+    expect(
+      arrived(
+        [
+          row({ objekt_id: null }),
+          row({ id: 0, trade_id: 11, to_user_id: "third", to_addresses: [THIRD], objekt_id: null }),
+        ],
+        [transfer({ to: THIRD })],
+      ),
+    ).toBe(false);
+    const back = row({
+      id: 2,
+      from_user_id: "receiver",
+      to_user_id: "giver",
+      from_addresses: [RECEIVER],
+      to_addresses: [GIVER],
+      objekt_id: null,
+    });
+    expect(
+      arrived([row({ objekt_id: null }), back], [transfer({ from: RECEIVER, to: GIVER })]),
+    ).toBe(false);
+  });
+
+  test("the leg already closed", () => {
+    expect(arrived([row({ id: 2 })], [transfer()])).toBe(false);
   });
 });
 

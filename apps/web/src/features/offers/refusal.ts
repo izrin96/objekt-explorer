@@ -87,6 +87,8 @@ export function offerRefusalText(
       return m.offer_refused_leg_closed();
     case "copy_pending":
       return m.offer_refused_copy_pending();
+    case "delivery_arrived":
+      return m.offer_refused_delivery_arrived();
     case "confirmed_trade":
       return m.offer_refused_confirmed_trade();
     case "not_completed":

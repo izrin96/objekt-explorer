@@ -38,6 +38,7 @@ export function MarkReceived({
           <AlertDialogHeader>
             <AlertDialogTitle>{m.offer_mark_received_title({ objekt })}</AlertDialogTitle>
             <AlertDialogDescription render={<div />} className="flex flex-col gap-2">
+              <p>{m.offer_mark_received_wait()}</p>
               <p>{m.offer_mark_received_desc()}</p>
               <p>{m.offer_mark_received_call_off()}</p>
             </AlertDialogDescription>

@@ -52,6 +52,7 @@ const REFUSAL_STATUS: Record<OfferRefusal, ConstructorParameters<typeof ORPCErro
   substitute_taken: "CONFLICT",
   leg_closed: "CONFLICT",
   copy_pending: "CONFLICT",
+  delivery_arrived: "CONFLICT",
   confirmed_trade: "CONFLICT",
   not_completed: "CONFLICT",
   rating_closed: "CONFLICT",

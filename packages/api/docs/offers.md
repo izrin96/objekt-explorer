@@ -65,6 +65,12 @@ A wrong copy is accepted in one place, `acceptCopy` (`services/offer/verify.ts`)
 
 A leg confirmed by hand (`confirmLeg`) has `verified_at` and `confirmed_at` but no `tx_hash`, so every "done" count takes it unchanged and a verified leg may have no hash. Only three reads tell it apart, through `confirmed_at`: reputation's verified count, `rateRefusal` and the trade read's `confirmedAt`. A pending wrong copy on the leg refuses `copy_pending`, since the worker's copy jobs skip a closed leg.
 
+Before it closes a leg, `confirmLeg` looks for a delivery the trade doesn't show yet, since a leg closed by hand records no transfer and leaves that one free to verify another leg.
+
+- **What it asks.** `hasUnshownDelivery` (`lib/trade-match.ts`) reads every open leg with the same giver, receiver and collection (`legsAlike`), in this trade or another, not only the pressed one: the match gives a transfer to the oldest any-copy leg, and the receiver can't tell two of them apart. A different copy counts until `trade_substitute` has it for that leg.
+- **What it does.** It refuses with `delivery_arrived` and leaves the write to the verifier's next run. When the indexer may not have read everything mined before the press, it refuses with `indexer_behind`, through `stillBehindAfterWait`, which `cancelTrade` uses too.
+- **Where it runs.** Before the transaction: `stillBehindAfterWait` can wait 20 seconds, too long to hold the trade's row lock. The verifier may run in that time and give the delivery to another of those legs, which the second look then no longer sees. So the check under the lock refuses when any of them has a `tx_hash` by then.
+
 ## Money trades that end badly
 
 A money trade is one whose offer has a top-up. The site never learns whether it was paid, so no rule may read as if it did.

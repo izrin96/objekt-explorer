@@ -19,6 +19,7 @@ import {
   type MatchTransfer,
   matchLegs,
   nearMisses,
+  type RecordedCopy,
   type SettledTrade,
   transferKey,
 } from "../../lib/trade-match";
@@ -143,6 +144,18 @@ export async function matchOpenLegs(legs: LegRow[], seenUntil: string | null) {
     results: matched.results,
     nearMisses: nearMisses(matchLegsInput, candidates, matched),
   };
+}
+
+export async function recordedCopies(legIds: number[]): Promise<RecordedCopy[]> {
+  if (legIds.length === 0) return [];
+  return db
+    .select({
+      legId: tradeSubstitute.tradeLegId,
+      txHash: tradeSubstitute.txHash,
+      objektId: tradeSubstitute.objektId,
+    })
+    .from(tradeSubstitute)
+    .where(inArray(tradeSubstitute.tradeLegId, unique(legIds)));
 }
 
 /** The `transferKey`s among these transaction hashes that already verified a leg. */

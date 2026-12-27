@@ -4,17 +4,6 @@ import type { ShownSerial } from "@repo/api/schemas/offer";
 
 type Name = (userId: string) => { userId: string; name: string };
 
-const recordedKey = (row: { legId: number; txHash: string; objektId: string }) =>
-  `${row.legId}:${row.txHash}:${row.objektId}`;
-
-export function unrecordedMisses(
-  misses: NearMiss[],
-  recordedRows: { legId: number; txHash: string; objektId: string }[],
-) {
-  const recorded = new Set(recordedRows.map(recordedKey));
-  return misses.filter((miss) => !recorded.has(recordedKey(miss)));
-}
-
 export function openMisses(misses: NearMiss[], openIds: ReadonlySet<number>) {
   return misses.filter((miss) => openIds.has(miss.legId));
 }
