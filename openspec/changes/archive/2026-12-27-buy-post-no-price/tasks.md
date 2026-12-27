@@ -22,7 +22,7 @@ Each task ends with lint, typecheck and build passing for `apps/web`.
 
 ## Workflow follow-up
 
-- Deploy web, then look at the offer page on a Buy post live, without sending.
-- Take B4 out of `design/backlog.md`.
+- Done 2026-12-27: web live at `8983480b`. Seen live without sending: the line next to Send on a post that pays, at 1440 px and 390 px, gone with a note and back without; the You get line on a Buy post that pays, and the old one on a swaps-only post. The owner's card needs a real offer and was seen on the throwaway copy only.
+- Done 2026-12-27: B4 taken out of `design/backlog.md`.
 - A native reader checks the two new ko and ja strings.
 - 30 days after the deploy, count on production, read-only, the offers on want posts that buy with no price again (195 against 177 with one, 71 with no note either).

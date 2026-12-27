@@ -51,6 +51,6 @@
 
 ## Workflow follow-up
 
-- Deploy web and worker, then look at one ordinary running trade live.
-- Take C7 out of `design/backlog.md`.
+- Done 2026-12-27: web and worker live at `8983480b`, no restart and no error in the logs or Sentry in the first minutes. The owner's account had no running trade, so an ordinary one was not looked at live; look when there is one.
+- Done 2026-12-27: C7 taken out of `design/backlog.md`.
 - A native reader checks the new ko and ja strings.

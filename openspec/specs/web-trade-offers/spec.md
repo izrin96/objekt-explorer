@@ -1137,7 +1137,7 @@ A **Buy post** is a want list of the partner's on Trade, with at least one entry
 
 When the partner has a have or sale list on Trade (One post per offer), the builder's header SHALL hold an **Offer on** choice: each of those lists, then each of their Buy posts, each by its tags, label and name (see Tags of the post an offer is on), with no "No post". A counter SHALL offer no Buy post. With exactly one choice it SHALL instead read the line "Offer on {post}", with no choice. Where it opens is in Where Offer on opens. You get's button SHALL read "Add from {post}" and its picker SHALL show only that post, with no List choice. With two or more have or sale lists, a line under You get SHALL say another post takes a separate offer; with one, no such line shows. A pick from another list SHALL be one that can't be sent, "Not on {post}".
 
-While Offer on names a Buy post, the offer asks for nothing: You get SHALL have no Add button, and a line under You get SHALL say "{post} is a Buy post, so an offer on it asks for nothing. To ask for objekts, change Offer on." in place of the line about another post. Every You get pick is then one that can't be sent, "Not on {post}". The offer may give objekts and a top-up, and is sent naming the Buy post.
+While Offer on names a Buy post, the offer asks for nothing: You get SHALL have no Add button, and a line under You get SHALL take the place of the line about another post. On a Buy post tagged WTB it SHALL say "{post} is a Buy post: they want objekts and can pay. You can't ask for their objekts here. To do that, change Offer on."; on one open to swaps only, "{post} is a Buy post, so an offer on it asks for nothing. To ask for objekts, change Offer on." Every You get pick is then one that can't be sent, "Not on {post}". The offer may give objekts and a top-up, and is sent naming the Buy post.
 
 When the partner has no have or sale list on Trade, the header SHALL have no Offer on choice. When the builder started from one of their Buy posts (its Make offer, its matches, or a row whose lead post it is), it SHALL read the line "Offer on {Buy post}"; You get asks for nothing, since they list nothing to ask for.
 
@@ -1162,8 +1162,12 @@ When the partner has no have or sale list on Trade, the header SHALL have no Off
 - **THEN** Offer on reads "doubles" and offers "doubles", then "looking for" with the WTB tag; "wishlist" is not offered, and no line under You get speaks of another post
 
 #### Scenario: Choosing a Buy post
-- **WHEN** You get holds nothing and the sender changes Offer on to "looking for"
-- **THEN** You get has no Add button, the line under You get reads "looking for is a Buy post, so an offer on it asks for nothing. To ask for objekts, change Offer on.", and an offer giving HyeRin 301Z #1203 for a top-up is sent on "looking for"
+- **WHEN** You get holds nothing and the sender changes Offer on to "looking for", tagged WTB
+- **THEN** You get has no Add button, the line under You get reads "looking for is a Buy post: they want objekts and can pay. You can't ask for their objekts here. To do that, change Offer on.", and an offer giving HyeRin 301Z #1203 for a top-up is sent on "looking for"
+
+#### Scenario: Choosing a Buy post open to swaps only
+- **WHEN** the sender changes Offer on to "looking for", tagged WTT and not WTB
+- **THEN** the line under You get reads "looking for is a Buy post, so an offer on it asks for nothing. To ask for objekts, change Offer on.", and says nothing about paying
 
 #### Scenario: Choosing a Buy post with asks
 - **WHEN** the sender has two picks from "doubles" and changes Offer on to "looking for"
@@ -1187,7 +1191,7 @@ When the partner has no have or sale list on Trade, the header SHALL have no Off
 
 #### Scenario: Partner whose only post is a Buy post
 - **WHEN** rin.trades has no have or sale list on Trade and the Buy post "looking for", and the sender chooses Make offer on "looking for"
-- **THEN** the header reads "Offer on looking for" as a line, You get has no Add button, and an offer giving objekts or a top-up is sent on "looking for"
+- **THEN** the header reads "Offer on looking for" as a line, You get has no Add button and says that rin.trades has nothing on Trade to ask for, and an offer giving objekts or a top-up is sent on "looking for"
 
 ### Requirement: Where Offer on opens
 Offer on SHALL open on the post the builder started from (a post or a Market listing), else the post a row's matches came from, else the row's lead post when it is one of the partner's have or sale lists, else the list of the first You get pick, else the partner's first list. Where the start or the matches name a want list paired with one of those posts, Offer on SHALL open on that post. Where they name a Buy post (that post's own Make offer, a conversation whose newest card is that post's card with a match, or a row's You give matches from it), Offer on SHALL open on the Buy post. A row's lead post never opens Offer on a Buy post: a row whose lead post is a Buy post opens on the first list that follows. A partner with no have or sale list on Trade has no Offer on choice, and there a start from their Buy post, a row's lead post included, reads as Choosing the post says.
@@ -2157,7 +2161,11 @@ A top-up SHALL start with the other person as payer when the sender hands objekt
 - **THEN** "You pay" is picked
 
 ### Requirement: No price named on the card
-On an offer card, the owner of the sale post an offer is on SHALL see "No price named." when the offer asks for their objekts, gives none and holds no money, and "No price named. Check the note." when it also has a note. The line SHALL show whichever way the offer was sent, since the site can't tell a pressed button from a top-up left out. The sender's own card SHALL not show it.
+On an offer card, the owner of the post an offer is on SHALL see "No price named." when the offer holds no money and either:
+- it is on their sale post, asks for their objekts and gives none; or
+- it is on a post of theirs tagged WTB, gives them objekts and asks for none.
+
+When the offer also has a note, the line SHALL read "No price named. Check the note." The line SHALL show whichever way the offer was sent, since the site can't tell a pressed button from a top-up left out. The sender's own card SHALL not show it.
 
 #### Scenario: Asked for a price
 - **WHEN** a buyer sent an offer on rin.trades's sale post "spares" with "Ask for their price"
@@ -2170,6 +2178,26 @@ On an offer card, the owner of the sale post an offer is on SHALL see "No price 
 #### Scenario: Have post
 - **WHEN** an offer on "doubles", a have list, asks for objekts, gives none and holds no money
 - **THEN** the card shows no such line
+
+#### Scenario: Sold to a Buy post
+- **WHEN** a seller's offer on rin.trades's Buy post "looking for", tagged WTB, gives HyeRin 301Z #1203, asks for nothing and holds no money
+- **THEN** rin.trades's card reads "Nothing" under You give, and "No price named.", and the seller's card has no such line
+
+#### Scenario: Sold to a Buy post, with a price
+- **WHEN** the same offer has rin.trades pay 6,000 KRW
+- **THEN** the card shows the top-up and no such line
+
+#### Scenario: Swap post that would also pay
+- **WHEN** an offer on "doubles", tagged WTT and WTB, gives its owner an objekt, asks for nothing and holds no money
+- **THEN** the owner's card reads "No price named."
+
+#### Scenario: Want post open to swaps only
+- **WHEN** an offer on a want post tagged WTT alone gives its owner an objekt, asks for nothing and holds no money
+- **THEN** the card shows no such line
+
+#### Scenario: Post off Trade
+- **WHEN** rin.trades takes "looking for" off Trade after such an offer was sent
+- **THEN** rin.trades's card shows no such line
 
 ### Requirement: Confirm an accept that brings nothing
 Accept on an open offer that gives the recipient no objekt and no money SHALL open a confirmation before any request is sent. It SHALL say how many objekts the recipient gives, any money they pay, and that they get nothing back. When the card offers Counter, it SHALL say that Counter names a price, and offer Counter beside Cancel and Accept.
@@ -2972,3 +3000,34 @@ On any other post the side SHALL read "Nothing yet." An offer on no post SHALL k
 #### Scenario: No post
 - **WHEN** the offer is on no post
 - **THEN** both sides read as they do today, with their longer lines
+
+### Requirement: No price named before sending
+On a post tagged WTB, while You give holds an objekt, You get holds none, and the offer has no top-up and no note, the offer page SHALL show "No price named. Add a top-up, or write the price in the note." directly above the line over Send that says when the offer expires, so it is on screen whenever Send is, on a phone too. A screen reader SHALL hear it on Send. It SHALL NOT stop the offer from being sent, and SHALL NOT show on a counter that is on no post.
+
+#### Scenario: Selling to a Buy post
+- **WHEN** the sender adds HyeRin 301Z #1203 under You give on "looking for", tagged WTB, with no top-up and no note
+- **THEN** the line shows above "The offer expires in 7 days.", and Send offer can be pressed
+
+#### Scenario: On a phone
+- **WHEN** the same sender is on a phone, where Send stays at the bottom of the screen, and hasn't scrolled to the note
+- **THEN** the line is on screen above Send
+
+#### Scenario: Top-up opened
+- **WHEN** the sender then presses Add a money top-up
+- **THEN** the line goes, and the amount asks to be filled as it does today
+
+#### Scenario: Note written
+- **WHEN** the sender writes "6,000 KRW" as the note instead
+- **THEN** the line goes, and comes back if the note is cleared
+
+#### Scenario: Swap post that would also pay
+- **WHEN** Offer on names "doubles", tagged WTT and WTB, and the sender gives one objekt and asks for none
+- **THEN** the line shows, and it goes once the sender asks for an objekt
+
+#### Scenario: Partner whose only post is a Buy post
+- **WHEN** rin.trades has no have or sale list on Trade, and the sender gives an objekt on their Buy post "looking for", tagged WTB
+- **THEN** the line shows
+
+#### Scenario: Post that doesn't pay
+- **WHEN** the post is tagged WTT alone, or WTS alone, and the sender gives an objekt and asks for none
+- **THEN** no such line shows

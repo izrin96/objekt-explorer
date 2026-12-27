@@ -5,8 +5,6 @@ Private one-to-one chat on `apps/web` at `/messages`: one conversation per pair 
 
 ## Requirements
 
-
-
 ### Requirement: One conversation per pair
 Two accounts SHALL have at most one conversation between them, whoever starts it. Starting a chat with someone the user already has a conversation with SHALL reopen that conversation, adding any attached card as a new message. A user SHALL never start a conversation with themselves.
 
@@ -820,6 +818,7 @@ The row's deal line SHALL read as the table in "Wording by state" gives it, whic
 | Asked to cancel | the partner asked to cancel and the viewer has not answered | T-n · They asked to cancel | yes |
 | You asked to cancel | the viewer asked to cancel and the partner has not answered | T-n · Waiting for them to answer | no |
 | You decide | the partner sent a different copy the viewer has not answered | T-n · Different copy to decide | yes |
+| Don't send | as They send first, and the partner is banned (see The partner can't trade in `web-verified-trades`) | T-n · Don't send · v of t | yes |
 | They send first | as Your turn, and the partner goes first (see Who sends first in `web-verified-trades`) | T-n · They send first · send N | yes |
 | Your turn | the viewer owes objekts they can send | T-n · Your turn · send N | yes |
 | Their turn | the viewer owes nothing more | T-n · Waiting for them · v of t | no |
@@ -852,6 +851,10 @@ The row's deal line SHALL read as the table in "Wording by state" gives it, whic
 - **WHEN** both sides of T-89 give, neither has sent, haneul_07 was suggested to send first, and izrin96 owes 4 objekts they can send
 - **THEN** izrin96's row reads "T-89 · They send first · send 4", the conversation is under Needs you, and haneul_07's row reads "T-89 · Your turn · send 4"
 
+#### Scenario: Don't send
+- **WHEN** haneul_07 is banned while both sides of T-89 still owe, izrin96 owes 4 objekts they can send, and 0 of 8 are verified
+- **THEN** izrin96's row reads "T-89 · Don't send · 0 of 8", and the conversation stays under Needs you
+
 #### Scenario: They sent, now your turn
 - **WHEN** haneul_07 was suggested first and everything they give has verified
 - **THEN** izrin96's row reads "T-89 · Your turn · send 4"
@@ -880,6 +883,7 @@ The row's deal line and the thread's deal strip SHALL take each state's tone fro
 | Offer to you | warning | (offer) |
 | Offer from you | neutral | (offer) |
 | You decide | warning | `youDecide` |
+| Don't send | warning | `yourTurn`, toned warning there too |
 | Your turn | progress | `yourTurn` |
 | Their turn | progress | `theirTurn` |
 | Stuck | warning | `stuck` |
@@ -978,6 +982,7 @@ Under its header, the thread SHALL show one strip for the conversation's deal: a
 | Offer to you | O-n · Waiting for you | {name} sent an offer. It expires in {time}. | Review offer |
 | Offer from you | O-n · Waiting for them | It expires in {time}. | View offer |
 | You decide | T-n · In progress · you decide · v of t | none | Open trade |
+| Don't send | T-n · In progress · don't send · v of t | {name}'s account can't trade right now | Open trade |
 | They send first | T-n · In progress · they send first · v of t | {name} sends first, then you send N objekts | Open trade |
 | Your turn | T-n · In progress · your turn · v of t | Send N objekts to {name} in Cosmo | Open trade |
 | Their turn | T-n · In progress · their turn · v of t | Waiting for {name} to send their part | Open trade |
@@ -995,6 +1000,10 @@ Under its header, the thread SHALL show one strip for the conversation's deal: a
 #### Scenario: They send first
 - **WHEN** izrin96 opens the thread with haneul_07 at 1280 px while haneul_07 goes first in T-89, izrin96 owes 4 objekts, and 0 of 8 are verified
 - **THEN** the strip reads "T-89 · In progress · they send first · 0 of 8", then "haneul_07 sends first, then you send 4 objekts", with Open trade
+
+#### Scenario: Don't send
+- **WHEN** izrin96 opens the thread with haneul_07 at 1280 px after haneul_07 was banned, while both sides of T-89 still owe and 0 of 8 are verified
+- **THEN** the strip reads "T-89 · In progress · don't send · 0 of 8" in the warning tone, then "haneul_07's account can't trade right now", with Open trade
 
 #### Scenario: Stuck
 - **WHEN** izrin96 opens the thread for T-91, whose objekt izrin96 owes can't be transferred, with 2 of 6 verified
@@ -1049,7 +1058,7 @@ Open trade and Rate SHALL lead to the trade's page, `/trade/mine/{n}`. Review of
 ### Requirement: Deal strip layout
 The strip's line SHALL truncate as the row's deal line does, keeping the number and "v of t" whole. Below `md` the strip SHALL be one line, without its second line and without "v of t", and keep its action as a labelled button; the strip is never a link as a whole. It SHALL stay one line and in view under the header while the message box has focus and the on-screen keyboard is open.
 
-Below `md`, a trade in the They send first, Your turn, Their turn or Stuck state SHALL read the Inbox row's short words in place of the "Strip by state" table's words: "They send first", "Your turn", "Waiting for them" and "Can't be sent", so whose turn it is is not cut off; these SHALL fit whole from 360 px. Every other state SHALL read the table's words, and from `md` up every state SHALL read as the table gives it, "v of t" included.
+Below `md`, a trade in the Don't send, They send first, Your turn, Their turn or Stuck state SHALL read the Inbox row's short words in place of the "Strip by state" table's words: "Don't send", "They send first", "Your turn", "Waiting for them" and "Can't be sent", so whose turn it is is not cut off; these SHALL fit whole from 360 px. Every other state SHALL read the table's words, and from `md` up every state SHALL read as the table gives it, "v of t" included.
 
 #### Scenario: Phone
 - **WHEN** izrin96 opens the thread with haneul_07 at 390 px and focuses the message box
@@ -1062,6 +1071,10 @@ Below `md`, a trade in the They send first, Your turn, Their turn or Stuck state
 #### Scenario: Narrow phone, they send first
 - **WHEN** izrin96 opens the thread for T-89 at 360 px while haneul_07 goes first
 - **THEN** the strip reads "T-89 · They send first" in full, with "Open trade"
+
+#### Scenario: Narrow phone, don't send
+- **WHEN** izrin96 opens the thread for T-89 at 360 px while haneul_07 is banned and still owes
+- **THEN** the strip reads "T-89 · Don't send" in full, with "Open trade"
 
 #### Scenario: Phone, a different copy to decide
 - **WHEN** izrin96 opens the thread for a trade where izrin96 must decide on a different copy, at 390 px
