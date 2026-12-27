@@ -253,6 +253,33 @@ export function earlySend(
   );
 }
 
+export function reachedReceiver(
+  item: { collectionSlug: string },
+  objekt: { owner: string; slug: string } | undefined,
+  receivers: ReadonlySet<string>,
+): boolean {
+  return objekt?.slug === item.collectionSlug && receivers.has(objekt.owner);
+}
+
+type OfferedItem = { objektId: string | null; giverId: string };
+
+export const transferWindowStart = (
+  item: { sentAt: string | null },
+  offer: { createdAt: string },
+): string => item.sentAt ?? offer.createdAt;
+
+export function keptWindowStarts(
+  next: OfferedItem[],
+  open: { createdAt: string; items: (OfferedItem & { sentAt: string | null })[] } | null,
+): Map<string, string> {
+  const starts = new Map<string, string>();
+  for (const item of open?.items ?? []) {
+    const kept = next.some((n) => n.objektId === item.objektId && n.giverId === item.giverId);
+    if (item.objektId !== null && kept) starts.set(item.objektId, transferWindowStart(item, open!));
+  }
+  return starts;
+}
+
 export type TradeParty = {
   userId: string;
   verified: number;

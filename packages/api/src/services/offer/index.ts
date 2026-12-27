@@ -16,6 +16,7 @@ import {
   anyCopyScope,
   createEffect,
   effectiveStatus,
+  keptWindowStarts,
   openOffersOf,
   validateShape,
 } from "../../lib/offer-rules";
@@ -55,11 +56,12 @@ import {
   resolvePostRow,
   resolveWantList,
 } from "./core";
-import { type ItemRow, checkItems } from "./items";
+import { type ItemRow, type Side, checkItems } from "./items";
 import { partyNames, writeNotes } from "./notes";
 import {
   counteredAsks,
   counteredGives,
+  openOfferItems,
   wantListsWantedAmong,
   wantListWantedAmong,
 } from "./picker/shared";
@@ -131,22 +133,34 @@ export async function createOffer(
   const firstRead =
     startCtx === null && addressed.empty ? prepareFirst(me, meCreatedAt, partnerId) : null;
   const byRow = input.postId !== undefined;
-  const [firstCtx, safety, addresses, entries, kept, hasLists, rows, postRow, slugPost, slugWant] =
-    await Promise.all([
-      startCtx ?? firstRead,
-      startCtx?.safety ?? firstRead?.then((ctx) => ctx.safety) ?? chatSafety(me, partnerId),
-      linkedAddresses([me, partnerId]),
-      allowedEntries(
-        addressed,
-        input.get.map((item) => item.collectionSlug),
-      ),
-      counteredGives(addressed.conversationId, me),
-      partnerHasLists(partnerId),
-      partnerRowsOf(partnerId),
-      resolvePostRow(partnerId, input.postId),
-      byRow ? null : resolvePostList(partnerId, input.post),
-      byRow ? null : resolveWantList(partnerId, input.wantList),
-    ]);
+  const [
+    firstCtx,
+    safety,
+    addresses,
+    entries,
+    kept,
+    openBefore,
+    hasLists,
+    rows,
+    postRow,
+    slugPost,
+    slugWant,
+  ] = await Promise.all([
+    startCtx ?? firstRead,
+    startCtx?.safety ?? firstRead?.then((ctx) => ctx.safety) ?? chatSafety(me, partnerId),
+    linkedAddresses([me, partnerId]),
+    allowedEntries(
+      addressed,
+      input.get.map((item) => item.collectionSlug),
+    ),
+    counteredGives(addressed.conversationId, me),
+    openOfferItems(addressed.conversationId),
+    partnerHasLists(partnerId),
+    partnerRowsOf(partnerId),
+    resolvePostRow(partnerId, input.postId),
+    byRow ? null : resolvePostList(partnerId, input.post),
+    byRow ? null : resolveWantList(partnerId, input.wantList),
+  ]);
   const postListId = byRow ? (postRow?.post ?? null) : slugPost;
   const wantListId = byRow ? (postRow?.wantList ?? null) : slugWant;
   const myAddresses = addresses.get(me)!;
@@ -224,11 +238,20 @@ export async function createOffer(
   const anyOfSets = onSets?.entries.some(
     (entry) => entry.setId !== null && anyAsked.has(entry.collectionSlug),
   );
-  const [copyNeeds, wantedGive, holders, name] = await Promise.all([
+  const giverId = (side: Side) => (side === "give" ? me : partnerId);
+  const windowStarts = keptWindowStarts(
+    items.map((item) => ({ objektId: item.objektId, giverId: giverId(item.side) })),
+    openBefore,
+  );
+  const [{ needs: copyNeeds, sent }, wantedGive, holders, name] = await Promise.all([
     checkItems(items, {
-      giverId: (side) => (side === "give" ? me : partnerId),
+      giverId,
       holders: (side) => (side === "give" ? myAddresses : partnerAddresses),
       copyHolders: (side) => (side === "give" ? myAddresses : partnerAddresses),
+      sent: {
+        windowStarts,
+        receivers: (side) => (side === "give" ? partnerAddresses : myAddresses),
+      },
       getScope: anyCopyScope(
         onSets?.entries ?? (chosen === null ? entries : entries.filter((e) => e.listId === chosen)),
       ),
@@ -326,6 +349,9 @@ export async function createOffer(
       if (keptIds.size > 0 && (effect !== "counter" || open?.id !== kept?.offerId)) {
         refuseOffer("not_listed", { objektIds: [...keptIds] });
       }
+      if (sent.size > 0 && open?.id !== openBefore?.offerId) {
+        refuseOffer("not_owned", { objektIds: [...sent.keys()] });
+      }
 
       const openSent = await tx.$count(
         offer,
@@ -346,6 +372,17 @@ export async function createOffer(
             respondedAt: sql`now()`,
           })
           .where(eq(offer.id, open.id));
+        if (windowStarts.size > 0) {
+          await tx
+            .update(offerItem)
+            .set({ sentAt: null })
+            .where(
+              and(
+                eq(offerItem.offerId, open.id),
+                inArray(offerItem.objektId, [...windowStarts.keys()]),
+              ),
+            );
+        }
       }
 
       const [inserted] = await tx
@@ -379,6 +416,7 @@ export async function createOffer(
           side: "give" as const,
           collectionSlug: item.collectionSlug,
           objektId: item.objektId,
+          sentAt: sent.get(item.objektId) ?? null,
         })),
         ...getRows.map(({ item, listId }) => ({
           offerId,
@@ -386,6 +424,7 @@ export async function createOffer(
           collectionSlug: item.collectionSlug,
           objektId: item.objektId ?? null,
           listId,
+          sentAt: sent.get(item.objektId ?? "") ?? null,
         })),
       ]);
       await appendMessage(tx, conversationId, me, {

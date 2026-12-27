@@ -22,13 +22,13 @@ export function OfferSideList({
   label,
   items,
   collections,
-  open,
+  showSent,
   onOpen,
 }: {
   label: string;
   items: OfferItemView[];
   collections: Collections;
-  open: boolean;
+  showSent: boolean;
   onOpen: (objekt: ValidObjekt) => void;
 }) {
   const headingId = useId();
@@ -40,7 +40,7 @@ export function OfferSideList({
     count: formatCount(items.length),
     side: label,
   });
-  const sent = (item: OfferItemView) => open && item.sentAt !== null;
+  const sent = (item: OfferItemView) => showSent && item.sentAt !== null;
   const labelsOf = (item: OfferItemView) => (item.notWanted ? [m.offer_label_not_wanted()] : []);
   const tileLabel = (item: OfferItemView, count: number) =>
     [

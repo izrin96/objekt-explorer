@@ -8,7 +8,7 @@ Send to names `partner.receiveAt` alone when the partner chose a receiving profi
 
 ## Held offer actions
 
-Decline and Withdraw wait `HOLD_MS` in `stores/offer-holds.ts`, so the hold outlives the card. The lopsided-offer confirmation (`lopsided.ts`) is the browser's alone: the server accepts either way.
+When an objekt was already sent, Decline and Withdraw ask first (`endWarning` in `sent.ts`, tested), in the browser alone. Then they wait `HOLD_MS` in `stores/offer-holds.ts`, so the hold outlives the card. The lopsided-offer confirmation (`lopsided.ts`) is the browser's alone: the server accepts either way.
 
 ## Offer builder
 

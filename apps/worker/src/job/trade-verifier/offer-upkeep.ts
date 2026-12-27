@@ -10,7 +10,7 @@ import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
 
 import { unique } from "../../lib/array";
 import { earliest, toPublish } from "../../lib/offer-notes";
-import { sentChanges } from "../../lib/offer-sent";
+import { sentChanges, stuckOffers } from "../../lib/offer-sent";
 import { heldOffers } from "../../lib/pending-parties";
 import type { Publish } from "../../lib/trade-publish";
 import { readPendingAddresses } from "./pending";
@@ -62,12 +62,12 @@ export async function offerUpkeep() {
     to_user_id: string;
     marked: boolean;
     objekt_id: string;
-    created_at: string;
+    since: string;
     holders: string[];
     receivers: string[];
   }>(sql`
     SELECT i.id AS item_id, o.id AS offer_id, o.conversation_id, o.from_user_id, o.to_user_id,
-      i.sent_at IS NOT NULL AS marked, i.objekt_id, o.created_at::text AS created_at,
+      i.sent_at IS NOT NULL AS marked, i.objekt_id, coalesce(i.sent_at, o.created_at)::text AS since,
       ARRAY(
         SELECT lower(a.address) FROM user_address a
         WHERE a.user_id = CASE WHEN i.side = 'give' THEN o.from_user_id ELSE o.to_user_id END
@@ -93,7 +93,7 @@ export async function offerUpkeep() {
     objektId: row.objekt_id,
     holders: row.holders,
     receivers: row.receivers,
-    since: row.created_at,
+    since: row.since,
   }));
   const watchedObjekts = unique(watched.map((item) => item.objektId));
   const owners = await chunkMap(watchedObjekts, OWNER_BATCH, (ids) =>
@@ -119,10 +119,11 @@ export async function offerUpkeep() {
   );
 
   const movedSet = new Set(movedIds);
-  const stuckSet = new Set(
-    items
-      .filter((item) => untransferable.has(item.objektId) && !movedSet.has(item.offerId))
-      .map((item) => item.offerId),
+  const stuckSet = stuckOffers(
+    items.filter((item) => !movedSet.has(item.offerId)),
+    ownerOf,
+    sent,
+    untransferable,
   );
   const stuckIds = [...stuckSet];
 
@@ -151,6 +152,14 @@ async function applySent(
 ) {
   if (mark.length === 0 && clear.length === 0) return { publish: null, offers: 0 };
   const changed = await db.transaction(async (tx) => {
+    // An UPDATE that waited for a counter's clear re-checks the item but not the joined offer,
+    // so without this lock it would mark an item the counter has just taken over.
+    await tx
+      .select({ id: offer.id })
+      .from(offer)
+      .where(inArray(offer.id, unique([...mark, ...clear].map((change) => change.offerId))))
+      .orderBy(offer.id)
+      .for("update");
     const ids: number[] = [];
     if (mark.length > 0) {
       const values = sql.join(

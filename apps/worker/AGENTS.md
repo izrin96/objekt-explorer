@@ -100,6 +100,8 @@ Deadlines, expiry, stall reminders and the away grace are due against `seenUntil
 
 The 72-hour reminder goes to whoever's turn it is to send (`remindedParties`, built on the trade page's `tradeStep` and `partnerGoesFirst`); while both owe, that is only the one suggested to send first. A trade in which it is nobody's turn to send keeps `reminded_at` empty, so a later run reminds once it is somebody's.
 
+Offer upkeep counts a transfer from an item's `sent_at` when it has one, else from its offer's start: a counter keeps an objekt sent under the offer before it (`packages/api/docs/offers.md`, Objekts sent before Accept). A web that writes such items needs this worker first.
+
 `removeReceived` runs in the same transaction that records a leg (Received objekts in `packages/api/docs/offers.md`).
 
 A party on an unapplied `address_map` entry is never judged (`runSkips`), so a refused entry cancels nothing while it waits.

@@ -2,6 +2,23 @@ import { earlySend, type HeldItem, type SeenTransfer } from "@repo/api/lib/offer
 
 export type SentItem = HeldItem & { itemId: number; offerId: number; marked: boolean };
 
+export function stuckOffers(
+  items: (HeldItem & { offerId: number })[],
+  ownerOf: Map<string, string>,
+  transfers: SeenTransfer[],
+  untransferable: ReadonlySet<string>,
+): Set<number> {
+  return new Set(
+    items
+      .filter(
+        (item) =>
+          untransferable.has(item.objektId) &&
+          earlySend(item, ownerOf.get(item.objektId), transfers) === null,
+      )
+      .map((item) => item.offerId),
+  );
+}
+
 export function sentChanges(
   items: SentItem[],
   ownerOf: Map<string, string>,

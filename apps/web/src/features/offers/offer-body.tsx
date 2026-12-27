@@ -4,7 +4,7 @@ import {
   CheckCircleIcon,
   WarningIcon,
 } from "@phosphor-icons/react";
-import type { OfferView } from "@repo/api/schemas/offer";
+import type { OfferItemView, OfferView } from "@repo/api/schemas/offer";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useHydrated } from "@tanstack/react-router";
@@ -32,6 +32,7 @@ import { cancelOfferHold, holdOfferAction, useOfferHolds } from "@/stores/offer-
 import { useOfferActions } from "./actions";
 import { cardAskText } from "./ask-text";
 import { noPriceNamed } from "./card-price";
+import { EndOfferDialog, type EndOfferAsk } from "./end-offer-dialog";
 import {
   cancelReasonText,
   expiresLabel,
@@ -47,7 +48,7 @@ import { bringsNothing, isLopsided } from "./lopsided";
 import { Mono, Progress, TopupText } from "./mono";
 import { OfferSideList } from "./offer-side-list";
 import { type Collections, pickKey } from "./pick";
-import { allSent } from "./sent";
+import { allSent, endedLine, endWarning } from "./sent";
 import { nudgeWantedRule } from "./wanted-rule";
 
 export function OfferBody({
@@ -75,6 +76,8 @@ export function OfferBody({
   );
   const saleSlugs = useUserLists().flatMap((list) => (list.listType === "sale" ? [list.slug] : []));
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [endAsk, setEndAsk] = useState<EndOfferAsk | null>(null);
+  const [endOpen, setEndOpen] = useState(false);
   const held = useOfferHolds((s) => s.holds[offer.id]);
   const undoRef = useRef<HTMLButtonElement>(null);
   const declineRef = useRef<HTMLButtonElement>(null);
@@ -99,6 +102,14 @@ export function OfferBody({
         if (offer.suggestWantedOnly) nudgeWantedRule(queryClient, offer.post);
       })
       .catch(() => {});
+  const labelOf = (item: OfferItemView) => itemLabel(item, collections);
+  const end = (action: HeldAction) => {
+    const warning = endWarning(offer, action, { name, labelOf });
+    if (!warning) return hold(action);
+    setEndAsk({ action, ...warning });
+    setEndOpen(true);
+  };
+  const sentLine = endedLine(offer, labelOf);
   const busy = actions.accept.isPending || actions.decline.isPending || actions.withdraw.isPending;
   const canCounter = offer.actions.includes("counter") && onCounter;
   const nothingBack = bringsNothing(offer);
@@ -135,7 +146,7 @@ export function OfferBody({
           label={m.offer_side_give()}
           items={offer.give}
           collections={collections}
-          open={open}
+          showSent={offer.status !== "accepted"}
           onOpen={onOpen}
         />
         <ArrowsLeftRightIcon
@@ -146,7 +157,7 @@ export function OfferBody({
           label={m.offer_side_get()}
           items={offer.get}
           collections={collections}
-          open={open}
+          showSent={offer.status !== "accepted"}
           onOpen={onOpen}
         />
       </div>
@@ -185,6 +196,8 @@ export function OfferBody({
       ) : null}
 
       {reason ? <p className="text-muted-foreground text-xs text-pretty">{reason}</p> : null}
+
+      {sentLine ? <p className="text-xs text-pretty">{sentLine}</p> : null}
 
       {offer.tradeId !== null ? (
         <Link
@@ -233,7 +246,7 @@ export function OfferBody({
                   size="sm"
                   disabled={busy}
                   loading={actions.withdraw.isPending}
-                  onClick={() => hold("withdraw")}
+                  onClick={() => end("withdraw")}
                 >
                   {m.offer_withdraw()}
                 </Button>
@@ -245,7 +258,7 @@ export function OfferBody({
                   size="sm"
                   disabled={busy}
                   loading={actions.decline.isPending}
-                  onClick={() => hold("decline")}
+                  onClick={() => end("decline")}
                 >
                   {m.offer_decline()}
                 </Button>
@@ -279,6 +292,19 @@ export function OfferBody({
           ) : null}
         </footer>
       ) : null}
+
+      <EndOfferDialog
+        ask={endAsk}
+        open={endOpen && endAsk !== null && offer.actions.includes(endAsk.action)}
+        onOpenChange={setEndOpen}
+        onConfirm={(action) => {
+          setEndOpen(false);
+          hold(action);
+        }}
+        finalFocus={() =>
+          undoRef.current ?? (endAsk?.action === "withdraw" ? withdrawRef : declineRef).current
+        }
+      />
 
       <AlertDialog
         open={confirmOpen && offer.actions.includes("accept")}
