@@ -106,9 +106,9 @@ export function PostBlock({
   const title = postTitleText(post);
   const tag = (
     <>
-      <TagBadges tags={post.tags} className="flex-wrap font-sans normal-case" />
+      <TagBadges tags={post.tags} className="flex-wrap font-sans" />
       <PostTitle name={post.name} number={post.number} />
-      {swapChip ? <span className="flex font-sans normal-case">{swapChip}</span> : null}
+      {swapChip ? <span className="flex font-sans">{swapChip}</span> : null}
     </>
   );
   const offerRule = offerRuleOf(post.openToOffers, feedWantHolds(post.sides));

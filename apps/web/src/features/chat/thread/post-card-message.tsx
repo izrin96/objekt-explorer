@@ -141,7 +141,7 @@ function Strip({
 }) {
   return (
     <section className="flex min-w-0 flex-col gap-1">
-      <h3 className={cn("text-xs uppercase", TONE_INK[role])}>
+      <h3 className={cn("text-xs", TONE_INK[role])}>
         {LIST_TYPE_LABEL[role]()} {copyCount ?? slugs.length + more}
       </h3>
       {slugs.length === 0 ? (

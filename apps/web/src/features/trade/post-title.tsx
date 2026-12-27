@@ -15,16 +15,12 @@ export function PostTitle({
   return (
     <>
       {title.name === null ? null : (
-        <span
-          className={cn("text-foreground min-w-0 font-medium break-words normal-case", className)}
-        >
+        <span className={cn("text-foreground min-w-0 font-medium break-words", className)}>
           {title.name}
         </span>
       )}
       {title.label === null ? null : (
-        <span className={cn("text-muted-foreground font-mono normal-case", className)}>
-          {title.label}
-        </span>
+        <span className={cn("text-muted-foreground font-mono", className)}>{title.label}</span>
       )}
     </>
   );

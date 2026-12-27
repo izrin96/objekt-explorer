@@ -236,12 +236,15 @@ export function NextStepBanner({
           ),
         };
       }
-      case "theirTurn":
+      case "theirTurn": {
+        const payment = paymentText(step.pay);
         return {
           title: m.offer_next_their_turn({ name }),
-          body: paymentText(step.pay) ?? m.offer_next_nothing_to_do(),
+          body: payment ? null : m.offer_next_nothing_to_do(),
+          payment,
           actions: step.canReport ? reportButton : null,
         };
+      }
     }
   })();
 
@@ -282,9 +285,7 @@ export function NextStepBanner({
             <p className="text-muted-foreground text-sm text-pretty wrap-anywhere">{view.body}</p>
           ) : null}
           {view.payment ? (
-            <p className="text-muted-foreground text-sm text-pretty wrap-anywhere">
-              {view.payment}
-            </p>
+            <p className="text-sm text-pretty wrap-anywhere">{view.payment}</p>
           ) : null}
           {notes.map((note) => (
             <p

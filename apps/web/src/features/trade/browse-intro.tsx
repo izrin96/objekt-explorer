@@ -1,4 +1,4 @@
-import { CardsThreeIcon } from "@phosphor-icons/react";
+import { PlusIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,7 @@ export function BrowseIntro({
       </p>
       {signedIn && forYou ? (
         <Button variant="outline" size="sm" onClick={onNew}>
-          <CardsThreeIcon />
+          <PlusIcon />
           {m.trade_new_post()}
         </Button>
       ) : signedIn ? null : (
@@ -29,7 +29,7 @@ export function BrowseIntro({
           size="sm"
           render={<Link to="/login" search={{ redirect: "/trade" }} />}
         >
-          <CardsThreeIcon />
+          <PlusIcon />
           {m.trade_new_post()}
         </Button>
       )}

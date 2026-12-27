@@ -77,7 +77,7 @@ export function SideStrip({
           <span aria-hidden className="text-muted-foreground shrink-0">
             ·
           </span>
-          <span className="text-foreground min-w-0 truncate normal-case">{list.name}</span>
+          <span className="text-foreground min-w-0 truncate">{list.name}</span>
         </Link>
       )}
       {count > 0 ? (
@@ -85,7 +85,7 @@ export function SideStrip({
           listIds={matchedListIds}
           ruleMatches={ruleMatches}
           near={near}
-          className={cn(MATCH_CHIP, "shrink-0 rounded-sm border px-1.5 normal-case")}
+          className={cn(MATCH_CHIP, "shrink-0 rounded-sm border px-1.5")}
         >
           {side.role === "want"
             ? m.trade_list_count_you_have({ count: formatCount(count) })
@@ -94,7 +94,7 @@ export function SideStrip({
       ) : null}
       {near ? (
         count > 0 ? (
-          <span className="text-muted-foreground shrink-0 normal-case">
+          <span className="text-muted-foreground shrink-0">
             <span aria-hidden>· </span>
             {nearCountText(near.verb, near.count)}
           </span>
@@ -102,7 +102,7 @@ export function SideStrip({
           <MatchedListsChip
             listIds={[]}
             near={near}
-            className="text-muted-foreground shrink-0 rounded normal-case"
+            className="text-muted-foreground shrink-0 rounded"
           >
             {nearCountText(near.verb, near.count)}
           </MatchedListsChip>
