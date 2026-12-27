@@ -852,6 +852,7 @@
   "about_discord_invite": "Join our support Discord server for bug reporting or suggestions.",
   "about_api_docs": "API",
   "about_listed_badge": "Listed on triples.love",
+  "about_emoji_credit": "Emoji in share images: {#twemoji}Twemoji{/twemoji}, © Twitter, Inc and other contributors, {#license}CC-BY 4.0{/license}",
   "trade_view_serial_first_aria": "First serial",
   "trade_view_serial_previous_aria": "Previous serial",
   "trade_view_serial_next_aria": "Next serial",

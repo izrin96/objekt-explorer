@@ -1,5 +1,7 @@
 import { CodeIcon, DiscordLogoIcon, GithubLogoIcon } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
 
+import { MessageMarkup } from "@/components/shared/message-markup";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -17,6 +19,8 @@ const DISCORD_INVITE = "https://discord.gg/SWEm6RbJD3";
 const GITHUB_REPO = "https://github.com/izrin96/objekt-explorer";
 const API_DOCS = "/api/v1/";
 const TRIPLES_LOVE = "https://triples.love/p/objekttop/?lang=en&utm_source=badge";
+const TWEMOJI = "https://github.com/jdecked/twemoji";
+const CC_BY = "https://creativecommons.org/licenses/by/4.0/";
 
 export function AboutDialog({
   open,
@@ -60,6 +64,15 @@ export function AboutDialog({
               className="hidden h-auto max-w-full dark:block"
             />
           </a>
+          <p className="text-muted-foreground text-xs">
+            <MessageMarkup
+              parts={m.about_emoji_credit.parts()}
+              markup={{
+                twemoji: (children) => <CreditLink href={TWEMOJI}>{children}</CreditLink>,
+                license: (children) => <CreditLink href={CC_BY}>{children}</CreditLink>,
+              }}
+            />
+          </p>
         </DialogPanel>
         <DialogFooter>
           <DialogClose render={<Button variant="outline" />}>{m.common_modal_close()}</DialogClose>
@@ -84,5 +97,18 @@ export function AboutDialog({
         </DialogFooter>
       </DialogPopup>
     </Dialog>
+  );
+}
+
+function CreditLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className="whitespace-nowrap underline underline-offset-2"
+    >
+      {children}
+    </a>
   );
 }

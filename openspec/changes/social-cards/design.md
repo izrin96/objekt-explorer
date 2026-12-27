@@ -63,4 +63,4 @@ Reads, from a machine about 95 ms from the indexer: 100 to 360 ms for most cards
 
 - **Discord and X keep their own copy**, so a changed list may show its old card longer than an hour.
 - **Scripts with no font** (Arabic, Hebrew, Hindi) draw as boxes when a whole name is written in them.
-- **Twemoji is CC-BY 4.0** and asks for a credit. Its licence file ships in the image; no page credits it yet.
+- **Twemoji is CC-BY 4.0** and asks for a credit. Its licence file ships in the image, and the About dialog credits it.

@@ -852,6 +852,7 @@
   "about_discord_invite": "버그 제보나 건의 사항이 있으시면 지원 Discord 서버에 참여해 주세요.",
   "about_api_docs": "API",
   "about_listed_badge": "triples.love에 등록됨",
+  "about_emoji_credit": "공유 이미지의 이모지: {#twemoji}Twemoji{/twemoji}, © Twitter, Inc and other contributors, {#license}CC-BY 4.0{/license}",
   "trade_view_serial_first_aria": "첫 번째 시리얼",
   "trade_view_serial_previous_aria": "이전 시리얼",
   "trade_view_serial_next_aria": "다음 시리얼",

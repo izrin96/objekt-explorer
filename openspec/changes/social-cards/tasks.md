@@ -22,6 +22,6 @@ These rules hold for every task: no commit, push, stash or deploy without the ow
 - [x] 4.1 Verify that the production image, started as it is deployed, answers `/og/...` over HTTP for every kind of card.
 - [x] 4.2 Run `/pstack:no-comments` and a review of the whole change, and fix what they find. Checks pass.
 - [ ] 4.3 A native reader checks the two new Korean and Japanese strings.
-- [ ] 4.4 The owner decides where to credit Twemoji.
+- [x] 4.4 The owner decides where to credit Twemoji. Done 2026-12-27: one line in the About dialog (`about_emoji_credit`).
 - [ ] 4.5 After the deploy, paste a list, a profile and a post into Discord and X, and check that the edge caches the image (`cf-cache-status`).
 - [x] 4.6 Update the `AGENTS.md` of each touched package whose traps this changes, or state that none did. None did.
