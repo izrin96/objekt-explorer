@@ -94,6 +94,12 @@ export default defineConfig(({ command }) => {
           },
         },
         external: ["bun"],
+        onLog(level, log, defaultHandler) {
+          // a warning by default: when paraglide can't load its plugin it compiles no messages, and
+          // the build would end well with no text in it
+          if (log.code === "IMPORT_IS_UNDEFINED") throw new Error(log.message);
+          defaultHandler(level, log);
+        },
       },
     },
     ssr: {

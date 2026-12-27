@@ -304,6 +304,14 @@ describe("web messages", () => {
   const placeholders = (value: string) =>
     [...new Set([...value.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))].sort();
 
+  test("the message compiler loads its plugins from node_modules", () => {
+    const { modules } = readJson<{ modules: string[] }>("apps/web/project.inlang/settings.json");
+    check(
+      "project.inlang/settings.json names installed packages (./node_modules/...), never a URL: the compiler takes whatever page the CDN answers with, warns, and compiles no messages.",
+      modules.filter((path) => !path.startsWith("./node_modules/")),
+    );
+  });
+
   test("en, ko and ja have the same keys", () => {
     const problems: string[] = [];
     const keys = (o: Record<string, string>) =>

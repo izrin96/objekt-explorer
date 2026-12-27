@@ -11,7 +11,8 @@
       "ignoreDependencies": [
         "@fontsource-variable/jetbrains-mono",
         "@fontsource-variable/noto-sans*",
-        "@emoji-components/twemoji-font"
+        "@emoji-components/twemoji-font",
+        "@inlang/plugin-message-format"
       ]
     },
     "apps/worker": {
