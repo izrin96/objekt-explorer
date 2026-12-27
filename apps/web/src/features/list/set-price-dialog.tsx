@@ -30,6 +30,7 @@ type Props = {
   slug: string;
   currency: string;
   canAddPrice?: boolean;
+  isProfileBind?: boolean;
   finalFocus?: () => HTMLElement | boolean | null;
 };
 
@@ -40,13 +41,14 @@ export function SetPriceDialog({
   slug,
   currency,
   canAddPrice = false,
+  isProfileBind = false,
   finalFocus,
 }: Props) {
   const add = useAddToList();
   const form = { objekts, slug, currency, onDone: () => onOpenChange(false) };
   const [first] = objekts;
   const entries = objekts.map(({ entryId }) => entryId).join();
-  const addable = canAddPrice && first && objekts.every(({ slug: own }) => own === first.slug);
+  const oneCollection = first && objekts.every(({ slug: own }) => own === first.slug);
   return (
     <Dialog
       open={open}
@@ -55,10 +57,10 @@ export function SetPriceDialog({
       }}
     >
       <DialogPopup className="max-w-sm" finalFocus={finalFocus}>
-        {addable ? (
+        {canAddPrice && oneCollection ? (
           <SetOrAddPrice key={entries} {...form} add={add} objekt={first} />
         ) : (
-          <SetPriceForm key={entries} {...form} />
+          <SetPriceForm key={entries} {...form} pricedByCopy={isProfileBind && oneCollection} />
         )}
       </DialogPopup>
     </Dialog>
@@ -97,7 +99,8 @@ function SetPriceForm({
   currency,
   onDone,
   onAddPrice,
-}: FormProps & { onAddPrice?: () => void }) {
+  pricedByCopy = false,
+}: FormProps & { onAddPrice?: () => void; pricedByCopy?: boolean }) {
   const update = useUpdateEntryPrices();
   const first = objekts[0];
   const [value, setValue] = useState<PriceValue>({
@@ -147,6 +150,9 @@ function SetPriceForm({
             <TagIcon />
             {m.objekt_menu_add_price()}
           </Button>
+        ) : null}
+        {pricedByCopy ? (
+          <p className="text-muted-foreground text-xs text-pretty">{m.list_set_price_by_copy()}</p>
         ) : null}
       </DialogPanel>
       <DialogFooter>

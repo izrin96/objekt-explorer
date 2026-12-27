@@ -23,6 +23,8 @@ Each task ends with lint, typecheck and build passing for `web`.
 
 - [x] 3.6 Put Add another price in Set price as design.md, Decision 4 says; name the objekt in Set price when it changes one entry; and make the note's example in Add another price a version. Verify on a local sale list: the button swaps the form, saving adds an entry and leaves the first, focus is in the price field after the swap and back on the page after closing; the button is missing for two collections, on a bound list and in the composer.
 
+- [x] 3.7 On a list bound to a profile, say in Set price, where Add another price would be, that each copy has its own price (`list_set_price_by_copy`): the owner looked for the button there on 2026-12-28. Verify on a local bound sale list: the line shows for one copy and for ticked copies of one collection, and not for two collections, on an unbound list or in the trade composer.
+
 ## 4. Check
 
 - [x] 4.1 With two prices on a local unbound sale list, check Copy as new list, CSV export, import of that file into an empty list, Remove from list on a combined card and on one card, and sort by price. Verify: both prices and notes survive the copy, the export and the import, and one card's Remove leaves the other entry.

@@ -686,6 +686,7 @@ function ListEntries() {
           slug={list.slug}
           currency={currency}
           canAddPrice={canAddPrice}
+          isProfileBind={list.isProfileBind}
           finalFocus={setDialog.finalFocus}
         />
       ) : null}

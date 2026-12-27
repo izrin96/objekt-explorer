@@ -32,6 +32,7 @@ On their own sale list that is not bound to a Cosmo profile, while not comparing
 #### Scenario: Bound sale list
 - **WHEN** the owner opens an objekt's menu on a sale list bound to a profile
 - **THEN** Set price is there and Add another price is not
+- **AND** when everything Set price is about to change is one collection, it says that each copy has its own price on this list
 
 #### Scenario: A visitor
 - **WHEN** a visitor opens an objekt's menu on "season one"

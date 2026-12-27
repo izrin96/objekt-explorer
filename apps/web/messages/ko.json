@@ -316,6 +316,7 @@
   "list_manage_objekt_set_price_note_placeholder": "예: 세트로만 판매",
   "list_manage_objekt_set_price_clear_hint": "0으로 설정하면 가격이 초기화됩니다",
   "list_set_price_differ": "가격이나 메모가 서로 다릅니다. 저장하면 모두 같은 값으로 바뀝니다.",
+  "list_set_price_by_copy": "이 목록에서는 같은 오브젝트라도 하나하나 가격이 따로 있습니다. 가격을 다르게 하려면 하나씩 설정해 주세요.",
   "list_manage_objekt_no_list_message": "아직 목록이 없습니다.",
   "list_add_no_sale_list": "아직 이 오브젝트를 보유한 프로필에 연결된 판매 목록이 없습니다.",
   "list_manage_objekt_create_one_here": "여기서 만들기",

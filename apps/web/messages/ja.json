@@ -316,6 +316,7 @@
   "list_manage_objekt_set_price_note_placeholder": "例: セット販売のみ",
   "list_manage_objekt_set_price_clear_hint": "0に設定すると価格がクリアされます",
   "list_set_price_differ": "価格またはメモが異なります。保存すると、すべて同じ内容になります。",
+  "list_set_price_by_copy": "このリストでは、同じObjektでも1枚ごとに価格があります。価格を変えるには、1枚ずつ設定してください。",
   "list_manage_objekt_no_list_message": "リストがまだありません。",
   "list_add_no_sale_list": "これを所持するプロフィールに紐付けた販売リストがまだありません。",
   "list_manage_objekt_create_one_here": "ここで作成",
