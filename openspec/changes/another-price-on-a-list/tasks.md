@@ -1,0 +1,29 @@
+# Tasks
+
+Each task ends with lint, typecheck and build passing for `web`.
+
+## 1. Is it still wanted?
+
+- [x] 1.1 Read the Cosmo metadata of the first Reprint Series token (the sale opens 2026-12-28 00:00 KST) and record its name, attributes, number and image in `design/backlog.md`, "Two prices for one objekt". If its name differs from the original's, stop and ask the owner whether to go on. Verify: the token id and what differs are in the backlog, and the owner has answered if asked.
+
+## 2. The combined card
+
+- [x] 2.1 In `features/list/list-price.ts`, add `entriesAsk`, `sharedNote`, `entriesDiffer` and the converted range, as design.md, Decisions 5 to 7 say. Verify: `list-price.test.ts` covers two prices, equal prices, one entry without a price, QYOP beside a price, QYOP alone, nothing set, conversion off, and notes that match, differ and are missing on one entry.
+- [x] 2.2 Use them in `renderObjekt` in `list-view.tsx` for a card that stands for several entries. Verify on local lists, unbound and bound, with Combine on and off, as owner and visitor, at 1440 px and 390 px: the range fits the card, one-entry cards read as before, and a want list and a have list are unchanged.
+
+## 3. Adding and setting
+
+- [x] 3.1 Add the five strings to `apps/web/messages/{en,ko,ja}.json` as design.md, Decision 8 lists them, and regenerate `src/paraglide/`. Verify: every key exists in all three languages.
+- [x] 3.2 Add `add-price-dialog.tsx`, its state in `use-entry-dialogs.ts` and its item in `use-list-entry-actions.tsx`. Verify on a local unbound sale list: a second entry appears with its price and note and the first is unchanged; Save is disabled with only a note or with 0; QYOP alone saves; Cancel adds nothing; focus returns to the card, or to the list's title when a combined card was drawn again under its new entry. The item is missing on a bound sale list, have, want and general lists, while comparing, and for a visitor.
+- [x] 3.3 Show `list_set_price_differ` in `set-price-dialog.tsx` when `entriesDiffer`, tied to the form for a screen reader. Verify: it shows for a combined card with two prices and for ticked cards that differ, not for one entry or equal ones, and Save still works.
+
+## 4. Check
+
+- [x] 4.1 With two prices on a local unbound sale list, check Copy as new list, CSV export, import of that file into an empty list, Remove from list on a combined card and on one card, and sort by price. Verify: both prices and notes survive the copy, the export and the import, and one card's Remove leaves the other entry.
+- [x] 4.2 Say whether any `AGENTS.md` changed (none did). No changelog entry yet: the owner is not ready to announce it (2026-12-28). Verify: `bun run check` passes.
+
+## Workflow follow-up
+
+- A native reader checks the new ko and ja strings.
+- Add the changelog entry, in English, when the owner wants to announce it.
+- Tell Neaylis once it is live, and ask whether the two prices were for the original and the reprint.

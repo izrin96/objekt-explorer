@@ -52,14 +52,16 @@ import { refusalText } from "@/lib/refusal";
 import { m } from "@/paraglide/messages";
 import { useClearSelectionOnNavigate, useSelection } from "@/stores/selection";
 
+import { AddPriceDialog } from "./add-price-dialog";
 import { AddToListProvider } from "./add-to-list-dialog";
 import { AddToListAction, AddToListMenuItem } from "./add-to-list-menu-item";
 import { FixSets } from "./fix-sets-dialog";
 import { EmptyList } from "./list-empty";
 import { LIST_TITLE_ID } from "./list-header";
-import { formatConvertedPrice, formatPrice } from "./list-price";
+import { askText, convertedAskText, entriesAsk, sharedNote } from "./list-price";
 import { ListPartHeading, ListSets } from "./list-sets";
 import { activeNearOf, matchedRules, matchesBody, rulesOnly } from "./list-view-rules";
+import { everyCopyOf, refreshOpened } from "./opened-entries";
 import { refetchStaleList } from "./queries";
 import { RatioChip } from "./ratio-chip";
 import { groupRatio, ratioSideOf, ratioTargets } from "./ratio-text";
@@ -184,7 +186,7 @@ function ListEntries() {
 
   const ids = useSelection((s) => s.ids);
   const toggle = useSelection((s) => s.toggle);
-  const [activeGroup, setActiveGroup] = useState<ListObjekt[]>([]);
+  const [openedEntries, setOpenedEntries] = useState<ListObjekt[]>([]);
   const openedSetTile = useRef<Element | null>(null);
   const [ruleObjekt, setRuleObjekt] = useState<ValidObjekt | null>(null);
 
@@ -197,6 +199,7 @@ function ListEntries() {
 
   const isSale = list.listType === "sale" && list.currency !== null;
   const canPrice = isOwner && isSale;
+  const canAddPrice = canPrice && !list.isProfileBind;
   const ratioSide = ratioSideOf(list.listType);
   const canRatio = isOwner && ratioSide !== null;
   const canCount = isOwner && isWant;
@@ -220,7 +223,8 @@ function ListEntries() {
   );
 
   const dialogs = useEntryDialogs();
-  const { openPrice, openRatio, openCount, openRemove, openSet, openUngroup } = dialogs;
+  const { openPrice, openAddPrice, openRatio, openCount, openRemove, openSet, openUngroup } =
+    dialogs;
   const openUngroupOf = useCallback(
     (inSets: ListObjekt[]) => openUngroup(setsOf(setEntries ?? [], inSets)),
     [openUngroup, setEntries],
@@ -250,11 +254,13 @@ function ListEntries() {
     {
       isOwner,
       canPrice,
+      canAddPrice,
       canRatio,
       canCount,
       canSet,
       comparing: compare !== null,
       openPrice,
+      openAddPrice,
       openRatio,
       openCount,
       openRemove,
@@ -275,7 +281,8 @@ function ListEntries() {
       const item = isWant ? oldestFirst(cell.item) : cell.item;
       const objekt = item[0];
       if (!objekt) return null;
-      const unpriced = objekt.price === null && !objekt.isQyop;
+      const ask = isSale ? entriesAsk(item) : null;
+      const price = ask && askText(ask, currency, canPrice);
       const ratio = ratioSide ? groupRatio(item, listRatio) : null;
 
       return (
@@ -285,18 +292,16 @@ function ListEntries() {
           onToggleSelect={user ? (value) => toggle(value.id) : undefined}
           onOpen={() => {
             openedSetTile.current = null;
-            setActiveGroup(item);
+            setOpenedEntries(item);
           }}
           qty={item.length > 1 ? item.length : undefined}
           hideSerial={grouped || list.hideSerial === true}
           untransferable={isUntransferableGroup(item)}
-          price={isSale ? formatPrice(currency, objekt, canPrice) : undefined}
-          priceMuted={isSale && unpriced}
-          priceConverted={
-            isSale ? formatConvertedPrice(currency, objekt, formatConverted) : undefined
-          }
+          price={price?.text}
+          priceMuted={price?.muted}
+          priceConverted={ask ? convertedAskText(ask, currency, formatConverted) : undefined}
           onPriceClick={canPrice && compare === null ? () => openPrice(item) : undefined}
-          note={isSale ? objekt.note : undefined}
+          note={isSale ? sharedNote(item) : undefined}
           badge={
             ratio && ratioSide ? (
               <RatioChip
@@ -345,22 +350,12 @@ function ListEntries() {
   );
 
   const showOwned = list.isProfileBind && list.hideSerial !== true;
-  const activeObjekt = activeGroup[0] ?? null;
-  // the drawer outlives a Set count, and Remove from the rows it opened with would miss the new ones
-  const activeTile = useMemo(() => {
-    if (!isWant) {
-      const now = new Map(
-        [...shown, ...near.sets.flatMap(({ members }) => members)].map((objekt) => [
-          objekt.entryId,
-          objekt,
-        ]),
-      );
-      return activeGroup.map((objekt) => now.get(objekt.entryId) ?? objekt);
-    }
-    const slug = activeGroup[0]?.slug;
-    const now = filtered.filter((objekt) => objekt.slug === slug);
-    return now.length > 0 ? now : activeGroup;
-  }, [isWant, activeGroup, filtered, shown, near.sets]);
+  const activeObjekt = openedEntries[0] ?? null;
+  const gainsCopies = isWant || (grouped && canAddPrice);
+  const currentEntries = useMemo(() => {
+    const onPage = [...shown, ...near.sets.flatMap(({ members }) => members)];
+    return gainsCopies ? everyCopyOf(openedEntries, onPage) : refreshOpened(openedEntries, onPage);
+  }, [gainsCopies, openedEntries, shown, near.sets]);
   const activeSet =
     activeObjekt &&
     [...sets, ...near.sets].find(({ members }) =>
@@ -459,7 +454,7 @@ function ListEntries() {
     terms: listTerms,
     onOpen: (objekt: ListObjekt) => {
       openedSetTile.current = document.activeElement;
-      setActiveGroup([objekt]);
+      setOpenedEntries([objekt]);
     },
     actions: setTileActions
       ? (setId: number, from: Parameters<SetActions>[1]) => (
@@ -630,7 +625,7 @@ function ListEntries() {
       <ObjektDrawer
         objekt={activeObjekt ?? ruleObjekt}
         onClose={() => {
-          setActiveGroup([]);
+          setOpenedEntries([]);
           setRuleObjekt(null);
         }}
         owned={showOwned ? ownedCopies : undefined}
@@ -641,7 +636,7 @@ function ListEntries() {
             ? document.getElementById(LIST_TITLE_ID)
             : true
         }
-        menu={user && !ruleObjekt ? menuItems(activeTile) : undefined}
+        menu={user && !ruleObjekt ? menuItems(currentEntries) : undefined}
         note={
           activeObjekt && (activeSet || activeNear) ? (
             <>
@@ -655,7 +650,7 @@ function ListEntries() {
                 <NearNote
                   objekt={activeObjekt}
                   near={activeNear}
-                  onClose={() => setActiveGroup([])}
+                  onClose={() => setOpenedEntries([])}
                   onCompose={openComposer}
                 />
               ) : null}
@@ -665,6 +660,14 @@ function ListEntries() {
       />
 
       {canPrice ? <SetPriceDialog {...dialogs.price} slug={list.slug} currency={currency} /> : null}
+      {canAddPrice ? (
+        <AddPriceDialog
+          {...dialogs.addPrice}
+          slug={list.slug}
+          currency={currency}
+          finalFocus={setDialog.finalFocus}
+        />
+      ) : null}
       {canRatio && ratioSide ? (
         <SetRatioDialog
           {...dialogs.ratio}

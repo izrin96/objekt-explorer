@@ -1,3 +1,4 @@
+import { WarningIcon } from "@phosphor-icons/react";
 import type { ListObjekt } from "@repo/lib/types/objekt";
 import { useState } from "react";
 
@@ -16,6 +17,7 @@ import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
 
 import { useUpdateEntryPrices } from "./actions";
+import { entriesDiffer } from "./list-price";
 import { PriceFields, type PriceValue } from "./price-fields";
 
 type Props = {
@@ -66,7 +68,15 @@ function SetPriceForm({
     <>
       <DialogHeader>
         <DialogTitle className="font-display">{m.list_manage_objekt_set_price_title()}</DialogTitle>
-        <DialogDescription>{m.list_manage_objekt_set_price_desc({ currency })}</DialogDescription>
+        <DialogDescription>
+          {m.list_manage_objekt_set_price_desc({ currency })}
+          {entriesDiffer(objekts) ? (
+            <span className="text-warning-foreground mt-2 flex items-start gap-1.5 text-pretty">
+              <WarningIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+              {m.list_set_price_differ()}
+            </span>
+          ) : null}
+        </DialogDescription>
         <p className="text-sm font-medium">
           {objekts.length === 1
             ? m.objekt_count_single()

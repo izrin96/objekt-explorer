@@ -28,7 +28,7 @@ import {
   toFilterSearch,
 } from "@/features/filters/picker-filters";
 import type { StoredList } from "@/features/list/list-draft";
-import { formatPrice } from "@/features/list/list-price";
+import { askText, entriesAsk } from "@/features/list/list-price";
 import { listEntriesOptions, listFindOptions } from "@/features/list/queries";
 import { RatioChip } from "@/features/list/ratio-chip";
 import { groupRatio, type RatioSide, ratioName } from "@/features/list/ratio-text";
@@ -409,6 +409,7 @@ function EntryTile({
 }) {
   const [entry] = tile;
   const applied = side ? groupRatio(tile, listRatio) : null;
+  const price = currency === null ? null : askText(entriesAsk([entry]), currency, false);
   return (
     <TickTile
       objekt={entry}
@@ -434,12 +435,8 @@ function EntryTile({
         ) : undefined
       }
       caption={
-        currency === null ? undefined : (
-          <PriceCaption
-            price={formatPrice(currency, entry, false)}
-            priceMuted={entry.price === null && !entry.isQyop}
-            note={entry.note}
-          />
+        price === null ? undefined : (
+          <PriceCaption price={price.text} priceMuted={price.muted} note={entry.note} />
         )
       }
     />

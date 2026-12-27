@@ -6,10 +6,12 @@ import { looseOf, type SetGroup } from "./set-entries";
 
 export function useEntryDialogs() {
   const [priceTarget, setPriceTarget] = useState<ListObjekt[]>([]);
+  const [addPriceTarget, setAddPriceTarget] = useState<ListObjekt | null>(null);
   const [ratioTarget, setRatioTarget] = useState<ListObjekt[]>([]);
   const [countTarget, setCountTarget] = useState<ListObjekt[]>([]);
   const [removeTarget, setRemoveTarget] = useState<ListObjekt[]>([]);
   const [priceOpen, setPriceOpen] = useState(false);
+  const [addPriceOpen, setAddPriceOpen] = useState(false);
   const [ratioOpen, setRatioOpen] = useState(false);
   const [countOpen, setCountOpen] = useState(false);
   const [removeOpen, setRemoveOpen] = useState(false);
@@ -24,6 +26,11 @@ export function useEntryDialogs() {
   const openPrice = useCallback((objekts: ListObjekt[]) => {
     setPriceTarget(looseOf(objekts));
     setPriceOpen(true);
+  }, []);
+
+  const openAddPrice = useCallback((objekt: ListObjekt) => {
+    setAddPriceTarget(objekt);
+    setAddPriceOpen(true);
   }, []);
 
   const openRatio = useCallback((objekts: ListObjekt[]) => {
@@ -57,10 +64,12 @@ export function useEntryDialogs() {
     openSet,
     set: { open: setOpen, onOpenChange: setSetOpen, ...setTarget },
     openPrice,
+    openAddPrice,
     openRatio,
     openCount,
     openRemove,
     price: { open: priceOpen, onOpenChange: setPriceOpen, objekts: priceTarget },
+    addPrice: { open: addPriceOpen, onOpenChange: setAddPriceOpen, objekt: addPriceTarget },
     ratio: { open: ratioOpen, onOpenChange: setRatioOpen, objekts: ratioTarget },
     count: { open: countOpen, onOpenChange: setCountOpen, objekts: countTarget },
     remove: { open: removeOpen, onOpenChange: setRemoveOpen, objekts: removeTarget },

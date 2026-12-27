@@ -5,6 +5,7 @@ import {
   ScalesIcon,
   StackIcon,
   StackPlusIcon,
+  TagIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
 import type { ListObjekt } from "@repo/lib/types/objekt";
@@ -21,14 +22,19 @@ import type { SetDialogMode } from "./set-dialog";
 import { canGroup, looseOf, setIdsOf } from "./set-entries";
 import type { SetTileActions } from "./set-member-actions";
 
+const openMenuTrigger = () =>
+  document.querySelector<HTMLElement>("[aria-haspopup=menu][aria-expanded=true]");
+
 export function useListEntryActions({
   isOwner,
   canPrice,
+  canAddPrice,
   canRatio,
   canCount,
   canSet,
   comparing,
   openPrice,
+  openAddPrice,
   openRatio,
   openCount,
   openRemove,
@@ -39,11 +45,13 @@ export function useListEntryActions({
 }: {
   isOwner: boolean;
   canPrice: boolean;
+  canAddPrice: boolean;
   canRatio: boolean;
   canCount: boolean;
   canSet: boolean;
   comparing: boolean;
   openPrice: (objekts: ListObjekt[]) => void;
+  openAddPrice: (objekt: ListObjekt) => void;
   openRatio: (objekts: ListObjekt[]) => void;
   openCount: (objekts: ListObjekt[]) => void;
   openRemove: (objekts: ListObjekt[]) => void;
@@ -128,6 +136,14 @@ export function useListEntryActions({
               {m.objekt_menu_set_price()}
             </MenuItem>
           ) : null}
+          {canAddPrice && !comparing ? (
+            <MenuItem
+              onClick={() => openFrom(openMenuTrigger() ?? "menu", () => openAddPrice(objekt))}
+            >
+              <TagIcon />
+              {m.objekt_menu_add_price()}
+            </MenuItem>
+          ) : null}
           {canRatio && !comparing && !inSet ? (
             <MenuItem onClick={() => openRatio(objekts)}>
               <ScalesIcon />
@@ -155,11 +171,13 @@ export function useListEntryActions({
     [
       isOwner,
       canPrice,
+      canAddPrice,
       canRatio,
       canCount,
       sets,
       comparing,
       openPrice,
+      openAddPrice,
       openRatio,
       openCount,
       openRemove,
@@ -169,7 +187,7 @@ export function useListEntryActions({
     ],
   );
 
-  const priced = looseOf(selected);
+  const priced = looseOf(targets);
 
   const ownerActions: SelectBarAction[] = [
     ...(isOwner

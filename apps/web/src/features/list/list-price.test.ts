@@ -2,7 +2,14 @@ import { describe, expect, test } from "bun:test";
 
 import { m } from "@/paraglide/messages";
 
-import { stackPriceText } from "./list-price";
+import {
+  askText,
+  convertedAskText,
+  entriesAsk,
+  entriesDiffer,
+  sharedNote,
+  stackPriceText,
+} from "./list-price";
 
 const rm = (amount: number) => `RM ${amount}`;
 
@@ -29,5 +36,98 @@ describe("stackPriceText", () => {
 
   test("No price, muted, otherwise", () => {
     expect(stackPriceText({}, rm)).toEqual({ text: m.list_price_none(), muted: true });
+  });
+});
+
+const entry = (price: number | null, over: { isQyop?: boolean; note?: string | null } = {}) => ({
+  price,
+  isQyop: false,
+  note: null,
+  ...over,
+});
+const qyop = entry(null, { isQyop: true });
+
+describe("entriesAsk", () => {
+  test("the lowest and highest of two prices, in any order", () => {
+    expect(entriesAsk([entry(12), entry(5)])).toEqual({ price: { min: 5, max: 12 } });
+  });
+
+  test("equal prices are one", () => {
+    expect(entriesAsk([entry(5), entry(5)])).toEqual({ price: { min: 5, max: 5 } });
+  });
+
+  test("an entry without a price is left out", () => {
+    expect(entriesAsk([entry(null), entry(5)])).toEqual({ price: { min: 5, max: 5 } });
+  });
+
+  test("QYOP beside a price keeps both", () => {
+    expect(entriesAsk([qyop, entry(5)])).toEqual({ price: { min: 5, max: 5 }, qyop: true });
+  });
+
+  test("QYOP alone, and nothing set", () => {
+    expect(entriesAsk([qyop, entry(null)])).toEqual({ qyop: true });
+    expect(entriesAsk([entry(null), entry(null)])).toEqual({});
+  });
+});
+
+describe("askText", () => {
+  test("one price reads as a price", () => {
+    expect(askText({ price: { min: 5, max: 5 } }, "USD", true)).toEqual({
+      text: "$5.00",
+      muted: false,
+    });
+  });
+
+  test("two prices read as a range", () => {
+    expect(askText({ price: { min: 5, max: 12 } }, "USD", false).text).toBe("$5.00–$12.00");
+  });
+
+  test("nothing set offers Set price to the owner only", () => {
+    expect(askText({}, "USD", true)).toEqual({ text: m.objekt_set_price(), muted: true });
+    expect(askText({}, "USD", false)).toEqual({ text: m.list_price_none(), muted: true });
+  });
+});
+
+describe("convertedAskText", () => {
+  const ask = { price: { min: 5, max: 12 } };
+
+  test("converts both ends", () => {
+    expect(convertedAskText(ask, "USD", (amount) => rm(amount * 4))).toBe("RM 20–RM 48");
+  });
+
+  test("one amount when both ends read the same", () => {
+    expect(convertedAskText(ask, "USD", () => "RM 20")).toBe("RM 20");
+  });
+
+  test("nothing with conversion off or no price", () => {
+    expect(convertedAskText(ask, "USD", () => null)).toBeUndefined();
+    expect(convertedAskText({ qyop: true }, "USD", rm)).toBeUndefined();
+  });
+});
+
+describe("sharedNote", () => {
+  test("shows a note every entry has", () => {
+    expect(sharedNote([{ note: "Reprint" }, { note: "Reprint" }])).toBe("Reprint");
+    expect(sharedNote([{ note: "Reprint" }])).toBe("Reprint");
+  });
+
+  test("shows none when notes differ or one is missing", () => {
+    expect(sharedNote([{ note: "Original" }, { note: "Reprint" }])).toBeNull();
+    expect(sharedNote([{ note: "Reprint" }, { note: null }])).toBeNull();
+    expect(sharedNote([{ note: null }, { note: null }])).toBeNull();
+  });
+});
+
+describe("entriesDiffer", () => {
+  test("true when a price, QYOP or note differs", () => {
+    expect(entriesDiffer([entry(12), entry(5)])).toBe(true);
+    expect(entriesDiffer([entry(null), qyop])).toBe(true);
+    expect(entriesDiffer([entry(5, { note: "Original" }), entry(5)])).toBe(true);
+  });
+
+  test("false for one entry, equal ones and none", () => {
+    expect(entriesDiffer([entry(5)])).toBe(false);
+    expect(entriesDiffer([entry(5), entry(5)])).toBe(false);
+    expect(entriesDiffer([])).toBe(false);
   });
 });
