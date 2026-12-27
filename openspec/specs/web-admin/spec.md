@@ -389,7 +389,7 @@ The last four count only while the trade is in progress. Oldest accept first; ea
 - **THEN** T-1060 is listed with the objekt away and the time it breaks, 42 hours from now
 
 ### Requirement: Repeat breakers
-Trade tracking SHALL list the accounts at fault in two or more trades that failed in the range, most first. An account is at fault in a failed trade when it still owed a transfer while the other party had delivered everything, the rule behind the unfinished count in `web-verified-trades`, so the two never disagree. A trade cancelled with nothing sent harms no one and SHALL not count. Each row SHALL link to the account's console page.
+Trade tracking SHALL list the accounts at fault in two or more trades that failed in the range, most first. Fault SHALL follow the rule behind the unfinished count in `web-verified-trades` (Reputation, and Fault in a failed money trade), so the two never disagree. A trade cancelled with nothing sent harms no one and SHALL not count. Each row SHALL link to the account's console page.
 
 #### Scenario: Two failures
 - **WHEN** rin.trades was at fault in two failed trades in the range
@@ -406,6 +406,10 @@ Trade tracking SHALL list the accounts at fault in two or more trades that faile
 #### Scenario: Once is not repeat
 - **WHEN** yyn_shop was at fault in one trade in the range
 - **THEN** yyn_shop is not listed
+
+#### Scenario: Stopped sending in a money trade
+- **WHEN** yyn_shop was to be paid in two trades that failed while only yyn_shop still owed an objekt
+- **THEN** yyn_shop is not listed for them
 
 ### Requirement: Tracker health
 Trade tracking SHALL show how far the indexer has read the chain and whether it is behind, as the trade verifier already records and judges it (see Indexer delay in `web-verified-trades`), and when the verifier last ran. When the stored reading can't be read, the section SHALL say the state is unknown. It SHALL never show a time it did not read.

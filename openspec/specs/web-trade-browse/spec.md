@@ -194,6 +194,7 @@ The header sentence SHALL count the person across all of their listed lists, and
 
 The posts left out SHALL be left out by the server, so every page of the feed holds up to a full page of people. The order is newest bump first on Browse, as Mutual order defines under Mutual, and as the Mutual and One way sections define under Any (see Matches and Compare with). The filters SHALL combine. When no post is listed:
 - on For you with a collection filter or `slug` set, under Any or Mutual, it SHALL say that no posts match the filters and offer Reset, which keeps `match` and `list`;
+- otherwise on For you, under Any or Mutual, while the feed was narrowed to the viewer's selected artists and the selection leaves some artists out, it SHALL keep the title and the controls the next two cases give, and SHALL say that only the selected artists were checked and where to change them, in place of that nobody matches or can swap. When every list the matches were taken from holds no objekts, it SHALL say that instead;
 - otherwise under Any, the feed SHALL say that no posts match the viewer's lists and offer to show all posts on Browse, keeping the filters. With Compare with naming a list it SHALL also offer All my lists and Open list for that list, and otherwise Open your lists (`/list`). When every list the matches were taken from holds no objekts, it SHALL say so instead of that nobody has what they ask for;
 - otherwise under Mutual, it SHALL say that no one can swap with the viewer and offer to switch to Any, and with Compare with naming a list, All my lists;
 - under Any and Mutual, while Compare with names a list, the message SHALL name it ("No posts match spares", "No one can swap with you for spares");
@@ -270,7 +271,7 @@ A filter value that does not parse SHALL be ignored.
 
 #### Scenario: Combined with a type
 - **WHEN** Matches is Any and the viewer picks WTB
-- **THEN** only want-list posts asking for a collection on the viewer's bound have lists are listed
+- **THEN** only posts tagged WTB are listed, each asking for a collection the viewer's bound lists can give it: from a sale list, or from a have list where the post also takes swaps
 
 #### Scenario: Nothing matches
 - **WHEN** Matches is Any and no post matches the viewer's lists
@@ -287,6 +288,14 @@ A filter value that does not parse SHALL be ignored.
 #### Scenario: No lists
 - **WHEN** a signed-in viewer with no want list and no bound have or sale list opens `/trade?match=any`
 - **THEN** there is no Matches control, the matches prompt stands in its place, and every post is listed
+
+#### Scenario: An alert outside the selected artists
+- **WHEN** the viewer has only tripleS selected, their want list "binary hunt" also holds HaSeul 302Z of ARTMS, two people list it, and the viewer opens the alert for both matches
+- **THEN** For you reads "No posts match binary hunt", then "Only your selected artists are checked here. To check the rest, change Artists in your avatar menu.", and not that nobody on Trade has it
+
+#### Scenario: Can swap outside the selected artists
+- **WHEN** the same viewer turns Can swap on and the only person who can swap lists ARTMS objekts
+- **THEN** the feed says that only the selected artists are checked, and not that nobody can swap right now
 
 ### Requirement: Matches to the signed-in viewer
 For a signed-in viewer, each person's row on Browse and on For you SHALL show that person's counts. They are taken across all of the person's listed have, sale and want lists (on Trade, not idle), with the rules and ownership check of `web-trade-for-you`. They are counted against the viewer's lists, or, on For you, against the lists Compare with names:
@@ -657,11 +666,11 @@ Each person in the feed SHALL be one row, a bordered card on the card surface, o
   - the avatar;
   - the name, headed as For you heads a partner (see `web-trade-for-you` Partner identity), linking to the profile, with the Discord and X badges the person chose to show, wrapping onto the next line when they don't fit. On Browse, the viewer's own row SHALL carry a muted "You" tag after the name;
   - the reputation line (see `web-verified-trades`), wrapping between its " · " segments rather than truncating, so its full text always shows;
-  - for a signed-in viewer on another person's row, the header sentence, from the counts in Matches to the signed-in viewer, with A the "They have" count, B the "You have" count and M the mutual score. Beside the name, a chip: "You can swap M", tinted, when M is above zero; any other row has no chip. Under the reputation line, a muted line with "They have A you want" when A is above zero and "You have B they want" when B is above zero. With no count above zero the row SHALL show neither, so a row without them reads as no match. Each number SHALL be in monospace and stand out from the words, and the visible words SHALL be the accessible text;
+  - for a signed-in viewer on another person's row, the header sentence, from the counts in Matches to the signed-in viewer, with A the "They have" count, B the "You have" count and M the mutual score. A chip, "You can swap M", when M is above zero, on the post M comes from (see Swap chip on its post); any other row has no chip. Under the reputation line, a muted line with "They have A you want" when A is above zero and "You have B they want" when B is above zero. With no count above zero the row SHALL show neither, so a row without them reads as no match. Each number SHALL be in monospace and stand out from the words, and the visible words SHALL be the accessible text;
   - on the reputation line, after it, muted: the number of the person's kept posts ("3 posts"), every post the row holds under the current filters, whether the row shows it or "Show N more" holds it back and when their newest post was last bumped, or last changed if that is later;
   - the ⋯ menu, holding View Trade page, which opens their person page, and Copy link, which copies it (see `web-trade-person-pages`), then Hide, Block and Report for a signed-in viewer who is not the person; a signed-out visitor's menu holds View Trade page and Copy link alone. View Trade page SHALL be left out on the person page itself. Both SHALL be disabled, saying why, for a person with no linked Cosmo profile. The name keeps linking to the profile.
 - **Actions**: Message, then Make offer as the primary button, both for the row's lead post (see Message a post's owner and Make offer on a post). An account that doesn't take messages from the viewer shows "Not taking messages" in their place. For a person with no linked Cosmo profile, Make offer shows disabled with its reason. The viewer's own row has no Message or Make offer; on their person and post pages it carries the owner's actions instead (see `web-trade-person-pages` Owner's view).
-- **Posts**, under the header: each of the person's kept posts, in this order: posts with a list count above zero first, most matched collections first; then the rest, newest bump first. The first post in this order is the row's lead post. Each post shows:
+- **Posts**, under the header: each of the person's kept posts, in this order: the post the mutual score comes from first; then posts with a list count above zero, most matched collections first; then the rest, newest bump first. The first post in this order is the row's lead post. Each post shows:
   - its tags, which say what it takes (see Tag help);
   - a WTT post with both lists: the HAVE strip and the WANT strip side by side, sharing the width equally, with a ⇄ mark between them;
   - a post with one side (WTS, WTB, or half a pair): that one strip across the width;
@@ -670,9 +679,9 @@ Each person in the feed SHALL be one row, a bordered card on the card surface, o
   - a ⋯ menu (see Post menu) holding View post, which opens that post's page, and Copy link, which copies it (see `web-trade-person-pages`), both disabled, saying why, for a person with no linked Cosmo profile. View post SHALL be left out on that post's own page.
 - **All lists**: the row SHALL show every post it holds.
 
-**Strip**: a monospace role label in its list type's colour, then " · " and the list's name, truncated to one line, then the list's own count when above zero ("14 you want", "2 you have"), on a tinted chip in monospace; under a narrowing filter the label reads as Filters says. The label SHALL link to the list page, carrying the list's name in its title; the list's description sits under the post's sides (see Posts). The count SHALL sit beside the link, not in it, and activating it SHALL open a popover, "Matched with your lists", naming each of the viewer's lists that count was taken against, with its type and a link to it: on a want list the viewer's have and sale lists, on a have or sale list the viewer's want lists, as Compare with narrows them. Under a want list, it SHALL also name each rule the match went through, "via rule" with the rule's label and how many collections, on Browse as on For you (see Matched through your rules). Under it, one line of thumbnails 2.5rem wide with no caption, ringed objekts first. A strip SHALL never wrap: it shows as many thumbnails as fit its width, and when some don't fit, the last place holds a "+N" tile counting the copies not shown. On a narrowed strip that shows its count chip, which counts collections, the "+N" tile SHALL count the collections not shown instead, and "of N" the list's collections, as its sheet's All tab does, so they all read in one unit.
+**Strip**: a monospace role label in its list type's colour, then " · " and the list's name, truncated to one line, then the list's own count when above zero ("14 you want", "2 you have"), on an outlined chip (see Trade colours); under a narrowing filter the label reads as Filters says. The label SHALL link to the list page, carrying the list's name in its title; the list's description sits under the post's sides (see Posts). The count SHALL sit beside the link, not in it, and activating it SHALL open a popover, "Matched with your lists", naming each of the viewer's lists that count was taken against, with its type and a link to it: on a want list the viewer's have and sale lists, on a have or sale list the viewer's want lists, as Compare with narrows them. Under a want list, it SHALL also name each rule the match went through, "via rule" with the rule's label and how many collections, on Browse as on For you (see Matched through your rules). Under it, one line of thumbnails 2.5rem wide with no caption, ringed objekts first. A strip SHALL never wrap: it shows as many thumbnails as fit its width, and when some don't fit, the last place holds a "+N" tile counting the copies not shown. On a narrowed strip that shows its count chip, which counts collections, the "+N" tile SHALL count the collections not shown instead, as its sheet's All tab does, and "of N" all the collections the list wants or offers, those its rules want included, so the count is never above it.
 
-**All of a list.** Activating a strip's "+N" tile SHALL open a sheet of that one list, never of the person's other posts, sliding in from the end side at every width: the viewport less 3rem below `sm`, up to 48rem from `sm` up. Its title is the list's name and its description the list's type. When the list has a description, the sheet SHALL show it in full above the objekts, scrolling with them. It SHALL list the list's objekts in columns that follow its width, one per 112 px and at least three, as the objekt pickers lay theirs out, copies of a collection stacked into one card with their count, those that match the viewer ringed as the strip rings them and first, then newest; a rule's objekts stay on its tile. When any match, two tabs SHALL lead it, "N you want" (on a want list "N you have") and "All N", counting collections, with the matching tab open first; otherwise it shows the list alone. Every collection of the list SHALL be reachable by scrolling, however many it holds: the objekts load in pages as the viewer nears the end of those shown, and nothing is left for the list page to show. On a sale side, each card SHALL show its price under its art, as the list page shows it: one price when every priced copy of its stack agrees, the lowest and highest ("RM 10–RM 15") when they differ, "QYOP" when no copy is priced and one is QYOP, and otherwise "No price", muted. A card whose copies carry notes SHALL offer them behind the note button beside its price, each distinct note once. A have or want side's cards SHALL show no price or note. The rings follow For you's Compare with, the owner's own list rings nothing, and a signed-out visitor sees no rings or tabs. A want side's rules SHALL lead the sheet as the strip's RULE tiles, since its objekt counts leave them out. When the feed's filters or matching narrowed the strip, the sheet SHALL still show the whole list of objekts and say that those aren't filtered; the RULE tiles keep the strip's counts. The objekts SHALL load only when the sheet opens. Activating an objekt SHALL close the sheet and open the objekt view. The footer SHALL offer Open list, which goes to the list page, and Close. On a post not the viewer's own, it SHALL first offer Message about this post and Make offer on this post, for the same post and under the same rules as its ⋯ menu (see Message a post's owner and Where Make offer on one post shows), each closing the sheet before it opens anything. The footer SHALL wrap rather than scroll sideways.
+**All of a list.** Activating a strip's "+N" tile SHALL open a sheet of that one list, never of the person's other posts, sliding in from the end side at every width: the viewport less 3rem below `sm`, up to 48rem from `sm` up. Its title is the list's name and its description the list's type. When the list has a description, the sheet SHALL show it in full above the objekts, scrolling with them. It SHALL list the list's objekts in columns that follow its width, one per 112 px and at least three, as the objekt pickers lay theirs out, copies of a collection stacked into one card with their count, those that match the viewer ringed as the strip rings them and first, then newest; a rule's objekts stay on its tile. When any match, two tabs SHALL lead it, "N you want" (on a want list "N you have") and "All N", counting collections, with the matching tab open first; otherwise it shows the list alone. Every collection of the list SHALL be reachable by scrolling, however many it holds: the objekts load in pages as the viewer nears the end of those shown, and nothing is left for the list page to show. On a sale side, each card SHALL show its price under its art, as the list page shows it: one price when every priced copy of its stack agrees, the lowest and highest ("RM 10–RM 15") when they differ, "QYOP" when no copy is priced and one is QYOP, and otherwise "No price", muted. A card whose copies carry notes SHALL offer them behind the note button beside its price, each distinct note once. A have or want side's cards SHALL show no price or note. The rings follow For you's Compare with, the owner's own list rings nothing, and a signed-out visitor sees no rings or tabs. A want side's rules SHALL lead the sheet as the strip's RULE tiles, since its objekt counts leave them out. When the feed's filters or matching narrowed the strip, the sheet SHALL still show the whole list of objekts and say that those aren't filtered; the RULE tiles keep the strip's counts, except as A match count shows once says. The objekts SHALL load only when the sheet opens. Activating an objekt SHALL close the sheet and open the objekt view. The footer SHALL offer Open list, which goes to the list page, and Close. On a post not the viewer's own, it SHALL first offer Message about this post and Make offer on this post, for the same post and under the same rules as its ⋯ menu (see Message a post's owner and Where Make offer on one post shows), each closing the sheet before it opens anything. The footer SHALL wrap rather than scroll sideways.
 
 From `@3xl` of the feed's width, the actions SHALL sit at the header's end and the posts SHALL be indented to start under the name. Narrower, the row SHALL stack: the header, each strip at full width with the ⇄ mark turned to point down, then the actions in one row, Make offer filling the remaining width. The strips SHALL still not wrap, and the page SHALL not scroll sideways. Every row SHALL have the same layout whatever the number of objekts.
 
@@ -814,7 +823,7 @@ From `@3xl` of the feed's width, the actions SHALL sit at the header's end and t
 
 #### Scenario: Mutual post on For you
 - **WHEN** on For you a person has a mutual score of 2 with the viewer
-- **THEN** the chip beside the name reads "You can swap 2" on an indigo tint
+- **THEN** the post the 2 come from is first, and its chip reads "You can swap 2" in the page's text colour
 
 #### Scenario: View a person's Trade page
 - **WHEN** a viewer on Browse chooses View Trade page in the ⋯ menu of rin.trades's row
@@ -847,8 +856,8 @@ From `@3xl` of the feed's width, the actions SHALL sit at the header's end and t
 ### Requirement: Trade colours
 Trade rows on Browse and For you SHALL colour their type marks (see `web-lists` List type colours):
 - post tags, list badges and strip role labels take their list type's colour;
-- the "You can swap N" chip is an indigo tint, and the numbers of the counts under the name stay neutral;
-- a list's count chip is neutral text on a tint of the success colour.
+- the "You can swap N" chip, a list's count chip and a rule's "N you have" take the page's text colour, as a matched card's ring does, the swap chip with the stronger edge;
+- the numbers of the counts under the name stay neutral.
 
 Rows, buttons, avatars and backgrounds SHALL stay neutral.
 
@@ -858,7 +867,7 @@ Rows, buttons, avatars and backgrounds SHALL stay neutral.
 
 #### Scenario: Mutual partner
 - **WHEN** rin.trades's row reads "You can swap 2", with 14 collections on have list "spares" and 2 the viewer has on want list "binary hunt"
-- **THEN** the "You can swap 2" chip is indigo, the HAVE label is teal and the WANT label amber, and the chips read "14 you want" and "2 you have"
+- **THEN** the "You can swap 2" chip and the count chips are in the page's text colour, the HAVE label is teal and the WANT label amber, and the chips read "14 you want" and "2 you have"
 
 ### Requirement: Matches and Compare with
 For you (`/trade/for-you`) SHALL list the same people as Browse, in the same rows and with the same Post type menu and facets, narrowed by matching. It SHALL carry a toggle button labelled Can swap, pressed or not (see Layout for where it sits). Not pressed is Any, the default; pressed is Mutual, which the viewer sees named Can swap, never Mutual; the URL keeps `match=mutual`:
@@ -911,7 +920,7 @@ The help beside the controls SHALL describe the mutual score as what the two peo
 - `/trade?match=off` SHALL drop `match` and `list` and stay on Browse;
 - on a viewer who can't use For you, the redirected address then sends them on as Who sees it says.
 
-**Layout.** On every width, Compare with, the Can swap button and the help SHALL follow the Post type menu in that order; from `md` up they sit on the facet row after a divider. Below `md`, the Filters button, Reset, the Post type menu, Compare with, the Can swap button and the help SHALL sit in that order in one row that wraps onto further lines when it doesn't fit, so the page doesn't scroll sideways. The DOM order SHALL match the visual order, so keyboard order follows it. The compared-lists line SHALL sit under the row. There SHALL be no separate Matching button or sheet. A change SHALL apply at once.
+**Layout.** On every width, Compare with, the Can swap button and the help SHALL follow the Post type menu in that order, and Reset SHALL come last; from `md` up they sit on the facet row after a divider. Below `md`, the Filters button, the Artist, Member, Season and Class facets, the Post type menu, Compare with, the Can swap button, the help and Reset SHALL sit in that order in one row that wraps onto further lines when it doesn't fit, so the page doesn't scroll sideways. The DOM order SHALL match the visual order, so keyboard order follows it. The compared-lists line SHALL sit under the row. There SHALL be no separate Matching button or sheet. A change SHALL apply at once.
 
 #### Scenario: Default is Any
 - **WHEN** a signed-in viewer with want list "binary hunt" opens `/trade/for-you` with no parameters
@@ -1007,15 +1016,15 @@ The help beside the controls SHALL describe the mutual score as what the two peo
 
 #### Scenario: Phone
 - **WHEN** the viewer opens `/trade/for-you?match=mutual&list=spares` at 390 px
-- **THEN** the Filters button, Reset, the Post type menu, Compare with naming spares, the Can swap button (pressed) and the help wrap across the row's lines, no collection filter shows on the row, the compared-lists line sits under it, and the page doesn't scroll sideways
+- **THEN** the Filters button, Artist, Member, Season and Class, the Post type menu, Compare with naming spares, the Can swap button (pressed), the help and Reset wrap across the row's lines, no other collection filter shows on the row, the compared-lists line sits under it, and the page doesn't scroll sideways
 
 #### Scenario: Two sections under Any
 - **WHEN** the viewer opens `/trade/for-you`, rin.trades is mutual with one WTT post and one WTS post, and sodalove matches them one way
-- **THEN** the feed opens with the heading Mutual over rin.trades's row, holding both posts in the Trade card's order, then the heading One way over sodalove's row
+- **THEN** the feed opens with the heading Can swap over rin.trades's row, holding both posts in the Trade card's order, then the heading One way over sodalove's row
 
 #### Scenario: Mutual only through a sale list
 - **WHEN** under Any, jinsoul.blue is mutual with the viewer only through a sale list and a want list, and has no WTT post
-- **THEN** jinsoul.blue's row is listed under One way, not Mutual
+- **THEN** jinsoul.blue's row is listed under One way, not Can swap
 
 #### Scenario: Most matches first
 - **WHEN** under Any, sodalove's one-way counts add up to 7 and hyhedgehog's to 1, and hyhedgehog bumped more recently
@@ -1167,7 +1176,7 @@ The matching help (the ? beside Mutual only) SHALL be tables only, with no bulle
 
 #### Scenario: Post tags
 - **WHEN** the viewer opens the matching help
-- **THEN** the tag table describes WTT as a Swap post, WTB as a Buy post or a Swap or Sell post that would also pay, and WTS as a Sell post, each with what it matches, and notes that a Swap post that would also pay carries WTT and WTB
+- **THEN** the tag table describes WTT as a Swap post, WTB as a Buy post or a Swap or Sell post that would also pay, and WTS as a Sell post, each with what it matches, and notes that a Swap post that would also pay carries WTT and WTB. WTT matches the viewer's want lists open to swaps, their have lists and their sale lists open to swaps; WTB matches their sale lists; WTS matches their want lists open to buying and, on a Sell or swap post, those open to swaps
 
 #### Scenario: Open to grid
 - **WHEN** the viewer reads What matches your want list
@@ -1179,17 +1188,25 @@ The matching help (the ? beside Mutual only) SHALL be tables only, with no bulle
 
 #### Scenario: Good to know
 - **WHEN** the viewer reads Good to know
-- **THEN** labelled rows say that a post is a have or sale list and the want list linked to it, that all of a person's lists count toward one-way matches while Can swap counts inside one post of each person, what Compare with narrows to, that only objekts still owned and transferable count, that hidden and blocked people never show, and that a want list's rule counts like the objekts it covers, once per collection, and shows on a post as one RULE tile with how many of the viewer's it takes, and no bulleted sentences follow
+- **THEN** labelled rows say that a post is a have or sale list and the want list linked to it, that all of a person's lists count toward one-way matches while Can swap counts inside one post of each person, what Compare with narrows to, that only objekts still owned and transferable count, that hidden and blocked people never show, and that a want list's rule counts like the objekts it covers, once per collection, and shows on a post as one small stack of cards with how many of the viewer's it takes, and no bulleted sentences follow
 
 ### Requirement: Rules on a post
-A post whose want list holds rules SHALL show each rule in its Want strip as one tile, before the objekts: a card with a neutral RULE badge, its label ("CC366", "Cream02 FCO 3rd") and "any member" or its members. Activating a tile SHALL list the rule's objekts the viewer has.
+A post whose want list holds rules SHALL show each rule in its Want strip as one tile, above the strip's thumbnails and as tall: a small stack of cards (see Cards in a rule's stack), then the rule's name with one muted line under it (see Name of a rule on a post). The tile SHALL have no box and no RULE badge. Its text SHALL wrap in full, never cut. Activating a tile the viewer has objekts for SHALL list them; any other tile SHALL not be a control.
 
 #### Scenario: Rule tile
-- **WHEN** jinsoul.blue's WTT post wants the rule CC366, any member, and the viewer's bound have list holds Lynn CC366 and Nien CC366
-- **THEN** the Want strip starts with one CC366 tile reading "any member" and "2 you have", ringed, and no card per member
+- **WHEN** jinsoul.blue's WTT post wants the rule CC366, any member, with 24 objekts, and the viewer's bound have list holds Lynn CC366 and Nien CC366
+- **THEN** the Want strip starts with one tile reading "Any CC366" and "tripleS · 24 objekts", its front card ringed, beside the strip's "2 you have", and no card per member
+
+#### Scenario: Only a rule
+- **WHEN** a post's want list holds the rule SoHyun and Xinyu, any season, any class, and nothing else
+- **THEN** its Want side shows that stack with "Any SoHyun or Xinyu" beside it, and the words "any season" and "any class" appear nowhere on the post
+
+#### Scenario: Many members on a phone
+- **WHEN** a rule names 8 members and the post is shown at 390 px
+- **THEN** all 8 names are readable, wrapped beside the stack, and the page does not scroll sideways
 
 ### Requirement: Rule counts on a post
-For a signed-in viewer, each rule tile SHALL, only when N is above zero, read "N you have" and carry the match ring, N being the rule's objekts on the viewer's bound have lists, still owned, by the rules of Matches to the signed-in viewer. A tile whose N is zero SHALL show its label and members with no count and no ring. A rule's objekts SHALL count in the person's header sentence, the list's count and Can swap like objekts added by hand.
+For a signed-in viewer, each rule tile SHALL, only when N is above zero, read (see A match count shows once) "N you have" in place of how many objekts the rule wants, and carry the match ring on its front card. N is the rule's objekts on the viewer's bound have lists, still owned, by the rules of Matches to the signed-in viewer. A tile whose N is zero SHALL show no such count and no ring. A rule's objekts SHALL count in the person's header sentence, the list's count and Can swap like objekts added by hand.
 
 #### Scenario: Counted like objekts
 - **WHEN** that post's want list also holds the 3rd edition rule, of which the viewer has 2, and Kotone CC302, which the viewer has, and jinsoul.blue has 4 the viewer wants
@@ -1197,11 +1214,11 @@ For a signed-in viewer, each rule tile SHALL, only when N is above zero, read "N
 
 #### Scenario: Signed out
 - **WHEN** a visitor without a session sees the post
-- **THEN** the rule tiles show their labels with no count and no ring
+- **THEN** the rule tiles show their names and how many objekts each rule wants, with no "you have" count and no ring
 
 #### Scenario: Zero you have
 - **WHEN** a signed-in viewer's bound have lists hold none of the objekts a rule tile covers
-- **THEN** the tile shows its RULE badge, label and members, with no "0 you have" line and no ring
+- **THEN** the tile shows its stack, name and how many objekts the rule wants, with no "0 you have" and no ring
 
 ### Requirement: Post menu
 Each post on a person's row, on Browse, For you and the person and post pages, SHALL carry a ⋯ menu: a ghost icon button in a column of its own at the post's top end, never inside a strip's label. Its accessible name SHALL be "More actions for the post {list}", where `{list}` is the post's own list (the have list of a pair). On another person's post, the menu SHALL offer Make offer on this post and Message about this post first, then Show all of {list} for each strip, which opens that strip's "+N" sheet whether or not it has the tile, then View post and Copy link, then, for a signed-in viewer, Report this post…, which opens the report dialog for the post's owner naming that post (see `web-moderation` Reports with a Trade post attached). On the viewer's own post it SHALL offer Edit post first, then Show all of {list} for each strip, then View post, Copy link and Take off Trade (see Owner actions on a post).
@@ -2328,3 +2345,165 @@ The row's Make offer and Make offer on this post SHALL keep their names on every
 #### Scenario: A row with a sale post
 - **WHEN** a user sees a row whose only post is rin.trades's sale list "spares"
 - **THEN** the row reads "Make offer", and that post's menu reads "Make offer on this post"
+
+### Requirement: Post again is an edit of that post
+Post again SHALL treat the composer's changes as an edit of the post it was chosen on. Whatever kind, sides or lists the viewer posts, the post SHALL keep what Edit post keeps on a post on Trade: its number, its name, its description, its "Open to other offers" unless the viewer changes it, and who has hidden it.
+
+#### Scenario: Change the kind, then post
+- **WHEN** the viewer chooses Post again on Swap post `#P-007`, made in the composer, switches it to Buy, confirms removing Has and its objekts, and posts
+- **THEN** `#P-007` is on Trade as a Buy post with its name and description, and Has is gone
+
+#### Scenario: Stop following a list
+- **WHEN** the viewer chooses Post again on `#P-003`, whose Has follows "spares" and whose Wants is its own, stops following "spares", keeps a copy, and posts
+- **THEN** `#P-003` is on Trade with the copy as its Has, no second post is left under Not on Trade, and "spares" stays on `/list`, unpaired
+
+#### Scenario: Someone hid the post
+- **WHEN** a person who hid `#P-007` opens Trade after it was posted again as a Buy post
+- **THEN** `#P-007` stays hidden for them
+
+#### Scenario: Posted meanwhile in another tab
+- **WHEN** `#P-007` went back on Trade in another tab while this composer was open, and the viewer posts
+- **THEN** the changes apply to `#P-007`, and no second post is made
+
+### Requirement: Post again changes nothing before Post
+In a composer opened with Post again, a side the viewer removes SHALL be kept until Post, and no list SHALL be unpaired before it. Leaving the composer SHALL leave the post under Not on Trade as it was. On Post, a removed side SHALL leave the post as Edit and take off a post says. A post not yet posted, opened with Continue, SHALL keep the rule of Sides without lists.
+
+#### Scenario: Change the kind, then leave
+- **WHEN** the viewer chooses Post again on Swap post `#P-007`, made in the composer, switches it to Buy, confirms removing Has and its objekts, and leaves without posting
+- **THEN** Not on Trade lists `#P-007` with Has and its objekts, its name and its description
+
+### Requirement: Name of a rule on a post
+A rule's name on a post SHALL be "Any" and the first of these it has: its members joined with "or"; its collection's short name; its season, class and editions; its artist. The line under it SHALL hold, joined with " · " and leaving out what the name says or the rule leaves open: the artist; season, class and editions; how many objekts the rule wants now, whatever the feed's filters; and "Prio" with its prio members.
+
+#### Scenario: Members
+- **WHEN** a rule wants SoHyun and Xinyu of tripleS, any season, any class, and takes 963 objekts
+- **THEN** its tile reads "Any SoHyun or Xinyu" and "tripleS · 963 objekts"
+
+#### Scenario: Members of one set
+- **WHEN** a rule wants SeoYeon in Cream02 First, and takes 20 objekts, of which the viewer has 3
+- **THEN** its tile reads "Any SeoYeon" and "tripleS · Cream02 FCO · 3 you have"
+
+#### Scenario: Any member of a set
+- **WHEN** a rule wants Cream02 First, 3rd edition, any member, and takes 96 objekts
+- **THEN** its tile reads "Any Cream02 FCO 3rd" and "tripleS · 96 objekts"
+
+#### Scenario: Prio
+- **WHEN** a rule wants CC366 with prio Lynn, and takes 12 objekts
+- **THEN** its tile reads "Any CC366" and "tripleS · 12 objekts · Prio Lynn"
+
+#### Scenario: A whole artist
+- **WHEN** a rule wants any tripleS objekt
+- **THEN** its tile reads "Any tripleS", and the line under it holds the count without naming the artist again
+
+#### Scenario: Filtered feed
+- **WHEN** the viewer filters Browse to Special class, and 40 of the 963 objekts a rule wants are Special
+- **THEN** its tile still reads "963 objekts"
+
+### Requirement: Cards in a rule's stack
+A rule's stack SHALL hold up to three different objekts the rule wants now, only ones the feed's filters keep. From front to back, each SHALL be chosen by, in order: a member not in the stack yet before one that is; an objekt the viewer has before one they don't; the last added to the list first. A rule that wants fewer than three SHALL show as many cards as it wants. Its cards SHALL not be controls, and a screen reader SHALL hear the tile's words only.
+
+#### Scenario: Different members
+- **WHEN** a rule wants every Cream02 First objekt, and the last three added are all SeoYeon's
+- **THEN** its stack shows three different members
+
+#### Scenario: Two members
+- **WHEN** a rule wants SoHyun and Xinyu, and the viewer has SoHyun objekts only
+- **THEN** a SoHyun the viewer has is in front, a Xinyu is behind it, and the third is another SoHyun the viewer has
+
+#### Scenario: The viewer's own first
+- **WHEN** the viewer has one of the objekts a rule wants
+- **THEN** that objekt is the front card, ringed, and the cards behind it are others the rule wants
+
+#### Scenario: Filtered feed
+- **WHEN** the viewer filters Browse to Special class
+- **THEN** the stack of a rule that wants every class shows Special objekts only
+
+#### Scenario: One objekt left
+- **WHEN** a rule skips what its owner has, and wants one objekt now
+- **THEN** its stack is that one card, and its line reads "tripleS · 1 objekt"
+
+### Requirement: Rule stacks in the composer
+The composer's preview SHALL show each rule of its Wants side with the stack, name and line Trade gives it to a visitor, beside the rule's menu and ratio. It MAY pick other cards than Trade does. A rule that wants nothing now SHALL show one empty card and "0 objekts".
+
+#### Scenario: Preview of a rule
+- **WHEN** the viewer adds the rule CC366 with prio Lynn to Wants, and it wants 12 objekts
+- **THEN** the preview shows a stack of three CC366 cards, "Any CC366" and "tripleS · 12 objekts · Prio Lynn", with the rule's menu beside it
+
+#### Scenario: Ratio
+- **WHEN** the viewer gives that rule the ratio 2 on a Swap post
+- **THEN** "2:1" shows beside "Any CC366", in the preview and, once posted, on Trade
+
+### Requirement: Swap chip on its post
+The "You can swap N" chip SHALL sit on the post the mutual score comes from, after its tags, name and number, on Browse, For you and the person page. When the row doesn't show that post, because a filter leaves it out or "Show N more" holds it back, the chip SHALL sit beside the person's name instead. It SHALL show once on a row, and its number SHALL NOT change with the filters.
+
+#### Scenario: Two posts
+- **WHEN** rin.trades has a WTS post with 14 collections the viewer wants, and a WTT post through which the two can swap 2
+- **THEN** the WTT post is first with "You can swap 2" on it, the WTS post is under it with no such chip, and nothing sits beside rin.trades's name
+
+#### Scenario: The row acts on that post
+- **WHEN** the viewer activates Message on that row
+- **THEN** the conversation opens with a post card for the WTT post, the row's lead post
+
+#### Scenario: Filtered out
+- **WHEN** the viewer filters to a member only rin.trades's other WTT post holds
+- **THEN** that post shows with no chip, and "You can swap 2" sits beside the name
+
+#### Scenario: Message when the post is filtered out
+- **WHEN** a filter leaves the post the two can swap through out of rin.trades's row, and the viewer activates Message on the row
+- **THEN** the post card is for the first post the row shows, its lead post, though "You can swap 2" sits beside the name
+
+#### Scenario: Make offer when the post is filtered out
+- **WHEN** the viewer activates Make offer on that row
+- **THEN** the offer opens with the matches of the swap "You can swap 2" counts, on the post they come from
+
+#### Scenario: Another post's page
+- **WHEN** the viewer opens the page of rin.trades's WTS post
+- **THEN** "You can swap 2" sits beside the name, and once "Show 1 more" is chosen it sits on the WTT post only
+
+#### Scenario: On a phone
+- **WHEN** at 390 px that post has two tags, a name and a number
+- **THEN** the chip wraps to the next line whole, and the page does not scroll sideways
+
+### Requirement: A match count shows once
+When a rule tile's "N you have" is the same number as the list's own count on its strip, the tile SHALL keep how many objekts the rule wants instead. Its front card SHALL still carry the match ring, and choosing it SHALL still list the viewer's objekts. In the "+N" sheet, whose counts leave rules out, the tile SHALL read "N you have".
+
+#### Scenario: One rule takes them all
+- **WHEN** a want list holds one rule that wants 2,711 objekts, and its strip reads "9 you have", all through that rule
+- **THEN** the tile reads "2,711 objekts" with its front card ringed, choosing it lists the 9, and "9 you have" shows once on the post
+
+#### Scenario: Two rules share them
+- **WHEN** a strip reads "9 you have", 7 through one rule and 2 through another
+- **THEN** the tiles read "7 you have" and "2 you have"
+
+### Requirement: Total of a list with rules
+On a strip that shows its count chip and reads "of N", N SHALL count each collection once, whether it was added by hand, a rule wants it, or both.
+
+#### Scenario: A rule and one objekt
+- **WHEN** a want list holds one objekt added by hand and a rule that wants 2,711 others, and For you reads "9 you have" on it
+- **THEN** the strip reads "of 2,712", not "of 1"
+
+#### Scenario: A rule that covers the objekt
+- **WHEN** the rule also wants the objekt added by hand, and 2,711 in all
+- **THEN** the strip reads "of 2,711"
+
+#### Scenario: No rules
+- **WHEN** a have list holds 77 collections, one of which the viewer wants
+- **THEN** its strip still reads "of 77"
+
+### Requirement: Labels in normal case
+On Trade, a post's side labels, the section headings and the matching help's headings SHALL be written in normal case with normal letter spacing: "Have", "Want", "Sale", "Can swap", "One way". Where this spec writes HAVE, WANT or SALE, it names such a label and not its letters.
+
+#### Scenario: A post's sides
+- **WHEN** a post on Browse shows 4 objekts on its have side and none that match on its want side
+- **THEN** the labels read "Have 4" and "Want 8 · none match"
+
+#### Scenario: Section heading
+- **WHEN** For you lists people who can only trade one way
+- **THEN** the heading above them reads "One way"
+
+### Requirement: Reset on Browse
+On Browse, Reset SHALL come last on the filter row, after the Post type menu, at every width and in the keyboard order.
+
+#### Scenario: Browse at 1440 px
+- **WHEN** a visitor opens Browse at 1440 px
+- **THEN** the row reads the facets, the Post type menu, then Reset

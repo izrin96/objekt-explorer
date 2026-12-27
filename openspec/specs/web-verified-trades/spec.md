@@ -7,7 +7,7 @@ Accepted trades verified from on-chain transfers by the worker: each leg ticks o
 
 ### Requirement: Legs verify from on-chain transfers
 Each leg of an in-progress trade SHALL verify on its own, with nobody confirming it by hand, once the indexer records the matching transfer (the receiver can also close a waiting leg by hand, see Receiver confirms a leg):
-- **Specific objekt**: that objekt moves from an address of the giver to an address of the receiver, after the offer was sent; or, after the accept, it moves to an address of the receiver from any address, so an objekt routed through another wallet (such as the giver's other account) still delivers.
+- **Specific objekt**: that objekt moves from an address of the giver to an address of the receiver, after the offer was sent, or no earlier than the time it was already marked as sent when that offer kept it from the one before (see `web-trade-offers` Keeping an objekt that was already sent); or, after the accept, it moves to an address of the receiver from any address, so an objekt routed through another wallet (such as the giver's other account) still delivers.
 - **Any copy**: an objekt of that collection moves the same way, no earlier than 10 minutes before the accept (the party accepting may have sent it just before pressing Accept).
 
 An address counts for a party if it was linked to them when the trade was accepted, or is linked to them now. A move between two of the giver's own addresses SHALL not count, and SHALL not break the leg.
@@ -61,6 +61,10 @@ A leg SHALL verify within 3 minutes of the indexer recording its transfer, even 
 #### Scenario: Sent again for a later trade
 - **WHEN** binary.bin's #88 verified T-1040's leg, the user sent it back, and binary.bin sends #88 again for T-1050, which the user accepted the next day
 - **THEN** T-1050's any-copy leg verifies with the new send
+
+#### Scenario: Sent before a counter
+- **WHEN** the giver sends SeoAh 203Z #722 during the first offer, the receiver counters and keeps #722, and the giver accepts the counter
+- **THEN** the leg for #722 verifies with that transfer
 
 ### Requirement: Broken trades
 If a reserved objekt in an in-progress trade moves to anyone other than the receiver, and it is still away from both the giver and the receiver 72 hours after it left, as read by the indexer (see Indexer delay), its leg breaks. A leg holding a pending wrong copy sent before the objekt left accepts that copy instead (see Wrong copy sent). When a leg breaks:
@@ -215,11 +219,19 @@ A copy that was already pending when this rule shipped SHALL have its 72 hours c
 - **THEN** the leg keeps waiting for its own objekt
 
 ### Requirement: Offer upkeep
-An open offer SHALL be marked Expired, and both parties notified, within 3 minutes of its 7-day expiry. An open offer whose specific objekt has left its owner's linked addresses SHALL be Cancelled with the reason "an objekt left the wallet", and both parties notified.
+An open offer SHALL be marked Expired, and both parties notified, within 3 minutes of its 7-day expiry. An open offer whose specific objekt has left its owner's linked addresses SHALL be Cancelled, unless the objekt was sent to the other party of the offer and is still with them (see `web-trade-offers` Objekts sent before the accept), with the reason "an objekt left the wallet", and both parties notified.
 
 #### Scenario: Objekt sold on Market
 - **WHEN** an open offer's give objekt is transferred to someone else
 - **THEN** the offer shows Cancelled with the reason, and both parties are notified
+
+#### Scenario: Sent to the other party
+- **WHEN** an open offer's give objekt is sent to the other party, who keeps it
+- **THEN** the offer stays open, with that objekt marked as already sent
+
+#### Scenario: Passed on by the receiver
+- **WHEN** the other party then sends that objekt to somebody else
+- **THEN** the offer shows Cancelled with the reason, and its card says that the objekt was sent before the offer ended
 
 ### Requirement: Verification progress
 The trade page SHALL show the trade's progress as a stepper of four steps, along the bottom of the status card (see Next-step banner). Each step is a slim segment with its label and detail on one line:
@@ -264,11 +276,11 @@ The trade page SHALL suggest which party sends first, the same way to both. When
 - on a tie, the party with fewer verified trades sends first;
 - on a tie, the newer account sends first.
 
-When both parties give, the next-step banner SHALL carry the suggestion while it shows Your turn, saying it is a suggestion that stops neither party. In every other in-progress state, the trade's clock SHALL carry it in one line. It SHALL say when the suggested party has already sent ("You did, so it's their turn"). The suggestion SHALL NOT block either party.
+When both parties give, the next-step banner SHALL carry the suggestion while it shows Your turn, saying it is a suggestion that stops neither party. In every other in-progress state, the trade's clock SHALL carry it in one line. It SHALL say when the suggested party has already sent ("You did, so it's their turn"). While the partner is the suggested party and has not sent everything they give, the Your turn banner SHALL say that the partner sends first and SHALL NOT say that it is the viewer's turn. The suggestion SHALL NOT block either party.
 
 #### Scenario: Newer trader
 - **WHEN** binary.bin has 31 verified trades and the user has 2, and neither has unfinished trades
-- **THEN** the user's banner reads "We suggested you send first", and binary.bin's that the user was suggested to send first
+- **THEN** the user's banner reads "We suggested you send first", and binary.bin's banner says the user sends first
 
 #### Scenario: Unfinished outweighs verified
 - **WHEN** binary.bin has 31 verified trades and 1 unfinished, and the user has 2 verified and none unfinished
@@ -277,6 +289,22 @@ When both parties give, the next-step banner SHALL carry the suggestion while it
 #### Scenario: Suggested party sent
 - **WHEN** the user was suggested, has sent everything they give, and binary.bin still owes
 - **THEN** the user's banner shows Their turn, and the clock reads "We suggested you send first. You did, so it's their turn."
+
+#### Scenario: Partner suggested first
+- **WHEN** both parties give, neither has sent, the user owes SeoAh 203Z #722, and binary.bin was suggested to send first
+- **THEN** the chip reads "In progress · they send first", the title "binary.bin sends first, then you send SeoAh 203Z #722", and the body "It's a suggestion: nothing stops either of you.", and the card still shows "Send to binary.bin in Cosmo" and offers Cancel trade
+
+#### Scenario: Suggested partner sent part
+- **WHEN** binary.bin was suggested first and one of the two objekts they give has verified
+- **THEN** the user's banner still says binary.bin sends first
+
+#### Scenario: Suggested partner sent everything
+- **WHEN** binary.bin was suggested first, everything they give has verified, and the user still owes SeoAh 203Z #722
+- **THEN** the chip reads "In progress · your turn", and the title "Your turn: send SeoAh 203Z #722 to binary.bin"
+
+#### Scenario: Still counted as the user's turn elsewhere
+- **WHEN** binary.bin was suggested first and has not sent, and the user owes an objekt they can send
+- **THEN** My trades, the Inbox row and the chat strip show the trade as they do for any trade in Your turn
 
 ### Requirement: Cancel locks after the first transfer
 Either party SHALL be able to cancel an in-progress trade only while none of its legs is verified and it holds no received wrong copy that is waiting on the receiver or was declined (see Wrong copy sent). After that, Cancel trade SHALL show disabled in the actions menu with "Cancelling is locked after the first verified transfer", and the banner SHALL not offer it.
@@ -290,19 +318,46 @@ Either party SHALL be able to cancel an in-progress trade only while none of its
 - **THEN** neither party can use Cancel trade, and a request to cancel is refused
 
 ### Requirement: Stalled trades
-72 hours after accept, each party who still owes a transfer SHALL be reminded once. A trade SHALL offer Report a problem in either case:
-- it is still in progress 7 days after accept;
-- it has failed.
+72 hours after accept, each party whose turn it is SHALL be reminded, once per trade. It is a party's turn while the trade page's next step for them is Your turn (see Next-step states), unless both parties give, the partner is suggested to send first, and the partner has not sent everything they give (see Who sends first). While it is nobody's turn, the reminder SHALL be held, and SHALL go out once it is somebody's. A party skipped when the trade's reminder goes out SHALL NOT be reminded later.
+
+A trade SHALL offer Report a problem in any of these cases:
+- it is still in progress 3 days after accept;
+- it has failed;
+- it was cancelled and carries a top-up (see Report a cancelled money trade).
 
 Report a problem files a report against the other party, with the trade attached.
 
 #### Scenario: Reminder
-- **WHEN** 72 hours pass after accept and the user's leg is still waiting
+- **WHEN** 72 hours pass after accept, only the user gives objekts, and their leg is still waiting
 - **THEN** the user gets one reminder notification for that trade
 
 #### Scenario: Report after a week
-- **WHEN** a trade is still in progress 7 days after accept
+- **WHEN** a trade is still in progress 3 days after accept
 - **THEN** its page offers Report a problem, which opens the report dialog with the trade attached
+
+#### Scenario: Cancelled with no money
+- **WHEN** a trade with no top-up is cancelled
+- **THEN** its page offers no Report a problem, and a request to report it with the trade attached is refused
+
+#### Scenario: Both still owe
+- **WHEN** 72 hours pass after accept, neither party has sent, and binary.bin was suggested to send first
+- **THEN** binary.bin gets the reminder, and the user gets none
+
+#### Scenario: Suggested party has sent
+- **WHEN** 72 hours pass after accept, binary.bin was suggested first and has sent everything, and the user still owes an objekt they can send
+- **THEN** the user gets the reminder
+
+#### Scenario: Different copy waits on the partner
+- **WHEN** 72 hours pass after accept, and the user's only waiting leg holds a different copy that binary.bin has not decided on
+- **THEN** nobody is reminded, and once binary.bin declines it, the user gets the reminder
+
+#### Scenario: Cancel request open
+- **WHEN** 72 hours pass after accept while a request to cancel is unanswered
+- **THEN** nobody is reminded, and once it is declined or withdrawn, whoever's turn it is to send gets the reminder
+
+#### Scenario: Objekt can't be sent
+- **WHEN** 72 hours pass after accept, and the only objekt still owed can't be transferred
+- **THEN** nobody is reminded until it can be
 
 ### Requirement: Indexer delay
 The system SHALL know how far the indexer has read the chain: the time of the newest block whose transfers it has recorded, or, when a transfer is held waiting for its objekt's metadata, the time just before the oldest held transfer, whichever is earlier. It SHALL refresh this at least every 3 minutes. The indexer is **behind** when that time is more than 5 minutes old, or when it could not be determined for more than 5 minutes.
@@ -412,7 +467,7 @@ It SHALL show as one line, for example "31 verified · 2 unfinished · 100% · s
 
 ### Requirement: Objekts that can no longer be transferred
 Within 3 minutes of the indexer recording that a specific objekt became non-transferable:
-- **Open offer:** an open offer naming it on either side SHALL be Cancelled with the reason "an objekt can no longer be transferred", and both parties notified.
+- **Open offer:** an open offer naming it on either side, unless it was already sent to the other party and is still with them, SHALL be Cancelled with the reason "an objekt can no longer be transferred", and both parties notified.
 - **In-progress trade, nothing sent yet:** a trade giving it in a leg that hasn't verified, with no leg verified yet, SHALL be Cancelled with the same reason. Both parties SHALL be notified, and every reservation of the trade SHALL be released.
 - **In-progress trade, something already sent:** both parties SHALL be notified once that the objekt can't be sent right now. The trade SHALL stay in progress. While the objekt stays non-transferable, its leg is **stuck**: the trade page SHALL say so on that leg's card for both parties, and in the next-step banner (see Next-step states). A stuck leg is still owed: if the trade fails, it counts toward its giver's unfinished trades, since the owner can make an objekt non-transferable themselves by gridding it.
 
@@ -429,6 +484,10 @@ If the objekt becomes transferable again, its leg SHALL stop being stuck.
 #### Scenario: Open offer
 - **WHEN** an objekt named in open offer O-882 becomes non-transferable
 - **THEN** O-882 shows Cancelled with the reason, and both parties are notified
+
+#### Scenario: Used by the person who received it
+- **WHEN** mina sent the user SeoAh 203Z #722 while their offer was open, and the user then uses #722 so that it can't be transferred
+- **THEN** the offer stays open, and accepting it records #722 as delivered
 
 ### Requirement: Trade page header
 A trade's own page SHALL open with a breadcrumb in place of the Trade page header and tabs: Trade, My trades, then the trade number in monospace. Trade SHALL link to `/trade` and My trades to `/trade/mine`. Beside it, the page SHALL name the offer the trade came from, as a link to the conversation that holds it. The partner SHALL be shown in the Trading with card, not in a header row.
@@ -614,8 +673,12 @@ Transaction hashes SHALL appear in the Timeline, not on the cards. A side with n
 - **THEN** You give reads "Sent · verified" with #722 under Verified, dimmed with a Verified mark, You get reads "Waiting for them" with "any copy" under Waiting for them, and neither card shows a hash
 
 #### Scenario: Your turn
-- **WHEN** the user owes SeoAh 203Z #722 and has not sent it
+- **WHEN** the user owes SeoAh 203Z #722 and has not sent it, and binary.bin was not suggested to send first
 - **THEN** You give reads "You owe this" with #722 under Send these, and You get reads "After you send"
+
+#### Scenario: Partner suggested first
+- **WHEN** the user owes SeoAh 203Z #722, and binary.bin was suggested to send first and has not sent
+- **THEN** You give reads "You owe this" with #722 under Send these, and You get reads "Waiting for them"
 
 #### Scenario: Forty objekts
 - **WHEN** the user opens a trade where they give 18 objekts and get 22, at 1440 px
@@ -929,7 +992,7 @@ Only the party who did not ask SHALL be able to answer, while the trade is in pr
 - **THEN** the accept is refused, and the trade shows Completed
 
 ### Requirement: What an agreed cancel counts as
-A trade cancelled by agreement SHALL count as cancelled everywhere: toward neither party's verified nor unfinished trades, with no feedback and no Report a problem on its page. Legs that verified SHALL keep their transfers on the page and in the Timeline. Waiting legs, and any wrong copy still pending on them, SHALL close without being accepted. Returning what was sent SHALL be left to the two parties.
+A trade cancelled by agreement SHALL count as cancelled everywhere: toward neither party's verified nor unfinished trades, with no feedback, and with Report a problem only when it carries a top-up (see Report a cancelled money trade). Legs that verified SHALL keep their transfers on the page and in the Timeline. Waiting legs, and any wrong copy still pending on them, SHALL close without being accepted. Returning what was sent SHALL be left to the two parties.
 
 #### Scenario: Nobody at fault
 - **WHEN** T-516 is cancelled by agreement after the user's 6 legs verified
@@ -938,6 +1001,10 @@ A trade cancelled by agreement SHALL count as cancelled everywhere: toward neith
 #### Scenario: Sent objekts on record
 - **WHEN** the user opens T-516 after the agreed cancel
 - **THEN** the six verified transfers still show with their hashes in the exchange and the Timeline, and none of the other legs is reserved
+
+#### Scenario: Agreed, with money
+- **WHEN** binary.bin was to pay the user $40.00 in T-516, the user's 6 legs verified, and both agreed to cancel
+- **THEN** both pages offer Report a problem for 14 days, and still no rating controls
 
 ### Requirement: Received objekts leave want lists
 When a trade leg is verified, by its transfer, by the receiver marking it received, or by an accepted different copy, the leg's collection SHALL be removed from each of the receiver's want lists whose Remove objekts I get in a trade switch is on, where the entry was added by hand. It SHALL happen with the verification, whether or not the trade then completes. Entries on lists with the switch off, and entries a rule added, SHALL stay.
@@ -1058,11 +1125,11 @@ A transfer to any of the party's linked profiles SHALL still verify a leg, whate
 - **THEN** it is refused and rin's choice is unchanged
 
 ### Requirement: Payment line on the next step
-In a trade in progress with a top-up, the banner SHALL tell the payer, on Your turn and Their turn, to pay the amount outside the site if they haven't yet, and the payee, on Your turn only, to agree on payment before they send. On Your turn it SHALL be a line of its own under the body; on Their turn it SHALL replace "Nothing to do on your side." Both lines SHALL say the site can't see payments. The site SHALL keep no paid state, so the payer's line stays while those states last.
+In a trade in progress with a top-up, the banner SHALL tell the payer, on Your turn and Their turn, to agree with the payee when to pay the amount outside the site if they haven't paid yet, and the payee, on Your turn only, to agree on payment before they send. Neither line SHALL tell the payer to pay before the payee has sent, nor say who goes first. On Your turn it SHALL be a line of its own under the body; on Their turn it SHALL replace "Nothing to do on your side." Both lines SHALL say the site can't see payments. The site SHALL keep no paid state, so the payer's line stays while those states last.
 
 #### Scenario: The buyer waits
 - **WHEN** the user bought an objekt from binary.bin for $10.00, and binary.bin has not sent it
-- **THEN** the banner reads "Waiting for binary.bin to send their part", then "Pay binary.bin $10.00 outside the site, if you haven't yet. We can't see payments.", and not "Nothing to do on your side."
+- **THEN** the banner reads "Waiting for binary.bin to send their part", then "If you haven't paid yet, agree with binary.bin when to pay $10.00. You pay outside the site, and we can't see payments.", and not "Nothing to do on your side."
 
 #### Scenario: The seller sends
 - **WHEN** binary.bin opens the same trade
@@ -1070,7 +1137,7 @@ In a trade in progress with a top-up, the banner SHALL tell the payer, on Your t
 
 #### Scenario: Objekts and money
 - **WHEN** the user owes an objekt and $5.00 for binary.bin's objekt, and has sent nothing
-- **THEN** Your turn names the objekt to send, and the line to pay $5.00 shows under it
+- **THEN** Your turn names the objekt to send, and the line to agree when to pay $5.00 shows under it
 
 #### Scenario: The payee has sent
 - **WHEN** both owe objekts, binary.bin is paid the top-up and has sent everything
@@ -1105,3 +1172,94 @@ On your turn the next-step card SHALL say "Send to", the nickname of the partner
 #### Scenario: Sent to another linked profile
 - **WHEN** binary.bin chose to receive at binary_b, and the user sends the objekt to binary.bin instead
 - **THEN** the transfer verifies the leg
+
+### Requirement: Different copies after a trade ends
+A different copy that was sent in a trade, and that verified no transfer, SHALL stay on the trade page after the trade ends: its arrival SHALL stay in the Timeline with its serial and transaction hash, for both people, whatever the receiver decided about it. An ended trade offers no decision, deadline or action on it, and its leg SHALL keep reading Not sent.
+
+#### Scenario: Declined copy, then the trade expires
+- **WHEN** binary.bin owed the user HyeRin 301Z #1203 and sent #1207, the user declined it, nothing else was sent, and the trade failed after 14 days
+- **THEN** both people's Timeline shows #1207 arriving, with its transaction hash, and #1203 reads Not sent
+
+#### Scenario: Cancelled by agreement
+- **WHEN** a trade is cancelled by agreement while a different copy waits on a decision
+- **THEN** the Timeline shows that copy's arrival with its hash, with no deadline, and the page offers no Accept or Decline
+
+### Requirement: What an ended trade says was sent
+The exchange's summary line SHALL read "Nothing was sent" only when no transfer verified and no different copy was sent. When only different copies were sent, it SHALL say so. A failed trade in which no transfer verified SHALL not say that a transfer was verified.
+
+#### Scenario: Only a different copy
+- **WHEN** a trade fails after 14 days in which binary.bin sent only #1207 for #1203, and the user declined it
+- **THEN** the summary line reads "Only a different copy was sent"
+
+#### Scenario: A different copy, then an objekt leaves
+- **WHEN** the user declined #1207, no transfer verified, and an objekt the trade asks for then went to someone else
+- **THEN** the status card reads "An objekt went to someone else after a different copy was sent. You can report a problem."
+
+#### Scenario: Nothing at all
+- **WHEN** a trade ends with no verified transfer and no different copy
+- **THEN** the summary line reads "Nothing was sent"
+
+### Requirement: Report a cancelled money trade
+For 14 days after a trade with a top-up is cancelled, for any reason, both parties SHALL be able to use Report a problem from its status card and its actions menu, with the trade attached. While they can, the card SHALL say that anything already paid or sent is to be settled in chat, and until which date a problem can be reported. After that neither SHALL show, and a request to report it with the trade attached SHALL be refused.
+
+#### Scenario: The seller cancels after the buyer paid
+- **WHEN** the user was to pay binary.bin $40.00 for SeoAh 203Z #722, and binary.bin cancelled the trade yesterday, on Dec 25
+- **THEN** the user's grey card reads "Trade cancelled" with "binary.bin cancelled this trade.", says a problem can be reported until Jan 8, and offers Report a problem beside Make a new offer
+
+#### Scenario: Nothing was sent for 14 days
+- **WHEN** a trade with a top-up expires with no verified transfer
+- **THEN** both parties' cancelled card offers Report a problem
+
+#### Scenario: The payee's side
+- **WHEN** binary.bin, who was to be paid, opens the same cancelled trade
+- **THEN** their card and menu offer Report a problem too
+
+#### Scenario: Window over
+- **WHEN** the user opens a money trade that was cancelled 15 days ago
+- **THEN** neither the card nor the menu offers Report a problem, the card names no report date, and a request to report it with the trade attached is refused
+
+#### Scenario: Reported once already
+- **WHEN** the user already reported binary.bin less than 24 hours ago
+- **THEN** the report is refused with the usual limit message
+
+### Requirement: Money warning before a cancel
+In a trade with a top-up, the dialogs that end it as cancelled, Cancel trade and Accept on a cancel request, SHALL say what to do about money first: the payer, to settle with the payee what they already paid; the payee, to return what they were already paid. Both SHALL name the amount and say that the trade can be reported for 14 days after it is cancelled. The warning SHALL not stop the cancel.
+
+#### Scenario: The payee cancels
+- **WHEN** the user is to be paid $40.00 by binary.bin and chooses Cancel trade
+- **THEN** the dialog says to return the $40.00 first if binary.bin already paid it, and that the trade can be reported for 14 days, and Cancel trade still works
+
+#### Scenario: The payer accepts a cancel request
+- **WHEN** binary.bin, who is to be paid, asked to cancel, and the user presses Accept
+- **THEN** the dialog tells the user to settle the $40.00 with binary.bin first if they already paid it
+
+#### Scenario: No money
+- **WHEN** a trade with no top-up is cancelled
+- **THEN** both dialogs read as before
+
+### Requirement: Fault in a failed money trade
+This narrows Feedback, Reputation and Next-step states. When a trade with a top-up fails and only the payee still owed a transfer, neither party SHALL be at fault: the trade SHALL count toward nobody's unfinished trades, and both parties SHALL be able to rate the other for 14 days after it ended. Neither rating control SHALL say that the other didn't send their part. When only the payer still owed a transfer, or both did, those requirements apply unchanged.
+
+#### Scenario: The buyer never paid
+- **WHEN** the user sold 6 objekts to binary.bin for $60.00, sent 4, was never paid and stopped, and the trade fails after 14 days
+- **THEN** neither unfinished count changes, and both trade pages offer "Rate your trade with …" and Report a problem
+
+#### Scenario: The seller was paid and stopped
+- **WHEN** binary.bin paid the $60.00, and the user still sent only 4 of the 6 objekts
+- **THEN** the same happens, since the site can't tell the two apart: binary.bin can rate the user Negative and report the trade
+
+#### Scenario: The payer owes objekts
+- **WHEN** the user owes binary.bin an objekt and $5.00, binary.bin has sent everything, and the trade fails because the user never sent the objekt
+- **THEN** the user's unfinished count goes up by one, and only binary.bin can rate
+
+#### Scenario: Both still owed
+- **WHEN** a trade with a top-up fails while both parties still owed a transfer
+- **THEN** neither unfinished count changes, and neither page offers rating controls
+
+#### Scenario: No money
+- **WHEN** a trade with no top-up fails because binary.bin never sent their part
+- **THEN** binary.bin's unfinished count goes up by one, and only the user can rate
+
+#### Scenario: Rating from Messages
+- **WHEN** a sale failed with only the payee owing, and its seller opens the conversation without having rated
+- **THEN** the conversation offers to rate the trade, as it does for a trade the user can rate

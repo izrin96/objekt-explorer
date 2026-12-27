@@ -10,7 +10,7 @@ A signed-in visitor SHALL see a bell in the frame with a dot while any notificat
 - what happened, as a headline with the person it involves in bold;
 - for an offer, a trade or a list alert, the objekts it names, as names in monospace;
 - for an offer or a trade, its reference (`O-881`, `T-1042`) as a monospace chip, and for a trade its progress as "N of M" beside a bar of M segments;
-- where the row leads to something the reader can do, a verb label naming it: Send now on a stall reminder, Review on an offer received or countered, Leave feedback on a completed trade, See matches on a list alert;
+- where the row leads to something the reader can do, a verb label naming it: Send now on a stall reminder (Open trade when the reader is paid money in that trade), Review on an offer received or countered, Leave feedback on a completed trade, See matches on a list alert;
 - how long ago it happened;
 - whether it is unread.
 
@@ -124,6 +124,10 @@ All is selected each time the popover opens. Each tab lists its own notification
 #### Scenario: Needs you
 - **WHEN** binary.bin has sent their side of T-1042 and the user's stall reminder for it is the trade's newest notification
 - **THEN** that row sits under Needs you with the label Send now, read or not
+
+#### Scenario: Needs you, for a seller
+- **WHEN** the user is paid money in T-1042 and their stall reminder for it is the trade's newest notification
+- **THEN** that row sits under Needs you with the label Open trade
 
 #### Scenario: Leaves Needs you
 - **WHEN** the user's transfer for T-1042 is then verified
@@ -423,11 +427,10 @@ Each party SHALL be notified when, in one of their trades:
 - a leg verifies;
 - the trade completes, with a prompt to leave feedback;
 - the trade is cancelled or fails, with the reason;
-- a stall reminder is due;
 - the other party asks to cancel it (see `web-verified-trades` Ask to cancel);
 - the other party declines their request to cancel it.
 
-Withdrawing a request to cancel SHALL notify nobody.
+Withdrawing a request to cancel SHALL notify nobody. A stall reminder SHALL go only to a party that `web-verified-trades` Stalled trades names.
 
 For a wrong copy (see `web-verified-trades` Wrong copy sent):
 - its notification SHALL say when it counts as accepted;
@@ -459,6 +462,10 @@ Notifications for one trade SHALL show as a single row, read or not (see Notific
 #### Scenario: Accepted automatically
 - **WHEN** that copy's deadline passes
 - **THEN** both parties' bells show that #1207 was accepted in place of #1203 on T-1042
+
+#### Scenario: Stall reminder
+- **WHEN** a stall reminder is due on T-1042 while both parties owe, and binary.bin was suggested to send first
+- **THEN** binary.bin's bell shows it, and the user's bell shows nothing new for T-1042
 
 ### Requirement: Alerts from rules
 A want list's rules SHALL alert like its objekts, under the same rules for which matches alert, grouping and exclusions: a new listing of an objekt a rule wants alerts the rule's owner, and an objekt a rule newly wants alerts the owners of matching have and sale lists who have that alert on. A rule's objekts changing as the owner's holdings change SHALL NOT alert a want list, source list and collection that already alerted.
@@ -938,3 +945,37 @@ One run SHALL make at most 1,000 Can swap tests. The tests left SHALL be made fi
 
 - **WHEN** changes and new entries in one run call for 1,400 Can swap tests
 - **THEN** that run makes 1,000 of them, and the next run makes the other 400 before any newer one
+
+### Requirement: Whose transfer a verified note names
+A notification that a transfer was verified SHALL name its sender from the reader's side: "{partner}'s transfer is verified", or "Your transfer to {partner} is verified". When one check verified transfers of both, or the notification was written before the sender was recorded, it SHALL read "A transfer in your trade with {partner} is verified". A different copy the receiver accepts SHALL count as its sender's transfer.
+
+#### Scenario: The user sent first
+- **WHEN** the user's transfer to binary.bin is verified and binary.bin has sent nothing
+- **THEN** the user's bell reads "Your transfer to binary.bin is verified" with "1 of 2", and binary.bin's reads that the user's transfer is verified
+
+#### Scenario: Both in one check
+- **WHEN** one check verifies a transfer of the user's and one of binary.bin's, and the trade still waits on others
+- **THEN** both bells read that a transfer in the trade is verified, naming neither as the sender
+
+#### Scenario: An older notification
+- **WHEN** the bell shows a verified note written before the sender was recorded
+- **THEN** it reads "A transfer in your trade with binary.bin is verified"
+
+#### Scenario: An accepted different copy
+- **WHEN** the user accepts the different copy binary.bin sent, and the trade still waits on others
+- **THEN** binary.bin's bell reads "Your transfer to" the user "is verified", and the user's reads "binary.bin's transfer is verified"
+
+### Requirement: What a stall reminder says
+A stall reminder SHALL read "{partner} is waiting for your transfer". When the trade carries a top-up that the reader is paid, it SHALL read "Your trade with {partner} is waiting. Agree on payment before you send" instead, since the site cannot see payments. A reminder written before this rule SHALL keep the first wording.
+
+#### Scenario: Swap
+- **WHEN** the user is reminded about a trade with binary.bin that carries no top-up
+- **THEN** the row reads "binary.bin is waiting for your transfer"
+
+#### Scenario: Seller
+- **WHEN** the user is reminded about a trade in which binary.bin pays them
+- **THEN** the row reads "Your trade with binary.bin is waiting. Agree on payment before you send"
+
+#### Scenario: Payer who also gives
+- **WHEN** the user pays a top-up, also gives an objekt, and it is their turn
+- **THEN** the row reads "binary.bin is waiting for your transfer"

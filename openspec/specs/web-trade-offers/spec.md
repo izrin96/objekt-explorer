@@ -84,6 +84,8 @@ Before an offer is sent, each specific objekt SHALL be checked against current o
 - each one must be transferable;
 - none may be in an accepted trade that is still in progress.
 
+An objekt that the offer keeps from the one it takes over from, and that was already sent, SHALL pass these checks (see Keeping an objekt that was already sent).
+
 An offer that fails any of these checks SHALL be refused, naming the objekt. An objekt that is already in another of the user's own open offers SHALL show a warning naming that offer, and SHALL still be sendable. An open offer between two other members SHALL show nothing: no one learns what other members are offering.
 
 #### Scenario: Not transferable
@@ -462,7 +464,7 @@ Other names of people, and names of lists, collections and members, and sentence
 - **THEN** "rin.trades" in the header is monospace, while names in the banner's sentences are not
 
 ### Requirement: Objekts sent before the accept
-When a specific objekt of an open offer has moved from its giver to the other party since the offer was sent, the offer card SHALL mark that objekt as already sent, for both parties, while the offer is open. The mark SHALL appear within 3 minutes of the indexer recording the transfer, without a reload, and go away the same way if the objekt goes back to its giver. Any-copy items are never marked.
+When a specific objekt of an open offer has moved from its giver to the other party since the offer was sent, the offer card SHALL mark that objekt as already sent, for both parties. The mark SHALL stay as it was when the offer ends without a trade, and SHALL not show once the offer is accepted. The mark SHALL appear within 3 minutes of the indexer recording the transfer, without a reload, and go away the same way if the objekt goes back to its giver while the offer is open. Any-copy items are never marked.
 
 #### Scenario: One side sent
 - **WHEN** only the sender has sent their objekt
@@ -479,6 +481,14 @@ When a specific objekt of an open offer has moved from its giver to the other pa
 #### Scenario: Sent before the offer
 - **WHEN** the giver sent the objekt to the other party before the offer was made
 - **THEN** it is not marked as sent
+
+#### Scenario: Offer ended
+- **WHEN** mina's SeoAh 203Z #722 was marked as sent, and the offer then expires
+- **THEN** the card still marks #722 as sent, for both parties
+
+#### Scenario: Returned after the end
+- **WHEN** the offer has ended, and the recipient sends #722 back to mina
+- **THEN** the mark stays, since it says what had happened when the offer ended
 
 ### Requirement: Accept hint when everything was sent
 When both sides of an open offer hold objekts and every one is a specific objekt marked as sent, the card SHALL show a hint above its actions:
@@ -838,7 +848,7 @@ Back to <name> and Cancel SHALL return to the page the offer was started from, o
 - **THEN** they are asked to discard the draft, and staying keeps the page as it was
 
 ### Requirement: Ask for one objekt of a post
-Started from one collection of a Trade post's have or sale list, the builder SHALL be addressed to that post and ask for that collection under You get, as a copy the sender may ask for on that list: any copy where the list names the collection or hides its serials, else the first copy that list offers that can be sent. You get's picker SHALL open on that list. With no such copy, the pick SHALL show as one that can't be sent (see Picks that can't be sent).
+Started from one collection of a Trade post's have or sale list, the builder SHALL be addressed to that post and ask for that collection under You get, as a copy the sender may ask for on that list: any copy where the list names the collection or hides its serials, else the first copy that list offers that can be sent, whichever of the partner's other lists also hold that copy. You get's picker SHALL open on that list. With no such copy, the pick SHALL show as one that can't be sent (see Picks that can't be sent).
 
 #### Scenario: Collection entry
 - **WHEN** the sender starts from SeoYeon 204Z on rin.trades's have list "doubles", which names the collection with no copy
@@ -859,6 +869,14 @@ Started from one collection of a Trade post's have or sale list, the builder SHA
 #### Scenario: While it looks
 - **WHEN** the partner's lists are still loading
 - **THEN** the asked objekt shows as loading, as a counter's any-copy ask does, and Send stays disabled
+
+#### Scenario: Copy also on another list
+- **WHEN** rin.trades names SeoYeon 204Z #12 on "doubles" and on "spares", which shows serials, and the sender starts from it on "spares"
+- **THEN** You get holds #12 from "spares", not a copy in any serial
+
+#### Scenario: One of two copies also on another list
+- **WHEN** "spares" names SeoYeon 204Z #12 and then #40, both can be sent, #12 is also on "doubles", and the sender starts from SeoYeon 204Z on "spares"
+- **THEN** You get holds #12
 
 ### Requirement: Recipients who take only what they want
 Each of the recipient's posts SHALL carry its own rule, the Want item "Open to other offers" (see `web-trade-browse` Open to other offers on a post): a post holding it is open, and one without it is closed. The account holds none. An offer SHALL be held by the first of these that applies:
@@ -1101,7 +1119,7 @@ While the recipient has a have or sale list on Trade, every You get item of ever
 ### Requirement: Choosing the post
 A **Buy post** is a want list of the partner's on Trade, with at least one entry, that leads its own post: no have or sale list is paired with it.
 
-When the partner has a have or sale list on Trade (One post per offer), the builder's header SHALL hold an **Offer on** choice: each of those lists, then each of their Buy posts, each by type badge and name, with no "No post". A counter SHALL offer no Buy post. With exactly one choice it SHALL instead read the line "Offer on {post}", with no choice. Where it opens is in Where Offer on opens. You get's button SHALL read "Add from {post}" and its picker SHALL show only that post, with no List choice. With two or more have or sale lists, a line under You get SHALL say another post takes a separate offer; with one, no such line shows. A pick from another list SHALL be one that can't be sent, "Not on {post}".
+When the partner has a have or sale list on Trade (One post per offer), the builder's header SHALL hold an **Offer on** choice: each of those lists, then each of their Buy posts, each by its tags, label and name (see Tags of the post an offer is on), with no "No post". A counter SHALL offer no Buy post. With exactly one choice it SHALL instead read the line "Offer on {post}", with no choice. Where it opens is in Where Offer on opens. You get's button SHALL read "Add from {post}" and its picker SHALL show only that post, with no List choice. With two or more have or sale lists, a line under You get SHALL say another post takes a separate offer; with one, no such line shows. A pick from another list SHALL be one that can't be sent, "Not on {post}".
 
 While Offer on names a Buy post, the offer asks for nothing: You get SHALL have no Add button, and a line under You get SHALL say "{post} is a Buy post, so an offer on it asks for nothing. To ask for objekts, change Offer on." in place of the line about another post. Every You get pick is then one that can't be sent, "Not on {post}". The offer may give objekts and a top-up, and is sent naming the Buy post.
 
@@ -1124,8 +1142,8 @@ When the partner has no have or sale list on Trade, the header SHALL have no Off
 - **THEN** the header reads "Offer on doubles" as a line, with no choice to open, You get's button reads "Add from doubles", and no line under You get speaks of another post
 
 #### Scenario: One have post and one Buy post
-- **WHEN** rin.trades has the have list "doubles", paired with the want list "wishlist", and the Buy post "looking for" on Trade, and the sender opens the builder from their conversation with rin.trades
-- **THEN** Offer on reads "doubles" and offers "doubles", then "looking for" with the Want badge; "wishlist" is not offered, and no line under You get speaks of another post
+- **WHEN** rin.trades has the have list "doubles", paired with the want list "wishlist", and the Buy post "looking for", open to buying only, on Trade, and the sender opens the builder from their conversation with rin.trades
+- **THEN** Offer on reads "doubles" and offers "doubles", then "looking for" with the WTB tag; "wishlist" is not offered, and no line under You get speaks of another post
 
 #### Scenario: Choosing a Buy post
 - **WHEN** You get holds nothing and the sender changes Offer on to "looking for"
@@ -2096,7 +2114,7 @@ An amount the site filled SHALL not count as a draft (see Closing after matches 
 - **THEN** it asks to discard, as for any draft
 
 ### Requirement: Who a top-up starts with
-A top-up SHALL start with the other person as payer when the sender hands objekts over for money: while Offer on names a Buy post, and in a counter that gives objekts and asks for none. Otherwise it SHALL start with the sender. The payer SHALL follow this until the sender picks one or types an amount.
+A top-up SHALL start with the other person as payer when the sender hands objekts over for money: while Offer on names a Buy post, and whenever You give holds an objekt and You get holds none, on any post, in a first offer or a counter. Otherwise it SHALL start with the sender. The payer SHALL follow this until the sender picks one or types an amount.
 
 #### Scenario: Selling to a Buy post
 - **WHEN** Offer on names rin.trades's Buy post "looking for", the sender gives HyeRin 301Z #1203 and opens the top-up
@@ -2107,12 +2125,20 @@ A top-up SHALL start with the other person as payer when the sender hands objekt
 - **THEN** the other person is picked as payer
 
 #### Scenario: A have post
-- **WHEN** Offer on names "doubles" and the sender opens the top-up
+- **WHEN** Offer on names "doubles", You give holds nothing, and the sender opens the top-up
 - **THEN** "You pay" is picked
 
 #### Scenario: Picked by hand
 - **WHEN** the sender picks "You pay" on "looking for" and then changes the picks
 - **THEN** "You pay" stays picked
+
+#### Scenario: Selling to a have post
+- **WHEN** Offer on names "doubles", paired with "hunting", the sender gives HyeRin 301Z #1203, asks for nothing and opens the top-up
+- **THEN** "rin.trades pays" is picked and the amount is empty
+
+#### Scenario: Then asking for an objekt
+- **WHEN** the sender then adds an objekt from "doubles" under You get, with no payer picked and no amount typed
+- **THEN** "You pay" is picked
 
 ### Requirement: No price named on the card
 On an offer card, the owner of the sale post an offer is on SHALL see "No price named." when the offer asks for their objekts, gives none and holds no money, and "No price named. Check the note." when it also has a note. The line SHALL show whichever way the offer was sent, since the site can't tell a pressed button from a top-up left out. The sender's own card SHALL not show it.
@@ -2147,3 +2173,176 @@ Accept on an open offer that gives the recipient no objekt and no money SHALL op
 #### Scenario: A gift received
 - **WHEN** an offer gives the recipient 2 objekts and asks for nothing, and the recipient presses Accept
 - **THEN** the offer is accepted without this dialog
+
+### Requirement: Copies and counts of the chosen post
+What the builder shows and checks for a pick under You get SHALL be read through the list of the post chosen under Offer on, as the picker and the server read it, whatever other lists of the partner's hold the same copies. This covers whether a copy is on the post, how many copies any serial can take, and the trade ratio its entry asks. A pick by serial that the newly chosen post also offers by serial SHALL stay a pick that can be sent when Offer on changes.
+
+#### Scenario: Any serial counts one post
+- **WHEN** rin.trades hides serials, "doubles" names two SeoYeon 204Z copies and "spares" a third, Offer on names "spares", and the sender picks SeoYeon 204Z in any serial
+- **THEN** the pick reads "Any serial · 1 available", as its tile in the picker does
+
+#### Scenario: The post's last copy goes
+- **WHEN** rin.trades then sells the copy on "spares" and the page reads their lists again
+- **THEN** the pick is outlined as one that can't be sent, and Send is disabled until it is removed or Offer on changes to "doubles"
+
+#### Scenario: Changing to a post with the same copy
+- **WHEN** You get holds SeoYeon 204Z #12 from "doubles", "spares" also shows #12 by serial, and the sender changes Offer on to "spares"
+- **THEN** #12 stays a pick that can be sent, with the ratio "spares" asks for it, if any
+
+### Requirement: Picking back what they offered
+In a counter, an objekt the partner offered in the countered offer SHALL count as their own offered objekt whenever it is under You get, also after the sender took it out and picked it again from a post. It SHALL not make the counter one that asks for something new, and SHALL need no post.
+
+#### Scenario: Taken out and picked again
+- **WHEN** rin.trades offers SeoYeon 204Z #12, which is also on their open post "doubles", their post "spares" is closed, and the user counters, removes #12, picks it again from "doubles", and gives an objekt that is on none of their Wants
+- **THEN** the give is marked "Not on their Want" as refused and Send is disabled, as when #12 was never taken out
+
+### Requirement: No linked profile
+Make offer and Buy pressed by a signed-in person with no linked Cosmo profile SHALL say that a linked profile is needed to make offers, and SHALL offer the link steps with a way back to where they pressed it (see `web-cosmo-link` Way back after linking). Accept refused because a side has no linked profile SHALL say which side: the reader, with the link steps, or the other person, with no link.
+
+#### Scenario: First purchase
+- **WHEN** a signed-in person with no linked profile activates "Buy for $6.00" on rin.trades's post
+- **THEN** they read "Link a Cosmo profile to make offers", and its button opens the link steps
+
+#### Scenario: Message keeps its words
+- **WHEN** the same person activates Message
+- **THEN** they read "Link a Cosmo profile to send messages"
+
+#### Scenario: The sender unlinked
+- **WHEN** the user accepts an offer whose sender has since unlinked every profile
+- **THEN** the refusal reads "The other person has no linked Cosmo profile anymore, so this offer can't be accepted", with no button to link one
+
+### Requirement: Tags of the post an offer is on
+Where the builder or a sent offer names the post it is on, that post's tags SHALL stand before the name, the same and in the same order as on Trade (see `web-trade-browse`, Posts from lists on Trade): in Offer on's choices, in Offer on when closed, and in the line "Offer on {post}" in the builder, on the offer card and on the offer page. Offer on's choices SHALL also show the post's label between the two. A post off Trade, or a line that names a list whose post is gone, SHALL show no tags.
+
+#### Scenario: Choices
+- **WHEN** rin.trades has on Trade the have list "doubles" as `#P-003` and the sale list "spares", open to swaps, as `#P-004`, and the sender opens Offer on
+- **THEN** it offers WTT `#P-003` doubles, then WTS WTT `#P-004` spares, and neither shows a Have or Sale badge
+
+#### Scenario: Three tags
+- **WHEN** rin.trades's sale list "spares", open to swaps, is paired with the want list "hunting", open to swaps or buying, and both are on Trade
+- **THEN** "spares" carries WTS, WTT and WTB, in that order, in Offer on and on the card of an offer sent on it
+
+#### Scenario: Post made without lists
+- **WHEN** Offer on offers rin.trades's Swap post `#P-007`, made in the composer
+- **THEN** the choice reads WTT `#P-007`, with the label once
+
+#### Scenario: Want post open to swaps
+- **WHEN** Offer on offers "looking for", a want list on its own open to swaps only
+- **THEN** it carries WTT, not WTB, as on Trade
+
+#### Scenario: Closed
+- **WHEN** Offer on is on "spares", tagged WTS and WTT, and its menu is closed
+- **THEN** it reads "Offer on", then WTS, WTT and "spares", with no label
+
+#### Scenario: One post
+- **WHEN** rin.trades's only post on Trade is "doubles", a have list
+- **THEN** the builder's line reads "Offer on doubles" with WTT before "doubles"
+
+#### Scenario: Sent offer
+- **WHEN** an offer on "doubles", tagged WTT, is sent
+- **THEN** the line "Offer on doubles" on both people's cards and on the offer page has WTT before "doubles"
+
+#### Scenario: Post edited after the offer
+- **WHEN** an offer on "spares", tagged WTS, was sent, and rin.trades then opens the post to swaps
+- **THEN** both cards show WTS and WTT before "spares" on their next load
+
+#### Scenario: Post taken off Trade
+- **WHEN** an offer on "doubles" was sent, and rin.trades takes the post off Trade or deletes the post and keeps the list
+- **THEN** both cards read "Offer on doubles" with no tags
+
+#### Scenario: Word order
+- **WHEN** a Korean or Japanese reader sees the line
+- **THEN** the tags stand right before the post's name, wherever that language puts the name in the sentence
+
+#### Scenario: Screen reader
+- **WHEN** a screen reader user moves through Offer on's choices
+- **THEN** each tag is read by its words, "Want to trade" for WTT, as on Trade
+
+#### Scenario: Narrow screen
+- **WHEN** Offer on is on a post with three tags and a name too long for the row, at 390 px
+- **THEN** the page does not scroll sideways, the tags show in full, and the name is cut at the end
+
+#### Scenario: Where a list is chosen
+- **WHEN** the sender opens the List choice of You give's picker
+- **THEN** each list keeps its list type badge, Have, Sale or General, with no tags
+
+### Requirement: Ask before ending an offer with a sent objekt
+When an open offer holds an objekt marked as already sent, Decline and Withdraw SHALL first open a dialog. It SHALL name the objekt, or the number of them, say who sent it, and say that ending the offer doesn't return it and that a return is settled in chat. Its actions SHALL be Keep offer, and Decline anyway or Withdraw anyway. Only the second starts the 5-second hold (see Offer lifecycle). Without such an objekt, both SHALL work as before.
+
+#### Scenario: Decline what the partner sent
+- **WHEN** mina sent the user SeoAh 203Z #722 while their offer was open, and the user presses Decline
+- **THEN** a dialog titled "SeoAh 203Z #722 was already sent" reads "mina sent it to you. Declining doesn't send it back: settle any return in chat."
+
+#### Scenario: Withdraw what the user sent
+- **WHEN** the user sent mina #722 from their own open offer, and presses Withdraw
+- **THEN** the dialog reads "You sent it to mina. Withdrawing doesn't bring it back: settle any return in chat."
+
+#### Scenario: Both sent
+- **WHEN** the user sent 2 of the offer's objekts, mina sent 1, and the user presses Decline
+- **THEN** the dialog is titled "3 objekts were already sent" and says that the user sent 2 and mina sent 1
+
+#### Scenario: Keep offer
+- **WHEN** the user chooses Keep offer, or closes the dialog
+- **THEN** nothing is sent, the offer stays open, and focus returns to the button that opened the dialog
+
+#### Scenario: Decline anyway
+- **WHEN** the user chooses Decline anyway
+- **THEN** the dialog closes, the card shows "Declining…" with Undo in focus, and the offer is declined after 5 seconds
+
+#### Scenario: Marked while the dialog is closed
+- **WHEN** the user presses Decline before the transfer has been recorded
+- **THEN** no dialog shows, and the decline is held for 5 seconds as before
+
+### Requirement: Ended offer with a sent objekt
+The card of an offer that ended without a trade and holds an objekt marked as already sent SHALL say so, to both parties: that the objekt, or how many, was sent before the offer ended, that it isn't returned automatically, and that a return is settled in chat. This SHALL hold for a declined, withdrawn, countered, cancelled or expired offer.
+
+#### Scenario: Expired
+- **WHEN** an offer expires after mina sent SeoAh 203Z #722
+- **THEN** both people's cards read "SeoAh 203Z #722 was sent before this offer ended. It isn't returned automatically: settle any return in chat."
+
+#### Scenario: Cancelled
+- **WHEN** an offer in which 2 objekts were sent is cancelled because an objekt left its wallet
+- **THEN** the card shows that reason, and says that 2 objekts were sent before the offer ended
+
+#### Scenario: Accepted
+- **WHEN** an offer with a sent objekt is accepted
+- **THEN** its card shows no such line, since the trade records the transfer
+
+### Requirement: Keeping an objekt that was already sent
+An offer that counters or replaces the open offer SHALL be allowed to keep, from the same giver, a specific objekt that this giver has sent to the other party since the open offer was sent, as long as the receiver still holds it. The objekt SHALL be marked as sent on the new offer from the start, with the time of that transfer, and SHALL no longer be marked on the older one. An objekt whose transfer already verified a trade SHALL be refused as before. Every other rule for what an offer may give and ask for SHALL apply as before.
+
+#### Scenario: Counter keeps it
+- **WHEN** mina offers SeoAh 203Z #722 for #80 and sends #722 at once, and the user counters with #722 for #81
+- **THEN** the counter is sent, #722 is marked as already sent on it, and the older offer no longer marks it
+
+#### Scenario: Sent a moment ago
+- **WHEN** the user counters after the transfer was recorded but before the card marked it
+- **THEN** the counter is sent, with #722 marked as already sent
+
+#### Scenario: A second counter
+- **WHEN** mina counters that counter and keeps #722
+- **THEN** #722 is still marked as already sent, with the time it was first sent
+
+#### Scenario: Counter leaves it out
+- **WHEN** the user's counter doesn't hold #722
+- **THEN** the older offer, now Countered, keeps the mark and says that #722 was sent before it ended
+
+#### Scenario: Sender replaces their own offer
+- **WHEN** mina, who already sent #722, sends another offer that still gives #722 while the first is open
+- **THEN** the new offer is sent with #722 marked as already sent
+
+#### Scenario: Replacing an offer the partner already sent for
+- **WHEN** the user, who asked mina for #80 from their list and received it, sends another offer that asks for #80 while the first is open
+- **THEN** it is refused as not listed, since #80 left mina's list when it was sent
+
+#### Scenario: Named as another collection
+- **WHEN** mina already sent SeoAh 203Z #722, and a request made outside the app replaces the offer giving that same objekt as another collection
+- **THEN** it is refused for that objekt, and the open offer stays as it was
+
+#### Scenario: No open offer
+- **WHEN** the offer was declined, and mina makes a new offer giving #722, which the user still holds
+- **THEN** it is refused, since mina no longer holds #722
+
+#### Scenario: The open offer ends meanwhile
+- **WHEN** the open offer ends between the user's check and the moment their offer is stored
+- **THEN** the offer is refused, and nothing is stored
