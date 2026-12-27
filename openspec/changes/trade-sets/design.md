@@ -537,6 +537,33 @@ Task 11.2 times them read-only on production, after the migration and before the
 
 The old build reads its own `trade:post:4` entries, so it needs no cache to be cleared, and neither does the next deploy.
 
+## Production timing
+
+2026-12-27, tasks 11.1 and 11.2. The migration landed about two minutes after the push, seen at 06:04:53 UTC with every constraint and the index valid; its own running time was not recorded.
+
+The first timing stopped the release: `market.summary` went from 1.9 to 4.0 s and the price record from 2.4 to 4.6 s, reading 976,415 pages where the old text read 49,010. Postgres had no statistics for the new column and took 8,433 of 1.69 million rows for `bundle_id IS NULL`. With the owner's go-ahead, `ANALYZE list_entries (bundle_id)` ran in 1.1 s, and the pages matched again. A migration that adds a nullable column its next release filters on needs that `ANALYZE` before the build that reads it.
+
+`EXPLAIN (ANALYZE, BUFFERS)` after it, old text and new text in turns, medians. The server was under heavy outside load for part of the runs, so the pages and the plan say more than the clock:
+
+| Read | Old | New | Pages, old and new |
+| --- | --- | --- | --- |
+| `market.summary` | 1,364 ms | 1,339 ms | 49,010 |
+| Price record | 2,133 ms | 2,389 ms; fastest of 12 more: 1,754 against 1,837 ms | 49,010, same plan |
+| Listing table, most listed collection (454) | 185 ms | 133 ms | 9,965, same plan |
+| `allowedEntries`, 16,703 entries | 20.7 ms | 22.4 ms, before the load | 461, same plan |
+| Entries of the 20 largest lists, 66,905 (before the `ANALYZE`; it doesn't filter on the column) | 217 ms | 155 ms | 3,605 |
+| `list_bundle` by list | none | 0.2 ms | |
+
+A cold feed page, signed out, from a laptop: 3.6 and 3.7 s; warm 1.8 and 2.0 s.
+
+## Release checks
+
+2026-12-27, tasks 11.3 and 11.4, at `f3bb69a3`.
+
+- **Worker,** started 06:35:30 UTC: the hourly price record of 07:05 UTC held 12,046 collections, against 12,049 in the old worker's record of 06:05. Trades were checked and settled, with no error in the log.
+- **Web,** both copies started by 06:39:22 UTC: a list, a post, Trade, Market and, signed in, the offer page loaded in a browser. No offer was sent and no set was made. Sentry showed no error in the two hours to 07:51 UTC, and no request to the site itself answered 5xx.
+- **Speed,** from the proxy's log, 05:00 to 06:00 UTC against 06:50 to 07:51 UTC: `owned-copies` 90 and 98 ms at the median, 1,674 and 1,685 ms at p95. A list page went from 41 to 112 ms at the median and from 291 to 501 ms at p95, on 286 and 124 requests, while the server was busier. For the lists opened both before and after, the median went from 49 to 67 ms and p75 from 137 to 133 ms, on 120 and 49 requests.
+
 ## Open Questions
 
 None. The owner settled the last one on 2026-12-24: a sale list's set carries no number wanted for now, since sale lists have no ratios either. Adding it later means dropping one check and showing a second field.
