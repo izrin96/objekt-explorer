@@ -157,6 +157,15 @@ describe("matchLegs: moves before the accept", () => {
     });
   });
 
+  test("a send from before the offer verifies only when the leg's window opens at it", () => {
+    const kept = transfer({ timestamp: "2026-09-30T12:00:00.000Z" });
+    expect(matchLegs([leg()], [kept]).get(1)).toEqual({ kind: "pending" });
+    expect(matchLegs([leg({ windowStart: kept.timestamp })], [kept]).get(1)).toMatchObject({
+      kind: "verified",
+      transferId: kept.id,
+    });
+  });
+
   test("an early send moved between the receiver's own wallets still verifies", () => {
     const early = transfer({ timestamp: BEFORE_ACCEPT(11) });
     const own = transfer({ from: RECEIVER, to: RECEIVER_2, timestamp: BEFORE_ACCEPT(12) });

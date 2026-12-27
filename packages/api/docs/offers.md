@@ -46,6 +46,15 @@ With Only what they want on, You give's grid read groups the collections held by
 
 An estimated serial comes from `isSerialEstimated(mintedAt, anchored)`, never from mint time alone. Load the anchored set once for the objekts a read returns, beside its other reads (`anchoredSerialIds`).
 
+## Objekts sent before Accept
+
+`offer_item.sent_at` is the time an objekt went from its giver to the other party. The worker writes and clears it while the offer is open, and it stays as it was once the offer ends.
+
+- An item's window opens at its `sent_at`, else at its offer's `created_at` (`transferWindowStart`). Sending an offer (`keptWindowStarts`), Accept and the worker's upkeep follow it. The trade's transfer match opens at the earlier of the two times instead. The upkeep and the match say it in SQL, so change all four together.
+- A sent objekt skips the ownership check, never the one that it is of the collection its item names (`reachedReceiver`): the client sends both, and a leg verifies by the objekt alone.
+- An offer that counters or replaces the open one may keep an objekt already sent (`keptWindowStarts`). The new item is stored with the transfer's time and the old one loses it, in one transaction. A mark left on an ended offer therefore means that no later offer took the objekt over, and the web's card relies on that.
+- The worker deploys before a web that writes such items: an older upkeep looks from the new offer's `created_at`, finds no transfer, and cancels the offer.
+
 ## Wrong copies
 
 A wrong copy is accepted in one place, `acceptCopy` (`services/offer/verify.ts`), under the trade's row lock.

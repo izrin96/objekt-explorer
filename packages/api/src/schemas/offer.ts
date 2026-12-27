@@ -380,7 +380,7 @@ const offerItemViewSchema = z.object({
   serial: z.number().nullable(),
   serialEstimated: z.boolean(),
   listSlug: z.string().nullable(),
-  /** the giver already sent it to the other party, while the offer is open */
+  /** when the giver sent it to the other party, before the offer was accepted or ended */
   sentAt: z.string().nullable(),
   /** recipient only: a give on none of their want lists */
   notWanted: z.boolean().default(false),

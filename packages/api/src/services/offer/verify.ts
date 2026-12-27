@@ -46,7 +46,9 @@ export async function loadOpenLegs(giverIds?: string[]): Promise<LegRow[]> {
       ARRAY(SELECT lower(a.address) FROM user_address a WHERE a.user_id = l.to_user_id) AS to_current,
       l.collection_slug, l.objekt_id, l.untransferable_at::text AS untransferable_at,
       l.away_at::text AS away_at,
-      o.created_at::text AS window_start,
+      least(o.created_at, (
+        SELECT i.sent_at FROM offer_item i WHERE i.offer_id = o.id AND i.objekt_id = l.objekt_id LIMIT 1
+      ))::text AS window_start,
       t.accepted_at::text AS accepted_at
     FROM trade_leg l
     JOIN trade t ON t.id = l.trade_id

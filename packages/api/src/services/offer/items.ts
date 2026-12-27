@@ -1,7 +1,7 @@
 import { db, type Tx } from "@repo/db";
 import { indexer } from "@repo/db/indexer";
 import { transfers } from "@repo/db/indexer/schema";
-import { and, gte, inArray } from "drizzle-orm";
+import { and, eq, gte, inArray, or } from "drizzle-orm";
 
 import {
   anyCopyShortfall,
@@ -9,6 +9,7 @@ import {
   inAnyCopyScope,
   itemVerdict,
   overPromisedCopies,
+  reachedReceiver,
 } from "../../lib/offer-rules";
 import { shareOnList } from "../../lib/offer-sets";
 import { transferKey } from "../../lib/trade-match";
@@ -25,32 +26,49 @@ type ItemParties = {
   giverId: (side: Side) => string;
   holders: (side: Side) => ReadonlySet<string>;
   copyHolders: (side: Side) => ReadonlySet<string>;
-  sent?: { since: string; receivers: (side: Side) => ReadonlySet<string> };
+  sent?: {
+    windowStarts: ReadonlyMap<string, string>;
+    receivers: (side: Side) => ReadonlySet<string>;
+  };
   getScope?: ReadonlyMap<string, ReadonlySet<string> | null>;
   getSets?: SetsAtSend;
 };
 
-async function sentEarly(items: ItemRow[], parties: ItemParties, tx: Tx | typeof db) {
-  const sent = new Set<string>();
+type SentCandidate = { side: Side; objektId: string; windowStart: string };
+
+async function sentEarly(items: SentCandidate[], parties: ItemParties, tx: Tx | typeof db) {
+  const sent = new Map<string, string>();
   if (!parties.sent || items.length === 0) return sent;
-  const { since, receivers } = parties.sent;
+  const { receivers } = parties.sent;
   const rows = await Promise.all(
     (["give", "get"] as const).map((side) => {
-      const ids = items.filter((i) => i.side === side).map((i) => i.objektId!);
+      const given = items.filter((item) => item.side === side);
       const from = [...parties.holders(side)];
       const to = [...receivers(side)];
-      if (ids.length === 0 || from.length === 0 || to.length === 0) return Promise.resolve([]);
+      if (given.length === 0 || from.length === 0 || to.length === 0) return Promise.resolve([]);
       return indexer
-        .select({ objektId: transfers.objektId, hash: transfers.hash, tokenId: transfers.tokenId })
+        .select({
+          objektId: transfers.objektId,
+          hash: transfers.hash,
+          tokenId: transfers.tokenId,
+          timestamp: transfers.timestamp,
+        })
         .from(transfers)
         .where(
           and(
-            inArray(transfers.objektId, ids),
+            or(
+              ...given.map((item) =>
+                and(
+                  eq(transfers.objektId, item.objektId),
+                  gte(transfers.timestamp, item.windowStart),
+                ),
+              ),
+            ),
             inArray(transfers.from, from),
             inArray(transfers.to, to),
-            gte(transfers.timestamp, since),
           ),
-        );
+        )
+        .orderBy(transfers.timestamp);
     }),
   );
   const found = rows.flat();
@@ -59,7 +77,7 @@ async function sentEarly(items: ItemRow[], parties: ItemParties, tx: Tx | typeof
     found.map((row) => row.hash),
   );
   for (const row of found) {
-    if (row.objektId && !used.has(transferKey(row))) sent.add(row.objektId);
+    if (row.objektId && !used.has(transferKey(row))) sent.set(row.objektId, row.timestamp);
   }
   return sent;
 }
@@ -82,15 +100,18 @@ export async function checkItems(
   items: ItemRow[],
   parties: ItemParties,
   tx: Tx | typeof db = db,
-): Promise<CopyNeed[]> {
+): Promise<{ needs: CopyNeed[]; sent: ReadonlyMap<string, string> }> {
   const specific = items.filter((item) => item.objektId !== null);
   const anyCopy = items.filter((item) => item.objektId === null);
   const slugsOf = (side: Side) =>
     unique(anyCopy.filter((item) => item.side === side).map((item) => item.collectionSlug));
   const found = await fetchObjekts(specific.map((item) => item.objektId!));
-  const elsewhere = specific.filter((item) => {
-    const owner = found.get(item.objektId!)?.owner;
-    return owner !== undefined && parties.sent?.receivers(item.side).has(owner);
+  const elsewhere = specific.flatMap((item): SentCandidate[] => {
+    const objektId = item.objektId!;
+    const windowStart = parties.sent?.windowStarts.get(objektId);
+    if (!parties.sent || windowStart === undefined) return [];
+    const reached = reachedReceiver(item, found.get(objektId), parties.sent.receivers(item.side));
+    return reached ? [{ side: item.side, objektId, windowStart }] : [];
   });
   const early = await sentEarly(elsewhere, parties, tx);
   const specificSlugsOf = (side: Side) =>
@@ -164,7 +185,7 @@ export async function checkItems(
     };
   });
   await refuseCopyShortfall(anyCopy, needs, tx);
-  return needs;
+  return { needs, sent: early };
 }
 
 function shareOfSets(

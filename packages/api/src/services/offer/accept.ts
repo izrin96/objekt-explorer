@@ -6,6 +6,7 @@ import { and, eq, gt, inArray, ne, sql } from "drizzle-orm";
 import { legInsertOrder } from "../../lib/leg-order";
 import { offerNotes } from "../../lib/offer-notes";
 import { carriedChoice } from "../../lib/offer-receive-at";
+import { transferWindowStart } from "../../lib/offer-rules";
 import { unique } from "../../lib/unique";
 import { VERIFIER_NUDGE_CHANNEL } from "../../schemas/offer";
 import { lockAddresses } from "../account/cosmo-link";
@@ -47,6 +48,7 @@ export async function acceptOffer(me: string, offerId: number) {
         side: sql<"give" | "get">`${offerItem.side}`,
         collectionSlug: offerItem.collectionSlug,
         objektId: offerItem.objektId,
+        sentAt: offerItem.sentAt,
       })
       .from(offerItem)
       .where(eq(offerItem.offerId, offerId))
@@ -60,13 +62,17 @@ export async function acceptOffer(me: string, offerId: number) {
   if (addresses.get(me)!.size === 0) refuseOffer("no_address");
   if (addresses.get(partnerId)!.size === 0) refuseOffer("partner_no_address");
   const holdersOf = (side: Side) => (side === "give" ? fromAddresses : toAddresses);
-  const [copyNeeds, name] = await Promise.all([
+  const [{ needs: copyNeeds }, name] = await Promise.all([
     checkItems(items, {
       giverId: (side) => (side === "give" ? row.fromUserId : row.toUserId),
       holders: holdersOf,
       copyHolders: holdersOf,
       sent: {
-        since: row.createdAt,
+        windowStarts: new Map(
+          items.flatMap((item) =>
+            item.objektId ? [[item.objektId, transferWindowStart(item, row)]] : [],
+          ),
+        ),
         receivers: (side) => (side === "give" ? toAddresses : fromAddresses),
       },
     }),

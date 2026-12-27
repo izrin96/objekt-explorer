@@ -153,6 +153,29 @@ export async function counteredGives(conversationId: number | null, me: string) 
   };
 }
 
+export async function openOfferItems(conversationId: number | null) {
+  if (conversationId === null) return null;
+  const rows = await db
+    .select({
+      offerId: offer.id,
+      createdAt: offer.createdAt,
+      objektId: offerItem.objektId,
+      sentAt: offerItem.sentAt,
+      giverId: sql<string>`CASE WHEN ${offerItem.side} = 'give' THEN ${offer.fromUserId} ELSE ${offer.toUserId} END`,
+    })
+    .from(offer)
+    .innerJoin(offerItem, eq(offerItem.offerId, offer.id))
+    .where(
+      and(
+        eq(offer.conversationId, conversationId),
+        eq(offer.status, "open"),
+        gt(offer.expiresAt, sql`now()`),
+      ),
+    );
+  const [first] = rows;
+  return first ? { offerId: first.offerId, createdAt: first.createdAt, items: rows } : null;
+}
+
 /**
  * What the open offer sent to `me` in this conversation asks of `me`, by objekt and by any
  * copy: a counter may still give them under Only offers with what I want, since the partner

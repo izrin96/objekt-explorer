@@ -24,6 +24,8 @@ import {
   itemFlags,
   itemStillHeld,
   itemVerdict,
+  keptWindowStarts,
+  reachedReceiver,
   type ListEntryRef,
   matchEntry,
   type OfferState,
@@ -782,6 +784,62 @@ describe("earlySend", () => {
     expect(earlySend(item, "0xgiver", [send()])).toBe(null);
     expect(earlySend(item, undefined, [send()])).toBe(null);
     expect(earlySend(item, "0xstranger", [send()])).toBe(null);
+  });
+});
+
+describe("reachedReceiver", () => {
+  const item = { collectionSlug: "cream02-chaewon-361z" };
+  const objekt = { slug: "cream02-chaewon-361z", owner: "0xreceiver" };
+  const receivers = new Set(["0xreceiver"]);
+
+  test("with the other person", () => {
+    expect(reachedReceiver(item, objekt, receivers)).toBe(true);
+  });
+
+  test("not when the item names another collection than the objekt's", () => {
+    const renamed = { collectionSlug: "divine01-seoah-322z" };
+    expect(reachedReceiver(renamed, objekt, receivers)).toBe(false);
+  });
+
+  test("not with anyone else, nor an unknown objekt", () => {
+    expect(reachedReceiver(item, { ...objekt, owner: "0xelse" }, receivers)).toBe(false);
+    expect(reachedReceiver(item, undefined, receivers)).toBe(false);
+  });
+});
+
+describe("keptWindowStarts", () => {
+  const CREATED = "2026-10-05T00:00:00.000Z";
+  const SENT = "2026-10-04T00:00:00.000Z";
+  const held = (overrides: Partial<{ objektId: string | null; sentAt: string | null }> = {}) => ({
+    objektId: "1",
+    giverId: RIN,
+    sentAt: null,
+    ...overrides,
+  });
+  const open = (...items: ReturnType<typeof held>[]) => ({ createdAt: CREATED, items });
+  const next = [{ objektId: "1", giverId: RIN }];
+
+  test("a kept objekt counts from the open offer's start", () => {
+    expect([...keptWindowStarts(next, open(held()))]).toEqual([["1", CREATED]]);
+  });
+
+  test("one already marked counts from its transfer, however many counters ago", () => {
+    expect([...keptWindowStarts(next, open(held({ sentAt: SENT })))]).toEqual([["1", SENT]]);
+  });
+
+  test("not when the other person gives it now", () => {
+    expect(keptWindowStarts([{ objektId: "1", giverId: ME }], open(held())).size).toBe(0);
+  });
+
+  test("not an objekt the open offer doesn't hold, nor an any-copy item", () => {
+    expect(keptWindowStarts(next, open(held({ objektId: "2" }))).size).toBe(0);
+    expect(
+      keptWindowStarts([{ objektId: null, giverId: RIN }], open(held({ objektId: null }))).size,
+    ).toBe(0);
+  });
+
+  test("nothing without an open offer", () => {
+    expect(keptWindowStarts(next, null).size).toBe(0);
   });
 });
 
