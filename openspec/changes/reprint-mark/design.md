@@ -1,0 +1,111 @@
+# Design
+
+## Context
+
+See proposal.md for the motivation. Measured read-only on production on 2026-12-27 and 28:
+
+| Online season 01 tripleS mints | 48 h before the sale | First 55 minutes |
+|---|---|---|
+| First and Double after a spin by the same address | 821 of 823 | 236 of 8,923 |
+| The rest of them, several to one address in one transaction | 0 | 8,458 |
+| Special after a spin | 26 of 38 | 10 of 163 |
+| Special not after a spin, with a matching grid lock | 12 of 12 | 153 of 153 |
+
+"After a spin" means within 10 minutes, before any pairing. Offline mints (127 in those 48 hours) are scans of physical objekts: they have old, reserved token ids and no spin or lock.
+
+Cosmo's signed-in `/bff/v3/objekt-summaries` has `objekts[].metadata.variant`: `"REPRINT"` on Atom01 JiWoo 107Z #1270, bought in the sale, and `null` on originals. Public metadata, the mint event, `tokenURI` and the decoded mint calls have no such mark.
+
+`transfer`, `objekt` and `transferability_update` already hold everything the rule needs.
+
+## Goals / Non-Goals
+
+**Goals:** one answer per token, right for everyone and not only for connected accounts, and correctable.
+
+**Non-Goals:** splitting a collection in two. Lists, Market, rarity and serials key on the slug, and Cosmo keeps one collection too.
+
+## Decisions
+
+### 1. A small table beside `objekt`, not a column on it
+
+`objekt_variant` in the indexer database: `token_id` (primary key), `variant` (`reprint` or `original`), `source` (`sale`, `spin`, `grid`, `cosmo`) and `decided_at`. A column on `objekt` would have to join the Subsquid model, whose upsert writes back every column it loaded, and could undo the worker's write. The table holds reprints, plus an `original` row only where Cosmo overrules us. It is Drizzle-owned, in `packages/db/indexer-migrations/`.
+
+It lives in the indexer database because every reader of a copy already queries `objekt` there.
+
+### 2. One pass in mint order
+
+`lib/reprint-rule.ts` is pure: given mints in time order, the spins, the locks, the reprints known so far and Cosmo's answers, it returns new decisions. An objekt depends only on ones minted before it, so one ordered pass settles chains (bought, gridded, spun, spun again).
+
+`job/reprints.ts` runs every 5 minutes, under the job lock the others use:
+
+1. Read online tripleS mints from the cursor to 15 minutes ago, in batches, through `idx_transfer_collection_ts_id` or `idx_transfer_mint_to_ts_id`.
+2. Read those receivers' spins (`idx_transfer_from_ts_id`) and the locks (`idx_transferability_update_applied_at`) for the same span.
+3. Decide, upsert, and move the cursor.
+
+The cursor is a Redis key. Losing it starts again from the sale's opening, which is safe since every write is an upsert of the same answer. 15 minutes covers the 10-minute pairing window and the indexer's lag; the job also stops at the indexer's final height, as `recordPage` does.
+
+### 3. Spins
+
+`pairSpins` in `@repo/lib/spin-pairing` is reused. Mints that share a transaction and a receiver are taken out before pairing: a spin gives one objekt, and 78 batches in 50 minutes landed within 10 minutes of a spin. A single objekt bought within 10 minutes of a spin that broke can still be paired with it; that is the known weak case, and Cosmo's answer corrects it where we have one.
+
+Any season counts for a spin's result, since Cosmo's rule names no season.
+
+### 4. Grids
+
+One transaction that made First objekts of the same owner, season, member and edition (`getCollectionEdition`) non-transferable, within 60 seconds. A grid takes one full edition: 8, 8 or 4 objekts. Time alone is not enough: of 248 tripleS grid Specials on 2026-12-26 and 27, the nearest lock was another edition's for 18, and 69 had several locks of their own edition, from people who grid one after another. Those are matched in time order, each lock once. 14 had no lock, all Divine02, which the sale does not touch. The lock and the mint share a transaction for only 14 of 153, so the hash is not the key. The owner is the Special's first receiver, and the locked objekt's owner is read from its transfers at that time, not from `objekt.owner`, which may have changed when a late first run reads it.
+
+### 5. Cosmo's variant
+
+`cosmo_objekt.variant` is null for a record read before this change, `none` when Cosmo sent null, and otherwise Cosmo's word in capitals, or `OTHER` when it does not match `^[A-Z_]{1,32}$`. Without `none`, an old record would read as "original".
+
+The job reads records with a variant after its own pass and upserts them with source `cosmo`; the rule never replaces such a row. A connected account's sync revisits every objekt over time, so older records fill in by themselves.
+
+**Consent.** Today's text says we keep "for each objekt its serial and whether Cosmo lets it be sent" and "nothing else", so it does not cover the variant. The text names it from now on, and `cosmo_session.variant_consented` (false by default) is set at a sign-in made under the new text, as `objekts_consented` was. Accounts already connected keep working and contribute no variant until their owner reconnects. Recording it for everyone at once was dropped: it breaks what they were told.
+
+| Key | Change in en |
+|---|---|
+| `cosmo_session_read` | "... for each objekt its serial, whether Cosmo lets it be sent and whether Cosmo marks it as a reprint." |
+| `cosmo_session_shown` | "... the media, the corrected serials and transferability, and the reprint marks of objekts you hold." |
+| `cosmo_session_reprint_reconnect` (new) | "Reconnect to also share which of your objekts Cosmo marks as reprints." |
+
+ko and ja change in the same places.
+
+### 6. Reading it
+
+`OwnedObjekt` gains `reprint?: true`. Reads that already join `objekt` add a left join on the primary key; reads that collect token ids first use one helper, `reprintsAmong(tokenIds)`. Absent means "not known to be a reprint", so a failed or late job shows nothing wrong. The owned read is hot: time it read-only on production with a heavy account before the web release.
+
+### 7. The look
+
+`ReprintChip` is the word RS in the card's overlay style: a small Page-coloured chip with a hairline, at the top start corner, and below the pin and lock tab when a card has one. `ObjektCard` draws it from `objekt.reprint`, so grids need no change. Rows and tables that print a serial place the same chip after it.
+
+The rim is a masked conic gradient 2 px wide, with the same gradient behind it blurred by 4 px at low opacity, on the drawer's card only. It is our own CSS and does not move.
+
+About 14 four-point stars sit at fixed places, most of them along the edges and just outside, clear of the face, the serial and the chip. Each is one small inline SVG that fades and scales with its own delay, in CSS alone. They are fixed, not random, so the server and the browser render the same markup. The layer is `aria-hidden` and takes no pointer events, and it stays outside the element that flips, so it neither turns nor covers a playing video's controls. They twinkle for 5 seconds and then rest: motion that starts by itself and runs longer needs a pause control (WCAG 2.2.2). Hovering plays them again.
+
+`apps/web/DESIGN.md` names the rim and the sparkles as the one exception to the Flat Binder Rule, "no glowing borders" and "no sparkles", for the RS card in the drawer only.
+
+RS stays RS in Korean and Japanese, as Cosmo writes it. The accessible name is "Reprint", "Reprint 오브젝트" and "Reprint版".
+
+### 8. Two releases
+
+First the migrations and the worker, during the sale if possible, with the new consent text, so that reconnected accounts' answers start to collect. Then the report. Then the web, once the owner accepts what it says. The target is no disagreement over at least 30 objekts, with at least 5 spun and 5 gridded. With fewer to compare, the owner decides.
+
+## Risks / Trade-offs
+
+- [The rule marks an original as a reprint, and its price suffers] → the report comes first, Cosmo's answer wins, and an undecided copy shows nothing.
+- [Few connected accounts reconnect or buy reprints, so there is little to compare] → the owner checks some in the Cosmo app by name and serial.
+- [Cosmo delivers some sale objekts more than an hour late] → the report lists online season 01 First and Double minted after the window with no spin before them.
+- [Cosmo sells reprints again, or for another artist] → the sale is one entry in a list of sales in the rule; a new one is one more entry.
+- [An account moved by the address map] → its transfers were rewritten together, and the pass reads one address throughout.
+
+## Migration Plan
+
+1. The owner runs both migrations. Neither touches an existing row or locks a table for long.
+2. Deploy the web with the new consent text, and the worker, which catches up from the opening in batches. The owner reconnects `izrin96`, which holds the reprint JiWoo 107Z.
+3. Run the report on production, read-only.
+4. Deploy the web with the mark.
+
+Roll back the web alone to hide the mark. The table and the column can stay.
+
+## Open Questions
+
+- Do reprints get their own Market floor? It waits until sellers have priced some.
