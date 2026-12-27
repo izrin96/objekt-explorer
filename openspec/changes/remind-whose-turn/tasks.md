@@ -22,7 +22,7 @@
 
 ## Workflow follow-up
 
-- Deploy the web, then the worker, each on the owner's word.
+- Deploy the worker, then the web, each on the owner's word: `sent-before-accept`, in the same release, needs that order.
 - A native reader checks the ko and ja strings.
 - Two weeks after the deploy, with the owner's OK, count reminders on production read-only by the same groups as proposal.md.
 - Archive after `money-trade-safety`: this delta starts from its "Stalled trades". `report-help-and-reporter-note` also modifies that requirement from an older text, so whichever is archived later must carry the other's words.

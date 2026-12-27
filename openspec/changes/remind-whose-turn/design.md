@@ -34,8 +34,8 @@ Strings:
 - [The partner suggested first never sends, and the other gets no nudge] → accepted by the owner. The partner is reminded, and Report a problem opens for both after 3 days.
 - [The one skipped gets no reminder after the partner sends] → they get "{partner}'s transfer is verified". A later reminder needs a column.
 - [The Timeline shows the reminder row at 72 hours as past, even while it is held] → the row states the rule and is not a record; it already shows for people with Trades notifications off.
-- [The worker is deployed first] → an older web shows a paid party the old words. Deploy the web first.
+- [The worker is deployed first] → an older web shows a paid party the old words, as before this change, until the web follows. Accepted: `sent-before-accept`, in the same release, needs the worker first.
 
 ## Migration Plan
 
-Web, then worker. No data change: trades already reminded stay so. To roll back, redeploy the old worker; the extra field is ignored.
+Worker, then web (changed 2026-12-27; it was web first). No data change: trades already reminded stay so. To roll back, redeploy the old web, then the old worker (`sent-before-accept` needs that order); the extra field is ignored.

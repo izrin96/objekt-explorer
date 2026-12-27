@@ -482,7 +482,7 @@ The dialogs that make sets leave out ticked objekts that can't be transferred, a
 | Post card price range, chat objekt card | One null test; one column |
 | Matching, want alerts, ranking, near SQL | Nothing |
 
-Task 11.2 times them read-only on production, after the migration and before the web. It also times one cold feed page: the new cache key makes every post on Trade cold once, right after the deploy.
+Task 11.2 times them read-only on production, after the migration and before the worker and the web. It also times one cold feed page: the new cache key makes every post on Trade cold once, right after the deploy.
 
 ## Specs
 
@@ -505,7 +505,7 @@ Task 11.2 times them read-only on production, after the migration and before the
 
 ## Migration Plan
 
-**Order: migration, timing, web, worker.** The new web selects `bundle_id` in most list reads, so it fails without the migration.
+**Order: migration, timing, worker, web** (changed 2026-12-27; it was web, then worker). The new web selects `bundle_id` in most list reads, and the new worker in its price record, so both fail without the migration. The worker goes first because `sent-before-accept`, in the same release, needs it: the old worker would cancel a counter that keeps a sent objekt. With the old web there are no sets yet, so the new worker changes nothing here.
 
 **The migration**, one generated file with `SELECT set_config('lock_timeout', '2s', true);` first:
 
@@ -527,11 +527,11 @@ Task 11.2 times them read-only on production, after the migration and before the
 | --- | --- |
 | Old web | Shows the objekts loose, at their own prices. Takes partial offers. Removing an objekt leaves `size`, so the set reads as missing one later: correct |
 | Old tab on the new web | Sees no sets and no members in the picker. Generic text on `set_partial` |
-| Old worker | Counts set objekts in today's price record at their own price until it is rebuilt. The next hourly run corrects today's record; past days stay |
+| Old worker | Counts set objekts in today's price record at their own price until it is rebuilt. The next hourly run corrects today's record; past days stay. Not met in the order above |
 
-**Rollback:** the previous web and worker images. No down migration: the table, the column and the sets stay, unread, and work again after the next deploy. For as long as the old build runs:
+**Rollback:** the previous web image alone. Keep the new worker: the old one would cancel open counters that keep a sent objekt (`sent-before-accept`), and would put set objekts back in the price record. No down migration: the table, the column and the sets stay, unread, and work again after the next deploy. For as long as the old web runs:
 
-- every objekt in a set is back in Market and in the hourly price record, at its own old price, which its owner may not have looked at since grouping it. Days recorded that way stay;
+- every objekt in a set is back in Market at its own old price, which its owner may not have looked at since grouping it;
 - buyers can ask for part of any set, and an owner who accepts has split it;
 - posts and list pages show the objekts loose, with no word about the set.
 
