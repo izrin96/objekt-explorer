@@ -67,9 +67,15 @@ export async function fetchTradeCandidates(
     -- planned on its own: inlined into partner_posts below, the filters there shrank its estimate
     -- and its anti join became a nested loop over on_trade per post
     all_posts AS MATERIALIZED (SELECT * FROM posts),
-    -- the union of my lists' sides on Trade, by list, as listTradeStateSql reads them. Joined LEFT
-    -- below, so my_want and my_have keep the row estimates of their real tables: a join to a CTE
-    -- there collapsed them to one row and the planner crossed my_want with partner_lists
+    -- my_lists and my_side_flags are joined LEFT below, so my_want and my_have keep the row
+    -- estimates of list_entries: an inner join to a CTE there collapsed them to one row and the
+    -- planner crossed my_want with partner_lists. Joined to lists itself, each read the whole table
+    my_lists AS MATERIALIZED (
+      SELECT id, list_type, match_sale, match_have, takes_swaps
+      FROM lists
+      WHERE id = ANY(${sql.param([...sides.wantListIds, ...sides.haveListIds])}::int[])
+    ),
+    -- the union of my lists' sides on Trade, by list, as listTradeStateSql reads them
     my_side_flags AS (
       SELECT side.id, bool_or(tp.match_have) AS match_have, bool_or(tp.match_sale) AS match_sale,
         bool_or(tp.takes_swaps) AS takes_swaps
@@ -84,7 +90,7 @@ export async function fetchTradeCandidates(
         bool_or(coalesce(f.match_sale, l.match_sale)) AS match_sale,
         bool_or(coalesce(f.match_have, l.match_have)) AS match_have
       FROM list_entries e
-      JOIN lists l ON l.id = e.list_id
+      LEFT JOIN my_lists l ON l.id = e.list_id
       LEFT JOIN my_side_flags f ON f.id = l.id
       WHERE e.list_id = ANY(${sql.param(sides.wantListIds)}::int[]) AND e.collection_slug IS NOT NULL
       GROUP BY e.collection_slug
@@ -95,7 +101,7 @@ export async function fetchTradeCandidates(
           AS on_have,
         bool_or(l.list_type = 'sale') AS on_sale
       FROM list_entries e
-      JOIN lists l ON l.id = e.list_id
+      LEFT JOIN my_lists l ON l.id = e.list_id
       LEFT JOIN my_side_flags f ON f.id = l.id
       WHERE e.list_id = ANY(${sql.param(sides.haveListIds)}::int[]) AND e.collection_slug IS NOT NULL
       GROUP BY e.collection_slug
