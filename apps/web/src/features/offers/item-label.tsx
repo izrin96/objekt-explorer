@@ -11,7 +11,7 @@ export function ItemLabel({
   collections,
 }: {
   item: Pick<OfferItemView, "collectionSlug" | "objektId" | "serial"> &
-    Partial<Pick<OfferItemView, "serialEstimated">>;
+    Partial<Pick<OfferItemView, "serialEstimated" | "reprint">>;
   collections: Readonly<Record<string, ValidObjekt | undefined>>;
 }) {
   const name = (
@@ -20,6 +20,7 @@ export function ItemLabel({
       collection={collections[item.collectionSlug]}
       serial={item.objektId === null ? null : item.serial}
       estimated={item.serialEstimated}
+      reprint={item.reprint}
     />
   );
   if (item.objektId !== null) return name;

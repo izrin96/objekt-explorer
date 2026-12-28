@@ -65,7 +65,7 @@ export function ObjektTile({
           collection={collection}
           onOpen={onPress ? undefined : onOpen}
           description={onPress ? undefined : label}
-          className={cn("w-full", dim && "opacity-55")}
+          className={cn("w-full", dim && "opacity-55", mark && "[--reprint-top:--spacing(6.5)]")}
         />
         {mark ? (
           <span

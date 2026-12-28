@@ -4,6 +4,7 @@ import { indexer } from "@repo/db/indexer";
 import { collections, objekts } from "@repo/db/indexer/schema";
 import type { ListEntry } from "@repo/db/schema";
 import { chunkMap } from "@repo/lib";
+import { reprintField } from "@repo/lib/reprint";
 import { mapOwnedObjekt, overrideCollection } from "@repo/lib/server/objekt";
 import type { ListEntryFields, ListObjekt } from "@repo/lib/types/objekt";
 import { and, eq, inArray } from "drizzle-orm";
@@ -11,6 +12,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { TOKEN_CHUNK_SIZE } from "../../constants";
 import type { SetState } from "../../lib/list-sets";
 import { getCollectionColumns, getPartialCollectionColumns } from "../objekt/collection-columns";
+import { ownedObjektColumns } from "../objekt/reprint";
 import { fetchCollectionsBySlug } from "./collections";
 
 interface ListEntryTransformConfig {
@@ -60,7 +62,7 @@ async function buildProfileListEntries(
   const objektsData = await chunkMap(objektIds, TOKEN_CHUNK_SIZE, (batch) =>
     indexer
       .select({
-        objekt: objekts,
+        objekt: ownedObjektColumns,
         collection: getCollectionColumns(),
       })
       .from(objekts)
@@ -83,7 +85,11 @@ async function buildProfileListEntries(
       const data = objektMap.get(entry.objektId!);
       if (!data) return null;
       const objekt = config?.hideSerial
-        ? { ...overrideCollection(data.collection), transferable: data.objekt.transferable }
+        ? {
+            ...overrideCollection(data.collection),
+            transferable: data.objekt.transferable,
+            ...reprintField(data.objekt.reprint),
+          }
         : mapOwnedObjekt(data.objekt, data.collection);
       return Object.assign({}, objekt, entryFields(entry, config?.sets));
     })

@@ -6,6 +6,7 @@ import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { RatioChip } from "@/features/list/ratio-chip";
 import { SerialNo } from "@/features/objekt/objekt-label";
+import { asReprint } from "@/features/objekt/reprint";
 import { itemLabel, offerNo } from "@/features/offers/format";
 import { type GetSource, addLabel } from "@/features/offers/get-source";
 import { ObjektTile, type TileNote } from "@/features/offers/objekt-tile";
@@ -87,6 +88,7 @@ export function SideColumn({
   flagsOf,
   anyLeft,
   estimatedOf,
+  reprintOf,
   reasonOf,
   warnOf,
   sets,
@@ -114,6 +116,7 @@ export function SideColumn({
   flagsOf: (pick: OfferPick) => OfferPick["flags"];
   anyLeft: (pick: OfferPick) => number | null;
   estimatedOf: (pick: OfferPick) => boolean;
+  reprintOf: (pick: OfferPick) => true | undefined;
   reasonOf: (pick: OfferPick) => string | null;
   warnOf?: (pick: OfferPick) => string | null;
   sets?: ReadonlyMap<number, PartnerSet>;
@@ -251,13 +254,14 @@ export function SideColumn({
           })}
           {ordered.map((pick, i) => {
             const estimated = estimatedOf(pick);
-            const label = itemLabel({ ...pick, serialEstimated: estimated }, collections);
+            const reprint = reprintOf(pick);
+            const label = itemLabel({ ...pick, serialEstimated: estimated, reprint }, collections);
             const problem = problems.get(pick.key) ?? null;
             return (
               <li key={pick.key} className="min-w-0">
                 <ObjektTile
                   slug={pick.collectionSlug}
-                  collection={collections[pick.collectionSlug]}
+                  collection={asReprint(collections[pick.collectionSlug], reprint)}
                   serial={
                     pick.objektId === null ? (
                       <AnySerial />

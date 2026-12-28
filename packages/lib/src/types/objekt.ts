@@ -34,6 +34,8 @@ export type IndexedObjekt = Pick<Collection, CollectionField> & {
 export type OwnedObjekt = IndexedObjekt &
   Pick<Objekt, "mintedAt" | "receivedAt" | "serial" | "transferable"> & {
     tokenId: string;
+    /** a copy from Cosmo's Reprint Series; absent when it is an original or not known */
+    reprint?: true;
   };
 
 export type ValidObjekt = OwnedObjekt | IndexedObjekt;
@@ -79,8 +81,8 @@ export type ObjektTags = {
   edition: 1 | 2 | 3 | null;
 };
 
-/** A hidden-serial entry has no serial or token but still says whether its copy can be transferred. */
-export type ListObjekt = ValidObjekt & ListEntryFields & { transferable?: boolean };
+/** A hidden-serial entry has no serial or token but still says whether its copy can be transferred and is a reprint. */
+export type ListObjekt = ValidObjekt & ListEntryFields & { transferable?: boolean; reprint?: true };
 export type MarketObjekt = IndexedObjekt & MarketFields;
 export type HeldObjekt = IndexedObjekt & HeldFields;
 

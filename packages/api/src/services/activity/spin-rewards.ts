@@ -14,6 +14,7 @@ import { eq, inArray, sql } from "drizzle-orm";
 
 import type { TransferItem } from "../../schemas/transfers";
 import { getCollectionColumns } from "../objekt/collection-columns";
+import { ownedObjektColumns } from "../objekt/reprint";
 
 type PageRow = {
   transfer: { id: string; from: string; to: string; timestamp: string };
@@ -146,7 +147,7 @@ async function readRewards(ids: string[]): Promise<Map<string, SpinReward>> {
         to: transfers.to,
         timestamp: transfers.timestamp,
       },
-      objekt: objekts,
+      objekt: ownedObjektColumns,
       collection: getCollectionColumns(),
     })
     .from(transfers)

@@ -186,6 +186,8 @@ const previewItemSchema = z.object({
   near: z.array(z.number().int()).optional(),
   /** the trade ratio, the highest of the copies it folds; absent is 1:1 or a side that doesn't swap */
   ratio: z.number().int().optional(),
+  /** every copy it folds is a reprint */
+  reprint: z.literal(true).optional(),
 });
 
 const feedCollectionsSchema = z.record(
@@ -228,6 +230,10 @@ const sideSetSchema = z
     matched: z.number().int().meta({
       description:
         "How many of the first `slugs` match, or are near matches when it holds only those",
+    }),
+    reprints: z.array(z.string()).optional().meta({
+      description:
+        "The collections whose every copy in the set is from Cosmo's Reprint Series; absent when there is none",
     }),
     ringed: z.literal(true).optional().meta({ description: "One of its objekts matches" }),
     near: z

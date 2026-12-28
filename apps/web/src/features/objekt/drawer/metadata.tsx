@@ -11,6 +11,7 @@ import { formatTimestamp } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
+import { SerialNo } from "../objekt-label";
 import { isObjektOwned, memberNames } from "../objekt-utils";
 
 function MetaRow({
@@ -144,7 +145,7 @@ export function MetadataPanel({
       {owned && (
         <>
           <MetaRow label={m.objekt_serial()} mono>
-            #{objekt.serial}
+            <SerialNo serial={objekt.serial} reprint={objekt.reprint} />
           </MetaRow>
           <MetaRow label={m.objekt_token_id()} mono>
             {objekt.tokenId}

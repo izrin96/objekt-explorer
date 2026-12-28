@@ -4,6 +4,7 @@ import { indexer } from "@repo/db/indexer";
 import { collections, objekts } from "@repo/db/indexer/schema";
 import type { List } from "@repo/db/schema";
 import { chunkMap } from "@repo/lib";
+import { reprintField } from "@repo/lib/reprint";
 import { isSerialEstimated, shownSerial } from "@repo/lib/serial";
 import { eq, inArray } from "drizzle-orm";
 
@@ -12,6 +13,7 @@ import { type ImportCopy, type ImportFound, planImport } from "../../lib/list-im
 import { refuse } from "../../lib/refuse";
 import { unique } from "../../lib/unique";
 import type { ImportResult, ImportRow } from "../../schemas/list-import";
+import { isReprint } from "../objekt/reprint";
 import { anchoredSerialIds } from "../objekt/serial-anchored";
 import { insertCopyRows } from "./copy";
 import { knownSlugs, ownedCopiesOf, readHandAdded } from "./entries";
@@ -20,7 +22,7 @@ import { touchList } from "./shared";
 
 type ImportList = Pick<List, "id" | "listType" | "isProfileBind" | "profileAddress" | "ratio">;
 
-type DatedCopy = ImportCopy & { mintedAt: string };
+type DatedCopy = ImportCopy & { mintedAt: string; reprint: boolean };
 
 export async function previewImport(list: ImportList, rows: ImportRow[]) {
   const [found, handAdded] = await Promise.all([readFound(list, rows), readHandAdded(db, list.id)]);
@@ -65,6 +67,7 @@ const readTokens = (tokenIds: string[]) =>
         slug: collections.slug,
         serial: objekts.serial,
         mintedAt: objekts.mintedAt,
+        reprint: isReprint,
         transferable: objekts.transferable,
       })
       .from(objekts)
@@ -86,6 +89,7 @@ async function toResult(
       tokenId: copy.id,
       serial: shownSerial(copy.serial),
       serialEstimated: isSerialEstimated(copy.mintedAt, anchored.has(copy.id)),
+      ...reprintField(copy.reprint),
     })),
   };
 }

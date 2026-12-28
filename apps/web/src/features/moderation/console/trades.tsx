@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 
 import { Badge } from "@/components/ui/badge";
-import { serialText, topupAmount, tradeNo, tradeStatusText } from "@/features/offers/format";
+import { copyText, topupAmount, tradeNo, tradeStatusText } from "@/features/offers/format";
 import { ItemLabel } from "@/features/offers/item-label";
 import type { Collections } from "@/features/offers/pick";
 import { formatCount } from "@/lib/number";
@@ -16,11 +16,13 @@ export type StaffLeg = {
   objektId: string | null;
   serial: number | null;
   serialEstimated: boolean;
+  reprint?: true;
   state: "verified" | "waiting" | "closed";
   verifiedAt: string | null;
   txHash: string | null;
   verifiedSerial: number | null;
   verifiedSerialEstimated: boolean;
+  verifiedReprint?: true;
   autoAccepted: boolean;
 };
 
@@ -41,8 +43,12 @@ export function LegCopyLine({ leg }: { leg: StaffLeg }) {
   return (
     <span className="text-muted-foreground text-xs">
       {m.offer_leg_in_place_of({
-        sent: serialText({ serial: leg.verifiedSerial, estimated: leg.verifiedSerialEstimated }),
-        asked: serialText({ serial: leg.serial, estimated: leg.serialEstimated }),
+        sent: copyText({
+          serial: leg.verifiedSerial,
+          serialEstimated: leg.verifiedSerialEstimated,
+          reprint: leg.verifiedReprint,
+        }),
+        asked: copyText(leg),
       })}
       {leg.autoAccepted ? <> · {m.offer_leg_auto_accepted()}</> : null}
     </span>

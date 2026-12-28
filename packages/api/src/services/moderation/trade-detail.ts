@@ -1,5 +1,6 @@
 import { db } from "@repo/db";
 import { offer, trade, tradeLeg } from "@repo/db/schema";
+import { reprintField } from "@repo/lib/reprint";
 import { desc, eq, inArray } from "drizzle-orm";
 
 import { iso } from "../../lib/time";
@@ -66,6 +67,7 @@ export async function tradeDetail(tradeIds: number[]) {
             objektId: leg.objektId,
             serial: leg.objektId === null ? null : serial(leg.objektId).serial,
             serialEstimated: leg.objektId === null ? false : serial(leg.objektId).estimated,
+            ...reprintField(leg.objektId !== null && serial(leg.objektId).reprint),
             state: (leg.verifiedAt !== null ? "verified" : leg.open ? "waiting" : "closed") as
               | "verified"
               | "waiting"
@@ -76,6 +78,7 @@ export async function tradeDetail(tradeIds: number[]) {
             verifiedObjektId: leg.verifiedObjektId,
             verifiedSerial: swapped?.serial ?? null,
             verifiedSerialEstimated: swapped?.estimated ?? false,
+            ...(swapped?.reprint && { verifiedReprint: true as const }),
             autoAccepted: autoLegs.has(leg.id),
             awayAt: iso(leg.awayAt),
             untransferableAt: iso(leg.untransferableAt),

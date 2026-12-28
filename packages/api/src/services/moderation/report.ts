@@ -3,6 +3,7 @@ import { db } from "@repo/db";
 import { indexer } from "@repo/db/indexer";
 import { objekts } from "@repo/db/indexer/schema";
 import { message, offer, report, trade, userBlock } from "@repo/db/schema";
+import { reprintField } from "@repo/lib/reprint";
 import { and, desc, eq, gt, inArray, or, sql } from "drizzle-orm";
 
 import { canReport } from "../../lib/offer-rules";
@@ -12,6 +13,7 @@ import { type PostRow, sideStateOf } from "../../lib/trade-post-state";
 import type { ReportInput } from "../../schemas/moderation";
 import { lockUsersForWrite } from "../account/cosmo-link";
 import { afterBlockChange, findMembership, parseCard } from "../chat";
+import { isReprint } from "../objekt/reprint";
 import {
   type CancelResult,
   cancelOpenOffers,
@@ -34,10 +36,12 @@ async function excerptOffers(offerIds: number[], targetUserId: string, now: Date
     objektIds.length === 0
       ? []
       : await indexer
-          .select({ id: objekts.id, serial: objekts.serial })
+          .select({ id: objekts.id, serial: objekts.serial, reprint: isReprint })
           .from(objekts)
           .where(inArray(objekts.id, objektIds));
-  const serialOf = new Map(serials.map((row) => [row.id, row.serial]));
+  const copyOf = new Map(
+    serials.map(({ id, serial, reprint }) => [id, { serial, ...reprintField(reprint) }]),
+  );
   return new Map(
     offers.map((o) => [
       o.id,
@@ -60,7 +64,7 @@ async function excerptOffers(offerIds: number[], targetUserId: string, now: Date
         },
         targetUserId,
         now,
-        (id) => serialOf.get(id) ?? null,
+        (id) => copyOf.get(id) ?? { serial: null },
       ),
     ]),
   );

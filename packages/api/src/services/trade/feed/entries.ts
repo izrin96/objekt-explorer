@@ -1,5 +1,6 @@
 import { db } from "@repo/db";
 import { listEntries, listRule, lists, tradePost } from "@repo/db/schema";
+import { reprintField } from "@repo/lib/reprint";
 import { type SQL, and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 
 import { tradeableEntries, withSets } from "../../../lib/trade-feed";
@@ -8,6 +9,7 @@ import { type FeedEntry, type PostFields, postFromRow } from "../../../lib/trade
 import { listTradeStateSql } from "../../../lib/trade-sql";
 import type { ListType } from "../../../schemas/list";
 import { fetchSetRows } from "../../list/sets";
+import { reprintsAmong } from "../../objekt/reprint";
 import { redis, redisFailOpen } from "../../redis";
 import { postRowColumns } from "../lists";
 import { fetchUntradeable } from "../untradeable";
@@ -98,7 +100,7 @@ export function postOfFeedRow<L extends FeedListRow>(
 }
 
 const postKey = (list: Pick<FeedList, "id" | "updatedAt">) =>
-  `trade:post:5:${list.id}:${list.updatedAt}`;
+  `trade:post:6:${list.id}:${list.updatedAt}`;
 
 type StoredPost = { at: number; entries: FeedEntry[] };
 
@@ -207,6 +209,8 @@ async function computePostEntries(
       ),
     );
 
+  const reprints = await reprintsAmong(rows.flatMap((row) => row.objektId ?? []));
+
   const byList = new Map<number, (FeedEntry & { setId: number | null })[]>();
   for (const row of rows) {
     const entries = byList.get(row.listId) ?? [];
@@ -216,6 +220,7 @@ async function computePostEntries(
       objektId: row.objektId,
       ...(row.ruleId !== null && { ruleId: row.ruleId }),
       ...(row.ratio !== null && { ratio: row.ratio }),
+      ...reprintField(row.objektId !== null && reprints.has(row.objektId)),
       setId: row.setId,
     });
     byList.set(row.listId, entries);

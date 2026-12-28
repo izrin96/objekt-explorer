@@ -6,6 +6,8 @@ import { TooltipPrimitive } from "@/components/ui/tooltip";
 
 import { ObjektArtwork } from "./objekt-artwork";
 import { getCollectionShortNo } from "./objekt-utils";
+import { isReprint } from "./reprint";
+import { ReprintChip } from "./reprint-chip";
 
 const OBJEKT_CARD_ENABLED = false;
 
@@ -43,6 +45,7 @@ export function ObjektNameButton({
         className="bg-secondary h-7 w-4.5 shrink-0 rounded-[3px] object-cover"
       />
       <ObjektName objekt={objekt} className="truncate" />
+      {isReprint(objekt) ? <ReprintChip className="-ms-1" /> : null}
     </TooltipPrimitive.Trigger>
   );
 }

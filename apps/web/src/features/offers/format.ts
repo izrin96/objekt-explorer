@@ -4,13 +4,14 @@ import {
   type OfferItemView,
   type OfferPayload,
   type OfferView,
-  type ShownSerial,
+  type ShownCopy,
   type TopupView,
   type TradePayload,
   type TradeView,
 } from "@repo/api/schemas/offer";
 
 import { collectionName } from "@/features/objekt/collection-name";
+import { reprintName } from "@/features/objekt/reprint";
 import { formatCurrency } from "@/features/settings/currency-format";
 import { intlCached } from "@/lib/intl-cache";
 import { formatCount } from "@/lib/number";
@@ -30,20 +31,33 @@ export function itemName(item: Pick<OfferItemView, "collectionSlug">, collection
   return collectionName(item.collectionSlug, collections[item.collectionSlug]);
 }
 
-export function serialText(shown: ShownSerial) {
-  if (shown.serial === null) return m.offer_serial_unnumbered();
-  return `${shown.estimated ? "~" : ""}#${shown.serial}`;
+export function serialText({ serial, estimated, reprint }: ShownCopy) {
+  return reprintName(
+    serial === null ? m.offer_serial_unnumbered() : `${estimated ? "~" : ""}#${serial}`,
+    reprint,
+  );
+}
+
+export function copyText(
+  copy: Pick<OfferItemView, "serial" | "serialEstimated"> & Pick<ShownCopy, "reprint">,
+) {
+  return serialText({
+    serial: copy.serial,
+    estimated: copy.serialEstimated,
+    reprint: copy.reprint,
+  });
 }
 
 export function itemLabel(
   item: Pick<OfferItemView, "collectionSlug" | "objektId" | "serial"> &
-    Partial<Pick<OfferItemView, "serialEstimated">>,
+    Partial<Pick<OfferItemView, "serialEstimated" | "reprint">>,
   collections: Collections,
 ) {
   const name = itemName(item, collections);
   if (item.objektId === null) return m.offer_item_any({ name });
-  if (item.serial === null) return name;
-  return `${name} ${serialText({ serial: item.serial, estimated: item.serialEstimated ?? false })}`;
+  if (item.serial === null) return reprintName(name, item.reprint);
+  const { serial, serialEstimated: estimated = false, reprint } = item;
+  return `${name} ${serialText({ serial, estimated, reprint })}`;
 }
 
 export function topupAmount(topup: Pick<TopupView, "amount" | "currency">) {

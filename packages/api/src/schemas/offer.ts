@@ -5,6 +5,7 @@ import { chatPartnerSchema, chatTargetSchema, FLAG_CATEGORIES } from "./chat";
 import { addressSchema } from "./common/address";
 import { candidateCursorSchema, timestampTextSchema } from "./common/cursor";
 import { collectionFiltersSchema } from "./common/filters";
+import { reprintSchema } from "./common/objekt";
 import { reputationSchema } from "./reputation";
 import { postTagSchema } from "./trade";
 import type { PostTag } from "./trade-post";
@@ -281,6 +282,7 @@ const candidateItemSchema = z.object({
   serial: z.number().nullable(),
   /** minted after Cosmo stopped supplying serials: `serial` is our estimate */
   serialEstimated: z.boolean(),
+  reprint: reprintSchema,
   transferable: z.boolean(),
   /** in an accepted trade still in progress */
   reserved: z.boolean(),
@@ -384,6 +386,7 @@ const offerItemViewSchema = z.object({
   objektId: z.string().nullable(),
   serial: z.number().nullable(),
   serialEstimated: z.boolean(),
+  reprint: reprintSchema,
   listSlug: z.string().nullable(),
   /** when the giver sent it to the other party, before the offer was accepted or ended */
   sentAt: z.string().nullable(),
@@ -461,6 +464,7 @@ const tradeLegViewSchema = z.object({
   objektId: z.string().nullable(),
   serial: z.number().nullable(),
   serialEstimated: z.boolean(),
+  reprint: reprintSchema,
   fromYou: z.boolean(),
   open: z.boolean(),
   /** closed: the trade ended before this leg verified */
@@ -483,6 +487,7 @@ const tradeLegViewSchema = z.object({
   /** set when the leg verified with another objekt than it asked for */
   verifiedSerial: z.number().nullable(),
   verifiedSerialEstimated: z.boolean(),
+  verifiedReprint: reprintSchema,
   /** wrong copies that verified no leg; only a waiting leg's are up for a decision */
   substitutes: z
     .object({
@@ -490,6 +495,7 @@ const tradeLegViewSchema = z.object({
       objektId: z.string(),
       serial: z.number().nullable(),
       serialEstimated: z.boolean(),
+      reprint: reprintSchema,
       txHash: z.string(),
       at: z.string(),
       status: z.enum(HELD_COPY_STATUSES),
@@ -686,6 +692,8 @@ const TRADE_EVENTS = [
 /** A serial as trade surfaces show it: null before it's numbered, `estimated` after Cosmo's cutoff. */
 const shownSerialSchema = z.object({ serial: z.number().nullable(), estimated: z.boolean() });
 export type ShownSerial = z.infer<typeof shownSerialSchema>;
+/** A copy as an offer, a trade or a chat card names it. */
+export type ShownCopy = ShownSerial & { reprint?: true };
 
 /**
  * `reason` is set on `cancelled`: the other party cancelled, an objekt left the wallet

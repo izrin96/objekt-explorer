@@ -3,6 +3,7 @@ import { mapOwnedObjekt } from "@repo/lib/server/objekt";
 import { fetchPublicNicknames } from "@repo/lib/server/user";
 
 import type { ActivityItem } from "../../schemas/activity";
+import { reprintsAmong } from "../objekt/reprint";
 
 /** One element of the indexer's `transfers` message. */
 export type TransferData = Transfer & {
@@ -12,7 +13,10 @@ export type TransferData = Transfer & {
 
 /** Rows for the live feed, in the batch's order, with the nicknames and objekts the feed draws. */
 export async function enrichTransfers(transfers: TransferData[]): Promise<ActivityItem[]> {
-  const nicknameOf = await fetchPublicNicknames(transfers.flatMap((a) => [a.from, a.to]));
+  const [nicknameOf, reprints] = await Promise.all([
+    fetchPublicNicknames(transfers.flatMap((a) => [a.from, a.to])),
+    reprintsAmong(transfers.map((a) => a.objekt.id)),
+  ]);
 
   const batch: ActivityItem[] = [];
   for (const transfer of transfers) {
@@ -23,7 +27,7 @@ export async function enrichTransfers(transfers: TransferData[]): Promise<Activi
         to: nicknameOf(transfer.to),
       },
       transfer: rest,
-      objekt: mapOwnedObjekt(objekt, collection),
+      objekt: mapOwnedObjekt({ ...objekt, reprint: reprints.has(objekt.id) }, collection),
     });
   }
   return batch;

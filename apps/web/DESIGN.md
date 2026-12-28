@@ -185,7 +185,9 @@ Colour off the cards has a job. Depth is flat and tonal: surfaces sit apart by a
 
 ## Objekt card
 
-The photocard in its sleeve: art at 1083:1673 with a proportional radius on a Wash placeholder; member and collection under it, serial and collection number in the identifier face; overlays as small Page-coloured chips with a hairline, and text on the art over the Card Scrim. A selected card is marked with Index Indigo.
+The photocard in its sleeve: art at 1083:1673 with a proportional radius on a Wash placeholder; member and collection under it, serial and collection number in the identifier face; overlays as small Page-coloured chips with a hairline, and text on the art over the Card Scrim. A selected card is marked with Index Indigo. A reprint carries the RS chip at the top start corner, below the pin and lock tab.
+
+**The Reprint Exception.** A reprint's large card in the drawer looks as it does on Cosmo: a thin turning rainbow rim with a soft glow, a faint sheen and fine glowing stars (`features/objekt/reprint-glow.tsx`). It is the one exception to the Flat Binder Rule and to the sparkles and glowing borders under Don'ts. It goes on no other card, size or class.
 
 ## Don'ts
 

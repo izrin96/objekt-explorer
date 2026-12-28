@@ -2,6 +2,7 @@ import * as z from "zod";
 
 import { dealSchema } from "./chat-deal";
 import { addressSchema } from "./common/address";
+import { reprintSchema } from "./common/objekt";
 import type { OfferView } from "./offer";
 import { publicUserSchema } from "./profile";
 import { POST_TYPES } from "./trade";
@@ -262,6 +263,7 @@ const cardViewSchema = z.object({
   collectionSlug: z.string(),
   objektId: z.string().nullable(),
   serial: z.number().nullable(),
+  reprint: reprintSchema,
   list: z
     .object({
       id: z.number(),

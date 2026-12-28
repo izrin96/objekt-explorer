@@ -28,12 +28,18 @@ export const indexedObjektSchema = z.object({
   originalBackImage: z.string().optional(),
 }) satisfies z.ZodType<IndexedObjekt>;
 
+export const reprintSchema = z.literal(true).optional().meta({
+  description:
+    "True for a copy from Cosmo's Reprint Series; absent for an original and for a copy not known to be one",
+});
+
 export const ownedObjektSchema = indexedObjektSchema.extend({
   tokenId: z.string(),
   serial: z.number().int(),
   mintedAt: z.string(),
   receivedAt: z.string(),
   transferable: z.boolean(),
+  reprint: reprintSchema,
 }) satisfies z.ZodType<OwnedObjekt>;
 
 export const heldObjektSchema = indexedObjektSchema.extend({

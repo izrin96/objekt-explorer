@@ -4,6 +4,7 @@ import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { Button } from "@/components/ui/button";
 import type { Attachment } from "@/features/chat/attachment";
 import { CollectionLabel } from "@/features/objekt/objekt-label";
+import { isReprint } from "@/features/objekt/reprint";
 import { m } from "@/paraglide/messages";
 
 import { PostCardMessage } from "./post-card-message";
@@ -54,7 +55,11 @@ export function AttachmentChip({
       />
       <span className="min-w-0 text-sm">
         <span className="font-medium">
-          <CollectionLabel slug={attachment.objekt.slug} collection={attachment.objekt} />
+          <CollectionLabel
+            slug={attachment.objekt.slug}
+            collection={attachment.objekt}
+            reprint={attachment.input.objektId !== undefined && isReprint(attachment.objekt)}
+          />
         </span>
         {attachment.listName ? (
           <span className="text-muted-foreground"> · {attachment.listName}</span>

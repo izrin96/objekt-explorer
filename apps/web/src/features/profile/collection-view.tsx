@@ -24,6 +24,7 @@ import { ObjektCard } from "@/features/objekt/objekt-card";
 import { ObjektCardMenu } from "@/features/objekt/objekt-card-menu";
 import { copiesIn, isObjektOwned, ownedCopiesOf } from "@/features/objekt/objekt-utils";
 import { ObjektVirtualGrid } from "@/features/objekt/objekt-virtual-grid";
+import { allReprints } from "@/features/objekt/reprint";
 import { SelectBar, SelectModeButton } from "@/features/objekt/select-bar";
 import { CountedGridSkeleton, SkeletonGrid } from "@/features/objekt/skeleton-grid";
 import { profileMatchesOptions } from "@/features/trade/queries";
@@ -192,7 +193,8 @@ export function CollectionView() {
   );
 
   const renderCard = useCallback(
-    (objekt: GridObjekt, qty?: number, priority = false, sortable = false) => {
+    (item: GridObjekt[], objekt: GridObjekt, priority = false, sortable = false) => {
+      const qty = copiesIn(item);
       const owned = isObjektOwned(objekt) ? objekt : null;
       return (
         <ObjektCard
@@ -204,7 +206,8 @@ export function CollectionView() {
           pin={owned?.isPin === true}
           lock={owned?.isLocked === true}
           faded={owned === null && objekt.copies === undefined}
-          qty={qty}
+          qty={qty > 1 ? qty : undefined}
+          reprint={allReprints(item)}
           hideSerial={grouped === true}
           priority={priority}
         >
@@ -220,13 +223,7 @@ export function CollectionView() {
       const objekt = item[0];
       if (!objekt) return null;
       const sortable = dndEnabled && isObjektOwned(objekt) && objekt.isPin === true;
-      const qty = copiesIn(item);
-      const card = renderCard(
-        objekt,
-        qty > 1 ? qty : undefined,
-        rowIndex < 2,
-        sortable && !selecting,
-      );
+      const card = renderCard(item, objekt, rowIndex < 2, sortable && !selecting);
       // only the grid cell is sortable: the drag overlay renders the same card
       // and a second `useSortable` on its id would own the droppable instead.
       return sortable && pinDnd ? (

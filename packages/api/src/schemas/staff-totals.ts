@@ -2,6 +2,7 @@ import type { ValidObjekt } from "@repo/lib/types/objekt";
 import * as z from "zod";
 
 import { FLAG_CATEGORIES } from "./chat";
+import { reprintSchema } from "./common/objekt";
 import { REPORT_REASONS, SANCTION_TYPES } from "./moderation";
 import { CANCEL_REQUEST_STATUSES, TRADE_CANCEL_REASONS, TRADE_STATUSES } from "./offer";
 
@@ -179,6 +180,7 @@ export type StaffTimelineRow = z.infer<typeof staffTimelineRowSchema>;
 const shownSerialFields = {
   serial: z.number().nullable(),
   serialEstimated: z.boolean(),
+  reprint: reprintSchema,
 };
 
 export const staffTradeSchema = z.object({
@@ -211,6 +213,7 @@ export const staffTradeSchema = z.object({
       /** set when the leg verified through a wrong copy */
       verifiedSerial: z.number().nullable(),
       verifiedSerialEstimated: z.boolean(),
+      verifiedReprint: reprintSchema,
       autoAccepted: z.boolean(),
       awayAt: instantSchema.nullable(),
       breaksAt: instantSchema.nullable(),

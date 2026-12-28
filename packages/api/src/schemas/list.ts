@@ -6,7 +6,7 @@ import { addressInputSchema, addressSchema } from "./common/address";
 import { artistDescription, artistsArraySchema } from "./common/artist";
 import { candidateCursorSchema } from "./common/cursor";
 import { collectionFiltersSchema } from "./common/filters";
-import { indexedObjektSchema, ownedObjektSchema } from "./common/objekt";
+import { indexedObjektSchema, ownedObjektSchema, reprintSchema } from "./common/objekt";
 import { queryArray } from "./common/query";
 import { normalizeUserText } from "./common/user-text";
 import type { ObjektPreview } from "./objekts";
@@ -159,7 +159,11 @@ const listEntryFields = {
 
 const listObjektSchema = z.union([
   ownedObjektSchema.extend(listEntryFields),
-  indexedObjektSchema.extend({ ...listEntryFields, transferable: z.boolean().optional() }),
+  indexedObjektSchema.extend({
+    ...listEntryFields,
+    transferable: z.boolean().optional(),
+    reprint: reprintSchema,
+  }),
 ]) satisfies z.ZodType<ListObjekt>;
 
 export const listEntriesOutputSchema = z.array(listObjektSchema);
@@ -345,6 +349,7 @@ export const addCandidatesOutputSchema = z.object({
       collectionSlug: z.string(),
       serial: z.number().nullable(),
       serialEstimated: z.boolean(),
+      reprint: reprintSchema,
       transferable: z.boolean(),
       onList: z.boolean(),
     })

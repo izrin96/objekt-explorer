@@ -8,6 +8,7 @@ import {
   user,
   userAddress,
 } from "@repo/db/schema";
+import { reprintField } from "@repo/lib/reprint";
 import { and, eq, inArray, sql } from "drizzle-orm";
 
 import { type HeldBy, heldByProfile } from "../../lib/held-by";
@@ -216,6 +217,7 @@ export async function fetchTrade(me: string, tradeId: number) {
         objektId: leg.objektId,
         serial: shown?.serial ?? null,
         serialEstimated: shown?.estimated ?? false,
+        ...reprintField(shown?.reprint),
         fromYou: leg.fromUserId === me,
         open: leg.open,
         state: leg.verifiedAt !== null ? "verified" : leg.open ? "waiting" : "closed",
@@ -232,6 +234,7 @@ export async function fetchTrade(me: string, tradeId: number) {
         verifiedObjektId: leg.verifiedObjektId,
         verifiedSerial: swapped?.serial ?? null,
         verifiedSerialEstimated: swapped?.estimated ?? false,
+        ...(swapped?.reprint && { verifiedReprint: true as const }),
         autoAccepted: autoLegs.has(leg.id),
         wantedOn:
           leg.toUserId === me && leg.verifiedAt !== null
@@ -244,6 +247,7 @@ export async function fetchTrade(me: string, tradeId: number) {
             objektId: sub.objektId,
             serial: sent.serial,
             serialEstimated: sent.estimated,
+            ...reprintField(sent.reprint),
             txHash: sub.txHash,
             at: iso(sub.at)!,
             status: sub.status,

@@ -35,6 +35,7 @@ import { ObjektCard } from "@/features/objekt/objekt-card";
 import { ObjektCardMenu } from "@/features/objekt/objekt-card-menu";
 import { ownedCopiesOf } from "@/features/objekt/objekt-utils";
 import { type CardRing, ObjektVirtualGrid } from "@/features/objekt/objekt-virtual-grid";
+import { allReprints } from "@/features/objekt/reprint";
 import { SelectBar, SelectModeButton } from "@/features/objekt/select-bar";
 import { CountedGridSkeleton } from "@/features/objekt/skeleton-grid";
 import { useCollectionRarity } from "@/features/objekt/use-collection-rarity";
@@ -311,6 +312,7 @@ function ListEntries() {
             setOpenedEntries(item);
           }}
           qty={item.length > 1 ? item.length : undefined}
+          reprint={allReprints(item)}
           hideSerial={grouped || list.hideSerial === true}
           untransferable={isUntransferableGroup(item)}
           price={price?.text}

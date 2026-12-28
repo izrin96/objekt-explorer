@@ -4,6 +4,7 @@ import { indexer } from "@repo/db/indexer";
 import { collections, objekts, transfers } from "@repo/db/indexer/schema";
 import { collectionMedia } from "@repo/db/schema";
 import { Addresses } from "@repo/lib";
+import { reprintField } from "@repo/lib/reprint";
 import {
   dropStillMinting,
   estimateSerials,
@@ -36,6 +37,7 @@ import type {
 } from "../../schemas/collections";
 import { getCache, redis, redisFailOpen } from "../redis";
 import { getCollectionColumns } from "./collection-columns";
+import { isReprint } from "./reprint";
 
 type CollectionListQuery = Pick<CollectionListInput, "artist" | "at"> & Partial<ListShape>;
 
@@ -364,6 +366,7 @@ export async function fetchSerialTransfers(
       timestamp: transfers.timestamp,
       owner: objekts.owner,
       transferable: objekts.transferable,
+      reprint: isReprint,
     })
     .from(transfers)
     .innerJoin(objekts, eq(transfers.objektId, objekts.id))
@@ -378,6 +381,7 @@ export async function fetchSerialTransfers(
         tokenId: r.tokenId,
         owner: r.owner,
         transferable: r.owner.toLowerCase() === Addresses.SPIN ? false : r.transferable,
+        ...reprintField(r.reprint),
       },
     ]),
   );

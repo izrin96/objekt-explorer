@@ -1,6 +1,7 @@
 import { db } from "@repo/db";
 import { objekts } from "@repo/db/indexer/schema";
 import { listEntries } from "@repo/db/schema";
+import { reprintField } from "@repo/lib/reprint";
 import { isSerialEstimated, shownSerial } from "@repo/lib/serial";
 import { and, eq, inArray } from "drizzle-orm";
 
@@ -48,6 +49,7 @@ export async function addCandidates(
       collectionSlug: objekt.slug,
       serial: shownSerial(objekt.serial),
       serialEstimated: isSerialEstimated(objekt.mintedAt, anchored.has(objekt.id)),
+      ...reprintField(objekt.reprint),
       transferable: objekt.transferable,
       onList: onList.has(objekt.id),
     })),

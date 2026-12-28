@@ -3,6 +3,7 @@ import { indexer } from "@repo/db/indexer";
 import { objekts } from "@repo/db/indexer/schema";
 import { listEntries, lists, messagePref, userAddress } from "@repo/db/schema";
 import { normalizeCurrency } from "@repo/lib/currency";
+import { reprintField } from "@repo/lib/reprint";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 
 import { isMessageable, toMessagePref } from "../../lib/chat-rules";
@@ -13,12 +14,13 @@ import type {
   ViewerMarketListingsOutput,
 } from "../../schemas/market";
 import { notBlockedEither } from "../moderation/safety";
+import { isReprint } from "../objekt/reprint";
 import { countedListings, pricedUsd, usdPriceExpr } from "./aggregate";
 import { getUsdRates } from "./currency-rates";
 
 async function fetchObjektMap(
   objektIds: string[],
-): Promise<Map<string, { serial: number | null; transferable: boolean | null }>> {
+): Promise<Map<string, { serial: number | null; transferable: boolean | null; reprint: boolean }>> {
   if (objektIds.length === 0) return new Map();
 
   const rows = await indexer
@@ -26,6 +28,7 @@ async function fetchObjektMap(
       id: objekts.id,
       serial: objekts.serial,
       transferable: objekts.transferable,
+      reprint: isReprint,
     })
     .from(objekts)
     .where(inArray(objekts.id, objektIds));
@@ -120,6 +123,7 @@ export async function findListings(input: MarketListingsInput, viewerId: string 
       objektId: row.hideSerial ? null : row.objektId,
       messageable: !row.blocked && isMessageable(toMessagePref({ allow: row.messageAllow })),
       transferable: row.hideSerial ? null : (objekt?.transferable ?? null),
+      ...reprintField(objekt?.reprint),
     } satisfies ViewerMarketListing;
   });
 

@@ -13,7 +13,7 @@ import { TONE_INK, TONE_SOLID, type Tone } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
-import { itemLabel, serialText, shortDate } from "./format";
+import { itemLabel, copyText, shortDate } from "./format";
 import type { Collections } from "./pick";
 import { cancelAnswerText, label } from "./timeline-text";
 import { firstSenderInClock, nextRow, type TimelineRow, timelineRows } from "./trade-clock";
@@ -53,7 +53,7 @@ function Sub({ row }: { row: TimelineRow }): ReactNode {
     return (
       <span className="text-muted-foreground text-xs">
         {m.offer_timeline_copy_asks({
-          asked: serialText({ serial: row.leg.serial, estimated: row.leg.serialEstimated }),
+          asked: copyText(row.leg),
         })}
         {row.copy.status === "declined" ? <> · {m.offer_wrong_copy_declined()}</> : null}
       </span>

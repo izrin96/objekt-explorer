@@ -3,7 +3,7 @@ import * as z from "zod";
 import { artistDescription, artistsArraySchema } from "./common/artist";
 import { checkpointSchema } from "./common/checkpoint";
 import { collectionSlugInputSchema } from "./common/collection";
-import { indexedObjektSchema } from "./common/objekt";
+import { indexedObjektSchema, reprintSchema } from "./common/objekt";
 import { queryBoolean } from "./common/query";
 import { transferRowSchema } from "./common/transfer";
 
@@ -42,11 +42,19 @@ export const serialTransfersOutputSchema = z.object({
   tokenId: z.string().optional(),
   owner: z.string().optional(),
   transferable: z.boolean().optional(),
+  reprint: reprintSchema,
   objekts: z
-    .array(z.object({ tokenId: z.string(), owner: z.string(), transferable: z.boolean() }))
+    .array(
+      z.object({
+        tokenId: z.string(),
+        owner: z.string(),
+        transferable: z.boolean(),
+        reprint: reprintSchema,
+      }),
+    )
     .meta({
       description:
-        "Every objekt with this serial, the last one to move first. Cosmo can give two objekts of a collection the same serial; tokenId, owner and transferable above are the first one's.",
+        "Every objekt with this serial, the last one to move first. Cosmo can give two objekts of a collection the same serial; tokenId, owner, transferable and reprint above are the first one's.",
     }),
   transfers: z.array(serialTransferSchema).meta({
     description: "The transfers of every objekt with this serial, newest first",

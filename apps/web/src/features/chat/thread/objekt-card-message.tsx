@@ -7,6 +7,7 @@ import { getListLinkOption } from "@/features/list/list-link";
 import { ListRoleBadge } from "@/features/list/list-role-badge";
 import { ObjektCard } from "@/features/objekt/objekt-card";
 import { CollectionLabel } from "@/features/objekt/objekt-label";
+import { asReprint } from "@/features/objekt/reprint";
 import { formatCurrency } from "@/features/settings/currency-format";
 import { m } from "@/paraglide/messages";
 
@@ -30,7 +31,13 @@ export function ObjektCardMessage({
     <Card className="w-72 max-w-full flex-row gap-3 p-2.5">
       <div className="@container w-20 shrink-0">
         {collection ? (
-          <ObjektCard objekt={collection} image="thumbnail" hideSerial hideLabel onOpen={onOpen} />
+          <ObjektCard
+            objekt={asReprint(collection, card.reprint)!}
+            image="thumbnail"
+            hideSerial
+            hideLabel
+            onOpen={onOpen}
+          />
         ) : (
           <div className="bg-muted text-muted-foreground rounded-photocard aspect-photocard grid place-items-center p-1 text-center font-mono text-xs leading-snug break-all">
             {card.collectionSlug}

@@ -8,6 +8,7 @@ import { type SQL, and, asc, desc, eq, inArray, lte, ne, sql } from "drizzle-orm
 import { mergeSortedTransfers } from "../../lib/transfer-merge";
 import type { AddressTransfersOutput, AddressTransfersFilters } from "../../schemas/transfers";
 import { getCollectionColumns } from "../objekt/collection-columns";
+import { ownedObjektColumns } from "../objekt/reprint";
 import { collectionScope } from "./feed";
 import { withSpinRewards } from "./spin-rewards";
 
@@ -56,7 +57,7 @@ const transferSelect = {
     to: transfers.to,
     timestamp: transfers.timestamp,
   },
-  objekt: objekts,
+  objekt: ownedObjektColumns,
   collection: getCollectionColumns(),
 };
 

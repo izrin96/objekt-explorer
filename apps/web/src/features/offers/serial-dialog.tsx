@@ -24,6 +24,7 @@ import { useCosmoArtist } from "@/features/artist/use-cosmo-artist";
 import { RatioChip } from "@/features/list/ratio-chip";
 import { collectionName } from "@/features/objekt/collection-name";
 import { CollectionLabel, SerialNo } from "@/features/objekt/objekt-label";
+import { ReprintChip } from "@/features/objekt/reprint-chip";
 import { formatCount } from "@/lib/number";
 import { joinList } from "@/lib/text";
 import { cn } from "@/lib/utils";
@@ -403,6 +404,7 @@ function SerialDialogBody({
                       {item.serial !== null ? (
                         <SerialNo serial={item.serial} estimated={item.serialEstimated} />
                       ) : null}
+                      {item.reprint ? <ReprintChip /> : null}
                       {parts.map((part, i) => (
                         <Fragment key={i}>
                           <span aria-hidden>·</span>

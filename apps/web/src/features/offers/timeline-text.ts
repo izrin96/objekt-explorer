@@ -3,7 +3,7 @@ import type { TradeView as Trade } from "@repo/api/schemas/offer";
 import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
 
-import { itemLabel, serialText, tradeStatusText } from "./format";
+import { itemLabel, copyText, tradeStatusText } from "./format";
 import type { Collections } from "./pick";
 import type { TimelineRow } from "./trade-clock";
 
@@ -31,7 +31,7 @@ export function label(row: TimelineRow, trade: Trade, name: string, collections:
         : m.offer_clock_they_sent_many({ name, ...counts });
     }
     case "copyArrived": {
-      const sent = serialText({ serial: row.copy.serial, estimated: row.copy.serialEstimated });
+      const sent = copyText(row.copy);
       return row.leg.fromYou
         ? m.offer_timeline_copy_you_sent({ sent })
         : m.offer_timeline_copy_they_sent({ name, sent });
@@ -42,7 +42,7 @@ export function label(row: TimelineRow, trade: Trade, name: string, collections:
         : m.offer_clock_they_asked_cancel({ name });
     case "copyDue":
       return m.offer_clock_copy_due({
-        sent: serialText({ serial: row.copy.serial, estimated: row.copy.serialEstimated }),
+        sent: copyText(row.copy),
       });
     case "reminder":
       return m.offer_clock_reminder();

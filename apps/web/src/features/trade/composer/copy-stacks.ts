@@ -3,6 +3,7 @@ export type StackCopy = {
   collectionSlug: string;
   serial: number | null;
   serialEstimated: boolean;
+  reprint?: true;
   transferable: boolean;
   onList: boolean;
 };

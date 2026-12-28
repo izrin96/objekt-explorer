@@ -19,6 +19,7 @@ import { formatTimestamp } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
+import { ReprintChip } from "../reprint-chip";
 import { headRowClass, ScrollTable } from "./scroll-table";
 import { nextSort } from "./sort-state";
 import { SortableHeader, type SortState } from "./sortable-header";
@@ -114,6 +115,7 @@ export function OwnedPanel({
                   onClick={() => onOpenSerial(item.serial)}
                 >
                   {item.serial}
+                  {item.reprint ? <ReprintChip /> : null}
                   {item.isPin === true && (
                     <>
                       <PushPinIcon className="size-3" aria-hidden />

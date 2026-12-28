@@ -1220,6 +1220,35 @@ describe("ratios", () => {
   });
 });
 
+describe("reprints", () => {
+  const reprint = (id: number, slug: string): FeedEntry => ({
+    ...entry(id, slug, String(id)),
+    reprint: true,
+  });
+
+  test("a tile is marked only when all its copies are reprints", () => {
+    const { items } = previewSide(
+      [reprint(1, "a"), reprint(2, "a"), reprint(3, "b"), entry(4, "b", "4"), entry(5, "c")],
+      null,
+    );
+    expect(Object.fromEntries(items.map((item) => [item.slug, item.reprint]))).toEqual({
+      a: true,
+      b: undefined,
+      c: undefined,
+    });
+  });
+
+  test("a set names the collections whose copies in it are all reprints", () => {
+    const set = { id: 1, size: 4, price: null, asks: null };
+    const members = [reprint(1, "a"), reprint(2, "b"), entry(3, "b", "3"), entry(4, "c", "4")];
+    const { sets } = previewSide(
+      members.map((member) => ({ ...member, set })),
+      null,
+    );
+    expect(sets?.[0]?.reprints).toEqual(["a"]);
+  });
+});
+
 describe("sets", () => {
   const none = new Map<string, number[]>();
   const viewer: Viewer = {

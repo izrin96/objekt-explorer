@@ -13,13 +13,14 @@ import { Toggle } from "@/components/ui/toggle";
 import { useCosmoArtist } from "@/features/artist/use-cosmo-artist";
 import { formatCount } from "@/lib/number";
 import { unobtainableSlugs } from "@/lib/unobtainables";
-import { scrollXOnlyClass } from "@/lib/utils";
+import { cn, scrollXOnlyClass } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 import { allTicked, useSelection } from "@/stores/selection";
 
 import { ObjektFlip } from "../objekt-flip";
 import { getCollectionShortNo, isObjektOwned } from "../objekt-utils";
 import { collectionMetadataOptions, serialListOptions, transfersOptions } from "../queries";
+import { isReprint } from "../reprint";
 import { HoldersPanel } from "./holders";
 import { MarketPanel } from "./market";
 import { MetadataPanel } from "./metadata";
@@ -100,6 +101,7 @@ export function DrawerBody({
           <DrawerTitle className="font-display flex flex-wrap items-center gap-2">
             {objekt.member}
             <span className="font-mono text-base font-medium">{getCollectionShortNo(objekt)}</span>
+            {isReprint(objekt) ? <span className="sr-only">{m.objekt_reprint()}</span> : null}
             {unobtainableSlugs.has(objekt.slug) && (
               <Badge variant="error" size="sm">
                 {m.objekt_unobtainable()}
@@ -143,7 +145,13 @@ export function DrawerBody({
       </DrawerHeader>
       <DrawerPanel className="flex flex-col gap-5">
         {note}
-        <div className="grid gap-5 sm:grid-cols-[minmax(0,14rem)_1fr]">
+        <div
+          className={cn(
+            "grid gap-5 sm:grid-cols-[minmax(0,14rem)_1fr]",
+            // the panel scrolls, so it would cut the glow above the card
+            isReprint(objekt) && "pt-4",
+          )}
+        >
           <div className="w-full max-sm:mx-auto max-sm:max-w-[min(16rem,26dvh)]">
             <ObjektFlip objekt={objekt} />
           </div>

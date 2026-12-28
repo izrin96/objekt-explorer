@@ -2,6 +2,7 @@ import * as z from "zod";
 
 import { messageLength, storedCardSchema } from "./chat";
 import { addressSchema } from "./common/address";
+import { reprintSchema } from "./common/objekt";
 import { OFFER_STATUSES } from "./offer";
 
 export { FLAG_CATEGORIES, type FlagCategory } from "./chat";
@@ -131,6 +132,7 @@ const excerptOfferItemSchema = z.object({
   collectionSlug: z.string(),
   objektId: z.string().nullable(),
   serial: z.number().nullable(),
+  reprint: reprintSchema,
 });
 
 /** An offer as it stood at the report: `give` and `get` are the reported account's sides. */

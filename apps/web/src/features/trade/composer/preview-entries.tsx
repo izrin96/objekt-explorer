@@ -21,6 +21,7 @@ import {
 import type { Tile } from "@/features/list/want-tiles";
 import { collectionName } from "@/features/objekt/collection-name";
 import { ObjektCard, RATIO_ON_CARD } from "@/features/objekt/objekt-card";
+import { isReprint, reprintName } from "@/features/objekt/reprint";
 import { m } from "@/paraglide/messages";
 
 import { tileName } from "./tile-name";
@@ -103,7 +104,7 @@ export function EntryThumb({
   const [entry] = tile;
   const qty = tile.length > 1 ? tile.length : undefined;
   const applied = side ? groupRatio(tile, listRatio) : null;
-  const name = tileName(collectionName(entry.slug, entry), tile);
+  const name = tileName(reprintName(collectionName(entry.slug, entry), isReprint(entry)), tile);
   const { price, ratio, count, remove } = actions;
   const run = (action: EntryAction) => {
     if (trigger.current) action(tile, trigger.current);

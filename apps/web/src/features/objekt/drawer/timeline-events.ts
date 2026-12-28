@@ -38,6 +38,7 @@ export type SerialObjekt = {
   owner: string;
   nickname: string | null;
   transferable: boolean;
+  reprint?: true;
   events: TimelineEvent[];
 };
 
@@ -45,13 +46,14 @@ export function serialObjekts({
   objekts,
   transfers,
 }: Pick<SerialTransfersOutput, "objekts" | "transfers">): SerialObjekt[] {
-  return objekts.map(({ tokenId, owner, transferable }) => {
+  return objekts.map(({ tokenId, owner, transferable, reprint }) => {
     const rows = transfers.filter((row) => row.tokenId === tokenId);
     return {
       tokenId,
       owner,
       nickname: rows.find((row) => row.to.toLowerCase() === owner.toLowerCase())?.nickname ?? null,
       transferable,
+      reprint,
       events: toTimeline(rows),
     };
   });

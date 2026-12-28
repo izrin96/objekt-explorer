@@ -274,11 +274,11 @@ function PreviewPanel({ preview: { name, file, result } }: { preview: Preview })
           hint={m.list_import_chosen_hint()}
           rows={chosen}
           labelOf={labelOf}
-          detail={({ serial, serialEstimated }) =>
+          detail={({ serial, serialEstimated, reprint }) =>
             serial === null ? (
               m.offer_serial_unnumbered()
             ) : (
-              <SerialNo serial={serial} estimated={serialEstimated} />
+              <SerialNo serial={serial} estimated={serialEstimated} reprint={reprint} />
             )
           }
         />

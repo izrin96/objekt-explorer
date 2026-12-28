@@ -1,4 +1,4 @@
-import type { TradeView } from "@repo/api/schemas/offer";
+import type { ShownCopy, TradeView } from "@repo/api/schemas/offer";
 import { useState } from "react";
 
 import { rich } from "@/components/shared/rich-message";
@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { SerialNo } from "@/features/objekt/objekt-label";
+import { ReprintChip } from "@/features/objekt/reprint-chip";
 import { m } from "@/paraglide/messages";
 
 import { useOfferActions } from "./actions";
@@ -20,11 +21,14 @@ import { useOfferActions } from "./actions";
 type Leg = TradeView["legs"][number];
 type Substitute = Leg["substitutes"][number];
 
-export function Serial({ serial, estimated }: { serial: number | null; estimated: boolean }) {
+export function Serial({ serial, estimated, reprint }: ShownCopy) {
   return serial === null ? (
-    <span className="font-sans">{m.offer_serial_unnumbered()}</span>
+    <span className="font-sans">
+      {m.offer_serial_unnumbered()}
+      {reprint ? <ReprintChip className="ms-1 align-middle" /> : null}
+    </span>
   ) : (
-    <SerialNo serial={serial} estimated={estimated} />
+    <SerialNo serial={serial} estimated={estimated} reprint={reprint} />
   );
 }
 
@@ -52,8 +56,14 @@ export function InPlaceOf({ leg }: { leg: Leg }) {
   return (
     <span className="text-muted-foreground block text-xs font-normal">
       {rich(m.offer_leg_in_place_of, {
-        sent: <Serial serial={leg.verifiedSerial} estimated={leg.verifiedSerialEstimated} />,
-        asked: <Serial serial={leg.serial} estimated={leg.serialEstimated} />,
+        sent: (
+          <Serial
+            serial={leg.verifiedSerial}
+            estimated={leg.verifiedSerialEstimated}
+            reprint={leg.verifiedReprint}
+          />
+        ),
+        asked: <Serial serial={leg.serial} estimated={leg.serialEstimated} reprint={leg.reprint} />,
       })}
       {leg.autoAccepted ? <> · {m.offer_leg_auto_accepted()}</> : null}
     </span>
@@ -74,8 +84,10 @@ function AcceptCopy({
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const sent = <Serial serial={sub.serial} estimated={sub.serialEstimated} />;
-  const asked = <Serial serial={leg.serial} estimated={leg.serialEstimated} />;
+  const sent = <Serial serial={sub.serial} estimated={sub.serialEstimated} reprint={sub.reprint} />;
+  const asked = (
+    <Serial serial={leg.serial} estimated={leg.serialEstimated} reprint={leg.reprint} />
+  );
   return (
     <>
       <Button size={size} className={className} onClick={() => setOpen(true)}>

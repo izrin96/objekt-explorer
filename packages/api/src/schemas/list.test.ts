@@ -4,6 +4,7 @@ import {
   copyListInputSchema,
   createListInputSchema,
   editListInputSchema,
+  listEntriesOutputSchema,
   listPreviewsInputSchema,
   needsTradeHandle,
   setCountInputSchema,
@@ -165,5 +166,41 @@ describe("setCountInputSchema", () => {
   test("can turn the switch on, never off", () => {
     expect(takes({ removeOnReceive: true })).toBe(true);
     expect(takes({ removeOnReceive: false })).toBe(false);
+  });
+});
+
+describe("listEntriesOutputSchema", () => {
+  test("a hidden-serial entry says it is a reprint and still has no serial", () => {
+    const entry = {
+      id: "1",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      slug: "atom01-jiwoo-107z",
+      collectionId: "Atom01 JiWoo 107Z",
+      season: "Atom01",
+      member: "JiWoo",
+      members: ["JiWoo"],
+      artist: "triples",
+      collectionNo: "107Z",
+      class: "First",
+      thumbnailImage: "thumb",
+      frontImage: "front",
+      backImage: "back",
+      backgroundColor: "#ffffff",
+      textColor: "#000000",
+      onOffline: "online",
+      bandImageUrl: null,
+      frontMedia: null,
+      hasAudio: false,
+      entryId: 1,
+      price: null,
+      isQyop: false,
+      note: null,
+      ratio: null,
+      transferable: true,
+      reprint: true,
+    };
+    const [hidden] = listEntriesOutputSchema.parse([entry]);
+    expect(hidden?.reprint).toBe(true);
+    expect(hidden).not.toHaveProperty("serial");
   });
 });

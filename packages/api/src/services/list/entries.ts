@@ -18,6 +18,7 @@ import {
   type setRatioInputSchema,
   type updateEntryPricesInputSchema,
 } from "../../schemas/list";
+import { isReprint } from "../objekt/reprint";
 import { lockList } from "./lock";
 import { touchList } from "./shared";
 
@@ -39,6 +40,7 @@ export function ownedCopiesOf(owner: string, slugs: string[]) {
         slug: collections.slug,
         serial: objekts.serial,
         mintedAt: objekts.mintedAt,
+        reprint: isReprint,
         transferable: objekts.transferable,
       })
       .from(objekts)

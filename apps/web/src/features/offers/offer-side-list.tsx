@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 
 import { MoreCount } from "@/components/shared/more-count";
 import { Sheet, SheetHeader, SheetPanel, SheetPopup, SheetTitle } from "@/components/ui/sheet";
+import { asReprint } from "@/features/objekt/reprint";
 import { formatCount } from "@/lib/number";
 import { joinList } from "@/lib/text";
 import { m } from "@/paraglide/messages";
@@ -80,7 +81,7 @@ export function OfferSideList({
               <ObjektTile
                 compact
                 slug={item.collectionSlug}
-                collection={collections[item.collectionSlug]}
+                collection={asReprint(collections[item.collectionSlug], item.reprint)}
                 serial={null}
                 label={tileLabel(item, count)}
                 times={count}
@@ -129,7 +130,9 @@ export function OfferSideList({
                   <OfferThumb
                     slug={item.collectionSlug}
                     collection={collections[item.collectionSlug]}
-                    onOpen={onOpen}
+                    onOpen={
+                      onOpen && ((objekt) => onOpen(asReprint(objekt, item.reprint) ?? objekt))
+                    }
                     className="w-9"
                   />
                   <span className="min-w-0 flex-1 text-sm break-words">

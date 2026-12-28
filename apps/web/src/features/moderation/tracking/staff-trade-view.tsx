@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { PendingStatus } from "@/components/router/pending";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { serialText } from "@/features/offers/format";
+import { copyText } from "@/features/offers/format";
 import { ItemLabel } from "@/features/offers/item-label";
 import { m } from "@/paraglide/messages";
 
@@ -73,14 +73,8 @@ function TradeBody({ trade }: { trade: StaffTrade }) {
                       </span>
                       <span className="text-muted-foreground text-xs">
                         {m.mod_staff_trade_copy_line({
-                          sent: serialText({
-                            serial: copy.serial,
-                            estimated: copy.serialEstimated,
-                          }),
-                          asked: serialText({
-                            serial: leg?.serial ?? null,
-                            estimated: leg?.serialEstimated ?? false,
-                          }),
+                          sent: copyText(copy),
+                          asked: copyText(leg ?? { serial: null, serialEstimated: false }),
                         })}
                         {" · "}
                         <When iso={copy.transferredAt} />

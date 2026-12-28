@@ -36,34 +36,30 @@ A tile or entry that names a collection and no copy SHALL show no reprint mark.
 - **THEN** no RS shows
 
 ### Requirement: Reprint glow
-The large card in the objekt drawer SHALL have a thin rainbow rim with a soft glow when the copy it was opened from is a reprint. The glow SHALL not move, and SHALL show nowhere else.
+The large card in the objekt drawer SHALL look as Cosmo shows a reprint when the copy it was opened from is one: a thin rainbow rim with a soft glow, and a faint pastel sheen on the photo. The rim's colours SHALL turn slowly, and stay still with reduced motion. The card itself SHALL not tilt or move. The look SHALL show nowhere else.
 
 #### Scenario: Opening a reprint
 - **WHEN** a visitor opens the reprint JiWoo 107Z #1270 from a profile
-- **THEN** the drawer's card has the rim and the RS chip
+- **THEN** the drawer's card has the rim, the sheen and the RS chip, and stays in place
 
 #### Scenario: Opening an original
 - **WHEN** a visitor opens JiWoo 107Z #12, or the collection from the home page
-- **THEN** the drawer's card has neither
+- **THEN** the drawer's card has none of them
 
 ### Requirement: Reprint sparkles
-A card with the reprint glow SHALL also have small sparkles on and just around it. They SHALL twinkle for at most 5 seconds when the card opens, and again while a pointer is over it, then rest in place. With reduced motion they SHALL only rest in place. They SHALL never take a click, cover the serial or the RS chip, or be announced.
-
-#### Scenario: Opening a reprint
-- **WHEN** a visitor opens the reprint JiWoo 107Z #1270
-- **THEN** sparkles twinkle on and around the card for up to 5 seconds, then stay still
+A card with the reprint glow SHALL also have small glowing stars and dust on its photo and a few stars just around it. The stars SHALL twinkle while the card is open. With reduced motion they SHALL only rest in place. They SHALL never take a click, cover the front's serial or RS chip, or be announced.
 
 #### Scenario: Reduced motion
 - **WHEN** the visitor's system asks for reduced motion
-- **THEN** the sparkles show and do not twinkle
+- **THEN** the stars show and do not twinkle, and the rim's colours do not turn
 
 #### Scenario: Flipping the card
-- **WHEN** the visitor clicks the card where a sparkle sits
-- **THEN** the card flips as it does without sparkles
+- **WHEN** the visitor clicks the card where a star sits
+- **THEN** the card flips as it does without stars
 
 #### Scenario: Grids
 - **WHEN** the same reprint shows on a profile's grid, in a list or in an offer
-- **THEN** it has the RS chip and no sparkles
+- **THEN** it has the RS chip and no stars or rim
 
 ### Requirement: Reprint in the public API
 An objekt read as a single copy through `/api/v1` SHALL carry `reprint: true` when it is a reprint, and no such field otherwise.

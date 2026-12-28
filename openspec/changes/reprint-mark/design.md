@@ -77,17 +77,35 @@ ko and ja change in the same places. The reconnect line comes with a Reconnect b
 
 ### 6. Reading it
 
-`OwnedObjekt` gains `reprint?: true`. Reads that already join `objekt` add a left join on the primary key; reads that collect token ids first use one helper, `reprintsAmong(tokenIds)`. Absent means "not known to be a reprint", so a failed or late job shows nothing wrong. The owned read is hot: time it read-only on production with a heavy account before the web release.
+Every shape that names a single copy gains `reprint?: true`. Reads that already select from `objekt` add a scalar lookup of `objekt_variant` by its primary key; reads that collect token ids first use one helper, `reprintsAmong(tokenIds)`. Absent means "not known to be a reprint", so a failed or late job shows nothing wrong.
+
+The lookup is a scalar subquery, not `EXISTS`: Postgres turns an `EXISTS` in the select list into a hash of every reprint, about 37,000 rows, which costs 13 to 33 ms on a page of 60 rows. A left join would do as well, but every query that shares the columns would need it. Measured on production, read-only, on 2026-12-28, database time before and after:
+
+| Read | Before | After |
+|---|---|---|
+| Owned copies, 40,000-row page (account of 109,000) | 73 ms | 204 ms |
+| Owned copies, account of 8,400 | 31 ms | 67 ms |
+| Owned objekts, 8,000 rows | 94 ms | 167 ms |
+| Offer picker, one page | 0.8 ms | 1.6 ms |
+| Activity page | 20 ms | 26 ms |
+
+Marked: profiles, bound lists (hidden serials too), the add pickers and the import, Market listings, the drawer's Owned and Serials, Trade posts and sets, the offer picker, offers, trades and their substitutes, chat cards, Activity and its live feed, spin rewards, and the staff trade and report views. A stack or a post tile that stands for several copies is marked only when all of them are reprints.
+
+Not marked, since they name a collection and no copy: home, want and unbound lists, list previews, holders, rule tiles and the Market grid. The serial number list, the CSV export, the Discord format and notification texts also stay as they are.
 
 ### 7. The look
 
-`ReprintChip` is the word RS in the card's overlay style: a small Page-coloured chip with a hairline, at the top start corner, and below the pin and lock tab when a card has one. `ObjektCard` draws it from `objekt.reprint`, so grids need no change. Rows and tables that print a serial place the same chip after it.
+It follows Cosmo's own reprint page. A first version had a still rim and 14 larger stars that rested after 5 seconds; the owner found it unlike Cosmo's and asked to follow theirs (2026-12-28). The CSS and the shapes are ours; none of Cosmo's files are used.
 
-The rim is a masked conic gradient 2 px wide, with the same gradient behind it blurred by 4 px at low opacity, on the drawer's card only. It is our own CSS and does not move.
+`ReprintChip` is the word RS in the card's overlay style: a small Page-coloured chip with a hairline, at the top start corner. Cosmo's tag, white on an indigo glow, was tried and dropped as harder to read (owner, 2026-12-28). It sits below the pin and lock tab when a card has one. `ObjektCard` draws it from `objekt.reprint`, so grids need no change. Rows and tables that print a serial place the same chip after it.
 
-About 14 four-point stars sit at fixed places, most of them along the edges and just outside, clear of the face, the serial and the chip. Each is one small inline SVG that fades and scales with its own delay, in CSS alone. They are fixed, not random, so the server and the browser render the same markup. The layer is `aria-hidden` and takes no pointer events, and it stays outside the element that flips, so it neither turns nor covers a playing video's controls. They twinkle for 5 seconds and then rest: motion that starts by itself and runs longer needs a pause control (WCAG 2.2.2). Hovering plays them again.
+On the drawer's card only, `ReprintFrame` wraps the flip button with the rim, a 1.5 px masked conic gradient, and a blurred copy behind it. A CSS animation turns their colours back and forth. A faint pastel sheen lies on the photo. Cosmo's card also tilts and drifts; the owner left that out (2026-12-28), so none of this needs JavaScript.
 
-`apps/web/DESIGN.md` names the rim and the sparkles as the one exception to the Flat Binder Rule, "no glowing borders" and "no sparkles", for the RS card in the drawer only.
+30 four-point stars on the photo and 8 just outside it twinkle in CSS alone, each with its own time, and 70 specks of dust sit in one SVG. Their places come from a fixed seed, so the server and the browser render the same markup, and they keep clear of the chip and of the band that holds the serial. The layer is `aria-hidden`, takes no pointer events and stays outside the element that flips.
+
+The motion goes on for as long as the drawer is open, as on Cosmo's page. WCAG 2.2.2 asks for a pause control on motion that starts by itself and runs over 5 seconds; there is none here beyond the system's reduced motion setting.
+
+`apps/web/DESIGN.md` names the look as the one exception to the Flat Binder Rule, "no glowing borders" and "no sparkles", for the RS card in the drawer only.
 
 RS stays RS in Korean and Japanese, as Cosmo writes it. The accessible name is "Reprint", "Reprint 오브젝트" and "Reprint版".
 

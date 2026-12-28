@@ -8,6 +8,7 @@ import { RatioChip } from "@/features/list/ratio-chip";
 import { type RatioSide, ratioName } from "@/features/list/ratio-text";
 import { collectionName } from "@/features/objekt/collection-name";
 import { ObjektCard, QTY_BADGE, RATIO_ON_CARD } from "@/features/objekt/objekt-card";
+import { asReprint } from "@/features/objekt/reprint";
 import { NEAR_RING, RING, SlugTile } from "@/features/objekt/thumb-grid";
 import { useElementSize } from "@/hooks/use-element-size";
 import { nearRingText } from "@/lib/near-text";
@@ -34,6 +35,7 @@ type StripItem = {
   ringed?: boolean;
   near?: NearOpen;
   ratio?: number;
+  reprint?: boolean;
 };
 
 export function PostStrip({
@@ -87,7 +89,7 @@ export function PostStrip({
             qty={item.qty ?? 1}
             ringed={item.ringed ?? false}
             near={item.near}
-            collection={collections[item.slug]}
+            collection={asReprint(collections[item.slug], item.reprint)}
             onOpen={onOpen}
             ratio={item.ratio}
             ratioSide={ratio?.side}
@@ -140,7 +142,7 @@ const StripTile = memo(function StripTile({
   const ring = ringed ? RING : near ? NEAR_RING : undefined;
   return (
     <li
-      className="@container relative w-10 shrink-0"
+      className={cn("@container relative w-10 shrink-0", stacked && "[--reprint-top:--spacing(5)]")}
       title={stripTileTitle(
         collection && collectionName(collection.slug, collection),
         ratio !== undefined && ratioSide ? ratioName(ratio, ratioSide, { owner }) : undefined,

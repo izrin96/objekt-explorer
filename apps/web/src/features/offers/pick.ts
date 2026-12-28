@@ -1,4 +1,5 @@
 import type { CandidateItem } from "@repo/api/schemas/offer";
+import { reprintField } from "@repo/lib/reprint";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 
 import { m } from "@/paraglide/messages";
@@ -14,6 +15,7 @@ export type OfferPick = {
   count?: number;
   serial: number | null;
   serialEstimated?: boolean;
+  reprint?: true;
   listSlug: string | null;
   flags: Pick<CandidateItem, "transferable" | "reserved" | "inOpenOffer" | "copies"> | null;
   kept?: boolean;
@@ -38,6 +40,7 @@ export function toPick(item: CandidateItem): OfferPick {
     objektId: item.objektId,
     serial: item.serial,
     serialEstimated: item.serialEstimated,
+    ...reprintField(item.reprint),
     listSlug: item.listSlug,
     flags: {
       transferable: item.transferable,

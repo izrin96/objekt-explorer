@@ -1,6 +1,7 @@
 import type { CandidateItem, PartnerSet, SalePrices } from "@repo/api/schemas/offer";
 import { wantsOf } from "@repo/api/schemas/offer-ask";
 import { setNameParts } from "@repo/api/schemas/set-name";
+import { reprintField } from "@repo/lib/reprint";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 
 import { filterObjekts } from "@/features/filters/filter-utils";
@@ -54,7 +55,7 @@ export const itemsInNameOrder = <T extends { collectionSlug: string }>(
 ) => inNameOrder(items, ({ collectionSlug }) => collectionSlug, wantedFirst);
 
 export function setObjekts(
-  items: readonly Pick<CandidateItem, "collectionSlug" | "objektId" | "serial">[],
+  items: readonly Pick<CandidateItem, "collectionSlug" | "objektId" | "serial" | "reprint">[],
   collections: Collections,
 ): ValidObjekt[] {
   return items.flatMap((item, index) => {
@@ -62,7 +63,12 @@ export function setObjekts(
     if (!collection) return [];
     const id = item.objektId ?? `${collection.id}:${index}`;
     return [
-      item.serial === null ? { ...collection, id } : { ...collection, id, serial: item.serial },
+      {
+        ...collection,
+        id,
+        ...(item.serial !== null && { serial: item.serial }),
+        ...reprintField(item.reprint),
+      },
     ];
   });
 }

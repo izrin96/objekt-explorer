@@ -164,8 +164,20 @@ export function NextStepBanner({
       case "youAskCancel":
         return { ...askCancelText(step.kind, name), actions: <WithdrawCancel trade={trade} /> };
       case "youDecide": {
-        const sent = <Serial serial={step.copy.serial} estimated={step.copy.serialEstimated} />;
-        const asked = <Serial serial={step.leg.serial} estimated={step.leg.serialEstimated} />;
+        const sent = (
+          <Serial
+            serial={step.copy.serial}
+            estimated={step.copy.serialEstimated}
+            reprint={step.copy.reprint}
+          />
+        );
+        const asked = (
+          <Serial
+            serial={step.leg.serial}
+            estimated={step.leg.serialEstimated}
+            reprint={step.leg.reprint}
+          />
+        );
         return {
           title: rich(m.offer_wrong_copy_they_sent, { name, sent, asked }),
           body:
@@ -217,8 +229,20 @@ export function NextStepBanner({
             : null,
         };
       case "theyDecide": {
-        const sent = <Serial serial={step.copy.serial} estimated={step.copy.serialEstimated} />;
-        const asked = <Serial serial={step.leg.serial} estimated={step.leg.serialEstimated} />;
+        const sent = (
+          <Serial
+            serial={step.copy.serial}
+            estimated={step.copy.serialEstimated}
+            reprint={step.copy.reprint}
+          />
+        );
+        const asked = (
+          <Serial
+            serial={step.leg.serial}
+            estimated={step.leg.serialEstimated}
+            reprint={step.leg.reprint}
+          />
+        );
         return {
           title: rich(m.offer_wrong_copy_you_sent, { sent, asked }),
           body: (

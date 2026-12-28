@@ -1,5 +1,6 @@
 import * as z from "zod";
 
+import { reprintSchema } from "./common/objekt";
 import { tradeRatioSchema } from "./trade-ratio";
 
 export const IMPORT_ROWS_MAX = 20_000;
@@ -48,6 +49,7 @@ export const importEntriesOutputSchema = z.object({
       tokenId: z.string(),
       serial: z.number().nullable(),
       serialEstimated: z.boolean(),
+      reprint: reprintSchema,
     })
     .array(),
 });

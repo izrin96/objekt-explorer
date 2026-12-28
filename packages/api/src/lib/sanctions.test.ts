@@ -114,10 +114,11 @@ describe("shapeExcerptOffer", () => {
       { side: "get", collectionSlug: "b", objektId: null },
     ],
   };
-  const serialOf = (id: string) => (id === "1" ? 42 : null);
+  const copyOf = (id: string) =>
+    id === "1" ? { serial: 42, reprint: true as const } : { serial: null };
 
   test("the same terms read alike whichever side sent them", () => {
-    const fromTarget = shapeExcerptOffer(sent, "spam", NOW, serialOf);
+    const fromTarget = shapeExcerptOffer(sent, "spam", NOW, copyOf);
     const mirrored: ExcerptOfferSource = {
       ...sent,
       fromUserId: "kaede",
@@ -129,12 +130,12 @@ describe("shapeExcerptOffer", () => {
         objektId: i.objektId,
       })),
     };
-    const toTarget = shapeExcerptOffer(mirrored, "spam", NOW, serialOf);
+    const toTarget = shapeExcerptOffer(mirrored, "spam", NOW, copyOf);
     expect(fromTarget).toEqual(toTarget);
     expect(fromTarget).toEqual({
       offerId: 7,
       status: "open",
-      give: [{ collectionSlug: "a", objektId: "1", serial: 42 }],
+      give: [{ collectionSlug: "a", objektId: "1", serial: 42, reprint: true }],
       get: [{ collectionSlug: "b", objektId: null, serial: null }],
       topup: { amount: "5.00", currency: "USD", payer: "reporter" },
       note: "quick",
@@ -142,13 +143,13 @@ describe("shapeExcerptOffer", () => {
   });
 
   test("an offer the reporter sent puts its gives on the target's get side", () => {
-    const view = shapeExcerptOffer(sent, "kaede", NOW, serialOf);
+    const view = shapeExcerptOffer(sent, "kaede", NOW, copyOf);
     expect(view.give).toEqual([{ collectionSlug: "b", objektId: null, serial: null }]);
     expect(view.topup?.payer).toBe("target");
   });
 
   test("an open offer past its end reads as expired", () => {
-    expect(shapeExcerptOffer({ ...sent, expiresAt: at(-1) }, "spam", NOW, serialOf).status).toBe(
+    expect(shapeExcerptOffer({ ...sent, expiresAt: at(-1) }, "spam", NOW, copyOf).status).toBe(
       "expired",
     );
   });

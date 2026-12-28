@@ -365,6 +365,8 @@
   "objekt_owner": "소유자",
   "objekt_token_id": "토큰 ID",
   "objekt_transferable": "전송 가능",
+  "objekt_reprint": "Reprint 오브젝트",
+  "objekt_reprint_name": "{name} (Reprint 오브젝트)",
   "objekt_unobtainable": "획득 불가",
   "objekt_date": "날짜",
   "objekt_not_owned": "보유하지 않음",

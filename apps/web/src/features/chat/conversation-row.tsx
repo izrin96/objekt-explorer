@@ -6,6 +6,7 @@ import { type ReactNode } from "react";
 
 import { TagBadges } from "@/features/list/tag-label";
 import { collectionName } from "@/features/objekt/collection-name";
+import { ReprintChip } from "@/features/objekt/reprint-chip";
 import { offerNo } from "@/features/offers/format";
 import { OfferThumb } from "@/features/offers/offer-item";
 import { OnlineAvatar } from "@/features/presence/online-avatar";
@@ -148,6 +149,7 @@ export function ConversationItem({
               {collectionName(context.collectionSlug, contextCollection)}
               {context.serial !== null ? ` ${m.chat_card_serial({ serial: context.serial })}` : ""}
             </span>
+            {context.reprint ? <ReprintChip className="-ms-1" /> : null}
           </div>
         ) : context?.kind === "post" ? (
           <div className="mt-1 flex min-w-0 items-center gap-2">

@@ -25,6 +25,7 @@ import { type OfferRefusal } from "../../schemas/offer";
 import { lockUsersShared } from "../account/cosmo-link";
 import { type chatSafety, findMembership, prepareStart, type StartContext } from "../chat";
 import { notBlockedEither, notTradeSanctioned } from "../moderation/safety";
+import { isReprint } from "../objekt/reprint";
 import { askableOnTrade } from "../trade/lists";
 
 export type Safety = Awaited<ReturnType<typeof chatSafety>>;
@@ -160,6 +161,7 @@ export type IndexedObjekt = {
   transferable: boolean;
   serial: number;
   mintedAt: string;
+  reprint: boolean;
   slug: string;
   receivedAt: string;
   collectionNo: string;
@@ -172,6 +174,7 @@ export const objektColumns = {
   transferable: objekts.transferable,
   serial: objekts.serial,
   mintedAt: objekts.mintedAt,
+  reprint: isReprint,
   slug: collections.slug,
   receivedAt: objekts.receivedAt,
   collectionNo: collections.collectionNo,

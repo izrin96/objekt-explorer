@@ -20,6 +20,8 @@ import { m } from "@/paraglide/messages";
 import { selectIsSelecting, useSelection } from "@/stores/selection";
 
 import { getCollectionShortNo, isObjektOwned } from "./objekt-utils";
+import { isReprint } from "./reprint";
+import { ReprintChip } from "./reprint-chip";
 
 const SELECTED_PREVIEW_MAX = 200;
 
@@ -237,6 +239,7 @@ function SelectedPopover({
                     )}
                   </span>
                 </span>
+                {isReprint(objekt) ? <ReprintChip /> : null}
                 <Button
                   size="icon-sm"
                   variant="ghost"

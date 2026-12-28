@@ -69,4 +69,14 @@ describe("mapOwnedObjekt", () => {
     expect(result.serial).toBe(7);
     expect(result.receivedAt).toBe("2026-02-01T00:00:00.000Z");
   });
+
+  test("only a reprint carries the field", () => {
+    const objekt = fromPartial<Parameters<typeof mapOwnedObjekt>[0]>({
+      receivedAt: "2026-02-01T00:00:00.000Z",
+      mintedAt: "2026-01-01T00:00:00.000Z",
+    });
+    expect(mapOwnedObjekt({ ...objekt, reprint: true }, collection).reprint).toBe(true);
+    expect(mapOwnedObjekt({ ...objekt, reprint: false }, collection)).not.toHaveProperty("reprint");
+    expect(mapOwnedObjekt(objekt, collection)).not.toHaveProperty("reprint");
+  });
 });

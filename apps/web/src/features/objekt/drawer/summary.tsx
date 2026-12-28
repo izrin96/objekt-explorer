@@ -1,5 +1,6 @@
 import { CompassIcon } from "@phosphor-icons/react";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
+import type { ReactNode } from "react";
 
 import { ApolloIcon } from "@/components/shared/apollo-icon";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +9,7 @@ import { cosmoExplorerCollectionUrl } from "@/lib/cosmo-explorer";
 import { formatTimestamp } from "@/lib/time";
 import { m } from "@/paraglide/messages";
 
+import { SerialNo } from "../objekt-label";
 import { isObjektOwned, memberNames } from "../objekt-utils";
 
 export function ObjektSummary({
@@ -21,7 +23,7 @@ export function ObjektSummary({
 }) {
   const owned = isObjektOwned(objekt);
 
-  const attributes: [label: string, value: string, mono?: boolean][] = [
+  const attributes: [label: string, value: ReactNode, mono?: boolean][] = [
     [m.objekt_artist(), artistName],
     [m.objekt_member(), memberNames(objekt)],
     [m.objekt_season(), objekt.season],
@@ -29,7 +31,12 @@ export function ObjektSummary({
     [m.objekt_collection_no(), objekt.collectionNo, true],
     [m.objekt_type(), objekt.onOffline === "offline" ? m.objekt_physical() : m.objekt_digital()],
   ];
-  if (owned) attributes.push([m.objekt_serial(), `#${objekt.serial}`, true]);
+  if (owned) {
+    attributes.push([
+      m.objekt_serial(),
+      <SerialNo key="serial" serial={objekt.serial} reprint={objekt.reprint} />,
+    ]);
+  }
 
   const apolloUrl = new URL("https://apollo.cafe/");
   apolloUrl.searchParams.set("id", objekt.slug);

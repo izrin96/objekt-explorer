@@ -88,6 +88,7 @@ export type SetTile = {
   name: SetNameParts;
   slugs: string[];
   matched: number;
+  reprints?: string[];
   ringed?: true;
   near?: number[];
 };
@@ -121,6 +122,8 @@ function rankedSets(
       slugs: [...matches, ...byName.filter((slug) => !marked?.has(slug))],
       matched: matches.length,
     };
+    const reprints = reprintSlugs(members);
+    if (reprints.length > 0) tile.reprints = reprints;
     if (price !== null) tile.price = price;
     const wants = ratios ? wantsOf({ size, asks, ownRatioSum: ownRatioSumOf(members) }) : null;
     if (wants !== null) tile.asks = wants;
@@ -131,6 +134,12 @@ function rankedSets(
     return tile;
   };
   return { sets, toTile };
+}
+
+/** The collections whose every copy among `entries` is a reprint. */
+function reprintSlugs(entries: readonly FeedEntry[]) {
+  const originals = new Set(entries.filter((entry) => !entry.reprint).map((entry) => entry.slug));
+  return unique(entries.map((entry) => entry.slug)).filter((slug) => !originals.has(slug));
 }
 
 export function untradeableKey(userId: string, entry: { objektId: string | null; slug: string }) {
@@ -168,6 +177,7 @@ type PreviewItem = {
   ringed?: true;
   near?: number[];
   ratio?: number;
+  reprint?: true;
 };
 
 function stackEntries(entries: FeedEntry[]) {
@@ -200,6 +210,7 @@ function rankedStacks(
     else if (at === 1) item.near = [...(near?.get(newest.slug) ?? [])];
     const ratio = ratios ? highestRatio(copies) : undefined;
     if (ratio !== undefined) item.ratio = ratio;
+    if (copies.every((copy) => copy.reprint)) item.reprint = true;
     return item;
   };
   return { stacks, toItem };

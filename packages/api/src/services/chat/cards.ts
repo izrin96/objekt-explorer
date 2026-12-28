@@ -2,6 +2,7 @@ import { db } from "@repo/db";
 import { indexer } from "@repo/db/indexer";
 import { objekts } from "@repo/db/indexer/schema";
 import { listEntries, lists, userAddress } from "@repo/db/schema";
+import { reprintField } from "@repo/lib/reprint";
 import { isSerialEstimated, shownSerial } from "@repo/lib/serial";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { and, eq, inArray } from "drizzle-orm";
@@ -17,8 +18,9 @@ import {
   type StoredPostCard,
   storedCardSchema,
 } from "../../schemas/chat";
-import type { ShownSerial } from "../../schemas/offer";
+import type { ShownCopy } from "../../schemas/offer";
 import { fetchCollectionsBySlug } from "../list/collections";
+import { isReprint } from "../objekt/reprint";
 import { anchoredSerialIds } from "../objekt/serial-anchored";
 import { fetchPostCards, postCardKey } from "../trade/feed/post-cards";
 
@@ -66,7 +68,12 @@ export async function hydrateCards(cards: CardRef[], viewerId: string | null) {
     objektIds.length === 0
       ? []
       : indexer
-          .select({ id: objekts.id, serial: objekts.serial, mintedAt: objekts.mintedAt })
+          .select({
+            id: objekts.id,
+            serial: objekts.serial,
+            mintedAt: objekts.mintedAt,
+            reprint: isReprint,
+          })
           .from(objekts)
           .where(inArray(objekts.id, objektIds)),
     fetchCollectionsBySlug(slugs, []),
@@ -118,6 +125,7 @@ export async function hydrateCards(cards: CardRef[], viewerId: string | null) {
         hidden || card.objektId === undefined
           ? null
           : (serialOf.get(card.objektId)?.serial ?? null),
+      ...reprintField(card.objektId !== undefined && serialOf.get(card.objektId)?.reprint),
       list: list
         ? {
             id: list.id,
@@ -141,12 +149,13 @@ export async function hydrateCards(cards: CardRef[], viewerId: string | null) {
 
   return {
     view,
-    serial: (objektId: string): ShownSerial => {
+    serial: (objektId: string): ShownCopy => {
       const row = serialOf.get(objektId);
       return row
         ? {
             serial: shownSerial(row.serial),
             estimated: isSerialEstimated(row.mintedAt, anchored.has(objektId)),
+            ...reprintField(row.reprint),
           }
         : { serial: null, estimated: false };
     },

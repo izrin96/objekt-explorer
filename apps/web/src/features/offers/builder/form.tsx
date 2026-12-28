@@ -53,6 +53,7 @@ import {
   offerInput,
   anyAvailable,
   pickEstimated,
+  pickReprint,
   pickFlags,
   pickProblem,
   resolveAsks,
@@ -214,6 +215,7 @@ export function BuilderForm({
   const myFlags = new Map((ownCheck.data?.items ?? []).map((item) => [pickKey(item), item]));
   const flagsOf = (pick: OfferPick) => pickFlags(pick, theirFlags) ?? pickFlags(pick, myFlags);
   const estimatedOf = (pick: OfferPick) => pickEstimated(pick, theirFlags);
+  const reprintOf = (pick: OfferPick) => pickReprint(pick, theirFlags);
 
   const asks = asksOf(give);
   const askSlugs = [...new Set(asks.map((pick) => pick.collectionSlug))].toSorted();
@@ -477,6 +479,7 @@ export function BuilderForm({
     give: giveShown,
     get: getShown,
     estimatedOf,
+    reprintOf,
     collections,
     onSetPartial: () => {
       keepSets();
@@ -624,6 +627,7 @@ export function BuilderForm({
                       side === "get" ? anyAvailable(pick, getShown, theirFlags) : null
                     }
                     estimatedOf={estimatedOf}
+                    reprintOf={reprintOf}
                     reasonOf={(pick) => reasonOf(side, pick)}
                     warnOf={side === "give" ? giveWarning : undefined}
                     sets={side === "get" ? knownSets : undefined}

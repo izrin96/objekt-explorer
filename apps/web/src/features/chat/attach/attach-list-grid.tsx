@@ -50,6 +50,7 @@ export function ListGrid({
           objekt={objekt}
           image="thumbnail"
           hideSerial
+          reprint={false}
           description={m.chat_attach_title()}
           onOpen={() =>
             onPick({

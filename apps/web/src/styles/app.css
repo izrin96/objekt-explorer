@@ -369,7 +369,98 @@
   }
 }
 
+@property --reprint-turn {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
 @layer components {
+  .reprint-rim,
+  .reprint-halo {
+    animation: reprint-turn 6s ease-in-out infinite alternate;
+  }
+  .reprint-rim {
+    padding: 1.5px;
+    background: conic-gradient(
+      from var(--reprint-turn),
+      #ff6fbf,
+      #ffc56a,
+      #9dff7a,
+      #5fd8ff,
+      #7f8cff,
+      #d88cff,
+      #ff6fbf
+    );
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+  }
+  .reprint-halo {
+    background: conic-gradient(
+      from var(--reprint-turn),
+      #ff8fcf,
+      #ffd48a,
+      #b6ff9e,
+      #7fe3ff,
+      #9fa8ff,
+      #e3a3ff,
+      #ff8fcf
+    );
+    filter: blur(4px);
+    opacity: 0.35;
+  }
+  .reprint-pastel {
+    background: linear-gradient(
+        125deg,
+        #f6c9ef 0%,
+        #d9ccff 16%,
+        #c4eeff 32%,
+        #d4fbd2 48%,
+        #fbf3c4 62%,
+        #f8d0ec 78%,
+        #d9ccff 100%
+      )
+      50% 50% / 240% 240%;
+    mix-blend-mode: multiply;
+    opacity: 0.06;
+  }
+  .reprint-sheen {
+    background: linear-gradient(
+        125deg,
+        #0000 18%,
+        #efe2ff66 36%,
+        #dcfff466 50%,
+        #fff6d866 62%,
+        #0000 80%
+      )
+      50% 50% / 260% 260%;
+    mix-blend-mode: screen;
+    opacity: 0.055;
+  }
+  .reprint-star {
+    animation: reprint-twinkle 2.4s ease-in-out infinite;
+  }
+  @keyframes reprint-turn {
+    from {
+      --reprint-turn: -110deg;
+    }
+    to {
+      --reprint-turn: 110deg;
+    }
+  }
+  @keyframes reprint-twinkle {
+    0%,
+    100% {
+      opacity: 0.25;
+      scale: 0.45;
+    }
+    50% {
+      opacity: 1;
+      scale: 1;
+    }
+  }
+
   .calendar-button {
     @apply text-foreground not-in-data-selected:hover:bg-accent relative flex size-(--cell-size) items-center justify-center rounded-lg text-base disabled:pointer-events-none disabled:opacity-64 sm:text-sm [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='opacity-'])]:opacity-80 [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4;
   }

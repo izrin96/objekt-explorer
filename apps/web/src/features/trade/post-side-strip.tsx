@@ -126,6 +126,7 @@ export function SideStrip({
             ? { verb: near.verb, role: side.role, theirList: list.name, myListIds: item.near }
             : undefined,
         ratio: item.ratio,
+        reprint: item.reprint,
       }))}
       ratio={ratioSide ? { side: ratioSide, owner } : undefined}
       hidden={side.more}

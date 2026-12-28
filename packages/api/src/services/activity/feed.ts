@@ -9,6 +9,7 @@ import { type SQL, and, arrayOverlaps, desc, eq, inArray, ne, sql } from "drizzl
 import type { ActivityFeedInput, ActivityFeedOutput } from "../../schemas/activity";
 import type { CollectionFilters } from "../../schemas/common/filters";
 import { getCollectionColumns } from "../objekt/collection-columns";
+import { ownedObjektColumns } from "../objekt/reprint";
 import { withSpinRewards } from "./spin-rewards";
 
 const PAGE_SIZE = 300;
@@ -88,7 +89,7 @@ const transferSelect = {
     timestamp: transfers.timestamp,
     hash: transfers.hash,
   },
-  objekt: objekts,
+  objekt: ownedObjektColumns,
   collection: getCollectionColumns(),
 };
 

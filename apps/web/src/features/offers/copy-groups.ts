@@ -72,6 +72,10 @@ export function groupItems(
   });
 }
 
+/** False while hidden copies are on offer: the read says nothing about them. */
+export const allCopiesReprints = (group: CopyGroup) =>
+  group.shown.length > 0 && hiddenOf(group.any) === 0 && group.shown.every((item) => item.reprint);
+
 const availableShown = (group: CopyGroup) => group.shown.filter(sendable);
 
 const countOfGroup = (group: CopyGroup) => availableShown(group).length + hiddenOf(group.any);

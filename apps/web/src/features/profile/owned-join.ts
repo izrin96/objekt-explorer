@@ -27,16 +27,16 @@ export function joinOwned<C extends ValidObjekt>(
       missing.add(copy.slug);
       continue;
     }
-    objekts.push(
-      Object.assign({}, collection, {
-        id: copy.id,
-        tokenId: copy.id,
-        serial: copy.serial,
-        receivedAt: copy.receivedAt,
-        mintedAt: copy.mintedAt,
-        transferable: copy.transferable,
-      }),
-    );
+    const objekt: C & OwnedObjekt = Object.assign({}, collection, {
+      id: copy.id,
+      tokenId: copy.id,
+      serial: copy.serial,
+      receivedAt: copy.receivedAt,
+      mintedAt: copy.mintedAt,
+      transferable: copy.transferable,
+    });
+    if (copy.reprint) objekt.reprint = true;
+    objekts.push(objekt);
   }
   return { objekts, missing: [...missing] };
 }

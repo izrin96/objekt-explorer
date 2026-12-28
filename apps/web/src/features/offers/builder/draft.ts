@@ -280,6 +280,9 @@ export function pickFlags(pick: OfferPick, live: Live) {
 export const pickEstimated = (pick: OfferPick, live: Live) =>
   pick.serialEstimated ?? live.get(pick.key)?.serialEstimated ?? false;
 
+export const pickReprint = (pick: OfferPick, live: Live) =>
+  pick.reprint ?? live.get(pick.key)?.reprint;
+
 export function anyAvailable(
   pick: OfferPick,
   picks: readonly OfferPick[],

@@ -15,6 +15,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { useCosmoArtist } from "@/features/artist/use-cosmo-artist";
 import { CollectionLabel, SerialNo } from "@/features/objekt/objekt-label";
+import { ReprintChip } from "@/features/objekt/reprint-chip";
 import { EstimatedSerialNote } from "@/features/offers/estimated-serial-note";
 import { OfferThumb } from "@/features/offers/offer-item";
 import { formatCount } from "@/lib/number";
@@ -220,6 +221,7 @@ function StackDialogBody({
                       )}
                     >
                       <CopySerial copy={copy} />
+                      {copy.reprint ? <ReprintChip /> : null}
                       {row.block ? (
                         <>
                           <span aria-hidden>·</span>

@@ -1,6 +1,7 @@
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 
 import { getCollectionShortNo, isObjektOwned } from "./objekt-utils";
+import { isReprint, reprintName } from "./reprint";
 
 export function collectionName(
   slug: string,
@@ -11,5 +12,5 @@ export function collectionName(
 
 export function copyName(objekt: ValidObjekt) {
   const base = collectionName(objekt.slug, objekt);
-  return isObjektOwned(objekt) ? `${base} #${objekt.serial}` : base;
+  return reprintName(isObjektOwned(objekt) ? `${base} #${objekt.serial}` : base, isReprint(objekt));
 }

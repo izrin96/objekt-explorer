@@ -8,6 +8,7 @@ import {
   userAddress,
   userSanction,
 } from "@repo/db/schema";
+import { reprintField } from "@repo/lib/reprint";
 import { and, desc, eq, gt, inArray, ne, or, sql } from "drizzle-orm";
 
 import { flagExcerpt } from "../../lib/excerpt-flags";
@@ -65,6 +66,7 @@ async function attachedTrades(userId: string, tradeIds: number[]) {
         objektId: leg.objektId,
         serial: leg.serial,
         serialEstimated: leg.serialEstimated,
+        ...reprintField(leg.reprint),
         fromTarget: leg.fromUserId === userId,
         state: leg.state,
         verifiedAt: leg.verifiedAt,
@@ -72,6 +74,7 @@ async function attachedTrades(userId: string, tradeIds: number[]) {
         verifiedObjektId: leg.verifiedObjektId,
         verifiedSerial: leg.verifiedSerial,
         verifiedSerialEstimated: leg.verifiedSerialEstimated,
+        ...(leg.verifiedReprint && { verifiedReprint: true as const }),
         autoAccepted: leg.autoAccepted,
       })),
     })),

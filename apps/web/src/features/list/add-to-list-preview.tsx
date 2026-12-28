@@ -1,6 +1,8 @@
 import { FadeScrollArea } from "@/components/shared/fade-scroll-area";
 import { Toggle } from "@/components/ui/toggle";
 import { ObjektCard } from "@/features/objekt/objekt-card";
+import { reprintName } from "@/features/objekt/reprint";
+import { ReprintChip } from "@/features/objekt/reprint-chip";
 import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
 
@@ -42,7 +44,13 @@ export function PreviewSection({
           {shown.map(({ objekt, copies }) => (
             <li key={objekt.slug} className="flex min-w-0 items-start gap-2.5">
               <div className="@container w-9 shrink-0">
-                <ObjektCard objekt={objekt} image="thumbnail" hideLabel hideSerial />
+                <ObjektCard
+                  objekt={objekt}
+                  image="thumbnail"
+                  hideLabel
+                  hideSerial
+                  reprint={false}
+                />
               </div>
               <div className="flex min-w-0 flex-1 flex-col gap-1 pt-0.5">
                 <span className="truncate font-mono text-xs">{objekt.collectionId}</span>
@@ -59,7 +67,7 @@ export function PreviewSection({
                           disabled={refused}
                           aria-label={
                             refused
-                              ? `#${copy.serial}, ${m.offer_flag_not_transferable()}`
+                              ? `${reprintName(`#${copy.serial}`, copy.reprint)}, ${m.offer_flag_not_transferable()}`
                               : undefined
                           }
                           title={refused ? m.offer_flag_not_transferable() : undefined}
@@ -67,6 +75,7 @@ export function PreviewSection({
                           className="not-data-pressed:text-muted-foreground font-mono text-xs not-data-pressed:line-through"
                         >
                           #{copy.serial}
+                          {copy.reprint ? <ReprintChip /> : null}
                         </Toggle>
                       );
                     })}

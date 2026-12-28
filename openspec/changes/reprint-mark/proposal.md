@@ -12,7 +12,7 @@ How each objekt was minted is public, and it gives reprints away. Before the sal
 - The Cosmo sync, which already reads connected accounts' objekts, also records Cosmo's own `variant`, only for accounts connected or reconnected after the consent text names it. Cosmo's answer always wins over ours.
 - A read-only report compares the two. Nothing shows on the site until the owner accepts it.
 - An **RS** chip marks a reprint wherever a single copy shows: profile, bound lists, Market listings, Trade, offers, chat, Activity and the drawer.
-- The large card in the drawer gets a thin rainbow rim with a soft glow and small twinkling sparkles, for reprints only.
+- The large card in the drawer gets Cosmo's reprint look, for reprints only: a thin rainbow rim with a soft glow, a faint sheen and small twinkling stars.
 
 Routes: `/@$nickname` and its lists, `/list/$slug`, `/market`, `/trade` and its pages, `/activity`, and the drawer on every page that opens it.
 
@@ -22,7 +22,7 @@ Routes: `/@$nickname` and its lists, `/list/$slug`, `/market`, `/trade` and its 
 - An Original / Reprint choice on an unbound list or a want list, whose entries name no copy. A note says it there (`another-price-on-a-list`).
 - Serials. Reprints run on from the original's last serial, and ours already match.
 - The CSV export and the Discord format.
-- Tilt or moving light on cards, and any glow or sparkles outside the drawer.
+- Tilt, and any glow or stars outside the drawer.
 - Spin pairing itself, which `spin-reward-same-season` corrects and this change reuses. It can still take a single objekt of the same season, bought within 10 minutes of a spin that broke, for its reward.
 
 ## Capabilities

@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
 import { ObjektNote } from "../objekt-note";
+import { ReprintChip } from "../reprint-chip";
 import { listingPrice, listingSalePrice, sellerOf } from "./market-listing";
 
 export type RowActions = {
@@ -69,7 +70,7 @@ export function MarketRow({
           <div className="text-muted-foreground text-xs tabular-nums">≈{converted}</div>
         )}
       </td>
-      <th scope="row" className="px-3 py-1.5 text-left font-normal">
+      <th scope="row" className="px-3 py-1.5 text-left font-normal whitespace-nowrap">
         {item.serial === null ? (
           <span className="text-muted-foreground font-mono">—</span>
         ) : (
@@ -84,6 +85,7 @@ export function MarketRow({
             #{item.serial}
           </button>
         )}
+        {item.reprint ? <ReprintChip className="ms-1.5 align-middle" /> : null}
       </th>
       <td className="max-w-0 px-3 py-1.5">
         {address === null ? (

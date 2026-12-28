@@ -2,6 +2,8 @@ import { WarningIcon } from "@phosphor-icons/react";
 import { useHydrated } from "@tanstack/react-router";
 import { useId } from "react";
 
+import { asReprint } from "@/features/objekt/reprint";
+import { ReprintChip } from "@/features/objekt/reprint-chip";
 import { TONE_INK, TONE_SOLID, type Tone } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
@@ -65,7 +67,7 @@ export function Group({
               <li key={leg.id} className="min-w-0">
                 <ObjektTile
                   slug={leg.collectionSlug}
-                  collection={collections[leg.collectionSlug]}
+                  collection={asReprint(collections[leg.collectionSlug], leg.reprint)}
                   serial={<LegSerial leg={leg} />}
                   label={view.label}
                   mark={view.mark}
@@ -101,10 +103,11 @@ export function Group({
                     className={cn("w-8", view.status.chip === "verified" && "opacity-55")}
                   />
                   <span className="min-w-0 flex-1 truncate">
-                    {itemLabel({ ...leg, serial: null }, collections)}
+                    {itemLabel({ ...leg, serial: null, reprint: undefined }, collections)}
                   </span>
                   <span className="text-muted-foreground shrink-0 font-mono text-xs">
                     <LegSerial leg={leg} />
+                    {leg.reprint ? <ReprintChip className="ms-1 align-middle" /> : null}
                   </span>
                   <span
                     className={cn(

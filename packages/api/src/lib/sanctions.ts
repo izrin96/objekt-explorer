@@ -59,14 +59,14 @@ export function shapeExcerptOffer(
   offer: ExcerptOfferSource,
   targetUserId: string,
   now: Date,
-  serialOf: (objektId: string) => number | null,
+  copyOf: (objektId: string) => { serial: number | null; reprint?: true },
 ): ExcerptOffer {
   const targetSent = offer.fromUserId === targetUserId;
   const targetGives: OfferSide = targetSent ? "give" : "get";
   const item = (i: ExcerptOfferSource["items"][number]) => ({
     collectionSlug: i.collectionSlug,
     objektId: i.objektId,
-    serial: i.objektId === null ? null : serialOf(i.objektId),
+    ...(i.objektId === null ? { serial: null } : copyOf(i.objektId)),
   });
   return {
     offerId: offer.id,

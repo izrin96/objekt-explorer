@@ -7,6 +7,7 @@ import { rich } from "@/components/shared/rich-message";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetHeader, SheetPanel, SheetPopup, SheetTitle } from "@/components/ui/sheet";
 import { getCollectionShortNo } from "@/features/objekt/objekt-utils";
+import { asReprint } from "@/features/objekt/reprint";
 import { TONE_INK } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
@@ -63,7 +64,13 @@ function NextLine({
   if (ended) return null;
   const pending = leg.substitutes.find((copy) => copy.status === "pending");
   if (pending) {
-    const sent = <Serial serial={pending.serial} estimated={pending.serialEstimated} />;
+    const sent = (
+      <Serial
+        serial={pending.serial}
+        estimated={pending.serialEstimated}
+        reprint={pending.reprint}
+      />
+    );
     return (
       <p className="text-warning-foreground text-xs text-pretty">
         {leg.fromYou
@@ -85,7 +92,7 @@ function NextLine({
 
 function SelectedBody({ leg, conversationId, ended, collections, name, onOpen }: Props) {
   const hydrated = useHydrated();
-  const collection = collections[leg.collectionSlug];
+  const collection = asReprint(collections[leg.collectionSlug], leg.reprint);
   const view = legView(leg, ended, collections, hydrated);
   return (
     <div className="flex gap-3.5">

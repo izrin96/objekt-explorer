@@ -1,5 +1,6 @@
 import type { Collection, Objekt } from "@repo/db/indexer/schema";
 
+import { reprintField } from "../reprint";
 import type {
   CollectionField,
   IndexedObjekt,
@@ -59,7 +60,10 @@ export function overrideCollection(collection: CollectionInput): IndexedObjekt {
   };
 }
 
-export function mapOwnedObjekt(objekt: Objekt, collection: CollectionInput): OwnedObjekt {
+export function mapOwnedObjekt(
+  objekt: Objekt & { reprint?: boolean },
+  collection: CollectionInput,
+): OwnedObjekt {
   return {
     ...overrideCollection(collection),
     id: objekt.id,
@@ -68,6 +72,7 @@ export function mapOwnedObjekt(objekt: Objekt, collection: CollectionInput): Own
     mintedAt: new Date(objekt.mintedAt).toISOString(),
     transferable: objekt.transferable,
     tokenId: objekt.id,
+    ...reprintField(objekt.reprint),
   };
 }
 

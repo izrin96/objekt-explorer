@@ -5,6 +5,7 @@ import { splitSets, wholeSetsOnly } from "@/features/list/set-entries";
 import { type SetListTerms, setLabel } from "@/features/list/set-label";
 import { setName } from "@/features/list/set-name";
 import { entrySetView, type SetTileView } from "@/features/list/set-tile-view";
+import { asReprint } from "@/features/objekt/reprint";
 import { buyLabel, type SalePrice } from "@/features/offers/buy-label";
 import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
@@ -30,7 +31,10 @@ export function feedSetViews(
     name: setName(set.name, collections[set.name.first]),
     label: setLabel({ size: set.size, price: set.price ?? null, asks: set.asks ?? null }, currency),
     price: set.price,
-    objekts: set.slugs.map((slug) => ({ slug, objekt: collections[slug] })),
+    objekts: set.slugs.map((slug) => ({
+      slug,
+      objekt: asReprint(collections[slug], set.reprints?.includes(slug)),
+    })),
     matched: set.matched,
     rest: set.size - set.slugs.length,
     ringed: set.ringed,

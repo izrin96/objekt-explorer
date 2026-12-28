@@ -7,6 +7,7 @@ import { RatioChip } from "@/features/list/ratio-chip";
 import { collectionName } from "@/features/objekt/collection-name";
 import { ObjektCard } from "@/features/objekt/objekt-card";
 import { CollectionLabel, SerialNo } from "@/features/objekt/objekt-label";
+import { reprintName } from "@/features/objekt/reprint";
 import { SelectedMark } from "@/features/objekt/selected-mark";
 import { activateOnKey } from "@/lib/a11y";
 import { formatCount } from "@/lib/number";
@@ -15,7 +16,13 @@ import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
 import { askCaption } from "./asking-total";
-import { type CopyGroup, type TileLine, anyElsewhere, tileOf } from "./copy-groups";
+import {
+  allCopiesReprints,
+  type CopyGroup,
+  type TileLine,
+  anyElsewhere,
+  tileOf,
+} from "./copy-groups";
 import { CopyStepper } from "./copy-stepper";
 import { offerNo } from "./format";
 import { type OfferPick, anyKey, blockedReason } from "./pick";
@@ -95,7 +102,8 @@ export function CandidateTile({
   const single = tile.kind === "toggle" ? group.shown[0]! : null;
   const blocked = single ? blockedReason(single) : null;
   const capped = tile.disabled && full && blocked === null;
-  const name = collectionName(group.slug, collection);
+  const reprint = allCopiesReprints(group);
+  const name = reprintName(collectionName(group.slug, collection), reprint);
   const restId = useId();
   const tileRef = useRef<HTMLDivElement>(null);
 
@@ -172,7 +180,13 @@ export function CandidateTile({
           )}
         >
           {collection ? (
-            <ObjektCard objekt={collection} image="thumbnail" hideLabel hideSerial />
+            <ObjektCard
+              objekt={collection}
+              image="thumbnail"
+              hideLabel
+              hideSerial
+              reprint={reprint}
+            />
           ) : (
             <span className="bg-muted text-muted-foreground rounded-photocard aspect-photocard grid place-items-center p-1 text-center font-mono text-xs break-all">
               {group.slug}

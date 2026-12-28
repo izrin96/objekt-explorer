@@ -20,6 +20,7 @@ export function useSendOffer({
   give,
   get,
   estimatedOf,
+  reprintOf,
   collections,
   onSetPartial,
 }: {
@@ -27,6 +28,7 @@ export function useSendOffer({
   give: readonly OfferPick[];
   get: readonly OfferPick[];
   estimatedOf: (pick: OfferPick) => boolean;
+  reprintOf: (pick: OfferPick) => true | undefined;
   collections: Collections;
   onSetPartial: () => void;
 }) {
@@ -60,7 +62,12 @@ export function useSendOffer({
     const named = joinList(
       picks
         .filter((pick) => keys.has(pick.key))
-        .map((pick) => itemLabel({ ...pick, serialEstimated: estimatedOf(pick) }, collections)),
+        .map((pick) =>
+          itemLabel(
+            { ...pick, serialEstimated: estimatedOf(pick), reprint: reprintOf(pick) },
+            collections,
+          ),
+        ),
     );
     setRefused(keys);
     setRefusedBy(refusal.reason);

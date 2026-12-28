@@ -1,4 +1,5 @@
 import { db } from "@repo/db";
+import { reprintField } from "@repo/lib/reprint";
 import { sql } from "drizzle-orm";
 
 import { askView } from "../../lib/offer-ask";
@@ -22,7 +23,7 @@ import type {
   OfferCancelReason,
   OfferStatus,
   OfferView,
-  ShownSerial,
+  ShownCopy,
   TradeStatus,
 } from "../../schemas/offer";
 import { postRowJsonSql } from "../trade/lists";
@@ -165,12 +166,12 @@ function suggestsWantedOnly(row: HydratedOffer) {
 export function itemViews(
   row: HydratedOffer,
   viewerId: string,
-  serialOf: (id: string) => ShownSerial,
+  serialOf: (id: string) => ShownCopy,
 ) {
   const viewerIsRecipient = row.to_user_id === viewerId;
   const items = row.items.map(
     ([side, collectionSlug, objektId, listSlug, sentAt, wanted, asked]) => {
-      const { serial, estimated } =
+      const { serial, estimated, reprint }: ShownCopy =
         objektId === null ? { serial: null, estimated: false } : serialOf(objektId);
       return {
         side,
@@ -179,6 +180,7 @@ export function itemViews(
           objektId,
           serial,
           serialEstimated: estimated,
+          ...reprintField(reprint),
           listSlug,
           sentAt: iso(sentAt),
           notWanted: notWanted({ side, viewerIsRecipient, wanted, asked }),
@@ -203,7 +205,7 @@ export function toOfferView(
   viewerId: string,
   now: Date,
   limits: ActorLimits,
-  serialOf: (id: string) => ShownSerial,
+  serialOf: (id: string) => ShownCopy,
 ): OfferView {
   const mine = row.from_user_id === viewerId;
   const state = {

@@ -5,7 +5,7 @@ import { addressDescription } from "./common/address";
 import { artistDescription, artistsArraySchema } from "./common/artist";
 import { checkpointSchema } from "./common/checkpoint";
 import { pageCursorDescription, receivedAtCursorSchema } from "./common/cursor";
-import { heldObjektSchema, ownedObjektSchema } from "./common/objekt";
+import { heldObjektSchema, ownedObjektSchema, reprintSchema } from "./common/objekt";
 
 /** A card's total and its latest few artworks, newest first. */
 export type ObjektPreview = { count: number; objekts: ValidObjekt[] };
@@ -37,6 +37,7 @@ export const ownedCopySchema = z.object({
   receivedAt: z.string(),
   mintedAt: z.string(),
   transferable: z.boolean(),
+  reprint: reprintSchema,
 });
 export type OwnedCopy = z.infer<typeof ownedCopySchema>;
 

@@ -24,6 +24,7 @@ import { type RatioSide, ratioName, ratioSideOf } from "@/features/list/ratio-te
 import type { SetTileView } from "@/features/list/set-tile-view";
 import { CardGridSkeleton } from "@/features/objekt/card-grid";
 import { ObjektCard, RATIO_ON_CARD } from "@/features/objekt/objekt-card";
+import { asReprint } from "@/features/objekt/reprint";
 import { NEAR_RING, RING, SlugTile } from "@/features/objekt/thumb-grid";
 import { PanelCardGrid } from "@/features/objekt/virtual-card-grid";
 import { formatCurrency } from "@/features/settings/currency-format";
@@ -43,7 +44,7 @@ type SideItem = Outputs["trade"]["sideItems"]["items"][number];
 
 function SideCard({
   item,
-  collection,
+  collection: found,
   near,
   onOpen,
   ratioSide,
@@ -64,6 +65,7 @@ function SideCard({
       ? m.trade_match_ring()
       : undefined;
   const ring = item.ringed ? RING : near ? NEAR_RING : undefined;
+  const collection = asReprint(found, item.reprint);
   if (!collection) return <SlugTile className={ring}>{item.slug}</SlugTile>;
   const price =
     currency !== null

@@ -14,6 +14,8 @@ import { ObjektArtwork } from "./objekt-artwork";
 import { ObjektNote } from "./objekt-note";
 import { getCollectionShortNo, isObjektOwned } from "./objekt-utils";
 import { PRICE_BUTTON, type PriceLine, PriceLines } from "./price-lines";
+import { isReprint } from "./reprint";
+import { ReprintChip } from "./reprint-chip";
 import { SelectionOrderContext } from "./selection-order";
 
 export const QTY_BADGE =
@@ -43,6 +45,8 @@ type ObjektCardProps<T extends ValidObjekt> = {
   hideLabel?: boolean;
   unobtainable?: boolean;
   untransferable?: boolean;
+  reprint?: boolean;
+  reprintNamed?: boolean;
   faded?: boolean;
   hideSerial?: boolean;
   image?: "thumbnail" | "front";
@@ -80,6 +84,8 @@ export function ObjektCard<T extends ValidObjekt>({
   hideLabel,
   unobtainable = false,
   untransferable = false,
+  reprint = isReprint(objekt),
+  reprintNamed,
   faded = false,
   hideSerial = false,
   image = "thumbnail",
@@ -176,6 +182,16 @@ export function ObjektCard<T extends ValidObjekt>({
               {pin && <PushPinIcon weight="bold" className="size-[8cqi]" />}
               {lock && <LockSimpleIcon weight="bold" className="size-[8cqi]" />}
             </div>
+          )}
+
+          {reprint && (
+            <ReprintChip
+              named={reprintNamed}
+              className={cn(
+                "pointer-events-none absolute start-0.5 top-(--reprint-top,--spacing(0.5)) shadow-xs @[9rem]:start-1 @[9rem]:top-(--reprint-top,--spacing(1)) @[9rem]:h-5 @[9rem]:px-1 @[9rem]:text-xs",
+                (pin || lock) && "[--reprint-top:calc(16cqi+--spacing(0.5))]",
+              )}
+            />
           )}
 
           {faded && (

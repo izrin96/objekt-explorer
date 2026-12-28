@@ -1,6 +1,7 @@
 import * as z from "zod";
 
 import { collectionSlugInputSchema } from "./common/collection";
+import { reprintSchema } from "./common/objekt";
 import { PRICE_HISTORY_RANGES } from "./price-history";
 
 const sortBySchema = z.enum(["price", "createdAt"]);
@@ -30,6 +31,7 @@ const marketListingSchema = z.object({
   usdPrice: z.number().nullable(),
   serial: z.number().nullable(),
   transferable: z.boolean().nullable(),
+  reprint: reprintSchema,
   /** null when the list hides serials */
   objektId: z.string().nullable(),
   list: marketListInfoSchema,

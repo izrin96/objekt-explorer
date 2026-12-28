@@ -153,5 +153,6 @@ export type FeedEntry = {
   ruleId?: number;
   /** the trade ratio that applies (the entry's or rule's, else the list's); absent is 1:1 */
   ratio?: number;
+  reprint?: true;
   set?: EntrySet;
 };

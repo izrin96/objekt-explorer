@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { collectionName, copyName } from "@/features/objekt/collection-name";
 import { ObjektCard, QTY_BADGE } from "@/features/objekt/objekt-card";
+import { allReprints } from "@/features/objekt/reprint";
 import { formatCount } from "@/lib/number";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
@@ -134,7 +135,13 @@ function TickedList({
           const several = group.length > 1;
           return (
             <li key={id} className="relative min-w-0">
-              <ObjektCard objekt={objekt} image="thumbnail" hideLabel hideSerial={several} />
+              <ObjektCard
+                objekt={objekt}
+                image="thumbnail"
+                hideLabel
+                hideSerial={several}
+                reprint={allReprints(group.map(([, copy]) => copy))}
+              />
               {several ? (
                 <span
                   className={cn(QTY_BADGE, "pointer-events-none absolute start-0.5 bottom-0.5")}

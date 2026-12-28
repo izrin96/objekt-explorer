@@ -5,7 +5,7 @@ import { Addresses, chunkMap } from "@repo/lib";
 import { heldKey } from "@repo/lib/held-by-key";
 import { mapOwnedObjekt, overrideCollection } from "@repo/lib/server/objekt";
 import type { HeldObjekt, IndexedObjekt } from "@repo/lib/types/objekt";
-import { type SQL, and, count, desc, eq, getColumns, inArray, lt, lte, or, sql } from "drizzle-orm";
+import { type SQL, and, count, desc, eq, inArray, lt, lte, or, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 
 import { TOKEN_CHUNK_SIZE } from "../../constants";
@@ -14,10 +14,12 @@ import type {
   OwnedByFilters,
   OwnedByOutput,
   OwnedCopiesOutput,
+  OwnedCopy,
 } from "../../schemas/objekts";
 import { getCache, redis, redisFailOpen } from "../redis";
 import { getCollectionColumns } from "./collection-columns";
 import { getValidPins } from "./pins";
+import { isReprint, ownedObjektColumns } from "./reprint";
 
 const PER_PAGE = 8000;
 const COPIES_PER_PAGE = 40_000;
@@ -55,7 +57,7 @@ export async function fetchOwnedObjekts(
   const { rows, nextCursor } = await ownedRows(
     address,
     query,
-    getColumns(objekts),
+    ownedObjektColumns,
     getCollectionColumns(),
     PER_PAGE,
   );
@@ -82,14 +84,18 @@ export async function fetchOwnedCopies(
   );
   return {
     nextCursor,
-    copies: rows.map(({ objekt, collection }) => ({
-      id: objekt.id,
-      slug: collection.slug,
-      serial: objekt.serial,
-      receivedAt: new Date(objekt.receivedAt).toISOString(),
-      mintedAt: new Date(objekt.mintedAt).toISOString(),
-      transferable: objekt.transferable,
-    })),
+    copies: rows.map(({ objekt, collection }) => {
+      const copy: OwnedCopy = {
+        id: objekt.id,
+        slug: collection.slug,
+        serial: objekt.serial,
+        receivedAt: new Date(objekt.receivedAt).toISOString(),
+        mintedAt: new Date(objekt.mintedAt).toISOString(),
+        transferable: objekt.transferable,
+      };
+      if (objekt.reprint) copy.reprint = true;
+      return copy;
+    }),
   };
 }
 
@@ -99,10 +105,11 @@ const COPY_COLUMNS = {
   receivedAt: objekts.receivedAt,
   mintedAt: objekts.mintedAt,
   transferable: objekts.transferable,
+  reprint: isReprint,
 };
 
 async function ownedRows<
-  O extends Pick<typeof objekts._.columns, "id" | "receivedAt"> & Record<string, AnyPgColumn>,
+  O extends Pick<typeof objekts._.columns, "id" | "receivedAt"> & Record<string, AnyPgColumn | SQL>,
   C extends Record<string, AnyPgColumn>,
 >(address: string, query: OwnedByFilters, objektColumns: O, collectionColumns: C, perPage: number) {
   const addr = address.toLowerCase();

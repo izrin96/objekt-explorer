@@ -20,6 +20,7 @@ import { formatCount } from "@/lib/number";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
+import { ReprintChip } from "../reprint-chip";
 import { headRowClass, ScrollTable } from "./scroll-table";
 import { SortableHeader, type SortState } from "./sortable-header";
 import {
@@ -96,7 +97,10 @@ function OwnershipHead({ objekt }: { objekt: SerialObjekt | null }) {
         {objekt === null ? (
           <Skeleton className="h-4.5 w-16" />
         ) : (
-          <span className="truncate font-mono text-xs">{objekt.tokenId}</span>
+          <>
+            <span className="truncate font-mono text-xs">{objekt.tokenId}</span>
+            {objekt.reprint ? <ReprintChip /> : null}
+          </>
         )}
       </Fact>
       <Fact label={m.objekt_transferable()}>

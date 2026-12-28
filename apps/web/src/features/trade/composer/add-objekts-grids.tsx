@@ -1,5 +1,6 @@
 import { CardsThreeIcon } from "@phosphor-icons/react";
 import type { CandidateCursor } from "@repo/api/schemas/common/cursor";
+import { reprintField } from "@repo/lib/reprint";
 import type { IndexedObjekt, ValidObjekt } from "@repo/lib/types/objekt";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { type ReactNode, useRef, useState } from "react";
@@ -17,6 +18,7 @@ import {
 import { CardGridSkeleton } from "@/features/objekt/card-grid";
 import { collectionName } from "@/features/objekt/collection-name";
 import { collectionOptions } from "@/features/objekt/queries";
+import { asReprint, reprintName } from "@/features/objekt/reprint";
 import { VirtualCardGrid } from "@/features/objekt/virtual-card-grid";
 import { candidateMatcher } from "@/features/offers/candidate-match";
 import { emptyReason, type PickerView, viewInput } from "@/features/offers/picker-view";
@@ -63,6 +65,7 @@ const tickValue = (collection: IndexedObjekt, copy: StackCopy): ValidObjekt => (
   ...collection,
   id: copy.objektId,
   ...(copy.serial !== null && { serial: copy.serial }),
+  ...reprintField(copy.reprint),
 });
 
 export function StackGrid({
@@ -192,13 +195,15 @@ function StackTile({
   onOpen: (tile: HTMLElement) => void;
 }) {
   const tile = tileOf(stack, ticked);
-  const name = collectionName(stack.slug, collection);
+  const reprint = stack.copies.every((copy) => copy.reprint);
+  const objekt = asReprint(collection, reprint)!;
+  const name = reprintName(collectionName(stack.slug, collection), reprint);
 
   if (tile.kind === "toggle") {
     const { copy, block } = tile;
     return (
       <TickTile
-        objekt={collection}
+        objekt={objekt}
         ticked={tile.ticked}
         disabled={block !== null}
         label={labelOf(
@@ -220,7 +225,7 @@ function StackTile({
 
   return (
     <TickTile
-      objekt={collection}
+      objekt={objekt}
       ticked={tile.kind === "dialog" && tile.picked > 0}
       mark={tile.kind === "dialog" ? tile.picked : undefined}
       dialog={tile.kind === "dialog"}

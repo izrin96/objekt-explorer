@@ -3,8 +3,17 @@ import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { m } from "@/paraglide/messages";
 
 import { getCollectionShortNo } from "./objekt-utils";
+import { ReprintChip } from "./reprint-chip";
 
-export function SerialNo({ serial, estimated }: { serial: number; estimated?: boolean }) {
+export function SerialNo({
+  serial,
+  estimated,
+  reprint,
+}: {
+  serial: number;
+  estimated?: boolean;
+  reprint?: boolean;
+}) {
   return (
     <span className="font-mono whitespace-nowrap">
       {estimated ? (
@@ -14,6 +23,7 @@ export function SerialNo({ serial, estimated }: { serial: number; estimated?: bo
         </>
       ) : null}
       #{serial}
+      {reprint ? <ReprintChip className="ms-1 align-middle" /> : null}
     </span>
   );
 }
@@ -23,11 +33,13 @@ export function CollectionLabel({
   collection,
   serial,
   estimated,
+  reprint,
 }: {
   slug: string;
   collection: ValidObjekt | undefined;
   serial?: number | null;
   estimated?: boolean;
+  reprint?: boolean;
 }) {
   return (
     <>
@@ -45,6 +57,7 @@ export function CollectionLabel({
           <SerialNo serial={serial} estimated={estimated} />
         </>
       ) : null}
+      {reprint ? <ReprintChip className="ms-1 align-middle" /> : null}
     </>
   );
 }

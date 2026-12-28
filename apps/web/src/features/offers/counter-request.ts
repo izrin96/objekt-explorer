@@ -1,4 +1,5 @@
 import type { OfferItemView, OfferView } from "@repo/api/schemas/offer";
+import { reprintField } from "@repo/lib/reprint";
 
 import type { OfferRequest } from "./builder/types";
 import { type Collections, pickKey } from "./pick";
@@ -15,6 +16,7 @@ export function counterRequest(
     objektId: item.objektId,
     serial: item.serial,
     serialEstimated: item.serialEstimated,
+    ...reprintField(item.reprint),
     listSlug: item.listSlug,
     flags: null,
     kept,

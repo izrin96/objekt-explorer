@@ -7,6 +7,7 @@ import {
   tradeSubstitute,
   userSanction,
 } from "@repo/db/schema";
+import { reprintField } from "@repo/lib/reprint";
 import { and, eq, inArray } from "drizzle-orm";
 
 import { staffTimeline } from "../../lib/staff-timeline";
@@ -115,12 +116,14 @@ export async function staffTrade(tradeId: number): Promise<StaffTrade> {
       objektId: leg.objektId,
       serial: leg.serial,
       serialEstimated: leg.serialEstimated,
+      ...reprintField(leg.reprint),
       state: leg.state,
       verifiedAt: leg.verifiedAt,
       confirmedAt: leg.confirmedAt,
       txHash: leg.txHash,
       verifiedSerial: leg.verifiedSerial,
       verifiedSerialEstimated: leg.verifiedSerialEstimated,
+      ...(leg.verifiedReprint && { verifiedReprint: true as const }),
       autoAccepted: leg.autoAccepted,
       awayAt: leg.awayAt,
       breaksAt: leg.awayAt === null || leg.state !== "waiting" ? null : awayBreaksAt(leg.awayAt),
@@ -134,6 +137,7 @@ export async function staffTrade(tradeId: number): Promise<StaffTrade> {
         objektId: copy.objektId,
         serial: shown.serial,
         serialEstimated: shown.estimated,
+        ...reprintField(shown.reprint),
         txHash: copy.txHash,
         transferredAt: iso(copy.transferredAt)!,
         status: staffCopyStatus(copy.status, copy.legOpen),

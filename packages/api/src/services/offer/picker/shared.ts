@@ -3,6 +3,7 @@ import { db } from "@repo/db";
 import { indexer } from "@repo/db/indexer";
 import { collections, objekts } from "@repo/db/indexer/schema";
 import { listEntries, listRule, lists, offer, offerItem, tradePost } from "@repo/db/schema";
+import { reprintField } from "@repo/lib/reprint";
 import { isSerialEstimated, shownSerial } from "@repo/lib/serial";
 import { type SQL, and, asc, desc, eq, gt, inArray, lt, notInArray, or, sql } from "drizzle-orm";
 
@@ -32,6 +33,7 @@ import {
 import type { WantRatios } from "../../../schemas/offer-ask";
 import type { PickerTag } from "../../../schemas/trade";
 import { fetchCollectionsBySlug } from "../../list/collections";
+import { isReprint } from "../../objekt/reprint";
 import { ownMatchList } from "../../trade/lists";
 import { openOffersWhere } from "../cancel";
 import { type IndexedObjekt, lowerOwner, objektColumns } from "../core";
@@ -48,6 +50,7 @@ export function toCandidate(
     objektId: objekt.id,
     serial: shownSerial(objekt.serial),
     serialEstimated: isSerialEstimated(objekt.mintedAt, anchored.has(objekt.id)),
+    ...reprintField(objekt.reprint),
     ...flags,
     listSlug,
     copies: null,
@@ -506,6 +509,7 @@ export async function ownedGroupPage(
       transferable: objekts.transferable,
       serial: objekts.serial,
       mintedAt: objekts.mintedAt,
+      reprint: isReprint,
       slug: p.slug,
       receivedAt: objekts.receivedAt,
       collectionNo: p.collectionNo,
