@@ -13,6 +13,7 @@ import {
   dialogRoom,
   draftOf,
   groupItems,
+  knownAllReprints,
   rowOf,
   rowsNameLists,
   selectAll,
@@ -55,6 +56,24 @@ const none = new Map<string, OfferPick>();
 const groupOf = (...items: CandidateItem[]) => groupItems(items)[0]!;
 const lines = (group: ReturnType<typeof groupOf>, selection = none, room = 50) =>
   tileOf(group, selection, room).lines;
+
+describe("knownAllReprints", () => {
+  const reprint = { reprint: true as const };
+  const of = (...items: CandidateItem[]) => knownAllReprints(groupOf(...items));
+
+  test("copies shown by serial", () => {
+    expect(of(copy("a", 1, reprint), copy("a", 2, reprint))).toBe(true);
+    expect(of(copy("a", 1, reprint), copy("a", 2))).toBe(false);
+  });
+
+  test("hidden copies answer for themselves", () => {
+    expect(of(anyOf("a", 2, reprint))).toBe(true);
+    expect(of(anyOf("a", 2))).toBe(false);
+    expect(of(copy("a", 1, reprint), anyOf("a", 2, { hidden: 1 }))).toBe(false);
+    expect(of(copy("a", 1, reprint), anyOf("a", 2, { hidden: 1, ...reprint }))).toBe(true);
+    expect(of(copy("a", 1), anyOf("a", 1, { hidden: 1, ...reprint }))).toBe(false);
+  });
+});
 
 describe("groupItems", () => {
   test("groups in first-seen order, shown copies ascending, the any item apart", () => {

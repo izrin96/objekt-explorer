@@ -5,12 +5,13 @@ import { fromPartial } from "@total-typescript/shoehorn";
 
 import { NO_PICKER_FILTERS } from "@/features/filters/picker-filters";
 
+import { itemLabel } from "./format";
 import { member, partnerSet } from "./set-fixture";
 import { picksOfSet } from "./set-picks";
 import {
   partnerSetLabel,
   partnerSetName,
-  pickedSetText,
+  pickedSetView,
   setObjekts,
   itemsInNameOrder,
   visibleSets,
@@ -111,7 +112,7 @@ describe("itemsInNameOrder", () => {
   });
 });
 
-describe("pickedSetText", () => {
+describe("pickedSetView", () => {
   const number = (no: number) => `atom01-lynn-${no}z`;
   const lynns = Object.fromEntries(
     [101, 102, 103, 104].map((no) => [number(no), collection(number(no), "Lynn", `${no}Z`)]),
@@ -123,24 +124,39 @@ describe("pickedSetText", () => {
   );
   const priced = (set: typeof four) =>
     partnerSetLabel(set, { currency: "USD", objekts: {}, any: {} });
-  const text = (set: typeof four) => pickedSetText(set, picksOfSet(four), lynns, priced);
+  const text = (set: typeof four) => pickedSetView(set, picksOfSet(four), lynns, priced);
 
   test("a set as it was picked has its own name and label, a new price included", () => {
-    expect(text(four)).toEqual({ name: "Lynn A101Z–104Z", label: "Set of 4 · $9.00" });
+    expect(text(four)).toMatchObject({ name: "Lynn A101Z–104Z", label: "Set of 4 · $9.00" });
     expect(text({ ...four, price: 12 }).label).toBe("Set of 4 · $12.00");
   });
 
   test("kept with fewer objekts, it reads as what was picked, with no price", () => {
     const three = { ...four, size: 3, price: 7, items: four.items.slice(0, 3) };
-    expect(text(three)).toEqual({ name: "Lynn A101Z–104Z", label: "Set of 4" });
+    expect(text(three)).toMatchObject({ name: "Lynn A101Z–104Z", label: "Set of 4" });
   });
 
   test("where serials are hidden, two copies in one pick count as two", () => {
     const both = partnerSet(8, [number(101), number(102), number(101)]);
     const fewer = partnerSet(8, [number(101), number(102)]);
-    expect(pickedSetText(fewer, picksOfSet(both), lynns, priced)).toEqual({
+    expect(pickedSetView(fewer, picksOfSet(both), lynns, priced)).toMatchObject({
       name: "Lynn A101Z–102Z +1",
       label: "Set of 3",
     });
+  });
+
+  test("where serials are hidden, a set of both versions names each as it is", () => {
+    const [original, reprint] = [member(number(101)), member(number(101), null, { reprint: true })];
+    const set = partnerSet(9, [], { size: 2, items: [original, reprint] });
+    const { items } = pickedSetView(set, picksOfSet(set), lynns, priced);
+    expect(items.map((item) => itemLabel(item, lynns))).toEqual([
+      "Lynn A101Z · any serial",
+      "Lynn A101Z (Reprint) · any serial",
+    ]);
+  });
+
+  test("a set that grew since names only what was picked", () => {
+    const grown = { ...four, size: 5, items: [...four.items, member(number(104), "105")] };
+    expect(pickedSetView(grown, picksOfSet(four), lynns, priced).items).toHaveLength(4);
   });
 });

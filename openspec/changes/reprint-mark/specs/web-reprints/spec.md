@@ -36,8 +36,31 @@ A tile that stands for several copies SHALL show RS only when all of them are re
 - **WHEN** a set on Trade holds JiWoo 107Z #12 and the reprint #1270
 - **THEN** the set shows no RS, and opening it marks one of its two JiWoo 107Z
 
+### Requirement: Reprint chip in the picker with hidden serials
+In the offer picker, a set on a list that hides serials SHALL be marked as any other set. An any-serial item SHALL show RS only when every copy it can take is a reprint. Beside a set on the same list, it SHALL count every copy the list holds of the collection, reserved ones and the set's own too, so that the mark never tells which of them is in a trade. The chip SHALL come with no serial.
+
+#### Scenario: Any serial, all reprints
+- **WHEN** "quiet sale" hides serials and lists two JiWoo 107Z, both reprints, and a buyer opens You get
+- **THEN** the tile shows RS and reads "Any serial · 2 available"
+
+#### Scenario: Any serial, both versions
+- **WHEN** one of those two is an original
+- **THEN** the tile shows no RS
+
+#### Scenario: A set of reprints
+- **WHEN** every objekt of a set on "quiet sale" is a reprint
+- **THEN** the set shows RS in the picker and under You get, with no serial
+
+#### Scenario: A set with both versions
+- **WHEN** a set on "quiet sale" holds an original and a reprint of JiWoo 107Z
+- **THEN** the set shows no RS, and its objekts read "JiWoo 107Z · any serial" and "JiWoo 107Z (Reprint) · any serial" where they are named one by one, in the picker and under You get
+
+#### Scenario: Loose reprints beside a set's original
+- **WHEN** "quiet sale" holds an original of JiWoo 107Z in a set and two loose reprints of it, and the set's copy is then reserved
+- **THEN** the any-serial tile shows no RS, before and after
+
 ### Requirement: No mark without a copy
-A tile or entry that names a collection and no copy SHALL show no reprint mark.
+A tile or entry that names a collection and no copy SHALL show no reprint mark, except an any-serial item in the offer picker (see Reprint chip in the picker with hidden serials). A sent offer's ask for any copy SHALL show none.
 
 #### Scenario: Home and want lists
 - **WHEN** a visitor sees JiWoo 107Z on the home page, on a want list or on an unbound list

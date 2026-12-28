@@ -13,7 +13,7 @@ import { ObjektTile, type TileNote } from "@/features/offers/objekt-tile";
 import type { Collections, OfferPick, OfferSide } from "@/features/offers/pick";
 import { byCollection, countOf, totalOf } from "@/features/offers/quantity";
 import { objektsIn } from "@/features/offers/set-picks";
-import { pickedSetText } from "@/features/offers/set-view";
+import { pickedSetView } from "@/features/offers/set-view";
 import { AnySerial } from "@/features/offers/wrong-copy";
 import { formatCount } from "@/lib/number";
 import { joinList } from "@/lib/text";
@@ -230,12 +230,13 @@ export function SideColumn({
       {picks.length > 0 ? (
         <ul ref={listRef} className="grid grid-cols-4 gap-1 p-0.5 @sm:grid-cols-6">
           {cards.map(({ set, own }, i) => {
-            const { name, label } = pickedSetText(set, own, collections, setLabelOf);
+            const { name, label, items } = pickedSetView(set, own, collections, setLabelOf);
             return (
               <li key={`set:${set.id}`} className="col-span-full min-w-0">
                 <SetCard
                   name={name}
                   label={label}
+                  items={items}
                   picks={own}
                   collections={collections}
                   problem={problems.get(own[0]!.key) ?? null}

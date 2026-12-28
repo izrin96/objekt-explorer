@@ -33,19 +33,24 @@ export function partnerSetName(
 export const copiesOf = (picks: readonly OfferPick[]) =>
   picks.flatMap((pick) => Array.from({ length: countOf(pick) }, () => pick));
 
-export function pickedSetText(
+export function pickedSetView(
   set: PartnerSet,
   picks: readonly OfferPick[],
   collections: Collections,
   labelOf: (set: PartnerSet) => string,
 ) {
+  const picked = copiesOf(picks);
   if (!setBroken(picks, set.id, set)) {
-    return { name: partnerSetName(set, collections), label: labelOf(set) };
+    return {
+      name: partnerSetName(set, collections),
+      label: labelOf(set),
+      items: picked.length === set.items.length ? set.items : picked,
+    };
   }
-  const items = copiesOf(picks);
   return {
-    name: partnerSetName({ items }, collections),
-    label: setLabel({ size: items.length, price: null, asks: null }, null),
+    name: partnerSetName({ items: picked }, collections),
+    label: setLabel({ size: picked.length, price: null, asks: null }, null),
+    items: picked,
   };
 }
 

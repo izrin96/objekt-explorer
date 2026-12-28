@@ -91,6 +91,8 @@ The lookup is a scalar subquery, not `EXISTS`: Postgres turns an `EXISTS` in the
 
 Marked: profiles, bound lists (hidden serials too), the add pickers and the import, Market listings, the drawer's Owned and Serials, Trade posts and sets, the offer picker, offers, trades and their substitutes, chat cards, Activity and its live feed, spin rewards, and the staff trade and report views. A stack, a set's tile or a post tile that stands for several copies is marked only when all of them are reprints, and so is the drawer it opens when that drawer lists no copies. Where a set's objekts are shown one by one, each carries its own mark.
 
+In the offer picker this holds for lists that hide serials too (owner, 2026-12-29): a set's objekts are marked, and "Any serial" is marked when every copy it can take is a reprint. Beside a set on the same list, reserved copies count too, so that the mark never tells that the set's own copy is in a trade. Where a seller's profile shows only one reprint of a collection, the mark tells which copy a hidden-serial list holds, which `packages/api/docs/offers.md` otherwise forbids. The owner chose that over a buyer who is not told. A sent offer that asks for any copy names none, so it has no mark.
+
 Not marked, since they name a collection and no copy: home, want and unbound lists, list previews, holders, rule tiles and the Market grid. The serial number list, the CSV export, the Discord format and notification texts also stay as they are.
 
 ### 7. The look

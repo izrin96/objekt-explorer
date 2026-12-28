@@ -20,11 +20,25 @@ const shown = (
   ...over,
 });
 
+const copies = (...ids: string[]) => ids.map((id) => ({ id }));
+
 describe("anyCopyItem", () => {
+  test("a reprint only when every copy the ask can take is one", () => {
+    const of = (...reprints: boolean[]) =>
+      anyCopyItem({
+        entries: [entry("quiet", null, true)],
+        spare: reprints.map((reprint, i) => ({ id: String(i), reprint })),
+        shown: [],
+        promised: 0,
+      });
+    expect(of(true, true)).toEqual({ copies: 2, hidden: 2, listSlug: "quiet", reprint: true });
+    expect(of(true, false)).toEqual({ copies: 2, hidden: 2, listSlug: "quiet" });
+  });
+
   test("a hidden-serial list only: every copy is hidden", () => {
     const item = anyCopyItem({
       entries: [entry("quiet", null, true)],
-      spareIds: ["1", "2", "3"],
+      spare: copies("1", "2", "3"),
       shown: [],
       promised: 0,
     });
@@ -34,7 +48,7 @@ describe("anyCopyItem", () => {
   test("entries naming copies on a list that shows serials still give an any item", () => {
     const item = anyCopyItem({
       entries: [entry("spares", "1", false), entry("spares", "2", false)],
-      spareIds: ["1", "2"],
+      spare: copies("1", "2"),
       shown: [shown("1"), shown("2")],
       promised: 0,
     });
@@ -49,7 +63,7 @@ describe("anyCopyItem", () => {
         entry("quiet", "3", true),
         entry("quiet", "4", true),
       ],
-      spareIds: ["1", "2", "3", "4"],
+      spare: copies("1", "2", "3", "4"),
       shown: [shown("1"), shown("2")],
       promised: 0,
     });
@@ -59,7 +73,7 @@ describe("anyCopyItem", () => {
   test("a whole-collection entry on a list that shows serials is the any item's list", () => {
     const item = anyCopyItem({
       entries: [entry("spares", "1", false), entry("all", null, false)],
-      spareIds: ["1", "2"],
+      spare: copies("1", "2"),
       shown: [shown("1")],
       promised: 0,
     });
@@ -69,7 +83,7 @@ describe("anyCopyItem", () => {
   test("a copy listed on two lists counts once", () => {
     const item = anyCopyItem({
       entries: [entry("a", "1", false), entry("b", "1", false)],
-      spareIds: ["1", "1"],
+      spare: copies("1", "1"),
       shown: [shown("1"), shown("1")],
       promised: 0,
     });
@@ -79,7 +93,7 @@ describe("anyCopyItem", () => {
   test("a shown copy that is reserved or not transferable does not stand for a spare", () => {
     const item = anyCopyItem({
       entries: [entry("a", null, false)],
-      spareIds: ["1", "2", "3"],
+      spare: copies("1", "2", "3"),
       shown: [shown("1"), shown("2", { reserved: true }), shown("3", { transferable: false })],
       promised: 0,
     });
@@ -89,7 +103,7 @@ describe("anyCopyItem", () => {
   test("hidden never goes below 0", () => {
     const item = anyCopyItem({
       entries: [entry("a", null, false)],
-      spareIds: ["1", "2"],
+      spare: copies("1", "2"),
       shown: [shown("1"), shown("2"), shown("3"), shown("4")],
       promised: 0,
     });
@@ -99,7 +113,7 @@ describe("anyCopyItem", () => {
   test("a kept counter copy on no list counts only when it is in scope", () => {
     const base = {
       entries: [entry("quiet", "1", true), entry("quiet", "2", true)],
-      spareIds: ["1", "2"],
+      spare: copies("1", "2"),
     };
     expect(anyCopyItem({ ...base, shown: [shown("9")], promised: 0 })?.hidden).toBe(1);
     expect(
@@ -108,7 +122,7 @@ describe("anyCopyItem", () => {
   });
 
   test("open any-copy legs subtract from copies, and none left means no item", () => {
-    const base = { entries: [entry("a", null, true)], spareIds: ["1", "2", "3"], shown: [] };
+    const base = { entries: [entry("a", null, true)], spare: copies("1", "2", "3"), shown: [] };
     expect(anyCopyItem({ ...base, promised: 1 })).toEqual({ copies: 2, hidden: 2, listSlug: "a" });
     expect(anyCopyItem({ ...base, promised: 3 })).toBeNull();
   });
@@ -123,7 +137,7 @@ test("a copy they offered from a hidden-serial list leaves the any copy's count 
   expect([...onLists.keys()]).toEqual(["aaa-101z"]);
   const item = anyCopyItem({
     entries: [entry("quiet", null, true)],
-    spareIds: ["1", "2"],
+    spare: copies("1", "2"),
     shown: (onLists.get("soomin-204z") ?? []).map((copy) => shown(copy.objektId!)),
     promised: 0,
   });

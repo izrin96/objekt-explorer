@@ -11,10 +11,13 @@ const memberKey = (set: PartnerSet, item: CandidateItem) =>
   item.objektId ?? `set:${set.id}:${item.collectionSlug}`;
 
 export function picksOfSet(set: PartnerSet): OfferPick[] {
+  const members = set.items.map((item) => ({ item, key: memberKey(set, item) }));
+  const originals = new Set(members.flatMap(({ item, key }) => (item.reprint ? [] : [key])));
   return mergeCounts(
-    set.items.map((item) => ({
+    members.map(({ item, key }) => ({
       ...toPick(item),
-      key: memberKey(set, item),
+      key,
+      reprint: originals.has(key) ? undefined : item.reprint,
       listSlug: set.listSlug,
       setId: set.id,
     })),

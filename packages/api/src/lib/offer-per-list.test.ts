@@ -72,6 +72,16 @@ describe("perListOf", () => {
     expect(perList.spares![SEOYEON]!.shown).toEqual([{ objektId: "12" }]);
   });
 
+  test("each list's any copy is marked by its own copies", () => {
+    const perList = perListOf(
+      [entry("quiet", "12", hidden), entry("doubles", "40", hidden)],
+      [held("12", { reprint: true }), held("40")],
+      none,
+    )!;
+    expect(perList.quiet![SEOYEON]!.any?.reprint).toBe(true);
+    expect(perList.doubles![SEOYEON]!.any?.reprint).toBeUndefined();
+  });
+
   test("a hidden list with the whole collection names no copy either", () => {
     const perList = perListOf(
       [entry("quiet", null, hidden), entry("spares", "12")],
@@ -219,6 +229,46 @@ describe("beside a set", () => {
       copies: 2,
       hidden: 1,
       listSlug: "spares",
+    });
+  });
+
+  test("hidden serials: the set's own original keeps the mark off the loose reprint", () => {
+    const sets = besideSet(1, member("quiet", "1"));
+    const reprint = held("2", { reprint: true });
+    const quiet = on("quiet", "2");
+    expect(anyOnBestList(quiet, [held("1"), reprint], 0, sets)?.reprint).toBeUndefined();
+    expect(anyOnBestList(quiet, [held("1", { reprint: true }), reprint], 0, sets)?.reprint).toBe(
+      true,
+    );
+  });
+
+  test("hidden serials: the mark never tells that a copy of the set is reserved", () => {
+    const sets = besideSet(0, member("quiet", "1"));
+    const quiet = on("quiet", "2", "3");
+    const markWith = (reserved: string) =>
+      anyOnBestList(
+        quiet,
+        ["1", "2", "3"].map((id) =>
+          held(id, { spare: id !== reserved, ...(id !== "1" && { reprint: true }) }),
+        ),
+        0,
+        sets,
+      )?.reprint;
+    expect([markWith("none"), markWith("1"), markWith("2")]).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
+
+  test("over two lists, one list's reprints don't mark the other's originals", () => {
+    const entries = [...on("quiet", "2"), ...on("doubles", "3", "4")];
+    const reprint = { reprint: true } as const;
+    const all = [held("2"), held("3", reprint), held("4", reprint)];
+    expect(anyOnBestList(entries, all, 0, besideSet(0))).toEqual({
+      copies: 2,
+      hidden: 2,
+      listSlug: "doubles",
     });
   });
 

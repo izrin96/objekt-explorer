@@ -67,5 +67,11 @@ export function pickOnPost(
   }
   const item = live.get(pick.key);
   if (postSlug === null || item?.listSlug !== postSlug) return pick;
-  return { ...pick, listSlug: postSlug, ratio: item.ratio, ratioVaries: item.ratioVaries };
+  return {
+    ...pick,
+    listSlug: postSlug,
+    ratio: item.ratio,
+    ratioVaries: item.ratioVaries,
+    reprint: item.reprint,
+  };
 }

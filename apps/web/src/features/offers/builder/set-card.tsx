@@ -1,9 +1,10 @@
+import type { CandidateItem } from "@repo/api/schemas/offer";
 import type { ReactNode } from "react";
 
 import { SetFace } from "@/features/list/set-face";
 import { itemLabel, itemName } from "@/features/offers/format";
 import type { Collections, OfferPick } from "@/features/offers/pick";
-import { copiesOf, itemsInNameOrder, setObjekts } from "@/features/offers/set-view";
+import { itemsInNameOrder, setObjekts } from "@/features/offers/set-view";
 import { joinList } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
@@ -11,6 +12,7 @@ import { m } from "@/paraglide/messages";
 export function SetCard({
   name,
   label,
+  items,
   picks,
   collections,
   problem,
@@ -18,12 +20,13 @@ export function SetCard({
 }: {
   name: string;
   label: string;
+  items: readonly (OfferPick | CandidateItem)[];
   picks: readonly OfferPick[];
   collections: Collections;
   problem: string | null;
   slot: ReactNode;
 }) {
-  const members = itemsInNameOrder(copiesOf(picks));
+  const members = itemsInNameOrder(items);
   const onlyInSet = picks.find((pick) => pick.onlyInSet);
   return (
     <div
@@ -36,7 +39,7 @@ export function SetCard({
         <SetFace name={name} label={label} objekts={setObjekts(members, collections)} names={[]} />
         <p className="text-muted-foreground text-xs text-pretty wrap-anywhere">
           {joinList(
-            members.map((pick) => itemLabel(pick, collections)),
+            members.map((item) => itemLabel(item, collections)),
             "compact",
           )}
         </p>

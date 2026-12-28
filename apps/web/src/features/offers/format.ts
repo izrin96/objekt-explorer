@@ -54,8 +54,9 @@ export function itemLabel(
   collections: Collections,
 ) {
   const name = itemName(item, collections);
-  if (item.objektId === null) return m.offer_item_any({ name });
-  if (item.serial === null) return reprintName(name, item.reprint);
+  const marked = reprintName(name, item.reprint);
+  if (item.objektId === null) return m.offer_item_any({ name: marked });
+  if (item.serial === null) return marked;
   const { serial, serialEstimated: estimated = false, reprint } = item;
   return `${name} ${serialText({ serial, estimated, reprint })}`;
 }

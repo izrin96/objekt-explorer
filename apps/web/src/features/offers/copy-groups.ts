@@ -73,7 +73,8 @@ export function groupItems(
 }
 
 export const knownAllReprints = (group: CopyGroup) =>
-  group.shown.length > 0 && hiddenOf(group.any) === 0 && group.shown.every((item) => item.reprint);
+  group.shown.every((item) => item.reprint) &&
+  (hiddenOf(group.any) > 0 ? group.any?.reprint === true : group.shown.length > 0);
 
 const availableShown = (group: CopyGroup) => group.shown.filter(sendable);
 

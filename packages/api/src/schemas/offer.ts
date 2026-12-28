@@ -340,7 +340,7 @@ export type PerListCollection = {
   any:
     | ({ copies: number; hidden: number; bySerial: boolean } & Pick<
         CandidateItem,
-        "ratio" | "ratioVaries"
+        "ratio" | "ratioVaries" | "reprint"
       >)
     | null;
 };

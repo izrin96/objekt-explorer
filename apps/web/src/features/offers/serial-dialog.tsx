@@ -264,7 +264,10 @@ function SerialDialogBody({
               className="flex min-h-11 items-center justify-between gap-3 rounded-md px-2 py-1.5"
             >
               <span className="flex min-w-0 flex-col text-sm">
-                <span className="font-medium">{m.offer_any_copy_label()}</span>
+                <span className="flex items-center gap-x-1 font-medium">
+                  {m.offer_any_copy_label()}
+                  {any.reprint ? <ReprintChip /> : null}
+                </span>
                 <span className="text-muted-foreground text-xs">
                   {m.offer_any_copy_available({ count: formatCount(control.available) })}
                 </span>
@@ -323,6 +326,7 @@ function SerialDialogBody({
               <span id={`${baseId}-any`} className="flex min-w-0 flex-col text-sm">
                 <span className="flex flex-wrap items-center gap-x-1">
                   <span>{m.offer_any_copy_label()}</span>
+                  {any.reprint ? <ReprintChip /> : null}
                   {anyPrice ? (
                     <>
                       <span aria-hidden>·</span>

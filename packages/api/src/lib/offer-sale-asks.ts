@@ -1,3 +1,5 @@
+import { reprintField } from "@repo/lib/reprint";
+
 import type { CollectionAsk, EntryAsk, SalePrices } from "../schemas/offer";
 import { entryCovering } from "./offer-entry-ratio";
 import type { ListEntryRef } from "./offer-rules";
@@ -7,17 +9,28 @@ export type SaleEntryAsk = { price: number | null; qyop: boolean; currency: stri
 export type PricedEntry = ListEntryRef & { ask: SaleEntryAsk | null };
 
 /** A copy the partner holds at a linked address; `spare` is transferable and not reserved. */
-export type HeldCopy = { id: string; slug: string; spare: boolean };
+export type HeldCopy = { id: string; slug: string; spare: boolean; reprint?: true };
 
 export function heldCopies(
-  objekts: Iterable<{ id: string; slug: string; owner: string; transferable: boolean }>,
+  objekts: Iterable<{
+    id: string;
+    slug: string;
+    owner: string;
+    transferable: boolean;
+    reprint?: boolean;
+  }>,
   owners: ReadonlySet<string>,
   reserved: ReadonlySet<string>,
 ): HeldCopy[] {
   const held = new Map<string, HeldCopy>();
   for (const o of objekts) {
     if (held.has(o.id) || !owners.has(o.owner)) continue;
-    held.set(o.id, { id: o.id, slug: o.slug, spare: o.transferable && !reserved.has(o.id) });
+    held.set(o.id, {
+      id: o.id,
+      slug: o.slug,
+      spare: o.transferable && !reserved.has(o.id),
+      ...reprintField(o.reprint),
+    });
   }
   return [...held.values()];
 }

@@ -2,6 +2,7 @@ import { db } from "@repo/db";
 import { indexer } from "@repo/db/indexer";
 import { collections } from "@repo/db/indexer/schema";
 import { listEntries, lists, tradePost } from "@repo/db/schema";
+import { reprintField } from "@repo/lib/reprint";
 import { type AnyColumn, and, eq, inArray, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
@@ -197,7 +198,7 @@ export async function resolveTheirItems(
         )
       : anyCopyItem({
           entries: entriesBySlug.get(slug)!,
-          spareIds: spareHere.map((o) => o.id),
+          spare: spareHere,
           promised: promisedOf(slug),
           shown: (shownBySlug.get(slug) ?? []).map((item) => ({
             id: item.objektId!,
@@ -216,6 +217,7 @@ export async function resolveTheirItems(
         copies: decided.copies,
         bySerial: bySerial.has(slug),
         hidden: decided.hidden,
+        ...reprintField(decided.reprint),
         ...anyRatioOf((copy) => covering(decided.listSlug, copy), spareHere),
       },
     });
@@ -241,8 +243,8 @@ export async function resolveTheirItems(
       ownRatioSum: askSets[id]!.ownRatioSum,
       open: shares.open.has(id),
       items: own.map((e) => {
-        if (e.hideSerial) return hiddenMember(e.collectionSlug, listSlug);
         const objekt = tokens.get(e.objektId!)!;
+        if (e.hideSerial) return hiddenMember(objekt, listSlug);
         return toCandidate(objekt, flags(objekt), anchored, listSlug);
       }),
     };
@@ -261,9 +263,10 @@ export async function resolveTheirItems(
   };
 }
 
-const hiddenMember = (collectionSlug: string, listSlug: string): CandidateItem => ({
+const hiddenMember = ({ slug, reprint }: IndexedObjekt, listSlug: string): CandidateItem => ({
   ...NO_COPY_NAMED,
-  collectionSlug,
+  collectionSlug: slug,
+  ...reprintField(reprint),
   listSlug,
   copies: null,
   bySerial: false,

@@ -32,6 +32,16 @@ const loose = (
 });
 
 describe("picksOfSet", () => {
+  test("where serials are hidden, a pick of both versions is not a reprint", () => {
+    const reprint = { reprint: true as const };
+    const marksOf = (...items: ReturnType<typeof member>[]) =>
+      picksOfSet(partnerSet(9, [], { items })).map((pick) => pick.reprint);
+    const [marked, plain] = [member("a", null, reprint), member("a")];
+    expect(marksOf(marked, plain)).toEqual([undefined]);
+    expect(marksOf(plain, marked)).toEqual([undefined]);
+    expect(marksOf(marked, marked)).toEqual([true]);
+  });
+
   test("a member with a token keeps its key, and every pick names the set", () => {
     const picks = picksOfSet(shown);
     expect(keysOf(picks)).toEqual(["1", "2", "3", "4"]);
