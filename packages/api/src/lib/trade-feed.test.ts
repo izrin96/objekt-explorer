@@ -1238,14 +1238,14 @@ describe("reprints", () => {
     });
   });
 
-  test("a set names the collections whose copies in it are all reprints", () => {
+  test("a set names the collection of each reprint in it", () => {
     const set = { id: 1, size: 4, price: null, asks: null };
-    const members = [reprint(1, "a"), reprint(2, "b"), entry(3, "b", "3"), entry(4, "c", "4")];
+    const members = [reprint(1, "a"), reprint(2, "a"), reprint(3, "b"), entry(4, "b", "4")];
     const { sets } = previewSide(
       members.map((member) => ({ ...member, set })),
       null,
     );
-    expect(sets?.[0]?.reprints).toEqual(["a"]);
+    expect(sets?.[0]?.reprints).toEqual(["a", "a", "b"]);
   });
 });
 

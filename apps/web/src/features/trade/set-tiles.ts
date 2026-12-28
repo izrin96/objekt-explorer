@@ -31,15 +31,24 @@ export function feedSetViews(
     name: setName(set.name, collections[set.name.first]),
     label: setLabel({ size: set.size, price: set.price ?? null, asks: set.asks ?? null }, currency),
     price: set.price,
-    objekts: set.slugs.map((slug) => ({
-      slug,
-      objekt: asReprint(collections[slug], set.reprints?.includes(slug)),
-    })),
+    objekts: setCopies(set, collections),
     matched: set.matched,
     rest: set.size - set.slugs.length,
     ringed: set.ringed,
     near: set.near ? near : undefined,
   }));
+}
+
+function setCopies(
+  { slugs, reprints = [] }: FeedSet,
+  collections: Readonly<Record<string, ValidObjekt | undefined>>,
+) {
+  const left = [...reprints];
+  return slugs.map((slug) => {
+    const at = left.indexOf(slug);
+    if (at !== -1) left.splice(at, 1);
+    return { slug, objekt: asReprint(collections[slug], at !== -1) };
+  });
 }
 
 export function entrySetViews(

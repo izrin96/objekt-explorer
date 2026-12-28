@@ -89,7 +89,7 @@ The lookup is a scalar subquery, not `EXISTS`: Postgres turns an `EXISTS` in the
 | Offer picker, one page | 0.8 ms | 1.6 ms |
 | Activity page | 20 ms | 26 ms |
 
-Marked: profiles, bound lists (hidden serials too), the add pickers and the import, Market listings, the drawer's Owned and Serials, Trade posts and sets, the offer picker, offers, trades and their substitutes, chat cards, Activity and its live feed, spin rewards, and the staff trade and report views. A stack or a post tile that stands for several copies is marked only when all of them are reprints.
+Marked: profiles, bound lists (hidden serials too), the add pickers and the import, Market listings, the drawer's Owned and Serials, Trade posts and sets, the offer picker, offers, trades and their substitutes, chat cards, Activity and its live feed, spin rewards, and the staff trade and report views. A stack, a set's tile or a post tile that stands for several copies is marked only when all of them are reprints, and so is the drawer it opens when that drawer lists no copies. Where a set's objekts are shown one by one, each carries its own mark.
 
 Not marked, since they name a collection and no copy: home, want and unbound lists, list previews, holders, rule tiles and the Market grid. The serial number list, the CSV export, the Discord format and notification texts also stay as they are.
 
@@ -101,7 +101,7 @@ It follows Cosmo's own reprint page. A first version had a still rim and 14 larg
 
 On the drawer's card only, `ReprintFrame` wraps the flip button with the rim, a 1.5 px masked conic gradient, and a blurred copy behind it. A CSS animation turns their colours back and forth. A faint pastel sheen lies on the photo. Cosmo's card also tilts and drifts; the owner left that out (2026-12-28), so none of this needs JavaScript.
 
-30 four-point stars on the photo and 8 just outside it twinkle in CSS alone, each with its own time, and 70 specks of dust sit in one SVG. Their places come from a fixed seed, so the server and the browser render the same markup, and they keep clear of the chip and of the band that holds the serial. The layer is `aria-hidden`, takes no pointer events and stays outside the element that flips.
+30 four-point stars on the photo and 8 just outside it twinkle in CSS alone, each with its own time, and 70 specks of dust sit in one SVG. Their places come from a fixed seed, so every card has the same pattern each time, and they keep clear of the chip and of the band that holds the serial. The layer is `aria-hidden`, takes no pointer events and stays outside the element that flips.
 
 The motion goes on for as long as the drawer is open, as on Cosmo's page. WCAG 2.2.2 asks for a pause control on motion that starts by itself and runs over 5 seconds; there is none here beyond the system's reduced motion setting.
 

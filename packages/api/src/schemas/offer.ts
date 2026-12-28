@@ -692,7 +692,6 @@ const TRADE_EVENTS = [
 /** A serial as trade surfaces show it: null before it's numbered, `estimated` after Cosmo's cutoff. */
 const shownSerialSchema = z.object({ serial: z.number().nullable(), estimated: z.boolean() });
 export type ShownSerial = z.infer<typeof shownSerialSchema>;
-/** A copy as an offer, a trade or a chat card names it. */
 export type ShownCopy = ShownSerial & { reprint?: true };
 
 /**

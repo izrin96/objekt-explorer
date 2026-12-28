@@ -149,7 +149,7 @@ export async function fetchMine(me: string, cursor: HistoryCursor | undefined) {
     ),
     fetchProgress(all.flatMap((entry) => (entry.kind === "trade" ? [entry.id] : []))),
   ]);
-  const [partners, { serial: serialOf, collections }] = await Promise.all([
+  const [partners, { copyOf, collections }] = await Promise.all([
     fetchPartners(
       [...offers.values()].map((o) => (o.from_user_id === me ? o.to_user_id : o.from_user_id)),
     ),
@@ -169,7 +169,7 @@ export async function fetchMine(me: string, cursor: HistoryCursor | undefined) {
         conversationId: source.conversation_id,
         partner,
         yourTurn: entry.kind === "offer" && entry.status === "open" && source.to_user_id === me,
-        ...itemViews(source, me, serialOf),
+        ...itemViews(source, me, copyOf),
         topup: topupView(source, source.from_user_id === me),
         progress: entry.kind === "trade" ? (progressOf.get(entry.id) ?? null) : null,
         at: new Date(entry.at).toISOString(),

@@ -233,7 +233,7 @@ const sideSetSchema = z
     }),
     reprints: z.array(z.string()).optional().meta({
       description:
-        "The collections whose every copy in the set is from Cosmo's Reprint Series; absent when there is none",
+        "The collection of each of its objekts from Cosmo's Reprint Series, once per objekt; absent when there is none",
     }),
     ringed: z.literal(true).optional().meta({ description: "One of its objekts matches" }),
     near: z

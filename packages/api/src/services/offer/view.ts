@@ -163,16 +163,12 @@ function suggestsWantedOnly(row: HydratedOffer) {
   );
 }
 
-export function itemViews(
-  row: HydratedOffer,
-  viewerId: string,
-  serialOf: (id: string) => ShownCopy,
-) {
+export function itemViews(row: HydratedOffer, viewerId: string, copyOf: (id: string) => ShownCopy) {
   const viewerIsRecipient = row.to_user_id === viewerId;
   const items = row.items.map(
     ([side, collectionSlug, objektId, listSlug, sentAt, wanted, asked]) => {
       const { serial, estimated, reprint }: ShownCopy =
-        objektId === null ? { serial: null, estimated: false } : serialOf(objektId);
+        objektId === null ? { serial: null, estimated: false } : copyOf(objektId);
       return {
         side,
         view: {
@@ -205,7 +201,7 @@ export function toOfferView(
   viewerId: string,
   now: Date,
   limits: ActorLimits,
-  serialOf: (id: string) => ShownCopy,
+  copyOf: (id: string) => ShownCopy,
 ): OfferView {
   const mine = row.from_user_id === viewerId;
   const state = {
@@ -220,7 +216,7 @@ export function toOfferView(
     mine,
     status: effectiveStatus(state, now),
     cancelReason: shownCancelReason(row.cancel_reason),
-    ...itemViews(row, viewerId, serialOf),
+    ...itemViews(row, viewerId, copyOf),
     topup: topupView(row, mine),
     note: row.note,
     caution: mine ? null : parseCaution(row.caution),

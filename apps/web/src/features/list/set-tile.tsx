@@ -57,6 +57,7 @@ export function SetTile({ set, onOpen, onRest, actions }: SetTileProps & { set: 
           name={set.name}
           label={set.label}
           objekts={set.objekts.flatMap((entry) => entry.objekt ?? [])}
+          rest={set.rest}
         />
         {description ? <span className="sr-only">{description}</span> : null}
       </PopoverTrigger>

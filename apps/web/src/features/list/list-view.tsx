@@ -35,7 +35,7 @@ import { ObjektCard } from "@/features/objekt/objekt-card";
 import { ObjektCardMenu } from "@/features/objekt/objekt-card-menu";
 import { ownedCopiesOf } from "@/features/objekt/objekt-utils";
 import { type CardRing, ObjektVirtualGrid } from "@/features/objekt/objekt-virtual-grid";
-import { allReprints } from "@/features/objekt/reprint";
+import { allReprints, stackFront } from "@/features/objekt/reprint";
 import { SelectBar, SelectModeButton } from "@/features/objekt/select-bar";
 import { CountedGridSkeleton } from "@/features/objekt/skeleton-grid";
 import { useCollectionRarity } from "@/features/objekt/use-collection-rarity";
@@ -369,7 +369,10 @@ function ListEntries() {
   );
 
   const showOwned = list.isProfileBind && list.hideSerial !== true;
-  const activeObjekt = openedEntries[0] ?? null;
+  const activeObjekt = useMemo(
+    () => (showOwned ? openedEntries[0] : stackFront(openedEntries)) ?? null,
+    [openedEntries, showOwned],
+  );
   const gainsCopies = isWant || (grouped && !list.isProfileBind);
   const currentEntries = useMemo(() => {
     const onPage = [...shown, ...near.sets.flatMap(({ members }) => members)];

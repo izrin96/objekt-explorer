@@ -6,6 +6,8 @@ import { PREVIEW_LIMIT } from "@repo/api/schemas/trade";
 import type { ListObjekt, ValidObjekt } from "@repo/lib/types/objekt";
 import { fromPartial } from "@total-typescript/shoehorn";
 
+import { isReprint } from "@/features/objekt/reprint";
+
 import {
   entrySetViews,
   type FeedSet,
@@ -39,6 +41,17 @@ const feed = (extra: Partial<FeedSet> = {}): FeedSet => ({
 const context = { collections: { [slugOf(1)]: objekt(1) }, currency: "USD", near: undefined };
 
 describe("feedSetViews", () => {
+  test("marks one tile for each reprint of a collection the set holds twice", () => {
+    const slugs = [slugOf(1), slugOf(1), slugOf(2)];
+    const [view] = feedSetViews([feed({ size: 3, slugs, reprints: [slugOf(1)] })], context);
+
+    expect(view!.objekts.map(({ objekt }) => objekt !== undefined && isReprint(objekt))).toEqual([
+      true,
+      false,
+      false,
+    ]);
+  });
+
   test("labels the set and names each objekt, known or not", () => {
     const [view] = feedSetViews([feed({ price: 9 })], context);
 

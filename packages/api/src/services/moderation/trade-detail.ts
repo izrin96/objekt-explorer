@@ -35,7 +35,7 @@ export async function tradeDetail(tradeIds: number[]) {
     db.select().from(tradeLeg).where(inArray(tradeLeg.tradeId, ids)).orderBy(tradeLeg.id),
     autoAcceptedLegs(ids),
   ]);
-  const { serial, collections } = await hydrateCards(legCardRefs(legs), null);
+  const { copyOf, collections } = await hydrateCards(legCardRefs(legs), null);
   return {
     trades: rows.map((t) => ({
       id: t.id,
@@ -57,7 +57,7 @@ export async function tradeDetail(tradeIds: number[]) {
             leg.objektId !== null &&
             leg.verifiedObjektId !== null &&
             leg.verifiedObjektId !== leg.objektId
-              ? serial(leg.verifiedObjektId)
+              ? copyOf(leg.verifiedObjektId)
               : null;
           return {
             id: leg.id,
@@ -65,9 +65,9 @@ export async function tradeDetail(tradeIds: number[]) {
             toUserId: leg.toUserId,
             collectionSlug: leg.collectionSlug,
             objektId: leg.objektId,
-            serial: leg.objektId === null ? null : serial(leg.objektId).serial,
-            serialEstimated: leg.objektId === null ? false : serial(leg.objektId).estimated,
-            ...reprintField(leg.objektId !== null && serial(leg.objektId).reprint),
+            serial: leg.objektId === null ? null : copyOf(leg.objektId).serial,
+            serialEstimated: leg.objektId === null ? false : copyOf(leg.objektId).estimated,
+            ...reprintField(leg.objektId !== null && copyOf(leg.objektId).reprint),
             state: (leg.verifiedAt !== null ? "verified" : leg.open ? "waiting" : "closed") as
               | "verified"
               | "waiting"

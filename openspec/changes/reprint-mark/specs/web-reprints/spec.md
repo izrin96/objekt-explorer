@@ -22,11 +22,19 @@ Wherever the site shows a single copy, it SHALL mark a reprint with an RS chip t
 - **THEN** the reprint's row shows RS
 
 ### Requirement: Reprint chip on a stack
-A tile that stands for several copies SHALL show RS only when all of them are reprints. Opening it SHALL show the chip on each copy that is one.
+A tile that stands for several copies SHALL show RS only when all of them are reprints. Where opening it lists its copies, each copy that is one SHALL show the chip. Where the drawer lists none, as for a list that hides serials, its card SHALL be marked only when all of them are. A set SHALL show RS only when every objekt in it is a reprint, and mark each of them where it shows them one by one.
 
 #### Scenario: A mixed stack
 - **WHEN** duplicates are combined and a tile stands for one original and two reprints
 - **THEN** the tile shows no RS, and its drawer marks the two
+
+#### Scenario: A mixed stack with hidden serials
+- **WHEN** a list hides serials and the tile for one original and two reprints is opened
+- **THEN** the drawer's card has no RS, rim or stars
+
+#### Scenario: A set with both versions
+- **WHEN** a set on Trade holds JiWoo 107Z #12 and the reprint #1270
+- **THEN** the set shows no RS, and opening it marks one of its two JiWoo 107Z
 
 ### Requirement: No mark without a copy
 A tile or entry that names a collection and no copy SHALL show no reprint mark.

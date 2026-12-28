@@ -46,7 +46,7 @@ type ObjektCardProps<T extends ValidObjekt> = {
   unobtainable?: boolean;
   untransferable?: boolean;
   reprint?: boolean;
-  reprintNamed?: boolean;
+  reprintDecorative?: boolean;
   faded?: boolean;
   hideSerial?: boolean;
   image?: "thumbnail" | "front";
@@ -85,7 +85,7 @@ export function ObjektCard<T extends ValidObjekt>({
   unobtainable = false,
   untransferable = false,
   reprint = isReprint(objekt),
-  reprintNamed,
+  reprintDecorative,
   faded = false,
   hideSerial = false,
   image = "thumbnail",
@@ -186,7 +186,7 @@ export function ObjektCard<T extends ValidObjekt>({
 
           {reprint && (
             <ReprintChip
-              named={reprintNamed}
+              decorative={reprintDecorative}
               className={cn(
                 "pointer-events-none absolute start-0.5 top-(--reprint-top,--spacing(0.5)) shadow-xs @[9rem]:start-1 @[9rem]:top-(--reprint-top,--spacing(1)) @[9rem]:h-5 @[9rem]:px-1 @[9rem]:text-xs",
                 (pin || lock) && "[--reprint-top:calc(16cqi+--spacing(0.5))]",

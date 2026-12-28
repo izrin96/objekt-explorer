@@ -40,6 +40,8 @@ A failed metadata fetch holds the transfer in `pending_transfer` (`src/hold.ts`)
 3. Drizzle-owned columns or indexes go in `packages/db/indexer-migrations/` as hand-written SQL.
 4. Mirror the result in `packages/db/src/indexer/schema.ts`.
 
+`objekt_variant` is Drizzle-owned and written by the worker alone (`apps/worker/AGENTS.md`, Reprints). It is a table and not a column on `objekt`, because the model's upsert writes back every column it loaded and could undo the worker's write.
+
 ## Staff colours on `collection`
 
 The web writes staff colours onto `collection` under a row lock while `handleCollection`'s upsert writes back every model column it loaded. A staff save survives only because each batch runs SERIALIZABLE: a row changed after the batch began fails with 40001 and Subsquid reruns the batch. Keep the batch SERIALIZABLE or REPEATABLE READ.

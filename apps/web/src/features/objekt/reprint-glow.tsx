@@ -1,10 +1,7 @@
 import type { ReactNode } from "react";
 
-import { cn } from "@/lib/utils";
-
 const COLOURS = ["#ff7ac0", "#7fd0ff", "#8dffb8", "#c9a2ff", "#ffffff", "#ffe48a", "#8fa2ff"];
 
-/** Seeded, so the server and the browser draw the same markup. */
 function seededRandom(seed: number) {
   let state = seed;
   return () => {
@@ -17,7 +14,6 @@ const random = seededRandom(20_261_227);
 const between = (min: number, max: number) => Math.round((min + random() * (max - min)) * 10) / 10;
 const colour = () => COLOURS[Math.floor(random() * COLOURS.length)];
 
-/** In percent of the card: clear of the RS tag, and of the band at the end that holds the serial. */
 function insideCard() {
   for (;;) {
     const x = between(2, 98);
@@ -51,7 +47,6 @@ const DUST = Array.from({ length: 70 }, () => ({
   opacity: between(0.4, 0.8),
 }));
 
-/** The rim, its glow and the stars around a reprint's card; the card stays free to flip inside. */
 export function ReprintFrame({ children }: { children: ReactNode }) {
   return (
     <div className="relative isolate">
@@ -60,12 +55,12 @@ export function ReprintFrame({ children }: { children: ReactNode }) {
         className="reprint-halo pointer-events-none absolute -inset-0.75 -z-1 rounded-[calc(var(--radius-photocard)+--spacing(0.75))]"
       />
       {children}
-      <ReprintRim />
+      <ReprintOverlay />
     </div>
   );
 }
 
-function ReprintRim() {
+function ReprintOverlay() {
   return (
     <span aria-hidden className="pointer-events-none absolute inset-0">
       <span className="reprint-rim rounded-photocard absolute inset-0" />
@@ -91,10 +86,9 @@ function ReprintRim() {
   );
 }
 
-/** The pastel sheen and the dust on a reprint's photo; goes inside the face it covers. */
-export function ReprintSheen({ className }: { className?: string }) {
+export function ReprintSheen() {
   return (
-    <span aria-hidden className={cn("pointer-events-none absolute inset-0", className)}>
+    <span aria-hidden className="pointer-events-none absolute inset-0">
       <span className="reprint-pastel absolute inset-0" />
       <span className="reprint-sheen absolute inset-0" />
       <svg className="absolute inset-0 size-full">

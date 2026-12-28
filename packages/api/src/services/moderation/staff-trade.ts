@@ -130,7 +130,7 @@ export async function staffTrade(tradeId: number): Promise<StaffTrade> {
       untransferableAt: leg.untransferableAt,
     })),
     copies: copies.map((copy) => {
-      const shown = copyCards.serial(copy.objektId);
+      const shown = copyCards.copyOf(copy.objektId);
       return {
         id: copy.id,
         legId: copy.legId,

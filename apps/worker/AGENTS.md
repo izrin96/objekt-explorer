@@ -62,6 +62,18 @@ Read `docs/offline-serials.md` before changing `job/serial-*.ts`, `job/populate-
 
 **Transferable guards** (`judgeTransferable`). Transferability follows the chain except for gridded objekts: Cosmo's reasons label whole collections (`welcome-objekt` on every 100Z) and its app sends welcome objekts the chain leaves open, while a gridded one reads `false` in Cosmo even where an early-2025 update left it `true` on chain. So `untransferable` writes only for a read Cosmo marks `used_for_grid`. `transferable` contradicts the chain, so it stays out of `COSMO_OBJEKT_WRITES`. Re-arm `report_*` rows by hand in slices of at most 50; a larger slice trips the breaker.
 
+## Reprints
+
+`job/reprints.ts` writes `objekt_variant` in the indexer database; the web only reads it. The rule is pure, in `lib/reprint-rule.ts`: bought in a sale, spun from a reprint, or gridded with one (openspec `worker-reprints`; what Cosmo says about reprints is in `docs/objekts.md`).
+
+- Only `variant = 'reprint'` means a reprint. No row means not known to be one, never "original"; an `original` row exists only where Cosmo overruled us.
+- A row with source `cosmo` is never replaced by the rule. Cosmo's word comes only from accounts with `cosmo_session.variant_consented`.
+- A new sale is another entry in `REPRINT_SALES`, with its class, seasons and times.
+- `transferability_update.applied_at` is when the indexer wrote the row, not the block's time, and Base has no fixed block interval. A grid lock's time is asked from the chain by RPC, so `INDEXER_RPC_ENDPOINT` must be a Base one. "Lock" in this job means a grid's lock, neither `locked_objekts` nor a job lock.
+- The cursor (`worker:reprints:cursor` in Redis) may be lost: the job starts again from the sale's opening and writes the same rows.
+
+After a change to the rule, run `script/reprint-report.ts` (read-only) on production: it walks the rule without Cosmo's answers and lists where Cosmo disagrees.
+
 ## Transferability correction
 
 `script/fix-transferability.ts` fixes `objekt.transferable` against `isObjektTransferable` on chain; its header holds flags and guards. Cosmo-spin's objekts are `false` in the database and `true` on chain by design, so it skips them. Only a gridded objekt's `cosmo_transferable` record keeps Cosmo's value, until a newer `transferability_update` supersedes it (`cosmoHold`); every other objekt follows the chain, as in the indexer. Two mismatches stay as they are (`settleMismatches`): a token Base has not minted, since the contract answers `false` for it, and a closed row whose latest Base change closed it. A full pass reads about 23M objekts in about 100 minutes at `RATE=8` on the VPS, about 7M an hour through a public endpoint from outside; the table prints only at the end, so a run cut short reports nothing.

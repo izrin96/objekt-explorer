@@ -1,5 +1,13 @@
 export const CHANGELOG = [
   {
+    date: "2026-12-29",
+    items: [
+      "Reprints from Cosmo's Reprint Series now carry an RS mark, on profiles, lists, the Marketplace, Trade, offers, chat and Activity. We work it out from how each objekt was bought, spun or gridded, so a few may be missing or wrong.",
+      "Open a reprint to see it with a rainbow rim and small stars, as on Cosmo's reprint page.",
+      "Connected your Cosmo account before 28 December? Reconnect in Account › Collection data to share Cosmo's own reprint marks for your objekts, which correct ours.",
+    ],
+  },
+  {
     date: "2026-12-05 - 2026-12-07",
     items: [
       "A post can follow a list again. In New post or Edit post, choose 'Follow a list' on a side: objekts you add to the list or remove from it change the post too. 'Stop following' keeps a copy on the post or starts the side empty.",

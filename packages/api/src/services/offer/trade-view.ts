@@ -140,7 +140,7 @@ export async function fetchTrade(me: string, tradeId: number) {
   if (!partner) throw new ORPCError("NOT_FOUND");
   const receive = receiveAtView({ ...row, legs }, me, partners.get(me)!.identity, partner.identity);
   const slugOf = new Map(legs.map((leg) => [leg.id, leg.collectionSlug]));
-  const [heldBy, wantedOn, { serial: serialOf, collections }] = await Promise.all([
+  const [heldBy, wantedOn, { copyOf, collections }] = await Promise.all([
     heldByOf(me, legs, profiles),
     legs.some((leg) => leg.toUserId === me && leg.verifiedAt !== null)
       ? stillWantedOn(me, tradeId)
@@ -202,12 +202,12 @@ export async function fetchTrade(me: string, tradeId: number) {
     topup: topupView(source, source.from_user_id === me),
     note: source.note,
     legs: legs.map((leg) => {
-      const shown = leg.objektId === null ? null : serialOf(leg.objektId);
+      const shown = leg.objektId === null ? null : copyOf(leg.objektId);
       const swapped =
         leg.objektId !== null &&
         leg.verifiedObjektId !== null &&
         leg.verifiedObjektId !== leg.objektId
-          ? serialOf(leg.verifiedObjektId)
+          ? copyOf(leg.verifiedObjektId)
           : null;
       const subs = substitutes.filter((sub) => sub.legId === leg.id);
       const due = leg.open ? firstPending(subs) : null;
@@ -241,7 +241,7 @@ export async function fetchTrade(me: string, tradeId: number) {
             ? (wantedOn.get(leg.collectionSlug) ?? [])
             : [],
         substitutes: subs.map((sub) => {
-          const sent = serialOf(sub.objektId);
+          const sent = copyOf(sub.objektId);
           return {
             id: sub.id,
             objektId: sub.objektId,

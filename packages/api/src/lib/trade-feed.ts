@@ -122,7 +122,7 @@ function rankedSets(
       slugs: [...matches, ...byName.filter((slug) => !marked?.has(slug))],
       matched: matches.length,
     };
-    const reprints = reprintSlugs(members);
+    const reprints = members.filter((member) => member.reprint).map((member) => member.slug);
     if (reprints.length > 0) tile.reprints = reprints;
     if (price !== null) tile.price = price;
     const wants = ratios ? wantsOf({ size, asks, ownRatioSum: ownRatioSumOf(members) }) : null;
@@ -134,12 +134,6 @@ function rankedSets(
     return tile;
   };
   return { sets, toTile };
-}
-
-/** The collections whose every copy among `entries` is a reprint. */
-function reprintSlugs(entries: readonly FeedEntry[]) {
-  const originals = new Set(entries.filter((entry) => !entry.reprint).map((entry) => entry.slug));
-  return unique(entries.map((entry) => entry.slug)).filter((slug) => !originals.has(slug));
 }
 
 export function untradeableKey(userId: string, entry: { objektId: string | null; slug: string }) {

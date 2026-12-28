@@ -62,7 +62,9 @@ export function LegsTable({
               </TableCell>
               <TableCell>
                 <span className="flex flex-col gap-0.5">
-                  <ItemLabel item={leg} collections={trade.collections} />
+                  <span>
+                    <ItemLabel item={leg} collections={trade.collections} />
+                  </span>
                   <LegCopyLine leg={leg} />
                 </span>
               </TableCell>

@@ -26,7 +26,7 @@ export function OfferThumb({
           hideSerial
           onOpen={onOpen}
           description={description}
-          reprintNamed={description !== undefined}
+          reprintDecorative={description !== undefined}
         />
       ) : (
         <div className="bg-muted text-muted-foreground rounded-photocard aspect-photocard grid place-items-center p-0.5 text-center font-mono text-[8cqi] leading-tight break-all">

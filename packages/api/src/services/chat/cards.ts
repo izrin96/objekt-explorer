@@ -42,7 +42,7 @@ export async function hydrateCards(cards: CardRef[], viewerId: string | null) {
   );
   const slugs = unique(cards.map((card) => card.collectionSlug));
 
-  const [listRows, serialRows, collectionRows, anchored] = await Promise.all([
+  const [listRows, copyRows, collectionRows, anchored] = await Promise.all([
     listIds.length === 0
       ? []
       : db
@@ -102,7 +102,7 @@ export async function hydrateCards(cards: CardRef[], viewerId: string | null) {
           );
 
   const listById = new Map(listRows.map((row) => [row.id, withoutLostProfile(row, row.ownerId)]));
-  const serialOf = new Map(serialRows.map((row) => [row.id, row]));
+  const rowOf = new Map(copyRows.map((row) => [row.id, row]));
 
   const view = (card: CardRef): CardView => {
     const list = card.listId === undefined ? undefined : listById.get(card.listId);
@@ -122,10 +122,8 @@ export async function hydrateCards(cards: CardRef[], viewerId: string | null) {
       collectionSlug: card.collectionSlug,
       objektId: hidden ? null : (card.objektId ?? null),
       serial:
-        hidden || card.objektId === undefined
-          ? null
-          : (serialOf.get(card.objektId)?.serial ?? null),
-      ...reprintField(card.objektId !== undefined && serialOf.get(card.objektId)?.reprint),
+        hidden || card.objektId === undefined ? null : (rowOf.get(card.objektId)?.serial ?? null),
+      ...reprintField(card.objektId !== undefined && rowOf.get(card.objektId)?.reprint),
       list: list
         ? {
             id: list.id,
@@ -149,8 +147,8 @@ export async function hydrateCards(cards: CardRef[], viewerId: string | null) {
 
   return {
     view,
-    serial: (objektId: string): ShownCopy => {
-      const row = serialOf.get(objektId);
+    copyOf: (objektId: string): ShownCopy => {
+      const row = rowOf.get(objektId);
       return row
         ? {
             serial: shownSerial(row.serial),

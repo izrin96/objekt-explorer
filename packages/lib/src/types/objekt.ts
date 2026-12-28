@@ -34,7 +34,6 @@ export type IndexedObjekt = Pick<Collection, CollectionField> & {
 export type OwnedObjekt = IndexedObjekt &
   Pick<Objekt, "mintedAt" | "receivedAt" | "serial" | "transferable"> & {
     tokenId: string;
-    /** a copy from Cosmo's Reprint Series; absent when it is an original or not known */
     reprint?: true;
   };
 

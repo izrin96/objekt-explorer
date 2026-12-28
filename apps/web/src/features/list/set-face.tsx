@@ -2,6 +2,8 @@ import type { ValidObjekt } from "@repo/lib/types/objekt";
 
 import { copyName } from "@/features/objekt/collection-name";
 import { ObjektArtwork } from "@/features/objekt/objekt-artwork";
+import { allReprints } from "@/features/objekt/reprint";
+import { ReprintChip } from "@/features/objekt/reprint-chip";
 import { joinList } from "@/lib/text";
 import { cn } from "@/lib/utils";
 
@@ -25,6 +27,7 @@ export function SetFace({
   objekts,
   names = objekts.map(copyName),
   dimmed,
+  rest = 0,
   className,
 }: {
   name: string;
@@ -32,8 +35,10 @@ export function SetFace({
   objekts: readonly ValidObjekt[];
   names?: string[];
   dimmed?: ReadonlySet<string>;
+  rest?: number;
   className?: string;
 }) {
+  const reprint = rest === 0 && allReprints(objekts);
   return (
     <span className={cn("flex min-w-0 items-center gap-2.5 text-start", className)}>
       <span aria-hidden className="isolate flex shrink-0">
@@ -51,6 +56,9 @@ export function SetFace({
                 )}
               >
                 <ObjektArtwork objekt={objekt} />
+                {i === 0 && reprint ? (
+                  <ReprintChip decorative className="absolute start-0.5 top-0.5 shadow-xs" />
+                ) : null}
               </span>
             </span>
           </span>

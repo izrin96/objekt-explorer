@@ -16,7 +16,10 @@ Each task ends with lint, typecheck and build passing for the packages it touche
 
 ## 3. Compare
 
-- [ ] 3.1 After the owner has run the migrations and deployed the worker, run the report on production, read-only, and record its counts here. Verify: the owner accepts the result (design.md, Decision 8) before group 4 is released.
+- [x] 3.1 After the owner has run the migrations and deployed the worker, run the report on production, read-only, and record its counts here. Verify: the owner accepts the result (design.md, Decision 8) before group 4 is released.
+  - 2026-12-28 15:41 UTC, `izrin96` synced (184 objekts, 1 of them a reprint), mints from the opening on: sale 39,279 reprints; grid 949 reprints, 23 originals; spin 1,972 reprints, 422 originals. Compared with Cosmo: 1 bought objekt, agrees. No spun or gridded one to compare. 0 disagreements, 0 reprints the rule does not cover, 0 Specials with no grid, 0 First or Double unexplained.
+  - The target of 30 (5 spun, 5 gridded) is out of reach by waiting: the 9 other live accounts hold 1 reprint between them, a bought one.
+  - Accepted by the owner on 2026-12-29.
 
 ## 4. Show
 
@@ -27,8 +30,8 @@ Each task ends with lint, typecheck and build passing for the packages it touche
 
 ## 5. Check
 
-- [ ] 5.1 Walk the surfaces in proposal.md on a local copy with a reprint and an original of one collection, signed in and signed out. Verify: the marks match the specs, and an objekt with no row looks as it does today.
-- [ ] 5.2 Document the rule in `apps/worker/AGENTS.md` and the table's owner in `apps/indexer/AGENTS.md`, add a changelog entry in English, and say which `AGENTS.md` files changed. Verify: `bun run check` passes.
+- [x] 5.1 Walk the surfaces in proposal.md on a local copy with a reprint and an original of one collection, signed in and signed out. Verify: the marks match the specs, and an objekt with no row looks as it does today.
+- [x] 5.2 Document the rule in `apps/worker/AGENTS.md` and the table's owner in `apps/indexer/AGENTS.md`, add a changelog entry in English, and say which `AGENTS.md` files changed. Verify: `bun run check` passes.
 
 ## Workflow follow-up
 

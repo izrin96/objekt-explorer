@@ -536,10 +536,10 @@ export async function offerViews(me: string, ids: number[]) {
   const mine = [...found.values()].filter(
     (row) => row.from_user_id === me || row.to_user_id === me,
   );
-  const { serial, collections } = await hydrateCards(offerItemCards(mine), me);
+  const { copyOf, collections } = await hydrateCards(offerItemCards(mine), me);
   const now = new Date();
   return {
-    offers: mine.map((row) => toOfferView(row, me, now, limits, serial)),
+    offers: mine.map((row) => toOfferView(row, me, now, limits, copyOf)),
     collections,
   };
 }

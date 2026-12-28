@@ -97,7 +97,7 @@ export function ObjektFlip({ objekt }: { objekt: ValidObjekt }) {
                 <>
                   <ReprintSheen />
                   <ReprintChip
-                    named
+                    decorative
                     className={cn(
                       "absolute start-2 h-5 px-1 text-xs shadow-xs",
                       motion && objekt.hasAudio ? "top-11" : "top-2",

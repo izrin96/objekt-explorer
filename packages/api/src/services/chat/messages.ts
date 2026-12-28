@@ -84,7 +84,7 @@ export async function toChatMessages(
     hydratePostCards(split.posts, viewerId),
     readQuotes(replies, viewerId),
   ]);
-  const { view, serial } = objekts;
+  const { view, copyOf } = objekts;
   const now = new Date();
   const messages: ChatMessage[] = rows.map((row, i) => {
     const card = cardKinds(cards[i] ?? null);
@@ -103,7 +103,7 @@ export async function toChatMessages(
       card: card.objekt ? view(card.objekt) : card.post ? posts.view(card.post) : null,
       createdAt: new Date(row.createdAt).toISOString(),
       caution: row.senderId === viewerId || offer ? null : parseCaution(row.caution),
-      offer: offer ? toOfferView(offer, viewerId, now, limits, serial) : null,
+      offer: offer ? toOfferView(offer, viewerId, now, limits, copyOf) : null,
       unsent: false,
       replyTo: row.replyToId ? (quotes.get(row.replyToId) ?? null) : null,
     };

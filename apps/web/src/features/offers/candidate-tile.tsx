@@ -17,7 +17,7 @@ import { m } from "@/paraglide/messages";
 
 import { askCaption } from "./asking-total";
 import {
-  allCopiesReprints,
+  knownAllReprints,
   type CopyGroup,
   type TileLine,
   anyElsewhere,
@@ -102,7 +102,7 @@ export function CandidateTile({
   const single = tile.kind === "toggle" ? group.shown[0]! : null;
   const blocked = single ? blockedReason(single) : null;
   const capped = tile.disabled && full && blocked === null;
-  const reprint = allCopiesReprints(group);
+  const reprint = knownAllReprints(group);
   const name = reprintName(collectionName(group.slug, collection), reprint);
   const restId = useId();
   const tileRef = useRef<HTMLDivElement>(null);
