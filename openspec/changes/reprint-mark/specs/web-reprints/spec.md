@@ -86,7 +86,7 @@ A card with the reprint glow SHALL also have small glowing stars and dust on its
 
 #### Scenario: Flipping the card
 - **WHEN** the visitor clicks the card where a star sits
-- **THEN** the card flips as it does without stars
+- **THEN** the card flips as it does without stars, and its rim, glow and stars turn with it
 
 #### Scenario: Grids
 - **WHEN** the same reprint shows on a profile's grid, in a list or in an offer

@@ -49,14 +49,14 @@ const DUST = Array.from({ length: 70 }, () => ({
 
 export function ReprintFrame({ children }: { children: ReactNode }) {
   return (
-    <div className="relative isolate">
+    <>
       <span
         aria-hidden
         className="reprint-halo pointer-events-none absolute -inset-0.75 -z-1 rounded-[calc(var(--radius-photocard)+--spacing(0.75))]"
       />
       {children}
       <ReprintOverlay />
-    </div>
+    </>
   );
 }
 
