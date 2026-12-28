@@ -299,6 +299,7 @@ describe("objektSummariesSchema objekts", () => {
         usedForGrid: false,
         owner: OWNER,
         status: "minted",
+        variant: null,
       },
       {
         tokenId: "12",
@@ -309,6 +310,7 @@ describe("objektSummariesSchema objekts", () => {
         usedForGrid: true,
         owner: OWNER,
         status: "minted",
+        variant: null,
       },
       {
         tokenId: "21",
@@ -319,7 +321,31 @@ describe("objektSummariesSchema objekts", () => {
         usedForGrid: false,
         owner: OWNER,
         status: "minted",
+        variant: null,
       },
+    ]);
+  });
+
+  test("reads the variant: Cosmo's word, none for null, null where the field is missing", () => {
+    const variants = ["REPRINT", null, undefined, "Special_Edition", "<b>", 7];
+    const parsed = page([
+      item(
+        "a",
+        {},
+        {
+          count: variants.length,
+          objekts: variants.map((variant, i) => entry(i + 1, { metadata: { variant } })),
+        },
+      ),
+    ]);
+    expect(parsed.skippedObjekts).toBe(0);
+    expect(parsed.objekts.map((o) => o.variant)).toEqual([
+      "REPRINT",
+      "none",
+      null,
+      "SPECIAL_EDITION",
+      "OTHER",
+      "OTHER",
     ]);
   });
 

@@ -33,6 +33,7 @@ export async function listSessions(userId: string): Promise<CosmoSessionList> {
       lastError: cosmoSession.lastError,
       deadAt: cosmoSession.deadAt,
       syncRequestedAt: cosmoSession.syncRequestedAt,
+      variantConsented: cosmoSession.variantConsented,
     })
     .from(cosmoSession)
     .where(eq(cosmoSession.userId, userId))
@@ -50,6 +51,7 @@ export async function listSessions(userId: string): Promise<CosmoSessionList> {
       lastError: row.lastError,
       dead: row.deadAt !== null,
       syncRequested: row.syncRequestedAt !== null,
+      variantConsented: row.variantConsented,
     })),
   };
 }

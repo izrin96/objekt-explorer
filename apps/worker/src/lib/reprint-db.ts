@@ -1,0 +1,193 @@
+import { DAY_MS, MINUTE_MS } from "@repo/api/lib/time";
+import { indexer } from "@repo/db/indexer";
+import { Addresses } from "@repo/lib";
+import { SPIN_REWARD_WINDOW_MS } from "@repo/lib/spin-pairing";
+import { sql } from "drizzle-orm";
+
+import { chunks, unique } from "./array";
+import { blockTime } from "./block-time";
+import { log } from "./log";
+import {
+  GRID_WINDOW_MS,
+  gridKey,
+  type Lock,
+  REPRINT_SEASONS,
+  type ReprintMint,
+  type ReprintSpin,
+} from "./reprint-rule";
+import { seenUntilOf } from "./seen-until";
+
+/** Far enough back that an earlier mint has taken the spin or the lock that is its own. */
+const CONTEXT_MS = 2 * SPIN_REWARD_WINDOW_MS;
+/** `applied_at` is when the indexer wrote the lock: seconds late, or as late as the indexer was. */
+const LOCK_WRITTEN_WITHIN_MS = DAY_MS;
+const RPC_AT_ONCE = 5;
+
+/** The mints decided at once. */
+export const SPAN_MS = 30 * MINUTE_MS;
+/** Past the 10 minutes in which a spin still gives, and past how late the indexer usually is. */
+const SETTLED_MS = 15 * MINUTE_MS;
+
+const reprintsLog = log("reprints");
+
+const iso = (ms: number) => new Date(ms).toISOString();
+
+type Fields = {
+  token_id: string;
+  artist: ReprintMint["artist"];
+  season: string;
+  member: string;
+  class: ReprintMint["class"];
+  collection_no: string;
+  on_offline: ReprintMint["onOffline"];
+};
+type EventRow = Fields & { id: string; address: string; at: string; tx: string };
+
+const mintOf = (row: EventRow): ReprintMint => ({
+  id: row.id,
+  address: row.address,
+  at: Number(row.at),
+  tx: row.tx,
+  ...kindOf(row),
+});
+
+const kindOf = (row: Fields) => ({
+  tokenId: row.token_id,
+  artist: row.artist,
+  season: row.season,
+  member: row.member,
+  class: row.class,
+  collectionNo: row.collection_no,
+  onOffline: row.on_offline,
+});
+
+const seasonsSql = sql`(c.artist, c.season) IN (SELECT * FROM unnest(
+  ${sql.param(REPRINT_SEASONS.map((s) => s.artist))}::text[],
+  ${sql.param(REPRINT_SEASONS.map((s) => s.season))}::text[]
+))`;
+
+const eventColumns = (address: "from" | "to") => sql`t.id, t.token_id,
+  lower(t.${sql.identifier(address)}) AS address, extract(epoch FROM t.timestamp) * 1000 AS at,
+  t.hash AS tx, c.artist, c.season, c.member, c.class, c.collection_no, c.on_offline`;
+
+/** How far the mints can be decided: final, none of them held back, and their locks read too. */
+export async function settledUntil() {
+  const { rows } = await indexer.execute<{ height: number | null; held_from: number | null }>(sql`
+    SELECT (SELECT max(height) FROM squid_processor.status) AS height,
+      (SELECT extract(epoch FROM min(timestamp)) * 1000 FROM pending_transfer)::float8 AS held_from
+  `);
+  const height = rows[0]?.height;
+  if (height == null) {
+    reprintsLog.warn("No processor height; nothing decided");
+    return null;
+  }
+  let finalAt: string;
+  try {
+    finalAt = await blockTime(height);
+  } catch (error) {
+    reprintsLog.warn(`Could not read the final block's time: ${String(error)}`);
+    return null;
+  }
+  // an old-chain endpoint answers for this height too, with a time months back
+  if (Date.parse(finalAt) < Date.now() - DAY_MS) {
+    reprintsLog.warn(
+      `Block ${height} is from ${finalAt}: the indexer or INDEXER_RPC_ENDPOINT is behind`,
+    );
+    return null;
+  }
+  const seenUntil = Date.parse(seenUntilOf(finalAt, rows[0]?.held_from ?? null));
+  return Math.min(Date.now() - SETTLED_MS, seenUntil - GRID_WINDOW_MS);
+}
+
+/** What `decideReprints` needs of the chain to decide the mints of `[from, to)`. */
+export async function readSpan(from: number, to: number) {
+  const { rows } = await indexer.execute<EventRow>(sql`
+    SELECT ${eventColumns("to")}
+    FROM transfer t JOIN collection c ON c.id = t.collection_id
+    WHERE t."from" = ${Addresses.NULL} AND t.timestamp >= ${iso(from)} AND t.timestamp < ${iso(to)}
+      AND c.on_offline = 'online' AND ${seasonsSql}
+  `);
+  const span = rows.map(mintOf);
+  if (span.length === 0) return { mints: span, spins: [], locks: [] };
+
+  const spins = await spinsOf(unique(span.map((mint) => mint.address)), from - CONTEXT_MS, to);
+  const specials = span.filter((mint) => mint.class === "Special");
+  // an objekt nobody spun for is judged by its own time and class alone
+  const context = await mintsTo(
+    unique([...spins, ...specials].map((event) => event.address)),
+    from - CONTEXT_MS,
+    to,
+  );
+  const mints = [...new Map([...span, ...context].map((mint) => [mint.id, mint])).values()];
+  return { mints, spins, locks: await locksFor(mints.filter((mint) => mint.class === "Special")) };
+}
+
+async function spinsOf(addresses: string[], from: number, to: number): Promise<ReprintSpin[]> {
+  const { rows } = await indexer.execute<EventRow>(sql`
+    SELECT ${eventColumns("from")}
+    FROM unnest(${sql.param(addresses)}::text[]) AS a(address)
+    CROSS JOIN LATERAL (
+      SELECT * FROM transfer
+      WHERE "from" = a.address AND "to" = ${Addresses.SPIN}
+        AND timestamp >= ${iso(from)} AND timestamp < ${iso(to)}
+    ) t
+    JOIN collection c ON c.id = t.collection_id
+  `);
+  return rows.map(mintOf);
+}
+
+async function mintsTo(addresses: string[], from: number, to: number) {
+  if (addresses.length === 0) return [];
+  const { rows } = await indexer.execute<EventRow>(sql`
+    SELECT ${eventColumns("to")}
+    FROM unnest(${sql.param(addresses)}::text[]) AS a(address)
+    CROSS JOIN LATERAL (
+      SELECT * FROM transfer
+      WHERE "from" = ${Addresses.NULL} AND "to" = a.address
+        AND timestamp >= ${iso(from)} AND timestamp < ${iso(to)}
+    ) t
+    JOIN collection c ON c.id = t.collection_id
+  `);
+  return rows.map(mintOf);
+}
+
+/** The First objekts these Specials' owners had locked, each with its block's time. */
+async function locksFor(specials: ReprintMint[]): Promise<Lock[]> {
+  if (specials.length === 0) return [];
+  const times = specials.map((mint) => mint.at);
+  const { rows } = await indexer.execute<
+    Fields & { block_number: number; tx: string; owner: string }
+  >(sql`
+    SELECT u.token_id, u.block_number, u.hash AS tx, lower(h.owner) AS owner,
+      c.artist, c.season, c.member, c.class, c.collection_no, c.on_offline
+    FROM transferability_update u
+    JOIN objekt o ON o.id = u.token_id
+    JOIN collection c ON c.id = o.collection_id
+    -- not objekt.owner, which a late run reads after the objekt changed hands
+    CROSS JOIN LATERAL (
+      SELECT t."to" AS owner FROM transfer t
+      WHERE t.objekt_id = u.token_id AND t.timestamp <= u.applied_at
+      ORDER BY t.timestamp DESC, t.id DESC LIMIT 1
+    ) h
+    WHERE NOT u.transferable
+      AND u.applied_at >= ${iso(Math.min(...times) - GRID_WINDOW_MS)}
+      AND u.applied_at < ${iso(Math.max(...times) + LOCK_WRITTEN_WITHIN_MS)}
+      AND c.class = 'First' AND ${seasonsSql}
+      AND lower(h.owner) = ANY(${sql.param(unique(specials.map((mint) => mint.address)))}::text[])
+  `);
+  const wanted = new Set(specials.map((mint) => gridKey(mint, mint.address)));
+  const found = rows.flatMap((row) => {
+    const kind = kindOf(row);
+    return wanted.has(gridKey(kind, row.owner)) ? [{ row, kind }] : [];
+  });
+
+  const timeOf = new Map<number, number>();
+  for (const blocks of chunks(unique(found.map(({ row }) => row.block_number)), RPC_AT_ONCE)) {
+    await Promise.all(
+      blocks.map(async (block) => timeOf.set(block, Date.parse(await blockTime(block)))),
+    );
+  }
+  return found.map(({ row, kind }) =>
+    Object.assign(kind, { tx: row.tx, owner: row.owner, at: timeOf.get(row.block_number)! }),
+  );
+}

@@ -21,6 +21,7 @@ export type SessionRow = {
   userId: string;
   cosmoAddress: string;
   objektsConsented: boolean;
+  variantConsented: boolean;
   cookieSealed: string;
   syncCursor: unknown;
   lastError: string | null;
@@ -46,6 +47,7 @@ export type Run = {
   chainHeight: number | null;
   objektsRecorded: number;
   objektsFailed: number;
+  unknownVariants: number;
 };
 
 export async function pace(run: Run) {
@@ -85,6 +87,7 @@ export const sessionColumns = {
   userId: cosmoSession.userId,
   cosmoAddress: cosmoSession.cosmoAddress,
   objektsConsented: cosmoSession.objektsConsented,
+  variantConsented: cosmoSession.variantConsented,
   cookieSealed: cosmoSession.cookieSealed,
   syncCursor: cosmoSession.syncCursor,
   lastError: cosmoSession.lastError,

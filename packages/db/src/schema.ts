@@ -1050,6 +1050,7 @@ export const cosmoSession = pgTable(
     }>(),
     expiryNotifiedAt: timestamp("expiry_notified_at", { mode: "string", withTimezone: true }),
     objektsConsented: boolean("objekts_consented").notNull().default(false),
+    variantConsented: boolean("variant_consented").notNull().default(false),
   },
   (t) => [
     index("cosmo_session_user_id_idx").on(t.userId),
@@ -1108,6 +1109,9 @@ export const cosmoObjekt = pgTable(
       mode: "string",
       withTimezone: true,
     }),
+    // null is not read; "none" is Cosmo sending no variant
+    variant: varchar("variant", { length: 32 }),
+    variantDue: boolean("variant_due").notNull().default(false),
   },
   (t) => [
     check("cosmo_objekt_token_id_check", sql`${t.tokenId} ~ '^[0-9]+$'`),
@@ -1120,6 +1124,10 @@ export const cosmoObjekt = pgTable(
       "cosmo_objekt_outcome_check",
       sql`${t.transferableOutcome} IS NULL OR ${t.transferableOutcome} IN ('matched','moved','chain_newer','spin','missing','report_untransferable','report_transferable','written_untransferable','written_transferable','raced')`,
     ),
+    check(
+      "cosmo_objekt_variant_check",
+      sql`${t.variant} IS NULL OR ${t.variant} = 'none' OR ${t.variant} ~ '^[A-Z_]+$'`,
+    ),
     index("cosmo_objekt_confirmed_idx")
       .on(t.slug)
       .where(sql`${t.serialEligible}`),
@@ -1129,6 +1137,9 @@ export const cosmoObjekt = pgTable(
     index("cosmo_objekt_transferable_due_idx")
       .on(t.observedAt)
       .where(sql`${t.transferableDue}`),
+    index("cosmo_objekt_variant_due_idx")
+      .on(t.tokenId)
+      .where(sql`${t.variantDue}`),
   ],
 );
 

@@ -50,16 +50,18 @@ export type ObservedRow = {
   chainHeight: number;
   observedAt: string;
   receivedAt: string | null;
+  /** null when the session's owner has not agreed to it, or Cosmo sent no such field */
+  variant: string | null;
 };
 
 export function observationsOf(
   objekts: SummaryObjekt[],
-  sessionAddress: string,
+  { cosmoAddress, variantConsented }: { cosmoAddress: string; variantConsented: boolean },
   indexerObjekts: Map<string, IndexerObjekt>,
   chainHeight: number,
   observedAt: string,
 ) {
-  const session = sessionAddress.toLowerCase();
+  const session = cosmoAddress.toLowerCase();
   const skipped = { notMinted: 0, otherOwner: 0, holderMismatch: 0, duplicate: 0 };
   const byToken = new Map<string, ObservedRow>();
   for (const o of objekts) {
@@ -100,6 +102,7 @@ export function observationsOf(
       chainHeight,
       observedAt,
       receivedAt,
+      variant: variantConsented ? o.variant : null,
     });
   }
   return { rows: [...byToken.values()], skipped };

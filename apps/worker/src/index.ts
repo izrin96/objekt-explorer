@@ -17,6 +17,7 @@ import { processCollectionImages } from "./job/process-collection-images";
 import { pruneNotifications } from "./job/prune-notifications";
 import { refreshAccessToken } from "./job/refresh-access-token";
 import { refreshListRules } from "./job/refresh-list-rules";
+import { markReprints } from "./job/reprints";
 import { snapshotPriceHistory } from "./job/snapshot-price-history";
 import { runTradeVerifier, watchVerifierTriggers } from "./job/trade-verifier";
 import { relayTransfers } from "./job/transfers-relay";
@@ -118,6 +119,10 @@ if (indexerWrites) {
   const runCollectionMedia = safeRun("collection-media", syncCollectionMedia);
   startupRuns.push(runCollectionMedia);
   crons.push(cron("*/5 * * * *", runCollectionMedia));
+
+  const runReprints = safeRun("reprints", markReprints);
+  startupRuns.push(runReprints);
+  crons.push(cron("4-59/5 * * * *", runReprints));
 
   const runMediaCopy = safeRun("media-copy", copyCollectionMedia);
   startupRuns.push(runMediaCopy);

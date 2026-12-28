@@ -22,7 +22,7 @@ An online First or Double objekt of tripleS from Atom01, Binary01, Cream01, Divi
 - **THEN** it is not a reprint
 
 ### Requirement: Spun from a reprint
-The objekt a spin produced SHALL be a reprint when the objekt spun was one, and SHALL NOT be one when it was not, during the sale and after it. A spin and its result SHALL be paired as `web-spin-results` says under Spin reward pairing and Objekts that arrive together.
+The objekt a spin produced SHALL be a reprint when the objekt spun was one, and SHALL NOT be one when it was not, during the sale and after it. A spin and its result SHALL be paired as `web-spin-results` says under Spin reward pairing and Objekts that arrive together, except that a Special matched to a grid's lock SHALL NOT be taken for a spin's result.
 
 #### Scenario: A reprint spun
 - **WHEN** rin.t spins a reprint and receives Ever01 Lynn 113Z 15 seconds later
@@ -35,6 +35,10 @@ The objekt a spin produced SHALL be a reprint when the objekt spun was one, and 
 #### Scenario: Bought right after a spin
 - **WHEN** rin.t spins an original, and a minute later receives eight objekts bought in one transaction
 - **THEN** the eight are reprints, and none is taken for the spin's result
+
+#### Scenario: A grid right after a spin
+- **WHEN** rin.t spins a reprint, grids four originals 2 minutes later and receives a Special, and then receives Ever01 Lynn 113Z from the spin
+- **THEN** the Special is not a reprint and Ever01 Lynn 113Z is
 
 ### Requirement: Made in a grid with a reprint
 An online Special objekt SHALL be a reprint when any objekt locked for its grid was one. The grid's objekts SHALL be the First objekts of the Special's owner, season, member and edition that became non-transferable in one transaction within 60 seconds of its mint. Several such transactions SHALL be matched to the owner's Specials in time order, each once. With none, the Special SHALL stay undecided.

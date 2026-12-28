@@ -4,15 +4,15 @@ Each task ends with lint, typecheck and build passing for the packages it touche
 
 ## 1. Collect
 
-- [ ] 1.1 Add the `objekt_variant` table (hand-written SQL in `packages/db/indexer-migrations/`, mirrored in `src/indexer/schema.ts`) and `cosmo_objekt.variant` with `cosmo_session.variant_consented` (one migration in `packages/db/migrations/`), as design.md, Decisions 1 and 5 say. Verify: both apply twice to a local database without an error. The owner runs them on production.
-- [ ] 1.2 Read `variant` in `summaryObjektSchema` and record it in `observationsOf` and `upsertObjekts`. Verify: tests cover `REPRINT`, null, a missing field, an unknown word and a malformed one; a refreshed record gains its variant; the number of requests to Cosmo is unchanged.
-- [ ] 1.3 Name the variant in the consent text in en, ko and ja, show the reconnect line to accounts connected before, set `variant_consented` at sign-in (`packages/api/src/services/cosmo-session/qr.ts`), and record a variant only when it is set. Verify: tests cover a session with and without it; the section matches `specs/web-cosmo-session/spec.md` with no account, an old one and a new one. The owner approves the text in all three languages before it is released.
+- [x] 1.1 Add the `objekt_variant` table (hand-written SQL in `packages/db/indexer-migrations/`, mirrored in `src/indexer/schema.ts`) and `cosmo_objekt.variant` with `cosmo_session.variant_consented` (one migration in `packages/db/migrations/`), as design.md, Decisions 1 and 5 say. Verify: both apply twice to a local database without an error. The owner runs them on production.
+- [x] 1.2 Read `variant` in `summaryObjektSchema` and record it in `observationsOf` and `upsertObjekts`. Verify: tests cover `REPRINT`, null, a missing field, an unknown word and a malformed one; a refreshed record gains its variant; the number of requests to Cosmo is unchanged.
+- [x] 1.3 Name the variant in the consent text in en, ko and ja, show the reconnect line to accounts connected before, set `variant_consented` at sign-in (`packages/api/src/services/cosmo-session/qr.ts`), and record a variant only when it is set. Verify: tests cover a session with and without it; the section matches `specs/web-cosmo-session/spec.md` with no account, an old one and a new one. The owner approves the text in all three languages before it is released.
 
 ## 2. Decide
 
-- [ ] 2.1 Write `apps/worker/src/lib/reprint-rule.ts` with tests. Verify: a test for every scenario in `specs/worker-reprints/spec.md`, plus a chain (bought, gridded, spun, spun again), a batch within 10 minutes of a spin, and the same input run twice.
-- [ ] 2.2 Write `job/reprints.ts` and register it in `src/index.ts`, with the cursor, the final-height stop and one log line per run that changed something. Verify: against a local copy it catches up from the opening, a second run writes nothing, and removing the cursor changes no row. `EXPLAIN` on production, read-only, shows an index for every read, and one batch takes under 5 seconds.
-- [ ] 2.3 Write `script/reprint-report.ts`, which refuses a connection that can write. Verify: it prints agreements and disagreements by source, the undecided Specials, and online season 01 First and Double minted after the window with no spin before them.
+- [x] 2.1 Write `apps/worker/src/lib/reprint-rule.ts` with tests. Verify: a test for every scenario in `specs/worker-reprints/spec.md`, plus a chain (bought, gridded, spun, spun again), a batch within 10 minutes of a spin, and the same input run twice.
+- [x] 2.2 Write `job/reprints.ts` and register it in `src/index.ts`, with the cursor, the final-height stop and one log line per run that changed something. Verify: against a local copy it catches up from the opening, a second run writes nothing, and removing the cursor changes no row. `EXPLAIN` on production, read-only, shows an index for every read, and one batch takes under 5 seconds.
+- [x] 2.3 Write `script/reprint-report.ts`, which refuses a connection that can write. Verify: it prints agreements and disagreements by source, the undecided Specials, and online season 01 First and Double minted after the window with no spin before them.
 
 ## 3. Compare
 

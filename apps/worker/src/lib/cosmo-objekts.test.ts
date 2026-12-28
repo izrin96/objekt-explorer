@@ -20,6 +20,7 @@ const objekt = (tokenId: string, extra: Partial<SummaryObjekt> = {}): SummaryObj
   usedForGrid: false,
   owner: ME,
   status: "minted",
+  variant: "none",
   ...extra,
 });
 
@@ -33,8 +34,12 @@ const indexed = (extra: Partial<IndexerObjekt> = {}): IndexerObjekt => ({
   ...extra,
 });
 
-const observe = (objekts: SummaryObjekt[], map: [string, IndexerObjekt][] = [], session = ME) =>
-  observationsOf(objekts, session, new Map(map), 900, NOW);
+const observe = (
+  objekts: SummaryObjekt[],
+  map: [string, IndexerObjekt][] = [],
+  cosmoAddress = ME,
+  variantConsented = true,
+) => observationsOf(objekts, { cosmoAddress, variantConsented }, new Map(map), 900, NOW);
 
 describe("serialEligible", () => {
   const read = { slug: "summer26-seoyeon-101z", receivedAt: RECEIVED };
@@ -143,6 +148,7 @@ describe("observationsOf", () => {
         transferable: true,
         nonTransferableReason: "challenge-reward",
         usedForGrid: true,
+        variant: "none",
         serialEligible: true,
         serialDue: true,
         chainHeight: 900,
@@ -150,6 +156,12 @@ describe("observationsOf", () => {
         receivedAt: RECEIVED,
       },
     ]);
+  });
+
+  test("keeps no variant for an account that did not agree to it", () => {
+    const { rows } = observe([objekt("1", { variant: "REPRINT" })], [], ME, false);
+    expect(rows.map((row) => row.variant)).toEqual([null]);
+    expect(observe([objekt("1", { variant: "REPRINT" })]).rows[0]?.variant).toBe("REPRINT");
   });
 
   test("skips an entry that is not minted", () => {

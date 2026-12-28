@@ -4,6 +4,7 @@ import { sql } from "drizzle-orm";
 
 import { observationsOf, type IndexerObjekt, type ObservedRow } from "@/lib/cosmo-objekts";
 import { errorCode } from "@/lib/error-code";
+import { REPRINT_VARIANT } from "@/lib/reprint-rule";
 
 import { mediaBeat, mediaLog, type Page, type Run, type SessionRow } from "./run";
 
@@ -16,7 +17,7 @@ export async function recordObjekts(run: Run, session: SessionRow, page: Page, o
     const indexed = await indexedHolders([...new Set(page.objekts.map((o) => o.tokenId))]);
     const { rows, skipped } = observationsOf(
       page.objekts,
-      session.cosmoAddress,
+      session,
       indexed,
       run.chainHeight,
       observedAt,
@@ -28,8 +29,13 @@ export async function recordObjekts(run: Run, session: SessionRow, page: Page, o
     }
     if (skipped.duplicate > 0) mediaBeat.count("objekts duplicate", skipped.duplicate);
     if (rows.length === 0) return;
-    const { upserted, changed } = await upsertObjekts(rows, run.chainHeight, observedAt);
+    const { upserted, changed, unknown_variants } = await upsertObjekts(
+      rows,
+      run.chainHeight,
+      observedAt,
+    );
     run.objektsRecorded += changed;
+    run.unknownVariants += unknown_variants;
     if (upserted > changed) mediaBeat.count("objekts refreshed", upserted - changed);
   } catch (error) {
     run.objektsFailed += page.objekts.length;
@@ -70,7 +76,11 @@ async function indexedHolders(tokenIds: string[]) {
 const REJUDGE_AFTER = "7 days";
 
 async function upsertObjekts(rows: ObservedRow[], chainHeight: number, observedAt: string) {
-  const { rows: counts } = await db.execute<{ upserted: number; changed: number }>(sql`
+  const { rows: counts } = await db.execute<{
+    upserted: number;
+    changed: number;
+    unknown_variants: number;
+  }>(sql`
     WITH incoming AS (
       SELECT * FROM unnest(
         ${sql.param(rows.map((r) => r.tokenId))}::varchar[],
@@ -81,22 +91,24 @@ async function upsertObjekts(rows: ObservedRow[], chainHeight: number, observedA
         ${sql.param(rows.map((r) => r.usedForGrid))}::boolean[],
         ${sql.param(rows.map((r) => r.serialEligible))}::boolean[],
         ${sql.param(rows.map((r) => r.serialDue))}::boolean[],
-        ${sql.param(rows.map((r) => r.receivedAt))}::timestamptz[]
+        ${sql.param(rows.map((r) => r.receivedAt))}::timestamptz[],
+        ${sql.param(rows.map((r) => r.variant))}::varchar[]
       ) AS r(token_id, slug, objekt_no, transferable, reason, used_for_grid, eligible, due,
-        received_at)
+        received_at, variant)
     ),
     -- every sub-statement sees the snapshot before the upsert, so this is the rows as they were
     prev AS (
       SELECT co.token_id, co.transferable, co.non_transferable_reason, co.objekt_no, co.slug,
-        co.received_at
+        co.received_at, co.variant
       FROM cosmo_objekt co JOIN incoming USING (token_id)
     ),
     up AS (
       INSERT INTO cosmo_objekt AS co (token_id, slug, objekt_no, transferable,
         non_transferable_reason, used_for_grid, chain_height, observed_at, received_at,
-        serial_eligible, serial_due, transferable_due)
+        serial_eligible, serial_due, transferable_due, variant, variant_due)
       SELECT r.token_id, r.slug, r.objekt_no, r.transferable, r.reason, r.used_for_grid,
-        ${chainHeight}, ${observedAt}::timestamptz, r.received_at, r.eligible, r.due, true
+        ${chainHeight}, ${observedAt}::timestamptz, r.received_at, r.eligible, r.due, true,
+        r.variant, r.variant IS NOT NULL
       FROM incoming r
       ON CONFLICT (token_id) DO UPDATE SET
         slug = excluded.slug,
@@ -122,17 +134,24 @@ async function upsertObjekts(rows: ObservedRow[], chainHeight: number, observedA
           THEN excluded.serial_eligible ELSE co.serial_eligible END,
         serial_due = CASE
           WHEN co.objekt_no <> excluded.objekt_no OR co.slug <> excluded.slug
-          THEN excluded.serial_due ELSE co.serial_due END
+          THEN excluded.serial_due ELSE co.serial_due END,
+        -- a read under the older consent carries none, and takes back nothing
+        variant = coalesce(excluded.variant, co.variant),
+        variant_due = co.variant_due
+          OR (excluded.variant IS NOT NULL AND excluded.variant IS DISTINCT FROM co.variant)
       WHERE co.observed_at <= excluded.observed_at
       RETURNING co.token_id, co.transferable, co.non_transferable_reason, co.objekt_no, co.slug,
-        co.received_at
+        co.received_at, co.variant
     )
     SELECT count(*)::int AS upserted,
       count(*) FILTER (WHERE p.token_id IS NULL OR p.transferable <> up.transferable
         OR p.non_transferable_reason IS DISTINCT FROM up.non_transferable_reason
         OR p.objekt_no <> up.objekt_no OR p.slug <> up.slug
-        OR p.received_at IS DISTINCT FROM up.received_at)::int AS changed
+        OR p.received_at IS DISTINCT FROM up.received_at
+        OR p.variant IS DISTINCT FROM up.variant)::int AS changed,
+      count(*) FILTER (WHERE p.variant IS DISTINCT FROM up.variant
+        AND up.variant NOT IN ('none', ${REPRINT_VARIANT}))::int AS unknown_variants
     FROM up LEFT JOIN prev p USING (token_id)
   `);
-  return counts[0] ?? { upserted: 0, changed: 0 };
+  return counts[0] ?? { upserted: 0, changed: 0, unknown_variants: 0 };
 }

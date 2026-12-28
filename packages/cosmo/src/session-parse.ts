@@ -88,6 +88,14 @@ const summaryCollectionSchema = z.object({
 });
 export type SummaryCollection = z.infer<typeof summaryCollectionSchema>;
 
+/** Cosmo's word, `none` where it sent null, and null where it sent no such field at all. */
+function variantOf(value: unknown) {
+  if (value === undefined) return null;
+  if (value === null) return "none";
+  const word = typeof value === "string" ? value.toUpperCase() : "";
+  return /^[A-Z_]{1,32}$/.test(word) ? word : "OTHER";
+}
+
 const summaryObjektSchema = z
   .object({
     metadata: z.object({
@@ -95,6 +103,7 @@ const summaryObjektSchema = z
       objektNo: z.number().int().positive().max(2_147_483_647),
       collectionId: z.string().min(1).max(200),
       transferable: z.boolean(),
+      variant: z.unknown().optional().transform(variantOf),
     }),
     inventory: z.object({
       usedForGrid: z
@@ -119,6 +128,7 @@ const summaryObjektSchema = z
     transferable: metadata.transferable,
     nonTransferableReason,
     usedForGrid: inventory.usedForGrid,
+    variant: metadata.variant,
     owner: inventory.owner,
     status: inventory.status,
   }));

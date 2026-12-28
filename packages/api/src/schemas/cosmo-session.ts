@@ -79,6 +79,8 @@ export const cosmoSessionRowSchema = z.object({
   lastError: z.enum(COSMO_SESSION_ERRORS).nullable(),
   dead: z.boolean(),
   syncRequested: z.boolean(),
+  /** False when it was connected before the consent text named the reprint mark. */
+  variantConsented: z.boolean(),
 });
 export type CosmoSessionRow = z.infer<typeof cosmoSessionRowSchema>;
 

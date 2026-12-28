@@ -95,6 +95,7 @@ function SessionItem({
   const { sync, disconnect } = useSessionActions();
   const name = session.nickname;
   const expiring = useExpiryNotice(session);
+  const lacksReprints = !session.dead && !session.variantConsented;
 
   return (
     <li className="flex flex-col gap-3 px-3 py-3 sm:flex-row sm:items-start sm:justify-between">
@@ -116,6 +117,11 @@ function SessionItem({
         {expiring !== null && (
           <p className="text-warning-foreground text-xs font-medium">{expiryText(expiring)}</p>
         )}
+        {lacksReprints && (
+          <p className="text-muted-foreground text-xs text-pretty">
+            {m.cosmo_session_reprint_reconnect()}
+          </p>
+        )}
         {session.lastError !== null && (
           <p className="text-warning-foreground flex items-start gap-1.5 text-xs text-pretty">
             <WarningIcon className="mt-0.5 size-3.5 shrink-0" />
@@ -124,16 +130,7 @@ function SessionItem({
         )}
       </div>
       <div className="flex shrink-0 flex-wrap gap-2">
-        {session.dead ? (
-          <Button
-            variant="outline"
-            size="sm"
-            aria-label={m.cosmo_session_reconnect_label({ name })}
-            onClick={onReconnect}
-          >
-            {m.cosmo_session_reconnect()}
-          </Button>
-        ) : (
+        {!session.dead && (
           <Button
             variant="outline"
             size="sm"
@@ -148,6 +145,16 @@ function SessionItem({
           >
             <ArrowsClockwiseIcon />
             {session.syncRequested ? m.cosmo_session_sync_pending() : m.cosmo_session_sync_now()}
+          </Button>
+        )}
+        {(session.dead || (lacksReprints && expiring === null)) && (
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label={m.cosmo_session_reconnect_label({ name })}
+            onClick={onReconnect}
+          >
+            {m.cosmo_session_reconnect()}
           </Button>
         )}
         {expiring !== null && (

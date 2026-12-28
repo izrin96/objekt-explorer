@@ -3,34 +3,12 @@ import { INDEXER_SEEN_KEY, type IndexerSeen } from "@repo/api/schemas/offer";
 import { indexer } from "@repo/db/indexer";
 import { sql } from "drizzle-orm";
 
+import { blockTime } from "../../lib/block-time";
 import { log } from "../../lib/log";
 import { redis } from "../../lib/redis";
-import { blockTimeOf, seenUntilOf } from "../../lib/seen-until";
+import { seenUntilOf } from "../../lib/seen-until";
 
 const verifierLog = log("verifier");
-
-const RPC_TIMEOUT_MS = 10_000;
-
-async function blockTime(height: number) {
-  const endpoint = process.env.INDEXER_RPC_ENDPOINT;
-  if (!endpoint) throw new Error("INDEXER_RPC_ENDPOINT is not set");
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      jsonrpc: "2.0",
-      id: 1,
-      method: "eth_getBlockByNumber",
-      params: [`0x${height.toString(16)}`, false],
-    }),
-    signal: AbortSignal.timeout(RPC_TIMEOUT_MS),
-  });
-  if (!response.ok) throw new Error(`RPC ${response.status}`);
-  const body = (await response.json()) as { result?: { timestamp?: string } | null };
-  const timestamp = body.result?.timestamp;
-  if (!timestamp) throw new Error(`no block ${height}`);
-  return blockTimeOf(timestamp);
-}
 
 export async function readIndexerHead(): Promise<IndexerSeen | null> {
   try {

@@ -382,6 +382,26 @@ export const addressMap = pgTable(
   ],
 );
 
+/** Written by the worker alone. No row means not known to be a reprint. */
+export const objektVariants = pgTable(
+  "objekt_variant",
+  {
+    tokenId: varchar("token_id").primaryKey(),
+    variant: text({ enum: ["reprint", "original"] }).notNull(),
+    source: text({ enum: ["sale", "spin", "grid", "cosmo"] }).notNull(),
+    decidedAt: timestamp("decided_at", { withTimezone: true, mode: "string" })
+      .notNull()
+      .defaultNow(),
+  },
+  () => [
+    check(
+      "objekt_variant_source",
+      sql`(source = 'cosmo'::text) OR ((variant = 'reprint'::text) AND (source = ANY (ARRAY['sale'::text, 'spin'::text, 'grid'::text])))`,
+    ),
+    check("objekt_variant_variant", sql`variant = ANY (ARRAY['reprint'::text, 'original'::text])`),
+  ],
+);
+
 export type Objekt = typeof objekts.$inferSelect;
 export type Collection = typeof collections.$inferSelect;
 export type ComoBalance = typeof comoBalances.$inferSelect;

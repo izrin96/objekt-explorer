@@ -185,6 +185,7 @@ function storeSession(
         cookieExpiresAt: cookieExpiresAt.toISOString(),
         syncRequestedAt: now,
         objektsConsented: true,
+        variantConsented: true,
       })
       .onConflictDoUpdate({
         target: cosmoSession.cosmoAddress,
@@ -196,6 +197,7 @@ function storeSession(
           createdAt: now,
           syncRequestedAt: now,
           objektsConsented: true,
+          variantConsented: true,
           deadAt: null,
           lastError: null,
           syncCursor: null,

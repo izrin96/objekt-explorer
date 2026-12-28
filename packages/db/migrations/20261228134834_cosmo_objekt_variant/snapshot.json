@@ -1,0 +1,187 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "673aada6-2ab9-4914-be39-2a7aa1b27fb8",
+  "prevIds": [
+    "5b746599-1383-4f3f-bdee-3c1171fb9b53"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "cosmo_objekt",
+        "variant"
+      ],
+      "writes": [
+        "s|col|public.cosmo_objekt.variant",
+        "n|col|public.cosmo_objekt.variant",
+        "e|col|public.cosmo_objekt.variant"
+      ],
+      "reads": [
+        "n|tbl|public.cosmo_objekt",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "cosmo_objekt",
+        "variant_due"
+      ],
+      "writes": [
+        "s|col|public.cosmo_objekt.variant_due",
+        "n|col|public.cosmo_objekt.variant_due",
+        "e|col|public.cosmo_objekt.variant_due"
+      ],
+      "reads": [
+        "n|tbl|public.cosmo_objekt",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "cosmo_session",
+        "variant_consented"
+      ],
+      "writes": [
+        "s|col|public.cosmo_session.variant_consented",
+        "n|col|public.cosmo_session.variant_consented",
+        "e|col|public.cosmo_session.variant_consented"
+      ],
+      "reads": [
+        "n|tbl|public.cosmo_session",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "cosmo_objekt",
+        "cosmo_objekt_variant_due_idx"
+      ],
+      "writes": [
+        "s|idx|public.cosmo_objekt_variant_due_idx",
+        "n|idx|public.cosmo_objekt_variant_due_idx",
+        "e|idx|public.cosmo_objekt_variant_due_idx",
+        "n|rel|public.cosmo_objekt_variant_due_idx"
+      ],
+      "reads": [
+        "n|tbl|public.cosmo_objekt",
+        "n|sch|public",
+        "n|col|public.cosmo_objekt.token_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "cosmo_objekt"
+      ],
+      "writes": [
+        "s|ck|public.cosmo_objekt.cosmo_objekt_variant_check",
+        "n|ck|public.cosmo_objekt.cosmo_objekt_variant_check",
+        "e|ck|public.cosmo_objekt.cosmo_objekt_variant_check",
+        "n|con|public.cosmo_objekt.cosmo_objekt_variant_check"
+      ],
+      "reads": [
+        "n|tbl|public.cosmo_objekt",
+        "n|sch|public",
+        "n|col|public.cosmo_objekt.variant"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cosmo_objekt",
+        "name": "variant",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cosmo_objekt",
+        "name": "variant_due",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cosmo_session",
+        "name": "variant_consented",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cosmo_objekt",
+        "name": "cosmo_objekt_variant_due_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "token_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"variant_due\"",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cosmo_objekt",
+        "name": "cosmo_objekt_variant_check",
+        "value": "\"variant\" IS NULL OR \"variant\" = 'none' OR \"variant\" ~ '^[A-Z_]+$'",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

@@ -70,6 +70,7 @@ async function runSyncOnce() {
     chainHeight: null,
     objektsRecorded: 0,
     objektsFailed: 0,
+    unknownVariants: 0,
   };
 
   const backoff = await backoffStore.read();
@@ -116,6 +117,9 @@ async function runSyncOnce() {
   }
   if (run.objektsFailed > 0) {
     mediaLog.warn(`${run.objektsFailed} objekts not recorded; the next sync records them`);
+  }
+  if (run.unknownVariants > 0) {
+    mediaLog.warn(`${run.unknownVariants} objekts have a Cosmo variant we don't know`);
   }
   if (applied.failed > 0 || applied.lockTimeouts > 0) {
     mediaLog.warn(
