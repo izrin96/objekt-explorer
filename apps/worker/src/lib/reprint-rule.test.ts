@@ -1,13 +1,16 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  type Decision,
   decideReprints,
   type Facts,
   type Lock,
+  planAnswers,
   planWrites,
   REPRINT_SALES,
   type ReprintMint,
   type ReprintSpin,
+  type Stored,
 } from "./reprint-rule";
 
 const RIN = "0x1111111111111111111111111111111111111111";
@@ -76,7 +79,7 @@ const special = (tokenId: string, at: number, extra: Partial<ReprintMint> = {}) 
 
 function decide(facts: Partial<Facts>, from = 0, to = 30 * DAY) {
   const decisions = decideReprints(
-    { mints: [], spins: [], locks: [], known: new Set(), cosmo: new Map(), ...facts },
+    { mints: [], spins: [], locks: [], knownReprints: new Set(), cosmo: new Map(), ...facts },
     OPENING + from,
     OPENING + to,
   );
@@ -116,17 +119,39 @@ describe("bought in the sale", () => {
     expect(decide({ mints })).toEqual({ "1": false });
   });
 
-  test("the window runs from the opening to an hour after the close", () => {
-    const end = REPRINT_SALES[0]!.until - OPENING;
-    const mints = [mint("1", -SECOND), mint("2", 0), mint("3", end - SECOND), mint("4", end)];
-    expect(decide({ mints }, -DAY)).toEqual({ "1": false, "2": true, "3": true, "4": false });
+  const edges = (from: number, until: number, extra: Partial<ReprintMint>) =>
+    Object.values(
+      decide(
+        {
+          mints: [from - SECOND, from, until - SECOND, until].map((at, i) =>
+            mint(`${i}`, at, extra),
+          ),
+        },
+        -DAY,
+      ),
+    );
+
+  test("each season's First sells on its own day, with an hour for late deliveries", () => {
+    const days = ["Atom01", "Binary01", "Cream01", "Divine01", "Ever01"];
+    for (const [day, season] of days.entries()) {
+      const until = (day + 1) * DAY + 60 * MINUTE;
+      expect(edges(day * DAY, until, { season })).toEqual([false, true, true, false]);
+    }
+  });
+
+  test("every season's Double sells from the opening to an hour after the close", () => {
+    const extra = { class: "Double" as const, collectionNo: "319Z" };
+    for (const season of ["Atom01", "Ever01"]) {
+      const sold = edges(0, 5 * DAY + 60 * MINUTE, { ...extra, season });
+      expect(sold).toEqual([false, true, true, false]);
+    }
   });
 });
 
 describe("spun from a reprint", () => {
   test("a reprint spun gives a reprint", () => {
     const mints = [mint("2", MINUTE + 15 * SECOND)];
-    expect(decide({ mints, spins: [spin("1", MINUTE)], known: new Set(["1"]) })).toEqual({
+    expect(decide({ mints, spins: [spin("1", MINUTE)], knownReprints: new Set(["1"]) })).toEqual({
       "2": true,
     });
   });
@@ -138,7 +163,7 @@ describe("spun from a reprint", () => {
 
   test("a reprint spun after the sale still gives one", () => {
     const mints = [mint("2", 20 * DAY + 15 * SECOND)];
-    expect(decide({ mints, spins: [spin("1", 20 * DAY)], known: new Set(["1"]) })).toEqual({
+    expect(decide({ mints, spins: [spin("1", 20 * DAY)], knownReprints: new Set(["1"]) })).toEqual({
       "2": true,
     });
   });
@@ -166,15 +191,17 @@ describe("made in a grid", () => {
 
   test("one reprint among the objekts makes the Special one", () => {
     const facts = { mints: [special("9", MINUTE + 5 * SECOND)], locks: grid("g", FOUR, MINUTE) };
-    expect(decide({ ...facts, known: new Set(["3"]) })).toEqual({ "9": true });
+    expect(decide({ ...facts, knownReprints: new Set(["3"]) })).toEqual({ "9": true });
     expect(decide(facts)).toEqual({ "9": false });
   });
 
   test("the lock may come after the Special", () => {
     const locks = grid("g", FOUR, MINUTE + 30 * SECOND);
-    expect(decide({ mints: [special("9", MINUTE)], locks, known: new Set(["1"]) })).toEqual({
-      "9": true,
-    });
+    expect(decide({ mints: [special("9", MINUTE)], locks, knownReprints: new Set(["1"]) })).toEqual(
+      {
+        "9": true,
+      },
+    );
   });
 
   test("two grids in a row are matched in time order", () => {
@@ -183,7 +210,7 @@ describe("made in a grid", () => {
       ...grid("second", ["5", "6", "7"], MINUTE + 40 * SECOND),
       ...grid("first", FOUR, MINUTE),
     ];
-    expect(decide({ mints, locks, known: new Set(["5", "6", "7"]) })).toEqual({
+    expect(decide({ mints, locks, knownReprints: new Set(["5", "6", "7"]) })).toEqual({
       "8": false,
       "9": true,
     });
@@ -198,20 +225,26 @@ describe("made in a grid", () => {
       ...grid("second", ["1", "2"], MINUTE, {}, 109),
       ...grid("third", ["3", "4"], MINUTE + 5 * SECOND, {}, 117),
     ];
-    expect(decide({ mints, locks, known: new Set(["2"]) })).toEqual({ "8": true, "9": false });
+    expect(decide({ mints, locks, knownReprints: new Set(["2"]) })).toEqual({
+      "8": true,
+      "9": false,
+    });
   });
 
   test("a grid minutes after a spin goes by its lock, and leaves the spin its own result", () => {
     const mints = [special("8", 3 * MINUTE), mint("9", 4 * MINUTE)];
     const facts = { mints, spins: [spin("7", MINUTE)], locks: grid("lock", FOUR, 3 * MINUTE) };
-    expect(decide({ ...facts, known: new Set(["7"]) })).toEqual({ "8": false, "9": true });
-    expect(decide({ ...facts, known: new Set(["1"]) })).toEqual({ "8": true, "9": false });
+    expect(decide({ ...facts, knownReprints: new Set(["7"]) })).toEqual({ "8": false, "9": true });
+    expect(decide({ ...facts, knownReprints: new Set(["1"]) })).toEqual({ "8": true, "9": false });
   });
 
   test("one transaction that locks two people's grids keeps them apart", () => {
     const mints = [special("8", MINUTE), special("9", MINUTE, { address: MIA })];
     const locks = [...grid("g", ["1"], MINUTE), ...grid("g", ["2"], MINUTE, { owner: MIA })];
-    expect(decide({ mints, locks, known: new Set(["2"]) })).toEqual({ "8": false, "9": true });
+    expect(decide({ mints, locks, knownReprints: new Set(["2"]) })).toEqual({
+      "8": false,
+      "9": true,
+    });
   });
 
   test("no lock within a minute, or another member's or season's, leaves it undecided", () => {
@@ -223,7 +256,7 @@ describe("made in a grid", () => {
       grid("g", FOUR, 5 * MINUTE, { season: "Ever01" }),
       grid("g", FOUR, 5 * MINUTE, { owner: MIA }),
     ]) {
-      expect(decide({ mints, locks, known: new Set(FOUR) })).toEqual({ "9": null });
+      expect(decide({ mints, locks, knownReprints: new Set(FOUR) })).toEqual({ "9": null });
     }
   });
 });
@@ -252,7 +285,7 @@ describe("Cosmo's answer", () => {
         mints: [special("9", MINUTE)],
         spins: [],
         locks: [],
-        known: new Set(),
+        knownReprints: new Set(),
         cosmo: new Map([["9", true]]),
       },
       OPENING,
@@ -278,24 +311,29 @@ describe("planWrites", () => {
   const stored = (variant: "reprint" | "original", source: "sale" | "spin" | "grid" | "cosmo") =>
     new Map([["1", { variant, source }]]);
   const none = new Map();
+  const plan = (
+    decisions: Decision[],
+    rows: ReadonlyMap<string, Stored>,
+    answeredNow = new Set<string>(),
+  ) => planWrites(decisions, rows, answeredNow);
   const empty = { upserts: [], deletes: [], disagreed: 0 };
 
   test("writes a new reprint once", () => {
     const row = { tokenId: "1", variant: "reprint" as const, source: "sale" as const };
-    expect(planWrites(decided(true, null), none)).toEqual({ ...empty, upserts: [row] });
-    expect(planWrites(decided(true, null), stored("reprint", "sale"))).toEqual(empty);
+    expect(plan(decided(true, null), none)).toEqual({ ...empty, upserts: [row] });
+    expect(plan(decided(true, null), stored("reprint", "sale"))).toEqual(empty);
   });
 
   test("an original gets no row, and loses a mark its parent no longer gives", () => {
-    expect(planWrites(decided(false, null), none)).toEqual(empty);
-    expect(planWrites(decided(false, null), stored("reprint", "spin"))).toEqual({
+    expect(plan(decided(false, null), none)).toEqual(empty);
+    expect(plan(decided(false, null), stored("reprint", "spin"))).toEqual({
       ...empty,
       deletes: ["1"],
     });
   });
 
   test("Cosmo says original: the mark goes and it counts as a disagreement", () => {
-    expect(planWrites(decided(true, false), stored("reprint", "sale"))).toEqual({
+    expect(plan(decided(true, false), stored("reprint", "sale"))).toEqual({
       upserts: [{ tokenId: "1", variant: "original", source: "cosmo" }],
       deletes: [],
       disagreed: 1,
@@ -304,12 +342,52 @@ describe("planWrites", () => {
 
   test("Cosmo says reprint: marked, and a disagreement only where the site said original", () => {
     const upserts = [{ tokenId: "1", variant: "reprint" as const, source: "cosmo" as const }];
-    expect(planWrites(decided(null, true), none)).toEqual({ ...empty, upserts });
-    expect(planWrites(decided(false, true), none)).toEqual({ ...empty, upserts, disagreed: 1 });
+    expect(plan(decided(null, true), none)).toEqual({ ...empty, upserts });
+    expect(plan(decided(false, true), none)).toEqual({ ...empty, upserts, disagreed: 1 });
   });
 
   test("never replaces a row Cosmo decided", () => {
-    expect(planWrites(decided(true, null), stored("original", "cosmo"))).toEqual(empty);
-    expect(planWrites(decided(false, null), stored("reprint", "cosmo"))).toEqual(empty);
+    expect(plan(decided(true, null), stored("original", "cosmo"))).toEqual(empty);
+    expect(plan(decided(false, null), stored("reprint", "cosmo"))).toEqual(empty);
+  });
+
+  test("a disagreement counts once: when Cosmo answers, not each time the pass goes by", () => {
+    const rows = stored("original", "cosmo");
+    expect(plan(decided(true, false), rows)).toEqual(empty);
+    expect(plan(decided(true, false), rows, new Set(["1"]))).toEqual({ ...empty, disagreed: 1 });
+  });
+});
+
+describe("planAnswers", () => {
+  const answer = (reprint: boolean, row?: Stored) =>
+    planAnswers(new Map([["1", reprint]]), new Map(row ? [["1", row]] : []));
+  const nothing = { upserts: [], changed: [] };
+  const reprint = { tokenId: "1", variant: "reprint", source: "cosmo" } as const;
+  const original = { tokenId: "1", variant: "original", source: "cosmo" } as const;
+
+  test("a reprint the site had not marked is marked, and the pass goes back for it", () => {
+    expect(answer(true)).toEqual({ upserts: [reprint], changed: ["1"] });
+  });
+
+  test("a mark Cosmo confirms becomes Cosmo's, with nothing to go back for", () => {
+    expect(answer(true, { variant: "reprint", source: "sale" })).toEqual({
+      upserts: [reprint],
+      changed: [],
+    });
+    expect(answer(true, { variant: "reprint", source: "cosmo" })).toEqual(nothing);
+  });
+
+  test("a mark Cosmo denies is taken off, its own earlier one included", () => {
+    for (const source of ["spin", "cosmo"] as const) {
+      expect(answer(false, { variant: "reprint", source })).toEqual({
+        upserts: [original],
+        changed: ["1"],
+      });
+    }
+  });
+
+  test("an original the site never marked needs no row", () => {
+    expect(answer(false)).toEqual(nothing);
+    expect(answer(false, { variant: "original", source: "cosmo" })).toEqual(nothing);
   });
 });

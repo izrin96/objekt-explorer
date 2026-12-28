@@ -4,7 +4,7 @@ import { sql } from "drizzle-orm";
 
 import { observationsOf, type IndexerObjekt, type ObservedRow } from "@/lib/cosmo-objekts";
 import { errorCode } from "@/lib/error-code";
-import { REPRINT_VARIANT } from "@/lib/reprint-rule";
+import { COSMO_REPRINT_VARIANT } from "@/lib/reprint-rule";
 
 import { mediaBeat, mediaLog, type Page, type Run, type SessionRow } from "./run";
 
@@ -135,7 +135,6 @@ async function upsertObjekts(rows: ObservedRow[], chainHeight: number, observedA
         serial_due = CASE
           WHEN co.objekt_no <> excluded.objekt_no OR co.slug <> excluded.slug
           THEN excluded.serial_due ELSE co.serial_due END,
-        -- a read under the older consent carries none, and takes back nothing
         variant = coalesce(excluded.variant, co.variant),
         variant_due = co.variant_due
           OR (excluded.variant IS NOT NULL AND excluded.variant IS DISTINCT FROM co.variant)
@@ -150,7 +149,7 @@ async function upsertObjekts(rows: ObservedRow[], chainHeight: number, observedA
         OR p.received_at IS DISTINCT FROM up.received_at
         OR p.variant IS DISTINCT FROM up.variant)::int AS changed,
       count(*) FILTER (WHERE p.variant IS DISTINCT FROM up.variant
-        AND up.variant NOT IN ('none', ${REPRINT_VARIANT}))::int AS unknown_variants
+        AND up.variant NOT IN ('none', ${COSMO_REPRINT_VARIANT}))::int AS unknown_variants
     FROM up LEFT JOIN prev p USING (token_id)
   `);
   return counts[0] ?? { upserted: 0, changed: 0, unknown_variants: 0 };

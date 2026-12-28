@@ -12,7 +12,7 @@ Each task ends with lint, typecheck and build passing for the packages it touche
 
 - [x] 2.1 Write `apps/worker/src/lib/reprint-rule.ts` with tests. Verify: a test for every scenario in `specs/worker-reprints/spec.md`, plus a chain (bought, gridded, spun, spun again), a batch within 10 minutes of a spin, and the same input run twice.
 - [x] 2.2 Write `job/reprints.ts` and register it in `src/index.ts`, with the cursor, the final-height stop and one log line per run that changed something. Verify: against a local copy it catches up from the opening, a second run writes nothing, and removing the cursor changes no row. `EXPLAIN` on production, read-only, shows an index for every read, and one batch takes under 5 seconds.
-- [x] 2.3 Write `script/reprint-report.ts`, which refuses a connection that can write. Verify: it prints agreements and disagreements by source, the undecided Specials, and online season 01 First and Double minted after the window with no spin before them.
+- [x] 2.3 Write `script/reprint-report.ts`, which refuses a connection that can write. Verify: it prints agreements and disagreements by source, the undecided Specials, and online season 01 First and Double minted outside their sale with no spin before them.
 
 ## 3. Compare
 

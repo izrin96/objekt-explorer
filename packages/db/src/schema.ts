@@ -1109,7 +1109,7 @@ export const cosmoObjekt = pgTable(
       mode: "string",
       withTimezone: true,
     }),
-    // null is not read; "none" is Cosmo sending no variant
+    // "none" is Cosmo's null, an original; null means we have no answer
     variant: varchar("variant", { length: 32 }),
     variantDue: boolean("variant_due").notNull().default(false),
   },

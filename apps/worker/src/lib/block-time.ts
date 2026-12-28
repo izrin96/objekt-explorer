@@ -1,10 +1,9 @@
 import { blockTimeOf } from "./seen-until";
 
 const RPC_TIMEOUT_MS = 10_000;
-const RATE_LIMIT_WAITS_MS = [500, 1000, 2000, 4000, 8000];
 
-/** A block's own time, from the chain: Base has changed its block interval, so a height can't tell. */
-export async function blockTime(height: number) {
+/** Base has changed its block interval, so a height can't tell the time. */
+export async function blockTime(height: number, rateLimitWaits: number[] = []) {
   const endpoint = process.env.INDEXER_RPC_ENDPOINT;
   if (!endpoint) throw new Error("INDEXER_RPC_ENDPOINT is not set");
   const ask = () =>
@@ -20,7 +19,7 @@ export async function blockTime(height: number) {
       signal: AbortSignal.timeout(RPC_TIMEOUT_MS),
     });
   let response = await ask();
-  for (const wait of RATE_LIMIT_WAITS_MS) {
+  for (const wait of rateLimitWaits) {
     if (response.status !== 429) break;
     await Bun.sleep(wait);
     response = await ask();

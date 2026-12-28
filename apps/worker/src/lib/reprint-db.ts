@@ -22,10 +22,9 @@ const CONTEXT_MS = 2 * SPIN_REWARD_WINDOW_MS;
 /** `applied_at` is when the indexer wrote the lock: seconds late, or as late as the indexer was. */
 const LOCK_WRITTEN_WITHIN_MS = DAY_MS;
 const RPC_AT_ONCE = 5;
+const RATE_LIMIT_WAITS_MS = [500, 1000, 2000, 4000, 8000];
 
-/** The mints decided at once. */
 export const SPAN_MS = 30 * MINUTE_MS;
-/** Past the 10 minutes in which a spin still gives, and past how late the indexer usually is. */
 const SETTLED_MS = 15 * MINUTE_MS;
 
 const reprintsLog = log("reprints");
@@ -70,7 +69,6 @@ const eventColumns = (address: "from" | "to") => sql`t.id, t.token_id,
   lower(t.${sql.identifier(address)}) AS address, extract(epoch FROM t.timestamp) * 1000 AS at,
   t.hash AS tx, c.artist, c.season, c.member, c.class, c.collection_no, c.on_offline`;
 
-/** How far the mints can be decided: final, none of them held back, and their locks read too. */
 export async function settledUntil() {
   const { rows } = await indexer.execute<{ height: number | null; held_from: number | null }>(sql`
     SELECT (SELECT max(height) FROM squid_processor.status) AS height,
@@ -99,7 +97,6 @@ export async function settledUntil() {
   return Math.min(Date.now() - SETTLED_MS, seenUntil - GRID_WINDOW_MS);
 }
 
-/** What `decideReprints` needs of the chain to decide the mints of `[from, to)`. */
 export async function readSpan(from: number, to: number) {
   const { rows } = await indexer.execute<EventRow>(sql`
     SELECT ${eventColumns("to")}
@@ -112,12 +109,8 @@ export async function readSpan(from: number, to: number) {
 
   const spins = await spinsOf(unique(span.map((mint) => mint.address)), from - CONTEXT_MS, to);
   const specials = span.filter((mint) => mint.class === "Special");
-  // an objekt nobody spun for is judged by its own time and class alone
-  const context = await mintsTo(
-    unique([...spins, ...specials].map((event) => event.address)),
-    from - CONTEXT_MS,
-    to,
-  );
+  const spunOrGridded = unique([...spins, ...specials].map((event) => event.address));
+  const context = await mintsTo(spunOrGridded, from - CONTEXT_MS, to);
   const mints = [...new Map([...span, ...context].map((mint) => [mint.id, mint])).values()];
   return { mints, spins, locks: await locksFor(mints.filter((mint) => mint.class === "Special")) };
 }
@@ -151,7 +144,6 @@ async function mintsTo(addresses: string[], from: number, to: number) {
   return rows.map(mintOf);
 }
 
-/** The First objekts these Specials' owners had locked, each with its block's time. */
 async function locksFor(specials: ReprintMint[]): Promise<Lock[]> {
   if (specials.length === 0) return [];
   const times = specials.map((mint) => mint.at);
@@ -184,7 +176,9 @@ async function locksFor(specials: ReprintMint[]): Promise<Lock[]> {
   const timeOf = new Map<number, number>();
   for (const blocks of chunks(unique(found.map(({ row }) => row.block_number)), RPC_AT_ONCE)) {
     await Promise.all(
-      blocks.map(async (block) => timeOf.set(block, Date.parse(await blockTime(block)))),
+      blocks.map(async (block) =>
+        timeOf.set(block, Date.parse(await blockTime(block, RATE_LIMIT_WAITS_MS))),
+      ),
     );
   }
   return found.map(({ row, kind }) =>

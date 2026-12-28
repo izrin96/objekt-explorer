@@ -1,27 +1,36 @@
+import { DAY_MS, HOUR_MS } from "@repo/api/lib/time";
 import { getCollectionEdition } from "@repo/lib/collection-edition";
 import { pairSpins, type SpinEvent, type SpinMint } from "@repo/lib/spin-pairing";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 
-/** Cosmo's sales of reprints. `until` is an hour after the shop closes, for late deliveries. */
+const OPENING_2026 = Date.parse("2026-12-27T15:00:00Z");
+const SEASONS_2026 = ["Atom01", "Binary01", "Cream01", "Divine01", "Ever01"];
+const LATE_DELIVERY_MS = HOUR_MS;
+
+/** The shop sells each season's First on a day of its own, and every season's Double throughout. */
 export const REPRINT_SALES = [
+  ...SEASONS_2026.map((season, day) => ({
+    artist: "triples",
+    class: "First",
+    seasons: [season],
+    from: OPENING_2026 + day * DAY_MS,
+    until: OPENING_2026 + (day + 1) * DAY_MS + LATE_DELIVERY_MS,
+  })),
   {
     artist: "triples",
-    seasons: ["Atom01", "Binary01", "Cream01", "Divine01", "Ever01"],
-    classes: ["First", "Double"],
-    from: Date.parse("2026-12-27T15:00:00Z"),
-    until: Date.parse("2027-01-01T16:00:00Z"),
+    class: "Double",
+    seasons: SEASONS_2026,
+    from: OPENING_2026,
+    until: OPENING_2026 + SEASONS_2026.length * DAY_MS + LATE_DELIVERY_MS,
   },
 ];
 
-/** Cosmo's `metadata.variant` on a reprint. */
-export const REPRINT_VARIANT = "REPRINT";
+export const COSMO_REPRINT_VARIANT = "REPRINT";
 
 export const REPRINTS_FROM = Math.min(...REPRINT_SALES.map((sale) => sale.from));
 
 /** A spin gives, and a grid makes, an objekt of the season put in, so no other season can hold one. */
-export const REPRINT_SEASONS = REPRINT_SALES.flatMap(({ artist, seasons }) =>
-  seasons.map((season) => ({ artist, season })),
-);
+export const REPRINT_SEASONS = SEASONS_2026.map((season) => ({ artist: "triples", season }));
 
 export const GRID_WINDOW_MS = 60 * 1000;
 
@@ -31,7 +40,6 @@ type Kind = Pick<ValidObjekt, "artist" | "class" | "collectionNo" | "onOffline">
 
 export type ReprintMint = SpinMint & Kind & { tokenId: string };
 export type ReprintSpin = SpinEvent & { tokenId: string };
-/** One objekt a transaction made non-transferable, with its owner at the time. */
 export type Lock = Kind & {
   tokenId: string;
   tx: string;
@@ -41,7 +49,6 @@ export type Lock = Kind & {
 };
 
 export type Way = "sale" | "spin" | "grid";
-/** `reprint` is null when nothing tells. */
 export type Decision = {
   mint: ReprintMint;
   reprint: boolean | null;
@@ -50,13 +57,10 @@ export type Decision = {
 };
 
 export type Facts = {
-  /** every mint of the span to decide, and the earlier ones that share a spin or a grid with them */
   mints: ReprintMint[];
   spins: ReprintSpin[];
   locks: Lock[];
-  /** reprints minted before the span, among the objekts spun or locked in it */
-  known: ReadonlySet<string>;
-  /** Cosmo's answer by token id, where it gave one */
+  knownReprints: ReadonlySet<string>;
   cosmo: ReadonlyMap<string, boolean>;
 };
 
@@ -72,21 +76,19 @@ const soldAsReprint = (mint: ReprintMint) =>
     (sale) =>
       sale.artist === mint.artist &&
       sale.seasons.includes(mint.season) &&
-      sale.classes.includes(mint.class) &&
+      sale.class === mint.class &&
       mint.at >= sale.from &&
       mint.at < sale.until,
   );
 
 const isGridMade = (mint: ReprintMint) => mint.class === "Special" && mint.onOffline === "online";
 
-/** What a Special and the First objekts of its grid share; null outside the editions. */
 export function gridKey(objekt: Kind & { season: string }, owner: string) {
   const edition = getCollectionEdition(objekt);
   if (edition === null) return null;
   return [owner.toLowerCase(), objekt.artist, objekt.season, objekt.member, edition].join("|");
 }
 
-/** The objekts locked for each Special, by mint id: in time order, each lock transaction once. */
 export function matchGrids(mints: ReprintMint[], locks: Lock[]) {
   const locksOf = new Map<string, { at: number; id: string; tokenIds: string[] }[]>();
   const byGrid = Map.groupBy(locks, (lock) => {
@@ -112,12 +114,9 @@ export function matchGrids(mints: ReprintMint[], locks: Lock[]) {
   return grids;
 }
 
-/**
- * Decides the mints of `[from, to)` in the order they were minted, since an objekt depends only on
- * ones minted before it: one pass settles bought, gridded, spun and spun again.
- */
+/** An objekt depends only on ones minted before it, so one pass in mint order settles chains. */
 export function decideReprints(
-  { mints, spins, locks, known, cosmo }: Facts,
+  { mints, spins, locks, knownReprints, cosmo }: Facts,
   from: number,
   to: number,
 ) {
@@ -128,7 +127,7 @@ export function decideReprints(
   const spunFor = new Map(
     [...pairSpins(spins, notGridded)].map(([spinId, mintId]) => [mintId, tokenOf.get(spinId)!]),
   );
-  const reprints = new Set(known);
+  const reprints = new Set(knownReprints);
 
   const own = (mint: ReprintMint): Pick<Decision, "reprint" | "way"> => {
     const spun = spunFor.get(mint.id);
@@ -155,16 +154,19 @@ export function decideReprints(
 
 export type Stored = { variant: "reprint" | "original"; source: Way | "cosmo" };
 
-/** The rows to write for these decisions. An original has a row only where Cosmo overruled us. */
-export function planWrites(decisions: Decision[], stored: ReadonlyMap<string, Stored>) {
+export function planWrites(
+  decisions: Decision[],
+  stored: ReadonlyMap<string, Stored>,
+  answeredNow: ReadonlySet<string>,
+) {
   const upserts: (Stored & { tokenId: string })[] = [];
   const deletes: string[] = [];
   let disagreed = 0;
   for (const { mint, reprint, way, cosmo } of decisions) {
     const { tokenId } = mint;
     const row = stored.get(tokenId);
-    if (cosmo !== null && reprint !== null && cosmo !== reprint) disagreed++;
-    // an answer Cosmo gave once stands
+    const isNews = row?.source !== "cosmo" || answeredNow.has(tokenId);
+    if (isNews && cosmo !== null && reprint !== null && cosmo !== reprint) disagreed++;
     if (cosmo === null && row?.source === "cosmo") continue;
     const next = wanted(reprint, way, cosmo);
     if (next === null) {
@@ -174,6 +176,23 @@ export function planWrites(decisions: Decision[], stored: ReadonlyMap<string, St
     }
   }
   return { upserts, deletes, disagreed };
+}
+
+/** The rows Cosmo's new answers change, whether or not the rule ever looks at those objekts. */
+export function planAnswers(
+  answers: ReadonlyMap<string, boolean>,
+  stored: ReadonlyMap<string, Stored>,
+) {
+  const upserts: (Stored & { tokenId: string })[] = [];
+  for (const [tokenId, reprint] of answers) {
+    const row = stored.get(tokenId);
+    const next = wanted(row?.variant === "reprint", null, reprint);
+    if (next && (row?.variant !== next.variant || row.source !== next.source)) {
+      upserts.push({ tokenId, ...next });
+    }
+  }
+  const changed = upserts.filter((row) => stored.get(row.tokenId)?.variant !== row.variant);
+  return { upserts, changed: changed.map((row) => row.tokenId) };
 }
 
 function wanted(reprint: boolean | null, way: Way | null, cosmo: boolean | null): Stored | null {

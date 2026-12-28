@@ -382,7 +382,7 @@ export const addressMap = pgTable(
   ],
 );
 
-/** Written by the worker alone. No row means not known to be a reprint. */
+/** No row means not known to be a reprint. */
 export const objektVariants = pgTable(
   "objekt_variant",
   {

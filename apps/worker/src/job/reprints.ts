@@ -11,8 +11,9 @@ import { redis } from "../lib/redis";
 import { readSpan, settledUntil, SPAN_MS } from "../lib/reprint-db";
 import {
   decideReprints,
+  planAnswers,
   planWrites,
-  REPRINT_VARIANT,
+  COSMO_REPRINT_VARIANT,
   REPRINTS_FROM,
   type Stored,
 } from "../lib/reprint-rule";
@@ -25,28 +26,24 @@ const reprintsLog = log("reprints");
 
 type Row = Stored & { tokenId: string };
 
-/**
- * Marks reprints in `objekt_variant`, one pass over the mints since the sale opened. Losing the
- * cursor only starts the pass again, which writes the same rows.
- */
 export async function markReprints() {
   const startedAt = Date.now();
   const until = await settledUntil();
   if (until === null) return;
 
   const tally = { marked: 0, unmarked: 0, disagreed: 0 };
-  await takeCosmoAnswers(tally);
+  const answeredNow = await takeCosmoAnswers(tally);
 
   const first = await readCursor();
   let from = first;
   while (from < until && Date.now() - startedAt < RUN_BUDGET_MS) {
     const to = Math.min(from + SPAN_MS, until);
-    await decideSpan(from, to, tally);
+    await decideSpan(from, to, answeredNow, tally);
     await redis.set(CURSOR_KEY, String(to));
     from = to;
   }
 
-  if (tally.marked + tally.unmarked + tally.disagreed > 0 || until - from > SPAN_MS) {
+  if (tally.marked + tally.unmarked + tally.disagreed > 0) {
     reprintsLog.info(
       `${tally.marked} marked, ${tally.unmarked} unmarked, ${tally.disagreed} disagreements with Cosmo; read ${iso(first)} to ${iso(from)}${from < until ? `, ${Math.round((until - from) / MINUTE_MS)} min to go` : ""}; took ${Date.now() - startedAt} ms`,
     );
@@ -62,7 +59,12 @@ async function readCursor() {
 
 type Tally = { marked: number; unmarked: number; disagreed: number };
 
-async function decideSpan(from: number, to: number, tally: Tally) {
+async function decideSpan(
+  from: number,
+  to: number,
+  answeredNow: ReadonlySet<string>,
+  tally: Tally,
+) {
   const facts = await readSpan(from, to);
   if (facts.mints.length === 0) return;
   const tokenIds = facts.mints.map((mint) => mint.tokenId);
@@ -71,21 +73,21 @@ async function decideSpan(from: number, to: number, tally: Tally) {
     readStored(unique([...tokenIds, ...used])),
     readCosmoAnswers(tokenIds),
   ]);
-  const known = new Set(
+  const knownReprints = new Set(
     [...stored].filter(([, row]) => row.variant === "reprint").map(([tokenId]) => tokenId),
   );
-  const decisions = decideReprints({ ...facts, known, cosmo }, from, to);
-  const { upserts, deletes, disagreed } = planWrites(decisions, stored);
+  const decisions = decideReprints({ ...facts, knownReprints, cosmo }, from, to);
+  const { upserts, deletes, disagreed } = planWrites(decisions, stored, answeredNow);
   await upsertRows(upserts);
   if (deletes.length > 0) {
     await indexer.delete(objektVariants).where(inArray(objektVariants.tokenId, deletes));
   }
-  count(tally, upserts, stored);
-  tally.unmarked += deletes.filter((tokenId) => known.has(tokenId)).length;
+  tallyChanges(tally, upserts, stored);
+  tally.unmarked += deletes.filter((tokenId) => knownReprints.has(tokenId)).length;
   tally.disagreed += disagreed;
 }
 
-function count(tally: Tally, upserts: Row[], stored: ReadonlyMap<string, Stored>) {
+function tallyChanges(tally: Tally, upserts: Row[], stored: ReadonlyMap<string, Stored>) {
   for (const row of upserts) {
     const was = stored.get(row.tokenId)?.variant === "reprint";
     if (row.variant === "reprint" && !was) tally.marked++;
@@ -115,7 +117,7 @@ async function readCosmoAnswers(tokenIds: string[]) {
         isNotNull(cosmoObjekt.variant),
       ),
     );
-  return new Map(rows.map((row) => [row.tokenId, row.variant === REPRINT_VARIANT]));
+  return new Map(rows.map((row) => [row.tokenId, row.variant === COSMO_REPRINT_VARIANT]));
 }
 
 async function upsertRows(rows: Row[]) {
@@ -132,10 +134,20 @@ async function upsertRows(rows: Row[]) {
   `);
 }
 
-/**
- * Takes in what Cosmo said since the last run about objekts the pass may have gone by. Where that
- * changes a mark, the pass goes back to the objekt's mint, so ones spun or gridded from it follow.
- */
+async function rewindCursorTo(tokenIds: string[]) {
+  if (tokenIds.length === 0) return;
+  const [oldest] = await indexer
+    .select({
+      at: sql<number | null>`extract(epoch FROM min(${objekts.mintedAt})) * 1000`.mapWith(Number),
+    })
+    .from(objekts)
+    .where(inArray(objekts.id, tokenIds));
+  if (oldest?.at && oldest.at < (await readCursor())) {
+    await redis.set(CURSOR_KEY, String(Math.max(oldest.at, REPRINTS_FROM)));
+  }
+}
+
+/** A changed mark takes the pass back to the objekt's mint, so ones spun or gridded from it follow. */
 async function takeCosmoAnswers(tally: Tally) {
   const due = await db
     .select({ tokenId: cosmoObjekt.tokenId, variant: cosmoObjekt.variant })
@@ -143,40 +155,15 @@ async function takeCosmoAnswers(tally: Tally) {
     .where(eq(cosmoObjekt.variantDue, true))
     .orderBy(asc(cosmoObjekt.tokenId))
     .limit(DUE_LIMIT);
-  if (due.length === 0) return;
+  if (due.length === 0) return new Set<string>();
 
   const stored = await readStored(due.map((row) => row.tokenId));
-  const upserts: Row[] = [];
-  for (const { tokenId, variant } of due) {
-    const row = stored.get(tokenId);
-    if (variant === REPRINT_VARIANT) {
-      if (row?.variant !== "reprint" || row.source !== "cosmo")
-        upserts.push({ tokenId, variant: "reprint", source: "cosmo" });
-    } else if (row?.variant === "reprint") {
-      upserts.push({ tokenId, variant: "original", source: "cosmo" });
-    }
-  }
-  const changed = upserts.filter((row) => stored.get(row.tokenId)?.variant !== row.variant);
-  if (changed.length > 0) {
-    const [oldest] = await indexer
-      .select({
-        at: sql<number | null>`extract(epoch FROM min(${objekts.mintedAt})) * 1000`.mapWith(Number),
-      })
-      .from(objekts)
-      .where(
-        inArray(
-          objekts.id,
-          changed.map((row) => row.tokenId),
-        ),
-      );
-    // before the rows: a run cut short here finds them due again, and would see no change to go back for
-    const cursor = await readCursor();
-    if (oldest?.at && oldest.at < cursor) {
-      await redis.set(CURSOR_KEY, String(Math.max(oldest.at, REPRINTS_FROM)));
-    }
-  }
+  const answers = new Map(due.map((row) => [row.tokenId, row.variant === COSMO_REPRINT_VARIANT]));
+  const { upserts, changed } = planAnswers(answers, stored);
+  // before the rows: a run cut short here finds them due again, and would see no change to go back for
+  await rewindCursorTo(changed);
   await upsertRows(upserts);
-  count(tally, upserts, stored);
+  tallyChanges(tally, upserts, stored);
   await db.execute(sql`
     UPDATE cosmo_objekt co SET variant_due = false
     FROM unnest(
@@ -186,4 +173,5 @@ async function takeCosmoAnswers(tally: Tally) {
     -- a newer answer than the one read here stays due
     WHERE co.token_id = d.token_id AND co.variant = d.variant
   `);
+  return new Set(answers.keys());
 }

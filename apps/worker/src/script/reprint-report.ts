@@ -11,15 +11,16 @@
  */
 import { db } from "@repo/db";
 import { indexer } from "@repo/db/indexer";
+import { collections, objekts } from "@repo/db/indexer/schema";
 import { cosmoObjekt } from "@repo/db/schema";
-import { isNotNull, sql } from "drizzle-orm";
+import { eq, inArray, isNotNull, sql } from "drizzle-orm";
 
 import { readSpan, settledUntil, SPAN_MS } from "@/lib/reprint-db";
 import {
   type Decision,
   decideReprints,
   REPRINT_SALES,
-  REPRINT_VARIANT,
+  COSMO_REPRINT_VARIANT,
   REPRINTS_FROM,
 } from "@/lib/reprint-rule";
 
@@ -59,39 +60,41 @@ const cosmo = new Map(
 const nameOf = ({ mint }: Decision) =>
   `${mint.tokenId} ${mint.season} ${mint.member} ${mint.collectionNo}, ${new Date(mint.at).toISOString()}`;
 
-const known = new Set<string>();
+const walked = new Set<string>();
+const knownReprints = new Set<string>();
 const ways = new Map<
   string,
   { reprint: number; original: number; agree: number; differ: number }
 >();
 const differing: string[] = [];
 const undecided: string[] = [];
-const late: string[] = [];
+const outsideSale: string[] = [];
 const oddWords = new Map<string, number>();
-const saleEnd = Math.max(...REPRINT_SALES.map((sale) => sale.until));
+const SOLD_CLASSES = new Set(REPRINT_SALES.map((sale) => sale.class));
 
 for (let from = REPRINTS_FROM; from < until; from += SPAN_MS) {
   const to = Math.min(from + SPAN_MS, until);
   const facts = await readSpan(from, to);
-  for (const decision of decideReprints({ ...facts, known, cosmo: new Map() }, from, to)) {
+  for (const decision of decideReprints({ ...facts, knownReprints, cosmo: new Map() }, from, to)) {
     const { mint, reprint, way } = decision;
-    if (reprint) known.add(mint.tokenId);
+    walked.add(mint.tokenId);
+    if (reprint) knownReprints.add(mint.tokenId);
     const said = cosmo.get(mint.tokenId);
     if (reprint === null) {
       undecided.push(`${nameOf(decision)}${said ? `, Cosmo: ${said}` : ""}`);
       continue;
     }
-    if (way === null && mint.class !== "Special" && mint.at >= saleEnd) late.push(nameOf(decision));
+    if (way === null && SOLD_CLASSES.has(mint.class)) outsideSale.push(nameOf(decision));
 
     const key = way ?? "none of them";
     const tally = ways.get(key) ?? { reprint: 0, original: 0, agree: 0, differ: 0 };
     ways.set(key, tally);
     tally[reprint ? "reprint" : "original"]++;
     if (said === undefined || said === null) continue;
-    if (said !== REPRINT_VARIANT && said !== "none") {
+    if (said !== COSMO_REPRINT_VARIANT && said !== "none") {
       oddWords.set(said, (oddWords.get(said) ?? 0) + 1);
     }
-    if ((said === REPRINT_VARIANT) === reprint) tally.agree++;
+    if ((said === COSMO_REPRINT_VARIANT) === reprint) tally.agree++;
     else {
       tally.differ++;
       differing.push(
@@ -101,10 +104,19 @@ for (let from = REPRINTS_FROM; from < until; from += SPAN_MS) {
   }
 }
 
-function list(title: string, lines: string[]) {
+const unjudgedIds = [...cosmo]
+  .filter(([tokenId, said]) => said === COSMO_REPRINT_VARIANT && !walked.has(tokenId))
+  .map(([tokenId]) => tokenId);
+const unjudged = await indexer
+  .select({ id: objekts.id, slug: collections.slug, mintedAt: objekts.mintedAt })
+  .from(objekts)
+  .innerJoin(collections, eq(objekts.collectionId, collections.id))
+  .where(inArray(objekts.id, unjudgedIds));
+
+function list(title: string, lines: string[], sample = SAMPLE) {
   console.log(`\n${title}: ${lines.length}`);
-  for (const line of lines.slice(0, SAMPLE)) console.log(`  ${line}`);
-  if (lines.length > SAMPLE) console.log(`  and ${lines.length - SAMPLE} more`);
+  for (const line of lines.slice(0, sample)) console.log(`  ${line}`);
+  if (lines.length > sample) console.log(`  and ${lines.length - sample} more`);
 }
 
 console.log(
@@ -112,7 +124,11 @@ console.log(
 );
 console.table(Object.fromEntries(ways));
 if (oddWords.size > 0) console.log("Variants other than REPRINT:", Object.fromEntries(oddWords));
-list("Cosmo disagrees", differing);
+list("Cosmo disagrees", differing, differing.length);
+list(
+  "Cosmo says reprint, but the rule does not cover the objekt or it was minted too recently",
+  unjudged.map((row) => `${row.id} ${row.slug}, ${row.mintedAt}`),
+);
 list("Specials with no grid found", undecided);
-list("First and Double minted after the window with no spin before them", late);
+list("First and Double minted outside their sale with no spin before them", outsideSale);
 process.exit(0);

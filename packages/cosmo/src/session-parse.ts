@@ -88,7 +88,6 @@ const summaryCollectionSchema = z.object({
 });
 export type SummaryCollection = z.infer<typeof summaryCollectionSchema>;
 
-/** Cosmo's word, `none` where it sent null, and null where it sent no such field at all. */
 function variantOf(value: unknown) {
   if (value === undefined) return null;
   if (value === null) return "none";

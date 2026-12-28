@@ -50,7 +50,6 @@ export type ObservedRow = {
   chainHeight: number;
   observedAt: string;
   receivedAt: string | null;
-  /** null when the session's owner has not agreed to it, or Cosmo sent no such field */
   variant: string | null;
 };
 

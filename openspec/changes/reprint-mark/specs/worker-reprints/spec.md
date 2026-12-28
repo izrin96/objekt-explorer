@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Bought in the sale
-An online First or Double objekt of tripleS from Atom01, Binary01, Cream01, Divine01 or Ever01, minted from 2026-12-27 15:00 UTC until one hour after the sale's end at 2027-01-01 15:00 UTC, SHALL be a reprint when no spin produced it.
+An online tripleS objekt minted while the shop sold its season and class, or within one hour after, SHALL be a reprint when no spin produced it. The shop sells the First of one season a day, for 24 hours from 15:00 UTC: Atom01 from 2026-12-27, Binary01 from 2026-12-28, Cream01 from 2026-12-29, Divine01 from 2026-12-30 and Ever01 from 2026-12-31. It sells the Double of all five from 2026-12-27 15:00 UTC to 2027-01-01 15:00 UTC.
 
 #### Scenario: Several bought at once
 - **WHEN** rin.t receives three Atom01 JiWoo 116Z in one transaction during the sale
@@ -12,6 +12,10 @@ An online First or Double objekt of tripleS from Atom01, Binary01, Cream01, Divi
 #### Scenario: One bought
 - **WHEN** rin.t, who spun nothing in the 10 minutes before, receives one Atom01 JiWoo 107Z during the sale
 - **THEN** it is a reprint
+
+#### Scenario: A First outside its season's day
+- **WHEN** rin.t receives an Atom01 First at 2026-12-29 03:00 UTC, with no spin in the 10 minutes before
+- **THEN** it is not a reprint, since only Binary01's First is on sale
 
 #### Scenario: A physical objekt scanned during the sale
 - **WHEN** rin.t scans a physical Ever01 Double and its offline objekt is minted during the sale
