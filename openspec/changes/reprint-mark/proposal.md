@@ -23,7 +23,7 @@ Routes: `/@$nickname` and its lists, `/list/$slug`, `/market`, `/trade` and its 
 - Serials. Reprints run on from the original's last serial, and ours already match.
 - The CSV export and the Discord format.
 - Tilt or moving light on cards, and any glow or sparkles outside the drawer.
-- Activity's own spin pairing, which can take an objekt bought within 10 minutes of a spin for its reward.
+- Spin pairing itself, which `spin-reward-same-season` corrects and this change reuses. It can still take a single objekt of the same season, bought within 10 minutes of a spin that broke, for its reward.
 
 ## Capabilities
 

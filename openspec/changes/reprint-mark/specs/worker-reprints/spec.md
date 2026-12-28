@@ -22,7 +22,7 @@ An online First or Double objekt of tripleS from Atom01, Binary01, Cream01, Divi
 - **THEN** it is not a reprint
 
 ### Requirement: Spun from a reprint
-The objekt a spin produced SHALL be a reprint when the objekt spun was one, and SHALL NOT be one when it was not, during the sale and after it. A spin and its result SHALL be paired as `web-spin-results` Spin reward pairing says, except that objekts minted to one address in the same transaction SHALL never be a spin's result.
+The objekt a spin produced SHALL be a reprint when the objekt spun was one, and SHALL NOT be one when it was not, during the sale and after it. A spin and its result SHALL be paired as `web-spin-results` says under Spin reward pairing and Objekts that arrive together.
 
 #### Scenario: A reprint spun
 - **WHEN** rin.t spins a reprint and receives Ever01 Lynn 113Z 15 seconds later

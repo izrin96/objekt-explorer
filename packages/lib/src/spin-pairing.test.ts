@@ -5,7 +5,7 @@ import {
   pairSpins,
   pairSpinsInWindows,
   SPIN_REWARD_WINDOW_MS,
-  type SpinEvent,
+  type SpinMint,
   spinOutcome,
   spinNotes,
   spinRole,
@@ -15,9 +15,13 @@ import {
 const T0 = Date.parse("2026-11-07T12:00:00Z");
 const sec = (s: number) => T0 + s * 1000;
 
-function ev(id: string, at: number, artist = "tripleS", address = "0xabc"): SpinEvent {
-  return { id, address, at, artist };
+function ev(id: string, at: number, artist = "tripleS", address = "0xabc"): SpinMint {
+  return { id, address, at, artist, season: "Divine02", tx: `tx-${id}` };
 }
+
+const ofSeason = (season: string, event: SpinMint): SpinMint => ({ ...event, season });
+const together = (...mints: SpinMint[]) =>
+  mints.map((mint) => Object.assign(mint, { tx: "tx-together" }));
 
 describe("pairSpins", () => {
   test("a single spin takes the next mint of its artist", () => {
@@ -133,6 +137,81 @@ describe("pairSpins", () => {
         "s",
       ),
     ).toBe("m");
+  });
+});
+
+describe("pairSpins by season", () => {
+  test("a mint of another season is not a reward", () => {
+    const pairs = pairSpins(
+      [ofSeason("Ever01", ev("s", sec(0)))],
+      [ofSeason("Atom01", ev("m", sec(240)))],
+    );
+    expect(pairs.size).toBe(0);
+  });
+
+  test("a reward goes to the spin of its season, although another spin is newer", () => {
+    const pairs = pairSpins(
+      [ofSeason("Divine01", ev("old", sec(0))), ofSeason("Divine02", ev("new", sec(5)))],
+      [ofSeason("Divine01", ev("m", sec(20)))],
+    );
+    expect(pairs).toEqual(new Map([["old", "m"]]));
+  });
+});
+
+describe("pairSpins with objekts that arrive together", () => {
+  const four = (at: number) => together(ev("b1", at), ev("b2", at), ev("b3", at), ev("b4", at));
+
+  test("a bundle bought after a spin is not its reward", () => {
+    expect(pairSpins([ev("s", sec(0))], four(sec(120))).size).toBe(0);
+  });
+
+  test("a bundle leaves the spin open for the reward after it", () => {
+    const pairs = pairSpins([ev("s", sec(0))], [...four(sec(59)), ev("m", sec(85))]);
+    expect(pairs).toEqual(new Map([["s", "m"]]));
+  });
+
+  test("a bundle larger than the open spins takes none of them", () => {
+    const spins = [ev("a", sec(0)), ev("b", sec(20)), ev("c", sec(40))];
+    expect(pairSpins(spins, four(sec(60))).size).toBe(0);
+  });
+
+  test("two rewards in one transaction each go to a spin", () => {
+    const pairs = pairSpins(
+      [ev("a", sec(0)), ev("b", sec(22))],
+      together(ev("m1", sec(35)), ev("m2", sec(35))),
+    );
+    expect(pairs).toEqual(
+      new Map([
+        ["b", "m1"],
+        ["a", "m2"],
+      ]),
+    );
+  });
+
+  test("two objekts for two spins of which one is another season are a purchase", () => {
+    const pairs = pairSpins(
+      [ofSeason("Divine01", ev("a", sec(0))), ev("b", sec(22))],
+      together(ev("m1", sec(35)), ev("m2", sec(35))),
+    );
+    expect(pairs.size).toBe(0);
+  });
+
+  test("one transaction for several people is counted per person", () => {
+    const pairs = pairSpins(
+      [ev("s", sec(0))],
+      together(
+        ev("other", sec(10), "tripleS", "0xdef"),
+        ev("m", sec(10)),
+        ev("another", sec(10), "tripleS", "0x123"),
+      ),
+    );
+    expect(pairs).toEqual(new Map([["s", "m"]]));
+  });
+
+  test("a single mint in the same second as a bundle is still the reward", () => {
+    const [b1, b2] = together(ev("b1", sec(30)), ev("b9", sec(30)));
+    const pairs = pairSpins([ev("s", sec(0))], [b1!, ev("b5", sec(30)), b2!]);
+    expect(pairs).toEqual(new Map([["s", "b5"]]));
   });
 });
 

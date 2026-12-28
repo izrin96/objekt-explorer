@@ -45,9 +45,7 @@ The cursor is a Redis key. Losing it starts again from the sale's opening, which
 
 ### 3. Spins
 
-`pairSpins` in `@repo/lib/spin-pairing` is reused. Mints that share a transaction and a receiver are taken out before pairing: a spin gives one objekt, and 78 batches in 50 minutes landed within 10 minutes of a spin. A single objekt bought within 10 minutes of a spin that broke can still be paired with it; that is the known weak case, and Cosmo's answer corrects it where we have one.
-
-Any season counts for a spin's result, since Cosmo's rule names no season.
+`pairSpins` in `@repo/lib/spin-pairing` is reused as it is (`spin-reward-same-season`): a result has the artist and season of the objekt spun, and objekts that reach one address in one transaction are results only when each has a spin of its own. That keeps out the sale's bundles, of which 78 in 50 minutes landed within 10 minutes of a spin. A single objekt of the same season bought within 10 minutes of a spin that broke can still be paired with it; that is the known weak case, and Cosmo's answer corrects it where we have one.
 
 ### 4. Grids
 

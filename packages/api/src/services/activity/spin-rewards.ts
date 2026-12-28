@@ -2,7 +2,13 @@ import { indexer } from "@repo/db/indexer";
 import { collections, objekts, transfers } from "@repo/db/indexer/schema";
 import { Addresses } from "@repo/lib";
 import { mapOwnedObjekt, mapTransfer } from "@repo/lib/server/objekt";
-import { pairSpinsInWindows, type SpinEvent, spinNotes, spinWindows } from "@repo/lib/spin-pairing";
+import {
+  pairSpinsInWindows,
+  type SpinEvent,
+  type SpinMint,
+  spinNotes,
+  spinWindows,
+} from "@repo/lib/spin-pairing";
 import { eq, inArray, sql } from "drizzle-orm";
 
 import type { TransferItem } from "../../schemas/transfers";
@@ -15,13 +21,14 @@ type PageRow = {
 type SpinFields = Pick<TransferItem, "spin" | "rewardOf">;
 type SpinReward = NonNullable<NonNullable<SpinFields["spin"]>["reward"]>;
 
-/** the driver may hand a timestamptz back as a Date or a string */
 type EventRow = {
   kind: "spin" | "mint";
   id: string;
   address: string;
   at: string | Date;
+  tx: string;
   artist: string;
+  season: string;
 };
 
 /**
@@ -45,7 +52,11 @@ export async function withSpinRewards<T extends PageRow>(rows: T[]): Promise<(T 
   const windowsSql = sql`unnest(
     ${sql.param(addresses)}::text[], ${sql.param(starts)}::timestamptz[], ${sql.param(ends)}::timestamptz[]
   ) AS w(address, lo, hi)`;
-  const artistSql = sql`(SELECT artist FROM collection WHERE id = t.collection_id)`;
+  // LIMIT 1 keeps this a lookup per row: as a plain join the planner hashes the whole collection
+  // table, and 11 ms became 75 on prod
+  const collectionSql = sql`CROSS JOIN LATERAL (
+    SELECT artist, season FROM collection WHERE id = t.collection_id LIMIT 1
+  ) c`;
 
   const [events, clock] = await Promise.all([
     // the planner cannot see how narrow each window is, so it costs every probe as a long scan
@@ -53,32 +64,36 @@ export async function withSpinRewards<T extends PageRow>(rows: T[]): Promise<(T 
     indexer.transaction(async (tx) => {
       await tx.execute(sql`SET LOCAL jit = off`);
       return tx.execute<EventRow>(sql`
-        SELECT 'mint' AS kind, t.id, w.address, t.timestamp AS at, ${artistSql} AS artist
+        SELECT 'mint' AS kind, t.id, w.address, t.timestamp AS at, t.hash AS tx, c.artist, c.season
         FROM ${windowsSql}
         CROSS JOIN LATERAL (
-          SELECT id, timestamp, collection_id FROM transfer
+          SELECT id, timestamp, collection_id, hash FROM transfer
           WHERE "from" = ${Addresses.NULL} AND "to" = w.address AND timestamp BETWEEN w.lo AND w.hi
         ) t
+        ${collectionSql}
         UNION ALL
-        SELECT 'spin', t.id, w.address, t.timestamp, ${artistSql}
+        SELECT 'spin', t.id, w.address, t.timestamp, t.hash, c.artist, c.season
         FROM ${windowsSql}
         CROSS JOIN LATERAL (
-          SELECT id, timestamp, collection_id FROM transfer
+          SELECT id, timestamp, collection_id, hash FROM transfer
           WHERE "from" = w.address AND "to" = ${Addresses.SPIN} AND timestamp BETWEEN w.lo AND w.hi
         ) t
+        ${collectionSql}
       `);
     }),
     indexerClock(),
   ]);
 
   const spins: SpinEvent[] = [];
-  const mints: SpinEvent[] = [];
+  const mints: SpinMint[] = [];
   for (const row of events.rows) {
     const event = {
       id: row.id,
       address: row.address,
       at: new Date(row.at).getTime(),
       artist: row.artist,
+      season: row.season,
+      tx: row.tx,
     };
     (row.kind === "spin" ? spins : mints).push(event);
   }

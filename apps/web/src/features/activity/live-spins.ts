@@ -1,6 +1,6 @@
 import type { ActivityItem, ActivityParams } from "@repo/api/schemas/activity";
 import { Addresses } from "@repo/lib";
-import { pairSpins, type SpinEvent } from "@repo/lib/spin-pairing";
+import { pairSpins, type SpinMint } from "@repo/lib/spin-pairing";
 
 import { getEventKind, type LiveFeed } from "./live-feed";
 
@@ -10,11 +10,13 @@ export function withPendingSpin(item: ActivityItem): ActivityItem {
     : item;
 }
 
-const asSpinEvent = (item: ActivityItem, address: string): SpinEvent => ({
+const asPairingEvent = (item: ActivityItem, address: string): SpinMint => ({
   id: item.transfer.id,
   address,
   at: Date.parse(item.transfer.timestamp),
   artist: item.objekt.artist,
+  season: item.objekt.season,
+  tx: item.transfer.hash,
 });
 
 export function pairLiveRewards(
@@ -33,16 +35,21 @@ export function pairLiveRewards(
   }
   for (const reward of prev.rewards.values()) claimed.add(reward.transfer.id);
 
-  const mints = new Map<string, ActivityItem>();
-  for (const item of batch) {
-    if (
-      getEventKind(item.transfer.from, item.transfer.to) === "mint" &&
-      item.transfer.to !== Addresses.SPIN &&
-      !claimed.has(item.transfer.id)
-    )
-      mints.set(item.transfer.id, item);
-  }
-  if (mints.size === 0) return prev;
+  const unclaimedMints = (items: ActivityItem[]) =>
+    items.filter(
+      ({ transfer }) =>
+        getEventKind(transfer.from, transfer.to) === "mint" &&
+        transfer.to !== Addresses.SPIN &&
+        !claimed.has(transfer.id),
+    );
+  const arrived = new Set(unclaimedMints(batch).map(({ transfer }) => transfer.hash));
+  if (arrived.size === 0) return prev;
+  // the socket sends one transfer at a time, so a batch can hold only part of a transaction
+  const mints = new Map(
+    unclaimedMints(known)
+      .filter(({ transfer }) => arrived.has(transfer.hash))
+      .map((item) => [item.transfer.id, item]),
+  );
 
   const settled = new Set(prev.rewards.keys());
   for (const item of known) {
@@ -59,8 +66,8 @@ export function pairLiveRewards(
   if (pending.size === 0) return prev;
 
   const pairs = pairSpins(
-    [...pending.values()].map((item) => asSpinEvent(item, item.transfer.from)),
-    [...mints.values()].map((item) => asSpinEvent(item, item.transfer.to)),
+    [...pending.values()].map((item) => asPairingEvent(item, item.transfer.from)),
+    [...mints.values()].map((item) => asPairingEvent(item, item.transfer.to)),
   );
   if (pairs.size === 0) return prev;
 

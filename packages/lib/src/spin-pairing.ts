@@ -9,10 +9,13 @@ export type SpinEvent = {
   address: string;
   at: number;
   artist: string;
+  season: string;
 };
 
-export function pairSpins(spins: SpinEvent[], mints: SpinEvent[]): Map<string, string> {
-  const byAddress = new Map<string, { spins: SpinEvent[]; mints: SpinEvent[] }>();
+export type SpinMint = SpinEvent & { tx: string };
+
+export function pairSpins(spins: SpinEvent[], mints: SpinMint[]): Map<string, string> {
+  const byAddress = new Map<string, { spins: SpinEvent[]; mints: SpinMint[] }>();
   const slot = (address: string) => {
     let entry = byAddress.get(address);
     if (!entry) {
@@ -27,21 +30,32 @@ export function pairSpins(spins: SpinEvent[], mints: SpinEvent[]): Map<string, s
   const pairs = new Map<string, string>();
   for (const entry of byAddress.values()) {
     const ordered = [...entry.spins].sort(byTime);
-    const open: SpinEvent[] = [];
+    let open: SpinEvent[] = [];
     let next = 0;
-    for (const mint of [...entry.mints].sort(byTime)) {
-      while (next < ordered.length && ordered[next]!.at <= mint.at) open.push(ordered[next++]!);
-      const artist = mint.artist.toLowerCase();
-      const index = open.findLastIndex(
-        (spin) =>
-          mint.at - spin.at <= SPIN_REWARD_WINDOW_MS && spin.artist.toLowerCase() === artist,
-      );
-      if (index === -1) continue;
-      pairs.set(open[index]!.id, mint.id);
-      open.splice(index, 1);
+    const arrivals = Map.groupBy([...entry.mints].sort(byTime), (mint) => mint.tx);
+    for (const together of arrivals.values()) {
+      // a transaction's mints share one timestamp, so the first one's time stands for all
+      while (next < ordered.length && ordered[next]!.at <= together[0]!.at)
+        open.push(ordered[next++]!);
+      const left = [...open];
+      const rewards = together.map((mint) => {
+        const index = left.findLastIndex((spin) => canReward(spin, mint));
+        return index === -1 ? null : ([left.splice(index, 1)[0]!.id, mint.id] as const);
+      });
+      if (!rewards.every((reward) => reward !== null)) continue;
+      for (const [spinId, mintId] of rewards) pairs.set(spinId, mintId);
+      open = left;
     }
   }
   return pairs;
+}
+
+function canReward(spin: SpinEvent, mint: SpinMint) {
+  return (
+    mint.at - spin.at <= SPIN_REWARD_WINDOW_MS &&
+    spin.season === mint.season &&
+    spin.artist.toLowerCase() === mint.artist.toLowerCase()
+  );
 }
 
 export function spinOutcome(spinAt: number, rewarded: boolean, clock: number): SpinOutcome {
@@ -94,18 +108,18 @@ export function spinWindows(rows: { from: string; to: string; at: number }[]): S
 export function pairSpinsInWindows(
   windows: SpinWindow[],
   spins: SpinEvent[],
-  mints: SpinEvent[],
+  mints: SpinMint[],
 ): Map<string, string> {
-  const groups = windows.map(() => ({ spins: [] as SpinEvent[], mints: [] as SpinEvent[] }));
-  const place = (event: SpinEvent, side: "spins" | "mints") => {
+  const groups = windows.map(() => ({ spins: [] as SpinEvent[], mints: [] as SpinMint[] }));
+  const groupOf = (event: SpinEvent) => {
     const address = event.address.toLowerCase();
     const index = windows.findIndex(
       (w) => w.address === address && event.at >= w.from && event.at <= w.to,
     );
-    if (index !== -1) groups[index]![side].push(event);
+    return groups[index];
   };
-  for (const spin of spins) place(spin, "spins");
-  for (const mint of mints) place(mint, "mints");
+  for (const spin of spins) groupOf(spin)?.spins.push(spin);
+  for (const mint of mints) groupOf(mint)?.mints.push(mint);
 
   const pairs = new Map<string, string>();
   for (const group of groups) {

@@ -27,16 +27,16 @@ describe("live spin rewards", () => {
   const spin = (id: string, s: number, extra: Partial<ActivityItem> = {}) =>
     withPendingSpin(
       fromPartial<ActivityItem>({
-        transfer: { id, from: WALLET, to: Addresses.SPIN, timestamp: at(s) },
-        objekt: { artist: "triples" },
+        transfer: { id, from: WALLET, to: Addresses.SPIN, timestamp: at(s), hash: `tx-${id}` },
+        objekt: { artist: "triples", season: "Divine02" },
         nickname: {},
         ...extra,
       }),
     );
   const mint = (id: string, s: number, extra: Partial<ActivityItem> = {}) =>
     fromPartial<ActivityItem>({
-      transfer: { id, from: Addresses.NULL, to: WALLET, timestamp: at(s) },
-      objekt: { artist: "triples" },
+      transfer: { id, from: Addresses.NULL, to: WALLET, timestamp: at(s), hash: `tx-${id}` },
+      objekt: { artist: "triples", season: "Divine02" },
       nickname: {},
       ...extra,
     });
@@ -74,6 +74,54 @@ describe("live spin rewards", () => {
       rewards: paired.rewards,
     });
     expect(row?.spin?.reward?.transfer.id).toBe("m");
+  });
+
+  const together = (items: ActivityItem[]) =>
+    items.map((item) => ({ ...item, transfer: { ...item.transfer, hash: "tx-together" } }));
+
+  test("an objekt bought from another season leaves the spin pending", () => {
+    const feed = addToFeed(emptyFeed(KEY), KEY, [spin("s", 0)], [], false);
+    const bought = mint("m", 15);
+    bought.objekt = { ...bought.objekt, season: "Atom01" };
+    expect(pairLiveRewards(feed, KEY, [bought], []).rewards.size).toBe(0);
+  });
+
+  test("a bundle after a pending spin is bought, and the reward after it still pairs", () => {
+    const feed = addToFeed(emptyFeed(KEY), KEY, [spin("s", 0)], [], false);
+    const bought = pairLiveRewards(feed, KEY, together([mint("b1", 15), mint("b2", 15)]), []);
+    expect(bought.rewards.size).toBe(0);
+    const paired = pairLiveRewards(bought, KEY, [mint("m", 30)], []);
+    expect(paired.rewards.get("s")?.transfer.id).toBe("m");
+  });
+
+  test("a replay that holds the end of a bundle counts the rest from the loaded page", () => {
+    const bundle = together([mint("b1", 15), mint("b2", 15), mint("b3", 15), mint("b4", 15)]);
+    const feed = pairLiveRewards(emptyFeed(KEY), KEY, bundle.slice(3), [spin("s", 0), ...bundle]);
+    expect(feed.rewards.size).toBe(0);
+  });
+
+  test("a bundle split over two messages is still bought", () => {
+    const bundle = together([mint("b1", 15), mint("b2", 15), mint("b3", 15), mint("b4", 15)]);
+    let feed = addToFeed(emptyFeed(KEY), KEY, [spin("s", 0)], [], false);
+    feed = pairLiveRewards(feed, KEY, bundle.slice(0, 3), []);
+    feed = addToFeed(feed, KEY, bundle.slice(0, 3), [], false);
+    expect(pairLiveRewards(feed, KEY, bundle.slice(3), []).rewards.size).toBe(0);
+  });
+
+  test("two rewards in one transaction split over two messages each fill a spin", () => {
+    const [m1, m2] = together([mint("m1", 15), mint("m2", 15)]);
+    let feed = addToFeed(emptyFeed(KEY), KEY, [spin("a", 0), spin("b", 5)], [], false);
+    feed = pairLiveRewards(feed, KEY, [m1!], []);
+    feed = pairLiveRewards(addToFeed(feed, KEY, [m1!], [], false), KEY, [m2!], []);
+    expect(feed.rewards.get("b")?.transfer.id).toBe("m1");
+    expect(feed.rewards.get("a")?.transfer.id).toBe("m2");
+  });
+
+  test("two rewards in one transaction each fill a spin", () => {
+    const feed = addToFeed(emptyFeed(KEY), KEY, [spin("a", 0), spin("b", 5)], [], false);
+    const paired = pairLiveRewards(feed, KEY, together([mint("m1", 15), mint("m2", 15)]), []);
+    expect(paired.rewards.get("b")?.transfer.id).toBe("m1");
+    expect(paired.rewards.get("a")?.transfer.id).toBe("m2");
   });
 
   test("a replayed batch pairs nothing twice", () => {

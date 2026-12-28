@@ -50,10 +50,13 @@ Every way is a mint, a transfer from the zero address. The mint never says which
 
 The owner sends an objekt to the spin address and gets another one, or nothing.
 
-- We pair a spin with the owner's next mint of the same artist within 10 minutes. (Code: `packages/lib/src/spin-pairing.ts`; rules in `openspec/specs/web-spin-results/`)
+- We pair a spin with the owner's next mint of the same artist and season within 10 minutes. (Code: `packages/lib/src/spin-pairing.ts`; rules in `openspec/specs/web-spin-results/`)
+- The reward has the season of the objekt spun: all 3,835 spins that stood alone on 2026-12-25 and 26 and in the first four hours of the Reprint sale, in tripleS, ARTMS and idntt. (Measured)
 - Spins give mostly First, or Basic for idntt, and a few Welcome, Special and Premier. (Measured: one day to 2026-12-27)
 - An old season keeps growing through spins after its sale ended: 200 to 600 season 01 tripleS mints a day in the week before 2026-12-27. (Measured)
-- **Trap:** objekts bought within 10 minutes of a spin can be taken for its result. Several mints to one address in one transaction are a purchase, never a spin.
+- Several mints to one address in one transaction are a purchase, unless each has a spin of its own waiting. (Code: the same file)
+- Cosmo sometimes mints many people's rewards in one transaction, and twice in the eight days to 2026-12-26 someone got two in it. (Measured)
+- **Trap:** a single objekt of the same artist and season, bought within 10 minutes of a spin that broke, can be taken for its result. (Code)
 
 ### Special Grid
 
