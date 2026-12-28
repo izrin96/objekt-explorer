@@ -12,6 +12,7 @@ import { getCollectionColumns } from "../objekt/collection-columns";
 import { withSpinRewards } from "./spin-rewards";
 
 const PAGE_SIZE = 300;
+const FEW_COLLECTIONS = 100;
 const FIRST_SEARCH_SIZE = 10_000;
 const WIDER_SEARCH_SIZE = 50_000;
 
@@ -150,6 +151,13 @@ function newestInCollections(transferFilters: SQL[], collectionFilters: SQL[]) {
         .orderBy(desc(newest.timestamp), desc(newest.id))
         .limit(PAGE_SIZE + 1);
     };
+
+    const collectionsUpToLimit = await tx
+      .select({ id: collections.id })
+      .from(collections)
+      .where(and(...collectionFilters))
+      .limit(FEW_COLLECTIONS + 1);
+    if (collectionsUpToLimit.length <= FEW_COLLECTIONS) return readEachCollection();
 
     let found = await searchRecent(FIRST_SEARCH_SIZE);
     const widerSearchShouldFillPage =
