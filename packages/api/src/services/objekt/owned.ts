@@ -5,20 +5,7 @@ import { Addresses, chunkMap } from "@repo/lib";
 import { heldKey } from "@repo/lib/held-by-key";
 import { mapOwnedObjekt, overrideCollection } from "@repo/lib/server/objekt";
 import type { HeldObjekt, IndexedObjekt } from "@repo/lib/types/objekt";
-import {
-  type SQL,
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  getColumns,
-  inArray,
-  lt,
-  lte,
-  or,
-  sql,
-} from "drizzle-orm";
+import { type SQL, and, count, desc, eq, getColumns, inArray, lt, lte, or, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 
 import { TOKEN_CHUNK_SIZE } from "../../constants";
@@ -200,26 +187,16 @@ async function countHeld(addr: string) {
         collectionId: objekts.collectionId,
         copies: count().as("copies"),
         minSerial: sql<number>`min(${objekts.serial})`.as("min_serial"),
+        minSerialTokenId:
+          sql<string>`(array_agg(${objekts.id} order by ${objekts.serial}, ${objekts.id}))[1]`.as(
+            "min_serial_token_id",
+          ),
         firstReceivedAt: sql<string | Date>`min(${objekts.receivedAt})`.as("first_received_at"),
       })
       .from(objekts)
       .where(eq(objekts.owner, addr))
       .groupBy(objekts.collectionId),
   );
-
-  const first = indexer
-    .select({ id: objekts.id })
-    .from(objekts)
-    .where(
-      and(
-        eq(objekts.collectionId, held.collectionId),
-        eq(objekts.serial, held.minSerial),
-        eq(objekts.owner, addr),
-      ),
-    )
-    .orderBy(asc(objekts.id))
-    .limit(1)
-    .as("first");
 
   const results = await indexer
     .with(held)
@@ -228,11 +205,10 @@ async function countHeld(addr: string) {
       copies: held.copies,
       minSerial: held.minSerial,
       firstReceivedAt: held.firstReceivedAt,
-      minSerialTokenId: first.id,
+      minSerialTokenId: held.minSerialTokenId,
     })
     .from(held)
-    .innerJoin(collections, eq(collections.id, held.collectionId))
-    .innerJoinLateral(first, sql`true`);
+    .innerJoin(collections, eq(collections.id, held.collectionId));
 
   return results;
 }
