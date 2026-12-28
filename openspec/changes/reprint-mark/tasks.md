@@ -31,7 +31,7 @@ Each task ends with lint, typecheck and build passing for the packages it touche
 ## 5. Check
 
 - [x] 5.1 Walk the surfaces in proposal.md on a local copy with a reprint and an original of one collection, signed in and signed out. Verify: the marks match the specs, and an objekt with no row looks as it does today.
-- [x] 5.2 Document the rule in `apps/worker/AGENTS.md` and the table's owner in `apps/indexer/AGENTS.md`, add a changelog entry in English, and say which `AGENTS.md` files changed. Verify: `bun run check` passes.
+- [x] 5.2 Document the rule in `apps/worker/AGENTS.md` and the table's owner in `apps/indexer/AGENTS.md`, add a changelog entry in English, and say which `AGENTS.md` files changed. Verify: `bun run check` passes. The changelog entry was written, then taken out on 2026-12-29: the owner is not ready to announce it.
 
 ## Workflow follow-up
 
