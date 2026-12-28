@@ -4,6 +4,7 @@ import { Addresses } from "@repo/lib";
 import { mapOwnedObjekt, mapTransfer } from "@repo/lib/server/objekt";
 import {
   pairSpinsInWindows,
+  SPIN_REWARD_WINDOW_MS,
   type SpinEvent,
   type SpinMint,
   spinNotes,
@@ -64,19 +65,28 @@ export async function withSpinRewards<T extends PageRow>(rows: T[]): Promise<(T 
     indexer.transaction(async (tx) => {
       await tx.execute(sql`SET LOCAL jit = off`);
       return tx.execute<EventRow>(sql`
-        SELECT 'mint' AS kind, t.id, w.address, t.timestamp AS at, t.hash AS tx, c.artist, c.season
-        FROM ${windowsSql}
-        CROSS JOIN LATERAL (
-          SELECT id, timestamp, collection_id, hash FROM transfer
-          WHERE "from" = ${Addresses.NULL} AND "to" = w.address AND timestamp BETWEEN w.lo AND w.hi
-        ) t
+        WITH spins AS MATERIALIZED (
+          SELECT t.id, w.address, w.hi, t.timestamp, t.hash, t.collection_id
+          FROM ${windowsSql}
+          CROSS JOIN LATERAL (
+            SELECT id, timestamp, collection_id, hash FROM transfer
+            WHERE "from" = w.address AND "to" = ${Addresses.SPIN} AND timestamp BETWEEN w.lo AND w.hi
+          ) t
+        ), rewardable AS (
+          SELECT address, min(timestamp) AS lo,
+            least(hi, max(timestamp) + ${SPIN_REWARD_WINDOW_MS} * interval '1 millisecond') AS hi
+          FROM spins
+          GROUP BY address, spins.hi
+        )
+        SELECT 'spin' AS kind, t.id, t.address, t.timestamp AS at, t.hash AS tx, c.artist, c.season
+        FROM spins t
         ${collectionSql}
         UNION ALL
-        SELECT 'spin', t.id, w.address, t.timestamp, t.hash, c.artist, c.season
-        FROM ${windowsSql}
+        SELECT 'mint', t.id, r.address, t.timestamp, t.hash, c.artist, c.season
+        FROM rewardable r
         CROSS JOIN LATERAL (
           SELECT id, timestamp, collection_id, hash FROM transfer
-          WHERE "from" = w.address AND "to" = ${Addresses.SPIN} AND timestamp BETWEEN w.lo AND w.hi
+          WHERE "from" = ${Addresses.NULL} AND "to" = r.address AND timestamp BETWEEN r.lo AND r.hi
         ) t
         ${collectionSql}
       `);
