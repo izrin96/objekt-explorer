@@ -12,6 +12,8 @@ import { getCollectionColumns } from "../objekt/collection-columns";
 import { withSpinRewards } from "./spin-rewards";
 
 const PAGE_SIZE = 300;
+const FIRST_SEARCH_SIZE = 10_000;
+const WIDER_SEARCH_SIZE = 50_000;
 
 export async function fetchActivityPage(query: ActivityFeedInput): Promise<ActivityFeedOutput> {
   const transferResults = await fetchTransfers(query);
@@ -99,6 +101,66 @@ function getTypeFilters(type: ActivityFeedInput["type"]): SQL[] {
   return typeFilters[type];
 }
 
+/**
+ * As one `collection_id IN (…)` read, the planner walks back through every transfer when it expects
+ * a match soon. For a collection quiet since long before the cursor, that ran for an hour.
+ */
+function newestInCollections(transferFilters: SQL[], collectionFilters: SQL[]) {
+  return indexer.transaction(async (tx) => {
+    // a statement goes on after its reader leaves, and holds one of the pool's few connections
+    await tx.execute(sql`SET LOCAL statement_timeout = '10s'`);
+
+    const searchRecent = (size: number) => {
+      const recent = tx
+        .select({
+          id: transfers.id,
+          timestamp: transfers.timestamp,
+          collectionId: transfers.collectionId,
+        })
+        .from(transfers)
+        .where(and(...transferFilters))
+        .orderBy(desc(transfers.timestamp), desc(transfers.id))
+        .limit(size)
+        .as("recent");
+      const picked = tx
+        .select({ id: collections.id })
+        .from(collections)
+        .where(and(...collectionFilters));
+      return tx
+        .select({ id: recent.id })
+        .from(recent)
+        .where(inArray(recent.collectionId, picked))
+        .orderBy(desc(recent.timestamp), desc(recent.id))
+        .limit(PAGE_SIZE + 1);
+    };
+
+    const readEachCollection = () => {
+      const newest = tx
+        .select({ id: transfers.id, timestamp: transfers.timestamp })
+        .from(transfers)
+        .where(and(eq(transfers.collectionId, collections.id), ...transferFilters))
+        .orderBy(desc(transfers.timestamp), desc(transfers.id))
+        .limit(PAGE_SIZE + 1)
+        .as("newest");
+      return tx
+        .select({ id: newest.id })
+        .from(collections)
+        .crossJoinLateral(newest)
+        .where(and(...collectionFilters))
+        .orderBy(desc(newest.timestamp), desc(newest.id))
+        .limit(PAGE_SIZE + 1);
+    };
+
+    let found = await searchRecent(FIRST_SEARCH_SIZE);
+    const widerSearchShouldFillPage =
+      found.length * (WIDER_SEARCH_SIZE / FIRST_SEARCH_SIZE) > PAGE_SIZE;
+    if (found.length <= PAGE_SIZE && widerSearchShouldFillPage) {
+      found = await searchRecent(WIDER_SEARCH_SIZE);
+    }
+    return found.length > PAGE_SIZE ? found : readEachCollection();
+  });
+}
+
 async function fetchTransfers(query: ActivityFeedInput) {
   const typeFilters = getTypeFilters(query.type);
   // a row comparison, so the (timestamp, id) indexes seek to the cursor; the same test spelled
@@ -113,12 +175,10 @@ async function fetchTransfers(query: ActivityFeedInput) {
   if (scope.kind === "none") return [];
 
   if (scope.kind === "some") {
-    const ids = await indexer
-      .select({ id: transfers.id })
-      .from(transfers)
-      .where(and(...cursorFilter, ...typeFilters, inArray(transfers.collectionId, scope.ids)))
-      .orderBy(desc(transfers.timestamp), desc(transfers.id))
-      .limit(PAGE_SIZE + 1);
+    const ids = await newestInCollections(
+      [...cursorFilter, ...typeFilters],
+      getCollectionFilters(query),
+    );
 
     if (ids.length === 0) return [];
 
