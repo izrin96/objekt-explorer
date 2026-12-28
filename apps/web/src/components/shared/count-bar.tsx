@@ -19,7 +19,7 @@ export function TotalCount({ count }: { count: number }) {
 /** The row above a grid: the counts (children) on the left, the controls (aside) on the right. */
 export function CountBar({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-2">
+    <div className="flex min-h-7 items-center justify-between gap-2 sm:min-h-6">
       <div className="text-muted-foreground text-xs">{children}</div>
       {aside}
     </div>

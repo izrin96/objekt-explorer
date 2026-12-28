@@ -1,7 +1,8 @@
-import { ArrowsLeftRightIcon, StackSimpleIcon } from "@phosphor-icons/react";
+import { ArrowsLeftRightIcon, PushPinSlashIcon, StackSimpleIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 
-import { Toggle } from "@/components/ui/toggle";
+import { Button } from "@/components/ui/button";
+import { Toggle, TogglePrimitive } from "@/components/ui/toggle";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
@@ -83,5 +84,23 @@ export function CombineDupsToggle({ className }: { className?: string }) {
       icon={<StackSimpleIcon />}
       className={className}
     />
+  );
+}
+
+export function DisablePinToggle() {
+  const on = useFilters((f) => f.hidePin === true);
+  const setFilters = useSetFilters();
+
+  return (
+    <TogglePrimitive
+      pressed={on}
+      onPressedChange={(pressed) => setFilters({ hidePin: pressed || undefined })}
+      render={
+        <Button variant="outline" size="xs" className="data-pressed:border-foreground shrink-0" />
+      }
+    >
+      <PushPinSlashIcon />
+      {m.filter_disable_pin()}
+    </TogglePrimitive>
   );
 }

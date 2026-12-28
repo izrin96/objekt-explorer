@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { PendingStatus } from "@/components/router/pending";
+import { CountBar } from "@/components/shared/count-bar";
 import { EmptyState } from "@/components/shared/empty-state";
 import { MessageMarkup } from "@/components/shared/message-markup";
 import { countMarkup } from "@/components/shared/rich-message";
@@ -11,7 +12,11 @@ import { Button } from "@/components/ui/button";
 import { MenuItem, MenuSeparator } from "@/components/ui/menu";
 import { GenerateDiscordButton } from "@/features/discord/generate-discord-button";
 import type { ExtraFacet } from "@/features/filters/facet-keys";
-import { CombineDupsToggle, TransferableToggle } from "@/features/filters/filter-toggle";
+import {
+  CombineDupsToggle,
+  DisablePinToggle,
+  TransferableToggle,
+} from "@/features/filters/filter-toggle";
 import { LONG_TAIL } from "@/features/filters/long-tail";
 import { isFiltering } from "@/features/filters/search-schema";
 import { useFilters } from "@/features/filters/use-filters";
@@ -272,6 +277,11 @@ export function CollectionView() {
     [filtered, grouped],
   );
 
+  const hasPins = useMemo(
+    () => allOwned.some((objekt) => isObjektOwned(objekt) && objekt.isPin === true),
+    [allOwned],
+  );
+
   const uniqueCount = new Set(filtered.map((objekt) => objekt.collectionId)).size;
   const ownerActions = isProfileAuthed
     ? selectActions(filtered.filter((objekt) => selected.has(objekt.id)))
@@ -307,18 +317,24 @@ export function CollectionView() {
         <CountedGridSkeleton />
       ) : (
         <>
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-muted-foreground text-xs">
-              <MessageMarkup
-                parts={m.profile_count_summary.parts({
-                  shown: `${formatCount(copiesIn(filtered))}${hasNextPage ? "+" : ""}`,
-                  unique: formatCount(uniqueCount),
-                })}
-                markup={countMarkup}
-              />
-            </p>
-            {showActions && filtered.length > 0 && <SelectModeButton />}
-          </div>
+          <CountBar
+            aside={
+              <div className="flex shrink-0 items-center gap-1.5">
+                {hasPins && (filters.hidePin === true || !isFiltering(filters)) && (
+                  <DisablePinToggle />
+                )}
+                {showActions && filtered.length > 0 && <SelectModeButton />}
+              </div>
+            }
+          >
+            <MessageMarkup
+              parts={m.profile_count_summary.parts({
+                shown: `${formatCount(copiesIn(filtered))}${hasNextPage ? "+" : ""}`,
+                unique: formatCount(uniqueCount),
+              })}
+              markup={countMarkup}
+            />
+          </CountBar>
 
           {wanted && filtered.length === 0 && hasNextPage ? (
             <>

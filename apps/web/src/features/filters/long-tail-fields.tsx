@@ -134,12 +134,6 @@ const SWITCHES: readonly {
   patch: (on: boolean) => FilterPatch;
 }[] = [
   {
-    field: "hidePin",
-    label: m.filter_disable_pin,
-    checked: (f) => f.hidePin === true,
-    patch: (on) => ({ hidePin: on || undefined }),
-  },
-  {
     field: "missing",
     label: m.filter_show_missing,
     checked: (f) => f.missing === true || f.unowned === true,

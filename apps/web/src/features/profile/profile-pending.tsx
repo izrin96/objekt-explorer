@@ -55,7 +55,6 @@ const COLLECTION_CONTROL_WIDTHS = [
   "w-28",
   "w-23",
   "w-23 max-md:hidden",
-  "w-22 max-md:hidden",
   "w-26 max-md:hidden",
   "w-26",
   "w-33",
