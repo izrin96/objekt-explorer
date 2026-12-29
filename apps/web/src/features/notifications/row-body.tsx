@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import { collectionName } from "@/features/objekt/collection-name";
 import { progressText } from "@/features/offers/format";
@@ -7,7 +7,7 @@ import { formatTimestamp, relativeTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
-import { PARTNER_TOKEN, splitAround } from "./headline";
+import { PARTNER_TOKEN } from "./headline";
 import { ACTION_LABEL } from "./row-text";
 import type { RowAction } from "./sections";
 import type { Collections } from "./stack";
@@ -44,7 +44,6 @@ export function Headline({
   partner: string;
   unread: boolean;
 }) {
-  const parts = splitAround(text, PARTNER_TOKEN);
   return (
     <span
       className={cn(
@@ -52,19 +51,18 @@ export function Headline({
         unread ? "text-foreground" : "text-muted-foreground",
       )}
     >
-      {parts ? (
-        <>
-          {parts.before}
-          <strong
-            className={cn("font-semibold", unread ? "text-foreground" : "text-foreground/80")}
-          >
-            {partner}
-          </strong>
-          {parts.after}
-        </>
-      ) : (
-        text
-      )}
+      {text.split(PARTNER_TOKEN).map((part, index) => (
+        <Fragment key={index}>
+          {index > 0 && (
+            <strong
+              className={cn("font-semibold", unread ? "text-foreground" : "text-foreground/80")}
+            >
+              {partner}
+            </strong>
+          )}
+          {part}
+        </Fragment>
+      ))}
     </span>
   );
 }

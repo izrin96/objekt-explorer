@@ -6,7 +6,7 @@ import { fromAny } from "@total-typescript/shoehorn";
 import { m } from "@/paraglide/messages";
 import { check } from "@/test/check";
 
-import { PARTNER_TOKEN, splitAround } from "./headline";
+import { PARTNER_TOKEN } from "./headline";
 import {
   ACTION_LABEL,
   alertReasonLabel,
@@ -133,7 +133,7 @@ describe("alertText", () => {
         for (const reason of [undefined, "swap"] as const) {
           const notification = alert(type, count, [{ ...match("a"), reason }]);
           const text = alertText(notification, PARTNER_TOKEN, objektName);
-          check(splitAround(String(text), PARTNER_TOKEN)).not.toBeNull();
+          check(text).toContain(PARTNER_TOKEN);
         }
       }
     }
