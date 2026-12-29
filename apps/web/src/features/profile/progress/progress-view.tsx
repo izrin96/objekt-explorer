@@ -20,11 +20,10 @@ import { ProfileToolbar } from "../profile-toolbar";
 import { useProfile, useProfileColumns } from "../use-profile";
 import { isSpinAddress, useProfileCatalogue } from "../use-profile-objekts";
 import { HeldBySeason } from "./held-by-season";
-import { MemberList } from "./member-list";
+import { MemberList, MemberListSkeleton } from "./member-list";
 import { OpenMember } from "./open-member";
 import { type CellKey, openView } from "./open-view";
 import { OverallPanel } from "./overall-panel";
-import { ProgressChartSkeleton } from "./progress-skeleton";
 import { useProgressOpen, useSetProgressOpen } from "./search-schema";
 import { catalogueTotals, memberRows, rankableMembers } from "./shape-progress";
 import { useChartMembers } from "./use-chart-members";
@@ -104,7 +103,7 @@ export function ProgressView() {
       />
 
       {isPending ? (
-        <ProgressChartSkeleton />
+        <MemberListSkeleton picked={filters.member?.length} />
       ) : rows.length === 0 ? (
         <EmptyState
           icon={ChartBarIcon}

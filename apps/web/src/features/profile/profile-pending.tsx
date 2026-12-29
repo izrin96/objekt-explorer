@@ -4,13 +4,14 @@ import { PageMain } from "@/components/layout/page-main";
 import { PendingStatus } from "@/components/router/pending";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FilterBarSkeleton } from "@/features/filters/filter-bar-skeleton";
+import { useFilters } from "@/features/filters/use-filters";
 import { ProfileListsSkeleton } from "@/features/list/profile-lists-skeleton";
 import { CountedGridSkeleton } from "@/features/objekt/skeleton-grid";
 
 import { ProfileStats } from "./profile-stats";
 import { ProfileTabs } from "./profile-tabs";
+import { MemberListSkeleton } from "./progress/member-list";
 import { OverallPanel } from "./progress/overall-panel";
-import { ProgressChartSkeleton } from "./progress/progress-skeleton";
 import { StatsSkeleton } from "./stats/stats-cards";
 import { TradesSkeleton } from "./trades/trades-table";
 
@@ -63,6 +64,7 @@ const COLLECTION_CONTROL_WIDTHS = [
 
 function TabSkeleton() {
   const tab = useLocation({ select: (location) => location.pathname.split("/")[2] });
+  const picked = useFilters((filters) => filters.member?.length);
 
   switch (tab) {
     case "trades":
@@ -76,12 +78,15 @@ function TabSkeleton() {
       return (
         <>
           <OverallPanel />
-          <FilterBarSkeleton
-            extraControlWidths={PROGRESS_CONTROL_WIDTHS}
-            search={false}
-            sort={false}
-          />
-          <ProgressChartSkeleton />
+          {/* the Japanese labels take a fifth line on a phone, and the list mustn't move down */}
+          <div className="max-md:in-[:lang(ja)]:min-h-48">
+            <FilterBarSkeleton
+              extraControlWidths={PROGRESS_CONTROL_WIDTHS}
+              search={false}
+              sort={false}
+            />
+          </div>
+          <MemberListSkeleton picked={picked} />
         </>
       );
     case "stats":

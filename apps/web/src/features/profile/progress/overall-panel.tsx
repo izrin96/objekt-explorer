@@ -20,7 +20,10 @@ export function OverallPanel({ totals }: { totals?: OverallTotals }) {
     });
 
   return (
-    <section className="bg-card rounded-lg border px-4 py-3.5">
+    <section
+      aria-hidden={totals ? undefined : true}
+      className="bg-card rounded-lg border px-4 py-3.5"
+    >
       <h2 className="font-display text-foreground/80 mb-2.5 text-sm font-semibold">
         {m.progress_overall()}
       </h2>
@@ -29,7 +32,7 @@ export function OverallPanel({ totals }: { totals?: OverallTotals }) {
           {label}
         </div>
       ) : (
-        <Skeleton aria-hidden className="h-7.5 w-24" />
+        <Skeleton className="h-7.5 w-24" />
       )}
       {totals ? (
         <Meter
@@ -45,7 +48,7 @@ export function OverallPanel({ totals }: { totals?: OverallTotals }) {
           </MeterTrack>
         </Meter>
       ) : (
-        <Skeleton aria-hidden className="mt-2.5 h-1.5" />
+        <Skeleton className="mt-2.5 h-1.5" />
       )}
       <dl className="mt-3 grid grid-cols-2 gap-x-4">
         <Fact term={m.progress_collected()} hint={m.progress_collected_hint()} value={collected} />
@@ -64,11 +67,7 @@ function Fact({ term, hint, value }: { term: string; hint: string; value: ReactN
     <div>
       <dt className="text-muted-foreground text-xs">{term}</dt>
       <dd className="text-base font-semibold">
-        {value ?? (
-          <Skeleton aria-hidden className="w-24 text-transparent select-none">
-            0
-          </Skeleton>
-        )}
+        {value ?? <Skeleton className="w-24 text-transparent select-none">0</Skeleton>}
       </dd>
       <dd className="text-muted-foreground text-xs">{hint}</dd>
     </div>
