@@ -167,9 +167,10 @@ function CellButton({
               />
             )}
           </span>
-          {complete && (
-            <CheckIcon weight="bold" className="text-muted-foreground size-2.5 shrink-0" />
-          )}
+          {/* held open when incomplete too, so the bars of a column line up */}
+          <span className="size-2.5 shrink-0">
+            {complete && <CheckIcon weight="bold" className="text-muted-foreground size-2.5" />}
+          </span>
         </span>
       )}
     </button>
