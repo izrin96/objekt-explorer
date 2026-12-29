@@ -301,7 +301,7 @@ Every member row that can open and every cell SHALL be a button reached with Tab
 - **THEN** it says there is no such class in that season, and Tab passes it by
 
 ### Requirement: Progress on a phone
-At 390 px the table with all six classes SHALL fit without scrolling sideways, with at least 8 px between column headings. On a narrower screen the table SHALL scroll sideways within itself with the season names in view, and the page SHALL NOT.
+At 390 px the table with all six classes SHALL fit without scrolling sideways, with at least 8 px between column headings. On a narrower screen the table SHALL scroll sideways within itself with the season names in view, fading its right edge while a column is hidden there, and the page SHALL NOT.
 
 #### Scenario: Six classes at 390 px
 - **WHEN** a visitor at 390 px opens a member with First, Special, Double, Premier, Motion and Unit

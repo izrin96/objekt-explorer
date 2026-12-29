@@ -248,7 +248,7 @@ export function ObjektCard<T extends ValidObjekt>({
       </div>
 
       {caption && (
-        <div className={cn("flex min-w-0 flex-col gap-1.5", faded && "opacity-35")}>
+        <div className={cn("flex min-w-0 flex-col gap-1.5", faded && "opacity-60")}>
           {!labelHidden && (
             <p className="text-xxs text-center leading-tight text-balance @[9rem]:text-xs">
               <span className="font-medium">{objekt.member}</span>{" "}

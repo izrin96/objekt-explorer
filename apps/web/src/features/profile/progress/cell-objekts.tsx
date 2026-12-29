@@ -47,7 +47,7 @@ export function CellObjekts({
       className="flex flex-col gap-3"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h3 className="font-display text-base font-semibold">
+        <h3 className="font-display text-sm font-semibold">
           {cellKey.season} {cellKey.class}
         </h3>
         <span className="text-muted-foreground text-xs">

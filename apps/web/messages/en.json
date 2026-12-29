@@ -971,7 +971,7 @@
   "progress_by_class": "By class",
   "progress_held_by_season": "Objekts held by season",
   "progress_empty_title": "Nothing to measure",
-  "progress_empty_hint": "No collection is in scope under the current filters, so there is no completion to show.",
+  "progress_empty_hint": "No collection matches these filters.",
   "progress_section_aria": "{section} {class} objekts",
   "progress_held_count": "{count} held",
   "progress_row_aria": "{member}, {pct}, {owned} of {total} collected, {held} held",
