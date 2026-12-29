@@ -1,4 +1,4 @@
-import { type ListType, takesVersion } from "@repo/api/schemas/list";
+import { holdsVersion, type ListType } from "@repo/api/schemas/list";
 import { IMPORT_ROWS_MAX, IMPORT_TEXT_MAX, type ImportRow } from "@repo/api/schemas/list-import";
 import { takesRatio, TRADE_RATIOS } from "@repo/api/schemas/trade-ratio";
 import { slugifyObjekt } from "@repo/lib";
@@ -35,11 +35,11 @@ type Get = (column: string) => Cell;
 const VALUE_COLUMNS = ["price", "is_qyop", "note", "ratio", "version"];
 
 export function valueColumnsOf({ listType, isProfileBind }: ImportList) {
-  if (listType === "sale") {
-    const priced = ["price", "is_qyop", "note"];
-    return takesVersion(listType, isProfileBind) ? [...priced, "version"] : priced;
-  }
-  return takesRatio(listType) ? ["ratio"] : [];
+  return [
+    ...(listType === "sale" ? ["price", "is_qyop", "note"] : []),
+    ...(takesRatio(listType) ? ["ratio"] : []),
+    ...(holdsVersion(listType, isProfileBind) ? ["version"] : []),
+  ];
 }
 
 const SERIAL_MAX = 2_147_483_647;
@@ -160,7 +160,7 @@ function readRow(
     if (note !== undefined) entry.note = note;
   }
 
-  if (takesVersion(listType, isProfileBind)) {
+  if (holdsVersion(listType, isProfileBind)) {
     const version = readVersion(get("version"));
     if (version === UNREADABLE) return "bad_version";
     if (version !== undefined) entry.version = version;

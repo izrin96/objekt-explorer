@@ -1,3 +1,4 @@
+import type { ObjektVersion } from "@repo/lib/reprint";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 import type { ReactNode } from "react";
 
@@ -20,6 +21,7 @@ export function TickTile({
   label,
   mark,
   qty,
+  version,
   dialog = false,
   disabled = false,
 }: {
@@ -33,6 +35,7 @@ export function TickTile({
   label?: string;
   mark?: number;
   qty?: number;
+  version?: ObjektVersion;
   dialog?: boolean;
   disabled?: boolean;
 }) {
@@ -59,6 +62,7 @@ export function TickTile({
         objekt={objekt}
         image="thumbnail"
         qty={qty}
+        version={version}
         cornerBadge={overlay}
         hideLabel={showLabel ? false : undefined}
       />

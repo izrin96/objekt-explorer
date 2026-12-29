@@ -9,6 +9,7 @@ import { useSelection } from "@/stores/selection";
 
 import { type AddableObjekt } from "./add-to-list-dialog";
 import { useOpenAddToList } from "./use-open-add-to-list";
+import { firstPerSlug } from "./want-tiles";
 
 export function AddToListMenuItem({
   objekts,
@@ -30,9 +31,11 @@ export function AddToListMenuItem({
 export function AddToListAction({
   objekts,
   combined,
+  onePerSlug = false,
 }: {
   objekts: AddableObjekt[];
   combined?: boolean;
+  onePerSlug?: boolean;
 }) {
   const openAddToList = useOpenAddToList();
   const ids = useSelection((s) => s.ids);
@@ -44,12 +47,10 @@ export function AddToListAction({
       render={
         <Button size="sm" className={`${selectBarFillClass} ${selectBarIconOnlyClass} shrink-0`} />
       }
-      onClick={() =>
-        openAddToList(
-          objekts.filter((objekt) => ids.has(objekt.id)),
-          { combined },
-        )
-      }
+      onClick={() => {
+        const ticked = objekts.filter((objekt) => ids.has(objekt.id));
+        openAddToList(onePerSlug ? firstPerSlug(ticked) : ticked, { combined });
+      }}
     >
       <PlusIcon />
       <span className="max-sm:sr-only">{m.filter_add_to_list()}</span>

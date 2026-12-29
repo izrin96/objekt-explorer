@@ -88,6 +88,7 @@ import { SetPartNote } from "./set-part-note";
 import { SetPriceDialog } from "./set-price-dialog";
 import { SetRatioDialog } from "./set-ratio-dialog";
 import type { SetActions } from "./set-tile";
+import { SetVersionDialog } from "./set-version-dialog";
 import { UngroupDialog } from "./ungroup-dialog";
 import { isUntransferableGroup, untransferableOf, withoutUntransferable } from "./untransferable";
 import { useEntryDialogs } from "./use-entry-dialogs";
@@ -95,7 +96,7 @@ import { useListEntries } from "./use-list-entries";
 import { useListEntryActions } from "./use-list-entry-actions";
 import { useListOwned } from "./use-list-owned";
 import { useListTarget } from "./use-list-target";
-import { oldestFirst, wantTiles } from "./want-tiles";
+import { oldestFirst, wantCellKey, wantTiles } from "./want-tiles";
 
 export function ListView() {
   const list = useListTarget();
@@ -251,8 +252,19 @@ function ListEntries() {
     [list.isProfileBind, list.hideSerial, list.listType],
   );
 
+  const cellKey = isWant ? wantCellKey : undefined;
+  // two tiles of a collection can become one, and only its lead's tick stands for it
+  useEffect(() => {
+    if (!isWant) return;
+    const { ids: ticked, drop } = useSelection.getState();
+    const merged = wantTiles(objekts).flatMap(([, ...rest]) => rest.map(({ id }) => id));
+    const stale = merged.filter((id) => ticked.has(id));
+    if (stale.length > 0) drop(stale);
+  }, [isWant, objekts]);
+
   const dialogs = useEntryDialogs();
-  const { openPrice, openRatio, openCount, openRemove, openSet, openUngroup } = dialogs;
+  const { openPrice, openRatio, openCount, openRemove, openVersion, openSet, openUngroup } =
+    dialogs;
   const openPriceFor = useCallback(
     (pressed: ListObjekt[]) => openPrice(versioned ? pricedEntries(pressed, objekts) : pressed),
     [openPrice, versioned, objekts],
@@ -282,22 +294,30 @@ function ListEntries() {
     [isWant, selected, loose],
   );
 
-  const { editPrice, menuItems, ownerActions, setTileActions, setDialog, ungroupDialog } =
-    useListEntryActions({
-      isOwner,
-      canPrice,
-      canRatio,
-      canCount,
-      canSet,
-      comparing: compare !== null,
-      openPrice: openPriceFor,
-      openRatio,
-      openCount,
-      openRemove,
-      openSet,
-      openUngroup: openUngroupOf,
-      targets,
-    });
+  const {
+    editPrice,
+    menuItems,
+    ownerActions,
+    setTileActions,
+    setDialog,
+    ungroupDialog,
+    versionFocus,
+  } = useListEntryActions({
+    isOwner,
+    canPrice,
+    canRatio,
+    canCount,
+    canSet,
+    comparing: compare !== null,
+    openPrice: openPriceFor,
+    openRatio,
+    openCount,
+    openRemove,
+    openVersion,
+    openSet,
+    openUngroup: openUngroupOf,
+    targets,
+  });
 
   const listTerms = useMemo(
     () => setListTerms({ side: ratioSide, currency, listRatio }),
@@ -331,6 +351,7 @@ function ListEntries() {
           }}
           qty={item.length > 1 ? item.length : undefined}
           reprint={allReprints(item)}
+          version={isWant ? objekt.version : undefined}
           hideSerial={grouped || list.hideSerial === true}
           untransferable={isUntransferableGroup(item)}
           price={price?.text}
@@ -390,8 +411,9 @@ function ListEntries() {
   const gainsCopies = isWant || (grouped && !list.isProfileBind);
   const currentEntries = useMemo(() => {
     const onPage = [...shown, ...near.sets.flatMap(({ members }) => members)];
-    return gainsCopies ? everyCopyOf(openedEntries, onPage) : refreshOpened(openedEntries, onPage);
-  }, [gainsCopies, openedEntries, shown, near.sets]);
+    if (!gainsCopies) return refreshOpened(openedEntries, onPage);
+    return everyCopyOf(openedEntries, onPage, isWant ? wantCellKey : undefined);
+  }, [gainsCopies, isWant, openedEntries, shown, near.sets]);
   const activeObjekt = useMemo(
     () => (showOwned ? currentEntries[0] : stackFront(currentEntries)) ?? null,
     [currentEntries, showOwned],
@@ -519,6 +541,7 @@ function ListEntries() {
         filters={gridFilters}
         rarityMap={rarityMap}
         renderItem={renderObjekt}
+        cellKey={cellKey}
         above={
           near.sets.length > 0 ? (
             <ListSets
@@ -649,6 +672,7 @@ function ListEntries() {
             rarityMap={rarityMap}
             renderItem={renderObjekt}
             ticksCopies={ticksCopies}
+            cellKey={cellKey}
           />
           {nearSection}
         </>
@@ -658,13 +682,14 @@ function ListEntries() {
         <SelectBar
           objekts={selectable}
           secondary={ownerActions}
+          wants={isWant}
           tickedWith={(objekt) =>
             [...sets, ...near.sets]
               .find(({ members }) => members.some(({ id }) => id === objekt.id))
               ?.members.map(({ id }) => id) ?? (ticksCopies ? tickIdsOf(objekt) : undefined)
           }
         >
-          <AddToListAction objekts={addable} />
+          <AddToListAction objekts={addable} onePerSlug={isWant} />
         </SelectBar>
       )}
 
@@ -723,6 +748,14 @@ function ListEntries() {
         />
       ) : null}
       {canCount ? <SetCountDialog {...dialogs.count} slug={list.slug} /> : null}
+      {canCount ? (
+        <SetVersionDialog
+          {...dialogs.version}
+          entries={objekts}
+          slug={list.slug}
+          finalFocus={versionFocus}
+        />
+      ) : null}
       {canSet ? (
         <SetDialog
           {...dialogs.set}

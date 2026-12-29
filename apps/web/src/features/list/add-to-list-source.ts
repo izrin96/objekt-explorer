@@ -127,6 +127,15 @@ function showsReprint(objekt: AddableObjekt, target: AddTarget): boolean {
   return allReprints(target.copies.filter((copy) => copy.slug === objekt.slug));
 }
 
+export function wantVersionOffer(
+  list: Pick<PublicList, "listType"> | undefined,
+  objekts: readonly AddableObjekt[],
+): { addedAsAny: number } | null {
+  if (list?.listType !== "want" || !objekts.some(canBeReprint)) return null;
+  const others = objekts.filter((objekt) => !canBeReprint(objekt));
+  return { addedAsAny: new Set(others.map(({ slug }) => slug)).size };
+}
+
 export function toSource(
   list: TargetList & Pick<PublicList, "listType">,
   target: AddTarget,
@@ -134,7 +143,13 @@ export function toSource(
     address,
     sourceList,
     unpicked = new Set(),
-  }: { address?: string; sourceList?: string; unpicked?: ReadonlySet<string> },
+    version = null,
+  }: {
+    address?: string;
+    sourceList?: string;
+    unpicked?: ReadonlySet<string>;
+    version?: ObjektVersion | null;
+  },
 ): { from: AddSource; dropped: number; untransferable: number } | null {
   const { objekts, combined } = target;
   const slugs = () => ({
@@ -146,6 +161,10 @@ export function toSource(
           showsReprint(o, target) && canBeReprint(o) ? "reprint" : null,
         ),
       }),
+      ...(list.listType === "want" &&
+        version && {
+          versions: objekts.map((o) => (canBeReprint(o) ? version : null)),
+        }),
     },
     dropped: 0,
     untransferable: 0,

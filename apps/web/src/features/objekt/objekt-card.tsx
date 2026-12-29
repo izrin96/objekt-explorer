@@ -1,4 +1,5 @@
 import { CheckIcon, LockSimpleIcon, PushPinIcon } from "@phosphor-icons/react";
+import type { ObjektVersion } from "@repo/lib/reprint";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { type ReactNode, use } from "react";
 
@@ -14,8 +15,8 @@ import { ObjektArtwork } from "./objekt-artwork";
 import { ObjektNote } from "./objekt-note";
 import { getCollectionShortNo, isObjektOwned } from "./objekt-utils";
 import { PRICE_BUTTON, type PriceLine, PriceLines } from "./price-lines";
-import { isReprint } from "./reprint";
-import { ReprintChip } from "./reprint-chip";
+import { isReprint, versionName } from "./reprint";
+import { VersionChip } from "./reprint-chip";
 import { SelectionOrderContext } from "./selection-order";
 
 export const QTY_BADGE =
@@ -47,6 +48,7 @@ type ObjektCardProps<T extends ValidObjekt> = {
   untransferable?: boolean;
   reprint?: boolean;
   reprintDecorative?: boolean;
+  version?: ObjektVersion | null;
   faded?: boolean;
   hideSerial?: boolean;
   image?: "thumbnail" | "front";
@@ -86,6 +88,7 @@ export function ObjektCard<T extends ValidObjekt>({
   untransferable = false,
   reprint = isReprint(objekt),
   reprintDecorative,
+  version,
   faded = false,
   hideSerial = false,
   image = "thumbnail",
@@ -170,6 +173,7 @@ export function ObjektCard<T extends ValidObjekt>({
             hideSerial={serialHidden}
             priority={priority}
             fetchPriority={fetchPriority}
+            alt={version ? versionName(`${objekt.member} ${shortNo}`, version) : undefined}
           />
           {description !== undefined && <span className="sr-only">{description}</span>}
 
@@ -184,9 +188,11 @@ export function ObjektCard<T extends ValidObjekt>({
             </div>
           )}
 
-          {reprint && (
-            <ReprintChip
-              decorative={reprintDecorative}
+          {(reprint || version) && (
+            <VersionChip
+              version={reprint ? "reprint" : version}
+              // the artwork's name already says a wanted version
+              decorative={reprintDecorative || !!version}
               className={cn(
                 "pointer-events-none absolute start-0.5 top-(--reprint-top,--spacing(0.5)) shadow-xs @[9rem]:start-1 @[9rem]:top-(--reprint-top,--spacing(1)) @[9rem]:h-5 @[9rem]:px-1 @[9rem]:text-xs",
                 (pin || lock) && "[--reprint-top:calc(16cqi+--spacing(0.5))]",

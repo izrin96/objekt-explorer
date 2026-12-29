@@ -126,7 +126,13 @@ function Thumbs({
 }) {
   return slugs.map((slug, index) => (
     <li key={wantKey(slug, versions?.[index])} className={className}>
-      <OfferThumb slug={slug} collection={collections[slug]} onOpen={onOpen} className="w-full" />
+      <OfferThumb
+        slug={slug}
+        collection={collections[slug]}
+        version={versions?.[index]}
+        onOpen={onOpen}
+        className="w-full"
+      />
     </li>
   ));
 }

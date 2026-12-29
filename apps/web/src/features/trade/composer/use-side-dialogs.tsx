@@ -12,6 +12,7 @@ import { setListTerms } from "@/features/list/set-label";
 import type { SetTileActions } from "@/features/list/set-member-actions";
 import { SetPriceDialog } from "@/features/list/set-price-dialog";
 import { SetRatioDialog } from "@/features/list/set-ratio-dialog";
+import { SetVersionDialog } from "@/features/list/set-version-dialog";
 import { UngroupDialog } from "@/features/list/ungroup-dialog";
 import { useEntryDialogs } from "@/features/list/use-entry-dialogs";
 import type { Tile } from "@/features/list/want-tiles";
@@ -45,7 +46,10 @@ function focusTarget(target: FocusTarget | null, fallback: HTMLElement | null) {
   const thumbs = [...target.grid.querySelectorAll<HTMLElement>(THUMBS)];
   const byId = (id: string | null) =>
     id === null ? undefined : thumbs.find((el) => el.dataset.entryThumb === id);
-  const found = target.removed ? (byId(target.next) ?? thumbs[target.index]) : byId(target.id);
+  // a tile merged into another by Set version is gone without being removed
+  const found = target.removed
+    ? (byId(target.next) ?? thumbs[target.index])
+    : (byId(target.id) ?? thumbs[target.index] ?? thumbs.at(-1));
   return found ?? fallback;
 }
 
@@ -64,9 +68,17 @@ export function useSideDialogs({
   fallback: RefObject<HTMLElement | null>;
   onGrouped?: () => void;
 }) {
-  const { openPrice, openRatio, openCount, openRemove, openSet, openUngroup, ...opened } =
-    useEntryDialogs();
-  const { price, ratio, count, remove, set, ungroup } = opened;
+  const {
+    openPrice,
+    openRatio,
+    openCount,
+    openRemove,
+    openVersion,
+    openSet,
+    openUngroup,
+    ...opened
+  } = useEntryDialogs();
+  const { price, ratio, count, version, remove, set, ungroup } = opened;
   const target = useRef<FocusTarget | null>(null);
   const currency = stored?.listType === "sale" ? (stored.currency ?? null) : null;
   const listRatio = stored?.ratio ?? null;
@@ -134,6 +146,9 @@ export function useSideDialogs({
     count: isWant
       ? (objekts: ListObjekt[], from: HTMLElement | null) => openAll(openCount, objekts, from)
       : null,
+    version: isWant
+      ? (objekts: ListObjekt[], from: HTMLElement | null) => openAll(openVersion, objekts, from)
+      : null,
     remove: (objekts: ListObjekt[], from: HTMLElement | null) => openAll(openRemove, objekts, from),
     make: openSetAll("make"),
     edit: openSetAll("edit"),
@@ -144,6 +159,7 @@ export function useSideDialogs({
     price: currency === null ? null : (tile, thumb) => openAt(openPrice, tile, thumb),
     ratio: side === null ? null : (tile, thumb) => openAt(openRatio, tile, thumb),
     count: isWant ? (tile, thumb) => openAt(openCount, tile, thumb) : null,
+    version: isWant ? (tile, thumb) => openAt(openVersion, tile, thumb) : null,
     remove: (tile, thumb) => openAt(openRemove, tile, thumb),
   };
   const dialogs = (
@@ -161,6 +177,9 @@ export function useSideDialogs({
         />
       )}
       {isWant ? <SetCountDialog {...count} slug={slug} finalFocus={finalFocus} /> : null}
+      {isWant ? (
+        <SetVersionDialog {...version} entries={entries} slug={slug} finalFocus={finalFocus} />
+      ) : null}
       {takesSets ? (
         <SetDialog
           {...set}

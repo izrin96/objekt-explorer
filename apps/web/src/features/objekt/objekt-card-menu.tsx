@@ -6,6 +6,8 @@ import { m } from "@/paraglide/messages";
 
 import { objektControlClass } from "./objekt-card";
 
+export const CARD_MENU = "[data-card-menu]";
+
 /**
  * The wrapper stops click and keydown propagation so menu interaction —
  * including portaled popups, which bubble through the React tree — never
@@ -19,7 +21,11 @@ export function ObjektCardMenu({ children }: { children: ReactNode }) {
       className="contents"
     >
       <Menu>
-        <MenuTrigger aria-label={m.objekt_menu_aria()} className={objektControlClass}>
+        <MenuTrigger
+          data-card-menu=""
+          aria-label={m.objekt_menu_aria()}
+          className={objektControlClass}
+        >
           <DotsThreeIcon weight="bold" />
         </MenuTrigger>
         <MenuPopup align="end" className="min-w-44">

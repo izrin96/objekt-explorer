@@ -3,7 +3,7 @@ import type { ListEntryFields, ValidObjekt } from "@repo/lib/types/objekt";
 
 import { m } from "@/paraglide/messages";
 
-function entryVersion(objekt: ValidObjekt): ObjektVersion | undefined {
+export function entryVersion(objekt: ValidObjekt): ObjektVersion | undefined {
   return (objekt as ValidObjekt & Pick<ListEntryFields, "version">).version;
 }
 
@@ -50,4 +50,10 @@ export function stackFront<T extends ValidObjekt>(copies: readonly T[]): T | und
 
 export function reprintName(name: string, reprint: boolean | undefined): string {
   return reprint ? m.objekt_reprint_name({ name }) : name;
+}
+
+export function versionName(name: string, version: ObjektVersion | null | undefined): string {
+  if (!version) return name;
+  const label = version === "reprint" ? m.objekt_reprint() : m.objekt_original();
+  return m.want_version_name({ name, version: label });
 }

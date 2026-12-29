@@ -1,3 +1,4 @@
+import type { ObjektVersion } from "@repo/lib/reprint";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 
 import { ObjektCard } from "@/features/objekt/objekt-card";
@@ -8,12 +9,14 @@ export function OfferThumb({
   collection,
   onOpen,
   description,
+  version,
   className,
 }: {
   slug: string;
   collection: ValidObjekt | undefined;
   onOpen?: (objekt: ValidObjekt) => void;
   description?: string;
+  version?: ObjektVersion | null;
   className?: string;
 }) {
   return (
@@ -26,6 +29,7 @@ export function OfferThumb({
           hideSerial
           onOpen={onOpen}
           description={description}
+          version={version}
           reprintDecorative={description !== undefined}
         />
       ) : (

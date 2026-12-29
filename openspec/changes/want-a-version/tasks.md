@@ -60,16 +60,17 @@ Groups 1 to 3 and 5 are release A, group 4 is release B, and group 6 is release 
 
 ## 6. The interface
 
-- [ ] 6.1 Group `wantTiles` by want key, and show the label and the accessible name on want tiles: list page, select bar, composer preview, All objekts, and a post's Wants in every place that shows one. Verify: `want-tiles.test.ts` covers two versions; on a local copy at 1440 px and 390 px, light and dark, the label is clear of the count and the ratio chip, and a screen reader reads Reprint.
-- [ ] 6.2 Add `SetVersionDialog` and its action to the tile menu and the select bar, on the list page and in the composer, with the strings of design.md, Decision 9, in en, ko and ja. Verify on a local copy, by keyboard and with a screen reader: each scenario of "Set version", "Both versions with their own counts" and "Set version on several collections"; focus returns to the tile, or to its neighbour when two tiles became one.
-- [ ] 6.3 Make Set count act on the tile's version. Verify: the two new scenarios of "Set count", and a selection of an Any, an Original and an RS tile.
-- [ ] 6.4 Add the version choice to `AddToListDialog`, and the changed count to `addedToast`. Verify: `add-to-list-source.test.ts` and `add-to-list-text.test.ts` cover it; on a local copy, each scenario of "Choosing a version while adding" and "Adding beside a version already there".
+- [x] 6.1 Group `wantTiles` by want key, and show the label and the accessible name on want tiles: list page, select bar, composer preview, All objekts, and a post's Wants in every place that shows one. Verify: `want-tiles.test.ts` covers two versions; on a local copy at 1440 px and 390 px, light and dark, the label is clear of the count and the ratio chip, and a screen reader reads Reprint.
+- [x] 6.2 Add `SetVersionDialog` and its action to the tile menu and the select bar, on the list page and in the composer, with the strings of design.md, Decision 9, in en, ko and ja. Verify on a local copy, by keyboard and with a screen reader: each scenario of "Set version", "Both versions with their own counts" and "Set version on several collections"; focus returns to the tile, or to its neighbour when two tiles became one.
+- [x] 6.3 Make Set count act on the tile's version. Verify: the two new scenarios of "Set count", and a selection of an Any, an Original and an RS tile.
+- [x] 6.4 Add the version choice to `AddToListDialog`, and the changed count to `addedToast`. Verify: `add-to-list-source.test.ts` and `add-to-list-text.test.ts` cover it; on a local copy, each scenario of "Choosing a version while adding" and "Adding beside a version already there".
 
 ## 7. Close
 
-- [ ] 7.1 Walk the whole flow on a local copy with two accounts: rin.trades lists an original and a reprint, mia wants one, then both. Check For you, Browse, a person page, the offer page, a send up to the request, the alert, and a received objekt. Verify: every surface agrees, and none names the other version.
-- [ ] 7.2 Before release C, check on the server that releases A and B run. Verify: the versions of the web and the worker images are written here.
-- [ ] 7.3 Update `packages/api/AGENTS.md` (match keys, exact beats Any on a list), `apps/worker/AGENTS.md` (`decidedUntil`, the version rows of `want_alert_sent`), `packages/api/docs/{lists,trade,offers,notifications}.md`, and say whether `apps/web/AGENTS.md` changed (it did not: its `set-*` row already covers the new dialog). Verify: `bun run check` and `openspec validate want-a-version --strict` pass.
+- [x] 7.1 Walk the whole flow on a local copy with two accounts: rin.trades lists an original and a reprint, mia wants one, then both. Check For you, Browse, a person page, the offer page, a send up to the request, the alert, and a received objekt. Verify: every surface agrees, and none names the other version.
+- [x] 7.2 Before release C, check on the server that releases A and B run. Verify: the versions of the web and the worker images are written here.
+  - Read on the server 2026-12-29, about 15:05 UTC. Web: both containers run the image of `ad68256f9` (release A), started 11:11 UTC. Worker: built from `e104d8275`, which holds release B (`3cdaf7fe6`, `bc6f43035`), started 12:43 UTC; its bundle contains `decidedUntil`. The worker's image label can't be used: it shows the base image's revision.
+- [x] 7.3 Update `packages/api/AGENTS.md` (match keys, exact beats Any on a list), `apps/worker/AGENTS.md` (`decidedUntil`, the version rows of `want_alert_sent`), `packages/api/docs/{lists,trade,offers,notifications}.md`, and say whether `apps/web/AGENTS.md` changed (it did not: its `set-*` row already covers the new dialog). Verify: `bun run check` and `openspec validate want-a-version --strict` pass.
 
 ## Workflow follow-up
 

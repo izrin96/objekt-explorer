@@ -1,5 +1,6 @@
 import { type AddSource, type ListType, WANT_COUNT_MAX } from "@repo/api/schemas/list";
 import { truncateAddress } from "@repo/lib/address";
+import type { ObjektVersion } from "@repo/lib/reprint";
 
 import { isObjektOwned } from "@/features/objekt/objekt-utils";
 import { isSameAddress } from "@/lib/address";
@@ -55,8 +56,10 @@ export function addedToast(
     unowned: number;
     untransferable?: number;
     overLimit?: number;
+    turned?: number;
   },
   o: {
+    version?: ObjektVersion | null;
     listType: ListType;
     dropped: number;
     owner: string | null;
@@ -67,7 +70,14 @@ export function addedToast(
   const untransferable = result.untransferable ?? 0;
   const overLimit = result.overLimit ?? 0;
   const unowned = result.unowned + o.dropped;
+  const turned = result.turned ?? 0;
   const reasons = [
+    turned > 0 && o.version
+      ? m.want_version_turned({
+          count: formatCount(turned),
+          version: o.version === "reprint" ? "RS" : m.objekt_original(),
+        })
+      : null,
     unowned > 0 && o.owner !== null
       ? m.actions_add_to_list_unowned({
           count: formatCount(unowned),
@@ -78,7 +88,9 @@ export function addedToast(
       ? m.actions_add_to_list_untransferable({ count: formatCount(untransferable) })
       : null,
     skipped > 0 ? m.actions_add_to_list_skipped({ count: formatCount(skipped) }) : null,
-    skipped > 0 && entries.length === 0 && o.listType === "want" ? m.want_count_use_set() : null,
+    skipped > 0 && entries.length === 0 && turned === 0 && o.listType === "want"
+      ? m.want_count_use_set()
+      : null,
     overLimit > 0
       ? m.want_count_over_limit({
           count: formatCount(overLimit),
@@ -87,7 +99,7 @@ export function addedToast(
       : null,
   ].filter((reason) => reason !== null);
   return {
-    type: entries.length > 0 ? ("success" as const) : ("info" as const),
+    type: entries.length > 0 || turned > 0 ? ("success" as const) : ("info" as const),
     title:
       entries.length === 1 && entries[0]
         ? m.actions_add_to_list_success_single({ collectionId: entries[0].collectionId })
@@ -95,7 +107,9 @@ export function addedToast(
           ? m.actions_add_to_list_success_multiple({
               count: formatCount(entries.length),
             })
-          : m.actions_add_to_list_nothing(),
+          : turned > 0
+            ? m.want_version_success()
+            : m.actions_add_to_list_nothing(),
     description: reasons.length > 0 ? reasons.join(" · ") : undefined,
   };
 }

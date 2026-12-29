@@ -35,3 +35,14 @@ describe("everyCopyOf", () => {
     expect(everyCopyOf(opened, [entry(3, "b")])).toEqual(opened);
   });
 });
+
+describe("everyCopyOf on a want list", () => {
+  const want = (entryId: number, version: string) => ({ entryId, slug: "a", version });
+  const keyOf = (e: { version: string }) => e.version;
+
+  test("stays with the opened card's version, also after it is set", () => {
+    const onPage = [want(1, "rs"), want(2, "original"), want(3, "rs")];
+    expect(everyCopyOf([want(1, "rs")], onPage, keyOf)).toEqual([want(1, "rs"), want(3, "rs")]);
+    expect(everyCopyOf([want(1, "any")], onPage, keyOf)).toEqual([want(1, "rs"), want(3, "rs")]);
+  });
+});

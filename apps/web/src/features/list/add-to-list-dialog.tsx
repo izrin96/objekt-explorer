@@ -1,5 +1,6 @@
 import { InfoIcon } from "@phosphor-icons/react";
 import { type PublicList, takesVersion } from "@repo/api/schemas/list";
+import type { ObjektVersion } from "@repo/lib/reprint";
 import type { OwnedObjekt } from "@repo/lib/types/objekt";
 import { type ReactNode, useCallback, useState } from "react";
 
@@ -17,7 +18,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { Radio, RadioGroup } from "@/components/ui/radio-group";
 import { toastManager } from "@/components/ui/toast";
+import { ReprintChip } from "@/features/objekt/reprint-chip";
 import { useShelfLists, useUserProfiles } from "@/features/user/hooks";
 import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
@@ -38,6 +41,7 @@ import {
   previewRows,
   toggleUnpicked,
   toSource,
+  wantVersionOffer,
 } from "./add-to-list-source";
 import { addedToast, addHint, profileLabel } from "./add-to-list-text";
 import { CreateListDialog } from "./create-list-dialog";
@@ -169,6 +173,8 @@ function AddToListForm({
   const [unpicked, setUnpicked] = useState<ReadonlySet<string>>(new Set());
   const [priceValue, setPriceValue] = useState<PriceValue>(EMPTY_PRICE);
 
+  const [version, setVersion] = useState<ObjektVersion | null>(null);
+
   const isDisabled = (list: PublicList) => isListDisabled(list, target, { address, sourceList });
 
   const selected = lists.find((list) => list.slug === slug && !isDisabled(list));
@@ -186,7 +192,11 @@ function AddToListForm({
   const picking = here && (pickable.length > 1 || pickable.some(isUntransferableCopy));
   const rows = previewRows(target.objekts, picking ? pickable : []);
   const pickedCount = pickedCopyCount(pickable, unpicked);
-  const source = selected ? toSource(selected, target, { address, sourceList, unpicked }) : null;
+  const offer = wantVersionOffer(selected, target.objekts);
+  const wanted = offer ? version : null;
+  const source = selected
+    ? toSource(selected, target, { address, sourceList, unpicked, version: wanted })
+    : null;
 
   const hint = addHint({
     target,
@@ -218,6 +228,7 @@ function AddToListForm({
               { ...result, untransferable: (result.untransferable ?? 0) + untransferable },
               {
                 listType: selected.listType,
+                version: wanted,
                 dropped,
                 owner: selected.profileAddress,
                 profileName,
@@ -288,6 +299,38 @@ function AddToListForm({
               copyCount={picking ? { picked: pickedCount, total: pickable.length } : null}
               hint={hint}
             />
+
+            {offer ? (
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <span id="add-to-list-version" className="text-sm font-medium">
+                  {m.filter_version()}
+                </span>
+                <RadioGroup
+                  aria-labelledby="add-to-list-version"
+                  className="flex-row flex-wrap gap-x-5"
+                  value={version ?? "any"}
+                  onValueChange={(next) => setVersion(next === "any" ? null : next)}
+                >
+                  <Label className="font-normal">
+                    <Radio value="any" />
+                    {m.want_version_any()}
+                  </Label>
+                  <Label className="font-normal">
+                    <Radio value="original" />
+                    {m.objekt_original()}
+                  </Label>
+                  <Label className="font-normal">
+                    <Radio value="reprint" />
+                    <ReprintChip />
+                  </Label>
+                </RadioGroup>
+                {offer.addedAsAny > 0 ? (
+                  <span className="text-muted-foreground text-xs text-pretty">
+                    {m.want_version_add_any({ count: formatCount(offer.addedAsAny) })}
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
 
             {isSale && selected && (
               <div className="flex min-w-0 flex-col gap-3">

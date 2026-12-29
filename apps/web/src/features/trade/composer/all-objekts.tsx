@@ -1,4 +1,5 @@
 import {
+  ArrowsClockwiseIcon,
   CardsThreeIcon,
   CaretUpIcon,
   CurrencyDollarIcon,
@@ -11,6 +12,7 @@ import {
   StackPlusIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
+import { canBeReprint } from "@repo/lib/reprint";
 import type { ListObjekt } from "@repo/lib/types/objekt";
 import { useQuery } from "@tanstack/react-query";
 import { memo, type ReactNode, useMemo, useRef, useState } from "react";
@@ -38,10 +40,11 @@ import { setNameOf } from "@/features/list/set-name";
 import { entrySetView } from "@/features/list/set-tile-view";
 import { SET_ITEM, SET_TOGGLES, SetToggle } from "@/features/list/set-toggle";
 import { useOpenAddToList } from "@/features/list/use-open-add-to-list";
-import { entryTiles, type Tile } from "@/features/list/want-tiles";
+import { entryTiles, firstPerSlug, type Tile } from "@/features/list/want-tiles";
 import { CardGridSkeleton } from "@/features/objekt/card-grid";
-import { copyName } from "@/features/objekt/collection-name";
+import { collectionName, copyName } from "@/features/objekt/collection-name";
 import { PriceCaption, RATIO_ON_CARD } from "@/features/objekt/objekt-card";
+import { versionName } from "@/features/objekt/reprint";
 import { VirtualCardGrid } from "@/features/objekt/virtual-card-grid";
 import { LoadError } from "@/features/trade/load-error";
 import { formatCount } from "@/lib/number";
@@ -137,7 +140,7 @@ function AllObjektsBody({
   const shown = [...sets.flatMap(({ members }) => members), ...rows.map(([lead]) => lead)];
   const allTicked = tickedAll(shown);
 
-  const { price, ratio: setRatio, count: setCount, remove } = bulkActions;
+  const { price, ratio: setRatio, count: setCount, version: setVersion, remove } = bulkActions;
   const takes = tickActions(selected, takesSets);
   const setAction = (
     label: string,
@@ -163,6 +166,15 @@ function AllObjektsBody({
           },
         ]
       : []),
+    ...(setVersion && (none || selected.some(canBeReprint))
+      ? [
+          {
+            label: m.want_version_set(),
+            icon: <ArrowsClockwiseIcon />,
+            run: (from: HTMLElement | null) => setVersion(selected, from),
+          },
+        ]
+      : []),
     ...(price && takes.priceOrRatio
       ? [
           {
@@ -180,7 +192,10 @@ function AllObjektsBody({
     {
       label: m.trade_composer_all_add_to_list(),
       icon: <PlusIcon />,
-      run: () => openAddToList(selectedTiles.map(([lead]) => lead)),
+      run: () => {
+        const leads = selectedTiles.map(([lead]) => lead);
+        openAddToList(isWant ? firstPerSlug(leads) : leads);
+      },
     },
   ];
   const removeLabel = none
@@ -287,6 +302,7 @@ function AllObjektsBody({
                     side={ratio}
                     listRatio={listRatio}
                     currency={currency}
+                    isWant={isWant}
                   />
                 )}
               />
@@ -400,7 +416,9 @@ function EntryTile({
   side,
   listRatio,
   currency,
+  isWant,
 }: {
+  isWant: boolean;
   tile: Tile<ListObjekt>;
   ticked: boolean;
   onToggle: () => void;
@@ -410,12 +428,17 @@ function EntryTile({
 }) {
   const [entry] = tile;
   const applied = side ? groupRatio(tile, listRatio) : null;
+  const version = isWant ? entry.version : undefined;
   const price = currency === null ? null : askText(entriesAsk([entry]), currency, false);
   return (
     <TickTile
       objekt={entry}
       qty={tile.length > 1 ? tile.length : undefined}
-      label={tileName(copyName(entry), tile)}
+      version={version}
+      label={tileName(
+        version ? versionName(collectionName(entry.slug, entry), version) : copyName(entry),
+        tile,
+      )}
       ticked={ticked}
       onToggle={onToggle}
       showLabel

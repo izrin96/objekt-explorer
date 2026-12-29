@@ -9,6 +9,7 @@ type ObjektArtworkProps = {
   hideSerial?: boolean;
   priority?: boolean;
   fetchPriority?: "high";
+  alt?: string;
 };
 
 export function ObjektArtwork({
@@ -17,12 +18,13 @@ export function ObjektArtwork({
   hideSerial = false,
   priority = false,
   fetchPriority,
+  alt = `${objekt.member} ${getCollectionShortNo(objekt)}`,
 }: ObjektArtworkProps) {
   return (
     <>
       <img
         src={image === "front" ? objekt.frontImage : objekt.thumbnailImage}
-        alt={`${objekt.member} ${getCollectionShortNo(objekt)}`}
+        alt={alt}
         loading={image === "front" || priority ? "eager" : "lazy"}
         fetchPriority={fetchPriority}
         decoding="async"

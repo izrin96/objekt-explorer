@@ -1,4 +1,5 @@
 import { XIcon } from "@phosphor-icons/react";
+import { wantKey } from "@repo/lib/reprint";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { type ReactNode, useRef } from "react";
 
@@ -7,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { collectionName, copyName } from "@/features/objekt/collection-name";
 import { ObjektCard, QTY_BADGE } from "@/features/objekt/objekt-card";
-import { allReprints } from "@/features/objekt/reprint";
+import { allReprints, entryVersion, versionName } from "@/features/objekt/reprint";
 import { formatCount } from "@/lib/number";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
@@ -21,7 +22,7 @@ type TickedSets = ReadonlyMap<string, { id: number; name: string }>;
 function groupsOf(ticked: Ticked, stacked: boolean) {
   const groups = new Map<string, Entry[]>();
   for (const [key, objekt] of ticked) {
-    const id = stacked ? objekt.slug : key;
+    const id = stacked ? wantKey(objekt.slug, entryVersion(objekt)) : key;
     const group = groups.get(id);
     if (group) group.push([key, objekt]);
     else groups.set(id, [[key, objekt]]);
@@ -88,6 +89,7 @@ export function TickedTray({
           scrollClassName={scrollClassName}
           className={listClassName}
           sets={sets}
+          stacked={stacked}
         />
       )}
     </>
@@ -101,7 +103,9 @@ function TickedList({
   scrollClassName,
   className,
   sets,
+  stacked,
 }: {
+  stacked: boolean;
   groups: [id: string, entries: Entry[]][];
   onUntick: (key: string, objekt: ValidObjekt) => void;
   onEmptied: () => void;
@@ -133,6 +137,7 @@ function TickedList({
         {groups.map(([id, group], index) => {
           const [, objekt] = group[0]!;
           const several = group.length > 1;
+          const version = stacked ? entryVersion(objekt) : undefined;
           return (
             <li key={id} className="relative min-w-0">
               <ObjektCard
@@ -141,6 +146,7 @@ function TickedList({
                 hideLabel
                 hideSerial={several}
                 reprint={allReprints(group.map(([, copy]) => copy))}
+                version={version}
               />
               {several ? (
                 <span
@@ -155,10 +161,14 @@ function TickedList({
                   several
                     ? m.trade_composer_add_untick_group({
                         count: formatCount(group.length),
-                        name: collectionName(objekt.slug, objekt),
+                        name: versionName(collectionName(objekt.slug, objekt), version),
                       })
                     : m.trade_composer_add_untick({
-                        name: setOf(group)?.name ?? copyName(objekt),
+                        name:
+                          setOf(group)?.name ??
+                          (version
+                            ? versionName(collectionName(objekt.slug, objekt), version)
+                            : copyName(objekt)),
                       })
                 }
                 onClick={() => untick(index)}

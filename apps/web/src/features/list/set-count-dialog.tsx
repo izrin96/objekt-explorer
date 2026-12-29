@@ -30,7 +30,7 @@ import { m } from "@/paraglide/messages";
 
 import { useSetCount } from "./actions";
 import { listFindOptions } from "./queries";
-import { wantTiles } from "./want-tiles";
+import { countTargets, wantTiles } from "./want-tiles";
 
 type Props = {
   open: boolean;
@@ -63,7 +63,8 @@ function SetCountForm({
     Math.min(Math.max(1, ...tiles.map((tile) => tile.length)), WANT_COUNT_MAX),
   );
   const [turnOn, setTurnOn] = useState(false);
-  const tooMany = tiles.length > SET_COUNT_MAX_COLLECTIONS;
+  const collections = new Set(tiles.map(([lead]) => lead.slug)).size;
+  const tooMany = collections > SET_COUNT_MAX_COLLECTIONS;
   const valid = count !== null && count >= 1 && count <= WANT_COUNT_MAX;
   const unchanged = !turnOn && tiles.every((tile) => tile.length === count);
 
@@ -76,7 +77,7 @@ function SetCountForm({
         setCount.mutate(
           {
             slug,
-            collectionSlugs: tiles.map(([lead]) => lead.slug),
+            ...countTargets(tiles),
             count,
             ...(turnOn && { removeOnReceive: true as const }),
           },
@@ -127,7 +128,7 @@ function SetCountForm({
           <p id={`${id}-reason`} className="text-muted-foreground text-xs text-pretty">
             {m.want_count_too_many({
               max: formatCount(SET_COUNT_MAX_COLLECTIONS),
-              count: formatCount(tiles.length),
+              count: formatCount(collections),
             })}
           </p>
         ) : null}

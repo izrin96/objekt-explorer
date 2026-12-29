@@ -8,10 +8,12 @@ export function useEntryDialogs() {
   const [priceTarget, setPriceTarget] = useState<ListObjekt[]>([]);
   const [ratioTarget, setRatioTarget] = useState<ListObjekt[]>([]);
   const [countTarget, setCountTarget] = useState<ListObjekt[]>([]);
+  const [versionTarget, setVersionTarget] = useState<ListObjekt[]>([]);
   const [removeTarget, setRemoveTarget] = useState<ListObjekt[]>([]);
   const [priceOpen, setPriceOpen] = useState(false);
   const [ratioOpen, setRatioOpen] = useState(false);
   const [countOpen, setCountOpen] = useState(false);
+  const [versionOpen, setVersionOpen] = useState(false);
   const [removeOpen, setRemoveOpen] = useState(false);
   const [setTarget, setSetTarget] = useState<{ mode: SetDialogMode; objekts: ListObjekt[] }>({
     mode: "make",
@@ -34,6 +36,11 @@ export function useEntryDialogs() {
   const openCount = useCallback((objekts: ListObjekt[]) => {
     setCountTarget(objekts);
     setCountOpen(true);
+  }, []);
+
+  const openVersion = useCallback((objekts: ListObjekt[]) => {
+    setVersionTarget(objekts);
+    setVersionOpen(true);
   }, []);
 
   const openRemove = useCallback((objekts: ListObjekt[]) => {
@@ -60,6 +67,8 @@ export function useEntryDialogs() {
     openRatio,
     openCount,
     openRemove,
+    openVersion,
+    version: { open: versionOpen, onOpenChange: setVersionOpen, objekts: versionTarget },
     price: { open: priceOpen, onOpenChange: setPriceOpen, objekts: priceTarget },
     ratio: { open: ratioOpen, onOpenChange: setRatioOpen, objekts: ratioTarget },
     count: { open: countOpen, onOpenChange: setCountOpen, objekts: countTarget },

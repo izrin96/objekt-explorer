@@ -263,7 +263,6 @@ describe("version", () => {
 
   test.each([
     ["sale", true],
-    ["want", false],
     ["general", false],
     ["have", false],
   ] as const)("a %s list (bound: %p) leaves it out and names it once", (listType, bound) => {
@@ -277,6 +276,10 @@ describe("version", () => {
     expect(result.problems).toEqual([]);
     expect(result.unusedColumns).toEqual(["version"]);
   });
+});
+
+test("a want list reads the version beside the ratio", () => {
+  expect(one({ version: "RS", ratio: "2" }, "want")).toEqual(row({ version: "reprint", ratio: 2 }));
 });
 
 describe("unused columns", () => {
@@ -526,6 +529,21 @@ describe("the export's own file", () => {
       { row: 2, slug: entry.slug, price: 12, version: "original" },
       { row: 3, slug: entry.slug, price: 5, note: "mint", version: "reprint" },
       { row: 4, slug: other.slug, price: 3 },
+    ]);
+    expect(result).toMatchObject({ problems: [], unusedColumns: [] });
+  });
+
+  test("want: each version comes back", () => {
+    const csv = listCsv(
+      [{ ...entry, version: "original" }, { ...entry, version: "reprint" }, other],
+      [],
+      null,
+    );
+    const result = read(csv, "want", false);
+    expect(result.rows).toEqual([
+      { row: 2, slug: entry.slug, version: "original" },
+      { row: 3, slug: entry.slug, version: "reprint" },
+      { row: 4, slug: other.slug },
     ]);
     expect(result).toMatchObject({ problems: [], unusedColumns: [] });
   });

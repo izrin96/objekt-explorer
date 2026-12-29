@@ -19,6 +19,7 @@ export type BuildVirtualDataConfig<T extends GridObjekt = GridObjekt> = {
   compareClass: (a: string, b: string) => number;
   isProfile?: boolean;
   rarityMap?: Map<string, number>;
+  cellKey?: (objekt: T) => string;
 };
 
 function groupKey(
@@ -49,6 +50,7 @@ export function buildVirtualData<T extends GridObjekt>(
     compareClass,
     isProfile = false,
     rarityMap,
+    cellKey = (objekt: T) => objekt.collectionId,
   } = config;
 
   const pinFirst = isProfile && !filters.hidePin && !isFiltering(filters);
@@ -89,9 +91,7 @@ export function buildVirtualData<T extends GridObjekt>(
 
     let cells: T[][];
     if (filters.grouped) {
-      cells = Object.values(
-        Object.groupBy(sorted, (objekt) => objekt.collectionId) as Record<string, T[]>,
-      );
+      cells = Object.values(Object.groupBy(sorted, cellKey) as Record<string, T[]>);
     } else {
       cells = sorted.map((objekt) => [objekt]);
     }

@@ -127,6 +127,7 @@ export function SideStrip({
             : undefined,
         ratio: item.ratio,
         reprint: item.reprint,
+        version: item.version,
       }))}
       ratio={ratioSide ? { side: ratioSide, owner } : undefined}
       hidden={side.more}

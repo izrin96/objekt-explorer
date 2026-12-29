@@ -83,6 +83,7 @@ function SideCard({
       <ObjektCard
         objekt={collection}
         image="thumbnail"
+        version={item.version}
         qty={item.qty > 1 ? item.qty : undefined}
         onOpen={(objekt) => onOpen(objekt, { near, price: salePrice })}
         imageClassName={ring}

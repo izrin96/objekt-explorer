@@ -211,6 +211,13 @@ describe("addedToast", () => {
     check(toast.description).toBe(m.want_count_over_limit({ count: "1", max: "20" }));
   });
 
+  test("Any turned into a version is told as changed, and is a success", () => {
+    const toast = addedToast({ ...none, turned: 1 }, { ...wants, version: "reprint" });
+    expect(toast.type).toBe("success");
+    check(toast.title).toBe(m.want_version_success());
+    check(toast.description).toBe(m.want_version_turned({ count: "1", version: "RS" }));
+  });
+
   test("neither reason leaves the description undefined", () => {
     expect(addedToast(none, base).description).toBeUndefined();
   });

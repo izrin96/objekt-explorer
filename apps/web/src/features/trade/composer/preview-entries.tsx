@@ -1,4 +1,11 @@
-import { CurrencyDollarIcon, ScalesIcon, StackPlusIcon, TrashIcon } from "@phosphor-icons/react";
+import {
+  ArrowsClockwiseIcon,
+  CurrencyDollarIcon,
+  ScalesIcon,
+  StackPlusIcon,
+  TrashIcon,
+} from "@phosphor-icons/react";
+import { canBeReprint, type ObjektVersion } from "@repo/lib/reprint";
 import type { ListObjekt } from "@repo/lib/types/objekt";
 import { type ReactNode, useRef, useState } from "react";
 
@@ -21,7 +28,7 @@ import {
 import type { Tile } from "@/features/list/want-tiles";
 import { collectionName } from "@/features/objekt/collection-name";
 import { ObjektCard, RATIO_ON_CARD } from "@/features/objekt/objekt-card";
-import { isReprint, reprintName } from "@/features/objekt/reprint";
+import { isReprint, reprintName, versionName } from "@/features/objekt/reprint";
 import { m } from "@/paraglide/messages";
 
 import { tileName } from "./tile-name";
@@ -86,6 +93,7 @@ export type EntryActions = {
   price: EntryAction | null;
   ratio: EntryAction | null;
   count: EntryAction | null;
+  version: EntryAction | null;
   remove: EntryAction;
 };
 
@@ -94,7 +102,9 @@ export function EntryThumb({
   side,
   listRatio,
   actions,
+  version: wanted,
 }: {
+  version?: ObjektVersion;
   tile: Tile<ListObjekt>;
   side: RatioSide | null;
   listRatio: number | null;
@@ -104,8 +114,12 @@ export function EntryThumb({
   const [entry] = tile;
   const qty = tile.length > 1 ? tile.length : undefined;
   const applied = side ? groupRatio(tile, listRatio) : null;
-  const name = tileName(reprintName(collectionName(entry.slug, entry), isReprint(entry)), tile);
-  const { price, ratio, count, remove } = actions;
+  const base = collectionName(entry.slug, entry);
+  const name = tileName(
+    wanted ? versionName(base, wanted) : reprintName(base, isReprint(entry)),
+    tile,
+  );
+  const { price, ratio, count, version, remove } = actions;
   const run = (action: EntryAction) => {
     if (trigger.current) action(tile, trigger.current);
   };
@@ -133,7 +147,7 @@ export function EntryThumb({
         }
         className="rounded-photocard focus-visible:ring-ring @container relative block w-full cursor-pointer outline-none focus-visible:ring-2"
       >
-        <ObjektCard objekt={entry} image="thumbnail" hideLabel qty={qty} />
+        <ObjektCard objekt={entry} image="thumbnail" hideLabel qty={qty} version={wanted} />
         {applied && side ? (
           <RatioChip
             ratio={applied.ratio}
@@ -162,6 +176,12 @@ export function EntryThumb({
           <MenuItem onClick={() => run(count)}>
             <StackPlusIcon />
             {m.want_count_set()}
+          </MenuItem>
+        ) : null}
+        {version && canBeReprint(entry) ? (
+          <MenuItem onClick={() => run(version)}>
+            <ArrowsClockwiseIcon />
+            {m.want_version_set()}
           </MenuItem>
         ) : null}
         <MenuSeparator />

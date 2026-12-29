@@ -1,6 +1,8 @@
 import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
 
+import { wantCellKey } from "./want-tiles";
+
 export type RatioSide = "have" | "want";
 
 export function ratioSideOf(role: string): RatioSide | null {
@@ -40,14 +42,14 @@ export function highestOwn(copies: readonly { ratio?: number | null }[]) {
   return highest;
 }
 
-export function ratioTargets<T extends { collectionId: string }>(
+export function ratioTargets<T extends Parameters<typeof wantCellKey>[0]>(
   selected: T[],
   shown: readonly T[],
   wholeTiles: boolean,
 ): T[] {
   if (!wholeTiles) return selected;
-  const picked = new Set(selected.map((copy) => copy.collectionId));
-  return shown.filter((copy) => picked.has(copy.collectionId));
+  const picked = new Set(selected.map(wantCellKey));
+  return shown.filter((copy) => picked.has(wantCellKey(copy)));
 }
 
 export function ratioText(ratio: number, side: RatioSide) {

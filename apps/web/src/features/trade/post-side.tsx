@@ -1,3 +1,4 @@
+import type { ObjektVersion } from "@repo/lib/reprint";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, memo } from "react";
@@ -8,7 +9,7 @@ import { RatioChip } from "@/features/list/ratio-chip";
 import { type RatioSide, ratioName } from "@/features/list/ratio-text";
 import { collectionName } from "@/features/objekt/collection-name";
 import { ObjektCard, QTY_BADGE, RATIO_ON_CARD } from "@/features/objekt/objekt-card";
-import { asReprint } from "@/features/objekt/reprint";
+import { asReprint, versionName } from "@/features/objekt/reprint";
 import { NEAR_RING, RING, SlugTile } from "@/features/objekt/thumb-grid";
 import { useElementSize } from "@/hooks/use-element-size";
 import { nearRingText } from "@/lib/near-text";
@@ -36,6 +37,7 @@ type StripItem = {
   near?: NearOpen;
   ratio?: number;
   reprint?: boolean;
+  version?: ObjektVersion;
 };
 
 export function PostStrip({
@@ -91,6 +93,7 @@ export function PostStrip({
             near={item.near}
             collection={asReprint(collections[item.slug], item.reprint)}
             onOpen={onOpen}
+            version={item.version}
             ratio={item.ratio}
             ratioSide={ratio?.side}
             owner={ratio?.owner ?? false}
@@ -115,10 +118,12 @@ const StripTile = memo(function StripTile({
   near,
   collection,
   onOpen,
+  version,
   ratio,
   ratioSide,
   owner,
 }: {
+  version: ObjektVersion | undefined;
   slug: string;
   qty: number;
   ringed: boolean;
@@ -144,7 +149,7 @@ const StripTile = memo(function StripTile({
     <li
       className={cn("@container relative w-10 shrink-0", stacked && "[--reprint-top:--spacing(5)]")}
       title={stripTileTitle(
-        collection && collectionName(collection.slug, collection),
+        collection && versionName(collectionName(collection.slug, collection), version),
         ratio !== undefined && ratioSide ? ratioName(ratio, ratioSide, { owner }) : undefined,
       )}
     >
@@ -153,6 +158,7 @@ const StripTile = memo(function StripTile({
           objekt={collection}
           image="thumbnail"
           hideLabel
+          version={version}
           onOpen={(objekt) => onOpen(objekt, { near })}
           className={ring}
           description={description}

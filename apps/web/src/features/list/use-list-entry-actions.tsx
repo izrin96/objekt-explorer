@@ -1,4 +1,5 @@
 import {
+  ArrowsClockwiseIcon,
   CurrencyDollarIcon,
   LinkBreakIcon,
   PencilSimpleIcon,
@@ -7,10 +8,12 @@ import {
   StackPlusIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
+import { canBeReprint } from "@repo/lib/reprint";
 import type { ListObjekt } from "@repo/lib/types/objekt";
 import { useCallback, useLayoutEffect, useRef } from "react";
 
 import { MenuItem, MenuSeparator } from "@/components/ui/menu";
+import { CARD_MENU } from "@/features/objekt/objekt-card-menu";
 import { stackFront } from "@/features/objekt/reprint";
 import type { SelectBarAction } from "@/features/objekt/select-bar";
 import { focusIfLost } from "@/lib/a11y";
@@ -40,6 +43,7 @@ export function useListEntryActions({
   openRatio,
   openCount,
   openRemove,
+  openVersion,
   openSet,
   openUngroup,
   targets,
@@ -54,6 +58,7 @@ export function useListEntryActions({
   openRatio: (objekts: ListObjekt[]) => void;
   openCount: (objekts: ListObjekt[]) => void;
   openRemove: (objekts: ListObjekt[]) => void;
+  openVersion: (objekts: ListObjekt[]) => void;
   openSet: (mode: SetDialogMode, objekts: ListObjekt[]) => void;
   openUngroup: (objekts: ListObjekt[]) => void;
   targets: ListObjekt[];
@@ -71,6 +76,25 @@ export function useListEntryActions({
     [openFrom, openPrice],
   );
   const title = () => document.getElementById(LIST_TITLE_ID);
+  const versionFrom = useRef<{ trigger: HTMLElement | null; index: number }>(null);
+  const editVersion = useCallback(
+    (objekts: ListObjekt[]) => {
+      const pressed = pressedControl();
+      const trigger = pressed === "menu" ? null : pressed;
+      const index = trigger ? [...document.querySelectorAll(CARD_MENU)].indexOf(trigger) : -1;
+      versionFrom.current = { trigger, index };
+      openVersion(objekts);
+    },
+    [openVersion],
+  );
+  // two tiles of a collection can become one, taking the pressed card with them
+  const versionFocus = () => {
+    const { trigger, index } = versionFrom.current ?? { trigger: null, index: -1 };
+    if (trigger?.isConnected) return trigger;
+    if (index < 0) return trigger ? title() : true;
+    const cards = [...document.querySelectorAll<HTMLElement>(CARD_MENU)];
+    return cards[index] ?? cards.at(-1) ?? title();
+  };
   const finalFocus = () => {
     const { from, gone } = opener.current;
     const lost = from instanceof HTMLElement && !from.isConnected;
@@ -152,6 +176,12 @@ export function useListEntryActions({
               {m.want_count_set()}
             </MenuItem>
           ) : null}
+          {canCount && !comparing && canBeReprint(objekt) ? (
+            <MenuItem onClick={() => editVersion(objekts)}>
+              <ArrowsClockwiseIcon />
+              {m.want_version_set()}
+            </MenuItem>
+          ) : null}
           {isOwner && !comparing ? (
             <>
               <MenuSeparator />
@@ -175,6 +205,7 @@ export function useListEntryActions({
       openRatio,
       openCount,
       openRemove,
+      editVersion,
       openSet,
       openUngroup,
       openFrom,
@@ -220,6 +251,15 @@ export function useListEntryActions({
           },
         ]
       : []),
+    ...(canCount && !comparing && (targets.length === 0 || targets.some(canBeReprint))
+      ? [
+          {
+            label: m.want_version_set(),
+            icon: <ArrowsClockwiseIcon />,
+            onClick: () => editVersion(targets),
+          },
+        ]
+      : []),
     ...(sets && canGroup(targets)
       ? [
           {
@@ -240,5 +280,13 @@ export function useListEntryActions({
       : []),
   ];
 
-  return { editPrice, menuItems, ownerActions, setTileActions, setDialog, ungroupDialog };
+  return {
+    editPrice,
+    menuItems,
+    ownerActions,
+    setTileActions,
+    setDialog,
+    ungroupDialog,
+    versionFocus,
+  };
 }

@@ -16,6 +16,7 @@ import {
   previewRows,
   toggleUnpicked,
   toSource,
+  wantVersionOffer,
 } from "./add-to-list-source";
 
 const collection = (slug: string) => fromPartial<AddableObjekt>({ id: slug, slug });
@@ -469,5 +470,37 @@ describe("pickedCopyCount", () => {
   test("leaves a refused copy out, ticked or not", () => {
     expect(pickedCopyCount([a1, gridded, b3], new Set())).toBe(2);
     expect(pickedCopyCount([gridded], new Set())).toBe(0);
+  });
+});
+
+describe("adding to a want list", () => {
+  const want = { isProfileBind: false, profileAddress: null, listType: "want" as const };
+  const jiwoo = fromPartial<AddableObjekt>({
+    slug: "a",
+    artist: "triples",
+    season: "Atom01",
+    onOffline: "online",
+  });
+  const lynn = fromPartial<AddableObjekt>({ ...jiwoo, slug: "b", season: "Cream02" });
+  const from = (version?: "original" | "reprint" | null) =>
+    toSource(want, { objekts: [jiwoo, lynn] }, { version })?.from;
+
+  test("an exact version goes to the objekts that can be a reprint, null to the rest", () => {
+    expect(from("original")).toMatchObject({ versions: ["original", null] });
+  });
+
+  test("Any sends no versions, also from an RS copy", () => {
+    const rs = { ...jiwoo, reprint: true as const };
+    expect(toSource(want, { objekts: [rs] }, {})?.from).toEqual({
+      type: "collections",
+      slugs: ["a"],
+    });
+  });
+
+  test("the choice shows only on a want list with an objekt that can be a reprint", () => {
+    expect(wantVersionOffer(want, [jiwoo, lynn, lynn])).toEqual({ addedAsAny: 1 });
+    expect(wantVersionOffer(want, [lynn])).toBeNull();
+    expect(wantVersionOffer({ listType: "general" }, [jiwoo])).toBeNull();
+    expect(wantVersionOffer(undefined, [jiwoo])).toBeNull();
   });
 });

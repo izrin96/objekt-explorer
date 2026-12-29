@@ -1,6 +1,14 @@
 import { describe, expect, test } from "bun:test";
 
-import { entryTiles, oldestFirst, wantTiles } from "./want-tiles";
+import { ratioTargets } from "./ratio-text";
+import {
+  countTargets,
+  entryTiles,
+  firstPerSlug,
+  oldestFirst,
+  wantCellKey,
+  wantTiles,
+} from "./want-tiles";
 
 const entry = (entryId: number, slug: string) => ({ entryId, slug });
 
@@ -32,5 +40,38 @@ describe("oldestFirst", () => {
   test("a tile sorted newest first is led by the entry wantTiles picks", () => {
     const entries = [entry(1, "a"), entry(5, "a"), entry(9, "a")];
     expect(oldestFirst(entries.toReversed())).toEqual(wantTiles(entries)[0]!);
+  });
+});
+
+describe("two versions of one collection", () => {
+  const want = (entryId: number, version?: "original" | "reprint") => ({
+    ...entry(entryId, "a"),
+    collectionId: "c",
+    version,
+  });
+  const wants = [want(1, "original"), want(2, "reprint"), want(3, "reprint")];
+
+  test("are two tiles, each with its own copies", () => {
+    expect(wantTiles(wants).map((tile) => tile.map(({ entryId }) => entryId))).toEqual([
+      [1],
+      [2, 3],
+    ]);
+    expect(wantCellKey(wants[0]!)).not.toBe(wantCellKey(wants[1]!));
+  });
+
+  test("an action on one tile leaves the other", () => {
+    expect(ratioTargets([wants[1]!], wants, true)).toEqual([wants[1]!, wants[2]!]);
+  });
+
+  test("Set count names each tile's version", () => {
+    expect(countTargets(wantTiles([...wants, { ...want(4), slug: "b" }]))).toEqual({
+      collectionSlugs: ["b"],
+      original: ["a"],
+      reprint: ["a"],
+    });
+  });
+
+  test("Add to list takes the collection once", () => {
+    expect(firstPerSlug(wants)).toEqual([wants[0]!]);
   });
 });

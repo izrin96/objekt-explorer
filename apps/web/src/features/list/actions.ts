@@ -291,6 +291,33 @@ export function useSetCount() {
   );
 }
 
+/** `unsent` is how many ticked collections were too many to send, which the server can't count. */
+export function useSetVersion(unsent: number) {
+  const invalidate = useListInvalidation();
+
+  return useMutation(
+    orpc.list.setVersion.mutationOptions({
+      onSuccess: async (data, { slug }) => {
+        const skipped = data.skipped + unsent;
+        toastManager.add({
+          type: "success",
+          title: m.want_version_success(),
+          description:
+            skipped > 0 ? m.want_version_skipped({ count: formatCount(skipped) }) : undefined,
+        });
+        await invalidate(slug);
+      },
+      onError: (error) => {
+        toastManager.add({
+          type: "error",
+          title: m.want_version_error(),
+          description: refusalText(error),
+        });
+      },
+    }),
+  );
+}
+
 export function useUpdateEntryPrices() {
   const invalidate = useListInvalidation();
 

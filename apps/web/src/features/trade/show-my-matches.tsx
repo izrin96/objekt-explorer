@@ -101,7 +101,7 @@ export function NearMatches<T extends GridObjekt>({
   above?: ReactNode;
 } & Omit<ComponentProps<typeof ObjektStaticGrid<T>>, "objekts" | "ring">) {
   const tiles = grid.filters.grouped
-    ? [...Map.groupBy(objekts, (objekt) => objekt.collectionId).values()]
+    ? [...Map.groupBy(objekts, grid.cellKey ?? ((objekt: T) => objekt.collectionId)).values()]
     : objekts.map((objekt) => [objekt]);
   const shown = tiles.slice(0, NEAR_SHOWN).flat();
   const rest = tiles.length - NEAR_SHOWN;

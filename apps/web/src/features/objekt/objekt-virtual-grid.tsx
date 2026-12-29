@@ -38,6 +38,7 @@ type ObjektVirtualGridProps<T extends GridObjekt> = {
   hasNextPage?: boolean;
   isFetchingNextPage?: boolean;
   ticksCopies?: boolean;
+  cellKey?: (objekt: T) => string;
 };
 
 export function ObjektVirtualGrid<T extends GridObjekt>({
@@ -51,6 +52,7 @@ export function ObjektVirtualGrid<T extends GridObjekt>({
   hasNextPage = false,
   isFetchingNextPage = false,
   ticksCopies = false,
+  cellKey,
 }: ObjektVirtualGridProps<T>) {
   const responsiveColumns = useColumns();
   const columns = columnsProp ?? responsiveColumns;
@@ -69,6 +71,7 @@ export function ObjektVirtualGrid<T extends GridObjekt>({
         compareClass,
         isProfile,
         rarityMap,
+        cellKey,
       }),
     [
       objekts,
@@ -80,6 +83,7 @@ export function ObjektVirtualGrid<T extends GridObjekt>({
       compareClass,
       isProfile,
       rarityMap,
+      cellKey,
     ],
   );
 
@@ -137,7 +141,11 @@ export function ObjektStaticGrid<T extends GridObjekt>({
   renderItem,
   rarityMap,
   ring,
-}: Pick<ObjektVirtualGridProps<T>, "objekts" | "filters" | "renderItem" | "rarityMap"> & {
+  cellKey,
+}: Pick<
+  ObjektVirtualGridProps<T>,
+  "objekts" | "filters" | "renderItem" | "rarityMap" | "cellKey"
+> & {
   ring?: CardRing;
 }) {
   const columns = useColumns();
@@ -152,6 +160,7 @@ export function ObjektStaticGrid<T extends GridObjekt>({
     compareSeason,
     compareClass,
     rarityMap,
+    cellKey,
   });
   return (
     <div>

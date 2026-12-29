@@ -742,7 +742,13 @@ function PickedSide({
               </li>
               {shown.map((tile) => (
                 <li key={tile[0].entryId} className="min-w-0">
-                  <EntryThumb tile={tile} side={ratio} listRatio={listRatio} actions={actions} />
+                  <EntryThumb
+                    tile={tile}
+                    side={ratio}
+                    listRatio={listRatio}
+                    actions={actions}
+                    version={role === "want" ? tile[0].version : undefined}
+                  />
                 </li>
               ))}
               {rest > 0 ? (

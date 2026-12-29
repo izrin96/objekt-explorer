@@ -20,8 +20,8 @@ import { m } from "@/paraglide/messages";
 import { selectIsSelecting, useSelection } from "@/stores/selection";
 
 import { getCollectionShortNo, isObjektOwned } from "./objekt-utils";
-import { isReprint } from "./reprint";
-import { ReprintChip } from "./reprint-chip";
+import { entryVersion, isReprint } from "./reprint";
+import { VersionChip } from "./reprint-chip";
 
 const SELECTED_PREVIEW_MAX = 200;
 
@@ -49,6 +49,7 @@ type SelectBarProps = {
   children?: ReactNode;
   secondary?: SelectBarAction[];
   tickedWith?: (objekt: ValidObjekt) => readonly string[] | undefined;
+  wants?: boolean;
 };
 
 const NO_SECONDARY: SelectBarAction[] = [];
@@ -58,6 +59,7 @@ export function SelectBar({
   children,
   secondary = NO_SECONDARY,
   tickedWith,
+  wants = false,
 }: SelectBarProps) {
   const ids = useSelection((s) => s.ids);
   const barRef = useRef<HTMLDivElement>(null);
@@ -83,6 +85,7 @@ export function SelectBar({
         count={ids.size}
         anchor={barRef}
         tickedWith={tickedWith}
+        wants={wants}
       />
       <span className="bg-background/25 mx-1 h-5 w-px shrink-0 max-sm:hidden" />
       {children}
@@ -184,7 +187,9 @@ function SelectedPopover({
   count,
   anchor,
   tickedWith,
+  wants,
 }: {
+  wants: boolean;
   objekts: ValidObjekt[];
   count: number;
   anchor: RefObject<HTMLDivElement | null>;
@@ -239,7 +244,9 @@ function SelectedPopover({
                     )}
                   </span>
                 </span>
-                {isReprint(objekt) ? <ReprintChip /> : null}
+                <VersionChip
+                  version={isReprint(objekt) ? "reprint" : wants ? entryVersion(objekt) : undefined}
+                />
                 <Button
                   size="icon-sm"
                   variant="ghost"
