@@ -1,5 +1,6 @@
 import { ChartBarIcon } from "@phosphor-icons/react";
-import { useMemo } from "react";
+import type { ValidObjekt } from "@repo/lib/types/objekt";
+import { useMemo, useState } from "react";
 
 import { PendingStatus } from "@/components/router/pending";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -8,11 +9,15 @@ import { TransferableToggle } from "@/features/filters/filter-toggle";
 import { LONG_TAIL } from "@/features/filters/long-tail";
 import { EmptyStateReset } from "@/features/filters/reset-button";
 import { useResetFilters, useSetFilters } from "@/features/filters/use-filters";
+import { AddToListProvider } from "@/features/list/add-to-list-dialog";
+import { ObjektDrawer } from "@/features/objekt/drawer";
+import { isObjektOwned } from "@/features/objekt/objekt-utils";
+import { useCurrentUser } from "@/features/user/hooks";
 import { m } from "@/paraglide/messages";
 
 import { CheckpointPopover } from "../checkpoint-popover";
 import { ProfileToolbar } from "../profile-toolbar";
-import { useProfile } from "../use-profile";
+import { useProfile, useProfileColumns } from "../use-profile";
 import { isSpinAddress, useProfileCatalogue } from "../use-profile-objekts";
 import { MemberList } from "./member-list";
 import { OpenMember } from "./open-member";
@@ -33,6 +38,17 @@ export function ProgressView() {
   const search = useProgressOpen();
   const setOpen = useSetProgressOpen();
   const members = useChartMembers();
+  const { data: user } = useCurrentUser();
+  const columns = useProfileColumns();
+  const [active, setActive] = useState<ValidObjekt | null>(null);
+  // not on the address, but it lives through a change of cell or member
+  const [missingOnly, setMissingOnly] = useState(false);
+
+  const ownedBySlug = useMemo(() => Map.groupBy(owned, (objekt) => objekt.slug), [owned]);
+  const activeOwned = useMemo(
+    () => (active === null ? [] : (ownedBySlug.get(active.slug) ?? []).filter(isObjektOwned)),
+    [active, ownedBySlug],
+  );
 
   const transferable = filters.transferable === true;
   const extras = useMemo<ExtraFacet[]>(
@@ -59,9 +75,17 @@ export function ProgressView() {
   });
   const openCell = (cell: CellKey | undefined) =>
     setOpen({ open: view.member, cell: cell && `${cell.season}-${cell.class}` });
+  const cards = {
+    ownedBySlug,
+    columns,
+    showActions: Boolean(user) && filters.at === undefined,
+    onOpen: setActive,
+    missingOnly,
+    onMissingOnly: setMissingOnly,
+  };
 
   return (
-    <>
+    <AddToListProvider address={profile.address}>
       {isPending ? (
         <>
           <PendingStatus />
@@ -112,10 +136,17 @@ export function ProgressView() {
               owned={owned}
               openCell={view.cell}
               onCell={openCell}
+              cards={cards}
             />
           )}
         />
       )}
-    </>
+
+      <ObjektDrawer
+        objekt={active}
+        onClose={() => setActive(null)}
+        owned={isSpinAddress(profile.address) ? undefined : activeOwned}
+      />
+    </AddToListProvider>
   );
 }
