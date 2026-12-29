@@ -1,5 +1,6 @@
-import type { ValidObjekt } from "@repo/lib/types/objekt";
+import type { GridObjekt, ValidObjekt } from "@repo/lib/types/objekt";
 
+import { copiesIn } from "@/features/objekt/objekt-utils";
 import { isMeasuredClass, tradeableFilter } from "@/lib/unobtainables";
 
 export type Tally = { owned: number; total: number; pct: number };
@@ -158,4 +159,145 @@ export function shapeProgress(
   return rows.sort(
     (a, b) => compareMember(a.member, b.member) || compareSeason(b.season, a.season),
   );
+}
+
+/** Counted from the two numbers: a percent divided first can round 57.5 down to 57.4. */
+export function floorPercent(
+  collected: number,
+  total: number,
+  decimals: 0 | 1,
+): number | undefined {
+  if (total === 0) return undefined;
+  const scale = 10 ** decimals;
+  return Math.floor((collected * 100 * scale) / total) / scale;
+}
+
+export type Count = { collected: number; total: number };
+
+export type MemberRow = Count & {
+  member: string;
+  color: string;
+  percent: number | undefined;
+  held: number;
+};
+
+export type TableCell = Count & { items: ProgressItem[] };
+
+function membersOf(objekt: ValidObjekt): readonly string[] {
+  return objekt.members.length > 0 ? objekt.members : [objekt.member];
+}
+
+function addTo(count: Count, item: ProgressItem) {
+  if (item.unobtainable) return;
+  count.total += 1;
+  if (item.owned) count.collected += 1;
+}
+
+function toItem(objekt: ValidObjekt, ownedSlugs: ReadonlySet<string>): ProgressItem {
+  return { objekt, owned: ownedSlugs.has(objekt.slug), unobtainable: !tradeableFilter(objekt) };
+}
+
+/** A row per member that has a collection to list, best percent first. */
+export function memberRows(
+  catalogue: readonly ValidObjekt[],
+  owned: readonly GridObjekt[],
+  members: readonly ChartMember[],
+): MemberRow[] {
+  const ownedSlugs = new Set(owned.map((objekt) => objekt.slug));
+  const counts = new Map<string, Count>();
+  const held = new Map<string, number>();
+
+  for (const objekt of catalogue) {
+    if (!isMeasuredClass(objekt)) continue;
+    const item = toItem(objekt, ownedSlugs);
+    for (const name of membersOf(objekt)) {
+      let count = counts.get(name);
+      if (!count) {
+        count = { collected: 0, total: 0 };
+        counts.set(name, count);
+      }
+      addTo(count, item);
+    }
+  }
+  for (const objekt of owned) {
+    const copies = copiesIn([objekt]);
+    for (const name of membersOf(objekt)) held.set(name, (held.get(name) ?? 0) + copies);
+  }
+
+  return members
+    .flatMap(({ name, color }): MemberRow[] => {
+      const count = counts.get(name);
+      if (!count) return [];
+      const percent = floorPercent(count.collected, count.total, 1);
+      return [{ member: name, color, ...count, percent, held: held.get(name) ?? 0 }];
+    })
+    .sort((a, b) => (b.percent ?? -1) - (a.percent ?? -1) || b.total - a.total);
+}
+
+/** One member's collections by season and class, with the totals of each. */
+export function memberTable(
+  catalogue: readonly ValidObjekt[],
+  owned: readonly GridObjekt[],
+  member: string,
+  { compareSeason, compareClass }: Pick<Comparators, "compareSeason" | "compareClass">,
+) {
+  const ownedSlugs = new Set(owned.map((objekt) => objekt.slug));
+  const cells = new Map<string, TableCell>();
+  const seasons = new Map<string, Count>();
+  const classes = new Map<string, Count>();
+  const total: Count = { collected: 0, total: 0 };
+
+  const countIn = (counts: Map<string, Count>, key: string) => {
+    let count = counts.get(key);
+    if (!count) {
+      count = { collected: 0, total: 0 };
+      counts.set(key, count);
+    }
+    return count;
+  };
+
+  for (const objekt of catalogue) {
+    if (!isMeasuredClass(objekt) || !membersOf(objekt).includes(member)) continue;
+    const item = toItem(objekt, ownedSlugs);
+    const key = `${objekt.season}-${objekt.class}`;
+    let cell = cells.get(key);
+    if (!cell) {
+      cell = { collected: 0, total: 0, items: [] };
+      cells.set(key, cell);
+    }
+    cell.items.push(item);
+    for (const count of [
+      cell,
+      countIn(seasons, objekt.season),
+      countIn(classes, objekt.class),
+      total,
+    ]) {
+      addTo(count, item);
+    }
+  }
+
+  for (const cell of cells.values()) {
+    cell.items.sort((a, b) => a.objekt.collectionNo.localeCompare(b.objekt.collectionNo));
+  }
+
+  return {
+    seasons: [...seasons]
+      .map(([season, count]) => Object.assign({ season }, count))
+      .sort((a, b) => compareSeason(b.season, a.season)),
+    classes: [...classes]
+      .map(([name, count]) => Object.assign({ class: name }, count))
+      .sort((a, b) => compareClass(a.class, b.class)),
+    cell: (season: string, className: string) => cells.get(`${season}-${className}`),
+    total,
+  };
+}
+
+/** Copies held in each season, most first, ties newest first. */
+export function heldBySeason(
+  owned: readonly GridObjekt[],
+  compareSeason: (a: string, b: string) => number,
+) {
+  return [...Map.groupBy(owned, (objekt) => objekt.season)]
+    .map(([season, objekts]) => ({ season, held: copiesIn(objekts) }))
+    .sort((a, b) => b.held - a.held || compareSeason(b.season, a.season));
 }
