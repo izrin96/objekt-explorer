@@ -1,5 +1,5 @@
 import { CaretDownIcon } from "@phosphor-icons/react";
-import { type ReactNode, type Ref, useId } from "react";
+import { type ReactNode, useId } from "react";
 
 import { FOCUS_RING } from "@/lib/a11y";
 import { formatCount } from "@/lib/number";
@@ -19,7 +19,7 @@ export function MemberList({
   rows: readonly MemberRow[];
   openMember: string | undefined;
   locked: boolean;
-  openRowRef: Ref<HTMLElement>;
+  openRowRef: (row: HTMLElement | null) => void;
   onToggle: (member: string, row: HTMLElement) => void;
   renderOpen: (row: MemberRow, id: string) => ReactNode;
 }) {
@@ -37,13 +37,13 @@ export function MemberList({
           return (
             <li key={row.member}>
               {locked && open ? (
-                <div ref={openRowRef as Ref<HTMLDivElement>} className={ROW}>
+                <div ref={openRowRef} className={ROW}>
                   <RowFacts row={row} />
                 </div>
               ) : (
                 <button
                   type="button"
-                  ref={open ? (openRowRef as Ref<HTMLButtonElement>) : undefined}
+                  ref={open ? openRowRef : undefined}
                   aria-expanded={open}
                   aria-controls={open ? openId : undefined}
                   aria-label={m.progress_row_aria({
@@ -54,7 +54,12 @@ export function MemberList({
                     held: formatCount(row.held),
                   })}
                   onClick={(event) => onToggle(row.member, event.currentTarget)}
-                  className={cn(FOCUS_RING, ROW, "hover:bg-secondary/60 cursor-pointer")}
+                  className={cn(
+                    FOCUS_RING,
+                    ROW,
+                    "hover:bg-secondary/60 cursor-pointer",
+                    open && "bg-secondary/40",
+                  )}
                 >
                   <RowFacts row={row} />
                   <CaretDownIcon

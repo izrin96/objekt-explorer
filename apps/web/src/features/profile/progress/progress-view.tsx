@@ -15,12 +15,14 @@ import { ProfileToolbar } from "../profile-toolbar";
 import { useProfile } from "../use-profile";
 import { isSpinAddress, useProfileCatalogue } from "../use-profile-objekts";
 import { MemberList } from "./member-list";
-import { openView } from "./open-view";
+import { OpenMember } from "./open-member";
+import { type CellKey, openView } from "./open-view";
 import { ProgressChartSkeleton, ProgressSummarySkeleton } from "./progress-skeleton";
 import { ProgressSummary } from "./progress-summary";
 import { useProgressOpen, useSetProgressOpen } from "./search-schema";
 import { memberRows, rankableMembers } from "./shape-progress";
 import { useChartMembers } from "./use-chart-members";
+import { useOpenRow } from "./use-open-row";
 import { useProgressStats } from "./use-progress-stats";
 
 export function ProgressView() {
@@ -50,6 +52,13 @@ export function ProgressView() {
     );
   }, [catalogue, owned, members, filters.member]);
   const view = openView(search, rows, filters.member);
+  const openRow = useOpenRow({
+    member: view.member,
+    linked: view.member !== undefined && search.open?.toLowerCase() === view.member.toLowerCase(),
+    shown: !isPending && rows.length > 0,
+  });
+  const openCell = (cell: CellKey | undefined) =>
+    setOpen({ open: view.member, cell: cell && `${cell.season}-${cell.class}` });
 
   return (
     <>
@@ -90,11 +99,21 @@ export function ProgressView() {
           rows={rows}
           openMember={view.member}
           locked={view.locked}
-          openRowRef={null}
-          onToggle={(member) =>
-            setOpen({ open: member === view.member ? undefined : member, cell: undefined })
-          }
-          renderOpen={() => null}
+          openRowRef={openRow.ref}
+          onToggle={(member, row) => {
+            openRow.keepInPlace(row);
+            setOpen({ open: member === view.member ? undefined : member, cell: undefined });
+          }}
+          renderOpen={(row, id) => (
+            <OpenMember
+              id={id}
+              member={row.member}
+              catalogue={catalogue}
+              owned={owned}
+              openCell={view.cell}
+              onCell={openCell}
+            />
+          )}
         />
       )}
     </>
