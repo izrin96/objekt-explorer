@@ -28,7 +28,7 @@ lifecycle:
       description: Settle every open question before the proposal is written.
       instructions: |
         Look for a settled plan in the conversation: a finished grilling, or an answer to every
-        open question of the request's `design/backlog.md` item. With one, continue the proposal.
+        open question of the request's `notes/backlog.md` item. With one, continue the proposal.
         Without one, offer a grilling and wait for the answer. On yes, call the Skill tool with
         `mattpocock-skills:grilling` on the request and its backlog item, until every open
         question is answered or parked.
@@ -45,7 +45,7 @@ lifecycle:
            without the second the agent has no rules for production.
         3. Start the agent with `orca agent launch --worktree path:<workspace>`. Its prompt is
            `/openspec-propose` and the whole request, with what this conversation settled and the
-           text of the request's `design/backlog.md` item, since that file is not in git either.
+           name of its `notes/backlog.md` item, if it has one; the setup script links `notes`.
         Then stop here, so only one session works on the change.
     review:
       title: Clean and review the change

@@ -20,6 +20,6 @@
 ## Workflow follow-up
 
 - Deploy web, then open the dialog live on a running trade, without confirming.
-- Take C8 out of `design/backlog.md`.
+- Take C8 out of `notes/backlog.md`.
 - A native reader checks the 2 new ko and ja strings.
 - 30 days after the deploy, count the presses again, read-only: how many were for an objekt that arrived the normal way (10 of 105 before).
