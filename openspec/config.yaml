@@ -14,6 +14,7 @@ rules:
     - Include a "Non-goals" section and name the route(s) the change covers
     - Keep proposals under 600 words
   tasks:
+    - A check that needs the deploy is not a task; list it in design.md under "After the deploy"
     - Each task ends with lint + typecheck + build passing for the touched package
     - The last task updates the `AGENTS.md` of every touched package (or the root one) whose
       conventions, traps or workflow the change alters, or states that none changed
@@ -31,6 +32,21 @@ lifecycle:
         Without one, offer a grilling and wait for the answer. On yes, call the Skill tool with
         `mattpocock-skills:grilling` on the request and its backlog item, until every open
         question is answered or parked.
+    workspace:
+      title: Give the change its own Orca workspace
+      description: The plan, the code and the archive are committed on one branch, and only the merge needs a yes.
+      instructions: |
+        Skip this when the session already runs outside the main checkout. Otherwise offer a
+        workspace and wait for the answer; on no, go on here. On yes:
+        1. Load `orca skills get orca-cli`, then run `orca worktree create` with the change's name,
+           `--base-branch` set to the commit `main` is on, `--setup run`, and no `--agent`.
+           `--setup run` copies `.env.local`; without it the workspace uses the production database.
+        2. Check that `.env.local` and `CLAUDE.local.md` are there. The setup script brings both;
+           without the second the agent has no rules for production.
+        3. Start the agent with `orca agent launch --worktree path:<workspace>`. Its prompt is
+           `/openspec-propose` and the whole request, with what this conversation settled and the
+           text of the request's `design/backlog.md` item, since that file is not in git either.
+        Then stop here, so only one session works on the change.
     review:
       title: Clean and review the change
       description: You type `/pstack:no-comments`; then I review the diff against this change's specs.
@@ -39,6 +55,24 @@ lifecycle:
         tool with `mattpocock-skills:code-review`: the fixed point is the merge-base with `main`,
         the spec is `openspec/changes/<name>/`, and no issue tracker is set up. Done when both
         reports are in and each accepted finding is fixed or listed as open.
+    screens:
+      title: Review the screens this change touched
+      description: For a change to how a screen looks, I review those screens with `better-interface`.
+      instructions: |
+        Skip this when no screen looks different. Otherwise list the routes whose look changed and
+        call the Skill tool with `better-interface`, naming those screens. Never name the branch or
+        the diff: the skill refuses a change review. Report first; fix only the findings the user
+        accepts.
+    finish:
+      title: Archive on the branch, then merge
+      description: I archive the change as the branch's last commit, then ask once to merge.
+      instructions: |
+        Only on a change's own branch, once the review and its fixes are done. A change released in
+        stages stays open until its last stage: skip the archive and ask only for the merge.
+        Commit what is left, run `/openspec-archive-change` and commit its result on the branch.
+        List the checks that must wait for the deploy, for the user's follow-up list; never open a
+        spec commit for them later. Then ask to merge into `main`. The merge, the push and the
+        deploy each need the user's yes.
     retro:
       title: Retro on this change
       description: Type `/mattpocock-skills:retro` to turn this change's repeatable mistakes into lint rules, hooks or tests.
@@ -47,10 +81,19 @@ lifecycle:
         user can pass them to `/mattpocock-skills:retro`; only the user can start it.
   triggers:
     - on: change.create.before
+      action: workspace
+      mode: auto
+    - on: change.create.before
       action: grill
       mode: auto
     - on: change.apply.completed
       action: review
+      mode: suggest
+    - on: change.apply.completed
+      action: screens
+      mode: suggest
+    - on: change.apply.completed
+      action: finish
       mode: suggest
     - on: change.archive.completed
       action: retro

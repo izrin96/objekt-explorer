@@ -20,6 +20,7 @@
       "Bash(git log:*)",
       "Bash(git show:*)",
       "Bash(git branch:*)",
+      "Bash(git commit:*)",
       "Bash(npm view:*)",
       "Bash(npx ctx7@latest:*)",
       "Bash(npx skills@latest:*)",
@@ -31,7 +32,6 @@
       "Bash(./scripts/setup-worktree.sh)"
     ],
     "ask": [
-      "Bash(git commit:*)",
       "Bash(git push:*)"
     ]
   },

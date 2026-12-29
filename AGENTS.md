@@ -12,7 +12,8 @@ Generated, never hand-edited: `apps/web/src/paraglide/` and `apps/web/src/routeT
 
 ## Behaviour
 
-- Commit, push or run a migration only when the user asks. Commit only the files named.
+- On a change's own branch in its own workspace, commit without asking. On `main`, commit or merge only when the user asks, and commit only the files named.
+- Push or run a migration only when the user asks.
 - A question gets an answer, not a change.
 - A migration that has shipped is never edited; write a new one.
 - A spec is an OpenSpec change (`/openspec-propose` → `/openspec-apply-change` → `/openspec-archive-change`), for a change to behaviour that `openspec/specs/` describes or that spans features. A fix inside one feature goes straight in.
