@@ -22,7 +22,6 @@ import { LIST_TYPE_LABEL, LIST_TYPE_TONE } from "@/features/list/list-type-label
 import { listEntriesOptions, listFindOptions } from "@/features/list/queries";
 import { type RatioSide } from "@/features/list/ratio-text";
 import { RemoveUntransferable } from "@/features/list/remove-untransferable";
-import { listRulesOptions } from "@/features/list/rules/queries";
 import { RuleForm, SHEET_PARTS } from "@/features/list/rules/rule-dialog";
 import { looseOf } from "@/features/list/set-entries";
 import { setListTerms } from "@/features/list/set-label";
@@ -51,6 +50,7 @@ import { CopyIntoDialog } from "./copy-into-dialog";
 import type { FollowChoice } from "./follow-choices";
 import { FollowListDialog } from "./follow-list-dialog";
 import { OfferRuleItem } from "./offer-rule-item";
+import type { OfferRuleRemove } from "./offer-rule-state";
 import { EntryThumb, ListRatioControl, SideAddToList } from "./preview-entries";
 import { PreviewRules, type Rule, RuleObjektsSheet } from "./preview-rules";
 import { type PreviewSide, previewSides } from "./preview-sides";
@@ -94,7 +94,12 @@ export type FollowState = {
   onStartEmpty: (role: PreviewSide["role"]) => void;
 };
 
-export type OfferRuleState = { open: boolean; onChange: (open: boolean) => void };
+export type OfferRuleState = {
+  open: boolean;
+  remove: OfferRuleRemove;
+  holds: boolean;
+  onChange: (open: boolean) => void;
+};
 
 export function ComposerPreview({
   request,
@@ -254,7 +259,7 @@ export function ComposerPreview({
                 className="flex min-w-0 flex-col gap-2.5 rounded-lg border border-dashed p-3"
               >
                 <SideHeading role={side.role} />
-                <OfferRuleItem {...offerRule} holds={false} />
+                <OfferRuleItem {...offerRule} />
               </div>
             ) : side.slug === null ? (
               <UnstartedSide
@@ -522,7 +527,7 @@ function UnstartedSide({
             : m.trade_composer_side_start_hint_currency()}
         </p>
       ) : null}
-      {offerRule ? <OfferRuleItem {...offerRule} holds={false} /> : null}
+      {offerRule ? <OfferRuleItem {...offerRule} /> : null}
     </div>
   );
 }
@@ -576,8 +581,6 @@ function PickedSide({
   );
   const openAll = (from: HTMLElement | null) =>
     onOpenSheet({ view: "all", slug, name, ratio }, from);
-  const rules = useQuery({ ...listRulesOptions(slug), enabled: offerRule !== null });
-  const holds = total > 0 || (rules.data?.length ?? 0) > 0;
 
   return (
     <SideAddToList stored={stored}>
@@ -785,7 +788,7 @@ function PickedSide({
           slug={slug}
           finalFocus={() => addTile.current}
         />
-        {offerRule ? <OfferRuleItem {...offerRule} holds={holds} /> : null}
+        {offerRule ? <OfferRuleItem {...offerRule} /> : null}
         {postOnly ? null : (
           <EditListDialog
             slug={slug}

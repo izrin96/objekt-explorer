@@ -13,6 +13,10 @@ import { type Alert, type AlertList, type AlertPair, prefKey } from "../../lib/w
 const offersSwapsBySide = (list: string) =>
   sql`(${sql.raw(list)}.list_type = 'have' OR (${sql.raw(list)}.list_type = 'sale' AND ${sideStateSql("r", list, "takesSwaps")}))`;
 
+const holdsSomethingSql = (list: string) =>
+  sql`(EXISTS (SELECT 1 FROM list_entries e WHERE e.list_id = ${sql.raw(list)}.id)
+    OR (${sql.raw(list)}.list_type = 'want' AND EXISTS (SELECT 1 FROM list_rule u WHERE u.list_id = ${sql.raw(list)}.id)))`;
+
 export async function loadContext<P extends AlertPair>(pairs: P[]) {
   const listIds = unique(pairs.flatMap((pair) => [pair.offerListId, pair.wantListId]));
   const listRows = await db
@@ -22,10 +26,8 @@ export async function loadContext<P extends AlertPair>(pairs: P[]) {
       slug: lists.slug,
       name: lists.name,
       profileAddress: lists.profileAddress,
-      // a pair row, as `pickedSides` pairs (opposite sides, both lists matchable), whose two
-      // halves can swap: the offering half offers swaps and the want half takes them, each by its
-      // side in that row. The outer columns are qualified by hand: drizzle leaves them bare, and
-      // bare they would bind to `p`
+      // The outer columns are qualified by hand: drizzle leaves them bare, and bare they would
+      // bind to `p`
       swapPair: sql<boolean>`exists (
         SELECT 1 FROM trade_post r
         JOIN lists p ON p.id = CASE WHEN r.lead_list_id = lists.id THEN r.want_list_id ELSE r.lead_list_id END
@@ -33,6 +35,7 @@ export async function loadContext<P extends AlertPair>(pairs: P[]) {
           AND p.user_id = lists.user_id
           AND ${matchableListSql("p")}
           AND ${ownMatchListSql("p")}
+          AND ${holdsSomethingSql("p")}
           AND (p.list_type = 'want') <> (lists.list_type = 'want')
           AND CASE WHEN p.list_type = 'want'
             THEN ${offersSwapsBySide("lists")} AND ${sideStateSql("r", "p", "matchHave")}

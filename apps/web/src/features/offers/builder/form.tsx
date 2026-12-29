@@ -44,7 +44,6 @@ import { joinList } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
-import { postPays } from "../card-price";
 import { type NearGroup, nearBesideSets, nearPicksOf, withNear } from "../near-picks";
 import {
   asksOf,
@@ -106,6 +105,7 @@ import {
   postKeyOf,
   postProblem,
   startWantOf,
+  wantPostLineOf,
 } from "./post-choice";
 import { holdsLoose, itemsOnList, liveWithOffered, pickOnPost } from "./post-items";
 import { BuilderRefused, SendError } from "./refused";
@@ -525,11 +525,23 @@ export function BuilderForm({
       return [...marks.values()].includes("warn") ? m.offer_rule_open_warn({ name }) : null;
     }
     if (onBuyPost) {
-      return (postPays(chosen?.tags) ? m.offer_rule_buy_post_pays : m.offer_rule_buy_post)({
-        post: postName ?? postSlug!,
-      });
+      const inputs = { name, post: postName ?? postSlug! };
+      switch (wantPostLineOf(chosen?.tags)) {
+        case "buying":
+          return m.offer_rule_buy_post_pays(inputs);
+        case "swaps":
+          return m.offer_rule_buy_post_swaps(inputs);
+        case "swaps_or_buying":
+          return m.offer_rule_buy_post_swaps_or_pays(inputs);
+        case "untagged":
+          return m.offer_rule_buy_post(inputs);
+      }
     }
-    if (source === "none") return m.offer_rule_asks_closed({ name });
+    if (source === "none") {
+      return heldPost?.tags?.includes("wtt")
+        ? m.offer_rule_asks_closed_swaps({ name })
+        : m.offer_rule_asks_closed({ name });
+    }
     if (choices.filter((post) => !post.buy).length < 2) return null;
     return m.offer_rule_one_post();
   };

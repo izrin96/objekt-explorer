@@ -171,6 +171,14 @@ export function startWantOf(
     : undefined;
 }
 
+export function wantPostLineOf(
+  tags: readonly PostTag[] | undefined,
+): "buying" | "swaps" | "swaps_or_buying" | "untagged" {
+  const swaps = tags?.includes("wtt") === true;
+  if (postPays(tags)) return swaps ? "swaps_or_buying" : "buying";
+  return swaps ? "swaps" : "untagged";
+}
+
 export function offerOnOf(i: {
   postKey: string | null;
   posts: readonly Post[];

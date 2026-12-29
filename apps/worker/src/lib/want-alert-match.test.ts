@@ -385,6 +385,13 @@ describe("selectAlerts, which matches alert", () => {
     });
   });
 
+  test("a match that waited on Can swap alerts once, unlabelled, once swapPair is false", () => {
+    const waiting = selectAlerts(input({ lists: PAIRED }));
+    expect(waiting.notMutual).toEqual([forward()]);
+    const again = selectAlerts(input({ pairs: waiting.notMutual }));
+    expect([reasons(again.alerts), again.notMutual, again.unowned]).toEqual([["none"], [], []]);
+  });
+
   test("a type turned off sends nothing and asks nothing", () => {
     for (const forSale of [true, false]) {
       const off = input({

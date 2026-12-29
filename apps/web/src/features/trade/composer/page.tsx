@@ -36,6 +36,7 @@ import { myDraftsOptions, myPostsOptions, tradeBlockedOptions } from "../queries
 import { followChoices } from "./follow-choices";
 import { endedRows, keptRow, type OffRow, rowNumbered } from "./kept-row";
 import { picksChanged, returnAfter, returnPath, saveUnchanged } from "./link";
+import { offerRuleStateOf, wantsOf } from "./offer-rule-state";
 import { ComposerPreview, type FollowState, type SideStart } from "./preview";
 import { ComposerSettings, PostButton } from "./settings";
 import { EMPTY_SIDES, type SideDrafts, startBlock, startSideInput, withSlugOf } from "./side-draft";
@@ -119,12 +120,24 @@ export function ComposerPage({
       ? lists.find((list) => list.slug === start.replaces)?.openToOffers
       : landsOn?.openToOffers) ?? true;
   const [changedOpen, setChangedOpen] = useState<boolean | null>(null);
-  const openToOffers = changedOpen ?? storedOpen;
   const [drop, setDrop] = useState<{
     next: Choice;
     sides: { role: Slot; slug: string; objekts: number; rules: number }[];
   } | null>(null);
   const request = kind ? postInput({ ...choice, kind }, start.replaces) : null;
+  const wantSlug = request?.want ?? null;
+  const wantEntries = useQuery({
+    ...listEntriesOptions(wantSlug ?? "", []),
+    enabled: wantSlug !== null,
+  });
+  const wantRules = useQuery({ ...listRulesOptions(wantSlug ?? ""), enabled: wantSlug !== null });
+  const wants = wantsOf(wantSlug, wantEntries.data?.length, wantRules.data?.length);
+  const offerRule = offerRuleStateOf({
+    takesSwaps: kind !== null && keepsPair(kind, choice.alsoSwap),
+    wants,
+    stored: storedOpen,
+    changed: changedOpen,
+  });
   const plan = request ? planPost(lists, request, againGroup) : null;
   const ended =
     request && plan?.ok
@@ -143,14 +156,14 @@ export function ComposerPage({
   const listsChanged =
     choice.have !== start.have || choice.sale !== start.sale || choice.want !== start.want;
   const sendOpen =
-    changedOpen !== null ||
+    offerRule.standing !== null ||
     (editing ? listsChanged : again === undefined || (listsChanged && landsOn !== null));
   const followedCount = sideLists.filter((list) => !list.postOnly).length;
   const leadList = sideLists[0];
   const showDescription = leadList === undefined || leadList.postOnly === true;
   const title = editing ? m.trade_composer_edit_title() : m.trade_new_post();
   const done = useRef(false);
-  const touched = { name: typedName, description: typed, openToOffers: changedOpen };
+  const touched = { name: typedName, description: typed, openToOffers: offerRule.standing };
   const holds = () => !done.current && picksChanged(start, choice, touched);
   const blocker = useBlocker({
     shouldBlockFn: holds,
@@ -345,7 +358,9 @@ export function ComposerPage({
           start={sideStart}
           follow={follow}
           offerRule={{
-            open: openToOffers,
+            open: offerRule.open,
+            remove: offerRule.remove,
+            holds: wants === "held",
             onChange: (open) => setChangedOpen(open === storedOpen ? null : open),
           }}
           className="md:col-start-2 md:row-span-2 md:row-start-1"
@@ -368,6 +383,7 @@ export function ComposerPage({
               !plan?.ok ||
               draftsQuery.isPending ||
               (again !== undefined && postsQuery.isPending) ||
+              offerRule.holdsPost ||
               saveUnchanged(lists, start, choice, touched)
             }
             pending={save.isPending}
@@ -379,7 +395,7 @@ export function ComposerPage({
                     ...request,
                     ...(showDescription && typed !== null && { description: typed.trim() || null }),
                     ...(typedName !== null && { name: typedName.trim() || null }),
-                    ...(sendOpen && { openToOffers }),
+                    ...(sendOpen && { openToOffers: offerRule.open }),
                     ...(again !== undefined && { again }),
                   },
                   { onSuccess: () => leave(request.have ?? request.sale ?? request.want ?? null) },

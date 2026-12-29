@@ -20,6 +20,7 @@ import {
   postKeyOf,
   postProblem,
   startWantOf,
+  wantPostLineOf,
 } from "./post-choice";
 
 const posts = [{ slug: "doubles" }, { slug: "spares" }];
@@ -746,5 +747,24 @@ describe("mayLeaveEmpty", () => {
     ["tags not read", [{}, null], { give: true, get: true }],
   ])("%s", (_, args, hints) => {
     expect(mayLeaveEmpty(...args)).toEqual(hints);
+  });
+});
+
+describe("wantPostLineOf", () => {
+  test("a post open to buying only", () => {
+    expect(wantPostLineOf(["wtb"])).toBe("buying");
+  });
+
+  test("a post open to swaps only", () => {
+    expect(wantPostLineOf(["wtt"])).toBe("swaps");
+  });
+
+  test("a post open to swaps or buying", () => {
+    expect(wantPostLineOf(["wtt", "wtb"])).toBe("swaps_or_buying");
+  });
+
+  test("no tags, as from an older server", () => {
+    expect(wantPostLineOf(undefined)).toBe("untagged");
+    expect(wantPostLineOf([])).toBe("untagged");
   });
 });

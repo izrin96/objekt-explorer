@@ -44,6 +44,6 @@ On a sale post with nothing under You give, the amount follows the picks. `build
 
 An amount shows its error after an edit or a press on Send, never on blur: the line would appear on mousedown and move the payer choice, or Ask for their price, out from under the pointer.
 
-An offer that sells and names no price says so to both sides: `sellerNamesNoPrice` (`builder/draft.ts`) next to Send, in the bar that stays on screen on a phone, and `noPriceNamed` (`card-price.ts`) on the recipient's card. The post's WTB tag decides both, never its kind: a want post open to swaps only is called a Buy post in the builder too, and its owner doesn't pay. Any note takes the sender's line away, since it may hold the price; the card then says to check it.
+An offer that sells and names no price says so to both sides: `sellerNamesNoPrice` (`builder/draft.ts`) next to Send, in the bar that stays on screen on a phone, and `noPriceNamed` (`card-price.ts`) on the recipient's card. The post's WTB tag decides both, never its kind: a want post open to swaps only follows the builder's rules for a Buy post, but its owner doesn't pay and the page doesn't call it one. Any note takes the sender's line away, since it may hold the price; the card then says to check it.
 
 Leaving goes through `useBlocker` on `holdsDraft`. The control that opened the page takes focus back through the one-shot opener in `features/offers/return-focus.ts`.
