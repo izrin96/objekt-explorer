@@ -49,6 +49,9 @@ function newestAsk(held: readonly VersionRow[]): Ask {
 const samePrice = (a: Omit<Ask, "note">, b: Omit<Ask, "note">) =>
   a.isQyop === b.isQyop && Math.fround(a.price ?? 0) === Math.fround(b.price ?? 0);
 
+// notes saved by older versions of the site may have spaces around them
+const sameNote = (a: GivenAsk, b: GivenAsk) => notePart(a)?.note === notePart(b)?.note;
+
 /** What `given` says by itself, a blank part being empty. */
 export const statedAsk = (given: GivenAsk): Ask => ({
   ...BLANK,
@@ -56,12 +59,12 @@ export const statedAsk = (given: GivenAsk): Ask => ({
   ...notePart(given),
 });
 
-export const sameAsk = (a: Ask, b: Ask) => samePrice(a, b) && a.note === b.note;
+export const sameAsk = (a: Ask, b: Ask) => samePrice(a, b) && sameNote(a, b);
 
 export function hasGiven(ask: Ask, given: GivenAsk) {
   const price = pricePart(given);
   const note = notePart(given);
-  return (!price || samePrice(ask, price)) && (!note || ask.note === note.note);
+  return (!price || samePrice(ask, price)) && (!note || sameNote(ask, note));
 }
 
 /** `given` is in the order said, so the last of each part wins. Null means no row is to change. */

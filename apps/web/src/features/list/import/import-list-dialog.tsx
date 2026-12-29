@@ -33,7 +33,7 @@ import { useImportEntries } from "../actions";
 import { askText, entriesAsk } from "../list-price";
 import { type FileProblemReason, importRows, type ImportRowsResult } from "./import-rows";
 import { readImportFile } from "./read-file";
-import { pinToPreview } from "./save-rows";
+import { importInput, pinToPreview } from "./save-rows";
 import { templateCsv } from "./template";
 
 const READ_TYPES = ".csv,.xlsx";
@@ -127,9 +127,7 @@ function useImportPreview(list: ImportTarget) {
     if (!parsed.ok) return refuse(REFUSALS[parsed.reason]());
     try {
       const result =
-        parsed.rows.length === 0
-          ? NOTHING
-          : await mutateAsync({ slug: list.slug, rows: parsed.rows, reprices: true });
+        parsed.rows.length === 0 ? NOTHING : await mutateAsync(importInput(list.slug, parsed.rows));
       setState({
         checking: false,
         refusal: null,
@@ -181,14 +179,9 @@ function ImportBody({ list, onDone }: { list: ImportTarget; onDone: () => void }
           loading={save.isPending}
           onClick={() => {
             if (!preview) return;
-            save.mutate(
-              {
-                slug: list.slug,
-                rows: pinToPreview(preview.file.rows, preview.result),
-                reprices: true,
-              },
-              { onSuccess: onDone },
-            );
+            save.mutate(importInput(list.slug, pinToPreview(preview.file.rows, preview.result)), {
+              onSuccess: onDone,
+            });
           }}
         >
           {m.list_import_action()}

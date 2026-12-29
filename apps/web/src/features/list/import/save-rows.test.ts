@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
 
 import { planImport } from "@repo/api/lib/list-import";
-import type { ImportRow } from "@repo/api/schemas/list-import";
+import { importEntriesInputSchema, type ImportRow } from "@repo/api/schemas/list-import";
 
-import { pinToPreview, savedCounts } from "./save-rows";
+import { importInput, pinToPreview, savedCounts } from "./save-rows";
 
 const pin = (row: number, tokenId: string) => ({
   row,
@@ -61,4 +61,13 @@ test("a version whose ask comes from two rows is saved as the preview showed it"
 test("an old server's result, without repriced, counts as before", () => {
   const rows = [2, 3, 4].map((row) => ({ row, slug: "a" }));
   expect(savedCounts(rows, { added: 2 })).toEqual({ added: 2, updated: 0, fewer: 1 });
+});
+
+test("what is sent asks the server to change prices too", () => {
+  const sent = importInput("list", [{ row: 2, slug: "a", price: 5 }]);
+  expect(importEntriesInputSchema.parse(sent)).toEqual({
+    slug: "list",
+    rows: [{ row: 2, slug: "a", price: 5 }],
+    reprices: true,
+  });
 });

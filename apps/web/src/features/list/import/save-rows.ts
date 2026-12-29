@@ -14,6 +14,9 @@ export function pinToPreview(
   });
 }
 
+/** Preview and save both send this: without `reprices` the server changes no price. */
+export const importInput = (slug: string, rows: ImportRow[]) => ({ slug, rows, reprices: true });
+
 export function savedCounts(
   rows: readonly ImportRow[],
   { added, repriced = [] }: Pick<ImportResult, "added" | "repriced">,

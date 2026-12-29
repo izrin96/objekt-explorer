@@ -455,6 +455,12 @@ describe("an unbound sale list", () => {
     expect(plan(sheet({ slug: "a", price: 6 }), list).asks).toHaveLength(1);
   });
 
+  test("an old note saved with spaces around it is the same note", () => {
+    const list = [held(1, null, 12, "mint "), held(2, null, 5, "")];
+    const rows = sheet({ slug: "a", price: 12, note: "mint" }, { slug: "a", price: 5 });
+    expect(plan(rows, list)).toMatchObject({ onListRows: [2, 3], asks: [], overruled: [] });
+  });
+
   test("changes no price for a tab whose preview can't show it", () => {
     const rows = sheet({ ...rs, price: 9 }, { slug: "b", price: 4 });
     const result = planImport(

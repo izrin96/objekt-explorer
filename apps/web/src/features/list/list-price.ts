@@ -83,8 +83,8 @@ export function notedPrices<T extends EntryTerms & { entryId: number }>(
 type Priced = Pick<ListObjekt, "entryId" | "slug" | "version" | "artist" | "season" | "onOffline">;
 
 /**
- * The pressed entries come first, as Set price starts from the first one. A collection that can
- * have a version comes whole, as its form plans both versions.
+ * The pressed entries come first, as Set price starts from the first one. One collection alone
+ * that can have a version comes whole, as its form plans both versions.
  */
 export function pricedEntries<T extends Priced>(pressed: readonly T[], entries: readonly T[]): T[] {
   const [first] = pressed;
