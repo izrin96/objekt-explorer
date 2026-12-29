@@ -1,5 +1,5 @@
 import { db } from "@repo/db";
-import { listEntries, lists, offer, offerItem, tradePost, userSanction } from "@repo/db/schema";
+import { offer, offerItem, tradePost, userSanction } from "@repo/db/schema";
 import { and, eq, gt, inArray, ne, sql } from "drizzle-orm";
 
 import { firstListed } from "../../lib/chat-rules";
@@ -7,6 +7,7 @@ import { NO_ASK } from "../../lib/offer-ask";
 import {
   givesRuleOf,
   namedRowOf,
+  NOTHING_ASKED,
   placeAsks,
   unwantedGives,
   wantRuleOf,
@@ -38,7 +39,6 @@ import {
 } from "../chat";
 import { getUsdRates } from "../market/currency-rates";
 import { activeSanctionWhere } from "../moderation/safety";
-import { ownMatchList } from "../trade/lists";
 import { askAtSend } from "./ask";
 import { refusedCollectionAsks } from "./collection";
 import {
@@ -75,6 +75,7 @@ import {
   refuseAction,
 } from "./state";
 import { fetchOffers, offerItemCards, toOfferView } from "./view";
+import { givenVersions, myWantsWhere, wantKeysOn } from "./wanted-versions";
 
 async function staleCounterReason(
   executor: Pick<typeof db, "select">,
@@ -94,22 +95,13 @@ async function staleCounterReason(
   return replaced ? "offer_changed" : "not_open";
 }
 
-async function givesWanted(partnerId: string, slugs: string[]) {
-  if (slugs.length === 0) return false;
-  const [row] = await db
-    .select({ id: listEntries.id })
-    .from(listEntries)
-    .innerJoin(lists, eq(lists.id, listEntries.listId))
-    .where(
-      and(
-        eq(lists.userId, partnerId),
-        eq(lists.listType, "want"),
-        ownMatchList,
-        inArray(listEntries.collectionSlug, [...new Set(slugs)]),
-      ),
-    )
-    .limit(1);
-  return row !== undefined;
+async function givesWanted(partnerId: string, gives: CreateOfferInput["give"]) {
+  const wanted = await wantKeysOn(
+    myWantsWhere(partnerId),
+    gives.map((item) => item.collectionSlug),
+  );
+  const versions = await givenVersions(gives, wanted);
+  return unwantedGives(gives, wanted, NOTHING_ASKED, versions).length < gives.length;
 }
 
 export async function createOffer(
@@ -202,7 +194,8 @@ export async function createOffer(
           : wantListWantedAmong(rule[0]!, slugs).then((w) => w ?? new Set<string>()),
       counteredAsks(addressed.conversationId, me),
     ]);
-    const unwanted = unwantedGives(input.give, wanted, asked);
+    const versions = await givenVersions(input.give, wanted);
+    const unwanted = unwantedGives(input.give, wanted, asked, versions);
     if (unwanted.length > 0) {
       refuseOffer("not_wanted", { objektIds: unwanted.map((item) => item.objektId) });
     }
@@ -257,12 +250,7 @@ export async function createOffer(
       ),
       getSets: onSets && anyOfSets ? onSets : undefined,
     }),
-    firstCtx !== null &&
-      !asksThroughList &&
-      givesWanted(
-        partnerId,
-        input.give.map((item) => item.collectionSlug),
-      ),
+    firstCtx !== null && !asksThroughList && givesWanted(partnerId, input.give),
     openOfferHolders(specificIds, me),
     partyNames([me, partnerId]),
   ]);

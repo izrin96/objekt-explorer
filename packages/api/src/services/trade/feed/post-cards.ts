@@ -202,7 +202,14 @@ export async function fetchPostCards(
       entry.ruleId === undefined ? [entry] : [],
     );
     const { items, more, copyCount } = previewSide(entries, null, POST_CARD_LIMIT);
-    return { slugs: items.map((item) => item.slug), more, copyCount };
+    return {
+      slugs: items.map((item) => item.slug),
+      ...(items.some((item) => item.version) && {
+        versions: items.map((item) => item.version ?? null),
+      }),
+      more,
+      copyCount,
+    };
   };
   const setCount = (list: FeedList | null) =>
     new Set((list ? (entriesOf.get(list.id) ?? []) : []).flatMap((entry) => entry.set?.id ?? []))

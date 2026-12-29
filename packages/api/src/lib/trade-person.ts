@@ -19,7 +19,14 @@ type SwapMatch = {
   myListIds: number[];
   swapMyListIds: number[];
   swapPartnerListIds: number[];
+  swapPairs?: SwapLists[];
 };
+
+/** Lists that fit each other: any of `mine` with any of `theirs`. */
+export type SwapLists = { mine: number[]; theirs: number[] };
+
+export const swapListsOf = (match: SwapMatch): readonly SwapLists[] =>
+  match.swapPairs ?? [{ mine: match.swapMyListIds, theirs: match.swapPartnerListIds }];
 
 type Matched = {
   theyHaveIWant: readonly SwapMatch[];
@@ -51,15 +58,14 @@ export function bestPairing({ theyHaveIWant, iHaveTheyWant, posts }: Matched): P
   const byPairing = (matches: readonly SwapMatch[]) => {
     const pairings = new Map<string, { myPost: number; theirPost: number; slugs: Set<string> }>();
     for (const match of matches) {
-      for (const mine of match.swapMyListIds) {
-        for (const myPost of posts.mine[mine] ?? []) {
-          for (const theirs of match.swapPartnerListIds) {
-            for (const theirPost of posts.theirs[theirs] ?? []) {
-              const key = `${myPost}:${theirPost}`;
-              const pairing = pairings.get(key) ?? { myPost, theirPost, slugs: new Set<string>() };
-              pairing.slugs.add(match.slug);
-              pairings.set(key, pairing);
-            }
+      for (const { mine, theirs } of swapListsOf(match)) {
+        const theirPosts = theirs.flatMap((id) => posts.theirs[id] ?? []);
+        for (const myPost of mine.flatMap((id) => posts.mine[id] ?? [])) {
+          for (const theirPost of theirPosts) {
+            const key = `${myPost}:${theirPost}`;
+            const pairing = pairings.get(key) ?? { myPost, theirPost, slugs: new Set<string>() };
+            pairing.slugs.add(match.slug);
+            pairings.set(key, pairing);
           }
         }
       }

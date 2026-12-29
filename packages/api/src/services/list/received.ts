@@ -1,25 +1,35 @@
 import { db } from "@repo/db";
 import type { Tx } from "@repo/db";
 import { listEntries, lists } from "@repo/db/schema";
+import type { ObjektVersion } from "@repo/lib/reprint";
 import { and, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import type * as z from "zod";
 
-import { receivedRows } from "../../lib/want-count";
+import { receivedRows, stillWantedRows } from "../../lib/want-count";
 import type { dropReceivedInputSchema } from "../../schemas/list";
 import type { TradeView } from "../../schemas/offer";
+import { versionsOfCopies } from "../objekt/reprint";
 import { lockTradeRow } from "../offer/trade-row";
 
 export type WantedOn = NonNullable<TradeView["legs"][number]["wantedOn"]>[number];
 
-type Leg = { userId: string; slug: string; verifiedAt: number };
+/** `tokenId` is the copy that arrived, which a trade that asked for another one still goes by. */
+type Leg = { userId: string; slug: string; verifiedAt: number; tokenId: string };
+
+const arrived = sql`coalesce(g.verified_objekt_id, g.objekt_id)`;
 
 /** Whole microseconds, as Postgres keeps a time, so two times compare here as they do there. */
 const micros = (column: SQL) => sql`(extract(epoch FROM ${column}) * 1000000)::float8`;
 
 async function deliveredBy(tx: Tx, legs: SQL): Promise<Leg[]> {
-  const { rows } = await tx.execute<{ user_id: string; slug: string; verified_at: number }>(sql`
+  const { rows } = await tx.execute<{
+    user_id: string;
+    slug: string;
+    verified_at: number;
+    token_id: string;
+  }>(sql`
     SELECT g.to_user_id AS user_id, g.collection_slug AS slug,
-      ${micros(sql`g.verified_at`)} AS verified_at
+      ${micros(sql`g.verified_at`)} AS verified_at, ${arrived} AS token_id
     FROM trade_leg g
     WHERE ${legs} AND g.verified_at IS NOT NULL
   `);
@@ -27,6 +37,7 @@ async function deliveredBy(tx: Tx, legs: SQL): Promise<Leg[]> {
     userId: row.user_id,
     slug: row.slug,
     verifiedAt: row.verified_at,
+    tokenId: row.token_id,
   }));
 }
 
@@ -38,8 +49,9 @@ async function lowerCounts(tx: Tx, legs: Leg[], lockedListIds: number[]) {
     list_id: number;
     slug: string;
     created_at: number;
+    version: ObjektVersion | null;
   }>(sql`
-    SELECT e.id, l.user_id, e.list_id, e.collection_slug AS slug,
+    SELECT e.id, l.user_id, e.list_id, e.collection_slug AS slug, e.version,
       ${micros(sql`e.created_at`)} AS created_at
     FROM list_entries e
     JOIN lists l ON l.id = e.list_id
@@ -47,14 +59,19 @@ async function lowerCounts(tx: Tx, legs: Leg[], lockedListIds: number[]) {
       AND e.collection_slug = ANY(${sql.param(legs.map((leg) => leg.slug))}::text[])
       AND e.rule_id IS NULL
   `);
+  const exact = new Set(rows.flatMap((row) => (row.version ? [row.slug] : [])));
+  // the indexer is read under the list lock only when a want there asks for one version
+  const tokenIds = legs.flatMap((leg) => (exact.has(leg.slug) ? leg.tokenId : []));
+  const versions = tokenIds.length > 0 ? await versionsOfCopies(tokenIds) : undefined;
   const ids = receivedRows(
-    legs,
+    legs.map((leg) => ({ ...leg, version: versions?.get(leg.tokenId) })),
     rows.map((row) => ({
       id: row.id,
       userId: row.user_id,
       listId: row.list_id,
       slug: row.slug,
       createdAt: row.created_at,
+      version: row.version,
     })),
   );
   if (ids.length > 0) {
@@ -105,50 +122,68 @@ export async function removeReceived(tx: Tx, legIds: number[]) {
 
 /**
  * For the verified legs of a trade the user received: their want lists that still hold the
- * collection as a hand-added entry from before the leg verified, and do not remove what a trade
- * delivers. What the trade page offers to take off, by collection. `count` is every hand-added
- * row, those added since the leg too, because Remove deletes them all.
+ * collection as a hand-added entry from before the leg verified, one the copy received fits, and
+ * do not remove what a trade delivers. What the trade page offers to take off, by collection.
+ * `count` is every hand-added row of that version, those added since the leg too, because Remove
+ * deletes them all.
  */
 export async function stillWantedOn(userId: string, tradeId: number) {
   const { rows } = await db.execute<{
+    list_id: number;
     collection_slug: string;
     slug: string;
     name: string;
-    count: number;
+    entry_id: number;
+    version: ObjektVersion | null;
+    token_id: string;
+    before: boolean;
   }>(sql`
-    SELECT w.collection_slug, w.slug, w.name, (
-      SELECT count(*)::int
-      FROM list_entries c
-      WHERE c.list_id = w.id AND c.collection_slug = w.collection_slug AND c.rule_id IS NULL
-    ) AS count
-    FROM (
-      SELECT DISTINCT g.collection_slug, l.slug, l.name, l.id
-      FROM trade_leg g
-      JOIN lists l ON l.user_id = g.to_user_id
-      JOIN list_entries e ON e.list_id = l.id AND e.collection_slug = g.collection_slug
-      WHERE g.trade_id = ${tradeId}
-        AND g.to_user_id = ${userId}
-        AND g.verified_at IS NOT NULL
-        AND l.list_type = 'want'
-        AND NOT l.remove_on_receive
-        AND e.rule_id IS NULL
-        AND e.created_at < g.verified_at
-    ) w
-    ORDER BY w.id
+    SELECT l.id AS list_id, g.collection_slug, l.slug, l.name, e.id AS entry_id, e.version,
+      ${arrived} AS token_id, e.created_at < g.verified_at AS before
+    FROM trade_leg g
+    JOIN lists l ON l.user_id = g.to_user_id
+    JOIN list_entries e ON e.list_id = l.id AND e.collection_slug = g.collection_slug
+    WHERE g.trade_id = ${tradeId}
+      AND g.to_user_id = ${userId}
+      AND g.verified_at IS NOT NULL
+      AND l.list_type = 'want'
+      AND NOT l.remove_on_receive
+      AND e.rule_id IS NULL
+    ORDER BY l.id, e.version NULLS FIRST
   `);
+  const exact = new Set(rows.flatMap((row) => (row.version ? [row.collection_slug] : [])));
+  const versions =
+    exact.size > 0
+      ? await versionsOfCopies(
+          rows.flatMap((row) => (exact.has(row.collection_slug) ? row.token_id : [])),
+        )
+      : undefined;
+  const lines = stillWantedRows(
+    rows.map((row) => ({
+      listId: row.list_id,
+      collectionSlug: row.collection_slug,
+      entryId: row.entry_id,
+      version: row.version,
+      copy: versions?.get(row.token_id),
+      before: row.before,
+      slug: row.slug,
+      name: row.name,
+    })),
+  );
   const found = new Map<string, WantedOn[]>();
-  for (const row of rows) {
-    const on = found.get(row.collection_slug) ?? [];
-    on.push({ slug: row.slug, name: row.name, count: row.count });
-    found.set(row.collection_slug, on);
+  for (const { collectionSlug, slug, name, count, version } of lines) {
+    const on = found.get(collectionSlug) ?? [];
+    on.push({ slug, name, count, ...(version && { version }) });
+    found.set(collectionSlug, on);
   }
   return found;
 }
 
 /**
- * Takes these collections' hand-added entries off one of the owner's want lists. With `always` it
- * turns the list's switch on in the same transaction, so the two never disagree, and with a trade
- * too it lowers each count by what that trade delivered instead.
+ * Takes these collections' hand-added entries of `version`, Any without one, off one of the
+ * owner's want lists. With `always` it turns the list's switch on in the same transaction, so the
+ * two never disagree, and with a trade too it lowers each count by what that trade delivered
+ * instead.
  *
  * Turning the switch on is what makes that last case safe to repeat: a second request finds it on
  * and lowers nothing. The trade row is locked first, as every verification does, so a leg verified
@@ -157,13 +192,19 @@ export async function stillWantedOn(userId: string, tradeId: number) {
 export async function dropReceived(
   userId: string,
   listId: number,
-  { collectionSlugs, always, tradeId }: Omit<z.infer<typeof dropReceivedInputSchema>, "slug">,
+  {
+    collectionSlugs,
+    always,
+    tradeId,
+    version,
+  }: Omit<z.infer<typeof dropReceivedInputSchema>, "slug">,
 ) {
   const held = and(
     eq(listEntries.listId, listId),
     inArray(listEntries.collectionSlug, collectionSlugs),
     isNull(listEntries.ruleId),
   );
+  const wanted = version ? eq(listEntries.version, version) : isNull(listEntries.version);
   return db.transaction(async (tx) => {
     if (always && tradeId !== undefined) {
       await lockTradeRow(tx, tradeId);
@@ -191,7 +232,10 @@ export async function dropReceived(
       return { removed, left: left.flatMap(({ slug }) => slug ?? []) };
     }
     if (always) await tx.update(lists).set({ removeOnReceive: true }).where(eq(lists.id, listId));
-    const rows = await tx.delete(listEntries).where(held).returning({ id: listEntries.id });
+    const rows = await tx
+      .delete(listEntries)
+      .where(and(held, wanted))
+      .returning({ id: listEntries.id });
     return { removed: rows.length, left: [] };
   });
 }

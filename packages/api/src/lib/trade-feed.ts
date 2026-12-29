@@ -1,3 +1,5 @@
+import { type ObjektVersion, wantKey } from "@repo/lib/reprint";
+
 import { ownRatioSumOf, wantsOf } from "../schemas/offer-ask";
 import { offersSwaps } from "../schemas/open-to";
 import { compareSetSlugs, type SetNameParts, setNameParts } from "../schemas/set-name";
@@ -7,6 +9,7 @@ import { ruleSamples } from "./rule-samples";
 import type { FeedEntry, ListState, Post, TradeList } from "./trade-posts";
 import {
   indexFor,
+  listsFor,
   matchCollections,
   nearOf,
   ruleMatchesOf,
@@ -50,12 +53,13 @@ export function ruleTiles(
     const tile = byRule.get(entry.ruleId) ?? { count: 0, slugs: [], entries: [] };
     tile.count += 1;
     tile.entries.push(entry);
-    if (index?.has(entry.slug)) tile.slugs.push(entry.slug);
+    if (index && listsFor(index, entry)) tile.slugs.push(entry.slug);
     byRule.set(entry.ruleId, tile);
   }
   return [...byRule]
     .toSorted(([a], [b]) => a - b)
     .map(([ruleId, tile]) => {
+      const matched = new Set(tile.slugs);
       const out: {
         ruleId: number;
         count: number;
@@ -68,7 +72,7 @@ export function ruleTiles(
         ruleId,
         count: tile.count,
         total: totals.get(ruleId) ?? tile.count,
-        samples: ruleSamples(tile.entries, index ? (slug) => index.has(slug) : undefined),
+        samples: ruleSamples(tile.entries, index ? (slug) => matched.has(slug) : undefined),
         matched: tile.slugs.length,
         matchedSlugs: tile.slugs.slice(0, RULE_TILE_SLUGS),
       };
@@ -105,21 +109,25 @@ function rankedSets(
     entries.filter((entry) => entry.set !== undefined),
     (entry) => entry.set!.id,
   );
+  const fits = (found: SlugIndex | null, entry: FeedEntry) =>
+    !!found && listsFor(found, entry) !== undefined;
   const sets = Array.from(bySet.values(), (members) => {
-    const ringed = members.some(({ slug }) => index?.has(slug));
-    const rank = ringed ? 2 : members.some(({ slug }) => near?.has(slug)) ? 1 : 0;
+    const ringed = members.some((member) => fits(index, member));
+    const rank = ringed ? 2 : members.some((member) => fits(near, member)) ? 1 : 0;
     return { set: members[0]!.set!, members, ringed, rank };
   }).toSorted((a, b) => b.rank - a.rank || b.set.id - a.set.id);
   const toTile = ({ set, members, ringed }: (typeof sets)[number]): SetTile => {
     const { id, size, price, asks } = set;
-    const byName = members.map((member) => member.slug).toSorted(compareSetSlugs);
+    const byName = members.toSorted((a, b) => compareSetSlugs(a.slug, b.slug));
     const marked = ringed ? index : near;
-    const matches = byName.filter((slug) => marked?.has(slug));
+    const found = byName.filter((member) => fits(marked, member));
+    const matches = found.map((member) => member.slug);
+    const rest = byName.filter((member) => !fits(marked, member)).map((member) => member.slug);
     const tile: SetTile = {
       id,
       size,
-      name: setNameParts(byName),
-      slugs: [...matches, ...byName.filter((slug) => !marked?.has(slug))],
+      name: setNameParts(byName.map((member) => member.slug)),
+      slugs: [...matches, ...rest],
       matched: matches.length,
     };
     const reprints = members.filter((member) => member.reprint).map((member) => member.slug);
@@ -128,8 +136,8 @@ function rankedSets(
     const wants = ratios ? wantsOf({ size, asks, ownRatioSum: ownRatioSumOf(members) }) : null;
     if (wants !== null) tile.asks = wants;
     if (ringed) tile.ringed = true;
-    else if (matches.length > 0) {
-      tile.near = unique(matches.flatMap((slug) => near?.get(slug) ?? []));
+    else if (near && found.length > 0) {
+      tile.near = unique(found.flatMap((member) => listsFor(near, member) ?? []));
     }
     return tile;
   };
@@ -172,13 +180,17 @@ type PreviewItem = {
   near?: number[];
   ratio?: number;
   reprint?: true;
+  version?: ObjektVersion;
 };
+
+const stackKey = (entry: FeedEntry) => wantKey(entry.slug, entry.version);
 
 function stackEntries(entries: FeedEntry[]) {
   const stacks = new Map<string, { newest: FeedEntry; copies: FeedEntry[] }>();
   for (const entry of entries) {
-    const stack = stacks.get(entry.slug);
-    if (!stack) stacks.set(entry.slug, { newest: entry, copies: [entry] });
+    const key = stackKey(entry);
+    const stack = stacks.get(key);
+    if (!stack) stacks.set(key, { newest: entry, copies: [entry] });
     else {
       stack.copies.push(entry);
       if (entry.id > stack.newest.id) stack.newest = entry;
@@ -193,15 +205,23 @@ function rankedStacks(
   near: SlugIndex | null,
   ratios: boolean,
 ) {
-  const rank = (slug: string) => (ringed?.has(slug) ? 2 : near?.has(slug) ? 1 : 0);
-  const stacks = stackEntries(entries).toSorted(
-    (a, b) => rank(b.newest.slug) - rank(a.newest.slug) || b.newest.id - a.newest.id,
-  );
-  const toItem = ({ newest, copies }: (typeof stacks)[number]): PreviewItem => {
+  const stacks = stackEntries(entries)
+    .map((stack) => {
+      const rank = stack.copies.some((copy) => ringed && listsFor(ringed, copy))
+        ? 2
+        : stack.copies.some((copy) => near && listsFor(near, copy))
+          ? 1
+          : 0;
+      return { ...stack, rank };
+    })
+    .toSorted((a, b) => b.rank - a.rank || b.newest.id - a.newest.id);
+  const toItem = ({ newest, copies, rank }: (typeof stacks)[number]): PreviewItem => {
     const item: PreviewItem = { entryId: newest.id, slug: newest.slug, qty: copies.length };
-    const at = rank(newest.slug);
-    if (at === 2) item.ringed = true;
-    else if (at === 1) item.near = [...(near?.get(newest.slug) ?? [])];
+    if (newest.version) item.version = newest.version;
+    if (rank === 2) item.ringed = true;
+    else if (rank === 1 && near) {
+      item.near = unique(copies.flatMap((copy) => listsFor(near, copy) ?? []));
+    }
     const ratio = ratios ? highestRatio(copies) : undefined;
     if (ratio !== undefined) item.ratio = ratio;
     if (copies.every((copy) => copy.reprint)) item.reprint = true;
@@ -285,7 +305,7 @@ export function assemblePost<L extends TradeList>(
     const isRelated = (entry: FeedEntry) =>
       (filter.slugs === null || filter.slugs.has(entry.slug)) &&
       (filter.slug === null || entry.slug === filter.slug) &&
-      (!filter.onlyMatches || (index?.has(entry.slug) ?? false));
+      (!filter.onlyMatches || (!!index && listsFor(index, entry) !== undefined));
     const related = keptWhole(entries, isRelated);
     const ratios = showsRatio(role, list);
     const rules = ruleTiles(related, index, { ratios, beforeFilters: entries });
@@ -329,6 +349,7 @@ export function assemblePost<L extends TradeList>(
     ruleMatches: ruleMatchesOf(
       matched.filter((side) => side.role !== "want"),
       viewer.ruleWant,
+      viewer.handWant,
     ),
     sides,
     match: {
@@ -378,7 +399,7 @@ export function fullSide(
   const { stacks, toItem } = rankedStacks(loose, index, near?.index ?? null, ratios);
   const page = stacks.slice(offset, offset + limit);
   const matched = index
-    ? new Set(loose.flatMap((entry) => (index.has(entry.slug) ? [entry.slug] : []))).size +
+    ? new Set(loose.flatMap((entry) => (listsFor(index, entry) ? [stackKey(entry)] : []))).size +
       sets.filter((set) => set.ringed).length
     : 0;
   return {
@@ -401,13 +422,23 @@ export function listMatchesOf(
 ) {
   const index = indexFor(role, list, viewer);
   const { count, listIds } = matchCollections([{ entries, index }]);
-  const { slugs } = matchCollections([
-    { entries: entries.filter((entry) => entry.ruleId === undefined), index },
-  ]);
+  const objekts = entries.filter((entry) => entry.ruleId === undefined);
+  const { slugs } = matchCollections([{ entries: objekts, index }]);
   const rules = ruleTiles(entries, index, { ratios: showsRatio(role, list) });
   const near = nearOf(role, list, entries, viewer);
+  // the list page filters its entries by slug, so it is told which of those slugs' entries not to show
+  const skipped = (shown: readonly string[], keep: (entry: FeedEntry) => boolean) => {
+    const slugsShown = new Set(shown);
+    return objekts.flatMap((entry) => (slugsShown.has(entry.slug) && !keep(entry) ? entry.id : []));
+  };
+  const nearEntries = near ? Map.groupBy(near.entries, (entry) => entry.slug) : undefined;
+  const skip = skipped(slugs, (entry) => listsFor(index, entry) !== undefined);
+  const nearSkip = near
+    ? skipped(near.slugs, (entry) => !listsFor(index, entry) && !!listsFor(near.index, entry))
+    : [];
   return {
     slugs,
+    ...(skip.length > 0 && { skip }),
     count,
     rules: rules.filter((rule) => rule.matched > 0),
     listIds,
@@ -415,8 +446,14 @@ export function listMatchesOf(
       ? {
           verb: near.verb,
           slugs: near.slugs,
+          ...(nearSkip.length > 0 && { skip: nearSkip }),
           listIds: near.listIds,
-          listIdsOf: Object.fromEntries(near.slugs.map((slug) => [slug, near.index.get(slug)!])),
+          listIdsOf: Object.fromEntries(
+            near.slugs.map((slug) => [
+              slug,
+              unique(nearEntries!.get(slug)!.flatMap((entry) => listsFor(near.index, entry) ?? [])),
+            ]),
+          ),
         }
       : null,
   };

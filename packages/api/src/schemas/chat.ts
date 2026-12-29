@@ -294,6 +294,8 @@ export type CardView = z.infer<typeof cardViewSchema>;
 const postSideViewSchema = z.object({
   /** up to six collections of the side, newest first */
   slugs: z.string().array(),
+  /** the version each of `slugs` is wanted in, null for Any; absent when all are */
+  versions: versionSchema.nullable().array().optional(),
   /** collections past `slugs` */
   more: z.number(),
   /** every entry of the side, as Browse counts it */

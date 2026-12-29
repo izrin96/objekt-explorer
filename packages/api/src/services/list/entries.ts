@@ -5,7 +5,7 @@ import { listEntries, lists } from "@repo/db/schema";
 import type { List, ListEntry } from "@repo/db/schema";
 import { chunkMap } from "@repo/lib";
 import { planVersionAdds, type VersionAdd } from "@repo/lib/list-version";
-import { canBeReprint } from "@repo/lib/reprint";
+import { canBeReprint, type ObjektVersion } from "@repo/lib/reprint";
 import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import type * as z from "zod";
 
@@ -14,13 +14,15 @@ import { collectionAddCounts, tokenAddCounts } from "../../lib/list-add-counts";
 import { keepTransferable } from "../../lib/list-transferable";
 import { refuse } from "../../lib/refuse";
 import { unique } from "../../lib/unique";
-import { countChange, fitWants } from "../../lib/want-count";
+import { countChange, fitWants, type VersionTarget, versionChange } from "../../lib/want-count";
 import {
   type AddSource,
+  holdsVersion,
   type setCountInputSchema,
   type setRatioInputSchema,
   takesVersion,
   type updateEntryPricesInputSchema,
+  WANT_COUNT_MAX,
 } from "../../schemas/list";
 import { isReprint } from "../objekt/reprint";
 import { lockList } from "./lock";
@@ -65,10 +67,12 @@ export async function addEntries(
   unowned: number;
   untransferable: number;
   overLimit: number;
+  turned?: number;
 }> {
   const versions = from.type === "collections" ? from.versions : undefined;
   const versionable = takesVersion(list.listType, list.isProfileBind);
-  if (!versionable && versions?.some((version) => version !== null)) refuseVersion();
+  const takes = holdsVersion(list.listType, list.isProfileBind);
+  if (!takes && versions?.some((version) => version !== null)) refuseVersion();
 
   const owner = list.isProfileBind ? list.profileAddress?.toLowerCase() : undefined;
 
@@ -137,12 +141,25 @@ export async function addEntries(
       overLimit: 0,
     };
   }
-  let slugs = from.slugs.filter((slug) => known.has(slug));
   if (list.listType === "want") {
-    const { rows, skipped, overLimit } = await addWants(list.id, slugs, skipDups);
-    const unknown = from.slugs.length - slugs.length;
-    return { rows, skipped: unknown + skipped, unowned: 0, untransferable: 0, overLimit };
+    const wants = from.slugs.flatMap((slug, i) => {
+      const version = versions?.[i] ?? null;
+      return known.has(slug) && (version === null || versioned.has(slug))
+        ? [{ slug, version }]
+        : [];
+    });
+    const { rows, skipped, overLimit, turned } = await addWants(list.id, wants, skipDups);
+    const dropped = from.slugs.length - wants.length;
+    return {
+      rows,
+      skipped: dropped + skipped,
+      unowned: 0,
+      untransferable: 0,
+      overLimit,
+      turned,
+    };
   }
+  let slugs = from.slugs.filter((slug) => known.has(slug));
   if (skipDups) {
     const existing = await db
       .selectDistinct({ slug: listEntries.collectionSlug })
@@ -183,6 +200,7 @@ const handAdded = (tx: Tx, listId: number, slugs: string[]) =>
       slug: sql<string>`${listEntries.collectionSlug}`,
       ratio: listEntries.ratio,
       createdAt: listEntries.createdAt,
+      version: listEntries.version,
     })
     .from(listEntries)
     .where(
@@ -197,7 +215,7 @@ const handAdded = (tx: Tx, listId: number, slugs: string[]) =>
 const insertWants = (
   tx: Tx,
   listId: number,
-  wants: { slug: string; ratio: number | null; createdAt?: string }[],
+  wants: { slug: string; version?: ObjektVersion; ratio: number | null; createdAt?: string }[],
 ) =>
   chunkMap(wants, TOKEN_CHUNK_SIZE, (batch) =>
     tx
@@ -207,13 +225,44 @@ const insertWants = (
       .returning(),
   );
 
-async function addWants(listId: number, slugs: string[], skipDups: boolean) {
+async function writeVersions(
+  tx: Tx,
+  updates: readonly { id: number; version: ObjektVersion | null }[],
+) {
+  if (updates.length === 0) return;
+  await tx.execute(sql`
+    UPDATE list_entries e SET version = v.version
+    FROM unnest(
+      ${sql.param(updates.map((row) => row.id))}::int[],
+      ${sql.param(updates.map((row) => row.version))}::text[]
+    ) AS v(id, version)
+    WHERE e.id = v.id
+  `);
+}
+
+async function addWants(
+  listId: number,
+  wants: { slug: string; version: ObjektVersion | null }[],
+  skipDups: boolean,
+) {
+  const slugs = wants.map((want) => want.slug);
   const added = await db.transaction(async (tx) => {
     await lockList(tx, listId);
-    const { add, ...counts } = fitWants(slugs, await handAdded(tx, listId, slugs), skipDups);
-    return { rows: await insertWants(tx, listId, add), ...counts };
+    const {
+      add,
+      turn = [],
+      turned = 0,
+      ...counts
+    } = fitWants(
+      slugs,
+      await handAdded(tx, listId, slugs),
+      skipDups,
+      wants.map((want) => want.version),
+    );
+    await writeVersions(tx, turn);
+    return { rows: await insertWants(tx, listId, add), turned, ...counts };
   });
-  if (added.rows.length > 0) await touchList([listId]);
+  if (added.rows.length > 0 || added.turned > 0) await touchList([listId]);
   return added;
 }
 
@@ -370,14 +419,21 @@ export async function setEntryRatio(
 
 export async function setEntryCount(
   listId: number,
-  { collectionSlugs, count, removeOnReceive }: Omit<z.infer<typeof setCountInputSchema>, "slug">,
+  {
+    collectionSlugs,
+    original,
+    reprint,
+    count,
+    removeOnReceive,
+  }: Omit<z.infer<typeof setCountInputSchema>, "slug">,
 ) {
   await db.transaction(async (tx) => {
     await lockList(tx, listId);
-    const { missing, removeIds, add } = countChange(
-      await handAdded(tx, listId, collectionSlugs),
+    const { missing, removeIds, add, overLimit } = countChange(
+      await handAdded(tx, listId, unique([...collectionSlugs, ...original, ...reprint])),
       collectionSlugs,
       count,
+      { original, reprint },
     );
     if (missing.length > 0) {
       refuse(
@@ -386,6 +442,7 @@ export async function setEntryCount(
         "Every collection must be on the list as its own objekt, not only through a rule",
       );
     }
+    if (overLimit) refuseOverVersions();
     if (removeIds.length > 0) {
       await tx
         .delete(listEntries)
@@ -397,6 +454,42 @@ export async function setEntryCount(
     }
   });
   await touchList([listId]);
+}
+
+function refuseOverVersions(): never {
+  refuse(
+    "BAD_REQUEST",
+    "list_count_versions",
+    `Original and RS together can be ${WANT_COUNT_MAX} at most`,
+  );
+}
+
+export async function setEntryVersion(
+  listId: number,
+  collectionSlugs: string[],
+  target: VersionTarget,
+) {
+  if (!("version" in target) && target.original + target.reprint > WANT_COUNT_MAX) {
+    refuseOverVersions();
+  }
+  const { versioned } = await readCollections(collectionSlugs);
+  const change = await db.transaction(async (tx) => {
+    await lockList(tx, listId);
+    const rows = await handAdded(tx, listId, [...versioned]);
+    const planned = versionChange(rows, collectionSlugs, target);
+    if (planned.removeIds.length > 0) {
+      await tx
+        .delete(listEntries)
+        .where(sql`${listEntries.id} = ANY(${sql.param(planned.removeIds)}::int[])`);
+    }
+    await writeVersions(tx, planned.update);
+    await insertWants(tx, listId, planned.add);
+    return planned;
+  });
+  if (change.update.length + change.removeIds.length + change.add.length > 0) {
+    await touchList([listId]);
+  }
+  return { skipped: change.skipped };
 }
 
 /** Removes a list's own entries (never a rule's), returning the ids that were there. */

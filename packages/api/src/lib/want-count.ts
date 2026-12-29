@@ -1,3 +1,5 @@
+import { OBJEKT_VERSIONS, type ObjektVersion, wantKey } from "@repo/lib/reprint";
+
 import { WANT_COUNT_MAX } from "../schemas/list";
 
 type WantRow = { id: number; slug: string; ratio: number | null };
@@ -8,79 +10,251 @@ const highestRatio = (rows: readonly { ratio: number | null }[]) =>
     null,
   );
 
+type Versioned = { version?: ObjektVersion | null };
+
+export const hasExact = (rows: readonly Versioned[]) => rows.some((row) => row.version);
+
+export const isWanted = (rows: readonly Versioned[], version: ObjektVersion | null) =>
+  version === null ? rows.length > 0 : rows.some((row) => !row.version || row.version === version);
+
 /**
- * `rows` come oldest first, and the oldest are the ones kept.
+ * `rows` come oldest first, and the oldest are the ones kept. `slugs` are Any tiles, `exact` the
+ * tiles of one version; `missing` names them by `wantKey`.
  *
  * An added row copies the newest `createdAt`: it is the same want, not a new one, and a want newer
  * than a hide would alert past that hide.
  */
 export function countChange<At>(
-  rows: readonly (WantRow & { createdAt: At })[],
+  rows: readonly (WantRow & Versioned & { createdAt: At })[],
   slugs: readonly string[],
   count: number,
+  exact: Partial<Record<ObjektVersion, readonly string[]>> = {},
 ) {
-  const bySlug = Map.groupBy(rows, (row) => row.slug);
+  const byKey = Map.groupBy(rows, (row) => wantKey(row.slug, row.version));
+  const tiles = new Map<string, { slug: string; version: ObjektVersion | null }>();
+  for (const slug of slugs) tiles.set(slug, { slug, version: null });
+  for (const version of OBJEKT_VERSIONS) {
+    for (const slug of exact[version] ?? []) {
+      tiles.set(wantKey(slug, version), { slug, version });
+    }
+  }
+
   const missing: string[] = [];
   const removeIds: number[] = [];
-  const add: { slug: string; ratio: number | null; createdAt: At }[] = [];
-  for (const slug of new Set(slugs)) {
-    const held = bySlug.get(slug);
+  const add: {
+    slug: string;
+    version?: ObjektVersion;
+    ratio: number | null;
+    createdAt: At;
+  }[] = [];
+  const raised = new Map<string, number>();
+  for (const [key, { slug, version }] of tiles) {
+    const held = byKey.get(key);
     const newest = held?.at(-1);
     if (!held || !newest) {
-      missing.push(slug);
+      missing.push(key);
       continue;
     }
+    raised.set(slug, (raised.get(slug) ?? 0) + count - held.length);
     removeIds.push(...held.slice(count).map((row) => row.id));
     const ratio = highestRatio(held);
-    for (let n = held.length; n < count; n++)
-      add.push({ slug, ratio, createdAt: newest.createdAt });
-  }
-  return { missing, removeIds, add };
-}
-
-export function fitWants(
-  slugs: readonly string[],
-  held: readonly Omit<WantRow, "id">[],
-  skipDups: boolean,
-) {
-  const bySlug = Map.groupBy(held, (row) => row.slug);
-  const counts = new Map([...bySlug].map(([slug, rows]) => [slug, rows.length]));
-  const add: { slug: string; ratio: number | null }[] = [];
-  let skipped = 0;
-  let overLimit = 0;
-  for (const slug of slugs) {
-    const count = counts.get(slug) ?? 0;
-    if (skipDups && count > 0) skipped++;
-    else if (count >= WANT_COUNT_MAX) overLimit++;
-    else {
-      counts.set(slug, count + 1);
-      add.push({ slug, ratio: highestRatio(bySlug.get(slug) ?? []) });
+    for (let n = held.length; n < count; n++) {
+      add.push({ slug, ratio, createdAt: newest.createdAt, ...(version && { version }) });
     }
   }
-  return { add, skipped, overLimit };
+  // the limit is for a collection's versions together; lowering is never refused
+  const overLimit = [...raised].some(
+    ([slug, by]) => by > 0 && rows.filter((row) => row.slug === slug).length + by > WANT_COUNT_MAX,
+  );
+  return { missing, removeIds, add, ...(overLimit && { overLimit }) };
+}
+
+export type VersionTarget = { version: ObjektVersion | null } | Record<ObjektVersion, number>;
+
+/**
+ * Makes every row of each collection one version, or `original` and `reprint` rows of the counts
+ * given. Rows are changed in place: a new id would count as a new want and alert sellers again.
+ * `rows` come oldest first; a collection with none is counted in `skipped`.
+ */
+export function versionChange<At>(
+  rows: readonly (WantRow & { version: ObjektVersion | null; createdAt: At })[],
+  slugs: readonly string[],
+  target: VersionTarget,
+) {
+  const bySlug = Map.groupBy(rows, (row) => row.slug);
+  const update: { id: number; version: ObjektVersion | null }[] = [];
+  const removeIds: number[] = [];
+  const add: {
+    slug: string;
+    version: ObjektVersion;
+    ratio: number | null;
+    createdAt: At;
+  }[] = [];
+  let skipped = 0;
+  for (const slug of new Set(slugs)) {
+    const held = bySlug.get(slug);
+    if (!held) {
+      skipped++;
+      continue;
+    }
+    if ("version" in target) {
+      const { version } = target;
+      update.push(
+        ...held.filter((row) => row.version !== version).map(({ id }) => ({ id, version })),
+      );
+      continue;
+    }
+    const room = { original: target.original, reprint: target.reprint };
+    const rest = held.filter(({ version }) => {
+      if (!version || room[version] === 0) return true;
+      room[version]--;
+      return false;
+    });
+    for (const { id } of rest) {
+      const version = OBJEKT_VERSIONS.find((v) => room[v] > 0);
+      if (!version) removeIds.push(id);
+      else {
+        room[version]--;
+        update.push({ id, version });
+      }
+    }
+    const ratio = highestRatio(held);
+    const { createdAt } = held.at(-1)!;
+    for (const version of OBJEKT_VERSIONS) {
+      for (let n = 0; n < room[version]; n++) add.push({ slug, version, ratio, createdAt });
+    }
+  }
+  return { update, removeIds, add, skipped };
+}
+
+/**
+ * `versions` has one per slug. An exact one turns the collection's Any rows into it (`turn`, with
+ * `turned` collections) before anything is added, and no Any is added beside an exact version.
+ */
+export function fitWants(
+  slugs: readonly string[],
+  held: readonly (Omit<WantRow, "id"> & Versioned & { id?: number })[],
+  skipDups: boolean,
+  versions: readonly (ObjektVersion | null)[] = [],
+) {
+  const bySlug = Map.groupBy(held, (row) => row.slug);
+  const wants = new Map(
+    [...bySlug].map(([slug, rows]) => [
+      slug,
+      rows.map(({ id, version }) => ({ id, version: version ?? null })),
+    ]),
+  );
+
+  const named = new Set<string>();
+  const turn: { id: number; version: ObjektVersion }[] = [];
+  const unreported = new Set<string>();
+  let turned = 0;
+  for (const [i, slug] of slugs.entries()) {
+    const version = versions[i];
+    if (!version) continue;
+    named.add(slug);
+    const any = (wants.get(slug) ?? []).filter((row) => row.version === null);
+    for (const row of any) {
+      row.version = version;
+      turn.push({ id: row.id!, version });
+    }
+    if (any.length > 0) {
+      turned++;
+      unreported.add(slug);
+    }
+  }
+
+  const add: { slug: string; version?: ObjektVersion; ratio: number | null }[] = [];
+  let skipped = 0;
+  let overLimit = 0;
+  for (const [i, slug] of slugs.entries()) {
+    const version = versions[i] ?? null;
+    const rows = wants.get(slug) ?? [];
+    wants.set(slug, rows);
+    if (version === null && (named.has(slug) || hasExact(rows))) skipped++;
+    else if (skipDups && rows.some((row) => row.version === version)) {
+      // a collection just turned is told as changed, not as already there too
+      if (!unreported.delete(slug)) skipped++;
+    } else if (rows.length >= WANT_COUNT_MAX) overLimit++;
+    else {
+      rows.push({ id: undefined, version });
+      add.push({ slug, ratio: highestRatio(bySlug.get(slug) ?? []), ...(version && { version }) });
+    }
+  }
+  return { add, skipped, overLimit, ...(turned > 0 && { turn, turned }) };
+}
+
+type Version = ObjektVersion | null | undefined;
+
+function fitting<T extends { version?: Version }>(wants: readonly T[], copy: Version) {
+  return [
+    ...(copy ? wants.filter((want) => want.version === copy) : []),
+    ...wants.filter((want) => !want.version),
+  ];
 }
 
 export function receivedRows(
-  legs: readonly { userId: string; slug: string; verifiedAt: number }[],
-  rows: readonly { id: number; userId: string; listId: number; slug: string; createdAt: number }[],
+  legs: readonly { userId: string; slug: string; verifiedAt: number; version?: Version }[],
+  rows: readonly {
+    id: number;
+    userId: string;
+    listId: number;
+    slug: string;
+    createdAt: number;
+    version?: Version;
+  }[],
 ) {
-  const wantKey = (userId: string, slug: string) => JSON.stringify([userId, slug]);
+  const placeOf = (userId: string, slug: string) => JSON.stringify([userId, slug]);
   const delivered = Map.groupBy(
     legs.toSorted((a, b) => a.verifiedAt - b.verifiedAt),
-    (leg) => wantKey(leg.userId, leg.slug),
+    (leg) => placeOf(leg.userId, leg.slug),
   );
   const wants = Map.groupBy(
     rows.toSorted((a, b) => a.createdAt - b.createdAt || a.id - b.id),
     (row) => JSON.stringify([row.listId, row.slug]),
   );
-  return [...wants.values()].flatMap((left) => {
-    const { userId, slug } = left[0]!;
-    let taken = 0;
-    for (const leg of delivered.get(wantKey(userId, slug)) ?? []) {
-      const oldest = left[taken];
-      if (oldest && oldest.createdAt < leg.verifiedAt) taken++;
+  return [...wants.values()].flatMap((held) => {
+    const { userId, slug } = held[0]!;
+    const taken = new Set<number>();
+    for (const leg of delivered.get(placeOf(userId, slug)) ?? []) {
+      const row = fitting(held, leg.version).find(
+        (want) => !taken.has(want.id) && want.createdAt < leg.verifiedAt,
+      );
+      if (row) taken.add(row.id);
     }
-    return left.slice(0, taken).map((row) => row.id);
+    return [...taken];
+  });
+}
+
+/**
+ * The lines the trade page offers to take off: per list and collection, each want a received copy
+ * fits, with that version's count. `rows` are every hand-added entry, once per leg of its
+ * collection; `before` says the entry is from before that leg verified.
+ */
+export function stillWantedRows<
+  T extends {
+    listId: number;
+    collectionSlug: string;
+    entryId: number;
+    version: ObjektVersion | null;
+    copy: Version;
+    before: boolean;
+  },
+>(rows: readonly T[]) {
+  const groups = Map.groupBy(rows, (row) => `${row.listId}:${row.collectionSlug}`);
+  return [...groups.values()].flatMap((group) => {
+    const lines = new Map<ObjektVersion | null, T & { count: number }>();
+    for (const row of group) {
+      if (!row.before) continue;
+      const [fit] = fitting(
+        group.filter((other) => other.before),
+        row.copy,
+      );
+      if (!fit || lines.has(fit.version)) continue;
+      const entries = group.filter((other) => other.version === fit.version);
+      lines.set(fit.version, { ...fit, count: new Set(entries.map((e) => e.entryId)).size });
+    }
+    return [...lines.values()];
   });
 }
 

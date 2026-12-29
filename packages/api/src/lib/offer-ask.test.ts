@@ -349,3 +349,48 @@ describe("askView", () => {
     expect(askView(NO_ASK)).toBeUndefined();
   });
 });
+
+describe("want ratios by version", () => {
+  const entry = (version: "original" | "reprint" | null, ratio: number): WantRatioEntry => ({
+    slug: "x",
+    ruleId: null,
+    ratio,
+    ruleRatio: null,
+    version,
+  });
+  const wants = wantRatiosOf({ matchHave: true, ratio: null }, [
+    entry("original", 2),
+    entry("reprint", 3),
+    entry("reprint", 3),
+    entry(null, 9),
+  ])!;
+  const gives = (version: "original" | "reprint", count: number) => ({
+    collectionSlug: "x",
+    objektId: null,
+    version,
+    count,
+  });
+  const asked = (give: ReturnType<typeof gives>[], record: WantRatios) =>
+    askOfPicks({
+      get: [{ collectionSlug: "y", objektId: null, count: 1 }],
+      give,
+      asks: { kind: "have" },
+      wants: record,
+    });
+
+  test("each version has its own count and ratio", () => {
+    expect(wants).toEqual({
+      "x#original": { ratio: 2, wantCount: 1 },
+      "x#reprint": { ratio: 3, wantCount: 2 },
+    });
+    expect(asked([gives("original", 2), gives("reprint", 2)], wants)).toMatchObject({
+      wouldGive: 2 + 1 + 3 * 2,
+    });
+  });
+
+  test("a record with slugs only counts both versions together", () => {
+    expect(
+      asked([gives("original", 1), gives("reprint", 1)], { x: { ratio: 2, wantCount: 1 } }),
+    ).toMatchObject({ wouldGive: 3 });
+  });
+});

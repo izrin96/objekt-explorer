@@ -2660,6 +2660,7 @@
   "api_errors_list_ratio_entry": "A rule's objekts take the rule's ratio. Pick objekts you added yourself.",
   "api_errors_list_count_list_type": "Only want lists take a count",
   "api_errors_list_count_entry": "Only objekts you added to the list yourself take a count.",
+  "api_errors_list_count_versions": "Original and RS together can be {max} at most.",
   "api_errors_list_version": "This objekt or list doesn't take Original or RS",
   "api_errors_list_copy_same": "A list can't be copied into itself",
   "list_set_refused_entries": "Some of these changed. Refresh and try again.",

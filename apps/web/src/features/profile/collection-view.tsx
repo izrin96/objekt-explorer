@@ -1,4 +1,5 @@
 import { CaretDownIcon, CaretUpIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { UNDECIDED_MS } from "@repo/lib/reprint";
 import type { GridObjekt } from "@repo/lib/types/objekt";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -33,6 +34,7 @@ import { ObjektVirtualGrid } from "@/features/objekt/objekt-virtual-grid";
 import { allReprints } from "@/features/objekt/reprint";
 import { SelectBar, SelectModeButton } from "@/features/objekt/select-bar";
 import { CountedGridSkeleton, SkeletonGrid } from "@/features/objekt/skeleton-grid";
+import { wantedListIds } from "@/features/profile/wanted-list-ids";
 import { profileMatchesOptions } from "@/features/trade/queries";
 import { ShowMyMatches } from "@/features/trade/show-my-matches";
 import { useCurrentUser } from "@/features/user/hooks";
@@ -107,20 +109,20 @@ export function CollectionView() {
   const matchesOn = canMatch && showMatches;
   const matchesQuery = useQuery(profileMatchesOptions(matchesOn));
   const wanted = matchesOn ? matchesQuery.data?.want : undefined;
-  const filtered = useMemo(
-    () =>
-      wanted
-        ? allFiltered.filter(
-            (objekt) =>
-              isObjektOwned(objekt) && objekt.transferable && Object.hasOwn(wanted, objekt.slug),
-          )
-        : allFiltered,
-    [allFiltered, wanted],
-  );
-  const matchedListIds = useMemo(
-    () => (wanted ? [...new Set(filtered.flatMap((objekt) => wanted[objekt.slug] ?? []))] : []),
-    [filtered, wanted],
-  );
+  const matchesAt = matchesQuery.dataUpdatedAt;
+  const { filtered, matchedListIds } = useMemo(() => {
+    if (!wanted) return { filtered: allFiltered, matchedListIds: [] };
+    // as of the answer: a render may not read the clock
+    const undecidedSince = matchesAt - UNDECIDED_MS;
+    const listIds = new Set<number>();
+    const matching = allFiltered.filter((objekt) => {
+      if (!isObjektOwned(objekt) || !objekt.transferable) return false;
+      const found = wantedListIds(wanted, objekt, undecidedSince);
+      for (const id of found) listIds.add(id);
+      return found.length > 0;
+    });
+    return { filtered: matching, matchedListIds: [...listIds] };
+  }, [allFiltered, wanted, matchesAt]);
   const matchesPending = matchesOn && matchesQuery.isPending;
   const matchesFailed = matchesOn && matchesQuery.isError;
 

@@ -1,9 +1,13 @@
+import { copyKeys, OBJEKT_VERSIONS, type ObjektVersion, wantKey } from "@repo/lib/reprint";
+
 import type { ListType } from "../schemas/list";
 import { type CandidateItem, OFFER_SIDE_LIMIT, type PartnerSet } from "../schemas/offer";
 import type { MatchCounts, NearVerb } from "../schemas/trade";
+import { type ExactWants, wantKeysOf } from "./exact-wants";
 import { entryObjektId, type ListEntryRef, matchEntry } from "./offer-rules";
-import { bestPairing, type MatchPosts } from "./trade-person";
+import { bestPairing, type MatchPosts, swapListsOf } from "./trade-person";
 import type { Match } from "./trade-rank";
+import { unique } from "./unique";
 
 type OfferMatch = Pick<Match, "slug" | "myListIds" | "partnerListIds" | "trade">;
 
@@ -45,8 +49,71 @@ export function chooseGives(matches: readonly MatchCandidates[]) {
   return { items: chosen.slice(0, OFFER_SIDE_LIMIT), matched: chosen.length };
 }
 
+/** `byId` by objekt; `bySlug` for an ask for any copy, null unless all it can bring share one. */
+export type CopyVersions = {
+  byId: ReadonlyMap<string, ObjektVersion | null>;
+  bySlug: ReadonlyMap<string, ObjektVersion | null>;
+};
+
+export const commonVersion = (versions: readonly (ObjektVersion | null)[]) =>
+  versions.every((version) => version === versions[0]) ? (versions[0] ?? null) : null;
+
+export const versionOf = (item: CandidateItem, versions: CopyVersions) =>
+  item.objektId === null
+    ? (versions.bySlug.get(item.collectionSlug) ?? null)
+    : (versions.byId.get(item.objektId) ?? null);
+
+export function askedKeys(
+  { wants }: Pick<Match, "wants">,
+  listIds: readonly number[],
+): ReadonlySet<string> | null {
+  if (!wants) return null;
+  const own = wants.filter((want) => listIds.includes(want.listId));
+  return new Set((own.length > 0 ? own : wants).map((want) => want.key));
+}
+
+export const fitsKeys = (
+  slug: string,
+  version: ObjektVersion | null,
+  keys: ReadonlySet<string> | null,
+) => keys === null || copyKeys(slug, version).some((key) => keys.has(key));
+
+/** The copies that fit, and `unsure` when only an ask for any copy, which can't promise, is left. */
+export function fittingItems(
+  items: readonly CandidateItem[],
+  keys: ReadonlySet<string> | null,
+  versions: CopyVersions,
+) {
+  const fits = items.filter((item) =>
+    fitsKeys(item.collectionSlug, versionOf(item, versions), keys),
+  );
+  const dropped = items.filter((item) => !fits.includes(item));
+  return {
+    items: fits,
+    unsure: fits.length === 0 && dropped.some((item) => item.objektId === null),
+  };
+}
+
+/** Near matches carry no `wants`, so read them off the want lists behind each. */
+export function withNearWants<M extends OfferMatch>(
+  matches: readonly M[],
+  side: "give" | "get",
+  exact: ExactWants,
+) {
+  return matches.map((match) => ({
+    ...match,
+    wants: (side === "give" ? match.partnerListIds : match.myListIds).flatMap((listId) =>
+      wantKeysOf(exact, listId, match.slug).map((key) => ({ listId, key })),
+    ),
+  }));
+}
+
 export function chooseSets(
-  matches: readonly (MatchCandidates & { lists: ReadonlySet<string> })[],
+  matches: readonly (MatchCandidates & {
+    lists: ReadonlySet<string>;
+    unsure?: boolean;
+    setFits?: (set: PartnerSet) => boolean;
+  })[],
   sets: readonly PartnerSet[],
 ) {
   const holding = new Map<string, PartnerSet[]>();
@@ -61,10 +128,12 @@ export function chooseSets(
   const brought = new Set<string>();
   const matched: string[] = [];
   let used = 0;
-  for (const { slug, items, lists } of matches) {
+  for (const { slug, items, lists, unsure, setFits } of matches) {
     const item = getChoice(items);
-    const able = (holding.get(slug) ?? []).filter((set) => lists.has(set.listSlug));
-    if (!item && able.length === 0) continue;
+    const able = (holding.get(slug) ?? []).filter(
+      (set) => lists.has(set.listSlug) && (setFits?.(set) ?? true),
+    );
+    if (!item && able.length === 0 && !unsure) continue;
     matched.push(slug);
     if (brought.has(slug)) continue;
     if (item) {
@@ -112,7 +181,7 @@ export function matchesThrough<M extends OfferMatch>(
     : [...matches];
 }
 
-type FillMatch = OfferMatch & Pick<Match, "swapMyListIds" | "swapPartnerListIds">;
+type FillMatch = OfferMatch & Pick<Match, "swapMyListIds" | "swapPartnerListIds" | "swapPairs">;
 
 export function fillMatches<M extends FillMatch>(
   matched: {
@@ -128,12 +197,23 @@ export function fillMatches<M extends FillMatch>(
     const mine = new Set(swapPair.myListIds);
     const inPair = (matches: readonly M[]) =>
       matches.flatMap((match) => {
-        const myListIds = match.swapMyListIds.filter((id) => mine.has(id));
-        const partnerListIds = match.swapPartnerListIds.filter((id) =>
-          matched.posts.theirs[id]?.includes(best.theirPost),
-        );
-        return myListIds.length > 0 && partnerListIds.length > 0
-          ? [{ ...match, myListIds, partnerListIds }]
+        const fitting = swapListsOf(match).flatMap((lists) => {
+          const myListIds = lists.mine.filter((id) => mine.has(id));
+          const partnerListIds = lists.theirs.filter((id) =>
+            matched.posts.theirs[id]?.includes(best.theirPost),
+          );
+          return myListIds.length > 0 && partnerListIds.length > 0
+            ? [{ myListIds, partnerListIds }]
+            : [];
+        });
+        return fitting.length > 0
+          ? [
+              {
+                ...match,
+                myListIds: unique(fitting.flatMap((lists) => lists.myListIds)),
+                partnerListIds: unique(fitting.flatMap((lists) => lists.partnerListIds)),
+              },
+            ]
           : [];
       });
     return { get: inPair(matched.theyHaveIWant), give: inPair(matched.iHaveTheyWant) };
@@ -197,7 +277,11 @@ export function nearGroups(
       else {
         group.matches.push({
           slug,
-          myListIds: [...(near.index.get(slug) ?? [])],
+          myListIds: unique(
+            [slug, ...OBJEKT_VERSIONS.map((version) => wantKey(slug, version))].flatMap(
+              (key) => near.index.get(key) ?? [],
+            ),
+          ),
           partnerListIds: [near.listId],
           trade: near.verb === "swap",
         });

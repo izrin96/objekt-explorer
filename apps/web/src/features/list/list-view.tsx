@@ -161,8 +161,10 @@ function ListEntries() {
   const kept = useMemo(() => filterObjekts(deferredFilters, objekts), [deferredFilters, objekts]);
   const filtered = useMemo(() => {
     const matched = matches.slugs;
-    return matched ? kept.filter((objekt) => matched.has(objekt.slug)) : kept;
-  }, [kept, matches.slugs]);
+    return matched
+      ? kept.filter((objekt) => matched.has(objekt.slug) && !matches.skip.has(objekt.entryId!))
+      : kept;
+  }, [kept, matches.slugs, matches.skip]);
   const { sets, loose } = useMemo(() => {
     if (!setEntries) return { sets: [], loose: filtered };
     const passing = new Set(filtered.map((objekt) => objekt.entryId));
@@ -173,8 +175,10 @@ function ListEntries() {
     [sets, loose],
   );
   const near = useMemo(() => {
-    const slugs = matches.near?.slugs;
-    const objektsNear = slugs ? kept.filter((o) => slugs.has(o.slug)) : [];
+    const found = matches.near;
+    const objektsNear = found
+      ? kept.filter((o) => found.slugs.has(o.slug) && !found.skip.has(o.entryId!))
+      : [];
     if (!setEntries) return { sets: [], loose: objektsNear };
     const passing = new Set(objektsNear.map((objekt) => objekt.entryId));
     const split = splitSets(setEntries, (entry) => passing.has(entry.entryId));

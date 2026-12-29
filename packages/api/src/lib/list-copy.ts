@@ -5,6 +5,7 @@ import type { CopyMode } from "../schemas/list-copy";
 import type { ListRuleDef } from "../schemas/list-rule";
 import type { SetRow } from "./list-sets";
 import { keepTransferable } from "./list-transferable";
+import { hasExact, isWanted } from "./want-count";
 
 export type CopySourceEntry = {
   collectionSlug: string | null;
@@ -30,7 +31,7 @@ export type CopyRow = {
 
 export type OwnedCopy = { id: string; serial: number; reprint?: boolean };
 
-/** Given when the target takes versions; both sets matter only for a bound source. */
+/** Given when versions go along; both sets matter only for a bound source. */
 export type CopyVersions = {
   reprintTokens: ReadonlySet<string>;
   versioned: ReadonlySet<string>;
@@ -74,10 +75,16 @@ export function buildCopyRows(
   if (mode === "rows") {
     const max = targetType === "want" ? WANT_COUNT_MAX : Infinity;
     const counts = new Map<string, number>();
+    const exact = new Set(
+      targetType === "want" && versions
+        ? entries.flatMap((entry) => (hasExact([entry]) ? [entry.collectionSlug] : []))
+        : [],
+    );
     for (const entry of entries) {
       const { collectionSlug } = entry;
       const count = counts.get(collectionSlug ?? "") ?? 0;
-      if (collectionSlug === null || count >= max) {
+      const covered = !entry.version && exact.has(collectionSlug);
+      if (collectionSlug === null || covered || count >= max) {
         leftOut++;
         continue;
       }
@@ -174,10 +181,18 @@ export function buildCopyRows(
   return { rows, carried, leftOut };
 }
 
+type HeldEntry = {
+  collectionSlug: string | null;
+  objektId: string | null;
+  version?: ObjektVersion | null;
+};
+
 export function withoutHeld(
   rows: CopyRow[],
-  held: { collectionSlug: string | null; objektId: string | null }[],
-): { rows: CopyRow[]; skipped: number } {
+  held: HeldEntry[],
+  targetType?: ListType,
+): { rows: CopyRow[]; skipped: number; overLimit?: number } {
+  if (targetType === "want") return withoutWanted(rows, held);
   const objekts = new Set(held.flatMap((entry) => entry.objektId ?? []));
   const collections = new Set(
     held.flatMap((entry) => (entry.objektId === null ? (entry.collectionSlug ?? []) : [])),
@@ -186,6 +201,25 @@ export function withoutHeld(
     row.objektId === null ? !collections.has(row.collectionSlug) : !objekts.has(row.objektId),
   );
   return { rows: kept, skipped: rows.length - kept.length };
+}
+
+function withoutWanted(rows: CopyRow[], held: HeldEntry[]) {
+  const bySlug = Map.groupBy(held, (entry) => entry.collectionSlug);
+  const counts = new Map<string, number>();
+  const kept: CopyRow[] = [];
+  let skipped = 0;
+  let overLimit = 0;
+  for (const row of rows) {
+    const there = bySlug.get(row.collectionSlug) ?? [];
+    const count = counts.get(row.collectionSlug) ?? there.length;
+    if (isWanted(there, row.version ?? null)) skipped++;
+    else if (count >= WANT_COUNT_MAX) overLimit++;
+    else {
+      counts.set(row.collectionSlug, count + 1);
+      kept.push(row);
+    }
+  }
+  return { rows: kept, skipped, ...(overLimit > 0 && { overLimit }) };
 }
 
 export type SourceSet = Pick<SetRow, "id" | "size" | "price" | "asks">;

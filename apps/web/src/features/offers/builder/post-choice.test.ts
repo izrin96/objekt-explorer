@@ -768,3 +768,31 @@ describe("wantPostLineOf", () => {
     expect(wantPostLineOf([])).toBe("untagged");
   });
 });
+
+describe("giveMarks by version", () => {
+  const give = (key: string, reprint?: true) => ({
+    key,
+    objektId: key,
+    collectionSlug: "x",
+    reprint,
+  });
+  const picks = [give("a"), give("b"), give("c", true), give("d", true)];
+  const marked = (wantCounts: Record<string, number>) => [
+    ...giveMarks(picks, {
+      level: "warn",
+      wanted: new Set(picks.map((pick) => pick.key)),
+      wantCounts,
+      asked: { ids: new Set(), anyCopy: new Map() },
+    }),
+  ];
+
+  test("each version counts against its own", () => {
+    expect(marked({ "x#original": 1, "x#reprint": 2 })).toEqual([
+      ["b", { kind: "overCount", count: 1 }],
+    ]);
+  });
+
+  test("a record with slugs only counts them together", () => {
+    expect(marked({ x: 3 })).toEqual([["d", { kind: "overCount", count: 3 }]]);
+  });
+});

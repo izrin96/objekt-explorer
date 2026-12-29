@@ -46,6 +46,23 @@ describe("stillWantedText", () => {
   });
 });
 
+describe("a line for one version", () => {
+  const rs = { ...KEEPERS, version: "reprint" as const };
+  const original = { ...KEEPERS, version: "original" as const };
+
+  test("two versions on one list are two lines", () => {
+    const leg = { collectionSlug: "haseul-302z", wantedOn: [original, rs] };
+    expect(stillWantedLines([leg, leg])).toHaveLength(2);
+  });
+
+  test("the line names the version", () => {
+    const objekt = m.offer_picker_tile_name({ name: "HaSeul 302Z", line: m.objekt_reprint() });
+    check(stillWantedText("HaSeul 302Z", rs)).toBe(
+      m.offer_still_wanted({ objekt, list: "keepers" }),
+    );
+  });
+});
+
 describe("removeText", () => {
   test("says how many it takes off when more than one is wanted", () => {
     check(removeText({ ...KEEPERS, count: 3 })).toBe(

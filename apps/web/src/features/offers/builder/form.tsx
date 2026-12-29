@@ -1,5 +1,5 @@
 import { OFFER_NOTE_MAX_LENGTH, OFFER_SIDE_LIMIT, type PartnerSet } from "@repo/api/schemas/offer";
-import { askOfPicks } from "@repo/api/schemas/offer-ask";
+import { askOfPicks, givenVersion } from "@repo/api/schemas/offer-ask";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
@@ -368,7 +368,11 @@ export function BuilderForm({
     get: ableGet,
   };
   const askPicks = (side: OfferSide) =>
-    sendable[side].map((pick) => ({ ...pick, count: countOf(pick) }));
+    sendable[side].map((pick) => ({
+      ...pick,
+      count: countOf(pick),
+      version: givenVersion(pick),
+    }));
   const wantsAsked = wantedOn !== null && wantedOn !== "closed" && markable.length > 0;
   const ask =
     chosen?.type === "have" && request.counter === undefined
@@ -815,7 +819,7 @@ export function BuilderForm({
                       name: postName ?? postSlug,
                       prices: salePrices,
                       ...(postSets.length > 0 && {
-                        sets: { all: postSets, collections, wanted: theirs.data?.wanted ?? [] },
+                        sets: { all: postSets, collections },
                       }),
                     },
                   }),

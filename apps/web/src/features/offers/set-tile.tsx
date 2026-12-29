@@ -22,7 +22,7 @@ export function PickerSetTiles({
   sets: readonly PartnerSet[];
   collections: Collections;
   prices: ListPrices | undefined;
-  wantedFirst?: ReadonlySet<string>;
+  wantedFirst: boolean;
 }) {
   const selection = use(PickerSelectionContext);
   if (!selection) throw new Error("PickerSetTiles must be used within PickerSelectionContext");

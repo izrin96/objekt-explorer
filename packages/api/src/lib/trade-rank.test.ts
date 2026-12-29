@@ -1,12 +1,18 @@
 import { describe, expect, test } from "bun:test";
 
+import { wantKey } from "@repo/lib/reprint";
+
+import { type PostOf, swapScore } from "./trade-person";
 import type { PostRow } from "./trade-post-state";
 import {
   type Candidate,
   copyKey,
   copyPairsOf,
   entryVerdict,
+  collectionVerdict,
+  groupByMatchKey,
   groupBySlug,
+  type HeldObjekt,
   type Holdings,
   keyMatchedLists,
   matchSides,
@@ -24,6 +30,7 @@ import {
   toPartnerIdentity,
   toRanked,
   viewerPostOf,
+  withVersions,
 } from "./trade-rank";
 
 const NOW = new Date("2026-10-06T00:00:00Z");
@@ -1262,5 +1269,201 @@ describe("keyMatchedLists", () => {
       postLeads: { 100: 7, 102: 7 },
     });
     expect(keyMatchedLists({ 7: [100] }, { 100: 7 }, [])).toEqual({ postOf: {}, postLeads: {} });
+  });
+});
+
+describe("recount by version", () => {
+  const JIWOO = "binary01-jiwoo-107z";
+  const ORIGINAL = `${JIWOO}#original`;
+  const REPRINT = `${JIWOO}#reprint`;
+  const MINTED = 1_000;
+  const OPEN = { matchSale: true, matchHave: true };
+  const theirs = new Set(["0xrin"]);
+
+  const holdingsOf = (owner: string, undecided: string[] = []) => {
+    const objekts = ["12", "1270", "new"].map((id): [string, HeldObjekt] => [
+      id,
+      { owner, transferable: true, mintedAt: undecided.includes(id) ? MINTED + 1 : MINTED },
+    ]);
+    const held: Holdings = {
+      objekts: new Map(objekts),
+      copies: new Map([[copyKey(owner, JIWOO), true]]),
+    };
+    return withVersions(held, ["12", "1270", "new"], new Set(["1270"]), MINTED + 1);
+  };
+
+  const copy = (objektId: string | null, listId = 7) => ({ listId, slug: JIWOO, objektId });
+
+  const iWant = (
+    wants: Record<string, number[]>,
+    copies: ReturnType<typeof copy>[],
+    holdings = holdingsOf("0xrin", ["new"]),
+  ) =>
+    recount(
+      {
+        userId: "P",
+        listUpdatedAt: { 7: RECENT },
+        theyHave: copies.map((entry) => ({ ...entry, sale: false, swap: true })),
+        theyWant: [],
+      },
+      theirs,
+      holdings,
+      new Map(
+        Object.entries(wants).map(([key, ids]) => [
+          key,
+          ids.map((listId) => ({ listId, ...OPEN })),
+        ]),
+      ),
+      { all: new Map(), trade: new Map(), sale: new Map() },
+    );
+
+  const theyWant = (
+    versions: ("original" | "reprint" | null)[],
+    copies: ReturnType<typeof copy>[],
+  ) => {
+    const holdings = holdingsOf("0xme", ["new"]);
+    const mine = new Map(
+      [...groupByMatchKey(copies, holdings)].map(([key, group]) => [
+        key,
+        collectionVerdict(group, new Set(["0xme"]), holdings),
+      ]),
+    );
+    return recount(
+      {
+        userId: "P",
+        listUpdatedAt: { 8: RECENT },
+        theyHave: [],
+        theyWant: versions.map((version) => ({ listId: 8, slug: JIWOO, version, ...OPEN })),
+      },
+      theirs,
+      holdings,
+      new Map(),
+      { all: mine, trade: mine, sale: new Map() },
+    );
+  };
+
+  test("the wrong version is neither a match nor a drop, in either direction", () => {
+    const get = iWant({ [ORIGINAL]: [3] }, [copy("1270")]);
+    expect(get.theyHaveIWant).toEqual([]);
+    expect(get.dropped).toEqual([]);
+
+    const give = theyWant(["reprint"], [copy("12")]);
+    expect(give.iHaveTheyWant).toEqual([]);
+    expect(give.dropped).toEqual([]);
+  });
+
+  test("a sold copy of the wrong version is no drop, one of the right version is", () => {
+    const sold = holdingsOf("0xelse");
+    expect(iWant({ [ORIGINAL]: [3] }, [copy("1270")], sold).dropped).toEqual([]);
+    expect(iWant({ [ORIGINAL]: [3] }, [copy("12")], sold).dropped).toEqual([
+      { slug: JIWOO, direction: "theyHaveIWant", reason: "not_owned" },
+    ]);
+  });
+
+  test("both versions wanted and had are one match", () => {
+    const get = iWant({ [ORIGINAL]: [3], [REPRINT]: [3] }, [copy("12", 7), copy("1270", 9)]);
+    expect(get.theyHaveIWant).toEqual([
+      {
+        slug: JIWOO,
+        myListIds: [3],
+        partnerListIds: [7, 9],
+        trade: true,
+        swapMyListIds: [3],
+        swapPartnerListIds: [7, 9],
+        swapPairs: [
+          { mine: [3], theirs: [7] },
+          { mine: [3], theirs: [9] },
+        ],
+        wants: [
+          { listId: 3, key: ORIGINAL },
+          { listId: 3, key: REPRINT },
+        ],
+      },
+    ]);
+    expect(
+      theyWant(["original", "reprint"], [copy("12"), copy("1270")]).iHaveTheyWant,
+    ).toHaveLength(1);
+  });
+
+  test("lists that want different versions don't pair through each other's copies", () => {
+    const { theyHaveIWant, posts } = iWant({ [ORIGINAL]: [3], [REPRINT]: [5] }, [
+      copy("12", 7),
+      copy("1270", 9),
+    ]);
+    // list 3 wants the original, which their list 7 has; their other post, on list 9, wants `x`
+    const x = {
+      slug: "x",
+      trade: true,
+      myListIds: [2],
+      swapMyListIds: [2],
+      swapPartnerListIds: [10],
+    };
+    const swaps = (mine: PostOf, theirs: PostOf) =>
+      swapScore({
+        theyHaveIWant,
+        iHaveTheyWant: [x],
+        posts: { ...posts, mine, theirs, leads: { 1: 1, 100: 7, 101: 9 } },
+      }).swap;
+    expect(swaps({ 2: [1], 3: [1] }, { 7: [100], 9: [101], 10: [101] })).toBe(0);
+    expect(swaps({ 2: [1], 3: [1] }, { 7: [100], 9: [101], 10: [100] })).toBe(1);
+  });
+
+  test("a match through one version names only the lists behind it", () => {
+    const [match] = iWant({ [JIWOO]: [4], [REPRINT]: [3] }, [copy("12", 7)]).theyHaveIWant;
+    expect(match).toMatchObject({ myListIds: [4], partnerListIds: [7] });
+    expect(match?.wants).toBeUndefined();
+  });
+
+  test("an undecided copy answers Any and no exact want", () => {
+    for (const key of [ORIGINAL, REPRINT]) {
+      const result = iWant({ [key]: [3] }, [copy("new")]);
+      expect(result.theyHaveIWant).toEqual([]);
+      expect(result.dropped).toEqual([]);
+    }
+    expect(iWant({ [JIWOO]: [3] }, [copy("new")]).theyHaveIWant).toHaveLength(1);
+    expect(theyWant(["original"], [copy("new")]).iHaveTheyWant).toEqual([]);
+    expect(theyWant([null], [copy("new")]).iHaveTheyWant).toHaveLength(1);
+  });
+
+  test("an entry that names no copy answers Any only", () => {
+    expect(iWant({ [REPRINT]: [3] }, [copy(null)]).theyHaveIWant).toEqual([]);
+    expect(iWant({ [JIWOO]: [3] }, [copy(null)]).theyHaveIWant).toHaveLength(1);
+    expect(theyWant(["original"], [copy(null)]).iHaveTheyWant).toEqual([]);
+  });
+
+  test("a copy never looked up answers Any only", () => {
+    const unread: Holdings = {
+      objekts: new Map([["12", { owner: "0xrin", transferable: true, mintedAt: MINTED }]]),
+      copies: new Map(),
+    };
+    expect(iWant({ [ORIGINAL]: [3] }, [copy("12")], unread).theyHaveIWant).toEqual([]);
+    expect(iWant({ [JIWOO]: [3] }, [copy("12")], unread).theyHaveIWant).toHaveLength(1);
+  });
+
+  test("Can swap goes through the copies on a have list of the wanted version only", () => {
+    const holdings = holdingsOf("0xme");
+    const judged = (copies: ReturnType<typeof copy>[]) =>
+      new Map(
+        [...groupByMatchKey(copies, holdings)].map(([key, group]) => [
+          key,
+          collectionVerdict(group, new Set(["0xme"]), holdings),
+        ]),
+      );
+    const spare = [copy("12", 1)];
+    const forSale = [copy("1270", 2)];
+    const [match] = recount(
+      {
+        userId: "P",
+        listUpdatedAt: { 8: RECENT },
+        theyHave: [],
+        theyWant: [{ listId: 8, slug: JIWOO, version: "reprint", ...OPEN }],
+      },
+      theirs,
+      holdings,
+      new Map(),
+      { all: judged([...spare, ...forSale]), trade: judged(spare), sale: judged(forSale) },
+    ).iHaveTheyWant;
+    expect(match).toMatchObject({ myListIds: [2], trade: false, swapMyListIds: [] });
+    expect(match?.wants).toEqual([{ listId: 8, key: wantKey(JIWOO, "reprint") }]);
   });
 });

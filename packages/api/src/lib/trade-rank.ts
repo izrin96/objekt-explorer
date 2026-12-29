@@ -1,4 +1,11 @@
 import { realNickname, truncateAddress } from "@repo/lib/address";
+import {
+  copyKeys,
+  copyVersion,
+  OBJEKT_VERSIONS,
+  type ObjektVersion,
+  wantKey,
+} from "@repo/lib/reprint";
 
 import { type ListType, pickedSides, tradeSideOf } from "../schemas/list";
 import { offersSwaps, type OpenToFlags, pickByOpenTo } from "../schemas/open-to";
@@ -12,8 +19,15 @@ import {
 } from "../schemas/trade";
 import { type AddressRef, defaultProfile, type LinkedProfile } from "../schemas/trade-person";
 import { DAY_MS } from "./time";
-import { type MatchPosts, matchCounts, type PostLeads, type PostOf } from "./trade-person";
+import {
+  type MatchPosts,
+  matchCounts,
+  type PostLeads,
+  type PostOf,
+  type SwapLists,
+} from "./trade-person";
 import { type PostRow, sideStateOf } from "./trade-post-state";
+import { unique } from "./unique";
 
 export const PARTNER_LIMIT = 50;
 export const CANDIDATE_LIMIT = 200;
@@ -81,15 +95,58 @@ type DropReason = Exclude<Verdict, "ok">;
 /** A have or sale entry: one specific objekt, or (with no `objektId`) any copy of its collection. */
 export type OwnedEntry = { listId: number; slug: string; objektId: string | null };
 
+/** `version` is set by {@link withVersions}; without it the copy answers a want of Any only. */
+export type HeldObjekt = {
+  owner: string;
+  transferable: boolean;
+  mintedAt?: number;
+  version?: ObjektVersion | null;
+};
+
 /**
  * What the indexer says about the entries in play. `objekts` is keyed by token id;
  * `copies` by `<owner>:<slug>`, true when at least one of that owner's copies is
  * transferable. Owners are lowercase.
  */
 export type Holdings = {
-  objekts: ReadonlyMap<string, { owner: string; transferable: boolean }>;
+  objekts: ReadonlyMap<string, HeldObjekt>;
   copies: ReadonlyMap<string, boolean>;
 };
+
+export function withVersions(
+  holdings: Holdings,
+  tokenIds: Iterable<string>,
+  reprints: ReadonlySet<string>,
+  undecidedSince: number,
+): Holdings {
+  const ids = [...tokenIds];
+  if (ids.length === 0) return holdings;
+  const objekts = new Map(holdings.objekts);
+  for (const id of ids) {
+    const held = objekts.get(id);
+    if (held?.mintedAt === undefined) continue;
+    const copy = { reprint: reprints.has(id), mintedAt: held.mintedAt };
+    objekts.set(id, { ...held, version: copyVersion(copy, undecidedSince) });
+  }
+  return { ...holdings, objekts };
+}
+
+export function entryKeys(entry: OwnedEntry, holdings: Holdings): string[] {
+  const held = entry.objektId === null ? undefined : holdings.objekts.get(entry.objektId);
+  return copyKeys(entry.slug, held?.version);
+}
+
+export function groupByMatchKey<T extends OwnedEntry>(entries: T[], holdings: Holdings) {
+  const groups = new Map<string, T[]>();
+  for (const entry of entries) {
+    for (const key of entryKeys(entry, holdings)) {
+      const group = groups.get(key);
+      if (group) group.push(entry);
+      else groups.set(key, [entry]);
+    }
+  }
+  return groups;
+}
 
 export const copyKey = (owner: string, slug: string) => `${owner}:${slug}`;
 
@@ -165,7 +222,9 @@ export function groupBySlug<T extends { slug: string }>(entries: T[]): Map<strin
 
 /**
  * `trade` is false when only a sale list makes the match, so it is no swap. `swapMyListIds` and
- * `swapPartnerListIds` are the lists `trade` holds through, empty when it doesn't.
+ * `swapPartnerListIds` are the lists `trade` holds through, empty when it doesn't. `wants` says
+ * what each want list asks for, as `wantKey`; absent when all of them take either version.
+ * `swapPairs` says which of the swap lists fit which, when they go by more than one key.
  */
 export type Match = {
   slug: string;
@@ -174,6 +233,8 @@ export type Match = {
   trade: boolean;
   swapMyListIds: number[];
   swapPartnerListIds: number[];
+  wants?: { listId: number; key: string }[];
+  swapPairs?: SwapLists[];
 };
 export type Dropped = {
   slug: string;
@@ -181,7 +242,12 @@ export type Dropped = {
   reason: DropReason;
 };
 
-export type TheyWant = { listId: number; slug: string } & OpenToFlags;
+/** A list that wants both versions has an entry for each. */
+export type TheyWant = {
+  listId: number;
+  slug: string;
+  version?: ObjektVersion | null;
+} & OpenToFlags;
 
 export type Candidate = {
   userId: string;
@@ -231,19 +297,30 @@ export type MyWant = { listId: number } & OpenToFlags;
 
 type Judged = ReturnType<typeof collectionVerdict>;
 
-/** My have side, already judged: over my have and sale lists, over the lists offering swaps (have, and sale lists that take swaps), and over my sale lists alone. */
+/** My have side by match key, already judged: over my have and sale lists, over the lists offering swaps (have, and sale lists that take swaps), and over my sale lists alone. */
 export type MyHaves = {
   all: ReadonlyMap<string, Judged>;
   trade: ReadonlyMap<string, Judged>;
   sale: ReadonlyMap<string, Judged>;
 };
 
+function namedWants(wants: { listId: number; key: string }[], slug: string) {
+  return wants.some(({ key }) => key !== slug) ? { wants } : {};
+}
+
+function swapPairsBy(groups: ({ key: string } & SwapLists)[]) {
+  return new Set(groups.map(({ key }) => key)).size > 1
+    ? { swapPairs: groups.map(({ mine, theirs }) => ({ mine, theirs })) }
+    : {};
+}
+
 /**
- * The candidate's matches after the ownership check. `myWants` maps a collection to
- * my want lists holding it. A partner's want list is judged against `myHaves.trade` when it
- * is open to swaps only, `myHaves.sale` when it is open to buying only and `myHaves.all`
- * otherwise. A partner's have list is answered only by my want lists open to swaps, and a
- * partner's sale list only by my want lists open to buying.
+ * The candidate's matches after the ownership check, one for each collection. `myWants` maps a
+ * `wantKey` to my want lists asking for it. A partner's want list is judged against
+ * `myHaves.trade` when it is open to swaps only, `myHaves.sale` when it is open to buying only and
+ * `myHaves.all` otherwise. A partner's have list is answered only by my want lists open to swaps,
+ * and a partner's sale list only by my want lists open to buying. A want no copy fits gives neither
+ * a match nor a drop: nothing may hint at the other version.
  */
 export function recount(
   candidate: Candidate,
@@ -258,63 +335,74 @@ export function recount(
   const dropped: Dropped[] = [];
 
   for (const [slug, entries] of groupBySlug(candidate.theyHave)) {
-    const { verdict } = collectionVerdict(entries, partnerAddresses, holdings);
-    if (verdict !== "ok") {
-      dropped.push({ slug, direction: "theyHaveIWant", reason: verdict });
-      continue;
-    }
-    const judgeOffers = (keep: (entry: (typeof entries)[number]) => boolean) =>
-      collectionVerdict(entries.filter(keep), partnerAddresses, holdings);
-    const haves = judgeOffers((entry) => entry.swap ?? !entry.sale);
-    const sales = judgeOffers((entry) => entry.sale);
-    const mine = myWants.get(slug) ?? [];
-    const takesSwaps = mine.some((want) => want.matchHave);
-    const takesBuying = mine.some((want) => want.matchSale);
-    const swaps = takesSwaps && haves.verdict === "ok";
-    const buys = takesBuying && sales.verdict === "ok";
-    if (!swaps && !buys) {
-      const relevant = [
-        ...(takesSwaps ? [haves.verdict] : []),
-        ...(takesBuying ? [sales.verdict] : []),
-      ];
-      if (relevant.length > 0) {
-        dropped.push({ slug, direction: "theyHaveIWant", reason: bestDrop(relevant) });
+    const exactKeys = OBJEKT_VERSIONS.map((version) => wantKey(slug, version)).filter((key) =>
+      myWants.has(key),
+    );
+    const keys = exactKeys.length === 0 || myWants.has(slug) ? [slug, ...exactKeys] : exactKeys;
+    const answers = keys.flatMap((key) => {
+      const fits = key === slug ? entries : entries.filter((e) => answersKey(e, key, holdings));
+      return fits.length > 0
+        ? [{ key, ...judgeTheirs(fits, partnerAddresses, holdings, myWants.get(key) ?? []) }]
+        : [];
+    });
+    const matched = answers.filter((answer) => answer.swaps || answer.buys);
+    if (matched.length === 0) {
+      const drops = answers.flatMap(({ drop }) => drop ?? []);
+      if (drops.length > 0) {
+        dropped.push({ slug, direction: "theyHaveIWant", reason: bestDrop(drops) });
       }
       continue;
     }
+    const swapped = matched.filter((answer) => answer.swaps);
     theyHaveIWant.push({
       slug,
-      myListIds: mine
-        .filter((want) => (swaps && want.matchHave) || (buys && want.matchSale))
-        .map((want) => want.listId),
-      partnerListIds: [
-        ...new Set([...(swaps ? haves.listIds : []), ...(buys ? sales.listIds : [])]),
-      ],
-      trade: swaps,
-      swapMyListIds: swaps ? mine.filter((want) => want.matchHave).map((want) => want.listId) : [],
-      swapPartnerListIds: swaps ? haves.listIds : [],
+      myListIds: unique(matched.flatMap((answer) => answer.myListIds)),
+      partnerListIds: unique(matched.flatMap((answer) => answer.partnerListIds)),
+      trade: swapped.length > 0,
+      swapMyListIds: unique(swapped.flatMap((answer) => answer.swapMyListIds)),
+      swapPartnerListIds: unique(swapped.flatMap((answer) => answer.swapPartnerListIds)),
+      ...swapPairsBy(
+        swapped.map(({ key, swapMyListIds, swapPartnerListIds }) => ({
+          key,
+          mine: swapMyListIds,
+          theirs: swapPartnerListIds,
+        })),
+      ),
+      ...namedWants(
+        matched.flatMap(({ key, myListIds }) => myListIds.map((listId) => ({ listId, key }))),
+        slug,
+      ),
     });
   }
 
   const havesByOpenTo = { buying: myHaves.sale, both: myHaves.all, swaps: myHaves.trade };
   for (const [slug, entries] of groupBySlug(candidate.theyWant)) {
     const judged = entries.flatMap((entry) => {
-      const mine = pickByOpenTo(entry, havesByOpenTo).get(slug);
-      return mine ? [{ listId: entry.listId, mine, swaps: entry.matchHave }] : [];
+      const key = wantKey(slug, entry.version);
+      const mine = pickByOpenTo(entry, havesByOpenTo).get(key);
+      const swap = entry.matchHave ? myHaves.trade.get(key) : undefined;
+      return mine ? [{ listId: entry.listId, key, mine, swap }] : [];
     });
     if (judged.length === 0) continue;
     const ok = judged.filter(({ mine }) => mine.verdict === "ok");
     if (ok.length > 0) {
-      const myTrade = myHaves.trade.get(slug);
-      const swapWants = ok.filter(({ swaps }) => swaps);
-      const trade = swapWants.length > 0 && myTrade?.verdict === "ok";
+      const swapped = ok.flatMap(({ listId, key, swap }) =>
+        swap?.verdict === "ok" ? [{ listId, key, mine: swap }] : [],
+      );
       iHaveTheyWant.push({
         slug,
-        myListIds: [...new Set(ok.flatMap(({ mine }) => mine.listIds))],
-        partnerListIds: [...new Set(ok.map(({ listId }) => listId))],
-        trade,
-        swapMyListIds: trade ? (myTrade?.listIds ?? []) : [],
-        swapPartnerListIds: trade ? [...new Set(swapWants.map(({ listId }) => listId))] : [],
+        myListIds: unique(ok.flatMap(({ mine }) => mine.listIds)),
+        partnerListIds: unique(ok.map(({ listId }) => listId)),
+        trade: swapped.length > 0,
+        swapMyListIds: unique(swapped.flatMap(({ mine }) => mine.listIds)),
+        swapPartnerListIds: unique(swapped.map(({ listId }) => listId)),
+        ...swapPairsBy(
+          swapped.map(({ listId, key, mine }) => ({ key, mine: mine.listIds, theirs: [listId] })),
+        ),
+        ...namedWants(
+          ok.map(({ listId, key }) => ({ listId, key })),
+          slug,
+        ),
       });
     } else {
       dropped.push({
@@ -346,6 +434,44 @@ export function recount(
       theirs: candidate.postOf,
       leads: { ...myPosts.postLeads, ...candidate.postLeads },
     },
+  };
+}
+
+function answersKey(entry: OwnedEntry, key: string, holdings: Holdings) {
+  return entryKeys(entry, holdings).includes(key);
+}
+
+function judgeTheirs(
+  entries: Candidate["theyHave"],
+  addresses: ReadonlySet<string>,
+  holdings: Holdings,
+  mine: readonly MyWant[],
+) {
+  const { verdict } = collectionVerdict(entries, addresses, holdings);
+  const judgeOffers = (keep: (entry: (typeof entries)[number]) => boolean) =>
+    collectionVerdict(entries.filter(keep), addresses, holdings);
+  const haves = judgeOffers((entry) => entry.swap ?? !entry.sale);
+  const sales = judgeOffers((entry) => entry.sale);
+  const takesSwaps = mine.some((want) => want.matchHave);
+  const takesBuying = mine.some((want) => want.matchSale);
+  const swaps = takesSwaps && haves.verdict === "ok";
+  const buys = takesBuying && sales.verdict === "ok";
+  const relevant = [
+    ...(takesSwaps ? [haves.verdict] : []),
+    ...(takesBuying ? [sales.verdict] : []),
+  ];
+  const drop =
+    verdict !== "ok" ? verdict : !swaps && !buys && relevant.length > 0 ? bestDrop(relevant) : null;
+  return {
+    swaps,
+    buys,
+    drop,
+    myListIds: mine
+      .filter((want) => (swaps && want.matchHave) || (buys && want.matchSale))
+      .map((want) => want.listId),
+    partnerListIds: unique([...(swaps ? haves.listIds : []), ...(buys ? sales.listIds : [])]),
+    swapMyListIds: swaps ? mine.filter((want) => want.matchHave).map((want) => want.listId) : [],
+    swapPartnerListIds: swaps ? haves.listIds : [],
   };
 }
 

@@ -1,6 +1,6 @@
 import type { ListType } from "@repo/api/schemas/list";
 import type { CandidateItem, PartnerList } from "@repo/api/schemas/offer";
-import type { PickerTag } from "@repo/api/schemas/trade";
+import { type PickerTag, pickerTagKey } from "@repo/api/schemas/trade";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 
@@ -97,6 +97,9 @@ function PickerListSelect({
   );
 }
 
+const tagFor = (tags: Record<string, PickerTag>, item: CandidateItem) =>
+  tags[item.collectionSlug] ?? tags[pickerTagKey(item.collectionSlug, item.objektId)];
+
 type Pages = {
   items: CandidateItem[];
   suggested: CandidateItem[];
@@ -177,7 +180,7 @@ function PickerGrid({
         collections={collections}
         empty={empty}
         above={above}
-        tagOf={filters.matchOnly ? (item) => tags[item.collectionSlug] : undefined}
+        tagOf={filters.matchOnly ? (item) => tagFor(tags, item) : undefined}
       />
     </div>
   );
@@ -278,10 +281,7 @@ export function TheirsGrid({
   const view = usePickerView();
   const query = useInfiniteQuery(theirPickerOptions(to, filters, view, fromList));
   const listed = query.data?.pages[0]?.listed ?? true;
-  const wanted = new Set(post?.sets?.wanted);
-  const sets = post?.sets
-    ? visibleSets(post.sets.all, filters, { collections: post.sets.collections, wanted })
-    : [];
+  const sets = post?.sets ? visibleSets(post.sets.all, filters, post.sets.collections) : [];
 
   return (
     <PickerGrid
@@ -308,7 +308,7 @@ export function TheirsGrid({
             sets={sets}
             collections={post.sets.collections}
             prices={post.prices}
-            wantedFirst={filters.matchOnly ? wanted : undefined}
+            wantedFirst={filters.matchOnly}
           />
         ) : null
       }

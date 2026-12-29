@@ -28,7 +28,9 @@ export async function personNear(
   const narrowed = sides ? narrowViewer(viewer, sides) : viewer;
   return tradeLists.flatMap((list) => {
     const near = nearOf(list.listType, list, entriesOf.get(list.id) ?? [], narrowed);
-    return near ? [{ listId: list.id, role: list.listType, ...near }] : [];
+    if (!near) return [];
+    const { entries: _entries, ...found } = near;
+    return [{ listId: list.id, role: list.listType, ...found }];
   });
 }
 
@@ -40,9 +42,9 @@ export async function pickerTagsFor(
   viewerId: string,
   personId: string,
   direction: "give" | "get",
-  slugs: readonly string[],
+  copies: Parameters<typeof pickerTags>[0],
 ) {
-  if (slugs.length === 0) return {};
+  if (copies.length === 0) return {};
   const sideLists = (await listedTradeLists(viewerId, personId)).filter(
     (list) => (list.listType === "want") === (direction === "give"),
   );
@@ -52,7 +54,7 @@ export async function pickerTagsFor(
     fetchViewer(viewerId),
   ]);
   return pickerTags(
-    slugs,
+    copies,
     sideLists.map((list) => ({
       role: list.listType,
       list,

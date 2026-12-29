@@ -3,12 +3,12 @@ import { db } from "@repo/db";
 import { indexer } from "@repo/db/indexer";
 import { collections, objekts } from "@repo/db/indexer/schema";
 import { listEntries, listRule, lists, offer, offerItem, tradePost } from "@repo/db/schema";
-import { reprintField } from "@repo/lib/reprint";
+import { copyVersion, reprintField } from "@repo/lib/reprint";
 import { isSerialEstimated, shownSerial } from "@repo/lib/serial";
 import { type SQL, and, asc, desc, eq, gt, inArray, lt, notInArray, or, sql } from "drizzle-orm";
 
 import { wantRatiosOf } from "../../../lib/offer-ask";
-import { NOTHING_ASKED } from "../../../lib/offer-recipient-rules";
+import { NOTHING_ASKED, partnerWantsFrom, wantKeysAsked } from "../../../lib/offer-recipient-rules";
 import { isWantOnTrade, type itemFlags } from "../../../lib/offer-rules";
 import { type MemberRanks, UNRANKED, cursorFor } from "../../../lib/picker-sort";
 import {
@@ -34,9 +34,9 @@ import type { WantRatios } from "../../../schemas/offer-ask";
 import type { PickerTag } from "../../../schemas/trade";
 import { fetchCollectionsBySlug } from "../../list/collections";
 import { isReprint } from "../../objekt/reprint";
-import { ownMatchList } from "../../trade/lists";
 import { openOffersWhere } from "../cancel";
 import { type IndexedObjekt, lowerOwner, objektColumns } from "../core";
+import { myWantsWhere, wantKeysOn } from "../wanted-versions";
 
 export function toCandidate(
   objekt: IndexedObjekt,
@@ -51,6 +51,7 @@ export function toCandidate(
     serial: shownSerial(objekt.serial),
     serialEstimated: isSerialEstimated(objekt.mintedAt, anchored.has(objekt.id)),
     ...reprintField(objekt.reprint),
+    ...(copyVersion(objekt) === null && { undecided: true as const }),
     ...flags,
     listSlug,
     copies: null,
@@ -258,7 +259,9 @@ export function closedWantedAmong(userId: string, slugs: string[]) {
 export async function partnerWantsOf(userId: string, closedOnly: boolean) {
   const rows = await db
     .select({
+      listId: listEntries.listId,
       slug: listEntries.collectionSlug,
+      version: listEntries.version,
       byHand: sql<boolean>`bool_or(${listEntries.ruleId} IS NULL)`,
     })
     .from(listEntries)
@@ -268,8 +271,8 @@ export async function partnerWantsOf(userId: string, closedOnly: boolean) {
         ? closedWantsWhere(userId)
         : and(eq(lists.userId, userId), eq(lists.listType, "want"), eq(lists.discoverable, true)),
     )
-    .groupBy(listEntries.collectionSlug);
-  return rows.flatMap(({ slug, byHand }) => (slug ? [{ slug, byHand }] : []));
+    .groupBy(listEntries.listId, listEntries.collectionSlug, listEntries.version);
+  return partnerWantsFrom(rows.flatMap((row) => (row.slug ? [{ ...row, slug: row.slug }] : [])));
 }
 
 async function wantedOn(where: SQL | undefined, slugs: string[]) {
@@ -281,21 +284,21 @@ async function wantedOn(where: SQL | undefined, slugs: string[]) {
     .limit(1);
   if (!any) return null;
   if (slugs.length === 0) return new Set<string>();
-  const rows = await db
-    .selectDistinct({ slug: listEntries.collectionSlug })
-    .from(listEntries)
-    .innerJoin(lists, eq(lists.id, listEntries.listId))
-    .where(and(where, inArray(listEntries.collectionSlug, unique(slugs))));
-  return new Set(rows.flatMap((row) => (row.slug ? [row.slug] : [])));
+  return wantKeysOn(where, slugs);
 }
 
-export async function wantSlugsOf(userId: string) {
+export async function myWantsOf(userId: string) {
   const rows = await db
-    .selectDistinct({ slug: listEntries.collectionSlug })
+    .selectDistinct({
+      listId: listEntries.listId,
+      slug: listEntries.collectionSlug,
+      version: listEntries.version,
+    })
     .from(listEntries)
     .innerJoin(lists, eq(lists.id, listEntries.listId))
-    .where(and(eq(lists.userId, userId), eq(lists.listType, "want"), ownMatchList));
-  return rows.flatMap((row) => (row.slug ? [row.slug] : []));
+    .where(myWantsWhere(userId));
+  const wants = rows.flatMap((row) => (row.slug ? [{ ...row, slug: row.slug }] : []));
+  return { slugs: unique(wants.map((want) => want.slug)), keys: wantKeysAsked(wants) };
 }
 
 async function readWantList(where: SQL, slugs?: string[]) {
@@ -313,6 +316,7 @@ async function readWantList(where: SQL, slugs?: string[]) {
       ruleId: listEntries.ruleId,
       ratio: listEntries.ratio,
       ruleRatio: listRule.ratio,
+      version: listEntries.version,
     })
     .from(lists)
     .leftJoin(

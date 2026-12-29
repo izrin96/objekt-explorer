@@ -457,3 +457,45 @@ describe("versions in a copy", () => {
     expect(toBound(source, owned(false, true)).rows.map((row) => row.objektId)).toEqual(["1", "2"]);
   });
 });
+
+describe("versions of a want list in a copy", () => {
+  const versions = { reprintTokens: new Set<string>(), versioned: new Set<string>() };
+  const source = [
+    entry("a", null, { version: "original" }),
+    entry("a", null, { version: "reprint" }),
+    entry("a"),
+    entry("b"),
+  ];
+  const said = (rows: CopyRow[]) => rows.map((row) => [row.collectionSlug, row.version ?? null]);
+  const held = (version: "original" | "reprint" | null, count = 1) =>
+    Array.from({ length: count }, () => ({ collectionSlug: "a", objektId: null, version }));
+  const { rows } = buildCopyRows("rows", source, new Set(), false, false, "want", versions);
+
+  test("keeps each version, and no Any beside an exact one", () => {
+    expect(said(rows)).toEqual([
+      ["a", "original"],
+      ["a", "reprint"],
+      ["b", null],
+    ]);
+  });
+
+  test("into a list, skips what is there as that version or Any", () => {
+    expect(said(withoutHeld(rows, held("reprint"), "want").rows)).toEqual([
+      ["a", "original"],
+      ["b", null],
+    ]);
+    expect(withoutHeld(rows, held(null), "want")).toMatchObject({ skipped: 2 });
+  });
+
+  test("adds no Any beside an exact version on the list", () => {
+    const any = buildCopyRows("rows", [entry("a")], new Set(), false, false, "want").rows;
+    expect(withoutHeld(any, held("original"), "want")).toEqual({ rows: [], skipped: 1 });
+  });
+
+  test("leaves out what takes the versions together past 20", () => {
+    expect(withoutHeld(rows, held("original", 20), "want")).toMatchObject({
+      skipped: 1,
+      overLimit: 1,
+    });
+  });
+});

@@ -1,18 +1,23 @@
+import { type ObjektVersion, wantKey } from "@repo/lib/reprint";
+
 import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
 
-type WantedOn = { slug: string; name: string; count?: number };
+type WantedOn = { slug: string; name: string; count?: number; version?: ObjektVersion };
 
 type WantedLeg = { collectionSlug: string; wantedOn?: WantedOn[] };
 
 export type StillWantedLine = { collectionSlug: string; list: WantedOn };
+
+export const lineKey = ({ collectionSlug, list }: StillWantedLine) =>
+  `${wantKey(collectionSlug, list.version)}:${list.slug}`;
 
 export function stillWantedLines(legs: WantedLeg[]): StillWantedLine[] {
   const seen = new Set<string>();
   const lines: StillWantedLine[] = [];
   for (const leg of legs) {
     for (const list of leg.wantedOn ?? []) {
-      const key = `${leg.collectionSlug}:${list.slug}`;
+      const key = lineKey({ collectionSlug: leg.collectionSlug, list });
       if (seen.has(key)) continue;
       seen.add(key);
       lines.push({ collectionSlug: leg.collectionSlug, list });
@@ -21,7 +26,13 @@ export function stillWantedLines(legs: WantedLeg[]): StillWantedLine[] {
   return lines;
 }
 
-export function stillWantedText(objekt: string, { name, count = 1 }: WantedOn) {
+export function stillWantedText(objektName: string, { name, count = 1, version }: WantedOn) {
+  const objekt = version
+    ? m.offer_picker_tile_name({
+        name: objektName,
+        line: version === "reprint" ? m.objekt_reprint() : m.objekt_original(),
+      })
+    : objektName;
   return count > 1
     ? m.offer_still_wanted_count({ objekt, list: name, count: formatCount(count) })
     : m.offer_still_wanted({ objekt, list: name });

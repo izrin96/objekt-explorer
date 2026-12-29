@@ -11,6 +11,7 @@ import type { Leg } from "./next-step";
 import type { Collections } from "./pick";
 import {
   droppedText,
+  lineKey,
   removeText,
   type StillWantedLine,
   stillWantedLines,
@@ -33,10 +34,16 @@ export function StillWanted({
     mutationFn: ({ line, always }: { line: StillWantedLine; always: boolean }) => {
       const { slug } = line.list;
       if (!always)
-        return client.list.dropReceived({ slug, collectionSlugs: [line.collectionSlug] });
-      const collectionSlugs = lines
-        .filter((shown) => shown.list.slug === slug)
-        .map((shown) => shown.collectionSlug);
+        return client.list.dropReceived({
+          slug,
+          collectionSlugs: [line.collectionSlug],
+          version: line.list.version,
+        });
+      const collectionSlugs = [
+        ...new Set(
+          lines.filter((shown) => shown.list.slug === slug).map((shown) => shown.collectionSlug),
+        ),
+      ];
       return client.list.dropReceived({ slug, collectionSlugs, always, tradeId });
     },
     onSuccess: (result, { line, always }) => {
@@ -58,7 +65,7 @@ export function StillWanted({
     <ul className="flex flex-col gap-2">
       {lines.map((line) => {
         const { collectionSlug, list } = line;
-        const key = `${collectionSlug}:${list.slug}`;
+        const key = lineKey(line);
         return (
           <li
             key={key}

@@ -50,17 +50,17 @@ Copies are looked up the same way. `fetchHoldings` already reads each token's ro
 
 | Verdict | Today | Change |
 | --- | --- | --- |
-| For you, Can swap, person page, chat card, prefill | `recount`, by slug | Runs its two loops per want key and merges the results into one `Match` per slug. `myWants` and `MyHaves` are keyed by match key. A key with no copy that fits gives no match and no `Dropped`, so nothing hints at it. |
+| For you, Can swap, person page, chat card, prefill | `recount`, by slug | Runs its two loops per want key and merges the results into one `Match` per slug, whose `swapPairs` keeps apart which lists fit which. `myWants` and `MyHaves` are keyed by match key. A key with no copy that fits gives no match and no `Dropped`, so nothing hints at it. |
 | Browse, rings, Only matches, list matches | `index.has(entry.slug)` | `listsFor(index, entry)`: a copy tries its `copyKeys`, a want its `wantKey`. The want indexes of `Viewer` are keyed by `wantKey`, the have indexes hold a list under every key of its copies. `matchIndexOf` gives plain slugs to the SQL. |
 | Near matches | `nearOf` | The same keys, and an entry that matches is skipped first: a copy can answer Any on one list and RS on another. |
-| Picker tags | `pickerTags`, per slug | Per copy. A tag is under the slug, or under `slug#<version>` when the versions differ. |
+| Picker tags | `pickerTags`, per slug | Per copy. A tag is under the slug, or under each copy's own id when they differ (`slug#any` for an ask for any copy). |
 | Profile | `fetchProfileMatches`, slugs | Returns want keys; `CollectionView` tests each copy with `copyKeys`. |
 | Market | `fetchMarketMatches`, slugs | For exact keys only, reads the tokens of the counted listings and drops collections with no copy that fits. Still returns slugs, so the web does not change. |
 | Offers | reads by slug | Decision 5. |
 | Alerts | `judge` | Decision 6. |
 | Received objekts | `receivedRows` | Decision 7. |
 
-`FeedEntry` gains `version` on a want, `undecided` on a copy, and `covered` on a rule's entry that Decision 2 leaves out: it stays in the rule's tile and answers no key. `stackEntries` groups wants by `wantKey`, which gives the two tiles, and `PreviewItem` gains `version`. `fullSide` must then count `matched` in tiles, not slugs: the Matched tab stops paging when it has drawn that many. A stack of copies is ringed when one of them fits.
+`FeedEntry` gains `version` on a want, `undecided` on a copy, and `covered` on a rule's entry that Decision 2 leaves out: it stays in the rule's tile and answers no key. `stackEntries` groups wants by `wantKey`, which gives the two tiles, and `PreviewItem` gains `version`. A post card in a chat gains `versions` beside its items, optional because an old web process answers without it; the share image of a post shows no version. `fullSide` must then count `matched` in tiles, not slugs: the Matched tab stops paging when it has drawn that many. A stack of copies is ringed when one of them fits.
 
 `computePostEntries` reads which of its tokens were minted since the threshold (`mintedSince`, beside `reprintsAmong`). A cached entry stays undecided until its cache ends, at most 15 minutes more. That errs to no match, never to a wrong one.
 
@@ -75,7 +75,7 @@ Every give names a token, so every check knows its version.
 - **Send check:** `wantedOn` and its callers return the want keys. `unwantedGives` tests the copy. `givesWanted` does the same for the message request.
 - **"Not on your wants":** the SQL in `fetchOffers` keeps its `EXISTS` by slug. For the gives that pass and whose collection the reader wants exactly, `fetchExactWants` and the hydrated copy decide in JS. `suggestsWantedOnly` reads the result.
 - **You give's picker:** kept collections stay slugs. The sender's copies of exactly wanted collections are read once, and those that do not fit become a `NOT IN` of token ids in the `where` that `ownedGroupPage`, `ownedPage` and `copiesRead` already take. Pages, counts and the cursor then come out right. Dropping them after the read would leave short or empty pages.
-- **Counts and ratios:** `wantCounts` and `wantRatios` are records keyed by slug. An exact want goes in under its want key, and the web reads `slug#<version>` before `slug`. An old tab finds nothing for it and shows no warning. `giveUnits` and `giveMarks` count per key.
+- **Counts and ratios:** `wantCounts` and `wantRatios` are records keyed by slug. An exact want goes in under its want key, and the web reads `slug#<version>` before `slug`. The picker marks a copy that is `undecided`, which counts as Any here as it does at Send. An old tab finds nothing for it and shows no warning. `giveUnits` and `giveMarks` count per key.
 - **Prefill:** `myCopies` and `itemsOnLists` keep the copies that fit the match's wants; `Match` gains the keys it matched through.
 - **An ask for any copy** can't promise a version. `anyCopyItem` already says when every copy it can bring is a reprint. For an exact want the prefill takes the item only when every copy it can bring is of that version; else the match is counted as left out. The asker can still pick it.
 
@@ -93,6 +93,8 @@ Every give names a token, so every check knows its version.
 
 **What was sent.** An alert writes the plain slug, as today, and also `slug#<version>` for each version among its copies that fit. An Any want is stopped by the plain row, an exact one only by its own. `pairsSql` therefore skips its `NOT EXISTS` on `want_alert_sent` for a want list with an exact entry for the slug, and `judge` applies the exact rows. `recordAlerts` counts an alert as fresh when one of the keys that stop it was inserted.
 
+An Any alert writes version rows too, so a want set from Any to a version is not told again of the same copies. It looks its copies' versions up when it is written (`versionsAskable`), and a copy with no version yet gets `slug#<token id>`, which counts as told once the copy is marked. A plain row from before the first sale, with no version row beside it, counts as Original: there were no reprints to tell of.
+
 Proof, for an undecided copy with mint time `t`:
 
 1. *Not lost.* It was undecided in run N, so `t >= C(N)`, where `C` is `decidedUntil`, which never falls. Let M be the first run with `C(M) > t`. Then `C(M-1) <= t < C(M)`, so the copy is in M's window. Its match has a waiting row from an earlier run, so M reads it again, now decided. If M fails, the state is not saved either, because `recordRun` writes both in one transaction, and the next run has the same window. If the match then waits for another reason, that reason's own signal brings it back.
@@ -100,7 +102,7 @@ Proof, for an undecided copy with mint time `t`:
 3. *Not sent twice.* The sent rows, the notification and the waiting rows are written in one transaction, under the run's advisory lock. A later run finds `slug#<version>`.
 4. *Not sent wrongly.* An undecided pair never alerts, and a decided one that does not fit is dropped.
 
-Limits, as today's 24-hour rule sets them: a reprint job that stands still for over 24 hours loses the alert, and a version corrected later alerts nobody again.
+Limits, as today's 24-hour rule sets them: a reprint job that stands still for over 24 hours loses the alert, and a version corrected later alerts nobody again. An alert sent between the first sale and release B wrote only the plain row, which can't say which version it told of, so a want set to a version later can be told once more of a copy listed again.
 
 *Alternatives:* reading every undecided waiting row in each run needs a new column and more reads. Relying on the six-hour pass delays the alert by up to six hours.
 
@@ -129,12 +131,12 @@ Limits, as today's 24-hour rule sets them: a reprint job that stands still for o
 | `want_version_any` | Any | 상관없음 | どちらでも |
 | `want_version_both` | Both | 둘 다 | 両方 |
 | `want_version_both_limit` | Both together can be {max} at most. | 두 버전을 합해 최대 {max}장입니다. | 両方合わせて{max}枚までです。 |
-| `want_version_leaves` | {count} can't be a reprint and stay as they are. | {count}개는 Reprint가 없어 그대로 둡니다. | {count}件はReprintがないため、そのままです。 |
+| `want_version_leaves` | {count} can't be a reprint and won't change. | {count}개는 Reprint가 없어 그대로 둡니다. | {count}件はReprintがないため、そのままです。 |
 | `want_version_success` | Version updated | 버전을 업데이트했습니다 | バージョンを更新しました |
 | `want_version_skipped` | {count} skipped | {count}개를 건너뛰었습니다 | {count}件をスキップしました |
 | `want_version_error` | Couldn't update the version | 버전을 업데이트하지 못했습니다 | バージョンを更新できませんでした |
 | `want_version_too_many` | Set version takes up to {max} objekts at once. You selected {count}. | 한 번에 오브젝트 {max}개까지 설정할 수 있습니다. {count}개를 선택했습니다. | 一度に設定できるのは{max}個までです。{count}個を選択しています。 |
-| `want_version_add_any` | {count} can't be a reprint and are added as Any. | {count}개는 Reprint가 없어 ‘상관없음’으로 추가됩니다. | {count}件はReprintがないため、「どちらでも」で追加されます。 |
+| `want_version_add_any` | {count} can't be a reprint and will be added as Any. | {count}개는 Reprint가 없어 ‘상관없음’으로 추가됩니다. | {count}件はReprintがないため、「どちらでも」で追加されます。 |
 | `want_version_turned` | {count} changed to {version} | {count}개를 {version}(으)로 바꿨습니다 | {count}件を{version}に変更しました |
 | `want_version_name` | {name}, {version} | {name}, {version} | {name}、{version} |
 | `api_errors_list_count_versions` | Original and RS together can be {max} at most. | Original과 RS를 합해 최대 {max}장입니다. | OriginalとRSは合わせて{max}枚までです。 |
@@ -154,8 +156,8 @@ Limits, as today's 24-hour rule sets them: a reprint job that stands still for o
 
 No migration: `original-and-reprint-price` brings the column and the index of Decision 3. Three releases, each safe alone:
 
-- **A. Matching** (groups 1 to 3), web. Every version is still null. Users see no change.
+- **A. Matching and the writes** (groups 1 to 3 and 5), web. Nothing on a page can choose a version yet, so every version is still null and users see no change. The writes are here, not in C, so that a rolled back C still copies exact wants correctly and adds no Any beside them. The one web reader of an imported file's `version` column for a want list comes with C, or a file could make an exact want before the alerts and the pages know one.
 - **B. Alerts** (group 4), worker, which also brings Can swap by version to the job and received objekts by version to the trade verifier. Still no change to see.
-- **C. The choice** (groups 5 to 7), web. From here an owner can make an exact want, and all of A and B respects it. C is not deployed before B is seen running on the server.
+- **C. The choice** (group 6), web. From here an owner can make an exact want, and all of A and B respects it. C is not deployed before B is seen running on the server.
 
-During a deploy of C, an old web process can add Any beside an exact want; Decision 2 covers the reads, and the next Set version cleans it. C can be rolled back alone: matching still respects the versions chosen. Rolling back A or B once exact wants exist makes them match as Any, so roll C back first and only then the others.
+During a deploy of C, an old web process can add Any beside an exact want; Decision 2 covers the reads, and the next Set version cleans it. C can be rolled back alone: matching still respects the versions chosen. Until C is back, the pages show no version, Set count refuses an exact want (it sends plain slugs, which mean Any) and an import into a want list reads no version. No row is lost. Rolling back A or B once exact wants exist makes them match as Any, so roll C back first and only then the others.

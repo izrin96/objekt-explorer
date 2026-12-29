@@ -1,18 +1,24 @@
 import { db } from "@repo/db";
 import { conversation, listEntries, lists, tradePost } from "@repo/db/schema";
+import { copyVersion } from "@repo/lib/reprint";
 import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import { holdsMessage, pairKey } from "../../../lib/chat-rules";
 import {
+  askedKeys,
   chooseGives,
   chooseSets,
+  type CopyVersions,
+  fitsKeys,
+  fittingItems,
   fillMatches,
   itemsOnLists,
   postSides,
   matchesThrough,
   nearGroups,
   type PartnerEntry,
+  withNearWants,
 } from "../../../lib/offer-prefill";
 import { anyClosedOnTrade, oneListOf } from "../../../lib/offer-recipient-rules";
 import { itemFlags } from "../../../lib/offer-rules";
@@ -29,6 +35,7 @@ import {
 } from "../../../schemas/offer";
 import type { NearVerb } from "../../../schemas/trade";
 import { chatSafety, fetchPref } from "../../chat";
+import { fetchExactWants } from "../../list/exact-wants";
 import { anchoredSerialIds } from "../../objekt/serial-anchored";
 import { personNear } from "../../trade/feed/near";
 import { askableOnTrade, matchableList, postPartnerSql } from "../../trade/lists";
@@ -243,7 +250,7 @@ export async function suggestOffer(
       : null;
   const [theirs, mine, offered, [pairPost], near] = await Promise.all([
     getMatches.length === 0 ? null : theirsRead,
-    giveMatches.length === 0 ? [] : myCopies(me, giveMatches, addressed.conversationId),
+    giveMatches.length === 0 ? NO_COPIES : myCopies(me, giveMatches, addressed.conversationId),
     partnerEntries(
       getMatches.flatMap((match) => match.partnerListIds),
       getMatches.map((match) => match.slug),
@@ -256,17 +263,16 @@ export async function suggestOffer(
       : [],
     nearPicks(me, addressed, nearWanted, theirsRead),
   ]);
-  const give = chooseGives(
-    giveMatches.map((match) => ({
-      slug: match.slug,
-      items: mine.filter((item) => item.collectionSlug === match.slug),
-    })),
+  const give = givePicks(
+    mine,
+    giveMatches,
+    giveWins ? new Set([giveWant!.id]) : postLists?.wantIds,
   );
   const got = getPicks(
     theirs,
     offered,
     getMatches.map((match) => ({
-      slug: match.slug,
+      ...match,
       partnerListIds: match.partnerListIds.filter((id) => !offerIds || offerIds.has(id)),
     })),
   );
@@ -301,14 +307,24 @@ type TheirItems = Awaited<ReturnType<typeof resolveTheirItems>>;
 function getPicks(
   theirs: TheirItems | null,
   offered: readonly PartnerEntry[],
-  matches: readonly { slug: string; partnerListIds: readonly number[] }[],
+  matches: readonly Pick<Match, "slug" | "myListIds" | "partnerListIds" | "wants">[],
 ) {
   return chooseSets(
-    matches.map(({ slug, partnerListIds }) => ({
-      slug,
-      items: itemsOnLists(theirs?.items ?? [], offered, slug, new Set(partnerListIds)),
-      lists: new Set(partnerListIds.flatMap((id) => theirs?.listSlugs.get(id) ?? [])),
-    })),
+    matches.map((match) => {
+      const { slug, partnerListIds } = match;
+      const keys = askedKeys(match, match.myListIds);
+      const on = itemsOnLists(theirs?.items ?? [], offered, slug, new Set(partnerListIds));
+      return {
+        slug,
+        ...(theirs ? fittingItems(on, keys, theirs.versions) : { items: on }),
+        lists: new Set(partnerListIds.flatMap((id) => theirs?.listSlugs.get(id) ?? [])),
+        setFits: (set: PartnerSet) =>
+          theirs?.setMembers
+            .get(set.id)
+            ?.some((member) => member.slug === slug && fitsKeys(slug, member.version, keys)) ??
+          false,
+      };
+    }),
     theirs?.sets ?? [],
   );
 }
@@ -354,26 +370,28 @@ async function nearPicks(
   if (wanted.length === 0) return [];
   const gives = wanted.filter((group) => group.side === "give").flatMap((group) => group.matches);
   const gets = wanted.filter((group) => group.side === "get").flatMap((group) => group.matches);
-  const [mine, theirs, offered] = await Promise.all([
-    gives.length === 0 ? [] : myCopies(me, gives, addressed.conversationId),
+  const [mine, theirs, offered, exact] = await Promise.all([
+    gives.length === 0 ? NO_COPIES : myCopies(me, gives, addressed.conversationId),
     gets.length === 0 ? null : theirsRead,
     partnerEntries(
       gets.flatMap((match) => match.partnerListIds),
       gets.map((match) => match.slug),
     ),
+    fetchExactWants(
+      unique([
+        ...gives.flatMap((match) => match.partnerListIds),
+        ...gets.flatMap((match) => match.myListIds),
+      ]),
+      unique([...gives, ...gets].map((match) => match.slug)),
+    ),
   ]);
   return wanted.flatMap(({ side, verb, matches }): SuggestedNear[] => {
     if (side === "get") {
-      const { items, sets } = getPicks(theirs, offered, matches);
+      const { items, sets } = getPicks(theirs, offered, withNearWants(matches, side, exact));
       if (items.length + sets.length === 0) return [];
       return [{ side, verb, items, ...(sets.length > 0 && { sets }) }];
     }
-    const { items } = chooseGives(
-      matches.map((match) => ({
-        slug: match.slug,
-        items: mine.filter((item) => item.collectionSlug === match.slug),
-      })),
-    );
+    const { items } = givePicks(mine, withNearWants(matches, side, exact));
     return items.length > 0 ? [{ side, verb, items }] : [];
   });
 }
@@ -488,7 +506,31 @@ async function myCopies(
     openOfferHolders(ids, me),
     anchoredSerialIds(ids),
   ]);
-  return [...found.values()].map(({ objekt, listSlug }) =>
-    toCandidate(objekt, itemFlags(objekt, reserved, holders, conversationId), anchored, listSlug),
+  const versions: CopyVersions = {
+    byId: new Map([...found.values()].map(({ objekt }) => [objekt.id, copyVersion(objekt)])),
+    bySlug: new Map(),
+  };
+  return {
+    items: [...found.values()].map(({ objekt, listSlug }) =>
+      toCandidate(objekt, itemFlags(objekt, reserved, holders, conversationId), anchored, listSlug),
+    ),
+    versions,
+  };
+}
+
+const NO_COPIES = { items: [], versions: { byId: new Map(), bySlug: new Map() } };
+
+function givePicks(
+  mine: Awaited<ReturnType<typeof myCopies>>,
+  matches: readonly Pick<Match, "slug" | "partnerListIds" | "wants">[],
+  listsOf?: ReadonlySet<number>,
+) {
+  return chooseGives(
+    matches.map((match) => {
+      const narrowed = match.partnerListIds.filter((id) => !listsOf || listsOf.has(id));
+      const keys = askedKeys(match, narrowed.length > 0 ? narrowed : match.partnerListIds);
+      const own = mine.items.filter((item) => item.collectionSlug === match.slug);
+      return { slug: match.slug, items: fittingItems(own, keys, mine.versions).items };
+    }),
   );
 }

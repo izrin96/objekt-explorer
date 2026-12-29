@@ -22,7 +22,7 @@ import {
   withoutHeld,
 } from "../../lib/list-copy";
 import { refuse } from "../../lib/refuse";
-import { type copyPreviewInputSchema, LIST_SETS_MAX, takesVersion } from "../../schemas/list";
+import { type copyPreviewInputSchema, holdsVersion, LIST_SETS_MAX } from "../../schemas/list";
 import {
   carriesPrices,
   carriesRatios,
@@ -102,7 +102,10 @@ export async function planCopy(source: List, target: CopyTarget, userId: string)
   const prices = carriesPrices(source.listType, target.listType);
   const ratios = carriesRatios(source.listType, target.listType);
   let versions: CopyVersions | undefined;
-  if (takesVersion(target.listType, isProfileBind)) {
+  if (
+    holdsVersion(target.listType, isProfileBind) &&
+    (target.listType === "want") === (source.listType === "want")
+  ) {
     const bound = mode === "distinct-collections";
     const [reprintTokens, { versioned }] = await Promise.all([
       reprintsAmong(bound ? entries.flatMap((entry) => entry.objektId ?? []) : []),
@@ -200,7 +203,7 @@ export async function planCopyInto(target: List, source: List, userId: string) {
   const ratio = carriesRatios(source.listType, target.listType) ? source.ratio : null;
   const withRatios =
     ratio === null ? plan.rows : plan.rows.map((row) => ({ ...row, ratio: row.ratio ?? ratio }));
-  const { rows, skipped } = withoutHeld(withRatios, held);
+  const { rows, skipped, overLimit = 0 } = withoutHeld(withRatios, held, target.listType);
   const carried =
     plan.unit === "collections" && rows.some((row) => row.objektId !== null)
       ? new Set(rows.map((row) => row.collectionSlug)).size
@@ -211,7 +214,7 @@ export async function planCopyInto(target: List, source: List, userId: string) {
   return {
     rows,
     sourceSets,
-    counts: { carried, leftOut: plan.leftOut, skipped, unit: plan.unit },
+    counts: { carried, leftOut: plan.leftOut + overLimit, skipped, unit: plan.unit },
     setCounts: countSets(rows, sourceSets, room),
   };
 }
@@ -224,7 +227,7 @@ export async function writeCopyInto(
 ) {
   return db.transaction(async (tx) => {
     if (!(await lockList(tx, target.id))) throw new ORPCError("NOT_FOUND");
-    const fresh = withoutHeld(rows, await readHandAdded(tx, target.id)).rows;
+    const fresh = withoutHeld(rows, await readHandAdded(tx, target.id), target.listType).rows;
     const added = await insertCopyRows(tx, target.id, fresh);
     const counts = await groupCopied(tx, target.id, fresh, added, sourceSets);
     if (target.listType === "want" && source.listType === "want") {

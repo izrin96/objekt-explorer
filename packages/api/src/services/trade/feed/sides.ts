@@ -4,9 +4,10 @@ import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { inArray } from "drizzle-orm";
 
 import { type EntryAsk, fullSide, listMatchesOf, stackAsk } from "../../../lib/trade-feed";
-import { narrowViewer } from "../../../lib/trade-viewer";
+import { exactSlugsOf, marketWants, narrowViewer } from "../../../lib/trade-viewer";
 import { type SideItemsInput } from "../../../schemas/trade";
 import { fetchCollectionsBySlug } from "../../list/collections";
+import { fetchListedKeys } from "../../market/listings";
 import { resolveCompareSides } from "../matches";
 import { findTradeList, tradeEntriesOf } from "./shared";
 import { fetchViewer } from "./viewer";
@@ -99,14 +100,19 @@ export async function fetchListMatches(viewerId: string, listId: number) {
 
 /**
  * Market's Show my matches: the collections on the viewer's want lists that a listing answers,
- * those open to buying, as a sale list rings them, with the lists each is on.
+ * those open to buying, as a sale list rings them, with the lists each is on. One wanted in one
+ * version needs a listed copy of that version.
  */
 export async function fetchMarketMatches(viewerId: string) {
   const viewer = await fetchViewer(viewerId);
-  return { want: Object.fromEntries(viewer.saleWant) as Record<string, number[]> };
+  const listed = await fetchListedKeys(exactSlugsOf(viewer.saleWant));
+  return { want: marketWants(viewer.saleWant, listed) };
 }
 
-/** A profile's Show my matches: what any of the viewer's want lists hold, whatever its Open to. */
+/**
+ * A profile's Show my matches: what any of the viewer's want lists hold, whatever its Open to, by
+ * `wantKey`.
+ */
 export async function fetchProfileMatches(viewerId: string) {
   const viewer = await fetchViewer(viewerId);
   return { want: Object.fromEntries(viewer.want) as Record<string, number[]> };

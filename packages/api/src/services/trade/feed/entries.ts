@@ -1,15 +1,16 @@
 import { db } from "@repo/db";
 import { listEntries, listRule, lists, tradePost } from "@repo/db/schema";
-import { reprintField } from "@repo/lib/reprint";
+import { reprintField, UNDECIDED_MS } from "@repo/lib/reprint";
 import { type SQL, and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 
+import { exactWantsOf, isCovered } from "../../../lib/exact-wants";
 import { tradeableEntries, withSets } from "../../../lib/trade-feed";
 import { type PostRow } from "../../../lib/trade-post-state";
 import { type FeedEntry, type PostFields, postFromRow } from "../../../lib/trade-posts";
 import { listTradeStateSql } from "../../../lib/trade-sql";
 import type { ListType } from "../../../schemas/list";
 import { fetchSetRows } from "../../list/sets";
-import { reprintsAmong } from "../../objekt/reprint";
+import { mintedSince, reprintsAmong } from "../../objekt/reprint";
 import { redis, redisFailOpen } from "../../redis";
 import { postRowColumns } from "../lists";
 import { fetchUntradeable } from "../untradeable";
@@ -100,7 +101,7 @@ export function postOfFeedRow<L extends FeedListRow>(
 }
 
 const postKey = (list: Pick<FeedList, "id" | "updatedAt">) =>
-  `trade:post:6:${list.id}:${list.updatedAt}`;
+  `trade:post:7:${list.id}:${list.updatedAt}`;
 
 type StoredPost = { at: number; entries: FeedEntry[] };
 
@@ -195,6 +196,7 @@ async function computePostEntries(
       ruleId: listEntries.ruleId,
       ratio: sql<number | null>`coalesce(${listEntries.ratio}, ${listRule.ratio}, ${lists.ratio})`,
       setId: listEntries.bundleId,
+      version: listEntries.version,
     })
     .from(listEntries)
     .innerJoin(lists, eq(lists.id, listEntries.listId))
@@ -209,10 +211,30 @@ async function computePostEntries(
       ),
     );
 
-  const reprints = await reprintsAmong(rows.flatMap((row) => row.objektId ?? []));
+  const tokenIds = rows.flatMap((row) => row.objektId ?? []);
+  const [reprints, fresh] = await Promise.all([
+    reprintsAmong(tokenIds),
+    mintedSince(tokenIds, at - UNDECIDED_MS),
+  ]);
+  // a sale list's version is the copy's price group, so only a want list's asks for one
+  const wantListIds = new Set(
+    feedLists.flatMap((list) => (list.listType === "want" ? [list.id] : [])),
+  );
+  const wantRows = rows.flatMap((row) =>
+    wantListIds.has(row.listId) ? [{ ...row, slug: row.slug! }] : [],
+  );
+  const exact = exactWantsOf(wantRows);
+  const versionOf = new Map(wantRows.map((row) => [row.id, row.version]));
 
   const byList = new Map<number, (FeedEntry & { setId: number | null })[]>();
   for (const row of rows) {
+    const version = versionOf.get(row.id) ?? null;
+    const covered =
+      wantListIds.has(row.listId) &&
+      isCovered(exact, { listId: row.listId, slug: row.slug!, version });
+    // a rule's stays in its tile; a hand-added one beside an exact want is left out
+    if (covered && row.ruleId === null) continue;
+    const reprint = row.objektId !== null && reprints.has(row.objektId);
     const entries = byList.get(row.listId) ?? [];
     entries.push({
       id: row.id,
@@ -220,7 +242,10 @@ async function computePostEntries(
       objektId: row.objektId,
       ...(row.ruleId !== null && { ruleId: row.ruleId }),
       ...(row.ratio !== null && { ratio: row.ratio }),
-      ...reprintField(row.objektId !== null && reprints.has(row.objektId)),
+      ...reprintField(reprint),
+      ...(version && { version }),
+      ...(!reprint && row.objektId !== null && fresh.has(row.objektId) && { undecided: true }),
+      ...(covered && { covered: true }),
       setId: row.setId,
     });
     byList.set(row.listId, entries);

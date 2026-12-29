@@ -11,6 +11,9 @@ import {
   givesRuleOf,
   namedRowOf,
   unwantedGives,
+  versionsNeeded,
+  wantKeysAsked,
+  partnerWantsFrom,
   wantRuleOf,
   anyClosedOnTrade,
   type GivesCheck,
@@ -743,5 +746,54 @@ describe("anyClosedOnTrade", () => {
 
   test("every row open", () => {
     expect(anyClosedOnTrade([r({})])).toBe(false);
+  });
+});
+
+describe("gives by version", () => {
+  const SLUG = "jiwoo-107z";
+  const want = (listId: number, version: "original" | "reprint" | null) => ({
+    listId,
+    slug: SLUG,
+    version,
+  });
+  const gives = [give(SLUG, "12"), give(SLUG, "1270")];
+  const versions = new Map([
+    ["12", "original" as const],
+    ["1270", "reprint" as const],
+  ]);
+  const refused = (wanted: Set<string>, asked = NOTHING_ASKED) =>
+    unwantedGives(gives, wanted, asked, versions).map((item) => item.objektId);
+
+  test("a want for Original refuses the reprint, and an Any beside it adds nothing", () => {
+    const wanted = wantKeysAsked([want(1, "original"), want(1, null)]);
+    expect(refused(wanted)).toEqual(["1270"]);
+    expect(versionsNeeded(gives, wanted)).toEqual(["12", "1270"]);
+  });
+
+  test("the copy asked for in the countered offer is given whatever its version", () => {
+    const asked = { objektIds: new Set(["1270"]), anyCopySlugs: new Set<string>() };
+    expect(refused(wantKeysAsked([want(1, "original")]), asked)).toEqual([]);
+  });
+
+  test("both versions wanted, or an Any on another list, take either", () => {
+    expect(refused(wantKeysAsked([want(1, "original"), want(1, "reprint")]))).toEqual([]);
+    const other = wantKeysAsked([want(1, "original"), want(2, null)]);
+    expect(refused(other)).toEqual([]);
+    expect(versionsNeeded(gives, other)).toEqual([]);
+  });
+
+  test("an undecided copy answers Any only", () => {
+    const wanted = wantKeysAsked([want(1, "original")]);
+    expect(unwantedGives(gives, wanted, NOTHING_ASKED, new Map([["12", null]]))).toEqual(gives);
+  });
+
+  test("a partner's wants carry each list's keys", () => {
+    const rows = [
+      { ...want(1, "reprint"), byHand: true },
+      { ...want(1, null), byHand: false },
+    ];
+    expect(partnerWantsFrom(rows)).toEqual([
+      { slug: SLUG, byHand: true, keys: [`${SLUG}#reprint`] },
+    ]);
   });
 });

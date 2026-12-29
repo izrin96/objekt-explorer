@@ -40,7 +40,6 @@ export type PickerRules = {
 export type PickerSets = {
   all: readonly PartnerSet[];
   collections: Collections;
-  wanted: readonly string[];
 };
 
 export function OfferPicker({

@@ -2660,6 +2660,7 @@
   "api_errors_list_ratio_entry": "ルールのオブジェクトはルールの比率に従います。自分で追加したオブジェクトを選んでください。",
   "api_errors_list_count_list_type": "枚数を設定できるのは希望リストだけです",
   "api_errors_list_count_entry": "枚数を設定できるのは、自分でリストに追加したオブジェクトだけです。",
+  "api_errors_list_count_versions": "OriginalとRSは合わせて{max}枚までです。",
   "api_errors_list_version": "このObjektまたはリストにはOriginalやRSを指定できません",
   "api_errors_list_copy_same": "リストを自分自身にコピーすることはできません",
   "list_set_refused_entries": "一部が変更されました。再読み込みしてからもう一度お試しください。",

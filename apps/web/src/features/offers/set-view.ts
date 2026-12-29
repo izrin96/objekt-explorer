@@ -54,10 +54,15 @@ export function pickedSetView(
   };
 }
 
-export const itemsInNameOrder = <T extends { collectionSlug: string }>(
+export const itemsInNameOrder = <T extends Pick<CandidateItem, "collectionSlug" | "wanted">>(
   items: readonly T[],
-  wantedFirst?: ReadonlySet<string>,
-) => inNameOrder(items, ({ collectionSlug }) => collectionSlug, wantedFirst);
+  wantedFirst = false,
+) =>
+  inNameOrder(
+    items,
+    ({ collectionSlug }) => collectionSlug,
+    new Set(items.flatMap((item) => (wantedFirst && item.wanted ? [item.collectionSlug] : []))),
+  );
 
 export function setObjekts(
   items: readonly Pick<CandidateItem, "collectionSlug" | "objektId" | "serial" | "reprint">[],
@@ -81,14 +86,14 @@ export function setObjekts(
 export function visibleSets(
   sets: readonly PartnerSet[],
   filters: PickerFilters & { search: string },
-  { collections, wanted }: { collections: Collections; wanted: ReadonlySet<string> },
+  collections: Collections,
 ): PartnerSet[] {
   const matches = candidateMatcher(filters.search, collections);
   const inFacets = pickerFacetCount(filters) > 0 ? facetSlugs(sets, filters, collections) : null;
   return sets.filter((set) =>
     set.items.some(
       (item) =>
-        (!filters.matchOnly || wanted.has(item.collectionSlug)) &&
+        (!filters.matchOnly || item.wanted) &&
         (inFacets === null || inFacets.has(item.collectionSlug)) &&
         (matches === null || matches(item)),
     ),

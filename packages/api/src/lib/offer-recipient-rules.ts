@@ -1,4 +1,7 @@
+import { copyKeys, OBJEKT_VERSIONS, type ObjektVersion, wantKey } from "@repo/lib/reprint";
+
 import type { GetItemInput } from "../schemas/offer";
+import { exactWantsOf, wantKeysOf } from "./exact-wants";
 import { entriesFitting, type ListEntryRef, matchEntry } from "./offer-rules";
 import { unique } from "./unique";
 
@@ -15,14 +18,50 @@ export function askedBefore(item: Item, asked: AskedBefore) {
   );
 }
 
-/** `wanted` is which gives' collections the want lists `wantRuleOf` named hold, or null when no closed post holds the offer. */
+type WantRow = { listId: number; slug: string; version: ObjektVersion | null };
+
+export function wantKeysAsked(rows: readonly WantRow[]): Set<string> {
+  const exact = exactWantsOf(rows);
+  return new Set(rows.flatMap((row) => wantKeysOf(exact, row.listId, row.slug)));
+}
+
+export function versionsNeeded(gives: readonly Item[], wanted: ReadonlySet<string>): string[] {
+  return gives.flatMap(({ collectionSlug, objektId }) =>
+    objektId &&
+    !wanted.has(collectionSlug) &&
+    OBJEKT_VERSIONS.some((version) => wanted.has(wantKey(collectionSlug, version)))
+      ? [objektId]
+      : [],
+  );
+}
+
+export type PartnerWant = { slug: string; byHand: boolean; keys: string[] };
+
+export function partnerWantsFrom(rows: readonly (WantRow & { byHand: boolean })[]): PartnerWant[] {
+  const exact = exactWantsOf(rows);
+  return [...Map.groupBy(rows, (row) => row.slug)].map(([slug, own]) => ({
+    slug,
+    byHand: own.some((row) => row.byHand),
+    keys: unique(own.flatMap((row) => wantKeysOf(exact, row.listId, slug))),
+  }));
+}
+
+/**
+ * `wanted` holds the `wantKey`s of the want lists `wantRuleOf` named, or null when no closed post
+ * holds the offer. `versions` is each give's by objekt; a give without one answers Any only.
+ */
 export function unwantedGives<T extends Item>(
   gives: readonly T[],
   wanted: ReadonlySet<string> | null,
   asked: AskedBefore,
+  versions: ReadonlyMap<string, ObjektVersion | null> = new Map(),
 ): T[] {
   if (wanted === null) return [];
-  return gives.filter((item) => !wanted.has(item.collectionSlug) && !askedBefore(item, asked));
+  return gives.filter((item) => {
+    const version = item.objektId ? versions.get(item.objektId) : null;
+    const fits = copyKeys(item.collectionSlug, version).some((key) => wanted.has(key));
+    return !fits && !askedBefore(item, asked);
+  });
 }
 
 export type OnePostAsk<T> = {

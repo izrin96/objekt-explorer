@@ -1,5 +1,6 @@
 import type { PostCardView } from "@repo/api/schemas/chat";
 import { postTitle } from "@repo/api/schemas/trade-post";
+import { wantKey } from "@repo/lib/reprint";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
@@ -112,17 +113,19 @@ export function PostCardMessage({
 
 function Thumbs({
   slugs,
+  versions,
   collections,
   onOpen,
   className,
 }: {
   slugs: readonly string[];
+  versions?: PostSide["versions"];
   collections: Collections;
   onOpen: (objekt: ValidObjekt) => void;
   className: string;
 }) {
-  return slugs.map((slug) => (
-    <li key={slug} className={className}>
+  return slugs.map((slug, index) => (
+    <li key={wantKey(slug, versions?.[index])} className={className}>
       <OfferThumb slug={slug} collection={collections[slug]} onOpen={onOpen} className="w-full" />
     </li>
   ));
@@ -130,7 +133,7 @@ function Thumbs({
 
 function Strip({
   role,
-  side: { slugs, more, copyCount },
+  side: { slugs, versions, more, copyCount },
   collections,
   onOpen,
 }: {
@@ -150,6 +153,7 @@ function Strip({
         <ul className="flex min-w-0 items-center gap-1 overflow-hidden">
           <Thumbs
             slugs={slugs}
+            versions={versions}
             collections={collections}
             onOpen={onOpen}
             className="w-8 shrink-0"

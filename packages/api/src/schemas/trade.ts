@@ -1,3 +1,4 @@
+import { OBJEKT_VERSIONS } from "@repo/lib/reprint";
 import * as z from "zod";
 
 import { addressSchema } from "./common/address";
@@ -167,6 +168,8 @@ const addressRefSchema = z.object({ address: z.string(), nickname: z.string().nu
 export const nearVerbSchema = z.enum(["sell", "swap", "buy"]);
 export type NearVerb = z.infer<typeof nearVerbSchema>;
 
+export const pickerTagKey = (slug: string, objektId: string | null) => objektId ?? `${slug}#any`;
+
 /** The offer picker's tag on a copy: a near match's verb, or "loose", kept on none of the viewer's lists. */
 export type PickerTag = NearVerb | "loose";
 
@@ -188,6 +191,8 @@ const previewItemSchema = z.object({
   ratio: z.number().int().optional(),
   /** every copy it folds is a reprint */
   reprint: z.literal(true).optional(),
+  /** on a want that asks for one version; absent is Any */
+  version: z.enum(OBJEKT_VERSIONS).optional(),
 });
 
 const feedCollectionsSchema = z.record(

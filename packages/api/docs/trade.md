@@ -15,6 +15,14 @@ Part of `packages/api/AGENTS.md`, which points here.
 - A read about named posts limits `on_trade` through `postsCteFor(onTrade)`, as `alertPostsSql` does with `onTradeRowsSql(... AND tp.id = ANY(...))`, and never filters `posts` afterwards: `on_trade` is referenced three times, so Postgres materializes it over every post on Trade. `fetchTradeCandidates` limits it the same way to the people it is asked about (`tp.user_id`).
 - A test on each post reads its sides from the `posts` row, never by joining back to `on_trade`: a CTE has no index, so that join scans every side on Trade once per post.
 
+### Versions
+
+Which version a want asks for is in `docs/lists.md` (Wants of one version). On the Trade path:
+
+- `recount` (`lib/trade-rank.ts`) runs per want key and merges the results into one `Match` per slug. A want with no copy that fits gives no match and no `Dropped`, so nothing hints at the other version. `swapPairs` says which lists of a match fit which: Can swap pairs posts through it, never through every list of one side with every list of the other.
+- The viewer's indexes are keyed by match key. Look an entry up with `listsFor` (`lib/trade-viewer.ts`), never with `index.has(entry.slug)`; `matchIndexOf` gives the plain slugs that SQL takes.
+- A cached post entry stays undecided until its cache ends, up to 15 minutes past the 25. That can cost a match and never makes a wrong one.
+
 ### Caches and Redis
 
 - Every Redis read on the Trade path goes through `redisFailOpen` (`services/redis.ts`), so an outage costs the cache, not the feed.
@@ -56,4 +64,4 @@ Reads:
 - **`fetchUntradeable` is `entryVerdict` in SQL**: what a post drops as gone is what For you calls not tradeable, so change both together.
 - **A set shows whole or not at all.** `computePostEntries` drops every entry of a set the owner's tradeable entries don't fill up to its `size`, so no reader of a post's entries checks again. `computePostCounts` reads `list_entries` itself, so it alone settles sets too.
 - **A set goes out as its name's parts and its slugs, matches first.** `rankedSets` (`lib/trade-feed.ts`) works out `name` from every objekt, because a feed post then keeps 24 slugs. `matched` counts the first slugs that match, or are near in a set with no match. `asks` is the number wanted as `wantsOf` gives it, so the set's own number and its objekts' ratios added up look the same, and an even swap has none. A side can hold 500 sets, so only the ones shown are named (`toTile`).
-- **A side's `items` never holds a set's objekt**: the sets are in `sets`, and `copyCount` still counts their objekts. The chat card alone keeps them in its strip, with no price: it has no set tile, and none can be bought alone.
+- **A side's `items` never holds a set's objekt**: the sets are in `sets`, and `copyCount` still counts their objekts. The chat card alone keeps them in its strip, with no price: it has no set tile, and none can be bought alone. The card's `versions` run beside its `items`, and are absent when no want on it names a version.

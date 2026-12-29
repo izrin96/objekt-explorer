@@ -9,6 +9,7 @@ import {
   listTypeSchema,
   needsTradeHandle,
   setCountInputSchema,
+  setVersionInputSchema,
   slugPreviewInputSchema,
   takesVersion,
 } from "./list";
@@ -165,6 +166,19 @@ describe("setCountInputSchema", () => {
     ]);
   });
 
+  test("a tab from before versions sends Any tiles alone", () => {
+    expect(setCountInputSchema.parse(base)).toMatchObject({ original: [], reprint: [] });
+  });
+
+  test("takes tiles of one version with no Any tile", () => {
+    expect(takes({ collectionSlugs: [], reprint: ["a"] })).toBe(true);
+  });
+
+  test("500 is for the collections, not the tiles", () => {
+    expect(takes({ original: ["a"], reprint: ["a"] })).toBe(true);
+    expect(takes({ collectionSlugs: slugs(500), original: ["x"] })).toBe(false);
+  });
+
   test("can turn the switch on, never off", () => {
     expect(takes({ removeOnReceive: true })).toBe(true);
     expect(takes({ removeOnReceive: false })).toBe(false);
@@ -204,6 +218,32 @@ describe("listEntriesOutputSchema", () => {
     const [hidden] = listEntriesOutputSchema.parse([entry]);
     expect(hidden?.reprint).toBe(true);
     expect(hidden).not.toHaveProperty("serial");
+
+    const [wanted] = listEntriesOutputSchema.parse([{ ...entry, version: "original" }]);
+    expect(wanted?.version).toBe("original");
+    expect(hidden).not.toHaveProperty("version");
+  });
+});
+
+describe("setVersionInputSchema", () => {
+  const base = { slug: "abc", collectionSlugs: ["a"] };
+  const takes = (over: object) => setVersionInputSchema.safeParse({ ...base, ...over }).success;
+
+  test("takes one version, null being Any, or a count of each", () => {
+    expect(setVersionInputSchema.parse({ ...base, version: null })).toEqual({
+      ...base,
+      version: null,
+    });
+    expect(setVersionInputSchema.parse({ ...base, original: 1, reprint: 2 })).toEqual({
+      ...base,
+      original: 1,
+      reprint: 2,
+    });
+    expect([{}, { original: 1 }, { original: 0, reprint: 1 }].map(takes)).toEqual([
+      false,
+      false,
+      false,
+    ]);
   });
 });
 

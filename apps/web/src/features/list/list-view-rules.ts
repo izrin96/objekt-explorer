@@ -59,6 +59,7 @@ export function matchesBody({
 
 type NearMatches = {
   slugs: ReadonlySet<string>;
+  skip?: ReadonlySet<number>;
   listIdsOf: Readonly<Record<string, readonly number[] | undefined>>;
   side: { verb: NearVerb };
 };
@@ -71,11 +72,12 @@ type NearList = {
 };
 
 export function activeNearOf(
-  objekt: { slug: string } | null,
+  objekt: { slug: string; entryId?: number } | null,
   near: NearMatches | null,
   list: NearList,
 ): NearOpen | null {
   if (!objekt || !near?.slugs.has(objekt.slug) || !isTradeRole(list.listType)) return null;
+  if (objekt.entryId !== undefined && near.skip?.has(objekt.entryId)) return null;
   return {
     verb: near.side.verb,
     role: list.listType,

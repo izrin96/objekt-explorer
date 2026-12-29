@@ -3,7 +3,7 @@ import { reprintField } from "@repo/lib/reprint";
 import { sql } from "drizzle-orm";
 
 import { askView } from "../../lib/offer-ask";
-import { notWanted } from "../../lib/offer-recipient-rules";
+import { NOTHING_ASKED, notWanted, unwantedGives } from "../../lib/offer-recipient-rules";
 import {
   type ActorLimits,
   allowedActions,
@@ -27,6 +27,7 @@ import type {
   TradeStatus,
 } from "../../schemas/offer";
 import { postRowJsonSql } from "../trade/lists";
+import { givenVersions, myWantsWhere, wantKeysOn } from "./wanted-versions";
 
 type HydratedOffer = {
   id: number;
@@ -67,6 +68,7 @@ type HydratedOffer = {
     sentAt: string | null,
     wanted: boolean,
     asked: boolean,
+    byVersion: boolean,
   ][];
 };
 
@@ -119,6 +121,11 @@ export async function fetchOffers(
               WHERE p.id = o.parent_id AND p.from_user_id = o.to_user_id
                 AND (pi.objekt_id = i.objekt_id
                   OR (pi.objekt_id IS NULL AND pi.collection_slug = i.collection_slug))
+            ),
+            ${forReader} AND i.side = 'give' AND EXISTS (
+              SELECT 1 FROM list_entries we JOIN lists wl ON wl.id = we.list_id
+              WHERE wl.user_id = o.to_user_id AND wl.list_type = 'want' AND ${ownMatchListSql("wl")}
+                AND we.collection_slug = i.collection_slug AND we.version IS NOT NULL
             )
           )
           ORDER BY i.id
@@ -133,7 +140,24 @@ export async function fetchOffers(
     LEFT JOIN lists pl ON pl.id = coalesce(op.lead_list_id, o.post_list_id)
     WHERE o.id = ANY(${sql.param(unique(offerIds))}::int[])
   `);
+  if (reader !== null) await judgeByVersion(result.rows, reader);
   return new Map(result.rows.map((row) => [row.id, row]));
+}
+
+/** `wanted` goes by collection in the SQL; where a version is named, the copy given decides. */
+async function judgeByVersion(rows: HydratedOffer[], reader: string) {
+  const items = rows.flatMap((row) => row.items.filter((item) => item[7]));
+  if (items.length === 0) return;
+  const gives = items.map(([, collectionSlug, objektId]) => ({ collectionSlug, objektId }));
+  const wanted = await wantKeysOn(
+    myWantsWhere(reader),
+    gives.map((item) => item.collectionSlug),
+  );
+  const versions = await givenVersions(gives, wanted);
+  for (const item of items) {
+    const give = { collectionSlug: item[1], objektId: item[2] };
+    item[5] = unwantedGives([give], wanted, NOTHING_ASKED, versions).length === 0;
+  }
 }
 
 /** Each item as a card, so `hydrateCards` reads serials and collections with the thread's own cards. */

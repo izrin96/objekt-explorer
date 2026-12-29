@@ -48,6 +48,7 @@ import {
   validateShape,
   wantCountsOf,
   wantGroups,
+  unfitCopies,
 } from "./offer-rules";
 
 const NOW = new Date("2026-10-07T12:00:00Z");
@@ -1188,5 +1189,32 @@ describe("cancelAnswerRefusal", () => {
     expect(cancelAnswerRefusal("completed", pending, "asker", "withdraw")).toBe(
       "no_cancel_request",
     );
+  });
+});
+
+describe("exact wants in the picker", () => {
+  const row = (version: "original" | "reprint" | null) => ({ slug: "x", ruleId: null, version });
+
+  test("counts each version apart and drops the Any beside it", () => {
+    const list = { userId: "p", listType: "want" as const, discoverable: true };
+    const entries = [row("original"), row("reprint"), row("reprint"), row(null)];
+    expect(wantCountsOf("p", { list, entries }, ["x"])).toEqual({
+      "x#original": 1,
+      "x#reprint": 2,
+    });
+  });
+
+  test("leaves out the copies no want takes, a new unmarked one included", () => {
+    const copy = (id: string, reprint: boolean, mintedAt: string) => ({
+      id,
+      slug: "x",
+      reprint,
+      mintedAt,
+    });
+    const old = "2026-01-01T00:00:00Z";
+    const copies = [copy("a", false, old), copy("b", true, old), copy("c", false, "2026-06-02")];
+    const since = Date.parse("2026-06-01");
+    expect(unfitCopies(copies, new Set(["x#original"]), since)).toEqual(["b", "c"]);
+    expect(unfitCopies(copies, new Set(["x"]), since)).toEqual([]);
   });
 });

@@ -1,16 +1,31 @@
+import { type ObjektVersion, wantKey } from "@repo/lib/reprint";
+
 import { askOf, askPart, type ListPrices, setPart, sumAsks } from "./asking-total";
 import type { CandidateItem, PartnerSet } from "./offer";
 
 export type AskPick = Pick<
   CandidateItem,
   "collectionSlug" | "objektId" | "ratio" | "ratioVaries"
-> & { count: number; setId?: number };
+> & { count: number; setId?: number; version?: ObjektVersion | null };
 
 export type AskSet = Pick<PartnerSet, "size" | "price" | "asks" | "ownRatioSum">;
 
 export type AskSets = Record<number, AskSet>;
 
 export type WantRatios = Record<string, { ratio: number | "mixed"; wantCount?: number }>;
+
+export function wantedKeyOf(
+  record: object | null | undefined,
+  slug: string,
+  version: ObjektVersion | null | undefined,
+): string {
+  const key = wantKey(slug, version);
+  return record && Object.hasOwn(record, key) ? key : slug;
+}
+
+export const givenVersion = (
+  pick: Pick<CandidateItem, "reprint" | "undecided">,
+): ObjektVersion | null => (pick.reprint ? "reprint" : pick.undecided ? null : "original");
 
 export type PostAsks = { sets?: AskSets } & (
   | { kind: "have" }
@@ -71,11 +86,12 @@ function getUnits(picks: readonly AskPick[], sets: AskSets | undefined): Unit[] 
 
 function giveUnits(picks: readonly AskPick[], wants: WantRatios | null): Unit[] {
   const given = new Map<string, number>();
-  for (const { collectionSlug, count } of picks) {
-    given.set(collectionSlug, (given.get(collectionSlug) ?? 0) + count);
+  for (const { collectionSlug, count, version } of picks) {
+    const key = wantedKeyOf(wants, collectionSlug, version);
+    given.set(key, (given.get(key) ?? 0) + count);
   }
-  return [...given].flatMap(([slug, copies]): Unit[] => {
-    const want = wants?.[slug];
+  return [...given].flatMap(([key, copies]): Unit[] => {
+    const want = wants?.[key];
     if (!want) return [{ copies, ratio: null }];
     const wanted = Math.min(copies, want.wantCount ?? copies);
     return [

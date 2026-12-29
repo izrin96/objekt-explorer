@@ -1,4 +1,5 @@
 import { normalizeCurrency } from "@repo/lib/currency";
+import type { ObjektVersion } from "@repo/lib/reprint";
 
 import { type OfferAskView, TOPUP_MAX } from "../schemas/offer";
 import {
@@ -12,7 +13,7 @@ import {
 import type { SetRow } from "./list-sets";
 import { anyRatioOf, type Copy, entryCovering } from "./offer-entry-ratio";
 import type { PartnerRow } from "./offer-recipient-rules";
-import { isPartnerWants, type WantListRef } from "./offer-rules";
+import { isPartnerWants, keyedWants, type WantListRef } from "./offer-rules";
 import { type PricedEntry, saleAsksOf } from "./offer-sale-asks";
 
 type AskedEntry = PricedEntry & { ratio: number | null };
@@ -22,6 +23,7 @@ export type WantRatioEntry = {
   ruleId: number | null;
   ratio: number | null;
   ruleRatio: number | null;
+  version?: ObjektVersion | null;
 };
 
 export function wantRatiosOf(
@@ -30,16 +32,16 @@ export function wantRatiosOf(
 ): WantRatios | null {
   if (!list.matchHave) return null;
   const ratios: WantRatios = {};
-  for (const [slug, own] of Map.groupBy(entries, (entry) => entry.slug)) {
+  for (const [key, own] of Map.groupBy(keyedWants(entries), (entry) => entry.key)) {
     const byHand = own.filter((entry) => entry.ruleId === null);
     if (byHand.length > 0) {
       const ratio = Math.max(...byHand.map((entry) => entry.ratio ?? list.ratio ?? 1));
-      if (ratio > 1) ratios[slug] = { ratio, wantCount: byHand.length };
+      if (ratio > 1) ratios[key] = { ratio, wantCount: byHand.length };
       continue;
     }
     const [ratio, ...others] = new Set(own.map((entry) => entry.ruleRatio ?? list.ratio ?? 1));
-    if (others.length > 0) ratios[slug] = { ratio: "mixed" };
-    else if (ratio! > 1) ratios[slug] = { ratio: ratio! };
+    if (others.length > 0) ratios[key] = { ratio: "mixed" };
+    else if (ratio! > 1) ratios[key] = { ratio: ratio! };
   }
   return ratios;
 }

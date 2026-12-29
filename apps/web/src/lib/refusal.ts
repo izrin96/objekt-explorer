@@ -3,7 +3,7 @@ import { ADMIN_REFUSALS } from "@repo/api/schemas/admin";
 import { COMPARE_REFUSALS } from "@repo/api/schemas/compare";
 import { COSMO_LINK_REFUSALS } from "@repo/api/schemas/cosmo-link";
 import { COSMO_SESSION_REFUSALS } from "@repo/api/schemas/cosmo-session";
-import { LIST_REFUSALS, LIST_SETS_MAX } from "@repo/api/schemas/list";
+import { LIST_REFUSALS, LIST_SETS_MAX, WANT_COUNT_MAX } from "@repo/api/schemas/list";
 import { OBJEKT_REFUSALS } from "@repo/api/schemas/objekts";
 import { PROFILE_REFUSALS } from "@repo/api/schemas/profile";
 import {
@@ -77,6 +77,8 @@ export function refusalText(error: unknown) {
       return m.api_errors_list_count_list_type();
     case "list_count_entry":
       return m.api_errors_list_count_entry();
+    case "list_count_versions":
+      return m.api_errors_list_count_versions({ max: WANT_COUNT_MAX });
     case "list_copy_same":
       return m.api_errors_list_copy_same();
     case "list_set_entries":

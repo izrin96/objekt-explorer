@@ -1,7 +1,8 @@
 import { indexer } from "@repo/db/indexer";
 import { objekts, objektVariants } from "@repo/db/indexer/schema";
 import { chunkMap } from "@repo/lib";
-import { and, eq, getColumns, inArray, sql } from "drizzle-orm";
+import { copyVersion, type ObjektVersion, UNDECIDED_MS } from "@repo/lib/reprint";
+import { and, eq, getColumns, gte, inArray, sql } from "drizzle-orm";
 
 import { TOKEN_CHUNK_SIZE } from "../../constants";
 import { unique } from "../../lib/unique";
@@ -17,6 +18,36 @@ export async function reprintsAmong(tokenIds: string[]): Promise<Set<string>> {
       .select({ tokenId: objektVariants.tokenId })
       .from(objektVariants)
       .where(and(inArray(objektVariants.tokenId, batch), eq(objektVariants.variant, "reprint"))),
+  );
+  return new Set(rows.map((row) => row.tokenId));
+}
+
+/** Each copy's version, null while it is too new to say. A token the indexer lacks has no key. */
+export async function versionsOfCopies(
+  tokenIds: string[],
+  undecidedSince = Date.now() - UNDECIDED_MS,
+): Promise<Map<string, ObjektVersion | null>> {
+  const rows = await chunkMap(unique(tokenIds), TOKEN_CHUNK_SIZE, (batch) =>
+    indexer
+      .select({ id: objekts.id, mintedAt: objekts.mintedAt, reprint: isReprint })
+      .from(objekts)
+      .where(inArray(objekts.id, batch)),
+  );
+  return new Map(
+    rows.map(({ id, mintedAt, reprint }) => [
+      id,
+      copyVersion({ reprint, mintedAt }, undecidedSince),
+    ]),
+  );
+}
+
+/** The tokens minted since `since`, in ms. Filtered in Postgres, so it returns few rows or none. */
+export async function mintedSince(tokenIds: string[], since: number): Promise<Set<string>> {
+  const rows = await chunkMap(unique(tokenIds), TOKEN_CHUNK_SIZE, (batch) =>
+    indexer
+      .select({ tokenId: objekts.id })
+      .from(objekts)
+      .where(and(inArray(objekts.id, batch), gte(objekts.mintedAt, new Date(since).toISOString()))),
   );
   return new Set(rows.map((row) => row.tokenId));
 }

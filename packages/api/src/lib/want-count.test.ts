@@ -1,6 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
-import { countChange, firstCollections, fitWants, receivedRows } from "./want-count";
+import {
+  countChange,
+  firstCollections,
+  fitWants,
+  receivedRows,
+  stillWantedRows,
+  versionChange,
+} from "./want-count";
 
 const times = <T>(n: number, make: (i: number) => T) =>
   Array.from({ length: n }, (_, i) => make(i));
@@ -99,6 +106,151 @@ describe("fitWants", () => {
   });
 });
 
+type Version = "original" | "reprint" | null;
+
+const wantRow = (id: number, version: Version = null, ratio: number | null = null, slug = "a") => ({
+  id,
+  slug,
+  version,
+  ratio,
+  createdAt: `day ${id}`,
+});
+
+describe("versionChange", () => {
+  const none = { update: [], removeIds: [], add: [], skipped: 0 };
+
+  test("Any to one version changes every row in place", () => {
+    const rows = [wantRow(1), wantRow(2), wantRow(3)];
+    expect(versionChange(rows, ["a"], { version: "reprint" })).toEqual({
+      ...none,
+      update: [1, 2, 3].map((id) => ({ id, version: "reprint" })),
+    });
+  });
+
+  test("back to Any keeps the count and touches only the exact rows", () => {
+    const rows = [wantRow(1, "original"), wantRow(2, "reprint"), wantRow(3)];
+    expect(versionChange(rows, ["a"], { version: null })).toEqual({
+      ...none,
+      update: [1, 2].map((id) => ({ id, version: null })),
+    });
+  });
+
+  test("a repeat changes nothing, in either form", () => {
+    const rows = [wantRow(1, "original"), wantRow(2, "reprint"), wantRow(3, "reprint")];
+    expect(versionChange(rows, ["a"], { original: 1, reprint: 2 })).toEqual(none);
+    expect(versionChange([wantRow(1, "reprint")], ["a"], { version: "reprint" })).toEqual(none);
+  });
+
+  test("Both keeps rows, and an added one takes the newest time and highest ratio", () => {
+    const rows = [wantRow(1, null, 2), wantRow(2, null, 3)];
+    expect(versionChange(rows, ["a"], { original: 1, reprint: 2 })).toEqual({
+      ...none,
+      update: [
+        { id: 1, version: "original" },
+        { id: 2, version: "reprint" },
+      ],
+      add: [{ slug: "a", version: "reprint", ratio: 3, createdAt: "day 2" }],
+    });
+  });
+
+  test("Both with fewer keeps the rows already that version, the oldest first", () => {
+    const rows = [wantRow(1, "reprint"), wantRow(2, "reprint"), wantRow(3, "original")];
+    expect(versionChange(rows, ["a"], { original: 1, reprint: 1 })).toEqual({
+      ...none,
+      removeIds: [2],
+    });
+  });
+
+  test("a count over 20 from before stays with one version", () => {
+    const rows = times(25, (i) => wantRow(i + 1));
+    const change = versionChange(rows, ["a"], { version: "original" });
+    expect(change.update).toHaveLength(25);
+    expect(change.removeIds).toEqual([]);
+  });
+
+  test("a collection with no row is skipped, and counted once", () => {
+    expect(versionChange([wantRow(1)], ["a", "b", "b"], { version: "original" }).skipped).toBe(1);
+  });
+});
+
+describe("countChange by version", () => {
+  const rows = [wantRow(1, "original"), wantRow(2, "reprint", 4), wantRow(3, "reprint")];
+
+  test("sets one version's tile and leaves the other", () => {
+    expect(countChange(rows, [], 4, { reprint: ["a"] })).toEqual({
+      missing: [],
+      removeIds: [],
+      add: times(2, () => ({
+        slug: "a",
+        version: "reprint" as const,
+        ratio: 4,
+        createdAt: "day 3",
+      })),
+    });
+  });
+
+  test("an exact tile's slug sent as Any is missing", () => {
+    expect(countChange(rows, ["a"], 2).missing).toEqual(["a"]);
+  });
+
+  test("more than 20 across the versions is over", () => {
+    const many = [...times(15, (i) => wantRow(i + 1, "original")), wantRow(16, "reprint")];
+    expect(countChange(many, [], 6, { reprint: ["a"] }).overLimit).toBe(true);
+    expect(countChange(many, [], 5, { reprint: ["a"] }).overLimit).toBeUndefined();
+    expect(countChange(rows, [], 11, { original: ["a"], reprint: ["a"] }).overLimit).toBe(true);
+    expect(
+      countChange(rows, [], 10, { original: ["a"], reprint: ["a"] }).overLimit,
+    ).toBeUndefined();
+  });
+});
+
+describe("fitWants by version", () => {
+  const rs = "reprint" as const;
+
+  test("Any turns into the version asked for before adding", () => {
+    const held = [wantRow(1), wantRow(2)];
+    expect(fitWants(["a"], held, true, [rs])).toEqual({
+      add: [],
+      skipped: 0,
+      overLimit: 0,
+      turn: [1, 2].map((id) => ({ id, version: rs })),
+      turned: 1,
+    });
+    expect(fitWants(["a"], held, false, [rs])).toMatchObject({
+      add: [{ slug: "a", version: rs, ratio: null }],
+      turned: 1,
+    });
+  });
+
+  test("the other version is added beside", () => {
+    expect(fitWants(["a"], [wantRow(1, rs, 3)], true, ["original"])).toEqual({
+      add: [{ slug: "a", version: "original", ratio: 3 }],
+      skipped: 0,
+      overLimit: 0,
+    });
+  });
+
+  test("Any adds nothing beside an exact version, with Skip duplicates off too", () => {
+    for (const skipDups of [true, false]) {
+      expect(fitWants(["a"], [wantRow(1, rs)], skipDups, [null])).toEqual({
+        add: [],
+        skipped: 1,
+        overLimit: 0,
+      });
+      expect(fitWants(["a", "a"], [], skipDups, [null, rs])).toEqual({
+        add: [{ slug: "a", version: rs, ratio: null }],
+        skipped: 1,
+        overLimit: 0,
+      });
+    }
+  });
+
+  test("the limit covers the versions together", () => {
+    const held = times(20, (i) => wantRow(i + 1, rs));
+    expect(fitWants(["a"], held, false, ["original"])).toMatchObject({ add: [], overLimit: 1 });
+  });
+});
+
 describe("receivedRows", () => {
   const leg = (verifiedAt: number, slug = "a", userId = "me") => ({ userId, slug, verifiedAt });
   const row = (id: number, createdAt: number, { listId = 1, slug = "a", userId = "me" } = {}) => ({
@@ -159,5 +311,75 @@ describe("firstCollections", () => {
 
   test("fewer collections than places are all kept", () => {
     expect(firstCollections(entries("a", "a"), 5)).toHaveLength(1);
+  });
+});
+
+describe("receivedRows by version", () => {
+  type V = "original" | "reprint" | null;
+  const leg = (version?: V) => ({ userId: "me", slug: "a", verifiedAt: 10, version });
+  const row = (id: number, version: V) => ({
+    id,
+    userId: "me",
+    listId: 1,
+    slug: "a",
+    createdAt: id,
+    version,
+  });
+
+  test("the want of the exact version goes first, then Any", () => {
+    const rows = [row(1, null), row(2, "reprint")];
+    expect(receivedRows([leg("reprint")], rows)).toEqual([2]);
+    expect(receivedRows([leg("reprint"), leg("reprint")], rows)).toEqual([2, 1]);
+  });
+
+  test("the other version stays", () => {
+    expect(receivedRows([leg("reprint")], [row(1, "original")])).toEqual([]);
+  });
+
+  test("an undecided copy lowers Any only", () => {
+    expect(receivedRows([leg(null)], [row(1, "original"), row(2, "reprint")])).toEqual([]);
+    expect(receivedRows([leg(null)], [row(1, "original"), row(2, null)])).toEqual([2]);
+  });
+
+  test("two legs of two versions lower one each", () => {
+    const rows = [row(1, "original"), row(2, "reprint"), row(3, "reprint")];
+    expect(receivedRows([leg("reprint"), leg("original")], rows)).toEqual([2, 1]);
+  });
+});
+
+describe("stillWantedRows", () => {
+  const row = (
+    entryId: number,
+    version: "original" | "reprint" | null,
+    copy: "original" | "reprint" | null,
+    before = true,
+  ) => ({ listId: 1, collectionSlug: "a", entryId, version, copy, before });
+
+  test("only the version received, with its own count", () => {
+    const rows = [
+      row(1, "original", "reprint"),
+      row(2, "reprint", "reprint"),
+      row(3, "reprint", "reprint", false),
+    ];
+    expect(stillWantedRows(rows)).toMatchObject([{ version: "reprint", count: 2 }]);
+  });
+
+  test("no line for the other version", () => {
+    expect(stillWantedRows([row(1, "original", "reprint")])).toEqual([]);
+  });
+
+  test("Any counts once over two legs", () => {
+    const rows = [row(1, null, "original"), row(1, null, "reprint")];
+    expect(stillWantedRows(rows)).toMatchObject([{ version: null, count: 1 }]);
+  });
+
+  test("two legs of two versions give a line each", () => {
+    const rows = [
+      row(1, "original", "original"),
+      row(1, "original", "reprint"),
+      row(2, "reprint", "original"),
+      row(2, "reprint", "reprint"),
+    ];
+    expect(stillWantedRows(rows).map((line) => line.version)).toEqual(["original", "reprint"]);
   });
 });

@@ -13,6 +13,7 @@ import {
   makeSetsInputSchema,
   setCountInputSchema,
   setRatioInputSchema,
+  setVersionInputSchema,
   setVersionPricesInputSchema,
   takesVersion,
   ungroupSetsInputSchema,
@@ -22,6 +23,7 @@ import { takesRatio } from "../schemas/trade-ratio";
 import {
   assertTakesPrices,
   setEntryCount,
+  setEntryVersion,
   setEntryPrices,
   readCollections,
   setEntryRatio,
@@ -147,6 +149,24 @@ export const listUtils = {
         refuse("BAD_REQUEST", "list_version", "This objekt or list takes no Original or RS");
       }
       await setVersionPrices(list.id, collectionSlug, { original, reprint });
+    },
+  ),
+
+  /** Not a bump, as `setRatio`. */
+  setVersion: authed.input(setVersionInputSchema).handler(
+    async ({
+      input: { slug, collectionSlugs, ...target },
+      context: {
+        session: { user },
+      },
+    }) => {
+      // it can add rows
+      await refuseOverUserLimit("list-add", user.id, 60, 60);
+      const list = await findHeldList(slug, user.id);
+      if (list.listType !== "want") {
+        refuse("BAD_REQUEST", "list_version", "This objekt or list takes no Original or RS");
+      }
+      return setEntryVersion(list.id, collectionSlugs, target);
     },
   ),
 

@@ -23,3 +23,25 @@ export function canBeReprint(c: Pick<ValidObjekt, "artist" | "season" | "onOffli
 export function reprintField(isReprint: boolean | null | undefined): { reprint?: true } {
   return isReprint ? { reprint: true } : {};
 }
+
+/** How long after its mint a copy may still be waiting for the worker's reprint job to mark it. */
+export const UNDECIDED_MS = 25 * 60_000;
+
+/** Null is undecided: the copy is too new for a missing mark to mean Original. `undecidedSince` is in ms. */
+export function copyVersion(
+  { reprint, mintedAt }: { reprint: boolean; mintedAt: number | string },
+  undecidedSince: number = Date.now() - UNDECIDED_MS,
+): ObjektVersion | null {
+  if (reprint) return "reprint";
+  const minted = typeof mintedAt === "number" ? mintedAt : Date.parse(mintedAt);
+  return minted < undecidedSince ? "original" : null;
+}
+
+/** What a want asks for: the slug alone is Any. It fits a copy whose `copyKeys` hold it. */
+export function wantKey(slug: string, version: ObjektVersion | null | undefined): string {
+  return version ? `${slug}#${version}` : slug;
+}
+
+export function copyKeys(slug: string, version: ObjektVersion | null | undefined): string[] {
+  return version ? [slug, wantKey(slug, version)] : [slug];
+}

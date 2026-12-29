@@ -2,14 +2,20 @@ import { describe, expect, test } from "bun:test";
 
 import { type CandidateItem, OFFER_SIDE_LIMIT, type PartnerSet } from "../schemas/offer";
 import {
+  askedKeys,
   chooseGives,
   chooseSets,
+  commonVersion,
+  type CopyVersions,
+  fitsKeys,
+  fittingItems,
   fillMatches,
   itemsOnLists,
   matchesThrough,
   nearGroups,
   type PartnerEntry,
   postSides,
+  versionOf,
 } from "./offer-prefill";
 import { type MatchPosts, type PostOf } from "./trade-person";
 import { matchCounts } from "./trade-person";
@@ -512,6 +518,27 @@ describe("fillMatches over rows", () => {
     ]);
   });
 
+  test("a list is asked only of a list that fits it", () => {
+    const wants = {
+      ...swap("a", [4, 5], [10, 13]),
+      swapPairs: [
+        { mine: [4], theirs: [10] },
+        { mine: [5], theirs: [13] },
+      ],
+    };
+    const matched = {
+      theyHaveIWant: [wants],
+      iHaveTheyWant: [swap("x", [3], [12])],
+      posts: {
+        mine: { 3: [3], 4: [3], 5: [5] },
+        theirs: { 10: [101], 12: [101], 13: [101] },
+        leads: { 3: 3, 5: 5, 101: 10 },
+      },
+    };
+    const { get } = fillMatches(matched, matchCounts(matched).swapPair);
+    expect(get).toMatchObject([{ myListIds: [4], partnerListIds: [10] }]);
+  });
+
   test("opened from the pair's post, named by its lead list while swapPair names its row", () => {
     const matched = {
       theyHaveIWant: [swap("a", [4], [10]), swap("b", [4], [10])],
@@ -684,5 +711,73 @@ describe("chooseSets", () => {
       const stuck = item("a", 1, { transferable: false });
       expect(ids(asked(stuck, item("a", 2, { reserved: true })))).toEqual([]);
     });
+  });
+});
+
+describe("an exact want", () => {
+  const SLUG = "jiwoo-107z";
+  const rs = askedKeys({ wants: [{ listId: 1, key: `${SLUG}#reprint` }] }, [1]);
+  const original = item(SLUG, 12);
+  const reprint = item(SLUG, 1270);
+  const any = item(SLUG, null);
+  const versions = (all: "reprint" | null): CopyVersions => ({
+    byId: new Map([
+      [original.objektId!, "original"],
+      [reprint.objektId!, "reprint"],
+    ]),
+    bySlug: new Map([[SLUG, all]]),
+  });
+  const filled = (items: CandidateItem[], all: "reprint" | null) =>
+    chooseSets(
+      [{ slug: SLUG, ...fittingItems(items, rs, versions(all)), lists: new Set(["doubles"]) }],
+      [],
+    );
+
+  test("hidden serials over both versions add nothing and count as left out", () => {
+    expect(commonVersion(["original", "reprint"])).toBeNull();
+    expect(filled([any], null)).toMatchObject({ items: [], matched: 1, leftOut: 1 });
+  });
+
+  test("hidden serials over reprints only add the ask for any copy", () => {
+    expect(ids(filled([any], commonVersion(["reprint", "reprint"]) as "reprint").items)).toEqual([
+      null,
+    ]);
+  });
+
+  test("shown serials ask for the reprint, not the lower serial", () => {
+    expect(ids(filled([original, reprint], null).items)).toEqual([reprint.objektId]);
+    expect(ids(filled([any, original, reprint], null).items)).toEqual([reprint.objektId]);
+  });
+
+  test("a set holding the wrong version is not added for it", () => {
+    const set: PartnerSet = {
+      id: 1,
+      listSlug: "doubles",
+      size: 1,
+      price: null,
+      asks: null,
+      ownRatioSum: 1,
+      open: true,
+      items: [original],
+    };
+    const match = { slug: SLUG, items: [], lists: new Set(["doubles"]) };
+    expect(chooseSets([{ ...match, setFits: () => false }], [set]).sets).toEqual([]);
+    expect(chooseSets([{ ...match, setFits: () => true }], [set]).sets).toEqual([set]);
+  });
+
+  test("the lists a match is narrowed to decide", () => {
+    const wants = [
+      { listId: 1, key: `${SLUG}#reprint` },
+      { listId: 2, key: SLUG },
+    ];
+    expect(fitsKeys(SLUG, "original", askedKeys({ wants }, [1]))).toBe(false);
+    expect(fitsKeys(SLUG, "original", askedKeys({ wants }, [2]))).toBe(true);
+    expect(askedKeys({}, [1])).toBeNull();
+  });
+
+  test("an ask for any copy fits one version only when every copy it brings is of it", () => {
+    const fits = (version: "reprint" | null) =>
+      fitsKeys(SLUG, versionOf(any, versions(version)), rs);
+    expect([fits("reprint"), fits(null)]).toEqual([true, false]);
   });
 });

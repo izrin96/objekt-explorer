@@ -494,11 +494,63 @@ describe("an unbound sale list", () => {
 
   test("other lists ignore the version", () => {
     const rows = sheet({ slug: "c", version: "reprint" });
-    for (const listType of ["general", "want", "have"] as const) {
+    for (const listType of ["general", "have"] as const) {
       const result = planImport({ listType, ratio: null }, rows, found, []);
       expect(result.entries).toHaveLength(1);
       expect(result.entries[0]).not.toHaveProperty("version");
       expect(result.problems).toEqual([]);
     }
+  });
+});
+
+describe("versions on a want list", () => {
+  const found = {
+    bound: false,
+    slugs: SLUGS,
+    slugByToken: new Map([["1", "c"]]),
+    versioned: new Set(["a", "b"]),
+  } as const;
+  type Version = "original" | "reprint" | undefined;
+  const wanted = (rows: ImportRow[], held: Parameters<typeof planImport>[3] = []) =>
+    planImport({ listType: "want", ratio: null }, rows, found, held);
+  const said = (result: ReturnType<typeof wanted>) =>
+    result.entries.map((e) => [e.collectionSlug, e.version ?? null]);
+  const held = (version: Version) => [
+    { collectionSlug: "a", objektId: null, version: version ?? null },
+  ];
+  const a = (version?: Version) => ({ slug: "a", version });
+
+  test("an export into an empty list gives the same versions and counts", () => {
+    const rows = sheet(a("original"), a("reprint"), a("reprint"), { slug: "b" });
+    expect(said(wanted(rows))).toEqual([
+      ["a", "original"],
+      ["a", "reprint"],
+      ["a", "reprint"],
+      ["b", null],
+    ]);
+  });
+
+  test("a row already there as that version or Any is skipped, and Any by either", () => {
+    expect(wanted(sheet(a("reprint")), held(undefined)).onListRows).toEqual([2]);
+    expect(wanted(sheet(a("reprint"), a()), held("reprint")).onListRows).toEqual([2, 3]);
+    expect(said(wanted(sheet(a("original")), held("reprint")))).toEqual([["a", "original"]]);
+  });
+
+  test("an Any row is left out where the file names a version", () => {
+    const result = wanted(sheet(a(), a("original")));
+    expect(said(result)).toEqual([["a", "original"]]);
+    expect(result.onListRows).toEqual([2]);
+  });
+
+  test("the limit covers the versions on the list and in the file", () => {
+    const list = times(19, held("original")[0]!);
+    const result = wanted(sheet(a("reprint"), a("reprint")), list);
+    expect(said(result)).toEqual([["a", "reprint"]]);
+    expect(reasons(result)).toEqual([[3, "over_limit"]]);
+  });
+
+  test("a version on a collection with one version is a problem", () => {
+    const result = wanted(sheet({ tokenId: "1", version: "reprint" }));
+    expect(reasons(result)).toEqual([[2, "one_version"]]);
   });
 });

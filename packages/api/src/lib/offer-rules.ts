@@ -1,3 +1,5 @@
+import { copyKeys, copyVersion, type ObjektVersion, wantKey } from "@repo/lib/reprint";
+
 import type { ListType } from "../schemas/list";
 import {
   CANCEL_ASK_WAIT_HOURS,
@@ -18,6 +20,7 @@ import {
   type TradeStatus,
 } from "../schemas/offer";
 import { partnerGoesFirst, tradeStep } from "../schemas/trade-step";
+import { exactWantsOf, isCovered } from "./exact-wants";
 import { DAY_MS, iso } from "./time";
 
 export function shownCancelReason<R extends string>(reason: R | null) {
@@ -557,19 +560,46 @@ export function wantGroups(kept: readonly string[], byHand: ReadonlySet<string>)
   return groups.byHand.length > 0 && groups.byRule.length > 0 ? groups : null;
 }
 
+export function keyedWants<E extends { slug: string; version?: ObjektVersion | null }>(
+  entries: readonly E[],
+): (E & { key: string })[] {
+  const rows = entries.map((entry) => ({
+    entry,
+    listId: 0,
+    slug: entry.slug,
+    version: entry.version ?? null,
+  }));
+  const exact = exactWantsOf(rows);
+  return rows.flatMap((row) =>
+    isCovered(exact, row) ? [] : [{ ...row.entry, key: wantKey(row.slug, row.version) }],
+  );
+}
+
+export function unfitCopies(
+  copies: readonly { id: string; slug: string; reprint: boolean; mintedAt: string }[],
+  wanted: ReadonlySet<string>,
+  undecidedSince: number,
+): string[] {
+  return copies.flatMap((copy) =>
+    copyKeys(copy.slug, copyVersion(copy, undecidedSince)).some((key) => wanted.has(key))
+      ? []
+      : [copy.id],
+  );
+}
+
 export function wantCountsOf(
   partnerId: string,
   wantList: {
     list: WantListRef | null;
-    entries: readonly { slug: string; ruleId: number | null }[];
+    entries: readonly { slug: string; ruleId: number | null; version?: ObjektVersion | null }[];
   } | null,
   slugs: Iterable<string>,
 ): Record<string, number> | undefined {
   if (wantList === null || !isPartnerWants(partnerId, wantList.list)) return undefined;
   const asked = new Set(slugs);
   const counts: Record<string, number> = {};
-  for (const { slug, ruleId } of wantList.entries) {
-    if (ruleId === null && asked.has(slug)) counts[slug] = (counts[slug] ?? 0) + 1;
+  for (const { slug, key, ruleId } of keyedWants(wantList.entries)) {
+    if (ruleId === null && asked.has(slug)) counts[key] = (counts[key] ?? 0) + 1;
   }
   return counts;
 }

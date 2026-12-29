@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import type { CandidateItem } from "@repo/api/schemas/offer";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { fromPartial } from "@total-typescript/shoehorn";
 
@@ -34,15 +35,20 @@ const collections = {
   mayu: collection("mayu", "Mayu", "201Z"),
 };
 
+const marked = (items: readonly CandidateItem[], wanted: readonly string[]) =>
+  items.map((item) =>
+    wanted.includes(item.collectionSlug) ? { ...item, wanted: true as const } : item,
+  );
+
 describe("visibleSets", () => {
   const both = partnerSet(1, ["lynn:1", "mayu:2"]);
   const mayus = partnerSet(2, ["mayu:3", "mayu:4"]);
   const none = { ...NO_PICKER_FILTERS, matchOnly: false };
   const idsFor = (filters: Partial<typeof none>, wanted: string[] = []) =>
     visibleSets(
-      [both, mayus],
+      [both, mayus].map((set) => ({ ...set, items: marked(set.items, wanted) })),
       { ...none, ...filters },
-      { collections, wanted: new Set(wanted) },
+      collections,
     ).map((set) => set.id);
 
   test("every set with no filter", () => {
@@ -101,8 +107,8 @@ test("partnerSetName starts with the first objekt by name", () => {
 
 describe("itemsInNameOrder", () => {
   const items = [member("mayu", "3"), member("lynn", "1"), member("nien", "2")];
-  const slugs = (wanted?: string[]) =>
-    itemsInNameOrder(items, wanted && new Set(wanted)).map((item) => item.collectionSlug);
+  const slugs = (wanted: string[] = []) =>
+    itemsInNameOrder(marked(items, wanted), true).map((item) => item.collectionSlug);
 
   test("name order, with the wanted ones first", () => {
     expect(slugs()).toEqual(["lynn", "mayu", "nien"]);

@@ -16,6 +16,7 @@ import { askCarriesRatio, askOfPicks } from "../../schemas/offer-ask";
 import type { AllowedEntry } from "./core";
 import { wantRatiosOn } from "./picker/shared";
 import type { SetsAtSend } from "./set-asks";
+import { givenVersions } from "./wanted-versions";
 
 export async function askAtSend(
   { give, get }: Pick<CreateOfferInput, "give" | "get">,
@@ -44,10 +45,14 @@ export async function askAtSend(
         ),
       )
     : null;
+  const versions =
+    wants === null || wants === "unknown"
+      ? undefined
+      : await givenVersions(give, new Set(Object.keys(wants)));
   return askColumns(
     askOfPicks({
       get: picks,
-      give: give.map((item) => ({ ...item, count: 1 })),
+      give: give.map((item) => ({ ...item, count: 1, version: versions?.get(item.objektId) })),
       asks: { ...postAsksOf(loose, on.spare, members), sets },
       wants,
     }),

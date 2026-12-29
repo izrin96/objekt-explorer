@@ -3,7 +3,7 @@ import { indexer } from "@repo/db/indexer";
 import { objekts } from "@repo/db/indexer/schema";
 import { listEntries, lists, messagePref, userAddress } from "@repo/db/schema";
 import { normalizeCurrency } from "@repo/lib/currency";
-import { reprintField } from "@repo/lib/reprint";
+import { copyKeys, reprintField } from "@repo/lib/reprint";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 
 import { isMessageable, toMessagePref } from "../../lib/chat-rules";
@@ -14,7 +14,7 @@ import type {
   ViewerMarketListingsOutput,
 } from "../../schemas/market";
 import { notBlockedEither } from "../moderation/safety";
-import { isReprint } from "../objekt/reprint";
+import { isReprint, versionsOfCopies } from "../objekt/reprint";
 import { countedListings, pricedUsd, usdPriceExpr } from "./aggregate";
 import { getUsdRates } from "./currency-rates";
 
@@ -38,6 +38,25 @@ async function fetchObjektMap(
 
 function listingsWhere(rates: Record<string, number>, collectionSlug: string) {
   return and(countedListings(rates), eq(listEntries.collectionSlug, collectionSlug));
+}
+
+export async function fetchListedKeys(slugs: string[]): Promise<Set<string>> {
+  if (slugs.length === 0) return new Set();
+  const rates = await getUsdRates();
+  const rows = await db
+    .select({ slug: listEntries.collectionSlug, objektId: listEntries.objektId })
+    .from(listEntries)
+    .innerJoin(lists, eq(listEntries.listId, lists.id))
+    .where(
+      and(
+        countedListings(rates),
+        sql`${listEntries.collectionSlug} = ANY(${sql.param(slugs)}::text[])`,
+      ),
+    );
+  const versions = await versionsOfCopies(rows.flatMap((row) => row.objektId ?? []));
+  return new Set(
+    rows.flatMap((row) => copyKeys(row.slug!, row.objektId ? versions.get(row.objektId) : null)),
+  );
 }
 
 /**

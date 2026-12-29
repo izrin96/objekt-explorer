@@ -2,11 +2,19 @@ import { db } from "@repo/db";
 import { indexer } from "@repo/db/indexer";
 import { collections, objekts } from "@repo/db/indexer/schema";
 import { listEntries, lists } from "@repo/db/schema";
-import { and, asc, eq, inArray, or } from "drizzle-orm";
+import { copyVersion, UNDECIDED_MS } from "@repo/lib/reprint";
+import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 
 import { partnerWantRatios } from "../../../lib/offer-ask";
 import { orderByCollection, pageByCollection } from "../../../lib/offer-paging";
-import { giveNarrowing, itemFlags, wantCountsOf, wantGroups } from "../../../lib/offer-rules";
+import {
+  giveNarrowing,
+  itemFlags,
+  keyedWants,
+  unfitCopies,
+  wantCountsOf,
+  wantGroups,
+} from "../../../lib/offer-rules";
 import { byCollectionNo, cursorFor, memberRanks, rankOf } from "../../../lib/picker-sort";
 import { unique } from "../../../lib/unique";
 import {
@@ -83,6 +91,18 @@ async function copiesRead(addresses: string[], narrowing: Parameters<typeof owne
   return { page: rows.map(lowerOwner), nextCursor: null };
 }
 
+async function fittingWhere(
+  addresses: string[],
+  kept: readonly string[] | null,
+  wanted: ReadonlySet<string>,
+) {
+  const byVersion = kept?.filter((slug) => !wanted.has(slug)) ?? [];
+  if (byVersion.length === 0) return undefined;
+  const copies = await ownedQuery(addresses, { slugs: byVersion });
+  const unfit = unfitCopies(copies, wanted, Date.now() - UNDECIDED_MS);
+  return unfit.length > 0 ? sql`NOT (${objekts.id} = ANY(${sql.param(unfit)}::text[]))` : undefined;
+}
+
 /** The sender's own objekts, newest received first; on the first page, their have-list objekts too. */
 export async function mineCandidates(
   me: string,
@@ -128,10 +148,17 @@ export async function mineCandidates(
   const addresses = [...(linked.get(me) ?? [])];
   if (addresses.length === 0 || keptSlugs?.length === 0 || fromWhere === null)
     return candidatesPage({});
+  const wantedKeys = new Set(
+    named
+      ? keyedWants(named.entries).map((entry) => entry.key)
+      : partnerWants?.flatMap((want) => want.keys),
+  );
+  // in the `where`, so pages, counts and the cursor stay right
+  const fitting = await fittingWhere(addresses, keptSlugs, wantedKeys);
 
   const [{ page, nextCursor }, haveEntries] = await Promise.all([
     copiesOf
-      ? copiesRead(addresses, { filters, slugs: copiesOf, where: fromWhere })
+      ? copiesRead(addresses, { filters, slugs: copiesOf, where: and(fromWhere, fitting) })
       : (objektIds ? ownedPage : ownedGroupPage)(addresses, after, {
           filters,
           slugs: keptSlugs,
@@ -139,6 +166,7 @@ export async function mineCandidates(
             fromWhere,
             objektIds ? inArray(objekts.id, objektIds) : undefined,
             hideUntransferable,
+            fitting,
           ),
           ...(ranks && { order: { sort: "collectionNo", ranks } }),
           ...(groups && { first: groups.byHand }),
@@ -162,6 +190,7 @@ export async function mineCandidates(
     ...collectionWhere(filters),
     copiesOf ? slugIn(copiesOf) : undefined,
     hideUntransferable,
+    fitting,
   );
   const [haveTokens, haveCopies] = await Promise.all([
     fetchObjekts(
@@ -217,7 +246,18 @@ export async function mineCandidates(
     reservedIds(ids),
     openOfferHolders(ids, me),
     anchoredSerialIds(ids),
-    matchOnly ? pickerTagsFor(me, addressed.partnerId, "give", slugsHere) : undefined,
+    matchOnly
+      ? pickerTagsFor(
+          me,
+          addressed.partnerId,
+          "give",
+          [...page, ...suggestedList.map((s) => s.objekt)].map((o) => ({
+            slug: o.slug,
+            objektId: o.id,
+            version: copyVersion(o),
+          })),
+        )
+      : undefined,
     collectionsOf(slugsHere),
   ]);
   const ruleOnly = groups && new Set(groups.byRule);

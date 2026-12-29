@@ -4,6 +4,7 @@ import type {
   PartnerPost,
   PickerNarrowing,
 } from "@repo/api/schemas/offer";
+import { givenVersion, wantedKeyOf } from "@repo/api/schemas/offer-ask";
 import type { PostTag } from "@repo/api/schemas/trade-post";
 
 import { postPays } from "@/features/offers/card-price";
@@ -289,7 +290,10 @@ export function markLevel(
   return "warn";
 }
 
-type Give = Pick<OfferPick, "key" | "objektId" | "collectionSlug" | "count">;
+type Give = Pick<
+  OfferPick,
+  "key" | "objektId" | "collectionSlug" | "count" | "reprint" | "undecided"
+>;
 
 type Asked = { ids: ReadonlySet<string>; anyCopy: ReadonlyMap<string, number> };
 
@@ -331,9 +335,11 @@ export function giveMarks(
   const marks = new Map<string, GiveMark>();
   if (i.level === null || i.wanted === undefined) return marks;
   const given = new Map<string, number>();
+  const keyOf = (pick: Give) => wantedKeyOf(i.wantCounts, pick.collectionSlug, givenVersion(pick));
   const give = (pick: Give) => {
-    const count = (given.get(pick.collectionSlug) ?? 0) + countOf(pick);
-    given.set(pick.collectionSlug, count);
+    const key = keyOf(pick);
+    const count = (given.get(key) ?? 0) + countOf(pick);
+    given.set(key, count);
     return count;
   };
   const asked = askedGives(picks, i.asked);
@@ -346,7 +352,7 @@ export function giveMarks(
       marks.set(pick.key, i.level);
       continue;
     }
-    const count = i.wantCounts?.[pick.collectionSlug];
+    const count = i.wantCounts?.[keyOf(pick)];
     if (count !== undefined && give(pick) > count) {
       marks.set(pick.key, { kind: "overCount", count });
     }

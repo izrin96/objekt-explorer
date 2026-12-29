@@ -16,6 +16,7 @@ export type OfferPick = {
   serial: number | null;
   serialEstimated?: boolean;
   reprint?: true;
+  undecided?: true;
   listSlug: string | null;
   flags: Pick<CandidateItem, "transferable" | "reserved" | "inOpenOffer" | "copies"> | null;
   kept?: boolean;
@@ -41,6 +42,7 @@ export function toPick(item: CandidateItem): OfferPick {
     serial: item.serial,
     serialEstimated: item.serialEstimated,
     ...reprintField(item.reprint),
+    ...(item.undecided && { undecided: true }),
     listSlug: item.listSlug,
     flags: {
       transferable: item.transferable,

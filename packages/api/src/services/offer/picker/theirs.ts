@@ -2,7 +2,7 @@ import { db } from "@repo/db";
 import { indexer } from "@repo/db/indexer";
 import { collections } from "@repo/db/indexer/schema";
 import { listEntries, lists, tradePost } from "@repo/db/schema";
-import { reprintField } from "@repo/lib/reprint";
+import { copyVersion, reprintField, UNDECIDED_MS } from "@repo/lib/reprint";
 import { type AnyColumn, and, eq, inArray, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
@@ -11,6 +11,7 @@ import { askSetsOf } from "../../../lib/offer-ask";
 import { anyRatioOf, entryCovering } from "../../../lib/offer-entry-ratio";
 import { orderByCollection, pageByCollection } from "../../../lib/offer-paging";
 import { anyOnBestList, perListOf } from "../../../lib/offer-per-list";
+import { commonVersion, type CopyVersions, versionOf, fitsKeys } from "../../../lib/offer-prefill";
 import { anyCopyScope, entryObjektId, inAnyCopyScope, itemFlags } from "../../../lib/offer-rules";
 import { heldCopies, saleAsksOf } from "../../../lib/offer-sale-asks";
 import { shareByList, splitSets } from "../../../lib/offer-sets";
@@ -50,7 +51,7 @@ import {
   collectionsOf,
   counteredGives,
   toCandidate,
-  wantSlugsOf,
+  myWantsOf,
 } from "./shared";
 
 async function collectionKeysOf(slugs: string[], filters?: Partial<CollectionFilters>) {
@@ -63,7 +64,9 @@ async function collectionKeysOf(slugs: string[], filters?: Partial<CollectionFil
 }
 
 async function myWantsIf(me: string, matchOnly: boolean | undefined) {
-  return matchOnly ? new Set(await wantSlugsOf(me)) : null;
+  if (!matchOnly) return null;
+  const { slugs, keys } = await myWantsOf(me);
+  return { slugs: new Set(slugs), keys };
 }
 
 const NO_COPY_NAMED = {
@@ -185,6 +188,13 @@ export async function resolveTheirItems(
     items.push(toCandidate(objekt, flags(objekt), anchored, null));
   }
 
+  const undecidedSince = Date.now() - UNDECIDED_MS;
+  const versionOfCopy = (objekt: IndexedObjekt) => copyVersion(objekt, undecidedSince);
+  const versions: CopyVersions = {
+    byId: new Map([...tokens.values(), ...copies].map((o) => [o.id, versionOfCopy(o)])),
+    bySlug: new Map([...spare].map(([slug, own]) => [slug, commonVersion(own.map(versionOfCopy))])),
+  };
+
   const shownBySlug = shownOnLists(items);
   const placed: { at: number; item: CandidateItem }[] = [];
   for (const { slug, at } of anyAt) {
@@ -253,6 +263,16 @@ export async function resolveTheirItems(
   return {
     items: ordered,
     sets,
+    versions,
+    setMembers: new Map(
+      [...membersOf].map(([setId, own]) => [
+        setId!,
+        own.map((e) => ({
+          slug: e.collectionSlug,
+          version: versions.byId.get(e.objektId!) ?? null,
+        })),
+      ]),
+    ),
     listSlugs: new Map(allowed.map((e) => [e.listId, e.listSlug])),
     listed: allowed.length > 0 || keptIds.length > 0,
     partnerLists: hasLists,
@@ -370,20 +390,17 @@ async function postChoices(addressed: Addressed): Promise<PartnerPost[]> {
 }
 
 /**
- * Every item the sender may ask for, for the builder to check picks against and for suggestions;
- * `wanted` names those on the sender's want lists.
+ * Every item the sender may ask for, for the builder to check picks against and for suggestions.
+ * `wanted` is for tabs from before the mark on a set's objekts.
  */
 export async function theirCandidates(
   me: string,
   addressed: Addressed,
-  { myWants, forBuilder }: { myWants?: string[]; forBuilder?: boolean } = {},
+  { forBuilder }: { forBuilder?: boolean } = {},
 ) {
-  const [{ items, sets, listed, partnerLists, salePrices, perList }, mineWanted] =
-    await Promise.all([
-      resolveTheirItems(me, addressed, { forBuilder }),
-      myWants ?? wantSlugsOf(me),
-    ]);
-  const want = new Set(mineWanted);
+  const [{ items, sets, setMembers, listed, partnerLists, salePrices, perList }, wants] =
+    await Promise.all([resolveTheirItems(me, addressed, { forBuilder }), myWantsOf(me)]);
+  const want = new Set(wants.slugs);
   const slugs = unique(
     [...items, ...sets.flatMap((set) => set.items)].map((item) => item.collectionSlug),
   );
@@ -393,7 +410,18 @@ export async function theirCandidates(
     partnerLists,
     wanted: slugs.filter((slug) => want.has(slug)),
     collections: await collectionsOf(slugs),
-    ...(sets.length > 0 && { sets }),
+    ...(sets.length > 0 && {
+      sets: sets.map((set) => ({
+        ...set,
+        // by place: a member on a list that hides serials names no copy
+        items: set.items.map((item, i) => {
+          const member = setMembers.get(set.id)![i]!;
+          return fitsKeys(member.slug, member.version, wants.keys)
+            ? { ...item, wanted: true as const }
+            : item;
+        }),
+      })),
+    }),
     ...(salePrices && { salePrices }),
     ...(perList && { perList }),
   });
@@ -407,14 +435,20 @@ export async function theirPickerPage(
   { filters, matchOnly, fromList, sort, transferableOnly }: PickerNarrowing,
 ) {
   const byNo = sort === "collectionNo";
-  const [{ items, listed, partnerLists }, wanted, artists] = await Promise.all([
+  const [{ items, versions, listed, partnerLists }, wanted, artists] = await Promise.all([
     resolveTheirItems(me, addressed, { fromList }),
     myWantsIf(me, matchOnly),
     byNo ? getArtists() : null,
   ]);
   let shown = items;
   if (transferableOnly) shown = shown.filter((item) => item.objektId === null || item.transferable);
-  if (wanted) shown = shown.filter((item) => wanted.has(item.collectionSlug));
+  if (wanted) {
+    shown = shown.filter(
+      (item) =>
+        wanted.slugs.has(item.collectionSlug) &&
+        fitsKeys(item.collectionSlug, versionOf(item, versions), wanted.keys),
+    );
+  }
   const filtered = filters && Object.values(filters).some((value) => value?.length);
   const keys =
     filtered || byNo
@@ -437,7 +471,11 @@ export async function theirPickerPage(
           me,
           addressed.partnerId,
           "get",
-          slice.map((item) => item.collectionSlug),
+          slice.map((item) => ({
+            slug: item.collectionSlug,
+            objektId: item.objektId,
+            version: versionOf(item, versions),
+          })),
         )
       : undefined,
     collectionsOf(slice.map((item) => item.collectionSlug)),

@@ -114,7 +114,14 @@ export const listEntriesRouter = {
       const trimmed = note?.trim() || null;
       const priced = isQyop === true || price != null || trimmed !== null;
       if (priced) assertTakesPrices(list);
-      const { rows, skipped, unowned, untransferable, overLimit } = await addEntries(
+      const {
+        rows,
+        skipped,
+        unowned,
+        untransferable,
+        overLimit,
+        turned = 0,
+      } = await addEntries(
         list,
         from,
         skipDups,
@@ -132,7 +139,7 @@ export const listEntriesRouter = {
           ? []
           : await buildListEntries(rows, list.isProfileBind, { hideSerial: list.hideSerial });
 
-      return { entries, skipped, unowned, untransferable, overLimit };
+      return { entries, skipped, unowned, untransferable, overLimit, turned };
     },
   ),
 

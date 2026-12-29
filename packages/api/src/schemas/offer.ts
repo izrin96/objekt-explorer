@@ -1,3 +1,4 @@
+import { OBJEKT_VERSIONS } from "@repo/lib/reprint";
 import * as z from "zod";
 
 import { PICKER_SORTS } from "../constants";
@@ -283,6 +284,8 @@ const candidateItemSchema = z.object({
   /** minted after Cosmo stopped supplying serials: `serial` is our estimate */
   serialEstimated: z.boolean(),
   reprint: reprintSchema,
+  /** too new for a missing `reprint` to mean Original */
+  undecided: z.literal(true).optional(),
   transferable: z.boolean(),
   /** in an accepted trade still in progress */
   reserved: z.boolean(),
@@ -299,6 +302,8 @@ const candidateItemSchema = z.object({
   /** theirs from a have list: the trade ratio its entry asks (the entry's, else the list's), for any copy only when all agree; shown, never checked */
   ratio: z.number().int().optional(),
   ratioVaries: z.literal(true).optional(),
+  /** theirs, in a set: one of the viewer's wants fits it */
+  wanted: z.literal(true).optional(),
 });
 export type CandidateItem = z.infer<typeof candidateItemSchema>;
 
@@ -517,6 +522,8 @@ const tradeLegViewSchema = z.object({
       slug: z.string(),
       name: z.string(),
       count: z.number().int().optional(),
+      /** on a want that asks for one version; absent is Any */
+      version: z.enum(OBJEKT_VERSIONS).optional(),
     })
     .array()
     .optional(),

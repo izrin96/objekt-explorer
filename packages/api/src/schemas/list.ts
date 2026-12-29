@@ -81,6 +81,10 @@ export function takesVersion(type: ListType, isProfileBind: boolean) {
   return type === "sale" && !isProfileBind;
 }
 
+export function holdsVersion(type: ListType, isProfileBind: boolean) {
+  return type === "want" || takesVersion(type, isProfileBind);
+}
+
 export const LIST_SETS_MAX = 500;
 export const SET_SIZE_MIN = 2;
 export const SET_SIZE_MAX = 200;
@@ -142,7 +146,7 @@ const listEntryFields = {
   ratio: z.number().int().nullable(),
   version: versionSchema.optional().meta({
     description:
-      "Original or reprint (RS), as the owner of a sale list not bound to a profile says; absent when not said and on every other list",
+      "Original or reprint (RS): what the owner of a sale list not bound to a profile says it is, or the only one a want list's owner wants; absent when not said, on a want for either, and on every other list",
   }),
   set: z
     .object({
@@ -392,17 +396,37 @@ export const dropReceivedInputSchema = z.object({
   always: z.boolean().default(false),
   /** only a tab from before want counts sends `always` without it */
   tradeId: z.int32().positive().optional(),
+  /** the version of the want to take off; without it, and without `tradeId`, only Any goes */
+  version: versionSchema.optional(),
 });
 
 export const WANT_COUNT_MAX = 20;
 export const SET_COUNT_MAX_COLLECTIONS = 500;
 
-export const setCountInputSchema = z.object({
-  slug: z.string(),
-  collectionSlugs: z.string().min(1).max(255).array().min(1).max(SET_COUNT_MAX_COLLECTIONS),
-  count: z.int().min(1).max(WANT_COUNT_MAX),
-  removeOnReceive: z.literal(true).optional(),
-});
+const wantSlugs = z.string().min(1).max(255).array().max(SET_COUNT_MAX_COLLECTIONS);
+const wantCount = z.int().min(1).max(WANT_COUNT_MAX);
+
+export const setCountInputSchema = z
+  .object({
+    slug: z.string(),
+    /** the Any tiles; a tab from before versions sends only these */
+    collectionSlugs: wantSlugs,
+    original: wantSlugs.default([]),
+    reprint: wantSlugs.default([]),
+    count: wantCount,
+    removeOnReceive: z.literal(true).optional(),
+  })
+  .refine(({ collectionSlugs, original, reprint }) => {
+    const collections = new Set([...collectionSlugs, ...original, ...reprint]).size;
+    return collections > 0 && collections <= SET_COUNT_MAX_COLLECTIONS;
+  });
+
+const versionTargets = { slug: z.string(), collectionSlugs: wantSlugs.min(1) };
+
+export const setVersionInputSchema = z.union([
+  z.object({ ...versionTargets, version: versionSchema.nullable() }),
+  z.object({ ...versionTargets, original: wantCount, reprint: wantCount }),
+]);
 
 /** Set ratio on a have or want list's own entries; null is 1:1. */
 export const setRatioInputSchema = z.object({
@@ -494,6 +518,7 @@ export const LIST_REFUSALS = [
   "list_ratio_entry",
   "list_count_list_type",
   "list_count_entry",
+  "list_count_versions",
   "list_copy_same",
   "list_set_list",
   "list_set_entries",

@@ -1,5 +1,6 @@
 import type { Outputs } from "@repo/api";
 import { singlePrice } from "@repo/api/schemas/asking-total";
+import { wantKey } from "@repo/lib/reprint";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -153,8 +154,9 @@ export function SideItemsSheet({
   for (const page of query.data?.pages ?? []) {
     Object.assign(collections, page.collections);
     for (const item of page.items) {
-      if (seen.has(item.slug)) continue;
-      seen.add(item.slug);
+      const key = wantKey(item.slug, item.version);
+      if (seen.has(key)) continue;
+      seen.add(key);
       items.push(item);
     }
   }
@@ -188,7 +190,7 @@ export function SideItemsSheet({
   const grid = (shown: readonly SideItem[], has: boolean) => (
     <PanelCardGrid
       sections={[{ title: null, items: shown }]}
-      getKey={(item) => item.slug}
+      getKey={(item) => wantKey(item.slug, item.version)}
       more={more(has)}
       renderItem={(item) => (
         <SideCard

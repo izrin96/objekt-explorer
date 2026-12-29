@@ -14,6 +14,7 @@ import { type ListType, takesVersion, WANT_COUNT_MAX } from "../schemas/list";
 import type { ImportProblem, ImportRow } from "../schemas/list-import";
 import { takesRatio } from "../schemas/trade-ratio";
 import type { CopyRow } from "./list-copy";
+import { hasExact, isWanted } from "./want-count";
 
 export type ImportCopy = { id: string; slug: string; serial: number; transferable: boolean };
 
@@ -30,7 +31,10 @@ export type ImportFound<Copy extends ImportCopy> =
       versioned?: ReadonlySet<string>;
     };
 
-type Outcome<Copy> = { slug: string; copy: Copy | null } | "on_list" | ImportProblem;
+type Outcome<Copy> =
+  | { slug: string; copy: Copy | null; version?: ObjektVersion }
+  | "on_list"
+  | ImportProblem;
 
 type ImportPlan<Copy> = {
   entries: CopyRow[];
@@ -55,7 +59,9 @@ export function planImport<Copy extends ImportCopy>(
 
   const outcomes = found.bound
     ? boundOutcomes(rows, found, handAdded)
-    : unboundOutcomes(rows, found, handAdded, list.listType === "want" ? WANT_COUNT_MAX : Infinity);
+    : list.listType === "want"
+      ? wantOutcomes(rows, found, handAdded)
+      : unboundOutcomes(rows, found, handAdded);
 
   const entries: CopyRow[] = [];
   const onListRows: number[] = [];
@@ -66,8 +72,13 @@ export function planImport<Copy extends ImportCopy>(
     if (outcome === "on_list") onListRows.push(row.row);
     else if (typeof outcome === "string") problems.push({ row: row.row, reason: outcome });
     else {
-      const { slug, copy } = outcome;
-      entries.push({ collectionSlug: slug, objektId: copy?.id ?? null, ...valuesOf(list, row) });
+      const { slug, copy, version } = outcome;
+      entries.push({
+        collectionSlug: slug,
+        objektId: copy?.id ?? null,
+        ...valuesOf(list, row),
+        ...(version && { version }),
+      });
       if (copy && row.tokenId === undefined) pins.push({ row: row.row, copy });
     }
   }
@@ -80,6 +91,15 @@ type UnboundFound = Extract<ImportFound<ImportCopy>, { bound: false }>;
 
 const NO_ASK: Ask = { price: null, isQyop: false, note: null };
 
+function namedSlug(
+  { tokenId, slug = "" }: ImportRow,
+  slugs: ReadonlySet<string>,
+  slugByToken: ReadonlyMap<string, string>,
+) {
+  if (tokenId !== undefined) return slugByToken.get(tokenId);
+  return slugs.has(slug) ? slug : undefined;
+}
+
 function versionPlan<Copy extends ImportCopy>(
   rows: readonly ImportRow[],
   { slugs, slugByToken, versioned }: UnboundFound,
@@ -88,13 +108,7 @@ function versionPlan<Copy extends ImportCopy>(
 ) {
   const problems: { row: number; reason: ImportProblem }[] = [];
   const read = rows.flatMap((row) => {
-    const named = row.slug ?? "";
-    const slug =
-      row.tokenId === undefined
-        ? slugs.has(named)
-          ? named
-          : undefined
-        : slugByToken.get(row.tokenId);
+    const slug = namedSlug(row, slugs, slugByToken);
     if (slug === undefined) problems.push({ row: row.row, reason: "unknown" });
     else if (row.version && !versioned?.has(slug)) {
       problems.push({ row: row.row, reason: "one_version" });
@@ -261,20 +275,44 @@ function boundOutcomes<Copy extends ImportCopy>(
 
 function unboundOutcomes(
   rows: readonly ImportRow[],
-  { slugs, slugByToken }: { slugs: ReadonlySet<string>; slugByToken: ReadonlyMap<string, string> },
+  { slugs, slugByToken }: UnboundFound,
   handAdded: readonly HandAddedEntry[],
-  max: number,
 ): Outcome<never>[] {
   const listed = new Set(handAdded.map((entry) => entry.collectionSlug));
-  const counts = new Map<string, number>();
-  return rows.map(({ tokenId, slug: named = "" }) => {
-    const slug =
-      tokenId === undefined ? (slugs.has(named) ? named : undefined) : slugByToken.get(tokenId);
+  return rows.map((row) => {
+    const slug = namedSlug(row, slugs, slugByToken);
     if (slug === undefined) return "unknown";
-    if (listed.has(slug)) return "on_list";
-    const count = counts.get(slug) ?? 0;
-    if (count >= max) return "over_limit";
+    return listed.has(slug) ? "on_list" : { slug, copy: null };
+  });
+}
+
+function wantOutcomes(
+  rows: readonly ImportRow[],
+  { slugs, slugByToken, versioned }: UnboundFound,
+  handAdded: readonly HandAddedEntry[],
+): Outcome<never>[] {
+  const listed = Map.groupBy(handAdded, (entry) => entry.collectionSlug);
+  const read = rows.map((row) => {
+    const slug = namedSlug(row, slugs, slugByToken);
+    if (slug === undefined) return "unknown";
+    if (row.version && !versioned?.has(slug)) return "one_version";
+    return { slug, version: row.version ?? null };
+  });
+  const named = Map.groupBy(
+    read.filter((row) => typeof row !== "string"),
+    (row) => row.slug,
+  );
+  const counts = new Map<string, number>();
+  return read.map((row) => {
+    if (typeof row === "string") return row;
+    const { slug, version } = row;
+    const held = listed.get(slug) ?? [];
+    if (isWanted(held, version) || (version === null && hasExact(named.get(slug)!))) {
+      return "on_list";
+    }
+    const count = counts.get(slug) ?? held.length;
+    if (count >= WANT_COUNT_MAX) return "over_limit";
     counts.set(slug, count + 1);
-    return { slug, copy: null };
+    return { slug, copy: null, version: version ?? undefined };
   });
 }

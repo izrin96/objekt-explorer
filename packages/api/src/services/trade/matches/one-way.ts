@@ -7,7 +7,7 @@ const PEOPLE_TTL_SECONDS = 300;
 type OneWayPeople = Awaited<ReturnType<typeof getOneWayPeople>>;
 
 const cacheKey = (userId: string, scope: string, sides: Sides) =>
-  `trade:oneway-people:10:${userId}:${scope}:${sides.listId ?? "all"}`;
+  `trade:oneway-people:11:${userId}:${scope}:${sides.listId ?? "all"}`;
 
 export async function getOneWayPeople(userId: string, sides: Sides) {
   const scope = await tradeCacheScope(userId);

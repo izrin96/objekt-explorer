@@ -1,23 +1,28 @@
 import { db } from "@repo/db";
 import { listEntries, lists, tradePost } from "@repo/db/schema";
+import { UNDECIDED_MS, wantKey } from "@repo/lib/reprint";
 import { and, eq, inArray, or } from "drizzle-orm";
 
+import { wantedVersions } from "../../../lib/exact-wants";
 import { matchCounts } from "../../../lib/trade-person";
 import {
   addressesByUser,
   collectionVerdict,
   copyPairsOf,
-  groupBySlug,
+  groupByMatchKey,
   matchSides,
   type MyHaves,
   type MyWant,
   type OwnedEntry,
   recount,
   viewerPostOf,
+  withVersions,
 } from "../../../lib/trade-rank";
 import { listTradeStateSql } from "../../../lib/trade-sql";
 import { unique } from "../../../lib/unique";
 import { mutualOf, type TradeFilter } from "../../../schemas/trade";
+import { fetchExactWants } from "../../list/exact-wants";
+import { reprintsAmong } from "../../objekt/reprint";
 import { matchableList, ownMatchList, postPartnerSql, postRowColumns } from "../lists";
 import { type CandidateOptions, fetchTradeCandidates } from "./candidates";
 import { fetchAddresses, fetchHoldings } from "./holdings";
@@ -55,23 +60,27 @@ export async function resolveTradeSides(
 
 /**
  * The sides' candidates after the ownership check. `ownerIds` narrows them to those accounts,
- * so Browse can count the owners on one page.
+ * so Browse can count the owners on one page. A copy minted since `undecidedSince` and not marked
+ * a reprint may still become one.
  */
 export async function recountPartners(
   userId: string,
   sides: Sides,
   filter: TradeFilter,
-  options?: CandidateOptions,
+  {
+    undecidedSince = Date.now() - UNDECIDED_MS,
+    ...options
+  }: CandidateOptions & { undecidedSince?: number } = {},
 ) {
-  const candidates = await fetchTradeCandidates(userId, sides, filter, options);
+  const found = await fetchTradeCandidates(userId, sides, filter, options);
 
-  const theyHaveSlugs = unique(candidates.flatMap((c) => c.theyHave.map((e) => e.slug)));
-  const theyWantSlugs = unique(candidates.flatMap((c) => c.theyWant.map((e) => e.slug)));
-  const partnerIds = candidates.map((c) => c.userId);
+  const theyHaveSlugs = unique(found.flatMap((c) => c.theyHave.map((e) => e.slug)));
+  const theyWantSlugs = unique(found.flatMap((c) => c.theyWant.map((e) => e.slug)));
+  const partnerIds = found.map((c) => c.userId);
 
   const myListIds = [...sides.haveListIds, ...sides.wantListIds];
-  const [entryRows, myLists, addressRows] = await Promise.all([
-    candidates.length === 0
+  const [entryRows, myLists, addressRows, exact] = await Promise.all([
+    found.length === 0
       ? []
       : db
           .select({
@@ -92,7 +101,7 @@ export async function recountPartners(
               ),
             ),
           ),
-    candidates.length === 0
+    found.length === 0
       ? []
       : db
           .select({
@@ -105,7 +114,20 @@ export async function recountPartners(
           .from(lists)
           .where(inArray(lists.id, myListIds)),
     fetchAddresses([userId, ...partnerIds]),
+    fetchExactWants(
+      unique([
+        ...sides.wantListIds,
+        ...found.flatMap((c) => c.theyWant.map((entry) => entry.listId)),
+      ]),
+      unique([...theyHaveSlugs, ...theyWantSlugs]),
+    ),
   ]);
+  const candidates = found.map((c) => ({
+    ...c,
+    theyWant: c.theyWant.flatMap((entry) =>
+      wantedVersions(exact, entry.listId, entry.slug).map((version) => ({ ...entry, version })),
+    ),
+  }));
   const listOf = new Map(myLists.map((list) => [list.id, list]));
   const myEntries = entryRows.flatMap((entry) => {
     const list = listOf.get(entry.listId);
@@ -127,9 +149,11 @@ export async function recountPartners(
       if (entry.listType === "sale") mySaleListIds.add(entry.listId);
       if (entry.listType === "sale" && entry.takesSwaps) mySwapSaleListIds.add(entry.listId);
     } else {
-      const held = myWants.get(entry.slug) ?? [];
-      if (!held.some((want) => want.listId === entry.listId)) {
-        myWants.set(entry.slug, [
+      for (const version of wantedVersions(exact, entry.listId, entry.slug)) {
+        const key = wantKey(entry.slug, version);
+        const held = myWants.get(key) ?? [];
+        if (held.some((want) => want.listId === entry.listId)) continue;
+        myWants.set(key, [
           ...held,
           { listId: entry.listId, matchSale: entry.matchSale, matchHave: entry.matchHave },
         ]);
@@ -141,22 +165,31 @@ export async function recountPartners(
     ...myHaveEntries.map((entry) => ({ entry, userId })),
     ...candidates.flatMap((c) => c.theyHave.map((entry) => ({ entry, userId: c.userId }))),
   ];
-  const holdings = await fetchHoldings(
-    unique(owned.flatMap(({ entry }) => (entry.objektId ? [entry.objektId] : []))),
-    copyPairsOf(
-      owned.map(({ entry, userId: owner }) => ({
-        slug: entry.slug,
-        objektId: entry.objektId,
-        addresses: addressesOf.get(owner) ?? none,
-      })),
+  const versioned = unique(
+    owned.flatMap(({ entry }) =>
+      entry.objektId && exact.slugs.has(entry.slug) ? [entry.objektId] : [],
     ),
   );
+  const [held, reprints] = await Promise.all([
+    fetchHoldings(
+      unique(owned.flatMap(({ entry }) => (entry.objektId ? [entry.objektId] : []))),
+      copyPairsOf(
+        owned.map(({ entry, userId: owner }) => ({
+          slug: entry.slug,
+          objektId: entry.objektId,
+          addresses: addressesOf.get(owner) ?? none,
+        })),
+      ),
+    ),
+    reprintsAmong(versioned),
+  ]);
+  const holdings = withVersions(held, versioned, reprints, undecidedSince);
 
   const myAddresses = addressesOf.get(userId) ?? none;
   const judge = (entries: OwnedEntry[]) =>
     new Map(
-      [...groupBySlug(entries)].map(([slug, group]) => [
-        slug,
+      [...groupByMatchKey(entries, holdings)].map(([key, group]) => [
+        key,
         collectionVerdict(group, myAddresses, holdings),
       ]),
     );
@@ -200,12 +233,18 @@ export async function resolveCompareSides(
  * page agree. After the ownership check, read live, never cached: the alert job needs current
  * ownership.
  */
-export async function mutualPartnerIds(userId: string, listSlug: string, partnerIds: string[]) {
+export async function mutualPartnerIds(
+  userId: string,
+  listSlug: string,
+  partnerIds: string[],
+  undecidedSince?: number,
+) {
   if (partnerIds.length === 0) return new Set<string>();
   const sides = await resolveCompareSides(userId, listSlug, true);
   const { recounted } = await recountPartners(userId, sides, "mutual", {
     ownerIds: partnerIds,
     limit: partnerIds.length,
+    undecidedSince,
   });
   return new Set(
     recounted

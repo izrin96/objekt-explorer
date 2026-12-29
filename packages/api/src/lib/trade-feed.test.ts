@@ -1070,6 +1070,7 @@ describe("near matches", () => {
 });
 
 describe("pickerTags", () => {
+  const copy = (slug: string) => ({ slug, objektId: `${slug}:1`, version: "original" as const });
   const viewer: Viewer = {
     have: new Map([
       ["h", [7]],
@@ -1086,7 +1087,12 @@ describe("pickerTags", () => {
     const want = list({ id: 1, listType: "want", matchHave: false });
     const entries = [entry(1, "h"), entry(2, "s"), entry(3, "x")];
     expect(
-      pickerTags(["h", "s", "x"], [{ role: "want", list: want, entries }], viewer, "give"),
+      pickerTags(
+        [copy("h"), copy("s"), copy("x")],
+        [{ role: "want", list: want, entries }],
+        viewer,
+        "give",
+      ),
     ).toEqual({
       h: "sell",
       x: "loose",
@@ -1096,7 +1102,12 @@ describe("pickerTags", () => {
   test("asking from a Sell only sale list: a swaps-only want is near, if you buy", () => {
     const sale = list({ id: 1, listType: "sale" });
     expect(
-      pickerTags(["w"], [{ role: "sale", list: sale, entries: [entry(1, "w")] }], viewer, "get"),
+      pickerTags(
+        [copy("w")],
+        [{ role: "sale", list: sale, entries: [entry(1, "w")] }],
+        viewer,
+        "get",
+      ),
     ).toEqual({
       w: "buy",
     });
@@ -1109,7 +1120,7 @@ describe("pickerTags", () => {
       { role: "want" as const, list: buying, entries: [entry(1, "h")] },
       { role: "want" as const, list: swaps, entries: [entry(2, "h")] },
     ];
-    expect(pickerTags(["h"], sides, viewer, "give")).toEqual({});
+    expect(pickerTags([copy("h")], sides, viewer, "give")).toEqual({});
   });
 
   test("a copy is tagged by the lists that hold its collection", () => {
@@ -1119,13 +1130,18 @@ describe("pickerTags", () => {
       { role: "want" as const, list: buying, entries: [entry(1, "x")] },
       { role: "want" as const, list: swaps, entries: [entry(2, "s")] },
     ];
-    expect(pickerTags(["s"], sides, viewer, "give")).toEqual({ s: "swap" });
+    expect(pickerTags([copy("s")], sides, viewer, "give")).toEqual({ s: "swap" });
   });
 
   test("asking, a copy that neither matches nor is near carries no tag", () => {
     const sale = list({ id: 1, listType: "sale" });
     expect(
-      pickerTags(["z"], [{ role: "sale", list: sale, entries: [entry(1, "z")] }], viewer, "get"),
+      pickerTags(
+        [copy("z")],
+        [{ role: "sale", list: sale, entries: [entry(1, "z")] }],
+        viewer,
+        "get",
+      ),
     ).toEqual({});
   });
 });
@@ -1471,5 +1487,82 @@ describe("sets", () => {
       runs: [{ first: "atom02-member0-101z", last: "atom02-member0-106z" }],
       rest: 0,
     });
+  });
+});
+
+describe("versions", () => {
+  const none = new Map<string, number[]>();
+  const viewing = (have: [string, number[]][], tradeWant: [string, number[]][] = []): Viewer => ({
+    have: new Map(have),
+    want: new Map(tradeWant),
+    tradeHave: new Map(have),
+    saleHave: none,
+    tradeWant: new Map(tradeWant),
+    saleWant: none,
+  });
+  const wanting = list({ id: 1, listType: "want" });
+  const wants: FeedEntry[] = [
+    { ...entry(1, "a"), version: "original" },
+    { ...entry(2, "a"), version: "reprint" },
+    { ...entry(3, "a"), version: "reprint" },
+  ];
+  const holdsReprint = viewing([
+    ["a", [7]],
+    ["a#reprint", [7]],
+  ]);
+  const holdsBoth = viewing([
+    ["a", [7]],
+    ["a#original", [7]],
+    ["a#reprint", [7]],
+  ]);
+
+  test("two wants of one collection are two tiles, the fitting one ringed", () => {
+    expect(previewSide(wants, holdsReprint.tradeHave).items).toEqual([
+      { entryId: 3, slug: "a", qty: 2, ringed: true, version: "reprint" },
+      { entryId: 1, slug: "a", qty: 1, version: "original" },
+    ]);
+    const post = assemblePost(pairPosts([wanting])[0]!, () => wants, holdsReprint, NO_FILTER);
+    expect(post?.match?.youHave).toBe(1);
+  });
+
+  test("a Matched tab counts tiles", () => {
+    expect(fullSide("want", wanting, wants, holdsBoth).matched).toBe(2);
+    expect(fullSide("want", wanting, wants, holdsReprint).matched).toBe(1);
+  });
+
+  const stack: FeedEntry[] = [entry(1, "a", "t1"), { ...entry(2, "a", "t2"), reprint: true }];
+  const has = list({ id: 1, listType: "have" });
+  const wantsReprint = viewing([], [["a#reprint", [9]]]);
+
+  test("a mixed stack of copies is one ringed tile, and Only matches keeps the fitting copy", () => {
+    expect(previewSide(stack, wantsReprint.tradeWant).items).toEqual([
+      { entryId: 2, slug: "a", qty: 2, ringed: true },
+    ]);
+    const post = assemblePost(pairPosts([has])[0]!, () => stack, wantsReprint, {
+      ...NO_FILTER,
+      onlyMatches: true,
+    });
+    expect(post?.sides[0]?.items).toEqual([
+      { entryId: 2, slug: "a", qty: 1, ringed: true, reprint: true },
+    ]);
+  });
+
+  test("a list page is told which entries of a matched collection to leave out", () => {
+    expect(listMatchesOf("have", has, stack, wantsReprint)).toMatchObject({
+      slugs: ["a"],
+      skip: [1],
+    });
+  });
+
+  test("a covered rule entry stays in its tile and matches nothing", () => {
+    const covered: FeedEntry[] = [
+      { ...entry(1, "a"), version: "original" },
+      { ...entry(2, "a"), ruleId: 4, covered: true },
+    ];
+    expect(ruleTiles(covered, holdsReprint.tradeHave)).toMatchObject([
+      { ruleId: 4, count: 1, matched: 0 },
+    ]);
+    const post = assemblePost(pairPosts([wanting])[0]!, () => covered, holdsReprint, NO_FILTER);
+    expect(post?.match?.youHave).toBe(0);
   });
 });

@@ -1,5 +1,6 @@
 import { db } from "@repo/db";
 import { listEntries, lists } from "@repo/db/schema";
+import { UNDECIDED_MS } from "@repo/lib/reprint";
 import { tradeVersionKey } from "@repo/lib/server/list-touch";
 import { and, eq, isNotNull } from "drizzle-orm";
 
@@ -7,11 +8,13 @@ import {
   addressesByUser,
   collectionVerdict,
   copyPairsOf,
-  groupBySlug,
+  groupByMatchKey,
+  withVersions,
 } from "../../../lib/trade-rank";
 import { listTradeStateSql } from "../../../lib/trade-sql";
-import { narrowIndex, type RuleWant, ruleOnlyWant, type Viewer } from "../../../lib/trade-viewer";
+import { narrowIndex, ruleOnlyWant, type Viewer, wantIndexes } from "../../../lib/trade-viewer";
 import { unique } from "../../../lib/unique";
+import { reprintsAmong } from "../../objekt/reprint";
 import { getCache, redis, redisFailOpen } from "../../redis";
 import { boundOfferList, matchableList, ownMatchList } from "../lists";
 import { fetchAddresses, fetchHoldings } from "../matches/holdings";
@@ -46,14 +49,20 @@ async function computeHaveIndex(userId: string): Promise<[string, number[]][]> {
     slug: entry.slug!,
     objektId: entry.objektId,
   }));
-  const holdings = await fetchHoldings(
-    unique(owned.flatMap((entry) => (entry.objektId ? [entry.objektId] : []))),
-    copyPairsOf(owned.map((entry) => ({ slug: entry.slug, objektId: entry.objektId, addresses }))),
-  );
-
-  return [...groupBySlug(owned)].flatMap(([slug, group]) => {
-    const { verdict, listIds } = collectionVerdict(group, addresses, holdings);
-    return verdict === "ok" ? [[slug, listIds] as [string, number[]]] : [];
+  const tokenIds = unique(owned.flatMap((entry) => entry.objektId ?? []));
+  const [holdings, reprints] = await Promise.all([
+    fetchHoldings(
+      tokenIds,
+      copyPairsOf(
+        owned.map((entry) => ({ slug: entry.slug, objektId: entry.objektId, addresses })),
+      ),
+    ),
+    reprintsAmong(tokenIds),
+  ]);
+  const versioned = withVersions(holdings, tokenIds, reprints, Date.now() - UNDECIDED_MS);
+  return [...groupByMatchKey(owned, versioned)].flatMap(([key, group]) => {
+    const { verdict, listIds } = collectionVerdict(group, addresses, versioned);
+    return verdict === "ok" ? [[key, listIds] as [string, number[]]] : [];
   });
 }
 
@@ -70,7 +79,7 @@ export async function fetchViewer(userId: string): Promise<Viewer> {
   const version =
     (await redisFailOpen("trade version", () => redis.get(tradeVersionKey(userId)))) ?? "0";
   const [haveIndex, saleLists, wantLists, wantRows] = await Promise.all([
-    getCache(`trade:have-lists:2:${userId}:${version}`, HAVE_TTL_SECONDS, () =>
+    getCache(`trade:have-lists:3:${userId}:${version}`, HAVE_TTL_SECONDS, () =>
       computeHaveIndex(userId),
     ),
     db
@@ -90,6 +99,7 @@ export async function fetchViewer(userId: string): Promise<Viewer> {
         listId: listEntries.listId,
         slug: listEntries.collectionSlug,
         ruleId: listEntries.ruleId,
+        version: listEntries.version,
       })
       .from(listEntries)
       .innerJoin(lists, eq(lists.id, listEntries.listId))
@@ -102,25 +112,9 @@ export async function fetchViewer(userId: string): Promise<Viewer> {
         ),
       ),
   ]);
-  const want = new Map<string, number[]>();
-  for (const row of wantRows) {
-    const listIds = want.get(row.slug!);
-    if (!listIds) want.set(row.slug!, [row.listId]);
-    else if (!listIds.includes(row.listId)) listIds.push(row.listId);
-  }
-  const handWant = new Map<string, number[]>();
-  const ruleRows = new Map<string, RuleWant[]>();
-  for (const row of wantRows) {
-    if (row.ruleId === null) {
-      const listIds = handWant.get(row.slug!) ?? [];
-      if (!listIds.includes(row.listId)) listIds.push(row.listId);
-      handWant.set(row.slug!, listIds);
-      continue;
-    }
-    const rules = ruleRows.get(row.slug!) ?? [];
-    rules.push({ ruleId: row.ruleId, listId: row.listId });
-    ruleRows.set(row.slug!, rules);
-  }
+  const { want, handWant, ruleRows } = wantIndexes(
+    wantRows.map((row) => ({ ...row, slug: row.slug! })),
+  );
   const have = new Map(haveIndex);
   const saleIds = new Set(saleLists.map((list) => list.id));
   const swapSaleIds = new Set(saleLists.flatMap((list) => (list.takesSwaps ? [list.id] : [])));

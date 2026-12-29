@@ -1,3 +1,5 @@
+import type { ObjektVersion } from "@repo/lib/reprint";
+
 import type { ListType } from "../schemas/list";
 import type { OpenToFlags } from "../schemas/open-to";
 import { groupPosts, type PostTag, tagsOf } from "../schemas/trade-post";
@@ -154,5 +156,11 @@ export type FeedEntry = {
   /** the trade ratio that applies (the entry's or rule's, else the list's); absent is 1:1 */
   ratio?: number;
   reprint?: true;
+  /** on a want that asks for one version; absent is Any */
+  version?: ObjektVersion;
+  /** on a copy too new for its missing mark to mean Original */
+  undecided?: true;
+  /** on a rule's Any that an exact want on its list leaves out: it answers nothing */
+  covered?: true;
   set?: EntrySet;
 };
