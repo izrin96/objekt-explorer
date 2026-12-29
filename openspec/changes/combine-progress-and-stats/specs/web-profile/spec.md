@@ -83,6 +83,10 @@ Every percent on the Progress tab SHALL round down, so 100% shows only when noth
 - **WHEN** a member has 2,999 of 3,000 collected
 - **THEN** their row reads 99.9%, not 100.0%
 
+#### Scenario: An exact percent
+- **WHEN** a member has 23 of 40 collected, and 29 of 50 in one season
+- **THEN** their row reads 57.5%, not 57.4%, and that season's Total reads 58%, not 57%
+
 ### Requirement: Overall panel
 The Progress tab SHALL open with an Overall panel that shows the percent collected with a bar, the collected count out of its total, and the objekts held. All three SHALL follow the filters.
 
@@ -177,6 +181,21 @@ The address SHALL name the open member and the open cell, so opening it again, o
 #### Scenario: Back
 - **WHEN** a visitor with a cell open goes to the Collection tab and presses Back once
 - **THEN** the same table and objekts are open
+
+### Requirement: A shared link scrolls to the open member
+When a page loads from an address whose `open` names a listed member, that member's row SHALL be brought to just under the top bar, once, as soon as the list shows. The page SHALL NOT be moved when there is an earlier scroll position to return to, or when the visitor has already scrolled. Focus SHALL NOT move.
+
+#### Scenario: Shared link to a member low in the list
+- **WHEN** a visitor opens a link with `open=Lynn`, and Lynn is the last of 24 members
+- **THEN** the page shows Lynn's row just under the top bar with their table below it, with no scrolling by the visitor
+
+#### Scenario: Link with only the Member filter
+- **WHEN** a visitor opens a link with `member=SeoYeon` and no `open`
+- **THEN** the page opens at its top, with SeoYeon's table open in the list
+
+#### Scenario: Coming back after scrolling
+- **WHEN** a visitor scrolls to an open cell's objekts, goes to the Collection tab and presses Back
+- **THEN** the page is at the scroll position they left, not at the member's row
 
 ### Requirement: An address that names something not shown
 A member or a cell on the address that the list or the table does not hold SHALL be ignored with no error, and SHALL show once the filters let it. A cell SHALL count only for the member the address names beside it.

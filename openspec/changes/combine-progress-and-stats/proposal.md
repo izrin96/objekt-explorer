@@ -12,7 +12,7 @@ A collector who opens a profile's Progress tab wants to know how complete each m
 - **The objekts of a cell.** A click on a cell shows that season and class's objekts below the table, the missing ones faded. A Missing only switch hides the ones the profile holds.
 - **Held counts in place of the pie charts.** Each member's row says how many objekts are held, and "Objekts held by season" is a list of sorted bars below the members.
 - **Two counts with two names.** Collected counts each collection once, without Welcome and Zero. Objekts held counts every copy of every class.
-- **The address keeps the open member and cell**, so a shared link and the back button return to the same view.
+- **The address keeps the open member and cell**, so a shared link and the back button return to the same view. A shared link also scrolls to the open member.
 - **The Member filter only narrows the list.** With one member picked, that member's table is open, so old links still show their detail.
 
 Routes: `/@$nickname/progress` and `/@$nickname/stats`. The tab row changes on every page of a profile.

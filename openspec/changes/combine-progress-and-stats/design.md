@@ -39,7 +39,11 @@ Alternative: build every member's table and sum it for the bar. Rejected: 24 tab
 
 ### 2. A percent rounds down
 
-Today `toFixed(1)` turns 2,999 of 3,000 into 100.0%. One helper rounds down, to one decimal in a row and the Overall panel, and to a whole number in the table, where there is no room for the decimal. It returns nothing for a total of 0, and the caller shows a dash.
+Today `toFixed(1)` turns 2,999 of 3,000 into 100.0%. One helper rounds down, to one decimal in a row and the Overall panel, and to a whole number in the table, where there is no room for the decimal.
+
+The helper multiplies before it divides: `Math.floor((collected * 1000) / total) / 10`, and `Math.floor((collected * 100) / total)` for the table. Rounding down a percent that was divided first is wrong for some exact values, because the division falls just short: 23 of 40 gives 57.4 and 29 of 50 gives 57. So it takes the two counts, never a percent, and `pct()` goes with the old functions.
+
+It returns nothing for a total of 0, and the caller shows a dash.
 
 ### 3. The address: `open` and `cell`
 
@@ -58,7 +62,13 @@ Alternative: use `member` for the open member, as today. Rejected by the owner: 
 
 When a member above closes, the page above the pressed row can lose over 1,000 px. Scroll anchoring would correct it, but not every browser has it, and it gives up when the focused part changes. The view notes the row's `top` on press and, in a layout effect once the new table is in, scrolls by the difference. For the same reason the table opens with no height animation.
 
-A shared link opens at the top of the page. It does not scroll down to the open member.
+A shared link does scroll. The list arrives after the router has put the page at its top, so the view does it itself: a layout effect that runs once, when the list first shows, calls `scrollIntoView({ block: "start", behavior: "instant" })` on the open row, which has `scroll-mt-18` as other scroll targets do. It runs only when all of these hold:
+
+- `open` on the address names the open member. A link with only `member` opens at the top, as today.
+- The router has no saved position for this history entry, read on the first render with `useElementScrollRestoration({ getElement: () => window })`, as `use-window-virtualizer-restore.ts` does. So Back and a reload return to where the visitor was.
+- `window.scrollY` is 0, so a visitor who scrolled while the page loaded is left alone.
+
+The router saves a position only after a scroll. A visitor who opened a member without ever scrolling, left and came back, is therefore brought to that row. Accepted: it is the row they had open.
 
 ### 5. With one member picked, the row is not a button
 
@@ -146,7 +156,7 @@ It sits in `ProgressView`, so it lives through a change of cell or member. The a
 
 ## Choices made in this plan
 
-The owner has not seen these. Each is easy to undo.
+The owner was shown the main ones on 2026-12-30 and asked for one change: a shared link now scrolls to the open member (Decision 4). Each of the rest is easy to undo.
 
 1. The Class filter leaves out Welcome and Zero (Decision 6).
 2. The check is neutral, not green (Decision 7).
@@ -159,9 +169,8 @@ The owner has not seen these. Each is easy to undo.
 9. A member with nothing in scope has no row. Today they show as 0/0.
 10. Percents round down (Decision 2).
 11. The table runs to the screen edges on a phone, and scrolls sideways under 390 px (Decision 9).
-12. A shared link does not scroll to the open member (Decision 4).
-13. Every season shows under "Objekts held by season", and the pie charts' percent goes (Decisions 8 and 9).
-14. The old address redirects with a temporary status (Decision 12).
+12. Every season shows under "Objekts held by season", and the pie charts' percent goes (Decisions 8 and 9).
+13. The old address redirects with a temporary status (Decision 12).
 
 ## Risks / Trade-offs
 
