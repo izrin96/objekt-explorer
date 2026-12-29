@@ -103,7 +103,7 @@ Alternative: keep `MemberProgressChart` (recharts). Rejected: a chart's bars are
 
 From top to bottom: the filter bar, the member list with Overall as its first row, "Objekts held by season".
 
-- **Overall** is a row, not a card. The owner chose it on 2026-12-30 over the built card, which was 1,390 px wide with little in it and pushed the members down. It uses the grid of the member rows, so its numbers line up with theirs. One line under it says what collected and held count.
+- **Overall** is a row, not a card. The owner chose it on 2026-12-30 over the built card, which was 1,390 px wide with little in it and pushed the members down. It uses the grid of the member rows, so its numbers line up with theirs. Nothing on the page explains the two counts: the owner prefers less text (2026-12-30).
 - **A member row** is one line: swatch, name, bar, percent, collected, held, caret. The number columns have fixed widths so the bars share both ends. Where the list is too narrow for a useful bar (a container query, about 560 px), the row takes three lines: name and percent, bar, collected and held. The DOM order is the reading order in both.
 - **The table** is `components/ui/table.tsx`, whose container already scrolls sideways; it gets `data-overflow-ok`. Season names sit in a sticky first column with the card's colour behind them. Cells are at least 40 px high.
 - **On a phone the table runs to both edges of the screen** (`-mx-5`). Measured with the site's font at 11 px headings and 4 px of padding on each side:
@@ -136,7 +136,6 @@ It sits in `ProgressView`, so it lives through a change of cell or member. The a
 | Key | en | ko | ja |
 | --- | --- | --- | --- |
 | `progress_collected_value` | {owned} of {total} | {total}개 중 {owned}개 | {total}種中{owned}種 |
-| `progress_counts_hint` | Collected counts each collection once, without Welcome and Zero. Held counts every copy of every class. | 수집은 컬렉션마다 한 번만 집계하며 Welcome과 Zero는 제외합니다. 보유는 모든 클래스의 중복 포함 전체 수량입니다. | 収集はコレクションごとに1回だけ数え、WelcomeとZeroを除きます。所有はすべてのクラスの重複を含む全枚数です。 |
 | `progress_held_count` | {count} held | {count}개 보유 | {count}枚所有 |
 | `progress_held_by_season` | Objekts held by season | 시즌별 보유 오브젝트 | シーズン別の所有Objekt |
 | `progress_total` | Total | 합계 | 合計 |
@@ -171,7 +170,7 @@ The owner was shown the main ones on 2026-12-30 and asked for one change: a shar
 
 ## Risks / Trade-offs
 
-- [Rows add up to more than the overall count, and a former member's objekts count only overall] → the spec says so. The page does not explain it; the line under Overall is about Collected and Held.
+- [Rows add up to more than the overall count, and a former member's objekts count only overall] → the spec says so. The page does not explain it.
 - [The percent of a member drops by 0.1 for some, from rounding down] → accepted; 100% then means complete.
 - [Up to 54 Tab stops in an open table] → pressing the row again closes it, and headers give screen readers table navigation. See Decision 10.
 - [Someone used the pie charts for their look] → the counts stay, on the rows and in the season bars.

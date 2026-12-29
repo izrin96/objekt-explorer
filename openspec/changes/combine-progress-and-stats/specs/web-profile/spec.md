@@ -88,7 +88,7 @@ Every percent on the Progress tab SHALL round down, so 100% shows only when noth
 - **THEN** their row reads 57.5%, not 57.4%, and that season's Total reads 58%, not 57%
 
 ### Requirement: Overall row
-The member list SHALL open with an Overall row in the columns of the members: the percent collected, larger than a member's, with a thicker neutral bar, collected out of total, and held. All SHALL follow the filters. It SHALL NOT be pressable. A line under it SHALL say what collected and held each count. With exactly one member picked, whose row says the same, there SHALL be no Overall row.
+The member list SHALL open with an Overall row in the columns of the members: the percent collected, larger than a member's, with a thicker neutral bar, collected out of total, and held. All SHALL follow the filters. It SHALL NOT be pressable. With exactly one member picked, whose row says the same, there SHALL be no Overall row.
 
 #### Scenario: One season
 - **WHEN** the visitor picks season Binary02

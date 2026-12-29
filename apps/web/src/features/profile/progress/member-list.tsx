@@ -123,7 +123,6 @@ function OverallRow({ count }: { count?: OverallCount }) {
           row={count && { ...count, member: m.progress_overall(), color: "var(--foreground)" }}
         />
       </div>
-      <p className="text-muted-foreground px-1.5 pb-2 text-xs">{m.progress_counts_hint()}</p>
     </div>
   );
 }

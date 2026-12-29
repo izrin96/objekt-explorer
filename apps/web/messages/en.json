@@ -967,7 +967,6 @@
   "profile_no_match_hint": "Nothing this profile holds fits the current filters.",
   "profile_matches_empty_hint": "Nothing transferable this profile holds is on your want lists, or none left after the filters.",
   "progress_overall": "Overall",
-  "progress_counts_hint": "Collected counts each collection once, without Welcome and Zero. Held counts every copy of every class.",
   "progress_held_by_season": "Objekts held by season",
   "progress_empty_title": "Nothing to measure",
   "progress_empty_hint": "No collection is in scope under the current filters, so there is no completion to show.",
