@@ -22,7 +22,8 @@ import { isSpinAddress, useProfileCatalogue } from "../use-profile-objekts";
 import { HeldBySeason } from "./held-by-season";
 import { MemberList, MemberListSkeleton } from "./member-list";
 import { OpenMember } from "./open-member";
-import { type CellKey, formatCell, openView } from "./open-view";
+import { OpenOverall } from "./open-overall";
+import { type CellKey, formatCell, OVERALL, openView } from "./open-view";
 import { useProgressOpen, useSetProgressOpen } from "./search-schema";
 import { catalogueTotals, listedMembers, memberRows } from "./shape-progress";
 import { useOpenRowScroll } from "./use-open-row-scroll";
@@ -66,7 +67,7 @@ export function ProgressView() {
   );
   const view = openView(search, rows, filters.member);
   const openRow = useOpenRowScroll({
-    member: view.member,
+    open: view.overall ? OVERALL : view.member,
     openedByAddress: view.openedByAddress,
     listReady: !isPending && rows.length > 0,
   });
@@ -109,10 +110,12 @@ export function ProgressView() {
           openMember={view.member}
           locked={view.locked}
           openRowRef={openRow.ref}
-          onToggle={(member, row) => {
+          overallOpen={view.overall}
+          onToggle={(name, isOpen, row) => {
             openRow.keepInPlace(row);
-            setOpen({ open: member === view.member ? undefined : member, cell: undefined });
+            setOpen({ open: isOpen ? undefined : name, cell: undefined });
           }}
+          renderOverall={(id) => <OpenOverall id={id} catalogue={catalogue} owned={owned} />}
           renderOpen={(row, id) => (
             <OpenMember
               id={id}

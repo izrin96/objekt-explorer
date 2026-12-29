@@ -88,7 +88,7 @@ Every percent on the Progress tab SHALL round down, so 100% shows only when noth
 - **THEN** their row reads 57.5%, not 57.4%, and that season's Total reads 58%, not 57%
 
 ### Requirement: Overall row
-The member list SHALL open with an Overall row in the columns of the members: the percent collected, larger than a member's, with a thicker neutral bar, collected out of total, and held. All SHALL follow the filters. It SHALL NOT be pressable. With exactly one member picked, whose row says the same, there SHALL be no Overall row.
+The member list SHALL open with an Overall row in the columns of the members: the percent collected, larger than a member's, with a thicker neutral bar, collected out of total, and held. All SHALL follow the filters. With exactly one member picked, whose row says the same, there SHALL be no Overall row.
 
 #### Scenario: One season
 - **WHEN** the visitor picks season Binary02
@@ -97,6 +97,21 @@ The member list SHALL open with an Overall row in the columns of the members: th
 #### Scenario: One member picked
 - **WHEN** the visitor picks only SeoYeon in the Member filter
 - **THEN** the list holds SeoYeon's row and no Overall row
+
+### Requirement: Overall by season and by class
+Pressing the Overall row SHALL open two lists directly under it, "By season", newest first, and "By class", in class order, and pressing it again SHALL close them. Each line SHALL show the name, a neutral bar, the percent collected, and collected out of total, over every collection in scope. Each list SHALL add up to the Overall row. Overall and the members SHALL share one open row: opening one closes the other. The address SHALL name it as `open=Overall`, with the same rules as an open member.
+
+#### Scenario: Open Overall
+- **WHEN** a visitor presses the Overall row, which reads 7,066/17,440
+- **THEN** both lists show under it, the collected counts of each add up to 7,066 and the totals to 17,440, and the row has not moved on the screen
+
+#### Scenario: Then a member
+- **WHEN** Overall is open and the visitor presses Kotone
+- **THEN** the two lists close and Kotone's table opens
+
+#### Scenario: Shared link with one member picked
+- **WHEN** a visitor opens a link with `open=Overall` and `member=Kotone`
+- **THEN** there is no Overall row, and Kotone's table is open
 
 ### Requirement: Member list
 Below the filters, the Progress tab SHALL list every member that has a collection in scope, highest percent first; members on the same percent go by the larger total, then by member order. Each row SHALL show the member's name and colour, a thin bar, the percent, collected out of total, and held. A former member SHALL be listed only when picked in the Member filter.

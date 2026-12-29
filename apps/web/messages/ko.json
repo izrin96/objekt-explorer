@@ -967,6 +967,8 @@
   "profile_no_match_hint": "이 프로필이 보유한 오브젝트 중 현재 필터에 맞는 것이 없습니다.",
   "profile_matches_empty_hint": "이 프로필이 보유한 전송 가능한 오브젝트 중 내 희망 목록에 있는 것이 없거나, 필터 후 남은 것이 없습니다.",
   "progress_overall": "전체",
+  "progress_by_season": "시즌별",
+  "progress_by_class": "클래스별",
   "progress_held_by_season": "시즌별 보유 오브젝트",
   "progress_empty_title": "측정할 항목 없음",
   "progress_empty_hint": "현재 필터에서 범위에 드는 컬렉션이 없어 표시할 달성도가 없습니다.",

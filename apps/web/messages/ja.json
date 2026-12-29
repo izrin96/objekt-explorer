@@ -967,6 +967,8 @@
   "profile_no_match_hint": "このプロフィールが所有するObjektに現在のフィルターと一致するものはありません。",
   "profile_matches_empty_hint": "このプロフィールが所有する譲渡可能なObjektのうち自分の希望リストにあるものがないか、フィルター後に残っていません。",
   "progress_overall": "全体",
+  "progress_by_season": "シーズン別",
+  "progress_by_class": "クラス別",
   "progress_held_by_season": "シーズン別の所有Objekt",
   "progress_empty_title": "集計対象がありません",
   "progress_empty_hint": "現在のフィルターでは対象のコレクションがないため、達成状況を表示できません。",

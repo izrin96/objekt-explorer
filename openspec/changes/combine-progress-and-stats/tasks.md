@@ -16,6 +16,7 @@ Each string of design.md, Decision 13, is added in en, ko and ja by the task tha
 - [x] 2.3 Build the open cell: heading, count, Missing only (`PickerSwitch`), cards and the "Nothing missing here." line, taking the card code from `class-card.tsx`, which goes. Verify on a local copy: the scenarios of "Objekts of a cell", "Missing only", "Shared link" and "Back"; a card's Add to list and the drawer work as before for a signed-in viewer.
 - [x] 2.4 Make Overall the first row of the member list and build "Objekts held by season". Remove `best`, `closest` and the old functions of `shape-progress.ts` that nothing uses any more. Verify: "One season" and "Two seasons" on a local copy, and the season counts add up to objekts held.
 - [ ] 2.5 Change `progress-skeleton.tsx` to the new shape: the Overall row, then thin rows (now `MemberListSkeleton` in `member-list.tsx`). Verify: with the network slowed, the list does not jump when the data arrives, and the structure test "the profile skeleton reaches neither the charts nor the objekt drawer" passes.
+- [x] 2.6 Let the Overall row open into "By season" and "By class". Verify: the scenarios of "Overall by season and by class" on a local copy, and nothing overflows at 390 px.
 
 ## 3. Statistics goes
 

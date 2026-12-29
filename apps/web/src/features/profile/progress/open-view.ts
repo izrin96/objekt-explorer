@@ -2,7 +2,10 @@ export type OpenSearch = { open?: string; cell?: string };
 
 export type CellKey = { season: string; class: string };
 
+export const OVERALL = "Overall";
+
 export type OpenView = {
+  overall: boolean;
   member: string | undefined;
   cell: CellKey | undefined;
   locked: boolean;
@@ -18,13 +21,15 @@ export function openView(
   const locked = names.size === 1;
   const wanted = locked ? [...names][0] : open?.toLowerCase();
   const member = rows.find((row) => row.member.toLowerCase() === wanted)?.member;
-  const openedByAddress = member !== undefined && open?.toLowerCase() === member.toLowerCase();
+  const overall = !locked && rows.length > 0 && open?.toLowerCase() === OVERALL.toLowerCase();
+  const named = member !== undefined && open?.toLowerCase() === member.toLowerCase();
 
   return {
+    overall,
     member,
-    cell: openedByAddress ? parseCell(cell) : undefined,
+    cell: named ? parseCell(cell) : undefined,
     locked: locked && member !== undefined,
-    openedByAddress,
+    openedByAddress: overall || named,
   };
 }
 

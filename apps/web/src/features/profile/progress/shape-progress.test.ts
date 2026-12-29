@@ -5,11 +5,13 @@ import type { GridObjekt, ValidObjekt } from "@repo/lib/types/objekt";
 import { unobtainableSlugs } from "@/lib/unobtainables";
 
 import {
+  catalogueTotals,
   floorPercent,
   heldBySeason,
   memberRows,
   memberTable,
   percentLabel,
+  seasonClassTable,
   listedMembers,
 } from "./shape-progress";
 
@@ -193,6 +195,29 @@ describe("memberTable", () => {
       expect(parts.reduce((sum, part) => sum + part.collected, 0)).toBe(row!.collected);
       expect(parts.reduce((sum, part) => sum + part.total, 0)).toBe(row!.total);
     }
+  });
+});
+
+describe("seasonClassTable", () => {
+  test("counts an objekt of several members once, and adds up to the overall count", () => {
+    const unit = objekt("u", { member: "A", members: ["A", "B"], class: "Unit" });
+    const catalogue = [
+      unit,
+      objekt("a"),
+      objekt("b", { season: "Binary01" }),
+      objekt(unobtainable, { season: "Binary01" }),
+      objekt("w", { class: "Welcome" }),
+    ];
+    const { seasons, classes, total } = seasonClassTable(catalogue, [unit, unit], comparators);
+    expect(seasons).toEqual([
+      { season: "Binary01", collected: 0, total: 1 },
+      { season: "Atom01", collected: 1, total: 2 },
+    ]);
+    expect(classes).toEqual([
+      { class: "First", collected: 0, total: 2 },
+      { class: "Unit", collected: 1, total: 1 },
+    ]);
+    expect(total).toEqual(catalogueTotals(catalogue, new Set(["u"])));
   });
 });
 

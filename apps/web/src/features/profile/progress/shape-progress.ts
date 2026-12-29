@@ -117,6 +117,18 @@ export function memberTable(
   catalogue: readonly ValidObjekt[],
   owned: readonly GridObjekt[],
   member: string,
+  comparators: Comparators,
+) {
+  return seasonClassTable(
+    catalogue.filter((objekt) => membersOf(objekt).includes(member)),
+    owned,
+    comparators,
+  );
+}
+
+export function seasonClassTable(
+  catalogue: readonly ValidObjekt[],
+  owned: readonly GridObjekt[],
   { compareSeason, compareClass }: Comparators,
 ) {
   const ownedSlugs = new Set(owned.map((objekt) => objekt.slug));
@@ -126,7 +138,7 @@ export function memberTable(
   const total: Count = { collected: 0, total: 0 };
 
   for (const objekt of catalogue) {
-    if (!isMeasuredClass(objekt) || !membersOf(objekt).includes(member)) continue;
+    if (!isMeasuredClass(objekt)) continue;
     const item = toItem(objekt, ownedSlugs);
     const key = formatCell(objekt);
     let cell = cells.get(key);

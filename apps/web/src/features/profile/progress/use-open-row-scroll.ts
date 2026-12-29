@@ -2,11 +2,11 @@ import { useElementScrollRestoration } from "@tanstack/react-router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 export function useOpenRowScroll({
-  member,
+  open,
   openedByAddress,
   listReady,
 }: {
-  member: string | undefined;
+  open: string | undefined;
   openedByAddress: boolean;
   listReady: boolean;
 }) {
@@ -43,7 +43,7 @@ export function useOpenRowScroll({
       top: press.row.getBoundingClientRect().top - press.top,
       behavior: "instant",
     });
-  }, [member]);
+  }, [open]);
 
   useLayoutEffect(() => {
     if (!listReady || arrived.current) return;
