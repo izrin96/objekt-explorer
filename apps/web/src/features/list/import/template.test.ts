@@ -9,4 +9,7 @@ test("the template has the columns that fit the list", () => {
   expect(templateCsv({ listType: "sale", isProfileBind: true })).toBe(
     "collection_id,serial,price,is_qyop,note",
   );
+  expect(templateCsv({ listType: "sale", isProfileBind: false })).toBe(
+    "collection_id,price,is_qyop,note,version",
+  );
 });

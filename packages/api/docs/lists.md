@@ -36,6 +36,14 @@ Whether a set is missing an objekt is decided once, by `settleSets` (`lib/list-s
 
 Every set write to an existing list runs under its row lock (`lockList`), taking the list's row before any `list_bundle` or `list_entries` row. The drain takes no list lock and updates the same entries in no shared order, so make, edit, ungroup and keep turn a deadlock into `list_set_changed`; a copy that writes sets does not. `keepSet` asks the indexer which members can be traded before its transaction, then compares the members again under the lock. The writers leave `touchList` to their route, which keeps `sets.ts` free of Redis for a module the worker bundles to import.
 
+## Versions
+
+On a sale list not bound to a profile, a hand-added entry can say which version it sells: `list_entries.version` is `original`, `reprint` or null (nobody said). `takesVersion` (`schemas/list.ts`) decides which lists take one, and `canBeReprint` (`@repo/lib/reprint`) which collections have a reprint to sell. A bound list never stores a version: its copies have their own mark in the indexer.
+
+A collection has two sides there, the `reprint` rows and all the others, and every row of a side has the same price or QYOP and the same note. A null row is on the Original side but is never called Original. The rules are in `@repo/lib/list-version`, which the import preview uses too. Add, import and both forms of Set price write through `services/list/version-asks.ts`. A copy skips what the target already has and carries the rest as it is, and rows older than versions, or priced one by one (`list.updateEntryPrices` without `everyCopy`, which older tabs send), can differ. Such a side becomes one ask the next time one is written to it.
+
+Every writer of a side takes `lockList` before it reads the rows, or two adds at once each keep their own price. No index can hold the rule: several rows of a side are several copies for sale, so a unique key would forbid the second copy, and a check sees one row at a time.
+
 ## Want count
 
 "Want 3" of a collection is three hand-added `list_entries` rows of it on the want list: same `list_id` and `collection_slug`, null `objekt_id` and `rule_id`. No column holds the number, so matching, alerts, Trade tiles, the CSV and `/api/v1` read it as they read any rows. The most is `WANT_COUNT_MAX` (20). A rule's row for the same collection adds nothing to the number, and nothing sets or lowers it.

@@ -1,6 +1,9 @@
 import { expect, test } from "bun:test";
 
-import { pinToPreview } from "./save-rows";
+import { planImport } from "@repo/api/lib/list-import";
+import type { ImportRow } from "@repo/api/schemas/list-import";
+
+import { pinToPreview, savedCounts } from "./save-rows";
 
 const pin = (row: number, tokenId: string) => ({
   row,
@@ -29,4 +32,33 @@ test("a row is pinned to the copy the preview chose, and keeps its values", () =
     { row: 3, slug: "a", serial: 7, note: "x", tokenId: "12" },
     { row: 4, tokenId: "9" },
   ]);
+});
+
+test("a version whose ask comes from two rows is saved as the preview showed it", () => {
+  const rows: ImportRow[] = [
+    { row: 2, slug: "a", price: 6, version: "reprint" },
+    { row: 3, slug: "a", note: "mint", version: "reprint" },
+  ];
+  const plan = (sent: ImportRow[]) =>
+    planImport(
+      { listType: "sale", ratio: null },
+      sent,
+      { bound: false, slugs: new Set(["a"]), slugByToken: new Map(), versioned: new Set(["a"]) },
+      [{ id: 1, collectionSlug: "a", objektId: null, price: 5, version: "reprint" }],
+    );
+  const preview = plan(rows);
+  const sent = pinToPreview(rows, { ...preview, pins: [] });
+
+  expect(sent).toEqual(rows);
+  expect(plan(sent).asks).toEqual(preview.asks);
+  expect(savedCounts(sent, { added: 0, repriced: preview.repriced })).toEqual({
+    added: 0,
+    updated: 1,
+    fewer: 0,
+  });
+});
+
+test("an old server's result, without repriced, counts as before", () => {
+  const rows = [2, 3, 4].map((row) => ({ row, slug: "a" }));
+  expect(savedCounts(rows, { added: 2 })).toEqual({ added: 2, updated: 0, fewer: 1 });
 });

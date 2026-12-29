@@ -171,3 +171,38 @@ describe("season first", () => {
     );
   });
 });
+
+describe("versions", () => {
+  const plain = objekt("SeoYeon", "Atom01", "101Z");
+  const original = { ...plain, version: "original" as const };
+  const reprint = { ...plain, version: "reprint" as const };
+
+  test("each version is its own item, marked before its quantity", () => {
+    expect(run([original, reprint, reprint], { showQuantity: true })).toBe(
+      "SeoYeon A101Z (Original) A101Z (RS) (x2)",
+    );
+    expect(run([original, reprint, reprint])).toBe("SeoYeon A101Z (Original) A101Z (RS)");
+  });
+
+  test("entries with no version stay apart from the marked ones", () => {
+    expect(run([plain, plain, reprint], { showQuantity: true })).toBe(
+      "SeoYeon A101Z (RS) A101Z (x2)",
+    );
+  });
+
+  test("the marks keep their capitals in lower case", () => {
+    expect(run([original, reprint], { lowercaseCollection: true })).toBe(
+      "SeoYeon a101z (Original) a101z (RS)",
+    );
+  });
+
+  test.each([
+    ["none", "default", "SeoYeon A101Z (RS)"],
+    ["season", "default", "**SeoYeon**\nAtom01 A101Z (RS)"],
+    ["season", "compact", "__SeoYeon__ **Atom01** A101Z (RS)"],
+    ["season-first", "default", "**Atom01**\nSeoYeon A101Z (RS)"],
+    ["season-first", "compact", "__Atom01__ **SeoYeon** A101Z (RS)"],
+  ] as const)("grouped by %s, %s style", (groupByMode, style, expected) => {
+    expect(run([reprint], { groupByMode, style })).toBe(expected);
+  });
+});

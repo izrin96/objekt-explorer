@@ -4,6 +4,8 @@ import { collections, objekts } from "@repo/db/indexer/schema";
 import { listEntries, lists } from "@repo/db/schema";
 import type { List, ListEntry } from "@repo/db/schema";
 import { chunkMap } from "@repo/lib";
+import { planVersionAdds, type VersionAdd } from "@repo/lib/list-version";
+import { canBeReprint } from "@repo/lib/reprint";
 import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import type * as z from "zod";
 
@@ -11,16 +13,19 @@ import { TOKEN_CHUNK_SIZE } from "../../constants";
 import { collectionAddCounts, tokenAddCounts } from "../../lib/list-add-counts";
 import { keepTransferable } from "../../lib/list-transferable";
 import { refuse } from "../../lib/refuse";
+import { unique } from "../../lib/unique";
 import { countChange, fitWants } from "../../lib/want-count";
 import {
   type AddSource,
   type setCountInputSchema,
   type setRatioInputSchema,
+  takesVersion,
   type updateEntryPricesInputSchema,
 } from "../../schemas/list";
 import { isReprint } from "../objekt/reprint";
 import { lockList } from "./lock";
 import { touchList } from "./shared";
+import { readVersionRows, writeSideAsks } from "./version-asks";
 
 type AddableList = Pick<List, "id" | "listType" | "isProfileBind" | "profileAddress">;
 
@@ -61,6 +66,10 @@ export async function addEntries(
   untransferable: number;
   overLimit: number;
 }> {
+  const versions = from.type === "collections" ? from.versions : undefined;
+  const versionable = takesVersion(list.listType, list.isProfileBind);
+  if (!versionable && versions?.some((version) => version !== null)) refuseVersion();
+
   const owner = list.isProfileBind ? list.profileAddress?.toLowerCase() : undefined;
 
   if (owner) {
@@ -113,7 +122,21 @@ export async function addEntries(
     );
   }
 
-  const known = await knownSlugs(from.slugs);
+  const { known, versioned } = await readCollections(from.slugs);
+  if (versionable && versions) {
+    const adds = from.slugs.flatMap((slug, i): VersionAdd[] =>
+      known.has(slug) ? [{ slug, version: versions[i] ?? null, ...pricing }] : [],
+    );
+    if (adds.some((add) => add.version !== null && !versioned.has(add.slug))) refuseVersion();
+    const rows = await addVersioned(list.id, adds, skipDups);
+    return {
+      rows,
+      skipped: from.slugs.length - rows.length,
+      unowned: 0,
+      untransferable: 0,
+      overLimit: 0,
+    };
+  }
   let slugs = from.slugs.filter((slug) => known.has(slug));
   if (list.listType === "want") {
     const { rows, skipped, overLimit } = await addWants(list.id, slugs, skipDups);
@@ -194,19 +217,59 @@ async function addWants(listId: number, slugs: string[], skipDups: boolean) {
   return added;
 }
 
-export async function knownSlugs(slugs: string[]) {
-  const found = await chunkMap(Array.from(new Set(slugs)), TOKEN_CHUNK_SIZE, (batch) =>
+function refuseVersion(): never {
+  refuse("BAD_REQUEST", "list_version", "This objekt or list takes no Original or RS");
+}
+
+async function addVersioned(listId: number, adds: VersionAdd[], skipDups: boolean) {
+  if (adds.length === 0) return [];
+  const slugs = unique(adds.map((add) => add.slug));
+  const rows = await db.transaction(async (tx) => {
+    await lockList(tx, listId);
+    const held = await readVersionRows(tx, listId, slugs);
+    const { add, asks } = planVersionAdds(held, adds, { skipDups });
+    await writeSideAsks(tx, listId, asks);
+    return chunkMap(add, TOKEN_CHUNK_SIZE, (batch) =>
+      tx
+        .insert(listEntries)
+        // oxlint-disable-next-line oxc/no-map-spread
+        .values(batch.map(({ slug, ...row }) => ({ listId, collectionSlug: slug, ...row })))
+        .returning(),
+    );
+  });
+  if (rows.length > 0) await touchList([listId]);
+  return rows;
+}
+
+export async function readCollections(slugs: string[]) {
+  const found = await chunkMap(unique(slugs), TOKEN_CHUNK_SIZE, (batch) =>
     indexer
-      .select({ slug: collections.slug })
+      .select({
+        slug: collections.slug,
+        artist: collections.artist,
+        season: collections.season,
+        onOffline: collections.onOffline,
+      })
       .from(collections)
       .where(inArray(collections.slug, batch)),
   );
-  return new Set(found.map((row) => row.slug));
+  return {
+    known: new Set(found.map((row) => row.slug)),
+    versioned: new Set(found.filter(canBeReprint).map((row) => row.slug)),
+  };
 }
 
 export const readHandAdded = (from: typeof db | Tx, listId: number) =>
   from
-    .select({ collectionSlug: listEntries.collectionSlug, objektId: listEntries.objektId })
+    .select({
+      id: listEntries.id,
+      collectionSlug: listEntries.collectionSlug,
+      objektId: listEntries.objektId,
+      price: listEntries.price,
+      isQyop: listEntries.isQyop,
+      note: listEntries.note,
+      version: listEntries.version,
+    })
     .from(listEntries)
     .where(and(eq(listEntries.listId, listId), isNull(listEntries.ruleId)));
 

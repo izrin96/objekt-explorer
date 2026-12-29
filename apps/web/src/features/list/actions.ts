@@ -8,6 +8,7 @@ import { orpc } from "@/lib/orpc";
 import { refusalText } from "@/lib/refusal";
 import { m } from "@/paraglide/messages";
 
+import { savedCounts } from "./import/save-rows";
 import { LIST_QUERY_KEY } from "./queries";
 
 function useListInvalidation() {
@@ -191,26 +192,23 @@ export function useAddToList() {
   );
 }
 
-// TanStack holds a save started offline until the network is back; the dialog can close meanwhile
-export function isSaving(add: ReturnType<typeof useAddToList>) {
-  return add.isPending && !add.isPaused;
-}
-
 export function useImportEntries() {
   const invalidate = useListInvalidation();
 
   return useMutation(
     orpc.list.importEntries.mutationOptions({
-      onSuccess: ({ added }, { rows }) => {
-        const fewer = rows.length - added;
+      onSuccess: (result, { rows }) => {
+        const { added, updated, fewer } = savedCounts(rows, result);
+        const told = [
+          added > 0 && m.list_import_added({ count: formatCount(added) }),
+          updated > 0 && m.list_import_updated({ count: formatCount(updated) }),
+        ].filter((text) => text !== false);
+        const [title = m.actions_add_to_list_nothing(), ...rest] = told;
+        if (fewer > 0) rest.push(m.list_import_added_fewer({ count: formatCount(fewer) }));
         toastManager.add({
-          type: added > 0 ? "success" : "info",
-          title:
-            added > 0
-              ? m.list_import_added({ count: formatCount(added) })
-              : m.actions_add_to_list_nothing(),
-          description:
-            fewer > 0 ? m.list_import_added_fewer({ count: formatCount(fewer) }) : undefined,
+          type: told.length > 0 ? "success" : "info",
+          title,
+          description: rest.join(" · ") || undefined,
         });
       },
       onError: (error) => {
@@ -309,6 +307,26 @@ export function useUpdateEntryPrices() {
           description: refusalText(error),
         });
       },
+    }),
+  );
+}
+
+export function useSetVersionPrices() {
+  const invalidate = useListInvalidation();
+
+  return useMutation(
+    orpc.list.setVersionPrices.mutationOptions({
+      onSuccess: () => {
+        toastManager.add({ type: "success", title: m.list_manage_objekt_set_price_success() });
+      },
+      onError: (error) => {
+        toastManager.add({
+          type: "error",
+          title: m.list_manage_objekt_set_price_error(),
+          description: refusalText(error),
+        });
+      },
+      onSettled: (_data, _error, { slug }) => invalidate(slug),
     }),
   );
 }

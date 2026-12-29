@@ -1,5 +1,7 @@
 import type { Collection, Objekt } from "@repo/db/indexer/schema";
 
+import type { ObjektVersion } from "../reprint";
+
 export type CollectionField =
   | "id"
   | "createdAt"
@@ -45,6 +47,7 @@ export type ListEntryFields = {
   isQyop: boolean;
   note: string | null;
   ratio: number | null;
+  version?: ObjektVersion;
   set?: {
     id: number;
     size: number;

@@ -1,3 +1,5 @@
+import type { ObjektVersion } from "@repo/lib/reprint";
+
 import { type ListType, WANT_COUNT_MAX } from "../schemas/list";
 import type { CopyMode } from "../schemas/list-copy";
 import type { ListRuleDef } from "../schemas/list-rule";
@@ -11,6 +13,7 @@ export type CopySourceEntry = {
   isQyop: boolean;
   note: string | null;
   ratio: number | null;
+  version: ObjektVersion | null;
   sourceSetId: number | null;
 };
 
@@ -21,10 +24,17 @@ export type CopyRow = {
   isQyop: boolean;
   note: string | null;
   ratio: number | null;
+  version?: ObjektVersion;
   sourceSetId?: number | null;
 };
 
-export type OwnedCopy = { id: string; serial: number };
+export type OwnedCopy = { id: string; serial: number; reprint?: boolean };
+
+/** Given when the target takes versions; both sets matter only for a bound source. */
+export type CopyVersions = {
+  reprintTokens: ReadonlySet<string>;
+  versioned: ReadonlySet<string>;
+};
 
 export function heldTokens(found: readonly { id: string; transferable: boolean }[]): Set<string> {
   return new Set(keepTransferable(found).kept.map((row) => row.id));
@@ -49,6 +59,7 @@ export function buildCopyRows(
   carryPrices: boolean,
   carryRatios = false,
   targetType?: ListType,
+  versions?: CopyVersions,
 ): { rows: CopyRow[]; carried: number; leftOut: number } {
   const rows: CopyRow[] = [];
   let leftOut = 0;
@@ -71,7 +82,12 @@ export function buildCopyRows(
         continue;
       }
       counts.set(collectionSlug, count + 1);
-      rows.push({ collectionSlug, objektId: null, ...priced(entry) });
+      rows.push({
+        collectionSlug,
+        objektId: null,
+        ...priced(entry),
+        ...(versions && entry.version && { version: entry.version }),
+      });
     }
     return { rows, carried: rows.length, leftOut };
   }
@@ -99,15 +115,29 @@ export function buildCopyRows(
       highest.set(collectionSlug, Math.max(ratio, highest.get(collectionSlug) ?? ratio));
     }
   }
+  // a bound copy takes only the versions its source names, or all when one entry names none
+  const named = new Map<string, Set<ObjektVersion | null>>();
+  if (held) {
+    for (const { collectionSlug, version } of entries) {
+      if (collectionSlug === null) continue;
+      named.set(collectionSlug, (named.get(collectionSlug) ?? new Set()).add(version));
+    }
+  }
   const seen = new Set<string>();
   let carried = 0;
-  for (const { collectionSlug } of entries) {
+  for (const { collectionSlug, objektId } of entries) {
     if (collectionSlug === null) {
       leftOut++;
       continue;
     }
-    if (seen.has(collectionSlug)) continue;
-    seen.add(collectionSlug);
+    const reprint =
+      !held &&
+      !!versions?.versioned.has(collectionSlug) &&
+      objektId !== null &&
+      versions.reprintTokens.has(objektId);
+    const key = JSON.stringify([collectionSlug, reprint]);
+    if (seen.has(key)) continue;
+    seen.add(key);
     if (!held) {
       rows.push({
         collectionSlug,
@@ -116,11 +146,15 @@ export function buildCopyRows(
         isQyop: false,
         note: null,
         ratio: highest.get(collectionSlug) ?? null,
+        ...(reprint && { version: "reprint" }),
       });
-      carried++;
+      if (!seen.has(JSON.stringify([collectionSlug, !reprint]))) carried++;
       continue;
     }
-    const copies = held.get(collectionSlug);
+    const wanted = named.get(collectionSlug)!;
+    const copies = held
+      .get(collectionSlug)
+      ?.filter((copy) => wanted.has(null) || wanted.has(copy.reprint ? "reprint" : "original"));
     if (!copies?.length) {
       leftOut++;
       continue;

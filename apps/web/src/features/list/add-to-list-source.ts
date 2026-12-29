@@ -1,8 +1,15 @@
-import type { AddSource, PublicList, addToListInputSchema } from "@repo/api/schemas/list";
+import {
+  type AddSource,
+  type PublicList,
+  type addToListInputSchema,
+  takesVersion,
+} from "@repo/api/schemas/list";
+import { canBeReprint, type ObjektVersion } from "@repo/lib/reprint";
 import type { ListEntryFields, OwnedObjekt, ValidObjekt } from "@repo/lib/types/objekt";
 import type * as z from "zod";
 
 import { isObjektOwned } from "@/features/objekt/objekt-utils";
+import { allReprints, isReprint } from "@/features/objekt/reprint";
 import { isSameAddress } from "@/lib/address";
 
 export type AddableObjekt = ValidObjekt & Partial<ListEntryFields>;
@@ -112,8 +119,16 @@ export function previewRows(
   });
 }
 
+// a combined card passes one copy for all of them, so its mark is read from every copy
+function showsReprint(objekt: AddableObjekt, target: AddTarget): boolean {
+  if (target.combined !== true || target.copies === undefined) return isReprint(objekt);
+  // a copy still to load may be an original, unless the Version filter narrowed them
+  if (target.copiesPartial === true && target.oneVersion !== true) return false;
+  return allReprints(target.copies.filter((copy) => copy.slug === objekt.slug));
+}
+
 export function toSource(
-  list: TargetList,
+  list: TargetList & Pick<PublicList, "listType">,
   target: AddTarget,
   {
     address,
@@ -123,7 +138,15 @@ export function toSource(
 ): { from: AddSource; dropped: number; untransferable: number } | null {
   const { objekts, combined } = target;
   const slugs = () => ({
-    from: { type: "collections", slugs: objekts.map((o) => o.slug) } as const,
+    from: {
+      type: "collections" as const,
+      slugs: objekts.map((o) => o.slug),
+      ...(takesVersion(list.listType, list.isProfileBind) && {
+        versions: objekts.map((o): ObjektVersion | null =>
+          showsReprint(o, target) && canBeReprint(o) ? "reprint" : null,
+        ),
+      }),
+    },
     dropped: 0,
     untransferable: 0,
   });
@@ -167,6 +190,14 @@ export function toSource(
   };
 }
 
+function withoutRepeats(from: Extract<AddSource, { type: "collections" }>): AddSource {
+  const { slugs, versions } = from;
+  if (!versions) return { ...from, slugs: [...new Set(slugs)] };
+  const kept = new Map(slugs.map((slug, i) => [JSON.stringify([slug, versions[i]]), i]));
+  const at = [...kept.values()];
+  return { ...from, slugs: at.map((i) => slugs[i]!), versions: at.map((i) => versions[i]!) };
+}
+
 export function addToListInput(a: {
   slug: string;
   skipDups: boolean;
@@ -179,10 +210,7 @@ export function addToListInput(a: {
   return {
     slug: a.slug,
     skipDups: a.skipDups,
-    from:
-      a.skipDups && a.from.type === "collections"
-        ? { ...a.from, slugs: [...new Set(a.from.slugs)] }
-        : a.from,
+    from: a.skipDups && a.from.type === "collections" ? withoutRepeats(a.from) : a.from,
     ...(a.isSale && {
       isQyop: a.isQyop,
       price: a.isQyop || !a.price ? null : a.price,

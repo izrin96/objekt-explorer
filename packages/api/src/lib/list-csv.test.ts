@@ -36,9 +36,9 @@ const rule: ListRuleDef & { ratio: number | null } = {
 const lines = (csv: string) => csv.split("\n");
 
 describe("listCsv", () => {
-  test("the header keeps its column order, ratio last", () => {
+  test("the header keeps its column order, version last", () => {
     expect(lines(listCsv([], [], null))[0]).toBe(
-      "collection_slug,collection_id,season,member,artist,class,collection_no,on_offline,serial,token_id,transferable,price,is_qyop,note,rule,ratio",
+      "collection_slug,collection_id,season,member,artist,class,collection_no,on_offline,serial,token_id,transferable,price,is_qyop,note,rule,ratio,version",
     );
   });
 
@@ -47,18 +47,41 @@ describe("listCsv", () => {
       listCsv([{ ...entry, serial: 12, tokenId: "4001", transferable: true }, entry], [], null),
     );
     expect(owned).toBe(
-      "yooyeon-cream02-201z,Cream02 YooYeon 201Z,Cream02,YooYeon,triples,Special,201Z,online,12,4001,true,,false,,,",
+      "yooyeon-cream02-201z,Cream02 YooYeon 201Z,Cream02,YooYeon,triples,Special,201Z,online,12,4001,true,,false,,,,",
     );
     expect(any).toBe(
-      "yooyeon-cream02-201z,Cream02 YooYeon 201Z,Cream02,YooYeon,triples,Special,201Z,online,,,,,false,,,",
+      "yooyeon-cream02-201z,Cream02 YooYeon 201Z,Cream02,YooYeon,triples,Special,201Z,online,,,,,false,,,,",
     );
   });
 
   test("rules come first, named in the rule column, and each row falls back to the list's ratio", () => {
     const [, ruleRow, entryRow] = lines(listCsv([entry], [{ ...rule, ratio: null }], 2));
-    expect(ruleRow).toBe(",,,,,,,,,,,,,,any tripleS,2");
-    expect(entryRow!.endsWith(",2")).toBe(true);
-    expect(lines(listCsv([], [rule], 2))[1]!.endsWith(",3")).toBe(true);
+    expect(ruleRow).toBe(",,,,,,,,,,,,,,any tripleS,2,");
+    expect(entryRow!.endsWith(",2,")).toBe(true);
+    expect(lines(listCsv([], [rule], 2))[1]!.endsWith(",3,")).toBe(true);
+  });
+
+  test("version is filled where the owner has said it, and empty otherwise", () => {
+    const [, original, reprint, unsaid, bound, ruleRow] = lines(
+      listCsv(
+        [
+          { ...entry, version: "original" },
+          { ...entry, version: "reprint" },
+          entry,
+          Object.assign({ reprint: true as const, tokenId: "4001" }, entry),
+        ],
+        [],
+        null,
+      ).concat("\n", lines(listCsv([], [rule], null))[1]!),
+    );
+    const versionOf = (line: string | undefined) => line!.split(",").at(-1);
+    expect([original, reprint, unsaid, bound, ruleRow].map(versionOf)).toEqual([
+      "original",
+      "reprint",
+      "",
+      "",
+      "",
+    ]);
   });
 
   test("a note is escaped, a formula included", () => {

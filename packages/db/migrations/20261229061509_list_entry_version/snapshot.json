@@ -1,0 +1,135 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1e27eb5b-b898-44d7-99ba-f5f0ea46e8b3",
+  "prevIds": [
+    "673aada6-2ab9-4914-be39-2a7aa1b27fb8"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "list_entries",
+        "version"
+      ],
+      "writes": [
+        "s|col|public.list_entries.version",
+        "n|col|public.list_entries.version",
+        "e|col|public.list_entries.version"
+      ],
+      "reads": [
+        "n|tbl|public.list_entries",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "list_entries",
+        "list_entries_version_idx"
+      ],
+      "writes": [
+        "s|idx|public.list_entries_version_idx",
+        "n|idx|public.list_entries_version_idx",
+        "e|idx|public.list_entries_version_idx",
+        "n|rel|public.list_entries_version_idx"
+      ],
+      "reads": [
+        "n|tbl|public.list_entries",
+        "n|sch|public",
+        "n|col|public.list_entries.list_id",
+        "n|col|public.list_entries.collection_slug",
+        "n|col|public.list_entries.version"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "list_entries"
+      ],
+      "writes": [
+        "s|ck|public.list_entries.list_entries_version_check",
+        "n|ck|public.list_entries.list_entries_version_check",
+        "e|ck|public.list_entries.list_entries_version_check",
+        "n|con|public.list_entries.list_entries_version_check"
+      ],
+      "reads": [
+        "n|tbl|public.list_entries",
+        "n|sch|public",
+        "n|col|public.list_entries.version"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "list_entries",
+        "name": "version",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "list_entries",
+        "name": "list_entries_version_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "list_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "collection_slug",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "version",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "version IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "list_entries",
+        "name": "list_entries_version_check",
+        "value": "\"version\" IN ('original', 'reprint')",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

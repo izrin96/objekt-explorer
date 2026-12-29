@@ -1,7 +1,8 @@
-import type { ListType } from "@repo/api/schemas/list";
+import { type ListType, takesVersion } from "@repo/api/schemas/list";
 import { IMPORT_ROWS_MAX, IMPORT_TEXT_MAX, type ImportRow } from "@repo/api/schemas/list-import";
 import { takesRatio, TRADE_RATIOS } from "@repo/api/schemas/trade-ratio";
 import { slugifyObjekt } from "@repo/lib";
+import { OBJEKT_VERSIONS } from "@repo/lib/reprint";
 
 export type Cell = string | number | boolean | Date | null | undefined;
 
@@ -12,7 +13,8 @@ export type FileProblemReason =
   | "bad_note"
   | "bad_ratio"
   | "bad_serial"
-  | "bad_token";
+  | "bad_token"
+  | "bad_version";
 
 export type FileProblem = { row: number; reason: FileProblemReason };
 
@@ -30,10 +32,13 @@ export type ImportRowsResult =
 type ImportList = { listType: ListType; isProfileBind: boolean };
 type Get = (column: string) => Cell;
 
-const VALUE_COLUMNS = ["price", "is_qyop", "note", "ratio"];
+const VALUE_COLUMNS = ["price", "is_qyop", "note", "ratio", "version"];
 
-export function valueColumnsOf(listType: ListType) {
-  if (listType === "sale") return ["price", "is_qyop", "note"];
+export function valueColumnsOf({ listType, isProfileBind }: ImportList) {
+  if (listType === "sale") {
+    const priced = ["price", "is_qyop", "note"];
+    return takesVersion(listType, isProfileBind) ? [...priced, "version"] : priced;
+  }
   return takesRatio(listType) ? ["ratio"] : [];
 }
 
@@ -114,6 +119,13 @@ function readRatio(cell: Cell) {
   return TRADE_RATIOS.find((ratio) => String(ratio) === text) ?? UNREADABLE;
 }
 
+function readVersion(cell: Cell) {
+  const text = textOf(cell).toLowerCase();
+  if (text === "") return undefined;
+  if (text === "rs") return "reprint";
+  return OBJEKT_VERSIONS.find((version) => version === text) ?? UNREADABLE;
+}
+
 function readRow(
   row: number,
   get: Get,
@@ -146,6 +158,12 @@ function readRow(
     const note = readNote(get("note"));
     if (note === UNREADABLE) return "bad_note";
     if (note !== undefined) entry.note = note;
+  }
+
+  if (takesVersion(listType, isProfileBind)) {
+    const version = readVersion(get("version"));
+    if (version === UNREADABLE) return "bad_version";
+    if (version !== undefined) entry.version = version;
   }
 
   if (takesRatio(listType)) {
@@ -182,7 +200,7 @@ export function importRows(
   const columns = readHeader(cells[0]!);
   if (!namesObjekts(columns)) return { ok: false, reason: "no_columns" };
 
-  const used = valueColumnsOf(list.listType);
+  const used = valueColumnsOf(list);
   const unused = VALUE_COLUMNS.filter((name) => !used.includes(name));
   const filled = new Set<string>();
 

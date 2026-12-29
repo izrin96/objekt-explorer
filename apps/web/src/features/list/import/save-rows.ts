@@ -13,3 +13,11 @@ export function pinToPreview(
     return tokenId === undefined ? row : { ...row, tokenId };
   });
 }
+
+export function savedCounts(
+  rows: readonly ImportRow[],
+  { added, repriced = [] }: Pick<ImportResult, "added" | "repriced">,
+) {
+  const repricedRows = repriced.reduce((total, version) => total + version.rows.length, 0);
+  return { added, updated: repriced.length, fewer: rows.length - added - repricedRows };
+}

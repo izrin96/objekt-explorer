@@ -20,6 +20,7 @@ const HEADERS = [
   "note",
   "rule",
   "ratio",
+  "version",
 ];
 
 type CsvEntry = Pick<
@@ -36,6 +37,7 @@ type CsvEntry = Pick<
   | "isQyop"
   | "note"
   | "ratio"
+  | "version"
 > & { serial?: number | null; tokenId?: string | null; transferable?: boolean | null };
 
 export function listCsv(
@@ -43,11 +45,13 @@ export function listCsv(
   rules: (ListRuleDef & { ratio: number | null })[],
   listRatio: number | null,
 ) {
-  const blank = Array.from({ length: HEADERS.length - 2 }, () => "");
+  const blank = Array.from({ length: HEADERS.length - 3 }, () => "");
   const ratioOf = (own: number | null) => String(own ?? listRatio ?? "");
   return [
     HEADERS.join(","),
-    ...rules.map((rule) => [...blank, escapeCSV(ruleLine(rule)), ratioOf(rule.ratio)].join(",")),
+    ...rules.map((rule) =>
+      [...blank, escapeCSV(ruleLine(rule)), ratioOf(rule.ratio), ""].join(","),
+    ),
     ...entries.map((e) =>
       [
         e.slug,
@@ -66,6 +70,7 @@ export function listCsv(
         e.note,
         "",
         ratioOf(e.ratio),
+        e.version,
       ]
         .map((v) => escapeCSV(String(v ?? "")))
         .join(","),

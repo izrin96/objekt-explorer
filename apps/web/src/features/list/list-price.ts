@@ -1,3 +1,5 @@
+import { sideKey } from "@repo/lib/list-version";
+import { canBeReprint, type ObjektVersion } from "@repo/lib/reprint";
 import type { ListObjekt } from "@repo/lib/types/objekt";
 
 import { formatCurrency } from "@/features/settings/currency-format";
@@ -15,7 +17,7 @@ export function stackPriceText(ask: StackAsk, format: (amount: number) => string
 }
 
 type EntryPrice = Pick<ListObjekt, "price" | "isQyop">;
-type EntryTerms = EntryPrice & Pick<ListObjekt, "note">;
+type EntryTerms = EntryPrice & Pick<ListObjekt, "note" | "version">;
 
 export function entriesAsk(entries: readonly EntryPrice[]): StackAsk {
   const prices = entries.flatMap(({ price, isQyop }) => (isQyop || price === null ? [] : [price]));
@@ -57,17 +59,40 @@ export function entriesDiffer(entries: readonly EntryTerms[]): boolean {
   return new Set(entries.map(termsKey)).size > 1;
 }
 
-export type NotedPrice<T> = { note: string | null; entries: T[] };
+export type NotedPrice<T> = { note: string | null; version: ObjektVersion | null; entries: T[] };
 
 export function notedPrices<T extends EntryTerms & { entryId: number }>(
   entries: readonly T[],
 ): NotedPrice<T>[] | null {
   const told = entries
-    .filter((entry) => entry.isQyop || entry.price !== null || noteOf(entry) !== null)
+    .filter((e) => e.isQyop || e.price !== null || noteOf(e) !== null || e.version !== undefined)
     .toSorted((a, b) => a.entryId - b.entryId);
-  if (sharedNote(entries) !== null || told.every((entry) => noteOf(entry) === null)) return null;
-  return [...Map.groupBy(told, termsKey).values()].map((same) => ({
-    note: noteOf(same[0]!),
-    entries: same,
-  }));
+  const oneVersion = new Set(entries.map(({ version }) => version)).size <= 1;
+  if (oneVersion && (sharedNote(entries) !== null || told.every((e) => noteOf(e) === null))) {
+    return null;
+  }
+  return [...Map.groupBy(told, (e) => JSON.stringify([e.version, termsKey(e)])).values()]
+    .map((same) => ({
+      note: noteOf(same[0]!),
+      version: same[0]!.version ?? null,
+      entries: same,
+    }))
+    .toSorted((a, b) => Number(a.version === "reprint") - Number(b.version === "reprint"));
+}
+
+type Priced = Pick<ListObjekt, "entryId" | "slug" | "version" | "artist" | "season" | "onOffline">;
+
+/**
+ * The pressed entries come first, as Set price starts from the first one. A collection that can
+ * have a version comes whole, as its form plans both versions.
+ */
+export function pricedEntries<T extends Priced>(pressed: readonly T[], entries: readonly T[]): T[] {
+  const [first] = pressed;
+  const wholeCollection =
+    first !== undefined && canBeReprint(first) && pressed.every((e) => e.slug === first.slug);
+  const keyOf = ({ slug, version }: T) =>
+    wholeCollection ? slug : sideKey({ slug, version: version ?? null });
+  const keys = new Set(pressed.map(keyOf));
+  const ids = new Set(pressed.map((e) => e.entryId));
+  return [...pressed, ...entries.filter((e) => !ids.has(e.entryId) && keys.has(keyOf(e)))];
 }

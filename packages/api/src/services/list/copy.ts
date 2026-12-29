@@ -12,6 +12,7 @@ import { TOKEN_CHUNK_SIZE } from "../../constants";
 import {
   buildCopyRows,
   type CopyRow,
+  type CopyVersions,
   heldCopiesBySlug,
   heldTokens,
   type OwnedCopy,
@@ -21,7 +22,7 @@ import {
   withoutHeld,
 } from "../../lib/list-copy";
 import { refuse } from "../../lib/refuse";
-import { type copyPreviewInputSchema, LIST_SETS_MAX } from "../../schemas/list";
+import { type copyPreviewInputSchema, LIST_SETS_MAX, takesVersion } from "../../schemas/list";
 import {
   carriesPrices,
   carriesRatios,
@@ -29,9 +30,10 @@ import {
   copyUnit,
   needsHoldings,
 } from "../../schemas/list-copy";
+import { reprintsAmong } from "../objekt/reprint";
 import { assertProfileOwned } from "../profile";
 import { type PreparedList, writeList } from "./create";
-import { ownedCopiesOf, readHandAdded } from "./entries";
+import { ownedCopiesOf, readCollections, readHandAdded } from "./entries";
 import { lockList } from "./lock";
 import { copyRulesIntoTx, copyRulesTx } from "./rules";
 import { countHeldSets, fetchSetRows, writeSets } from "./sets";
@@ -68,6 +70,7 @@ export async function planCopy(source: List, target: CopyTarget, userId: string)
         isQyop: listEntries.isQyop,
         note: listEntries.note,
         ratio: listEntries.ratio,
+        version: listEntries.version,
         sourceSetId: listEntries.bundleId,
       })
       .from(listEntries)
@@ -98,7 +101,16 @@ export async function planCopy(source: List, target: CopyTarget, userId: string)
 
   const prices = carriesPrices(source.listType, target.listType);
   const ratios = carriesRatios(source.listType, target.listType);
-  const plan = buildCopyRows(mode, entries, owned, prices, ratios, target.listType);
+  let versions: CopyVersions | undefined;
+  if (takesVersion(target.listType, isProfileBind)) {
+    const bound = mode === "distinct-collections";
+    const [reprintTokens, { versioned }] = await Promise.all([
+      reprintsAmong(bound ? entries.flatMap((entry) => entry.objektId ?? []) : []),
+      readCollections(bound ? entries.flatMap((entry) => entry.collectionSlug ?? []) : []),
+    ]);
+    versions = { reprintTokens, versioned };
+  }
+  const plan = buildCopyRows(mode, entries, owned, prices, ratios, target.listType, versions);
   const sourceSets = setRows.map((set) =>
     Object.assign(set, { price: prices ? set.price : null, asks: ratios ? set.asks : null }),
   );

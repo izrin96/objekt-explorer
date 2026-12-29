@@ -240,6 +240,45 @@ describe("values", () => {
   });
 });
 
+describe("version", () => {
+  test.each([
+    ["original", "original"],
+    [" Original ", "original"],
+    ["reprint", "reprint"],
+    ["REPRINT", "reprint"],
+    ["rs", "reprint"],
+    ["RS", "reprint"],
+  ])("%p is %p", (version, expected) => {
+    expect(one({ version })).toEqual(row({ version: expected }));
+  });
+
+  test("an empty cell, or no column, is no version", () => {
+    expect(one({ version: "  " })).toEqual(row());
+    expect(one({ price: "5" })).toEqual(row({ price: 5 }));
+  });
+
+  test.each(["first", "originals", 1, new Date(0)])("%p can't be read", (version) => {
+    expect(one({ version })).toBe("bad_version");
+  });
+
+  test.each([
+    ["sale", true],
+    ["want", false],
+    ["general", false],
+    ["have", false],
+  ] as const)("a %s list (bound: %p) leaves it out and names it once", (listType, bound) => {
+    const cells = [
+      ["collection_slug", "version"],
+      ["a", "first"],
+      ["a", "rs"],
+    ];
+    const result = run(cells, listType, bound);
+    expect(result.rows).toEqual([row(), { row: 3, slug: "a" }]);
+    expect(result.problems).toEqual([]);
+    expect(result.unusedColumns).toEqual(["version"]);
+  });
+});
+
 describe("unused columns", () => {
   const header = ["collection_slug", "price", "is_qyop", "note", "ratio", "serial", "artist"];
   const cells = [header, ["a", "5", "true", "hi", "2", "3", "triples"]];
@@ -468,6 +507,25 @@ describe("the export's own file", () => {
     expect(result.rows).toEqual([
       { row: 2, slug: entry.slug, tokenId: "1", serial: 1, ratio: 2 },
       { row: 3, slug: other.slug, tokenId: "2", serial: 2, ratio: 3 },
+    ]);
+    expect(result).toMatchObject({ problems: [], unusedColumns: [] });
+  });
+
+  test("unbound sale: both versions come back with their prices and notes", () => {
+    const csv = listCsv(
+      [
+        { ...entry, price: 12, version: "original" },
+        { ...entry, price: 5, note: "mint", version: "reprint" },
+        { ...other, price: 3 },
+      ],
+      [],
+      null,
+    );
+    const result = read(csv, "sale", false);
+    expect(result.rows).toEqual([
+      { row: 2, slug: entry.slug, price: 12, version: "original" },
+      { row: 3, slug: entry.slug, price: 5, note: "mint", version: "reprint" },
+      { row: 4, slug: other.slug, price: 3 },
     ]);
     expect(result).toMatchObject({ problems: [], unusedColumns: [] });
   });

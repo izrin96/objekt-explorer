@@ -1,13 +1,18 @@
+import type { ObjektVersion } from "@repo/lib/reprint";
+
 import { Popover, PopoverPopup, PopoverTrigger } from "@/components/ui/popover";
 import { formatCount } from "@/lib/number";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
+
+import { ReprintChip } from "./reprint-chip";
 
 export type PriceLine = {
   key: number;
   text: string;
   muted: boolean;
   note: string | null;
+  version: ObjektVersion | null;
   onPriceClick?: () => void;
 };
 
@@ -31,6 +36,16 @@ function LinePrice({ line, className }: { line: PriceLine; className: string }) 
   );
 }
 
+export function LineVersion({
+  version,
+  className,
+}: Pick<PriceLine, "version"> & { className?: string }) {
+  if (version === "reprint") return <ReprintChip className="self-center align-middle" />;
+  return version === "original" ? (
+    <span className={cn(className, "text-muted-foreground shrink-0")}>{m.objekt_original()}</span>
+  ) : null;
+}
+
 export function PriceLines({ lines, converted }: { lines: PriceLine[]; converted?: string }) {
   const rest = lines.slice(LINES_SHOWN);
   return (
@@ -41,6 +56,7 @@ export function PriceLines({ lines, converted }: { lines: PriceLine[]; converted
             key={line.key}
             className="flex max-w-full min-w-0 items-baseline justify-center gap-x-1"
           >
+            <LineVersion version={line.version} className={cardText} />
             <LinePrice line={line} className={line.onPriceClick ? lineButton : cardText} />
             {line.note ? (
               <Popover>
@@ -71,6 +87,7 @@ export function PriceLines({ lines, converted }: { lines: PriceLine[]; converted
             <ul className="flex flex-col gap-1">
               {rest.map((line) => (
                 <li key={line.key}>
+                  <LineVersion version={line.version} />{" "}
                   <LinePrice
                     line={line}
                     className={line.onPriceClick ? cn(PRICE_BUTTON, "pointer-coarse:py-1") : ""}

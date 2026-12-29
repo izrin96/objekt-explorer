@@ -1,3 +1,4 @@
+import { OBJEKT_VERSIONS } from "@repo/lib/reprint";
 import type { ListObjekt } from "@repo/lib/types/objekt";
 import * as z from "zod";
 
@@ -74,6 +75,12 @@ export function canHoldSets(type: ListType, isProfileBind: boolean) {
   return (type === "have" || type === "sale") && isProfileBind;
 }
 
+export const versionSchema = z.enum(OBJEKT_VERSIONS);
+
+export function takesVersion(type: ListType, isProfileBind: boolean) {
+  return type === "sale" && !isProfileBind;
+}
+
 export const LIST_SETS_MAX = 500;
 export const SET_SIZE_MIN = 2;
 export const SET_SIZE_MAX = 200;
@@ -133,6 +140,10 @@ const listEntryFields = {
   note: z.string().nullable(),
   /** the entry's own; null follows the list's `ratio` */
   ratio: z.number().int().nullable(),
+  version: versionSchema.optional().meta({
+    description:
+      "Original or reprint (RS), as the owner of a sale list not bound to a profile says; absent when not said and on every other list",
+  }),
   set: z
     .object({
       id: z.number().int(),
@@ -180,6 +191,8 @@ const addSourceSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("collections"),
     slugs: z.string().max(255).array().min(1).max(50000),
+    /** one per slug, for a list that takes a version; a tab from before versions sends none */
+    versions: versionSchema.nullable().array().max(50000).optional(),
   }),
   z.object({
     type: z.literal("list"),
@@ -326,7 +339,12 @@ export const profileListsInputSchema = z.preprocess(
 export const addToListInputSchema = z.object({
   slug: z.string(),
   skipDups: z.boolean(),
-  from: addSourceSchema,
+  from: addSourceSchema.refine(
+    (from) =>
+      from.type !== "collections" ||
+      (from.versions?.length ?? from.slugs.length) === from.slugs.length,
+    "One version per slug",
+  ),
   /** set on the entries this adds, a sale list's only; an entry already there keeps its own */
   price: z.number().min(0).nullish(),
   isQyop: z.boolean().optional(),
@@ -393,18 +411,25 @@ export const setRatioInputSchema = z.object({
   ratio: tradeRatioSchema.nullable(),
 });
 
+const askSchema = z.object({
+  price: z.number().min(0).nullable(),
+  isQyop: z.boolean(),
+  note: z.string().max(255).optional().nullable(),
+});
+
 export const updateEntryPricesInputSchema = z.object({
   slug: z.string(),
-  updates: z
-    .array(
-      z.object({
-        entryId: z.int32().positive(),
-        price: z.number().min(0).nullable(),
-        isQyop: z.boolean(),
-        note: z.string().max(255).optional().nullable(),
-      }),
-    )
-    .max(50000),
+  updates: z.array(askSchema.extend({ entryId: z.int32().positive() })).max(50000),
+  /** on a list that takes a version, every copy of each named entry's version takes the ask */
+  everyCopy: z.literal(true).optional(),
+});
+
+/** Null is an empty box, which clears that version's ask; it does not mean unchanged. */
+export const setVersionPricesInputSchema = z.object({
+  slug: z.string(),
+  collectionSlug: z.string().min(1).max(255),
+  original: askSchema.nullable(),
+  reprint: askSchema.nullable(),
 });
 
 const setTermsFields = {
@@ -474,4 +499,5 @@ export const LIST_REFUSALS = [
   "list_set_entries",
   "list_set_many",
   "list_set_changed",
+  "list_version",
 ] as const;

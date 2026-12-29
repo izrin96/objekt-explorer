@@ -1,5 +1,5 @@
 import { InfoIcon } from "@phosphor-icons/react";
-import type { PublicList } from "@repo/api/schemas/list";
+import { type PublicList, takesVersion } from "@repo/api/schemas/list";
 import type { OwnedObjekt } from "@repo/lib/types/objekt";
 import { type ReactNode, useCallback, useState } from "react";
 
@@ -177,6 +177,8 @@ function AddToListForm({
   const bound = boundTo !== undefined;
   const here = selected !== undefined && isBoundHere(selected, address);
   const isSale = selected?.listType === "sale";
+  const versioned =
+    selected !== undefined && takesVersion(selected.listType, selected.isProfileBind);
 
   const profileName = (profileAddress: string) => profileLabel(profiles, profileAddress);
 
@@ -295,7 +297,9 @@ function AddToListForm({
                   onChange={setPriceValue}
                   noteHint={
                     <span className="text-muted-foreground text-xs text-pretty">
-                      {m.list_add_price_hint()}
+                      {versioned && !skipDups
+                        ? m.list_add_price_hint_same()
+                        : m.list_add_price_hint()}
                     </span>
                   }
                 />

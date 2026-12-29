@@ -22,6 +22,7 @@ import {
 import { FileUpload, FileUploadDropzone, FileUploadTrigger } from "@/components/ui/file-upload";
 import { Spinner } from "@/components/ui/spinner";
 import { SerialNo } from "@/features/objekt/objekt-label";
+import { LineVersion } from "@/features/objekt/price-lines";
 import { downloadFile } from "@/lib/download";
 import { formatCount } from "@/lib/number";
 import { orpc } from "@/lib/orpc";
@@ -29,6 +30,7 @@ import { refusalText } from "@/lib/refusal";
 import { m } from "@/paraglide/messages";
 
 import { useImportEntries } from "../actions";
+import { askText, entriesAsk } from "../list-price";
 import { type FileProblemReason, importRows, type ImportRowsResult } from "./import-rows";
 import { readImportFile } from "./read-file";
 import { pinToPreview } from "./save-rows";
@@ -38,7 +40,7 @@ const READ_TYPES = ".csv,.xlsx";
 const EXPLAINED_TYPES = ".xls";
 const ROWS_SHOWN = 200;
 
-type ImportTarget = Pick<PublicList, "slug" | "listType" | "isProfileBind">;
+type ImportTarget = Pick<PublicList, "slug" | "listType" | "isProfileBind" | "currency">;
 type ParsedFile = Extract<ImportRowsResult, { ok: true }>;
 type Preview = { name: string; file: ParsedFile; result: ImportResult };
 
@@ -61,11 +63,13 @@ const PROBLEMS: Record<FileProblemReason | ImportProblem, () => string> = {
   bad_qyop: m.list_import_problem_qyop,
   bad_note: m.list_import_problem_note,
   bad_ratio: m.list_import_problem_ratio,
+  bad_version: m.list_import_problem_version,
   unknown: m.list_import_problem_unknown,
   not_held: m.list_import_problem_not_held,
   not_transferable: m.list_import_problem_not_transferable,
   same_copy: m.list_import_problem_same_copy,
   over_limit: m.list_import_problem_over_limit,
+  one_version: m.list_import_problem_one_version,
 };
 
 const NOTHING: ImportResult = { added: 0, onListRows: [], problems: [], pins: [] };
@@ -125,7 +129,7 @@ function useImportPreview(list: ImportTarget) {
       const result =
         parsed.rows.length === 0
           ? NOTHING
-          : await mutateAsync({ slug: list.slug, rows: parsed.rows });
+          : await mutateAsync({ slug: list.slug, rows: parsed.rows, reprices: true });
       setState({
         checking: false,
         refusal: null,
@@ -158,7 +162,7 @@ function ImportBody({ list, onDone }: { list: ImportTarget; onDone: () => void }
           }}
         >
           {preview ? (
-            <PreviewPanel preview={preview} />
+            <PreviewPanel preview={preview} currency={list.currency ?? ""} />
           ) : (
             <PickPanel list={list} checking={checking} />
           )}
@@ -173,12 +177,16 @@ function ImportBody({ list, onDone }: { list: ImportTarget; onDone: () => void }
           {m.common_modal_cancel()}
         </DialogClose>
         <Button
-          disabled={!preview || preview.result.added === 0}
+          disabled={!preview || (preview.result.added === 0 && !preview.result.repriced?.length)}
           loading={save.isPending}
           onClick={() => {
             if (!preview) return;
             save.mutate(
-              { slug: list.slug, rows: pinToPreview(preview.file.rows, preview.result) },
+              {
+                slug: list.slug,
+                rows: pinToPreview(preview.file.rows, preview.result),
+                reprices: true,
+              },
               { onSuccess: onDone },
             );
           }}
@@ -228,8 +236,16 @@ function PickPanel({ list, checking }: { list: ImportTarget; checking: boolean }
 
 const takeDropzoneFocus = (node: HTMLElement | null) => node?.focus();
 
-function PreviewPanel({ preview: { name, file, result } }: { preview: Preview }) {
+function PreviewPanel({
+  preview: { name, file, result },
+  currency,
+}: {
+  preview: Preview;
+  currency: string;
+}) {
+  const { repriced = [], overruled = [] } = result;
   const labelOf = (row: number) => file.labels.get(row);
+  const versions = new Map(file.rows.map(({ row, version }) => [row, version ?? null]));
   const serialGiven = new Set(
     file.rows.flatMap((row) => (row.serial === undefined ? [] : row.row)),
   );
@@ -244,7 +260,7 @@ function PreviewPanel({ preview: { name, file, result } }: { preview: Preview })
       </div>
       <div className="flex flex-col gap-1 text-sm">
         <p ref={takeDropzoneFocus} tabIndex={-1} className="font-medium outline-none">
-          {result.added === 0
+          {result.added === 0 && repriced.length === 0
             ? m.actions_add_to_list_nothing()
             : m.list_import_to_add({ count: formatCount(result.added) })}
         </p>
@@ -266,6 +282,29 @@ function PreviewPanel({ preview: { name, file, result } }: { preview: Preview })
           rows={problems}
           labelOf={labelOf}
           detail={({ reason }) => PROBLEMS[reason]()}
+        />
+      ) : null}
+      {repriced.length > 0 ? (
+        <RowSection
+          title={m.list_import_repriced({ count: formatCount(repriced.length) })}
+          hint={m.list_import_repriced_hint()}
+          rows={repriced}
+          labelOf={labelOf}
+          detail={(ask) => (
+            <>
+              <LineVersion version={versions.get(ask.row) ?? null} />{" "}
+              {askText(entriesAsk([ask]), currency, false).text}
+              {ask.note ? ` · ${ask.note}` : null}
+            </>
+          )}
+        />
+      ) : null}
+      {overruled.length > 0 ? (
+        <RowSection
+          title={m.list_import_overruled({ count: formatCount(overruled.length) })}
+          hint={m.list_import_overruled_hint()}
+          rows={overruled.map((row) => ({ row }))}
+          labelOf={labelOf}
         />
       ) : null}
       {chosen.length > 0 ? (
@@ -298,7 +337,7 @@ function RowSection<Row extends { row: number }>({
   hint?: string;
   rows: Row[];
   labelOf: (row: number) => string | undefined;
-  detail: (row: Row) => ReactNode;
+  detail?: (row: Row) => ReactNode;
 }) {
   const titleId = useId();
   const [shown, setShown] = useState(ROWS_SHOWN);
@@ -318,7 +357,7 @@ function RowSection<Row extends { row: number }>({
             <span className="min-w-0 flex-1 font-mono text-xs/5 break-words">
               {labelOf(row.row)}
             </span>
-            <span className="text-muted-foreground">{detail(row)}</span>
+            <span className="text-muted-foreground">{detail?.(row)}</span>
           </li>
         ))}
       </ul>

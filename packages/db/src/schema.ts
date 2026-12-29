@@ -211,6 +211,7 @@ export const listEntries = pgTable(
     note: varchar("note", { length: 255 }),
     ratio: smallint("ratio"),
     bundleId: integer("bundle_id"),
+    version: text("version", { enum: ["original", "reprint"] }),
     createdAt: timestamp("created_at", { mode: "string", withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -225,6 +226,9 @@ export const listEntries = pgTable(
     index("list_entries_bundle_idx")
       .on(t.bundleId)
       .where(sql`bundle_id IS NOT NULL`),
+    index("list_entries_version_idx")
+      .on(t.listId, t.collectionSlug, t.version)
+      .where(sql`version IS NOT NULL`),
     foreignKey({
       name: "list_entries_bundle_fk",
       columns: [t.listId, t.bundleId],
@@ -234,6 +238,7 @@ export const listEntries = pgTable(
       .on(t.listId, t.objektId)
       .where(sql`objekt_id IS NOT NULL`),
     check("list_entries_ratio_range", sql`${t.ratio} BETWEEN 2 AND 5`),
+    check("list_entries_version_check", sql`${t.version} IN ('original', 'reprint')`),
   ],
 );
 

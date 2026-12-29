@@ -13,6 +13,8 @@ import {
   makeSetsInputSchema,
   setCountInputSchema,
   setRatioInputSchema,
+  setVersionPricesInputSchema,
+  takesVersion,
   ungroupSetsInputSchema,
   updateEntryPricesInputSchema,
 } from "../schemas/list";
@@ -21,6 +23,7 @@ import {
   assertTakesPrices,
   setEntryCount,
   setEntryPrices,
+  readCollections,
   setEntryRatio,
 } from "../services/list/entries";
 import { fetchPartialOwnedListCollections } from "../services/list/entry-view";
@@ -29,6 +32,7 @@ import { findHeldList } from "../services/list/read";
 import { ownRuleLines } from "../services/list/rules";
 import { editSet, keepSet, makeSets, ungroupSets } from "../services/list/sets";
 import { touchList } from "../services/list/shared";
+import { setSideAsks, setVersionPrices } from "../services/list/version-asks";
 import { refuseOverUserLimit } from "../services/redis";
 
 async function findSetList(
@@ -107,7 +111,7 @@ export const listUtils = {
 
   updateEntryPrices: authed.input(updateEntryPricesInputSchema).handler(
     async ({
-      input: { slug, updates },
+      input: { slug, updates, everyCopy },
       context: {
         session: { user },
       },
@@ -118,7 +122,31 @@ export const listUtils = {
 
       assertTakesPrices(list);
 
-      await setEntryPrices(list.id, updates);
+      if (everyCopy && takesVersion(list.listType, list.isProfileBind)) {
+        await setSideAsks(list.id, updates);
+      } else {
+        await setEntryPrices(list.id, updates);
+      }
+    },
+  ),
+
+  setVersionPrices: authed.input(setVersionPricesInputSchema).handler(
+    async ({
+      input: { slug, collectionSlug, original, reprint },
+      context: {
+        session: { user },
+      },
+    }) => {
+      // it can add a row
+      await refuseOverUserLimit("list-add", user.id, 60, 60);
+      const list = await findHeldList(slug, user.id);
+      if (
+        !takesVersion(list.listType, list.isProfileBind) ||
+        !(await readCollections([collectionSlug])).versioned.has(collectionSlug)
+      ) {
+        refuse("BAD_REQUEST", "list_version", "This objekt or list takes no Original or RS");
+      }
+      await setVersionPrices(list.id, collectionSlug, { original, reprint });
     },
   ),
 

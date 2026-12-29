@@ -8,6 +8,7 @@ import { ListRoleBadge } from "@/features/list/list-role-badge";
 import { ObjektCard } from "@/features/objekt/objekt-card";
 import { CollectionLabel } from "@/features/objekt/objekt-label";
 import { asReprint } from "@/features/objekt/reprint";
+import { ReprintChip } from "@/features/objekt/reprint-chip";
 import { formatCurrency } from "@/features/settings/currency-format";
 import { m } from "@/paraglide/messages";
 
@@ -21,11 +22,11 @@ export function ObjektCardMessage({
   onOpen: (objekt: ValidObjekt) => void;
 }) {
   const { list } = card;
-  const price = card.isQyop
-    ? m.objekt_qyop()
-    : card.price !== null && list?.currency
-      ? formatCurrency(card.price, list.currency)
-      : null;
+  const priceText = ({ price, isQyop }: Pick<CardView, "price" | "isQyop">) => {
+    if (isQyop) return m.objekt_qyop();
+    return price !== null && list?.currency ? formatCurrency(price, list.currency) : null;
+  };
+  const price = priceText(card);
 
   return (
     <Card className="w-72 max-w-full flex-row gap-3 p-2.5">
@@ -64,7 +65,21 @@ export function ObjektCardMessage({
             <ListRoleBadge type={list.listType} />
           </p>
         ) : null}
-        {price ? <p className="mt-auto font-semibold">{price}</p> : null}
+        {card.asks ? (
+          <ul className="mt-auto flex flex-col gap-0.5">
+            {card.asks.map((ask) => (
+              <li key={ask.version ?? "none"} className="flex flex-wrap items-center gap-1.5">
+                {ask.version === "reprint" ? <ReprintChip /> : null}
+                {ask.version === "original" ? (
+                  <span className="text-muted-foreground">{m.objekt_original()}</span>
+                ) : null}
+                <span className="font-semibold">{priceText(ask) ?? m.list_price_none()}</span>
+              </li>
+            ))}
+          </ul>
+        ) : price ? (
+          <p className="mt-auto font-semibold">{price}</p>
+        ) : null}
       </div>
     </Card>
   );

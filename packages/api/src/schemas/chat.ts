@@ -3,6 +3,7 @@ import * as z from "zod";
 import { dealSchema } from "./chat-deal";
 import { addressSchema } from "./common/address";
 import { reprintSchema } from "./common/objekt";
+import { versionSchema } from "./list";
 import type { OfferView } from "./offer";
 import { publicUserSchema } from "./profile";
 import { POST_TYPES } from "./trade";
@@ -278,6 +279,15 @@ const cardViewSchema = z.object({
   /** set only for a sale list holding the card's objekt or collection */
   price: z.number().nullable(),
   isQyop: z.boolean(),
+  /** drawn in place of `price` when the list says a version: one line each, Original first */
+  asks: z
+    .object({
+      version: versionSchema.nullable(),
+      price: z.number().nullable(),
+      isQyop: z.boolean(),
+    })
+    .array()
+    .optional(),
 });
 export type CardView = z.infer<typeof cardViewSchema>;
 

@@ -30,9 +30,9 @@ const entry = (slug: string, entryId: number) =>
   fromPartial<AddableObjekt>({ id: String(entryId), slug, entryId });
 
 const HERE = "0xAbC";
-const bound = { isProfileBind: true, profileAddress: "0xabc" };
-const boundElsewhere = { isProfileBind: true, profileAddress: "0xdef" };
-const unbound = { isProfileBind: false, profileAddress: null };
+const bound = { isProfileBind: true, profileAddress: "0xabc", listType: "have" as const };
+const boundElsewhere = { isProfileBind: true, profileAddress: "0xdef", listType: "have" as const };
+const unbound = { isProfileBind: false, profileAddress: null, listType: "have" as const };
 
 const a1 = token("a", 1);
 const a7 = token("a", 7);
@@ -48,7 +48,11 @@ describe("toSource", () => {
   });
 
   test("an unbound list that still names this profile takes collections", () => {
-    const named = { isProfileBind: false, profileAddress: "0xabc" };
+    const named = {
+      isProfileBind: false,
+      profileAddress: "0xabc",
+      listType: "have" as const,
+    };
     expect(toSource(named, { objekts: [a1] }, { address: HERE })).toEqual({
       from: { type: "collections", slugs: ["a"] },
       dropped: 0,
@@ -164,6 +168,72 @@ describe("toSource", () => {
     expect(
       toSource(bound, { objekts: [collection("b")] }, { address: HERE, sourceList: "hidden" }),
     ).toBeNull();
+  });
+});
+
+describe("toSource versions", () => {
+  const sale = { isProfileBind: false, profileAddress: null, listType: "sale" as const };
+  const sold = { artist: "triples", season: "Atom01", onOffline: "online" } as const;
+  const copy = (serial: number, reprint = false, over: object = {}) =>
+    fromPartial<OwnedObjekt>({
+      ...token("a", serial),
+      ...sold,
+      transferable: true,
+      ...(reprint && { reprint: true as const }),
+      ...over,
+    });
+  const versions = (
+    target: Parameters<typeof toSource>[1],
+    list: Parameters<typeof toSource>[0] = sale,
+  ) => {
+    const from = toSource(list, target, { address: HERE })?.from;
+    return from?.type === "collections" ? from.versions : undefined;
+  };
+
+  test("a reprint adds RS, an original and a collection add none", () => {
+    const whole = fromPartial<AddableObjekt>({ id: "a", slug: "a", ...sold });
+    expect(versions({ objekts: [copy(1270, true), copy(12), whole] })).toEqual([
+      "reprint",
+      null,
+      null,
+    ]);
+  });
+
+  test("an RS entry adds RS", () => {
+    const rs = fromPartial<AddableObjekt>({ slug: "a", entryId: 1, version: "reprint", ...sold });
+    expect(versions({ objekts: [rs] })).toEqual(["reprint"]);
+  });
+
+  test("a season never sold again adds none", () => {
+    expect(versions({ objekts: [copy(1, true, { season: "Cream02" })] })).toEqual([null]);
+  });
+
+  test("a combined tile adds RS only when every copy is a reprint", () => {
+    const front = copy(1270, true);
+    const tile = (copies: OwnedObjekt[]) => ({ objekts: [front], combined: true, copies });
+    expect(versions(tile([front, copy(1271, true)]))).toEqual(["reprint"]);
+    expect(versions(tile([front, copy(12)]))).toEqual([null]);
+  });
+
+  test("copies still to load leave a combined tile unsaid, unless the filter narrowed them", () => {
+    const front = copy(1270, true);
+    const target = { objekts: [front], combined: true, copies: [front], copiesPartial: true };
+    expect(versions(target)).toEqual([null]);
+    expect(versions({ ...target, oneVersion: true })).toEqual(["reprint"]);
+  });
+
+  test("a combined tile with no copies loaded goes by the objekt it passes", () => {
+    expect(versions({ objekts: [copy(1270, true)], combined: true })).toEqual(["reprint"]);
+    expect(versions({ objekts: [copy(12)], combined: true })).toEqual([null]);
+  });
+
+  test("want, have, general and bound lists are sent no versions", () => {
+    const target = { objekts: [copy(1270, true)] };
+    for (const listType of ["want", "have", "general"] as const) {
+      expect(versions(target, { ...sale, listType })).toBeUndefined();
+    }
+    const elsewhere = toSource({ ...boundElsewhere, listType: "sale" }, target, { address: HERE });
+    expect(elsewhere?.from).toEqual({ type: "collections", slugs: ["a"] });
   });
 });
 
@@ -340,6 +410,20 @@ describe("addToListInput", () => {
   test("two copies of a ticked card are one collection, unless duplicates are wanted", () => {
     const from = fromPartial<AddSource>({ type: "collections", slugs: ["a", "b", "a"] });
     expect(build({ from }).from).toEqual({ type: "collections", slugs: ["a", "b"] });
+    expect(build({ from, skipDups: false }).from).toEqual(from);
+  });
+
+  test("Skip duplicates drops a repeat of the same version only", () => {
+    const from = fromPartial<AddSource>({
+      type: "collections",
+      slugs: ["a", "a", "a", "b"],
+      versions: [null, "reprint", "reprint", null],
+    });
+    expect(build({ from }).from).toEqual({
+      type: "collections",
+      slugs: ["a", "a", "b"],
+      versions: [null, "reprint", null],
+    });
     expect(build({ from, skipDups: false }).from).toEqual(from);
   });
 

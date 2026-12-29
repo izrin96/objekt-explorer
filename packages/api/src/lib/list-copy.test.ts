@@ -25,6 +25,7 @@ const entry = (
   isQyop: false,
   note: null,
   ratio: null,
+  version: null,
   sourceSetId: null,
   ...extra,
 });
@@ -384,5 +385,75 @@ describe("setsCarried", () => {
       sets: 0,
       loosened: 2,
     });
+  });
+});
+
+describe("versions in a copy", () => {
+  const priced = { price: 12, note: "mint" };
+  const versions = { reprintTokens: new Set(["3"]), versioned: new Set(["a"]) };
+  const unbound = [
+    entry("a", null, { ...priced, version: "original" }),
+    entry("a", null, { price: 5, version: "reprint" }),
+  ];
+  const said = (rows: CopyRow[]) => rows.map((row) => [row.objektId, row.version ?? null]);
+
+  test("between unbound sale lists, each row keeps its version and ask", () => {
+    const { rows } = buildCopyRows("rows", unbound, new Set(), true, false, "sale", versions);
+    expect(said(rows)).toEqual([
+      [null, "original"],
+      [null, "reprint"],
+    ]);
+    expect(rows.map((row) => row.price)).toEqual([12, 5]);
+  });
+
+  test("to a list that takes no version, none goes along", () => {
+    for (const type of ["general", "want", "have"] as const) {
+      const { rows } = buildCopyRows("rows", unbound, new Set(), false, false, type);
+      expect(said(rows)).toEqual([
+        [null, null],
+        [null, null],
+      ]);
+    }
+  });
+
+  test("from a bound list, a collection's originals and reprints give one row each", () => {
+    const source = [entry("a", "1"), entry("a", "2"), entry("a", "3"), entry("b", "3")];
+    const out = buildCopyRows(
+      "distinct-collections",
+      source,
+      new Set(),
+      false,
+      false,
+      "sale",
+      versions,
+    );
+    expect(out.rows.map((row) => [row.collectionSlug, row.version ?? null, row.price])).toEqual([
+      ["a", null, null],
+      ["a", "reprint", null],
+      ["b", null, null],
+    ]);
+    expect(out.carried).toBe(2);
+  });
+
+  const owned = (...reprint: boolean[]) =>
+    new Map([["a", reprint.map((rs, i) => ({ id: String(i + 1), serial: i + 1, reprint: rs }))]]);
+  const toBound = (source: CopySourceEntry[], held: Map<string, OwnedCopy[]>) =>
+    buildCopyRows("expand", source, held, false, false, "sale");
+
+  test("to a bound list, only copies of the versions named go", () => {
+    const rs = [entry("a", null, { version: "reprint" })];
+    const original = [entry("a", null, { version: "original" })];
+    expect(said(toBound(rs, owned(false, true)).rows)).toEqual([["2", null]]);
+    expect(said(toBound(original, owned(false, true)).rows)).toEqual([["1", null]]);
+  });
+
+  test("a collection the profile holds no named version of is left out", () => {
+    const rs = [entry("a", null, { version: "reprint" })];
+    expect(toBound(rs, owned(false))).toEqual({ rows: [], carried: 0, leftOut: 1 });
+  });
+
+  test("every copy goes when one entry of the collection names no version", () => {
+    const source = [entry("a", null, { version: "reprint" }), entry("a")];
+    expect(toBound(source, owned(false, true)).rows.map((row) => row.objektId)).toEqual(["1", "2"]);
   });
 });

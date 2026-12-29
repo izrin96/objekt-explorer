@@ -108,7 +108,15 @@ describe("a bound list", () => {
     test("a token id or serial of one is already on the list", () => {
       const rows = sheet({ tokenId: "1" }, { slug: "a", serial: 340 });
       const result = plan(rows, three, [listedCopy("1"), listedCopy("3")]);
-      expect(result).toEqual({ entries: [], onListRows: [2, 3], problems: [], pins: [] });
+      expect(result).toEqual({
+        entries: [],
+        onListRows: [2, 3],
+        problems: [],
+        pins: [],
+        asks: [],
+        repriced: [],
+        overruled: [],
+      });
     });
 
     test("a row that names no copy uses one up before it takes a free one", () => {
@@ -230,17 +238,20 @@ describe("an unbound list", () => {
   };
   const added = (result: ReturnType<typeof plan>) => result.entries.map((e) => e.collectionSlug);
 
-  test("repeated rows add an entry each, with their own values", () => {
+  test("repeated rows of a sale list add an entry each, all with the last one's ask", () => {
     const rows = sheet({ slug: "a", price: 5000 }, { slug: "a", price: 6000, note: "signed" });
     const base = { collectionSlug: "a", objektId: null, isQyop: false, ratio: null };
     expect(plan(rows, [], "sale")).toEqual({
       entries: [
-        { ...base, price: 5000, note: null },
+        { ...base, price: 6000, note: "signed" },
         { ...base, price: 6000, note: "signed" },
       ],
       onListRows: [],
       problems: [],
       pins: [],
+      asks: [],
+      repriced: [],
+      overruled: [2],
     });
   });
 
@@ -319,5 +330,169 @@ describe("values", () => {
     expect(valuesOf("have", 2, { ratio: 2 }).ratio).toBeNull();
     expect(valuesOf("have", 2, { ratio: 3 }).ratio).toBe(3);
     expect(valuesOf("have", 2, {}).ratio).toBeNull();
+  });
+});
+
+describe("an unbound sale list", () => {
+  const found: ImportFound<ImportCopy> = {
+    bound: false,
+    slugs: SLUGS,
+    slugByToken: new Map([["1", "c"]]),
+    versioned: new Set(["a", "b"]),
+  };
+  const plan = (rows: ImportRow[], handAdded: HandAdded = []) =>
+    planImport({ listType: "sale", ratio: null }, rows, found, handAdded);
+  type Version = "original" | "reprint" | null;
+  const held = (
+    id: number,
+    version: Version,
+    price: number | null,
+    note: string | null = null,
+    slug = "a",
+  ) => ({ collectionSlug: slug, objektId: null, id, version, price, isQyop: false, note });
+  const entered = (result: ReturnType<typeof plan>) =>
+    result.entries.map((e) => [e.collectionSlug, e.version ?? null, e.price, e.note]);
+  const rs = { slug: "a", version: "reprint" } as const;
+  const original = { slug: "a", version: "original" } as const;
+
+  test("both versions of a collection come in with their own asks", () => {
+    const result = plan(sheet({ ...original, price: 12 }, { ...rs, price: 5 }));
+    expect(entered(result)).toEqual([
+      ["a", "original", 12, null],
+      ["a", "reprint", 5, null],
+    ]);
+    expect(result.overruled).toEqual([]);
+  });
+
+  test("a file with no versions gives entries with none", () => {
+    expect(entered(plan(sheet({ slug: "a", price: 3 })))).toEqual([["a", null, 3, null]]);
+  });
+
+  test("a version on a collection with one version is a problem, named by token too", () => {
+    const result = plan(sheet({ slug: "c", version: "original" }, { tokenId: "1", ...rs }));
+    expect(result.entries).toEqual([]);
+    expect(reasons(result)).toEqual([
+      [2, "one_version"],
+      [3, "one_version"],
+    ]);
+  });
+
+  test("rows of one version share the last ask, part by part", () => {
+    const result = plan(sheet({ ...rs, price: 5, note: "mint" }, { ...rs, price: 6 }));
+    expect(entered(result)).toEqual([
+      ["a", "reprint", 6, "mint"],
+      ["a", "reprint", 6, "mint"],
+    ]);
+    expect(result.overruled).toEqual([2]);
+  });
+
+  test("a price in one row and a note in another are both used", () => {
+    const result = plan(sheet({ ...rs, price: 5 }, { ...rs, note: "mint" }));
+    expect(entered(result)[0]).toEqual(["a", "reprint", 5, "mint"]);
+    expect(result.overruled).toEqual([]);
+  });
+
+  test("a row with no version counts as Original beside an Original row", () => {
+    const result = plan(sheet({ slug: "a", price: 8 }, { ...original, price: 9 }));
+    expect(entered(result)).toEqual([
+      ["a", "original", 9, null],
+      ["a", "original", 9, null],
+    ]);
+  });
+
+  test("a new ask for a version on the list changes it and adds nothing", () => {
+    const list = [held(1, "reprint", 5, "mint"), held(2, "reprint", 5, "mint")];
+    const result = plan(sheet({ ...rs, price: 6 }), list);
+    expect(result.entries).toEqual([]);
+    expect(result.onListRows).toEqual([]);
+    expect(result.repriced).toEqual([{ row: 2, rows: [2], price: 6, isQyop: false, note: "mint" }]);
+    expect(result.asks).toEqual([
+      { slug: "a", reprint: true, original: false, price: 6, isQyop: false, note: "mint" },
+    ]);
+  });
+
+  test("a version on the list takes its ask from several rows", () => {
+    const result = plan(sheet({ ...rs, price: 6 }, { ...rs, note: "new" }), [
+      held(1, "reprint", 5),
+    ]);
+    expect(result.repriced).toEqual([
+      { row: 3, rows: [2, 3], price: 6, isQyop: false, note: "new" },
+    ]);
+  });
+
+  test("a row with no price and no note changes nothing", () => {
+    const result = plan(sheet(rs), [held(1, "reprint", 5)]);
+    expect(result).toMatchObject({ entries: [], onListRows: [2], repriced: [], asks: [] });
+  });
+
+  test("the other version is added", () => {
+    const result = plan(sheet({ ...rs, price: 5 }), [held(1, "original", 12)]);
+    expect(entered(result)).toEqual([["a", "reprint", 5, null]]);
+    expect(result.repriced).toEqual([]);
+  });
+
+  test("an unversioned row is skipped when only the Original side is there", () => {
+    expect(plan(sheet({ slug: "a" }), [held(1, "reprint", 5)]).entries).toHaveLength(1);
+    expect(plan(sheet({ slug: "a" }), [held(1, "original", 5)]).onListRows).toEqual([2]);
+  });
+
+  test("an export of old rows with two asks changes nothing", () => {
+    const list = [held(1, null, 12), held(2, null, 5)];
+    const result = plan(sheet({ slug: "a", price: 12 }, { slug: "a", price: 5 }), list);
+    expect(result).toMatchObject({
+      entries: [],
+      onListRows: [2, 3],
+      repriced: [],
+      asks: [],
+      overruled: [],
+    });
+  });
+
+  test("a list's own export changes nothing when its notes differ too", () => {
+    const list = [held(1, null, 12, "mint"), held(2, null, 5)];
+    const rows = sheet({ slug: "a", price: 12, note: "mint" }, { slug: "a", price: 5 });
+    expect(plan(rows, list)).toMatchObject({ onListRows: [2, 3], asks: [], overruled: [] });
+    expect(plan(sheet({ slug: "a", price: 6 }), list).asks).toHaveLength(1);
+  });
+
+  test("changes no price for a tab whose preview can't show it", () => {
+    const rows = sheet({ ...rs, price: 9 }, { slug: "b", price: 4 });
+    const result = planImport(
+      { listType: "sale", ratio: null },
+      rows,
+      found,
+      [held(1, "reprint", 5)],
+      false,
+    );
+    expect(result).toMatchObject({ onListRows: [2], asks: [], repriced: [] });
+    expect(result.entries).toHaveLength(1);
+  });
+
+  test("a stored price is matched at the column's precision", () => {
+    const stored = [held(1, "reprint", 1234567.9)];
+    expect(plan(sheet({ ...rs, price: 1234567.89 }), stored).onListRows).toEqual([2]);
+  });
+
+  test("planning a file again with its result listed changes nothing", () => {
+    const rows = sheet({ ...original, price: 12 }, { ...rs, price: 5 }, { slug: "b", price: 2 });
+    const listed = plan(rows).entries.map((e, i) =>
+      held(i + 1, e.version ?? null, e.price, e.note, e.collectionSlug),
+    );
+    expect(plan(rows, listed)).toMatchObject({
+      entries: [],
+      onListRows: [2, 3, 4],
+      repriced: [],
+      asks: [],
+    });
+  });
+
+  test("other lists ignore the version", () => {
+    const rows = sheet({ slug: "c", version: "reprint" });
+    for (const listType of ["general", "want", "have"] as const) {
+      const result = planImport({ listType, ratio: null }, rows, found, []);
+      expect(result.entries).toHaveLength(1);
+      expect(result.entries[0]).not.toHaveProperty("version");
+      expect(result.problems).toEqual([]);
+    }
   });
 });

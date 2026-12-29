@@ -1,7 +1,7 @@
-import { TagIcon, WarningIcon } from "@phosphor-icons/react";
+import { WarningIcon } from "@phosphor-icons/react";
+import { canBeReprint } from "@repo/lib/reprint";
 import type { ListObjekt } from "@repo/lib/types/objekt";
-import { useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -18,10 +18,10 @@ import { copyName } from "@/features/objekt/collection-name";
 import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
 
-import { isSaving, useAddToList, useUpdateEntryPrices } from "./actions";
-import { AddPriceForm } from "./add-price-dialog";
+import { useUpdateEntryPrices } from "./actions";
 import { entriesDiffer } from "./list-price";
 import { PriceFields, type PriceValue } from "./price-fields";
+import { SetVersionPricesForm } from "./set-version-prices-form";
 
 type Props = {
   open: boolean;
@@ -29,7 +29,8 @@ type Props = {
   objekts: ListObjekt[];
   slug: string;
   currency: string;
-  canAddPrice?: boolean;
+  /** `objekts` must then be what `pricedEntries` returns */
+  versioned?: boolean;
   isProfileBind?: boolean;
   finalFocus?: () => HTMLElement | boolean | null;
 };
@@ -40,27 +41,26 @@ export function SetPriceDialog({
   objekts,
   slug,
   currency,
-  canAddPrice = false,
+  versioned = false,
   isProfileBind = false,
   finalFocus,
 }: Props) {
-  const add = useAddToList();
   const form = { objekts, slug, currency, onDone: () => onOpenChange(false) };
   const [first] = objekts;
   const entries = objekts.map(({ entryId }) => entryId).join();
   const oneCollection = first && objekts.every(({ slug: own }) => own === first.slug);
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (next || !isSaving(add)) onOpenChange(next);
-      }}
-    >
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="max-w-sm" finalFocus={finalFocus}>
-        {canAddPrice && oneCollection ? (
-          <SetOrAddPrice key={entries} {...form} add={add} objekt={first} />
+        {versioned && first && oneCollection && canBeReprint(first) ? (
+          <SetVersionPricesForm key={entries} {...form} />
         ) : (
-          <SetPriceForm key={entries} {...form} pricedByCopy={isProfileBind && oneCollection} />
+          <SetPriceForm
+            key={entries}
+            {...form}
+            everyCopy={versioned}
+            pricedByCopy={isProfileBind && oneCollection}
+          />
         )}
       </DialogPopup>
     </Dialog>
@@ -69,28 +69,6 @@ export function SetPriceDialog({
 
 type FormProps = Pick<Props, "objekts" | "slug" | "currency"> & { onDone: () => void };
 
-function SetOrAddPrice({
-  add,
-  objekt,
-  ...form
-}: FormProps & { add: ReturnType<typeof useAddToList>; objekt: ListObjekt }) {
-  const [adding, setAdding] = useState(false);
-  const fields = useRef<HTMLDivElement>(null);
-  const startAdding = () => {
-    flushSync(() => setAdding(true));
-    fields.current?.querySelector<HTMLElement>("[data-slot=number-field-input]")?.focus();
-  };
-  return (
-    <div ref={fields} className="contents">
-      {adding ? (
-        <AddPriceForm {...form} add={add} objekt={objekt} />
-      ) : (
-        <SetPriceForm {...form} onAddPrice={startAdding} />
-      )}
-    </div>
-  );
-}
-
 type Update = { entryId: number; price: number | null; isQyop: boolean; note: string | null };
 
 function SetPriceForm({
@@ -98,9 +76,9 @@ function SetPriceForm({
   slug,
   currency,
   onDone,
-  onAddPrice,
+  everyCopy,
   pricedByCopy = false,
-}: FormProps & { onAddPrice?: () => void; pricedByCopy?: boolean }) {
+}: FormProps & { everyCopy: boolean; pricedByCopy?: boolean }) {
   const update = useUpdateEntryPrices();
   const first = objekts[0];
   const [value, setValue] = useState<PriceValue>({
@@ -111,7 +89,8 @@ function SetPriceForm({
   const { price, isQyop, note } = value;
 
   const entryIds = objekts.map((objekt) => objekt.entryId);
-  const save = (updates: Update[]) => update.mutate({ slug, updates }, { onSuccess: onDone });
+  const save = (updates: Update[]) =>
+    update.mutate({ slug, updates, ...(everyCopy && { everyCopy }) }, { onSuccess: onDone });
 
   return (
     <>
@@ -145,12 +124,6 @@ function SetPriceForm({
             </span>
           }
         />
-        {onAddPrice ? (
-          <Button variant="outline" size="sm" className="self-start" onClick={onAddPrice}>
-            <TagIcon />
-            {m.objekt_menu_add_price()}
-          </Button>
-        ) : null}
         {pricedByCopy ? (
           <p className="text-muted-foreground text-xs text-pretty">{m.list_set_price_by_copy()}</p>
         ) : null}

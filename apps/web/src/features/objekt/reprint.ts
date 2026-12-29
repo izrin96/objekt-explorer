@@ -1,13 +1,19 @@
 import type { ObjektVersion } from "@repo/lib/reprint";
-import type { ValidObjekt } from "@repo/lib/types/objekt";
+import type { ListEntryFields, ValidObjekt } from "@repo/lib/types/objekt";
 
 import { m } from "@/paraglide/messages";
 
+function entryVersion(objekt: ValidObjekt): ObjektVersion | undefined {
+  return (objekt as ValidObjekt & Pick<ListEntryFields, "version">).version;
+}
+
 export function isReprint(objekt: ValidObjekt): boolean {
-  return "reprint" in objekt && objekt.reprint === true;
+  return ("reprint" in objekt && objekt.reprint === true) || entryVersion(objekt) === "reprint";
 }
 
 export function versionOf(objekt: ValidObjekt): ObjektVersion | null {
+  const said = entryVersion(objekt);
+  if (said) return said;
   if (isReprint(objekt)) return "reprint";
   return "transferable" in objekt ? "original" : null;
 }
@@ -39,7 +45,7 @@ export function asReprint(
 export function stackFront<T extends ValidObjekt>(copies: readonly T[]): T | undefined {
   const front = copies[0];
   if (!front || !isReprint(front) || allReprints(copies)) return front;
-  return { ...front, reprint: undefined };
+  return { ...front, reprint: undefined, version: undefined };
 }
 
 export function reprintName(name: string, reprint: boolean | undefined): string {

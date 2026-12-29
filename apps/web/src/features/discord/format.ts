@@ -1,9 +1,13 @@
+import type { ObjektVersion } from "@repo/lib/reprint";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 
 export type DiscordFormatObjekt = Pick<
   ValidObjekt,
   "slug" | "season" | "collectionNo" | "member" | "artist" | "collectionId" | "class"
->;
+> & { version?: ObjektVersion };
+
+// not messages: the Discord text stays English in every locale
+const VERSION_MARKS: Record<ObjektVersion, string> = { original: " (Original)", reprint: " (RS)" };
 
 const SEASON_EMOJIS: Record<string, string> = {
   Spring: "🌸",
@@ -91,8 +95,10 @@ function formatCollection(
     text = `${seasonCode.repeat(Number(seasonNumber))}${collectionNo}`;
   }
 
-  const result = `${text}${options.showQuantity && quantity > 1 ? ` (x${quantity})` : ""}`;
-  return options.lowercaseCollection ? result.toLowerCase() : result;
+  const name = options.lowercaseCollection ? text.toLowerCase() : text;
+  const mark = collection.version ? VERSION_MARKS[collection.version] : "";
+  const count = options.showQuantity && quantity > 1 ? ` (x${quantity})` : "";
+  return `${name}${mark}${count}`;
 }
 
 function formatCollectionsById(
@@ -100,7 +106,10 @@ function formatCollectionsById(
   options: FormatOptions,
   showSeason: boolean,
 ): string[] {
-  const groups = Object.groupBy(collections, (collection) => collection.collectionId);
+  const groups = Object.groupBy(
+    collections,
+    ({ collectionId, version }) => `${collectionId} ${version ?? ""}`,
+  );
   return Object.values(groups)
     .filter((group) => group !== undefined)
     .map((group) => formatCollection(group[0]!, group.length, options, showSeason))

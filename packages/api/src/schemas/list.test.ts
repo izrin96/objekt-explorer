@@ -6,9 +6,11 @@ import {
   editListInputSchema,
   listEntriesOutputSchema,
   listPreviewsInputSchema,
+  listTypeSchema,
   needsTradeHandle,
   setCountInputSchema,
   slugPreviewInputSchema,
+  takesVersion,
 } from "./list";
 
 const base = {
@@ -202,5 +204,14 @@ describe("listEntriesOutputSchema", () => {
     const [hidden] = listEntriesOutputSchema.parse([entry]);
     expect(hidden?.reprint).toBe(true);
     expect(hidden).not.toHaveProperty("serial");
+  });
+});
+
+describe("takesVersion", () => {
+  test("is true only for a sale list not bound to a profile", () => {
+    const taking = listTypeSchema.options.flatMap((type) =>
+      [true, false].filter((bound) => takesVersion(type, bound)).map((bound) => [type, bound]),
+    );
+    expect(taking).toEqual([["sale", false]]);
   });
 });

@@ -23,7 +23,15 @@ interface ListEntryTransformConfig {
 
 type EntryPick = Pick<
   ListEntry,
-  "collectionSlug" | "objektId" | "id" | "price" | "isQyop" | "note" | "ratio" | "bundleId"
+  | "collectionSlug"
+  | "objektId"
+  | "id"
+  | "price"
+  | "isQyop"
+  | "note"
+  | "ratio"
+  | "bundleId"
+  | "version"
 >;
 
 function entryFields(
@@ -38,6 +46,7 @@ function entryFields(
     isQyop: entry.isQyop,
     note: entry.note,
     ratio: entry.ratio,
+    ...(entry.version && { version: entry.version }),
     ...(set && {
       set: {
         id: set.id,
@@ -137,6 +146,7 @@ export async function fetchPartialOwnedListCollections(slug: string, userId: str
         columns: {
           collectionSlug: true,
           objektId: true,
+          version: true,
         },
         where: { ruleId: { isNull: true } },
       },
@@ -193,7 +203,8 @@ export async function fetchPartialOwnedListCollections(slug: string, userId: str
     .filter((e) => e.collectionSlug !== null)
     .map((e) => {
       const collection = slugToCollection.get(e.collectionSlug!);
-      return collection ?? null;
+      if (!collection) return null;
+      return e.version ? Object.assign({}, collection, { version: e.version }) : collection;
     })
     .filter((a) => a !== null);
 }

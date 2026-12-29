@@ -1,5 +1,5 @@
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
-import { canHoldSets } from "@repo/api/schemas/list";
+import { canHoldSets, takesVersion } from "@repo/api/schemas/list";
 import { ruleLine } from "@repo/api/schemas/list-rule";
 import type { ValidCustomSort } from "@repo/cosmo/types/common";
 import type { ListObjekt, ValidObjekt } from "@repo/lib/types/objekt";
@@ -54,14 +54,20 @@ import { refusalText } from "@/lib/refusal";
 import { m } from "@/paraglide/messages";
 import { allTicked, useClearSelectionOnNavigate, useSelection } from "@/stores/selection";
 
-import { AddPriceDialog } from "./add-price-dialog";
 import { AddToListProvider } from "./add-to-list-dialog";
 import { AddToListAction, AddToListMenuItem } from "./add-to-list-menu-item";
 import { idsOfCard, partlyTickedCards } from "./card-ticks";
 import { FixSets } from "./fix-sets-dialog";
 import { EmptyList } from "./list-empty";
 import { LIST_TITLE_ID } from "./list-header";
-import { askText, convertedAskText, entriesAsk, notedPrices, sharedNote } from "./list-price";
+import {
+  askText,
+  convertedAskText,
+  entriesAsk,
+  notedPrices,
+  pricedEntries,
+  sharedNote,
+} from "./list-price";
 import { ListPartHeading, ListSets } from "./list-sets";
 import { activeNearOf, matchedRules, matchesBody, rulesOnly } from "./list-view-rules";
 import { everyCopyOf, refreshOpened } from "./opened-entries";
@@ -218,7 +224,7 @@ function ListEntries() {
 
   const isSale = list.listType === "sale" && list.currency !== null;
   const canPrice = isOwner && isSale;
-  const canAddPrice = canPrice && !list.isProfileBind && compare === null;
+  const versioned = takesVersion(list.listType, list.isProfileBind);
   const ratioSide = ratioSideOf(list.listType);
   const canRatio = isOwner && ratioSide !== null;
   const canCount = isOwner && isWant;
@@ -242,8 +248,11 @@ function ListEntries() {
   );
 
   const dialogs = useEntryDialogs();
-  const { openPrice, openAddPrice, openRatio, openCount, openRemove, openSet, openUngroup } =
-    dialogs;
+  const { openPrice, openRatio, openCount, openRemove, openSet, openUngroup } = dialogs;
+  const openPriceFor = useCallback(
+    (pressed: ListObjekt[]) => openPrice(versioned ? pricedEntries(pressed, objekts) : pressed),
+    [openPrice, versioned, objekts],
+  );
   const openUngroupOf = useCallback(
     (inSets: ListObjekt[]) => openUngroup(setsOf(setEntries ?? [], inSets)),
     [openUngroup, setEntries],
@@ -273,13 +282,11 @@ function ListEntries() {
     useListEntryActions({
       isOwner,
       canPrice,
-      canAddPrice,
       canRatio,
       canCount,
       canSet,
       comparing: compare !== null,
-      openPrice,
-      openAddPrice,
+      openPrice: openPriceFor,
       openRatio,
       openCount,
       openRemove,
@@ -302,10 +309,10 @@ function ListEntries() {
       const ask = isSale ? entriesAsk(item) : null;
       const price = ask && askText(ask, currency, canPrice);
       const pressPrice = canPrice && compare === null ? editPrice : undefined;
-      const priceLines = (isSale ? notedPrices(item) : null)?.map(({ note, entries }) => {
+      const priceLines = (isSale ? notedPrices(item) : null)?.map(({ note, version, entries }) => {
         const { text, muted } = askText(entriesAsk(entries), currency, canPrice);
         const onPriceClick = pressPrice && (() => pressPrice(entries));
-        return { key: entries[0]!.entryId, text, muted, note, onPriceClick };
+        return { key: entries[0]!.entryId, text, muted, note, version, onPriceClick };
       });
       const ratio = ratioSide ? groupRatio(item, listRatio) : null;
 
@@ -376,15 +383,15 @@ function ListEntries() {
   );
 
   const showOwned = list.isProfileBind && list.hideSerial !== true;
-  const activeObjekt = useMemo(
-    () => (showOwned ? openedEntries[0] : stackFront(openedEntries)) ?? null,
-    [openedEntries, showOwned],
-  );
   const gainsCopies = isWant || (grouped && !list.isProfileBind);
   const currentEntries = useMemo(() => {
     const onPage = [...shown, ...near.sets.flatMap(({ members }) => members)];
     return gainsCopies ? everyCopyOf(openedEntries, onPage) : refreshOpened(openedEntries, onPage);
   }, [gainsCopies, openedEntries, shown, near.sets]);
+  const activeObjekt = useMemo(
+    () => (showOwned ? currentEntries[0] : stackFront(currentEntries)) ?? null,
+    [currentEntries, showOwned],
+  );
   const activeSet =
     activeObjekt &&
     [...sets, ...near.sets].find(({ members }) =>
@@ -698,16 +705,8 @@ function ListEntries() {
           {...dialogs.price}
           slug={list.slug}
           currency={currency}
-          canAddPrice={canAddPrice}
+          versioned={versioned}
           isProfileBind={list.isProfileBind}
-          finalFocus={setDialog.finalFocus}
-        />
-      ) : null}
-      {canAddPrice ? (
-        <AddPriceDialog
-          {...dialogs.addPrice}
-          slug={list.slug}
-          currency={currency}
           finalFocus={setDialog.finalFocus}
         />
       ) : null}

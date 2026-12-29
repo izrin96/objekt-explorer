@@ -5,13 +5,13 @@ import {
   ScalesIcon,
   StackIcon,
   StackPlusIcon,
-  TagIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
 import type { ListObjekt } from "@repo/lib/types/objekt";
 import { useCallback, useLayoutEffect, useRef } from "react";
 
 import { MenuItem, MenuSeparator } from "@/components/ui/menu";
+import { stackFront } from "@/features/objekt/reprint";
 import type { SelectBarAction } from "@/features/objekt/select-bar";
 import { focusIfLost } from "@/lib/a11y";
 import { m } from "@/paraglide/messages";
@@ -32,13 +32,11 @@ function pressedControl(): HTMLElement | "menu" {
 export function useListEntryActions({
   isOwner,
   canPrice,
-  canAddPrice,
   canRatio,
   canCount,
   canSet,
   comparing,
   openPrice,
-  openAddPrice,
   openRatio,
   openCount,
   openRemove,
@@ -48,13 +46,11 @@ export function useListEntryActions({
 }: {
   isOwner: boolean;
   canPrice: boolean;
-  canAddPrice: boolean;
   canRatio: boolean;
   canCount: boolean;
   canSet: boolean;
   comparing: boolean;
   openPrice: (objekts: ListObjekt[]) => void;
-  openAddPrice: (objekt: ListObjekt) => void;
   openRatio: (objekts: ListObjekt[]) => void;
   openCount: (objekts: ListObjekt[]) => void;
   openRemove: (objekts: ListObjekt[]) => void;
@@ -123,7 +119,9 @@ export function useListEntryActions({
       const inSet = objekt.set !== undefined;
       return (
         <>
-          <AddToListMenuItem objekts={[objekt]} />
+          <AddToListMenuItem
+            objekts={[stackFront(objekts.filter(({ slug }) => slug === objekt.slug)) ?? objekt]}
+          />
           {sets && inSet ? (
             <>
               <MenuItem onClick={() => openFrom("menu", () => openSet("edit", objekts))}>
@@ -140,12 +138,6 @@ export function useListEntryActions({
             <MenuItem onClick={() => editPrice(objekts)}>
               <CurrencyDollarIcon />
               {m.objekt_menu_set_price()}
-            </MenuItem>
-          ) : null}
-          {canAddPrice && !comparing ? (
-            <MenuItem onClick={() => openFrom(pressedControl(), () => openAddPrice(objekt))}>
-              <TagIcon />
-              {m.objekt_menu_add_price()}
             </MenuItem>
           ) : null}
           {canRatio && !comparing && !inSet ? (
@@ -175,13 +167,11 @@ export function useListEntryActions({
     [
       isOwner,
       canPrice,
-      canAddPrice,
       canRatio,
       canCount,
       sets,
       comparing,
       editPrice,
-      openAddPrice,
       openRatio,
       openCount,
       openRemove,

@@ -8,6 +8,7 @@ import {
   entriesAsk,
   entriesDiffer,
   notedPrices,
+  pricedEntries,
   sharedNote,
   stackPriceText,
 } from "./list-price";
@@ -183,5 +184,109 @@ describe("notedPrices", () => {
     const same = { note: "Reprint" };
     expect(notedPrices([numbered(1, 12, same), numbered(2, 5, same)])).toBeNull();
     expect(notedPrices([numbered(1, null), numbered(2, null)])).toBeNull();
+  });
+});
+
+describe("notedPrices with versions", () => {
+  const of = (
+    entryId: number,
+    version: "original" | "reprint" | undefined,
+    price: number | null,
+    note: string | null = null,
+  ) => ({ ...entry(price, { note }), entryId, ...(version && { version }) });
+  const shown = (entries: Parameters<typeof notedPrices>[0]) =>
+    notedPrices(entries)?.map(({ version, note, entries: same }) => [
+      version,
+      note,
+      same.map((e) => e.entryId),
+    ]);
+
+  test("Original and RS get a line each, RS last though added first", () => {
+    expect(shown([of(1, "reprint", 5), of(2, "original", 12)])).toEqual([
+      ["original", null, [2]],
+      ["reprint", null, [1]],
+    ]);
+  });
+
+  test("two RS copies at one price need no lines", () => {
+    expect(notedPrices([of(1, "reprint", 5), of(2, "reprint", 5)])).toBeNull();
+  });
+
+  test("no version beside RS is told apart", () => {
+    expect(shown([of(1, undefined, 12), of(2, "reprint", 5)])).toEqual([
+      [null, null, [1]],
+      ["reprint", null, [2]],
+    ]);
+  });
+
+  test("a version with no price keeps its line", () => {
+    expect(shown([of(1, "original", 12), of(2, "reprint", null)])).toEqual([
+      ["original", null, [1]],
+      ["reprint", null, [2]],
+    ]);
+  });
+
+  test("one version with two notes names it on both lines", () => {
+    expect(shown([of(1, "reprint", 5, "mint"), of(2, "reprint", 5, "bent")])).toEqual([
+      ["reprint", "mint", [1]],
+      ["reprint", "bent", [2]],
+    ]);
+  });
+
+  test("old rows keep their notes, RS still last", () => {
+    expect(
+      shown([
+        of(1, "reprint", 5),
+        of(2, undefined, 12, "Original"),
+        of(3, undefined, 5, "Reprint"),
+      ]),
+    ).toEqual([
+      [null, "Original", [2]],
+      [null, "Reprint", [3]],
+      ["reprint", null, [1]],
+    ]);
+  });
+});
+
+describe("pricedEntries", () => {
+  const row = (
+    entryId: number,
+    slug: string,
+    version?: "original" | "reprint",
+    season = "Atom01",
+  ) => ({
+    entryId,
+    slug,
+    ...(version && { version }),
+    artist: "triples" as const,
+    season,
+    onOffline: "online" as const,
+  });
+  const ids = (rows: { entryId: number }[]) => rows.map((e) => e.entryId);
+
+  test("one collection that can have a version takes every entry of it, the pressed first", () => {
+    const list = [row(1, "a", "original"), row(2, "b"), row(3, "a", "reprint"), row(4, "a")];
+    expect(ids(pricedEntries([list[2]!], list))).toEqual([3, 1, 4]);
+  });
+
+  test("a collection that can't takes its copies", () => {
+    const list = [1, 2, 3].map((id) => row(id, "c", undefined, "Cream02"));
+    expect(ids(pricedEntries([list[1]!], list))).toEqual([2, 1, 3]);
+  });
+
+  test("two collections take each pressed version of each", () => {
+    const list = [
+      row(1, "a", "original"),
+      row(2, "a", "reprint"),
+      row(3, "a", "reprint"),
+      row(4, "b"),
+      row(5, "b"),
+    ];
+    expect(ids(pricedEntries([list[1]!, list[3]!], list))).toEqual([2, 4, 3, 5]);
+  });
+
+  test("Original takes the entries with no version with it", () => {
+    const list = [row(1, "a", "original"), row(2, "a"), row(3, "a", "reprint"), row(4, "b")];
+    expect(ids(pricedEntries([list[0]!, list[3]!], list))).toEqual([1, 4, 2]);
   });
 });

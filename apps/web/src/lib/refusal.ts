@@ -86,6 +86,8 @@ export function refusalText(error: unknown) {
       return m.list_set_refused_list();
     case "list_set_many":
       return m.list_set_refused_many({ max: LIST_SETS_MAX });
+    case "list_version":
+      return m.api_errors_list_version();
     case "trade_mode_list_type":
       return m.api_errors_trade_mode_list_type();
     case "trade_mode_both_needs_pair":

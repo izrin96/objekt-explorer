@@ -52,3 +52,30 @@ test("sameVersion keeps an opened reprint's drawer free of the original in a set
   expect(sameVersion([loose, inSet], loose)).toEqual([loose]);
   expect(sameVersion([loose, inSet], inSet)).toEqual([inSet]);
 });
+
+describe("an entry its list's owner marked", () => {
+  const entry = (version?: "original" | "reprint") =>
+    ({ ...collection, ...(version && { version }) }) as ValidObjekt;
+
+  test("is a reprint only when marked RS", () => {
+    expect(isReprint(entry("reprint"))).toBe(true);
+    expect(isReprint(entry("original"))).toBe(false);
+    expect(isReprint(entry())).toBe(false);
+  });
+
+  test("says its version, and nothing when its owner said none", () => {
+    expect(versionOf(entry("reprint"))).toBe("reprint");
+    expect(versionOf(entry("original"))).toBe("original");
+    expect(versionOf(entry())).toBeNull();
+  });
+
+  test("a mixed stack opens without the mark, a stack of RS keeps it", () => {
+    const rs = entry("reprint");
+    for (const other of [entry("original"), entry()]) {
+      const front = stackFront([rs, other])!;
+      expect(isReprint(front)).toBe(false);
+      expect(versionOf(front)).toBeNull();
+    }
+    expect(stackFront([rs, rs])).toBe(rs);
+  });
+});

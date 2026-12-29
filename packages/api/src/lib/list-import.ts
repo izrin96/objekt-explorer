@@ -1,24 +1,58 @@
-import { type ListType, WANT_COUNT_MAX } from "../schemas/list";
+import {
+  type Ask,
+  hasGiven,
+  sameAsk,
+  statedAsk,
+  type SideAsk,
+  sideAsk,
+  sideKey,
+  type VersionRow,
+} from "@repo/lib/list-version";
+import type { ObjektVersion } from "@repo/lib/reprint";
+
+import { type ListType, takesVersion, WANT_COUNT_MAX } from "../schemas/list";
 import type { ImportProblem, ImportRow } from "../schemas/list-import";
 import { takesRatio } from "../schemas/trade-ratio";
 import type { CopyRow } from "./list-copy";
 
 export type ImportCopy = { id: string; slug: string; serial: number; transferable: boolean };
 
-type HandAddedEntry = { collectionSlug: string | null; objektId: string | null };
+type HandAddedEntry = { collectionSlug: string | null; objektId: string | null } & Partial<
+  Pick<VersionRow, "id" | "price" | "isQyop" | "note" | "version">
+>;
 
 export type ImportFound<Copy extends ImportCopy> =
   | { bound: true; slugs: ReadonlySet<string>; copies: readonly Copy[] }
-  | { bound: false; slugs: ReadonlySet<string>; slugByToken: ReadonlyMap<string, string> };
+  | {
+      bound: false;
+      slugs: ReadonlySet<string>;
+      slugByToken: ReadonlyMap<string, string>;
+      versioned?: ReadonlySet<string>;
+    };
 
 type Outcome<Copy> = { slug: string; copy: Copy | null } | "on_list" | ImportProblem;
+
+type ImportPlan<Copy> = {
+  entries: CopyRow[];
+  onListRows: number[];
+  problems: { row: number; reason: ImportProblem }[];
+  pins: { row: number; copy: Copy }[];
+  asks: SideAsk[];
+  repriced: Repriced[];
+  overruled: number[];
+};
 
 export function planImport<Copy extends ImportCopy>(
   list: { listType: ListType; ratio: number | null },
   rows: readonly ImportRow[],
   found: ImportFound<Copy>,
   handAdded: readonly HandAddedEntry[],
-) {
+  reprices = true,
+): ImportPlan<Copy> {
+  if (!found.bound && takesVersion(list.listType, found.bound)) {
+    return versionPlan<Copy>(rows, found, handAdded, reprices);
+  }
+
   const outcomes = found.bound
     ? boundOutcomes(rows, found, handAdded)
     : unboundOutcomes(rows, found, handAdded, list.listType === "want" ? WANT_COUNT_MAX : Infinity);
@@ -37,7 +71,103 @@ export function planImport<Copy extends ImportCopy>(
       if (copy && row.tokenId === undefined) pins.push({ row: row.row, copy });
     }
   }
-  return { entries, onListRows, problems, pins };
+  return { entries, onListRows, problems, pins, asks: [], repriced: [], overruled: [] };
+}
+
+type Repriced = Ask & { row: number; rows: number[] };
+
+type UnboundFound = Extract<ImportFound<ImportCopy>, { bound: false }>;
+
+const NO_ASK: Ask = { price: null, isQyop: false, note: null };
+
+function versionPlan<Copy extends ImportCopy>(
+  rows: readonly ImportRow[],
+  { slugs, slugByToken, versioned }: UnboundFound,
+  handAdded: readonly HandAddedEntry[],
+  reprices: boolean,
+) {
+  const problems: { row: number; reason: ImportProblem }[] = [];
+  const read = rows.flatMap((row) => {
+    const named = row.slug ?? "";
+    const slug =
+      row.tokenId === undefined
+        ? slugs.has(named)
+          ? named
+          : undefined
+        : slugByToken.get(row.tokenId);
+    if (slug === undefined) problems.push({ row: row.row, reason: "unknown" });
+    else if (row.version && !versioned?.has(slug)) {
+      problems.push({ row: row.row, reason: "one_version" });
+    } else return [{ ...row, slug, version: row.version ?? null }];
+    return [];
+  });
+
+  const held = Map.groupBy(
+    handAdded.map((entry): VersionRow => ({
+      id: entry.id ?? 0,
+      slug: entry.collectionSlug ?? "",
+      version: entry.version ?? null,
+      price: entry.price ?? null,
+      isQyop: entry.isQyop ?? false,
+      note: entry.note ?? null,
+    })),
+    sideKey,
+  );
+
+  const entries: CopyRow[] = [];
+  const onListRows: number[] = [];
+  const pins: { row: number; copy: Copy }[] = [];
+  const asks: SideAsk[] = [];
+  const repriced: Repriced[] = [];
+  const overruled: number[] = [];
+  for (const [key, side] of Map.groupBy(read, sideKey)) {
+    const listed = held.get(key) ?? [];
+    const { slug, version } = side[0]!;
+    const reprint = version === "reprint";
+    const ask = sideAsk(listed, side);
+    const asListed = side.every((row) => listed.some((entry) => sameAsk(entry, statedAsk(row))));
+    const kept =
+      listed.length > 0 &&
+      (!reprices || !ask || asListed || listed.some((entry) => sameAsk(entry, ask)));
+    if (ask) {
+      // on a list left as it was, a row saying what one of its entries says has lost nothing
+      const lost = side.filter(
+        (row) => !hasGiven(ask, row) && !(kept && listed.some((entry) => hasGiven(entry, row))),
+      );
+      overruled.push(...lost.map((row) => row.row));
+    }
+
+    if (listed.length === 0) {
+      const original = side.some((row) => row.version === "original");
+      const label: ObjektVersion | null = reprint ? "reprint" : original ? "original" : null;
+      entries.push(
+        ...side.map(() => ({
+          collectionSlug: slug,
+          objektId: null,
+          ...(ask ?? NO_ASK),
+          ratio: null,
+          ...(label && { version: label }),
+        })),
+      );
+    } else if (kept) {
+      onListRows.push(...side.map((row) => row.row));
+    } else {
+      const numbers = side.map((row) => row.row);
+      const original = listed.some((row) => row.version === "original");
+      asks.push({ slug, reprint, original, ...ask! });
+      repriced.push({ row: numbers.at(-1)!, rows: numbers, ...ask! });
+    }
+  }
+  const byRow = (a: number, b: number) => a - b;
+  return {
+    entries,
+    onListRows: onListRows.toSorted(byRow),
+    problems: problems.toSorted((a, b) => a.row - b.row),
+    pins,
+    asks,
+    repriced: repriced.toSorted((a, b) => a.row - b.row),
+    overruled: overruled.toSorted(byRow),
+  };
 }
 
 function valuesOf(list: { listType: ListType; ratio: number | null }, row: ImportRow) {

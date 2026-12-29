@@ -2,10 +2,11 @@ import { db } from "@repo/db";
 import { indexer } from "@repo/db/indexer";
 import { objekts } from "@repo/db/indexer/schema";
 import { listEntries, lists, userAddress } from "@repo/db/schema";
+import { cardTerms } from "@repo/lib/list-version";
 import { reprintField } from "@repo/lib/reprint";
 import { isSerialEstimated, shownSerial } from "@repo/lib/serial";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 
 import { hidesSerials } from "../../lib/chat-rules";
 import { withoutLostProfile } from "../../lib/lost-profile";
@@ -92,6 +93,7 @@ export async function hydrateCards(cards: CardRef[], viewerId: string | null) {
             price: listEntries.price,
             isQyop: listEntries.isQyop,
             setId: listEntries.bundleId,
+            version: listEntries.version,
           })
           .from(listEntries)
           .where(
@@ -99,7 +101,8 @@ export async function hydrateCards(cards: CardRef[], viewerId: string | null) {
               inArray(listEntries.listId, saleListIds),
               inArray(listEntries.collectionSlug, slugs),
             ),
-          );
+          )
+          .orderBy(desc(listEntries.id));
 
   const listById = new Map(listRows.map((row) => [row.id, withoutLostProfile(row, row.ownerId)]));
   const rowOf = new Map(copyRows.map((row) => [row.id, row]));
@@ -116,7 +119,7 @@ export async function hydrateCards(cards: CardRef[], viewerId: string | null) {
               (hidden || card.objektId === undefined || e.objektId === card.objektId),
           )
         : [];
-    const entry = fits.find((e) => e.setId === null);
+    const { newest: entry, asks } = cardTerms(fits);
     return {
       kind: "objekt",
       collectionSlug: card.collectionSlug,
@@ -142,6 +145,7 @@ export async function hydrateCards(cards: CardRef[], viewerId: string | null) {
         : null,
       price: entry && !entry.isQyop ? entry.price : null,
       isQyop: entry?.isQyop ?? false,
+      ...(asks && { asks }),
     };
   };
 

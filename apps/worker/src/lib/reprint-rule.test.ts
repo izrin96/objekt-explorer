@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
+import { canBeReprint } from "@repo/lib/reprint";
+
 import {
   type Decision,
   decideReprints,
@@ -8,6 +10,7 @@ import {
   planAnswers,
   planWrites,
   REPRINT_SALES,
+  REPRINT_SEASONS,
   type ReprintMint,
   type ReprintSpin,
   type Stored,
@@ -400,5 +403,14 @@ describe("planAnswers", () => {
   test("an original the site never marked needs no row", () => {
     expect(answer(false)).toEqual(nothing);
     expect(answer(false, { variant: "original", source: "cosmo" })).toEqual(nothing);
+  });
+});
+
+describe("the sale's seasons", () => {
+  test("are all collections a list can mark RS", () => {
+    const refused = REPRINT_SEASONS.filter(
+      ({ artist, season }) => !canBeReprint({ artist, season, onOffline: "online" }),
+    );
+    expect(refused).toEqual([]);
   });
 });

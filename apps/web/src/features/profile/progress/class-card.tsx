@@ -7,7 +7,7 @@ import { ObjektCard } from "@/features/objekt/objekt-card";
 import { ObjektCardMenu } from "@/features/objekt/objekt-card-menu";
 import { ObjektGrid } from "@/features/objekt/objekt-grid";
 import { copiesIn } from "@/features/objekt/objekt-utils";
-import { allReprints } from "@/features/objekt/reprint";
+import { allReprints, stackFront } from "@/features/objekt/reprint";
 import { FOCUS_RING } from "@/lib/a11y";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
@@ -95,7 +95,10 @@ export function ClassCard({
             const owned = copies?.[0];
             const menu = showActions ? (
               <ObjektCardMenu>
-                <AddToListMenuItem objekts={[owned ?? item.objekt]} combined />
+                <AddToListMenuItem
+                  objekts={[(copies && stackFront(copies)) ?? item.objekt]}
+                  combined
+                />
               </ObjektCardMenu>
             ) : null;
             return owned ? (

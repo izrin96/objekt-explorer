@@ -139,17 +139,17 @@ export const listEntriesRouter = {
   importPreview: authed
     .input(importEntriesInputSchema)
     .output(importEntriesOutputSchema)
-    .handler(async ({ input: { slug, rows }, context: { session } }) => {
+    .handler(async ({ input: { slug, rows, reprices }, context: { session } }) => {
       await limitImports(session.user.id);
-      return previewImport(await findHeldList(slug, session.user.id), rows);
+      return previewImport(await findHeldList(slug, session.user.id), rows, reprices === true);
     }),
 
   importEntries: authed
     .input(importEntriesInputSchema)
     .output(importEntriesOutputSchema)
-    .handler(async ({ input: { slug, rows }, context: { session } }) => {
+    .handler(async ({ input: { slug, rows, reprices }, context: { session } }) => {
       await limitImports(session.user.id);
-      return saveImport(await findHeldList(slug, session.user.id), rows);
+      return saveImport(await findHeldList(slug, session.user.id), rows, reprices === true);
     }),
 
   removeObjektsFromList: authed.input(removeObjektsFromListInputSchema).handler(

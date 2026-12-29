@@ -71,14 +71,12 @@ export function PriceFields({
   onChange,
   priceHint,
   noteHint,
-  notePlaceholder = m.list_manage_objekt_set_price_note_placeholder(),
 }: {
   currency: string;
   value: PriceValue;
   onChange: (next: PriceValue) => void;
   priceHint?: ReactNode;
   noteHint?: ReactNode;
-  notePlaceholder?: string;
 }) {
   const id = useId();
   const { price, isQyop, note } = value;
@@ -107,7 +105,7 @@ export function PriceFields({
         <Input
           id={`${id}-note`}
           maxLength={255}
-          placeholder={notePlaceholder}
+          placeholder={m.list_manage_objekt_set_price_note_placeholder()}
           value={note}
           onChange={(event) => onChange({ ...value, note: event.target.value })}
         />
