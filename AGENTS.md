@@ -6,7 +6,7 @@
 
 `bun run check` (lint, typecheck, test) is the gate, in CI and on push. Lint rules, including the repo's own conventions (`packages/lint/plugin.ts`, `repo/*`), and the structure test (`packages/lint/structure.test.ts`) enforce what used to be written here; a fix that corrects a repeatable mistake becomes a rule or a test there, not a line in a doc.
 
-The root `.env` is **production**. Tests cover pure modules only (lint bans database, Redis and server imports in `*.test.ts`): to test logic in a hook or a job, move it into a module with no such imports and test that. A gitignored root `.env.local` overrides `.env` per variable; a local `DATABASE_URL` there keeps dev servers and `db:*` scripts off production.
+The root `.env` is **production**. Read a database with `bun run db:read <prod|prod-indexer|local> "<sql>"` (read-only, 30 s limit); never take an address out of an env file by hand. Tests cover pure modules only (lint bans database, Redis and server imports in `*.test.ts`): to test logic in a hook or a job, move it into a module with no such imports and test that. A gitignored root `.env.local` overrides `.env` per variable; a local `DATABASE_URL` there keeps dev servers and `db:*` scripts off production.
 
 Generated, never hand-edited: `apps/web/src/paraglide/` and `apps/web/src/routeTree.gen.ts` (regenerate them; in a merge conflict too), and the `openspec` and `openspec-*` skills (`openspec update` output). `apps/web/src/components/ui/*` are vendored registry copies, verbatim except for the edits `structure.test.ts` lists; their `README.md` has the update steps.
 

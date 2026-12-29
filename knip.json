@@ -20,7 +20,7 @@
       "project": ["src/**/*.ts"]
     },
     "apps/migrate": {
-      "entry": ["src/index.ts"],
+      "entry": ["src/{index,read}.ts"],
       "project": ["src/**/*.ts"]
     },
     "apps/indexer": {

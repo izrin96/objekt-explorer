@@ -52,7 +52,8 @@
     "test": "turbo run test",
     "format": "turbo run format",
     "knip": "knip",
-    "check": "turbo run lint typecheck test"
+    "check": "turbo run lint typecheck test",
+    "db:read": "bun apps/migrate/src/read.ts"
   },
   "devDependencies": {
     "@types/node": "catalog:dev",
