@@ -7,9 +7,12 @@ import { formatCount } from "@/lib/number";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
-import { type MemberRow, percentLabel } from "./shape-progress";
+import { type Count, type MemberRow, percentLabel } from "./shape-progress";
+
+export type OverallCount = Count & { held: number };
 
 export function MemberList({
+  overall,
   rows,
   openMember,
   locked,
@@ -17,6 +20,8 @@ export function MemberList({
   onToggle,
   renderOpen,
 }: {
+  /** Left out when the list is one picked member, whose row says the same. */
+  overall: OverallCount | undefined;
   rows: readonly MemberRow[];
   openMember: string | undefined;
   locked: boolean;
@@ -27,11 +32,12 @@ export function MemberList({
   const id = useId();
 
   return (
-    <section aria-labelledby={`${id}-heading`}>
-      <h2 id={`${id}-heading`} className={HEADING}>
+    <section aria-labelledby={`${id}-heading`} className={LIST}>
+      <h2 id={`${id}-heading`} className="sr-only">
         {m.filter_member()}
       </h2>
-      <ul className={LIST}>
+      {overall && <OverallRow count={overall} />}
+      <ul className="divide-y">
         {rows.map((row) => {
           const open = row.member === openMember;
           const openId = `${id}-${row.member}`;
@@ -81,21 +87,20 @@ export function MemberList({
   );
 }
 
-const HEADING = "font-display mb-2 text-sm font-semibold";
-const LIST = "@container divide-y border-y";
+const LIST = "@container border-y";
 
 // narrow: name and percent, then the bar, then the counts
 const ROW =
-  "grid w-full scroll-mt-18 grid-cols-[minmax(0,1fr)_auto_0.875rem] items-center gap-x-2.5 gap-y-1.5 rounded-md px-1.5 py-2.5 text-left text-sm @min-[35rem]:grid-cols-[8.5rem_minmax(0,1fr)_3.75rem_6rem_7rem_0.875rem]";
+  "grid w-full scroll-mt-18 grid-cols-[minmax(0,1fr)_auto_0.875rem] items-center gap-x-2.5 gap-y-1.5 rounded-md px-1.5 py-2.5 text-left text-sm @min-[35rem]:grid-cols-[8.5rem_minmax(0,1fr)_4.75rem_6rem_7rem_0.875rem]";
 
 /** As many rows as fill a screen; with one member picked, the one row. */
 const SKELETON_ROWS = 24;
 
 export function MemberListSkeleton({ picked = 0 }: { picked?: number }) {
   return (
-    <section aria-hidden>
-      <h2 className={HEADING}>{m.filter_member()}</h2>
-      <ul className={LIST}>
+    <section aria-hidden className={LIST}>
+      {picked !== 1 && <OverallRow />}
+      <ul className="divide-y">
         {Array.from({ length: picked || SKELETON_ROWS }, (_, index) => (
           <li key={index}>
             <div className={ROW}>
@@ -108,6 +113,21 @@ export function MemberListSkeleton({ picked = 0 }: { picked?: number }) {
   );
 }
 
+/** Everything in scope, in the columns of the members. */
+function OverallRow({ count }: { count?: OverallCount }) {
+  return (
+    <div className="border-b py-1">
+      <div className={ROW}>
+        <RowFacts
+          overall
+          row={count && { ...count, member: m.progress_overall(), color: "var(--foreground)" }}
+        />
+      </div>
+      <p className="text-muted-foreground px-1.5 pb-2 text-xs">{m.progress_counts_hint()}</p>
+    </div>
+  );
+}
+
 /** Text that takes its real size and shows as a grey block. */
 function Ghost({ className, children }: { className?: string; children: ReactNode }) {
   return (
@@ -116,8 +136,14 @@ function Ghost({ className, children }: { className?: string; children: ReactNod
 }
 
 // without a row it draws its own skeleton, so the two can't differ in size
-function RowFacts({ row }: { row?: MemberRow }) {
-  const name = row?.member ?? <Ghost>SeoYeon</Ghost>;
+function RowFacts({
+  row,
+  overall = false,
+}: {
+  row?: Omit<MemberRow, "percent">;
+  overall?: boolean;
+}) {
+  const name = overall ? m.progress_overall() : (row?.member ?? <Ghost>SeoYeon</Ghost>);
   const percent = row ? (
     percentLabel(row.collected, row.total, 1)
   ) : (
@@ -134,19 +160,29 @@ function RowFacts({ row }: { row?: MemberRow }) {
   return (
     <>
       <span className="col-start-1 row-start-1 flex min-w-0 items-center gap-2 font-medium">
-        <span
-          aria-hidden
-          className="ring-foreground/15 size-2.5 flex-none rounded-[3px] ring-1"
-          style={{ background: row?.color ?? "var(--color-muted)" }}
-        />
+        {!overall && (
+          <span
+            aria-hidden
+            className="ring-foreground/15 size-2.5 flex-none rounded-[3px] ring-1"
+            style={{ background: row?.color ?? "var(--color-muted)" }}
+          />
+        )}
         <span className="truncate">{name}</span>
       </span>
-      <span className="col-start-2 row-start-1 text-right font-semibold tabular-nums @min-[35rem]:col-start-3">
+      <span
+        className={cn(
+          "col-start-2 row-start-1 text-right font-semibold tabular-nums @min-[35rem]:col-start-3",
+          overall && "text-xl leading-none tracking-tight",
+        )}
+      >
         {percent}
       </span>
       <span
         aria-hidden
-        className="bg-secondary col-span-full row-start-2 h-2 rounded-sm @min-[35rem]:col-span-1 @min-[35rem]:col-start-2 @min-[35rem]:row-start-1"
+        className={cn(
+          "bg-secondary col-span-full row-start-2 rounded-sm @min-[35rem]:col-span-1 @min-[35rem]:col-start-2 @min-[35rem]:row-start-1",
+          overall ? "h-3" : "h-2",
+        )}
       >
         {row && row.collected > 0 && (
           <span

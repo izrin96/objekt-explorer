@@ -1,5 +1,5 @@
 import { useElementScrollRestoration } from "@tanstack/react-router";
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 /**
  * Where the page sits around the open member's row: a pressed row stays put, a
@@ -25,6 +25,20 @@ export function useOpenRow({
   }, []);
   const pressed = useRef<{ row: HTMLElement; top: number } | null>(null);
   const arrived = useRef(false);
+  const scrolled = useRef(false);
+
+  // by input, not by position: the router scrolls too, while the list loads
+  useEffect(() => {
+    if (shown) return;
+    const listening = new AbortController();
+    const mark = () => {
+      scrolled.current = true;
+    };
+    for (const type of ["wheel", "touchmove", "keydown", "pointerdown"]) {
+      window.addEventListener(type, mark, { passive: true, signal: listening.signal });
+    }
+    return () => listening.abort();
+  }, [shown]);
 
   // not left to scroll anchoring: a table closing above can take 1,000 px with it,
   // and not every browser anchors
@@ -41,6 +55,7 @@ export function useOpenRow({
   useLayoutEffect(() => {
     if (!shown || arrived.current) return;
     arrived.current = true;
+    if (scrolled.current) return;
     if (saved !== undefined) {
       // a reload restores before the list is in, which cuts the position short
       if (Math.abs(window.scrollY - saved) > 1)

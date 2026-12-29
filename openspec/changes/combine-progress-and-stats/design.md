@@ -39,7 +39,7 @@ Alternative: build every member's table and sum it for the bar. Rejected: 24 tab
 
 ### 2. A percent rounds down
 
-Today `toFixed(1)` turns 2,999 of 3,000 into 100.0%. One helper rounds down, to one decimal in a row and the Overall panel, and to a whole number in the table, where there is no room for the decimal.
+Today `toFixed(1)` turns 2,999 of 3,000 into 100.0%. One helper rounds down, to one decimal in a row, and to a whole number in the table, where there is no room for the decimal.
 
 The helper multiplies before it divides: `Math.floor((collected * 1000) / total) / 10`, and `Math.floor((collected * 100) / total)` for the table. Rounding down a percent that was divided first is wrong for some exact values, because the division falls just short: 23 of 40 gives 57.4 and 29 of 50 gives 57. So it takes the two counts, never a percent, and `pct()` goes with the old functions.
 
@@ -66,7 +66,7 @@ A shared link does scroll. The list arrives after the router has put the page at
 
 - `open` on the address names the open member. A link with only `member` opens at the top, as today.
 - The router has no saved position for this history entry, read on the first render with `useElementScrollRestoration({ getElement: () => window })`, as `use-window-virtualizer-restore.ts` does. So Back and a reload return to where the visitor was.
-- `window.scrollY` is 0, so a visitor who scrolled while the page loaded is left alone.
+- `window.scrollY` is 0, and no wheel, touch, key or pointer input came while the list loaded, so a visitor who scrolled is left alone. The same input also stops the restore after a reload.
 
 The router saves a position only after a scroll. A visitor who opened a member without ever scrolling, left and came back, is therefore brought to that row. Accepted: it is the row they had open.
 
@@ -82,13 +82,13 @@ Alternative: offer both, as Statistics does. Rejected: a choice that leads to an
 
 ### 7. A complete cell has a neutral check
 
-`DESIGN.md` gives green one meaning, verified, and keeps the page free of large colour. A profile close to complete would have most of a table in green, for something nobody verified. So the check is the muted bold `CheckIcon` of today's page, and the cell's bar is ink like the others.
+`DESIGN.md` gives green one meaning, verified, and keeps the page free of large colour. A profile close to complete would have most of a table in green, for something nobody verified. So the check is the muted bold `CheckIcon` of today's page. It takes the bar's place, since a full bar says the same, and a check beside the bar pushed the bar off the centre of its number.
 
 ### 8. Bars are plain elements
 
 | Bar | Colour | Thickness |
 | --- | --- | --- |
-| Overall | ink, the `Meter` of today | 6 px |
+| Overall row | ink | 12 px |
 | Member row | the member's colour, with the `ring-foreground/15` edge the swatches have, so JiWoo's yellow shows on white | 8 px |
 | Cell | ink, 48 px wide at most | 3 px |
 | Season | ink at reduced strength; season colours stay out of the chrome | 6 px |
@@ -101,9 +101,9 @@ Alternative: keep `MemberProgressChart` (recharts). Rejected: a chart's bars are
 
 ### 9. Layout
 
-From top to bottom: Overall, the filter bar, the member list, "Objekts held by season". The order of the first two is today's.
+From top to bottom: the filter bar, the member list with Overall as its first row, "Objekts held by season".
 
-- **Overall** is one panel at full width: the percent and its bar, then two facts, each with a line that says what it counts.
+- **Overall** is a row, not a card. The owner chose it on 2026-12-30 over the built card, which was 1,390 px wide with little in it and pushed the members down. It uses the grid of the member rows, so its numbers line up with theirs. One line under it says what collected and held count.
 - **A member row** is one line: swatch, name, bar, percent, collected, held, caret. The number columns have fixed widths so the bars share both ends. Where the list is too narrow for a useful bar (a container query, about 560 px), the row takes three lines: name and percent, bar, collected and held. The DOM order is the reading order in both.
 - **The table** is `components/ui/table.tsx`, whose container already scrolls sideways; it gets `data-overflow-ok`. Season names sit in a sticky first column with the card's colour behind them. Cells are at least 40 px high.
 - **On a phone the table runs to both edges of the screen** (`-mx-5`). Measured with the site's font at 11 px headings and 4 px of padding on each side:
@@ -135,11 +135,8 @@ It sits in `ProgressView`, so it lives through a change of cell or member. The a
 
 | Key | en | ko | ja |
 | --- | --- | --- | --- |
-| `progress_collected` | Collected | 수집 | 収集済み |
 | `progress_collected_value` | {owned} of {total} | {total}개 중 {owned}개 | {total}種中{owned}種 |
-| `progress_collected_hint` | Each collection once, without Welcome and Zero | 컬렉션마다 한 번만 집계, Welcome과 Zero 제외 | コレクションごとに1回だけ集計、WelcomeとZeroを除く |
-| `progress_held` | Objekts held | 보유 오브젝트 | 所有Objekt |
-| `progress_held_hint` | Every copy, Welcome and Zero included | 중복 포함 전체 수량, Welcome과 Zero 포함 | 重複を含む全枚数、WelcomeとZeroを含む |
+| `progress_counts_hint` | Collected counts each collection once, without Welcome and Zero. Held counts every copy of every class. | 수집은 컬렉션마다 한 번만 집계하며 Welcome과 Zero는 제외합니다. 보유는 모든 클래스의 중복 포함 전체 수량입니다. | 収集はコレクションごとに1回だけ数え、WelcomeとZeroを除きます。所有はすべてのクラスの重複を含む全枚数です。 |
 | `progress_held_count` | {count} held | {count}개 보유 | {count}枚所有 |
 | `progress_held_by_season` | Objekts held by season | 시즌별 보유 오브젝트 | シーズン別の所有Objekt |
 | `progress_total` | Total | 합계 | 合計 |
@@ -174,7 +171,7 @@ The owner was shown the main ones on 2026-12-30 and asked for one change: a shar
 
 ## Risks / Trade-offs
 
-- [Rows add up to more than the overall count, and a former member's objekts count only overall] → the spec says so. The page does not explain it; the two hints are about Collected and Held.
+- [Rows add up to more than the overall count, and a former member's objekts count only overall] → the spec says so. The page does not explain it; the line under Overall is about Collected and Held.
 - [The percent of a member drops by 0.1 for some, from rounding down] → accepted; 100% then means complete.
 - [Up to 54 Tab stops in an open table] → pressing the row again closes it, and headers give screen readers table navigation. See Decision 10.
 - [Someone used the pie charts for their look] → the counts stay, on the rows and in the season bars.

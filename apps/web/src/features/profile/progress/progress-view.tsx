@@ -23,7 +23,6 @@ import { HeldBySeason } from "./held-by-season";
 import { MemberList, MemberListSkeleton } from "./member-list";
 import { OpenMember } from "./open-member";
 import { type CellKey, openView } from "./open-view";
-import { OverallPanel } from "./overall-panel";
 import { useProgressOpen, useSetProgressOpen } from "./search-schema";
 import { catalogueTotals, memberRows, rankableMembers } from "./shape-progress";
 import { useChartMembers } from "./use-chart-members";
@@ -91,8 +90,6 @@ export function ProgressView() {
   return (
     <AddToListProvider address={profile.address}>
       {isPending && <PendingStatus />}
-      <OverallPanel totals={isPending ? undefined : totals} />
-
       <ProfileToolbar
         longTail={LONG_TAIL.progress}
         extras={extras}
@@ -113,6 +110,7 @@ export function ProgressView() {
         />
       ) : (
         <MemberList
+          overall={view.locked ? undefined : totals}
           rows={rows}
           openMember={view.member}
           locked={view.locked}

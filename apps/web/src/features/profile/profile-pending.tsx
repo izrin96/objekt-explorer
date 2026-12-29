@@ -11,7 +11,6 @@ import { CountedGridSkeleton } from "@/features/objekt/skeleton-grid";
 import { ProfileStats } from "./profile-stats";
 import { ProfileTabs } from "./profile-tabs";
 import { MemberListSkeleton } from "./progress/member-list";
-import { OverallPanel } from "./progress/overall-panel";
 import { TradesSkeleton } from "./trades/trades-table";
 
 export function ProfilePending() {
@@ -76,7 +75,6 @@ function TabSkeleton() {
     case "progress":
       return (
         <>
-          <OverallPanel />
           {/* the Japanese labels take a fifth line on a phone, and the list mustn't move down */}
           <div className="max-md:in-[:lang(ja)]:min-h-48">
             <FilterBarSkeleton

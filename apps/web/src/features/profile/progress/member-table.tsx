@@ -37,7 +37,10 @@ export function MemberTable({
   return (
     // the table meets the screen edges on a phone: six classes don't fit inside the page margins
     <div data-overflow-ok className="bg-card max-sm:-mx-5 max-sm:border-y sm:rounded-lg sm:border">
-      <Table aria-label={m.progress_table_label({ member })} className="text-xs">
+      <Table
+        aria-label={m.progress_table_label({ member })}
+        className="border-separate border-spacing-0 text-xs"
+      >
         <TableHeader>
           <TableRow className={ROW}>
             <TableHead scope="col" className={cn(HEAD, STICKY, "sm:w-28")}>
@@ -84,21 +87,21 @@ export function MemberTable({
                   </TableCell>
                 );
               })}
-              <TableCell className={CELL}>
+              <TableCell className={TOTAL}>
                 <TotalValue count={row} />
               </TableCell>
             </TableRow>
           ))}
-          <TableRow className={ROW}>
+          <TableRow className={cn(ROW, "*:border-b-0")}>
             <TableHead scope="row" className={cn(ROW_HEAD, STICKY)}>
               {m.progress_total()}
             </TableHead>
             {table.classes.map((column) => (
-              <TableCell key={column.class} className={CELL}>
+              <TableCell key={column.class} className={TOTAL}>
                 <TotalValue count={column} />
               </TableCell>
             ))}
-            <TableCell className={CELL}>
+            <TableCell className={TOTAL}>
               <TotalValue count={table.total} />
             </TableCell>
           </TableRow>
@@ -112,9 +115,12 @@ export function MemberTable({
 const ROW =
   "not-in-data-[variant=card]:hover:bg-transparent dark:not-in-data-[variant=card]:hover:bg-transparent";
 const STICKY = "bg-card sticky left-0 z-10";
-const HEAD = "h-9 px-1 text-[0.6875rem]";
-const ROW_HEAD = "text-foreground h-10 px-1 py-1 text-[0.6875rem]";
-const CELL = "px-1 py-1 text-center";
+// lines on the cells, not the rows: a sticky cell paints over half of a collapsed one
+const HEAD = "h-9 border-b px-1 text-[0.6875rem]";
+const ROW_HEAD = "text-foreground h-10 border-b px-1 py-1 text-[0.6875rem]";
+const CELL = "border-b px-1 py-1 text-center";
+// "163/164" and "100%" are the widest things in a column, and all six must fit 390 px
+const TOTAL = "border-b px-0.5 py-1 text-center";
 
 function CellButton({
   season,
@@ -155,22 +161,19 @@ function CellButton({
       {formatCount(collected)}/{formatCount(total)}
       {total > 0 && (
         // no width of its own, so the digits size the column and six classes fit a phone
-        <span
-          aria-hidden
-          className="flex w-0 max-w-14 min-w-full items-center justify-center gap-0.5"
-        >
-          <span className="bg-secondary block h-0.75 max-w-12 grow rounded-full">
-            {collected > 0 && (
-              <span
-                className="bg-foreground block h-full min-w-0.5 rounded-full"
-                style={{ width: `${(collected / total) * 100}%` }}
-              />
-            )}
-          </span>
-          {/* held open when incomplete too, so the bars of a column line up */}
-          <span className="size-2.5 shrink-0">
-            {complete && <CheckIcon weight="bold" className="text-muted-foreground size-2.5" />}
-          </span>
+        <span aria-hidden className="flex h-2.5 w-0 min-w-full items-center justify-center px-1">
+          {complete ? (
+            <CheckIcon weight="bold" className="text-muted-foreground size-2.5" />
+          ) : (
+            <span className="bg-secondary block h-0.75 max-w-12 grow rounded-full">
+              {collected > 0 && (
+                <span
+                  className="bg-foreground block h-full min-w-0.5 rounded-full"
+                  style={{ width: `${(collected / total) * 100}%` }}
+                />
+              )}
+            </span>
+          )}
         </span>
       )}
     </button>

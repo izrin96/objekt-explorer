@@ -41,7 +41,7 @@ with paging, to every visitor.
 
 #### Scenario: Welcome picked on the old tab
 - **WHEN** a visitor opens an old link with `class=Welcome`
-- **THEN** the Progress tab shows a Class: Welcome chip that can be removed, the Welcome objekts held, and the empty state of "Nothing to measure" in place of the member list
+- **THEN** the Progress tab shows a Class: Welcome chip that can be removed, the Welcome objekts under "Objekts held by season", and the empty state of "Nothing to measure" in place of the member list
 
 #### Scenario: Unknown nickname
 - **WHEN** a visitor opens `/@<nickname>/stats` for a nickname that does not exist
@@ -59,7 +59,7 @@ On the Progress tab, collected SHALL count each collection once, however many co
 - **THEN** it adds 1 to collected and 3 to objekts held
 
 ### Requirement: Held count
-On the Progress tab, objekts held SHALL count every copy the profile holds that the filters let through, of every class, Welcome and Zero included. The tab SHALL say beside each overall count what it counts, since the two differ.
+On the Progress tab, objekts held SHALL count every copy the profile holds that the filters let through, of every class, Welcome and Zero included.
 
 #### Scenario: Same as the header
 - **WHEN** no filter is set
@@ -87,12 +87,16 @@ Every percent on the Progress tab SHALL round down, so 100% shows only when noth
 - **WHEN** a member has 23 of 40 collected, and 29 of 50 in one season
 - **THEN** their row reads 57.5%, not 57.4%, and that season's Total reads 58%, not 57%
 
-### Requirement: Overall panel
-The Progress tab SHALL open with an Overall panel that shows the percent collected with a bar, the collected count out of its total, and the objekts held. All three SHALL follow the filters.
+### Requirement: Overall row
+The member list SHALL open with an Overall row in the columns of the members: the percent collected, larger than a member's, with a thicker neutral bar, collected out of total, and held. All SHALL follow the filters. It SHALL NOT be pressable. A line under it SHALL say what collected and held each count. With exactly one member picked, whose row says the same, there SHALL be no Overall row.
 
 #### Scenario: One season
 - **WHEN** the visitor picks season Binary02
-- **THEN** the panel shows the percent, collected and held of Binary02 only
+- **THEN** the Overall row shows the percent, collected and held of Binary02 only
+
+#### Scenario: One member picked
+- **WHEN** the visitor picks only SeoYeon in the Member filter
+- **THEN** the list holds SeoYeon's row and no Overall row
 
 ### Requirement: Member list
 Below the filters, the Progress tab SHALL list every member that has a collection in scope, highest percent first; members on the same percent go by the larger total, then by member order. Each row SHALL show the member's name and colour, a thin bar, the percent, collected out of total, and held. A former member SHALL be listed only when picked in the Member filter.
@@ -110,7 +114,7 @@ The Member filter SHALL only choose which members are listed. With exactly one m
 
 #### Scenario: One picked
 - **WHEN** a visitor opens `/@kaede.k/progress?member=SeoYeon`
-- **THEN** the list holds SeoYeon only, with their table open, and the overall count equals the row's
+- **THEN** the list holds SeoYeon only, with their table open
 
 #### Scenario: Several picked
 - **WHEN** a visitor picks SeoYeon and JiWoo
@@ -135,7 +139,7 @@ A member's table SHALL have a row per season, newest first, and a column per cla
 - **THEN** the table keeps the First and Total columns, and its totals are the member's row under that filter
 
 ### Requirement: Table cell
-A cell SHALL show collected out of total with a thin bar, and a check once all that count are collected. The check SHALL NOT be green, which means verified. Where the member has no collection in scope of that class and season, a dash SHALL show, and it SHALL NOT be pressable.
+A cell SHALL show collected out of total with a thin bar under it, or a check in the bar's place once all that count are collected. The check SHALL NOT be green, which means verified. Where the member has no collection in scope of that class and season, a dash SHALL show, and it SHALL NOT be pressable.
 
 #### Scenario: Only unobtainable ones missing
 - **WHEN** a profile holds 7 of the 8 collections of a cell and the eighth is unobtainable
@@ -249,7 +253,7 @@ On the Spin address, the Progress tab SHALL show the same list, table, objekts a
 - **THEN** it adds 900 to objekts held and 1 to collected
 
 ### Requirement: Nothing to measure
-When no member has a collection in scope, the member list SHALL give way to "Nothing to measure" with a way to reset the filters, and the Overall panel SHALL show a dash for the percent. A profile that holds nothing SHALL still list its members at 0.0%.
+When no member has a collection in scope, the member list SHALL give way to "Nothing to measure" with a way to reset the filters, and there SHALL be no Overall row. A profile that holds nothing SHALL still list its members at 0.0%.
 
 #### Scenario: Filters that match nothing
 - **WHEN** the filters let no collection through
