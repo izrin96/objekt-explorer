@@ -301,3 +301,9 @@ export function heldBySeason(
     .map(([season, objekts]) => ({ season, held: copiesIn(objekts) }))
     .sort((a, b) => b.held - a.held || compareSeason(b.season, a.season));
 }
+
+/** A dash where nothing counts. */
+export function percentLabel(collected: number, total: number, decimals: 0 | 1): string {
+  const percent = floorPercent(collected, total, decimals);
+  return percent === undefined ? "—" : `${percent.toFixed(decimals)}%`;
+}

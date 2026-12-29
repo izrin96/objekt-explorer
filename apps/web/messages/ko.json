@@ -984,6 +984,8 @@
   "progress_empty_hint": "현재 필터에서 범위에 드는 컬렉션이 없어 표시할 달성도가 없습니다.",
   "progress_class_complete": "{class} 완성.",
   "progress_section_aria": "{section} {class} 오브젝트",
+  "progress_held_count": "{count}개 보유",
+  "progress_row_aria": "{member}, {pct}, {total}개 중 {owned}개 수집, {held}개 보유",
   "stats_empty_title": "집계할 항목 없음",
   "stats_empty_hint": "현재 필터에서 이 프로필의 오브젝트가 범위에 들지 않습니다.",
   "trades_count": "전송 {count}건",

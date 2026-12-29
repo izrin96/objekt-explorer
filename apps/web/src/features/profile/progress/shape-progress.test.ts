@@ -9,6 +9,7 @@ import {
   heldBySeason,
   memberRows,
   memberTable,
+  percentLabel,
   rankableMembers,
 } from "./shape-progress";
 
@@ -208,5 +209,13 @@ describe("heldBySeason", () => {
       { season: "Atom01", held: 1 },
     ]);
     expect(seasons.reduce((sum, row) => sum + row.held, 0)).toBe(5);
+  });
+});
+
+describe("percentLabel", () => {
+  test("writes the percent, or a dash where nothing counts", () => {
+    expect(percentLabel(0, 8, 1)).toBe("0.0%");
+    expect(percentLabel(29, 50, 0)).toBe("58%");
+    expect(percentLabel(0, 0, 1)).toBe("—");
   });
 });

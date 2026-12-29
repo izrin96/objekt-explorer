@@ -984,6 +984,8 @@
   "progress_empty_hint": "No collection is in scope under the current filters, so there is no completion to show.",
   "progress_class_complete": "{class} complete.",
   "progress_section_aria": "{section} {class} objekts",
+  "progress_held_count": "{count} held",
+  "progress_row_aria": "{member}, {pct}, {owned} of {total} collected, {held} held",
   "stats_empty_title": "Nothing to count",
   "stats_empty_hint": "No objekt on this profile is in scope under the current filters.",
   "trades_count": "{count} transfers",

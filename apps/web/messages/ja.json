@@ -984,6 +984,8 @@
   "progress_empty_hint": "現在のフィルターでは対象のコレクションがないため、達成状況を表示できません。",
   "progress_class_complete": "{class}コンプリート！",
   "progress_section_aria": "{section} {class} Objekt",
+  "progress_held_count": "{count}枚所有",
+  "progress_row_aria": "{member}、{pct}、{total}種中{owned}種を収集、{held}枚所有",
   "stats_empty_title": "集計する項目がありません",
   "stats_empty_hint": "現在のフィルターでは、このプロフィールのObjektが対象になりません。",
   "trades_count": "転送{count}件",
