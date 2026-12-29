@@ -8,10 +8,10 @@ import type { ExtraFacet } from "@/features/filters/facet-keys";
 import { TransferableToggle } from "@/features/filters/filter-toggle";
 import { LONG_TAIL } from "@/features/filters/long-tail";
 import { EmptyStateReset } from "@/features/filters/reset-button";
-import { useResetFilters, useSetFilters } from "@/features/filters/use-filters";
+import { useResetFilters } from "@/features/filters/use-filters";
 import { AddToListProvider } from "@/features/list/add-to-list-dialog";
 import { ObjektDrawer } from "@/features/objekt/drawer";
-import { isObjektOwned } from "@/features/objekt/objekt-utils";
+import { copiesIn, isObjektOwned } from "@/features/objekt/objekt-utils";
 import { useCurrentUser } from "@/features/user/hooks";
 import { m } from "@/paraglide/messages";
 
@@ -19,21 +19,20 @@ import { CheckpointPopover } from "../checkpoint-popover";
 import { ProfileToolbar } from "../profile-toolbar";
 import { useProfile, useProfileColumns } from "../use-profile";
 import { isSpinAddress, useProfileCatalogue } from "../use-profile-objekts";
+import { HeldBySeason } from "./held-by-season";
 import { MemberList } from "./member-list";
 import { OpenMember } from "./open-member";
 import { type CellKey, openView } from "./open-view";
-import { ProgressChartSkeleton, ProgressSummarySkeleton } from "./progress-skeleton";
-import { ProgressSummary } from "./progress-summary";
+import { OverallPanel } from "./overall-panel";
+import { ProgressChartSkeleton } from "./progress-skeleton";
 import { useProgressOpen, useSetProgressOpen } from "./search-schema";
-import { memberRows, rankableMembers } from "./shape-progress";
+import { catalogueTotals, memberRows, rankableMembers } from "./shape-progress";
 import { useChartMembers } from "./use-chart-members";
 import { useOpenRow } from "./use-open-row";
-import { useProgressStats } from "./use-progress-stats";
 
 export function ProgressView() {
   const { owned, catalogue, filters, isPending } = useProfileCatalogue();
   const profile = useProfile();
-  const setFilters = useSetFilters();
   const reset = useResetFilters();
   const search = useProgressOpen();
   const setOpen = useSetProgressOpen();
@@ -56,7 +55,13 @@ export function ProgressView() {
     [transferable],
   );
 
-  const { totals, best, closest } = useProgressStats(catalogue, owned, filters.member);
+  const totals = useMemo(
+    () => ({
+      ...catalogueTotals(catalogue, new Set(owned.map((objekt) => objekt.slug))),
+      held: copiesIn(owned),
+    }),
+    [catalogue, owned],
+  );
 
   const rows = useMemo(() => {
     const picked = new Set(filters.member?.map((name) => name.toLowerCase()));
@@ -86,19 +91,8 @@ export function ProgressView() {
 
   return (
     <AddToListProvider address={profile.address}>
-      {isPending ? (
-        <>
-          <PendingStatus />
-          <ProgressSummarySkeleton />
-        </>
-      ) : (
-        <ProgressSummary
-          totals={totals}
-          best={best}
-          closest={closest}
-          onPickMember={(member) => setFilters({ member: [member] })}
-        />
-      )}
+      {isPending && <PendingStatus />}
+      <OverallPanel totals={isPending ? undefined : totals} />
 
       <ProfileToolbar
         longTail={LONG_TAIL.progress}
@@ -141,6 +135,8 @@ export function ProgressView() {
           )}
         />
       )}
+
+      {!isPending && <HeldBySeason owned={owned} />}
 
       <ObjektDrawer
         objekt={active}

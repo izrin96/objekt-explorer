@@ -9,7 +9,8 @@ import { CountedGridSkeleton } from "@/features/objekt/skeleton-grid";
 
 import { ProfileStats } from "./profile-stats";
 import { ProfileTabs } from "./profile-tabs";
-import { ProgressChartSkeleton, ProgressSummarySkeleton } from "./progress/progress-skeleton";
+import { OverallPanel } from "./progress/overall-panel";
+import { ProgressChartSkeleton } from "./progress/progress-skeleton";
 import { StatsSkeleton } from "./stats/stats-cards";
 import { TradesSkeleton } from "./trades/trades-table";
 
@@ -74,7 +75,7 @@ function TabSkeleton() {
     case "progress":
       return (
         <>
-          <ProgressSummarySkeleton />
+          <OverallPanel />
           <FilterBarSkeleton
             extraControlWidths={PROGRESS_CONTROL_WIDTHS}
             search={false}

@@ -1,22 +1,6 @@
 import { Skeleton } from "@/components/ui/skeleton";
-import { m } from "@/paraglide/messages";
-
-import { SummaryGrid, SummaryPanel } from "./summary-panel";
 
 const BARS = ["w-full", "w-11/12", "w-5/6", "w-4/5", "w-3/4", "w-2/3", "w-3/5", "w-1/2"];
-
-export function ProgressSummarySkeleton() {
-  return (
-    <SummaryGrid>
-      <SummaryPanel title={m.progress_overall()}>
-        <Skeleton className="h-17.5" />
-      </SummaryPanel>
-      <SummaryPanel title={m.progress_closest_title()}>
-        <Skeleton className="h-22" />
-      </SummaryPanel>
-    </SummaryGrid>
-  );
-}
 
 export function ProgressChartSkeleton() {
   return (

@@ -9,25 +9,13 @@ export type MemberProgress = Tally & { member: string; color: string };
 
 type ProgressItem = { objekt: ValidObjekt; owned: boolean; unobtainable: boolean };
 
-export type ClassGroup = Tally & { class: string; items: ProgressItem[] };
-
-export type MemberSeason = {
-  key: string;
-  member: string;
-  season: string;
-  color: string;
-  classes: ClassGroup[];
-};
-
 function pct(owned: number, total: number): number {
   return total > 0 ? (owned / total) * 100 : 0;
 }
 
 type Comparators = {
-  compareMember: (a: string, b: string) => number;
   compareSeason: (a: string, b: string) => number;
   compareClass: (a: string, b: string) => number;
-  memberColor: (name: string) => string;
 };
 
 export type ChartMember = { name: string; color: string };
@@ -75,90 +63,17 @@ export function memberProgress(
 export function catalogueTotals(
   catalogue: readonly ValidObjekt[],
   ownedSlugs: ReadonlySet<string>,
-): Tally {
-  let owned = 0;
+): Count {
+  let collected = 0;
   let total = 0;
 
   for (const objekt of catalogue) {
     if (!tradeableFilter(objekt)) continue;
     total += 1;
-    if (ownedSlugs.has(objekt.slug)) owned += 1;
+    if (ownedSlugs.has(objekt.slug)) collected += 1;
   }
 
-  return { owned, total, pct: pct(owned, total) };
-}
-
-export function shapeProgress(
-  catalogue: readonly ValidObjekt[],
-  ownedSlugs: ReadonlySet<string>,
-  selectedMembers: readonly string[] | undefined,
-  { compareMember, compareSeason, compareClass, memberColor }: Comparators,
-): MemberSeason[] {
-  const sections = new Map<string, Map<string, ValidObjekt[]>>();
-  const selected = new Set(selectedMembers);
-
-  for (const objekt of catalogue) {
-    if (!isMeasuredClass(objekt)) continue;
-
-    const matched =
-      selected.size > 0 ? objekt.members.filter((member) => selected.has(member)) : [];
-    const members = matched.length > 0 ? matched : [objekt.member];
-
-    for (const member of members) {
-      const key = `${member} ${objekt.season}`;
-      let classes = sections.get(key);
-      if (!classes) {
-        classes = new Map();
-        sections.set(key, classes);
-      }
-      const items = classes.get(objekt.class);
-      if (items) items.push(objekt);
-      else classes.set(objekt.class, [objekt]);
-    }
-  }
-
-  const rows = [...sections.entries()].map(([key, classMap]): MemberSeason => {
-    const first = [...classMap.values()][0]?.[0];
-    const classes = [...classMap.entries()]
-      .map(([name, objekts]): ClassGroup => {
-        const byCollection = new Map<string, ValidObjekt>();
-        for (const objekt of objekts) {
-          if (!byCollection.has(objekt.collectionId)) byCollection.set(objekt.collectionId, objekt);
-        }
-        const items = [...byCollection.values()]
-          .toSorted((a, b) => a.collectionNo.localeCompare(b.collectionNo))
-          .map((objekt) => ({
-            objekt,
-            owned: ownedSlugs.has(objekt.slug),
-            unobtainable: !tradeableFilter(objekt),
-          }));
-        const counted = items.filter((item) => !item.unobtainable);
-        const owned = counted.filter((item) => item.owned).length;
-
-        return {
-          class: name,
-          items,
-          owned,
-          total: counted.length,
-          pct: pct(owned, counted.length),
-        };
-      })
-      .sort((a, b) => compareClass(a.class, b.class));
-
-    const member = key.slice(0, key.length - (first?.season.length ?? 0) - 1);
-
-    return {
-      key,
-      member,
-      season: first?.season ?? "",
-      color: memberColor(member),
-      classes,
-    };
-  });
-
-  return rows.sort(
-    (a, b) => compareMember(a.member, b.member) || compareSeason(b.season, a.season),
-  );
+  return { collected, total };
 }
 
 /** Counted from the two numbers: a percent divided first can round 57.5 down to 57.4. */
@@ -239,7 +154,7 @@ export function memberTable(
   catalogue: readonly ValidObjekt[],
   owned: readonly GridObjekt[],
   member: string,
-  { compareSeason, compareClass }: Pick<Comparators, "compareSeason" | "compareClass">,
+  { compareSeason, compareClass }: Comparators,
 ) {
   const ownedSlugs = new Set(owned.map((objekt) => objekt.slug));
   const cells = new Map<string, TableCell>();
