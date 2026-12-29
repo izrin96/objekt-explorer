@@ -26,11 +26,11 @@ export function OpenMember({
   onCell: (cell: CellKey | undefined) => void;
   cards: CardProps;
 }) {
-  const { compareSeason, compareClass } = useFilterData();
+  const { compareNewestSeason, compareClass } = useFilterData();
   const panelId = useId();
   const table = useMemo(
-    () => memberTable(catalogue, owned, member, { compareSeason, compareClass }),
-    [catalogue, owned, member, compareSeason, compareClass],
+    () => memberTable(catalogue, owned, member, { compareNewestSeason, compareClass }),
+    [catalogue, owned, member, compareNewestSeason, compareClass],
   );
   const cell = openCell && table.cell(openCell);
   const shown = cell && openCell;

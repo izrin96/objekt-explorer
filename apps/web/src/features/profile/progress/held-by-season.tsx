@@ -8,9 +8,12 @@ import { m } from "@/paraglide/messages";
 import { heldBySeason } from "./shape-progress";
 
 export function HeldBySeason({ owned }: { owned: readonly GridObjekt[] }) {
-  const { compareSeason } = useFilterData();
+  const { compareNewestSeason } = useFilterData();
   const headingId = useId();
-  const seasons = useMemo(() => heldBySeason(owned, compareSeason), [owned, compareSeason]);
+  const seasons = useMemo(
+    () => heldBySeason(owned, compareNewestSeason),
+    [owned, compareNewestSeason],
+  );
   const largest = seasons[0]?.held;
   if (largest === undefined) return null;
 

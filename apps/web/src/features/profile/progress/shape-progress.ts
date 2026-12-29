@@ -8,7 +8,7 @@ import { type CellKey, formatCell } from "./open-view";
 type ProgressItem = { objekt: ValidObjekt; owned: boolean; unobtainable: boolean };
 
 type Comparators = {
-  compareSeason: (a: string, b: string) => number;
+  compareNewestSeason: (a: string, b: string) => number;
   compareClass: (a: string, b: string) => number;
 };
 
@@ -129,7 +129,7 @@ export function memberTable(
 export function seasonClassTable(
   catalogue: readonly ValidObjekt[],
   owned: readonly GridObjekt[],
-  { compareSeason, compareClass }: Comparators,
+  { compareNewestSeason, compareClass }: Comparators,
 ) {
   const ownedSlugs = new Set(owned.map((objekt) => objekt.slug));
   const cells = new Map<string, TableCell>();
@@ -164,7 +164,7 @@ export function seasonClassTable(
   return {
     seasons: [...seasons]
       .map(([season, count]) => Object.assign({ season }, count))
-      .sort((a, b) => compareSeason(b.season, a.season)),
+      .sort((a, b) => compareNewestSeason(a.season, b.season)),
     classes: [...classes]
       .map(([name, count]) => Object.assign({ class: name }, count))
       .sort((a, b) => compareClass(a.class, b.class)),
@@ -175,11 +175,11 @@ export function seasonClassTable(
 
 export function heldBySeason(
   owned: readonly GridObjekt[],
-  compareSeason: (a: string, b: string) => number,
+  compareNewestSeason: (a: string, b: string) => number,
 ) {
   return [...Map.groupBy(owned, (objekt) => objekt.season)]
     .map(([season, objekts]) => ({ season, held: copiesIn(objekts) }))
-    .sort((a, b) => b.held - a.held || compareSeason(b.season, a.season));
+    .sort((a, b) => b.held - a.held || compareNewestSeason(a.season, b.season));
 }
 
 export function percentLabel(collected: number, total: number, decimals: 0 | 1): string {

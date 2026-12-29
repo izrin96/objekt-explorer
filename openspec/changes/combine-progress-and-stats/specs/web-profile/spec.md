@@ -99,7 +99,7 @@ The member list SHALL open with an Overall row in the columns of the members: th
 - **THEN** the list holds SeoYeon's row and no Overall row
 
 ### Requirement: Overall by season and by class
-Pressing the Overall row SHALL open two lists directly under it, "By season", newest first, and "By class", in class order, and pressing it again SHALL close them. Each line SHALL show the name, a neutral bar, the percent collected, and collected out of total, over every collection in scope. Each list SHALL add up to the Overall row. Overall and the members SHALL share one open row: opening one closes the other. The address SHALL name it as `open=Overall`, with the same rules as an open member.
+Pressing the Overall row SHALL open two lists directly under it, "By season" and "By class", and pressing it again SHALL close them. Each line SHALL show the name, a neutral bar, the percent collected, and collected out of total, over every collection in scope. Each list SHALL add up to the Overall row. Overall and the members SHALL share one open row: opening one closes the other. The address SHALL name it as `open=Overall`, with the same rules as an open member.
 
 #### Scenario: Open Overall
 - **WHEN** a visitor presses the Overall row, which reads 7,066/17,440
@@ -112,6 +112,13 @@ Pressing the Overall row SHALL open two lists directly under it, "By season", ne
 #### Scenario: Shared link with one member picked
 - **WHEN** a visitor opens a link with `open=Overall` and `member=Kotone`
 - **THEN** there is no Overall row, and Kotone's table is open
+
+### Requirement: Order of seasons and classes in Overall
+"By season" SHALL go by artist in the site's order, the newest season of each first. "By class" SHALL go in the order of the Class filter.
+
+#### Scenario: Every artist at once
+- **WHEN** Overall is open with no artist picked
+- **THEN** "By season" goes from the newest season of tripleS and ARTMS, which share season names, to Atom01, and then from idntt's newest to its oldest
 
 ### Requirement: Member list
 Below the filters, the Progress tab SHALL list every member that has a collection in scope, highest percent first; members on the same percent go by the larger total, then by member order. Each row SHALL show the member's name and colour, a thin bar, the percent, collected out of total, and held. A former member SHALL be listed only when picked in the Member filter.

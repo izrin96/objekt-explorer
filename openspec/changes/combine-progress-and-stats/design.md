@@ -29,7 +29,7 @@ The open class rows live in component state, so no address leads to them. Trade 
 | --- | --- |
 | `memberRows(catalogue, owned, members)` | per member: collected, total, percent, held; members with nothing listed in scope left out; sorted |
 | `memberTable(catalogue, owned, member, comparators)` | the seasons, the classes, a cell per pair or none, each cell's items, and the totals |
-| `heldBySeason(owned, compareSeason)` | season and copies, most first, ties newest first |
+| `heldBySeason(owned, compareNewestSeason)` | season and copies, most first, ties newest first |
 
 An objekt belongs to a member when its `members` holds the name, or its `member` when `members` is empty, as `filterObjekts` reads it. Copies are counted with `copiesIn`, which also handles the Spin address, where a row stands for many copies. `shapeProgress` drops a second entry with the same `collectionId`; the bars never did. A slug is made from that id, so the new functions count slugs and do not repeat the check.
 

@@ -41,7 +41,8 @@ const objekt = (slug: string, fields: Fields = {}) =>
 const chart = (...names: string[]) => names.map((name) => ({ name, color: `#${name}` }));
 
 const byName = (a: string, b: string) => a.localeCompare(b);
-const comparators = { compareSeason: byName, compareClass: byName };
+const newestFirst = (a: string, b: string) => b.localeCompare(a);
+const comparators = { compareNewestSeason: newestFirst, compareClass: byName };
 
 const facts = (rows: ReturnType<typeof memberRows>) =>
   rows.map(({ member, collected, total, percent, held }) => ({
@@ -228,7 +229,7 @@ describe("heldBySeason", () => {
       objekt("b", { season: "Binary01", copies: 3 }),
       objekt("w", { season: "Cream01", class: "Welcome" }),
     ];
-    const seasons = heldBySeason(owned, byName);
+    const seasons = heldBySeason(owned, newestFirst);
     expect(seasons).toEqual([
       { season: "Binary01", held: 3 },
       { season: "Cream01", held: 1 },

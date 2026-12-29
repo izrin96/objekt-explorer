@@ -16,10 +16,10 @@ export function OpenOverall({
   catalogue: readonly ValidObjekt[];
   owned: readonly GridObjekt[];
 }) {
-  const { compareSeason, compareClass } = useFilterData();
+  const { compareNewestSeason, compareClass } = useFilterData();
   const { seasons, classes } = useMemo(
-    () => seasonClassTable(catalogue, owned, { compareSeason, compareClass }),
-    [catalogue, owned, compareSeason, compareClass],
+    () => seasonClassTable(catalogue, owned, { compareNewestSeason, compareClass }),
+    [catalogue, owned, compareNewestSeason, compareClass],
   );
 
   return (
