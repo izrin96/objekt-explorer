@@ -107,7 +107,7 @@ Where the mark is:
 | Mint event and `tokenURI`                         | No                                                           |
 | Mint call                                         | None found. One of its functions was not read field by field |
 
-Without a connected account it can be worked out from how the objekt was minted. The rule, its numbers and its weak cases are in `openspec/changes/reprint-mark/`.
+Without a connected account it can be worked out from how the objekt was minted. The rule, its numbers and its weak cases are in `openspec/changes/archive/2026-12-29-reprint-mark/`.
 
 ## Where facts can be read
 
