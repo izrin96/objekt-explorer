@@ -87,7 +87,7 @@ export async function readReprintCursor() {
   try {
     return await within(redis.get(CURSOR_KEY), REDIS_WAIT_MS);
   } catch (error) {
-    changesLog.debug("Reprint cursor unreadable:", error);
+    changesLog.warn(`Reprint cursor unreadable: ${String(error)}`);
     return null;
   }
 }

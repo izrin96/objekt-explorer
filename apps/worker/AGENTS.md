@@ -66,7 +66,7 @@ Read `docs/offline-serials.md` before changing `job/serial-*.ts`, `job/populate-
 
 `job/reprints.ts` writes `objekt_variant` in the indexer database; the web only reads it. The rule is pure, in `lib/reprint-rule.ts`: bought in a sale, spun from a reprint, or gridded with one (openspec `worker-reprints`; what Cosmo says about reprints is in `docs/objekts.md`).
 
-- Only `variant = 'reprint'` means a reprint. No row means not known to be one, never "original"; an `original` row exists only where Cosmo overruled us.
+- Only `variant = 'reprint'` means a reprint. No row means not known to be one, never "original", except for a copy minted before `decidedUntil` (Want alerts, below); an `original` row exists only where Cosmo overruled us.
 - A row with source `cosmo` is never replaced by the rule. Cosmo's word comes only from accounts with `cosmo_session.variant_consented`.
 - A new sale is another entry in `REPRINT_SALES`, with its artist, class, seasons and times. Before writing one, look for the same sale for the other artists: the first release missed ARTMS. A sale of another season or artist also goes in `packages/lib/src/reprint.ts`, which `canBeReprint` reads to offer an RS price.
 - `transferability_update.applied_at` is when the indexer wrote the row, not the block's time, and Base has no fixed block interval. A grid lock's time is asked from the chain by RPC, so `INDEXER_RPC_ENDPOINT` must be a Base one. "Lock" in this job means a grid's lock, neither `locked_objekts` nor a job lock.

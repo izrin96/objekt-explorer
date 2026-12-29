@@ -28,17 +28,11 @@ export type State = {
   step?: number;
   /** the entry ids still to seed, after the first and up to the second */
   seed?: [number, number] | null;
-  /** the highest reprint-job cursor seen: an unmarked copy minted before it is an original */
   decidedUntil?: number;
 };
 
 export const needsSeed = (state: State) => state.versions === undefined;
 
-/**
- * The mint times whose marks were decided since the last run. `until` never falls, so a reprint
- * cursor that is lost, unreadable or set back undoes no decision. A state from before this field
- * starts with an empty span: no run before it left a match waiting for a mark.
- */
 export function decidedSpan(stored: number | undefined, cursor: string | null) {
   const read = Number(cursor);
   const until = Math.max(stored ?? REPRINTS_FROM, Number.isFinite(read) ? read : REPRINTS_FROM);

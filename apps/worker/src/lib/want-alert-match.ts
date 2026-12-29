@@ -41,7 +41,6 @@ export type AlertInput<P extends AlertPair = AlertPair> = {
   addresses: ReadonlyMap<string, ReadonlySet<string>>;
   holdings: Holdings;
   prefs: ReadonlyMap<string, boolean>;
-  /** absent when no want asks for a version; `holdings` has the version of each copy one asks about */
   exact?: ExactWants;
   told?: Told;
 };
@@ -71,12 +70,6 @@ const keyOf = (pair: AlertPair): AlertKey => ({
 const isVersion = (mark: string): mark is ObjektVersion =>
   (OBJEKT_VERSIONS as readonly string[]).includes(mark);
 
-/**
- * The rows an alert writes to `want_alert_sent`: the plain slug, and `slug#<version>` for each
- * version it tells of. An alert for Any about a copy too new for a version writes
- * `slug#<token id>`, so a want set to that version later knows it was told. `stops` are the rows
- * that keep a later run from sending it again: one of them must be new for the alert to go out.
- */
 export function sentKeys(
   { key, versions, copies = [] }: Pick<Alert, "key" | "versions" | "copies">,
   versionOf: ReadonlyMap<string, ObjektVersion | null>,
@@ -93,24 +86,25 @@ export function sentKeys(
   return { stops: [key], also: rowsOf(about) };
 }
 
-/** By `alertKeyId` of the plain row: the versions told, and the token ids told before their mark. */
-export type Told = ReadonlyMap<string, readonly string[]>;
+type ToldOf = { versions: ObjektVersion[]; copies: string[] };
+export type Told = ReadonlyMap<string, ToldOf>;
 
 export function toldOf(rows: Iterable<AlertKey & { sentAt: number }>): Told {
-  const told = new Map<string, string[]>();
+  const told = new Map<string, ToldOf>();
   for (const { sentAt, ...key } of rows) {
     const [slug = "", mark] = key.collectionSlug.split("#");
-    // an alert from before the first reprint was sold can only have been about an original
     const about = mark ?? (sentAt < REPRINTS_FROM ? "original" : null);
     if (about === null) continue;
     const id = alertKeyId({ ...key, collectionSlug: slug });
-    told.set(id, [...(told.get(id) ?? []), about]);
+    const known = told.get(id) ?? { versions: [], copies: [] };
+    if (isVersion(about)) known.versions.push(about);
+    else known.copies.push(about);
+    told.set(id, known);
   }
   return told;
 }
 
-export const copiesTold = (told: Told) =>
-  [...told.values()].flat().filter((mark) => !isVersion(mark));
+export const copiesTold = (told: Told) => [...told.values()].flatMap(({ copies }) => copies);
 
 const typeOf = (pair: AlertPair): AlertType =>
   pair.direction === "forward" ? "want_match" : "have_wanted";
@@ -156,11 +150,12 @@ function pairsByVersion<P extends AlertPair>(input: AlertInput<P>, group: P[], f
   if (wanted.includes(null)) return { fits: fits.set(null, group), undecided };
 
   const versionOf = (objektId: string) => input.holdings.objekts.get(objektId)?.version ?? null;
-  const told = input.told?.get(alertKeyId(keyOf(first))) ?? [];
-  const toldVersions = told.map((mark) => (isVersion(mark) ? mark : versionOf(mark)));
+  const told = input.told?.get(alertKeyId(keyOf(first)));
+  const toldVersions = [...(told?.versions ?? []), ...(told?.copies ?? []).map(versionOf)];
   const open = wanted.filter((version) => !toldVersions.includes(version));
   for (const pair of group) {
-    if (open.length === 0 || pair.objektId === null || told.includes(pair.objektId)) continue;
+    if (open.length === 0 || pair.objektId === null) continue;
+    if (told?.copies.includes(pair.objektId)) continue;
     const version = versionOf(pair.objektId);
     if (version === null) undecided.push(pair);
     else if (open.includes(version)) fits.set(version, [...(fits.get(version) ?? []), pair]);
@@ -168,7 +163,6 @@ function pairsByVersion<P extends AlertPair>(input: AlertInput<P>, group: P[], f
   return { fits, undecided };
 }
 
-/** Each version is judged alone, so one its owner can't trade yet is not told with the other. */
 function sortPairs<P extends AlertPair>(
   input: AlertInput<P>,
   group: P[],
@@ -381,7 +375,6 @@ export function settledOf<P extends EntryPair>(
   input: AlertInput<P>,
   alerts: readonly Alert[],
   unhides: readonly Unhide[],
-  /** still left out by this run: a group can alert through one copy while another waits */
   waiting: readonly Match[] = [],
 ): Match[] {
   const alerted = new Set(alerts.map((alert) => `${alert.type}:${alertKeyId(alert.key)}`));

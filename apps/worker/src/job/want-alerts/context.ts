@@ -32,7 +32,6 @@ const holdsSomethingSql = (list: string) =>
   sql`(EXISTS (SELECT 1 FROM list_entries e WHERE e.list_id = ${sql.raw(list)}.id)
     OR (${sql.raw(list)}.list_type = 'want' AND EXISTS (SELECT 1 FROM list_rule u WHERE u.list_id = ${sql.raw(list)}.id)))`;
 
-/** `undecidedSince` must have been read before this, which reads `objekt_variant`. */
 export async function loadContext<P extends AlertPair>(pairs: P[], undecidedSince: number) {
   const listIds = unique(pairs.flatMap((pair) => [pair.offerListId, pair.wantListId]));
   const listRows = await db

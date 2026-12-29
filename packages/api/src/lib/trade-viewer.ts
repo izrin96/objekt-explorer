@@ -1,4 +1,4 @@
-import { copyKeys, type ObjektVersion, wantKey } from "@repo/lib/reprint";
+import { OBJEKT_VERSIONS, copyKeys, type ObjektVersion, wantKey } from "@repo/lib/reprint";
 
 import { pickByOpenTo } from "../schemas/open-to";
 import {
@@ -309,15 +309,8 @@ export function nearOf(
     : null;
 }
 
-const VERSIONS = [null, "original", "reprint"] as const;
+const VERSIONS = [null, ...OBJEKT_VERSIONS];
 
-/**
- * The offer picker's tags for `copies`, against a person's lists as their strips ring them: none
- * for a match, the verb for a near match. Giving, a copy whose collection is on none of the
- * viewer's have or sale lists is "loose"; asking, every shown copy is one the viewer wants. A tag
- * is under the slug when every version would share it, on this page or not, else under each
- * copy's `pickerTagKey`.
- */
 export function pickerTags(
   copies: readonly { slug: string; objektId: string | null; version: ObjektVersion | null }[],
   sides: readonly { role: "have" | "want" | "sale"; list: ListState; entries: FeedEntry[] }[],

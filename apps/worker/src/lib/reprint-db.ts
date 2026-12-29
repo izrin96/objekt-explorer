@@ -26,7 +26,6 @@ const LOCK_WRITTEN_WITHIN_MS = DAY_MS;
 const RPC_AT_ONCE = 5;
 const RATE_LIMIT_WAITS_MS = [500, 1000, 2000, 4000, 8000];
 
-/** In Redis. Every copy minted before it has had its mark decided and written. */
 export const CURSOR_KEY = `worker:reprints:cursor:${unique(REPRINT_SALES.map((sale) => sale.artist)).join("+")}`;
 export const SPAN_MS = 30 * MINUTE_MS;
 const SETTLED_MS = 15 * MINUTE_MS;
@@ -73,7 +72,6 @@ const eventColumns = (address: "from" | "to") => sql`t.id, t.token_id,
   lower(t.${sql.identifier(address)}) AS address, extract(epoch FROM t.timestamp) * 1000 AS at,
   t.hash AS tx, c.artist, c.season, c.member, c.class, c.collection_no, c.on_offline`;
 
-/** The version of each copy a want could ask for by version; a copy of another collection has no key. */
 export async function versionsAskable(
   tokenIds: string[],
   undecidedSince: number,

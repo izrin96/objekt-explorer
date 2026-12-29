@@ -102,8 +102,6 @@ export async function sendWantAlerts() {
   const { cursor, state } = progress;
   const floor = overlapFloor(state.marks, cursor);
 
-  // before any read of `objekt_variant`: the reprint job writes its rows first and its cursor after,
-  // so read the other way round a copy marked in between would pass for an original
   const decided = decidedSpan(state.decidedUntil, await readReprintCursor());
   const waiting = await loadWaitingPeople(nowMs);
   const changes = await readChanges(
