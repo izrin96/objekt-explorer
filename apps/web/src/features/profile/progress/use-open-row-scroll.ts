@@ -1,21 +1,14 @@
 import { useElementScrollRestoration } from "@tanstack/react-router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
-/**
- * Where the page sits around the open member's row: a pressed row stays put, a
- * shared link is brought to its row once, a return goes back where it was.
- * Attach `ref` to the open row.
- */
-export function useOpenRow({
+export function useOpenRowScroll({
   member,
-  linked,
-  shown,
+  openedByAddress,
+  listReady,
 }: {
   member: string | undefined;
-  /** The address names the open member. */
-  linked: boolean;
-  /** The list is on the screen. */
-  shown: boolean;
+  openedByAddress: boolean;
+  listReady: boolean;
 }) {
   const entry = useElementScrollRestoration({ getElement: () => window });
   const [saved] = useState(() => entry?.scrollY);
@@ -29,7 +22,7 @@ export function useOpenRow({
 
   // by input, not by position: the router scrolls too, while the list loads
   useEffect(() => {
-    if (shown) return;
+    if (listReady) return;
     const listening = new AbortController();
     const mark = () => {
       scrolled.current = true;
@@ -38,7 +31,7 @@ export function useOpenRow({
       window.addEventListener(type, mark, { passive: true, signal: listening.signal });
     }
     return () => listening.abort();
-  }, [shown]);
+  }, [listReady]);
 
   // not left to scroll anchoring: a table closing above can take 1,000 px with it,
   // and not every browser anchors
@@ -53,17 +46,17 @@ export function useOpenRow({
   }, [member]);
 
   useLayoutEffect(() => {
-    if (!shown || arrived.current) return;
+    if (!listReady || arrived.current) return;
     arrived.current = true;
     if (scrolled.current) return;
     if (saved !== undefined) {
       // a reload restores before the list is in, which cuts the position short
       if (Math.abs(window.scrollY - saved) > 1)
         window.scrollTo({ top: saved, behavior: "instant" });
-    } else if (linked && window.scrollY === 0) {
+    } else if (openedByAddress && window.scrollY === 0) {
       rowRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
     }
-  }, [shown, linked, saved]);
+  }, [listReady, openedByAddress, saved]);
 
   const keepInPlace = useCallback((row: HTMLElement) => {
     pressed.current = { row, top: row.getBoundingClientRect().top };

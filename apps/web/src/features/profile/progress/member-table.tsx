@@ -35,7 +35,6 @@ export function MemberTable({
   onCell: (cell: CellKey) => void;
 }) {
   return (
-    // the table meets the screen edges on a phone: six classes don't fit inside the page margins
     <div data-overflow-ok className="bg-card max-sm:-mx-5 max-sm:border-y sm:rounded-lg sm:border">
       <Table
         aria-label={m.progress_table_label({ member })}
@@ -87,7 +86,7 @@ export function MemberTable({
                   </TableCell>
                 );
               })}
-              <TableCell className={TOTAL}>
+              <TableCell className={TOTAL_FITTING_PHONE}>
                 <TotalValue count={row} />
               </TableCell>
             </TableRow>
@@ -97,11 +96,11 @@ export function MemberTable({
               {m.progress_total()}
             </TableHead>
             {table.classes.map((column) => (
-              <TableCell key={column.class} className={TOTAL}>
+              <TableCell key={column.class} className={TOTAL_FITTING_PHONE}>
                 <TotalValue count={column} />
               </TableCell>
             ))}
-            <TableCell className={TOTAL}>
+            <TableCell className={TOTAL_FITTING_PHONE}>
               <TotalValue count={table.total} />
             </TableCell>
           </TableRow>
@@ -119,8 +118,7 @@ const STICKY = "bg-card sticky left-0 z-10";
 const HEAD = "h-9 border-b px-1 text-[0.6875rem]";
 const ROW_HEAD = "text-foreground h-10 border-b px-1 py-1 text-[0.6875rem]";
 const CELL = "border-b px-1 py-1 text-center";
-// "163/164" and "100%" are the widest things in a column, and all six must fit 390 px
-const TOTAL = "border-b px-0.5 py-1 text-center";
+const TOTAL_FITTING_PHONE = "border-b px-0.5 py-1 text-center";
 
 function CellButton({
   season,
@@ -160,8 +158,7 @@ function CellButton({
     >
       {formatCount(collected)}/{formatCount(total)}
       {total > 0 && (
-        // no width of its own, so the digits size the column and six classes fit a phone
-        <span aria-hidden className="flex h-2.5 w-0 min-w-full items-center justify-center px-1">
+        <span aria-hidden className="flex h-2.5 w-full items-center justify-center px-1">
           {complete ? (
             <CheckIcon weight="bold" className="text-muted-foreground size-2.5" />
           ) : (

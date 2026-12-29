@@ -22,11 +22,11 @@ import { isSpinAddress, useProfileCatalogue } from "../use-profile-objekts";
 import { HeldBySeason } from "./held-by-season";
 import { MemberList, MemberListSkeleton } from "./member-list";
 import { OpenMember } from "./open-member";
-import { type CellKey, openView } from "./open-view";
+import { type CellKey, formatCell, openView } from "./open-view";
 import { useProgressOpen, useSetProgressOpen } from "./search-schema";
 import { catalogueTotals, memberRows, rankableMembers } from "./shape-progress";
 import { useChartMembers } from "./use-chart-members";
-import { useOpenRow } from "./use-open-row";
+import { useOpenRowScroll } from "./use-open-row-scroll";
 
 export function ProgressView() {
   const { owned, catalogue, filters, isPending } = useProfileCatalogue();
@@ -38,7 +38,6 @@ export function ProgressView() {
   const { data: user } = useCurrentUser();
   const columns = useProfileColumns();
   const [active, setActive] = useState<ValidObjekt | null>(null);
-  // not on the address, but it lives through a change of cell or member
   const [missingOnly, setMissingOnly] = useState(false);
 
   const ownedBySlug = useMemo(() => Map.groupBy(owned, (objekt) => objekt.slug), [owned]);
@@ -71,13 +70,14 @@ export function ProgressView() {
     );
   }, [catalogue, owned, members, filters.member]);
   const view = openView(search, rows, filters.member);
-  const openRow = useOpenRow({
+  const openRow = useOpenRowScroll({
     member: view.member,
-    linked: view.member !== undefined && search.open?.toLowerCase() === view.member.toLowerCase(),
-    shown: !isPending && rows.length > 0,
+    openedByAddress:
+      view.member !== undefined && search.open?.toLowerCase() === view.member.toLowerCase(),
+    listReady: !isPending && rows.length > 0,
   });
   const openCell = (cell: CellKey | undefined) =>
-    setOpen({ open: view.member, cell: cell && `${cell.season}-${cell.class}` });
+    setOpen({ open: view.member, cell: cell && formatCell(cell) });
   const cards = {
     ownedBySlug,
     columns,

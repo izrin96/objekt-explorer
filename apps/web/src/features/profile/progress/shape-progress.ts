@@ -73,7 +73,6 @@ function toItem(objekt: ValidObjekt, ownedSlugs: ReadonlySet<string>): ProgressI
   return { objekt, owned: ownedSlugs.has(objekt.slug), unobtainable: !tradeableFilter(objekt) };
 }
 
-/** A row per member that has a collection to list, best percent first. */
 export function memberRows(
   catalogue: readonly ValidObjekt[],
   owned: readonly GridObjekt[],
@@ -110,7 +109,6 @@ export function memberRows(
     .sort((a, b) => (b.percent ?? -1) - (a.percent ?? -1) || b.total - a.total);
 }
 
-/** One member's collections by season and class, with the totals of each. */
 export function memberTable(
   catalogue: readonly ValidObjekt[],
   owned: readonly GridObjekt[],
@@ -168,7 +166,6 @@ export function memberTable(
   };
 }
 
-/** Copies held in each season, most first, ties newest first. */
 export function heldBySeason(
   owned: readonly GridObjekt[],
   compareSeason: (a: string, b: string) => number,
@@ -178,7 +175,6 @@ export function heldBySeason(
     .sort((a, b) => b.held - a.held || compareSeason(b.season, a.season));
 }
 
-/** A dash where nothing counts. */
 export function percentLabel(collected: number, total: number, decimals: 0 | 1): string {
   const percent = floorPercent(collected, total, decimals);
   return percent === undefined ? "—" : `${percent.toFixed(decimals)}%`;

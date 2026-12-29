@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { openView } from "./open-view";
+import { formatCell, openView } from "./open-view";
 
 const rows = (...members: string[]) => members.map((member) => ({ member }));
 const all = rows("SeoYeon", "JiWoo", "Kaede");
@@ -10,6 +10,12 @@ const shared = { open: "SeoYeon", cell: "Binary02-First" };
 describe("open member and cell on the address", () => {
   test("a shared link opens the member and the cell", () => {
     expect(openView(shared, all)).toEqual({ member: "SeoYeon", cell, locked: false });
+  });
+
+  test("a formatted cell reads back, hyphen in the class or not", () => {
+    for (const key of [cell, { season: "Spring25", class: "Two-Part" }]) {
+      expect(openView({ open: "SeoYeon", cell: formatCell(key) }, all).cell).toEqual(key);
+    }
   });
 
   test("nothing is open without them", () => {

@@ -60,6 +60,8 @@ const COLLECTION_CONTROL_WIDTHS = [
   "w-33",
 ];
 
+const JAPANESE_LABELS_WRAP = "max-md:in-[:lang(ja)]:min-h-48";
+
 function TabSkeleton() {
   const tab = useLocation({ select: (location) => location.pathname.split("/")[2] });
   const picked = useFilters((filters) => filters.member?.length);
@@ -75,8 +77,7 @@ function TabSkeleton() {
     case "progress":
       return (
         <>
-          {/* the Japanese labels take a fifth line on a phone, and the list mustn't move down */}
-          <div className="max-md:in-[:lang(ja)]:min-h-48">
+          <div className={JAPANESE_LABELS_WRAP}>
             <FilterBarSkeleton
               extraControlWidths={PROGRESS_CONTROL_WIDTHS}
               search={false}

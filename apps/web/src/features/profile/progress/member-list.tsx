@@ -9,7 +9,7 @@ import { m } from "@/paraglide/messages";
 
 import { type Count, type MemberRow, percentLabel } from "./shape-progress";
 
-export type OverallCount = Count & { held: number };
+export type HeldCount = Count & { held: number };
 
 export function MemberList({
   overall,
@@ -20,8 +20,7 @@ export function MemberList({
   onToggle,
   renderOpen,
 }: {
-  /** Left out when the list is one picked member, whose row says the same. */
-  overall: OverallCount | undefined;
+  overall: HeldCount | undefined;
   rows: readonly MemberRow[];
   openMember: string | undefined;
   locked: boolean;
@@ -45,7 +44,7 @@ export function MemberList({
             <li key={row.member}>
               {locked && open ? (
                 <div ref={openRowRef} className={ROW}>
-                  <RowFacts row={row} />
+                  <RowFacts name={row.member} color={row.color} count={row} />
                 </div>
               ) : (
                 <button
@@ -68,7 +67,7 @@ export function MemberList({
                     open && "bg-secondary/40",
                   )}
                 >
-                  <RowFacts row={row} />
+                  <RowFacts name={row.member} color={row.color} count={row} />
                   <CaretDownIcon
                     aria-hidden
                     className={cn(
@@ -89,11 +88,9 @@ export function MemberList({
 
 const LIST = "@container border-y";
 
-// narrow: name and percent, then the bar, then the counts
 const ROW =
   "grid w-full scroll-mt-18 grid-cols-[minmax(0,1fr)_auto_0.875rem] items-center gap-x-2.5 gap-y-1.5 rounded-md px-1.5 py-2.5 text-left text-sm @min-[35rem]:grid-cols-[8.5rem_minmax(0,1fr)_4.75rem_6rem_7rem_0.875rem]";
 
-/** As many rows as fill a screen; with one member picked, the one row. */
 const SKELETON_ROWS = 24;
 
 export function MemberListSkeleton({ picked = 0 }: { picked?: number }) {
@@ -104,7 +101,7 @@ export function MemberListSkeleton({ picked = 0 }: { picked?: number }) {
         {Array.from({ length: picked || SKELETON_ROWS }, (_, index) => (
           <li key={index}>
             <div className={ROW}>
-              <RowFacts />
+              <RowFacts name={<Ghost>SeoYeon</Ghost>} color="var(--color-muted)" />
             </div>
           </li>
         ))}
@@ -113,48 +110,45 @@ export function MemberListSkeleton({ picked = 0 }: { picked?: number }) {
   );
 }
 
-/** Everything in scope, in the columns of the members. */
-function OverallRow({ count }: { count?: OverallCount }) {
+function OverallRow({ count }: { count?: HeldCount }) {
   return (
     <div className="border-b py-1">
       <div className={ROW}>
-        <RowFacts
-          overall
-          row={count && { ...count, member: m.progress_overall(), color: "var(--foreground)" }}
-        />
+        <RowFacts overall name={m.progress_overall()} color="var(--foreground)" count={count} />
       </div>
     </div>
   );
 }
 
-/** Text that takes its real size and shows as a grey block. */
 function Ghost({ className, children }: { className?: string; children: ReactNode }) {
   return (
     <Skeleton className={cn("w-fit text-transparent select-none", className)}>{children}</Skeleton>
   );
 }
 
-// without a row it draws its own skeleton, so the two can't differ in size
 function RowFacts({
-  row,
+  name,
+  color,
+  count,
   overall = false,
 }: {
-  row?: Omit<MemberRow, "percent">;
+  name: ReactNode;
+  color: string;
+  count?: HeldCount;
   overall?: boolean;
 }) {
-  const name = overall ? m.progress_overall() : (row?.member ?? <Ghost>SeoYeon</Ghost>);
-  const percent = row ? (
-    percentLabel(row.collected, row.total, 1)
+  const percent = count ? (
+    percentLabel(count.collected, count.total, 1)
   ) : (
     <Ghost className="ms-auto">00.0%</Ghost>
   );
-  const collected = row ? (
-    `${formatCount(row.collected)}/${formatCount(row.total)}`
+  const collected = count ? (
+    `${formatCount(count.collected)}/${formatCount(count.total)}`
   ) : (
     <Ghost className="@min-[35rem]:ms-auto">000/000</Ghost>
   );
-  const heldText = m.progress_held_count({ count: formatCount(row?.held ?? 1000) });
-  const held = row ? heldText : <Ghost className="@min-[35rem]:ms-auto">{heldText}</Ghost>;
+  const heldText = m.progress_held_count({ count: formatCount(count?.held ?? 1000) });
+  const held = count ? heldText : <Ghost className="@min-[35rem]:ms-auto">{heldText}</Ghost>;
 
   return (
     <>
@@ -163,7 +157,7 @@ function RowFacts({
           <span
             aria-hidden
             className="ring-foreground/15 size-2.5 flex-none rounded-[3px] ring-1"
-            style={{ background: row?.color ?? "var(--color-muted)" }}
+            style={{ background: color }}
           />
         )}
         <span className="truncate">{name}</span>
@@ -183,10 +177,10 @@ function RowFacts({
           overall ? "h-3" : "h-2",
         )}
       >
-        {row && row.collected > 0 && (
+        {count && count.collected > 0 && (
           <span
             className="ring-foreground/15 block h-full min-w-0.5 rounded-sm ring-1 ring-inset"
-            style={{ width: `${(row.collected / row.total) * 100}%`, background: row.color }}
+            style={{ width: `${(count.collected / count.total) * 100}%`, background: color }}
           />
         )}
       </span>

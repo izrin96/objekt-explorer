@@ -22,7 +22,6 @@ export type CardProps = {
   onMissingOnly: (missingOnly: boolean) => void;
 };
 
-/** The objekts of the open cell, the ones the profile lacks faded. */
 export function CellObjekts({
   id,
   member,

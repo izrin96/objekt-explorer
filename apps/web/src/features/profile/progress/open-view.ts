@@ -5,11 +5,9 @@ export type CellKey = { season: string; class: string };
 export type OpenView = {
   member: string | undefined;
   cell: CellKey | undefined;
-  /** The Member filter holds this member open, so their row can't close it. */
   locked: boolean;
 };
 
-/** Which listed member is open and which of their cells the address asks for. */
 export function openView(
   { open, cell }: OpenSearch,
   rows: readonly { member: string }[],
@@ -23,13 +21,17 @@ export function openView(
 
   return {
     member,
-    cell: named ? splitCell(cell) : undefined,
+    cell: named ? parseCell(cell) : undefined,
     locked: locked && member !== undefined,
   };
 }
 
+export function formatCell({ season, class: className }: CellKey): string {
+  return `${season}-${className}`;
+}
+
 // no season name has a hyphen, so the first one ends it
-function splitCell(cell: string | undefined): CellKey | undefined {
+function parseCell(cell: string | undefined): CellKey | undefined {
   const at = cell?.indexOf("-") ?? -1;
   if (cell === undefined || at < 0) return undefined;
   return { season: cell.slice(0, at), class: cell.slice(at + 1) };

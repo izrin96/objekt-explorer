@@ -9,7 +9,6 @@ import { MemberTable } from "./member-table";
 import type { CellKey } from "./open-view";
 import { memberTable } from "./shape-progress";
 
-/** What sits under an open member's row: the table and the open cell. */
 export function OpenMember({
   id,
   member,
