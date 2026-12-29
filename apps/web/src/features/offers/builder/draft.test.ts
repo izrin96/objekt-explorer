@@ -661,6 +661,15 @@ describe("sendGate", () => {
     expect(gate().hint).toBe(m.offer_builder_expiry());
   });
 
+  test("an objekt still loading holds Send and says so, unless another one is blocked", () => {
+    expect(gate({ checking: true })).toMatchObject({
+      hint: m.offer_builder_checking_hint(),
+      canSend: false,
+      disabled: true,
+    });
+    expect(gate({ checking: true, blocked: true }).hint).toBe(m.offer_builder_blocked_hint());
+  });
+
   test("a top-up amount of null, 0 or below is required, and above the maximum is max", () => {
     const err = (amount: number | null) =>
       gate({ topup: { on: true, amount, currency: "USD" } }).topupError;

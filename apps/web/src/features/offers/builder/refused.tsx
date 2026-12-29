@@ -1,5 +1,5 @@
 import { LinkIcon } from "@phosphor-icons/react";
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 
 import { Button } from "@/components/ui/button";
 import { type OfferRefusalInfo, offerRefusalText } from "@/features/offers/refusal";
@@ -37,8 +37,9 @@ export function BuilderRefused({
 }
 
 function LinkCosmoButton() {
+  const from = useLocation({ select: (location) => location.href });
   return (
-    <Button variant="outline" size="sm" render={<Link to="/account/profiles" />}>
+    <Button variant="outline" size="sm" render={<Link to="/link/connect" search={{ from }} />}>
       <LinkIcon />
       {m.link_link_cosmo()}
     </Button>

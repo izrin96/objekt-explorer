@@ -23,6 +23,7 @@ import { listRulesOptions } from "@/features/list/rules/queries";
 import { useUserProfiles } from "@/features/user/hooks";
 import { currentUserOptions } from "@/features/user/queries";
 import { formatCount } from "@/lib/number";
+import { joinList } from "@/lib/text";
 import { m } from "@/paraglide/messages";
 
 import { useDropSide, useSavePost, useTakeDownPost } from "../actions";
@@ -33,7 +34,7 @@ import { usePlanLists } from "../post-plan";
 import { postTitleText } from "../post-title-text";
 import { myDraftsOptions, myPostsOptions, tradeBlockedOptions } from "../queries";
 import { followChoices } from "./follow-choices";
-import { keptRow, type OffRow, rowNumbered } from "./kept-row";
+import { endedRows, keptRow, type OffRow, rowNumbered } from "./kept-row";
 import { picksChanged, returnAfter, returnPath, saveUnchanged } from "./link";
 import { ComposerPreview, type FollowState, type SideStart } from "./preview";
 import { ComposerSettings, PostButton } from "./settings";
@@ -107,11 +108,11 @@ export function ComposerPage({
       () => againPost.onTrade,
     );
   const pairKept = kind !== null && keepsPair(kind, choice.alsoSwap) && !choice.unpair;
-  const landsOn = editing
-    ? null
-    : again === undefined
-      ? keptRow(offRows, choice, pairKept)
-      : (againPost?.row ?? null);
+  const rowFor = (picks: Choice) => {
+    const offer = lists.find((list) => list.slug === (picks.sale ?? picks.have));
+    return keptRow(offRows, picks, pairKept, offer !== undefined && offer.linkedListId !== null);
+  };
+  const landsOn = editing ? null : (againPost?.row ?? rowFor(choice));
   const name = typedName ?? (editing ? editedName : landsOn?.name) ?? "";
   const storedOpen =
     (editing
@@ -125,6 +126,15 @@ export function ComposerPage({
   } | null>(null);
   const request = kind ? postInput({ ...choice, kind }, start.replaces) : null;
   const plan = request ? planPost(lists, request, againGroup) : null;
+  const ended =
+    request && plan?.ok
+      ? endedRows(
+          offRows,
+          request,
+          keepsPair(request.kind, choice.alsoSwap),
+          landsOn?.number ?? null,
+        )
+      : [];
   const sideLists = request
     ? [request.have, request.sale, request.want].flatMap((slug) =>
         slug === null ? [] : lists.filter((list) => list.slug === slug),
@@ -216,7 +226,7 @@ export function ComposerPage({
           firstSlug !== null && row.slugs.includes(firstSlug)
             ? []
             : row.slugs.flatMap((slug) =>
-                keptRow(offRows, { ...choice, [role]: slug }, pairKept)?.number === row.number
+                rowFor({ ...choice, [role]: slug })?.number === row.number
                   ? [{ slug, title: postTitleText(row) }]
                   : [],
               ),
@@ -340,13 +350,26 @@ export function ComposerPage({
           }}
           className="md:col-start-2 md:row-span-2 md:row-start-1"
         />
-        <div className="bg-background sticky bottom-0 z-10 -mx-5 mt-auto -mb-10 flex gap-2 border-t px-5 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(4))] md:static md:col-start-1 md:row-start-2 md:m-0 md:border-0 md:bg-transparent md:p-0">
+        <div className="bg-background sticky bottom-0 z-10 -mx-5 mt-auto -mb-10 flex flex-wrap gap-2 border-t px-5 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(4))] md:static md:col-start-1 md:row-start-2 md:m-0 md:border-0 md:bg-transparent md:p-0">
+          <p
+            role="status"
+            className="text-warning-foreground basis-full text-sm text-pretty empty:sr-only"
+          >
+            {ended.length > 0
+              ? m.trade_composer_ends_post({ post: joinList(ended.map(postTitleText)) })
+              : null}
+          </p>
           <Button variant="outline" size="lg" onClick={() => goTo(returnPath(from))}>
             {m.common_modal_cancel()}
           </Button>
           <PostButton
             editing={editing}
-            disabled={!plan?.ok || saveUnchanged(lists, start, choice, touched)}
+            disabled={
+              !plan?.ok ||
+              draftsQuery.isPending ||
+              (again !== undefined && postsQuery.isPending) ||
+              saveUnchanged(lists, start, choice, touched)
+            }
             pending={save.isPending}
             className="flex-1"
             onPost={() => {

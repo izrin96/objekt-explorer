@@ -411,6 +411,7 @@ export function sendGate(d: {
   note: string;
   buying?: boolean;
   loading?: boolean;
+  checking?: boolean;
 }) {
   const noteLength = Array.from(d.note.trim()).length;
   const noteTooLong = noteLength > OFFER_NOTE_MAX_LENGTH;
@@ -433,13 +434,15 @@ export function sendGate(d: {
         ? m.offer_refused_too_many({ max: OFFER_SIDE_LIMIT })
         : d.blocked
           ? m.offer_builder_blocked_hint()
-          : noteTooLong
-            ? m.offer_builder_note_hint()
-            : topupError
-              ? d.buying && amount === null
-                ? m.offer_pay_hint()
-                : topupError
-              : m.offer_builder_expiry();
+          : d.checking
+            ? m.offer_builder_checking_hint()
+            : noteTooLong
+              ? m.offer_builder_note_hint()
+              : topupError
+                ? d.buying && amount === null
+                  ? m.offer_pay_hint()
+                  : topupError
+                : m.offer_builder_expiry();
   return {
     noteLength,
     noteTooLong,
@@ -449,11 +452,19 @@ export function sendGate(d: {
       !empty &&
       !d.loading &&
       !d.blocked &&
+      !d.checking &&
       !overLimit &&
       topupError === null &&
       !noCurrency &&
       !noteTooLong,
-    disabled: empty || d.loading === true || d.blocked || overLimit || noCurrency || noteTooLong,
+    disabled:
+      empty ||
+      d.loading === true ||
+      d.blocked ||
+      d.checking === true ||
+      overLimit ||
+      noCurrency ||
+      noteTooLong,
     ariaDisabled: topupError !== null,
   };
 }

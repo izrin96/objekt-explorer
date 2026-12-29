@@ -400,9 +400,9 @@ export function BuilderForm({
     give: giveShown,
     get: getShown,
     blocked:
-      loadingGet.size > 0 ||
-      giveShown.some((pick) => reasonOf("give", pick) !== null) ||
+      giveShown.some((pick) => !loadingAsks.has(pick.key) && reasonOf("give", pick) !== null) ||
       getShown.some((pick) => reasonOf("get", pick) !== null),
+    checking: loadingGet.size > 0 || loadingAsks.size > 0,
     topup: topupNow,
     note,
     buying,

@@ -11,6 +11,8 @@ import { m } from "@/paraglide/messages";
 
 import { type StripAction, stripText } from "../deal-text";
 
+const ACTION_FITS_PHONE = "shrink-0 max-sm:text-sm";
+
 export function DealStrip({
   deal,
   hadOffer,
@@ -42,17 +44,22 @@ export function DealStrip({
       <Button
         variant="outline"
         size="sm"
-        className="shrink-0"
+        className={ACTION_FITS_PHONE}
         render={<Link to="/trade/mine/$tradeId" params={{ tradeId: String(deal.id) }} />}
       >
         {label[text.action]()}
       </Button>
     ) : deal?.kind === "offer" ? (
-      <Button variant="outline" size="sm" className="shrink-0" onClick={() => onShowOffer(deal.id)}>
+      <Button
+        variant="outline"
+        size="sm"
+        className={ACTION_FITS_PHONE}
+        onClick={() => onShowOffer(deal.id)}
+      >
         {label[text.action]()}
       </Button>
     ) : onOffer ? (
-      <Button variant="outline" size="sm" className="shrink-0" onClick={() => onOffer()}>
+      <Button variant="outline" size="sm" className={ACTION_FITS_PHONE} onClick={() => onOffer()}>
         {label.makeOffer()}
       </Button>
     ) : null;
@@ -69,9 +76,11 @@ function StripFrame({
   second: string | null;
 }) {
   return (
-    <div className="flex min-w-0 shrink-0 items-center gap-3 border-b px-3 py-2 md:px-4">
+    <div className="flex min-w-0 shrink-0 items-center gap-2 border-b px-3 py-2 md:gap-3 md:px-4">
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <p className={cn("flex min-w-0 items-center gap-1.5 text-sm", TONE_INK[text.tone])}>
+        <p
+          className={cn("flex min-w-0 items-center gap-1 text-sm md:gap-1.5", TONE_INK[text.tone])}
+        >
           {text.no ? (
             <>
               <span
