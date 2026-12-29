@@ -68,9 +68,9 @@ Read `docs/offline-serials.md` before changing `job/serial-*.ts`, `job/populate-
 
 - Only `variant = 'reprint'` means a reprint. No row means not known to be one, never "original"; an `original` row exists only where Cosmo overruled us.
 - A row with source `cosmo` is never replaced by the rule. Cosmo's word comes only from accounts with `cosmo_session.variant_consented`.
-- A new sale is another entry in `REPRINT_SALES`, with its class, seasons and times.
+- A new sale is another entry in `REPRINT_SALES`, with its artist, class, seasons and times. Before writing one, look for the same sale for the other artists: the first release missed ARTMS.
 - `transferability_update.applied_at` is when the indexer wrote the row, not the block's time, and Base has no fixed block interval. A grid lock's time is asked from the chain by RPC, so `INDEXER_RPC_ENDPOINT` must be a Base one. "Lock" in this job means a grid's lock, neither `locked_objekts` nor a job lock.
-- The cursor (`worker:reprints:cursor` in Redis) may be lost: the job starts again from the sale's opening and writes the same rows.
+- The cursor (`worker:reprints:cursor:<artists sold>` in Redis) may be lost: the job starts again from the sale's opening and writes the same rows. Adding an artist to `REPRINT_SALES` starts a new one by itself; after adding a season, a class or an earlier time for an artist already there, delete the key.
 
 After a change to the rule, run `script/reprint-report.ts` (read-only) on production: it walks the rule without Cosmo's answers and lists where Cosmo disagrees.
 

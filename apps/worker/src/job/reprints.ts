@@ -14,11 +14,13 @@ import {
   planAnswers,
   planWrites,
   COSMO_REPRINT_VARIANT,
+  REPRINT_SALES,
   REPRINTS_FROM,
   type Stored,
 } from "../lib/reprint-rule";
 
-const CURSOR_KEY = "worker:reprints:cursor";
+const artistsSold = unique(REPRINT_SALES.map((sale) => sale.artist));
+const CURSOR_KEY = `worker:reprints:cursor:${artistsSold.join("+")}`;
 const RUN_BUDGET_MS = 2 * MINUTE_MS;
 const DUE_LIMIT = 5000;
 

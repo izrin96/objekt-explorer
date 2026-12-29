@@ -20,6 +20,7 @@ Each task ends with lint, typecheck and build passing for the packages it touche
   - 2026-12-28 15:41 UTC, `izrin96` synced (184 objekts, 1 of them a reprint), mints from the opening on: sale 39,279 reprints; grid 949 reprints, 23 originals; spin 1,972 reprints, 422 originals. Compared with Cosmo: 1 bought objekt, agrees. No spun or gridded one to compare. 0 disagreements, 0 reprints the rule does not cover, 0 Specials with no grid, 0 First or Double unexplained.
   - The target of 30 (5 spun, 5 gridded) is out of reach by waiting: the 9 other live accounts hold 1 reprint between them, a bought one.
   - Accepted by the owner on 2026-12-29.
+  - 2026-12-29 01:00 UTC, ARTMS added after the release (design.md, Context), dry run of the rule on production: 3,098 ARTMS reprints, 0 undecided Specials. Cosmo has no answer to compare: the connected accounts hold no ARTMS objekt from the sale. Deploying the worker shows these marks at once, so the owner's word to deploy is the acceptance.
 
 ## 4. Show
 

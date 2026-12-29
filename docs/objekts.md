@@ -89,9 +89,9 @@ Whether an objekt can be sent is the chain's `isObjektTransferable`. Welcome obj
 
 ## Reprint Series (RS)
 
-Season 01 tripleS objekts sold again for Modhaus's 5th anniversary, on the Cosmo web shop only, from 2026-12-28 to 2027-01-01 KST. (Cosmo: <https://reprint.mod-haus.com/triples>, read 2026-12-27)
+Season 01 tripleS and ARTMS objekts sold again for Modhaus's 5th anniversary, on the Cosmo web shop only, from 2026-12-28 to 2027-01-01 KST. idntt has no such page. (Cosmo: <https://reprint.mod-haus.com/triples>, read 2026-12-27, and <https://reprint.mod-haus.com/artms>, read 2026-12-29)
 
-- **What is sold:** every online First of Atom01 to Ever01 (1,880 collections), one season a day, and 1,127 Double collections on all five days. (Cosmo)
+- **What is sold:** every online First of Atom01 to Ever01 (tripleS 1,880 collections, ARTMS 500), one season a day, the same day for both artists, and Doubles on all five days (tripleS 1,127 collections, ARTMS 425). (Cosmo)
 - **Spin:** an RS objekt gives an RS objekt. (Cosmo)
 - **Grid:** one RS First among the 8 or 4 is enough to make the Special RS. (Cosmo)
 - **Same collection:** an RS copy has the original's name, number and image. No new collection appears. (Measured, 2026-12-27)

@@ -17,7 +17,9 @@ Cosmo's signed-in `/bff/v3/objekt-summaries` has `objekts[].metadata.variant`: `
 
 `transfer`, `objekt` and `transferability_update` already hold everything the rule needs.
 
-The shop's product list and its schedule page give each season's First one day and the Doubles all five. In the first 23 hours, 1,327 different season 01 First and Double were minted with no spin before them, exactly the 1,327 the shop had on sale: 200 Atom01 First and 1,127 Double. So a mint outside its own sale is a late spin result, not a purchase, and gets no mark.
+The shop's product list and its schedule page give each season's First one day and the Doubles all five. In the first 23 hours, 1,327 different season 01 tripleS First and Double were minted with no spin before them, exactly the 1,327 tripleS ones the shop had on sale: 200 Atom01 First and 1,127 Double. So a mint outside its own sale is a late spin result, not a purchase, and gets no mark.
+
+ARTMS has the same sale on the same days, which the first release missed; the rule covers it since 2026-12-29. In the 24 hours before the opening, all 159 online season 01 ARTMS First came after a spin and no Double was minted; in the first 34 hours, about 1,560 Double were. The rule run over those 34 hours marks 3,098 ARTMS objekts (1,552 Double and 1,399 First bought, 87 spun, 60 gridded) and leaves no Special undecided.
 
 ## Goals / Non-Goals
 
@@ -39,11 +41,11 @@ It lives in the indexer database because every reader of a copy already queries 
 
 `job/reprints.ts` runs every 5 minutes, under the job lock the others use:
 
-1. Read online season 01 tripleS mints from the cursor to 15 minutes ago, 30 minutes at a time, through `idx_transfer_from_ts_id`.
+1. Read online season 01 tripleS and ARTMS mints from the cursor to 15 minutes ago, 30 minutes at a time, through `idx_transfer_from_ts_id`.
 2. Read those receivers' spins (`idx_transfer_from_ts_id` or `idx_transfer_spin_ts`), their other mints of the 20 minutes before (`idx_transfer_mint_to_ts_id`), and the locks (`idx_transferability_update_applied_at`).
 3. Decide, upsert, and move the cursor. A run stops after 2 minutes and the next goes on from there.
 
-The cursor is a Redis key. Losing it starts again from the sale's opening, which is safe since the same facts write nothing. The 15 minutes are a margin: a mint's spin always comes before it, so a later mint never changes a pair. The job also stops a minute before the indexer's final block, or before the oldest transfer the indexer holds back, and does nothing when that block is over a day old: an RPC endpoint of the old chain answers for the same height with a time months back.
+The cursor is a Redis key named after the artists sold, so adding an artist starts a new one. Losing it starts again from the sale's opening, which is safe since the same facts write nothing. The 15 minutes are a margin: a mint's spin always comes before it, so a later mint never changes a pair. The job also stops a minute before the indexer's final block, or before the oldest transfer the indexer holds back, and does nothing when that block is over a day old: an RPC endpoint of the old chain answers for the same height with a time months back.
 
 Measured on production, read-only, on 2026-12-28: the busiest half hour (6,200 mints, 123 grid blocks) takes about 230 ms in the database, plus one RPC call per block, five at a time.
 
@@ -120,7 +122,7 @@ First the migrations and the worker, during the sale if possible, with the new c
 - [The rule marks an original as a reprint, and its price suffers] → the report comes first, Cosmo's answer wins, and an undecided copy shows nothing.
 - [Few connected accounts reconnect or buy reprints, so there is little to compare] → the owner checks some in the Cosmo app by name and serial.
 - [Cosmo delivers some sale objekts more than an hour late] → the report lists online season 01 First and Double minted outside their sale with no spin before them.
-- [Cosmo sells reprints again, or for another artist] → the rule reads a list of sales, each with its class, seasons and times; a new sale is more entries.
+- [Cosmo sells reprints again, or for another artist] → the rule reads a list of sales, each with its artist, class, seasons and times; a new sale is more entries.
 - [An account moved by the address map] → its transfers were rewritten together, and the pass reads one address throughout.
 
 ## Migration Plan

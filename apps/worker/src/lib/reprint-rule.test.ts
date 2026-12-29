@@ -101,6 +101,17 @@ describe("bought in the sale", () => {
     expect(decide({ mints })).toEqual({ "1": true });
   });
 
+  test("ARTMS sells on the same days", () => {
+    const artms = { artist: "artms" as const, member: "Choerry" };
+    const mints = [
+      mint("1", MINUTE, { ...artms, class: "Double", collectionNo: "316Z", season: "Binary01" }),
+      mint("2", MINUTE, artms),
+      mint("3", MINUTE, { ...artms, season: "Binary01" }),
+      mint("4", DAY + 2 * MINUTE, { ...artms, season: "Binary01" }),
+    ];
+    expect(decide({ mints })).toEqual({ "1": true, "2": true, "3": false, "4": true });
+  });
+
   test("a physical objekt scanned during the sale is not decided", () => {
     const mints = [mint("1", MINUTE, { class: "Double", onOffline: "offline" })];
     expect(decide({ mints })).toEqual({});
@@ -109,7 +120,7 @@ describe("bought in the sale", () => {
   test("another season or artist is not decided", () => {
     const mints = [
       mint("1", MINUTE, { season: "Divine02" }),
-      mint("2", MINUTE, { artist: "artms" }),
+      mint("2", MINUTE, { artist: "idntt" }),
     ];
     expect(decide({ mints })).toEqual({});
   });

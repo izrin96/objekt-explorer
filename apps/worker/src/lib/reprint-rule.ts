@@ -4,33 +4,34 @@ import { pairSpins, type SpinEvent, type SpinMint } from "@repo/lib/spin-pairing
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 
 const OPENING_2026 = Date.parse("2026-12-27T15:00:00Z");
+const ARTISTS_2026: ValidObjekt["artist"][] = ["triples", "artms"];
 const SEASONS_2026 = ["Atom01", "Binary01", "Cream01", "Divine01", "Ever01"];
 const LATE_DELIVERY_MS = HOUR_MS;
 
-/** The shop sells each season's First on a day of its own, and every season's Double throughout. */
-export const REPRINT_SALES = [
-  ...SEASONS_2026.map((season, day) => ({
-    artist: "triples",
+export const REPRINT_SALES = ARTISTS_2026.flatMap((artist) =>
+  SEASONS_2026.map((season, day) => ({
+    artist,
     class: "First",
     seasons: [season],
     from: OPENING_2026 + day * DAY_MS,
     until: OPENING_2026 + (day + 1) * DAY_MS + LATE_DELIVERY_MS,
-  })),
-  {
-    artist: "triples",
+  })).concat({
+    artist,
     class: "Double",
     seasons: SEASONS_2026,
     from: OPENING_2026,
     until: OPENING_2026 + SEASONS_2026.length * DAY_MS + LATE_DELIVERY_MS,
-  },
-];
+  }),
+);
 
 export const COSMO_REPRINT_VARIANT = "REPRINT";
 
 export const REPRINTS_FROM = Math.min(...REPRINT_SALES.map((sale) => sale.from));
 
 /** A spin gives, and a grid makes, an objekt of the season put in, so no other season can hold one. */
-export const REPRINT_SEASONS = SEASONS_2026.map((season) => ({ artist: "triples", season }));
+export const REPRINT_SEASONS = REPRINT_SALES.flatMap(({ artist, seasons }) =>
+  seasons.map((season) => ({ artist, season })),
+);
 
 export const GRID_WINDOW_MS = 60 * 1000;
 

@@ -2,9 +2,9 @@
 
 ## Why
 
-From 2026-12-28 to 2027-01-01 KST Cosmo sells season 01 tripleS objekts again as the Reprint Series. The reprints join the original collections: same name, number, image and running serials. Only Cosmo's signed-in data tells them apart (`variant: "REPRINT"`), so on our site a buyer can't see which one they are paying for, and a seller can't price the two apart.
+From 2026-12-28 to 2027-01-01 KST Cosmo sells season 01 tripleS and ARTMS objekts again as the Reprint Series. The reprints join the original collections: same name, number, image and running serials. Only Cosmo's signed-in data tells them apart (`variant: "REPRINT"`), so on our site a buyer can't see which one they are paying for, and a seller can't price the two apart.
 
-How each objekt was minted is public, and it gives reprints away. Before the sale, online season 01 First and Double came only from spins, apart from 2 of 823 in 48 hours. In its first 55 minutes, 8,687 of 8,923 came with no spin before them.
+How each objekt was minted is public, and it gives reprints away. Before the sale, online season 01 tripleS First and Double came only from spins, apart from 2 of 823 in 48 hours. In its first 55 minutes, 8,687 of 8,923 came with no spin before them.
 
 ## What Changes
 
