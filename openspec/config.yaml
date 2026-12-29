@@ -65,18 +65,26 @@ lifecycle:
         accepts.
     finish:
       title: Archive on the branch, then merge
-      description: I archive the change as the branch's last commit, then ask once to merge.
+      description: I archive the change as the branch's last commit, update `notes/`, then ask once to merge.
       instructions: |
         Only on a change's own branch, once the review and its fixes are done. A change released in
         stages stays open until its last stage: skip the archive and ask only for the merge.
         Commit what is left, run `/openspec-archive-change` and commit its result on the branch.
-        List the checks that must wait for the deploy, for the user's follow-up list; never open a
-        spec commit for them later. Then ask to merge into `main`. The merge, the push and the
-        deploy each need the user's yes.
+        Then update the user's notes, which are not in git, and show the lines you wrote:
+        - `notes/open.md`: each check that must wait for the deploy, with its date, and anything
+          left undone. Never open a spec commit for them later.
+        - `notes/decisions.md`: each choice the user made or turned down that the specs do not say,
+          with its date and reason. Edit the line that covers it; never add a second one.
+        - `notes/backlog.md`: take out what this change built, and add ideas it left for later.
+        Nothing new is a fine answer. Then ask to merge into `main`. The merge, the push and the
+        deploy each need the user's yes. After the merge, do the `retro` action the archive held back.
     retro:
       title: Retro on this change
       description: Type `/mattpocock-skills:retro` to turn this change's repeatable mistakes into lint rules, hooks or tests.
       instructions: |
+        When the `finish` action started the archive, hold this until the merge is done. Then suggest
+        it only if something went wrong: a bug the review missed, the same mistake twice, or much
+        rework. Say what it was. Otherwise skip it without a word.
         Name the sessions that built this change (search the session logs for its name), so the
         user can pass them to `/mattpocock-skills:retro`; only the user can start it.
   triggers:
