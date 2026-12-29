@@ -2,7 +2,7 @@
 
 ## Purpose
 A Cosmo profile on `apps/web`: what an address owns, pinned and locked, at any date, plus
-its trades, collection progress and statistics.
+its trades and collection progress.
 
 ## Requirements
 
