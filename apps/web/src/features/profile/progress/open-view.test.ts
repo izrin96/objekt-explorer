@@ -9,7 +9,12 @@ const shared = { open: "SeoYeon", cell: "Binary02-First" };
 
 describe("open member and cell on the address", () => {
   test("a shared link opens the member and the cell", () => {
-    expect(openView(shared, all)).toEqual({ member: "SeoYeon", cell, locked: false });
+    expect(openView(shared, all)).toEqual({
+      member: "SeoYeon",
+      cell,
+      locked: false,
+      openedByAddress: true,
+    });
   });
 
   test("a formatted cell reads back, hyphen in the class or not", () => {
@@ -19,7 +24,12 @@ describe("open member and cell on the address", () => {
   });
 
   test("nothing is open without them", () => {
-    expect(openView({}, all)).toEqual({ member: undefined, cell: undefined, locked: false });
+    expect(openView({}, all)).toEqual({
+      member: undefined,
+      cell: undefined,
+      locked: false,
+      openedByAddress: false,
+    });
   });
 
   test("a member is named in any letter case", () => {
@@ -32,7 +42,12 @@ describe("an address that names something not shown", () => {
     const picked = ["JiWoo", "Kaede"];
     expect(openView(shared, rows("JiWoo", "Kaede"), picked).member).toBeUndefined();
     expect(openView(shared, rows("JiWoo", "Kaede"), picked).cell).toBeUndefined();
-    expect(openView(shared, all)).toEqual({ member: "SeoYeon", cell, locked: false });
+    expect(openView(shared, all)).toEqual({
+      member: "SeoYeon",
+      cell,
+      locked: false,
+      openedByAddress: true,
+    });
   });
 
   test("a cell the filters hide is still looked for, for the table to miss", () => {
@@ -44,6 +59,7 @@ describe("an address that names something not shown", () => {
       member: undefined,
       cell: undefined,
       locked: false,
+      openedByAddress: false,
     });
   });
 
@@ -59,6 +75,7 @@ describe("an address that names something not shown", () => {
       member: "SeoYeon",
       cell: undefined,
       locked: false,
+      openedByAddress: true,
     });
   });
 
@@ -74,6 +91,7 @@ describe("an address that names something not shown", () => {
       member: "JiWoo",
       cell: undefined,
       locked: true,
+      openedByAddress: false,
     });
     expect(openView({ cell: "Binary02-First" }, rows("JiWoo"), ["JiWoo"]).cell).toBeUndefined();
   });
@@ -85,6 +103,7 @@ describe("Member filter narrows the list", () => {
       member: "SeoYeon",
       cell: undefined,
       locked: true,
+      openedByAddress: false,
     });
   });
 
@@ -93,6 +112,7 @@ describe("Member filter narrows the list", () => {
       member: "SeoYeon",
       cell,
       locked: true,
+      openedByAddress: true,
     });
   });
 
@@ -105,6 +125,7 @@ describe("Member filter narrows the list", () => {
       member: undefined,
       cell: undefined,
       locked: false,
+      openedByAddress: false,
     });
   });
 

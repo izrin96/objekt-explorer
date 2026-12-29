@@ -3,6 +3,8 @@ import type { GridObjekt, ValidObjekt } from "@repo/lib/types/objekt";
 import { copiesIn } from "@/features/objekt/objekt-utils";
 import { isMeasuredClass, tradeableFilter } from "@/lib/unobtainables";
 
+import { type CellKey, formatCell } from "./open-view";
+
 type ProgressItem = { objekt: ValidObjekt; owned: boolean; unobtainable: boolean };
 
 type Comparators = {
@@ -10,14 +12,14 @@ type Comparators = {
   compareClass: (a: string, b: string) => number;
 };
 
-export type ChartMember = { name: string; color: string };
+export type ProgressMember = { name: string; color: string };
 
 const formerMembers = new Set(["MinGyeol"]);
 
-export function rankableMembers(members: readonly ChartMember[], picked: readonly string[] = []) {
+export function listedMembers(members: readonly ProgressMember[], picked: readonly string[] = []) {
   const names = new Set(picked.map((name) => name.toLowerCase()));
-  return members.filter(
-    (member) => !formerMembers.has(member.name) || names.has(member.name.toLowerCase()),
+  return members.filter(({ name }) =>
+    names.size > 0 ? names.has(name.toLowerCase()) : !formerMembers.has(name),
   );
 }
 
@@ -69,6 +71,15 @@ function addTo(count: Count, item: ProgressItem) {
   if (item.owned) count.collected += 1;
 }
 
+function countIn(counts: Map<string, Count>, key: string): Count {
+  let count = counts.get(key);
+  if (!count) {
+    count = { collected: 0, total: 0 };
+    counts.set(key, count);
+  }
+  return count;
+}
+
 function toItem(objekt: ValidObjekt, ownedSlugs: ReadonlySet<string>): ProgressItem {
   return { objekt, owned: ownedSlugs.has(objekt.slug), unobtainable: !tradeableFilter(objekt) };
 }
@@ -76,7 +87,7 @@ function toItem(objekt: ValidObjekt, ownedSlugs: ReadonlySet<string>): ProgressI
 export function memberRows(
   catalogue: readonly ValidObjekt[],
   owned: readonly GridObjekt[],
-  members: readonly ChartMember[],
+  members: readonly ProgressMember[],
 ): MemberRow[] {
   const ownedSlugs = new Set(owned.map((objekt) => objekt.slug));
   const counts = new Map<string, Count>();
@@ -85,14 +96,7 @@ export function memberRows(
   for (const objekt of catalogue) {
     if (!isMeasuredClass(objekt)) continue;
     const item = toItem(objekt, ownedSlugs);
-    for (const name of membersOf(objekt)) {
-      let count = counts.get(name);
-      if (!count) {
-        count = { collected: 0, total: 0 };
-        counts.set(name, count);
-      }
-      addTo(count, item);
-    }
+    for (const name of membersOf(objekt)) addTo(countIn(counts, name), item);
   }
   for (const objekt of owned) {
     const copies = copiesIn([objekt]);
@@ -121,19 +125,10 @@ export function memberTable(
   const classes = new Map<string, Count>();
   const total: Count = { collected: 0, total: 0 };
 
-  const countIn = (counts: Map<string, Count>, key: string) => {
-    let count = counts.get(key);
-    if (!count) {
-      count = { collected: 0, total: 0 };
-      counts.set(key, count);
-    }
-    return count;
-  };
-
   for (const objekt of catalogue) {
     if (!isMeasuredClass(objekt) || !membersOf(objekt).includes(member)) continue;
     const item = toItem(objekt, ownedSlugs);
-    const key = `${objekt.season}-${objekt.class}`;
+    const key = formatCell(objekt);
     let cell = cells.get(key);
     if (!cell) {
       cell = { collected: 0, total: 0, items: [] };
@@ -161,7 +156,7 @@ export function memberTable(
     classes: [...classes]
       .map(([name, count]) => Object.assign({ class: name }, count))
       .sort((a, b) => compareClass(a.class, b.class)),
-    cell: (season: string, className: string) => cells.get(`${season}-${className}`),
+    cell: (key: CellKey) => cells.get(formatCell(key)),
     total,
   };
 }

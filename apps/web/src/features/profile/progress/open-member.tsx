@@ -32,7 +32,7 @@ export function OpenMember({
     () => memberTable(catalogue, owned, member, { compareSeason, compareClass }),
     [catalogue, owned, member, compareSeason, compareClass],
   );
-  const cell = openCell && table.cell(openCell.season, openCell.class);
+  const cell = openCell && table.cell(openCell);
   const shown = cell && openCell;
 
   return (

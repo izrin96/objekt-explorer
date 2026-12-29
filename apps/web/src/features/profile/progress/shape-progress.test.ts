@@ -10,7 +10,7 @@ import {
   memberRows,
   memberTable,
   percentLabel,
-  rankableMembers,
+  listedMembers,
 } from "./shape-progress";
 
 const [unobtainable = ""] = unobtainableSlugs;
@@ -120,9 +120,10 @@ describe("memberRows", () => {
     const members = chart("SeoYeon", "MinGyeol");
     const catalogue = [objekt("a"), objekt("m", { member: "MinGyeol", members: ["MinGyeol"] })];
     const names = (picked?: string[]) =>
-      memberRows(catalogue, [], rankableMembers(members, picked)).map((row) => row.member);
+      memberRows(catalogue, [], listedMembers(members, picked)).map((row) => row.member);
     expect(names()).toEqual(["SeoYeon"]);
-    expect(names(["mingyeol"])).toEqual(["SeoYeon", "MinGyeol"]);
+    expect(names(["mingyeol"])).toEqual(["MinGyeol"]);
+    expect(names(["mingyeol", "SeoYeon"])).toEqual(["SeoYeon", "MinGyeol"]);
   });
 
   test("goes best first, then by the larger total, then by member order", () => {
@@ -166,7 +167,7 @@ describe("memberTable", () => {
   });
 
   test("gives a cell its objekts by collection number", () => {
-    const cell = table.cell("Atom01", "First");
+    const cell = table.cell({ season: "Atom01", class: "First" });
     expect(cell).toMatchObject({ collected: 1, total: 2 });
     expect(cell?.items.map((item) => [item.objekt.slug, item.owned])).toEqual([
       ["a1", true],
@@ -175,14 +176,14 @@ describe("memberTable", () => {
   });
 
   test("lists a cell of only unobtainable ones as 0 of 0", () => {
-    const cell = table.cell("Binary01", "Special");
+    const cell = table.cell({ season: "Binary01", class: "Special" });
     expect(cell).toMatchObject({ collected: 0, total: 0 });
     expect(cell?.items).toEqual([{ objekt: catalogue[3]!, owned: true, unobtainable: true }]);
   });
 
   test("has no cell where the member has no collection", () => {
-    expect(table.cell("Atom01", "Double")).toBeUndefined();
-    expect(table.cell("Atom99", "First")).toBeUndefined();
+    expect(table.cell({ season: "Atom01", class: "Double" })).toBeUndefined();
+    expect(table.cell({ season: "Atom99", class: "First" })).toBeUndefined();
   });
 
   test("totals equal the member's row", () => {

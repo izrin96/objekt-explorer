@@ -97,6 +97,7 @@ export function CellObjekts({
                 key={item.objekt.slug}
                 objekt={item.objekt}
                 faded
+                description={m.objekt_not_owned()}
                 unobtainable={item.unobtainable}
                 hideSerial
                 onOpen={onOpen}

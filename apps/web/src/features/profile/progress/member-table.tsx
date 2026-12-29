@@ -62,25 +62,23 @@ export function MemberTable({
                 {row.season}
               </TableHead>
               {table.classes.map((column) => {
-                const cell = table.cell(row.season, column.class);
+                const cellKey = { season: row.season, class: column.class };
+                const cell = table.cell(cellKey);
                 const open = openCell?.season === row.season && openCell.class === column.class;
                 return (
                   <TableCell key={column.class} className={CELL}>
                     {cell ? (
                       <CellButton
-                        season={row.season}
-                        className={column.class}
+                        cellKey={cellKey}
                         cell={cell}
                         open={open}
                         panelId={panelId}
-                        onClick={() => onCell({ season: row.season, class: column.class })}
+                        onClick={() => onCell(cellKey)}
                       />
                     ) : (
                       <span className="text-muted-foreground block text-center">
                         <span aria-hidden>—</span>
-                        <span className="sr-only">
-                          {m.progress_no_class_aria({ season: row.season, class: column.class })}
-                        </span>
+                        <span className="sr-only">{m.progress_no_class_aria(cellKey)}</span>
                       </span>
                     )}
                   </TableCell>
@@ -121,15 +119,13 @@ const CELL = "border-b px-1 py-1 text-center";
 const TOTAL_FITTING_PHONE = "border-b px-0.5 py-1 text-center";
 
 function CellButton({
-  season,
-  className,
+  cellKey,
   cell,
   open,
   panelId,
   onClick,
 }: {
-  season: string;
-  className: string;
+  cellKey: CellKey;
   cell: Cell;
   open: boolean;
   panelId: string;
@@ -145,8 +141,7 @@ function CellButton({
       aria-expanded={open}
       aria-controls={open ? panelId : undefined}
       aria-label={name({
-        season,
-        class: className,
+        ...cellKey,
         owned: formatCount(collected),
         total: formatCount(total),
       })}

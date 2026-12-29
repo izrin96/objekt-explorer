@@ -6,6 +6,7 @@ export type OpenView = {
   member: string | undefined;
   cell: CellKey | undefined;
   locked: boolean;
+  openedByAddress: boolean;
 };
 
 export function openView(
@@ -17,12 +18,13 @@ export function openView(
   const locked = names.size === 1;
   const wanted = locked ? [...names][0] : open?.toLowerCase();
   const member = rows.find((row) => row.member.toLowerCase() === wanted)?.member;
-  const named = member !== undefined && open?.toLowerCase() === member.toLowerCase();
+  const openedByAddress = member !== undefined && open?.toLowerCase() === member.toLowerCase();
 
   return {
     member,
-    cell: named ? parseCell(cell) : undefined,
+    cell: openedByAddress ? parseCell(cell) : undefined,
     locked: locked && member !== undefined,
+    openedByAddress,
   };
 }
 

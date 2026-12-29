@@ -24,9 +24,9 @@ import { MemberList, MemberListSkeleton } from "./member-list";
 import { OpenMember } from "./open-member";
 import { type CellKey, formatCell, openView } from "./open-view";
 import { useProgressOpen, useSetProgressOpen } from "./search-schema";
-import { catalogueTotals, memberRows, rankableMembers } from "./shape-progress";
-import { useChartMembers } from "./use-chart-members";
+import { catalogueTotals, listedMembers, memberRows } from "./shape-progress";
 import { useOpenRowScroll } from "./use-open-row-scroll";
+import { useProgressMembers } from "./use-progress-members";
 
 export function ProgressView() {
   const { owned, catalogue, filters, isPending } = useProfileCatalogue();
@@ -34,7 +34,7 @@ export function ProgressView() {
   const reset = useResetFilters();
   const search = useProgressOpen();
   const setOpen = useSetProgressOpen();
-  const members = useChartMembers();
+  const members = useProgressMembers();
   const { data: user } = useCurrentUser();
   const columns = useProfileColumns();
   const [active, setActive] = useState<ValidObjekt | null>(null);
@@ -60,20 +60,14 @@ export function ProgressView() {
     [catalogue, owned],
   );
 
-  const rows = useMemo(() => {
-    const picked = new Set(filters.member?.map((name) => name.toLowerCase()));
-    const ranked = rankableMembers(members, filters.member);
-    return memberRows(
-      catalogue,
-      owned,
-      picked.size > 0 ? ranked.filter(({ name }) => picked.has(name.toLowerCase())) : ranked,
-    );
-  }, [catalogue, owned, members, filters.member]);
+  const rows = useMemo(
+    () => memberRows(catalogue, owned, listedMembers(members, filters.member)),
+    [catalogue, owned, members, filters.member],
+  );
   const view = openView(search, rows, filters.member);
   const openRow = useOpenRowScroll({
     member: view.member,
-    openedByAddress:
-      view.member !== undefined && search.open?.toLowerCase() === view.member.toLowerCase(),
+    openedByAddress: view.openedByAddress,
     listReady: !isPending && rows.length > 0,
   });
   const openCell = (cell: CellKey | undefined) =>
@@ -133,7 +127,7 @@ export function ProgressView() {
         />
       )}
 
-      {!isPending && <HeldBySeason owned={owned} />}
+      {!isPending && catalogue.length > 0 && <HeldBySeason owned={owned} />}
 
       <ObjektDrawer
         objekt={active}

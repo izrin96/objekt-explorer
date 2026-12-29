@@ -23,7 +23,7 @@ The open class rows live in component state, so no address leads to them. Trade 
 
 ### 1. One module counts, and members come from the objekt
 
-`shape-progress.ts` keeps `rankableMembers` and `catalogueTotals` and gains three functions in place of `memberProgress` and `shapeProgress`:
+`shape-progress.ts` keeps `rankableMembers` (as `listedMembers`) and `catalogueTotals` and gains three functions in place of `memberProgress` and `shapeProgress`:
 
 | Function | Gives |
 | --- | --- |

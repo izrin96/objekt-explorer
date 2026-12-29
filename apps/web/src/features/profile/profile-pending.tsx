@@ -4,7 +4,7 @@ import { PageMain } from "@/components/layout/page-main";
 import { PendingStatus } from "@/components/router/pending";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FilterBarSkeleton } from "@/features/filters/filter-bar-skeleton";
-import { useFilters } from "@/features/filters/use-filters";
+import { useValidatedCanonicalFilters } from "@/features/filters/use-filters";
 import { ProfileListsSkeleton } from "@/features/list/profile-lists-skeleton";
 import { CountedGridSkeleton } from "@/features/objekt/skeleton-grid";
 
@@ -64,7 +64,7 @@ const JAPANESE_LABELS_WRAP = "max-md:in-[:lang(ja)]:min-h-48";
 
 function TabSkeleton() {
   const tab = useLocation({ select: (location) => location.pathname.split("/")[2] });
-  const picked = useFilters((filters) => filters.member?.length);
+  const picked = useValidatedCanonicalFilters().member?.length;
 
   switch (tab) {
     case "trades":
