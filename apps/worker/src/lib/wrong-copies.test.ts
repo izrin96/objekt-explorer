@@ -112,7 +112,7 @@ describe("wrongCopyNotes", () => {
     userB: "b",
   };
   const name = (userId: string) => ({ userId, name: `name-${userId}` });
-  const serialOf = (id: string) => ({ serial: Number(id) || null, estimated: false });
+  const copyOf = (id: string) => ({ serial: Number(id) || null, estimated: false });
 
   test("each added copy gives two notes, one per party, naming the other", () => {
     const notes = wrongCopyNotes(
@@ -125,7 +125,7 @@ describe("wrongCopyNotes", () => {
         [1, "10"],
         [2, "11"],
       ]),
-      serialOf,
+      copyOf,
       new Map([
         [5, "2026-11-02 10:00:00+00"],
         [6, null],

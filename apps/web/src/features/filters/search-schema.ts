@@ -7,6 +7,7 @@ import {
   validOnlineTypes,
   validSortDirection,
 } from "@repo/cosmo/types/common";
+import { OBJEKT_VERSIONS } from "@repo/lib/reprint";
 import * as z from "zod";
 
 import { LISTED_WINDOWS } from "./listed-window";
@@ -65,6 +66,7 @@ export const filterSearchSchema = z.object({
   color: text(),
   colorSensitivity: num(),
   transferable: flag(),
+  version: z.enum(OBJEKT_VERSIONS).optional().catch(undefined),
   grouped: flag(),
   hidePin: flag(),
   locked: flag(),

@@ -5,7 +5,7 @@ import {
   type SettledTrade,
   stuckChange,
 } from "@repo/api/lib/trade-match";
-import { awayBreaksAt, type ShownSerial } from "@repo/api/schemas/offer";
+import { awayBreaksAt, type ShownCopy } from "@repo/api/schemas/offer";
 
 type Name = (userId: string) => { userId: string; name: string };
 
@@ -59,7 +59,7 @@ export function awayPlan(
 export function awayNotes(
   settled: SettledTrade,
   first: AwayMark,
-  asked: ShownSerial,
+  asked: ShownCopy,
   progress: { verified: number; total: number },
   name: Name,
 ) {

@@ -689,10 +689,12 @@ const TRADE_EVENTS = [
   "cancel_declined",
 ] as const;
 
-/** A serial as trade surfaces show it: null before it's numbered, `estimated` after Cosmo's cutoff. */
-const shownSerialSchema = z.object({ serial: z.number().nullable(), estimated: z.boolean() });
-export type ShownSerial = z.infer<typeof shownSerialSchema>;
-export type ShownCopy = ShownSerial & { reprint?: true };
+const shownCopySchema = z.object({
+  serial: z.number().nullable(),
+  estimated: z.boolean(),
+  reprint: reprintSchema,
+});
+export type ShownCopy = z.infer<typeof shownCopySchema>;
 
 /**
  * `reason` is set on `cancelled`: the other party cancelled, an objekt left the wallet
@@ -709,13 +711,13 @@ export const tradePayloadSchema = z.object({
   partner: notePartnerSchema,
   /** on `leg_verified`: whose transfer it was; absent when both, and on older rows */
   sender: z.enum(["you", "partner"]).optional(),
-  copy: z.object({ asked: shownSerialSchema, sent: shownSerialSchema }).optional(),
+  copy: z.object({ asked: shownCopySchema, sent: shownCopySchema }).optional(),
   /** ISO time the copy counts as accepted, on `wrong_copy` and `wrong_copy_due` */
   acceptBy: z.string().optional(),
   /** ISO time the trade breaks unless the objekt is back or delivered, on `away` */
   breaksAt: z.string().optional(),
   /** on `away`: the objekt that left, and whether the reader is the one who owes it */
-  away: z.object({ asked: shownSerialSchema, byYou: z.boolean() }).optional(),
+  away: z.object({ asked: shownCopySchema, byYou: z.boolean() }).optional(),
   /** as on an offer note: up to three collections, what the reader gets first */
   objekts: z.string().array().max(NOTE_OBJEKTS).optional(),
   /** on `completed`: a leg was confirmed by hand, so the trade takes no feedback */

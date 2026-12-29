@@ -1,6 +1,6 @@
 import { firstPending, type NearMiss, type SettledTrade } from "@repo/api/lib/trade-match";
 import { wrongCopyNote } from "@repo/api/lib/trade-notes";
-import type { ShownSerial } from "@repo/api/schemas/offer";
+import type { ShownCopy } from "@repo/api/schemas/offer";
 
 type Name = (userId: string) => { userId: string; name: string };
 
@@ -35,7 +35,7 @@ export function wrongCopyNotes(
   settled: SettledTrade,
   added: { id: number; legId: number; objektId: string }[],
   askedOf: ReadonlyMap<number, string>,
-  serialOf: (objektId: string) => ShownSerial,
+  copyOf: (objektId: string) => ShownCopy,
   deadline: ReadonlyMap<number, string | null>,
   progress: { verified: number; total: number },
   name: Name,
@@ -48,7 +48,7 @@ export function wrongCopyNotes(
         "wrong_copy",
         { userId, partner: name(userId === userA ? userB : userA) },
         progress,
-        { asked: serialOf(askedOf.get(row.legId) ?? ""), sent: serialOf(row.objektId) },
+        { asked: copyOf(askedOf.get(row.legId) ?? ""), sent: copyOf(row.objektId) },
         deadline.get(row.id) ?? null,
       ),
     ),

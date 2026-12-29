@@ -9,7 +9,7 @@ import { partyNames, writeNotes } from "./notes";
 import { partyTo, receiverLegColumns, receiverOnly } from "./receiver";
 import { publishTouched } from "./state";
 import { countVerified, lockTradeRow } from "./trade-row";
-import { acceptCopy, finishSettle, shownSerials, wrongCopyNote } from "./verify";
+import { acceptCopy, finishSettle, shownCopies, wrongCopyNote } from "./verify";
 
 async function findSubstitute(substituteId: number, me: string) {
   const [row] = await db
@@ -91,9 +91,9 @@ export async function acceptSubstitute(me: string, substituteId: number) {
 
 export async function declineSubstitute(me: string, substituteId: number) {
   const found = await findSubstitute(substituteId, me);
-  const [name, serialOf] = await Promise.all([
+  const [name, copyOf] = await Promise.all([
     partyNames([me]),
-    shownSerials([found.objektId, found.askedId ?? ""]),
+    shownCopies([found.objektId, found.askedId ?? ""]),
   ]);
 
   const notified = await db.transaction(async (tx) => {
@@ -109,7 +109,7 @@ export async function declineSubstitute(me: string, substituteId: number) {
         "wrong_copy_declined",
         { userId: found.giverId, partner: name(me) },
         progress ?? { total: 0, verified: 0 },
-        { asked: serialOf(found.askedId ?? ""), sent: serialOf(found.objektId) },
+        { asked: copyOf(found.askedId ?? ""), sent: copyOf(found.objektId) },
       ),
     ]);
   });

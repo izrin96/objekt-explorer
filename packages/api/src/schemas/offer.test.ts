@@ -67,6 +67,45 @@ describe("notification payloads", () => {
       false,
     );
   });
+
+  describe("a named copy", () => {
+    const trade = {
+      tradeId: 1042,
+      offerId: 1,
+      conversationId: 2,
+      reason: null,
+      progress: { verified: 0, total: 2 },
+      partner: { userId: "u", name: "mia" },
+    };
+    const original = { serial: 12, estimated: false };
+    const reprint = { serial: 1270, estimated: false, reprint: true as const };
+
+    test("keeps its reprint mark", () => {
+      const wrong = { ...trade, event: "wrong_copy", copy: { asked: original, sent: reprint } };
+      expect(tradePayloadSchema.parse(wrong).copy).toStrictEqual({
+        asked: { serial: 12, estimated: false },
+        sent: { serial: 1270, estimated: false, reprint: true },
+      });
+      const away = { ...trade, event: "away", away: { asked: reprint, byYou: true } };
+      expect(tradePayloadSchema.parse(away).away).toStrictEqual({
+        asked: { serial: 1270, estimated: false, reprint: true },
+        byYou: true,
+      });
+    });
+
+    test("written without the mark gains none", () => {
+      const wrong = { ...trade, event: "wrong_copy", copy: { asked: original, sent: original } };
+      expect(tradePayloadSchema.parse(wrong).copy).toStrictEqual({
+        asked: { serial: 12, estimated: false },
+        sent: { serial: 12, estimated: false },
+      });
+      const away = { ...trade, event: "away", away: { asked: original, byYou: false } };
+      expect(tradePayloadSchema.parse(away).away).toStrictEqual({
+        asked: { serial: 12, estimated: false },
+        byYou: false,
+      });
+    });
+  });
 });
 
 describe("tradeViewSchema", () => {

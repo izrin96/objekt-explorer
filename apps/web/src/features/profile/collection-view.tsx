@@ -20,6 +20,7 @@ import {
 import { LONG_TAIL } from "@/features/filters/long-tail";
 import { isFiltering } from "@/features/filters/search-schema";
 import { useFilters } from "@/features/filters/use-filters";
+import { VersionFilter } from "@/features/filters/version-filter";
 import { AddToListProvider } from "@/features/list/add-to-list-dialog";
 import { AddToListAction, AddToListMenuItem } from "@/features/list/add-to-list-menu-item";
 import { ObjektDrawer } from "@/features/objekt/drawer";
@@ -83,6 +84,7 @@ export function CollectionView() {
   const columns = useProfileColumns();
   const transferable = useFilters((f) => f.transferable);
   const grouped = useFilters((f) => f.grouped);
+  const version = useFilters((f) => f.version);
   const selected = useSelection((s) => s.ids);
   const selecting = useSelection(selectIsSelecting);
   const toggleSelect = useSelection((s) => s.toggle);
@@ -145,8 +147,11 @@ export function CollectionView() {
         Control: TransferableToggle,
       },
       { key: "grouped", active: grouped === true, quick: true, Control: CombineDupsToggle },
+      ...(isSpinAddress(address)
+        ? []
+        : [{ key: "version", active: version !== undefined, Control: VersionFilter }]),
     ],
-    [transferable, grouped],
+    [address, transferable, grouped, version],
   );
 
   const showActions = Boolean(user) && filters.at === undefined;
@@ -288,7 +293,12 @@ export function CollectionView() {
     : [];
 
   return (
-    <AddToListProvider address={address} copies={ownedTokens} copiesPartial={hasNextPage}>
+    <AddToListProvider
+      address={address}
+      copies={ownedTokens}
+      copiesPartial={hasNextPage}
+      oneVersion={filters.version !== undefined}
+    >
       <ProfileToolbar
         longTail={LONG_TAIL.collection}
         extras={extras}

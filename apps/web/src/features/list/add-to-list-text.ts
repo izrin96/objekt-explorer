@@ -37,7 +37,9 @@ export function addHint(a: {
       refused > 0 && refused === copies?.total
         ? null
         : target.combined === true && target.copiesPartial === true
-          ? m.list_add_copies_partial()
+          ? target.oneVersion === true
+            ? m.list_add_copies_loading()
+            : m.list_add_copies_partial()
           : m.list_add_copies_hint();
     const reason =
       refused > 0 ? m.actions_add_to_list_untransferable({ count: formatCount(refused) }) : null;

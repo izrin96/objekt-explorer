@@ -4,6 +4,7 @@ import type { ValidObjekt } from "@repo/lib/types/objekt";
 
 import { Card } from "@/components/ui/card";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { asReprint } from "@/features/objekt/reprint";
 import { TONE_INK } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 
@@ -102,7 +103,7 @@ function ThumbStrip({
         <OfferThumb
           key={i}
           slug={item.collectionSlug}
-          collection={collections[item.collectionSlug]}
+          collection={asReprint(collections[item.collectionSlug], item.reprint)}
           className="w-6"
         />
       ))}

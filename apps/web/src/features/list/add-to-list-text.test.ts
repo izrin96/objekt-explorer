@@ -85,6 +85,8 @@ describe("addHint", () => {
   test("picking a combined card with copies still to load says so", () => {
     const target = { ...owned, combined: true, copiesPartial: true };
     check(addHint({ ...base, target, picking: true })).toBe(m.list_add_copies_partial());
+    const reprints = { ...target, oneVersion: true };
+    check(addHint({ ...base, target: reprints, picking: true })).toBe(m.list_add_copies_loading());
   });
 
   test("picking otherwise gives the copies hint", () => {

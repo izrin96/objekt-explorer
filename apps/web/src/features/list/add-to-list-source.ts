@@ -12,6 +12,7 @@ export type AddTarget = {
   combined?: boolean;
   copies?: OwnedObjekt[];
   copiesPartial?: boolean;
+  oneVersion?: boolean;
   saleOnly?: { profiles: readonly string[] | null };
 };
 
@@ -143,7 +144,7 @@ export function toSource(
   if (
     combined === true &&
     !unticked &&
-    (target.copies === undefined || target.copiesPartial === true)
+    (target.copies === undefined || (target.copiesPartial === true && target.oneVersion !== true))
   ) {
     return slugs();
   }

@@ -6,7 +6,7 @@ import {
   acceptCopy,
   legCopies,
   type SettledTrade,
-  shownSerials,
+  shownCopies,
 } from "@repo/api/services/offer/verify";
 import type { Tx } from "@repo/db";
 import { offer, trade, tradeLeg } from "@repo/db/schema";
@@ -37,12 +37,12 @@ async function autoAccept(
   }
   if (accepted.length === 0) return { results, accepted: [], notified: [] };
 
-  const serialOf = await shownSerials(
+  const copyOf = await shownCopies(
     accepted.flatMap((copy) => [copy.objektId, askedOf.get(copy.legId) ?? ""]),
   );
   const notified = await writeNotes(
     tx,
-    autoAcceptNotes(settled, accepted, askedOf, serialOf, progress, name),
+    autoAcceptNotes(settled, accepted, askedOf, copyOf, progress, name),
   );
   return { results, accepted: accepted.map((copy) => copy.legId), notified };
 }

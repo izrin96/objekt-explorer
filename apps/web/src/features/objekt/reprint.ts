@@ -1,9 +1,20 @@
+import type { ObjektVersion } from "@repo/lib/reprint";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 
 import { m } from "@/paraglide/messages";
 
 export function isReprint(objekt: ValidObjekt): boolean {
   return "reprint" in objekt && objekt.reprint === true;
+}
+
+export function versionOf(objekt: ValidObjekt): ObjektVersion | null {
+  if (isReprint(objekt)) return "reprint";
+  return "transferable" in objekt ? "original" : null;
+}
+
+export function sameVersion<T extends ValidObjekt>(copies: readonly T[], objekt: ValidObjekt): T[] {
+  const version = versionOf(objekt);
+  return copies.filter((copy) => versionOf(copy) === version);
 }
 
 export function allReprints(copies: readonly ValidObjekt[]): boolean {

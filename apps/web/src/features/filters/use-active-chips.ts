@@ -127,6 +127,16 @@ function buildChips(
       remove: { transferable: undefined },
     });
   }
+  if (filters.version !== undefined) {
+    const reprint = filters.version === "reprint";
+    chips.push({
+      key: "version",
+      label: `${m.filter_version()}: ${reprint ? m.objekt_reprint() : m.objekt_original()}`,
+      name: m.filter_version(),
+      value: reprint ? "RS" : m.objekt_original(),
+      remove: { version: undefined },
+    });
+  }
   if (filters.grouped === true) {
     chips.push({ key: "grouped", label: m.filter_combine(), remove: { grouped: undefined } });
   }

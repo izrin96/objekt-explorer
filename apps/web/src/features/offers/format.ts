@@ -70,7 +70,7 @@ export function offerSummary(
   collections: Collections,
 ) {
   const side = (items: OfferItemView[], pays: boolean) => {
-    const names = items.map((item) => itemName(item, collections));
+    const names = items.map((item) => reprintName(itemName(item, collections), item.reprint));
     const shown = names.length > 2 ? [...names.slice(0, 2), `+${names.length - 2}`] : names;
     if (offer.topup && pays) shown.push(topupAmount(offer.topup));
     return shown.length > 0 ? joinList(shown, "compact") : m.offer_side_nothing();

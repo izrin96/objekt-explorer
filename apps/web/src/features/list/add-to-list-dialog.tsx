@@ -58,15 +58,17 @@ export function AddToListProvider({
   sourceList,
   copies,
   copiesPartial = false,
+  oneVersion = false,
   children,
 }: {
   address?: string;
   sourceList?: string;
   copies?: OwnedObjekt[];
   copiesPartial?: boolean;
+  oneVersion?: boolean;
   children: ReactNode;
 }) {
-  const [target, setTarget] = useState<Omit<AddTarget, "copies" | "copiesPartial">>({
+  const [target, setTarget] = useState<Omit<AddTarget, "copies" | "copiesPartial" | "oneVersion">>({
     objekts: [],
   });
   const [open, setOpen] = useState(false);
@@ -83,7 +85,7 @@ export function AddToListProvider({
       <AddToListDialog
         open={open}
         onOpenChange={setOpen}
-        target={{ ...target, copies, copiesPartial }}
+        target={{ ...target, copies, copiesPartial, oneVersion }}
         address={address}
         sourceList={sourceList}
       />

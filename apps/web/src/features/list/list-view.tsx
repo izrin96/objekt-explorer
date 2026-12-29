@@ -30,12 +30,13 @@ import { filterObjekts } from "@/features/filters/filter-utils";
 import { LONG_TAIL } from "@/features/filters/long-tail";
 import { EmptyStateReset } from "@/features/filters/reset-button";
 import { useCanonicalFilters, useResetFilters } from "@/features/filters/use-filters";
+import { VersionFilter } from "@/features/filters/version-filter";
 import { ObjektDrawer } from "@/features/objekt/drawer";
 import { ObjektCard } from "@/features/objekt/objekt-card";
 import { ObjektCardMenu } from "@/features/objekt/objekt-card-menu";
 import { ownedCopiesOf } from "@/features/objekt/objekt-utils";
 import { type CardRing, ObjektVirtualGrid } from "@/features/objekt/objekt-virtual-grid";
-import { allReprints, stackFront } from "@/features/objekt/reprint";
+import { allReprints, sameVersion, stackFront } from "@/features/objekt/reprint";
 import { SelectBar, SelectModeButton } from "@/features/objekt/select-bar";
 import { CountedGridSkeleton } from "@/features/objekt/skeleton-grid";
 import { useCollectionRarity } from "@/features/objekt/use-collection-rarity";
@@ -181,9 +182,15 @@ function ListEntries() {
     [isWant, deferredFilters],
   );
   const extras = useMemo<ExtraFacet[]>(
-    () =>
-      isWant ? [] : [{ key: "grouped", active: grouped, quick: true, Control: CombineDupsToggle }],
-    [isWant, grouped],
+    () => [
+      ...(isWant
+        ? []
+        : [{ key: "grouped", active: grouped, quick: true, Control: CombineDupsToggle }]),
+      ...(list.isProfileBind
+        ? [{ key: "version", active: filters.version !== undefined, Control: VersionFilter }]
+        : []),
+    ],
+    [isWant, grouped, list.isProfileBind, filters.version],
   );
 
   const ids = useSelection((s) => s.ids);
@@ -389,10 +396,11 @@ function ListEntries() {
   };
   const openComposer = useOpenComposer();
   const activeNear = activeNearOf(activeObjekt, matches.near, list);
-  const ownedCopies = useMemo(
-    () => (showOwned ? ownedCopiesOf(shown, activeObjekt) : []),
-    [activeObjekt, shown, showOwned],
-  );
+  const ownedCopies = useMemo(() => {
+    if (!showOwned || !activeObjekt) return [];
+    const copies = ownedCopiesOf(shown, activeObjekt);
+    return filters.version === undefined ? copies : sameVersion(copies, activeObjekt);
+  }, [activeObjekt, shown, showOwned, filters.version]);
 
   const actions = (
     <>

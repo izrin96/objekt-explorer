@@ -1,6 +1,7 @@
 import type { GridObjekt, ValidObjekt } from "@repo/lib/types/objekt";
 
 import { isObjektOwned } from "@/features/objekt/objekt-utils";
+import { versionOf } from "@/features/objekt/reprint";
 import { type Lab, deltaE2000, parseLab } from "@/lib/color-distance";
 
 import { isListedWithin } from "./listed-window";
@@ -164,6 +165,8 @@ export function filterObjekts<T extends GridObjekt>(
 
     if (filters.transferable && isObjektOwned(a) && !a.transferable) return false;
     if (filters.transferable && a.copies !== undefined) return false;
+
+    if (filters.version !== undefined && versionOf(a) !== filters.version) return false;
 
     if (editionSet && (!a.edition || !editionSet.has(a.edition))) {
       return false;

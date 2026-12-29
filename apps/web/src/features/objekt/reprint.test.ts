@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 
-import { asReprint, isReprint, stackFront } from "./reprint";
+import { asReprint, isReprint, sameVersion, stackFront, versionOf } from "./reprint";
 
 const collection = { id: "c", slug: "atom01-jiwoo-107z" } as ValidObjekt;
 const original = { ...collection, id: "12" };
@@ -25,4 +25,30 @@ test("asReprint gives the same object each time and leaves the collection alone"
   expect(asReprint(collection, true)).toBe(asReprint(collection, true)!);
   expect(isReprint(collection)).toBe(false);
   expect(asReprint(collection, undefined)).toBe(collection);
+});
+
+describe("versionOf", () => {
+  const version = (fields: object) => versionOf({ ...collection, ...fields } as ValidObjekt);
+
+  test("a copy is a reprint when marked, and an original when not", () => {
+    expect(version({ serial: 1270, transferable: true, reprint: true })).toBe("reprint");
+    expect(version({ serial: 12, transferable: true })).toBe("original");
+  });
+
+  test("an entry that hides its serial still has a version", () => {
+    expect(version({ entryId: 1, transferable: true, reprint: true })).toBe("reprint");
+    expect(version({ entryId: 2, transferable: false })).toBe("original");
+  });
+
+  test("a row that is no copy has none", () => {
+    expect(versionOf(collection)).toBeNull();
+    expect(version({ copies: 3, minSerial: 12 })).toBeNull();
+  });
+});
+
+test("sameVersion keeps an opened reprint's drawer free of the original in a set", () => {
+  const loose = { ...reprint, transferable: true } as ValidObjekt;
+  const inSet = { ...original, transferable: true } as ValidObjekt;
+  expect(sameVersion([loose, inSet], loose)).toEqual([loose]);
+  expect(sameVersion([loose, inSet], inSet)).toEqual([inSet]);
 });

@@ -89,6 +89,24 @@ describe("toSource", () => {
     );
   });
 
+  test("a combined card narrowed to one version sends only that version's copies, still loading or not", () => {
+    const reprints = [a7, token("a", 1270)];
+    for (const copiesPartial of [false, true]) {
+      const target = {
+        objekts: [a7],
+        combined: true,
+        copies: reprints,
+        copiesPartial,
+        oneVersion: true,
+      };
+      expect(toSource(bound, target, { address: HERE })).toEqual({
+        from: { type: "objekts", tokenIds: ["a-7", "a-1270"] },
+        dropped: 0,
+        untransferable: 0,
+      });
+    }
+  });
+
   test("a bound target leaves untransferable copies out of tokenIds", () => {
     const gridded = fromPartial<OwnedObjekt>({ ...a7, transferable: false });
     const target = { objekts: [a1, gridded, b3], combined: true, copies: [a1, gridded, b3] };

@@ -70,6 +70,53 @@ describe("filterObjekts listed window", () => {
   });
 });
 
+describe("filterObjekts version", () => {
+  const rows = [
+    row("reprint", { serial: 1270, transferable: true, reprint: true, tags: ["jiwoo"] }),
+    row("original", { serial: 12, transferable: true, tags: ["jiwoo"] }),
+    row("hidden-reprint", { entryId: 1, transferable: true, reprint: true, tags: ["seoyeon"] }),
+    row("hidden-original", { entryId: 2, transferable: true, tags: ["seoyeon"] }),
+    row("collection", { tags: ["jiwoo"] }),
+    row("counted", { copies: 3, minSerial: 12, tags: ["jiwoo"] }),
+  ];
+  const slugs = (filters: Parameters<typeof filterObjekts>[0], from = rows) =>
+    filterObjekts(filters, from, NOW).map((r) => r.slug);
+
+  test("each version takes its copies, and a row that is no copy matches neither", () => {
+    expect(slugs({ version: "reprint" })).toEqual(["reprint", "hidden-reprint"]);
+    expect(slugs({ version: "original" })).toEqual(["original", "hidden-original"]);
+    expect(slugs({})).toHaveLength(6);
+  });
+
+  test("combines with transferable and a search", () => {
+    const locked = row("locked-reprint", {
+      serial: 1271,
+      transferable: false,
+      reprint: true,
+      tags: ["jiwoo"],
+    });
+    const all = [...rows, locked];
+    expect(slugs({ version: "reprint", search: "jiwoo" }, all)).toEqual([
+      "reprint",
+      "locked-reprint",
+    ]);
+    expect(slugs({ version: "reprint", search: "jiwoo", transferable: true }, all)).toEqual([
+      "reprint",
+    ]);
+    expect(slugs({ version: "original", search: "jiwoo", transferable: true }, all)).toEqual([
+      "original",
+    ]);
+  });
+
+  test("an unknown version in the URL counts as All", () => {
+    expect(slugs(filterSearchSchema.parse({ version: "first" }))).toHaveLength(6);
+    expect(slugs(filterSearchSchema.parse({ version: "reprint" }))).toEqual([
+      "reprint",
+      "hidden-reprint",
+    ]);
+  });
+});
+
 describe("compareSupply", () => {
   const sort = (dir: "asc" | "desc", rows: GridObjekt[]) =>
     rows.toSorted(compareSupply(dir)).map((r) => r.slug);

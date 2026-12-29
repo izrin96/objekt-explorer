@@ -10,11 +10,7 @@ import {
   unrecordedMisses,
 } from "@repo/api/lib/trade-match";
 import { sendersOf } from "@repo/api/lib/trade-settle";
-import {
-  type ShownSerial,
-  VERIFIER_LAST_KEY,
-  VERIFIER_NUDGE_CHANNEL,
-} from "@repo/api/schemas/offer";
+import { type ShownCopy, VERIFIER_LAST_KEY, VERIFIER_NUDGE_CHANNEL } from "@repo/api/schemas/offer";
 import { removeReceived } from "@repo/api/services/list/received";
 import { partyNames, writeNotes } from "@repo/api/services/offer/notes";
 import {
@@ -26,7 +22,7 @@ import {
   matchOpenLegs,
   readTransferable,
   recordedCopies,
-  shownSerials,
+  shownCopies,
 } from "@repo/api/services/offer/verify";
 import type { Tx } from "@repo/db";
 import { db } from "@repo/db";
@@ -207,7 +203,7 @@ async function settleTrade(
     const result = results.get(leg.id);
     return result?.kind === "pending" && result.awaySince !== undefined;
   });
-  const serialOf = await shownSerials([
+  const copyOf = await shownCopies([
     ...misses.flatMap((miss) => [miss.objektId, askedOf.get(miss.legId) ?? ""]),
     ...leftLegs.map((leg) => leg.objekt_id ?? ""),
   ]);
@@ -285,7 +281,7 @@ async function settleTrade(
     );
     const copyNotified = await writeNotes(
       tx,
-      wrongCopyNotes(settled, added, askedOf, serialOf, deadline, progress, name),
+      wrongCopyNotes(settled, added, askedOf, copyOf, deadline, progress, name),
     );
 
     const rescued = await rescueBroken(tx, settled, applied, askedOf, progress, name);
@@ -325,16 +321,7 @@ async function settleTrade(
       : await recordStuck(tx, settled, stillWaiting, state, transferable, settledProgress, name);
     const away = ended
       ? { notified: [], marked: 0, cleared: 0 }
-      : await recordAway(
-          tx,
-          settled,
-          stillWaiting,
-          state,
-          applied,
-          settledProgress,
-          name,
-          serialOf,
-        );
+      : await recordAway(tx, settled, stillWaiting, state, applied, settledProgress, name, copyOf);
 
     if (
       verified === 0 &&
@@ -465,7 +452,7 @@ async function recordAway(
   results: ReadonlyMap<number, LegResult>,
   progress: { verified: number; total: number },
   name: (userId: string) => { userId: string; name: string },
-  serialOf: (objektId: string) => ShownSerial,
+  copyOf: (objektId: string) => ShownCopy,
 ) {
   const { mark: toMark, clear: toClear, first } = awayPlan(waiting, state, results);
   for (const { legId, since } of toMark) {
@@ -477,7 +464,7 @@ async function recordAway(
   if (first === null) return { notified: [], marked: 0, cleared: toClear.length };
   const notified = await writeNotes(
     tx,
-    awayNotes(settled, first, serialOf(first.objektId ?? ""), progress, name),
+    awayNotes(settled, first, copyOf(first.objektId ?? ""), progress, name),
   );
   return { notified, marked: toMark.length, cleared: toClear.length };
 }

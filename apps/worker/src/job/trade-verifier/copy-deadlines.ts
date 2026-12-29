@@ -6,7 +6,7 @@ import {
   finishSettle,
   heldCopyWhere,
   legCopies,
-  shownSerials,
+  shownCopies,
 } from "@repo/api/services/offer/verify";
 import { db } from "@repo/db";
 import { trade, tradeLeg, tradeSubstitute } from "@repo/db/schema";
@@ -149,12 +149,12 @@ async function remindDue(seenUntil: string, skips: RunSkips) {
         const sent = due.filter(({ copy }) => remindedIds.has(copy.id));
         if (sent.length === 0) return null;
 
-        const [name, serialOf] = await Promise.all([
+        const [name, copyOf] = await Promise.all([
           partyNames(
             sent.map(({ leg }) => leg.giverId),
             tx,
           ),
-          shownSerials(sent.flatMap(({ leg, copy }) => [copy.objektId, leg.objektId ?? ""])),
+          shownCopies(sent.flatMap(({ leg, copy }) => [copy.objektId, leg.objektId ?? ""])),
         ]);
         const notified = await writeNotes(
           tx,
@@ -164,7 +164,7 @@ async function remindDue(seenUntil: string, skips: RunSkips) {
               "wrong_copy_due",
               { userId: leg.receiverId, partner: name(leg.giverId) },
               progress,
-              { asked: serialOf(leg.objektId ?? ""), sent: serialOf(copy.objektId) },
+              { asked: copyOf(leg.objektId ?? ""), sent: copyOf(copy.objektId) },
               copy.acceptBy,
             ),
           ),

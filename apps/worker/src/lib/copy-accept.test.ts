@@ -65,7 +65,7 @@ describe("autoAcceptNotes", () => {
     userB: "b",
   };
   const name = (userId: string) => ({ userId, name: `name-${userId}` });
-  const serialOf = (id: string) => ({ serial: Number(id) || null, estimated: false });
+  const copyOf = (id: string) => ({ serial: Number(id) || null, estimated: false });
 
   test("every note shows the progress before plus all accepted copies", () => {
     const notes = autoAcceptNotes(
@@ -78,7 +78,7 @@ describe("autoAcceptNotes", () => {
         [1, "10"],
         [2, ""],
       ]),
-      serialOf,
+      copyOf,
       { verified: 1, total: 4 },
       name,
     );

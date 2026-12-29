@@ -1,6 +1,6 @@
 import type { LegResult, SettledTrade } from "@repo/api/lib/trade-match";
 import { wrongCopyNote } from "@repo/api/lib/trade-notes";
-import type { ShownSerial } from "@repo/api/schemas/offer";
+import type { ShownCopy } from "@repo/api/schemas/offer";
 
 type Name = (userId: string) => { userId: string; name: string };
 
@@ -48,7 +48,7 @@ export function autoAcceptNotes(
   settled: SettledTrade,
   accepted: { legId: number; objektId: string }[],
   askedOf: ReadonlyMap<number, string>,
-  serialOf: (objektId: string) => ShownSerial,
+  copyOf: (objektId: string) => ShownCopy,
   progress: { verified: number; total: number },
   name: Name,
 ) {
@@ -61,7 +61,7 @@ export function autoAcceptNotes(
         "wrong_copy_auto_accepted",
         { userId, partner: name(userId === userA ? userB : userA) },
         after,
-        { asked: serialOf(askedOf.get(copy.legId) ?? ""), sent: serialOf(copy.objektId) },
+        { asked: copyOf(askedOf.get(copy.legId) ?? ""), sent: copyOf(copy.objektId) },
       ),
     ),
   );

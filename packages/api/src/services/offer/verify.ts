@@ -5,6 +5,7 @@ import { collections, objekts, transfers } from "@repo/db/indexer/schema";
 import { trade, tradeLeg, tradeSubstitute } from "@repo/db/schema";
 import { chunkMap } from "@repo/lib";
 import { findPgError } from "@repo/lib/pg-error";
+import { reprintField } from "@repo/lib/reprint";
 import { isSerialEstimated, shownSerial } from "@repo/lib/serial";
 import { and, eq, gte, inArray, isNotNull, or, sql } from "drizzle-orm";
 
@@ -26,8 +27,9 @@ import {
 import { wrongCopyNote } from "../../lib/trade-notes";
 import { needsHeld, settleNotes, settlePlan } from "../../lib/trade-settle";
 import { unique } from "../../lib/unique";
-import { HELD_COPY_STATUSES } from "../../schemas/offer";
+import { HELD_COPY_STATUSES, type ShownCopy } from "../../schemas/offer";
 import { removeReceived } from "../list/received";
+import { isReprint } from "../objekt/reprint";
 import { anchoredSerialIds } from "../objekt/serial-anchored";
 import { writeNotes } from "./notes";
 
@@ -322,13 +324,18 @@ export async function readTransferable(ids: string[]) {
   return new Map(rows.map((row) => [row.id, row.transferable]));
 }
 
-/** Serials as the trade page shows them, for a wrong copy's notes. */
-export async function shownSerials(ids: string[]) {
+/** Copies as the trade page shows them, for a wrong copy's notes. */
+export async function shownCopies(ids: string[]) {
   const [rows, anchored] = await Promise.all([
     ids.length === 0
       ? []
       : indexer
-          .select({ id: objekts.id, serial: objekts.serial, mintedAt: objekts.mintedAt })
+          .select({
+            id: objekts.id,
+            serial: objekts.serial,
+            mintedAt: objekts.mintedAt,
+            reprint: isReprint,
+          })
           .from(objekts)
           .where(inArray(objekts.id, unique(ids))),
     anchoredSerialIds(ids),
@@ -339,10 +346,11 @@ export async function shownSerials(ids: string[]) {
       {
         serial: shownSerial(row.serial),
         estimated: isSerialEstimated(row.mintedAt, anchored.has(row.id)),
+        ...reprintField(row.reprint),
       },
     ]),
   );
-  return (id: string) => byId.get(id) ?? { serial: null, estimated: false };
+  return (id: string): ShownCopy => byId.get(id) ?? { serial: null, estimated: false };
 }
 
 /** A wrong copy still before its receiver: pending or declined, and not spent verifying a leg elsewhere. */
