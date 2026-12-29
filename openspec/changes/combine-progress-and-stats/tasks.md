@@ -23,7 +23,7 @@ Each string of design.md, Decision 13, is added in en, ko and ja by the task tha
 
 ## 4. Check the whole
 
-- [ ] 4.1 On a local copy, reading production's indexer read-only, walk the rest of the spec: a profile at a checkpoint with a cell open, the Spin address, an address that holds nothing, `class=Welcome`, several members picked, and all artists at once. Verify: each matches the spec, and with no filter objekts held equals "objekts owned" in the header.
+- [x] 4.1 On a local copy, reading production's indexer read-only, walk the rest of the spec: a profile at a checkpoint with a cell open, the Spin address, an address that holds nothing, `class=Welcome`, several members picked, and all artists at once. Verify: each matches the spec, and with no filter objekts held equals "objekts owned" in the header.
 - [ ] 4.2 Check keyboard and screen reader use against "Progress by keyboard and screen reader": the names in the accessibility tree, focus after each press, dashes passed by. Verify also at 200% zoom, with reduced motion, and in light and dark, where JiWoo's yellow bar can be seen on white. Show the owner a screenshot at 1440 px and 390 px.
 - [ ] 4.3 In `openspec/specs/web-profile/spec.md`, change the Purpose line from "its trades, collection progress and statistics" to "its trades and collection progress". State which `AGENTS.md` files changed: none is expected, since no convention, trap or workflow changes. Verify: `bun run check` and `openspec validate combine-progress-and-stats --strict` pass.
 
