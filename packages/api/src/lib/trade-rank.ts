@@ -34,6 +34,13 @@ export const CANDIDATE_LIMIT = 200;
 /** the candidates For you's Mutual and One way rankings read, cut with Mutual people first */
 export const FEED_CANDIDATE_LIMIT = 1000;
 export const IDLE_DAYS = 30;
+/** past this many collections, starting from them reads no faster than every list on Trade */
+const COLLECTIONS_FIRST_MAX = 1000;
+
+export type ViewerCollections = { want: string[]; have: string[] };
+
+export const startsFromCollections = ({ want, have }: ViewerCollections) =>
+  want.length + have.length <= COLLECTIONS_FIRST_MAX;
 
 export type MyList = {
   id: number;
