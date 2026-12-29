@@ -7,7 +7,7 @@ Each string of design.md, Decision 13, is added in en, ko and ja by the task tha
 ## 1. Counts and address
 
 - [x] 1.1 In `features/profile/progress/shape-progress.ts`, add `memberRows`, `memberTable`, `heldBySeason` and the percent helper (design.md, Decisions 1 and 2), beside the old functions for now. Verify: a new `shape-progress.test.ts` covers an objekt of three members, three copies of one collection, a counted row with `copies`, Welcome and Zero, an unobtainable one held and not held, a cell of only unobtainable ones, a member with nothing in scope, a former member picked and not picked, equal percents, 2,999 of 3,000, 23 of 40 (57.5) and 29 of 50 (58 as a whole number), a total of 0, and that a table's total equals its member's row and the seasons add up to the copies held.
-- [ ] 1.2 Add `progress/search-schema.ts` with `progressSearchSchema` and the hook that writes `open` and `cell`, and the pure `progress/open-view.ts` (Decision 3). Verify: `open-view.test.ts` covers each scenario of "Open member and cell on the address", "An address that names something not shown" and "Member filter narrows the list", plus another letter case and a `cell` with no hyphen.
+- [x] 1.2 Add `progress/search-schema.ts` with `progressSearchSchema` and the hook that writes `open` and `cell`, and the pure `progress/open-view.ts` (Decision 3). Verify: `open-view.test.ts` covers each scenario of "Open member and cell on the address", "An address that names something not shown" and "Member filter narrows the list", plus another letter case and a `cell` with no hyphen.
 
 ## 2. The Progress page
 
