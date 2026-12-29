@@ -3,15 +3,7 @@ import type { GridObjekt, ValidObjekt } from "@repo/lib/types/objekt";
 import { copiesIn } from "@/features/objekt/objekt-utils";
 import { isMeasuredClass, tradeableFilter } from "@/lib/unobtainables";
 
-export type Tally = { owned: number; total: number; pct: number };
-
-export type MemberProgress = Tally & { member: string; color: string };
-
 type ProgressItem = { objekt: ValidObjekt; owned: boolean; unobtainable: boolean };
-
-function pct(owned: number, total: number): number {
-  return total > 0 ? (owned / total) * 100 : 0;
-}
 
 type Comparators = {
   compareSeason: (a: string, b: string) => number;
@@ -27,37 +19,6 @@ export function rankableMembers(members: readonly ChartMember[], picked: readonl
   return members.filter(
     (member) => !formerMembers.has(member.name) || names.has(member.name.toLowerCase()),
   );
-}
-
-export function memberProgress(
-  catalogue: readonly ValidObjekt[],
-  ownedSlugs: ReadonlySet<string>,
-  members: readonly ChartMember[],
-): MemberProgress[] {
-  const tallies = new Map<string, { owned: number; total: number }>();
-
-  for (const objekt of catalogue) {
-    if (!tradeableFilter(objekt)) continue;
-    const owned = ownedSlugs.has(objekt.slug);
-
-    for (const name of objekt.members) {
-      let tally = tallies.get(name);
-      if (!tally) {
-        tally = { owned: 0, total: 0 };
-        tallies.set(name, tally);
-      }
-      tally.total += 1;
-      if (owned) tally.owned += 1;
-    }
-  }
-
-  return members.map(({ name, color }) => {
-    const tally = tallies.get(name);
-    const owned = tally?.owned ?? 0;
-    const total = tally?.total ?? 0;
-
-    return { member: name, color, owned, total, pct: pct(owned, total) };
-  });
 }
 
 export function catalogueTotals(

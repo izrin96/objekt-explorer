@@ -19,7 +19,7 @@ Each string of design.md, Decision 13, is added in en, ko and ja by the task tha
 
 ## 3. Statistics goes
 
-- [ ] 3.1 Turn `routes/@{$nickname}/stats.tsx` into the redirect (Decision 12), take Statistics out of `profile-tabs.tsx`, `profile-pending.tsx`, `tab-route.ts` and `LONG_TAIL`, and delete `features/profile/stats/`, `member-progress-chart.tsx` and what is left of the old functions and strings. Keep `recharts` and `components/ui/chart.tsx`, which Market and the staff tracking page use. Verify: each scenario of "Old Statistics links", once as a first page load and once from inside the app; Back skips the old address; `bun run check` passes; Market's price history still draws.
+- [x] 3.1 Turn `routes/@{$nickname}/stats.tsx` into the redirect (Decision 12), take Statistics out of `profile-tabs.tsx`, `profile-pending.tsx`, `tab-route.ts` and `LONG_TAIL`, and delete `features/profile/stats/`, `member-progress-chart.tsx` and what is left of the old functions and strings. Keep `recharts` and `components/ui/chart.tsx`, which Market and the staff tracking page use. Verify: each scenario of "Old Statistics links", once as a first page load and once from inside the app; Back skips the old address; `bun run check` passes; Market's price history still draws.
 
 ## 4. Check the whole
 

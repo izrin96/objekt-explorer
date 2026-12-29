@@ -12,7 +12,6 @@ import { ProfileStats } from "./profile-stats";
 import { ProfileTabs } from "./profile-tabs";
 import { MemberListSkeleton } from "./progress/member-list";
 import { OverallPanel } from "./progress/overall-panel";
-import { StatsSkeleton } from "./stats/stats-cards";
 import { TradesSkeleton } from "./trades/trades-table";
 
 export function ProfilePending() {
@@ -87,13 +86,6 @@ function TabSkeleton() {
             />
           </div>
           <MemberListSkeleton picked={picked} />
-        </>
-      );
-    case "stats":
-      return (
-        <>
-          <FilterBarSkeleton search={false} sort={false} columns={false} />
-          <StatsSkeleton />
         </>
       );
     case "list":
