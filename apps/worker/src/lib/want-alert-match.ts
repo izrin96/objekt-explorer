@@ -1,5 +1,6 @@
+import { type ExactWants, wantedVersions } from "@repo/api/lib/exact-wants";
 import { onePost } from "@repo/api/lib/notification-group";
-import { collectionVerdict, type Holdings } from "@repo/api/lib/trade-rank";
+import { collectionVerdict, entryVerdict, type Holdings } from "@repo/api/lib/trade-rank";
 import {
   type AlertMatch,
   type AlertMatchMode,
@@ -8,6 +9,9 @@ import {
   NOTIFICATION_DEFAULTS,
   type NotificationType,
 } from "@repo/api/schemas/notification";
+import { OBJEKT_VERSIONS, type ObjektVersion, wantKey } from "@repo/lib/reprint";
+
+import { REPRINTS_FROM } from "./reprint-rule";
 
 export type AlertList = {
   id: number;
@@ -37,6 +41,9 @@ export type AlertInput<P extends AlertPair = AlertPair> = {
   addresses: ReadonlyMap<string, ReadonlySet<string>>;
   holdings: Holdings;
   prefs: ReadonlyMap<string, boolean>;
+  /** absent when no want asks for a version; `holdings` has the version of each copy one asks about */
+  exact?: ExactWants;
+  told?: Told;
 };
 
 export type AlertKey = { wantListId: number; sourceListId: number; collectionSlug: string };
@@ -48,6 +55,8 @@ export type Alert = {
   key: AlertKey;
   match: AlertMatch;
   postId: number | null;
+  versions?: ObjektVersion[];
+  copies?: string[];
 };
 
 export const alertKeyId = (key: AlertKey) =>
@@ -58,6 +67,51 @@ const keyOf = (pair: AlertPair): AlertKey => ({
   sourceListId: pair.offerListId,
   collectionSlug: pair.slug,
 });
+
+const isVersion = (mark: string): mark is ObjektVersion =>
+  (OBJEKT_VERSIONS as readonly string[]).includes(mark);
+
+/**
+ * The rows an alert writes to `want_alert_sent`: the plain slug, and `slug#<version>` for each
+ * version it tells of. An alert for Any about a copy too new for a version writes
+ * `slug#<token id>`, so a want set to that version later knows it was told. `stops` are the rows
+ * that keep a later run from sending it again: one of them must be new for the alert to go out.
+ */
+export function sentKeys(
+  { key, versions, copies = [] }: Pick<Alert, "key" | "versions" | "copies">,
+  versionOf: ReadonlyMap<string, ObjektVersion | null>,
+): { stops: AlertKey[]; also: AlertKey[] } {
+  const { wantListId, sourceListId, collectionSlug: slug } = key;
+  const rowsOf = (slugs: string[]) =>
+    [...new Set(slugs)].map((collectionSlug) => ({ wantListId, sourceListId, collectionSlug }));
+  if (versions) return { stops: rowsOf(versions.map((v) => wantKey(slug, v))), also: [key] };
+  const about = copies.flatMap((id) => {
+    const version = versionOf.get(id);
+    if (version === undefined) return [];
+    return [version === null ? `${slug}#${id}` : wantKey(slug, version)];
+  });
+  return { stops: [key], also: rowsOf(about) };
+}
+
+/** By `alertKeyId` of the plain row: the versions told, and the token ids told before their mark. */
+export type Told = ReadonlyMap<string, readonly string[]>;
+
+export function toldOf(rows: Iterable<AlertKey & { sentAt: number }>): Told {
+  const told = new Map<string, string[]>();
+  for (const { sentAt, ...key } of rows) {
+    const [slug = "", mark] = key.collectionSlug.split("#");
+    // an alert from before the first reprint was sold can only have been about an original
+    const about = mark ?? (sentAt < REPRINTS_FROM ? "original" : null);
+    if (about === null) continue;
+    const id = alertKeyId({ ...key, collectionSlug: slug });
+    told.set(id, [...(told.get(id) ?? []), about]);
+  }
+  return told;
+}
+
+export const copiesTold = (told: Told) =>
+  [...told.values()].flat().filter((mark) => !isVersion(mark));
+
 const typeOf = (pair: AlertPair): AlertType =>
   pair.direction === "forward" ? "want_match" : "have_wanted";
 
@@ -68,17 +122,19 @@ export const mutualKey = (recipientId: string, listId: number, partnerId: string
 
 const none: ReadonlySet<string> = new Set();
 
-type Judged<P> =
-  | { kind: "skip" }
-  | { kind: "unowned"; group: P[] }
-  | {
-      kind: "ok";
-      group: P[];
-      alert: Omit<Alert, "postId">;
-      mode: AlertMatchMode;
-      forSale: boolean;
-      partnerId: string;
-    };
+type Judged<P> = {
+  unowned: P[];
+  undecided: P[];
+  ok: {
+    group: P[];
+    alert: Omit<Alert, "postId">;
+    mode: AlertMatchMode;
+    forSale: boolean;
+    partnerId: string;
+  } | null;
+};
+
+const skipped = { unowned: [], undecided: [], ok: null };
 
 const mayAlert = (pair: AlertPair) => pair.forAlert !== false;
 
@@ -93,12 +149,53 @@ function groupPairs<P extends AlertPair>(pairs: P[]) {
   return [...groups.values()];
 }
 
+function pairsByVersion<P extends AlertPair>(input: AlertInput<P>, group: P[], first: P) {
+  const fits = new Map<ObjektVersion | null, P[]>();
+  const undecided: P[] = [];
+  const wanted = input.exact ? wantedVersions(input.exact, first.wantListId, first.slug) : [null];
+  if (wanted.includes(null)) return { fits: fits.set(null, group), undecided };
+
+  const versionOf = (objektId: string) => input.holdings.objekts.get(objektId)?.version ?? null;
+  const told = input.told?.get(alertKeyId(keyOf(first))) ?? [];
+  const toldVersions = told.map((mark) => (isVersion(mark) ? mark : versionOf(mark)));
+  const open = wanted.filter((version) => !toldVersions.includes(version));
+  for (const pair of group) {
+    if (open.length === 0 || pair.objektId === null || told.includes(pair.objektId)) continue;
+    const version = versionOf(pair.objektId);
+    if (version === null) undecided.push(pair);
+    else if (open.includes(version)) fits.set(version, [...(fits.get(version) ?? []), pair]);
+  }
+  return { fits, undecided };
+}
+
+/** Each version is judged alone, so one its owner can't trade yet is not told with the other. */
+function sortPairs<P extends AlertPair>(
+  input: AlertInput<P>,
+  group: P[],
+  first: P,
+  offer: AlertList,
+) {
+  const { fits, undecided } = pairsByVersion(input, group, first);
+  const ok: P[] = [];
+  const unowned: P[] = [];
+  const versions: ObjektVersion[] = [];
+  for (const [version, pairs] of fits) {
+    if (!tradable(input, pairs, offer)) {
+      unowned.push(...pairs);
+      continue;
+    }
+    ok.push(...pairs);
+    if (version) versions.push(version);
+  }
+  return { ok, unowned, undecided, versions };
+}
+
 function judge<P extends AlertPair>(input: AlertInput<P>, group: P[]): Judged<P> {
   const [first] = group;
-  if (!first) return { kind: "skip" };
+  if (!first) return skipped;
   const offer = input.lists.get(first.offerListId);
   const want = input.lists.get(first.wantListId);
-  if (!offer || !want || offer.userId === want.userId) return { kind: "skip" };
+  if (!offer || !want || offer.userId === want.userId) return skipped;
 
   const forward = first.direction === "forward";
   const type = typeOf(first);
@@ -106,52 +203,66 @@ function judge<P extends AlertPair>(input: AlertInput<P>, group: P[]): Judged<P>
   const partner = forward ? offer : want;
   const key = prefKey(recipient.userId, type);
 
-  if (!(input.prefs.get(key) ?? NOTIFICATION_DEFAULTS[type])) return { kind: "skip" };
-  const forSale = group.some((pair) => pair.forSale);
-  const mode: AlertMatchMode = !forSale && recipient.swapPair ? "mutual" : "any";
+  if (!(input.prefs.get(key) ?? NOTIFICATION_DEFAULTS[type])) return skipped;
+  const { ok, unowned, undecided, versions } = sortPairs(input, group, first, offer);
+  if (ok.length === 0) return { unowned, undecided, ok: null };
 
-  if (tradable(input, group, offer) === "unowned") return { kind: "unowned", group };
-
+  const forSale = ok.some((pair) => pair.forSale);
   return {
-    kind: "ok",
-    group,
-    mode,
-    forSale,
-    partnerId: partner.userId,
-    alert: {
-      type,
-      userId: recipient.userId,
-      list: { id: recipient.id, slug: recipient.slug, name: recipient.name },
-      key: keyOf(first),
-      match: {
-        collectionSlug: first.slug,
-        partnerName: partner.ownerName,
-        sourceListSlug: partner.slug,
+    unowned,
+    undecided,
+    ok: {
+      group: ok,
+      mode: !forSale && recipient.swapPair ? "mutual" : "any",
+      forSale,
+      partnerId: partner.userId,
+      alert: {
+        type,
+        userId: recipient.userId,
+        list: { id: recipient.id, slug: recipient.slug, name: recipient.name },
+        key: keyOf(first),
+        match: {
+          collectionSlug: first.slug,
+          partnerName: partner.ownerName,
+          sourceListSlug: partner.slug,
+        },
+        ...(versions.length > 0 ? { versions } : copiesOf(input, ok, offer)),
       },
     },
   };
+}
+
+function copiesOf<P extends AlertPair>(input: AlertInput<P>, pairs: P[], offer: AlertList) {
+  const addresses = input.addresses.get(offer.userId) ?? none;
+  const copies = pairs.flatMap(({ offerListId: listId, slug, objektId }) =>
+    objektId && entryVerdict({ listId, slug, objektId }, addresses, input.holdings) === "ok"
+      ? [objektId]
+      : [],
+  );
+  return copies.length > 0 ? { copies: [...new Set(copies)] } : {};
 }
 
 function tradable<P extends AlertPair>(
   input: AlertInput<P>,
   group: P[],
   offer: AlertList,
-): "ok" | "unowned" {
+): boolean {
   const { verdict } = collectionVerdict(
     group.map((pair) => ({ listId: pair.offerListId, slug: pair.slug, objektId: pair.objektId })),
     input.addresses.get(offer.userId) ?? none,
     input.holdings,
   );
-  return verdict === "ok" ? "ok" : "unowned";
+  return verdict === "ok";
 }
 
 export type Unhide = { userId: string; postId: number };
 
 export function selectUnhides<P extends AlertPair>(
   input: AlertInput<P>,
-): { unhides: Unhide[]; unowned: P[] } {
+): { unhides: Unhide[]; unowned: P[]; undecided?: P[] } {
   const unhides = new Map<string, Unhide>();
   const unowned: P[] = [];
+  const undecided: P[] = [];
   for (const group of groupPairs(input.pairs)) {
     const [first] = group;
     if (!first || !group.some((pair) => pair.hidden)) continue;
@@ -159,16 +270,15 @@ export function selectUnhides<P extends AlertPair>(
     const want = input.lists.get(first.wantListId);
     if (!offer || !want || offer.userId === want.userId) continue;
 
-    if (tradable(input, group, offer) === "unowned") {
-      unowned.push(...group);
-      continue;
-    }
+    const sorted = sortPairs(input, group, first, offer);
+    unowned.push(...sorted.unowned);
+    undecided.push(...sorted.undecided);
     const userId = (first.direction === "forward" ? want : offer).userId;
-    for (const pair of group) {
+    for (const pair of sorted.ok) {
       if (pair.hidden) unhides.set(`${userId}:${pair.postId}`, { userId, postId: pair.postId });
     }
   }
-  return { unhides: [...unhides.values()], unowned };
+  return { unhides: [...unhides.values()], unowned, ...(undecided.length > 0 && { undecided }) };
 }
 
 export type MutualQuestion = {
@@ -180,8 +290,8 @@ export type MutualQuestion = {
 export function mutualQuestions<P extends AlertPair>(input: AlertInput<P>) {
   const asks = new Map<string, MutualQuestion>();
   for (const group of groupPairs(input.pairs.filter(mayAlert))) {
-    const judged = judge(input, group);
-    if (judged.kind !== "ok" || judged.mode !== "mutual") continue;
+    const judged = judge(input, group).ok;
+    if (judged?.mode !== "mutual") continue;
     const { userId, list } = judged.alert;
     const id = `${userId}:${list.id}`;
     const ask = asks.get(id) ?? {
@@ -198,14 +308,16 @@ export function mutualQuestions<P extends AlertPair>(input: AlertInput<P>) {
 export function selectAlerts<P extends AlertPair>(
   input: AlertInput<P>,
   mutual: ReadonlySet<string> = none,
-): { alerts: Alert[]; unowned: P[]; notMutual: P[] } {
+): { alerts: Alert[]; unowned: P[]; notMutual: P[]; undecided?: P[] } {
   const alerts: Alert[] = [];
   const unowned: P[] = [];
+  const undecided: P[] = [];
   const notMutual: P[] = [];
   for (const group of groupPairs(input.pairs.filter(mayAlert))) {
-    const judged = judge(input, group);
-    if (judged.kind === "unowned") unowned.push(...judged.group);
-    if (judged.kind !== "ok") continue;
+    const { ok: judged, ...waits } = judge(input, group);
+    unowned.push(...waits.unowned);
+    undecided.push(...waits.undecided);
+    if (!judged) continue;
     if (
       judged.mode === "mutual" &&
       !mutual.has(mutualKey(judged.alert.userId, judged.alert.list.id, judged.partnerId))
@@ -225,7 +337,7 @@ export function selectAlerts<P extends AlertPair>(
       postId: onePost(judged.group.map((pair) => pair.postId)),
     });
   }
-  return { alerts, unowned, notMutual };
+  return { alerts, unowned, notMutual, ...(undecided.length > 0 && { undecided }) };
 }
 
 type EntryPair = AlertPair & { entryId: number };
@@ -269,10 +381,14 @@ export function settledOf<P extends EntryPair>(
   input: AlertInput<P>,
   alerts: readonly Alert[],
   unhides: readonly Unhide[],
+  /** still left out by this run: a group can alert through one copy while another waits */
+  waiting: readonly Match[] = [],
 ): Match[] {
   const alerted = new Set(alerts.map((alert) => `${alert.type}:${alertKeyId(alert.key)}`));
   const back = new Set(unhides.map((unhide) => `${unhide.userId}:${unhide.postId}`));
+  const waits = new Set(waiting.map(matchId));
   const settled = input.pairs.filter((pair) => {
+    if (waits.has(matchId(matchOf(pair)))) return false;
     if (mayAlert(pair)) return alerted.has(`${typeOf(pair)}:${alertKeyId(keyOf(pair))}`);
     const recipient = input.lists.get(matchOf(pair).listId);
     return recipient !== undefined && back.has(`${recipient.userId}:${pair.postId}`);

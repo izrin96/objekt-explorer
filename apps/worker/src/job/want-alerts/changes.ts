@@ -5,11 +5,12 @@ import { db } from "@repo/db";
 import { indexer } from "@repo/db/indexer";
 import { notificationPref, userSanction } from "@repo/db/schema";
 import { ruleVersionKey, tradeVersionKey } from "@repo/lib/server/list-touch";
-import { and, inArray, sql } from "drizzle-orm";
+import { and, inArray, type SQL, sql } from "drizzle-orm";
 
 import { unique } from "../../lib/array";
 import { log } from "../../lib/log";
 import { redis } from "../../lib/redis";
+import { CURSOR_KEY } from "../../lib/reprint-db";
 import {
   changedPeople,
   changeWindow,
@@ -26,6 +27,8 @@ import type { WaitingPeople } from "./waiting";
 
 const REDIS_WAIT_MS = 2000;
 
+type Span = { from: number; until: number };
+
 const changesLog = log("want-alerts");
 
 export async function readChanges(
@@ -34,6 +37,7 @@ export async function readChanges(
   lastRunMs: number,
   nowMs: number,
   overlapFrom: number,
+  decided: Span,
 ) {
   // read before anything it guards: a change commits and then bumps, so a version read first can
   // cost one more test and never hides a change
@@ -44,7 +48,7 @@ export async function readChanges(
     fetchRuleWants(ruled, ruleFloor),
     fetchAlertsOff([...recipients]),
     fetchSanctionsEnded([...people], lastRunMs, nowMs),
-    fetchObjektChanges([...people], state.arrivals ?? [], changeWindow(lastRunMs, nowMs)),
+    fetchObjektChanges([...people], state.arrivals ?? [], changeWindow(lastRunMs, nowMs), decided),
   ]);
   const [byRules, byObjekts] = await Promise.all([
     fetchTouched(ruleWants, "offers", [...people]),
@@ -77,6 +81,15 @@ export async function readChanges(
     alertsOff,
     arrivals: objekts.handled,
   };
+}
+
+export async function readReprintCursor() {
+  try {
+    return await within(redis.get(CURSOR_KEY), REDIS_WAIT_MS);
+  } catch (error) {
+    changesLog.debug("Reprint cursor unreadable:", error);
+    return null;
+  }
 }
 
 export async function readVersions(userIds: string[]) {
@@ -186,6 +199,7 @@ async function fetchObjektChanges(
   userIds: string[],
   handledBefore: string[],
   window: { from: number; to: number },
+  decided: Span,
 ) {
   const ownerOf = new Map(
     (await fetchAddresses(userIds)).flatMap((row) =>
@@ -195,7 +209,7 @@ async function fetchObjektChanges(
   if (ownerOf.size === 0) return { gains: [], handled: [] };
   const addresses = sql`${sql.param([...ownerOf.keys()])}::text[]`;
 
-  const [arrived, opened] = await Promise.all([
+  const [arrived, opened, marked] = await Promise.all([
     // by id, not `timestamp`: the id is made when the indexer parses the transfer, so a block
     // indexed late is still new here
     indexer.transaction(async (tx) => {
@@ -222,19 +236,47 @@ async function fetchObjektChanges(
         AND u.transferable
         AND o.owner = ANY(${addresses})
     `),
+    fetchMarked(userIds, addresses, decided),
   ]);
-  const rows = [...arrived.rows, ...opened.rows].flatMap((row) => {
-    const userId = ownerOf.get(row.owner.toLowerCase());
-    return userId ? [{ id: row.id, userId, slug: row.slug }] : [];
-  });
+  const withUser = (changes: ObjektChange[]) =>
+    changes.flatMap((row) => {
+      const userId = ownerOf.get(row.owner.toLowerCase());
+      return userId ? [{ id: row.id, userId, slug: row.slug }] : [];
+    });
+  const rows = withUser([...arrived.rows, ...opened.rows]);
 
   const fresh = unhandled(rows, handledBefore);
-  const listed = await fetchListed(fresh);
-  const named = fresh.filter((row) => listed.has(`${row.userId}:${row.slug}`));
+  const decidedNow = withUser(marked);
+  const listed = await fetchListed([...fresh, ...decidedNow]);
+  const isListed = (row: Gain) => listed.has(`${row.userId}:${row.slug}`);
+  const named = fresh.filter(isListed);
   return {
-    gains: named,
+    gains: [...named, ...decidedNow.filter(isListed)],
     handled: stillHandled(rows, handledBefore, named),
   };
+}
+
+async function fetchMarked(userIds: string[], addresses: SQL, { from, until }: Span) {
+  if (from >= until) return [];
+  const { rows: wanted } = await db.execute<{ slug: string }>(sql`
+    SELECT DISTINCT e.collection_slug AS slug
+    FROM list_entries e
+    JOIN lists l ON l.id = e.list_id
+    WHERE e.version IS NOT NULL
+      AND l.list_type = 'want'
+      AND l.user_id = ANY(${sql.param(userIds)}::text[])
+  `);
+  if (wanted.length === 0) return [];
+  const { rows } = await indexer.execute<ObjektChange>(sql`
+    SELECT o.id, o.owner, c.slug
+    FROM objekt o
+    JOIN collection c ON c.id = o.collection_id
+    WHERE o.minted_at >= ${new Date(from).toISOString()}
+      AND o.minted_at < ${new Date(until).toISOString()}
+      AND c.slug = ANY(${sql.param(wanted.map((row) => row.slug))}::text[])
+      AND o.owner = ANY(${addresses})
+  `);
+  return rows;
 }
 
 async function fetchListed(rows: { userId: string; slug: string }[]) {

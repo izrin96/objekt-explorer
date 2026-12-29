@@ -22,6 +22,7 @@ Which version a want asks for is in `docs/lists.md` (Wants of one version). On t
 - `recount` (`lib/trade-rank.ts`) runs per want key and merges the results into one `Match` per slug. A want with no copy that fits gives no match and no `Dropped`, so nothing hints at the other version. `swapPairs` says which lists of a match fit which: Can swap pairs posts through it, never through every list of one side with every list of the other.
 - The viewer's indexes are keyed by match key. Look an entry up with `listsFor` (`lib/trade-viewer.ts`), never with `index.has(entry.slug)`; `matchIndexOf` gives the plain slugs that SQL takes.
 - A cached post entry stays undecided until its cache ends, up to 15 minutes past the 25. That can cost a match and never makes a wrong one.
+- The worker passes its own `undecidedSince` to `mutualPartnerIds`, so that an alert and Can swap agree on a copy just marked.
 
 ### Caches and Redis
 

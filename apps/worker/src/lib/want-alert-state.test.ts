@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
+import { copyVersion } from "@repo/lib/reprint";
+
+import { REPRINTS_FROM } from "./reprint-rule";
 import {
+  decidedSpan,
   keepMarks,
   MARK_SPACING_MS,
   needsSeed,
@@ -72,6 +76,53 @@ describe("keepMarks", () => {
   });
 });
 
+describe("decidedSpan", () => {
+  const at = (minute: number) => REPRINTS_FROM + minute * MIN;
+
+  test("runs from the last one to the reprint cursor", () => {
+    expect(decidedSpan(at(10), String(at(15)))).toEqual({ from: at(10), until: at(15) });
+  });
+
+  test("a state without the field starts with an empty span at the cursor", () => {
+    expect(decidedSpan(undefined, String(at(15)))).toEqual({ from: at(15), until: at(15) });
+  });
+
+  test("a cursor that is missing, unreadable or lower than before changes nothing", () => {
+    for (const cursor of [null, "", "x", "NaN", "Infinity", String(at(5)), "0"]) {
+      expect(decidedSpan(at(10), cursor)).toEqual({ from: at(10), until: at(10) });
+    }
+  });
+
+  test("with neither, no copy sold since the opening is decided", () => {
+    for (const cursor of [null, "x"]) {
+      expect(decidedSpan(undefined, cursor)).toEqual({ from: REPRINTS_FROM, until: REPRINTS_FROM });
+    }
+  });
+
+  test("the threshold never falls, and each span starts where the last one ended", () => {
+    const cursors = [at(5), null, at(20), at(1), "x", at(18), at(30)];
+    let stored: number | undefined;
+    for (const cursor of cursors) {
+      const span = decidedSpan(stored, cursor === null ? null : String(cursor));
+      if (stored !== undefined) expect(span.from).toBe(stored);
+      expect(span.until).toBeGreaterThanOrEqual(span.from);
+      stored = span.until;
+    }
+    expect(stored).toBe(at(30));
+  });
+
+  test("a copy is in the span that decides it, at both ends", () => {
+    const span = decidedSpan(at(10), String(at(15)));
+    const versionAt = (mintedAt: number, since: number) =>
+      copyVersion({ reprint: false, mintedAt }, since);
+    for (const mintedAt of [at(9), at(10), at(15) - 1, at(15)]) {
+      const decidedNow =
+        versionAt(mintedAt, span.from) === null && versionAt(mintedAt, span.until) !== null;
+      expect(mintedAt >= span.from && mintedAt < span.until).toBe(decidedNow);
+    }
+  });
+});
+
 describe("parseState", () => {
   test("reads a stored state", () => {
     const state = { discoverable: [1], marks: [[10, 5]], progress: [[2, 9]] };
@@ -113,6 +164,7 @@ describe("parseState and what waits", () => {
       owed: [[12, "rin"]],
       step: 5_992_137,
       seed: [6_281_000, 6_330_000],
+      decidedUntil: REPRINTS_FROM,
     };
     expect(parseState(state)).toEqual(state as never);
     expect(needsSeed(parseState(state)!)).toBe(false);
@@ -131,6 +183,8 @@ describe("parseState and what waits", () => {
     ["owed", [[12]]],
     ["step", "5"],
     ["seed", [1]],
+    ["decidedUntil", "1798383600000"],
+    ["decidedUntil", null],
   ];
   for (const [key, value] of malformed) {
     test(`${key} as ${JSON.stringify(value)} is unreadable`, () => {

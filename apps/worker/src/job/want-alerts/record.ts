@@ -1,10 +1,11 @@
 import { DAY_LENGTH, utcDay } from "@repo/api/lib/notification-group";
 import { db, type Tx } from "@repo/db";
 import { notification, wantAlertSent } from "@repo/db/schema";
+import type { ObjektVersion } from "@repo/lib/reprint";
 import { and, desc, gte, inArray, isNull, or, sql } from "drizzle-orm";
 
 import { chunks, unique } from "../../lib/array";
-import { type Alert, alertKeyId, type Unhide } from "../../lib/want-alert-match";
+import { type Alert, alertKeyId, sentKeys, type Unhide } from "../../lib/want-alert-match";
 import {
   type AlertGroup,
   type AlertPlan,
@@ -24,6 +25,7 @@ export type Recorded = Pick<AlertPlan, "notified" | "steps"> & { markedRead: num
 
 export async function recordRun(
   alerts: Alert[],
+  copyVersions: ReadonlyMap<string, ObjektVersion | null>,
   unhides: Unhide[],
   waiting: WaitingChange,
   now: Date,
@@ -33,7 +35,7 @@ export async function recordRun(
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('want-alerts'))`);
 
     for (const chunk of chunks(unhides, WRITE_CHUNK)) await unhidePosts(tx, chunk, now);
-    const recorded = await recordAlerts(tx, alerts, now);
+    const recorded = await recordAlerts(tx, alerts, copyVersions, now);
     await writeWaiting(tx, waiting, now);
     await saveProgress(tx, progress);
     return recorded;
@@ -53,17 +55,27 @@ async function unhidePosts(tx: Tx, unhides: Unhide[], now: Date) {
   `);
 }
 
-async function recordAlerts(tx: Tx, alerts: Alert[], now: Date): Promise<Recorded> {
+async function recordAlerts(
+  tx: Tx,
+  alerts: Alert[],
+  copyVersions: ReadonlyMap<string, ObjektVersion | null>,
+  now: Date,
+): Promise<Recorded> {
+  const sending = alerts.map((alert) => ({ alert, ...sentKeys(alert, copyVersions) }));
   const fresh = new Set<string>();
   for (const chunk of chunks(
-    alerts.map((alert) => alert.key),
+    sending.flatMap(({ stops, also }) => [...stops, ...also]),
     WRITE_CHUNK,
   )) {
     const inserted = await tx.insert(wantAlertSent).values(chunk).onConflictDoNothing().returning();
     for (const row of inserted) fresh.add(alertKeyId(row));
   }
 
-  const groups = groupAlerts(alerts.filter((alert) => fresh.has(alertKeyId(alert.key))));
+  const groups = groupAlerts(
+    sending
+      .filter(({ stops }) => stops.some((key) => fresh.has(alertKeyId(key))))
+      .map(({ alert }) => alert),
+  );
   const stored = new Map<string, StoredRow[]>();
   for (const chunk of chunks(groups, WRITE_CHUNK)) {
     for (const [prefix, rows] of await storedAlerts(tx, chunk, now)) stored.set(prefix, rows);

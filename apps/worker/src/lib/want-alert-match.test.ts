@@ -1,25 +1,36 @@
 import { describe, expect, test } from "bun:test";
 
-import { copyKey, type Holdings } from "@repo/api/lib/trade-rank";
+import { exactWantsOf } from "@repo/api/lib/exact-wants";
+import { copyKey, type Holdings, withVersions } from "@repo/api/lib/trade-rank";
 import { type AlertReason } from "@repo/api/schemas/notification";
 import { flagsOf, type OpenTo, saleMatchesWant } from "@repo/api/schemas/open-to";
+import { type ObjektVersion } from "@repo/lib/reprint";
 
+import { REPRINTS_FROM } from "./reprint-rule";
 import {
   type Alert,
   type AlertInput,
+  type AlertKey,
   type AlertList,
   type AlertPair,
+  alertKeyId,
   alertTally,
   listProgress,
+  matchId,
+  matchOf,
   mutualKey,
   mutualQuestions,
   prefKey,
   selectAlerts,
   selectUnhides,
+  sentKeys,
   settledOf,
+  toldOf,
+  type Waiting,
   waitingOf,
   wholeEntries,
 } from "./want-alert-match";
+import { decidedSpan } from "./want-alert-state";
 
 const SELLER = "seller";
 const WANTER = "wanter";
@@ -688,5 +699,388 @@ describe("listProgress", () => {
         [2, 9],
       ]),
     );
+  });
+});
+
+describe("a want of one version", () => {
+  const MIN = 60 * 1000;
+  const at = (minute: number) => REPRINTS_FROM + minute * MIN;
+  const COPIES: Record<string, { minute: number; reprint?: boolean }> = {
+    old: { minute: 10 },
+    rs: { minute: 20, reprint: true },
+    rs2: { minute: 21, reprint: true },
+    new: { minute: 70 },
+  };
+  const DIRECTIONS = ["forward", "reverse"] as const;
+  type Want = ObjektVersion | null;
+  const entryOf = (objektId: string | null, extra: Partial<AlertPair> = {}) => ({
+    ...forward({ objektId, ...extra }),
+    entryId:
+      extra.direction === "reverse" ? 500 : 100 + Object.keys(COPIES).indexOf(objektId ?? ""),
+  });
+  type Entry = ReturnType<typeof entryOf>;
+  type Extra = Partial<AlertInput<Entry>> & {
+    decided?: number;
+    locked?: string[];
+    copies?: typeof COPIES;
+    sent?: (AlertKey & { sentAt: number })[];
+  };
+  const wanting = (
+    wants: Want[],
+    pairs: Entry[],
+    { decided = 60, locked = [], copies = COPIES, sent = [], ...extra }: Extra = {},
+  ): AlertInput<Entry> => {
+    const ids = Object.keys(copies);
+    const held: Holdings = {
+      copies: new Map([[copyKey(SELLER_ADDR, SLUG), true]]),
+      objekts: new Map(
+        ids.map((id) => [
+          id,
+          {
+            owner: SELLER_ADDR,
+            transferable: !locked.includes(id),
+            mintedAt: at(copies[id]!.minute),
+          },
+        ]),
+      ),
+    };
+    const reprints = new Set(ids.filter((id) => copies[id]!.reprint));
+    return {
+      ...input(),
+      pairs,
+      holdings: withVersions(held, ids, reprints, at(decided)),
+      exact: exactWantsOf(wants.map((version) => ({ listId: WANT.id, slug: SLUG, version }))),
+      told: toldOf(sent),
+      ...extra,
+    };
+  };
+  const sentRow = (collectionSlug: string, sentAt = at(100)) => ({
+    wantListId: WANT.id,
+    sourceListId: SALE.id,
+    collectionSlug,
+    sentAt,
+  });
+  const idsOf = (pairs: readonly AlertPair[] = []) => pairs.map((pair) => pair.objektId);
+  const outcome = (value: AlertInput<Entry>) => {
+    const { alerts, unowned, undecided } = selectAlerts(value);
+    return {
+      versions: alerts.map((alert) => alert.versions),
+      unowned: idsOf(unowned),
+      undecided: idsOf(undecided),
+    };
+  };
+  const silent = { versions: [], unowned: [], undecided: [] };
+
+  for (const direction of DIRECTIONS) {
+    const pair = (id: string | null, extra: Partial<AlertPair> = {}) =>
+      entryOf(id, { direction, ...extra });
+
+    describe(direction, () => {
+      test("a copy that fits alerts, one of the other version does not and does not wait", () => {
+        expect(outcome(wanting(["reprint"], [pair("rs")]))).toEqual({
+          ...silent,
+          versions: [["reprint"]],
+        });
+        expect(outcome(wanting(["original"], [pair("old")]))).toEqual({
+          ...silent,
+          versions: [["original"]],
+        });
+        expect(outcome(wanting(["reprint"], [pair("old")]))).toEqual(silent);
+        expect(outcome(wanting(["original"], [pair("rs")]))).toEqual(silent);
+      });
+
+      test("a copy too new for a version waits, and so does one the indexer does not have", () => {
+        for (const want of ["original", "reprint"] as const) {
+          expect(outcome(wanting([want], [pair("new"), pair("unknown")]))).toEqual({
+            ...silent,
+            undecided: ["new", "unknown"],
+          });
+        }
+      });
+
+      test("an entry that names no copy answers Any only", () => {
+        expect(outcome(wanting(["reprint"], [pair(null)]))).toEqual(silent);
+        expect(alertsOf(wanting([], [pair(null)]))).toHaveLength(1);
+      });
+
+      test("a decided copy alerts while another on the list waits, and that one stays waiting", () => {
+        const value = wanting(["original", "reprint"], [pair("old"), pair("new")]);
+        const { alerts, undecided = [] } = selectAlerts(value);
+        expect([alerts[0]?.versions, idsOf(undecided)]).toEqual([["original"], ["new"]]);
+        const waiting = waitingOf(value.lists, undecided, []);
+        const settled = settledOf(value, alerts, [], waiting).map(matchId);
+        for (const row of waiting) expect(settled).not.toContain(matchId(row));
+      });
+
+      test("both versions in one run are one alert", () => {
+        const { alerts } = selectAlerts(
+          wanting(["original", "reprint"], [pair("rs"), pair("old"), pair("rs2")]),
+        );
+        expect(alerts.map((alert) => alert.versions?.toSorted())).toEqual([
+          ["original", "reprint"],
+        ]);
+      });
+
+      test("a version its owner can't trade yet waits, and is not told with the other", () => {
+        const value = wanting(["original", "reprint"], [pair("old"), pair("rs")], {
+          locked: ["rs"],
+        });
+        expect(outcome(value)).toEqual({
+          versions: [["original"]],
+          unowned: ["rs"],
+          undecided: [],
+        });
+      });
+
+      test("a version chosen by hand decides over an Any of a rule on the same list", () => {
+        const value = wanting(["reprint", null], [pair("old")]);
+        expect(outcome(value)).toEqual(silent);
+        const other = list(5, WANTER);
+        const lists = listsOf(SALE, WANT, other);
+        const elsewhere = pair("old", { wantListId: other.id });
+        expect(alertsOf({ ...value, lists, pairs: [elsewhere] })).toHaveLength(1);
+      });
+
+      test("a version already told is silent, and the other still alerts", () => {
+        const sent = [sentRow(SLUG), sentRow(`${SLUG}#original`)];
+        const pairs = [pair("old"), pair("rs"), pair("new")];
+        expect(outcome(wanting(["original"], pairs, { sent }))).toEqual(silent);
+        expect(outcome(wanting(["original", "reprint"], pairs, { sent }))).toEqual({
+          ...silent,
+          versions: [["reprint"]],
+          undecided: ["new"],
+        });
+      });
+
+      test("the plain row alone stops no version, unless it is from before the first reprint", () => {
+        const pairs = [pair("old")];
+        const told = (sentAt: number) =>
+          outcome(wanting(["original"], pairs, { sent: [sentRow(SLUG, sentAt)] })).versions;
+        expect(told(REPRINTS_FROM)).toEqual([["original"]]);
+        expect(told(REPRINTS_FROM - 1)).toEqual([]);
+      });
+
+      test("a type turned off waits for nothing", () => {
+        const type = direction === "forward" ? "want_match" : "have_wanted";
+        const prefs = new Map([[prefKey(direction === "forward" ? WANTER : SELLER, type), false]]);
+        expect(outcome(wanting(["reprint"], [pair("new")], { prefs }))).toEqual(silent);
+      });
+
+      test("Can swap is asked only for a copy that fits and was not told", () => {
+        const asks = (id: string, sent: Extra["sent"] = []) =>
+          mutualQuestions(wanting(["reprint"], [pair(id)], { lists: PAIRED, sent })).length;
+        expect([asks("rs"), asks("old"), asks("new")]).toEqual([1, 0, 0]);
+        expect(asks("rs", [sentRow(`${SLUG}#reprint`)])).toBe(0);
+      });
+
+      test("a hidden post comes back for a copy that fits, and waits for one too new", () => {
+        const recipient = direction === "forward" ? WANTER : SELLER;
+        const back = (id: string, sent: Extra["sent"] = []) => {
+          const { unhides, undecided } = selectUnhides(
+            wanting(["reprint"], [pair(id, { hidden: true })], { sent }),
+          );
+          return [unhides, idsOf(undecided)];
+        };
+        expect(back("rs")).toEqual([[{ userId: recipient, postId: POST }], []]);
+        expect(back("old")).toEqual([[], []]);
+        expect(back("new")).toEqual([[], ["new"]]);
+        expect(back("rs", [sentRow(`${SLUG}#reprint`)])).toEqual([[], []]);
+      });
+    });
+  }
+
+  describe("what is written as sent", () => {
+    const key = { wantListId: WANT.id, sourceListId: SALE.id, collectionSlug: SLUG };
+    const slugsOf = (keys: AlertKey[]) => keys.map((row) => row.collectionSlug);
+
+    test("an exact alert is stopped by its versions, and also writes the plain row", () => {
+      const { stops, also } = sentKeys({ key, versions: ["original", "reprint"] }, new Map());
+      expect(slugsOf(stops)).toEqual([`${SLUG}#original`, `${SLUG}#reprint`]);
+      expect(slugsOf(also)).toEqual([SLUG]);
+    });
+
+    test("an alert for Any is stopped by the plain row, and also writes what its copies are", () => {
+      const versions = new Map<string, Want>([
+        ["1", "reprint"],
+        ["2", "reprint"],
+        ["3", null],
+      ]);
+      const { stops, also } = sentKeys({ key, copies: ["1", "2", "3", "4"] }, versions);
+      expect(slugsOf(stops)).toEqual([SLUG]);
+      expect(slugsOf(also)).toEqual([`${SLUG}#reprint`, `${SLUG}#3`]);
+      expect(sentKeys({ key }, versions)).toEqual({ stops: [key], also: [] });
+    });
+
+    test("an alert for Any names only the copies their owner can trade", () => {
+      const value = wanting([], [entryOf("old"), entryOf("rs")], { locked: ["rs"] });
+      expect(alertsOf(value).map((alert) => alert.copies)).toEqual([["old"]]);
+    });
+  });
+
+  describe("over several runs", () => {
+    const jobOf = (direction: AlertPair["direction"], start: { wants: Want[] }) => {
+      const world = { wants: start.wants, copies: { ...COPIES }, mutual: true, paired: false };
+      let sent: (AlertKey & { sentAt: number })[] = [];
+      let waiting: Waiting[] = [];
+      let decidedUntil: number | undefined = at(60);
+      const listed = new Set<string>();
+      const run = (
+        cursor: number | null,
+        added: string[] = [],
+        { fails = false, changed = false } = {},
+      ) => {
+        const span = decidedSpan(decidedUntil, cursor === null ? null : String(at(cursor)));
+        const pairOf = (id: string) => entryOf(id, { direction });
+        const markedNow = Object.entries(world.copies).filter(([, copy]) => {
+          const mintedAt = at(copy.minute);
+          return mintedAt >= span.from && mintedAt < span.until;
+        });
+        const waits = new Set(waiting.map(matchId));
+        for (const id of added) listed.add(id);
+        const due = [...listed]
+          .filter(() => changed || markedNow.length > 0)
+          .map(pairOf)
+          .filter((pair) => waits.has(matchId(matchOf(pair))));
+        const pairs = [
+          ...new Map([...added.map(pairOf), ...due].map((pair) => [pair.objektId, pair])).values(),
+        ].filter(
+          () => world.wants.some(Boolean) || !sent.some((row) => row.collectionSlug === SLUG),
+        );
+        const value = wanting(world.wants, pairs, {
+          sent,
+          copies: world.copies,
+          decided: (span.until - REPRINTS_FROM) / MIN,
+          ...(world.paired && { lists: PAIRED }),
+        });
+        const passes = new Set(
+          world.mutual
+            ? [mutualKey(WANTER, WANT.id, SELLER), mutualKey(SELLER, SALE.id, WANTER)]
+            : [],
+        );
+        const { alerts, unowned, notMutual, undecided = [] } = selectAlerts(value, passes);
+        const left = waitingOf(value.lists, [...unowned, ...notMutual, ...undecided], []);
+        if (fails) return [];
+        const versions = new Map(
+          Object.keys(world.copies).map((id) => [
+            id,
+            value.holdings.objekts.get(id)?.version ?? null,
+          ]),
+        );
+        const before = new Set(sent.map(alertKeyId));
+        const out = alerts.filter((alert) =>
+          sentKeys(alert, versions).stops.some((row) => !before.has(alertKeyId(row))),
+        );
+        for (const alert of alerts) {
+          const { stops, also } = sentKeys(alert, versions);
+          for (const row of [...stops, ...also]) {
+            if (!sent.some((old) => alertKeyId(old) === alertKeyId(row))) {
+              sent.push({ ...row, sentAt: at(100) });
+            }
+          }
+        }
+        const settled = new Set(settledOf(value, alerts, [], left).map(matchId));
+        waiting = [
+          ...waiting.filter((row) => !settled.has(matchId(row))),
+          ...left.filter((row) => !waits.has(matchId(row))),
+        ];
+        decidedUntil = span.until;
+        return out.map((alert) => alert.versions?.join("+") ?? "any");
+      };
+      const mark = (id: string) => {
+        world.copies[id] = { ...world.copies[id]!, reprint: true };
+      };
+      return { run, mark, world, waiting: () => waiting.length };
+    };
+
+    for (const direction of DIRECTIONS) {
+      test(`${direction}: a new reprint alerts once, in the run that sees the cursor pass it`, () => {
+        const job = jobOf(direction, { wants: ["reprint"] });
+        expect(job.run(65, ["new"])).toEqual([]);
+        expect(job.waiting()).toBe(1);
+        job.mark("new");
+        expect(job.run(75)).toEqual(["reprint"]);
+        expect([job.run(80, ["new"]), job.waiting()]).toEqual([[], 0]);
+      });
+
+      test(`${direction}: an unmarked copy alerts no want of RS, before or after`, () => {
+        const job = jobOf(direction, { wants: ["reprint"] });
+        expect([job.run(65, ["new"]), job.run(75), job.run(80)]).toEqual([[], [], []]);
+      });
+
+      test(`${direction}: minted exactly at the cursor, it waits for the next one`, () => {
+        const job = jobOf(direction, { wants: ["original"] });
+        expect([job.run(70, ["new"]), job.run(71), job.run(72)]).toEqual([[], ["original"], []]);
+      });
+
+      test(`${direction}: a run that fails leaves the match to the next one`, () => {
+        const job = jobOf(direction, { wants: ["reprint"] });
+        job.run(65, ["new"]);
+        job.mark("new");
+        expect(job.run(75, [], { fails: true })).toEqual([]);
+        expect(job.run(75)).toEqual(["reprint"]);
+      });
+
+      test(`${direction}: a cursor lost, set back or held up loses nothing and repeats nothing`, () => {
+        const job = jobOf(direction, { wants: ["reprint"] });
+        job.run(65, ["new"]);
+        job.mark("new");
+        for (const cursor of [null, 5, 65]) expect(job.run(cursor)).toEqual([]);
+        expect(job.run(130)).toEqual(["reprint"]);
+        for (const cursor of [null, 5, 140]) expect(job.run(cursor, ["new"])).toEqual([]);
+      });
+
+      test(`${direction}: another copy alerting meanwhile does not take the new one off the wait`, () => {
+        const job = jobOf(direction, { wants: ["original", "reprint"] });
+        job.run(65, ["new"]);
+        expect(job.run(66, ["old", "new"])).toEqual(["original"]);
+        expect(job.waiting()).toBe(1);
+        job.mark("new");
+        expect(job.run(75)).toEqual(["reprint"]);
+      });
+
+      test(`${direction}: once marked it can wait for Can swap, then alerts once`, () => {
+        const job = jobOf(direction, { wants: ["reprint"] });
+        Object.assign(job.world, { paired: true, mutual: false });
+        job.run(65, ["new"]);
+        job.mark("new");
+        expect([job.run(75), job.waiting()]).toEqual([[], 1]);
+        job.world.mutual = true;
+        expect(job.run(80, [], { changed: true })).toEqual(["reprint"]);
+        expect(job.run(85, [], { changed: true })).toEqual([]);
+      });
+
+      test(`${direction}: the second version alerts later, another copy of it does not`, () => {
+        const job = jobOf(direction, { wants: ["original", "reprint"] });
+        expect(job.run(65, ["old"])).toEqual(["original"]);
+        expect(job.run(66, ["rs"])).toEqual(["reprint"]);
+        expect(job.run(67, ["rs2", "old"])).toEqual([]);
+      });
+
+      test(`${direction}: told as Any, a version chosen later is not told again`, () => {
+        const job = jobOf(direction, { wants: [] });
+        expect(job.run(65, ["rs"])).toEqual(["any"]);
+        job.world.wants = ["reprint"];
+        expect(job.run(66, ["rs", "rs2"])).toEqual([]);
+        job.world.wants = ["original"];
+        expect(job.run(67, ["old"])).toEqual(["original"]);
+      });
+
+      test(`${direction}: told as Any before its mark, the same holds once it is marked`, () => {
+        const job = jobOf(direction, { wants: [] });
+        expect(job.run(65, ["new"])).toEqual(["any"]);
+        job.world.wants = ["reprint"];
+        expect([job.run(66, ["new"]), job.waiting()]).toEqual([[], 0]);
+        job.mark("new");
+        expect(job.run(75, ["new"])).toEqual([]);
+        expect(job.run(76, ["rs"])).toEqual([]);
+      });
+
+      test(`${direction}: Any alerts at once, and not again at the mark`, () => {
+        const job = jobOf(direction, { wants: [] });
+        expect(job.run(65, ["new"])).toEqual(["any"]);
+        job.mark("new");
+        expect([job.run(75, ["new"]), job.waiting()]).toEqual([[], 0]);
+      });
+    }
   });
 });

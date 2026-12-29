@@ -1,6 +1,14 @@
-import { addressesByUser, copyPairsOf, toPartnerIdentity } from "@repo/api/lib/trade-rank";
+import { wantedVersions } from "@repo/api/lib/exact-wants";
+import {
+  addressesByUser,
+  copyPairsOf,
+  toPartnerIdentity,
+  withVersions,
+} from "@repo/api/lib/trade-rank";
 import { ownMatchListSql, sideStateSql } from "@repo/api/lib/trade-sql";
 import { NOTIFICATION_TYPES } from "@repo/api/schemas/notification";
+import { fetchExactWants } from "@repo/api/services/list/exact-wants";
+import { reprintsAmong } from "@repo/api/services/objekt/reprint";
 import { matchableListSql } from "@repo/api/services/trade/lists";
 import { fetchHoldings } from "@repo/api/services/trade/matches/holdings";
 import { db } from "@repo/db";
@@ -8,7 +16,14 @@ import { lists, notificationPref, user, userAddress } from "@repo/db/schema";
 import { and, asc, inArray, sql } from "drizzle-orm";
 
 import { unique } from "../../lib/array";
-import { type Alert, type AlertList, type AlertPair, prefKey } from "../../lib/want-alert-match";
+import {
+  type Alert,
+  type AlertList,
+  type AlertPair,
+  copiesTold,
+  prefKey,
+  toldOf,
+} from "../../lib/want-alert-match";
 
 const offersSwapsBySide = (list: string) =>
   sql`(${sql.raw(list)}.list_type = 'have' OR (${sql.raw(list)}.list_type = 'sale' AND ${sideStateSql("r", list, "takesSwaps")}))`;
@@ -17,7 +32,8 @@ const holdsSomethingSql = (list: string) =>
   sql`(EXISTS (SELECT 1 FROM list_entries e WHERE e.list_id = ${sql.raw(list)}.id)
     OR (${sql.raw(list)}.list_type = 'want' AND EXISTS (SELECT 1 FROM list_rule u WHERE u.list_id = ${sql.raw(list)}.id)))`;
 
-export async function loadContext<P extends AlertPair>(pairs: P[]) {
+/** `undecidedSince` must have been read before this, which reads `objekt_variant`. */
+export async function loadContext<P extends AlertPair>(pairs: P[], undecidedSince: number) {
   const listIds = unique(pairs.flatMap((pair) => [pair.offerListId, pair.wantListId]));
   const listRows = await db
     .select({
@@ -46,7 +62,7 @@ export async function loadContext<P extends AlertPair>(pairs: P[]) {
     .where(inArray(lists.id, listIds));
   const userIds = unique(listRows.map((list) => list.userId));
 
-  const [users, addressRows, prefRows] = await Promise.all([
+  const [users, addressRows, prefRows, exact] = await Promise.all([
     db.select({ id: user.id, name: user.name }).from(user).where(inArray(user.id, userIds)),
     db
       .select({
@@ -71,6 +87,19 @@ export async function loadContext<P extends AlertPair>(pairs: P[]) {
           inArray(notificationPref.type, [...NOTIFICATION_TYPES]),
         ),
       ),
+    fetchExactWants(
+      unique(pairs.map((pair) => pair.wantListId)),
+      unique(pairs.map((pair) => pair.slug)),
+    ),
+  ]);
+  const byVersion = pairs.filter(
+    (pair) => !wantedVersions(exact, pair.wantListId, pair.slug).includes(null),
+  );
+  const told = await fetchTold(byVersion);
+  const toldCopies = copiesTold(told);
+  const versioned = unique([
+    ...byVersion.flatMap((pair) => (pair.objektId ? [pair.objektId] : [])),
+    ...toldCopies,
   ]);
 
   const nameOf = new Map(users.map((u) => [u.id, u.name]));
@@ -98,24 +127,63 @@ export async function loadContext<P extends AlertPair>(pairs: P[]) {
     listRows.map((list) => [list.id, addresses.get(list.userId) ?? new Set<string>()]),
   );
   const noAddresses = new Set<string>();
-  const holdings = await fetchHoldings(
-    unique(pairs.flatMap((pair) => (pair.objektId ? [pair.objektId] : []))),
-    copyPairsOf(
-      pairs.map((pair) => ({
-        slug: pair.slug,
-        objektId: pair.objektId,
-        addresses: addressesOfList.get(pair.offerListId) ?? noAddresses,
-      })),
+  const [held, reprints] = await Promise.all([
+    fetchHoldings(
+      unique([...pairs.flatMap((pair) => (pair.objektId ? [pair.objektId] : [])), ...toldCopies]),
+      copyPairsOf(
+        pairs.map((pair) => ({
+          slug: pair.slug,
+          objektId: pair.objektId,
+          addresses: addressesOfList.get(pair.offerListId) ?? noAddresses,
+        })),
+      ),
     ),
-  );
+    reprintsAmong(versioned),
+  ]);
 
   return {
     pairs,
     lists: alertLists,
     addresses,
-    holdings,
+    holdings: withVersions(held, versioned, reprints, undecidedSince),
+    exact,
+    told,
     prefs: new Map(
       prefRows.map((row) => [prefKey(row.userId, row.type as Alert["type"]), row.enabled]),
     ),
   };
+}
+
+async function fetchTold(pairs: readonly AlertPair[]) {
+  if (pairs.length === 0) return toldOf([]);
+  const couples = new Map(
+    pairs.map((pair) => [
+      `${pair.wantListId}:${pair.offerListId}`,
+      [pair.wantListId, pair.offerListId] as const,
+    ]),
+  );
+  const { rows } = await db.execute<{
+    want_list_id: number;
+    source_list_id: number;
+    collection_slug: string;
+    sent_at: number;
+  }>(sql`
+    SELECT s.want_list_id, s.source_list_id, s.collection_slug,
+      (extract(epoch FROM s.created_at) * 1000)::float8 AS sent_at
+    FROM unnest(
+      ${sql.param([...couples.values()].map(([wantListId]) => wantListId))}::int[],
+      ${sql.param([...couples.values()].map(([, sourceListId]) => sourceListId))}::int[]
+    ) AS c(want_list_id, source_list_id)
+    JOIN want_alert_sent s USING (want_list_id, source_list_id)
+    WHERE split_part(s.collection_slug, '#', 1)
+      = ANY(${sql.param(unique(pairs.map((pair) => pair.slug)))}::text[])
+  `);
+  return toldOf(
+    rows.map((row) => ({
+      wantListId: row.want_list_id,
+      sourceListId: row.source_list_id,
+      collectionSlug: row.collection_slug,
+      sentAt: row.sent_at,
+    })),
+  );
 }

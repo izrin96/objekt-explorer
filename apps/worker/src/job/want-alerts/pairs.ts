@@ -159,6 +159,10 @@ const pairsSql = (
       WHERE s.want_list_id = p.want_list_id
         AND s.source_list_id = p.offer_list_id
         AND s.collection_slug = p.slug
+        -- a want of a version is stopped by its own row, which judge reads. Hashed, as IS TRUE above
+        AND ((s.want_list_id, s.collection_slug) IN (
+          SELECT x.list_id, x.collection_slug FROM list_entries x WHERE x.version IS NOT NULL
+        )) IS NOT TRUE
     )
       ${filter}
     ORDER BY ${order === "list" ? sql`p.list_id, p.entry_id` : sql`p.entry_id`}

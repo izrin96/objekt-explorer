@@ -1,6 +1,7 @@
 import { DAY_MS, MINUTE_MS } from "@repo/api/lib/time";
 import { indexer } from "@repo/db/indexer";
 import { Addresses } from "@repo/lib";
+import { copyVersion, type ObjektVersion } from "@repo/lib/reprint";
 import { SPIN_REWARD_WINDOW_MS } from "@repo/lib/spin-pairing";
 import { sql } from "drizzle-orm";
 
@@ -11,6 +12,7 @@ import {
   GRID_WINDOW_MS,
   gridKey,
   type Lock,
+  REPRINT_SALES,
   REPRINT_SEASONS,
   type ReprintMint,
   type ReprintSpin,
@@ -24,6 +26,8 @@ const LOCK_WRITTEN_WITHIN_MS = DAY_MS;
 const RPC_AT_ONCE = 5;
 const RATE_LIMIT_WAITS_MS = [500, 1000, 2000, 4000, 8000];
 
+/** In Redis. Every copy minted before it has had its mark decided and written. */
+export const CURSOR_KEY = `worker:reprints:cursor:${unique(REPRINT_SALES.map((sale) => sale.artist)).join("+")}`;
 export const SPAN_MS = 30 * MINUTE_MS;
 const SETTLED_MS = 15 * MINUTE_MS;
 
@@ -68,6 +72,29 @@ const seasonsSql = sql`(c.artist, c.season) IN (SELECT * FROM unnest(
 const eventColumns = (address: "from" | "to") => sql`t.id, t.token_id,
   lower(t.${sql.identifier(address)}) AS address, extract(epoch FROM t.timestamp) * 1000 AS at,
   t.hash AS tx, c.artist, c.season, c.member, c.class, c.collection_no, c.on_offline`;
+
+/** The version of each copy a want could ask for by version; a copy of another collection has no key. */
+export async function versionsAskable(
+  tokenIds: string[],
+  undecidedSince: number,
+): Promise<Map<string, ObjektVersion | null>> {
+  if (tokenIds.length === 0) return new Map();
+  const { rows } = await indexer.execute<{ id: string; minted_at: number; reprint: boolean }>(sql`
+    SELECT o.id, (extract(epoch FROM o.minted_at) * 1000)::float8 AS minted_at,
+      coalesce(v.variant = 'reprint', false) AS reprint
+    FROM objekt o
+    JOIN collection c ON c.id = o.collection_id
+    LEFT JOIN objekt_variant v ON v.token_id = o.id
+    WHERE o.id = ANY(${sql.param(tokenIds)}::varchar[])
+      AND c.on_offline = 'online' AND ${seasonsSql}
+  `);
+  return new Map(
+    rows.map((row) => [
+      row.id,
+      copyVersion({ reprint: row.reprint, mintedAt: row.minted_at }, undecidedSince),
+    ]),
+  );
+}
 
 export async function settledUntil() {
   const { rows } = await indexer.execute<{ height: number | null; held_from: number | null }>(sql`

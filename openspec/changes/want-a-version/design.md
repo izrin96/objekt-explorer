@@ -102,7 +102,7 @@ Proof, for an undecided copy with mint time `t`:
 3. *Not sent twice.* The sent rows, the notification and the waiting rows are written in one transaction, under the run's advisory lock. A later run finds `slug#<version>`.
 4. *Not sent wrongly.* An undecided pair never alerts, and a decided one that does not fit is dropped.
 
-Limits, as today's 24-hour rule sets them: a reprint job that stands still for over 24 hours loses the alert, and a version corrected later alerts nobody again. An alert sent between the first sale and release B wrote only the plain row, which can't say which version it told of, so a want set to a version later can be told once more of a copy listed again.
+Limits, as today's 24-hour rule sets them: a reprint job that stands still for over 24 hours loses the alert, and a version corrected later alerts nobody again. An alert sent between the first sale and release B wrote only the plain row, which can't say which version it told of, so a want set to a version later can be told once more of a copy listed again. Its seller can be told once more too, without listing anything, when that change adds an entry (Both, or a higher count), since a new entry is read as a new want.
 
 *Alternatives:* reading every undecided waiting row in each run needs a new column and more reads. Relying on the six-hour pass delays the alert by up to six hours.
 

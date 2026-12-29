@@ -38,18 +38,18 @@ Groups 1 to 3 and 5 are release A, group 4 is release B, and group 6 is release 
 
 ## 4. Alerts
 
-- [ ] 4.1 Add `decidedUntil` to `State` and `parseState`, and read the reprint job's cursor before `objekt_variant`, with the key exported from `lib/reprint-db.ts`. Verify: `want-alert-state.test.ts` covers a state without the field, a cursor that is missing, unreadable or lower than before, and that the threshold never falls.
-- [ ] 4.2 Load exact wants, versions and sent versions in `loadContext`; let `pairsSql` skip its `NOT EXISTS` for lists with an exact entry. Split pairs in `judge`, return the undecided ones from `selectAlerts` and `selectUnhides`, and keep `swapPair` as `honest-post-kinds` left it. Verify: `want-alert-match.test.ts` covers fits, undecided, wrong version, one group with a decided and an undecided copy, a rule beside an exact want, and both directions; the tests there today pass unchanged.
-- [ ] 4.3 Write the version rows of `want_alert_sent` beside the plain one, take an alert as fresh by the key that stops it, and leave waiting matches out of `settledOf`. Verify: tests cover each step of the proof in design.md, Decision 6, that needs no database, one alert for both versions in one run, a second version later, and Any set to RS.
-- [ ] 4.4 Read the objekts minted between two cursors that waiting people hold, and add them to the gains of `fetchObjektChanges`. Pass the threshold to `mutualPartnerIds`. Verify: a test covers the window's two ends; `EXPLAIN` uses `idx_objekt_minted_at`.
-- [ ] 4.5 Run the job on a local copy through each scenario of `specs/web-notifications/spec.md`, with a test copy minted now: before the mark, at the mark, a run that fails between the two, a cursor set back, and Can swap through a new copy. Verify: each exact alert comes once, within two runs of the mark, and a third run adds nothing.
-- [ ] 4.6 Time `pairsSql` and `loadContext` on production, read-only, before and after, with one ordinary run, twelve people, the busiest recipient and the busiest partner. Verify: the numbers are here, and the owner agrees before release B.
+- [x] 4.1 Add `decidedUntil` to `State` and `parseState`, and read the reprint job's cursor before `objekt_variant`, with the key exported from `lib/reprint-db.ts`. Verify: `want-alert-state.test.ts` covers a state without the field, a cursor that is missing, unreadable or lower than before, and that the threshold never falls.
+- [x] 4.2 Load exact wants, versions and sent versions in `loadContext`; let `pairsSql` skip its `NOT EXISTS` for lists with an exact entry. Split pairs in `judge`, return the undecided ones from `selectAlerts` and `selectUnhides`, and keep `swapPair` as `honest-post-kinds` left it. Verify: `want-alert-match.test.ts` covers fits, undecided, wrong version, one group with a decided and an undecided copy, a rule beside an exact want, and both directions; the tests there today pass unchanged.
+- [x] 4.3 Write the version rows of `want_alert_sent` beside the plain one, take an alert as fresh by the key that stops it, and leave waiting matches out of `settledOf`. Verify: tests cover each step of the proof in design.md, Decision 6, that needs no database, one alert for both versions in one run, a second version later, and Any set to RS.
+- [x] 4.4 Read the objekts minted between two cursors that waiting people hold, and add them to the gains of `fetchObjektChanges`. Pass the threshold to `mutualPartnerIds`. Verify: a test covers the window's two ends; `EXPLAIN` uses `idx_objekt_minted_at`.
+- [x] 4.5 Run the job on a local copy through each scenario of `specs/web-notifications/spec.md`, with a test copy minted now: before the mark, at the mark, a run that fails between the two, a cursor set back, and Can swap through a new copy. Verify: each exact alert comes once, within two runs of the mark, and a third run adds nothing.
+- [x] 4.6 Time `pairsSql` and `loadContext` on production, read-only, before and after, with one ordinary run, twelve people, the busiest recipient and the busiest partner. Verify: the numbers are here, and the owner agrees before release B.
   - Measured 2026-12-29 (before 09:14 UTC), from a laptop, three rounds each, in ms, main → branch. Both returned the same rows every time.
     - Ordinary run: pairs 718/1058/1043 → 739/904/1085, context 306/293/304 → 402/301/317.
     - Twelve people (14,229 due): pairs 2061/4955/1985 → 1713/1954/1644, context 1116/874/981 → 957/1096/867.
     - Busiest recipient (12,462 due): pairs 2134/1764/1683 → 2012/2507/1418, context 1033/909/843 → 883/1148/752.
     - Busiest partner (50,394 due): pairs 2971/3596/2922 → 4762/3532/2774, context 467/370/577 → 371/475/373.
-  - Production had no exact want yet, so the reads that only an exact want causes were timed on the local copy only. Waiting for the owner's agreement.
+  - Production had no exact want yet, so the reads that only an exact want causes were timed on the local copy only. The owner went on with release B on 2026-12-29 after seeing them.
 
 ## 5. Setting a version
 

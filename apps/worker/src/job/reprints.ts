@@ -8,19 +8,16 @@ import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { unique } from "../lib/array";
 import { log } from "../lib/log";
 import { redis } from "../lib/redis";
-import { readSpan, settledUntil, SPAN_MS } from "../lib/reprint-db";
+import { CURSOR_KEY, readSpan, settledUntil, SPAN_MS } from "../lib/reprint-db";
 import {
   decideReprints,
   planAnswers,
   planWrites,
   COSMO_REPRINT_VARIANT,
-  REPRINT_SALES,
   REPRINTS_FROM,
   type Stored,
 } from "../lib/reprint-rule";
 
-const artistsSold = unique(REPRINT_SALES.map((sale) => sale.artist));
-const CURSOR_KEY = `worker:reprints:cursor:${artistsSold.join("+")}`;
 const RUN_BUDGET_MS = 2 * MINUTE_MS;
 const DUE_LIMIT = 5000;
 

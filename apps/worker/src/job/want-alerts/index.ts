@@ -9,6 +9,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { chunks, unique } from "../../lib/array";
 import { heartbeat, log } from "../../lib/log";
 import { redis } from "../../lib/redis";
+import { versionsAskable } from "../../lib/reprint-db";
 import {
   causeTally,
   coupleKey,
@@ -19,6 +20,7 @@ import {
   testKey,
 } from "../../lib/want-alert-changes";
 import {
+  type Alert,
   alertTally,
   listProgress,
   matchId,
@@ -29,10 +31,17 @@ import {
   selectAlerts,
   selectUnhides,
   settledOf,
+  type Unhide,
   waitingOf,
 } from "../../lib/want-alert-match";
-import { keepMarks, needsSeed, overlapFloor, type State } from "../../lib/want-alert-state";
-import { readChanges, readVersions } from "./changes";
+import {
+  decidedSpan,
+  keepMarks,
+  needsSeed,
+  overlapFloor,
+  type State,
+} from "../../lib/want-alert-state";
+import { readChanges, readReprintCursor, readVersions } from "./changes";
 import { loadContext } from "./context";
 import { fetchDuePairs, fetchPairs, type Pair, takeWhole } from "./pairs";
 import { loadProgress } from "./progress";
@@ -77,7 +86,7 @@ export async function sendWantAlerts() {
   }
 
   if (progress.kind === "first") {
-    await recordRun([], [], noWaiting, new Date(nowMs), {
+    await recordRun([], new Map(), [], noWaiting, new Date(nowMs), {
       cursor: maxId,
       state: {
         discoverable: discoverable.map((list) => list.id),
@@ -93,8 +102,18 @@ export async function sendWantAlerts() {
   const { cursor, state } = progress;
   const floor = overlapFloor(state.marks, cursor);
 
+  // before any read of `objekt_variant`: the reprint job writes its rows first and its cursor after,
+  // so read the other way round a copy marked in between would pass for an original
+  const decided = decidedSpan(state.decidedUntil, await readReprintCursor());
   const waiting = await loadWaitingPeople(nowMs);
-  const changes = await readChanges(state, waiting, state.marks.at(-1)?.[0] ?? nowMs, nowMs, floor);
+  const changes = await readChanges(
+    state,
+    waiting,
+    state.marks.at(-1)?.[0] ?? nowMs,
+    nowMs,
+    floor,
+    decided,
+  );
   const pass = dueGroups(state.step, nowMs);
   const owed = state.owed ?? [];
 
@@ -174,7 +193,7 @@ export async function sendWantAlerts() {
 
   lap("reads");
 
-  const context = pairs.length === 0 ? null : await loadContext(pairs);
+  const context = pairs.length === 0 ? null : await loadContext(pairs, decided.until);
   const asks = context ? mutualQuestions(context) : [];
   const newRows = context ? waitingOf(context.lists, newPairs, []) : [];
   const tests = fitTests(asks, {
@@ -184,22 +203,24 @@ export async function sendWantAlerts() {
     touched: new Set(changes.touched.map((couple) => coupleKey(...couple))),
   });
   lap("context");
-  const { mutual, failed } = await mutualPairs(tests.now);
+  const { mutual, failed } = await mutualPairs(tests.now, decided.until);
   lap("tests");
   if (failed.length > 0) {
     alertsLog.warn(`Can swap check failed for ${failed.length} lists; they go first next run`);
   }
-  const { alerts, unowned, notMutual } = context
-    ? selectAlerts(context, mutual)
-    : { alerts: [], unowned: [] as Pair[], notMutual: [] as Pair[] };
-  const returning = context ? selectUnhides(context) : { unhides: [], unowned: [] as Pair[] };
+  const { alerts, ...leftOut } = context ? selectAlerts(context, mutual) : nothingFound;
+  const returning = context ? selectUnhides(context) : nothingFound;
+  const copyVersions = await versionsAskable(
+    unique(alerts.flatMap((alert) => alert.copies ?? [])),
+    decided.until,
+  );
 
   const renewedIds = new Set(newLists.taken.map((pair) => matchId(matchOf(pair))));
   const dueIds = new Set(duePairs.map((pair) => matchId(matchOf(pair))));
   const stillWaiting = context
-    ? waitingOf(context.lists, [...unowned, ...notMutual], returning.unowned)
+    ? waitingOf(context.lists, forAlertOf(leftOut), forPostOf(returning))
     : [];
-  const seeded = await seedRows(seed.pairs);
+  const seeded = await seedRows(seed.pairs, decided.until);
   const untested = [...tests.later, ...failed];
 
   const stillWaits = [
@@ -219,12 +240,14 @@ export async function sendWantAlerts() {
     owed: nextOwed(owed, untested),
     step: pass.step,
     seed: seed.next,
+    decidedUntil: decided.until,
   };
   const { notified, steps, markedRead } = await recordRun(
     alerts,
+    copyVersions,
     returning.unhides,
     {
-      settled: context ? settledOf(context, alerts, returning.unhides) : [],
+      settled: context ? settledOf(context, alerts, returning.unhides, stillWaiting) : [],
       added: stillWaiting.filter(
         (row) => !dueIds.has(matchId(row)) && !renewedIds.has(matchId(row)),
       ),
@@ -262,6 +285,7 @@ export async function sendWantAlerts() {
     alertsBeat.count(`couples touched by ${signal}`, couples);
   }
   alertsBeat.count("matches read again", due.length);
+  alertsBeat.count("pairs too new for a version", leftOut.undecided?.length ?? 0);
   alertsBeat.max("most matches waiting", waiting.matches);
   alertsBeat.max("oldest wait h", hoursSince(waiting.oldestMs, nowMs));
   alertsBeat.max("most behind", maxId - nextCursor);
@@ -277,6 +301,25 @@ export async function sendWantAlerts() {
   alertsBeat.flush();
 }
 
+type LeftOut = { unowned: Pair[]; notMutual: Pair[]; undecided?: Pair[] };
+
+const nothingFound: LeftOut & { alerts: Alert[]; unhides: Unhide[] } = {
+  alerts: [],
+  unhides: [],
+  unowned: [],
+  notMutual: [],
+};
+
+const forAlertOf = ({ unowned, notMutual, undecided = [] }: LeftOut) => [
+  ...unowned,
+  ...notMutual,
+  ...undecided,
+];
+const forPostOf = ({ unowned, undecided = [] }: Omit<LeftOut, "notMutual">) => [
+  ...unowned,
+  ...undecided,
+];
+
 const hoursSince = (ms: number | null, nowMs: number) =>
   ms === null ? 0 : Math.round((nowMs - ms) / 360_000) / 10;
 
@@ -291,16 +334,19 @@ async function ownersOf(pairs: Pair[]) {
 }
 
 /** Nothing alerts here: a match that would pass at once and has not was silent for another reason. */
-async function seedRows(pairs: Pair[]) {
+async function seedRows(pairs: Pair[], undecidedSince: number) {
   if (pairs.length === 0) return [];
-  const context = await loadContext(pairs);
-  const { unowned, notMutual } = selectAlerts(context);
-  return waitingOf(context.lists, [...unowned, ...notMutual], selectUnhides(context).unowned);
+  const context = await loadContext(pairs, undecidedSince);
+  return waitingOf(
+    context.lists,
+    forAlertOf(selectAlerts(context)),
+    forPostOf(selectUnhides(context)),
+  );
 }
 
 const MUTUAL_CONCURRENCY = 4;
 
-async function mutualPairs(asks: MutualQuestion[]) {
+async function mutualPairs(asks: MutualQuestion[], undecidedSince: number) {
   const mutual = new Set<string>();
   const failed: MutualQuestion[] = [];
   for (const batch of chunks(asks, MUTUAL_CONCURRENCY)) {
@@ -308,9 +354,13 @@ async function mutualPairs(asks: MutualQuestion[]) {
       batch.map(async (question) => {
         const { recipientId, list, partnerIds } = question;
         try {
-          for (const partnerId of await mutualPartnerIds(recipientId, list.slug, [...partnerIds])) {
-            mutual.add(mutualKey(recipientId, list.id, partnerId));
-          }
+          const partners = await mutualPartnerIds(
+            recipientId,
+            list.slug,
+            [...partnerIds],
+            undecidedSince,
+          );
+          for (const partnerId of partners) mutual.add(mutualKey(recipientId, list.id, partnerId));
         } catch (error) {
           failed.push(question);
           alertsLog.debug(`Can swap check failed for ${recipientId}`, error);
