@@ -139,16 +139,23 @@ export type MatchIndex = {
 };
 
 const slugOfKey = (key: string) => key.split("#", 1)[0]!;
+const isKeyOf = (key: string, version: ObjektVersion) => key === wantKey(slugOfKey(key), version);
 
-/** For the SQL, which matches on slug: a superset that the sides then narrow by version. */
-export function matchIndexOf(viewer: Viewer): MatchIndex {
-  const slugs = (index: SlugIndex) => unique([...index.keys()].map(slugOfKey));
+/**
+ * For the SQL, which matches on slug: a superset that the sides then narrow by version.
+ * `reprintOnly` leaves out what no reprint can match: wants for the original, copies with no mark.
+ */
+export function matchIndexOf(viewer: Viewer, reprintOnly = false): MatchIndex {
+  const slugs = (index: SlugIndex, keep: (key: string) => boolean) =>
+    unique([...index.keys()].filter((key) => !reprintOnly || keep(key)).map(slugOfKey));
+  const wants = (index: SlugIndex) => slugs(index, (key) => !isKeyOf(key, "original"));
+  const copies = (index: SlugIndex) => slugs(index, (key) => isKeyOf(key, "reprint"));
   return {
-    tradeWant: slugs(viewer.tradeWant),
-    saleWant: slugs(viewer.saleWant),
-    have: slugs(viewer.have),
-    tradeHave: slugs(viewer.tradeHave),
-    saleHave: slugs(viewer.saleHave),
+    tradeWant: wants(viewer.tradeWant),
+    saleWant: wants(viewer.saleWant),
+    have: copies(viewer.have),
+    tradeHave: copies(viewer.tradeHave),
+    saleHave: copies(viewer.saleHave),
   };
 }
 
