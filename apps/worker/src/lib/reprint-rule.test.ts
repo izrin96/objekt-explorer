@@ -417,6 +417,14 @@ describe("made in a grid", () => {
       expect(marks(two, "1", "2")).toEqual({ "90": null, "91": null });
     });
 
+    test("leave out a grid with a copy minted after the Special, on a second pass too", () => {
+      const bought = mint("5", MINUTE + 5 * SECOND, { collectionNo: "117Z" });
+      const facts = { mints: [...mints, bought], locks: two };
+      const once = { "5": true, "90": false, "91": null };
+      expect(decide(facts)).toEqual(once);
+      expect(decide({ ...facts, knownReprints: new Set(["5"]) })).toEqual(once);
+    });
+
     test("leave them undecided when a copy is missing and the rest are mixed", () => {
       const missing = two.filter((lock) => lock.tokenId !== "4");
       expect(marks(missing, "2", "5")).toEqual({ "90": null, "91": null });

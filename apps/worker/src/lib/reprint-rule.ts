@@ -144,13 +144,17 @@ function pairInOrder(mints: ReprintMint[], locks: LockedTogether[]) {
   return pairs;
 }
 
-/** By mint id, the grids a Special may have come from: all those its transaction locked. */
+/**
+ * By mint id, the grids a Special may have come from: all those its transaction locked, less any
+ * with a copy that did not exist yet.
+ */
 export function matchGrids(mints: ReprintMint[], locks: Lock[]) {
   const specialsOf = Map.groupBy(mints.filter(isGridMade), (mint) => gridKey(mint, mint.address));
   const locksOf = Map.groupBy(
     locks.filter((lock) => lock.class === "First"),
     (lock) => gridKey(lock, lock.owner),
   );
+  const mintedAt = new Map(mints.map((mint) => [mint.tokenId, mint.at]));
   const matched = new Map<string, string[][]>();
   for (const [key, specials] of specialsOf) {
     const copies = locksOf.get(key);
@@ -160,8 +164,13 @@ export function matchGrids(mints: ReprintMint[], locks: Lock[]) {
       const { count, grids } = splitGrids(together, size);
       return Array<LockedTogether>(count).fill({ at: together[0]!.at, id, grids });
     });
-    for (const [mint, { grids }] of pairInOrder(specials.toSorted(byTime), slots.toSorted(byTime)))
-      matched.set(mint.id, grids);
+    for (const [mint, lock] of pairInOrder(specials.toSorted(byTime), slots.toSorted(byTime))) {
+      const existed = (tokenId: string) => (mintedAt.get(tokenId) ?? 0) <= mint.at;
+      matched.set(
+        mint.id,
+        lock.grids.filter((grid) => grid.every(existed)),
+      );
+    }
   }
   return matched;
 }
