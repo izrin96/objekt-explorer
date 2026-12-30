@@ -123,6 +123,7 @@ export async function loadPosts(ctx: LoadContext, rows: FeedRow[], need: number)
     slugs: slugs ? new Set(slugs) : null,
     slug: input.slug ?? null,
     onlyMatches: match !== null,
+    version: null,
   };
   const narrowed = filter.slugs !== null || filter.slug !== null || filter.onlyMatches;
 

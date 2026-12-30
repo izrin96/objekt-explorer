@@ -303,11 +303,29 @@ export function firstSlug(entries: readonly FeedEntry[]): string | undefined {
   return first?.slug;
 }
 
+export type VersionFilter = { chosen: ObjektVersion; reprintable: ReadonlySet<string> };
+
 type PostFilter = {
   slugs: ReadonlySet<string> | null;
   slug: string | null;
   onlyMatches: boolean;
+  version: VersionFilter | null;
 };
+
+/** A copy whose version is not known is kept under neither version. */
+export function keepsVersion(
+  role: "have" | "want" | "sale",
+  entry: FeedEntry,
+  { chosen, reprintable }: VersionFilter,
+) {
+  if (entry.covered) return false;
+  const said = entry.version ?? (entry.reprint ? "reprint" : undefined);
+  if (said) return said === chosen;
+  // surely Original, even with no copy named or one too new to be marked
+  if (!reprintable.has(entry.slug)) return chosen === "original";
+  if (role === "want") return true;
+  return chosen === "original" && entry.objektId !== null && !entry.undecided;
+}
 
 function keptWhole(entries: readonly FeedEntry[], keep: (entry: FeedEntry) => boolean) {
   const sets = new Set(entries.filter(keep).flatMap((entry) => entry.set?.id ?? []));
@@ -332,10 +350,17 @@ export function assemblePost<L extends TradeList>(
   const sides = roles.map(({ role, list, entries }) => {
     const index = viewer ? indexFor(role, list, viewer) : null;
     const near = viewer && !filter.onlyMatches ? nearOf(role, list, entries, viewer) : null;
+    const { version } = filter;
+    // on a want side the viewer gives, so they must hold a copy of the chosen version
+    const givable = (found: SlugIndex, entry: FeedEntry) =>
+      role === "want" && version?.reprintable.has(entry.slug)
+        ? found.has(wantKey(entry.slug, version.chosen))
+        : listsFor(found, entry) !== undefined;
     const isRelated = (entry: FeedEntry) =>
       (filter.slugs === null || filter.slugs.has(entry.slug)) &&
       (filter.slug === null || entry.slug === filter.slug) &&
-      (!filter.onlyMatches || (!!index && listsFor(index, entry) !== undefined));
+      (version === null || keepsVersion(role, entry, version)) &&
+      (!filter.onlyMatches || (!!index && givable(index, entry)));
     const related = keptWhole(entries, isRelated);
     const ratios = showsRatio(role, list);
     const rules = ruleTiles(related, index, { ratios, beforeFilters: entries });
