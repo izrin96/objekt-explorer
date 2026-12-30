@@ -1,6 +1,7 @@
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 
+/** A labelled switch; its description line, if any, is read out as its description. */
 export function SwitchRow({
   id,
   label,
