@@ -15,7 +15,7 @@ export function PostRatioBadge({ ratio, className }: { ratio: PostRatio; classNa
       variant="outline"
       size="sm"
       title={words}
-      className={cn("-my-0.5 tabular-nums sm:h-5 sm:text-xs", className)}
+      className={cn("-my-0.5 sm:h-5 sm:text-xs", className)}
     >
       <span aria-hidden>{postRatioText(ratio)}</span>
       <span className="sr-only">{words}</span>

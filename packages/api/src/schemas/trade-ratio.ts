@@ -2,9 +2,11 @@ import * as z from "zod";
 
 import type { OpenToFlags } from "./open-to";
 
-export const tradeRatioSchema = z.int().min(1).max(99);
+export const RATIO_MAX = 99;
 
-export const listRatioSchema = z.int().min(2).max(99);
+export const tradeRatioSchema = z.int().min(1).max(RATIO_MAX);
+
+export const listRatioSchema = z.int().min(2).max(RATIO_MAX);
 
 /** A post's ratio as its owner typed it, any `give` of theirs for `get` of the other's; 1 and 1 says it has none. */
 export const postRatioSchema = z.object({ give: tradeRatioSchema, get: tradeRatioSchema });

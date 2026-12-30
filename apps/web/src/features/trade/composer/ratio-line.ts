@@ -1,4 +1,9 @@
-import type { FollowedRatio, PostRatio, PostSays } from "@repo/api/schemas/trade-ratio";
+import {
+  type FollowedRatio,
+  isNoRatio,
+  type PostRatio,
+  type PostSays,
+} from "@repo/api/schemas/trade-ratio";
 
 import { ratioPair, type RatioSide } from "@/features/list/ratio-text";
 
@@ -52,7 +57,7 @@ export function sideFollows(line: RatioLineState, side: RatioSide): FollowedRati
   if (line.kind === "both") return line[side];
   if (line.kind !== "line") return null;
   const ratio = wholeRatio(line.ratio);
-  return ratio.give === 1 && ratio.get === 1 ? null : ratio;
+  return isNoRatio(ratio) ? null : ratio;
 }
 
 /**

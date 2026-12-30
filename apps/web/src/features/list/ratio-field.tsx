@@ -1,3 +1,4 @@
+import { RATIO_MAX } from "@repo/api/schemas/trade-ratio";
 import { useId } from "react";
 
 import { MessageMarkup } from "@/components/shared/message-markup";
@@ -5,8 +6,6 @@ import { NumberField, NumberFieldGroup, NumberFieldInput } from "@/components/ui
 import { m } from "@/paraglide/messages";
 
 import { ratioPair, ratioSentence, type RatioSide, type RatioSubject } from "./ratio-text";
-
-const RATIO_MAX = 99;
 
 export function RatioNumber({
   value,
