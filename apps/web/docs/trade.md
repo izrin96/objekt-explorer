@@ -2,9 +2,14 @@
 
 ## Trade ratio
 
-Both sides read me:you, the owner's number first: "1:2" on a have list, "2:1" on a want list. "me:you" shows only where the owner sets a ratio (`RatioPicker` and the composer's Ratio for all button), since to a visitor "me" would be someone else.
+A Swap post has one ratio, any `give` of the owner's for `get` of the other's. Which posts have one, and when a list's own Ratio for all still counts, is in `packages/api/docs/trade.md` (A post's ratio).
 
-Every surface draws a ratio with `RatioChip` (`features/list/ratio-chip.tsx`), worded in `ratio-text.ts`. On the Trade strip, the "+N" sheet and the composer the chip lies inert on the card's corner, so the tile carries `ratioName` as its tooltip (a strip tile leads with its member and collection number, joined by " · ", and carries that alone with no ratio); the list page and the offer builder show it under the label. A set has no chip: its label says the number wanted for the whole set ("Set of 4 · wants 6"), and nothing for an even swap.
+- `ratio-text.ts` words every ratio. "Mine" is always the person whose words they are: on Trade they are the owner's words to a reader, the same for everyone, the owner included (`owner: false`). On the owner's own list page and in the composer they turn round to "mine" and "theirs".
+- A chip (`ratio-chip.tsx`) reads me:you, "1:2" on a have list and "2:1" on a want list, and marks only an entry's or a rule's own ratio. An entry that follows its post has none. A list in no post, a Sell post's Wants and an old post that never said its ratio still repeat the list's on every tile.
+- What an entry without its own ratio goes by is a `FollowedRatio`: the post's pair, the list's one number, or null. Pass that, never the list's number alone. An own 1 shows only beside one (`ownRatioOf`).
+- A ratio is typed inside its own sentence (`ratio-field.tsx`), and the field's name is the whole sentence. An emptied field of one objekt, rule or list means it follows; an emptied one in the post's line means 1.
+- The own-ratio line (`own-ratios.ts`) shows on the post's page and in the "+N" sheet only. The server counts, since a row shows some of a side's tiles.
+- A set has no chip: its label says the number wanted for the whole set ("Set of 4 · wants 6"), and nothing for an even swap.
 
 ## Sets
 
@@ -30,6 +35,8 @@ New post and Edit post are `/trade/new` (`features/trade/composer/`), opened onl
 - Post again carries the post's number as `again` (`ComposerStart`, the URL, `trade.savePost`), set in Your posts and by a list page's Trade line (`startAgain`). The page stays New post, but works as Edit post does: a starting side it removes is kept until Post (`dropNow`), and its plan reads the post's own sides (`rowNumbered`, `postGroupOf`), which another tab may have put back on Trade. Continue carries none, and `edit` wins over `again` in one URL.
 - The page holds one `useStartSide`, and every start button waits while it runs, so two first sides started together make one draft.
 - Sides save at once through the list page's own mutations; only Post calls `trade.savePost`.
+- The ratio line saves with the post, unlike an objekt's or rule's ratio, and `ratio-line.ts` (tested) decides it: what was typed or removed on the page, else what the post said, else what its lists fill in. Every save sends what the line shows, so renaming an old post with one list ratio stores it as the post's.
+- An old post with Ratio for all on both lists sends no ratio and keeps both, until its owner sets one ratio or changes a list.
 - A dialog whose opener can vanish (a remove remounts thumbnails, "+N" or Select can leave the page) sets `finalFocus` as a function that looks its target up by entry id as the dialog closes, falling back to the side's Add objekts tile (`data-add-tile`).
 - The All objekts sheet's ticks are local state of entry ids, never the shared selection store.
 - A Wants tile stands for every entry of its collection and version (`entryTiles`, `features/list/want-tiles.ts`; Set version alone acts on the collection), so an action on it takes the whole tile, never `tile[0]` alone: removing one entry only lowers the want count. Only Add to list takes the first entry, which adds the collection once. Ticks and focus go by the tile's first entry, the oldest, which Set count keeps.
