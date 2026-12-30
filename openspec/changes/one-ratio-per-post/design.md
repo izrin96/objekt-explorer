@@ -116,7 +116,7 @@ For a post at any G for T, over the picks that can be sent:
 | `n` copies that follow the post, together | `n / G × T`, when `n` is a multiple of G |
 | A copy under You get with its own ratio R | R |
 | A set with a number | That number |
-| A set with none | Each objekt's own ratio, 1 for one without. Never the post's |
+| A set with none | Each objekt's own ratio, or its list's "Ratio for all" where that applies, else 1. Never the post's |
 
 - **Example the owner asked for:** any 2 for 1, Lynn at 2. Two ordinary objekts and Lynn come to 1 + 2 = 3.
 - **"Evenly" means a multiple of G,** not that `n × T / G` is whole. At "any 4 for 4", two picks would come to 2 by the second test, but the owner wrote 4 for 4 to swap in fours.

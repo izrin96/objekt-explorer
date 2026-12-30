@@ -33,6 +33,14 @@ On a have post whose ratio is any G for T, the picks under You get that follow i
 - **WHEN** the post trades any 2 for 1, You get holds 3 objekts that follow it, and one of them can't be sent
 - **THEN** the line counts the other two and opens "These for 1 of yours."
 
+#### Scenario: Kept in a fix
+- **WHEN** the post trades any 2 for 1, and the user fixes an offer, keeping Lynn 312Z, which rin.trades had offered and lists at its own 10, and adding 1 objekt that follows the post
+- **THEN** the line opens "These for 1 of yours.": rin.trades's own offer set Lynn's terms, not the listing
+
+#### Scenario: A set in a fix
+- **WHEN** the post trades any 3 for 1, and a fix restores a set of 4 that wants 6
+- **THEN** the line opens "These for 6 of yours."
+
 ### Requirement: A post's ratio with no sum
 Where a have post has a ratio and no sum can be told, the line under You get SHALL be the post's ratio alone, "Any 3 for 1 of yours.", with no count of what the sender gives. That is so with nothing under You get; when the picks that follow it are not a multiple of its first number; when an any-serial pick covers copies with different ratios; when a give has its own ratio on the post's Want; and when the Want's ratios could not be read.
 
@@ -61,7 +69,7 @@ Where a have post has a ratio and no sum can be told, the line under You get SHA
 - **THEN** the line stays as it is
 
 ### Requirement: Ratio chip on what you give
-While Offer on names a have post, each objekt under You give SHALL carry the ratio its collection has on that post's Want (see Which want ratio a give takes) as a chip, "3:1", with "3 of theirs for your {objekt}" as its title and accessible name. That is so with or without a ratio of the post. One that follows the post's ratio, one past the want count, one that only rules with different ratios want, and in a counter one the partner asked for SHALL carry none.
+While Offer on names a have post, each objekt under You give SHALL carry the ratio its collection has on that post's Want (see Which want ratio a give takes) as a chip, "3:1", with "3 of theirs for your {objekt}" as its title and accessible name. That is so with or without a ratio of the post. One that follows the post's ratio, one past the want count, one that only rules with different ratios want, and in a counter or a fix one the partner asked for SHALL carry none.
 
 #### Scenario: Post with a ratio
 - **WHEN** the post trades any 2 for 1, its Want has Xinyu 318Z at its own 3 and Nien 205Z with none, and the sender gives both
