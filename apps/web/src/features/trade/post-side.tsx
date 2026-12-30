@@ -1,3 +1,4 @@
+import type { PostRatio } from "@repo/api/schemas/trade-ratio";
 import type { ObjektVersion } from "@repo/lib/reprint";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { Link } from "@tanstack/react-router";
@@ -23,6 +24,7 @@ import type { NearOpen, OpenSideObjekt } from "./near";
 import { type OfferRule, offerRuleText } from "./offer-rule";
 import type { PostSideData } from "./post-types";
 import { fitCount, hiddenCopies } from "./strip-fit";
+import { PostRatioBadge } from "./trade-row";
 
 const FIT = { thumb: 40, gap: 6, fallback: 4, lines: 1 };
 
@@ -229,11 +231,6 @@ export function SideNotes({ sides }: { sides: readonly PostSideData[] }) {
   );
 }
 
-/** A post's ratio in words, where there is no arrow between two strips to carry it. */
-export function RatioNote({ words }: { words: string }) {
-  return <p className="text-xs text-pretty">{words}</p>;
-}
-
 export function OfferRuleNote({
   rule,
   inStrip = false,
@@ -241,14 +238,13 @@ export function OfferRuleNote({
 }: {
   rule: OfferRule;
   inStrip?: boolean;
-  ratio?: string;
+  ratio?: PostRatio;
 }) {
   return (
     <p className="text-muted-foreground text-xs text-pretty">
       {ratio ? (
         <>
-          <span className="text-foreground">{ratio}</span>
-          <span aria-hidden> · </span>
+          <PostRatioBadge ratio={ratio} className="-my-1 align-middle" />{" "}
         </>
       ) : null}
       {inStrip ? null : (

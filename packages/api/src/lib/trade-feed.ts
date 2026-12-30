@@ -54,49 +54,8 @@ function atShownRatio(entries: FeedEntry[], list: RatioList, says: PostSays): Fe
   });
 }
 
-type OwnRatios = {
-  count: number;
-  /** `objektId` when the tile is one copy on a list that shows serials */
-  only?: { listId: number; ratio: number; slug?: string; ruleId?: number; objektId?: string };
-};
-
-function ownRatiosOf<L extends TradeList>(
-  sides: readonly { role: "have" | "want" | "sale"; list: L; entries: FeedEntry[] }[],
-  says: PostSays,
-): OwnRatios {
-  const swapping = sides.filter(({ role, list }) => showsRatio(role, list));
-  // a list's ratio is on every tile that follows it, so no line can tell the others apart
-  if (swapping.some(({ list }) => listInForce(list, says) !== null)) return { count: 0 };
-  const own = swapping.flatMap(({ list, entries }): NonNullable<OwnRatios["only"]>[] => {
-    const loose = entries.filter((entry) => entry.set === undefined);
-    const rules = Map.groupBy(
-      loose.filter((entry) => entry.ruleId !== undefined),
-      (entry) => entry.ruleId!,
-    );
-    const stacks = stackEntries(loose.filter((entry) => entry.ruleId === undefined));
-    return [
-      ...stacks.flatMap(({ newest, copies }) => {
-        const ratio = highestRatio(copies);
-        if (ratio === undefined) return [];
-        const named = copies.length === 1 && !list.hideSerial ? newest.objektId : null;
-        return [
-          {
-            listId: list.id,
-            ratio,
-            slug: newest.slug,
-            ...(named !== null && { objektId: named }),
-          },
-        ];
-      }),
-      ...[...rules].flatMap(([ruleId, members]) => {
-        const ratio = highestRatio(members);
-        return ratio === undefined ? [] : [{ listId: list.id, ratio, ruleId }];
-      }),
-    ];
-  });
-  const [only, ...others] = own;
-  return { count: own.length, ...(only && others.length === 0 && { only }) };
-}
+// a list's ratio is on every tile that follows it, so there none stands out
+const ownStandsOut = (list: RatioList, says: PostSays) => listInForce(list, says) === null;
 
 function countByRule(entries: readonly FeedEntry[]) {
   const counts = new Map<number, number>();
@@ -272,6 +231,7 @@ function rankedStacks(
   ringed: SlugIndex | null,
   near: SlugIndex | null,
   ratios: boolean,
+  ownFirst: boolean,
 ) {
   const stacks = stackEntries(entries)
     .map((stack) => {
@@ -280,17 +240,17 @@ function rankedStacks(
         : stack.copies.some((copy) => near && listsFor(near, copy))
           ? 1
           : 0;
-      return { ...stack, rank };
+      const ratio = ratios ? highestRatio(stack.copies) : undefined;
+      return { ...stack, rank, ratio, lead: ownFirst && ratio !== undefined ? 1 : 0 };
     })
-    .toSorted((a, b) => b.rank - a.rank || b.newest.id - a.newest.id);
-  const toItem = ({ newest, copies, rank }: (typeof stacks)[number]): PreviewItem => {
+    .toSorted((a, b) => b.rank - a.rank || b.lead - a.lead || b.newest.id - a.newest.id);
+  const toItem = ({ newest, copies, rank, ratio }: (typeof stacks)[number]): PreviewItem => {
     const item: PreviewItem = { entryId: newest.id, slug: newest.slug, qty: copies.length };
     if (newest.version) item.version = newest.version;
     if (rank === 2) item.ringed = true;
     else if (rank === 1 && near) {
       item.near = unique(copies.flatMap((copy) => listsFor(near, copy) ?? []));
     }
-    const ratio = ratios ? highestRatio(copies) : undefined;
     if (ratio !== undefined) item.ratio = ratio;
     if (copies.every((copy) => copy.reprint)) item.reprint = true;
     return item;
@@ -304,6 +264,7 @@ export function previewSide(
   limit: number = PREVIEW_LIMIT,
   near: SlugIndex | null = null,
   ratios = false,
+  ownFirst = false,
 ) {
   const { sets: ranked, toTile } = rankedSets(entries, ringed, near, ratios);
   const sets = ranked.slice(0, FEED_SETS).map(toTile);
@@ -313,7 +274,7 @@ export function previewSide(
   }
   const places = Math.max(0, limit - sets.length * TILE_PLACES_PER_SET);
   const loose = entries.filter((entry) => entry.set === undefined);
-  const { stacks, toItem } = rankedStacks(loose, ringed, near, ratios);
+  const { stacks, toItem } = rankedStacks(loose, ringed, near, ratios, ownFirst);
   const side: {
     items: PreviewItem[];
     more: number;
@@ -384,6 +345,7 @@ export function assemblePost<L extends TradeList>(
       Math.max(0, limit - rules.length),
       near?.index ?? null,
       ratios,
+      ownStandsOut(list, says),
     );
     const copyCount = related.length;
     const collectionCount = new Set(entries.map((entry) => entry.slug)).size;
@@ -406,8 +368,7 @@ export function assemblePost<L extends TradeList>(
   if (sides.every((side) => drawn(side) === 0)) return null;
 
   const ratio = shownRatio(says);
-  const ownRatios = ownRatiosOf(roles, says);
-  if (!viewer) return { sides, ratio, ownRatios, match: undefined };
+  if (!viewer) return { sides, ratio, match: undefined };
   const matched = roles.map(({ role, list, entries }) => ({
     role,
     swaps: offersSwaps(list),
@@ -424,7 +385,6 @@ export function assemblePost<L extends TradeList>(
     ),
     sides,
     ratio,
-    ownRatios,
     match: {
       youHave: youHave.count,
       youWant: youWant.count,
@@ -474,7 +434,13 @@ export function fullSide(
   const ratios = showsRatio(role, list);
   const { sets: ranked, toTile } = rankedSets(objekts, index, near?.index ?? null, ratios);
   const sets = ranked.map(toTile);
-  const { stacks, toItem } = rankedStacks(loose, index, near?.index ?? null, ratios);
+  const { stacks, toItem } = rankedStacks(
+    loose,
+    index,
+    near?.index ?? null,
+    ratios,
+    ownStandsOut(list, says),
+  );
   const page = stacks.slice(offset, offset + limit);
   const matched = index
     ? new Set(loose.flatMap((entry) => (listsFor(index, entry) ? [stackKey(entry)] : []))).size +

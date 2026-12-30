@@ -60,6 +60,9 @@ export function ratioText(ratio: number, side: RatioSide) {
   return `${give}:${get}`;
 }
 
+/** A post's ratio as its badge reads: what the owner gives first, as on the chips. */
+export const postRatioText = ({ give, get }: PostRatio) => `${give}:${get}`;
+
 type Numbers = Record<keyof PostRatio, number | string>;
 
 type Sentence = {

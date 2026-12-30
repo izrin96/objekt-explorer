@@ -2729,8 +2729,6 @@
   "ratio_rule": "こちらの{give}点と、この中の1点を交換",
   "ratio_named_have": "{name}と、そちらの{get}点を交換",
   "ratio_named_want": "こちらの{give}点と、そちらの{name}を交換",
-  "ratio_marked": "印のあるオブジェクトには独自の比率があります",
-  "ratio_only_rule": "こちらの{give}点と、そちらの1点を交換：{rule}",
   "ratio_how_many": "何",
   "ratio_follow": "空欄にすると「{ratio}」に従います。",
   "ratio_add": "比率を追加",

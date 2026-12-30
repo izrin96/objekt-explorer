@@ -1015,6 +1015,41 @@ describe("near matches", () => {
     expect(side?.near).toEqual({ verb: "sell", count: 1, listIds: [7] });
   });
 
+  test("within a rank the tiles with their own ratio come first, on a strip and its full list", () => {
+    const wants = new Map(["w1", "w2", "w3"].map((slug) => [slug, [9]]));
+    const buys = new Map(["b1", "b2"].map((slug) => [slug, [10]]));
+    const both = {
+      ...viewer,
+      want: new Map([...wants, ...buys]),
+      tradeWant: wants,
+      saleWant: buys,
+    };
+    const have = (ratio: number | null) => list({ id: 1, listType: "have", ratio });
+    const own = (id: number, slug: string) => ({ ...entry(id, slug), ratio: 3 });
+    const entries = [
+      own(1, "x1"),
+      own(2, "b1"),
+      own(3, "w1"),
+      own(4, "w2"),
+      entry(5, "w3"),
+      entry(6, "b2"),
+      own(7, "x2"),
+      entry(8, "x3"),
+    ];
+    const order = (ratio: number | null, says: PostSays) => {
+      const [post] = pairPosts([have(ratio)]);
+      const strip = assemblePost(post!, () => entries, both, NO_FILTER, says)?.sides[0]?.items;
+      const full = fullSide("have", have(ratio), entries, both, { says }).items;
+      expect(full.map((item) => item.slug)).toEqual(strip!.map((item) => item.slug));
+      return strip!.map((item) => item.slug);
+    };
+    const ownFirst = ["w2", "w1", "w3", "b1", "b2", "x2", "x1", "x3"];
+    expect(order(null, { give: 2, get: 1 })).toEqual(ownFirst);
+    expect(order(5, "none")).toEqual(ownFirst);
+    // the list's ratio is on every tile, so none leads
+    expect(order(5, null)).toEqual(["w3", "w2", "w1", "b2", "b1", "x3", "x2", "x1"]);
+  });
+
   test("Only matches leaves near out of the strip", () => {
     const [post] = pairPosts([list({ id: 2, listType: "want", matchHave: false })]);
     const entries = [entry(1, "h"), entry(2, "s")];
@@ -1224,10 +1259,6 @@ describe("ratios", () => {
       ...(over.have ? [list({ id: 1, listType: "have", linkedListId: 2, ...over.have })] : []),
       ...(over.want ? [list({ id: 2, listType: "want", ...over.want })] : []),
     ])[0]!;
-  const copy = (id: number, slug: string, objektId: string, ratio?: number) => ({
-    ...rated(id, slug, ratio),
-    objektId,
-  });
   const at = (
     of: Parameters<typeof post>[0],
     entries: Record<number, FeedEntry[]>,
@@ -1242,7 +1273,7 @@ describe("ratios", () => {
       THREE,
     );
     expect(shown.ratio).toEqual(THREE);
-    expect(sideRatios(shown, "have")).toEqual([undefined, 10]);
+    expect(sideRatios(shown, "have")).toEqual([10, undefined]);
     expect(sideRatios(shown, "want")).toEqual([undefined, 2]);
   });
 
@@ -1250,12 +1281,11 @@ describe("ratios", () => {
     const shown = at({ have: { ratio: 5 } }, { 1: [rated(1, "a", 1), rated(2, "b")] }, "none");
     expect(shown.ratio).toBeNull();
     expect(sideRatios(shown, "have")).toEqual([undefined, undefined]);
-    expect(shown.ownRatios).toEqual({ count: 0 });
   });
 
   test("an own 1 shows beside a ratio it replaces", () => {
     const one = { 1: [rated(1, "a", 1), rated(2, "b")] };
-    expect(sideRatios(at({ have: {} }, one, THREE), "have")).toEqual([undefined, 1]);
+    expect(sideRatios(at({ have: {} }, one, THREE), "have")).toEqual([1, undefined]);
     expect(sideRatios(at({ have: { ratio: 5 } }, one), "have")).toEqual([5, 1]);
   });
 
@@ -1267,51 +1297,11 @@ describe("ratios", () => {
     expect(shown.ratio).toBeNull();
     expect(sideRatios(shown, "have")).toEqual([4, 2]);
     expect(sideRatios(shown, "want")).toEqual([2, 2]);
-    expect(shown.ownRatios).toEqual({ count: 0 });
   });
 
   test("a folded tile with one own copy shows it", () => {
     const shown = at({ have: {} }, { 1: [rated(1, "a", 10), rated(2, "a")] }, THREE);
     expect(sideRatios(shown, "have")).toEqual([10]);
-  });
-
-  test("ownRatios names the one tile, its copy only when it is single and its serials show", () => {
-    const only = (entries: FeedEntry[], over: Partial<TradeList> = {}) =>
-      at({ have: over }, { 1: entries }, THREE).ownRatios;
-    expect(only([rated(1, "a")])).toEqual({ count: 0 });
-    expect(only([copy(1, "a", "t1", 10), copy(2, "b", "t2")])).toEqual({
-      count: 1,
-      only: { listId: 1, slug: "a", ratio: 10, objektId: "t1" },
-    });
-    expect(only([copy(1, "a", "t1", 10)], { hideSerial: true })).toEqual({
-      count: 1,
-      only: { listId: 1, slug: "a", ratio: 10 },
-    });
-    expect(only([copy(1, "a", "t1", 10), copy(2, "a", "t2", 10)])).toEqual({
-      count: 1,
-      only: { listId: 1, slug: "a", ratio: 10 },
-    });
-    expect(only([copy(1, "a", "t1", 10), copy(2, "b", "t2", 3)])).toEqual({ count: 2 });
-  });
-
-  test("ownRatios counts a rule once, both sides together, and no objekt in a set", () => {
-    const rule = [rated(3, "c", 2, 9), rated(4, "d", 2, 9)];
-    const both = { have: {}, want: {} };
-    expect(at(both, { 2: rule }, THREE).ownRatios).toEqual({
-      count: 1,
-      only: { listId: 2, ruleId: 9, ratio: 2 },
-    });
-    expect(at(both, { 1: [rated(1, "a", 10)], 2: rule }, THREE).ownRatios).toEqual({ count: 2 });
-    const set = { id: 7, size: 2, price: null, asks: null };
-    const inSet = [rated(1, "a", 10), rated(2, "b")].map((member) => ({ ...member, set }));
-    expect(at(both, { 1: inSet }, THREE).ownRatios).toEqual({ count: 0 });
-  });
-
-  test("ownRatios counts whatever the filters leave out, and without a ratio of the post", () => {
-    const entries = [rated(1, "a", 10), rated(2, "b")];
-    const filter = { ...NO_FILTER, slug: "b" };
-    const shown = assemblePost(post({ have: {} }), () => entries, null, filter, "none")!;
-    expect(shown.ownRatios).toEqual({ count: 1, only: { listId: 1, slug: "a", ratio: 10 } });
   });
 
   test("a Sell post's Wants goes by its list's ratio", () => {
@@ -1321,7 +1311,6 @@ describe("ratios", () => {
     ]);
     const shown = assemblePost(sell!, (id) => [rated(id, "x")], null, NO_FILTER);
     expect(sideRatios(shown, "want")).toEqual([2]);
-    expect(shown?.ownRatios).toEqual({ count: 0 });
   });
 
   test("have comes before want, so give is on the left of the arrow", () => {

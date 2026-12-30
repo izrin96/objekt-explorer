@@ -307,28 +307,6 @@ const feedSideSchema = z.object({
   near: sideNearSchema.optional(),
 });
 
-const ownRatiosSchema = z
-  .object({
-    count: z.number().int().meta({ description: "How many of its tiles have their own ratio" }),
-    only: z
-      .object({
-        listId: z.number().int(),
-        slug: z.string().optional().meta({ description: "The collection, on an objekt's tile" }),
-        ruleId: z.number().int().optional().meta({ description: "The rule, on a rule's tile" }),
-        ratio: z.number().int(),
-        serial: z.number().int().optional().meta({
-          description:
-            "The serial of the one copy the tile stands for; absent when its list hides serials or it is not known for sure",
-        }),
-      })
-      .optional()
-      .meta({ description: "That tile, when there is exactly one" }),
-  })
-  .meta({
-    description:
-      "The objekts and rules of the post with a trade ratio of their own, whatever the filters; objekts in a set are not counted",
-  });
-
 export const postTagSchema = z.enum(["wtt", "wtb", "wts"]);
 
 const feedPostSchema = z.object({
@@ -352,7 +330,6 @@ const feedPostSchema = z.object({
     description:
       "How many of the owner's objekts, any of them, go for how many of the other's, as the owner typed it; null when the post has none, or keeps one on each of its lists from before a post had its own",
   }),
-  ownRatios: ownRatiosSchema,
   tags: z.array(postTagSchema),
   narrowed: z.boolean(),
   /** the signed-in viewer hid this post; only the person and post pages return one */

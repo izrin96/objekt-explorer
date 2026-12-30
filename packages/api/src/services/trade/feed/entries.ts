@@ -37,7 +37,6 @@ export const feedListColumns = {
   profileSlug: lists.profileSlug,
   updatedAt: lists.updatedAt,
   ratio: lists.ratio,
-  hideSerial: lists.hideSerial,
 };
 
 /**
@@ -68,7 +67,6 @@ export type FeedListRow = {
   profileSlug: string | null;
   updatedAt: string;
   ratio: number | null;
-  hideSerial: boolean;
 };
 
 /** A list as a post holds it, with its side's state from the post's row. */

@@ -204,7 +204,6 @@ export function SideAllDialog({
   label,
   onOfferSet,
   ratio,
-  ownRatios,
 }: SideProps & {
   onOfferSet?: (set: SetTileView) => void;
   collections: Readonly<Record<string, ValidObjekt | undefined>>;
@@ -213,7 +212,6 @@ export function SideAllDialog({
   finalFocus?: RefObject<HTMLElement | null>;
   actions?: ReactNode;
   ratio?: string;
-  ownRatios?: string;
 }) {
   return (
     <SideItemsSheet
@@ -225,7 +223,6 @@ export function SideAllDialog({
       finalFocus={finalFocus}
       actions={actions}
       ratio={ratio}
-      ownRatios={ownRatios}
       label={label}
       onOfferSet={onOfferSet}
       rules={

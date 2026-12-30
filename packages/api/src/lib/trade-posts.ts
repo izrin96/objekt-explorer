@@ -22,7 +22,6 @@ export type TradeList = OpenToFlags & {
   updatedAt: string;
   /** its Ratio for all */
   ratio?: number | null;
-  hideSerial?: boolean;
 };
 
 export type ListState = Pick<TradeList, "listType" | "matchHave" | "matchSale" | "takesSwaps">;

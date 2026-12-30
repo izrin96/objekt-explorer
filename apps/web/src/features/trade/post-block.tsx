@@ -10,7 +10,6 @@ import {
   PencilSimpleIcon,
   SquaresFourIcon,
 } from "@phosphor-icons/react";
-import type { ListRuleDef } from "@repo/api/schemas/list-rule";
 import { namedByLabel, startForPost } from "@repo/api/schemas/trade-post";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { Link } from "@tanstack/react-router";
@@ -22,7 +21,6 @@ import { FramePanel } from "@/components/ui/frame";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
 import { useStartConversation } from "@/features/chat/use-start-conversation";
 import { LIST_TYPE_LABEL } from "@/features/list/list-type-labels";
-import { useRuleFaceText } from "@/features/list/rules/use-rule-face-text";
 import type { SetTileView } from "@/features/list/set-tile-view";
 import { TagBadges } from "@/features/list/tag-label";
 import { useSafetyDialogs } from "@/features/moderation/safety-dialogs";
@@ -43,11 +41,10 @@ import { CopyLinkItem, ReasonItem } from "./copy-link-item";
 import { isEmptySide } from "./empty-side";
 import type { ObjektAsk, OpenObjekt, OpenSideObjekt } from "./near";
 import { feedWantHolds, offerRuleOf } from "./offer-rule";
-import { ownRatiosText } from "./own-ratios";
 import { anchorOf } from "./person-page";
 import { listCount, matchedListIds } from "./person-row";
 import { usePlanLists } from "./post-plan";
-import { EmptySide, OfferRuleNote, RatioNote, SideNotes } from "./post-side";
+import { EmptySide, OfferRuleNote, SideNotes } from "./post-side";
 import { SideAllDialog, SideStrip } from "./post-side-strip";
 import { PostTitle } from "./post-title";
 import { postTitleText } from "./post-title-text";
@@ -55,7 +52,7 @@ import type { PersonPostData, PostSideData } from "./post-types";
 import { setOfferLabel } from "./set-tiles";
 import { SideCompareContext } from "./side-compare-context";
 import { NoProfileOffer, type TradeContact } from "./trade-actions";
-import { TradeSides } from "./trade-row";
+import { PostRatioBadge, TradeSides } from "./trade-row";
 import { unringed } from "./unringed";
 
 function HidePostItem({ post, hidden }: { post: HidePostRef; hidden: boolean }) {
@@ -115,11 +112,7 @@ export function PostBlock({
     </>
   );
   const offerRule = offerRuleOf(post.openToOffers, feedWantHolds(post.sides));
-  const faceText = useRuleFaceText();
-  const ratio = post.ratio ? m.ratio_post(post.ratio) : undefined;
-  const loneRatio = strips.length === 1 ? ratio : undefined;
-  const ruleName = (rule: ListRuleDef) => faceText(rule, { total: 0 }).name;
-  const ownRatios = ownRatiosText(post.ownRatios, post.sides, collections, ruleName) ?? undefined;
+  const loneRatio = (strips.length === 1 && post.ratio) || undefined;
   const wantInStrip = strips.some((side) => side.role === "want");
   const labelOf = (side: PostSideData) =>
     namedByLabel(side.list.name, post.number) ? title : undefined;
@@ -352,7 +345,7 @@ export function PostBlock({
                 side.role === "want" ? (
                   <OfferRuleNote rule={offerRule} inStrip ratio={loneRatio} />
                 ) : loneRatio ? (
-                  <RatioNote words={loneRatio} />
+                  <PostRatioBadge ratio={loneRatio} className="self-start" />
                 ) : undefined
               }
             />
@@ -367,7 +360,6 @@ export function PostBlock({
             onShowAll={() => showAll(side.list.id)}
           />
         ))}
-        {focused && ownRatios ? <RatioNote words={ownRatios} /> : null}
         {wantInStrip ? null : <OfferRuleNote rule={offerRule} />}
         <SideNotes sides={shown.sides} />
       </div>
@@ -427,8 +419,7 @@ export function PostBlock({
             onOpenChange={(open) => setAllOpen(open ? side.list.id : null)}
             finalFocus={returns ? returnRef : undefined}
             onOfferSet={offerSet(side)}
-            ratio={ratio}
-            ownRatios={ownRatios}
+            ratio={post.ratio ? m.ratio_post(post.ratio) : undefined}
             actions={sheetActions}
             label={labelOf(side)}
           />

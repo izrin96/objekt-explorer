@@ -143,7 +143,6 @@ export function SideItemsSheet({
   label,
   onOfferSet,
   ratio,
-  ownRatios,
 }: SideProps & {
   onOfferSet?: (set: SetTileView) => void;
   rules?: ReactNode;
@@ -152,7 +151,6 @@ export function SideItemsSheet({
   finalFocus?: RefObject<HTMLElement | null>;
   actions?: ReactNode;
   ratio?: string;
-  ownRatios?: string;
 }) {
   const compare = use(SideCompareContext);
   const ratioSide = ratioSideOf(side.role);
@@ -249,7 +247,6 @@ export function SideItemsSheet({
             </>
           )}
           {ratio ? <p className="text-sm text-pretty">{ratio}</p> : null}
-          {ownRatios ? <p className="text-sm text-pretty">{ownRatios}</p> : null}
         </SheetHeader>
         <SheetPanel className="flex flex-col gap-3">
           {side.list.description ? (

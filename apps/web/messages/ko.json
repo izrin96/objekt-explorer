@@ -2729,8 +2729,6 @@
   "ratio_rule": "제 것 {give}개와 이 중 1개 교환",
   "ratio_named_have": "{name}, 회원님 것 {get}개와 교환",
   "ratio_named_want": "제 것 {give}개와 회원님의 {name} 교환",
-  "ratio_marked": "표시된 오브젝트에는 별도의 비율이 있습니다",
-  "ratio_only_rule": "제 것 {give}개와 회원님 것 1개 교환: {rule}",
   "ratio_how_many": "몇 ",
   "ratio_follow": "비워 두면 '{ratio}' 조건을 따릅니다.",
   "ratio_add": "비율 추가",

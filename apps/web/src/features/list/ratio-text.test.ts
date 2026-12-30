@@ -7,6 +7,7 @@ import {
   followedWords,
   groupRatio,
   highestOwn,
+  postRatioText,
   ratioLabel,
   ratioName,
   ratioPair,
@@ -124,6 +125,19 @@ describe("ratioName", () => {
     check(ratioName(2, "have", { owner: false, inherited: true, name: "Lynn 312Z" })).toBe(
       "Lynn 312Z for 2 of yours",
     );
+  });
+});
+
+describe("postRatioText", () => {
+  test("what the owner gives comes first, and nothing is reduced", () => {
+    expect(postRatioText({ give: 3, get: 1 })).toBe("3:1");
+    expect(postRatioText({ give: 1, get: 3 })).toBe("1:3");
+    expect(postRatioText({ give: 6, get: 2 })).toBe("6:2");
+  });
+
+  test("reads the same way as an objekt's or a rule's chip", () => {
+    expect(postRatioText(ratioPair(2, "have"))).toBe(ratioText(2, "have"));
+    expect(postRatioText(ratioPair(2, "want"))).toBe(ratioText(2, "want"));
   });
 });
 

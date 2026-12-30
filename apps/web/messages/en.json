@@ -2729,8 +2729,6 @@
   "ratio_rule": "{give} of mine for one of these",
   "ratio_named_have": "{name} for {get} of yours",
   "ratio_named_want": "{give} of mine for your {name}",
-  "ratio_marked": "Marked objekts have their own ratio",
-  "ratio_only_rule": "{give} of mine for one of yours: {rule}",
   "ratio_how_many": "how many",
   "ratio_follow": "Leave it empty to follow \"{ratio}\".",
   "ratio_add": "Add ratio",
