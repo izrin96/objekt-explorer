@@ -118,12 +118,13 @@ export function OfferBody({
     setEndOpen(true);
   };
   const sentLine = endedLine(offer, labelOf);
-  const acceptShown = offer.actions.includes("accept") && !held;
-  const acceptEnds = useQuery(acceptEndsOptions(offer.id, acceptShown));
+  const canAccept = offer.actions.includes("accept");
+  // read during a held Decline too, so Undo shows no name that ended meanwhile
+  const acceptEnds = useQuery(acceptEndsOptions(offer.id, canAccept));
   // only this card's own read: a cached or failing one may name an offer that has since ended
   const read =
     acceptEnds.isFetchedAfterMount && acceptEnds.failureCount === 0 && !acceptEnds.isError;
-  const alsoCancelled = acceptShown && read ? (acceptEnds.data ?? []) : [];
+  const alsoCancelled = canAccept && !held && read ? (acceptEnds.data ?? []) : [];
   const [first, second, ...others] = alsoCancelled;
   const alsoCancelledLine = first
     ? rich((slots) => acceptEndsText(alsoCancelled, slots) ?? "", {
