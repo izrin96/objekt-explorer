@@ -4,13 +4,14 @@ import {
   CheckCircleIcon,
   WarningIcon,
 } from "@phosphor-icons/react";
-import type { OfferItemView, OfferView } from "@repo/api/schemas/offer";
+import type { AlsoCancelledOffer, OfferItemView, OfferView } from "@repo/api/schemas/offer";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useHydrated } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
+import { rich } from "@/components/shared/rich-message";
 import {
   AlertDialog,
   AlertDialogClose,
@@ -29,6 +30,7 @@ import { joinList } from "@/lib/text";
 import { m } from "@/paraglide/messages";
 import { cancelOfferHold, holdOfferAction, useOfferHolds } from "@/stores/offer-holds";
 
+import { acceptEndsText } from "./accept-ends";
 import { useOfferActions } from "./actions";
 import { cardAskText } from "./ask-text";
 import { noPriceNamed } from "./card-price";
@@ -51,6 +53,7 @@ import { Mono, Progress, TopupText } from "./mono";
 import { OfferOnPost } from "./offer-post-name";
 import { OfferSideList } from "./offer-side-list";
 import { type Collections, pickKey } from "./pick";
+import { acceptEndsOptions } from "./queries";
 import { allSent, endedLine, endWarning } from "./sent";
 import { nudgeWantedRule } from "./wanted-rule";
 
@@ -115,6 +118,31 @@ export function OfferBody({
     setEndOpen(true);
   };
   const sentLine = endedLine(offer, labelOf);
+  const canAccept = offer.actions.includes("accept");
+  // read during a held Decline too, so Undo shows no name that ended meanwhile
+  const acceptEnds = useQuery(acceptEndsOptions(offer.id, canAccept));
+  // only this card's own read: a cached or failing one may name an offer that has since ended
+  const read =
+    acceptEnds.isFetchedAfterMount && acceptEnds.failureCount === 0 && !acceptEnds.isError;
+  const alsoCancelled = canAccept && !held && read ? (acceptEnds.data ?? []) : [];
+  const [first, second, ...others] = alsoCancelled;
+  const alsoCancelledLine = first
+    ? rich((slots) => acceptEndsText(alsoCancelled, slots) ?? "", {
+        a: chatLink(first),
+        b: second && chatLink(second),
+        more: (
+          <Link
+            to="/trade/mine"
+            aria-label={m.offer_accept_ends_more_label({ count: others.length })}
+            className={LINE_LINK}
+          >
+            {m.offer_accept_ends_more({ count: others.length })}
+          </Link>
+        ),
+      })
+    : null;
+  const alsoCancelledText = acceptEndsText(alsoCancelled);
+  const alsoCancelledId = useId();
   const busy = actions.accept.isPending || actions.decline.isPending || actions.withdraw.isPending;
   const canCounter = offer.actions.includes("counter") && onCounter;
   const fixable = canFixCard(offer) && onFix;
@@ -239,6 +267,19 @@ export function OfferBody({
         </Link>
       ) : null}
 
+      {alsoCancelledLine ? (
+        <>
+          <p className="text-warning-foreground flex items-start gap-1.5 text-xs text-pretty">
+            <WarningIcon aria-hidden weight="fill" className="mt-px size-3.5 shrink-0" />
+            <span className="min-w-0 wrap-anywhere">{alsoCancelledLine}</span>
+          </p>
+          {/* Accept is described by the plain text: the count link's longer name would break the sentence */}
+          <span id={alsoCancelledId} hidden>
+            {alsoCancelledText}
+          </span>
+        </>
+      ) : null}
+
       {(open && hydrated) || offer.actions.length > 0 ? (
         <footer className="flex flex-wrap items-center justify-between gap-2">
           {open && hydrated ? (
@@ -295,6 +336,7 @@ export function OfferBody({
               {offer.actions.includes("accept") ? (
                 <Button
                   ref={acceptRef}
+                  aria-describedby={alsoCancelledLine ? alsoCancelledId : undefined}
                   size="sm"
                   disabled={busy}
                   loading={actions.accept.isPending}
@@ -351,6 +393,9 @@ export function OfferBody({
                     })
                   : m.offer_accept_nothing_desc({ give: offer.give.length })}
               {askText ? <span className="block">{askText}</span> : null}
+              {alsoCancelledText ? (
+                <span className="block wrap-anywhere">{alsoCancelledText}</span>
+              ) : null}
               {canCounter ? (
                 <span className="block">
                   {nothingBack
@@ -393,3 +438,11 @@ export function OfferBody({
     </div>
   );
 }
+
+const LINE_LINK = "font-medium underline underline-offset-2";
+
+const chatLink = ({ conversationId, partnerName }: AlsoCancelledOffer) => (
+  <Link to="/messages/$id" params={{ id: String(conversationId) }} className={LINE_LINK}>
+    {partnerName}
+  </Link>
+);

@@ -1,7 +1,7 @@
 import { db } from "@repo/db";
 import { offer, offerItem, trade, tradeLeg } from "@repo/db/schema";
 import { findPgError } from "@repo/lib/pg-error";
-import { and, eq, gt, inArray, ne, sql } from "drizzle-orm";
+import { and, eq, gt, sql } from "drizzle-orm";
 
 import { legInsertOrder } from "../../lib/leg-order";
 import { offerNotes } from "../../lib/offer-notes";
@@ -12,7 +12,7 @@ import { VERIFIER_NUDGE_CHANNEL } from "../../schemas/offer";
 import { lockAddresses } from "../account/cosmo-link";
 import { chatSafety, updateMemberIn } from "../chat";
 import { redis } from "../redis";
-import { cancelledColumns } from "./cancel";
+import { cancelledColumns, endedByAccept } from "./cancel";
 import { linkedAddresses, lockParties, refuseOffer, refuseUnsafe, refuseUnsafeIn } from "./core";
 import { markTraded } from "./gone";
 import { type Side, checkItems, refuseCopyShortfall } from "./items";
@@ -170,20 +170,7 @@ export async function acceptOffer(me: string, offerId: number) {
         : await tx
             .update(offer)
             .set({ status: "cancelled", cancelReason: "reserved", respondedAt: sql`now()` })
-            .where(
-              and(
-                eq(offer.status, "open"),
-                ne(offer.id, offerId),
-                gt(offer.expiresAt, sql`now()`),
-                inArray(
-                  offer.id,
-                  tx
-                    .select({ id: offerItem.offerId })
-                    .from(offerItem)
-                    .where(inArray(offerItem.objektId, specificIds)),
-                ),
-              ),
-            )
+            .where(endedByAccept(offerId, specificIds))
             .returning(cancelledColumns);
 
     const gone = await markTraded(
