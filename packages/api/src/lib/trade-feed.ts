@@ -347,6 +347,23 @@ function keptWhole(entries: readonly FeedEntry[], keep: (entry: FeedEntry) => bo
   return entries.filter((entry) => (entry.set ? sets.has(entry.set.id) : keep(entry)));
 }
 
+const tileCount = (entries: readonly FeedEntry[]) =>
+  new Set(entries.map((entry) => (entry.set ? `set ${entry.set.id}` : stackKey(entry)))).size;
+
+/** Drops tiles whose rule was deleted after the entries were read. */
+export function describedRules<D>(
+  tiles: ReturnType<typeof ruleTiles>,
+  defs: ReadonlyMap<number, D>,
+  viewed: boolean,
+) {
+  return tiles.flatMap((tile) => {
+    const rule = defs.get(tile.ruleId);
+    if (!rule) return [];
+    const matched = viewed ? tile.matched : null;
+    return [{ ...tile, rule, matched, matchedSlugs: viewed ? tile.matchedSlugs : [] }];
+  });
+}
+
 export function assemblePost<L extends TradeList>(
   post: Post<L>,
   entriesOf: (listId: number) => FeedEntry[],
@@ -389,6 +406,8 @@ export function assemblePost<L extends TradeList>(
     );
     const copyCount = related.length;
     const collectionCount = new Set(entries.map((entry) => entry.slug)).size;
+    // must equal `fullSide`'s cards and sets, which the strip's "See all N" opens
+    const allCount = tileCount(entries.filter((entry) => entry.ruleId === undefined));
     return {
       role,
       list,
@@ -398,6 +417,9 @@ export function assemblePost<L extends TradeList>(
       copyCount,
       others: entries.length - related.length,
       collectionCount,
+      shownCount: tileCount(related),
+      allCount,
+      hasRules: entries.some((entry) => entry.ruleId !== undefined),
       rules,
       ...(sets && { sets, moreSets, setCopies }),
       near: near ? { verb: near.verb, count: near.slugs.length, listIds: near.listIds } : undefined,
@@ -483,6 +505,7 @@ export function fullSide(
     ownStandsOut(list, says),
   );
   const page = stacks.slice(offset, offset + limit);
+  const rules = offset === 0 ? ruleTiles(entries, index, { ratios }) : [];
   const matched = index
     ? new Set(loose.flatMap((entry) => (listsFor(index, entry) ? [stackKey(entry)] : []))).size +
       sets.filter((set) => set.ringed).length
@@ -496,6 +519,7 @@ export function fullSide(
     matched,
     near: near ? { verb: near.verb, count: near.slugs.length, listIds: near.listIds } : null,
     ...(offset === 0 && sets.length > 0 && { sets }),
+    ...(rules.length > 0 && { rules }),
   };
 }
 

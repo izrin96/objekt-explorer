@@ -13,6 +13,7 @@ Generated, never hand-edited: `apps/web/src/paraglide/` and `apps/web/src/routeT
 ## Behaviour
 
 - On a change's own branch in its own workspace, commit without asking. On `main`, commit or merge only when the user asks, and commit only the files named.
+- Before asking to merge into `main`, run the `deslop` skill on the branch and commit what it changes, then have it reviewed: the `mattpocock-skills:code-review` and `pstack:no-comments` skills, and the `ui-reviewer` agent when a screen or its text changed. Tell each reviewer to end its report with `Reviewed: <code|comments|interface> <base sha>..<head sha>`; `.claude/hooks/guard-merge.ts` blocks an agent's merge or push without it. Screens are built by the `ui-builder` agent. Both UI agents load skills from the user's own folder (`npx skills add jakubkrehel/skills -g`, `npx skills add vercel-labs/agent-skills -g`, and `deslop`).
 - Push or run a migration only when the user asks.
 - A question gets an answer, not a change.
 - A migration that has shipped is never edited; write a new one.
@@ -22,7 +23,9 @@ Generated, never hand-edited: `apps/web/src/paraglide/` and `apps/web/src/routeT
 
 `.env.example` lists every variable. What it cannot say:
 
-- After `git worktree add`, run `scripts/setup-worktree.sh` in the new worktree: it copies the main checkout's `.env` and `.env.local`, installs dependencies and sets up the git hooks. Without `.env.local` the worktree uses the production database.
+- Make a workspace with `orca worktree create --base-branch <commit sha> --setup run`; when Orca isn't running, `git worktree add` and then `scripts/setup-worktree.sh` in it. The setup copies `.env` and `.env.local`; without `.env.local` the workspace uses the production database.
+- Name a test database after its workspace, `<folder with - as _>__<anything>` (`trade_row_hints__offers`): removing the workspace drops it.
+- Remove a finished workspace with `orca worktree rm --worktree "path:<path>" --run-hooks --delete-branch`: `--run-hooks` stops its dev servers and drops its test databases.
 - `COSMO_SESSION_KEY` seals connected accounts' Cosmo cookies; changing it leaves older rows unreadable until their owners reconnect.
 - `COSMO_OBJEKT_WRITES` is read by worker and web: restart both together, and read `apps/worker/AGENTS.md` (Cosmo objekt data) before enabling a word.
 - A local Centrifugo never points at the Valkey in the root `.env`. Centrifugo reads `centrifugo/config.json` only on start: after a change, restart it (on production before deploying the web that relies on it); the production setup is in `design/realtime-centrifugo-deploy.md`.

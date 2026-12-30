@@ -37,7 +37,7 @@ export function OptionCheck({
   onChange,
 }: {
   label: string;
-  hint: string;
+  hint?: string;
   checked: boolean;
   disabled: boolean;
   onChange: (checked: boolean) => void;
@@ -57,13 +57,15 @@ export function OptionCheck({
         checked={checked}
         disabled={disabled}
         onCheckedChange={onChange}
-        aria-describedby={`${id}-hint`}
+        aria-describedby={hint ? `${id}-hint` : undefined}
       />
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className={cn("text-sm font-medium", disabled && "opacity-64")}>{label}</span>
-        <span id={`${id}-hint`} className="text-muted-foreground text-xs text-pretty">
-          {hint}
-        </span>
+        {hint ? (
+          <span id={`${id}-hint`} className="text-muted-foreground text-xs text-pretty">
+            {hint}
+          </span>
+        ) : null}
       </span>
     </Label>
   );

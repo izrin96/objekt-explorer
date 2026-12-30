@@ -4,20 +4,15 @@ import { type SQL, sql } from "drizzle-orm";
 import {
   CANDIDATE_LIMIT,
   type Candidate,
-  keyMatchedLists,
+  type CandidateRow,
   startsFromCollections,
-  type TheyWant,
+  toCandidate,
   type ViewerCollections,
 } from "../../../lib/trade-rank";
-import {
-  hiddenRowsSql,
-  offerMatchesWantSql,
-  offersSwapsSql,
-  onTradeRowsSql,
-} from "../../../lib/trade-sql";
+import { hiddenRowsSql, offerMatchesWantSql, offersSwapsSql } from "../../../lib/trade-sql";
 import type { TradeFilter } from "../../../schemas/trade";
-import { listedPost, postsCte, postsCteFor } from "../feed/query";
-import { matchableListSql, tradePartnerSql } from "../lists";
+import { listedPost, postsCte, postsCteOfOwners } from "../feed/query";
+import { tradePartnerSql } from "../lists";
 
 const HAVING: Record<TradeFilter, ReturnType<typeof sql>> = {
   all: sql``,
@@ -25,6 +20,8 @@ const HAVING: Record<TradeFilter, ReturnType<typeof sql>> = {
   they_have: sql`HAVING count(*) FILTER (WHERE they_have) > 0`,
   they_want: sql`HAVING count(*) FILTER (WHERE NOT they_have) > 0`,
 };
+
+const entryOrder = sql`ORDER BY place, list_id, objekt_id NULLS LAST, trade, sale`;
 
 const mutualPeopleFirst = sql`least(a_t, b_t) DESC, a + b DESC`;
 
@@ -41,22 +38,6 @@ export type CandidateOptions = {
   /** false on the person and post pages, which count the posts the viewer hid */
   skipHiddenPosts?: boolean;
 };
-
-type CandidateRow = {
-  user_id: string;
-  list_updated_at: Record<string, string>;
-  post_of: Record<string, number[]>;
-  post_leads: Record<string, number>;
-  they_have: Candidate["theyHave"];
-  they_want: TheyWant[];
-};
-
-const postsCteOfOwners = (ownerIds: string[]) =>
-  postsCteFor(
-    onTradeRowsSql(
-      sql`${matchableListSql("l")} AND tp.user_id = ANY(${sql.param(ownerIds)}::text[])`,
-    ),
-  );
 
 type SideIds = { haveListIds: number[]; wantListIds: number[] };
 
@@ -116,6 +97,11 @@ export async function fetchTradeCandidates(
   const mine = ownerIds ? null : await fetchViewerCollections(sides);
   const start = mine && startsFromCollections(mine) ? fromCollections(mine) : null;
   const entries = start ?? fromPartnerLists;
+  // A number sorts faster than the slug, except for named people, where numbering costs more than it
+  // saves. The `|| ''` keeps the planner from a merge join, which would sort the partners' entries.
+  const place = ownerIds
+    ? sql`e.collection_slug`
+    : sql`row_number() OVER (ORDER BY e.collection_slug || '')`;
   const query = sql`
     WITH ${ownerIds ? postsCteOfOwners(ownerIds) : postsCte},
     -- planned on its own: inlined into partner_posts below, the filters there shrank its estimate
@@ -140,7 +126,7 @@ export async function fetchTradeCandidates(
       GROUP BY side.id
     ),
     my_want AS (
-      SELECT e.collection_slug,
+      SELECT e.collection_slug, ${place} AS place,
         bool_or(coalesce(f.match_sale, l.match_sale)) AS match_sale,
         bool_or(coalesce(f.match_have, l.match_have)) AS match_have
       FROM list_entries e
@@ -150,7 +136,7 @@ export async function fetchTradeCandidates(
       GROUP BY e.collection_slug
     ),
     my_have AS (
-      SELECT e.collection_slug,
+      SELECT e.collection_slug, ${place} AS place,
         bool_or(l.list_type = 'have' OR (l.list_type = 'sale' AND coalesce(f.takes_swaps, l.takes_swaps)))
           AS on_have,
         bool_or(l.list_type = 'sale') AS on_sale
@@ -198,15 +184,15 @@ export async function fetchTradeCandidates(
     matched AS (
       -- a swap when the list offers swaps and my want list takes them; a sale when it is a sale
       -- list and my want list buys. A Sell or swap entry can be both
-      SELECT p.user_id, p.id AS list_id, p.updated_at, p.match_sale, p.match_have, true AS they_have,
+      SELECT p.user_id, p.id AS list_id, p.updated_at, true AS they_have,
         ${offersSwapsSql("p")} AND w.match_have AS trade, p.list_type = 'sale' AND w.match_sale AS sale,
-        e.collection_slug, e.objekt_id
+        e.collection_slug, w.place, e.objekt_id
       FROM ${entries.theyHave}
       JOIN my_want w ON w.collection_slug = e.collection_slug
       WHERE p.list_type IN ('have', 'sale') AND ${offerMatchesWantSql("p", "w")}
       UNION ALL
-      SELECT p.user_id, p.id, p.updated_at, p.match_sale, p.match_have, false,
-        p.match_have AND h.on_have, false, e.collection_slug, NULL
+      SELECT p.user_id, p.id, p.updated_at, false,
+        p.match_have AND h.on_have, false, e.collection_slug, h.place, NULL
       FROM ${entries.theyWant}
       JOIN my_have h ON h.collection_slug = e.collection_slug
       WHERE p.list_type = 'want' AND ((p.match_have AND h.on_have) OR (p.match_sale AND h.on_sale))
@@ -214,33 +200,30 @@ export async function fetchTradeCandidates(
     grouped AS (
       SELECT
         user_id,
-        count(DISTINCT collection_slug) FILTER (WHERE they_have) AS a,
-        count(DISTINCT collection_slug) FILTER (WHERE NOT they_have) AS b,
-        count(DISTINCT collection_slug) FILTER (WHERE they_have AND trade) AS a_t,
-        count(DISTINCT collection_slug) FILTER (WHERE NOT they_have AND trade) AS b_t,
-        -- ordered, as they_want's DISTINCT is, by slug then list: the offer picker prefills in this
-        -- order and cuts at its side limit, so it must not follow the query plan. Every field
-        -- emitted is a key, so rows that tie are identical
-        coalesce(
-          json_agg(json_build_object(
-            'listId', list_id, 'slug', collection_slug, 'objektId', objekt_id,
-            'swap', trade, 'sale', sale
-          ) ORDER BY collection_slug, list_id, objekt_id NULLS LAST, trade, sale)
-            FILTER (WHERE they_have),
-          '[]'
-        ) AS they_have,
-        coalesce(
-          json_agg(DISTINCT jsonb_build_object(
-            'listId', list_id, 'slug', collection_slug, 'matchSale', match_sale, 'matchHave', match_have
-          ))
-            FILTER (WHERE NOT they_have),
-          '[]'
-        ) AS they_want,
-        max(updated_at) AS updated_at,
-        jsonb_object_agg(list_id, updated_at) AS list_updated_at
+        count(DISTINCT place) FILTER (WHERE they_have) AS a,
+        count(DISTINCT place) FILTER (WHERE NOT they_have) AS b,
+        count(DISTINCT place) FILTER (WHERE they_have AND trade) AS a_t,
+        count(DISTINCT place) FILTER (WHERE NOT they_have AND trade) AS b_t,
+        -- slug then list, never the plan's order: the offer picker cuts at its side limit. Each
+        -- order is a start of the longest, so one sort serves them all
+        json_agg(collection_slug ${entryOrder}) FILTER (WHERE they_have) AS have_slugs,
+        json_agg(list_id ${entryOrder}) FILTER (WHERE they_have) AS have_lists,
+        json_agg(objekt_id ${entryOrder}) FILTER (WHERE they_have) AS have_objekts,
+        json_agg(trade ${entryOrder}) FILTER (WHERE they_have) AS have_swap,
+        json_agg(sale ${entryOrder}) FILTER (WHERE they_have) AS have_sale,
+        json_agg(collection_slug ORDER BY place, list_id) FILTER (WHERE NOT they_have) AS want_slugs,
+        json_agg(list_id ORDER BY place, list_id) FILTER (WHERE NOT they_have) AS want_lists,
+        max(updated_at) AS updated_at
       FROM matched
       GROUP BY user_id
       ${HAVING[filter]}
+    ),
+    list_of AS (
+      SELECT user_id, jsonb_object_agg(id, jsonb_build_object(
+        'updatedAt', updated_at, 'matchSale', match_sale, 'matchHave', match_have
+      )) AS lists
+      FROM partner_lists
+      GROUP BY user_id
     ),
     -- every partner list's post keys and each key's lead, per person, apart from matched so it
     -- keeps one row per entry; the caller keeps the matched lists' (keyMatchedLists)
@@ -257,9 +240,11 @@ export async function fetchTradeCandidates(
       FROM (SELECT DISTINCT user_id, post_key, lead_id FROM partner_post) leads
       GROUP BY user_id
     )
-    SELECT g.user_id, g.list_updated_at, coalesce(po.post_of, '{}') AS post_of,
-      coalesce(pl.post_leads, '{}') AS post_leads, g.they_have, g.they_want
+    SELECT g.user_id, lo.lists, coalesce(po.post_of, '{}') AS post_of,
+      coalesce(pl.post_leads, '{}') AS post_leads, g.have_slugs, g.have_lists, g.have_objekts,
+      g.have_swap, g.have_sale, g.want_slugs, g.want_lists
     FROM grouped g
+    JOIN list_of lo ON lo.user_id = g.user_id
     LEFT JOIN post_of po ON po.user_id = g.user_id
     LEFT JOIN post_leads pl ON pl.user_id = g.user_id
     ORDER BY ${ORDER[filter]}, g.updated_at DESC, g.user_id
@@ -269,21 +254,5 @@ export async function fetchTradeCandidates(
     ? await withoutNestedLoops<CandidateRow>(query)
     : await db.execute<CandidateRow>(query);
 
-  return result.rows.map((row) => {
-    const { postOf, postLeads } = keyMatchedLists(
-      row.post_of,
-      row.post_leads,
-      Object.keys(row.list_updated_at),
-    );
-    return {
-      userId: row.user_id,
-      listUpdatedAt: Object.fromEntries(
-        Object.entries(row.list_updated_at).map(([id, at]) => [id, new Date(at).toISOString()]),
-      ),
-      postOf,
-      postLeads,
-      theyHave: row.they_have,
-      theyWant: row.they_want,
-    };
-  });
+  return result.rows.map(toCandidate);
 }

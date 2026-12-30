@@ -50,7 +50,6 @@ import { canShowMatches } from "@/features/trade/show-matches";
 import { NearMatches, ShowMyMatches } from "@/features/trade/show-my-matches";
 import { useListMatches } from "@/features/trade/use-list-matches";
 import { useCurrentUser, useUserLists } from "@/features/user/hooks";
-import { formatCount } from "@/lib/number";
 import { refusalText } from "@/lib/refusal";
 import { m } from "@/paraglide/messages";
 import { allTicked, useClearSelectionOnNavigate, useSelection } from "@/stores/selection";
@@ -578,14 +577,8 @@ function ListEntries() {
         objekts={untransferable}
         slug={list.slug}
         finalFocus={() => document.getElementById(LIST_TITLE_ID)}
-        className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2"
-      >
-        <p className="text-muted-foreground text-sm text-pretty">
-          {untransferable.length === 1
-            ? m.list_untransferable_one()
-            : m.list_untransferable_some({ count: formatCount(untransferable.length) })}
-        </p>
-      </RemoveUntransferable>
+        className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm"
+      />
 
       <FixSets
         entries={ownerSees ? (wholeList ?? []) : []}

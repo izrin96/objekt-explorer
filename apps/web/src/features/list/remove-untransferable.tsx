@@ -1,7 +1,8 @@
 import type { ListObjekt } from "@repo/lib/types/objekt";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
 
 import { RemoveFromListDialog } from "./remove-from-list-dialog";
@@ -13,22 +14,43 @@ export function RemoveUntransferable({
   slug,
   finalFocus,
   className,
-  children,
+  icon,
+  text,
 }: {
   objekts: ListObjekt[];
   slug: string;
   finalFocus: () => HTMLElement | null;
   className?: string;
-  children?: ReactNode;
+  icon?: ReactNode;
+  text?: string;
 }) {
   const [open, setOpen] = useState(false);
+  // Safari doesn't focus a clicked button, so the dialog's default return would miss it.
+  const button = useRef<HTMLButtonElement>(null);
+  const one = objekts.length === 1;
+  const count = formatCount(objekts.length);
 
   return (
     <>
       {objekts.length > 0 ? (
         <div className={className}>
-          {children}
-          <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+          <p className="text-muted-foreground flex min-w-0 items-start gap-1.5 text-pretty">
+            {icon}
+            <span>
+              {text ?? (one ? m.list_untransferable_one() : m.list_untransferable_some({ count }))}
+            </span>
+          </p>
+          <Button
+            ref={button}
+            aria-label={
+              one
+                ? m.list_untransferable_remove_one()
+                : m.list_untransferable_remove_some({ count })
+            }
+            variant="outline"
+            size="xs"
+            onClick={() => setOpen(true)}
+          >
             {m.list_untransferable_remove()}
           </Button>
         </div>
@@ -38,7 +60,7 @@ export function RemoveUntransferable({
         onOpenChange={setOpen}
         objekts={objekts}
         slug={slug}
-        finalFocus={finalFocus}
+        finalFocus={() => button.current ?? finalFocus()}
         keepSelection
         title={m.list_untransferable_remove_title()}
         description={m.list_untransferable_remove_description()}

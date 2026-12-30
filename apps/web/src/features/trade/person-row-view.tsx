@@ -258,7 +258,7 @@ export const PersonRow = memo(function PersonRow({
         <Button
           variant="outline"
           size="sm"
-          className="mt-3"
+          className="mt-3 h-auto max-w-full py-1 wrap-anywhere whitespace-normal sm:h-auto sm:min-h-7"
           onClick={() => {
             flushSync(() => setExpanded(true));
             moreRef.current?.focus();

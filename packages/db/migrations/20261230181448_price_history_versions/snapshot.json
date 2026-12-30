@@ -1,0 +1,217 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "5992f9ca-a91b-4571-9d20-f630eeffee20",
+  "prevIds": [
+    "ebb293da-d7f3-4ec8-8527-ae22fceded4b"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "collection_price_history",
+        "original_floor_usd"
+      ],
+      "writes": [
+        "s|col|public.collection_price_history.original_floor_usd",
+        "n|col|public.collection_price_history.original_floor_usd",
+        "e|col|public.collection_price_history.original_floor_usd"
+      ],
+      "reads": [
+        "n|tbl|public.collection_price_history",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "collection_price_history",
+        "original_median_usd"
+      ],
+      "writes": [
+        "s|col|public.collection_price_history.original_median_usd",
+        "n|col|public.collection_price_history.original_median_usd",
+        "e|col|public.collection_price_history.original_median_usd"
+      ],
+      "reads": [
+        "n|tbl|public.collection_price_history",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "collection_price_history",
+        "original_listing_count"
+      ],
+      "writes": [
+        "s|col|public.collection_price_history.original_listing_count",
+        "n|col|public.collection_price_history.original_listing_count",
+        "e|col|public.collection_price_history.original_listing_count"
+      ],
+      "reads": [
+        "n|tbl|public.collection_price_history",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "collection_price_history",
+        "reprint_floor_usd"
+      ],
+      "writes": [
+        "s|col|public.collection_price_history.reprint_floor_usd",
+        "n|col|public.collection_price_history.reprint_floor_usd",
+        "e|col|public.collection_price_history.reprint_floor_usd"
+      ],
+      "reads": [
+        "n|tbl|public.collection_price_history",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "collection_price_history",
+        "reprint_median_usd"
+      ],
+      "writes": [
+        "s|col|public.collection_price_history.reprint_median_usd",
+        "n|col|public.collection_price_history.reprint_median_usd",
+        "e|col|public.collection_price_history.reprint_median_usd"
+      ],
+      "reads": [
+        "n|tbl|public.collection_price_history",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "collection_price_history",
+        "reprint_listing_count"
+      ],
+      "writes": [
+        "s|col|public.collection_price_history.reprint_listing_count",
+        "n|col|public.collection_price_history.reprint_listing_count",
+        "e|col|public.collection_price_history.reprint_listing_count"
+      ],
+      "reads": [
+        "n|tbl|public.collection_price_history",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "collection_price_history",
+        "name": "original_floor_usd",
+        "type": "real",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "collection_price_history",
+        "name": "original_median_usd",
+        "type": "real",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "collection_price_history",
+        "name": "original_listing_count",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "collection_price_history",
+        "name": "reprint_floor_usd",
+        "type": "real",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "collection_price_history",
+        "name": "reprint_median_usd",
+        "type": "real",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "collection_price_history",
+        "name": "reprint_listing_count",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

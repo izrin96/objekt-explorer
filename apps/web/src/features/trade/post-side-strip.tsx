@@ -1,6 +1,6 @@
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { Link } from "@tanstack/react-router";
-import { type ReactNode, type RefObject } from "react";
+import { type ReactNode } from "react";
 
 import { MoreCount } from "@/components/shared/more-count";
 import { getListLinkOption } from "@/features/list/list-link";
@@ -15,13 +15,12 @@ import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
 import { MatchedListsChip } from "./matched-lists";
-import { PostStrip, SIDE_LINK } from "./post-side";
+import { PostStrip, SeeAllButton, SIDE_LINK } from "./post-side";
 import type { PersonPostData } from "./post-types";
 import { RuleTiles } from "./rule-tile";
 import { offerActions } from "./set-offer-actions";
 import { SetTiles } from "./set-tile";
 import { feedSetViews, looseCopies } from "./set-tiles";
-import { SideItemsSheet } from "./side-items-sheet";
 import type { SideProps } from "./side-props";
 
 const STRIP_MORE =
@@ -39,6 +38,7 @@ export function SideStrip({
   collections,
   onOpen,
   onShowAll,
+  onSeeAll,
   label,
   note,
   onOfferSet,
@@ -51,17 +51,17 @@ export function SideStrip({
   ruleMatches?: PersonPostData["ruleMatches"];
   collections: Readonly<Record<string, ValidObjekt | undefined>>;
   onShowAll: (returnTo?: HTMLElement | null) => void;
+  onSeeAll: () => void;
 }) {
   const { list } = side;
   const role = LIST_TYPE_LABEL[side.role]();
-  const inCollections = narrowed && count > 0;
-  const total = inCollections ? side.collectionCount : side.copyCount + side.others;
   const near = side.near;
   const ratioSide = ratioSideOf(side.role);
   const sets =
     side.sets &&
     feedSetViews(side.sets, { collections, currency: list.currency, near: near?.verb });
-  const roleText = narrowed && count === 0 ? `${role} ${side.copyCount}` : role;
+  // during a deploy an old server's answer has no `shownCount`
+  const roleText = narrowed && count === 0 ? `${role} ${side.shownCount ?? side.copyCount}` : role;
   const text = (
     <>
       {label !== undefined ? (
@@ -130,7 +130,7 @@ export function SideStrip({
       }))}
       ratioSide={ratioSide ?? undefined}
       hidden={side.more}
-      copies={inCollections ? undefined : looseCopies(side)}
+      copies={narrowed ? undefined : looseCopies(side)}
       rules={
         side.rules.length > 0 ? (
           <RuleTiles
@@ -163,78 +163,8 @@ export function SideStrip({
         </button>
       )}
       othersLink={
-        narrowed && total > 0 ? (
-          label !== undefined ? (
-            <button
-              type="button"
-              className={cn(
-                "text-muted-foreground hover:text-foreground cursor-pointer text-xs whitespace-nowrap",
-                SIDE_LINK,
-              )}
-              onClick={() => onShowAll()}
-            >
-              {m.trade_strip_total({ total: formatCount(total) })}
-            </button>
-          ) : (
-            <Link
-              {...getListLinkOption(list)}
-              className={cn(
-                "text-muted-foreground hover:text-foreground text-xs whitespace-nowrap",
-                SIDE_LINK,
-              )}
-            >
-              {m.trade_strip_total({ total: formatCount(total) })}
-            </Link>
-          )
-        ) : undefined
-      }
-    />
-  );
-}
-
-export function SideAllDialog({
-  side,
-  narrowed,
-  collections,
-  onOpen,
-  open,
-  onOpenChange,
-  finalFocus,
-  actions,
-  label,
-  onOfferSet,
-  ratio,
-}: SideProps & {
-  onOfferSet?: (set: SetTileView) => void;
-  collections: Readonly<Record<string, ValidObjekt | undefined>>;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  finalFocus?: RefObject<HTMLElement | null>;
-  actions?: ReactNode;
-  ratio?: string;
-}) {
-  return (
-    <SideItemsSheet
-      side={side}
-      narrowed={narrowed}
-      open={open}
-      onOpenChange={onOpenChange}
-      onOpen={onOpen}
-      finalFocus={finalFocus}
-      actions={actions}
-      ratio={ratio}
-      label={label}
-      onOfferSet={onOfferSet}
-      rules={
-        side.rules.length > 0 ? (
-          <RuleTiles
-            tiles={side.rules}
-            collections={collections}
-            onOpen={(objekt) => {
-              onOpenChange(false);
-              onOpen(objekt);
-            }}
-          />
+        narrowed && (side.hasRules || side.allCount > 1) ? (
+          <SeeAllButton side={side} label={label} onClick={onSeeAll} />
         ) : undefined
       }
     />

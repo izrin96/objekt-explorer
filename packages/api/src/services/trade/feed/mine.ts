@@ -23,13 +23,13 @@ import { bumpTradeVersions } from "../../moderation/safety-cache";
 import { matchableList, matchableListSql } from "../lists";
 import { fetchAddresses } from "../matches/holdings";
 import { feedListColumns, fetchPostRows, postOfFeedRow } from "./entries";
-import { postsCte } from "./query";
+import { postsCteOfOwners } from "./query";
 
 async function fetchOwnPosts(userId: string) {
   const [postRows, ownLists, rowById] = await Promise.all([
     db.execute<{ id: number; partner_id: number | null; post_id: number }>(sql`
-      WITH ${postsCte}
-      SELECT posts.id, posts.partner_id, posts.post_id FROM posts WHERE posts.user_id = ${userId}
+      WITH ${postsCteOfOwners([userId])}
+      SELECT posts.id, posts.partner_id, posts.post_id FROM posts
     `),
     db
       .select({ ...feedListColumns, postOnly: lists.postOnly })

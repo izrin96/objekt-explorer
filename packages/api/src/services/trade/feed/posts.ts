@@ -5,7 +5,12 @@ import { inArray } from "drizzle-orm";
 import { isMessageable, toMessagePref } from "../../../lib/chat-rules";
 import { withoutUnheldProfile } from "../../../lib/lost-profile";
 import { iso } from "../../../lib/time";
-import { type AskedSide, assemblePost, type VersionFilter } from "../../../lib/trade-feed";
+import {
+  type AskedSide,
+  assemblePost,
+  describedRules,
+  type VersionFilter,
+} from "../../../lib/trade-feed";
 import { addressesByUser, nicknamesByAddress, toPartnerIdentity } from "../../../lib/trade-rank";
 import { reprintChoice } from "../../../lib/trade-reprint";
 import { browseMode, matchesViewer, narrowViewer, type Viewer } from "../../../lib/trade-viewer";
@@ -184,18 +189,10 @@ export async function loadPosts(ctx: LoadContext, rows: FeedRow[], need: number)
           copyCount: side.copyCount,
           others: side.others,
           collectionCount: side.collectionCount,
-          rules: side.rules.flatMap((tile) => {
-            const rule = ruleDefs.get(tile.ruleId);
-            if (!rule) return [];
-            return [
-              {
-                ...tile,
-                rule,
-                matched: viewer ? tile.matched : null,
-                matchedSlugs: viewer ? tile.matchedSlugs : [],
-              },
-            ];
-          }),
+          shownCount: side.shownCount,
+          allCount: side.allCount,
+          hasRules: side.hasRules,
+          rules: describedRules(side.rules, ruleDefs, !!viewer),
           near: side.near,
         })),
         match: assembled.match,

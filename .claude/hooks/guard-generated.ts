@@ -1,17 +1,19 @@
 // PreToolUse hook (Edit|MultiEdit|Write): files that are generated, or that a shipped migration
 // pins, are never edited by hand. Exit 2 blocks.
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
-import { relative } from "node:path";
+import { existsSync, realpathSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
+
+import { worktreeOf } from "./git";
 
 const input = await Bun.stdin.json().catch(() => ({}));
 const file: unknown = input?.tool_input?.file_path;
 if (typeof file !== "string") process.exit(0);
 
-const root = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
-const path = relative(root, file)
-  .replaceAll("\\", "/")
-  .replace(/^\.claude\/worktrees\/[^/]+\//, "");
+let folder = dirname(file);
+while (!existsSync(folder)) folder = dirname(folder);
+const root = worktreeOf(realpathSync(folder));
+const path = relative(root, join(realpathSync(folder), relative(folder, file))).replaceAll("\\", "/");
 
 function block(reason: string): never {
   console.error(reason);
@@ -27,6 +29,13 @@ if (path.startsWith("apps/web/src/paraglide/") || path === "apps/web/src/routeTr
 if (/^\.(agents|claude)\/skills\/openspec(-[^/]+)?\//.test(path)) {
   block(
     `Blocked: ${path} is \`openspec update\` output: regenerate it with that command, never edit it by hand.`,
+  );
+}
+
+const text = `${input.tool_input.content ?? ""}${JSON.stringify(input.tool_input.edits ?? input.tool_input.new_string ?? "")}`;
+if (/(^|\/)\.env(\.local)?$/.test(path) && text.includes("[redacted ")) {
+  block(
+    `Blocked: this would write a hidden value over the real one in ${path}. Change it with a command that leaves the other lines alone.`,
   );
 }
 

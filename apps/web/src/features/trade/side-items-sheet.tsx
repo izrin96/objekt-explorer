@@ -36,6 +36,7 @@ import { m } from "@/paraglide/messages";
 
 import { type NearOpen, type OpenSideObjekt, type SideNear } from "./near";
 import { sideItemsOptions } from "./queries";
+import { RuleTiles } from "./rule-tile";
 import { offerActions } from "./set-offer-actions";
 import { SetTiles } from "./set-tile";
 import { feedSetViews, hasMoreMatches } from "./set-tiles";
@@ -134,7 +135,6 @@ function RingKey({ near }: { near: SideNear }) {
 export function SideItemsSheet({
   side,
   narrowed,
-  rules,
   open,
   onOpenChange,
   onOpen,
@@ -143,14 +143,17 @@ export function SideItemsSheet({
   label,
   onOfferSet,
   ratio,
+  seeAll,
+  startOnAll,
 }: SideProps & {
   onOfferSet?: (set: SetTileView) => void;
-  rules?: ReactNode;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   finalFocus?: RefObject<HTMLElement | null>;
   actions?: ReactNode;
   ratio?: string;
+  seeAll: boolean;
+  startOnAll: boolean;
 }) {
   const compare = use(SideCompareContext);
   const ratioSide = ratioSideOf(side.role);
@@ -179,6 +182,7 @@ export function SideItemsSheet({
     near: first?.near?.verb,
   });
   const ringedSets = sets.filter((set) => set.ringed);
+  const startTab = !startOnAll && first && first.matched > 0 ? "matched" : "all";
 
   const openObjekt: OpenSideObjekt = (objekt, from) => {
     onOpenChange(false);
@@ -254,10 +258,12 @@ export function SideItemsSheet({
               {side.list.description}
             </p>
           ) : null}
-          {narrowed ? (
+          {narrowed && !seeAll && first?.matched === 0 ? (
             <p className="text-muted-foreground text-xs">{m.trade_side_unfiltered()}</p>
           ) : null}
-          {rules}
+          {first?.rules ? (
+            <RuleTiles tiles={first.rules} collections={collections} onOpen={openObjekt} />
+          ) : null}
           {!first ? (
             query.isError ? (
               <div className="flex flex-col items-center gap-2 py-6 text-sm">
@@ -270,10 +276,7 @@ export function SideItemsSheet({
               <CardGridSkeleton />
             )
           ) : (
-            <Tabs
-              key={first.matched > 0 ? "matched" : "all"}
-              defaultValue={first.matched > 0 ? "matched" : "all"}
-            >
+            <Tabs key={startTab} defaultValue={startTab}>
               {first.matched > 0 ? (
                 <TabsList aria-label={m.trade_side_tabs_label()}>
                   <TabsTab value="matched">{matchLabel(first.matched)}</TabsTab>

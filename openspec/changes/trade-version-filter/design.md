@@ -35,7 +35,7 @@ See proposal.md for why. What the code has today, on `ef991a560`:
 5. A copy that is named and not `undecided`: yes for Original.
 6. Otherwise the version is not known: no.
 
-`isRelated` calls it beside the tests for `slugs` and `slug`. Stacks, marks, sets (`keptWhole`), rule tiles, "of N", "none match" and dropped posts then follow with no change. `narrowed` in `loadPosts` is also true while a version is chosen.
+`isRelated` calls it beside the tests for `slugs` and `slug`. Stacks, marks, sets (`keptWhole`), rule tiles, the shown count, "See all N", "none match" and dropped posts then follow with no change. `narrowed` in `loadPosts` is also true while a version is chosen.
 
 **Why step 3 is there:** a collection of a season never sold again is surely Original. Without the step, Original would hide a list entry that names no copy, and every copy minted in the last 25 minutes, of collections nobody could doubt.
 

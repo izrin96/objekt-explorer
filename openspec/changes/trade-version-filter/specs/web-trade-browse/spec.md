@@ -27,11 +27,11 @@ Browse and For you SHALL offer the Version filter of `web-reprints`, as the drop
 - **THEN** Version is All, and Can swap and Compare with stay as they were
 
 ### Requirement: Version narrows a post
-In Filters, Version SHALL count as one more collection filter: while Original or RS is chosen, an objekt is related only when What Version keeps on a have or sale side, or What Version keeps on a want side, keeps it too. Its sides, "of N", the "none match" lines, the posts and people left out, and the messages of an empty feed SHALL follow as Filters says, and with WTS or WTB as Post type under Version says. With All it SHALL change nothing.
+In Filters, Version SHALL count as one more collection filter: while Original or RS is chosen, an objekt is related only when What Version keeps on a have or sale side, or What Version keeps on a want side, keeps it too. Its sides, See all of a side, the "none match" lines, the posts and people left out, and the messages of an empty feed SHALL follow as Filters says, and with WTS or WTB as Post type under Version says. With All it SHALL change nothing.
 
 #### Scenario: With another filter
 - **WHEN** a visitor on Browse filters to member JiWoo and chooses RS, and a have list of 27 collections holds 5 of JiWoo, one of them with a reprint
-- **THEN** its side reads "HAVE 1" with that objekt and "of 27"
+- **THEN** its side reads "HAVE 1" with that objekt and "See all 27"
 
 #### Scenario: Nothing left on Browse
 - **WHEN** RS is chosen on Browse and no post keeps an objekt
@@ -48,7 +48,7 @@ On a have or sale side, RS SHALL keep the copies marked as reprints. Original SH
 #### Scenario: Both versions on one list
 
 - **WHEN** rin.trades's sale list "spares" holds 28 copies, two of them JiWoo 107Z, #12 and the reprint #1270, and no other reprint, and a visitor chooses RS
-- **THEN** the side shows one JiWoo 107Z tile with RS and no quantity, and "of 28"
+- **THEN** the side shows one JiWoo 107Z tile with RS and no quantity, and "See all N" with N the list's collections
 
 #### Scenario: Original chosen
 
@@ -152,12 +152,12 @@ A rule's tile SHALL count and picture only the wants Version keeps, and leave ou
 
 ### Requirement: The whole list under Version
 
-A strip's "+N" sheet SHALL show the whole list whatever version is chosen, and say that its objekts aren't filtered, as All of a list says for the other filters.
+A strip's "+N" sheet SHALL show the whole list whatever version is chosen, and say that its objekts aren't filtered when it has no tabs, as All of a list says for the other filters.
 
 #### Scenario: Opened under RS
 
 - **WHEN** RS is chosen, a sale list of 27 collections shows its reprints and "+N", and a visitor opens the sheet
-- **THEN** it says that the objekts aren't filtered and lists all 27
+- **THEN** it lists all 27 and, with no tabs, says that the objekts aren't filtered
 
 ### Requirement: Post type under Version
 

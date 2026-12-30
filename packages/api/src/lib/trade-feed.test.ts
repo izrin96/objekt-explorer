@@ -313,6 +313,65 @@ describe("assemblePost", () => {
     });
   });
 
+  test("`allCount` is what the side's sheet lists, rules left out", () => {
+    const set = { id: 7, size: 2, price: null, asks: null };
+    const held = [
+      entry(1, "have-a"),
+      entry(2, "have-a"),
+      entry(3, "have-b"),
+      { ...entry(4, "have-c"), set },
+      { ...entry(5, "have-d"), set },
+      { ...entry(6, "have-e"), ruleId: 5 },
+    ];
+    const post = assemblePost(pair!, (id) => (id === 1 ? held : []), viewer, NO_FILTER);
+    const full = fullSide("have", list({ id: 1, listType: "have" }), held, viewer);
+    expect(sideOf(post, "have")?.allCount).toBe(3);
+    expect(full.items.length + full.more + (full.sets?.length ?? 0)).toBe(3);
+  });
+
+  test("`allCount` counts each version of a want, whatever the filters keep", () => {
+    const wanted = [
+      { ...entry(1, "want-a"), version: "original" as const },
+      { ...entry(2, "want-a"), version: "reprint" as const },
+      entry(3, "want-b"),
+    ];
+    const post = assemblePost(pair!, (id) => (id === 2 ? wanted : []), viewer, {
+      ...NO_FILTER,
+      slugs: new Set(["want-a"]),
+    });
+    const full = fullSide("want", list({ id: 2, listType: "want" }), wanted, viewer);
+    expect(sideOf(post, "want")).toMatchObject({ shownCount: 2, allCount: 3, hasRules: false });
+    expect(full.items.length + full.more).toBe(3);
+  });
+
+  test("a rule the filters leave out is still the side's, and on its sheet", () => {
+    const wanted = [
+      entry(1, "want-a"),
+      { ...entry(2, "rule-a"), ruleId: 5 },
+      { ...entry(3, "rule-b"), ruleId: 6 },
+    ];
+    const post = assemblePost(pair!, (id) => (id === 2 ? wanted : []), viewer, {
+      ...NO_FILTER,
+      slugs: new Set(["want-a", "rule-a"]),
+    });
+    expect(sideOf(post, "want")?.rules.map((rule) => rule.ruleId)).toEqual([5]);
+    expect(sideOf(post, "want")).toMatchObject({ shownCount: 2, allCount: 1, hasRules: true });
+    const want = list({ id: 2, listType: "want" });
+    expect(fullSide("want", want, wanted, viewer).rules?.map((rule) => rule.ruleId)).toEqual([
+      5, 6,
+    ]);
+    expect(fullSide("want", want, wanted, viewer, { offset: 1 }).rules).toBeUndefined();
+  });
+
+  test("a side with only rules and none kept still has them", () => {
+    const ruled = [{ ...entry(1, "rule-a"), ruleId: 5 }];
+    const post = assemblePost(pair!, (id) => (id === 2 ? ruled : [entry(2, "have-a")]), viewer, {
+      ...NO_FILTER,
+      slugs: new Set(["have-a"]),
+    });
+    expect(sideOf(post, "want")).toMatchObject({ copyCount: 0, allCount: 0, hasRules: true });
+  });
+
   test("a one-way match keeps the empty side", () => {
     const oneWay = { ...viewer, want: nothing, tradeWant: nothing, saleWant: nothing };
     const post = assemblePost(pair!, of, oneWay, { ...NO_FILTER, onlyMatches: true });

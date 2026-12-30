@@ -29,6 +29,7 @@ import {
   recount as recountWith,
   startsFromCollections,
   toPartnerIdentity,
+  toCandidate,
   toRanked,
   viewerPostOf,
   withVersions,
@@ -1282,6 +1283,62 @@ describe("keyMatchedLists", () => {
       postLeads: { 100: 7, 102: 7 },
     });
     expect(keyMatchedLists({ 7: [100] }, { 100: 7 }, [])).toEqual({ postOf: {}, postLeads: {} });
+  });
+});
+
+describe("toCandidate", () => {
+  const list = (matchHave: boolean, matchSale: boolean) => ({
+    updatedAt: "2026-12-01T10:00:00.123456+00:00",
+    matchHave,
+    matchSale,
+  });
+  const row = {
+    user_id: "u1",
+    lists: { 7: list(true, true), 8: list(true, false), 9: list(false, true) },
+    post_of: { 7: [100], 8: [100], 9: [101] },
+    post_leads: { 100: 7, 101: 9 },
+    have_slugs: ["a", "b"],
+    have_lists: [7, 7],
+    have_objekts: ["1", null],
+    have_swap: [true, false],
+    have_sale: [false, true],
+    want_slugs: ["c", "c", "d"],
+    want_lists: [8, 8, 8],
+  };
+
+  test("puts the columns back together, a slug wanted twice by one list once", () => {
+    expect(toCandidate(row)).toEqual({
+      userId: "u1",
+      listUpdatedAt: { 7: "2026-12-01T10:00:00.123Z", 8: "2026-12-01T10:00:00.123Z" },
+      postOf: { 7: [100], 8: [100] },
+      postLeads: { 100: 7 },
+      theyHave: [
+        { listId: 7, slug: "a", objektId: "1", swap: true, sale: false },
+        { listId: 7, slug: "b", objektId: null, swap: false, sale: true },
+      ],
+      theyWant: [
+        { slug: "c", listId: 8, matchHave: true, matchSale: false },
+        { slug: "d", listId: 8, matchHave: true, matchSale: false },
+      ],
+    });
+  });
+
+  test("a slug two lists want stays twice", () => {
+    const { theyWant } = toCandidate({ ...row, want_slugs: ["c", "c"], want_lists: [8, 9] });
+    expect(theyWant.map((want) => want.listId)).toEqual([8, 9]);
+  });
+
+  test("a side with no match is empty", () => {
+    const none = {
+      have_slugs: null,
+      have_lists: null,
+      have_objekts: null,
+      have_swap: null,
+      have_sale: null,
+    };
+    const found = toCandidate({ ...row, ...none });
+    expect(found.theyHave).toEqual([]);
+    expect(found.listUpdatedAt).toEqual({ 8: "2026-12-01T10:00:00.123Z" });
   });
 });
 
