@@ -101,7 +101,7 @@ As an exception to Objekt drawer in `web-objekt-browser`, while an RS copy is fo
 - **THEN** Sellers counts them once under All, and once under each version
 
 ### Requirement: Daily record per version
-Beside the figures of Daily price history, each record SHALL hold the floor, the median and the number of listings of the Original and of RS, counted under the same rules at the same recording. A version with no priced listing SHALL have no floor and no median in it. In a record, a copy stays too new to be marked until the job that marks copies has passed its mint. A recording that can't tell the versions apart, because the marks can't be read, SHALL write and remove nothing. A past record SHALL never be split or changed.
+Beside the figures of Daily price history, each record SHALL hold the floor, the median and the number of listings of the Original and of RS, counted under the same rules at the same recording. A version with no priced listing SHALL have no floor and no median in it. A recording that can't tell the versions apart, because the marks can't be read, SHALL write and remove nothing. A past record SHALL never be split or changed.
 
 #### Scenario: Both for sale
 - **WHEN** a recording runs with originals of JiWoo 107Z from $5.00 and reprints from $2.00
@@ -111,13 +111,16 @@ Beside the figures of Daily price history, each record SHALL hold the floor, the
 - **WHEN** a recording runs with only originals for sale
 - **THEN** the Original's figures equal those for both, and RS has 0 listings
 
-#### Scenario: Marking behind
-- **WHEN** the job that marks copies is two hours behind, and an RS copy of JiWoo 107Z minted an hour ago is listed
-- **THEN** today's record counts it for both together and in neither version, and a recording after the mark counts it as RS
-
 #### Scenario: Marks out of reach
 - **WHEN** the marks can't be read at 14:05 UTC and can at 15:05
 - **THEN** the record of 13:05 stands until 15:05
+
+### Requirement: Marking behind in a record
+In a record, a copy SHALL stay too new to be marked until the job that marks copies has passed its mint.
+
+#### Scenario: Marking behind
+- **WHEN** the job that marks copies is two hours behind, and an RS copy of JiWoo 107Z minted an hour ago is listed
+- **THEN** today's record counts it for both together and in neither version, and a recording after the mark counts it as RS
 
 ### Requirement: Price history of one version
 With Original or RS chosen on the Market tab, the History row, its trend, the change under Floor and the chart SHALL be those of that version's records, by the rules of Price history chart, "Tracking since" being its first record. On All they SHALL be those of both together; once a day of the history has counted an RS copy, All SHALL show no trend and no change, and the chart SHALL say that it counts Original and RS together.
