@@ -121,7 +121,7 @@ The requirement "Filters" of `web-trade-browse` is far over the 500 characters `
 
 ## Risks / Trade-offs
 
-- **`reprintSides()` is slow on production** → It is timed before the release (tasks.md 3.1). If a read without the cache takes over 1 second, start from the marks instead: read the marked tokens and look them up through `list_entries_objekt_idx`. Two requests at once share one read (`getCache`).
+- **`reprintSides()` is slow on production** → It is timed before the release (tasks.md 3.1). It took 1.9 s from a laptop, with 170 to 640 ms on the server for its main statement, at most once a minute. If it shows as slow a day after the release, start from the marks instead: read the marked tokens and look them up through `list_entries_objekt_idx`. Two requests at once share one read (`getCache`).
 - **RS is still broad on want lists.** Any is the default, so many wants for the five seasons show → It is what the owner agreed: such a want does take a reprint. Post type WTS narrows it to sellers.
 - **Original hides a new copy on Trade and shows it on a list page** → A trader acts on what Trade shows, and an RS under Original costs them. The profile rule is left as it is, and `web-reprints` says both.
 - **Make offer for this objekt can pick the Original.** It names the collection, and the builder takes the first copy that can be sent, also from an RS tile. The builder shows the copy with its serial and mark, and any copy where serials are hidden → Not part of this change. A version on that link changes `web-trade-offers`, and needs its own change.

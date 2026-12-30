@@ -75,8 +75,8 @@ const hasEntryIn = (listIds: SQL, slugs: string[]) =>
 const slugIn = (slugs: string[]) => sql`e.collection_slug = ANY(${sql.param(slugs)}::text[])`;
 
 /**
- * Whether a post may keep something under RS: a lead in `reprints`, or a want in `slugs` that is
- * not for the original. Wider than what stage 2 keeps; only `reprints` lags, by a minute.
+ * Must pass every post stage 2 keeps under RS. `reprints` is cached, so a new copy can be missed
+ * until it expires.
  */
 const mayHoldReprint = (reprints: ReprintSide[], slugs: string[]) =>
   sql`(posts.id = ANY(${sql.param(listsHolding(reprints, slugs))}::int[]) OR EXISTS (
@@ -90,8 +90,8 @@ const mayHoldReprint = (reprints: ReprintSide[], slugs: string[]) =>
  * Whether a side of the post holds a collection of the viewer's that matches it. The sides come
  * from the `posts` row itself: a join back to `on_trade` scans all of it for every post.
  *
- * Under RS (`reprints`) the match itself must be one a reprint can be. A post that holds some
- * reprint and an original the viewer wants is emptied by stage 2, and leaves the page short.
+ * Under RS the matching entry itself must fit a reprint: stage 2 drops a post whose reprint and
+ * match are different entries, and enough of those leave a page short.
  */
 const matchesIndex = (index: MatchIndex, reprints?: ReprintSide[]) => {
   const holds = (slugs: string[]) =>
@@ -135,7 +135,7 @@ export type FeedQuery = {
   viewerId: string | null;
   type: PostType;
   slugs: string[] | null;
-  /** set for RS alone: the have and sale lists that hold a reprint, with which of `slugs` */
+  /** set for RS alone */
   reprints?: ReprintSide[];
   slug: string | null;
   /** the viewer's slugs by the post side they match, when matching is on */
