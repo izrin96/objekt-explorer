@@ -63,7 +63,7 @@ The condition Accept cancels by (open, not expired, not this offer, holding one 
 
 `findOffer` runs first. Without it, a stranger could name any offer id and learn whether it holds an objekt from one of their own offers.
 
-The web query is on only while the card has Accept, has a stale time of 0, and joins `offerListKeys`. `invalidateOfferLists` already runs after a send and on every `chat_changed`. Sending, accepting, withdrawing, declining and the worker all publish that to both people of each offer they touch.
+The web query is on only while the card has Accept, and has a stale time of 0. `invalidateOfferLists` refreshes it beside `offerListKeys`, without waiting for it, since an accept waits for that function. It already runs after a send and on every `chat_changed`. Sending, accepting, withdrawing, declining and the worker all publish that to both people of each offer they touch.
 
 **Cost.** One request for each opened thread with an offer to answer, batched with the thread's other reads. Two short statements, plus the names when there are any (8% of accepts). Finding the offers took 1.2 ms warm and 4.4 ms on the first run for an offer of 131 objekts in the local copy, through `offer_item_objekt_id_idx`; half of all offers hold 3 or fewer. No new index.
 
