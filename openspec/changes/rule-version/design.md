@@ -24,6 +24,8 @@ See proposal.md for why. What the code and the data say today, and how sure each
 
 ## Decisions
 
+The owner confirmed the behaviour in Decisions 2 to 5 on 2026-12-31: what an RS rule wants, that an RS rule matching no reprint can't be saved, which want decides on a list, Skip ones I own by version, and no alerts for copies already listed.
+
 ### 1. The version is on the rule and on its rows
 
 `list_rule.version`, nullable text, null being Any, as on `list_entries`. It is part of `ListRuleDef`, unlike `ratio`, because expansion and the worker need it. So `ruleDefKey` and `insertRuleCopies` must carry it, or a copy would turn an RS rule into Any.
