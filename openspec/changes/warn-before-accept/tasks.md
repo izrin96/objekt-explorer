@@ -12,10 +12,10 @@ The checks marked "local copy" use a throwaway database made from the local prod
 
 ## 2. Web
 
-- [ ] 2.1 Load `better-writing`. Add the four strings to `en.json`, `ko.json` and `ja.json`, and a pure module in `features/offers/` that picks the message and its slots from the list. Verify: its test covers none, one, two, three and five offers, as text in all three languages.
-- [ ] 2.2 Load `better-ui` and `better-accessibility`. Add the query to `features/offers/queries.ts` and its key to `offerListKeys`. Show the line in `offer-body.tsx` above the actions while Accept is shown, with links and `aria-describedby`, and as text in the accept dialog. Verify in the browser at 390 and 1440 px, in en, ko and ja: one, two and five offers; a long name wraps; both dialogs; Cancel or Accept, not a link, has focus when a dialog opens; the sender's card and a card on hold after Decline have no line.
-- [ ] 2.3 Verify the read's timing in the browser on the local copy: send an offer in another chat and come back, and the line is there; withdraw the other offer from a second account, and the line goes without a reload; make the read fail, and the card is as today and Accept works; slow it down with the thread at its end and scrolled up, and note whether Accept moves.
+- [x] 2.1 Load `better-writing`. Add the four strings to `en.json`, `ko.json` and `ja.json`, and a pure module in `features/offers/` that picks the message and its slots from the list. Verify: its test covers none, one, two, three and five offers, as text in all three languages.
+- [x] 2.2 Load `better-ui` and `better-accessibility`. Add the query to `features/offers/queries.ts` and its key to `offerListKeys`. Show the line in `offer-body.tsx` above the actions while Accept is shown, with links and `aria-describedby`, and as text in the accept dialog. Verify in the browser at 390 and 1440 px, in en, ko and ja: one, two and five offers; a long name wraps; both dialogs; Cancel or Accept, not a link, has focus when a dialog opens; the sender's card and a card on hold after Decline have no line.
+- [x] 2.3 Verify the read's timing in the browser on the local copy: send an offer in another chat and come back, and the line is there; withdraw the other offer from a second account, and the line goes without a reload; make the read fail, and the card is as today and Accept works; slow it down with the thread at its end and scrolled up, and note whether Accept moves.
 
 ## 3. Finish
 
-- [ ] 3.1 Run `bun run check` and the web build. Verify: both pass. State whether any `AGENTS.md` changed; none is expected, since the trap is in `packages/api/docs/offers.md`.
+- [x] 3.1 Run `bun run check` and the web build. Verify: both pass. State whether any `AGENTS.md` changed; none is expected, since the trap is in `packages/api/docs/offers.md`.
