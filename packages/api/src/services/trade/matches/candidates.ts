@@ -9,15 +9,10 @@ import {
   type TheyWant,
   type ViewerCollections,
 } from "../../../lib/trade-rank";
-import {
-  hiddenRowsSql,
-  offerMatchesWantSql,
-  offersSwapsSql,
-  onTradeRowsSql,
-} from "../../../lib/trade-sql";
+import { hiddenRowsSql, offerMatchesWantSql, offersSwapsSql } from "../../../lib/trade-sql";
 import type { TradeFilter } from "../../../schemas/trade";
-import { listedPost, postsCte, postsCteFor } from "../feed/query";
-import { matchableListSql, tradePartnerSql } from "../lists";
+import { listedPost, postsCte, postsCteOfOwners } from "../feed/query";
+import { tradePartnerSql } from "../lists";
 
 const HAVING: Record<TradeFilter, ReturnType<typeof sql>> = {
   all: sql``,
@@ -50,13 +45,6 @@ type CandidateRow = {
   they_have: Candidate["theyHave"];
   they_want: TheyWant[];
 };
-
-const postsCteOfOwners = (ownerIds: string[]) =>
-  postsCteFor(
-    onTradeRowsSql(
-      sql`${matchableListSql("l")} AND tp.user_id = ANY(${sql.param(ownerIds)}::text[])`,
-    ),
-  );
 
 type SideIds = { haveListIds: number[]; wantListIds: number[] };
 
