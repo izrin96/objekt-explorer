@@ -4,7 +4,7 @@ import {
   CheckCircleIcon,
   WarningIcon,
 } from "@phosphor-icons/react";
-import type { OfferItemView, OfferView } from "@repo/api/schemas/offer";
+import type { AlsoCancelledOffer, OfferItemView, OfferView } from "@repo/api/schemas/offer";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useHydrated } from "@tanstack/react-router";
@@ -30,7 +30,7 @@ import { joinList } from "@/lib/text";
 import { m } from "@/paraglide/messages";
 import { cancelOfferHold, holdOfferAction, useOfferHolds } from "@/stores/offer-holds";
 
-import { type AcceptEndSlot, acceptEndsLine, acceptEndsText, mapSlots } from "./accept-ends";
+import { acceptEndsText } from "./accept-ends";
 import { useOfferActions } from "./actions";
 import { cardAskText } from "./ask-text";
 import { noPriceNamed } from "./card-price";
@@ -124,12 +124,18 @@ export function OfferBody({
   const read =
     acceptEnds.isFetchedAfterMount && acceptEnds.failureCount === 0 && !acceptEnds.isError;
   const alsoCancelled = acceptShown && read ? (acceptEnds.data ?? []) : [];
-  const alsoCancelledLine = acceptEndsLine(alsoCancelled, (format, slots) =>
-    rich(
-      format,
-      mapSlots(slots, (slot) => <AcceptEndLink slot={slot} />),
-    ),
-  );
+  const [first, second, ...others] = alsoCancelled;
+  const alsoCancelledLine = first
+    ? rich((slots) => acceptEndsText(alsoCancelled, slots) ?? "", {
+        a: chatLink(first),
+        b: second && chatLink(second),
+        more: (
+          <Link to="/trade/mine" className={LINE_LINK}>
+            {m.offer_accept_ends_more({ count: others.length })}
+          </Link>
+        ),
+      })
+    : null;
   const alsoCancelledText = acceptEndsText(alsoCancelled);
   const alsoCancelledId = useId();
   const busy = actions.accept.isPending || actions.decline.isPending || actions.withdraw.isPending;
@@ -425,15 +431,10 @@ export function OfferBody({
   );
 }
 
-function AcceptEndLink({ slot }: { slot: AcceptEndSlot }) {
-  const className = "font-medium underline underline-offset-2";
-  return typeof slot === "number" ? (
-    <Link to="/trade/mine" className={className}>
-      {m.offer_accept_ends_more({ count: slot })}
-    </Link>
-  ) : (
-    <Link to="/messages/$id" params={{ id: String(slot.conversationId) }} className={className}>
-      {slot.partnerName}
-    </Link>
-  );
-}
+const LINE_LINK = "font-medium underline underline-offset-2";
+
+const chatLink = ({ conversationId, partnerName }: AlsoCancelledOffer) => (
+  <Link to="/messages/$id" params={{ id: String(conversationId) }} className={LINE_LINK}>
+    {partnerName}
+  </Link>
+);
