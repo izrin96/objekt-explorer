@@ -9,7 +9,6 @@ export const LONG_TAIL = {
   collection: ["locked", "missing", "edition", "color"],
   trades: [],
   progress: ["edition"],
-  stats: ["edition"],
 } as const satisfies Record<string, readonly LongTailField[]>;
 
 export function longTailCount(filters: FilterSearch, fields: readonly LongTailField[]): number {

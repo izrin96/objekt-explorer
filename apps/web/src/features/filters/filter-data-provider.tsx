@@ -4,18 +4,25 @@ import { type PropsWithChildren, useCallback, useMemo } from "react";
 import { useCosmoArtist } from "@/features/artist/use-cosmo-artist";
 import { orpc } from "@/lib/orpc";
 
+import { newestSeasonsFirst } from "./season-order";
 import { FilterDataContext } from "./use-filter-data";
 
 export function FilterDataProvider({ children }: PropsWithChildren) {
   const { data } = useSuspenseQuery(orpc.config.getFilterData.queryOptions());
   const { selectedArtistIds, selectedArtistIdSet } = useCosmoArtist();
 
-  const seasons = useMemo(() => {
+  const { seasons, newestSeasonMap } = useMemo(() => {
     const scoped =
       selectedArtistIds.length > 0
         ? data.seasonsMap.filter((a) => selectedArtistIdSet.has(a.artistId))
         : data.seasonsMap;
-    return Array.from(new Set(scoped.flatMap((a) => a.seasons)));
+    const byArtist = scoped.map((a) => a.seasons);
+    return {
+      seasons: Array.from(new Set(byArtist.flat())),
+      newestSeasonMap: new Map(
+        newestSeasonsFirst(byArtist).map((season, index) => [season, index]),
+      ),
+    };
   }, [data.seasonsMap, selectedArtistIds, selectedArtistIdSet]);
 
   const classes = useMemo(() => {
@@ -45,11 +52,22 @@ export function FilterDataProvider({ children }: PropsWithChildren) {
   );
 
   const compareSeason = useMemo(() => compareBy(seasonMap), [compareBy, seasonMap]);
+  const compareNewestSeason = useMemo(
+    () => compareBy(newestSeasonMap),
+    [compareBy, newestSeasonMap],
+  );
   const compareClass = useMemo(() => compareBy(classMap), [compareBy, classMap]);
 
   const value = useMemo(
-    () => ({ collections: data.collections, seasons, classes, compareSeason, compareClass }),
-    [data.collections, seasons, classes, compareSeason, compareClass],
+    () => ({
+      collections: data.collections,
+      seasons,
+      classes,
+      compareSeason,
+      compareNewestSeason,
+      compareClass,
+    }),
+    [data.collections, seasons, classes, compareSeason, compareNewestSeason, compareClass],
   );
 
   return <FilterDataContext value={value}>{children}</FilterDataContext>;

@@ -3,9 +3,9 @@ import { useMemo } from "react";
 import { useCosmoArtist } from "@/features/artist/use-cosmo-artist";
 import { useMemberColor } from "@/features/filters/member-colors";
 
-import type { ChartMember } from "./shape-progress";
+import type { ProgressMember } from "./shape-progress";
 
-export function useChartMembers(): ChartMember[] {
+export function useProgressMembers(): ProgressMember[] {
   const { selectedArtists } = useCosmoArtist();
   const memberColor = useMemberColor();
 

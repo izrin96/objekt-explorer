@@ -167,7 +167,6 @@ Colour off the cards has a job. Depth is flat and tonal: surfaces sit apart by a
 - **Caution Ochre**: waiting on a decision, late, stuck.
 - **Torn Red**: destructive actions; failed, cancelled and expired trades.
 - **Event dots** (mint, spin, transfer): solid dots at one lightness per theme so no event outweighs another; transfer is orange so it never reads as a warning.
-- **Season colours** (`--season-*`) belong to the objekts' art and labels, and stay out of the chrome.
 
 ## Rules
 

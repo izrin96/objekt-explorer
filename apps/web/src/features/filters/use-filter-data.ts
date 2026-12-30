@@ -5,6 +5,7 @@ type FilterDataContextValue = {
   seasons: string[];
   classes: string[];
   compareSeason: (a: string, b: string) => number;
+  compareNewestSeason: (a: string, b: string) => number;
   compareClass: (a: string, b: string) => number;
 };
 
