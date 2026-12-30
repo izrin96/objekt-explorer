@@ -7,9 +7,8 @@ import { endedByAccept, offersOf } from "./cancel";
 import { partyNames } from "./notes";
 import { findOffer } from "./state";
 
-/** The viewer's own offers that accepting `offerId` would cancel, newest first. */
 export async function acceptEnds(me: string, offerId: number): Promise<AlsoCancelledOffer[]> {
-  // first, or any offer id would tell whether it holds an objekt from one of the caller's offers
+  // the party check: without it, any offer id would tell whether it holds an objekt from one of the caller's offers
   await findOffer(offerId, me);
   const items = await db
     .select({ objektId: offerItem.objektId })

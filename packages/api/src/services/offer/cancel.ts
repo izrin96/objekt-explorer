@@ -18,7 +18,6 @@ export const cancelledColumns = {
 export const openOffersWhere = (where: ReturnType<typeof and>) =>
   and(eq(offer.status, "open"), gt(offer.expiresAt, sql`now()`), where);
 
-/** What accepting `offerId` cancels: every other open offer holding one of its objekts. */
 export const endedByAccept = (offerId: number, objektIds: string[]) =>
   openOffersWhere(
     and(
