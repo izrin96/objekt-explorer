@@ -2794,7 +2794,7 @@
   "trade_help_post_label": "投稿",
   "trade_help_post": "所持リストまたは販売リストと、それに紐付いた希望リスト。交換はあなたの投稿1つと相手の投稿1つの間で行われます。",
   "trade_composer_preview_heading": "プレビュー",
-  "trade_composer_preview_desc": "Tradeでの投稿の見え方です。ルール、新しいリスト、比率は設定した時点で保存されます。",
+  "trade_composer_preview_desc": "Tradeでの投稿の見え方です。ルール、新しいリスト、オブジェクトの比率は設定した時点で保存されます。",
   "trade_composer_all_title": "{list}のすべて",
   "trade_composer_all_desc": "このリストに{count}個。カードをタップして選択し、まとめて変更や削除ができます。",
   "trade_composer_select_list": "{list}のオブジェクトを選択",

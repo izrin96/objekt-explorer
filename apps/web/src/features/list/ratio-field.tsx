@@ -65,7 +65,7 @@ export function RatioField({
   const typed = side === "have" ? "get" : "give";
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <p className="text-sm leading-9">
+      <div className="text-sm leading-9">
         <MessageMarkup
           parts={sentence.parts(ratioPair(value ?? "", side))}
           markup={{
@@ -82,7 +82,7 @@ export function RatioField({
             ),
           }}
         />
-      </p>
+      </div>
       {hint ? (
         <p id={id} className="text-muted-foreground text-xs text-pretty">
           {hint}

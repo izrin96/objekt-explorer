@@ -10,6 +10,7 @@ import {
   PencilSimpleIcon,
   SquaresFourIcon,
 } from "@phosphor-icons/react";
+import type { ListRuleDef } from "@repo/api/schemas/list-rule";
 import { namedByLabel, startForPost } from "@repo/api/schemas/trade-post";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { Link } from "@tanstack/react-router";
@@ -21,7 +22,7 @@ import { FramePanel } from "@/components/ui/frame";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
 import { useStartConversation } from "@/features/chat/use-start-conversation";
 import { LIST_TYPE_LABEL } from "@/features/list/list-type-labels";
-import { useRuleText } from "@/features/list/rules/words";
+import { useRuleFaceText } from "@/features/list/rules/use-rule-face-text";
 import type { SetTileView } from "@/features/list/set-tile-view";
 import { TagBadges } from "@/features/list/tag-label";
 import { useSafetyDialogs } from "@/features/moderation/safety-dialogs";
@@ -114,10 +115,11 @@ export function PostBlock({
     </>
   );
   const offerRule = offerRuleOf(post.openToOffers, feedWantHolds(post.sides));
-  const ruleText = useRuleText();
+  const faceText = useRuleFaceText();
   const ratio = post.ratio ? m.ratio_post(post.ratio) : undefined;
   const loneRatio = strips.length === 1 ? ratio : undefined;
-  const ownRatios = ownRatiosText(post.ownRatios, post.sides, collections, ruleText) ?? undefined;
+  const ruleName = (rule: ListRuleDef) => faceText(rule, { total: 0 }).name;
+  const ownRatios = ownRatiosText(post.ownRatios, post.sides, collections, ruleName) ?? undefined;
   const wantInStrip = strips.some((side) => side.role === "want");
   const labelOf = (side: PostSideData) =>
     namedByLabel(side.list.name, post.number) ? title : undefined;

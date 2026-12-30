@@ -61,7 +61,7 @@ function RatioSentence({
 }) {
   const words = ownRatioWords(ratioToSend({ kind: "line", ratio })!);
   return (
-    <p className="text-sm leading-9">
+    <div className="text-sm leading-9">
       <MessageMarkup
         parts={m.ratio_post_own.parts({ give: "", get: "" })}
         markup={{
@@ -83,7 +83,7 @@ function RatioSentence({
           ),
         }}
       />
-    </p>
+    </div>
   );
 }
 
