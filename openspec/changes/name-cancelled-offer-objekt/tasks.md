@@ -2,7 +2,7 @@
 
 Each task ends with lint, typecheck and build passing for the packages it touches (`packages/api` has no build). Each brief says: no `git stash`, no write to production, no `db:*` script against production.
 
-A local copy below is a throwaway database made from the local production copy, dropped afterwards. The owner approves its use, and any test account or row in it, before the first task that needs one (1.1).
+A local copy below is a throwaway database made from the local production copy, dropped afterwards. The owner approved it on 2026-12-30 for both steps, with test accounts and rows in it, on this machine only. Nothing writes to the local production copy itself, and the migration runs only on the copy.
 
 Step 1 (groups 1 to 5) is merged and deployed before step 2 (groups 6 to 8) is merged. Nothing in step 1 mentions fixing an offer.
 
@@ -43,7 +43,7 @@ Step 1 (groups 1 to 5) is merged and deployed before step 2 (groups 6 to 8) is m
 
 - [ ] 7.1 Add `fix` to the search schema and start of `offer-link.ts`, and load it in `features/trade/offer-loader.ts`, with the empty state and the fallback to `BuilderRefused`. Verify: `offer-link.test.ts` covers the address; in a browser on a local copy, each scenario of "The address of a fix" and "An offer that can't be fixed".
 - [ ] 7.2 Fill the builder from the fix: picks, sets, money, note, post choice, and `fixes` in the send. Verify: tests in `draft.test.ts` and `post-choice.test.ts` for a set that is whole, a set with one objekt gone, `answers` true and false, and a post that is gone.
-- [ ] 7.3 Add the left-out line above both sides, the money line, and the two texts of an empty box in `SideColumn`, in place of its own text and announced in a fix (design.md, Decision 10), with the strings of Decision 6 in en, ko and ja. Verify: a test of the pure function covers each side, money that covers it, both sides empty, and an offer that is not a fix. In a browser on a local copy, at 1440 px and 390 px and in all three languages: each scenario of "A side a fix leaves empty", "Hearing that a side is empty" and "Money in a fix", and an empty side of a new offer and a counter read as before.
+- [ ] 7.3 Add the left-out line above both sides, the money line, and the two texts of an empty box in `SideColumn`, in place of its own text and announced in a fix (design.md, Decision 10), with the strings of Decision 6 in en, ko and ja. Verify: a test of the pure function covers each side, money that covers it, both sides empty, a side that was empty in the cancelled offer, and an offer that is not a fix. In a browser on a local copy, at 1440 px and 390 px and in all three languages: each scenario of "A side a fix leaves empty", "When an empty side was empty before", "Hearing that a side is empty" and "Money in a fix", and an empty side of a new offer and a counter read as before.
 - [ ] 7.4 Add the button and its string to `offer-body.tsx`, shown as design.md, Decision 7, says. Verify in a browser on a local copy: each scenario of "Fix this offer" and "A fix never reveals a block"; the button is reached and pressed by keyboard.
 
 ## 8. Step 2: close

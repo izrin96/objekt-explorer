@@ -115,7 +115,7 @@ A fix SHALL leave out every specific objekt that can't go when the page opens: i
 - **THEN** the offer is refused naming #80, which is outlined, and the other picks stay
 
 ### Requirement: A side a fix leaves empty
-A fix SHALL open also when nothing is left on one side or on both. While the presser would give objekts or money and get neither, the empty You get box SHALL read "You get nothing in this offer now. Add a replacement or money." While they would get objekts or money and give neither, the empty You give box SHALL read "You give nothing in this offer now. Add a replacement or money." The text SHALL stand in place of the box's own, and SHALL not change what can be sent.
+A fix SHALL open also when nothing is left on one side or on both. While the presser would give objekts or money and get neither, the empty You get box SHALL read "You get nothing in this offer now. Add a replacement or money." While they would get objekts or money and give neither, the empty You give box SHALL read "You give nothing in this offer now. Add a replacement or money." The text SHALL stand in place of the box's own. See When an empty side was empty before.
 
 #### Scenario: Nothing left to get
 - **WHEN** mina gives two objekts for #301, #301 was traded, and mina presses Fix this offer
@@ -140,6 +140,17 @@ A fix SHALL open also when nothing is left on one side or on both. While the pre
 #### Scenario: Not a fix
 - **WHEN** a new offer or a counter has the same picks
 - **THEN** its empty side reads as before
+
+### Requirement: When an empty side was empty before
+In a fix, an empty box SHALL say that the presser gets or gives nothing now only when the cancelled offer had objekts or money on that side. Else it SHALL read as on any offer. The text of an empty box SHALL not change what can be sent.
+
+#### Scenario: Asked for a price
+- **WHEN** mina's cancelled offer asked for two objekts of a sale post with "Ask for their price" and gave nothing, one of them was traded, and she fixes it
+- **THEN** the You give box reads as on any offer
+
+#### Scenario: Paid with money
+- **WHEN** that offer had mina pay 6,000 KRW instead, and she clears the amount in the fix
+- **THEN** the You give box reads "You give nothing in this offer now. Add a replacement or money."
 
 ### Requirement: Hearing that a side is empty
 In a fix, when the text of an empty box appears or changes while the page is open, assistive technology SHALL announce it without moving focus.
