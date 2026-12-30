@@ -184,6 +184,7 @@ export async function loadPosts(ctx: LoadContext, rows: FeedRow[], need: number)
           copyCount: side.copyCount,
           others: side.others,
           collectionCount: side.collectionCount,
+          allCount: side.allCount,
           rules: side.rules.flatMap((tile) => {
             const rule = ruleDefs.get(tile.ruleId);
             if (!rule) return [];

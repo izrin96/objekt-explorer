@@ -389,6 +389,12 @@ export function assemblePost<L extends TradeList>(
     );
     const copyCount = related.length;
     const collectionCount = new Set(entries.map((entry) => entry.slug)).size;
+    // must equal `fullSide`'s cards and sets, which the strip's "See all N" opens
+    const allCount = new Set(
+      entries
+        .filter((entry) => entry.ruleId === undefined)
+        .map((entry) => (entry.set ? `set ${entry.set.id}` : stackKey(entry))),
+    ).size;
     return {
       role,
       list,
@@ -398,6 +404,7 @@ export function assemblePost<L extends TradeList>(
       copyCount,
       others: entries.length - related.length,
       collectionCount,
+      allCount,
       rules,
       ...(sets && { sets, moreSets, setCopies }),
       near: near ? { verb: near.verb, count: near.slugs.length, listIds: near.listIds } : undefined,

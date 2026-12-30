@@ -289,15 +289,12 @@ export function EmptySide({
       {detail}
     </>
   );
-  if (label !== undefined) {
-    if (side.others === 0) {
-      return <span className="text-muted-foreground w-fit text-xs">{text}</span>;
-    }
+  if (side.others > 0 && (label !== undefined || side.allCount > 0)) {
     return (
       <button
         type="button"
         className={cn(
-          "text-muted-foreground hover:text-foreground w-fit cursor-pointer text-start text-xs",
+          "text-muted-foreground hover:text-foreground w-fit cursor-pointer py-1 text-start text-xs",
           SIDE_LINK,
         )}
         onClick={onShowAll}
@@ -305,6 +302,9 @@ export function EmptySide({
         {text}
       </button>
     );
+  }
+  if (label !== undefined) {
+    return <span className="text-muted-foreground w-fit text-xs">{text}</span>;
   }
   return (
     <Link

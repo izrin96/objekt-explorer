@@ -1142,7 +1142,7 @@
   "trade_side_open_list": "Open list",
   "trade_side_tabs_label": "Objekts to show",
   "trade_side_unfiltered": "The objekts below aren't filtered: they're the whole list.",
-  "trade_strip_total": "of {total}",
+  "trade_strip_see_all": "See all {total}",
   "trade_strip_none_you_have": "none you have",
   "trade_strip_none_you_want": "none you want",
   "trade_bumped_at": "Bumped {time}",

@@ -130,12 +130,14 @@ export function PostBlock({
   const [mounted, setMounted] = useState<ReadonlySet<number>>(new Set());
   const returnRef = useRef<HTMLElement | null>(null);
   const [returns, setReturns] = useState(false);
+  const [startOnAll, setStartOnAll] = useState(false);
   const [reportRequest, setReportRequest] = useState(0);
-  const showAll = (listId: number, returnTo: HTMLElement | null = null) => {
+  const showAll = (listId: number, returnTo: HTMLElement | null = null, onAll = false) => {
     // committed closed first: Base UI skips the enter animation of a sheet that mounts open
     if (!mounted.has(listId))
       flushSync(() => setMounted((current) => new Set(current).add(listId)));
     returnRef.current = returnTo;
+    setStartOnAll(onAll);
     setReturns(returnTo !== null);
     setAllOpen(listId);
   };
@@ -339,6 +341,7 @@ export function PostBlock({
               collections={collections}
               onOpen={openFrom(side)}
               onShowAll={(returnTo) => showAll(side.list.id, returnTo)}
+              onSeeAll={() => showAll(side.list.id, null, true)}
               onOfferSet={offerSet(side)}
               label={labelOf(side)}
               note={
@@ -406,7 +409,7 @@ export function PostBlock({
           </MenuPopup>
         </Menu>
       ) : null}
-      {viewable
+      {shown.sides
         .filter((side) => mounted.has(side.list.id))
         .map((side) => (
           <SideAllDialog
@@ -422,6 +425,7 @@ export function PostBlock({
             ratio={post.ratio ? m.ratio_post(post.ratio) : undefined}
             actions={sheetActions}
             label={labelOf(side)}
+            startOnAll={startOnAll}
           />
         ))}
       {reportRequest > 0 && anchor ? (

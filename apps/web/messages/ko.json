@@ -1142,7 +1142,7 @@
   "trade_side_open_list": "리스트 열기",
   "trade_side_tabs_label": "표시할 오브젝트",
   "trade_side_unfiltered": "아래 오브젝트는 필터가 적용되지 않은 리스트 전체입니다.",
-  "trade_strip_total": "전체 {total}개",
+  "trade_strip_see_all": "전체 {total}개 보기",
   "trade_strip_none_you_have": "내가 보유한 것 없음",
   "trade_strip_none_you_want": "내가 원하는 것 없음",
   "trade_bumped_at": "{time} 끌어올림",

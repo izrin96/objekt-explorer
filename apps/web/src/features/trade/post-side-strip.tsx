@@ -39,6 +39,7 @@ export function SideStrip({
   collections,
   onOpen,
   onShowAll,
+  onSeeAll,
   label,
   note,
   onOfferSet,
@@ -51,11 +52,11 @@ export function SideStrip({
   ruleMatches?: PersonPostData["ruleMatches"];
   collections: Readonly<Record<string, ValidObjekt | undefined>>;
   onShowAll: (returnTo?: HTMLElement | null) => void;
+  onSeeAll: () => void;
 }) {
   const { list } = side;
   const role = LIST_TYPE_LABEL[side.role]();
   const inCollections = narrowed && count > 0;
-  const total = inCollections ? side.collectionCount : side.copyCount + side.others;
   const near = side.near;
   const ratioSide = ratioSideOf(side.role);
   const sets =
@@ -163,29 +164,14 @@ export function SideStrip({
         </button>
       )}
       othersLink={
-        narrowed && total > 0 ? (
-          label !== undefined ? (
-            <button
-              type="button"
-              className={cn(
-                "text-muted-foreground hover:text-foreground cursor-pointer text-xs whitespace-nowrap",
-                SIDE_LINK,
-              )}
-              onClick={() => onShowAll()}
-            >
-              {m.trade_strip_total({ total: formatCount(total) })}
-            </button>
-          ) : (
-            <Link
-              {...getListLinkOption(list)}
-              className={cn(
-                "text-muted-foreground hover:text-foreground text-xs whitespace-nowrap",
-                SIDE_LINK,
-              )}
-            >
-              {m.trade_strip_total({ total: formatCount(total) })}
-            </Link>
-          )
+        narrowed && side.allCount > 0 ? (
+          <button
+            type="button"
+            className={cn("cursor-pointer py-1 text-xs whitespace-nowrap", SIDE_LINK)}
+            onClick={onSeeAll}
+          >
+            {m.trade_strip_see_all({ total: formatCount(side.allCount) })}
+          </button>
         ) : undefined
       }
     />
@@ -204,6 +190,7 @@ export function SideAllDialog({
   label,
   onOfferSet,
   ratio,
+  startOnAll,
 }: SideProps & {
   onOfferSet?: (set: SetTileView) => void;
   collections: Readonly<Record<string, ValidObjekt | undefined>>;
@@ -212,6 +199,7 @@ export function SideAllDialog({
   finalFocus?: RefObject<HTMLElement | null>;
   actions?: ReactNode;
   ratio?: string;
+  startOnAll: boolean;
 }) {
   return (
     <SideItemsSheet
@@ -223,6 +211,7 @@ export function SideAllDialog({
       finalFocus={finalFocus}
       actions={actions}
       ratio={ratio}
+      startOnAll={startOnAll}
       label={label}
       onOfferSet={onOfferSet}
       rules={

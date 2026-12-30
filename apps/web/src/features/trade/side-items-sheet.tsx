@@ -143,6 +143,7 @@ export function SideItemsSheet({
   label,
   onOfferSet,
   ratio,
+  startOnAll,
 }: SideProps & {
   onOfferSet?: (set: SetTileView) => void;
   rules?: ReactNode;
@@ -151,6 +152,7 @@ export function SideItemsSheet({
   finalFocus?: RefObject<HTMLElement | null>;
   actions?: ReactNode;
   ratio?: string;
+  startOnAll: boolean;
 }) {
   const compare = use(SideCompareContext);
   const ratioSide = ratioSideOf(side.role);
@@ -179,6 +181,7 @@ export function SideItemsSheet({
     near: first?.near?.verb,
   });
   const ringedSets = sets.filter((set) => set.ringed);
+  const startTab = !startOnAll && first && first.matched > 0 ? "matched" : "all";
 
   const openObjekt: OpenSideObjekt = (objekt, from) => {
     onOpenChange(false);
@@ -270,10 +273,7 @@ export function SideItemsSheet({
               <CardGridSkeleton />
             )
           ) : (
-            <Tabs
-              key={first.matched > 0 ? "matched" : "all"}
-              defaultValue={first.matched > 0 ? "matched" : "all"}
-            >
+            <Tabs key={startTab} defaultValue={startTab}>
               {first.matched > 0 ? (
                 <TabsList aria-label={m.trade_side_tabs_label()}>
                   <TabsTab value="matched">{matchLabel(first.matched)}</TabsTab>

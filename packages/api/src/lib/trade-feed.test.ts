@@ -313,6 +313,22 @@ describe("assemblePost", () => {
     });
   });
 
+  test("`allCount` is what the side's sheet lists, rules left out", () => {
+    const set = { id: 7, size: 2, price: null, asks: null };
+    const held = [
+      entry(1, "have-a"),
+      entry(2, "have-a"),
+      entry(3, "have-b"),
+      { ...entry(4, "have-c"), set },
+      { ...entry(5, "have-d"), set },
+      { ...entry(6, "have-e"), ruleId: 5 },
+    ];
+    const post = assemblePost(pair!, (id) => (id === 1 ? held : []), viewer, NO_FILTER);
+    const full = fullSide("have", list({ id: 1, listType: "have" }), held, viewer);
+    expect(sideOf(post, "have")?.allCount).toBe(3);
+    expect(full.items.length + full.more + (full.sets?.length ?? 0)).toBe(3);
+  });
+
   test("a one-way match keeps the empty side", () => {
     const oneWay = { ...viewer, want: nothing, tradeWant: nothing, saleWant: nothing };
     const post = assemblePost(pair!, of, oneWay, { ...NO_FILTER, onlyMatches: true });

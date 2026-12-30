@@ -287,6 +287,10 @@ const feedSideSchema = z.object({
   copyCount: z.number().int(),
   others: z.number().int(),
   collectionCount: z.number().int(),
+  allCount: z.number().int().meta({
+    description:
+      "The side's loose objekts, copies stacked, plus its sets: all of `/trade/side-items`",
+  }),
   rules: z.array(
     z.object({
       ruleId: z.number().int(),

@@ -1142,7 +1142,7 @@
   "trade_side_open_list": "リストを開く",
   "trade_side_tabs_label": "表示するオブジェクト",
   "trade_side_unfiltered": "下のオブジェクトはフィルターなしのリスト全体です。",
-  "trade_strip_total": "全 {total} 件",
+  "trade_strip_see_all": "全 {total} 件を見る",
   "trade_strip_none_you_have": "自分が所持するものなし",
   "trade_strip_none_you_want": "自分の希望なし",
   "trade_bumped_at": "{time}にバンプ",
