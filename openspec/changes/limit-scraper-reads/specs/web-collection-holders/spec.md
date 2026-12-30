@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Limit on the tab's own read
-The holders read behind the tab (`/rpc`) SHALL answer signed-out callers within the limits that `api-openapi` sets for the activity read: 60 calls a minute for one client and 300 for one network, counted apart from activity. Each holders call inside a batched request SHALL count as one call.
+The holders read behind the tab (`/rpc`) SHALL answer signed-out callers within Holders read limit in `api-openapi`, sharing its counts with the public path. Each holders call inside a batched request SHALL count as one call.
 
 #### Scenario: Script on the internal address
 - **WHEN** a signed-out script sends 100 holders calls to `/rpc` in one minute
@@ -18,14 +18,14 @@ The holders read behind the tab (`/rpc`) SHALL answer signed-out callers within 
 - **THEN** the tab loads
 
 ### Requirement: Signed-in viewers have their own holders limit
-A signed-in viewer SHALL have 60 holders calls a minute of their own. These calls SHALL NOT count towards their network's limits, and those limits SHALL NOT refuse them.
+A signed-in viewer SHALL have 60 holders calls a minute of their own, on either address. These calls SHALL NOT count towards their network's limits, and those limits SHALL NOT refuse them.
 
 #### Scenario: Busy shared network
 - **WHEN** signed-out callers have used up their network's holders limits, and a signed-in viewer on that network with the same browser opens the Holders tab
 - **THEN** the tab loads
 
-### Requirement: A refused holders call names the public path
-A holders call that the limit refuses SHALL get 429 with an English message that names `GET /api/v1/collections/{slug}/holders`, says that this path has no such limit when called without a cookie, and says that its figures can be up to about 90 minutes old. It SHALL say when to try again, as `api-openapi` sets.
+### Requirement: A refused holders call names the cached path
+A holders call that the limit refuses SHALL get 429 with an English message that names `GET /api/v1/collections/{slug}/holders`, says that without a cookie it is cached for up to about 90 minutes, and says that an answer from the cache does not count. It SHALL say when to try again, as `api-openapi` sets.
 
 #### Scenario: Script reads the message
 - **WHEN** a script on the internal address gets a 429

@@ -61,13 +61,21 @@ When the store that counts calls is down or slow, a read limit SHALL refuse nobo
 - **WHEN** the store is down and a client sends 100 requests to `GET /api/v1/activity` in a minute
 - **THEN** none of them gets 429
 
-### Requirement: Public holders reads have no client limit
-`GET /api/v1/collections/{collectionSlug}/holders` SHALL NOT be refused by the limit on the site's own holders read, and calls to it SHALL NOT count towards that limit, whether the CDN or the site answers them.
-
-#### Scenario: Refused on the internal address
-- **WHEN** a client over the limit on the site's own holders read requests `GET /api/v1/collections/{collectionSlug}/holders`
-- **THEN** it gets 200
+### Requirement: Holders read limit
+`GET /api/v1/collections/{collectionSlug}/holders` and the holders read behind the site's own tab (`/rpc`) SHALL share one limit: 60 calls a minute for one client and 300 for one network, counted apart from activity. Only a call that reaches the site SHALL count, so an answer from a shared cache SHALL NOT. A 429 SHALL tell every cache not to store it. The holders operation in the document SHALL describe the limit, its 429 and `Retry-After`.
 
 #### Scenario: Many pages the CDN does not hold
-- **WHEN** a client requests 200 different holders pages under `/api/v1` within one minute
-- **THEN** none of them gets 429
+- **WHEN** a signed-out client requests 200 different holders pages under `/api/v1` within one minute, and the CDN holds none of them
+- **THEN** 60 get 200 and 140 get 429, each with `Cache-Control: no-store`
+
+#### Scenario: Pages the CDN holds
+- **WHEN** a client over its limit requests a holders page that the CDN holds
+- **THEN** it gets 200 from the CDN
+
+#### Scenario: Moving to the other address
+- **WHEN** a client over its limit on `/rpc` requests a holders page under `/api/v1` that the CDN does not hold
+- **THEN** it gets 429
+
+#### Scenario: Activity calls do not count
+- **WHEN** a client over its limit on `GET /api/v1/activity` requests a holders page
+- **THEN** it gets 200

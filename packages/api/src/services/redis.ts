@@ -2,6 +2,7 @@ import { clientIp } from "@repo/lib/client-ip";
 import { RedisClient } from "bun";
 
 import { serverEnv } from "../env";
+import { type Budget, firstOver } from "../lib/read-budget";
 import { refuse } from "../lib/refuse";
 
 // Bun gives up after 20 reconnect attempts by default and stays down for good; this is its maximum
@@ -221,6 +222,14 @@ function warnOnce(scope: string, ...message: unknown[]) {
 async function rateLimitedFailOpen(scope: string, key: string, max: number, windowSeconds: number) {
   const attempts = await redisFailOpen(`rate-limit ${scope}`, () => rateLimit(key, windowSeconds));
   return attempts !== null && attempts > max;
+}
+
+/** Whether a call is over one of its budgets, checked in order, failing open (`rateLimitedFailOpen`). */
+export async function overBudget(scope: string, budgets: readonly Budget[], windowSeconds: number) {
+  const over = await firstOver(budgets, ({ key, max }) =>
+    rateLimitedFailOpen(scope, key, max, windowSeconds),
+  );
+  return over !== null;
 }
 
 /** A per-user limit, failing open (`rateLimitedFailOpen`). */
