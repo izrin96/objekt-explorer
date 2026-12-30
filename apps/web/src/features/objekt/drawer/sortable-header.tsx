@@ -11,6 +11,8 @@ type SortButtonProps<Key extends string> = {
   sort: SortState<Key>;
   column: Key;
   onToggle: (key: Key) => void;
+  /** says it sorts where its own header, and so `aria-sort`, is hidden */
+  pressable?: boolean;
   children: ReactNode;
 };
 
@@ -18,6 +20,7 @@ export function SortButton<Key extends string>({
   sort,
   column,
   onToggle,
+  pressable = false,
   children,
 }: SortButtonProps<Key>) {
   const active = sort.key === column;
@@ -25,9 +28,10 @@ export function SortButton<Key extends string>({
   return (
     <button
       type="button"
+      aria-pressed={pressable ? active : undefined}
       onClick={() => onToggle(column)}
       className={cn(
-        "focus-visible:ring-ring inline-flex cursor-pointer items-center gap-1 rounded-sm uppercase outline-none focus-visible:ring-2",
+        "focus-visible:ring-ring inline-flex cursor-pointer items-center gap-1 rounded-sm uppercase outline-none focus-visible:ring-2 pointer-coarse:py-1",
         active && "text-foreground",
       )}
     >

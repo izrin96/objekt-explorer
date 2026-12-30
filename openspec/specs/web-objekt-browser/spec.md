@@ -188,8 +188,8 @@ A Market tab listing row whose seller can't be messaged under the rules in `web-
 - **THEN** the row reads "メッセージを受け付けていません", as Trade rows do
 
 #### Scenario: Narrow drawer
-- **WHEN** the drawer is 360 px wide and a row shows the note
-- **THEN** the note wraps within the seller's cell and reads in full, and the table is no wider than without it
+- **WHEN** the drawer is 360 px wide and a row reads "Not taking messages"
+- **THEN** the line wraps within the seller's cell and reads in full, and the table is no wider than without it
 
 ### Requirement: Drawer card plays motion
 When a collection's media copy is a video (MP4 or WebM), the drawer's card SHALL play the site's own copy of it, never Cosmo's, muted and looping in place of the front image, with the band drawn over it as over the image, starting from the front image until the video loads. A viewer who prefers reduced motion SHALL see the front image, not the video. Cards in grids SHALL keep the still image. A media copy that is audio (M4A, MP3 or Ogg) SHALL never play on the card.

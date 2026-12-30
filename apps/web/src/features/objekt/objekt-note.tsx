@@ -22,7 +22,6 @@ export function ObjektNote({ note }: { note: string }) {
   );
 }
 
-/** The note itself on one line, cut short where it doesn't fit, opening the whole of it. */
 export function ObjektNoteText({ note, className }: { note: string; className?: string }) {
   return (
     <Popover>

@@ -187,7 +187,7 @@ export function MarketPanel({
                   className="text-right"
                   extra={
                     <div className="sm:hidden">
-                      <SortButton sort={sort} column="createdAt" onToggle={toggle}>
+                      <SortButton sort={sort} column="createdAt" onToggle={toggle} pressable>
                         {m.objekt_date()}
                       </SortButton>
                     </div>
