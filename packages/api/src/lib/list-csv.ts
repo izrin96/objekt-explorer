@@ -1,6 +1,7 @@
 import type { ListObjekt } from "@repo/lib/types/objekt";
 
 import { type ListRuleDef, ruleLine } from "../schemas/list-rule";
+import { followedRatio, type ListPost, listRatioInForce, ownRatioOf } from "../schemas/trade-ratio";
 import { escapeCSV } from "./csv";
 
 const HEADERS = [
@@ -43,10 +44,12 @@ type CsvEntry = Pick<
 export function listCsv(
   entries: CsvEntry[],
   rules: (ListRuleDef & { ratio: number | null })[],
-  listRatio: number | null,
+  list: { ratio: number | null; post: ListPost },
 ) {
   const blank = Array.from({ length: HEADERS.length - 3 }, () => "");
-  const ratioOf = (own: number | null) => String(own ?? listRatio ?? "");
+  const listRatio = listRatioInForce(list.ratio, list.post);
+  const follows = followedRatio(list.ratio, list.post);
+  const ratioOf = (own: number | null) => String(ownRatioOf(own, follows) ?? listRatio ?? "");
   return [
     HEADERS.join(","),
     ...rules.map((rule) =>

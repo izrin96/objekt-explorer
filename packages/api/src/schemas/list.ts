@@ -12,7 +12,7 @@ import { queryArray } from "./common/query";
 import { normalizeUserText } from "./common/user-text";
 import type { ObjektPreview } from "./objekts";
 import { publicProfileSchema, publicUserSchema } from "./profile";
-import { listRatioSchema, tradeRatioSchema } from "./trade-ratio";
+import { listRatioSchema, postRatioSchema, tradeRatioSchema } from "./trade-ratio";
 
 export const listTypeSchema = z.enum(["general", "sale", "have", "want"]);
 export type ListType = z.infer<typeof listTypeSchema>;
@@ -107,7 +107,7 @@ const baseListSchema = z.object({
   matchHave: z.boolean().nullish(),
   /** a sale list open to swaps (Sell or swap) */
   takesSwaps: z.boolean().nullish(),
-  /** a have or want list's trade ratio, which entries and rules without one follow */
+  /** a have or want list's trade ratio, which entries and rules without one follow; null while its post on Trade says its own */
   ratio: z.number().int().nullish(),
   user: publicUserSchema.nullish(),
   profile: publicProfileSchema.nullish(),
@@ -122,6 +122,8 @@ export const publicListSchema = baseListSchema.extend({
    * holds, itself or through its linked list, so its post page can still be linked.
    */
   tradeHandle: z.string().nullish(),
+  /** the ratio of the post the list is on Trade in, which entries and rules without one follow */
+  postRatio: postRatioSchema.nullish(),
 });
 export type PublicList = z.infer<typeof publicListSchema>;
 
@@ -131,6 +133,13 @@ export const ownListSchema = publicListSchema.extend({
   postOnly: z.boolean().optional(),
   /** the Want item "Open to other offers" of the post the list leads or wants in; null in none */
   openToOffers: z.boolean().nullable().optional(),
+  /** the list's Ratio for all as stored, also while its post's ratio replaces it */
+  ratioForAll: listRatioSchema.nullable().optional(),
+  /** what the post the list is in says about its ratio, on Trade or not; null when it never did */
+  postSays: z
+    .union([postRatioSchema, z.literal("none")])
+    .nullable()
+    .optional(),
 });
 export type OwnList = z.infer<typeof ownListSchema>;
 

@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
   followedRatio,
+  listPostOf,
   listRatioInForce,
   listRatioSchema,
   ownRatioOf,
@@ -44,6 +45,34 @@ describe("postRatioOf", () => {
 
   test("a have-led post keeps its ratio when its Want only buys", () => {
     expect(postRatioOf(row(3, 1, false), "have")).toEqual({ give: 3, get: 1 });
+  });
+});
+
+describe("listPostOf", () => {
+  const of = (onTrade: boolean, leadType: string, give: number, matchHave = true) => ({
+    ...row(give, 1, matchHave),
+    onTrade,
+    leadType,
+  });
+
+  test("the row the list is on Trade in, else the first", () => {
+    expect(listPostOf([])).toBeNull();
+    expect(listPostOf([of(false, "have", 2), of(true, "have", 3)])).toEqual({
+      onTrade: true,
+      swap: true,
+      says: { give: 3, get: 1 },
+    });
+    expect(listPostOf([of(false, "have", 2), of(false, "have", 3)])?.says).toEqual({
+      give: 2,
+      get: 1,
+    });
+  });
+
+  test("a Sell or Buy post is no swap and says nothing", () => {
+    const none = { onTrade: true, swap: false, says: null };
+    expect(listPostOf([of(true, "sale", 3)])).toEqual(none);
+    expect(listPostOf([of(true, "want", 3, false)])).toEqual(none);
+    expect(listPostOf([of(true, "want", 3)])?.swap).toBe(true);
   });
 });
 

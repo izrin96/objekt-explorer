@@ -12,7 +12,7 @@ import type { ObjektVersion } from "@repo/lib/reprint";
 
 import { type ListType, takesVersion, WANT_COUNT_MAX } from "../schemas/list";
 import type { ImportProblem, ImportRow } from "../schemas/list-import";
-import { takesRatio } from "../schemas/trade-ratio";
+import { followedRatio, type ListPost, ownRatioOf, takesRatio } from "../schemas/trade-ratio";
 import type { CopyRow } from "./list-copy";
 import { hasExact, isWanted } from "./want-count";
 
@@ -46,8 +46,10 @@ type ImportPlan<Copy> = {
   overruled: number[];
 };
 
+type ImportTarget = { listType: ListType; ratio: number | null; post: ListPost };
+
 export function planImport<Copy extends ImportCopy>(
-  list: { listType: ListType; ratio: number | null },
+  list: ImportTarget,
   rows: readonly ImportRow[],
   found: ImportFound<Copy>,
   handAdded: readonly HandAddedEntry[],
@@ -184,15 +186,16 @@ function versionPlan<Copy extends ImportCopy>(
   };
 }
 
-function valuesOf(list: { listType: ListType; ratio: number | null }, row: ImportRow) {
+function valuesOf(list: ImportTarget, row: ImportRow) {
   const priced = list.listType === "sale";
   const isQyop = priced && row.isQyop === true;
-  const ratio = takesRatio(list.listType) ? (row.ratio ?? null) : null;
+  const follows = followedRatio(list.ratio, list.post);
+  const ratio = takesRatio(list.listType) ? ownRatioOf(row.ratio ?? null, follows) : null;
   return {
     price: priced && !isQyop && row.price ? row.price : null,
     isQyop,
     note: (priced && row.note?.trim()) || null,
-    ratio: ratio === list.ratio ? null : ratio,
+    ratio: ratio === follows ? null : ratio,
   };
 }
 

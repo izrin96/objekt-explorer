@@ -464,11 +464,13 @@ describe("the export's own file", () => {
     ratio: 4,
   } satisfies Parameters<typeof listCsv>[1][number];
 
+  const NO_RATIO = { ratio: null, post: null };
+
   const read = (csv: string, listType: ListType, isProfileBind: boolean) =>
     run(parseCsv(csv) as string[][], listType, isProfileBind);
 
   test("general: the same collections, each as many times", () => {
-    const result = read(listCsv([entry, other, entry], [], null), "general", false);
+    const result = read(listCsv([entry, other, entry], [], NO_RATIO), "general", false);
     expect(result.rows).toEqual([
       { row: 2, slug: entry.slug },
       { row: 3, slug: other.slug },
@@ -486,7 +488,7 @@ describe("the export's own file", () => {
         { ...other, serial: -1, tokenId: "4003", transferable: false, isQyop: true, note: "-1" },
       ],
       [],
-      null,
+      NO_RATIO,
     );
     const result = read(csv, "sale", true);
     expect(result.rows).toEqual([
@@ -504,7 +506,7 @@ describe("the export's own file", () => {
         { ...other, serial: 2, tokenId: "2", ratio: 3 },
       ],
       [],
-      2,
+      { ratio: 2, post: null },
     );
     const result = read(csv, "have", true);
     expect(result.rows).toEqual([
@@ -522,7 +524,7 @@ describe("the export's own file", () => {
         { ...other, price: 3 },
       ],
       [],
-      null,
+      NO_RATIO,
     );
     const result = read(csv, "sale", false);
     expect(result.rows).toEqual([
@@ -537,7 +539,7 @@ describe("the export's own file", () => {
     const csv = listCsv(
       [{ ...entry, version: "original" }, { ...entry, version: "reprint" }, other],
       [],
-      null,
+      NO_RATIO,
     );
     const result = read(csv, "want", false);
     expect(result.rows).toEqual([
@@ -549,7 +551,7 @@ describe("the export's own file", () => {
   });
 
   test("want: rules counted and left out, ratios kept", () => {
-    const csv = listCsv([{ ...entry, ratio: 5 }, other, other], [rule, rule], null);
+    const csv = listCsv([{ ...entry, ratio: 5 }, other, other], [rule, rule], NO_RATIO);
     const result = read(csv, "want", false);
     expect(result.rows).toEqual([
       { row: 4, slug: entry.slug, ratio: 5 },

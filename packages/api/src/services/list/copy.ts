@@ -30,6 +30,7 @@ import {
   copyUnit,
   needsHoldings,
 } from "../../schemas/list-copy";
+import { type ListPost, listRatioInForce } from "../../schemas/trade-ratio";
 import { reprintsAmong } from "../objekt/reprint";
 import { assertProfileOwned } from "../profile";
 import { type PreparedList, writeList } from "./create";
@@ -160,7 +161,7 @@ async function groupCopied(
 }
 
 export async function writeCopy(
-  source: List,
+  source: List & { post: ListPost },
   listType: CopyTarget["listType"],
   prepared: PreparedList,
   rows: CopyRow[],
@@ -170,8 +171,9 @@ export async function writeCopy(
     const created = await writeList(tx, prepared);
     const added = await insertCopyRows(tx, created.id, rows);
     const counts = await groupCopied(tx, created.id, rows, added, sourceSets);
-    if (source.ratio !== null && carriesRatios(source.listType, listType)) {
-      await tx.update(lists).set({ ratio: source.ratio }).where(eq(lists.id, created.id));
+    const ratio = listRatioInForce(source.ratio, source.post);
+    if (ratio !== null && carriesRatios(source.listType, listType)) {
+      await tx.update(lists).set({ ratio }).where(eq(lists.id, created.id));
     }
     if (listType === "want" && source.listType === "want") {
       await copyRulesTx(tx, source.id, created.id);
@@ -182,9 +184,9 @@ export async function writeCopy(
 
 /**
  * What adding `source`'s entries to `target` would do: `planCopy` under the target's binding,
- * minus what the target already holds. A row with no ratio of its own takes the source's Ratio
- * for all, since the target keeps its own; `carried` counts what the plan counts (collections for
- * a bound target holding copies), `skipped` the rows the target already had.
+ * minus what the target already holds. The source's Ratio for all stays behind: a row with no ratio
+ * of its own follows the target. `carried` counts what the plan counts (collections for a bound
+ * target holding copies), `skipped` the rows the target already had.
  */
 export async function planCopyInto(target: List, source: List, userId: string) {
   const [plan, held] = await Promise.all([
@@ -200,10 +202,7 @@ export async function planCopyInto(target: List, source: List, userId: string) {
     readHandAdded(db, target.id),
   ]);
 
-  const ratio = carriesRatios(source.listType, target.listType) ? source.ratio : null;
-  const withRatios =
-    ratio === null ? plan.rows : plan.rows.map((row) => ({ ...row, ratio: row.ratio ?? ratio }));
-  const { rows, skipped, overLimit = 0 } = withoutHeld(withRatios, held, target.listType);
+  const { rows, skipped, overLimit = 0 } = withoutHeld(plan.rows, held, target.listType);
   const carried =
     plan.unit === "collections" && rows.some((row) => row.objektId !== null)
       ? new Set(rows.map((row) => row.collectionSlug)).size

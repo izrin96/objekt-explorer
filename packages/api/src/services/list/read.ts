@@ -21,6 +21,12 @@ import {
   WANT_COUNT_MAX,
 } from "../../schemas/list";
 import { tradeHandle } from "../../schemas/trade-person";
+import {
+  listPostOf,
+  listRatioInForce,
+  type PostRatioRow,
+  shownRatio,
+} from "../../schemas/trade-ratio";
 import { messageBarred } from "../moderation/safety";
 import { getCollectionColumns } from "../objekt/collection-columns";
 import { toPublicUser } from "../profile";
@@ -28,8 +34,9 @@ import { fetchAddresses } from "../trade/matches/holdings";
 import { fetchCollectionsBySlug } from "./collections";
 
 export async function fetchListWithEntries(lookup: ListLookup) {
-  return db.query.lists.findFirst({
+  const found = await db.query.lists.findFirst({
     with: {
+      ...postWith,
       entries: {
         where: { ruleId: { isNull: true } },
         orderBy: { id: "asc" },
@@ -37,6 +44,9 @@ export async function fetchListWithEntries(lookup: ListLookup) {
     },
     where: listWhere(lookup),
   });
+  if (!found) return null;
+  const { postLed, postWanted, ...list } = found;
+  return { ...list, post: postOf(found) };
 }
 
 function toPartialProfile(profile: Pick<UserAddress, "address" | "nickname">) {
@@ -83,10 +93,41 @@ function listWhere(lookup: ListLookup) {
     : { slug: lookup.slug };
 }
 
+const postColumns = { id: true, matchHave: true, ratioGive: true, ratioGet: true } as const;
+
 const pairWith = {
-  postLed: { columns: { id: true }, orderBy: { id: "asc" }, with: { wantList: linkedListWith } },
-  postWanted: { columns: { id: true }, orderBy: { id: "asc" }, with: { leadList: linkedListWith } },
+  postLed: {
+    columns: { ...postColumns, leadOnTrade: true },
+    orderBy: { id: "asc" },
+    with: { wantList: linkedListWith },
+  },
+  postWanted: {
+    columns: { ...postColumns, wantOnTrade: true },
+    orderBy: { id: "asc" },
+    with: { leadList: linkedListWith },
+  },
 } as const;
+
+const postWith = {
+  postLed: { ...pairWith.postLed, with: {} },
+  postWanted: { ...pairWith.postWanted, with: { leadList: { columns: { listType: true } } } },
+} as const;
+
+type PostRowsOf = {
+  listType: string;
+  postLed: (PostRatioRow & { leadOnTrade: boolean }) | null;
+  postWanted:
+    | (PostRatioRow & { wantOnTrade: boolean; leadList: { listType: string } | null })
+    | null;
+};
+
+const postOf = ({ listType, postLed, postWanted }: PostRowsOf) =>
+  listPostOf([
+    ...(postLed ? [{ ...postLed, onTrade: postLed.leadOnTrade, leadType: listType }] : []),
+    ...(postWanted?.leadList
+      ? [{ ...postWanted, onTrade: postWanted.wantOnTrade, leadType: postWanted.leadList.listType }]
+      : []),
+  ]);
 
 type PairRow<L> = {
   postLed: { wantList: L | null } | null;
@@ -99,8 +140,11 @@ const pairedListOf = <L>(row: PairRow<L>) =>
 const listWith = { userAddress: ownerAddress, ...pairWith } as const;
 
 const ownPairWith = {
-  postLed: { ...pairWith.postLed, columns: { id: true, openToOffers: true } },
-  postWanted: { ...pairWith.postWanted, columns: { id: true, openToOffers: true } },
+  postLed: { ...pairWith.postLed, columns: { ...pairWith.postLed.columns, openToOffers: true } },
+  postWanted: {
+    ...pairWith.postWanted,
+    columns: { ...pairWith.postWanted.columns, openToOffers: true },
+  },
 } as const;
 
 function readList(lookup: ListLookup) {
@@ -131,6 +175,7 @@ function listTradeHandle(row: ListRow) {
 
 function toPublicList(result: ListRow, handle: PublicList["tradeHandle"]): PublicList {
   const linked = pairedListOf(result);
+  const post = postOf(result);
   return {
     id: result.id,
     slug: result.slug,
@@ -146,7 +191,8 @@ function toPublicList(result: ListRow, handle: PublicList["tradeHandle"]): Publi
     matchSale: result.matchSale,
     matchHave: result.matchHave,
     takesSwaps: result.takesSwaps,
-    ratio: result.ratio,
+    ratio: listRatioInForce(result.ratio, post),
+    postRatio: post?.onTrade ? shownRatio(post.says) : null,
     user: result.user ? toPublicUser(result.user) : null,
     profile: result.userAddress ? toPartialProfile(result.userAddress) : null,
     description: result.description ? normalizeUserText(result.description) : null,
@@ -250,6 +296,7 @@ export async function fetchOwnedLists(
       matchHave: true,
       takesSwaps: true,
       postOnly: true,
+      ratio: true,
     },
     where: column === "userId" ? { userId: identifier } : heldProfileLists(identifier),
     with: { userAddress: ownerAddress, ...ownPairWith },
@@ -270,7 +317,7 @@ export async function fetchOwnedLists(
 
   // oxlint-disable-next-line oxc/no-map-spread
   return rows.map(({ shown, linkedList, address }) => {
-    const { userAddress, postLed, postWanted, postOnly, ...rest } = shown;
+    const { userAddress, postLed, postWanted, postOnly, ratio, ...rest } = shown;
     return {
       ...rest,
       // kept when lost: Add to list tells a bound list from a free one by it
@@ -278,6 +325,8 @@ export async function fetchOwnedLists(
       ...(column === "userId" && {
         postOnly,
         openToOffers: postLed?.openToOffers ?? postWanted?.openToOffers ?? null,
+        ratioForAll: ratio,
+        postSays: postOf(shown)?.says ?? null,
       }),
       tradeHandle: needsTradeHandle({ ...rest, linkedList }) ? handle : null,
       profile: userAddress ? toPartialProfile(userAddress) : null,
@@ -377,20 +426,27 @@ export async function fetchListPreviews(
   }));
 }
 
-/** The caller's list, whole, with `linkedListId` its partner by its `trade_post` row. */
+/** The caller's list, whole, with `linkedListId` its partner by its `trade_post` row and `post` that row. */
 export async function findOwnedList(slug: string, userId: string) {
   const found = await db.query.lists.findFirst({
     where: { slug, userId },
     with: {
-      postLed: { columns: { wantListId: true }, orderBy: { id: "asc" } },
-      postWanted: { columns: { leadListId: true }, orderBy: { id: "asc" } },
+      postLed: { ...postWith.postLed, columns: { ...postWith.postLed.columns, wantListId: true } },
+      postWanted: {
+        ...postWith.postWanted,
+        columns: { ...postWith.postWanted.columns, leadListId: true },
+      },
     },
   });
 
   if (!found) throw new ORPCError("NOT_FOUND");
 
   const { postLed, postWanted, ...list } = found;
-  return { ...list, linkedListId: postLed?.wantListId ?? postWanted?.leadListId ?? null };
+  return {
+    ...list,
+    linkedListId: postLed?.wantListId ?? postWanted?.leadListId ?? null,
+    post: postOf(found),
+  };
 }
 
 /**
@@ -401,15 +457,15 @@ export async function findOwnedList(slug: string, userId: string) {
 export async function findHeldList(slug: string, userId: string) {
   const found = await db.query.lists.findFirst({
     where: { slug, userId },
-    with: { userAddress: { columns: { userId: true } } },
+    with: { userAddress: { columns: { userId: true } }, ...postWith },
   });
 
   if (!found) throw new ORPCError("NOT_FOUND");
 
-  const { userAddress: holder, ...list } = found;
+  const { userAddress: holder, postLed, postWanted, ...list } = found;
   if (list.isProfileBind && list.profileAddress && holder?.userId !== userId) {
     refuse("FORBIDDEN", "profile_not_linked", "This Cosmo is not linked with your account");
   }
 
-  return list;
+  return { ...list, post: postOf(found) };
 }

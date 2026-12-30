@@ -41,7 +41,7 @@ test("a version whose ask comes from two rows is saved as the preview showed it"
   ];
   const plan = (sent: ImportRow[]) =>
     planImport(
-      { listType: "sale", ratio: null },
+      { listType: "sale", ratio: null, post: null },
       sent,
       { bound: false, slugs: new Set(["a"]), slugByToken: new Map(), versioned: new Set(["a"]) },
       [{ id: 1, collectionSlug: "a", objektId: null, price: 5, version: "reprint" }],

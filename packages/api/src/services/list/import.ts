@@ -13,6 +13,7 @@ import { type ImportCopy, type ImportFound, planImport } from "../../lib/list-im
 import { refuse } from "../../lib/refuse";
 import { unique } from "../../lib/unique";
 import type { ImportResult, ImportRow } from "../../schemas/list-import";
+import type { ListPost } from "../../schemas/trade-ratio";
 import { isReprint } from "../objekt/reprint";
 import { anchoredSerialIds } from "../objekt/serial-anchored";
 import { insertCopyRows } from "./copy";
@@ -21,7 +22,9 @@ import { lockList } from "./lock";
 import { touchList } from "./shared";
 import { writeSideAsks } from "./version-asks";
 
-type ImportList = Pick<List, "id" | "listType" | "isProfileBind" | "profileAddress" | "ratio">;
+type ImportList = Pick<List, "id" | "listType" | "isProfileBind" | "profileAddress" | "ratio"> & {
+  post: ListPost;
+};
 
 type DatedCopy = ImportCopy & { mintedAt: string; reprint: boolean };
 

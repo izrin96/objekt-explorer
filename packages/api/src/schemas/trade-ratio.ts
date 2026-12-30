@@ -25,6 +25,9 @@ export const takesRatio = (listType: string) => listType === "have" || listType 
 
 export const isNoRatio = ({ give, get }: PostRatio) => give === 1 && get === 1;
 
+const isSwapPost = (leadType: string, matchHave: boolean) =>
+  leadType === "have" || (leadType === "want" && matchHave);
+
 /**
  * The only reader of a post's ratio columns. A Sell or Buy post never says one, whatever they hold:
  * a build from before them leaves the old pair there when it changes the post's kind.
@@ -33,7 +36,7 @@ export function postRatioOf(
   { ratioGive, ratioGet, matchHave }: PostRatioRow,
   leadType: string,
 ): PostSays {
-  if (leadType !== "have" && !(leadType === "want" && matchHave)) return null;
+  if (!isSwapPost(leadType, matchHave)) return null;
   if (ratioGive === null || ratioGet === null) return null;
   const ratio = { give: ratioGive, get: ratioGet };
   return isNoRatio(ratio) ? "none" : ratio;
@@ -44,6 +47,20 @@ export const shownRatio = (says: PostSays): PostRatio | null => (says === "none"
 
 /** The post a list is in, null for none. */
 export type ListPost = { onTrade: boolean; says: PostSays } | null;
+
+type RowOfList = PostRatioRow & { onTrade: boolean; leadType: string };
+
+/** The post of the rows a list is in: the one it is on Trade in, else the first. */
+export function listPostOf(rows: readonly RowOfList[]) {
+  const row = rows.find(({ onTrade }) => onTrade) ?? rows[0];
+  if (!row) return null;
+  const { onTrade, leadType } = row;
+  return {
+    onTrade,
+    swap: isSwapPost(leadType, row.matchHave),
+    says: postRatioOf(row, leadType),
+  } satisfies ListPost & { swap: boolean };
+}
 
 const saidNow = (post: ListPost): PostSays => (post?.onTrade ? post.says : null);
 
