@@ -1,9 +1,11 @@
 import { db } from "@repo/db";
 import { listEntries, lists } from "@repo/db/schema";
 import { CURRENCY_ALIASES } from "@repo/lib/currency";
+import { type ObjektVersion, REPRINT_2026 } from "@repo/lib/reprint";
 import { and, eq, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
 import { alias, type AnyPgColumn } from "drizzle-orm/pg-core";
 
+import type { ListingVersions } from "../../lib/listing-versions";
 import type { MarketSummaryEntry } from "../../schemas/market";
 import { notTradeSanctioned } from "../moderation/safety";
 
@@ -118,13 +120,34 @@ export type PriceSnapshotRow = {
   pricedCount: number;
   floorUsd: number;
   medianUsd: number;
+  originalListingCount: number;
+  originalFloorUsd: number | null;
+  originalMedianUsd: number | null;
+  reprintListingCount: number;
+  reprintFloorUsd: number | null;
+  reprintMedianUsd: number | null;
 };
 
 export async function fetchPriceSnapshot(
   executor: Executor,
   rates: Record<string, number>,
+  reprintable: string[],
+  marks: ListingVersions,
 ): Promise<PriceSnapshotRow[]> {
   const priced = pricedUsd(rates);
+  const version = sql`CASE WHEN r.slug IS NULL OR ${listEntries.createdAt} < ${REPRINT_2026.opensAt}::timestamptz THEN 'original' ELSE coalesce(v.version, 'unknown') END`;
+  const figuresOf = (which: ObjektVersion) => {
+    const only = sql`FILTER (WHERE ${version} = ${which})`;
+    return {
+      count: sql<number>`(count(*) ${only})::int`,
+      floor: sql<number | null>`(min(${priced}) ${only})::float8`,
+      median: sql<
+        number | null
+      >`(percentile_cont(0.5) WITHIN GROUP (ORDER BY ${priced}) ${only})::float8`,
+    };
+  };
+  const original = figuresOf("original");
+  const reprint = figuresOf("reprint");
 
   return executor
     .select({
@@ -133,9 +156,23 @@ export async function fetchPriceSnapshot(
       pricedCount: sql<number>`count(${priced})::int`,
       floorUsd: sql<number>`min(${priced})::float8`,
       medianUsd: sql<number>`(percentile_cont(0.5) WITHIN GROUP (ORDER BY ${priced}))::float8`,
+      originalListingCount: original.count,
+      originalFloorUsd: original.floor,
+      originalMedianUsd: original.median,
+      reprintListingCount: reprint.count,
+      reprintFloorUsd: reprint.floor,
+      reprintMedianUsd: reprint.median,
     })
     .from(listEntries)
     .innerJoin(lists, eq(listEntries.listId, lists.id))
+    .leftJoin(
+      sql`unnest(${sql.param(reprintable)}::text[]) AS r(slug)`,
+      sql`r.slug = ${listEntries.collectionSlug}`,
+    )
+    .leftJoin(
+      sql`unnest(${sql.param(marks.tokens)}::text[], ${sql.param(marks.versions)}::text[]) AS v(token_id, version)`,
+      sql`v.token_id = ${listEntries.objektId}`,
+    )
     .where(countedListings(rates))
     .groupBy(listEntries.collectionSlug)
     .having(sql`count(${priced}) > 0`);
