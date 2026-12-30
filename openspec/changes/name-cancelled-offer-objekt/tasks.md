@@ -8,30 +8,38 @@ Step 1 (groups 1 to 5) is merged and deployed before step 2 (groups 6 to 8) is m
 
 ## 1. Step 1: database
 
-- [ ] 1.1 Add `gone` to `offerItem` in `packages/db/src/schema.ts` and generate the migration, with the lock timeout (design.md, Migration Plan). Verify: it runs on a local copy, existing rows read `false`, and generating again finds no difference.
+- [x] 1.1 Add `gone` to `offerItem` in `packages/db/src/schema.ts` and generate the migration, with the lock timeout (design.md, Migration Plan). Verify: it runs on a local copy, existing rows read `false`, and generating again finds no difference.
+  - Ran on a local copy on 2026-12-30: all 142,172 rows read `false`, and generating again found no change.
 
 ## 2. Step 1: accepting an offer
 
-- [ ] 2.1 In `packages/api/src/schemas/offer.ts` add the optional `gone` to the item view and to the offer payload. In `lib/offer-notes.ts` build the payload's `gone` for each reader. Verify: `offer-notes.test.ts` covers one objekt, three of one person's, both people's with the reader's own first, and none; a payload without `gone` still parses.
-- [ ] 2.2 In `services/offer/accept.ts` mark the items whose objekt and giver match the accepted offer, and pass them to the notes, with `shownCopies` read before the transaction. Verify on a local copy: accepting an offer marks the right items in two other offers, one where the objekt is the sender's and one where it is the recipient's; both people's notifications name it; an offer whose giver differs is cancelled with no mark.
-- [ ] 2.3 Return `gone` from `services/offer/view.ts`, and load the collections of `gone` in `services/notifications.ts`. Verify on a local copy: the view of an offer cancelled by a block, with a mark set by hand, returns no reason and no `gone`, and neither does its notification; an old cancelled offer reads as before.
+- [x] 2.1 In `packages/api/src/schemas/offer.ts` add the optional `gone` to the item view and to the offer payload. In `lib/offer-notes.ts` build the payload's `gone` for each reader. Verify: `offer-notes.test.ts` covers one objekt, three of one person's, both people's with the reader's own first, and none; a payload without `gone` still parses.
+- [x] 2.2 In `services/offer/accept.ts` mark the items whose objekt and giver match the accepted offer, and pass them to the notes, with `shownCopies` read before the transaction. Verify on a local copy: accepting an offer marks the right items in two other offers, one where the objekt is the sender's and one where it is the recipient's; both people's notifications name it; an offer whose giver differs is cancelled with no mark.
+  - Two other offers, three objekts taken: the sender's own and the recipient's three were marked and named for both people; the offer with another giver was cancelled unmarked; an offer asking for any copy stayed open.
+- [x] 2.3 Return `gone` from `services/offer/view.ts`, and load the collections of `gone` in `services/notifications.ts`. Verify on a local copy: the view of an offer cancelled by a block, with a mark set by hand, returns no reason and no `gone`, and neither does its notification; an old cancelled offer reads as before.
 
 ## 3. Step 1: worker
 
-- [ ] 3.1 In `apps/worker/src/lib/offer-sent.ts` add the pure functions that return the moved items to name and the stuck items (design.md, Decision 3). Verify: `offer-sent.test.ts` covers sent to a third wallet, profile unlinked, passed on by the receiver, moved between the giver's own wallets, a transfer older than the offer, and two items of one offer.
-- [ ] 3.2 Use them in `offer-upkeep.ts`: the extra transfer read for moved items only, and marks and notes in `cancelOffers`. Verify on a local copy: a run marks and names an objekt that left the wallet and one that is no longer transferable, leaves an unlinked one unnamed, and a second run changes nothing.
+- [x] 3.1 In `apps/worker/src/lib/offer-sent.ts` add the pure functions that return the moved items to name and the stuck items (design.md, Decision 3). Verify: `offer-sent.test.ts` covers sent to a third wallet, profile unlinked, passed on by the receiver, moved between the giver's own wallets, a transfer older than the offer, and two items of one offer.
+- [x] 3.2 Use them in `offer-upkeep.ts`: the extra transfer read for moved items only, and marks and notes in `cancelOffers`. Verify on a local copy: a run marks and names an objekt that left the wallet and one that is no longer transferable, leaves an unlinked one unnamed, and a second run changes nothing.
+  - Also a spin and both people's objekts at once. The second run cancelled and wrote nothing.
 
 ## 4. Step 1: card and notification
 
-- [ ] 4.1 Add the strings of design.md, Decision 6, down to the marks, in en, ko and ja, and the function in `features/offers/format.ts` that makes the lines. Verify: `format.test.ts` covers each reason for each person, several, both people's, and no marks (today's words).
-- [ ] 4.2 Show the lines and the marks in `offer-body.tsx` and `offer-side-list.tsx`. Verify in a browser on a local copy, at 1440 px and 390 px and in all three languages: each scenario of "Who ended a cancelled offer", "Several objekts went", "When the card can't say who" and "Objekts that went are marked"; a screen reader reads the mark with the objekt's name.
-- [ ] 4.3 Show the lines in the notification bell. Verify in a browser on a local copy: each scenario of `specs/web-notifications/spec.md`, the partner's name linked or styled as before in every place it stands.
+- [x] 4.1 Add the strings of design.md, Decision 6, down to the marks, in en, ko and ja, and the function in `features/offers/format.ts` that makes the lines. Verify: `format.test.ts` covers each reason for each person, several, both people's, and no marks (today's words).
+- [x] 4.2 Show the lines and the marks in `offer-body.tsx` and `offer-side-list.tsx`. Verify in a browser on a local copy, at 1440 px and 390 px and in all three languages: each scenario of "Who ended a cancelled offer", "Several objekts went", "When the card can't say who" and "Objekts that went are marked"; a screen reader reads the mark with the objekt's name.
+  - The mark is read as "Lynn C312Z #303 · Traded". A side of more than 12 tiles shows a mark past the eleventh only in the sheet, as the mark for a sent objekt does.
+- [x] 4.3 Show the lines in the notification bell. Verify in a browser on a local copy: each scenario of `specs/web-notifications/spec.md`, the partner's name linked or styled as before in every place it stands.
+  - The partner's name is bold in both places. Checked in en, ko and ja, earlier updates in en.
 
 ## 5. Step 1: close
 
-- [ ] 5.1 Go through step 1 on a local copy as both people: an objekt is traded in another offer, one leaves a wallet, one is spun, one can no longer be transferred. Verify: both people's cards and bells say who and which objekt, a cancel by a block says nothing, and no screen mentions fixing an offer; record what was seen here.
-- [ ] 5.2 Time the accept transaction on a local copy, before and after, for an objekt in the most open offers the copy has. Verify: record both here, and the plan of the new update reads `offer_item` through an index.
-- [ ] 5.3 Update `packages/api/docs/offers.md`, `packages/api/docs/notifications.md`, `apps/web/docs/offers.md` and the Trade verifier part of `apps/worker/AGENTS.md` for the mark, the names and the payload, and say here whether any other `AGENTS.md` changed. Verify: `bun run check` passes, and the docs say nothing about fixing an offer.
+- [x] 5.1 Go through step 1 on a local copy as both people: an objekt is traded in another offer, one leaves a wallet, one is spun, one can no longer be transferred. Verify: both people's cards and bells say who and which objekt, a cancel by a block says nothing, and no screen mentions fixing an offer; record what was seen here.
+  - Seen as both people on the card and in the bell: traded, left, spun, not transferable. A cancel by a block shows Cancelled and nothing else. Nothing mentions fixing an offer.
+- [x] 5.2 Time the accept transaction on a local copy, before and after, for an objekt in the most open offers the copy has. Verify: record both here, and the plan of the new update reads `offer_item` through an index.
+  - An objekt in 8 open offers, 20 alternating runs each, median (range): the transaction 18.4 ms (10.3 to 41.1) before, 18.5 ms (11.1 to 70.8) after; the whole accept 24.2 ms before, 22.7 ms after. The update took 0.1 ms and reads `offer_item` through `offer_item_objekt_id_idx`.
+- [x] 5.3 Update `packages/api/docs/offers.md`, `packages/api/docs/notifications.md`, `apps/web/docs/offers.md` and the Trade verifier part of `apps/worker/AGENTS.md` for the mark, the names and the payload, and say here whether any other `AGENTS.md` changed. Verify: `bun run check` passes, and the docs say nothing about fixing an offer.
+  - `packages/api/AGENTS.md` changed too: its table of docs names the two new sections. No other `AGENTS.md` changed.
 
 ## 6. Step 2: reading and sending a fix
 
