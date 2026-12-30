@@ -347,11 +347,10 @@ function keptWhole(entries: readonly FeedEntry[], keep: (entry: FeedEntry) => bo
   return entries.filter((entry) => (entry.set ? sets.has(entry.set.id) : keep(entry)));
 }
 
-/** How many cards and sets a side's sheet shows for these entries. */
 const tileCount = (entries: readonly FeedEntry[]) =>
   new Set(entries.map((entry) => (entry.set ? `set ${entry.set.id}` : stackKey(entry)))).size;
 
-/** Rule tiles with their rules; a rule gone since its entries were read has none. */
+/** Drops tiles whose rule was deleted after the entries were read. */
 export function describedRules<D>(
   tiles: ReturnType<typeof ruleTiles>,
   defs: ReadonlyMap<number, D>,

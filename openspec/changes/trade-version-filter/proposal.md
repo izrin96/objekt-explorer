@@ -12,7 +12,7 @@ An original and a reprint (RS) are different objekts to collectors. Profiles and
 - **A collection that can't be a reprint** is Original, even when the entry names no copy.
 - **Not known yet**: a copy too new to be marked, or an entry with no copy, shows under All only. On profiles and lists, Original still shows a copy that is too new.
 - **On For you, a want must be one the viewer can meet in the chosen version.** With RS chosen, a want the viewer could only meet with an Original is left out.
-- **It only narrows what shows**, as the other filters do: "of N", "none match", and no post with nothing left. With WTS or WTB, what is left must be on the side that type names, so WTS and RS lists people who sell a reprint. Match counts and who can swap stay the same.
+- **It only narrows what shows**, as the other filters do: the shown count, "See all N", "none match", and no post with nothing left. With WTS or WTB, what is left must be on the side that type names, so WTS and RS lists people who sell a reprint. Match counts and who can swap stay the same.
 - **Hidden where it can do nothing**: when none of the viewer's selected artists has reprints.
 - **Public API**: `GET /api/v1/trade/people` takes an optional `version`.
 
