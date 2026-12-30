@@ -11,6 +11,7 @@ import { check } from "@/test/check";
 
 import {
   floorTrend,
+  isClearWithoutYear,
   isOwnListing,
   listingPrice,
   listingSalePrice,
@@ -20,7 +21,6 @@ import {
   rowContact,
   sellerOf,
   trackingText,
-  withinLastYear,
 } from "./market-listing";
 
 const ADDRESS = "0xAbCdEf0123456789aBcDeF0123456789AbCdEf01";
@@ -289,18 +289,22 @@ describe("rowContact", () => {
   });
 });
 
-describe("withinLastYear", () => {
-  const now = new Date(2027, 0, 10).getTime();
+describe("isClearWithoutYear", () => {
+  const now = new Date(2027, 0, 10, 10).getTime();
 
   test("last month, in the year before", () => {
-    expect(withinLastYear(new Date(2026, 11, 17), now)).toBe(true);
+    expect(isClearWithoutYear(new Date(2026, 11, 17), now)).toBe(true);
   });
 
-  test("the same day a year ago", () => {
-    expect(withinLastYear(new Date(2026, 0, 10), now)).toBe(false);
+  test("the same day a year ago, later in the day", () => {
+    expect(isClearWithoutYear(new Date(2026, 0, 10, 15), now)).toBe(false);
+  });
+
+  test("the day after that", () => {
+    expect(isClearWithoutYear(new Date(2026, 0, 11), now)).toBe(true);
   });
 
   test("over a year ago", () => {
-    expect(withinLastYear(new Date(2025, 10, 26), now)).toBe(false);
+    expect(isClearWithoutYear(new Date(2025, 10, 26), now)).toBe(false);
   });
 });

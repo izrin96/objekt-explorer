@@ -23,7 +23,7 @@ import { m } from "@/paraglide/messages";
 
 import { ObjektNoteText } from "../objekt-note";
 import { ReprintChip } from "../reprint-chip";
-import { listingPrice, listingSalePrice, sellerOf, withinLastYear } from "./market-listing";
+import { isClearWithoutYear, listingPrice, listingSalePrice, sellerOf } from "./market-listing";
 
 export type RowActions = {
   message: () => void;
@@ -38,7 +38,7 @@ function ListingTime({ date }: { date: Date }) {
   return (
     <time dateTime={date.toISOString()} title={full}>
       <span className="whitespace-nowrap">
-        <span className={cn(withinLastYear(date, now) && "max-[22rem]:hidden")}>
+        <span className={cn(isClearWithoutYear(date, now) && "max-[22rem]:hidden")}>
           {day.slice(0, monthAt)}
         </span>
         {day.slice(monthAt)}

@@ -6,7 +6,7 @@ import type {
 } from "@repo/api/schemas/market";
 import { floorChange } from "@repo/api/schemas/price-history";
 import { truncateAddress } from "@repo/lib/address";
-import { subYears } from "date-fns";
+import { endOfDay, subYears } from "date-fns";
 
 import { formatUtcDay } from "@/features/market/format-utc-day";
 import { type HistoryPoint, toRows } from "@/features/market/price-history-rows";
@@ -87,8 +87,7 @@ export function listingPrice(
   return { label, priced: sale !== null, converted };
 }
 
-/** Without its year, a date reads as the last one with that month and day. */
-export const withinLastYear = (date: Date, now: number) => date > subYears(now, 1);
+export const isClearWithoutYear = (date: Date, now: number) => date > endOfDay(subYears(now, 1));
 
 export const onTradeText = (counts: { have: number; want: number }) =>
   counts.have === 0 && counts.want === 0
