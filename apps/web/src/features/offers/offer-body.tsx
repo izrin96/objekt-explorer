@@ -120,8 +120,10 @@ export function OfferBody({
   const sentLine = endedLine(offer, labelOf);
   const acceptShown = offer.actions.includes("accept") && !held;
   const acceptEnds = useQuery(acceptEndsOptions(offer.id, acceptShown));
-  // a failed refetch keeps the old names, which can't be vouched for
-  const ends = acceptShown && !acceptEnds.isError ? (acceptEnds.data ?? []) : [];
+  // only this card's own read: a cached or failing one may name an offer that has since ended
+  const read =
+    acceptEnds.isFetchedAfterMount && acceptEnds.failureCount === 0 && !acceptEnds.isError;
+  const ends = acceptShown && read ? (acceptEnds.data ?? []) : [];
   const endsLine = acceptEndsLine(ends, (format, slots) =>
     rich(
       format,
