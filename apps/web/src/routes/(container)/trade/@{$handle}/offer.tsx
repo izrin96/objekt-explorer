@@ -5,6 +5,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { counterRequest } from "@/features/offers/counter-request";
+import { fixRequest } from "@/features/offers/fix-request";
 import { OfferPage } from "@/features/offers/offer-builder";
 import {
   backPath,
@@ -26,12 +27,17 @@ export const Route = createFileRoute("/(container)/trade/@{$handle}/offer")({
   validateSearch: offerSearchSchema,
   loaderDeps: ({ search }) => ({
     counter: search.counter,
+    fix: search.fix,
     conversation: search.conversation,
     lists: listSlugsOf(search),
   }),
   beforeLoad: ({ context, location }) => requireSignedIn({ context, location }),
-  loader: ({ context: { queryClient, person }, deps }) =>
-    loadOfferPage({ queryClient, person, deps }),
+  loader: {
+    // the builder copies its picks once, so an earlier visit's result would start it on old ones
+    staleReloadMode: "blocking",
+    handler: ({ context: { queryClient, person }, deps }) =>
+      loadOfferPage({ queryClient, person, deps }),
+  },
   head: ({ loaderData, match }) =>
     generateMetadata({
       title: loaderData?.name
@@ -49,7 +55,7 @@ export const Route = createFileRoute("/(container)/trade/@{$handle}/offer")({
 function OfferRoute() {
   const { person, refusal: lookupRefusal } = Route.useRouteContext();
   const search = Route.useSearch();
-  const { counter, unavailable, counterBlock, foreign, saleLists, refused, refusal } =
+  const { counter, fix, unavailable, counterBlock, foreign, saleLists, refused, refusal } =
     Route.useLoaderData();
   if (!person || refused) return <PersonPageRefused refusal={refusal ?? lookupRefusal} />;
   const name = handleName(person.handle);
@@ -58,11 +64,19 @@ function OfferRoute() {
     return (
       <EmptyState
         bordered={false}
-        icon={unavailable === "counter" ? HandshakeIcon : ChatsCircleIcon}
-        title={unavailable === "counter" ? m.offer_page_cant_counter() : m.chat_not_found()}
+        icon={unavailable === "conversation" ? ChatsCircleIcon : HandshakeIcon}
+        title={
+          unavailable === "counter"
+            ? m.offer_page_cant_counter()
+            : unavailable === "fix"
+              ? m.offer_page_cant_fix()
+              : m.chat_not_found()
+        }
         hint={
           unavailable !== "counter"
-            ? undefined
+            ? unavailable === "fix"
+              ? m.offer_page_cant_fix_hint()
+              : undefined
             : counterBlock === "muted"
               ? m.offer_page_cant_counter_muted()
               : counterBlock === "trade_blocked"
@@ -75,10 +89,12 @@ function OfferRoute() {
   }
   const request = counter
     ? counterRequest(counter.offer, name, counter.collections)
-    : {
-        ...requestOf(foreign ? withoutLists(search) : search, { userId: person.userId, name }),
-        onSale: startsOnSale(search, saleLists),
-      };
+    : fix
+      ? fixRequest(fix, name)
+      : {
+          ...requestOf(foreign ? withoutLists(search) : search, { userId: person.userId, name }),
+          onSale: startsOnSale(search, saleLists),
+        };
   const { from: _from, ...start } = search;
   return <OfferPage key={JSON.stringify(start)} request={request} backHref={back} />;
 }

@@ -33,7 +33,7 @@ export type OfferRefusalInfo = NonNullable<ReturnType<typeof offerRefusalOf>>;
 export function offerRefusalText(
   refusal: OfferRefusalInfo,
   named: string,
-  action: "send" | "accept" = "send",
+  action: "send" | "fix" | "accept" = "send",
 ) {
   const reason: OfferRefusal = refusal.reason;
   switch (reason) {
@@ -64,7 +64,7 @@ export function offerRefusalText(
     case "not_open":
       return m.offer_refused_not_open();
     case "offer_changed":
-      return m.offer_refused_offer_changed();
+      return action === "fix" ? m.offer_fix_changed() : m.offer_refused_offer_changed();
     case "expired":
       return m.offer_refused_expired();
     case "not_allowed":

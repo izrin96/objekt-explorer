@@ -4,6 +4,7 @@ import { and, eq, gt, inArray, ne, sql } from "drizzle-orm";
 
 import { firstListed } from "../../lib/chat-rules";
 import { NO_ASK } from "../../lib/offer-ask";
+import { grantsAtLock } from "../../lib/offer-fix";
 import {
   givesRuleOf,
   namedRowOf,
@@ -56,6 +57,7 @@ import {
   resolvePostRow,
   resolveWantList,
 } from "./core";
+import { fixAtSend, newestOfferId, refuseSuperseded } from "./fix-grants";
 import { type ItemRow, type Side, checkItems } from "./items";
 import { partyNames, writeNotes } from "./notes";
 import {
@@ -104,16 +106,31 @@ async function givesWanted(partnerId: string, gives: CreateOfferInput["give"]) {
   return unwantedGives(gives, wanted, NOTHING_ASKED, versions).length < gives.length;
 }
 
-export async function createOffer(
-  me: string,
-  meCreatedAt: Date,
-  input: CreateOfferInput,
-): Promise<{
+type SentOffer = {
   offerId: number;
   conversationId: number;
   created: boolean;
   warnings: { objektId: string; offerIds: number[] }[];
-}> {
+};
+
+export async function createOffer(
+  me: string,
+  meCreatedAt: Date,
+  input: CreateOfferInput,
+): Promise<SentOffer> {
+  try {
+    return await sendOffer(me, meCreatedAt, input);
+  } catch (error) {
+    await refuseSuperseded(me, input, error);
+    throw error;
+  }
+}
+
+async function sendOffer(
+  me: string,
+  meCreatedAt: Date,
+  input: CreateOfferInput,
+): Promise<SentOffer> {
   const now = new Date();
   const rates = await getUsdRates();
   const shape = validateShape(input, new Set(Object.keys(rates)));
@@ -130,8 +147,9 @@ export async function createOffer(
     safety,
     addresses,
     entries,
-    kept,
-    openBefore,
+    countered,
+    openNow,
+    fix,
     hasLists,
     rows,
     postRow,
@@ -147,12 +165,15 @@ export async function createOffer(
     ),
     counteredGives(addressed.conversationId, me),
     openOfferItems(addressed.conversationId),
+    fixAtSend(me, addressed.conversationId, input.fixes),
     partnerHasLists(partnerId),
     partnerRowsOf(partnerId),
     resolvePostRow(partnerId, input.postId),
     byRow ? null : resolvePostList(partnerId, input.post),
     byRow ? null : resolveWantList(partnerId, input.wantList),
   ]);
+  const kept = countered ?? fix?.kept ?? null;
+  const openBefore = openNow ?? fix;
   const postListId = byRow ? (postRow?.post ?? null) : slugPost;
   const wantListId = byRow ? (postRow?.wantList ?? null) : slugWant;
   const myAddresses = addresses.get(me)!;
@@ -160,9 +181,15 @@ export async function createOffer(
   refuseUnsafe("send", safety);
   const receiveAddress = input.receiveAt?.toLowerCase() ?? null;
   if (receiveAddress !== null && !myAddresses.has(receiveAddress)) refuseOffer("receive_profile");
-  if (input.counters !== undefined && kept?.offerId !== input.counters) {
+  if (input.counters !== undefined && countered?.offerId !== input.counters) {
     refuseOffer(
-      await staleCounterReason(db, input.counters, addressed.conversationId, me, kept !== null),
+      await staleCounterReason(
+        db,
+        input.counters,
+        addressed.conversationId,
+        me,
+        countered !== null,
+      ),
     );
   }
   const placed = placeAsks({
@@ -192,20 +219,12 @@ export async function createOffer(
         : check === "every"
           ? wantListsWantedAmong(rule, slugs)
           : wantListWantedAmong(rule[0]!, slugs).then((w) => w ?? new Set<string>()),
-      counteredAsks(addressed.conversationId, me),
+      fix?.asked ?? counteredAsks(addressed.conversationId, me),
     ]);
     const versions = await givenVersions(input.give, wanted);
     const unwanted = unwantedGives(input.give, wanted, asked, versions);
     if (unwanted.length > 0) {
       refuseOffer("not_wanted", { objektIds: unwanted.map((item) => item.objektId) });
-    }
-  }
-  const partnerAddresses = addresses.get(partnerId)!;
-  const byCollection = getRows.filter((row) => row.byCollection).map((row) => row.item);
-  if (byCollection.length > 0) {
-    const refused = await refusedCollectionAsks(byCollection, [...partnerAddresses]);
-    if (refused.length > 0) {
-      refuseOffer("not_listed", { objektIds: refused.map((item) => item.objektId!) });
     }
   }
   const keptIds = new Set(
@@ -236,6 +255,17 @@ export async function createOffer(
     items.map((item) => ({ objektId: item.objektId, giverId: giverId(item.side) })),
     openBefore,
   );
+  const partnerAddresses = addresses.get(partnerId)!;
+  const byCollection = getRows.flatMap((row) => (row.byCollection ? [row.item] : []));
+  if (byCollection.length > 0) {
+    // one from the offer before may have reached the asker already, which checkItems tells
+    const refused = (await refusedCollectionAsks(byCollection, [...partnerAddresses])).filter(
+      (item) => !windowStarts.has(item.objektId!),
+    );
+    if (refused.length > 0) {
+      refuseOffer("not_listed", { objektIds: refused.map((item) => item.objektId!) });
+    }
+  }
   const [{ needs: copyNeeds, sent }, wantedGive, holders, name] = await Promise.all([
     checkItems(items, {
       giverId,
@@ -243,6 +273,7 @@ export async function createOffer(
       copyHolders: (side) => (side === "give" ? myAddresses : partnerAddresses),
       sent: {
         windowStarts,
+        until: openNow === null ? fix?.endedAt : undefined,
         receivers: (side) => (side === "give" ? partnerAddresses : myAddresses),
       },
       getScope: anyCopyScope(
@@ -334,10 +365,18 @@ export async function createOffer(
           await staleCounterReason(tx, input.counters, conversationId, me, effect === "counter"),
         );
       }
-      if (keptIds.size > 0 && (effect !== "counter" || open?.id !== kept?.offerId)) {
+      const held = grantsAtLock({
+        fixId: fix?.offerId ?? null,
+        newestId: fix === null ? null : await newestOfferId(tx, conversationId),
+        openId: open?.id ?? null,
+        countersOpen: effect === "counter",
+        keptFrom: kept?.offerId ?? null,
+        carriedFrom: openBefore?.offerId ?? null,
+      });
+      if (keptIds.size > 0 && !held.keeps) {
         refuseOffer("not_listed", { objektIds: [...keptIds] });
       }
-      if (sent.size > 0 && open?.id !== openBefore?.offerId) {
+      if (sent.size > 0 && !held.carries) {
         refuseOffer("not_owned", { objektIds: [...sent.keys()] });
       }
 
@@ -360,17 +399,17 @@ export async function createOffer(
             respondedAt: sql`now()`,
           })
           .where(eq(offer.id, open.id));
-        if (windowStarts.size > 0) {
-          await tx
-            .update(offerItem)
-            .set({ sentAt: null })
-            .where(
-              and(
-                eq(offerItem.offerId, open.id),
-                inArray(offerItem.objektId, [...windowStarts.keys()]),
-              ),
-            );
-        }
+      }
+      if (windowStarts.size > 0 && held.carriesFrom !== null) {
+        await tx
+          .update(offerItem)
+          .set({ sentAt: null })
+          .where(
+            and(
+              eq(offerItem.offerId, held.carriesFrom),
+              inArray(offerItem.objektId, [...windowStarts.keys()]),
+            ),
+          );
       }
 
       const [inserted] = await tx

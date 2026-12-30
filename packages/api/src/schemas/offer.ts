@@ -60,6 +60,12 @@ export const OFFER_CANCEL_REASONS = [
 ] as const;
 export type OfferCancelReason = (typeof OFFER_CANCEL_REASONS)[number];
 
+export const OVER_OBJEKT_REASONS = [
+  "reserved",
+  "token_moved",
+  "not_transferable",
+] as const satisfies OfferCancelReason[];
+
 export const TRADE_STATUSES = ["in_progress", "completed", "cancelled", "failed"] as const;
 export type TradeStatus = (typeof TRADE_STATUSES)[number];
 
@@ -180,6 +186,8 @@ export const createOfferInputSchema = addressedSchema
     get: getItemInputSchema.array().max(OFFER_SIDE_LIMIT * 10),
     /** the offer a counter answers, as its sender saw it */
     counters: idSchema.optional(),
+    /** an unfit id is ignored: a refusal would say something about someone else's offer */
+    fixes: idSchema.optional(),
     /** the partner's post (`trade_post` row) the offer is on; never narrows asks alone */
     postId: z.number().int().positive().optional(),
     /** legacy, read only without `postId`: the post's have or sale list */
@@ -196,6 +204,9 @@ export const createOfferInputSchema = addressedSchema
     receiveAt: addressSchema.optional(),
   })
   .refine(addressed, { message: "conversation_or_target" })
+  .refine((input) => input.counters === undefined || input.fixes === undefined, {
+    message: "counters_or_fixes",
+  })
   .refine(
     (input) => {
       const ids = [...specificIds(input.give), ...specificIds(input.get)];

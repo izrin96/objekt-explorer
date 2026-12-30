@@ -17,6 +17,7 @@ import type { SendFailure } from "./refused";
 
 export function useSendOffer({
   onSent,
+  fixing,
   give,
   get,
   estimatedOf,
@@ -25,6 +26,7 @@ export function useSendOffer({
   onSetPartial,
 }: {
   onSent: (conversationId: number, ready: Promise<unknown>) => void;
+  fixing: boolean;
   give: readonly OfferPick[];
   get: readonly OfferPick[];
   estimatedOf: (pick: OfferPick) => boolean;
@@ -37,6 +39,7 @@ export function useSendOffer({
   const [refused, setRefused] = useState<ReadonlySet<string>>(new Set());
   const [refusedBy, setRefusedBy] = useState<OfferRefusal | null>(null);
   const mounted = useMountedRef();
+  const action = fixing ? "fix" : "send";
   const create = useMutation(
     orpc.offer.create.mutationOptions({
       onSuccess: async ({ conversationId }) => {
@@ -71,7 +74,8 @@ export function useSendOffer({
     );
     setRefused(keys);
     setRefusedBy(refusal.reason);
-    const text = offerRefusalText(refusal, named || m.offer_refused_some()) ?? m.offer_send_error();
+    const text =
+      offerRefusalText(refusal, named || m.offer_refused_some(), action) ?? m.offer_send_error();
     const partial = refusal.reason === "set_partial";
     setError({ text, remove: named !== "" && !partial, link: refusal.reason === "no_address" });
     if (partial) {
@@ -89,7 +93,7 @@ export function useSendOffer({
         return;
       }
       const refusal = offerRefusalOf(failure);
-      const text = refusal ? offerRefusalText(refusal, m.offer_refused_some()) : null;
+      const text = refusal ? offerRefusalText(refusal, m.offer_refused_some(), action) : null;
       toastManager.add({ type: "error", title: text ?? m.offer_send_error() });
     });
 

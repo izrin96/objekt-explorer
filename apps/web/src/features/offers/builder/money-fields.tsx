@@ -20,6 +20,7 @@ export type MoneyFieldsProps = {
   currency: string;
   onCurrency: (currency: string) => void;
   error: string | null;
+  note: string | null;
 };
 
 export function MoneyFields({
@@ -29,11 +30,13 @@ export function MoneyFields({
   currency,
   onCurrency,
   error,
+  note,
 }: MoneyFieldsProps) {
   const { codes } = useCurrency();
   const amountId = useId();
   const currencyId = useId();
   const errorId = useId();
+  const amountNoteId = useId();
   const options = codes.includes(currency) ? codes : [...codes, currency].toSorted();
   return (
     <>
@@ -51,13 +54,17 @@ export function MoneyFields({
               ref={amountRef}
               className="text-start"
               aria-invalid={error !== null || undefined}
-              aria-describedby={error !== null ? errorId : undefined}
+              aria-describedby={error !== null ? errorId : note !== null ? amountNoteId : undefined}
             />
           </NumberFieldGroup>
         </NumberField>
         {error !== null ? (
           <p id={errorId} className="text-destructive-foreground text-xs text-pretty">
             {error}
+          </p>
+        ) : note !== null ? (
+          <p id={amountNoteId} className="text-xs text-pretty">
+            {note}
           </p>
         ) : null}
       </div>

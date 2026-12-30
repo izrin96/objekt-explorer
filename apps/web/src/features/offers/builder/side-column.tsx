@@ -1,4 +1,4 @@
-import { InfoIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
+import { PlusIcon, XIcon } from "@phosphor-icons/react";
 import { OFFER_SIDE_LIMIT, type PartnerSet } from "@repo/api/schemas/offer";
 import { type ReactNode, useId, useRef } from "react";
 import { flushSync } from "react-dom";
@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
 import { AskingTotalLine, type TotalLine } from "./asking-total-line";
+import { NeutralLine } from "./neutral-line";
 import { SetCard } from "./set-card";
 
 function notesOf(side: OfferSide, pick: OfferPick, flags: OfferPick["flags"], left: number | null) {
@@ -100,6 +101,7 @@ export function SideColumn({
   post,
   closed = false,
   leaveEmpty,
+  emptyInFix,
   loading,
   source,
   onAdd,
@@ -128,6 +130,8 @@ export function SideColumn({
   post?: string | null;
   closed?: boolean;
   leaveEmpty: boolean;
+  /** leave out unless in a fix: null still announces the empty box, with its own text */
+  emptyInFix?: string | null;
   loading?: ReadonlySet<string>;
   source: GetSource | undefined;
   onAdd: () => void;
@@ -158,6 +162,16 @@ export function SideColumn({
     const xs = listRef.current?.querySelectorAll<HTMLButtonElement>("[data-pick-remove]");
     (xs?.[Math.min(index, xs.length - 1)] ?? addRef.current)?.focus();
   };
+  const emptyBox = (
+    <p className="text-muted-foreground flex min-h-20 items-center rounded-lg border border-dashed px-3 py-4 text-sm text-pretty">
+      {emptyInFix ??
+        (!leaveEmpty
+          ? m.offer_side_empty()
+          : side === "give"
+            ? m.offer_side_give_empty()
+            : m.offer_side_get_empty())}
+    </p>
+  );
   return (
     <section aria-labelledby={headingId} className="@container flex min-w-0 flex-col gap-2">
       <h2 id={headingId} className="flex items-baseline gap-2 text-sm font-medium">
@@ -183,18 +197,7 @@ export function SideColumn({
           <span className="truncate">{addLabel(side, source, name, post)}</span>
         </Button>
       )}
-      {rule ? (
-        <p
-          className={cn(
-            "flex items-start gap-1.5 rounded-lg border px-3 py-2 text-xs text-pretty",
-            TONE_FILL.neutral,
-            TONE_EDGE.neutral,
-          )}
-        >
-          <InfoIcon aria-hidden className="mt-px size-3.5 shrink-0" />
-          {rule}
-        </p>
-      ) : null}
+      {rule ? <NeutralLine>{rule}</NeutralLine> : null}
       <div role="status" className="empty:sr-only">
         {blockedPicks.length > 0 ? (
           <div
@@ -301,15 +304,14 @@ export function SideColumn({
             );
           })}
         </ul>
-      ) : (
-        <p className="text-muted-foreground flex min-h-20 items-center rounded-lg border border-dashed px-3 py-4 text-sm text-pretty">
-          {!leaveEmpty
-            ? m.offer_side_empty()
-            : side === "give"
-              ? m.offer_side_give_empty()
-              : m.offer_side_get_empty()}
-        </p>
-      )}
+      ) : emptyInFix === undefined ? (
+        emptyBox
+      ) : null}
+      {emptyInFix !== undefined ? (
+        <div role="status" className="empty:sr-only">
+          {picks.length === 0 ? emptyBox : null}
+        </div>
+      ) : null}
       {askLine ? <p className="text-sm text-pretty">{askLine}</p> : null}
       {total ? <AskingTotalLine line={total} /> : null}
     </section>
