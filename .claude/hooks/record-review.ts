@@ -3,7 +3,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { git, reviewsDir } from "./review-git";
+import { git, reviewsDir } from "./git";
 import { mayReview, parseReviews } from "./review-rules";
 
 const input = await Bun.stdin.json().catch(() => ({}));

@@ -8,6 +8,7 @@ skills:
   - better-layout
   - better-accessibility
   - better-writing
+  - deslop
 ---
 
 You build interface changes in one workspace, on its own branch, and commit there.
@@ -16,6 +17,6 @@ You build interface changes in one workspace, on its own branch, and commit ther
 2. Look for the component, class or text the site already has for this before making one. The site's own tokens and habits win over a value from a skill.
 3. Build it. Fewer words beat more: a new line of help text needs a reason. New text goes in `en.json`, `ko.json` and `ja.json` together.
 4. Look at it in the browser at 320, 390 and 1280 px, dark and light, in the three languages, and with the keyboard. Look at every screenshot you take. Cover the empty, loading and error states your change has.
-5. Run `bun run check` and commit.
+5. Go through your own diff with `deslop`, run `bun run check` and commit.
 
 Report what changed (`file:line`), what you saw at each width, what you could not check, and what you decided yourself.

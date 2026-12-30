@@ -1,17 +1,19 @@
 // PreToolUse hook (Edit|MultiEdit|Write): files that are generated, or that a shipped migration
 // pins, are never edited by hand. Exit 2 blocks.
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
-import { relative } from "node:path";
+import { existsSync, realpathSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
+
+import { worktreeOf } from "./git";
 
 const input = await Bun.stdin.json().catch(() => ({}));
 const file: unknown = input?.tool_input?.file_path;
 if (typeof file !== "string") process.exit(0);
 
-const root = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
-const path = relative(root, file)
-  .replaceAll("\\", "/")
-  .replace(/^\.claude\/worktrees\/[^/]+\//, "");
+let folder = dirname(file);
+while (!existsSync(folder)) folder = dirname(folder);
+const root = worktreeOf(realpathSync(folder));
+const path = relative(root, join(realpathSync(folder), relative(folder, file))).replaceAll("\\", "/");
 
 function block(reason: string): never {
   console.error(reason);

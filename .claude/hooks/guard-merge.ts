@@ -3,7 +3,7 @@
 // in a terminal never pass here.
 import { resolve } from "node:path";
 
-import { git, lines, readReviews } from "./review-git";
+import { git, lines, readReviews } from "./git";
 import {
   addsComment,
   gitSteps,

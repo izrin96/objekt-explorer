@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-import { plainEnv } from "../../.claude/hooks/review-git";
+import { plainEnv } from "../../.claude/hooks/git";
 import {
   addsComment,
   gitSteps,
@@ -160,6 +160,13 @@ describe("in a repository", () => {
 
     git("merge", "-q", "--no-ff", "topic", "-m", "Merge topic");
     expect(run("git push origin main").code).toBe(0);
+  });
+
+  test("a generated file is guarded in a worktree the session did not start in", () => {
+    const edit = (path: string) =>
+      hook("guard-generated.ts", { tool_input: { file_path: join(repo, path) } }).code;
+    expect(edit("apps/web/src/paraglide/new/messages.js")).toBe(2);
+    expect(edit("apps/web/src/new/page.tsx")).toBe(0);
   });
 
   test("a push stops at a commit made on main itself, unless the owner says so", () => {
