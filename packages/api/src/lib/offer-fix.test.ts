@@ -1,9 +1,17 @@
 import { describe, expect, test } from "bun:test";
 
 import type { OfferCancelReason, OfferStatus } from "../schemas/offer";
-import { canFix, cannotGo, fixGrants, setsInFix } from "./offer-fix";
+import {
+  answersPartner,
+  cannotGo,
+  fixGrants,
+  fixStanding,
+  grantsAtLock,
+  neededGrant,
+  setsInFix,
+} from "./offer-fix";
 
-describe("canFix", () => {
+describe("fixStanding", () => {
   const offer = {
     status: "cancelled" as OfferStatus,
     cancelReason: "reserved" as OfferCancelReason | null,
@@ -14,29 +22,33 @@ describe("canFix", () => {
 
   test("both people, for each way an objekt goes", () => {
     for (const cancelReason of ["reserved", "token_moved", "not_transferable"] as const) {
-      expect(canFix({ ...offer, cancelReason }, "jin")).toBe(true);
-      expect(canFix({ ...offer, cancelReason }, "mina")).toBe(true);
+      expect(fixStanding({ ...offer, cancelReason }, "jin")).toBe("fixable");
+      expect(fixStanding({ ...offer, cancelReason }, "mina")).toBe("fixable");
     }
   });
 
   test("not for a stranger", () => {
-    expect(canFix(offer, "kaede")).toBe(false);
+    expect(fixStanding(offer, "kaede")).toBeNull();
   });
 
   test("not for a block, a sanction or a deleted account", () => {
     for (const cancelReason of ["blocked", "sanction", "account_deleted", null] as const) {
-      expect(canFix({ ...offer, cancelReason }, "jin")).toBe(false);
+      expect(fixStanding({ ...offer, cancelReason }, "jin")).toBeNull();
     }
   });
 
   test("not for an offer that ended another way", () => {
     for (const status of ["declined", "withdrawn", "expired", "open", "accepted"] as const) {
-      expect(canFix({ ...offer, status }, "jin")).toBe(false);
+      expect(fixStanding({ ...offer, status }, "jin")).toBeNull();
     }
   });
 
-  test("not once a newer offer exists", () => {
-    expect(canFix({ ...offer, newest: false }, "jin")).toBe(false);
+  test("superseded once a newer offer exists, for the two alone", () => {
+    const older = { ...offer, newest: false };
+    expect(fixStanding(older, "jin")).toBe("superseded");
+    expect(fixStanding(older, "mina")).toBe("superseded");
+    expect(fixStanding(older, "kaede")).toBeNull();
+    expect(fixStanding({ ...older, cancelReason: "blocked" }, "jin")).toBeNull();
   });
 });
 
@@ -90,8 +102,8 @@ describe("fixGrants", () => {
     expect([...kept.keys()]).toEqual(["302"]);
   });
 
-  test("an objekt the other person already sent is kept, a sent one of the viewer's is not an ask", () => {
-    const { kept } = fixGrants({
+  test("an objekt the other person already sent is kept, a sent one of the viewer's is no longer judged by their Want", () => {
+    const { kept, asked } = fixGrants({
       viewerId: "jin",
       items,
       partnerOffers: [],
@@ -101,6 +113,7 @@ describe("fixGrants", () => {
       ]),
     });
     expect([...kept.keys()]).toEqual(["80"]);
+    expect(asked.objektIds).toEqual(new Set(["301"]));
   });
 
   test("any copies asked for count as the most one offer asked", () => {
@@ -112,6 +125,127 @@ describe("fixGrants", () => {
     });
     expect(asked.anyCopy).toEqual(new Map([["heejin", 2]]));
     expect(asked.anyCopySlugs).toEqual(new Set(["heejin"]));
+  });
+});
+
+describe("answersPartner", () => {
+  const kept = new Map([["302", "lynn"]]);
+  const own = {
+    mine: true,
+    onPost: false,
+    asks: [{ objektId: "302" }],
+    kept,
+    partnerOffered: true,
+  };
+
+  test("the partner's own offer, on a post or not", () => {
+    expect(answersPartner({ ...own, mine: false, onPost: true })).toBe(true);
+  });
+
+  test("the viewer's counter, or fix, that asked only for what the partner put up", () => {
+    expect(answersPartner(own)).toBe(true);
+    expect(answersPartner({ ...own, asks: [] })).toBe(true);
+  });
+
+  test("not one that was on a post or asked for something new", () => {
+    expect(answersPartner({ ...own, onPost: true })).toBe(false);
+    expect(answersPartner({ ...own, asks: [{ objektId: "302" }, { objektId: "9" }] })).toBe(false);
+    expect(answersPartner({ ...own, asks: [{ objektId: null }] })).toBe(false);
+  });
+
+  test("not a first offer whose post's list was deleted", () => {
+    expect(answersPartner({ ...own, asks: [], partnerOffered: false })).toBe(false);
+  });
+});
+
+describe("neededGrant", () => {
+  const grants = {
+    kept: new Map([["302", "lynn"]]),
+    asked: { objektIds: new Set(["80"]), anyCopySlugs: new Set(["seoah"]) },
+    sent: new Map([["722", "2026-10-26"]]),
+  };
+  const give = (objektId: string, collectionSlug = "heejin") => ({ objektId, collectionSlug });
+  const input = {
+    give: [give("80"), give("5", "seoah"), give("9")],
+    get: [{ collectionSlug: "lynn", objektId: "302" }, { collectionSlug: "kaede" }],
+  };
+  const needed = (reason: Parameters<typeof neededGrant>[0]["reason"], ...objektIds: string[]) =>
+    neededGrant({ reason, objektIds }, input, grants);
+
+  test("a kept objekt, though the refusal can name another ask", () => {
+    expect(needed("not_listed", "302")).toBe(true);
+    expect(needed("not_listed", "40")).toBe(false);
+    expect(needed("other_post", "40")).toBe(true);
+    expect(needed("set_partial")).toBe(true);
+    expect(
+      neededGrant({ reason: "set_partial", objektIds: [] }, { ...input, get: [] }, grants),
+    ).toBe(false);
+  });
+
+  test("a give they had asked for, by objekt or as any copy", () => {
+    expect(needed("not_wanted", "80", "9")).toBe(true);
+    expect(needed("not_wanted", "5")).toBe(true);
+    expect(needed("not_wanted", "9")).toBe(false);
+  });
+
+  test("an objekt already sent, not one that is gone", () => {
+    expect(needed("not_owned", "722")).toBe(true);
+    expect(needed("not_owned", "302")).toBe(false);
+  });
+
+  test("nothing about the money, a limit or a block", () => {
+    for (const reason of ["invalid_topup", "message_limit", "not_accepting", "reserved"] as const) {
+      expect(needed(reason, "302", "722", "80")).toBe(false);
+    }
+  });
+});
+
+describe("grantsAtLock", () => {
+  const fix = {
+    fixId: 8,
+    newestId: 8,
+    openId: null,
+    countersOpen: false,
+    keptFrom: 8,
+    carriedFrom: 8,
+  };
+  const counter = {
+    fixId: null,
+    newestId: null,
+    openId: 5,
+    countersOpen: true,
+    keptFrom: 5,
+    carriedFrom: 5,
+  };
+
+  test("a fix while its offer is still the newest", () => {
+    expect(grantsAtLock(fix)).toEqual({ keeps: true, carries: true, carriesFrom: 8 });
+  });
+
+  test("not once another offer came, open or already ended", () => {
+    expect(grantsAtLock({ ...fix, newestId: 9, openId: 9, countersOpen: true })).toEqual({
+      keeps: false,
+      carries: false,
+      carriesFrom: 9,
+    });
+    expect(grantsAtLock({ ...fix, newestId: 9 })).toEqual({
+      keeps: false,
+      carries: false,
+      carriesFrom: null,
+    });
+  });
+
+  test("a counter keeps and carries from the offer it saw, a replacement only carries", () => {
+    expect(grantsAtLock(counter)).toEqual({ keeps: true, carries: true, carriesFrom: 5 });
+    expect(grantsAtLock({ ...counter, openId: 6 })).toMatchObject({ keeps: false, carries: false });
+    expect(grantsAtLock({ ...counter, openId: null, countersOpen: false })).toMatchObject({
+      keeps: false,
+      carries: false,
+    });
+    expect(grantsAtLock({ ...counter, countersOpen: false, keptFrom: null })).toMatchObject({
+      keeps: false,
+      carries: true,
+    });
   });
 });
 
@@ -159,6 +293,7 @@ describe("setsInFix", () => {
     collectionSlug,
     objektId,
     listSlug,
+    kept: false,
   });
   const entry = (
     collectionSlug: string,
@@ -209,6 +344,30 @@ describe("setsInFix", () => {
     const result = setsInFix([ask("a"), ask("b")], entries, [whole]);
     expect(result.sets).toEqual([]);
     expect(result.loose.map(({ setGone }) => setGone)).toEqual([false, false]);
+  });
+
+  test("a kept objekt still makes its set whole", () => {
+    const entries = [entry("a", "1", 7), entry("b", "2", 7)];
+    const whole = set(7, [ask("a", "1"), ask("b", "2")]);
+    const asks = [{ ...ask("a", "1"), kept: true }, ask("b", "2")];
+    expect(setsInFix(asks, entries, [whole])).toEqual({ sets: [whole], loose: [] });
+  });
+
+  test("a kept objekt needs none of its set, the ask beside it does", () => {
+    const entries = [entry("a", "1", 7), entry("b", "2", 7)];
+    const asks = [{ ...ask("a", "1"), kept: true }, ask("b", "2")];
+    expect(setsInFix(asks, entries, []).loose.map(({ setGone }) => setGone)).toEqual([false, true]);
+  });
+
+  test("a kept objekt takes none of the loose copies of a list that hides serials", () => {
+    const entries = [
+      entry("a", "1", 7, true),
+      entry("b", "2", 7, true),
+      entry("a", "4", null, true),
+      entry("b", "5", null, true),
+    ];
+    const asks = [ask("a"), ask("b"), { ...ask("a", "9"), kept: true }];
+    expect(setsInFix(asks, entries, [set(7, [ask("a"), ask("b")])]).sets).toEqual([]);
   });
 
   test("an ask from a list that is off Trade belongs to no set", () => {

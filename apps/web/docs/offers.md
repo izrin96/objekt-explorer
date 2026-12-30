@@ -24,13 +24,15 @@ Layout lives in `builder/layout.tsx`. The matches line is one `role="status"` no
 
 What the builder shows or checks for an ask comes from the chosen post's list: read the partner's items through `itemsOnList` (`builder/post-items.ts`), never from the whole read, which names only one list per copy. A pick in state keeps the list it was picked from; `pickOnPost` gives the shown and sent pick the post's list, ratio and reprint mark, since the server refuses an any-serial ask that names another list. An ask the builder started with becomes a copy through its own list, so changing Offer on never swaps the copy.
 
-A fix (`request.fix`) is a new offer: its title, its rules and Send are those of one. When the partner sent the cancelled offer (`answers`), post choice works as in a counter. It turns into a purchase on a sale post only when the cancelled offer gave no objekts (`gaveObjekts`), or the asking total would be filled in for someone who only swapped. The empty box's own words come from `emptySideText` (`builder/fix-text.ts`, tested), and its `role="status"` wrapper is there in a fix alone.
+A fix (`request.fix`) is a new offer: its title, its rules and Send are those of one. With `answers`, which the server decides, post choice works as in a counter. Send on an unchanged fix never promises an amount, a currency or a payer the cancelled offer did not have, so it turns into a purchase only when that offer was one (`isPurchase`, `builder/money.ts`, tested). The empty box's own words come from `emptySideText` (`builder/fix-text.ts`, tested), and its `role="status"` wrapper is there in a fix alone.
+
+The builder copies its start once. The route's loader is `blocking`, or a page opened again within the router's 5 minutes would start on what an earlier visit read.
 
 An objekt the partner offered in the countered offer is `kept` by its id (`kept.ts`), whichever way it came back under You get, as the server's `placeAsks` decides.
 
 "They want 3" (`giveMarks`' `overCount` mark) is a warning at every level, on a closed post too, so it stays out of `reasonOf` and never blocks Send. The server never checks a want count: only the sender sees the mark.
 
-The builder's Receive at lists the sender's own profiles from `currentUserOptions` and sends `receiveAt` only off the default (`offerReceiveAt`). `OfferPrefill` never carries it, so a counter starts on the default.
+The builder's Receive at lists the sender's own profiles from `currentUserOptions` and sends `receiveAt` only off the default (`offerReceiveAt`). A fix starts on the one its presser had chosen (`OfferPrefill.receiveAt`), a counter on the default.
 
 The any control's top is `anyTop` (`quantity.ts`) in the picker and the builder alike, so the picker never offers a count the form blocks.
 

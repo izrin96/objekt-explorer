@@ -3,6 +3,8 @@ import { describe, expect, test } from "bun:test";
 import type { OfferView } from "@repo/api/schemas/offer";
 import { fromPartial } from "@total-typescript/shoehorn";
 
+import { initialTopup, offerInput } from "./builder/draft";
+import { isPurchase, moneyView } from "./builder/money";
 import { type Fix, fixRequest } from "./fix-request";
 
 const item = (
@@ -38,8 +40,9 @@ const fix = (offer: Partial<OfferView> = {}, extra: Partial<Fix> = {}) => {
     give: [item("lynn", "302")],
     get: [{ ...item("heejin", "80", "spares"), kept: false, setGone: false }],
     sets: [],
-    sent: [],
     asked: { objektIds: [], anyCopy: {} },
+    answers: offer.mine === false,
+    receiveAt: null,
     ...extra,
   });
 };
@@ -105,27 +108,75 @@ describe("fixRequest", () => {
     expect(request.prefill?.topup).toEqual({ amount: 3000, currency: "KRW", payer: "from" });
     expect(request.fix?.had).toEqual({ give: true, get: true });
     expect(request.prefill?.asksPrice).toBe(false);
-    expect(request.fix?.gaveObjekts).toBe(false);
   });
 
-  test("an offer that gave objekts is still no purchase once they all went", () => {
-    const request = fixRequest(fix({}, { give: [] }), "Ann");
-    expect(request.prefill?.give).toEqual([]);
-    expect(request.fix?.gaveObjekts).toBe(true);
+  test("a counter of the presser's that was on no post starts on none", () => {
+    const request = fixRequest(fix({ post: null, parentId: 7 }, { answers: true }), "Ann");
+    expect(request.startPost).toBeUndefined();
+    expect(request.fix?.answers).toBe(true);
+    expect(request.prefill?.note).toBe("both, please");
+  });
+
+  test("starts on the profile the presser had chosen", () => {
+    const receiveAt = `0x${"a".repeat(40)}`;
+    expect(fixRequest(fix({}, { receiveAt }), "Ann").prefill?.receiveAt).toBe(receiveAt);
+    expect(fixRequest(fix(), "Ann").prefill?.receiveAt).toBeNull();
   });
 
   test("an offer that asked for a price asks again", () => {
     const request = fixRequest(fix({ give: [] }), "Ann");
     expect(request.prefill?.asksPrice).toBe(true);
-    expect(request.fix).toMatchObject({ gaveObjekts: false, had: { give: false } });
+    expect(request.fix).toMatchObject({ buys: true, had: { give: false } });
   });
 
-  test("what they asked for and what was already sent are never off their Want", () => {
-    const asked = { objektIds: ["80"], anyCopy: { heejin: 2 } };
-    const request = fixRequest(fix({}, { asked, sent: ["722"] }), "Ann");
-    expect(request.fix?.asked).toEqual({
-      ids: new Set(["80", "722"]),
-      anyCopy: new Map([["heejin", 2]]),
-    });
+  test("what they asked for is never off their Want", () => {
+    const request = fixRequest(
+      fix({}, { asked: { objektIds: ["80"], anyCopy: { heejin: 2 } } }),
+      "Ann",
+    );
+    expect(request.fix?.asked).toEqual({ ids: new Set(["80"]), anyCopy: new Map([["heejin", 2]]) });
+  });
+});
+
+describe("the money of an unchanged fix", () => {
+  const amount = "4000.00";
+  const topups = [
+    null,
+    { amount, currency: "KRW", payer: "you" as const },
+    { amount, currency: "KRW", payer: "them" as const },
+  ];
+  const gives = [[], [item("lynn", "301")], [item("lynn", "301"), item("lynn", "302")]];
+  const cases = topups.flatMap((topup) =>
+    gives.flatMap((give) =>
+      [true, false].flatMap((mine) =>
+        [true, false].flatMap((answers) =>
+          [true, false].map((onSale) => ({ topup, give, mine, answers: !mine || answers, onSale })),
+        ),
+      ),
+    ),
+  );
+
+  test("is the cancelled offer's, whichever post it opens on and whatever went", () => {
+    for (const { topup, give, mine, answers, onSale } of cases) {
+      const left = give.slice(1);
+      const request = fixRequest(fix({ topup, give, mine }, { give: left, answers }), "Ann");
+      const { prefill } = request;
+      const view = moneyView(initialTopup(prefill?.topup, undefined, prefill?.asksPrice), {
+        buying: isPurchase({ onSale, gives: left.length, answering: answers, fix: request.fix }),
+        fill: { amount: 6000, code: "USD" },
+        start: { currency: "USD", status: "ready" },
+        payerStart: "from",
+      });
+      const sent = offerInput(request.to, { give: [], get: [], topup: view, note: "" }).topup;
+      expect(sent).toEqual(prefill?.topup);
+      expect(sent?.payer).toBe(topup ? (topup.payer === "you" ? "from" : "to") : undefined);
+    }
+  });
+
+  test("a new offer on the same sale post fills in the total", () => {
+    expect(isPurchase({ onSale: true, gives: 0, answering: false, fix: undefined })).toBe(true);
+    expect(isPurchase({ onSale: true, gives: 1, answering: false, fix: undefined })).toBe(false);
+    expect(isPurchase({ onSale: true, gives: 0, answering: true, fix: undefined })).toBe(false);
+    expect(isPurchase({ onSale: false, gives: 0, answering: false, fix: undefined })).toBe(false);
   });
 });

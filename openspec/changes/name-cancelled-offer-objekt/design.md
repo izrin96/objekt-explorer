@@ -103,13 +103,13 @@ It depends on nothing else. A check for a live block would make the button's abs
 
 ### 8. A `fix` id and its own read
 
-The button links to `/trade/@<handle>/offer?conversation=…&fix=<id>`. The loader calls a new read, `offer.fix({ offerId })`, which returns the cancelled offer's view, its collections, what was left out, both sides as they can still go (each ask with whether it is kept, or came from a set that is gone), the sets that are still whole, the objekts already sent, and the gives the partner asked for.
+The button links to `/trade/@<handle>/offer?conversation=…&fix=<id>`. The loader calls a new read, `offer.fix({ offerId })`, which returns the cancelled offer's view, its collections, what was left out, both sides as they can still go (each ask with whether it is kept, or came from a set that is gone), the sets that are still whole, the gives the partner asked for, whether the fix answers the partner (Decision 10), and the receiving profile the reader had chosen while it is still linked. The other person's choice never leaves the server.
 
 - It returns null when the viewer is no party, the offer was not cancelled over an objekt, or the conversation has a newer offer. All show the same empty state, `This offer can't be fixed`.
 - It checks every specific objekt live (owner, transferable, not in a trade in progress, or already sent to the other party) and leaves out what can't go. `gone` is not read here: another objekt can go after the cancel, one that went is free again when the trade that took it is cancelled, and old offers have no marks. The card keeps its words and marks either way, since they say what ended the offer.
 - When the partner is blocked or can't trade it refuses `not_accepting`, as `offerCandidates` does. The loader then starts a plain request to the conversation, so `BuilderRefused` shows the words Make offer shows.
 
-An offer does not store which set an ask came from, so the read works it out from the partner's lists as they are now (`setsInFix`). A list that hides serials can hold the same objekts in a set and loose; when it has enough loose copies, the asks stay loose, since a set could cost more.
+An offer does not store which set an ask came from, so the read works it out from the partner's lists as they are now (`setsInFix`). A list that hides serials can hold the same objekts in a set and loose; when it has enough loose copies, the asks stay loose, since a set could cost more. An objekt the partner had put up counts toward its set like any other ask, or a whole set would come back in pieces that can't be sent.
 
 *Letting `counter` accept a cancelled offer* was rejected: `counter` means "end this open offer" in the loader, the send and the builder's texts, and each would need the second meaning.
 
@@ -120,27 +120,32 @@ An offer does not store which set an ask came from, so the read works it out fro
 It grants, while the named offer is the conversation's newest and was cancelled over an objekt:
 
 - **Kept:** partner objekts of the cancelled offer that the partner gave in it, gave in an earlier offer of the conversation, or already sent. They go to `placeAsks` as `kept`.
-- **Asked:** gives that the partner asked for in it or in an earlier offer of the conversation. They count as `counteredAsks` does.
+- **Asked:** gives that the partner asked for in it or in an earlier offer of the conversation. They count as `counteredAsks` does. So does an objekt the presser already sent: the partner holds it, and may have taken it off their Want.
 - **Already sent:** `keptWindowStarts` takes the cancelled offer's items when no offer is open. The insert clears `sent_at` on the old items, as a counter does. Only a transfer made before the cancelled offer ended counts: the partner did not agree to one made later.
 
 "An earlier offer of the conversation" matters when a counter is fixed by the person who sent it: the partner put the objekt up in the offer before.
 
-Under the conversation lock the send reads again whether the named offer is still the newest. If not, a fix that keeps or carries anything is refused (`not_listed`, `not_owned`), as a counter is when the open offer changed. A fix that needs no grant goes through as a counter or a replacement, so it never hits `offer_one_open`.
+Under the conversation lock the send reads again whether the named offer is still the newest. If not, a fix that keeps or carries anything is refused (`not_listed`, `not_owned`), as a counter is when the open offer changed. A fix that needs no grant goes through as a counter or a replacement, so it never hits `offer_one_open`. The exemption for gives the partner asked for is not read again: a fix that keeps nothing and gives only those goes through as well. It is harmless, since the partner did ask for them and must still accept. A counter differs: it is refused when the open offer changed.
+
+A refusal is read once more when the named offer was the caller's to fix and a newer one exists (`refuseSuperseded`). If the send failed for lack of what that offer allowed, the answer is `offer_changed`. This is what a second Send meets after the first was stored and its answer lost. Anyone else keeps the plain answer. It runs after a refusal only, so a send that works reads nothing more.
+
+An ask through a whole collection must be held by the partner (`refusedCollectionAsks`). One from the offer before may have reached the asker already, so it skips that check and `checkItems` judges it. This also mends counters and replacements.
 
 `parent_id` stays null: it means "counters". Everything else is a new offer: rate limits, the open offer limit, the note scan, `askAtSend`.
 
 ### 10. The builder
 
-`OfferRequest` gets `fix: { id, answers, asked, had, gaveObjekts, leftOut }`. The builder form, the picks and the send hook stay the ones in use.
+`OfferRequest` gets `fix: { id, answers, asked, had, buys, leftOut }`. The builder form, the picks and the send hook stay the ones in use.
 
-- `answers` is true when the partner sent the cancelled offer. The post choice then behaves as in a counter: no post until a new ask. When it is false, the start post is the cancelled offer's.
+- `answers` is true when the partner sent the cancelled offer, and when the presser's own was on no post because it asked only for what the partner had put up: a counter, or an earlier fix. The server decides it from the offers (`answersPartner`): `parent_id` alone would miss a fix of a fix, and "on no post" alone would take in a first offer whose list was deleted. The post choice then behaves as in a counter: no post until a new ask. When it is false, the start post is the cancelled offer's.
+- The route's loader reloads with `staleReloadMode: "blocking"`. The builder copies its picks once, and the router keeps a left page's result for 5 minutes, so opening the fix again would start on the old picks. A page that is open stays mounted while its loader runs again, so nobody loses what they picked.
 - The title and the button are those of a new offer.
 - The note is filled in only when the presser wrote it.
 - An empty side speaks inside its own box, the empty state at the end of `SideColumn`: the text about getting or giving nothing takes the place of "Nothing yet…". A second line below the box would say nearly the same thing twice. The text shows only when the cancelled offer had objekts or money on that side: a buyer who used "Ask for their price" gave nothing from the start, so "now" would be false. A pure function picks the text from the picks, the money and the cancelled offer, which only a fix has; `SideColumn` gets the text.
 - That box is a plain paragraph today, so a screen reader does not hear it change. In a fix it goes into a wrapper with `role="status"` that stays mounted, and is empty while the side has picks (`empty:sr-only`, as the blocked picks banner above it does). The wrapper has no role on other offers, so they announce nothing new.
 - The left-out line stands above You give and You get and below Offer on, as one line in the neutral style `rule` has in `SideColumn`. What was left out can come from both sides, and it must be seen before the picks are judged. Inside a column it would need two lines; the header's status area is for matches that were added. It stays while the page is open, whatever is picked.
 - The money line stands with the money fields, under the amount, until the amount, the currency or who pays changes.
-- On a sale post with nothing under You give, a new offer turns into a purchase and fills in the asking total. A fix does so only when the presser gave no objekts in the cancelled offer (`gaveObjekts`). Otherwise a swap whose gives went would open with the full price filled in, and Send, pressed with nothing changed, would promise money that offer never had.
+- On a sale post with nothing under You give, a new offer turns into a purchase and fills in the asking total. A fix does so only when the cancelled offer was one: the presser gave no objekts and was not to be paid (`buys`, `isPurchase`). The rule: Send on an unchanged fix never promises an amount, a currency or a payer the cancelled offer did not have.
 - An offer that asked for a price opens with Ask for their price chosen.
 - On a post whose owner buys, a gives-only offer with no price keeps its own line next to Send ("No price named…"). It is about the price, so it stands beside the text of the empty You get box.
 - Whole sets come as set picks. The other asks that came from a set are marked `setGone`, since `resolveGetAsks` would otherwise add the whole set again once for each of them.
@@ -163,6 +168,7 @@ Only an item with an `objekt_id` can end an offer, and both people's cards alrea
 
 ## Risks / Trade-offs
 
+- [A kept objekt on none of the partner's lists can't be added back from the picker once removed] → A known limit. Reloading the page brings it back.
 - [The partner's name is twice in a notification about their own objekt] → Accepted. Leaving one out needs a second set of sentences in three languages.
 - [A transfer the indexer records late leaves a cancel unnamed] → Accepted: general words, never a wrong name. The share is measured after the deploy.
 - [Any move out of the wallet, a spin included, reads as "left your wallet"] → True for each of them. It does not say where the objekt went, so the owner of a spun objekt may wonder which move is meant; the line names the objekt.

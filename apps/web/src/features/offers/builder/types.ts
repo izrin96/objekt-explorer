@@ -16,6 +16,7 @@ export type OfferPrefill = {
   collections?: Collections;
   sets?: PartnerSet[];
   asksPrice?: boolean;
+  receiveAt?: string | null;
 };
 
 export type OfferFix = {
@@ -23,7 +24,7 @@ export type OfferFix = {
   answers: boolean;
   asked: Asked;
   had: { give: boolean; get: boolean };
-  gaveObjekts: boolean;
+  buys: boolean;
   leftOut: OfferItemView[];
 };
 

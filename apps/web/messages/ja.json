@@ -1892,6 +1892,7 @@
   "offer_gone_mark_traded": "取引済み",
   "offer_gone_mark_left": "ウォレットから移動",
   "offer_fix": "オファーを修正する",
+  "offer_fix_changed": "チャットにすでに新しいオファーがあります。もう一度送る前にご確認ください。",
   "offer_fix_left_out": "提供できなくなったため除外しました：{objekts}",
   "offer_fix_same_money": "金額は前回のままです。ご確認ください。",
   "offer_fix_get_nothing": "このオファーで受け取るものがなくなりました。代わりのObjektか金額を追加してください。",

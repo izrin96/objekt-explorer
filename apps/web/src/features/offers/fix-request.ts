@@ -17,17 +17,16 @@ export function fixRequest(fix: Fix, name: string): OfferRequest {
     onSale: mine && post?.tags?.includes("wts") === true,
     fix: {
       id: offer.id,
-      answers: !mine,
+      answers: fix.answers,
       asked: {
-        // no read of what they want finds one already sent, since it has left the wallet
-        ids: new Set([...asked.objektIds, ...fix.sent]),
+        ids: new Set(asked.objektIds),
         anyCopy: new Map(Object.entries(asked.anyCopy)),
       },
       had: {
         give: offer.give.length > 0 || topup?.payer === "you",
         get: offer.get.length > 0 || topup?.payer === "them",
       },
-      gaveObjekts: offer.give.length > 0,
+      buys: mine && offer.give.length === 0 && topup?.payer !== "them",
       leftOut: fix.leftOut,
     },
     prefill: {
@@ -43,6 +42,7 @@ export function fixRequest(fix: Fix, name: string): OfferRequest {
       ],
       topup: prefillTopup(offer),
       note: mine ? (offer.note ?? undefined) : undefined,
+      receiveAt: fix.receiveAt,
       asksPrice: mine && offer.give.length === 0 && topup === null,
       collections: fix.collections,
       sets: fix.sets,

@@ -32,8 +32,12 @@ export const Route = createFileRoute("/(container)/trade/@{$handle}/offer")({
     lists: listSlugsOf(search),
   }),
   beforeLoad: ({ context, location }) => requireSignedIn({ context, location }),
-  loader: ({ context: { queryClient, person }, deps }) =>
-    loadOfferPage({ queryClient, person, deps }),
+  loader: {
+    // the builder copies its picks once, so an earlier visit's result would start it on old ones
+    staleReloadMode: "blocking",
+    handler: ({ context: { queryClient, person }, deps }) =>
+      loadOfferPage({ queryClient, person, deps }),
+  },
   head: ({ loaderData, match }) =>
     generateMetadata({
       title: loaderData?.name

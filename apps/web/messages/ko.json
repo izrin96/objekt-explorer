@@ -1892,6 +1892,7 @@
   "offer_gone_mark_traded": "거래됨",
   "offer_gone_mark_left": "지갑에서 이동함",
   "offer_fix": "이 제안 수정하기",
+  "offer_fix_changed": "채팅에 이미 더 새로운 제안이 있습니다. 다시 보내기 전에 확인해 주세요.",
   "offer_fix_left_out": "더 이상 제공할 수 없어 제외했습니다: {objekts}",
   "offer_fix_same_money": "금액은 이전과 같습니다. 금액을 확인해 주세요.",
   "offer_fix_get_nothing": "지금 이 제안에서 받는 것이 없습니다. 대체할 오브젝트나 금액을 추가해 주세요.",

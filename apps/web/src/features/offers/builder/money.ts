@@ -7,6 +7,7 @@ import type { RatesStatus } from "@/features/settings/use-currency";
 import { totalTopupCode } from "../asking-total";
 import type { TopupState, TopupValue } from "./draft";
 import type { offerOnOf } from "./post-choice";
+import type { OfferFix } from "./types";
 
 export type Fill = { amount: number; code: string };
 
@@ -57,6 +58,19 @@ export function payerStartOf(offer: {
 }): TopupPayer {
   if (typeof offer.gives === "object" && offer.gives.buy) return "to";
   return offer.give > 0 && offer.get === 0 ? "to" : "from";
+}
+
+/**
+ * A fix buys only when the cancelled offer did. A purchase fills in the asking total, so in any
+ * other fix it would promise money that offer never had.
+ */
+export function isPurchase(i: {
+  onSale: boolean;
+  gives: number;
+  answering: boolean;
+  fix: Pick<OfferFix, "buys"> | undefined;
+}): boolean {
+  return i.onSale && i.gives === 0 && !i.answering && i.fix?.buys !== false;
 }
 
 export function moneyView(t: TopupState, c: MoneyContext): MoneyView {

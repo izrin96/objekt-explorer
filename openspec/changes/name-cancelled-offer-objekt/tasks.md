@@ -70,6 +70,9 @@ Step 1 (groups 1 to 5) is merged and deployed before step 2 (groups 6 to 8) is m
 - [x] 8.2 Update `packages/api/docs/offers.md` and `apps/web/docs/offers.md` for `offer.fix`, `fixes` and the page, and say here whether any `AGENTS.md` changed. Verify: `bun run check` passes.
   - `packages/api/AGENTS.md` changed: its table of docs names the new section. No other `AGENTS.md` changed.
 
+- [x] 8.3 Mend what the review of step 2 found (design.md, Decisions 8 to 10): the fix of one's own counter, sent objekts at Send, the receiving profile, a set with a kept objekt, opening the fix again, a second Send, and the money of an unchanged fix. Verify: a unit test where the logic is pure, each send made for real on a local copy, and opening again in a browser.
+  - On a local copy, 2026-12-30: 88 checks, the 61 of 6.3 among them. The early sent ask was refused before the change. In a browser: a fix opened again after another objekt went named both; a fix, a counter and a plain offer that were open kept their picks and note while the loader ran again, 1.8 s slower than usual; the second Send showed the new words and marked no objekt. The copy was dropped.
+
 ## Workflow follow-up
 
 - A native reader checks the new ko and ja strings of each step.

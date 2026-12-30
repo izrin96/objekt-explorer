@@ -75,6 +75,7 @@ import {
   askPrice,
   canTakeTotal,
   currencyStart,
+  isPurchase,
   editAmount,
   editCurrency,
   fillOf,
@@ -148,7 +149,7 @@ export function BuilderForm({
     initialTopup(prefill?.topup, added?.nearTopup, prefill?.asksPrice),
   );
   const [note, setNote] = useState(prefill?.note ?? "");
-  const [receiveAt, setReceiveAt] = useState<string | null>(null);
+  const [receiveAt, setReceiveAt] = useState<string | null>(prefill?.receiveAt ?? null);
   const [picking, setPicking] = useState<OfferSide | null>(null);
   const [nearLeft, setNearLeft] = useState<NearGroup[]>(added?.near ?? []);
   const [nearKeys, setNearKeys] = useState(added?.nearKeys ?? { give: [], get: [] });
@@ -343,7 +344,7 @@ export function BuilderForm({
   const start = currencyStart(saleCurrency, codes, rates, preferred);
   const onSale = theirs.data ? chosen?.type === "sale" : request.onSale === true;
   const buysWith = (gives: readonly OfferPick[]) =>
-    onSale && gives.length === 0 && !answering && fix?.gaveObjekts !== true;
+    isPurchase({ onSale, gives: gives.length, answering, fix });
   const buying = buysWith(give);
   const topupNow = moneyView(topup, {
     buying,
@@ -484,6 +485,7 @@ export function BuilderForm({
     clearFailure,
   } = useSendOffer({
     onSent,
+    fixing: fix !== undefined,
     give: giveShown,
     get: getShown,
     estimatedOf,

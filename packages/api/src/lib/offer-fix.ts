@@ -1,10 +1,12 @@
 import {
+  type CreateOfferInput,
   type OfferCancelReason,
+  type OfferRefusal,
   type OfferStatus,
   OVER_OBJEKT_REASONS,
   type PartnerSet,
 } from "../schemas/offer";
-import type { AskedBefore } from "./offer-recipient-rules";
+import { type AskedBefore, unwantedGives } from "./offer-recipient-rules";
 import { entriesFitting, itemVerdict, type ListEntryRef } from "./offer-rules";
 
 type FixableOffer = {
@@ -15,13 +17,17 @@ type FixableOffer = {
   newest: boolean;
 };
 
-export function canFix(offer: FixableOffer, viewerId: string): boolean {
-  return (
+/** `superseded`: the viewer could fix it until a newer offer came; null for an offer never theirs to fix. */
+export function fixStanding(
+  offer: FixableOffer,
+  viewerId: string,
+): "fixable" | "superseded" | null {
+  const theirs =
     (offer.fromUserId === viewerId || offer.toUserId === viewerId) &&
     offer.status === "cancelled" &&
-    OVER_OBJEKT_REASONS.some((reason) => reason === offer.cancelReason) &&
-    offer.newest
-  );
+    OVER_OBJEKT_REASONS.some((reason) => reason === offer.cancelReason);
+  if (!theirs) return null;
+  return offer.newest ? "fixable" : "superseded";
 }
 
 type GivenItem = { objektId: string | null; collectionSlug: string; giverId: string };
@@ -47,6 +53,10 @@ export function fixGrants(i: {
     ),
   );
   const askedOfViewer = i.partnerOffers.filter((item) => item.giverId === i.viewerId);
+  // what they asked for and have since may be off their Want: they hold it now
+  const sentToThem = i.items.flatMap(({ objektId, giverId }) =>
+    giverId === i.viewerId && objektId !== null && i.sent.has(objektId) ? [objektId] : [],
+  );
   const anyCopy = new Map<string, number>();
   for (const own of Map.groupBy(askedOfViewer, (item) => item.offerId).values()) {
     const counts = new Map<string, number>();
@@ -58,10 +68,77 @@ export function fixGrants(i: {
   return {
     kept,
     asked: {
-      objektIds: new Set(askedOfViewer.flatMap((item) => item.objektId ?? [])),
+      objektIds: new Set([...askedOfViewer.flatMap((item) => item.objektId ?? []), ...sentToThem]),
       anyCopySlugs: new Set(anyCopy.keys()),
       anyCopy,
     },
+  };
+}
+
+/**
+ * Whether the fix answers the partner, as a counter does: they sent the cancelled offer, or it was
+ * on no post since it asked only for what they had put up. Such an offer never was on a post.
+ */
+export function answersPartner(i: {
+  mine: boolean;
+  onPost: boolean;
+  asks: readonly { objektId: string | null }[];
+  kept: ReadonlyMap<string, string>;
+  partnerOffered: boolean;
+}): boolean {
+  if (!i.mine) return true;
+  return (
+    !i.onPost &&
+    i.partnerOffered &&
+    i.asks.every(({ objektId }) => objektId !== null && i.kept.has(objektId))
+  );
+}
+
+/** Whether a send was refused for lack of something its cancelled offer had allowed. */
+export function neededGrant(
+  refused: { reason: OfferRefusal; objektIds: readonly string[] },
+  input: Pick<CreateOfferInput, "give" | "get">,
+  grants: {
+    kept: ReadonlyMap<string, string>;
+    asked: AskedBefore;
+    sent: ReadonlyMap<string, string>;
+  },
+): boolean {
+  const { reason, objektIds } = refused;
+  switch (reason) {
+    case "not_listed":
+      return objektIds.some((id) => grants.kept.has(id));
+    // these can name another ask than the kept one that caused them
+    case "other_post":
+    case "set_partial":
+      return input.get.some(({ objektId }) => objektId !== undefined && grants.kept.has(objektId));
+    case "not_wanted": {
+      const gives = input.give.filter(({ objektId }) => objektIds.includes(objektId));
+      return unwantedGives(gives, new Set(), grants.asked).length < gives.length;
+    }
+    case "not_owned":
+      return objektIds.some((id) => grants.sent.has(id));
+    default:
+      return false;
+  }
+}
+
+/** Under the conversation lock: whether the offer that allowed a kept or a sent objekt still does. */
+export function grantsAtLock(i: {
+  fixId: number | null;
+  newestId: number | null;
+  openId: number | null;
+  countersOpen: boolean;
+  keptFrom: number | null;
+  carriedFrom: number | null;
+}): { keeps: boolean; carries: boolean; carriesFrom: number | null } {
+  const fixed = i.fixId !== null && i.newestId === i.fixId;
+  const keepsFrom = fixed ? i.fixId : i.countersOpen ? i.openId : null;
+  const carriesFrom = fixed ? i.fixId : i.openId;
+  return {
+    keeps: keepsFrom !== null && keepsFrom === i.keptFrom,
+    carries: carriesFrom !== null && carriesFrom === i.carriedFrom,
+    carriesFrom,
   };
 }
 
@@ -88,7 +165,12 @@ export function cannotGo(
   );
 }
 
-type Ask = { collectionSlug: string; objektId: string | null; listSlug: string | null };
+type Ask = {
+  collectionSlug: string;
+  objektId: string | null;
+  listSlug: string | null;
+  kept: boolean;
+};
 type FixSet = Pick<PartnerSet, "id" | "listSlug"> & {
   items: readonly Pick<Ask, "collectionSlug" | "objektId">[];
 };
@@ -96,7 +178,7 @@ type FixSet = Pick<PartnerSet, "id" | "listSlug"> & {
 /**
  * No offer keeps which set an ask came from, so it is worked out from the lists as they are now.
  * On a list that hides serials the same asks can be loose copies: they stay loose when the list
- * still has that many.
+ * still has that many. A kept ask counts toward its set, and needs none.
  */
 export function setsInFix<A extends Ask, S extends FixSet>(
   asks: readonly A[],
@@ -115,7 +197,8 @@ export function setsInFix<A extends Ask, S extends FixSet>(
         row.listSlug === set.listSlug && row.collectionSlug === collectionSlug;
       const loose = entries.filter((entry) => entry.setId === null && same(entry));
       return (
-        loose.some((entry) => entry.objektId === null) || left.filter(same).length <= loose.length
+        loose.some((entry) => entry.objektId === null) ||
+        left.filter((ask) => !ask.kept && same(ask)).length <= loose.length
       );
     });
   let left = [...asks];
@@ -139,7 +222,8 @@ export function setsInFix<A extends Ask, S extends FixSet>(
     sets: whole,
     loose: left.map((ask) => {
       const fits = fitting(ask);
-      return { ask, setGone: fits.length > 0 && fits.every((entry) => entry.setId !== null) };
+      const setGone = !ask.kept && fits.length > 0 && fits.every((entry) => entry.setId !== null);
+      return { ask, setGone };
     }),
   };
 }

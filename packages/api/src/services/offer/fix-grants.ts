@@ -1,12 +1,18 @@
+import { ORPCError } from "@orpc/server";
 import { db, type Tx } from "@repo/db";
 import { offer, offerItem } from "@repo/db/schema";
 import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
-import { canFix, fixGrants } from "../../lib/offer-fix";
+import { fixGrants, fixStanding, neededGrant } from "../../lib/offer-fix";
 import { transferWindowStart } from "../../lib/offer-rules";
-import type { OfferCancelReason, OfferStatus } from "../../schemas/offer";
-import { fetchObjekts, linkedAddresses } from "./core";
+import {
+  type CreateOfferInput,
+  OFFER_REFUSALS,
+  type OfferCancelReason,
+  type OfferStatus,
+} from "../../schemas/offer";
+import { fetchObjekts, linkedAddresses, refuseOffer } from "./core";
 import { sentWhileOpen } from "./items";
 
 const giverId = sql<string>`CASE WHEN ${offerItem.side} = 'give' THEN ${offer.fromUserId} ELSE ${offer.toUserId} END`;
@@ -21,7 +27,11 @@ export async function newestOfferId(tx: Tx, conversationId: number) {
   return newest?.id ?? null;
 }
 
-export async function cancelledOffer(me: string, offerId: number) {
+export async function cancelledOffer(
+  me: string,
+  offerId: number,
+  standing: "fixable" | "superseded" = "fixable",
+) {
   const newer = alias(offer, "newer");
   const rows = await db
     .select({
@@ -32,6 +42,7 @@ export async function cancelledOffer(me: string, offerId: number) {
       cancelReason: sql<OfferCancelReason | null>`${offer.cancelReason}`,
       createdAt: offer.createdAt,
       respondedAt: offer.respondedAt,
+      receiveAddress: offer.receiveAddress,
       newest: sql<boolean>`NOT EXISTS (
         SELECT 1 FROM ${offer} ${newer}
         WHERE ${newer.conversationId} = ${offer.conversationId} AND ${newer.id} > ${offer.id})`,
@@ -45,13 +56,15 @@ export async function cancelledOffer(me: string, offerId: number) {
     .where(eq(offer.id, offerId))
     .orderBy(offerItem.id);
   const [row] = rows;
-  if (!row || !canFix(row, me)) return null;
+  if (!row || fixStanding(row, me) !== standing) return null;
   return {
     offerId,
     conversationId: row.conversationId,
     partnerId: row.fromUserId === me ? row.toUserId : row.fromUserId,
     createdAt: row.createdAt,
     endedAt: row.respondedAt ?? undefined,
+    // the partner's own choice is not the reader's to see
+    receiveAddress: row.fromUserId === me ? row.receiveAddress : null,
     items: rows,
   };
 }
@@ -107,6 +120,7 @@ export async function grantsOf(me: string, cancelled: Cancelled) {
   );
   return {
     ...fixGrants({ viewerId: me, items, partnerOffers, sent }),
+    partnerOffered: partnerOffers.length > 0,
     sent,
     found,
     holdersOf,
@@ -124,4 +138,18 @@ export async function fixAtSend(
   if (!cancelled || cancelled.conversationId !== conversationId) return null;
   const { kept, asked } = await grantsOf(me, cancelled);
   return { ...cancelled, kept: { offerId, objekts: kept }, asked };
+}
+
+/**
+ * Refuses `offer_changed` when a send failed for lack of what a cancelled offer allowed the caller
+ * until a newer one came, as a retry after a lost answer does. Anyone else keeps the plain answer.
+ */
+export async function refuseSuperseded(me: string, input: CreateOfferInput, error: unknown) {
+  if (input.fixes === undefined || !(error instanceof ORPCError)) return;
+  const reason = OFFER_REFUSALS.find((refusal) => refusal === error.data?.reason);
+  if (reason === undefined) return;
+  const cancelled = await cancelledOffer(me, input.fixes, "superseded");
+  if (!cancelled || cancelled.conversationId !== input.conversationId) return;
+  const refused = { reason, objektIds: (error.data.objektIds as string[] | undefined) ?? [] };
+  if (neededGrant(refused, input, await grantsOf(me, cancelled))) refuseOffer("offer_changed");
 }

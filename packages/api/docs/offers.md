@@ -74,11 +74,13 @@ An estimated serial comes from `isSerialEstimated(mintedAt, anchored)`, never fr
 
 `offer.fix` (`services/offer/fix.ts`) reads the conversation's newest offer, cancelled over an objekt (`OVER_OBJEKT_REASONS`), as a new offer starts from it. `fixes` on `createOffer` names that offer, so the new one may keep what it held. The pure rules are in `lib/offer-fix.ts`, and both go through `cancelledOffer` and `grantsOf` (`services/offer/fix-grants.ts`), so the page and Send agree.
 
-- **`fixes` only grants.** An id that doesn't qualify is ignored, and the answer is that of a plain new offer: a refusal of its own would say something about someone else's offer. It grants asks the partner put up in this conversation, gives they asked for, and objekts sent before the cancelled offer ended.
+- **`fixes` only grants.** An id that doesn't qualify is ignored, and the answer is that of a plain new offer: a refusal of its own would say something about someone else's offer. It grants asks the partner put up in this conversation, gives they asked for or already received, and objekts sent before the cancelled offer ended. The one exception is `refuseSuperseded`: a party whose send failed for lack of a grant that a newer offer took away gets `offer_changed`.
 - What can't go is judged live, never by `gone`: that is a record of what ended the offer.
 - Under the conversation lock Send checks again that the named offer is still the newest. If not, a new offer that keeps or carries anything is refused.
 - `offer.fix` refuses `not_accepting` for a block and for a trade block alike, and only for an offer that can be fixed. The card's button never depends on either.
 - No offer stores which set an ask came from. `setsInFix` works it out from the lists of now, and on a list that hides serials it prefers loose copies.
+- `answers` (`answersPartner`) says that the fix is on no post, as a counter that asks for nothing new is.
+- `receiveAt` goes to the person who chose it alone.
 - `parent_id` stays null: it means "counters".
 
 ## Wrong copies

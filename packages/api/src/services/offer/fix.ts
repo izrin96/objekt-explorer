@@ -2,7 +2,8 @@ import { db } from "@repo/db";
 import { lists } from "@repo/db/schema";
 import { and, eq, inArray } from "drizzle-orm";
 
-import { cannotGo, setsInFix } from "../../lib/offer-fix";
+import { answersPartner, cannotGo, setsInFix } from "../../lib/offer-fix";
+import { carriedChoice } from "../../lib/offer-receive-at";
 import { unique } from "../../lib/unique";
 import type { OfferItemView } from "../../schemas/offer";
 import { chatSafety } from "../chat";
@@ -16,7 +17,7 @@ async function askedNow(
   me: string,
   partnerId: string,
   conversationId: number,
-  get: OfferItemView[],
+  get: (OfferItemView & { kept: boolean })[],
 ) {
   const slugs = unique(get.flatMap((item) => item.listSlug ?? []));
   const addressed = { partnerId, conversationId, empty: false, start: null };
@@ -56,25 +57,27 @@ export async function offerFix(me: string, offerId: number) {
   const view = views.offers[0]!;
   const gone = cannotGo(items, { ...grants, reserved });
   const left = (item: OfferItemView) => item.objektId !== null && gone.has(item.objektId);
-  const isKept = (item: OfferItemView) => item.objektId !== null && grants.kept.has(item.objektId);
-  const get = view.get.filter((item) => !left(item));
-  const { sets, loose } = await askedNow(
-    me,
-    partnerId,
-    conversationId,
-    get.filter((item) => !isKept(item)),
-  );
+  const get = view.get
+    .filter((item) => !left(item))
+    .map((item) =>
+      Object.assign({ kept: item.objektId !== null && grants.kept.has(item.objektId) }, item),
+    );
+  const { sets, loose } = await askedNow(me, partnerId, conversationId, get);
   return {
     offer: view,
     collections: views.collections,
     leftOut: [...view.give, ...view.get].filter(left),
     give: view.give.filter((item) => !left(item)),
-    get: [
-      ...get.filter(isKept).map((item) => ({ ...item, kept: true, setGone: false })),
-      ...loose.map(({ ask, setGone }) => ({ ...ask, kept: false, setGone })),
-    ],
+    get: loose.map(({ ask, setGone }) => Object.assign({ setGone }, ask)),
     sets,
-    sent: [...grants.sent.keys()],
+    answers: answersPartner({
+      mine: view.mine,
+      onPost: view.post !== null,
+      asks: view.get,
+      kept: grants.kept,
+      partnerOffered: grants.partnerOffered,
+    }),
+    receiveAt: carriedChoice(cancelled.receiveAddress, grants.holdersOf(me)),
     asked: {
       objektIds: [...grants.asked.objektIds],
       anyCopy: Object.fromEntries(grants.asked.anyCopy),
