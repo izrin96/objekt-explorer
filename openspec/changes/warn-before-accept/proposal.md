@@ -36,5 +36,5 @@ None.
 ## Impact
 
 - `packages/api`: one small read, and the condition that Accept cancels by moves into a function that both use.
-- `apps/web`: the offer card, one query, four strings in en, ko and ja.
+- `apps/web`: the offer card, one query, five strings in en, ko and ja.
 - No migration, no worker change. The web deploys alone.
