@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
 import { MatchedListsChip } from "./matched-lists";
-import { PostStrip, SIDE_LINK } from "./post-side";
+import { PostStrip, SeeAllButton, SIDE_LINK } from "./post-side";
 import type { PersonPostData } from "./post-types";
 import { RuleTiles } from "./rule-tile";
 import { offerActions } from "./set-offer-actions";
@@ -60,10 +60,8 @@ export function SideStrip({
   const sets =
     side.sets &&
     feedSetViews(side.sets, { collections, currency: list.currency, near: near?.verb });
-  const roleText = narrowed && count === 0 ? `${role} ${side.shownCount}` : role;
-  const seeAll = side.hasRules
-    ? m.trade_strip_see_all_rules()
-    : m.trade_strip_see_all({ total: formatCount(side.allCount) });
+  // during a deploy an old server's answer has no `shownCount`
+  const roleText = narrowed && count === 0 ? `${role} ${side.shownCount ?? side.copyCount}` : role;
   const text = (
     <>
       {label !== undefined ? (
@@ -165,18 +163,8 @@ export function SideStrip({
         </button>
       )}
       othersLink={
-        narrowed && (side.hasRules || side.allCount > 0) ? (
-          <button
-            type="button"
-            aria-label={`${seeAll}, ${role}, ${label ?? list.name}`}
-            className={cn(
-              "text-muted-foreground hover:text-foreground cursor-pointer py-1 text-xs whitespace-nowrap underline",
-              SIDE_LINK,
-            )}
-            onClick={onSeeAll}
-          >
-            {seeAll}
-          </button>
+        narrowed && (side.hasRules || side.allCount > 1) ? (
+          <SeeAllButton side={side} label={label} onClick={onSeeAll} />
         ) : undefined
       }
     />

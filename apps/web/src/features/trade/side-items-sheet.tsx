@@ -143,6 +143,7 @@ export function SideItemsSheet({
   label,
   onOfferSet,
   ratio,
+  seeAll,
   startOnAll,
 }: SideProps & {
   onOfferSet?: (set: SetTileView) => void;
@@ -151,6 +152,7 @@ export function SideItemsSheet({
   finalFocus?: RefObject<HTMLElement | null>;
   actions?: ReactNode;
   ratio?: string;
+  seeAll: boolean;
   startOnAll: boolean;
 }) {
   const compare = use(SideCompareContext);
@@ -256,7 +258,7 @@ export function SideItemsSheet({
               {side.list.description}
             </p>
           ) : null}
-          {narrowed && first?.matched === 0 ? (
+          {narrowed && !seeAll && first?.matched === 0 ? (
             <p className="text-muted-foreground text-xs">{m.trade_side_unfiltered()}</p>
           ) : null}
           {first?.rules ? (

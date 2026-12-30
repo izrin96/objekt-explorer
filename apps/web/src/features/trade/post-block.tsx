@@ -131,14 +131,14 @@ export function PostBlock({
   const [mounted, setMounted] = useState<ReadonlySet<number>>(new Set());
   const returnRef = useRef<HTMLElement | null>(null);
   const [returns, setReturns] = useState(false);
-  const [startOnAll, setStartOnAll] = useState(false);
+  const [seeAll, setSeeAll] = useState(false);
   const [reportRequest, setReportRequest] = useState(0);
-  const showAll = (listId: number, returnTo: HTMLElement | null = null, onAll = false) => {
+  const showAll = (listId: number, returnTo: HTMLElement | null = null, fromSeeAll = false) => {
     // committed closed first: Base UI skips the enter animation of a sheet that mounts open
     if (!mounted.has(listId))
       flushSync(() => setMounted((current) => new Set(current).add(listId)));
     returnRef.current = returnTo;
-    setStartOnAll(onAll);
+    setSeeAll(fromSeeAll);
     setReturns(returnTo !== null);
     setAllOpen(listId);
   };
@@ -425,7 +425,8 @@ export function PostBlock({
             ratio={post.ratio ? m.ratio_post(post.ratio) : undefined}
             actions={sheetActions}
             label={labelOf(side)}
-            startOnAll={startOnAll}
+            seeAll={seeAll}
+            startOnAll={seeAll || (surface === "browse" && post.narrowed)}
           />
         ))}
       {reportRequest > 0 && anchor ? (

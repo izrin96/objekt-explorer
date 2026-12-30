@@ -1,14 +1,14 @@
 ## ADDED Requirements
 
 ### Requirement: See all of a side
-A narrowed strip SHALL end in "See all N", a button that opens the side's All of a list sheet (see Trade card) on its All tab. N SHALL be what that tab counts: loose collections, copies stacked, plus sets. A side with any rule, kept by the filters or not, SHALL read "See all" instead, since rule tiles carry their own counts. With N zero and no rule there SHALL be no button.
+A narrowed strip SHALL end in "See all N", a button that opens the side's All of a list sheet (see Trade card) on its All tab. N SHALL be what that tab counts: loose collections, copies stacked, plus sets. A side with any rule, kept by the filters or not, SHALL read "See all" instead, since rule tiles carry their own counts. With N zero and no rule there SHALL be no button, nor on a strip when N is one, its one objekt shown, and there is no rule.
 
 #### Scenario: A side with matches
-- **WHEN** a HAVE strip reads "3 you want" and "See all 27" and the viewer activates "See all 27"
+- **WHEN** on For you a HAVE strip reads "3 you want" and "See all 27" and the viewer activates "See all 27"
 - **THEN** the side's sheet opens on its All tab, which reads "All 27", while the strip's "+N" still opens it on "3 you want"
 
 #### Scenario: A side with no match
-- **WHEN** the viewer activates "Want · 242 objekts, none you have"
+- **WHEN** on For you the viewer activates "See all 242" after "Want · none you have"
 - **THEN** that want list's sheet opens, not its list page
 
 #### Scenario: A rule beside one objekt
@@ -20,8 +20,15 @@ A narrowed strip SHALL end in "See all N", a button that opens the side's All of
 - **THEN** the strip shows the Atom01 objekt and "See all", and the sheet shows the Divine02 rule's tile with its whole count
 
 #### Scenario: Only rules, none kept
-- **WHEN** a want side holds only rules and the filters keep none of their objekts, and the viewer activates its "none match" line
+- **WHEN** a want side holds only rules and the filters keep none of their objekts, and the viewer activates "See all" on its "none match" line
 - **THEN** the sheet opens with every rule's tile
+
+### Requirement: Opening a sheet
+From a strip's See all, and on Browse while the feed is narrowed, a side's sheet SHALL open on All, whatever matches. A narrowed strip's sheet with no tabs SHALL say that the objekts aren't filtered, except when opened from the strip's See all.
+
+#### Scenario: "+N" on a filtered Browse
+- **WHEN** on a filtered Browse the viewer activates "+N" on a side with objekts that match them
+- **THEN** the sheet opens on All
 
 ### Requirement: See all as a control
 The "See all" button SHALL look pressable at rest, underlined and at least 24 px high. Its accessible name SHALL start with its visible text and name the side and the list, or the post in place of a list the post names.
@@ -31,10 +38,10 @@ The "See all" button SHALL look pressable at rest, underlined and at least 24 px
 - **THEN** it announces "See all 27, Have, spares"
 
 ### Requirement: A side's none line
-A side's "none" line SHALL open the sheet See all of a side opens. A side with nothing listed has no sheet: its line SHALL link to its list, or be plain text where the post names the list.
+A side's "none" line SHALL be plain words followed by a See all button, as See all of a side names it, which opens that sheet. A side with nothing listed has no sheet: its line SHALL link to its list, or be plain text where the post names the list.
 
 #### Scenario: A post-named list with only rules
-- **WHEN** a want list the post names holds only rules, none kept by the filters, and the viewer activates its "none match" line
+- **WHEN** a want list the post names holds only rules, none kept by the filters, and the viewer activates "See all" on its "none match" line
 - **THEN** its sheet opens with the rules' tiles
 
 ### Requirement: Help
@@ -75,7 +82,7 @@ While any of these is active:
 - each side SHALL show only its related objekts;
 - when the list shows no match count, its label SHALL read its role and the shown stacks, as "HAVE 4". When it shows one (see Trade card), the label SHALL read its role alone, so the strip carries one number;
 - after its thumbnails and any "+N" tile, the side SHALL show See all of a side;
-- a side with no related objekt SHALL be shown as one muted line under the post's other strip, reading its role and total, then "none match" on Browse ("WANT 8 · none match") or, on For you, "none you have" on a want side and "none you want" on a have or sale side ("WANT 242 · none you have"). Activating the line follows See all of a side. It has no thumbnails, no "See all" and no ⇄ mark, and the other strip SHALL take the sides' full width;
+- a side with no related objekt SHALL be shown as one muted line under the post's other strip, reading its role, then "none match" on Browse ("WANT · none match") or, on For you, "none you have" on a want side and "none you want" on a have or sale side ("WANT · none you have"), then See all of a side (see A side's none line). It has no thumbnails and no ⇄ mark, and the other strip SHALL take the sides' full width;
 - a post with no related objekt on any side SHALL not be listed;
 - a person whose posts are all left out SHALL not be listed.
 
@@ -114,11 +121,11 @@ A filter value that does not parse SHALL be ignored.
 
 #### Scenario: Copies count once
 - **WHEN** a narrowed have strip holds three copies of one collection and one set, with no match count
-- **THEN** its label reads "HAVE 2", and its "+N" tile too counts stacks, not copies: a set once, each version of a want apart, a rule's collections among them
+- **THEN** its label reads "HAVE 2", counting stacks, not copies: a set once, each version of a want apart, a rule's collections among them. Its "+N" tile counts loose stacks only, never a set or a rule's collections
 
 #### Scenario: Empty side under a filter
 - **WHEN** the viewer, on Browse, filters to member SeoYeon, and a WTT post's have side holds SeoYeon objekts but its want side holds none
-- **THEN** the post is listed, its have strip takes the sides' full width, and under it one muted line reads "WANT 8 · none match", with no thumbnails and no ⇄ mark
+- **THEN** the post is listed, its have strip takes the sides' full width, and under it one muted line reads "WANT · none match" and "See all 8", with no thumbnails and no ⇄ mark
 
 #### Scenario: Chip counts the whole post
 - **WHEN** a post's owner has, across their lists, 3 collections on the viewer's want lists, one of them SeoYeon, and wants none of the viewer's, and the viewer filters to member SeoYeon
@@ -130,7 +137,7 @@ A filter value that does not parse SHALL be ignored.
 
 #### Scenario: One-way match under Only matches
 - **WHEN** Matches is Any, and a post has 2 objekts the viewer wants but wants nothing the viewer has
-- **THEN** the post is listed, its have strip shows the 2 across the sides' width, and under it one muted line reads "WANT 8 · none you have", with no ⇄ mark
+- **THEN** the post is listed, its have strip shows the 2 across the sides' width, and under it one muted line reads "WANT · none you have" and "See all 8", with no ⇄ mark
 
 #### Scenario: Only matches judges each post
 - **WHEN** Matches is Any, and rin.trades has a have list post holding nothing the viewer wants and a separate want list post asking for 2 collections on the viewer's bound have lists
@@ -213,7 +220,7 @@ Each person in the feed SHALL be one row, a bordered card on the card surface, o
 
 **Strip**: a monospace role label in its list type's colour, then " · " and the list's name, truncated to one line, then the list's own count when above zero ("14 you want", "2 you have"), on an outlined chip (see Trade colours); under a narrowing filter the label reads as Filters says. The label SHALL link to the list page, carrying the list's name in its title; the list's description sits under the post's sides (see Posts). The count SHALL sit beside the link, not in it, and activating it SHALL open a popover, "Matched with your lists", naming each of the viewer's lists that count was taken against, with its type and a link to it: on a want list the viewer's have and sale lists, on a have or sale list the viewer's want lists, as Compare with narrows them. Under a want list, it SHALL also name each rule the match went through, "via rule" with the rule's label and how many collections, on Browse as on For you (see Matched through your rules). Under it, one line of thumbnails 2.5rem wide with no caption, ringed objekts first. A strip SHALL never wrap: it shows as many thumbnails as fit its width, and when some don't fit, the last place holds a "+N" tile counting the copies not shown. On a narrowed strip the "+N" tile SHALL count stacks not shown instead (see Filters).
 
-**All of a list.** Activating a strip's "+N" tile SHALL open a sheet of that one list, never of the person's other posts, sliding in from the end side at every width: the viewport less 3rem below `sm`, up to 48rem from `sm` up. Its title is the list's name and its description the list's type. When the list has a description, the sheet SHALL show it in full above the objekts, scrolling with them. It SHALL list the list's objekts in columns that follow its width, one per 112 px and at least three, as the objekt pickers lay theirs out, copies of a collection stacked into one card with their count, those that match the viewer ringed as the strip rings them and first, then newest; a rule's objekts stay on its tile. When any match, two tabs SHALL lead it, "N you want" (on a want list "N you have") and "All N", counting collections, with the matching tab open first; otherwise it shows the list alone. Every collection of the list SHALL be reachable by scrolling, however many it holds: the objekts load in pages as the viewer nears the end of those shown, and nothing is left for the list page to show. On a sale side, each card SHALL show its price under its art, as the list page shows it: one price when every priced copy of its stack agrees, the lowest and highest ("RM 10–RM 15") when they differ, "QYOP" when no copy is priced and one is QYOP, and otherwise "No price", muted. A card whose copies carry notes SHALL offer them behind the note button beside its price, each distinct note once. A have or want side's cards SHALL show no price or note. The rings follow For you's Compare with, the owner's own list rings nothing, and a signed-out visitor sees no rings or tabs. Every rule of a want side SHALL lead the sheet as a RULE tile counting the whole list, whatever the feed's filters, since its objekt counts leave rules out. When the feed's filters or matching narrowed the strip, the sheet SHALL still show the whole list; with no tabs, it SHALL say that the objekts aren't filtered. The objekts SHALL load only when the sheet opens. Activating an objekt SHALL close the sheet and open the objekt view. The footer SHALL offer Open list, which goes to the list page, and Close. On a post not the viewer's own, it SHALL first offer Message about this post and Make offer on this post, for the same post and under the same rules as its ⋯ menu (see Message a post's owner and Where Make offer on one post shows), each closing the sheet before it opens anything. The footer SHALL wrap rather than scroll sideways.
+**All of a list.** Activating a strip's "+N" tile SHALL open a sheet of that one list, never of the person's other posts, sliding in from the end side at every width: the viewport less 3rem below `sm`, up to 48rem from `sm` up. Its title is the list's name and its description the list's type. When the list has a description, the sheet SHALL show it in full above the objekts, scrolling with them. It SHALL list the list's objekts in columns that follow its width, one per 112 px and at least three, as the objekt pickers lay theirs out, copies of a collection stacked into one card with their count, those that match the viewer ringed as the strip rings them and first, then newest; a rule's objekts stay on its tile. When any match, two tabs SHALL lead it, "N you want" (on a want list "N you have") and "All N", counting collections, with the matching tab open first (but see Opening a sheet); otherwise it shows the list alone. Every collection of the list SHALL be reachable by scrolling, however many it holds: the objekts load in pages as the viewer nears the end of those shown, and nothing is left for the list page to show. On a sale side, each card SHALL show its price under its art, as the list page shows it: one price when every priced copy of its stack agrees, the lowest and highest ("RM 10–RM 15") when they differ, "QYOP" when no copy is priced and one is QYOP, and otherwise "No price", muted. A card whose copies carry notes SHALL offer them behind the note button beside its price, each distinct note once. A have or want side's cards SHALL show no price or note. The rings follow For you's Compare with, the owner's own list rings nothing, and a signed-out visitor sees no rings or tabs. Every rule of a want side SHALL lead the sheet as a RULE tile counting the whole list, whatever the feed's filters, since its objekt counts leave rules out. When the feed's filters or matching narrowed the strip, the sheet SHALL still show the whole list. The objekts SHALL load only when the sheet opens. Activating an objekt SHALL close the sheet and open the objekt view. The footer SHALL offer Open list, which goes to the list page, and Close. On a post not the viewer's own, it SHALL first offer Message about this post and Make offer on this post, for the same post and under the same rules as its ⋯ menu (see Message a post's owner and Where Make offer on one post shows), each closing the sheet before it opens anything. The footer SHALL wrap rather than scroll sideways.
 
 From `@3xl` of the feed's width, the actions SHALL sit at the header's end and the posts SHALL be indented to start under the name. Narrower, the row SHALL stack: the header, each strip at full width with the ⇄ mark turned to point down, then the actions in one row, Make offer filling the remaining width. The strips SHALL still not wrap, and the page SHALL not scroll sideways. Every row SHALL have the same layout whatever the number of objekts.
 
