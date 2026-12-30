@@ -66,20 +66,20 @@ export type Viewer = {
   saleHave: SlugIndex;
   tradeWant: SlugIndex;
   saleWant: SlugIndex;
-  /** the collections the viewer wants only through a rule, none by hand: the rule and its list */
+  /** by match key, what the viewer wants only through a rule, none by hand: the rule and its list */
   ruleWant?: ReadonlyMap<string, readonly RuleWant[]>;
-  /** every rule match, wanted by hand too, so a narrowed viewer can work `ruleWant` out again */
+  /** every rule match by match key, wanted by hand too, so a narrowed viewer can work `ruleWant` out again */
   ruleRows?: ReadonlyMap<string, readonly RuleWant[]>;
   /** what the viewer wants by hand, by match key */
   handWant?: SlugIndex;
 };
 
-/** `rules` less the collections wanted by hand: what is wanted only through a rule. */
+/** `rules` less the match keys wanted by hand: what is wanted only through a rule. */
 export function ruleOnlyWant(
   rules: ReadonlyMap<string, readonly RuleWant[]>,
   hand: SlugIndex,
 ): Map<string, readonly RuleWant[]> {
-  return new Map([...rules].filter(([slug]) => !hand.has(slug)));
+  return new Map([...rules].filter(([key]) => !hand.has(key)));
 }
 
 export type RuleWant = { ruleId: number; listId: number };
@@ -103,12 +103,13 @@ export function wantIndexes(
   };
   for (const row of rows) {
     if (isCovered(exact, row)) continue;
-    add(want, wantKey(row.slug, row.version), row.listId);
-    if (row.ruleId === null) add(handWant, wantKey(row.slug, row.version), row.listId);
+    const key = wantKey(row.slug, row.version);
+    add(want, key, row.listId);
+    if (row.ruleId === null) add(handWant, key, row.listId);
     else {
-      const rules = ruleRows.get(row.slug) ?? [];
+      const rules = ruleRows.get(key) ?? [];
       rules.push({ ruleId: row.ruleId, listId: row.listId });
-      ruleRows.set(row.slug, rules);
+      ruleRows.set(key, rules);
     }
   }
   return { want, handWant, ruleRows };
@@ -233,7 +234,7 @@ export function ruleMatchesOf(
     for (const entry of entries) {
       const matchedLists = listsFor(index, entry);
       if (!matchedLists || listsFor(handWant, entry)) continue;
-      for (const rule of ruleWant.get(entry.slug) ?? []) {
+      for (const rule of entryKeys(entry).flatMap((asked) => ruleWant.get(asked) ?? [])) {
         if (!matchedLists.includes(rule.listId)) continue;
         const key = `${entry.slug}:${rule.listId}`;
         const seen = found.get(key);

@@ -98,6 +98,24 @@ describe("wantIndexes", () => {
     const any = wantIndexes([row(1, null), row(2, null, 5)]);
     expect([...ruleOnlyWant(any.ruleRows, any.handWant)]).toEqual([]);
   });
+
+  test("an Original and an RS rule on one list are each named for their own copies", () => {
+    const rule = (ruleId: number, version: "original" | "reprint") => ({
+      listId: 1,
+      slug: "a",
+      ruleId,
+      version,
+    });
+    const { want, ruleRows, handWant } = wantIndexes([rule(4, "original"), rule(5, "reprint")]);
+    const ruled = ruleOnlyWant(ruleRows, handWant);
+    const named = (entry: FeedEntry) =>
+      ruleMatchesOf([{ role: "have", entries: [entry], index: want }], ruled).map(
+        (match) => match.ruleId,
+      );
+    expect(named(copy(1, "a"))).toEqual([4]);
+    expect(named(copy(2, "a", { reprint: true }))).toEqual([5]);
+    expect(named(copy(3, "a", { undecided: true }))).toEqual([]);
+  });
 });
 
 const viewer = viewerOf({
