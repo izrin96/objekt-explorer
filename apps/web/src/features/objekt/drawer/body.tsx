@@ -1,4 +1,6 @@
 import { CheckIcon, DotsThreeIcon } from "@phosphor-icons/react";
+import type { SerialsOutput } from "@repo/api/schemas/collections";
+import { canBeReprint } from "@repo/lib/reprint";
 import type { OwnedGridObjekt, ValidObjekt } from "@repo/lib/types/objekt";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useRef, useState } from "react";
@@ -31,7 +33,7 @@ import { Timeline } from "./timeline";
 
 export type DrawerTab = "owned" | "serials" | "market" | "metadata" | "holders";
 
-const NO_SERIALS: number[] = [];
+const NO_SERIALS: SerialsOutput = { serials: [], spun: [], untransferable: [], reprints: [] };
 
 export function DrawerBody({
   objekt,
@@ -203,8 +205,8 @@ export function DrawerBody({
           <TabsPanel value="serials">
             <SerialsPanel
               serial={selected}
-              serials={serials.data?.serials ?? NO_SERIALS}
-              spun={serials.data?.spun ?? NO_SERIALS}
+              lists={serials.data ?? NO_SERIALS}
+              versioned={canBeReprint(objekt)}
               metadata={metadata}
               physical={objekt.onOffline === "offline"}
               loading={serials.isPending}

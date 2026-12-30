@@ -5,7 +5,7 @@ import {
   CaretLineRightIcon,
   CaretRightIcon,
 } from "@phosphor-icons/react";
-import type { CollectionMetadataOutput } from "@repo/api/schemas/collections";
+import type { CollectionMetadataOutput, SerialsOutput } from "@repo/api/schemas/collections";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { type ReactNode, useMemo, useState } from "react";
 
@@ -13,29 +13,33 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { NumberField, NumberFieldGroup, NumberFieldInput } from "@/components/ui/number-field";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { SingleSelect } from "@/features/filters/single-select";
+import { versionOptions } from "@/features/filters/version-filter";
 import { LoadError } from "@/features/trade/load-error";
 import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
 
+import {
+  fittingSerials,
+  SERIAL_STATUSES,
+  type SerialStatus,
+  type SerialVersion,
+  tallySerials,
+} from "./serial-filters";
 import { type Stat, StatRow } from "./stat-row";
-import { keptSerials } from "./timeline-events";
 
-const SCOPES = ["all", "spun", "kept"] as const;
-type SerialScope = (typeof SCOPES)[number];
-
-const isScope = (value: string): value is SerialScope => SCOPES.some((scope) => scope === value);
-
-const SCOPE_LABEL: Record<SerialScope, () => string> = {
+const STATUS_LABEL: Record<SerialStatus, () => string> = {
   all: m.filter_all,
-  spun: m.objekt_event_spun,
+  transferable: m.objekt_transferable,
+  untransferable: m.offer_flag_not_transferable,
   kept: m.objekt_non_spin,
+  spun: m.objekt_event_spun,
 };
 
 export function SerialsPanel({
   serial,
-  serials,
-  spun,
+  lists,
+  versioned,
   metadata,
   physical,
   loading,
@@ -45,8 +49,8 @@ export function SerialsPanel({
   children,
 }: {
   serial: number | null;
-  serials: number[];
-  spun: number[];
+  lists: SerialsOutput;
+  versioned: boolean;
   metadata: UseQueryResult<
     Pick<CollectionMetadataOutput, "total" | "spin" | "transferable" | "serialEstimate">
   >;
@@ -57,41 +61,46 @@ export function SerialsPanel({
   onSerialChange: (serial: number) => void;
   children: ReactNode;
 }) {
-  const [scope, setScope] = useState<SerialScope>("all");
-  const kept = useMemo(() => keptSerials(serials, spun), [serials, spun]);
-
-  const serialsIn = (target: SerialScope) =>
-    target === "all" ? serials : target === "spun" ? spun : kept;
-  const scoped = serialsIn(scope);
+  const [status, setStatus] = useState<SerialStatus>("all");
+  const [version, setVersion] = useState<SerialVersion>("all");
+  const tallies = useMemo(() => tallySerials(lists), [lists]);
+  const byStatus = useMemo(() => {
+    const entries = SERIAL_STATUSES.map(
+      (value) => [value, fittingSerials(tallies, value, version)] as const,
+    );
+    return Object.fromEntries(entries) as Record<SerialStatus, number[]>;
+  }, [tallies, version]);
+  const fitting = byStatus[status];
+  const noReprint = useMemo(
+    () => fittingSerials(tallies, status, "reprint").length === 0,
+    [tallies, status],
+  );
+  const position = serial === null ? 0 : fitting.indexOf(serial) + 1;
+  const unfiltered = status === "all" && version === "all";
 
   const updateSerial = (mode: "first" | "prev" | "next" | "last") => {
-    if (scoped.length === 0) return;
+    if (fitting.length === 0) return;
     const current = serial ?? 0;
-    if (mode === "first") return onSerialChange(scoped[0] ?? current);
-    if (mode === "last") return onSerialChange(scoped[scoped.length - 1] ?? current);
+    if (mode === "first") return onSerialChange(fitting[0] ?? current);
+    if (mode === "last") return onSerialChange(fitting[fitting.length - 1] ?? current);
     if (mode === "prev") {
-      const found = scoped.findLast((value) => value < current);
+      const found = fitting.findLast((value) => value < current);
       if (found !== undefined) return onSerialChange(found);
-      if (scope === "all") onSerialChange(current > 1 ? current - 1 : 1);
+      if (unfiltered) onSerialChange(current > 1 ? current - 1 : 1);
       return;
     }
-    const found = scoped.find((value) => value > current);
+    const found = fitting.find((value) => value > current);
     if (found !== undefined) return onSerialChange(found);
-    if (scope === "all") onSerialChange(current + 1);
+    if (unfiltered) onSerialChange(current + 1);
   };
 
-  const changeScope = (next: SerialScope) => {
-    setScope(next);
-    const list = serialsIn(next);
+  const changeFilters = (nextStatus: SerialStatus, nextVersion: SerialVersion) => {
+    setStatus(nextStatus);
+    setVersion(nextVersion);
+    const list = fittingSerials(tallies, nextStatus, nextVersion);
     if (serial !== null && list.includes(serial)) return;
     const target = list.find((value) => value > (serial ?? 0)) ?? list[0];
     if (target !== undefined) onSerialChange(target);
-  };
-
-  const scopeEmpty: Record<SerialScope, boolean> = {
-    all: serials.length === 0,
-    spun: spun.length === 0,
-    kept: kept.length === 0,
   };
 
   return (
@@ -163,26 +172,47 @@ export function SerialsPanel({
             </Button>
           </div>
 
-          <ToggleGroup
-            variant="outline"
-            size="sm"
-            aria-label={m.objekt_serial_scope_aria()}
-            value={[scope]}
-            onValueChange={([next]) => {
-              if (next !== undefined && isScope(next)) changeScope(next);
-            }}
-          >
-            {SCOPES.map((value) => (
-              <ToggleGroupItem
-                key={value}
-                value={value}
-                disabled={scopeEmpty[value] && scope !== value}
-                className="text-muted-foreground data-pressed:text-foreground h-7 sm:h-6 sm:text-xs"
-              >
-                {SCOPE_LABEL[value]()}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <SingleSelect<SerialStatus>
+              label={m.objekt_serial_status()}
+              options={SERIAL_STATUSES.map((value) => {
+                const name = STATUS_LABEL[value]();
+                if (value === "all") return { value, label: name };
+                const count = byStatus[value].length;
+                return {
+                  value,
+                  label: `${name} (${formatCount(count)})`,
+                  text: name,
+                  disabled: count === 0 && status !== value,
+                };
+              })}
+              value={status}
+              defaultValue="all"
+              onChange={(next) => changeFilters(next, version)}
+            />
+            {versioned && (
+              <SingleSelect<SerialVersion>
+                label={m.filter_version()}
+                options={versionOptions().map((option) => ({
+                  ...option,
+                  disabled: option.value === "reprint" && noReprint && version !== "reprint",
+                }))}
+                value={version}
+                defaultValue="all"
+                onChange={(next) => changeFilters(status, next)}
+              />
+            )}
+            <p aria-live="polite" className="text-muted-foreground ms-auto text-xs tabular-nums">
+              {position > 0
+                ? m.offer_side_count({
+                    count: formatCount(position),
+                    max: formatCount(fitting.length),
+                  })
+                : fitting.length === 1
+                  ? m.objekt_serial_count_one()
+                  : m.objekt_serial_count({ count: formatCount(fitting.length) })}
+            </p>
+          </div>
 
           {children}
         </>

@@ -73,10 +73,14 @@ export const slimCollectionListOutputSchema = z.object({
 });
 export type SlimCollectionListOutput = z.infer<typeof slimCollectionListOutputSchema>;
 
-/** every minted serial of a collection, and which of them were spun */
+/** Every minted serial of a collection. Each list is ascending and has one entry per copy. */
 export const serialsOutputSchema = z.object({
   serials: z.array(z.number().int()),
   spun: z.array(z.number().int()),
+  untransferable: z
+    .array(z.number().int())
+    .meta({ description: "Copies that can't be transferred. Spun copies are in `spun` only" }),
+  reprints: z.array(z.number().int()).meta({ description: "Copies marked as reprints (RS)" }),
 });
 export type SerialsOutput = z.infer<typeof serialsOutputSchema>;
 

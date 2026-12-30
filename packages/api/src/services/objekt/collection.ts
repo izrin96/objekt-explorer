@@ -1,7 +1,7 @@
 import { toIndexedArtist } from "@repo/cosmo/types/common";
 import { db } from "@repo/db";
 import { indexer } from "@repo/db/indexer";
-import { collections, objekts, transfers } from "@repo/db/indexer/schema";
+import { collections, objekts, objektVariants, transfers } from "@repo/db/indexer/schema";
 import { collectionMedia } from "@repo/db/schema";
 import { Addresses } from "@repo/lib";
 import { reprintField } from "@repo/lib/reprint";
@@ -332,7 +332,7 @@ async function ceilingAbove(collectionId: string, end: number) {
 }
 
 export function fetchSerialList(slug: string): Promise<SerialsOutput> {
-  return getCache(`collection-serials:1:${slug}`, DRAWER_TTL_SECONDS, () => readSerialList(slug));
+  return getCache(`collection-serials:2:${slug}`, DRAWER_TTL_SECONDS, () => readSerialList(slug));
 }
 
 async function readSerialList(slug: string): Promise<SerialsOutput> {
@@ -340,15 +340,23 @@ async function readSerialList(slug: string): Promise<SerialsOutput> {
     .select({
       serial: objekts.serial,
       owner: objekts.owner,
+      transferable: objekts.transferable,
+      // a join, not `isReprint`: that looks the mark up once per row, and this reads every copy
+      variant: objektVariants.variant,
     })
     .from(objekts)
     .innerJoin(collections, eq(objekts.collectionId, collections.id))
+    .leftJoin(objektVariants, eq(objektVariants.tokenId, objekts.id))
     .where(and(eq(collections.slug, slug), ne(objekts.serial, 0)))
     .orderBy(asc(objekts.serial));
 
   return {
     serials: results.map((a) => a.serial),
     spun: results.filter((a) => a.owner === Addresses.SPIN).map((a) => a.serial),
+    untransferable: results
+      .filter((a) => !a.transferable && a.owner !== Addresses.SPIN)
+      .map((a) => a.serial),
+    reprints: results.filter((a) => a.variant === "reprint").map((a) => a.serial),
   };
 }
 
