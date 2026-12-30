@@ -54,12 +54,12 @@ export function neededReviews(files: string[], commented: ReadonlySet<string>): 
   return needed;
 }
 
-/** A checkout earlier in the command. Its target may be a file unless the branch is new. */
-type Move = { to: string; isNew: boolean };
+/** `git checkout <name>` takes a branch or a file, so only a new branch is certain. */
+type EarlierCheckout = { to: string; isNew: boolean };
 
 export type GitStep =
-  | { kind: "merge"; dir: string; moved?: Move; refs: string[] }
-  | { kind: "push"; dir: string; moved?: Move; refspecs: string[]; all: boolean };
+  | { kind: "merge"; dir: string; moved?: EarlierCheckout; refs: string[] }
+  | { kind: "push"; dir: string; moved?: EarlierCheckout; refspecs: string[]; all: boolean };
 
 const VALUE_OPTIONS = new Set([
   ...["-m", "-F", "-s", "-X", "--message", "--file", "--strategy", "--strategy-option"],
@@ -102,7 +102,7 @@ function operands(args: string[]): { options: string[]; values: string[] } {
 export function gitSteps(command: string, cwd: string): GitStep[] {
   const steps: GitStep[] = [];
   let here = cwd;
-  const moves = new Map<string, Move>();
+  const moves = new Map<string, EarlierCheckout>();
   for (const segment of segments(command)) {
     const all = words(segment);
     while (/^\w+=/.test(all[0] ?? "") || PREFIXES.includes(all[0])) all.shift();
