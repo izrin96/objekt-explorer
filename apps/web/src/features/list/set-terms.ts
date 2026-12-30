@@ -24,7 +24,7 @@ export function asksHint(deals: readonly SetDeal[], asks: number | null): string
   if (deals.length !== 1) {
     return deals.every(({ blank }) => blank === null)
       ? m.list_set_asks_even_each()
-      : m.list_set_asks_hint();
+      : m.list_set_asks_blank_each();
   }
   const { size, blank } = deals[0]!;
   return blank === null

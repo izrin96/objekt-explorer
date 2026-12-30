@@ -344,7 +344,7 @@ function EditSet({
         currency={currencyOf(listTerms)}
         terms={terms}
         onChange={setTerms}
-        deals={set ? [setDeal(members, set.size, listTerms)] : []}
+        deals={set && members.length > 0 ? [setDeal(members, set.size, listTerms)] : []}
         priceHint={m.list_set_price_hint()}
       />
     </SetForm>

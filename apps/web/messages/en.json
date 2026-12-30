@@ -2710,6 +2710,7 @@
   "list_set_asks_even": "Empty is an even swap, {size} for {size}.",
   "list_set_asks_even_each": "Empty is an even swap for each set.",
   "list_set_asks_blank": "Empty is {count}: its objekts' own ratios added up.",
+  "list_set_asks_blank_each": "Empty is the objekts' own ratios added up, per set.",
   "list_set_split_loose": "Stays loose: {objekts}",
   "list_set_split_drop": "Fewest members have {number}: {members}. Sets without it: {sets}.",
   "list_set_left_out": "Left out because they can't be transferred: {count}",

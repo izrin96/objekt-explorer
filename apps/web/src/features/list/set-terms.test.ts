@@ -52,8 +52,14 @@ describe("what a set's number means", () => {
     expect(asksHint([rated], 6)).toBe("People can still offer fewer.");
   });
 
+  test("a set that is still loading is not called even", () => {
+    expect(asksHint([], null)).toBe("People can still offer fewer.");
+  });
+
   test("several sets are called even only when each one is", () => {
     expect(asksHint([even, even], null)).toBe("Empty is an even swap for each set.");
-    expect(asksHint([even, rated], null)).toBe("People can still offer fewer.");
+    expect(asksHint([even, rated], null)).toBe(
+      "Empty is the objekts' own ratios added up, per set.",
+    );
   });
 });
