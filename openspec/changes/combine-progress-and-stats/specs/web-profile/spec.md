@@ -20,7 +20,7 @@ An unknown nickname SHALL show the not-found surface.
 
 ### Requirement: Trades, progress and statistics
 **Reason**: It described three tabs in one requirement. Progress and Statistics become one tab, with requirements of its own.
-**Migration**: "Activity history tab" keeps the transfer list unchanged. "Collected count" keeps the rule that Welcome and Zero do not count. "Held count" and "Objekts held by season" replace the Statistics tab, whose address leads to Progress ("Old Statistics links").
+**Migration**: "Activity history tab" keeps the transfer list unchanged. "Collected count" keeps the rule that Welcome and Zero do not count. "Held count" and "Held by season in Overall" replace the Statistics tab, whose address leads to Progress ("Old Statistics links").
 
 ## ADDED Requirements
 
@@ -41,7 +41,7 @@ with paging, to every visitor.
 
 #### Scenario: Welcome picked on the old tab
 - **WHEN** a visitor opens an old link with `class=Welcome`
-- **THEN** the Progress tab shows a Class: Welcome chip that can be removed, the Welcome objekts under "Objekts held by season", and the empty state of "Nothing to measure" in place of the member list
+- **THEN** the Progress tab shows a Class: Welcome chip that can be removed, and the empty state of "Nothing to measure" in place of the member list
 
 #### Scenario: Unknown nickname
 - **WHEN** a visitor opens `/@<nickname>/stats` for a nickname that does not exist
@@ -112,6 +112,17 @@ Pressing the Overall row SHALL open two lists directly under it, "By season" and
 #### Scenario: Shared link with one member picked
 - **WHEN** a visitor opens a link with `open=Overall` and `member=Kotone`
 - **THEN** there is no Overall row, and Kotone's table is open
+
+### Requirement: Held by season in Overall
+Each line of "By season" SHALL also show the objekts held of that season, and these SHALL add up to the Overall row's held. A season in which the profile holds only objekts that do not count, such as Welcome, SHALL be listed too, with a dash for the percent. "By class" SHALL show no held count.
+
+#### Scenario: Several copies
+- **WHEN** a profile's only objekts of Atom01 are three copies of one collection
+- **THEN** the Atom01 line adds 1 to collected and reads 3 held
+
+#### Scenario: Two seasons
+- **WHEN** a profile holds 300 objekts of Atom01 and 100 of Binary01, and none of another season
+- **THEN** those lines read 300 held and 100 held, every other line reads 0 held, and the Overall row reads 400 held
 
 ### Requirement: Order of seasons and classes in Overall
 "By season" SHALL go by artist in the site's order, the newest season of each first. "By class" SHALL go in the order of the Class filter.
@@ -241,13 +252,6 @@ A member or a cell on the address that the list or the table does not hold SHALL
 #### Scenario: Another member picked
 - **WHEN** the address names SeoYeon and Binary02 First, and the visitor picks only JiWoo
 - **THEN** JiWoo's table is open and no cell is
-
-### Requirement: Objekts held by season
-Below the member list, "Objekts held by season" SHALL list each season the profile holds objekts of in scope, most held first, with a neutral bar measured against the largest season and the count. The counts SHALL add up to the overall objekts held. With nothing held in scope, the section SHALL NOT show.
-
-#### Scenario: Two seasons
-- **WHEN** a profile holds 300 objekts of Atom01 and 100 of Binary01
-- **THEN** Atom01 is first with a full bar and 300, then Binary01 with a third of a bar and 100
 
 ### Requirement: Progress filters
 The Progress tab SHALL offer the same filters as before, with Transferable, the edition and the checkpoint date, and SHALL NOT offer Welcome or Zero under Class, since neither can be collected toward a total.

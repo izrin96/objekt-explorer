@@ -969,7 +969,6 @@
   "progress_overall": "전체",
   "progress_by_season": "시즌별",
   "progress_by_class": "클래스별",
-  "progress_held_by_season": "시즌별 보유 오브젝트",
   "progress_empty_title": "측정할 항목 없음",
   "progress_empty_hint": "현재 필터에 맞는 컬렉션이 없습니다.",
   "progress_section_aria": "{section} {class} 오브젝트",

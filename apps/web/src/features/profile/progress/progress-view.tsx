@@ -19,7 +19,6 @@ import { CheckpointPopover } from "../checkpoint-popover";
 import { ProfileToolbar } from "../profile-toolbar";
 import { useProfile, useProfileColumns } from "../use-profile";
 import { isSpinAddress, useProfileCatalogue } from "../use-profile-objekts";
-import { HeldBySeason } from "./held-by-season";
 import { MemberList, MemberListSkeleton } from "./member-list";
 import { OpenMember } from "./open-member";
 import { OpenOverall } from "./open-overall";
@@ -129,8 +128,6 @@ export function ProgressView() {
           )}
         />
       )}
-
-      {!isPending && catalogue.length > 0 && <HeldBySeason owned={owned} />}
 
       <ObjektDrawer
         objekt={active}

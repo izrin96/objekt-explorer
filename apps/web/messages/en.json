@@ -969,7 +969,6 @@
   "progress_overall": "Overall",
   "progress_by_season": "By season",
   "progress_by_class": "By class",
-  "progress_held_by_season": "Objekts held by season",
   "progress_empty_title": "Nothing to measure",
   "progress_empty_hint": "No collection matches these filters.",
   "progress_section_aria": "{section} {class} objekts",

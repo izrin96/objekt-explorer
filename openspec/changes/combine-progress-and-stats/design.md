@@ -29,7 +29,7 @@ The open class rows live in component state, so no address leads to them. Trade 
 | --- | --- |
 | `memberRows(catalogue, owned, members)` | per member: collected, total, percent, held; members with nothing listed in scope left out; sorted |
 | `memberTable(catalogue, owned, member, comparators)` | the seasons, the classes, a cell per pair or none, each cell's items, and the totals |
-| `heldBySeason(owned, compareNewestSeason)` | season and copies, most first, ties newest first |
+| `withHeld(seasons, owned, compareNewestSeason)` | the season counts with the copies held of each, plus a season where only Welcome or Zero is held |
 
 An objekt belongs to a member when its `members` holds the name, or its `member` when `members` is empty, as `filterObjekts` reads it. Copies are counted with `copiesIn`, which also handles the Spin address, where a row stands for many copies. `shapeProgress` drops a second entry with the same `collectionId`; the bars never did. A slug is made from that id, so the new functions count slugs and do not repeat the check.
 
@@ -76,7 +76,7 @@ The table is open because of the filter, so a way to close it would need a third
 
 ### 6. The Class filter leaves out Welcome and Zero
 
-`hideEtcClasses` stays, as on today's Progress tab. The page is about completion, and either class alone would empty the member list. An old Statistics link with `class=Welcome` still works: its chip shows and can be removed, and held counts it.
+`hideEtcClasses` stays, as on today's Progress tab. The page is about completion, and either class alone would empty the member list. An old Statistics link with `class=Welcome` still works: its chip shows and can be removed, above the empty state.
 
 Alternative: offer both, as Statistics does. Rejected: a choice that leads to an empty list.
 
@@ -91,7 +91,7 @@ Alternative: offer both, as Statistics does. Rejected: a choice that leads to an
 | Overall row | ink | 12 px |
 | Member row | the member's colour, with the `ring-foreground/15` edge the swatches have, so JiWoo's yellow shows on white | 8 px |
 | Cell | ink, 48 px wide at most | 3 px |
-| Season | ink at reduced strength; season colours stay out of the chrome | 6 px |
+| Season or class in Overall | ink; season colours stay out of the chrome | 6 px |
 
 Every value stands in text beside its bar, so bars are `aria-hidden` and need no tooltip. The same goes for the pie charts' share in percent, which goes: a count and a bar say it. A bar over 0% is at least 2 px wide.
 
@@ -101,7 +101,7 @@ Alternative: keep `MemberProgressChart` (recharts). Rejected: a chart's bars are
 
 ### 9. Layout
 
-From top to bottom: the filter bar, the member list with Overall as its first row, "Objekts held by season".
+From top to bottom: the filter bar, the member list with Overall as its first row.
 
 - **Overall** is a row, not a card. The owner chose it on 2026-12-30 over the built card, which was 1,390 px wide with little in it and pushed the members down. It uses the grid of the member rows, so its numbers line up with theirs. Nothing on the page explains the two counts: the owner prefers less text (2026-12-30).
 - **Overall opens** into "By season" and "By class" (the owner asked for both on 2026-12-30), side by side from 48rem and stacked below. It is two lists, not the members' season and class table: counts such as 3,696/7,699 in six class columns do not fit 390 px, and one cell could hold hundreds of cards. It opens on a press because 24 lines in view would push the members down.
@@ -116,7 +116,7 @@ From top to bottom: the filter bar, the member list with Overall as its first ro
 
   The mock's headings almost touched because it had 1 px of padding there. Class names are data and are not translated, so ko and ja change only Season and Total.
 - **Cards** keep `ObjektGrid`, `ObjektCard`, the add-to-list menu and the drawer of `ClassCard`, in a region named with `progress_section_aria`.
-- **"Objekts held by season"** shows every season on a phone too. The mock cut the list to four because it stood above the members.
+- **Held by season** is a number on each line of "By season". It was a section of its own below the members; the owner chose to fold it in on 2026-12-30, since both listed the same seasons. Where the list is narrower than 28rem, collected and held take a second line. With one member picked there is no Overall row, so no held count by season, only the one on the member's row.
 
 ### 10. Buttons in a native table
 
@@ -138,7 +138,6 @@ It sits in `ProgressView`, so it lives through a change of cell or member. The a
 | --- | --- | --- | --- |
 | `progress_collected_value` | {owned} of {total} | {total}개 중 {owned}개 | {total}種中{owned}種 |
 | `progress_held_count` | {count} held | {count}개 보유 | {count}枚所有 |
-| `progress_held_by_season` | Objekts held by season | 시즌별 보유 오브젝트 | シーズン別の所有Objekt |
 | `progress_total` | Total | 합계 | 合計 |
 | `progress_table_label` | {member} by season and class | {member} 시즌·클래스별 진행률 | {member}のシーズン・クラス別達成状況 |
 | `progress_row_aria` | {member}, {pct}, {owned} of {total} collected, {held} held | {member}, {pct}, {total}개 중 {owned}개 수집, {held}개 보유 | {member}、{pct}、{total}種中{owned}種を収集、{held}枚所有 |
@@ -166,7 +165,7 @@ The owner was shown the main ones on 2026-12-30 and asked for one change: a shar
 9. A member with nothing in scope has no row. Today they show as 0/0.
 10. Percents round down (Decision 2).
 11. The table runs to the screen edges on a phone, and scrolls sideways under 390 px (Decision 9).
-12. Every season shows under "Objekts held by season", and the pie charts' percent goes (Decisions 8 and 9).
+12. Every season shows under "By season", and the pie charts' percent goes (Decisions 8 and 9).
 13. The old address redirects with a temporary status (Decision 12).
 
 ## Risks / Trade-offs
@@ -174,7 +173,7 @@ The owner was shown the main ones on 2026-12-30 and asked for one change: a shar
 - [Rows add up to more than the overall count, and a former member's objekts count only overall] → the spec says so. The page does not explain it.
 - [The percent of a member drops by 0.1 for some, from rounding down] → accepted; 100% then means complete.
 - [Up to 54 Tab stops in an open table] → pressing the row again closes it, and headers give screen readers table navigation. See Decision 10.
-- [Someone used the pie charts for their look] → the counts stay, on the rows and in the season bars.
+- [Someone used the pie charts for their look] → the counts stay, on the rows and in "By season".
 - [A cell of 54 Double objekts opens many cards at once] → as a class row does today.
 - [`-mx-5` breaks when the page padding changes] → the profile tabs already rely on the same value.
 - [ko and ja strings are not checked by a native reader] → listed in tasks.md under the follow-up.

@@ -52,6 +52,8 @@ export function floorPercent(
 
 export type Count = { collected: number; total: number };
 
+type SeasonCount = Count & { season: string };
+
 export type MemberRow = Count & {
   member: string;
   color: string;
@@ -173,13 +175,26 @@ export function seasonClassTable(
   };
 }
 
-export function heldBySeason(
+/** Adds a season where only Welcome or Zero is held, so the held counts add up to every copy. */
+export function withHeld(
+  seasons: readonly SeasonCount[],
   owned: readonly GridObjekt[],
-  compareNewestSeason: (a: string, b: string) => number,
+  compareNewestSeason: Comparators["compareNewestSeason"],
 ) {
-  return [...Map.groupBy(owned, (objekt) => objekt.season)]
-    .map(([season, objekts]) => ({ season, held: copiesIn(objekts) }))
-    .sort((a, b) => b.held - a.held || compareNewestSeason(a.season, b.season));
+  const held = new Map(
+    [...Map.groupBy(owned, (objekt) => objekt.season)].map(([season, objekts]) => [
+      season,
+      copiesIn(objekts),
+    ]),
+  );
+  const listed = new Set(seasons.map(({ season }) => season));
+  const uncounted = [...held.keys()]
+    .filter((season) => !listed.has(season))
+    .map((season) => ({ season, collected: 0, total: 0 }));
+
+  return [...seasons, ...uncounted]
+    .sort((a, b) => compareNewestSeason(a.season, b.season))
+    .map((count) => Object.assign({ held: held.get(count.season) ?? 0 }, count));
 }
 
 export function percentLabel(collected: number, total: number, decimals: 0 | 1): string {

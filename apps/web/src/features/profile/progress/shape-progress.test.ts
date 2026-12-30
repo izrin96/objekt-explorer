@@ -7,12 +7,12 @@ import { unobtainableSlugs } from "@/lib/unobtainables";
 import {
   catalogueTotals,
   floorPercent,
-  heldBySeason,
   memberRows,
   memberTable,
   percentLabel,
   seasonClassTable,
   listedMembers,
+  withHeld,
 } from "./shape-progress";
 
 const [unobtainable = ""] = unobtainableSlugs;
@@ -222,20 +222,28 @@ describe("seasonClassTable", () => {
   });
 });
 
-describe("heldBySeason", () => {
-  test("counts copies, most first, ties newest first, adding up to the copies held", () => {
-    const owned = [
-      objekt("a", { season: "Atom01" }),
-      objekt("b", { season: "Binary01", copies: 3 }),
-      objekt("w", { season: "Cream01", class: "Welcome" }),
-    ];
-    const seasons = heldBySeason(owned, newestFirst);
-    expect(seasons).toEqual([
-      { season: "Binary01", held: 3 },
-      { season: "Cream01", held: 1 },
-      { season: "Atom01", held: 1 },
+describe("withHeld", () => {
+  const catalogue = [
+    objekt("a"),
+    objekt("b", { season: "Binary01" }),
+    objekt("d", { season: "Divine01" }),
+    objekt("w", { season: "Cream01", class: "Welcome" }),
+  ];
+  const owned = [objekt("a"), objekt("b", { season: "Binary01", copies: 3 }), catalogue[3]!];
+  const { seasons } = seasonClassTable(catalogue, owned, comparators);
+  const rows = withHeld(seasons, owned, newestFirst);
+
+  test("adds every copy held to its season, newest first", () => {
+    expect(rows.map(({ season, held }) => [season, held])).toEqual([
+      ["Divine01", 0],
+      ["Cream01", 1],
+      ["Binary01", 3],
+      ["Atom01", 1],
     ]);
-    expect(seasons.reduce((sum, row) => sum + row.held, 0)).toBe(5);
+  });
+
+  test("lists a season with only Welcome held as 0 of 0", () => {
+    expect(rows[1]).toEqual({ season: "Cream01", collected: 0, total: 0, held: 1 });
   });
 });
 
