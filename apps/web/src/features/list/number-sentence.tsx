@@ -60,6 +60,7 @@ export function NumberSentence({
                 <NumberFieldGroup>
                   <NumberFieldDecrement
                     disabled={value === null}
+                    className="disabled:opacity-64"
                     aria-label={m.ratio_fewer({ name })}
                   />
                   <NumberFieldInput
