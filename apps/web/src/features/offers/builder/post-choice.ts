@@ -295,7 +295,7 @@ type Give = Pick<
   "key" | "objektId" | "collectionSlug" | "count" | "reprint" | "undecided"
 >;
 
-type Asked = { ids: ReadonlySet<string>; anyCopy: ReadonlyMap<string, number> };
+export type Asked = { ids: ReadonlySet<string>; anyCopy: ReadonlyMap<string, number> };
 
 export function askedOf(picks: readonly Omit<Give, "key">[]): Asked {
   const ids = new Set<string>();

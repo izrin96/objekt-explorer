@@ -7,6 +7,7 @@ import { check } from "@/test/check";
 
 import {
   cancelledLines,
+  canFixCard,
   goneMark,
   itemLabel,
   offerNotificationText,
@@ -14,6 +15,24 @@ import {
   tradeNotificationText,
 } from "./format";
 import type { Collections } from "./pick";
+
+describe("canFixCard", () => {
+  const shown = (cancelReason: OfferView["cancelReason"], latest = true) =>
+    canFixCard({ cancelReason, latest });
+
+  test("only for the newest offer, cancelled over an objekt", () => {
+    check([shown("reserved"), shown("token_moved"), shown("not_transferable")]).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    check(shown("reserved", false)).toBe(false);
+  });
+
+  test("not for another reason, nor for one that is unsaid", () => {
+    check([shown("sanction"), shown("blocked"), shown(null)]).toEqual([false, false, false]);
+  });
+});
 
 describe("tradeNotificationText, leg_verified", () => {
   const text = (sender?: TradePayload["sender"]) =>

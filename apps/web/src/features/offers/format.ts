@@ -5,6 +5,7 @@ import {
   type OfferItemView,
   type OfferPayload,
   type OfferView,
+  OVER_OBJEKT_REASONS,
   type ShownCopy,
   type TopupView,
   type TradePayload,
@@ -188,6 +189,9 @@ export function cancelledLines(
   const reason = cancelReasonText(offer.cancelReason);
   return reason ? [reason] : [];
 }
+
+export const canFixCard = ({ latest, cancelReason }: Pick<OfferView, "latest" | "cancelReason">) =>
+  latest && OVER_OBJEKT_REASONS.some((reason) => reason === cancelReason);
 
 export function goneMark(reason: OfferView["cancelReason"]) {
   switch (reason) {

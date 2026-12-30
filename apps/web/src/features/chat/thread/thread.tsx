@@ -382,6 +382,16 @@ function ThreadView({
                                         counter: offer.id,
                                       })
                               }
+                              onFix={
+                                handle === null
+                                  ? undefined
+                                  : (offer) =>
+                                      openOffer({
+                                        handle,
+                                        to: { conversation: offer.conversationId },
+                                        fix: offer.id,
+                                      })
+                              }
                               onOpen={setActive}
                             />
                           ) : null
