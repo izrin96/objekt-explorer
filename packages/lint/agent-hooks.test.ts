@@ -7,10 +7,12 @@ import { mapStrings, redactor, secretsIn } from "../../.claude/hooks/secret-rule
 import {
   handMadeWorktrees,
   hasOwnCommits,
+  isDevServer,
   isInside,
   isWork,
   missingInOrcaCreate,
   processes,
+  testDatabasesOf,
 } from "../../.claude/hooks/workspace-rules";
 import { tempRepo } from "./temp-repo";
 
@@ -110,10 +112,20 @@ describe("making a workspace", () => {
   });
 });
 
-describe("finishing a workspace", () => {
-  test("tells work from an idle shell and from another workspace", () => {
+describe("cleaning up a workspace", () => {
+  test("takes the databases of this workspace only, and never a protected one", () => {
+    const all = ["trade__x", "trade_row_hints__x", "trade", "main", "prodcopy", "prodcopy__x"];
+    expect(testDatabasesOf("/w/trade", all)).toEqual(["trade__x"]);
+    expect(testDatabasesOf("/w/trade-row-hints", all)).toEqual(["trade_row_hints__x"]);
+    for (const folder of ["main", "prodcopy", "postgres"]) {
+      expect(testDatabasesOf(`/w/${folder}`, all)).toEqual([]);
+    }
+  });
+
+  test("tells a dev server from an idle shell and from another workspace", () => {
     const found = processes("p12\nczsh\nfcwd\nn/w/trade\np13\ncbun\nfcwd\nn/w/trade/apps/web\n");
     expect(found.map(isWork)).toEqual([false, true]);
+    expect(found.map(isDevServer)).toEqual([false, true]);
     expect(isInside("/w/trade/apps", "/w/trade")).toBe(true);
     expect(isInside("/w/trade-row-hints", "/w/trade")).toBe(false);
   });

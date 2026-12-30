@@ -1,4 +1,6 @@
-# What Orca runs in a fresh worktree before an agent starts. Agents and schedules are configured in
-# the Orca app, not here.
+# What Orca runs in a fresh worktree before an agent starts, and before it removes one. Agents and
+# schedules are configured in the Orca app, not here.
 scripts:
   setup: ./scripts/setup-worktree.sh
+  # Orca reads this file in the main checkout; an older workspace has no archive script of its own.
+  archive: bun "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/scripts/archive-worktree.ts"

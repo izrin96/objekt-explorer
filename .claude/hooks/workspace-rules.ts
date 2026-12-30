@@ -1,3 +1,5 @@
+import { basename } from "node:path";
+
 import { type Command, commandsIn, gitCall } from "./shell";
 
 export const ORCA_CREATE =
@@ -70,3 +72,13 @@ export const isInside = (path: string, folder: string): boolean =>
 
 /** Orca keeps idle shells open in every workspace. */
 export const isWork = ({ name }: Process): boolean => !/^(zsh|bash|sh|fish|login)$/.test(name);
+
+export const isDevServer = ({ name }: Process): boolean => /^(bun|node|turbo)$/.test(name);
+
+const PROTECTED = /^(prodcopy.*|main|postgres|indexer_local|indexer_spike|template\d)$/;
+
+/** Two underscores end the workspace's name, so `trade` never takes a database of `trade-row-hints`. */
+export function testDatabasesOf(worktree: string, databases: string[]): string[] {
+  const prefix = `${basename(worktree).replaceAll("-", "_")}__`;
+  return databases.filter((name) => name.startsWith(prefix) && !PROTECTED.test(name));
+}
