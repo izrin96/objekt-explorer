@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/table";
 import { FOCUS_RING } from "@/lib/a11y";
 import { formatCount } from "@/lib/number";
-import { cn } from "@/lib/utils";
+import { cn, scrollXOnlyClass } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
 import type { CellKey } from "./open-view";
@@ -38,7 +38,10 @@ export function MemberTable({
   return (
     <ScrollArea
       data-overflow-ok
-      className="bg-card w-auto *:data-[slot=scroll-area-viewport]:mask-r-from-[calc(100%-min(1.5rem,var(--scroll-area-overflow-x-end)))] **:data-[slot=table-container]:overflow-visible max-sm:-mx-5 max-sm:border-y sm:rounded-lg sm:border"
+      className={cn(
+        scrollXOnlyClass,
+        "bg-card w-auto *:data-[slot=scroll-area-viewport]:mask-r-from-[calc(100%-min(1.5rem,var(--scroll-area-overflow-x-end)))] **:data-[slot=table-container]:overflow-visible max-sm:-mx-5 max-sm:border-y sm:rounded-lg sm:border",
+      )}
     >
       <Table
         aria-label={m.progress_table_label({ member })}

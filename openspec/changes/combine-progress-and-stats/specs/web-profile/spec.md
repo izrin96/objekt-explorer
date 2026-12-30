@@ -283,7 +283,7 @@ When no member has a collection in scope, the member list SHALL give way to "Not
 
 #### Scenario: Filters that match nothing
 - **WHEN** the filters let no collection through
-- **THEN** "Nothing to measure" shows with Reset, and no season section shows
+- **THEN** "Nothing to measure" shows with Reset, and there is no Overall row
 
 #### Scenario: New profile
 - **WHEN** a visitor opens the Progress tab of an address that holds no objekt, with no filter

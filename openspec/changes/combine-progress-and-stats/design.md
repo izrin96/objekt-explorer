@@ -23,12 +23,13 @@ The open class rows live in component state, so no address leads to them. Trade 
 
 ### 1. One module counts, and members come from the objekt
 
-`shape-progress.ts` keeps `rankableMembers` (as `listedMembers`) and `catalogueTotals` and gains three functions in place of `memberProgress` and `shapeProgress`:
+`shape-progress.ts` keeps `rankableMembers` (as `listedMembers`) and `catalogueTotals` and gains four functions in place of `memberProgress` and `shapeProgress`:
 
 | Function | Gives |
 | --- | --- |
 | `memberRows(catalogue, owned, members)` | per member: collected, total, percent, held; members with nothing listed in scope left out; sorted |
 | `memberTable(catalogue, owned, member, comparators)` | the seasons, the classes, a cell per pair or none, each cell's items, and the totals |
+| `seasonClassTable(catalogue, owned, comparators)` | the same table over every collection given; `memberTable` calls it for one member, and Overall reads its seasons and classes |
 | `withHeld(seasons, owned, compareNewestSeason)` | the season counts with the copies held of each, plus a season where only Welcome or Zero is held |
 
 An objekt belongs to a member when its `members` holds the name, or its `member` when `members` is empty, as `filterObjekts` reads it. Copies are counted with `copiesIn`, which also handles the Spin address, where a row stands for many copies. `shapeProgress` drops a second entry with the same `collectionId`; the bars never did. A slug is made from that id, so the new functions count slugs and do not repeat the check.
@@ -51,7 +52,7 @@ It returns nothing for a total of 0, and the caller shows a dash.
 
 - `progress/search-schema.ts` extends `filterSearchSchema` with the two optional strings, as Trade history does. They are not filters: Reset, the chips and the filter count never see them, and `useSetFilters` carries them along because it spreads the previous search.
 - `cell` is the season, a hyphen and the class, split at the first hyphen. No season name has one.
-- A pure `openView(search, rows, pickedMembers)` in `progress/open-view.ts` returns the open member and the cell to look for. It holds every rule of the spec: one picked member wins, `open` matches in any letter case, and `cell` counts only when `open` names the open member. So every press on a cell writes both keys, also with one member picked.
+- A pure `openView(search, rows, pickedMembers)` in `progress/open-view.ts` returns the open member or Overall, and the cell to look for. It holds every rule of the spec: one picked member wins, `open` matches in any letter case, and `cell` counts only when `open` names the open member. So every press on a cell writes both keys, also with one member picked.
 - Opening and closing replace the history entry, as filters do (`useSetFilters`), with `resetScroll: false`. Back leaves the page, and coming back finds the table as it was.
 
 Alternative: a history entry per press. Rejected: ten cells looked at would be ten presses of Back to leave.
@@ -64,7 +65,7 @@ When a member above closes, the page above the pressed row can lose over 1,000 p
 
 A shared link does scroll. The list arrives after the router has put the page at its top, so the view does it itself: a layout effect that runs once, when the list first shows, calls `scrollIntoView({ block: "start", behavior: "instant" })` on the open row, which has `scroll-mt-18` as other scroll targets do. It runs only when all of these hold:
 
-- `open` on the address names the open member. A link with only `member` opens at the top, as today.
+- `open` on the address names the open member, or Overall while its row shows. A link with only `member` opens at the top, as today.
 - The router has no saved position for this history entry, read on the first render with `useElementScrollRestoration({ getElement: () => window })`, as `use-window-virtualizer-restore.ts` does. So Back and a reload return to where the visitor was.
 - `window.scrollY` is 0, and no wheel, touch, key or pointer input came while the list loaded, so a visitor who scrolled is left alone. The same input also stops the restore after a reload.
 
@@ -138,6 +139,8 @@ It sits in `ProgressView`, so it lives through a change of cell or member. The a
 | --- | --- | --- | --- |
 | `progress_collected_value` | {owned} of {total} | {total}개 중 {owned}개 | {total}種中{owned}種 |
 | `progress_held_count` | {count} held | {count}개 보유 | {count}枚所有 |
+| `progress_by_season` | By season | 시즌별 | シーズン別 |
+| `progress_by_class` | By class | 클래스별 | クラス別 |
 | `progress_total` | Total | 합계 | 合計 |
 | `progress_table_label` | {member} by season and class | {member} 시즌·클래스별 진행률 | {member}のシーズン・クラス別達成状況 |
 | `progress_row_aria` | {member}, {pct}, {owned} of {total} collected, {held} held | {member}, {pct}, {total}개 중 {owned}개 수집, {held}개 보유 | {member}、{pct}、{total}種中{owned}種を収集、{held}枚所有 |
@@ -148,7 +151,7 @@ It sits in `ProgressView`, so it lives through a change of cell or member. The a
 | `progress_missing_only` | Missing only | 미보유만 | 未所有のみ |
 | `progress_nothing_missing` | Nothing missing here. | 여기에는 미보유 오브젝트가 없습니다. | ここに未所有のObjektはありません。 |
 
-`filter_season` and `filter_member` head the first column and the list. The `stats_*` keys, `page_titles_profile_stats`, `profile_tabs_statistics`, `progress_best_member`, `progress_closest_*`, `progress_to_go` and `progress_class_complete` go; the structure test fails on a string nobody uses.
+`progress_empty_hint` is shorter: "No collection matches these filters." `filter_season` and `filter_member` head the first column and the list. The `stats_*` keys, `page_titles_profile_stats`, `profile_tabs_statistics`, `progress_best_member`, `progress_closest_*`, `progress_to_go` and `progress_class_complete` go; the structure test fails on a string nobody uses.
 
 ## Choices made in this plan
 

@@ -42,5 +42,6 @@ None.
 - `apps/web/src/features/profile/stats/` goes, and `routes/@{$nickname}/stats.tsx` becomes a redirect.
 - `features/profile/profile-tabs.tsx`, `profile-pending.tsx`, `tab-route.ts` and `features/filters/long-tail.ts` lose their Statistics entries.
 - `recharts` and `components/ui/chart.tsx` stay: Market's price history and the staff tracking page use them. The Progress tab no longer loads them.
+- `features/objekt/objekt-card.tsx`: the caption of a faded card is easier to read. The card is shared, so this also shows in the Collection tab, lists and Trade.
 - New and removed strings in en, ko and ja.
 - A web deploy only.

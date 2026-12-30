@@ -51,7 +51,7 @@ function CountList({
 
   return (
     <section aria-labelledby={headingId} className="@container">
-      <h3 id={headingId} className="mb-2 text-sm font-semibold">
+      <h3 id={headingId} className="font-display mb-2 text-sm font-semibold">
         {heading}
       </h3>
       <ul className="flex flex-col gap-1.5">

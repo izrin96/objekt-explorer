@@ -1,10 +1,9 @@
-/** Artists that share season names, such as tripleS and ARTMS, count as one block. */
 export function newestSeasonsFirst(oldestFirstByArtist: readonly (readonly string[])[]): string[] {
-  const blocks: Set<string>[] = [];
+  const artistGroups: Set<string>[] = [];
   for (const seasons of oldestFirstByArtist) {
-    const shared = blocks.find((block) => seasons.some((season) => block.has(season)));
-    if (shared) for (const season of seasons) shared.add(season);
-    else blocks.push(new Set(seasons));
+    const sharing = artistGroups.find((group) => seasons.some((season) => group.has(season)));
+    if (sharing) for (const season of seasons) sharing.add(season);
+    else artistGroups.push(new Set(seasons));
   }
-  return blocks.flatMap((block) => [...block].toReversed());
+  return artistGroups.flatMap((group) => [...group].toReversed());
 }
