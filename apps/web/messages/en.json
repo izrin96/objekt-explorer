@@ -360,6 +360,7 @@
   "objekt_owner": "Owner",
   "objekt_token_id": "Token ID",
   "objekt_transferable": "Transferable",
+  "objekt_not_transferable": "Not transferable",
   "objekt_reprint": "Reprint",
   "objekt_reprint_name": "{name} (Reprint)",
   "objekt_original": "Original",

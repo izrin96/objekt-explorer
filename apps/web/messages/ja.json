@@ -360,6 +360,7 @@
   "objekt_owner": "所有者",
   "objekt_token_id": "トークンID",
   "objekt_transferable": "転送可能",
+  "objekt_not_transferable": "転送不可",
   "objekt_reprint": "Reprint版",
   "objekt_reprint_name": "{name}（Reprint版）",
   "objekt_original": "Original",

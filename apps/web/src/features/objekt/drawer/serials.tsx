@@ -6,6 +6,7 @@ import {
   CaretRightIcon,
 } from "@phosphor-icons/react";
 import type { CollectionMetadataOutput, SerialsOutput } from "@repo/api/schemas/collections";
+import { OBJEKT_VERSIONS } from "@repo/lib/reprint";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { type ReactNode, useMemo, useState } from "react";
 
@@ -31,7 +32,7 @@ import { type Stat, StatRow } from "./stat-row";
 const STATUS_LABEL: Record<SerialStatus, () => string> = {
   all: m.filter_all,
   transferable: m.objekt_transferable,
-  untransferable: m.offer_flag_not_transferable,
+  untransferable: m.objekt_not_transferable,
   kept: m.objekt_non_spin,
   spun: m.objekt_event_spun,
 };
@@ -71,8 +72,8 @@ export function SerialsPanel({
     return Object.fromEntries(entries) as Record<SerialStatus, number[]>;
   }, [tallies, version]);
   const fitting = byStatus[status];
-  const noReprint = useMemo(
-    () => fittingSerials(tallies, status, "reprint").length === 0,
+  const emptyVersions = useMemo(
+    () => OBJEKT_VERSIONS.filter((value) => fittingSerials(tallies, status, value).length === 0),
     [tallies, status],
   );
   const position = serial === null ? 0 : fitting.indexOf(serial) + 1;
@@ -195,7 +196,9 @@ export function SerialsPanel({
                 label={m.filter_version()}
                 options={versionOptions().map((option) => ({
                   ...option,
-                  disabled: option.value === "reprint" && noReprint && version !== "reprint",
+                  disabled:
+                    option.value !== version &&
+                    emptyVersions.some((value) => value === option.value),
                 }))}
                 value={version}
                 defaultValue="all"

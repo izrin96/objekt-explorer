@@ -79,7 +79,7 @@ export const serialsOutputSchema = z.object({
   spun: z.array(z.number().int()),
   untransferable: z
     .array(z.number().int())
-    .meta({ description: "Copies that can't be transferred. Spun copies are in `spun` only" }),
+    .meta({ description: "Copies that can't be transferred. Spun copies are left out" }),
   reprints: z.array(z.number().int()).meta({ description: "Copies marked as reprints (RS)" }),
 });
 export type SerialsOutput = z.infer<typeof serialsOutputSchema>;
