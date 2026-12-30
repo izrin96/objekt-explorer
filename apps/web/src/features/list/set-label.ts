@@ -7,6 +7,7 @@ import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
 
 import type { RatioSide } from "./ratio-text";
+import type { SetDeal } from "./set-terms";
 
 export type SetTerms = {
   size: number;
@@ -65,6 +66,11 @@ export function memberWants(
   );
   return wantsOf({ ...set, ownRatioSum });
 }
+
+export const setDeal = (members: readonly Rated[], size: number, terms: SetListTerms): SetDeal => ({
+  size,
+  blank: memberWants(members, { size, asks: null }, terms),
+});
 
 export const memberSetLabel = (
   members: readonly Rated[],

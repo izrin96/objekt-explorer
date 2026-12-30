@@ -20,7 +20,7 @@ import { m } from "@/paraglide/messages";
 import { useKeepSet, useUngroupSets } from "./actions";
 import { setsToFix } from "./set-entries";
 import { SetFace } from "./set-face";
-import { missingSetsText, setLabel } from "./set-label";
+import { currencyOf, missingSetsText, setDeal, setLabel, type SetListTerms } from "./set-label";
 import { inNameOrder, objektNames, setNameOf } from "./set-name";
 import { keepTerms, type OwnTerms, validAsks } from "./set-terms";
 import { SetTermsField } from "./set-terms-field";
@@ -33,14 +33,14 @@ export function FixSets({
   entries,
   slug,
   sale,
-  currency,
+  listTerms,
   finalFocus,
   className,
 }: {
   entries: readonly ListObjekt[];
   slug: string;
   sale: boolean;
-  currency: string | null;
+  listTerms: SetListTerms;
   finalFocus: () => HTMLElement | null;
   className?: string;
 }) {
@@ -66,7 +66,7 @@ export function FixSets({
         sets={sets}
         slug={slug}
         sale={sale}
-        currency={currency}
+        listTerms={listTerms}
         finalFocus={() => (sets.length > 0 ? true : finalFocus())}
       />
     </>
@@ -79,7 +79,7 @@ function FixSetsDialog({
   sets,
   slug,
   sale,
-  currency,
+  listTerms,
   finalFocus,
 }: {
   open: boolean;
@@ -87,7 +87,7 @@ function FixSetsDialog({
   sets: SetToFix[];
   slug: string;
   sale: boolean;
-  currency: string | null;
+  listTerms: SetListTerms;
   finalFocus: () => HTMLElement | boolean | null;
 }) {
   const keep = useKeepSet();
@@ -115,7 +115,7 @@ function FixSetsDialog({
                 key={rowKey(entry)}
                 {...entry}
                 sale={sale}
-                currency={currency}
+                listTerms={listTerms}
                 pending={pending}
                 keeping={keep.isPending && keep.variables?.setId === entry.set.id}
                 ungrouping={ungroup.isPending && ungroup.variables?.setIds[0] === entry.set.id}
@@ -140,7 +140,7 @@ function SetRow({
   left,
   objekts,
   sale,
-  currency,
+  listTerms,
   pending,
   keeping,
   ungrouping,
@@ -148,7 +148,7 @@ function SetRow({
   onUngroup,
 }: SetToFix & {
   sale: boolean;
-  currency: string | null;
+  listTerms: SetListTerms;
   pending: boolean;
   keeping: boolean;
   ungrouping: boolean;
@@ -173,7 +173,7 @@ function SetRow({
         <div id={id} className="flex flex-col gap-1.5">
           <SetFace
             name={setNameOf(objekts)}
-            label={setLabel(set, currency)}
+            label={setLabel(set, currencyOf(listTerms))}
             objekts={inNameOrder(objekts, ({ slug }) => slug)}
             dimmed={new Set(gone.map((objekt) => objekt.id))}
           />
@@ -190,9 +190,16 @@ function SetRow({
           <SetTermsField
             id={`${id}-terms`}
             sale={sale}
-            currency={currency}
+            currency={currencyOf(listTerms)}
             terms={terms}
             onChange={setTerms}
+            deals={[
+              setDeal(
+                objekts.filter((objekt) => !objekt.set?.gone),
+                left,
+                listTerms,
+              ),
+            ]}
           />
         ) : null}
         <div data-set-actions="" className="flex flex-wrap gap-2">

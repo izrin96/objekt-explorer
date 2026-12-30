@@ -78,6 +78,21 @@ Each ratio field, and the number a set of a have list wants ("For this set, I ge
 - **WHEN** the owner presses plus twice on an empty field
 - **THEN** it reads 1, then 2
 
+### Requirement: What a set's number means
+The field for the number a set of a have list wants SHALL show the set's size and that number beside it, "2:3". An empty field SHALL say what the set then wants, as many as it holds or its objekts' own ratios added up, and show it in a dashed outline.
+
+#### Scenario: A set with no number
+- **WHEN** the owner opens Edit this set on a set of 2 with no number, whose objekts have no ratio
+- **THEN** the field is empty, with "2:2" beside it in a dashed outline and "Empty is an even swap, 2 for 2." under it
+
+#### Scenario: A set with a number
+- **WHEN** the owner presses plus until it reads 3
+- **THEN** "2:3" shows beside it, and saving labels the set "Set of 2 · wants 3"
+
+#### Scenario: Several sets at once
+- **WHEN** the owner groups objekts into three sets with no ratio on any objekt
+- **THEN** the field reads "For each set, I get [ ]" with no badge, and "Empty is an even swap for each set." under it
+
 ### Requirement: One for one as its own ratio
 An objekt or rule SHALL be able to have 1 as its own ratio where it would else follow a ratio, the post's or the list's. It then SHALL be one for one, and show as "1:1". Where there is no ratio to follow, 1 SHALL save as no ratio and show nothing.
 

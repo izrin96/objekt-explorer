@@ -3,12 +3,11 @@ import { type FollowedRatio, ownRatioOf, RATIO_MAX } from "@repo/api/schemas/tra
 import { useId, useRef } from "react";
 import { flushSync } from "react-dom";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 
 import { NumberSentence } from "./number-sentence";
-import { FOLLOWED_CHIP } from "./ratio-chip";
+import { RatioFieldBadge } from "./ratio-chip";
 import {
   followedText,
   type RatioSide,
@@ -50,11 +49,7 @@ export function RatioField({
           describedBy={followed !== null && value === null ? id : undefined}
           inputRef={input}
         />
-        {badge === null ? null : (
-          <Badge aria-hidden variant="outline" className={own === null ? FOLLOWED_CHIP : undefined}>
-            {badge}
-          </Badge>
-        )}
+        {badge === null ? null : <RatioFieldBadge text={badge} followed={own === null} />}
       </div>
       {followed === null ? null : value === null ? (
         <p id={id} className="text-muted-foreground flex min-h-7 items-center text-xs sm:min-h-6">

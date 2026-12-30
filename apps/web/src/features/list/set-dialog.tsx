@@ -30,7 +30,7 @@ import {
   currencyOf,
   entrySetLabel,
   memberSetLabel,
-  memberWants,
+  setDeal,
   type SetListTerms,
   setListTerms,
 } from "./set-label";
@@ -254,10 +254,9 @@ function MakeSets({ id, objekts, slug, sale, listTerms, onSaved }: FormProps) {
         currency={currencyOf(listTerms)}
         terms={terms}
         onChange={setTerms}
-        several={sets.length > 1}
-      >
-        <p>{sale ? m.list_set_price_hint() : m.list_set_asks_hint()}</p>
-      </SetTermsField>
+        deals={sets.map((members) => setDeal(members, members.length, listTerms))}
+        priceHint={m.list_set_price_hint()}
+      />
     </SetForm>
   );
 }
@@ -320,7 +319,6 @@ function EditSet({
   const [terms, setTerms] = useState({ price: set?.price ?? null, asks: set?.asks ?? null });
 
   const members = set ? (setsOf(wholeList ?? [], [{ set }])[0]?.members ?? []) : [];
-  const blank = set ? memberWants(members, { ...set, asks: null }, listTerms) : null;
 
   return (
     <SetForm
@@ -346,10 +344,9 @@ function EditSet({
         currency={currencyOf(listTerms)}
         terms={terms}
         onChange={setTerms}
-      >
-        <p>{sale ? m.list_set_price_hint() : m.list_set_asks_hint()}</p>
-        {blank !== null ? <p>{m.list_set_asks_blank({ count: formatCount(blank) })}</p> : null}
-      </SetTermsField>
+        deals={set ? [setDeal(members, set.size, listTerms)] : []}
+        priceHint={m.list_set_price_hint()}
+      />
     </SetForm>
   );
 }

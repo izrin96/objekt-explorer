@@ -591,7 +591,7 @@ function ListEntries() {
         entries={ownerSees ? (wholeList ?? []) : []}
         slug={list.slug}
         sale={list.listType === "sale"}
-        currency={list.currency ?? null}
+        listTerms={listTerms}
         finalFocus={() => document.getElementById(LIST_TITLE_ID)}
         className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2"
       />

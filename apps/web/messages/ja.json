@@ -2707,6 +2707,8 @@
   "list_set_price_field": "セット全体の価格",
   "list_set_price_hint": "空欄にすると相手が価格を提案します。セット内のObjektはマーケットに表示されません。",
   "list_set_asks_hint": "これより少ない提案も届きます。",
+  "list_set_asks_even": "空欄の場合は{size}点と{size}点の交換です。",
+  "list_set_asks_even_each": "空欄の場合は、どのセットも同じ点数での交換です。",
   "list_set_asks_blank": "空欄の場合は{count}点を希望します。Objektごとの比率の合計です。",
   "list_set_split_loose": "まとめないObjekt：{objekts}",
   "list_set_split_drop": "持っているメンバーが最も少ない番号：{number}、{members}人。外した場合のセット：{sets}組。",

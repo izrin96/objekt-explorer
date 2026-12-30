@@ -3,11 +3,11 @@ import { isNoRatio, RATIO_MAX } from "@repo/api/schemas/trade-ratio";
 import { useRef } from "react";
 import { flushSync } from "react-dom";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useEditList } from "@/features/list/actions";
 import { type StoredList, toDraft, toEditInput } from "@/features/list/list-draft";
 import { type NumberMessage, NumberSentence } from "@/features/list/number-sentence";
+import { RatioFieldBadge } from "@/features/list/ratio-chip";
 import {
   ownRatioWords,
   postRatioText,
@@ -40,11 +40,7 @@ export function RatioLine({ line, onTyped }: RatioLineProps) {
           <>
             <RatioSentence ratio={line.ratio} onChange={onTyped} />
             <div className="flex items-center gap-2">
-              {ratio && !isNoRatio(ratio) ? (
-                <Badge aria-hidden variant="outline">
-                  {postRatioText(ratio)}
-                </Badge>
-              ) : null}
+              {ratio && !isNoRatio(ratio) ? <RatioFieldBadge text={postRatioText(ratio)} /> : null}
               <Button variant="ghost" size="xs" onClick={() => change("none")}>
                 <XIcon />
                 {m.ratio_remove()}

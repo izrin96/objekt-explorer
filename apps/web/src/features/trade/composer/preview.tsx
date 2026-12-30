@@ -602,10 +602,8 @@ function PickedSide({
     follows,
     fallback: addTile,
   });
-  const sets = entrySetViews(
-    stored ? (entries.data ?? []) : [],
-    setListTerms({ side: ratio, currency, follows }),
-  );
+  const listTerms = setListTerms({ side: ratio, currency, follows });
+  const sets = entrySetViews(stored ? (entries.data ?? []) : [], listTerms);
   const openAll = (from: HTMLElement | null) =>
     onOpenSheet({ view: "all", slug, name, ratio }, from);
 
@@ -809,7 +807,7 @@ function PickedSide({
           entries={entries.data ?? []}
           slug={slug}
           sale={role === "sale"}
-          currency={currency}
+          listTerms={listTerms}
           finalFocus={() => addTile.current}
           className="flex flex-wrap items-center gap-x-3 gap-y-2"
         />
