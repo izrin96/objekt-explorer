@@ -46,12 +46,21 @@ tripleS also has a Zero class (000Z).
 
 Every way is a mint, a transfer from the zero address. The mint never says which way it was; what happened around it does.
 
+**COMO tells a spin from the rest.** A spin's result comes with no COMO for its owner, or an amount of 0. Everything else comes with some, in the same user operation. (Measured on Base receipts, 2026-12-30)
+
+- All artists and classes, 40 minutes on each of 5 days since 2026-12-10: 161 spun, none paid; 621 not spun, all paid.
+- The Reprint sale's first 80 hours, 79,087 mints: of 6,669 our pairing called spun, 6 were paid, all purchases near a spin. All 3,403 bought by someone who spun in the hour before were paid.
+- It does not tell a purchase from a grid, nor which of several spins a result belongs to.
+- One transaction can carry several people's operations. Each ends with a `UserOperationEvent`, so count only the COMO between two of them. (Code: `apps/worker/src/lib/como-paid.ts`)
+
 ### Spin
 
 The owner sends an objekt to the spin address and gets another one, or nothing.
 
 - We pair a spin with the owner's next mint of the same artist and season within 10 minutes. (Code: `packages/lib/src/spin-pairing.ts`; rules in `openspec/specs/web-spin-results/`)
 - The reward has the season of the objekt spun: all 3,835 spins that stood alone on 2026-12-25 and 26 and in the first four hours of the Reprint sale, in tripleS, ARTMS and idntt. (Measured)
+- No Double came from a spin: in the same 80 hours our pairing took 4 for a spin's result, and all 4 were paid. (Measured, 2026-12-30)
+- A result can come later than 10 minutes: one came 32 minutes after its spin. (Measured, 2026-12-30)
 - Spins give mostly First, or Basic for idntt, and a few Welcome, Special and Premier. (Measured: one day to 2026-12-27)
 - An old season keeps growing through spins after its sale ended: 200 to 600 season 01 tripleS mints a day in the week before 2026-12-27. (Measured)
 - Several mints to one address in one transaction are a purchase, unless each has a spin of its own waiting. (Code: the same file)
@@ -64,13 +73,14 @@ The owner uses one full edition of a member's First objekts and gets a Special o
 
 - 1st and 2nd edition take 8 objekts, 3rd takes 4, all different numbers of one season and member. (Measured: 234 tripleS grids, 2026-12-26 and 27)
 - One of those grids held an offline First beside online ones, so a grid can mix them. (Measured, one case)
-- The chain shows the grid as a transferability change to `false` on those objekts, within about a minute of the Special's mint and usually in another transaction. We store it in `transferability_update`. (Measured)
+- The chain shows the grid as a transferability change to `false` on those objekts, usually within a minute of the Special's mint and in another transaction. The longest seen is 72 seconds before it and 18 after. We store it in `transferability_update`. (Measured)
+- One transaction can lock several grids, of one person or more: 8, 12 and 16 copies of a 4-objekt edition were seen. The call names each grid's copies one after another, in token id order. It does not say which Special each grid gave. (Measured, 2026-12-30)
 - To find the grid behind a Special, match owner, season, member **and edition**. By time alone, the nearest lock was another edition's for 18 of 248.
 - 14 online Divine02 Specials (201Z, 202Z) had no spin and no lock near them. We don't know where they came from.
 
 ### Purchase
 
-Several objekts bought together arrive in one transaction. A single one looks like any other mint. (Measured)
+Several objekts bought together arrive in one transaction. A single one looks like any other mint, but for its COMO. (Measured)
 
 ### Scan of a physical card
 
@@ -96,6 +106,7 @@ Season 01 tripleS and ARTMS objekts sold again for Modhaus's 5th anniversary, on
 - **Grid:** one RS First among the 8 or 4 is enough to make the Special RS. (Cosmo)
 - **Same collection:** an RS copy has the original's name, number and image. No new collection appears. (Measured, 2026-12-27)
 - **Serials** run on from the original's last one: Atom01 JiWoo 116Z ended at 903 and went on at 904. (Checked by the owner, 2026-12-28; the same as Cosmo for 107Z #1270)
+- **A late delivery happens:** 14 Atom01 Firsts one buyer paid for came 11 hours after Atom01's day ended. (Measured, 2026-12-30)
 - **Mint date does not tell them apart**, since originals still come out of spins and grids.
 
 Where the mark is:
@@ -107,7 +118,7 @@ Where the mark is:
 | Mint event and `tokenURI`                         | No                                                           |
 | Mint call                                         | None found. One of its functions was not read field by field |
 
-Without a connected account it can be worked out from how the objekt was minted. The rule, its numbers and its weak cases are in `openspec/changes/archive/2026-12-29-reprint-mark/`.
+Without a connected account it can be worked out from how the objekt was minted. The rule, its numbers and its weak cases are in `openspec/changes/archive/2026-12-29-reprint-mark/` and the change `rs-detection`.
 
 ## Where facts can be read
 
