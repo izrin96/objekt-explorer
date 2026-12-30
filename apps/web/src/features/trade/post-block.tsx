@@ -52,7 +52,7 @@ import type { PersonPostData, PostSideData } from "./post-types";
 import { setOfferLabel } from "./set-tiles";
 import { SideCompareContext } from "./side-compare-context";
 import { NoProfileOffer, type TradeContact } from "./trade-actions";
-import { TradeSides } from "./trade-row";
+import { PostRatioBadge, TradeSides } from "./trade-row";
 import { unringed } from "./unringed";
 
 function HidePostItem({ post, hidden }: { post: HidePostRef; hidden: boolean }) {
@@ -112,6 +112,7 @@ export function PostBlock({
     </>
   );
   const offerRule = offerRuleOf(post.openToOffers, feedWantHolds(post.sides));
+  const loneRatio = (strips.length === 1 && post.ratio) || undefined;
   const wantInStrip = strips.some((side) => side.role === "want");
   const labelOf = (side: PostSideData) =>
     namedByLabel(side.list.name, post.number) ? title : undefined;
@@ -325,6 +326,7 @@ export function PostBlock({
         {focused ? <span className="sr-only">{m.trade_post_linked()}</span> : null}
         {strips.length === 0 ? tag : null}
         <TradeSides
+          ratio={post.ratio}
           strips={strips.map((side, index) => (
             <SideStrip
               key={side.list.id}
@@ -338,9 +340,14 @@ export function PostBlock({
               onOpen={openFrom(side)}
               onShowAll={(returnTo) => showAll(side.list.id, returnTo)}
               onOfferSet={offerSet(side)}
-              owner={own}
               label={labelOf(side)}
-              note={side.role === "want" ? <OfferRuleNote rule={offerRule} inStrip /> : undefined}
+              note={
+                side.role === "want" ? (
+                  <OfferRuleNote rule={offerRule} inStrip ratio={loneRatio} />
+                ) : loneRatio ? (
+                  <PostRatioBadge ratio={loneRatio} className="self-start" />
+                ) : undefined
+              }
             />
           ))}
         />
@@ -412,7 +419,7 @@ export function PostBlock({
             onOpenChange={(open) => setAllOpen(open ? side.list.id : null)}
             finalFocus={returns ? returnRef : undefined}
             onOfferSet={offerSet(side)}
-            owner={own}
+            ratio={post.ratio ? m.ratio_post(post.ratio) : undefined}
             actions={sheetActions}
             label={labelOf(side)}
           />

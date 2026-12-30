@@ -295,16 +295,23 @@ async function sendOffer(
 
   const ask =
     input.counters === undefined
-      ? await askAtSend(input, {
-          stored,
-          namedRow,
-          rows,
-          entries: onSets?.entries ?? entries,
-          sets: onSets,
-          spare: copyNeeds.flatMap((need) =>
-            need.side === "get" ? [...need.counted, ...need.named] : [],
-          ),
-        })
+      ? await askAtSend(
+          {
+            give: input.give,
+            get: getRows.map((row) => ({ ...row.item, kept: fix !== null && row.keptFromOffer })),
+          },
+          {
+            asked: fix && { ids: fix.asked.objektIds, anyCopy: fix.asked.anyCopy },
+            stored,
+            namedRow,
+            rows,
+            entries: onSets?.entries ?? entries,
+            sets: onSets,
+            spare: copyNeeds.flatMap((need) =>
+              need.side === "get" ? [...need.counted, ...need.named] : [],
+            ),
+          },
+        )
       : NO_ASK;
 
   const releaseSlot = await checkMessageRate(me, now);

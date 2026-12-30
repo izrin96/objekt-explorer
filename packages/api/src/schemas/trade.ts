@@ -11,6 +11,7 @@ import { ruleDefSchema } from "./list-rule";
 import { publicUserSchema } from "./profile";
 import { reputationSchema } from "./reputation";
 import { POST_KINDS } from "./trade-post";
+import { postRatioSchema } from "./trade-ratio";
 
 const TRADE_FILTERS = ["all", "mutual", "they_have", "they_want"] as const;
 export type TradeFilter = (typeof TRADE_FILTERS)[number];
@@ -187,8 +188,10 @@ const previewItemSchema = z.object({
   qty: z.number().int(),
   ringed: z.literal(true).optional(),
   near: z.array(z.number().int()).optional(),
-  /** the trade ratio, the highest of the copies it folds; absent is 1:1 or a side that doesn't swap */
-  ratio: z.number().int().optional(),
+  ratio: z.number().int().optional().meta({
+    description:
+      "Its own trade ratio, the highest of the copies it folds, or its list's while the post never said one; absent when it follows the post's `ratio`, has none, or is on a side that doesn't swap",
+  }),
   /** every copy it folds is a reprint */
   reprint: z.literal(true).optional(),
   /** on a want that asks for one version; absent is Any */
@@ -296,7 +299,9 @@ const feedSideSchema = z.object({
       matched: z.number().int().nullable(),
       matchedSlugs: z.array(z.string()),
       rule: ruleDefSchema,
-      ratio: z.number().int().optional(),
+      ratio: z.number().int().optional().meta({
+        description: "The rule's own trade ratio; read as an item's `ratio`",
+      }),
     }),
   ),
   near: sideNearSchema.optional(),
@@ -320,6 +325,10 @@ const feedPostSchema = z.object({
   openToOffers: z.boolean().meta({
     description:
       'True when the post holds "Open to other offers" on its Want and takes any give; false when it takes only offers that give what is on its want side, or no objekts at all when it has no want list',
+  }),
+  ratio: postRatioSchema.nullable().meta({
+    description:
+      "How many of the owner's objekts, any of them, go for how many of the other's, as the owner typed it; null when the post has none, or keeps one on each of its lists from before a post had its own",
   }),
   tags: z.array(postTagSchema),
   narrowed: z.boolean(),
@@ -461,6 +470,8 @@ export const savePostInputSchema = z
     name: postNameSchema.nullish(),
     /** the Want item "Open to other offers"; absent keeps the post's, and a new post is open */
     openToOffers: z.boolean().optional(),
+    /** a Swap post's, 1 and 1 for none; absent keeps the stored one, as an open tab sends none */
+    ratio: postRatioSchema.optional(),
   })
   .refine((input) => input.again === undefined || !input.replaces, {
     path: ["again"],

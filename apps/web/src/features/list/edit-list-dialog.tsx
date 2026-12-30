@@ -1,4 +1,5 @@
 import { startForList } from "@repo/api/schemas/trade-post";
+import { followedRatio } from "@repo/api/schemas/trade-ratio";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type RefObject, useState } from "react";
@@ -38,6 +39,7 @@ import {
 import { ListForm } from "./list-form";
 import { offTradeOpenTo, offTradeSaleOpenTo } from "./list-open-to";
 import { listFindOptions } from "./queries";
+import { followedWords, ratioSideOf } from "./ratio-text";
 
 export function EditListDialog({
   slug,
@@ -103,6 +105,14 @@ function toListUrl(
   };
 }
 
+function postRatioLine({ listType, ratio, post }: StoredList) {
+  const side = ratioSideOf(listType);
+  const follows = followedRatio(ratio, post);
+  return follows === null || side === null
+    ? m.trade_line_no_ratio()
+    : m.trade_line_ratio({ ratio: followedWords(follows, side) });
+}
+
 function EditListForm({
   list,
   showTradeLine,
@@ -123,6 +133,7 @@ function EditListForm({
   const edit = useEditList();
   const [seed] = useState(() => toDraft(list));
   const [draft, setDraft] = useState<ListDraft>(seed);
+  const ratioOnPost = list.post?.onTrade === true && list.post.swap;
   const [errors, setErrors] = useState<FieldErrors>({});
   const storedOpenTo = showTradeLine
     ? offTradeOpenTo({
@@ -165,11 +176,13 @@ function EditListForm({
           onChange={setDraft}
           profiles={profiles}
           url={toListUrl(list, profiles)}
+          ratioOnPost={ratioOnPost}
           showOpenTo={storedOpenTo !== null || storedSaleOpenTo !== null}
           tradeLine={
             showTradeLine ? (
               <TradeLine
                 slug={list.slug}
+                ratio={ratioOnPost ? postRatioLine(list) : undefined}
                 saveFirst={JSON.stringify(draft) !== JSON.stringify(seed)}
                 onCompose={() => {
                   onClose();

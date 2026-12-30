@@ -68,6 +68,7 @@ import {
   type TopupState,
 } from "./draft";
 import { emptySideText, leftOutText, sameMoneyText } from "./fix-text";
+import { giveChips, namedGive } from "./give-chips";
 import { BuilderBody } from "./layout";
 import { addedKeys, matchesLine } from "./matches";
 import { MatchesLine, NearLine } from "./matches-line";
@@ -93,7 +94,7 @@ import { OpenOfferLine } from "./open-offer";
 import { openOfferToName } from "./open-offer-text";
 import { Pay } from "./pay";
 import {
-  askedGives,
+  askedKeys,
   askedOf,
   chosenPostOf,
   giveMarks,
@@ -283,7 +284,7 @@ export function BuilderForm({
   const level = markLevel(gives, offerOn.gives, heldOpen);
   const asked =
     fix?.asked ?? askedOf(request.counter === undefined ? [] : (request.prefill?.give ?? []));
-  const answers = askedGives(giveShown, asked);
+  const answers = askedKeys(giveShown, asked);
   const markable = giveShown
     .flatMap((pick) => (pick.objektId !== null && !answers.has(pick.key) ? [pick.objektId] : []))
     .toSorted();
@@ -379,28 +380,42 @@ export function BuilderForm({
       ...pick,
       count: countOf(pick),
       version: givenVersion(pick),
+      asked: answers.has(pick.key),
     }));
   const wantsAsked = wantedOn !== null && wantedOn !== "closed" && markable.length > 0;
-  const ask =
-    chosen?.type === "have" && request.counter === undefined && (newAsk || !answering)
-      ? askOfPicks({
-          get: askPicks("get"),
-          give: askPicks("give"),
-          asks: { kind: "have", sets: askSets },
-          wants: !wantsAsked
-            ? null
-            : wantedRead.data
-              ? (wantedRead.data.wantRatios ?? null)
-              : "unknown",
-        })
-      : null;
-  const askLine = useHeldAsk(
+  const wants = !wantsAsked
+    ? null
+    : wantedRead.data
+      ? (wantedRead.data.wantRatios ?? null)
+      : ("unknown" as const);
+  const wantsLoading = wantsAsked && wantedRead.isLoading && wantedRead.failureCount === 0;
+  const heldWants = useHeldAsk(wants, postKey, wantsLoading);
+  const chips = giveChips(
+    giveShown,
+    chosen?.type !== "have" || heldWants === "unknown" ? null : heldWants,
+    answers,
+  );
+  const asksRatio =
+    chosen?.type === "have" && request.counter === undefined && (newAsk || !answering);
+  const postRatio = asksRatio ? (chosen.ratio ?? null) : null;
+  const named = postRatio && namedGive(sendable.give, chips);
+  const ask = asksRatio
+    ? askOfPicks({
+        get: askPicks("get"),
+        give: askPicks("give"),
+        asks: { kind: "have", sets: askSets, ratio: postRatio },
+        wants,
+      })
+    : null;
+  const askLines = useHeldAsk(
     builderAskText(ask, {
       topup: topupNow,
-      picks: totalOf(sendable[ask?.kind === "wants" ? "give" : "get"]),
+      picks: { give: totalOf(sendable.give), get: totalOf(sendable.get) },
+      named: named && { name: itemName(named.pick, collections), ratio: named.ratio },
     }),
     postKey,
-    wantsAsked && wantedRead.isLoading && wantedRead.failureCount === 0,
+    wantsLoading,
+    (a, b) => a.give === b.give && a.get === b.get,
   );
 
   useEffect(() => {
@@ -699,7 +714,8 @@ export function BuilderForm({
                     onRemoveMany={(rows) => setPicks(takeOutAll(picks, rows))}
                     priceOf={side === "get" && salePrices ? priceOf : undefined}
                     total={side === "get" && !buying ? totalLine : null}
-                    askLine={askLine?.side === side ? askLine.text : null}
+                    askLine={askLines?.[side]}
+                    giveRatios={side === "give" ? chips : undefined}
                   />
                 );
               })}

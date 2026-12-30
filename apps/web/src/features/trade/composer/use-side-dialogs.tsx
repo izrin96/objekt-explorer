@@ -1,4 +1,5 @@
 import { canHoldSets } from "@repo/api/schemas/list";
+import type { FollowedRatio } from "@repo/api/schemas/trade-ratio";
 import type { ListObjekt } from "@repo/lib/types/objekt";
 import { type RefObject, useEffect, useRef } from "react";
 
@@ -58,6 +59,7 @@ export function useSideDialogs({
   entries,
   stored,
   side,
+  follows,
   fallback,
   onGrouped,
 }: {
@@ -65,6 +67,7 @@ export function useSideDialogs({
   entries: readonly ListObjekt[];
   stored: StoredList | undefined;
   side: RatioSide | null;
+  follows: FollowedRatio;
   fallback: RefObject<HTMLElement | null>;
   onGrouped?: () => void;
 }) {
@@ -81,7 +84,6 @@ export function useSideDialogs({
   const { price, ratio, count, version, remove, set, ungroup } = opened;
   const target = useRef<FocusTarget | null>(null);
   const currency = stored?.listType === "sale" ? (stored.currency ?? null) : null;
-  const listRatio = stored?.ratio ?? null;
 
   const isWant = stored?.listType === "want";
   const takesSets = stored !== undefined && canHoldSets(stored.listType, stored.isProfileBind);
@@ -172,7 +174,7 @@ export function useSideDialogs({
           {...ratio}
           slug={slug}
           side={side}
-          listRatio={listRatio}
+          follows={follows}
           finalFocus={finalFocus}
         />
       )}
@@ -186,7 +188,7 @@ export function useSideDialogs({
           wholeList={entries}
           slug={slug}
           listType={stored.listType}
-          listRatio={listRatio}
+          follows={follows}
           currency={currency}
           finalFocus={finalFocus}
           onSaved={() => {
@@ -200,7 +202,7 @@ export function useSideDialogs({
         <UngroupDialog
           {...ungroup}
           slug={slug}
-          listTerms={setListTerms({ side, currency, listRatio })}
+          listTerms={setListTerms({ side, currency, follows })}
           finalFocus={() => (ungroupFrom.current?.isConnected ? ungroupFrom.current : finalFocus())}
           onConfirm={() => {
             pressed.current = ungroupFrom.current;

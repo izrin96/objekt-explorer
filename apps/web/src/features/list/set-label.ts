@@ -1,4 +1,5 @@
 import { ownRatioSumOf, wantsOf } from "@repo/api/schemas/offer-ask";
+import type { FollowedRatio } from "@repo/api/schemas/trade-ratio";
 import type { ListObjekt } from "@repo/lib/types/objekt";
 
 import { formatCurrency } from "@/features/settings/currency-format";
@@ -21,12 +22,15 @@ export type SetListTerms =
 export const setListTerms = ({
   side,
   currency,
-  listRatio,
+  follows,
 }: {
   side: RatioSide | null;
   currency: string | null;
-  listRatio: number | null;
-}): SetListTerms => (side === "have" ? { kind: "swap", listRatio } : { kind: "sale", currency });
+  follows: FollowedRatio;
+}): SetListTerms =>
+  side === "have"
+    ? { kind: "swap", listRatio: typeof follows === "number" ? follows : null }
+    : { kind: "sale", currency };
 
 export const currencyOf = (terms: SetListTerms): string | null =>
   terms.kind === "sale" ? terms.currency : null;

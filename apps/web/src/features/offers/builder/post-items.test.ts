@@ -65,6 +65,23 @@ function builderOn(
   };
 }
 
+describe("ratios on a post with its own", () => {
+  const items = [item("12", { ratio: 10 }), item("40"), anyItem(2, 0)];
+  const pick = (objektId: string, over: Partial<OfferPick> = {}) =>
+    ask({ key: objektId, objektId, ...over });
+
+  test("a pick carries its own ratio, one that follows the post none", () => {
+    const { shown } = builderOn("doubles", [pick("12"), pick("40", { ratio: 3 })], { items });
+    expect(shown.map(({ ratio }) => ratio)).toEqual([10, undefined]);
+  });
+
+  test("a kept objekt carries none, whatever the post says of it", () => {
+    const get = [pick("12", { kept: true, ratio: 10 })];
+    const { shown } = builderOn("doubles", get, { items }, new Set(["12"]));
+    expect(shown[0]).not.toHaveProperty("ratio");
+  });
+});
+
 describe("itemsOnList", () => {
   const other = item("7", { collectionSlug: "hyerin-301z" });
   const items = [anyItem(3, 1), item("12", { ratio: 2, reserved: true }), other, item("40")];

@@ -17,5 +17,5 @@ export async function exportListCsv(
     buildListEntries(list.entries, list.isProfileBind, { artists, hideSerial: list.hideSerial }),
     fetchRuleDefs([list.id]),
   ]);
-  return { slug: list.slug, csv: listCsv(entries, rules.get(list.id) ?? [], list.ratio) };
+  return { slug: list.slug, csv: listCsv(entries, rules.get(list.id) ?? [], list) };
 }

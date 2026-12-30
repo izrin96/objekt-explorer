@@ -44,6 +44,8 @@ type HydratedOffer = {
   ask_amount: string | null;
   ask_currency: string | null;
   ask_unpriced: number | null;
+  ask_ratio_give: number | null;
+  ask_ratio_get: number | null;
   note: string | null;
   caution: string[] | null;
   created_at: string;
@@ -88,6 +90,7 @@ export async function fetchOffers(
     SELECT o.id, o.conversation_id, o.from_user_id, o.to_user_id, o.parent_id, o.status,
       o.cancel_reason, o.topup_amount::text AS topup_amount, o.topup_currency, o.topup_payer,
       o.ask_count, o.ask_amount::text AS ask_amount, o.ask_currency, o.ask_unpriced,
+      o.ask_ratio_give, o.ask_ratio_get,
       o.note, o.caution, o.created_at::text AS created_at, o.expires_at::text AS expires_at,
       o.responded_at::text AS responded_at, t.id AS trade_id, t.status AS trade_status,
       CASE WHEN t.id IS NULL THEN NULL ELSE (
@@ -222,6 +225,8 @@ const askOfRow = (row: HydratedOffer) =>
     askAmount: row.ask_amount,
     askCurrency: row.ask_currency,
     askUnpriced: row.ask_unpriced,
+    askRatioGive: row.ask_ratio_give,
+    askRatioGet: row.ask_ratio_get,
   });
 
 export function toOfferView(
@@ -265,7 +270,7 @@ export function toOfferView(
         : null,
     ...(row.to_user_id === viewerId && {
       suggestWantedOnly: suggestsWantedOnly(row),
-      ask: askOfRow(row),
+      ...askOfRow(row),
     }),
     createdAt: iso(row.created_at)!,
     expiresAt: iso(row.expires_at)!,

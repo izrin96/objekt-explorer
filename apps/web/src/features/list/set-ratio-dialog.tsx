@@ -1,3 +1,4 @@
+import { type FollowedRatio, ownRatioOf } from "@repo/api/schemas/trade-ratio";
 import type { ListObjekt } from "@repo/lib/types/objekt";
 import { useState } from "react";
 
@@ -16,8 +17,9 @@ import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
 
 import { useSetRatio } from "./actions";
-import { RatioPicker } from "./ratio-picker";
-import { highestOwn, type RatioSide, ratioText } from "./ratio-text";
+import { RatioField } from "./ratio-field";
+import { followedWords, highestOwn, type RatioSide } from "./ratio-text";
+import { wantCellKey } from "./want-tiles";
 
 type Props = {
   open: boolean;
@@ -25,7 +27,7 @@ type Props = {
   objekts: ListObjekt[];
   slug: string;
   side: RatioSide;
-  listRatio: number | null;
+  follows: FollowedRatio;
   finalFocus?: () => HTMLElement | null;
 };
 
@@ -35,7 +37,7 @@ export function SetRatioDialog({
   objekts,
   slug,
   side,
-  listRatio,
+  follows,
   finalFocus,
 }: Props) {
   return (
@@ -45,7 +47,7 @@ export function SetRatioDialog({
           objekts={objekts}
           slug={slug}
           side={side}
-          listRatio={listRatio}
+          follows={follows}
           onDone={() => onOpenChange(false)}
         />
       </DialogPopup>
@@ -57,39 +59,34 @@ function SetRatioForm({
   objekts,
   slug,
   side,
-  listRatio,
+  follows,
   onDone,
 }: Omit<Props, "open" | "onOpenChange" | "finalFocus"> & { onDone: () => void }) {
   const setRatio = useSetRatio();
-  const [ratio, setValue] = useState<number | null>(() => highestOwn(objekts));
-  const unchanged = objekts.every((objekt) => (objekt.ratio ?? null) === ratio);
+  const [typed, setTyped] = useState<number | null>(() => highestOwn(objekts, follows));
+  const ratio = ownRatioOf(typed, follows);
+  const unchanged = objekts.every((objekt) => ownRatioOf(objekt.ratio ?? null, follows) === ratio);
+  const tiles = side === "want" ? new Set(objekts.map(wantCellKey)).size : objekts.length;
 
   return (
     <>
       <DialogHeader>
         <DialogTitle className="font-display">{m.ratio_set_title()}</DialogTitle>
         <DialogDescription>
-          {listRatio === null
-            ? side === "have"
-              ? m.ratio_set_have_desc()
-              : m.ratio_set_want_desc()
-            : side === "have"
-              ? m.ratio_set_have_desc_list({ ratio: ratioText(listRatio, side) })
-              : m.ratio_set_want_desc_list({ ratio: ratioText(listRatio, side) })}
-        </DialogDescription>
-        <p className="text-sm font-medium">
           {objekts.length === 1
             ? m.objekt_count_single()
             : m.objekt_count_multiple({ count: formatCount(objekts.length) })}
-        </p>
+        </DialogDescription>
       </DialogHeader>
       <DialogPanel>
-        <RatioPicker
+        <RatioField
           side={side}
-          label={m.ratio_label()}
-          value={ratio}
-          onChange={setValue}
-          listRatio={listRatio}
+          subject={tiles === 1 ? "one" : "each"}
+          value={typed}
+          onChange={setTyped}
+          hint={
+            follows === null ? undefined : m.ratio_follow({ ratio: followedWords(follows, side) })
+          }
         />
       </DialogPanel>
       <DialogFooter>

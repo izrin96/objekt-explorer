@@ -24,8 +24,9 @@ import { RatioChip } from "@/features/list/ratio-chip";
 import { type RatioSide, ratioName, ratioSideOf } from "@/features/list/ratio-text";
 import type { SetTileView } from "@/features/list/set-tile-view";
 import { CardGridSkeleton } from "@/features/objekt/card-grid";
+import { collectionName } from "@/features/objekt/collection-name";
 import { ObjektCard, RATIO_ON_CARD } from "@/features/objekt/objekt-card";
-import { asReprint } from "@/features/objekt/reprint";
+import { asReprint, versionName } from "@/features/objekt/reprint";
 import { NEAR_RING, RING, SlugTile } from "@/features/objekt/thumb-grid";
 import { PanelCardGrid } from "@/features/objekt/virtual-card-grid";
 import { formatCurrency } from "@/features/settings/currency-format";
@@ -49,7 +50,6 @@ function SideCard({
   near,
   onOpen,
   ratioSide,
-  owner,
   currency,
 }: {
   item: SideItem;
@@ -57,7 +57,6 @@ function SideCard({
   near: NearOpen | undefined;
   onOpen: OpenSideObjekt;
   ratioSide: RatioSide | null;
-  owner: boolean;
   currency: string | null;
 }) {
   const description = near
@@ -75,10 +74,15 @@ function SideCard({
   const amount = singlePrice(item);
   const salePrice = currency && amount !== null ? { amount, currency } : null;
   const ratio = item.ratio !== undefined && ratioSide ? item.ratio : undefined;
+  const name = versionName(collectionName(item.slug, collection), item.version);
   return (
     <div
       className="min-w-0"
-      title={ratio !== undefined && ratioSide ? ratioName(ratio, ratioSide, { owner }) : undefined}
+      title={
+        ratio !== undefined && ratioSide
+          ? ratioName(ratio, ratioSide, { owner: false, name })
+          : undefined
+      }
     >
       <ObjektCard
         objekt={collection}
@@ -93,7 +97,13 @@ function SideCard({
         note={currency !== null ? item.notes?.join("\n") : undefined}
         cornerBadge={
           ratio !== undefined && ratioSide ? (
-            <RatioChip ratio={ratio} side={ratioSide} owner={owner} className={RATIO_ON_CARD} />
+            <RatioChip
+              ratio={ratio}
+              side={ratioSide}
+              owner={false}
+              name={name}
+              className={RATIO_ON_CARD}
+            />
           ) : undefined
         }
       />
@@ -129,10 +139,10 @@ export function SideItemsSheet({
   onOpenChange,
   onOpen,
   finalFocus,
-  owner = false,
   actions,
   label,
   onOfferSet,
+  ratio,
 }: SideProps & {
   onOfferSet?: (set: SetTileView) => void;
   rules?: ReactNode;
@@ -140,6 +150,7 @@ export function SideItemsSheet({
   onOpenChange: (open: boolean) => void;
   finalFocus?: RefObject<HTMLElement | null>;
   actions?: ReactNode;
+  ratio?: string;
 }) {
   const compare = use(SideCompareContext);
   const ratioSide = ratioSideOf(side.role);
@@ -200,7 +211,6 @@ export function SideItemsSheet({
           near={item.near ? nearOf(item.near) : undefined}
           onOpen={openObjekt}
           ratioSide={ratioSide}
-          owner={owner}
           currency={currency}
         />
       )}
@@ -236,6 +246,7 @@ export function SideItemsSheet({
               <SheetDescription>{LIST_TYPE_LABEL[side.role]()}</SheetDescription>
             </>
           )}
+          {ratio ? <p className="text-sm text-pretty">{ratio}</p> : null}
         </SheetHeader>
         <SheetPanel className="flex flex-col gap-3">
           {side.list.description ? (

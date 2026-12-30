@@ -1,5 +1,6 @@
 import { ArrowFatLineDownIcon, InfoIcon, TrashIcon, WarningIcon } from "@phosphor-icons/react";
 import { type ComposerStart, keepsPair, planPost, postGroupOf } from "@repo/api/schemas/trade-post";
+import { listRatioInForce } from "@repo/api/schemas/trade-ratio";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useBlocker, useLocation, useRouter } from "@tanstack/react-router";
 import { type SetStateAction, useRef, useState } from "react";
@@ -20,7 +21,7 @@ import { toastManager } from "@/components/ui/toast";
 import { LIST_TYPE_LABEL } from "@/features/list/list-type-labels";
 import { listEntriesOptions, listFindOptions } from "@/features/list/queries";
 import { listRulesOptions } from "@/features/list/rules/queries";
-import { useUserProfiles } from "@/features/user/hooks";
+import { useUserLists, useUserProfiles } from "@/features/user/hooks";
 import { currentUserOptions } from "@/features/user/queries";
 import { formatCount } from "@/lib/number";
 import { joinList } from "@/lib/text";
@@ -38,6 +39,13 @@ import { endedRows, keptRow, type OffRow, rowNumbered } from "./kept-row";
 import { picksChanged, returnAfter, returnPath, saveUnchanged } from "./link";
 import { offerRuleStateOf, wantsOf } from "./offer-rule-state";
 import { ComposerPreview, type FollowState, type SideStart } from "./preview";
+import {
+  ratioChanged,
+  ratioLineOf,
+  ratioToSend,
+  type TypedRatio,
+  typedAfterCopy,
+} from "./ratio-line";
 import { ComposerSettings, PostButton } from "./settings";
 import { EMPTY_SIDES, type SideDrafts, startBlock, startSideInput, withSlugOf } from "./side-draft";
 
@@ -51,6 +59,7 @@ export function ComposerPage({
   staleEdit?: boolean;
 }) {
   const lists = usePlanLists();
+  const ownLists = useUserLists();
   const router = useRouter();
   const save = useSavePost();
   const takeDown = useTakeDownPost();
@@ -120,6 +129,7 @@ export function ComposerPage({
       ? lists.find((list) => list.slug === start.replaces)?.openToOffers
       : landsOn?.openToOffers) ?? true;
   const [changedOpen, setChangedOpen] = useState<boolean | null>(null);
+  const [typedRatio, setTypedRatio] = useState<TypedRatio>(null);
   const [drop, setDrop] = useState<{
     next: Choice;
     sides: { role: Slot; slug: string; objekts: number; rules: number }[];
@@ -138,6 +148,21 @@ export function ComposerPage({
     stored: storedOpen,
     changed: changedOpen,
   });
+  const ownList = (slug: string | null) => ownLists.find((list) => list.slug === slug);
+  const ratioInForce = (slug: string | null) => {
+    const list = ownList(slug);
+    const post = { onTrade: list?.discoverable === true, says: list?.postSays ?? null };
+    return listRatioInForce(list?.ratioForAll ?? null, post);
+  };
+  const rowSlugs = editing ? [start.have, start.want] : (landsOn?.slugs ?? []);
+  const ratioFacts = {
+    swap: kind === "swap",
+    says: ownList(editing ? start.replaces : (landsOn?.slugs[0] ?? null))?.postSays ?? null,
+    have: ratioInForce(choice.have),
+    want: ratioInForce(choice.want),
+    keepsLists: [choice.have, choice.want].every((slug) => rowSlugs.some((own) => own === slug)),
+  };
+  const ratioLine = ratioLineOf(ratioFacts, typedRatio);
   const plan = request ? planPost(lists, request, againGroup) : null;
   const ended =
     request && plan?.ok
@@ -163,7 +188,12 @@ export function ComposerPage({
   const showDescription = leadList === undefined || leadList.postOnly === true;
   const title = editing ? m.trade_composer_edit_title() : m.trade_new_post();
   const done = useRef(false);
-  const touched = { name: typedName, description: typed, openToOffers: offerRule.standing };
+  const touched = {
+    name: typedName,
+    description: typed,
+    openToOffers: offerRule.standing,
+    ratio: ratioChanged(ratioFacts, typedRatio),
+  };
   const holds = () => !done.current && picksChanged(start, choice, touched);
   const blocker = useBlocker({
     shouldBlockFn: holds,
@@ -363,6 +393,15 @@ export function ComposerPage({
             holds: wants === "held",
             onChange: (open) => setChangedOpen(open === storedOpen ? null : open),
           }}
+          ratio={{
+            line: ratioLine,
+            onTyped: setTypedRatio,
+            sellWants: (kind === "sell" && ownList(choice.want)?.ratioForAll) || null,
+            onCopied: (side, source, replaces) =>
+              setTypedRatio((typed) =>
+                typedAfterCopy(ratioLine, typed, { side, ratio: ratioInForce(source), replaces }),
+              ),
+          }}
           className="md:col-start-2 md:row-span-2 md:row-start-1"
         />
         <div className="bg-background sticky bottom-0 z-10 -mx-5 mt-auto -mb-10 flex flex-wrap gap-2 border-t px-5 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(4))] md:static md:col-start-1 md:row-start-2 md:m-0 md:border-0 md:bg-transparent md:p-0">
@@ -396,6 +435,7 @@ export function ComposerPage({
                     ...(showDescription && typed !== null && { description: typed.trim() || null }),
                     ...(typedName !== null && { name: typedName.trim() || null }),
                     ...(sendOpen && { openToOffers: offerRule.open }),
+                    ratio: ratioToSend(ratioLine),
                     ...(again !== undefined && { again }),
                   },
                   { onSuccess: () => leave(request.have ?? request.sale ?? request.want ?? null) },

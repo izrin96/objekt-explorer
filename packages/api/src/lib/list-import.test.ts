@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import type { ListType } from "../schemas/list";
 import type { ImportRow } from "../schemas/list-import";
+import type { ListPost } from "../schemas/trade-ratio";
 import { type ImportCopy, type ImportFound, planImport } from "./list-import";
 
 type HandAdded = Parameters<typeof planImport>[3];
@@ -34,7 +35,12 @@ describe("a bound list", () => {
     handAdded: HandAdded = [],
     listType: ListType = "have",
   ) =>
-    planImport({ listType, ratio: null }, rows, { bound: true, slugs: SLUGS, copies }, handAdded);
+    planImport(
+      { listType, ratio: null, post: null },
+      rows,
+      { bound: true, slugs: SLUGS, copies },
+      handAdded,
+    );
   const added = (result: ReturnType<typeof plan>) => result.entries.map((e) => e.objektId);
   const picked = (result: ReturnType<typeof plan>) =>
     result.pins.map((pin) => [pin.row, pin.copy.id]);
@@ -234,7 +240,7 @@ describe("an unbound list", () => {
       slugs: SLUGS,
       slugByToken: new Map([["1", "a"]]),
     };
-    return planImport({ listType, ratio: null }, rows, found, handAdded);
+    return planImport({ listType, ratio: null, post: null }, rows, found, handAdded);
   };
   const added = (result: ReturnType<typeof plan>) => result.entries.map((e) => e.collectionSlug);
 
@@ -299,9 +305,19 @@ describe("an unbound list", () => {
 });
 
 describe("values", () => {
-  const valuesOf = (listType: ListType, ratio: number | null, row: Partial<ImportRow>) => {
+  const valuesOf = (
+    listType: ListType,
+    ratio: number | null,
+    row: Partial<ImportRow>,
+    post: ListPost = null,
+  ) => {
     const found = { bound: false, slugs: SLUGS, slugByToken: new Map() } as const;
-    const { entries } = planImport({ listType, ratio }, sheet({ slug: "a", ...row }), found, []);
+    const { entries } = planImport(
+      { listType, ratio, post },
+      sheet({ slug: "a", ...row }),
+      found,
+      [],
+    );
     const { price, isQyop, note, ratio: own } = entries[0]!;
     return { price, isQyop, note, ratio: own };
   };
@@ -328,6 +344,24 @@ describe("values", () => {
 
   test("a ratio equal to the list's follows the list", () => {
     expect(valuesOf("have", 2, { ratio: 2 }).ratio).toBeNull();
+    expect(valuesOf("have", 2, { ratio: 20 }).ratio).toBe(20);
+    expect(valuesOf("have", 2, {}).ratio).toBeNull();
+  });
+
+  test("in a post that said its ratio, the list's own number is not one to follow", () => {
+    const post = { onTrade: true, says: { give: 3, get: 1 } };
+    expect(valuesOf("have", 2, { ratio: 2 }, post).ratio).toBe(2);
+    expect(valuesOf("have", 2, { ratio: 2 }, { onTrade: true, says: "none" }).ratio).toBe(2);
+    expect(valuesOf("have", 2, { ratio: 2 }, { onTrade: true, says: null }).ratio).toBeNull();
+    expect(valuesOf("have", 2, { ratio: 2 }, { ...post, onTrade: false }).ratio).toBeNull();
+  });
+
+  test("a 1 is kept only beside a ratio it replaces", () => {
+    const post = { onTrade: true, says: { give: 3, get: 1 } };
+    expect(valuesOf("have", null, { ratio: 1 }).ratio).toBeNull();
+    expect(valuesOf("have", 2, { ratio: 1 }).ratio).toBe(1);
+    expect(valuesOf("want", null, { ratio: 1 }, post).ratio).toBe(1);
+    expect(valuesOf("want", 2, { ratio: 1 }, { onTrade: true, says: "none" }).ratio).toBeNull();
     expect(valuesOf("have", 2, { ratio: 3 }).ratio).toBe(3);
     expect(valuesOf("have", 2, {}).ratio).toBeNull();
   });
@@ -341,7 +375,7 @@ describe("an unbound sale list", () => {
     versioned: new Set(["a", "b"]),
   };
   const plan = (rows: ImportRow[], handAdded: HandAdded = []) =>
-    planImport({ listType: "sale", ratio: null }, rows, found, handAdded);
+    planImport({ listType: "sale", ratio: null, post: null }, rows, found, handAdded);
   type Version = "original" | "reprint" | null;
   const held = (
     id: number,
@@ -464,7 +498,7 @@ describe("an unbound sale list", () => {
   test("changes no price for a tab whose preview can't show it", () => {
     const rows = sheet({ ...rs, price: 9 }, { slug: "b", price: 4 });
     const result = planImport(
-      { listType: "sale", ratio: null },
+      { listType: "sale", ratio: null, post: null },
       rows,
       found,
       [held(1, "reprint", 5)],
@@ -495,7 +529,7 @@ describe("an unbound sale list", () => {
   test("other lists ignore the version", () => {
     const rows = sheet({ slug: "c", version: "reprint" });
     for (const listType of ["general", "have"] as const) {
-      const result = planImport({ listType, ratio: null }, rows, found, []);
+      const result = planImport({ listType, ratio: null, post: null }, rows, found, []);
       expect(result.entries).toHaveLength(1);
       expect(result.entries[0]).not.toHaveProperty("version");
       expect(result.problems).toEqual([]);
@@ -512,7 +546,7 @@ describe("versions on a want list", () => {
   } as const;
   type Version = "original" | "reprint" | undefined;
   const wanted = (rows: ImportRow[], held: Parameters<typeof planImport>[3] = []) =>
-    planImport({ listType: "want", ratio: null }, rows, found, held);
+    planImport({ listType: "want", ratio: null, post: null }, rows, found, held);
   const said = (result: ReturnType<typeof wanted>) =>
     result.entries.map((e) => [e.collectionSlug, e.version ?? null]);
   const held = (version: Version) => [

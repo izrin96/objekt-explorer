@@ -1,3 +1,4 @@
+import type { PostRatio } from "@repo/api/schemas/trade-ratio";
 import type { ObjektVersion } from "@repo/lib/reprint";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { Link } from "@tanstack/react-router";
@@ -23,7 +24,7 @@ import type { NearOpen, OpenSideObjekt } from "./near";
 import { type OfferRule, offerRuleText } from "./offer-rule";
 import type { PostSideData } from "./post-types";
 import { fitCount, hiddenCopies } from "./strip-fit";
-import { stripTileTitle } from "./strip-tile-title";
+import { PostRatioBadge } from "./trade-row";
 
 const FIT = { thumb: 40, gap: 6, fallback: 4, lines: 1 };
 
@@ -52,7 +53,7 @@ export function PostStrip({
   more,
   othersLink,
   rules,
-  ratio,
+  ratioSide,
   note,
 }: {
   lead?: ReactNode;
@@ -66,7 +67,7 @@ export function PostStrip({
   more: (count: number) => ReactNode;
   othersLink?: ReactNode;
   rules?: ReactNode;
-  ratio?: { side: RatioSide; owner: boolean };
+  ratioSide?: RatioSide;
   note?: ReactNode;
 }) {
   const [ref, { width }] = useElementSize<HTMLUListElement>();
@@ -95,8 +96,7 @@ export function PostStrip({
             onOpen={onOpen}
             version={item.version}
             ratio={item.ratio}
-            ratioSide={ratio?.side}
-            owner={ratio?.owner ?? false}
+            ratioSide={ratioSide}
           />
         ))}
         {rest > 0 ? <li className="@container w-10 shrink-0">{more(rest)}</li> : null}
@@ -121,7 +121,6 @@ const StripTile = memo(function StripTile({
   version,
   ratio,
   ratioSide,
-  owner,
 }: {
   version: ObjektVersion | undefined;
   slug: string;
@@ -132,7 +131,6 @@ const StripTile = memo(function StripTile({
   onOpen: OpenSideObjekt;
   ratio: number | undefined;
   ratioSide: RatioSide | undefined;
-  owner: boolean;
 }) {
   const stacked = qty > 1;
   const description = near
@@ -145,13 +143,15 @@ const StripTile = memo(function StripTile({
         ? m.trade_match_ring()
         : undefined;
   const ring = ringed ? RING : near ? NEAR_RING : undefined;
+  const name = versionName(collectionName(slug, collection), version);
   return (
     <li
       className={cn("@container relative w-10 shrink-0", stacked && "[--reprint-top:--spacing(5)]")}
-      title={stripTileTitle(
-        collection && versionName(collectionName(collection.slug, collection), version),
-        ratio !== undefined && ratioSide ? ratioName(ratio, ratioSide, { owner }) : undefined,
-      )}
+      title={
+        ratio !== undefined && ratioSide
+          ? ratioName(ratio, ratioSide, { owner: false, name })
+          : collection && name
+      }
     >
       {collection ? (
         <ObjektCard
@@ -175,7 +175,13 @@ const StripTile = memo(function StripTile({
         </span>
       ) : null}
       {ratio !== undefined && ratioSide ? (
-        <RatioChip ratio={ratio} side={ratioSide} owner={owner} className={RATIO_ON_CARD} />
+        <RatioChip
+          ratio={ratio}
+          side={ratioSide}
+          owner={false}
+          name={name}
+          className={RATIO_ON_CARD}
+        />
       ) : null}
     </li>
   );
@@ -225,9 +231,22 @@ export function SideNotes({ sides }: { sides: readonly PostSideData[] }) {
   );
 }
 
-export function OfferRuleNote({ rule, inStrip = false }: { rule: OfferRule; inStrip?: boolean }) {
+export function OfferRuleNote({
+  rule,
+  inStrip = false,
+  ratio,
+}: {
+  rule: OfferRule;
+  inStrip?: boolean;
+  ratio?: PostRatio;
+}) {
   return (
     <p className="text-muted-foreground text-xs text-pretty">
+      {ratio ? (
+        <>
+          <PostRatioBadge ratio={ratio} className="-my-1 align-middle" />{" "}
+        </>
+      ) : null}
       {inStrip ? null : (
         <>
           <span className={TONE_INK[LIST_TYPE_TONE.want]}>{LIST_TYPE_LABEL.want()}</span>

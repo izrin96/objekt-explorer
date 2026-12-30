@@ -1,0 +1,375 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ebb293da-d7f3-4ec8-8527-ae22fceded4b",
+  "prevIds": [
+    "105e3684-293a-4f04-be6a-47590f7cac9b"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "offer",
+        "ask_ratio_give"
+      ],
+      "writes": [
+        "s|col|public.offer.ask_ratio_give",
+        "n|col|public.offer.ask_ratio_give",
+        "e|col|public.offer.ask_ratio_give"
+      ],
+      "reads": [
+        "n|tbl|public.offer",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "offer",
+        "ask_ratio_get"
+      ],
+      "writes": [
+        "s|col|public.offer.ask_ratio_get",
+        "n|col|public.offer.ask_ratio_get",
+        "e|col|public.offer.ask_ratio_get"
+      ],
+      "reads": [
+        "n|tbl|public.offer",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "trade_post",
+        "ratio_give"
+      ],
+      "writes": [
+        "s|col|public.trade_post.ratio_give",
+        "n|col|public.trade_post.ratio_give",
+        "e|col|public.trade_post.ratio_give"
+      ],
+      "reads": [
+        "n|tbl|public.trade_post",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "trade_post",
+        "ratio_get"
+      ],
+      "writes": [
+        "s|col|public.trade_post.ratio_get",
+        "n|col|public.trade_post.ratio_get",
+        "e|col|public.trade_post.ratio_get"
+      ],
+      "reads": [
+        "n|tbl|public.trade_post",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "offer"
+      ],
+      "writes": [
+        "s|ck|public.offer.offer_ask_ratio_both",
+        "n|ck|public.offer.offer_ask_ratio_both",
+        "e|ck|public.offer.offer_ask_ratio_both",
+        "n|con|public.offer.offer_ask_ratio_both"
+      ],
+      "reads": [
+        "n|tbl|public.offer",
+        "n|sch|public",
+        "n|col|public.offer.ask_ratio_give",
+        "n|col|public.offer.ask_ratio_get"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "offer"
+      ],
+      "writes": [
+        "s|ck|public.offer.offer_ask_ratio_range",
+        "n|ck|public.offer.offer_ask_ratio_range",
+        "e|ck|public.offer.offer_ask_ratio_range",
+        "n|con|public.offer.offer_ask_ratio_range"
+      ],
+      "reads": [
+        "n|tbl|public.offer",
+        "n|sch|public",
+        "n|col|public.offer.ask_ratio_give",
+        "n|col|public.offer.ask_ratio_get"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "offer"
+      ],
+      "writes": [
+        "s|ck|public.offer.offer_ask_ratio_alone",
+        "n|ck|public.offer.offer_ask_ratio_alone",
+        "e|ck|public.offer.offer_ask_ratio_alone",
+        "n|con|public.offer.offer_ask_ratio_alone"
+      ],
+      "reads": [
+        "n|tbl|public.offer",
+        "n|sch|public",
+        "n|col|public.offer.ask_ratio_give",
+        "n|col|public.offer.ask_count",
+        "n|col|public.offer.ask_currency"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "trade_post"
+      ],
+      "writes": [
+        "s|ck|public.trade_post.trade_post_ratio_both",
+        "n|ck|public.trade_post.trade_post_ratio_both",
+        "e|ck|public.trade_post.trade_post_ratio_both",
+        "n|con|public.trade_post.trade_post_ratio_both"
+      ],
+      "reads": [
+        "n|tbl|public.trade_post",
+        "n|sch|public",
+        "n|col|public.trade_post.ratio_give",
+        "n|col|public.trade_post.ratio_get"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "trade_post"
+      ],
+      "writes": [
+        "s|ck|public.trade_post.trade_post_ratio_range",
+        "n|ck|public.trade_post.trade_post_ratio_range",
+        "e|ck|public.trade_post.trade_post_ratio_range",
+        "n|con|public.trade_post.trade_post_ratio_range"
+      ],
+      "reads": [
+        "n|tbl|public.trade_post",
+        "n|sch|public",
+        "n|col|public.trade_post.ratio_give",
+        "n|col|public.trade_post.ratio_get"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "list_entries"
+      ],
+      "writes": [
+        "s|ck|public.list_entries.list_entries_ratio_range"
+      ],
+      "reads": [
+        "n|tbl|public.list_entries",
+        "n|sch|public",
+        "n|col|public.list_entries.ratio",
+        "e|col|public.list_entries.ratio"
+      ],
+      "sqlHash": "8c138310efff47ca"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "list_rule"
+      ],
+      "writes": [
+        "s|ck|public.list_rule.list_rule_ratio_range"
+      ],
+      "reads": [
+        "n|tbl|public.list_rule",
+        "n|sch|public",
+        "n|col|public.list_rule.ratio",
+        "e|col|public.list_rule.ratio"
+      ],
+      "sqlHash": "f3c6af0e70be6044"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "lists"
+      ],
+      "writes": [
+        "s|ck|public.lists.lists_ratio_range"
+      ],
+      "reads": [
+        "n|tbl|public.lists",
+        "n|sch|public",
+        "n|col|public.lists.ratio",
+        "e|col|public.lists.ratio"
+      ],
+      "sqlHash": "d5be9aa6171fbb57"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offer",
+        "name": "ask_ratio_give",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offer",
+        "name": "ask_ratio_get",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trade_post",
+        "name": "ratio_give",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trade_post",
+        "name": "ratio_get",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offer",
+        "name": "offer_ask_ratio_both",
+        "value": "(\"ask_ratio_give\" IS NULL) = (\"ask_ratio_get\" IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offer",
+        "name": "offer_ask_ratio_range",
+        "value": "\"ask_ratio_give\" BETWEEN 1 AND 99 AND \"ask_ratio_get\" BETWEEN 1 AND 99",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offer",
+        "name": "offer_ask_ratio_alone",
+        "value": "\"ask_ratio_give\" IS NULL OR (\"ask_count\" IS NULL AND \"ask_currency\" IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trade_post",
+        "name": "trade_post_ratio_both",
+        "value": "(\"ratio_give\" IS NULL) = (\"ratio_get\" IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trade_post",
+        "name": "trade_post_ratio_range",
+        "value": "\"ratio_give\" BETWEEN 1 AND 99 AND \"ratio_get\" BETWEEN 1 AND 99",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"list_entries\",\"list_entries_ratio_range\"]",
+      "set": {
+        "value": "\"ratio\" BETWEEN 1 AND 99"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"list_rule\",\"list_rule_ratio_range\"]",
+      "set": {
+        "value": "\"ratio\" BETWEEN 1 AND 99"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"lists\",\"lists_ratio_range\"]",
+      "set": {
+        "value": "\"ratio\" BETWEEN 2 AND 99"
+      }
+    }
+  ]
+}

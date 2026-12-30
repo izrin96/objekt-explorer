@@ -10,6 +10,7 @@ import { reprintSchema } from "./common/objekt";
 import { reputationSchema } from "./reputation";
 import { postTagSchema } from "./trade";
 import type { PostTag } from "./trade-post";
+import { type PostRatio, postRatioSchema } from "./trade-ratio";
 
 export const OFFER_SIDE_LIMIT = 200;
 export const OFFER_NOTE_MAX_LENGTH = 280;
@@ -310,7 +311,7 @@ const candidateItemSchema = z.object({
   bySerial: z.boolean(),
   /** any copy only: of `copies`, those no serial in this read stands for, which only Any serial reaches */
   hidden: z.number().int().optional(),
-  /** theirs from a have list: the trade ratio its entry asks (the entry's, else the list's), for any copy only when all agree; shown, never checked */
+  /** theirs from a have list: the trade ratio its entry asks (the entry's own, else the list's in force, never the post's), for any copy only when all agree; shown, never checked */
   ratio: z.number().int().optional(),
   ratioVaries: z.literal(true).optional(),
   /** theirs, in a set: one of the viewer's wants fits it */
@@ -383,6 +384,7 @@ export type PartnerPost = {
   openToOffers: boolean;
   tags?: PostTag[];
   number?: number;
+  ratio?: PostRatio;
 };
 
 /** One of the partner's have or sale lists on Trade: a post the offer can be on. */
@@ -469,6 +471,8 @@ const offerViewSchema = z.object({
   /** recipient only: a decline may offer to remove "Open to other offers" from the offer's post */
   suggestWantedOnly: z.boolean().optional(),
   ask: offerAskViewSchema.optional(),
+  /** recipient only: the post's ratio when no number could be told. Not a kind of `ask`: a tab from before it would crash on one */
+  askRatio: postRatioSchema.optional(),
   createdAt: z.string(),
   expiresAt: z.string(),
   respondedAt: z.string().nullable(),

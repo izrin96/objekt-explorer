@@ -59,7 +59,17 @@ Writers:
 - `list.edit` takes no Trade state. Off Trade, its Open to and `takes_swaps` writes are a `CASE` that keeps the stored flags if the list went on Trade, or was paired, since it was read.
 - A side a save drops goes to `writePosts` as `removed`, never `off`: an off side would get a row of its own, and every insert spends a post number that never returns.
 
-Reads:
+### A post's ratio
+
+`trade_post.ratio_give` and `ratio_get` hold what a Swap post asks, any `give` of the owner's for `get` of the other's, as typed (4 for 4 is not 1 for 1).
+
+- **Null, null:** the owner never said, and the post reads its lists' Ratio for all on each tile, as every post did before the columns.
+- **1, 1:** the owner said it has no ratio. It is not the same as null, or removing the ratio would bring a list's back.
+- **`postRatioOf`** (`schemas/trade-ratio.ts`) is the only reader. It ignores the columns of a Sell or Buy post, whose deal is a price: a build from before the columns leaves them there when it changes a post's kind. `savePost` stores null for one, and keeps the stored pair when the input names no `ratio`, which is what an older tab sends. Saving a ratio bumps nothing.
+- **An entry's own ratio and its list's stay apart in the cached entries.** `assemblePost` and `fullSide` put the list's on the tiles only for a post that never said its own, since the post's ratio is not in the cache.
+- **Tiles with their own ratio lead their rank** (match, near match, the rest) in `rankedStacks`, or their chips would hide behind "+N". Not on a side whose list's ratio is on every tile.
+
+### Reading posts
 
 - **Posts are built per row**: a list in two rows is in two posts, each taking its row's Trade state and bump (`sideStateOf`, `sideStateSql`).
 - **A read that names only a list takes the union** of its sides (`listTradeStateSql`); a read about a list as such stays on `lists`.

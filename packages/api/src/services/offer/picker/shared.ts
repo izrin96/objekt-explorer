@@ -6,6 +6,7 @@ import { listEntries, listRule, lists, offer, offerItem, tradePost } from "@repo
 import { copyVersion, reprintField } from "@repo/lib/reprint";
 import { isSerialEstimated, shownSerial } from "@repo/lib/serial";
 import { type SQL, and, asc, desc, eq, gt, inArray, lt, notInArray, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 import { wantRatiosOf } from "../../../lib/offer-ask";
 import { NOTHING_ASKED, partnerWantsFrom, wantKeysAsked } from "../../../lib/offer-recipient-rules";
@@ -32,6 +33,7 @@ import {
 } from "../../../schemas/offer";
 import type { WantRatios } from "../../../schemas/offer-ask";
 import type { PickerTag } from "../../../schemas/trade";
+import { postOfListIn } from "../../../schemas/trade-ratio";
 import { fetchCollectionsBySlug } from "../../list/collections";
 import { isReprint } from "../../objekt/reprint";
 import { openOffersWhere } from "../cancel";
@@ -301,35 +303,66 @@ export async function myWantsOf(userId: string) {
   return { slugs: unique(wants.map((want) => want.slug)), keys: wantKeysAsked(wants) };
 }
 
-async function readWantList(where: SQL, slugs?: string[]) {
-  const rows = await db
+function postsHolding(where: SQL) {
+  const lead = alias(lists, "lead");
+  return db
     .select({
-      list: {
-        id: lists.id,
-        userId: lists.userId,
-        listType: lists.listType,
-        discoverable: lists.discoverable,
-        matchHave: lists.matchHave,
-        ratio: lists.ratio,
-      },
-      slug: listEntries.collectionSlug,
-      ruleId: listEntries.ruleId,
-      ratio: listEntries.ratio,
-      ruleRatio: listRule.ratio,
-      version: listEntries.version,
+      leadListId: tradePost.leadListId,
+      wantListId: tradePost.wantListId,
+      leadOnTrade: tradePost.leadOnTrade,
+      wantOnTrade: tradePost.wantOnTrade,
+      matchHave: tradePost.matchHave,
+      ratioGive: tradePost.ratioGive,
+      ratioGet: tradePost.ratioGet,
+      leadType: lead.listType,
     })
     .from(lists)
-    .leftJoin(
-      listEntries,
-      and(
-        eq(listEntries.listId, lists.id),
-        slugs ? inArray(listEntries.collectionSlug, slugs) : undefined,
-      ),
+    .innerJoin(
+      tradePost,
+      or(eq(tradePost.leadListId, lists.id), eq(tradePost.wantListId, lists.id)),
     )
-    .leftJoin(listRule, eq(listRule.id, listEntries.ruleId))
-    .where(where);
+    .innerJoin(lead, eq(lead.id, tradePost.leadListId))
+    .where(where)
+    .orderBy(tradePost.id);
+}
+
+async function readWantList(where: SQL, slugs?: string[]) {
+  const [posts, rows] = await Promise.all([
+    postsHolding(where),
+    db
+      .select({
+        list: {
+          id: lists.id,
+          userId: lists.userId,
+          listType: lists.listType,
+          discoverable: lists.discoverable,
+          matchHave: lists.matchHave,
+          ratio: lists.ratio,
+        },
+        slug: listEntries.collectionSlug,
+        ruleId: listEntries.ruleId,
+        ratio: listEntries.ratio,
+        ruleRatio: listRule.ratio,
+        version: listEntries.version,
+      })
+      .from(lists)
+      .leftJoin(
+        listEntries,
+        and(
+          eq(listEntries.listId, lists.id),
+          slugs ? inArray(listEntries.collectionSlug, slugs) : undefined,
+        ),
+      )
+      .leftJoin(listRule, eq(listRule.id, listEntries.ruleId))
+      .where(where),
+  ]);
   const entries = rows.flatMap(({ list: _, slug, ...entry }) => (slug ? [{ slug, ...entry }] : []));
-  return { list: rows[0]?.list ?? null, entries, slugs: entries.map((entry) => entry.slug) };
+  const list = rows[0]?.list;
+  return {
+    list: list ? { ...list, post: postOfListIn(posts, list.id) } : null,
+    entries,
+    slugs: entries.map((entry) => entry.slug),
+  };
 }
 
 export const wantListOf = (slug: string) => readWantList(eq(lists.slug, slug));

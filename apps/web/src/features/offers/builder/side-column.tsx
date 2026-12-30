@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { RatioChip } from "@/features/list/ratio-chip";
 import { SerialNo } from "@/features/objekt/objekt-label";
 import { asReprint } from "@/features/objekt/reprint";
-import { itemLabel, offerNo } from "@/features/offers/format";
+import { itemLabel, itemName, offerNo } from "@/features/offers/format";
 import { type GetSource, addLabel } from "@/features/offers/get-source";
 import { ObjektTile, type TileNote } from "@/features/offers/objekt-tile";
 import type { Collections, OfferPick, OfferSide } from "@/features/offers/pick";
@@ -110,6 +110,7 @@ export function SideColumn({
   priceOf,
   total,
   askLine,
+  giveRatios,
 }: {
   side: OfferSide;
   name: string;
@@ -140,6 +141,7 @@ export function SideColumn({
   priceOf?: (pick: OfferPick) => PriceCaption | null;
   total?: TotalLine | null;
   askLine?: string | null;
+  giveRatios?: ReadonlyMap<string, number>;
 }) {
   const headingId = useId();
   const addRef = useRef<HTMLButtonElement>(null);
@@ -261,6 +263,7 @@ export function SideColumn({
             const reprint = reprintOf(pick);
             const label = itemLabel({ ...pick, serialEstimated: estimated, reprint }, collections);
             const problem = problems.get(pick.key) ?? null;
+            const giveRatio = giveRatios?.get(pick.key);
             return (
               <li key={pick.key} className="min-w-0">
                 <ObjektTile
@@ -286,8 +289,18 @@ export function SideColumn({
                     priceOf?.(pick) ?? null,
                   )}
                   badge={
-                    side === "get" && pick.ratio !== undefined ? (
-                      <RatioChip ratio={pick.ratio} side="have" owner={false} />
+                    side === "get" ? (
+                      pick.ratio !== undefined && (
+                        <RatioChip ratio={pick.ratio} side="have" owner={false} />
+                      )
+                    ) : giveRatio !== undefined ? (
+                      <RatioChip
+                        ratio={giveRatio}
+                        side="want"
+                        owner={false}
+                        name={itemName(pick, collections)}
+                        offer
+                      />
                     ) : undefined
                   }
                   slot={

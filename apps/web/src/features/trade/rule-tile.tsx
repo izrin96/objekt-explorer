@@ -19,13 +19,11 @@ export function RuleTiles({
   tiles,
   collections,
   onOpen,
-  owner = false,
   sideMatched,
 }: {
   tiles: readonly RuleTileData[];
   collections: Readonly<Record<string, ValidObjekt | undefined>>;
   onOpen: (objekt: ValidObjekt) => void;
-  owner?: boolean;
   sideMatched?: number;
 }) {
   return (
@@ -41,7 +39,6 @@ export function RuleTiles({
             tile={tile}
             collections={collections}
             onOpen={onOpen}
-            owner={owner}
             sideMatched={sideMatched}
           />
         </li>
@@ -54,13 +51,11 @@ function RuleTile({
   tile,
   collections,
   onOpen,
-  owner,
   sideMatched,
 }: {
   tile: RuleTileData;
   collections: Readonly<Record<string, ValidObjekt | undefined>>;
   onOpen: (objekt: ValidObjekt) => void;
-  owner: boolean;
   sideMatched: number | undefined;
 }) {
   const ruleText = useRuleText();
@@ -75,7 +70,9 @@ function RuleTile({
       samples={tile.samples.map((slug) => collections[slug])}
       frontClassName={text.viewerHasSome ? RING : undefined}
       chip={
-        tile.ratio !== undefined ? <RatioChip ratio={tile.ratio} side="want" owner={owner} /> : null
+        tile.ratio !== undefined ? (
+          <RatioChip ratio={tile.ratio} side="want" owner={false} rule />
+        ) : null
       }
     />
   );

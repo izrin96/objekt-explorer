@@ -16,6 +16,7 @@ import type { CollectionFilters } from "../../../schemas/common/filters";
 import { normalizeUserText } from "../../../schemas/common/user-text";
 import { type BrowseFilters } from "../../../schemas/trade";
 import { tradeHandle } from "../../../schemas/trade-person";
+import { postRatioOf } from "../../../schemas/trade-ratio";
 import { getCollectionFilters } from "../../activity/feed";
 import { fetchRulesById } from "../../list/rules";
 import { toPublicUser } from "../../profile";
@@ -157,11 +158,14 @@ export async function loadPosts(ctx: LoadContext, rows: FeedRow[], need: number)
       const account = userMap.get(post?.anchor.userId ?? "");
       if (!post || !account) continue;
 
+      const stored = rowById.get(post.anchor.postId)!;
+      const lead = listById.get(stored.leadListId);
       const assembled = assemblePost(
         post,
         (id) => entriesOf.get(id) ?? [],
         match?.compared ?? viewer,
         filter,
+        lead ? postRatioOf(stored, lead.listType) : null,
       );
       if (!assembled) continue;
       if (match && !matchesViewer(assembled.match)) continue;
@@ -173,9 +177,10 @@ export async function loadPosts(ctx: LoadContext, rows: FeedRow[], need: number)
 
       posts.push({
         id: post.anchor.postId,
-        number: rowById.get(post.anchor.postId)!.number,
-        name: rowById.get(post.anchor.postId)!.name,
-        openToOffers: rowById.get(post.anchor.postId)!.openToOffers,
+        number: stored.number,
+        name: stored.name,
+        openToOffers: stored.openToOffers,
+        ratio: assembled.ratio,
         tags: post.tags,
         narrowed,
         hidden: row.hidden,
