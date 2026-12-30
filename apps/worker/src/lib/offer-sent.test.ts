@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { type SentItem, sentChanges, stuckOffers } from "./offer-sent";
+import { leftGiver, type SentItem, sentChanges, stuckItems } from "./offer-sent";
 
 const item = (overrides: Partial<SentItem> = {}): SentItem => ({
   itemId: 10,
@@ -64,27 +64,80 @@ describe("sentChanges", () => {
   });
 });
 
-describe("stuckOffers", () => {
+describe("stuckItems", () => {
   const stuck = new Set(["87"]);
 
   test("the giver still has it and can't send it", () => {
-    expect([...stuckOffers([item()], atGiver, [], stuck)]).toEqual([1]);
+    expect(stuckItems([item()], atGiver, [], stuck)).toEqual([item()]);
+  });
+
+  test("only the stuck one of an offer's two", () => {
+    const other = item({ itemId: 11, objektId: "88" });
+    expect(stuckItems([other, item()], atGiver, [], stuck)).toEqual([item()]);
   });
 
   test("not once it reached the other side", () => {
-    expect(stuckOffers([item()], atReceiver, [send], stuck).size).toBe(0);
+    expect(stuckItems([item()], atReceiver, [send], stuck)).toEqual([]);
   });
 
   test("the other side passed it on", () => {
     const passedOn = new Map([["87", "0xelse"]]);
-    expect([...stuckOffers([item()], passedOn, [send], stuck)]).toEqual([1]);
+    expect(stuckItems([item()], passedOn, [send], stuck)).toEqual([item()]);
   });
 
   test("the other side already had it before the offer", () => {
-    expect([...stuckOffers([item()], atReceiver, [], stuck)]).toEqual([1]);
+    expect(stuckItems([item()], atReceiver, [], stuck)).toEqual([item()]);
   });
 
   test("not while it can be transferred", () => {
-    expect(stuckOffers([item()], atGiver, [], new Set()).size).toBe(0);
+    expect(stuckItems([item()], atGiver, [], new Set())).toEqual([]);
+  });
+});
+
+describe("leftGiver", () => {
+  const away = { ...send, to: "0xElse" };
+
+  test("sent to somebody else", () => {
+    expect(leftGiver([item()], [away])).toEqual([item()]);
+  });
+
+  test("not when the profile was unlinked and still holds it", () => {
+    expect(leftGiver([item({ holders: ["0xother"] })], [])).toEqual([]);
+  });
+
+  test("not when an unlinked profile is the one that sent it", () => {
+    expect(leftGiver([item({ holders: ["0xother"] })], [away])).toEqual([]);
+  });
+
+  test("not when the receiver passed it on", () => {
+    const passedOn = { ...send, from: "0xreceiver", to: "0xelse" };
+    expect(leftGiver([item()], [send, passedOn])).toEqual([]);
+  });
+
+  test("not for a move between the giver's own wallets", () => {
+    const own = item({ holders: ["0xgiver", "0xsecond"] });
+    expect(leftGiver([own], [{ ...send, to: "0xsecond" }])).toEqual([]);
+  });
+
+  test("moved to a second wallet, then out of it", () => {
+    const own = item({ holders: ["0xgiver", "0xsecond"] });
+    const hops = [
+      { ...send, to: "0xsecond" },
+      { ...away, from: "0xSecond" },
+    ];
+    expect(leftGiver([own], hops)).toEqual([own]);
+  });
+
+  test("not for a transfer from before the offer", () => {
+    expect(leftGiver([item()], [{ ...away, timestamp: "2026-10-25 23:59:59+00" }])).toEqual([]);
+  });
+
+  test("two items of one offer, each by its own transfer", () => {
+    const second = item({ itemId: 11, objektId: "88" });
+    expect(leftGiver([item(), second], [away])).toEqual([item()]);
+    expect(leftGiver([item(), second], [away, { ...away, objektId: "88" }])).toEqual([
+      item(),
+      second,
+    ]);
   });
 });

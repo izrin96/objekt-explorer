@@ -2,20 +2,35 @@ import { earlySend, type HeldItem, type SeenTransfer } from "@repo/api/lib/offer
 
 export type SentItem = HeldItem & { itemId: number; offerId: number; marked: boolean };
 
-export function stuckOffers(
-  items: (HeldItem & { offerId: number })[],
+/**
+ * Of the items that moved, the ones a transfer shows leaving the giver for a stranger. Without one
+ * nobody can be named: the giver may have unlinked the profile that still holds the objekt, or the
+ * receiver passed on one sent early.
+ */
+export function leftGiver<I extends HeldItem>(moved: I[], transfers: SeenTransfer[]): I[] {
+  return moved.filter((item) => {
+    const since = new Date(item.since).getTime();
+    const parties = new Set([...item.holders, ...item.receivers]);
+    return transfers.some(
+      (t) =>
+        t.objektId === item.objektId &&
+        item.holders.includes(t.from.toLowerCase()) &&
+        !parties.has(t.to.toLowerCase()) &&
+        new Date(t.timestamp).getTime() >= since,
+    );
+  });
+}
+
+export function stuckItems<I extends HeldItem>(
+  items: I[],
   ownerOf: Map<string, string>,
   transfers: SeenTransfer[],
   untransferable: ReadonlySet<string>,
-): Set<number> {
-  return new Set(
-    items
-      .filter(
-        (item) =>
-          untransferable.has(item.objektId) &&
-          earlySend(item, ownerOf.get(item.objektId), transfers) === null,
-      )
-      .map((item) => item.offerId),
+): I[] {
+  return items.filter(
+    (item) =>
+      untransferable.has(item.objektId) &&
+      earlySend(item, ownerOf.get(item.objektId), transfers) === null,
   );
 }
 

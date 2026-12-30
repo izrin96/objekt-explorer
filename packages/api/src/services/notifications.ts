@@ -204,12 +204,10 @@ export async function listNotifications(
       name: known?.identity.name ?? item.payload.partner.name,
       image: known?.account.image ?? null,
     };
-    return item.type === "offer"
-      ? {
-          ...item,
-          payload: { ...item.payload, partner, reason: shownCancelReason(item.payload.reason) },
-        }
-      : { ...item, payload: { ...item.payload, partner } };
+    if (item.type === "trade") return { ...item, payload: { ...item.payload, partner } };
+    const reason = shownCancelReason(item.payload.reason);
+    const gone = reason === null ? undefined : item.payload.gone;
+    return { ...item, payload: { ...item.payload, partner, reason, gone } };
   };
   const items = attachEarlier(headNotes, earlierNotes).map(({ head, updates, earlier }) =>
     withGroup(
@@ -236,7 +234,11 @@ export async function listNotifications(
         if (item.type === "want_match" || item.type === "have_wanted") {
           return item.payload.latest.map((match) => match.collectionSlug);
         }
-        return item.type === "offer" || item.type === "trade" ? (item.payload.objekts ?? []) : [];
+        if (item.type === "offer") {
+          const gone = item.payload.gone ?? [];
+          return [...(item.payload.objekts ?? []), ...gone.map((g) => g.collectionSlug)];
+        }
+        return item.type === "trade" ? (item.payload.objekts ?? []) : [];
       }),
     [],
   );

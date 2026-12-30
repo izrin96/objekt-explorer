@@ -14,6 +14,7 @@ import { chatSafety, updateMemberIn } from "../chat";
 import { redis } from "../redis";
 import { cancelledColumns } from "./cancel";
 import { linkedAddresses, lockParties, refuseOffer, refuseUnsafe, refuseUnsafeIn } from "./core";
+import { markTraded } from "./gone";
 import { type Side, checkItems, refuseCopyShortfall } from "./items";
 import { partyNames, writeNotes } from "./notes";
 import {
@@ -23,6 +24,7 @@ import {
   publishTouched,
   refuseAction,
 } from "./state";
+import { shownCopies } from "./verify";
 
 function reservedConflict(error: unknown): string[] | null {
   const pg = findPgError(
@@ -61,10 +63,14 @@ export async function acceptOffer(me: string, offerId: number) {
   const toAddresses = addresses.get(row.toUserId)!;
   if (addresses.get(me)!.size === 0) refuseOffer("no_address");
   if (addresses.get(partnerId)!.size === 0) refuseOffer("partner_no_address");
+  const giverOf = (side: Side) => (side === "give" ? row.fromUserId : row.toUserId);
+  const traded = items.flatMap(({ side, objektId }) =>
+    objektId ? [{ objektId, giverId: giverOf(side) }] : [],
+  );
   const holdersOf = (side: Side) => (side === "give" ? fromAddresses : toAddresses);
-  const [{ needs: copyNeeds }, name] = await Promise.all([
+  const [{ needs: copyNeeds }, name, copyOf] = await Promise.all([
     checkItems(items, {
-      giverId: (side) => (side === "give" ? row.fromUserId : row.toUserId),
+      giverId: giverOf,
       holders: holdersOf,
       copyHolders: holdersOf,
       sent: {
@@ -77,6 +83,7 @@ export async function acceptOffer(me: string, offerId: number) {
       },
     }),
     partyNames([row.fromUserId, row.toUserId]),
+    shownCopies(traded.map((t) => t.objektId)),
   ]);
   const anyCopy = items.filter((item) => item.objektId === null);
 
@@ -156,7 +163,7 @@ export async function acceptOffer(me: string, offerId: number) {
       state.request ? { type: "accept" } : null,
     );
 
-    const specificIds = items.flatMap((item) => (item.objektId ? [item.objektId] : []));
+    const specificIds = traded.map((t) => t.objektId);
     const cancelled =
       specificIds.length === 0
         ? []
@@ -179,6 +186,12 @@ export async function acceptOffer(me: string, offerId: number) {
             )
             .returning(cancelledColumns);
 
+    const gone = await markTraded(
+      tx,
+      cancelled.map((o) => o.id),
+      traded,
+    );
+
     const others = cancelled.length
       ? await partyNames(
           cancelled.flatMap((o) => [o.fromUserId, o.toUserId]),
@@ -198,7 +211,7 @@ export async function acceptOffer(me: string, offerId: number) {
           partner: name(row.toUserId),
         },
       },
-      ...offerNotes(cancelled, "cancelled", "reserved", others),
+      ...offerNotes(cancelled, "cancelled", "reserved", others, { items: gone, copyOf }),
     ]);
     return { tradeId, cancelled, notified };
   });

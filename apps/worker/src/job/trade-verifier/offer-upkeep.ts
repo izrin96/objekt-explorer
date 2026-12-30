@@ -1,16 +1,18 @@
 import { type OfferRef, offerNotes } from "@repo/api/lib/offer-notes";
 import { type HeldItem, itemStillHeld, type SeenTransfer } from "@repo/api/lib/offer-rules";
+import { markItems } from "@repo/api/services/offer/gone";
 import { partyNames, writeNotes } from "@repo/api/services/offer/notes";
+import { shownCopies } from "@repo/api/services/offer/verify";
 import { db } from "@repo/db";
 import { indexer } from "@repo/db/indexer";
 import { objekts, transfers } from "@repo/db/indexer/schema";
 import { offer } from "@repo/db/schema";
 import { chunkMap } from "@repo/lib";
-import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, lte, type SQL, sql } from "drizzle-orm";
 
 import { unique } from "../../lib/array";
 import { earliest, toPublish } from "../../lib/offer-notes";
-import { sentChanges, stuckOffers } from "../../lib/offer-sent";
+import { leftGiver, type SentItem, sentChanges, stuckItems } from "../../lib/offer-sent";
 import { heldOffers } from "../../lib/pending-parties";
 import type { Publish } from "../../lib/trade-publish";
 import { readPendingAddresses } from "./pending";
@@ -112,23 +114,19 @@ export async function offerUpkeep() {
       return owner !== undefined && item.receivers.includes(owner);
     }),
   );
-  const movedIds = unique(
-    items
-      .filter((item) => !itemStillHeld(item, ownerOf.get(item.objektId), sent))
-      .map((item) => item.offerId),
-  );
-
-  const movedSet = new Set(movedIds);
-  const stuckSet = stuckOffers(
+  const moved = items.filter((item) => !itemStillHeld(item, ownerOf.get(item.objektId), sent));
+  const movedSet = new Set(moved.map((item) => item.offerId));
+  const stuck = stuckItems(
     items.filter((item) => !movedSet.has(item.offerId)),
     ownerOf,
     sent,
     untransferable,
   );
-  const stuckIds = [...stuckSet];
+  const stuckSet = new Set(stuck.map((item) => item.offerId));
 
-  const movedRun = await cancelOffers(movedIds, "token_moved");
-  const stuckRun = await cancelOffers(stuckIds, "not_transferable");
+  const left = leftGiver(moved, await sentByGivers(moved));
+  const movedRun = await cancelOffers([...movedSet], "token_moved", left);
+  const stuckRun = await cancelOffers([...stuckSet], "not_transferable", stuck);
   publishes.push(...movedRun.publishes, ...stuckRun.publishes);
   const offerOf = new Map(items.map((item) => [item.offerId, item.offer]));
   const sentRun = await applySent(
@@ -192,9 +190,15 @@ async function applySent(
   };
 }
 
-async function cancelOffers(ids: number[], reason: "token_moved" | "not_transferable") {
+/** `named` are the items the cards and the notes name as what ended their offers. */
+async function cancelOffers(
+  ids: number[],
+  reason: "token_moved" | "not_transferable",
+  named: SentItem[],
+) {
   if (ids.length === 0) return { publishes: [], cancelled: 0 };
   let cancelled = 0;
+  const copyOf = await shownCopies(named.map((item) => item.objektId));
   const publish = await db.transaction(async (tx) => {
     const rows = await tx
       .update(offer)
@@ -202,19 +206,30 @@ async function cancelOffers(ids: number[], reason: "token_moved" | "not_transfer
       .where(and(inArray(offer.id, ids), eq(offer.status, "open")))
       .returning(offerRef);
     cancelled = rows.length;
+    const gone = await markItems(
+      tx,
+      rows.map((o) => o.id),
+      named.map((item) => item.itemId),
+    );
     const name = await partyNames(
       rows.flatMap((o) => [o.fromUserId, o.toUserId]),
       tx,
     );
-    return toPublish(rows, await writeNotes(tx, offerNotes(rows, "cancelled", reason, name)));
+    const notes = offerNotes(rows, "cancelled", reason, name, { items: gone, copyOf });
+    return toPublish(rows, await writeNotes(tx, notes));
   });
   return { publishes: [publish], cancelled };
 }
 
-async function sentToReceivers(items: HeldItem[]): Promise<SeenTransfer[]> {
+const sentToReceivers = (items: HeldItem[]) =>
+  transfersOf(items, inArray(transfers.to, unique(items.flatMap((item) => item.receivers))));
+
+const sentByGivers = (items: HeldItem[]) =>
+  transfersOf(items, inArray(transfers.from, unique(items.flatMap((item) => item.holders))));
+
+async function transfersOf(items: HeldItem[], where: SQL): Promise<SeenTransfer[]> {
   if (items.length === 0) return [];
   const since = earliest(items.map((item) => item.since));
-  const receivers = unique(items.flatMap((item) => item.receivers));
   const rows = await chunkMap(unique(items.map((item) => item.objektId)), OWNER_BATCH, (ids) =>
     indexer
       .select({
@@ -224,13 +239,7 @@ async function sentToReceivers(items: HeldItem[]): Promise<SeenTransfer[]> {
         timestamp: transfers.timestamp,
       })
       .from(transfers)
-      .where(
-        and(
-          inArray(transfers.objektId, ids),
-          inArray(transfers.to, receivers),
-          gte(transfers.timestamp, since),
-        ),
-      ),
+      .where(and(inArray(transfers.objektId, ids), where, gte(transfers.timestamp, since))),
   );
   return rows.flatMap(({ objektId, from, to, timestamp }) =>
     objektId ? [{ objektId, from, to, timestamp }] : [],

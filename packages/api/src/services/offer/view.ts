@@ -69,6 +69,7 @@ type HydratedOffer = {
     wanted: boolean,
     asked: boolean,
     byVersion: boolean,
+    gone: boolean,
   ][];
 };
 
@@ -126,7 +127,8 @@ export async function fetchOffers(
               SELECT 1 FROM list_entries we JOIN lists wl ON wl.id = we.list_id
               WHERE wl.user_id = o.to_user_id AND wl.list_type = 'want' AND ${ownMatchListSql("wl")}
                 AND we.collection_slug = i.collection_slug AND we.version IS NOT NULL
-            )
+            ),
+            i.gone
           )
           ORDER BY i.id
         )
@@ -189,8 +191,9 @@ function suggestsWantedOnly(row: HydratedOffer) {
 
 export function itemViews(row: HydratedOffer, viewerId: string, copyOf: (id: string) => ShownCopy) {
   const viewerIsRecipient = row.to_user_id === viewerId;
+  const reasonShown = shownCancelReason(row.cancel_reason) !== null;
   const items = row.items.map(
-    ([side, collectionSlug, objektId, listSlug, sentAt, wanted, asked]) => {
+    ([side, collectionSlug, objektId, listSlug, sentAt, wanted, asked, , gone]) => {
       const { serial, estimated, reprint }: ShownCopy =
         objektId === null ? { serial: null, estimated: false } : copyOf(objektId);
       return {
@@ -204,6 +207,7 @@ export function itemViews(row: HydratedOffer, viewerId: string, copyOf: (id: str
           listSlug,
           sentAt: iso(sentAt),
           notWanted: notWanted({ side, viewerIsRecipient, wanted, asked }),
+          ...(gone && reasonShown && { gone: true as const }),
         },
       };
     },
