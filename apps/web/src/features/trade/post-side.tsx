@@ -261,6 +261,33 @@ export function OfferRuleNote({
 export const SIDE_LINK =
   "focus-visible:ring-ring rounded-sm underline-offset-2 outline-none hover:underline focus-visible:ring-2";
 
+export function SeeAllButton({
+  side,
+  label,
+  onClick,
+}: {
+  side: PostSideData;
+  label?: string;
+  onClick: () => void;
+}) {
+  const text = side.hasRules
+    ? m.trade_strip_see_all_rules()
+    : m.trade_strip_see_all({ total: formatCount(side.allCount) });
+  return (
+    <button
+      type="button"
+      aria-label={`${text}, ${LIST_TYPE_LABEL[side.role]()}, ${label ?? side.list.name}`}
+      className={cn(
+        "text-muted-foreground hover:text-foreground cursor-pointer py-1 text-xs whitespace-nowrap underline",
+        SIDE_LINK,
+      )}
+      onClick={onClick}
+    >
+      {text}
+    </button>
+  );
+}
+
 export function EmptySide({
   side,
   surface,
@@ -273,38 +300,25 @@ export function EmptySide({
   onShowAll: () => void;
 }) {
   const wording = sideWording(side, surface);
-  const detail =
-    side.others === 0
-      ? m.trade_strip_none_listed()
-      : side.others === 1
-        ? m.trade_strip_side_count_one({ none: wording.none })
-        : m.trade_strip_side_count({
-            count: formatCount(side.others),
-            none: wording.none,
-          });
   const text = (
     <>
       {wording.role}
       {" · "}
-      {detail}
+      {side.others === 0 ? m.trade_strip_none_listed() : wording.none}
     </>
   );
-  if (label !== undefined) {
-    if (side.others === 0) {
-      return <span className="text-muted-foreground w-fit text-xs">{text}</span>;
-    }
+  if (side.others > 0) {
     return (
-      <button
-        type="button"
-        className={cn(
-          "text-muted-foreground hover:text-foreground w-fit cursor-pointer text-start text-xs",
-          SIDE_LINK,
-        )}
-        onClick={onShowAll}
-      >
-        {text}
-      </button>
+      <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs">
+        <span>{text}</span>
+        {side.hasRules || side.allCount > 0 ? (
+          <SeeAllButton side={side} label={label} onClick={onShowAll} />
+        ) : null}
+      </p>
     );
+  }
+  if (label !== undefined) {
+    return <span className="text-muted-foreground w-fit text-xs">{text}</span>;
   }
   return (
     <Link
