@@ -81,10 +81,7 @@ export function buildPeopleOrder(
   return { people, capped: false };
 }
 
-/**
- * The section for a person's kept posts: Can swap needs a WTT post among them, since a filter can
- * empty the one they were ranked by. None when no post is kept.
- */
+/** Decided again from the posts kept: a filter can empty the WTT post a person was ranked by. */
 export function sectionOf(
   ranked: OrderSection | undefined,
   posts: readonly { tags: readonly PostTag[] }[],

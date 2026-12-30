@@ -247,7 +247,7 @@ export function ObjektCard<T extends ValidObjekt>({
                 onKeyDown={(event) => event.stopPropagation()}
                 className={cn(
                   objektControlClass,
-                  selected && "bg-foreground text-background focus-visible:ring-accent-solid",
+                  selected && "bg-accent-solid text-white focus-visible:ring-white",
                 )}
               >
                 <CheckIcon weight="bold" />

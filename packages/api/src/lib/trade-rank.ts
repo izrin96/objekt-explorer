@@ -291,11 +291,7 @@ export function keyMatchedLists(
   };
 }
 
-/**
- * A person as the candidates read gives them: `lists` holds each of their lists on Trade, matched
- * or not. The matched entries come as columns, each in the same order, slug then list, and null
- * when there are none.
- */
+/** The columns of a side share one order, slug then list, and are null when it has no entry. */
 export type CandidateRow = {
   user_id: string;
   lists: Record<string, { updatedAt: string } & OpenToFlags>;

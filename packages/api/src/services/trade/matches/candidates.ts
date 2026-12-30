@@ -9,15 +9,10 @@ import {
   toCandidate,
   type ViewerCollections,
 } from "../../../lib/trade-rank";
-import {
-  hiddenRowsSql,
-  offerMatchesWantSql,
-  offersSwapsSql,
-  onTradeRowsSql,
-} from "../../../lib/trade-sql";
+import { hiddenRowsSql, offerMatchesWantSql, offersSwapsSql } from "../../../lib/trade-sql";
 import type { TradeFilter } from "../../../schemas/trade";
-import { listedPost, postsCte, postsCteFor } from "../feed/query";
-import { matchableListSql, tradePartnerSql } from "../lists";
+import { listedPost, postsCte, postsCteOfOwners } from "../feed/query";
+import { tradePartnerSql } from "../lists";
 
 const HAVING: Record<TradeFilter, ReturnType<typeof sql>> = {
   all: sql``,
@@ -43,13 +38,6 @@ export type CandidateOptions = {
   /** false on the person and post pages, which count the posts the viewer hid */
   skipHiddenPosts?: boolean;
 };
-
-const postsCteOfOwners = (ownerIds: string[]) =>
-  postsCteFor(
-    onTradeRowsSql(
-      sql`${matchableListSql("l")} AND tp.user_id = ANY(${sql.param(ownerIds)}::text[])`,
-    ),
-  );
 
 type SideIds = { haveListIds: number[]; wantListIds: number[] };
 
@@ -109,10 +97,8 @@ export async function fetchTradeCandidates(
   const mine = ownerIds ? null : await fetchViewerCollections(sides);
   const start = mine && startsFromCollections(mine) ? fromCollections(mine) : null;
   const entries = start ?? fromPartnerLists;
-  // The slug's place in the slug order, for grouped to sort and count every matched entry by:
-  // comparing the slugs themselves took a large viewer longer than reading the entries. For named
-  // people, working the places out costs more than it saves. Ordered by an expression, as the
-  // planner would use an order by the slug itself for a merge join and sort the partners' entries.
+  // A number sorts faster than the slug, except for named people, where numbering costs more than it
+  // saves. The `|| ''` keeps the planner from a merge join, which would sort the partners' entries.
   const place = ownerIds
     ? sql`e.collection_slug`
     : sql`row_number() OVER (ORDER BY e.collection_slug || '')`;
@@ -218,9 +204,8 @@ export async function fetchTradeCandidates(
         count(DISTINCT place) FILTER (WHERE NOT they_have) AS b,
         count(DISTINCT place) FILTER (WHERE they_have AND trade) AS a_t,
         count(DISTINCT place) FILTER (WHERE NOT they_have AND trade) AS b_t,
-        -- ordered by slug then list: the offer picker prefills in this order and cuts at its side
-        -- limit, so it must not follow the query plan. Every field emitted is a key, so rows that
-        -- tie are identical. Each order here is a start of the longest, so one sort serves them all
+        -- slug then list, never the plan's order: the offer picker cuts at its side limit. Each
+        -- order is a start of the longest, so one sort serves them all
         json_agg(collection_slug ${entryOrder}) FILTER (WHERE they_have) AS have_slugs,
         json_agg(list_id ${entryOrder}) FILTER (WHERE they_have) AS have_lists,
         json_agg(objekt_id ${entryOrder}) FILTER (WHERE they_have) AS have_objekts,
