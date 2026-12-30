@@ -161,7 +161,7 @@ Each Market tab listing row that shows Message SHALL also offer Make offer, read
 - **THEN** its menu offers "Name your price", and the builder opens with that copy and a blank amount
 
 ### Requirement: Seller not taking messages on the Market tab
-A Market tab listing row whose seller can't be messaged under the rules in `web-chat` (messages turned off, or, for a signed-in viewer, a block between the two) SHALL read "Not taking messages" as a muted line under the seller's name, in the words Trade rows use, wrapping rather than cut short. The row keeps its link to the sale list. A row whose seller takes messages, and the viewer's own listing, SHALL show no note.
+A Market tab listing row whose seller can't be messaged under the rules in `web-chat` (messages turned off, or, for a signed-in viewer, a block between the two) SHALL read "Not taking messages" as a muted line under the seller's name, in the words Trade rows use, wrapping rather than cut short, after the listing's note when it has one. The row keeps its link to the sale list. A row whose seller takes messages, and the viewer's own listing, SHALL show no such line.
 
 #### Scenario: Seller with messages off
 - **WHEN** a signed-in viewer opens SeoYeon 204Z's Market tab and rin.trades, who lists #537, has messages turned off
@@ -173,11 +173,11 @@ A Market tab listing row whose seller can't be messaged under the rules in `web-
 
 #### Scenario: Seller taking messages
 - **WHEN** the seller of a listing takes messages from the viewer
-- **THEN** that row shows no note and keeps its menu with Message and Make offer
+- **THEN** that row shows no such line and keeps its menu with Message and Make offer
 
 #### Scenario: Own listing
 - **WHEN** the viewer owns the sale list behind a row
-- **THEN** that row shows no note
+- **THEN** that row shows no such line
 
 #### Scenario: Signed out
 - **WHEN** a signed-out visitor opens the Market tab and rin.trades has messages turned off

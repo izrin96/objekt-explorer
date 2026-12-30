@@ -33,7 +33,7 @@ import { MarketRow } from "./market-row";
 import { OnTradeLine } from "./on-trade-line";
 import { headRowClass, ScrollTable } from "./scroll-table";
 import { nextSort } from "./sort-state";
-import { SortableHeader, type SortState } from "./sortable-header";
+import { SortableHeader, SortButton, type SortState } from "./sortable-header";
 import { type Stat, StatRow } from "./stat-row";
 
 const PriceHistoryChart = lazy(() =>
@@ -166,17 +166,34 @@ export function MarketPanel({
           >
             <thead>
               <tr className={headRowClass}>
-                <SortableHeader sort={sort} column="price" onToggle={toggle} className="text-right">
-                  {m.list_manage_objekt_set_price_label()}
-                </SortableHeader>
                 <th scope="col" className="px-3 py-2 text-left font-medium">
                   {m.objekt_serial()}
                 </th>
                 <th scope="col" className="w-full px-3 py-2 text-left font-medium">
                   {m.objekt_market_seller()}
                 </th>
-                <SortableHeader sort={sort} column="createdAt" onToggle={toggle}>
+                <SortableHeader
+                  sort={sort}
+                  column="createdAt"
+                  onToggle={toggle}
+                  className="max-sm:hidden"
+                >
                   {m.objekt_date()}
+                </SortableHeader>
+                <SortableHeader
+                  sort={sort}
+                  column="price"
+                  onToggle={toggle}
+                  className="text-right"
+                  extra={
+                    <div className="sm:hidden">
+                      <SortButton sort={sort} column="createdAt" onToggle={toggle}>
+                        {m.objekt_date()}
+                      </SortButton>
+                    </div>
+                  }
+                >
+                  {m.list_manage_objekt_set_price_label()}
                 </SortableHeader>
                 <th scope="col" className="w-10">
                   <span className="sr-only">{m.objekt_market_actions()}</span>
