@@ -1,8 +1,10 @@
 import { afterAll, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { mapStrings, redactor, secretsIn } from "../../.claude/hooks/secret-rules";
+import { handMadeWorktrees, missingInOrcaCreate } from "../../.claude/hooks/workspace-rules";
 import { tempRepo } from "./temp-repo";
 
 // a test here starts dozens of git and hook processes, past bun's 5 s default on a busy machine
@@ -65,9 +67,63 @@ describe("hiding secrets", () => {
   });
 });
 
+describe("making a workspace", () => {
+  const missing = (command: string) => missingInOrcaCreate(command, "/repo");
+  const byHand = (command: string) => handMadeWorktrees(command, "/repo");
+
+  test("Orca needs the commit and the setup", () => {
+    const flags = "--base-branch $(git rev-parse main) --setup run --json";
+    expect(missing(`orca worktree create --name a ${flags} | head`)).toEqual([]);
+    expect(missing("orca worktree create --name a --setup=run --base-branch=abc")).toEqual([]);
+    expect(missing("cd /x && orca worktree create --name a --setup skip")).toEqual([
+      "--base-branch <commit sha>",
+      "--setup run",
+    ]);
+    const worker = "orca orchestration worker-start --task t --agent claude --worktree";
+    expect(missing(`${worker} new-child --base-branch abc`)).toEqual(["--setup run"]);
+    expect(missing(`${worker} current`)).toEqual([]);
+    expect(missing("orca worktree create --help; orca worktree list")).toEqual([]);
+  });
+
+  test("a worktree made by hand is seen, a scratch checkout is free", () => {
+    expect(byHand("M=/main; git -C $M worktree add -q -b a $M/a abc")).toEqual(["/main"]);
+    expect(byHand("for n in a b; do git worktree add -b $n ../$n; done")).toEqual(["/repo"]);
+    expect(byHand("git worktree add --detach /tmp/x abc; git worktree list")).toEqual([]);
+  });
+
+  test("a mention is not a command", () => {
+    for (const mention of [
+      "echo 'git worktree add x'; echo orca worktree create",
+      'git commit -m "guard: git worktree add; orca worktree create"',
+      "cat > a.md <<'EOF'\ngit worktree add x\norca worktree create --name a\nEOF",
+      "rg 'git worktree add|orca worktree create' .",
+    ]) {
+      expect([...byHand(mention), ...missing(mention)]).toEqual([]);
+    }
+  });
+});
+
 describe("in a repository", () => {
   const { dir, hook, remove } = tempRepo();
   afterAll(remove);
+
+  const bin = mkdtempSync(join(tmpdir(), "fake-orca-"));
+  afterAll(() => rmSync(bin, { recursive: true, force: true }));
+  const list = [{ path: dir }, { path: `${dir}-done` }];
+  const answer = JSON.stringify({ result: { repos: list, worktrees: list } });
+  writeFileSync(join(bin, "orca"), `#!/bin/sh\necho '${answer}'\n`, { mode: 0o755 });
+  const withOrca = { PATH: `${bin}:${process.env.PATH}` };
+  const guard = (command: string) =>
+    hook("guard-workspace.ts", { tool_input: { command } }, withOrca);
+
+  test("a worktree by hand is refused only while Orca runs", () => {
+    expect(guard("git worktree add -b a ../a")).toMatchObject({ code: 2 });
+    expect(guard("git worktree add --detach ../a").code).toBe(0);
+    expect(guard("cd /nowhere && git worktree add -b a ../a").code).toBe(0);
+    writeFileSync(join(bin, "orca"), "#!/bin/sh\nexit 1\n");
+    expect(guard("git worktree add -b a ../a").code).toBe(0);
+    writeFileSync(join(bin, "orca"), `#!/bin/sh\necho '${answer}'\n`);
+  });
 
   test("a result loses its secrets, a failed call is only reported", () => {
     writeFileSync(join(dir, ".env.local"), "API_KEY=key-1234-abcd\n");

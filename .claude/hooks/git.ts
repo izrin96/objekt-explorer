@@ -33,6 +33,13 @@ export function checkoutsOf(dir: string): string[] {
 
 export const lines = (text: string | null): string[] => (text ? text.split("\n") : []);
 
+/** The answer of the Orca app; null when it isn't running. */
+export function orca<T>(...args: string[]): T | null {
+  if (!Bun.which("orca")) return null;
+  const run = Bun.spawnSync(["orca", ...args, "--json"], { stderr: "ignore", timeout: 5000 });
+  return run.exitCode === 0 ? (JSON.parse(run.stdout.toString()).result as T) : null;
+}
+
 export function sharedReviewsDir(dir: string): string {
   const common = git(dir, "rev-parse", "--path-format=absolute", "--git-common-dir");
   return join(common ?? dir, "agent-reviews");
