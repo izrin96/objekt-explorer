@@ -2,6 +2,7 @@ import { getRequestHeaders } from "@tanstack/react-start/server";
 import * as z from "zod";
 
 import { COLLECTION_LIST_CACHE_CONTROL, ifModifiedSinceMs } from "../lib/not-modified";
+import { READ_LIMIT_TEXT } from "../lib/read-budget";
 import { optionalAuthed, pub } from "../orpc";
 import {
   collectionListInputSchema,
@@ -26,6 +27,7 @@ import {
 } from "../services/objekt/collection";
 import { fetchHolders } from "../services/objekt/holders";
 import { fetchCollectionRarity } from "../services/objekt/rarity";
+import { limitRead } from "../services/read-limit";
 
 const collectionListOutput = z.union([
   z.object({
@@ -56,13 +58,16 @@ export const collectionsRouter = {
       path: "/collections/{collectionSlug}/holders",
       tags: ["Collections"],
       summary: "Who holds a collection, ranked by copies",
-      description:
-        "An answer to a request without a cookie may be up to about 90 minutes old. All pages of a collection expire together.",
-      spec: errorResponses(400),
+      description: `An answer to a request without a cookie may be up to about 90 minutes old. All pages of a collection expire together. An answer the cache does not hold counts towards ${READ_LIMIT_TEXT} A signed-in caller has the same number of calls of their own instead.`,
+      spec: errorResponses(400, 429),
     })
     .input(holdersInputSchema)
     .output(documented(holdersOutputSchema))
-    .handler(({ input, context: { session } }) => fetchHolders(input, session?.user.id)),
+    .handler(async ({ input, context }) => {
+      const userId = context.session?.user.id;
+      await limitRead("holders", context, userId);
+      return fetchHolders(input, userId);
+    }),
 
   lead: pub
     .input(collectionListInputSchema.pick({ artist: true }))

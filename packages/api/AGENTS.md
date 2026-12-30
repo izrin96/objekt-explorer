@@ -6,6 +6,8 @@ A set of ids is one statement (`inArray`, or `= ANY($1)` with one array paramete
 
 An answer of `GET /api/v1/collections/{slug}/holders` to a request without a cookie is marked for a shared cache (`apps/web/src/lib/server/holders-cache-rules.ts`), and once the CDN's rule is on, everyone gets the same copy for up to 90 minutes. Nothing in it may depend on the caller except through a cookie.
 
+The context's `surface` decides which reads are limited (`lib/read-budget.ts`): a handler that serves the router and does not set it has no read limits. A budget reads `context.headers`, never a batch item's own headers, which a script writes itself.
+
 A want can ask for one version (Original or RS), so code that asks whether a want fits an entry compares match keys, never `collection_slug` alone (`docs/lists.md`, Wants of one version).
 
 ## Domain docs
