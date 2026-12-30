@@ -279,7 +279,7 @@ describe("returnPath", () => {
 
 describe("picksChanged", () => {
   const start = { ...NEW_POST, kind: "swap" as const, have: "spares", want: "hunt" };
-  const untyped = { name: null, description: null, openToOffers: null };
+  const untyped = { name: null, description: null, openToOffers: null, ratio: false };
 
   test("the picks the page opened on are no change", () => {
     expect(picksChanged(start, { ...start, unpair: false }, untyped)).toBe(false);
@@ -305,6 +305,11 @@ describe("picksChanged", () => {
     expect(picksChanged(start, same, { ...untyped, openToOffers: true })).toBe(true);
   });
 
+  test("a changed ratio is a change", () => {
+    const same = { ...start, unpair: false };
+    expect(picksChanged(start, same, { ...untyped, ratio: true })).toBe(true);
+  });
+
   test("choosing to unpair is a change", () => {
     expect(picksChanged(start, { ...start, unpair: true }, untyped)).toBe(true);
   });
@@ -312,7 +317,7 @@ describe("picksChanged", () => {
 
 describe("saveUnchanged", () => {
   const stored = startForPost(LISTS, "binary-sale");
-  const untyped = { name: null, description: null, openToOffers: null };
+  const untyped = { name: null, description: null, openToOffers: null, ratio: false };
   const same = { ...stored, unpair: false };
 
   test("Edit post opened and not touched has nothing to save", () => {

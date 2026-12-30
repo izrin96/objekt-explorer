@@ -12,6 +12,7 @@ import {
   StackPlusIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
+import type { FollowedRatio } from "@repo/api/schemas/trade-ratio";
 import { canBeReprint } from "@repo/lib/reprint";
 import type { ListObjekt } from "@repo/lib/types/objekt";
 import { useQuery } from "@tanstack/react-query";
@@ -33,7 +34,7 @@ import type { StoredList } from "@/features/list/list-draft";
 import { askText, entriesAsk } from "@/features/list/list-price";
 import { listEntriesOptions, listFindOptions } from "@/features/list/queries";
 import { RatioChip } from "@/features/list/ratio-chip";
-import { groupRatio, type RatioSide, ratioName } from "@/features/list/ratio-text";
+import { highestOwn, type RatioSide, ratioName } from "@/features/list/ratio-text";
 import { partlyTicked, splitSets } from "@/features/list/set-entries";
 import { type SetListTerms, setListTerms } from "@/features/list/set-label";
 import { setNameOf } from "@/features/list/set-name";
@@ -62,6 +63,7 @@ type Props = {
   slug: string;
   name: string;
   ratio: RatioSide | null;
+  follows: FollowedRatio;
   onAdd: () => void;
 };
 
@@ -82,6 +84,7 @@ function AllObjektsBody({
   slug,
   name,
   ratio,
+  follows,
   onAdd,
   stored,
 }: Props & { stored: StoredList | undefined }) {
@@ -94,6 +97,7 @@ function AllObjektsBody({
     entries: entriesQuery.data ?? [],
     stored,
     side: ratio,
+    follows,
     fallback: title,
     onGrouped: () => setTicked(new Set()),
   });
@@ -122,8 +126,7 @@ function AllObjektsBody({
   const selected = selectedTiles.flat();
   const count = selected.length;
   const none = count === 0;
-  const listRatio = stored?.ratio ?? null;
-  const listTerms = setListTerms({ side: ratio, currency, listRatio });
+  const listTerms = setListTerms({ side: ratio, currency, follows });
 
   const tickedAll = (tiles: readonly ListObjekt[]) =>
     tiles.length > 0 && tiles.every(({ entryId }) => ticked.has(entryId));
@@ -300,7 +303,7 @@ function AllObjektsBody({
                     ticked={ticked.has(tile[0].entryId)}
                     onToggle={() => toggle([tile[0]])}
                     side={ratio}
-                    listRatio={listRatio}
+                    follows={follows}
                     currency={currency}
                     isWant={isWant}
                   />
@@ -414,7 +417,7 @@ function EntryTile({
   ticked,
   onToggle,
   side,
-  listRatio,
+  follows,
   currency,
   isWant,
 }: {
@@ -423,11 +426,11 @@ function EntryTile({
   ticked: boolean;
   onToggle: () => void;
   side: RatioSide | null;
-  listRatio: number | null;
+  follows: FollowedRatio;
   currency: string | null;
 }) {
   const [entry] = tile;
-  const applied = side ? groupRatio(tile, listRatio) : null;
+  const own = side && highestOwn(tile, follows);
   const version = isWant ? entry.version : undefined;
   const price = currency === null ? null : askText(entriesAsk([entry]), currency, false);
   return (
@@ -442,20 +445,10 @@ function EntryTile({
       ticked={ticked}
       onToggle={onToggle}
       showLabel
-      title={
-        applied && side
-          ? ratioName(applied.ratio, side, { owner: true, inherited: applied.inherited })
-          : undefined
-      }
+      title={own && side ? ratioName(own, side, { owner: true }) : undefined}
       overlay={
-        applied && side ? (
-          <RatioChip
-            ratio={applied.ratio}
-            side={side}
-            owner
-            inherited={applied.inherited}
-            className={RATIO_ON_CARD}
-          />
+        own && side ? (
+          <RatioChip ratio={own} side={side} owner className={RATIO_ON_CARD} />
         ) : undefined
       }
       caption={

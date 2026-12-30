@@ -32,11 +32,13 @@ export function CopyIntoDialog({
   slug,
   open,
   onOpenChange,
+  onCopied,
   finalFocus,
 }: {
   slug: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onCopied: (source: string) => void;
   finalFocus?: ComponentProps<typeof DialogPopup>["finalFocus"];
 }) {
   const id = useId();
@@ -116,7 +118,15 @@ export function CopyIntoDialog({
             loading={copy.isPending}
             onClick={() => {
               if (slug === null || source === null) return;
-              copy.mutate({ slug, sourceSlug: source }, { onSuccess: () => change(false) });
+              copy.mutate(
+                { slug, sourceSlug: source },
+                {
+                  onSuccess: () => {
+                    onCopied(source);
+                    change(false);
+                  },
+                },
+              );
             }}
           >
             {m.trade_composer_copy_into_action()}

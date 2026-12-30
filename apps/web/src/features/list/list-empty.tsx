@@ -64,7 +64,7 @@ export function EmptyList() {
         <RuleDialog
           slug={list.slug}
           listName={list.name}
-          listRatio={list.ratio ?? null}
+          follows={list.postRatio ?? list.ratio ?? null}
           open={ruleOpen}
           onOpenChange={setRuleOpen}
           focusAfterDone={() => document.getElementById(LIST_TITLE_ID)}

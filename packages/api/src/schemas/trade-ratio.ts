@@ -69,11 +69,13 @@ export const listRatioInForce = (ratio: number | null, post: ListPost): number |
   saidNow(post) === null ? ratio : null;
 
 /** What an entry with no ratio of its own goes by: its post's ratio, else its list's; null for neither. */
-export function followedRatio(ratio: number | null, post: ListPost): PostRatio | number | null {
+export type FollowedRatio = PostRatio | number | null;
+
+export function followedRatio(ratio: number | null, post: ListPost): FollowedRatio {
   const says = saidNow(post);
   return says === null ? ratio : shownRatio(says);
 }
 
 /** An entry's or rule's own ratio; a stored 1 means something only beside a ratio it replaces. */
-export const ownRatioOf = (own: number | null, follows: PostRatio | number | null) =>
+export const ownRatioOf = (own: number | null, follows: FollowedRatio) =>
   own === 1 && follows === null ? null : own;

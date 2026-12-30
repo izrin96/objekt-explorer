@@ -8,6 +8,7 @@ import {
   WarningIcon,
 } from "@phosphor-icons/react";
 import type { PlanList } from "@repo/api/schemas/trade-post";
+import type { FollowedRatio } from "@repo/api/schemas/trade-ratio";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useId, useRef, useState } from "react";
 
@@ -51,9 +52,11 @@ import type { FollowChoice } from "./follow-choices";
 import { FollowListDialog } from "./follow-list-dialog";
 import { OfferRuleItem } from "./offer-rule-item";
 import type { OfferRuleRemove } from "./offer-rule-state";
-import { EntryThumb, ListRatioControl, SideAddToList } from "./preview-entries";
+import { EntryThumb, SideAddToList } from "./preview-entries";
 import { PreviewRules, type Rule, RuleObjektsSheet } from "./preview-rules";
 import { type PreviewSide, previewSides } from "./preview-sides";
+import { sideFollows } from "./ratio-line";
+import { RatioLine, type RatioLineProps, SideRatio } from "./ratio-line-item";
 import type { SideDraft, StartBlock } from "./side-draft";
 import { StopFollowDialog } from "./stop-follow-dialog";
 import { useSideDialogs } from "./use-side-dialogs";
@@ -71,7 +74,6 @@ type SheetView =
       view: "rule";
       slug: string;
       name: string;
-      listRatio: number | null;
       withRatio: boolean;
       rule?: Rule;
     }
@@ -101,12 +103,19 @@ export type OfferRuleState = {
   onChange: (open: boolean) => void;
 };
 
+export type PreviewRatio = RatioLineProps & {
+  /** a Sell post's want list's own Ratio for all */
+  sellWants: number | null;
+  onCopied: (side: RatioSide, source: string, replaces?: boolean) => void;
+};
+
 export function ComposerPreview({
   request,
   lists,
   start,
   follow,
   offerRule,
+  ratio,
   className,
 }: {
   request: PostInput | null;
@@ -114,6 +123,7 @@ export function ComposerPreview({
   start: SideStart;
   follow: FollowState;
   offerRule: OfferRuleState;
+  ratio: PreviewRatio;
   className?: string;
 }) {
   const id = useId();
@@ -193,6 +203,9 @@ export function ComposerPreview({
               copy.mutate(
                 { slug, sourceSlug: followed },
                 {
+                  onSuccess: () => {
+                    if (role !== "sale") ratio.onCopied(role, followed, true);
+                  },
                   onSettled: () => {
                     start.onStarted(role, slug);
                     close();
@@ -226,6 +239,12 @@ export function ComposerPreview({
     return list?.postOnly ? LIST_TYPE_LABEL[role]() : (list?.name ?? slug);
   };
   const sides = request ? previewSides(request) : [];
+  const followsOf = (side: RatioSide | null): FollowedRatio =>
+    side === null
+      ? null
+      : ratio.line.kind === "off"
+        ? ratio.sellWants
+        : sideFollows(ratio.line, side);
 
   return (
     <section
@@ -250,6 +269,7 @@ export function ComposerPreview({
           {picks ? joinSentences(matchLines(picks)) : null}
         </p>
       </div>
+      {request ? <RatioLine line={ratio.line} onTyped={ratio.onTyped} /> : null}
       {request ? (
         <div className={cn("grid min-w-0 items-start gap-5", sides.length > 1 && "lg:grid-cols-2")}>
           {sides.map((side) =>
@@ -282,6 +302,8 @@ export function ComposerPreview({
                 side={{ ...side, slug: side.slug }}
                 name={nameOf(side.slug, side.role)}
                 postOnly={lists.find((entry) => entry.slug === side.slug)?.postOnly === true}
+                follows={followsOf(side.ratio)}
+                sell={request.kind === "sell"}
                 offerRule={side.role === "want" ? offerRule : null}
                 onOpenSheet={openSheet}
                 onCopyInto={openCopyInto}
@@ -302,6 +324,10 @@ export function ComposerPreview({
 
       <CopyIntoDialog
         slug={copyInto.slug}
+        onCopied={(source) => {
+          const role = sides.find((side) => side.slug === copyInto.slug)?.ratio;
+          if (role) ratio.onCopied(role, source);
+        }}
         open={copyInto.open}
         onOpenChange={(open) => setCopyInto((prev) => ({ ...prev, open }))}
         finalFocus={copyFinalFocus}
@@ -368,7 +394,7 @@ export function ComposerPreview({
               key={sheet.session}
               slug={sheet.slug}
               listName={sheet.name}
-              listRatio={sheet.listRatio}
+              follows={sheet.withRatio ? followsOf("want") : null}
               withRatio={sheet.withRatio}
               rule={sheet.rule}
               parts={SHEET_PARTS}
@@ -380,6 +406,7 @@ export function ComposerPreview({
               slug={sheet.slug}
               name={sheet.name}
               ratio={sheet.ratio}
+              follows={followsOf(sheet.ratio)}
               onAdd={() =>
                 openSheet(
                   { view: "add", slug: sheet.slug, name: sheet.name, focusTitle: true },
@@ -497,10 +524,7 @@ function UnstartedSide({
             aria-describedby={block ? `${id}-reason` : undefined}
             onClick={(event) =>
               run("rule", event.currentTarget, (slug, from) =>
-                onOpenSheet(
-                  { view: "rule", slug, name, listRatio: null, withRatio: ratio !== null },
-                  from,
-                ),
+                onOpenSheet({ view: "rule", slug, name, withRatio: ratio !== null }, from),
               )
             }
           >
@@ -536,6 +560,8 @@ function PickedSide({
   side,
   name,
   postOnly,
+  follows,
+  sell,
   offerRule,
   onOpenSheet,
   onCopyInto,
@@ -545,6 +571,8 @@ function PickedSide({
   side: PreviewSide & { slug: string };
   name: string;
   postOnly: boolean;
+  follows: FollowedRatio;
+  sell: boolean;
   offerRule: OfferRuleState | null;
   onOpenSheet: (view: SheetView, from?: HTMLElement | null) => void;
   onCopyInto: (slug: string, from: HTMLElement | null) => void;
@@ -555,7 +583,6 @@ function PickedSide({
   const { slug, role, ratio } = side;
   const { data: stored } = useQuery(listFindOptions(slug, true));
   const entries = useQuery(listEntriesOptions(slug, []));
-  const listRatio = stored?.ratio ?? null;
   const total = entries.data?.length ?? 0;
   const { data: unshown } = useQuery(unshownEntriesOptions(slug, role !== "want"));
   const unshownIds = new Set(unshown?.entryIds ?? []);
@@ -573,11 +600,12 @@ function PickedSide({
     entries: entries.data ?? [],
     stored,
     side: ratio,
+    follows,
     fallback: addTile,
   });
   const sets = entrySetViews(
     stored ? (entries.data ?? []) : [],
-    setListTerms({ side: ratio, currency, listRatio }),
+    setListTerms({ side: ratio, currency, follows }),
   );
   const openAll = (from: HTMLElement | null) =>
     onOpenSheet({ view: "all", slug, name, ratio }, from);
@@ -673,22 +701,19 @@ function PickedSide({
               {m.trade_composer_follows_list()}
             </p>
           )}
-          {ratio && stored ? <ListRatioControl stored={stored} side={ratio} /> : null}
+          {ratio && stored && typeof follows === "number" ? (
+            <SideRatio stored={stored} side={ratio} ratio={follows} removable={sell} />
+          ) : null}
         </div>
 
         {role === "want" ? (
           <PreviewRules
             slug={slug}
-            listRatio={listRatio}
+            follows={follows}
             ratio={ratio}
-            onAddRule={() =>
-              onOpenSheet({ view: "rule", slug, name, listRatio, withRatio: ratio !== null })
-            }
+            onAddRule={() => onOpenSheet({ view: "rule", slug, name, withRatio: ratio !== null })}
             onEditRule={(rule, from) =>
-              onOpenSheet(
-                { view: "rule", slug, name, listRatio, withRatio: ratio !== null, rule },
-                from,
-              )
+              onOpenSheet({ view: "rule", slug, name, withRatio: ratio !== null, rule }, from)
             }
             onSeeObjekts={(rule, from) => onOpenSheet({ view: "rule-objekts", slug, rule }, from)}
           />
@@ -745,7 +770,7 @@ function PickedSide({
                   <EntryThumb
                     tile={tile}
                     side={ratio}
-                    listRatio={listRatio}
+                    follows={follows}
                     actions={actions}
                     version={role === "want" ? tile[0].version : undefined}
                   />

@@ -1,3 +1,5 @@
+import { type FollowedRatio, ownRatioOf, type PostRatio } from "@repo/api/schemas/trade-ratio";
+
 import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
 
@@ -9,19 +11,19 @@ export function ratioSideOf(role: string): RatioSide | null {
   return role === "have" || role === "want" ? role : null;
 }
 
-export function appliedRatio(own: number | null | undefined, list: number | null | undefined) {
-  if (own != null) return { ratio: own, inherited: false };
-  if (list != null) return { ratio: list, inherited: true };
-  return null;
+type Rated = { ratio?: number | null };
+
+/** The ratio an entry's chip shows: its own, else its list's. One that follows its post shows none. */
+export function appliedRatio(own: number | null | undefined, follows: FollowedRatio) {
+  const ratio = ownRatioOf(own ?? null, follows);
+  if (ratio !== null) return { ratio, inherited: false };
+  return typeof follows === "number" ? { ratio: follows, inherited: true } : null;
 }
 
-export function groupRatio(
-  copies: readonly { ratio?: number | null }[],
-  list: number | null | undefined,
-) {
+export function groupRatio(copies: readonly Rated[], follows: FollowedRatio) {
   let found: ReturnType<typeof appliedRatio> = null;
   for (const copy of copies) {
-    const applied = appliedRatio(copy.ratio, list);
+    const applied = appliedRatio(copy.ratio, follows);
     if (
       applied &&
       (!found ||
@@ -34,12 +36,9 @@ export function groupRatio(
   return found;
 }
 
-export function highestOwn(copies: readonly { ratio?: number | null }[]) {
-  let highest: number | null = null;
-  for (const { ratio } of copies) {
-    if (ratio != null && (highest === null || ratio > highest)) highest = ratio;
-  }
-  return highest;
+export function highestOwn(copies: readonly Rated[], follows: FollowedRatio) {
+  const own = copies.flatMap(({ ratio }) => ownRatioOf(ratio ?? null, follows) ?? []);
+  return own.length > 0 ? Math.max(...own) : null;
 }
 
 export function ratioTargets<T extends Parameters<typeof wantCellKey>[0]>(
@@ -52,37 +51,74 @@ export function ratioTargets<T extends Parameters<typeof wantCellKey>[0]>(
   return shown.filter((copy) => picked.has(wantCellKey(copy)));
 }
 
+/** A list's or an objekt's one number as the pair it stands for. */
+export const ratioPair = <N extends number | string>(ratio: N, side: RatioSide) =>
+  side === "have" ? { give: 1, get: ratio } : { give: ratio, get: 1 };
+
 export function ratioText(ratio: number, side: RatioSide) {
-  return side === "have" ? `1:${ratio}` : `${ratio}:1`;
+  const { give, get } = ratioPair(ratio, side);
+  return `${give}:${get}`;
 }
+
+type Numbers = Record<keyof PostRatio, number | string>;
+
+type Sentence = {
+  (numbers: Numbers): string;
+  parts: (numbers: Numbers) => ReturnType<typeof m.ratio_post_own.parts>;
+};
+
+export type RatioSubject = "all" | "one" | "each" | "rule";
+
+/** The owner's sentence about one number, which `ratio-field.tsx` puts a field in. */
+export function ratioSentence(side: RatioSide, subject: RatioSubject): Sentence {
+  if (subject === "all") return m.ratio_post_own;
+  if (side === "have") return subject === "one" ? m.ratio_one_have : m.ratio_each_have;
+  if (subject === "rule") return m.ratio_rule_own;
+  return subject === "one" ? m.ratio_one_want : m.ratio_each_want;
+}
+
+/** A post's ratio in its owner's words, as the composer and their list's forms say it. */
+export const ownRatioWords = (ratio: PostRatio) => m.ratio_post_own(ratio);
+
+/** What an entry with no ratio of its own goes by, in its owner's words. */
+export function followedWords(follows: NonNullable<FollowedRatio>, side: RatioSide) {
+  return ownRatioWords(typeof follows === "number" ? ratioPair(follows, side) : follows);
+}
+
+export type RatioReader = {
+  owner: boolean;
+  inherited?: boolean;
+  /** the objekt's name, in a reader's words; a rule's tile says "one of these" instead */
+  name?: string;
+  rule?: boolean;
+};
 
 export function ratioName(
   ratio: number,
   side: RatioSide,
-  { owner, inherited = false }: { owner: boolean; inherited?: boolean },
+  { owner, inherited = false, name, rule = false }: RatioReader,
 ) {
-  const count = ratio;
-  const name =
-    side === "have"
-      ? owner
-        ? m.ratio_you_ask({ count })
-        : m.ratio_they_ask({ count })
-      : owner
-        ? m.ratio_you_give({ count })
-        : m.ratio_they_give({ count });
-  return owner && inherited ? m.ratio_from_list({ name }) : name;
+  const pair = ratioPair(ratio, side);
+  if (owner) {
+    const words = ratioSentence(side, rule ? "rule" : "one")(pair);
+    return inherited ? m.ratio_from_list({ name: words }) : words;
+  }
+  if (rule) return m.ratio_rule(pair);
+  if (name === undefined) return m.ratio_they_ask({ count: ratio });
+  return side === "have"
+    ? m.ratio_named_have({ name, get: ratio })
+    : m.ratio_named_want({ name, give: ratio });
 }
 
 /**
  * The chip's text, then its words: the accessible name of the chip, and of a control that holds
  * one, so a voice command naming the visible `1:2` still finds it.
  */
-export function ratioLabel(
-  ratio: number,
-  side: RatioSide,
-  options: { owner: boolean; inherited?: boolean },
-) {
-  const name = ratioName(ratio, side, options);
-  const rest = name.charAt(0).toLocaleLowerCase(getLocale()) + name.slice(1);
+export function ratioLabel(ratio: number, side: RatioSide, reader: RatioReader) {
+  const words = ratioName(ratio, side, reader);
+  const rest =
+    !reader.owner && reader.name !== undefined
+      ? words
+      : words.charAt(0).toLocaleLowerCase(getLocale()) + words.slice(1);
   return m.ratio_option_name({ ratio: ratioText(ratio, side), name: rest });
 }

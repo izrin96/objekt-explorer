@@ -1,4 +1,5 @@
 import { LIST_SETS_MAX, type ListType, SET_SIZE_MAX, SET_SIZE_MIN } from "@repo/api/schemas/list";
+import type { FollowedRatio } from "@repo/api/schemas/trade-ratio";
 import type { ListObjekt } from "@repo/lib/types/objekt";
 import { type ReactNode, useId, useState } from "react";
 
@@ -60,7 +61,7 @@ export function SetDialog({
   wholeList,
   slug,
   listType,
-  listRatio,
+  follows,
   currency,
   finalFocus,
   onSaved,
@@ -72,7 +73,7 @@ export function SetDialog({
   wholeList: readonly ListObjekt[] | undefined;
   slug: string;
   listType: ListType;
-  listRatio: number | null;
+  follows: FollowedRatio;
   currency: string | null;
   finalFocus?: () => HTMLElement | boolean | null;
   onSaved?: () => void;
@@ -84,7 +85,7 @@ export function SetDialog({
     objekts,
     slug,
     sale,
-    listTerms: setListTerms({ side: ratioSideOf(listType), currency, listRatio }),
+    listTerms: setListTerms({ side: ratioSideOf(listType), currency, follows }),
     onSaved: () => {
       onSaved?.();
       onOpenChange(false);

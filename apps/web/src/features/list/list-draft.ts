@@ -116,13 +116,14 @@ export function toEditInput(
     ...rest
   } = toCreateInput(draft);
   const openTo = openToOf(draft);
+  const ratio = draft.ratio === 1 ? null : draft.ratio;
   const saleOpenTo: SaleOpenTo = draft.takesSwaps ? "both" : "sell";
   return {
     slug,
     ...rest,
     gridColumns: draft.gridColumns,
     regenerateSlug: draft.regenerateSlug,
-    ...(takesRatio(draft.listType) && draft.ratio !== storedRatio && { ratio: draft.ratio }),
+    ...(takesRatio(draft.listType) && ratio !== storedRatio && { ratio }),
     ...(draft.listType === "want" &&
       storedOpenTo !== null &&
       openTo !== storedOpenTo && { openTo }),

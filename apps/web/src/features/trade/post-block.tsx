@@ -21,6 +21,7 @@ import { FramePanel } from "@/components/ui/frame";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
 import { useStartConversation } from "@/features/chat/use-start-conversation";
 import { LIST_TYPE_LABEL } from "@/features/list/list-type-labels";
+import { useRuleText } from "@/features/list/rules/words";
 import type { SetTileView } from "@/features/list/set-tile-view";
 import { TagBadges } from "@/features/list/tag-label";
 import { useSafetyDialogs } from "@/features/moderation/safety-dialogs";
@@ -41,10 +42,11 @@ import { CopyLinkItem, ReasonItem } from "./copy-link-item";
 import { isEmptySide } from "./empty-side";
 import type { ObjektAsk, OpenObjekt, OpenSideObjekt } from "./near";
 import { feedWantHolds, offerRuleOf } from "./offer-rule";
+import { ownRatiosText } from "./own-ratios";
 import { anchorOf } from "./person-page";
 import { listCount, matchedListIds } from "./person-row";
 import { usePlanLists } from "./post-plan";
-import { EmptySide, OfferRuleNote, SideNotes } from "./post-side";
+import { EmptySide, OfferRuleNote, RatioNote, SideNotes } from "./post-side";
 import { SideAllDialog, SideStrip } from "./post-side-strip";
 import { PostTitle } from "./post-title";
 import { postTitleText } from "./post-title-text";
@@ -112,6 +114,10 @@ export function PostBlock({
     </>
   );
   const offerRule = offerRuleOf(post.openToOffers, feedWantHolds(post.sides));
+  const ruleText = useRuleText();
+  const ratio = post.ratio ? m.ratio_post(post.ratio) : undefined;
+  const loneRatio = strips.length === 1 ? ratio : undefined;
+  const ownRatios = ownRatiosText(post.ownRatios, post.sides, collections, ruleText) ?? undefined;
   const wantInStrip = strips.some((side) => side.role === "want");
   const labelOf = (side: PostSideData) =>
     namedByLabel(side.list.name, post.number) ? title : undefined;
@@ -325,6 +331,7 @@ export function PostBlock({
         {focused ? <span className="sr-only">{m.trade_post_linked()}</span> : null}
         {strips.length === 0 ? tag : null}
         <TradeSides
+          ratio={post.ratio}
           strips={strips.map((side, index) => (
             <SideStrip
               key={side.list.id}
@@ -338,9 +345,14 @@ export function PostBlock({
               onOpen={openFrom(side)}
               onShowAll={(returnTo) => showAll(side.list.id, returnTo)}
               onOfferSet={offerSet(side)}
-              owner={own}
               label={labelOf(side)}
-              note={side.role === "want" ? <OfferRuleNote rule={offerRule} inStrip /> : undefined}
+              note={
+                side.role === "want" ? (
+                  <OfferRuleNote rule={offerRule} inStrip ratio={loneRatio} />
+                ) : loneRatio ? (
+                  <RatioNote words={loneRatio} />
+                ) : undefined
+              }
             />
           ))}
         />
@@ -353,6 +365,7 @@ export function PostBlock({
             onShowAll={() => showAll(side.list.id)}
           />
         ))}
+        {focused && ownRatios ? <RatioNote words={ownRatios} /> : null}
         {wantInStrip ? null : <OfferRuleNote rule={offerRule} />}
         <SideNotes sides={shown.sides} />
       </div>
@@ -412,7 +425,8 @@ export function PostBlock({
             onOpenChange={(open) => setAllOpen(open ? side.list.id : null)}
             finalFocus={returns ? returnRef : undefined}
             onOfferSet={offerSet(side)}
-            owner={own}
+            ratio={ratio}
+            ownRatios={ownRatios}
             actions={sheetActions}
             label={labelOf(side)}
           />

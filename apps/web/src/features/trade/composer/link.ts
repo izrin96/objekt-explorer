@@ -89,15 +89,23 @@ export function returnPath(from: string | undefined) {
   return from !== undefined && isSafeRedirect(from) ? from : "/trade";
 }
 
+type Typed = {
+  name: string | null;
+  description: string | null;
+  openToOffers: boolean | null;
+  ratio: boolean;
+};
+
 export function picksChanged(
   start: ComposerStart,
   choice: Omit<ComposerStart, "replaces" | "again"> & { unpair: boolean },
-  typed: { name: string | null; description: string | null; openToOffers: boolean | null },
+  typed: Typed,
 ) {
   return (
     typed.name !== null ||
     typed.description !== null ||
     typed.openToOffers !== null ||
+    typed.ratio ||
     choice.unpair ||
     choice.kind !== start.kind ||
     choice.have !== start.have ||
@@ -117,7 +125,7 @@ export function saveUnchanged(
   lists: PlanList[],
   start: ComposerStart,
   choice: Omit<ComposerStart, "replaces" | "again"> & { unpair: boolean },
-  typed: { name: string | null; description: string | null; openToOffers: boolean | null },
+  typed: Typed,
 ) {
   return (
     start.replaces !== null && !picksChanged(startForPost(lists, start.replaces), choice, typed)

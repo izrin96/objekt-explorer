@@ -39,7 +39,6 @@ export function SideStrip({
   collections,
   onOpen,
   onShowAll,
-  owner = false,
   label,
   note,
   onOfferSet,
@@ -129,7 +128,7 @@ export function SideStrip({
         reprint: item.reprint,
         version: item.version,
       }))}
-      ratio={ratioSide ? { side: ratioSide, owner } : undefined}
+      ratioSide={ratioSide ?? undefined}
       hidden={side.more}
       copies={inCollections ? undefined : looseCopies(side)}
       rules={
@@ -138,7 +137,6 @@ export function SideStrip({
             tiles={side.rules}
             collections={collections}
             onOpen={onOpen}
-            owner={owner}
             sideMatched={count}
           />
         ) : sets ? (
@@ -202,10 +200,11 @@ export function SideAllDialog({
   open,
   onOpenChange,
   finalFocus,
-  owner = false,
   actions,
   label,
   onOfferSet,
+  ratio,
+  ownRatios,
 }: SideProps & {
   onOfferSet?: (set: SetTileView) => void;
   collections: Readonly<Record<string, ValidObjekt | undefined>>;
@@ -213,6 +212,8 @@ export function SideAllDialog({
   onOpenChange: (open: boolean) => void;
   finalFocus?: RefObject<HTMLElement | null>;
   actions?: ReactNode;
+  ratio?: string;
+  ownRatios?: string;
 }) {
   return (
     <SideItemsSheet
@@ -222,8 +223,9 @@ export function SideAllDialog({
       onOpenChange={onOpenChange}
       onOpen={onOpen}
       finalFocus={finalFocus}
-      owner={owner}
       actions={actions}
+      ratio={ratio}
+      ownRatios={ownRatios}
       label={label}
       onOfferSet={onOfferSet}
       rules={
@@ -235,7 +237,6 @@ export function SideAllDialog({
               onOpenChange(false);
               onOpen(objekt);
             }}
-            owner={owner}
           />
         ) : undefined
       }

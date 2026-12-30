@@ -17,7 +17,7 @@ import {
   ProfileField,
   SaleOpenToField,
 } from "./list-form-fields";
-import { RatioPicker } from "./ratio-picker";
+import { RatioField } from "./ratio-field";
 
 type ListFormProps = {
   value: ListDraft;
@@ -29,6 +29,7 @@ type ListFormProps = {
   tradeLine?: ReactNode;
   lockBind?: boolean;
   showOpenTo?: boolean;
+  ratioOnPost?: boolean;
 };
 
 export function ListForm({
@@ -41,6 +42,7 @@ export function ListForm({
   tradeLine,
   lockBind = false,
   showOpenTo = false,
+  ratioOnPost = false,
 }: ListFormProps) {
   const prefix = useId();
   const id = (field: string) => `${prefix}-${field}`;
@@ -160,16 +162,16 @@ export function ListForm({
         />
       ) : null}
 
-      {isEdit && isPaired ? (
-        <RatioPicker
-          side={value.listType === "have" ? "have" : "want"}
-          label={m.ratio_for_all()}
-          description={
-            value.listType === "have" ? m.ratio_for_all_have_desc() : m.ratio_for_all_want_desc()
-          }
-          value={value.ratio}
-          onChange={(ratio) => set({ ratio })}
-        />
+      {isEdit && isPaired && !ratioOnPost ? (
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <p className="text-sm font-medium">{m.ratio_for_all()}</p>
+          <RatioField
+            side={value.listType === "have" ? "have" : "want"}
+            subject="all"
+            value={value.ratio}
+            onChange={(ratio) => set({ ratio })}
+          />
+        </div>
       ) : null}
 
       {value.listType === "want" ? (
