@@ -51,6 +51,9 @@ describe("reading the command", () => {
       { kind: "push", refspecs: ["topic:main"] },
     ]);
     expect(steps("echo '$(git merge topic)' \"\\$(git merge topic)\"")).toEqual([]);
+    expect(steps("echo $(case x in x) git merge topic;; esac)")).toMatchObject(topic);
+    expect(steps('echo "$(case x in (x) git merge topic;; esac)"')).toMatchObject(topic);
+    expect(steps("git merge $(echo in case) topic")[0]).toMatchObject({ refs: ["$()", "topic"] });
   });
 
   test("a stray quote in a comment hides nothing", () => {
@@ -62,6 +65,17 @@ describe("reading the command", () => {
       { kind: "merge", dir: "/main", refs: ["topic"] },
     ]);
     expect(steps("git -C $UNKNOWN merge topic")).toMatchObject([{ dir: "/repo/$UNKNOWN" }]);
+  });
+
+  test("an option kept in a variable hides no merge or push", () => {
+    const push = 'T=; if [ -n "$DRY" ]; then T=--dry-run; fi; git push origin $T topic:main';
+    expect(steps(push)).toHaveLength(1);
+    expect(steps('F=; [ -n "$X" ] && F=" --abort"; git merge $F topic')).toHaveLength(1);
+  });
+
+  test("a long quoted line is read in time", () => {
+    const line = `echo "${"<(".repeat(60_000)}" && git merge topic`;
+    expect(steps(line)).toHaveLength(1);
   });
 
   test("reads on after a heredoc", () => {

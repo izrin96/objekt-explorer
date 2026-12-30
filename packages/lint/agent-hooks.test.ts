@@ -65,6 +65,9 @@ describe("hiding secrets", () => {
     const local = "DATABASE_URL=postgresql://postgres:Passw0rd-1@localhost:5432/copy";
     expect(hides(local, `${local} Passw0rd-1`)).toBe(`${local} Passw0rd-1`);
     expect(hides("SMOKE_PASSWORD=password", "the password field")).toBe("the password field");
+    expect(hides("SMOKE_PASSWORD=correcthorsebattery", "correcthorsebattery")).toBe(
+      "[redacted SMOKE_PASSWORD]",
+    );
     const keyed = "RPC=https://Hoster.test/a1b2c3d4e5f6a7b8c9d0e1f2";
     expect(hides(keyed, "https://x.test")).toBe("https://x.test");
   });
@@ -202,7 +205,10 @@ describe("in a repository", () => {
   afterAll(() => rmSync(bin, { recursive: true, force: true }));
   const orcaSays = (text: string) =>
     writeFileSync(join(bin, "orca"), `#!/bin/sh\necho '${text}'\n`, { mode: 0o755 });
-  const repos = [{ id: "1", displayName: "ours", path: dir }];
+  const repos = [
+    { id: "1", displayName: "ours", path: dir },
+    { id: "2", displayName: "theirs", path: "/theirs" },
+  ];
   const worktrees = [{ path: `${dir}-done` }, { path: `${dir}-pinned`, isPinned: true }];
   const answer = JSON.stringify({ result: { repos, worktrees } });
   orcaSays(answer);
@@ -223,6 +229,7 @@ describe("in a repository", () => {
     expect(guard("orca worktree create --name a")).toBe(2);
     expect(guard("orca worktree create --name a --repo name:ours")).toBe(2);
     expect(guard("orca worktree create --name a --repo name:theirs")).toBe(0);
+    expect(guard("orca worktree create --name a --project github:owner/ours")).toBe(2);
     expect(guard("cd / && orca worktree create --name a")).toBe(0);
   });
 

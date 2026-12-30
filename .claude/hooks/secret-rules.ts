@@ -6,7 +6,7 @@ const ASSIGNMENT =
 const SECRET_NAME =
   /KEY|SECRET|PASS|TOKEN|SALT|EMAIL|DATABASE_URL|REDIS|RELAY_FROM|(^|_)PROXY(_|$)/;
 /** Switches, numbers and single words stand in ordinary output too. */
-const PLAIN = /^([a-z]+|TRUE|FALSE|[\d.,:_-]+)$/;
+const PLAIN = /^([a-z]{1,12}|TRUE|FALSE|[\d.,:_-]+)$/;
 const KEY_IN_URL = /^(?=.*\d)(?=.*[a-z])[\w-]{20,}$/i;
 const LOGIN_WITHOUT_SCHEME = /^[^\s/@:]+:[^\s@]+@[^\s/]+/;
 const MIN_LENGTH = 8;

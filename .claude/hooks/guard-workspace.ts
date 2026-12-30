@@ -19,12 +19,13 @@ if (incomplete.length + byHand.length === 0) process.exit(0);
 
 const mainOf = (dir: string) => checkoutsOf(dir).at(-1);
 const ours = mainOf(process.env.CLAUDE_PROJECT_DIR ?? process.cwd());
-const known = orca<{ repos: OrcaRepo[] }>("repo", "list")?.repos.find(({ path }) => path === ours);
+const repos = orca<{ repos: OrcaRepo[] }>("repo", "list")?.repos ?? [];
+const known = repos.find(({ path }) => path === ours);
 if (!known) process.exit(0);
 
-const wrong = incomplete.find(({ repo, dir }) =>
-  repo ? isRepo(known, repo) : mainOf(dir) === ours,
-);
+const isOurs = (selector: string) =>
+  isRepo(known, selector) || !repos.some((repo) => isRepo(repo, selector));
+const wrong = incomplete.find(({ repo, dir }) => (repo ? isOurs(repo) : mainOf(dir) === ours));
 if (wrong) {
   console.error(
     `Blocked: add ${wrong.missing.join(" and ")}. Without them Orca starts from the default branch and may leave out the env files and dependencies.`,

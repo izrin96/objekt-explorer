@@ -10,14 +10,27 @@ const withoutHeredocs = (command: string) =>
 const opensSubstitution = (text: string, at: number) =>
   /[$<>]/.test(text[at]) && text[at + 1] === "(";
 
+const CASE = /(?<=(?:^|[;&|({\n]|\b(?:do|then|else))\s{0,40})case(?=\s)/y;
+const ESAC = /\besac\b/y;
+const startsAt = (word: RegExp, text: string, at: number) => {
+  word.lastIndex = at;
+  return word.test(text);
+};
+
 /** The index of what closes the quote, backtick or bracket at `at`; -1 when nothing does. */
 function closing(text: string, at: number): number {
   const open = text[at];
   if (open === "'") return text.indexOf("'", at + 1);
   const close = open === "(" ? ")" : open;
+  // A pattern in `case` ends in a bracket that closes nothing.
+  let cases = 0;
   for (let i = at + 1; i < text.length; i++) {
     if (text[i] === "\\") i++;
-    else if (text[i] === close) return i;
+    else if (open === "(" && startsAt(CASE, text, i)) cases++;
+    else if (cases > 0 && startsAt(ESAC, text, i)) cases--;
+    else if (text[i] === close) {
+      if (cases === 0) return i;
+    }
     else if (open === "(" ? /['"`(]/.test(text[i]) : open === '"' && /[`$]/.test(text[i])) {
       if (text[i] === "$" && text[i + 1] !== "(") continue;
       i = closing(text, text[i] === "$" ? i + 1 : i);
@@ -47,13 +60,13 @@ function parse(text: string): Parsed[] {
   for (let i = 0; i < text.length; i++) {
     const char = text[i];
     const quoted = i < quoteEnd;
-    const from = opensSubstitution(text, i) ? i + 1 : i;
+    const from = opensSubstitution(text, i) && !(quoted && char !== "$") ? i + 1 : i;
     const end = from > i || /['"`]/.test(char) ? closing(text, from) : -1;
     if (i === quoteEnd) quoteEnd = -1;
     else if (char === "\\") {
       i++;
       if (text[i] !== "\n") add(text[i] ?? "");
-    } else if (end > 0 && (char === "`" || char === "$" || (from > i && !quoted))) {
+    } else if (end > 0 && (char === "`" || from > i)) {
       now.substitutions.push(text.slice(from + 1, end));
       add("$()");
       i = end;
@@ -90,7 +103,9 @@ export function commandsIn(
     );
     while (/^\w+=/.test(words[0] ?? "") || PREFIXES.includes(words[0])) {
       const [, name, value] = /^(\w+)=([\s\S]*)$/.exec(words.shift() ?? "") ?? [];
-      if (name) variables.set(name, value);
+      // An option may be set only in a branch that never runs, and --dry-run would hide a real push.
+      if (name && value.trimStart().startsWith("-")) variables.delete(name);
+      else if (name) variables.set(name, value);
     }
     if (words[0] === "cd" && words[1]) dir = resolve(dir, words[1]);
     if (words.length > 0) commands.push({ words, dir });
