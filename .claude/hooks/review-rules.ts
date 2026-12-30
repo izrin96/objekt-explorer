@@ -54,9 +54,12 @@ export function neededReviews(files: string[], commented: ReadonlySet<string>): 
   return needed;
 }
 
+/** `git checkout <name>` takes a branch or a file, so only a new branch is certain. */
+type EarlierCheckout = { to: string; isNew: boolean };
+
 export type GitStep =
-  | { kind: "merge"; dir: string; branch?: string; refs: string[] }
-  | { kind: "push"; dir: string; branch?: string; refspecs: string[]; all: boolean };
+  | { kind: "merge"; dir: string; moved?: EarlierCheckout; refs: string[] }
+  | { kind: "push"; dir: string; moved?: EarlierCheckout; refspecs: string[]; all: boolean };
 
 const VALUE_OPTIONS = new Set([
   ...["-m", "-F", "-s", "-X", "--message", "--file", "--strategy", "--strategy-option"],
@@ -99,7 +102,7 @@ function operands(args: string[]): { options: string[]; values: string[] } {
 export function gitSteps(command: string, cwd: string): GitStep[] {
   const steps: GitStep[] = [];
   let here = cwd;
-  const movedTo = new Map<string, string>();
+  const moves = new Map<string, EarlierCheckout>();
   for (const segment of segments(command)) {
     const all = words(segment);
     while (/^\w+=/.test(all[0] ?? "") || PREFIXES.includes(all[0])) all.shift();
@@ -114,17 +117,19 @@ export function gitSteps(command: string, cwd: string): GitStep[] {
     const verb = all[at];
     const { options, values } = operands(all.slice(at + 1));
     const has = (names: string[]) => names.some((name) => options.includes(name));
-    const newBranch = has(["-b", "-B", "-c", "-C"]);
-    const moves = verb === "switch" || (verb === "checkout" && !has(["--"]));
-    if (moves && (newBranch || values.length === 1)) movedTo.set(dir, values[0]);
-    const branch = movedTo.get(dir);
+    if (verb === "switch" || (verb === "checkout" && !has(["--"]))) {
+      const isNew = has(["-b", "-B", "-c", "-C"]);
+      if (has(["-"])) moves.delete(dir);
+      else if (isNew || values.length === 1) moves.set(dir, { to: values[0], isNew });
+    }
+    const moved = moves.get(dir);
     if (verb === "merge" && !has(NOT_A_MERGE)) {
-      steps.push({ kind: "merge", dir, branch, refs: values });
+      steps.push({ kind: "merge", dir, moved, refs: values });
     }
     const [remote = "origin", ...refspecs] = values;
     const onlyTags = has(["--tags"]) && refspecs.length === 0;
     if (verb === "push" && remote === "origin" && !onlyTags && !has(NOT_AN_UPDATE)) {
-      steps.push({ kind: "push", dir, branch, refspecs, all: has(["--all", "--mirror"]) });
+      steps.push({ kind: "push", dir, moved, refspecs, all: has(["--all", "--mirror"]) });
     }
   }
   return steps;
