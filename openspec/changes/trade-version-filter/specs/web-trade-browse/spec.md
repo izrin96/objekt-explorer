@@ -9,7 +9,7 @@ Browse and For you SHALL offer the Version filter of `web-reprints`, as the drop
 #### Scenario: Sellers of reprints
 
 - **WHEN** rin.t opens Browse, picks WTS and chooses RS
-- **THEN** the URL carries `type=wts` and `version=reprint`, a chip reads "Version: RS", and only sale posts that hold a reprint, or want one, are listed
+- **THEN** the URL carries `type=wts` and `version=reprint`, a chip reads "Version: RS", and only posts with a reprint for sale are listed
 
 #### Scenario: Shared link
 
@@ -27,7 +27,7 @@ Browse and For you SHALL offer the Version filter of `web-reprints`, as the drop
 - **THEN** Version is All, and Can swap and Compare with stay as they were
 
 ### Requirement: Version narrows a post
-In Filters, Version SHALL count as one more collection filter: while Original or RS is chosen, an objekt is related only when What Version keeps on a have or sale side, or What Version keeps on a want side, keeps it too. Its sides, "of N", the "none match" lines, the posts and people left out, and the messages of an empty feed SHALL follow as Filters says. With All it SHALL change nothing.
+In Filters, Version SHALL count as one more collection filter: while Original or RS is chosen, an objekt is related only when What Version keeps on a have or sale side, or What Version keeps on a want side, keeps it too. Its sides, "of N", the "none match" lines, the posts and people left out, and the messages of an empty feed SHALL follow as Filters says, and with WTS or WTB as Post type under Version says. With All it SHALL change nothing.
 
 #### Scenario: With another filter
 - **WHEN** a visitor on Browse filters to member JiWoo and chooses RS, and a have list of 27 collections holds 5 of JiWoo, one of them with a reprint
@@ -158,6 +158,15 @@ A strip's "+N" sheet SHALL show the whole list whatever version is chosen, and s
 
 - **WHEN** RS is chosen, a sale list of 27 collections shows its reprints and "+N", and a visitor opens the sheet
 - **THEN** it says that the objekts aren't filtered and lists all 27
+
+### Requirement: Post type under Version
+
+While Original or RS is chosen, WTS SHALL list a post only when an objekt of its sale list is related, and WTB only when one of its want list is. WTT SHALL list a post when either side has one, since a swap has two sides.
+
+#### Scenario: A seller who only wants reprints
+
+- **WHEN** a sale post sells originals alone, its want list takes any version, and a visitor picks WTS and RS
+- **THEN** the post is not listed, and with WTB or WTT, when it has that tag, it is
 
 ### Requirement: Full pages under Version
 

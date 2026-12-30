@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { FEED_SETS, PREVIEW_LIMIT, SET_TILE_SLUGS, SOLO_PREVIEW_LIMIT } from "../schemas/trade";
 import type { PostSays } from "../schemas/trade-ratio";
 import {
+  askedSideOf,
   firstSlug,
   assemblePost,
   fullSide,
@@ -50,7 +51,13 @@ const entry = (id: number, slug: string, objektId: string | null = null): FeedEn
   objektId,
 });
 
-const NO_FILTER = { slugs: null, slug: null, onlyMatches: false, version: null } as const;
+const NO_FILTER = {
+  slugs: null,
+  slug: null,
+  onlyMatches: false,
+  version: null,
+  asked: null,
+} as const;
 
 describe("ownership", () => {
   const untradeable = new Set([
@@ -260,6 +267,7 @@ describe("assemblePost", () => {
       slug: null,
       onlyMatches: true,
       version: null,
+      asked: null,
     });
     expect(sideOf(post, "want")?.items.map((item) => item.slug)).toEqual(["want-a"]);
     expect(sideOf(post, "want")?.others).toBe(2);
@@ -1778,6 +1786,50 @@ describe("assemblePost with a version", () => {
   test("a post with nothing left is null", () => {
     const filter = { ...NO_FILTER, version: reprint };
     expect(assemblePost(solo!, () => [copy(1, "can")], null, filter)).toBeNull();
+  });
+
+  describe("with a Post type", () => {
+    const [selling] = pairPosts([
+      list({ id: 1, listType: "sale", linkedListId: 2, takesSwaps: true }),
+      list({ id: 2, listType: "want" }),
+    ]);
+    const kept = (
+      sold: FeedEntry[],
+      wanted: FeedEntry[],
+      type: "all" | "wtt" | "wtb" | "wts",
+      version: typeof original | typeof reprint | null = reprint,
+    ) =>
+      assemblePost(selling!, (id) => (id === 1 ? sold : wanted), null, {
+        ...NO_FILTER,
+        version,
+        asked: askedSideOf(type, version),
+      }) !== null;
+    const plain = [copy(1, "can")];
+    const marked = [copy(2, "can", { reprint: true })];
+    const takesAny = [entry(3, "can")];
+    const takesOriginal: FeedEntry[] = [{ ...entry(4, "can"), version: "original" }];
+
+    test("WTS keeps a post by what it sells", () => {
+      expect(kept(marked, takesOriginal, "wts")).toBe(true);
+      expect(kept(plain, takesAny, "wts")).toBe(false);
+      expect(kept(marked, takesAny, "wts", original)).toBe(false);
+    });
+
+    test("WTB keeps a post by what it wants", () => {
+      expect(kept(plain, takesAny, "wtb")).toBe(true);
+      expect(kept(marked, takesOriginal, "wtb")).toBe(false);
+    });
+
+    test("WTT and every type keep a post by either side", () => {
+      for (const type of ["wtt", "all"] as const) {
+        expect(kept(plain, takesAny, type)).toBe(true);
+        expect(kept(marked, takesOriginal, type)).toBe(true);
+      }
+    });
+
+    test("with no version a type asks nothing of a side", () => {
+      expect(kept(plain, [], "wtb", null)).toBe(true);
+    });
   });
 });
 

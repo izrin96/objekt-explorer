@@ -3,7 +3,13 @@ import { type ObjektVersion, wantKey } from "@repo/lib/reprint";
 import { ownRatioSumOf, wantsOf } from "../schemas/offer-ask";
 import { offersSwaps } from "../schemas/open-to";
 import { compareSetSlugs, type SetNameParts, setNameParts } from "../schemas/set-name";
-import { FEED_SETS, PREVIEW_LIMIT, SET_TILE_SLUGS, SOLO_PREVIEW_LIMIT } from "../schemas/trade";
+import {
+  FEED_SETS,
+  type PostType,
+  PREVIEW_LIMIT,
+  SET_TILE_SLUGS,
+  SOLO_PREVIEW_LIMIT,
+} from "../schemas/trade";
 import {
   followedRatio,
   listRatioInForce,
@@ -305,11 +311,21 @@ export function firstSlug(entries: readonly FeedEntry[]): string | undefined {
 
 export type VersionFilter = { chosen: ObjektVersion; reprintable: ReadonlySet<string> };
 
+export type AskedSide = "sale" | "want" | null;
+
+/** With a version chosen, the side that must show something: WTS and RS asks who sells a reprint. */
+export function askedSideOf(type: PostType, version: VersionFilter | null): AskedSide {
+  if (version === null) return null;
+  if (type === "wts") return "sale";
+  return type === "wtb" ? "want" : null;
+}
+
 type PostFilter = {
   slugs: ReadonlySet<string> | null;
   slug: string | null;
   onlyMatches: boolean;
   version: VersionFilter | null;
+  asked: AskedSide;
 };
 
 export function keepsVersion(
@@ -389,7 +405,8 @@ export function assemblePost<L extends TradeList>(
   });
   const drawn = (side: (typeof sides)[number]) =>
     side.items.length + side.more + side.rules.length + (side.sets?.length ?? 0);
-  if (sides.every((side) => drawn(side) === 0)) return null;
+  const { asked } = filter;
+  if (sides.every((side) => (asked && side.role !== asked) || drawn(side) === 0)) return null;
 
   const ratio = shownRatio(says);
   if (!viewer) return { sides, ratio, match: undefined };

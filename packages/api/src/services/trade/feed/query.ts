@@ -1,6 +1,7 @@
 import { db } from "@repo/db";
 import { type SQL, sql } from "drizzle-orm";
 
+import type { AskedSide } from "../../../lib/trade-feed";
 import { IDLE_DAYS } from "../../../lib/trade-rank";
 import { listsHolding, type ReprintSide } from "../../../lib/trade-reprint";
 import { TAG_WHERE, byOpenToSql, hiddenRowsSql, offersSwapsSql } from "../../../lib/trade-sql";
@@ -72,19 +73,30 @@ const hasEntryIn = (listIds: SQL, slugs: string[]) =>
     WHERE e.list_id IN (${listIds}) AND e.collection_slug = ANY(${sql.param(slugs)}::text[])
   )`;
 
+const wantListId = sql`CASE WHEN posts.type = 'want' THEN posts.id ELSE posts.partner_id END`;
+
+const listIdsOf = (asked: AskedSide | undefined) => {
+  if (!asked) return sql`posts.id, posts.partner_id`;
+  return asked === "want" ? wantListId : sql`posts.id`;
+};
+
 const slugIn = (slugs: string[]) => sql`e.collection_slug = ANY(${sql.param(slugs)}::text[])`;
 
 /**
  * Must pass every post stage 2 keeps under RS. `reprints` is cached, so a new copy can be missed
  * until it expires.
  */
-const mayHoldReprint = (reprints: ReprintSide[], slugs: string[]) =>
-  sql`(posts.id = ANY(${sql.param(listsHolding(reprints, slugs))}::int[]) OR EXISTS (
+const mayHoldReprint = (reprints: ReprintSide[], slugs: string[], asked?: AskedSide) => {
+  const holds = sql`posts.id = ANY(${sql.param(listsHolding(reprints, slugs))}::int[])`;
+  const wants = sql`EXISTS (
     SELECT 1 FROM list_entries e
-    WHERE e.list_id = CASE WHEN posts.type = 'want' THEN posts.id ELSE posts.partner_id END
+    WHERE e.list_id = ${wantListId}
       AND ${slugIn(slugs)}
       AND e.version IS DISTINCT FROM 'original'
-  ))`;
+  )`;
+  if (asked) return asked === "want" ? wants : holds;
+  return sql`(${holds} OR ${wants})`;
+};
 
 /**
  * Whether a side of the post holds a collection of the viewer's that matches it. The sides come
@@ -93,11 +105,17 @@ const mayHoldReprint = (reprints: ReprintSide[], slugs: string[]) =>
  * Under RS the matching entry itself must fit a reprint: stage 2 drops a post whose reprint and
  * match are different entries, and enough of those leave a page short.
  */
-const matchesIndex = (index: MatchIndex, reprints?: ReprintSide[]) => {
-  const holds = (slugs: string[]) =>
-    reprints ? sql`t.id = ANY(${sql.param(listsHolding(reprints, slugs))}::int[])` : slugIn(slugs);
-  const takes = (slugs: string[]) =>
-    reprints ? sql`(${slugIn(slugs)} AND e.version IS DISTINCT FROM 'original')` : slugIn(slugs);
+const matchesIndex = (index: MatchIndex, asked?: AskedSide, reprints?: ReprintSide[]) => {
+  const holds = (slugs: string[]) => {
+    if (asked === "want") return sql`false`;
+    if (!reprints) return slugIn(slugs);
+    return sql`t.id = ANY(${sql.param(listsHolding(reprints, slugs))}::int[])`;
+  };
+  const takes = (slugs: string[]) => {
+    if (asked === "sale") return sql`false`;
+    if (!reprints) return slugIn(slugs);
+    return sql`(${slugIn(slugs)} AND e.version IS DISTINCT FROM 'original')`;
+  };
   return sql`EXISTS (
     SELECT 1
     FROM (VALUES
@@ -134,6 +152,7 @@ export type FeedRow = {
 export type FeedQuery = {
   viewerId: string | null;
   type: PostType;
+  asked?: AskedSide;
   slugs: string[] | null;
   /** set for RS alone */
   reprints?: ReprintSide[];
@@ -161,13 +180,13 @@ export function feedWhere(query: FeedQuery): SQL[] {
   if (query.slugs) {
     where.push(
       query.reprints
-        ? mayHoldReprint(query.reprints, query.slugs)
-        : hasEntryIn(sql`posts.id, posts.partner_id`, query.slugs),
+        ? mayHoldReprint(query.reprints, query.slugs, query.asked)
+        : hasEntryIn(listIdsOf(query.asked), query.slugs),
     );
   }
-  if (query.slug !== null) where.push(hasEntryIn(sql`posts.id, posts.partner_id`, [query.slug]));
+  if (query.slug !== null) where.push(hasEntryIn(listIdsOf(query.asked), [query.slug]));
   if (query.matches) {
-    where.push(matchesIndex(query.matches, query.reprints));
+    where.push(matchesIndex(query.matches, query.asked, query.reprints));
     if (query.viewerId !== null) where.push(sql`posts.user_id <> ${query.viewerId}`);
   }
   return where;
