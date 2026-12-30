@@ -222,7 +222,7 @@ A fix SHALL be allowed to ask, off the partner's lists and posts, for an objekt 
 - **THEN** the offer is judged as a new offer, with nothing kept
 
 ### Requirement: A fix gives what they asked for
-In a fix, an objekt the partner asked for in the cancelled offer or in an earlier offer of the same conversation, or that the presser already sent them while it was open, SHALL be exempt from their "Open to other offers" rule and carry no mark about their Want, as in a counter. Any other give follows the rules of a new offer.
+In a fix, an objekt the partner asked for in the cancelled offer or in an earlier offer of the same conversation, or that the presser already sent them while it was open, SHALL be exempt from their "Open to other offers" rule and carry no mark about their Want in the builder, as in a counter. Any other give follows the rules of a new offer. On the sent offer, the recipient's "Not on your wants" label SHALL stay as for any offer that is not a counter.
 
 #### Scenario: Closed post
 - **WHEN** jinsoul.blue, whose posts are all closed, asked mina for #80, which is on none of their Wants, and mina fixes that cancelled offer giving #80
