@@ -1,7 +1,7 @@
 import { canBeOnTrade, inOwnMatches, type ListType } from "@repo/api/schemas/list";
 import { BROWSE_MATCH_MODES, type BrowseMatchMode, type PostType } from "@repo/api/schemas/trade";
 import { toIndexedArtist, type ValidArtist } from "@repo/cosmo/types/common";
-import { REPRINT_2026 } from "@repo/lib/reprint";
+import { hasReprints } from "@repo/lib/reprint";
 import * as z from "zod";
 
 import { filterSearchSchema } from "@/features/filters/search-schema";
@@ -114,8 +114,6 @@ export type Surface = "browse" | "forYou";
 
 export type FeedSearch = Omit<BrowseSearch, "match" | "matches"> & { match?: string };
 
-const reprintArtists: readonly string[] = REPRINT_2026.artists;
-
 /**
  * Whether the Version filter can do anything. It reads the app's selection, not the `artist`
  * parameter, so it does not come and go while the Artist filter is used. An empty selection is
@@ -129,7 +127,7 @@ export function offersVersion(
     slug !== undefined ||
     version !== undefined ||
     selectedArtistIds.length === 0 ||
-    selectedArtistIds.some((id) => reprintArtists.includes(toIndexedArtist(id)))
+    selectedArtistIds.some((id) => hasReprints(toIndexedArtist(id)))
   );
 }
 

@@ -13,12 +13,10 @@ export const REPRINT_2026 = {
 const reprintArtists: readonly string[] = REPRINT_2026.artists;
 const reprintSeasons: readonly string[] = REPRINT_2026.seasons;
 
+export const hasReprints = (artist: ValidObjekt["artist"]) => reprintArtists.includes(artist);
+
 export function canBeReprint(c: Pick<ValidObjekt, "artist" | "season" | "onOffline">): boolean {
-  return (
-    c.onOffline === "online" &&
-    reprintArtists.includes(c.artist) &&
-    reprintSeasons.includes(c.season)
-  );
+  return c.onOffline === "online" && hasReprints(c.artist) && reprintSeasons.includes(c.season);
 }
 
 export function reprintField(isReprint: boolean | null | undefined): { reprint?: true } {

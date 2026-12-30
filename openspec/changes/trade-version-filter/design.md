@@ -62,7 +62,7 @@ Browse keeps every want, since there the filter is about the post, not about the
 Without this, picking WTS and RS would read the feed 48 people at a time (`EXTRA_PEOPLE_READS`) and keep one or none. The browser would ask again and again and reach the rate limit of 60 a minute (120 signed out). So a new file, `services/trade/feed/reprints.ts`, holds two reads:
 
 - **`reprintableSlugs()`**: the collections `canBeReprint` takes, through `resolveFilterSlugs`'s own read and cache (`trade:filter-slugs:1`), with the artists, seasons and online type of `REPRINT_2026` as facets. Used for Original and RS.
-- **`reprintSides()`**: `[listId, slug]` pairs of the marked copies on have and sale lists on Trade. Used for RS only. It reads, in the main database, the entries of lists that pass `askableOnTrade` that name a copy, are in `reprintableSlugs()` and were created since the reprint sale opened. It passes their tokens to `reprintsAmong`. Cached for everyone as `trade:reprint-sides:1` for 60 seconds, which keeps to Freshness (1 minute).
+- **`reprintSides()`**: `[listId, slug]` pairs of the marked copies on have and sale lists bound to a profile. Used for RS only. It does not ask whether a list is on Trade, so that one put there a moment ago shows at once (Freshness). It reads, in the main database, the entries of lists that pass `boundOfferList` that name a copy, are in `reprintableSlugs()` and were created since the reprint sale opened. It passes their tokens to `reprintsAmong`. Cached for everyone as `trade:reprint-sides:1` for 60 seconds, which keeps to Freshness (1 minute).
 
 The date is sound because an entry can't be older than the copy it names, and nothing changes an entry's `created_at` or `objekt_id`. It keeps the number of tokens sent to the indexer small. The opening time is now a constant of the worker (`lib/reprint-rule.ts`). It moves to `REPRINT_2026` in `packages/lib/src/reprint.ts`, and the worker reads it from there.
 
@@ -82,7 +82,7 @@ The date is sound because an entry can't be older than the copy it names, and no
 ))
 ```
 
-It lets through every post stage 2 keeps, and few others: a copy sold since, a set missing an objekt, a rule's Any beside an exact want. On For you it is joined with the test for the viewer's lists by AND, as the collection filters are.
+It lets through every post stage 2 keeps, and few others: a copy sold since, a set missing an objekt, a rule's Any beside an exact want. On For you it is joined with the test for the viewer's lists by AND, as the collection filters are. There, `matchIndexOf` gives that test only the viewer's marked copies and the wants a reprint fits, or posts that stage 2 empties would leave a page short.
 
 **Original needs nothing in stage 1.** Nearly every post holds an original.
 

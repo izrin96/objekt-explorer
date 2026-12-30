@@ -42,7 +42,7 @@ type Loaded = {
   newest: string;
 };
 
-type PeopleContext = LoadContext & { input: PeopleInput };
+type PeopleContext = LoadContext & Pick<FeedQuery, "reprintLists"> & { input: PeopleInput };
 
 async function loadPeople(ctx: LoadContext, query: FeedQuery, ids: string[]): Promise<Loaded[]> {
   const rows = await fetchPersonRows(query, ids);
@@ -87,7 +87,7 @@ function feedQueryOf(
     slugs: ctx.slugs,
     reprintLists: ctx.reprintLists,
     slug: ctx.input.slug ?? null,
-    matches: ctx.match ? matchIndexOf(ctx.match.compared) : null,
+    matches: ctx.match ? matchIndexOf(ctx.match.compared, ctx.reprintLists !== undefined) : null,
     skipHiddenPosts: ctx.skipHiddenPosts,
   };
 }

@@ -6,17 +6,16 @@ import { and, eq, gte, isNotNull, sql } from "drizzle-orm";
 import { REPRINT_FACETS, type ReprintSide } from "../../../lib/trade-reprint";
 import { reprintsAmong } from "../../objekt/reprint";
 import { getCache } from "../../redis";
-import { askableOnTrade } from "../lists";
+import { boundOfferList } from "../lists";
 import { resolveFilterSlugs } from "./filter-slugs";
 
 const SIDES_TTL_SECONDS = 60;
 
-/** The collections that can be a reprint. */
 export async function reprintableSlugs(): Promise<string[]> {
   return (await resolveFilterSlugs(REPRINT_FACETS)) ?? [];
 }
 
-/** Which lists on Trade hold a marked copy: stage 1's cut for RS, as the marks are in the indexer. */
+/** Which lists hold a marked copy: stage 1's cut for RS, as the marks are in the indexer. */
 export function reprintSides(): Promise<ReprintSide[]> {
   return getCache("trade:reprint-sides:1", SIDES_TTL_SECONDS, async () => {
     const slugs = await reprintableSlugs();
@@ -30,7 +29,8 @@ export function reprintSides(): Promise<ReprintSide[]> {
       .innerJoin(lists, eq(lists.id, listEntries.listId))
       .where(
         and(
-          askableOnTrade,
+          // on Trade or not: a list put there since this was cached must show at once
+          boundOfferList,
           isNotNull(listEntries.objektId),
           sql`${listEntries.collectionSlug} = ANY(${sql.param(slugs)}::text[])`,
           // an entry is no older than the copy it names, and neither column is ever changed

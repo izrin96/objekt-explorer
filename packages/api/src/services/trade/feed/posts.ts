@@ -63,8 +63,6 @@ export type LoadContext = {
   match: FeedMatch | null;
   slugs: string[] | null;
   version: VersionFilter | null;
-  /** set for RS alone: {@link FeedQuery.reprintLists} */
-  reprintLists?: number[];
   input: Pick<BrowseFilters, "slug">;
   /** false on the person and post pages, which keep and count the posts the viewer hid */
   skipHiddenPosts: boolean;
@@ -225,7 +223,7 @@ export async function loadPosts(ctx: LoadContext, rows: FeedRow[], need: number)
 export async function resolveFeed(viewerId: string | null, input: BrowseFilters) {
   const mode = browseMode(input);
   const chosen = input.version;
-  const [viewer, facetSlugs, takesPart, reprintable, sides] = await Promise.all([
+  const [viewer, facetSlugs, takesPart, reprintable, reprintsHeld] = await Promise.all([
     viewerId === null ? null : fetchViewer(viewerId),
     resolveFilterSlugs(input),
     viewerId !== null && mode !== "off" ? hasTradeList(viewerId) : false,
@@ -233,8 +231,8 @@ export async function resolveFeed(viewerId: string | null, input: BrowseFilters)
     chosen === "reprint" ? reprintSides() : null,
   ]);
   const { slugs, reprintLists } =
-    reprintable && sides
-      ? reprintChoice(facetSlugs, input.slug ?? null, reprintable, sides)
+    reprintable && reprintsHeld
+      ? reprintChoice(facetSlugs, input.slug ?? null, reprintable, reprintsHeld)
       : { slugs: facetSlugs, reprintLists: undefined };
   if (slugs?.length === 0) return null;
   const version = chosen ? { chosen, reprintable: new Set(reprintable) } : null;

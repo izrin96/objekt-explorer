@@ -312,7 +312,6 @@ type PostFilter = {
   version: VersionFilter | null;
 };
 
-/** A copy whose version is not known is kept under neither version. */
 export function keepsVersion(
   role: "have" | "want" | "sale",
   entry: FeedEntry,

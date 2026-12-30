@@ -75,7 +75,7 @@ const slugIn = (slugs: string[]) => sql`e.collection_slug = ANY(${sql.param(slug
 
 /**
  * Whether a post may keep something under RS: a lead on `reprintLists`, or a want in `slugs` that
- * is not for the original. Wider than what stage 2 keeps, never narrower.
+ * is not for the original. Wider than what stage 2 keeps; only `reprintLists` lags, by a minute.
  */
 const mayHoldReprint = (reprintLists: number[], slugs: string[]) =>
   sql`(posts.id = ANY(${sql.param(reprintLists)}::int[]) OR EXISTS (
