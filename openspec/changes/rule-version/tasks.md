@@ -54,8 +54,8 @@ Each task ends with lint, typecheck and build passing for the packages it touche
 ## 3. The interface
 
 - [x] 3.1 Load `better-writing`. Add the three strings of design.md, Decision 7, and `version` to `RuleDraft`, `toInput`, `ruleInputOf`, `fromRule` and the patches. Verify: `rule-draft.test.ts` covers a round trip and that a season or artist without reprints puts the version back to Any.
-- [ ] 3.2 Load `better-ui` and `better-accessibility`. Add the choice to `RuleForm` and its texts to `RulePreview`. Verify in the browser at 390 and 1440 px, in en, ko and ja, in the dialog and the composer's side sheet: each scenario of "Choosing a rule's version", by keyboard too.
-- [ ] 3.3 Show the version in `RuleFace` and in the tile's accessible name. Verify in the browser, light and dark, on the list page, Browse, a post's "+N" sheet and the composer: the RS chip and Original are clear of the ratio chip, a rule with 8 members wraps at 390 px, and a screen reader's name says Reprint.
+- [x] 3.2 Load `better-ui` and `better-accessibility`. Add the choice to `RuleForm` and its texts to `RulePreview`. Verify in the browser at 390 and 1440 px, in en, ko and ja, in the dialog and the composer's side sheet: each scenario of "Choosing a rule's version", by keyboard too.
+- [x] 3.3 Show the version in `RuleFace` and in the tile's accessible name. Verify in the browser, light and dark, on the list page, Browse, a post's "+N" sheet and the composer: the RS chip and Original are clear of the ratio chip, a rule with 8 members wraps at 390 px, and a screen reader's name says Reprint.
 
 ## 4. Copies, export and the API
 
