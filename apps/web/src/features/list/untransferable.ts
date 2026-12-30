@@ -4,6 +4,18 @@ export function untransferableOf(objekts: readonly ListObjekt[]): ListObjekt[] {
   return objekts.filter((objekt) => objekt.transferable === false);
 }
 
+export function splitLeftOut(leftOut: readonly ListObjekt[], listProfileIsLinked: boolean) {
+  const unowned: ListObjekt[] = [];
+  const untransferable: ListObjekt[] = [];
+  const unknown: ListObjekt[] = [];
+  for (const objekt of leftOut) {
+    if (objekt.transferable === false) untransferable.push(objekt);
+    else if (listProfileIsLinked && objekt.transferable === true) unowned.push(objekt);
+    else unknown.push(objekt);
+  }
+  return { unowned, untransferable, unknown };
+}
+
 /** Keeps collections too: they carry no `transferable`, and only a known false counts. */
 export function withoutUntransferable(objekts: readonly ListObjekt[]): ListObjekt[] {
   return objekts.filter((objekt) => objekt.transferable !== false);

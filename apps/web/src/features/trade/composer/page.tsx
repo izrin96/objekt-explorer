@@ -315,7 +315,6 @@ export function ComposerPage({
       </nav>
       <PageHeader
         title={title}
-        description={m.trade_composer_lists_prompt()}
         aside={
           start.replaces ? (
             <div className="flex flex-wrap gap-2">
@@ -377,34 +376,36 @@ export function ComposerPage({
           nameRead={editing ? postsQuery : again === undefined ? undefined : draftsQuery}
           onName={setTypedName}
           description={showDescription ? description : null}
-          descriptionFrom={showDescription || !leadList ? null : leadList.name}
+          descriptionFrom={showDescription || !leadList ? null : leadList}
           descriptionRead={descriptionList?.postOnly === true ? lead : undefined}
           onDescription={setTyped}
           className="md:col-start-1 md:row-start-1"
         />
-        <ComposerPreview
-          request={request}
-          lists={lists}
-          start={sideStart}
-          follow={follow}
-          offerRule={{
-            open: offerRule.open,
-            remove: offerRule.remove,
-            holds: wants === "held",
-            onChange: (open) => setChangedOpen(open === storedOpen ? null : open),
-          }}
-          ratio={{
-            line: ratioLine,
-            onTyped: setTypedRatio,
-            sellWants: (kind === "sell" && ownList(choice.want)?.ratioForAll) || null,
-            onCopied: (side, source, replaces) =>
-              setTypedRatio((typed) =>
-                typedAfterCopy(ratioLine, typed, { side, ratio: ratioInForce(source), replaces }),
-              ),
-          }}
-          className="md:col-start-2 md:row-span-2 md:row-start-1"
-        />
-        <div className="bg-background sticky bottom-0 z-10 -mx-5 mt-auto -mb-10 flex flex-wrap gap-2 border-t px-5 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(4))] md:static md:col-start-1 md:row-start-2 md:m-0 md:border-0 md:bg-transparent md:p-0">
+        {request ? (
+          <ComposerPreview
+            request={request}
+            lists={lists}
+            start={sideStart}
+            follow={follow}
+            offerRule={{
+              open: offerRule.open,
+              remove: offerRule.remove,
+              holds: wants === "held",
+              onChange: (open) => setChangedOpen(open === storedOpen ? null : open),
+            }}
+            ratio={{
+              line: ratioLine,
+              onTyped: setTypedRatio,
+              sellWants: (kind === "sell" && ownList(choice.want)?.ratioForAll) || null,
+              onCopied: (side, source, replaces) =>
+                setTypedRatio((typed) =>
+                  typedAfterCopy(ratioLine, typed, { side, ratio: ratioInForce(source), replaces }),
+                ),
+            }}
+            className="md:col-start-2 md:row-span-2 md:row-start-1"
+          />
+        ) : null}
+        <div className="bg-background sticky bottom-0 z-10 -mx-5 mt-auto -mb-10 flex flex-wrap gap-2 border-t px-5 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(4))] md:static md:col-start-1 md:row-start-2 md:m-0 md:border-0 md:bg-transparent md:p-0 max-md:[html:has(&)]:scroll-pb-36">
           <p
             role="status"
             className="text-warning-foreground basis-full text-sm text-pretty empty:sr-only"

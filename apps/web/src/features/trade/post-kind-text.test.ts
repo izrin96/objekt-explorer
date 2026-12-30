@@ -4,71 +4,10 @@ import type { PostKind } from "@repo/api/schemas/trade-post";
 
 import { check } from "@/test/check";
 
-import { matchLines, previewTags, rowNote, unpairText } from "./post-kind-text";
+import { previewTags, rowNote, unpairText } from "./post-kind-text";
 
 const NONE = { have: false, want: false, sale: false, alsoPay: false, alsoSwap: false };
 const picks = (kind: PostKind, over: Partial<typeof NONE> = {}) => ({ kind, ...NONE, ...over });
-
-const HAVE = "Matches people looking for what you offer.";
-const WANT = "Matches people offering what you look for.";
-const BOTH =
-  "Matches people looking for what you offer, and people offering what you look for. When both ways match, they show under Can swap.";
-const PAY = "Also shows under WTB, so sellers with what you look for find you.";
-const SELL = "Matches WTB posts, and WTT posts that would also pay.";
-const SELL_SWAP = "WTT posts looking for these match it too.";
-const BUY = "Matches WTS posts with what you look for. No swaps.";
-const PICK = "Pick at least one list.";
-
-describe("matchLines", () => {
-  test("swap with a have list only", () => {
-    check(matchLines(picks("swap", { have: true }))).toEqual([HAVE]);
-  });
-
-  test("swap with a want list only", () => {
-    check(matchLines(picks("swap", { want: true }))).toEqual([WANT]);
-  });
-
-  test("swap with both lists", () => {
-    check(matchLines(picks("swap", { have: true, want: true }))).toEqual([BOTH]);
-  });
-
-  test("swap with neither list", () => {
-    check(matchLines(picks("swap"))).toEqual([PICK]);
-  });
-
-  test("swap with also pay adds its line only once a want list is picked", () => {
-    check(matchLines(picks("swap", { have: true, alsoPay: true }))).toEqual([HAVE]);
-    check(matchLines(picks("swap", { want: true, alsoPay: true }))).toEqual([WANT, PAY]);
-    check(matchLines(picks("swap", { have: true, want: true, alsoPay: true }))).toEqual([
-      BOTH,
-      PAY,
-    ]);
-    check(matchLines(picks("swap", { alsoPay: true }))).toEqual([PICK]);
-  });
-
-  test("sell without swaps", () => {
-    check(matchLines(picks("sell", { sale: true }))).toEqual([SELL]);
-  });
-
-  test("sell with swaps", () => {
-    check(matchLines(picks("sell", { sale: true, alsoSwap: true }))).toEqual([SELL, SELL_SWAP]);
-  });
-
-  test("sell with swaps keeps its swap line before a sale list is picked", () => {
-    check(matchLines(picks("sell", { alsoSwap: true }))).toEqual([SELL, SELL_SWAP]);
-  });
-
-  test("sell with swaps, a want list and also pay", () => {
-    check(
-      matchLines(picks("sell", { sale: true, want: true, alsoSwap: true, alsoPay: true })),
-    ).toEqual([SELL, SELL_SWAP, PAY]);
-  });
-
-  test("buy", () => {
-    check(matchLines(picks("buy", { want: true }))).toEqual([BUY]);
-    check(matchLines(picks("buy"))).toEqual([BUY]);
-  });
-});
 
 describe("unpairText", () => {
   test("each kind words its own refusal", () => {

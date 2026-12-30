@@ -1,6 +1,5 @@
 import type { PlanList } from "@repo/api/schemas/trade-post";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
 
 import { SwitchRow } from "@/components/shared/switch-row";
@@ -15,12 +14,13 @@ import {
 } from "@/components/ui/select";
 import { useEditList } from "@/features/list/actions";
 import { profileLabel, toDraft, toEditInput } from "@/features/list/list-draft";
+import { LIST_TYPE_LABEL } from "@/features/list/list-type-labels";
 import { listFindOptions } from "@/features/list/queries";
 import { useUserProfiles } from "@/features/user/hooks";
 import { displayNickname, isSameAddress } from "@/lib/address";
 import { m } from "@/paraglide/messages";
 
-import { SLOT_HEADING, type Slot } from "../post-kind-text";
+import type { Slot } from "../post-kind-text";
 import { CURRENCY_RE, type SideDraft, sideProfile } from "./side-draft";
 
 type Profiles = ReturnType<typeof useUserProfiles>;
@@ -30,7 +30,7 @@ type SideValue = SideDraft & { started: boolean };
 function SideHeading({ role, id }: { role: Slot; id: string }) {
   return (
     <h3 id={id} className="text-sm font-medium">
-      {SLOT_HEADING[role]()}
+      {LIST_TYPE_LABEL[role]()}
     </h3>
   );
 }
@@ -49,6 +49,7 @@ export function SideSettings({
   onDraft: (patch: Partial<SideDraft>) => void;
 }) {
   const id = useId();
+  const profiles = useUserProfiles();
   if (slug !== null && list && !list.postOnly) {
     return (
       <section aria-labelledby={id} className="flex min-w-0 flex-col gap-1.5">
@@ -57,6 +58,7 @@ export function SideSettings({
       </section>
     );
   }
+  if (role !== "want" && profiles.length === 0) return null;
   return (
     <section aria-labelledby={id} className="flex min-w-0 flex-col gap-3">
       <SideHeading role={role} id={id} />
@@ -116,18 +118,6 @@ function SideFields({
       />
     );
   }
-  if (profiles.length === 0) {
-    return (
-      <p className="text-muted-foreground text-xs text-pretty">
-        {role === "sale"
-          ? m.trade_composer_sale_needs_profile()
-          : m.trade_composer_have_needs_profile()}{" "}
-        <Link to="/account/profiles" className="text-foreground underline underline-offset-2">
-          {m.link_link_cosmo()}
-        </Link>
-      </p>
-    );
-  }
   const address = value.started ? value.profileAddress : sideProfile(value, profiles);
   return (
     <>
@@ -151,7 +141,6 @@ function SideFields({
       <SwitchRow
         id={`${id}-hide-serial`}
         label={m.list_create_hide_serial_label()}
-        description={m.trade_composer_hide_serial_desc()}
         checked={value.hideSerial}
         disabled={pending}
         onCheckedChange={(hideSerial) => onChange({ hideSerial })}
@@ -229,7 +218,6 @@ function CurrencyRow({
       <Input
         id={id}
         aria-required
-        aria-describedby={`${id}-hint`}
         maxLength={3}
         placeholder="USD"
         className="min-w-0 uppercase"
@@ -244,9 +232,6 @@ function CurrencyRow({
           if (!live && CURRENCY_RE.test(text) && text !== value) onChange(text);
         }}
       />
-      <p id={`${id}-hint`} className="text-muted-foreground text-xs text-pretty">
-        {m.trade_composer_currency_desc()}
-      </p>
     </div>
   );
 }

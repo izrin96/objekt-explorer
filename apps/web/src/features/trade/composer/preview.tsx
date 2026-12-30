@@ -10,6 +10,7 @@ import {
 import type { PlanList } from "@repo/api/schemas/trade-post";
 import type { FollowedRatio } from "@repo/api/schemas/trade-ratio";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { type ReactNode, useId, useRef, useState } from "react";
 
 import { MoreCount } from "@/components/shared/more-count";
@@ -28,12 +29,12 @@ import { looseOf } from "@/features/list/set-entries";
 import { setListTerms } from "@/features/list/set-label";
 import { SetMemberActions } from "@/features/list/set-member-actions";
 import { TagBadges } from "@/features/list/tag-label";
-import { untransferableOf } from "@/features/list/untransferable";
+import { splitLeftOut, untransferableOf } from "@/features/list/untransferable";
 import { entryTiles } from "@/features/list/want-tiles";
 import { TILE } from "@/features/objekt/thumb-grid";
-import { useShelfLists } from "@/features/user/hooks";
+import { useShelfLists, useUserProfiles } from "@/features/user/hooks";
+import { isSameAddress } from "@/lib/address";
 import { formatCount } from "@/lib/number";
-import { joinSentences } from "@/lib/text";
 import { TONE_INK } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
@@ -41,7 +42,7 @@ import { m } from "@/paraglide/messages";
 import { useCopyInto, useStartSide } from "../actions";
 import type { PostInput } from "../composer-choice";
 import { LoadError } from "../load-error";
-import { matchLines, previewTags } from "../post-kind-text";
+import { previewTags } from "../post-kind-text";
 import { unshownEntriesOptions } from "../queries";
 import { SetTiles } from "../set-tile";
 import { entrySetViews } from "../set-tiles";
@@ -117,7 +118,7 @@ export function ComposerPreview({
   ratio,
   className,
 }: {
-  request: PostInput | null;
+  request: PostInput;
   lists: PlanList[];
   start: SideStart;
   follow: FollowState;
@@ -223,21 +224,19 @@ export function ComposerPreview({
     setSheetOpen(true);
   };
 
-  const picks = request
-    ? {
-        kind: request.kind,
-        have: request.have !== null,
-        want: request.want !== null,
-        sale: request.sale !== null,
-        alsoPay: request.alsoPay,
-        alsoSwap: request.alsoSwap === true,
-      }
-    : null;
+  const picks = {
+    kind: request.kind,
+    have: request.have !== null,
+    want: request.want !== null,
+    sale: request.sale !== null,
+    alsoPay: request.alsoPay,
+    alsoSwap: request.alsoSwap === true,
+  };
   const nameOf = (slug: string, role: PreviewSide["role"]) => {
     const list = lists.find((entry) => entry.slug === slug);
     return list?.postOnly ? LIST_TYPE_LABEL[role]() : (list?.name ?? slug);
   };
-  const sides = request ? previewSides(request) : [];
+  const sides = previewSides(request);
   const followsOf = (side: RatioSide | null): FollowedRatio =>
     side === null
       ? null
@@ -249,77 +248,69 @@ export function ComposerPreview({
     <section
       ref={section}
       aria-labelledby={`${id}-heading`}
-      className={cn(
-        "flex min-w-0 flex-col gap-4 rounded-xl border p-4 max-md:**:scroll-mb-24 sm:p-5",
-        className,
-      )}
+      className={cn("flex min-w-0 flex-col gap-4 rounded-xl border p-4 sm:p-5", className)}
     >
       <div className="flex flex-col gap-0.5">
         <h2 id={`${id}-heading`} className="font-display text-base font-semibold">
           {m.trade_composer_preview_heading()}
         </h2>
-        <p className="text-muted-foreground text-xs text-pretty">
-          {m.trade_composer_preview_desc()}
-        </p>
+        {request.replaces ? (
+          <p className="text-muted-foreground text-xs text-pretty">
+            {m.trade_composer_preview_desc()}
+          </p>
+        ) : null}
       </div>
-      <div className="flex flex-col gap-1.5">
-        {picks ? <TagBadges tags={previewTags(picks)} /> : null}
-        <p aria-live="polite" className="max-w-prose text-sm text-pretty">
-          {picks ? joinSentences(matchLines(picks)) : null}
-        </p>
+      <TagBadges tags={previewTags(picks)} />
+      <RatioLine line={ratio.line} onTyped={ratio.onTyped} />
+      <div className={cn("grid min-w-0 items-start gap-5", sides.length > 1 && "lg:grid-cols-2")}>
+        {sides.map((side) =>
+          side.itemOnly ? (
+            <div
+              key={side.role}
+              className="flex min-w-0 flex-col gap-2.5 rounded-lg border border-dashed p-3"
+            >
+              <SideHeading role={side.role} />
+              <OfferRuleItem {...offerRule} />
+            </div>
+          ) : side.slug === null ? (
+            <UnstartedSide
+              key={side.role}
+              side={side}
+              start={start}
+              starter={starter}
+              offerRule={side.role === "want" ? offerRule : null}
+              onOpenSheet={openSheet}
+              onCopyInto={openCopyInto}
+              onFollow={
+                follow.choices(side.role).length > 0
+                  ? (from) => openFollow(side.role, null, from)
+                  : null
+              }
+            />
+          ) : (
+            <PickedSide
+              key={side.role}
+              side={{ ...side, slug: side.slug }}
+              name={nameOf(side.slug, side.role)}
+              postOnly={lists.find((entry) => entry.slug === side.slug)?.postOnly === true}
+              follows={followsOf(side.ratio)}
+              sell={request.kind === "sell"}
+              offerRule={side.role === "want" ? offerRule : null}
+              onOpenSheet={openSheet}
+              onCopyInto={openCopyInto}
+              onFollow={
+                follow.choices(side.role).length > 0
+                  ? (from) => openFollow(side.role, side.slug, from)
+                  : null
+              }
+              onStopFollow={(slug, name, from) => {
+                stopOpener.current = from;
+                setStopping({ role: side.role, slug, name, open: true });
+              }}
+            />
+          ),
+        )}
       </div>
-      {request ? <RatioLine line={ratio.line} onTyped={ratio.onTyped} /> : null}
-      {request ? (
-        <div className={cn("grid min-w-0 items-start gap-5", sides.length > 1 && "lg:grid-cols-2")}>
-          {sides.map((side) =>
-            side.itemOnly ? (
-              <div
-                key={side.role}
-                className="flex min-w-0 flex-col gap-2.5 rounded-lg border border-dashed p-3"
-              >
-                <SideHeading role={side.role} />
-                <OfferRuleItem {...offerRule} />
-              </div>
-            ) : side.slug === null ? (
-              <UnstartedSide
-                key={side.role}
-                side={side}
-                start={start}
-                starter={starter}
-                offerRule={side.role === "want" ? offerRule : null}
-                onOpenSheet={openSheet}
-                onCopyInto={openCopyInto}
-                onFollow={
-                  follow.choices(side.role).length > 0
-                    ? (from) => openFollow(side.role, null, from)
-                    : null
-                }
-              />
-            ) : (
-              <PickedSide
-                key={side.role}
-                side={{ ...side, slug: side.slug }}
-                name={nameOf(side.slug, side.role)}
-                postOnly={lists.find((entry) => entry.slug === side.slug)?.postOnly === true}
-                follows={followsOf(side.ratio)}
-                sell={request.kind === "sell"}
-                offerRule={side.role === "want" ? offerRule : null}
-                onOpenSheet={openSheet}
-                onCopyInto={openCopyInto}
-                onFollow={
-                  follow.choices(side.role).length > 0
-                    ? (from) => openFollow(side.role, side.slug, from)
-                    : null
-                }
-                onStopFollow={(slug, name, from) => {
-                  stopOpener.current = from;
-                  setStopping({ role: side.role, slug, name, open: true });
-                }}
-              />
-            ),
-          )}
-        </div>
-      ) : null}
 
       <CopyIntoDialog
         slug={copyInto.slug}
@@ -545,13 +536,39 @@ function UnstartedSide({
       </div>
       {block ? (
         <p id={`${id}-reason`} className="text-muted-foreground text-xs text-pretty">
-          {block === "needs_profile"
-            ? m.trade_composer_side_start_hint_profile()
-            : m.trade_composer_side_start_hint_currency()}
+          {block === "needs_profile" ? (
+            <ProfileLink />
+          ) : (
+            m.trade_composer_side_start_hint_currency()
+          )}
         </p>
       ) : null}
       {offerRule ? <OfferRuleItem {...offerRule} /> : null}
     </div>
+  );
+}
+
+const UNSHOWN_ICON = (
+  <WarningIcon aria-hidden className="text-warning-foreground mt-px size-3.5 shrink-0" />
+);
+
+function UnshownNote({ children }: { children: string }) {
+  return (
+    <p className="text-muted-foreground flex items-start gap-1.5 text-xs text-pretty">
+      {UNSHOWN_ICON}
+      {children}
+    </p>
+  );
+}
+
+function ProfileLink() {
+  return (
+    <Link
+      to="/account/profiles"
+      className="text-foreground inline-block py-1 underline underline-offset-2"
+    >
+      {m.trade_composer_side_start_hint_profile()}
+    </Link>
   );
 }
 
@@ -579,19 +596,31 @@ function PickedSide({
   onStopFollow: (slug: string, name: string, from: HTMLElement) => void;
 }) {
   const hasShelf = useShelfLists().length > 0;
+  const profiles = useUserProfiles();
   const { slug, role, ratio } = side;
-  const { data: stored } = useQuery(listFindOptions(slug, true));
+  const { data: stored, isPending: storedPending } = useQuery(listFindOptions(slug, true));
   const entries = useQuery(listEntriesOptions(slug, []));
   const total = entries.data?.length ?? 0;
   const { data: unshown } = useQuery(unshownEntriesOptions(slug, role !== "want"));
   const unshownIds = new Set(unshown?.entryIds ?? []);
-  const unshownCount = entries.data?.filter((entry) => unshownIds.has(entry.entryId)).length ?? 0;
+  const left = (entries.data ?? []).filter((entry) => unshownIds.has(entry.entryId));
   const untransferable = role === "want" ? [] : untransferableOf(entries.data ?? []);
+  const untransferableLeftOut =
+    untransferable.length > 0 && untransferable.every((entry) => unshownIds.has(entry.entryId));
+  const listProfileIsLinked = profiles.some(
+    (profile) => stored?.profileAddress && isSameAddress(profile.address, stored.profileAddress),
+  );
+  const leftOut = splitLeftOut(left, listProfileIsLinked);
+  // no single reason's line would cover the side, so one line says none will show
+  const noneForMixedReasons =
+    left.length === total && Object.values(leftOut).filter((group) => group.length > 0).length > 1;
+  const unownedCount = noneForMixedReasons ? 0 : leftOut.unowned.length;
+  const unsureCount = noneForMixedReasons ? total : leftOut.unknown.length;
   const tiles = entryTiles(looseOf(entries.data ?? []), role === "want");
   const shown = tiles.slice(0, SHOWN);
   const rest = tiles.length - shown.length;
   const [editOpen, setEditOpen] = useState(false);
-  // Safari doesn't focus a clicked button, so the dialog's default return would land on the page
+  // Safari doesn't focus a clicked button, so the dialog's default return would miss it.
   const editButton = useRef<HTMLButtonElement>(null);
   const addTile = useRef<HTMLButtonElement>(null);
   const { actions, setTileActions, dialogs, currency } = useSideDialogs({
@@ -698,6 +727,11 @@ function PickedSide({
               {m.trade_composer_follows_list()}
             </p>
           )}
+          {role !== "want" && profiles.length === 0 ? (
+            <p className="text-xs">
+              <ProfileLink />
+            </p>
+          ) : null}
           {ratio && stored && typeof follows === "number" ? (
             <SideRatio stored={stored} side={ratio} ratio={follows} removable={sell} />
           ) : null}
@@ -791,17 +825,21 @@ function PickedSide({
             </ul>
           </div>
         )}
-        {unshownCount > 0 ? (
-          <p className="text-muted-foreground flex items-start gap-1.5 text-xs text-pretty">
-            <WarningIcon aria-hidden className="text-warning-foreground mt-px size-3.5 shrink-0" />
-            {unshownCount === total
+        {unownedCount > 0 ? (
+          <UnshownNote>
+            {unownedCount === total
+              ? m.trade_composer_unowned_all({ count: formatCount(unownedCount) })
+              : unownedCount === 1
+                ? m.trade_composer_unowned_one()
+                : m.trade_composer_unowned_some({ count: formatCount(unownedCount) })}
+          </UnshownNote>
+        ) : null}
+        {!storedPending && unsureCount > 0 ? (
+          <UnshownNote>
+            {unsureCount === total
               ? m.trade_composer_unshown_all()
-              : unshownCount === 1
-                ? m.trade_composer_unshown_one()
-                : m.trade_composer_unshown_some({
-                    count: formatCount(unshownCount),
-                  })}
-          </p>
+              : m.trade_composer_unshown_some({ count: formatCount(unsureCount) })}
+          </UnshownNote>
         ) : null}
         <FixSets
           entries={entries.data ?? []}
@@ -815,6 +853,19 @@ function PickedSide({
           objekts={untransferable}
           slug={slug}
           finalFocus={() => addTile.current}
+          className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs"
+          {...(untransferableLeftOut &&
+            !noneForMixedReasons && {
+              icon: UNSHOWN_ICON,
+              text:
+                untransferable.length === total
+                  ? m.trade_composer_untransferable_all({ count: formatCount(total) })
+                  : untransferable.length === 1
+                    ? m.trade_composer_untransferable_one()
+                    : m.trade_composer_untransferable_some({
+                        count: formatCount(untransferable.length),
+                      }),
+            })}
         />
         {offerRule ? <OfferRuleItem {...offerRule} /> : null}
         {postOnly ? null : (
