@@ -2,6 +2,7 @@ import { describe, expect, spyOn, test } from "bun:test";
 
 import { TOPUP_MAX } from "../schemas/offer";
 import { askOfPicks, type OfferAsk, type WantRatios } from "../schemas/offer-ask";
+import type { PostRatio } from "../schemas/trade-ratio";
 import {
   type AskColumns,
   askColumns,
@@ -326,8 +327,9 @@ describe("the ask kept for sets", () => {
   const kept = (
     entries: ReturnType<typeof entry>[],
     terms: { price?: number; asks?: number },
-    asks: { collectionSlug: string; objektId?: string }[],
+    asks: Parameters<typeof sentPicks>[0],
     setIdByAsk: (number | null)[],
+    ratio: PostRatio | null = null,
   ) => {
     const { loose, members } = splitSets(entries);
     const copies = entries.map((e) => ({ id: e.objektId, slug: e.collectionSlug }));
@@ -336,7 +338,7 @@ describe("the ask kept for sets", () => {
       askOfPicks({
         get: sentPicks(asks, "spares", loose, copies, setIdByAsk),
         give: [],
-        asks: { ...postAsksOf(loose, copies, members), sets: askSetsOf([set], members) },
+        asks: { ...postAsksOf(loose, copies, members, ratio), sets: askSetsOf([set], members) },
         wants: null,
       }),
     );
@@ -365,6 +367,19 @@ describe("the ask kept for sets", () => {
     expect(kept(have(true), { asks: 6 }, [any("a"), any("a"), any("b")], [null, 1, 1])).toEqual(
       seven,
     );
+  });
+
+  test("in a fix, an objekt kept from a set asks for the set only beside a new one of it", () => {
+    const entries = [entry("a1", 1), entry("b1", 1), entry("a2", null)];
+    const ratio = { give: 2, get: 1 };
+    const stays = { ...token("a1"), kept: true };
+    const count = (askCount: number) => ({ ...NO_ASK, askCount });
+    expect(kept(entries, { asks: 6 }, [stays, token("a2")], [1, null], ratio)).toEqual(count(1));
+    expect(kept(entries, { asks: 6 }, [stays, token("b1")], [1, 1], ratio)).toEqual(count(6));
+    const whole = [stays, { ...token("b1"), kept: true }];
+    expect(kept(entries, { asks: 6 }, whole, [1, 1], ratio)).toEqual(count(1));
+    const askedAgain = whole.map((ask) => ({ ...ask, setId: 1 }));
+    expect(kept(entries, { asks: 6 }, askedAgain, [1, 1], ratio)).toEqual(count(6));
   });
 
   test("a set's price on a list that holds nothing loose", () => {

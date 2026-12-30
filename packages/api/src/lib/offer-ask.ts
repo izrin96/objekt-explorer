@@ -110,7 +110,7 @@ export function askSetsOf(
 }
 
 export function sentPicks(
-  asks: readonly { collectionSlug: string; objektId?: string; kept?: boolean }[],
+  asks: readonly { collectionSlug: string; objektId?: string; setId?: number; kept?: boolean }[],
   listSlug: string,
   loose: readonly AskedEntry[],
   spare: readonly Copy[],
@@ -118,9 +118,15 @@ export function sentPicks(
 ): AskPick[] {
   const covering = entryCovering(loose);
   const onPost = (copy: Copy) => covering(listSlug, copy);
+  // the builder names no set for a kept objekt, so one alone doesn't ask for the rest of its set
+  const askedSets = new Set(
+    setIdByAsk.filter((_, at) => !asks[at]?.kept || asks[at].setId !== undefined),
+  );
   return asks.map(({ collectionSlug, objektId, kept }, at) => {
     const setId = setIdByAsk[at] ?? null;
-    if (setId !== null) return { collectionSlug, objektId: objektId ?? null, count: 1, setId };
+    if (setId !== null && askedSets.has(setId)) {
+      return { collectionSlug, objektId: objektId ?? null, count: 1, setId };
+    }
     const copies =
       objektId === undefined
         ? spare.filter((copy) => copy.slug === collectionSlug)
