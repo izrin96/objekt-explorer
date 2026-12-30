@@ -178,7 +178,8 @@ type FixSet = Pick<PartnerSet, "id" | "listSlug"> & {
 /**
  * No offer keeps which set an ask came from, so it is worked out from the lists as they are now.
  * On a list that hides serials the same asks can be loose copies: they stay loose when the list
- * still has that many. A kept ask counts toward its set, and needs none.
+ * still has that many. A kept ask counts toward its set, and needs none: asks that are all kept stay
+ * loose, or the set would be a new ask and put the fix on a post.
  */
 export function setsInFix<A extends Ask, S extends FixSet>(
   asks: readonly A[],
@@ -204,6 +205,7 @@ export function setsInFix<A extends Ask, S extends FixSet>(
   let left = [...asks];
   const whole = sets.filter((set) => {
     const rest = [...left];
+    let asksNew = false;
     for (const member of set.items) {
       const at = rest.findIndex(
         (ask) =>
@@ -212,9 +214,10 @@ export function setsInFix<A extends Ask, S extends FixSet>(
           ask.objektId === member.objektId,
       );
       if (at === -1) return false;
+      if (!rest[at]!.kept) asksNew = true;
       rest.splice(at, 1);
     }
-    if (enoughLoose(set)) return false;
+    if (!asksNew || enoughLoose(set)) return false;
     left = rest;
     return true;
   });

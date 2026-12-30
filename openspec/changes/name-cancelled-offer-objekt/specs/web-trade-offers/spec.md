@@ -107,6 +107,10 @@ Fix this offer SHALL open the offer page with the cancelled offer's objekts and 
 - **WHEN** the cancelled offer asked for a whole set, one objekt of which the partner had put up in an earlier offer
 - **THEN** the page asks for that set as one pick, and it can be sent
 
+#### Scenario: A set they had offered whole
+- **WHEN** jinsoul.blue, whose only post is closed and has no Want, offered both objekts of a set on it for #80, mina countered with #81 and #82 for both, #82 was traded, and she fixes the counter
+- **THEN** the page asks for both as jinsoul.blue offered them, #81 carries no mark, and the new offer is on no post
+
 #### Scenario: Asked for a whole set
 - **WHEN** the cancelled offer asked for a set that is still whole
 - **THEN** the page asks for that set as one pick

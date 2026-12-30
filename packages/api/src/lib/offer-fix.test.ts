@@ -353,6 +353,18 @@ describe("setsInFix", () => {
     expect(setsInFix(asks, entries, [whole])).toEqual({ sets: [whole], loose: [] });
   });
 
+  test("a set whose objekts are all kept stays loose, with no mark", () => {
+    const entries = [entry("a", "1", 7), entry("b", "2", 7)];
+    const asks = [
+      { ...ask("a", "1"), kept: true },
+      { ...ask("b", "2"), kept: true },
+    ];
+    expect(setsInFix(asks, entries, [set(7, [ask("a", "1"), ask("b", "2")])])).toEqual({
+      sets: [],
+      loose: asks.map((kept) => ({ ask: kept, setGone: false })),
+    });
+  });
+
   test("a kept objekt needs none of its set, the ask beside it does", () => {
     const entries = [entry("a", "1", 7), entry("b", "2", 7)];
     const asks = [{ ...ask("a", "1"), kept: true }, ask("b", "2")];

@@ -72,6 +72,7 @@ Step 1 (groups 1 to 5) is merged and deployed before step 2 (groups 6 to 8) is m
 
 - [x] 8.3 Mend what the review of step 2 found (design.md, Decisions 8 to 10): the fix of one's own counter, sent objekts at Send, the receiving profile, a set with a kept objekt, opening the fix again, a second Send, and the money of an unchanged fix. Verify: a unit test where the logic is pure, each send made for real on a local copy, and opening again in a browser.
   - On a local copy, 2026-12-30: 88 checks, the 61 of 6.3 among them. The early sent ask was refused before the change. In a browser: a fix opened again after another objekt went named both; a fix, a counter and a plain offer that were open kept their picks and note while the loader ran again, 1.8 s slower than usual; the second Send showed the new words and marked no objekt. The copy was dropped.
+  - A set whose objekts are all kept, 2026-12-30: stays loose, so the fix goes on no post. On a new local copy, 94 checks, the 88 among them; in a browser, for a closed and an open sale post, #81 had no mark and the fix was sent and stored on no post. The copy was dropped.
 
 ## Workflow follow-up
 
