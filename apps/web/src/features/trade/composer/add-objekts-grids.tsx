@@ -15,6 +15,7 @@ import {
   pickerFiltered,
   toFilterSearch,
 } from "@/features/filters/picker-filters";
+import { listEntriesOptions } from "@/features/list/queries";
 import { CardGridSkeleton } from "@/features/objekt/card-grid";
 import { collectionName } from "@/features/objekt/collection-name";
 import { collectionOptions } from "@/features/objekt/queries";
@@ -35,6 +36,7 @@ import { TickTile } from "./tick-tile";
 import type { Ticked } from "./ticked-tray";
 
 export type GridProps = {
+  slug: string;
   filters: PickerFacetFilters;
   ticked: Ticked;
   onToggle: (key: string, objekt: ValidObjekt) => void;
@@ -74,7 +76,7 @@ export function StackGrid({
   ticked,
   onToggle,
   onApply,
-}: GridProps & { slug: string; onApply: (apply: (ticked: Ticked) => Ticked) => void }) {
+}: GridProps & { onApply: (apply: (ticked: Ticked) => Ticked) => void }) {
   const view = usePickerView();
   const query = useInfiniteQuery(addCandidatesOptions(slug, filters, view));
   useLoadAllPages(filters.search.trim().length > 0, query);
@@ -259,14 +261,16 @@ function StackTile({
   );
 }
 
-export function CollectionGrid({ filters, ticked, onToggle }: GridProps) {
+export function CollectionGrid({ slug, filters, ticked, onToggle }: GridProps) {
   const { selectedArtistIds } = useCosmoArtist();
   const query = useQuery({
     ...collectionOptions({ artist: selectedArtistIds }),
     throwOnError: false,
   });
+  const entries = useQuery(listEntriesOptions(slug, []));
+  const onList = new Set(entries.data?.map((entry) => entry.slug));
 
-  if (query.isPending) return <CardGridSkeleton />;
+  if (query.isPending || entries.isPending) return <CardGridSkeleton />;
   if (query.isError) return <LoadError onRetry={() => void query.refetch()} />;
   const all = query.data;
   if (all.length === 0) {
@@ -285,13 +289,29 @@ export function CollectionGrid({ filters, ticked, onToggle }: GridProps) {
     <VirtualCardGrid
       sections={[{ title: null, items: rows }]}
       getKey={(objekt) => objekt.slug}
-      renderItem={(objekt) => (
-        <TickTile
-          objekt={objekt}
-          ticked={ticked.has(objekt.slug)}
-          onToggle={() => onToggle(objekt.slug, objekt)}
-        />
-      )}
+      renderItem={(objekt) => {
+        const marked = onList.has(objekt.slug);
+        return (
+          <TickTile
+            objekt={objekt}
+            ticked={ticked.has(objekt.slug)}
+            disabled={marked}
+            label={
+              marked
+                ? labelOf(collectionName(objekt.slug, objekt), [blockText("onList")])
+                : undefined
+            }
+            onToggle={() => onToggle(objekt.slug, objekt)}
+            caption={
+              marked ? (
+                <VisualCaption>
+                  <BlockText block="onList" />
+                </VisualCaption>
+              ) : undefined
+            }
+          />
+        );
+      }}
     />
   );
 }

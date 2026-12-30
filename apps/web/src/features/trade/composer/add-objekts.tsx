@@ -105,7 +105,7 @@ function AddObjektsBody({
   };
 
   const count = ticked.size;
-  const gridProps = { filters, ticked, onToggle: toggle };
+  const gridProps = { slug: list.slug, filters, ticked, onToggle: toggle };
   const sale = list.listType === "sale";
   const tray = {
     ticked,
@@ -167,7 +167,7 @@ function AddObjektsBody({
       <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] gap-3 md:grid-cols-[minmax(0,1fr)_16rem] md:grid-rows-1 md:gap-4">
         <div className="flex min-h-0 flex-col">
           {owner !== null ? (
-            <StackGrid slug={list.slug} onApply={setTicked} {...gridProps} />
+            <StackGrid onApply={setTicked} {...gridProps} />
           ) : source === "collections" ? (
             <CollectionGrid {...gridProps} />
           ) : (
