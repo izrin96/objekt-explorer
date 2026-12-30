@@ -6,9 +6,9 @@ The checks marked "local copy" use a throwaway database made from the local prod
 
 ## 1. API
 
-- [ ] 1.1 Move the condition that `services/offer/accept.ts` cancels by into a function in `services/offer/cancel.ts` (design.md, Decision 4) and use it there. Verify on the local copy: an accept cancels the same offers as before, among them one the presser sent, one they received and one between the other person and a third; an offer for a second copy, one for any serial and an expired one stay as they were.
-- [ ] 1.2 Add `offer.acceptEnds`: input and output in `schemas/offer.ts`, the read in `services/offer/`, the procedure in `routers/offer.ts`. It calls `findOffer` first. Verify on the local copy: before each accept of 1.1 it returns exactly the presser's own offers that the accept then cancels, newest first, and never the third person's; an offer already sent to the presser and offered on is included; someone outside the offer gets NOT_FOUND.
-- [ ] 1.3 Add the read to `packages/api/docs/offers.md`, under What ended a cancelled offer: it shares Accept's condition, and it leaves out other people's offers on purpose. Verify: the text matches the code.
+- [x] 1.1 Move the condition that `services/offer/accept.ts` cancels by into a function in `services/offer/cancel.ts` (design.md, Decision 4) and use it there. Verify on the local copy: an accept cancels the same offers as before, among them one the presser sent, one they received and one between the other person and a third; an offer for a second copy, one for any serial and an expired one stay as they were.
+- [x] 1.2 Add `offer.acceptEnds`: input and output in `schemas/offer.ts`, the read in `services/offer/`, the procedure in `routers/offer.ts`. It calls `findOffer` first. Verify on the local copy: before each accept of 1.1 it returns exactly the presser's own offers that the accept then cancels, newest first, and never the third person's; an offer already sent to the presser and offered on is included; someone outside the offer gets NOT_FOUND.
+- [x] 1.3 Add the read to `packages/api/docs/offers.md`, under What ended a cancelled offer: it shares Accept's condition, and it leaves out other people's offers on purpose. Verify: the text matches the code.
 
 ## 2. Web
 
