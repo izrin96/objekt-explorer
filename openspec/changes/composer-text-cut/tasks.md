@@ -1,0 +1,38 @@
+# Tasks
+
+Each task ends with lint, typecheck and build passing for `apps/web`. The words are in design.md, The text. A task that removes a key removes it from `en.json`, `ko.json` and `ja.json` together with the code that read it; the structure test fails otherwise. Run `bun run paraglide:compile` after changing the message files.
+
+## 1. Page and settings
+
+- [ ] 1.1 Make `description` optional in `SwitchRow` and `hint` optional in `OptionCheck`: without one, draw no element and set no `aria-describedby` (design.md, Decision 1). Verify: typecheck passes with every other use of `SwitchRow` unchanged.
+- [ ] 1.2 In `page.tsx`, drop the page title's description. In `settings.tsx`, drop `sale_note` and pass no hint to an unticked "Also open to swaps". In `side-settings.tsx`, drop the Hide serials text and the currency hint with its `aria-describedby`. Remove the five keys. Verify: on Sell, each of those controls has no `aria-describedby`, and "also pay" still points at its reason while disabled.
+- [ ] 1.3 In `settings.tsx`, make `FieldHint` draw only the load error for the description, and point the field at it only then. Remove `description_hint` and change `description_label`. Verify: with `list.find` made to fail in the browser, the description is disabled and described by the error, and Retry loads it; without the failure it has no `aria-describedby`.
+- [ ] 1.4 Put `side_needs_profile` in place of `have_needs_profile` and `sale_needs_profile`, keeping the link. Verify: with no linked profile, Has and Selling each show it once, followed by the link to `/account/profiles`.
+- [ ] 1.5 Change `trade_kind_swap_desc`, `trade_kind_sell_desc`, `trade_kind_buy_desc`, `name_hint`, `remove_on_receive_desc`, `also_pay_hint`, `also_pay_needs_want` and `also_swap_hint`. Verify: the three files match design.md's table, and `list_remove_on_receive_desc`, which the list form reads, is unchanged.
+
+## 2. Description note
+
+- [ ] 2.1 In `settings.tsx`, add the note with its Edit list button and `EditListDialog` (design.md, Decision 4), take the lead list's slug from `page.tsx`, and change `description_follows`. Verify in a browser: with Has following a list, the button opens the same form as the pencil, with no Trade line; Cancel, Escape and Save each return focus to it; the pencil's form returns focus to the pencil; a rename shows in the note and on Has; a changed description is on the list at once.
+
+## 3. Preview
+
+- [ ] 3.1 Remove `matchLines`, its imports, the live region in `preview.tsx`, the eight keys and the `matchLines` block of `post-kind-text.test.ts`, with the constants only that block reads. Verify: the `previewTags`, `rowNote` and `unpairText` tests pass unchanged, and the preview shows the same tags as before for Swap, Sell with and without swaps, Buy and "also pay".
+- [ ] 3.2 Show `preview_desc` only when `request.replaces` is set, and change it. Verify: it shows on Edit post, and not on New post, Continue or Post again.
+- [ ] 3.3 Change `follows_list`, `unshown_some` and `unshown_all`, and use `unshown_some` for one objekt in place of `unshown_one`. Verify: sides with 1, some and all of their objekts left out read as design.md says, in the three languages.
+
+## 4. Sheets and dialogs
+
+- [ ] 4.1 In `add-objekts.tsx`, draw `SheetDescription` for a have or sale side with a profile only, and change `add_source_owned`. Remove `add_source_want`. Verify: on Wants the sheet has a title and no `aria-describedby`, with no console warning; on a list bound to no profile the text shows once, at 1280 px and 390 px.
+- [ ] 4.2 Remove `add_tray_empty_stacked` and `TickedTray`'s `emptyText` prop, and change `add_price_hint`. Verify: the empty tray reads "Tap cards to tick them." on Has, Selling and Wants.
+- [ ] 4.3 Change `all_desc`, `copy_into_desc`, `follow_desc` and `stop_follow_desc`. Verify: each dialog reads as design.md says, and Follow a list's choices are still described by its text.
+
+## 5. Whole-page checks
+
+- [ ] 5.1 Count the words of a phone Swap post, as proposal.md does, from `en.json` before (`git show 21be330c3:apps/web/messages/en.json`) and after. Before: `lists_prompt`, `trade_kind_swap_desc`, `name_hint`, `hide_serial_desc`, `remove_on_receive_desc`, `also_pay_hint`, `description_hint`, `preview_desc`, `match_both`. After: `trade_kind_swap_desc`, `name_hint`, `remove_on_receive_desc`, `also_pay_hint`. Verify: 9 texts and 136 words before, 4 texts and 26 words after (or what an answered Open Question makes it), and the page at 390 px shows those four and no other helper text. Record the numbers here.
+- [ ] 5.2 Browser pass on a local copy, with the local database, at 1280, 390 and 320 px, in English, Korean and Japanese: New post as Swap, Sell with and without swaps, and Buy; Edit post; and a followed side. Open Add objekts, All objekts, Copy from a list…, Follow a list… and Stop following. Verify: each scenario of `specs/web-trade-browse/spec.md` that this change adds or edits holds; nothing overflows sideways or is cut, the description note with a long list name included; the page doesn't jump when the kind changes; no `aria-describedby` on the page names an id that isn't there; and nothing is new in the console. Record what was checked here.
+- [ ] 5.3 Read `apps/web/AGENTS.md` and `apps/web/docs/trade.md` against the change, and update them or state here that none changed: no convention or trap is expected to. Verify: `bun run check` passes.
+
+## Workflow follow-up
+
+- A fluent reader checks the Korean and Japanese in design.md's tables.
+- When archiving: if `one-ratio-per-post` was archived first, copy "All objekts sheet in the composer" from the main spec again and make only this change's edit. If this change goes first, `one-ratio-per-post` needs the same.

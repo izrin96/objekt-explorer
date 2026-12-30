@@ -1,0 +1,145 @@
+# Design
+
+## Context
+
+- Three shared pieces draw most of these texts: `SwitchRow` (`components/shared/switch-row.tsx`) and `OptionCheck` (`features/trade/composer-lists.tsx`) take a required text and always point `aria-describedby` at it; `FieldHint` (`composer/settings.tsx`) draws a field's hint, or its load error with Retry in the same element.
+- `matchLines` (`post-kind-text.ts`) builds the "Matches …" lines, for the preview alone.
+- The pencil in the preview opens `EditListDialog` from state inside `PickedSide`. The description note is in the settings column, a sibling of the preview.
+- Every changed or removed key is read in the composer only (searched in `apps`, `packages` and `docs`). `trade_kind_*_desc` is read only through `KIND_DESC`, in the post type choice. The structure test fails on a key that no code reads, or that one language lacks.
+
+## Goals / Non-Goals
+
+**Goals:** the agreed words, true in every case the composer can show, with no control left pointing at a text that is gone.
+
+**Non-Goals:** see proposal.md. The composer's layout, saves and requests stay as they are.
+
+## The text
+
+Keys are `trade_composer_*` unless written in full. **The Korean and Japanese are a draft for a fluent reader.** They reuse the files' words: 보유 / 所持 for Have, 희망 / 希望 for Want, 거래 / 取引 for Trade, 마켓 / マーケット for Market, 저장 / 保存 for Save.
+
+### Changed (20)
+
+| Key | English | Korean | Japanese |
+| --- | --- | --- | --- |
+| `trade_kind_swap_desc` | Fill Have, Want or both. | 보유나 희망, 또는 둘 다 채우세요. | 所持、希望、またはその両方に追加してください。 |
+| `trade_kind_sell_desc` | Buyers find it on Trade and Market, with your prices. | 거래와 마켓에 설정한 가격으로 표시되어 구매자가 찾을 수 있습니다. | 取引とマーケットに設定した価格で表示され、購入者が見つけられます。 |
+| `trade_kind_buy_desc` | Pay for objekts you want. No swaps. | 원하는 오브젝트를 돈을 내고 삽니다. 교환은 하지 않습니다. | 欲しいObjektを購入します。交換はしません。 |
+| `name_hint` | Up to 60 characters. | 최대 60자입니다. | 60文字までです。 |
+| `description_label` | Description (optional) | 설명(선택) | 説明（任意） |
+| `remove_on_receive_desc` | Only ones you added by hand, one per delivery. | 직접 추가한 것만, 받을 때마다 한 장씩 빠집니다. | 手動で追加したものだけが、受け取るたびに1枚ずつ外れます。 |
+| `also_pay_hint` | Also shows as WTB, so sellers find you. | WTB로도 표시되어 판매자가 찾을 수 있습니다. | WTBとしても表示され、販売者が見つけられます。 |
+| `also_pay_needs_want` | Add something to Want first. | 먼저 희망에 추가하세요. | 先に希望に追加してください。 |
+| `also_swap_hint` | Optional: add what you'd swap for to Want. | 선택 사항: 교환으로 받고 싶은 것을 희망에 추가하세요. | 任意：交換で欲しいものを希望に追加してください。 |
+| `preview_desc` | Objekts, rules and side settings save right away. The rest waits for Save. | 오브젝트, 규칙, 각 쪽의 설정은 바로 저장됩니다. 나머지는 저장을 눌러야 저장됩니다. | Objekt、ルール、各側の設定はすぐに保存されます。それ以外は「保存」を押すと保存されます。 |
+| `follows_list` | Follows this list: changes go both ways. | 이 목록을 따릅니다. 변경 사항은 양쪽에 모두 반영됩니다. | このリストに連動します。変更は双方に反映されます。 |
+| `unshown_some` | {count} won't show on Trade: no longer yours, or can't be transferred. | {count}개는 거래에 표시되지 않습니다. 더 이상 내 것이 아니거나 전송할 수 없습니다. | {count}件は取引に表示されません。もう所有していないか、譲渡できません。 |
+| `unshown_all` | None will show on Trade: no longer yours, or can't be transferred. | 거래에 표시되는 것이 없습니다. 더 이상 내 것이 아니거나 전송할 수 없습니다. | 取引に表示されるものはありません。もう所有していないか、譲渡できません。 |
+| `description_follows` | Description comes from {list}. | 설명은 {list} 목록에서 가져옵니다. | 説明は{list}のものが使われます。 |
+| `add_source_owned` | What {profile} holds. | {profile}이(가) 보유한 오브젝트입니다. | {profile}が所持しているObjektです。 |
+| `add_price_hint` | Objekts already on the list keep their price. | 이미 목록에 있는 오브젝트는 기존 가격을 유지합니다. | すでにリストにあるObjektは元の価格のままです。 |
+| `all_desc` | {count} on this list. Tap cards to tick them. | 이 목록에 {count}개. 카드를 눌러 선택하세요. | このリストに{count}個。カードをタップして選択してください。 |
+| `copy_into_desc` | A one-time copy: later changes to the list don't reach this post. | 한 번만 복사합니다. 이후 목록을 바꿔도 이 게시물에는 반영되지 않습니다. | 一度だけコピーします。あとでリストを変えても、この投稿には反映されません。 |
+| `follow_desc` | Changes to the list change the post too. | 목록을 바꾸면 게시물도 바뀝니다. | リストを変更すると、投稿も変わります。 |
+| `stop_follow_desc` | Keep a copy of what it holds now, or start empty. The list stays as it is. | 지금 담긴 것을 복사해 두거나 비워서 시작하세요. 목록은 그대로 남습니다. | 今の内容をコピーして残すか、空の状態から始めてください。リストはそのまま残ります。 |
+
+### New (1)
+
+| Key | English | Korean | Japanese |
+| --- | --- | --- | --- |
+| `side_needs_profile` | Needs a linked Cosmo profile. | 연결된 Cosmo 프로필이 필요합니다. | 連携済みのCosmoプロフィールが必要です。 |
+
+### Removed (19), in all three files
+
+- On the page: `lists_prompt`, `sale_note`, `description_hint`, `hide_serial_desc`, `currency_desc`, `also_swap_off_hint`.
+- Match lines: `match_have`, `match_want`, `match_both`, `match_also_pay`, `match_sell`, `match_sell_swap`, `match_buy`, `pick_list`.
+- Sheets: `add_source_want`, `add_tray_empty_stacked`.
+- Merged into another key: `have_needs_profile` and `sale_needs_profile` into `side_needs_profile`; `unshown_one` into `unshown_some`, which reads "1 won't show on Trade: …" word for word.
+
+`add_tray_empty` ("Tap cards to tick them.") and `add_unbound` keep their text. The Edit list button reads `list_edit_title`, which exists.
+
+## Checked against the code
+
+| Text | Holds? |
+| --- | --- |
+| "one per delivery" | Each verified leg takes one copy off (`services/list/received.ts`, `removeReceived`). A trade that brings two copies takes two off, so the words are true only if a delivery is one copy. See Open Questions. |
+| "changes go both ways" | Yes for objekts, prices, counts, rules and an objekt's or rule's own ratio: both pages write the same list. The side's settings are changed through Edit list, on the list itself. The post's own ratio line is the post's (`ratio-line.ts`) and never reaches the list, but it is not drawn on the side. |
+| "save right away" on Edit post | Yes for a side the post has, and for the objekts and rules of a side started during the edit: they are stored at once, and only the side's place in the post waits for Save. Settings of a side not started yet are page state until its first objekt (`side-settings.tsx`, `StartedSideFields` against `draft`). See Open Questions. |
+| "The rest waits for Save" | Kind, options, name, description, the ratio line, "Open to other offers", and which list a side follows. |
+| "Also shows as WTB" | Yes on Swap, and on Sell with Wants: both save Wants open to buying, and the post is tagged and listed under WTB. Buy never shows the option. |
+| "Trade and Market, with your prices" | Yes, with and without swaps: every sale side is bound to a profile and has a currency. |
+| "Add something to Want first" | Yes. The option is disabled until Wants is started; adding an objekt or rule, copying or following a list all start it. |
+| "no longer yours, or can't be transferred" | Yes. An entry is left out when none of the owner's linked addresses holds a transferable copy (`services/trade/feed/unshown.ts`). |
+| "keep their price" | Yes, and their note. An add skips what is there. |
+| "Tap cards to tick them", have or sale side | Yes for one copy. A card for several opens its serials, and says so itself ("Choose from 5 serials"). |
+
+## Decisions
+
+### 1. A text that is gone takes its `aria-describedby` with it
+
+`SwitchRow`'s `description` and `OptionCheck`'s `hint` become optional. Without one, the element is not drawn and the control has no `aria-describedby`. Other users of `SwitchRow` pass a text and are unaffected. The currency field loses its hint and its `aria-describedby`.
+
+The description field keeps `FieldHint` for its load error alone: `FieldHint`'s text becomes optional, and the field points at it only while the read has failed. One helper decides "failed" for both.
+
+*Alternative:* keep the removed texts for screen readers. They repeat the label there too.
+
+### 2. What a disabled control keeps
+
+- "Also pay" keeps its reason (`also_pay_needs_want`).
+- Add objekts, Copy and Add rule on a side that can't start keep theirs (`side_start_hint_*`), untouched.
+- Post, disabled on an empty Swap post, had "Pick at least one list." in the preview. "Fill Have, Want or both.", under the post type, now says it. Sell and Buy never had such a line.
+- "Set a currency first." stays by the buttons it disables.
+
+### 3. The preview shows tags only
+
+`matchLines`, its test block and the polite live region around it go. The region announced a new match line after each change. The post type choice and the "also pay" box already read out their own text when they are reached, so nothing replaces it. `previewTags` stays.
+
+The Edit post line shows when `request.replaces` is set, which is what makes it Edit post, so the preview needs no new prop. Post again has `again` and no `replaces`, so it shows nothing.
+
+### 4. The description note has its own Edit list state
+
+A small component in `settings.tsx` holds the note, the button, its open state, its ref and an `EditListDialog` with `showTradeLine={false}`. The page passes the lead list's slug beside its name.
+
+- **Focus:** `finalFocus` is the note's own button, as the pencil does with its own.
+- **One at a time:** the dialog is modal, so the other button can't be reached while one is open. No shared state is needed.
+- **Screen readers:** the button reads "Edit list" and is described by the note, which names the list. The pencil stays "Edit {list}".
+- A list deleted in another tab empties the side, which takes the note and its form with it, as it does for the pencil.
+
+*Alternative:* lift the pencil's state to the page and share one dialog. It needs a role and an opener passed through two components, to prevent something the modal already prevents.
+
+### 5. Add objekts
+
+- **Wants has no description.** `SheetDescription` is optional in the sheet: the popup sets `aria-describedby` only while one is drawn, and warns about nothing. So nothing is kept for screen readers either.
+- **Unbound list:** the empty state keeps the line, at every width. The sheet description, hidden on a phone, no longer repeats it.
+- **Tray:** with one empty text left, `TickedTray` loses its `emptyText` prop.
+
+### 6. Fewer keys where the words are the same
+
+"Needs a linked Cosmo profile." is one key for Has and Selling, and "1 won't show on Trade" is `unshown_some` with 1.
+
+### 7. The post type's text keeps its height
+
+Its `min-h-8` stays. Texts are one line on most widths and two on a narrow phone or in some languages, and the room keeps the page still when the kind changes.
+
+## Risks / Trade-offs
+
+- [`one-ratio-per-post` also modifies "All objekts sheet in the composer", and is built but not archived] → This delta copies the main spec, as it stands at `21be330c3`. Whichever is archived second must copy that requirement from the main spec again and make only its own edit, or it undoes the other. The two edits touch different sentences. `picker-own-filters` and `honest-post-kinds` modify none of the requirements here.
+- [The page heads its settings "What you're offering" and "What you're looking for", while the new texts say Have and Want] → The preview's sides are headed Have and Want, and the "Open to other offers" lines already use the words. The browser pass looks at it on a phone, where the preview is further down.
+- [Someone relied on "When both ways match, they show under Can swap"] → Trade's "?" has it.
+- [The Korean and Japanese are not a native reader's] → listed as follow-up in tasks.md.
+
+## Migration Plan
+
+No migration and no API change. The web deploys alone, and rolling back its image restores the old texts.
+
+## After the deploy
+
+Nothing to check that a local copy can't show.
+
+## Open Questions
+
+Wording only: an answer changes strings, and no task. The plan uses the agreed words until then.
+
+1. **"Only ones you added by hand, one per delivery."** A trade that brings two copies takes two off the want count, and one that brings three different objekts takes off all three. "One per delivery" can be read as one per trade. Proposed: "Only ones you added by hand, one for each copy you get." The Korean and Japanese drafts already say this.
+2. **"Optional: add what you'd swap for to Want."** It is true, but "swap for to Want" is hard to read. Proposed: "Optional: fill Want with what you'd swap for."
+3. **"{count} on this list. Tap cards to tick them."** From the `md` width the empty tray beside it says "Tap cards to tick them." too, so the words show twice, as `add_unbound` did. Proposed: "{count} on this list." This also drops the clause from the spec's "All objekts sheet in the composer".
+4. **"Objekts, rules and side settings save right away."** On Edit post, the settings of a side with nothing in it yet are kept on the page until its first objekt, and are lost if the owner leaves. Proposed: keep the words, since such a side has nothing to lose but a switch or a currency.
