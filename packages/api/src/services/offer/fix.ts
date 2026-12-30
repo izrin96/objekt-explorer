@@ -42,7 +42,6 @@ async function askedNow(
   return setsInFix(asks, entries, sets);
 }
 
-/** A cancelled offer as its fix starts, from the reader's side; null when it can't be fixed. */
 export async function offerFix(me: string, offerId: number) {
   const cancelled = await cancelledOffer(me, offerId);
   if (!cancelled) return null;

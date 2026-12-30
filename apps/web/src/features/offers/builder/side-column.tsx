@@ -130,7 +130,7 @@ export function SideColumn({
   post?: string | null;
   closed?: boolean;
   leaveEmpty: boolean;
-  /** given in a fix alone, where the empty box is announced; null keeps the box's own text */
+  /** leave out unless in a fix: null still announces the empty box, with its own text */
   emptyInFix?: string | null;
   loading?: ReadonlySet<string>;
   source: GetSource | undefined;

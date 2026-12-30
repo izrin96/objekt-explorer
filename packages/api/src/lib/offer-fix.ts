@@ -17,7 +17,6 @@ type FixableOffer = {
   newest: boolean;
 };
 
-/** `superseded`: the viewer could fix it until a newer offer came; null for an offer never theirs to fix. */
 export function fixStanding(
   offer: FixableOffer,
   viewerId: string,
@@ -32,10 +31,7 @@ export function fixStanding(
 
 type GivenItem = { objektId: string | null; collectionSlug: string; giverId: string };
 
-/**
- * `partnerOffers` are the items of every offer the partner sent in the conversation, the cancelled
- * one included when it is theirs; `sent` the objekts that reached the other party while it was open.
- */
+/** `partnerOffers` must include the cancelled offer when the partner sent it. */
 export function fixGrants(i: {
   viewerId: string;
   items: readonly GivenItem[];
@@ -53,7 +49,7 @@ export function fixGrants(i: {
     ),
   );
   const askedOfViewer = i.partnerOffers.filter((item) => item.giverId === i.viewerId);
-  // what they asked for and have since may be off their Want: they hold it now
+  // now that they hold it, it may be off their Want
   const sentToThem = i.items.flatMap(({ objektId, giverId }) =>
     giverId === i.viewerId && objektId !== null && i.sent.has(objektId) ? [objektId] : [],
   );
@@ -75,10 +71,7 @@ export function fixGrants(i: {
   };
 }
 
-/**
- * Whether the fix answers the partner, as a counter does: they sent the cancelled offer, or it was
- * on no post since it asked only for what they had put up. Such an offer never was on a post.
- */
+/** Being on no post isn't enough: the post of a first offer may have been deleted since. */
 export function answersPartner(i: {
   mine: boolean;
   onPost: boolean;
@@ -94,7 +87,6 @@ export function answersPartner(i: {
   );
 }
 
-/** Whether a send was refused for lack of something its cancelled offer had allowed. */
 export function neededGrant(
   refused: { reason: OfferRefusal; objektIds: readonly string[] },
   input: Pick<CreateOfferInput, "give" | "get">,
@@ -123,7 +115,6 @@ export function neededGrant(
   }
 }
 
-/** Under the conversation lock: whether the offer that allowed a kept or a sent objekt still does. */
 export function grantsAtLock(i: {
   fixId: number | null;
   newestId: number | null;
@@ -176,10 +167,9 @@ type FixSet = Pick<PartnerSet, "id" | "listSlug"> & {
 };
 
 /**
- * No offer keeps which set an ask came from, so it is worked out from the lists as they are now.
- * On a list that hides serials the same asks can be loose copies: they stay loose when the list
- * still has that many. A kept ask counts toward its set, and needs none: asks that are all kept stay
- * loose, or the set would be a new ask and put the fix on a post.
+ * No offer stores which set an ask came from, so the lists of now decide. On a list that hides
+ * serials the same asks can be loose copies: they stay loose when it still has that many. Asks that
+ * are all kept stay loose too, or the set would be a new ask and put the fix on a post.
  */
 export function setsInFix<A extends Ask, S extends FixSet>(
   asks: readonly A[],

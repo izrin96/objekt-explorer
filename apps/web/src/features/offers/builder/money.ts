@@ -60,10 +60,7 @@ export function payerStartOf(offer: {
   return offer.give > 0 && offer.get === 0 ? "to" : "from";
 }
 
-/**
- * A fix buys only when the cancelled offer did. A purchase fills in the asking total, so in any
- * other fix it would promise money that offer never had.
- */
+/** A purchase fills in the asking total: a fix of any other offer would promise money it never had. */
 export function isPurchase(i: {
   onSale: boolean;
   gives: number;

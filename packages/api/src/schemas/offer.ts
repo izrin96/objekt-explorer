@@ -60,7 +60,6 @@ export const OFFER_CANCEL_REASONS = [
 ] as const;
 export type OfferCancelReason = (typeof OFFER_CANCEL_REASONS)[number];
 
-/** Cancelled because an objekt in the offer went; such an offer can be fixed. */
 export const OVER_OBJEKT_REASONS = [
   "reserved",
   "token_moved",
@@ -187,7 +186,7 @@ export const createOfferInputSchema = addressedSchema
     get: getItemInputSchema.array().max(OFFER_SIDE_LIMIT * 10),
     /** the offer a counter answers, as its sender saw it */
     counters: idSchema.optional(),
-    /** the cancelled offer a fix starts from; an id that doesn't qualify is ignored, never refused */
+    /** an unfit id is ignored: a refusal would say something about someone else's offer */
     fixes: idSchema.optional(),
     /** the partner's post (`trade_post` row) the offer is on; never narrows asks alone */
     postId: z.number().int().positive().optional(),

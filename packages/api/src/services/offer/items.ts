@@ -86,7 +86,6 @@ async function sentEarly(items: SentCandidate[], parties: SendParties, tx: Tx | 
   return sent;
 }
 
-/** Of `items`, the objekts a transfer in their window took to the other party, with its time. */
 export function sentWhileOpen(
   items: readonly ItemRow[],
   found: ReadonlyMap<string, { owner: string; slug: string }>,

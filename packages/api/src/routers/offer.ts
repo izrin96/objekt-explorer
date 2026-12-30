@@ -52,7 +52,6 @@ export const offerRouter = {
     .input(offerViewsInputSchema)
     .handler(async ({ input: { ids }, context: { session } }) => offerViews(session.user.id, ids)),
 
-  /** What a cancelled offer's fix starts from; null for one that can't be fixed. */
   fix: authed.input(offerIdInputSchema).handler(async ({ input, context: { session } }) => {
     await limitPicker(session.user.id);
     return offerFix(session.user.id, input.offerId);

@@ -127,7 +127,6 @@ export async function grantsOf(me: string, cancelled: Cancelled) {
   };
 }
 
-/** What naming a cancelled offer lets a new one keep, or null, as with no offer named. */
 export async function fixAtSend(
   me: string,
   conversationId: number | null,
@@ -140,10 +139,7 @@ export async function fixAtSend(
   return { ...cancelled, kept: { offerId, objekts: kept }, asked };
 }
 
-/**
- * Refuses `offer_changed` when a send failed for lack of what a cancelled offer allowed the caller
- * until a newer one came, as a retry after a lost answer does. Anyone else keeps the plain answer.
- */
+/** A retry after a lost answer finds its own first send as the newer offer, and loses its grants. */
 export async function refuseSuperseded(me: string, input: CreateOfferInput, error: unknown) {
   if (input.fixes === undefined || !(error instanceof ORPCError)) return;
   const reason = OFFER_REFUSALS.find((refusal) => refusal === error.data?.reason);
