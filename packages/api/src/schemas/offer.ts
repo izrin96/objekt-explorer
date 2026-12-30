@@ -219,8 +219,7 @@ export type CreateOfferInput = z.infer<typeof createOfferInputSchema>;
 export type GetItemInput = z.infer<typeof getItemInputSchema>;
 
 export const offerIdInputSchema = z.object({ offerId: idSchema });
-/** Another offer an accept would cancel: its chat, and the other person's name. */
-export type AcceptEnd = { conversationId: number; name: string };
+export type AlsoCancelledOffer = { conversationId: number; partnerName: string };
 export const OFFER_VIEWS_LIMIT = 50;
 export const offerViewsInputSchema = z.object({
   ids: idSchema.array().min(1).max(OFFER_VIEWS_LIMIT),

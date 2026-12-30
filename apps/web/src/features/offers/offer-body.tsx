@@ -123,15 +123,15 @@ export function OfferBody({
   // only this card's own read: a cached or failing one may name an offer that has since ended
   const read =
     acceptEnds.isFetchedAfterMount && acceptEnds.failureCount === 0 && !acceptEnds.isError;
-  const ends = acceptShown && read ? (acceptEnds.data ?? []) : [];
-  const endsLine = acceptEndsLine(ends, (format, slots) =>
+  const alsoCancelled = acceptShown && read ? (acceptEnds.data ?? []) : [];
+  const alsoCancelledLine = acceptEndsLine(alsoCancelled, (format, slots) =>
     rich(
       format,
       mapSlots(slots, (slot) => <AcceptEndLink slot={slot} />),
     ),
   );
-  const endsText = acceptEndsText(ends);
-  const endsId = useId();
+  const alsoCancelledText = acceptEndsText(alsoCancelled);
+  const alsoCancelledId = useId();
   const busy = actions.accept.isPending || actions.decline.isPending || actions.withdraw.isPending;
   const canCounter = offer.actions.includes("counter") && onCounter;
   const fixable = canFixCard(offer) && onFix;
@@ -256,13 +256,13 @@ export function OfferBody({
         </Link>
       ) : null}
 
-      {endsLine ? (
+      {alsoCancelledLine ? (
         <p
-          id={endsId}
+          id={alsoCancelledId}
           className="text-warning-foreground flex items-start gap-1.5 text-xs text-pretty"
         >
           <WarningIcon aria-hidden weight="fill" className="mt-px size-3.5 shrink-0" />
-          <span className="min-w-0 wrap-anywhere">{endsLine}</span>
+          <span className="min-w-0 wrap-anywhere">{alsoCancelledLine}</span>
         </p>
       ) : null}
 
@@ -322,7 +322,7 @@ export function OfferBody({
               {offer.actions.includes("accept") ? (
                 <Button
                   ref={acceptRef}
-                  aria-describedby={endsLine ? endsId : undefined}
+                  aria-describedby={alsoCancelledLine ? alsoCancelledId : undefined}
                   size="sm"
                   disabled={busy}
                   loading={actions.accept.isPending}
@@ -379,7 +379,9 @@ export function OfferBody({
                     })
                   : m.offer_accept_nothing_desc({ give: offer.give.length })}
               {askText ? <span className="block">{askText}</span> : null}
-              {endsText ? <span className="block wrap-anywhere">{endsText}</span> : null}
+              {alsoCancelledText ? (
+                <span className="block wrap-anywhere">{alsoCancelledText}</span>
+              ) : null}
               {canCounter ? (
                 <span className="block">
                   {nothingBack
@@ -431,7 +433,7 @@ function AcceptEndLink({ slot }: { slot: AcceptEndSlot }) {
     </Link>
   ) : (
     <Link to="/messages/$id" params={{ id: String(slot.conversationId) }} className={className}>
-      {slot.name}
+      {slot.partnerName}
     </Link>
   );
 }

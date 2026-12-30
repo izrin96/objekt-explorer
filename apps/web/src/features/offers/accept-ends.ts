@@ -1,9 +1,9 @@
-import type { AcceptEnd } from "@repo/api/schemas/offer";
+import type { AlsoCancelledOffer } from "@repo/api/schemas/offer";
 
 import { m } from "@/paraglide/messages";
 
 /** The other person of an offer, or how many offers are left unnamed. */
-export type AcceptEndSlot = AcceptEnd | number;
+export type AcceptEndSlot = AlsoCancelledOffer | number;
 
 type Fill<R> = <K extends string>(
   format: (params: Record<K, string>) => string,
@@ -11,7 +11,7 @@ type Fill<R> = <K extends string>(
 ) => R;
 
 /** The sentence for the offers an accept would cancel, its slots filled by the caller. */
-export function acceptEndsLine<R>(ends: readonly AcceptEnd[], fill: Fill<R>) {
+export function acceptEndsLine<R>(ends: readonly AlsoCancelledOffer[], fill: Fill<R>) {
   const [first, second, ...rest] = ends;
   if (!first) return null;
   if (!second) return fill(m.offer_accept_ends_one, { name: first });
@@ -28,8 +28,8 @@ export const mapSlots = <K extends string, T>(
   ) as Record<K, T>;
 
 const slotText = (slot: AcceptEndSlot) =>
-  typeof slot === "number" ? m.offer_accept_ends_more({ count: slot }) : slot.name;
+  typeof slot === "number" ? m.offer_accept_ends_more({ count: slot }) : slot.partnerName;
 
 /** {@link acceptEndsLine} as plain text, where there are no links. */
-export const acceptEndsText = (ends: readonly AcceptEnd[]) =>
+export const acceptEndsText = (ends: readonly AlsoCancelledOffer[]) =>
   acceptEndsLine(ends, (format, slots) => format(mapSlots(slots, slotText)));

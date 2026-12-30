@@ -2,13 +2,13 @@ import { db } from "@repo/db";
 import { offer, offerItem } from "@repo/db/schema";
 import { and, desc, eq } from "drizzle-orm";
 
-import type { AcceptEnd } from "../../schemas/offer";
+import type { AlsoCancelledOffer } from "../../schemas/offer";
 import { endedByAccept, offersOf } from "./cancel";
 import { partyNames } from "./notes";
 import { findOffer } from "./state";
 
 /** The viewer's own offers that accepting `offerId` would cancel, newest first. */
-export async function acceptEnds(me: string, offerId: number): Promise<AcceptEnd[]> {
+export async function acceptEnds(me: string, offerId: number): Promise<AlsoCancelledOffer[]> {
   // first, or any offer id would tell whether it holds an objekt from one of the caller's offers
   await findOffer(offerId, me);
   const items = await db
@@ -32,6 +32,6 @@ export async function acceptEnds(me: string, offerId: number): Promise<AcceptEnd
   const name = await partyNames(rows.map(otherOf));
   return rows.map((row) => ({
     conversationId: row.conversationId,
-    name: name(otherOf(row)).name,
+    partnerName: name(otherOf(row)).name,
   }));
 }

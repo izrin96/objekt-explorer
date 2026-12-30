@@ -7,7 +7,10 @@ import { acceptEndsText } from "./accept-ends";
 const LOCALES = ["en", "ko", "ja"] as const;
 const NAMES = ["jinsoul.blue", "haseul.k", "go.won", "lip.soul", "eun.bi"];
 const inEach = (count: number) => {
-  const ends = NAMES.slice(0, count).map((name, i) => ({ conversationId: i + 1, name }));
+  const ends = NAMES.slice(0, count).map((partnerName, i) => ({
+    conversationId: i + 1,
+    partnerName,
+  }));
   return LOCALES.map((locale) => {
     overwriteGetLocale(() => locale);
     return acceptEndsText(ends);
