@@ -2871,6 +2871,8 @@
   "trade_composer_add_no_objekts": "このプロフィールはObjektを所持していません",
   "trade_composer_add_no_collections": "選択中のアーティストのコレクションはありません",
   "trade_composer_add_no_match": "この絞り込みに合うものはありません",
+  "trade_composer_add_hide_held": "持っているものを隠す",
+  "trade_composer_add_all_held": "すべて持っています",
   "trade_composer_add_unbound": "このリストはCosmoプロフィールに紐づいていないため、追加できるObjektがありません。",
   "offer_chip_they_ask_cancel": "進行中 · 相手がキャンセルを依頼",
   "offer_chip_you_ask_cancel": "進行中 · キャンセルを依頼済み",

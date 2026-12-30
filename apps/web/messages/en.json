@@ -2871,6 +2871,8 @@
   "trade_composer_add_no_objekts": "This profile holds no objekts",
   "trade_composer_add_no_collections": "No collections for the artists you've selected",
   "trade_composer_add_no_match": "Nothing matches these filters",
+  "trade_composer_add_hide_held": "Hide ones I have",
+  "trade_composer_add_all_held": "You have all of these",
   "trade_composer_add_unbound": "This list isn't bound to a Cosmo profile, so there's nothing to add from.",
   "offer_chip_they_ask_cancel": "In progress · they asked to cancel",
   "offer_chip_you_ask_cancel": "In progress · you asked to cancel",

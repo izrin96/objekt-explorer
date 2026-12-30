@@ -28,12 +28,14 @@ import { useLoadAllPages } from "@/hooks/use-load-all-pages";
 import { orpc } from "@/lib/orpc";
 import { retryUnlessRefused } from "@/lib/orpc-error";
 import { m } from "@/paraglide/messages";
+import { useSettings } from "@/stores/settings";
 
 import { type CopyStack, type StackCopy, applyStack, stacksOf, tileOf } from "./copy-stacks";
 import { BlockText, CopySerial, StackDialog } from "./stack-dialog";
 import { blockText, labelOf, lineText, serialText } from "./stack-text";
 import { TickTile } from "./tick-tile";
 import type { Ticked } from "./ticked-tray";
+import { wantRows } from "./want-rows";
 
 export type GridProps = {
   slug: string;
@@ -261,7 +263,16 @@ function StackTile({
   );
 }
 
-export function CollectionGrid({ slug, filters, ticked, onToggle }: GridProps) {
+const toSlugSet = (data: { slugs: string[] }) => new Set(data.slugs);
+const NONE_HELD: ReadonlySet<string> = new Set();
+
+export function CollectionGrid({
+  slug,
+  filters,
+  ticked,
+  onToggle,
+  hideHeld,
+}: GridProps & { hideHeld: boolean }) {
   const { selectedArtistIds } = useCosmoArtist();
   const query = useQuery({
     ...collectionOptions({ artist: selectedArtistIds }),
@@ -269,9 +280,21 @@ export function CollectionGrid({ slug, filters, ticked, onToggle }: GridProps) {
   });
   const entries = useQuery(listEntriesOptions(slug, []));
   const onList = new Set(entries.data?.map((entry) => entry.slug));
+  const held = useQuery(
+    orpc.compare.linkedHeldSlugs.queryOptions({
+      enabled: hideHeld,
+      select: toSlugSet,
+      staleTime: 30_000,
+    }),
+  );
 
-  if (query.isPending || entries.isPending) return <CardGridSkeleton />;
+  if (query.isPending || entries.isPending || (hideHeld && held.isPending)) {
+    return <CardGridSkeleton />;
+  }
   if (query.isError) return <LoadError onRetry={() => void query.refetch()} />;
+  if (hideHeld && held.isLoadingError) {
+    return <LoadError onRetry={() => void held.refetch()} />;
+  }
   const all = query.data;
   if (all.length === 0) {
     return (
@@ -282,7 +305,26 @@ export function CollectionGrid({ slug, filters, ticked, onToggle }: GridProps) {
       />
     );
   }
-  const rows = pickerFiltered(filters) ? filterObjekts(toFilterSearch(filters), all) : all;
+  const found = pickerFiltered(filters) ? filterObjekts(toFilterSearch(filters), all) : all;
+  const { rows, allHeld } = wantRows(found, hideHeld ? (held.data ?? NONE_HELD) : NONE_HELD);
+  if (allHeld) {
+    return (
+      <EmptyState
+        icon={CardsThreeIcon}
+        bordered={false}
+        title={m.trade_composer_add_all_held()}
+        action={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => useSettings.getState().set({ pickerHideHeld: false })}
+          >
+            {m.offer_picker_match_off()}
+          </Button>
+        }
+      />
+    );
+  }
   if (rows.length === 0) return <NoMatch />;
 
   return (
