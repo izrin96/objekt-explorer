@@ -29,12 +29,6 @@ export const IN_POST: Record<PostKind, () => string> = {
   buy: m.trade_in_buy_post,
 };
 
-export const SLOT_HEADING: Record<Slot, () => string> = {
-  have: m.trade_composer_have_heading,
-  want: m.trade_composer_want_heading,
-  sale: m.trade_composer_sale_heading,
-};
-
 function blockText(block: RowBlock) {
   return block.reason === "needs_profile"
     ? m.trade_composer_needs_profile()

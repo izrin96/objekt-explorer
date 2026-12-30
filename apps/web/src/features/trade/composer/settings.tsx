@@ -248,7 +248,7 @@ function DescriptionField({
 function DescriptionNote({ list }: { list: { slug: string; name: string } }) {
   const id = useId();
   const [open, setOpen] = useState(false);
-  // Safari doesn't focus a clicked button, so the dialog's default return would land on the page
+  // Safari doesn't focus a clicked button; return focus to it explicitly.
   const button = useRef<HTMLButtonElement>(null);
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
@@ -302,6 +302,7 @@ function KindSegment({
           <RadioPrimitive.Root
             key={item}
             value={item}
+            aria-describedby={item === kind ? `${id}-desc` : undefined}
             className={cn(
               "focus-visible:ring-ring focus-visible:ring-offset-background hover:bg-muted flex min-w-0 cursor-pointer flex-col items-center gap-1 rounded-lg border px-2 py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-offset-1",
               "data-checked:border-accent-solid data-checked:bg-accent/60 dark:data-checked:bg-accent",

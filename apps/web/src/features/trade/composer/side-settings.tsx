@@ -14,12 +14,13 @@ import {
 } from "@/components/ui/select";
 import { useEditList } from "@/features/list/actions";
 import { profileLabel, toDraft, toEditInput } from "@/features/list/list-draft";
+import { LIST_TYPE_LABEL } from "@/features/list/list-type-labels";
 import { listFindOptions } from "@/features/list/queries";
 import { useUserProfiles } from "@/features/user/hooks";
 import { displayNickname, isSameAddress } from "@/lib/address";
 import { m } from "@/paraglide/messages";
 
-import { SLOT_HEADING, type Slot } from "../post-kind-text";
+import type { Slot } from "../post-kind-text";
 import { CURRENCY_RE, type SideDraft, sideProfile } from "./side-draft";
 
 type Profiles = ReturnType<typeof useUserProfiles>;
@@ -29,7 +30,7 @@ type SideValue = SideDraft & { started: boolean };
 function SideHeading({ role, id }: { role: Slot; id: string }) {
   return (
     <h3 id={id} className="text-sm font-medium">
-      {SLOT_HEADING[role]()}
+      {LIST_TYPE_LABEL[role]()}
     </h3>
   );
 }
@@ -57,7 +58,6 @@ export function SideSettings({
       </section>
     );
   }
-  // a have or sale side has nothing to set without a profile; the preview says why it can't be filled
   if (role !== "want" && profiles.length === 0) return null;
   return (
     <section aria-labelledby={id} className="flex min-w-0 flex-col gap-3">

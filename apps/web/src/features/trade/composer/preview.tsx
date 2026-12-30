@@ -32,7 +32,8 @@ import { TagBadges } from "@/features/list/tag-label";
 import { untransferableOf } from "@/features/list/untransferable";
 import { entryTiles } from "@/features/list/want-tiles";
 import { TILE } from "@/features/objekt/thumb-grid";
-import { useShelfLists } from "@/features/user/hooks";
+import { useShelfLists, useUserProfiles } from "@/features/user/hooks";
+import { isSameAddress } from "@/lib/address";
 import { formatCount } from "@/lib/number";
 import { TONE_INK } from "@/lib/tone";
 import { cn } from "@/lib/utils";
@@ -117,7 +118,7 @@ export function ComposerPreview({
   ratio,
   className,
 }: {
-  request: PostInput | null;
+  request: PostInput;
   lists: PlanList[];
   start: SideStart;
   follow: FollowState;
@@ -223,21 +224,19 @@ export function ComposerPreview({
     setSheetOpen(true);
   };
 
-  const picks = request
-    ? {
-        kind: request.kind,
-        have: request.have !== null,
-        want: request.want !== null,
-        sale: request.sale !== null,
-        alsoPay: request.alsoPay,
-        alsoSwap: request.alsoSwap === true,
-      }
-    : null;
+  const picks = {
+    kind: request.kind,
+    have: request.have !== null,
+    want: request.want !== null,
+    sale: request.sale !== null,
+    alsoPay: request.alsoPay,
+    alsoSwap: request.alsoSwap === true,
+  };
   const nameOf = (slug: string, role: PreviewSide["role"]) => {
     const list = lists.find((entry) => entry.slug === slug);
     return list?.postOnly ? LIST_TYPE_LABEL[role]() : (list?.name ?? slug);
   };
-  const sides = request ? previewSides(request) : [];
+  const sides = previewSides(request);
   const followsOf = (side: RatioSide | null): FollowedRatio =>
     side === null
       ? null
@@ -249,74 +248,69 @@ export function ComposerPreview({
     <section
       ref={section}
       aria-labelledby={`${id}-heading`}
-      className={cn(
-        "flex min-w-0 flex-col gap-4 rounded-xl border p-4 max-md:**:scroll-mb-24 sm:p-5",
-        className,
-      )}
+      className={cn("flex min-w-0 flex-col gap-4 rounded-xl border p-4 sm:p-5", className)}
     >
       <div className="flex flex-col gap-0.5">
         <h2 id={`${id}-heading`} className="font-display text-base font-semibold">
           {m.trade_composer_preview_heading()}
         </h2>
-        {request?.replaces ? (
+        {request.replaces ? (
           <p className="text-muted-foreground text-xs text-pretty">
             {m.trade_composer_preview_desc()}
           </p>
         ) : null}
       </div>
-      {picks ? <TagBadges tags={previewTags(picks)} /> : null}
-      {request ? <RatioLine line={ratio.line} onTyped={ratio.onTyped} /> : null}
-      {request ? (
-        <div className={cn("grid min-w-0 items-start gap-5", sides.length > 1 && "lg:grid-cols-2")}>
-          {sides.map((side) =>
-            side.itemOnly ? (
-              <div
-                key={side.role}
-                className="flex min-w-0 flex-col gap-2.5 rounded-lg border border-dashed p-3"
-              >
-                <SideHeading role={side.role} />
-                <OfferRuleItem {...offerRule} />
-              </div>
-            ) : side.slug === null ? (
-              <UnstartedSide
-                key={side.role}
-                side={side}
-                start={start}
-                starter={starter}
-                offerRule={side.role === "want" ? offerRule : null}
-                onOpenSheet={openSheet}
-                onCopyInto={openCopyInto}
-                onFollow={
-                  follow.choices(side.role).length > 0
-                    ? (from) => openFollow(side.role, null, from)
-                    : null
-                }
-              />
-            ) : (
-              <PickedSide
-                key={side.role}
-                side={{ ...side, slug: side.slug }}
-                name={nameOf(side.slug, side.role)}
-                postOnly={lists.find((entry) => entry.slug === side.slug)?.postOnly === true}
-                follows={followsOf(side.ratio)}
-                sell={request.kind === "sell"}
-                offerRule={side.role === "want" ? offerRule : null}
-                onOpenSheet={openSheet}
-                onCopyInto={openCopyInto}
-                onFollow={
-                  follow.choices(side.role).length > 0
-                    ? (from) => openFollow(side.role, side.slug, from)
-                    : null
-                }
-                onStopFollow={(slug, name, from) => {
-                  stopOpener.current = from;
-                  setStopping({ role: side.role, slug, name, open: true });
-                }}
-              />
-            ),
-          )}
-        </div>
-      ) : null}
+      <TagBadges tags={previewTags(picks)} />
+      <RatioLine line={ratio.line} onTyped={ratio.onTyped} />
+      <div className={cn("grid min-w-0 items-start gap-5", sides.length > 1 && "lg:grid-cols-2")}>
+        {sides.map((side) =>
+          side.itemOnly ? (
+            <div
+              key={side.role}
+              className="flex min-w-0 flex-col gap-2.5 rounded-lg border border-dashed p-3"
+            >
+              <SideHeading role={side.role} />
+              <OfferRuleItem {...offerRule} />
+            </div>
+          ) : side.slug === null ? (
+            <UnstartedSide
+              key={side.role}
+              side={side}
+              start={start}
+              starter={starter}
+              offerRule={side.role === "want" ? offerRule : null}
+              onOpenSheet={openSheet}
+              onCopyInto={openCopyInto}
+              onFollow={
+                follow.choices(side.role).length > 0
+                  ? (from) => openFollow(side.role, null, from)
+                  : null
+              }
+            />
+          ) : (
+            <PickedSide
+              key={side.role}
+              side={{ ...side, slug: side.slug }}
+              name={nameOf(side.slug, side.role)}
+              postOnly={lists.find((entry) => entry.slug === side.slug)?.postOnly === true}
+              follows={followsOf(side.ratio)}
+              sell={request.kind === "sell"}
+              offerRule={side.role === "want" ? offerRule : null}
+              onOpenSheet={openSheet}
+              onCopyInto={openCopyInto}
+              onFollow={
+                follow.choices(side.role).length > 0
+                  ? (from) => openFollow(side.role, side.slug, from)
+                  : null
+              }
+              onStopFollow={(slug, name, from) => {
+                stopOpener.current = from;
+                setStopping({ role: side.role, slug, name, open: true });
+              }}
+            />
+          ),
+        )}
+      </div>
 
       <CopyIntoDialog
         slug={copyInto.slug}
@@ -543,12 +537,7 @@ function UnstartedSide({
       {block ? (
         <p id={`${id}-reason`} className="text-muted-foreground text-xs text-pretty">
           {block === "needs_profile" ? (
-            <Link
-              to="/account/profiles"
-              className="text-foreground inline-block py-1 underline underline-offset-2"
-            >
-              {m.trade_composer_side_start_hint_profile()}
-            </Link>
+            <ProfileLink />
           ) : (
             m.trade_composer_side_start_hint_currency()
           )}
@@ -562,6 +551,26 @@ function UnstartedSide({
 const UNSHOWN_ICON = (
   <WarningIcon aria-hidden className="text-warning-foreground mt-px size-3.5 shrink-0" />
 );
+
+function UnshownNote({ children }: { children: string }) {
+  return (
+    <p className="text-muted-foreground flex items-start gap-1.5 text-xs text-pretty">
+      {UNSHOWN_ICON}
+      {children}
+    </p>
+  );
+}
+
+function ProfileLink() {
+  return (
+    <Link
+      to="/account/profiles"
+      className="text-foreground inline-block py-1 underline underline-offset-2"
+    >
+      {m.trade_composer_side_start_hint_profile()}
+    </Link>
+  );
+}
 
 function PickedSide({
   side,
@@ -587,24 +596,28 @@ function PickedSide({
   onStopFollow: (slug: string, name: string, from: HTMLElement) => void;
 }) {
   const hasShelf = useShelfLists().length > 0;
+  const profiles = useUserProfiles();
   const { slug, role, ratio } = side;
   const { data: stored } = useQuery(listFindOptions(slug, true));
   const entries = useQuery(listEntriesOptions(slug, []));
   const total = entries.data?.length ?? 0;
   const { data: unshown } = useQuery(unshownEntriesOptions(slug, role !== "want"));
   const unshownIds = new Set(unshown?.entryIds ?? []);
-  const unshownCount = entries.data?.filter((entry) => unshownIds.has(entry.entryId)).length ?? 0;
+  const left = (entries.data ?? []).filter((entry) => unshownIds.has(entry.entryId));
   const untransferable = role === "want" ? [] : untransferableOf(entries.data ?? []);
-  // every objekt left out is one that can't be transferred, so one line says both
-  const oneLine =
-    unshownCount > 0 &&
-    unshownCount === untransferable.length &&
-    untransferable.every((entry) => unshownIds.has(entry.entryId));
+  const untransferableLeftOut =
+    untransferable.length > 0 && untransferable.every((entry) => unshownIds.has(entry.entryId));
+  // a listed collection, or a list of an unlinked profile, doesn't tell which reason it is
+  const linked = profiles.some(
+    (profile) => stored?.profileAddress && isSameAddress(profile.address, stored.profileAddress),
+  );
+  const unownedCount = linked ? left.filter((entry) => entry.transferable === true).length : 0;
+  const unsureCount = left.length - unownedCount - untransferableOf(left).length;
   const tiles = entryTiles(looseOf(entries.data ?? []), role === "want");
   const shown = tiles.slice(0, SHOWN);
   const rest = tiles.length - shown.length;
   const [editOpen, setEditOpen] = useState(false);
-  // Safari doesn't focus a clicked button, so the dialog's default return would land on the page
+  // Safari doesn't focus a clicked button; return focus to it explicitly.
   const editButton = useRef<HTMLButtonElement>(null);
   const addTile = useRef<HTMLButtonElement>(null);
   const { actions, setTileActions, dialogs, currency } = useSideDialogs({
@@ -711,6 +724,11 @@ function PickedSide({
               {m.trade_composer_follows_list()}
             </p>
           )}
+          {role !== "want" && profiles.length === 0 ? (
+            <p className="text-xs">
+              <ProfileLink />
+            </p>
+          ) : null}
           {ratio && stored && typeof follows === "number" ? (
             <SideRatio stored={stored} side={ratio} ratio={follows} removable={sell} />
           ) : null}
@@ -804,13 +822,21 @@ function PickedSide({
             </ul>
           </div>
         )}
-        {unshownCount > 0 && !oneLine ? (
-          <p className="text-muted-foreground flex items-start gap-1.5 text-xs text-pretty">
-            {UNSHOWN_ICON}
-            {unshownCount === total
+        {unownedCount > 0 ? (
+          <UnshownNote>
+            {unownedCount === total
+              ? m.trade_composer_unowned_all({ count: formatCount(unownedCount) })
+              : unownedCount === 1
+                ? m.trade_composer_unowned_one()
+                : m.trade_composer_unowned_some({ count: formatCount(unownedCount) })}
+          </UnshownNote>
+        ) : null}
+        {stored && unsureCount > 0 ? (
+          <UnshownNote>
+            {unsureCount === total
               ? m.trade_composer_unshown_all()
-              : m.trade_composer_unshown_some({ count: formatCount(unshownCount) })}
-          </p>
+              : m.trade_composer_unshown_some({ count: formatCount(unsureCount) })}
+          </UnshownNote>
         ) : null}
         <FixSets
           entries={entries.data ?? []}
@@ -825,14 +851,16 @@ function PickedSide({
           slug={slug}
           finalFocus={() => addTile.current}
           className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs"
-          {...(oneLine && {
+          {...(untransferableLeftOut && {
             icon: UNSHOWN_ICON,
             text:
-              unshownCount === total
-                ? m.trade_composer_untransferable_all({ count: formatCount(unshownCount) })
-                : unshownCount === 1
+              untransferable.length === total
+                ? m.trade_composer_untransferable_all({ count: formatCount(total) })
+                : untransferable.length === 1
                   ? m.trade_composer_untransferable_one()
-                  : m.trade_composer_untransferable_some({ count: formatCount(unshownCount) }),
+                  : m.trade_composer_untransferable_some({
+                      count: formatCount(untransferable.length),
+                    }),
           })}
         />
         {offerRule ? <OfferRuleItem {...offerRule} /> : null}
