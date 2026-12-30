@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+import { type ReactNode, type Ref, useEffect, useRef, useState } from "react";
+
+import { cn } from "@/lib/utils";
 
 const COLOURS = ["#ff7ac0", "#7fd0ff", "#8dffb8", "#c9a2ff", "#ffffff", "#ffe48a", "#8fa2ff"];
 
@@ -40,6 +42,23 @@ const STARS = Array.from({ length: 38 }, (_, i) => ({
   delay: between(-4, 0),
 }));
 
+type Star = (typeof STARS)[number];
+
+const CARD_STARS_FROM_PX = 100;
+const FADE_MS = 200;
+
+// the marks take their largest share of the card at CARD_STARS_FROM_PX
+function clearOfMarks({ x, y }: Star) {
+  if (x < 5 || x > 84 || y < 4 || y > 96) return false;
+  const onChip = x < 32 && y < 27;
+  const onControls = x > 46 && y < 20;
+  const onCount = x < 28 && y > 86;
+  const onRatio = x > 58 && y > 86;
+  return !onChip && !onControls && !onCount && !onRatio;
+}
+
+const CARD_STARS = STARS.filter(clearOfMarks).slice(0, 16);
+
 const DUST = Array.from({ length: 70 }, () => ({
   ...insideCard(),
   radius: between(0.4, 1),
@@ -52,7 +71,7 @@ export function ReprintFrame({ children }: { children: ReactNode }) {
     <>
       <span
         aria-hidden
-        className="reprint-halo pointer-events-none absolute -inset-0.75 -z-1 rounded-[calc(var(--radius-photocard)+--spacing(0.75))]"
+        className="reprint-halo reprint-turning pointer-events-none absolute -inset-0.75 -z-1 rounded-[calc(var(--radius-photocard)+--spacing(0.75))]"
       />
       {children}
       <ReprintOverlay />
@@ -63,26 +82,116 @@ export function ReprintFrame({ children }: { children: ReactNode }) {
 function ReprintOverlay() {
   return (
     <span aria-hidden className="pointer-events-none absolute inset-0">
-      <span className="reprint-rim rounded-photocard absolute inset-0" />
-      {STARS.map(({ x, y, size, colour: glow, duration, delay }) => (
-        <svg
-          key={`${x},${y}`}
-          viewBox="-10 -10 20 20"
-          className="reprint-star absolute -translate-1/2 overflow-visible"
-          style={{
-            left: `${x}%`,
-            top: `${y}%`,
-            width: size,
-            filter: `drop-shadow(0 0 ${size * 0.25}px ${glow}) drop-shadow(0 0 ${size * 0.6}px ${glow})`,
-            animationDuration: `${duration}s`,
-            animationDelay: `${delay}s`,
-          }}
-        >
-          <path d="M0-10Q1.2-1.2 10 0Q1.2 1.2 0 10Q-1.2 1.2-10 0Q-1.2-1.2 0-10Z" fill={glow} />
-          <circle r="2.2" fill="#fff" />
-        </svg>
+      <span className="reprint-rim reprint-turning rounded-photocard absolute inset-0" />
+      {STARS.map((star) => (
+        <StarMark
+          key={`${star.x},${star.y}`}
+          star={star}
+          width={`${star.size}px`}
+          glow={[star.size * 0.25, star.size * 0.6]}
+        />
       ))}
     </span>
+  );
+}
+
+function StarMark({ star, width, glow }: { star: Star; width: string; glow: [number, number] }) {
+  const { x, y, colour: fill, duration, delay } = star;
+  return (
+    <svg
+      viewBox="-10 -10 20 20"
+      className="reprint-star absolute -translate-1/2 overflow-visible"
+      style={{
+        left: `${x}%`,
+        top: `${y}%`,
+        width,
+        filter: `drop-shadow(0 0 ${glow[0]}px ${fill}) drop-shadow(0 0 ${glow[1]}px ${fill})`,
+        animationDuration: `${duration}s`,
+        animationDelay: `${delay}s`,
+      }}
+    >
+      <path d="M0-10Q1.2-1.2 10 0Q1.2 1.2 0 10Q-1.2 1.2-10 0Q-1.2-1.2 0-10Z" fill={fill} />
+      <circle r="2.2" fill="#fff" />
+    </svg>
+  );
+}
+
+export function ReprintRim({ ref }: { ref?: Ref<HTMLSpanElement> }) {
+  return (
+    <span
+      ref={ref}
+      aria-hidden
+      className="reprint-rim rounded-photocard pointer-events-none absolute inset-0 [--reprint-turn:-60deg]"
+    />
+  );
+}
+
+export function ReprintRimWithStars() {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [stars, setStars] = useState<"off" | "on" | "leaving">("off");
+
+  useEffect(() => {
+    const picture = ref.current?.parentElement;
+    const withControls = picture?.parentElement;
+    if (!picture || !withControls) return;
+    // in a picker the tile around the card takes the focus
+    const focusable = picture.closest('[tabindex="0"], button, a[href]');
+
+    let hovered = false;
+    let focused = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const update = () => {
+      clearTimeout(timer);
+      if ((hovered || focused) && picture.offsetWidth >= CARD_STARS_FROM_PX) {
+        setStars("on");
+        return;
+      }
+      setStars((now) => (now === "on" ? "leaving" : now));
+      timer = setTimeout(() => setStars("off"), FADE_MS);
+    };
+
+    const listening = new AbortController();
+    const { signal } = listening;
+    const hover = (on: boolean) => (event: PointerEvent) => {
+      hovered = on && event.pointerType === "mouse";
+      update();
+    };
+    withControls.addEventListener("pointerenter", hover(true), { signal });
+    withControls.addEventListener("pointerleave", hover(false), { signal });
+    const focus = () => {
+      focused = focusable?.matches(":focus-visible") ?? false;
+      update();
+    };
+    focusable?.addEventListener("focus", focus, { signal });
+    focusable?.addEventListener("blur", focus, { signal });
+    return () => {
+      listening.abort();
+      clearTimeout(timer);
+    };
+  }, []);
+
+  return (
+    <>
+      <ReprintRim ref={ref} />
+      {stars === "off" ? null : (
+        <span
+          aria-hidden
+          className={cn(
+            "pointer-events-none absolute inset-0 transition-opacity duration-200 ease-out starting:opacity-0",
+            stars === "leaving" && "opacity-0",
+          )}
+        >
+          {CARD_STARS.map((star) => (
+            <StarMark
+              key={`${star.x},${star.y}`}
+              star={star}
+              width={`${Math.max(3.4, star.size / 2)}cqi`}
+              glow={[1.5, 4]}
+            />
+          ))}
+        </span>
+      )}
+    </>
   );
 }
 

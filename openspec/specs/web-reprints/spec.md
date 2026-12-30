@@ -1,7 +1,7 @@
 # web-reprints Specification
 
 ## Purpose
-Shows which copies of an objekt are from Cosmo's Reprint Series, with an RS chip wherever a single copy appears, a rainbow rim and stars on the drawer's large card, and a field in the public API.
+Shows which copies of an objekt are from Cosmo's Reprint Series, with an RS chip wherever a single copy appears, a still rainbow rim on every card with the chip, stars on hover, a turning rim, glow and stars on the drawer's large card, and a field in the public API.
 
 ## Requirements
 
