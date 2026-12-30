@@ -145,7 +145,7 @@ One release, in this order:
 
 1. **Migration.** The web and worker that run then never name the column.
 2. **Worker**, seen running before step 3. The old one compares slugs only: it would add the rows an RS rule leaves out, as Any, and match and alert for originals.
-3. **Web.** From here a rule can have a version. An old web process still serving can add such rows too when it saves a rule; the next refresh corrects them.
+3. **Web.** From here a rule can have a version. An old web process still serving can add such rows too when it saves a rule; the next refresh corrects them. An RS rule it moves to a season without reprints becomes Any at that refresh.
 
 To go back, put the old web back alone and leave the worker and the column. Versions chosen still match. The old web shows none, and copies such a rule as Any. The worker goes back only once no rule has a version.
 

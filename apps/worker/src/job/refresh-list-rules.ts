@@ -11,8 +11,9 @@ import {
 import { reprintedSlugs } from "@repo/api/services/objekt/reprint";
 import { db } from "@repo/db";
 import { listRule, lists } from "@repo/db/schema";
+import { seasonHasReprints } from "@repo/lib/reprint";
 import { bumpRuleVersion } from "@repo/lib/server/list-touch";
-import { asc, eq, gt } from "drizzle-orm";
+import { and, asc, eq, gt } from "drizzle-orm";
 
 import { heartbeat, log } from "../lib/log";
 import { redis } from "../lib/redis";
@@ -75,6 +76,10 @@ export async function refreshListRules() {
 
         rules += 1;
         try {
+          if (def.version !== null && !seasonHasReprints(def.artist, def.season)) {
+            def.version = null;
+            await dropVersion(id, updatedAt);
+          }
           const isRs = def.version === "reprint";
           if (isRs) rsRules += 1;
           // together, so a rejection of any is handled before the others settle
@@ -122,4 +127,12 @@ export async function refreshListRules() {
   } finally {
     refreshBeat.flush();
   }
+}
+
+/** A web from before versions moves a rule to a season without reprints and leaves its version. */
+async function dropVersion(ruleId: number, readAt: string) {
+  await db
+    .update(listRule)
+    .set({ version: null })
+    .where(and(eq(listRule.id, ruleId), eq(listRule.updatedAt, readAt)));
 }
