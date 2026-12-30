@@ -11,7 +11,8 @@ import { useSelectedArtists } from "@/features/artist/use-selected-artists";
 import { FACET_KEYS } from "@/features/filters/facet-keys";
 import { SingleSelect } from "@/features/filters/single-select";
 import { AddToListProvider } from "@/features/list/add-to-list-dialog";
-import { tagText } from "@/features/list/tag-text";
+import { TagBadge } from "@/features/list/tag-label";
+import { TAG_LABEL, tagText } from "@/features/list/tag-text";
 import { collectionName } from "@/features/objekt/collection-name";
 import { ObjektDrawer } from "@/features/objekt/drawer";
 import { useCurrentUser, useUserLists } from "@/features/user/hooks";
@@ -108,7 +109,18 @@ export function BrowseView({ surface, search }: { surface: Surface; search: Feed
       label={m.trade_type_label()}
       options={TYPES.map((item) => ({
         value: item,
-        label: item === "all" ? m.trade_filter_all() : tagText(item),
+        ...(item === "all"
+          ? { label: m.trade_filter_all() }
+          : {
+              label: (
+                <span className="flex items-center gap-2">
+                  <TagBadge tag={item} />
+                  <span aria-hidden>{TAG_LABEL[item].long()}</span>
+                </span>
+              ),
+              text: tagText(item),
+              closedLabel: <TagBadge tag={item} />,
+            }),
         disabled: mutual && item !== "wtt",
       }))}
       value={type}
