@@ -49,7 +49,11 @@ Each task ends with lint, typecheck and build passing for the packages it touche
   Runs: 7 a side; 15 for the last row's new query; old query with versions, 3 for twelve people and 1 for the others. Old and new returned the same pairs in every case with no version, with 1,000 entries given one and with all versioned.
 
   Not ticked: `loadContext` is slower with versions, by more than its spread. `fetchExactWants` reads every versioned row of the want lists asked (ordinary run: 52 lists, 136,116 rows, 62 ms). Decision 6 leaves it to task 5.3. In the last row the new query's median is 31 ms higher with versions, under the 35 ms spread of no version, and it returns 565 pairs against none.
-- [ ] 2.3 Run the alert job on the local copy through each scenario of `specs/web-notifications/spec.md`, with marks set in a throwaway indexer. Verify: each alert comes once, and a second run adds none.
+- [x] 2.3 Run the alert job on the local copy through each scenario of `specs/web-notifications/spec.md`, with marks set in a throwaway indexer. Verify: each alert comes once, and a second run adds none.
+
+  Run 2026-12-30 with the real refresh and alert jobs, each step twice, on a clone of the local copy whose process could reach this machine only. All four scenarios came out as written, 32 checks: no second run added an alert, and a kept want kept its id. Also seen: a copy too new to be marked waits and alerts once after its mark, RS to Any alerts once for what had no reprint, and an RS that leaves its owner again alerts nobody twice.
+
+  One case differs from "Already listed". While the job still reads a new entry again for a late save, for about 20 minutes, Original to RS did alert both people, once, for a reprint listed just before. `web-notifications` (Only a match already waiting can alert later) already says that such a change counts as made before the entry.
 
 ## 3. The interface
 
@@ -59,11 +63,24 @@ Each task ends with lint, typecheck and build passing for the packages it touche
 
 ## 4. Copies, export and the API
 
-- [ ] 4.1 Check the version in Copy as new list, Copy from a list, Keep a copy, the CSV, share text and the Discord format. Verify: `list-copy.test.ts` and `list-csv.test.ts` cover it, and `/api/v1/lists/{slug}/rules` gives `version` in its answer and its documentation.
+- [x] 4.1 Check the version in Copy as new list, Copy from a list, Keep a copy, the CSV, share text and the Discord format. Verify: `list-copy.test.ts` and `list-csv.test.ts` cover it, and `/api/v1/lists/{slug}/rules` gives `version` in its answer and its documentation.
+
+  Run 2026-12-30 through the web's own requests: a want list with six rules (RS, Original with a prio, two Any, Original of Cream02, RS of any season) kept each version and each entry's version as a new list and as Keep a copy (`trade.startSide`, then `list.copyInto`). Copy from a list added RS and Original beside an Any rule of the same words, where they stepped back, and a second copy added nothing. A general copy has no rules. The CSV and the Discord format read "any Binary01 FCO (RS)" and "any B107 (Original) (prio JiWoo)", the latter also with the site in Korean. `/api/v1/lists/{slug}/rules` answers `version`, and its documentation lists it as `original`, `reprint` or null.
 
 ## 5. Before the release
 
-- [ ] 5.1 Walk the whole flow on the local copy with two accounts: each row of Decision 3's table, then change the version, on For you, Browse, a person page, the offer builder and the alert. Verify: every surface agrees.
-- [ ] 5.2 On the local copy, run the web and the worker of the commit before this change against rules with a version, one at a time. Verify: what each does is what design.md, Migration Plan, says, and the next refresh of the new worker corrects it.
+- [x] 5.1 Walk the whole flow on the local copy with two accounts: each row of Decision 3's table, then change the version, on For you, Browse, a person page, the offer builder and the alert. Verify: every surface agrees.
+
+  Run 2026-12-30 with two accounts: one want list with a member of 107Z for each row of the table, 13 in all, and the other account's originals and reprints on a list each. By the table 10 originals and 9 reprints fit. After a change of version of all 14 rules, two of them in the dialog, 8 and 8. Both times these agreed, member by member where the surface names them: For you, the rings on Browse and the person page, Show my matches, the matches the offer builder adds, both of its pickers, and the rules named beside a match. The alert job told of the same 19 before, of none on the change, and of the same 16 once the copies were listed again on new lists. Can swap was not part of the walk: the want list was alone in its post.
+- [x] 5.2 On the local copy, run the web and the worker of the commit before this change against rules with a version, one at a time. Verify: what each does is what design.md, Migration Plan, says, and the next refresh of the new worker corrects it.
+
+  Run 2026-12-30 with the web and the jobs of 835021607.
+
+  - **Old web.** An edit of an RS rule kept RS and added the 239 collections without a reprint as Any. An Any rule or an objekt added by hand beside an RS rule left the RS row, so the list missed originals. A copy of an RS rule was Any. Turn into objekts kept RS.
+  - **Old worker.** Its refresh added the same 239 as Any, and its alert job then told both sides of originals of them.
+  - **The next refresh of the new worker** corrected all of it; after the old worker the rows were the very ones from before, ids included.
+  - **Found and fixed:** the old web moved an RS rule to Cream02 and left its version, and the refresh then wanted the RS of Cream02, which never matches. The refresh now makes such a rule Any.
 - [ ] 5.3 **Production.** Time before and after, with a local build in which `fetchExactWants` also returns the rows of rules that could take a version: `recountPartners`, `fetchViewer`, Browse with Only matches and You give's picker, for the account with the most wants, the one with the most haves and the one with the most such rule rows; `loadContext` and `pairsSql` for the first four cases of 2.2, with how many of the pairs were already told of; and `readRule` with a version for the rule owner who holds the most objekts. Verify: the median and range are here, and the owner agrees before the release.
-- [ ] 5.4 Update `apps/worker/AGENTS.md` (Want alerts, Want-list rules) with the index probe and the deploy order, and say whether another `AGENTS.md` changed. Run `bun run check` and `openspec validate rule-version --strict`. Verify: both pass.
+- [x] 5.4 Update `apps/worker/AGENTS.md` (Want alerts, Want-list rules) with the index probe and the deploy order, and say whether another `AGENTS.md` changed. Run `bun run check` and `openspec validate rule-version --strict`. Verify: both pass.
+
+  `apps/worker/AGENTS.md` has the index probe, the deploy order and what the refresh does with a failed read. No other `AGENTS.md` changed; `packages/api/docs/lists.md` did, under 1.6.
