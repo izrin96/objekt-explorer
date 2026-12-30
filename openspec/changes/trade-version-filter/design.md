@@ -69,9 +69,9 @@ The date is sound because an entry can't be older than the copy it names, and no
 `resolveFeed` then returns, for RS:
 
 - `slugs`: the facets' slugs that are also in `reprintableSlugs()`, and only `slug` when that is set. An empty list returns the empty feed, as facets do today. So RS with only idntt chosen reads no post.
-- `reprintLists`: the list ids of the pairs whose slug is in `slugs`.
+- `reprints`: the pairs whose slug is in `slugs`.
 
-`FeedQuery` gains an optional `reprintLists`. When it is set, `feedWhere` puts this in place of the `slugs` test:
+`FeedQuery` gains an optional `reprints`. When it is set, `feedWhere` puts this in place of the `slugs` test, where `$lists` are the lists of those pairs:
 
 ```sql
 (posts.id = ANY($lists) OR EXISTS (
@@ -82,7 +82,7 @@ The date is sound because an entry can't be older than the copy it names, and no
 ))
 ```
 
-It lets through every post stage 2 keeps, and few others: a copy sold since, a set missing an objekt, a rule's Any beside an exact want. On For you it is joined with the test for the viewer's lists by AND, as the collection filters are. There, `matchIndexOf` gives that test only the viewer's marked copies and the wants a reprint fits, or posts that stage 2 empties would leave a page short.
+It lets through every post stage 2 keeps, and few others: a copy sold since, a set missing an objekt, a rule's Any beside an exact want. On For you it is joined with the test for the viewer's lists by AND. That is not enough alone: a list with a reprint of one collection and an original of the one the viewer wants passes both, and stage 2 then empties it. On production this gave one account 4 people for 93 queries (tasks.md 3.1). So under RS the test for the viewer's lists asks for the match itself to be a reprint: `matchIndexOf` gives it only the viewer's marked copies and the wants a reprint fits, a have or sale side matches when `reprints` holds a pair of that list and a wanted slug, and a want side matches through an entry that is not for the original.
 
 **Original needs nothing in stage 1.** Nearly every post holds an original.
 

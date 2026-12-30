@@ -42,7 +42,7 @@ type Loaded = {
   newest: string;
 };
 
-type PeopleContext = LoadContext & Pick<FeedQuery, "reprintLists"> & { input: PeopleInput };
+type PeopleContext = LoadContext & Pick<FeedQuery, "reprints"> & { input: PeopleInput };
 
 async function loadPeople(ctx: LoadContext, query: FeedQuery, ids: string[]): Promise<Loaded[]> {
   const rows = await fetchPersonRows(query, ids);
@@ -77,7 +77,7 @@ async function loadPeople(ctx: LoadContext, query: FeedQuery, ids: string[]): Pr
 function feedQueryOf(
   ctx: Pick<
     PeopleContext,
-    "viewerId" | "input" | "slugs" | "reprintLists" | "match" | "skipHiddenPosts"
+    "viewerId" | "input" | "slugs" | "reprints" | "match" | "skipHiddenPosts"
   >,
   type: FeedQuery["type"],
 ): FeedQuery {
@@ -85,9 +85,9 @@ function feedQueryOf(
     viewerId: ctx.viewerId,
     type,
     slugs: ctx.slugs,
-    reprintLists: ctx.reprintLists,
+    reprints: ctx.reprints,
     slug: ctx.input.slug ?? null,
-    matches: ctx.match ? matchIndexOf(ctx.match.compared, ctx.reprintLists !== undefined) : null,
+    matches: ctx.match ? matchIndexOf(ctx.match.compared, ctx.reprints !== undefined) : null,
     skipHiddenPosts: ctx.skipHiddenPosts,
   };
 }
@@ -207,7 +207,7 @@ export async function peopleFeed(viewerId: string | null, input: PeopleInput) {
   const empty = { people: [], nextCursor: undefined, collections: {} };
   const resolved = await resolveFeed(viewerId, input);
   if (!resolved) return empty;
-  const { viewer, slugs, match, version, reprintLists } = resolved;
+  const { viewer, slugs, match, version, reprints } = resolved;
   const mode = match ? resolved.mode : "off";
   const { cursor } = input;
 
@@ -219,7 +219,7 @@ export async function peopleFeed(viewerId: string | null, input: PeopleInput) {
     input,
     slugs,
     version,
-    reprintLists,
+    reprints,
     match,
     skipHiddenPosts,
   };

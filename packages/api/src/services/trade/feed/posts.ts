@@ -230,10 +230,10 @@ export async function resolveFeed(viewerId: string | null, input: BrowseFilters)
     chosen ? reprintableSlugs() : null,
     chosen === "reprint" ? reprintSides() : null,
   ]);
-  const { slugs, reprintLists } =
+  const { slugs, reprints } =
     reprintable && reprintsHeld
       ? reprintChoice(facetSlugs, input.slug ?? null, reprintable, reprintsHeld)
-      : { slugs: facetSlugs, reprintLists: undefined };
+      : { slugs: facetSlugs, reprints: undefined };
   if (slugs?.length === 0) return null;
   const version = chosen ? { chosen, reprintable: new Set(reprintable) } : null;
 
@@ -244,5 +244,5 @@ export async function resolveFeed(viewerId: string | null, input: BrowseFilters)
     if (compared.have.size === 0 && compared.want.size === 0) return null;
     match = { userId: viewerId, sides, compared };
   }
-  return { mode, viewer, slugs, match, version, reprintLists };
+  return { mode, viewer, slugs, match, version, reprints };
 }

@@ -24,7 +24,7 @@ Which version a want asks for is in `docs/lists.md` (Wants of one version). On t
 - The viewer's indexes are keyed by match key. Look an entry up with `listsFor` (`lib/trade-viewer.ts`), never with `index.has(entry.slug)`; `matchIndexOf` gives the plain slugs that SQL takes.
 - A cached post entry stays undecided until its cache ends, up to 15 minutes past the 25. That can cost a match and never makes a wrong one.
 - The worker passes its own `undecidedSince` to `mutualPartnerIds`, so that an alert and Can swap agree on a copy just marked.
-- The feed's `version` filter runs in stage 2: `keepsVersion` (`lib/trade-feed.ts`) alone says what Original and RS keep, and a copy whose version is not known shows under neither. `reprintSides` (`services/trade/feed/reprints.ts`) only gives stage 1 a wider set for RS, so that pages fill. A change to what `keepsVersion` keeps under RS needs `mayHoldReprint` (`feed/query.ts`) to stay as wide.
+- The feed's `version` filter runs in stage 2: `keepsVersion` (`lib/trade-feed.ts`) alone says what Original and RS keep, and a copy whose version is not known shows under neither. `reprintSides` (`services/trade/feed/reprints.ts`) only gives stage 1 a wider set for RS, so that pages fill. A change to what `keepsVersion` keeps under RS needs `mayHoldReprint` and `matchesIndex` (`feed/query.ts`) to stay as wide.
 
 ### Caches and Redis
 

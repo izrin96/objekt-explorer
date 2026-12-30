@@ -2,6 +2,7 @@ import { toIndexedArtist, validArtists } from "@repo/cosmo/types/common";
 import { hasReprints, REPRINT_2026 } from "@repo/lib/reprint";
 
 import type { CollectionFilters } from "../schemas/common/filters";
+import { unique } from "./unique";
 
 export const REPRINT_FACETS: CollectionFilters = {
   artist: validArtists.filter((artist) => hasReprints(toIndexedArtist(artist))),
@@ -25,6 +26,10 @@ export function reprintChoice(
     (found) => can.has(found) && (slug === null || found === slug),
   );
   const shown = new Set(slugs);
-  const lists = new Set(sides.flatMap(([listId, held]) => (shown.has(held) ? [listId] : [])));
-  return { slugs, reprintLists: [...lists] };
+  return { slugs, reprints: sides.filter(([, held]) => shown.has(held)) };
+}
+
+export function listsHolding(reprints: readonly ReprintSide[], slugs: readonly string[]) {
+  const asked = new Set(slugs);
+  return unique(reprints.flatMap(([listId, slug]) => (asked.has(slug) ? [listId] : [])));
 }
