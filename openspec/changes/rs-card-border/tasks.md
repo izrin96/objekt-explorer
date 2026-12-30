@@ -7,7 +7,7 @@
 
 ## 2. The stars
 
-- [x] 2.1 `reprint-glow.tsx`: draw a star in one place for the drawer and the card, take the card's 16 from the drawer's, and add `ReprintEdge` (design 3 to 5). Verify: checks pass; stars show on hover and on keyboard focus in a grid and a picker, are gone from the DOM after, and don't show on touch, on a 40 px tile or on a card that isn't RS; a click on a star opens the card.
+- [x] 2.1 `reprint-glow.tsx`: draw a star in one place for the drawer and the card, take the card's 16 from the drawer's, and add `ReprintRimWithStars` (design 3 to 5). Verify: checks pass; stars show on hover and on keyboard focus in a grid and a picker, are gone from the DOM after, and don't show on touch, on a 40 px tile or on a card that isn't RS; a click on a star opens the card.
 
 ## 3. Docs
 

@@ -116,7 +116,6 @@ function StarMark({ star, width, glow }: { star: Star; width: string; glow: [num
   );
 }
 
-/** The drawer's rim standing still, for a picture that shows the RS chip. */
 export function ReprintRim({ ref }: { ref?: Ref<HTMLSpanElement> }) {
   return (
     <span
@@ -127,8 +126,7 @@ export function ReprintRim({ ref }: { ref?: Ref<HTMLSpanElement> }) {
   );
 }
 
-/** The rim of an `ObjektCard`, with stars under a mouse or keyboard focus. */
-export function ReprintEdge() {
+export function ReprintRimWithStars() {
   const ref = useRef<HTMLSpanElement>(null);
   const [stars, setStars] = useState<"off" | "on" | "leaving">("off");
 

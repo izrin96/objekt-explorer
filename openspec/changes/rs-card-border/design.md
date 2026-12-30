@@ -25,11 +25,11 @@ Measured widths: 32 to 40 px in strips, 36 to 96 px in dialogs, offers, trays, t
 ### 2. Two pieces in `reprint-glow.tsx`
 
 - `ReprintRim`: the still rim, with no state. `SetFace` uses it on each objekt it draws when the set shows RS, since the chip stands for all of them. A set with both versions gets none, though it holds a reprint: a rim there would contradict the missing chip.
-- `ReprintEdge`: the rim plus the stars. `ObjektCard` renders it on the chip's condition, between the pin and lock tab and the chip. The faded veil comes later in the card, so it dims the rim and stars as it dims the chip.
+- `ReprintRimWithStars`: the rim plus the stars. `ObjektCard` renders it on the chip's condition, between the pin and lock tab and the chip. The faded veil comes later in the card, so it dims the rim and stars as it dims the chip.
 
 ### 3. The stars are mounted by the card's own listeners
 
-`ReprintEdge` listens for the pointer on the picture and its corner controls, and for focus on the nearest focusable element, which is the card in a grid and the tile in a picker. The stars mount on enter, fade in, and unmount 200 ms after leaving. Only a mouse counts, so touch and pen don't, which is more exact than a media query on a laptop with a touch screen. Focus counts only when it matches `:focus-visible`.
+`ReprintRimWithStars` listens for the pointer on the picture and its corner controls, and for focus on the nearest focusable element, which is the card in a grid and the tile in a picker. The stars mount on enter, fade in, and unmount 200 ms after leaving. Only a mouse counts, so touch and pen don't, which is more exact than a media query on a laptop with a touch screen. Focus counts only when it matches `:focus-visible`.
 
 *Alternatives:* stars always in the DOM and shown with CSS would put 16 animated drawings on every RS card of a page. State in `ObjektCard` would give every card a hook and handlers, RS or not.
 
