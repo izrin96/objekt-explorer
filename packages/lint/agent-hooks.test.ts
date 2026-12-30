@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 
@@ -32,10 +32,9 @@ RPC_ENDPOINT=https://rpc.test/v2/a1b2c3d4e5f6a7b8c9d0e1f2
 `;
 
 describe("hiding secrets", () => {
-  const redact = redactor(
-    secretsIn(ENV),
-    secretsIn("DATABASE_URL=postgres://postgres:postgres@localhost/main"),
-  );
+  const redact = redactor(secretsIn(ENV));
+  const hides = (env: string, text: string, example = "") =>
+    redactor(secretsIn(env), example)(text);
 
   test("hides a value wherever it stands, commented-out ones too", () => {
     expect(redact("x=key-1234-abcd;")).toBe("x=[redacted API_KEY];");
@@ -57,17 +56,34 @@ describe("hiding secrets", () => {
     );
   });
 
-  test("leaves short values, numbers, plain addresses and local defaults alone", () => {
-    const text = "abc123 12345678 https://example.test/a postgres";
+  test("leaves short values, numbers, words, plain addresses and local logins alone", () => {
+    const text = "abc123 12345678 https://example.test/a https://example.test/b";
     expect(redact(text)).toBe(text);
-    const local = redactor(
-      secretsIn(
-        "DATABASE_URL=postgresql://postgres:postgres@localhost:5432/copy\nREDIS_URL=redis://127.0.0.1:6379",
-      ),
-      secretsIn("DATABASE_URL=postgres://postgres:postgres@localhost:5432/main"),
+    const local = "DATABASE_URL=postgresql://postgres:Passw0rd-1@localhost:5432/copy";
+    expect(hides(local, `${local} Passw0rd-1`)).toBe(`${local} Passw0rd-1`);
+    expect(hides("SMOKE_PASSWORD=password", "the password field")).toBe("the password field");
+    const keyed = "RPC=https://Hoster.test/a1b2c3d4e5f6a7b8c9d0e1f2";
+    expect(hides(keyed, "https://x.test")).toBe("https://x.test");
+  });
+
+  test("hides an email address unless the repo publishes it", () => {
+    const env = "SMOKE_EMAIL=me@home.test\nCONTACT_EMAIL=hello@site.test";
+    expect(hides(env, "me@home.test hello@site.test", "MAIL_FROM=hello@site.test")).toBe(
+      "[redacted SMOKE_EMAIL] hello@site.test",
     );
-    const addresses = "postgresql://postgres:postgres@localhost:5432/copy redis://127.0.0.1:6379";
-    expect(local(addresses)).toBe(addresses);
+  });
+
+  test("hides every form a value takes", () => {
+    const value = 'ab"cd\\ef-1';
+    expect(hides(`API_KEY='${value}'`, JSON.stringify({ key: value }))).toBe(
+      '{"key":"[redacted API_KEY]"}',
+    );
+    const pem = `SIGN_KEY="-----BEGIN KEY-----\nMIIEvQIBADANBgkqhkiG9w0\nshort\n-----END KEY-----"`;
+    expect(hides(pem, "12\tMIIEvQIBADANBgkqhkiG9w0")).toBe("12\t[redacted SIGN_KEY]");
+    const proxy = "COSMO_PROXY=user:proxyPass9@10.1.2.3:8080";
+    expect(hides(proxy, "proxyPass9 http://user:proxyPass9@10.1.2.3:8080/")).toBe(
+      "[redacted COSMO_PROXY] http://[redacted COSMO_PROXY]/",
+    );
   });
 
   test("keeps the shape of a result", () => {
@@ -220,6 +236,19 @@ describe("in a repository", () => {
     });
     expect(failed).toContain("API_KEY");
     expect(failed).not.toContain("key-1234-abcd");
+  });
+
+  test("an env file that can't be read is reported", () => {
+    mkdirSync(join(dir, ".env"));
+    const { out } = hook("redact-secrets.ts", {
+      hook_event_name: "PostToolUse",
+      tool_response: { stdout: "fine" },
+    });
+    expect(JSON.parse(out).hookSpecificOutput).toEqual({
+      hookEventName: "PostToolUse",
+      additionalContext: expect.stringContaining(join(dir, ".env")),
+    });
+    rmdirSync(join(dir, ".env"));
   });
 
   test("a hidden value is not written back over the real one", () => {
