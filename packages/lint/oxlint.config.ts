@@ -142,6 +142,8 @@ export default defineConfig({
         fixStyle: "inline-type-imports",
       },
     ],
+    "typescript/no-explicit-any": "error",
+    "typescript/ban-ts-comment": "error",
     "typescript/unbound-method": "off",
     "typescript/restrict-template-expressions": "off",
     "import/no-duplicates": "error",
