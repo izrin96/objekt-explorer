@@ -2,7 +2,7 @@
 
 ## Context
 
-See proposal.md for why. What the code and the data say today, and how sure each part is. "Local copy" is `prodcopy`, taken on 2026-12-19: no entry in it has a version, and it has no indexer data.
+See proposal.md for why. What the code and the data say today, and how sure each part is. "Local copy" is `prodcopy`, taken on 2026-12-19: no entry in it has a version, and it has no indexer data. "Production" is the read of task 1.2, 2026-12-30 22:30 UTC.
 
 | Question | Answer | Sure |
 | --- | --- | --- |
@@ -11,10 +11,10 @@ See proposal.md for why. What the code and the data say today, and how sure each
 | Which wins on one list? | An exact version beats Any, whoever wrote either (`lib/exact-wants.ts`). So an RS rule written as it is would silence an Any added by hand. | Certain |
 | Would that matter? | In 4,959 places on 55 lists, a rule and an entry by hand want the same collection that can be a reprint. In 835 places two rules do. | Measured, local copy |
 | Which collections can be a reprint? | `canBeReprint`: online, tripleS or ARTMS, the five 01 seasons. 6,005 collections. | Certain |
-| Which have one? | The sale sold 3,932 First and Double collections, and grids can make the 801 Specials. So about 1,270 of the 6,005 (21%) should have none, less the few that spins add. | Worked out from `docs/objekts.md` and the local collection table. The real number is not read |
-| Where can that be read? | Only in the indexer: `objekt_variant` joined to `objekt`. It held about 42,000 reprints one day into the five-day sale. | Certain; today's size is not known |
+| Which have one? | 4,218 of the 6,005 (70%), by artist and class under task 1.2. The sale still ran, so more will. | Measured, production |
+| Where can that be read? | Only in the indexer: `objekt_variant` joined to `objekt`. It held 76,724 reprints, with the sale still running. | Measured, production |
 | When is a rule refreshed? | Every 10 minutes, and marks are written every 5. The spec promises 15 minutes. | Certain |
-| How many rows could get a version? | 248,075 of the 534,849 rule rows, on 231 lists, if every rule that can took a version. The median such list has 426, the largest 6,005; one person has 15,560. | Measured, local copy: the most it could be |
+| How many rows could get a version? | 303,470 of the 656,211 rule rows, on 269 lists, if every rule that can (373 of 690) took a version. On the local copy it was 248,075 of 534,849, on 231 lists: the median such list has 426, the largest 6,005; one person has 15,560. | Measured, production and local copy: the most it could be |
 
 ## Goals / Non-Goals
 
@@ -38,9 +38,13 @@ The owner confirmed the behaviour in Decisions 2 to 5 on 2026-12-31: what an RS 
 
 One new read in `services/objekt/reprint.ts`, `reprintedSlugs()`: the distinct collections of the copies marked `reprint`. `readRule` narrows an RS rule's collections with it, so covers, owned, can match, the range and See the objekts all follow.
 
-- The refresh reads it once a run, and only when a rule is RS. That is also how it learns of a new reprint: the next run inserts the row, and the row alerts as any new want.
-- The API reads it through `getCache` for 5 minutes. The worker can't import Redis from the API (`import-boundary.test.ts`), so the caller passes the set in.
-- If the read fails, or returns nothing while RS rules exist, the run leaves RS rules as they are. An empty answer means the table is being rebuilt.
+The read takes 1.2 to 5.0 s on production (task 1.2), too long for a dialog that asks again at each choice. So the worker makes it and keeps the answer in Redis, and the API reads it there (the owner, 2026-12-31).
+
+- **What is kept:** `list:reprinted-slugs:1`, a JSON array of the slugs, for 3 hours. Key, lifetime and read stand together in `reprint.ts`, which both sides import. One `SET` writes it whole, so no reader finds half of it. An empty answer is never kept by the worker.
+- **When the worker reads:** at the first RS rule of a run, once however many there are, and never from Redis, since that is how a run learns of a new reprint: it inserts the row, and the row alerts as any new want. A run with no RS rule reads only when the kept set is gone or over an hour old. The dialog then finds a set before the first RS rule exists, for at most one read an hour. Until that first rule is saved, a new reprint can be missing from the dialog for an hour and one run.
+- **When the API reads:** only when Redis has none, or can't be reached. It keeps its answer under the same key, so the slow read is made once. An empty one it keeps for a second.
+- **The caller passes the set in.** The worker can't import Redis from the API (`import-boundary.test.ts`), and `readRule` refuses an RS rule without a set.
+- **If the read fails, or returns nothing,** the run leaves RS rules as they are. An empty answer means the table is being rebuilt. The API can't save from one either: with an empty set an RS rule covers nothing, and such a rule is refused.
 
 *Alternative: want every collection that could be a reprint.* No new read, and it matches the same copies. But the counts would be wrong for good: "RS of every tripleS Double" would say 2,016 where the sale sold 1,127. The tile is what a seller reads.
 
@@ -71,7 +75,7 @@ The row that comes back has a new id. `want_alert_sent` still stops a match alre
 
 For a rule with a version, `heldSlugs` also reads each held copy's mark and mint time, and counts a copy only when its `copyVersion` is the one wanted, or any copy where the want is null. A copy too new to be marked counts as neither, so an RS rule wants an objekt up to about 35 minutes after its owner bought the RS.
 
-482 of the 617 rules skip what is owned, 260 of the 312 that could take a version. Going by collection instead, an owner of the original would find that an RS rule skips the very objekt they are after.
+On production 309 of the 373 rules that could take a version skip what is owned. Going by collection instead, an owner of the original would find that an RS rule skips the very objekt they are after.
 
 ### 5. Changing the version keeps the rows
 
@@ -84,7 +88,7 @@ For a rule with a version, `heldSlugs` also reads each held copy's mark and mint
 
 ### 6. Two readers do change
 
-**The alert query.** For each pair already told of, `pairsSql` tests `(want list, slug) IN (every row with a version)`. Postgres hashes that set while it expects it to fit in `hash_mem`: with the default 8 MB, up to 174,762 rows. Past that it reads the whole set for each pair. On the local copy, with rule rows as a stand-in:
+**The alert query.** For each pair already told of, `pairsSql` tests `(want list, slug) IN (every row with a version)`. Postgres hashes that set while it expects it to fit in `hash_mem`: with the default 8 MB, which production has too, up to 174,762 rows. Past that it reads the whole set for each pair. On the local copy, with rule rows as a stand-in:
 
 | Versioned rows | Plan | Time |
 | --- | --- | --- |
@@ -122,14 +126,14 @@ On a tile the mark stands after the name, before the ratio chip, in `RuleFace`, 
 ## Risks / Trade-offs
 
 - [Many rules take a version and the alert job slows down] → Decision 6, timed before release (tasks 2.2 and 5.3).
-- [`reprintedSlugs()` is slow: it reads every reprint, and the set only grows] → once a run in the worker, cached in the API, timed in task 1.2. If it takes over a second, the worker stores the set and the API reads that.
+- [`reprintedSlugs()` is slow: it reads every reprint, and the set only grows] → the worker makes the read and the API takes the kept set (Decision 2). Only when the worker has been down for 3 hours, or Redis is, does someone wait for it.
 - [The dialog says "78 can match" and the tile "76 objekts", when 2 are wanted by hand] → accepted. The dialog's preview does not know the list.
 - [An RS rule can't be saved before the first reprint of what it describes] → accepted: it would show 0 objekts.
 - [Any to RS on a wide rule alerts sellers of the RS of everything the owner holds as an original] → as many alerts as adding that rule would send, and each seller is told once.
 
 ## Migration Plan
 
-One migration: `list_rule.version` with a check on its two values, and a `lock_timeout` as in the last ones. The table has 617 rows, so there is no rewrite and no index.
+One migration: `list_rule.version` with a check on its two values, and a `lock_timeout` as in the last ones. The table has 690 rows, so there is no rewrite and no index.
 
 One release, in this order:
 

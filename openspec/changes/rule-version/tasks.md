@@ -7,7 +7,25 @@ Each task ends with lint, typecheck and build passing for the packages it touche
 ## 1. The rule and its rows
 
 - [x] 1.1 Add `list_rule.version` to `packages/db/src/schema.ts` and write the migration (design.md, Migration Plan). Verify: a second `db:generate` finds nothing to change; on the local copy it runs in under a second and gives up while another session holds the table; the web and worker of the commit before it add, edit and refresh a rule on the new schema.
-- [ ] 1.2 **Production.** Read how many copies are marked `reprint`, how many collections they cover by season and class, and time `reprintedSlugs()` five times with its plan. Read `work_mem` and `hash_mem_multiplier`, and how many rules and rule rows could take a version. Verify: the numbers are here and correct design.md where it says "not known"; if the read takes over a second, the owner sees it before 1.4.
+- [x] 1.2 **Production.** Read how many copies are marked `reprint`, how many collections they cover by season and class, and time `reprintedSlugs()` five times with its plan. Read `work_mem` and `hash_mem_multiplier`, and how many rules and rule rows could take a version. Verify: the numbers are here and correct design.md where it says "not known"; if the read takes over a second, the owner sees it before 1.4.
+
+  Read 2026-12-30 22:30 UTC, load 1.2 to 3.5, with the sale still running.
+
+  - 76,724 copies are marked `reprint`: 69,705 from the sale, 4,503 from spins, 2,421 from grids, 95 from Cosmo. They are of 4,218 of the 6,005 eligible collections:
+
+  | Artist | Class | With a reprint | Online in all |
+  | --- | --- | --- | --- |
+  | tripleS | First | 1,848 | 1,880 |
+  | tripleS | Double | 1,127 | 2,016 |
+  | tripleS | Special | 401 | 647 |
+  | tripleS | Premier (Ever01) | 4 | 24 |
+  | ARTMS | First | 363 | 500 |
+  | ARTMS | Double | 405 | 629 |
+  | ARTMS | Special | 70 | 154 |
+
+  - The read of `reprintedSlugs()` (distinct slugs, `objekt_variant` joined to `objekt` and `collection`) took 4,977, 2,498, 1,884, 1,967 and 1,224 ms. Its plan makes one primary-key lookup on `objekt` for each reprint; 0.27 to 0.62 s of it is JIT. Over a second, so the owner saw it and chose on 2026-12-31 that the worker keeps the set in Redis (Decision 2).
+  - `work_mem` is 4 MB and `hash_mem_multiplier` 2 on both databases.
+  - 373 of 690 rules, on 269 lists, could take a version, and 309 of them skip what is owned. They hold 303,470 of the 656,211 rule rows. 248 entries by hand have a version.
 - [x] 1.3 Put `version` in `ListRuleDef`, both inputs, `ruleDef`, `ruleDefSchema`, `ruleDefKey`, `ruleLabel` and `ruleLine`, and give `expandRule` a version for each slug (Decision 1). Give `ruleEntryDiff` the rows to update (Decision 5). Verify: `list-rule.test.ts` covers Any, Original and RS over a season with and without reprints and over any season, an input with no version, and each line of "A rule's version in exports"; `rule-entries.test.ts` covers a change of version that keeps every id.
 - [ ] 1.4 Add `reprintedSlugs()` and read held copies by version in `heldSlugs`; pass both through `readRule` for the API and `refresh-list-rules.ts` (Decisions 2 and 4). Verify: tests cover an owner with the original only, the RS only, both, and a copy too new to be marked; a refresh whose read fails or is empty leaves RS rules as they are; the worker's import-boundary test passes.
 - [ ] 1.5 Add `dropCovered`, call it from every writer Decision 3 names, leave covered collections out of the sync, and take the list's lock first in `updateRule` and in the refresh of a versioned rule. Copy the version in `insertRuleCopies`. Verify on the local copy: each row of Decision 3's table, through each writer; an edit, a refresh and an add of the same list at once end without a deadlock and with no versioned rule row beside an Any; Turn into objekts keeps versions.
