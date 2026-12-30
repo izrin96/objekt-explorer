@@ -1,14 +1,8 @@
 // PreToolUse hook (Bash): an agent's merge into main, or push of it, waits until the commits that
 // would be new there were reviewed. record-review.ts keeps what each reviewer read. Exit 2 blocks.
 // The owner's own merges in a terminal never pass here.
-import { git, lines, readReviews } from "./git";
-import {
-  filesWithNewComments,
-  gitSteps,
-  neededReviews,
-  refPushedToMain,
-  type ReviewKind,
-} from "./review-rules";
+import { commitsForMain, git, lines, readReviews } from "./git";
+import { filesWithNewComments, gitSteps, neededReviews, type ReviewKind } from "./review-rules";
 
 const input = await Bun.stdin.json().catch(() => ({}));
 const command: string = input?.tool_input?.command ?? "";
@@ -55,15 +49,10 @@ function check(dir: string, head: string, onMain: string[]) {
 }
 
 for (const step of gitSteps(command, input.cwd ?? process.cwd())) {
-  const { dir, moved } = step;
-  const isBranch = moved && (moved.isNew || git(dir, "rev-parse", "--verify", `refs/heads/${moved.to}`));
-  const branch = isBranch ? moved.to : git(dir, "branch", "--show-current");
-  if (!branch) continue;
-  const heads =
-    step.kind === "push" ? [refPushedToMain(step, branch)] : branch === "main" ? step.refs : [];
+  const { dir } = step;
   const onMain = step.kind === "push" ? ["origin/main"] : ["main", "origin/main"];
-  for (const ref of heads) {
-    const head = ref && git(dir, "rev-parse", "--verify", "--quiet", `${ref}^{commit}`);
+  for (const ref of commitsForMain(step)) {
+    const head = git(dir, "rev-parse", "--verify", "--quiet", `${ref}^{commit}`);
     const known = onMain.filter((name) => git(dir, "rev-parse", "--verify", "--quiet", name));
     if (head && known.length > 0) check(dir, head, known);
   }

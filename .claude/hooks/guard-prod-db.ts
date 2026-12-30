@@ -4,6 +4,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { isLocalHost } from "./secret-rules";
+
 const input = await Bun.stdin.json().catch(() => ({}));
 const command: string = input?.tool_input?.command ?? "";
 
@@ -40,7 +42,7 @@ if (appWrite) {
     ? /^DATABASE_URL=["']?([^"'\n]+)/m.exec(readFileSync(envLocal, "utf8"))?.[1]
     : undefined;
   const host = url ? URL.parse(url)?.hostname : undefined;
-  if (!host || !["localhost", "127.0.0.1", "::1", "[::1]"].includes(host)) {
+  if (!isLocalHost(host)) {
     block(
       "Blocked: DATABASE_URL resolves to the production database (root .env). Migrations and pushes run only when .env.local sets DATABASE_URL to a local host; otherwise ask the user.",
     );

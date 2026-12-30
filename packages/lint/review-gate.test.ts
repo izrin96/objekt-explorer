@@ -1,9 +1,6 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { plainEnv } from "../../.claude/hooks/git";
 import {
   filesWithNewComments,
   gitSteps,
@@ -12,11 +9,11 @@ import {
   parseReviews,
   refPushedToMain,
 } from "../../.claude/hooks/review-rules";
+import { tempRepo } from "./temp-repo";
 
 // a test here starts dozens of git and hook processes, past bun's 5 s default on a busy machine
 setDefaultTimeout(30_000);
 
-const hooks = join(import.meta.dir, "..", "..", ".claude", "hooks");
 const steps = (command: string) => gitSteps(command, "/repo");
 
 describe("reading the command", () => {
@@ -43,6 +40,42 @@ describe("reading the command", () => {
     expect(steps("git checkout topic && git checkout - && git merge topic")).toMatchObject([
       { moved: undefined },
     ]);
+  });
+
+  test("reads what a substitution runs, quotes and all", () => {
+    const topic = [{ kind: "merge", dir: "/repo", refs: ["topic"] }];
+    expect(steps('out=$(git merge "topic" 2>&1)')).toMatchObject(topic);
+    expect(steps('echo "$(git merge "topic" 2>&1)" `date`')).toMatchObject(topic);
+    expect(steps('cd /x; out=$(git -C "/repo" merge --no-ff topic)')).toMatchObject(topic);
+    expect(steps('out=$(git push origin "topic:main")')).toMatchObject([
+      { kind: "push", refspecs: ["topic:main"] },
+    ]);
+    expect(steps("echo '$(git merge topic)' \"\\$(git merge topic)\"")).toEqual([]);
+    expect(steps("echo $(case x in x) git merge topic;; esac)")).toMatchObject(topic);
+    expect(steps('echo "$(case x in (x) git merge topic;; esac)"')).toMatchObject(topic);
+    expect(steps("git merge $(echo in case) topic")[0]).toMatchObject({ refs: ["$()", "topic"] });
+  });
+
+  test("a stray quote in a comment hides nothing", () => {
+    expect(steps("# don't\ngit merge topic")).toMatchObject([{ kind: "merge" }]);
+  });
+
+  test("follows a folder kept in a variable, and reads past a $(…)", () => {
+    expect(steps(`M=/main; W=$(git -C $M rev-parse HEAD); git -C $M merge topic`)).toMatchObject([
+      { kind: "merge", dir: "/main", refs: ["topic"] },
+    ]);
+    expect(steps("git -C $UNKNOWN merge topic")).toMatchObject([{ dir: "/repo/$UNKNOWN" }]);
+  });
+
+  test("an option kept in a variable hides no merge or push", () => {
+    const push = 'T=; if [ -n "$DRY" ]; then T=--dry-run; fi; git push origin $T topic:main';
+    expect(steps(push)).toHaveLength(1);
+    expect(steps('F=; [ -n "$X" ] && F=" --abort"; git merge $F topic')).toHaveLength(1);
+  });
+
+  test("a long quoted line is read in time", () => {
+    const line = `echo "${"<(".repeat(60_000)}" && git merge topic`;
+    expect(steps(line)).toHaveLength(1);
   });
 
   test("reads on after a heredoc", () => {
@@ -109,40 +142,9 @@ describe("what a change needs", () => {
 });
 
 describe("in a repository", () => {
-  let repo = "";
+  const { dir: repo, git, commit, hook, remove } = tempRepo();
   let base = "";
 
-  const git = (...args: string[]) => {
-    const run = Bun.spawnSync(
-      [
-        "git",
-        "-c",
-        "user.name=t",
-        "-c",
-        "user.email=t@t",
-        "-c",
-        "core.hooksPath=/dev/null",
-        ...args,
-      ],
-      { cwd: repo, env: plainEnv() },
-    );
-    if (run.exitCode !== 0) throw new Error(run.stderr.toString());
-    return run.stdout.toString().trim();
-  };
-  const commit = (file: string) => {
-    writeFileSync(join(repo, file), `// ${crypto.randomUUID()}\n`);
-    git("add", "-A");
-    git("commit", "-qm", file);
-    return git("rev-parse", "HEAD");
-  };
-  const hook = (name: string, input: object) => {
-    const run = Bun.spawnSync(["bun", join(hooks, name)], {
-      cwd: repo,
-      env: plainEnv(),
-      stdin: Buffer.from(JSON.stringify({ cwd: repo, ...input })),
-    });
-    return { code: run.exitCode, out: run.stdout.toString(), err: run.stderr.toString() };
-  };
   const run = (command: string) => hook("guard-merge.ts", { tool_input: { command } });
   const review = (kind: string, from: string, to: string, agent_type: string) =>
     hook("record-review.ts", {
@@ -151,12 +153,10 @@ describe("in a repository", () => {
     });
 
   beforeAll(() => {
-    repo = mkdtempSync(join(tmpdir(), "review-gate-"));
-    git("init", "-qb", "main");
     base = commit("start.ts");
     git("update-ref", "refs/remotes/origin/main", base);
   });
-  afterAll(() => rmSync(repo, { recursive: true, force: true }));
+  afterAll(remove);
 
   test("a branch merges once both reviews are in, and later commits are named", () => {
     git("checkout", "-qb", "topic");
@@ -169,6 +169,9 @@ describe("in a repository", () => {
     expect(run(`git checkout one.ts && ${merge}`).code).toBe(2);
     expect(run(`git checkout topic && ${merge}`).code).toBe(0);
     expect(run(`git checkout -b wip && ${merge}`).code).toBe(0);
+
+    expect(run(`cd / && out=$(git -C "${repo}" merge --no-ff "topic" 2>&1)`).code).toBe(2);
+    expect(run('out=$(git push origin "topic:main")').code).toBe(2);
 
     review("code", git("rev-parse", `${two}~1`), two, "general-purpose");
     expect(run(merge).err).toContain("code review");

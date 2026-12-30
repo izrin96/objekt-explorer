@@ -32,6 +32,13 @@ if (/^\.(agents|claude)\/skills\/openspec(-[^/]+)?\//.test(path)) {
   );
 }
 
+const text = `${input.tool_input.content ?? ""}${JSON.stringify(input.tool_input.edits ?? input.tool_input.new_string ?? "")}`;
+if (/(^|\/)\.env(\.local)?$/.test(path) && text.includes("[redacted ")) {
+  block(
+    `Blocked: this would write a hidden value over the real one in ${path}. Change it with a command that leaves the other lines alone.`,
+  );
+}
+
 const shipped =
   /^packages\/db\/migrations\/.+\/migration\.sql$/.test(path) ||
   path.startsWith("packages/db/indexer-migrations/") ||
