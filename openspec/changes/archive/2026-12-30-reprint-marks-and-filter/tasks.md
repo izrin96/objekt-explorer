@@ -29,5 +29,5 @@ Each task ends with lint, typecheck and build passing for the packages it touche
 ## Workflow follow-up
 
 - A native reader checks the ko and ja strings.
-- Deploy the web and the worker, in either order. A day later, read-only: a new wrong-copy notification of a reprint carries `reprint` in its payload, and Sentry is clean.
+- Deploy the web and the worker, in either order. A day later, read-only: a new wrong-copy notification of a reprint carries `reprint` in its payload, and Sentry is clean. Read on 2026-12-30: Sentry clean; 10 wrong copies since the release, none of their 20 objekts a reprint, so the payload is still to be seen.
 - Archive this change before `original-and-reprint-price`, which reuses `ObjektVersion` and `versionOf`.

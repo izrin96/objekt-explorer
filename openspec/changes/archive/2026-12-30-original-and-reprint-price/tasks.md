@@ -48,6 +48,6 @@ Build this after `another-price-on-a-list` and `reprint-marks-and-filter` are ar
 
 - A native reader checks the ko and ja strings.
 - Before the deploy, the owner runs the migration on production at a quiet time. It gives up after 2 seconds if it can't get the lock; run it again.
-- A day later, read-only on production: count the entries by `version`, count collections with more than one ask on a side (about 15 before the release), and check that Sentry is clean.
+- A day later, read-only on production: count the entries by `version`, count collections with more than one ask on a side (about 15 before the release), and check that Sentry is clean. Done on 2026-12-30: 1 Original and 1 RS entry on sale lists, 1 and 126 on want lists (14 lists); 13 collections with more than one ask on a side of an unlinked sale list, none touched since the release; Sentry clean.
 - After two weeks, remove the add path for input without `versions`.
 - Archive this change before `want-a-version` is built.
