@@ -11,6 +11,8 @@ const ARTISTS_2026: ValidObjekt["artist"][] = [...REPRINT_2026.artists];
 const SEASONS_2026: string[] = [...REPRINT_2026.seasons];
 const CLOSING_2026 = OPENING_2026 + SEASONS_2026.length * DAY_MS;
 const LATE_DELIVERY_MS = HOUR_MS;
+/** How long after the whole sale's end an objekt paid with COMO is still taken for a late purchase. */
+const LATE_PURCHASE_MS = 7 * DAY_MS;
 
 export const REPRINT_SALES = ARTISTS_2026.flatMap((artist) =>
   SEASONS_2026.map((season, day) => ({
@@ -19,12 +21,14 @@ export const REPRINT_SALES = ARTISTS_2026.flatMap((artist) =>
     seasons: [season],
     from: OPENING_2026 + day * DAY_MS,
     until: OPENING_2026 + (day + 1) * DAY_MS + LATE_DELIVERY_MS,
+    lateUntil: CLOSING_2026 + LATE_PURCHASE_MS,
   })).concat({
     artist,
     class: "Double",
     seasons: SEASONS_2026,
     from: OPENING_2026,
     until: CLOSING_2026 + LATE_DELIVERY_MS,
+    lateUntil: CLOSING_2026 + LATE_PURCHASE_MS,
   }),
 );
 
@@ -37,8 +41,11 @@ export const REPRINT_SEASONS = REPRINT_SALES.flatMap(({ artist, seasons }) =>
   seasons.map((season) => ({ artist, season })),
 );
 
+export const SOLD_CLASSES = new Set(REPRINT_SALES.map((sale) => sale.class));
+
 /** The longest wait seen between a lock and its Special was 72 seconds. */
 export const GRID_WINDOW_MS = 2 * MINUTE_MS;
+export const LATE_SPIN_MS = HOUR_MS;
 const GRID_SIZE: Record<number, number> = { 1: 8, 2: 8, 3: 4 };
 
 type Kind = Pick<ValidObjekt, "artist" | "class" | "collectionNo" | "onOffline"> & {
@@ -68,6 +75,8 @@ export type Facts = {
   spins: ReprintSpin[];
   /** in the order the chain's calls name them */
   locks: Lock[];
+  /** by token id: whether COMO came with the mint; only the `unexplained` ones need it */
+  paid: ReadonlyMap<string, boolean>;
   knownReprints: ReadonlySet<string>;
   cosmo: ReadonlyMap<string, boolean>;
 };
@@ -79,14 +88,14 @@ const inReprintSeason = (mint: ReprintMint) =>
   mint.onOffline === "online" &&
   REPRINT_SEASONS.some((s) => s.artist === mint.artist && s.season === mint.season);
 
-const soldAsReprint = (mint: ReprintMint) =>
+const soldAsReprint = (mint: ReprintMint, end: "until" | "lateUntil" = "until") =>
   REPRINT_SALES.some(
     (sale) =>
       sale.artist === mint.artist &&
       sale.seasons.includes(mint.season) &&
       sale.class === mint.class &&
       mint.at >= sale.from &&
-      mint.at < sale.until,
+      mint.at < sale[end],
   );
 
 const isGridMade = (mint: ReprintMint) => mint.class === "Special" && mint.onOffline === "online";
@@ -173,10 +182,46 @@ function explain({ mints, spins, locks }: Events) {
   return { grids, spinOf };
 }
 
+const isUnexplained = (mint: ReprintMint, spinOf: ReadonlyMap<string, string>) =>
+  inReprintSeason(mint) &&
+  SOLD_CLASSES.has(mint.class) &&
+  !spinOf.has(mint.id) &&
+  !soldAsReprint(mint);
+
+/** The First and Double neither a spin nor their own sale explains; only their receipt can tell. */
+export function unexplained(events: Events, from: number, to: number) {
+  const { spinOf } = explain(events);
+  return events.mints.filter(
+    (mint) => mint.at >= from && mint.at < to && isUnexplained(mint, spinOf),
+  );
+}
+
+/** A mint without COMO was spun: it takes the latest spin of the hour before that has no result. */
+function pairLateSpins({ mints, spins, paid }: Facts, spinOf: Map<string, string>) {
+  const used = new Set(spinOf.values());
+  const latestFirst = spins.toSorted(byTime).toReversed();
+  for (const mint of mints.toSorted(byTime)) {
+    if (paid.get(mint.tokenId) !== false || !isUnexplained(mint, spinOf)) continue;
+    const spin = latestFirst.find(
+      (event) =>
+        event.address === mint.address &&
+        event.artist === mint.artist &&
+        event.season === mint.season &&
+        event.at <= mint.at &&
+        mint.at - event.at <= LATE_SPIN_MS &&
+        !used.has(event.id),
+    );
+    if (!spin) continue;
+    used.add(spin.id);
+    spinOf.set(mint.id, spin.id);
+  }
+}
+
 /** An objekt depends only on ones minted before it, so one pass in mint order settles chains. */
 export function decideReprints(facts: Facts, from: number, to: number) {
-  const { mints, spins, knownReprints, cosmo } = facts;
+  const { mints, spins, paid, knownReprints, cosmo } = facts;
   const { grids, spinOf } = explain(facts);
+  pairLateSpins(facts, spinOf);
   const tokenOf = new Map(spins.map((spin) => [spin.id, spin.tokenId]));
   const reprints = new Set(knownReprints);
 
@@ -192,7 +237,12 @@ export function decideReprints(facts: Facts, from: number, to: number) {
         ? { reprint: answers.has(true), way: "grid" }
         : { reprint: null, way: null };
     }
-    return { reprint: false, way: null };
+    if (!SOLD_CLASSES.has(mint.class)) return { reprint: false, way: null };
+    const bought = paid.get(mint.tokenId);
+    if (bought === undefined) return { reprint: null, way: null };
+    return bought && soldAsReprint(mint, "lateUntil")
+      ? { reprint: true, way: "sale" }
+      : { reprint: false, way: null };
   };
 
   const decisions: Decision[] = [];

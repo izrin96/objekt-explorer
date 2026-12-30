@@ -14,6 +14,7 @@ import {
   type ReprintMint,
   type ReprintSpin,
   type Stored,
+  unexplained,
 } from "./reprint-rule";
 
 const RIN = "0x1111111111111111111111111111111111111111";
@@ -86,6 +87,7 @@ function decide(facts: Partial<Facts>, from = 0, to = 30 * DAY) {
       mints: [],
       spins: [],
       locks: [],
+      paid: new Map(facts.mints?.map((m) => [m.tokenId, false])),
       knownReprints: new Set(),
       cosmo: new Map(),
       ...facts,
@@ -225,6 +227,95 @@ describe("a Double", () => {
   test("bought together with a First keeps that First from the spin", () => {
     const mints = together("bundle", [double("2", 2 * MINUTE), mint("3", 2 * MINUTE)]);
     expect(decide({ mints, spins: [spin("1", MINUTE)] })).toEqual({ "2": true, "3": true });
+  });
+});
+
+describe("a First or Double with no explanation", () => {
+  const LATE = DAY + 11 * 60 * MINUTE;
+  const FOUR_HOURS = 4 * 60 * MINUTE;
+  const paid = (...tokenIds: string[]) => new Map(tokenIds.map((tokenId) => [tokenId, true]));
+  const unpaid = (...tokenIds: string[]) => new Map(tokenIds.map((tokenId) => [tokenId, false]));
+
+  test("is asked about, and nothing else is", () => {
+    const mints = [
+      mint("in-sale", MINUTE),
+      mint("late", LATE),
+      mint("late-double", 6 * DAY, { class: "Double", collectionNo: "326Z" }),
+      mint("spun", LATE + MINUTE, { address: MIA }),
+      special("no-lock", LATE),
+      mint("premier", LATE, { class: "Premier", collectionNo: "401Z" }),
+      mint("scan", LATE, { onOffline: "offline" }),
+      mint("other-season", LATE, { season: "Divine02" }),
+      mint("after-span", 8 * DAY),
+    ];
+    const spins = [spin("1", LATE, { address: MIA })];
+    const asked = unexplained({ mints, spins, locks: [] }, OPENING, OPENING + 7 * DAY);
+    expect(asked.map((m) => m.tokenId)).toEqual(["late", "late-double"]);
+  });
+
+  test("paid after its own sale opened, up to a week after the whole sale, was bought", () => {
+    const week = 12 * DAY;
+    const late = (at: number, extra?: Partial<ReprintMint>) =>
+      decide({ mints: [mint("1", at, extra)], paid: paid("1") }, -DAY);
+    expect(late(LATE)).toEqual({ "1": true });
+    expect(late(week - SECOND)).toEqual({ "1": true });
+    expect(late(week)).toEqual({ "1": false });
+    expect(late(-SECOND)).toEqual({ "1": false });
+    expect(late(MINUTE, { season: "Ever01" })).toEqual({ "1": false });
+    expect(late(6 * DAY, { class: "Double", collectionNo: "326Z" })).toEqual({ "1": true });
+  });
+
+  test("not paid takes the mark of the latest spin in the hour before", () => {
+    const mints = [mint("9", LATE)];
+    const spins = [spin("1", LATE - 40 * MINUTE), spin("2", LATE - 30 * MINUTE)];
+    const facts = { mints, spins, paid: unpaid("9") };
+    expect(decide({ ...facts, knownReprints: new Set(["2"]) })).toEqual({ "9": true });
+    expect(decide({ ...facts, knownReprints: new Set(["1"]) })).toEqual({ "9": false });
+  });
+
+  test("not paid passes over spins that have a result, early or late", () => {
+    const mints = [
+      mint("7", LATE - 30 * MINUTE + SECOND),
+      mint("8", LATE - MINUTE),
+      mint("9", LATE),
+    ];
+    const spins = [
+      spin("1", LATE - 50 * MINUTE),
+      spin("2", LATE - 40 * MINUTE),
+      spin("3", LATE - 30 * MINUTE),
+    ];
+    expect(
+      decide({ mints, spins, paid: unpaid("8", "9"), knownReprints: new Set(["1", "3"]) }),
+    ).toEqual({ "7": true, "8": false, "9": true });
+  });
+
+  test("not paid, with no spin of its own in the hour before, has no mark", () => {
+    const mints = [mint("9", LATE)];
+    for (const spins of [
+      [],
+      [spin("1", LATE - 60 * MINUTE - SECOND)],
+      [spin("1", LATE + SECOND)],
+      [spin("1", LATE - 20 * MINUTE, { season: "Binary01" })],
+      [spin("1", LATE - 20 * MINUTE, { artist: "artms" })],
+      [spin("1", LATE - 20 * MINUTE, { address: MIA })],
+    ]) {
+      expect(decide({ mints, spins, paid: unpaid("9"), knownReprints: new Set(["1"]) })).toEqual({
+        "9": false,
+      });
+    }
+  });
+
+  test("whose receipt was not read stays undecided", () => {
+    const facts = { mints: [mint("9", LATE)], spins: [spin("1", LATE - 20 * MINUTE)] };
+    expect(decide({ ...facts, paid: new Map(), knownReprints: new Set(["1"]) })).toEqual({
+      "9": null,
+    });
+  });
+
+  test("a paid Special goes by its lock alone", () => {
+    const mints = [special("8", LATE), special("9", LATE + FOUR_HOURS)];
+    const locks = grid("g", ["1", "2", "3", "4"], LATE);
+    expect(decide({ mints, locks, paid: paid("8", "9") })).toEqual({ "8": false, "9": null });
   });
 });
 
@@ -383,6 +474,7 @@ describe("Cosmo's answer", () => {
         mints: [special("9", MINUTE)],
         spins: [],
         locks: [],
+        paid: new Map(),
         knownReprints: new Set(),
         cosmo: new Map([["9", true]]),
       },

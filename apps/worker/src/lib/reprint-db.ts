@@ -7,15 +7,19 @@ import { sql } from "drizzle-orm";
 
 import { chunks, unique } from "./array";
 import { blockTime } from "./block-time";
+import { askChain } from "./chain-rpc";
+import { type ReceiptLog, withComo } from "./como-paid";
 import { log } from "./log";
 import {
   GRID_WINDOW_MS,
   gridKey,
+  LATE_SPIN_MS,
   type Lock,
   REPRINT_SALES,
   REPRINT_SEASONS,
   type ReprintMint,
   type ReprintSpin,
+  unexplained,
 } from "./reprint-rule";
 import { seenUntilOf } from "./seen-until";
 
@@ -130,9 +134,28 @@ export async function readSpan(from: number, to: number) {
       AND c.on_offline = 'online' AND ${seasonsSql}
   `);
   const span = rows.map(mintOf);
-  if (span.length === 0) return { mints: span, spins: [], locks: [] };
+  if (span.length === 0) return { mints: span, spins: [], locks: [], paid: new Map() };
 
-  return eventsOf(span, from - CONTEXT_MS, to);
+  const events = await eventsOf(span, from - CONTEXT_MS, to);
+  const asked = unexplained(events, from, to);
+  const paid = await readPaid(asked);
+  const late = new Set(asked.filter((mint) => !paid.get(mint.tokenId)).map((mint) => mint.address));
+  if (late.size === 0) return { ...events, paid };
+
+  const since = from - LATE_SPIN_MS;
+  const longer = await eventsOf(
+    span.filter((mint) => late.has(mint.address)),
+    since - CONTEXT_MS,
+    to,
+  );
+  // a result that came late earlier on has taken its spin already
+  const askedToo = unexplained(longer, since, to).filter((mint) => !paid.has(mint.tokenId));
+  return {
+    mints: uniqueBy([...longer.mints, ...events.mints], (mint) => mint.id),
+    spins: uniqueBy([...longer.spins, ...events.spins], (spin) => spin.id),
+    locks: uniqueBy([...longer.locks, ...events.locks], (lock) => `${lock.tx}|${lock.tokenId}`),
+    paid: new Map([...paid, ...(await readPaid(askedToo))]),
+  };
 }
 
 const uniqueBy = <T>(rows: T[], keyOf: (row: T) => string) => [
@@ -147,6 +170,23 @@ async function eventsOf(span: ReprintMint[], from: number, to: number) {
   const context = await mintsTo(spunOrGridded, from, to + GRID_WINDOW_MS);
   const mints = uniqueBy([...span, ...context], (mint) => mint.id);
   return { mints, spins, locks: await locksFor(mints.filter((mint) => mint.class === "Special")) };
+}
+
+async function readPaid(mints: ReprintMint[]) {
+  const paid = new Map<string, boolean>();
+  for (const group of chunks([...Map.groupBy(mints, (mint) => mint.tx)], RPC_AT_ONCE)) {
+    await Promise.all(
+      group.map(async ([tx, together]) => {
+        const receipt = await askChain<{ logs: ReceiptLog[] }>(
+          "eth_getTransactionReceipt",
+          [tx],
+          RATE_LIMIT_WAITS_MS,
+        );
+        for (const { tokenId } of together) paid.set(tokenId, withComo(receipt.logs, tokenId));
+      }),
+    );
+  }
+  return paid;
 }
 
 async function spinsOf(addresses: string[], from: number, to: number): Promise<ReprintSpin[]> {
