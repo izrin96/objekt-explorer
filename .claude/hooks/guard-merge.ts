@@ -55,15 +55,17 @@ function check(dir: string, head: string, onMain: string[]) {
 }
 
 for (const step of gitSteps(command, input.cwd ?? process.cwd())) {
-  const branch = step.branch ?? git(step.dir, "branch", "--show-current");
+  const { dir, moved } = step;
+  const isBranch = moved && (moved.isNew || git(dir, "rev-parse", "--verify", `refs/heads/${moved.to}`));
+  const branch = isBranch ? moved.to : git(dir, "branch", "--show-current");
   if (!branch) continue;
   const heads =
     step.kind === "push" ? [refPushedToMain(step, branch)] : branch === "main" ? step.refs : [];
   const onMain = step.kind === "push" ? ["origin/main"] : ["main", "origin/main"];
   for (const ref of heads) {
-    const head = ref && git(step.dir, "rev-parse", "--verify", "--quiet", `${ref}^{commit}`);
-    const known = onMain.filter((name) => git(step.dir, "rev-parse", "--verify", "--quiet", name));
-    if (head && known.length > 0) check(step.dir, head, known);
+    const head = ref && git(dir, "rev-parse", "--verify", "--quiet", `${ref}^{commit}`);
+    const known = onMain.filter((name) => git(dir, "rev-parse", "--verify", "--quiet", name));
+    if (head && known.length > 0) check(dir, head, known);
   }
 }
 

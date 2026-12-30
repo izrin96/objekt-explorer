@@ -23,9 +23,9 @@ describe("reading the command", () => {
   test("finds a merge through cd, -C, an env prefix and a quoted message", () => {
     expect(
       steps(`cd ../other && A=1 git merge --no-ff topic -m "Merge; topic" 2>&1 | tail`),
-    ).toEqual([{ kind: "merge", dir: "/other", branch: undefined, refs: ["topic"] }]);
+    ).toEqual([{ kind: "merge", dir: "/other", moved: undefined, refs: ["topic"] }]);
     expect(steps("git checkout main && git -C /repo merge topic")).toEqual([
-      { kind: "merge", dir: "/repo", branch: "main", refs: ["topic"] },
+      { kind: "merge", dir: "/repo", moved: { to: "main", isNew: false }, refs: ["topic"] },
     ]);
   });
 
@@ -35,9 +35,14 @@ describe("reading the command", () => {
     expect(steps("git push backup main; git push --tags")).toEqual([]);
     expect(steps("cat > a.md <<'EOF'\nit's\ngit merge topic\nEOF\ngit status")).toEqual([]);
     expect(steps("git checkout main -- a.ts && git merge topic")).toMatchObject([
-      { branch: undefined },
+      { moved: undefined },
     ]);
-    expect(steps("git checkout -b wip && git merge topic")).toMatchObject([{ branch: "wip" }]);
+    expect(steps("git checkout -b wip && git merge topic")).toMatchObject([
+      { moved: { to: "wip", isNew: true } },
+    ]);
+    expect(steps("git checkout topic && git checkout - && git merge topic")).toMatchObject([
+      { moved: undefined },
+    ]);
   });
 
   test("reads on after a heredoc", () => {
@@ -161,6 +166,9 @@ describe("in a repository", () => {
 
     const merge = `git merge --no-ff topic -m "Merge branch 'topic'"`;
     expect(run(merge)).toMatchObject({ code: 2 });
+    expect(run(`git checkout one.ts && ${merge}`).code).toBe(2);
+    expect(run(`git checkout topic && ${merge}`).code).toBe(0);
+    expect(run(`git checkout -b wip && ${merge}`).code).toBe(0);
 
     review("code", git("rev-parse", `${two}~1`), two, "general-purpose");
     expect(run(merge).err).toContain("code review");
