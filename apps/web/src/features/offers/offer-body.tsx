@@ -6,11 +6,12 @@ import {
 } from "@phosphor-icons/react";
 import type { OfferItemView, OfferView } from "@repo/api/schemas/offer";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useHydrated } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
+import { rich } from "@/components/shared/rich-message";
 import {
   AlertDialog,
   AlertDialogClose,
@@ -29,6 +30,7 @@ import { joinList } from "@/lib/text";
 import { m } from "@/paraglide/messages";
 import { cancelOfferHold, holdOfferAction, useOfferHolds } from "@/stores/offer-holds";
 
+import { type AcceptEndSlot, acceptEndsLine, acceptEndsText, mapSlots } from "./accept-ends";
 import { useOfferActions } from "./actions";
 import { cardAskText } from "./ask-text";
 import { noPriceNamed } from "./card-price";
@@ -51,6 +53,7 @@ import { Mono, Progress, TopupText } from "./mono";
 import { OfferOnPost } from "./offer-post-name";
 import { OfferSideList } from "./offer-side-list";
 import { type Collections, pickKey } from "./pick";
+import { acceptEndsOptions } from "./queries";
 import { allSent, endedLine, endWarning } from "./sent";
 import { nudgeWantedRule } from "./wanted-rule";
 
@@ -115,6 +118,18 @@ export function OfferBody({
     setEndOpen(true);
   };
   const sentLine = endedLine(offer, labelOf);
+  const acceptShown = offer.actions.includes("accept") && !held;
+  const acceptEnds = useQuery(acceptEndsOptions(offer.id, acceptShown));
+  // a failed refetch keeps the old names, which can't be vouched for
+  const ends = acceptShown && !acceptEnds.isError ? (acceptEnds.data ?? []) : [];
+  const endsLine = acceptEndsLine(ends, (format, slots) =>
+    rich(
+      format,
+      mapSlots(slots, (slot) => <AcceptEndLink slot={slot} />),
+    ),
+  );
+  const endsText = acceptEndsText(ends);
+  const endsId = useId();
   const busy = actions.accept.isPending || actions.decline.isPending || actions.withdraw.isPending;
   const canCounter = offer.actions.includes("counter") && onCounter;
   const fixable = canFixCard(offer) && onFix;
@@ -239,6 +254,16 @@ export function OfferBody({
         </Link>
       ) : null}
 
+      {endsLine ? (
+        <p
+          id={endsId}
+          className="text-warning-foreground flex items-start gap-1.5 text-xs text-pretty"
+        >
+          <WarningIcon aria-hidden weight="fill" className="mt-px size-3.5 shrink-0" />
+          <span className="min-w-0 wrap-anywhere">{endsLine}</span>
+        </p>
+      ) : null}
+
       {(open && hydrated) || offer.actions.length > 0 ? (
         <footer className="flex flex-wrap items-center justify-between gap-2">
           {open && hydrated ? (
@@ -295,6 +320,7 @@ export function OfferBody({
               {offer.actions.includes("accept") ? (
                 <Button
                   ref={acceptRef}
+                  aria-describedby={endsLine ? endsId : undefined}
                   size="sm"
                   disabled={busy}
                   loading={actions.accept.isPending}
@@ -351,6 +377,7 @@ export function OfferBody({
                     })
                   : m.offer_accept_nothing_desc({ give: offer.give.length })}
               {askText ? <span className="block">{askText}</span> : null}
+              {endsText ? <span className="block wrap-anywhere">{endsText}</span> : null}
               {canCounter ? (
                 <span className="block">
                   {nothingBack
@@ -391,5 +418,18 @@ export function OfferBody({
         </AlertDialogPopup>
       </AlertDialog>
     </div>
+  );
+}
+
+function AcceptEndLink({ slot }: { slot: AcceptEndSlot }) {
+  const className = "font-medium underline underline-offset-2";
+  return typeof slot === "number" ? (
+    <Link to="/trade/mine" className={className}>
+      {m.offer_accept_ends_more({ count: slot })}
+    </Link>
+  ) : (
+    <Link to="/messages/$id" params={{ id: String(slot.conversationId) }} className={className}>
+      {slot.name}
+    </Link>
   );
 }
