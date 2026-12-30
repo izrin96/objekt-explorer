@@ -6,7 +6,7 @@ Each task ends with lint, typecheck and build passing for the packages it touche
 
 ## 1. The rule and its rows
 
-- [ ] 1.1 Add `list_rule.version` to `packages/db/src/schema.ts` and write the migration (design.md, Migration Plan). Verify: a second `db:generate` finds nothing to change; on the local copy it runs in under a second and gives up while another session holds the table; the web and worker of the commit before it add, edit and refresh a rule on the new schema.
+- [x] 1.1 Add `list_rule.version` to `packages/db/src/schema.ts` and write the migration (design.md, Migration Plan). Verify: a second `db:generate` finds nothing to change; on the local copy it runs in under a second and gives up while another session holds the table; the web and worker of the commit before it add, edit and refresh a rule on the new schema.
 - [ ] 1.2 **Production.** Read how many copies are marked `reprint`, how many collections they cover by season and class, and time `reprintedSlugs()` five times with its plan. Read `work_mem` and `hash_mem_multiplier`, and how many rules and rule rows could take a version. Verify: the numbers are here and correct design.md where it says "not known"; if the read takes over a second, the owner sees it before 1.4.
 - [x] 1.3 Put `version` in `ListRuleDef`, both inputs, `ruleDef`, `ruleDefSchema`, `ruleDefKey`, `ruleLabel` and `ruleLine`, and give `expandRule` a version for each slug (Decision 1). Give `ruleEntryDiff` the rows to update (Decision 5). Verify: `list-rule.test.ts` covers Any, Original and RS over a season with and without reprints and over any season, an input with no version, and each line of "A rule's version in exports"; `rule-entries.test.ts` covers a change of version that keeps every id.
 - [ ] 1.4 Add `reprintedSlugs()` and read held copies by version in `heldSlugs`; pass both through `readRule` for the API and `refresh-list-rules.ts` (Decisions 2 and 4). Verify: tests cover an owner with the original only, the RS only, both, and a copy too new to be marked; a refresh whose read fails or is empty leaves RS rules as they are; the worker's import-boundary test passes.
@@ -15,8 +15,22 @@ Each task ends with lint, typecheck and build passing for the packages it touche
 
 ## 2. Alerts and matches
 
-- [ ] 2.1 Change the versioned test in `pairsSql` to the index probe of Decision 6, and key `ruleRows` in `wantIndexes` by match key. Verify: on the local copy the query returns the same pairs as before with no version, and with 1,000 entries given one; `trade-viewer.test.ts` covers an Original and an RS rule on one list.
+- [x] 2.1 Change the versioned test in `pairsSql` to the index probe of Decision 6, and key `ruleRows` in `wantIndexes` by match key. Verify: on the local copy the query returns the same pairs as before with no version, and with 1,000 entries given one; `trade-viewer.test.ts` covers an Original and an RS rule on one list.
 - [ ] 2.2 On the local copy, give all 312 rules a version (about 248,000 rows), run `ANALYZE list_entries`, and time `pairsSql` before and after 2.1 for one ordinary run, twelve people, the busiest recipient, the busiest partner and a run of 5,000 pairs already told of; time `loadContext` for the same five. Verify: the numbers are here, and no run is slower than with no version by more than its own spread.
+
+  Measured 2026-12-31 on a copy with all 312 rules versioned (248,075 rows; no version first), PostgreSQL defaults (`work_mem` 4 MB, `hash_mem_multiplier` 2), load average 4 to 6 on 10 cores with another agent's dev server running. Median (range) in ms; old and new in turns where both were run. The indexer was made up, so its share of `loadContext` says nothing about production.
+
+  | Case | `pairsSql` old, none | old, versioned | new, none | new, versioned | `loadContext` none | versioned |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | Ordinary: the 500 newest entries, 292 pairs | 26 (23-28) | 26 | 25 (24-27) | 25 (22-28) | 7 (4-16) | 64 (60-87) |
+  | Twelve people, 5,824 due | 85 (74-100) | 15,039 (12,781-15,380) | 85 (75-118) | 90 (84-95) | 23 (20-54) | 112 (96-298) |
+  | Busiest recipient, 20,000 due | 245 (228-479) | 147,086 | 267 (228-298) | 226 (220-250) | 40 (37-46) | 54 (51-63) |
+  | Busiest partner on Trade, 20,000 due | 418 (381-430) | 83,822 | 417 (388-505) | 427 (375-823) | 22 (20-30) | 124 (116-225) |
+  | 5,000 already told of | 279 (263-400) | 57,701 | 269 (264-299) | 300 (286-502) | no pairs, not called | 215 (192-245) |
+
+  Runs: 7 a side; 15 for the last row's new query; old query with versions, 3 for twelve people and 1 for the others. Old and new returned the same pairs in every case with no version, with 1,000 entries given one and with all versioned.
+
+  Not ticked: `loadContext` is slower with versions, by more than its spread. `fetchExactWants` reads every versioned row of the want lists asked (ordinary run: 52 lists, 136,116 rows, 62 ms). Decision 6 leaves it to task 5.3. In the last row the new query's median is 31 ms higher with versions, under the 35 ms spread of no version, and it returns 565 pairs against none.
 - [ ] 2.3 Run the alert job on the local copy through each scenario of `specs/web-notifications/spec.md`, with marks set in a throwaway indexer. Verify: each alert comes once, and a second run adds none.
 
 ## 3. The interface
