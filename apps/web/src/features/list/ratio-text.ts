@@ -94,12 +94,14 @@ export type RatioReader = {
   /** the objekt's name, in a reader's words; a rule's tile says "one of these" instead */
   name?: string;
   rule?: boolean;
+  /** in an offer the post's owner is the other person: "3 of theirs", not "3 of mine" */
+  offer?: boolean;
 };
 
 export function ratioName(
   ratio: number,
   side: RatioSide,
-  { owner, inherited = false, name, rule = false }: RatioReader,
+  { owner, inherited = false, name, rule = false, offer = false }: RatioReader,
 ) {
   const pair = ratioPair(ratio, side);
   if (owner) {
@@ -107,7 +109,8 @@ export function ratioName(
     return inherited ? m.ratio_from_list({ name: words }) : words;
   }
   if (rule) return m.ratio_rule(pair);
-  if (name === undefined) return m.ratio_they_ask({ count: ratio });
+  if (name === undefined) return m.ratio_offer_have({ get: ratio });
+  if (offer) return m.ratio_offer_want({ name, give: ratio });
   return side === "have"
     ? m.ratio_named_have({ name, get: ratio })
     : m.ratio_named_want({ name, give: ratio });

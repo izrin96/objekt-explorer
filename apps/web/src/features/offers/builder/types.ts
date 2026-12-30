@@ -1,10 +1,9 @@
 import type { OfferItemView, PartnerSet, TopupPayer } from "@repo/api/schemas/offer";
+import type { Asked } from "@repo/api/schemas/offer-ask";
 
 import type { NearGroup } from "@/features/offers/near-picks";
 import type { Collections, OfferPick } from "@/features/offers/pick";
 import type { OfferAddress } from "@/features/offers/queries";
-
-import type { Asked } from "./post-choice";
 
 type TopupDraft = { amount: number; currency: string; payer: TopupPayer };
 

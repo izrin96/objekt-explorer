@@ -116,6 +116,10 @@ describe("ratioName", () => {
     check(ratioName(10, "have", { owner: false, name })).toBe("Lynn 312Z for 10 of yours");
     check(ratioName(3, "want", { owner: false, name })).toBe("3 of mine for your Lynn 312Z");
     check(ratioName(2, "want", { owner: false, rule: true })).toBe("2 of mine for one of these");
+    check(ratioName(2, "have", { owner: false })).toBe("This one for 2 of yours");
+    check(ratioName(3, "want", { owner: false, name, offer: true })).toBe(
+      "3 of theirs for your Lynn 312Z",
+    );
   });
 
   test("the owner is told a ratio comes from the list; a reader is not", () => {

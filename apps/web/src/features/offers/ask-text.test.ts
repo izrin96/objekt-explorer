@@ -1,6 +1,9 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 
 import type { OfferView } from "@repo/api/schemas/offer";
+import type { OfferAsk } from "@repo/api/schemas/offer-ask";
+
+import { overwriteGetLocale } from "@/paraglide/runtime";
 
 import { builderAskText, cardAskText } from "./ask-text";
 
@@ -8,37 +11,70 @@ const OFF = { on: false, amount: null, payer: "from" } as const;
 const WE_PAY = { on: true, amount: 10, payer: "from" } as const;
 const THEY_PAY = { on: true, amount: 10, payer: "to" } as const;
 
+const LOCALES = ["en", "ko", "ja"] as const;
+const inEach = (line: () => string | null) =>
+  LOCALES.map((locale) => {
+    overwriteGetLocale(() => locale);
+    return line();
+  });
+
+afterEach(() => overwriteGetLocale(() => "en"));
+
 describe("builderAskText", () => {
-  const count = (given: number, topup: Parameters<typeof builderAskText>[1]["topup"] = OFF) =>
-    builderAskText({ kind: "count", asked: 5, given }, { topup, picks: 3 });
-  const wants = (asked: number, topup: Parameters<typeof builderAskText>[1]["topup"] = OFF) =>
-    builderAskText({ kind: "wants", wouldGive: 4, asked }, { topup, picks: 2 });
+  type Topup = Parameters<typeof builderAskText>[1]["topup"];
+  const picks = { give: 2, get: 3 };
+  const lines = (ask: OfferAsk | null, over: Partial<Parameters<typeof builderAskText>[1]> = {}) =>
+    builderAskText(ask, { topup: OFF, picks, named: null, ...over });
+  const count = (given: number, topup: Topup = OFF) =>
+    lines({ kind: "count", asked: 5, given }, { topup }).get;
+  const wants = (asked: number, topup: Topup = OFF) =>
+    lines({ kind: "wants", wouldGive: 4, asked }, { topup }).give;
+  const ANY: OfferAsk = { kind: "ratio", give: 3, get: 1 };
+  const XINYU = { name: "Xinyu 318Z", ratio: 3 };
 
   test("what they ask, under You get", () => {
-    expect(count(2)).toEqual({ side: "get", text: "They ask 5 for these. You give 2." });
-    expect(count(2, WE_PAY)?.text).toBe("They ask 5 for these. You give 2 and a top-up.");
-    expect(count(0, WE_PAY)?.text).toBe("They ask 5 for these. You give only a top-up.");
-    expect(count(3, THEY_PAY)?.text).toBe(
-      "They ask 5 for these. You give 3, and they pay a top-up.",
-    );
+    expect(lines({ kind: "count", asked: 5, given: 2 })).toEqual({
+      give: null,
+      get: "These for 5 of yours. You give 2.",
+    });
+    expect(count(2, WE_PAY)).toBe("These for 5 of yours. You give 2 and a top-up.");
+    expect(count(0, WE_PAY)).toBe("These for 5 of yours. You give only a top-up.");
+    expect(count(3, THEY_PAY)).toBe("These for 5 of yours. You give 3, and they pay a top-up.");
   });
 
   test("what they'd give, under You give", () => {
-    expect(wants(1)).toEqual({ side: "give", text: "They'd give 4 for these. You ask for 1." });
-    expect(wants(1, THEY_PAY)?.text).toBe("They'd give 4 for these. You ask for 1 and a top-up.");
-    expect(wants(0, THEY_PAY)?.text).toBe("They'd give 4 for these. You ask for only a top-up.");
-    expect(wants(5, WE_PAY)?.text).toBe(
-      "They'd give 4 for these. You ask for 5, and you pay a top-up.",
-    );
+    expect(lines({ kind: "wants", wouldGive: 4, asked: 1 })).toEqual({
+      give: "4 of theirs for these. You ask for 1.",
+      get: null,
+    });
+    expect(wants(1, THEY_PAY)).toBe("4 of theirs for these. You ask for 1 and a top-up.");
+    expect(wants(0, THEY_PAY)).toBe("4 of theirs for these. You ask for only a top-up.");
+    expect(wants(5, WE_PAY)).toBe("4 of theirs for these. You ask for 5, and you pay a top-up.");
   });
 
-  test("one pick reads this", () => {
-    const one = { topup: OFF, picks: 1 };
-    expect(builderAskText({ kind: "count", asked: 2, given: 0 }, one)?.text).toBe(
-      "They ask 2 for this. You give 0.",
+  test("the post's ratio alone, the same with a top-up", () => {
+    for (const topup of [OFF, WE_PAY, THEY_PAY]) {
+      expect(lines(ANY, { topup })).toEqual({ give: null, get: "Any 3 for 1 of yours." });
+    }
+  });
+
+  test("the one give told by name, the same with a top-up, beside a ratio or no line", () => {
+    for (const topup of [OFF, WE_PAY]) {
+      expect(lines(ANY, { topup, named: XINYU })).toEqual({
+        give: "3 of theirs for your Xinyu 318Z.",
+        get: "Any 3 for 1 of yours.",
+      });
+    }
+    expect(lines(null, { named: XINYU }).give).toBe("3 of theirs for your Xinyu 318Z.");
+  });
+
+  test("one pick reads this one", () => {
+    const one = { picks: { give: 1, get: 1 } };
+    expect(lines({ kind: "count", asked: 2, given: 0 }, one).get).toBe(
+      "This one for 2 of yours. You give 0.",
     );
-    expect(builderAskText({ kind: "wants", wouldGive: 3, asked: 1 }, one)?.text).toBe(
-      "They'd give 3 for this. You ask for 1.",
+    expect(lines({ kind: "wants", wouldGive: 3, asked: 1 }, one).give).toBe(
+      "3 of theirs for this one. You ask for 1.",
     );
   });
 
@@ -56,8 +92,23 @@ describe("builderAskText", () => {
       noSinglePrice: 0,
       count: 1,
     } as const;
-    expect(builderAskText(money, { topup: OFF, picks: 1 })).toBeNull();
-    expect(builderAskText(null, { topup: OFF, picks: 0 })).toBeNull();
+    expect(lines(money)).toEqual({ give: null, get: null });
+    expect(lines(null)).toEqual({ give: null, get: null });
+  });
+
+  test("in Korean and Japanese", () => {
+    expect(inEach(() => count(2)).slice(1)).toEqual([
+      "이것들은 내 것 5개와 교환하는 조건입니다. 내가 주는 것은 2개입니다.",
+      "これらは、あなたの5点との交換です。あなたが渡すのは2点です。",
+    ]);
+    expect(inEach(() => lines(ANY).get).slice(1)).toEqual([
+      "상대 것 아무거나 3개와 내 것 1개를 교환하는 조건입니다.",
+      "相手のどれでも3点と、あなたの1点との交換です。",
+    ]);
+    expect(inEach(() => lines(null, { named: XINYU }).give).slice(1)).toEqual([
+      "내 Xinyu 318Z의 조건은 상대 것 3개와의 교환입니다.",
+      "あなたのXinyu 318Zは、相手の3点との交換です。",
+    ]);
   });
 });
 
@@ -79,13 +130,35 @@ describe("cardAskText", () => {
   const five = { kind: "count" as const, asked: 5 };
 
   test("a number", () => {
-    expect(card(five, 2)).toBe("You asked 5, they give 2");
-    expect(card(five, 0)).toBe("You asked 5, they give 0");
-    expect(card(five, 2, pays("1.00"))).toBe("You asked 5, they give 2 and a top-up");
-    expect(card(five, 0, pays("1.00"))).toBe("You asked 5, they give only a top-up");
-    expect(card(five, 2, pays("1.00", "USD", "you"))).toBe(
-      "You asked 5, they give 2 and want a top-up",
+    const asks5 = (gets: number, topup: OfferView["topup"] = null) => card(five, gets, topup, 3);
+    expect(asks5(2)).toBe("Your post: these for 5 of theirs. They give 2.");
+    expect(asks5(0)).toBe("Your post: these for 5 of theirs. They give 0.");
+    expect(asks5(2, pays("1.00"))).toBe(
+      "Your post: these for 5 of theirs. They give 2 and a top-up.",
     );
+    expect(asks5(0, pays("1.00"))).toBe(
+      "Your post: these for 5 of theirs. They give only a top-up.",
+    );
+    expect(asks5(2, pays("1.00", "USD", "you"))).toBe(
+      "Your post: these for 5 of theirs. They give 2 and want a top-up.",
+    );
+    expect(card(five, 2)).toBe("Your post: this one for 5 of theirs. They give 2.");
+  });
+
+  test("a ratio with no number, the same with a top-up", () => {
+    const askRatio = { give: 3, get: 1 };
+    const offer = { askRatio, give: items(4), get: items(1) };
+    expect(cardAskText({ ...offer, topup: null })).toBe("Your post: any 3 for 1 of theirs.");
+    expect(cardAskText({ ...offer, topup: pays("1.00") })).toBe(
+      "Your post: any 3 for 1 of theirs.",
+    );
+  });
+
+  test("in Korean and Japanese", () => {
+    expect(inEach(() => card(five, 2, null, 3)).slice(1)).toEqual([
+      "내 게시물 조건은 이것들과 상대 것 5개의 교환입니다. 상대가 주는 것은 2개입니다.",
+      "あなたの投稿の条件は、これらと相手の5点の交換です。相手が渡すのは2点です。",
+    ]);
   });
 
   test("a price that brings neither objekts nor a top-up, and no ask", () => {
