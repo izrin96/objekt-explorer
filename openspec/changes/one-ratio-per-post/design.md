@@ -8,7 +8,10 @@
 - The feed joins the three into one number per entry: `coalesce(entry, rule, list)` in `computePostEntries` (`api/services/trade/feed/entries.ts:197`). So a list's ratio is repeated on each of its tiles.
 - The offer side does the same: `allowedEntries` (`api/services/offer/core.ts`) and the picker (`picker/index.ts`, `picker/shared.ts`) read `entry ?? list`. `askOfPicks` (`api/schemas/offer-ask.ts`) makes the sum for both the builder and the stored offer.
 - Matching, ranking, counts and alerts read no ratio, and neither does the worker. This change keeps that.
-- **`name-cancelled-offer-objekt` is built first.** Both change the offer card and may change `offer`. It ships in two steps, the names and then Fix this offer, each merged alone. The code of this change starts once both are merged, on top of them, and its migration is generated then, so it is numbered after. What the two share is in Decision 10.
+- **This change is built in two parts, around `name-cancelled-offer-objekt`.** That one ships in two steps, each merged alone. The first, the names, is merged, with its only migration, so this one's is numbered after it. The second, Fix this offer, is web and server code in the offer area.
+  - **Now:** the database, the rules in one place, posts and lists, the composer, Trade (task groups 1, 2, 3, 5, 6 and 7). The offer code keeps today's behaviour, and is changed only where it would not compile.
+  - **After the second step is merged:** the offer server, the offer screens and the review of the whole (groups 4, 8 and 9). They share the builder, the offer card and the offer docs with it (Decision 10).
+  - **Nothing goes live between the two.** With the first part alone, an offer on a post with a ratio would show no line for it. So the branch is merged once, after the last group.
 
 ## Goals / Non-Goals
 

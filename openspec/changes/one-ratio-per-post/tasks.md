@@ -2,7 +2,11 @@
 
 Read `design.md` first; it names the decisions. Paths are as there: `api/` is `packages/api/src/`, `list/`, `trade/` and `offers/` are under `apps/web/src/features/`.
 
-Rules for every task: start only once both steps of `name-cancelled-offer-objekt` are merged and this branch is on top of them. No `git stash`, use a WIP commit. No write to production, no migration there. Strings go in `en`, `ko` and `ja` together, from the table in design.md, Decision 9.
+**Order.** Groups 1, 2, 3, 5, 6 and 7 are built first, on top of the first step of `name-cancelled-offer-objekt`. Groups 4, 8 and 9 start only once its second step is merged and `main` is merged into this branch. Until then `offers/` and `api/services/offer/` keep today's behaviour and are changed only where they would not compile. Nothing is merged before group 9 is done.
+
+**Databases.** A check that needs a database waits until the owner says which one may be used. Its task stays unticked, with a note of what is done and what is left.
+
+Rules for every task: no `git stash`, use a WIP commit; no write to production, no migration there. Strings go in `en`, `ko` and `ja` together, from the table in design.md, Decision 9.
 
 "Gate" below means `bun run lint`, `bun run typecheck` and, where the package has them, `bun run test` and `bun run build`, all passing in each package the task touched.
 

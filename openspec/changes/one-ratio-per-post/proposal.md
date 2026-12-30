@@ -41,5 +41,5 @@ None.
 - **Routes**: `/trade`, `/trade/new`, Edit post, person and post pages under `/trade/@{handle}`, the offer page, `/list` and list pages, `/api/v1/trade/people`, `/api/v1/trade/lists/{listId}/items`, `/api/v1/lists/{slug}`.
 - **Database**: one migration. Two columns on `trade_post`, two on `offer`, wider checks on `lists`, `list_entries` and `list_rule`. Then a script fills old posts once.
 - **Code**: `packages/db`, `packages/api`, `apps/web`. The worker app only holds the script; it reads no ratio.
-- **Order**: the code starts after both steps of `name-cancelled-offer-objekt` are merged, since both change the offer card and may change `offer`.
+- **Order**: all but the offer screens is built now. Those wait for step two of `name-cancelled-offer-objekt`, which changes them too. All goes live together.
 - Discord output and share images show no ratio, as today.
