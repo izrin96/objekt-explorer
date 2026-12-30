@@ -37,6 +37,8 @@ Each task ends with lint, typecheck and build passing for the packages it touche
   - For you, many haves (13,592), 2 rounds, stopped by the load limit: All 13 and 33 s on `main`, 13 and 17 s on the branch; RS 25 and 34 s, with 4 people from 93 queries. Stage 1 kept 106 people whose reprint was not the objekt wanted. `matchesIndex` now asks for the match itself to be a reprint (design.md, 4): 6 people, 42 queries, 22 s against 50 s in a run side by side. The first page keeps everyone it had, in the same order, for this account and the ordinary one. The statement reads about 7% more blocks for this account and as many for the ordinary one, with the same plan.
   - For you, many wants (34,770), 1 round: All 36 s and past the 20 s statement limit on `main`, 37 s on the branch; RS past the limit too. The slow statements are the ranking and the ownership read, which this change does not touch. Not repeated, to spare the server.
   - With no version, the first stage's SQL is the same as before the fix in 128 combinations of its inputs.
+- [ ] 3.2 With a version chosen, keep a post under WTS by its sale side and under WTB by its want side, in both stages. Verify: `trade-feed.test.ts` "with a Post type"; with no version the first stage's SQL is unchanged; on production after the deploy, no post under WTS and RS is without a reprint for sale.
+  - Built on 2026-12-30. Tests pass. With no version, `feedWhere` gives the same SQL as before in 64 combinations. On a local copy with a third of the copies taken as reprints, Browse with WTS and RS lists 7 people in place of 39, WTB 44 in place of 45, WTT and All the same; each result is a part of the earlier one. The look on production is open.
 
 ## 4. The page
 

@@ -213,17 +213,19 @@ export async function peopleFeed(viewerId: string | null, input: PeopleInput) {
 
   const lead = cursor ? cursor.lead : input.person;
   const skipHiddenPosts = !(input.person && !cursor);
+  const type = mode === "mutual" ? "wtt" : input.type;
   const ctx: PeopleContext = {
     viewerId,
     viewer,
     input,
+    type,
     slugs,
     version,
     reprints,
     match,
     skipHiddenPosts,
   };
-  const query = feedQueryOf(ctx, mode === "mutual" ? "wtt" : input.type);
+  const query = feedQueryOf(ctx, type);
   if (input.person && !cursor) {
     const person = input.person;
     const mutual =

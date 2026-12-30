@@ -11,7 +11,7 @@ import { reprintChoice } from "../../../lib/trade-reprint";
 import { browseMode, matchesViewer, narrowViewer, type Viewer } from "../../../lib/trade-viewer";
 import { unique } from "../../../lib/unique";
 import { normalizeUserText } from "../../../schemas/common/user-text";
-import { type BrowseFilters } from "../../../schemas/trade";
+import { type BrowseFilters, type PostType } from "../../../schemas/trade";
 import { tradeHandle } from "../../../schemas/trade-person";
 import { postRatioOf } from "../../../schemas/trade-ratio";
 import { fetchRulesById } from "../../list/rules";
@@ -64,6 +64,7 @@ export type LoadContext = {
   slugs: string[] | null;
   version: VersionFilter | null;
   input: Pick<BrowseFilters, "slug">;
+  type: PostType;
   /** false on the person and post pages, which keep and count the posts the viewer hid */
   skipHiddenPosts: boolean;
 };
@@ -95,6 +96,7 @@ export async function loadPosts(ctx: LoadContext, rows: FeedRow[], need: number)
     slug: input.slug ?? null,
     onlyMatches: match !== null,
     version: ctx.version,
+    type: ctx.type,
   };
   const narrowed =
     filter.slugs !== null || filter.slug !== null || filter.onlyMatches || filter.version !== null;

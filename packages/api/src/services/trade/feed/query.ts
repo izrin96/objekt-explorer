@@ -1,6 +1,7 @@
 import { db } from "@repo/db";
 import { type SQL, sql } from "drizzle-orm";
 
+import { VERSION_SIDE } from "../../../lib/trade-feed";
 import { IDLE_DAYS } from "../../../lib/trade-rank";
 import { listsHolding, type ReprintSide } from "../../../lib/trade-reprint";
 import { TAG_WHERE, byOpenToSql, hiddenRowsSql, offersSwapsSql } from "../../../lib/trade-sql";
@@ -78,13 +79,18 @@ const slugIn = (slugs: string[]) => sql`e.collection_slug = ANY(${sql.param(slug
  * Must pass every post stage 2 keeps under RS. `reprints` is cached, so a new copy can be missed
  * until it expires.
  */
-const mayHoldReprint = (reprints: ReprintSide[], slugs: string[]) =>
-  sql`(posts.id = ANY(${sql.param(listsHolding(reprints, slugs))}::int[]) OR EXISTS (
+const mayHoldReprint = (reprints: ReprintSide[], slugs: string[], type: PostType) => {
+  const holds = sql`posts.id = ANY(${sql.param(listsHolding(reprints, slugs))}::int[])`;
+  const wants = sql`EXISTS (
     SELECT 1 FROM list_entries e
     WHERE e.list_id = CASE WHEN posts.type = 'want' THEN posts.id ELSE posts.partner_id END
       AND ${slugIn(slugs)}
       AND e.version IS DISTINCT FROM 'original'
-  ))`;
+  )`;
+  const asked = VERSION_SIDE[type];
+  if (asked) return asked === "want" ? wants : holds;
+  return sql`(${holds} OR ${wants})`;
+};
 
 /**
  * Whether a side of the post holds a collection of the viewer's that matches it. The sides come
@@ -93,11 +99,18 @@ const mayHoldReprint = (reprints: ReprintSide[], slugs: string[]) =>
  * Under RS the matching entry itself must fit a reprint: stage 2 drops a post whose reprint and
  * match are different entries, and enough of those leave a page short.
  */
-const matchesIndex = (index: MatchIndex, reprints?: ReprintSide[]) => {
-  const holds = (slugs: string[]) =>
-    reprints ? sql`t.id = ANY(${sql.param(listsHolding(reprints, slugs))}::int[])` : slugIn(slugs);
-  const takes = (slugs: string[]) =>
-    reprints ? sql`(${slugIn(slugs)} AND e.version IS DISTINCT FROM 'original')` : slugIn(slugs);
+const matchesIndex = (index: MatchIndex, type: PostType, reprints?: ReprintSide[]) => {
+  const asked = VERSION_SIDE[type];
+  const holds = (slugs: string[]) => {
+    if (!reprints) return slugIn(slugs);
+    if (asked === "want") return sql`false`;
+    return sql`t.id = ANY(${sql.param(listsHolding(reprints, slugs))}::int[])`;
+  };
+  const takes = (slugs: string[]) => {
+    if (!reprints) return slugIn(slugs);
+    if (asked === "sale") return sql`false`;
+    return sql`(${slugIn(slugs)} AND e.version IS DISTINCT FROM 'original')`;
+  };
   return sql`EXISTS (
     SELECT 1
     FROM (VALUES
@@ -161,13 +174,13 @@ export function feedWhere(query: FeedQuery): SQL[] {
   if (query.slugs) {
     where.push(
       query.reprints
-        ? mayHoldReprint(query.reprints, query.slugs)
+        ? mayHoldReprint(query.reprints, query.slugs, query.type)
         : hasEntryIn(sql`posts.id, posts.partner_id`, query.slugs),
     );
   }
   if (query.slug !== null) where.push(hasEntryIn(sql`posts.id, posts.partner_id`, [query.slug]));
   if (query.matches) {
-    where.push(matchesIndex(query.matches, query.reprints));
+    where.push(matchesIndex(query.matches, query.type, query.reprints));
     if (query.viewerId !== null) where.push(sql`posts.user_id <> ${query.viewerId}`);
   }
   return where;
