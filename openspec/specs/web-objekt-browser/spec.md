@@ -161,7 +161,7 @@ Each Market tab listing row that shows Message SHALL also offer Make offer, read
 - **THEN** its menu offers "Name your price", and the builder opens with that copy and a blank amount
 
 ### Requirement: Seller not taking messages on the Market tab
-A Market tab listing row whose seller can't be messaged under the rules in `web-chat` (messages turned off, or, for a signed-in viewer, a block between the two) SHALL read "Not taking messages" as a muted line under the seller's name, in the words Trade rows use, wrapping rather than cut short. The row keeps its link to the sale list. A row whose seller takes messages, and the viewer's own listing, SHALL show no note.
+A Market tab listing row whose seller can't be messaged under the rules in `web-chat` (messages turned off, or, for a signed-in viewer, a block between the two) SHALL read "Not taking messages" as a muted line under the seller's name, in the words Trade rows use, wrapping rather than cut short, after the listing's note when it has one. The row keeps its link to the sale list. A row whose seller takes messages, and the viewer's own listing, SHALL show no such line.
 
 #### Scenario: Seller with messages off
 - **WHEN** a signed-in viewer opens SeoYeon 204Z's Market tab and rin.trades, who lists #537, has messages turned off
@@ -173,11 +173,11 @@ A Market tab listing row whose seller can't be messaged under the rules in `web-
 
 #### Scenario: Seller taking messages
 - **WHEN** the seller of a listing takes messages from the viewer
-- **THEN** that row shows no note and keeps its menu with Message and Make offer
+- **THEN** that row shows no such line and keeps its menu with Message and Make offer
 
 #### Scenario: Own listing
 - **WHEN** the viewer owns the sale list behind a row
-- **THEN** that row shows no note
+- **THEN** that row shows no such line
 
 #### Scenario: Signed out
 - **WHEN** a signed-out visitor opens the Market tab and rin.trades has messages turned off
@@ -188,8 +188,8 @@ A Market tab listing row whose seller can't be messaged under the rules in `web-
 - **THEN** the row reads "メッセージを受け付けていません", as Trade rows do
 
 #### Scenario: Narrow drawer
-- **WHEN** the drawer is 360 px wide and a row shows the note
-- **THEN** the note wraps within the seller's cell and reads in full, and the table is no wider than without it
+- **WHEN** the drawer is 360 px wide and a row reads "Not taking messages"
+- **THEN** the line wraps within the seller's cell and reads in full, and the table is no wider than without it
 
 ### Requirement: Drawer card plays motion
 When a collection's media copy is a video (MP4 or WebM), the drawer's card SHALL play the site's own copy of it, never Cosmo's, muted and looping in place of the front image, with the band drawn over it as over the image, starting from the front image until the video loads. A viewer who prefers reduced motion SHALL see the front image, not the video. Cards in grids SHALL keep the still image. A media copy that is audio (M4A, MP3 or Ogg) SHALL never play on the card.
