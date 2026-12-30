@@ -11,7 +11,7 @@
 
 **Goals:** the agreed words, true in every case the composer can show, with no control left pointing at a text that is gone.
 
-**Non-Goals:** see proposal.md. The composer's layout, saves and requests stay as they are.
+**Non-Goals:** see proposal.md. The composer's saves and requests stay as they are.
 
 ## The text
 
@@ -39,26 +39,32 @@ Keys are `trade_composer_*` unless written in full. **The Korean and Japanese ar
 | `add_price_hint` | Objekts already on the list keep their price. | 이미 목록에 있는 오브젝트는 기존 가격을 유지합니다. | すでにリストにあるObjektは元の価格のままです。 |
 | `all_desc` | {count} on this list. | 이 목록에 {count}개. | このリストに{count}個。 |
 | `copy_into_desc` | A one-time copy: later changes to the list don't reach this post. | 한 번만 복사합니다. 이후 목록을 바꿔도 이 게시물에는 반영되지 않습니다. | 一度だけコピーします。あとでリストを変えても、この投稿には反映されません。 |
-| `follow_desc` | Changes to the list change the post too. | 목록을 바꾸면 게시물도 바뀝니다. | リストを変更すると、投稿も変わります。 |
+| `follow_desc` | Changes go both ways: list to post, and post to list. | 목록의 변경은 게시물에, 게시물의 변경은 목록에 반영됩니다. | リストの変更は投稿に、投稿の変更はリストに反映されます。 |
 | `stop_follow_desc` | Keep a copy of what it holds now, or start empty. The list stays as it is. | 지금 담긴 것을 복사해 두거나 비워서 시작하세요. 목록은 그대로 남습니다. | 今の内容をコピーして残すか、空の状態から始めてください。リストはそのまま残ります。 |
 | `list_untransferable_one` | 1 not transferable | 1개는 전송할 수 없습니다 | 1件は譲渡できません |
 | `list_untransferable_some` | {count} not transferable | {count}개는 전송할 수 없습니다 | {count}件は譲渡できません |
 | `list_untransferable_remove` | Remove | 제거 | 削除 |
 
-### New (3)
+### New (8)
 
 | Key | English | Korean | Japanese |
 | --- | --- | --- | --- |
 | `untransferable_one` | 1 not transferable, so it won't show on Trade. | 1개는 전송할 수 없어 거래에 표시되지 않습니다. | 1件は譲渡できないため、取引に表示されません。 |
 | `untransferable_some` | {count} not transferable, so they won't show on Trade. | {count}개는 전송할 수 없어 거래에 표시되지 않습니다. | {count}件は譲渡できないため、取引に表示されません。 |
 | `untransferable_all` | None will show on Trade: {count} not transferable. | 거래에 표시되는 것이 없습니다. {count}개는 전송할 수 없습니다. | 取引に表示されるものはありません。{count}件は譲渡できません。 |
+| `unowned_one` | 1 no longer yours, so it won't show on Trade. | 1개는 더 이상 내 것이 아니어서 거래에 표시되지 않습니다. | 1件はもう所有していないため、取引に表示されません。 |
+| `unowned_some` | {count} no longer yours, so they won't show on Trade. | {count}개는 더 이상 내 것이 아니어서 거래에 표시되지 않습니다. | {count}件はもう所有していないため、取引に表示されません。 |
+| `unowned_all` | None will show on Trade: {count} no longer yours. | 거래에 표시되는 것이 없습니다. {count}개는 더 이상 내 것이 아닙니다. | 取引に表示されるものはありません。{count}件はもう所有していません。 |
+| `list_untransferable_remove_one` | Remove 1 that can't be transferred | 전송할 수 없는 1개 제거 | 譲渡できない1件を削除する |
+| `list_untransferable_remove_some` | Remove {count} that can't be transferred | 전송할 수 없는 {count}개 제거 | 譲渡できない{count}件を削除する |
 
-### Removed (19), in all three files
+### Removed (22), in all three files
 
 - On the page: `lists_prompt`, `sale_note`, `description_hint`, `hide_serial_desc`, `currency_desc`, `also_swap_off_hint`.
 - Match lines: `match_have`, `match_want`, `match_both`, `match_also_pay`, `match_sell`, `match_sell_swap`, `match_buy`, `pick_list`.
 - Sheets: `add_source_want`, `add_tray_empty_stacked`.
 - No linked profile: `have_needs_profile` and `sale_needs_profile`. `side_start_hint_profile`, which the preview already showed, is now the only text and is the link.
+- Headings of the settings, which now read as the preview's: `have_heading`, `want_heading`, `sale_heading`.
 - Merged into another key: `unshown_one` into `unshown_some`, which reads "1 won't show on Trade: …" word for word.
 
 `add_tray_empty` ("Tap cards to tick them.") and `add_unbound` keep their text. The Edit list button reads `list_edit_title`, which exists.
@@ -74,7 +80,7 @@ Keys are `trade_composer_*` unless written in full. **The Korean and Japanese ar
 | "Also shows as WTB" | Yes on Swap, and on Sell with Wants: both save Wants open to buying, and the post is tagged and listed under WTB. Buy never shows the option. |
 | "Trade and Market, with your prices" | Yes, with and without swaps: every sale side is bound to a profile and has a currency. |
 | "Add something to Want first" | Yes. The option is disabled until Wants is started; adding an objekt or rule, copying or following a list all start it. |
-| "no longer yours, or can't be transferred" | Yes. An entry is left out when none of the owner's linked addresses holds a transferable copy (`services/trade/feed/unshown.ts`). |
+| "no longer yours" | An entry is left out when it can't be transferred or no linked address owns it (`services/trade/feed/unshown.ts`). A left-out copy that can be transferred is therefore not owned, as long as the list's own profile is still linked. A listed collection, or a list of an unlinked profile, doesn't say which, and keeps "or can't be transferred". |
 | "keep their price" | Yes, and their note. An add skips what is there. |
 | "Tap cards to tick them", have or sale side | Yes for one copy. A card for several opens its serials, and says so itself ("Choose from 5 serials"). |
 
@@ -128,18 +134,24 @@ Its `min-h-8` stays. Texts are one line on most widths and two on a narrow phone
 
 ### 8. The not-transferable line
 
-`RemoveUntransferable` draws the count itself ("3 not transferable") beside Remove, on the list page and in the preview, which had a button alone. Remove is the size of Edit list (`xs`, 24 px from `sm`) and is named by itself and that line (`aria-labelledby`), so it reads "Remove 3 not transferable" with no extra message. The confirmation is unchanged: it still asks "Remove what can't be transferred?" and says where the objekts stay.
+`RemoveUntransferable` draws the count itself ("3 not transferable") beside Remove, on the list page and in the preview. Remove is the size of Edit list (`xs`, 24 px from `sm`) and has one message of its own as its accessible name, "Remove 3 that can't be transferred", which starts with the visible word in English and holds it in Korean and Japanese. Building the name from two texts read wrong in those two. The confirmation asks what it asked. Closing it returns focus to Remove; after removing, the button is gone and focus goes to the side's Add objekts, or the list's title.
 
-In the preview, when the objekts Trade leaves out are exactly the ones that can't be transferred, the note and this line are one: the warning icon, the `untransferable_*` text and Remove. With none of the side left, the text says so (`untransferable_all`), since the post would show nothing there. When the two counts differ, both lines stay.
+In the preview the line becomes the `untransferable_*` text with the warning icon, and each objekt left out is counted once: those not transferable there, those no longer owned in `unowned_*`, and those whose reason isn't certain in `unshown_*`. Two lines whose counts overlapped ("5 won't show" over "2 not transferable") read as 7.
 
-### 9. No linked profile is said once
+### 9. No linked profile is said once a side
 
-Has and Selling have nothing to set without a profile, so their section and heading are not drawn (a followed side still says what it follows). The preview's reason under the disabled buttons is the link to `/account/profiles`.
+Has and Selling have nothing to set without a profile, so their section and heading are not drawn (a followed side still says what it follows). The preview's reason under the disabled buttons is the link to `/account/profiles`. Unlinking keeps lists, so a started have or sale side draws the same link under its heading.
+
+### 10. Headings, preview and keyboard
+
+- The settings are headed by `LIST_TYPE_LABEL`, as the preview is, so they say Have, Want and Sale like the texts.
+- Until a post type is picked the preview would be a box with its title alone, so it is not drawn.
+- The post type's text describes the radio group and the checked radio: some screen readers skip a group's description while arrowing.
+- On a phone the sticky Save bar covered what Tab reached. The bar sets `scroll-padding-bottom` on the page, as the offer builder's does. A scroll margin on the columns was not enough: a focused textarea scrolls by its caret, which ignores the margin.
 
 ## Risks / Trade-offs
 
 - [`one-ratio-per-post` also modifies "All objekts sheet in the composer", and is built but not archived] → This delta is written on top of that change's text, so `one-ratio-per-post` is archived first and this change after it. The other order would undo this edit. `picker-own-filters` and `honest-post-kinds` modify none of the requirements here.
-- [The page heads its settings "What you're offering" and "What you're looking for", while the new texts say Have and Want] → The preview's sides are headed Have and Want, and the "Open to other offers" lines already use the words. The browser pass looks at it on a phone, where the preview is further down.
 - [Someone relied on "When both ways match, they show under Can swap"] → Trade's "?" has it.
 - [The Korean and Japanese are not a native reader's] → listed as follow-up in tasks.md.
 

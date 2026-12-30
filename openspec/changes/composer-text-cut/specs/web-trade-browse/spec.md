@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Helper text in the composer
-A setting of the composer SHALL have helper text only where the text says what the setting's label does not: a limit, an effect, or why the control is disabled. A control disabled by what the viewer has not done yet SHALL show the reason, and a field that could not be read SHALL show the error with Retry. Screen readers SHALL read each such text with its control.
+A setting of the composer SHALL have helper text only where the text says what the setting's label does not: a limit, an effect, or why the control is disabled. A disabled setting SHALL show the reason (Post and Save are not settings), and a field that could not be read SHALL show the error with Retry. Screen readers SHALL read each such text with its control.
 
 #### Scenario: Swap post on a phone
 - **WHEN** at 390 px a viewer with one Cosmo profile picks Swap on New post and adds objekts to Has and Wants
@@ -17,9 +17,20 @@ A setting of the composer SHALL have helper text only where the text says what t
 - **WHEN** a screen reader user reaches "also pay" while Wants is not started
 - **THEN** it is read as unavailable, with the text that Wants needs something first
 
+#### Scenario: Arrowing between post types
+- **WHEN** a screen reader user arrows from Swap to Sell
+- **THEN** Sell is read with its text
+
 #### Scenario: Description not read
 - **WHEN** the viewer opens Edit post and the post's description fails to load
 - **THEN** the field is disabled, with the error and Retry under it, read out with the field
+
+### Requirement: No preview before a post type
+Until a post type is picked, the composer SHALL show no preview.
+
+#### Scenario: New post
+- **WHEN** the viewer opens New post
+- **THEN** there is no preview, only the post type choice, Cancel and Post
 
 ### Requirement: Edit post says what saves right away
 On Edit post, the preview SHALL say that objekts, rules and side settings save right away and that the rest waits for Save. On New post and Post again it SHALL say nothing about saving, since the post isn't on Trade yet.
@@ -37,11 +48,15 @@ On Edit post, the preview SHALL say that objekts, rules and side settings save r
 - **THEN** the preview has no text about saving
 
 ### Requirement: A followed side says changes go both ways
-Under the name of a followed list, the preview SHALL say that changes go both ways: a change to the list shows on the side, and an objekt or rule added, changed or removed on the side changes the list. A side of the post's own SHALL not say it.
+Under the name of a followed list, the preview SHALL say that changes go both ways: a change to the list shows on the side, and an objekt or rule added, changed or removed on the side changes the list. A side of the post's own SHALL not say it. Follow a list SHALL say before the viewer picks one that changes go both ways: list to post, and post to list.
 
 #### Scenario: Has follows a list
 - **WHEN** Has follows "spares" and the viewer adds Lynn SCO #12 through Has's Add objekts
 - **THEN** the side had said changes go both ways, and "spares" holds Lynn SCO #12 on its list page
+
+#### Scenario: Before following
+- **WHEN** the viewer activates Follow a list… on Has
+- **THEN** the dialog reads "Changes go both ways: list to post, and post to list."
 
 #### Scenario: An own side
 - **WHEN** Has holds objekts of its own
@@ -77,23 +92,35 @@ The note naming the list a description comes from SHALL have an Edit list button
 - **WHEN** the viewer saves the name "spares 2" in that form
 - **THEN** the note and Has both read "spares 2"
 
-### Requirement: Objekts that can't be transferred are said once
-Where every objekt Trade leaves out of a side can't be transferred, the preview SHALL say so in one line with the warning icon and Remove, saying that they won't show, or that none will when the side has no other. Otherwise the note on what Trade leaves out SHALL stay, with "3 not transferable" and Remove under it.
+### Requirement: Why a side's objekts won't show is said once
+Under a have or sale side, the preview SHALL count each objekt Trade leaves out in one line only, with the warning icon, by reason: it can't be transferred (with Remove), the viewer no longer owns it, or, where that isn't certain, either. A line that covers every objekt of the side SHALL say that none will show.
 
-#### Scenario: All left out can't be transferred
+#### Scenario: Reason not certain
+- **WHEN** the Cosmo profile of the list on Has is no longer linked, and 3 of its objekts are left out though they can be transferred
+- **THEN** a line reads "3 won't show on Trade: no longer yours, or can't be transferred."
+
+#### Scenario: Can't be transferred
 - **WHEN** Has holds 12 objekts and 3 of them, all still the viewer's, can't be transferred
 - **THEN** one line reads "3 not transferable, so they won't show on Trade.", with Remove
 
-#### Scenario: Some are no longer owned
-- **WHEN** Has leaves out 3 objekts that can't be transferred and 1 the viewer has sent away
-- **THEN** the preview reads that 4 won't show on Trade, and under it "3 not transferable" with Remove
+#### Scenario: Both kinds
+- **WHEN** Has leaves out 2 objekts that can't be transferred and 3 the viewer has sent away
+- **THEN** one line reads "3 no longer yours, so they won't show on Trade." and another "2 not transferable, so they won't show on Trade.", with Remove on the second
+
+#### Scenario: One of each
+- **WHEN** Has leaves out 1 objekt of each kind
+- **THEN** the lines read "1 no longer yours, so it won't show on Trade." and "1 not transferable, so it won't show on Trade."
 
 #### Scenario: None can be transferred
 - **WHEN** every one of Has's 5 objekts can't be transferred
 - **THEN** one line reads "None will show on Trade: 5 not transferable.", with Remove
 
+#### Scenario: All sent away
+- **WHEN** the viewer has sent away all 5 of Has's objekts
+- **THEN** one line reads "None will show on Trade: 5 no longer yours."
+
 ### Requirement: A missing Cosmo profile is said once
-Without a linked Cosmo profile, the preview SHALL say under a have or sale side's disabled buttons to link one first, that text being the link to where profiles are linked. The composer SHALL not say it elsewhere.
+Without a linked Cosmo profile, the preview SHALL say on a have or sale side to link one first, that text being the link to where profiles are linked: under the disabled buttons of a side not started, and under the heading of a started one. Each side SHALL say it once, and the composer SHALL not say it elsewhere.
 
 #### Scenario: Swap
 - **WHEN** a viewer with no linked Cosmo profile picks Swap
@@ -101,7 +128,11 @@ Without a linked Cosmo profile, the preview SHALL say under a have or sale side'
 
 #### Scenario: Sell on a phone
 - **WHEN** at 320 px that viewer picks Sell
-- **THEN** it shows once, under Sale, and nothing is headed Selling beside the kind
+- **THEN** it shows once, under Sale, and nothing is headed Sale beside the kind
+
+#### Scenario: A started side after unlinking
+- **WHEN** a viewer who has since unlinked every Cosmo profile opens Edit post on a post with a Has side
+- **THEN** Has says "Link a Cosmo profile first." once, as a link
 
 ## MODIFIED Requirements
 
@@ -235,22 +266,30 @@ The composer's All objekts sheet SHALL rise from the bottom at Add objekts' size
 - **THEN** the sheet shows the error with Retry in place of the grid
 
 ### Requirement: Remove what can't be transferred, in the preview
-Under a have or sale side holding objekts that can't be transferred, the preview SHALL offer Remove, whose accessible name includes their count. It SHALL open the remove confirmation for exactly those entries and remove only them; entries left out only because the profile no longer owns them SHALL stay.
+Under a have or sale side holding objekts that can't be transferred, the preview SHALL offer Remove, whose accessible name is "Remove 3 that can't be transferred" with their count. It SHALL open the remove confirmation for exactly those entries and remove only them; entries left out only because the profile no longer owns them SHALL stay. Closing the confirmation without removing SHALL return focus to Remove.
 
 #### Scenario: A post's own have side
 - **WHEN** the Has of the viewer's post `#P-007`, a post-only list, holds 12 objekts of which 3 can't be transferred, and the viewer activates Remove beside "3 not transferable, so they won't show on Trade." and confirms
 - **THEN** those 3 leave the side, the other 9 stay, and the note under the side no longer counts them
 
+#### Scenario: Cancel
+- **WHEN** the viewer cancels the confirmation, by Cancel or Escape
+- **THEN** focus is on Remove
+
 #### Scenario: Only objekts no longer owned
 - **WHEN** a side's left-out objekts are all ones the viewer's linked profiles no longer own, and every other one can be transferred
-- **THEN** the note says how many won't show, and there is no remove button
+- **THEN** one line says how many are no longer the viewer's, and there is no remove button
 
 ### Requirement: Side settings in the composer
-Each side SHALL show its settings beside the kind: Has and Selling their Cosmo profile (a choice only with several, the default first, fixed once the side is started) and Hide serials; Selling its currency, needed before the side starts, and "Also open to swaps"; Wants "Remove objekts I get in a trade", on at first. A change on a started side SHALL save at once. Without a linked Cosmo profile, Has and Selling SHALL show no settings and no heading.
+Each side SHALL show its settings beside the kind, under its name in the preview: Has and Selling their Cosmo profile (a choice only with several, default first, fixed once started) and Hide serials; Selling also its currency, needed before the side starts; Wants "Remove objekts I get in a trade", on at first. A side's setting SHALL save at once once the side is started. With no linked Cosmo profile, Has and Selling SHALL show none, nor a heading.
 
 #### Scenario: Two profiles
 - **WHEN** the viewer with Cosmo profiles "rin" and "lynn" picks Swap, chooses "lynn" for Has and opens Add objekts
 - **THEN** the sheet offers what "lynn" holds, and once something is added the profile shows as "lynn" with no choice
+
+#### Scenario: Also open to swaps is the post's
+- **WHEN** the viewer ticks "Also open to swaps" on Edit post and leaves without saving
+- **THEN** the post stays Sell only
 
 #### Scenario: Currency first
 - **WHEN** the viewer picks Sell and has entered no currency
@@ -262,4 +301,11 @@ Each side SHALL show its settings beside the kind: Has and Selling their Cosmo p
 
 #### Scenario: No Cosmo profile
 - **WHEN** a viewer with no linked Cosmo profile picks Sell
-- **THEN** nothing is headed Selling beside the kind, and the preview's Sale side has Add objekts disabled with "Link a Cosmo profile first.", a link to linking one, said nowhere else
+- **THEN** nothing is headed Sale beside the kind, and the preview's Sale side has Add objekts disabled with "Link a Cosmo profile first.", a link to linking one, said nowhere else
+
+### Requirement: What Trade leaves out, in the preview
+Under a picked have or sale side, the preview SHALL say how many of its objekts Trade will leave out because the viewer's linked profiles no longer own them or they can't be transferred (see Only what is still owned), or that none of them will show, in the lines of Why a side's objekts won't show is said once. It SHALL say nothing on a want side, or when every objekt will show. Post SHALL stay available.
+
+#### Scenario: Some sold
+- **WHEN** have list "spares" holds 30 objekts and the viewer has since sent 4 of them away
+- **THEN** under "spares" the preview reads "4 no longer yours, so they won't show on Trade."

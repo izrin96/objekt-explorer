@@ -35,6 +35,15 @@ Each task ends with lint, typecheck and build passing for `apps/web`. The words 
 - [x] 5.2 Browser pass on a local copy, with the local database, at 1280, 390 and 320 px, in English, Korean and Japanese: New post as Swap, Sell with and without swaps, and Buy; Edit post; and a followed side. Open Add objekts, All objekts, Copy from a list…, Follow a list… and Stop following. Verify: each scenario of `specs/web-trade-browse/spec.md` that this change adds or edits holds; nothing overflows sideways or is cut, the description note with a long list name included; the page doesn't jump when the kind changes; no `aria-describedby` on the page names an id that isn't there; and nothing is new in the console. Record what was checked here. Done on a throwaway copy of the local database with made-up objekts, with `bun run check` passing: Edit post and the list page at 320, 390 and 1280 px in en, ko and ja, light and dark; New post as Swap, Sell with and without swaps and Buy, in English; a followed side, its note, Edit list and focus return; Add objekts, All objekts, Copy, Follow and Stop following; 1, some and all left out; no profile; the description read blocked and retried. No sideways overflow, no dangling `aria-describedby`, no console message in the composer passes that captured it. Not seen in the browser: Add objekts on a list bound to no profile (New post and Edit post don't lead there) and Post again (both read from the code).
 - [x] 5.3 Read `apps/web/AGENTS.md` and `apps/web/docs/trade.md` against the change, and update them or state here that none changed: no convention or trap is expected to. Verify: `bun run check` passes. Done: neither file names a text or control this change touches, so both are unchanged.
 
+## 6. Review fixes
+
+- [x] 6.1 Set the page's bottom scroll padding from the composer's sticky bar and drop the preview's scroll margin (design.md, Decision 10). Verify at 390 and 320 px: Tab to the description, to the note's Edit list and through the preview leaves each above the bar.
+- [x] 6.2 Change `follow_desc`; head the settings with `LIST_TYPE_LABEL` and remove the three heading keys; describe the checked post type; draw no preview before a post type. Verify: each scenario in the delta.
+- [x] 6.3 Count each left-out objekt once, by reason, with `unowned_*` (design.md, Decision 8), and link a profile from a started side (Decision 9). Verify: one, some, all and both kinds; a side bound to an unlinked profile; no linked profile.
+- [x] 6.4 Name Remove with `list_untransferable_remove_one` and `_some`, and return focus to it on Cancel and Escape. Verify on the list page and the preview.
+
+Checked on throwaway local databases with made-up objekts, at 320, 390 and 1280 px, light and dark in English and the new texts in Korean and Japanese at 320 px. Not seen: Safari, a screen reader, and a listed collection on a followed list.
+
 ## Workflow follow-up
 
 - A fluent reader checks the Korean and Japanese in design.md's tables.
