@@ -153,6 +153,7 @@ export const listRule = pgTable(
     prio: text("prio").array().notNull().default([]),
     skipOwned: boolean("skip_owned").notNull().default(true),
     ratio: smallint("ratio"),
+    version: text("version", { enum: ["original", "reprint"] }),
     createdAt: timestamp("created_at", { mode: "string", withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -164,6 +165,7 @@ export const listRule = pgTable(
     index("list_rule_list_idx").on(t.listId),
     check("list_rule_kind_chk", sql`${t.kind} IN ('collection', 'set')`),
     check("list_rule_ratio_range", sql`${t.ratio} BETWEEN 1 AND 99`),
+    check("list_rule_version_check", sql`${t.version} IN ('original', 'reprint')`),
   ],
 );
 
