@@ -45,12 +45,13 @@ import { anchorOf } from "./person-page";
 import { listCount, matchedListIds } from "./person-row";
 import { usePlanLists } from "./post-plan";
 import { EmptySide, OfferRuleNote, SideNotes } from "./post-side";
-import { SideAllDialog, SideStrip } from "./post-side-strip";
+import { SideStrip } from "./post-side-strip";
 import { PostTitle } from "./post-title";
 import { postTitleText } from "./post-title-text";
 import type { PersonPostData, PostSideData } from "./post-types";
 import { setOfferLabel } from "./set-tiles";
 import { SideCompareContext } from "./side-compare-context";
+import { SideItemsSheet } from "./side-items-sheet";
 import { NoProfileOffer, type TradeContact } from "./trade-actions";
 import { PostRatioBadge, TradeSides } from "./trade-row";
 import { unringed } from "./unringed";
@@ -412,11 +413,10 @@ export function PostBlock({
       {shown.sides
         .filter((side) => mounted.has(side.list.id))
         .map((side) => (
-          <SideAllDialog
+          <SideItemsSheet
             key={side.list.id}
             side={side}
             narrowed={post.narrowed}
-            collections={collections}
             onOpen={openFrom(side)}
             open={allOpen === side.list.id}
             onOpenChange={(open) => setAllOpen(open ? side.list.id : null)}

@@ -1,6 +1,6 @@
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { Link } from "@tanstack/react-router";
-import { type ReactNode, type RefObject } from "react";
+import { type ReactNode } from "react";
 
 import { MoreCount } from "@/components/shared/more-count";
 import { getListLinkOption } from "@/features/list/list-link";
@@ -21,7 +21,6 @@ import { RuleTiles } from "./rule-tile";
 import { offerActions } from "./set-offer-actions";
 import { SetTiles } from "./set-tile";
 import { feedSetViews, looseCopies } from "./set-tiles";
-import { SideItemsSheet } from "./side-items-sheet";
 import type { SideProps } from "./side-props";
 
 const STRIP_MORE =
@@ -56,13 +55,15 @@ export function SideStrip({
 }) {
   const { list } = side;
   const role = LIST_TYPE_LABEL[side.role]();
-  const inCollections = narrowed && count > 0;
   const near = side.near;
   const ratioSide = ratioSideOf(side.role);
   const sets =
     side.sets &&
     feedSetViews(side.sets, { collections, currency: list.currency, near: near?.verb });
-  const roleText = narrowed && count === 0 ? `${role} ${side.copyCount}` : role;
+  const roleText = narrowed && count === 0 ? `${role} ${side.shownCount}` : role;
+  const seeAll = side.hasRules
+    ? m.trade_strip_see_all_rules()
+    : m.trade_strip_see_all({ total: formatCount(side.allCount) });
   const text = (
     <>
       {label !== undefined ? (
@@ -131,7 +132,7 @@ export function SideStrip({
       }))}
       ratioSide={ratioSide ?? undefined}
       hidden={side.more}
-      copies={inCollections ? undefined : looseCopies(side)}
+      copies={narrowed ? undefined : looseCopies(side)}
       rules={
         side.rules.length > 0 ? (
           <RuleTiles
@@ -164,66 +165,18 @@ export function SideStrip({
         </button>
       )}
       othersLink={
-        narrowed && side.allCount > 0 ? (
+        narrowed && (side.hasRules || side.allCount > 0) ? (
           <button
             type="button"
-            className={cn("cursor-pointer py-1 text-xs whitespace-nowrap", SIDE_LINK)}
+            aria-label={`${seeAll}, ${role}, ${label ?? list.name}`}
+            className={cn(
+              "text-muted-foreground hover:text-foreground cursor-pointer py-1 text-xs whitespace-nowrap underline",
+              SIDE_LINK,
+            )}
             onClick={onSeeAll}
           >
-            {m.trade_strip_see_all({ total: formatCount(side.allCount) })}
+            {seeAll}
           </button>
-        ) : undefined
-      }
-    />
-  );
-}
-
-export function SideAllDialog({
-  side,
-  narrowed,
-  collections,
-  onOpen,
-  open,
-  onOpenChange,
-  finalFocus,
-  actions,
-  label,
-  onOfferSet,
-  ratio,
-  startOnAll,
-}: SideProps & {
-  onOfferSet?: (set: SetTileView) => void;
-  collections: Readonly<Record<string, ValidObjekt | undefined>>;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  finalFocus?: RefObject<HTMLElement | null>;
-  actions?: ReactNode;
-  ratio?: string;
-  startOnAll: boolean;
-}) {
-  return (
-    <SideItemsSheet
-      side={side}
-      narrowed={narrowed}
-      open={open}
-      onOpenChange={onOpenChange}
-      onOpen={onOpen}
-      finalFocus={finalFocus}
-      actions={actions}
-      ratio={ratio}
-      startOnAll={startOnAll}
-      label={label}
-      onOfferSet={onOfferSet}
-      rules={
-        side.rules.length > 0 ? (
-          <RuleTiles
-            tiles={side.rules}
-            collections={collections}
-            onOpen={(objekt) => {
-              onOpenChange(false);
-              onOpen(objekt);
-            }}
-          />
         ) : undefined
       }
     />

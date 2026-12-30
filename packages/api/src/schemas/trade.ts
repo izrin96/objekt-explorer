@@ -255,6 +255,26 @@ const sideSetSchema = z
   })
   .meta({ description: "Objekts of one side that go only together" });
 
+const ruleTileSchema = z.object({
+  ruleId: z.number().int(),
+  count: z.number().int().meta({
+    description: "How many objekts the rule wants among those the feed's filters keep",
+  }),
+  total: z.number().int().meta({
+    description: "How many objekts the rule wants, whatever the filters",
+  }),
+  samples: z.array(z.string()).meta({
+    description:
+      "Slugs of up to three objekts that picture the rule, front first, from those `count` counts",
+  }),
+  matched: z.number().int().nullable(),
+  matchedSlugs: z.array(z.string()),
+  rule: ruleDefSchema,
+  ratio: z.number().int().optional().meta({
+    description: "The rule's own trade ratio; read as an item's `ratio`",
+  }),
+});
+
 const feedSideSchema = z.object({
   role: z.enum(["have", "want", "sale"]),
   list: z.object({
@@ -287,31 +307,18 @@ const feedSideSchema = z.object({
   copyCount: z.number().int(),
   others: z.number().int(),
   collectionCount: z.number().int(),
+  shownCount: z.number().int().meta({
+    description:
+      "What the feed's filters keep, counted as `allCount` counts, plus the objekts its rules want",
+  }),
   allCount: z.number().int().meta({
     description:
-      "The side's loose objekts, copies stacked, plus its sets: all of `/trade/side-items`",
+      "The side's loose objekts, copies stacked, plus its sets: the items and sets of `/trade/lists/{listId}/items`",
   }),
-  rules: z.array(
-    z.object({
-      ruleId: z.number().int(),
-      count: z.number().int().meta({
-        description: "How many objekts the rule wants among those the feed's filters keep",
-      }),
-      total: z.number().int().meta({
-        description: "How many objekts the rule wants, whatever the filters",
-      }),
-      samples: z.array(z.string()).meta({
-        description:
-          "Slugs of up to three objekts that picture the rule, front first, from those `count` counts",
-      }),
-      matched: z.number().int().nullable(),
-      matchedSlugs: z.array(z.string()),
-      rule: ruleDefSchema,
-      ratio: z.number().int().optional().meta({
-        description: "The rule's own trade ratio; read as an item's `ratio`",
-      }),
-    }),
-  ),
+  hasRules: z
+    .boolean()
+    .meta({ description: "The side has a rule, whether or not the filters keep any of it" }),
+  rules: z.array(ruleTileSchema),
   near: sideNearSchema.optional(),
 });
 
@@ -427,6 +434,10 @@ export const sideItemsOutputSchema = z.object({
   sets: z.array(sideSetSchema).optional().meta({
     description:
       "Every set of the side, ringed ones first, on the first page only; absent on a side with no set",
+  }),
+  rules: z.array(ruleTileSchema).optional().meta({
+    description:
+      "Every rule of the side, whatever the feed's filters, on the first page only; absent on a side with no rule",
   }),
   collections: feedCollectionsSchema,
 });

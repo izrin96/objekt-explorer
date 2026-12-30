@@ -3,10 +3,17 @@ import { listEntries } from "@repo/db/schema";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { inArray } from "drizzle-orm";
 
-import { type EntryAsk, fullSide, listMatchesOf, stackAsk } from "../../../lib/trade-feed";
+import {
+  describedRules,
+  type EntryAsk,
+  fullSide,
+  listMatchesOf,
+  stackAsk,
+} from "../../../lib/trade-feed";
 import { exactSlugsOf, marketWants, narrowViewer } from "../../../lib/trade-viewer";
 import { type SideItemsInput } from "../../../schemas/trade";
 import { fetchCollectionsBySlug } from "../../list/collections";
+import { fetchRulesById } from "../../list/rules";
 import { fetchListedKeys } from "../../market/listings";
 import { resolveCompareSides } from "../matches";
 import { findTradeList, tradeEntriesOf } from "./shared";
@@ -27,22 +34,32 @@ export async function fetchSideItems(viewerId: string | null, input: SideItemsIn
     ringing && input.list ? resolveCompareSides(viewerId, input.list, input.mutual ?? false) : null,
   ]);
   const offset = input.cursor ?? 0;
-  const { copyIds, ...side } = fullSide(
+  const {
+    copyIds,
+    rules = [],
+    ...side
+  } = fullSide(
     list.listType,
     list,
     entries,
     viewer && sides ? narrowViewer(viewer, sides) : viewer,
     { offset, says: list.says },
   );
-  const [collectionRows, asks] = await Promise.all([
+  const [collectionRows, asks, ruleDefs] = await Promise.all([
     fetchCollectionsBySlug(
-      [...side.items.map((item) => item.slug), ...(side.sets ?? []).flatMap((set) => set.slugs)],
+      [
+        ...side.items.map((item) => item.slug),
+        ...(side.sets ?? []).flatMap((set) => set.slugs),
+        ...rules.flatMap((rule) => [...rule.samples, ...rule.matchedSlugs]),
+      ],
       [],
     ),
     list.listType === "sale" ? fetchAsks(copyIds.flat()) : null,
+    fetchRulesById(rules.map((rule) => rule.ruleId)),
   ]);
   return {
     ...side,
+    ...(rules.length > 0 && { rules: describedRules(rules, ruleDefs, viewer !== null) }),
     items: asks
       ? side.items.map((item, i) => ({
           ...item,

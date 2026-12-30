@@ -289,7 +289,7 @@ export function EmptySide({
       {detail}
     </>
   );
-  if (side.others > 0 && (label !== undefined || side.allCount > 0)) {
+  if (side.others > 0) {
     return (
       <button
         type="button"

@@ -86,17 +86,9 @@ function PostPicture() {
 
 const MARKS = [m.trade_help_mark_tags, m.trade_help_mark_ring, m.trade_help_mark_ratio];
 
-function SwapSide({ children }: { children: ReactNode }) {
-  return (
-    <span className="flex flex-1 flex-col items-center gap-1.5 text-center text-pretty">
-      <Card className={RING} />
-      {children}
-    </span>
-  );
-}
-
 const WHY = [
   m.trade_help_why_one_post,
+  m.trade_help_why_bound,
   m.trade_help_why_owned,
   m.trade_help_why_hidden,
   m.trade_help_why_compare,
@@ -114,7 +106,16 @@ function Fold({ label, children }: { label: string; children: ReactNode }) {
           />
         </CollapsibleTrigger>
       </h3>
-      <CollapsiblePanel>
+      <CollapsiblePanel
+        onTransitionEnd={({ target, currentTarget }) => {
+          if (target !== currentTarget || !currentTarget.hasAttribute("data-open")) return;
+          const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          currentTarget.parentElement?.scrollIntoView({
+            block: "nearest",
+            behavior: reduced ? "instant" : "smooth",
+          });
+        }}
+      >
         <div className="flex flex-col gap-2 pb-2.5 text-xs">{children}</div>
       </CollapsiblePanel>
     </Collapsible>
@@ -209,13 +210,10 @@ export function MatchHelp() {
           </ol>
           <section className="flex flex-col gap-2 border-t pt-3 text-xs">
             <h3 className="font-medium">{m.trade_mutual_only()}</h3>
-            <div className="flex items-start gap-2">
-              <SwapSide>{m.trade_help_swap_they()}</SwapSide>
-              <ArrowsLeftRightIcon
-                aria-hidden
-                className="text-muted-foreground mt-3 size-4 shrink-0"
-              />
-              <SwapSide>{m.trade_help_swap_you()}</SwapSide>
+            <div className="flex items-center gap-2">
+              <span className="flex-1 text-center">{m.trade_help_swap_they()}</span>
+              <ArrowsLeftRightIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
+              <span className="flex-1 text-center">{m.trade_help_swap_you()}</span>
             </div>
             <p>{m.trade_help_swap_rule()}</p>
             <p className="text-muted-foreground">{m.trade_help_swap_example()}</p>

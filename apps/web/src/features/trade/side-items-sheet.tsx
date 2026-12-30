@@ -36,6 +36,7 @@ import { m } from "@/paraglide/messages";
 
 import { type NearOpen, type OpenSideObjekt, type SideNear } from "./near";
 import { sideItemsOptions } from "./queries";
+import { RuleTiles } from "./rule-tile";
 import { offerActions } from "./set-offer-actions";
 import { SetTiles } from "./set-tile";
 import { feedSetViews, hasMoreMatches } from "./set-tiles";
@@ -134,7 +135,6 @@ function RingKey({ near }: { near: SideNear }) {
 export function SideItemsSheet({
   side,
   narrowed,
-  rules,
   open,
   onOpenChange,
   onOpen,
@@ -146,7 +146,6 @@ export function SideItemsSheet({
   startOnAll,
 }: SideProps & {
   onOfferSet?: (set: SetTileView) => void;
-  rules?: ReactNode;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   finalFocus?: RefObject<HTMLElement | null>;
@@ -257,10 +256,12 @@ export function SideItemsSheet({
               {side.list.description}
             </p>
           ) : null}
-          {narrowed ? (
+          {narrowed && first?.matched === 0 ? (
             <p className="text-muted-foreground text-xs">{m.trade_side_unfiltered()}</p>
           ) : null}
-          {rules}
+          {first?.rules ? (
+            <RuleTiles tiles={first.rules} collections={collections} onOpen={openObjekt} />
+          ) : null}
           {!first ? (
             query.isError ? (
               <div className="flex flex-col items-center gap-2 py-6 text-sm">
