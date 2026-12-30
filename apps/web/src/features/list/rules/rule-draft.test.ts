@@ -147,6 +147,7 @@ describe("fromRule", () => {
     members: [],
     prio: [],
     skipOwned: true,
+    version: null,
   };
 
   test("restores the artist's name, or falls back to the first artist", () => {
@@ -420,6 +421,7 @@ describe("ruleInputOf", () => {
       members: [],
       prio: ["Nien"],
       skipOwned: true,
+      version: null,
     };
     const input = ruleInputOf(rule);
     expect(input).toEqual({
@@ -446,6 +448,7 @@ describe("ruleInputOf", () => {
       members: ["Lynn"],
       prio: [],
       skipOwned: false,
+      version: null,
     };
     expect(
       ruleDef(updateRuleInputSchema.parse({ slug: "s", ruleId: 1, rule: ruleInputOf(rule) }).rule),

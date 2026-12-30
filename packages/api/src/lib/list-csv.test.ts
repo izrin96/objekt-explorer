@@ -31,6 +31,7 @@ const rule: ListRuleDef & { ratio: number | null } = {
   members: [],
   prio: [],
   skipOwned: false,
+  version: null,
   ratio: 3,
 };
 

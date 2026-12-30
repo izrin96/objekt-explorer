@@ -94,6 +94,9 @@ export async function readRule(
   return { ...expandRule(rule, described, held), collections: described, held };
 }
 
+// rows are written and compared as Any until the sync can write and update a version
+const asAny = (slugs: readonly string[]) => slugs.map((slug) => ({ slug, version: null }));
+
 /**
  * Makes a rule's entries match `slugs`: inserts the missing, deletes the extra, and
  * keeps every other row and its id, so the alert cursor never reads them as new.
@@ -112,10 +115,10 @@ export async function syncRuleEntries(ruleId: number, slugs: readonly string[], 
  */
 export async function ruleEntriesDiffer(ruleId: number, slugs: readonly string[]) {
   const current = await db
-    .select({ id: listEntries.id, slug: listEntries.collectionSlug })
+    .select({ id: listEntries.id, slug: listEntries.collectionSlug, version: listEntries.version })
     .from(listEntries)
     .where(eq(listEntries.ruleId, ruleId));
-  const { stale, missing } = ruleEntryDiff(current, slugs);
+  const { stale, missing } = ruleEntryDiff(current, asAny(slugs));
   return stale.length > 0 || missing.length > 0;
 }
 
@@ -136,11 +139,11 @@ export async function syncRuleEntriesTx(
   if (!rule || (readAt !== undefined && rule.updatedAt !== readAt)) return false;
 
   const current = await tx
-    .select({ id: listEntries.id, slug: listEntries.collectionSlug })
+    .select({ id: listEntries.id, slug: listEntries.collectionSlug, version: listEntries.version })
     .from(listEntries)
     .where(eq(listEntries.ruleId, ruleId));
 
-  const { stale, missing } = ruleEntryDiff(current, slugs);
+  const { stale, missing } = ruleEntryDiff(current, asAny(slugs));
 
   // batched: Postgres binds at most 65,535 parameters per statement, and an any-class rule
   // can cover a whole artist
@@ -149,10 +152,10 @@ export async function syncRuleEntriesTx(
       .delete(listEntries)
       .where(and(eq(listEntries.ruleId, ruleId), inArray(listEntries.id, ids)));
   });
-  await chunk(missing, WRITE_BATCH, async (slugs) => {
+  await chunk(missing, WRITE_BATCH, async (wants) => {
     await tx
       .insert(listEntries)
-      .values(slugs.map((slug) => ({ listId: rule.listId, collectionSlug: slug, ruleId })));
+      .values(wants.map(({ slug }) => ({ listId: rule.listId, collectionSlug: slug, ruleId })));
   });
   return stale.length > 0 || missing.length > 0;
 }

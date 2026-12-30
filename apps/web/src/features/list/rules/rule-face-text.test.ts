@@ -16,6 +16,7 @@ const rule = (over: Partial<ListRuleDef>): ListRuleDef => ({
   members: [],
   prio: [],
   skipOwned: true,
+  version: null,
   ...over,
 });
 const cc366 = rule({ kind: "collection", season: "Cream02", collectionNo: "366Z" });

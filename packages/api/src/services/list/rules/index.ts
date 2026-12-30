@@ -44,6 +44,7 @@ const ruleColumns = {
   members: listRule.members,
   prio: listRule.prio,
   skipOwned: listRule.skipOwned,
+  version: listRule.version,
   ratio: listRule.ratio,
 };
 
@@ -61,6 +62,7 @@ const ruleFields = {
   members: true,
   prio: true,
   skipOwned: true,
+  version: true,
   ratio: true,
 } as const;
 
@@ -82,6 +84,7 @@ const toDef = (row: RuleRow): ListRuleDef => ({
   members: row.members,
   prio: row.prio,
   skipOwned: row.skipOwned,
+  version: row.version,
 });
 
 /** The counts the Add rule dialog shows, for the caller's own holdings. */
@@ -111,7 +114,7 @@ async function checkedSlugs(def: ListRuleDef, userId: string) {
   if (problem === "nothing_to_match") {
     refuse("BAD_REQUEST", "list_rule_nothing_to_match", "You own everything this rule describes");
   }
-  return reading.slugs;
+  return reading.wants.map((want) => want.slug);
 }
 
 export async function addRule(
@@ -161,8 +164,8 @@ export async function updateRule(
   userId: string,
 ) {
   assertWantList(list);
-  await findRule(list, ruleId);
-  const def = ruleDef(input);
+  const stored = await findRule(list, ruleId);
+  const def = ruleDef(input, stored.version);
   const slugs = await checkedSlugs(def, userId);
   await db.transaction(async (tx) => {
     const updated = await tx
@@ -251,7 +254,7 @@ export async function fetchListRules(slug: string) {
       const reading = await readRule(def, addresses, await described.get(key)!);
       const covered = reading.collections.filter((c) => ruleCovers(def, c));
       const numbers = [...new Set(covered.map((c) => c.collectionNo))].toSorted();
-      const samples = ruleSamples(reading.slugs.map((slug, id) => ({ id, slug })));
+      const samples = ruleSamples(reading.wants.map(({ slug }, id) => ({ id, slug })));
       const rule = Object.assign(def, {
         id: row.id,
         ratio: row.ratio,
@@ -353,7 +356,7 @@ export async function ruleObjekts(slug: string, ruleId: number, cursor?: number)
   if (!row) throw new ORPCError("NOT_FOUND");
   const def = toDef(row);
   const reading = await readRule(def, addressesOf(list.user));
-  const wanted = new Set(reading.slugs);
+  const wanted = new Set(reading.wants.map((want) => want.slug));
   const page = rulePage(
     reading.collections.filter((c) => ruleCovers(def, c)),
     wanted,

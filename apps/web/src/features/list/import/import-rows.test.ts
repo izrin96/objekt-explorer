@@ -461,6 +461,7 @@ describe("the export's own file", () => {
     members: [],
     prio: [],
     skipOwned: false,
+    version: null,
     ratio: 4,
   } satisfies Parameters<typeof listCsv>[1][number];
 

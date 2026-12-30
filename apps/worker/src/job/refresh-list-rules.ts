@@ -48,6 +48,7 @@ export async function refreshListRules() {
           members: listRule.members,
           prio: listRule.prio,
           skipOwned: listRule.skipOwned,
+          version: listRule.version,
         })
         .from(listRule)
         .innerJoin(lists, eq(lists.id, listRule.listId))
@@ -70,9 +71,10 @@ export async function refreshListRules() {
             collections.get(key)!,
           ]);
           const reading = await readRule(def, owned, described);
+          const slugs = reading.wants.map((want) => want.slug);
           if (
-            (await ruleEntriesDiffer(id, reading.slugs)) &&
-            (await syncRuleEntries(id, reading.slugs, updatedAt))
+            (await ruleEntriesDiffer(id, slugs)) &&
+            (await syncRuleEntries(id, slugs, updatedAt))
           ) {
             changed += 1;
             changedLists.add(listId);

@@ -1,5 +1,11 @@
 import { validArtists } from "@repo/cosmo/types/common";
 import { getCollectionEdition } from "@repo/lib/collection-edition";
+import {
+  canBeReprint,
+  OBJEKT_VERSIONS,
+  type ObjektVersion,
+  seasonHasReprints,
+} from "@repo/lib/reprint";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 import * as z from "zod";
 
@@ -20,6 +26,9 @@ export const ruleHasEditions = (artist: string, cls: string | null) =>
 
 const memberList = z.array(z.string().min(1).max(40)).max(40);
 
+/** null is Any; absent is Any on a new rule, and the stored one on an update */
+const versionInput = z.enum(OBJEKT_VERSIONS).nullable().optional();
+
 const collectionRuleSchema = z.object({
   kind: z.literal("collection"),
   artist: z.string().min(1).max(40),
@@ -28,6 +37,7 @@ const collectionRuleSchema = z.object({
   collectionNo: z.string().min(1).max(10),
   prio: memberList.max(PRIO_MAX).default([]),
   skipOwned: z.boolean().default(true),
+  version: versionInput,
 });
 
 const setRuleSchema = z.object({
@@ -42,6 +52,7 @@ const setRuleSchema = z.object({
   /** empty is any member */
   members: memberList.default([]),
   skipOwned: z.boolean().default(true),
+  version: versionInput,
 });
 
 export const listRuleInputSchema = z.discriminatedUnion("kind", [
@@ -61,10 +72,17 @@ export type ListRuleDef = {
   members: string[];
   prio: string[];
   skipOwned: boolean;
+  /** null is Any */
+  version: ObjektVersion | null;
 };
 
-/** The columns of `list_rule` an input writes; the other kind's fields are cleared. */
-export function ruleDef(input: ListRuleInput): ListRuleDef {
+/**
+ * The columns of `list_rule` an input writes; the other kind's fields are cleared.
+ * `stored` is the version of the rule being updated.
+ */
+export function ruleDef(input: ListRuleInput, stored: ObjektVersion | null = null): ListRuleDef {
+  const asked = input.version === undefined ? stored : input.version;
+  const version = seasonHasReprints(input.artist, input.season) ? asked : null;
   if (input.kind === "collection") {
     return {
       kind: "collection",
@@ -76,6 +94,7 @@ export function ruleDef(input: ListRuleInput): ListRuleDef {
       members: [],
       prio: [...new Set(input.prio)],
       skipOwned: input.skipOwned,
+      version,
     };
   }
   return {
@@ -90,6 +109,7 @@ export function ruleDef(input: ListRuleInput): ListRuleDef {
     members: [...new Set(input.members)],
     prio: [],
     skipOwned: input.skipOwned,
+    version,
   };
 }
 
@@ -110,9 +130,16 @@ export function ruleCovers(rule: ListRuleDef, c: RuleCollection) {
   return edition !== null && rule.editions.includes(edition);
 }
 
+/** One collection a rule wants, and in which version; null is Any. */
+export type RuleWant = { slug: string; version: ObjektVersion | null };
+
+/** An Original rule asks Any of a collection that can't be a reprint: only its original exists. */
+const wantedVersion = (version: ObjektVersion | null, c: RuleCollection) =>
+  version === "original" && !canBeReprint(c) ? null : version;
+
 export type RuleExpansion = {
-  /** the collections the rule wants now, in the order given */
-  slugs: string[];
+  /** what the rule wants now, in the order given */
+  wants: RuleWant[];
   covers: number;
   owned: number;
   canMatch: number;
@@ -127,10 +154,15 @@ export function expandRule(
   collections: readonly RuleCollection[],
   heldSlugs: ReadonlySet<string>,
 ): RuleExpansion {
-  const covered = [...new Set(collections.filter((c) => ruleCovers(rule, c)).map((c) => c.slug))];
-  const owned = covered.filter((slug) => heldSlugs.has(slug)).length;
-  const slugs = rule.skipOwned ? covered.filter((slug) => !heldSlugs.has(slug)) : covered;
-  return { slugs, covers: covered.length, owned, canMatch: slugs.length };
+  const covered = new Map(
+    collections
+      .filter((c) => ruleCovers(rule, c))
+      .map((c) => [c.slug, { slug: c.slug, version: wantedVersion(rule.version, c) }]),
+  );
+  const all = [...covered.values()];
+  const owned = all.filter(({ slug }) => heldSlugs.has(slug)).length;
+  const wants = rule.skipOwned ? all.filter(({ slug }) => !heldSlugs.has(slug)) : all;
+  return { wants, covers: all.length, owned, canMatch: wants.length };
 }
 
 /** Why a rule can't be saved, or null. */
@@ -186,6 +218,8 @@ export function ruleParts(rule: ListRuleDef) {
   };
 }
 
+const VERSION_NAME: Record<ObjektVersion, string> = { original: "Original", reprint: "RS" };
+
 const artistName = (artist: string) =>
   validArtists.find((a) => a.toLowerCase() === artist) ?? artist;
 
@@ -207,10 +241,15 @@ export function ruleLabel(
   const parts = ruleParts(rule);
   const who = parts.members.length > 0 ? parts.members.join(", ") : words.anyMember;
   const artist = words.artistTitle?.(rule.artist) ?? parts.artist;
-  if (rule.kind === "collection") return `${artist} · ${parts.title} · ${who}`;
+  const version = rule.version === null ? "" : VERSION_NAME[rule.version];
+  if (rule.kind === "collection") {
+    return [artist, parts.title, who, version].filter(Boolean).join(" · ");
+  }
   const cls = rule.class === null ? words.anyClass : (CLASS_SHORT[rule.class] ?? rule.class);
   const editions = rule.editions.map((e) => ORDINAL[e] ?? String(e)).join("/");
-  return [artist, rule.season ?? words.anySeason, cls, editions, who].filter(Boolean).join(" · ");
+  return [artist, rule.season ?? words.anySeason, cls, editions, who, version]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 /** One line for share text, export and the Discord format: `any CC366 (prio Lynn)`. */
@@ -222,7 +261,9 @@ export function ruleLine(rule: ListRuleDef) {
       : rule.kind === "set" && rule.season === null
         ? `${parts.title}, any season`
         : parts.title;
-  const head = parts.members.length > 0 ? `${parts.members.join(", ")} ${title}` : `any ${title}`;
+  const who = parts.members.length > 0 ? parts.members.join(", ") : "any";
+  const version = rule.version === null ? "" : ` (${VERSION_NAME[rule.version]})`;
+  const head = `${who} ${title}${version}`;
   return parts.prio.length > 0 ? `${head} (prio ${parts.prio.join(", ")})` : head;
 }
 
@@ -264,6 +305,7 @@ export const ruleDefSchema = z.object({
   members: z.array(z.string()),
   prio: z.array(z.string()),
   skipOwned: z.boolean(),
+  version: z.enum(OBJEKT_VERSIONS).nullable(),
 }) satisfies z.ZodType<ListRuleDef>;
 
 const ruleCountFields = {
