@@ -106,4 +106,10 @@ describe("ruleFaceText", () => {
     check([text.count, text.countIsViewers]).toEqual(["9 you have", true]);
     check(ruleFaceText(rule({}), { total: 2711 }).countIsViewers).toBe(false);
   });
+
+  test("carries the version beside the name, which stays as it is", () => {
+    const text = ruleFaceText(rule({ season: "Binary01", version: "reprint" }), { total: 4 });
+    check(text.version).toBe("reprint");
+    check(text.name).toBe(ruleFaceText(rule({ season: "Binary01" }), { total: 4 }).name);
+  });
 });

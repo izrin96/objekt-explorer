@@ -21,6 +21,7 @@ import { useRuleFaceText } from "@/features/list/rules/use-rule-face-text";
 import { shortNo, useRuleText } from "@/features/list/rules/words";
 import { CardGridSkeleton } from "@/features/objekt/card-grid";
 import { ObjektCard } from "@/features/objekt/objekt-card";
+import { versionName } from "@/features/objekt/reprint";
 import { PanelCardGrid } from "@/features/objekt/virtual-card-grid";
 import { LoadError } from "@/features/trade/load-error";
 import { formatCount } from "@/lib/number";
@@ -219,7 +220,8 @@ function RuleChip({
   const [open, setOpen] = useState(false);
   const own = ratio && ownRatioOf(rule.ratio, follows);
   const text = useRuleFaceText()(rule, { total: rule.canMatch });
-  const spoken = [text.name, text.about, text.count, text.prio].filter(Boolean).join(" · ");
+  const name = versionName(text.name, text.version);
+  const spoken = [name, text.about, text.count, text.prio].filter(Boolean).join(" · ");
   const face = (
     <RuleFace
       text={text}
