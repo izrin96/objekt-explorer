@@ -17,8 +17,7 @@ const startsAt = (word: RegExp, text: string, at: number) => {
   return word.test(text);
 };
 
-/** The index of what closes the quote, backtick or bracket at `at`; -1 when nothing does. */
-function closing(text: string, at: number): number {
+function closingIndex(text: string, at: number): number {
   const open = text[at];
   if (open === "'") return text.indexOf("'", at + 1);
   const close = open === "(" ? ")" : open;
@@ -30,10 +29,9 @@ function closing(text: string, at: number): number {
     else if (cases > 0 && startsAt(ESAC, text, i)) cases--;
     else if (text[i] === close) {
       if (cases === 0) return i;
-    }
-    else if (open === "(" ? /['"`(]/.test(text[i]) : open === '"' && /[`$]/.test(text[i])) {
+    } else if (open === "(" ? /['"`(]/.test(text[i]) : open === '"' && /[`$]/.test(text[i])) {
       if (text[i] === "$" && text[i + 1] !== "(") continue;
-      i = closing(text, text[i] === "$" ? i + 1 : i);
+      i = closingIndex(text, text[i] === "$" ? i + 1 : i);
       if (i < 0) return -1;
     }
   }
@@ -61,7 +59,7 @@ function parse(text: string): Parsed[] {
     const char = text[i];
     const quoted = i < quoteEnd;
     const from = opensSubstitution(text, i) && !(quoted && char !== "$") ? i + 1 : i;
-    const end = from > i || /['"`]/.test(char) ? closing(text, from) : -1;
+    const end = from > i || /['"`]/.test(char) ? closingIndex(text, from) : -1;
     if (i === quoteEnd) quoteEnd = -1;
     else if (char === "\\") {
       i++;

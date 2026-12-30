@@ -18,7 +18,6 @@ function createsWorkspace({ words }: Command): boolean {
   return group === "orchestration" && verb === "worker-start" && target.startsWith("new-");
 }
 
-/** Orca creates that would start from its own default commit, or without the setup script. */
 export const incompleteOrcaCreates = (command: string, cwd: string) =>
   commandsIn(command, cwd)
     .filter(createsWorkspace)
@@ -49,7 +48,7 @@ export function handMadeWorktrees(command: string, cwd: string): string[] {
   });
 }
 
-/** Git lists the main checkout first; it is left out. */
+/** Git lists the main checkout first. */
 export function linkedWorktrees(porcelain: string) {
   return porcelain
     .split("\n\n")
@@ -96,9 +95,8 @@ export const commandLines = (ps: string): Map<number, Running> =>
     ]),
   );
 
-/** The scripts of the root, web, worker and indexer package.json that keep running. */
 const DEV_SERVER =
-  /^(\S*\/)?(bun|node|turbo)( (run|--\S+))*( (\S*\/)?(vite|turbo))?( run)? (dev|start|preview|src\/index\.ts|lib\/main\.js|server\.ts)( |$)/;
+  /^(\S*\/)?(bun|node|turbo)( (run|--\S+))*( (\S*\/)?(vite|turbo))?( run)? (dev|start|preview|(src|dist)\/index\.[jt]s|lib\/main\.js|server\.ts)( |$)/;
 
 export const isDevServer = (command: string): boolean => DEV_SERVER.test(command);
 

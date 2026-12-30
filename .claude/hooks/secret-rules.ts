@@ -60,7 +60,7 @@ export const secretsIn = (env: string): Secret[] =>
     partsOf(name, value).map((part) => ({ name, value: part })),
   );
 
-/** `example` is .env.example: hiding what the repo itself publishes would only garble output. */
+/** Hiding what .env.example publishes would only garble output. */
 export function redactor(secrets: Secret[], example = ""): (text: string) => string {
   const published = new Set([...assignments(example), ...secretsIn(example)].map((s) => s.value));
   const names = new Map<string, string>();

@@ -157,6 +157,7 @@ describe("cleaning up a workspace", () => {
       "bun run --bun --env-file=../../.env --env-file=../../.env.local vite dev --port 3342",
       "node /w/trade/apps/web/node_modules/.bin/vite dev",
       "bun run --env-file=../../.env src/index.ts",
+      "bun run dist/index.js",
       "/w/node_modules/turbo/bin/turbo run dev",
       "turbo dev",
       "bun lib/main.js",
