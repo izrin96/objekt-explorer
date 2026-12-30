@@ -9,6 +9,7 @@ import {
   fetchListSlugs,
   findOwnProfileAddress,
 } from "../services/compare";
+import { linkedAddresses } from "../services/offer/core";
 
 export const compareRouter = {
   compare: optionalAuthed.input(compareInputSchema).handler(({ input }) => compareLists(input)),
@@ -22,8 +23,15 @@ export const compareRouter = {
       if (!profile)
         refuse("NOT_FOUND", "compare_target_profile_not_found", "Target profile not found");
 
-      return { slugs: [...(await fetchHeldSlugs(profile.address))] };
+      return { slugs: [...(await fetchHeldSlugs([profile.address]))] };
     }),
+
+  linkedHeldSlugs: authed.handler(async ({ context: { session } }) => {
+    const me = session.user.id;
+    const addresses = (await linkedAddresses([me])).get(me) ?? [];
+
+    return { slugs: [...(await fetchHeldSlugs(addresses))] };
+  }),
 
   /** The market's compare with one of the caller's own lists. */
   listSlugs: authed

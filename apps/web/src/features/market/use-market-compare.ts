@@ -2,12 +2,11 @@ import { skipToken, useQuery } from "@tanstack/react-query";
 
 import { findProfile } from "@/features/compare/profile-target";
 import { isComparing } from "@/features/compare/search-schema";
+import { toSlugSet } from "@/features/compare/slug-set";
 import { useCompareSearch } from "@/features/compare/use-compare";
 import { useUserLists, useUserProfiles } from "@/features/user/hooks";
 import { orpc } from "@/lib/orpc";
 import { refusalText } from "@/lib/refusal";
-
-const toSlugSet = (data: { slugs: string[] }) => new Set(data.slugs);
 
 export function useMarketCompare() {
   const search = useCompareSearch();
