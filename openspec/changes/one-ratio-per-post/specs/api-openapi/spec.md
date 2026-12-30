@@ -14,7 +14,7 @@ Each post of `GET /trade/people` and `GET /trade/person` SHALL carry `ratio`: `{
 - **THEN** it carries `"ratio": null`
 
 ### Requirement: Trade feed posts say which objekts differ
-Each such post SHALL also carry `ownRatios`: `count`, how many of its tiles have their own ratio, and with a count of 1, `only`: the tile's `listId`, its `slug` or `ruleId`, its `ratio`, and its `serial` when it is one copy on a list that shows serials. A serial SHALL never appear for a list that hides them.
+Each such post SHALL also carry `ownRatios`: `count`, how many of its tiles have their own ratio, and with a count of 1, `only`: the tile's `listId`, its `slug` or `ruleId`, its `ratio`, and its `serial` when it is one copy on a list that shows serials and the serial is known for sure. A serial SHALL never appear for a list that hides them.
 
 #### Scenario: Exactly one
 - **WHEN** the only own ratio of a post is 10, on Lynn 312Z #1

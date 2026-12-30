@@ -175,7 +175,7 @@ The full side list SHALL say "Any 2 for 1 of yours" under its title. It and the 
 - **THEN** neither line shows there, and Lynn's tile shows its chip
 
 ### Requirement: What counts as an objekt with its own ratio
-The lines about own ratios SHALL count tiles: copies in one tile once, a rule as one, and no objekt in a set. They SHALL show with or without a ratio of the post, and not on a post from before that keeps a ratio on both sides. The serial SHALL be named only for a single copy on a list that shows serials.
+The lines about own ratios SHALL count tiles: copies in one tile once, a rule as one, and no objekt in a set. They SHALL show with or without a ratio of the post, and not on a post from before that keeps a ratio on both sides. The serial SHALL be named only for a single copy on a list that shows serials, and not while it is estimated or not yet known.
 
 #### Scenario: Post without a ratio
 - **WHEN** a post with no ratio holds Lynn 312Z #1 at its own 10

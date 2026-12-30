@@ -1,9 +1,10 @@
 import { validArtists } from "@repo/cosmo/types/common";
 import { db } from "@repo/db";
 import { indexer } from "@repo/db/indexer";
-import { collections } from "@repo/db/indexer/schema";
+import { collections, objekts } from "@repo/db/indexer/schema";
 import { lists, tradePost, user } from "@repo/db/schema";
-import { and, inArray } from "drizzle-orm";
+import { isSerialEstimated } from "@repo/lib/serial";
+import { and, inArray, ne } from "drizzle-orm";
 
 import { isMessageable, toMessagePref } from "../../../lib/chat-rules";
 import { withoutUnheldProfile } from "../../../lib/lost-profile";
@@ -16,8 +17,10 @@ import type { CollectionFilters } from "../../../schemas/common/filters";
 import { normalizeUserText } from "../../../schemas/common/user-text";
 import { type BrowseFilters } from "../../../schemas/trade";
 import { tradeHandle } from "../../../schemas/trade-person";
+import { postRatioOf } from "../../../schemas/trade-ratio";
 import { getCollectionFilters } from "../../activity/feed";
 import { fetchRulesById } from "../../list/rules";
+import { anchoredSerialIds } from "../../objekt/serial-anchored";
 import { toPublicUser } from "../../profile";
 import { getCache } from "../../redis";
 import { reputationOf } from "../../reputation";
@@ -157,11 +160,14 @@ export async function loadPosts(ctx: LoadContext, rows: FeedRow[], need: number)
       const account = userMap.get(post?.anchor.userId ?? "");
       if (!post || !account) continue;
 
+      const stored = rowById.get(post.anchor.postId)!;
+      const lead = listById.get(stored.leadListId);
       const assembled = assemblePost(
         post,
         (id) => entriesOf.get(id) ?? [],
         match?.compared ?? viewer,
         filter,
+        lead ? postRatioOf(stored, lead.listType) : null,
       );
       if (!assembled) continue;
       if (match && !matchesViewer(assembled.match)) continue;
@@ -173,9 +179,11 @@ export async function loadPosts(ctx: LoadContext, rows: FeedRow[], need: number)
 
       posts.push({
         id: post.anchor.postId,
-        number: rowById.get(post.anchor.postId)!.number,
-        name: rowById.get(post.anchor.postId)!.name,
-        openToOffers: rowById.get(post.anchor.postId)!.openToOffers,
+        number: stored.number,
+        name: stored.name,
+        openToOffers: stored.openToOffers,
+        ratio: assembled.ratio,
+        ownRatios: assembled.ownRatios,
         tags: post.tags,
         narrowed,
         hidden: row.hidden,
@@ -238,7 +246,41 @@ export async function loadPosts(ctx: LoadContext, rows: FeedRow[], need: number)
       ),
     ]),
   );
-  return { posts, last, examined, identities };
+  const serialOf = await sureSerials(posts.flatMap((post) => post.ownRatios.only?.objektId ?? []));
+  return {
+    posts: posts.map((post) =>
+      Object.assign(post, { ownRatios: withSerial(post.ownRatios, serialOf) }),
+    ),
+    last,
+    examined,
+    identities,
+  };
+}
+
+type OwnRatios = NonNullable<ReturnType<typeof assemblePost>>["ownRatios"];
+
+function withSerial({ count, only }: OwnRatios, serialOf: ReadonlyMap<string, number>) {
+  if (!only) return { count };
+  const { objektId, ...tile } = only;
+  const serial = objektId === undefined ? undefined : serialOf.get(objektId);
+  return { count, only: { ...tile, ...(serial !== undefined && { serial }) } };
+}
+
+/** The serials of `ids` that are known: one still unnumbered or estimated is left out. */
+async function sureSerials(ids: string[]): Promise<Map<string, number>> {
+  if (ids.length === 0) return new Map();
+  const [rows, anchored] = await Promise.all([
+    indexer
+      .select({ id: objekts.id, serial: objekts.serial, mintedAt: objekts.mintedAt })
+      .from(objekts)
+      .where(and(inArray(objekts.id, ids), ne(objekts.serial, 0))),
+    anchoredSerialIds(ids),
+  ]);
+  return new Map(
+    rows
+      .filter((row) => !isSerialEstimated(row.mintedAt, anchored.has(row.id)))
+      .map((row) => [row.id, row.serial]),
+  );
 }
 
 /** The viewer's side of a feed read, or null when nothing can be listed. */

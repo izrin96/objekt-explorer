@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { FEED_SETS, PREVIEW_LIMIT, SET_TILE_SLUGS, SOLO_PREVIEW_LIMIT } from "../schemas/trade";
+import type { PostSays } from "../schemas/trade-ratio";
 import {
   firstSlug,
   assemblePost,
@@ -1216,6 +1217,134 @@ describe("ratios", () => {
   test("the full side list shows a have side's", () => {
     const side = fullSide("have", list({ id: 1, listType: "have" }), [rated(1, "a", 5)], null);
     expect(side.items[0]?.ratio).toBe(5);
+  });
+
+  const post = (over: { have?: Partial<TradeList>; want?: Partial<TradeList> }) =>
+    pairPosts([
+      ...(over.have ? [list({ id: 1, listType: "have", linkedListId: 2, ...over.have })] : []),
+      ...(over.want ? [list({ id: 2, listType: "want", ...over.want })] : []),
+    ])[0]!;
+  const copy = (id: number, slug: string, objektId: string, ratio?: number) => ({
+    ...rated(id, slug, ratio),
+    objektId,
+  });
+  const at = (
+    of: Parameters<typeof post>[0],
+    entries: Record<number, FeedEntry[]>,
+    says: PostSays = null,
+  ) => assemblePost(post(of), (id) => entries[id] ?? [], null, NO_FILTER, says)!;
+  const THREE = { give: 3, get: 1 };
+
+  test("on a post with a ratio a tile that follows it carries none, and its own does", () => {
+    const shown = at(
+      { have: { ratio: 5 }, want: {} },
+      { 1: [rated(1, "a", 10), rated(2, "b")], 2: [rated(3, "c", 2, 9), rated(4, "d")] },
+      THREE,
+    );
+    expect(shown.ratio).toEqual(THREE);
+    expect(sideRatios(shown, "have")).toEqual([undefined, 10]);
+    expect(sideRatios(shown, "want")).toEqual([undefined, 2]);
+  });
+
+  test("a post that said none hides its list's ratio, and an own 1 with it", () => {
+    const shown = at({ have: { ratio: 5 } }, { 1: [rated(1, "a", 1), rated(2, "b")] }, "none");
+    expect(shown.ratio).toBeNull();
+    expect(sideRatios(shown, "have")).toEqual([undefined, undefined]);
+    expect(shown.ownRatios).toEqual({ count: 0 });
+  });
+
+  test("an own 1 shows beside a ratio it replaces", () => {
+    const one = { 1: [rated(1, "a", 1), rated(2, "b")] };
+    expect(sideRatios(at({ have: {} }, one, THREE), "have")).toEqual([undefined, 1]);
+    expect(sideRatios(at({ have: { ratio: 5 } }, one), "have")).toEqual([5, 1]);
+  });
+
+  test("a post from before with a ratio on both sides reads as it did, with no line", () => {
+    const shown = at(
+      { have: { ratio: 2 }, want: { ratio: 2 } },
+      { 1: [rated(1, "a"), rated(2, "b", 4)], 2: [rated(3, "c"), rated(4, "d", undefined, 9)] },
+    );
+    expect(shown.ratio).toBeNull();
+    expect(sideRatios(shown, "have")).toEqual([4, 2]);
+    expect(sideRatios(shown, "want")).toEqual([2, 2]);
+    expect(shown.ownRatios).toEqual({ count: 0 });
+  });
+
+  test("a folded tile with one own copy shows it", () => {
+    const shown = at({ have: {} }, { 1: [rated(1, "a", 10), rated(2, "a")] }, THREE);
+    expect(sideRatios(shown, "have")).toEqual([10]);
+  });
+
+  test("ownRatios names the one tile, its copy only when it is single and its serials show", () => {
+    const only = (entries: FeedEntry[], over: Partial<TradeList> = {}) =>
+      at({ have: over }, { 1: entries }, THREE).ownRatios;
+    expect(only([rated(1, "a")])).toEqual({ count: 0 });
+    expect(only([copy(1, "a", "t1", 10), copy(2, "b", "t2")])).toEqual({
+      count: 1,
+      only: { listId: 1, slug: "a", ratio: 10, objektId: "t1" },
+    });
+    expect(only([copy(1, "a", "t1", 10)], { hideSerial: true })).toEqual({
+      count: 1,
+      only: { listId: 1, slug: "a", ratio: 10 },
+    });
+    expect(only([copy(1, "a", "t1", 10), copy(2, "a", "t2", 10)])).toEqual({
+      count: 1,
+      only: { listId: 1, slug: "a", ratio: 10 },
+    });
+    expect(only([copy(1, "a", "t1", 10), copy(2, "b", "t2", 3)])).toEqual({ count: 2 });
+  });
+
+  test("ownRatios counts a rule once, both sides together, and no objekt in a set", () => {
+    const rule = [rated(3, "c", 2, 9), rated(4, "d", 2, 9)];
+    const both = { have: {}, want: {} };
+    expect(at(both, { 2: rule }, THREE).ownRatios).toEqual({
+      count: 1,
+      only: { listId: 2, ruleId: 9, ratio: 2 },
+    });
+    expect(at(both, { 1: [rated(1, "a", 10)], 2: rule }, THREE).ownRatios).toEqual({ count: 2 });
+    const set = { id: 7, size: 2, price: null, asks: null };
+    const inSet = [rated(1, "a", 10), rated(2, "b")].map((member) => ({ ...member, set }));
+    expect(at(both, { 1: inSet }, THREE).ownRatios).toEqual({ count: 0 });
+  });
+
+  test("ownRatios counts whatever the filters leave out, and without a ratio of the post", () => {
+    const entries = [rated(1, "a", 10), rated(2, "b")];
+    const filter = { ...NO_FILTER, slug: "b" };
+    const shown = assemblePost(post({ have: {} }), () => entries, null, filter, "none")!;
+    expect(shown.ownRatios).toEqual({ count: 1, only: { listId: 1, slug: "a", ratio: 10 } });
+  });
+
+  test("a Sell post's Wants goes by its list's ratio", () => {
+    const [sell] = pairPosts([
+      list({ id: 1, listType: "sale", takesSwaps: true, linkedListId: 2 }),
+      list({ id: 2, listType: "want", ratio: 2 }),
+    ]);
+    const shown = assemblePost(sell!, (id) => [rated(id, "x")], null, NO_FILTER);
+    expect(sideRatios(shown, "want")).toEqual([2]);
+    expect(shown?.ownRatios).toEqual({ count: 0 });
+  });
+
+  test("have comes before want, so give is on the left of the arrow", () => {
+    const sides = at({ have: {}, want: {} }, { 1: [rated(1, "a")], 2: [rated(2, "b")] }, THREE);
+    expect(sides.sides.map((side) => side.role)).toEqual(["have", "want"]);
+  });
+
+  test("the full side list reads the post too", () => {
+    const have = list({ id: 1, listType: "have", ratio: 5 });
+    const entries = [rated(1, "a"), rated(2, "b", 10)];
+    const shown = (says: PostSays) =>
+      fullSide("have", have, entries, null, { says }).items.map((item) => item.ratio);
+    expect(shown(THREE)).toEqual([10, undefined]);
+    expect(shown(null)).toEqual([10, 5]);
+  });
+
+  test("a set with no number adds the list's ratio only while that counts", () => {
+    const set = { id: 7, size: 2, price: null, asks: null };
+    const members = [rated(1, "a", 3), rated(2, "b")].map((member) => ({ ...member, set }));
+    const asks = (says: PostSays) =>
+      at({ have: { ratio: 2 } }, { 1: members }, says).sides[0]?.sets?.[0]?.asks;
+    expect(asks(null)).toBe(5);
+    expect(asks(THREE)).toBe(4);
   });
 
   test("a ratio changes no count or ring", () => {

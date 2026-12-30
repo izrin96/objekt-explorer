@@ -6,7 +6,7 @@ import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { refuse } from "../../lib/refuse";
 import { draftItemIds } from "../../lib/trade-drafts";
 import { postRowOf } from "../../lib/trade-post-rows";
-import { postOfRow, saveChange } from "../../lib/trade-post-save";
+import { postOfRow, savedRatio, saveChange } from "../../lib/trade-post-save";
 import { postLabelSql } from "../../lib/trade-sql";
 import type { TradePostRefusal } from "../../schemas/trade";
 import {
@@ -16,6 +16,7 @@ import {
   postHolding,
   postsOf,
 } from "../../schemas/trade-post";
+import type { PostRatio } from "../../schemas/trade-ratio";
 import { type LockedPosts, lockPosts, lockTradeLists, touchList, writePosts } from "../list/shared";
 import { bumpTradeVersions } from "../moderation/safety-cache";
 import { draftGroupOf } from "./draft-group";
@@ -33,7 +34,7 @@ const REFUSAL_MESSAGE: Record<TradePostRefusal, string> = {
  * Saves a post's lists, pairing, Open to and Trade state in one transaction. A post's post-only
  * lists are then named by its label, take the description, and the ones the edit drops are
  * deleted (design.md 6c). A sent `name` goes on the post's row; an absent one keeps it, as an
- * absent `openToOffers` keeps the row's Want item.
+ * absent `openToOffers` keeps the row's Want item and an absent `ratio` its ratio, which bumps nothing.
  */
 export async function savePost(
   userId: string,
@@ -41,12 +42,14 @@ export async function savePost(
     description,
     name,
     openToOffers,
+    ratio,
     again,
     ...choice
   }: PostChoice & {
     description?: string | null;
     name?: string | null;
     openToOffers?: boolean;
+    ratio?: PostRatio;
     again?: number;
   },
 ) {
@@ -103,8 +106,12 @@ export async function savePost(
 
     const leadPlanned = plan.on.some(({ id }) => id === plan.lead);
     const openUnwritten = leadPlanned ? undefined : openToOffers;
+    const newRatio = savedRatio(choice.kind, ratio);
     const [post] =
-      description !== undefined || name !== undefined || openUnwritten !== undefined
+      description !== undefined ||
+      name !== undefined ||
+      openUnwritten !== undefined ||
+      newRatio !== undefined
         ? await tx
             .select({ id: tradePost.id, wantListId: tradePost.wantListId })
             .from(tradePost)
@@ -123,6 +130,10 @@ export async function savePost(
         .update(tradePost)
         .set({ name })
         .where(and(eq(tradePost.id, post.id), sql`${tradePost.name} IS DISTINCT FROM ${name}`));
+    }
+
+    if (newRatio !== undefined && post) {
+      await tx.update(tradePost).set(newRatio).where(eq(tradePost.id, post.id));
     }
 
     if (description !== undefined) {

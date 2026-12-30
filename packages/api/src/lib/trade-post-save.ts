@@ -1,4 +1,5 @@
-import { type PlanList, postGroupOf, type PostPlan } from "../schemas/trade-post";
+import { type PlanList, postGroupOf, type PostKind, type PostPlan } from "../schemas/trade-post";
+import type { PostRatio } from "../schemas/trade-ratio";
 import type { PostChange, PostRow } from "./trade-post-rows";
 
 export function postOfRow(lists: readonly PlanList[], row: PostRow) {
@@ -34,4 +35,10 @@ export function saveChange(
       ...plan.off.map((id) => ({ listId: id, on: false })),
     ],
   } satisfies PostChange;
+}
+
+/** What a save writes to its post's ratio; undefined keeps the stored one. A Sell or Buy post has none. */
+export function savedRatio(kind: PostKind, sent: PostRatio | undefined) {
+  if (kind !== "swap") return { ratioGive: null, ratioGet: null };
+  return sent && { ratioGive: sent.give, ratioGet: sent.get };
 }

@@ -4,6 +4,13 @@ import { ownRatioSumOf, wantsOf } from "../schemas/offer-ask";
 import { offersSwaps } from "../schemas/open-to";
 import { compareSetSlugs, type SetNameParts, setNameParts } from "../schemas/set-name";
 import { FEED_SETS, PREVIEW_LIMIT, SET_TILE_SLUGS, SOLO_PREVIEW_LIMIT } from "../schemas/trade";
+import {
+  followedRatio,
+  listRatioInForce,
+  ownRatioOf,
+  type PostSays,
+  shownRatio,
+} from "../schemas/trade-ratio";
 import { isWhole, type SetRow, settleSets } from "./list-sets";
 import { ruleSamples } from "./rule-samples";
 import type { FeedEntry, ListState, Post, TradeList } from "./trade-posts";
@@ -28,6 +35,67 @@ export function highestRatio(entries: readonly FeedEntry[]) {
 
 function showsRatio(role: "have" | "want" | "sale", list: Pick<TradeList, "matchHave">) {
   return role === "have" || (role === "want" && list.matchHave);
+}
+
+type RatioList = Pick<TradeList, "ratio">;
+
+const listInForce = (list: RatioList, says: PostSays) =>
+  listRatioInForce(list.ratio ?? null, { onTrade: true, says });
+
+function atShownRatio(entries: FeedEntry[], list: RatioList, says: PostSays): FeedEntry[] {
+  const inForce = listInForce(list, says);
+  const follows = followedRatio(list.ratio ?? null, { onTrade: true, says });
+  return entries.map((entry) => {
+    const own = entry.ratio ?? null;
+    const shown = ownRatioOf(own, follows) ?? inForce;
+    if (shown === own) return entry;
+    const { ratio: _ratio, ...rest } = entry;
+    return shown === null ? rest : { ...rest, ratio: shown };
+  });
+}
+
+type OwnRatios = {
+  count: number;
+  /** `objektId` when the tile is one copy on a list that shows serials */
+  only?: { listId: number; ratio: number; slug?: string; ruleId?: number; objektId?: string };
+};
+
+function ownRatiosOf<L extends TradeList>(
+  sides: readonly { role: "have" | "want" | "sale"; list: L; entries: FeedEntry[] }[],
+  says: PostSays,
+): OwnRatios {
+  const swapping = sides.filter(({ role, list }) => showsRatio(role, list));
+  // a list's ratio is on every tile that follows it, so no line can tell the others apart
+  if (swapping.some(({ list }) => listInForce(list, says) !== null)) return { count: 0 };
+  const own = swapping.flatMap(({ list, entries }): NonNullable<OwnRatios["only"]>[] => {
+    const loose = entries.filter((entry) => entry.set === undefined);
+    const rules = Map.groupBy(
+      loose.filter((entry) => entry.ruleId !== undefined),
+      (entry) => entry.ruleId!,
+    );
+    const stacks = stackEntries(loose.filter((entry) => entry.ruleId === undefined));
+    return [
+      ...stacks.flatMap(({ newest, copies }) => {
+        const ratio = highestRatio(copies);
+        if (ratio === undefined) return [];
+        const named = copies.length === 1 && !list.hideSerial ? newest.objektId : null;
+        return [
+          {
+            listId: list.id,
+            ratio,
+            slug: newest.slug,
+            ...(named !== null && { objektId: named }),
+          },
+        ];
+      }),
+      ...[...rules].flatMap(([ruleId, members]) => {
+        const ratio = highestRatio(members);
+        return ratio === undefined ? [] : [{ listId: list.id, ratio, ruleId }];
+      }),
+    ];
+  });
+  const [only, ...others] = own;
+  return { count: own.length, ...(only && others.length === 0 && { only }) };
 }
 
 function countByRule(entries: readonly FeedEntry[]) {
@@ -290,10 +358,11 @@ export function assemblePost<L extends TradeList>(
   entriesOf: (listId: number) => FeedEntry[],
   viewer: Viewer | null,
   filter: PostFilter,
+  says: PostSays = null,
 ) {
   const roles = (["have", "sale", "want"] as const).flatMap((role) => {
     const list = post[role];
-    return list ? [{ role, list, entries: entriesOf(list.id) }] : [];
+    return list ? [{ role, list, entries: atShownRatio(entriesOf(list.id), list, says) }] : [];
   });
 
   if (roles.every(({ entries }) => entries.length === 0)) return null;
@@ -336,7 +405,9 @@ export function assemblePost<L extends TradeList>(
     side.items.length + side.more + side.rules.length + (side.sets?.length ?? 0);
   if (sides.every((side) => drawn(side) === 0)) return null;
 
-  if (!viewer) return { sides, match: undefined };
+  const ratio = shownRatio(says);
+  const ownRatios = ownRatiosOf(roles, says);
+  if (!viewer) return { sides, ratio, ownRatios, match: undefined };
   const matched = roles.map(({ role, list, entries }) => ({
     role,
     swaps: offersSwaps(list),
@@ -352,6 +423,8 @@ export function assemblePost<L extends TradeList>(
       viewer.handWant,
     ),
     sides,
+    ratio,
+    ownRatios,
     match: {
       youHave: youHave.count,
       youWant: youWant.count,
@@ -384,11 +457,16 @@ const SIDE_PAGE = 200;
 
 export function fullSide(
   role: "have" | "want" | "sale",
-  list: ListState,
-  entries: FeedEntry[],
+  list: ListState & RatioList,
+  own: FeedEntry[],
   viewer: Viewer | null,
-  { offset = 0, limit = SIDE_PAGE }: { offset?: number; limit?: number } = {},
+  {
+    offset = 0,
+    limit = SIDE_PAGE,
+    says = null,
+  }: { offset?: number; limit?: number; says?: PostSays } = {},
 ) {
+  const entries = atShownRatio(own, list, says);
   const index = viewer ? indexFor(role, list, viewer) : null;
   const near = viewer ? nearOf(role, list, entries, viewer) : null;
   const objekts = entries.filter((entry) => entry.ruleId === undefined);
@@ -416,10 +494,12 @@ export function fullSide(
 
 export function listMatchesOf(
   role: "have" | "want" | "sale",
-  list: ListState,
-  entries: FeedEntry[],
+  list: ListState & RatioList,
+  own: FeedEntry[],
   viewer: Viewer,
+  says: PostSays = null,
 ) {
+  const entries = atShownRatio(own, list, says);
   const index = indexFor(role, list, viewer);
   const { count, listIds } = matchCollections([{ entries, index }]);
   const objekts = entries.filter((entry) => entry.ruleId === undefined);
