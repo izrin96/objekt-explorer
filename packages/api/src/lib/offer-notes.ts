@@ -2,7 +2,6 @@ import type { GoneObjekt, OfferPayload, OfferSide, ShownCopy } from "../schemas/
 
 export type OfferRef = { id: number; conversationId: number; fromUserId: string; toUserId: string };
 
-/** An item that ended its offer; `side` is the offer creator's. */
 export type GoneItem = {
   id: number;
   offerId: number;
@@ -11,7 +10,6 @@ export type GoneItem = {
   objektId: string;
 };
 
-/** For each person whose objekts ended the offer, the first in the offer's order and how many more. */
 function goneFor(
   items: readonly GoneItem[],
   fromYou: OfferSide,

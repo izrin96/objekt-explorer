@@ -397,7 +397,6 @@ const offerItemViewSchema = z.object({
   sentAt: z.string().nullable(),
   /** recipient only: a give on none of their want lists */
   notWanted: z.boolean().default(false),
-  /** the offer was cancelled because this objekt went; `cancelReason` says how */
   gone: z.literal(true).optional(),
 });
 export type OfferItemView = z.infer<typeof offerItemViewSchema>;
@@ -674,7 +673,6 @@ const goneObjektSchema = z.object({
   serial: z.number().nullable(),
   serialEstimated: z.boolean(),
   reprint: reprintSchema,
-  /** how many more of the same person's objekts ended the offer */
   more: z.number(),
 });
 export type GoneObjekt = z.infer<typeof goneObjektSchema>;
@@ -689,7 +687,6 @@ export const offerPayloadSchema = z.object({
   partner: notePartnerSchema,
   /** up to three collections of the offer, what the reader gets first; absent on rows written before it existed */
   objekts: z.string().array().max(NOTE_OBJEKTS).optional(),
-  /** on `cancelled`: whose objekts ended the offer, the reader's own first; absent when not known */
   gone: goneObjektSchema.array().max(2).optional(),
 });
 export type OfferPayload = z.infer<typeof offerPayloadSchema>;

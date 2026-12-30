@@ -14,7 +14,7 @@ export type LinkEvent = {
  * For an address that is not the user's now. The next event decides, not the last one before: a
  * profile whose address moved has no link event at its new address.
  */
-function wasLinked(address: string, userId: string, time: number, events: LinkEvent[]) {
+function unlinkedSince(address: string, userId: string, time: number, events: LinkEvent[]) {
   const [next] = events
     .filter(
       (e) =>
@@ -27,9 +27,9 @@ function wasLinked(address: string, userId: string, time: number, events: LinkEv
 }
 
 /**
- * Of the items that moved, the ones a transfer shows leaving the giver for a stranger. Without one
- * nobody can be named: the giver may have unlinked the profile that still holds the objekt, or the
- * receiver passed on one sent early, or unlinked the profile it was sent to.
+ * Without a transfer from the giver to a stranger, nobody can be named: the giver may have unlinked
+ * the profile that still holds the objekt, or the receiver passed on one sent early, or unlinked the
+ * profile it was sent to.
  */
 export function leftGiver<
   I extends HeldItem & { offer: Pick<OfferRef, "fromUserId" | "toUserId"> },
@@ -46,7 +46,7 @@ export function leftGiver<
         item.holders.includes(t.from.toLowerCase()) &&
         time >= since &&
         !parties.has(to) &&
-        !users.some((userId) => wasLinked(to, userId, time, events))
+        !users.some((userId) => unlinkedSince(to, userId, time, events))
       );
     });
   });

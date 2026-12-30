@@ -31,7 +31,6 @@ export function OfferSideList({
   items: OfferItemView[];
   collections: Collections;
   showSent: boolean;
-  /** what the mark on the objekts that ended the offer says */
   goneLabel: string | null;
   onOpen: (objekt: ValidObjekt) => void;
 }) {

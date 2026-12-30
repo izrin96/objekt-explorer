@@ -172,7 +172,6 @@ function goneLines(
   });
 }
 
-/** Why a cancelled offer ended: a line for each person whose objekts went, else the general reason. */
 export function cancelledLines(
   offer: Pick<OfferView, "status" | "cancelReason" | "give" | "get">,
   name: string,
@@ -190,7 +189,6 @@ export function cancelledLines(
   return reason ? [reason] : [];
 }
 
-/** The mark on an objekt that ended its offer, read with its name. */
 export function goneMark(reason: OfferView["cancelReason"]) {
   switch (reason) {
     case "reserved":

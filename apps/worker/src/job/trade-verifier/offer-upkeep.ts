@@ -197,15 +197,14 @@ async function applySent(
   };
 }
 
-/** `named` are the items the cards and the notes name as what ended their offers. */
 async function cancelOffers(
   ids: number[],
   reason: "token_moved" | "not_transferable",
-  named: SentItem[],
+  endedBy: SentItem[],
 ) {
   if (ids.length === 0) return { publishes: [], cancelled: 0 };
   let cancelled = 0;
-  const copyOf = await shownCopies(named.map((item) => item.objektId));
+  const copyOf = await shownCopies(endedBy.map((item) => item.objektId));
   const publish = await db.transaction(async (tx) => {
     const rows = await tx
       .update(offer)
@@ -216,7 +215,7 @@ async function cancelOffers(
     const gone = await markItems(
       tx,
       rows.map((o) => o.id),
-      named.map((item) => item.itemId),
+      endedBy.map((item) => item.itemId),
     );
     const name = await partyNames(
       rows.flatMap((o) => [o.fromUserId, o.toUserId]),
