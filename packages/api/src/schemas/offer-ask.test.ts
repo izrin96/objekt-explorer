@@ -292,6 +292,175 @@ describe("askOfPicks with sets", () => {
   });
 });
 
+describe("askOfPicks under a post's ratio", () => {
+  const at = (give: number, forGet: number, sets?: Record<number, AskSet>): PostAsks => ({
+    kind: "have",
+    ratio: { give, get: forGet },
+    ...(sets && { sets }),
+  });
+  const alone = (give: number, forGet: number): OfferAsk => ({
+    kind: "ratio",
+    give,
+    get: forGet,
+  });
+  const plain = (n: number) => Array.from({ length: n }, (_, i) => get(`p${i}`));
+  const lynn = get("lynn", 2);
+  const inSet = (id: number, size: number) =>
+    plain(size).map((pick) => ({ ...pick, objektId: `s${id}-${pick.objektId}`, setId: id }));
+  const set = (over: Partial<AskSet> = {}): AskSet => ({
+    size: 4,
+    price: null,
+    asks: null,
+    ownRatioSum: 4,
+    ...over,
+  });
+
+  const rows: Case[] = [
+    {
+      name: "any 2 for 1, two ordinary and Lynn at 2, ask 3",
+      asks: at(2, 1),
+      get: [...plain(2), lynn],
+      give: gives("y", 2),
+      is: count(3, 2),
+    },
+    {
+      name: "Lynn alone at 2 asks 2, not 1 and not 4",
+      asks: at(2, 1),
+      get: [lynn],
+      give: gives("y"),
+      is: count(2, 1),
+    },
+    { name: "4 for 4, 8 picked", asks: at(4, 4), get: plain(8), give: [], is: count(8, 0) },
+    { name: "4 for 4, 2 picked", asks: at(4, 4), get: plain(2), give: [], is: alone(4, 4) },
+    {
+      name: "1 for 2, 3 picked",
+      asks: at(1, 2),
+      get: plain(3),
+      give: gives("y", 6),
+      is: count(6, 6),
+    },
+    { name: "3 for 1, 4 picked", asks: at(3, 1), get: plain(4), give: [], is: alone(3, 1) },
+    { name: "6 for 2 is not reduced", asks: at(6, 2), get: plain(3), give: [], is: alone(6, 2) },
+    {
+      name: "an own 1 replaces the post's",
+      asks: at(3, 1),
+      get: [get("one", 1), ...plain(3)],
+      give: [],
+      is: count(2, 0),
+    },
+    {
+      name: "a set with a number adds it",
+      asks: at(3, 1, { 1: set({ asks: 6 }) }),
+      get: [...plain(3), ...inSet(1, 4)],
+      give: [],
+      is: count(7, 0),
+    },
+    {
+      name: "a set with none adds one for each objekt, never the post's",
+      asks: at(2, 1, { 1: set() }),
+      get: [...plain(2), ...inSet(1, 4)],
+      give: [],
+      is: count(5, 0),
+    },
+    {
+      name: "a set with none adds its objekts' own",
+      asks: at(2, 1, { 1: set({ ownRatioSum: 6 }) }),
+      get: inSet(1, 4),
+      give: [],
+      is: count(6, 0),
+    },
+    {
+      name: "a set with a number alone",
+      asks: at(2, 1, { 1: set({ asks: 3 }) }),
+      get: inSet(1, 4),
+      give: [],
+      is: count(3, 0),
+    },
+    {
+      name: "only a set with no number and no ratio has no line",
+      asks: at(3, 1, { 1: set() }),
+      get: inSet(1, 4),
+      give: gives("y"),
+      is: null,
+    },
+    { name: "any serial that agrees", asks: at(2, 1), get: [anyOf(4)], give: [], is: count(2, 0) },
+    {
+      name: "any serial, each at its own 3",
+      asks: at(2, 1),
+      get: [anyOf(2, { ratio: 3 })],
+      give: [],
+      is: count(6, 0),
+    },
+    {
+      name: "any serial over copies that differ, or that mix own and following",
+      asks: at(2, 1),
+      get: [anyOf(2, { ratioVaries: true })],
+      give: [],
+      is: alone(2, 1),
+    },
+    {
+      name: "a give with its own ratio",
+      asks: at(2, 1),
+      get: plain(2),
+      give: gives("x"),
+      wants: X3,
+      is: alone(2, 1),
+    },
+    {
+      name: "a give at its own 1",
+      asks: at(2, 1),
+      get: plain(2),
+      give: gives("x"),
+      wants: { x: { ratio: 1 } },
+      is: alone(2, 1),
+    },
+    {
+      name: "a give that rules want at different ratios",
+      asks: at(2, 1),
+      get: plain(2),
+      give: gives("x"),
+      wants: { x: { ratio: "mixed" } },
+      is: alone(2, 1),
+    },
+    {
+      name: "a give past the want count follows the post",
+      asks: at(2, 1),
+      get: plain(2),
+      give: gives("x"),
+      wants: { x: { ratio: 3, wantCount: 0 } },
+      is: count(1, 1),
+    },
+    {
+      name: "a give the Want has with no ratio of its own",
+      asks: at(2, 1),
+      get: plain(2),
+      give: gives("y"),
+      wants: X3,
+      is: count(1, 1),
+    },
+    {
+      name: "a Want that can't be read",
+      asks: at(2, 1),
+      get: plain(2),
+      give: gives("x"),
+      wants: "unknown",
+      is: alone(2, 1),
+    },
+    { name: "nothing picked", asks: at(3, 1), get: [], give: gives("y"), is: alone(3, 1) },
+    {
+      name: "a post with no ratio reads as before",
+      asks: { kind: "have", ratio: null },
+      get: [get("a", 2), get("b")],
+      give: gives("y"),
+      is: count(3, 1),
+    },
+  ];
+
+  for (const { name, is, asks = have, wants = null, ...sides } of rows) {
+    test(name, () => expect(askOfPicks({ ...sides, asks, wants })).toEqual(is));
+  }
+});
+
 describe("wantsOf", () => {
   test("a set's own number, also at its size", () => {
     expect(wantsOf({ size: 4, asks: 6, ownRatioSum: 5 })).toBe(6);

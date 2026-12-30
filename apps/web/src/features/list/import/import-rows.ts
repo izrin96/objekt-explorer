@@ -1,6 +1,6 @@
 import { holdsVersion, type ListType } from "@repo/api/schemas/list";
 import { IMPORT_ROWS_MAX, IMPORT_TEXT_MAX, type ImportRow } from "@repo/api/schemas/list-import";
-import { takesRatio, TRADE_RATIOS } from "@repo/api/schemas/trade-ratio";
+import { takesRatio, tradeRatioSchema } from "@repo/api/schemas/trade-ratio";
 import { slugifyObjekt } from "@repo/lib";
 import { OBJEKT_VERSIONS } from "@repo/lib/reprint";
 
@@ -115,8 +115,9 @@ function readNote(cell: Cell) {
 
 function readRatio(cell: Cell) {
   const text = textOf(cell);
-  if (text === "" || text === "1") return undefined;
-  return TRADE_RATIOS.find((ratio) => String(ratio) === text) ?? UNREADABLE;
+  if (text === "") return undefined;
+  const ratio = tradeRatioSchema.safeParse(/^\d+$/.test(text) ? Number(text) : null);
+  return ratio.success ? ratio.data : UNREADABLE;
 }
 
 function readVersion(cell: Cell) {

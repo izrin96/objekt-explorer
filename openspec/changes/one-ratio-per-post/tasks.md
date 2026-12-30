@@ -19,8 +19,8 @@ Rules for every task: no `git stash`, use a WIP commit; no write to production, 
 
 ## 2. Server: the rules in one place
 
-- [ ] 2.1 In `api/schemas/trade-ratio.ts`: the two ranges, `postRatioSchema`, `postRatioOf` and `listRatioInForce` (Decisions 1, 4, 5), and a helper that drops an own 1 with nothing to follow. Remove `TRADE_RATIOS`. Tests: null, 1 and 1, a pair, a Sell row with columns filled, a want lead closed to swaps, a list on and off Trade. Verify: tests and gate.
-- [ ] 2.2 In `api/schemas/offer-ask.ts`, give the have kind of `PostAsks` its `ratio` and `OfferAsk` the kind `ratio` (Decision 6). Tests, at least: any 2 for 1 with two ordinary picks and Lynn at 2 comes to 3; Lynn alone at 2 comes to 2; 4 for 4 with 8 and with 2; 1 for 2 with 3; 3 for 1 with 4; an own 1; a set with a number, with none, and alone; any-serial copies that agree, differ, and mix own with following; a give with its own ratio, and with its own 1; unreadable Want; nothing picked; a post with no ratio gives every result it gave before. Verify: the old tests pass unchanged but for the new field; gate.
+- [x] 2.1 In `api/schemas/trade-ratio.ts`: the two ranges, `postRatioSchema`, `postRatioOf` and `listRatioInForce` (Decisions 1, 4, 5), and a helper that drops an own 1 with nothing to follow. Remove `TRADE_RATIOS`. Tests: null, 1 and 1, a pair, a Sell row with columns filled, a want lead closed to swaps, a list on and off Trade. Verify: tests and gate.
+- [x] 2.2 In `api/schemas/offer-ask.ts`, give the have kind of `PostAsks` its `ratio` and `OfferAsk` the kind `ratio` (Decision 6). Tests, at least: any 2 for 1 with two ordinary picks and Lynn at 2 comes to 3; Lynn alone at 2 comes to 2; 4 for 4 with 8 and with 2; 1 for 2 with 3; 3 for 1 with 4; an own 1; a set with a number, with none, and alone; any-serial copies that agree, differ, and mix own with following; a give with its own ratio, and with its own 1; unreadable Want; nothing picked; a post with no ratio gives every result it gave before. Verify: the old tests pass unchanged but for the new field; gate.
 
 ## 3. Server: posts and lists
 

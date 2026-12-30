@@ -195,16 +195,16 @@ describe("values", () => {
     expect(one({ note: new Date(0) })).toBe("bad_note");
   });
 
-  test.each(["2", "5", 3])("ratio %p is read", (ratio) => {
+  test.each(["1", 1, "2", 3, "20", "99"])("ratio %p is read", (ratio) => {
     expect(one({ ratio }, "have")).toEqual(row({ ratio: Number(ratio) }));
     expect(one({ ratio }, "want")).toEqual(row({ ratio: Number(ratio) }));
   });
 
-  test.each(["", "1", 1])("ratio %p is none", (ratio) => {
+  test.each([""])("ratio %p follows", (ratio) => {
     expect(one({ ratio }, "have")).toEqual(row());
   });
 
-  test.each(["0", "6", "2.5", "1:2", "x", new Date(0)])("ratio %p can't be read", (ratio) => {
+  test.each(["0", "100", "2.5", "1:2", "x", new Date(0)])("ratio %p can't be read", (ratio) => {
     expect(one({ ratio }, "have")).toBe("bad_ratio");
   });
 

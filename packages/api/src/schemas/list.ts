@@ -12,7 +12,7 @@ import { queryArray } from "./common/query";
 import { normalizeUserText } from "./common/user-text";
 import type { ObjektPreview } from "./objekts";
 import { publicProfileSchema, publicUserSchema } from "./profile";
-import { tradeRatioSchema } from "./trade-ratio";
+import { listRatioSchema, tradeRatioSchema } from "./trade-ratio";
 
 export const listTypeSchema = z.enum(["general", "sale", "have", "want"]);
 export type ListType = z.infer<typeof listTypeSchema>;
@@ -301,7 +301,7 @@ export const editListInputSchema = z.object({
   hideSerial: z.boolean(),
   regenerateSlug: z.boolean().default(false),
   /** a have or want list's "Ratio for all"; omitted keeps the stored one, as a tab from before ratios sends it */
-  ratio: tradeRatioSchema.nullable().optional(),
+  ratio: listRatioSchema.nullable().optional(),
   /** want lists only; omitted keeps the stored one, as a tab from before it sends it */
   removeOnReceive: z.boolean().optional(),
   /** a want list's, taken only while it is off Trade; omitted keeps the stored one, as a tab from before it sends it */
@@ -428,7 +428,7 @@ export const setVersionInputSchema = z.union([
   z.object({ ...versionTargets, original: wantCount, reprint: wantCount }),
 ]);
 
-/** Set ratio on a have or want list's own entries; null is 1:1. */
+/** Set ratio on a have or want list's own entries; null follows the post's or the list's. */
 export const setRatioInputSchema = z.object({
   slug: z.string(),
   entryIds: z.int32().positive().array().min(1).max(50000),

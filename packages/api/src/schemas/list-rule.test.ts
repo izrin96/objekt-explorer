@@ -248,12 +248,12 @@ describe("rule ratio", () => {
     expect("ratio" in parsed).toBe(false);
   });
 
-  test("null clears it, 2 to 5 set it, anything else is refused", () => {
+  test("null clears it, 1 to 99 set it, anything else is refused", () => {
     expect(updateRuleInputSchema.parse({ slug: "s", ruleId: 1, rule, ratio: null }).ratio).toBe(
       null,
     );
-    expect(updateRuleInputSchema.parse({ slug: "s", ruleId: 1, rule, ratio: 5 }).ratio).toBe(5);
-    for (const ratio of [0, 1, 6, 2.5]) {
+    expect(updateRuleInputSchema.parse({ slug: "s", ruleId: 1, rule, ratio: 99 }).ratio).toBe(99);
+    for (const ratio of [0, 100, 2.5]) {
       expect(updateRuleInputSchema.safeParse({ slug: "s", ruleId: 1, rule, ratio }).success).toBe(
         false,
       );

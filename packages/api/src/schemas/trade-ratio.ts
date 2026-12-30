@@ -1,12 +1,62 @@
 import * as z from "zod";
 
-/**
- * A trade ratio: how many the owner asks for one copy of a have entry ("1:N"), or would give for
- * one on a want entry or rule ("N:1"). Null is 1:1. Shown only, never matched.
- */
-export const TRADE_RATIOS = [2, 3, 4, 5] as const;
+import type { OpenToFlags } from "./open-to";
 
-export const tradeRatioSchema = z.int().min(2).max(5);
+/** One objekt's or rule's own ratio: how many of the other's it goes for. 1 is "one for one" on a post or list that has a ratio. */
+export const tradeRatioSchema = z.int().min(1).max(99);
+
+/** A list's Ratio for all. */
+export const listRatioSchema = z.int().min(2).max(99);
+
+/** A post's ratio as its owner typed it, any `give` of theirs for `get` of the other's; 1 and 1 says it has none. */
+export const postRatioSchema = z.object({ give: tradeRatioSchema, get: tradeRatioSchema });
+export type PostRatio = z.infer<typeof postRatioSchema>;
+
+/** What a post says about its ratio; null when it never did, and its lists' ratios are read instead. */
+export type PostSays = PostRatio | "none" | null;
+
+export type PostRatioRow = Pick<OpenToFlags, "matchHave"> & {
+  ratioGive: number | null;
+  ratioGet: number | null;
+};
 
 /** The list types that carry a ratio; the direction comes from the type. */
 export const takesRatio = (listType: string) => listType === "have" || listType === "want";
+
+export const isNoRatio = ({ give, get }: PostRatio) => give === 1 && get === 1;
+
+/**
+ * The only reader of a post's ratio columns. A Sell or Buy post never says one, whatever they hold:
+ * a build from before them leaves the old pair there when it changes the post's kind.
+ */
+export function postRatioOf(
+  { ratioGive, ratioGet, matchHave }: PostRatioRow,
+  leadType: string,
+): PostSays {
+  if (leadType !== "have" && !(leadType === "want" && matchHave)) return null;
+  if (ratioGive === null || ratioGet === null) return null;
+  const ratio = { give: ratioGive, get: ratioGet };
+  return isNoRatio(ratio) ? "none" : ratio;
+}
+
+/** The pair to show for what a post says, null for none. */
+export const shownRatio = (says: PostSays): PostRatio | null => (says === "none" ? null : says);
+
+/** The post a list is in, null for none. */
+export type ListPost = { onTrade: boolean; says: PostSays } | null;
+
+const saidNow = (post: ListPost): PostSays => (post?.onTrade ? post.says : null);
+
+/** A list's Ratio for all while it counts: it sleeps while the list is on Trade in a post that says its own. */
+export const listRatioInForce = (ratio: number | null, post: ListPost): number | null =>
+  saidNow(post) === null ? ratio : null;
+
+/** What an entry with no ratio of its own goes by: its post's ratio, else its list's; null for neither. */
+export function followedRatio(ratio: number | null, post: ListPost): PostRatio | number | null {
+  const says = saidNow(post);
+  return says === null ? ratio : shownRatio(says);
+}
+
+/** An entry's or rule's own ratio; a stored 1 means something only beside a ratio it replaces. */
+export const ownRatioOf = (own: number | null, follows: PostRatio | number | null) =>
+  own === 1 && follows === null ? null : own;

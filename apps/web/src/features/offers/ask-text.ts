@@ -16,7 +16,7 @@ export function builderAskText(
   ask: OfferAsk | null,
   { topup, picks }: { topup: Pick<MoneyView, "on" | "amount" | "payer">; picks: number },
 ): AskText | null {
-  if (ask === null || ask.kind === "money") return null;
+  if (ask === null || ask.kind === "money" || ask.kind === "ratio") return null;
   const payer = topup.on && (topup.amount ?? 0) > 0 ? topup.payer : null;
   if (ask.kind === "count") {
     const theyAsk = picks === 1 ? m.offer_ask_they_ask_one : m.offer_ask_they_ask;

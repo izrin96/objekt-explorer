@@ -1,4 +1,3 @@
-import { TRADE_RATIOS } from "@repo/api/schemas/trade-ratio";
 import { useId } from "react";
 
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -7,6 +6,7 @@ import { m } from "@/paraglide/messages";
 import { type RatioSide, ratioLabel, ratioText } from "./ratio-text";
 
 const NONE = "1";
+const TRADE_RATIOS = [2, 3, 4, 5];
 
 export function RatioPicker({
   value,
