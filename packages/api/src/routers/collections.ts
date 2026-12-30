@@ -126,7 +126,7 @@ export const collectionsRouter = {
       method: "GET",
       path: "/collections/{collectionSlug}/serials",
       tags: ["Collections"],
-      summary: "Every minted serial, and which were spun",
+      summary: "Every minted serial, and which were spun, can't be transferred or are reprints",
     })
     .input(collectionSlugInputSchema)
     .output(documented(serialsOutputSchema))

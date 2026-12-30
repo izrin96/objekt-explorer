@@ -74,7 +74,10 @@ Apollo, and these tabs in order: Owned, only when the viewer holds copies; Seria
 labelled Trades; Market; Holders; and Metadata. Serials SHALL let the user step to the
 previous, next, first and last existing serial or type one, and for the chosen serial show
 loading, then either a missing notice when
-it has no owner, or the owner with the transfer timeline. Market SHALL show five live
+it has no owner, or the owner with the transfer timeline. A Status filter (transferable, not
+transferable, non-spin or spun) and, for a collection that can be a reprint, a Version filter
+SHALL decide which serials those steps go through, with the serial's place among them. Spun
+copies SHALL not count as not transferable. Market SHALL show five live
 figures: Floor, Listings, Sellers, Median and Highest. Floor SHALL carry its change over 30
 days: the live floor against the first record of the last 30 days (see `web-market` Daily
 price history), as an up or down arrow with the percentage to one decimal, in the success
