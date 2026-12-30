@@ -41,15 +41,15 @@ The Edit form of a have or want list on Trade in a Swap post SHALL offer no "Rat
 - **THEN** its Edit form keeps "Ratio for all"
 
 ### Requirement: Ratio fields in words
-Wherever an owner sets a ratio, it SHALL be a number field inside its sentence, taking 1 to 99: "Any 1 of mine for [2] of theirs" for a have list, "Any [2] of mine for 1 of theirs" for a want list, "This one for [2] of theirs" for one have objekt, "[2] of mine for this one" for one wanted, "[2] of mine for one of these" for a rule. For several objekts it SHALL say "each of these". "me:you" SHALL show nowhere.
+Wherever an owner sets a ratio, it SHALL be a number field inside its sentence, taking 1 to 99: "For any 1 of mine, I get [2]" for a have list, "For any 1 of theirs, I give [2]" for a want list, "For this one, I get [2]" for one have objekt, "For this one, I give [2]" for one wanted, "For one of these, I give [2]" for a rule. For several objekts it SHALL say "each of these". The number a set of a have list wants SHALL be asked the same way, "For this set, I get [6]". Each field SHALL have a minus and a plus button, which stop at the field's limits; pressed on an empty field, either SHALL give 1. The ratio SHALL show beside its field as the chip others will see. Where the entry can follow a ratio, an empty field SHALL say so, "Same as the post, 1:2." or "Same as the list, 1:2.", and a filled one SHALL offer to follow it again, "Use the post's 1:2". "me:you" SHALL show nowhere.
 
 #### Scenario: One objekt of a have list
 - **WHEN** the owner opens Set ratio for Lynn 312Z on "spares"
-- **THEN** the dialog reads "This one for [ ] of theirs", with an empty field
+- **THEN** the dialog reads "For this one, I get [ ]", with an empty field
 
 #### Scenario: Several
 - **WHEN** the owner opens Set ratio for three selected objekts of want list "binary hunt"
-- **THEN** the dialog reads "[ ] of mine for each of these"
+- **THEN** the dialog reads "For each of these, I give [ ]"
 
 #### Scenario: High-value objekt
 - **WHEN** the owner types 20 for Lynn 312Z and saves
@@ -61,7 +61,7 @@ Wherever an owner sets a ratio, it SHALL be a number field inside its sentence, 
 
 #### Scenario: Screen reader
 - **WHEN** a screen reader user reaches the field
-- **THEN** it is read with the whole sentence, as "This one for how many of theirs"
+- **THEN** it is read with the whole sentence, as "For this one, I get how many"
 
 ### Requirement: One for one as its own ratio
 An objekt or rule SHALL be able to have 1 as its own ratio where it would else follow a ratio, the post's or the list's. It then SHALL be one for one, and show as "1:1". Where there is no ratio to follow, 1 SHALL save as no ratio and show nothing.

@@ -1,91 +1,82 @@
-import { RATIO_MAX } from "@repo/api/schemas/trade-ratio";
-import { useId } from "react";
+import { type FollowedRatio, ownRatioOf, RATIO_MAX } from "@repo/api/schemas/trade-ratio";
+import { useId, useRef } from "react";
 
-import { MessageMarkup } from "@/components/shared/message-markup";
-import { NumberField, NumberFieldGroup, NumberFieldInput } from "@/components/ui/number-field";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 
-import { ratioPair, ratioSentence, type RatioSide, type RatioSubject } from "./ratio-text";
-
-export function RatioNumber({
-  value,
-  onChange,
-  label,
-  disabled = false,
-  describedBy,
-  emptyIsOne = false,
-}: {
-  value: number | null;
-  onChange: (value: number | null) => void;
-  label: string;
-  disabled?: boolean;
-  describedBy?: string;
-  emptyIsOne?: boolean;
-}) {
-  return (
-    <NumberField
-      value={value}
-      onValueChange={onChange}
-      min={1}
-      max={RATIO_MAX}
-      format={{ maximumFractionDigits: 0 }}
-      disabled={disabled}
-      className="mx-0.5 inline-flex w-14 align-middle"
-    >
-      <NumberFieldGroup>
-        <NumberFieldInput
-          aria-label={label}
-          aria-describedby={describedBy}
-          onBlur={emptyIsOne && value === null ? () => onChange(1) : undefined}
-        />
-      </NumberFieldGroup>
-    </NumberField>
-  );
-}
+import { NumberSentence } from "./number-sentence";
+import {
+  followedText,
+  type RatioSide,
+  type RatioSubject,
+  ratioFieldSentence,
+  ratioText,
+} from "./ratio-text";
 
 export function RatioField({
   side,
   subject,
   value,
   onChange,
-  hint,
+  follows = null,
   disabled,
 }: {
   side: RatioSide;
   subject: RatioSubject;
   value: number | null;
   onChange: (ratio: number | null) => void;
-  hint?: string;
+  follows?: FollowedRatio;
   disabled?: boolean;
 }) {
   const id = useId();
-  const sentence = ratioSentence(side, subject);
-  const typed = side === "have" ? "get" : "give";
+  const input = useRef<HTMLInputElement>(null);
+  const followed = follows === null ? null : followedText(follows, side);
+  const onPost = typeof follows !== "number";
+  const own = ownRatioOf(value, follows);
+  const badge = own === null ? followed : ratioText(own, side);
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <div className="text-sm leading-9">
-        <MessageMarkup
-          parts={sentence.parts(ratioPair(value ?? "", side))}
-          markup={{
-            give: (children) => children,
-            get: (children) => children,
-            [typed]: () => (
-              <RatioNumber
-                value={value}
-                onChange={onChange}
-                label={sentence(ratioPair(m.ratio_how_many(), side))}
-                disabled={disabled}
-                describedBy={hint ? id : undefined}
-              />
-            ),
-          }}
+    <div className="flex min-w-0 flex-col items-start gap-1.5">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2">
+        <NumberSentence
+          sentence={ratioFieldSentence(side, subject)}
+          value={value}
+          onChange={onChange}
+          max={RATIO_MAX}
+          disabled={disabled}
+          describedBy={followed === null ? undefined : id}
+          inputRef={input}
         />
+        {badge === null ? null : (
+          <Badge
+            aria-hidden
+            variant="outline"
+            className={
+              own === null ? "text-muted-foreground border-muted-foreground border-dashed" : ""
+            }
+          >
+            {badge}
+          </Badge>
+        )}
       </div>
-      {hint ? (
-        <p id={id} className="text-muted-foreground text-xs text-pretty">
-          {hint}
+      {followed === null ? null : value === null ? (
+        <p id={id} className="text-muted-foreground flex min-h-7 items-center text-xs sm:min-h-6">
+          {onPost ? m.ratio_same_post({ ratio: followed }) : m.ratio_same_list({ ratio: followed })}
         </p>
-      ) : null}
+      ) : (
+        <Button
+          variant="ghost"
+          size="xs"
+          className="-ms-2"
+          disabled={disabled}
+          onClick={() => {
+            input.current?.focus();
+            onChange(null);
+          }}
+        >
+          {onPost ? m.ratio_use_post({ ratio: followed }) : m.ratio_use_list({ ratio: followed })}
+        </Button>
+      )}
     </div>
   );
 }

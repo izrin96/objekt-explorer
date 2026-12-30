@@ -39,7 +39,6 @@ import { refusalText } from "@/lib/refusal";
 import { m } from "@/paraglide/messages";
 
 import { RatioField } from "../ratio-field";
-import { followedWords } from "../ratio-text";
 import { RULE_KEYS } from "./queries";
 import {
   ANY,
@@ -333,11 +332,7 @@ export function RuleForm({
               subject="rule"
               value={typedRatio}
               onChange={setTypedRatio}
-              hint={
-                follows === null
-                  ? undefined
-                  : m.ratio_follow({ ratio: followedWords(follows, "want") })
-              }
+              follows={follows}
             />
           </div>
         ) : null}

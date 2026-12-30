@@ -22,7 +22,7 @@ A Swap post SHALL be able to carry one ratio, two whole numbers from 1 to 99: an
 - **THEN** the set still reads "Set of 4 · wants 6"
 
 ### Requirement: Ratio line in the composer
-On a Swap post, with Has, Wants or both, the preview SHALL offer Add ratio above its sides. It SHALL open one line, "Any [1] of mine for [1] of theirs", with two number fields and Remove ratio. The line SHALL be saved with Post or Save, never at once. An emptied field SHALL count as 1. A Sell or Buy post SHALL offer no line, since its deal is its price or the money it pays, also when it takes swaps.
+On a Swap post, with Has, Wants or both, the preview SHALL offer Add ratio above its sides. It SHALL open one line, "I give [1]" and "I get [1]", with two number fields, a minus and a plus button on each, and Remove ratio. Once it says a ratio, the line SHALL show it as the badge others will see, "2:1". The line SHALL be saved with Post or Save, never at once. An emptied field SHALL count as 1. A Sell or Buy post SHALL offer no line, since its deal is its price or the money it pays, also when it takes swaps.
 
 #### Scenario: Most posts
 - **WHEN** the viewer opens New post
@@ -50,14 +50,14 @@ On a Swap post, with Has, Wants or both, the preview SHALL offer Add ratio above
 
 #### Scenario: Screen reader
 - **WHEN** a screen reader user reaches the two fields
-- **THEN** they are read as how many of yours and how many of theirs, each with the whole sentence
+- **THEN** they are read as "I give how many" and "I get how many", and each button as one fewer or one more of it
 
 ### Requirement: A followed list fills the ratio line
-While the ratio line has not been touched and the post has never said its ratio, picking a list with its own "Ratio for all" for a side SHALL fill the line with it before Post: a have list's 2 as "Any 1 of mine for 2 of theirs", a want list's 2 as "Any 2 of mine for 1 of theirs". When both sides' lists have one, Has SHALL fill it. The list SHALL keep its own number (see `web-lists` The ratio a list goes by).
+While the ratio line has not been touched and the post has never said its ratio, picking a list with its own "Ratio for all" for a side SHALL fill the line with it before Post: a have list's 2 as "I give 1, I get 2", a want list's 2 as "I give 2, I get 1". When both sides' lists have one, Has SHALL fill it. The list SHALL keep its own number (see `web-lists` The ratio a list goes by).
 
 #### Scenario: Have list with a ratio
 - **WHEN** the viewer follows have list "spares", whose "Ratio for all" is 2, on Has of a new Swap post
-- **THEN** the line reads "Any 1 of mine for 2 of theirs", and Remove ratio takes it away
+- **THEN** the line reads "I give 1, I get 2", and Remove ratio takes it away
 
 #### Scenario: Typed first
 - **WHEN** the viewer sets the line to 3 and 1 and then follows "spares"
@@ -65,7 +65,7 @@ While the ratio line has not been touched and the post has never said its ratio,
 
 #### Scenario: Both lists
 - **WHEN** the viewer follows "spares", at 2, and want list "binary hunt", at 3, on a new Swap post
-- **THEN** the line reads "Any 1 of mine for 2 of theirs"
+- **THEN** the line reads "I give 1, I get 2"
 
 ### Requirement: Posts from before the one ratio
 A Swap post made before posts had one ratio, on Trade or not, whose lists had "Ratio for all" on one side SHALL read it as the post's ratio, without its owner doing anything. One with it on both sides SHALL keep both and read as it did, a chip on every tile and no badge. Its composer SHALL show each in words on its side, and in place of Add ratio offer Set one ratio, which opens the line filled from Has. Saving anything else SHALL leave both.
@@ -181,7 +181,7 @@ On a strip and in the full side list, objekt tiles SHALL be ordered: matches, th
 On a side that swaps (a have list, or a want list unless the post is Buy), the preview SHALL let the viewer give a thumbnail its own ratio through Set ratio in its menu (see Objekt menu in the composer), or tap a rule to give it its own, in words and up to 99 (see `web-lists` Ratio fields in words). Each SHALL save to the list at once. One that follows the ratio line SHALL carry no chip. A sale list and a Buy post's want list SHALL offer no ratio, and no side SHALL offer "Ratio for all".
 
 #### Scenario: One objekt differs
-- **WHEN** the line reads "Any 2 of mine for 1 of theirs", and the viewer opens the menu of Lynn SCO, chooses Set ratio, types 10 in "This one for [ ] of theirs" and saves
+- **WHEN** the line reads "I give 2, I get 1", and the viewer opens the menu of Lynn SCO, chooses Set ratio, types 10 in "For this one, I get [ ]" and saves
 - **THEN** only Lynn SCO's thumbnail shows a chip, "1:10", and that ratio is saved whether or not the viewer posts
 
 #### Scenario: Own ratio cleared
@@ -189,7 +189,7 @@ On a side that swaps (a have list, or a want list unless the post is Buy), the p
 - **THEN** Lynn SCO follows the line again and shows no chip
 
 #### Scenario: A rule
-- **WHEN** the viewer taps the rule CC366 and types 3 in "[ ] of mine for one of these"
+- **WHEN** the viewer taps the rule CC366 and types 3 in "For one of these, I give [ ]"
 - **THEN** the rule shows "3:1"
 
 #### Scenario: Buy post
@@ -201,10 +201,10 @@ Copy from a list… SHALL bring each objekt's and rule's own ratio between lists
 
 #### Scenario: Line is empty
 - **WHEN** the viewer copies have list "spares", whose "Ratio for all" is 2 and whose Lynn SCO has its own 3, into Has of a post with no ratio line
-- **THEN** Lynn SCO comes with 3, the other objekts with none, and the line reads "Any 1 of mine for 2 of theirs"
+- **THEN** Lynn SCO comes with 3, the other objekts with none, and the line reads "I give 1, I get 2"
 
 #### Scenario: Line is set
-- **WHEN** the line already reads "Any 3 of mine for 1 of theirs"
+- **WHEN** the line already reads "I give 3, I get 1"
 - **THEN** it stays, and only the own ratios come along
 
 ## MODIFIED Requirements

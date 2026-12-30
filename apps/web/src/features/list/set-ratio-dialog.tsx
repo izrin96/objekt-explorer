@@ -18,7 +18,7 @@ import { m } from "@/paraglide/messages";
 
 import { useSetRatio } from "./actions";
 import { RatioField } from "./ratio-field";
-import { followedWords, highestOwn, type RatioSide } from "./ratio-text";
+import { highestOwn, type RatioSide } from "./ratio-text";
 import { wantCellKey } from "./want-tiles";
 
 type Props = {
@@ -84,9 +84,7 @@ function SetRatioForm({
           subject={tiles === 1 ? "one" : "each"}
           value={typed}
           onChange={setTyped}
-          hint={
-            follows === null ? undefined : m.ratio_follow({ ratio: followedWords(follows, side) })
-          }
+          follows={follows}
         />
       </DialogPanel>
       <DialogFooter>

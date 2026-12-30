@@ -1,10 +1,9 @@
 import { SET_PRICE_MAX, SET_SIZE_MAX } from "@repo/api/schemas/list";
 import type { ReactNode } from "react";
 
-import { Label } from "@/components/ui/label";
-import { NumberField, NumberFieldGroup, NumberFieldInput } from "@/components/ui/number-field";
 import { m } from "@/paraglide/messages";
 
+import { NumberSentence } from "./number-sentence";
 import { AmountField } from "./price-fields";
 import type { OwnTerms } from "./set-terms";
 
@@ -33,19 +32,13 @@ export function SetTermsField({
   if (!sale) {
     return (
       <div className="flex min-w-0 flex-col gap-1.5">
-        <Label htmlFor={id}>{m.list_set_asks_field()}</Label>
-        <NumberField
-          id={id}
+        <NumberSentence
+          sentence={m.ratio_form_set}
           value={terms.asks}
-          onValueChange={(asks) => onChange({ price: null, asks })}
-          min={1}
+          onChange={(asks) => onChange({ price: null, asks })}
           max={SET_SIZE_MAX}
-          format={{ maximumFractionDigits: 0 }}
-        >
-          <NumberFieldGroup>
-            <NumberFieldInput aria-describedby={describedBy} />
-          </NumberFieldGroup>
-        </NumberField>
+          describedBy={describedBy}
+        />
         {hint}
       </div>
     );

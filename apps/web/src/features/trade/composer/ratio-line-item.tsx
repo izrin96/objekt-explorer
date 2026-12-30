@@ -1,13 +1,19 @@
 import { PlusIcon, XIcon } from "@phosphor-icons/react";
+import { isNoRatio, RATIO_MAX } from "@repo/api/schemas/trade-ratio";
 import { useRef } from "react";
 import { flushSync } from "react-dom";
 
-import { MessageMarkup } from "@/components/shared/message-markup";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useEditList } from "@/features/list/actions";
 import { type StoredList, toDraft, toEditInput } from "@/features/list/list-draft";
-import { RatioNumber } from "@/features/list/ratio-field";
-import { ownRatioWords, ratioPair, type RatioSide } from "@/features/list/ratio-text";
+import { NumberSentence } from "@/features/list/number-sentence";
+import {
+  ownRatioWords,
+  postRatioText,
+  ratioPair,
+  type RatioSide,
+} from "@/features/list/ratio-text";
 import { m } from "@/paraglide/messages";
 
 import { type RatioLineState, type RatioNumbers, ratioToSend, type TypedRatio } from "./ratio-line";
@@ -20,6 +26,7 @@ export type RatioLineProps = {
 export function RatioLine({ line, onTyped }: RatioLineProps) {
   const root = useRef<HTMLDivElement>(null);
   if (line.kind === "off") return null;
+  const ratio = line.kind === "line" ? ratioToSend(line) : undefined;
   const change = (typed: TypedRatio) => {
     flushSync(() => onTyped(typed));
     root.current?.querySelector<HTMLElement>("input, button")?.focus();
@@ -30,10 +37,17 @@ export function RatioLine({ line, onTyped }: RatioLineProps) {
       {line.kind === "line" ? (
         <>
           <RatioSentence ratio={line.ratio} onChange={onTyped} />
-          <Button variant="ghost" size="xs" onClick={() => change("none")}>
-            <XIcon />
-            {m.ratio_remove()}
-          </Button>
+          <div className="flex items-center gap-2">
+            {ratio && !isNoRatio(ratio) ? (
+              <Badge aria-hidden variant="outline">
+                {postRatioText(ratio)}
+              </Badge>
+            ) : null}
+            <Button variant="ghost" size="xs" onClick={() => change("none")}>
+              <XIcon />
+              {m.ratio_remove()}
+            </Button>
+          </div>
         </>
       ) : (
         <Button
@@ -59,29 +73,21 @@ function RatioSentence({
   ratio: RatioNumbers;
   onChange: (ratio: RatioNumbers) => void;
 }) {
-  const words = ownRatioWords(ratioToSend({ kind: "line", ratio })!);
   return (
-    <div className="text-sm leading-9">
-      <MessageMarkup
-        parts={m.ratio_post_own.parts({ give: "", get: "" })}
-        markup={{
-          give: () => (
-            <RatioNumber
-              value={ratio.give}
-              onChange={(give) => onChange({ ...ratio, give })}
-              label={m.ratio_field_mine({ ratio: words })}
-              emptyIsOne
-            />
-          ),
-          get: () => (
-            <RatioNumber
-              value={ratio.get}
-              onChange={(get) => onChange({ ...ratio, get })}
-              label={m.ratio_field_theirs({ ratio: words })}
-              emptyIsOne
-            />
-          ),
-        }}
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3">
+      <NumberSentence
+        sentence={m.ratio_form_give}
+        value={ratio.give}
+        onChange={(give) => onChange({ ...ratio, give })}
+        max={RATIO_MAX}
+        emptyIsOne
+      />
+      <NumberSentence
+        sentence={m.ratio_form_get}
+        value={ratio.get}
+        onChange={(get) => onChange({ ...ratio, get })}
+        max={RATIO_MAX}
+        emptyIsOne
       />
     </div>
   );

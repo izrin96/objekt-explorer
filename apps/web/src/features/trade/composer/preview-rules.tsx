@@ -10,7 +10,7 @@ import { SheetDescription, SheetHeader, SheetPanel, SheetTitle } from "@/compone
 import { toastManager } from "@/components/ui/toast";
 import { RatioChip } from "@/features/list/ratio-chip";
 import { RatioField } from "@/features/list/ratio-field";
-import { followedWords, type RatioSide, ratioLabel } from "@/features/list/ratio-text";
+import { type RatioSide, ratioLabel } from "@/features/list/ratio-text";
 import { ConfirmRule } from "@/features/list/rules/confirm-rule";
 import { listRulesOptions, RULE_KEYS, ruleObjektsOptions } from "@/features/list/rules/queries";
 import { ruleInputOf } from "@/features/list/rules/rule-draft";
@@ -302,9 +302,7 @@ function RuleRatioForm({
         value={typed}
         onChange={setTyped}
         disabled={save.isPending}
-        hint={
-          follows === null ? undefined : m.ratio_follow({ ratio: followedWords(follows, "want") })
-        }
+        follows={follows}
       />
       <Button
         type="submit"
