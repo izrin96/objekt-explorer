@@ -43,7 +43,8 @@ Each task ends with lint, typecheck and build passing for the packages it touche
 ## 5. Close
 
 - [ ] 5.1 Walk the flow on a local copy with two accounts: rin.trades lists an original and a reprint and wants one collection as Any, and mia has only an original of it. Verify: Browse and For you, under All, Original, RS and Can swap, agree with "The version the viewer would give" and "Version changes no match", and a list page's own Version filter still shows a new copy under Original.
-- [ ] 5.2 Add to `packages/api/docs/trade.md`, Versions: the version filter runs in stage 2, `reprintSides` is only stage 1's wider set, and a version not known shows under neither. Say whether `apps/web/docs/trade.md` and any `AGENTS.md` changed (none is expected). Verify: `bun run check` and `openspec validate trade-version-filter --strict` pass.
+- [x] 5.2 Add to `packages/api/docs/trade.md`, Versions: the version filter runs in stage 2, `reprintSides` is only stage 1's wider set, and a version not known shows under neither. Say whether `apps/web/docs/trade.md` and any `AGENTS.md` changed (none is expected). Verify: `bun run check` and `openspec validate trade-version-filter --strict` pass.
+  - Done: added to `packages/api/docs/trade.md`, Versions. `apps/web/docs/trade.md` and the `AGENTS.md` files are unchanged. `bun run check` exit 0; `openspec validate trade-version-filter --strict`: valid.
 
 ## Workflow follow-up
 
