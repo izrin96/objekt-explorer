@@ -67,6 +67,21 @@ describe("listCsv", () => {
     expect(lines(listCsv([], [rule], { ratio: 2, post: null }))[1]!.endsWith(",3,")).toBe(true);
   });
 
+  test("a rule's version is in its words, and its version column stays empty", () => {
+    const [, rs, original] = lines(
+      listCsv(
+        [],
+        [
+          { ...rule, version: "reprint" },
+          { ...rule, prio: ["JiWoo"], version: "original" },
+        ],
+        NO_RATIO,
+      ),
+    );
+    expect(rs).toBe(",,,,,,,,,,,,,,any tripleS (RS),3,");
+    expect(original).toBe(",,,,,,,,,,,,,,any tripleS (Original) (prio JiWoo),3,");
+  });
+
   test("a list in a post that said its ratio falls back to none, never to the post's", () => {
     const own = [entry, { ...entry, ratio: 4 }, { ...entry, ratio: 1 }];
     const ratios = (says: PostSays, onTrade = true) =>
