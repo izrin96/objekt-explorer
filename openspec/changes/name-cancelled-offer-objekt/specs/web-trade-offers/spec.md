@@ -172,7 +172,15 @@ In a fix, when the text of an empty box appears or changes while the page is ope
 - **THEN** it reads out the same text
 
 ### Requirement: Money in a fix
-A fix SHALL keep the amount, the currency and who pays as the cancelled offer had them. When it has money and something was left out, a line SHALL say that the money is the same as before and to check the amount. The asking total SHALL show as on any offer.
+A fix SHALL keep the amount, the currency and who pays as the cancelled offer had them. When it has money and something was left out, a line SHALL say that the money is the same as before and to check the amount. The asking total SHALL show as on any offer. A fix SHALL be a purchase (see You pay on a sale post) only when the presser sent the cancelled offer and gave no objekts in it. An offer that asked for a price SHALL open asking for one again.
+
+#### Scenario: A swap on a sale post
+- **WHEN** mina gave #80 and no money for #301 of a sale post that asks 6,000 KRW, #80 was traded, and she fixes it
+- **THEN** the page has the closed top-up and no "You pay", no amount is filled in, and sending it unchanged promises no money
+
+#### Scenario: They were to pay
+- **WHEN** jinsoul.blue was to pay 4,000 KRW in that offer
+- **THEN** the top-up still holds 4,000 KRW paid by jinsoul.blue
 
 #### Scenario: Two of three left to buy
 - **WHEN** mina offered 3,000 KRW for three objekts of a sale post, one was traded, and she presses Fix this offer
@@ -355,3 +363,26 @@ Else it SHALL read "Nothing yet." On no post both longer lines stay. The hint SH
 #### Scenario: No post
 - **WHEN** the offer is on no post
 - **THEN** both sides read as they do today, with their longer lines
+
+### Requirement: You pay on a sale post
+An offer is a purchase while Offer on names a sale post and You give holds nothing, unless it is a counter or a fix that is none (see Money in a fix). For a purchase, the builder SHALL show an open section headed "You pay" in place of the top-up, with an amount and a currency, paid by the sender. The currency SHALL start as the sale post's when it has a rate, else as the sender's own (see When exchange rates are missing). It SHALL always say that payment happens outside the site and is not verified.
+
+#### Scenario: Opened from a sale post
+- **WHEN** the sender, whose currency is USD, chooses Make offer on this post on rin.trades's sale post "spares", in KRW, with no match
+- **THEN** "You pay" is open with an empty amount in KRW, there is no Add a money top-up, and Send offer is disabled because nothing is picked
+
+#### Scenario: A post that also takes swaps
+- **WHEN** Offer on names a sale post paired with a want list, and You give holds nothing
+- **THEN** "You pay" shows, as on a post that only sells
+
+#### Scenario: Have post
+- **WHEN** Offer on names rin.trades's have list "doubles"
+- **THEN** the builder shows Add a money top-up, closed, and no "You pay"
+
+#### Scenario: A counter
+- **WHEN** the sender counters an offer, and Offer on names a sale post
+- **THEN** the builder shows the top-up, as the countered offer had it, and no "You pay"
+
+#### Scenario: While the prices load
+- **WHEN** the page opens from a sale post and the partner's lists are still loading
+- **THEN** "You pay" shows a placeholder for its fields, and the offer can't be sent yet, matches or not

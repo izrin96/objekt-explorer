@@ -105,12 +105,19 @@ describe("fixRequest", () => {
     expect(request.prefill?.topup).toEqual({ amount: 3000, currency: "KRW", payer: "from" });
     expect(request.fix?.had).toEqual({ give: true, get: true });
     expect(request.prefill?.asksPrice).toBe(false);
+    expect(request.fix?.gaveObjekts).toBe(false);
+  });
+
+  test("an offer that gave objekts is still no purchase once they all went", () => {
+    const request = fixRequest(fix({}, { give: [] }), "Ann");
+    expect(request.prefill?.give).toEqual([]);
+    expect(request.fix?.gaveObjekts).toBe(true);
   });
 
   test("an offer that asked for a price asks again", () => {
     const request = fixRequest(fix({ give: [] }), "Ann");
     expect(request.prefill?.asksPrice).toBe(true);
-    expect(request.fix?.had.give).toBe(false);
+    expect(request.fix).toMatchObject({ gaveObjekts: false, had: { give: false } });
   });
 
   test("what they asked for and what was already sent are never off their Want", () => {

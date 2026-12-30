@@ -342,7 +342,8 @@ export function BuilderForm({
   const saleCurrency = salePrices?.currency ?? null;
   const start = currencyStart(saleCurrency, codes, rates, preferred);
   const onSale = theirs.data ? chosen?.type === "sale" : request.onSale === true;
-  const buysWith = (gives: readonly OfferPick[]) => onSale && gives.length === 0 && !answering;
+  const buysWith = (gives: readonly OfferPick[]) =>
+    onSale && gives.length === 0 && !answering && fix?.gaveObjekts !== true;
   const buying = buysWith(give);
   const topupNow = moneyView(topup, {
     buying,

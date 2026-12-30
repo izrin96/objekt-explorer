@@ -23,6 +23,7 @@ export type OfferFix = {
   answers: boolean;
   asked: Asked;
   had: { give: boolean; get: boolean };
+  gaveObjekts: boolean;
   leftOut: OfferItemView[];
 };
 

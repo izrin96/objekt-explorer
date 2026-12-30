@@ -27,6 +27,7 @@ export function fixRequest(fix: Fix, name: string): OfferRequest {
         give: offer.give.length > 0 || topup?.payer === "you",
         get: offer.get.length > 0 || topup?.payer === "them",
       },
+      gaveObjekts: offer.give.length > 0,
       leftOut: fix.leftOut,
     },
     prefill: {
