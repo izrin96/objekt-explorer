@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -13,6 +13,9 @@ import {
   pushedToMain,
 } from "../../.claude/hooks/review-rules";
 
+// a test here starts dozens of git and hook processes, past bun's 5 s default on a busy machine
+setDefaultTimeout(30_000);
+
 const hooks = join(import.meta.dir, "..", "..", ".claude", "hooks");
 const steps = (command: string) => gitSteps(command, "/repo");
 
@@ -20,9 +23,9 @@ describe("reading the command", () => {
   test("finds a merge through cd, -C, an env prefix and a quoted message", () => {
     expect(
       steps(`cd ../other && A=1 git merge --no-ff topic -m "Merge; topic" 2>&1 | tail`),
-    ).toEqual([{ kind: "merge", dir: "/other", onMain: false, refs: ["topic"] }]);
+    ).toEqual([{ kind: "merge", dir: "/other", branch: undefined, refs: ["topic"] }]);
     expect(steps("git checkout main && git -C /repo merge topic")).toEqual([
-      { kind: "merge", dir: "/repo", onMain: true, refs: ["topic"] },
+      { kind: "merge", dir: "/repo", branch: "main", refs: ["topic"] },
     ]);
   });
 
@@ -32,11 +35,13 @@ describe("reading the command", () => {
     expect(steps("git push backup main; git push --tags")).toEqual([]);
     expect(steps("cat > a.md <<'EOF'\nit's\ngit merge topic\nEOF\ngit status")).toEqual([]);
     expect(steps("git checkout main -- a.ts && git merge topic")).toMatchObject([
-      { onMain: false },
+      { branch: undefined },
     ]);
+    expect(steps("git checkout -b wip && git merge topic")).toMatchObject([{ branch: "wip" }]);
   });
 
   test("reads on after a heredoc", () => {
+    expect(steps("cat <<\\END-MSG\ngit merge topic\nEND-MSG\ngit status")).toEqual([]);
     expect(steps("git commit -F - <<'EOF'\nMerge it's\nEOF\ngit merge topic")).toMatchObject([
       { kind: "merge", refs: ["topic"] },
     ]);

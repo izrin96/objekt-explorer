@@ -4,11 +4,11 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { git, reviewsDir } from "./git";
+import { git, reviewsDir, worktreeOf } from "./git";
 import { mayReview, parseReviews } from "./review-rules";
 
 const input = await Bun.stdin.json().catch(() => ({}));
-const cwd: string = input.cwd ?? process.cwd();
+const cwd = worktreeOf(input.cwd ?? process.cwd());
 const agentType: string = input.agent_type ?? "";
 
 const refused: string[] = [];

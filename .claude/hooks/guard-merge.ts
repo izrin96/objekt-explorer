@@ -55,7 +55,7 @@ function check(dir: string, head: string, onMain: string[]) {
 }
 
 for (const step of gitSteps(command, input.cwd ?? process.cwd())) {
-  const branch = step.onMain ? "main" : git(step.dir, "branch", "--show-current");
+  const branch = step.branch ?? git(step.dir, "branch", "--show-current");
   if (!branch) continue;
   const heads =
     step.kind === "push" ? [pushedToMain(step, branch)] : branch === "main" ? step.refs : [];

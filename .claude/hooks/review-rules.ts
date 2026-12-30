@@ -53,8 +53,8 @@ export function neededReviews(files: string[], commented: ReadonlySet<string>): 
 }
 
 export type GitStep =
-  | { kind: "merge"; dir: string; onMain: boolean; refs: string[] }
-  | { kind: "push"; dir: string; onMain: boolean; refspecs: string[]; all: boolean };
+  | { kind: "merge"; dir: string; branch?: string; refs: string[] }
+  | { kind: "push"; dir: string; branch?: string; refspecs: string[]; all: boolean };
 
 const VALUE_OPTIONS = new Set([
   ...["-m", "-F", "-s", "-X", "--message", "--file", "--strategy", "--strategy-option"],
@@ -65,7 +65,7 @@ const NOT_AN_UPDATE = ["-n", "--dry-run", "-d", "--delete"];
 const PREFIXES = ["rtk", "bypass", "then", "do", "{", "!", "if"];
 
 const withoutHeredocs = (command: string) =>
-  command.replace(/<<-?\s*(['"]?)(\w+)\1([^\n]*)\n(?:[\s\S]*?\n)??\s*\2(?=\n|$)/g, "$3");
+  command.replace(/<<-?\s*['"\\]?([\w-]+)['"]?([^\n]*)\n(?:[\s\S]*?\n)??\s*\1(?=\n|$)/g, "$2");
 
 function words(segment: string): string[] {
   return (segment.match(/(?:"(?:\\.|[^"\\])*"|'[^']*'|[^\s"'])+/g) ?? []).map((word) =>
@@ -97,7 +97,7 @@ function operands(args: string[]): { options: string[]; values: string[] } {
 export function gitSteps(command: string, cwd: string): GitStep[] {
   const steps: GitStep[] = [];
   let here = cwd;
-  const movedToMain = new Map<string, boolean>();
+  const movedTo = new Map<string, string>();
   for (const segment of segments(command)) {
     const all = words(segment);
     while (/^\w+=/.test(all[0] ?? "") || PREFIXES.includes(all[0])) all.shift();
@@ -112,17 +112,17 @@ export function gitSteps(command: string, cwd: string): GitStep[] {
     const verb = all[at];
     const { options, values } = operands(all.slice(at + 1));
     const has = (names: string[]) => names.some((name) => options.includes(name));
-    if ((verb === "checkout" || verb === "switch") && values.length > 0 && !has(["--"])) {
-      movedToMain.set(dir, values[0] === "main");
-    }
-    const onMain = movedToMain.get(dir) ?? false;
+    const newBranch = has(["-b", "-B", "-c", "-C"]);
+    const moves = verb === "switch" || (verb === "checkout" && !has(["--"]));
+    if (moves && (newBranch || values.length === 1)) movedTo.set(dir, values[0]);
+    const branch = movedTo.get(dir);
     if (verb === "merge" && !has(NOT_A_MERGE)) {
-      steps.push({ kind: "merge", dir, onMain, refs: values });
+      steps.push({ kind: "merge", dir, branch, refs: values });
     }
     const [remote = "origin", ...refspecs] = values;
     const onlyTags = has(["--tags"]) && refspecs.length === 0;
     if (verb === "push" && remote === "origin" && !onlyTags && !has(NOT_AN_UPDATE)) {
-      steps.push({ kind: "push", dir, onMain, refspecs, all: has(["--all", "--mirror"]) });
+      steps.push({ kind: "push", dir, branch, refspecs, all: has(["--all", "--mirror"]) });
     }
   }
   return steps;
