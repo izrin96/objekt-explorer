@@ -34,7 +34,7 @@ export function RulePreview({
             <span className="text-muted-foreground text-xs">{m.rule_counting()}</span>
           ) : counts.problem === "no_collections" ? (
             <span className="text-destructive-foreground text-xs text-pretty">
-              {m.rule_no_collections()}
+              {input.version === "reprint" ? m.rule_no_reprints() : m.rule_no_collections()}
             </span>
           ) : (
             <>

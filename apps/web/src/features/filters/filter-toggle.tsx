@@ -16,7 +16,7 @@ export function FilterToggle({
   onPressedChange,
   className,
 }: {
-  label: string;
+  label: ReactNode;
   icon?: ReactNode;
   pressed: boolean;
   onPressedChange: (pressed: boolean) => void;
