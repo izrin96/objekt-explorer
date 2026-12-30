@@ -129,6 +129,6 @@ list(
   "Cosmo says reprint, but the rule does not cover the objekt or it was minted too recently",
   unjudged.map((row) => `${row.id} ${row.slug}, ${row.mintedAt}`),
 );
-list("Specials with no grid found", undecided);
+list("Specials with no grid found, or one of several that differ", undecided);
 list("First and Double minted outside their sale with no spin before them", outsideSale);
 process.exit(0);

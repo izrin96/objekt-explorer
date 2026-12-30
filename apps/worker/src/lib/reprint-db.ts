@@ -119,7 +119,7 @@ export async function settledUntil() {
     return null;
   }
   const seenUntil = Date.parse(seenUntilOf(finalAt, rows[0]?.held_from ?? null));
-  return Math.min(Date.now() - SETTLED_MS, seenUntil - GRID_WINDOW_MS);
+  return Math.min(Date.now() - SETTLED_MS, seenUntil - 2 * GRID_WINDOW_MS);
 }
 
 export async function readSpan(from: number, to: number) {
@@ -132,11 +132,20 @@ export async function readSpan(from: number, to: number) {
   const span = rows.map(mintOf);
   if (span.length === 0) return { mints: span, spins: [], locks: [] };
 
-  const spins = await spinsOf(unique(span.map((mint) => mint.address)), from - CONTEXT_MS, to);
+  return eventsOf(span, from - CONTEXT_MS, to);
+}
+
+const uniqueBy = <T>(rows: T[], keyOf: (row: T) => string) => [
+  ...new Map(rows.map((row) => [keyOf(row), row])).values(),
+];
+
+async function eventsOf(span: ReprintMint[], from: number, to: number) {
+  const spins = await spinsOf(unique(span.map((mint) => mint.address)), from, to);
   const specials = span.filter((mint) => mint.class === "Special");
   const spunOrGridded = unique([...spins, ...specials].map((event) => event.address));
-  const context = await mintsTo(spunOrGridded, from - CONTEXT_MS, to);
-  const mints = [...new Map([...span, ...context].map((mint) => [mint.id, mint])).values()];
+  // a Special just after the span may be the one a lock inside it belongs to
+  const context = await mintsTo(spunOrGridded, from, to + GRID_WINDOW_MS);
+  const mints = uniqueBy([...span, ...context], (mint) => mint.id);
   return { mints, spins, locks: await locksFor(mints.filter((mint) => mint.class === "Special")) };
 }
 
@@ -191,6 +200,8 @@ async function locksFor(specials: ReprintMint[]): Promise<Lock[]> {
       AND u.applied_at < ${iso(Math.max(...times) + LOCK_WRITTEN_WITHIN_MS)}
       AND c.class = 'First' AND ${seasonsSql}
       AND lower(h.owner) = ANY(${sql.param(unique(specials.map((mint) => mint.address)))}::text[])
+    -- UUIDv7, given in the order the calls name the objekts
+    ORDER BY u.id
   `);
   const wanted = new Set(specials.map((mint) => gridKey(mint, mint.address)));
   const found = rows.flatMap((row) => {

@@ -82,7 +82,14 @@ const special = (tokenId: string, at: number, extra: Partial<ReprintMint> = {}) 
 
 function decide(facts: Partial<Facts>, from = 0, to = 30 * DAY) {
   const decisions = decideReprints(
-    { mints: [], spins: [], locks: [], knownReprints: new Set(), cosmo: new Map(), ...facts },
+    {
+      mints: [],
+      spins: [],
+      locks: [],
+      knownReprints: new Set(),
+      cosmo: new Map(),
+      ...facts,
+    },
     OPENING + from,
     OPENING + to,
   );
@@ -200,6 +207,27 @@ describe("spun from a reprint", () => {
   });
 });
 
+describe("a Double", () => {
+  const double = (tokenId: string, at: number) =>
+    mint(tokenId, at, { class: "Double", collectionNo: "326Z" });
+
+  test("bought after a spin that broke is not its result", () => {
+    expect(decide({ mints: [double("2", 2 * MINUTE)], spins: [spin("1", MINUTE)] })).toEqual({
+      "2": true,
+    });
+  });
+
+  test("leaves the spin to the First that came from it", () => {
+    const mints = [double("2", 2 * MINUTE), mint("3", 3 * MINUTE)];
+    expect(decide({ mints, spins: [spin("1", MINUTE)] })).toEqual({ "2": true, "3": false });
+  });
+
+  test("bought together with a First keeps that First from the spin", () => {
+    const mints = together("bundle", [double("2", 2 * MINUTE), mint("3", 2 * MINUTE)]);
+    expect(decide({ mints, spins: [spin("1", MINUTE)] })).toEqual({ "2": true, "3": true });
+  });
+});
+
 describe("made in a grid", () => {
   const FOUR = ["1", "2", "3", "4"];
 
@@ -261,7 +289,63 @@ describe("made in a grid", () => {
     });
   });
 
-  test("no lock within a minute, or another member's or season's, leaves it undecided", () => {
+  test("a grid whose Special came over a minute late leaves the next grids their own", () => {
+    const mints = [special("7", 3 * MINUTE), special("8", 3 * MINUTE + 30 * SECOND)];
+    const locks = [
+      ...grid("first", ["1"], 3 * MINUTE - 72 * SECOND),
+      ...grid("second", ["2"], 3 * MINUTE + 29 * SECOND),
+    ];
+    expect(decide({ mints, locks, knownReprints: new Set(["1"]) })).toEqual({
+      "7": true,
+      "8": false,
+    });
+  });
+
+  test("a Special from a spin leaves the lock to the grid beside it", () => {
+    const mints = [special("7", MINUTE + 10 * SECOND), special("8", 2 * MINUTE)];
+    const facts = { mints, spins: [spin("6", MINUTE)], locks: grid("g", FOUR, 2 * MINUTE) };
+    expect(decide({ ...facts, knownReprints: new Set(["6"]) })).toEqual({ "7": true, "8": false });
+  });
+
+  describe("several grids locked in one transaction", () => {
+    const third = (tokenId: string, at: number) => special(tokenId, at, { collectionNo: "218Z" });
+    const two = [
+      ...grid("g", ["1", "2", "3", "4"], MINUTE, {}, 117),
+      ...grid("g", ["5", "6", "7", "8"], MINUTE, {}, 117),
+    ];
+    const mints = [third("90", MINUTE + SECOND), third("91", MINUTE + 10 * SECOND)];
+    const marks = (locks: Lock[], ...known: string[]) =>
+      decide({ mints, locks, knownReprints: new Set(known) });
+
+    test("give each Special its own", () => {
+      expect(marks(two)).toEqual({ "90": false, "91": false });
+      expect(marks(two, "2", "5")).toEqual({ "90": true, "91": true });
+    });
+
+    test("leave the Specials undecided when only some hold a reprint", () => {
+      expect(marks(two, "1", "2")).toEqual({ "90": null, "91": null });
+    });
+
+    test("leave them undecided when a copy is missing and the rest are mixed", () => {
+      const missing = two.filter((lock) => lock.tokenId !== "4");
+      expect(marks(missing, "2", "5")).toEqual({ "90": null, "91": null });
+      expect(marks(missing)).toEqual({ "90": false, "91": false });
+      expect(marks(missing, "1", "2", "3", "5", "6", "7", "8")).toEqual({ "90": true, "91": true });
+    });
+
+    test("count once for each, and the next transaction stays the next Special's", () => {
+      const next = grid("next", ["11", "12", "13", "14"], MINUTE + 20 * SECOND, {}, 117);
+      const after = third("92", MINUTE + 21 * SECOND);
+      const facts = { mints: [...mints, after], locks: [...two, ...next] };
+      expect(decide({ ...facts, knownReprints: new Set(["11"]) })).toEqual({
+        "90": false,
+        "91": false,
+        "92": true,
+      });
+    });
+  });
+
+  test("no lock within two minutes, or another member's or season's, leaves it undecided", () => {
     const mints = [special("9", 5 * MINUTE)];
     for (const locks of [
       [],
