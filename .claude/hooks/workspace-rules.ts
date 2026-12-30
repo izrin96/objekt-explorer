@@ -35,3 +35,38 @@ export function handMadeWorktrees(command: string, cwd: string): string[] {
     return adds && !call.args.some((arg) => NOT_A_WORKSPACE.has(arg)) ? [call.dir] : [];
   });
 }
+
+type Worktree = { path: string; branch: string | null; locked: boolean };
+
+/** Reads `git worktree list --porcelain`, whose first entry is the main checkout. */
+export function linkedWorktrees(porcelain: string): Worktree[] {
+  return porcelain
+    .split("\n\n")
+    .slice(1)
+    .map((entry) => ({
+      path: /^worktree (.+)$/m.exec(entry)?.[1] ?? "",
+      branch: /^branch refs\/heads\/(.+)$/m.exec(entry)?.[1] ?? null,
+      locked: /^locked/m.test(entry),
+    }));
+}
+
+/** A workspace just made from main also has nothing ahead of it; only its reflog tells them apart. */
+export const hasOwnCommits = (reflogSubjects: string[]): boolean =>
+  reflogSubjects.some((subject) => /^(commit|cherry-pick|revert|am)\b/.test(subject));
+
+export type Process = { pid: number; name: string; cwd: string };
+
+/** Reads `lsof -d cwd -Fpcn`. */
+export function processes(lsof: string): Process[] {
+  return [...lsof.matchAll(/^p(\d+)\nc(.*)\nfcwd\nn(.*)$/gm)].map(([, pid, name, cwd]) => ({
+    pid: Number(pid),
+    name,
+    cwd,
+  }));
+}
+
+export const isInside = (path: string, folder: string): boolean =>
+  path === folder || path.startsWith(`${folder}/`);
+
+/** Orca keeps idle shells open in every workspace. */
+export const isWork = ({ name }: Process): boolean => !/^(zsh|bash|sh|fish|login)$/.test(name);

@@ -1,7 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-import type { Review } from "./review-rules";
+import { type GitStep, refPushedToMain, type Review } from "./review-rules";
+import { type Process, processes } from "./workspace-rules";
 
 // A git hook (lefthook runs the tests before a push) sets GIT_DIR, which would win over `cwd`.
 export const plainEnv = () =>
@@ -33,11 +34,31 @@ export function checkoutsOf(dir: string): string[] {
 
 export const lines = (text: string | null): string[] => (text ? text.split("\n") : []);
 
+/** The commits a step would bring to main; none when it moves another branch. */
+export function commitsForMain(step: GitStep): string[] {
+  const { dir, moved } = step;
+  const isBranch =
+    moved && (moved.isNew || git(dir, "rev-parse", "--verify", `refs/heads/${moved.to}`));
+  const branch = isBranch ? moved.to : git(dir, "branch", "--show-current");
+  if (!branch) return [];
+  if (step.kind === "merge") return branch === "main" ? step.refs : [];
+  const pushed = refPushedToMain(step, branch);
+  return pushed ? [pushed] : [];
+}
+
 /** The answer of the Orca app; null when it isn't running. */
 export function orca<T>(...args: string[]): T | null {
   if (!Bun.which("orca")) return null;
   const run = Bun.spawnSync(["orca", ...args, "--json"], { stderr: "ignore", timeout: 5000 });
   return run.exitCode === 0 ? (JSON.parse(run.stdout.toString()).result as T) : null;
+}
+
+export function cwdsOfProcesses(): Process[] {
+  const run = Bun.spawnSync(
+    ["lsof", "-a", "-d", "cwd", "-u", String(process.getuid?.()), "-Fpcn"],
+    { stderr: "ignore" },
+  );
+  return processes(run.stdout.toString());
 }
 
 export function sharedReviewsDir(dir: string): string {

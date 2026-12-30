@@ -1,10 +1,17 @@
 import { afterAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 
 import { mapStrings, redactor, secretsIn } from "../../.claude/hooks/secret-rules";
-import { handMadeWorktrees, missingInOrcaCreate } from "../../.claude/hooks/workspace-rules";
+import {
+  handMadeWorktrees,
+  hasOwnCommits,
+  isInside,
+  isWork,
+  missingInOrcaCreate,
+  processes,
+} from "../../.claude/hooks/workspace-rules";
 import { tempRepo } from "./temp-repo";
 
 // a test here starts dozens of git and hook processes, past bun's 5 s default on a busy machine
@@ -103,8 +110,22 @@ describe("making a workspace", () => {
   });
 });
 
+describe("finishing a workspace", () => {
+  test("tells work from an idle shell and from another workspace", () => {
+    const found = processes("p12\nczsh\nfcwd\nn/w/trade\np13\ncbun\nfcwd\nn/w/trade/apps/web\n");
+    expect(found.map(isWork)).toEqual([false, true]);
+    expect(isInside("/w/trade/apps", "/w/trade")).toBe(true);
+    expect(isInside("/w/trade-row-hints", "/w/trade")).toBe(false);
+  });
+
+  test("a workspace that only followed main has no work of its own", () => {
+    expect(hasOwnCommits(["merge main: Fast-forward", "branch: Created from 9270eaa"])).toBe(false);
+    expect(hasOwnCommits(["commit (amend): a", "commit: a"])).toBe(true);
+  });
+});
+
 describe("in a repository", () => {
-  const { dir, hook, remove } = tempRepo();
+  const { dir, git, commit, hook, remove } = tempRepo();
   afterAll(remove);
 
   const bin = mkdtempSync(join(tmpdir(), "fake-orca-"));
@@ -123,6 +144,50 @@ describe("in a repository", () => {
     writeFileSync(join(bin, "orca"), "#!/bin/sh\nexit 1\n");
     expect(guard("git worktree add -b a ../a").code).toBe(0);
     writeFileSync(join(bin, "orca"), `#!/bin/sh\necho '${answer}'\n`);
+  });
+
+  test("a merge into main names the workspaces that are done with, and no other", () => {
+    const merged = (command = "git merge topic") => {
+      const { out } = hook("finished-workspaces.ts", { tool_input: { command } }, withOrca);
+      const told: string = out && JSON.parse(out).hookSpecificOutput.additionalContext;
+      return [...told.matchAll(/^- (.+?): (.+)$/gm)].map(([, name, how]) => ({ name, how }));
+    };
+    commit("start.ts");
+    const add = (name: string) => {
+      const path = `${dir}-${name}`;
+      git("worktree", "add", "-q", "-b", name, path);
+      afterAll(() => rmSync(path, { recursive: true, force: true }));
+      return path;
+    };
+    const work = (name: string) => {
+      const path = add(name);
+      writeFileSync(join(path, `${name}.ts`), name);
+      git("-C", path, "add", "-A");
+      git("-C", path, "commit", "-qm", name);
+      git("merge", "-q", "--no-ff", "-m", name, name);
+      return path;
+    };
+    add("fresh");
+    expect(merged()).toEqual([]);
+
+    const done = work("done");
+    writeFileSync(join(work("untracked"), "notes.txt"), "");
+    git("worktree", "lock", work("locked"));
+    work("by-hand");
+    git("-C", work("ahead"), "commit", "-qm", "more", "--allow-empty");
+    git("-C", `${dir}-fresh`, "merge", "-q", "--ff-only", "main");
+    const busy = Bun.spawn(["sleep", "30"], { cwd: work("busy") });
+
+    expect(merged()).toEqual([
+      { name: basename(`${dir}-by-hand`), how: `git worktree remove "${dir}-by-hand"` },
+      {
+        name: basename(done),
+        how: `orca worktree rm --worktree "path:${done}" --run-hooks --delete-branch --json`,
+      },
+    ]);
+    expect(merged("git push origin done")).toEqual([]);
+    expect(merged("echo 'git merge topic'")).toEqual([]);
+    busy.kill();
   });
 
   test("a result loses its secrets, a failed call is only reported", () => {
