@@ -87,7 +87,6 @@ function RatioSentence({
   );
 }
 
-/** A side's list's own Ratio for all, where the post has no ratio in its place. */
 export function SideRatio({
   stored,
   side,

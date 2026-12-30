@@ -27,10 +27,7 @@ export const visibleOnTrade = (viewerId: string | null) =>
     viewerId === null ? undefined : notBlockedEither(viewerId, sql`${lists.userId}`),
   );
 
-/**
- * A list on Trade the viewer may see: not gone, off Trade, sanctioned or blocked either way. `says`
- * is what its post says about its ratio.
- */
+/** A list on Trade the viewer may see: not gone, off Trade, sanctioned or blocked either way. */
 export async function findTradeList(viewerId: string | null, listId: number) {
   const lead = alias(lists, "lead");
   const [found] = await db

@@ -28,7 +28,6 @@ export async function askAtSend(
     stored: number | null;
     namedRow: number | null;
     rows: readonly (PartnerRow & RatioPostRow)[];
-    /** what the partner's own offers asked for, in a fix */
     asked: Asked | null;
     entries: readonly AllowedEntry[];
     sets: SetsAtSend | null;

@@ -84,7 +84,6 @@ export async function wantsOrUnknown(
   }
 }
 
-/** The post an offer is on: the row it names, else the lowest its list leads. */
 export function offerRowOf<R extends Pick<PartnerRow, "id" | "leadListId">>(
   rows: readonly R[],
   stored: number,

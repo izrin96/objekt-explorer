@@ -426,7 +426,7 @@ export async function fetchListPreviews(
   }));
 }
 
-/** The caller's list, whole, with `linkedListId` its partner by its `trade_post` row and `post` that row. */
+/** The caller's list, whole, with `linkedListId` its partner by its `trade_post` row. */
 export async function findOwnedList(slug: string, userId: string) {
   const found = await db.query.lists.findFirst({
     where: { slug, userId },

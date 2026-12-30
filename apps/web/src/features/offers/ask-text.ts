@@ -18,7 +18,6 @@ const shownPair = ({ give, get }: PostRatio) => ({
 
 export type AskLines = Record<OfferSide, string | null>;
 
-/** The line about ratios under each side. `named` is the one give told apart by its own ratio. */
 export function builderAskText(
   ask: OfferAsk | null,
   {

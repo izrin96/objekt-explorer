@@ -8,7 +8,6 @@ import { ratioPair, ratioSentence, type RatioSide, type RatioSubject } from "./r
 
 const RATIO_MAX = 99;
 
-/** One of a ratio's numbers, sized to sit inside its sentence. `label` is the whole sentence. */
 export function RatioNumber({
   value,
   onChange,

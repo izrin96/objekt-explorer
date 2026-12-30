@@ -93,7 +93,7 @@ function getUnits(picks: readonly AskPick[], sets: AskSets | undefined): Unit[] 
 
 type Give = Pick<AskPick, "collectionSlug" | "version" | "asked"> & { count: number };
 
-/** The gives the Want has at a ratio, each with its copies the want count covers, asked ones first. */
+/** Asked gives take no ratio, but use up the want count before the others. */
 export function giveRatios<G extends Give>(
   gives: readonly G[],
   wants: WantRatios | null,
@@ -129,7 +129,6 @@ type AskedGive = { objektId: string | null; collectionSlug: string; count?: numb
 
 export type Asked = { ids: ReadonlySet<string>; anyCopy: ReadonlyMap<string, number> };
 
-/** The gives the partner's own offers asked for, by objekt or as any copy. */
 export function askedGives<G extends AskedGive>(gives: readonly G[], asked: Asked): Set<G> {
   const open = new Map(asked.anyCopy);
   const found = new Set<G>();

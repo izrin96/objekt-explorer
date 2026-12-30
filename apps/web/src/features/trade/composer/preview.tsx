@@ -104,7 +104,6 @@ export type OfferRuleState = {
 };
 
 export type PreviewRatio = RatioLineProps & {
-  /** a Sell post's want list's own Ratio for all */
   sellWants: number | null;
   onCopied: (side: RatioSide, source: string, replaces?: boolean) => void;
 };

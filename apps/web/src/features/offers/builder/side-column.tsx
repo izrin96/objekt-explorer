@@ -141,7 +141,6 @@ export function SideColumn({
   priceOf?: (pick: OfferPick) => PriceCaption | null;
   total?: TotalLine | null;
   askLine?: string | null;
-  /** by pick key, for You give */
   giveRatios?: ReadonlyMap<string, number>;
 }) {
   const headingId = useId();

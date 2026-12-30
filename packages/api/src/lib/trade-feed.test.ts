@@ -1046,7 +1046,6 @@ describe("near matches", () => {
     const ownFirst = ["w2", "w1", "w3", "b1", "b2", "x2", "x1", "x3"];
     expect(order(null, { give: 2, get: 1 })).toEqual(ownFirst);
     expect(order(5, "none")).toEqual(ownFirst);
-    // the list's ratio is on every tile, so none leads
     expect(order(5, null)).toEqual(["w3", "w2", "w1", "b2", "b1", "x3", "x2", "x1"]);
   });
 

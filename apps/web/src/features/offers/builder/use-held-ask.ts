@@ -1,6 +1,5 @@
 import { useState } from "react";
 
-/** `value`, or while `loading` the last one read for the same `post`. */
 export function useHeldAsk<T>(
   value: T,
   post: string | null,

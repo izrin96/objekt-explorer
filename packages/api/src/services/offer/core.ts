@@ -427,7 +427,7 @@ export async function partnerHasLists(partnerId: string) {
   return rows.length > 0;
 }
 
-/** Every `trade_post` row the partner owns, with its Want item: what the offer rules read, lowest id first. */
+/** Every `trade_post` row the partner owns, with its Want item: what the offer rules read. */
 export async function partnerRowsOf(partnerId: string): Promise<(PartnerRow & RatioPostRow)[]> {
   return db
     .select({

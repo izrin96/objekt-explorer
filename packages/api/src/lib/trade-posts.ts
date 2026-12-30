@@ -20,7 +20,6 @@ export type TradeList = OpenToFlags & {
   takesSwaps: boolean;
   bumpedAt: string | null;
   updatedAt: string;
-  /** its Ratio for all */
   ratio?: number | null;
 };
 

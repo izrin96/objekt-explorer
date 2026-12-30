@@ -13,7 +13,6 @@ export function ratioSideOf(role: string): RatioSide | null {
 
 type Rated = { ratio?: number | null };
 
-/** The ratio an entry's chip shows: its own, else its list's. One that follows its post shows none. */
 export function appliedRatio(own: number | null | undefined, follows: FollowedRatio) {
   const ratio = ownRatioOf(own ?? null, follows);
   if (ratio !== null) return { ratio, inherited: false };
@@ -51,7 +50,6 @@ export function ratioTargets<T extends Parameters<typeof wantCellKey>[0]>(
   return shown.filter((copy) => picked.has(wantCellKey(copy)));
 }
 
-/** A list's or an objekt's one number as the pair it stands for. */
 export const ratioPair = <N extends number | string>(ratio: N, side: RatioSide) =>
   side === "have" ? { give: 1, get: ratio } : { give: ratio, get: 1 };
 
@@ -60,7 +58,6 @@ export function ratioText(ratio: number, side: RatioSide) {
   return `${give}:${get}`;
 }
 
-/** A post's ratio as its badge reads: what the owner gives first, as on the chips. */
 export const postRatioText = ({ give, get }: PostRatio) => `${give}:${get}`;
 
 type Numbers = Record<keyof PostRatio, number | string>;
@@ -72,7 +69,6 @@ type Sentence = {
 
 export type RatioSubject = "all" | "one" | "each" | "rule";
 
-/** The owner's sentence about one number, which `ratio-field.tsx` puts a field in. */
 export function ratioSentence(side: RatioSide, subject: RatioSubject): Sentence {
   if (subject === "all") return m.ratio_post_own;
   if (side === "have") return subject === "one" ? m.ratio_one_have : m.ratio_each_have;
@@ -80,10 +76,8 @@ export function ratioSentence(side: RatioSide, subject: RatioSubject): Sentence 
   return subject === "one" ? m.ratio_one_want : m.ratio_each_want;
 }
 
-/** A post's ratio in its owner's words, as the composer and their list's forms say it. */
 export const ownRatioWords = (ratio: PostRatio) => m.ratio_post_own(ratio);
 
-/** What an entry with no ratio of its own goes by, in its owner's words. */
 export function followedWords(follows: NonNullable<FollowedRatio>, side: RatioSide) {
   return ownRatioWords(typeof follows === "number" ? ratioPair(follows, side) : follows);
 }
@@ -91,7 +85,6 @@ export function followedWords(follows: NonNullable<FollowedRatio>, side: RatioSi
 export type RatioReader = {
   owner: boolean;
   inherited?: boolean;
-  /** the objekt's name, in a reader's words; a rule's tile says "one of these" instead */
   name?: string;
   rule?: boolean;
   /** in an offer the post's owner is the other person: "3 of theirs", not "3 of mine" */

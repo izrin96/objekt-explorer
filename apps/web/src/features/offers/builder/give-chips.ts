@@ -5,7 +5,6 @@ import { countOf } from "@/features/offers/quantity";
 
 type Give = Pick<OfferPick, "key" | "collectionSlug" | "count" | "reprint" | "undecided">;
 
-/** By pick key: the ratio the post's Want has a give at, on the copies its want count covers. */
 export function giveChips(
   picks: readonly Give[],
   wants: WantRatios | null,
@@ -25,7 +24,7 @@ export function giveChips(
   );
 }
 
-/** The one give the line names: with two or more, the chips tell them apart. */
+/** Null for two or more: the chips tell those apart. */
 export function namedGive<P extends Give>(
   sendable: readonly P[],
   chips: ReadonlyMap<string, number>,

@@ -10,7 +10,6 @@ const isFilled = (row: unknown): row is FilledRatio =>
   "get" in row &&
   [row.id, row.give, row.get].every(isRatio);
 
-/** The posts a run of `fill-post-ratios` recorded; anything else in the file is refused whole. */
 export function filledRatios(text: string): FilledRatio[] {
   const rows: unknown = JSON.parse(text);
   if (!Array.isArray(rows) || !rows.every(isFilled))

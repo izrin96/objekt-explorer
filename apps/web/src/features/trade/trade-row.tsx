@@ -7,7 +7,7 @@ import { postRatioText } from "@/features/list/ratio-text";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
-/** A post's ratio, in the look of an objekt's chip. It takes no more height than the line it is on. */
+/** The negative margin keeps the badge from making its line taller. */
 export function PostRatioBadge({ ratio, className }: { ratio: PostRatio; className?: string }) {
   const words = m.ratio_post(ratio);
   return (

@@ -37,7 +37,7 @@ export function saveChange(
   } satisfies PostChange;
 }
 
-/** What a save writes to its post's ratio; undefined keeps the stored one. A Sell or Buy post has none. */
+/** Undefined keeps the stored ratio. */
 export function savedRatio(kind: PostKind, sent: PostRatio | undefined) {
   if (kind !== "swap") return { ratioGive: null, ratioGet: null };
   return sent && { ratioGive: sent.give, ratioGet: sent.get };
