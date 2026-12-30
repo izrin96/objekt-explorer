@@ -75,18 +75,15 @@ export async function refreshListRules() {
 
         rules += 1;
         try {
-          let reprinted: ReadonlySet<string> | undefined;
-          if (def.version === "reprint") {
-            rsRules += 1;
-            const read = await reprintedNow();
-            if (!read) continue;
-            reprinted = read;
-          }
-          // together, so a rejection of either is handled before the other settles
-          const [owned, described] = await Promise.all([
+          const isRs = def.version === "reprint";
+          if (isRs) rsRules += 1;
+          // together, so a rejection of any is handled before the others settle
+          const [owned, described, reprinted] = await Promise.all([
             addresses.get(userId)!,
             collections.get(key)!,
+            isRs ? reprintedNow() : undefined,
           ]);
+          if (reprinted === null) continue;
           const { wants, canMatch } = await readRule(def, owned, {
             collections: described,
             reprinted,
