@@ -26,7 +26,6 @@ export const compareRouter = {
       return { slugs: [...(await fetchHeldSlugs([profile.address]))] };
     }),
 
-  /** What the caller holds on any linked profile. */
   linkedHeldSlugs: authed.handler(async ({ context: { session } }) => {
     const me = session.user.id;
     const addresses = (await linkedAddresses([me])).get(me) ?? [];

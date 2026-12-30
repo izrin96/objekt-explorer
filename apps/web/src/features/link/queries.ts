@@ -21,6 +21,7 @@ export const linkedPreviewsOptions = (addresses: string[]) =>
 
 export function invalidateLinkChange(queryClient: QueryClient) {
   dropUnshownCopies(queryClient, LIST_QUERY_KEY);
+  queryClient.removeQueries({ queryKey: orpc.compare.linkedHeldSlugs.key() });
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: currentUserOptions.queryKey }),
     queryClient.invalidateQueries({ queryKey: PROFILE_PAGE_KEY }),

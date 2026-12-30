@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { useCosmoArtist } from "@/features/artist/use-cosmo-artist";
 import { LoadError } from "@/features/chat/attach/attach-picker-parts";
+import { toSlugSet } from "@/features/compare/slug-set";
 import { filterObjekts } from "@/features/filters/filter-utils";
 import {
   type PickerFacetFilters,
@@ -263,7 +264,6 @@ function StackTile({
   );
 }
 
-const toSlugSet = (data: { slugs: string[] }) => new Set(data.slugs);
 const NONE_HELD: ReadonlySet<string> = new Set();
 
 export function CollectionGrid({
