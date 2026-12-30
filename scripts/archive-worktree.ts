@@ -1,13 +1,19 @@
-// Orca runs this (orca.yaml) before it removes a workspace: stops the dev servers started in it and
-// drops its local test databases, the ones named <folder with - as _>__<anything>. It may run
-// again. Orca keeps the workspace when this fails.
+// Orca runs this before it removes a workspace: stops its dev servers and drops its test databases.
+// A non-zero exit keeps the workspace.
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { parseEnv } from "node:util";
 
-import { checkoutsOf, cwdsOfProcesses } from "../.claude/hooks/git";
+import { checkoutsOf, cwdsOfProcesses, git } from "../.claude/hooks/git";
 import { isLocalHost } from "../.claude/hooks/secret-rules";
-import { isDevServer, isInside, testDatabasesOf } from "../.claude/hooks/workspace-rules";
+import {
+  commandLines,
+  isDevServer,
+  isInside,
+  linkedWorktrees,
+  testDatabasesOf,
+  withAncestors,
+} from "../.claude/hooks/workspace-rules";
 
 const folder = realpathSync(process.argv[2] ?? process.cwd());
 const [worktree, main] = checkoutsOf(folder);
@@ -16,20 +22,29 @@ if (worktree !== folder || !main) {
   process.exit(1);
 }
 
-const self = [process.pid, process.ppid];
-const servers = () =>
-  cwdsOfProcesses().filter(
-    (running) =>
-      isDevServer(running) && isInside(running.cwd, worktree) && !self.includes(running.pid),
-  );
+// Orca looks for unsaved work only after this script.
+if (git(worktree, "status", "--porcelain") !== "") {
+  console.error(`${worktree} has changes that are not committed, so nothing was cleaned up.`);
+  process.exit(1);
+}
+
+function servers() {
+  const ps = Bun.spawnSync(["ps", "-axww", "-o", "pid=,ppid=,command="]).stdout.toString();
+  const running = commandLines(ps);
+  const spared = withAncestors(process.pid, running);
+  return cwdsOfProcesses()
+    .filter(({ pid, cwd }) => isInside(cwd, worktree) && !spared.has(pid))
+    .map(({ pid }) => ({ pid, command: running.get(pid)?.command ?? "" }))
+    .filter(({ command }) => isDevServer(command));
+}
 
 function signal(name: "SIGTERM" | "SIGKILL") {
-  for (const { pid, name: program, cwd } of servers()) {
-    console.log(`${name} ${program} ${pid} in ${cwd}`);
+  for (const { pid, command } of servers()) {
+    console.log(`${name} ${pid} ${command}`);
     try {
       process.kill(pid, name);
-    } catch {
-      // its parent took it along
+    } catch (error) {
+      if (!(error instanceof Error && "code" in error && error.code === "ESRCH")) throw error;
     }
   }
 }
@@ -50,8 +65,11 @@ url.pathname = "/postgres";
 url.search = "";
 const sql = new Bun.SQL(url.href, { max: 1, connectionTimeout: 5 });
 const found: { datname: string }[] = await sql`SELECT datname FROM pg_database`;
+const others = linkedWorktrees(git(worktree, "worktree", "list", "--porcelain") ?? "")
+  .map(({ path }) => path)
+  .filter((path) => path !== worktree);
 const names = found.map(({ datname }) => datname);
-for (const name of testDatabasesOf(worktree, names)) {
+for (const name of testDatabasesOf(worktree, others, names)) {
   await sql`DROP DATABASE IF EXISTS ${sql(name)} WITH (FORCE)`;
   console.log(`Dropped database ${name}`);
 }

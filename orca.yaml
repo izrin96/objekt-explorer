@@ -2,5 +2,5 @@
 # schedules are configured in the Orca app, not here.
 scripts:
   setup: ./scripts/setup-worktree.sh
-  # Orca reads this file in the main checkout; an older workspace has no archive script of its own.
+  # Orca reads this file from the main checkout; an older workspace has no such script of its own.
   archive: bun "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/scripts/archive-worktree.ts"

@@ -18,7 +18,6 @@ export function git(dir: string, ...args: string[]): string | null {
 export const worktreeOf = (dir: string): string =>
   git(dir, "rev-parse", "--show-toplevel") ?? process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
 
-/** The worktree `dir` is in and the main checkout, which owns the env files; none outside git. */
 export function checkoutsOf(dir: string): string[] {
   const found = git(
     dir,
@@ -34,7 +33,6 @@ export function checkoutsOf(dir: string): string[] {
 
 export const lines = (text: string | null): string[] => (text ? text.split("\n") : []);
 
-/** The commits a step would bring to main; none when it moves another branch. */
 export function commitsForMain(step: GitStep): string[] {
   const { dir, moved } = step;
   const isBranch =
@@ -46,11 +44,15 @@ export function commitsForMain(step: GitStep): string[] {
   return pushed ? [pushed] : [];
 }
 
-/** The answer of the Orca app; null when it isn't running. */
 export function orca<T>(...args: string[]): T | null {
   if (!Bun.which("orca")) return null;
   const run = Bun.spawnSync(["orca", ...args, "--json"], { stderr: "ignore", timeout: 5000 });
-  return run.exitCode === 0 ? (JSON.parse(run.stdout.toString()).result as T) : null;
+  if (run.exitCode !== 0) return null;
+  try {
+    return JSON.parse(run.stdout.toString()).result ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export function cwdsOfProcesses(): Process[] {
