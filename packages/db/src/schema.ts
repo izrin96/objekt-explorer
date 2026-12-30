@@ -1023,6 +1023,13 @@ export const collectionPriceHistory = pgTable(
     medianUsd: real("median_usd").notNull(),
     listingCount: integer("listing_count").notNull(),
     pricedCount: integer("priced_count").notNull(),
+    // a null count means the row was recorded before the versions were kept apart
+    originalFloorUsd: real("original_floor_usd"),
+    originalMedianUsd: real("original_median_usd"),
+    originalListingCount: integer("original_listing_count"),
+    reprintFloorUsd: real("reprint_floor_usd"),
+    reprintMedianUsd: real("reprint_median_usd"),
+    reprintListingCount: integer("reprint_listing_count"),
   },
   (t) => [
     primaryKey({ columns: [t.collectionSlug, t.date] }),
