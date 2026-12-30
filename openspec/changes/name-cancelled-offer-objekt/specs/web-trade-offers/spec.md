@@ -365,7 +365,7 @@ Else it SHALL read "Nothing yet." On no post both longer lines stay. The hint SH
 - **THEN** both sides read as they do today, with their longer lines
 
 ### Requirement: You pay on a sale post
-An offer is a purchase while Offer on names a sale post and You give holds nothing, unless it is a counter or a fix that is none (see Money in a fix). For a purchase, the builder SHALL show an open section headed "You pay" in place of the top-up, with an amount and a currency, paid by the sender. The currency SHALL start as the sale post's when it has a rate, else as the sender's own (see When exchange rates are missing). It SHALL always say that payment happens outside the site and is not verified.
+An offer is a purchase while Offer on names a sale post and You give holds nothing, unless it is a counter or a fix that is none (see Money in a fix). For one, the builder SHALL show an open section headed "You pay" in place of the top-up, with an amount and a currency, paid by the sender. The currency SHALL start as the sale post's when it has a rate, else as the sender's own (see When exchange rates are missing). It SHALL always say that payment is outside the site and not verified.
 
 #### Scenario: Opened from a sale post
 - **WHEN** the sender, whose currency is USD, chooses Make offer on this post on rin.trades's sale post "spares", in KRW, with no match
