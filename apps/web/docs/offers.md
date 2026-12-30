@@ -6,6 +6,10 @@ A new trade state starts in the pure modules (`next-step.ts`, `exchange.ts`, `tr
 
 Send to names `partner.receiveAt` alone when the partner chose a receiving profile, else their default profile and each profile in `also`. The choice narrows Send to and never verification. A transfer to any of the partner's linked profiles still verifies the leg. Receive at shows only what `TradeView.receiveAt.options` offers, and `receive-at.ts` (tested) picks the profile it starts on.
 
+## Cancelled offers
+
+`cancelledLines` (`format.ts`, tested) says why a cancelled offer ended: a line for each person with an item marked `gone`, else the general reason. The notification words its payload's `gone` through the same lines, so the bell and the card agree. `goneMark` is the mark on those tiles and in the side's sheet.
+
 ## Held offer actions
 
 When an objekt was already sent, Decline and Withdraw ask first (`endWarning` in `sent.ts`, tested), in the browser alone. Then they wait `HOLD_MS` in `stores/offer-holds.ts`, so the hold outlives the card. The lopsided-offer confirmation (`lopsided.ts`) is the browser's alone: the server accepts either way.

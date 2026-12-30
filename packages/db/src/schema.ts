@@ -592,6 +592,8 @@ export const offerItem = pgTable(
     objektId: varchar("objekt_id", { length: 255 }),
     listId: integer("list_id").references(() => lists.id, { onDelete: "set null" }),
     sentAt: timestamp("sent_at", { mode: "string", withTimezone: true }),
+    /** the offer was cancelled because this objekt went; `offer.cancel_reason` says how */
+    gone: boolean("gone").notNull().default(false),
   },
   (t) => [
     index("offer_item_offer_id_idx").on(t.offerId),

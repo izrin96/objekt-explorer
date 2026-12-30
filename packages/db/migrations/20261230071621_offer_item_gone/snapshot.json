@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "105e3684-293a-4f04-be6a-47590f7cac9b",
+  "prevIds": [
+    "1e27eb5b-b898-44d7-99ba-f5f0ea46e8b3"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "offer_item",
+        "gone"
+      ],
+      "writes": [
+        "s|col|public.offer_item.gone",
+        "n|col|public.offer_item.gone",
+        "e|col|public.offer_item.gone"
+      ],
+      "reads": [
+        "n|tbl|public.offer_item",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offer_item",
+        "name": "gone",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

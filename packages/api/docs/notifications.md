@@ -25,6 +25,10 @@ A list has at most one unread alert, and `alertStep` (`lib/notification-group.ts
 
 A payload's `post` names the one `trade_post` its matches came from: a number for one post, `null` for several, absent before this field (`onePost`, `mergePayload`). `listNotifications` resolves a number to `postPage` (`{ handle, slug }`, never stored) through `postsCteFor` and `feedWhere`, picking the side by the alert's type (`alertPostSources`), so the bell opens what the post page shows; a post that resolves to nothing leaves the row opening For you.
 
+## Offer notes
+
+A cancelled offer's payload may carry `gone`: for each person whose objekts ended the offer, the reader's own first, the first objekt in the offer's order and how many `more`. `offerNotes` builds it from the items the cancel marked (`docs/offers.md`, What ended a cancelled offer), with the serial as it was shown then. It is absent on older rows and when nobody can be named; both read the general reason. `listNotifications` loads the collections of `gone` too, since its objekt need not be among the three in `objekts`.
+
 ## Trade notes
 
 A `leg_verified` payload's `sender` says whose transfer verified, from the reader's side. `finishSettle` gets the givers from the verifier (the legs it recorded) and from Accept (the copy's giver), never a copy accepted automatically, which has its own note. It is absent when one settle verified transfers of both, and on older rows; both read the neutral text.

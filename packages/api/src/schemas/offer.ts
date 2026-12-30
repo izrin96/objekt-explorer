@@ -397,6 +397,7 @@ const offerItemViewSchema = z.object({
   sentAt: z.string().nullable(),
   /** recipient only: a give on none of their want lists */
   notWanted: z.boolean().default(false),
+  gone: z.literal(true).optional(),
 });
 export type OfferItemView = z.infer<typeof offerItemViewSchema>;
 
@@ -666,6 +667,16 @@ const notePartnerSchema = z.object({
   image: z.string().nullable().optional(),
 });
 
+const goneObjektSchema = z.object({
+  byYou: z.boolean(),
+  collectionSlug: z.string(),
+  serial: z.number().nullable(),
+  serialEstimated: z.boolean(),
+  reprint: reprintSchema,
+  more: z.number(),
+});
+export type GoneObjekt = z.infer<typeof goneObjektSchema>;
+
 /** `reason` is set on `cancelled`; `party` is kept only for rows written before trade notifications existed. */
 export const offerPayloadSchema = z.object({
   offerId: z.number(),
@@ -676,6 +687,7 @@ export const offerPayloadSchema = z.object({
   partner: notePartnerSchema,
   /** up to three collections of the offer, what the reader gets first; absent on rows written before it existed */
   objekts: z.string().array().max(NOTE_OBJEKTS).optional(),
+  gone: goneObjektSchema.array().max(2).optional(),
 });
 export type OfferPayload = z.infer<typeof offerPayloadSchema>;
 
