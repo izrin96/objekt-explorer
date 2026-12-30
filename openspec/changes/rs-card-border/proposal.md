@@ -8,7 +8,7 @@ In a grid, a reprint (RS) differs from an original only by a small chip, which i
 
 - Every card that shows the RS chip also has the drawer's thin rainbow rim, standing still. This holds wherever the shared card shows: profiles, lists, pickers, offers, chat and Trade. A set that shows RS has the rim on each objekt it draws.
 - A stack or set that shows no RS chip gets no rim. The chip stays on every card that has it today.
-- A card at least 96 px wide, which is every grid and picker tile at the usual column counts, also shows 16 small twinkling stars while a mouse is over it or it has visible keyboard focus. They fade in and out, keep clear of the card's marks and controls, and never take a click.
+- A card at least 100 px wide, the size of a grid or picker tile, also shows 16 small twinkling stars while a mouse is over it or it has visible keyboard focus. They fade in and out, keep clear of the card's marks and controls, and never take a click.
 - Smaller cards (the strips on Trade, the thumbnails in chat, offers and dialogs) have the rim only. So does touch, which has no hover.
 - With reduced motion the stars appear and rest in place.
 - The drawer does not change.

@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Reprint rim on a card
-A card that shows the RS chip SHALL also have a thin rainbow rim just inside its edge, at every size. The rim SHALL stand still. A card, stack or set without the chip SHALL have no rim. A set that shows RS SHALL have the rim on each objekt it draws. The rim SHALL not hide the chip, a match outline, the focus ring or a card's selected ring.
+A card that shows the RS chip SHALL also have a thin rainbow rim just inside its edge, at every size. The rim SHALL stand still. A card, stack or set without the chip SHALL have no rim. A set that shows RS SHALL have the rim on each objekt it draws. The rim SHALL not hide the chip, a match outline, the focus ring or a card's selected ring. The border of a ticked picker tile covers the rim while it is ticked.
 
 #### Scenario: A grid
 - **WHEN** a visitor opens a profile that holds JiWoo 107Z #12 and the reprint #1270
@@ -26,7 +26,7 @@ A card that shows the RS chip SHALL also have a thin rainbow rim just inside its
 - **THEN** each objekt drawn for the first has the rim, and none of the second's has
 
 ### Requirement: Stars on a card
-A card with the rim that is at least 96 px wide SHALL show 16 small stars on its photo while a mouse is over it, or while it or the tile it fills has visible keyboard focus. They SHALL twinkle, and fade in and out within a quarter of a second. They SHALL keep clear of the RS chip, the pin and lock tab, the band with the serial and the corner controls. They SHALL never take a click or be announced.
+A card with the rim that is at least 100 px wide SHALL show 16 small stars on its photo while a mouse is over it, or while it or the tile it fills has visible keyboard focus. They SHALL twinkle, and fade in and out within a quarter of a second. They SHALL keep clear of the RS chip, the pin and lock tab, the band with the serial and the corner controls. They SHALL never take a click or be announced.
 
 #### Scenario: Hover
 - **WHEN** a visitor moves the mouse onto a reprint in a grid, then off it
