@@ -822,6 +822,10 @@ describe("top-up state", () => {
     expect(initialTopup(undefined, undefined)).toEqual(off);
   });
 
+  test("initialTopup: an offer that asked for a price asks again", () => {
+    expect(initialTopup(undefined, undefined, true)).toEqual({ ...off, asked: true });
+  });
+
   test("initialTopup: prefill only", () => {
     expect(initialTopup(prefill, undefined)).toEqual({
       on: true,

@@ -89,7 +89,7 @@ The newest offer card of a conversation SHALL hold Fix this offer, for both peop
 - **THEN** its card has no Fix this offer
 
 ### Requirement: What a fix opens with
-Fix this offer SHALL open the offer page with the cancelled offer's objekts and money, seen from the presser's side, without what can't go any more (see What a fix leaves out). The note SHALL be filled in only when the presser wrote it. The page SHALL be titled as a new offer, and every pick, the money and the note can be changed.
+Fix this offer SHALL open the offer page with the cancelled offer's objekts and money, seen from the presser's side, without what can't go any more (see What a fix leaves out). The note and the receiving profile SHALL be filled in only when the presser chose them. The page SHALL be titled as a new offer, and every pick, the money and the note can be changed.
 
 #### Scenario: The sender fixes it
 - **WHEN** jinsoul.blue offered #301 and #302 for mina's #80 with a note, traded #301, and presses Fix this offer
@@ -98,6 +98,18 @@ Fix this offer SHALL open the offer page with the cancelled offer's objekts and 
 #### Scenario: The recipient fixes it
 - **WHEN** mina presses Fix this offer on the same card
 - **THEN** the page gives #80, asks for #302, and has an empty note
+
+#### Scenario: A receiving profile was chosen
+- **WHEN** jinsoul.blue had chosen to receive at their second profile, and it is still linked
+- **THEN** their fix starts with that profile, and neither mina's page nor any response to mina names it
+
+#### Scenario: A set with an objekt they had offered
+- **WHEN** the cancelled offer asked for a whole set, one objekt of which the partner had put up in an earlier offer
+- **THEN** the page asks for that set as one pick, and it can be sent
+
+#### Scenario: A set they had offered whole
+- **WHEN** jinsoul.blue, whose only post is closed and has no Want, offered both objekts of a set on it for #80, mina countered with #81 and #82 for both, #82 was traded, and she fixes the counter
+- **THEN** the page asks for both as jinsoul.blue offered them, #81 carries no mark, and the new offer is on no post
 
 #### Scenario: Asked for a whole set
 - **WHEN** the cancelled offer asked for a set that is still whole
@@ -172,7 +184,19 @@ In a fix, when the text of an empty box appears or changes while the page is ope
 - **THEN** it reads out the same text
 
 ### Requirement: Money in a fix
-A fix SHALL keep the amount, the currency and who pays as the cancelled offer had them. When it has money and something was left out, a line SHALL say that the money is the same as before and to check the amount. The asking total SHALL show as on any offer.
+A fix SHALL keep the amount, the currency and who pays as the cancelled offer had them. When it has money and something was left out, a line SHALL say that the money is the same as before and to check the amount. The asking total SHALL show as on any offer. A fix SHALL be a purchase (see You pay on a sale post) only when the presser sent the cancelled offer, gave no objekts in it and was not to be paid. An offer that asked for a price SHALL open asking for one again.
+
+#### Scenario: A swap on a sale post
+- **WHEN** mina gave #80 and no money for #301 of a sale post that asks 6,000 KRW, #80 was traded, and she fixes it
+- **THEN** the page has the closed top-up and no "You pay", no amount is filled in, and sending it unchanged promises no money
+
+#### Scenario: They were to pay
+- **WHEN** jinsoul.blue was to pay 4,000 KRW in that offer
+- **THEN** the top-up still holds 4,000 KRW paid by jinsoul.blue
+
+#### Scenario: Given nothing, to be paid
+- **WHEN** mina's cancelled offer gave nothing and had jinsoul.blue pay 4,000 KRW, and its fix opens on a sale post
+- **THEN** it still has jinsoul.blue pay 4,000 KRW, and no asking total is filled in
 
 #### Scenario: Two of three left to buy
 - **WHEN** mina offered 3,000 KRW for three objekts of a sale post, one was traded, and she presses Fix this offer
@@ -198,11 +222,15 @@ A fix SHALL be allowed to ask, off the partner's lists and posts, for an objekt 
 - **THEN** the offer is judged as a new offer, with nothing kept
 
 ### Requirement: A fix gives what they asked for
-In a fix, an objekt the partner asked for in the cancelled offer, or in an earlier offer of the same conversation, SHALL be exempt from their "Open to other offers" rule and carry no mark about their Want, as in a counter. Any other give follows the rules of a new offer.
+In a fix, an objekt the partner asked for in the cancelled offer or in an earlier offer of the same conversation, or that the presser already sent them while it was open, SHALL be exempt from their "Open to other offers" rule and carry no mark about their Want, as in a counter. Any other give follows the rules of a new offer.
 
 #### Scenario: Closed post
 - **WHEN** jinsoul.blue, whose posts are all closed, asked mina for #80, which is on none of their Wants, and mina fixes that cancelled offer giving #80
 - **THEN** #80 carries no mark, and the offer is sent
+
+#### Scenario: Sent, then taken off their Want
+- **WHEN** mina had sent #722 early, and jinsoul.blue, whose post is closed, takes it off their Want before mina fixes the offer
+- **THEN** #722 carries no mark, and the offer is sent
 
 #### Scenario: Replacement off their Want
 - **WHEN** mina gives another objekt that is on none of those Wants in place of the one that went
@@ -215,12 +243,16 @@ A fix SHALL be allowed to keep, from the same giver, a specific objekt that this
 - **WHEN** mina offers SeoAh 203Z #722 and Lynn 312Z #301, sends #722, the offer is cancelled because she traded #301, and she fixes it giving #722 and another objekt
 - **THEN** the new offer is sent with #722 marked as already sent, and the cancelled offer no longer marks it
 
+#### Scenario: The partner sent it early
+- **WHEN** the presser asked for an objekt through a whole collection on the partner's list, the partner sent it early, and the presser counters, replaces or fixes that offer keeping it
+- **THEN** the offer is sent with that objekt marked as already sent
+
 #### Scenario: Another offer is open by then
 - **WHEN** a fix keeps an objekt already sent, and the partner's own new offer reaches the conversation first
 - **THEN** the fix is refused, and nothing is stored
 
 ### Requirement: The address of a fix
-The offer page's URL SHALL name the cancelled offer a fix starts from, beside the conversation it is addressed to and where to return. It SHALL never carry the presser's picks. Reopening it SHALL start the fix again from the objekts that can still go at that time.
+The offer page's URL SHALL name the cancelled offer a fix starts from, beside the conversation it is addressed to and where to return. It SHALL never carry the presser's picks. Reopening it, from the card or by a reload, SHALL start the fix again from the objekts that can still go at that time.
 
 #### Scenario: Reloaded
 - **WHEN** mina presses Fix this offer, adds a replacement and reloads the page
@@ -231,7 +263,7 @@ The offer page's URL SHALL name the cancelled offer a fix starts from, beside th
 - **THEN** the reloaded page leaves #302 out and names it
 
 ### Requirement: The post of a fix
-When the presser sent the cancelled offer, Offer on SHALL open on the post that offer was on. When that post has closed to other offers, is off Trade or is gone, the rules of a new offer SHALL apply as they stand now: Offer on opens as Where Offer on opens says, and a pick that no longer fits says why. When the partner sent the cancelled offer, the fix SHALL be on no post until it asks for something new.
+When the presser sent the cancelled offer on a post, Offer on SHALL open on the post that offer was on. When that post has closed to other offers, is off Trade or is gone, the rules of a new offer SHALL apply as they stand now: Offer on opens as Where Offer on opens says, and a pick that no longer fits says why. When the partner sent it, or it was on no post because it asked only for what the partner had put up, the fix SHALL be on no post until it asks for something new.
 
 #### Scenario: Post still there
 - **WHEN** mina's cancelled offer was on jinsoul.blue's "spares", their second post, and mina fixes it
@@ -244,6 +276,10 @@ When the presser sent the cancelled offer, Offer on SHALL open on the post that 
 #### Scenario: Post closed to other offers
 - **WHEN** "spares" no longer holds "Open to other offers", and mina gives an objekt that is not on its Want
 - **THEN** that give is marked "Not on their Want" and Send is disabled until it is removed
+
+#### Scenario: Fixing one's own counter
+- **WHEN** mina's counter kept only what jinsoul.blue had offered, it is cancelled, and mina fixes it
+- **THEN** the gives are judged as in that counter, and the new offer is on none of jinsoul.blue's posts
 
 #### Scenario: The post's owner fixes it
 - **WHEN** jinsoul.blue fixes mina's offer on "spares" and asks only for what mina had put up
@@ -258,7 +294,11 @@ Sending a fix SHALL create a new offer that the partner must accept. The cancell
 
 #### Scenario: The partner was faster
 - **WHEN** both open the page, and jinsoul.blue sends first
-- **THEN** mina's Send counters that offer; if it keeps an objekt only jinsoul.blue's cancelled offer allowed, it is refused instead and nothing is stored
+- **THEN** mina's Send counters that offer; if it keeps an objekt only jinsoul.blue's cancelled offer allowed, it is refused instead, saying that there is a newer offer in the chat, and nothing is stored
+
+#### Scenario: Sent twice
+- **WHEN** a fix that keeps such an objekt was stored but its answer was lost, and mina presses Send again
+- **THEN** it says that there is already a newer offer in the chat, names no objekt to remove, and nothing more is stored
 
 ### Requirement: An offer that can't be fixed
 An offer page address that names a cancelled offer to fix SHALL say that the offer can't be fixed, and offer Back, when the viewer is no party to it, it wasn't cancelled over an objekt, or a newer offer exists. The words SHALL be the same for all of these.
@@ -355,3 +395,26 @@ Else it SHALL read "Nothing yet." On no post both longer lines stay. The hint SH
 #### Scenario: No post
 - **WHEN** the offer is on no post
 - **THEN** both sides read as they do today, with their longer lines
+
+### Requirement: You pay on a sale post
+An offer is a purchase while Offer on names a sale post and You give holds nothing, unless it is a counter or a fix that is none (see Money in a fix). For one, the builder SHALL show an open section headed "You pay" in place of the top-up, with an amount and a currency, paid by the sender. The currency SHALL start as the sale post's when it has a rate, else as the sender's own (see When exchange rates are missing). It SHALL always say that payment is outside the site and not verified.
+
+#### Scenario: Opened from a sale post
+- **WHEN** the sender, whose currency is USD, chooses Make offer on this post on rin.trades's sale post "spares", in KRW, with no match
+- **THEN** "You pay" is open with an empty amount in KRW, there is no Add a money top-up, and Send offer is disabled because nothing is picked
+
+#### Scenario: A post that also takes swaps
+- **WHEN** Offer on names a sale post paired with a want list, and You give holds nothing
+- **THEN** "You pay" shows, as on a post that only sells
+
+#### Scenario: Have post
+- **WHEN** Offer on names rin.trades's have list "doubles"
+- **THEN** the builder shows Add a money top-up, closed, and no "You pay"
+
+#### Scenario: A counter
+- **WHEN** the sender counters an offer, and Offer on names a sale post
+- **THEN** the builder shows the top-up, as the countered offer had it, and no "You pay"
+
+#### Scenario: While the prices load
+- **WHEN** the page opens from a sale post and the partner's lists are still loading
+- **THEN** "You pay" shows a placeholder for its fields, and the offer can't be sent yet, matches or not

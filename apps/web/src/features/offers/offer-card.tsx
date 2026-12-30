@@ -20,6 +20,7 @@ export function OfferCard({
   collections,
   collapsed,
   onCounter,
+  onFix,
   onOpen,
 }: {
   offer: OfferView;
@@ -27,6 +28,7 @@ export function OfferCard({
   collections: Collections;
   collapsed: boolean;
   onCounter?: (offer: OfferView) => void;
+  onFix?: (offer: OfferView) => void;
   onOpen: (objekt: ValidObjekt) => void;
 }) {
   const line = offerLine(offer);
@@ -45,6 +47,7 @@ export function OfferCard({
           name={name}
           collections={collections}
           onCounter={onCounter}
+          onFix={onFix}
           onOpen={onOpen}
         />
       </Card>
@@ -78,6 +81,7 @@ export function OfferCard({
             name={name}
             collections={collections}
             onCounter={onCounter}
+            onFix={onFix}
             onOpen={onOpen}
           />
         </div>

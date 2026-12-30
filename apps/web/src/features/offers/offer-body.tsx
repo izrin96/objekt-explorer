@@ -34,6 +34,7 @@ import { cardAskText } from "./ask-text";
 import { noPriceNamed } from "./card-price";
 import { EndOfferDialog, type EndOfferAsk } from "./end-offer-dialog";
 import {
+  canFixCard,
   cancelledLines,
   expiresLabel,
   goneMark,
@@ -58,12 +59,14 @@ export function OfferBody({
   name,
   collections,
   onCounter,
+  onFix,
   onOpen,
 }: {
   offer: OfferView;
   name: string;
   collections: Collections;
   onCounter?: (offer: OfferView) => void;
+  onFix?: (offer: OfferView) => void;
   onOpen: (objekt: ValidObjekt) => void;
 }) {
   const hydrated = useHydrated();
@@ -114,6 +117,7 @@ export function OfferBody({
   const sentLine = endedLine(offer, labelOf);
   const busy = actions.accept.isPending || actions.decline.isPending || actions.withdraw.isPending;
   const canCounter = offer.actions.includes("counter") && onCounter;
+  const fixable = canFixCard(offer) && onFix;
   const nothingBack = bringsNothing(offer);
   const askText = cardAskText(offer);
   const open = offer.status === "open";
@@ -306,6 +310,12 @@ export function OfferBody({
             </div>
           ) : null}
         </footer>
+      ) : null}
+
+      {fixable ? (
+        <Button variant="outline" size="sm" className="self-end" onClick={() => onFix(offer)}>
+          {m.offer_fix()}
+        </Button>
       ) : null}
 
       <EndOfferDialog

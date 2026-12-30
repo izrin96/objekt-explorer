@@ -67,6 +67,7 @@ import {
   touchTopup,
   type TopupState,
 } from "./draft";
+import { emptySideText, leftOutText, sameMoneyText } from "./fix-text";
 import { BuilderBody } from "./layout";
 import { addedKeys, matchesLine } from "./matches";
 import { MatchesLine, NearLine } from "./matches-line";
@@ -74,6 +75,7 @@ import {
   askPrice,
   canTakeTotal,
   currencyStart,
+  isPurchase,
   editAmount,
   editCurrency,
   fillOf,
@@ -86,6 +88,7 @@ import {
   postChanged,
   takeTotal,
 } from "./money";
+import { NeutralLine } from "./neutral-line";
 import { OpenOfferLine } from "./open-offer";
 import { openOfferToName } from "./open-offer-text";
 import { Pay } from "./pay";
@@ -132,7 +135,8 @@ export function BuilderForm({
   region?: HTMLElement | null;
   added?: AddedMatches;
 }) {
-  const { to, name, prefill } = request;
+  const { to, name, prefill, fix } = request;
+  const answering = request.counter !== undefined || fix?.answers === true;
   const { currency: preferred, codes, rates, formatConverted } = useCurrency();
 
   const [give, setGive] = useState<OfferPick[]>(prefill?.give ?? []);
@@ -141,9 +145,11 @@ export function BuilderForm({
   const [seenSets, setSeenSets] = useState<ReadonlyMap<number, PartnerSet>>(
     () => new Map(prefill?.sets?.map((set) => [set.id, set])),
   );
-  const [topup, setTopup] = useState(() => initialTopup(prefill?.topup, added?.nearTopup));
+  const [topup, setTopup] = useState(() =>
+    initialTopup(prefill?.topup, added?.nearTopup, prefill?.asksPrice),
+  );
   const [note, setNote] = useState(prefill?.note ?? "");
-  const [receiveAt, setReceiveAt] = useState<string | null>(null);
+  const [receiveAt, setReceiveAt] = useState<string | null>(prefill?.receiveAt ?? null);
   const [picking, setPicking] = useState<OfferSide | null>(null);
   const [nearLeft, setNearLeft] = useState<NearGroup[]>(added?.near ?? []);
   const [nearKeys, setNearKeys] = useState(added?.nearKeys ?? { give: [], get: [] });
@@ -172,7 +178,7 @@ export function BuilderForm({
   const choices = onePost
     ? postChoicesOf(theirs.data ?? {}, {
         lists: source === "lists",
-        buy: request.counter === undefined,
+        buy: !answering,
       })
     : [];
   const openPost = openPostOf(choices, {
@@ -259,7 +265,7 @@ export function BuilderForm({
     posts: choices,
     startWant,
     newAsk,
-    counter: request.counter !== undefined,
+    counter: answering,
   });
   const heldPost = heldPostOf(theirs.data?.posts, offerOn.input);
   const heldOpen = offerOn.gives === "every" ? undefined : heldPost?.openToOffers;
@@ -275,7 +281,8 @@ export function BuilderForm({
       : (postName ?? postSlug),
   );
   const level = markLevel(gives, offerOn.gives, heldOpen);
-  const asked = askedOf(request.counter === undefined ? [] : (request.prefill?.give ?? []));
+  const asked =
+    fix?.asked ?? askedOf(request.counter === undefined ? [] : (request.prefill?.give ?? []));
   const answers = askedGives(giveShown, asked);
   const markable = giveShown
     .flatMap((pick) => (pick.objektId !== null && !answers.has(pick.key) ? [pick.objektId] : []))
@@ -337,7 +344,7 @@ export function BuilderForm({
   const start = currencyStart(saleCurrency, codes, rates, preferred);
   const onSale = theirs.data ? chosen?.type === "sale" : request.onSale === true;
   const buysWith = (gives: readonly OfferPick[]) =>
-    onSale && gives.length === 0 && request.counter === undefined;
+    isPurchase({ onSale, gives: gives.length, answering, fix });
   const buying = buysWith(give);
   const topupNow = moneyView(topup, {
     buying,
@@ -375,7 +382,7 @@ export function BuilderForm({
     }));
   const wantsAsked = wantedOn !== null && wantedOn !== "closed" && markable.length > 0;
   const ask =
-    chosen?.type === "have" && request.counter === undefined
+    chosen?.type === "have" && request.counter === undefined && (newAsk || !answering)
       ? askOfPicks({
           get: askPicks("get"),
           give: askPicks("give"),
@@ -410,9 +417,7 @@ export function BuilderForm({
     topup: topupNow,
     note,
     buying,
-    loading: theirs.isPending
-      ? give.length === 0 && request.counter === undefined
-      : buying && topupNow.loading,
+    loading: theirs.isPending ? give.length === 0 && !answering : buying && topupNow.loading,
   });
   const { noteLength, noteTooLong, topupError } = gate;
   const priceDraft = { give: giveShown, get: getShown, topup: topupNow, tags: heldPost?.tags };
@@ -480,6 +485,7 @@ export function BuilderForm({
     clearFailure,
   } = useSendOffer({
     onSent,
+    fixing: fix !== undefined,
     give: giveShown,
     get: getShown,
     estimatedOf,
@@ -511,6 +517,7 @@ export function BuilderForm({
     sendOffer({
       ...offerInput(to, { give: giveShown, get: getShown, topup: topupNow, note }),
       counters: request.counter,
+      fixes: fix?.id,
       ...offerOn.input,
       receiveAt: offerReceiveAt(receiveOptions, receiveAt),
     });
@@ -557,7 +564,19 @@ export function BuilderForm({
     currency: topupNow.currency,
     onCurrency: (code: string) => setTopup((t) => editCurrency(t, topupNow, code)),
     error: topup.touched ? topupError : null,
+    note: sameMoneyText(fix, prefill?.topup, topupNow),
   };
+
+  const leftOut = fix ? leftOutText(fix.leftOut, collections) : null;
+  const emptyInFix = (side: OfferSide) =>
+    fix &&
+    (moneyLoading
+      ? null
+      : emptySideText(
+          side,
+          { give: giveShown.length, get: getShown.length, topup: topupNow },
+          fix.had,
+        ));
 
   const upFront = offerRefusalOf(theirs.error);
   if (upFront) {
@@ -628,6 +647,7 @@ export function BuilderForm({
                 <OfferOnPost post={headerPost} className="text-muted-foreground text-sm" />
               </p>
             ) : null}
+            {leftOut ? <NeutralLine>{leftOut}</NeutralLine> : null}
             <div className="grid min-w-0 gap-6 md:grid-cols-2">
               {(["give", "get"] as const).map((side) => {
                 const [picks, setPicks] = sides[side];
@@ -671,6 +691,7 @@ export function BuilderForm({
                     post={side === "get" && onePost ? postName : null}
                     closed={side === "get" ? source === "none" || onBuyPost : gives === "none"}
                     leaveEmpty={leaveEmpty[side]}
+                    emptyInFix={emptyInFix(side)}
                     loading={side === "give" ? loadingAsks : loadingGet}
                     source={source}
                     onAdd={() => setPicking(side)}

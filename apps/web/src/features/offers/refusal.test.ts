@@ -64,6 +64,16 @@ describe("offerRefusalOf", () => {
 });
 
 describe("offerRefusalText", () => {
+  test("a fix that came too late points at the newer offer, a counter at the one it answers", () => {
+    const changed = info("offer_changed");
+    check(offerRefusalText(changed, "x", "fix")).toBe(
+      "There is already a newer offer in your chat. Check it before you send another.",
+    );
+    check(offerRefusalText(changed, "x")).toBe(
+      "This offer changed while you were countering it. Reload and check the new one.",
+    );
+  });
+
   test("every refusal has a text", () => {
     for (const reason of OFFER_REFUSALS) {
       expect(String(offerRefusalText(info(reason), "x")).length).toBeGreaterThan(0);

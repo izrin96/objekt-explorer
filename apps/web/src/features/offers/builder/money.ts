@@ -7,6 +7,7 @@ import type { RatesStatus } from "@/features/settings/use-currency";
 import { totalTopupCode } from "../asking-total";
 import type { TopupState, TopupValue } from "./draft";
 import type { offerOnOf } from "./post-choice";
+import type { OfferFix } from "./types";
 
 export type Fill = { amount: number; code: string };
 
@@ -57,6 +58,16 @@ export function payerStartOf(offer: {
 }): TopupPayer {
   if (typeof offer.gives === "object" && offer.gives.buy) return "to";
   return offer.give > 0 && offer.get === 0 ? "to" : "from";
+}
+
+/** A purchase fills in the asking total: a fix of any other offer would promise money it never had. */
+export function isPurchase(i: {
+  onSale: boolean;
+  gives: number;
+  answering: boolean;
+  fix: Pick<OfferFix, "buys"> | undefined;
+}): boolean {
+  return i.onSale && i.gives === 0 && !i.answering && i.fix?.buys !== false;
 }
 
 export function moneyView(t: TopupState, c: MoneyContext): MoneyView {

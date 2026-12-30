@@ -17,6 +17,7 @@ import { createOffer, offerViews, respondToOffer } from "../services/offer";
 import { acceptOffer } from "../services/offer/accept";
 import { answerCancel, askCancel, withdrawCancel } from "../services/offer/cancel-request";
 import { confirmLeg } from "../services/offer/confirm";
+import { offerFix } from "../services/offer/fix";
 import { offerCandidates, suggestOffer } from "../services/offer/picker";
 import { setReceiveAt } from "../services/offer/receive-at";
 import { acceptSubstitute, declineSubstitute } from "../services/offer/substitute";
@@ -50,6 +51,11 @@ export const offerRouter = {
   views: authed
     .input(offerViewsInputSchema)
     .handler(async ({ input: { ids }, context: { session } }) => offerViews(session.user.id, ids)),
+
+  fix: authed.input(offerIdInputSchema).handler(async ({ input, context: { session } }) => {
+    await limitPicker(session.user.id);
+    return offerFix(session.user.id, input.offerId);
+  }),
 
   accept: authed
     .input(offerIdInputSchema)
