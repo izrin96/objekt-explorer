@@ -106,7 +106,7 @@ The verifier reads the chain head through the worker's own `INDEXER_RPC_ENDPOINT
 
 `job/snapshot-price-history.ts` writes only today's UTC rows and never touches a past day.
 
-A null `original_listing_count` means only that the row was recorded before the Original and RS were kept apart, so the job fills both counts, 0 included. It needs the indexer for the marks: when that read fails the run writes and removes nothing, and the last record stands.
+A null `original_listing_count` means only that the row was recorded before the Original and RS were kept apart, so the job fills both counts, 0 included. A copy with no mark is recorded as Original only when it was minted before the reprint job's decided point (`decidedUntil`, Want alerts); later ones count in neither version. The run needs that point and the indexer: when either can't be read it writes and removes nothing, and the last record stands.
 
 ## Trade verifier
 

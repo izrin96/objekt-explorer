@@ -1,23 +1,16 @@
 import type { ObjektVersion } from "@repo/lib/reprint";
 
-/** A listing's mark when it is not Original: `unknown` counts in neither version. */
-export type ListingMark = "reprint" | "unknown";
+/** `unknown` counts in neither version. */
+export type ListingMark = ObjektVersion | "unknown";
 
-/**
- * The listed copies that are not Original, as two arrays to join on. Each token once, or the join
- * would count its listing twice. `found` is `versionsOfCopies`: a token it lacks is too new.
- */
+/** Two arrays to join on. */
+export type ListingVersions = { tokens: string[]; versions: ListingMark[] };
+
+/** Each token once, or the join counts its listing twice. A missing token or a null is unknown. */
 export function listingMarks(
   tokenIds: readonly string[],
   found: ReadonlyMap<string, ObjektVersion | null>,
-) {
-  const tokens: string[] = [];
-  const versions: ListingMark[] = [];
-  for (const tokenId of new Set(tokenIds)) {
-    const version = found.get(tokenId);
-    if (version === "original") continue;
-    tokens.push(tokenId);
-    versions.push(version ?? "unknown");
-  }
-  return { tokens, versions };
+): ListingVersions {
+  const tokens = [...new Set(tokenIds)];
+  return { tokens, versions: tokens.map((tokenId) => found.get(tokenId) ?? "unknown") };
 }

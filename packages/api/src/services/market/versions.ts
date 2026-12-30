@@ -10,25 +10,23 @@ import { REPRINT_FACETS } from "../../lib/trade-reprint";
 import { getCollectionFilters } from "../activity/feed";
 import { versionsOfCopies } from "../objekt/reprint";
 
-/** `reprintableSlugs()` without its Redis cache, which the worker can't load. */
+/** Not `reprintableSlugs()`: importing it stops the worker on start, through Redis and env.ts. */
 export async function fetchReprintableSlugs(): Promise<string[]> {
   const rows = await indexer
     .select({ slug: collections.slug })
     .from(collections)
     .where(and(...getCollectionFilters(REPRINT_FACETS)));
+  // none would record every listing as Original
+  if (rows.length === 0) throw new Error("The indexer names no collection that can be a reprint");
   return rows.map((row) => row.slug);
 }
 
-/**
- * Which listed copies of `slugs`, the collections that can be a reprint, are not Original. A listing
- * created from `since` on was not read here, so the statement joining these must not call it Original.
- */
+/** A recent listing of `slugs` whose token is not returned was not read: unknown, never Original. */
 export async function listingVersions(
   executor: Pick<typeof db, "select">,
   slugs: string[],
-  slug?: string,
+  undecidedSince: number,
 ) {
-  const since = new Date().toISOString();
   const rows = await executor
     .select({ objektId: listEntries.objektId })
     .from(listEntries)
@@ -38,13 +36,11 @@ export async function listingVersions(
         eq(lists.listType, "sale"),
         eq(lists.discoverable, true),
         isNotNull(listEntries.objektId),
-        slug === undefined
-          ? sql`${listEntries.collectionSlug} = ANY(${sql.param(slugs)}::text[])`
-          : eq(listEntries.collectionSlug, slug),
-        // an entry is no older than the copy it names, and neither column is ever changed
+        sql`${listEntries.collectionSlug} = ANY(${sql.param(slugs)}::text[])`,
+        // an entry is no older than the copy it names, and neither `created_at` nor `objekt_id` is ever changed
         gte(listEntries.createdAt, REPRINT_2026.opensAt),
       ),
     );
   const tokenIds = rows.map((row) => row.objektId!);
-  return { since, ...listingMarks(tokenIds, await versionsOfCopies(tokenIds)) };
+  return listingMarks(tokenIds, await versionsOfCopies(tokenIds, undecidedSince));
 }

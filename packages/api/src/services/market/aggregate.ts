@@ -1,13 +1,13 @@
 import { db } from "@repo/db";
 import { listEntries, lists } from "@repo/db/schema";
 import { CURRENCY_ALIASES } from "@repo/lib/currency";
-import type { ObjektVersion } from "@repo/lib/reprint";
+import { type ObjektVersion, REPRINT_2026 } from "@repo/lib/reprint";
 import { and, eq, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
 import { alias, type AnyPgColumn } from "drizzle-orm/pg-core";
 
+import type { ListingVersions } from "../../lib/listing-versions";
 import type { MarketSummaryEntry } from "../../schemas/market";
 import { notTradeSanctioned } from "../moderation/safety";
-import type { listingVersions } from "./versions";
 
 export function usdPriceExpr(
   rates: Record<string, number>,
@@ -132,10 +132,10 @@ export async function fetchPriceSnapshot(
   executor: Executor,
   rates: Record<string, number>,
   reprintable: string[],
-  marks: Awaited<ReturnType<typeof listingVersions>>,
+  marks: ListingVersions,
 ): Promise<PriceSnapshotRow[]> {
   const priced = pricedUsd(rates);
-  const version = sql`CASE WHEN r.slug IS NULL THEN 'original' WHEN ${listEntries.createdAt} >= ${marks.since}::timestamptz THEN 'unknown' ELSE coalesce(v.version, 'original') END`;
+  const version = sql`CASE WHEN r.slug IS NULL OR ${listEntries.createdAt} < ${REPRINT_2026.opensAt}::timestamptz THEN 'original' ELSE coalesce(v.version, 'unknown') END`;
   const figuresOf = (which: ObjektVersion) => {
     const only = sql`FILTER (WHERE ${version} = ${which})`;
     return {

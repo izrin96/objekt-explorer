@@ -3,9 +3,13 @@ import { fetchPriceSnapshot } from "@repo/api/services/market/aggregate";
 import { fetchReprintableSlugs, listingVersions } from "@repo/api/services/market/versions";
 import { db } from "@repo/db";
 import { collectionPriceHistory, currencyRates } from "@repo/db/schema";
+import { UNDECIDED_MS } from "@repo/lib/reprint";
 import { and, eq, sql } from "drizzle-orm";
 
 import { log } from "../lib/log";
+import { decidedSpan } from "../lib/want-alert-state";
+import { readReprintCursor } from "./want-alerts/changes";
+import { loadProgress } from "./want-alerts/progress";
 
 // 12 parameters a row, far below Postgres's 65,535
 const CHUNK = 1000;
@@ -18,6 +22,17 @@ async function readUsdRates(): Promise<Record<string, number>> {
   return Object.fromEntries(rows.map((r) => [r.code, r.rate]));
 }
 
+/** A copy minted before this has its mark if it is a reprint. Read it before any mark. */
+async function decidedBefore() {
+  const progress = await loadProgress();
+  if (progress.kind === "unreadable") {
+    throw new Error("Want alerts progress unreadable, so no copy can be called Original");
+  }
+  const stored = progress.kind === "row" ? progress.state.decidedUntil : undefined;
+  const { until } = decidedSpan(stored, await readReprintCursor());
+  return Math.min(Date.now() - UNDECIDED_MS, until);
+}
+
 export async function snapshotPriceHistory(rates?: Record<string, number>) {
   const usdRates = rates ?? (await readUsdRates());
   if (Object.keys(usdRates).length === 0) {
@@ -28,7 +43,7 @@ export async function snapshotPriceHistory(rates?: Record<string, number>) {
   const date = utcDate(new Date());
   // before the transaction, so a slow indexer holds no lock on the table
   const reprintable = await fetchReprintableSlugs();
-  const marks = await listingVersions(db, reprintable);
+  const marks = await listingVersions(db, reprintable, await decidedBefore());
 
   const written = await db.transaction(async (tx) => {
     const snapshot = await fetchPriceSnapshot(tx, usdRates, reprintable, marks);

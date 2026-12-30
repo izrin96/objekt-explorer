@@ -32,14 +32,16 @@ A collection that can be a reprint has 5 listings at the median, 32 at p99 and 5
 
 ### 1. The version of a listing comes from the copy's mark, at read time
 
-`services/market/versions.ts` has one read, `listingVersions(executor, slugs, slug?)`:
+`services/market/versions.ts` has one read, `listingVersions(executor, slugs, undecidedSince)`. Release 1 adds a `slug` for one collection.
 
-1. **Recent listings.** Entries of discoverable sale lists, of the collections in `slugs`, created since `REPRINT_2026.opensAt`. An entry is never older than the copy it names, and neither column is ever changed, so an older entry is an original. `reprintSides()` on Trade rests on the same fact.
-2. **Their marks.** `versionsOfCopies` in the indexer. It gives RS, Original, or null for a copy too new to be marked. A token the indexer lacks counts as too new.
+1. **Recent listings.** Entries of discoverable sale lists, of the collections in `slugs`, created since `REPRINT_2026.opensAt`. An entry is never older than the copy it names, and neither `created_at` nor `objekt_id` is ever changed, so an older entry is an original. `reprintSides()` on Trade rests on the same fact.
+2. **Their marks.** `versionsOfCopies` in the indexer. It gives RS, Original, or null for a copy minted since `undecidedSince`. A token the indexer lacks counts as null.
 
-It returns two arrays, tokens and `reprint` or `unknown`, without the originals and with each token once, and `since`, the moment step 1 began. `slugs` are the collections that can be a reprint. The web passes `reprintableSlugs()`, which is cached. The worker can't load Redis, so it reads them with `fetchReprintableSlugs()`, from the indexer with the same facets. The choice of `reprint` and `unknown` is `listingMarks` in `lib/listing-versions.ts`.
+It returns two arrays, every token read once and its `reprint`, `original` or `unknown` (`listingMarks` in `lib/listing-versions.ts`). `slugs` are the collections that can be a reprint. The web passes `reprintableSlugs()`, which is cached. The worker can't load Redis, so it reads them with `fetchReprintableSlugs()`, from the indexer with the same facets; an empty answer throws.
 
-**Why too new is its own answer.** Counted as Original, an RS bought and listed within 25 minutes would set the Original's floor, which is the fault this change repairs. Trade treats it the same way (`web-trade-browse`, Version not known on Trade).
+**`undecidedSince`.** The web's live reads take 25 minutes ago, as Trade does (`web-trade-browse`, Version not known on Trade). The record is permanent, so the worker takes the earlier of that and the reprint job's decided point, `decidedSpan(decidedUntil, cursor)` as in the want alerts, read before any mark. The cursor alone can move back.
+
+**Why too new is its own answer.** Counted as Original, an RS bought and listed within 25 minutes would set the Original's floor, which is the fault this change repairs.
 
 *Alternative: store the version on `list_entries` for bound lists.* One statement would then do. But the marks change after the fact, for up to 25 minutes and later when Cosmo's answer wins, so a job would have to copy each change across databases, after a backfill. Every reader that takes a version on an entry as the owner's word would also need a second look.
 
@@ -48,17 +50,22 @@ It returns two arrays, tokens and `reprint` or `unknown`, without the originals 
 The arrays go into the summary as a join, and each figure gets a filtered twin:
 
 ```sql
+LEFT JOIN unnest($slugs::text[]) AS r(slug) ON r.slug = list_entries.collection_slug
 LEFT JOIN unnest($tokens::text[], $versions::text[]) AS v(token_id, version)
        ON v.token_id = list_entries.objekt_id
 ...
-min(<usd>)                                       AS min_price,
-min(<usd>) FILTER (WHERE v.version IS NULL)      AS original_min_price,
-min(<usd>) FILTER (WHERE v.version = 'reprint')  AS reprint_min_price
+-- <version>
+CASE WHEN r.slug IS NULL OR list_entries.created_at < <opening> THEN 'original'
+     ELSE coalesce(v.version, 'unknown') END
+...
+min(<usd>)                                        AS min_price,
+min(<usd>) FILTER (WHERE <version> = 'original')  AS original_min_price,
+min(<usd>) FILTER (WHERE <version> = 'reprint')   AS reprint_min_price
 ```
 
-A row gets `versions` when its collection is in `slugs` and it has a listing with a `v.version`. The figures for both together keep their own expressions, so they can't drift.
+A row gets `versions` when its collection is in `slugs` and it has a listing that is `original` or `reprint`. The figures for both together keep their own expressions, so they can't drift.
 
-A listing added between step 1 and this statement has no `v` and would pass for an original. So the statement takes the moment step 1 began, and an entry created since then is `unknown`.
+A listing added between step 1 and this statement has no `v`. It is `unknown`, as is any recent listing of `slugs` that step 1 did not read, so no clock has to be compared.
 
 Measured on the local copy: `EXPLAIN (ANALYZE, BUFFERS)`, three runs, medians. December's 3,413 listings that can be a reprint stood in for the marked ones, written into the statement as an array.
 
@@ -123,7 +130,7 @@ All (start)                              RS
 
 - **It starts on All.** The viewer sees every listing, as today, and both floors at once. Starting on Original would hide the cheaper copies of someone who takes either.
 - **No Median and no Highest on All.** Either would mix the two again, and two lines in each is too much to read. One choice brings them back.
-- `stats` answers with both versions at once, so changing the dropdown reads only the listings, with `version` on them. RS is `objekt_id = ANY($reprints)`, Original is not in any of the arrays; for one collection these are a few dozen tokens.
+- `stats` answers with both versions at once, so changing the dropdown reads only the listings, with `version` on them. RS is `objekt_id = ANY($reprints)`, Original is the rest but the unknown; for one collection these are a few dozen tokens.
 - With no RS for sale and some listings too new, Floor is the Original's known floor, as on the tile.
 - Until release 4, the History row shows on All only, and with an RS for sale it shows no trend and no change there.
 
@@ -138,6 +145,8 @@ Six nullable columns on `collection_price_history`: `original_floor_usd`, `origi
 | Before 27 December 2026 | the record | the record | nothing |
 | Since then, not split | the record | left out, and named | left out, and named |
 | Split | the record | its floor, or no record when it has none | its floor, or no record when it has none |
+
+A copy counts in neither version of a record until the reprint job has passed its mint, however long that takes. A later recording of the same day repairs it; the last record of a day does not change.
 
 27 December 2026 is the UTC day the sale opened, so that day's record can hold an RS already. For a collection that can't be a reprint, Original is the record on every day.
 
