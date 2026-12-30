@@ -8,7 +8,7 @@ In-app notifications on `apps/web`: what a signed-in user is told, how they see 
 ### Requirement: Notification bell and popover
 A signed-in visitor SHALL see a bell in the frame with a dot while any notification is unread, and none at zero; the bell's label carries the count, and the popover's header shows it as "N new". Activating the bell SHALL open a popover that lists the user's notifications newest first, a list alert by when it was last unread and updated (see Quiet matches update a read alert), 20 rows at a time with a control to load more. Each row shows:
 - what happened, as a headline with the person it involves in bold;
-- for an offer, a trade or a list alert, the objekts it names, as names in monospace;
+- for an offer, a trade or a list alert, the objekts it names;
 - for an offer or a trade, its reference (`O-881`, `T-1042`) as a monospace chip, and for a trade its progress as "N of M" beside a bar of M segments;
 - where the row leads to something the reader can do, a verb label naming it: Send now on a stall reminder (Open trade when the reader is paid money in that trade), Review on an offer received or countered, Leave feedback on a completed trade, See matches on a list alert;
 - how long ago it happened;
@@ -87,7 +87,7 @@ All is selected each time the popover opens. Each tab lists its own notification
 
 #### Scenario: Offer received
 - **WHEN** mina sends the user an offer of JiWoo 110A and Kaede 112A for their SeoYeon 204Z
-- **THEN** the user's row leads with JiWoo 110A, Kaede 112A and SeoYeon 204Z stacked with a two-arrows badge and mina's avatar on the stack's corner, reads "mina sent you an offer" with mina in bold, names the three objekts in monospace, shows the chip O-881 and the label Review, and sits under Today, not Needs you
+- **THEN** the user's row leads with JiWoo 110A, Kaede 112A and SeoYeon 204Z stacked with a two-arrows badge and mina's avatar on the stack's corner, reads "mina sent you an offer" with mina in bold, names the three objekts, shows the chip O-881 and the label Review, and sits under Today, not Needs you
 
 #### Scenario: Partner's avatar
 - **WHEN** a trade notification written last week names rin.trades, who has since set a new avatar and has no stored objekts on the row
