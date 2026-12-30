@@ -42,6 +42,21 @@ describe("reading the command", () => {
     ]);
   });
 
+  test("reads what a substitution runs, quotes and all", () => {
+    const topic = [{ kind: "merge", dir: "/repo", refs: ["topic"] }];
+    expect(steps('out=$(git merge "topic" 2>&1)')).toMatchObject(topic);
+    expect(steps('echo "$(git merge "topic" 2>&1)" `date`')).toMatchObject(topic);
+    expect(steps('cd /x; out=$(git -C "/repo" merge --no-ff topic)')).toMatchObject(topic);
+    expect(steps('out=$(git push origin "topic:main")')).toMatchObject([
+      { kind: "push", refspecs: ["topic:main"] },
+    ]);
+    expect(steps("echo '$(git merge topic)' \"\\$(git merge topic)\"")).toEqual([]);
+  });
+
+  test("a stray quote in a comment hides nothing", () => {
+    expect(steps("# don't\ngit merge topic")).toMatchObject([{ kind: "merge" }]);
+  });
+
   test("follows a folder kept in a variable, and reads past a $(…)", () => {
     expect(steps(`M=/main; W=$(git -C $M rev-parse HEAD); git -C $M merge topic`)).toMatchObject([
       { kind: "merge", dir: "/main", refs: ["topic"] },
@@ -140,6 +155,9 @@ describe("in a repository", () => {
     expect(run(`git checkout one.ts && ${merge}`).code).toBe(2);
     expect(run(`git checkout topic && ${merge}`).code).toBe(0);
     expect(run(`git checkout -b wip && ${merge}`).code).toBe(0);
+
+    expect(run(`cd / && out=$(git -C "${repo}" merge --no-ff "topic" 2>&1)`).code).toBe(2);
+    expect(run('out=$(git push origin "topic:main")').code).toBe(2);
 
     review("code", git("rev-parse", `${two}~1`), two, "general-purpose");
     expect(run(merge).err).toContain("code review");
