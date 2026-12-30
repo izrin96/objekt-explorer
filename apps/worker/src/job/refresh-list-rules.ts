@@ -1,3 +1,4 @@
+import { REPRINTED_SLUGS_KEY, REPRINTED_SLUGS_TTL_SECONDS } from "@repo/api/lib/reprinted-slugs";
 import type { RuleCollection } from "@repo/api/schemas/list-rule";
 import {
   collectionsKey,
@@ -7,6 +8,7 @@ import {
   ruleEntriesDiffer,
   syncRuleEntries,
 } from "@repo/api/services/list/rules/expand";
+import { reprintedSlugs } from "@repo/api/services/objekt/reprint";
 import { db } from "@repo/db";
 import { listRule, lists } from "@repo/db/schema";
 import { bumpRuleVersion } from "@repo/lib/server/list-touch";
@@ -14,6 +16,7 @@ import { asc, eq, gt } from "drizzle-orm";
 
 import { heartbeat, log } from "../lib/log";
 import { redis } from "../lib/redis";
+import { dialogNeedsRead, reprintedForRun } from "../lib/reprinted-slugs";
 
 const PAGE_SIZE = 200;
 
@@ -30,6 +33,13 @@ export async function refreshListRules() {
   let failed = 0;
   let firstError: unknown = null;
   let after = 0;
+  let rsRules = 0;
+  const reprintedNow = reprintedForRun({
+    read: reprintedSlugs,
+    keep: (slugs) =>
+      redis.set(REPRINTED_SLUGS_KEY, JSON.stringify(slugs), "EX", REPRINTED_SLUGS_TTL_SECONDS),
+    warn: refreshLog.warn,
+  });
 
   try {
     for (;;) {
@@ -65,21 +75,31 @@ export async function refreshListRules() {
 
         rules += 1;
         try {
+          let reprinted: ReadonlySet<string> | undefined;
+          if (def.version === "reprint") {
+            rsRules += 1;
+            const read = await reprintedNow();
+            if (!read) continue;
+            reprinted = read;
+          }
           // together, so a rejection of either is handled before the other settles
           const [owned, described] = await Promise.all([
             addresses.get(userId)!,
             collections.get(key)!,
           ]);
-          const reading = await readRule(def, owned, described);
-          const slugs = reading.wants.map((want) => want.slug);
+          const { wants, canMatch } = await readRule(def, owned, {
+            collections: described,
+            reprinted,
+          });
+          const rule = { id, listId, version: def.version };
           if (
-            (await ruleEntriesDiffer(id, slugs)) &&
-            (await syncRuleEntries(id, slugs, updatedAt))
+            (await ruleEntriesDiffer(rule, wants)) &&
+            (await syncRuleEntries(rule, wants, updatedAt))
           ) {
             changed += 1;
             changedLists.add(listId);
             await bumpRuleVersion(redis, userId);
-            refreshLog.debug(`rule ${id}: ${reading.canMatch} can match`);
+            refreshLog.debug(`rule ${id}: ${canMatch} can match`);
           }
         } catch (error) {
           failed += 1;
@@ -88,6 +108,10 @@ export async function refreshListRules() {
         }
       }
       if (page.length < PAGE_SIZE) break;
+    }
+
+    if (rsRules === 0 && dialogNeedsRead(await redis.ttl(REPRINTED_SLUGS_KEY))) {
+      await reprintedNow();
     }
 
     refreshBeat.count("rules", rules);
