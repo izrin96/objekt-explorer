@@ -46,7 +46,7 @@ One answer each. Those marked (owner) are product choices the owner can overrule
 - **Hidden serials.** No effect. Both pickers show the person's own copies, always by serial.
 - **Sets.** A copy in a set on this list reads "On this list" as today, and counts as held.
 - **Near matches, matches and grouped pickers.** The switch narrows the grid and "From your have lists", grouped or not. What the builder adds by itself (matches, near matches, a counter, a fix) does not follow it, since those are the post's wants and not browsing.
-- **Remembered (owner).** Yes, both, in this browser, starting off, like Hide not transferable. Someone who wants less clutter wants it each time. The risk is a switch forgotten from last week, which the empty state answers (next point).
+- **Remembered (settled by the owner, 2026-12-30).** Hide ones I have: yes, in this browser, starting off, like Hide not transferable. Someone who wants less clutter on a want side wants it each time. Only extras: no. It is off every time a picker opens. Left on from last week, it would hide the one copy the partner wants, and nothing would say so while the picker still shows something else.
 - **Empty state.** Only extras wins over every other reason. With any of them it reads "No extras to show" with Turn off, because "Nothing matches these filters" would hide the cause: "Only what they want" starts on at every opening, so the two are nearly always on together, and today's rule for two switches offers no way back. After Turn off the next reason shows. On a want side the browser knows both answers, so "You have all of these" shows only when the switch is what emptied the grid.
 - **No linked profile.** Neither switch shows, and the stored settings are ignored. There is nothing to count.
 - **Want side marks.** A marked tile looks like one on a have side: the card, with "On this list" under it, not tickable. It names no count. To want more copies the owner uses Set count, since a second add would be skipped. Any hand-added version marks it. The match key does not matter here: the add is always Any, and Any fits every key of the collection.
@@ -58,8 +58,6 @@ One answer each. Those marked (owner) are product choices the owner can overrule
 ### Step 1: marks come from the list's own entries, in the browser
 
 `CollectionGrid` takes the list's slug and reads `listEntriesOptions(slug, [])`, which the side's preview has already loaded and which holds hand-added entries only. Its slugs are the marked set. The grid shows its skeleton until both reads are in. If the entries fail to load, it draws without marks: the add still skips.
-
-The rows go through a new pure module, `composer/want-rows.ts`: `wantRows(rows, { onList, held })` gives each row with `onList`, leaves out held ones when `held` is not null, and says `allHeld` when that emptied a non-empty input. Step 1 passes `held: null`.
 
 A marked tile is `TickTile` with `disabled`, the "On this list" caption that `StackTile` uses (`BlockText`), and a label from `labelOf`. `ticked` still reads the ticks, so a tile ticked before a refetch marked it keeps its check, and the tray unticks it.
 
@@ -73,6 +71,8 @@ A marked tile is `TickTile` with `disabled`, the "On this list" caption that `St
 - `fetchHeldSlugs` (`services/compare.ts`) takes a list of addresses instead of one. Its `EXISTS` becomes `owner IN (…)`. The two callers of today pass one address.
 - It answers `{ slugs }`. With no linked address it answers an empty list without a query.
 - `idx_objekt_owner_collection_id` (owner, collection_id) holds all it reads of `objekt`.
+
+The rows go through a new pure module, `composer/want-rows.ts`: `wantRows(rows, held)` leaves out the held ones and says `allHeld` when that emptied a non-empty input. The marks of step 1 are drawn on what is left.
 
 The web asks only while the switch is on, on a want side, with `staleTime` 30 s. Filtering is the browser's, since the whole catalogue is there.
 
@@ -101,17 +101,17 @@ objekt.collection_id IN (
 
 ### Step 3: the shared view
 
-- `PickerView` gains `onlyExtras`. `usePickerView` takes whether this picker offers the switch, and gives `onlyExtras: false` where it doesn't: You get, a sender with no linked profile, an unbound list. `viewInput`, `viewActiveCount` and `emptyReason` then need no case for You get.
-- `PickerViewControls` takes the same flag and draws the third control, a `PickerSwitch`, after Hide not transferable.
-- `emptyReason` gains `extras`, checked first, always with `turnOff: true`. `narrowedEmpty` and `StackGrid` word it. `turnOffExtras` stands beside `turnOffHide`.
-- `useSettings` gains `offerPickerOnlyExtras` in step 3 and `pickerHideHeld` in step 2, both `false`. The store's `merge` spreads what was saved over the defaults, so a browser from before gets `false`.
+- `PickerView` gains `onlyExtras`. It is state of the open picker (`AddObjektsBody` for the composer, `MineGrid` for You give, beside its `matchOnly`), not of `useSettings`. `usePickerView` takes it, `false` by default, so You get, a sender with no linked profile and an unbound list pass nothing. `viewInput`, `viewActiveCount` and `emptyReason` then need no case for You get.
+- The switch is a `PickerSwitch` after `PickerViewControls`, drawn by the picker that holds the state.
+- `emptyReason` gains `extras`, checked first, always with `turnOff: true`. `narrowedEmpty` and `StackGrid` word it. Turn off sets the picker's own state.
+- `useSettings` gains `pickerHideHeld` in step 2, `false`. Step 3 adds no setting. The store's `merge` spreads what was saved over the defaults, so a browser from before gets `false`.
 
 No existing component is replaced and none is added. `PickerSwitch`, `TickTile` and `EmptyState` (title, hint and action) do all of it.
 
 ### Specs
 
 - "What Add objekts offers" was over the validator's 500 characters. Its text is shortened and its behaviour kept. Two cross-references went with the cut.
-- "Copies already on the list in Add objekts", "Sort in Add objekts" and "Remembered picker view" are not modified: each still says what is true. The want side's mark and the memory of the new switches are requirements of their own.
+- "Copies already on the list in Add objekts", "Sort in Add objekts" and "Remembered picker view" are not modified: each still says what is true. The want side's mark and how each new switch starts are requirements of their own.
 
 ## UI words
 
@@ -142,7 +142,7 @@ Nothing was measured for this plan. What to time is in tasks 2.4 and 3.6, read-o
 ## Risks / Trade-offs
 
 - [The planner misjudges the subquery for a very large holder] → `EXPLAIN (ANALYZE)` on the biggest holders is part of task 3.6, with the array of ids as the fallback.
-- [A forgotten switch hides objekts] → The Filters count on a phone, the switch itself on wider screens, and Turn off in the empty state. A grid that is only shorter says nothing more, as with Hide not transferable.
+- [Hide ones I have, forgotten, hides collections] → The Filters count on a phone, the switch itself on wider screens, and Turn off in the empty state. A grid that is only shorter says nothing more, as with Hide not transferable.
 - [Someone reads "Only extras" as "keeps one for me" and ticks both of two copies] → The spec says it never holds a copy back. If this turns up in feedback, a line in the serial dialog is the next step.
 - [Holdings lag behind the chain by seconds] → Same as every picker. Nothing is decided on them.
 - [`fetchHeldSlugs` also serves Compare and Market] → Same answer for one address. Task 2.1 checks both.

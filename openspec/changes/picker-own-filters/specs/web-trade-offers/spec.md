@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Only extras in You give
-You give's picker SHALL offer an **Only extras** switch after Hide not transferable. While it is on, the picker SHALL leave out every collection that is not an extra (see `web-trade-browse` What counts as an extra) before it pages, in "From your have lists" and in both groups of a grouped picker too, on top of the filters, List and the other switches. You get's picker SHALL offer no such switch and ignore the setting, as SHALL You give for a sender with no linked profile.
+You give's picker SHALL offer an **Only extras** switch after Hide not transferable. While it is on, the picker SHALL leave out every collection that is not an extra (see `web-trade-browse` What counts as an extra) before it pages, in "From your have lists" and in both groups of a grouped picker too, on top of the filters, List and the other switches. You get's picker SHALL offer no such switch, nor SHALL You give for a sender with no linked profile.
 
 #### Scenario: The only copy is left out
 - **WHEN** the sender holds one Mayu 210Z and three HeeJin 101Z, all transferable, and turns the switch on in You give's picker
@@ -26,15 +26,11 @@ You give's picker SHALL offer an **Only extras** switch after Hide not transfera
 - **THEN** the YooYeon 310Z tile shows, and stands for the copy on "spares" alone
 
 ### Requirement: What Only extras keeps
-A pick of a collection Only extras leaves out, made before or outside the picker, SHALL stay in You give. The matches and near matches the builder adds SHALL not follow the switch. A tile SHALL stand for the same copies as with the switch off, and Select all SHALL check all of them that can be offered. The switch never changes what may be sent.
+A pick of a collection Only extras leaves out, made before or outside the picker, SHALL stay in You give. The matches and near matches the builder adds SHALL not follow it. A tile SHALL stand for the same copies as with the switch off, and Select all SHALL check all of them that can be offered. The switch never changes what may be sent.
 
 #### Scenario: A hidden pick stays
 - **WHEN** the sender has picked Mayu 210Z #212, their only one, turns the switch on and chooses Done
 - **THEN** the footer counted it throughout, and You give still holds #212 with no mark
-
-#### Scenario: Matches added on opening
-- **WHEN** Only extras is on, and the sender opens the builder on "doubles", which wants HeeJin 110Z, of which they have one on their have list
-- **THEN** HeeJin 110Z #3 is added to You give as before
 
 #### Scenario: Select all
 - **WHEN** the switch is on, and the sender chooses "Select all" for HeeJin 101Z, of which they hold three
@@ -44,19 +40,23 @@ A pick of a collection Only extras leaves out, made before or outside the picker
 When Only extras is on and You give's picker has nothing to show, whatever else is set, "Only what they want" included, the picker SHALL read "No extras to show", say that an extra is a collection held two or more times that can be transferred, over all linked profiles, and offer Turn off, which turns only this switch off.
 
 #### Scenario: Wanted, but only one held
-- **WHEN** Only extras is on from an earlier visit, the sender opens You give's picker on "doubles", where "Only what they want" starts on, and holds one copy each of the collections "hunting" wants
+- **WHEN** the sender opens You give's picker on "doubles", where "Only what they want" starts on, holds one copy each of the collections "hunting" wants, and turns Only extras on
 - **THEN** the picker reads "No extras to show" with Turn off, and Turn off shows those collections with "Only what they want" still on
 
 #### Scenario: Nothing wanted held
 - **WHEN** the sender holds nothing on "hunting" and turns Only extras off from the empty picker
 - **THEN** the picker says "You hold nothing on the want list of doubles", as without the switch
 
-### Requirement: Only extras remembered
-Only extras SHALL start off. Once the user changes it, this browser SHALL remember it for You give and for Add objekts (see `web-trade-browse` Sort and Hide not transferable shared with the offer pickers), for any partner and after a reload. Where the browser stores nothing, the choice SHALL last until the page reloads.
+### Requirement: Only extras starts off
+Only extras SHALL be off each time You give's picker opens, whatever it was before, so it never hides an only copy the partner wants without the sender having asked for it.
+
+#### Scenario: Opened again
+- **WHEN** the sender turns the switch on, chooses Done and opens You give's picker again
+- **THEN** the switch is off, and what they picked is still picked
 
 #### Scenario: Next offer
-- **WHEN** the sender turns the switch on in an offer to rin.trades, sends it, and later opens You give's picker for an offer to mia
-- **THEN** the switch is on
+- **WHEN** the sender turns the switch on in an offer to rin.trades, sends it, and later opens You give's picker for an offer to mia, who wants a Mayu 210Z of which the sender holds one
+- **THEN** the switch is off and Mayu 210Z shows
 
 ## MODIFIED Requirements
 
@@ -82,6 +82,6 @@ Reset SHALL leave Sort, Hide not transferable and Only extras as they are, as it
 - **WHEN** the switch is on, Sort reads "Collection No.", the sender has picked Season Atom01 and chooses Reset
 - **THEN** Season is cleared, and the switch stays on and Sort stays on "Collection No."
 
-#### Scenario: Only extras counted in You give alone
-- **WHEN** Only extras is on, "Only what they want" and "Only what I want" are off, nothing else is set, and the sender opens You give's picker and then You get's at 390 px
-- **THEN** You give's button reads "Filters 1", and You get's reads "Filters" with no number
+#### Scenario: Only extras counted
+- **WHEN** the sender opens You give's picker at 390 px, turns "Only what they want" off and Only extras on, with nothing else set
+- **THEN** the button reads "Filters 1"

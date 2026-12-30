@@ -90,7 +90,7 @@ A collection SHALL be an extra when the viewer holds two or more copies of it th
 - **THEN** HeeJin 101Z is an extra until that copy leaves the profile
 
 ### Requirement: Only extras in Add objekts
-On a have or sale side, Add objekts SHALL offer an **Only extras** switch that leaves out every collection that is not an extra (see What counts as an extra) before the sheet pages, so no page comes back short. A tile left SHALL still stand for every copy the list's own profile holds, with its marks, and Select all SHALL still check each one that can be added. The switch SHALL not show on a want side, or for a list bound to no Cosmo profile.
+On a have or sale side, Add objekts SHALL offer an **Only extras** switch that leaves out every collection that is not an extra (see What counts as an extra) before the sheet pages, so no page comes back short. A tile left SHALL still stand for every copy the list's own profile holds, with its marks, and Select all SHALL still check each one that can be added. The switch SHALL be off each time the sheet opens, and SHALL not show on a want side or for a list bound to no Cosmo profile.
 
 #### Scenario: The only copy is left out
 - **WHEN** "spares" is bound to "rin", the viewer's one linked profile, which holds one HyeRin 301Z and five SeoYeon 204Z, all transferable, and the switch is on
@@ -193,7 +193,7 @@ On a have or sale side, Add objekts SHALL offer a Hide not transferable switch t
 - **THEN** the sheet reads "Nothing transferable to show", and Turn off turns the switch off and shows the copies again
 
 ### Requirement: Sort and Hide not transferable shared with the offer pickers
-Add objekts' Sort, Hide not transferable and Only extras SHALL be the offer pickers' own settings: a choice made in Add objekts or in an offer picker SHALL apply in both and be kept for next time. Below `sm` all three SHALL sit behind the Filters button, which counts each switch that is on and not Sort.
+Add objekts' Sort and Hide not transferable SHALL be the offer pickers' own settings: a choice made in Add objekts or in an offer picker SHALL apply in both and be kept for next time. Only extras SHALL be neither shared nor kept. Below `sm` all three SHALL sit behind the Filters button, which counts each switch that is on and not Sort.
 
 #### Scenario: Shared with the offer pickers
 - **WHEN** the viewer turns on Hide not transferable in Add objekts, then opens You give's picker in the offer builder
@@ -203,9 +203,9 @@ Add objekts' Sort, Hide not transferable and Only extras SHALL be the offer pick
 - **WHEN** the viewer opens Add objekts on "spares" at 390 px with Hide not transferable on and no filter set
 - **THEN** the search field and "Filters 1" sit on one row above the grid, and choosing Filters shows the filters, Sort, Hide not transferable and Only extras
 
-#### Scenario: Only extras shared
-- **WHEN** the viewer turns on Only extras in You give's picker, then opens Add objekts on have list "spares"
-- **THEN** Only extras is on there too
+#### Scenario: Only extras not kept
+- **WHEN** the viewer turns on Only extras in Add objekts on "spares", closes the sheet and opens it again, or opens You give's picker
+- **THEN** Only extras is off
 
 #### Scenario: Both switches on a phone
 - **WHEN** the viewer opens Add objekts on "spares" at 390 px with Hide not transferable and Only extras on and no filter set
