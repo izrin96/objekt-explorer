@@ -2532,7 +2532,7 @@ On Browse, Reset SHALL come last on the filter row, after the Post type menu, at
 - **THEN** the row reads the facets, the Post type menu, then Reset
 
 ### Requirement: Wants tiles in the composer
-On a Wants side, the preview and the All objekts sheet SHALL show one tile for each collection added by hand, with its want count when above 1, clear of the ratio chip. The preview's "+N" SHALL count the collections not shown. Ticking a tile in All objekts SHALL tick every copy it stands for, and the ticked numbers SHALL count copies, as Add objekts' do. The tile's accessible name SHALL say how many are wanted.
+On a Wants side, the preview and the All objekts sheet SHALL show one tile for each collection and version added by hand, with its want count when above 1, clear of the ratio chip. The preview's "+N" SHALL count the tiles not shown. Ticking a tile in All objekts SHALL tick every copy it stands for, and the ticked numbers SHALL count copies, as Add objekts' do. The tile's accessible name SHALL say how many are wanted.
 
 #### Scenario: One tile in the preview
 - **WHEN** Wants holds Kim Lip 201A wanted 3 times and 24 other collections once
@@ -2546,8 +2546,12 @@ On a Wants side, the preview and the All objekts sheet SHALL show one tile for e
 - **WHEN** Has holds three copies of Lynn SCO
 - **THEN** the preview shows three tiles, each its own copy
 
+#### Scenario: Two versions
+- **WHEN** Wants holds JiWoo 107Z once as Original and twice as RS
+- **THEN** two tiles show, Original and RS, and the RS one has 2
+
 ### Requirement: Want count on a post
-A post's Wants SHALL show a collection added by hand as one tile with its want count when above 1, on every page that shows the post. The count SHALL NOT change what matches: a collection wanted several times SHALL be one match in "They have N you want", "You have N they want", Can swap and Mutual, in the order of the feed and For you, in near matches and in alerts.
+A post's Wants SHALL show a collection added by hand as one tile, or as one for each version where Original and RS are wanted (see `web-want-versions`), with its want count when above 1, on every page that shows the post. The count SHALL NOT change what matches: a collection wanted several times, or in both versions, SHALL be one match in "They have N you want", "You have N they want", Can swap and Mutual, in the order of the feed and For you, in near matches and in alerts.
 
 #### Scenario: Shown on the post
 - **WHEN** a post's want list wants Kim Lip 201A 3 times
@@ -2560,6 +2564,10 @@ A post's Wants SHALL show a collection added by hand as one tile with its want c
 #### Scenario: Count raised on Trade
 - **WHEN** the owner raises Kim Lip 201A from 1 to 3 on a list on Trade
 - **THEN** the post shows 3, and nobody already alerted about that match is alerted again
+
+#### Scenario: Two versions on a post
+- **WHEN** a post wants JiWoo 107Z once as Original and twice as RS, and the viewer has the reprint
+- **THEN** its Wants shows an Original tile and an RS tile with 2, only the RS tile is ringed, and "You have" counts one
 
 ### Requirement: Set tile on a post
 A have or sale strip SHALL show each set as one tile, before the loose objekts: up to four of its thumbnails, its name and its label (see `web-lists` Set name and Set label). Its objekts SHALL not show again as tiles of their own; a loose copy of the same collection SHALL. A strip SHALL show a few sets and say how many more there are, which opens the "+N" sheet. Counts of the side's copies SHALL include the objekts in sets.
