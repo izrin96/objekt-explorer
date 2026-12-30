@@ -291,6 +291,47 @@ export function keyMatchedLists(
   };
 }
 
+/** The columns of a side share one order, slug then list, and are null when it has no entry. */
+export type CandidateRow = {
+  user_id: string;
+  lists: Record<string, { updatedAt: string } & OpenToFlags>;
+  post_of: Record<string, number[]>;
+  post_leads: Record<string, number>;
+  have_slugs: string[] | null;
+  have_lists: number[] | null;
+  have_objekts: (string | null)[] | null;
+  have_swap: boolean[] | null;
+  have_sale: boolean[] | null;
+  want_slugs: string[] | null;
+  want_lists: number[] | null;
+};
+
+export function toCandidate(row: CandidateRow): Candidate {
+  const wantLists = row.want_lists ?? [];
+  const matched = unique([...(row.have_lists ?? []), ...wantLists]);
+  return {
+    userId: row.user_id,
+    listUpdatedAt: Object.fromEntries(
+      matched.map((id) => [id, new Date(row.lists[id]!.updatedAt).toISOString()]),
+    ),
+    ...keyMatchedLists(row.post_of, row.post_leads, matched.map(String)),
+    theyHave: (row.have_slugs ?? []).map((slug, i) => ({
+      listId: row.have_lists![i]!,
+      slug,
+      objektId: row.have_objekts![i]!,
+      swap: row.have_swap![i]!,
+      sale: row.have_sale![i]!,
+    })),
+    // a list that wants both versions has two entries of the slug, side by side in the order
+    theyWant: (row.want_slugs ?? []).flatMap((slug, i, slugs) => {
+      const listId = wantLists[i]!;
+      if (slug === slugs[i - 1] && listId === wantLists[i - 1]) return [];
+      const { matchHave, matchSale } = row.lists[listId]!;
+      return [{ slug, listId, matchHave, matchSale }];
+    }),
+  };
+}
+
 type Recounted = {
   userId: string;
   updatedAt: string;
