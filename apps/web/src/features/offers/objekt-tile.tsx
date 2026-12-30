@@ -2,7 +2,7 @@ import { type Icon, WarningIcon } from "@phosphor-icons/react";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 import type { MouseEvent, ReactNode } from "react";
 
-import { getCollectionShortNo } from "@/features/objekt/objekt-utils";
+import { CollectionLabel } from "@/features/objekt/objekt-label";
 import { TONE_INK, type Tone } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 
@@ -96,13 +96,10 @@ export function ObjektTile({
         ) : null}
       </span>
       <span className={cn("flex min-w-0 flex-col text-start", compact && "hidden")}>
-        <span className="truncate text-xs font-medium">{collection?.member ?? slug}</span>
-        <span className="text-muted-foreground flex min-w-0 flex-wrap gap-x-1 font-mono text-xs">
-          <span className="max-w-full truncate">
-            {collection ? getCollectionShortNo(collection) : null}
-          </span>
-          <span className="max-w-full truncate">{serial}</span>
+        <span className="text-xs font-medium break-words">
+          <CollectionLabel slug={slug} collection={collection} />
         </span>
+        <span className="text-muted-foreground truncate text-xs">{serial}</span>
         {problem ? (
           <span className="text-destructive-foreground text-xs text-pretty">{problem}</span>
         ) : null}

@@ -102,7 +102,6 @@ function buildChips(
       label: `${m.filter_collection_no()}: ${value}`,
       name: m.filter_collection_no(),
       value,
-      mono: true,
       remove: { collection: without(filters.collection ?? [], value) },
     });
   }

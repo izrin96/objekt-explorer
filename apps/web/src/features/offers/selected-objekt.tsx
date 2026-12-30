@@ -101,7 +101,7 @@ function SelectedBody({ leg, conversationId, ended, collections, name, onOpen }:
         <p className="max-w-full truncate font-medium">
           {collection?.member ?? leg.collectionSlug}
         </p>
-        <p className="flex max-w-full items-baseline gap-2 font-mono text-xs">
+        <p className="flex max-w-full items-baseline gap-2 text-xs">
           <span className="truncate">{collection ? getCollectionShortNo(collection) : null}</span>
           <span className="text-muted-foreground shrink-0">
             <LegSerial leg={leg} />

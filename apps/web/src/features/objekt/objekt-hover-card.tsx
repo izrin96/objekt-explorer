@@ -54,8 +54,8 @@ function ObjektName({ objekt, className }: { objekt: OwnedObjekt; className?: st
   return (
     <span className={className}>
       {objekt.member}{" "}
-      <span className="font-mono text-xs">
-        {getCollectionShortNo(objekt)} <b className="font-semibold">#{objekt.serial}</b>
+      <span className="text-xs">
+        {getCollectionShortNo(objekt)} <b className="font-mono font-semibold">#{objekt.serial}</b>
       </span>
     </span>
   );

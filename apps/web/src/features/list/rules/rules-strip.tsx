@@ -321,7 +321,7 @@ function RuleObjektRows({ groups, headed }: { groups: RuleGroup[]; headed: boole
                 key={row.key}
                 className={cn("text-muted-foreground pb-2 text-xs", !row.first && "border-t pt-2")}
               >
-                <span className="text-foreground font-mono font-semibold">
+                <span className="text-foreground font-semibold">
                   {shortNo(row.group.season, row.group.collectionNo)}
                 </span>
                 {" · "}

@@ -23,12 +23,12 @@ export function ObjektSummary({
 }) {
   const owned = isObjektOwned(objekt);
 
-  const attributes: [label: string, value: ReactNode, mono?: boolean][] = [
+  const attributes: [label: string, value: ReactNode][] = [
     [m.objekt_artist(), artistName],
     [m.objekt_member(), memberNames(objekt)],
     [m.objekt_season(), objekt.season],
     [m.objekt_class(), objekt.class],
-    [m.objekt_collection_no(), objekt.collectionNo, true],
+    [m.objekt_collection_no(), objekt.collectionNo],
     [m.objekt_type(), objekt.onOffline === "offline" ? m.objekt_physical() : m.objekt_digital()],
   ];
   if (owned) {
@@ -45,10 +45,10 @@ export function ObjektSummary({
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] content-start gap-x-4 gap-y-1.5 text-sm">
-        {attributes.map(([label, value, mono]) => (
+        {attributes.map(([label, value]) => (
           <div key={label} className="contents">
             <dt className="text-muted-foreground">{label}</dt>
-            <dd className={mono ? "font-mono" : undefined}>{value}</dd>
+            <dd>{value}</dd>
           </div>
         ))}
         {owned && (
