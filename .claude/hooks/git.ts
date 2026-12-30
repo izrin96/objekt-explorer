@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import type { Review } from "./review-rules";
 
@@ -16,6 +16,20 @@ export function git(dir: string, ...args: string[]): string | null {
 /** A session may work in another worktree than the one it began in. */
 export const worktreeOf = (dir: string): string =>
   git(dir, "rev-parse", "--show-toplevel") ?? process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
+
+/** The worktree `dir` is in and the main checkout, which owns the env files; none outside git. */
+export function checkoutsOf(dir: string): string[] {
+  const found = git(
+    dir,
+    "rev-parse",
+    "--path-format=absolute",
+    "--show-toplevel",
+    "--git-common-dir",
+  );
+  if (!found) return [];
+  const [worktree, common] = lines(found);
+  return [...new Set([worktree, dirname(common)])];
+}
 
 export const lines = (text: string | null): string[] => (text ? text.split("\n") : []);
 

@@ -107,6 +107,26 @@
             "command": "bun \"$CLAUDE_PROJECT_DIR/.claude/hooks/format.ts\""
           }
         ]
+      },
+      {
+        "matcher": "Bash|Read|Grep|TaskOutput",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun \"$CLAUDE_PROJECT_DIR/.claude/hooks/redact-secrets.ts\""
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun \"$CLAUDE_PROJECT_DIR/.claude/hooks/redact-secrets.ts\""
+          }
+        ]
       }
     ]
   }
