@@ -62,7 +62,7 @@ type ObjektCardProps<T extends ValidObjekt> = {
 };
 
 export const objektControlClass =
-  "bg-background/85 text-foreground grid size-[16cqi] min-h-6 min-w-6 cursor-pointer place-items-center p-[max(4cqi,4px)] outline-none focus-visible:ring-2 focus-visible:ring-inset [&>svg]:size-full";
+  "bg-background/85 text-foreground grid size-[16cqi] min-h-6 min-w-6 cursor-pointer place-items-center p-[max(4cqi,4px)] outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset [&>svg]:size-full";
 
 const hoverOnlyClass =
   "opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100";
@@ -165,8 +165,10 @@ export function ObjektCard<T extends ValidObjekt>({
           className={cn(
             "rounded-photocard bg-secondary aspect-photocard relative w-full overflow-hidden outline-none select-none",
             "touch-manipulation [-webkit-touch-callout:none]",
-            interactive && "focus-visible:ring-ring cursor-pointer focus-visible:ring-2",
-            selected && "ring-accent-solid ring-[3cqw]",
+            interactive && "cursor-pointer",
+            interactive && !selected && "focus-visible:ring-ring focus-visible:ring-2",
+            selected &&
+              "ring-accent-solid focus-visible:outline-ring ring-[3cqw] focus-visible:outline-2 focus-visible:outline-offset-[calc(3cqw+2px)] focus-visible:outline-solid",
           )}
         >
           <ObjektArtwork
@@ -228,6 +230,7 @@ export function ObjektCard<T extends ValidObjekt>({
           <div
             className={cn(
               "rounded-bl-photocard rounded-tr-photocard absolute top-0 right-0 z-10 flex items-center overflow-hidden",
+              "[&_button:last-child]:rounded-tr-photocard not-has-[>button]:[&_button]:rounded-bl-photocard [&>button]:rounded-bl-photocard",
               !selected && !selectMode && hoverOnlyClass,
             )}
           >
@@ -241,7 +244,10 @@ export function ObjektCard<T extends ValidObjekt>({
                   select(event.shiftKey);
                 }}
                 onKeyDown={(event) => event.stopPropagation()}
-                className={cn(objektControlClass, selected && "bg-foreground text-background")}
+                className={cn(
+                  objektControlClass,
+                  selected && "bg-foreground text-background focus-visible:ring-accent-solid",
+                )}
               >
                 <CheckIcon weight="bold" />
               </button>

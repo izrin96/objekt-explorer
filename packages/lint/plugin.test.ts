@@ -162,6 +162,16 @@ test("no-raw-palette", () => {
   expect(lint(rule, '<div className="border-t-emerald-50" />')).toBe(1);
 });
 
+test("focus-ring-colour", () => {
+  const rule = "focus-ring-colour";
+  expect(lint(rule, '<div className="focus-visible:ring-ring focus-visible:ring-2" />')).toBe(0);
+  expect(lint(rule, '<div className="ring-ring focus-visible:ring-[3px]" />')).toBe(0);
+  expect(lint(rule, '<div className="after:ring-ring focus-visible:after:ring-2" />')).toBe(0);
+  expect(lint(rule, '<div className="focus-visible:ring-0" />')).toBe(0);
+  expect(lint(rule, '<div className="focus-visible:ring-2 focus-visible:ring-inset" />')).toBe(1);
+  expect(lint(rule, '<div className="focus-visible:after:ring-2" />')).toBe(1);
+});
+
 test("table-writer", () => {
   const rule = "table-writer";
   const options = {

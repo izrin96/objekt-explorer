@@ -88,6 +88,7 @@ export default defineConfig({
     "repo/no-subtle-token": "error",
     "repo/no-arbitrary-spacing": "error",
     "repo/no-raw-palette": "error",
+    "repo/focus-ring-colour": "error",
   },
   overrides: [
     {
