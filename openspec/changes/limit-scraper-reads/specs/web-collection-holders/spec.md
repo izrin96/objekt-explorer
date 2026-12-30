@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Limit on the tab's own read
-The holders read behind the tab (`/rpc`) SHALL answer signed-out callers within Holders read limit in `api-openapi`, sharing its counts with the public path. Each holders call inside a batched request SHALL count as one call.
+The holders read behind the tab (`/rpc`) SHALL answer signed-out callers within the limits that Holders read limit sets in `api-openapi`, sharing its counts with the public path. Each holders call inside a batched request SHALL count as one call.
 
 #### Scenario: Script on the internal address
 - **WHEN** a signed-out script sends 100 holders calls to `/rpc` in one minute

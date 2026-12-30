@@ -35,6 +35,8 @@ describe("networkOf", () => {
     ["::ffff:203.0.113.7", "203.0.113.0/24"],
     ["::ffff:cb00:7107", "203.0.113.0/24"],
     ["fe80::1%eth0", "fe80::1%eth0"],
+    ["1:2:3:4::1.2.3.4", "1:2:3:4::1.2.3.4"],
+    ["::", "0:0:0::/48"],
     ["not an address", "not an address"],
     [undefined, "unknown"],
   ])("%p is in %p", (address, network) => {

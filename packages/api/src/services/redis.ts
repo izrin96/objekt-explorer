@@ -224,7 +224,6 @@ async function rateLimitedFailOpen(scope: string, key: string, max: number, wind
   return attempts !== null && attempts > max;
 }
 
-/** Whether a call is over one of its budgets, checked in order, failing open (`rateLimitedFailOpen`). */
 export async function overBudget(scope: string, budgets: readonly Budget[], windowSeconds: number) {
   const over = await firstOver(budgets, ({ key, max }) =>
     rateLimitedFailOpen(scope, key, max, windowSeconds),

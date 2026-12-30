@@ -2,6 +2,7 @@ import { getRequestHeaders } from "@tanstack/react-start/server";
 import * as z from "zod";
 
 import { COLLECTION_LIST_CACHE_CONTROL, ifModifiedSinceMs } from "../lib/not-modified";
+import { READ_LIMIT_TEXT } from "../lib/read-budget";
 import { optionalAuthed, pub } from "../orpc";
 import {
   collectionListInputSchema,
@@ -57,8 +58,7 @@ export const collectionsRouter = {
       path: "/collections/{collectionSlug}/holders",
       tags: ["Collections"],
       summary: "Who holds a collection, ranked by copies",
-      description:
-        "An answer to a request without a cookie may be up to about 90 minutes old. All pages of a collection expire together. An answer the cache does not hold counts towards a limit of 60 calls a minute from one client, its network and user agent together, and 300 from one network. Over that the answer is 429, and `Retry-After` gives the seconds to wait.",
+      description: `An answer to a request without a cookie may be up to about 90 minutes old. All pages of a collection expire together. An answer the cache does not hold counts towards ${READ_LIMIT_TEXT} A signed-in caller has the same number of calls of their own instead.`,
       spec: errorResponses(400, 429),
     })
     .input(holdersInputSchema)

@@ -16,7 +16,6 @@ const WAIT: Record<LimitedRead, string> = {
     "Too many requests from this client or network. Wait the seconds in Retry-After. GET /api/v1/collections/{slug}/holders without a cookie is cached for up to about 90 minutes, and an answer from the cache does not count.",
 };
 
-/** Refuses a read over its budgets (`readBudgets`) with 429 and `Retry-After`. */
 export async function limitRead(
   read: LimitedRead,
   context: { headers?: Headers; surface?: Surface; resHeaders?: Headers },

@@ -132,7 +132,9 @@ Tests may not import Redis, so the headers, the batch and the failing store are 
 - **The limit does not bring the load down to calm.** On 2026-12-30 these callers held 24% of the server's time; the rest is other traffic. → Other slow reads are their own work.
 - **Refused calls still arrive.** A client that ignores 429 keeps costing the proxy and a little of the web server. → Accepted: the expensive part, the queries, is gone.
 - **A client that changes its user agent uses up its network's total**, and other tools there are refused too. → Accepted: the total has to hold somewhere, and signed-in viewers are outside it.
-- **An API user with more than 60 activity or holders calls a minute breaks.** → That is the aim. The answer and the document both say how to wait and go on from the cursor.
+- **An API user with more than 60 activity or holders calls a minute breaks.** → That is the aim. The answer says how long to wait, and the activity one to go on from the last cursor.
+- **A script that signs in with several accounts gets 60 holders calls for each**, outside its network's total. → Accepted: an account can be found and dealt with.
+- **A signed-out visitor with more than 60 loaded pages, about 3,000 holders, is refused when the tab reads them all again.** → Accepted: the rows stay, and the next minute is free.
 - **More log lines.** Each refusal writes one short line in the web's log, and the host sets no size limit on container logs. The heaviest client of 2026-12-29 would have caused roughly 300 a minute. → Kept: the proxy already writes a longer line for the same request, and only the web's log shows a refusal inside a batch. The size is read after the deploy.
 - **Valkey is slow instead of down.** Each counter waits up to 1 second before the call goes on, so a call can wait 2. → As the present limits; the client then gets its answer.
 - **The address header is only as good as the origin's firewall** (`packages/lib/src/client-ip.ts`). → As every present limit.
@@ -159,7 +161,7 @@ Each read of production needs the owner's go-ahead, asked for at that moment. Sa
 
 ## Open Questions
 
-None blocks the work. Each number is one constant, so an answer after the build changes one line and its test.
+None blocks the work. Each number is one constant, which the public document reads too, so an answer after the build changes one line and its test.
 
 1. **Are a /48 and a /24 the right networks?** They fit what was measured: both busy networks are one /48. A /24 can cover several small customers of one host, who then share only if their user agents match too. Recommended: keep.
 2. **Is 300 the right total?** It follows from 5 tools counted on one network. If check 2 or 4 shows honest tools refused by the total, raise it.

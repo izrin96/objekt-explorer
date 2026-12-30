@@ -18,7 +18,7 @@
 - **THEN** the page loads its transfers
 
 ### Requirement: What counts as one client
-For a read limit, one client SHALL be a network and a user agent together. A network SHALL be the /48 of an IPv6 address and the /24 of an IPv4 address. No other header a caller writes, a referer included, SHALL exempt a call or change its budget.
+For a read limit, one client SHALL be a network and a user agent together. A network SHALL be the /48 of an IPv6 address and the /24 of an IPv4 address. No other header a caller writes, a referer included, SHALL exempt a call or change its budget. A signed-in viewer's holders calls SHALL count for their account instead, as Signed-in viewers have their own holders limit in `web-collection-holders` sets.
 
 #### Scenario: Changing address inside a network
 - **WHEN** a client sends 61 requests in a minute from 16 addresses of one IPv6 /48 with one user agent
