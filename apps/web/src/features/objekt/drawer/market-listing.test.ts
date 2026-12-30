@@ -20,6 +20,7 @@ import {
   rowContact,
   sellerOf,
   trackingText,
+  withinLastYear,
 } from "./market-listing";
 
 const ADDRESS = "0xAbCdEf0123456789aBcDeF0123456789AbCdEf01";
@@ -285,5 +286,21 @@ describe("rowContact", () => {
   test("is none on the viewer's own listing, whatever the seller allows", () => {
     expect(rowContact(listing({ messageable: true }), true)).toBe("none");
     expect(rowContact(listing({ messageable: false }), true)).toBe("none");
+  });
+});
+
+describe("withinLastYear", () => {
+  const now = new Date(2027, 0, 10).getTime();
+
+  test("last month, in the year before", () => {
+    expect(withinLastYear(new Date(2026, 11, 17), now)).toBe(true);
+  });
+
+  test("the same day a year ago", () => {
+    expect(withinLastYear(new Date(2026, 0, 10), now)).toBe(false);
+  });
+
+  test("over a year ago", () => {
+    expect(withinLastYear(new Date(2025, 10, 26), now)).toBe(false);
   });
 });

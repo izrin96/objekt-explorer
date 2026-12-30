@@ -8,6 +8,7 @@ import {
 } from "@phosphor-icons/react";
 import type { MarketListing } from "@repo/api/schemas/market";
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
@@ -22,7 +23,7 @@ import { m } from "@/paraglide/messages";
 
 import { ObjektNoteText } from "../objekt-note";
 import { ReprintChip } from "../reprint-chip";
-import { listingPrice, listingSalePrice, sellerOf } from "./market-listing";
+import { listingPrice, listingSalePrice, sellerOf, withinLastYear } from "./market-listing";
 
 export type RowActions = {
   message: () => void;
@@ -30,11 +31,18 @@ export type RowActions = {
 };
 
 function ListingTime({ date }: { date: Date }) {
+  const [now] = useState(Date.now);
   const full = formatTimestamp(date);
-  const [day, ...time] = full.split(" ");
+  const [day = "", ...time] = full.split(" ");
+  const monthAt = day.indexOf("/") + 1;
   return (
     <time dateTime={date.toISOString()} title={full}>
-      <span className="whitespace-nowrap">{day}</span>
+      <span className="whitespace-nowrap">
+        <span className={cn(withinLastYear(date, now) && "max-[22rem]:hidden")}>
+          {day.slice(0, monthAt)}
+        </span>
+        {day.slice(monthAt)}
+      </span>
       <span className="whitespace-nowrap max-sm:hidden"> {time.join(" ")}</span>
     </time>
   );
