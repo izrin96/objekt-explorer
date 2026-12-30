@@ -57,7 +57,7 @@ export function orca<T>(...args: string[]): T | null {
 
 export function cwdsOfProcesses(): Process[] {
   const run = Bun.spawnSync(
-    ["lsof", "-a", "-d", "cwd", "-u", String(process.getuid?.()), "-Fpcn"],
+    ["lsof", "-a", "-d", "cwd", "-u", String(process.getuid?.()), "-Fpcfn"],
     { stderr: "ignore" },
   );
   return processes(run.stdout.toString());
