@@ -22,7 +22,7 @@ A Swap post SHALL be able to carry one ratio, two whole numbers from 1 to 99: an
 - **THEN** the set still reads "Set of 4 · wants 6"
 
 ### Requirement: Ratio line in the composer
-On a Swap post, with Has, Wants or both, the preview SHALL offer Add ratio above its sides. It SHALL open one line, "I give [1]" and "I get [1]", with two number fields, a minus and a plus button on each, and Remove ratio. Once it says a ratio, the line SHALL show it as the badge others will see, "2:1". The line SHALL be saved with Post or Save, never at once. An emptied field SHALL count as 1. A Sell or Buy post SHALL offer no line, since its deal is its price or the money it pays, also when it takes swaps.
+On a Swap post, with Has, Wants or both, the preview SHALL offer Add ratio above its sides. It SHALL open one line, "I give [1]" and "I get [1]", with two number fields and Remove ratio. The line SHALL be saved with Post or Save, never at once. An emptied field SHALL count as 1. A Sell or Buy post SHALL offer no line, since its deal is its price or the money it pays, also when it takes swaps.
 
 #### Scenario: Most posts
 - **WHEN** the viewer opens New post
@@ -31,6 +31,10 @@ On a Swap post, with Has, Wants or both, the preview SHALL offer Add ratio above
 #### Scenario: Add a ratio
 - **WHEN** the viewer activates Add ratio, types 2 and 1, and posts
 - **THEN** the post shows "2:1", named "Any 2 for 1 of yours" on Trade
+
+#### Scenario: As others see it
+- **WHEN** the line reads "I give 2, I get 1"
+- **THEN** the badge "2:1" shows with it, and at 1 and 1 none does
 
 #### Scenario: Only Wants
 - **WHEN** the viewer picks Swap with only Wants

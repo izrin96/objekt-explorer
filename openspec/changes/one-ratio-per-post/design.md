@@ -174,7 +174,7 @@ Every place that shows or carries a ratio:
 
 ### 9. The words
 
-English is settled for the first six rows. The rest follow the same pattern. Korean and Japanese are drafts for the meaning, and a native reader has not checked them.
+English is settled for the first six rows. The rest follow the same pattern. Korean and Japanese are drafts for the meaning, and a native reader has not checked them. The composer's rows, and the same words on a list, changed after the release: a field now asks for what the owner gives or gets, "I give [2]" and "For this one, I get [2]" (`ratio_form_*`).
 
 | Where | English | Korean | Japanese |
 | --- | --- | --- | --- |

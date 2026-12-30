@@ -41,7 +41,7 @@ The Edit form of a have or want list on Trade in a Swap post SHALL offer no "Rat
 - **THEN** its Edit form keeps "Ratio for all"
 
 ### Requirement: Ratio fields in words
-Wherever an owner sets a ratio, it SHALL be a number field inside its sentence, taking 1 to 99: "For any 1 of mine, I get [2]" for a have list, "For any 1 of theirs, I give [2]" for a want list, "For this one, I get [2]" for one have objekt, "For this one, I give [2]" for one wanted, "For one of these, I give [2]" for a rule. For several objekts it SHALL say "each of these". The number a set of a have list wants SHALL be asked the same way, "For this set, I get [6]". Each field SHALL have a minus and a plus button, which stop at the field's limits; pressed on an empty field, either SHALL give 1. The ratio SHALL show beside its field as the chip others will see. Where the entry can follow a ratio, an empty field SHALL say so, "Same as the post, 1:2." or "Same as the list, 1:2.", and a filled one SHALL offer to follow it again, "Use the post's 1:2". "me:you" SHALL show nowhere.
+Wherever an owner sets a ratio, it SHALL be a number field inside its sentence, taking 1 to 99: "For any 1 of mine, I get [2]" for a have list, "For any 1 of theirs, I give [2]" for a want list, "For this one, I get [2]" for one have objekt, "For this one, I give [2]" for one wanted, "For one of these, I give [2]" for a rule. For several objekts it SHALL say "each of these". "me:you" SHALL show nowhere.
 
 #### Scenario: One objekt of a have list
 - **WHEN** the owner opens Set ratio for Lynn 312Z on "spares"
@@ -62,6 +62,21 @@ Wherever an owner sets a ratio, it SHALL be a number field inside its sentence, 
 #### Scenario: Screen reader
 - **WHEN** a screen reader user reaches the field
 - **THEN** it is read with the whole sentence, as "For this one, I get how many"
+
+### Requirement: Around a ratio field
+Each ratio field, and the number a set of a have list wants ("For this set, I get [6]"), SHALL have a minus and a plus button that stop at its limits. The ratio SHALL show beside its field as the chip others will see. Where the entry can follow a ratio, an empty field SHALL say which, and a filled one SHALL offer to follow it again.
+
+#### Scenario: Follows the post
+- **WHEN** the owner opens Set ratio for an objekt that follows its post's 1:2
+- **THEN** the field is empty, with "Same as the post, 1:2." under it
+
+#### Scenario: Back to the post
+- **WHEN** the owner sets it to 3 and then activates "Use the post's 1:2"
+- **THEN** the field is empty and focused, and saving leaves the objekt with no ratio of its own
+
+#### Scenario: Buttons on an empty field
+- **WHEN** the owner presses plus twice on an empty field
+- **THEN** it reads 1, then 2
 
 ### Requirement: One for one as its own ratio
 An objekt or rule SHALL be able to have 1 as its own ratio where it would else follow a ratio, the post's or the list's. It then SHALL be one for one, and show as "1:1". Where there is no ratio to follow, 1 SHALL save as no ratio and show nothing.
