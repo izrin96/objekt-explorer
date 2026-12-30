@@ -64,7 +64,7 @@ One pure helper, `postRatioOf(row, leadType)` in `api/schemas/trade-ratio.ts` (t
 
 **A script, not a later migration:** `apps/worker/src/script/fill-post-ratios.ts`, in the pattern of `fix-transferability.ts` there.
 - A dry run by default, on a connection that must be read-only: it prints how many posts it would fill from each side, how many have both sides, and a sample. `--apply` writes, in one transaction with a short `lock_timeout`, and writes the ids and values to a new file. Running it again changes nothing.
-- `--undo <file>` sets the rows of that file back to null, only while they still hold the filled values. The rollback needs it.
+- `--undo <file>` sets the rows of that file back to null, only while they still hold the filled values, and is a dry run too without `--apply`. The rollback needs it.
 - A migration can do none of these. It would also have to be held back in git until the web is live, since the migrate app runs every pending one at once.
 
 `trade_post` rows are read from the database on each request, and the cached entries hold no post ratio, so the fill needs no cache cleared. It bumps nothing.
@@ -255,7 +255,7 @@ English is settled for the first six rows. The rest follow the same pattern. Kor
 
 **Rollback:** the old web image alone, before or after the fill. The columns stay. `lists.ratio` was never changed, so old posts read as before; a ratio set only on the new line does not show until the web goes forward again. Own ratios above 5 still show, but can't be edited above 5.
 
-**Going forward again after a rollback:** if the fill had run, an owner may have changed Ratio for all on the old build meanwhile, and the filled number would be the old one. So run `--undo` with the record first, deploy the web, then fill again a day later. A ratio an owner saved on the new line is not undone.
+**Going forward again after a rollback:** if the fill had run, an owner may have changed Ratio for all on the old build meanwhile, and the filled number would be the old one. So run `--undo` with the record and `--apply` first, deploy the web, then fill again a day later. A ratio an owner saved on the new line is not undone.
 
 ## After the deploy
 
