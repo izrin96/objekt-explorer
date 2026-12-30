@@ -1,6 +1,7 @@
 import type { ObjektVersion } from "@repo/lib/reprint";
 
 import type { BrowseMatchMode, PeopleCursor, PostType } from "../schemas/trade";
+import type { PostTag } from "../schemas/trade-post";
 
 export const EXTRA_PEOPLE_READS = 3;
 
@@ -51,7 +52,8 @@ export const ORDER_LIMIT = 2000;
 
 export type OrderSection = "mutual" | "oneWay";
 
-export type OrderEntry = { id: string; section?: OrderSection };
+/** `rank` is the place in the One way ranking, for a person who leaves Can swap. */
+export type OrderEntry = { id: string; section?: OrderSection; rank?: number };
 
 type PeopleKeyset = Pick<PeopleCursor, "bumpedAt" | "userId">;
 
@@ -79,6 +81,34 @@ export function buildPeopleOrder(
   return { people, capped: false };
 }
 
+/**
+ * The section for a person's kept posts: Can swap needs a WTT post among them, since a filter can
+ * empty the one they were ranked by. None when no post is kept.
+ */
+export function sectionOf(
+  ranked: OrderSection | undefined,
+  posts: readonly { tags: readonly PostTag[] }[],
+): OrderSection | undefined {
+  if (posts.length === 0) return undefined;
+  const swaps = posts.some((post) => post.tags.includes("wtt"));
+  return ranked === "mutual" && swaps ? "mutual" : "oneWay";
+}
+
+function moveToOneWay(people: OrderEntry[], ids: ReadonlySet<string>): OrderEntry[] {
+  const moved = people
+    .filter((entry) => ids.has(entry.id))
+    .map((entry) => ({ ...entry, section: "oneWay" as const }));
+  const stay = people.filter((entry) => !ids.has(entry.id));
+  return [
+    ...stay.filter((entry) => entry.section === "mutual"),
+    ...stay
+      .filter((entry) => entry.section === "oneWay")
+      .concat(moved)
+      .toSorted((a, b) => (a.rank ?? 0) - (b.rank ?? 0)),
+    ...stay.filter((entry) => !entry.section),
+  ];
+}
+
 export function nextSlice(people: readonly OrderEntry[], at: number, limit: number) {
   return people.slice(at, at + limit);
 }
@@ -101,14 +131,29 @@ export function orderReader(
   cursor: PeopleKeyset | undefined,
   fetchMore: (after: PeopleKeyset | undefined, limit: number) => Promise<PeopleKeyset[]>,
 ) {
-  const { people, more } = order;
+  const { more } = order;
+  let { people } = order;
   let at = start;
+  let from = start;
   let after = start > people.length ? cursor : more?.after;
   return {
     position: () => at,
+    people: () => people,
+    /**
+     * Moves people of the last batch from Can swap to their places in One way. The batch comes
+     * back without those whose place is further on: a later batch reads them again.
+     */
+    toOneWay(ids: ReadonlySet<string>): { rows: OrderRow[]; exhausted: boolean } {
+      const last = people.slice(0, at).findLast((entry) => !ids.has(entry.id));
+      people = moveToOneWay(people, ids);
+      at = last ? people.indexOf(last) + 1 : 0;
+      while (at < people.length && ids.has(people[at]!.id)) at += 1;
+      return { rows: people.slice(from, at), exhausted: at >= people.length && !more };
+    },
     async fetch(limit: number): Promise<{ rows: OrderRow[]; exhausted: boolean }> {
       if (at < people.length) {
         const rows = nextSlice(people, at, limit);
+        from = at;
         at += rows.length;
         return { rows, exhausted: at >= people.length && !more };
       }

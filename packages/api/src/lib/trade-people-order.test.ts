@@ -9,6 +9,7 @@ import {
   readBatches,
   readBudget,
   resumeAt,
+  sectionOf,
 } from "./trade-people-order";
 
 describe("readBudget", () => {
@@ -133,6 +134,31 @@ describe("buildPeopleOrder", () => {
     );
     expect(ids(people)).toEqual(["a", "b"]);
     expect(capped).toBe(false);
+  });
+});
+
+describe("sectionOf", () => {
+  const swap = { tags: ["wtt" as const] };
+  const sale = { tags: ["wts" as const] };
+
+  test("with every post kept, a person stays where they were ranked", () => {
+    expect(sectionOf("mutual", [sale, swap])).toBe("mutual");
+    expect(sectionOf("oneWay", [swap])).toBe("oneWay");
+    expect(sectionOf(undefined, [sale])).toBe("oneWay");
+  });
+
+  test("a filter that empties the swap post leaves One way", () => {
+    expect(sectionOf("mutual", [sale])).toBe("oneWay");
+    expect(sectionOf("mutual", [{ tags: ["wtb"] }, sale])).toBe("oneWay");
+  });
+
+  test("a sale post open to swaps is a swap post", () => {
+    expect(sectionOf("mutual", [{ tags: ["wts", "wtt"] }])).toBe("mutual");
+  });
+
+  test("no post kept, no section", () => {
+    expect(sectionOf("mutual", [])).toBeUndefined();
+    expect(sectionOf("oneWay", [])).toBeUndefined();
   });
 });
 
@@ -300,5 +326,88 @@ describe("orderReader", () => {
     expect(read.examined?.id).toBe("x2");
     expect(read.dry).toBe(false);
     expect(reader.position()).toBe(4);
+  });
+});
+
+describe("leaving Can swap", () => {
+  const order: OrderEntry[] = [
+    { id: "m1", section: "mutual", rank: 1 },
+    { id: "m2", section: "mutual", rank: 3 },
+    { id: "m3", section: "mutual", rank: 0 },
+    { id: "o1", section: "oneWay", rank: 2 },
+    { id: "o2", section: "oneWay", rank: 4 },
+    { id: "t1" },
+  ];
+  const none = async () => [];
+  const read = async (at: number, limit: number, ...left: string[]) => {
+    const reader = orderReader({ people: order }, at, undefined, none);
+    await reader.fetch(limit);
+    const batch = reader.toOneWay(new Set(left));
+    return { reader, shown: ids(batch.rows), exhausted: batch.exhausted };
+  };
+
+  test("a person whose place is further on is left to a later batch", async () => {
+    const { reader, shown } = await read(0, 2, "m2");
+    expect(shown).toEqual(["m1"]);
+    expect(reader.position()).toBe(1);
+    const next = await reader.fetch(9);
+    expect(next.rows.map(({ id, section }) => [id, section])).toEqual([
+      ["m3", "mutual"],
+      ["o1", "oneWay"],
+      ["m2", "oneWay"],
+      ["o2", "oneWay"],
+      ["t1", undefined],
+    ]);
+    expect(next.exhausted).toBe(true);
+  });
+
+  test("a place inside the batch is shown there", async () => {
+    const { shown, reader } = await read(0, 5, "m1", "m2");
+    expect(shown).toEqual(["m3", "m1", "o1", "m2", "o2"]);
+    expect(reader.position()).toBe(5);
+  });
+
+  test("a place right after the batch is shown with it", async () => {
+    const { shown } = await read(1, 2, "m3");
+    expect(shown).toEqual(["m2", "m3"]);
+  });
+
+  test("a batch that all leaves goes on from the same place", async () => {
+    const { shown, reader, exhausted } = await read(0, 1, "m1");
+    expect(shown).toEqual([]);
+    expect(exhausted).toBe(false);
+    expect(reader.position()).toBe(0);
+    expect(ids((await reader.fetch(1)).rows)).toEqual(["m2"]);
+  });
+
+  test("a last batch that moves people inside itself is still the end", async () => {
+    const people: OrderEntry[] = [
+      { id: "m1", section: "mutual", rank: 1 },
+      { id: "m2", section: "mutual", rank: 0 },
+    ];
+    const reader = orderReader({ people }, 0, undefined, none);
+    await reader.fetch(2);
+    expect(reader.toOneWay(new Set(["m1"]))).toMatchObject({ exhausted: true });
+    expect(ids(reader.people())).toEqual(["m2", "m1"]);
+  });
+
+  test("pages show everyone once, Can swap first", async () => {
+    const left = new Set(["m1", "m3"]);
+    for (const size of [1, 2, 3, 4, 6]) {
+      const shown: string[] = [];
+      let people = order;
+      let at = 0;
+      for (let page = 0; page < 20 && at < people.length; page++) {
+        const reader = orderReader({ people }, at, undefined, none);
+        const batch = await reader.fetch(size);
+        const leaving = batch.rows.filter((row) => row.section === "mutual" && left.has(row.id));
+        const { rows } =
+          leaving.length > 0 ? reader.toOneWay(new Set(leaving.map((row) => row.id))) : batch;
+        shown.push(...ids(rows));
+        people = reader.people();
+        at = reader.position();
+      }
+      expect(shown).toEqual(["m2", "m3", "m1", "o1", "o2", "t1"]);
+    }
   });
 });

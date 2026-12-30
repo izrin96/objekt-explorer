@@ -8,10 +8,13 @@ import {
   ORDER_LIMIT,
   orderReader,
   ordersFingerprint,
+  type OrderRow,
+  type OrderSection,
   type PeopleOrder,
   readBatches,
   readBudget,
   resumeAt,
+  sectionOf,
 } from "../../../lib/trade-people-order";
 import { mutualPeople, type toPartnerIdentity } from "../../../lib/trade-rank";
 import { matchIndexOf } from "../../../lib/trade-viewer";
@@ -116,16 +119,14 @@ async function buildOrder(
     ),
   ]);
   const mutual = ranked.filter((person) => keptWtt.has(person.userId));
+  const rankOf = new Map(oneWay.map((person, rank) => [person.userId, rank]));
+  const ranks = (people: { userId: string }[]) =>
+    people.map(({ userId }) => ({ id: userId, rank: rankOf.get(userId) }));
   const sections = [
-    {
-      section: "mutual" as const,
-      people: mutual.map((person) => ({ id: person.userId })),
-    },
+    { section: "mutual" as const, people: ranks(mutual) },
     {
       section: "oneWay" as const,
-      people: oneWay
-        .filter((person) => keptOneWay.has(person.userId))
-        .map((person) => ({ id: person.userId })),
+      people: ranks(oneWay.filter((person) => keptOneWay.has(person.userId))),
     },
   ];
   const mutualIds = new Set(mutual.map((person) => person.userId));
@@ -202,7 +203,8 @@ async function collectionsOf(people: Pick<Loaded["person"], "posts">[]) {
 /**
  * Trade as people: 12 a page, each with every post the feed keeps for them. Page 1 works out the
  * whole order and stores it; later pages go on by position in it, so a ranking or a bump that
- * changes mid-scroll moves no one. An order that is gone, or was built for other filters, is built
+ * changes mid-scroll moves no one but a person a filter takes out of Can swap: they are shown at
+ * their place in One way, and the order is stored again. An order that is gone, or was built for other filters, is built
  * again and the page goes on from the cursor's person. A first-page `person` lists only that person's row, or none, with no further pages.
  */
 export async function peopleFeed(viewerId: string | null, input: PeopleInput) {
@@ -274,32 +276,45 @@ export async function peopleFeed(viewerId: string | null, input: PeopleInput) {
       return found.map((row) => ({ bumpedAt: iso(row.cursor_at)!, userId: row.user_id }));
     },
   );
+  const loaded = new Map<string, Loaded>();
+  const sections = new Map<string, OrderSection | undefined>();
+  let lastRead: OrderRow | undefined;
   const read = await readBatches({
     need: PEOPLE_PAGE_SIZE,
     budget: readBudget(EXTRA_PEOPLE_READS),
-    fetch: reader.fetch,
-    load: (rows) =>
-      loadPeople(
+    fetch: async (limit) => {
+      const batch = await reader.fetch(limit);
+      lastRead = batch.rows.at(-1) ?? lastRead;
+      const found = await loadPeople(
         ctx,
         query,
-        rows.map((row) => row.id),
-      ),
+        batch.rows.map((row) => row.id),
+      );
+      for (const one of found) loaded.set(one.person.userId, one);
+      if (mode !== "any") return batch;
+      const left = new Set<string>();
+      for (const { id, section: ranked } of batch.rows) {
+        const section = sectionOf(ranked, loaded.get(id)?.person.posts ?? []);
+        sections.set(id, section);
+        if (ranked === "mutual" && section === "oneWay") left.add(id);
+      }
+      return left.size > 0 ? reader.toOneWay(left) : batch;
+    },
+    load: async (rows) => rows.flatMap((row) => loaded.get(row.id) ?? []),
   });
-  const sectionOf = new Map(order.people.map((entry) => [entry.id, entry.section]));
 
   const people = read.taken.map(({ person }) => ({
     ...person,
-    section:
-      mode === "any"
-        ? sectionOf.get(person.userId) === "mutual"
-          ? ("mutual" as const)
-          : ("oneWay" as const)
-        : undefined,
+    section: sections.get(person.userId),
   }));
 
-  const last = read.dry ? undefined : read.examined;
+  // a batch whose people all moved further on examined no one, and the feed still goes on
+  const last = read.dry ? undefined : (read.examined ?? lastRead);
   const lastTaken = read.taken.at(-1);
-  if (last && built) await savePeopleOrder(viewerId, token, filters, order);
+  const moved = reader.people() !== order.people;
+  const kept = moved ? { ...order, people: reader.people() } : order;
+  const keptToken = moved ? orderToken(filters, kept) : token;
+  if (last && (built || moved)) await savePeopleOrder(viewerId, keptToken, filters, kept);
 
   return {
     people,
@@ -309,7 +324,7 @@ export async function peopleFeed(viewerId: string | null, input: PeopleInput) {
         (lastTaken ? iso(lastTaken.newest)! : (cursor?.bumpedAt ?? new Date(0).toISOString())),
       userId: last.id,
       lead,
-      order: token,
+      order: keptToken,
       at: reader.position(),
     },
     collections: await collectionsOf(people),
