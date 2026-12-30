@@ -40,7 +40,7 @@ One new read in `services/objekt/reprint.ts`, `reprintedSlugs()`: the distinct c
 
 The read takes 1.2 to 5.0 s on production (task 1.2), too long for a dialog that asks again at each choice. So the worker makes it and keeps the answer in Redis, and the API reads it there (the owner, 2026-12-31).
 
-- **What is kept:** `list:reprinted-slugs:1`, a JSON array of the slugs, for 3 hours. Key, lifetime and read stand together in `reprint.ts`, which both sides import. One `SET` writes it whole, so no reader finds half of it. An empty answer is never kept by the worker.
+- **What is kept:** `list:reprinted-slugs:1`, a JSON array of the slugs, for 3 hours. Key and lifetime are in `lib/reprinted-slugs.ts` and the read in `services/objekt/reprint.ts`, which both sides import. One `SET` writes it whole, so no reader finds half of it. An empty answer is never kept by the worker.
 - **When the worker reads:** at the first RS rule of a run, once however many there are, and never from Redis, since that is how a run learns of a new reprint: it inserts the row, and the row alerts as any new want. A run with no RS rule reads only when the kept set is gone or over an hour old. The dialog then finds a set before the first RS rule exists, for at most one read an hour. Until that first rule is saved, a new reprint can be missing from the dialog for an hour and one run.
 - **When the API reads:** only when Redis has none, or can't be reached. It keeps its answer under the same key, so the slow read is made once. An empty one it keeps for a second.
 - **The caller passes the set in.** The worker can't import Redis from the API (`import-boundary.test.ts`), and `readRule` refuses an RS rule without a set.
@@ -61,7 +61,11 @@ A rule with a version writes no row for a collection that the list wants by hand
 | Any rule | Original or RS | Any |
 | Original rule | RS rule | both |
 
-One statement keeps it: `dropCovered(tx, listId)` deletes the rows of the list's versioned rules whose collection has a row by hand or from an Any rule. It runs, under the list's lock, after each write that can add such a row: `addToList`, import, both copies, `addRule`, `updateRule` and `detachRule`. The sync of a versioned rule leaves the same collections out.
+One statement keeps it: `dropCovered(tx, listId)` deletes the rows of the list's versioned rules whose collection has a row by hand or from an Any rule. It runs, under the list's lock, after each write that can add such a row: `addToList`, import, both copies, `detachRule`, and the sync of an Any rule. That sync is behind `addRule`, `updateRule` and the refresh, which adds rows too: an Any rule wants a collection again when the owner's last copy of it leaves. The sync of a versioned rule leaves the same collections out.
+
+`list.setCount` and `list.setVersion` insert rows by hand as well, but only of a collection the list already has by hand, so nothing is left to drop.
+
+A copy takes a rule's rows only while the source rule still has the version read a moment before. If it changed in between, the copied rule starts empty and the next refresh fills it.
 
 Nothing runs when an entry by hand is removed. The refresh brings the rule's row back. Until then the list doesn't want the collection, which can cost a match for 10 minutes and can't make a wrong one. A forgotten writer, or an old web process during the deploy, errs the same way.
 
@@ -84,7 +88,9 @@ On production 309 of the 373 rules that could take a version skip what is owned.
 - An objekt wanted before and after is not a new want, so nobody is alerted about copies already listed. Alerts for later listings follow the version, and `toldOf` already says which version an Any alert was about.
 - An objekt wanted only since the change is a new row, and alerts. Any to RS does this for what the owner holds as an original; RS to Any for what had no reprint. That is what adding a rule does today.
 
-`updateRule` must take `lockList` before it updates the rule, and the refresh before it syncs a versioned rule. Everything else locks the list first, so the other order could deadlock.
+`updateRule` takes `lockList` before it updates the rule, and the refresh before it syncs any rule, since an Any rule's sync drops rows of the others. Everything else locks the list first, so the other order could deadlock. `deleteRule` takes it too: its cascade and a `dropCovered` delete the same rows, not always in the same order.
+
+The indexer is read before the lock. So a request that names no version checks under the lock that the version it keeps is still the one it read, and starts over if not.
 
 ### 6. Two readers do change
 
