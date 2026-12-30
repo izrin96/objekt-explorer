@@ -1,3 +1,5 @@
+import type { ObjektVersion } from "@repo/lib/reprint";
+
 import type { BrowseMatchMode, PeopleCursor, PostType } from "../schemas/trade";
 
 export const EXTRA_PEOPLE_READS = 3;
@@ -130,12 +132,16 @@ export function ordersFingerprint(filters: {
   mode: BrowseMatchMode;
   listId: number | null;
   lead: string | null;
+  version?: ObjektVersion;
 }) {
   const facets = Object.entries(filters.facets)
     .toSorted(([a], [b]) => a.localeCompare(b))
     .map(([key, values]) => [key, values.toSorted((a, b) => a.localeCompare(b))]);
-  const { type, slug, mode, listId, lead } = filters;
-  return new Bun.CryptoHasher("sha1")
-    .update(JSON.stringify({ facets, type, slug, mode, listId, lead }))
-    .digest("hex");
+  const { type, slug, mode, listId, lead, version } = filters;
+  return (
+    new Bun.CryptoHasher("sha1")
+      // JSON leaves an absent version out, so orders stored without one still match
+      .update(JSON.stringify({ facets, type, slug, mode, listId, lead, version }))
+      .digest("hex")
+  );
 }

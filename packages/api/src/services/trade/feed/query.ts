@@ -74,6 +74,18 @@ const hasEntryIn = (listIds: SQL, slugs: string[]) =>
 const slugIn = (slugs: string[]) => sql`e.collection_slug = ANY(${sql.param(slugs)}::text[])`;
 
 /**
+ * Whether a post may keep something under RS: a lead on `reprintLists`, or a want in `slugs` that
+ * is not for the original. Wider than what stage 2 keeps, never narrower.
+ */
+const mayHoldReprint = (reprintLists: number[], slugs: string[]) =>
+  sql`(posts.id = ANY(${sql.param(reprintLists)}::int[]) OR EXISTS (
+    SELECT 1 FROM list_entries e
+    WHERE e.list_id = CASE WHEN posts.type = 'want' THEN posts.id ELSE posts.partner_id END
+      AND ${slugIn(slugs)}
+      AND e.version IS DISTINCT FROM 'original'
+  ))`;
+
+/**
  * Whether a side of the post holds a collection of the viewer's that matches it. The sides come
  * from the `posts` row itself: a join back to `on_trade` scans all of it for every post.
  */
@@ -114,6 +126,8 @@ export type FeedQuery = {
   viewerId: string | null;
   type: PostType;
   slugs: string[] | null;
+  /** set for RS alone: the have and sale lists that hold a reprint of one of `slugs` */
+  reprintLists?: number[];
   slug: string | null;
   /** the viewer's slugs by the post side they match, when matching is on */
   matches: MatchIndex | null;
@@ -135,7 +149,13 @@ export function feedWhere(query: FeedQuery): SQL[] {
     }
   }
   if (query.type !== "all") where.push(TAG_WHERE[query.type]);
-  if (query.slugs) where.push(hasEntryIn(sql`posts.id, posts.partner_id`, query.slugs));
+  if (query.slugs) {
+    where.push(
+      query.reprintLists
+        ? mayHoldReprint(query.reprintLists, query.slugs)
+        : hasEntryIn(sql`posts.id, posts.partner_id`, query.slugs),
+    );
+  }
   if (query.slug !== null) where.push(hasEntryIn(sql`posts.id, posts.partner_id`, [query.slug]));
   if (query.matches) {
     where.push(matchesIndex(query.matches));

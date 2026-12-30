@@ -100,6 +100,10 @@ const browseFiltersSchema = collectionFiltersSchema.extend({
     .string()
     .optional()
     .meta({ description: "Only posts holding this collection, by its slug" }),
+  version: z.enum(OBJEKT_VERSIONS).optional().meta({
+    description:
+      "Narrows each post to originals (`original`) or reprints (`reprint`). An objekt whose version is not known is left out",
+  }),
   match: z.enum(BROWSE_MATCH_MODES).optional().meta({
     description:
       "Signed in only: `any` keeps people whose posts match your lists, `mutual` those you can swap with both ways. None is `off`",
