@@ -37,7 +37,7 @@ A collection that can be a reprint has 5 listings at the median, 32 at p99 and 5
 1. **Recent listings.** Entries of discoverable sale lists, of the collections in `slugs`, created since `REPRINT_2026.opensAt`. An entry is never older than the copy it names, and neither column is ever changed, so an older entry is an original. `reprintSides()` on Trade rests on the same fact.
 2. **Their marks.** `versionsOfCopies` in the indexer. It gives RS, Original, or null for a copy too new to be marked. A token the indexer lacks counts as too new.
 
-It returns two arrays, tokens and `reprint` or `unknown`, without the originals. `slugs` are the collections that can be a reprint. The web passes `reprintableSlugs()`, which is cached. The worker can't load Redis, so it reads them from the indexer with the same facets.
+It returns two arrays, tokens and `reprint` or `unknown`, without the originals and with each token once, and `since`, the moment step 1 began. `slugs` are the collections that can be a reprint. The web passes `reprintableSlugs()`, which is cached. The worker can't load Redis, so it reads them with `fetchReprintableSlugs()`, from the indexer with the same facets. The choice of `reprint` and `unknown` is `listingMarks` in `lib/listing-versions.ts`.
 
 **Why too new is its own answer.** Counted as Original, an RS bought and listed within 25 minutes would set the Original's floor, which is the fault this change repairs. Trade treats it the same way (`web-trade-browse`, Version not known on Trade).
 
@@ -151,13 +151,12 @@ Six nullable columns on `collection_price_history`: `original_floor_usd`, `origi
 
 ```sql
 SELECT set_config('lock_timeout', '2s', true);
-ALTER TABLE "collection_price_history"
-  ADD COLUMN "original_floor_usd" real,
-  ADD COLUMN "original_median_usd" real,
-  ADD COLUMN "original_listing_count" integer,
-  ADD COLUMN "reprint_floor_usd" real,
-  ADD COLUMN "reprint_median_usd" real,
-  ADD COLUMN "reprint_listing_count" integer;
+ALTER TABLE "collection_price_history" ADD COLUMN "original_floor_usd" real;
+ALTER TABLE "collection_price_history" ADD COLUMN "original_median_usd" real;
+ALTER TABLE "collection_price_history" ADD COLUMN "original_listing_count" integer;
+ALTER TABLE "collection_price_history" ADD COLUMN "reprint_floor_usd" real;
+ALTER TABLE "collection_price_history" ADD COLUMN "reprint_median_usd" real;
+ALTER TABLE "collection_price_history" ADD COLUMN "reprint_listing_count" integer;
 ```
 
 - Nullable with no default: a change to the catalogue only, no rewrite of the table (72 MB locally, 617,870 rows).

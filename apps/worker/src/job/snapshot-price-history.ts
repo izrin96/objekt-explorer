@@ -1,12 +1,13 @@
 import { utcDate } from "@repo/api/schemas/price-history";
 import { fetchPriceSnapshot } from "@repo/api/services/market/aggregate";
+import { fetchReprintableSlugs, listingVersions } from "@repo/api/services/market/versions";
 import { db } from "@repo/db";
 import { collectionPriceHistory, currencyRates } from "@repo/db/schema";
 import { and, eq, sql } from "drizzle-orm";
 
 import { log } from "../lib/log";
 
-// 6 parameters a row, far below Postgres's 65,535
+// 12 parameters a row, far below Postgres's 65,535
 const CHUNK = 1000;
 const priceLog = log("price-history");
 
@@ -25,9 +26,12 @@ export async function snapshotPriceHistory(rates?: Record<string, number>) {
   }
 
   const date = utcDate(new Date());
+  // before the transaction, so a slow indexer holds no lock on the table
+  const reprintable = await fetchReprintableSlugs();
+  const marks = await listingVersions(db, reprintable);
 
   const written = await db.transaction(async (tx) => {
-    const snapshot = await fetchPriceSnapshot(tx, usdRates);
+    const snapshot = await fetchPriceSnapshot(tx, usdRates, reprintable, marks);
 
     for (let i = 0; i < snapshot.length; i += CHUNK) {
       await tx
@@ -40,6 +44,12 @@ export async function snapshotPriceHistory(rates?: Record<string, number>) {
             medianUsd: row.medianUsd,
             listingCount: row.listingCount,
             pricedCount: row.pricedCount,
+            originalFloorUsd: row.originalFloorUsd,
+            originalMedianUsd: row.originalMedianUsd,
+            originalListingCount: row.originalListingCount,
+            reprintFloorUsd: row.reprintFloorUsd,
+            reprintMedianUsd: row.reprintMedianUsd,
+            reprintListingCount: row.reprintListingCount,
           })),
         )
         .onConflictDoUpdate({
@@ -49,8 +59,14 @@ export async function snapshotPriceHistory(rates?: Record<string, number>) {
             medianUsd: sql`excluded.median_usd`,
             listingCount: sql`excluded.listing_count`,
             pricedCount: sql`excluded.priced_count`,
+            originalFloorUsd: sql`excluded.original_floor_usd`,
+            originalMedianUsd: sql`excluded.original_median_usd`,
+            originalListingCount: sql`excluded.original_listing_count`,
+            reprintFloorUsd: sql`excluded.reprint_floor_usd`,
+            reprintMedianUsd: sql`excluded.reprint_median_usd`,
+            reprintListingCount: sql`excluded.reprint_listing_count`,
           },
-          setWhere: sql`(${collectionPriceHistory.floorUsd}, ${collectionPriceHistory.medianUsd}, ${collectionPriceHistory.listingCount}, ${collectionPriceHistory.pricedCount}) IS DISTINCT FROM (excluded.floor_usd, excluded.median_usd, excluded.listing_count, excluded.priced_count)`,
+          setWhere: sql`(${collectionPriceHistory.floorUsd}, ${collectionPriceHistory.medianUsd}, ${collectionPriceHistory.listingCount}, ${collectionPriceHistory.pricedCount}, ${collectionPriceHistory.originalFloorUsd}, ${collectionPriceHistory.originalMedianUsd}, ${collectionPriceHistory.originalListingCount}, ${collectionPriceHistory.reprintFloorUsd}, ${collectionPriceHistory.reprintMedianUsd}, ${collectionPriceHistory.reprintListingCount}) IS DISTINCT FROM (excluded.floor_usd, excluded.median_usd, excluded.listing_count, excluded.priced_count, excluded.original_floor_usd, excluded.original_median_usd, excluded.original_listing_count, excluded.reprint_floor_usd, excluded.reprint_median_usd, excluded.reprint_listing_count)`,
         });
     }
 

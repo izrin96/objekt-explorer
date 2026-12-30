@@ -106,6 +106,8 @@ The verifier reads the chain head through the worker's own `INDEXER_RPC_ENDPOINT
 
 `job/snapshot-price-history.ts` writes only today's UTC rows and never touches a past day.
 
+A null `original_listing_count` means only that the row was recorded before the Original and RS were kept apart, so the job fills both counts, 0 included. It needs the indexer for the marks: when that read fails the run writes and removes nothing, and the last record stands.
+
 ## Trade verifier
 
 Deadlines, expiry, stall reminders and the away grace are due against `seenUntil`, never the clock, so an objekt sent before the deadline but read late still verifies the leg. Every automatic accept goes through `acceptPicked` (`locked-trade.ts`), so notes and progress match whichever path accepts. A pending copy with a null `accept_by` gets its deadline from the worker the first time it sees the copy.
