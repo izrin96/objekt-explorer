@@ -1,10 +1,16 @@
 import { ORPCError, os } from "@orpc/server";
+import type { ResponseHeadersPluginContext } from "@orpc/server/plugins";
 import { getRequestHeaders, setResponseHeader } from "@tanstack/react-start/server";
 
+import type { Surface } from "./lib/read-budget";
 import { isStaffRole, roleList } from "./schemas/moderation";
 import { auth } from "./services/account/auth";
 
-const base = os.$context<{ headers?: Headers }>();
+/**
+ * `surface` is the public address a call came through. A read limit (`services/read-limit.ts`)
+ * applies only when it is set.
+ */
+const base = os.$context<{ headers?: Headers; surface?: Surface } & ResponseHeadersPluginContext>();
 
 const requiredAuthMiddleware = base.middleware(async ({ next, context }) => {
   const headers = context.headers ?? getRequestHeaders();

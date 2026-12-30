@@ -198,6 +198,14 @@ const noRawPalette = stringRule(
   "Use the theme's colour tokens (`bg-muted`, `text-destructive`, `border-input`), not a raw Tailwind palette colour; a tint is an opacity modifier on the token (`bg-destructive/8`).",
 );
 
+const focusRingColour = stringRule(
+  new RegExp(
+    `^(?![^]*${CLASS_START}ring-(?!inset\\b|offset-)[a-z])[^]*` +
+      String.raw`focus(?:-visible|-within)?:(?:[a-z-]+:)*ring(?:-[1-9]|-\[\d|(?![\w-]))`,
+  ),
+  "A focus ring with no colour takes the text's colour: name it (`focus-visible:ring-ring`).",
+);
+
 const LINK_WRITE_CALLS = new Set(["set", "values", "onConflictDoUpdate"]);
 
 function touchesKey(node: Node | undefined, key: string): boolean {
@@ -410,6 +418,7 @@ export default {
     "cron-safe-run": cronSafeRun,
     "no-arbitrary-spacing": noArbitrarySpacing,
     "no-raw-palette": noRawPalette,
+    "focus-ring-colour": focusRingColour,
     "table-writer": tableWriter,
     "sentry-init-scrubbed": sentryInitScrubbed,
   },

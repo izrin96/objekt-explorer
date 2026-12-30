@@ -9,6 +9,7 @@ import {
   forYouSearchSchema,
   matchBlockOf,
   matchModeOf,
+  offersVersion,
   oldPersonLink,
   postTypeOf,
   toBrowseInput,
@@ -346,5 +347,34 @@ describe("matchBlockOf", () => {
     expect(
       matchBlockOf([{ ...list("#P-017", "have", true), ...silent }, list("spares", "have")], true),
     ).toEqual({ kind: "unbound", lists: ["spares"] });
+  });
+});
+
+describe("version", () => {
+  test("goes into the feed input, and none is undefined", () => {
+    const input = (search: Record<string, unknown>) =>
+      toBrowseInput(parse(search), artists, [], "browse", lists).version;
+    expect(input({ version: "reprint" })).toBe("reprint");
+    expect(input({ version: "original" })).toBe("original");
+    expect(input({})).toBeUndefined();
+    expect(input({ version: "first" })).toBeUndefined();
+  });
+
+  test("is kept by the redirects between Browse and For you", () => {
+    expect(browseRedirect(parse({ match: "any", version: "reprint" }))?.search.version).toBe(
+      "reprint",
+    );
+    const forYou = forYouSearchSchema.parse({ match: "they_have", version: "reprint" });
+    expect(forYouNormalise(forYou)?.version).toBe("reprint");
+    expect(forYouFallback(forYou).version).toBe("reprint");
+  });
+
+  test("is offered when it can do something", () => {
+    expect(offersVersion(["idntt"], {})).toBe(false);
+    expect(offersVersion(["idntt", "artms"], {})).toBe(true);
+    expect(offersVersion(["tripleS"], {})).toBe(true);
+    expect(offersVersion([], {})).toBe(true);
+    expect(offersVersion(["idntt"], { slug: "atom01-seoyeon-204z" })).toBe(true);
+    expect(offersVersion(["idntt"], { version: "reprint" })).toBe(true);
   });
 });

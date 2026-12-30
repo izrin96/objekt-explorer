@@ -3,11 +3,13 @@ import { describe, expect, test } from "bun:test";
 import { FEED_SETS, PREVIEW_LIMIT, SET_TILE_SLUGS, SOLO_PREVIEW_LIMIT } from "../schemas/trade";
 import type { PostSays } from "../schemas/trade-ratio";
 import {
+  askedSideOf,
   firstSlug,
   assemblePost,
   fullSide,
   stackAsk,
   highestRatio,
+  keepsVersion,
   listMatchesOf,
   previewSide,
   tradeableEntries,
@@ -49,7 +51,13 @@ const entry = (id: number, slug: string, objektId: string | null = null): FeedEn
   objektId,
 });
 
-const NO_FILTER = { slugs: null, slug: null, onlyMatches: false } as const;
+const NO_FILTER = {
+  slugs: null,
+  slug: null,
+  onlyMatches: false,
+  version: null,
+  asked: null,
+} as const;
 
 describe("ownership", () => {
   const untradeable = new Set([
@@ -258,6 +266,8 @@ describe("assemblePost", () => {
       slugs: new Set(["want-a", "want-b"]),
       slug: null,
       onlyMatches: true,
+      version: null,
+      asked: null,
     });
     expect(sideOf(post, "want")?.items.map((item) => item.slug)).toEqual(["want-a"]);
     expect(sideOf(post, "want")?.others).toBe(2);
@@ -1681,5 +1691,225 @@ describe("versions", () => {
     ]);
     const post = assemblePost(pairPosts([wanting])[0]!, () => covered, holdsReprint, NO_FILTER);
     expect(post?.match?.youHave).toBe(0);
+  });
+});
+
+const REPRINTABLE: ReadonlySet<string> = new Set(["can", "can-b", "can-c"]);
+const original = { chosen: "original", reprintable: REPRINTABLE } as const;
+const reprint = { chosen: "reprint", reprintable: REPRINTABLE } as const;
+
+describe("keepsVersion", () => {
+  const cases: [string, "have" | "sale" | "want", Partial<FeedEntry>, boolean, boolean][] = [
+    ["a marked copy", "have", { objektId: "t", reprint: true }, false, true],
+    ["an unmarked copy", "have", { objektId: "t" }, true, false],
+    ["an undecided copy", "sale", { objektId: "t", undecided: true }, false, false],
+    ["an entry with no copy", "have", {}, false, false],
+    ["a want for Original", "want", { version: "original" }, true, false],
+    ["a want for RS", "want", { version: "reprint" }, false, true],
+    ["a want for Any", "want", {}, true, true],
+  ];
+
+  test.each(cases)("%s of a collection that can be a reprint", (_, role, over, asOrig, asRs) => {
+    const kept = { ...entry(1, "can"), ...over };
+    expect(keepsVersion(role, kept, original)).toBe(asOrig);
+    expect(keepsVersion(role, kept, reprint)).toBe(asRs);
+  });
+
+  // a version or a mark there would contradict canBeReprint, so only the unsaid cases exist
+  test.each(cases.filter(([, , over]) => !over.version && !over.reprint))(
+    "%s of a collection that can't is Original",
+    (_, role, over) => {
+      const kept = { ...entry(1, "cannot"), ...over };
+      expect(keepsVersion(role, kept, original)).toBe(true);
+      expect(keepsVersion(role, kept, reprint)).toBe(false);
+    },
+  );
+
+  test("a version the entry says goes before what its collection allows", () => {
+    const wanted: FeedEntry = { ...entry(1, "cannot"), version: "original" };
+    expect(keepsVersion("want", wanted, original)).toBe(true);
+    expect(keepsVersion("want", wanted, reprint)).toBe(false);
+  });
+
+  test("a covered rule entry asks for nothing", () => {
+    const covered: FeedEntry = { ...entry(1, "can"), ruleId: 5, covered: true };
+    expect(keepsVersion("want", covered, original)).toBe(false);
+    expect(keepsVersion("want", covered, reprint)).toBe(false);
+  });
+});
+
+describe("assemblePost with a version", () => {
+  const [pair] = pairPosts([
+    list({ id: 1, listType: "have", linkedListId: 2 }),
+    list({ id: 2, listType: "want" }),
+  ]);
+  const [solo] = pairPosts([list({ id: 1, listType: "have" })]);
+  const copy = (id: number, slug: string, over: Partial<FeedEntry> = {}): FeedEntry => ({
+    ...entry(id, slug, `t${id}`),
+    ...over,
+  });
+  const haveSide = (entries: FeedEntry[], version: typeof original | typeof reprint) =>
+    assemblePost(solo!, () => entries, null, { ...NO_FILTER, version })?.sides[0];
+
+  test("a mixed stack gives one tile with the count and mark of what is kept", () => {
+    const stack = [copy(1, "can"), copy(2, "can"), copy(3, "can", { reprint: true })];
+    const rs = haveSide(stack, reprint);
+    expect(rs?.items).toEqual([{ entryId: 3, slug: "can", qty: 1, reprint: true }]);
+    expect(rs).toMatchObject({ copyCount: 1, others: 2 });
+    const first = haveSide(stack, original);
+    expect(first?.items).toEqual([{ entryId: 2, slug: "can", qty: 2 }]);
+    expect(first).toMatchObject({ copyCount: 2, others: 1 });
+  });
+
+  test("a set with one reprint stays whole", () => {
+    const set = { id: 7, size: 2, price: null, asks: null };
+    const members = [copy(1, "can", { set }), copy(2, "can", { set, reprint: true })];
+    const side = haveSide([...members, copy(3, "can-b")], reprint);
+    expect(side?.sets).toMatchObject([{ id: 7, slugs: ["can", "can"] }]);
+    expect(side).toMatchObject({ items: [], copyCount: 2, others: 1, setCopies: 2 });
+  });
+
+  test("a rule tile counts and pictures only what is kept", () => {
+    const wanted: FeedEntry[] = [
+      { ...entry(1, "can"), ruleId: 5 },
+      { ...entry(2, "can-b"), ruleId: 5, covered: true },
+      { ...entry(3, "cannot"), ruleId: 5 },
+    ];
+    const side = assemblePost(pair!, (id) => (id === 2 ? wanted : []), null, {
+      ...NO_FILTER,
+      version: reprint,
+    })?.sides.find((found) => found.role === "want");
+    expect(side?.rules).toMatchObject([{ ruleId: 5, count: 1, total: 3, samples: ["can"] }]);
+    expect(side?.others).toBe(2);
+  });
+
+  test("a post with nothing left is null", () => {
+    const filter = { ...NO_FILTER, version: reprint };
+    expect(assemblePost(solo!, () => [copy(1, "can")], null, filter)).toBeNull();
+  });
+
+  describe("with a Post type", () => {
+    const [selling] = pairPosts([
+      list({ id: 1, listType: "sale", linkedListId: 2, takesSwaps: true }),
+      list({ id: 2, listType: "want" }),
+    ]);
+    const kept = (
+      sold: FeedEntry[],
+      wanted: FeedEntry[],
+      type: "all" | "wtt" | "wtb" | "wts",
+      version: typeof original | typeof reprint | null = reprint,
+    ) =>
+      assemblePost(selling!, (id) => (id === 1 ? sold : wanted), null, {
+        ...NO_FILTER,
+        version,
+        asked: askedSideOf(type, version),
+      }) !== null;
+    const plain = [copy(1, "can")];
+    const marked = [copy(2, "can", { reprint: true })];
+    const takesAny = [entry(3, "can")];
+    const takesOriginal: FeedEntry[] = [{ ...entry(4, "can"), version: "original" }];
+
+    test("WTS keeps a post by what it sells", () => {
+      expect(kept(marked, takesOriginal, "wts")).toBe(true);
+      expect(kept(plain, takesAny, "wts")).toBe(false);
+      expect(kept(marked, takesAny, "wts", original)).toBe(false);
+    });
+
+    test("WTB keeps a post by what it wants", () => {
+      expect(kept(plain, takesAny, "wtb")).toBe(true);
+      expect(kept(marked, takesOriginal, "wtb")).toBe(false);
+    });
+
+    test("WTT and every type keep a post by either side", () => {
+      for (const type of ["wtt", "all"] as const) {
+        expect(kept(plain, takesAny, type)).toBe(true);
+        expect(kept(marked, takesOriginal, type)).toBe(true);
+      }
+    });
+
+    test("with no version a type asks nothing of a side", () => {
+      expect(kept(plain, [], "wtb", null)).toBe(true);
+    });
+  });
+});
+
+describe("assemblePost with a version and Only matches", () => {
+  const [pair] = pairPosts([
+    list({ id: 1, listType: "have", linkedListId: 2 }),
+    list({ id: 2, listType: "want" }),
+  ]);
+  const nothing = new Map<string, number[]>();
+  const viewerHaving = (...keys: string[]) => {
+    const have = new Map(keys.map((key) => [key, [7]]));
+    return {
+      have,
+      want: nothing,
+      tradeHave: have,
+      saleHave: nothing,
+      tradeWant: nothing,
+      saleWant: nothing,
+    };
+  };
+  const wanted: FeedEntry[] = [entry(1, "can"), { ...entry(2, "can-b"), version: "reprint" }];
+  const onlyOriginal = viewerHaving("can", "can#original", "can-b", "can-b#original");
+  const both = viewerHaving(
+    "can",
+    "can#original",
+    "can#reprint",
+    "can-b",
+    "can-b#original",
+    "can-b#reprint",
+  );
+  // a copy too new to be marked has only the plain key
+  const undecided = viewerHaving("can", "can-b");
+
+  const shown = (
+    viewer: ReturnType<typeof viewerHaving>,
+    version: typeof original | typeof reprint | null,
+    onlyMatches = true,
+  ) => {
+    const post = assemblePost(pair!, (id) => (id === 2 ? wanted : []), viewer, {
+      ...NO_FILTER,
+      onlyMatches,
+      version,
+    });
+    const side = post?.sides.find((found) => found.role === "want");
+    return { slugs: side?.items.map((item) => item.slug) ?? [], match: post?.match };
+  };
+
+  test("keeps a want only where the viewer holds that version", () => {
+    expect(shown(onlyOriginal, reprint).slugs).toEqual([]);
+    expect(shown(onlyOriginal, original).slugs).toEqual(["can"]);
+    expect(shown(both, reprint).slugs).toEqual(["can-b", "can"]);
+    expect(shown(both, original).slugs).toEqual(["can"]);
+    expect(shown(undecided, reprint).slugs).toEqual([]);
+    expect(shown(undecided, original).slugs).toEqual([]);
+  });
+
+  test("a collection that can't be a reprint needs any copy, as Original", () => {
+    const post = assemblePost(
+      pair!,
+      (id) => (id === 2 ? [entry(1, "cannot")] : []),
+      viewerHaving("cannot"),
+      { ...NO_FILTER, onlyMatches: true, version: original },
+    );
+    expect(post?.sides.find((side) => side.role === "want")?.items).toHaveLength(1);
+  });
+
+  test("without Only matches the want stays", () => {
+    expect(shown(onlyOriginal, reprint, false).slugs).toEqual(["can", "can-b"]);
+  });
+
+  test("the match counts don't move with the version", () => {
+    const two = [...wanted, entry(3, "can-c")];
+    const viewer = viewerHaving("can", "can#original", "can-c", "can-c#reprint");
+    const matchOf = (version: typeof reprint | null) =>
+      assemblePost(pair!, (id) => (id === 2 ? two : []), viewer, {
+        ...NO_FILTER,
+        onlyMatches: true,
+        version,
+      })?.match;
+    expect(matchOf(reprint)).toEqual(matchOf(null));
+    expect(matchOf(null)).toMatchObject({ youHave: 2 });
   });
 });

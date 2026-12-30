@@ -161,3 +161,15 @@ describe("savePostInputSchema again", () => {
     }
   });
 });
+
+describe("version filter", () => {
+  test("takes either version, or none", () => {
+    expect(peopleInputSchema.parse({ version: "original" }).version).toBe("original");
+    expect(peopleInputSchema.parse({ version: "reprint" }).version).toBe("reprint");
+    expect(peopleInputSchema.parse({}).version).toBeUndefined();
+  });
+
+  test("refuses any other value", () => {
+    expect(peopleInputSchema.safeParse({ version: "first" }).success).toBe(false);
+  });
+});

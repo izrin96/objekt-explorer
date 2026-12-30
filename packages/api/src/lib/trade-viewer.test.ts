@@ -112,6 +112,16 @@ test("matchIndexOf gives each slug once, with no version", () => {
   expect(matchIndexOf(two).have).toEqual(["a", "b"]);
 });
 
+test("matchIndexOf for reprints keeps marked copies, and wants a reprint fits", () => {
+  const two = viewerOf({
+    have: index(["a", [1]], ["a#original", [1]], ["b", [2]], ["b#reprint", [2]], ["new", [1]]),
+    tradeWant: index(["any", [3]], ["o#original", [3]], ["r#reprint", [3]]),
+  });
+  const { have, tradeWant } = matchIndexOf(two, true);
+  expect(have).toEqual(["b"]);
+  expect(tradeWant).toEqual(["any", "r"]);
+});
+
 test("narrowViewer drops a list from every key it is under", () => {
   const narrowed = narrowViewer(viewer, { haveListIds: [], wantListIds: [2] });
   expect([...narrowed.want.keys()]).toEqual(["b"]);

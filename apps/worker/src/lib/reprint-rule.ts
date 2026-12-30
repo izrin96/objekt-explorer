@@ -4,7 +4,7 @@ import { REPRINT_2026 } from "@repo/lib/reprint";
 import { pairSpins, type SpinEvent, type SpinMint } from "@repo/lib/spin-pairing";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 
-const OPENING_2026 = Date.parse("2026-12-27T15:00:00Z");
+const OPENING_2026 = Date.parse(REPRINT_2026.opensAt);
 const ARTISTS_2026: ValidObjekt["artist"][] = [...REPRINT_2026.artists];
 const SEASONS_2026: string[] = [...REPRINT_2026.seasons];
 const LATE_DELIVERY_MS = HOUR_MS;

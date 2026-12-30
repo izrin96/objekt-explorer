@@ -1,6 +1,7 @@
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 
 import { iso } from "../../../lib/time";
+import { askedSideOf } from "../../../lib/trade-feed";
 import {
   buildPeopleOrder,
   EXTRA_PEOPLE_READS,
@@ -42,7 +43,7 @@ type Loaded = {
   newest: string;
 };
 
-type PeopleContext = LoadContext & { input: PeopleInput };
+type PeopleContext = LoadContext & Pick<FeedQuery, "reprints"> & { input: PeopleInput };
 
 async function loadPeople(ctx: LoadContext, query: FeedQuery, ids: string[]): Promise<Loaded[]> {
   const rows = await fetchPersonRows(query, ids);
@@ -75,15 +76,20 @@ async function loadPeople(ctx: LoadContext, query: FeedQuery, ids: string[]): Pr
 }
 
 function feedQueryOf(
-  ctx: Pick<PeopleContext, "viewerId" | "input" | "slugs" | "match" | "skipHiddenPosts">,
+  ctx: Pick<
+    PeopleContext,
+    "viewerId" | "input" | "slugs" | "version" | "reprints" | "match" | "skipHiddenPosts"
+  >,
   type: FeedQuery["type"],
 ): FeedQuery {
   return {
     viewerId: ctx.viewerId,
     type,
+    asked: askedSideOf(type, ctx.version),
     slugs: ctx.slugs,
+    reprints: ctx.reprints,
     slug: ctx.input.slug ?? null,
-    matches: ctx.match ? matchIndexOf(ctx.match.compared) : null,
+    matches: ctx.match ? matchIndexOf(ctx.match.compared, ctx.reprints !== undefined) : null,
     skipHiddenPosts: ctx.skipHiddenPosts,
   };
 }
@@ -203,14 +209,25 @@ export async function peopleFeed(viewerId: string | null, input: PeopleInput) {
   const empty = { people: [], nextCursor: undefined, collections: {} };
   const resolved = await resolveFeed(viewerId, input);
   if (!resolved) return empty;
-  const { viewer, slugs, match } = resolved;
+  const { viewer, slugs, match, version, reprints } = resolved;
   const mode = match ? resolved.mode : "off";
   const { cursor } = input;
 
   const lead = cursor ? cursor.lead : input.person;
   const skipHiddenPosts = !(input.person && !cursor);
-  const ctx: PeopleContext = { viewerId, viewer, input, slugs, match, skipHiddenPosts };
-  const query = feedQueryOf(ctx, mode === "mutual" ? "wtt" : input.type);
+  const type = mode === "mutual" ? "wtt" : input.type;
+  const ctx: PeopleContext = {
+    viewerId,
+    viewer,
+    input,
+    asked: askedSideOf(type, version),
+    slugs,
+    version,
+    reprints,
+    match,
+    skipHiddenPosts,
+  };
+  const query = feedQueryOf(ctx, type);
   if (input.person && !cursor) {
     const person = input.person;
     const mutual =
@@ -234,6 +251,7 @@ export async function peopleFeed(viewerId: string | null, input: PeopleInput) {
     mode,
     listId: match?.sides.listId ?? null,
     lead: lead ?? null,
+    version: input.version,
   });
 
   const opened = await openOrder(ctx, mode, query, lead, filters);

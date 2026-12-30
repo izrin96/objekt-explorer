@@ -1,4 +1,4 @@
-import { ArrowClockwiseIcon, UsersThreeIcon, WarningIcon } from "@phosphor-icons/react";
+import { UsersThreeIcon } from "@phosphor-icons/react";
 import type { HolderBucketKey, HolderRow, HoldersOutput } from "@repo/api/schemas/collections";
 import { truncateAddress } from "@repo/lib/address";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -7,9 +7,9 @@ import { PendingStatus } from "@/components/router/pending";
 import { EmptyState } from "@/components/shared/empty-state";
 import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProfileCell } from "@/features/profile/profile-hover-card";
+import { LoadError } from "@/features/trade/load-error";
 import { isSameAddress } from "@/lib/address";
 import { formatCount } from "@/lib/number";
 import { cn } from "@/lib/utils";
@@ -49,17 +49,7 @@ export function HoldersPanel({ slug, physical }: { slug: string; physical: boole
 
   if (holders.isError && summary === undefined) {
     return (
-      <EmptyState
-        icon={WarningIcon}
-        title={m.common_error_loading_data()}
-        bordered={false}
-        action={
-          <Button variant="outline" size="sm" onClick={() => void holders.refetch()}>
-            <ArrowClockwiseIcon />
-            {m.common_error_retry()}
-          </Button>
-        }
-      />
+      <LoadError error={holders.error} bordered={false} onRetry={() => void holders.refetch()} />
     );
   }
 

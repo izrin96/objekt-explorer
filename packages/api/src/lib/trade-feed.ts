@@ -3,7 +3,13 @@ import { type ObjektVersion, wantKey } from "@repo/lib/reprint";
 import { ownRatioSumOf, wantsOf } from "../schemas/offer-ask";
 import { offersSwaps } from "../schemas/open-to";
 import { compareSetSlugs, type SetNameParts, setNameParts } from "../schemas/set-name";
-import { FEED_SETS, PREVIEW_LIMIT, SET_TILE_SLUGS, SOLO_PREVIEW_LIMIT } from "../schemas/trade";
+import {
+  FEED_SETS,
+  type PostType,
+  PREVIEW_LIMIT,
+  SET_TILE_SLUGS,
+  SOLO_PREVIEW_LIMIT,
+} from "../schemas/trade";
 import {
   followedRatio,
   listRatioInForce,
@@ -303,11 +309,38 @@ export function firstSlug(entries: readonly FeedEntry[]): string | undefined {
   return first?.slug;
 }
 
+export type VersionFilter = { chosen: ObjektVersion; reprintable: ReadonlySet<string> };
+
+export type AskedSide = "sale" | "want" | null;
+
+/** With a version chosen, the side that must show something: WTS and RS asks who sells a reprint. */
+export function askedSideOf(type: PostType, version: VersionFilter | null): AskedSide {
+  if (version === null) return null;
+  if (type === "wts") return "sale";
+  return type === "wtb" ? "want" : null;
+}
+
 type PostFilter = {
   slugs: ReadonlySet<string> | null;
   slug: string | null;
   onlyMatches: boolean;
+  version: VersionFilter | null;
+  asked: AskedSide;
 };
+
+export function keepsVersion(
+  role: "have" | "want" | "sale",
+  entry: FeedEntry,
+  { chosen, reprintable }: VersionFilter,
+) {
+  if (entry.covered) return false;
+  const said = entry.version ?? (entry.reprint ? "reprint" : undefined);
+  if (said) return said === chosen;
+  // surely Original, even with no copy named or one too new to be marked
+  if (!reprintable.has(entry.slug)) return chosen === "original";
+  if (role === "want") return true;
+  return chosen === "original" && entry.objektId !== null && !entry.undecided;
+}
 
 function keptWhole(entries: readonly FeedEntry[], keep: (entry: FeedEntry) => boolean) {
   const sets = new Set(entries.filter(keep).flatMap((entry) => entry.set?.id ?? []));
@@ -332,10 +365,17 @@ export function assemblePost<L extends TradeList>(
   const sides = roles.map(({ role, list, entries }) => {
     const index = viewer ? indexFor(role, list, viewer) : null;
     const near = viewer && !filter.onlyMatches ? nearOf(role, list, entries, viewer) : null;
+    const { version } = filter;
+    // on a want side the viewer gives, so they must hold a copy of the chosen version
+    const givable = (found: SlugIndex, entry: FeedEntry) =>
+      role === "want" && version?.reprintable.has(entry.slug)
+        ? found.has(wantKey(entry.slug, version.chosen))
+        : listsFor(found, entry) !== undefined;
     const isRelated = (entry: FeedEntry) =>
       (filter.slugs === null || filter.slugs.has(entry.slug)) &&
       (filter.slug === null || entry.slug === filter.slug) &&
-      (!filter.onlyMatches || (!!index && listsFor(index, entry) !== undefined));
+      (version === null || keepsVersion(role, entry, version)) &&
+      (!filter.onlyMatches || (!!index && givable(index, entry)));
     const related = keptWhole(entries, isRelated);
     const ratios = showsRatio(role, list);
     const rules = ruleTiles(related, index, { ratios, beforeFilters: entries });
@@ -365,7 +405,8 @@ export function assemblePost<L extends TradeList>(
   });
   const drawn = (side: (typeof sides)[number]) =>
     side.items.length + side.more + side.rules.length + (side.sets?.length ?? 0);
-  if (sides.every((side) => drawn(side) === 0)) return null;
+  const { asked } = filter;
+  if (sides.every((side) => (asked && side.role !== asked) || drawn(side) === 0)) return null;
 
   const ratio = shownRatio(says);
   if (!viewer) return { sides, ratio, match: undefined };

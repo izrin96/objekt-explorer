@@ -1,7 +1,9 @@
+import { READ_LIMIT_TEXT } from "../lib/read-budget";
 import { pub } from "../orpc";
 import { activityFeedInputSchema, activityFeedOutputSchema } from "../schemas/activity";
 import { documented, errorResponses, paramDescriptions } from "../schemas/common/documented";
 import { fetchActivityPage } from "../services/activity/feed";
+import { limitRead } from "../services/read-limit";
 
 export const activityRouter = {
   feed: pub
@@ -10,9 +12,13 @@ export const activityRouter = {
       path: "/activity",
       tags: ["Activity"],
       summary: "Recent transfers",
-      spec: (operation) => paramDescriptions(errorResponses(400)(operation)),
+      description: `Calls count towards ${READ_LIMIT_TEXT} To follow new transfers, start at the newest page and stop at the first transfer you already have, instead of reading everything again.`,
+      spec: (operation) => paramDescriptions(errorResponses(400, 429)(operation)),
     })
     .input(activityFeedInputSchema)
     .output(documented(activityFeedOutputSchema))
-    .handler(({ input }) => fetchActivityPage(input)),
+    .handler(async ({ input, context }) => {
+      await limitRead("activity", context);
+      return fetchActivityPage(input);
+    }),
 };
