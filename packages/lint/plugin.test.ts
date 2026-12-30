@@ -170,6 +170,7 @@ test("focus-ring-colour", () => {
   expect(lint(rule, '<div className="focus-visible:ring-0" />')).toBe(0);
   expect(lint(rule, '<div className="focus-visible:ring-2 focus-visible:ring-inset" />')).toBe(1);
   expect(lint(rule, '<div className="focus-visible:after:ring-2" />')).toBe(1);
+  expect(lint(rule, '<div className="focus-within:ring" />')).toBe(1);
 });
 
 test("table-writer", () => {

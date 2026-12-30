@@ -199,7 +199,10 @@ const noRawPalette = stringRule(
 );
 
 const focusRingColour = stringRule(
-  /^(?![^]*(?:^|[\s:!])ring-(?!inset\b|offset-)[a-z])[^]*focus-visible:(?:[a-z-]+:)*ring-(?:[1-9]|\[\d)/,
+  new RegExp(
+    `^(?![^]*${CLASS_START}ring-(?!inset\\b|offset-)[a-z])[^]*` +
+      String.raw`focus(?:-visible|-within)?:(?:[a-z-]+:)*ring(?:-[1-9]|-\[\d|(?![\w-]))`,
+  ),
   "A focus ring with no colour takes the text's colour: name it (`focus-visible:ring-ring`).",
 );
 

@@ -168,7 +168,7 @@ export function ObjektCard<T extends ValidObjekt>({
             interactive && "cursor-pointer",
             interactive && !selected && "focus-visible:ring-ring focus-visible:ring-2",
             selected &&
-              "ring-accent-solid focus-visible:outline-ring ring-[3cqw] focus-visible:outline-2 focus-visible:outline-offset-[calc(3cqw+2px)] focus-visible:outline-solid",
+              "ring-accent-solid ring-[3cqw] focus-visible:outline-2 focus-visible:outline-offset-[calc(1.5cqw-1px)] focus-visible:outline-white focus-visible:outline-solid",
           )}
         >
           <ObjektArtwork
@@ -230,6 +230,7 @@ export function ObjektCard<T extends ValidObjekt>({
           <div
             className={cn(
               "rounded-bl-photocard rounded-tr-photocard absolute top-0 right-0 z-10 flex items-center overflow-hidden",
+              // the clip would cut the corners off a square focus ring
               "[&_button:last-child]:rounded-tr-photocard not-has-[>button]:[&_button]:rounded-bl-photocard [&>button]:rounded-bl-photocard",
               !selected && !selectMode && hoverOnlyClass,
             )}
