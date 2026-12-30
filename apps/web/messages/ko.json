@@ -1806,6 +1806,7 @@
   "offer_accept_ends_two": "수락하면 {a}님, {b}님과의 제안도 취소됩니다.",
   "offer_accept_ends_many": "수락하면 {a}님, {b}님 {more}과의 제안도 취소됩니다.",
   "offer_accept_ends_more": "외 {count}명",
+  "offer_accept_ends_more_label": "외 {count}명, 내 거래에서 보기",
   "offer_decline": "거절",
   "offer_counter": "역제안",
   "offer_lopsided_title": "제안 전체를 수락할까요?",

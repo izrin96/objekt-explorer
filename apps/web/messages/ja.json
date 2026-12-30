@@ -1806,6 +1806,7 @@
   "offer_accept_ends_two": "承諾すると、{a}さん、{b}さんとのオファーもキャンセルされます。",
   "offer_accept_ends_many": "承諾すると、{a}さん、{b}さん{more}とのオファーもキャンセルされます。",
   "offer_accept_ends_more": "ほか{count}人",
+  "offer_accept_ends_more_label": "ほか{count}人、自分の取引で見る",
   "offer_decline": "断る",
   "offer_counter": "対案を出す",
   "offer_lopsided_title": "オファー全体を承諾しますか？",

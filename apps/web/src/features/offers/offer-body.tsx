@@ -130,7 +130,11 @@ export function OfferBody({
         a: chatLink(first),
         b: second && chatLink(second),
         more: (
-          <Link to="/trade/mine" className={LINE_LINK}>
+          <Link
+            to="/trade/mine"
+            aria-label={m.offer_accept_ends_more_label({ count: others.length })}
+            className={LINE_LINK}
+          >
             {m.offer_accept_ends_more({ count: others.length })}
           </Link>
         ),
@@ -263,13 +267,16 @@ export function OfferBody({
       ) : null}
 
       {alsoCancelledLine ? (
-        <p
-          id={alsoCancelledId}
-          className="text-warning-foreground flex items-start gap-1.5 text-xs text-pretty"
-        >
-          <WarningIcon aria-hidden weight="fill" className="mt-px size-3.5 shrink-0" />
-          <span className="min-w-0 wrap-anywhere">{alsoCancelledLine}</span>
-        </p>
+        <>
+          <p className="text-warning-foreground flex items-start gap-1.5 text-xs text-pretty">
+            <WarningIcon aria-hidden weight="fill" className="mt-px size-3.5 shrink-0" />
+            <span className="min-w-0 wrap-anywhere">{alsoCancelledLine}</span>
+          </p>
+          {/* Accept is described by the plain text: the count link's longer name would break the sentence */}
+          <span id={alsoCancelledId} hidden>
+            {alsoCancelledText}
+          </span>
+        </>
       ) : null}
 
       {(open && hydrated) || offer.actions.length > 0 ? (

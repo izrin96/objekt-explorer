@@ -1806,6 +1806,7 @@
   "offer_accept_ends_two": "Accepting also cancels your offers with {a} and {b}.",
   "offer_accept_ends_many": "Accepting also cancels your offers with {a}, {b} and {more}.",
   "offer_accept_ends_more": "{count} more",
+  "offer_accept_ends_more_label": "{count} more, see My trades",
   "offer_decline": "Decline",
   "offer_counter": "Counter",
   "offer_lopsided_title": "Accept the whole offer?",

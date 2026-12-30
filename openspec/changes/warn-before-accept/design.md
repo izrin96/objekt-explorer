@@ -50,12 +50,13 @@ The card already shows the objekts. What it can't show is who else is waiting fo
 | `offer_accept_ends_two` | Accepting also cancels your offers with {a} and {b}. | 수락하면 {a}님, {b}님과의 제안도 취소됩니다. | 承諾すると、{a}さん、{b}さんとのオファーもキャンセルされます。 |
 | `offer_accept_ends_many` | Accepting also cancels your offers with {a}, {b} and {more}. | 수락하면 {a}님, {b}님 {more}과의 제안도 취소됩니다. | 承諾すると、{a}さん、{b}さん{more}とのオファーもキャンセルされます。 |
 | `offer_accept_ends_more` | {count} more | 외 {count}명 | ほか{count}人 |
+| `offer_accept_ends_more_label` | {count} more, see My trades | 외 {count}명, 내 거래에서 보기 | ほか{count}人、自分の取引で見る |
 
-"Accepting", not "This": Decline and Withdraw sit beside it. `{more}` is a slot of its own because it is a link. The card fills the slots with links through `rich` (`components/shared/rich-message.tsx`); the dialog fills them with text.
+"Accepting", not "This": Decline and Withdraw sit beside it. `{more}` is a slot of its own because it is a link. The link is named by the `_label` string, so Accept is described by a hidden copy of the plain sentence. The card fills the slots with links through `rich` (`components/shared/rich-message.tsx`); the dialog fills them with text.
 
 ### 4. A read of its own
 
-`offer.acceptEnds({ offerId })` returns `{ conversationId, name }[]`, newest first, for the card that shows Accept.
+`offer.acceptEnds({ offerId })` returns `{ conversationId, partnerName }[]`, newest first, for the card that shows Accept.
 
 - *A field on the offer view* (`fetchOffers`) would need no second request, but the thread's cache never goes stale and only refreshes for its own conversation. After sending an offer elsewhere, coming back would show a card without the line. It would also run for every thread, My trades and the moderation report.
 
@@ -69,7 +70,7 @@ The web query is on only while the card has Accept, and has a stale time of 0. `
 
 ### 5. When the read fails or is late
 
-The query's error is not shown and Accept never waits for it. That is today's behaviour, so no one is worse off, and a "couldn't check" line would worry people about nothing.
+The query's error is not shown and Accept never waits for it. The card names offers only from a read of its own that has landed, never from the cache while that read is in flight or failing. That is today's behaviour, so no one is worse off, and a "couldn't check" line would worry people about nothing.
 
 A late line does not move Accept under a finger in the usual case: the thread stays pinned to its end when its content grows, so the card grows upwards.
 
