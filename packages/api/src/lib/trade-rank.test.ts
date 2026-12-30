@@ -27,6 +27,7 @@ import {
   PARTNER_LIMIT,
   rankPartners,
   recount as recountWith,
+  startsFromCollections,
   toPartnerIdentity,
   toRanked,
   viewerPostOf,
@@ -1249,6 +1250,18 @@ describe("copyPairsOf", () => {
     );
     expect(read.length).toBeGreaterThan(0);
     for (const key of read) expect(asked.has(key)).toBe(true);
+  });
+});
+
+describe("startsFromCollections", () => {
+  test.each([
+    [0, 0, true],
+    [999, 0, true],
+    [600, 400, true],
+    [600, 401, false],
+    [0, 1001, false],
+  ])("%i wanted and %i to trade: %p", (want, have, starts) => {
+    expect(startsFromCollections({ want: slugs("w", want), have: slugs("h", have) })).toBe(starts);
   });
 });
 

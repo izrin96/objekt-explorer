@@ -12,6 +12,7 @@ Part of `packages/api/AGENTS.md`, which points here.
 - A want list's Open to is two booleans: Swaps only is `match_have` true and `match_sale` false, Swaps or buying both true, Buying only `match_have` false and `match_sale` true.
 - A have list counts only against a want list with `match_have`, a sale list only against one with `match_sale`.
 - `candidates.ts` CTEs keep row estimates the planner can trust: read the real `list_entries`, take the viewer's own lists (`my_lists`) and union flags by `LEFT JOIN`, and match no side to its post through a two-column `IN`. A CTE estimated at one row turns the joins after it into nested loops, which took production's main database down on 2026-11-21.
+- For you's ranking has two starts, chosen by `startsFromCollections` (`lib/trade-rank.ts`). Up to 1,000 collections it reads the entries that share one of the viewer's collections; above that, and for named people (`ownerIds`), it reads the partner lists' entries. The first start runs with `enable_nestloop` off, because the planner misjudges those entries: left free, 6 of 40 viewers took over 6 seconds. Time a change to either start on several sizes of viewer, and compare the answers inside one snapshot.
 - A read about named posts limits `on_trade` through `postsCteFor(onTrade)`, as `alertPostsSql` does with `onTradeRowsSql(... AND tp.id = ANY(...))`, and never filters `posts` afterwards: `on_trade` is referenced three times, so Postgres materializes it over every post on Trade. `fetchTradeCandidates` limits it the same way to the people it is asked about (`tp.user_id`).
 - A test on each post reads its sides from the `posts` row, never by joining back to `on_trade`: a CTE has no index, so that join scans every side on Trade once per post.
 
@@ -23,6 +24,7 @@ Which version a want asks for is in `docs/lists.md` (Wants of one version). On t
 - The viewer's indexes are keyed by match key. Look an entry up with `listsFor` (`lib/trade-viewer.ts`), never with `index.has(entry.slug)`; `matchIndexOf` gives the plain slugs that SQL takes.
 - A cached post entry stays undecided until its cache ends, up to 15 minutes past the 25. That can cost a match and never makes a wrong one.
 - The worker passes its own `undecidedSince` to `mutualPartnerIds`, so that an alert and Can swap agree on a copy just marked.
+- The feed's `version` filter runs in stage 2: `keepsVersion` (`lib/trade-feed.ts`) alone says what Original and RS keep, and a copy whose version is not known shows under neither. `reprintSides` (`services/trade/feed/reprints.ts`) only gives stage 1 a wider set for RS, so that pages fill. A change to what `keepsVersion` keeps under RS needs `mayHoldReprint` and `matchesIndex` (`feed/query.ts`) to stay as wide. With a version chosen, WTS keeps a post by its sale side alone and WTB by its want side (`askedSideOf`).
 
 ### Caches and Redis
 
@@ -58,7 +60,17 @@ Writers:
 - `list.edit` takes no Trade state. Off Trade, its Open to and `takes_swaps` writes are a `CASE` that keeps the stored flags if the list went on Trade, or was paired, since it was read.
 - A side a save drops goes to `writePosts` as `removed`, never `off`: an off side would get a row of its own, and every insert spends a post number that never returns.
 
-Reads:
+### A post's ratio
+
+`trade_post.ratio_give` and `ratio_get` hold what a Swap post asks, any `give` of the owner's for `get` of the other's, as typed (4 for 4 is not 1 for 1).
+
+- **Null, null:** the owner never said, and the post reads its lists' Ratio for all on each tile, as every post did before the columns.
+- **1, 1:** the owner said it has no ratio. It is not the same as null, or removing the ratio would bring a list's back.
+- **`postRatioOf`** (`schemas/trade-ratio.ts`) is the only reader. It ignores the columns of a Sell or Buy post, whose deal is a price: a build from before the columns leaves them there when it changes a post's kind. `savePost` stores null for one, and keeps the stored pair when the input names no `ratio`, which is what an older tab sends. Saving a ratio bumps nothing.
+- **An entry's own ratio and its list's stay apart in the cached entries.** `assemblePost` and `fullSide` put the list's on the tiles only for a post that never said its own, since the post's ratio is not in the cache.
+- **Tiles with their own ratio lead their rank** (match, near match, the rest) in `rankedStacks`, or their chips would hide behind "+N". Not on a side whose list's ratio is on every tile.
+
+### Reading posts
 
 - **Posts are built per row**: a list in two rows is in two posts, each taking its row's Trade state and bump (`sideStateOf`, `sideStateSql`).
 - **A read that names only a list takes the union** of its sides (`listTradeStateSql`); a read about a list as such stays on `lists`.

@@ -44,6 +44,8 @@ type HydratedOffer = {
   ask_amount: string | null;
   ask_currency: string | null;
   ask_unpriced: number | null;
+  ask_ratio_give: number | null;
+  ask_ratio_get: number | null;
   note: string | null;
   caution: string[] | null;
   created_at: string;
@@ -69,6 +71,7 @@ type HydratedOffer = {
     wanted: boolean,
     asked: boolean,
     byVersion: boolean,
+    gone: boolean,
   ][];
 };
 
@@ -87,6 +90,7 @@ export async function fetchOffers(
     SELECT o.id, o.conversation_id, o.from_user_id, o.to_user_id, o.parent_id, o.status,
       o.cancel_reason, o.topup_amount::text AS topup_amount, o.topup_currency, o.topup_payer,
       o.ask_count, o.ask_amount::text AS ask_amount, o.ask_currency, o.ask_unpriced,
+      o.ask_ratio_give, o.ask_ratio_get,
       o.note, o.caution, o.created_at::text AS created_at, o.expires_at::text AS expires_at,
       o.responded_at::text AS responded_at, t.id AS trade_id, t.status AS trade_status,
       CASE WHEN t.id IS NULL THEN NULL ELSE (
@@ -126,7 +130,8 @@ export async function fetchOffers(
               SELECT 1 FROM list_entries we JOIN lists wl ON wl.id = we.list_id
               WHERE wl.user_id = o.to_user_id AND wl.list_type = 'want' AND ${ownMatchListSql("wl")}
                 AND we.collection_slug = i.collection_slug AND we.version IS NOT NULL
-            )
+            ),
+            i.gone
           )
           ORDER BY i.id
         )
@@ -189,8 +194,9 @@ function suggestsWantedOnly(row: HydratedOffer) {
 
 export function itemViews(row: HydratedOffer, viewerId: string, copyOf: (id: string) => ShownCopy) {
   const viewerIsRecipient = row.to_user_id === viewerId;
+  const reasonShown = shownCancelReason(row.cancel_reason) !== null;
   const items = row.items.map(
-    ([side, collectionSlug, objektId, listSlug, sentAt, wanted, asked]) => {
+    ([side, collectionSlug, objektId, listSlug, sentAt, wanted, asked, , gone]) => {
       const { serial, estimated, reprint }: ShownCopy =
         objektId === null ? { serial: null, estimated: false } : copyOf(objektId);
       return {
@@ -204,6 +210,7 @@ export function itemViews(row: HydratedOffer, viewerId: string, copyOf: (id: str
           listSlug,
           sentAt: iso(sentAt),
           notWanted: notWanted({ side, viewerIsRecipient, wanted, asked }),
+          ...(gone && reasonShown && { gone: true as const }),
         },
       };
     },
@@ -218,6 +225,8 @@ const askOfRow = (row: HydratedOffer) =>
     askAmount: row.ask_amount,
     askCurrency: row.ask_currency,
     askUnpriced: row.ask_unpriced,
+    askRatioGive: row.ask_ratio_give,
+    askRatioGet: row.ask_ratio_get,
   });
 
 export function toOfferView(
@@ -261,7 +270,7 @@ export function toOfferView(
         : null,
     ...(row.to_user_id === viewerId && {
       suggestWantedOnly: suggestsWantedOnly(row),
-      ask: askOfRow(row),
+      ...askOfRow(row),
     }),
     createdAt: iso(row.created_at)!,
     expiresAt: iso(row.expires_at)!,

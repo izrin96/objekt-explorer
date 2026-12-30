@@ -382,6 +382,18 @@ function ThreadView({
                                         counter: offer.id,
                                       })
                               }
+                              // a cancelled offer isn't read again when a newer one comes, so its
+                              // own `latest` can be out of date
+                              onFix={
+                                handle === null || message.offer.id !== latestOffer
+                                  ? undefined
+                                  : (offer) =>
+                                      openOffer({
+                                        handle,
+                                        to: { conversation: offer.conversationId },
+                                        fix: offer.id,
+                                      })
+                              }
                               onOpen={setActive}
                             />
                           ) : null

@@ -20,6 +20,7 @@ export type TradeList = OpenToFlags & {
   takesSwaps: boolean;
   bumpedAt: string | null;
   updatedAt: string;
+  ratio?: number | null;
 };
 
 export type ListState = Pick<TradeList, "listType" | "matchHave" | "matchSale" | "takesSwaps">;
@@ -153,7 +154,7 @@ export type FeedEntry = {
   objektId: string | null;
   /** set on a want-list rule's entries, which show as the rule's tile, not as cards */
   ruleId?: number;
-  /** the trade ratio that applies (the entry's or rule's, else the list's); absent is 1:1 */
+  /** the entry's or its rule's own trade ratio; the feed's readers add the list's where that counts */
   ratio?: number;
   reprint?: true;
   /** on a want that asks for one version; absent is Any */

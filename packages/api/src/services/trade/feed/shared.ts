@@ -1,10 +1,13 @@
 import { ORPCError } from "@orpc/server";
 import { db } from "@repo/db";
-import { lists } from "@repo/db/schema";
+import { lists, tradePost } from "@repo/db/schema";
 import { and, eq, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 import { addressesByUser } from "../../../lib/trade-rank";
+import { listPostSql } from "../../../lib/trade-sql";
 import type { ListType } from "../../../schemas/list";
+import { postRatioOf } from "../../../schemas/trade-ratio";
 import { notBlockedEither, notTradeSanctioned } from "../../moderation/safety";
 import { matchableList } from "../lists";
 import { fetchAddresses } from "../matches/holdings";
@@ -26,12 +29,28 @@ export const visibleOnTrade = (viewerId: string | null) =>
 
 /** A list on Trade the viewer may see: not gone, off Trade, sanctioned or blocked either way. */
 export async function findTradeList(viewerId: string | null, listId: number) {
-  const [list] = await db
-    .select(feedListByListColumns)
+  const lead = alias(lists, "lead");
+  const [found] = await db
+    .select({
+      list: feedListByListColumns,
+      row: {
+        ratioGive: tradePost.ratioGive,
+        ratioGet: tradePost.ratioGet,
+        matchHave: tradePost.matchHave,
+      },
+      leadType: lead.listType,
+    })
     .from(lists)
+    .leftJoin(tradePost, eq(tradePost.id, listPostSql("lists")))
+    .leftJoin(lead, eq(lead.id, tradePost.leadListId))
     .where(and(eq(lists.id, listId), visibleOnTrade(viewerId)));
-  if (!list || !isTradeType(list.listType)) throw new ORPCError("NOT_FOUND");
-  return { ...list, listType: list.listType };
+  if (!found || !isTradeType(found.list.listType)) throw new ORPCError("NOT_FOUND");
+  const { list, row, leadType } = found;
+  return {
+    ...list,
+    listType: found.list.listType,
+    says: row && leadType ? postRatioOf(row, leadType) : null,
+  };
 }
 
 /** A list's shown entries: have and sale narrowed to what the owner can still trade. */

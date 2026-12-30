@@ -1,4 +1,5 @@
-import type { PartnerSet, TopupPayer } from "@repo/api/schemas/offer";
+import type { OfferItemView, PartnerSet, TopupPayer } from "@repo/api/schemas/offer";
+import type { Asked } from "@repo/api/schemas/offer-ask";
 
 import type { NearGroup } from "@/features/offers/near-picks";
 import type { Collections, OfferPick } from "@/features/offers/pick";
@@ -13,6 +14,17 @@ export type OfferPrefill = {
   note?: string;
   collections?: Collections;
   sets?: PartnerSet[];
+  asksPrice?: boolean;
+  receiveAt?: string | null;
+};
+
+export type OfferFix = {
+  id: number;
+  answers: boolean;
+  asked: Asked;
+  had: { give: boolean; get: boolean };
+  buys: boolean;
+  leftOut: OfferItemView[];
 };
 
 export type OfferMatches = {
@@ -42,6 +54,7 @@ export type OfferRequest = {
   to: OfferAddress;
   name: string;
   counter?: number;
+  fix?: OfferFix;
   prefill?: OfferPrefill;
   startList?: string;
   startPost?: number;

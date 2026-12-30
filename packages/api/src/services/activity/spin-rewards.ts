@@ -29,9 +29,10 @@ type EventRow = {
   address: string;
   at: string | Date;
   tx: string;
-  artist: string;
-  season: string;
+  collectionId: string | null;
 };
+
+type ArtistAndSeason = Pick<SpinEvent, "artist" | "season">;
 
 /**
  * Adds each spin row's outcome and each reward row's spin. Rows are never
@@ -54,11 +55,6 @@ export async function withSpinRewards<T extends PageRow>(rows: T[]): Promise<(T 
   const windowsSql = sql`unnest(
     ${sql.param(addresses)}::text[], ${sql.param(starts)}::timestamptz[], ${sql.param(ends)}::timestamptz[]
   ) AS w(address, lo, hi)`;
-  // LIMIT 1 keeps this a lookup per row: as a plain join the planner hashes the whole collection
-  // table, and 11 ms became 75 on prod
-  const collectionSql = sql`CROSS JOIN LATERAL (
-    SELECT artist, season FROM collection WHERE id = t.collection_id LIMIT 1
-  ) c`;
 
   const [events, clock] = await Promise.all([
     // the planner cannot see how narrow each window is, so it costs every probe as a long scan
@@ -79,31 +75,35 @@ export async function withSpinRewards<T extends PageRow>(rows: T[]): Promise<(T 
           FROM spins
           GROUP BY address, spins.hi
         )
-        SELECT 'spin' AS kind, t.id, t.address, t.timestamp AS at, t.hash AS tx, c.artist, c.season
+        SELECT 'spin' AS kind, t.id, t.address, t.timestamp AS at, t.hash AS tx,
+          t.collection_id AS "collectionId"
         FROM spins t
-        ${collectionSql}
         UNION ALL
-        SELECT 'mint', t.id, r.address, t.timestamp, t.hash, c.artist, c.season
+        SELECT 'mint', t.id, r.address, t.timestamp, t.hash, t.collection_id
         FROM rewardable r
         CROSS JOIN LATERAL (
           SELECT id, timestamp, collection_id, hash FROM transfer
           WHERE "from" = ${Addresses.NULL} AND "to" = r.address AND timestamp BETWEEN r.lo AND r.hi
         ) t
-        ${collectionSql}
       `);
     }),
     indexerClock(),
   ]);
 
+  const collectionOf = await readArtistsAndSeasons(
+    events.rows.flatMap((row) => row.collectionId ?? []),
+  );
   const spins: SpinEvent[] = [];
   const mints: SpinMint[] = [];
   for (const row of events.rows) {
+    const collection = row.collectionId ? collectionOf.get(row.collectionId) : undefined;
+    if (!collection) continue;
     const event = {
       id: row.id,
       address: row.address,
       at: new Date(row.at).getTime(),
-      artist: row.artist,
-      season: row.season,
+      artist: collection.artist,
+      season: collection.season,
       tx: row.tx,
     };
     (row.kind === "spin" ? spins : mints).push(event);
@@ -127,6 +127,28 @@ export async function withSpinRewards<T extends PageRow>(rows: T[]): Promise<(T 
     const reward = note.rewardId ? rewards.get(note.rewardId) : undefined;
     return { ...row, spin: { outcome: note.outcome, ...(reward && { reward }) } };
   });
+}
+
+const REMEMBER_COLLECTIONS_MS = 60 * 60 * 1000;
+let remembered = { since: 0, byId: new Map<string, ArtistAndSeason>() };
+
+/**
+ * The indexer rewrites a collection when Cosmo corrects it, so nothing is kept longer than an hour.
+ */
+async function readArtistsAndSeasons(ids: string[]): Promise<Map<string, ArtistAndSeason>> {
+  if (Date.now() - remembered.since > REMEMBER_COLLECTIONS_MS) {
+    remembered = { since: Date.now(), byId: new Map() };
+  }
+  const { byId } = remembered;
+  const missing = [...new Set(ids)].filter((id) => !byId.has(id));
+  if (missing.length > 0) {
+    const rows = await indexer
+      .select({ id: collections.id, artist: collections.artist, season: collections.season })
+      .from(collections)
+      .where(inArray(collections.id, missing));
+    for (const { id, artist, season } of rows) byId.set(id, { artist, season });
+  }
+  return byId;
 }
 
 async function indexerClock() {

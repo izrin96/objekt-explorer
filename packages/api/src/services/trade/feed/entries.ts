@@ -9,6 +9,7 @@ import { type PostRow } from "../../../lib/trade-post-state";
 import { type FeedEntry, type PostFields, postFromRow } from "../../../lib/trade-posts";
 import { listTradeStateSql } from "../../../lib/trade-sql";
 import type { ListType } from "../../../schemas/list";
+import type { PostRatioRow } from "../../../schemas/trade-ratio";
 import { fetchSetRows } from "../../list/sets";
 import { mintedSince, reprintsAmong } from "../../objekt/reprint";
 import { redis, redisFailOpen } from "../../redis";
@@ -35,6 +36,7 @@ export const feedListColumns = {
   profileAddress: lists.profileAddress,
   profileSlug: lists.profileSlug,
   updatedAt: lists.updatedAt,
+  ratio: lists.ratio,
 };
 
 /**
@@ -64,17 +66,25 @@ export type FeedListRow = {
   profileAddress: string | null;
   profileSlug: string | null;
   updatedAt: string;
+  ratio: number | null;
 };
 
 /** A list as a post holds it, with its side's state from the post's row. */
 export type FeedList = FeedListRow & PostFields;
 
+type NamedPostRow = PostRow &
+  PostRatioRow & { number: number; name: string | null; openToOffers: boolean };
+
 /** The `trade_post` rows `where` names, by id: what a post reader builds each post's state from. */
-export async function fetchPostRows(
-  where: SQL,
-): Promise<Map<number, PostRow & { number: number; name: string | null; openToOffers: boolean }>> {
+export async function fetchPostRows(where: SQL): Promise<Map<number, NamedPostRow>> {
   const rows = await db
-    .select({ ...postRowColumns, number: tradePost.number, name: tradePost.name })
+    .select({
+      ...postRowColumns,
+      number: tradePost.number,
+      name: tradePost.name,
+      ratioGive: tradePost.ratioGive,
+      ratioGet: tradePost.ratioGet,
+    })
     .from(tradePost)
     .where(where);
   return new Map(rows.map((row) => [row.id, row]));
@@ -101,7 +111,7 @@ export function postOfFeedRow<L extends FeedListRow>(
 }
 
 const postKey = (list: Pick<FeedList, "id" | "updatedAt">) =>
-  `trade:post:7:${list.id}:${list.updatedAt}`;
+  `trade:post:8:${list.id}:${list.updatedAt}`;
 
 type StoredPost = { at: number; entries: FeedEntry[] };
 
@@ -194,12 +204,11 @@ async function computePostEntries(
       slug: listEntries.collectionSlug,
       objektId: listEntries.objektId,
       ruleId: listEntries.ruleId,
-      ratio: sql<number | null>`coalesce(${listEntries.ratio}, ${listRule.ratio}, ${lists.ratio})`,
+      ratio: sql<number | null>`coalesce(${listEntries.ratio}, ${listRule.ratio})`,
       setId: listEntries.bundleId,
       version: listEntries.version,
     })
     .from(listEntries)
-    .innerJoin(lists, eq(lists.id, listEntries.listId))
     .leftJoin(listRule, eq(listRule.id, listEntries.ruleId))
     .where(
       and(

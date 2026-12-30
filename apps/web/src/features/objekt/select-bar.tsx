@@ -237,10 +237,10 @@ function SelectedPopover({
                 />
                 <span className="min-w-0 flex-1 truncate text-sm">
                   {objekt.member}
-                  <span className="text-muted-foreground ml-1.5 font-mono text-xs">
+                  <span className="text-muted-foreground ml-1.5 text-xs">
                     {getCollectionShortNo(objekt)}
                     {isObjektOwned(objekt) && (
-                      <b className="ml-1 font-semibold">#{objekt.serial}</b>
+                      <b className="ml-1 font-mono font-semibold">#{objekt.serial}</b>
                     )}
                   </span>
                 </span>

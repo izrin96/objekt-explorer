@@ -3,7 +3,20 @@ import { type ObjektVersion, wantKey } from "@repo/lib/reprint";
 import { ownRatioSumOf, wantsOf } from "../schemas/offer-ask";
 import { offersSwaps } from "../schemas/open-to";
 import { compareSetSlugs, type SetNameParts, setNameParts } from "../schemas/set-name";
-import { FEED_SETS, PREVIEW_LIMIT, SET_TILE_SLUGS, SOLO_PREVIEW_LIMIT } from "../schemas/trade";
+import {
+  FEED_SETS,
+  type PostType,
+  PREVIEW_LIMIT,
+  SET_TILE_SLUGS,
+  SOLO_PREVIEW_LIMIT,
+} from "../schemas/trade";
+import {
+  followedRatio,
+  listRatioInForce,
+  ownRatioOf,
+  type PostSays,
+  shownRatio,
+} from "../schemas/trade-ratio";
 import { isWhole, type SetRow, settleSets } from "./list-sets";
 import { ruleSamples } from "./rule-samples";
 import type { FeedEntry, ListState, Post, TradeList } from "./trade-posts";
@@ -29,6 +42,26 @@ export function highestRatio(entries: readonly FeedEntry[]) {
 function showsRatio(role: "have" | "want" | "sale", list: Pick<TradeList, "matchHave">) {
   return role === "have" || (role === "want" && list.matchHave);
 }
+
+type RatioList = Pick<TradeList, "ratio">;
+
+const listInForce = (list: RatioList, says: PostSays) =>
+  listRatioInForce(list.ratio ?? null, { onTrade: true, says });
+
+function atShownRatio(entries: FeedEntry[], list: RatioList, says: PostSays): FeedEntry[] {
+  const inForce = listInForce(list, says);
+  const follows = followedRatio(list.ratio ?? null, { onTrade: true, says });
+  return entries.map((entry) => {
+    const own = entry.ratio ?? null;
+    const shown = ownRatioOf(own, follows) ?? inForce;
+    if (shown === own) return entry;
+    const { ratio: _ratio, ...rest } = entry;
+    return shown === null ? rest : { ...rest, ratio: shown };
+  });
+}
+
+// a list's ratio is on every tile that follows it, so there none stands out
+const ownStandsOut = (list: RatioList, says: PostSays) => listInForce(list, says) === null;
 
 function countByRule(entries: readonly FeedEntry[]) {
   const counts = new Map<number, number>();
@@ -204,6 +237,7 @@ function rankedStacks(
   ringed: SlugIndex | null,
   near: SlugIndex | null,
   ratios: boolean,
+  ownFirst: boolean,
 ) {
   const stacks = stackEntries(entries)
     .map((stack) => {
@@ -212,17 +246,17 @@ function rankedStacks(
         : stack.copies.some((copy) => near && listsFor(near, copy))
           ? 1
           : 0;
-      return { ...stack, rank };
+      const ratio = ratios ? highestRatio(stack.copies) : undefined;
+      return { ...stack, rank, ratio, lead: ownFirst && ratio !== undefined ? 1 : 0 };
     })
-    .toSorted((a, b) => b.rank - a.rank || b.newest.id - a.newest.id);
-  const toItem = ({ newest, copies, rank }: (typeof stacks)[number]): PreviewItem => {
+    .toSorted((a, b) => b.rank - a.rank || b.lead - a.lead || b.newest.id - a.newest.id);
+  const toItem = ({ newest, copies, rank, ratio }: (typeof stacks)[number]): PreviewItem => {
     const item: PreviewItem = { entryId: newest.id, slug: newest.slug, qty: copies.length };
     if (newest.version) item.version = newest.version;
     if (rank === 2) item.ringed = true;
     else if (rank === 1 && near) {
       item.near = unique(copies.flatMap((copy) => listsFor(near, copy) ?? []));
     }
-    const ratio = ratios ? highestRatio(copies) : undefined;
     if (ratio !== undefined) item.ratio = ratio;
     if (copies.every((copy) => copy.reprint)) item.reprint = true;
     return item;
@@ -236,6 +270,7 @@ export function previewSide(
   limit: number = PREVIEW_LIMIT,
   near: SlugIndex | null = null,
   ratios = false,
+  ownFirst = false,
 ) {
   const { sets: ranked, toTile } = rankedSets(entries, ringed, near, ratios);
   const sets = ranked.slice(0, FEED_SETS).map(toTile);
@@ -245,7 +280,7 @@ export function previewSide(
   }
   const places = Math.max(0, limit - sets.length * TILE_PLACES_PER_SET);
   const loose = entries.filter((entry) => entry.set === undefined);
-  const { stacks, toItem } = rankedStacks(loose, ringed, near, ratios);
+  const { stacks, toItem } = rankedStacks(loose, ringed, near, ratios, ownFirst);
   const side: {
     items: PreviewItem[];
     more: number;
@@ -274,11 +309,38 @@ export function firstSlug(entries: readonly FeedEntry[]): string | undefined {
   return first?.slug;
 }
 
+export type VersionFilter = { chosen: ObjektVersion; reprintable: ReadonlySet<string> };
+
+export type AskedSide = "sale" | "want" | null;
+
+/** With a version chosen, the side that must show something: WTS and RS asks who sells a reprint. */
+export function askedSideOf(type: PostType, version: VersionFilter | null): AskedSide {
+  if (version === null) return null;
+  if (type === "wts") return "sale";
+  return type === "wtb" ? "want" : null;
+}
+
 type PostFilter = {
   slugs: ReadonlySet<string> | null;
   slug: string | null;
   onlyMatches: boolean;
+  version: VersionFilter | null;
+  asked: AskedSide;
 };
+
+export function keepsVersion(
+  role: "have" | "want" | "sale",
+  entry: FeedEntry,
+  { chosen, reprintable }: VersionFilter,
+) {
+  if (entry.covered) return false;
+  const said = entry.version ?? (entry.reprint ? "reprint" : undefined);
+  if (said) return said === chosen;
+  // surely Original, even with no copy named or one too new to be marked
+  if (!reprintable.has(entry.slug)) return chosen === "original";
+  if (role === "want") return true;
+  return chosen === "original" && entry.objektId !== null && !entry.undecided;
+}
 
 function keptWhole(entries: readonly FeedEntry[], keep: (entry: FeedEntry) => boolean) {
   const sets = new Set(entries.filter(keep).flatMap((entry) => entry.set?.id ?? []));
@@ -290,10 +352,11 @@ export function assemblePost<L extends TradeList>(
   entriesOf: (listId: number) => FeedEntry[],
   viewer: Viewer | null,
   filter: PostFilter,
+  says: PostSays = null,
 ) {
   const roles = (["have", "sale", "want"] as const).flatMap((role) => {
     const list = post[role];
-    return list ? [{ role, list, entries: entriesOf(list.id) }] : [];
+    return list ? [{ role, list, entries: atShownRatio(entriesOf(list.id), list, says) }] : [];
   });
 
   if (roles.every(({ entries }) => entries.length === 0)) return null;
@@ -302,10 +365,17 @@ export function assemblePost<L extends TradeList>(
   const sides = roles.map(({ role, list, entries }) => {
     const index = viewer ? indexFor(role, list, viewer) : null;
     const near = viewer && !filter.onlyMatches ? nearOf(role, list, entries, viewer) : null;
+    const { version } = filter;
+    // on a want side the viewer gives, so they must hold a copy of the chosen version
+    const givable = (found: SlugIndex, entry: FeedEntry) =>
+      role === "want" && version?.reprintable.has(entry.slug)
+        ? found.has(wantKey(entry.slug, version.chosen))
+        : listsFor(found, entry) !== undefined;
     const isRelated = (entry: FeedEntry) =>
       (filter.slugs === null || filter.slugs.has(entry.slug)) &&
       (filter.slug === null || entry.slug === filter.slug) &&
-      (!filter.onlyMatches || (!!index && listsFor(index, entry) !== undefined));
+      (version === null || keepsVersion(role, entry, version)) &&
+      (!filter.onlyMatches || (!!index && givable(index, entry)));
     const related = keptWhole(entries, isRelated);
     const ratios = showsRatio(role, list);
     const rules = ruleTiles(related, index, { ratios, beforeFilters: entries });
@@ -315,6 +385,7 @@ export function assemblePost<L extends TradeList>(
       Math.max(0, limit - rules.length),
       near?.index ?? null,
       ratios,
+      ownStandsOut(list, says),
     );
     const copyCount = related.length;
     const collectionCount = new Set(entries.map((entry) => entry.slug)).size;
@@ -334,9 +405,11 @@ export function assemblePost<L extends TradeList>(
   });
   const drawn = (side: (typeof sides)[number]) =>
     side.items.length + side.more + side.rules.length + (side.sets?.length ?? 0);
-  if (sides.every((side) => drawn(side) === 0)) return null;
+  const { asked } = filter;
+  if (sides.every((side) => (asked && side.role !== asked) || drawn(side) === 0)) return null;
 
-  if (!viewer) return { sides, match: undefined };
+  const ratio = shownRatio(says);
+  if (!viewer) return { sides, ratio, match: undefined };
   const matched = roles.map(({ role, list, entries }) => ({
     role,
     swaps: offersSwaps(list),
@@ -352,6 +425,7 @@ export function assemblePost<L extends TradeList>(
       viewer.handWant,
     ),
     sides,
+    ratio,
     match: {
       youHave: youHave.count,
       youWant: youWant.count,
@@ -384,11 +458,16 @@ const SIDE_PAGE = 200;
 
 export function fullSide(
   role: "have" | "want" | "sale",
-  list: ListState,
-  entries: FeedEntry[],
+  list: ListState & RatioList,
+  own: FeedEntry[],
   viewer: Viewer | null,
-  { offset = 0, limit = SIDE_PAGE }: { offset?: number; limit?: number } = {},
+  {
+    offset = 0,
+    limit = SIDE_PAGE,
+    says = null,
+  }: { offset?: number; limit?: number; says?: PostSays } = {},
 ) {
+  const entries = atShownRatio(own, list, says);
   const index = viewer ? indexFor(role, list, viewer) : null;
   const near = viewer ? nearOf(role, list, entries, viewer) : null;
   const objekts = entries.filter((entry) => entry.ruleId === undefined);
@@ -396,7 +475,13 @@ export function fullSide(
   const ratios = showsRatio(role, list);
   const { sets: ranked, toTile } = rankedSets(objekts, index, near?.index ?? null, ratios);
   const sets = ranked.map(toTile);
-  const { stacks, toItem } = rankedStacks(loose, index, near?.index ?? null, ratios);
+  const { stacks, toItem } = rankedStacks(
+    loose,
+    index,
+    near?.index ?? null,
+    ratios,
+    ownStandsOut(list, says),
+  );
   const page = stacks.slice(offset, offset + limit);
   const matched = index
     ? new Set(loose.flatMap((entry) => (listsFor(index, entry) ? [stackKey(entry)] : []))).size +
@@ -416,10 +501,12 @@ export function fullSide(
 
 export function listMatchesOf(
   role: "have" | "want" | "sale",
-  list: ListState,
-  entries: FeedEntry[],
+  list: ListState & RatioList,
+  own: FeedEntry[],
   viewer: Viewer,
+  says: PostSays = null,
 ) {
+  const entries = atShownRatio(own, list, says);
   const index = indexFor(role, list, viewer);
   const { count, listIds } = matchCollections([{ entries, index }]);
   const objekts = entries.filter((entry) => entry.ruleId === undefined);

@@ -31,6 +31,7 @@ import { LONG_TAIL } from "@/features/filters/long-tail";
 import { EmptyStateReset } from "@/features/filters/reset-button";
 import { useCanonicalFilters, useResetFilters } from "@/features/filters/use-filters";
 import { VersionFilter } from "@/features/filters/version-filter";
+import { collectionName } from "@/features/objekt/collection-name";
 import { ObjektDrawer } from "@/features/objekt/drawer";
 import { ObjektCard } from "@/features/objekt/objekt-card";
 import { ObjektCardMenu } from "@/features/objekt/objekt-card-menu";
@@ -234,7 +235,7 @@ function ListEntries() {
   const canRatio = isOwner && ratioSide !== null;
   const canCount = isOwner && isWant;
   const canSet = isOwner && canHoldSets(list.listType, list.isProfileBind);
-  const listRatio = list.ratio ?? null;
+  const follows = list.postRatio ?? list.ratio ?? null;
   const currency = list.currency ?? "";
   const { formatConverted } = useCurrency();
 
@@ -320,8 +321,8 @@ function ListEntries() {
   });
 
   const listTerms = useMemo(
-    () => setListTerms({ side: ratioSide, currency, listRatio }),
-    [currency, ratioSide, listRatio],
+    () => setListTerms({ side: ratioSide, currency, follows }),
+    [currency, ratioSide, follows],
   );
   const renderObjekt = useCallback(
     (cell: { item: ListObjekt[]; rowIndex: number; ring?: CardRing }) => {
@@ -338,7 +339,7 @@ function ListEntries() {
         const onPriceClick = pressPrice && (() => pressPrice(entries));
         return { key: entries[0]!.entryId, text, muted, note, version, onPriceClick };
       });
-      const ratio = ratioSide ? groupRatio(item, listRatio) : null;
+      const ratio = ratioSide ? groupRatio(item, follows) : null;
 
       return (
         <ObjektCard
@@ -367,6 +368,7 @@ function ListEntries() {
                 side={ratioSide}
                 owner={isOwner}
                 inherited={ratio.inherited}
+                name={collectionName(objekt.slug, objekt)}
               />
             ) : undefined
           }
@@ -393,7 +395,7 @@ function ListEntries() {
       list.hideSerial,
       menuItems,
       ratioSide,
-      listRatio,
+      follows,
       isOwner,
     ],
   );
@@ -589,7 +591,7 @@ function ListEntries() {
         entries={ownerSees ? (wholeList ?? []) : []}
         slug={list.slug}
         sale={list.listType === "sale"}
-        currency={list.currency ?? null}
+        listTerms={listTerms}
         finalFocus={() => document.getElementById(LIST_TITLE_ID)}
         className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2"
       />
@@ -740,12 +742,7 @@ function ListEntries() {
         />
       ) : null}
       {canRatio && ratioSide ? (
-        <SetRatioDialog
-          {...dialogs.ratio}
-          slug={list.slug}
-          side={ratioSide}
-          listRatio={listRatio}
-        />
+        <SetRatioDialog {...dialogs.ratio} slug={list.slug} side={ratioSide} follows={follows} />
       ) : null}
       {canCount ? <SetCountDialog {...dialogs.count} slug={list.slug} /> : null}
       {canCount ? (
@@ -762,7 +759,7 @@ function ListEntries() {
           wholeList={wholeList}
           slug={list.slug}
           listType={list.listType}
-          listRatio={listRatio}
+          follows={follows}
           currency={list.currency ?? null}
           {...setDialog}
         />

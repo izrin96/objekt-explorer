@@ -11,8 +11,9 @@ import type { CompareInput } from "../schemas/compare";
 import { buildListEntries } from "./list/entry-view";
 import { fetchListWithEntries } from "./list/read";
 
-export async function fetchHeldSlugs(address: string): Promise<Set<string>> {
-  const owner = address.toLowerCase();
+export async function fetchHeldSlugs(addresses: Iterable<string>): Promise<Set<string>> {
+  const owners = Array.from(addresses, (address) => address.toLowerCase());
+  if (owners.length === 0) return new Set();
   const held = await indexer
     .select({ slug: collections.slug })
     .from(collections)
@@ -21,7 +22,7 @@ export async function fetchHeldSlugs(address: string): Promise<Set<string>> {
         indexer
           .select({ one: sql`1` })
           .from(objekts)
-          .where(and(eq(objekts.collectionId, collections.id), eq(objekts.owner, owner))),
+          .where(and(eq(objekts.collectionId, collections.id), inArray(objekts.owner, owners))),
       ),
     );
 
@@ -103,7 +104,7 @@ export async function compareLists(input: CompareInput) {
       if (!targetProfile)
         refuse("NOT_FOUND", "compare_target_profile_not_found", "Target profile not found");
 
-      return fetchHeldSlugs(targetProfile.address);
+      return fetchHeldSlugs([targetProfile.address]);
     }
 
     const targetSlugs = await fetchListSlugs(input.targetListId);

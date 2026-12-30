@@ -17,6 +17,7 @@ import { getCollectionShortNo, isObjektOwned } from "./objekt-utils";
 import { PRICE_BUTTON, type PriceLine, PriceLines } from "./price-lines";
 import { isReprint, versionName } from "./reprint";
 import { VersionChip } from "./reprint-chip";
+import { ReprintRimWithStars } from "./reprint-glow";
 import { SelectionOrderContext } from "./selection-order";
 
 export const QTY_BADGE =
@@ -107,6 +108,7 @@ export function ObjektCard<T extends ValidObjekt>({
   const openable = onOpen !== undefined;
   const selectMode = onToggleSelect !== undefined && selecting;
   const shortNo = getCollectionShortNo(objekt);
+  const shownVersion = reprint ? "reprint" : version;
   const serialHidden = hideSerial || (qty !== undefined && qty > 1);
   const serial = !serialHidden && isObjektOwned(objekt) ? objekt.serial : undefined;
   const caption =
@@ -188,9 +190,11 @@ export function ObjektCard<T extends ValidObjekt>({
             </div>
           )}
 
-          {(reprint || version) && (
+          {shownVersion === "reprint" && <ReprintRimWithStars />}
+
+          {shownVersion && (
             <VersionChip
-              version={reprint ? "reprint" : version}
+              version={shownVersion}
               // the artwork's name already says a wanted version
               decorative={reprintDecorative || !!version}
               className={cn(
@@ -248,7 +252,7 @@ export function ObjektCard<T extends ValidObjekt>({
       </div>
 
       {caption && (
-        <div className={cn("flex min-w-0 flex-col gap-1.5", faded && "opacity-35")}>
+        <div className={cn("flex min-w-0 flex-col gap-1.5", faded && "opacity-60")}>
           {!labelHidden && (
             <p className="text-xxs text-center leading-tight text-balance @[9rem]:text-xs">
               <span className="font-medium">{objekt.member}</span>{" "}

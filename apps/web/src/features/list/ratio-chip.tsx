@@ -1,7 +1,17 @@
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
-import { type RatioSide, ratioLabel, ratioName, ratioText } from "./ratio-text";
+import { type RatioReader, type RatioSide, ratioLabel, ratioName, ratioText } from "./ratio-text";
+
+const FOLLOWED_CHIP = "text-muted-foreground border-muted-foreground border-dashed";
+
+export function RatioFieldBadge({ text, followed = false }: { text: string; followed?: boolean }) {
+  return (
+    <Badge aria-hidden variant="outline" className={followed ? FOLLOWED_CHIP : undefined}>
+      {text}
+    </Badge>
+  );
+}
 
 /**
  * A trade ratio, worded for the reader. A native `title` is its tooltip, since the chip sits inside
@@ -11,29 +21,22 @@ import { type RatioSide, ratioLabel, ratioName, ratioText } from "./ratio-text";
 export function RatioChip({
   ratio,
   side,
-  owner,
-  inherited = false,
   className,
-}: {
+  ...reader
+}: RatioReader & {
   ratio: number;
   side: RatioSide;
-  owner: boolean;
-  inherited?: boolean;
   className?: string;
 }) {
-  const name = ratioName(ratio, side, { owner, inherited });
   return (
     <Badge
       variant="outline"
       size="sm"
-      title={name}
-      className={cn(
-        owner && inherited && "text-muted-foreground border-muted-foreground border-dashed",
-        className,
-      )}
+      title={ratioName(ratio, side, reader)}
+      className={cn(reader.owner && reader.inherited && FOLLOWED_CHIP, className)}
     >
       <span aria-hidden>{ratioText(ratio, side)}</span>
-      <span className="sr-only">{ratioLabel(ratio, side, { owner, inherited })}</span>
+      <span className="sr-only">{ratioLabel(ratio, side, reader)}</span>
     </Badge>
   );
 }

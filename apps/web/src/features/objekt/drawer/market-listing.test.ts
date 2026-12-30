@@ -11,6 +11,7 @@ import { check } from "@/test/check";
 
 import {
   floorTrend,
+  isClearWithoutYear,
   isOwnListing,
   listingPrice,
   listingSalePrice,
@@ -285,5 +286,25 @@ describe("rowContact", () => {
   test("is none on the viewer's own listing, whatever the seller allows", () => {
     expect(rowContact(listing({ messageable: true }), true)).toBe("none");
     expect(rowContact(listing({ messageable: false }), true)).toBe("none");
+  });
+});
+
+describe("isClearWithoutYear", () => {
+  const now = new Date(2027, 0, 10, 10).getTime();
+
+  test("last month, in the year before", () => {
+    expect(isClearWithoutYear(new Date(2026, 11, 17), now)).toBe(true);
+  });
+
+  test("the same day a year ago, later in the day", () => {
+    expect(isClearWithoutYear(new Date(2026, 0, 10, 15), now)).toBe(false);
+  });
+
+  test("the day after that", () => {
+    expect(isClearWithoutYear(new Date(2026, 0, 11), now)).toBe(true);
+  });
+
+  test("over a year ago", () => {
+    expect(isClearWithoutYear(new Date(2025, 10, 26), now)).toBe(false);
   });
 });

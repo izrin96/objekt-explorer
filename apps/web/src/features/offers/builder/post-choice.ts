@@ -4,8 +4,9 @@ import type {
   PartnerPost,
   PickerNarrowing,
 } from "@repo/api/schemas/offer";
-import { givenVersion, wantedKeyOf } from "@repo/api/schemas/offer-ask";
+import { type Asked, askedGives, givenVersion, wantedKeyOf } from "@repo/api/schemas/offer-ask";
 import type { PostTag } from "@repo/api/schemas/trade-post";
+import type { PostRatio } from "@repo/api/schemas/trade-ratio";
 
 import { postPays } from "@/features/offers/card-price";
 import type { OfferPick } from "@/features/offers/pick";
@@ -26,6 +27,7 @@ type Choice = {
   buy: boolean;
   tags?: PostTag[];
   number?: number;
+  ratio?: PostRatio;
 };
 
 export function postChoicesOf(
@@ -83,6 +85,7 @@ export function postChoicesOf(
             buy: false,
             tags: post.tags,
             number: post.number,
+            ...(post.ratio && { ratio: post.ratio }),
           },
         ]
       : [];
@@ -295,8 +298,6 @@ type Give = Pick<
   "key" | "objektId" | "collectionSlug" | "count" | "reprint" | "undecided"
 >;
 
-type Asked = { ids: ReadonlySet<string>; anyCopy: ReadonlyMap<string, number> };
-
 export function askedOf(picks: readonly Omit<Give, "key">[]): Asked {
   const ids = new Set<string>();
   const anyCopy = new Map<string, number>();
@@ -308,20 +309,8 @@ export function askedOf(picks: readonly Omit<Give, "key">[]): Asked {
   return { ids, anyCopy };
 }
 
-export function askedGives(picks: readonly Give[], asked: Asked): Set<string> {
-  const open = new Map(asked.anyCopy);
-  const keys = new Set<string>();
-  for (const pick of picks) {
-    const { key, objektId, collectionSlug } = pick;
-    if (objektId === null || !asked.ids.has(objektId)) {
-      const left = open.get(collectionSlug) ?? 0;
-      if (left === 0) continue;
-      open.set(collectionSlug, Math.max(0, left - countOf(pick)));
-    }
-    keys.add(key);
-  }
-  return keys;
-}
+export const askedKeys = (picks: readonly Give[], asked: Asked): Set<string> =>
+  new Set([...askedGives(picks, asked)].map((pick) => pick.key));
 
 export function giveMarks(
   picks: readonly Give[],
@@ -342,7 +331,7 @@ export function giveMarks(
     given.set(key, count);
     return count;
   };
-  const asked = askedGives(picks, i.asked);
+  const asked = askedKeys(picks, i.asked);
   // what they asked for takes up their count first, wherever it stands in the side
   for (const pick of picks) if (asked.has(pick.key)) give(pick);
   for (const pick of picks) {

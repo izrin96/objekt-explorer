@@ -4,39 +4,47 @@ import { useMemo, useState } from "react";
 
 import { PendingStatus } from "@/components/router/pending";
 import { EmptyState } from "@/components/shared/empty-state";
-import { WidgetBoundary } from "@/components/shared/widget-boundary";
-import { Skeleton } from "@/components/ui/skeleton";
 import type { ExtraFacet } from "@/features/filters/facet-keys";
 import { TransferableToggle } from "@/features/filters/filter-toggle";
 import { LONG_TAIL } from "@/features/filters/long-tail";
 import { EmptyStateReset } from "@/features/filters/reset-button";
-import { useResetFilters, useSetFilters } from "@/features/filters/use-filters";
+import { useResetFilters } from "@/features/filters/use-filters";
 import { AddToListProvider } from "@/features/list/add-to-list-dialog";
 import { ObjektDrawer } from "@/features/objekt/drawer";
-import { isObjektOwned } from "@/features/objekt/objekt-utils";
+import { copiesIn, isObjektOwned } from "@/features/objekt/objekt-utils";
 import { useCurrentUser } from "@/features/user/hooks";
 import { m } from "@/paraglide/messages";
 
 import { CheckpointPopover } from "../checkpoint-popover";
 import { ProfileToolbar } from "../profile-toolbar";
-import { useProfileColumns, useProfile } from "../use-profile";
+import { useProfile, useProfileColumns } from "../use-profile";
 import { isSpinAddress, useProfileCatalogue } from "../use-profile-objekts";
-import { ClassCard, TallyValue } from "./class-card";
-import { MemberProgressChart } from "./member-progress-chart";
-import { ProgressChartSkeleton, ProgressSummarySkeleton } from "./progress-skeleton";
-import { ProgressSummary } from "./progress-summary";
-import { useProgressStats } from "./use-progress-stats";
+import { MemberList, MemberListSkeleton } from "./member-list";
+import { OpenMember } from "./open-member";
+import { OpenOverall } from "./open-overall";
+import { type CellKey, formatCell, OVERALL, openView } from "./open-view";
+import { useProgressOpen, useSetProgressOpen } from "./search-schema";
+import { catalogueTotals, listedMembers, memberRows } from "./shape-progress";
+import { useOpenRowScroll } from "./use-open-row-scroll";
+import { useProgressMembers } from "./use-progress-members";
 
 export function ProgressView() {
   const { owned, catalogue, filters, isPending } = useProfileCatalogue();
   const profile = useProfile();
-  const { data: user } = useCurrentUser();
-  const showActions = Boolean(user) && filters.at === undefined;
-  const columns = useProfileColumns();
-  const setFilters = useSetFilters();
   const reset = useResetFilters();
-  const [open, setOpen] = useState<readonly string[]>([]);
+  const search = useProgressOpen();
+  const setOpen = useSetProgressOpen();
+  const members = useProgressMembers();
+  const { data: user } = useCurrentUser();
+  const columns = useProfileColumns();
   const [active, setActive] = useState<ValidObjekt | null>(null);
+  const [missingOnly, setMissingOnly] = useState(false);
+
+  const ownedBySlug = useMemo(() => Map.groupBy(owned, (objekt) => objekt.slug), [owned]);
+  const activeOwned = useMemo(
+    () => (active === null ? [] : (ownedBySlug.get(active.slug) ?? []).filter(isObjektOwned)),
+    [active, ownedBySlug],
+  );
 
   const transferable = filters.transferable === true;
   const extras = useMemo<ExtraFacet[]>(
@@ -44,35 +52,38 @@ export function ProgressView() {
     [transferable],
   );
 
-  const { ownedBySlug, rows, sections, totals, measured, best, closest } = useProgressStats(
-    catalogue,
-    owned,
-    filters.member,
+  const totals = useMemo(
+    () => ({
+      ...catalogueTotals(catalogue, new Set(owned.map((objekt) => objekt.slug))),
+      held: copiesIn(owned),
+    }),
+    [catalogue, owned],
   );
 
-  const activeOwned = useMemo(
-    () => (active === null ? [] : (ownedBySlug.get(active.slug) ?? []).filter(isObjektOwned)),
-    [active, ownedBySlug],
+  const rows = useMemo(
+    () => memberRows(catalogue, owned, listedMembers(members, filters.member)),
+    [catalogue, owned, members, filters.member],
   );
-
-  const allMembers = (filters.member?.length ?? 0) === 0 && (filters.artist?.length ?? 0) === 0;
+  const view = openView(search, rows, filters.member);
+  const openRow = useOpenRowScroll({
+    open: view.overall ? OVERALL : view.member,
+    openedByAddress: view.openedByAddress,
+    listReady: !isPending && rows.length > 0,
+  });
+  const openCell = (cell: CellKey | undefined) =>
+    setOpen({ open: view.member, cell: cell && formatCell(cell) });
+  const cards = {
+    ownedBySlug,
+    columns,
+    showActions: Boolean(user) && filters.at === undefined,
+    onOpen: setActive,
+    missingOnly,
+    onMissingOnly: setMissingOnly,
+  };
 
   return (
     <AddToListProvider address={profile.address}>
-      {isPending ? (
-        <>
-          <PendingStatus />
-          <ProgressSummarySkeleton />
-        </>
-      ) : (
-        <ProgressSummary
-          totals={totals}
-          best={best}
-          closest={closest}
-          onPickMember={(member) => setFilters({ member: [member] })}
-        />
-      )}
-
+      {isPending && <PendingStatus />}
       <ProfileToolbar
         longTail={LONG_TAIL.progress}
         extras={extras}
@@ -83,77 +94,39 @@ export function ProgressView() {
       />
 
       {isPending ? (
-        allMembers ? (
-          <ProgressChartSkeleton />
-        ) : (
-          <Skeleton className="h-64 w-full rounded-lg" />
-        )
-      ) : allMembers ? (
-        measured.length > 0 ? (
-          <WidgetBoundary>
-            <MemberProgressChart
-              rows={rows.toSorted((a, b) => b.pct - a.pct || b.total - a.total)}
-              onSelect={(member) => setFilters({ member: [member] })}
-            />
-          </WidgetBoundary>
-        ) : (
-          <EmptyState
-            icon={ChartBarIcon}
-            title={m.progress_empty_title()}
-            hint={m.progress_empty_hint()}
-            action={<EmptyStateReset onReset={reset} />}
-          />
-        )
+        <MemberListSkeleton picked={filters.member?.length} />
+      ) : rows.length === 0 ? (
+        <EmptyState
+          icon={ChartBarIcon}
+          title={m.progress_empty_title()}
+          hint={m.progress_empty_hint()}
+          action={<EmptyStateReset onReset={reset} />}
+        />
       ) : (
-        <div className="flex flex-col gap-8">
-          <p className="font-mono text-sm font-semibold">
-            <TallyValue row={totals} />
-          </p>
-
-          {sections.map((section) => (
-            <section key={section.key} className="flex flex-col gap-4">
-              <h2 className="font-display flex items-center gap-2 text-base font-semibold">
-                <span
-                  className="ring-foreground/15 size-2.5 flex-none rounded-[3px] ring-1"
-                  style={{ background: section.color }}
-                />
-                {section.key}
-              </h2>
-
-              <div className="flex flex-col gap-4">
-                {section.classes.map((group) => {
-                  const key = `${section.key}|${group.class}`;
-                  return (
-                    <ClassCard
-                      key={key}
-                      group={group}
-                      section={section}
-                      columns={columns}
-                      open={open.includes(key)}
-                      onToggle={() =>
-                        setOpen((prev) =>
-                          prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key],
-                        )
-                      }
-                      onOpen={setActive}
-                      ownedBySlug={ownedBySlug}
-                      showActions={showActions}
-                    />
-                  );
-                })}
-              </div>
-            </section>
-          ))}
-
-          {sections.length === 0 && (
-            <EmptyState
-              icon={ChartBarIcon}
-              title={m.progress_empty_title()}
-              hint={m.progress_empty_hint()}
-              action={<EmptyStateReset onReset={() => setFilters({ member: undefined })} />}
+        <MemberList
+          overall={view.locked ? undefined : totals}
+          rows={rows}
+          openMember={view.member}
+          locked={view.locked}
+          openRowRef={openRow.ref}
+          overallOpen={view.overall}
+          onToggle={(name, isOpen, row) => {
+            openRow.keepInPlace(row);
+            setOpen({ open: isOpen ? undefined : name, cell: undefined });
+          }}
+          renderOverall={(id) => <OpenOverall id={id} catalogue={catalogue} owned={owned} />}
+          renderOpen={(row, id) => (
+            <OpenMember
+              id={id}
+              member={row.member}
+              catalogue={catalogue}
+              owned={owned}
+              openCell={view.cell}
+              onCell={openCell}
+              cards={cards}
             />
           )}
-        </div>
+        />
       )}
 
       <ObjektDrawer

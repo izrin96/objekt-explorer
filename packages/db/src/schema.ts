@@ -125,7 +125,7 @@ export const lists = pgTable(
       .where(sql`discoverable`),
     check("lists_open_to_something", sql`${t.matchSale} OR ${t.matchHave}`),
     check("lists_takes_swaps_sale_only", sql`NOT ${t.takesSwaps} OR ${t.listType} = 'sale'`),
-    check("lists_ratio_range", sql`${t.ratio} BETWEEN 2 AND 5`),
+    check("lists_ratio_range", sql`${t.ratio} BETWEEN 2 AND 99`),
     check(
       "lists_post_only_trade_side",
       sql`NOT ${t.postOnly} OR ${t.listType} IN ('have', 'sale', 'want')`,
@@ -163,7 +163,7 @@ export const listRule = pgTable(
   (t) => [
     index("list_rule_list_idx").on(t.listId),
     check("list_rule_kind_chk", sql`${t.kind} IN ('collection', 'set')`),
-    check("list_rule_ratio_range", sql`${t.ratio} BETWEEN 2 AND 5`),
+    check("list_rule_ratio_range", sql`${t.ratio} BETWEEN 1 AND 99`),
   ],
 );
 
@@ -237,7 +237,7 @@ export const listEntries = pgTable(
     uniqueIndex("list_entries_list_objekt_uniq")
       .on(t.listId, t.objektId)
       .where(sql`objekt_id IS NOT NULL`),
-    check("list_entries_ratio_range", sql`${t.ratio} BETWEEN 2 AND 5`),
+    check("list_entries_ratio_range", sql`${t.ratio} BETWEEN 1 AND 99`),
     check("list_entries_version_check", sql`${t.version} IN ('original', 'reprint')`),
   ],
 );
@@ -304,6 +304,8 @@ export const tradePost = pgTable(
     openToOffers: boolean("open_to_offers").notNull().default(true),
     number: integer("number").notNull().default(0),
     name: text("name"),
+    ratioGive: smallint("ratio_give"),
+    ratioGet: smallint("ratio_get"),
   },
   (t) => [
     index("trade_post_user_id_idx").on(t.userId),
@@ -317,6 +319,11 @@ export const tradePost = pgTable(
     check(
       "trade_post_name_length",
       sql`${t.name} IS NULL OR char_length(${t.name}) BETWEEN 1 AND 60`,
+    ),
+    check("trade_post_ratio_both", sql`(${t.ratioGive} IS NULL) = (${t.ratioGet} IS NULL)`),
+    check(
+      "trade_post_ratio_range",
+      sql`${t.ratioGive} BETWEEN 1 AND 99 AND ${t.ratioGet} BETWEEN 1 AND 99`,
     ),
   ],
 );
@@ -525,6 +532,8 @@ export const offer = pgTable(
     askAmount: numeric("ask_amount", { precision: 12, scale: 2 }),
     askCurrency: varchar("ask_currency", { length: 10 }),
     askUnpriced: integer("ask_unpriced"),
+    askRatioGive: smallint("ask_ratio_give"),
+    askRatioGet: smallint("ask_ratio_get"),
     note: text("note"),
     caution: text("caution").array(),
     createdAt: timestamp("created_at", { mode: "string", withTimezone: true })
@@ -570,6 +579,15 @@ export const offer = pgTable(
       sql`(${t.askCurrency} IS NULL) = (${t.askUnpriced} IS NULL) AND (${t.askAmount} IS NULL OR ${t.askCurrency} IS NOT NULL) AND (${t.askCurrency} IS NULL OR ${t.askAmount} IS NOT NULL OR ${t.askUnpriced} > 0)`,
     ),
     check("offer_ask_money_range", sql`${t.askAmount} >= 0 AND ${t.askUnpriced} >= 0`),
+    check("offer_ask_ratio_both", sql`(${t.askRatioGive} IS NULL) = (${t.askRatioGet} IS NULL)`),
+    check(
+      "offer_ask_ratio_range",
+      sql`${t.askRatioGive} BETWEEN 1 AND 99 AND ${t.askRatioGet} BETWEEN 1 AND 99`,
+    ),
+    check(
+      "offer_ask_ratio_alone",
+      sql`${t.askRatioGive} IS NULL OR (${t.askCount} IS NULL AND ${t.askCurrency} IS NULL)`,
+    ),
     check(
       "offer_topup_complete",
       sql`(${t.topupAmount} IS NULL) = (${t.topupCurrency} IS NULL) AND (${t.topupAmount} IS NULL) = (${t.topupPayer} IS NULL)`,
@@ -592,6 +610,8 @@ export const offerItem = pgTable(
     objektId: varchar("objekt_id", { length: 255 }),
     listId: integer("list_id").references(() => lists.id, { onDelete: "set null" }),
     sentAt: timestamp("sent_at", { mode: "string", withTimezone: true }),
+    /** the offer was cancelled because this objekt went; `offer.cancel_reason` says how */
+    gone: boolean("gone").notNull().default(false),
   },
   (t) => [
     index("offer_item_offer_id_idx").on(t.offerId),

@@ -8,6 +8,14 @@ import { useFilters, useSetFilters } from "./use-filters";
 
 const ALL = "all";
 
+export function versionOptions() {
+  return [
+    { value: ALL, label: m.filter_all() },
+    { value: "original", label: m.objekt_original() },
+    { value: "reprint", label: <ReprintChip />, text: "RS", closedLabel: <ReprintChip /> },
+  ] as const;
+}
+
 export function VersionFilter({ className }: { className?: string }) {
   const version = useFilters((f) => f.version);
   const setFilters = useSetFilters();
@@ -15,11 +23,7 @@ export function VersionFilter({ className }: { className?: string }) {
   return (
     <SingleSelect<ObjektVersion | typeof ALL>
       label={m.filter_version()}
-      options={[
-        { value: ALL, label: m.filter_all() },
-        { value: "original", label: m.objekt_original() },
-        { value: "reprint", label: <ReprintChip />, text: "RS", closedLabel: <ReprintChip /> },
-      ]}
+      options={versionOptions()}
       value={version ?? ALL}
       defaultValue={ALL}
       onChange={(next) => setFilters({ version: next === ALL ? undefined : next })}

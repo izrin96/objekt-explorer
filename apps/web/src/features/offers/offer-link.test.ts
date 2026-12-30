@@ -117,6 +117,23 @@ describe("offerLink and requestOf", () => {
     expect(request).toEqual({ to: { conversationId: 42 }, name: "rin.trades", counter: 881 });
   });
 
+  test("a fix carries the cancelled offer's id and its conversation", () => {
+    const { search, request } = roundTrip({
+      handle: "rin.trades",
+      to: { conversation: 42 },
+      fix: 881,
+    });
+    expect(search).toMatchObject({ conversation: 42, fix: 881 });
+    expect(startsOnSale(search, ["doubles01"])).toBe(false);
+    expect(request).toEqual({ to: { conversationId: 42 }, name: "rin.trades" });
+  });
+
+  test("a fix that is no offer id is dropped from the address", () => {
+    for (const fix of ["x", 0, -4, 1.5]) {
+      expect(offerSearchSchema.parse({ conversation: 42, fix }).fix).toBeUndefined();
+    }
+  });
+
   test("a Market listing asks for its one objekt from its sale list", () => {
     const { request } = roundTrip({
       handle: "rin.trades",

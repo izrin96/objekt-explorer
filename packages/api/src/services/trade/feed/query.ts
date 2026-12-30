@@ -1,7 +1,9 @@
 import { db } from "@repo/db";
 import { type SQL, sql } from "drizzle-orm";
 
+import type { AskedSide } from "../../../lib/trade-feed";
 import { IDLE_DAYS } from "../../../lib/trade-rank";
+import { listsHolding, type ReprintSide } from "../../../lib/trade-reprint";
 import { TAG_WHERE, byOpenToSql, hiddenRowsSql, offersSwapsSql } from "../../../lib/trade-sql";
 import type { MatchIndex } from "../../../lib/trade-viewer";
 import { type PostType } from "../../../schemas/trade";
@@ -71,14 +73,50 @@ const hasEntryIn = (listIds: SQL, slugs: string[]) =>
     WHERE e.list_id IN (${listIds}) AND e.collection_slug = ANY(${sql.param(slugs)}::text[])
   )`;
 
+const wantListId = sql`CASE WHEN posts.type = 'want' THEN posts.id ELSE posts.partner_id END`;
+
+const listIdsOf = (asked: AskedSide | undefined) => {
+  if (!asked) return sql`posts.id, posts.partner_id`;
+  return asked === "want" ? wantListId : sql`posts.id`;
+};
+
 const slugIn = (slugs: string[]) => sql`e.collection_slug = ANY(${sql.param(slugs)}::text[])`;
+
+/**
+ * Must pass every post stage 2 keeps under RS. `reprints` is cached, so a new copy can be missed
+ * until it expires.
+ */
+const mayHoldReprint = (reprints: ReprintSide[], slugs: string[], asked?: AskedSide) => {
+  const holds = sql`posts.id = ANY(${sql.param(listsHolding(reprints, slugs))}::int[])`;
+  const wants = sql`EXISTS (
+    SELECT 1 FROM list_entries e
+    WHERE e.list_id = ${wantListId}
+      AND ${slugIn(slugs)}
+      AND e.version IS DISTINCT FROM 'original'
+  )`;
+  if (asked) return asked === "want" ? wants : holds;
+  return sql`(${holds} OR ${wants})`;
+};
 
 /**
  * Whether a side of the post holds a collection of the viewer's that matches it. The sides come
  * from the `posts` row itself: a join back to `on_trade` scans all of it for every post.
+ *
+ * Under RS the matching entry itself must fit a reprint: stage 2 drops a post whose reprint and
+ * match are different entries, and enough of those leave a page short.
  */
-const matchesIndex = (index: MatchIndex) =>
-  sql`EXISTS (
+const matchesIndex = (index: MatchIndex, asked?: AskedSide, reprints?: ReprintSide[]) => {
+  const holds = (slugs: string[]) => {
+    if (asked === "want") return sql`false`;
+    if (!reprints) return slugIn(slugs);
+    return sql`t.id = ANY(${sql.param(listsHolding(reprints, slugs))}::int[])`;
+  };
+  const takes = (slugs: string[]) => {
+    if (asked === "sale") return sql`false`;
+    if (!reprints) return slugIn(slugs);
+    return sql`(${slugIn(slugs)} AND e.version IS DISTINCT FROM 'original')`;
+  };
+  return sql`EXISTS (
     SELECT 1
     FROM (VALUES
       (posts.id, posts.type, posts.match_sale, posts.match_have, posts.takes_swaps),
@@ -87,16 +125,17 @@ const matchesIndex = (index: MatchIndex) =>
     -- OFFSET 0 keeps the slug tests out of this read: with short arrays the planner otherwise
     -- reads the slug index for every post
     CROSS JOIN LATERAL (
-      SELECT entry.collection_slug FROM list_entries entry WHERE entry.list_id = t.id OFFSET 0
+      SELECT entry.collection_slug${reprints ? sql`, entry.version` : sql``} FROM list_entries entry WHERE entry.list_id = t.id OFFSET 0
     ) e
-    WHERE (${offersSwapsSql("t")} AND ${slugIn(index.tradeWant)})
-      OR (t.list_type = 'sale' AND ${slugIn(index.saleWant)})
+    WHERE (${offersSwapsSql("t")} AND ${holds(index.tradeWant)})
+      OR (t.list_type = 'sale' AND ${holds(index.saleWant)})
       OR (t.list_type = 'want' AND ${byOpenToSql("t", {
-        buying: slugIn(index.saleHave),
-        both: slugIn(index.have),
-        swaps: slugIn(index.tradeHave),
+        buying: takes(index.saleHave),
+        both: takes(index.have),
+        swaps: takes(index.tradeHave),
       })})
   )`;
+};
 
 export type FeedRow = {
   id: number;
@@ -113,7 +152,10 @@ export type FeedRow = {
 export type FeedQuery = {
   viewerId: string | null;
   type: PostType;
+  asked?: AskedSide;
   slugs: string[] | null;
+  /** set for RS alone */
+  reprints?: ReprintSide[];
   slug: string | null;
   /** the viewer's slugs by the post side they match, when matching is on */
   matches: MatchIndex | null;
@@ -135,10 +177,16 @@ export function feedWhere(query: FeedQuery): SQL[] {
     }
   }
   if (query.type !== "all") where.push(TAG_WHERE[query.type]);
-  if (query.slugs) where.push(hasEntryIn(sql`posts.id, posts.partner_id`, query.slugs));
-  if (query.slug !== null) where.push(hasEntryIn(sql`posts.id, posts.partner_id`, [query.slug]));
+  if (query.slugs) {
+    where.push(
+      query.reprints
+        ? mayHoldReprint(query.reprints, query.slugs, query.asked)
+        : hasEntryIn(listIdsOf(query.asked), query.slugs),
+    );
+  }
+  if (query.slug !== null) where.push(hasEntryIn(listIdsOf(query.asked), [query.slug]));
   if (query.matches) {
-    where.push(matchesIndex(query.matches));
+    where.push(matchesIndex(query.matches, query.asked, query.reprints));
     if (query.viewerId !== null) where.push(sql`posts.user_id <> ${query.viewerId}`);
   }
   return where;

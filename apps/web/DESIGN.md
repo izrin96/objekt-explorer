@@ -167,7 +167,6 @@ Colour off the cards has a job. Depth is flat and tonal: surfaces sit apart by a
 - **Caution Ochre**: waiting on a decision, late, stuck.
 - **Torn Red**: destructive actions; failed, cancelled and expired trades.
 - **Event dots** (mint, spin, transfer): solid dots at one lightness per theme so no event outweighs another; transfer is orange so it never reads as a warning.
-- **Season colours** (`--season-*`) belong to the objekts' art and labels, and stay out of the chrome.
 
 ## Rules
 
@@ -177,7 +176,7 @@ Colour off the cards has a job. Depth is flat and tonal: surfaces sit apart by a
 
 **The Ink on Tint Rule.** A chip is ink on a tint with an edge, built with `toneChip` from `lib/tone.ts`. A match chip has the edge and no tint: `MATCH_CHIP` from `features/objekt/thumb-grid.tsx`. Text on a solid fill is white; the `*-foreground` tokens are ink for tints.
 
-**The Identifier Rule.** Mono (JetBrains Mono, slashed zero) is for identifiers: values read character by character to copy or compare (serials, collection numbers, addresses, deal numbers). Counts, prices, percentages, ranks and dates stay in the sans with proportional figures.
+**The Identifier Rule.** Mono (JetBrains Mono, slashed zero) is for identifiers: values read character by character to copy or compare (serials, addresses, deal numbers, ids). A collection number (A2 320Z) is part of the objekt's name and stays in the sans with the member. Counts, prices, percentages, ranks and dates stay in the sans with proportional figures.
 
 **The Lined-Up Digits Rule.** `tabular-nums` is for digits that line up or change in place: a table column, stacked rows of stats or times, a timer, a character counter, a live count such as the unread badge. A number alone in a badge, chip, tab, button, heading or sentence stays proportional.
 
@@ -185,9 +184,9 @@ Colour off the cards has a job. Depth is flat and tonal: surfaces sit apart by a
 
 ## Objekt card
 
-The photocard in its sleeve: art at 1083:1673 with a proportional radius on a Wash placeholder; member and collection under it, serial and collection number in the identifier face; overlays as small Page-coloured chips with a hairline, and text on the art over the Card Scrim. A selected card is marked with Index Indigo. A reprint carries the RS chip at the top start corner, below the pin and lock tab, and after the serial in a row or a table; a want for the original carries the word Original in the chip's place; a sentence or a one-line summary says (Reprint) after the name instead.
+The photocard in its sleeve: art at 1083:1673 with a proportional radius on a Wash placeholder; member, collection number and serial under it in the sans, or on a small tile the serial on its own line in the identifier face; overlays as small Page-coloured chips with a hairline, and text on the art over the Card Scrim. A selected card is marked with Index Indigo. A reprint carries the RS chip at the top start corner, below the pin and lock tab, and a thin still rainbow rim just inside the edge; in a row or a table the chip follows the serial; a want for the original carries the word Original in the chip's place; a sentence or a one-line summary says (Reprint) after the name instead.
 
-**The Reprint Exception.** A reprint's large card in the drawer looks as it does on Cosmo: a thin turning rainbow rim with a soft glow, a faint sheen and fine glowing stars (`features/objekt/reprint-glow.tsx`). It is the one exception to the Flat Binder Rule and to the sparkles and glowing borders under Don'ts. It goes on no other card, size or class.
+**The Reprint Exception.** A reprint's large card in the drawer looks as it does on Cosmo: a thin turning rainbow rim with a soft glow, a faint sheen and fine glowing stars (`features/objekt/reprint-glow.tsx`). Every other card with the RS chip has the rim alone, standing still, and from 100 px wide a few of the stars under a mouse or keyboard focus. It is the one exception to the Flat Binder Rule and to the sparkles and glowing borders under Don'ts. A set of only reprints has the rim on each objekt it draws, under its one chip. It goes on nothing else without the chip, and no other class.
 
 ## Don'ts
 

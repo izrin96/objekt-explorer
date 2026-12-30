@@ -4,6 +4,7 @@ import {
   ruleHasEditions,
   RULE_EDITIONS,
 } from "@repo/api/schemas/list-rule";
+import { type FollowedRatio, ownRatioOf } from "@repo/api/schemas/trade-ratio";
 import type { ValidArtist } from "@repo/cosmo/types/common";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDeferredValue, useId, useState } from "react";
@@ -37,7 +38,7 @@ import { client, orpc } from "@/lib/orpc";
 import { refusalText } from "@/lib/refusal";
 import { m } from "@/paraglide/messages";
 
-import { RatioPicker } from "../ratio-picker";
+import { RatioField } from "../ratio-field";
 import { RULE_KEYS } from "./queries";
 import {
   ANY,
@@ -64,7 +65,7 @@ import { useFocusAfterDone } from "./use-focus-after-done";
 export function RuleDialog({
   slug,
   listName,
-  listRatio = null,
+  follows = null,
   rule,
   open,
   onOpenChange,
@@ -72,7 +73,7 @@ export function RuleDialog({
 }: {
   slug: string;
   listName: string;
-  listRatio?: number | null;
+  follows?: FollowedRatio;
   rule?: EditedRule;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -86,7 +87,7 @@ export function RuleDialog({
           <RuleForm
             slug={slug}
             listName={listName}
-            listRatio={listRatio}
+            follows={follows}
             rule={rule}
             onDone={() => {
               markDone();
@@ -123,7 +124,7 @@ export const SHEET_PARTS: typeof DIALOG_PARTS = {
 export function RuleForm({
   slug,
   listName,
-  listRatio,
+  follows,
   rule,
   withRatio = true,
   parts = DIALOG_PARTS,
@@ -131,7 +132,7 @@ export function RuleForm({
 }: {
   slug: string;
   listName: string;
-  listRatio: number | null;
+  follows: FollowedRatio;
   rule?: EditedRule;
   withRatio?: boolean;
   parts?: typeof DIALOG_PARTS;
@@ -151,7 +152,9 @@ export function RuleForm({
   });
   const set = (patch: Partial<RuleDraft>) => setDraft((current) => ({ ...current, ...patch }));
   const storedRatio = rule?.ratio ?? null;
-  const [ratio, setRatio] = useState<number | null>(storedRatio);
+  const [typedRatio, setTypedRatio] = useState(() => ownRatioOf(storedRatio, follows));
+  const ratio = ownRatioOf(typedRatio, follows);
+  const ratioChanged = ratio !== ownRatioOf(storedRatio, follows);
 
   const seasons = seasonsOf(filterData, draft.artist);
   const classes = classesOf(filterData, draft.artist);
@@ -180,7 +183,7 @@ export function RuleForm({
           slug,
           ruleId: rule.id,
           rule: next,
-          ...(withRatio && ratio !== storedRatio && { ratio }),
+          ...(withRatio && ratioChanged && { ratio }),
         });
       } else await client.list.addRule({ slug, rule: next, ...(withRatio && { ratio }) });
     },
@@ -249,7 +252,6 @@ export function RuleForm({
                 inputMode="numeric"
                 maxLength={3}
                 placeholder="366"
-                className="font-mono"
                 value={draft.collectionNo}
                 onChange={(event) => set({ collectionNo: collectionDigits(event.target.value) })}
               />
@@ -323,14 +325,16 @@ export function RuleForm({
         </Label>
 
         {withRatio ? (
-          <RatioPicker
-            side="want"
-            label={m.ratio_label()}
-            description={m.rule_ratio_desc()}
-            value={ratio}
-            onChange={setRatio}
-            listRatio={listRatio}
-          />
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <p className="text-sm font-medium">{m.ratio_label()}</p>
+            <RatioField
+              side="want"
+              subject="rule"
+              value={typedRatio}
+              onChange={setTypedRatio}
+              follows={follows}
+            />
+          </div>
         ) : null}
 
         <RulePreview input={input} counts={counts} pending={preview.isFetching} />

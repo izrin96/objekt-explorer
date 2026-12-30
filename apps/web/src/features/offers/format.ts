@@ -1,9 +1,11 @@
 import {
+  type GoneObjekt,
   TRADE_EXPIRE_DAYS,
   type MineRow,
   type OfferItemView,
   type OfferPayload,
   type OfferView,
+  OVER_OBJEKT_REASONS,
   type ShownCopy,
   type TopupView,
   type TradePayload,
@@ -48,17 +50,26 @@ export function copyText(
   });
 }
 
+type LabelledCopy = Pick<OfferItemView, "serial"> &
+  Partial<Pick<OfferItemView, "serialEstimated" | "reprint">>;
+
+function copyLabel(
+  name: string,
+  { serial, serialEstimated: estimated = false, reprint }: LabelledCopy,
+) {
+  return serial === null
+    ? reprintName(name, reprint)
+    : `${name} ${serialText({ serial, estimated, reprint })}`;
+}
+
 export function itemLabel(
-  item: Pick<OfferItemView, "collectionSlug" | "objektId" | "serial"> &
-    Partial<Pick<OfferItemView, "serialEstimated" | "reprint">>,
+  item: Pick<OfferItemView, "collectionSlug" | "objektId"> & LabelledCopy,
   collections: Collections,
 ) {
   const name = itemName(item, collections);
-  const marked = reprintName(name, item.reprint);
-  if (item.objektId === null) return m.offer_item_any({ name: marked });
-  if (item.serial === null) return marked;
-  const { serial, serialEstimated: estimated = false, reprint } = item;
-  return `${name} ${serialText({ serial, estimated, reprint })}`;
+  return item.objektId === null
+    ? m.offer_item_any({ name: reprintName(name, item.reprint) })
+    : copyLabel(name, item);
 }
 
 export function topupAmount(topup: Pick<TopupView, "amount" | "currency">) {
@@ -135,6 +146,66 @@ export function cancelReasonText(reason: OfferView["cancelReason"] | "party") {
   }
 }
 
+type GoneLine = Pick<GoneObjekt, "byYou" | "more"> & { objekt: string };
+
+function goneLines(
+  reason: OfferView["cancelReason"] | "party",
+  gone: readonly GoneLine[],
+  name: string,
+) {
+  return gone.flatMap(({ byYou, more, objekt: first }) => {
+    const objekt =
+      more > 0 ? m.offer_gone_more({ objekt: first, count: formatCount(more) }) : first;
+    switch (reason) {
+      case "reserved":
+        return byYou
+          ? m.offer_gone_traded_you({ objekt })
+          : m.offer_gone_traded_them({ name, objekt });
+      case "token_moved":
+        return byYou ? m.offer_gone_left_you({ objekt }) : m.offer_gone_left_them({ name, objekt });
+      case "not_transferable":
+        return byYou
+          ? m.offer_gone_stuck_you({ objekt })
+          : m.offer_gone_stuck_them({ name, objekt });
+      default:
+        return [];
+    }
+  });
+}
+
+export function cancelledLines(
+  offer: Pick<OfferView, "status" | "cancelReason" | "give" | "get">,
+  name: string,
+  labelOf: (item: OfferItemView) => string,
+): string[] {
+  if (offer.status !== "cancelled") return [];
+  const of = (items: OfferItemView[], byYou: boolean): GoneLine[] => {
+    const [first, ...rest] = items.filter((item) => item.gone);
+    return first ? [{ byYou, objekt: labelOf(first), more: rest.length }] : [];
+  };
+  const gone = [...of(offer.give, true), ...of(offer.get, false)];
+  const lines = goneLines(offer.cancelReason, gone, name);
+  if (lines.length > 0) return lines;
+  const reason = cancelReasonText(offer.cancelReason);
+  return reason ? [reason] : [];
+}
+
+export const canFixCard = ({ latest, cancelReason }: Pick<OfferView, "latest" | "cancelReason">) =>
+  latest && OVER_OBJEKT_REASONS.some((reason) => reason === cancelReason);
+
+export function goneMark(reason: OfferView["cancelReason"]) {
+  switch (reason) {
+    case "reserved":
+      return m.offer_gone_mark_traded();
+    case "token_moved":
+      return m.offer_gone_mark_left();
+    case "not_transferable":
+      return m.offer_flag_not_transferable();
+    default:
+      return null;
+  }
+}
+
 export function tradeStatusText(status: TradeView["status"]) {
   switch (status) {
     case "in_progress":
@@ -160,7 +231,11 @@ export function mineStatusText(row: MineRow) {
   });
 }
 
-export function offerNotificationText(payload: OfferPayload, partner = payload.partner.name) {
+export function offerNotificationText(
+  payload: OfferPayload,
+  partner: string,
+  collections: Readonly<Record<string, Parameters<typeof collectionName>[1]>>,
+) {
   const params = { partner };
   switch (payload.event) {
     case "received":
@@ -179,7 +254,16 @@ export function offerNotificationText(payload: OfferPayload, partner = payload.p
       if (payload.reason === "party" && payload.tradeId !== null) {
         return m.notification_offer_trade_cancelled(params);
       }
-      const why = cancelReasonText(payload.reason);
+      const gone = (payload.gone ?? []).map(({ byYou, more, ...copy }) => ({
+        byYou,
+        more,
+        objekt: copyLabel(
+          collectionName(copy.collectionSlug, collections[copy.collectionSlug]),
+          copy,
+        ),
+      }));
+      const why =
+        goneLines(payload.reason, gone, partner).join(" · ") || cancelReasonText(payload.reason);
       return why
         ? m.notification_offer_cancelled_reason({ ...params, reason: why })
         : m.notification_offer_cancelled(params);

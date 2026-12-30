@@ -1,4 +1,5 @@
 import { ownRatioSumOf, wantsOf } from "@repo/api/schemas/offer-ask";
+import type { FollowedRatio } from "@repo/api/schemas/trade-ratio";
 import type { ListObjekt } from "@repo/lib/types/objekt";
 
 import { formatCurrency } from "@/features/settings/currency-format";
@@ -6,6 +7,7 @@ import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
 
 import type { RatioSide } from "./ratio-text";
+import type { SetDeal } from "./set-terms";
 
 export type SetTerms = {
   size: number;
@@ -21,12 +23,15 @@ export type SetListTerms =
 export const setListTerms = ({
   side,
   currency,
-  listRatio,
+  follows,
 }: {
   side: RatioSide | null;
   currency: string | null;
-  listRatio: number | null;
-}): SetListTerms => (side === "have" ? { kind: "swap", listRatio } : { kind: "sale", currency });
+  follows: FollowedRatio;
+}): SetListTerms =>
+  side === "have"
+    ? { kind: "swap", listRatio: typeof follows === "number" ? follows : null }
+    : { kind: "sale", currency };
 
 export const currencyOf = (terms: SetListTerms): string | null =>
   terms.kind === "sale" ? terms.currency : null;
@@ -61,6 +66,11 @@ export function memberWants(
   );
   return wantsOf({ ...set, ownRatioSum });
 }
+
+export const setDeal = (members: readonly Rated[], size: number, terms: SetListTerms): SetDeal => ({
+  size,
+  blank: memberWants(members, { size, asks: null }, terms),
+});
 
 export const memberSetLabel = (
   members: readonly Rated[],

@@ -5,26 +5,17 @@ import {
   StackPlusIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
+import type { FollowedRatio } from "@repo/api/schemas/trade-ratio";
 import { canBeReprint, type ObjektVersion } from "@repo/lib/reprint";
 import type { ListObjekt } from "@repo/lib/types/objekt";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useRef } from "react";
 
-import { Button } from "@/components/ui/button";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
-import { Popover, PopoverPopup, PopoverTrigger } from "@/components/ui/popover";
-import { useEditList } from "@/features/list/actions";
 import { AddToListProvider } from "@/features/list/add-to-list-dialog";
 import { AddToListMenuItem } from "@/features/list/add-to-list-menu-item";
-import { type StoredList, toDraft, toEditInput } from "@/features/list/list-draft";
+import type { StoredList } from "@/features/list/list-draft";
 import { RatioChip } from "@/features/list/ratio-chip";
-import { RatioPicker } from "@/features/list/ratio-picker";
-import {
-  groupRatio,
-  type RatioSide,
-  ratioLabel,
-  ratioName,
-  ratioText,
-} from "@/features/list/ratio-text";
+import { highestOwn, type RatioSide, ratioLabel, ratioName } from "@/features/list/ratio-text";
 import type { Tile } from "@/features/list/want-tiles";
 import { collectionName } from "@/features/objekt/collection-name";
 import { ObjektCard, RATIO_ON_CARD } from "@/features/objekt/objekt-card";
@@ -51,42 +42,6 @@ export function SideAddToList({
   );
 }
 
-export function ListRatioControl({ stored, side }: { stored: StoredList; side: RatioSide }) {
-  const edit = useEditList(m.ratio_set_success);
-  const [open, setOpen] = useState(false);
-  const ratio = stored.ratio ?? null;
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        render={<Button variant="outline" size="xs" className="self-start" />}
-        aria-label={m.trade_composer_list_ratio_set({
-          ratio: ratio === null ? m.ratio_none_name() : ratioLabel(ratio, side, { owner: true }),
-        })}
-      >
-        {m.ratio_for_all()}
-        <span>{ratio === null ? "1:1" : ratioText(ratio, side)}</span>
-        {ratio === null ? null : (
-          <span className="text-muted-foreground font-normal">{m.ratio_me_you()}</span>
-        )}
-      </PopoverTrigger>
-      <PopoverPopup className="w-80" align="start">
-        <RatioPicker
-          side={side}
-          label={m.ratio_for_all()}
-          description={side === "have" ? m.ratio_for_all_have_desc() : m.ratio_for_all_want_desc()}
-          value={ratio}
-          disabled={edit.isPending}
-          onChange={(next) =>
-            edit.mutate(toEditInput(stored.slug, { ...toDraft(stored), ratio: next }, ratio), {
-              onSuccess: () => setOpen(false),
-            })
-          }
-        />
-      </PopoverPopup>
-    </Popover>
-  );
-}
-
 type EntryAction = (tile: Tile<ListObjekt>, thumb: HTMLElement) => void;
 
 export type EntryActions = {
@@ -100,20 +55,20 @@ export type EntryActions = {
 export function EntryThumb({
   tile,
   side,
-  listRatio,
+  follows,
   actions,
   version: wanted,
 }: {
   version?: ObjektVersion;
   tile: Tile<ListObjekt>;
   side: RatioSide | null;
-  listRatio: number | null;
+  follows: FollowedRatio;
   actions: EntryActions;
 }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const [entry] = tile;
   const qty = tile.length > 1 ? tile.length : undefined;
-  const applied = side ? groupRatio(tile, listRatio) : null;
+  const own = side && highestOwn(tile, follows);
   const base = collectionName(entry.slug, entry);
   const name = tileName(
     wanted ? versionName(base, wanted) : reprintName(base, isReprint(entry)),
@@ -130,33 +85,18 @@ export function EntryThumb({
         ref={trigger}
         data-entry-thumb={String(entry.entryId)}
         aria-label={
-          applied && side
+          own && side
             ? m.trade_composer_objekt_options_ratio({
                 name,
-                ratio: ratioLabel(applied.ratio, side, {
-                  owner: true,
-                  inherited: applied.inherited,
-                }),
+                ratio: ratioLabel(own, side, { owner: true }),
               })
             : m.trade_composer_objekt_options({ name })
         }
-        title={
-          applied && side
-            ? ratioName(applied.ratio, side, { owner: true, inherited: applied.inherited })
-            : undefined
-        }
+        title={own && side ? ratioName(own, side, { owner: true }) : undefined}
         className="rounded-photocard focus-visible:ring-ring @container relative block w-full cursor-pointer outline-none focus-visible:ring-2"
       >
         <ObjektCard objekt={entry} image="thumbnail" hideLabel qty={qty} version={wanted} />
-        {applied && side ? (
-          <RatioChip
-            ratio={applied.ratio}
-            side={side}
-            owner
-            inherited={applied.inherited}
-            className={RATIO_ON_CARD}
-          />
-        ) : null}
+        {own && side ? <RatioChip ratio={own} side={side} owner className={RATIO_ON_CARD} /> : null}
       </MenuTrigger>
       <MenuPopup align="start" className="min-w-44">
         <AddToListMenuItem objekts={[entry]} />

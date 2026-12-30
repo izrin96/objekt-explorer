@@ -1,4 +1,5 @@
 import { LIST_SETS_MAX, type ListType, SET_SIZE_MAX, SET_SIZE_MIN } from "@repo/api/schemas/list";
+import type { FollowedRatio } from "@repo/api/schemas/trade-ratio";
 import type { ListObjekt } from "@repo/lib/types/objekt";
 import { type ReactNode, useId, useState } from "react";
 
@@ -29,7 +30,7 @@ import {
   currencyOf,
   entrySetLabel,
   memberSetLabel,
-  memberWants,
+  setDeal,
   type SetListTerms,
   setListTerms,
 } from "./set-label";
@@ -60,7 +61,7 @@ export function SetDialog({
   wholeList,
   slug,
   listType,
-  listRatio,
+  follows,
   currency,
   finalFocus,
   onSaved,
@@ -72,7 +73,7 @@ export function SetDialog({
   wholeList: readonly ListObjekt[] | undefined;
   slug: string;
   listType: ListType;
-  listRatio: number | null;
+  follows: FollowedRatio;
   currency: string | null;
   finalFocus?: () => HTMLElement | boolean | null;
   onSaved?: () => void;
@@ -84,7 +85,7 @@ export function SetDialog({
     objekts,
     slug,
     sale,
-    listTerms: setListTerms({ side: ratioSideOf(listType), currency, listRatio }),
+    listTerms: setListTerms({ side: ratioSideOf(listType), currency, follows }),
     onSaved: () => {
       onSaved?.();
       onOpenChange(false);
@@ -253,9 +254,9 @@ function MakeSets({ id, objekts, slug, sale, listTerms, onSaved }: FormProps) {
         currency={currencyOf(listTerms)}
         terms={terms}
         onChange={setTerms}
-      >
-        <p>{sale ? m.list_set_price_hint() : m.list_set_asks_hint()}</p>
-      </SetTermsField>
+        deals={sets.map((members) => setDeal(members, members.length, listTerms))}
+        priceHint={m.list_set_price_hint()}
+      />
     </SetForm>
   );
 }
@@ -318,7 +319,6 @@ function EditSet({
   const [terms, setTerms] = useState({ price: set?.price ?? null, asks: set?.asks ?? null });
 
   const members = set ? (setsOf(wholeList ?? [], [{ set }])[0]?.members ?? []) : [];
-  const blank = set ? memberWants(members, { ...set, asks: null }, listTerms) : null;
 
   return (
     <SetForm
@@ -344,10 +344,9 @@ function EditSet({
         currency={currencyOf(listTerms)}
         terms={terms}
         onChange={setTerms}
-      >
-        <p>{sale ? m.list_set_price_hint() : m.list_set_asks_hint()}</p>
-        {blank !== null ? <p>{m.list_set_asks_blank({ count: formatCount(blank) })}</p> : null}
-      </SetTermsField>
+        deals={set && members.length > 0 ? [setDeal(members, set.size, listTerms)] : []}
+        priceHint={m.list_set_price_hint()}
+      />
     </SetForm>
   );
 }

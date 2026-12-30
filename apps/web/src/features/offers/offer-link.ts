@@ -12,6 +12,7 @@ export type OfferStart = {
   postId?: number;
   near?: string;
   counter?: number;
+  fix?: number;
   startList?: string;
   ask?: { collectionSlug: string; objektId: string | null; serial: number | null };
   set?: number;
@@ -37,6 +38,7 @@ export const offerSearchSchema = z.object({
   mutual: z.boolean().optional().catch(undefined),
   near: text,
   counter: id,
+  fix: id,
   start: text,
   ask: text,
   objekt: text,
@@ -61,6 +63,7 @@ export function offerLink(start: OfferStart) {
     ...(matches?.mutual && { mutual: true }),
     ...(start.near && { near: start.near }),
     ...(start.counter && { counter: start.counter }),
+    ...(start.fix && { fix: start.fix }),
     ...(start.startList && { start: start.startList }),
     ...(ask && {
       ask: ask.collectionSlug,

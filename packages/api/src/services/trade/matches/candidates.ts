@@ -1,11 +1,13 @@
 import { db } from "@repo/db";
-import { sql } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 
 import {
   CANDIDATE_LIMIT,
   type Candidate,
   keyMatchedLists,
+  startsFromCollections,
   type TheyWant,
+  type ViewerCollections,
 } from "../../../lib/trade-rank";
 import {
   hiddenRowsSql,
@@ -56,13 +58,65 @@ const postsCteOfOwners = (ownerIds: string[]) =>
     ),
   );
 
+type SideIds = { haveListIds: number[]; wantListIds: number[] };
+
+async function fetchViewerCollections({ haveListIds, wantListIds }: SideIds) {
+  const { rows } = await db.execute<ViewerCollections>(sql`
+    SELECT
+      coalesce(array_agg(DISTINCT collection_slug)
+        FILTER (WHERE list_id = ANY(${sql.param(wantListIds)}::int[])), '{}') AS want,
+      coalesce(array_agg(DISTINCT collection_slug)
+        FILTER (WHERE list_id = ANY(${sql.param(haveListIds)}::int[])), '{}') AS have
+    FROM list_entries
+    WHERE list_id = ANY(${sql.param([...wantListIds, ...haveListIds])}::int[])
+      AND collection_slug IS NOT NULL
+  `);
+  return rows[0] ?? { want: [], have: [] };
+}
+
+/** Where `matched` reads partners' entries from, as `p` (partner_lists) and `e` (the entry). */
+type EntrySource = { ctes: SQL; theyHave: SQL; theyWant: SQL };
+
+const everyPartnerEntry = sql`partner_lists p JOIN list_entries e ON e.list_id = p.id`;
+const fromPartnerLists: EntrySource = {
+  ctes: sql``,
+  theyHave: everyPartnerEntry,
+  theyWant: everyPartnerEntry,
+};
+
+// values, not a subquery over my_want: the planner cannot tell how few that holds, and read the
+// whole table
+const entriesOf = (slugs: string[]) =>
+  sql`SELECT list_id, collection_slug, objekt_id FROM list_entries
+      WHERE collection_slug = ANY(${sql.param(slugs)}::text[])`;
+
+const fromCollections = ({ want, have }: ViewerCollections): EntrySource => ({
+  ctes: sql`
+    want_hits AS MATERIALIZED (${entriesOf(want)}),
+    have_hits AS MATERIALIZED (${entriesOf(have)}),`,
+  theyHave: sql`want_hits e JOIN partner_lists p ON p.id = e.list_id`,
+  theyWant: sql`have_hits e JOIN partner_lists p ON p.id = e.list_id`,
+});
+
+/** The planner misjudges the hits and joins them to partner_lists row by row, for seconds on end. */
+const withoutNestedLoops = <Row extends Record<string, unknown>>(query: SQL) =>
+  db.transaction(async (tx) => {
+    await tx.execute(sql`SET LOCAL enable_nestloop = off`);
+    await tx.execute(sql`SET LOCAL statement_timeout = '20s'`);
+    return tx.execute<Row>(query);
+  });
+
 export async function fetchTradeCandidates(
   userId: string,
-  sides: { haveListIds: number[]; wantListIds: number[] },
+  sides: SideIds,
   filter: TradeFilter,
   { ownerIds, limit = CANDIDATE_LIMIT, skipHiddenPosts = true }: CandidateOptions = {},
 ): Promise<Candidate[]> {
-  const result = await db.execute<CandidateRow>(sql`
+  // a read of named people is small already, and the alert job runs hundreds of them
+  const mine = ownerIds ? null : await fetchViewerCollections(sides);
+  const start = mine && startsFromCollections(mine) ? fromCollections(mine) : null;
+  const entries = start ?? fromPartnerLists;
+  const query = sql`
     WITH ${ownerIds ? postsCteOfOwners(ownerIds) : postsCte},
     -- planned on its own: inlined into partner_posts below, the filters there shrank its estimate
     -- and its anti join became a nested loop over on_trade per post
@@ -140,21 +194,20 @@ export async function fetchTradeCandidates(
       CROSS JOIN LATERAL (VALUES (pp.id), (pp.partner_id)) AS half(id)
       WHERE pp.partner_id IS NOT NULL
     ),
+    ${entries.ctes}
     matched AS (
       -- a swap when the list offers swaps and my want list takes them; a sale when it is a sale
       -- list and my want list buys. A Sell or swap entry can be both
       SELECT p.user_id, p.id AS list_id, p.updated_at, p.match_sale, p.match_have, true AS they_have,
         ${offersSwapsSql("p")} AND w.match_have AS trade, p.list_type = 'sale' AND w.match_sale AS sale,
         e.collection_slug, e.objekt_id
-      FROM partner_lists p
-      JOIN list_entries e ON e.list_id = p.id
+      FROM ${entries.theyHave}
       JOIN my_want w ON w.collection_slug = e.collection_slug
       WHERE p.list_type IN ('have', 'sale') AND ${offerMatchesWantSql("p", "w")}
       UNION ALL
       SELECT p.user_id, p.id, p.updated_at, p.match_sale, p.match_have, false,
         p.match_have AND h.on_have, false, e.collection_slug, NULL
-      FROM partner_lists p
-      JOIN list_entries e ON e.list_id = p.id
+      FROM ${entries.theyWant}
       JOIN my_have h ON h.collection_slug = e.collection_slug
       WHERE p.list_type = 'want' AND ((p.match_have AND h.on_have) OR (p.match_sale AND h.on_sale))
     ),
@@ -211,7 +264,10 @@ export async function fetchTradeCandidates(
     LEFT JOIN post_leads pl ON pl.user_id = g.user_id
     ORDER BY ${ORDER[filter]}, g.updated_at DESC, g.user_id
     LIMIT ${limit}
-  `);
+  `;
+  const result = start
+    ? await withoutNestedLoops<CandidateRow>(query)
+    : await db.execute<CandidateRow>(query);
 
   return result.rows.map((row) => {
     const { postOf, postLeads } = keyMatchedLists(

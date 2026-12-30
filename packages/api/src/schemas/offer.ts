@@ -10,6 +10,7 @@ import { reprintSchema } from "./common/objekt";
 import { reputationSchema } from "./reputation";
 import { postTagSchema } from "./trade";
 import type { PostTag } from "./trade-post";
+import { type PostRatio, postRatioSchema } from "./trade-ratio";
 
 export const OFFER_SIDE_LIMIT = 200;
 export const OFFER_NOTE_MAX_LENGTH = 280;
@@ -59,6 +60,12 @@ export const OFFER_CANCEL_REASONS = [
   "not_transferable",
 ] as const;
 export type OfferCancelReason = (typeof OFFER_CANCEL_REASONS)[number];
+
+export const OVER_OBJEKT_REASONS = [
+  "reserved",
+  "token_moved",
+  "not_transferable",
+] as const satisfies OfferCancelReason[];
 
 export const TRADE_STATUSES = ["in_progress", "completed", "cancelled", "failed"] as const;
 export type TradeStatus = (typeof TRADE_STATUSES)[number];
@@ -180,6 +187,8 @@ export const createOfferInputSchema = addressedSchema
     get: getItemInputSchema.array().max(OFFER_SIDE_LIMIT * 10),
     /** the offer a counter answers, as its sender saw it */
     counters: idSchema.optional(),
+    /** an unfit id is ignored: a refusal would say something about someone else's offer */
+    fixes: idSchema.optional(),
     /** the partner's post (`trade_post` row) the offer is on; never narrows asks alone */
     postId: z.number().int().positive().optional(),
     /** legacy, read only without `postId`: the post's have or sale list */
@@ -196,6 +205,9 @@ export const createOfferInputSchema = addressedSchema
     receiveAt: addressSchema.optional(),
   })
   .refine(addressed, { message: "conversation_or_target" })
+  .refine((input) => input.counters === undefined || input.fixes === undefined, {
+    message: "counters_or_fixes",
+  })
   .refine(
     (input) => {
       const ids = [...specificIds(input.give), ...specificIds(input.get)];
@@ -299,7 +311,7 @@ const candidateItemSchema = z.object({
   bySerial: z.boolean(),
   /** any copy only: of `copies`, those no serial in this read stands for, which only Any serial reaches */
   hidden: z.number().int().optional(),
-  /** theirs from a have list: the trade ratio its entry asks (the entry's, else the list's), for any copy only when all agree; shown, never checked */
+  /** theirs from a have list: the trade ratio its entry asks (the entry's own, else the list's in force, never the post's), for any copy only when all agree; shown, never checked */
   ratio: z.number().int().optional(),
   ratioVaries: z.literal(true).optional(),
   /** theirs, in a set: one of the viewer's wants fits it */
@@ -372,6 +384,7 @@ export type PartnerPost = {
   openToOffers: boolean;
   tags?: PostTag[];
   number?: number;
+  ratio?: PostRatio;
 };
 
 /** One of the partner's have or sale lists on Trade: a post the offer can be on. */
@@ -397,6 +410,7 @@ const offerItemViewSchema = z.object({
   sentAt: z.string().nullable(),
   /** recipient only: a give on none of their want lists */
   notWanted: z.boolean().default(false),
+  gone: z.literal(true).optional(),
 });
 export type OfferItemView = z.infer<typeof offerItemViewSchema>;
 
@@ -457,6 +471,8 @@ const offerViewSchema = z.object({
   /** recipient only: a decline may offer to remove "Open to other offers" from the offer's post */
   suggestWantedOnly: z.boolean().optional(),
   ask: offerAskViewSchema.optional(),
+  /** recipient only: the post's ratio when no number could be told. Not a kind of `ask`: a tab from before it would crash on one */
+  askRatio: postRatioSchema.optional(),
   createdAt: z.string(),
   expiresAt: z.string(),
   respondedAt: z.string().nullable(),
@@ -666,6 +682,16 @@ const notePartnerSchema = z.object({
   image: z.string().nullable().optional(),
 });
 
+const goneObjektSchema = z.object({
+  byYou: z.boolean(),
+  collectionSlug: z.string(),
+  serial: z.number().nullable(),
+  serialEstimated: z.boolean(),
+  reprint: reprintSchema,
+  more: z.number(),
+});
+export type GoneObjekt = z.infer<typeof goneObjektSchema>;
+
 /** `reason` is set on `cancelled`; `party` is kept only for rows written before trade notifications existed. */
 export const offerPayloadSchema = z.object({
   offerId: z.number(),
@@ -676,6 +702,7 @@ export const offerPayloadSchema = z.object({
   partner: notePartnerSchema,
   /** up to three collections of the offer, what the reader gets first; absent on rows written before it existed */
   objekts: z.string().array().max(NOTE_OBJEKTS).optional(),
+  gone: goneObjektSchema.array().max(2).optional(),
 });
 export type OfferPayload = z.infer<typeof offerPayloadSchema>;
 

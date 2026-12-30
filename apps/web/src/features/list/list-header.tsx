@@ -118,6 +118,16 @@ export function ListHeader() {
             ) : null}
           </div>
 
+          {list.postRatio ? (
+            <Link
+              {...(tradePostLink(list) ?? { to: "/trade" })}
+              preload={false}
+              className="focus-visible:ring-ring self-start rounded-sm text-sm text-pretty underline-offset-2 outline-none hover:underline focus-visible:ring-2"
+            >
+              {m.ratio_post(list.postRatio)}
+            </Link>
+          ) : null}
+
           {list.profileAddress ? (
             <ProfileLink
               address={list.profileAddress}
@@ -254,7 +264,7 @@ export function ListHeader() {
             <RuleDialog
               slug={list.slug}
               listName={list.name}
-              listRatio={list.ratio ?? null}
+              follows={list.postRatio ?? list.ratio ?? null}
               open={ruleOpen}
               onOpenChange={setRuleOpen}
             />

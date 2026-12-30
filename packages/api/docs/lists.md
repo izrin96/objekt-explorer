@@ -14,7 +14,9 @@ A bound have or sale list takes only copies whose `objekt.transferable` is true:
 
 `list.addCandidates` (the composer's Add objekts) pages a bound list's holdings through the offer picker's `ownedGroupPage` (`services/offer/picker/shared.ts`), so a change to its paging, order or filters changes Add objekts as well as You give. `first`, which puts some collections ahead of the sort, is You give's alone.
 
-A trade ratio is display only: nothing that matches, counts, ranks or alerts reads it. An offer keeps the sum of its picks' ratios for its recipient to see, and checks nothing against it. A rule's `ratio` sits beside its definition, never in `ListRuleDef`, so expansion and the worker cannot read it.
+A trade ratio is display only: nothing that matches, counts, ranks posts or alerts reads it (it only moves a tile inside its strip). An offer keeps the sum of its picks' ratios for its recipient to see, and checks nothing against it. An entry's or rule's own ratio replaces what it would follow: its post's ratio, else the list's Ratio for all (`lists.ratio`). An own 1 ("one for one") counts only beside a ratio it replaces, so read it through `ownRatioOf`. A rule's `ratio` sits beside its definition, never in `ListRuleDef`, so expansion and the worker cannot read it.
+
+While a list is on Trade in a post that says its ratio, its own Ratio for all sleeps (`docs/trade.md`, A post's ratio). Take a list's ratio from `listRatioInForce`, and what its entries follow from `followedRatio` (`schemas/trade-ratio.ts`), never from `lists.ratio`: `toPublicList`, copies, the CSV and the import all do. The `post` they need comes with `findOwnedList`, `findHeldList` and `fetchListWithEntries`. The number is not cleared when a post takes the list: the owner typed it, and it applies again once the list leaves the post. A copy takes the entries' own ratios, never the post's. A new list also takes the number in force; a copy into another list does not, since its rows follow the target.
 
 A want list's `remove_on_receive` (each delivered copy lowers the want count by one) is the owner's own setting, returned only by `list.find`, never on the public list.
 

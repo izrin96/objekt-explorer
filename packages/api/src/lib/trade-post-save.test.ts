@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { type PlanList, planPost, type PostChoice } from "../schemas/trade-post";
 import { type PostId, type PostRow, planPostChange } from "./trade-post-rows";
-import { postOfRow, saveChange } from "./trade-post-save";
+import { postOfRow, savedRatio, saveChange } from "./trade-post-save";
 
 const HAVE = 1;
 const WANT = 2;
@@ -225,5 +225,23 @@ test("postOfRow reads each list's Trade state from the row, not from the list", 
     have: { id: HAVE, discoverable: false },
     want: { id: WANT, discoverable: false },
     sale: null,
+  });
+});
+
+describe("savedRatio", () => {
+  const pair = { give: 2, get: 1 };
+
+  test("absent keeps a Swap post's, Post again included, and a sent one is stored as typed", () => {
+    expect(savedRatio("swap", undefined)).toBeUndefined();
+    expect(savedRatio("swap", pair)).toEqual({ ratioGive: 2, ratioGet: 1 });
+    expect(savedRatio("swap", { give: 1, get: 1 })).toEqual({ ratioGive: 1, ratioGet: 1 });
+  });
+
+  test("a Sell or Buy post holds none, whatever is sent", () => {
+    const none = { ratioGive: null, ratioGet: null };
+    for (const kind of ["sell", "buy"] as const) {
+      expect(savedRatio(kind, undefined)).toEqual(none);
+      expect(savedRatio(kind, pair)).toEqual(none);
+    }
   });
 });

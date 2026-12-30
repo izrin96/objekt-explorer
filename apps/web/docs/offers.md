@@ -6,6 +6,12 @@ A new trade state starts in the pure modules (`next-step.ts`, `exchange.ts`, `tr
 
 Send to names `partner.receiveAt` alone when the partner chose a receiving profile, else their default profile and each profile in `also`. The choice narrows Send to and never verification. A transfer to any of the partner's linked profiles still verifies the leg. Receive at shows only what `TradeView.receiveAt.options` offers, and `receive-at.ts` (tested) picks the profile it starts on.
 
+## Cancelled offers
+
+`cancelledLines` (`format.ts`, tested) says why a cancelled offer ended: a line for each person with an item marked `gone`, else the general reason. The notification words its payload's `gone` through the same lines, so the bell and the card agree. `goneMark` is the mark on those tiles and in the side's sheet.
+
+Fix this offer shows by `canFixCard`, from the reason the card already shows and `latest` alone: a check for a block would make the missing button reveal it. It opens the offer page with `fix` in the address, and `fixRequest` (`fix-request.ts`, tested) turns the `offer.fix` read into the builder's start.
+
 ## Held offer actions
 
 When an objekt was already sent, Decline and Withdraw ask first (`endWarning` in `sent.ts`, tested), in the browser alone. Then they wait `HOLD_MS` in `stores/offer-holds.ts`, so the hold outlives the card. The lopsided-offer confirmation (`lopsided.ts`) is the browser's alone: the server accepts either way.
@@ -18,17 +24,25 @@ Layout lives in `builder/layout.tsx`. The matches line is one `role="status"` no
 
 What the builder shows or checks for an ask comes from the chosen post's list: read the partner's items through `itemsOnList` (`builder/post-items.ts`), never from the whole read, which names only one list per copy. A pick in state keeps the list it was picked from; `pickOnPost` gives the shown and sent pick the post's list, ratio and reprint mark, since the server refuses an any-serial ask that names another list. An ask the builder started with becomes a copy through its own list, so changing Offer on never swaps the copy.
 
+A fix (`request.fix`) is a new offer: its title, its rules and Send are those of one. With `answers`, which the server decides, post choice works as in a counter. Send on an unchanged fix never promises an amount, a currency or a payer the cancelled offer did not have, so it turns into a purchase only when that offer was one (`isPurchase`, `builder/money.ts`, tested). The empty box's own words come from `emptySideText` (`builder/fix-text.ts`, tested), and its `role="status"` wrapper is there in a fix alone.
+
+The builder copies its start once. The route's loader is `blocking`, or a page opened again within the router's 5 minutes would start on what an earlier visit read.
+
 An objekt the partner offered in the countered offer is `kept` by its id (`kept.ts`), whichever way it came back under You get, as the server's `placeAsks` decides.
 
 "They want 3" (`giveMarks`' `overCount` mark) is a warning at every level, on a closed post too, so it stays out of `reasonOf` and never blocks Send. The server never checks a want count: only the sender sees the mark.
 
-The builder's Receive at lists the sender's own profiles from `currentUserOptions` and sends `receiveAt` only off the default (`offerReceiveAt`). `OfferPrefill` never carries it, so a counter starts on the default.
+The builder's Receive at lists the sender's own profiles from `currentUserOptions` and sends `receiveAt` only off the default (`offerReceiveAt`). A fix starts on the one its presser had chosen (`OfferPrefill.receiveAt`), a counter on the default.
 
 The any control's top is `anyTop` (`quantity.ts`) in the picker and the builder alike, so the picker never offers a count the form blocks.
 
 Every price reader goes through `askOf` (`asking-total.ts`). The form hands the post's prices to the picker through `PickerRules.post.prices`; a second observer of the whole-list query would refetch it once stale. The client sends no price; the server reads its own.
 
-What a post asks for the picks is `askOfPicks` (`packages/api/src/schemas/offer-ask.ts`), which the server runs at Send to keep on the offer. On a have post the builder runs it too, on the sendable picks; on a sale post it shows the asking total instead. The form words its result through `ask-text.ts`: what they ask sits after the list under You get, what they'd give for yours after the list under You give. While the Want's ratios load, `useHeldAsk` keeps the last line. A pick's ratio comes from `pickOnPost`, which reads the post's live item; a pick that is not on the post keeps its own, and can't be sent.
+What a post asks for the picks is `askOfPicks` (`packages/api/src/schemas/offer-ask.ts`), which the server runs at Send to keep on the offer. On a have post the builder runs it too, on the sendable picks; on a sale post it shows the asking total instead. The form words its result through `ask-text.ts`, one line for each side: what they ask sits after the list under You get, what they'd give for yours after the list under You give. Those lines stay outside the announced box of an empty side in a fix. A pick's ratio comes from `pickOnPost`, which reads the post's live item; a pick that is not on the post keeps its own, and can't be sent. A pick that follows the post's ratio has none.
+
+A give the Want has at a ratio carries a chip (`builder/give-chips.ts`), with or without a ratio of the post; one the partner asked for has none. On a post with a ratio, the line under You give names such a give while it is the only one, since "Any 2 for 1 of yours." alone would hide that it goes for more. While the Want's ratios load, `useHeldAsk` keeps the last lines and the last ratios, so neither the lines nor the chips flicker as gives change.
+
+The recipient's card (`cardAskText`) reads `askRatio` before `ask`: an offer keeps one or the other.
 
 A set the partner trades whole comes in `sets` of the whole read, never in `items`, prices or `perList`. Under You get it is one pick for each of its objekts, all with its `setId` (`set-picks.ts`, tested). A pick keeps its token as key. On a list that hides serials the key is `set:{id}:{slug}`, since `any:{slug}` may be a loose pick of the same collection, and two copies of one collection are one pick with a count: count objekts with `objektsIn`, never by picks. Add, remove and check those picks together: Send refuses part of a set. A set pick is checked against its set, never against the live items, where the same copy can be loose on another list, and it takes none of the loose copies "N available" counts. It is never `kept`, even for an objekt they offered. The form remembers each set it picked (`seenSets`), so a set gone from their lists still draws as one card.
 

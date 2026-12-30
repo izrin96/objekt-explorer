@@ -32,7 +32,7 @@ export async function fetchSideItems(viewerId: string | null, input: SideItemsIn
     list,
     entries,
     viewer && sides ? narrowViewer(viewer, sides) : viewer,
-    { offset },
+    { offset, says: list.says },
   );
   const [collectionRows, asks] = await Promise.all([
     fetchCollectionsBySlug(
@@ -84,7 +84,7 @@ export async function fetchListMatches(viewerId: string, listId: number) {
     };
   }
   const [entries, viewer] = await Promise.all([tradeEntriesOf(list), fetchViewer(viewerId)]);
-  const matches = listMatchesOf(list.listType, list, entries, viewer);
+  const matches = listMatchesOf(list.listType, list, entries, viewer, list.says);
   const collectionRows = await fetchCollectionsBySlug(
     matches.rules.flatMap((rule) => [...rule.samples, ...rule.matchedSlugs]),
     [],

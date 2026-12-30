@@ -53,7 +53,7 @@ export function PreviewSection({
                 />
               </div>
               <div className="flex min-w-0 flex-1 flex-col gap-1 pt-0.5">
-                <span className="truncate font-mono text-xs">{objekt.collectionId}</span>
+                <span className="truncate text-xs">{objekt.collectionId}</span>
                 {copies.length > 0 && (
                   <div className="flex flex-wrap gap-1">
                     {copies.map((copy) => {

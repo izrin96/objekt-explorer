@@ -5,19 +5,13 @@ import { m } from "@/paraglide/messages";
 
 type Item = {
   label: () => string;
-  to:
-    | "/@{$nickname}"
-    | "/@{$nickname}/trades"
-    | "/@{$nickname}/progress"
-    | "/@{$nickname}/stats"
-    | "/@{$nickname}/list";
+  to: "/@{$nickname}" | "/@{$nickname}/trades" | "/@{$nickname}/progress" | "/@{$nickname}/list";
 };
 
 const ITEMS: Item[] = [
   { label: m.profile_tabs_collection, to: "/@{$nickname}" },
   { label: m.profile_tabs_trade_history, to: "/@{$nickname}/trades" },
   { label: m.profile_tabs_progress, to: "/@{$nickname}/progress" },
-  { label: m.profile_tabs_statistics, to: "/@{$nickname}/stats" },
   { label: m.profile_tabs_lists, to: "/@{$nickname}/list" },
 ];
 

@@ -147,10 +147,10 @@ function ExpiryItem({ notification, now, onOpen, variant }: RowProps<ExpiryNotif
   );
 }
 
-function eventText(note: NoteEvent, partner: string) {
+function eventText(note: NoteEvent, partner: string, collections: Collections) {
   return note.type === "trade"
     ? tradeNotificationText(note.payload, partner)
-    : offerNotificationText(note.payload, partner);
+    : offerNotificationText(note.payload, partner, collections);
 }
 
 function OfferItem({
@@ -191,7 +191,7 @@ function OfferItem({
           }
           headline={
             <Headline
-              text={eventText(notification, PARTNER_TOKEN)}
+              text={eventText(notification, PARTNER_TOKEN, collections)}
               partner={payload.partner.name}
               unread={unread}
             />
@@ -236,7 +236,7 @@ function OfferItem({
                   <li key={note.id} className="flex items-start justify-between gap-3 py-1.5">
                     <span className="flex min-w-0 flex-col gap-0.5">
                       <span className="text-muted-foreground text-xs text-pretty">
-                        {eventText(note, note.payload.partner.name)}
+                        {eventText(note, note.payload.partner.name, collections)}
                       </span>
                       {sameSlugs(note.payload.objekts, payload.objekts) ? null : (
                         <ObjektLine slugs={note.payload.objekts ?? []} collections={collections} />

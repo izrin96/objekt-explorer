@@ -71,7 +71,7 @@ export function TickTile({
   );
   if (caption == null) return tile;
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
+    <div className="@container flex min-w-0 flex-col gap-1">
       {tile}
       {caption}
     </div>

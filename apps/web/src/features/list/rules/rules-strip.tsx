@@ -146,7 +146,8 @@ function RuleRow({
   const rowRef = useRef<HTMLDivElement>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [confirm, setConfirm] = useState<"delete" | "detach" | null>(null);
-  const ratio = appliedRatio(rule.ratio, list.ratio);
+  const follows = list.postRatio ?? list.ratio ?? null;
+  const ratio = appliedRatio(rule.ratio, follows);
 
   const details = [
     rule.kind === "set" && rule.class !== null && rule.range
@@ -190,6 +191,7 @@ function RuleRow({
                     side="want"
                     owner={isOwner}
                     inherited={ratio.inherited}
+                    rule
                   />
                 ) : null
               }
@@ -247,7 +249,7 @@ function RuleRow({
           <RuleDialog
             slug={list.slug}
             listName={list.name}
-            listRatio={list.ratio ?? null}
+            follows={follows}
             rule={rule}
             open={editOpen}
             onOpenChange={setEditOpen}
@@ -321,7 +323,7 @@ function RuleObjektRows({ groups, headed }: { groups: RuleGroup[]; headed: boole
                 key={row.key}
                 className={cn("text-muted-foreground pb-2 text-xs", !row.first && "border-t pt-2")}
               >
-                <span className="text-foreground font-mono font-semibold">
+                <span className="text-foreground font-semibold">
                   {shortNo(row.group.season, row.group.collectionNo)}
                 </span>
                 {" · "}

@@ -347,9 +347,7 @@ function RowSection<Row extends { row: number }>({
             <span className="text-muted-foreground tabular-nums">
               {m.list_import_row({ row: String(row.row) })}
             </span>
-            <span className="min-w-0 flex-1 font-mono text-xs/5 break-words">
-              {labelOf(row.row)}
-            </span>
+            <span className="min-w-0 flex-1 break-words">{labelOf(row.row)}</span>
             <span className="text-muted-foreground">{detail?.(row)}</span>
           </li>
         ))}

@@ -492,3 +492,29 @@ A side of a Trade feed post, and the first page of `GET /trade/lists/{listId}/it
 #### Scenario: No sets
 - **WHEN** a list has no set
 - **THEN** the response has the same fields as before
+
+### Requirement: Version in list entries
+Each entry that `/api/v1` returns for a sale list not bound to a profile SHALL carry `version`, `original` or `reprint`, when its owner has said which it is. Any other entry SHALL carry no `version`. An entry of a bound list SHALL keep saying it through `reprint` alone. No other field SHALL change.
+
+#### Scenario: Two versions
+- **WHEN** a client reads the entries of an unbound sale list with JiWoo 107Z as Original at 12 and as RS at 5
+- **THEN** one entry carries `version` `original` and `price` 12, and the other `version` `reprint` and `price` 5
+
+#### Scenario: Not said
+- **WHEN** the list also holds SeoYeon 104Z with no version
+- **THEN** that entry has no `version` field
+
+#### Scenario: A bound list
+- **WHEN** a client reads a bound sale list that holds a reprint
+- **THEN** its entry carries `reprint: true` and no `version`
+
+### Requirement: Version in want list entries
+As an exception to Version in list entries, each entry that `/api/v1` returns for a want list SHALL carry `version`, `original` or `reprint`, when its owner wants that version only. An entry that wants either SHALL carry no `version`. No other field SHALL change.
+
+#### Scenario: Two versions wanted
+- **WHEN** a client reads a want list that wants JiWoo 107Z once as Original and twice as RS
+- **THEN** one entry carries `version` `original` and two carry `version` `reprint`
+
+#### Scenario: Either version
+- **WHEN** the list wants SeoYeon 104Z as Any
+- **THEN** its entry has no `version` field

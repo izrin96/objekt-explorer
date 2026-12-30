@@ -34,8 +34,10 @@ import { cardAskText } from "./ask-text";
 import { noPriceNamed } from "./card-price";
 import { EndOfferDialog, type EndOfferAsk } from "./end-offer-dialog";
 import {
-  cancelReasonText,
+  canFixCard,
+  cancelledLines,
   expiresLabel,
+  goneMark,
   itemLabel,
   offerNo,
   offerStatusText,
@@ -57,12 +59,14 @@ export function OfferBody({
   name,
   collections,
   onCounter,
+  onFix,
   onOpen,
 }: {
   offer: OfferView;
   name: string;
   collections: Collections;
   onCounter?: (offer: OfferView) => void;
+  onFix?: (offer: OfferView) => void;
   onOpen: (objekt: ValidObjekt) => void;
 }) {
   const hydrated = useHydrated();
@@ -113,10 +117,12 @@ export function OfferBody({
   const sentLine = endedLine(offer, labelOf);
   const busy = actions.accept.isPending || actions.decline.isPending || actions.withdraw.isPending;
   const canCounter = offer.actions.includes("counter") && onCounter;
+  const fixable = canFixCard(offer) && onFix;
   const nothingBack = bringsNothing(offer);
   const askText = cardAskText(offer);
   const open = offer.status === "open";
-  const reason = offer.status === "cancelled" ? cancelReasonText(offer.cancelReason) : null;
+  const why = cancelledLines(offer, name, labelOf);
+  const goneLabel = goneMark(offer.cancelReason);
   const title = offer.mine
     ? offer.parentId
       ? m.offer_card_your_counter()
@@ -150,6 +156,7 @@ export function OfferBody({
           items={offer.give}
           collections={collections}
           showSent={offer.status !== "accepted"}
+          goneLabel={goneLabel}
           onOpen={onOpen}
         />
         <ArrowsLeftRightIcon
@@ -161,6 +168,7 @@ export function OfferBody({
           items={offer.get}
           collections={collections}
           showSent={offer.status !== "accepted"}
+          goneLabel={goneLabel}
           onOpen={onOpen}
         />
       </div>
@@ -198,7 +206,15 @@ export function OfferBody({
         </p>
       ) : null}
 
-      {reason ? <p className="text-muted-foreground text-xs text-pretty">{reason}</p> : null}
+      {why.length > 0 ? (
+        <div className="text-muted-foreground flex flex-col gap-0.5 text-xs text-pretty">
+          {why.map((line) => (
+            <p key={line} className="wrap-anywhere">
+              {line}
+            </p>
+          ))}
+        </div>
+      ) : null}
 
       {sentLine ? <p className="text-xs text-pretty">{sentLine}</p> : null}
 
@@ -294,6 +310,12 @@ export function OfferBody({
             </div>
           ) : null}
         </footer>
+      ) : null}
+
+      {fixable ? (
+        <Button variant="outline" size="sm" className="self-end" onClick={() => onFix(offer)}>
+          {m.offer_fix()}
+        </Button>
       ) : null}
 
       <EndOfferDialog

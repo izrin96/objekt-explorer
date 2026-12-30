@@ -1,25 +1,21 @@
-import { validArtists } from "@repo/cosmo/types/common";
 import { db } from "@repo/db";
-import { indexer } from "@repo/db/indexer";
-import { collections } from "@repo/db/indexer/schema";
 import { lists, tradePost, user } from "@repo/db/schema";
-import { and, inArray } from "drizzle-orm";
+import { inArray } from "drizzle-orm";
 
 import { isMessageable, toMessagePref } from "../../../lib/chat-rules";
 import { withoutUnheldProfile } from "../../../lib/lost-profile";
 import { iso } from "../../../lib/time";
-import { assemblePost } from "../../../lib/trade-feed";
+import { type AskedSide, assemblePost, type VersionFilter } from "../../../lib/trade-feed";
 import { addressesByUser, nicknamesByAddress, toPartnerIdentity } from "../../../lib/trade-rank";
+import { reprintChoice } from "../../../lib/trade-reprint";
 import { browseMode, matchesViewer, narrowViewer, type Viewer } from "../../../lib/trade-viewer";
 import { unique } from "../../../lib/unique";
-import type { CollectionFilters } from "../../../schemas/common/filters";
 import { normalizeUserText } from "../../../schemas/common/user-text";
 import { type BrowseFilters } from "../../../schemas/trade";
 import { tradeHandle } from "../../../schemas/trade-person";
-import { getCollectionFilters } from "../../activity/feed";
+import { postRatioOf } from "../../../schemas/trade-ratio";
 import { fetchRulesById } from "../../list/rules";
 import { toPublicUser } from "../../profile";
-import { getCache } from "../../redis";
 import { reputationOf } from "../../reputation";
 import { resolveCompareSides, type Sides } from "../matches";
 import { fetchAddresses } from "../matches/holdings";
@@ -32,35 +28,10 @@ import {
   fetchPostRows,
   postOfFeedRow,
 } from "./entries";
+import { resolveFilterSlugs } from "./filter-slugs";
 import { type FeedRow } from "./query";
+import { reprintableSlugs, reprintSides } from "./reprints";
 import { fetchViewer, hasTradeList } from "./viewer";
-
-const FILTER_SLUGS_TTL_SECONDS = 300;
-
-async function resolveFilterSlugs(filters: BrowseFilters): Promise<string[] | null> {
-  const coversEveryArtist = validArtists.every((artist) => filters.artist.includes(artist));
-  const facets: CollectionFilters = {
-    artist: coversEveryArtist ? [] : filters.artist,
-    member: filters.member,
-    season: filters.season,
-    class: filters.class,
-    on_offline: filters.on_offline,
-    collection: filters.collection,
-  };
-  const predicates = getCollectionFilters(facets);
-  if (predicates.length === 0) return null;
-  const sorted = Object.values(facets).map((values) =>
-    values.toSorted((a, b) => a.localeCompare(b)),
-  );
-  const key = new Bun.CryptoHasher("sha1").update(JSON.stringify(sorted)).digest("hex");
-  return getCache(`trade:filter-slugs:1:${key}`, FILTER_SLUGS_TTL_SECONDS, async () => {
-    const rows = await indexer
-      .select({ slug: collections.slug })
-      .from(collections)
-      .where(and(...predicates));
-    return rows.map((row) => row.slug);
-  });
-}
 
 function toListLink(list: FeedList, nicknameOf: ReadonlyMap<string, string | null>) {
   const address = list.profileAddress?.toLowerCase() ?? null;
@@ -91,7 +62,9 @@ export type LoadContext = {
   viewer: Viewer | null;
   match: FeedMatch | null;
   slugs: string[] | null;
+  version: VersionFilter | null;
   input: Pick<BrowseFilters, "slug">;
+  asked: AskedSide;
   /** false on the person and post pages, which keep and count the posts the viewer hid */
   skipHiddenPosts: boolean;
 };
@@ -122,8 +95,11 @@ export async function loadPosts(ctx: LoadContext, rows: FeedRow[], need: number)
     slugs: slugs ? new Set(slugs) : null,
     slug: input.slug ?? null,
     onlyMatches: match !== null,
+    version: ctx.version,
+    asked: ctx.asked,
   };
-  const narrowed = filter.slugs !== null || filter.slug !== null || filter.onlyMatches;
+  const narrowed =
+    filter.slugs !== null || filter.slug !== null || filter.onlyMatches || filter.version !== null;
 
   const membersOf = (row: FeedRow) =>
     [row.id, row.partner_id].flatMap((id) => {
@@ -157,11 +133,14 @@ export async function loadPosts(ctx: LoadContext, rows: FeedRow[], need: number)
       const account = userMap.get(post?.anchor.userId ?? "");
       if (!post || !account) continue;
 
+      const stored = rowById.get(post.anchor.postId)!;
+      const lead = listById.get(stored.leadListId);
       const assembled = assemblePost(
         post,
         (id) => entriesOf.get(id) ?? [],
         match?.compared ?? viewer,
         filter,
+        lead ? postRatioOf(stored, lead.listType) : null,
       );
       if (!assembled) continue;
       if (match && !matchesViewer(assembled.match)) continue;
@@ -173,9 +152,10 @@ export async function loadPosts(ctx: LoadContext, rows: FeedRow[], need: number)
 
       posts.push({
         id: post.anchor.postId,
-        number: rowById.get(post.anchor.postId)!.number,
-        name: rowById.get(post.anchor.postId)!.name,
-        openToOffers: rowById.get(post.anchor.postId)!.openToOffers,
+        number: stored.number,
+        name: stored.name,
+        openToOffers: stored.openToOffers,
+        ratio: assembled.ratio,
         tags: post.tags,
         narrowed,
         hidden: row.hidden,
@@ -244,12 +224,20 @@ export async function loadPosts(ctx: LoadContext, rows: FeedRow[], need: number)
 /** The viewer's side of a feed read, or null when nothing can be listed. */
 export async function resolveFeed(viewerId: string | null, input: BrowseFilters) {
   const mode = browseMode(input);
-  const [viewer, slugs, takesPart] = await Promise.all([
+  const chosen = input.version;
+  const [viewer, facetSlugs, takesPart, reprintable, reprintsHeld] = await Promise.all([
     viewerId === null ? null : fetchViewer(viewerId),
     resolveFilterSlugs(input),
     viewerId !== null && mode !== "off" ? hasTradeList(viewerId) : false,
+    chosen ? reprintableSlugs() : null,
+    chosen === "reprint" ? reprintSides() : null,
   ]);
+  const { slugs, reprints } =
+    reprintable && reprintsHeld
+      ? reprintChoice(facetSlugs, input.slug ?? null, reprintable, reprintsHeld)
+      : { slugs: facetSlugs, reprints: undefined };
   if (slugs?.length === 0) return null;
+  const version = chosen ? { chosen, reprintable: new Set(reprintable) } : null;
 
   let match: FeedMatch | null = null;
   if (takesPart && viewer !== null && viewerId !== null) {
@@ -258,5 +246,5 @@ export async function resolveFeed(viewerId: string | null, input: BrowseFilters)
     if (compared.have.size === 0 && compared.want.size === 0) return null;
     match = { userId: viewerId, sides, compared };
   }
-  return { mode, viewer, slugs, match };
+  return { mode, viewer, slugs, match, version, reprints };
 }

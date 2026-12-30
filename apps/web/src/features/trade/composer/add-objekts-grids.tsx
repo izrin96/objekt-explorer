@@ -9,12 +9,14 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { useCosmoArtist } from "@/features/artist/use-cosmo-artist";
 import { LoadError } from "@/features/chat/attach/attach-picker-parts";
+import { toSlugSet } from "@/features/compare/slug-set";
 import { filterObjekts } from "@/features/filters/filter-utils";
 import {
   type PickerFacetFilters,
   pickerFiltered,
   toFilterSearch,
 } from "@/features/filters/picker-filters";
+import { listEntriesOptions } from "@/features/list/queries";
 import { CardGridSkeleton } from "@/features/objekt/card-grid";
 import { collectionName } from "@/features/objekt/collection-name";
 import { collectionOptions } from "@/features/objekt/queries";
@@ -27,14 +29,17 @@ import { useLoadAllPages } from "@/hooks/use-load-all-pages";
 import { orpc } from "@/lib/orpc";
 import { retryUnlessRefused } from "@/lib/orpc-error";
 import { m } from "@/paraglide/messages";
+import { useSettings } from "@/stores/settings";
 
 import { type CopyStack, type StackCopy, applyStack, stacksOf, tileOf } from "./copy-stacks";
 import { BlockText, CopySerial, StackDialog } from "./stack-dialog";
 import { blockText, labelOf, lineText, serialText } from "./stack-text";
 import { TickTile } from "./tick-tile";
 import type { Ticked } from "./ticked-tray";
+import { wantRows } from "./want-rows";
 
 export type GridProps = {
+  slug: string;
   filters: PickerFacetFilters;
   ticked: Ticked;
   onToggle: (key: string, objekt: ValidObjekt) => void;
@@ -74,7 +79,7 @@ export function StackGrid({
   ticked,
   onToggle,
   onApply,
-}: GridProps & { slug: string; onApply: (apply: (ticked: Ticked) => Ticked) => void }) {
+}: GridProps & { onApply: (apply: (ticked: Ticked) => Ticked) => void }) {
   const view = usePickerView();
   const query = useInfiniteQuery(addCandidatesOptions(slug, filters, view));
   useLoadAllPages(filters.search.trim().length > 0, query);
@@ -175,7 +180,10 @@ export function StackGrid({
 
 function VisualCaption({ children }: { children: ReactNode }) {
   return (
-    <span aria-hidden className="flex min-w-0 flex-col text-xs leading-tight">
+    <span
+      aria-hidden
+      className="text-xxs flex min-w-0 flex-col text-center leading-tight @[9rem]:text-xs"
+    >
       {children}
     </span>
   );
@@ -256,15 +264,37 @@ function StackTile({
   );
 }
 
-export function CollectionGrid({ filters, ticked, onToggle }: GridProps) {
+const NONE_HELD: ReadonlySet<string> = new Set();
+
+export function CollectionGrid({
+  slug,
+  filters,
+  ticked,
+  onToggle,
+  hideHeld,
+}: GridProps & { hideHeld: boolean }) {
   const { selectedArtistIds } = useCosmoArtist();
   const query = useQuery({
     ...collectionOptions({ artist: selectedArtistIds }),
     throwOnError: false,
   });
+  const entries = useQuery(listEntriesOptions(slug, []));
+  const onList = new Set(entries.data?.map((entry) => entry.slug));
+  const held = useQuery(
+    orpc.compare.linkedHeldSlugs.queryOptions({
+      enabled: hideHeld,
+      select: toSlugSet,
+      staleTime: 30_000,
+    }),
+  );
 
-  if (query.isPending) return <CardGridSkeleton />;
+  if (query.isPending || entries.isPending || (hideHeld && held.isPending)) {
+    return <CardGridSkeleton />;
+  }
   if (query.isError) return <LoadError onRetry={() => void query.refetch()} />;
+  if (hideHeld && held.isLoadingError) {
+    return <LoadError onRetry={() => void held.refetch()} />;
+  }
   const all = query.data;
   if (all.length === 0) {
     return (
@@ -275,20 +305,55 @@ export function CollectionGrid({ filters, ticked, onToggle }: GridProps) {
       />
     );
   }
-  const rows = pickerFiltered(filters) ? filterObjekts(toFilterSearch(filters), all) : all;
+  const found = pickerFiltered(filters) ? filterObjekts(toFilterSearch(filters), all) : all;
+  const { rows, allHeld } = wantRows(found, hideHeld ? (held.data ?? NONE_HELD) : NONE_HELD);
+  if (allHeld) {
+    return (
+      <EmptyState
+        icon={CardsThreeIcon}
+        bordered={false}
+        title={m.trade_composer_add_all_held()}
+        action={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => useSettings.getState().set({ pickerHideHeld: false })}
+          >
+            {m.offer_picker_match_off()}
+          </Button>
+        }
+      />
+    );
+  }
   if (rows.length === 0) return <NoMatch />;
 
   return (
     <VirtualCardGrid
       sections={[{ title: null, items: rows }]}
       getKey={(objekt) => objekt.slug}
-      renderItem={(objekt) => (
-        <TickTile
-          objekt={objekt}
-          ticked={ticked.has(objekt.slug)}
-          onToggle={() => onToggle(objekt.slug, objekt)}
-        />
-      )}
+      renderItem={(objekt) => {
+        const marked = onList.has(objekt.slug);
+        return (
+          <TickTile
+            objekt={objekt}
+            ticked={ticked.has(objekt.slug)}
+            disabled={marked}
+            label={
+              marked
+                ? labelOf(collectionName(objekt.slug, objekt), [blockText("onList")])
+                : undefined
+            }
+            onToggle={() => onToggle(objekt.slug, objekt)}
+            caption={
+              marked ? (
+                <VisualCaption>
+                  <BlockText block="onList" />
+                </VisualCaption>
+              ) : undefined
+            }
+          />
+        );
+      }}
     />
   );
 }

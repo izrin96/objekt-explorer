@@ -50,6 +50,7 @@ export type TopupState = {
 export function initialTopup(
   prefill: OfferPrefill["topup"],
   near: NearTopup | undefined,
+  asksPrice = false,
 ): TopupState {
   const nearNow = near ?? null;
   return {
@@ -60,7 +61,7 @@ export function initialTopup(
     touched: false,
     near: nearNow,
     edited: prefill !== undefined,
-    asked: false,
+    asked: asksPrice,
   };
 }
 

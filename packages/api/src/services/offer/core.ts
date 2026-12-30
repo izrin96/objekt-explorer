@@ -22,6 +22,7 @@ import { addressesByUser, copyKey } from "../../lib/trade-rank";
 import { unique } from "../../lib/unique";
 import { type ChatTarget } from "../../schemas/chat";
 import { type OfferRefusal } from "../../schemas/offer";
+import { entryRatioOf, postOfListIn, type RatioPostRow } from "../../schemas/trade-ratio";
 import { lockUsersShared } from "../account/cosmo-link";
 import { type chatSafety, findMembership, prepareStart, type StartContext } from "../chat";
 import { notBlockedEither, notTradeSanctioned } from "../moderation/safety";
@@ -342,7 +343,7 @@ export type AllowedEntry = ListEntryRef & {
   id: number;
   listId: number;
   setId: number | null;
-  /** what a have list's entry asks, else null; shown in the picker, never checked */
+  /** what a have list's entry asks, null when it asks nothing of its own or follows its post; shown in the picker, never checked */
   ratio: number | null;
   /** what a sale list's entry asks, on a list with a currency, else null; shown, never checked */
   ask: SaleEntryAsk | null;
@@ -355,33 +356,39 @@ export async function allowedEntries(
   fromList?: string,
 ): Promise<AllowedEntry[]> {
   if (slugs?.length === 0) return [];
-  const rows = await db
-    .select({
-      id: listEntries.id,
-      listId: listEntries.listId,
-      listSlug: lists.slug,
-      collectionSlug: listEntries.collectionSlug,
-      objektId: listEntries.objektId,
-      setId: listEntries.bundleId,
-      hideSerial: lists.hideSerial,
-      listType: lists.listType,
-      entryRatio: listEntries.ratio,
-      listRatio: lists.ratio,
-      price: listEntries.price,
-      isQyop: listEntries.isQyop,
-      currency: lists.currency,
-    })
-    .from(listEntries)
-    .innerJoin(lists, eq(lists.id, listEntries.listId))
-    .where(
-      and(
-        eq(lists.userId, addressed.partnerId),
-        askableOnTrade,
-        fromList === undefined ? undefined : eq(lists.slug, fromList),
-        slugs ? inArray(listEntries.collectionSlug, unique(slugs)) : undefined,
-      ),
-    )
-    .orderBy(listEntries.listId, listEntries.id);
+  const [posts, rows] = await Promise.all([
+    partnerRowsOf(addressed.partnerId),
+    db
+      .select({
+        id: listEntries.id,
+        listId: listEntries.listId,
+        listSlug: lists.slug,
+        collectionSlug: listEntries.collectionSlug,
+        objektId: listEntries.objektId,
+        setId: listEntries.bundleId,
+        hideSerial: lists.hideSerial,
+        listType: lists.listType,
+        entryRatio: listEntries.ratio,
+        listRatio: lists.ratio,
+        price: listEntries.price,
+        isQyop: listEntries.isQyop,
+        currency: lists.currency,
+      })
+      .from(listEntries)
+      .innerJoin(lists, eq(lists.id, listEntries.listId))
+      .where(
+        and(
+          eq(lists.userId, addressed.partnerId),
+          askableOnTrade,
+          fromList === undefined ? undefined : eq(lists.slug, fromList),
+          slugs ? inArray(listEntries.collectionSlug, unique(slugs)) : undefined,
+        ),
+      )
+      .orderBy(listEntries.listId, listEntries.id),
+  ]);
+  const postOf = new Map(
+    unique(rows.map((row) => row.listId)).map((id) => [id, postOfListIn(posts, id)]),
+  );
   return rows.flatMap((row) =>
     row.collectionSlug === null
       ? []
@@ -394,7 +401,13 @@ export async function allowedEntries(
             objektId: row.objektId,
             setId: row.setId,
             hideSerial: row.hideSerial,
-            ratio: row.listType === "have" ? (row.entryRatio ?? row.listRatio) : null,
+            ratio:
+              row.listType === "have"
+                ? entryRatioOf(row.entryRatio, {
+                    ratio: row.listRatio,
+                    post: postOf.get(row.listId)!,
+                  })
+                : null,
             ask:
               row.listType === "sale" && row.currency
                 ? { price: row.price, qyop: row.isQyop, currency: row.currency }
@@ -415,7 +428,7 @@ export async function partnerHasLists(partnerId: string) {
 }
 
 /** Every `trade_post` row the partner owns, with its Want item: what the offer rules read. */
-export async function partnerRowsOf(partnerId: string): Promise<PartnerRow[]> {
+export async function partnerRowsOf(partnerId: string): Promise<(PartnerRow & RatioPostRow)[]> {
   return db
     .select({
       id: tradePost.id,
@@ -425,10 +438,15 @@ export async function partnerRowsOf(partnerId: string): Promise<PartnerRow[]> {
       leadOnTrade: tradePost.leadOnTrade,
       wantOnTrade: tradePost.wantOnTrade,
       openToOffers: tradePost.openToOffers,
+      leadType: lists.listType,
+      matchHave: tradePost.matchHave,
+      ratioGive: tradePost.ratioGive,
+      ratioGet: tradePost.ratioGet,
     })
     .from(tradePost)
     .innerJoin(lists, eq(lists.id, tradePost.leadListId))
-    .where(eq(tradePost.userId, partnerId));
+    .where(eq(tradePost.userId, partnerId))
+    .orderBy(tradePost.id);
 }
 
 /** The partner's want list a `wantList` slug names: discoverable, with an entry, else null. */

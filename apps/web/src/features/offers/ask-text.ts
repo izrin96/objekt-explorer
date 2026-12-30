@@ -1,6 +1,7 @@
 import { centsShown } from "@repo/api/schemas/asking-total";
 import type { OfferView } from "@repo/api/schemas/offer";
 import type { OfferAsk } from "@repo/api/schemas/offer-ask";
+import type { PostRatio } from "@repo/api/schemas/trade-ratio";
 import { normalizeCurrency } from "@repo/lib/currency";
 
 import { formatCurrency } from "@/features/settings/currency-format";
@@ -10,16 +11,36 @@ import { m } from "@/paraglide/messages";
 import type { MoneyView } from "./builder/money";
 import type { OfferSide } from "./pick";
 
-export type AskText = { side: OfferSide; text: string };
+const shownPair = ({ give, get }: PostRatio) => ({
+  give: formatCount(give),
+  get: formatCount(get),
+});
+
+export type AskLines = Record<OfferSide, string | null>;
 
 export function builderAskText(
   ask: OfferAsk | null,
-  { topup, picks }: { topup: Pick<MoneyView, "on" | "amount" | "payer">; picks: number },
-): AskText | null {
-  if (ask === null || ask.kind === "money") return null;
+  {
+    topup,
+    picks,
+    named,
+  }: {
+    topup: Pick<MoneyView, "on" | "amount" | "payer">;
+    picks: Record<OfferSide, number>;
+    named: { name: string; ratio: number } | null;
+  },
+): AskLines {
+  const lines: AskLines = {
+    give: named
+      ? m.offer_ask_they_give_named({ name: named.name, count: formatCount(named.ratio) })
+      : null,
+    get: null,
+  };
+  if (ask === null || ask.kind === "money") return lines;
+  if (ask.kind === "ratio") return { ...lines, get: m.offer_ask_any(shownPair(ask)) };
   const payer = topup.on && (topup.amount ?? 0) > 0 ? topup.payer : null;
   if (ask.kind === "count") {
-    const theyAsk = picks === 1 ? m.offer_ask_they_ask_one : m.offer_ask_they_ask;
+    const theyAsk = picks.get === 1 ? m.offer_ask_they_ask_one : m.offer_ask_they_ask;
     const count = formatCount(ask.given);
     const second =
       payer === "to"
@@ -30,9 +51,9 @@ export function builderAskText(
             ? m.offer_ask_you_give_only_topup()
             : m.offer_ask_you_give_topup({ count });
     const first = theyAsk({ count: formatCount(ask.asked) });
-    return { side: "get", text: m.offer_ask_line({ first, second }) };
+    return { ...lines, get: m.offer_ask_line({ first, second }) };
   }
-  const theyGive = picks === 1 ? m.offer_ask_they_give_one : m.offer_ask_they_give;
+  const theyGive = picks.give === 1 ? m.offer_ask_they_give_one : m.offer_ask_they_give;
   const count = formatCount(ask.asked);
   const second =
     payer === "from"
@@ -43,23 +64,30 @@ export function builderAskText(
           ? m.offer_ask_you_ask_only_topup()
           : m.offer_ask_you_ask_topup({ count });
   const first = theyGive({ count: formatCount(ask.wouldGive) });
-  return { side: "give", text: m.offer_ask_line({ first, second }) };
+  return { ...lines, give: m.offer_ask_line({ first, second }) };
 }
 
 export function cardAskText({
   ask,
+  askRatio,
   give,
   get,
   topup,
-}: Pick<OfferView, "ask" | "give" | "get" | "topup">): string | null {
+}: Pick<OfferView, "ask" | "askRatio" | "give" | "get" | "topup">): string | null {
+  if (askRatio) return m.offer_asked_any(shownPair(askRatio));
   if (!ask) return null;
   if (ask.kind === "count") {
-    const counts = { asked: formatCount(ask.asked), count: formatCount(get.length) };
-    if (!topup) return m.offer_asked_give(counts);
-    if (topup.payer === "you") return m.offer_asked_give_want_topup(counts);
-    return get.length === 0
-      ? m.offer_asked_give_only_topup(counts)
-      : m.offer_asked_give_topup(counts);
+    const asked = give.length === 1 ? m.offer_asked_for_one : m.offer_asked_for;
+    const count = formatCount(get.length);
+    const second = !topup
+      ? m.offer_asked_they_give({ count })
+      : topup.payer === "you"
+        ? m.offer_asked_they_give_want_topup({ count })
+        : get.length === 0
+          ? m.offer_asked_they_give_only_topup()
+          : m.offer_asked_they_give_topup({ count });
+    const first = asked({ count: formatCount(ask.asked) });
+    return m.offer_ask_line({ first, second });
   }
   if (get.length === 0 && !topup) return null;
   const money = (amount: number) => formatCurrency(amount, ask.currency);

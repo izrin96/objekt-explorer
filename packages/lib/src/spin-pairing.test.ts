@@ -243,7 +243,7 @@ describe("spinRole", () => {
 });
 
 describe("spinWindows", () => {
-  test("a row reads two windows back and one ahead, and nearby rows share a span", () => {
+  test("a spin reads two windows back and one ahead, and nearby rows share a span", () => {
     const windows = spinWindows([
       { from: "0xABC", to: Addresses.SPIN, at: sec(0) },
       { from: Addresses.NULL, to: "0xabc", at: sec(30) },
@@ -253,8 +253,24 @@ describe("spinWindows", () => {
       {
         address: "0xabc",
         from: sec(0) - 2 * SPIN_REWARD_WINDOW_MS,
-        to: sec(30) + SPIN_REWARD_WINDOW_MS,
+        to: sec(0) + SPIN_REWARD_WINDOW_MS,
       },
+    ]);
+  });
+
+  test("a mint reads nothing after itself, since a later transfer cannot change its spin", () => {
+    const windows = spinWindows([{ from: Addresses.NULL, to: "0xabc", at: T0 }]);
+    expect(windows).toEqual([{ address: "0xabc", from: T0 - 2 * SPIN_REWARD_WINDOW_MS, to: T0 }]);
+  });
+
+  test("mints whose reads leave a gap under one window long still share a span", () => {
+    const later = T0 + 2.5 * SPIN_REWARD_WINDOW_MS;
+    const windows = spinWindows([
+      { from: Addresses.NULL, to: "0xabc", at: T0 },
+      { from: Addresses.NULL, to: "0xabc", at: later },
+    ]);
+    expect(windows).toEqual([
+      { address: "0xabc", from: T0 - 2 * SPIN_REWARD_WINDOW_MS, to: later },
     ]);
   });
 

@@ -81,7 +81,7 @@ export function spinWindows(rows: { from: string; to: string; at: number }[]): S
     const span = {
       address,
       from: row.at - 2 * SPIN_REWARD_WINDOW_MS,
-      to: row.at + SPIN_REWARD_WINDOW_MS,
+      to: role === "spin" ? row.at + SPIN_REWARD_WINDOW_MS : row.at,
     };
     const spans = byAddress.get(address);
     if (spans) spans.push(span);
@@ -92,13 +92,17 @@ export function spinWindows(rows: { from: string; to: string; at: number }[]): S
   for (const spans of byAddress.values()) {
     spans.sort((a, b) => a.from - b.from);
     let current = spans[0]!;
+    let previousFrom = current.from;
     for (const span of spans.slice(1)) {
+      // by distance, not by `to`, so a mint is paired with the history of the one before it;
       // inclusive: the read is BETWEEN, so spans that only touch would read a transfer twice
-      if (span.from <= current.to) current = { ...current, to: Math.max(current.to, span.to) };
+      if (span.from - previousFrom <= 3 * SPIN_REWARD_WINDOW_MS)
+        current = { ...current, to: Math.max(current.to, span.to) };
       else {
         merged.push(current);
         current = span;
       }
+      previousFrom = span.from;
     }
     merged.push(current);
   }

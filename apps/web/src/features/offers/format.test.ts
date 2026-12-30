@@ -1,12 +1,38 @@
 import { describe, test } from "bun:test";
 
-import type { OfferItemView, TradePayload } from "@repo/api/schemas/offer";
+import type { OfferItemView, OfferPayload, OfferView, TradePayload } from "@repo/api/schemas/offer";
 import { fromPartial } from "@total-typescript/shoehorn";
 
 import { check } from "@/test/check";
 
-import { offerSummary, tradeNotificationText } from "./format";
+import {
+  cancelledLines,
+  canFixCard,
+  goneMark,
+  itemLabel,
+  offerNotificationText,
+  offerSummary,
+  tradeNotificationText,
+} from "./format";
 import type { Collections } from "./pick";
+
+describe("canFixCard", () => {
+  const shown = (cancelReason: OfferView["cancelReason"], latest = true) =>
+    canFixCard({ cancelReason, latest });
+
+  test("only for the newest offer, cancelled over an objekt", () => {
+    check([shown("reserved"), shown("token_moved"), shown("not_transferable")]).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    check(shown("reserved", false)).toBe(false);
+  });
+
+  test("not for another reason, nor for one that is unsaid", () => {
+    check([shown("sanction"), shown("blocked"), shown(null)]).toEqual([false, false, false]);
+  });
+});
 
 describe("tradeNotificationText, leg_verified", () => {
   const text = (sender?: TradePayload["sender"]) =>
@@ -125,5 +151,106 @@ describe("offerSummary", () => {
   test("a reprint past the two names shown is only counted", () => {
     const give = [item("jiwoo"), item("seoyeon"), item("jiwoo"), reprint];
     check(summary(give)).toBe("JiWoo A107Z, SeoYeon A204Z, +2 ⇄ SeoYeon A204Z");
+  });
+});
+
+describe("what ended a cancelled offer", () => {
+  const collections = fromPartial<Collections>({
+    lynn: { artist: "triples", member: "Lynn", season: "Cream01", collectionNo: "312Z" },
+    heejin: { artist: "artms", member: "HeeJin", season: "Atom01", collectionNo: "101Z" },
+  });
+  const item = (collectionSlug: string, serial: number, extra: Partial<OfferItemView> = {}) =>
+    fromPartial<OfferItemView>({ collectionSlug, objektId: String(serial), serial, ...extra });
+  const lynn = (serial: number) => item("lynn", serial, { gone: true });
+  const heejin = (serial: number) => item("heejin", serial, { gone: true });
+  const card = (
+    cancelReason: OfferView["cancelReason"],
+    give: OfferItemView[],
+    get: OfferItemView[],
+    status: OfferView["status"] = "cancelled",
+  ) =>
+    cancelledLines({ status, cancelReason, give, get }, "jinsoul.blue", (it) =>
+      itemLabel(it, collections),
+    );
+  const kept = item("lynn", 9);
+
+  test("names each person for each reason", () => {
+    check(card("reserved", [heejin(80)], [kept])).toEqual(["You traded HeeJin A101Z #80"]);
+    check(card("reserved", [], [lynn(301)])).toEqual(["jinsoul.blue traded Lynn C312Z #301"]);
+    check(card("token_moved", [heejin(80)], [])).toEqual(["HeeJin A101Z #80 left your wallet"]);
+    check(card("token_moved", [], [lynn(301)])).toEqual([
+      "Lynn C312Z #301 left jinsoul.blue's wallet",
+    ]);
+    check(card("not_transferable", [heejin(80)], [])).toEqual([
+      "Your HeeJin A101Z #80 can no longer be transferred",
+    ]);
+    check(card("not_transferable", [], [lynn(301)])).toEqual([
+      "jinsoul.blue's Lynn C312Z #301 can no longer be transferred",
+    ]);
+  });
+
+  test("names the first of several and counts the rest", () => {
+    check(card("reserved", [kept, lynn(301), lynn(302), heejin(80)], [])).toEqual([
+      "You traded Lynn C312Z #301 and 2 more",
+    ]);
+  });
+
+  test("a line for each person, the reader's own first", () => {
+    check(card("token_moved", [heejin(80)], [lynn(301), lynn(302)])).toEqual([
+      "HeeJin A101Z #80 left your wallet",
+      "Lynn C312Z #301 and 1 more left jinsoul.blue's wallet",
+    ]);
+  });
+
+  test("keeps the general reason with nothing marked", () => {
+    check(card("reserved", [kept], [])).toEqual(["an objekt in it was traded"]);
+    check(card("token_moved", [kept], [])).toEqual(["an objekt in it left its wallet"]);
+    check(card("sanction", [kept], [])).toEqual(["an account in it can't trade right now"]);
+  });
+
+  test("says nothing without a reason, or while not cancelled", () => {
+    check(card(null, [lynn(301)], [])).toEqual([]);
+    check(card("reserved", [lynn(301)], [], "declined")).toEqual([]);
+  });
+
+  test("marks by reason, and not without one", () => {
+    check(goneMark("reserved")).toBe("Traded");
+    check(goneMark("token_moved")).toBe("Left the wallet");
+    check(goneMark("not_transferable")).toBe("Not transferable");
+    check(goneMark(null)).toBe(null);
+  });
+
+  const note = (payload: Partial<OfferPayload>) =>
+    offerNotificationText(
+      fromPartial<OfferPayload>({ event: "cancelled", ...payload }),
+      "jinsoul.blue",
+      collections,
+    );
+  const gone = (collectionSlug: string, serial: number, byYou: boolean, more = 0) => ({
+    byYou,
+    collectionSlug,
+    serial,
+    serialEstimated: false,
+    more,
+  });
+
+  test("the notification says it in the card's words", () => {
+    check(note({ reason: "reserved", gone: [gone("lynn", 301, false)] })).toBe(
+      "Your offer with jinsoul.blue was cancelled: jinsoul.blue traded Lynn C312Z #301",
+    );
+    check(note({ reason: "reserved", gone: [gone("heejin", 80, true, 2)] })).toBe(
+      "Your offer with jinsoul.blue was cancelled: You traded HeeJin A101Z #80 and 2 more",
+    );
+    const both = [gone("heejin", 80, true), gone("lynn", 301, false)];
+    check(note({ reason: "token_moved", gone: both })).toBe(
+      "Your offer with jinsoul.blue was cancelled: HeeJin A101Z #80 left your wallet · Lynn C312Z #301 left jinsoul.blue's wallet",
+    );
+  });
+
+  test("a notification without it, or without a reason, reads as before", () => {
+    check(note({ reason: "reserved" })).toBe(
+      "Your offer with jinsoul.blue was cancelled: an objekt in it was traded",
+    );
+    check(note({ reason: null })).toBe("Your offer with jinsoul.blue was cancelled");
   });
 });

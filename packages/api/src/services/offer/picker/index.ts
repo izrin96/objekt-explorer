@@ -34,6 +34,7 @@ import {
   type PickerNarrowing,
 } from "../../../schemas/offer";
 import type { NearVerb } from "../../../schemas/trade";
+import { entryRatioOf, postOfListIn } from "../../../schemas/trade-ratio";
 import { chatSafety, fetchPref } from "../../chat";
 import { fetchExactWants } from "../../list/exact-wants";
 import { anchoredSerialIds } from "../../objekt/serial-anchored";
@@ -252,6 +253,7 @@ export async function suggestOffer(
     getMatches.length === 0 ? null : theirsRead,
     giveMatches.length === 0 ? NO_COPIES : myCopies(me, giveMatches, addressed.conversationId),
     partnerEntries(
+      partnerId,
       getMatches.flatMap((match) => match.partnerListIds),
       getMatches.map((match) => match.slug),
     ),
@@ -374,6 +376,7 @@ async function nearPicks(
     gives.length === 0 ? NO_COPIES : myCopies(me, gives, addressed.conversationId),
     gets.length === 0 ? null : theirsRead,
     partnerEntries(
+      addressed.partnerId,
       gets.flatMap((match) => match.partnerListIds),
       gets.map((match) => match.slug),
     ),
@@ -434,31 +437,46 @@ async function postListsOf(partnerId: string, named: { postId: number } | { slug
   return { ...postSides(rows), slug, row: own.row };
 }
 
-async function partnerEntries(ids: number[], slugs: string[]) {
+async function partnerEntries(partnerId: string, ids: number[], slugs: string[]) {
   if (ids.length === 0 || slugs.length === 0) return [];
-  const rows = await db
-    .select({
-      listId: lists.id,
-      listSlug: lists.slug,
-      hideSerial: lists.hideSerial,
-      collectionSlug: listEntries.collectionSlug,
-      objektId: listEntries.objektId,
-      ratio: sql<
-        number | null
-      >`CASE WHEN ${lists.listType} = 'have' THEN coalesce(${listEntries.ratio}, ${lists.ratio}) END`,
-    })
-    .from(listEntries)
-    .innerJoin(lists, eq(lists.id, listEntries.listId))
-    .where(
-      and(
-        inArray(lists.id, unique(ids)),
-        inArray(listEntries.collectionSlug, slugs),
-        isNull(listEntries.bundleId),
-      ),
-    )
-    .orderBy(listEntries.id);
-  return rows.flatMap((row): PartnerEntry[] =>
-    row.collectionSlug === null ? [] : [{ ...row, collectionSlug: row.collectionSlug }],
+  const [posts, rows] = await Promise.all([
+    partnerRowsOf(partnerId),
+    db
+      .select({
+        listId: lists.id,
+        listSlug: lists.slug,
+        hideSerial: lists.hideSerial,
+        collectionSlug: listEntries.collectionSlug,
+        objektId: listEntries.objektId,
+        listType: lists.listType,
+        ownRatio: listEntries.ratio,
+        listRatio: lists.ratio,
+      })
+      .from(listEntries)
+      .innerJoin(lists, eq(lists.id, listEntries.listId))
+      .where(
+        and(
+          inArray(lists.id, unique(ids)),
+          inArray(listEntries.collectionSlug, slugs),
+          isNull(listEntries.bundleId),
+        ),
+      )
+      .orderBy(listEntries.id),
+  ]);
+  const postOf = new Map(unique(ids).map((id) => [id, postOfListIn(posts, id)]));
+  return rows.flatMap(({ listType, ownRatio, listRatio, ...row }): PartnerEntry[] =>
+    row.collectionSlug === null
+      ? []
+      : [
+          {
+            ...row,
+            collectionSlug: row.collectionSlug,
+            ratio:
+              listType === "have"
+                ? entryRatioOf(ownRatio, { ratio: listRatio, post: postOf.get(row.listId)! })
+                : null,
+          },
+        ],
   );
 }
 

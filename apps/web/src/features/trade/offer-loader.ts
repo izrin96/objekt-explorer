@@ -5,6 +5,7 @@ import { threadOptions } from "@/features/chat/queries";
 import { threadPartner } from "@/features/chat/thread-cache";
 import { counterBlockOf } from "@/features/offers/counter-block";
 import { hasForeignList, hasOtherOwner } from "@/features/offers/offer-ownership";
+import { offerRefusalOf } from "@/features/offers/refusal";
 import { orpc } from "@/lib/orpc";
 import { isBadRequest, isClientError, isNotFound } from "@/lib/orpc-error";
 import { isRefusalError, refusalText } from "@/lib/refusal";
@@ -19,10 +20,16 @@ export async function loadOfferPage({
 }: {
   queryClient: QueryClient;
   person: { userId: string; handle: string } | null | undefined;
-  deps: { counter: number | undefined; conversation: number | undefined; lists: string[] };
+  deps: {
+    counter: number | undefined;
+    fix: number | undefined;
+    conversation: number | undefined;
+    lists: string[];
+  };
 }) {
   const none = {
     counter: null,
+    fix: null,
     unavailable: null,
     counterBlock: null as ReturnType<typeof counterBlockOf>,
     foreign: false,
@@ -60,6 +67,24 @@ export async function loadOfferPage({
         unavailable: "counter" as const,
         counterBlock: offer ? counterBlockOf(offer) : null,
       };
+    }
+    if (deps.fix !== undefined) {
+      const fix = await queryClient
+        .query({
+          ...orpc.offer.fix.queryOptions({ input: { offerId: deps.fix } }),
+          staleTime: 0,
+        })
+        .catch((error: unknown) => {
+          // the builder says this person isn't accepting messages, as Make offer does
+          if (offerRefusalOf(error)?.reason === "not_accepting") return "not_accepting" as const;
+          throw error;
+        });
+      if (fix === null) return { ...none, name, unavailable: "fix" as const };
+      if (fix !== "not_accepting") {
+        return (await partnerOf(fix.offer.conversationId)) === person.userId
+          ? { ...none, name, fix }
+          : { ...none, name, unavailable: "fix" as const };
+      }
     }
     if (deps.conversation !== undefined && (await partnerOf(deps.conversation)) !== person.userId) {
       return { ...none, name, unavailable: "conversation" as const };

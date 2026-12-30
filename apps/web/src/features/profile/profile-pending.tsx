@@ -4,13 +4,13 @@ import { PageMain } from "@/components/layout/page-main";
 import { PendingStatus } from "@/components/router/pending";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FilterBarSkeleton } from "@/features/filters/filter-bar-skeleton";
+import { useValidatedCanonicalFilters } from "@/features/filters/use-filters";
 import { ProfileListsSkeleton } from "@/features/list/profile-lists-skeleton";
 import { CountedGridSkeleton } from "@/features/objekt/skeleton-grid";
 
 import { ProfileStats } from "./profile-stats";
 import { ProfileTabs } from "./profile-tabs";
-import { ProgressChartSkeleton, ProgressSummarySkeleton } from "./progress/progress-skeleton";
-import { StatsSkeleton } from "./stats/stats-cards";
+import { MemberListSkeleton } from "./progress/member-list";
 import { TradesSkeleton } from "./trades/trades-table";
 
 export function ProfilePending() {
@@ -60,8 +60,11 @@ const COLLECTION_CONTROL_WIDTHS = [
   "w-33",
 ];
 
+const JAPANESE_LABELS_WRAP = "max-md:in-[:lang(ja)]:min-h-48";
+
 function TabSkeleton() {
   const tab = useLocation({ select: (location) => location.pathname.split("/")[2] });
+  const picked = useValidatedCanonicalFilters().member?.length;
 
   switch (tab) {
     case "trades":
@@ -74,20 +77,14 @@ function TabSkeleton() {
     case "progress":
       return (
         <>
-          <ProgressSummarySkeleton />
-          <FilterBarSkeleton
-            extraControlWidths={PROGRESS_CONTROL_WIDTHS}
-            search={false}
-            sort={false}
-          />
-          <ProgressChartSkeleton />
-        </>
-      );
-    case "stats":
-      return (
-        <>
-          <FilterBarSkeleton search={false} sort={false} columns={false} />
-          <StatsSkeleton />
+          <div className={JAPANESE_LABELS_WRAP}>
+            <FilterBarSkeleton
+              extraControlWidths={PROGRESS_CONTROL_WIDTHS}
+              search={false}
+              sort={false}
+            />
+          </div>
+          <MemberListSkeleton picked={picked} />
         </>
       );
     case "list":

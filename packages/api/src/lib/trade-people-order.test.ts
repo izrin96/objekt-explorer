@@ -191,6 +191,20 @@ describe("ordersFingerprint", () => {
     expect(ordersFingerprint(shuffled)).toBe(ordersFingerprint(base));
   });
 
+  // the value `main` gave before there was a version, so orders stored then still match
+  test("is unchanged with no version chosen", () => {
+    const stored = "c29be465bf9b3d45e1a2217a0e339cc49be6f7e3";
+    expect(ordersFingerprint(base)).toBe(stored);
+    expect(ordersFingerprint({ ...base, version: undefined })).toBe(stored);
+  });
+
+  test("differs for each version", () => {
+    const fingerprints = [undefined, "original", "reprint"].map((version) =>
+      ordersFingerprint({ ...base, version: version as "original" | "reprint" | undefined }),
+    );
+    expect(new Set(fingerprints).size).toBe(3);
+  });
+
   test("differs when a filter, the mode, the Compare with list or the lead does", () => {
     const fingerprint = ordersFingerprint(base);
     for (const other of [

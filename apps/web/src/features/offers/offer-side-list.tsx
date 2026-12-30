@@ -1,4 +1,4 @@
-import { CheckIcon } from "@phosphor-icons/react";
+import { CheckIcon, XIcon } from "@phosphor-icons/react";
 import type { OfferItemView } from "@repo/api/schemas/offer";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { useId, useState } from "react";
@@ -12,7 +12,7 @@ import { m } from "@/paraglide/messages";
 
 import { itemLabel } from "./format";
 import { ItemLabel } from "./item-label";
-import { ObjektTile } from "./objekt-tile";
+import { ObjektTile, type TileMark } from "./objekt-tile";
 import { OfferThumb } from "./offer-item";
 import { type Collections, pickKey } from "./pick";
 import { groupRows } from "./quantity";
@@ -24,12 +24,14 @@ export function OfferSideList({
   items,
   collections,
   showSent,
+  goneLabel,
   onOpen,
 }: {
   label: string;
   items: OfferItemView[];
   collections: Collections;
   showSent: boolean;
+  goneLabel: string | null;
   onOpen: (objekt: ValidObjekt) => void;
 }) {
   const headingId = useId();
@@ -42,11 +44,20 @@ export function OfferSideList({
     side: label,
   });
   const sent = (item: OfferItemView) => showSent && item.sentAt !== null;
+  const gone = (item: OfferItemView) => (item.gone ? goneLabel : null);
+  const markOf = (item: OfferItemView): TileMark | undefined => {
+    const label = gone(item);
+    if (label) return { tone: "destructive", icon: XIcon, label };
+    return sent(item)
+      ? { tone: "success", icon: CheckIcon, label: m.offer_item_sent() }
+      : undefined;
+  };
   const labelsOf = (item: OfferItemView) => (item.notWanted ? [m.offer_label_not_wanted()] : []);
   const tileLabel = (item: OfferItemView, count: number) =>
     [
       itemLabel(item, collections),
       count > 1 ? m.offer_any_copy_times({ count: formatCount(count) }) : null,
+      gone(item),
       sent(item) ? m.offer_item_sent() : null,
       ...labelsOf(item),
     ]
@@ -85,11 +96,8 @@ export function OfferSideList({
                 serial={null}
                 label={tileLabel(item, count)}
                 times={count}
-                mark={
-                  sent(item)
-                    ? { tone: "success", icon: CheckIcon, label: m.offer_item_sent() }
-                    : undefined
-                }
+                mark={markOf(item)}
+                dim={gone(item) !== null}
                 onOpen={onOpen}
               />
             </li>
@@ -141,6 +149,11 @@ export function OfferSideList({
                       <span className="text-muted-foreground">
                         {" "}
                         {m.offer_any_copy_times({ count: formatCount(count) })}
+                      </span>
+                    ) : null}
+                    {gone(item) ? (
+                      <span className="text-destructive-foreground block text-xs">
+                        {gone(item)}
                       </span>
                     ) : null}
                     {sent(item) ? (

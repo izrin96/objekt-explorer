@@ -25,9 +25,11 @@ const HINT: Record<LineHint, () => string> = {
 export function TradeLine({
   slug,
   onCompose,
+  ratio,
   saveFirst = false,
 }: {
   slug: string;
+  ratio?: string;
   onCompose: () => void;
   saveFirst?: boolean;
 }) {
@@ -72,6 +74,9 @@ export function TradeLine({
             <span id={`${id}-detail`} className="text-muted-foreground text-xs text-pretty">
               {note}
             </span>
+          ) : null}
+          {ratio ? (
+            <span className="text-muted-foreground text-xs text-pretty">{ratio}</span>
           ) : null}
         </span>
         {line.state === "needs_profile" ? null : (

@@ -207,15 +207,6 @@
   --accent-solid: oklch(0.585 0.233 277.117);
   --discord-ink: #4752c4;
   --selection: oklch(0.56 0.22 277 / 10%);
-  --season-atom: #ffdd00;
-  --season-binary: #75fb4c;
-  --season-cream: #ff7477;
-  --season-divine: #b400ff;
-  --season-ever: #33ecfd;
-  --season-spring: #ffe527;
-  --season-summer: #619aff;
-  --season-autumn: #b5315a;
-  --season-winter: #c6c6c6;
 
   --icon-swap-dur: 200ms;
   --icon-swap-blur: 2px;
@@ -357,7 +348,7 @@
 }
 
 @layer utilities {
-  /* a monospace space is a full 0.6em cell, so "A2 110Z" reads as two words
+  /* a monospace space is a full 0.6em cell, so "#1 – #20" reads as words
      far apart; pull it back to about a sans space. Inherits, so a sans child
      inside a mono run resets it. */
   .font-mono {
@@ -376,8 +367,7 @@
 }
 
 @layer components {
-  .reprint-rim,
-  .reprint-halo {
+  .reprint-turning {
     animation: reprint-turn 6s ease-in-out infinite alternate;
   }
   .reprint-rim {

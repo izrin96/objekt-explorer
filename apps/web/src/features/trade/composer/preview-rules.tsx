@@ -1,4 +1,5 @@
 import { DotsThreeIcon, PlusIcon } from "@phosphor-icons/react";
+import { type FollowedRatio, ownRatioOf } from "@repo/api/schemas/trade-ratio";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 
@@ -8,8 +9,8 @@ import { Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from "@/component
 import { SheetDescription, SheetHeader, SheetPanel, SheetTitle } from "@/components/ui/sheet";
 import { toastManager } from "@/components/ui/toast";
 import { RatioChip } from "@/features/list/ratio-chip";
-import { RatioPicker } from "@/features/list/ratio-picker";
-import { appliedRatio, type RatioSide, ratioLabel } from "@/features/list/ratio-text";
+import { RatioField } from "@/features/list/ratio-field";
+import { type RatioSide, ratioLabel } from "@/features/list/ratio-text";
 import { ConfirmRule } from "@/features/list/rules/confirm-rule";
 import { listRulesOptions, RULE_KEYS, ruleObjektsOptions } from "@/features/list/rules/queries";
 import { ruleInputOf } from "@/features/list/rules/rule-draft";
@@ -33,14 +34,14 @@ type RuleSheetAction = (rule: Rule, from: HTMLElement | null) => void;
 
 export function PreviewRules({
   slug,
-  listRatio,
+  follows,
   ratio,
   onAddRule,
   onEditRule,
   onSeeObjekts,
 }: {
   slug: string;
-  listRatio: number | null;
+  follows: FollowedRatio;
   ratio: RatioSide | null;
   onAddRule: () => void;
   onEditRule: RuleSheetAction;
@@ -73,7 +74,7 @@ export function PreviewRules({
         <ul className="flex flex-wrap gap-x-4 gap-y-2">
           {rules.map((rule) => (
             <li key={rule.id} className="flex min-w-0 items-center gap-0.5">
-              <RuleChip rule={rule} slug={slug} listRatio={listRatio} ratio={ratio} />
+              <RuleChip rule={rule} slug={slug} follows={follows} ratio={ratio} />
               <RuleMenu
                 rule={rule}
                 onSeeObjekts={onSeeObjekts}
@@ -206,28 +207,24 @@ export function RuleObjektsSheet({ slug, rule }: { slug: string; rule: Rule }) {
 function RuleChip({
   rule,
   slug,
-  listRatio,
+  follows,
   ratio,
 }: {
   rule: Rule;
   slug: string;
-  listRatio: number | null;
+  follows: FollowedRatio;
   ratio: RatioSide | null;
 }) {
   const ruleText = useRuleText();
   const [open, setOpen] = useState(false);
-  const applied = ratio ? appliedRatio(rule.ratio, listRatio) : null;
+  const own = ratio && ownRatioOf(rule.ratio, follows);
   const text = useRuleFaceText()(rule, { total: rule.canMatch });
   const spoken = [text.name, text.about, text.count, text.prio].filter(Boolean).join(" · ");
   const face = (
     <RuleFace
       text={text}
       samples={rule.samples}
-      chip={
-        applied && ratio ? (
-          <RatioChip ratio={applied.ratio} side={ratio} owner inherited={applied.inherited} />
-        ) : null
-      }
+      chip={own && ratio ? <RatioChip ratio={own} side={ratio} owner rule /> : null}
     />
   );
   if (!ratio) return face;
@@ -237,13 +234,10 @@ function RuleChip({
       <PopoverTrigger
         className="hover:bg-accent/50 focus-visible:ring-ring min-w-0 cursor-pointer rounded-lg outline-none focus-visible:ring-2"
         aria-label={
-          applied
+          own
             ? m.trade_composer_rule_ratio_set({
                 rule: spoken,
-                ratio: ratioLabel(applied.ratio, ratio, {
-                  owner: true,
-                  inherited: applied.inherited,
-                }),
+                ratio: ratioLabel(own, ratio, { owner: true, rule: true }),
               })
             : m.trade_composer_rule_ratio({ rule: spoken })
         }
@@ -253,30 +247,28 @@ function RuleChip({
       <PopoverPopup className="w-80">
         <PopoverTitle className="text-sm">{ruleText(rule)}</PopoverTitle>
         <div className="mt-2">
-          <RuleRatioPicker
-            rule={rule}
-            slug={slug}
-            listRatio={listRatio}
-            onDone={() => setOpen(false)}
-          />
+          <RuleRatioForm rule={rule} slug={slug} follows={follows} onDone={() => setOpen(false)} />
         </div>
       </PopoverPopup>
     </Popover>
   );
 }
 
-function RuleRatioPicker({
+function RuleRatioForm({
   rule,
   slug,
-  listRatio,
+  follows,
   onDone,
 }: {
   rule: Rule;
   slug: string;
-  listRatio: number | null;
+  follows: FollowedRatio;
   onDone: () => void;
 }) {
   const queryClient = useQueryClient();
+  const stored = ownRatioOf(rule.ratio, follows);
+  const [typed, setTyped] = useState(stored);
+  const ratio = ownRatioOf(typed, follows);
   const save = useMutation({
     mutationFn: async (ratio: number | null) => {
       const input = ruleInputOf(rule);
@@ -297,14 +289,30 @@ function RuleRatioPicker({
     },
   });
   return (
-    <RatioPicker
-      side="want"
-      label={m.ratio_label()}
-      description={m.rule_ratio_desc()}
-      value={rule.ratio}
-      listRatio={listRatio}
-      disabled={save.isPending}
-      onChange={(ratio) => save.mutate(ratio)}
-    />
+    <form
+      className="flex flex-col gap-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (ratio !== stored) save.mutate(ratio);
+      }}
+    >
+      <RatioField
+        side="want"
+        subject="rule"
+        value={typed}
+        onChange={setTyped}
+        disabled={save.isPending}
+        follows={follows}
+      />
+      <Button
+        type="submit"
+        size="sm"
+        className="self-end"
+        loading={save.isPending}
+        disabled={ratio === stored}
+      >
+        {m.common_actions_save()}
+      </Button>
+    </form>
   );
 }
