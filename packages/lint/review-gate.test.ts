@@ -1,9 +1,6 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { plainEnv } from "../../.claude/hooks/git";
 import {
   filesWithNewComments,
   gitSteps,
@@ -12,11 +9,11 @@ import {
   parseReviews,
   refPushedToMain,
 } from "../../.claude/hooks/review-rules";
+import { tempRepo } from "./temp-repo";
 
 // a test here starts dozens of git and hook processes, past bun's 5 s default on a busy machine
 setDefaultTimeout(30_000);
 
-const hooks = join(import.meta.dir, "..", "..", ".claude", "hooks");
 const steps = (command: string) => gitSteps(command, "/repo");
 
 describe("reading the command", () => {
@@ -43,6 +40,13 @@ describe("reading the command", () => {
     expect(steps("git checkout topic && git checkout - && git merge topic")).toMatchObject([
       { moved: undefined },
     ]);
+  });
+
+  test("follows a folder kept in a variable, and reads past a $(…)", () => {
+    expect(steps(`M=/main; W=$(git -C $M rev-parse HEAD); git -C $M merge topic`)).toMatchObject([
+      { kind: "merge", dir: "/main", refs: ["topic"] },
+    ]);
+    expect(steps("git -C $UNKNOWN merge topic")).toMatchObject([{ dir: "/repo/$UNKNOWN" }]);
   });
 
   test("reads on after a heredoc", () => {
@@ -109,40 +113,9 @@ describe("what a change needs", () => {
 });
 
 describe("in a repository", () => {
-  let repo = "";
+  const { dir: repo, git, commit, hook, remove } = tempRepo();
   let base = "";
 
-  const git = (...args: string[]) => {
-    const run = Bun.spawnSync(
-      [
-        "git",
-        "-c",
-        "user.name=t",
-        "-c",
-        "user.email=t@t",
-        "-c",
-        "core.hooksPath=/dev/null",
-        ...args,
-      ],
-      { cwd: repo, env: plainEnv() },
-    );
-    if (run.exitCode !== 0) throw new Error(run.stderr.toString());
-    return run.stdout.toString().trim();
-  };
-  const commit = (file: string) => {
-    writeFileSync(join(repo, file), `// ${crypto.randomUUID()}\n`);
-    git("add", "-A");
-    git("commit", "-qm", file);
-    return git("rev-parse", "HEAD");
-  };
-  const hook = (name: string, input: object) => {
-    const run = Bun.spawnSync(["bun", join(hooks, name)], {
-      cwd: repo,
-      env: plainEnv(),
-      stdin: Buffer.from(JSON.stringify({ cwd: repo, ...input })),
-    });
-    return { code: run.exitCode, out: run.stdout.toString(), err: run.stderr.toString() };
-  };
   const run = (command: string) => hook("guard-merge.ts", { tool_input: { command } });
   const review = (kind: string, from: string, to: string, agent_type: string) =>
     hook("record-review.ts", {
@@ -151,12 +124,10 @@ describe("in a repository", () => {
     });
 
   beforeAll(() => {
-    repo = mkdtempSync(join(tmpdir(), "review-gate-"));
-    git("init", "-qb", "main");
     base = commit("start.ts");
     git("update-ref", "refs/remotes/origin/main", base);
   });
-  afterAll(() => rmSync(repo, { recursive: true, force: true }));
+  afterAll(remove);
 
   test("a branch merges once both reviews are in, and later commits are named", () => {
     git("checkout", "-qb", "topic");

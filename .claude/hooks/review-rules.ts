@@ -1,4 +1,4 @@
-import { resolve } from "node:path";
+import { commandsIn, gitCall } from "./shell";
 
 export type ReviewKind = "code" | "comments" | "interface";
 
@@ -67,22 +67,6 @@ const VALUE_OPTIONS = new Set([
 ]);
 const NOT_A_MERGE = ["--abort", "--continue", "--quit"];
 const NOT_AN_UPDATE = ["-n", "--dry-run", "-d", "--delete"];
-const PREFIXES = ["rtk", "bypass", "then", "do", "{", "!", "if"];
-
-const withoutHeredocs = (command: string) =>
-  command.replace(/<<-?\s*['"\\]?([\w-]+)['"]?([^\n]*)\n(?:[\s\S]*?\n)??\s*\1(?=\n|$)/g, "$2");
-
-function words(segment: string): string[] {
-  return (segment.match(/(?:"(?:\\.|[^"\\])*"|'[^']*'|[^\s"'])+/g) ?? []).map((word) =>
-    word.replace(/"((?:\\.|[^"\\])*)"|'([^']*)'/g, (_, double, single) => double ?? single),
-  );
-}
-
-function segments(command: string): string[] {
-  const parts =
-    withoutHeredocs(command).match(/(?:"(?:\\.|[^"\\])*"|'[^']*'|\\\n|[^"'\n;&|()]|["'])+/g) ?? [];
-  return parts.map((part) => part.trim()).filter(Boolean);
-}
 
 function operands(args: string[]): { options: string[]; values: string[] } {
   const options: string[] = [];
@@ -101,21 +85,11 @@ function operands(args: string[]): { options: string[]; values: string[] } {
 
 export function gitSteps(command: string, cwd: string): GitStep[] {
   const steps: GitStep[] = [];
-  let here = cwd;
   const moves = new Map<string, EarlierCheckout>();
-  for (const segment of segments(command)) {
-    const all = words(segment);
-    while (/^\w+=/.test(all[0] ?? "") || PREFIXES.includes(all[0])) all.shift();
-    if (all[0] === "cd" && all[1]) here = resolve(here, all[1]);
-    if (all[0] !== "git") continue;
-    let dir = here;
-    let at = 1;
-    while (all[at]?.startsWith("-")) {
-      if (all[at] === "-C" && all[at + 1]) dir = resolve(dir, all[at + 1]);
-      at += all[at] === "-C" || all[at] === "-c" ? 2 : 1;
-    }
-    const verb = all[at];
-    const { options, values } = operands(all.slice(at + 1));
+  for (const call of commandsIn(command, cwd).map(gitCall)) {
+    if (!call) continue;
+    const { dir, verb } = call;
+    const { options, values } = operands(call.args);
     const has = (names: string[]) => names.some((name) => options.includes(name));
     if (verb === "switch" || (verb === "checkout" && !has(["--"]))) {
       const isNew = has(["-b", "-B", "-c", "-C"]);
