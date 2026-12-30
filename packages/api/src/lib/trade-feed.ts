@@ -309,20 +309,23 @@ export function firstSlug(entries: readonly FeedEntry[]): string | undefined {
   return first?.slug;
 }
 
-/** With a version chosen, the side that must show something: WTS and RS asks who sells a reprint. */
-export const VERSION_SIDE: Partial<Record<PostType, "sale" | "want">> = {
-  wts: "sale",
-  wtb: "want",
-};
-
 export type VersionFilter = { chosen: ObjektVersion; reprintable: ReadonlySet<string> };
+
+export type AskedSide = "sale" | "want" | null;
+
+/** With a version chosen, the side that must show something: WTS and RS asks who sells a reprint. */
+export function askedSideOf(type: PostType, version: VersionFilter | null): AskedSide {
+  if (version === null) return null;
+  if (type === "wts") return "sale";
+  return type === "wtb" ? "want" : null;
+}
 
 type PostFilter = {
   slugs: ReadonlySet<string> | null;
   slug: string | null;
   onlyMatches: boolean;
   version: VersionFilter | null;
-  type: PostType;
+  asked: AskedSide;
 };
 
 export function keepsVersion(
@@ -402,7 +405,7 @@ export function assemblePost<L extends TradeList>(
   });
   const drawn = (side: (typeof sides)[number]) =>
     side.items.length + side.more + side.rules.length + (side.sets?.length ?? 0);
-  const asked = filter.version ? VERSION_SIDE[filter.type] : undefined;
+  const { asked } = filter;
   if (sides.every((side) => (asked && side.role !== asked) || drawn(side) === 0)) return null;
 
   const ratio = shownRatio(says);

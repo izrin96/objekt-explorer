@@ -1,6 +1,7 @@
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 
 import { iso } from "../../../lib/time";
+import { askedSideOf } from "../../../lib/trade-feed";
 import {
   buildPeopleOrder,
   EXTRA_PEOPLE_READS,
@@ -77,13 +78,14 @@ async function loadPeople(ctx: LoadContext, query: FeedQuery, ids: string[]): Pr
 function feedQueryOf(
   ctx: Pick<
     PeopleContext,
-    "viewerId" | "input" | "slugs" | "reprints" | "match" | "skipHiddenPosts"
+    "viewerId" | "input" | "slugs" | "version" | "reprints" | "match" | "skipHiddenPosts"
   >,
   type: FeedQuery["type"],
 ): FeedQuery {
   return {
     viewerId: ctx.viewerId,
     type,
+    asked: askedSideOf(type, ctx.version),
     slugs: ctx.slugs,
     reprints: ctx.reprints,
     slug: ctx.input.slug ?? null,
@@ -218,7 +220,7 @@ export async function peopleFeed(viewerId: string | null, input: PeopleInput) {
     viewerId,
     viewer,
     input,
-    type,
+    asked: askedSideOf(type, version),
     slugs,
     version,
     reprints,

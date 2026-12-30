@@ -102,7 +102,7 @@ const browseFiltersSchema = collectionFiltersSchema.extend({
     .meta({ description: "Only posts holding this collection, by its slug" }),
   version: z.enum(OBJEKT_VERSIONS).optional().meta({
     description:
-      "Narrows each post to originals (`original`) or reprints (`reprint`). An objekt whose version is not known is left out",
+      "Narrows each post to originals (`original`) or reprints (`reprint`). An objekt whose version is not known is left out. With `type`, `wts` keeps posts that sell one that fits and `wtb` posts that want one",
   }),
   match: z.enum(BROWSE_MATCH_MODES).optional().meta({
     description:

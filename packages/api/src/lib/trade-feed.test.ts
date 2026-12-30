@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { FEED_SETS, PREVIEW_LIMIT, SET_TILE_SLUGS, SOLO_PREVIEW_LIMIT } from "../schemas/trade";
 import type { PostSays } from "../schemas/trade-ratio";
 import {
+  askedSideOf,
   firstSlug,
   assemblePost,
   fullSide,
@@ -55,7 +56,7 @@ const NO_FILTER = {
   slug: null,
   onlyMatches: false,
   version: null,
-  type: "all",
+  asked: null,
 } as const;
 
 describe("ownership", () => {
@@ -266,7 +267,7 @@ describe("assemblePost", () => {
       slug: null,
       onlyMatches: true,
       version: null,
-      type: "all",
+      asked: null,
     });
     expect(sideOf(post, "want")?.items.map((item) => item.slug)).toEqual(["want-a"]);
     expect(sideOf(post, "want")?.others).toBe(2);
@@ -1801,7 +1802,7 @@ describe("assemblePost with a version", () => {
       assemblePost(selling!, (id) => (id === 1 ? sold : wanted), null, {
         ...NO_FILTER,
         version,
-        type,
+        asked: askedSideOf(type, version),
       }) !== null;
     const plain = [copy(1, "can")];
     const marked = [copy(2, "can", { reprint: true })];
