@@ -39,7 +39,7 @@ A collection that can be a reprint has 5 listings at the median, 32 at p99 and 5
 
 It returns two arrays, every token read once and its `reprint`, `original` or `unknown` (`listingMarks` in `lib/listing-versions.ts`). `slugs` are the collections that can be a reprint. The web passes `reprintableSlugs()`, which is cached. The worker can't load Redis, so it reads them with `fetchReprintableSlugs()`, from the indexer with the same facets; an empty answer throws.
 
-**`undecidedSince`.** The web's live reads take 25 minutes ago, as Trade does (`web-trade-browse`, Version not known on Trade). The record is permanent, so the worker takes the earlier of that and the reprint job's decided point, `decidedSpan(decidedUntil, cursor)` as in the want alerts, read before any mark. The cursor alone can move back.
+**`undecidedSince`.** The web's live reads take 25 minutes ago, as Trade does (`web-trade-browse`, Version not known on Trade). The record is permanent, so the worker takes the earlier of that and the reprint job's decided point, `decidedSpan(decidedUntil, cursor)` as in the want alerts, read before any mark. The cursor alone can move back, so it stands in only when the stored point is missing or unreadable: more copies then count as unknown, and none wrongly as Original.
 
 **Why too new is its own answer.** Counted as Original, an RS bought and listed within 25 minutes would set the Original's floor, which is the fault this change repairs.
 

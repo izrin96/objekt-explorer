@@ -25,9 +25,6 @@ async function readUsdRates(): Promise<Record<string, number>> {
 /** A copy minted before this has its mark if it is a reprint. Read it before any mark. */
 async function decidedBefore() {
   const progress = await loadProgress();
-  if (progress.kind === "unreadable") {
-    throw new Error("Want alerts progress unreadable, so no copy can be called Original");
-  }
   const stored = progress.kind === "row" ? progress.state.decidedUntil : undefined;
   const { until } = decidedSpan(stored, await readReprintCursor());
   return Math.min(Date.now() - UNDECIDED_MS, until);
