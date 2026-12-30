@@ -159,9 +159,12 @@ const pairsSql = (
       WHERE s.want_list_id = p.want_list_id
         AND s.source_list_id = p.offer_list_id
         AND s.collection_slug = p.slug
-        -- a want of a version is stopped by its own row, which judge reads. Hashed, as IS TRUE above
-        AND ((s.want_list_id, s.collection_slug) IN (
-          SELECT x.list_id, x.collection_slug FROM list_entries x WHERE x.version IS NOT NULL
+        -- a want of a version is stopped by its own row, which judge reads. One index probe for each:
+        -- as a set of every versioned row, it was read again for every pair once too big to hash
+        AND (EXISTS (
+          SELECT 1 FROM list_entries x
+          WHERE x.list_id = s.want_list_id AND x.collection_slug = s.collection_slug
+            AND x.version IS NOT NULL
         )) IS NOT TRUE
     )
       ${filter}
