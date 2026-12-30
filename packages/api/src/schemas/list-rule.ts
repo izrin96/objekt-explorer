@@ -134,7 +134,7 @@ export function ruleCovers(rule: ListRuleDef, c: RuleCollection) {
 export type RuleWant = { slug: string; version: ObjektVersion | null };
 
 /** An Original rule asks Any of a collection that can't be a reprint: only its original exists. */
-const wantedVersion = (version: ObjektVersion | null, c: RuleCollection) =>
+export const wantedVersion = (version: ObjektVersion | null, c: RuleCollection) =>
   version === "original" && !canBeReprint(c) ? null : version;
 
 export type RuleExpansion = {

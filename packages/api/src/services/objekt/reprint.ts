@@ -12,6 +12,18 @@ export const isReprint = sql<boolean>`coalesce((select v.variant = 'reprint' fro
 
 export const ownedObjektColumns = { ...getColumns(objekts), reprint: isReprint };
 
+/** Every collection with a copy marked as a reprint. Reads each mark, so it takes seconds. */
+export async function reprintedSlugs(): Promise<string[]> {
+  const { rows } = await indexer.execute<{ slug: string }>(sql`
+    SELECT DISTINCT c.slug
+    FROM objekt_variant v
+    JOIN objekt o ON o.id = v.token_id
+    JOIN collection c ON c.id = o.collection_id
+    WHERE v.variant = 'reprint'
+  `);
+  return rows.map((row) => row.slug);
+}
+
 export async function reprintsAmong(tokenIds: string[]): Promise<Set<string>> {
   const rows = await chunkMap(unique(tokenIds), TOKEN_CHUNK_SIZE, (batch) =>
     indexer
