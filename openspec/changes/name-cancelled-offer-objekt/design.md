@@ -44,7 +44,11 @@ The serials for the notification come from `shownCopies`, read before the transa
 
 `token_moved` means "the recorded owner is no longer one of the giver's wallets". That is also true when the giver unlinks the profile, and when the receiver passes on an objekt that was sent early. "It left your wallet" would name the wrong person or moment in both: after an unlink the objekt has not moved, and a passed-on objekt left the receiver's wallet.
 
-So a moved item is marked only when the indexer has a transfer of it, since the start of the item's window, from one of the giver's linked wallets to a wallet that is neither theirs nor the receiver's. This is one extra read, for moved items only, in the batches `sentToReceivers` uses. An offer with no such item is cancelled with the general words.
+So a moved item is marked only when the indexer has a transfer of it, since the start of the item's window, from one of the giver's linked wallets to a wallet that was linked to neither person when the transfer was made. This is one extra read, for moved items only, in the batches `sentToReceivers` uses. An offer with no such item is cancelled with the general words.
+
+"When the transfer was made" matters, since a profile can be unlinked afterwards. The receiver may unlink the profile an objekt was sent to early, whether or not the upkeep had marked it as sent, and the giver may unlink a second profile they moved it to. Judged by today's links, both look like a move to a stranger, and the giver would be named for the other person's unlink. `address_link_event` settles it: every unlink writes a row there in its own transaction. A wallet not linked to a person now was linked to them at the transfer when their next event for it is an unlink. The next event decides, not the last one before the transfer, because a profile whose address moved has no link event at its new address. The rows are read for the destinations of those transfers only, through `address_link_event_address_idx`.
+
+The sending wallet is still judged by today's links. An objekt that went through a second profile, unlinked since, and on to a stranger is therefore cancelled with the general words. That is less than the site could say, but never wrong.
 
 `stuckOffers` and the new check for moved items live in `apps/worker/src/lib/offer-sent.ts` as pure functions that return items, not only offer ids. `cancelOffers` updates `offer` first and `offer_item` second, the lock order `applySent` has, and marks only items of the offers its update returned.
 

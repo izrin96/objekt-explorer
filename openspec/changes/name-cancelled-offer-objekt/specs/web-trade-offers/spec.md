@@ -40,7 +40,7 @@ When more than one of a person's objekts ended the offer, the line SHALL name th
 - **THEN** mina's card reads "HeeJin 101Z #80 left your wallet", then "Lynn 312Z #301 and 1 more left jinsoul.blue's wallet"
 
 ### Requirement: When the card can't say who
-The card SHALL keep the general reason, naming nobody and marking nothing, when the offer was cancelled before objekts were recorded, or when the site can't tell that the objekt left its giver's own wallet for another. It SHALL never name a person on a guess.
+The card SHALL keep the general reason, naming nobody and marking nothing, when the offer was cancelled before objekts were recorded, or when the site can't tell that the objekt left its giver's wallet for one that was linked to neither person at that time. It SHALL never name a person on a guess.
 
 #### Scenario: Cancelled earlier
 - **WHEN** a person opens an offer that was cancelled before this was recorded
@@ -48,6 +48,14 @@ The card SHALL keep the general reason, naming nobody and marking nothing, when 
 
 #### Scenario: Profile unlinked
 - **WHEN** an offer is cancelled because its giver unlinked the profile that still holds the objekt
+- **THEN** the card reads "an objekt in it left its wallet", and names nobody
+
+#### Scenario: Receiver unlinked the profile it was sent to
+- **WHEN** jinsoul.blue sent #301 to mina's linked profile before the accept, and mina unlinks that profile
+- **THEN** both cards and both bells give the general reason, naming nobody, and #301 is not marked as gone, whether or not it was shown as already sent
+
+#### Scenario: Giver unlinked the profile they moved it to
+- **WHEN** jinsoul.blue moves #301 to their second linked profile, then unlinks that profile
 - **THEN** the card reads "an objekt in it left its wallet", and names nobody
 
 #### Scenario: Passed on by the receiver

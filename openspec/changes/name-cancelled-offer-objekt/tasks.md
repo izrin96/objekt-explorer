@@ -23,6 +23,8 @@ Step 1 (groups 1 to 5) is merged and deployed before step 2 (groups 6 to 8) is m
 - [x] 3.1 In `apps/worker/src/lib/offer-sent.ts` add the pure functions that return the moved items to name and the stuck items (design.md, Decision 3). Verify: `offer-sent.test.ts` covers sent to a third wallet, profile unlinked, passed on by the receiver, moved between the giver's own wallets, a transfer older than the offer, and two items of one offer.
 - [x] 3.2 Use them in `offer-upkeep.ts`: the extra transfer read for moved items only, and marks and notes in `cancelOffers`. Verify on a local copy: a run marks and names an objekt that left the wallet and one that is no longer transferable, leaves an unlinked one unnamed, and a second run changes nothing.
   - Also a spin and both people's objekts at once. The second run cancelled and wrote nothing.
+- [x] 3.3 Judge the destination of a transfer by the links at the time it was made, from `address_link_event` (design.md, Decision 3; found in the review of step 1). Verify: `offer-sent.test.ts` covers a profile the receiver unlinked, with the item marked as sent and not yet marked, a second profile the giver unlinked, and a real move to a stranger. On a local copy: the same four, unlinking through the site's own function, and the cases of 3.2 again.
+  - Before the change the local copy named the giver in all three unlink cases. After it, neither the view nor the notification has `gone` in those three, the real move is still named for both people, and the same offers are cancelled. An early send to a profile that is still linked stays open. The read took 0.1 ms, through `address_link_event_address_idx`.
 
 ## 4. Step 1: card and notification
 

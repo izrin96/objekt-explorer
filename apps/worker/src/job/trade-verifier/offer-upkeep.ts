@@ -6,13 +6,19 @@ import { shownCopies } from "@repo/api/services/offer/verify";
 import { db } from "@repo/db";
 import { indexer } from "@repo/db/indexer";
 import { objekts, transfers } from "@repo/db/indexer/schema";
-import { offer } from "@repo/db/schema";
+import { addressLinkEvent, offer } from "@repo/db/schema";
 import { chunkMap } from "@repo/lib";
 import { and, eq, gte, inArray, lte, type SQL, sql } from "drizzle-orm";
 
 import { unique } from "../../lib/array";
 import { earliest, toPublish } from "../../lib/offer-notes";
-import { leftGiver, type SentItem, sentChanges, stuckItems } from "../../lib/offer-sent";
+import {
+  leftGiver,
+  type LinkEvent,
+  type SentItem,
+  sentChanges,
+  stuckItems,
+} from "../../lib/offer-sent";
 import { heldOffers } from "../../lib/pending-parties";
 import type { Publish } from "../../lib/trade-publish";
 import { readPendingAddresses } from "./pending";
@@ -124,7 +130,8 @@ export async function offerUpkeep() {
   );
   const stuckSet = new Set(stuck.map((item) => item.offerId));
 
-  const left = leftGiver(moved, await sentByGivers(moved));
+  const sentAway = await sentByGivers(moved);
+  const left = leftGiver(moved, sentAway, await linkEventsSince(sentAway));
   const movedRun = await cancelOffers([...movedSet], "token_moved", left);
   const stuckRun = await cancelOffers([...stuckSet], "not_transferable", stuck);
   publishes.push(...movedRun.publishes, ...stuckRun.publishes);
@@ -226,6 +233,24 @@ const sentToReceivers = (items: HeldItem[]) =>
 
 const sentByGivers = (items: HeldItem[]) =>
   transfersOf(items, inArray(transfers.from, unique(items.flatMap((item) => item.holders))));
+
+async function linkEventsSince(sentAway: SeenTransfer[]): Promise<LinkEvent[]> {
+  if (sentAway.length === 0) return [];
+  const since = earliest(sentAway.map((t) => t.timestamp));
+  return chunkMap(unique(sentAway.map((t) => t.to.toLowerCase())), OWNER_BATCH, (addresses) =>
+    db
+      .select({
+        address: addressLinkEvent.address,
+        userId: addressLinkEvent.userId,
+        event: addressLinkEvent.event,
+        at: addressLinkEvent.createdAt,
+      })
+      .from(addressLinkEvent)
+      .where(
+        and(inArray(addressLinkEvent.address, addresses), gte(addressLinkEvent.createdAt, since)),
+      ),
+  );
+}
 
 async function transfersOf(items: HeldItem[], where: SQL): Promise<SeenTransfer[]> {
   if (items.length === 0) return [];
