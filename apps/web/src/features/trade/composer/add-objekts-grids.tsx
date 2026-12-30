@@ -3,7 +3,7 @@ import type { CandidateCursor } from "@repo/api/schemas/common/cursor";
 import { reprintField } from "@repo/lib/reprint";
 import type { IndexedObjekt, ValidObjekt } from "@repo/lib/types/objekt";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ import {
   pickerFiltered,
   toFilterSearch,
 } from "@/features/filters/picker-filters";
+import { listEntriesOptions } from "@/features/list/queries";
 import { CardGridSkeleton } from "@/features/objekt/card-grid";
 import { collectionName } from "@/features/objekt/collection-name";
 import { collectionOptions } from "@/features/objekt/queries";
@@ -259,14 +260,16 @@ function StackTile({
   );
 }
 
-export function CollectionGrid({ filters, ticked, onToggle }: GridProps) {
+export function CollectionGrid({ slug, filters, ticked, onToggle }: GridProps & { slug: string }) {
   const { selectedArtistIds } = useCosmoArtist();
   const query = useQuery({
     ...collectionOptions({ artist: selectedArtistIds }),
     throwOnError: false,
   });
+  const entries = useQuery({ ...listEntriesOptions(slug, []), throwOnError: false });
+  const onList = useMemo(() => new Set(entries.data?.map((entry) => entry.slug)), [entries.data]);
 
-  if (query.isPending) return <CardGridSkeleton />;
+  if (query.isPending || entries.isPending) return <CardGridSkeleton />;
   if (query.isError) return <LoadError onRetry={() => void query.refetch()} />;
   const all = query.data;
   if (all.length === 0) {
@@ -285,13 +288,29 @@ export function CollectionGrid({ filters, ticked, onToggle }: GridProps) {
     <VirtualCardGrid
       sections={[{ title: null, items: rows }]}
       getKey={(objekt) => objekt.slug}
-      renderItem={(objekt) => (
-        <TickTile
-          objekt={objekt}
-          ticked={ticked.has(objekt.slug)}
-          onToggle={() => onToggle(objekt.slug, objekt)}
-        />
-      )}
+      renderItem={(objekt) => {
+        const marked = onList.has(objekt.slug);
+        return (
+          <TickTile
+            objekt={objekt}
+            ticked={ticked.has(objekt.slug)}
+            disabled={marked}
+            label={
+              marked
+                ? labelOf(collectionName(objekt.slug, objekt), [blockText("onList")])
+                : undefined
+            }
+            onToggle={() => onToggle(objekt.slug, objekt)}
+            caption={
+              marked ? (
+                <VisualCaption>
+                  <BlockText block="onList" />
+                </VisualCaption>
+              ) : undefined
+            }
+          />
+        );
+      }}
     />
   );
 }

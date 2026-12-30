@@ -169,7 +169,7 @@ function AddObjektsBody({
           {owner !== null ? (
             <StackGrid slug={list.slug} onApply={setTicked} {...gridProps} />
           ) : source === "collections" ? (
-            <CollectionGrid {...gridProps} />
+            <CollectionGrid slug={list.slug} {...gridProps} />
           ) : (
             <EmptyState icon={LinkIcon} bordered={false} title={m.trade_composer_add_unbound()} />
           )}

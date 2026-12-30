@@ -2853,7 +2853,7 @@
   "trade_composer_edit_list": "Edit {list}",
   "trade_composer_add_title": "Add to {list}",
   "trade_composer_add_source_owned": "What {profile} holds, one card per collection. Copies already on the list are marked.",
-  "trade_composer_add_source_want": "Every collection of the artists you've selected. What's already on the list is skipped.",
+  "trade_composer_add_source_want": "Every collection of the artists you've selected. What's already on the list is marked.",
   "trade_composer_add_on_trade": "{list} is on Trade: what you add shows there straight away.",
   "trade_composer_add_ticked": "Ticked",
   "trade_composer_add_clear": "Clear",
