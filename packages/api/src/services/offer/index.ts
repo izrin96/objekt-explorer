@@ -56,6 +56,7 @@ import {
   resolvePostRow,
   resolveWantList,
 } from "./core";
+import { fixAtSend, newestOfferId } from "./fix-grants";
 import { type ItemRow, type Side, checkItems } from "./items";
 import { partyNames, writeNotes } from "./notes";
 import {
@@ -130,8 +131,9 @@ export async function createOffer(
     safety,
     addresses,
     entries,
-    kept,
-    openBefore,
+    countered,
+    openNow,
+    fix,
     hasLists,
     rows,
     postRow,
@@ -147,12 +149,15 @@ export async function createOffer(
     ),
     counteredGives(addressed.conversationId, me),
     openOfferItems(addressed.conversationId),
+    fixAtSend(me, addressed.conversationId, input.fixes),
     partnerHasLists(partnerId),
     partnerRowsOf(partnerId),
     resolvePostRow(partnerId, input.postId),
     byRow ? null : resolvePostList(partnerId, input.post),
     byRow ? null : resolveWantList(partnerId, input.wantList),
   ]);
+  const kept = countered ?? fix?.kept ?? null;
+  const openBefore = openNow ?? fix;
   const postListId = byRow ? (postRow?.post ?? null) : slugPost;
   const wantListId = byRow ? (postRow?.wantList ?? null) : slugWant;
   const myAddresses = addresses.get(me)!;
@@ -160,9 +165,15 @@ export async function createOffer(
   refuseUnsafe("send", safety);
   const receiveAddress = input.receiveAt?.toLowerCase() ?? null;
   if (receiveAddress !== null && !myAddresses.has(receiveAddress)) refuseOffer("receive_profile");
-  if (input.counters !== undefined && kept?.offerId !== input.counters) {
+  if (input.counters !== undefined && countered?.offerId !== input.counters) {
     refuseOffer(
-      await staleCounterReason(db, input.counters, addressed.conversationId, me, kept !== null),
+      await staleCounterReason(
+        db,
+        input.counters,
+        addressed.conversationId,
+        me,
+        countered !== null,
+      ),
     );
   }
   const placed = placeAsks({
@@ -192,7 +203,7 @@ export async function createOffer(
         : check === "every"
           ? wantListsWantedAmong(rule, slugs)
           : wantListWantedAmong(rule[0]!, slugs).then((w) => w ?? new Set<string>()),
-      counteredAsks(addressed.conversationId, me),
+      fix?.asked ?? counteredAsks(addressed.conversationId, me),
     ]);
     const versions = await givenVersions(input.give, wanted);
     const unwanted = unwantedGives(input.give, wanted, asked, versions);
@@ -243,6 +254,7 @@ export async function createOffer(
       copyHolders: (side) => (side === "give" ? myAddresses : partnerAddresses),
       sent: {
         windowStarts,
+        until: openNow === null ? fix?.endedAt : undefined,
         receivers: (side) => (side === "give" ? partnerAddresses : myAddresses),
       },
       getScope: anyCopyScope(
@@ -334,10 +346,13 @@ export async function createOffer(
           await staleCounterReason(tx, input.counters, conversationId, me, effect === "counter"),
         );
       }
-      if (keptIds.size > 0 && (effect !== "counter" || open?.id !== kept?.offerId)) {
+      const fixed = fix !== null && (await newestOfferId(tx, conversationId)) === fix.offerId;
+      const keepsFrom = fixed ? fix.offerId : effect === "counter" ? open!.id : undefined;
+      if (keptIds.size > 0 && keepsFrom !== kept?.offerId) {
         refuseOffer("not_listed", { objektIds: [...keptIds] });
       }
-      if (sent.size > 0 && open?.id !== openBefore?.offerId) {
+      const carriesFrom = fixed ? fix.offerId : open?.id;
+      if (sent.size > 0 && carriesFrom !== openBefore?.offerId) {
         refuseOffer("not_owned", { objektIds: [...sent.keys()] });
       }
 
@@ -360,17 +375,17 @@ export async function createOffer(
             respondedAt: sql`now()`,
           })
           .where(eq(offer.id, open.id));
-        if (windowStarts.size > 0) {
-          await tx
-            .update(offerItem)
-            .set({ sentAt: null })
-            .where(
-              and(
-                eq(offerItem.offerId, open.id),
-                inArray(offerItem.objektId, [...windowStarts.keys()]),
-              ),
-            );
-        }
+      }
+      if (windowStarts.size > 0 && carriesFrom !== undefined) {
+        await tx
+          .update(offerItem)
+          .set({ sentAt: null })
+          .where(
+            and(
+              eq(offerItem.offerId, carriesFrom),
+              inArray(offerItem.objektId, [...windowStarts.keys()]),
+            ),
+          );
       }
 
       const [inserted] = await tx
