@@ -175,7 +175,10 @@ export function StackGrid({
 
 function VisualCaption({ children }: { children: ReactNode }) {
   return (
-    <span aria-hidden className="flex min-w-0 flex-col text-xs leading-tight">
+    <span
+      aria-hidden
+      className="text-xxs flex min-w-0 flex-col text-center leading-tight @[9rem]:text-xs"
+    >
       {children}
     </span>
   );

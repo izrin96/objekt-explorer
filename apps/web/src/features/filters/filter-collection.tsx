@@ -72,7 +72,7 @@ export function FilterCollection({
         <ComboboxEmpty>{m.filter_collection_empty()}</ComboboxEmpty>
         <ComboboxList>
           {(no: string) => (
-            <ComboboxItem key={no} value={no} className="font-mono">
+            <ComboboxItem key={no} value={no}>
               {no}
             </ComboboxItem>
           )}

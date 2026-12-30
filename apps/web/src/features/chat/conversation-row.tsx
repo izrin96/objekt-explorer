@@ -145,9 +145,16 @@ export function ConversationItem({
                 className="w-7"
               />
             </div>
-            <span className="text-muted-foreground min-w-0 truncate font-mono text-xs">
+            <span className="text-muted-foreground min-w-0 truncate text-xs">
               {collectionName(context.collectionSlug, contextCollection)}
-              {context.serial !== null ? ` ${m.chat_card_serial({ serial: context.serial })}` : ""}
+              {context.serial !== null ? (
+                <>
+                  {" "}
+                  <span className="font-mono">
+                    {m.chat_card_serial({ serial: context.serial })}
+                  </span>
+                </>
+              ) : null}
             </span>
             {context.reprint ? <ReprintChip className="-ms-1" /> : null}
           </div>

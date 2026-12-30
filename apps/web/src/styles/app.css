@@ -348,7 +348,7 @@
 }
 
 @layer utilities {
-  /* a monospace space is a full 0.6em cell, so "A2 110Z" reads as two words
+  /* a monospace space is a full 0.6em cell, so "#1 – #20" reads as words
      far apart; pull it back to about a sans space. Inherits, so a sans child
      inside a mono run resets it. */
   .font-mono {

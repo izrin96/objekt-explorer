@@ -710,7 +710,7 @@ The moderation console, reply quotes and Inbox previews show links as plain text
 
 ### Requirement: Conversation context thumbnail
 A conversation row in Inbox, Requests and Archived SHALL show the newest card sent in that conversation that was not unsent:
-- for an objekt card, a small thumbnail of it and, next to it in monospace, the card's collection name and, for a specific objekt, its serial. While the collection is unknown, its slug SHALL stand in for the art;
+- for an objekt card, a small thumbnail of it and, next to it, the card's collection name and, for a specific objekt, its serial in monospace. While the collection is unknown, its slug SHALL stand in for the art;
 - for a post card, the post's tag and "{owner}'s trade post", with no thumbnail.
 
 A row whose conversation has no such card SHALL show neither and keep its layout. A row whose last message is a post card with no text SHALL preview it as "Trade post".

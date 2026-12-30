@@ -100,7 +100,9 @@ export function DrawerBody({
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <DrawerTitle className="font-display flex flex-wrap items-center gap-2">
             {objekt.member}
-            <span className="font-mono text-base font-medium">{getCollectionShortNo(objekt)}</span>
+            <span className="font-sans text-base font-medium tracking-normal">
+              {getCollectionShortNo(objekt)}
+            </span>
             {isReprint(objekt) ? <span className="sr-only">{m.objekt_reprint()}</span> : null}
             {unobtainableSlugs.has(objekt.slug) && (
               <Badge variant="error" size="sm">

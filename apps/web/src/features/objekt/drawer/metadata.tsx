@@ -82,9 +82,7 @@ export function MetadataPanel({
       <MetaRow label={m.objekt_member()}>{memberNames(objekt)}</MetaRow>
       <MetaRow label={m.objekt_season()}>{objekt.season}</MetaRow>
       <MetaRow label={m.objekt_class()}>{objekt.class}</MetaRow>
-      <MetaRow label={m.objekt_collection_no()} mono>
-        {objekt.collectionNo}
-      </MetaRow>
+      <MetaRow label={m.objekt_collection_no()}>{objekt.collectionNo}</MetaRow>
       <MetaRow label={m.objekt_type()}>
         {objekt.onOffline === "offline" ? m.objekt_physical() : m.objekt_digital()}
       </MetaRow>

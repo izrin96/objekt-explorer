@@ -249,7 +249,6 @@ export function RuleForm({
                 inputMode="numeric"
                 maxLength={3}
                 placeholder="366"
-                className="font-mono"
                 value={draft.collectionNo}
                 onChange={(event) => set({ collectionNo: collectionDigits(event.target.value) })}
               />
