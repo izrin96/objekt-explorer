@@ -1,11 +1,11 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 
 import { plainEnv } from "../../.claude/hooks/git";
 import {
-  addsComment,
+  filesWithNewComments,
   gitSteps,
   mayReview,
   neededReviews,
@@ -14,7 +14,7 @@ import {
 } from "../../.claude/hooks/review-rules";
 
 const hooks = join(import.meta.dir, "..", "..", ".claude", "hooks");
-const steps = (command: string) => gitSteps(command, "/repo", resolve);
+const steps = (command: string) => gitSteps(command, "/repo");
 
 describe("reading the command", () => {
   test("finds a merge through cd, -C, an env prefix and a quoted message", () => {
@@ -29,6 +29,17 @@ describe("reading the command", () => {
   test("leaves other git commands and quoted text alone", () => {
     expect(steps("git merge-base main x; git merge --abort; echo 'git merge topic'")).toEqual([]);
     expect(steps("git push --dry-run origin main")).toEqual([]);
+    expect(steps("git push backup main; git push --tags")).toEqual([]);
+    expect(steps("cat > a.md <<'EOF'\nit's\ngit merge topic\nEOF\ngit status")).toEqual([]);
+    expect(steps("git checkout main -- a.ts && git merge topic")).toMatchObject([
+      { onMain: false },
+    ]);
+  });
+
+  test("reads on after a heredoc", () => {
+    expect(steps("git commit -F - <<'EOF'\nMerge it's\nEOF\ngit merge topic")).toMatchObject([
+      { kind: "merge", refs: ["topic"] },
+    ]);
   });
 
   test("knows which push moves main", () => {
@@ -47,28 +58,36 @@ describe("reading the command", () => {
 
 describe("what a change needs", () => {
   test("prose needs nothing, code a review, new comments and screens one more each", () => {
-    expect(neededReviews(["openspec/specs/web-lists/spec.md", "AGENTS.md"], false)).toEqual([]);
-    expect(neededReviews(["packages/api/src/a.ts"], false)).toEqual(["code"]);
-    expect(neededReviews(["packages/api/src/a.ts"], true)).toEqual(["code", "comments"]);
-    expect(neededReviews(["apps/web/src/features/a/b.tsx"], false)).toEqual(["code", "interface"]);
-    expect(neededReviews(["apps/web/messages/en.json"], false)).toEqual(["code", "interface"]);
-    expect(neededReviews(["apps/web/src/features/a/b.test.tsx"], false)).toEqual(["code"]);
+    const none = new Set<string>();
+    const api = "packages/api/src/a.ts";
+    expect(neededReviews(["openspec/specs/web-lists/spec.md", "AGENTS.md"], none)).toEqual([]);
+    expect(neededReviews([api], none)).toEqual(["code"]);
+    expect(neededReviews([api], new Set([api]))).toEqual(["code", "comments"]);
+    expect(neededReviews(["apps/web/src/features/a/b.tsx"], none)).toEqual(["code", "interface"]);
+    expect(neededReviews(["apps/web/messages/en.json"], none)).toEqual(["code", "interface"]);
+    expect(neededReviews(["apps/web/src/features/a/b.test.tsx"], none)).toEqual(["code"]);
   });
 
-  test("sees a comment only on an added line", () => {
-    expect(addsComment("+  const a = 1; // why")).toBe(true);
-    expect(addsComment("+/** What it does. */")).toBe(true);
-    expect(addsComment("+      {/* the frame */}")).toBe(true);
-    expect(addsComment("+++ b/src/a.ts\n- // gone\n+const a = `https://x.y`;")).toBe(false);
-    expect(addsComment("+  i--;")).toBe(false);
+  test("sees a comment only where a source file gains one", () => {
+    const commented = (line: string, file = "a.ts") =>
+      filesWithNewComments(`--- a/${file}\n+++ b/${file}\n${line}`).has(file);
+    expect(commented("+  const a = 1; // why")).toBe(true);
+    expect(commented("+/** What it does. */")).toBe(true);
+    expect(commented("+   * More of it.")).toBe(true);
+    expect(commented("+      {/* the frame */}", "a.tsx")).toBe(true);
+    expect(commented("+-- why", "a.sql")).toBe(true);
+    expect(commented("- // gone\n+const a = `https://x.y`;")).toBe(false);
+    expect(commented('+import * as React from "react";')).toBe(false);
+    expect(commented("+  * {", "a.css")).toBe(false);
+    expect(commented("+// text", "a.md")).toBe(false);
   });
 
-  test("the author of a change, or another kind of agent, is no reviewer", () => {
-    expect(mayReview("code", "general-purpose", false)).toBe(true);
-    expect(mayReview("code", "general-purpose", true)).toBe(false);
-    expect(mayReview("comments", "pstack:comment-sicko", false)).toBe(true);
-    expect(mayReview("comments", "general-purpose", false)).toBe(false);
-    expect(mayReview("interface", "ui-reviewer", false)).toBe(true);
+  test("only the right kind of agent reviews comments and screens", () => {
+    expect(mayReview("code", "general-purpose")).toBe(true);
+    expect(mayReview("code", "ui-builder")).toBe(false);
+    expect(mayReview("comments", "pstack:comment-sicko")).toBe(true);
+    expect(mayReview("comments", "general-purpose")).toBe(false);
+    expect(mayReview("interface", "ui-reviewer")).toBe(true);
   });
 
   test("reads the line with or without Markdown around it", () => {
@@ -138,15 +157,15 @@ describe("in a repository", () => {
     const merge = `git merge --no-ff topic -m "Merge branch 'topic'"`;
     expect(run(merge)).toMatchObject({ code: 2 });
 
-    review("code", `${two}~1`.slice(0, 9), two, "general-purpose");
-    expect(run(merge).code).toBe(2);
-
     review("code", git("rev-parse", `${two}~1`), two, "general-purpose");
-    expect(run(merge).err).toContain("code:");
+    expect(run(merge).err).toContain("code review");
+    expect(run(merge).err).toMatch(/code review.*skill: \w+ one\.ts\n/);
 
     review("code", base, two, "general-purpose");
-    expect(run(merge).err).not.toContain("code:");
-    expect(run(merge).err).toContain("comments:");
+    expect(run(merge).err).not.toContain("code review");
+    expect(run(merge).err).toContain("comments review");
+
+    expect(review("comments", base, two, "general-purpose").out).toContain("block");
 
     review("comments", base, two, "pstack:comment-sicko");
     expect(run(merge)).toEqual({ code: 0, out: "", err: "" });
@@ -158,8 +177,27 @@ describe("in a repository", () => {
     expect(later.code).toBe(0);
     expect(later.out).toContain("fix.ts");
 
-    git("merge", "-q", "--no-ff", "topic", "-m", "Merge topic");
+    expect(run("git push origin topic:main").code).toBe(0);
+    git("merge", "-q", "--ff-only", "topic");
     expect(run("git push origin main").code).toBe(0);
+  });
+
+  test("what the remote's main already holds needs no review", () => {
+    git("checkout", "-qb", "elsewhere");
+    const theirs = commit("theirs.ts");
+    git("update-ref", "refs/remotes/origin/main", theirs);
+    git("checkout", "-q", "main");
+    expect(run("git merge --ff-only origin/main").code).toBe(0);
+    git("merge", "-q", "--ff-only", "origin/main");
+  });
+
+  test("a reviewer may name a newer main as the base", () => {
+    git("checkout", "-qb", "late", "main~1");
+    const late = commit("late.ts");
+    git("checkout", "-q", "main");
+    review("code", git("rev-parse", "main"), late, "general-purpose");
+    review("comments", git("rev-parse", "main"), late, "pstack:comment-sicko");
+    expect(run("git merge late").code).toBe(0);
   });
 
   test("a generated file is guarded in a worktree the session did not start in", () => {
@@ -170,6 +208,7 @@ describe("in a repository", () => {
   });
 
   test("a push stops at a commit made on main itself, unless the owner says so", () => {
+    git("update-ref", "refs/remotes/origin/main", "main");
     commit("direct.ts");
     expect(run("git push origin main").err).toContain("direct.ts");
     expect(run("OWNER_SKIPS_REVIEW=1 git push origin main").code).toBe(0);

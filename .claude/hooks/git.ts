@@ -9,7 +9,7 @@ export const plainEnv = () =>
 
 export function git(dir: string, ...args: string[]): string | null {
   if (!existsSync(dir)) return null;
-  const run = Bun.spawnSync(["git", ...args], { cwd: dir, env: plainEnv(), stderr: "ignore" });
+  const run = Bun.spawnSync(["git", "-c", "core.quotePath=false", ...args], { cwd: dir, env: plainEnv(), stderr: "ignore" });
   return run.exitCode === 0 ? run.stdout.toString().trim() : null;
 }
 

@@ -1,5 +1,6 @@
-export const REVIEW_KINDS = ["code", "comments", "interface"] as const;
-export type ReviewKind = (typeof REVIEW_KINDS)[number];
+import { resolve } from "node:path";
+
+export type ReviewKind = "code" | "comments" | "interface";
 
 export type Review = { kind: ReviewKind; base: string; head: string };
 
@@ -14,28 +15,37 @@ export function parseReviews(message: string): Review[] {
   }));
 }
 
-export function mayReview(kind: ReviewKind, agentType: string, committed: boolean): boolean {
-  if (committed) return false;
+export function mayReview(kind: ReviewKind, agentType: string): boolean {
   if (kind === "comments") return /(^|:)comment-sicko$/.test(agentType);
   if (kind === "interface") return agentType === "ui-reviewer";
-  return true;
+  return agentType !== "ui-builder";
 }
 
 const PROSE = /\.mdx?$|^openspec\/|^\.agents\/|^\.claude\/skills\/|(^|\/)(bun\.lock|skills-lock\.json)$/;
-export const SOURCE = /\.(ts|tsx|mts|js|mjs|css|sql|sh)$/;
+const SOURCE = /\.(ts|tsx|mts|js|mjs|css|sql|sh)$/;
 const SCREEN = /^apps\/web\/src\/(components|features|routes)\/.*\.tsx$|^apps\/web\/src\/.*\.css$/;
 const TEXTS = /^apps\/web\/messages\//;
+// a JSDoc line sits one space off the indent, which keeps `import * as` and a CSS `* {` out
+const COMMENT = /(^|[\s{(;,])(\/\/|\/\*)|^(?:  )* \* |^\s*(--|#) /;
 
-/** Whether a unified diff adds a line that holds a comment. */
-export function addsComment(diff: string): boolean {
-  return /^\+(?!\+\+ )(?:.*[\s{(;,])?(?:\/\/|\/\*|\*\s|--\s|#\s)/m.test(diff);
+/** The source files a unified diff adds a comment to. */
+export function filesWithNewComments(diff: string): Set<string> {
+  const files = new Set<string>();
+  let file = "";
+  for (const line of diff.split("\n")) {
+    if (line.startsWith("+++ ")) file = line.slice(4).replace(/^b\//, "");
+    else if (line.startsWith("+") && SOURCE.test(file) && COMMENT.test(line.slice(1))) {
+      files.add(file);
+    }
+  }
+  return files;
 }
 
-export function neededReviews(files: string[], commented: boolean): ReviewKind[] {
+export function neededReviews(files: string[], commented: ReadonlySet<string>): ReviewKind[] {
   const changed = files.filter((file) => !PROSE.test(file));
   if (changed.length === 0) return [];
   const needed: ReviewKind[] = ["code"];
-  if (commented) needed.push("comments");
+  if (changed.some((file) => commented.has(file))) needed.push("comments");
   if (changed.some((file) => TEXTS.test(file) || (SCREEN.test(file) && !/\.test\./.test(file)))) {
     needed.push("interface");
   }
@@ -50,8 +60,12 @@ const VALUE_OPTIONS = new Set([
   ...["-m", "-F", "-s", "-X", "--message", "--file", "--strategy", "--strategy-option"],
   ...["-o", "--push-option", "--repo", "--receive-pack", "--into-name", "--cleanup"],
 ]);
-const NOT_A_MERGE = new Set(["--abort", "--continue", "--quit"]);
-const NOT_AN_UPDATE = new Set(["-n", "--dry-run", "-d", "--delete", "--tags"]);
+const NOT_A_MERGE = ["--abort", "--continue", "--quit"];
+const NOT_AN_UPDATE = ["-n", "--dry-run", "-d", "--delete"];
+const PREFIXES = ["rtk", "bypass", "then", "do", "{", "!", "if"];
+
+const withoutHeredocs = (command: string) =>
+  command.replace(/<<-?\s*(['"]?)(\w+)\1([^\n]*)\n(?:[\s\S]*?\n)??\s*\2(?=\n|$)/g, "$3");
 
 function words(segment: string): string[] {
   return (segment.match(/(?:"(?:\\.|[^"\\])*"|'[^']*'|[^\s"'])+/g) ?? []).map((word) =>
@@ -60,66 +74,61 @@ function words(segment: string): string[] {
 }
 
 function segments(command: string): string[] {
-  const parts = command.match(/(?:"(?:\\.|[^"\\])*"|'[^']*'|\\\n|[^"'\n;&|()]|["'])+/g) ?? [];
+  const parts =
+    withoutHeredocs(command).match(/(?:"(?:\\.|[^"\\])*"|'[^']*'|\\\n|[^"'\n;&|()]|["'])+/g) ?? [];
   return parts.map((part) => part.trim()).filter(Boolean);
 }
 
-function operands(args: string[]): { options: Set<string>; values: string[] } {
-  const options = new Set<string>();
+function operands(args: string[]): { options: string[]; values: string[] } {
+  const options: string[] = [];
   const values: string[] = [];
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (/^\d*[<>]/.test(arg)) break;
     if (!arg.startsWith("-")) values.push(arg);
     else {
-      options.add(arg);
+      options.push(arg);
       if (VALUE_OPTIONS.has(arg)) i++;
     }
   }
   return { options, values };
 }
 
-/** `resolveDir` joins a `cd` or `-C` path onto the folder the command is in at that point. */
-export function gitSteps(
-  command: string,
-  cwd: string,
-  resolveDir: (from: string, to: string) => string,
-): GitStep[] {
+export function gitSteps(command: string, cwd: string): GitStep[] {
   const steps: GitStep[] = [];
   let here = cwd;
   const movedToMain = new Map<string, boolean>();
   for (const segment of segments(command)) {
     const all = words(segment);
-    while (/^\w+=/.test(all[0] ?? "") || ["rtk", "bypass", "then", "do", "{", "!", "if"].includes(all[0])) {
-      all.shift();
-    }
-    if (all[0] === "cd" && all[1]) here = resolveDir(here, all[1]);
+    while (/^\w+=/.test(all[0] ?? "") || PREFIXES.includes(all[0])) all.shift();
+    if (all[0] === "cd" && all[1]) here = resolve(here, all[1]);
     if (all[0] !== "git") continue;
     let dir = here;
     let at = 1;
     while (all[at]?.startsWith("-")) {
-      if (all[at] === "-C" && all[at + 1]) dir = resolveDir(dir, all[at + 1]);
+      if (all[at] === "-C" && all[at + 1]) dir = resolve(dir, all[at + 1]);
       at += all[at] === "-C" || all[at] === "-c" ? 2 : 1;
     }
-    const { options, values } = operands(all.slice(at + 1));
-    const has = (set: Set<string>) => [...options].some((option) => set.has(option));
     const verb = all[at];
-    if ((verb === "checkout" || verb === "switch") && values.length > 0) {
+    const { options, values } = operands(all.slice(at + 1));
+    const has = (names: string[]) => names.some((name) => options.includes(name));
+    if ((verb === "checkout" || verb === "switch") && values.length > 0 && !has(["--"])) {
       movedToMain.set(dir, values[0] === "main");
     }
     const onMain = movedToMain.get(dir) ?? false;
     if (verb === "merge" && !has(NOT_A_MERGE)) {
       steps.push({ kind: "merge", dir, onMain, refs: values });
     }
-    if (verb === "push" && !has(NOT_AN_UPDATE)) {
-      const everything = options.has("--all") || options.has("--mirror");
-      steps.push({ kind: "push", dir, onMain, refspecs: values.slice(1), all: everything });
+    const [remote = "origin", ...refspecs] = values;
+    const onlyTags = has(["--tags"]) && refspecs.length === 0;
+    if (verb === "push" && remote === "origin" && !onlyTags && !has(NOT_AN_UPDATE)) {
+      steps.push({ kind: "push", dir, onMain, refspecs, all: has(["--all", "--mirror"]) });
     }
   }
   return steps;
 }
 
-/** What a push of `refspecs` would put on the remote's main; null when it leaves main alone. */
+/** What a push would put on the remote's main; null when it leaves main alone. */
 export function pushedToMain(
   step: Extract<GitStep, { kind: "push" }>,
   branch: string,
