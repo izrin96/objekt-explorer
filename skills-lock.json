@@ -55,6 +55,13 @@
       "skillPath": "skills/better-writing/SKILL.md",
       "source": "jakubkrehel/skills",
       "sourceType": "github"
+    },
+    "interface-review": {
+      "commit": "46f3c57bdbdf8667df2722cd2ae8a2ea6fde9df6",
+      "computedHash": "8b12f35c5ba192e321f6857beb795848597be821457b763d535bf8d6198e7460",
+      "skillPath": "skills/interface-review/SKILL.md",
+      "source": "jakubkrehel/skills",
+      "sourceType": "github"
     }
   },
   "version": 2
