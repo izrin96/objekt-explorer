@@ -39,7 +39,7 @@ None.
 ## Impact
 
 - `apps/web/src/features/trade/composer/`: the sheet and its two grids, and a new pure module for the want side's rows.
-- `apps/web/src/features/offers/` and `features/filters/picker-view-controls.tsx`: one more switch beside the shared ones, for You give and the composer only.
+- `apps/web/src/features/offers/`: one more switch beside the shared ones, for You give and the composer only.
 - `apps/web/src/stores/settings.ts`: one setting, for Hide ones I have.
 - `packages/api`: a read of the collections the caller holds on all linked profiles (`compare.linkedHeldSlugs`), and one optional input, `extrasOnly`, on `list.addCandidates` and `offer.candidates`. Neither is in the public API.
 - Messages in en, ko and ja.

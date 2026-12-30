@@ -3,7 +3,7 @@ import type { CandidateCursor } from "@repo/api/schemas/common/cursor";
 import { reprintField } from "@repo/lib/reprint";
 import type { IndexedObjekt, ValidObjekt } from "@repo/lib/types/objekt";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { type ReactNode, useMemo, useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
@@ -36,6 +36,7 @@ import { TickTile } from "./tick-tile";
 import type { Ticked } from "./ticked-tray";
 
 export type GridProps = {
+  slug: string;
   filters: PickerFacetFilters;
   ticked: Ticked;
   onToggle: (key: string, objekt: ValidObjekt) => void;
@@ -75,7 +76,7 @@ export function StackGrid({
   ticked,
   onToggle,
   onApply,
-}: GridProps & { slug: string; onApply: (apply: (ticked: Ticked) => Ticked) => void }) {
+}: GridProps & { onApply: (apply: (ticked: Ticked) => Ticked) => void }) {
   const view = usePickerView();
   const query = useInfiniteQuery(addCandidatesOptions(slug, filters, view));
   useLoadAllPages(filters.search.trim().length > 0, query);
@@ -260,14 +261,14 @@ function StackTile({
   );
 }
 
-export function CollectionGrid({ slug, filters, ticked, onToggle }: GridProps & { slug: string }) {
+export function CollectionGrid({ slug, filters, ticked, onToggle }: GridProps) {
   const { selectedArtistIds } = useCosmoArtist();
   const query = useQuery({
     ...collectionOptions({ artist: selectedArtistIds }),
     throwOnError: false,
   });
-  const entries = useQuery({ ...listEntriesOptions(slug, []), throwOnError: false });
-  const onList = useMemo(() => new Set(entries.data?.map((entry) => entry.slug)), [entries.data]);
+  const entries = useQuery(listEntriesOptions(slug, []));
+  const onList = new Set(entries.data?.map((entry) => entry.slug));
 
   if (query.isPending || entries.isPending) return <CardGridSkeleton />;
   if (query.isError) return <LoadError onRetry={() => void query.refetch()} />;

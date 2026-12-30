@@ -48,7 +48,7 @@ One answer each. Those marked (owner) are product choices the owner can overrule
 - **Near matches, matches and grouped pickers.** The switch narrows the grid and "From your have lists", grouped or not. What the builder adds by itself (matches, near matches, a counter, a fix) does not follow it, since those are the post's wants and not browsing.
 - **Remembered (settled by the owner, 2026-12-30).** Hide ones I have: yes, in this browser, starting off, like Hide not transferable. Someone who wants less clutter on a want side wants it each time. Only extras: no. It is off every time a picker opens. Left on from last week, it would hide the one copy the partner wants, and nothing would say so while the picker still shows something else.
 - **Empty state.** Only extras wins over every other reason. With any of them it reads "No extras to show" with Turn off, because "Nothing matches these filters" would hide the cause: "Only what they want" starts on at every opening, so the two are nearly always on together, and today's rule for two switches offers no way back. After Turn off the next reason shows. On a want side the browser knows both answers, so "You have all of these" shows only when the switch is what emptied the grid.
-- **No linked profile.** Neither switch shows, and the stored settings are ignored. There is nothing to count.
+- **No linked profile.** Neither switch shows, and a stored Hide ones I have is ignored. There is nothing to count.
 - **Want side marks.** A marked tile looks like one on a have side: the card, with "On this list" under it, not tickable. It names no count. To want more copies the owner uses Set count, since a second add would be skipped. Any hand-added version marks it. The match key does not matter here: the add is always Any, and Any fits every key of the collection.
 - **Only a rule wants it.** No mark. Adding by hand does something there: the want stays when the rule goes, and it can take a count or a version.
 - **Place on a phone.** In the fold behind Filters, below `sm`, as Hide not transferable is. The bar itself gains nothing at 390 or 320 px, and the count on the button says that a switch is on. In the open fold, "Hide not transferable" and "Only extras" take a line each at 320 px.
@@ -102,7 +102,7 @@ objekt.collection_id IN (
 ### Step 3: the shared view
 
 - `PickerView` gains `onlyExtras`. It is state of the open picker (`AddObjektsBody` for the composer, `MineGrid` for You give, beside its `matchOnly`), not of `useSettings`. `usePickerView` takes it, `false` by default, so You get, a sender with no linked profile and an unbound list pass nothing. `viewInput`, `viewActiveCount` and `emptyReason` then need no case for You get.
-- The switch is a `PickerSwitch` after `PickerViewControls`, drawn by the picker that holds the state.
+- The switch is a `PickerSwitch` after `PickerViewControls`. `PickerGrid` draws You give's bar and counts for its Filters button from its own `usePickerView()`, so `MineGrid` passes it the view and the switch; else the button would not count Only extras.
 - `emptyReason` gains `extras`, checked first, always with `turnOff: true`. `narrowedEmpty` and `StackGrid` word it. Turn off sets the picker's own state.
 - `useSettings` gains `pickerHideHeld` in step 2, `false`. Step 3 adds no setting. The store's `merge` spreads what was saved over the defaults, so a browser from before gets `false`.
 
