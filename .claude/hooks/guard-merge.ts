@@ -6,7 +6,7 @@ import {
   filesWithNewComments,
   gitSteps,
   neededReviews,
-  pushedToMain,
+  refPushedToMain,
   type ReviewKind,
 } from "./review-rules";
 
@@ -58,7 +58,7 @@ for (const step of gitSteps(command, input.cwd ?? process.cwd())) {
   const branch = step.branch ?? git(step.dir, "branch", "--show-current");
   if (!branch) continue;
   const heads =
-    step.kind === "push" ? [pushedToMain(step, branch)] : branch === "main" ? step.refs : [];
+    step.kind === "push" ? [refPushedToMain(step, branch)] : branch === "main" ? step.refs : [];
   const onMain = step.kind === "push" ? ["origin/main"] : ["main", "origin/main"];
   for (const ref of heads) {
     const head = ref && git(step.dir, "rev-parse", "--verify", "--quiet", `${ref}^{commit}`);

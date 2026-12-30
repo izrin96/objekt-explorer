@@ -4,7 +4,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { git, reviewsDir, worktreeOf } from "./git";
+import { git, sharedReviewsDir, worktreeOf } from "./git";
 import { mayReview, parseReviews } from "./review-rules";
 
 const input = await Bun.stdin.json().catch(() => ({}));
@@ -24,7 +24,7 @@ for (const review of parseReviews(input.last_assistant_message ?? "")) {
     refused.push(`${range} names no commits of this repository`);
     continue;
   }
-  const dir = reviewsDir(cwd);
+  const dir = sharedReviewsDir(cwd);
   mkdirSync(dir, { recursive: true });
   const name = `${review.kind}-${base.slice(0, 12)}-${head.slice(0, 12)}.json`;
   writeFileSync(join(dir, name), JSON.stringify({ kind: review.kind, base, head, agentType }));

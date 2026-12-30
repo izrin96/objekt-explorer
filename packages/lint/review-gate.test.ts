@@ -10,7 +10,7 @@ import {
   mayReview,
   neededReviews,
   parseReviews,
-  pushedToMain,
+  refPushedToMain,
 } from "../../.claude/hooks/review-rules";
 
 // a test here starts dozens of git and hook processes, past bun's 5 s default on a busy machine
@@ -50,7 +50,7 @@ describe("reading the command", () => {
   test("knows which push moves main", () => {
     const pushed = (command: string, branch: string) => {
       const [step] = steps(command);
-      return step?.kind === "push" ? pushedToMain(step, branch) : undefined;
+      return step?.kind === "push" ? refPushedToMain(step, branch) : undefined;
     };
     expect(pushed("git push", "main")).toBe("main");
     expect(pushed("git push origin main", "topic")).toBe("main");

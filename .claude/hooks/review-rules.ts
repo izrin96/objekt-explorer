@@ -25,16 +25,18 @@ const PROSE = /\.mdx?$|^openspec\/|^\.agents\/|^\.claude\/skills\/|(^|\/)(bun\.l
 const SOURCE = /\.(ts|tsx|mts|js|mjs|css|sql|sh)$/;
 const SCREEN = /^apps\/web\/src\/(components|features|routes)\/.*\.tsx$|^apps\/web\/src\/.*\.css$/;
 const TEXTS = /^apps\/web\/messages\//;
-// a JSDoc line sits one space off the indent, which keeps `import * as` and a CSS `* {` out
-const COMMENT = /(^|[\s{(;,])(\/\/|\/\*)|^(?:  )* \* |^\s*(--|#) /;
+const COMMENT_START = /(^|[\s{(;,])(\/\/|\/\*)/;
+const JSDOC_LINE = /^(?:  )* \* /;
+const SQL_OR_SHELL_COMMENT = /^\s*(--|#) /;
+const isComment = (line: string) =>
+  COMMENT_START.test(line) || JSDOC_LINE.test(line) || SQL_OR_SHELL_COMMENT.test(line);
 
-/** The source files a unified diff adds a comment to. */
 export function filesWithNewComments(diff: string): Set<string> {
   const files = new Set<string>();
   let file = "";
   for (const line of diff.split("\n")) {
     if (line.startsWith("+++ ")) file = line.slice(4).replace(/^b\//, "");
-    else if (line.startsWith("+") && SOURCE.test(file) && COMMENT.test(line.slice(1))) {
+    else if (line.startsWith("+") && SOURCE.test(file) && isComment(line.slice(1))) {
       files.add(file);
     }
   }
@@ -128,8 +130,7 @@ export function gitSteps(command: string, cwd: string): GitStep[] {
   return steps;
 }
 
-/** What a push would put on the remote's main; null when it leaves main alone. */
-export function pushedToMain(
+export function refPushedToMain(
   step: Extract<GitStep, { kind: "push" }>,
   branch: string,
 ): string | null {
