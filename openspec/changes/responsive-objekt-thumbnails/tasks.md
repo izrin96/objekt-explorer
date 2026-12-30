@@ -1,53 +1,44 @@
 # Tasks
 
-## 1. Shared size rule
+Each task ends with lint, typecheck and build passing for the packages it touches (`packages/lib` has no build). No `git stash`. Nothing here writes to production: those steps are in design.md, Migration Plan, and need the owner's yes at that moment.
 
-- [ ] 1.1 Add `packages/lib/src/thumbnail-sizes.ts` with `thumbnailSizes(url)` and `thumbnailKeys(key)` (design §1), exported like the package's other shared modules. Add `thumbnail-sizes.test.ts` covering:
-  - a `-583w` URL on any host
-  - an old-layout URL, a Cosmo URL and `""`, each giving `null`
-  - a slug containing `-583w`-like text earlier in the name
-  - an old key expanding to itself and a new key to three
-  
-  Verify: `bun test` passes in `packages/lib`, and lint, typecheck and build pass for `@repo/lib`.
+Tasks 1 and 2 are the first merge, 3 and 4 the second. Between them the script runs on production.
 
-## 2. Worker writes and cleans three widths
+## 1. The rule and the worker
 
-- [ ] 2.1 In `job/process-collection-images.ts`, name the thumbnail keys with `-583w`, `-420w` and `-300w`, and encode the three from the 2x buffer (900 px high, then width 420 and 300 keeping aspect, q80). Push every key to `uploaded`, store the 583w URL, and expand superseded thumbnail keys through `thumbnailKeys`. Verify:
-  - lint, typecheck and build pass for `worker`
-  - a local run against the read-only indexer stops at the first write, so the job can't be run end to end locally. Instead, unit-test the pure key naming if it lives in `src/lib/`, and record the upload path as "read-only verified".
-- [ ] 2.2 In `script/cleanup-orphaned-collection-images.ts`, add `thumbnailKeys` of each stored thumbnail to `activeKeys`. Verify: lint, typecheck and build pass for `worker`, and reading the script shows a `-583w` row protects its two siblings.
-- [ ] 2.3 Add `script/backfill-thumbnail-sizes.ts` per design §6: a dry run unless `APPLY=1`, five rows at a time, compare-and-set update, deleting its own uploads on a lost race, deleting the old key after commit, and one `collection:modified-at` bump. Verify:
-  - lint, typecheck and build pass for `worker`
-  - a dry run against production with `PGOPTIONS='-c default_transaction_read_only=on'` prints the count of rows to move (about 16,652) and writes nothing. Running it needs the user's approval.
+- [ ] 1.1 Add `packages/lib/src/thumbnail-sizes.ts` with `THUMBNAIL_WIDTHS`, `thumbnailFile` and `thumbnailSrcSet` (design §1). Verify: `bun test` in `packages/lib` covers a stored URL on any host, a storage key, a Cosmo URL, a URL in `front/`, `""` and `undefined`, and a slug with `-160w` in it.
+- [ ] 1.2 In `job/process-collection-images.ts`, encode and upload the three widths from the 2x image, add their keys to `uploaded`, and delete them with a replaced thumbnail (design §6). Verify: run the job through `src/index.ts`, the other jobs mocked, on a throwaway indexer database with one row, a throwaway local Redis and S3 server, and source pictures served locally.
+  - The row names the plain file, and all four files exist.
+  - After a change of `front_image`, only the four new files are left.
+  - With the upload of one width made to fail, the row is unchanged and none of the new files is left.
+- [ ] 1.3 In `script/cleanup-orphaned-collection-images.ts`, add the three names of each stored thumbnail to `activeKeys`, through a pure function in `lib/orphan-cleanup.ts`. Verify: its test shows that the three are kept, and that the three of a thumbnail no row names are swept.
 
-## 3. Web serves the sizes
+## 2. The script
 
-- [ ] 3.1 Add `features/objekt/card-sizes.ts` (`cardSizes(columns)`, design §3) beside `card-sizes.test.ts` covering `"viewport"`, 1, 3 and 12 columns. Verify: `bun test` passes and lint and typecheck pass for `web`.
-- [ ] 3.2 Provide the `sizes` string from `ObjektGrid` and the panel grids in `card-grid.tsx` through a context. Make `ObjektArtwork` render `srcSet` and `sizes` when `thumbnailSizes` gives sizes for a thumbnail image, defaulting to `300px` with no context, and keep `src` as the 583w URL. Verify:
-  - lint, typecheck and build pass for `web`
-  - on the dev server, the SSR HTML of `/` has the same `sizes` as the hydrated DOM, with no hydration warning in the console
-- [ ] 3.3 Make the home route's lead preloads carry `imageSrcSet` and `imageSizes` from the same helpers. First confirm the head helper emits both attributes into the SSR `<link>`. Verify:
-  - lint, typecheck and build pass for `web`
-  - `curl` of `/` on the dev server shows the attributes
-- [ ] 3.4 Point the small sites at the 300w file (`thumbnailSizes(url)?.[300] ?? url`): select bar, notification row lead, chat composer attachment, list rows and hover card. Reword the hover card's comment. Leave `live/$id` and share images on `thumbnailImage`. Verify: lint, typecheck and build pass for `web`.
+- [ ] 2.1 Add `script/backfill-thumbnail-sizes.ts` and its pure part in `lib/` (design §7). Move the listing loop of the sweeper to `lib/s3.ts`, so both use one. Verify: the test covers nothing missing, one width missing, a Cosmo URL and an empty row. On the throwaway database and S3 server of 1.2 with five rows:
+  - Without `APPLY` it prints 15 missing and uploads nothing.
+  - Stopped halfway and run again, it uploads only the rest, then prints 0 and exits 0.
+  - A row whose file is gone is logged, the others are done, and it exits 1.
+- [ ] 2.2 Add "Collection images" to `apps/worker/AGENTS.md`: every stored thumbnail has its three small files, uploaded before the row changes; run the script without `APPLY` to check; the worker is rolled back only after the web. Verify: `bun run check` passes at the root.
 
-## 4. Verify end to end
+## 3. The web
 
-- [ ] 4.1 Build the web locally, run it with production's read-only data, and load `/` in the automation Chrome (browser-use, own tab, isolated context, slow 4G and CPU ×4) at 390×844 DPR 2, 390×844 DPR 3 and 1350×940 DPR 1. Until the backfill runs, every card should still load the 583 px file through `src`. Record this as the pre-backfill check. Repeat once on production after the user approves and runs the backfill. Verify:
-  - each card's `currentSrc` is the width design §2 predicts
-  - each lead thumbnail appears once in resource timing
+The browser checks need the small files on `media.objekt.top`, so they wait until the script prints 0. Before that a card on a dev server shows a broken picture.
 
-## 5. Docs
+- [ ] 3.1 Add `features/objekt/thumbnail-props.ts` with the string of design §3. Verify: `bun test` covers a lazy and a first card, a Cosmo URL (no `srcSet`, no `sizes`) and `undefined`.
+- [ ] 3.2 Use it in `ObjektArtwork` and the five places of design §5. Verify on the dev server in the automation Chrome, own context: `currentSrc` of the images on `/`, `/trade`, a list with sets and rules, the notification panel and a chat matches the table below.
 
-- [ ] 5.1 Update `apps/worker/AGENTS.md` with a "Collection images" section covering:
-  - the three widths and the `-583w` naming
-  - the sibling rule the sweeper and the job's deletes follow
-  - the backfill script, which is a dry run until `APPLY=1`
-  - never adding "not in the new layout" to the job's selection
-  
-  Update `apps/web/AGENTS.md` (UI kit or Look) with how `ObjektArtwork` picks `sizes` from its grid and how small sites use the 300w file. Root and `packages/lib` conventions are unchanged, so state that. Verify: both files read correctly, and `bun run lint` and `bun run typecheck` pass at the root.
+  | Drawn | 390 px, density 2 | 390 px, density 3 | 1350 px, density 1 |
+  | --- | --- | --- | --- |
+  | Grid card | 320 | 420 | 320 |
+  | Tile up to 48 px | 160 | 160 | 160 |
 
-## Workflow follow-up
+- [ ] 3.3 Delete the home route's own image preload links, and `priority` from the home, profile, list and Market grids and the hover card (design §4). Verify at the three screens above:
+  - `curl` of `/` shows exactly three image preloads, each with `imageSrcSet` and `imageSizes`.
+  - Resource timing has one file for each first card.
+  - The console has no hydration warning.
+- [ ] 3.4 Check own settings: 2 and 5 columns on the phone, 4 and 12 on the desktop, Wide at 2560 px. Verify: each card's file is the smallest at least as wide as the card times the density.
 
-- With the user's approval: run the backfill dry against production, then with `APPLY=1`, then repeat task 4.1 on objekt.top.
-- Archive with `/opsx:archive` once shipped and verified.
+## 4. Docs and share images
+
+- [ ] 4.1 Add to `apps/web/AGENTS.md`: a thumbnail is drawn with `thumbnailProps`; an eager one can't use `auto`; no `min()` in `sizes`, since Safari 18 skips it. State that no other `AGENTS.md` changes. Verify: `bun run check` passes at the root, and `apps/web/src/lib/server/og/load-card.ts` has no diff.

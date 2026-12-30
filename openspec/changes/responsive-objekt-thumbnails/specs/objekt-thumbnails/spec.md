@@ -1,122 +1,113 @@
 ## Purpose
 
-The thumbnail sizes kept for every collection, how a consumer finds each size from the one
-stored thumbnail URL, and which size each web surface downloads, so a card never fetches far
-more pixels than it shows.
+The widths every objekt thumbnail exists in, how the small files are found from the one stored URL, and which file a surface downloads, so that a card never fetches far more pixels than it shows.
 
 ## ADDED Requirements
 
-### Requirement: Each processed thumbnail exists at three widths
+### Requirement: Every stored thumbnail has three smaller files
 
-When the worker processes a collection's images, it SHALL store the thumbnail as WebP at
-300, 420 and 583 px wide, each with the source's aspect ratio, before the collection row
-points at any of them. The row's thumbnail URL SHALL name the 583 px file, and the two
-smaller files SHALL sit at URLs derived from it. A processing attempt that fails SHALL
-leave no file that the row does not reach, directly or by derivation.
+For each collection with a processed thumbnail, the worker SHALL store the same picture as WebP at 160, 320 and 420 px wide beside it, in the same shape. All files SHALL exist before the collection names the thumbnail. An attempt that fails SHALL leave the collection as it was and remove the files it uploaded. When a thumbnail is replaced, its smaller files SHALL be removed with it.
 
 #### Scenario: New collection
 
-- **WHEN** a collection is processed for the first time
-- **THEN** its thumbnail URL names a 583 px wide file, and the 300 px and 420 px URLs derived from it both answer 200 with `image/webp`
+- **WHEN** a collection's images are processed for the first time
+- **THEN** its thumbnail and the 160, 320 and 420 px files all answer 200 as `image/webp`
 
-#### Scenario: Reprocessed collection
+#### Scenario: Replaced front image
 
 - **WHEN** a collection's front image changes and it is processed again
-- **THEN** the row names the new 583 px file, and the previous thumbnail's three files are deleted after the row update commits
+- **THEN** the collection names the new thumbnail, whose three smaller files exist, and the old thumbnail and its three smaller files are removed
 
-### Requirement: Sizes are derived, never stored or sent
+#### Scenario: One upload fails
 
-The smaller sizes SHALL be derived from the thumbnail URL by one shared rule. The rule SHALL
-give sizes only for a URL in the three-width layout under the media origin. Any other URL (a
-thumbnail stored before the layout, a Cosmo URL, an empty string) SHALL give none, and its
-consumer SHALL use that URL alone. The collection list, `/api/v1` and every other API output
-SHALL carry the thumbnail URL as they do today, with no new field.
+- **WHEN** one of the files can't be uploaded
+- **THEN** the collection keeps the thumbnail it had, and the next run tries again
 
-#### Scenario: Row not yet backfilled
+### Requirement: Smaller files are found by name, never stored or sent
 
-- **WHEN** a collection's thumbnail URL is in the layout from before this change
-- **THEN** its card draws that URL alone, with no `srcset`, exactly as before
+The name of a smaller file SHALL follow from the thumbnail's URL by one shared rule. The stored URL SHALL stay the 583 px file. The collection list, `/api/v1` and every other answer SHALL keep their fields. A URL that is not a processed thumbnail, such as Cosmo's, SHALL have no smaller files, and its picture SHALL be drawn from that URL alone.
 
-#### Scenario: API shape unchanged
+#### Scenario: Not processed yet
 
-- **WHEN** `/api/v1/collections` is read after the change ships
-- **THEN** each collection has the same fields as before, and `thumbnailImage` names the 583 px file for a processed collection
+- **WHEN** a new collection still has Cosmo's thumbnail
+- **THEN** its card shows that picture and asks for no smaller file
 
-### Requirement: Cards ask for the size they draw
+#### Scenario: API unchanged
 
-An objekt card with a three-width thumbnail SHALL offer all three widths to the browser with a
-`sizes` hint matching the width its grid gives it: a third, a fifth or a seventh of the
-viewport at the default columns, and the viewport divided by the user's count after they
-pick one. A grid whose cells are sized by measurement (a sheet or dialog grid) SHALL hint its
-own cell width. The server and the client's first render SHALL produce the same `sizes`.
+- **WHEN** `/api/v1/collections` is read after the change
+- **THEN** each collection has the same fields, and `thumbnailImage` is the same URL as before
+
+### Requirement: A thumbnail downloads the size it is drawn at
+
+Wherever the site draws an objekt thumbnail, the browser SHALL be offered all four files and the width the picture is drawn at, whatever the grid, the person's column count, the Wide setting or the tile. A browser that can't use the drawn width SHALL be told the card width of the default grid. The server and the browser's first render SHALL say the same.
 
 #### Scenario: Phone at default columns
 
-- **WHEN** a 390 px wide phone at device pixel ratio 2 opens `/`
-- **THEN** each grid card downloads the 300 px file, not the 583 px one
+- **WHEN** `/` opens on a 390 px wide phone
+- **THEN** each card downloads the 320 px file at density 2, and the 420 px file at density 3
 
 #### Scenario: Desktop at default columns
 
-- **WHEN** a 1350 px wide window at device pixel ratio 1 opens `/`
-- **THEN** each grid card downloads the 300 px file
+- **WHEN** `/` opens in a 1350 px wide window at density 1
+- **THEN** each card downloads the 320 px file
 
-#### Scenario: High-density phone
+#### Scenario: Own column count
 
-- **WHEN** a 390 px wide phone at device pixel ratio 3 opens `/`
-- **THEN** each grid card downloads the 420 px file
+- **WHEN** someone with 2 columns opens `/` on a 390 px wide phone at density 3, in a browser that uses the drawn width
+- **THEN** each card in the grid downloads the 583 px file
 
-### Requirement: Lead images are fetched once
+#### Scenario: Small tile
 
-When the home page preloads its first cards' thumbnails, each preload SHALL carry the same
-candidate list and `sizes` as the card's image, so the browser downloads one file per lead
-card.
+- **WHEN** a 40 px wide tile is drawn on `/trade`, on a set or on a rule
+- **THEN** it downloads the 160 px file, in a browser that uses the drawn width
 
-#### Scenario: Throttled home load
+#### Scenario: Older browser
 
-- **WHEN** `/` loads on a throttled phone profile
-- **THEN** each preloaded lead thumbnail is requested exactly once, and at the width the card's image selects
+- **WHEN** a browser without support for the drawn width opens `/` at the default columns
+- **THEN** each card downloads the same file as in a newer browser
 
-### Requirement: Small thumbnails use the smallest size
+### Requirement: The first cards are fetched early and once
 
-A thumbnail drawn at 160 CSS px wide or less (the selection bar, notification and chat
-thumbnails, list rows, the objekt hover card) SHALL use the 300 px file when the thumbnail
-has one, and the stored URL otherwise.
+The home page's document SHALL ask for its first three cards ahead of the page, with the same files and width as the cards themselves. At the default columns, neither the early request nor the change from the placeholder grid to the real one SHALL download a second size.
 
-#### Scenario: Hover card
+#### Scenario: Home page load
 
-- **WHEN** the objekt hover card opens on a backfilled collection
-- **THEN** it draws the 300 px file
+- **WHEN** `/` opens at the default columns
+- **THEN** one size of each of the first three thumbnails is downloaded, the one its card shows
 
-### Requirement: Existing collections can be backfilled without Cosmo
+### Requirement: Share images keep the full thumbnail
 
-A maintenance script SHALL move every collection whose thumbnail is not in the three-width
-layout into it, reading the current processed thumbnail from the media origin rather than
-from Cosmo. It SHALL be a dry run that reports the rows it would change until run with
-`APPLY=1`.
+A share image SHALL be drawn from the 583 px file.
 
-#### Scenario: Dry run
+#### Scenario: Share image of an objekt
 
-- **WHEN** the script runs without `APPLY=1`
-- **THEN** it prints how many collections it would move and uploads, writes and deletes nothing
+- **WHEN** the share image of an objekt is made
+- **THEN** its artwork comes from the collection's thumbnail URL, not from a smaller file
 
-### Requirement: The backfill never breaks a stored thumbnail
+### Requirement: Missing smaller files can be made and counted
 
-With `APPLY=1`, each row SHALL change only after all three files exist, and its old thumbnail
-file SHALL be deleted only after the row update commits. A row whose thumbnail changed
-between the read and the write SHALL be left as the other writer set it. The run SHALL bump
-the collection list's modified time once at the end.
+A maintenance script SHALL make the smaller files that are missing, from the collection's own 583 px file and not from Cosmo. It SHALL only report until told to apply. It SHALL change no collection, and replace and delete no file, so that it can stop at any point and be run again.
 
-#### Scenario: Concurrent reprocess
+#### Scenario: Report
 
-- **WHEN** the image job reprocesses a collection while the script is moving it
-- **THEN** the row keeps the job's URL, and the script deletes the files it uploaded for that row
+- **WHEN** the script runs without being told to apply
+- **THEN** it prints how many smaller files are missing at each width, and uploads nothing
 
-### Requirement: Sibling files are never swept as orphans
+#### Scenario: Stopped halfway
 
-The orphan sweeper SHALL count the derived 300 px and 420 px files of every stored thumbnail
-as in use.
+- **WHEN** the script is stopped and run again
+- **THEN** it makes only the files that are still missing
 
-#### Scenario: Sweep after backfill
+#### Scenario: Nothing missing
 
-- **WHEN** the orphan sweeper runs after the backfill
-- **THEN** it reports no 300 px or 420 px file of a stored thumbnail as orphaned
+- **WHEN** every stored thumbnail has its three smaller files
+- **THEN** the script reports 0
+
+### Requirement: Smaller files are never swept as orphans
+
+The orphan sweeper SHALL count the three smaller files of every stored thumbnail as in use, and those of a thumbnail no collection names as orphans.
+
+#### Scenario: Sweep
+
+- **WHEN** the sweeper runs
+- **THEN** it lists no smaller file of a stored thumbnail
