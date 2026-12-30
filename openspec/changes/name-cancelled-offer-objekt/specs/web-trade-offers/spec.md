@@ -1,0 +1,244 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: Who ended a cancelled offer
+The card of an offer cancelled because an objekt in it went SHALL name the person and the objekt, to both people, in place of the general reason:
+- traded here: "You traded {objekt}" or "{name} traded {objekt}";
+- left the wallet: "You sent {objekt} to another wallet" or "{name} sent {objekt} to another wallet";
+- not transferable any more: "Your {objekt} can no longer be transferred" or "{name}'s {objekt} can no longer be transferred".
+
+#### Scenario: The sender's objekt was traded
+- **WHEN** jinsoul.blue's offer to mina gives Lynn 312Z #301, and jinsoul.blue trades #301 in another offer
+- **THEN** mina's card reads "jinsoul.blue traded Lynn 312Z #301", and jinsoul.blue's card reads "You traded Lynn 312Z #301"
+
+#### Scenario: The recipient's own objekt was traded
+- **WHEN** jinsoul.blue's offer asks mina for HeeJin 101Z #80, and mina accepts someone else's offer for #80
+- **THEN** mina's card reads "You traded HeeJin 101Z #80", and jinsoul.blue's card reads "mina traded HeeJin 101Z #80"
+
+#### Scenario: Sent outside an offer
+- **WHEN** jinsoul.blue sends #301 to a wallet that is linked to neither of them
+- **THEN** mina's card reads "jinsoul.blue sent Lynn 312Z #301 to another wallet", and never says it was traded
+
+#### Scenario: Not transferable
+- **WHEN** the offer is cancelled because #301 can no longer be transferred
+- **THEN** mina's card reads "jinsoul.blue's Lynn 312Z #301 can no longer be transferred"
+
+### Requirement: Several objekts went
+When more than one of a person's objekts ended the offer, the line SHALL name the first in the offer's order and count the rest: "You traded {objekt} and {count} more". When objekts of both people went, the card SHALL show one line for each person, the viewer's own first.
+
+#### Scenario: Three of one person's
+- **WHEN** mina accepts an offer that takes three objekts jinsoul.blue also asked for, Lynn 312Z #301 the first of them
+- **THEN** mina's card reads "You traded Lynn 312Z #301 and 2 more"
+
+#### Scenario: Both people's
+- **WHEN** an offer is cancelled because mina sent #80 and jinsoul.blue sent #301 and #302 to other wallets
+- **THEN** mina's card reads "You sent HeeJin 101Z #80 to another wallet", then "jinsoul.blue sent Lynn 312Z #301 and 1 more to another wallet"
+
+### Requirement: When the card can't say who
+The card SHALL keep the general reason, naming nobody and marking nothing, when the offer was cancelled before objekts were recorded, or when the site can't tell that the objekt left its giver's own wallet for another. It SHALL never name a person on a guess.
+
+#### Scenario: Cancelled earlier
+- **WHEN** a person opens an offer that was cancelled before this was recorded
+- **THEN** its card reads "an objekt in it was traded" or "an objekt in it left its wallet", as before
+
+#### Scenario: Profile unlinked
+- **WHEN** an offer is cancelled because its giver unlinked the profile that still holds the objekt
+- **THEN** the card reads "an objekt in it left its wallet", and says nobody sent it
+
+#### Scenario: Passed on by the receiver
+- **WHEN** jinsoul.blue sent #301 to mina before the accept, and mina passes it on to a third person
+- **THEN** the card does not say that jinsoul.blue sent it to another wallet
+
+### Requirement: Objekts that went are marked
+On the card and in the sheet that lists a side, each objekt that ended the offer SHALL be marked as traded, as gone from the wallet or as not transferable, for both people. The mark SHALL not rest on colour alone and SHALL be read with the objekt's name by assistive technology. Only objekts that ended the offer are marked, never one that goes later.
+
+#### Scenario: Two of five
+- **WHEN** an offer giving five objekts is cancelled because two of them were traded
+- **THEN** both people's cards mark those two and leave the other three as they are
+
+#### Scenario: One goes later
+- **WHEN** a third objekt of that cancelled offer is traded the next day
+- **THEN** the card still marks two
+
+### Requirement: Fix this offer
+The newest offer card of a conversation SHALL hold Fix this offer, for both people, when the offer was cancelled because an objekt in it was traded, left its wallet or can no longer be transferred. Offers cancelled before objekts were recorded are included. Every other card SHALL not hold it. It SHALL open the partner's offer page.
+
+#### Scenario: Both people see it
+- **WHEN** O-881 is cancelled because jinsoul.blue traded #301, and it is the newest offer between them
+- **THEN** the cards of both jinsoul.blue and mina hold Fix this offer
+
+#### Scenario: A newer offer exists
+- **WHEN** either of them has sent another offer since
+- **THEN** O-881's card has no Fix this offer
+
+#### Scenario: Cancelled for another reason
+- **WHEN** an offer was cancelled because an account in it can't trade or was deleted
+- **THEN** its card has no Fix this offer
+
+### Requirement: What a fix opens with
+Fix this offer SHALL open the offer page with the cancelled offer's objekts and money, seen from the presser's side, without the objekts that went. The note SHALL be filled in only when the presser wrote it. The page SHALL be titled as a new offer, and every pick, the money and the note can be changed.
+
+#### Scenario: The sender fixes it
+- **WHEN** jinsoul.blue offered #301 and #302 for mina's #80 with a note, traded #301, and presses Fix this offer
+- **THEN** the page gives #302, asks for #80 and holds the note
+
+#### Scenario: The recipient fixes it
+- **WHEN** mina presses Fix this offer on the same card
+- **THEN** the page gives #80, asks for #302, and has an empty note
+
+#### Scenario: Asked for a whole set
+- **WHEN** the cancelled offer asked for a set that is still whole
+- **THEN** the page asks for that set as one pick
+
+#### Scenario: Part of a set went
+- **WHEN** an objekt of the set the offer asked for was traded
+- **THEN** the rest of that set shows as picks that can't be sent, with the reason, and no other set is added
+
+### Requirement: What a fix leaves out
+A fix SHALL also leave out every specific objekt that its giver no longer holds, that can't be transferred or that is in a trade in progress when the page opens. A line SHALL name what was left out. An objekt that goes after the page opened SHALL be refused at Send, as on any offer.
+
+#### Scenario: Another one went since
+- **WHEN** O-881 was cancelled over #301, jinsoul.blue then trades #302 too, and mina presses Fix this offer
+- **THEN** the page holds neither, and the line names #301 and #302
+
+#### Scenario: Gone while the page is open
+- **WHEN** #80 is traded after the page opened, and the sender presses Send
+- **THEN** the offer is refused naming #80, which is outlined, and the other picks stay
+
+### Requirement: A side a fix leaves empty
+A fix SHALL open also when nothing is left on one side or on both. While the presser would give objekts or money and get neither back, a line SHALL say so and suggest a replacement or money. The line SHALL only inform. With no objekt on either side, Send stays disabled as on any offer.
+
+#### Scenario: Nothing left to get
+- **WHEN** mina gives two objekts for #301, #301 was traded, and mina presses Fix this offer
+- **THEN** You get is empty, the line says that she gets nothing in this offer now, and Send works
+
+#### Scenario: Replacement added
+- **WHEN** she adds another objekt under You get
+- **THEN** the line goes away
+
+#### Scenario: Nothing left at all
+- **WHEN** a one for one offer is fixed after both objekts went
+- **THEN** both sides are empty, and Send is disabled until an objekt is added
+
+### Requirement: Money in a fix
+A fix SHALL keep the amount, the currency and who pays as the cancelled offer had them. When it has money and something was left out, a line SHALL say that the money is the same as before and to check the amount. The asking total SHALL show as on any offer.
+
+#### Scenario: Two of three left to buy
+- **WHEN** mina offered 3,000 KRW for three objekts of a sale post, one was traded, and she presses Fix this offer
+- **THEN** the page holds 3,000 KRW for the two that are left, asks her to check the amount, and shows the asking total of the two
+
+### Requirement: A fix keeps what they put up
+A fix SHALL be allowed to ask, off the partner's lists and posts, for an objekt of the cancelled offer that the partner gave in it, gave in an earlier offer of the same conversation, or has already sent to the asker. Such an objekt SHALL count as one the partner offered in a countered offer does. This SHALL hold only while no newer offer exists in the conversation. Any other ask follows the rules of a new offer.
+
+#### Scenario: Not on any list
+- **WHEN** jinsoul.blue's cancelled offer gave #302, which is on none of their lists, and mina fixes it keeping #302 under You get
+- **THEN** the offer is sent
+
+#### Scenario: The one who countered fixes it
+- **WHEN** jinsoul.blue offered #302 from no list, mina countered keeping it, and mina's counter is cancelled because she traded her own objekt
+- **THEN** mina can fix the counter and keep #302
+
+#### Scenario: Never put up by them
+- **WHEN** the cancelled offer asked for #80 from mina's list, and mina has since taken #80 off her lists
+- **THEN** in jinsoul.blue's fix #80 reads "Not on their lists" and can't be sent
+
+#### Scenario: A request that names someone else's offer
+- **WHEN** a request to send names as its cancelled offer one from another conversation, one that ended another way, or one with a newer offer after it
+- **THEN** the offer is judged as a new offer, with nothing kept
+
+### Requirement: A fix gives what they asked for
+In a fix, an objekt the partner asked for in the cancelled offer, or in an earlier offer of the same conversation, SHALL be exempt from their "Open to other offers" rule and carry no mark about their Want, as in a counter. Any other give follows the rules of a new offer.
+
+#### Scenario: Closed post
+- **WHEN** jinsoul.blue, whose posts are all closed, asked mina for #80, which is on none of their Wants, and mina fixes that cancelled offer giving #80
+- **THEN** #80 carries no mark, and the offer is sent
+
+#### Scenario: Replacement off their Want
+- **WHEN** mina gives another objekt that is on none of those Wants in place of the one that went
+- **THEN** it is refused as not wanted, as on a new offer
+
+### Requirement: A fix keeps an objekt already sent
+A fix SHALL be allowed to keep, from the same giver, a specific objekt that this giver sent to the other party while the cancelled offer was open, as a counter may (see Keeping an objekt that was already sent). The new offer SHALL mark it as sent from the start, with the time of that transfer, and the cancelled offer SHALL no longer mark it. The fix SHALL be refused, with nothing stored, when it keeps such an objekt and another offer is open in the conversation by then.
+
+#### Scenario: Sent before the cancel
+- **WHEN** mina offers SeoAh 203Z #722 and Lynn 312Z #301, sends #722, the offer is cancelled because she traded #301, and she fixes it giving #722 and another objekt
+- **THEN** the new offer is sent with #722 marked as already sent, and the cancelled offer no longer marks it
+
+#### Scenario: Another offer is open by then
+- **WHEN** a fix keeps an objekt already sent, and the partner's own new offer reaches the conversation first
+- **THEN** the fix is refused, and nothing is stored
+
+### Requirement: The address of a fix
+The offer page's URL SHALL name the cancelled offer a fix starts from, beside the conversation it is addressed to and where to return. It SHALL never carry the presser's picks. Reopening it SHALL start the fix again from the objekts that can still go at that time.
+
+#### Scenario: Reloaded
+- **WHEN** mina presses Fix this offer, adds a replacement and reloads the page
+- **THEN** the page opens as Fix this offer opened it, without the replacement
+
+#### Scenario: Reloaded after another objekt went
+- **WHEN** #302 is traded between opening the page and reloading it
+- **THEN** the reloaded page leaves #302 out and names it
+
+### Requirement: The post of a fix
+When the presser sent the cancelled offer, Offer on SHALL open on the post that offer was on. When that post has closed to other offers, is off Trade or is gone, the rules of a new offer SHALL apply as they stand now: Offer on opens as Where Offer on opens says, and a pick that no longer fits says why. When the partner sent the cancelled offer, the fix SHALL be on no post until it asks for something new.
+
+#### Scenario: Post still there
+- **WHEN** mina's cancelled offer was on jinsoul.blue's "spares", their second post, and mina fixes it
+- **THEN** Offer on reads "spares"
+
+#### Scenario: Post gone
+- **WHEN** "spares" is off Trade by then
+- **THEN** the page opens, Offer on names another of jinsoul.blue's posts, and the asks from "spares" read "Not on their lists"
+
+#### Scenario: Post closed to other offers
+- **WHEN** "spares" no longer holds "Open to other offers", and mina gives an objekt that is not on its Want
+- **THEN** that give is marked "Not on their Want" and Send is disabled until it is removed
+
+#### Scenario: The post's owner fixes it
+- **WHEN** jinsoul.blue fixes mina's offer on "spares" and asks only for what mina had put up
+- **THEN** the new offer is on none of mina's posts
+
+### Requirement: Sending a fix
+Sending a fix SHALL create a new offer that the partner must accept. The cancelled offer SHALL stay cancelled, and every limit on a new offer SHALL apply. When the conversation has an open offer by then, the page SHALL say what sending does, and sending SHALL counter or replace that offer, as Sending while an offer is open says.
+
+#### Scenario: Sent as it is
+- **WHEN** mina presses Fix this offer and then Send, changing nothing
+- **THEN** jinsoul.blue gets a new offer waiting for them, no trade is made, and the old card stays Cancelled without its button
+
+#### Scenario: The partner was faster
+- **WHEN** both open the page, and jinsoul.blue sends first
+- **THEN** mina's Send counters that offer; if it keeps an objekt only jinsoul.blue's cancelled offer allowed, it is refused instead and nothing is stored
+
+### Requirement: An offer that can't be fixed
+An offer page address that names a cancelled offer to fix SHALL say that the offer can't be fixed, and offer Back, when the viewer is no party to it, it wasn't cancelled over an objekt, or a newer offer exists. The words SHALL be the same for all of these.
+
+#### Scenario: Reloaded after another offer
+- **WHEN** the sender reloads the page after the partner sent a new offer
+- **THEN** it says that this offer can't be fixed, and offers Back
+
+#### Scenario: Not cancelled over an objekt
+- **WHEN** the address names an offer that was declined, or one cancelled by a block
+- **THEN** both show the same words
+
+### Requirement: A fix never reveals a block
+An offer cancelled by a block SHALL show Cancelled with no reason, no mark and no Fix this offer, and its responses SHALL carry none of them. Whether a card holds the button SHALL depend only on the reason the card already shows and on newer offers, never on a block that exists now. When the partner can't be sent an offer, the page SHALL show the words Make offer shows, the same for a block and for a partner who can't trade.
+
+#### Scenario: Cancelled by a block
+- **WHEN** kaede.k blocks spam.seller22 while O-882 is open between them
+- **THEN** both read Cancelled with no reason, as before, and no response says which objekt or person ended it
+
+#### Scenario: Blocked afterwards
+- **WHEN** O-881 was cancelled because mina traded #80, and mina then blocks jinsoul.blue
+- **THEN** jinsoul.blue's card keeps its words and Fix this offer, and pressing it reads "This person isn't accepting messages"
+
+#### Scenario: Partner can't trade
+- **WHEN** mina has a trade block instead
+- **THEN** pressing it reads the same words
+
+### Requirement: Naming an objekt shows nothing new
+The line, the mark and the notification SHALL name an objekt by what the card of that offer already shows both people. An ask for any copy SHALL never be named or marked as the objekt that ended an offer.
+
+#### Scenario: Any serial
+- **WHEN** an offer asks for any copy of Nien 205Z from a list that hides serials, and its owner trades one copy of it
+- **THEN** the offer stays open, and nothing says that a copy went
