@@ -1,3 +1,4 @@
+import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
 import { type FollowedRatio, ownRatioOf, RATIO_MAX } from "@repo/api/schemas/trade-ratio";
 import { useId, useRef } from "react";
 
@@ -74,6 +75,7 @@ export function RatioField({
             onChange(null);
           }}
         >
+          <ArrowCounterClockwiseIcon />
           {onPost ? m.ratio_use_post({ ratio: followed }) : m.ratio_use_list({ ratio: followed })}
         </Button>
       )}

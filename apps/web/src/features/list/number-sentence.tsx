@@ -8,6 +8,7 @@ import {
   NumberFieldIncrement,
   NumberFieldInput,
 } from "@/components/ui/number-field";
+import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
 export type NumberMessage = {
@@ -17,6 +18,7 @@ export type NumberMessage = {
 
 export function NumberSentence({
   sentence,
+  name = sentence({ n: m.ratio_how_many() }),
   value,
   onChange,
   max,
@@ -24,8 +26,11 @@ export function NumberSentence({
   describedBy,
   emptyIsOne = false,
   inputRef,
+  className,
+  fieldClassName,
 }: {
   sentence: NumberMessage;
+  name?: string;
   value: number | null;
   onChange: (value: number | null) => void;
   max: number;
@@ -33,10 +38,11 @@ export function NumberSentence({
   describedBy?: string;
   emptyIsOne?: boolean;
   inputRef?: Ref<HTMLInputElement>;
+  className?: string;
+  fieldClassName?: string;
 }) {
-  const name = sentence({ n: m.ratio_how_many() });
   return (
-    <span className="text-sm leading-10">
+    <span className={cn("text-sm leading-10", className)}>
       <MessageMarkup
         parts={sentence.parts({ n: "" })}
         markup={{
@@ -48,7 +54,7 @@ export function NumberSentence({
               max={max}
               format={{ maximumFractionDigits: 0 }}
               disabled={disabled}
-              className="mx-1 inline-flex w-30 align-middle"
+              className={cn("mx-1 inline-flex w-30 align-middle", fieldClassName)}
             >
               <NumberFieldGroup>
                 <NumberFieldDecrement aria-label={m.ratio_fewer({ name })} />

@@ -54,7 +54,7 @@ On a Swap post, with Has, Wants or both, the preview SHALL offer Add ratio above
 
 #### Scenario: Screen reader
 - **WHEN** a screen reader user reaches the two fields
-- **THEN** they are read as "I give how many" and "I get how many", and each button as one fewer or one more of it
+- **THEN** they are read as "I give" and "I get", and each button as one fewer or one more of it
 
 ### Requirement: A followed list fills the ratio line
 While the ratio line has not been touched and the post has never said its ratio, picking a list with its own "Ratio for all" for a side SHALL fill the line with it before Post: a have list's 2 as "I give 1, I get 2", a want list's 2 as "I give 2, I get 1". When both sides' lists have one, Has SHALL fill it. The list SHALL keep its own number (see `web-lists` The ratio a list goes by).
