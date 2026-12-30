@@ -1,7 +1,7 @@
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 
-/** A labelled switch with a line of description under the label, read out as its description. */
+/** A labelled switch, with an optional line under the label that is read out as its description. */
 export function SwitchRow({
   id,
   label,
@@ -12,7 +12,7 @@ export function SwitchRow({
 }: {
   id: string;
   label: string;
-  description: string;
+  description?: string;
   checked: boolean;
   disabled?: boolean;
   onCheckedChange: (checked: boolean) => void;
@@ -23,13 +23,15 @@ export function SwitchRow({
         <Label htmlFor={id} className="text-sm font-medium">
           {label}
         </Label>
-        <p id={`${id}-desc`} className="text-muted-foreground text-xs text-pretty">
-          {description}
-        </p>
+        {description ? (
+          <p id={`${id}-desc`} className="text-muted-foreground text-xs text-pretty">
+            {description}
+          </p>
+        ) : null}
       </div>
       <Switch
         id={id}
-        aria-describedby={`${id}-desc`}
+        aria-describedby={description ? `${id}-desc` : undefined}
         className="mt-0.5 shrink-0"
         checked={checked}
         disabled={disabled}

@@ -315,7 +315,6 @@ export function ComposerPage({
       </nav>
       <PageHeader
         title={title}
-        description={m.trade_composer_lists_prompt()}
         aside={
           start.replaces ? (
             <div className="flex flex-wrap gap-2">
@@ -377,7 +376,7 @@ export function ComposerPage({
           nameRead={editing ? postsQuery : again === undefined ? undefined : draftsQuery}
           onName={setTypedName}
           description={showDescription ? description : null}
-          descriptionFrom={showDescription || !leadList ? null : leadList.name}
+          descriptionFrom={showDescription || !leadList ? null : leadList}
           descriptionRead={descriptionList?.postOnly === true ? lead : undefined}
           onDescription={setTyped}
           className="md:col-start-1 md:row-start-1"

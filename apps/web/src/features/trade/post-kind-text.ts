@@ -66,27 +66,6 @@ type Picks = {
   alsoSwap: boolean;
 };
 
-export function matchLines({ kind, have, want, alsoPay, alsoSwap }: Picks) {
-  return kind === "sell"
-    ? [
-        m.trade_composer_match_sell(),
-        ...(alsoSwap ? [m.trade_composer_match_sell_swap()] : []),
-        ...(want && alsoPay ? [m.trade_composer_match_also_pay()] : []),
-      ]
-    : kind === "buy"
-      ? [m.trade_composer_match_buy()]
-      : [
-          have && want
-            ? m.trade_composer_match_both()
-            : have
-              ? m.trade_composer_match_have()
-              : want
-                ? m.trade_composer_match_want()
-                : m.trade_composer_pick_list(),
-          ...(want && alsoPay ? [m.trade_composer_match_also_pay()] : []),
-        ];
-}
-
 export function previewTags(picks: Picks): PostTag[] {
   const tags = choiceTags(picks.kind === "sell" ? { ...picks, sale: true } : picks);
   return tags.length > 0 ? tags : [KIND_TAG[picks.kind]];

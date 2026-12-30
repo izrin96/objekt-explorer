@@ -119,9 +119,7 @@ function SideFields({
   if (profiles.length === 0) {
     return (
       <p className="text-muted-foreground text-xs text-pretty">
-        {role === "sale"
-          ? m.trade_composer_sale_needs_profile()
-          : m.trade_composer_have_needs_profile()}{" "}
+        {m.trade_composer_side_needs_profile()}{" "}
         <Link to="/account/profiles" className="text-foreground underline underline-offset-2">
           {m.link_link_cosmo()}
         </Link>
@@ -151,7 +149,6 @@ function SideFields({
       <SwitchRow
         id={`${id}-hide-serial`}
         label={m.list_create_hide_serial_label()}
-        description={m.trade_composer_hide_serial_desc()}
         checked={value.hideSerial}
         disabled={pending}
         onCheckedChange={(hideSerial) => onChange({ hideSerial })}
@@ -229,7 +226,6 @@ function CurrencyRow({
       <Input
         id={id}
         aria-required
-        aria-describedby={`${id}-hint`}
         maxLength={3}
         placeholder="USD"
         className="min-w-0 uppercase"
@@ -244,9 +240,6 @@ function CurrencyRow({
           if (!live && CURRENCY_RE.test(text) && text !== value) onChange(text);
         }}
       />
-      <p id={`${id}-hint`} className="text-muted-foreground text-xs text-pretty">
-        {m.trade_composer_currency_desc()}
-      </p>
     </div>
   );
 }

@@ -33,7 +33,6 @@ import { entryTiles } from "@/features/list/want-tiles";
 import { TILE } from "@/features/objekt/thumb-grid";
 import { useShelfLists } from "@/features/user/hooks";
 import { formatCount } from "@/lib/number";
-import { joinSentences } from "@/lib/text";
 import { TONE_INK } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
@@ -41,7 +40,7 @@ import { m } from "@/paraglide/messages";
 import { useCopyInto, useStartSide } from "../actions";
 import type { PostInput } from "../composer-choice";
 import { LoadError } from "../load-error";
-import { matchLines, previewTags } from "../post-kind-text";
+import { previewTags } from "../post-kind-text";
 import { unshownEntriesOptions } from "../queries";
 import { SetTiles } from "../set-tile";
 import { entrySetViews } from "../set-tiles";
@@ -258,16 +257,13 @@ export function ComposerPreview({
         <h2 id={`${id}-heading`} className="font-display text-base font-semibold">
           {m.trade_composer_preview_heading()}
         </h2>
-        <p className="text-muted-foreground text-xs text-pretty">
-          {m.trade_composer_preview_desc()}
-        </p>
+        {request?.replaces ? (
+          <p className="text-muted-foreground text-xs text-pretty">
+            {m.trade_composer_preview_desc()}
+          </p>
+        ) : null}
       </div>
-      <div className="flex flex-col gap-1.5">
-        {picks ? <TagBadges tags={previewTags(picks)} /> : null}
-        <p aria-live="polite" className="max-w-prose text-sm text-pretty">
-          {picks ? joinSentences(matchLines(picks)) : null}
-        </p>
-      </div>
+      {picks ? <TagBadges tags={previewTags(picks)} /> : null}
       {request ? <RatioLine line={ratio.line} onTyped={ratio.onTyped} /> : null}
       {request ? (
         <div className={cn("grid min-w-0 items-start gap-5", sides.length > 1 && "lg:grid-cols-2")}>
@@ -796,11 +792,7 @@ function PickedSide({
             <WarningIcon aria-hidden className="text-warning-foreground mt-px size-3.5 shrink-0" />
             {unshownCount === total
               ? m.trade_composer_unshown_all()
-              : unshownCount === 1
-                ? m.trade_composer_unshown_one()
-                : m.trade_composer_unshown_some({
-                    count: formatCount(unshownCount),
-                  })}
+              : m.trade_composer_unshown_some({ count: formatCount(unshownCount) })}
           </p>
         ) : null}
         <FixSets
@@ -815,6 +807,7 @@ function PickedSide({
           objekts={untransferable}
           slug={slug}
           finalFocus={() => addTile.current}
+          className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs"
         />
         {offerRule ? <OfferRuleItem {...offerRule} /> : null}
         {postOnly ? null : (

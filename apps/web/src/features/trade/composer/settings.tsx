@@ -1,13 +1,14 @@
 import type { PlanList, PostKind, PostPlan } from "@repo/api/schemas/trade-post";
 import { POST_KINDS } from "@repo/api/schemas/trade-post";
 import type { UseQueryResult } from "@tanstack/react-query";
-import { type ClipboardEvent, useId } from "react";
+import { type ClipboardEvent, useId, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioPrimitive } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
+import { EditListDialog } from "@/features/list/edit-list-dialog";
 import { TagBadge } from "@/features/list/tag-label";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
@@ -56,7 +57,7 @@ export function ComposerSettings({
   onName: (text: string) => void;
   description: string | null;
   descriptionRead: FieldRead | undefined;
-  descriptionFrom: string | null;
+  descriptionFrom: { slug: string; name: string } | null;
   onDescription: (text: string) => void;
   className?: string;
 }) {
@@ -111,16 +112,9 @@ export function ComposerSettings({
       ) : kind === "sell" ? (
         <>
           {side("sale")}
-          <p className="text-muted-foreground -mt-3 text-xs text-pretty">
-            {m.trade_composer_sale_note()}
-          </p>
           <OptionCheck
             label={m.trade_composer_also_swap()}
-            hint={
-              choice.alsoSwap
-                ? m.trade_composer_also_swap_hint()
-                : m.trade_composer_also_swap_off_hint()
-            }
+            hint={choice.alsoSwap ? m.trade_composer_also_swap_hint() : undefined}
             checked={choice.alsoSwap}
             disabled={false}
             onChange={(alsoSwap) => onChoice(withAlsoSwap(choice, alsoSwap))}
@@ -139,9 +133,7 @@ export function ComposerSettings({
       {kind === null ? null : description !== null ? (
         <DescriptionField value={description} read={descriptionRead} onChange={onDescription} />
       ) : descriptionFrom !== null ? (
-        <p className="text-muted-foreground text-xs text-pretty">
-          {m.trade_composer_description_follows({ list: descriptionFrom })}
-        </p>
+        <DescriptionNote list={descriptionFrom} />
       ) : null}
     </div>
   );
@@ -152,6 +144,10 @@ function lockUntilRead(read: FieldRead | undefined) {
   return { disabled: true, placeholder: read.isError ? undefined : m.status_loading() };
 }
 
+function readFailed(read: FieldRead | undefined) {
+  return read?.isError === true && read.data === undefined;
+}
+
 function FieldHint({
   id,
   read,
@@ -159,9 +155,9 @@ function FieldHint({
 }: {
   id: string;
   read: FieldRead | undefined;
-  children: string;
+  children?: string;
 }) {
-  if (read?.isError && read.data === undefined) {
+  if (read && readFailed(read)) {
     return (
       <div id={id} className="text-destructive-foreground flex items-center gap-2 text-xs">
         {m.common_error_loading_data()}
@@ -171,11 +167,11 @@ function FieldHint({
       </div>
     );
   }
-  return (
+  return children ? (
     <p id={id} className="text-muted-foreground text-xs text-pretty">
       {children}
     </p>
-  );
+  ) : null;
 }
 
 function NameField({
@@ -239,14 +235,42 @@ function DescriptionField({
         id={id}
         rows={3}
         maxLength={5000}
-        aria-describedby={`${id}-hint`}
+        aria-describedby={readFailed(read) ? `${id}-hint` : undefined}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         {...lockUntilRead(read)}
       />
-      <FieldHint id={`${id}-hint`} read={read}>
-        {m.trade_composer_description_hint()}
-      </FieldHint>
+      <FieldHint id={`${id}-hint`} read={read} />
+    </div>
+  );
+}
+
+function DescriptionNote({ list }: { list: { slug: string; name: string } }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  // Safari doesn't focus a clicked button, so the dialog's default return would land on the page
+  const button = useRef<HTMLButtonElement>(null);
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+      <p id={id} className="text-muted-foreground min-w-0 text-xs text-pretty wrap-anywhere">
+        {m.trade_composer_description_follows({ list: list.name })}
+      </p>
+      <Button
+        ref={button}
+        variant="outline"
+        size="xs"
+        aria-describedby={id}
+        onClick={() => setOpen(true)}
+      >
+        {m.list_edit_title()}
+      </Button>
+      <EditListDialog
+        slug={list.slug}
+        open={open}
+        onOpenChange={setOpen}
+        showTradeLine={false}
+        finalFocus={button}
+      />
     </div>
   );
 }

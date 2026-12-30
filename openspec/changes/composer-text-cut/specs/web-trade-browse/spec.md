@@ -186,11 +186,11 @@ The composer SHALL offer an optional description while the post's lead side (Sel
 - **THEN** no description field shows, and a note says the description comes from "spares", with Edit list beside it
 
 ### Requirement: All objekts sheet in the composer
-The composer's All objekts sheet SHALL rise from the bottom at Add objekts' size: 88% of the viewport's height, and below `sm` all but its top 3rem. Its title SHALL read "All of {list}". Its description SHALL give the list's count and say to tap cards to tick them. Add objekts' filter bar SHALL filter the list's objekts. Each card SHALL show its name and serial, in the list's order, and on a side that swaps its ratio chip.
+The composer's All objekts sheet SHALL rise from the bottom at Add objekts' size: 88% of the viewport's height, and below `sm` all but its top 3rem. Its title SHALL read "All of {list}". Its description SHALL give the list's count. Add objekts' filter bar SHALL filter the list's objekts. Each card SHALL show its name and serial, in the list's order, and on a side that swaps the chip of its own ratio.
 
 #### Scenario: Opens like Add objekts
-- **WHEN** have list "spares" holds 30 objekts with Ratio for all 1:2, and the viewer activates its "+8" at 1280 px
-- **THEN** a sheet rises from the bottom as tall as Add objekts', titled "All of spares", saying "30 on this list", with the filter bar over a grid of all 30 objekts, each named with its serial and showing its ratio chip
+- **WHEN** have list "spares" holds 30 objekts, Lynn SCO alone with its own ratio 2, and the viewer activates its "+8" at 1280 px
+- **THEN** a sheet rises from the bottom as tall as Add objekts', titled "All of spares", saying "30 on this list", with the filter bar over a grid of all 30 objekts, each named with its serial, and "1:2" on Lynn SCO alone
 
 #### Scenario: Filter
 - **WHEN** the viewer searches "Lynn" in the sheet's filter bar
@@ -207,3 +207,14 @@ The composer's All objekts sheet SHALL rise from the bottom at Add objekts' size
 #### Scenario: Entries fail to load
 - **WHEN** the list's objekts fail to load
 - **THEN** the sheet shows the error with Retry in place of the grid
+
+### Requirement: Remove what can't be transferred, in the preview
+Under a have or sale side whose entries include ones that can't be transferred, the preview SHALL say how many can't be transferred, with Remove, whose accessible name says that count with it, beside What Trade leaves out, in the preview. It SHALL open the remove confirmation for exactly those entries and remove only them; entries left out only because the profile no longer owns them SHALL stay.
+
+#### Scenario: A post's own have side
+- **WHEN** the Has of the viewer's post `#P-007`, a post-only list, holds 12 objekts of which 3 can't be transferred, and the viewer activates Remove beside "3 not transferable" and confirms
+- **THEN** those 3 leave the side, the other 9 stay, and the note under the side no longer counts them
+
+#### Scenario: Only objekts no longer owned
+- **WHEN** a side's left-out objekts are all ones the viewer's linked profiles no longer own, and every other one can be transferred
+- **THEN** the note says how many won't show, and there is no remove button

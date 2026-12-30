@@ -14,6 +14,7 @@ Route: `/trade/new` (New post, Edit post and Post again), with its sheets and di
 - A followed side says that changes go both ways.
 - The note that the description comes from a followed list gets an Edit list button, which opens the same form as the pencil in the preview.
 - Every other helper text there gets shorter, in English, Korean and Japanese.
+- On the list page and in the preview, the not-transferable line reads "3 not transferable" with Remove.
 - Fixed: "Pick a want list first." asks for something the composer no longer has; the line about a list bound to no Cosmo profile shows twice in Add objekts.
 
 Every text, in the three languages, is in design.md.
@@ -34,11 +35,13 @@ None.
 ### Modified Capabilities
 
 - `web-trade-browse`: what the composer says about matches, saving, a followed side, its description and the Add objekts and All objekts sheets; where Edit list shows; and when a setting has helper text.
+- `web-lists`: what the line about objekts that can't be transferred says, and its button.
 
 ## Impact
 
 - `apps/web/src/features/trade/composer/`: `page.tsx`, `settings.tsx`, `side-settings.tsx`, `preview.tsx`, `add-objekts.tsx`, `ticked-tray.tsx`.
 - `apps/web/src/features/trade/`: `composer-lists.tsx`, `post-kind-text.ts` and its test.
 - `apps/web/src/components/shared/switch-row.tsx`: its description becomes optional.
-- `apps/web/messages/{en,ko,ja}.json`: 20 messages change, 19 go and 1 is new.
+- `apps/web/src/features/list/`: `remove-untransferable.tsx`, `list-view.tsx`.
+- `apps/web/messages/{en,ko,ja}.json`: 23 messages change, 19 go and 1 is new.
 - Web only: no migration, no API change.

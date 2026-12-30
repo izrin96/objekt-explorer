@@ -118,7 +118,6 @@ function AddObjektsBody({
     onUntick: toggle,
     onClear: () => setTicked(new Map()),
     stacked: source === "owned",
-    emptyText: source === "owned" ? m.trade_composer_add_tray_empty_stacked() : undefined,
   };
   const priceFields = sale ? (
     <PriceFields
@@ -142,13 +141,11 @@ function AddObjektsBody({
 
   return (
     <>
-      <SheetDescription className="-mt-2 text-pretty max-md:sr-only">
-        {owner !== null
-          ? m.trade_composer_add_source_owned({ profile: profileName(owner) })
-          : source === "collections"
-            ? m.trade_composer_add_source_want()
-            : m.trade_composer_add_unbound()}
-      </SheetDescription>
+      {owner !== null ? (
+        <SheetDescription className="-mt-2 text-pretty max-md:sr-only">
+          {m.trade_composer_add_source_owned({ profile: profileName(owner) })}
+        </SheetDescription>
+      ) : null}
       {onTrade ? (
         <>
           <Alert variant="warning" role="status" className="max-md:hidden">
