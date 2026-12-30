@@ -254,6 +254,7 @@ function MakeSets({ id, objekts, slug, sale, listTerms, onSaved }: FormProps) {
         currency={currencyOf(listTerms)}
         terms={terms}
         onChange={setTerms}
+        several={sets.length > 1}
       >
         <p>{sale ? m.list_set_price_hint() : m.list_set_asks_hint()}</p>
       </SetTermsField>

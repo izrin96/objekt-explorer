@@ -22,7 +22,7 @@ While a have or want list is on Trade in a Swap post, the list SHALL go by the p
 - **THEN** "spares" goes by its own "Ratio for all" 2, and posting the post again brings the post's ratio back
 
 ### Requirement: A list's ratio is set on its post
-The Edit form of a have or want list on Trade in a Swap post SHALL offer no "Ratio for all". It SHALL show the post's ratio in the composer's words, or that the post has none, beside the form's Edit post (see Trade line in the list form). On the list page a post's ratio SHALL show under the list's name as a link to the post, "Any 2 for 1 of yours", to everyone.
+The Edit form of a have or want list on Trade in a Swap post SHALL offer no "Ratio for all". It SHALL show the post's ratio in words, "Any 2 of mine for 1 of theirs", or that the post has none, beside the form's Edit post (see Trade line in the list form). On the list page a post's ratio SHALL show under the list's name as a link to the post, "Any 2 for 1 of yours", to everyone.
 
 #### Scenario: Owner opens Edit
 - **WHEN** the owner edits "spares", on Trade in a Swap post at any 2 for 1
@@ -64,7 +64,7 @@ Wherever an owner sets a ratio, it SHALL be a number field inside its sentence, 
 - **THEN** it is read with the whole sentence, as "For this one, I get how many"
 
 ### Requirement: Around a ratio field
-Each ratio field, and the number a set of a have list wants ("For this set, I get [6]"), SHALL have a minus and a plus button that stop at its limits. The ratio SHALL show beside its field as the chip others will see. Where the entry can follow a ratio, an empty field SHALL say which, and a filled one SHALL offer to follow it again.
+Each ratio field, and the number a set of a have list wants ("For this set, I get [6]", or "For each set" when it makes several), SHALL have a minus and a plus button that stop at its limits. The minus button SHALL do nothing on an empty field. A ratio of the entry's own SHALL show beside its field as the chip others will see. Where the entry can follow a ratio, an empty field SHALL say which and show it beside the field in a dashed outline, and a filled one SHALL offer to follow it again.
 
 #### Scenario: Follows the post
 - **WHEN** the owner opens Set ratio for an objekt that follows its post's 1:2

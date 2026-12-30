@@ -13,6 +13,7 @@ export function SetTermsField({
   currency,
   terms,
   onChange,
+  several = false,
   children,
 }: {
   id: string;
@@ -20,6 +21,7 @@ export function SetTermsField({
   currency: string | null;
   terms: OwnTerms;
   onChange: (next: OwnTerms) => void;
+  several?: boolean;
   children?: ReactNode;
 }) {
   const describedBy = children ? `${id}-hint` : undefined;
@@ -33,7 +35,7 @@ export function SetTermsField({
     return (
       <div className="flex min-w-0 flex-col gap-1.5">
         <NumberSentence
-          sentence={m.ratio_form_set}
+          sentence={several ? m.ratio_form_sets : m.ratio_form_set}
           value={terms.asks}
           onChange={(asks) => onChange({ price: null, asks })}
           max={SET_SIZE_MAX}

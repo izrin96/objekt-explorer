@@ -1,12 +1,14 @@
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
 import { type FollowedRatio, ownRatioOf, RATIO_MAX } from "@repo/api/schemas/trade-ratio";
 import { useId, useRef } from "react";
+import { flushSync } from "react-dom";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 
 import { NumberSentence } from "./number-sentence";
+import { FOLLOWED_CHIP } from "./ratio-chip";
 import {
   followedText,
   type RatioSide,
@@ -45,17 +47,11 @@ export function RatioField({
           onChange={onChange}
           max={RATIO_MAX}
           disabled={disabled}
-          describedBy={followed === null ? undefined : id}
+          describedBy={followed !== null && value === null ? id : undefined}
           inputRef={input}
         />
         {badge === null ? null : (
-          <Badge
-            aria-hidden
-            variant="outline"
-            className={
-              own === null ? "text-muted-foreground border-muted-foreground border-dashed" : ""
-            }
-          >
+          <Badge aria-hidden variant="outline" className={own === null ? FOLLOWED_CHIP : undefined}>
             {badge}
           </Badge>
         )}
@@ -71,8 +67,8 @@ export function RatioField({
           className="-ms-2"
           disabled={disabled}
           onClick={() => {
+            flushSync(() => onChange(null));
             input.current?.focus();
-            onChange(null);
           }}
         >
           <ArrowCounterClockwiseIcon />

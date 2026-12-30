@@ -6,8 +6,8 @@ The post composer sets one deal in two places, with the numbers flipped: "Ratio 
 
 ## What Changes
 
-- **One ratio per post, in words.** The composer gets one line, "Any [2] of mine for [1] of theirs", behind a quiet "Add ratio". On Trade it is one badge at the arrow between the sides, "2:1", named "Any 2 for 1 of yours", and tiles stop repeating it. An objekt with its own ratio keeps its chip, and its tile comes earlier in the strip. The two "Ratio for all" buttons and the "me:you" label go.
-- **One objekt or rule may differ.** "This one for [10] of theirs" replaces the post's ratio for that objekt; the two never multiply. Its tile keeps the chip "1:10" and comes before the others of its rank.
+- **One ratio per post, in words.** The composer gets one line, "I give [2] I get [1]", behind a quiet "Add ratio". On Trade it is one badge at the arrow between the sides, "2:1", named "Any 2 for 1 of yours", and tiles stop repeating it. An objekt with its own ratio keeps its chip, and its tile comes earlier in the strip. The two "Ratio for all" buttons and the "me:you" label go.
+- **One objekt or rule may differ.** "For this one, I get [10]" replaces the post's ratio for that objekt; the two never multiply. Its tile keeps the chip "1:10" and comes before the others of its rank.
 - **Up to 99**, typed in a number field. Numbers stay as typed; only 1 and 1 is no ratio.
 - **In an offer**, picks that divide evenly get a sum ("These for 3 of yours. You give 2."); others show the post's ratio with no sum. An objekt the owner gives more for says so under You give. Still never enforced.
 - **Sets** are their own deal and ignore the post's ratio.

@@ -29,8 +29,8 @@ export function RatioLine({ line, onTyped }: RatioLineProps) {
   const ratio = line.kind === "line" ? ratioToSend(line) : undefined;
   const change = (typed: TypedRatio) => {
     flushSync(() => onTyped(typed));
-    const line = root.current;
-    (line?.querySelector("input") ?? line?.querySelector("button"))?.focus();
+    const element = root.current;
+    (element?.querySelector("input") ?? element?.querySelector("button"))?.focus();
   };
 
   return (

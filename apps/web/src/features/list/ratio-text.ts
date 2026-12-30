@@ -72,13 +72,14 @@ export function ratioFieldSentence(side: RatioSide, subject: RatioSubject): Numb
 
 export const ownRatioWords = (ratio: PostRatio) => m.ratio_post_own(ratio);
 
-export function followedWords(follows: NonNullable<FollowedRatio>, side: RatioSide) {
-  return ownRatioWords(typeof follows === "number" ? ratioPair(follows, side) : follows);
-}
+const followedPair = (follows: NonNullable<FollowedRatio>, side: RatioSide) =>
+  typeof follows === "number" ? ratioPair(follows, side) : follows;
 
-export function followedText(follows: NonNullable<FollowedRatio>, side: RatioSide) {
-  return typeof follows === "number" ? ratioText(follows, side) : postRatioText(follows);
-}
+export const followedWords = (follows: NonNullable<FollowedRatio>, side: RatioSide) =>
+  ownRatioWords(followedPair(follows, side));
+
+export const followedText = (follows: NonNullable<FollowedRatio>, side: RatioSide) =>
+  postRatioText(followedPair(follows, side));
 
 export type RatioReader = {
   owner: boolean;

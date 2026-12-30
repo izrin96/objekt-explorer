@@ -174,18 +174,18 @@ Every place that shows or carries a ratio:
 
 ### 9. The words
 
-English is settled for the first six rows. The rest follow the same pattern. Korean and Japanese are drafts for the meaning, and a native reader has not checked them. The composer's rows, and the same words on a list, changed after the release: a field now asks for what the owner gives or gets, "I give [2]" and "For this one, I get [2]" (`ratio_form_*`).
+English is settled for the first six rows. The rest follow the same pattern. Korean and Japanese are drafts for the meaning, and a native reader has not checked them. The composer's fields use the same words on a list (`ratio_form_*`).
 
 | Where | English | Korean | Japanese |
 | --- | --- | --- | --- |
 | Trade, the post (the badge's name, and the "+N" sheet) | Any {give} for {get} of yours | 제 것 아무거나 {give}개와 회원님 것 {get}개 교환 | こちらのどれでも{give}点と、そちらの{get}点を交換 |
 | Trade, an objekt's own ratio (its chip's name) | {name} for {n} of yours | {name}, 회원님 것 {n}개와 교환 | {name}と、そちらの{n}点を交換 |
 | Trade, the same on Want | {n} of mine for your {name} | 제 것 {n}개와 회원님의 {name} 교환 | こちらの{n}点と、そちらの{name}を交換 |
-| Composer, the post | Any [2] of mine for [1] of theirs | 내 것 아무거나 [2]개와 상대 것 [1]개 교환 | 自分のどれでも[2]点と、相手の[1]点を交換 |
-| Composer, one objekt | This one for [2] of theirs | 이것 1개와 상대 것 [2]개 교환 | これと、相手の[2]点を交換 |
-| Composer, one wanted | [2] of mine for this one | 내 것 [2]개와 이것 1개 교환 | 自分の[2]点と、これを交換 |
-| Composer, several | Each of these for [2] of theirs | 선택한 것 각각을 상대 것 [2]개와 교환 | 選択したものそれぞれと、相手の[2]点を交換 |
-| Composer, a rule | [2] of mine for one of these | 내 것 [2]개와 이 중 1개 교환 | 自分の[2]点と、この中の1点を交換 |
+| Composer, the post | I give [2] I get [1] | 주는 수 [2] 받는 수 [1] | 渡す数 [2] 受け取る数 [1] |
+| Composer, one objekt | For this one, I get [2] | 이것 1개당 [2]개 받기 | これ1点につき、[2]点を受け取る |
+| Composer, one wanted | For this one, I give [2] | 이것 1개당 [2]개 주기 | これ1点につき、[2]点を渡す |
+| Composer, several | For each of these, I get [2] | 선택한 것 1개당 [2]개 받기 | 選択したもの1点につき、[2]点を受け取る |
+| Composer, a rule | For one of these, I give [2] | 이 중 1개당 [2]개 주기 | この中の1点につき、[2]点を渡す |
 | Trade, a rule's own ratio (its chip's name) | {n} of mine for one of these | 제 것 {n}개와 이 중 1개 교환 | こちらの{n}点と、この中の1点を交換 |
 | Composer buttons | Add ratio / Remove ratio / Set one ratio | 비율 추가 / 비율 제거 / 비율 하나로 설정 | 比率を追加 / 比率を削除 / 比率を1つにする |
 | Builder, a sum | These for {n} of yours. | 이것들은 내 것 {n}개와 교환하는 조건입니다. | これらは、あなたの{n}点との交換です。 |

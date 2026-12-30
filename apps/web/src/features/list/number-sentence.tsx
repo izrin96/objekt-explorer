@@ -46,28 +46,34 @@ export function NumberSentence({
       <MessageMarkup
         parts={sentence.parts({ n: "" })}
         markup={{
-          n: () => (
-            <NumberField
-              value={value}
-              onValueChange={onChange}
-              min={1}
-              max={max}
-              format={{ maximumFractionDigits: 0 }}
-              disabled={disabled}
-              className={cn("mx-1 inline-flex w-30 align-middle", fieldClassName)}
-            >
-              <NumberFieldGroup>
-                <NumberFieldDecrement aria-label={m.ratio_fewer({ name })} />
-                <NumberFieldInput
-                  ref={inputRef}
-                  className="px-0"
-                  aria-label={name}
-                  aria-describedby={describedBy}
-                  onBlur={emptyIsOne && value === null ? () => onChange(1) : undefined}
-                />
-                <NumberFieldIncrement aria-label={m.ratio_more({ name })} />
-              </NumberFieldGroup>
-            </NumberField>
+          n: (counter) => (
+            <span className="whitespace-nowrap">
+              <NumberField
+                value={value}
+                onValueChange={onChange}
+                min={1}
+                max={max}
+                format={{ maximumFractionDigits: 0 }}
+                disabled={disabled}
+                className={cn("mx-1 inline-flex w-30 align-middle", fieldClassName)}
+              >
+                <NumberFieldGroup>
+                  <NumberFieldDecrement
+                    disabled={value === null}
+                    aria-label={m.ratio_fewer({ name })}
+                  />
+                  <NumberFieldInput
+                    ref={inputRef}
+                    className="px-0"
+                    aria-label={name}
+                    aria-describedby={describedBy}
+                    onBlur={emptyIsOne && value === null ? () => onChange(1) : undefined}
+                  />
+                  <NumberFieldIncrement aria-label={m.ratio_more({ name })} />
+                </NumberFieldGroup>
+              </NumberField>
+              {counter}
+            </span>
           ),
         }}
       />

@@ -2750,6 +2750,7 @@
   "ratio_form_each_want": "For each of these, I give {#n}{n}{/n}",
   "ratio_form_rule": "For one of these, I give {#n}{n}{/n}",
   "ratio_form_set": "For this set, I get {#n}{n}{/n}",
+  "ratio_form_sets": "For each set, I get {#n}{n}{/n}",
   "ratio_fewer": "{name}: one fewer",
   "ratio_more": "{name}: one more",
   "ratio_same_post": "Same as the post, {ratio}.",
