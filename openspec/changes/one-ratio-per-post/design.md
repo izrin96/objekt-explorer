@@ -29,9 +29,9 @@
 | A sum when picks divide evenly, else the ratio alone; never enforced | "Evenly" counts the post's first number (Decision 6) |
 | A set ignores the post's ratio | Swap posts only (Decision 3) |
 | A list in a post points to it; one in no post keeps Ratio for all | A list's own number sleeps while its post has spoken (Decision 5) |
-| One side set becomes the sentence; both sides stay until edited | "Edited" means Set one ratio, not any save (Decision 3) |
-| The ratio on the row's arrow; own-ratio lines only in the opened post | The opened post is its page and the "+N" sheet (Decision 8) |
-| Exactly one own ratio is named; more are "Marked objekts" | What counts as one, and a rule's wording (Decision 8) |
+| One side set becomes the post's ratio; both sides stay until edited | "Edited" means Set one ratio, not any save (Decision 3) |
+| The post's ratio is one badge, "2:1", at the row's arrow; no line about own ratios anywhere | Where it goes on a post with one strip (Decision 8) |
+| Tiles with their own ratio come earlier in the strip | Not where a list's ratio is on every tile (Decision 8) |
 | An objekt given at its own ratio has a chip, and a line when it is the only one; old posts are filled after the web is live | The chip shows on posts with no ratio too (Decision 6) |
 
 ## Decisions
@@ -144,21 +144,24 @@ The result gains a kind, `{ kind: "ratio", give, get }`. It carries no count of 
 
 ### 8. How a post shows it
 
-- **The row.** `TradeSides` (`trade/trade-row.tsx`) takes the post's ratio. From `@3xl`, "2 ⇄ 1" around the arrow, with the words as `title` and accessible name (`role="img"`, today `aria-hidden`). Below it, "⇅ Any 2 for 1 of yours" in the arrow's own row. One strip, also when a filter mutes the other: a small line under the tiles, shared with `OfferRuleNote` when the strip is Want.
-- **Order of the numbers.** `assemblePost` always builds the sides as have, sale, want (`api/lib/trade-feed.ts:294`), and a post with a ratio has no sale side. So Want is never the first of two strips, and `give` is always on the left. A test pins it.
-- **Width, worked out and not measured.** At 48rem a side is about 335 px and holds 7 tiles of 40 px with 6 px gaps. The arrow with "2 ⇄ 1" is about 24 px wider, which leaves 7. "99 ⇄ 99" is about 40 px wider, which leaves 6 and moves one tile into "+N". The numbers are plain text, with no border around them, since a pill costs about 20 px more. The screen review checks both at 48rem.
+Sentences were built and tried first. On the page they were long and far from the objekt they were about: on a wide screen they repeated the chip on the tile, and on a phone "Marked objekts have their own ratio" pointed at tiles hidden behind "+N".
+
+- **One badge.** `PostRatioBadge` (`trade/trade-row.tsx`) reads "2:1" in the look of a tile's chip, with the words as `title` and accessible name. `TradeSides` puts it with the arrow: beside it below `@3xl`, under it from there. It takes no more height than the line it is on.
+- **One strip,** also when a filter mutes the other: the badge alone under the tiles, or at the start of `OfferRuleNote` when the strip is Want.
+- **The first number is the owner's,** as on the chips: "1:10" on a have tile, "3:1" on a want tile. `assemblePost` always builds the sides as have, sale, want, and a post with a ratio has no sale side, so on a wide screen that number is on Have's side too. Tests pin both.
+- **Width, measured.** A badge is 28 px wide at "2:1" and 43 px at "99:99". Under the arrow it takes less than two numbers around it did, so at a feed of 48rem a side keeps 7 places at "2:1" and 6 at "99:99".
+- **Own ratios are told by their chips,** and nothing else. So that a chip is not hidden behind "+N", tiles with their own ratio come early: matches, then near matches, then the rest, and in each the own ratios before the others, newest first. The strip and the "+N" sheet share the order (`rankedStacks`). On a side whose list's ratio is on every tile (a post that never said its own, a Sell post's Wants) nothing stands out, so the order stays by rank and age.
 - **Old posts with both sides set** keep the plain arrow and a chip on every tile.
-- **The opened post** is where a row leads: the post's own page (View post, `/trade/@{handle}/{slug}`, the `focused` post of `PostBlock`) and the "+N" sheet (`side-items-sheet.tsx`). Both carry the own-ratio line. The sheet also carries the post's words under its title, since its tiles don't repeat them and it has no arrow.
-- **Own-ratio line.** Not while a list's ratio is still repeated on a side's tiles (a post never said its own, a Sell post's Wants), since "Marked objekts" would mean every tile. The server counts, since a row shows only some tiles: `ownRatios: { count, only? }` on the feed post, from the entries `assemblePost` already holds. One tile counts once, a rule counts as one, members of a set don't count. `only` names a serial when the tile is one copy on a list that shows serials and the serial is known (an estimated one has a mark elsewhere, which a sentence has no room for), read in one batch for the posts of a page with exactly one. A single rule reads "2 of mine for one of yours: Any CC366", since a rule's label is not a name.
+- **The "+N" sheet** (`side-items-sheet.tsx`) has no arrow and room for a line, so it says the post's ratio in words under its title.
 - **Same words for everyone.** They are the owner's words to a reader, so the owner sees on Trade what others see. On the owner's own list page and in the composer the words turn round: "This one for 2 of theirs".
-- **Server.** `FeedEntry.ratio` becomes the entry's or rule's own, and the list's moves to the list's columns, applied in `assemblePost` and `fullSide` only for a post that never said its ratio. The cached entries change meaning, so their key goes from `trade:post:7` to `trade:post:8`.
+- **Server.** `FeedEntry.ratio` becomes the entry's or rule's own, and the list's moves to the list's columns, applied in `assemblePost` and `fullSide` only for a post that never said its ratio. The cached entries change meaning, so their key goes from `trade:post:7` to `trade:post:8`. The order is worked out after the cache is read, so it needs no new key.
 
 Every place that shows or carries a ratio:
 
 | Place | After this change |
 | --- | --- |
-| Browse, For you, person page | Arrow or line; chips for own ratios only |
-| Post page, "+N" sheet | The same, and the own-ratio line |
+| Browse, For you, person page, post page | One badge; chips for own ratios only, and those tiles first |
+| "+N" sheet | The post's words under the title; the same chips and order |
 | Rule tiles | A chip for the rule's own ratio |
 | Your posts, chat post card, share image, alerts, Discord | Nothing, as today |
 | Composer preview, All objekts | The line; chips for own ratios only |
@@ -175,16 +178,15 @@ English is settled for the first six rows. The rest follow the same pattern. Kor
 
 | Where | English | Korean | Japanese |
 | --- | --- | --- | --- |
-| Trade, the post | Any {give} for {get} of yours | 제 것 아무거나 {give}개와 회원님 것 {get}개 교환 | こちらのどれでも{give}点と、そちらの{get}点を交換 |
-| Trade, one own ratio | {name} for {n} of yours | {name}, 회원님 것 {n}개와 교환 | {name}と、そちらの{n}点を交換 |
-| Trade, one own ratio on Want | {n} of mine for your {name} | 제 것 {n}개와 회원님의 {name} 교환 | こちらの{n}点と、そちらの{name}を交換 |
-| Trade, several | Marked objekts have their own ratio | 표시된 오브젝트에는 별도의 비율이 있습니다 | 印のあるオブジェクトには独自の比率があります |
+| Trade, the post (the badge's name, and the "+N" sheet) | Any {give} for {get} of yours | 제 것 아무거나 {give}개와 회원님 것 {get}개 교환 | こちらのどれでも{give}点と、そちらの{get}点を交換 |
+| Trade, an objekt's own ratio (its chip's name) | {name} for {n} of yours | {name}, 회원님 것 {n}개와 교환 | {name}と、そちらの{n}点を交換 |
+| Trade, the same on Want | {n} of mine for your {name} | 제 것 {n}개와 회원님의 {name} 교환 | こちらの{n}点と、そちらの{name}を交換 |
 | Composer, the post | Any [2] of mine for [1] of theirs | 내 것 아무거나 [2]개와 상대 것 [1]개 교환 | 自分のどれでも[2]点と、相手の[1]点を交換 |
 | Composer, one objekt | This one for [2] of theirs | 이것 1개와 상대 것 [2]개 교환 | これと、相手の[2]点を交換 |
 | Composer, one wanted | [2] of mine for this one | 내 것 [2]개와 이것 1개 교환 | 自分の[2]点と、これを交換 |
 | Composer, several | Each of these for [2] of theirs | 선택한 것 각각을 상대 것 [2]개와 교환 | 選択したものそれぞれと、相手の[2]点を交換 |
 | Composer, a rule | [2] of mine for one of these | 내 것 [2]개와 이 중 1개 교환 | 自分の[2]点と、この中の1点を交換 |
-| Trade, only a rule | {n} of mine for one of yours: {rule} | 제 것 {n}개와 회원님 것 1개 교환: {rule} | こちらの{n}点と、そちらの1点を交換：{rule} |
+| Trade, a rule's own ratio (its chip's name) | {n} of mine for one of these | 제 것 {n}개와 이 중 1개 교환 | こちらの{n}点と、この中の1点を交換 |
 | Composer buttons | Add ratio / Remove ratio / Set one ratio | 비율 추가 / 비율 제거 / 비율 하나로 설정 | 比率を追加 / 比率を削除 / 比率を1つにする |
 | Builder, a sum | These for {n} of yours. | 이것들은 내 것 {n}개와 교환하는 조건입니다. | これらは、あなたの{n}点との交換です。 |
 | Builder, one pick | This one for {n} of yours. | 이것은 내 것 {n}개와 교환하는 조건입니다. | これは、あなたの{n}点との交換です。 |
@@ -207,12 +209,12 @@ English is settled for the first six rows. The rest follow the same pattern. Kor
 
 ## Risks / Trade-offs
 
-- [An owner of a one-sided post finds a sentence they never wrote] → It says what their chips said. Remove ratio takes it away.
+- [An owner of a one-sided post finds a ratio they never set on the post] → It says what their chips said. Remove ratio takes it away.
 - [Two numbers, `lists.ratio` and the post's, can drift] → One helper decides (Decision 5), and the list's number shows nowhere while it sleeps.
 - [`/api/v1` clients that read `ratio` on items see it absent where a list's ratio was repeated] → The post carries `ratio`. The field was always optional. The changelog stays untouched unless the owner asks.
 - ["Mine" and "yours" on the owner's own post] → They read what visitors read. The alternative is a second set of words on the same page.
-- [The arrow's `title` can't be reached by touch] → Below `@3xl` the words show. On a wide touch screen, the post's page and "+N" say them.
-- [Between the web and the fill, old one-sided posts look as before while new ones have the sentence] → About a day, and both are right. The composer already shows the sentence for the old ones.
+- [A badge's `title` can't be reached by touch, so its two numbers may be read the wrong way round] → The owner's number is first everywhere, as on the chips. The "+N" sheet and the offer builder say it in words.
+- [Between the web and the fill, old one-sided posts look as before while new ones have the badge] → About a day, and both are right. The composer already shows the line for the old ones.
 - [Raised numbers invite asks nobody meets] → Shown, never enforced, and it ranks nothing.
 
 ## Migration Plan
@@ -264,6 +266,6 @@ English is settled for the first six rows. The rest follow the same pattern. Kor
 - Read-only: `pg_constraint.convalidated` is true for the three checks.
 - Read-only: `trade-post-drift.ts` finds nothing new, before the migration, after the web and after the fill.
 - Browse, a post page, the "+N" sheet, the composer and the offer page on production, signed out and signed in, only looking.
-- `/api/v1/trade/people` carries `ratio` and `ownRatios`, and its page time is as before.
+- `/api/v1/trade/people` carries `ratio`, and its page time is as before.
 - Read-only, after 14 days: how many posts have a ratio, how many used the line, how many old posts still have both sides set, and how many one-sided posts are null again, from old tabs. If any, fill once more.
 - Sentry: new errors from `savePost`, the feed, the list page and the offer page.

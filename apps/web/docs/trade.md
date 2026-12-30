@@ -8,7 +8,7 @@ A Swap post has one ratio, any `give` of the owner's for `get` of the other's. W
 - A chip (`ratio-chip.tsx`) reads me:you, "1:2" on a have list and "2:1" on a want list, and marks only an entry's or a rule's own ratio. An entry that follows its post has none. A list in no post, a Sell post's Wants and an old post that never said its ratio still repeat the list's on every tile.
 - What an entry without its own ratio goes by is a `FollowedRatio`: the post's pair, the list's one number, or null. Pass that, never the list's number alone. An own 1 shows only beside one (`ownRatioOf`).
 - A ratio is typed inside its own sentence (`ratio-field.tsx`), and the field's name is the whole sentence. An emptied field of one objekt, rule or list means it follows; an emptied one in the post's line means 1.
-- The own-ratio line (`own-ratios.ts`) shows on the post's page and in the "+N" sheet only. The server counts, since a row shows some of a side's tiles.
+- On Trade a post's ratio is one badge (`PostRatioBadge`, `trade-row.tsx`), "2:1", the owner's number first, with the sentence as its name. Only the "+N" sheet writes the sentence out. No line tells which objekts have their own ratio: their chips do, and the server puts those tiles first within their rank (`rankedStacks`), so the strip and the sheet agree.
 - A set has no chip: its label says the number wanted for the whole set ("Set of 4 · wants 6"), and nothing for an even swap.
 
 ## Sets

@@ -67,7 +67,7 @@ Writers:
 - **1, 1:** the owner said it has no ratio. It is not the same as null, or removing the ratio would bring a list's back.
 - **`postRatioOf`** (`schemas/trade-ratio.ts`) is the only reader. It ignores the columns of a Sell or Buy post, whose deal is a price: a build from before the columns leaves them there when it changes a post's kind. `savePost` stores null for one, and keeps the stored pair when the input names no `ratio`, which is what an older tab sends. Saving a ratio bumps nothing.
 - **An entry's own ratio and its list's stay apart in the cached entries.** `assemblePost` and `fullSide` put the list's on the tiles only for a post that never said its own, since the post's ratio is not in the cache.
-- **`ownRatios` counts what differs from the post's line**, over a post's whole sides rather than the tiles shown: a tile or a rule is one, a set's members none. It is 0 while a side's tiles still repeat a list's ratio, or "Marked objekts" would mean all of them. Its serial is read apart and left out when the list hides serials or it is not known for sure.
+- **Tiles with their own ratio lead their rank** (match, near match, the rest) in `rankedStacks`, or their chips would hide behind "+N". Not on a side whose list's ratio is on every tile.
 
 ### Reading posts
 

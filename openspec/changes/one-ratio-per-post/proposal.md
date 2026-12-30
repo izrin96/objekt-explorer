@@ -6,13 +6,13 @@ The post composer sets one deal in two places, with the numbers flipped: "Ratio 
 
 ## What Changes
 
-- **One ratio per post, in words.** The composer gets one line, "Any [2] of mine for [1] of theirs", behind a quiet "Add ratio". On Trade the arrow between the sides carries it, "2 ⇄ 1" on a wide screen and "Any 2 for 1 of yours" on a phone, and tiles stop repeating it. The two "Ratio for all" buttons and the "me:you" label go.
-- **One objekt or rule may differ.** "This one for [10] of theirs" replaces the post's ratio for that objekt; the two never multiply. The opened post names a single one ("Lynn 312Z #1 for 10 of yours") and says "Marked objekts have their own ratio" for more. Small tiles keep "1:10".
+- **One ratio per post, in words.** The composer gets one line, "Any [2] of mine for [1] of theirs", behind a quiet "Add ratio". On Trade it is one badge at the arrow between the sides, "2:1", named "Any 2 for 1 of yours", and tiles stop repeating it. An objekt with its own ratio keeps its chip, and its tile comes earlier in the strip. The two "Ratio for all" buttons and the "me:you" label go.
+- **One objekt or rule may differ.** "This one for [10] of theirs" replaces the post's ratio for that objekt; the two never multiply. Its tile keeps the chip "1:10" and comes before the others of its rank.
 - **Up to 99**, typed in a number field. Numbers stay as typed; only 1 and 1 is no ratio.
 - **In an offer**, picks that divide evenly get a sum ("These for 3 of yours. You give 2."); others show the post's ratio with no sum. An objekt the owner gives more for says so under You give. Still never enforced.
 - **Sets** are their own deal and ignore the post's ratio.
 - **Lists**: a list in a post points to the post for its ratio. A list in no post keeps "Ratio for all", in the same words.
-- **Old posts**: one side set becomes the sentence, in a step the owner runs once the new web is live. Both sides set stay and read as today until the owner replaces them.
+- **Old posts**: one side set becomes the post's ratio, in a step the owner runs once the new web is live. Both sides set stay and read as today until the owner replaces them.
 - The API's feed posts carry the ratio. An item of such a post carries only its own ratio, no longer its list's repeated on every tile.
 
 ## Non-goals
