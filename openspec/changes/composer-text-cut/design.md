@@ -32,8 +32,8 @@ Keys are `trade_composer_*` unless written in full. **The Korean and Japanese ar
 | `also_swap_hint` | Optional: fill Want with what you'd swap for. | 선택 사항: 교환으로 받고 싶은 것을 희망에 채우세요. | 任意：交換で欲しいものを希望に追加してください。 |
 | `preview_desc` | Objekts, rules and side settings save right away. The rest waits for Save. | 오브젝트, 규칙, 각 쪽의 설정은 바로 저장됩니다. 나머지는 저장을 눌러야 저장됩니다. | Objekt、ルール、各側の設定はすぐに保存されます。それ以外は「保存」を押すと保存されます。 |
 | `follows_list` | Follows this list: changes go both ways. | 이 목록을 따릅니다. 변경 사항은 양쪽에 모두 반영됩니다. | このリストに連動します。変更は双方に反映されます。 |
-| `unshown_some` | {count} won't show on Trade: no longer yours, or can't be transferred. | {count}개는 거래에 표시되지 않습니다. 더 이상 내 것이 아니거나 전송할 수 없습니다. | {count}件は取引に表示されません。もう所有していないか、譲渡できません。 |
-| `unshown_all` | None will show on Trade: no longer yours, or can't be transferred. | 거래에 표시되는 것이 없습니다. 더 이상 내 것이 아니거나 전송할 수 없습니다. | 取引に表示されるものはありません。もう所有していないか、譲渡できません。 |
+| `unshown_some` | {count} won't show on Trade: not on your linked profiles, or can't be transferred. | {count}개는 거래에 표시되지 않습니다. 연결된 프로필에 없거나 전송할 수 없습니다. | {count}件は取引に表示されません。連携中のプロフィールにないか、譲渡できません。 |
+| `unshown_all` | None will show on Trade: not on your linked profiles, or can't be transferred. | 거래에 표시되는 것이 없습니다. 연결된 프로필에 없거나 전송할 수 없습니다. | 取引に表示されるものはありません。連携中のプロフィールにないか、譲渡できません。 |
 | `description_follows` | Description comes from {list}. | 설명은 {list} 목록에서 가져옵니다. | 説明は{list}のものが使われます。 |
 | `add_source_owned` | What {profile} holds. | {profile}이(가) 보유한 오브젝트입니다. | {profile}が所持しているObjektです。 |
 | `add_price_hint` | Objekts already on the list keep their price. | 이미 목록에 있는 오브젝트는 기존 가격을 유지합니다. | すでにリストにあるObjektは元の価格のままです。 |
@@ -80,7 +80,7 @@ Keys are `trade_composer_*` unless written in full. **The Korean and Japanese ar
 | "Also shows as WTB" | Yes on Swap, and on Sell with Wants: both save Wants open to buying, and the post is tagged and listed under WTB. Buy never shows the option. |
 | "Trade and Market, with your prices" | Yes, with and without swaps: every sale side is bound to a profile and has a currency. |
 | "Add something to Want first" | Yes. The option is disabled until Wants is started; adding an objekt or rule, copying or following a list all start it. |
-| "no longer yours" | An entry is left out when it can't be transferred or no linked address owns it (`services/trade/feed/unshown.ts`). A left-out copy that can be transferred is therefore not owned, as long as the list's own profile is still linked. A listed collection, or a list of an unlinked profile, doesn't say which, and keeps "or can't be transferred". |
+| "no longer yours" | An entry is left out when it can't be transferred or no linked address owns it (`services/trade/feed/unshown.ts`). A left-out copy that can be transferred is therefore not owned, as long as the list's own profile is still linked. A listed collection, or a list of an unlinked profile, doesn't say which, and reads "not on your linked profiles, or can't be transferred", which holds for an objekt the viewer still owns on an unlinked profile. |
 | "keep their price" | Yes, and their note. An add skips what is there. |
 | "Tap cards to tick them", have or sale side | Yes for one copy. A card for several opens its serials, and says so itself ("Choose from 5 serials"). |
 
@@ -137,6 +137,8 @@ Its `min-h-8` stays. Texts are one line on most widths and two on a narrow phone
 `RemoveUntransferable` draws the count itself ("3 not transferable") beside Remove, on the list page and in the preview. Remove is the size of Edit list (`xs`, 24 px from `sm`) and has one message of its own as its accessible name, "Remove 3 that can't be transferred", which starts with the visible word in English and holds it in Korean and Japanese. Building the name from two texts read wrong in those two. The confirmation asks what it asked. Closing it returns focus to Remove; after removing, the button is gone and focus goes to the side's Add objekts, or the list's title.
 
 In the preview the line becomes the `untransferable_*` text with the warning icon, and each objekt left out is counted once: those not transferable there, those no longer owned in `unowned_*`, and those whose reason isn't certain in `unshown_*`. Two lines whose counts overlapped ("5 won't show" over "2 not transferable") read as 7.
+
+When the whole side is left out and no one reason covers it, no line by reason would say that none will show, so `unshown_all` takes the place of the `unowned_*` and `unshown_*` lines, and Remove keeps its plain "2 not transferable". That count overlaps the line above it, which has no number to add it to. While `list.find` is loading, the lines that depend on the list's profile wait; if it fails, the reason is treated as not certain.
 
 ### 9. No linked profile is said once a side
 

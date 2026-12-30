@@ -93,27 +93,31 @@ The note naming the list a description comes from SHALL have an Edit list button
 - **THEN** the note and Has both read "spares 2"
 
 ### Requirement: Why a side's objekts won't show is said once
-Under a have or sale side, the preview SHALL count each objekt Trade leaves out in one line only, with the warning icon, by reason: it can't be transferred (with Remove), the viewer no longer owns it, or, where that isn't certain, either. A line that covers every objekt of the side SHALL say that none will show.
+Under a have or sale side, the preview SHALL count each objekt Trade leaves out in one line, with the warning icon, by reason: not transferable (with Remove), no longer owned, or, where that isn't certain, either. A line covering the whole side SHALL say none will show. When all are left out and no one reason covers them, one line for either reason SHALL say none will show, replacing the other lines; Remove then keeps its plain count.
 
 #### Scenario: Reason not certain
 - **WHEN** the Cosmo profile of the list on Has is no longer linked, and 3 of its objekts are left out though they can be transferred
-- **THEN** a line reads "3 won't show on Trade: no longer yours, or can't be transferred."
+- **THEN** a line reads "3 won't show on Trade: not on your linked profiles, or can't be transferred."
 
 #### Scenario: Can't be transferred
 - **WHEN** Has holds 12 objekts and 3 of them, all still the viewer's, can't be transferred
 - **THEN** one line reads "3 not transferable, so they won't show on Trade.", with Remove
 
 #### Scenario: Both kinds
-- **WHEN** Has leaves out 2 objekts that can't be transferred and 3 the viewer has sent away
+- **WHEN** Has holds 12 objekts and leaves out 2 that can't be transferred and 3 the viewer has sent away
 - **THEN** one line reads "3 no longer yours, so they won't show on Trade." and another "2 not transferable, so they won't show on Trade.", with Remove on the second
 
 #### Scenario: One of each
-- **WHEN** Has leaves out 1 objekt of each kind
+- **WHEN** Has holds 12 objekts and leaves out 1 of each kind
 - **THEN** the lines read "1 no longer yours, so it won't show on Trade." and "1 not transferable, so it won't show on Trade."
 
 #### Scenario: None can be transferred
 - **WHEN** every one of Has's 5 objekts can't be transferred
 - **THEN** one line reads "None will show on Trade: 5 not transferable.", with Remove
+
+#### Scenario: Mixed reasons over the whole side
+- **WHEN** Has holds 5 objekts, the viewer has sent away 3 and the other 2 can't be transferred
+- **THEN** a line reads "None will show on Trade: not on your linked profiles, or can't be transferred.", no line counts those sent away, and "2 not transferable" shows with Remove
 
 #### Scenario: All sent away
 - **WHEN** the viewer has sent away all 5 of Has's objekts
@@ -281,7 +285,7 @@ Under a have or sale side holding objekts that can't be transferred, the preview
 - **THEN** one line says how many are no longer the viewer's, and there is no remove button
 
 ### Requirement: Side settings in the composer
-Each side SHALL show its settings beside the kind, under its name in the preview: Has and Selling their Cosmo profile (a choice only with several, default first, fixed once started) and Hide serials; Selling also its currency, needed before the side starts; Wants "Remove objekts I get in a trade", on at first. A side's setting SHALL save at once once the side is started. With no linked Cosmo profile, Has and Selling SHALL show none, nor a heading.
+Each side SHALL show its settings beside the kind, under its name in the preview: Has and Selling their Cosmo profile (a choice only with several, default first, fixed once started) and Hide serials; Selling also its currency, needed before the side starts; Wants "Remove objekts I get in a trade", on at first. A side's setting SHALL save at once once the side is started. With no linked Cosmo profile, Has and Selling SHALL show none, nor a heading unless it follows a list.
 
 #### Scenario: Two profiles
 - **WHEN** the viewer with Cosmo profiles "rin" and "lynn" picks Swap, chooses "lynn" for Has and opens Add objekts
