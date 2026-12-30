@@ -4,7 +4,7 @@ import { m } from "@/paraglide/messages";
 
 type Slots = Record<"a" | "b" | "more", string>;
 
-export function acceptEndsText(ends: readonly AlsoCancelledOffer[], slots?: Slots) {
+export function acceptEndsText(ends: readonly AlsoCancelledOffer[], slots?: Slots): string | null {
   const [first, second, ...rest] = ends;
   if (!first) return null;
   const a = slots?.a ?? first.partnerName;
