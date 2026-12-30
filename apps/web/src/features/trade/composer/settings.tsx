@@ -67,7 +67,7 @@ export function ComposerSettings({
     const slug = choice[slot];
     const partner = plan ? pairedPartner(plan, slug, lists) : null;
     return (
-      <div key={slot} className="flex min-w-0 flex-col gap-3">
+      <div key={slot} className="flex min-w-0 flex-col gap-3 empty:hidden">
         <SideSettings
           role={slot}
           slug={slug}

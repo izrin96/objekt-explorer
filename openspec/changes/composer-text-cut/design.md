@@ -45,18 +45,21 @@ Keys are `trade_composer_*` unless written in full. **The Korean and Japanese ar
 | `list_untransferable_some` | {count} not transferable | {count}개는 전송할 수 없습니다 | {count}件は譲渡できません |
 | `list_untransferable_remove` | Remove | 제거 | 削除 |
 
-### New (1)
+### New (3)
 
 | Key | English | Korean | Japanese |
 | --- | --- | --- | --- |
-| `side_needs_profile` | Needs a linked Cosmo profile. | 연결된 Cosmo 프로필이 필요합니다. | 連携済みのCosmoプロフィールが必要です。 |
+| `untransferable_one` | 1 not transferable, so it won't show on Trade. | 1개는 전송할 수 없어 거래에 표시되지 않습니다. | 1件は譲渡できないため、取引に表示されません。 |
+| `untransferable_some` | {count} not transferable, so they won't show on Trade. | {count}개는 전송할 수 없어 거래에 표시되지 않습니다. | {count}件は譲渡できないため、取引に表示されません。 |
+| `untransferable_all` | None will show on Trade: {count} not transferable. | 거래에 표시되는 것이 없습니다. {count}개는 전송할 수 없습니다. | 取引に表示されるものはありません。{count}件は譲渡できません。 |
 
 ### Removed (19), in all three files
 
 - On the page: `lists_prompt`, `sale_note`, `description_hint`, `hide_serial_desc`, `currency_desc`, `also_swap_off_hint`.
 - Match lines: `match_have`, `match_want`, `match_both`, `match_also_pay`, `match_sell`, `match_sell_swap`, `match_buy`, `pick_list`.
 - Sheets: `add_source_want`, `add_tray_empty_stacked`.
-- Merged into another key: `have_needs_profile` and `sale_needs_profile` into `side_needs_profile`; `unshown_one` into `unshown_some`, which reads "1 won't show on Trade: …" word for word.
+- No linked profile: `have_needs_profile` and `sale_needs_profile`. `side_start_hint_profile`, which the preview already showed, is now the only text and is the link.
+- Merged into another key: `unshown_one` into `unshown_some`, which reads "1 won't show on Trade: …" word for word.
 
 `add_tray_empty` ("Tap cards to tick them.") and `add_unbound` keep their text. The Edit list button reads `list_edit_title`, which exists.
 
@@ -117,7 +120,7 @@ A small component in `settings.tsx` holds the note, the button, its open state, 
 
 ### 6. Fewer keys where the words are the same
 
-"Needs a linked Cosmo profile." is one key for Has and Selling, and "1 won't show on Trade" is `unshown_some` with 1.
+"1 won't show on Trade" is `unshown_some` with 1.
 
 ### 7. The post type's text keeps its height
 
@@ -125,7 +128,13 @@ Its `min-h-8` stays. Texts are one line on most widths and two on a narrow phone
 
 ### 8. The not-transferable line
 
-`RemoveUntransferable` draws the count itself ("3 not transferable") beside Remove, on the list page and in the preview, which had a button alone. Remove is named by itself and that line (`aria-labelledby`), so it reads "Remove 3 not transferable" with no extra message. The confirmation is unchanged: it still asks "Remove what can't be transferred?" and says where the objekts stay.
+`RemoveUntransferable` draws the count itself ("3 not transferable") beside Remove, on the list page and in the preview, which had a button alone. Remove is the size of Edit list (`xs`, 24 px from `sm`) and is named by itself and that line (`aria-labelledby`), so it reads "Remove 3 not transferable" with no extra message. The confirmation is unchanged: it still asks "Remove what can't be transferred?" and says where the objekts stay.
+
+In the preview, when the objekts Trade leaves out are exactly the ones that can't be transferred, the note and this line are one: the warning icon, the `untransferable_*` text and Remove. With none of the side left, the text says so (`untransferable_all`), since the post would show nothing there. When the two counts differ, both lines stay.
+
+### 9. No linked profile is said once
+
+Has and Selling have nothing to set without a profile, so their section and heading are not drawn (a followed side still says what it follows). The preview's reason under the disabled buttons is the link to `/account/profiles`.
 
 ## Risks / Trade-offs
 

@@ -77,6 +77,32 @@ The note naming the list a description comes from SHALL have an Edit list button
 - **WHEN** the viewer saves the name "spares 2" in that form
 - **THEN** the note and Has both read "spares 2"
 
+### Requirement: Objekts that can't be transferred are said once
+Where every objekt Trade leaves out of a side can't be transferred, the preview SHALL say so in one line with the warning icon and Remove, saying that they won't show, or that none will when the side has no other. Otherwise the note on what Trade leaves out SHALL stay, with "3 not transferable" and Remove under it.
+
+#### Scenario: All left out can't be transferred
+- **WHEN** Has holds 12 objekts and 3 of them, all still the viewer's, can't be transferred
+- **THEN** one line reads "3 not transferable, so they won't show on Trade.", with Remove
+
+#### Scenario: Some are no longer owned
+- **WHEN** Has leaves out 3 objekts that can't be transferred and 1 the viewer has sent away
+- **THEN** the preview reads that 4 won't show on Trade, and under it "3 not transferable" with Remove
+
+#### Scenario: None can be transferred
+- **WHEN** every one of Has's 5 objekts can't be transferred
+- **THEN** one line reads "None will show on Trade: 5 not transferable.", with Remove
+
+### Requirement: A missing Cosmo profile is said once
+Without a linked Cosmo profile, the preview SHALL say under a have or sale side's disabled buttons to link one first, that text being the link to where profiles are linked. The composer SHALL not say it elsewhere.
+
+#### Scenario: Swap
+- **WHEN** a viewer with no linked Cosmo profile picks Swap
+- **THEN** "Link a Cosmo profile first." shows once, under Has, as a link
+
+#### Scenario: Sell on a phone
+- **WHEN** at 320 px that viewer picks Sell
+- **THEN** it shows once, under Sale, and nothing is headed Selling beside the kind
+
 ## MODIFIED Requirements
 
 ### Requirement: Post composer
@@ -209,12 +235,31 @@ The composer's All objekts sheet SHALL rise from the bottom at Add objekts' size
 - **THEN** the sheet shows the error with Retry in place of the grid
 
 ### Requirement: Remove what can't be transferred, in the preview
-Under a have or sale side whose entries include ones that can't be transferred, the preview SHALL say how many can't be transferred, with Remove, whose accessible name says that count with it, beside What Trade leaves out, in the preview. It SHALL open the remove confirmation for exactly those entries and remove only them; entries left out only because the profile no longer owns them SHALL stay.
+Under a have or sale side holding objekts that can't be transferred, the preview SHALL offer Remove, whose accessible name includes their count. It SHALL open the remove confirmation for exactly those entries and remove only them; entries left out only because the profile no longer owns them SHALL stay.
 
 #### Scenario: A post's own have side
-- **WHEN** the Has of the viewer's post `#P-007`, a post-only list, holds 12 objekts of which 3 can't be transferred, and the viewer activates Remove beside "3 not transferable" and confirms
+- **WHEN** the Has of the viewer's post `#P-007`, a post-only list, holds 12 objekts of which 3 can't be transferred, and the viewer activates Remove beside "3 not transferable, so they won't show on Trade." and confirms
 - **THEN** those 3 leave the side, the other 9 stay, and the note under the side no longer counts them
 
 #### Scenario: Only objekts no longer owned
 - **WHEN** a side's left-out objekts are all ones the viewer's linked profiles no longer own, and every other one can be transferred
 - **THEN** the note says how many won't show, and there is no remove button
+
+### Requirement: Side settings in the composer
+Each side SHALL show its settings beside the kind: Has and Selling their Cosmo profile (a choice only with several, the default first, fixed once the side is started) and Hide serials; Selling its currency, needed before the side starts, and "Also open to swaps"; Wants "Remove objekts I get in a trade", on at first. A change on a started side SHALL save at once. Without a linked Cosmo profile, Has and Selling SHALL show no settings and no heading.
+
+#### Scenario: Two profiles
+- **WHEN** the viewer with Cosmo profiles "rin" and "lynn" picks Swap, chooses "lynn" for Has and opens Add objekts
+- **THEN** the sheet offers what "lynn" holds, and once something is added the profile shows as "lynn" with no choice
+
+#### Scenario: Currency first
+- **WHEN** the viewer picks Sell and has entered no currency
+- **THEN** Add objekts and Copy from a list… on Selling are disabled, saying to enter a currency first
+
+#### Scenario: Hide serials on a filled side
+- **WHEN** Has holds objekts and the viewer ticks Hide serials
+- **THEN** the setting is saved at once, and the post shows Has's copies as counts once posted
+
+#### Scenario: No Cosmo profile
+- **WHEN** a viewer with no linked Cosmo profile picks Sell
+- **THEN** nothing is headed Selling beside the kind, and the preview's Sale side has Add objekts disabled with "Link a Cosmo profile first.", a link to linking one, said nowhere else

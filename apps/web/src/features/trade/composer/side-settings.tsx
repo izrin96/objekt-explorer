@@ -1,6 +1,5 @@
 import type { PlanList } from "@repo/api/schemas/trade-post";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
 
 import { SwitchRow } from "@/components/shared/switch-row";
@@ -49,6 +48,7 @@ export function SideSettings({
   onDraft: (patch: Partial<SideDraft>) => void;
 }) {
   const id = useId();
+  const profiles = useUserProfiles();
   if (slug !== null && list && !list.postOnly) {
     return (
       <section aria-labelledby={id} className="flex min-w-0 flex-col gap-1.5">
@@ -57,6 +57,8 @@ export function SideSettings({
       </section>
     );
   }
+  // a have or sale side has nothing to set without a profile; the preview says why it can't be filled
+  if (role !== "want" && profiles.length === 0) return null;
   return (
     <section aria-labelledby={id} className="flex min-w-0 flex-col gap-3">
       <SideHeading role={role} id={id} />
@@ -114,16 +116,6 @@ function SideFields({
         disabled={pending}
         onCheckedChange={(removeOnReceive) => onChange({ removeOnReceive })}
       />
-    );
-  }
-  if (profiles.length === 0) {
-    return (
-      <p className="text-muted-foreground text-xs text-pretty">
-        {m.trade_composer_side_needs_profile()}{" "}
-        <Link to="/account/profiles" className="text-foreground underline underline-offset-2">
-          {m.link_link_cosmo()}
-        </Link>
-      </p>
     );
   }
   const address = value.started ? value.profileAddress : sideProfile(value, profiles);

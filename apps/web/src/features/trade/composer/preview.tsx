@@ -10,6 +10,7 @@ import {
 import type { PlanList } from "@repo/api/schemas/trade-post";
 import type { FollowedRatio } from "@repo/api/schemas/trade-ratio";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { type ReactNode, useId, useRef, useState } from "react";
 
 import { MoreCount } from "@/components/shared/more-count";
@@ -541,15 +542,26 @@ function UnstartedSide({
       </div>
       {block ? (
         <p id={`${id}-reason`} className="text-muted-foreground text-xs text-pretty">
-          {block === "needs_profile"
-            ? m.trade_composer_side_start_hint_profile()
-            : m.trade_composer_side_start_hint_currency()}
+          {block === "needs_profile" ? (
+            <Link
+              to="/account/profiles"
+              className="text-foreground inline-block py-1 underline underline-offset-2"
+            >
+              {m.trade_composer_side_start_hint_profile()}
+            </Link>
+          ) : (
+            m.trade_composer_side_start_hint_currency()
+          )}
         </p>
       ) : null}
       {offerRule ? <OfferRuleItem {...offerRule} /> : null}
     </div>
   );
 }
+
+const UNSHOWN_ICON = (
+  <WarningIcon aria-hidden className="text-warning-foreground mt-px size-3.5 shrink-0" />
+);
 
 function PickedSide({
   side,
@@ -583,6 +595,11 @@ function PickedSide({
   const unshownIds = new Set(unshown?.entryIds ?? []);
   const unshownCount = entries.data?.filter((entry) => unshownIds.has(entry.entryId)).length ?? 0;
   const untransferable = role === "want" ? [] : untransferableOf(entries.data ?? []);
+  // every objekt left out is one that can't be transferred, so one line says both
+  const oneLine =
+    unshownCount > 0 &&
+    unshownCount === untransferable.length &&
+    untransferable.every((entry) => unshownIds.has(entry.entryId));
   const tiles = entryTiles(looseOf(entries.data ?? []), role === "want");
   const shown = tiles.slice(0, SHOWN);
   const rest = tiles.length - shown.length;
@@ -787,9 +804,9 @@ function PickedSide({
             </ul>
           </div>
         )}
-        {unshownCount > 0 ? (
+        {unshownCount > 0 && !oneLine ? (
           <p className="text-muted-foreground flex items-start gap-1.5 text-xs text-pretty">
-            <WarningIcon aria-hidden className="text-warning-foreground mt-px size-3.5 shrink-0" />
+            {UNSHOWN_ICON}
             {unshownCount === total
               ? m.trade_composer_unshown_all()
               : m.trade_composer_unshown_some({ count: formatCount(unshownCount) })}
@@ -808,6 +825,15 @@ function PickedSide({
           slug={slug}
           finalFocus={() => addTile.current}
           className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs"
+          {...(oneLine && {
+            icon: UNSHOWN_ICON,
+            text:
+              unshownCount === total
+                ? m.trade_composer_untransferable_all({ count: formatCount(unshownCount) })
+                : unshownCount === 1
+                  ? m.trade_composer_untransferable_one()
+                  : m.trade_composer_untransferable_some({ count: formatCount(unshownCount) }),
+          })}
         />
         {offerRule ? <OfferRuleItem {...offerRule} /> : null}
         {postOnly ? null : (

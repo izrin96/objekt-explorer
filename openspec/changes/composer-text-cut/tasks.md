@@ -26,6 +26,8 @@ Each task ends with lint, typecheck and build passing for `apps/web`. The words 
 - [x] 4.2 Remove `add_tray_empty_stacked` and `TickedTray`'s `emptyText` prop, and change `add_price_hint`. Verify: the empty tray reads "Tap cards to tick them." on Has, Selling and Wants.
 - [x] 4.3 Change `all_desc`, `copy_into_desc`, `follow_desc` and `stop_follow_desc`. Verify: each dialog reads as design.md says, and Follow a list's choices are still described by its text.
 - [x] 4.4 Draw the count inside `RemoveUntransferable` and change `list_untransferable_one`, `list_untransferable_some` and `list_untransferable_remove` (design.md, Decision 8). Verify: the list page and the preview read "3 not transferable" with Remove, the button's accessible name says what it removes, and the confirmation is as before.
+- [x] 4.5 Say what can't be transferred once in the preview when it is all Trade leaves out (design.md, Decision 8). Verify at 320, 390 and 1280 px, dark and light: one line with the icon and Remove; two lines when some are no longer owned; the all-left-out text.
+- [x] 4.6 With no linked profile, drop the Has and Selling settings and make the preview's reason the link (design.md, Decision 9), in place of task 1.4's text. Verify: Swap and Sell say it once.
 
 ## 5. Whole-page checks
 
