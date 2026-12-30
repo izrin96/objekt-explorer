@@ -4,11 +4,17 @@ import { type SQL, sql } from "drizzle-orm";
 import type { AskedSide } from "../../../lib/trade-feed";
 import { IDLE_DAYS } from "../../../lib/trade-rank";
 import { listsHolding, type ReprintSide } from "../../../lib/trade-reprint";
-import { TAG_WHERE, byOpenToSql, hiddenRowsSql, offersSwapsSql } from "../../../lib/trade-sql";
+import {
+  TAG_WHERE,
+  byOpenToSql,
+  hiddenRowsSql,
+  offersSwapsSql,
+  onTradeRowsSql,
+} from "../../../lib/trade-sql";
 import type { MatchIndex } from "../../../lib/trade-viewer";
 import { type PostType } from "../../../schemas/trade";
 import { notBlockedEither, notTradeSanctioned } from "../../moderation/safety";
-import { onTradeSql, postPairsSql } from "../lists";
+import { matchableListSql, onTradeSql, postPairsSql } from "../lists";
 
 /**
  * Posts on Trade, one per `trade_post` row side: each list side on Trade in a row, with the row's
@@ -51,6 +57,13 @@ export const postsCteFor = (onTrade: SQL) => sql`
 `;
 
 export const postsCte = postsCteFor(onTradeSql);
+
+export const postsCteOfOwners = (ownerIds: string[]) =>
+  postsCteFor(
+    onTradeRowsSql(
+      sql`${matchableListSql("l")} AND tp.user_id = ANY(${sql.param(ownerIds)}::text[])`,
+    ),
+  );
 
 export const listedPost = sql`greatest(posts.bumped_at, posts.updated_at) > now() - make_interval(days => ${IDLE_DAYS})`;
 
@@ -195,9 +208,9 @@ export function feedWhere(query: FeedQuery): SQL[] {
 /** How many of `ownerIds` have at least one post the stage-1 predicates keep. */
 export async function countFeedOwners(query: FeedQuery, ownerIds: string[]): Promise<number> {
   if (ownerIds.length === 0) return 0;
-  const where = [...feedWhere(query), sql`posts.user_id = ANY(${sql.param(ownerIds)}::text[])`];
+  const where = feedWhere(query);
   const result = await db.execute<{ n: number }>(sql`
-    WITH ${postsCte}
+    WITH ${postsCteOfOwners(ownerIds)}
     SELECT count(DISTINCT posts.user_id)::int AS n FROM posts
     WHERE ${sql.join(where, sql` AND `)}
   `);
@@ -257,9 +270,9 @@ export async function fetchFeedOwners(query: FeedQuery, ownerIds: string[]): Pro
  */
 export async function fetchPersonRows(query: FeedQuery, ownerIds: string[]): Promise<FeedRow[]> {
   if (ownerIds.length === 0) return [];
-  const where = [...feedWhere(query), sql`posts.user_id = ANY(${sql.param(ownerIds)}::text[])`];
+  const where = feedWhere(query);
   const result = await db.execute<FeedRow>(sql`
-    WITH ${postsCte}
+    WITH ${postsCteOfOwners(ownerIds)}
     SELECT
       posts.id,
       posts.post_id,
