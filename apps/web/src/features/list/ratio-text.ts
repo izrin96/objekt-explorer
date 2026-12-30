@@ -3,6 +3,7 @@ import { type FollowedRatio, ownRatioOf, type PostRatio } from "@repo/api/schema
 import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
 
+import type { NumberMessage } from "./number-sentence";
 import { wantCellKey } from "./want-tiles";
 
 export type RatioSide = "have" | "want";
@@ -60,27 +61,25 @@ export function ratioText(ratio: number, side: RatioSide) {
 
 export const postRatioText = ({ give, get }: PostRatio) => `${give}:${get}`;
 
-type Numbers = Record<keyof PostRatio, number | string>;
-
-type Sentence = {
-  (numbers: Numbers): string;
-  parts: (numbers: Numbers) => ReturnType<typeof m.ratio_post_own.parts>;
-};
-
 export type RatioSubject = "all" | "one" | "each" | "rule";
 
-export function ratioSentence(side: RatioSide, subject: RatioSubject): Sentence {
-  if (subject === "all") return m.ratio_post_own;
-  if (side === "have") return subject === "one" ? m.ratio_one_have : m.ratio_each_have;
-  if (subject === "rule") return m.ratio_rule_own;
-  return subject === "one" ? m.ratio_one_want : m.ratio_each_want;
+export function ratioFieldSentence(side: RatioSide, subject: RatioSubject): NumberMessage {
+  if (subject === "rule") return m.ratio_form_rule;
+  if (subject === "all") return side === "have" ? m.ratio_form_all_have : m.ratio_form_all_want;
+  if (subject === "each") return side === "have" ? m.ratio_form_each_have : m.ratio_form_each_want;
+  return side === "have" ? m.ratio_form_one_have : m.ratio_form_one_want;
 }
 
 export const ownRatioWords = (ratio: PostRatio) => m.ratio_post_own(ratio);
 
-export function followedWords(follows: NonNullable<FollowedRatio>, side: RatioSide) {
-  return ownRatioWords(typeof follows === "number" ? ratioPair(follows, side) : follows);
-}
+const followedPair = (follows: NonNullable<FollowedRatio>, side: RatioSide) =>
+  typeof follows === "number" ? ratioPair(follows, side) : follows;
+
+export const followedWords = (follows: NonNullable<FollowedRatio>, side: RatioSide) =>
+  ownRatioWords(followedPair(follows, side));
+
+export const followedText = (follows: NonNullable<FollowedRatio>, side: RatioSide) =>
+  postRatioText(followedPair(follows, side));
 
 export type RatioReader = {
   owner: boolean;
@@ -98,7 +97,8 @@ export function ratioName(
 ) {
   const pair = ratioPair(ratio, side);
   if (owner) {
-    const words = ratioSentence(side, rule ? "rule" : "one")(pair);
+    const own = rule ? m.ratio_rule_own : side === "have" ? m.ratio_one_have : m.ratio_one_want;
+    const words = own(pair);
     return inherited ? m.ratio_from_list({ name: words }) : words;
   }
   if (rule) return m.ratio_rule(pair);

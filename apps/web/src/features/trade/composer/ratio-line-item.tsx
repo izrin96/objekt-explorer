@@ -1,13 +1,19 @@
 import { PlusIcon, XIcon } from "@phosphor-icons/react";
+import { isNoRatio, RATIO_MAX } from "@repo/api/schemas/trade-ratio";
 import { useRef } from "react";
 import { flushSync } from "react-dom";
 
-import { MessageMarkup } from "@/components/shared/message-markup";
 import { Button } from "@/components/ui/button";
 import { useEditList } from "@/features/list/actions";
 import { type StoredList, toDraft, toEditInput } from "@/features/list/list-draft";
-import { RatioNumber } from "@/features/list/ratio-field";
-import { ownRatioWords, ratioPair, type RatioSide } from "@/features/list/ratio-text";
+import { type NumberMessage, NumberSentence } from "@/features/list/number-sentence";
+import { RatioFieldBadge } from "@/features/list/ratio-chip";
+import {
+  ownRatioWords,
+  postRatioText,
+  ratioPair,
+  type RatioSide,
+} from "@/features/list/ratio-text";
 import { m } from "@/paraglide/messages";
 
 import { type RatioLineState, type RatioNumbers, ratioToSend, type TypedRatio } from "./ratio-line";
@@ -20,34 +26,41 @@ export type RatioLineProps = {
 export function RatioLine({ line, onTyped }: RatioLineProps) {
   const root = useRef<HTMLDivElement>(null);
   if (line.kind === "off") return null;
+  const ratio = line.kind === "line" ? ratioToSend(line) : undefined;
   const change = (typed: TypedRatio) => {
     flushSync(() => onTyped(typed));
-    root.current?.querySelector<HTMLElement>("input, button")?.focus();
+    const element = root.current;
+    (element?.querySelector("input") ?? element?.querySelector("button"))?.focus();
   };
 
   return (
-    <div ref={root} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-      {line.kind === "line" ? (
-        <>
-          <RatioSentence ratio={line.ratio} onChange={onTyped} />
-          <Button variant="ghost" size="xs" onClick={() => change("none")}>
-            <XIcon />
-            {m.ratio_remove()}
+    <div ref={root} className="@container min-w-0">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+        {line.kind === "line" ? (
+          <>
+            <RatioSentence ratio={line.ratio} onChange={onTyped} />
+            <div className="flex items-center gap-2">
+              {ratio && !isNoRatio(ratio) ? <RatioFieldBadge text={postRatioText(ratio)} /> : null}
+              <Button variant="ghost" size="xs" onClick={() => change("none")}>
+                <XIcon />
+                {m.ratio_remove()}
+              </Button>
+            </div>
+          </>
+        ) : (
+          <Button
+            variant="ghost"
+            size="xs"
+            className="-ms-2"
+            onClick={() =>
+              change(line.kind === "both" ? ratioPair(line.have, "have") : { give: 1, get: 1 })
+            }
+          >
+            <PlusIcon />
+            {line.kind === "both" ? m.ratio_set_one() : m.ratio_add()}
           </Button>
-        </>
-      ) : (
-        <Button
-          variant="ghost"
-          size="xs"
-          className="-ms-2"
-          onClick={() =>
-            change(line.kind === "both" ? ratioPair(line.have, "have") : { give: 1, get: 1 })
-          }
-        >
-          <PlusIcon />
-          {line.kind === "both" ? m.ratio_set_one() : m.ratio_add()}
-        </Button>
-      )}
+        )}
+      </div>
     </div>
   );
 }
@@ -59,31 +72,42 @@ function RatioSentence({
   ratio: RatioNumbers;
   onChange: (ratio: RatioNumbers) => void;
 }) {
-  const words = ownRatioWords(ratioToSend({ kind: "line", ratio })!);
   return (
-    <div className="text-sm leading-9">
-      <MessageMarkup
-        parts={m.ratio_post_own.parts({ give: "", get: "" })}
-        markup={{
-          give: () => (
-            <RatioNumber
-              value={ratio.give}
-              onChange={(give) => onChange({ ...ratio, give })}
-              label={m.ratio_field_mine({ ratio: words })}
-              emptyIsOne
-            />
-          ),
-          get: () => (
-            <RatioNumber
-              value={ratio.get}
-              onChange={(get) => onChange({ ...ratio, get })}
-              label={m.ratio_field_theirs({ ratio: words })}
-              emptyIsOne
-            />
-          ),
-        }}
+    <div className="grid w-full grid-cols-2 gap-x-3 @md:flex @md:w-auto">
+      <PostNumber
+        sentence={m.ratio_form_give}
+        value={ratio.give}
+        onChange={(give) => onChange({ ...ratio, give })}
+      />
+      <PostNumber
+        sentence={m.ratio_form_get}
+        value={ratio.get}
+        onChange={(get) => onChange({ ...ratio, get })}
       />
     </div>
+  );
+}
+
+function PostNumber({
+  sentence,
+  value,
+  onChange,
+}: {
+  sentence: NumberMessage;
+  value: number | null;
+  onChange: (value: number | null) => void;
+}) {
+  return (
+    <NumberSentence
+      sentence={sentence}
+      name={sentence({ n: "" }).trim()}
+      value={value}
+      onChange={onChange}
+      max={RATIO_MAX}
+      emptyIsOne
+      className="flex min-w-0 flex-col gap-1 leading-6 @md:flex-row @md:items-center @md:gap-2"
+      fieldClassName="mx-0 w-full max-w-36 @md:w-30"
+    />
   );
 }
 

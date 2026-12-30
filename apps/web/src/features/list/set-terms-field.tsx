@@ -1,12 +1,11 @@
 import { SET_PRICE_MAX, SET_SIZE_MAX } from "@repo/api/schemas/list";
-import type { ReactNode } from "react";
 
-import { Label } from "@/components/ui/label";
-import { NumberField, NumberFieldGroup, NumberFieldInput } from "@/components/ui/number-field";
 import { m } from "@/paraglide/messages";
 
+import { NumberSentence } from "./number-sentence";
 import { AmountField } from "./price-fields";
-import type { OwnTerms } from "./set-terms";
+import { RatioFieldBadge } from "./ratio-chip";
+import { asksHint, dealText, type OwnTerms, type SetDeal } from "./set-terms";
 
 export function SetTermsField({
   id,
@@ -14,39 +13,45 @@ export function SetTermsField({
   currency,
   terms,
   onChange,
-  children,
+  deals,
+  priceHint,
 }: {
   id: string;
   sale: boolean;
   currency: string | null;
   terms: OwnTerms;
   onChange: (next: OwnTerms) => void;
-  children?: ReactNode;
+  deals: readonly SetDeal[];
+  priceHint?: string;
 }) {
-  const describedBy = children ? `${id}-hint` : undefined;
-  const hint = children ? (
-    <div id={describedBy} className="text-muted-foreground flex flex-col gap-1 text-xs text-pretty">
-      {children}
-    </div>
-  ) : null;
+  const hint = sale ? priceHint : asksHint(deals, terms.asks);
+  const describedBy = hint === undefined ? undefined : `${id}-hint`;
+  const hintLine =
+    hint === undefined ? null : (
+      <p id={describedBy} className="text-muted-foreground text-xs text-pretty">
+        {hint}
+      </p>
+    );
 
   if (!sale) {
     return (
       <div className="flex min-w-0 flex-col gap-1.5">
-        <Label htmlFor={id}>{m.list_set_asks_field()}</Label>
-        <NumberField
-          id={id}
-          value={terms.asks}
-          onValueChange={(asks) => onChange({ price: null, asks })}
-          min={1}
-          max={SET_SIZE_MAX}
-          format={{ maximumFractionDigits: 0 }}
-        >
-          <NumberFieldGroup>
-            <NumberFieldInput aria-describedby={describedBy} />
-          </NumberFieldGroup>
-        </NumberField>
-        {hint}
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2">
+          <NumberSentence
+            sentence={deals.length > 1 ? m.ratio_form_sets : m.ratio_form_set}
+            value={terms.asks}
+            onChange={(asks) => onChange({ price: null, asks })}
+            max={SET_SIZE_MAX}
+            describedBy={describedBy}
+          />
+          {deals.length === 1 ? (
+            <RatioFieldBadge
+              text={dealText(deals[0]!, terms.asks)}
+              followed={terms.asks === null}
+            />
+          ) : null}
+        </div>
+        {hintLine}
       </div>
     );
   }
@@ -61,7 +66,7 @@ export function SetTermsField({
       max={SET_PRICE_MAX}
       describedBy={describedBy}
     >
-      {hint}
+      {hintLine}
     </AmountField>
   );
 }

@@ -22,7 +22,7 @@ While a have or want list is on Trade in a Swap post, the list SHALL go by the p
 - **THEN** "spares" goes by its own "Ratio for all" 2, and posting the post again brings the post's ratio back
 
 ### Requirement: A list's ratio is set on its post
-The Edit form of a have or want list on Trade in a Swap post SHALL offer no "Ratio for all". It SHALL show the post's ratio in the composer's words, or that the post has none, beside the form's Edit post (see Trade line in the list form). On the list page a post's ratio SHALL show under the list's name as a link to the post, "Any 2 for 1 of yours", to everyone.
+The Edit form of a have or want list on Trade in a Swap post SHALL offer no "Ratio for all". It SHALL show the post's ratio in words, "Any 2 of mine for 1 of theirs", or that the post has none, beside the form's Edit post (see Trade line in the list form). On the list page a post's ratio SHALL show under the list's name as a link to the post, "Any 2 for 1 of yours", to everyone.
 
 #### Scenario: Owner opens Edit
 - **WHEN** the owner edits "spares", on Trade in a Swap post at any 2 for 1
@@ -41,15 +41,15 @@ The Edit form of a have or want list on Trade in a Swap post SHALL offer no "Rat
 - **THEN** its Edit form keeps "Ratio for all"
 
 ### Requirement: Ratio fields in words
-Wherever an owner sets a ratio, it SHALL be a number field inside its sentence, taking 1 to 99: "Any 1 of mine for [2] of theirs" for a have list, "Any [2] of mine for 1 of theirs" for a want list, "This one for [2] of theirs" for one have objekt, "[2] of mine for this one" for one wanted, "[2] of mine for one of these" for a rule. For several objekts it SHALL say "each of these". "me:you" SHALL show nowhere.
+Wherever an owner sets a ratio, it SHALL be a number field inside its sentence, taking 1 to 99: "For any 1 of mine, I get [2]" for a have list, "For any 1 of theirs, I give [2]" for a want list, "For this one, I get [2]" for one have objekt, "For this one, I give [2]" for one wanted, "For one of these, I give [2]" for a rule. For several objekts it SHALL say "each of these". "me:you" SHALL show nowhere.
 
 #### Scenario: One objekt of a have list
 - **WHEN** the owner opens Set ratio for Lynn 312Z on "spares"
-- **THEN** the dialog reads "This one for [ ] of theirs", with an empty field
+- **THEN** the dialog reads "For this one, I get [ ]", with an empty field
 
 #### Scenario: Several
 - **WHEN** the owner opens Set ratio for three selected objekts of want list "binary hunt"
-- **THEN** the dialog reads "[ ] of mine for each of these"
+- **THEN** the dialog reads "For each of these, I give [ ]"
 
 #### Scenario: High-value objekt
 - **WHEN** the owner types 20 for Lynn 312Z and saves
@@ -61,7 +61,37 @@ Wherever an owner sets a ratio, it SHALL be a number field inside its sentence, 
 
 #### Scenario: Screen reader
 - **WHEN** a screen reader user reaches the field
-- **THEN** it is read with the whole sentence, as "This one for how many of theirs"
+- **THEN** it is read with the whole sentence, as "For this one, I get how many"
+
+### Requirement: Around a ratio field
+Each ratio field, and the number a set of a have list wants ("For this set, I get [6]", or "For each set" when it makes several), SHALL have a minus and a plus button that stop at its limits. The minus button SHALL do nothing on an empty field. A ratio of the entry's own SHALL show beside its field as the chip others will see. Where the entry can follow a ratio, an empty field SHALL say which and show it beside the field in a dashed outline, and a filled one SHALL offer to follow it again.
+
+#### Scenario: Follows the post
+- **WHEN** the owner opens Set ratio for an objekt that follows its post's 1:2
+- **THEN** the field is empty, with "Same as the post, 1:2." under it
+
+#### Scenario: Back to the post
+- **WHEN** the owner sets it to 3 and then activates "Use the post's 1:2"
+- **THEN** the field is empty and focused, and saving leaves the objekt with no ratio of its own
+
+#### Scenario: Buttons on an empty field
+- **WHEN** the owner presses plus twice on an empty field
+- **THEN** it reads 1, then 2
+
+### Requirement: What a set's number means
+The field for the number a set of a have list wants SHALL show the set's size and that number beside it, "2:3". An empty field SHALL say what the set then wants, as many as it holds or its objekts' own ratios added up, and show it in a dashed outline.
+
+#### Scenario: A set with no number
+- **WHEN** the owner opens Edit this set on a set of 2 with no number, whose objekts have no ratio
+- **THEN** the field is empty, with "2:2" beside it in a dashed outline and "Empty is an even swap, 2 for 2." under it
+
+#### Scenario: A set with a number
+- **WHEN** the owner presses plus until it reads 3
+- **THEN** "2:3" shows beside it, and saving labels the set "Set of 2 · wants 3"
+
+#### Scenario: Several sets at once
+- **WHEN** the owner groups objekts into three sets with no ratio on any objekt
+- **THEN** the field reads "For each set, I get [ ]" with no badge, and "Empty is an even swap for each set." under it
 
 ### Requirement: One for one as its own ratio
 An objekt or rule SHALL be able to have 1 as its own ratio where it would else follow a ratio, the post's or the list's. It then SHALL be one for one, and show as "1:1". Where there is no ratio to follow, 1 SHALL save as no ratio and show nothing.

@@ -4,6 +4,7 @@ import { check } from "@/test/check";
 
 import {
   appliedRatio,
+  followedText,
   followedWords,
   groupRatio,
   highestOwn,
@@ -11,7 +12,7 @@ import {
   ratioLabel,
   ratioName,
   ratioPair,
-  ratioSentence,
+  ratioFieldSentence,
   ratioTargets,
   ratioText,
 } from "./ratio-text";
@@ -145,16 +146,26 @@ describe("postRatioText", () => {
   });
 });
 
-describe("ratioSentence", () => {
+describe("ratioFieldSentence", () => {
   const said = (side: "have" | "want", subject: "all" | "one" | "each" | "rule") =>
-    ratioSentence(side, subject)(ratioPair(2, side));
+    ratioFieldSentence(side, subject)({ n: 2 });
 
-  test("one number, on the side it counts", () => {
-    check(said("have", "all")).toBe("Any 1 of mine for 2 of theirs");
-    check(said("want", "all")).toBe("Any 2 of mine for 1 of theirs");
-    check(said("have", "each")).toBe("Each of these for 2 of theirs");
-    check(said("want", "each")).toBe("2 of mine for each of these");
-    check(said("want", "rule")).toBe("2 of mine for one of these");
+  test("a have list gets the number, a want list gives it", () => {
+    check(said("have", "all")).toBe("For any 1 of mine, I get 2");
+    check(said("want", "all")).toBe("For any 1 of theirs, I give 2");
+    check(said("have", "one")).toBe("For this one, I get 2");
+    check(said("want", "one")).toBe("For this one, I give 2");
+    check(said("have", "each")).toBe("For each of these, I get 2");
+    check(said("want", "each")).toBe("For each of these, I give 2");
+    check(said("want", "rule")).toBe("For one of these, I give 2");
+  });
+});
+
+describe("followedText", () => {
+  test("a post's pair, or a list's number on its side", () => {
+    expect(followedText(POST, "want")).toBe("3:1");
+    expect(followedText(2, "have")).toBe("1:2");
+    expect(followedText(2, "want")).toBe("2:1");
   });
 });
 
