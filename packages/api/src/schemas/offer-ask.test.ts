@@ -5,13 +5,14 @@ import {
   type AskPick,
   type AskSet,
   askOfPicks,
+  giveRatios,
   type OfferAsk,
   type PostAsks,
   type WantRatios,
   wantsOf,
 } from "./offer-ask";
 
-const have: PostAsks = { kind: "have" };
+const have: PostAsks = { kind: "have", ratio: null };
 const spares: ListPrices = {
   currency: "USD",
   objekts: { p6: 6, p5: 5, p4: 4, qyop: "qyop", none: null },
@@ -459,6 +460,26 @@ describe("askOfPicks under a post's ratio", () => {
   for (const { name, is, asks = have, wants = null, ...sides } of rows) {
     test(name, () => expect(askOfPicks({ ...sides, asks, wants })).toEqual(is));
   }
+});
+
+describe("giveRatios", () => {
+  const chips = (picks: AskPick[], wants: WantRatios | null) =>
+    [...giveRatios(picks, wants)].map(([pick, at]) => [pick.objektId, at.copies, at.ratio]);
+
+  test("the copies the want count covers, in order", () => {
+    expect(chips(gives("x", 2), X3)).toEqual([["x-0", 1, 3]]);
+    expect(chips(gives("x", 2), { x: { ratio: 3, wantCount: 2 } })).toHaveLength(2);
+    expect(chips(gives("x", 2), { x: { ratio: 3 } })).toHaveLength(2);
+    expect(chips(gives("x"), null)).toEqual([]);
+  });
+
+  test("one they asked for takes their count first, and no ratio", () => {
+    const [first, second] = gives("x", 2);
+    expect(chips([first!, { ...second!, asked: true }], X3)).toEqual([]);
+    expect(chips([first!, { ...second!, asked: true }], { x: { ratio: 3, wantCount: 2 } })).toEqual(
+      [["x-0", 1, 3]],
+    );
+  });
 });
 
 describe("wantsOf", () => {

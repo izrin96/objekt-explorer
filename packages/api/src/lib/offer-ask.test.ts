@@ -9,8 +9,9 @@ import {
   askView,
   NO_ASK,
   partnerWantRatios,
+  offerRowOf,
   postAsksOf,
-  postWantOf,
+  rowRatio,
   sentPicks,
   type WantRatioEntry,
   wantRatiosOf,
@@ -19,7 +20,7 @@ import {
 import { splitSets } from "./offer-sets";
 
 describe("wantRatiosOf", () => {
-  const open = { matchHave: true, ratio: null };
+  const open = { matchHave: true, ratio: null, post: null };
   const byHand = (ratio: number | null = null): WantRatioEntry => ({
     slug: "x",
     ruleId: null,
@@ -53,14 +54,45 @@ describe("wantRatiosOf", () => {
   ])("%s", (_, entries, ratios) => expect(wantRatiosOf(open, entries)).toEqual(ratios));
 
   test("the list's ratio reaches entries by hand and by a rule that set none", () => {
-    const list = { matchHave: true, ratio: 4 };
+    const list = { matchHave: true, ratio: 4, post: null };
     expect(wantRatiosOf(list, [byHand()])).toEqual({ x: { ratio: 4, wantCount: 1 } });
     expect(wantRatiosOf(list, [byRule()])).toEqual({ x: { ratio: 4 } });
     expect(wantRatiosOf(list, [byHand(2)])).toEqual({ x: { ratio: 2, wantCount: 1 } });
   });
 
+  describe("on a post with a ratio, own ratios only", () => {
+    const post = { onTrade: true, says: { give: 2, get: 1 } };
+    const list = { matchHave: true, ratio: 4, post };
+
+    test.each<[string, WantRatioEntry[], WantRatios]>([
+      ["by hand with none follows the post, and the list's 4 sleeps", [byHand()], {}],
+      ["by hand at 3", [byHand(3)], { x: { ratio: 3, wantCount: 1 } }],
+      ["by hand at 1, which is told", [byHand(1)], { x: { ratio: 1, wantCount: 1 } }],
+      ["by hand at 3 and with none", [byHand(3), byHand()], { x: { ratio: 3, wantCount: 2 } }],
+      ["by hand with none beats a rule at 3", [byRule(3), byHand()], {}],
+      ["a rule at 3", [byRule(3)], { x: { ratio: 3 } }],
+      ["a rule at 1", [byRule(1)], { x: { ratio: 1 } }],
+      ["a rule with none", [byRule()], {}],
+      ["two rules with none", [byRule(), byRule()], {}],
+      ["rules at 2 and 3", [byRule(2), byRule(3)], { x: { ratio: "mixed" } }],
+      ["a rule at 1 and one that follows", [byRule(1), byRule()], { x: { ratio: "mixed" } }],
+    ])("%s", (_, entries, ratios) => expect(wantRatiosOf(list, entries)).toEqual(ratios));
+
+    test("a post that says none: the list's sleeps, and an own 1 is nothing", () => {
+      const none = { ...list, post: { onTrade: true, says: "none" as const } };
+      expect(wantRatiosOf(none, [byHand()])).toEqual({});
+      expect(wantRatiosOf(none, [byHand(1)])).toEqual({});
+      expect(wantRatiosOf(none, [byHand(3)])).toEqual({ x: { ratio: 3, wantCount: 1 } });
+    });
+
+    test("a post off Trade: the list's counts again", () => {
+      const off = { ...list, post: { ...post, onTrade: false } };
+      expect(wantRatiosOf(off, [byHand()])).toEqual({ x: { ratio: 4, wantCount: 1 } });
+    });
+  });
+
   test("a Want that takes no swaps gives none", () => {
-    expect(wantRatiosOf({ matchHave: false, ratio: 2 }, [byHand(3)])).toBeNull();
+    expect(wantRatiosOf({ matchHave: false, ratio: 2, post: null }, [byHand(3)])).toBeNull();
   });
 });
 
@@ -71,6 +103,7 @@ describe("partnerWantRatios", () => {
     discoverable: true,
     matchHave: true,
     ratio: 2,
+    post: null,
   };
   const entries = ["x", "y"].map((slug) => ({ slug, ruleId: null, ratio: null, ruleRatio: null }));
 
@@ -106,7 +139,7 @@ describe("wantsOrUnknown", () => {
   });
 });
 
-describe("postWantOf", () => {
+describe("offerRowOf", () => {
   const row = (id: number, leadListId: number, wantListId: number | null) => ({
     id,
     leadListId,
@@ -115,14 +148,32 @@ describe("postWantOf", () => {
 
   test("the row the offer names, else the lowest row the list leads", () => {
     const rows = [row(9, 1, 30), row(4, 1, 20), row(2, 5, 10)];
-    expect(postWantOf(rows, 1, 9)).toBe(30);
-    expect(postWantOf(rows, 1, null)).toBe(20);
-    expect(postWantOf(rows, 1, 2)).toBe(20);
+    expect(offerRowOf(rows, 1, 9)?.wantListId).toBe(30);
+    expect(offerRowOf(rows, 1, null)?.wantListId).toBe(20);
+    expect(offerRowOf(rows, 1, 2)?.wantListId).toBe(20);
   });
 
   test("a post with no Want, and a list that leads none", () => {
-    expect(postWantOf([row(4, 1, null)], 1, null)).toBeNull();
-    expect(postWantOf([row(4, 1, 20)], 7, null)).toBeNull();
+    expect(offerRowOf([row(4, 1, null)], 1, null)?.wantListId).toBeNull();
+    expect(offerRowOf([row(4, 1, 20)], 7, null)).toBeUndefined();
+  });
+
+  test("the row's ratio, never a sale lead's", () => {
+    const at = (ratioGive: number | null, ratioGet: number | null, leadType = "have") =>
+      rowRatio({
+        ...row(4, 1, 20),
+        leadOnTrade: true,
+        wantOnTrade: true,
+        matchHave: true,
+        leadType,
+        ratioGive,
+        ratioGet,
+      });
+    expect(at(3, 1)).toEqual({ give: 3, get: 1 });
+    expect(at(1, 1)).toBeNull();
+    expect(at(null, null)).toBeNull();
+    expect(at(3, 1, "sale")).toBeNull();
+    expect(rowRatio(undefined)).toBeNull();
   });
 });
 
@@ -176,6 +227,56 @@ describe("sentPicks and postAsksOf", () => {
 
   test("a sale post with no currency asks nothing", () => {
     expect(asked([entry("1")], [{ ...any, objektId: "1" }])).toBeNull();
+  });
+
+  describe("under a post's ratio, any 2 for 1", () => {
+    const ratio = { give: 2, get: 1 };
+    type Asks = Parameters<typeof sentPicks>[0];
+    const keptAt = (
+      entries: ReturnType<typeof entry>[],
+      asks: Asks,
+      {
+        give = [],
+        wants = null,
+      }: Partial<Pick<Parameters<typeof askOfPicks>[0], "give" | "wants">> = {},
+    ) =>
+      askColumns(
+        askOfPicks({
+          get: sentPicks(asks, "doubles", entries, copies),
+          give,
+          asks: postAsksOf(entries, copies, [], ratio),
+          wants,
+        }),
+      );
+    const named = (...ids: string[]) => ids.map((objektId) => ({ ...any, objektId }));
+    const entries = [entry("1"), entry("2"), entry("3", { ratio: 2 })];
+    const alone = { ...NO_ASK, askRatioGive: 2, askRatioGet: 1 };
+
+    test("two that follow it and one at its own 2 keep 3", () => {
+      expect(keptAt(entries, named("1", "2", "3"))).toEqual({ ...NO_ASK, askCount: 3 });
+    });
+
+    test("an uneven number keeps the ratio and no number", () => {
+      expect(keptAt(entries, named("1"))).toEqual(alone);
+    });
+
+    test("so does a give with its own ratio on the Want, one asked for by the partner aside", () => {
+      const gives = { objektId: "9", collectionSlug: "xinyu-318z", count: 1 };
+      const wants = { "xinyu-318z": { ratio: 3, wantCount: 1 } };
+      expect(keptAt(entries, named("1", "2"), { give: [gives], wants })).toEqual(alone);
+      expect(
+        keptAt(entries, named("1", "2"), { give: [{ ...gives, asked: true }], wants }),
+      ).toEqual({ ...NO_ASK, askCount: 1 });
+      expect(keptAt(entries, named("1", "2"), { wants: "unknown" })).toEqual(alone);
+    });
+
+    test("in a fix, a kept objekt follows the post, whatever its entry says", () => {
+      const [kept, fresh] = named("3", "1");
+      expect(keptAt(entries, [{ ...kept!, kept: true }, fresh!])).toEqual({
+        ...NO_ASK,
+        askCount: 1,
+      });
+    });
   });
 
   test("nothing asked, with no entry read", () => {
@@ -290,7 +391,16 @@ describe("the ask kept for sets", () => {
 });
 
 describe("askColumns", () => {
-  const passesChecks = ({ askCount, askAmount, askCurrency, askUnpriced }: AskColumns) => {
+  const passesChecks = ({
+    askCount,
+    askAmount,
+    askCurrency,
+    askUnpriced,
+    askRatioGive,
+    askRatioGet,
+  }: AskColumns) => {
+    expect((askRatioGive === null) === (askRatioGet === null)).toBe(true);
+    expect(askRatioGive === null || (askCount === null && askCurrency === null)).toBe(true);
     const amount = askAmount === null ? null : Number(askAmount);
     expect(askCount === null || askCount > 0).toBe(true);
     expect(askCount === null || askCurrency === null).toBe(true);
@@ -315,6 +425,11 @@ describe("askColumns", () => {
 
   test.each<[string, OfferAsk | null, AskColumns]>([
     ["a number", { kind: "count", asked: 5, given: 2 }, { ...NO_ASK, askCount: 5 }],
+    [
+      "a post's ratio",
+      { kind: "ratio", give: 3, get: 1 },
+      { ...NO_ASK, askRatioGive: 3, askRatioGet: 1 },
+    ],
     ["what they'd give", { kind: "wants", wouldGive: 3, asked: 1 }, NO_ASK],
     ["nothing", null, NO_ASK],
     ["every pick priced", money(12, 0), kept("12.00", 0)],
@@ -332,21 +447,20 @@ describe("askColumns", () => {
 });
 
 describe("askView", () => {
-  test("a number, a price, and an offer that kept nothing", () => {
-    expect(askView({ ...NO_ASK, askCount: 5 })).toEqual({ kind: "count", asked: 5 });
+  test("a number, a ratio, a price, and an offer that kept nothing", () => {
+    expect(askView({ ...NO_ASK, askCount: 5 })).toEqual({
+      ask: { kind: "count", asked: 5 },
+    });
+    expect(askView({ ...NO_ASK, askRatioGive: 3, askRatioGet: 1 })).toEqual({
+      askRatio: { give: 3, get: 1 },
+    });
     expect(askView({ ...NO_ASK, askAmount: "12.00", askCurrency: "USD", askUnpriced: 0 })).toEqual({
-      kind: "money",
-      amount: "12.00",
-      currency: "USD",
-      noSinglePrice: 0,
+      ask: { kind: "money", amount: "12.00", currency: "USD", noSinglePrice: 0 },
     });
     expect(askView({ ...NO_ASK, askCurrency: "USD", askUnpriced: 2 })).toEqual({
-      kind: "money",
-      amount: null,
-      currency: "USD",
-      noSinglePrice: 2,
+      ask: { kind: "money", amount: null, currency: "USD", noSinglePrice: 2 },
     });
-    expect(askView(NO_ASK)).toBeUndefined();
+    expect(askView(NO_ASK)).toEqual({});
   });
 });
 
@@ -358,7 +472,7 @@ describe("want ratios by version", () => {
     ruleRatio: null,
     version,
   });
-  const wants = wantRatiosOf({ matchHave: true, ratio: null }, [
+  const wants = wantRatiosOf({ matchHave: true, ratio: null, post: null }, [
     entry("original", 2),
     entry("reprint", 3),
     entry("reprint", 3),
@@ -374,7 +488,7 @@ describe("want ratios by version", () => {
     askOfPicks({
       get: [{ collectionSlug: "y", objektId: null, count: 1 }],
       give,
-      asks: { kind: "have" },
+      asks: { kind: "have", ratio: null },
       wants: record,
     });
 

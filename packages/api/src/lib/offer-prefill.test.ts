@@ -338,6 +338,18 @@ describe("itemsOnLists", () => {
     expect(itemsOnLists(items, [entry(2, null)], "302z", lists(2))[0]).not.toHaveProperty("ratio");
   });
 
+  test("on a post with a ratio, an own 1 is carried and one that follows carries none", () => {
+    const entries = [entry(2, "302z-7", false, 1), entry(2, "302z-8")];
+    const [own, follows] = itemsOnLists(
+      [item("302z", 7), item("302z", 8)],
+      entries,
+      "302z",
+      lists(2),
+    );
+    expect(own?.ratio).toBe(1);
+    expect(follows).not.toHaveProperty("ratio");
+  });
+
   test("an any copy carries no ratio: the builder reads what its copies ask from the post", () => {
     for (const asks of [{ ratio: 2 }, { ratioVaries: true as const }]) {
       const [any] = itemsOnLists(

@@ -20,6 +20,15 @@ export type PostRatioRow = Pick<OpenToFlags, "matchHave"> & {
   ratioGet: number | null;
 };
 
+/** A `trade_post` row as far as its lists' ratios go. */
+export type RatioPostRow = PostRatioRow & {
+  leadListId: number;
+  wantListId: number | null;
+  leadOnTrade: boolean;
+  wantOnTrade: boolean;
+  leadType: string;
+};
+
 /** The list types that carry a ratio; the direction comes from the type. */
 export const takesRatio = (listType: string) => listType === "have" || listType === "want";
 
@@ -62,6 +71,18 @@ export function listPostOf(rows: readonly RowOfList[]) {
   } satisfies ListPost & { swap: boolean };
 }
 
+/** {@link listPostOf} over a person's rows, lowest id first. */
+export const postOfListIn = (rows: readonly RatioPostRow[], listId: number): ListPost =>
+  listPostOf(
+    rows.flatMap((row) =>
+      row.leadListId === listId
+        ? [{ ...row, onTrade: row.leadOnTrade }]
+        : row.wantListId === listId
+          ? [{ ...row, onTrade: row.wantOnTrade }]
+          : [],
+    ),
+  );
+
 const saidNow = (post: ListPost): PostSays => (post?.onTrade ? post.says : null);
 
 /** A list's Ratio for all while it counts: it sleeps while the list is on Trade in a post that says its own. */
@@ -79,3 +100,7 @@ export function followedRatio(ratio: number | null, post: ListPost): FollowedRat
 /** An entry's or rule's own ratio; a stored 1 means something only beside a ratio it replaces. */
 export const ownRatioOf = (own: number | null, follows: FollowedRatio) =>
   own === 1 && follows === null ? null : own;
+
+/** The one number an entry goes at: its own, else its list's in force; null when it follows its post. */
+export const entryRatioOf = (own: number | null, list: { ratio: number | null; post: ListPost }) =>
+  ownRatioOf(own, followedRatio(list.ratio, list.post)) ?? listRatioInForce(list.ratio, list.post);

@@ -1,11 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  entryRatioOf,
   followedRatio,
   listPostOf,
   listRatioInForce,
   listRatioSchema,
   ownRatioOf,
+  postOfListIn,
   postRatioOf,
   postRatioSchema,
   tradeRatioSchema,
@@ -105,5 +107,36 @@ describe("ownRatioOf", () => {
     expect(ownRatioOf(1, { give: 3, get: 1 })).toBe(1);
     expect(ownRatioOf(2, null)).toBe(2);
     expect(ownRatioOf(null, 3)).toBeNull();
+  });
+});
+
+describe("entryRatioOf", () => {
+  const post = { onTrade: true, says: { give: 3, get: 1 } };
+
+  test("its own, else its list's while that counts, never the post's", () => {
+    expect(entryRatioOf(null, { ratio: 4, post: null })).toBe(4);
+    expect(entryRatioOf(2, { ratio: 4, post: null })).toBe(2);
+    expect(entryRatioOf(null, { ratio: 4, post })).toBeNull();
+    expect(entryRatioOf(null, { ratio: 4, post: { ...post, says: "none" } })).toBeNull();
+    expect(entryRatioOf(1, { ratio: null, post })).toBe(1);
+    expect(entryRatioOf(1, { ratio: 4, post: { ...post, says: "none" } })).toBeNull();
+  });
+});
+
+describe("postOfListIn", () => {
+  const at = (leadListId: number, wantListId: number | null, ratioGive: number, on = true) => ({
+    leadListId,
+    wantListId,
+    leadOnTrade: on,
+    wantOnTrade: on,
+    leadType: "have",
+    ...row(ratioGive, 1),
+  });
+
+  test("the row the list is on Trade in, on either side", () => {
+    const rows = [at(1, 9, 2, false), at(2, 9, 3)];
+    expect(postOfListIn(rows, 9)).toMatchObject({ onTrade: true, says: { give: 3, get: 1 } });
+    expect(postOfListIn(rows, 1)).toMatchObject({ onTrade: false, says: { give: 2, get: 1 } });
+    expect(postOfListIn(rows, 5)).toBeNull();
   });
 });

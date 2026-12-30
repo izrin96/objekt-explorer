@@ -31,9 +31,9 @@ Rules for every task: no `git stash`, use a WIP commit; no write to production, 
 
 ## 4. Server: offers
 
-- [ ] 4.1 `allowedEntries`, `picker/theirs.ts`, `picker/index.ts` and `picker/shared.ts` read own ratios and the post's: `PartnerPost` gains `ratio`, and a pick's `ratio` is its own or its list's in force. `wantRatiosOf` returns own ratios only, 1 included, for a post with a ratio, and what it does today for others (Decision 6). On a list that hides serials nothing new names a copy. Verify: tests of `offer-entry-ratio`, `offer-per-list`, `offer-prefill` and `wantRatiosOf` for a post with a ratio (by hand, by rule, rules that differ, an own 1, a list ratio that sleeps); gate.
-- [ ] 4.2 `askAtSend`, `askColumns` and `askView` keep and return the ratio kind (Decision 7), for the recipient only, and nothing in a counter. On a post with a ratio, `askAtSend` reads the Want's ratios whenever something is given, not only when a pick carries one. Verify: tests of `lib/offer-ask` for a sum, a ratio, nothing asked, a counter and a fix of a cancelled offer; on a local copy, picks that all follow the post, given for an objekt with its own ratio on the Want, keep the ratio and no number; gate.
-- [ ] 4.3 Update `packages/api/docs/offers.md`. Verify: `bunx oxfmt --check packages/api/docs` and gate.
+- [x] 4.1 `allowedEntries`, `picker/theirs.ts`, `picker/index.ts` and `picker/shared.ts` read own ratios and the post's: `PartnerPost` gains `ratio`, and a pick's `ratio` is its own or its list's in force. `wantRatiosOf` returns own ratios only, 1 included, for a post with a ratio, and what it does today for others (Decision 6). On a list that hides serials nothing new names a copy. Verify: tests of `offer-entry-ratio`, `offer-per-list`, `offer-prefill` and `wantRatiosOf` for a post with a ratio (by hand, by rule, rules that differ, an own 1, a list ratio that sleeps); gate.
+- [x] 4.2 `askAtSend`, `askColumns` and `askView` keep the ratio and return it as `askRatio` (Decision 7), for the recipient only, and nothing in a counter. On a post with a ratio, `askAtSend` reads the Want's ratios whenever something is given, not only when a pick carries one. Verify: tests of `lib/offer-ask` for a sum, a ratio, nothing asked, a counter and a fix of a cancelled offer; on a local copy, picks that all follow the post, given for an objekt with its own ratio on the Want, keep the ratio and no number; gate.
+- [x] 4.3 Update `packages/api/docs/offers.md`. Verify: `bunx oxfmt --check packages/api/docs` and gate.
 
 ## 5. Web: words, fields and lists
 

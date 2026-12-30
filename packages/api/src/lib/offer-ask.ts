@@ -10,6 +10,14 @@ import {
   type PostAsks,
   type WantRatios,
 } from "../schemas/offer-ask";
+import {
+  type ListPost,
+  listRatioInForce,
+  type PostRatio,
+  postRatioOf,
+  type RatioPostRow,
+  shownRatio,
+} from "../schemas/trade-ratio";
 import type { SetRow } from "./list-sets";
 import { anyRatioOf, type Copy, entryCovering } from "./offer-entry-ratio";
 import type { PartnerRow } from "./offer-recipient-rules";
@@ -26,22 +34,27 @@ export type WantRatioEntry = {
   version?: ObjektVersion | null;
 };
 
+/** A post with a ratio stands in for the entries that set none, so there only own ratios are told. */
 export function wantRatiosOf(
-  list: { matchHave: boolean; ratio: number | null },
+  list: { matchHave: boolean; ratio: number | null; post: ListPost },
   entries: readonly WantRatioEntry[],
 ): WantRatios | null {
   if (!list.matchHave) return null;
+  const follow = list.post?.onTrade ? shownRatio(list.post.says) : null;
+  const unset = follow ? null : (listRatioInForce(list.ratio, list.post) ?? 1);
+  const told = (ratio: number | null) => ratio !== null && (follow !== null || ratio > 1);
   const ratios: WantRatios = {};
   for (const [key, own] of Map.groupBy(keyedWants(entries), (entry) => entry.key)) {
     const byHand = own.filter((entry) => entry.ruleId === null);
     if (byHand.length > 0) {
-      const ratio = Math.max(...byHand.map((entry) => entry.ratio ?? list.ratio ?? 1));
-      if (ratio > 1) ratios[key] = { ratio, wantCount: byHand.length };
+      const set = byHand.flatMap((entry) => entry.ratio ?? unset ?? []);
+      const ratio = set.length > 0 ? Math.max(...set) : null;
+      if (told(ratio)) ratios[key] = { ratio: ratio!, wantCount: byHand.length };
       continue;
     }
-    const [ratio, ...others] = new Set(own.map((entry) => entry.ruleRatio ?? list.ratio ?? 1));
+    const [ratio = null, ...others] = new Set(own.map((entry) => entry.ruleRatio ?? unset));
     if (others.length > 0) ratios[key] = { ratio: "mixed" };
-    else if (ratio! > 1) ratios[key] = { ratio: ratio! };
+    else if (told(ratio)) ratios[key] = { ratio: ratio! };
   }
   return ratios;
 }
@@ -71,16 +84,18 @@ export async function wantsOrUnknown(
   }
 }
 
-export function postWantOf(
-  rows: readonly Pick<PartnerRow, "id" | "leadListId" | "wantListId">[],
+/** The post an offer is on: the row it names, else the lowest its list leads. */
+export function offerRowOf<R extends Pick<PartnerRow, "id" | "leadListId">>(
+  rows: readonly R[],
   stored: number,
   namedRow: number | null,
-): number | null {
+): R | undefined {
   const leading = rows.filter(({ leadListId }) => leadListId === stored);
-  const row =
-    leading.find(({ id }) => id === namedRow) ?? leading.toSorted((a, b) => a.id - b.id)[0];
-  return row?.wantListId ?? null;
+  return leading.find(({ id }) => id === namedRow) ?? leading.toSorted((a, b) => a.id - b.id)[0];
 }
+
+export const rowRatio = (row: RatioPostRow | undefined): PostRatio | null =>
+  row ? shownRatio(postRatioOf(row, row.leadType)) : null;
 
 export function askSetsOf(
   sets: readonly SetRow[],
@@ -96,7 +111,7 @@ export function askSetsOf(
 }
 
 export function sentPicks(
-  asks: readonly { collectionSlug: string; objektId?: string }[],
+  asks: readonly { collectionSlug: string; objektId?: string; kept?: boolean }[],
   listSlug: string,
   loose: readonly AskedEntry[],
   spare: readonly Copy[],
@@ -104,7 +119,7 @@ export function sentPicks(
 ): AskPick[] {
   const covering = entryCovering(loose);
   const onPost = (copy: Copy) => covering(listSlug, copy);
-  return asks.map(({ collectionSlug, objektId }, at) => {
+  return asks.map(({ collectionSlug, objektId, kept }, at) => {
     const setId = setIdByAsk[at] ?? null;
     if (setId !== null) return { collectionSlug, objektId: objektId ?? null, count: 1, setId };
     const copies =
@@ -115,7 +130,8 @@ export function sentPicks(
       collectionSlug,
       objektId: objektId ?? null,
       count: 1,
-      ...anyRatioOf(onPost, copies),
+      // their own offer set a kept one's terms, as in the builder
+      ...(!kept && anyRatioOf(onPost, copies)),
     };
   });
 }
@@ -124,10 +140,11 @@ export function postAsksOf(
   loose: readonly AskedEntry[],
   spare: readonly Copy[],
   members: readonly AskedEntry[] = [],
+  ratio: PostRatio | null = null,
 ): PostAsks {
   const held = spare.map((copy) => ({ ...copy, spare: true }));
   const [prices] = Object.values(saleAsksOf(loose, held, members));
-  return prices ? { kind: "sale", prices } : { kind: "have" };
+  return prices ? { kind: "sale", prices } : { kind: "have", ratio };
 }
 
 export const NO_ASK = {
@@ -135,6 +152,8 @@ export const NO_ASK = {
   askAmount: null,
   askCurrency: null,
   askUnpriced: null,
+  askRatioGive: null,
+  askRatioGet: null,
 };
 
 export type AskColumns = {
@@ -142,27 +161,35 @@ export type AskColumns = {
   askAmount: string | null;
   askCurrency: string | null;
   askUnpriced: number | null;
+  askRatioGive: number | null;
+  askRatioGet: number | null;
 };
 
 export function askColumns(ask: OfferAsk | null): AskColumns {
   if (ask?.kind === "count") return { ...NO_ASK, askCount: ask.asked };
+  if (ask?.kind === "ratio") return { ...NO_ASK, askRatioGive: ask.give, askRatioGet: ask.get };
   if (ask?.kind !== "money") return NO_ASK;
   if (ask.amount !== null && (ask.amount < 0 || ask.amount > TOPUP_MAX)) return NO_ASK;
   return {
-    askCount: null,
+    ...NO_ASK,
     askAmount: ask.amount?.toFixed(2) ?? null,
     askCurrency: normalizeCurrency(ask.currency),
     askUnpriced: ask.noSinglePrice,
   };
 }
 
-export function askView(row: AskColumns): OfferAskView | undefined {
-  if (row.askCount !== null) return { kind: "count", asked: row.askCount };
-  if (row.askCurrency === null || row.askUnpriced === null) return undefined;
+export function askView(row: AskColumns): { ask?: OfferAskView; askRatio?: PostRatio } {
+  if (row.askCount !== null) return { ask: { kind: "count", asked: row.askCount } };
+  if (row.askRatioGive !== null && row.askRatioGet !== null) {
+    return { askRatio: { give: row.askRatioGive, get: row.askRatioGet } };
+  }
+  if (row.askCurrency === null || row.askUnpriced === null) return {};
   return {
-    kind: "money",
-    amount: row.askAmount,
-    currency: row.askCurrency,
-    noSinglePrice: row.askUnpriced,
+    ask: {
+      kind: "money",
+      amount: row.askAmount,
+      currency: row.askCurrency,
+      noSinglePrice: row.askUnpriced,
+    },
   };
 }

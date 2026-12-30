@@ -28,6 +28,7 @@ import {
   type PartnerSet,
   type PickerNarrowing,
 } from "../../../schemas/offer";
+import { postRatioOf, shownRatio } from "../../../schemas/trade-ratio";
 import { getArtists } from "../../artist";
 import { fetchSetRows } from "../../list/sets";
 import { anchoredSerialIds } from "../../objekt/serial-anchored";
@@ -365,7 +366,7 @@ async function postChoices(addressed: Addressed): Promise<PartnerPost[]> {
       openToOffers: tradePost.openToOffers,
       number: tradePost.number,
       leadType: lists.listType,
-      row: postRowColumns,
+      row: { ...postRowColumns, ratioGive: tradePost.ratioGive, ratioGet: tradePost.ratioGet },
     })
     .from(tradePost)
     .innerJoin(lists, eq(lists.id, tradePost.leadListId))
@@ -386,7 +387,10 @@ async function postChoices(addressed: Addressed): Promise<PartnerPost[]> {
       ),
     )
     .orderBy(sql`${lists.listType} = 'want'`, tradePost.leadListId, tradePost.id);
-  return rows.map(({ row, leadType, ...post }) => ({ ...post, tags: leadPostTags(row, leadType) }));
+  return rows.map(({ row, leadType, ...post }) => {
+    const ratio = shownRatio(postRatioOf(row, leadType));
+    return { ...post, tags: leadPostTags(row, leadType), ...(ratio && { ratio }) };
+  });
 }
 
 /**

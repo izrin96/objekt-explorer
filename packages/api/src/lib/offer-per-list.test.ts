@@ -167,6 +167,18 @@ describe("perListOf", () => {
     ]);
   });
 
+  test("an own 1 is told apart from one that follows the post", () => {
+    const perList = perListOf(
+      [entry("doubles", "1", { ratio: 1 }), entry("doubles", "2"), entry("spares", "1")],
+      [held("1"), held("2")],
+      none,
+    )!;
+    expect(perList.doubles![SEOYEON]).toEqual({
+      shown: [{ objektId: "1", ratio: 1 }, { objektId: "2" }],
+      any: { copies: 2, hidden: 0, bySerial: false, ratioVaries: true },
+    });
+  });
+
   test("an entry naming a copy of another collection shows nothing", () => {
     const perList = perListOf(
       [entry("doubles", "9"), entry("spares", "1")],

@@ -55,6 +55,12 @@ describe("anyRatioOf", () => {
     expect(ratioOn(three, ["1", "3"])).toEqual({ ratioVaries: true });
   });
 
+  test("an own 1 on a post with a ratio is one, and differs from a copy that follows it", () => {
+    const two = [entry("doubles", "1", 1), entry("doubles", "2")];
+    expect(ratioOn(two, ["1"])).toEqual({ ratio: 1 });
+    expect(ratioOn(two, ["1", "2"])).toEqual({ ratioVaries: true });
+  });
+
   test("no ratio, and no copy", () => {
     expect(ratioOn([entry("doubles", null)], ["1", "2"])).toEqual({});
     expect(ratioOn([entry("doubles", null, 2)], [])).toEqual({});

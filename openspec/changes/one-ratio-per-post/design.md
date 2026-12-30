@@ -138,7 +138,7 @@ The result gains a kind, `{ kind: "ratio", give, get }`. It carries no count of 
 
 ### 7. What an offer keeps
 
-`ask_count` keeps the sum, as today. Two new nullable columns, `ask_ratio_give` and `ask_ratio_get`, keep the ratio when there is no sum. Checks: both or neither, each 1 to 99, and never beside `ask_count` or `ask_currency`. `OfferAskView` gains the same kind, for the recipient only. Offers sent before read `ask_count` with the new words.
+`ask_count` keeps the sum, as today. Two new nullable columns, `ask_ratio_give` and `ask_ratio_get`, keep the ratio when there is no sum. Checks: both or neither, each 1 to 99, and never beside `ask_count` or `ask_currency`. The offer's view carries it to the recipient only, as `askRatio` beside `ask`. It is not a third kind of `ask`, because a tab opened before the deploy takes every kind it doesn't know for money and crashes on it. Offers sent before read `ask_count` with the new words.
 
 *Instead:* reading the post when the card opens would show today's ratio on last week's offer, which `offer-shows-the-ask` set out to avoid.
 
