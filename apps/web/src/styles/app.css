@@ -367,8 +367,7 @@
 }
 
 @layer components {
-  .reprint-rim,
-  .reprint-halo {
+  .reprint-turning {
     animation: reprint-turn 6s ease-in-out infinite alternate;
   }
   .reprint-rim {

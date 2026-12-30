@@ -4,6 +4,7 @@ import { copyName } from "@/features/objekt/collection-name";
 import { ObjektArtwork } from "@/features/objekt/objekt-artwork";
 import { allReprints } from "@/features/objekt/reprint";
 import { ReprintChip } from "@/features/objekt/reprint-chip";
+import { ReprintRim } from "@/features/objekt/reprint-glow";
 import { joinList } from "@/lib/text";
 import { cn } from "@/lib/utils";
 
@@ -56,6 +57,7 @@ export function SetFace({
                 )}
               >
                 <ObjektArtwork objekt={objekt} />
+                {reprint ? <ReprintRim /> : null}
                 {i === 0 && reprint ? (
                   <ReprintChip decorative className="absolute start-0.5 top-0.5 shadow-xs" />
                 ) : null}

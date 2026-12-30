@@ -17,6 +17,7 @@ import { getCollectionShortNo, isObjektOwned } from "./objekt-utils";
 import { PRICE_BUTTON, type PriceLine, PriceLines } from "./price-lines";
 import { isReprint, versionName } from "./reprint";
 import { VersionChip } from "./reprint-chip";
+import { ReprintEdge } from "./reprint-glow";
 import { SelectionOrderContext } from "./selection-order";
 
 export const QTY_BADGE =
@@ -187,6 +188,8 @@ export function ObjektCard<T extends ValidObjekt>({
               {lock && <LockSimpleIcon weight="bold" className="size-[8cqi]" />}
             </div>
           )}
+
+          {(reprint || version === "reprint") && <ReprintEdge />}
 
           {(reprint || version) && (
             <VersionChip
