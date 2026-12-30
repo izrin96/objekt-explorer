@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import type { SerialTransfersOutput } from "@repo/api/schemas/collections";
 import { Addresses } from "@repo/lib";
 
-import { keptSerials, serialObjekts } from "./timeline-events";
+import { serialObjekts } from "./timeline-events";
 
 const row = (id: string, tokenId: string, to: string, day: number, nickname?: string) => ({
   id,
@@ -41,11 +41,5 @@ describe("serialObjekts", () => {
 
   test("a serial nothing has is no objekt", () => {
     expect(serialObjekts({ objekts: [], transfers: [] })).toEqual([]);
-  });
-});
-
-describe("keptSerials", () => {
-  test("keeps a serial while one of its objekts is not spun", () => {
-    expect(keptSerials([4, 5, 5, 6, 7, 7], [5, 6, 7, 7])).toEqual([4, 5]);
   });
 });

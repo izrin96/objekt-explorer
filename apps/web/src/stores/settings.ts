@@ -22,6 +22,7 @@ type SettingsState = {
   myPostsShown: boolean | null;
   offerPickerSort: PickerSort;
   offerPickerHideUntransferable: boolean;
+  pickerHideHeld: boolean;
   set: (patch: Partial<Omit<SettingsState, "set">>) => void;
 };
 
@@ -53,6 +54,7 @@ export const useSettings = create<SettingsState>()(
       myPostsShown: null,
       offerPickerSort: "default",
       offerPickerHideUntransferable: false,
+      pickerHideHeld: false,
       set: (patch) => set(patch),
     }),
     {

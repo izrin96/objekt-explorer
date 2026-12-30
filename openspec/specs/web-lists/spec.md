@@ -1362,7 +1362,7 @@ A want list SHALL hold, for each collection added by hand, a want count: how man
 - **THEN** no want count and no Set count action shows
 
 ### Requirement: Set count
-The owner of a want list SHALL be able to set the want count of one or more collections added by hand, from 1 to 20, through a Set count action beside the other entry actions, up to 500 collections at once. Every collection chosen SHALL end at the number given. A raised count SHALL keep the collection's ratio. Setting a count SHALL NOT bump the list or alert anyone again. A rule's tile SHALL offer no Set count.
+The owner of a want list SHALL be able to set the want count of one or more collections added by hand, from 1 to 20, through a Set count action beside the other entry actions, up to 500 collections at once. Every tile chosen SHALL end at the number given (see `web-want-versions`). A raised count SHALL keep the collection's ratio. Setting a count SHALL NOT bump the list or alert anyone again. A rule's tile SHALL offer no Set count.
 
 #### Scenario: Want three
 - **WHEN** the owner opens the menu of Kim Lip 201A on "binary hunt", chooses Set count, enters 3 and saves
@@ -1391,6 +1391,14 @@ The owner of a want list SHALL be able to set the want count of one or more coll
 #### Scenario: Visitor
 - **WHEN** someone else opens "binary hunt"
 - **THEN** the tiles show their numbers and no Set count action shows
+
+#### Scenario: One of two versions
+- **WHEN** JiWoo 107Z is wanted once as Original and twice as RS, and the owner sets the count of the RS tile to 4
+- **THEN** it is wanted once as Original and 4 times as RS
+
+#### Scenario: Over the limit together
+- **WHEN** it is wanted 15 times as Original, and a request sets the RS to 6
+- **THEN** it is refused and neither changes
 
 ### Requirement: Set count and the received switch
 The Set count dialog SHALL say what happens to the count when a trade delivers a copy. While the list's Remove objekts I get in a trade is on, it SHALL say the count goes down. While the switch is off, it SHALL say the count stays and SHALL offer the switch, for the whole list, saved together with the count. It SHALL NOT turn the switch on by itself.
@@ -1453,7 +1461,7 @@ A want list's row on `/list` and on a profile's Lists tab SHALL show different c
 - **THEN** its row shows five different artworks and counts 11 objekts
 
 ### Requirement: One tile per collection on a want list
-A want list's page SHALL show one tile for each collection added by hand, with its want count when above 1, for every viewer. It SHALL offer no Combine duplicates. An action on a tile, from its menu or the select bar, SHALL act on the whole count, except Add to list, which adds the collection once. The list's total SHALL count copies wanted.
+A want list's page SHALL show one tile for each collection added by hand, or one for each version where its owner wants Original and RS (see `web-want-versions`), with its want count when above 1, for every viewer. It SHALL offer no Combine duplicates. An action on a tile, from its menu or the select bar, SHALL act on the tile's whole count, except Set version, which acts on the collection, and Add to list, which adds the collection once. The list's total SHALL count copies wanted.
 
 #### Scenario: Wanted three times
 - **WHEN** a visitor opens "binary hunt", which wants Kim Lip 201A 3 times and HeeJin 301Z once
@@ -1474,6 +1482,14 @@ A want list's page SHALL show one tile for each collection added by hand, with i
 #### Scenario: A have list keeps the choice
 - **WHEN** the owner opens have list "spares"
 - **THEN** Combine duplicates is offered as before
+
+#### Scenario: Two versions
+- **WHEN** "binary hunt" wants JiWoo 107Z once as Original and twice as RS
+- **THEN** two tiles show, the RS one with 2, and the total counts 3 for them
+
+#### Scenario: Remove one version
+- **WHEN** the owner removes the RS tile
+- **THEN** the Original stays, wanted once
 
 ### Requirement: Sets on a list
 On their own have or sale list bound to a profile, the owner SHALL group 2 to 200 objekts into a set, which goes only together. An objekt SHALL be in at most one set of a list. A set on a sale list MAY have one price, in the list's currency. A set on a have list MAY have a number wanted, from 1 to 200. Group as a set SHALL show for two or more ticks, none in a set. A list SHALL hold at most 500 sets. Ticks that can't be transferred SHALL be left out, and the dialog SHALL say how many.

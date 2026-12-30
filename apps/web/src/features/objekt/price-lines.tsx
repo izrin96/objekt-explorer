@@ -5,6 +5,7 @@ import { formatCount } from "@/lib/number";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
+import { ObjektNoteText } from "./objekt-note";
 import { ReprintChip } from "./reprint-chip";
 
 export type PriceLine = {
@@ -22,7 +23,6 @@ export const PRICE_BUTTON =
   "focus-visible:ring-ring cursor-pointer rounded-xs underline-offset-2 outline-none hover:underline focus-visible:ring-2";
 const cardText = "text-xxs leading-tight @[9rem]:text-xs";
 const lineButton = cn(cardText, PRICE_BUTTON, "pointer-coarse:py-1.5");
-const popupClass = "max-w-64 text-sm whitespace-pre-line wrap-anywhere";
 
 function LinePrice({ line, className }: { line: PriceLine; className: string }) {
   const { text, muted, onPriceClick } = line;
@@ -59,17 +59,10 @@ export function PriceLines({ lines, converted }: { lines: PriceLine[]; converted
             <LineVersion version={line.version} className={cardText} />
             <LinePrice line={line} className={line.onPriceClick ? lineButton : cardText} />
             {line.note ? (
-              <Popover>
-                <PopoverTrigger
-                  openOnHover
-                  className={cn(lineButton, "text-muted-foreground min-w-0 truncate")}
-                >
-                  {line.note}
-                </PopoverTrigger>
-                <PopoverPopup padding="sm" aria-label={m.objekt_note()} className={popupClass}>
-                  {line.note}
-                </PopoverPopup>
-              </Popover>
+              <ObjektNoteText
+                note={line.note}
+                className={cn(lineButton, "text-muted-foreground")}
+              />
             ) : null}
           </li>
         ))}
@@ -82,7 +75,7 @@ export function PriceLines({ lines, converted }: { lines: PriceLine[]; converted
           <PopoverPopup
             padding="sm"
             aria-label={m.list_manage_objekt_set_price_label()}
-            className={popupClass}
+            className="max-w-64 text-sm wrap-anywhere whitespace-pre-line"
           >
             <ul className="flex flex-col gap-1">
               {rest.map((line) => (

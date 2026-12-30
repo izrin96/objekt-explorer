@@ -13,6 +13,7 @@ import { toastManager } from "@/components/ui/toast";
 import { LoadError } from "@/features/chat/attach/attach-picker-parts";
 import { PickerFilterBar } from "@/features/filters/picker-filter-bar";
 import { NO_PICKER_FILTERS } from "@/features/filters/picker-filters";
+import { PickerSwitch } from "@/features/filters/picker-switch";
 import { PickerViewControls } from "@/features/filters/picker-view-controls";
 import { useAddToList } from "@/features/list/actions";
 import { addedToast, profileLabel } from "@/features/list/add-to-list-text";
@@ -26,6 +27,7 @@ import { formatCurrency } from "@/features/settings/currency-format";
 import { useUserProfiles } from "@/features/user/hooks";
 import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
+import { useSettings } from "@/stores/settings";
 
 import { CollectionGrid, StackGrid } from "./add-objekts-grids";
 import { addObjektsRequest, addSourceOf } from "./add-objekts-request";
@@ -82,6 +84,10 @@ function AddObjektsBody({
   const profileName = (address: string) => profileLabel(profiles, address);
   const onTrade = list.discoverable === true && canBeOnTrade(list.listType, list.isProfileBind);
   const view = usePickerView();
+  const pickerHideHeld = useSettings((s) => s.pickerHideHeld);
+  const setSettings = useSettings((s) => s.set);
+  const canHideHeld = source === "collections" && profiles.length > 0;
+  const hideHeld = canHideHeld && pickerHideHeld;
 
   const toggle = (key: string, objekt: ValidObjekt) =>
     setTicked((prev) => {
@@ -105,7 +111,7 @@ function AddObjektsBody({
   };
 
   const count = ticked.size;
-  const gridProps = { filters, ticked, onToggle: toggle };
+  const gridProps = { slug: list.slug, filters, ticked, onToggle: toggle };
   const sale = list.listType === "sale";
   const tray = {
     ticked,
@@ -158,18 +164,24 @@ function AddObjektsBody({
       <PickerFilterBar
         filters={filters}
         onChange={setFilters}
-        extraActive={owner !== null ? viewActiveCount(view) : 0}
+        extraActive={owner !== null ? viewActiveCount(view) : Number(hideHeld)}
       >
         {owner !== null ? (
           <PickerViewControls defaultSortLabel={m.offer_picker_sort_newest()} />
+        ) : canHideHeld ? (
+          <PickerSwitch
+            checked={pickerHideHeld}
+            onChange={(next) => setSettings({ pickerHideHeld: next })}
+            label={m.trade_composer_add_hide_held()}
+          />
         ) : null}
       </PickerFilterBar>
       <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] gap-3 md:grid-cols-[minmax(0,1fr)_16rem] md:grid-rows-1 md:gap-4">
         <div className="flex min-h-0 flex-col">
           {owner !== null ? (
-            <StackGrid slug={list.slug} onApply={setTicked} {...gridProps} />
+            <StackGrid onApply={setTicked} {...gridProps} />
           ) : source === "collections" ? (
-            <CollectionGrid {...gridProps} />
+            <CollectionGrid hideHeld={hideHeld} {...gridProps} />
           ) : (
             <EmptyState icon={LinkIcon} bordered={false} title={m.trade_composer_add_unbound()} />
           )}
