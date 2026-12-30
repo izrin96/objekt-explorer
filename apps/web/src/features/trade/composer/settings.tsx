@@ -248,7 +248,7 @@ function DescriptionField({
 function DescriptionNote({ list }: { list: { slug: string; name: string } }) {
   const id = useId();
   const [open, setOpen] = useState(false);
-  // Safari doesn't focus a clicked button; return focus to it explicitly.
+  // Safari doesn't focus a clicked button, so the dialog's default return would miss it.
   const button = useRef<HTMLButtonElement>(null);
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">

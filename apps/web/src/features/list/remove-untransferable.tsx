@@ -25,7 +25,7 @@ export function RemoveUntransferable({
   text?: string;
 }) {
   const [open, setOpen] = useState(false);
-  // Safari doesn't focus a clicked button; return focus to it explicitly.
+  // Safari doesn't focus a clicked button, so the dialog's default return would miss it.
   const button = useRef<HTMLButtonElement>(null);
   const one = objekts.length === 1;
   const count = formatCount(objekts.length);

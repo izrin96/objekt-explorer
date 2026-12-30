@@ -29,7 +29,7 @@ import { looseOf } from "@/features/list/set-entries";
 import { setListTerms } from "@/features/list/set-label";
 import { SetMemberActions } from "@/features/list/set-member-actions";
 import { TagBadges } from "@/features/list/tag-label";
-import { untransferableOf } from "@/features/list/untransferable";
+import { splitLeftOut, untransferableOf } from "@/features/list/untransferable";
 import { entryTiles } from "@/features/list/want-tiles";
 import { TILE } from "@/features/objekt/thumb-grid";
 import { useShelfLists, useUserProfiles } from "@/features/user/hooks";
@@ -598,7 +598,7 @@ function PickedSide({
   const hasShelf = useShelfLists().length > 0;
   const profiles = useUserProfiles();
   const { slug, role, ratio } = side;
-  const { data: stored } = useQuery(listFindOptions(slug, true));
+  const { data: stored, isPending: storedPending } = useQuery(listFindOptions(slug, true));
   const entries = useQuery(listEntriesOptions(slug, []));
   const total = entries.data?.length ?? 0;
   const { data: unshown } = useQuery(unshownEntriesOptions(slug, role !== "want"));
@@ -607,17 +607,20 @@ function PickedSide({
   const untransferable = role === "want" ? [] : untransferableOf(entries.data ?? []);
   const untransferableLeftOut =
     untransferable.length > 0 && untransferable.every((entry) => unshownIds.has(entry.entryId));
-  // a listed collection, or a list of an unlinked profile, doesn't tell which reason it is
-  const linked = profiles.some(
+  const listProfileIsLinked = profiles.some(
     (profile) => stored?.profileAddress && isSameAddress(profile.address, stored.profileAddress),
   );
-  const unownedCount = linked ? left.filter((entry) => entry.transferable === true).length : 0;
-  const unsureCount = left.length - unownedCount - untransferableOf(left).length;
+  const leftOut = splitLeftOut(left, listProfileIsLinked);
+  // no single reason's line would cover the side, so one line says none will show
+  const noneForMixedReasons =
+    left.length === total && Object.values(leftOut).filter((group) => group.length > 0).length > 1;
+  const unownedCount = noneForMixedReasons ? 0 : leftOut.unowned.length;
+  const unsureCount = noneForMixedReasons ? total : leftOut.unknown.length;
   const tiles = entryTiles(looseOf(entries.data ?? []), role === "want");
   const shown = tiles.slice(0, SHOWN);
   const rest = tiles.length - shown.length;
   const [editOpen, setEditOpen] = useState(false);
-  // Safari doesn't focus a clicked button; return focus to it explicitly.
+  // Safari doesn't focus a clicked button, so the dialog's default return would miss it.
   const editButton = useRef<HTMLButtonElement>(null);
   const addTile = useRef<HTMLButtonElement>(null);
   const { actions, setTileActions, dialogs, currency } = useSideDialogs({
@@ -831,7 +834,7 @@ function PickedSide({
                 : m.trade_composer_unowned_some({ count: formatCount(unownedCount) })}
           </UnshownNote>
         ) : null}
-        {stored && unsureCount > 0 ? (
+        {!storedPending && unsureCount > 0 ? (
           <UnshownNote>
             {unsureCount === total
               ? m.trade_composer_unshown_all()
@@ -851,17 +854,18 @@ function PickedSide({
           slug={slug}
           finalFocus={() => addTile.current}
           className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs"
-          {...(untransferableLeftOut && {
-            icon: UNSHOWN_ICON,
-            text:
-              untransferable.length === total
-                ? m.trade_composer_untransferable_all({ count: formatCount(total) })
-                : untransferable.length === 1
-                  ? m.trade_composer_untransferable_one()
-                  : m.trade_composer_untransferable_some({
-                      count: formatCount(untransferable.length),
-                    }),
-          })}
+          {...(untransferableLeftOut &&
+            !noneForMixedReasons && {
+              icon: UNSHOWN_ICON,
+              text:
+                untransferable.length === total
+                  ? m.trade_composer_untransferable_all({ count: formatCount(total) })
+                  : untransferable.length === 1
+                    ? m.trade_composer_untransferable_one()
+                    : m.trade_composer_untransferable_some({
+                        count: formatCount(untransferable.length),
+                      }),
+            })}
         />
         {offerRule ? <OfferRuleItem {...offerRule} /> : null}
         {postOnly ? null : (
