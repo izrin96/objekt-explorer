@@ -34,8 +34,10 @@ Each task ends with lint, typecheck and build passing for the packages it touche
 
 ## 4. The page
 
-- [ ] 4.1 Pass `version` through `toBrowseInput`, and add `offersVersion` (`apps/web/src/features/trade/browse-search.ts`). Verify: `browse-search.test.ts` covers the input with and without a version, `version` kept by `browseRedirect`, `forYouNormalise` and `forYouFallback`, and `offersVersion` for idntt alone, for idntt with ARTMS, with `slug`, and with a version in the URL.
+- [x] 4.1 Pass `version` through `toBrowseInput`, and add `offersVersion` (`apps/web/src/features/trade/browse-search.ts`). Verify: `browse-search.test.ts` covers the input with and without a version, `version` kept by `browseRedirect`, `forYouNormalise` and `forYouFallback`, and `offersVersion` for idntt alone, for idntt with ARTMS, with `slug`, and with a version in the URL.
+  - Done: `browse-search.test.ts` "version": the input with, without and with an unknown version, the three redirects, and `offersVersion` for idntt alone, idntt with ARTMS, `slug` and a version. 42 pass. An empty artist selection means every artist, so it offers the filter too.
 - [ ] 4.2 Put `VersionFilter`, unchanged, in `BrowseFilters` as an extra of the sheet and of the row, with its chip, and count it in `collectionFiltering` (Decision 5). Verify: Tab goes through the facets, Version, the Post type menu, then Reset; the console shows no facet parity error; on Browse and For you, choosing, removing the chip and Reset each change the URL and the feed.
+  - Built, not verified, so left open: the Tab walk, the console and the clicks need a browser. Seen in the server-rendered `/trade` on a local dev server: the row reads Type, Version, Post type, Reset; `version=reprint` and `original` add the chip; `first` adds none; idntt alone has no dropdown, and with `version=reprint` has it, the chip and "Nobody has a list on Trade that fits these filters."
 - [ ] 4.3 Check Browse and For you in a browser at 1280, 390 and 320 px, light and dark, in en, ko and ja, on a local copy. Verify: each scenario of "Where the Version filter sits", "Version filter on Trade" and "The whole list under Version"; the page doesn't scroll sideways at any width; the dropdown and the chip read Reprint to a screen reader; Back returns to the same choice.
 
 ## 5. Close

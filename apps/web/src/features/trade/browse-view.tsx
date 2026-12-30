@@ -135,7 +135,9 @@ export function BrowseView({ surface, search }: { surface: Surface; search: Feed
     />
   );
   const collectionFiltering =
-    search.slug !== undefined || FACET_KEYS.some((key) => (search[key]?.length ?? 0) > 0);
+    search.slug !== undefined ||
+    search.version !== undefined ||
+    FACET_KEYS.some((key) => (search[key]?.length ?? 0) > 0);
   const filtering = (!mutual && search.type !== undefined) || collectionFiltering;
   const comparedTrade = forYou
     ? comparedList(search.list, tradeLists, scopeOf(mode, type))

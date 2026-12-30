@@ -1,17 +1,19 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useMemo } from "react";
 
+import { useSelectedArtists } from "@/features/artist/use-selected-artists";
 import { ActiveChips } from "@/features/filters/active-chips";
-import { FacetControls } from "@/features/filters/facet-controls";
-import { FACET_KEYS, facetValues } from "@/features/filters/facet-keys";
+import { ExtraFacetControls, FacetControls } from "@/features/filters/facet-controls";
+import { type ExtraFacet, FACET_KEYS, facetValues, NO_EXTRAS } from "@/features/filters/facet-keys";
 import { useDeclaredFacets, useFacetParity } from "@/features/filters/facet-parity";
 import { useScopedFacets } from "@/features/filters/facets";
 import { FilterSheet } from "@/features/filters/filter-sheet";
 import { ResetButton } from "@/features/filters/reset-button";
 import { type ActiveChip, useActiveChips } from "@/features/filters/use-active-chips";
 import { useCanonicalFilters, useSetFacet, useSetFilters } from "@/features/filters/use-filters";
+import { VersionFilter } from "@/features/filters/version-filter";
 import { m } from "@/paraglide/messages";
 
-import type { FeedSearch } from "./browse-search";
+import { type FeedSearch, offersVersion } from "./browse-search";
 
 export function BrowseFilters({
   search,
@@ -36,13 +38,24 @@ export function BrowseFilters({
   const filters = useCanonicalFilters();
   const setFilters = useSetFilters();
   const chips = useActiveChips({
-    only: search.slug ? FACET_KEYS.filter((key) => key !== "artist") : FACET_KEYS,
+    only: [...(search.slug ? FACET_KEYS.filter((key) => key !== "artist") : FACET_KEYS), "version"],
   });
+  const { data: selected } = useSelectedArtists();
+  const offered = offersVersion(selected, search);
+  const chosen = search.version !== undefined;
+  const extras = useMemo<readonly ExtraFacet[]>(
+    () => (offered ? [{ key: "version", active: chosen, Control: VersionFilter }] : NO_EXTRAS),
+    [offered, chosen],
+  );
+  const declaredKeys = useMemo(
+    () => [...FACET_KEYS, ...extras.map((extra) => extra.key)],
+    [extras],
+  );
 
   const setFacet = useSetFacet();
   const values = facetValues(filters);
 
-  useDeclaredFacets("inline", FACET_KEYS);
+  useDeclaredFacets("inline", declaredKeys);
   useFacetParity();
 
   const nothingToReset = !filtering;
@@ -69,6 +82,7 @@ export function BrowseFilters({
           groups={groups}
           values={values}
           onChange={setFacet}
+          extras={extras}
           onReset={onReset}
           resetDisabled={nothingToReset}
         />
@@ -79,6 +93,7 @@ export function BrowseFilters({
           values={values}
           onChange={setFacet}
         />
+        <ExtraFacetControls surface="inline" extras={extras} />
         {postType}
         {matching ? (
           <>

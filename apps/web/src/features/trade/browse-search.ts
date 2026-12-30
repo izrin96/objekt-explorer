@@ -1,6 +1,7 @@
 import { canBeOnTrade, inOwnMatches, type ListType } from "@repo/api/schemas/list";
 import { BROWSE_MATCH_MODES, type BrowseMatchMode, type PostType } from "@repo/api/schemas/trade";
-import type { ValidArtist } from "@repo/cosmo/types/common";
+import { toIndexedArtist, type ValidArtist } from "@repo/cosmo/types/common";
+import { REPRINT_2026 } from "@repo/lib/reprint";
 import * as z from "zod";
 
 import { filterSearchSchema } from "@/features/filters/search-schema";
@@ -113,6 +114,25 @@ export type Surface = "browse" | "forYou";
 
 export type FeedSearch = Omit<BrowseSearch, "match" | "matches"> & { match?: string };
 
+const reprintArtists: readonly string[] = REPRINT_2026.artists;
+
+/**
+ * Whether the Version filter can do anything. It reads the app's selection, not the `artist`
+ * parameter, so it does not come and go while the Artist filter is used. An empty selection is
+ * every artist.
+ */
+export function offersVersion(
+  selectedArtistIds: readonly ValidArtist[],
+  { slug, version }: Pick<FeedSearch, "slug" | "version">,
+) {
+  return (
+    slug !== undefined ||
+    version !== undefined ||
+    selectedArtistIds.length === 0 ||
+    selectedArtistIds.some((id) => reprintArtists.includes(toIndexedArtist(id)))
+  );
+}
+
 type Artist = { artistMembers: { name: string }[] };
 
 export function toBrowseInput(
@@ -153,6 +173,7 @@ export function toBrowseInput(
     class: search.class ?? [],
     on_offline: search.on_offline ?? [],
     collection: search.collection ?? [],
+    version: search.version,
   };
 }
 
