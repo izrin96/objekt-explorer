@@ -398,6 +398,25 @@ describe("made in a grid", () => {
     expect(decide({ ...facts, knownReprints: new Set(["6"]) })).toEqual({ "7": true, "8": false });
   });
 
+  test("a Special older than a copy in the grid leaves the lock to the grid's own", () => {
+    const mints = [
+      special("7", MINUTE),
+      mint("1", MINUTE + 10 * SECOND, { collectionNo: "101Z" }),
+      special("8", MINUTE + 90 * SECOND),
+    ];
+    const facts = {
+      mints,
+      spins: [spin("6", MINUTE - 15 * SECOND)],
+      locks: grid("g", FOUR, MINUTE + 25 * SECOND),
+    };
+    expect(decide({ ...facts, knownReprints: new Set(["6"]) })).toEqual({
+      "1": true,
+      "7": true,
+      "8": true,
+    });
+    expect(decide(facts)).toEqual({ "1": true, "7": false, "8": true });
+  });
+
   describe("several grids locked in one transaction", () => {
     const third = (tokenId: string, at: number) => special(tokenId, at, { collectionNo: "218Z" });
     const two = [

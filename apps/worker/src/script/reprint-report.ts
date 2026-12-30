@@ -7,8 +7,7 @@
  *   PGOPTIONS='-c default_transaction_read_only=on' INDEXER_RPC_ENDPOINT=<a Base endpoint> \
  *     bun run --env-file=../../.env src/script/reprint-report.ts
  *
- * Each grid costs one RPC call, and so does each First and Double with no explanation, so a public
- * endpoint makes this slow.
+ * Lock times and receipts are read by RPC, so a public endpoint makes this slow.
  */
 import { db } from "@repo/db";
 import { indexer } from "@repo/db/indexer";

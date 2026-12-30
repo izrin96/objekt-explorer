@@ -9,11 +9,8 @@ const NOBODY = `0x${"0".repeat(64)}`;
 
 const endsOperation = (log: ReceiptLog) => log.topics[0] === USER_OPERATION_EVENT;
 
-/**
- * Whether the objekt's owner got COMO in the same user operation as the objekt. One transaction
- * carries several people's operations, and each ends with its own `UserOperationEvent`.
- */
-export function withComo(logs: ReceiptLog[], tokenId: string) {
+/** One transaction carries several people's operations; each ends with a `UserOperationEvent`. */
+export function ownerGotComo(logs: ReceiptLog[], tokenId: string) {
   const minted = logs.findIndex(
     ({ address, topics }) =>
       addr(address) === Addresses.OBJEKT &&
@@ -26,13 +23,14 @@ export function withComo(logs: ReceiptLog[], tokenId: string) {
   const start = logs.slice(0, minted).findLastIndex(endsOperation) + 1;
   const length = logs.slice(minted).findIndex(endsOperation);
   const operation = logs.slice(start, length === -1 ? undefined : minted + length);
-  return operation.some(
-    ({ address, topics, data }) =>
+  return operation.some(({ address, topics, data }) => {
+    const amount = `0x${data.slice(66)}`;
+    return (
       addr(address) === Addresses.COMO &&
       topics[0] === TRANSFER_SINGLE &&
       topics[2] === NOBODY &&
       topics[3] === owner &&
-      // the id, then the amount, which is 0 for some spins
-      BigInt(`0x${data.slice(66)}`) > 0n,
-  );
+      BigInt(amount) > 0n
+    );
+  });
 }

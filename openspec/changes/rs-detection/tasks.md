@@ -12,4 +12,4 @@
 - After the deploy, the marks already missed need a second pass. With the owner's yes, delete the Redis key `worker:reprints:cursor:triples+artms` by hand; the job starts again from the opening.
   - Estimated cost: about 4,500 RPC calls for the first 80 hours and 6,500 for the whole sale, nearly all for lock times, and about 20 receipts. At 25 calls a second that is 3 to 5 minutes of work, so two or three runs, 10 to 15 minutes.
   - Until it catches up, new mints get no mark, and the site can show a reprint minted just before or during the pass as an Original for some minutes. After the sale fewer people see that.
-- The owner confirms the 7 days for a late purchase (`LATE_PURCHASE_MS`).
+- The owner confirms the 7 days for a late purchase (`PAID_DELIVERY_MS`).

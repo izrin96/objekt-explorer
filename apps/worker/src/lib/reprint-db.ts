@@ -8,7 +8,7 @@ import { sql } from "drizzle-orm";
 import { chunks, unique } from "./array";
 import { blockTime } from "./block-time";
 import { askChain } from "./chain-rpc";
-import { type ReceiptLog, withComo } from "./como-paid";
+import { type ReceiptLog, ownerGotComo } from "./como-paid";
 import { log } from "./log";
 import {
   GRID_WINDOW_MS,
@@ -148,13 +148,14 @@ export async function readSpan(from: number, to: number) {
     since - CONTEXT_MS,
     to,
   );
-  // a result that came late earlier on has taken its spin already
-  const askedToo = unexplained(longer, since, to).filter((mint) => !paid.has(mint.tokenId));
+  const earlierUnexplained = unexplained(longer, since, to).filter(
+    (mint) => !paid.has(mint.tokenId),
+  );
   return {
     mints: uniqueBy([...longer.mints, ...events.mints], (mint) => mint.id),
     spins: uniqueBy([...longer.spins, ...events.spins], (spin) => spin.id),
     locks: uniqueBy([...longer.locks, ...events.locks], (lock) => `${lock.tx}|${lock.tokenId}`),
-    paid: new Map([...paid, ...(await readPaid(askedToo))]),
+    paid: new Map([...paid, ...(await readPaid(earlierUnexplained))]),
   };
 }
 
@@ -166,8 +167,7 @@ async function eventsOf(span: ReprintMint[], from: number, to: number) {
   const spins = await spinsOf(unique(span.map((mint) => mint.address)), from, to);
   const specials = span.filter((mint) => mint.class === "Special");
   const spunOrGridded = unique([...spins, ...specials].map((event) => event.address));
-  // a Special just after the span may be the one a lock inside it belongs to
-  const context = await mintsTo(spunOrGridded, from, to + GRID_WINDOW_MS);
+  const context = await mintsTo(spunOrGridded, from, to + 2 * GRID_WINDOW_MS);
   const mints = uniqueBy([...span, ...context], (mint) => mint.id);
   return { mints, spins, locks: await locksFor(mints.filter((mint) => mint.class === "Special")) };
 }
@@ -182,7 +182,7 @@ async function readPaid(mints: ReprintMint[]) {
           [tx],
           RATE_LIMIT_WAITS_MS,
         );
-        for (const { tokenId } of together) paid.set(tokenId, withComo(receipt.logs, tokenId));
+        for (const { tokenId } of together) paid.set(tokenId, ownerGotComo(receipt.logs, tokenId));
       }),
     );
   }

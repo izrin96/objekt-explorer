@@ -11,8 +11,7 @@ const ARTISTS_2026: ValidObjekt["artist"][] = [...REPRINT_2026.artists];
 const SEASONS_2026: string[] = [...REPRINT_2026.seasons];
 const CLOSING_2026 = OPENING_2026 + SEASONS_2026.length * DAY_MS;
 const LATE_DELIVERY_MS = HOUR_MS;
-/** How long after the whole sale's end an objekt paid with COMO is still taken for a late purchase. */
-const LATE_PURCHASE_MS = 7 * DAY_MS;
+const PAID_DELIVERY_MS = 7 * DAY_MS;
 
 export const REPRINT_SALES = ARTISTS_2026.flatMap((artist) =>
   SEASONS_2026.map((season, day) => ({
@@ -21,14 +20,14 @@ export const REPRINT_SALES = ARTISTS_2026.flatMap((artist) =>
     seasons: [season],
     from: OPENING_2026 + day * DAY_MS,
     until: OPENING_2026 + (day + 1) * DAY_MS + LATE_DELIVERY_MS,
-    lateUntil: CLOSING_2026 + LATE_PURCHASE_MS,
+    lateUntil: CLOSING_2026 + PAID_DELIVERY_MS,
   })).concat({
     artist,
     class: "Double",
     seasons: SEASONS_2026,
     from: OPENING_2026,
     until: CLOSING_2026 + LATE_DELIVERY_MS,
-    lateUntil: CLOSING_2026 + LATE_PURCHASE_MS,
+    lateUntil: CLOSING_2026 + PAID_DELIVERY_MS,
   }),
 );
 
@@ -43,7 +42,6 @@ export const REPRINT_SEASONS = REPRINT_SALES.flatMap(({ artist, seasons }) =>
 
 export const SOLD_CLASSES = new Set(REPRINT_SALES.map((sale) => sale.class));
 
-/** The longest wait seen between a lock and its Special was 72 seconds. */
 export const GRID_WINDOW_MS = 2 * MINUTE_MS;
 export const LATE_SPIN_MS = HOUR_MS;
 const GRID_SIZE: Record<number, number> = { 1: 8, 2: 8, 3: 4 };
@@ -73,9 +71,9 @@ export type Decision = {
 export type Facts = {
   mints: ReprintMint[];
   spins: ReprintSpin[];
-  /** in the order the chain's calls name them */
+  /** one owner's copies in a transaction keep the call's order */
   locks: Lock[];
-  /** by token id: whether COMO came with the mint; only the `unexplained` ones need it */
+  /** by token id, for the `unexplained` ones */
   paid: ReadonlyMap<string, boolean>;
   knownReprints: ReadonlySet<string>;
   cosmo: ReadonlyMap<string, boolean>;
@@ -106,29 +104,34 @@ export function gridKey(objekt: Kind & { season: string }, owner: string) {
   return [owner.toLowerCase(), objekt.artist, objekt.season, objekt.member, edition].join("|");
 }
 
-/**
- * The grids one transaction locked for one person and edition. The calls name each grid's copies one
- * after another. When a copy is missing nothing says which went together, so each stands alone.
- */
 function splitGrids(copies: Lock[], size: number) {
   const numberOf = (lock: Lock) => Number.parseInt(lock.collectionNo);
   const count = Math.max(...[...Map.groupBy(copies, numberOf).values()].map((same) => same.length));
   const parts = chunks(copies, size);
   const isClear = count === 1 || parts.every((part) => new Set(part.map(numberOf)).size === size);
+  // with a copy missing, nothing says which went together, so each stands alone
   const grids = isClear ? parts : copies.map((lock) => [lock]);
   return { count, grids: grids.map((grid) => grid.map((lock) => lock.tokenId)) };
 }
 
 type LockedTogether = { at: number; id: string; grids: string[][] };
 
-/** Pairs both in time order for the smallest sum of gaps, where going without costs a whole window. */
-function pairInOrder(mints: ReprintMint[], locks: LockedTogether[]) {
-  const gap = (i: number, j: number) => Math.abs(locks[j]!.at - mints[i]!.at);
+function pairInOrder(
+  mints: ReprintMint[],
+  locks: LockedTogether[],
+  canPair: (mint: ReprintMint, lock: LockedTogether) => boolean,
+) {
+  const gapOf = (mint: ReprintMint, lock: LockedTogether) => {
+    const gap = Math.abs(lock.at - mint.at);
+    return gap < GRID_WINDOW_MS && canPair(mint, lock) ? gap : Infinity;
+  };
   const cost = [Array<number>(locks.length + 1).fill(0)];
-  for (let i = 0; i < mints.length; i++) {
+  for (const [i, mint] of mints.entries()) {
     const row = [cost[i]![0]! + GRID_WINDOW_MS];
-    for (let j = 0; j < locks.length; j++) {
-      row.push(Math.min(cost[i]![j + 1]! + GRID_WINDOW_MS, row[j]!, cost[i]![j]! + gap(i, j)));
+    for (const [j, lock] of locks.entries()) {
+      row.push(
+        Math.min(cost[i]![j + 1]! + GRID_WINDOW_MS, row[j]!, cost[i]![j]! + gapOf(mint, lock)),
+      );
     }
     cost.push(row);
   }
@@ -144,18 +147,16 @@ function pairInOrder(mints: ReprintMint[], locks: LockedTogether[]) {
   return pairs;
 }
 
-/**
- * By mint id, the grids a Special may have come from: all those its transaction locked, less any
- * with a copy that did not exist yet.
- */
-export function matchGrids(mints: ReprintMint[], locks: Lock[]) {
+export function possibleGrids(mints: ReprintMint[], locks: Lock[]) {
   const specialsOf = Map.groupBy(mints.filter(isGridMade), (mint) => gridKey(mint, mint.address));
   const locksOf = Map.groupBy(
     locks.filter((lock) => lock.class === "First"),
     (lock) => gridKey(lock, lock.owner),
   );
   const mintedAt = new Map(mints.map((mint) => [mint.tokenId, mint.at]));
-  const matched = new Map<string, string[][]>();
+  const existedBefore = (mint: ReprintMint) => (grid: string[]) =>
+    grid.every((tokenId) => (mintedAt.get(tokenId) ?? 0) <= mint.at);
+  const gridsOf = new Map<string, string[][]>();
   for (const [key, specials] of specialsOf) {
     const copies = locksOf.get(key);
     if (key === null || !copies) continue;
@@ -164,15 +165,14 @@ export function matchGrids(mints: ReprintMint[], locks: Lock[]) {
       const { count, grids } = splitGrids(together, size);
       return Array<LockedTogether>(count).fill({ at: together[0]!.at, id, grids });
     });
-    for (const [mint, lock] of pairInOrder(specials.toSorted(byTime), slots.toSorted(byTime))) {
-      const existed = (tokenId: string) => (mintedAt.get(tokenId) ?? 0) <= mint.at;
-      matched.set(
-        mint.id,
-        lock.grids.filter((grid) => grid.every(existed)),
-      );
+    const pairs = pairInOrder(specials.toSorted(byTime), slots.toSorted(byTime), (mint, lock) =>
+      lock.grids.some(existedBefore(mint)),
+    );
+    for (const [mint, lock] of pairs) {
+      gridsOf.set(mint.id, lock.grids.filter(existedBefore(mint)));
     }
   }
-  return matched;
+  return gridsOf;
 }
 
 type Events = Pick<Facts, "mints" | "spins" | "locks">;
@@ -180,7 +180,7 @@ type Events = Pick<Facts, "mints" | "spins" | "locks">;
 const arrival = (mint: ReprintMint) => `${mint.address}|${mint.tx}`;
 
 function explain({ mints, spins, locks }: Events) {
-  const grids = matchGrids(mints, locks);
+  const grids = possibleGrids(mints, locks);
   // no spin gives a Double, so what came with one was bought too
   const withDouble = new Set(mints.filter((mint) => mint.class === "Double").map(arrival));
   // a grid's lock is surer than a spin some minutes before, which then keeps its own result
@@ -197,7 +197,6 @@ const isUnexplained = (mint: ReprintMint, spinOf: ReadonlyMap<string, string>) =
   !spinOf.has(mint.id) &&
   !soldAsReprint(mint);
 
-/** The First and Double neither a spin nor their own sale explains; only their receipt can tell. */
 export function unexplained(events: Events, from: number, to: number) {
   const { spinOf } = explain(events);
   return events.mints.filter(
@@ -205,7 +204,6 @@ export function unexplained(events: Events, from: number, to: number) {
   );
 }
 
-/** A mint without COMO was spun: it takes the latest spin of the hour before that has no result. */
 function pairLateSpins({ mints, spins, paid }: Facts, spinOf: Map<string, string>) {
   const used = new Set(spinOf.values());
   const latestFirst = spins.toSorted(byTime).toReversed();

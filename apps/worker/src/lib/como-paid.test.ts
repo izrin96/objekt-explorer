@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { Addresses } from "@repo/lib";
 
-import { type ReceiptLog, withComo } from "./como-paid";
+import { type ReceiptLog, ownerGotComo } from "./como-paid";
 
 const TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 const TRANSFER_SINGLE = "0xc3d58168c5ae7397731d063d5bbf3d657854427343f4c083240f7aacaa2d0f62";
@@ -28,20 +28,20 @@ const operationEnd: ReceiptLog = {
   data: "0x",
 };
 
-describe("withComo", () => {
+describe("ownerGotComo", () => {
   test("COMO minted to the owner with the objekt, before or after it", () => {
-    expect(withComo([objekt(7, RIN), como(RIN, 2), operationEnd], "7")).toBe(true);
-    expect(withComo([como(RIN, 2), objekt(7, RIN), operationEnd], "7")).toBe(true);
+    expect(ownerGotComo([objekt(7, RIN), como(RIN, 2), operationEnd], "7")).toBe(true);
+    expect(ownerGotComo([como(RIN, 2), objekt(7, RIN), operationEnd], "7")).toBe(true);
   });
 
   test("none, or an amount of 0", () => {
-    expect(withComo([objekt(7, RIN), operationEnd], "7")).toBe(false);
-    expect(withComo([objekt(7, RIN), como(RIN, 0), operationEnd], "7")).toBe(false);
+    expect(ownerGotComo([objekt(7, RIN), operationEnd], "7")).toBe(false);
+    expect(ownerGotComo([objekt(7, RIN), como(RIN, 0), operationEnd], "7")).toBe(false);
   });
 
   test("COMO to somebody else, or sent by a person, does not count", () => {
-    expect(withComo([objekt(7, RIN), como(MIA, 2), operationEnd], "7")).toBe(false);
-    expect(withComo([objekt(7, RIN), como(RIN, 2, MIA), operationEnd], "7")).toBe(false);
+    expect(ownerGotComo([objekt(7, RIN), como(MIA, 2), operationEnd], "7")).toBe(false);
+    expect(ownerGotComo([objekt(7, RIN), como(RIN, 2, MIA), operationEnd], "7")).toBe(false);
   });
 
   test("COMO of the operations before and after does not count, even for the same owner", () => {
@@ -50,7 +50,7 @@ describe("withComo", () => {
       [objekt(7, RIN), operationEnd],
       [objekt(8, RIN), como(RIN, 1), operationEnd],
     ];
-    expect(["6", "7", "8"].map((tokenId) => withComo(operations.flat(), tokenId))).toEqual([
+    expect(["6", "7", "8"].map((tokenId) => ownerGotComo(operations.flat(), tokenId))).toEqual([
       true,
       false,
       true,
@@ -58,6 +58,6 @@ describe("withComo", () => {
   });
 
   test("a receipt without the mint is refused", () => {
-    expect(() => withComo([objekt(7, MIA, RIN), operationEnd], "7")).toThrow();
+    expect(() => ownerGotComo([objekt(7, MIA, RIN), operationEnd], "7")).toThrow();
   });
 });
