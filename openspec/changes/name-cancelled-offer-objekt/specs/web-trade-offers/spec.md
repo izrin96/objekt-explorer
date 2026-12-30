@@ -5,7 +5,7 @@
 ### Requirement: Who ended a cancelled offer
 The card of an offer cancelled because an objekt in it went SHALL name the person and the objekt, to both people, in place of the general reason:
 - traded here: "You traded {objekt}" or "{name} traded {objekt}";
-- left the wallet: "You sent {objekt} to another wallet" or "{name} sent {objekt} to another wallet";
+- left the wallet: "{objekt} left your wallet" or "{objekt} left {name}'s wallet";
 - not transferable any more: "Your {objekt} can no longer be transferred" or "{name}'s {objekt} can no longer be transferred".
 
 #### Scenario: The sender's objekt was traded
@@ -16,24 +16,28 @@ The card of an offer cancelled because an objekt in it went SHALL name the perso
 - **WHEN** jinsoul.blue's offer asks mina for HeeJin 101Z #80, and mina accepts someone else's offer for #80
 - **THEN** mina's card reads "You traded HeeJin 101Z #80", and jinsoul.blue's card reads "mina traded HeeJin 101Z #80"
 
-#### Scenario: Sent outside an offer
+#### Scenario: Left outside an offer
 - **WHEN** jinsoul.blue sends #301 to a wallet that is linked to neither of them
-- **THEN** mina's card reads "jinsoul.blue sent Lynn 312Z #301 to another wallet", and never says it was traded
+- **THEN** mina's card reads "Lynn 312Z #301 left jinsoul.blue's wallet", jinsoul.blue's card reads "Lynn 312Z #301 left your wallet", and neither says it was traded
+
+#### Scenario: Spun
+- **WHEN** jinsoul.blue spins #301
+- **THEN** both cards read as for any objekt that left the wallet, and neither says that it was sent to someone
 
 #### Scenario: Not transferable
 - **WHEN** the offer is cancelled because #301 can no longer be transferred
 - **THEN** mina's card reads "jinsoul.blue's Lynn 312Z #301 can no longer be transferred"
 
 ### Requirement: Several objekts went
-When more than one of a person's objekts ended the offer, the line SHALL name the first in the offer's order and count the rest: "You traded {objekt} and {count} more". When objekts of both people went, the card SHALL show one line for each person, the viewer's own first.
+When more than one of a person's objekts ended the offer, the line SHALL name the first in the offer's order and count the rest: "You traded {objekt} and {count} more", "{objekt} and {count} more left your wallet". When objekts of both people went, the card SHALL show one line for each person, the viewer's own first.
 
 #### Scenario: Three of one person's
 - **WHEN** mina accepts an offer that takes three objekts jinsoul.blue also asked for, Lynn 312Z #301 the first of them
 - **THEN** mina's card reads "You traded Lynn 312Z #301 and 2 more"
 
 #### Scenario: Both people's
-- **WHEN** an offer is cancelled because mina sent #80 and jinsoul.blue sent #301 and #302 to other wallets
-- **THEN** mina's card reads "You sent HeeJin 101Z #80 to another wallet", then "jinsoul.blue sent Lynn 312Z #301 and 1 more to another wallet"
+- **WHEN** an offer is cancelled because #80 left mina's wallet, and #301 and #302 left jinsoul.blue's
+- **THEN** mina's card reads "HeeJin 101Z #80 left your wallet", then "Lynn 312Z #301 and 1 more left jinsoul.blue's wallet"
 
 ### Requirement: When the card can't say who
 The card SHALL keep the general reason, naming nobody and marking nothing, when the offer was cancelled before objekts were recorded, or when the site can't tell that the objekt left its giver's own wallet for another. It SHALL never name a person on a guess.
@@ -44,11 +48,11 @@ The card SHALL keep the general reason, naming nobody and marking nothing, when 
 
 #### Scenario: Profile unlinked
 - **WHEN** an offer is cancelled because its giver unlinked the profile that still holds the objekt
-- **THEN** the card reads "an objekt in it left its wallet", and says nobody sent it
+- **THEN** the card reads "an objekt in it left its wallet", and names nobody
 
 #### Scenario: Passed on by the receiver
 - **WHEN** jinsoul.blue sent #301 to mina before the accept, and mina passes it on to a third person
-- **THEN** the card does not say that jinsoul.blue sent it to another wallet
+- **THEN** the card reads "an objekt in it left its wallet", and does not say that it left jinsoul.blue's wallet
 
 ### Requirement: Objekts that went are marked
 On the card and in the sheet that lists a side, each objekt that ended the offer SHALL be marked as traded, as gone from the wallet or as not transferable, for both people. The mark SHALL not rest on colour alone and SHALL be read with the objekt's name by assistive technology. Only objekts that ended the offer are marked, never one that goes later.
@@ -77,7 +81,7 @@ The newest offer card of a conversation SHALL hold Fix this offer, for both peop
 - **THEN** its card has no Fix this offer
 
 ### Requirement: What a fix opens with
-Fix this offer SHALL open the offer page with the cancelled offer's objekts and money, seen from the presser's side, without the objekts that went. The note SHALL be filled in only when the presser wrote it. The page SHALL be titled as a new offer, and every pick, the money and the note can be changed.
+Fix this offer SHALL open the offer page with the cancelled offer's objekts and money, seen from the presser's side, without what can't go any more (see What a fix leaves out). The note SHALL be filled in only when the presser wrote it. The page SHALL be titled as a new offer, and every pick, the money and the note can be changed.
 
 #### Scenario: The sender fixes it
 - **WHEN** jinsoul.blue offered #301 and #302 for mina's #80 with a note, traded #301, and presses Fix this offer
@@ -96,30 +100,57 @@ Fix this offer SHALL open the offer page with the cancelled offer's objekts and 
 - **THEN** the rest of that set shows as picks that can't be sent, with the reason, and no other set is added
 
 ### Requirement: What a fix leaves out
-A fix SHALL also leave out every specific objekt that its giver no longer holds, that can't be transferred or that is in a trade in progress when the page opens. A line SHALL name what was left out. An objekt that goes after the page opened SHALL be refused at Send, as on any offer.
+A fix SHALL leave out every specific objekt that can't go when the page opens: its giver no longer holds it and did not send it to the other person, it can't be transferred, or it is in a trade in progress. An objekt that ended the offer and can go again SHALL stay in, while the card keeps its words and mark. A line above both sides SHALL name what was left out. An objekt that goes after the page opened SHALL be refused at Send, as on any offer.
 
 #### Scenario: Another one went since
 - **WHEN** O-881 was cancelled over #301, jinsoul.blue then trades #302 too, and mina presses Fix this offer
 - **THEN** the page holds neither, and the line names #301 and #302
+
+#### Scenario: Available again
+- **WHEN** O-881 was cancelled because jinsoul.blue traded #301, that trade is then cancelled, and mina presses Fix this offer
+- **THEN** the page asks for #301 and no line says it was left out, while O-881's card still reads "jinsoul.blue traded Lynn 312Z #301" and marks it
 
 #### Scenario: Gone while the page is open
 - **WHEN** #80 is traded after the page opened, and the sender presses Send
 - **THEN** the offer is refused naming #80, which is outlined, and the other picks stay
 
 ### Requirement: A side a fix leaves empty
-A fix SHALL open also when nothing is left on one side or on both. While the presser would give objekts or money and get neither back, a line SHALL say so and suggest a replacement or money. The line SHALL only inform. With no objekt on either side, Send stays disabled as on any offer.
+A fix SHALL open also when nothing is left on one side or on both. While the presser would give objekts or money and get neither, the empty You get box SHALL read "You get nothing in this offer now. Add a replacement or money." While they would get objekts or money and give neither, the empty You give box SHALL read "You give nothing in this offer now. Add a replacement or money." The text SHALL stand in place of the box's own, and SHALL not change what can be sent.
 
 #### Scenario: Nothing left to get
 - **WHEN** mina gives two objekts for #301, #301 was traded, and mina presses Fix this offer
-- **THEN** You get is empty, the line says that she gets nothing in this offer now, and Send works
+- **THEN** the You get box reads "You get nothing in this offer now. Add a replacement or money.", no other line repeats it, and Send works
+
+#### Scenario: Nothing left to give
+- **WHEN** mina gives #80 for #301, she traded #80 in another offer, and she presses Fix this offer
+- **THEN** the You give box reads "You give nothing in this offer now. Add a replacement or money." in place of the hint to buy with money alone, and Send works
+
+#### Scenario: Money covers the side
+- **WHEN** that offer also had mina pay 5,000 KRW, or she types an amount to pay
+- **THEN** the You give box reads as on any offer
 
 #### Scenario: Replacement added
-- **WHEN** she adds another objekt under You get
-- **THEN** the line goes away
+- **WHEN** she adds an objekt to the empty side
+- **THEN** the objekt shows in place of the text
 
 #### Scenario: Nothing left at all
 - **WHEN** a one for one offer is fixed after both objekts went
-- **THEN** both sides are empty, and Send is disabled until an objekt is added
+- **THEN** both boxes read as on any offer, and Send is disabled until an objekt is added
+
+#### Scenario: Not a fix
+- **WHEN** a new offer or a counter has the same picks
+- **THEN** its empty side reads as before
+
+### Requirement: Hearing that a side is empty
+In a fix, when the text of an empty box appears or changes while the page is open, assistive technology SHALL announce it without moving focus.
+
+#### Scenario: Last objekt removed
+- **WHEN** a person using a screen reader removes the only objekt under You give in a fix that still asks for one
+- **THEN** it reads out "You give nothing in this offer now. Add a replacement or money."
+
+#### Scenario: Amount cleared
+- **WHEN** You give is empty and they clear the amount they were to pay
+- **THEN** it reads out the same text
 
 ### Requirement: Money in a fix
 A fix SHALL keep the amount, the currency and who pays as the cancelled offer had them. When it has money and something was left out, a line SHALL say that the money is the same as before and to check the amount. The asking total SHALL show as on any offer.
@@ -242,3 +273,66 @@ The line, the mark and the notification SHALL name an objekt by what the card of
 #### Scenario: Any serial
 - **WHEN** an offer asks for any copy of Nien 205Z from a list that hides serials, and its owner trades one copy of it
 - **THEN** the offer stays open, and nothing says that a copy went
+
+### Requirement: Accept cancels the other offers
+Accepting an offer SHALL cancel every other open offer that holds one of its specific objekts, saying who traded which objekt (see Who ended a cancelled offer), and SHALL notify both parties of each cancelled offer.
+
+#### Scenario: Two other offers
+- **WHEN** O-881 is accepted while O-874 and O-880 also hold JiWoo 108Z #88
+- **THEN** both show Cancelled and say who traded JiWoo 108Z #88, and the parties of each are notified
+
+### Requirement: Cancelling a trade in progress
+Either party SHALL be able to cancel an in-progress trade until its first leg is verified (see `web-verified-trades`). Cancelling SHALL release its reservations.
+
+#### Scenario: Free again
+- **WHEN** T-1042 holds JiWoo 108Z #88 and is cancelled before any leg is verified
+- **THEN** #88 can be put in an offer and accepted again
+
+## MODIFIED Requirements
+
+### Requirement: Accept creates a trade
+Accepting SHALL first recheck every objekt in the offer against current ownership and transferability. For any-copy items, the giver must hold enough copies that are transferable and not reserved. If the recheck passes, accepting SHALL:
+- create a trade, shown as T-<number>, with one leg per objekt;
+- reserve every specific objekt in it;
+- cancel the other offers that hold one (see Accept cancels the other offers).
+
+Of two offers holding the same objekt, the first accepted wins.
+
+#### Scenario: First accepted wins
+- **WHEN** O-874 and O-881 both hold JiWoo 108Z #88, and O-881 is accepted
+- **THEN** O-881 becomes trade T-1042, and O-874 shows Cancelled and says who traded JiWoo 108Z #88
+
+#### Scenario: Owner sold it meanwhile
+- **WHEN** the recipient accepts an offer whose objekt has left the sender's wallet
+- **THEN** the accept is refused, naming the objekt, and the offer stays open
+
+#### Scenario: Racing accepts
+- **WHEN** two offers holding the same objekt are accepted at the same moment
+- **THEN** exactly one becomes a trade, and the other is refused as reserved
+
+### Requirement: Hints on an empty side
+On a post, an empty side of the offer page SHALL suggest leaving it empty only where the post's tags take such a deal (see Tags of the post an offer is on):
+- You give, on WTS or a closed post with no want list: "Nothing yet. Leave it empty to buy with money alone."
+- You get, on WTB: "Nothing yet. Leave it empty to sell or give."
+
+Else it SHALL read "Nothing yet." On no post both longer lines stay. The hint SHALL not change what can be sent. In a fix, see A side a fix leaves empty.
+
+#### Scenario: Swaps only
+- **WHEN** the user opens an offer on a post tagged WTT alone, open to other offers
+- **THEN** both sides read "Nothing yet."
+
+#### Scenario: Sale post
+- **WHEN** the user opens an offer on a post tagged WTS
+- **THEN** You give suggests buying with money alone, and You get reads "Nothing yet."
+
+#### Scenario: Swap post that would also pay
+- **WHEN** the user opens an offer on a post tagged WTT and WTB
+- **THEN** You get suggests selling or giving, and You give reads "Nothing yet."
+
+#### Scenario: Another post chosen
+- **WHEN** the user picks a WTS post in Offer on, after a WTT one, with both sides empty
+- **THEN** You give changes to suggest buying with money alone
+
+#### Scenario: No post
+- **WHEN** the offer is on no post
+- **THEN** both sides read as they do today, with their longer lines

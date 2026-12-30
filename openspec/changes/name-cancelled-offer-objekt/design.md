@@ -42,7 +42,7 @@ The serials for the notification come from `shownCopies`, read before the transa
 
 ### 3. The worker names a person only when a transfer shows it
 
-`token_moved` means "the recorded owner is no longer one of the giver's wallets". That is also true when the giver unlinks the profile, and when the receiver passes on an objekt that was sent early. "You sent it to another wallet" would be false in both.
+`token_moved` means "the recorded owner is no longer one of the giver's wallets". That is also true when the giver unlinks the profile, and when the receiver passes on an objekt that was sent early. "It left your wallet" would name the wrong person or moment in both: after an unlink the objekt has not moved, and a passed-on objekt left the receiver's wallet.
 
 So a moved item is marked only when the indexer has a transfer of it, since the start of the item's window, from one of the giver's linked wallets to a wallet that is neither theirs nor the receiver's. This is one extra read, for moved items only, in the batches `sentToReceivers` uses. An offer with no such item is cancelled with the general words.
 
@@ -70,19 +70,24 @@ One function in `apps/web/src/features/offers/format.ts` makes the lines from th
 | --- | --- | --- | --- |
 | Traded, you | You traded {objekt} | 내 {objekt}이(가) 다른 거래에 사용되었습니다 | あなたの{objekt}が別の取引で使われました |
 | Traded, them | {name} traded {objekt} | {name}님의 {objekt}이(가) 다른 거래에 사용되었습니다 | {name}さんの{objekt}が別の取引で使われました |
-| Sent, you | You sent {objekt} to another wallet | 내 {objekt}을(를) 다른 지갑으로 보냈습니다 | あなたが{objekt}を別のウォレットに送りました |
-| Sent, them | {name} sent {objekt} to another wallet | {name}님이 {objekt}을(를) 다른 지갑으로 보냈습니다 | {name}さんが{objekt}を別のウォレットに送りました |
+| Left, you | {objekt} left your wallet | {objekt}이(가) 내 지갑에서 이동했습니다 | {objekt}があなたのウォレットから移動しました |
+| Left, them | {objekt} left {name}'s wallet | {objekt}이(가) {name}님의 지갑에서 이동했습니다 | {objekt}が{name}さんのウォレットから移動しました |
 | Not transferable, you | Your {objekt} can no longer be transferred | 내 {objekt}을(를) 더 이상 전송할 수 없습니다 | あなたの{objekt}が送付できなくなりました |
 | Not transferable, them | {name}'s {objekt} can no longer be transferred | {name}님의 {objekt}을(를) 더 이상 전송할 수 없습니다 | {name}さんの{objekt}が送付できなくなりました |
 | Several | {objekt} and {count} more | {objekt} 외 {count}개 | {objekt}ほか{count}点 |
 | Mark, traded | Traded | 거래됨 | 取引済み |
-| Mark, sent | Left the wallet | 지갑에서 나감 | ウォレットから移動 |
+| Mark, left | Left the wallet | 지갑에서 이동함 | ウォレットから移動 |
 | Button | Fix this offer | 이 제안 수정하기 | オファーを修正する |
 | Left out | Left out, no longer available: {objekts} | 더 이상 제공할 수 없어 제외했습니다: {objekts} | 提供できなくなったため除外しました：{objekts} |
 | Money | The money is the same as before. Check the amount. | 금액은 이전과 같습니다. 금액을 확인해 주세요. | 金額は前回のままです。ご確認ください。 |
 | Nothing to get | You get nothing in this offer now. Add a replacement or money. | 지금 이 제안에서 받는 것이 없습니다. 대체할 오브젝트나 금액을 추가해 주세요. | このオファーで受け取るものがなくなりました。代わりのObjektか金額を追加してください。 |
+| Nothing to give | You give nothing in this offer now. Add a replacement or money. | 지금 이 제안에서 주는 것이 없습니다. 대체할 오브젝트나 금액을 추가해 주세요. | このオファーで渡すものがなくなりました。代わりのObjektか金額を追加してください。 |
 | Can't be fixed | This offer can't be fixed | 이 제안은 수정할 수 없습니다 | このオファーは修正できません |
 | Can't be fixed, hint | There is a newer offer in your chat, or it wasn't cancelled over an objekt. | 채팅에 더 새로운 제안이 있거나, 오브젝트 때문에 취소된 제안이 아닙니다. | チャットに新しいオファーがあるか、Objektが理由でキャンセルされたオファーではありません。 |
+
+"Left" is all the site knows: a spin also takes an objekt out of the wallet, and its owner sent it to nobody. The line says what happened to the objekt, not what the person did. "Several" takes the place of {objekt} in every line: "Lynn 312Z #301 and 2 more left your wallet".
+
+The strings from Button down belong to step 2.
 
 The mark for `not_transferable` is the existing `offer_flag_not_transferable`. The marks use the tile's `mark` and `dim` (`objekt-tile.tsx`) and the sheet rows of `offer-side-list.tsx`; no new component is needed.
 
@@ -97,7 +102,7 @@ It depends on nothing else. A check for a live block would make the button's abs
 The button links to `/trade/@<handle>/offer?conversation=…&fix=<id>`. The loader calls a new read, `offer.fix({ offerId })`, which returns the cancelled offer's view, its collections, the ids that may be kept, the gives the partner asked for, the ids left out, and the sets that are still whole.
 
 - It returns null when the viewer is no party, the offer was not cancelled over an objekt, or the conversation has a newer offer. All show the same empty state, `This offer can't be fixed`.
-- It checks every specific objekt live (owner, transferable, not in a trade in progress, or already sent to the other party) and leaves out what can't go. `gone` alone is not enough: another objekt can go after the cancel, and old offers have no marks.
+- It checks every specific objekt live (owner, transferable, not in a trade in progress, or already sent to the other party) and leaves out what can't go. `gone` is not read here: another objekt can go after the cancel, one that went is free again when the trade that took it is cancelled, and old offers have no marks. The card keeps its words and marks either way, since they say what ended the offer.
 - When the partner is blocked or can't trade it refuses `not_accepting`, as `offerCandidates` does. The loader then starts a plain request to the conversation, so `BuilderRefused` shows the words Make offer shows.
 
 *Letting `counter` accept a cancelled offer* was rejected: `counter` means "end this open offer" in the loader, the send and the builder's texts, and each would need the second meaning.
@@ -125,15 +130,20 @@ Under the conversation lock the send reads again whether the named offer is stil
 - `answers` is true when the partner sent the cancelled offer. The post choice then behaves as in a counter: no post until a new ask. When it is false, the start post is the cancelled offer's.
 - The title and the button are those of a new offer.
 - The note is filled in only when the presser wrote it.
+- An empty side speaks inside its own box, the empty state at the end of `SideColumn`: the text about getting or giving nothing takes the place of "Nothing yet…". A second line below the box would say nearly the same thing twice. A pure function picks the text from the picks, the money and whether the request is a fix; `SideColumn` gets the text.
+- That box is a plain paragraph today, so a screen reader does not hear it change. In a fix it goes into a wrapper with `role="status"` that stays mounted, and is empty while the side has picks (`empty:sr-only`, as the blocked picks banner above it does). The wrapper has no role on other offers, so they announce nothing new.
+- The left-out line stands above You give and You get and below Offer on, as one line in the neutral style `rule` has in `SideColumn`. What was left out can come from both sides, and it must be seen before the picks are judged. Inside a column it would need two lines; the header's status area is for matches that were added. It stays while the page is open, whatever is picked.
+- The money line stands with the money fields, under the amount.
 - Whole sets come as set picks. The other asks that came from a set are marked `setGone`, since `resolveGetAsks` would otherwise add the whole set again once for each of them.
 
 ### 11. The cases the brief asked about
 
 | Case | What happens |
 | --- | --- |
-| Nothing left on a side | The page opens with that side empty. A line says so when the presser would get nothing. With both sides empty, Send is disabled, as today. |
+| Nothing left on a side | The page opens with that side empty. Its box says that the presser gets or gives nothing now, unless money covers it. With both sides empty, the boxes read as today and Send is disabled, as today. |
 | The conversation has a newer offer, open or ended | No button on the old card. The address says the offer can't be fixed. |
 | An offer arrives while the page is open | The existing open-offer line shows, and Send counters or replaces that offer. |
+| An objekt that went is available again | It is in the page, and nothing says it was left out. |
 | Another objekt went since | Left out when the page opens, and named. Between opening and Send, the existing refusal names it. |
 | The partner can't trade, or a block exists | The button stays. The page says "This person isn't accepting messages". |
 | The post is closed or gone | The page opens. The rules of a new offer apply, and picks that don't fit say why. |
@@ -146,7 +156,7 @@ Only an item with an `objekt_id` can end an offer, and both people's cards alrea
 
 - [The partner's name is twice in a notification about their own objekt] → Accepted. Leaving one out needs a second set of sentences in three languages.
 - [A transfer the indexer records late leaves a cancel unnamed] → Accepted: general words, never a wrong name. The share is measured after the deploy.
-- [Any move out of the wallet, a spin included, reads as "sent to another wallet"] → True as far as the site can see, and the same for both people.
+- [Any move out of the wallet, a spin included, reads as "left your wallet"] → True for each of them. It does not say where the objekt went, so the owner of a spun objekt may wonder which move is meant; the line names the objekt.
 - [Both people fix at once] → The second send counters the first, or is refused when it keeps something only the cancelled offer allowed.
 - [`fixes` widens what can be asked for] → Only for objekts the partner put up in this conversation, only on its newest offer, and the partner must still accept.
 - [More work inside the accept transaction] → One update on the items of the offers it cancels, by `offer_id`. The indexer read stays outside.
@@ -154,15 +164,27 @@ Only an item with an `objekt_id` can end an offer, and both people's cards alrea
 
 ## Migration Plan
 
+Two steps, each merged and deployed alone. They stay one OpenSpec change: step 2 rests on the same requirements (which offers were cancelled over an objekt, what the card says), and splitting would need a second proposal that repeats them. The change is archived after step 2.
+
+**Step 1, the names and marks** (Decisions 1 to 6): the card and the notification say who and which objekt. No string, doc or screen mentions fixing an offer.
+
 1. **Migration.** `ALTER TABLE offer_item ADD COLUMN gone boolean DEFAULT false NOT NULL`, after `SELECT set_config('lock_timeout','3s',true)` as `20261224172046_offer_ask` does. A constant default does not rewrite the table. It runs first: the new API and worker both name the column. It also runs on the local copy the dev site uses.
 2. **Worker and web, in either order.** A new worker with an old web writes marks and payloads the old web ignores. A new web with an old worker shows the general words for the worker's cancels.
 3. **Rollback.** Either image can go back alone: the column has a default and old code never names it. The column stays.
 
 Offers cancelled before both are live keep the general words. There is no backfill.
 
+**Step 2, Fix this offer** (Decisions 7 to 11): the web alone, which also serves the API. No migration: a fix stores nothing about the offer it fixes, and the page finds what can't go by the live check, not by `gone`. No worker deploy: the worker writes and reads nothing new. A tab loaded before the deploy has no button and sends no `fixes`, which is optional. The web can go back alone.
+
 ## After the deploy
+
+Step 1:
 
 - Read-only: the first offers cancelled for each reason have marks on the right side, and their notifications have `gone`.
 - Read-only, after a week: the share of `token_moved` cancels with no mark. In the 30 days before, 37 of 800 could not be settled from the transfers; a much higher share means the check in Decision 3 is too strict.
+- Sentry: new errors from the accept and the offer upkeep.
+
+Step 2:
+
 - Read-only, after 30 days: how many cancelled offers were followed by a new offer in the same conversation within a day, and how many of those were accepted, against the 30 days before.
-- Sentry: new errors from the accept, the offer upkeep, `offer.fix` and the offer page.
+- Sentry: new errors from `offer.fix`, sending an offer and the offer page.
