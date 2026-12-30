@@ -9,10 +9,10 @@ The post composer sets one deal in two places, with the numbers flipped: "Ratio 
 - **One ratio per post, in words.** The composer gets one line, "Any [2] of mine for [1] of theirs", behind a quiet "Add ratio". On Trade the arrow between the sides carries it, "2 ⇄ 1" on a wide screen and "Any 2 for 1 of yours" on a phone, and tiles stop repeating it. The two "Ratio for all" buttons and the "me:you" label go.
 - **One objekt or rule may differ.** "This one for [10] of theirs" replaces the post's ratio for that objekt; the two never multiply. The opened post names a single one ("Lynn 312Z #1 for 10 of yours") and says "Marked objekts have their own ratio" for more. Small tiles keep "1:10".
 - **Up to 99**, typed in a number field. Numbers stay as typed; only 1 and 1 is no ratio.
-- **In an offer**, picks that divide evenly get a sum ("These for 3 of yours. You give 2."); others show the post's ratio with no sum. Still never enforced.
+- **In an offer**, picks that divide evenly get a sum ("These for 3 of yours. You give 2."); others show the post's ratio with no sum. An objekt the owner gives more for says so under You give. Still never enforced.
 - **Sets** are their own deal and ignore the post's ratio.
 - **Lists**: a list in a post points to the post for its ratio. A list in no post keeps "Ratio for all", in the same words.
-- **Old posts**: one side set becomes the sentence. Both sides set stay and read as today until the owner replaces them.
+- **Old posts**: one side set becomes the sentence, in a step the owner runs once the new web is live. Both sides set stay and read as today until the owner replaces them.
 - The API's feed posts carry the ratio. An item of such a post carries only its own ratio, no longer its list's repeated on every tile.
 
 ## Non-goals
@@ -39,7 +39,7 @@ None.
 ## Impact
 
 - **Routes**: `/trade`, `/trade/new`, Edit post, person and post pages under `/trade/@{handle}`, the offer page, `/list` and list pages, `/api/v1/trade/people`, `/api/v1/trade/lists/{listId}/items`, `/api/v1/lists/{slug}`.
-- **Database**: one migration. Two columns on `trade_post`, two on `offer`, wider checks on `lists`, `list_entries` and `list_rule`, and a one-time fill of old posts.
-- **Code**: `packages/db`, `packages/api`, `apps/web`. The worker reads no ratio.
-- **Order**: the code starts after `name-cancelled-offer-objekt` is merged, since both change the offer card and may change `offer`.
+- **Database**: one migration. Two columns on `trade_post`, two on `offer`, wider checks on `lists`, `list_entries` and `list_rule`. Then a script fills old posts once.
+- **Code**: `packages/db`, `packages/api`, `apps/web`. The worker app only holds the script; it reads no ratio.
+- **Order**: the code starts after both steps of `name-cancelled-offer-objekt` are merged, since both change the offer card and may change `offer`.
 - Discord output and share images show no ratio, as today.

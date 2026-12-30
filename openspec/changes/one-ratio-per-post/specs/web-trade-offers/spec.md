@@ -50,7 +50,7 @@ Where a have post has a ratio and no sum can be told, the line under You get SHA
 
 #### Scenario: A give they give more for
 - **WHEN** the post trades any 2 for 1, its Want has Xinyu 318Z at its own 3, and the sender gives Xinyu 318Z for 2 objekts
-- **THEN** the line under You get reads "Any 2 for 1 of yours.", and no line shows under You give
+- **THEN** the line under You get reads "Any 2 for 1 of yours.", with no sum, and the line under You give reads "3 of theirs for your Xinyu 318Z."
 
 #### Scenario: Only a set with no number
 - **WHEN** the post trades any 3 for 1 and You get holds only a set of 4 with no number and no ratio on its objekts
@@ -59,6 +59,64 @@ Where a have post has a ratio and no sum can be told, the line under You get SHA
 #### Scenario: With a top-up
 - **WHEN** the line is the post's ratio alone and the sender adds a top-up
 - **THEN** the line stays as it is
+
+### Requirement: Ratio chip on what you give
+While Offer on names a have post, each objekt under You give SHALL carry the ratio its collection has on that post's Want (see Which want ratio a give takes) as a chip, "3:1", with "3 of theirs for your {objekt}" as its title and accessible name. That is so with or without a ratio of the post. One that follows the post's ratio, one past the want count, one that only rules with different ratios want, and in a counter one the partner asked for SHALL carry none.
+
+#### Scenario: Post with a ratio
+- **WHEN** the post trades any 2 for 1, its Want has Xinyu 318Z at its own 3 and Nien 205Z with none, and the sender gives both
+- **THEN** Xinyu 318Z carries "3:1", read as "3 of theirs for your Xinyu 318Z", and Nien 205Z carries no chip
+
+#### Scenario: Post with no ratio
+- **WHEN** the post has no ratio, its Want has Xinyu 318Z at 3 and Nien 205Z with none, and the sender gives both for 1 objekt
+- **THEN** the line reads "4 of theirs for these. You ask for 1.", and Xinyu 318Z alone carries "3:1"
+
+#### Scenario: Past the want count
+- **WHEN** the Want has Xinyu 318Z once, at 3, and the sender gives two copies
+- **THEN** the first carries "3:1", and the second carries no chip and reads "They want 1"
+
+#### Scenario: One for one
+- **WHEN** the post trades any 2 for 1 and its Want has Xinyu 318Z at its own 1
+- **THEN** Xinyu 318Z carries "1:1"
+
+#### Scenario: Two rules differ
+- **WHEN** one rule on the Want gives 2 for a collection and another gives 3, and the sender gives a copy of it
+- **THEN** it carries no chip
+
+#### Scenario: Offer on changes
+- **WHEN** the sender changes Offer on to a sale post
+- **THEN** no objekt under You give carries a ratio chip
+
+#### Scenario: Asked for in the countered offer
+- **WHEN** rin.trades asked for the user's Xinyu 318Z, and the user counters, still giving it
+- **THEN** it carries no chip: rin.trades's own offer set its terms
+
+### Requirement: A give with its own ratio is named
+On a have post with a ratio, while exactly one objekt under You give that can be sent carries that chip, a line under You give SHALL name it: "3 of theirs for your Xinyu 318Z." With two or more, two copies of one collection included, the chips SHALL say it and no line SHALL show. The line under You get SHALL stay the post's ratio alone (see A post's ratio with no sum). In a counter no line SHALL show.
+
+#### Scenario: Exactly one
+- **WHEN** the post trades any 2 for 1, its Want has Xinyu 318Z at its own 3, and the sender gives Xinyu 318Z and Nien 205Z, which follows the post
+- **THEN** the line under You give reads "3 of theirs for your Xinyu 318Z."
+
+#### Scenario: Two
+- **WHEN** the sender adds SeoYeon 204Z, which the Want has at its own 4
+- **THEN** the line under You give goes, and the two carry "3:1" and "4:1"
+
+#### Scenario: Two copies, wanted once
+- **WHEN** the Want has Xinyu 318Z once, at its own 3, and the sender gives two copies
+- **THEN** the line reads "3 of theirs for your Xinyu 318Z.", since the ratio covers one of them
+
+#### Scenario: Two copies, wanted twice
+- **WHEN** the Want has Xinyu 318Z twice, at its own 3, and the sender gives two copies
+- **THEN** both carry "3:1" and no line shows under You give
+
+#### Scenario: With a top-up
+- **WHEN** the line shows and the sender adds a top-up
+- **THEN** the line stays as it is
+
+#### Scenario: The Want can't be read
+- **WHEN** reading the Want's ratios fails
+- **THEN** no chip and no line show under You give, and the offer can be sent
 
 ### Requirement: The recipient sees their post's ratio
 On an offer that keeps the post's ratio and no number, the recipient's full card SHALL read "Your post: any 3 for 1 of theirs.", with no count beside it, wherever and whenever a number asked would show (see Who sees the comparison, and where).
@@ -113,7 +171,7 @@ In the builder, a get-side item whose have-list entry has its own ratio, or foll
 - **THEN** its card carries no chip: rin.trades's own offer set its terms
 
 ### Requirement: What they ask for the picks
-While Offer on names a have post and an objekt under You get carries a ratio, the builder SHALL show one line under it: "These for {asked} of yours. You give {given}." {asked} SHALL be the sum of the picks' ratios, one with none counting as 1 unless the post has a ratio (see What picks come to under it's ratio). {given} SHALL be the number under You give. A pick that can't be sent SHALL not count. With one objekt under You get it SHALL open "This one for {asked} of yours."
+While Offer on names a have post and an objekt under You get carries a ratio, the builder SHALL show one line under it: "These for {asked} of yours. You give {given}." {asked} SHALL be the sum of the picks' ratios, one with none counting as 1 unless the post has a ratio (see What picks come to under a post's ratio). {given} SHALL be the number under You give. A pick that can't be sent SHALL not count. With one objekt under You get it SHALL open "This one for {asked} of yours."
 
 #### Scenario: Two at 1:2 and one with no ratio
 - **WHEN** the sender picks A and B, each at ratio 2, and C with no ratio from rin.trades's "doubles", and gives 2 objekts
@@ -213,7 +271,7 @@ On a post with no ratio, the builder SHALL show neither line about ratios when n
 
 #### Scenario: Ratios on both sides
 - **WHEN** You get holds A at 1:2 and You give holds X, which their Want gives 3 for
-- **THEN** no line shows, and A keeps its chip
+- **THEN** no line shows, A keeps its chip, and X carries "3:1"
 
 #### Scenario: Any serial with different ratios
 - **WHEN** You get holds A at ratio 2 and one any-serial pick whose copies ask 2, 3 and none

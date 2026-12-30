@@ -8,7 +8,7 @@
 - The feed joins the three into one number per entry: `coalesce(entry, rule, list)` in `computePostEntries` (`api/services/trade/feed/entries.ts:197`). So a list's ratio is repeated on each of its tiles.
 - The offer side does the same: `allowedEntries` (`api/services/offer/core.ts`) and the picker (`picker/index.ts`, `picker/shared.ts`) read `entry ?? list`. `askOfPicks` (`api/schemas/offer-ask.ts`) makes the sum for both the builder and the stored offer.
 - Matching, ranking, counts and alerts read no ratio, and neither does the worker. This change keeps that.
-- **`name-cancelled-offer-objekt` is built first.** Both change the offer card and may change `offer`. The code of this change starts once that one is merged, on top of it, and its migration is generated then, so it is numbered after.
+- **`name-cancelled-offer-objekt` is built first.** Both change the offer card and may change `offer`. It ships in two steps, the names and then Fix this offer, each merged alone. The code of this change starts once both are merged, on top of them, and its migration is generated then, so it is numbered after. What the two share is in Decision 10.
 
 ## Goals / Non-Goals
 
@@ -21,7 +21,7 @@
 | Settled by the owner (2026-12-30) | Defaults chosen here (the owner may change them) |
 | --- | --- |
 | One line per post, behind Add ratio; an objekt's or rule's own ratio replaces it | Two columns on `trade_post` (Decision 1) |
-| The words, all in one pattern (Decision 9) | Old posts are filled by the migration (Decision 2) |
+| The words, all in one pattern (Decision 9) | Old posts are filled by a script, a day after the web is live (Decision 2) |
 | Up to 99, as typed; 1 and 1 is none | 1 may be an objekt's own ratio, "one for one" (Decision 4) |
 | A sum when picks divide evenly, else the ratio alone; never enforced | "Evenly" counts the post's first number (Decision 6) |
 | A set ignores the post's ratio | Swap posts only (Decision 3) |
@@ -29,6 +29,7 @@
 | One side set becomes the sentence; both sides stay until edited | "Edited" means Set one ratio, not any save (Decision 3) |
 | The ratio on the row's arrow; own-ratio lines only in the opened post | The opened post is its page and the "+N" sheet (Decision 8) |
 | Exactly one own ratio is named; more are "Marked objekts" | What counts as one, and a rule's wording (Decision 8) |
+| An objekt given at its own ratio has a chip, and a line when it is the only one; old posts are filled after the web is live | The chip shows on posts with no ratio too (Decision 6) |
 
 ## Decisions
 
@@ -48,11 +49,24 @@ One pure helper, `postRatioOf(row, leadType)` in `api/schemas/trade-ratio.ts` (t
 
 *Instead:* writing `lists.ratio` on both sides can't hold 3 for 1 with one number per list. A ratio on the lead list alone would follow a shelf list out of its post.
 
-### 2. Old posts are filled by the migration
+### 2. Old posts are filled by a script, after the web is live
 
-For every row with a have lead, or a want lead open to swaps, on Trade or not: exactly one side with a ratio in force becomes (1, N) from the have list or (N, 1) from the want list. A want list closed to swaps counts as having none, since its ratio never showed. Both sides, or neither, stay null. Sell and Buy posts are skipped. `lists.ratio` is not touched.
+**What it fills.** Every row whose `ratio_give` is null, with a have lead or a want lead open to swaps, on Trade or not: exactly one side with a ratio in force becomes (1, N) from the have list or (N, 1) from the want list. A want list closed to swaps counts as having none, since its ratio never showed. Both sides, or neither, stay null. Sell and Buy posts are skipped. `lists.ratio` is not touched.
 
-*Instead:* working it out on every read needs both lists' ratios in the feed, the list page, the offer rules and the composer, for ever. A fill does it once. Rows the old build writes between the migration and the web deploy stay null, so they read as today, and the composer fills their line when next opened.
+**When.** Not in the migration, which runs before the new web. In that gap an owner on the old build can still press Ratio for all, which writes `lists.ratio`, and a post filled already would keep the old number. So the migration adds columns only, and the fill waits until the new web serves everyone. Until then a null post reads as today (Decision 1), so nothing on the site needs the fill to hurry.
+
+**At least a day after the deploy,** because a tab opened before it keeps the old buttons. On an unfilled post, a press there still changes what the post says. On a filled one it only changes the list's own number, which sleeps. A day leaves few such tabs; the few that remain lose that one press, and the composer shows the owner the true ratio.
+
+**The owner always wins.** The new web writes both columns whenever it saves a Swap post's ratio, (1, 1) for "none" included, and the fill's `UPDATE` tests `ratio_give IS NULL` on the row it writes. A save that commits while the fill waits on that row is therefore kept too.
+
+**A script, not a later migration:** `apps/worker/src/script/fill-post-ratios.ts`, in the pattern of `fix-transferability.ts` there.
+- A dry run by default, on a connection that must be read-only: it prints how many posts it would fill from each side, how many have both sides, and a sample. `--apply` writes, in one transaction with a short `lock_timeout`, and writes the ids and values to a new file. Running it again changes nothing.
+- `--undo <file>` sets the rows of that file back to null, only while they still hold the filled values. The rollback needs it.
+- A migration can do none of these. It would also have to be held back in git until the web is live, since the migrate app runs every pending one at once.
+
+`trade_post` rows are read from the database on each request, and the cached entries hold no post ratio, so the fill needs no cache cleared. It bumps nothing.
+
+*Instead:* working it out on every read needs both lists' ratios in the feed, the list page, the offer rules and the composer, for ever.
 
 ### 3. Which posts have the line, and the composer
 
@@ -83,7 +97,7 @@ For every row with a have lead, or a want lead open to swaps, on Trade or not: e
 
 - **Post deleted, taken off, or the list leaves it:** nothing to do. The list's number was never changed and applies again. The post's ratio goes with the row, or waits on it for Post again.
 - **List with a ratio put in a post:** it fills the line (Decision 3), and sleeps after Post.
-- **Edit form** of a list on Trade in a Swap post: no field, the post's ratio in words, and the form's Edit post. For an old post with both sides set, the list's own in words instead. A list in a Sell or Buy post keeps the field.
+- **Edit form** of a list on Trade in a Swap post: no field, the post's ratio in words, and the form's Edit post. For a post that has never said its ratio, the list's own in words instead. A list in a Sell or Buy post keeps the field.
 - `GET /lists/{slug}` gives `ratio` (in force) and `postRatio`. `toPublicList` (`api/services/list/read.ts`) already reads the rows that hold the list.
 
 *Instead:* clearing `lists.ratio` at Post would delete what the owner typed, and leave nothing for a list that outlives its post.
@@ -97,15 +111,25 @@ For a post at any G for T, over the picks that can be sent:
 | Pick | Adds |
 | --- | --- |
 | `n` copies that follow the post, together | `n / G × T`, when `n` is a multiple of G |
-| A copy with its own ratio R | R |
+| A copy under You get with its own ratio R | R |
 | A set with a number | That number |
 | A set with none | Each objekt's own ratio, 1 for one without. Never the post's |
 
 - **Example the owner asked for:** any 2 for 1, Lynn at 2. Two ordinary objekts and Lynn come to 1 + 2 = 3.
 - **"Evenly" means a multiple of G,** not that `n × T / G` is whole. At "any 4 for 4", two picks would come to 2 by the second test, but the owner wrote 4 for 4 to swap in fours.
-- **The ratio alone, with no sum:** `n` is not a multiple of G; an any-serial pick covers copies with different ratios; a give has its own ratio on the Want (two prices for one deal, and nothing says which wins); the Want's ratios can't be read; nothing is picked yet.
+- **The ratio alone, with no sum:** `n` is not a multiple of G; an any-serial pick covers copies with different ratios; a give has its own ratio on the Want (two prices for one deal, and nothing says which wins), and then You give says what it goes for, below; the Want's ratios can't be read; nothing is picked yet.
 - **No line:** only sets with no number and no ratio are picked. A sale or Buy post, no post, or a counter, as today.
 - A post with no ratio, or an old one with both sides set, behaves as today, with "3 of theirs for this one" under You give.
+
+**What a give goes for.** The builder already reads the Want's ratios for the gives (`wantRatios`, `giveWantedOptions`). With "Any 2 for 1 of yours." alone, a sender whose Xinyu goes for 3 would never learn it and might ask for 2. So:
+
+- **Chip.** A give the Want has at a ratio carries "3:1" on its tile in `SideColumn`, which today passes a badge for You get only. Its words name the objekt, "3 of theirs for your Xinyu 318Z", since "mine" would be the wrong person here.
+- **Which copies.** Those the want count covers, in the order `giveMarks` counts them: a copy that reads "They want 1" has no chip. Gives are always single copies, so one tile is one objekt.
+- **Line.** On a post with a ratio, the same words under You give when exactly one sendable give has the chip. So the builder can now show a line on each side: `builderAskText` returns one per side, and `useHeldAsk` holds the pair.
+- **On a post with no ratio the chip shows too.** "4 of theirs for these." doesn't say which of two objekts goes for 3. When You get carries a ratio as well there is no line at all, and the chip is then the only thing that tells the sender. You get's chips already show on such posts, so one rule covers both sides. The naming line stays off there: "3 of theirs for this one. You ask for 1." already says it.
+- On a post with a ratio, `wantRatiosOf` returns own ratios only, 1 included. On others it returns what it does today.
+
+**The server must read the Want more often.** `askAtSend` reads its ratios only when a pick under You get carries one (`mayHaveRatiosOnBothSides`). On a post with a ratio it must read them whenever something is given, or it would keep a sum where the builder showed none.
 
 The result gains a kind, `{ kind: "ratio", give, get }`. It carries no count of what the sender gives, since a count beside a ratio that did not divide invites a sum that isn't there.
 
@@ -163,11 +187,20 @@ English is settled for the first six rows. The rest follow the same pattern. Kor
 | Builder, one pick | This one for {n} of yours. | 이것은 내 것 {n}개와 교환하는 조건입니다. | これは、あなたの{n}点との交換です。 |
 | Builder, no sum | Any {give} for {get} of yours. | 상대 것 아무거나 {give}개와 내 것 {get}개를 교환하는 조건입니다. | 相手のどれでも{give}点と、あなたの{get}点との交換です。 |
 | Builder, under You give | {n} of theirs for these. | 이것들은 상대 것 {n}개와 교환하는 조건입니다. | これらは、相手の{n}点との交換です。 |
+| Builder, one give at its own ratio | {n} of theirs for your {name}. | 내 {name}의 조건은 상대 것 {n}개와의 교환입니다. | あなたの{name}は、相手の{n}点との交換です。 |
+| The chip on a give | {n} of theirs for your {name} | 상대 것 {n}개와 내 {name} 교환 | 相手の{n}点と、あなたの{name}を交換 |
 | Recipient's card, a sum | Your post: these for {n} of theirs. They give {m}. | 내 게시물 조건은 이것들과 상대 것 {n}개의 교환입니다. 상대가 주는 것은 {m}개입니다. | あなたの投稿の条件は、これらと相手の{n}点の交換です。相手が渡すのは{m}点です。 |
 | Recipient's card, no sum | Your post: any {give} for {get} of theirs. | 내 게시물 조건은 아무거나 {give}개와 상대 것 {get}개의 교환입니다. | あなたの投稿の条件は、どれでも{give}点と相手の{get}点の交換です。 |
 | Import problem | Ratio must be 1 to 99 | 비율은 1~99여야 합니다 | 比率は1〜99で入力してください |
 
 "You give 2.", the top-up endings, "Ratio for all" and "Set ratio" keep their strings. `ratio_me_you` and the "ask", "give" and "wants" ratio strings go. A set's label, "Set of 4 · wants 6", is an earlier decision and stays.
+
+### 10. Beside `name-cancelled-offer-objekt`
+
+- **A fix is a new offer, not a counter,** so it reads and keeps the post's ratio like any other. When it answers the partner's offer it has no post until a new ask, so it has no ratio line until then.
+- **An empty side in a fix speaks inside its own box** in `SideColumn`. The ratio line stays where the ask line is, under the box. With nothing under You get, both can show: "You get nothing in this offer now. Add a replacement or money." in the box and "Any 3 for 1 of yours." under it. They say different things, and that plan's rule that no other line repeats the box holds.
+- **The announced region is that box only.** The ratio lines stay outside it, so they are not read out with it.
+- Its lines about who ended an offer and this plan's line about what was asked sit on the same full card. This plan changes the words and kinds of its own line only.
 
 ## Risks / Trade-offs
 
@@ -176,43 +209,58 @@ English is settled for the first six rows. The rest follow the same pattern. Kor
 - [`/api/v1` clients that read `ratio` on items see it absent where a list's ratio was repeated] → The post carries `ratio`. The field was always optional. The changelog stays untouched unless the owner asks.
 - ["Mine" and "yours" on the owner's own post] → They read what visitors read. The alternative is a second set of words on the same page.
 - [The arrow's `title` can't be reached by touch] → Below `@3xl` the words show. On a wide touch screen, the post's page and "+N" say them.
+- [Between the web and the fill, old one-sided posts look as before while new ones have the sentence] → About a day, and both are right. The composer already shows the sentence for the old ones.
 - [Raised numbers invite asks nobody meets] → Shown, never enforced, and it ranks nothing.
 
 ## Migration Plan
 
-1. **Migration first,** by the owner. One file:
+1. **Migration,** by the owner. One file, columns and checks only:
    - Set `lock_timeout` to 1 s, take `lists` first, then the other tables with `NOWAIT`, so it gives up instead of queueing readers. Run it again at a quiet time.
    - Add the two columns to `trade_post` and to `offer`, with their checks.
    - Replace the three range checks. The new ones are `NOT VALID`: every row already passed the narrower one, and a scan of `list_entries` would hold the lock.
-   - Fill the old posts:
-     ```sql
-     WITH sides AS (
-       SELECT tp.id,
-              CASE WHEN lead.list_type = 'have' THEN lead.ratio END AS have_ratio,
-              CASE WHEN tp.match_have THEN
-                CASE WHEN lead.list_type = 'want' THEN lead.ratio ELSE want.ratio END
-              END AS want_ratio
-       FROM trade_post tp
-       JOIN lists lead ON lead.id = tp.lead_list_id
-       LEFT JOIN lists want ON want.id = tp.want_list_id
-       WHERE lead.list_type IN ('have', 'want')
-     )
-     UPDATE trade_post tp
-     SET ratio_give = CASE WHEN s.have_ratio IS NULL THEN s.want_ratio ELSE 1 END,
-         ratio_get = coalesce(s.have_ratio, 1)
-     FROM sides s
-     WHERE s.id = tp.id AND (s.have_ratio IS NULL) <> (s.want_ratio IS NULL);
-     ```
    - It also runs on the local `prodcopy`.
-2. **Web next.** The old build works on the new schema: it names none of the new columns and writes 2 to 5, which the wider checks take. Until the web is live, posts look as they do today.
-3. **Worker:** no deploy needed. It reads no ratio.
-4. **Rollback:** the old web image alone. The columns stay. `lists.ratio` was never changed, so old posts read as before; a ratio set only on the new line does not show until the web goes forward again. Own ratios above 5 still show, but can't be edited above 5.
+2. **Web.** The old build works on the new schema: it names none of the new columns and writes 2 to 5, which the wider checks take. Every old post is null, so both builds show it as today, also while they run side by side.
+3. **Worker:** no deploy. The script runs from a checkout.
+4. **Validate the three checks,** at any quiet time after step 1, one statement at a time and each its own transaction, with a short `lock_timeout`:
+   ```sql
+   ALTER TABLE lists VALIDATE CONSTRAINT lists_ratio_range;
+   ALTER TABLE list_rule VALIDATE CONSTRAINT list_rule_ratio_range;
+   ALTER TABLE list_entries VALIDATE CONSTRAINT list_entries_ratio_range;
+   ```
+   Reads and writes go on during the scan. It is not in the migration, or in a second one beside it: the migrate app runs all pending files in one transaction, so the scan would run under the lock step 1 holds. Nothing depends on it, since a `NOT VALID` check already holds for every new write.
+5. **Fill the old posts,** at least a day after step 2: the dry run, then `--apply` with the owner's approval, then the dry run again, which must find none (Decision 2):
+   ```sql
+   WITH sides AS (
+     SELECT tp.id,
+            CASE WHEN lead.list_type = 'have' THEN lead.ratio END AS have_ratio,
+            CASE WHEN tp.match_have THEN
+              CASE WHEN lead.list_type = 'want' THEN lead.ratio ELSE want.ratio END
+            END AS want_ratio
+     FROM trade_post tp
+     JOIN lists lead ON lead.id = tp.lead_list_id
+     LEFT JOIN lists want ON want.id = tp.want_list_id
+     WHERE lead.list_type IN ('have', 'want')
+   )
+   UPDATE trade_post tp
+   SET ratio_give = CASE WHEN s.have_ratio IS NULL THEN s.want_ratio ELSE 1 END,
+       ratio_get = coalesce(s.have_ratio, 1)
+   FROM sides s
+   WHERE s.id = tp.id AND tp.ratio_give IS NULL
+     AND (s.have_ratio IS NULL) <> (s.want_ratio IS NULL)
+   RETURNING tp.id, tp.ratio_give, tp.ratio_get;
+   ```
+
+**Rollback:** the old web image alone, before or after the fill. The columns stay. `lists.ratio` was never changed, so old posts read as before; a ratio set only on the new line does not show until the web goes forward again. Own ratios above 5 still show, but can't be edited above 5.
+
+**Going forward again after a rollback:** if the fill had run, an owner may have changed Ratio for all on the old build meanwhile, and the filled number would be the old one. So run `--undo` with the record first, deploy the web, then fill again a day later. A ratio an owner saved on the new line is not undone.
 
 ## After the deploy
 
-- Read-only: the posts filled equal the one-sided posts counted right before the migration, and no Sell or Buy post holds a ratio.
-- Read-only: `trade-post-drift.ts` finds nothing new, before and after.
+- Before the fill, read-only: the dry run's counts, and no Sell or Buy post holds a ratio.
+- After the fill, read-only: the rows filled equal the dry run just before it, less any an owner saved in between, and a second dry run finds none.
+- Read-only: `pg_constraint.convalidated` is true for the three checks.
+- Read-only: `trade-post-drift.ts` finds nothing new, before the migration, after the web and after the fill.
 - Browse, a post page, the "+N" sheet, the composer and the offer page on production, signed out and signed in, only looking.
 - `/api/v1/trade/people` carries `ratio` and `ownRatios`, and its page time is as before.
-- Read-only, after 14 days: how many posts have a ratio, how many used the line, and how many old posts still have both sides set.
+- Read-only, after 14 days: how many posts have a ratio, how many used the line, how many old posts still have both sides set, and how many one-sided posts are null again, from old tabs. If any, fill once more.
 - Sentry: new errors from `savePost`, the feed, the list page and the offer page.

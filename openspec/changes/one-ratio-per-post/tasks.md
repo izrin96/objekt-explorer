@@ -2,20 +2,21 @@
 
 Read `design.md` first; it names the decisions. Paths are as there: `api/` is `packages/api/src/`, `list/`, `trade/` and `offers/` are under `apps/web/src/features/`.
 
-Rules for every task: start only once `name-cancelled-offer-objekt` is merged and this branch is on top of it. No `git stash`, use a WIP commit. No write to production, no migration there. Strings go in `en`, `ko` and `ja` together, from the table in design.md, Decision 9.
+Rules for every task: start only once both steps of `name-cancelled-offer-objekt` are merged and this branch is on top of them. No `git stash`, use a WIP commit. No write to production, no migration there. Strings go in `en`, `ko` and `ja` together, from the table in design.md, Decision 9.
 
 "Gate" below means `bun run lint`, `bun run typecheck` and, where the package has them, `bun run test` and `bun run build`, all passing in each package the task touched.
 
 ## 1. Database
 
-- [ ] 1.1 In `packages/db/src/schema.ts`, add `ratioGive` and `ratioGet` to `tradePost`, `askRatioGive` and `askRatioGet` to `offer`, with the checks of Decisions 1 and 7, and widen the three range checks (Decision 4). Generate the migration, then edit it by hand to the lock order, `NOT VALID` checks and fill of the Migration Plan. Verify: it is numbered after the migration of `name-cancelled-offer-objekt`; generating again finds no difference; gate.
-- [ ] 1.2 Run it on a scratch copy of the local database holding one post of each case: have side set, want side set, both, neither, want list closed to swaps, Sell with a want list that has a ratio, Buy, off Trade, want-led Swap. Verify: only the one-sided Swap posts are filled, the right way round, `lists.ratio` is unchanged, and the checks refuse one column alone, 0, 100, and a ratio beside `ask_count`. Then run it on `prodcopy` and note the time of each statement.
-- [ ] 1.3 With the old build (`main`) on the migrated scratch database, make a post, set Ratio for all, edit a filled post and send an offer. Verify: each works, and a filled post keeps its two columns through the edit.
+- [ ] 1.1 In `packages/db/src/schema.ts`, add `ratioGive` and `ratioGet` to `tradePost`, `askRatioGive` and `askRatioGet` to `offer`, with the checks of Decisions 1 and 7, and widen the three range checks (Decision 4). Generate the migration, then edit it by hand to the lock order and `NOT VALID` checks of the Migration Plan. It fills nothing. Verify: it is numbered after the migration of `name-cancelled-offer-objekt`; generating again finds no difference; gate.
+- [ ] 1.2 Run it on a scratch copy of the local database, then on `prodcopy`, and note the time of each statement. Verify: every `trade_post` row has two nulls; the checks refuse one column alone, 0, 100, and a ratio beside `ask_count`; the three `VALIDATE CONSTRAINT` statements pass, and a read and a write of `list_entries` in a second session finish while the third runs.
+- [ ] 1.3 With the old build (`main`) on the migrated scratch database, make a post, set Ratio for all, edit a post and send an offer. Verify: each works, and every post it touched still has two nulls.
+- [ ] 1.4 Write `apps/worker/src/script/fill-post-ratios.ts` (Decision 2): dry run, `--apply` with a record file, `--undo`. Verify on the scratch database, with one post of each case (have side set, want side set, both, neither, want list closed to swaps, Sell with a want list that has a ratio, Buy, off Trade, want-led Swap, and rows already holding a ratio and 1, 1): the dry run refuses a writable connection and writes nothing; `--apply` fills only the one-sided Swap posts that were null, the right way round; `lists.ratio` is unchanged; a second run changes none; `--undo` clears only rows still holding the filled values. In two sessions, save a ratio on a row while the fill waits for it: the saved one stays. Gate.
 
 ## 2. Server: the rules in one place
 
 - [ ] 2.1 In `api/schemas/trade-ratio.ts`: the two ranges, `postRatioSchema`, `postRatioOf` and `listRatioInForce` (Decisions 1, 4, 5), and a helper that drops an own 1 with nothing to follow. Remove `TRADE_RATIOS`. Tests: null, 1 and 1, a pair, a Sell row with columns filled, a want lead closed to swaps, a list on and off Trade. Verify: tests and gate.
-- [ ] 2.2 In `api/schemas/offer-ask.ts`, give the have kind of `PostAsks` its `ratio` and `OfferAsk` the kind `ratio` (Decision 6). Tests, at least: any 2 for 1 with two ordinary picks and Lynn at 2 comes to 3; Lynn alone at 2 comes to 2; 4 for 4 with 8 and with 2; 1 for 2 with 3; 3 for 1 with 4; an own 1; a set with a number, with none, and alone; any-serial copies that agree, differ, and mix own with following; a give with its own ratio; unreadable Want; nothing picked; a post with no ratio gives every result it gave before. Verify: the old tests pass unchanged but for the new field; gate.
+- [ ] 2.2 In `api/schemas/offer-ask.ts`, give the have kind of `PostAsks` its `ratio` and `OfferAsk` the kind `ratio` (Decision 6). Tests, at least: any 2 for 1 with two ordinary picks and Lynn at 2 comes to 3; Lynn alone at 2 comes to 2; 4 for 4 with 8 and with 2; 1 for 2 with 3; 3 for 1 with 4; an own 1; a set with a number, with none, and alone; any-serial copies that agree, differ, and mix own with following; a give with its own ratio, and with its own 1; unreadable Want; nothing picked; a post with no ratio gives every result it gave before. Verify: the old tests pass unchanged but for the new field; gate.
 
 ## 3. Server: posts and lists
 
@@ -26,8 +27,8 @@ Rules for every task: start only once `name-cancelled-offer-objekt` is merged an
 
 ## 4. Server: offers
 
-- [ ] 4.1 `allowedEntries`, `picker/theirs.ts`, `picker/index.ts` and `picker/shared.ts` read own ratios and the post's: `PartnerPost` gains `ratio`, and a pick's `ratio` is its own or its list's in force. On a list that hides serials nothing new names a copy. Verify: tests of `offer-entry-ratio`, `offer-per-list` and `offer-prefill` for a post with a ratio; gate.
-- [ ] 4.2 `askAtSend`, `askColumns` and `askView` keep and return the ratio kind (Decision 7), for the recipient only, and nothing in a counter. Verify: tests of `lib/offer-ask` for a sum, a ratio, nothing asked, a counter and a fix of a cancelled offer; gate.
+- [ ] 4.1 `allowedEntries`, `picker/theirs.ts`, `picker/index.ts` and `picker/shared.ts` read own ratios and the post's: `PartnerPost` gains `ratio`, and a pick's `ratio` is its own or its list's in force. `wantRatiosOf` returns own ratios only, 1 included, for a post with a ratio, and what it does today for others (Decision 6). On a list that hides serials nothing new names a copy. Verify: tests of `offer-entry-ratio`, `offer-per-list`, `offer-prefill` and `wantRatiosOf` for a post with a ratio (by hand, by rule, rules that differ, an own 1, a list ratio that sleeps); gate.
+- [ ] 4.2 `askAtSend`, `askColumns` and `askView` keep and return the ratio kind (Decision 7), for the recipient only, and nothing in a counter. On a post with a ratio, `askAtSend` reads the Want's ratios whenever something is given, not only when a pick carries one. Verify: tests of `lib/offer-ask` for a sum, a ratio, nothing asked, a counter and a fix of a cancelled offer; on a local copy, picks that all follow the post, given for an objekt with its own ratio on the Want, keep the ratio and no number; gate.
 - [ ] 4.3 Update `packages/api/docs/offers.md`. Verify: `bunx oxfmt --check packages/api/docs` and gate.
 
 ## 5. Web: words, fields and lists
@@ -40,6 +41,7 @@ Rules for every task: start only once `name-cancelled-offer-objekt` is merged an
 
 - [ ] 6.1 `RatioLine` above the sides, its state in `composer/page.tsx`, what a save sends, the leave dialog and Save's rule (Decision 3). Remove `ListRatioControl`. Put the fill rule and "is it changed" in a module with tests: a followed list, both lists, typed first, an old one-sided row, an old both-sided row, a removed line, a switch to Sell and back. Verify: tests and gate.
 - [ ] 6.2 An old post with both sides set, and Wants of a Sell post with a list ratio (Decision 3). The preview and All objekts show chips for own ratios only, and `preview-rules.tsx` takes the new field. Verify in the local app: each case in `web-trade-browse`, Posts from before the one ratio and A Sell post's Wants with a ratio; gate.
+- [ ] 6.3 Test the time between the web and the fill, on a scratch database with the new web: on one-sided old posts, save a new ratio, remove the ratio, rename only, change Ratio for all from a tab of the old build, and leave one alone. On an old both-sided post, rename only. Then run the fill. Verify: the saved ratio, the removed one (1, 1) and the renamed one (its filled line) are as the owner left them; the tab's change is what the fill stores; the one left alone is filled; the both-sided post is still null.
 
 ## 7. Web: Trade
 
@@ -50,16 +52,18 @@ Rules for every task: start only once `name-cancelled-offer-objekt` is merged an
 ## 8. Web: offers
 
 - [ ] 8.1 `offers/ask-text.ts` words the builder's and the card's lines, and `builder/form.tsx`, `use-held-ask.ts`, `offer-body.tsx`, `candidate-tile.tsx` and `serial-dialog.tsx` take the post's ratio. Verify: tests of `ask-text` for each line of Decision 9 with and without a top-up, and of `post-items`; gate.
-- [ ] 8.2 Verify in the local app, with two local accounts: any 2 for 1 with Lynn at 2 reads 3; an uneven pick reads the post's ratio; the recipient's card reads the same after the owner changes the post; a counter shows none; an offer sent before the migration still reads right; the lines of `name-cancelled-offer-objekt` on the same card are as they were. Update `apps/web/docs/offers.md`. Gate.
+- [ ] 8.2 What a give goes for (Decision 6): the chip on You give's tiles in `builder/side-column.tsx` from `wantRatios` and `giveMarks`, and the naming line, with `builderAskText` and `useHeldAsk` holding a line per side. Put which gives carry a chip, and which one is named, in a pure module. Tests: one, two, two copies wanted once and twice, a give that can't be sent, an own 1, rules that differ, a give that follows the post, a post with no ratio, both sides with a ratio, a sale post, a counter with an asked give, an unread Want; and the strings with and without a top-up. Verify in the local app that the chip is read as "3 of theirs for your Xinyu 318Z", and that neither line flickers while the Want is read; gate.
+- [ ] 8.3 Verify in the local app, with two local accounts: any 2 for 1 with Lynn at 2 reads 3; an uneven pick reads the post's ratio; the recipient's card reads the same after the owner changes the post; a counter shows none; an offer sent before the migration still reads right; the lines of `name-cancelled-offer-objekt` on the same card are as they were; a fix with an empty You get on a post with a ratio shows that change's text in the box and the ratio under it. Update `apps/web/docs/offers.md`. Gate.
 
 ## 9. Whole change
 
 - [ ] 9.1 A screen review of the composer, a Trade row, the post's page, the "+N" sheet, the list page, the Edit form, the offer page and the offer card: at 390 and 1280 px, light and dark, in `en`, `ko` and `ja`, by keyboard and with a screen reader's names. Fix what it finds. Gate.
 - [ ] 9.2 `bun run check` and `bun run build` pass at the root, and no `me:you` or `TRADE_RATIOS` is left in the code.
-- [ ] 9.3 Update the `AGENTS.md` of each touched package whose conventions or traps changed (`packages/db`, `packages/api`, `apps/web`, root), or state in the commit that none did.
+- [ ] 9.3 Update the `AGENTS.md` of each touched package whose conventions or traps changed (`packages/api`, `apps/web`, `apps/worker` for the script, root), or state in the commit that none did.
 
 ## Workflow follow-up
 
 - The owner has a native reader look at the Korean and Japanese strings.
-- The owner counts the one-sided posts, runs the migration, then deploys the web. Then the checks in design.md, After the deploy.
+- The owner runs the migration, deploys the web, validates the three checks at a quiet time, and at least a day after the web runs the fill: dry run, approval, `--apply`. Then the checks in design.md, After the deploy.
+- Archive only after the fill.
 - Archive the change after the owner's review.

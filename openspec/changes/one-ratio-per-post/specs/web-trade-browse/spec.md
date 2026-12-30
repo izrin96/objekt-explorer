@@ -82,6 +82,14 @@ A Swap post made before posts had one ratio, on Trade or not, whose lists had "R
 - **WHEN** "spares" had 1:2 and "binary hunt" 2:1 in one post
 - **THEN** its Has tiles still show "1:2" and its Wants tiles "2:1", and the post shows no sentence
 
+#### Scenario: The owner was first
+- **WHEN** the owner of a post with one side set saves a ratio on the new line, or removes it, before old posts are converted
+- **THEN** the post keeps what the owner saved, and converting old posts leaves it
+
+#### Scenario: Before old posts are converted
+- **WHEN** a reader sees a post with one side set after the new line is live and before old posts are converted
+- **THEN** it reads as it did, a chip on each tile of that side
+
 #### Scenario: Renamed only
 - **WHEN** the owner of that post changes its name and saves
 - **THEN** both ratios stay as they were
