@@ -86,7 +86,7 @@ export const isInside = (path: string, folder: string): boolean =>
 /** Orca keeps idle shells open in every workspace. */
 export const isWork = ({ name }: Process): boolean => !/^(zsh|bash|sh|fish|login)$/.test(name);
 
-export type Running = { parent: number; command: string };
+type Running = { parent: number; command: string };
 
 export const commandLines = (ps: string): Map<number, Running> =>
   new Map(

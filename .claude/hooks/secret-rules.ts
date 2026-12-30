@@ -1,4 +1,4 @@
-export type Secret = { name: string; value: string };
+type Secret = { name: string; value: string };
 
 // The root .env keeps earlier production addresses as comments, and those still work.
 const ASSIGNMENT =
