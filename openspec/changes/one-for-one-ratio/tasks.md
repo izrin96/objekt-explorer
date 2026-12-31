@@ -15,9 +15,9 @@
 
 ## 3. The composer
 
-- [ ] 3.1 In `ratio-line.ts`, `ratioToSend` sends `typed: true` with a line and 1 and 1 alone for none, `ratioChanged` tells the two apart, and `offersMeet` and `sideFollows` treat 1 and 1 as any pair. In `ratio-line-item.tsx` the badge shows at 1 and 1. Take out `isNoRatio` from both. Verify: `ratio-line.test.ts` has the cases of Decision 4, its cases that call 1 and 1 none are changed, and Remove ratio on a post with none is still no change; gate.
-- [ ] 3.2 Look at it in the local app: Add ratio left as it opens, both fields emptied, Remove ratio, Edit post on a post at 1, 1 and on one at 1 for 1, a followed list with a ratio, a post with only Wants, an old post with both sides set; at 390 and 1280 px, light and dark, in three languages, by keyboard. Verify: each reads as its scenario in `specs/web-trade-browse/spec.md`, and the table holds what Decision 2 says after each save.
-- [ ] 3.3 Correct `apps/web/docs/trade.md`, Trade ratio and Post composer. Verify: `grep -rn "1 and 1" apps/web/docs apps/web/src` finds no line that calls it no ratio; format check passes.
+- [x] 3.1 In `ratio-line.ts`, `ratioToSend` sends `typed: true` with a line and 1 and 1 alone for none, `ratioChanged` tells the two apart, and `offersMeet` and `sideFollows` treat 1 and 1 as any pair. In `ratio-line-item.tsx` the badge shows at 1 and 1. Take out `isNoRatio` from both. Verify: `ratio-line.test.ts` has the cases of Decision 4, its cases that call 1 and 1 none are changed, and Remove ratio on a post with none is still no change; gate.
+- [x] 3.2 Look at it in the local app: Add ratio left as it opens, both fields emptied, Remove ratio, Edit post on a post at 1, 1 and on one at 1 for 1, a followed list with a ratio, a post with only Wants, an old post with both sides set; at 390 and 1280 px, light and dark, in three languages, by keyboard. Verify: each reads as its scenario in `specs/web-trade-browse/spec.md`, and the table holds what Decision 2 says after each save.
+- [x] 3.3 Correct `apps/web/docs/trade.md`, Trade ratio and Post composer. Verify: `grep -rn "1 and 1" apps/web/docs apps/web/src` finds no line that calls it no ratio; format check passes.
 
 ## 4. Whole change
 
