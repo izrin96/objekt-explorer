@@ -378,6 +378,20 @@ type OwnedNarrowing = {
   where?: SQL;
 };
 
+/** The objekt's collection is held twice or more, transferable, over all the addresses together. */
+export function isExtra(addresses: string[]) {
+  const held = alias(objekts, "held");
+  return inArray(
+    objekts.collectionId,
+    indexer
+      .select({ id: held.collectionId })
+      .from(held)
+      .where(and(inArray(held.owner, addresses), eq(held.transferable, true)))
+      .groupBy(held.collectionId)
+      .having(sql`count(*) >= 2`),
+  );
+}
+
 /** What the addresses hold, narrowed; the callers add ordering and limits. */
 export function ownedQuery(
   addresses: string[],
@@ -447,10 +461,13 @@ export async function ownedGroupPage(
     filters,
     slugs,
     where,
+    groupsWhere,
     exclude,
     order = { sort: "default" },
     first,
   }: OwnedNarrowing & {
+    /** a condition on whole collections; one on copies goes in `where` */
+    groupsWhere?: SQL;
     exclude?: readonly string[];
     order?: PickerOrder;
     first?: readonly string[];
@@ -466,7 +483,7 @@ export async function ownedGroupPage(
         n: sql<number>`count(*)::int`.as("n"),
       })
       .from(objekts)
-      .where(mine)
+      .where(and(mine, groupsWhere))
       .groupBy(objekts.collectionId),
   );
   const byNo = order.sort === "collectionNo";

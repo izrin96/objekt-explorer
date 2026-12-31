@@ -370,6 +370,7 @@ export const addCandidatesInputSchema = z.object({
   filters: collectionFiltersSchema.partial().optional(),
   sort: z.enum(PICKER_SORTS).optional(),
   transferableOnly: z.boolean().optional(),
+  extrasOnly: z.boolean().optional(),
 });
 export type AddCandidatesInput = z.infer<typeof addCandidatesInputSchema>;
 

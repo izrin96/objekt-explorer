@@ -10,8 +10,9 @@ import {
   type PickerView,
 } from "./picker-view";
 
-const DEFAULT: PickerView = { sort: "default", hideUntransferable: false };
-const HIDE: PickerView = { sort: "default", hideUntransferable: true };
+const DEFAULT: PickerView = { sort: "default", hideUntransferable: false, onlyExtras: false };
+const HIDE: PickerView = { sort: "default", hideUntransferable: true, onlyExtras: false };
+const EXTRAS: PickerView = { ...DEFAULT, onlyExtras: true };
 const bare = { ...NO_PICKER_FILTERS, matchOnly: false };
 const matching = { ...bare, matchOnly: true };
 const searching = { ...bare, search: "101" };
@@ -21,15 +22,22 @@ describe("viewInput", () => {
     expect(viewInput(DEFAULT)).toEqual({});
   });
   it("sends only the sort that is not the default", () => {
-    expect(viewInput({ sort: "collectionNo", hideUntransferable: false })).toEqual({
+    expect(viewInput({ ...DEFAULT, sort: "collectionNo" })).toEqual({
       sort: "collectionNo",
     });
   });
   it("sends only the switch when it is on", () => {
     expect(viewInput(HIDE)).toEqual({ transferableOnly: true });
   });
+  it("sends Only extras beside the others", () => {
+    expect(viewInput(EXTRAS)).toEqual({ extrasOnly: true });
+    expect(viewInput({ ...HIDE, onlyExtras: true })).toEqual({
+      transferableOnly: true,
+      extrasOnly: true,
+    });
+  });
   it("sends both when both are set", () => {
-    expect(viewInput({ sort: "collectionNo", hideUntransferable: true })).toEqual({
+    expect(viewInput({ ...HIDE, sort: "collectionNo" })).toEqual({
       sort: "collectionNo",
       transferableOnly: true,
     });
@@ -37,14 +45,23 @@ describe("viewInput", () => {
 });
 
 describe("viewActiveCount", () => {
-  it("counts the switch and never the sort", () => {
+  it("counts each switch and never the sort", () => {
     expect(viewActiveCount(DEFAULT)).toBe(0);
-    expect(viewActiveCount({ sort: "collectionNo", hideUntransferable: false })).toBe(0);
+    expect(viewActiveCount({ ...DEFAULT, sort: "collectionNo" })).toBe(0);
     expect(viewActiveCount(HIDE)).toBe(1);
+    expect(viewActiveCount(EXTRAS)).toBe(1);
+    expect(viewActiveCount({ ...HIDE, onlyExtras: true })).toBe(2);
   });
 });
 
 describe("emptyReason", () => {
+  it("blames Only extras before anything else", () => {
+    const extras = { reason: "extras", turnOff: true } as const;
+    expect(emptyReason(bare, EXTRAS, false)).toEqual(extras);
+    expect(emptyReason(searching, EXTRAS, false)).toEqual(extras);
+    expect(emptyReason({ ...bare, member: ["a"] }, EXTRAS, false)).toEqual(extras);
+    expect(emptyReason(matching, { ...HIDE, onlyExtras: true }, true)).toEqual(extras);
+  });
   it("says filtered when a search or facet is set, whatever the switches", () => {
     expect(emptyReason(searching, HIDE, false)).toEqual({ reason: "filtered", turnOff: false });
     expect(emptyReason({ ...matching, search: "x" }, DEFAULT, false)).toEqual({
