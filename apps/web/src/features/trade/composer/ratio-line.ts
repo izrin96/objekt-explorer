@@ -53,6 +53,16 @@ export function ratioChanged(facts: Facts, typed: TypedRatio): boolean {
   return now?.give !== before?.give || now?.get !== before?.get;
 }
 
+/** The ratio new offers must meet; a post with only Wants has no list they ask from, so none. */
+export function offersMeet(
+  line: RatioLineState,
+  sides: { have: boolean; want: boolean },
+): PostRatio | null {
+  if (line.kind !== "line" || (sides.want && !sides.have)) return null;
+  const ratio = wholeRatio(line.ratio);
+  return isNoRatio(ratio) ? null : ratio;
+}
+
 export function sideFollows(line: RatioLineState, side: RatioSide): FollowedRatio {
   if (line.kind === "both") return line[side];
   if (line.kind !== "line") return null;

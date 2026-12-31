@@ -6,6 +6,7 @@ import {
   type AskSet,
   askOfPicks,
   giveRatios,
+  missingUnderRatio,
   type OfferAsk,
   type PostAsks,
   type WantRatios,
@@ -332,7 +333,7 @@ describe("askOfPicks under a post's ratio", () => {
       is: count(2, 1),
     },
     { name: "4 for 4, 8 picked", asks: at(4, 4), get: plain(8), give: [], is: count(8, 0) },
-    { name: "4 for 4, 2 picked", asks: at(4, 4), get: plain(2), give: [], is: alone(4, 4) },
+    { name: "4 for 4, 2 picked", asks: at(4, 4), get: plain(2), give: [], is: count(4, 0) },
     {
       name: "1 for 2, 3 picked",
       asks: at(1, 2),
@@ -340,8 +341,8 @@ describe("askOfPicks under a post's ratio", () => {
       give: gives("y", 6),
       is: count(6, 6),
     },
-    { name: "3 for 1, 4 picked", asks: at(3, 1), get: plain(4), give: [], is: alone(3, 1) },
-    { name: "6 for 2 is not reduced", asks: at(6, 2), get: plain(3), give: [], is: alone(6, 2) },
+    { name: "3 for 1, 4 picked", asks: at(3, 1), get: plain(4), give: [], is: count(2, 0) },
+    { name: "6 for 2 is not reduced", asks: at(6, 2), get: plain(3), give: [], is: count(2, 0) },
     {
       name: "an own 1 replaces the post's",
       asks: at(3, 1),
@@ -378,11 +379,11 @@ describe("askOfPicks under a post's ratio", () => {
       is: count(3, 0),
     },
     {
-      name: "only a set with no number and no ratio has no line",
+      name: "only a set with no number and no ratio asks one for each objekt",
       asks: at(3, 1, { 1: set() }),
       get: inSet(1, 4),
       give: gives("y"),
-      is: null,
+      is: count(4, 1),
     },
     { name: "any serial that agrees", asks: at(2, 1), get: [anyOf(4)], give: [], is: count(2, 0) },
     {
@@ -405,7 +406,7 @@ describe("askOfPicks under a post's ratio", () => {
       get: plain(2),
       give: gives("x"),
       wants: X3,
-      is: alone(2, 1),
+      is: count(1, 1),
     },
     {
       name: "a give at its own 1",
@@ -413,7 +414,7 @@ describe("askOfPicks under a post's ratio", () => {
       get: plain(2),
       give: gives("x"),
       wants: { x: { ratio: 1 } },
-      is: alone(2, 1),
+      is: count(2, 1),
     },
     {
       name: "a give that rules want at different ratios",
@@ -460,6 +461,121 @@ describe("askOfPicks under a post's ratio", () => {
   for (const { name, is, asks = have, wants = null, ...sides } of rows) {
     test(name, () => expect(askOfPicks({ ...sides, asks, wants })).toEqual(is));
   }
+
+  type Pair = readonly [number, number];
+  type Worked = {
+    post: Pair | null;
+    get: AskPick[];
+    sets?: Record<number, AskSet>;
+    give: AskPick[];
+    wants?: WantRatios | "unknown";
+    topup?: { amount: number | null; payer: "from" | "to" };
+    asked: number | null;
+    missing: number;
+  };
+  const own = (...ratios: number[]): Pick<Worked, "give" | "wants"> => ({
+    give: ratios.flatMap((ratio, i) => gives(`own${i}-${ratio}`)),
+    wants: Object.fromEntries(
+      ratios.map((ratio, i) => [`own${i}-${ratio}`, { ratio, wantCount: 1 }]),
+    ),
+  });
+  const withPlain = ({ give, wants }: Pick<Worked, "give" | "wants">, n: number) => ({
+    give: [...give, ...gives("y", n)],
+    wants,
+  });
+  const y = (n: number) => ({ give: gives("y", n) });
+  const lynn10 = [...plain(2), get("lynn", 10)];
+  const wants6 = { 1: set({ asks: 6 }) };
+  const numberless = { 1: set() };
+
+  // design.md of enforce-post-ratio, Decision 2, row by row
+  const worked: Worked[] = [
+    { post: [8, 8], get: plain(1), ...y(1), asked: 8, missing: 7 },
+    { post: [8, 8], get: plain(9), ...y(9), asked: 16, missing: 7 },
+    { post: [2, 1], get: plain(3), ...y(2), asked: 2, missing: 0 },
+    { post: [2, 1], get: plain(3), ...y(1), asked: 2, missing: 1 },
+    { post: [1, 2], get: plain(3), ...y(4), asked: 6, missing: 2 },
+    { post: [1, 2], get: lynn10, ...y(14), asked: 14, missing: 0 },
+    { post: [1, 2], get: lynn10, ...y(13), asked: 14, missing: 1 },
+    {
+      post: [3, 1],
+      get: [...plain(3), ...inSet(1, 4)],
+      sets: wants6,
+      ...y(6),
+      asked: 7,
+      missing: 1,
+    },
+    { post: [3, 1], get: inSet(1, 4), sets: numberless, ...y(2), asked: 4, missing: 2 },
+    { post: [2, 1], get: plain(5), ...own(5), asked: 1, missing: 0 },
+    { post: [2, 1], get: plain(7), ...own(5), asked: 2, missing: 1 },
+    { post: [2, 1], get: plain(4), ...withPlain(own(3), 1), asked: 2, missing: 0 },
+    { post: [2, 1], get: plain(2), ...own(1), asked: 2, missing: 1 },
+    { post: [4, 4], get: plain(4), ...withPlain(own(1), 3), asked: 4, missing: 0 },
+    { post: [1, 2], get: plain(3), ...own(3), asked: 1, missing: 0 },
+    { post: [4, 1], get: plain(1), ...own(1, 1), asked: 1, missing: 0 },
+    { post: [2, 1], get: plain(4), give: gives("x", 2), wants: X3, asked: 2, missing: 0 },
+    { post: [2, 1], get: [...plain(2), lynn], ...own(3), asked: null, missing: 0 },
+    { post: [3, 1], get: inSet(1, 4), sets: numberless, ...own(3), asked: null, missing: 0 },
+    { post: [2, 1], get: [anyOf(1, { ratioVaries: true })], ...y(1), asked: null, missing: 0 },
+    {
+      post: [2, 1],
+      get: plain(2),
+      give: gives("x"),
+      wants: { x: { ratio: "mixed" } },
+      asked: null,
+      missing: 0,
+    },
+    { post: [2, 1], get: plain(2), ...y(1), wants: "unknown", asked: null, missing: 0 },
+    {
+      post: [1, 2],
+      get: plain(3),
+      ...y(1),
+      topup: { amount: 0.01, payer: "from" },
+      asked: 6,
+      missing: 0,
+    },
+    {
+      post: [1, 2],
+      get: plain(3),
+      ...y(1),
+      topup: { amount: 10, payer: "to" },
+      asked: 6,
+      missing: 5,
+    },
+    { post: null, get: [get("lynn", 10)], ...y(1), asked: 10, missing: 0 },
+    { post: [2, 1], get: plain(5), ...own(2, 5), asked: 1, missing: 0 },
+    { post: [2, 2], get: plain(4), ...own(2, 1), asked: 3, missing: 1 },
+  ];
+
+  test.each(worked.map((row, i) => [i + 1, row] as const))(
+    "worked case %d",
+    (_, { post, sets, wants = null, topup = null, asked, missing, ...sides }) => {
+      const asks: PostAsks = post ? at(...post, sets) : have;
+      const ask = askOfPicks({ ...sides, asks, wants });
+      expect(ask).toEqual(asked === null ? alone(...post!) : count(asked, sides.give.length));
+      const ratio = asks.kind === "have" ? asks.ratio : null;
+      expect(missingUnderRatio(ask, ratio, { get: sides.get, topup })).toBe(missing);
+    },
+  );
+
+  test("a top-up with no amount yet leaves what is missing", () => {
+    const ratio = { give: 1, get: 2 };
+    const missing = (topup: { amount: null; payer: "from" } | null) =>
+      missingUnderRatio(count(6, 4), ratio, { get: plain(3), topup });
+    expect(missing({ amount: null, payer: "from" })).toBe(2);
+    expect(missing(null)).toBe(2);
+    expect(missingUnderRatio(null, ratio, { get: plain(3), topup: null })).toBe(0);
+  });
+
+  test("nothing is missing while every pick is a kept one", () => {
+    const kept = { kept: true };
+    const missing = (...picks: { kept?: boolean; setId?: number }[]) =>
+      missingUnderRatio(count(5, 1), { give: 1, get: 5 }, { get: picks, topup: null });
+    expect(missing(kept)).toBe(0);
+    expect(missing(kept, kept)).toBe(0);
+    expect(missing(kept, {})).toBe(4);
+    expect(missing({ ...kept, setId: 1 })).toBe(4);
+  });
 });
 
 describe("giveRatios", () => {

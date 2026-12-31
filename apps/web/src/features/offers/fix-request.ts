@@ -18,6 +18,7 @@ export function fixRequest(fix: Fix, name: string): OfferRequest {
     fix: {
       id: offer.id,
       answers: fix.answers,
+      meetsRatio: fix.meetsRatio,
       asked: {
         ids: new Set(asked.objektIds),
         anyCopy: new Map(Object.entries(asked.anyCopy)),

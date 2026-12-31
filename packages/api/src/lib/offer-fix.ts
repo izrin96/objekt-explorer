@@ -6,8 +6,9 @@ import {
   OVER_OBJEKT_REASONS,
   type PartnerSet,
 } from "../schemas/offer";
+import { onlyKept } from "../schemas/offer-ask";
 import { type AskedBefore, unwantedGives } from "./offer-recipient-rules";
-import { entriesFitting, itemVerdict, type ListEntryRef } from "./offer-rules";
+import { type CreateEffect, entriesFitting, itemVerdict, type ListEntryRef } from "./offer-rules";
 
 type FixableOffer = {
   status: OfferStatus;
@@ -17,17 +18,38 @@ type FixableOffer = {
   newest: boolean;
 };
 
+const overObjekt = (offer: Pick<FixableOffer, "status" | "cancelReason">) =>
+  offer.status === "cancelled" &&
+  OVER_OBJEKT_REASONS.some((reason) => reason === offer.cancelReason);
+
 export function fixStanding(
   offer: FixableOffer,
   viewerId: string,
 ): "fixable" | "superseded" | null {
   const theirs =
-    (offer.fromUserId === viewerId || offer.toUserId === viewerId) &&
-    offer.status === "cancelled" &&
-    OVER_OBJEKT_REASONS.some((reason) => reason === offer.cancelReason);
+    (offer.fromUserId === viewerId || offer.toUserId === viewerId) && overObjekt(offer);
   if (!theirs) return null;
   return offer.newest ? "fixable" : "superseded";
 }
+
+/**
+ * `offers` runs newest first from the cancelled offer. No offer stores what it fixed, so one
+ * cancelled over an objekt right before counts.
+ */
+export function partnerAnswered(
+  offers: readonly (Pick<FixableOffer, "status" | "cancelReason" | "fromUserId"> & {
+    parentId: number | null;
+  })[],
+  viewerId: string,
+): boolean {
+  const end = offers.findIndex((offer, at) => at > 0 && !overObjekt(offer));
+  return offers
+    .slice(0, end === -1 ? undefined : end)
+    .some(({ fromUserId, parentId }) => fromUserId !== viewerId || parentId !== null);
+}
+
+export const mustMeetRatio = (effect: CreateEffect, fix: { meetsRatio: boolean } | null) =>
+  effect === "replace" || (effect === "new" && fix?.meetsRatio !== false);
 
 type GivenItem = { objektId: string | null; collectionSlug: string; giverId: string };
 
@@ -94,6 +116,7 @@ export function neededGrant(
     kept: ReadonlyMap<string, string>;
     asked: AskedBefore;
     sent: ReadonlyMap<string, string>;
+    meetsRatio: boolean;
   },
 ): boolean {
   const { reason, objektIds } = refused;
@@ -110,6 +133,16 @@ export function neededGrant(
     }
     case "not_owned":
       return objektIds.some((id) => grants.sent.has(id));
+    case "below_ratio":
+      return (
+        !grants.meetsRatio ||
+        onlyKept(
+          input.get.map(({ objektId, setId }) => ({
+            kept: objektId !== undefined && grants.kept.has(objektId),
+            setId,
+          })),
+        )
+      );
     default:
       return false;
   }

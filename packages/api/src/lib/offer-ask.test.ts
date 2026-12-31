@@ -257,17 +257,19 @@ describe("sentPicks and postAsksOf", () => {
       expect(keptAt(entries, named("1", "2", "3"))).toEqual({ ...NO_ASK, askCount: 3 });
     });
 
-    test("an uneven number keeps the ratio and no number", () => {
-      expect(keptAt(entries, named("1"))).toEqual(alone);
+    test("a started round keeps the number of a full one", () => {
+      expect(keptAt(entries, named("1"))).toEqual({ ...NO_ASK, askCount: 1 });
     });
 
-    test("so does a give with its own ratio on the Want, one asked for by the partner aside", () => {
+    test("own ratios on both sides keep the ratio, unless the partner asked for the give", () => {
       const gives = { objektId: "9", collectionSlug: "xinyu-318z", count: 1 };
       const wants = { "xinyu-318z": { ratio: 3, wantCount: 1 } };
-      expect(keptAt(entries, named("1", "2"), { give: [gives], wants })).toEqual(alone);
-      expect(
-        keptAt(entries, named("1", "2"), { give: [{ ...gives, asked: true }], wants }),
-      ).toEqual({ ...NO_ASK, askCount: 1 });
+      const all = named("1", "2", "3");
+      expect(keptAt(entries, all, { give: [gives], wants })).toEqual(alone);
+      expect(keptAt(entries, all, { give: [{ ...gives, asked: true }], wants })).toEqual({
+        ...NO_ASK,
+        askCount: 3,
+      });
       expect(keptAt(entries, named("1", "2"), { wants: "unknown" })).toEqual(alone);
     });
 

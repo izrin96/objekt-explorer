@@ -4,7 +4,7 @@ import { and, eq, gt, inArray, ne, sql } from "drizzle-orm";
 
 import { firstListed } from "../../lib/chat-rules";
 import { NO_ASK } from "../../lib/offer-ask";
-import { grantsAtLock } from "../../lib/offer-fix";
+import { grantsAtLock, mustMeetRatio } from "../../lib/offer-fix";
 import {
   givesRuleOf,
   namedRowOf,
@@ -40,7 +40,7 @@ import {
 } from "../chat";
 import { getUsdRates } from "../market/currency-rates";
 import { activeSanctionWhere } from "../moderation/safety";
-import { askAtSend } from "./ask";
+import { askAtSend, NOTHING_CHECKED } from "./ask";
 import { refusedCollectionAsks } from "./collection";
 import {
   linkedAddresses,
@@ -298,6 +298,7 @@ async function sendOffer(
       ? await askAtSend(
           {
             give: input.give,
+            topup: input.topup,
             get: getRows.map((row) => ({ ...row.item, kept: fix !== null && row.keptFromOffer })),
           },
           {
@@ -312,7 +313,7 @@ async function sendOffer(
             ),
           },
         )
-      : NO_ASK;
+      : NOTHING_CHECKED;
 
   const releaseSlot = await checkMessageRate(me, now);
   const note = input.note ? input.note : null;
@@ -372,6 +373,7 @@ async function sendOffer(
           await staleCounterReason(tx, input.counters, conversationId, me, effect === "counter"),
         );
       }
+      if (ask.missing > 0 && mustMeetRatio(effect, fix)) refuseOffer("below_ratio");
       const held = grantsAtLock({
         fixId: fix?.offerId ?? null,
         newestId: fix === null ? null : await newestOfferId(tx, conversationId),
@@ -432,7 +434,7 @@ async function sendOffer(
           note,
           caution: caution.length ? caution : null,
           receiveAddress,
-          ...(effect === "counter" ? NO_ASK : ask),
+          ...(effect === "counter" ? NO_ASK : ask.columns),
           postListId: stored,
           postId:
             stored === null

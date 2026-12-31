@@ -30,7 +30,7 @@ export function shownCancelReason<R extends string>(reason: R | null) {
 type OfferParties = { fromUserId: string; toUserId: string };
 export type OfferState = OfferParties & { status: OfferStatus; expiresAt: string | Date };
 
-type CreateEffect = "counter" | "replace" | "new";
+export type CreateEffect = "counter" | "replace" | "new";
 
 export function createEffect(open: OfferParties | null, senderId: string): CreateEffect {
   if (open === null) return "new";

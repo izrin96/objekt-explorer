@@ -76,6 +76,7 @@ export async function offerFix(me: string, offerId: number) {
       kept: grants.kept,
       partnerOffered: grants.partnerOffered,
     }),
+    meetsRatio: cancelled.meetsRatio,
     receiveAt: carriedChoice(cancelled.receiveAddress, grants.holdersOf(me)),
     asked: {
       objektIds: [...grants.asked.objektIds],

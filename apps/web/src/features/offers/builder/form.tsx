@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { SingleSelect } from "@/features/filters/single-select";
 import { SendingAs } from "@/features/link/shown-as";
-import { builderAskText } from "@/features/offers/ask-text";
+import { belowRatioOf, builderAskText } from "@/features/offers/ask-text";
 import { askCaption, askingTotal, shownAsk } from "@/features/offers/asking-total";
 import { EstimatedSerialNote } from "@/features/offers/estimated-serial-note";
 import { itemName } from "@/features/offers/format";
@@ -47,6 +47,7 @@ import { m } from "@/paraglide/messages";
 import { type NearGroup, nearBesideSets, nearPicksOf, withNear } from "../near-picks";
 import {
   asksOf,
+  heldToRatio,
   holdsDraft as holdsDraftOf,
   initialTopup,
   offerInput,
@@ -168,6 +169,7 @@ export function BuilderForm({
   const hintId = useId();
   const openOfferId = useId();
   const noPriceId = useId();
+  const belowRatioId = useId();
 
   const me = useQuery(currentUserOptions);
   const receiveOptions = linkedReceiveOptions(me.data?.profiles ?? [], me.data?.defaultAddress);
@@ -417,6 +419,16 @@ export function BuilderForm({
     wantsLoading,
     (a, b) => a.give === b.give && a.get === b.get,
   );
+  const held = heldToRatio({ counter: request.counter, openOffer, fix });
+  const belowRatioWith = (money: typeof topupNow | null) =>
+    held ? belowRatioOf(ask, postRatio, { get: ableGet, topup: money }) : null;
+  const belowRatio = useHeldAsk(
+    belowRatioWith(topupNow),
+    postKey,
+    wantsLoading,
+    (a, b) => a?.line === b?.line,
+  );
+  const paidRatioLine = belowRatio ? undefined : belowRatioWith(null)?.line;
 
   useEffect(() => {
     onBuying(buying);
@@ -433,6 +445,7 @@ export function BuilderForm({
     note,
     buying,
     loading: theirs.isPending ? give.length === 0 && !answering : buying && topupNow.loading,
+    missing: belowRatio?.missing,
   });
   const { noteLength, noteTooLong, topupError } = gate;
   const priceDraft = { give: giveShown, get: getShown, topup: topupNow, tags: heldPost?.tags };
@@ -492,7 +505,8 @@ export function BuilderForm({
     removeRef.current?.focus();
   };
   const {
-    create,
+    sending,
+    busy,
     send: sendOffer,
     error,
     refused,
@@ -506,6 +520,7 @@ export function BuilderForm({
     estimatedOf,
     reprintOf,
     collections,
+    draft: { give, get, topup, post: postKey },
     onSetPartial: () => {
       keepSets();
       setGet((current) => settleAsks(current, getShown, flagsOf));
@@ -513,8 +528,7 @@ export function BuilderForm({
   });
 
   const holdsDraft =
-    !create.isPending &&
-    holdsDraftOf({ give, get, topup: heldTopup(topup, topupNow), note }, prefill);
+    !sending && holdsDraftOf({ give, get, topup: heldTopup(topup, topupNow), note }, prefill);
 
   useEffect(() => {
     onDraft(() => holdsDraft);
@@ -790,10 +804,10 @@ export function BuilderForm({
 
             <SendError id={errorId} error={error} />
 
-            {/* keeps the line's height on a phone: a shorter page would move the note while typing */}
-            {noteHidesPriceHint ? (
+            {/* keeps the line's height on a phone: a shorter page would move the field while typing */}
+            {noteHidesPriceHint || paidRatioLine ? (
               <p aria-hidden className="invisible -mt-3 text-sm text-pretty lg:hidden">
-                {m.offer_no_price_hint()}
+                {paidRatioLine ?? m.offer_no_price_hint()}
               </p>
             ) : null}
           </div>
@@ -803,6 +817,11 @@ export function BuilderForm({
             {noPrice ? (
               <p id={noPriceId} className="text-sm text-pretty">
                 {m.offer_no_price_hint()}
+              </p>
+            ) : null}
+            {belowRatio ? (
+              <p id={belowRatioId} className="text-sm text-pretty">
+                {belowRatio.line}
               </p>
             ) : null}
             <p id={hintId} className="text-muted-foreground text-xs text-pretty">
@@ -820,9 +839,10 @@ export function BuilderForm({
             disabled={gate.disabled}
             aria-disabled={gate.ariaDisabled || undefined}
             className="flex-1 aria-disabled:opacity-64"
-            loading={create.isPending}
+            loading={busy}
             aria-describedby={[
               noPrice && noPriceId,
+              belowRatio && belowRatioId,
               hintId,
               openOffer && openOfferId,
               error && errorId,

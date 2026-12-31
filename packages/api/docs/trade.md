@@ -63,10 +63,10 @@ Writers:
 
 ### A post's ratio
 
-`trade_post.ratio_give` and `ratio_get` hold what a Swap post asks, any `give` of the owner's for `get` of the other's, as typed (4 for 4 is not 1 for 1).
+`trade_post.ratio_give` and `ratio_get` hold what a Swap post asks, any `give` of the owner's for `get` of the other's, as typed (4 for 4 is not 1 for 1). A new offer on the post must meet it (`docs/offers.md`, The post's ratio at Send); a post with only Wants has no list an offer asks from, so nothing is checked there.
 
 - **Null, null:** the owner never said, and the post reads its lists' Ratio for all on each tile, as every post did before the columns.
-- **1, 1:** the owner said it has no ratio. It is not the same as null, or removing the ratio would bring a list's back.
+- **1, 1:** the owner said it has no ratio, so it is never enforced. It is not the same as null, or removing the ratio would bring a list's back.
 - **`postRatioOf`** (`schemas/trade-ratio.ts`) is the only reader. It ignores the columns of a Sell or Buy post, whose deal is a price: a build from before the columns leaves them there when it changes a post's kind. `savePost` stores null for one, and keeps the stored pair when the input names no `ratio`, which is what an older tab sends. Saving a ratio bumps nothing.
 - **An entry's own ratio and its list's stay apart in the cached entries.** `assemblePost` and `fullSide` put the list's on the tiles only for a post that never said its own, since the post's ratio is not in the cache.
 - **Tiles with their own ratio lead their rank** (match, near match, the rest) in `rankedStacks`, or their chips would hide behind "+N". Not on a side whose list's ratio is on every tile.

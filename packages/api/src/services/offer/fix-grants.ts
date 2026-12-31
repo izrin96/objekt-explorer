@@ -1,10 +1,10 @@
 import { ORPCError } from "@orpc/server";
 import { db, type Tx } from "@repo/db";
 import { offer, offerItem } from "@repo/db/schema";
-import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, lte, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
-import { fixGrants, fixStanding, neededGrant } from "../../lib/offer-fix";
+import { fixGrants, fixStanding, neededGrant, partnerAnswered } from "../../lib/offer-fix";
 import { transferWindowStart } from "../../lib/offer-rules";
 import {
   type CreateOfferInput,
@@ -26,6 +26,21 @@ export async function newestOfferId(tx: Tx, conversationId: number) {
     .limit(1);
   return newest?.id ?? null;
 }
+
+const EXCHANGE_LIMIT = 20;
+
+const exchangeUpTo = (conversationId: number, offerId: number) =>
+  db
+    .select({
+      fromUserId: offer.fromUserId,
+      parentId: offer.parentId,
+      status: sql<OfferStatus>`${offer.status}`,
+      cancelReason: sql<OfferCancelReason | null>`${offer.cancelReason}`,
+    })
+    .from(offer)
+    .where(and(eq(offer.conversationId, conversationId), lte(offer.id, offerId)))
+    .orderBy(desc(offer.id))
+    .limit(EXCHANGE_LIMIT);
 
 export async function cancelledOffer(
   me: string,
@@ -65,6 +80,7 @@ export async function cancelledOffer(
     endedAt: row.respondedAt ?? undefined,
     // the partner's own choice is not the reader's to see
     receiveAddress: row.fromUserId === me ? row.receiveAddress : null,
+    meetsRatio: !partnerAnswered(await exchangeUpTo(row.conversationId, offerId), me),
     items: rows,
   };
 }
@@ -147,5 +163,6 @@ export async function refuseSuperseded(me: string, input: CreateOfferInput, erro
   const cancelled = await cancelledOffer(me, input.fixes, "superseded");
   if (!cancelled || cancelled.conversationId !== input.conversationId) return;
   const refused = { reason, objektIds: (error.data.objektIds as string[] | undefined) ?? [] };
-  if (neededGrant(refused, input, await grantsOf(me, cancelled))) refuseOffer("offer_changed");
+  const grants = { ...(await grantsOf(me, cancelled)), meetsRatio: cancelled.meetsRatio };
+  if (neededGrant(refused, input, grants)) refuseOffer("offer_changed");
 }

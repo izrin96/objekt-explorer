@@ -743,10 +743,10 @@ If reading the matches fails, the builder SHALL open empty, and the status line 
 - **THEN** the builder opens empty, the status line reads "Couldn't add your matches. Add objekts below." in the warning tone, and both pickers work
 
 ### Requirement: Ratio hint in the builder
-In the builder, a get-side item whose have-list entry has its own ratio, or follows a "Ratio for all" its list goes by, SHALL show the chip with "This one for N of yours", in the picker and however it was picked. One that follows the post's ratio SHALL show none. In the picker, a collection's tile SHALL carry the chip when every copy it stands for asks the same, and the serial dialog's header SHALL repeat it; otherwise each row SHALL carry its own. The hint SHALL NOT block sending.
+In the builder, a get-side item whose have-list entry has its own ratio, or follows a "Ratio for all" its list goes by, SHALL show the chip with "This one for N of yours", in the picker and however it was picked. One that follows the post's ratio SHALL show none. In the picker, a collection's tile SHALL carry the chip when every copy it stands for asks the same, and the serial dialog's header SHALL repeat it; otherwise each row SHALL carry its own. The hint alone SHALL NOT block sending.
 
 #### Scenario: Picking an item with a ratio
-- **WHEN** the viewer opens the builder with jinsoul.blue, whose have list holds Lynn SCO with ratio 2, and picks it
+- **WHEN** the viewer opens the builder with jinsoul.blue, whose post has no ratio and whose have list holds Lynn SCO with ratio 2, and picks it
 - **THEN** the tile reads "1:2" with "This one for 2 of yours", and the offer can be sent with any number of items on the give side
 
 #### Scenario: No ratio
@@ -2587,11 +2587,11 @@ On a post with no ratio, the builder SHALL show neither line about ratios when n
 - **WHEN** the user counters rin.trades's offer and asks for one more objekt at ratio 2 on "doubles"
 - **THEN** no line shows, and the added objekt carries its chip
 
-### Requirement: The ratio line only informs
-Neither line about ratios SHALL disable Send, ask for confirmation, or change a pick or the top-up, on a post open or closed to other offers. Both SHALL use the same neutral text at, above and below the number. The server SHALL refuse no offer for giving fewer than asked, or because it could not work out what was asked.
+### Requirement: Ratio lines on a post with no ratio only inform
+On a post with no ratio of its own, neither line about ratios SHALL disable Send, ask for confirmation, or change a pick or the top-up, whether the post is open or closed to other offers, and the server SHALL refuse no offer for giving fewer than asked. On every post, both lines SHALL use the same neutral text at, above and below the number, and the server SHALL refuse no offer because it could not work out what was asked.
 
 #### Scenario: Below on a closed post
-- **WHEN** "doubles" is closed to other offers, the line reads "These for 5 of yours. You give 1.", and the sender presses Send offer
+- **WHEN** "doubles" is closed to other offers and its post has no ratio, the line reads "These for 5 of yours. You give 1.", and the sender presses Send offer
 - **THEN** the offer is sent
 
 #### Scenario: Same tone
@@ -2606,8 +2606,12 @@ When an offer that is not a counter is sent on a have or sale post, the server S
 - **THEN** the owner's card still reads "Your post: these for 5 of theirs. They give 2."
 
 #### Scenario: The post's ratio kept
-- **WHEN** an offer on a post at any 3 for 1 asks for 4 objekts that follow it
+- **WHEN** an offer on a post at any 3 for 1 asks for any copy of a collection whose copies ask different ratios
 - **THEN** it keeps 3 for 1 and no number
+
+#### Scenario: Uneven picks
+- **WHEN** an offer on a post at any 3 for 1 asks for 4 objekts that follow it and gives 2
+- **THEN** it keeps the number 2
 
 #### Scenario: Price edited after sending
 - **WHEN** an offer paying 12.00 USD was sent on picks priced 12.00 USD, and the seller then raises them to 15.00
@@ -2733,7 +2737,7 @@ The line about what the recipient asked, or their price, SHALL show on the recip
 - **THEN** its card is as it was, with no line and no gap
 
 ### Requirement: The ask never identifies a hidden copy
-On a list that hides serials, the builder SHALL receive ratios per collection only, never tied to an objekt id or serial. What an offer keeps SHALL be totals for the whole offer. An any-serial pick whose copies ask different ratios SHALL leave nothing kept, and one whose copies ask different prices SHALL count among those with no single price.
+On a list that hides serials, the builder SHALL receive ratios per collection only, never tied to an objekt id or serial. What an offer keeps SHALL be totals for the whole offer. An any-serial pick whose copies ask different ratios SHALL leave no number kept: on a post with a ratio the offer SHALL keep that ratio, and on one with none nothing. One whose copies ask different prices SHALL count among those with no single price.
 
 #### Scenario: What the builder receives
 - **WHEN** the sender opens the builder on "quiet haves", which hides serials and asks different ratios for its three Lynn 301A
@@ -2742,6 +2746,10 @@ On a list that hides serials, the builder SHALL receive ratios per collection on
 #### Scenario: Mixed prices kept as a count
 - **WHEN** an offer asks for one ChaeYeon 105Z in any serial, whose copies ask 5,000 and 8,000 KRW
 - **THEN** the offer keeps no amount and one pick with no single price
+
+#### Scenario: Mixed ratios on a post with a ratio
+- **WHEN** "quiet haves" is in a post at any 1 for 2, and an offer asks for one Lynn 301A in any serial
+- **THEN** the offer keeps any 1 for 2, and no number
 
 ### Requirement: Sets are asked for whole
 An offer that newly asks for an objekt of a set SHALL ask for every objekt of it, on the list the offer is on; else it SHALL be refused as asking for part of a set, naming the objekts asked for, and nothing SHALL be sent. A set missing an objekt SHALL be refused too. Two sets in one offer SHALL each be checked alone. The rule follows the list the offer is on: a copy that is loose on that list MAY be asked for alone, whatever sets it is in elsewhere.
@@ -2771,8 +2779,8 @@ An offer that newly asks for an objekt of a set SHALL ask for every objekt of it
 - **THEN** the offer is sent as one for loose objekts
 
 #### Scenario: The number wanted
-- **WHEN** an offer asks for a set of 4 that wants 6 and gives 1 objekt
-- **THEN** it is sent: the number is never a reason to refuse
+- **WHEN** an offer on a post with no ratio asks for a set of 4 that wants 6 and gives 1 objekt
+- **THEN** it is sent: the number is a reason to refuse only on a post with a ratio (see A new offer meets the post's ratio)
 
 ### Requirement: Sets where serials are hidden
 On a list that hides its serials, an offer SHALL ask for a set by naming it, with any copy of each of its collections. An ask for any copy that names no set SHALL reach loose copies only, there and on lists that show serials: asking for more of a collection than the list holds loose, while a set holds the rest, SHALL be refused as part of a set. Such a refusal SHALL name collections, never a serial or which copy is in the set.
@@ -2938,7 +2946,7 @@ In the asking total a picked set SHALL add its own price once, and its objekts' 
 - **THEN** the seller's card reads "$1.00 below your price of $9.00"
 
 ### Requirement: A set's number in the ask line
-A picked set with a number wanted SHALL add that number to what they ask, in place of its objekts' own ratios, and SHALL make the ask line show. A set with no number SHALL add its objekts one by one, each at its own ratio. A set SHALL never follow the post's ratio. The offer SHALL store the same number.
+A picked set with a number wanted SHALL add that number to what they ask, in place of its objekts' own ratios, and SHALL make the ask line show. A set with no number SHALL add its objekts one by one, each at its own ratio. A set SHALL never follow the post's ratio, but on a post with one it SHALL make the line show even with no number and no ratio on its objekts. The offer SHALL store the same number.
 
 #### Scenario: A set and a loose objekt
 - **WHEN** You get holds a set of 4 that wants 6 and one loose objekt with no ratio, and the sender gives 2
@@ -2953,8 +2961,12 @@ A picked set with a number wanted SHALL add that number to what they ask, in pla
 - **THEN** the line reads "These for 5 of yours. You give 2.", as the set's label reads "Set of 4 · wants 5"
 
 #### Scenario: No number
-- **WHEN** You get holds only a set of 4 with no number, and none of its objekts carries a ratio
+- **WHEN** the post has no ratio, You get holds only a set of 4 with no number, and none of its objekts carries a ratio
 - **THEN** no line shows
+
+#### Scenario: No number, on a post with a ratio
+- **WHEN** the post trades any 3 for 1, You get holds only that set, and the sender gives 2
+- **THEN** the line reads "These for 4 of yours. You give 2."
 
 ### Requirement: The refusal for part of a set
 When an offer is refused for asking for part of a set, the builder SHALL say which objekts go only as part of a set, and to add the whole set or take them out. It SHALL read the partner's lists again, keep every pick and the note, and outline the objekts named.
@@ -3053,7 +3065,7 @@ On a post tagged WTB, while You give holds an objekt, You get holds none, and th
 - **THEN** no such line shows
 
 ### Requirement: What picks come to under a post's ratio
-On a have post whose ratio is any G for T, the picks under You get that follow it SHALL come to T of the sender's for every G of them, when their number is a multiple of G. The line under You get SHALL add to that each pick with its own ratio at that ratio, and each set at its number, or one for each of its objekts at that objekt's own ratio. It SHALL read "These for {asked} of yours. You give {given}.", in the words of What they ask for the picks.
+On a have post whose ratio is any G for T, the picks under You get that follow it SHALL come to T of the sender's for every G of them, started ones included. The line under You get SHALL add to that each pick with its own ratio at that ratio, and each set at its number, or one for each of its objekts at that objekt's own ratio. A give with its own ratio can lower or raise it. It SHALL read "These for {asked} of yours. You give {given}.", in the words of What they ask for the picks.
 
 #### Scenario: Two ordinary picks and one with its own
 - **WHEN** the post trades any 2 for 1, Lynn 312Z has its own ratio 2, and the sender picks 2 ordinary objekts and Lynn
@@ -3070,6 +3082,18 @@ On a have post whose ratio is any G for T, the picks under You get that follow i
 #### Scenario: Swap in fours
 - **WHEN** the post trades any 4 for 4 and the sender picks 8
 - **THEN** the line opens "These for 8 of yours."
+
+#### Scenario: A started round
+- **WHEN** the post trades any 8 for 8 and the sender picks 9, giving 8
+- **THEN** the line reads "These for 16 of yours. You give 8."
+
+#### Scenario: Part of a round
+- **WHEN** the post trades any 3 for 1 and the sender picks 4 that follow it, giving 2
+- **THEN** the line reads "These for 2 of yours. You give 2."
+
+#### Scenario: Own number beside the post's
+- **WHEN** the post trades any 1 for 2, Lynn 312Z has its own ratio 10, and the sender picks Lynn and 2 ordinary objekts, giving 14
+- **THEN** the line reads "These for 14 of yours. You give 14."
 
 #### Scenario: With a set
 - **WHEN** the post trades any 3 for 1, and the sender picks 3 that follow it and a set of 4 that wants 6
@@ -3092,15 +3116,15 @@ On a have post whose ratio is any G for T, the picks under You get that follow i
 - **THEN** the line opens "These for 6 of yours."
 
 ### Requirement: A post's ratio with no sum
-Where a have post has a ratio and no sum can be told, the line under You get SHALL be the post's ratio alone, "Any 3 for 1 of yours.", with no count of what the sender gives. That is so with nothing under You get; when the picks that follow it are not a multiple of its first number; when an any-serial pick covers copies with different ratios; when a give has its own ratio on the post's Want; and when the Want's ratios could not be read.
+Where a have post has a ratio and no sum can be told, the line under You get SHALL be the post's ratio alone, "Any 3 for 1 of yours.", with no count of what the sender gives. That is so with nothing under You get; when an any-serial pick covers copies with different ratios; when a give has its own ratio on the post's Want and You get holds a set or an objekt with its own ratio; when rules on the Want give different ratios for a give; and when the Want's ratios could not be read.
 
 #### Scenario: Not a multiple
 - **WHEN** the post trades any 3 for 1 and the sender picks 4 that follow it, giving 1
-- **THEN** the line reads "Any 3 for 1 of yours." and Send is as it was
+- **THEN** there is a sum, since a started round counts as full: the line reads "These for 2 of yours. You give 1."
 
 #### Scenario: Fours, two picked
 - **WHEN** the post trades any 4 for 4 and the sender picks 2
-- **THEN** the line reads "Any 4 for 4 of yours."
+- **THEN** there is a sum, and the line opens "These for 4 of yours."
 
 #### Scenario: Nothing picked
 - **WHEN** the sender opens the builder on a have post at any 3 for 1 and has picked nothing
@@ -3108,11 +3132,19 @@ Where a have post has a ratio and no sum can be told, the line under You get SHA
 
 #### Scenario: A give they give more for
 - **WHEN** the post trades any 2 for 1, its Want has Xinyu 318Z at its own 3, and the sender gives Xinyu 318Z for 2 objekts
+- **THEN** there is a sum: the line under You get reads "These for 1 of yours. You give 1.", and the line under You give reads "3 of theirs for your Xinyu 318Z."
+
+#### Scenario: Own numbers on both sides
+- **WHEN** the post trades any 2 for 1, its Want has Xinyu 318Z at its own 3, and the sender gives Xinyu 318Z for Lynn 312Z, at its own 2, and one that follows the post
 - **THEN** the line under You get reads "Any 2 for 1 of yours.", with no sum, and the line under You give reads "3 of theirs for your Xinyu 318Z."
+
+#### Scenario: Any serial with different ratios
+- **WHEN** the post trades any 2 for 1 and an any-serial pick covers copies that ask 2, 3 and none
+- **THEN** the line reads "Any 2 for 1 of yours." and Send is as it was
 
 #### Scenario: Only a set with no number
 - **WHEN** the post trades any 3 for 1 and You get holds only a set of 4 with no number and no ratio on its objekts
-- **THEN** no line shows, since the set does not follow the post
+- **THEN** there is a sum, one for each objekt of the set: the line opens "These for 4 of yours."
 
 #### Scenario: With a top-up
 - **WHEN** the line is the post's ratio alone and the sender adds a top-up
@@ -3150,11 +3182,15 @@ While Offer on names a have post, each objekt under You give SHALL carry the rat
 - **THEN** it carries no chip: rin.trades's own offer set its terms
 
 ### Requirement: A give with its own ratio is named
-On a have post with a ratio, while exactly one objekt under You give that can be sent carries that chip, a line under You give SHALL name it: "3 of theirs for your Xinyu 318Z." With two or more, two copies of one collection included, the chips SHALL say it and no line SHALL show. The line under You get SHALL stay the post's ratio alone (see A post's ratio with no sum). In a counter no line SHALL show.
+On a have post with a ratio, while exactly one objekt under You give that can be sent carries that chip, a line under You give SHALL name it: "3 of theirs for your Xinyu 318Z." With two or more, two copies of one collection included, the chips SHALL say it and no line SHALL show. The line under You get SHALL count it (see A give with its own ratio in the sum). In a counter no line SHALL show.
 
 #### Scenario: Exactly one
 - **WHEN** the post trades any 2 for 1, its Want has Xinyu 318Z at its own 3, and the sender gives Xinyu 318Z and Nien 205Z, which follows the post
 - **THEN** the line under You give reads "3 of theirs for your Xinyu 318Z."
+
+#### Scenario: Beside the sum
+- **WHEN** the sender gives those two for 5 objekts that follow the post
+- **THEN** the line under You get reads "These for 2 of yours. You give 2.", since Xinyu 318Z takes 3 and Nien 205Z the other 2
 
 #### Scenario: Two
 - **WHEN** the sender adds SeoYeon 204Z, which the Want has at its own 4
@@ -3180,8 +3216,16 @@ On a have post with a ratio, while exactly one objekt under You give that can be
 On an offer that keeps the post's ratio and no number, the recipient's full card SHALL read "Your post: any 3 for 1 of theirs.", with no count beside it, wherever and whenever a number asked would show (see Who sees the comparison, and where).
 
 #### Scenario: Uneven picks
-- **WHEN** an offer on a post at any 3 for 1 asked for 4 objekts and gives 1
+- **WHEN** an offer on a post at any 3 for 1 asked for 4 objekts and gives 2
+- **THEN** the recipient's card reads "Your post: these for 2 of theirs. They give 2.", since it keeps a number
+
+#### Scenario: No sum
+- **WHEN** an offer on a post at any 3 for 1 asked for any copy of a collection whose copies ask different ratios, and gives 1
 - **THEN** the recipient's card reads "Your post: any 3 for 1 of theirs."
+
+#### Scenario: Uneven picks sent before
+- **WHEN** an offer sent before uneven picks had a sum asked for 4 objekts and keeps 3 for 1
+- **THEN** its card still reads "Your post: any 3 for 1 of theirs."
 
 #### Scenario: Post edited after sending
 - **WHEN** the owner then changes the post to any 2 for 1
@@ -3331,7 +3375,7 @@ A fix SHALL open also when nothing is left on one side or on both. While the pre
 - **THEN** the You get box reads "You get nothing in this offer now. Add a replacement or money.", no other line repeats it, and Send works
 
 #### Scenario: Nothing left to give
-- **WHEN** mina gives #80 for #301, she traded #80 in another offer, and she presses Fix this offer
+- **WHEN** mina gives #80 for #301 on a post with no ratio, she traded #80 in another offer, and she presses Fix this offer
 - **THEN** the You give box reads "You give nothing in this offer now. Add a replacement or money." in place of the hint to buy with money alone, and Send works
 
 #### Scenario: Money covers the side
@@ -3616,3 +3660,223 @@ The line SHALL be read again each time the card opens and whenever one of the vi
 #### Scenario: The read fails
 - **WHEN** the read for the line fails
 - **THEN** the card looks as it does today, and pressing Accept accepts the offer
+
+### Requirement: A new offer meets the post's ratio
+A new offer on a have post with a ratio of its own SHALL give at least as many objekts as the picks ask for (see What picks come to under a post's ratio), whether the post is open or closed to other offers. One that gives fewer SHALL be refused and nothing SHALL be stored. Giving more SHALL be allowed. The post's ratio and the lists as they are when the offer is sent SHALL decide.
+
+#### Scenario: Short
+- **WHEN** "doubles" is in a post at any 1 for 2, and a request asks for 3 objekts that follow it and gives 4
+- **THEN** the offer is refused, and nothing is sent
+
+#### Scenario: Enough, and more
+- **WHEN** the same offer gives 6, or 7
+- **THEN** it is sent
+
+#### Scenario: Closed post
+- **WHEN** the post is closed to other offers and the sender gives 4 objekts that are all on its Want
+- **THEN** the offer is refused for giving too few
+
+#### Scenario: A started round
+- **WHEN** the post trades any 8 for 8, and the sender asks for 9 and gives 9
+- **THEN** the offer is refused, since 9 picks ask for 16
+
+#### Scenario: Several for one
+- **WHEN** the post trades any 2 for 1, and the sender asks for 3 and gives 2
+- **THEN** the offer is sent
+
+#### Scenario: A set
+- **WHEN** the post trades any 3 for 1, and the sender asks for a set of 4 that wants 6 and gives 5
+- **THEN** the offer is refused, and it is sent with 6
+
+#### Scenario: Asking for nothing
+- **WHEN** an offer on the post gives 2 objekts and asks for none
+- **THEN** it is sent
+
+### Requirement: Posts with no ratio to meet
+An offer SHALL never be refused for giving too few on a post with no ratio, a Sell or Buy post, a Swap post with only Wants, or a post from before the one ratio that keeps one on both sides. An objekt's own ratio and a set's number SHALL stay a hint there.
+
+#### Scenario: One for one typed
+- **WHEN** the owner typed 1 and 1 for the post, and an offer asks for 3 objekts and gives 1
+- **THEN** it is sent
+
+#### Scenario: Only an own ratio
+- **WHEN** the post has no ratio, Lynn 312Z has its own ratio 10, and an offer asks for Lynn and gives 1
+- **THEN** it is sent
+
+#### Scenario: A post from before
+- **WHEN** a post keeps "Ratio for all" on both its lists and its owner never set one ratio, and an offer gives fewer than either
+- **THEN** it is sent
+
+### Requirement: A give with its own ratio in the sum
+On a have post with a ratio, a give the post's Want has at its own ratio N SHALL take N of the picks that follow the post, and the other gives SHALL meet the post's ratio for the picks left. Where N is at least what the post gives for one of the sender's, the give SHALL count as an ordinary one instead when the picks then ask for fewer. Copies past the want count SHALL count as ordinary ones.
+
+#### Scenario: One give for five
+- **WHEN** the post trades any 2 for 1, its Want has Xinyu 318Z at its own 5, and the sender gives Xinyu 318Z alone for 5 objekts
+- **THEN** the line reads "These for 1 of yours. You give 1.", and the offer is sent
+
+#### Scenario: Two more picks
+- **WHEN** the sender asks for 7 and still gives Xinyu 318Z alone
+- **THEN** the picks ask for 2, Xinyu and one more, and the offer is refused
+
+#### Scenario: Worth less than the post's ratio
+- **WHEN** the post trades any 2 for 1, its Want has Xinyu 318Z at its own 1, and the sender gives it alone for 2 objekts
+- **THEN** the offer is refused, since Xinyu 318Z takes 1 and the other asks for one more
+
+#### Scenario: Never worse than an ordinary give
+- **WHEN** the post trades any 4 for 4, its Want has Xinyu 318Z at its own 1, and the sender gives Xinyu 318Z and 3 others for 4 objekts
+- **THEN** the offer is sent
+
+### Requirement: Nothing refused when the sum is unclear
+On a post with a ratio, an offer SHALL never be refused for giving too few when no sum can be told (see A post's ratio with no sum). The offer page SHALL then leave Send as it was.
+
+#### Scenario: Own numbers on both sides
+- **WHEN** the post trades any 2 for 1, the sender asks for Lynn 312Z at its own 10 and gives Xinyu 318Z, which the Want has at its own 3
+- **THEN** the offer is sent
+
+#### Scenario: A set and a give with its own ratio
+- **WHEN** the sender asks for a set and gives Xinyu 318Z, which the Want has at its own 3
+- **THEN** the offer is sent
+
+#### Scenario: Copies that ask different ratios
+- **WHEN** the sender asks for any copy of Lynn 301A, whose copies on the list ask 2, 3 and none, and gives 1
+- **THEN** the offer is sent
+
+#### Scenario: Rules that disagree
+- **WHEN** one rule on the Want gives 2 for a collection and another gives 3, and the sender gives a copy of it
+- **THEN** the offer is sent
+
+#### Scenario: The Want can't be read
+- **WHEN** the server fails to read the Want's ratios for an offer that gives an objekt
+- **THEN** the offer is sent
+
+### Requirement: A top-up the sender pays meets the ratio
+An offer with a top-up above 0 that the sender pays SHALL never be refused for giving too few objekts, whatever the amount or the currency. A top-up the other person would pay SHALL not count.
+
+#### Scenario: Sender pays
+- **WHEN** the picks ask for 6, and the sender gives 1 and pays 0.01 USD
+- **THEN** the offer is sent
+
+#### Scenario: Only money
+- **WHEN** the picks ask for 6, and the sender gives no objekt and pays 10 USD
+- **THEN** the offer is sent
+
+#### Scenario: The owner would pay
+- **WHEN** the picks ask for 6, and the sender gives 1 and asks the owner to pay 10 USD
+- **THEN** the offer is refused
+
+### Requirement: Answers are not held to the ratio
+An offer that answers an open offer of the other person SHALL never be refused for giving too few, whether it is sent from Counter or from Make offer. So the post's owner is never held to a ratio, and neither person is once the owner has countered.
+
+#### Scenario: The owner counters
+- **WHEN** mina offers on jinsoul.blue's post, and jinsoul.blue counters, asking for one more objekt of mina's own post at any 1 for 2
+- **THEN** the counter is sent
+
+#### Scenario: Countering the owner's counter
+- **WHEN** mina counters that counter, giving fewer than jinsoul.blue's ratio asks
+- **THEN** it is sent
+
+#### Scenario: From Make offer
+- **WHEN** jinsoul.blue's counter is open, and mina opens Make offer on the post and gives fewer than it asks
+- **THEN** Send is on, nothing says that objekts are missing, and the offer is sent as a counter
+
+#### Scenario: Their offer ended first
+- **WHEN** jinsoul.blue withdraws the counter before mina presses Send
+- **THEN** mina's offer is a new one, and it is refused
+
+### Requirement: Replacing an offer under a ratio
+An offer that replaces the sender's own open offer SHALL be held to the post's ratio as any new offer, also when the other person had countered before it. When it is refused, the open offer SHALL stay open.
+
+#### Scenario: Replaced after the ratio went up
+- **WHEN** mina's open offer gives 1 for 1 objekt, the owner then sets the post to any 1 for 2, and mina sends another that gives 1 for 1
+- **THEN** it is refused, and mina's first offer stays open
+
+#### Scenario: Replacing one's own counter
+- **WHEN** mina's open offer is a counter to jinsoul.blue's counter, and mina replaces it from Make offer with one below the ratio
+- **THEN** it is refused, and the counter stays open
+
+### Requirement: A fix under a post's ratio
+A fix SHALL meet the ratio of its post as any new offer, unless the other person sent an offer earlier in the same exchange: the cancelled offer itself, the offer it countered, or one that a cancelled offer of the exchange was a fix of. A fix that asks only for objekts it keeps, which the other person had offered or already sent, SHALL not be held to the ratio either.
+
+#### Scenario: The sender fixes a first offer
+- **WHEN** mina's first offer gave 2 for 1 on a post at any 1 for 2, she traded one of the two, and she fixes it without a replacement
+- **THEN** Send is off and the page says that 1 more is missing
+
+#### Scenario: Nothing left to give
+- **WHEN** everything mina gave has gone
+- **THEN** the empty You give box reads as in any fix, and Send is off until she adds enough or a top-up
+
+#### Scenario: The owner fixes it
+- **WHEN** jinsoul.blue, the post's owner, fixes mina's cancelled offer
+- **THEN** the ratio of no post holds back the fix
+
+#### Scenario: The owner had countered
+- **WHEN** jinsoul.blue countered, mina's counter to it is cancelled over an objekt, and mina fixes it below the ratio
+- **THEN** the offer is sent
+
+#### Scenario: A fix of a fix
+- **WHEN** mina's fix of jinsoul.blue's counter is cancelled over an objekt too, and mina fixes that one
+- **THEN** it is not held to the ratio
+
+#### Scenario: Sent before Accept
+- **WHEN** the post trades any 1 for 5 and has Lynn 312Z at its own 1, mina offers 1 for it, jinsoul.blue sends it before accepting, the offer is cancelled since mina's give went elsewhere, and she fixes it with 1 other objekt for Lynn 312Z
+- **THEN** Send is on, and the offer is sent
+
+#### Scenario: Sent before Accept, and one more
+- **WHEN** she also asks for another objekt of the post in that fix, still giving 1
+- **THEN** it is held to the ratio
+
+### Requirement: Offers already sent keep their terms
+An open offer SHALL stay as it is when the ratio of its post changes, and Accept SHALL never check a ratio.
+
+#### Scenario: The ratio goes up
+- **WHEN** an open offer gives 1 for 1 objekt, and the owner sets the post to any 1 for 2
+- **THEN** the offer stays open, and the owner can accept it
+
+### Requirement: What is missing is said beside Send
+While an offer that is held to the ratio gives too few, the offer page SHALL show directly above the line that says when the offer expires: "They ask for {asked} of yours. Add {missing} more, or pay a top-up." Send SHALL be off and SHALL be described by that line to a screen reader. Both SHALL follow the picks and the top-up, with the numbers of the line under You get.
+
+#### Scenario: Two missing
+- **WHEN** the post trades any 1 for 2 and the sender picks 3 and gives 4
+- **THEN** the line under You get reads "These for 6 of yours. You give 4.", the page reads "They ask for 6 of yours. Add 2 more, or pay a top-up." above Send, and Send is off
+
+#### Scenario: Enough added
+- **WHEN** the sender adds 2 objekts
+- **THEN** the line above Send goes, and Send is on
+
+#### Scenario: Top-up paid instead
+- **WHEN** the sender types a top-up of 5 USD that they pay
+- **THEN** the line above Send goes, and Send is on
+
+#### Scenario: Top-up opened, no amount yet
+- **WHEN** the sender opens a top-up they pay and leaves the amount empty
+- **THEN** the page asks for an amount above 0, as on any offer
+
+#### Scenario: Keyboard and screen reader
+- **WHEN** a keyboard user reaches Send while 2 are missing
+- **THEN** Send takes focus, is read as unavailable with the line about what is missing, and pressing it sends nothing
+
+#### Scenario: On a phone
+- **WHEN** the sender is on a phone, where Send stays at the bottom of the screen
+- **THEN** the line is on screen above Send
+
+### Requirement: Refused under a ratio that changed
+When the server refuses an offer for giving too few, the offer page SHALL keep every pick, the top-up and the note, and SHALL say "This post asks for more than you give. Add objekts or pay a top-up, then send again." It SHALL read the partner's posts and Want again, so that the ratio, the line under You get and what is missing show as they are now.
+
+#### Scenario: Changed while the page was open
+- **WHEN** the sender picks 1 and gives 1 on a post at no ratio, the owner sets it to any 1 for 2, and the sender presses Send
+- **THEN** the offer is not sent, the picks stay, the message shows, and the page then reads "This one for 2 of yours. You give 1." with 1 more missing
+
+#### Scenario: Lowered again
+- **WHEN** the owner then removes the ratio and the page has read the post again
+- **THEN** Send is on
+
+### Requirement: The refusal tells no ratio
+A refusal for giving too few SHALL carry only its reason: no number, ratio, objekt or serial. On a list that hides serials an offer SHALL be refused only by ratios that the offer page shows for the collection as a whole.
+
+#### Scenario: What a refusal holds
+- **WHEN** an offer on "quiet haves", which hides serials, is refused for giving too few
+- **THEN** the response names the reason alone
+
+#### Scenario: Copies that differ stay unknown
+- **WHEN** the copies of Lynn 301A on "quiet haves" ask different ratios, and a sender asks for any copy with 1, 2 and then 3 objekts
+- **THEN** none is refused for giving too few, so nothing tells which ratios the copies ask

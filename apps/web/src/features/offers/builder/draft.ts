@@ -4,6 +4,7 @@ import {
   listedAsAny,
   OFFER_NOTE_MAX_LENGTH,
   OFFER_SIDE_LIMIT,
+  type OfferRefusal,
   type PartnerList,
   type PartnerSet,
   type PerList,
@@ -404,6 +405,33 @@ export function sellerNamesNoPrice(
   );
 }
 
+/** The raw picks and top-up, not the shown ones: those also change when the lists are read again. */
+export type SentDraft = {
+  give: readonly OfferPick[];
+  get: readonly OfferPick[];
+  topup: object;
+  post: string | null;
+};
+
+export const refusalOutdated = (reason: OfferRefusal | null, sent: SentDraft, now: SentDraft) =>
+  reason === "below_ratio" &&
+  (sent.give !== now.give ||
+    sent.get !== now.get ||
+    sent.topup !== now.topup ||
+    sent.post !== now.post);
+
+export function heldToRatio(d: {
+  counter?: number;
+  openOffer: { mine: boolean } | null;
+  fix?: { meetsRatio?: boolean };
+}) {
+  return (
+    d.counter === undefined &&
+    d.openOffer?.mine !== false &&
+    (d.fix === undefined || d.fix.meetsRatio === true)
+  );
+}
+
 export function sendGate(d: {
   give: readonly OfferPick[];
   get: readonly OfferPick[];
@@ -413,7 +441,9 @@ export function sendGate(d: {
   buying?: boolean;
   loading?: boolean;
   checking?: boolean;
+  missing?: number;
 }) {
+  const missing = d.missing ?? 0;
   const noteLength = Array.from(d.note.trim()).length;
   const noteTooLong = noteLength > OFFER_NOTE_MAX_LENGTH;
   const empty = d.give.length + d.get.length === 0;
@@ -457,7 +487,8 @@ export function sendGate(d: {
       !overLimit &&
       topupError === null &&
       !noCurrency &&
-      !noteTooLong,
+      !noteTooLong &&
+      missing === 0,
     disabled:
       empty ||
       d.loading === true ||
@@ -466,6 +497,6 @@ export function sendGate(d: {
       overLimit ||
       noCurrency ||
       noteTooLong,
-    ariaDisabled: topupError !== null,
+    ariaDisabled: topupError !== null || missing > 0,
   };
 }

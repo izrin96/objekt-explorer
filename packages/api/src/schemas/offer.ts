@@ -140,6 +140,7 @@ export const OFFER_REFUSALS = [
   "other_post",
   "receive_profile",
   "set_partial",
+  "below_ratio",
 ] as const;
 export type OfferRefusal = (typeof OFFER_REFUSALS)[number];
 
@@ -312,7 +313,7 @@ const candidateItemSchema = z.object({
   bySerial: z.boolean(),
   /** any copy only: of `copies`, those no serial in this read stands for, which only Any serial reaches */
   hidden: z.number().int().optional(),
-  /** theirs from a have list: the trade ratio its entry asks (the entry's own, else the list's in force, never the post's), for any copy only when all agree; shown, never checked */
+  /** theirs from a have list: the trade ratio its entry asks (the entry's own, else the list's in force, never the post's), for any copy only when all agree; checked only on a post with a ratio */
   ratio: z.number().int().optional(),
   ratioVaries: z.literal(true).optional(),
   /** theirs, in a set: one of the viewer's wants fits it */

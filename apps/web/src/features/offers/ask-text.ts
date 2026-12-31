@@ -1,6 +1,6 @@
 import { centsShown } from "@repo/api/schemas/asking-total";
 import type { OfferView } from "@repo/api/schemas/offer";
-import type { OfferAsk } from "@repo/api/schemas/offer-ask";
+import { missingUnderRatio, type OfferAsk } from "@repo/api/schemas/offer-ask";
 import type { PostRatio } from "@repo/api/schemas/trade-ratio";
 import { normalizeCurrency } from "@repo/lib/currency";
 
@@ -65,6 +65,26 @@ export function builderAskText(
           : m.offer_ask_you_ask_topup({ count });
   const first = theyGive({ count: formatCount(ask.wouldGive) });
   return { ...lines, give: m.offer_ask_line({ first, second }) };
+}
+
+export function belowRatioOf(
+  ask: OfferAsk | null,
+  ratio: PostRatio | null,
+  {
+    get,
+    topup,
+  }: {
+    get: Parameters<typeof missingUnderRatio>[2]["get"];
+    topup: Pick<MoneyView, "on" | "amount" | "payer"> | null;
+  },
+): { missing: number; line: string } | null {
+  const missing = missingUnderRatio(ask, ratio, { get, topup: topup?.on ? topup : null });
+  if (ask?.kind !== "count" || missing === 0) return null;
+  const line = m.offer_below_ratio_hint({
+    asked: formatCount(ask.asked),
+    missing: formatCount(missing),
+  });
+  return { missing, line };
 }
 
 export function cardAskText({
