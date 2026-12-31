@@ -117,11 +117,13 @@ On a tile the mark stands after the name, before the ratio chip, in `RuleFace`, 
 
 | | en | ko | ja |
 | --- | --- | --- | --- |
-| `rule_version_rs` | Takes only objekts with a reprint, new ones included. | 새로 나온 것까지 포함해 Reprint가 있는 오브젝트만 찾습니다. | Reprintがあるオブジェクトだけを、新しく出たものも含めて対象にします。 |
+| `rule_version_rs` | Only objekts with a reprint, future ones too. | 앞으로 나올 것도 포함해 Reprint가 있는 것만 찾습니다. | 今後出るものも含め、Reprintがあるものだけが対象です。 |
 | `rule_no_reprints` | No reprint matches this rule yet. | 아직 이 규칙에 맞는 Reprint가 없습니다. | このルールに当てはまるReprintはまだありません。 |
 | `rule_skip_owned_version` | Skips only the ones you own as {version}. | {version}로 보유한 것만 제외합니다. | {version}を持っているものだけを除きます。 |
+| `rule_faded_version` | Faded = you own it as {version}, so the rule skips it. | 흐린 것 = {version}로 보유 중이라 규칙이 제외합니다. | 薄い表示 = {version}を所持しているためルールが除外しています。 |
+| `rule_faded_version_theirs` | Faded = they own it as {version}, so the rule skips it. | 흐린 것 = 소유자가 {version}로 보유 중이라 규칙이 제외합니다. | 薄い表示 = 持ち主が{version}を所持しているためルールが除外しています。 |
 
-`rule_version_rs` shows under the choice while RS is picked. `rule_no_reprints` takes the place of `rule_no_collections` for an RS rule. `rule_skip_owned_version` takes the place of `rule_skip_owned_desc` while a version is picked, with Original or RS in every language. `filter_version`, `want_version_any` and `want_version_name` exist.
+`rule_version_rs` shows under the choice while RS is picked. `rule_no_reprints` takes the place of `rule_no_collections` for an RS rule. `rule_skip_owned_version` takes the place of `rule_skip_owned_desc` while a version is picked, with Original or RS in every language. `rule_faded_version` takes the place of `rule_faded_note` under the objekts of a rule with a version, and `rule_faded_version_theirs` its twin for a visitor. `filter_version`, `want_version_any` and `want_version_name` exist.
 
 ## What does not change
 

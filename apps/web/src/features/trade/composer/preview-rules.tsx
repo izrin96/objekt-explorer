@@ -18,7 +18,7 @@ import { RuleFace } from "@/features/list/rules/rule-face";
 import { mergeRulePages } from "@/features/list/rules/rule-layout";
 import { RuleMenuItems } from "@/features/list/rules/rule-menu-items";
 import { useRuleFaceText } from "@/features/list/rules/use-rule-face-text";
-import { shortNo, useRuleText } from "@/features/list/rules/words";
+import { emptyRuleText, fadedNote, shortNo, useRuleText } from "@/features/list/rules/words";
 import { CardGridSkeleton } from "@/features/objekt/card-grid";
 import { ObjektCard } from "@/features/objekt/objekt-card";
 import { versionName } from "@/features/objekt/reprint";
@@ -174,7 +174,7 @@ export function RuleObjektsSheet({ slug, rule }: { slug: string; rule: Rule }) {
     <>
       <SheetHeader>
         <SheetTitle className="font-display">{ruleText(rule)}</SheetTitle>
-        <SheetDescription>{m.rule_faded_note()}</SheetDescription>
+        <SheetDescription>{fadedNote(rule.version, true)}</SheetDescription>
       </SheetHeader>
       <SheetPanel>
         {query.data === undefined ? (
@@ -184,7 +184,7 @@ export function RuleObjektsSheet({ slug, rule }: { slug: string; rule: Rule }) {
             <CardGridSkeleton />
           )
         ) : groups.length === 0 && !query.hasNextPage ? (
-          <p className="text-muted-foreground text-sm">{m.rule_no_collections()}</p>
+          <p className="text-muted-foreground text-sm">{emptyRuleText(rule.version)}</p>
         ) : (
           <PanelCardGrid
             sections={sections}

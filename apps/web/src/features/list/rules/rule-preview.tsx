@@ -3,7 +3,7 @@ import { type ListRuleInput, ruleDef } from "@repo/api/schemas/list-rule";
 import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
 
-import { useRuleText } from "./words";
+import { emptyRuleText, useRuleText } from "./words";
 
 export function RulePreview({
   input,
@@ -34,7 +34,7 @@ export function RulePreview({
             <span className="text-muted-foreground text-xs">{m.rule_counting()}</span>
           ) : counts.problem === "no_collections" ? (
             <span className="text-destructive-foreground text-xs text-pretty">
-              {input.version === "reprint" ? m.rule_no_reprints() : m.rule_no_collections()}
+              {emptyRuleText(input.version)}
             </span>
           ) : (
             <>

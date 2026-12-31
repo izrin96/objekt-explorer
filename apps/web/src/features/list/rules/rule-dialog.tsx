@@ -35,6 +35,7 @@ import { Switch } from "@/components/ui/switch";
 import { toastManager } from "@/components/ui/toast";
 import { useCosmoArtist } from "@/features/artist/use-cosmo-artist";
 import { FilterToggle } from "@/features/filters/filter-toggle";
+import { versionName } from "@/features/objekt/reprint";
 import { ReprintChip } from "@/features/objekt/reprint-chip";
 import { client, orpc } from "@/lib/orpc";
 import { refusalText } from "@/lib/refusal";
@@ -64,6 +65,7 @@ import {
 import { ChipGroup, RuleKindRadio, RuleSelect } from "./rule-fields";
 import { RulePreview } from "./rule-preview";
 import { useFocusAfterDone } from "./use-focus-after-done";
+import { versionWord } from "./words";
 
 export function RuleDialog({
   slug,
@@ -296,7 +298,12 @@ export function RuleForm({
               onPressedChange={() => set({ version: "original" })}
             />
             <FilterToggle
-              label={<ReprintChip />}
+              label={
+                <>
+                  <ReprintChip decorative />
+                  <span className="sr-only">{versionName("RS", "reprint")}</span>
+                </>
+              }
               pressed={draft.version === "reprint"}
               onPressedChange={() => set({ version: "reprint" })}
             />
@@ -341,9 +348,7 @@ export function RuleForm({
             <span className="text-muted-foreground text-xs text-pretty">
               {draft.version === null
                 ? m.rule_skip_owned_desc()
-                : m.rule_skip_owned_version({
-                    version: draft.version === "reprint" ? "RS" : m.objekt_original(),
-                  })}
+                : m.rule_skip_owned_version({ version: versionWord(draft.version) })}
             </span>
           </span>
           <Switch
