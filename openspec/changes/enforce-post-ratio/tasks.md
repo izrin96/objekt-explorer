@@ -22,8 +22,8 @@
 
 ## 4. The composer
 
-- [ ] 4.1 The line under `RatioLine`, in three languages (Decision 7), hidden at 1 and 1, with only Wants, and on an old post with both sides set. Put when it shows in `ratio-line.ts`. Verify: tests of `ratio-line`; in the local app at 390 and 1280 px, in three languages, the text follows the fields and is read with them; gate.
-- [ ] 4.2 Update `apps/web/docs/trade.md`, Trade ratio and Post composer. Verify: format check passes.
+- [x] 4.1 The line under `RatioLine`, in three languages (Decision 7), hidden at 1 and 1, with only Wants, and on an old post with both sides set. Put when it shows in `ratio-line.ts`. Verify: tests of `ratio-line`; in the local app at 390 and 1280 px, in three languages, the text follows the fields and is read with them; gate.
+- [x] 4.2 Update `apps/web/docs/trade.md`, Trade ratio and Post composer. Verify: format check passes.
 
 ## 5. Whole change
 

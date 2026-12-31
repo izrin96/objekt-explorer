@@ -53,10 +53,7 @@ export function ratioChanged(facts: Facts, typed: TypedRatio): boolean {
   return now?.give !== before?.give || now?.get !== before?.get;
 }
 
-/**
- * The ratio new offers must meet: none at 1 and 1, with one ratio on each side, or on a post with
- * Wants and no Has.
- */
+/** The ratio new offers must meet; a post with only Wants has no list they ask from, so none. */
 export function offersMeet(
   line: RatioLineState,
   sides: { have: boolean; want: boolean },
