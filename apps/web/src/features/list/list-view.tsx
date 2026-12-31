@@ -2,7 +2,6 @@ import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { canHoldSets, holdsVersion, takesVersion } from "@repo/api/schemas/list";
 import { ruleLine } from "@repo/api/schemas/list-rule";
 import type { ValidCustomSort } from "@repo/cosmo/types/common";
-import { canBeReprint } from "@repo/lib/reprint";
 import type { ListObjekt, ValidObjekt } from "@repo/lib/types/objekt";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -71,7 +70,13 @@ import {
   sharedNote,
 } from "./list-price";
 import { ListPartHeading, ListSets } from "./list-sets";
-import { activeNearOf, matchedRules, matchesBody, rulesOnly } from "./list-view-rules";
+import {
+  activeNearOf,
+  matchedRules,
+  matchesBody,
+  offersVersion,
+  rulesOnly,
+} from "./list-view-rules";
 import { everyCopyOf, refreshOpened } from "./opened-entries";
 import { refetchStaleList } from "./queries";
 import { RatioChip } from "./ratio-chip";
@@ -141,7 +146,7 @@ function ListEntries() {
   const ruleLines = rules && rules.length > 0 ? rules.map(ruleLine) : undefined;
 
   const ownerSees = isOwner && list.isProfileBind && compare === null;
-  const { query, objekts, wholeList, setEntries } = useListEntries({
+  const { query, listed, objekts, wholeList, setEntries } = useListEntries({
     slug: list.slug,
     compare,
     isOwner,
@@ -161,9 +166,8 @@ function ListEntries() {
   const filters = useCanonicalFilters();
   const deferredFilters = useDeferredValue(filters);
   const reset = useResetFilters();
-  // no entry here names a copy, so `filterObjekts` would drop every one that says no version
-  const byEntry = holdsVersion(list.listType, list.isProfileBind);
-  const chosen = byEntry ? deferredFilters.version : undefined;
+  const entriesHoldVersion = holdsVersion(list.listType, list.isProfileBind);
+  const chosen = entriesHoldVersion ? deferredFilters.version : undefined;
   const ofVersion = useMemo(
     () =>
       chosen === undefined
@@ -174,10 +178,11 @@ function ListEntries() {
   const kept = useMemo(
     () =>
       filterObjekts(
-        byEntry ? { ...deferredFilters, version: undefined } : deferredFilters,
+        // it reads the version off a copy, and these entries name none
+        entriesHoldVersion ? { ...deferredFilters, version: undefined } : deferredFilters,
         ofVersion,
       ),
-    [byEntry, deferredFilters, ofVersion],
+    [entriesHoldVersion, deferredFilters, ofVersion],
   );
   const filtered = useMemo(() => {
     const matched = matches.slugs;
@@ -211,21 +216,21 @@ function ListEntries() {
     () => (isWant ? { ...deferredFilters, grouped: true } : deferredFilters),
     [isWant, deferredFilters],
   );
-  const offersVersion =
-    list.isProfileBind ||
-    (byEntry &&
-      (filters.version !== undefined ||
-        objekts.some((objekt) => (isWant ? canBeReprint(objekt) : objekt.version !== undefined))));
+  // kept for the visit: a control that leaves as its choice is cleared takes the focus with it
+  const [linked] = useState(filters.version !== undefined);
+  const versionOffered =
+    offersVersion(list, listed) ||
+    (entriesHoldVersion && (linked || filters.version !== undefined));
   const extras = useMemo<ExtraFacet[]>(
     () => [
       ...(isWant
         ? []
         : [{ key: "grouped", active: grouped, quick: true, Control: CombineDupsToggle }]),
-      ...(offersVersion
+      ...(versionOffered
         ? [{ key: "version", active: filters.version !== undefined, Control: VersionFilter }]
         : []),
     ],
-    [isWant, grouped, offersVersion, filters.version],
+    [isWant, grouped, versionOffered, filters.version],
   );
 
   const ids = useSelection((s) => s.ids);
@@ -435,9 +440,11 @@ function ListEntries() {
   const gainsCopies = isWant || (grouped && !list.isProfileBind);
   const currentEntries = useMemo(() => {
     const onPage = [...shown, ...near.sets.flatMap(({ members }) => members)];
-    if (!gainsCopies) return refreshOpened(openedEntries, onPage);
-    return everyCopyOf(openedEntries, onPage, isWant ? wantCellKey : undefined);
-  }, [gainsCopies, isWant, openedEntries, shown, near.sets]);
+    // setting a version can take the opened tile off the page
+    const opened = refreshOpened(openedEntries, objekts);
+    if (!gainsCopies) return refreshOpened(opened, onPage);
+    return everyCopyOf(opened, onPage, isWant ? wantCellKey : undefined);
+  }, [gainsCopies, isWant, objekts, openedEntries, shown, near.sets]);
   const activeObjekt = useMemo(
     () => (showOwned ? currentEntries[0] : stackFront(currentEntries)) ?? null,
     [currentEntries, showOwned],

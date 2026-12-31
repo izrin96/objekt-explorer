@@ -27,12 +27,12 @@ As Market does: on a list whose entries hold a version (`holdsVersion`) the list
 
 ### 3. When it shows
 
-While it can do something, or a version is chosen, so that a shared link can be undone:
+While it can do something, or a version is chosen, so that a shared link can be undone. A page opened with a version keeps it until it is left: a control that goes as All is chosen drops the focus. It can do something:
 
 - on a want list, when an entry can be a reprint;
 - on an unbound sale list, when an entry names a version. With none, RS would empty 269 of 271 such lists.
 
-It is read from every entry loaded, before the other filters, so it does not come and go while they change. It shows once the entries are there: until then nobody knows, and a filter that leaves again is worse.
+It is read from the list's own entries, before the other filters and in Compare too, so it does not come and go while they change. A link straight into Compare reads no list, and goes by the entries compared. It shows once the entries are there: until then nobody knows, and a filter that leaves again is worse.
 
 ## Risks / Trade-offs
 

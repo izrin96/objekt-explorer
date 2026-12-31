@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
+import { keepsVersion as tradeKeepsVersion } from "@repo/api/lib/trade-feed";
+import { fromPartial } from "@total-typescript/shoehorn";
+
 import { keepsVersion } from "./keeps-version";
 
 const reprintable = { artist: "triples", season: "Atom01", onOffline: "online" } as const;
@@ -25,5 +28,19 @@ describe("keepsVersion", () => {
   test("a sale entry with no version said stays under neither", () => {
     expect(keepsVersion(reprintable, "original", false)).toBe(false);
     expect(keepsVersion(reprintable, "reprint", false)).toBe(false);
+  });
+
+  test("a list and its post on Trade agree", () => {
+    for (const entry of [reprintable, originalOnly])
+      for (const version of [undefined, "original", "reprint"] as const)
+        for (const chosen of ["original", "reprint"] as const)
+          for (const role of ["want", "sale"] as const) {
+            const onTrade = tradeKeepsVersion(
+              role,
+              fromPartial({ slug: entry.season, version, objektId: null }),
+              { chosen, reprintable: new Set([reprintable.season]) },
+            );
+            expect(keepsVersion({ ...entry, version }, chosen, role === "want")).toBe(onTrade);
+          }
   });
 });

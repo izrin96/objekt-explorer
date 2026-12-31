@@ -1,9 +1,21 @@
 import { truncateAddress } from "@repo/lib/address";
+import { canBeReprint } from "@repo/lib/reprint";
 
 import type { NearOpen, NearVerb } from "@/features/trade/near";
 
+import type { VersionedEntry } from "./keeps-version";
+
 export function isTradeRole(listType: string): listType is "have" | "want" | "sale" {
   return listType === "have" || listType === "want" || listType === "sale";
+}
+
+export function offersVersion(
+  list: { listType: string; isProfileBind: boolean },
+  entries: readonly VersionedEntry[],
+): boolean {
+  if (list.isProfileBind) return true;
+  if (list.listType === "want") return entries.some(canBeReprint);
+  return entries.some(({ version }) => version !== undefined);
 }
 
 export function rulesOnly({

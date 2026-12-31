@@ -20,7 +20,7 @@ A profile's collection page and the page of a list bound to a profile SHALL offe
 ## ADDED Requirements
 
 ### Requirement: Version filter on a list that names no copies
-A want list SHALL offer the Version filter, for every visitor, while an entry of it can be a reprint (see `web-lists` Version of an entry). A sale list not bound to a profile SHALL offer it while an entry of it names a version. Either SHALL also offer it while a version is chosen. The other filters SHALL not make it come or go. Its control, URL parameter, chip and Reset SHALL be those of the other lists.
+A want list SHALL offer the Version filter, for every visitor, while an entry of it can be a reprint (see `web-lists` Version of an entry). A sale list not bound to a profile SHALL offer it while an entry of it names a version. Either SHALL also offer it while a version is chosen, and until the page is left when it was opened with one. Neither the other filters nor Compare SHALL make it come or go. Its control, URL parameter, chip and Reset SHALL be those of the other lists.
 
 #### Scenario: A want list with no version named
 - **WHEN** a visitor opens a want list that wants JiWoo 107Z as Any
@@ -36,7 +36,7 @@ A want list SHALL offer the Version filter, for every visitor, while an entry of
 
 #### Scenario: A link with a version
 - **WHEN** a visitor opens that sale list with `?version=reprint`
-- **THEN** the filter shows on RS with its chip, and Reset brings every entry back
+- **THEN** the filter shows on RS with its chip, and choosing All brings every entry back and leaves the filter and the focus where they are
 
 #### Scenario: Another filter
 - **WHEN** a visitor filters a want list by a member whose wants can't be reprints
