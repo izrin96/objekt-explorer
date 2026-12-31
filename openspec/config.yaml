@@ -49,12 +49,12 @@ lifecycle:
         Then stop here, so only one session works on the change.
     review:
       title: Clean and review the change
-      description: You type `/pstack:no-comments`; then I review the diff against this change's specs.
+      description: You type `/pstack:no-comments`; then the `code-reviewer` agent reviews the diff.
       instructions: |
-        Wait for `/pstack:no-comments` to finish; only the user can start it. Then call the Skill
-        tool with `mattpocock-skills:code-review`: the fixed point is the merge-base with `main`,
-        the spec is `openspec/changes/<name>/`, and no issue tracker is set up. Done when both
-        reports are in and each accepted finding is fixed or listed as open.
+        Wait for `/pstack:no-comments` to finish; only the user can start it. Then start the
+        `code-reviewer` agent: the base is the merge-base with `main`, and the spec is
+        `openspec/changes/<name>/`. Done when its report is in and each accepted finding is fixed
+        or listed as open.
     screens:
       title: Review the screens this change touched
       description: For a change to how a screen looks, I review those screens with `better-interface`.

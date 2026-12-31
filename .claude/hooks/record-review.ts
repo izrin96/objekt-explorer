@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { git, sharedReviewsDir, worktreeOf } from "./git";
-import { mayReview, parseReviews } from "./review-rules";
+import { HOW, mayReview, parseReviews } from "./review-rules";
 
 const input = await Bun.stdin.json().catch(() => ({}));
 const cwd = worktreeOf(input.cwd ?? process.cwd());
@@ -15,13 +15,17 @@ const refused: string[] = [];
 for (const review of parseReviews(input.last_assistant_message ?? "")) {
   const range = `${review.base}..${review.head}`;
   if (!mayReview(review.kind, agentType)) {
-    refused.push(`a ${review.kind} review by "${agentType}" does not count`);
+    refused.push(
+      `A ${review.kind} review by "${agentType}" does not count. Send your report again without that line, and say in it that whoever started you still has to ${HOW[review.kind]}.`,
+    );
     continue;
   }
   const head = git(cwd, "rev-parse", "--verify", "--quiet", `${review.head}^{commit}`);
   const base = head && git(cwd, "merge-base", review.base, head);
   if (!head || !base || base === head) {
-    refused.push(`${range} names no commits of this repository`);
+    refused.push(
+      `${range} names no commits of this repository. Send your report again with a line that names the commits you read.`,
+    );
     continue;
   }
   const dir = sharedReviewsDir(cwd);
@@ -31,6 +35,6 @@ for (const review of parseReviews(input.last_assistant_message ?? "")) {
 }
 
 if (refused.length > 0 && !input.stop_hook_active) {
-  const reason = `The review was not recorded: ${refused.join("; ")}. Send your report again with a line that names the commits you read.`;
+  const reason = `The review was not recorded. ${refused.join(" ")}`;
   console.log(JSON.stringify({ decision: "block", reason }));
 }

@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import {
@@ -125,12 +126,13 @@ describe("what a change needs", () => {
     expect(commented("+// text", "a.md")).toBe(false);
   });
 
-  test("only the right kind of agent reviews comments and screens", () => {
-    expect(mayReview("code", "general-purpose")).toBe(true);
-    expect(mayReview("code", "ui-builder")).toBe(false);
+  test("only the right kind of agent counts as a reviewer", () => {
+    expect(mayReview("code", "code-reviewer")).toBe(true);
+    expect(mayReview("code", "general-purpose")).toBe(false);
     expect(mayReview("comments", "pstack:comment-sicko")).toBe(true);
     expect(mayReview("comments", "general-purpose")).toBe(false);
     expect(mayReview("interface", "ui-reviewer")).toBe(true);
+    expect(mayReview("interface", "code-reviewer")).toBe(false);
   });
 
   test("reads the line with or without Markdown around it", () => {
@@ -173,11 +175,20 @@ describe("in a repository", () => {
     expect(run(`cd / && out=$(git -C "${repo}" merge --no-ff "topic" 2>&1)`).code).toBe(2);
     expect(run('out=$(git push origin "topic:main")').code).toBe(2);
 
-    review("code", git("rev-parse", `${two}~1`), two, "general-purpose");
+    review("code", git("rev-parse", `${two}~1`), two, "code-reviewer");
     expect(run(merge).err).toContain("code review");
-    expect(run(merge).err).toMatch(/code review.*skill: \w+ one\.ts\n/);
+    expect(run(merge).err).toMatch(/code review.*agent: \w+ one\.ts\n/);
 
-    review("code", base, two, "general-purpose");
+    const refused = review("code", base, two, "general-purpose").out;
+    expect(refused).toContain("start the code-reviewer agent");
+    expect(refused).not.toContain("names the commits");
+    writeFileSync(
+      join(repo, ".git/agent-reviews/code-old-hook.json"),
+      JSON.stringify({ kind: "code", base, head: two, agentType: "general-purpose" }),
+    );
+    expect(run(merge).err).toContain("code review");
+
+    review("code", base, two, "code-reviewer");
     expect(run(merge).err).not.toContain("code review");
     expect(run(merge).err).toContain("comments review");
 
@@ -211,7 +222,7 @@ describe("in a repository", () => {
     git("checkout", "-qb", "late", "main~1");
     const late = commit("late.ts");
     git("checkout", "-q", "main");
-    review("code", git("rev-parse", "main"), late, "general-purpose");
+    review("code", git("rev-parse", "main"), late, "code-reviewer");
     review("comments", git("rev-parse", "main"), late, "pstack:comment-sicko");
     expect(run("git merge late").code).toBe(0);
   });
