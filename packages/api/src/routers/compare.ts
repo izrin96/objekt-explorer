@@ -1,4 +1,5 @@
 import { refuse } from "../lib/refuse";
+import { unique } from "../lib/unique";
 import { authed, optionalAuthed } from "../orpc";
 import { addressInputSchema } from "../schemas/common/address";
 import { compareInputSchema } from "../schemas/compare";
@@ -6,7 +7,7 @@ import { listSlugInputSchema } from "../schemas/list";
 import {
   compareLists,
   fetchHeldSlugs,
-  fetchListSlugs,
+  fetchListObjekts,
   findOwnProfileAddress,
 } from "../services/compare";
 import { linkedAddresses } from "../services/offer/core";
@@ -37,10 +38,10 @@ export const compareRouter = {
   listSlugs: authed
     .input(listSlugInputSchema)
     .handler(async ({ context: { session }, input: { slug } }) => {
-      const slugs = await fetchListSlugs(slug, session.user.id);
+      const objekts = await fetchListObjekts(slug, session.user.id);
 
-      if (!slugs) refuse("NOT_FOUND", "compare_target_list_not_found", "Target list not found");
+      if (!objekts) refuse("NOT_FOUND", "compare_target_list_not_found", "Target list not found");
 
-      return { slugs: [...slugs] };
+      return { slugs: unique(objekts.map((objekt) => objekt.slug)) };
     }),
 };
