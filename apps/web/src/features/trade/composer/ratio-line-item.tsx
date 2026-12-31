@@ -1,5 +1,5 @@
 import { PlusIcon, XIcon } from "@phosphor-icons/react";
-import { isNoRatio, RATIO_MAX } from "@repo/api/schemas/trade-ratio";
+import { RATIO_MAX } from "@repo/api/schemas/trade-ratio";
 import { useId, useRef } from "react";
 import { flushSync } from "react-dom";
 
@@ -57,7 +57,7 @@ export function RatioLine({
               describedBy={meets ? meetId : undefined}
             />
             <div className="flex items-center gap-2">
-              {ratio && !isNoRatio(ratio) ? <RatioFieldBadge text={postRatioText(ratio)} /> : null}
+              {ratio ? <RatioFieldBadge text={postRatioText(ratio)} /> : null}
               <Button variant="ghost" size="xs" onClick={() => change("none")}>
                 <XIcon />
                 {m.ratio_remove()}

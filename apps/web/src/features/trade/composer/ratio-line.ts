@@ -1,9 +1,4 @@
-import {
-  type FollowedRatio,
-  isNoRatio,
-  type PostRatio,
-  type PostSays,
-} from "@repo/api/schemas/trade-ratio";
+import type { FollowedRatio, PostRatio, PostSays } from "@repo/api/schemas/trade-ratio";
 
 import { ratioPair, type RatioSide } from "@/features/list/ratio-text";
 
@@ -41,8 +36,9 @@ export function ratioLineOf(facts: Facts, typed: TypedRatio): RatioLineState {
 
 const wholeRatio = ({ give, get }: RatioNumbers): PostRatio => ({ give: give ?? 1, get: get ?? 1 });
 
-export function ratioToSend(line: RatioLineState): PostRatio | undefined {
-  if (line.kind === "line") return wholeRatio(line.ratio);
+/** `typed` tells 1 for 1 from no ratio. */
+export function ratioToSend(line: RatioLineState): (PostRatio & { typed?: true }) | undefined {
+  if (line.kind === "line") return { ...wholeRatio(line.ratio), typed: true };
   return line.kind === "none" ? { give: 1, get: 1 } : undefined;
 }
 
@@ -50,7 +46,7 @@ export function ratioChanged(facts: Facts, typed: TypedRatio): boolean {
   if (typed === null) return false;
   const now = ratioToSend(ratioLineOf(facts, typed));
   const before = ratioToSend(ratioLineOf(facts, null));
-  return now?.give !== before?.give || now?.get !== before?.get;
+  return now?.give !== before?.give || now?.get !== before?.get || now?.typed !== before?.typed;
 }
 
 /** The ratio new offers must meet; a post with only Wants has no list they ask from, so none. */
@@ -59,15 +55,12 @@ export function offersMeet(
   sides: { have: boolean; want: boolean },
 ): PostRatio | null {
   if (line.kind !== "line" || (sides.want && !sides.have)) return null;
-  const ratio = wholeRatio(line.ratio);
-  return isNoRatio(ratio) ? null : ratio;
+  return wholeRatio(line.ratio);
 }
 
 export function sideFollows(line: RatioLineState, side: RatioSide): FollowedRatio {
   if (line.kind === "both") return line[side];
-  if (line.kind !== "line") return null;
-  const ratio = wholeRatio(line.ratio);
-  return isNoRatio(ratio) ? null : ratio;
+  return line.kind === "line" ? wholeRatio(line.ratio) : null;
 }
 
 /**
