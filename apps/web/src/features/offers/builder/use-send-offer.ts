@@ -54,6 +54,12 @@ export function useSendOffer({
         onSent(conversationId, ready);
         await ready;
       },
+      // awaited, so the message comes with the new numbers and nothing moves it after it scrolls in
+      onError: async (failure) => {
+        if (offerRefusalOf(failure)?.reason !== "below_ratio") return;
+        // the post's ratio is in their side's read, the Want's in mine
+        await queryClient.invalidateQueries({ queryKey: orpc.offer.candidates.key() });
+      },
     }),
   );
 
@@ -86,10 +92,6 @@ export function useSendOffer({
       void queryClient.invalidateQueries({
         queryKey: orpc.offer.candidates.key({ input: { side: "theirs" } }),
       });
-    }
-    // the post's ratio is in their side's read, the Want's in mine
-    if (refusal.reason === "below_ratio") {
-      void queryClient.invalidateQueries({ queryKey: orpc.offer.candidates.key() });
     }
   };
 

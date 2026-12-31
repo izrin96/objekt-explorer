@@ -132,7 +132,7 @@ No migration: every fact above is stored today, and `below_ratio` is a refusal r
 
 - `below_ratio` joins `OFFER_REFUSALS`, as `BAD_REQUEST`. It carries its reason and nothing else.
 - **Why no numbers.** The page can work them out from what it may already see. On a list that hides serials, the picker says for a collection that all copies ask the same, or that they differ; when they differ there is no sum and no refusal. So neither a refusal nor a series of tries tells more than the picker does.
-- On `below_ratio`, `useSendOffer` invalidates every `offer.candidates` read, both sides: `theirs` holds the post's ratio, own ratios and sets, and `mine` holds the Want's ratios (30 s stale time). Picks, top-up and note are state of the form and stay. No pick is outlined, since none is at fault.
+- On `below_ratio`, `useSendOffer` invalidates every `offer.candidates` read, both sides: `theirs` holds the post's ratio, own ratios and sets, and `mine` holds the Want's ratios (30 s stale time). Picks, top-up and note are state of the form and stay. No pick is outlined, since none is at fault. The message waits for that read, so the new lines do not push it out of sight, and goes once the picks or the top-up change.
 - The message is true whatever changed: the ratio, an own ratio, a set's number, or a counter that ended.
 - While the Want's ratios load after a change under You give, the number missing is held with the lines (`useHeldAsk`), so Send does not blink. When they fail to load there is no sum, and the server decides.
 
