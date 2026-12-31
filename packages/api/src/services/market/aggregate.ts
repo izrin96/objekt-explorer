@@ -96,7 +96,7 @@ export function pricedUsd(rates: Record<string, number>) {
   return sql`CASE WHEN ${listEntries.isQyop} OR ${listEntries.price} IS NULL THEN NULL ELSE ${usdPriceExpr(rates)} END`;
 }
 
-/** `original`, `reprint` or `unknown`, in a statement with both of `versionJoins`. */
+/** Reads `r` and `v`, so the statement needs both of `versionJoins`. */
 export const listingVersion = sql`CASE WHEN r.slug IS NULL OR ${listEntries.createdAt} < ${REPRINT_2026.opensAt}::timestamptz THEN 'original' ELSE coalesce(v.version, 'unknown') END`;
 
 export const onlyVersion = (which: ObjektVersion) =>

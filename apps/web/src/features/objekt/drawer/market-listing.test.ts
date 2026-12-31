@@ -344,9 +344,9 @@ describe("tabFigures", () => {
     expect(tabFigures(both, "original").figures).toEqual(side(12, 5));
   });
 
-  test("a copy too new to be marked leaves the floor to the original", () => {
+  test("a copy too new to be marked is counted, and leaves the prices to the original", () => {
     const stats = { ...side(2, 1), versions: { original: side(1, 5), reprint: side(0, null) } };
-    expect(tabFigures(stats, "all").figures).toMatchObject({ total: 2, floorPrice: 5 });
+    expect(tabFigures(stats, "all").figures).toEqual(side(2, 5));
     const tooNew = { ...side(2, 1), versions: { original: side(0, null), reprint: side(0, null) } };
     expect(tabFigures(tooNew, "all")).toMatchObject({ versioned: false, figures: tooNew });
   });

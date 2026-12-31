@@ -7,7 +7,7 @@ import type {
 } from "@repo/api/schemas/market";
 import { floorChange } from "@repo/api/schemas/price-history";
 import { truncateAddress } from "@repo/lib/address";
-import type { ObjektVersion } from "@repo/lib/reprint";
+import { OBJEKT_VERSIONS, type ObjektVersion } from "@repo/lib/reprint";
 import { endOfDay, subYears } from "date-fns";
 
 import { formatUtcDay } from "@/features/market/format-utc-day";
@@ -110,7 +110,6 @@ export const trackingText = (
     ? m.objekt_market_tracking_started({ date: formatUtcDay(tracking.since) })
     : m.objekt_market_tracking_since({ date: formatUtcDay(tracking.since) });
 
-/** The figures of the Market tab for the version picked in its dropdown. */
 export function tabFigures(stats: MarketStatsOutput | undefined, picked: ObjektVersion | "all") {
   const versions = stats?.versions;
   const versioned = (versions?.reprint.total ?? 0) > 0;
@@ -118,15 +117,15 @@ export function tabFigures(stats: MarketStatsOutput | undefined, picked: ObjektV
   if (shown !== "all") return { versioned, shown, figures: versions?.[shown], floors: null };
 
   const floors = versioned
-    ? (["original", "reprint"] as const).flatMap((version) => {
+    ? OBJEKT_VERSIONS.flatMap((version) => {
         const side = versions?.[version];
         return side && side.total > 0 ? [{ version, floorPrice: side.floorPrice }] : [];
       })
     : null;
-  // a copy too new to be marked may be an RS, so it can't set the floor beside a known original
+  // a copy too new to be marked may be an RS, so it can't set a price beside a known original
   const figures =
     stats && !versioned && versions && versions.original.total > 0
-      ? { ...stats, floorPrice: versions.original.floorPrice }
+      ? { ...versions.original, total: stats.total, sellers: stats.sellers }
       : stats;
   return { versioned, shown, figures, floors };
 }

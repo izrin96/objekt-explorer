@@ -52,13 +52,12 @@ function listingsWhere(rates: Record<string, number>, collectionSlug: string) {
 
 const ALL_ORIGINAL = versionJoins([], { tokens: [], versions: [] });
 
-/** `versionJoins` for one collection. The indexer is read only when a copy was listed recently. */
 async function collectionVersionJoins(collectionSlug: string) {
   const tokenIds = await recentlyListed(db, [collectionSlug]);
   if (tokenIds.length > 0 && !(await reprintableSlugs()).includes(collectionSlug)) {
     return ALL_ORIGINAL;
   }
-  // with none read, the collection still counts as one that can be a reprint: a copy listed since is unknown
+  // also when no copy was read: one listed since must be unknown, not Original
   return versionJoins([collectionSlug], listingMarks(tokenIds, await versionsOfCopies(tokenIds)));
 }
 

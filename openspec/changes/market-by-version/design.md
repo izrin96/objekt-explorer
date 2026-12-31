@@ -112,7 +112,7 @@ The last line is the most the group key can grow to, once every listing is newer
 
 `market:summary:2` becomes `market:summary:3`, so an old and a new web don't overwrite each other during the swap. A ban still drops it through `market:v`. A new mark shows within the minute the summary is fresh.
 
-When the indexer is down, a rebuild fails. The stored summary is served for up to 15 minutes, as when the main database is slow, then `/market` fails. The page's collections come from the indexer already, so only API clients notice. Answering without `versions` would say that everything is an original.
+When the indexer is down, a rebuild fails. The stored summary is served for up to 15 minutes, as when the main database is slow, then `/market` fails. The page's collections come from the indexer already, so mostly API clients notice, and a browser that still holds the collections. The stats of a collection with a recent listing that can be a reprint fail with it too. Answering without `versions` would say that everything is an original.
 
 ### 4. The tile
 
@@ -130,7 +130,7 @@ One tile, two lines. `ObjektCard` already draws `priceLines` with a version, for
    [RS] $2.00+
 ```
 
-A pure `marketFigures(entry, version)` in `features/market/` turns a row into what the tile and the filters need: the lines, the count, the newest listing, the floor to sort by, and the floors to test against a range. `filterObjekts` learns to test several floors. `useMarketObjekts` applies the version and takes it out of the filters it hands on, since a tile has no version of its own.
+A pure `marketFigures(entry)` in `features/market/` turns a row into what the tile and the filters need: the lines, the count, the newest listing, the floor to sort by, and the floors to test against a range. `filterObjekts` learns to test several floors. In release 3 it takes the version too, and `useMarketObjekts` applies it and takes it out of the filters it hands on, since a tile has no version of its own.
 
 *Alternative: two tiles, as on a want list.* It doubles rows in the grid for one photo and one name, makes "1,204 objekts" a count of something else, and gives selection two tiles for one collection. The filter gives the single-version view to those who want it.
 
@@ -153,8 +153,8 @@ All (start)                              RS
 
 - **It starts on All.** The viewer sees every listing, as today, and both floors at once. Starting on Original would hide the cheaper copies of someone who takes either.
 - **No Median and no Highest on All.** Either would mix the two again, and two lines in each is too much to read. One choice brings them back.
-- `stats` answers with both versions at once, so changing the dropdown reads only the listings, with `version` on them. RS is `objekt_id = ANY($reprints)`, Original is the rest but the unknown; for one collection these are a few dozen tokens.
-- With no RS for sale and some listings too new, Floor is the Original's known floor, as on the tile.
+- `stats` answers with both versions at once, so changing the dropdown reads only the listings, with `version` on them. The version is asked for as in the stats (Decision 2).
+- With no RS for sale and some listings too new, Floor, Median and Highest are the Original's, as the floor on the tile. Listings and Sellers count them all.
 - Until release 4, the History row shows on All only, and with an RS for sale it shows no trend and no change there.
 
 ### 6. What the history stores
@@ -238,7 +238,7 @@ Two new strings, written with `better-writing` in en, ko and ja. Drafts: "Counts
 ## Risks / Trade-offs
 
 - **[The gap grows daily until release 2]** The days between 27 December and the first split record can't be repaired. → Release 2 does not depend on release 1. Build and deploy it first or alongside, if the owner agrees to the migration.
-- [The indexer read is not timed, and Market's summary is already Market's slowest read] → Task 1.5 times it on production before release 1, with the owner's go-ahead.
+- [Market's summary is already Market's slowest read] → Task 1.5 times it on production before release 1, with the owner's go-ahead.
 - [The hourly record now needs the indexer] → A failed hour writes nothing and the next one repairs it. Only an outage over the last hours of a UTC day leaves that day with an older record. The run logs an error.
 - [A mark can be wrong, or change later] → Live figures follow the next read. A past record keeps what was known, like a seller banned later.
 - [Two lines make a tile taller] → Only where RS is for sale. The grid already holds tiles of three lines on sale lists.
@@ -256,7 +256,7 @@ Two new strings, written with `better-writing` in en, ko and ja. Drafts: "Counts
 
 1 and 2 can go in either order. 4 is worth it once some days are recorded; with fewer than 7, the tab shows no trend.
 
-An old tab ignores the new fields. A new tab that meets an old web during the swap gets no `versions` and shows one floor, until it reads again. Rollback of 1, 3 or 4 is the earlier image.
+An old tab ignores the new fields. A new tab that meets an old web during the swap gets no `versions` and shows one floor, until it reads again. If its stats come from the new web and its listings from the old one, choosing a version lists both until then. Rollback of 1, 3 or 4 is the earlier image.
 
 ## After the deploy
 

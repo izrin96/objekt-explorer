@@ -75,7 +75,7 @@ export function MarketPanel({
   const points = history.data?.points ?? [];
   const tracking = history.data?.tracking ?? null;
   const today = utcDate(new Date(history.dataUpdatedAt));
-  // the records count originals and reprints together, so no trend once an RS is for sale
+  // these points hold one floor for both versions, so neither trend nor live floor once an RS is for sale
   const { change, sparkline } = versioned
     ? { change: null, sparkline: null }
     : floorTrend(points, figures?.floorPrice ?? null, today);
@@ -109,7 +109,7 @@ export function MarketPanel({
       value: figures ? formatCount(figures.sellers) : null,
     },
   ];
-  // over originals and reprints together, either would mix the two
+  // one median or highest price over both versions would mix them
   if (!floors) {
     tiles.push(
       { label: m.objekt_market_median(), value: price(figures?.medianPrice) },
@@ -139,7 +139,7 @@ export function MarketPanel({
             value={shown}
             defaultValue="all"
             onChange={setPicked}
-            // focusing the panel scrolls it to the top, which would leave this under the sticky tabs
+            // clears the sticky tabs when focus scrolls this into view
             className="scroll-mt-12"
           />
         </div>
@@ -179,7 +179,7 @@ export function MarketPanel({
                 <PriceHistoryChart
                   slug={slug}
                   since={tracking.since}
-                  liveFloor={stats.data?.floorPrice ?? null}
+                  liveFloor={versioned ? null : (figures?.floorPrice ?? null)}
                 />
               </Suspense>
             </WidgetBoundary>
@@ -201,7 +201,7 @@ export function MarketPanel({
         <EmptyState
           icon={StorefrontIcon}
           title={m.objekt_market_empty()}
-          hint={m.objekt_market_empty_hint()}
+          hint={shown === "all" ? m.objekt_market_empty_hint() : undefined}
           bordered={false}
         />
       ) : (

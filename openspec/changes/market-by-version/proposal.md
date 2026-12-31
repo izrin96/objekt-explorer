@@ -50,5 +50,5 @@ None.
 - `packages/api`: `services/market/`, `routers/market.ts`, `schemas/market.ts`, one new file for the versions of listings.
 - `apps/worker`: `job/snapshot-price-history.ts`, which now also reads the indexer.
 - `apps/web`: `features/market/`, `features/objekt/drawer/market.tsx`, `features/filters/`, and two strings in en, ko and ja.
-- **Query cost:** Market's summary gains one read of recent listings and one of the indexer, at most once a minute (design.md, Decision 2).
+- **Query cost:** Market's summary gains one read of the indexer, at most once a minute (design.md, Decision 2).
 - Independent of `compare-by-version`.

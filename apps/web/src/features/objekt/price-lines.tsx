@@ -54,7 +54,10 @@ export function PriceLines({ lines, converted }: { lines: PriceLine[]; converted
         {lines.slice(0, LINES_SHOWN).map((line) => (
           <li
             key={line.key}
-            className="flex max-w-full min-w-0 flex-wrap items-baseline justify-center gap-x-1"
+            className={cn(
+              "flex max-w-full min-w-0 items-baseline justify-center gap-x-1",
+              !line.note && "flex-wrap",
+            )}
           >
             <LineVersion version={line.version} className={cardText} />
             <LinePrice line={line} className={line.onPriceClick ? lineButton : cardText} />

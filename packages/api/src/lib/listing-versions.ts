@@ -8,7 +8,7 @@ export type ListingMark = ObjektVersion | "unknown";
 /** Two arrays to join on. */
 export type ListingVersions = { tokens: string[]; versions: ListingMark[] };
 
-/** Without `versions` every listing is an original, so an unknown one alone calls for it too. */
+/** No `versions` means every listing is an original, so one unknown listing is enough to send it. */
 export function versionsField<T>(
   allOriginal: boolean,
   original: T,
@@ -33,7 +33,7 @@ type Figures = {
   listedAt: number;
 };
 
-/** One collection's listings of one copy listed since the sale opened, or all its older ones. */
+/** Figures of one copy listed since the sale opened or, with `recentCopy` null, of all older listings. */
 export type SummaryRow = { slug: string; recentCopy: string | null; figures: Figures };
 
 const NO_LISTINGS = { count: 0, minPrice: null, hasQyop: false, listedAt: null };
