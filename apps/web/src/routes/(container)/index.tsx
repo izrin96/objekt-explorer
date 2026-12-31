@@ -32,7 +32,6 @@ import { useCurrentUser } from "@/features/user/hooks";
 import { getCollectionPreview } from "@/lib/functions/collection";
 import { generateMetadata } from "@/lib/meta";
 import { client, orpc } from "@/lib/orpc";
-import { GRID_COLUMNS_MOBILE } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 import { useClearSelectionOnNavigate, useSelection } from "@/stores/selection";
 
@@ -83,12 +82,6 @@ export const Route = createFileRoute("/(container)/")({
               },
             ]
           : []),
-        ...(loaderData?.lead ?? []).slice(0, GRID_COLUMNS_MOBILE).map((collection) => ({
-          rel: "preload",
-          as: "image",
-          href: collection.thumbnailImage,
-          fetchPriority: "high" as const,
-        })),
       ],
     };
   },
@@ -128,7 +121,6 @@ function HomePage() {
         onToggleSelect={user ? (value) => toggle(value.id) : undefined}
         onOpen={open}
         qty={item.length > 1 ? item.length : undefined}
-        priority={rowIndex < 2}
         fetchPriority={rowIndex === 0 ? "high" : undefined}
       >
         {user ? (
