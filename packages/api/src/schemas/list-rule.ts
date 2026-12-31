@@ -76,7 +76,7 @@ export type ListRuleDef = {
   version: ObjektVersion | null;
 };
 
-/** The columns of `list_rule` an input writes; the other kind's fields are cleared. */
+/** The other kind's fields are cleared. */
 export function ruleDef(
   input: ListRuleInput,
   storedVersion: ObjektVersion | null = null,
