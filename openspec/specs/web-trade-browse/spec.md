@@ -1048,7 +1048,7 @@ New post SHALL open the post composer, a page of its own (see Composer page), wh
 - Sell: a Selling side, and "Also open to swaps"; with it ticked, optionally a Wants side for what the viewer would swap for, and "I'd also pay", available only once Wants holds something;
 - Buy: a Wants side.
 
-Each side is filled through Add objekts, Copy from a list… and, on Wants, Add rule (see Sides without lists). Post SHALL stay disabled until a side of the kind holds something or has been started. Before posting, the composer SHALL show the tags the post will carry and who it matches.
+Each side is filled through Add objekts, Copy from a list… and, on Wants, Add rule (see Sides without lists). Post SHALL stay disabled until a side of the kind holds something or has been started. Before posting, the composer SHALL show the tags the post will carry.
 
 #### Scenario: Swap with both lists
 - **WHEN** the viewer picks Swap, adds Lynn SCO #12 to Has and the rule CC366 to Wants, leaves "also pay" off and posts
@@ -1056,7 +1056,7 @@ Each side is filled through Add objekts, Copy from a list… and, on Wants, Add 
 
 #### Scenario: Swap that would also pay
 - **WHEN** the viewer picks Swap, adds the rule CC366 to Wants and ticks "also pay"
-- **THEN** the composer shows WTT and WTB, says sellers with what they look for match them too, and posting saves Wants open to swaps or buying
+- **THEN** the composer shows WTT and WTB, "also pay" says the post also shows as WTB so sellers find it, and posting saves Wants open to swaps or buying
 
 #### Scenario: Also pay needs a want list
 - **WHEN** the viewer picks Swap and adds objekts only to Has
@@ -1088,7 +1088,7 @@ Each side is filled through Add objekts, Copy from a list… and, on Wants, Add 
 
 #### Scenario: A want list needs swaps
 - **WHEN** the viewer picks Sell with "Also open to swaps" off
-- **THEN** no Wants side shows, and the composer says to tick "Also open to swaps" first
+- **THEN** no Wants side shows, and "Also open to swaps" shows unticked
 
 #### Scenario: Back to Sell only
 - **WHEN** the viewer edits that post, unticks "Also open to swaps", confirms and saves
@@ -1375,11 +1375,11 @@ Edit post SHALL offer Take off Trade beside its title. It takes the post off Tra
 - **THEN** the post leaves Trade, a toast offers Undo, and the viewer is back where they came from
 
 ### Requirement: What Trade leaves out, in the preview
-Under a picked have or sale side, the preview SHALL say how many of its objekts Trade will leave out because the viewer's linked profiles no longer own them or they can't be transferred (see Only what is still owned), or that none of them will show. It SHALL say nothing on a want side, or when every objekt will show. Post SHALL stay available.
+Under a picked have or sale side, the preview SHALL say how many of its objekts Trade will leave out because the viewer's linked profiles no longer own them or they can't be transferred (see Only what is still owned), or that none of them will show, in the lines of Why a side's objekts won't show is said once. It SHALL say nothing on a want side, or when every objekt will show. Post SHALL stay available.
 
 #### Scenario: Some sold
 - **WHEN** have list "spares" holds 30 objekts and the viewer has since sent 4 of them away
-- **THEN** under "spares" the preview reads that 4 of these won't show on Trade
+- **THEN** under "spares" the preview reads "4 no longer yours, so they won't show on Trade."
 
 ### Requirement: Trade block in the composer
 A viewer under a trade block SHALL see a warning at the top of the composer that the block hides their posts from Trade, whether or not they have a post yet.
@@ -1400,7 +1400,7 @@ On a wide screen the composer page SHALL hold a narrow settings column with the 
 - **THEN** the preview sits below the settings, and Post is reachable without scrolling back up
 
 ### Requirement: Post preview
-The composer SHALL show the post as Trade will show it: its tags, Has (Selling for a sale side) and Wants, each with an Add objekts tile and up to 22 objekt thumbnails followed by "+N", the Wants side's rules, and who it matches. A side held by one of the viewer's lists SHALL show that list's name; a side the composer made shows its role alone. "+N" SHALL open every objekt of that side in the All objekts sheet (see All objekts sheet in the composer). The preview SHALL follow every change as it happens.
+The composer SHALL show the post as Trade will show it: its tags, Has (Selling for a sale side) and Wants, each with an Add objekts tile and up to 22 objekt thumbnails followed by "+N", and the Wants side's rules. A side held by one of the viewer's lists SHALL show that list's name; a side the composer made shows its role alone. "+N" SHALL open every objekt of that side in the All objekts sheet (see All objekts sheet in the composer). The preview SHALL follow every change as it happens.
 
 #### Scenario: Preview follows picks
 - **WHEN** the viewer picks Swap, adds 30 objekts to Has and the rule CC366 to Wants
@@ -1625,7 +1625,7 @@ After a remove from a preview thumbnail's menu, focus SHALL move to the next thu
 - **THEN** focus is on the Change button
 
 ### Requirement: All objekts sheet in the composer
-The composer's All objekts sheet SHALL rise from the bottom at Add objekts' size: 88% of the viewport's height, and below `sm` all but its top 3rem. Its title SHALL read "All of {list}". Its description SHALL give the list's count and say to tick cards, then change or remove them together. Add objekts' filter bar SHALL filter the list's objekts. Each card SHALL show its name and serial, in the list's order, and on a side that swaps the chip of its own ratio.
+The composer's All objekts sheet SHALL rise from the bottom at Add objekts' size: 88% of the viewport's height, and below `sm` all but its top 3rem. Its title SHALL read "All of {list}". Its description SHALL give the list's count. Add objekts' filter bar SHALL filter the list's objekts. Each card SHALL show its name and serial, in the list's order, and on a side that swaps the chip of its own ratio.
 
 #### Scenario: Opens like Add objekts
 - **WHEN** have list "spares" holds 30 objekts, Lynn SCO alone with its own ratio 2, and the viewer activates its "+8" at 1280 px
@@ -1760,11 +1760,15 @@ A side SHALL hold objekts and rules of its own, in a list made for that post alo
 - **THEN** the composer shows Buy without asking, and "spares" is unchanged
 
 ### Requirement: Side settings in the composer
-Each side SHALL show its settings beside the kind: Has and Selling their Cosmo profile (a choice only with several, the default first, fixed once the side is started) and Hide serials; Selling its currency, needed before the side starts, and "Also open to swaps"; Wants "Remove objekts I get in a trade", on at first. A change on a started side SHALL save at once. Without a linked Cosmo profile, Has and Selling SHALL say why they can't be filled.
+Each side SHALL show its settings beside the kind, under its name in the preview: Has and Selling their Cosmo profile (a choice only with several, default first, fixed once started) and Hide serials; Selling also its currency, needed before the side starts; Wants "Remove objekts I get in a trade", on at first. A side's setting SHALL save at once once the side is started. With no linked Cosmo profile, Has and Selling SHALL show none, nor a heading unless it follows a list.
 
 #### Scenario: Two profiles
 - **WHEN** the viewer with Cosmo profiles "rin" and "lynn" picks Swap, chooses "lynn" for Has and opens Add objekts
 - **THEN** the sheet offers what "lynn" holds, and once something is added the profile shows as "lynn" with no choice
+
+#### Scenario: Also open to swaps is the post's
+- **WHEN** the viewer ticks "Also open to swaps" on Edit post and leaves without saving
+- **THEN** the post stays Sell only
 
 #### Scenario: Currency first
 - **WHEN** the viewer picks Sell and has entered no currency
@@ -1776,10 +1780,10 @@ Each side SHALL show its settings beside the kind: Has and Selling their Cosmo p
 
 #### Scenario: No Cosmo profile
 - **WHEN** a viewer with no linked Cosmo profile picks Sell
-- **THEN** Selling says a linked Cosmo profile is needed, links to linking one, and offers no Add objekts
+- **THEN** nothing is headed Sale beside the kind, and the preview's Sale side has Add objekts disabled with "Link a Cosmo profile first.", a link to linking one, said nowhere else
 
 ### Requirement: Description in the composer
-The composer SHALL offer an optional description while the post's lead side (Selling, else Has, else Wants) is its own, saved with Post or Save, never at once, and shown under the post's sides on Trade. While the lead side follows a list, the composer SHALL say the post shows that list's description, changed through Edit list.
+The composer SHALL offer an optional description while the post's lead side (Selling, else Has, else Wants) is its own, saved with Post or Save, never at once, and shown under the post's sides on Trade. While the lead side follows a list, the composer SHALL say in the field's place which list the description comes from, with Edit list beside it (see Edit list beside the description note).
 
 #### Scenario: Post with a description
 - **WHEN** the viewer writes "cc366 only, no damaged copies" and posts
@@ -1803,7 +1807,7 @@ The composer SHALL offer an optional description while the post's lead side (Sel
 
 #### Scenario: The lead side follows a list
 - **WHEN** Has follows "spares" on a new Swap post and Wants is its own
-- **THEN** no description field shows, and a note says the post shows the description of "spares", with Edit list to change it
+- **THEN** no description field shows, and a note says the description comes from "spares", with Edit list beside it
 
 ### Requirement: Copy from a list into a side
 Copy from a list… on a side SHALL open a dialog offering the viewer's own lists of every type, each with its type, lists in a post included. Picking one SHALL say how many objekts or collections Copy will add and how many it leaves out, before Copy. Copy SHALL add them to the side, skipping what the side already holds and keeping its settings. On Wants, a collection that a source not bound to a profile holds several times SHALL come along with that want count, up to 20 (see `web-lists` Want count), and a collection already there SHALL keep its own. Prices SHALL carry only from a sale list to Selling, ratios only between lists of one type, and rules only from a want list to Wants.
@@ -1944,15 +1948,19 @@ On a have or sale side, Add objekts SHALL show Not transferable on a copy that c
 - **THEN** the tile reads "Choose from 2 serials" and "1 not transferable", and in its serial dialog the row for #7 reads Not transferable and can't be checked
 
 ### Requirement: Remove what can't be transferred, in the preview
-Under a have or sale side whose entries include ones that can't be transferred, the preview SHALL offer Remove the ones that can't be transferred beside What Trade leaves out, in the preview. It SHALL open the remove confirmation for exactly those entries and remove only them; entries left out only because the profile no longer owns them SHALL stay.
+Under a have or sale side holding objekts that can't be transferred, the preview SHALL offer Remove, whose accessible name is "Remove 3 that can't be transferred" with their count. It SHALL open the remove confirmation for exactly those entries and remove only them; entries left out only because the profile no longer owns them SHALL stay. Closing the confirmation without removing SHALL return focus to Remove.
 
 #### Scenario: A post's own have side
-- **WHEN** the Has of the viewer's post `#P-007`, a post-only list, holds 12 objekts of which 3 can't be transferred, and the viewer activates Remove the ones that can't be transferred and confirms
+- **WHEN** the Has of the viewer's post `#P-007`, a post-only list, holds 12 objekts of which 3 can't be transferred, and the viewer activates Remove beside "3 not transferable, so they won't show on Trade." and confirms
 - **THEN** those 3 leave the side, the other 9 stay, and the note under the side no longer counts them
+
+#### Scenario: Cancel
+- **WHEN** the viewer cancels the confirmation, by Cancel or Escape
+- **THEN** focus is on Remove
 
 #### Scenario: Only objekts no longer owned
 - **WHEN** a side's left-out objekts are all ones the viewer's linked profiles no longer own, and every other one can be transferred
-- **THEN** the note says how many won't show, and there is no remove button
+- **THEN** one line says how many are no longer the viewer's, and there is no remove button
 
 ### Requirement: Edit post Save
 
@@ -2909,3 +2917,139 @@ Copy from a list… SHALL bring each objekt's and rule's own ratio between lists
 #### Scenario: Line is set
 - **WHEN** the line already reads "I give 3, I get 1"
 - **THEN** it stays, and only the own ratios come along
+
+### Requirement: Helper text in the composer
+A setting of the composer SHALL have helper text only where the text says what the setting's label does not: a limit, an effect, or why the control is disabled. A disabled setting SHALL show the reason (Post and Save are not settings), and a field that could not be read SHALL show the error with Retry. Screen readers SHALL read each such text with its control.
+
+#### Scenario: Swap post on a phone
+- **WHEN** at 390 px a viewer with one Cosmo profile picks Swap on New post and adds objekts to Has and Wants
+- **THEN** four helper texts show: under the post type, the post name, "Remove objekts I get in a trade" and "also pay"
+
+#### Scenario: The label says it
+- **WHEN** the viewer picks Sell with "Also open to swaps" off
+- **THEN** Hide serials, the currency, "Also open to swaps" and the description have no text under them, and the description's label says it is optional
+
+#### Scenario: A reason stays
+- **WHEN** a screen reader user reaches "also pay" while Wants is not started
+- **THEN** it is read as unavailable, with the text that Wants needs something first
+
+#### Scenario: Arrowing between post types
+- **WHEN** a screen reader user arrows from Swap to Sell
+- **THEN** Sell is read with its text
+
+#### Scenario: Description not read
+- **WHEN** the viewer opens Edit post and the post's description fails to load
+- **THEN** the field is disabled, with the error and Retry under it, read out with the field
+
+### Requirement: No preview before a post type
+Until a post type is picked, the composer SHALL show no preview.
+
+#### Scenario: New post
+- **WHEN** the viewer opens New post
+- **THEN** there is no preview, only the post type choice, Cancel and Post
+
+### Requirement: Edit post says what saves right away
+On Edit post, the preview SHALL say that objekts, rules and side settings save right away and that the rest waits for Save. On New post and Post again it SHALL say nothing about saving, since the post isn't on Trade yet.
+
+#### Scenario: Edit post
+- **WHEN** the viewer opens Edit post on Swap post `#P-007`
+- **THEN** the preview says objekts, rules and side settings save right away and the rest waits for Save
+
+#### Scenario: New post
+- **WHEN** the viewer picks Swap on New post
+- **THEN** the preview's heading is followed by the post's tags, with no text about saving
+
+#### Scenario: Post again
+- **WHEN** the viewer chooses Post again on `#P-007`, taken off Trade
+- **THEN** the preview has no text about saving
+
+### Requirement: A followed side says changes go both ways
+Under the name of a followed list, the preview SHALL say that changes go both ways: a change to the list shows on the side, and an objekt or rule added, changed or removed on the side changes the list. A side of the post's own SHALL not say it. Follow a list SHALL say before the viewer picks one that changes go both ways: list to post, and post to list.
+
+#### Scenario: Has follows a list
+- **WHEN** Has follows "spares" and the viewer adds Lynn SCO #12 through Has's Add objekts
+- **THEN** the side had said changes go both ways, and "spares" holds Lynn SCO #12 on its list page
+
+#### Scenario: Before following
+- **WHEN** the viewer activates Follow a list… on Has
+- **THEN** the dialog reads "Changes go both ways: list to post, and post to list."
+
+#### Scenario: An own side
+- **WHEN** Has holds objekts of its own
+- **THEN** no such text shows on Has
+
+### Requirement: What the Add objekts sheet says it offers
+On a have or sale side, Add objekts SHALL say which Cosmo profile's objekts it offers. On a want side it SHALL say nothing of the kind. For a list bound to no Cosmo profile it SHALL say once, in place of the grid, that there is nothing to add from.
+
+#### Scenario: Have side
+- **WHEN** the viewer opens Add objekts on Has, bound to "rin"
+- **THEN** the sheet says it shows what "rin" holds, for screen readers alone below the `md` width
+
+#### Scenario: Want side
+- **WHEN** the viewer opens Add objekts on Wants
+- **THEN** the title is followed by the filters, and screen readers read the title with no description
+
+#### Scenario: Bound to no profile
+- **WHEN** Add objekts opens on a have list bound to no Cosmo profile, at 1280 px
+- **THEN** the sheet says so once, where the grid would be
+
+### Requirement: Edit list beside the description note
+The note naming the list a description comes from SHALL have an Edit list button, opening the form that Edit list on the followed side opens, with the same effect (see Edit list in the composer). Closing the form SHALL return focus to the button that opened it. Only one form SHALL be open at a time.
+
+#### Scenario: Change the description
+- **WHEN** Has follows "spares" on a Swap post, and the viewer activates Edit list beside the note, changes the description and saves
+- **THEN** "spares" has the new description at once, the form closes, and the kind, options and sides are as before
+
+#### Scenario: Cancel
+- **WHEN** the viewer opens the form from the note and cancels it
+- **THEN** focus is on the note's Edit list, not on the one beside the name of "spares"
+
+#### Scenario: Renamed
+- **WHEN** the viewer saves the name "spares 2" in that form
+- **THEN** the note and Has both read "spares 2"
+
+### Requirement: Why a side's objekts won't show is said once
+Under a have or sale side, the preview SHALL count each objekt Trade leaves out in one line, with the warning icon, by reason: not transferable (with Remove), no longer owned, or, where that isn't certain, either. A line covering the whole side SHALL say none will show. When all are left out and no one reason covers them, one line for either reason SHALL say none will show, replacing the other lines; Remove then keeps its plain count.
+
+#### Scenario: Reason not certain
+- **WHEN** the Cosmo profile of the list on Has is no longer linked, and 3 of its objekts are left out though they can be transferred
+- **THEN** a line reads "3 won't show on Trade: not on your linked profiles, or can't be transferred."
+
+#### Scenario: Can't be transferred
+- **WHEN** Has holds 12 objekts and 3 of them, all still the viewer's, can't be transferred
+- **THEN** one line reads "3 not transferable, so they won't show on Trade.", with Remove
+
+#### Scenario: Both kinds
+- **WHEN** Has holds 12 objekts and leaves out 2 that can't be transferred and 3 the viewer has sent away
+- **THEN** one line reads "3 no longer yours, so they won't show on Trade." and another "2 not transferable, so they won't show on Trade.", with Remove on the second
+
+#### Scenario: One of each
+- **WHEN** Has holds 12 objekts and leaves out 1 of each kind
+- **THEN** the lines read "1 no longer yours, so it won't show on Trade." and "1 not transferable, so it won't show on Trade."
+
+#### Scenario: None can be transferred
+- **WHEN** every one of Has's 5 objekts can't be transferred
+- **THEN** one line reads "None will show on Trade: 5 not transferable.", with Remove
+
+#### Scenario: Mixed reasons over the whole side
+- **WHEN** Has holds 5 objekts, the viewer has sent away 3 and the other 2 can't be transferred
+- **THEN** a line reads "None will show on Trade: not on your linked profiles, or can't be transferred.", no line counts those sent away, and "2 not transferable" shows with Remove
+
+#### Scenario: All sent away
+- **WHEN** the viewer has sent away all 5 of Has's objekts
+- **THEN** one line reads "None will show on Trade: 5 no longer yours."
+
+### Requirement: A missing Cosmo profile is said once
+Without a linked Cosmo profile, the preview SHALL say on a have or sale side to link one first, that text being the link to where profiles are linked: under the disabled buttons of a side not started, and under the heading of a started one. Each side SHALL say it once, and the composer SHALL not say it elsewhere.
+
+#### Scenario: Swap
+- **WHEN** a viewer with no linked Cosmo profile picks Swap
+- **THEN** "Link a Cosmo profile first." shows once, under Has, as a link
+
+#### Scenario: Sell on a phone
+- **WHEN** at 320 px that viewer picks Sell
+- **THEN** it shows once, under Sale, and nothing is headed Sale beside the kind
+
+#### Scenario: A started side after unlinking
+- **WHEN** a viewer who has since unlinked every Cosmo profile opens Edit post on a post with a Has side
+- **THEN** Has says "Link a Cosmo profile first." once, as a link
