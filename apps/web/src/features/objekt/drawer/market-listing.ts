@@ -1,11 +1,13 @@
 import type { CardInput, ChatTarget } from "@repo/api/schemas/chat";
 import type {
   MarketListing,
+  MarketStatsOutput,
   PriceHistoryOutput,
   ViewerMarketListing,
 } from "@repo/api/schemas/market";
 import { floorChange } from "@repo/api/schemas/price-history";
 import { truncateAddress } from "@repo/lib/address";
+import { OBJEKT_VERSIONS, type ObjektVersion } from "@repo/lib/reprint";
 import { endOfDay, subYears } from "date-fns";
 
 import { formatUtcDay } from "@/features/market/format-utc-day";
@@ -107,6 +109,26 @@ export const trackingText = (
   tracking.snapshots === 1 && tracking.since === today
     ? m.objekt_market_tracking_started({ date: formatUtcDay(tracking.since) })
     : m.objekt_market_tracking_since({ date: formatUtcDay(tracking.since) });
+
+export function tabFigures(stats: MarketStatsOutput | undefined, picked: ObjektVersion | "all") {
+  const versions = stats?.versions;
+  const versioned = (versions?.reprint.total ?? 0) > 0;
+  const shown = versioned ? picked : "all";
+  if (shown !== "all") return { versioned, shown, figures: versions?.[shown], floors: null };
+
+  const floors = versioned
+    ? OBJEKT_VERSIONS.flatMap((version) => {
+        const side = versions?.[version];
+        return side && side.total > 0 ? [{ version, floorPrice: side.floorPrice }] : [];
+      })
+    : null;
+  // a copy too new to be marked may be an RS, so it can't set a price beside a known original
+  const figures =
+    stats && !versioned && versions && versions.original.total > 0
+      ? { ...versions.original, total: stats.total, sellers: stats.sellers }
+      : stats;
+  return { versioned, shown, figures, floors };
+}
 
 export function floorTrend(points: HistoryPoint[], liveFloor: number | null, today: string) {
   const trending = points.length >= TREND_MIN_RECORDS;

@@ -12,6 +12,7 @@ Market SHALL take a listing's version from the copy it names, on a list that hid
 #### Scenario: Just bought
 - **WHEN** rin.trades buys JiWoo 107Z from Cosmo and lists it 5 minutes later at $1.00, and the only other listing is an original at $5.00
 - **THEN** Market counts 2 listings and shows a floor of $5.00
+- **AND** while no RS is for sale, the Market tab counts it in Listings and Sellers, and takes Floor, Median and Highest from the originals
 
 #### Scenario: Marked since
 - **WHEN** that copy is then marked as a reprint

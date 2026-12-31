@@ -1,6 +1,7 @@
 import { CaretDownIcon, CaretUpIcon, StorefrontIcon } from "@phosphor-icons/react";
 import type { SortBy } from "@repo/api/schemas/market";
 import { utcDate } from "@repo/api/schemas/price-history";
+import type { ObjektVersion } from "@repo/lib/reprint";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useState } from "react";
 
@@ -11,6 +12,8 @@ import { WidgetBoundary } from "@/components/shared/widget-boundary";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useStartConversation } from "@/features/chat/use-start-conversation";
+import { SingleSelect } from "@/features/filters/single-select";
+import { versionOptions } from "@/features/filters/version-filter";
 import { PriceDelta } from "@/features/market/price-delta";
 import { PriceSparkline } from "@/features/market/price-sparkline";
 import { useOpenOffer } from "@/features/offers/use-open-offer";
@@ -18,8 +21,10 @@ import { useCurrency } from "@/features/settings/use-currency";
 import { LoadError } from "@/features/trade/load-error";
 import { useUserLists, useUserProfiles } from "@/features/user/hooks";
 import { formatCount } from "@/lib/number";
+import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
+import { LineVersion } from "../price-lines";
 import { marketListingsOptions, marketStatsOptions, priceHistoryOptions } from "../queries";
 import {
   floorTrend,
@@ -27,6 +32,7 @@ import {
   messageRequest,
   offerStartOf,
   rowContact,
+  tabFigures,
   trackingText,
 } from "./market-listing";
 import { MarketRow } from "./market-row";
@@ -50,6 +56,7 @@ export function MarketPanel({
   onOpenSerial: (serial: number) => void;
 }) {
   const [sort, setSort] = useState<SortState<SortBy>>({ key: "createdAt", dir: "desc" });
+  const [picked, setPicked] = useState<ObjektVersion | "all">("all");
   const { currency, formatUsd } = useCurrency();
 
   const stats = useQuery(marketStatsOptions(slug));
@@ -57,37 +64,58 @@ export function MarketPanel({
   const [historyOpen, setHistoryOpen] = useState(false);
   const openOffer = useOpenOffer();
   const { start } = useStartConversation();
-  const listings = useInfiniteQuery(marketListingsOptions(slug, sort.key, sort.dir));
+  const { versioned, shown, figures, floors } = tabFigures(stats.data, picked);
+  const listings = useInfiniteQuery(
+    marketListingsOptions(slug, sort.key, sort.dir, shown === "all" ? undefined : shown),
+  );
 
   const toggle = (key: SortBy) =>
     setSort((prev) => nextSort(prev, key, key === "price" ? "asc" : "desc"));
 
-  const liveFloor = stats.data?.floorPrice ?? null;
   const points = history.data?.points ?? [];
   const tracking = history.data?.tracking ?? null;
   const today = utcDate(new Date(history.dataUpdatedAt));
-  const { change, sparkline } = floorTrend(points, liveFloor, today);
+  // these points hold one floor for both versions, so neither trend nor live floor once an RS is for sale
+  const { change, sparkline } = versioned
+    ? { change: null, sparkline: null }
+    : floorTrend(points, figures?.floorPrice ?? null, today);
 
   const price = (usd: number | null | undefined) =>
     stats.data ? (usd == null ? "—" : formatUsd(usd)) : null;
 
-  const figures: Stat[] = [
+  const tiles: Stat[] = [
     {
       label: m.objekt_market_floor(),
-      value: price(liveFloor),
+      value: floors ? (
+        <span className="flex flex-col gap-0.5">
+          {floors.map(({ version, floorPrice }) => (
+            <span key={version} className="flex items-baseline gap-1.5">
+              <LineVersion version={version} className="text-xs font-normal" />
+              {price(floorPrice)}
+            </span>
+          ))}
+        </span>
+      ) : (
+        price(figures?.floorPrice)
+      ),
       detail: change === null ? undefined : <PriceDelta change={change} />,
     },
     {
       label: m.objekt_market_listings(),
-      value: stats.data ? formatCount(stats.data.total) : null,
+      value: figures ? formatCount(figures.total) : null,
     },
     {
       label: m.objekt_market_sellers(),
-      value: stats.data ? formatCount(stats.data.sellers) : null,
+      value: figures ? formatCount(figures.sellers) : null,
     },
-    { label: m.objekt_market_median(), value: price(stats.data?.medianPrice) },
-    { label: m.objekt_market_highest(), value: price(stats.data?.maxPrice) },
   ];
+  // one median or highest price over both versions would mix them
+  if (!floors) {
+    tiles.push(
+      { label: m.objekt_market_median(), value: price(figures?.medianPrice) },
+      { label: m.objekt_market_highest(), value: price(figures?.maxPrice) },
+    );
+  }
 
   const statsFailed = stats.isError && !stats.data;
   const listingsFailed = listings.isError && !listings.data;
@@ -97,17 +125,31 @@ export function MarketPanel({
   };
 
   const items = listings.data?.pages.flatMap((page) => page.items) ?? [];
+  const stale = versioned && listings.isPlaceholderData;
   const myListSlugs = new Set(useUserLists().map((list) => list.slug));
   const myAddresses = useUserProfiles().map((profile) => profile.address);
 
   return (
     <div className="flex flex-col gap-4">
+      {versioned && (
+        <div className="flex">
+          <SingleSelect<ObjektVersion | "all">
+            label={m.filter_version()}
+            options={versionOptions()}
+            value={shown}
+            defaultValue="all"
+            onChange={setPicked}
+            // clears the sticky tabs when focus scrolls this into view
+            className="scroll-mt-12"
+          />
+        </div>
+      )}
       {statsFailed ? (
         <LoadError bordered={false} onRetry={retry} />
       ) : (
-        <StatRow stats={figures} className="grid-cols-2 @md:grid-cols-3" />
+        <StatRow stats={tiles} className="grid-cols-2 @md:grid-cols-3" />
       )}
-      {tracking && (
+      {tracking && shown === "all" && (
         <Collapsible
           open={historyOpen}
           onOpenChange={setHistoryOpen}
@@ -134,7 +176,11 @@ export function MarketPanel({
           <CollapsiblePanel className="-m-1 p-1 motion-reduce:transition-none">
             <WidgetBoundary resetKey={slug} className="h-56">
               <Suspense fallback={<Skeleton className="h-56 rounded-lg" />}>
-                <PriceHistoryChart slug={slug} since={tracking.since} liveFloor={liveFloor} />
+                <PriceHistoryChart
+                  slug={slug}
+                  since={tracking.since}
+                  liveFloor={versioned ? null : (figures?.floorPrice ?? null)}
+                />
               </Suspense>
             </WidgetBoundary>
           </CollapsiblePanel>
@@ -142,7 +188,7 @@ export function MarketPanel({
       )}
       <OnTradeLine slug={slug} />
 
-      {listings.isPending ? (
+      {listings.isPending || (stale && items.length === 0) ? (
         <div className="flex flex-col gap-1.5">
           <PendingStatus />
           <Skeleton className="h-9 rounded-lg" />
@@ -155,11 +201,14 @@ export function MarketPanel({
         <EmptyState
           icon={StorefrontIcon}
           title={m.objekt_market_empty()}
-          hint={m.objekt_market_empty_hint()}
+          hint={shown === "all" ? m.objekt_market_empty_hint() : undefined}
           bordered={false}
         />
       ) : (
-        <div className="flex flex-col gap-1.5">
+        <div
+          aria-busy={stale || undefined}
+          className={cn("flex flex-col gap-1.5", stale && "opacity-60")}
+        >
           <ScrollTable
             label={m.objekt_market_listings()}
             className="max-sm:[&_td]:px-1.5 max-sm:[&_th]:px-1.5"

@@ -185,9 +185,13 @@ export function filterObjekts<T extends GridObjekt>(
     }
 
     if (filters.floor_min !== undefined || filters.floor_max !== undefined) {
-      if (a.floorPrice === null || a.floorPrice === undefined) return false;
-      if (filters.floor_min !== undefined && a.floorPrice < filters.floor_min) return false;
-      if (filters.floor_max !== undefined && a.floorPrice > filters.floor_max) return false;
+      const floors = a.floorLines?.map((line) => line.floorPrice) ?? [a.floorPrice];
+      const inRange = (floor: number | null | undefined) =>
+        floor !== null &&
+        floor !== undefined &&
+        (filters.floor_min === undefined || floor >= filters.floor_min) &&
+        (filters.floor_max === undefined || floor <= filters.floor_max);
+      if (!floors.some(inRange)) return false;
     }
 
     if (

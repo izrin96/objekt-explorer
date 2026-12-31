@@ -58,11 +58,19 @@ export type ListEntryFields = {
   };
 };
 
+export type FloorLine = {
+  version: ObjektVersion;
+  floorPrice: number | null;
+  hasQyop: boolean;
+};
+
 export type MarketFields = {
   floorPrice: number | null;
   hasQyop: boolean;
   listingCount: number;
   listedAt: number;
+  /** one per version for sale, Original first; absent with no RS for sale */
+  floorLines?: FloorLine[];
 };
 
 export type HeldFields = {

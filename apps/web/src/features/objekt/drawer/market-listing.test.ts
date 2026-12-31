@@ -20,6 +20,7 @@ import {
   onTradeText,
   rowContact,
   sellerOf,
+  tabFigures,
   trackingText,
 } from "./market-listing";
 
@@ -306,5 +307,47 @@ describe("isClearWithoutYear", () => {
 
   test("over a year ago", () => {
     expect(isClearWithoutYear(new Date(2025, 10, 26), now)).toBe(false);
+  });
+});
+
+describe("tabFigures", () => {
+  const side = (total: number, floorPrice: number | null) => ({
+    total,
+    floorPrice,
+    medianPrice: floorPrice,
+    maxPrice: floorPrice,
+    sellers: total,
+  });
+  const both = { ...side(17, 1), versions: { original: side(12, 5), reprint: side(5, 2) } };
+
+  test("no RS for sale: no dropdown, the stats as they are", () => {
+    const stats = side(8, 4);
+    expect(tabFigures(stats, "reprint")).toEqual({
+      versioned: false,
+      shown: "all",
+      figures: stats,
+      floors: null,
+    });
+  });
+
+  test("All with an RS for sale has a floor for each version for sale", () => {
+    expect(tabFigures(both, "all").floors).toEqual([
+      { version: "original", floorPrice: 5 },
+      { version: "reprint", floorPrice: 2 },
+    ]);
+    const onlyRs = { ...both, versions: { original: side(0, null), reprint: side(5, 2) } };
+    expect(tabFigures(onlyRs, "all").floors).toEqual([{ version: "reprint", floorPrice: 2 }]);
+  });
+
+  test("a version gives its own figures", () => {
+    expect(tabFigures(both, "reprint").figures).toEqual(side(5, 2));
+    expect(tabFigures(both, "original").figures).toEqual(side(12, 5));
+  });
+
+  test("a copy too new to be marked is counted, and leaves the prices to the original", () => {
+    const stats = { ...side(2, 1), versions: { original: side(1, 5), reprint: side(0, null) } };
+    expect(tabFigures(stats, "all").figures).toEqual(side(2, 5));
+    const tooNew = { ...side(2, 1), versions: { original: side(0, null), reprint: side(0, null) } };
+    expect(tabFigures(tooNew, "all")).toMatchObject({ versioned: false, figures: tooNew });
   });
 });

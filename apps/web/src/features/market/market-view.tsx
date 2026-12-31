@@ -97,6 +97,13 @@ export function MarketView() {
           qty={objekt.listingCount}
           price={getPriceLabel(objekt, formatUsd)}
           priceMuted={!hasFloorPrice(objekt)}
+          priceLines={objekt.floorLines?.map((line, index) => ({
+            key: index,
+            text: getPriceLabel(line, formatUsd),
+            muted: !hasFloorPrice(line),
+            note: null,
+            version: line.version,
+          }))}
         >
           {user ? (
             <ObjektCardMenu>

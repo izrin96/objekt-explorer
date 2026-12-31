@@ -20,7 +20,19 @@ From the local copy, taken on 2026-12-19, **before the reprint sale opened**. It
 | Can be a reprint | 4,803 (34%) | 32,326 (29%) |
 | of those, First and Double, which were sold | 4,041 | 27,495 |
 
-A collection that can be a reprint has 5 listings at the median, 32 at p99 and 53 at most. The real number comes from production, with the owner's go-ahead (tasks.md 1.1).
+A collection that can be a reprint has 5 listings at the median, 32 at p99 and 53 at most.
+
+On production, 2026-12-31 06:24 UTC, four days after the sale opened:
+
+| Production | Collections | Listings |
+| --- | --- | --- |
+| All of Market | 14,644 | 119,560 |
+| Can be a reprint | not counted | 31,382 |
+| With an RS for sale | 227 | 359 RS |
+| of those, both versions | 210 | |
+| of those, RS alone | 17 | |
+
+3,019 copies that can be a reprint were listed since the sale: 2,638 Original, 381 RS, none too new. In 10 collections the RS floor is below the Original's: those show a wrong Original price today.
 
 ## Goals / Non-Goals
 
@@ -32,7 +44,7 @@ A collection that can be a reprint has 5 listings at the median, 32 at p99 and 5
 
 ### 1. The version of a listing comes from the copy's mark, at read time
 
-`services/market/versions.ts` has one read, `listingVersions(executor, slugs, undecidedSince)`. Release 1 adds a `slug` for one collection.
+`services/market/versions.ts` has one read, `listingVersions(executor, slugs, undecidedSince)`, for the hourly record. The stats and the listings of one collection use its first step, `recentlyListed`, and its marks. The summary gets its recent listings from its own statement (Decision 2) and reads only their marks.
 
 1. **Recent listings.** Entries of discoverable sale lists, of the collections in `slugs`, created since `REPRINT_2026.opensAt`. An entry is never older than the copy it names, and neither `created_at` nor `objekt_id` is ever changed, so an older entry is an original. `reprintSides()` on Trade rests on the same fact.
 2. **Their marks.** `versionsOfCopies` in the indexer. It gives RS, Original, or null for a copy minted since `undecidedSince`. A token the indexer lacks counts as null.
@@ -47,7 +59,22 @@ It returns two arrays, every token read once and its `reprint`, `original` or `u
 
 ### 2. One statement gives both, and what it costs
 
-The arrays go into the summary as a join, and each figure gets a filtered twin:
+**The summary** keeps today's statement and gains one group key: the copy, when it was listed since the sale opened.
+
+```sql
+CASE WHEN list_entries.created_at >= <opening> THEN list_entries.objekt_id END AS recent_copy
+...
+FROM (<today's listings, with recent_copy> OFFSET 0) AS l
+GROUP BY l.slug, l.recent_copy
+```
+
+The inner statement is there for the planner. With the key in the open it expects a group for each copy, some 47,000 locally, which passes its memory for grouping: it then sorts every listing on disk. Production did, and took 39% more than today by the clock. Behind `OFFSET 0` it expects one group per collection, as today. Locally the open key sorts at a `work_mem` of 2 MB, and the inner statement only at 1 MB.
+
+So a collection comes back as one row for its older listings and one for each recent copy. The marks of the recent copies are then read in the indexer, and `summaryEntries` (`lib/listing-versions.ts`), a pure function, adds the rows up: all of them for the figures of today, and those of each version for `versions`. Count, lowest price, any QYOP and newest listing can all be added up from parts. A copy without a mark is `unknown`. The listings are read once and before their marks, so none can be missed in between.
+
+A row gets `versions` when its collection can be a reprint and at least one of its recent copies is not an original.
+
+**The stats and the hourly record** have medians, which can't be added up from parts. They read the recent copies and their marks first, take them into the statement as a join, and give each figure a filtered twin:
 
 ```sql
 LEFT JOIN unnest($slugs::text[]) AS r(slug) ON r.slug = list_entries.collection_slug
@@ -58,29 +85,28 @@ LEFT JOIN unnest($tokens::text[], $versions::text[]) AS v(token_id, version)
 CASE WHEN r.slug IS NULL OR list_entries.created_at < <opening> THEN 'original'
      ELSE coalesce(v.version, 'unknown') END
 ...
-min(<usd>)                                        AS min_price,
-min(<usd>) FILTER (WHERE <version> = 'original')  AS original_min_price,
-min(<usd>) FILTER (WHERE <version> = 'reprint')   AS reprint_min_price
+min(<usd>)                                        AS floor,
+min(<usd>) FILTER (WHERE <version> = 'original')  AS original_floor,
+min(<usd>) FILTER (WHERE <version> = 'reprint')   AS reprint_floor
 ```
 
-A row gets `versions` when its collection is in `slugs` and it has a listing that is `original` or `reprint`. The figures for both together keep their own expressions, so they can't drift.
+A listing added between the two reads has no `v`. It is `unknown`, as is any recent listing of `slugs` that the first read did not return, so no clock has to be compared. It is a join because `objekt_id = ANY($tokens)` took 8.2 s where the join took 1.8.
 
-A listing added between step 1 and this statement has no `v`. It is `unknown`, as is any recent listing of `slugs` that step 1 did not read, so no clock has to be compared.
+**Why the summary is not a join too.** It was built that way first. On production it took 31% more than today's (tasks.md 1.5), over the limit of 15%: the filtered twins and the second read of the listings cost most of it. On a local copy with 13,488 recent copies, medians of 9 runs or more, by the clock:
 
-Measured on the local copy: `EXPLAIN (ANALYZE, BUFFERS)`, three runs, medians. December's 3,413 listings that can be a reprint stood in for the marked ones, written into the statement as an array.
+| Summary statement | Time |
+| --- | --- |
+| Today | 321 ms |
+| With the group key | 309 to 326 ms |
+| The same, asking in SQL which collections can be a reprint (`= ANY($slugs)`) | 1,471 ms |
+| Every figure of today, with the recent listings as `json_agg` | 533 ms |
+| Every listing as a row | 337 ms |
 
-| Statement | Time | Blocks |
-| --- | --- | --- |
-| Summary today | 1.85 s | 1,000,746 |
-| Summary with the join, grouped by version | 1.76 s | 1,000,751 |
-| The same with `objekt_id = ANY($tokens)` in place of the join | 8.2 s | 1,000,751 |
-| Step 1's read of recent listings | 0.08 s | 17,442 |
-
-So the join is free within the spread, `= ANY` is not, and step 1 adds about 4%. Step 2 is one lookup by primary key per recent listing, in batches of 5,000. It is **not measured**: the local copy has no marks.
+The group key can grow to one group per listing, once every listing is newer than the sale. With 103,657 groups, grouped in memory at a `work_mem` of 4 MB as on production, the read took 954 ms against 838 for today's: 14% more, with under 4 MB written to disk. These are times without `EXPLAIN`: its timers hid the difference between the second and the fourth line.
 
 - **How often:** the summary is built at most once a minute for everyone and the record once an hour, as today.
-- **One collection** (`stats`, `listings`): 1 to 3 ms today. Step 1 is then one read by collection. When it finds nothing, there is no indexer read.
-- **Growth:** step 1's result grows with time. Locally about 7,200 listings that can be a reprint were added in the four weeks to 2026-12-18. If it passes some 50,000, keep the answers in the process: once a copy's 25 minutes are over, its mark rarely changes.
+- **One collection** (`stats`, `listings`): 1 to 3 ms today. Its recent copies are one read by collection. When it finds nothing, there is no indexer read.
+- **Growth:** the number of marks to read grows with time. Locally about 7,200 listings that can be a reprint were added in the four weeks to 2026-12-18. If it passes some 50,000, keep the answers in the process: once a copy's 25 minutes are over, its mark rarely changes.
 - **Payload:** a collection with RS adds about 180 bytes to its row of `/market`, before compression. If all 4,041 had one, that is 0.7 MB on about 1.3 MB.
 
 *Alternative: a second statement for only the collections with RS.* It took 0.4 s more, and two statements can disagree about a listing sold in between.
@@ -89,7 +115,7 @@ So the join is free within the spread, `= ANY` is not, and step 1 adds about 4%.
 
 `market:summary:2` becomes `market:summary:3`, so an old and a new web don't overwrite each other during the swap. A ban still drops it through `market:v`. A new mark shows within the minute the summary is fresh.
 
-When the indexer is down, a rebuild fails. The stored summary is served for up to 15 minutes, as when the main database is slow, then `/market` fails. The page's collections come from the indexer already, so only API clients notice. Answering without `versions` would say that everything is an original.
+When the indexer is down, a rebuild fails. The stored summary is served for up to 15 minutes, as when the main database is slow, then `/market` fails. The page's collections come from the indexer already, so mostly API clients notice, and a browser that still holds the collections. The stats of a collection with a recent listing that can be a reprint fail with it too. Answering without `versions` would say that everything is an original.
 
 ### 4. The tile
 
@@ -107,7 +133,7 @@ One tile, two lines. `ObjektCard` already draws `priceLines` with a version, for
    [RS] $2.00+
 ```
 
-A pure `marketFigures(entry, version)` in `features/market/` turns a row into what the tile and the filters need: the lines, the count, the newest listing, the floor to sort by, and the floors to test against a range. `filterObjekts` learns to test several floors. `useMarketObjekts` applies the version and takes it out of the filters it hands on, since a tile has no version of its own.
+A pure `marketFigures(entry)` in `features/market/` turns a row into what the tile and the filters need: the lines, the count, the newest listing, the floor to sort by, and the floors to test against a range. `filterObjekts` learns to test several floors. In release 3 it takes the version too, and `useMarketObjekts` applies it and takes it out of the filters it hands on, since a tile has no version of its own.
 
 *Alternative: two tiles, as on a want list.* It doubles rows in the grid for one photo and one name, makes "1,204 objekts" a count of something else, and gives selection two tiles for one collection. The filter gives the single-version view to those who want it.
 
@@ -130,8 +156,8 @@ All (start)                              RS
 
 - **It starts on All.** The viewer sees every listing, as today, and both floors at once. Starting on Original would hide the cheaper copies of someone who takes either.
 - **No Median and no Highest on All.** Either would mix the two again, and two lines in each is too much to read. One choice brings them back.
-- `stats` answers with both versions at once, so changing the dropdown reads only the listings, with `version` on them. RS is `objekt_id = ANY($reprints)`, Original is the rest but the unknown; for one collection these are a few dozen tokens.
-- With no RS for sale and some listings too new, Floor is the Original's known floor, as on the tile.
+- `stats` answers with both versions at once, so changing the dropdown reads only the listings, with `version` on them. The version is asked for as in the stats (Decision 2).
+- With no RS for sale and some listings too new, Floor, Median and Highest are the Original's, as the floor on the tile. Listings and Sellers count them all.
 - Until release 4, the History row shows on All only, and with an RS for sale it shows no trend and no change there.
 
 ### 6. What the history stores
@@ -215,7 +241,7 @@ Two new strings, written with `better-writing` in en, ko and ja. Drafts: "Counts
 ## Risks / Trade-offs
 
 - **[The gap grows daily until release 2]** The days between 27 December and the first split record can't be repaired. → Release 2 does not depend on release 1. Build and deploy it first or alongside, if the owner agrees to the migration.
-- [The indexer read is not timed, and Market's summary is already Market's slowest read] → Task 1.5 times it on production before release 1, with the owner's go-ahead.
+- [Market's summary is already Market's slowest read] → Task 1.5 times it on production before release 1, with the owner's go-ahead.
 - [The hourly record now needs the indexer] → A failed hour writes nothing and the next one repairs it. Only an outage over the last hours of a UTC day leaves that day with an older record. The run logs an error.
 - [A mark can be wrong, or change later] → Live figures follow the next read. A past record keeps what was known, like a seller banned later.
 - [Two lines make a tile taller] → Only where RS is for sale. The grid already holds tiles of three lines on sale lists.
@@ -233,7 +259,7 @@ Two new strings, written with `better-writing` in en, ko and ja. Drafts: "Counts
 
 1 and 2 can go in either order. 4 is worth it once some days are recorded; with fewer than 7, the tab shows no trend.
 
-An old tab ignores the new fields. A new tab that meets an old web during the swap gets no `versions` and shows one floor, until it reads again. Rollback of 1, 3 or 4 is the earlier image.
+An old tab ignores the new fields. A new tab that meets an old web during the swap gets no `versions` and shows one floor, until it reads again. If its stats come from the new web and its listings from the old one, choosing a version lists both until then. Rollback of 1, 3 or 4 is the earlier image.
 
 ## After the deploy
 

@@ -5,7 +5,8 @@ import { cn } from "@/lib/utils";
 
 export type Stat = {
   label: string;
-  value: string | null;
+  /** null while it loads */
+  value: ReactNode;
   detail?: ReactNode;
 };
 

@@ -1,3 +1,4 @@
+import { OBJEKT_VERSIONS } from "@repo/lib/reprint";
 import * as z from "zod";
 
 import { collectionSlugInputSchema } from "./common/collection";
@@ -43,14 +44,36 @@ const viewerMarketListingSchema = marketListingSchema.extend({ messageable: z.bo
 
 export type ViewerMarketListing = z.infer<typeof viewerMarketListingSchema>;
 
+const OVER_BOTH = "over originals and reprints together";
+
+const versionsOf = <T extends z.ZodType>(figures: T) =>
+  z.object({ original: figures, reprint: figures }).optional().meta({
+    description:
+      "The same figures for originals alone and for reprints alone. Absent when every listing is an original. A copy too new to tell counts in neither",
+  });
+
+const summaryFiguresSchema = z.object({
+  count: z.number(),
+  minPrice: z.number().nullable().meta({
+    description: "Cheapest listing in USD; null when none has a price",
+  }),
+  hasQyop: z.boolean(),
+  listedAt: z.number().nullable().meta({
+    description: "When the newest was listed, in unix seconds; null with no listing",
+  }),
+});
+
 const marketSummaryEntrySchema = z.object({
   slug: z.string(),
-  count: z.number(),
-  /** cheapest listing in USD — null when every listing is QYOP or unpriced */
-  minPrice: z.number().nullable(),
-  hasQyop: z.boolean(),
-  /** unix seconds */
-  listedAt: z.number(),
+  ...summaryFiguresSchema.shape,
+  minPrice: z
+    .number()
+    .nullable()
+    .meta({
+      description: `Cheapest listing in USD, ${OVER_BOTH}; null when every listing is QYOP or unpriced`,
+    }),
+  listedAt: z.number().meta({ description: "When the newest was listed, in unix seconds" }),
+  versions: versionsOf(summaryFiguresSchema),
 });
 
 export type MarketSummaryEntry = z.infer<typeof marketSummaryEntrySchema>;
@@ -60,15 +83,28 @@ export const marketSummaryOutputSchema = z.array(marketSummaryEntrySchema);
 /** USD value of one unit of each known currency, keyed by ISO 4217 code */
 export const currencyRatesOutputSchema = z.record(z.string(), z.number());
 
-export const marketStatsOutputSchema = z.object({
+const statsFiguresSchema = z.object({
   total: z.number(),
-  /** cheapest listing in USD — null when every listing is QYOP or unpriced */
-  floorPrice: z.number().nullable(),
-  /** middle priced listing in USD — null when every listing is QYOP or unpriced */
-  medianPrice: z.number().nullable(),
-  /** dearest listing in USD — null when every listing is QYOP or unpriced */
-  maxPrice: z.number().nullable(),
+  floorPrice: z.number().nullable().meta({
+    description: "Cheapest listing in USD; null when none has a price",
+  }),
+  medianPrice: z.number().nullable().meta({
+    description: "Middle priced listing in USD; null when none has a price",
+  }),
+  maxPrice: z.number().nullable().meta({
+    description: "Dearest listing in USD; null when none has a price",
+  }),
   sellers: z.number(),
+});
+
+export const marketStatsOutputSchema = statsFiguresSchema.extend({
+  floorPrice: z
+    .number()
+    .nullable()
+    .meta({
+      description: `Cheapest listing in USD, ${OVER_BOTH}; null when every listing is QYOP or unpriced`,
+    }),
+  versions: versionsOf(statsFiguresSchema),
 });
 
 export type MarketStatsOutput = z.infer<typeof marketStatsOutputSchema>;
@@ -91,6 +127,10 @@ export const marketListingsInputSchema = z.object({
     .default("createdAt")
     .meta({ description: "Sort by price in USD or by when the copy was listed" }),
   sortDir: sortDirSchema.default("desc").meta({ description: "`asc` or `desc`" }),
+  version: z.enum(OBJEKT_VERSIONS).optional().meta({
+    description:
+      "Only originals (`original`) or only reprints (`reprint`). A copy too new to tell is left out of both",
+  }),
   offset: z.coerce
     .number<number>()
     .int()
