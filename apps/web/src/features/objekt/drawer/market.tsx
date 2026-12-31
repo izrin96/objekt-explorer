@@ -163,7 +163,7 @@ export function MarketPanel({
       ) : (
         <StatRow stats={tiles} className="grid-cols-2 @md:grid-cols-3" />
       )}
-      {versionSettled && shownVersion && shownHistory.isPending && (
+      {versionSettled && (shownVersion || offered) && shownHistory.isPending && (
         <div className="flex flex-col gap-3">
           <Skeleton className="h-9.5 rounded-lg" />
           {historyOpen && <Skeleton className="h-72 rounded-lg" />}
