@@ -3,10 +3,11 @@ import { indexer } from "@repo/db/indexer";
 import { objekts } from "@repo/db/indexer/schema";
 import { listEntries, lists, messagePref, userAddress } from "@repo/db/schema";
 import { normalizeCurrency } from "@repo/lib/currency";
-import { copyKeys, reprintField } from "@repo/lib/reprint";
+import { copyKeys, type ObjektVersion, reprintField } from "@repo/lib/reprint";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 
 import { isMessageable, toMessagePref } from "../../lib/chat-rules";
+import { listingMarks, versionsField } from "../../lib/listing-versions";
 import type {
   MarketListingsInput,
   MarketStatsOutput,
@@ -15,8 +16,17 @@ import type {
 } from "../../schemas/market";
 import { notBlockedEither } from "../moderation/safety";
 import { isReprint, versionsOfCopies } from "../objekt/reprint";
-import { countedListings, pricedUsd, usdPriceExpr } from "./aggregate";
+import { reprintableSlugs } from "../trade/feed/reprints";
+import {
+  countedListings,
+  listingVersion,
+  onlyVersion,
+  pricedUsd,
+  usdPriceExpr,
+  versionJoins,
+} from "./aggregate";
 import { getUsdRates } from "./currency-rates";
+import { recentlyListed } from "./versions";
 
 async function fetchObjektMap(
   objektIds: string[],
@@ -38,6 +48,18 @@ async function fetchObjektMap(
 
 function listingsWhere(rates: Record<string, number>, collectionSlug: string) {
   return and(countedListings(rates), eq(listEntries.collectionSlug, collectionSlug));
+}
+
+const ALL_ORIGINAL = versionJoins([], { tokens: [], versions: [] });
+
+/** `versionJoins` for one collection. The indexer is read only when a copy was listed recently. */
+async function collectionVersionJoins(collectionSlug: string) {
+  const tokenIds = await recentlyListed(db, [collectionSlug]);
+  if (tokenIds.length > 0 && !(await reprintableSlugs()).includes(collectionSlug)) {
+    return ALL_ORIGINAL;
+  }
+  // with none read, the collection still counts as one that can be a reprint: a copy listed since is unknown
+  return versionJoins([collectionSlug], listingMarks(tokenIds, await versionsOfCopies(tokenIds)));
 }
 
 export async function fetchListedKeys(slugs: string[]): Promise<Set<string>> {
@@ -155,7 +177,19 @@ export async function findListings(input: MarketListingsInput, viewerId: string 
 
 /** One collection's listing count, floor, median and highest price, and sellers. */
 export async function fetchMarketStats(collectionSlug: string) {
-  const rates = await getUsdRates();
+  const [rates, joins] = await Promise.all([getUsdRates(), collectionVersionJoins(collectionSlug)]);
+  const figuresOf = (which: ObjektVersion) => {
+    const only = onlyVersion(which);
+    return {
+      total: sql<number>`(count(*) ${only})::int`,
+      floorPrice: sql<number | null>`min(${pricedUsd(rates)}) ${only}`,
+      medianPrice: sql<
+        number | null
+      >`(percentile_cont(0.5) WITHIN GROUP (ORDER BY ${pricedUsd(rates)}) ${only})::float8`,
+      maxPrice: sql<number | null>`(max(${pricedUsd(rates)}) ${only})::float8`,
+      sellers: sql<number>`(count(DISTINCT ${lists.profileAddress}) ${only})::int`,
+    };
+  };
 
   const [row] = await db
     .select({
@@ -166,11 +200,20 @@ export async function fetchMarketStats(collectionSlug: string) {
       >`(percentile_cont(0.5) WITHIN GROUP (ORDER BY ${pricedUsd(rates)}))::float8`,
       maxPrice: sql<number | null>`max(${pricedUsd(rates)})::float8`,
       sellers: sql<number>`count(DISTINCT ${lists.profileAddress})::int`,
+      allOriginal: sql<boolean>`coalesce(bool_and(${listingVersion} = 'original'), true)`,
+      original: figuresOf("original"),
+      reprint: figuresOf("reprint"),
     })
     .from(listEntries)
     .innerJoin(lists, eq(listEntries.listId, lists.id))
+    .leftJoin(...joins.reprintable)
+    .leftJoin(...joins.marks)
     .where(listingsWhere(rates, collectionSlug));
 
   // aggregate without GROUP BY always yields exactly one row
-  return row! satisfies MarketStatsOutput;
+  const { allOriginal, original, reprint, ...both } = row!;
+  return {
+    ...both,
+    ...versionsField(allOriginal, original, reprint),
+  } satisfies MarketStatsOutput;
 }

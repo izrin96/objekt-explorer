@@ -5,7 +5,7 @@ import { type ObjektVersion, REPRINT_2026 } from "@repo/lib/reprint";
 import { and, eq, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
 import { alias, type AnyPgColumn } from "drizzle-orm/pg-core";
 
-import type { ListingVersions } from "../../lib/listing-versions";
+import { type ListingVersions, versionsField } from "../../lib/listing-versions";
 import type { MarketSummaryEntry } from "../../schemas/market";
 import { notTradeSanctioned } from "../moderation/safety";
 
@@ -95,21 +95,64 @@ export function pricedUsd(rates: Record<string, number>) {
   return sql`CASE WHEN ${listEntries.isQyop} OR ${listEntries.price} IS NULL THEN NULL ELSE ${usdPriceExpr(rates)} END`;
 }
 
+/** `original`, `reprint` or `unknown`, in a statement with both of `versionJoins`. */
+export const listingVersion = sql`CASE WHEN r.slug IS NULL OR ${listEntries.createdAt} < ${REPRINT_2026.opensAt}::timestamptz THEN 'original' ELSE coalesce(v.version, 'unknown') END`;
+
+export const onlyVersion = (which: ObjektVersion) =>
+  sql`FILTER (WHERE ${listingVersion} = ${which})`;
+
+/** Joined, because `= ANY` over the tokens is several times slower on the full summary. */
+export function versionJoins(reprintable: string[], marks: ListingVersions) {
+  return {
+    reprintable: [
+      sql`unnest(${sql.param(reprintable)}::text[]) AS r(slug)`,
+      sql`r.slug = ${listEntries.collectionSlug}`,
+    ],
+    marks: [
+      sql`unnest(${sql.param(marks.tokens)}::text[], ${sql.param(marks.versions)}::text[]) AS v(token_id, version)`,
+      sql`v.token_id = ${listEntries.objektId}`,
+    ],
+  } satisfies Record<string, [SQL, SQL]>;
+}
+
 export async function fetchMarketSummary(
   rates: Record<string, number>,
+  reprintable: string[],
+  marks: ListingVersions,
 ): Promise<MarketSummaryEntry[]> {
-  return db
+  const figuresOf = (which: ObjektVersion) => {
+    const only = onlyVersion(which);
+    return {
+      count: sql<number>`(count(*) ${only})::int`,
+      minPrice: sql<number | null>`min(${pricedUsd(rates)}) ${only}`,
+      hasQyop: sql<boolean>`coalesce(bool_or(${listEntries.isQyop}) ${only}, false)`,
+      listedAt: sql<number | null>`extract(epoch from max(${listEntries.createdAt}) ${only})::int`,
+    };
+  };
+  const joins = versionJoins(reprintable, marks);
+
+  const rows = await db
     .select({
       slug: sql<string>`${listEntries.collectionSlug}`,
       count: sql<number>`count(*)::int`,
       minPrice: sql<number | null>`min(${pricedUsd(rates)})`,
       hasQyop: sql<boolean>`bool_or(${listEntries.isQyop})`,
       listedAt: sql<number>`extract(epoch from max(${listEntries.createdAt}))::int`,
+      allOriginal: sql<boolean>`bool_and(${listingVersion} = 'original')`,
+      original: figuresOf("original"),
+      reprint: figuresOf("reprint"),
     })
     .from(listEntries)
     .innerJoin(lists, eq(listEntries.listId, lists.id))
+    .leftJoin(...joins.reprintable)
+    .leftJoin(...joins.marks)
     .where(countedListings(rates))
     .groupBy(listEntries.collectionSlug);
+
+  return rows.map(({ allOriginal, original, reprint, ...both }) => ({
+    ...both,
+    ...versionsField(allOriginal, original, reprint),
+  }));
 }
 
 type Executor = Pick<typeof db, "select">;
@@ -135,9 +178,8 @@ export async function fetchPriceSnapshot(
   marks: ListingVersions,
 ): Promise<PriceSnapshotRow[]> {
   const priced = pricedUsd(rates);
-  const version = sql`CASE WHEN r.slug IS NULL OR ${listEntries.createdAt} < ${REPRINT_2026.opensAt}::timestamptz THEN 'original' ELSE coalesce(v.version, 'unknown') END`;
   const figuresOf = (which: ObjektVersion) => {
-    const only = sql`FILTER (WHERE ${version} = ${which})`;
+    const only = onlyVersion(which);
     return {
       count: sql<number>`(count(*) ${only})::int`,
       floor: sql<number | null>`(min(${priced}) ${only})::float8`,
@@ -148,6 +190,7 @@ export async function fetchPriceSnapshot(
   };
   const original = figuresOf("original");
   const reprint = figuresOf("reprint");
+  const joins = versionJoins(reprintable, marks);
 
   return executor
     .select({
@@ -165,14 +208,8 @@ export async function fetchPriceSnapshot(
     })
     .from(listEntries)
     .innerJoin(lists, eq(listEntries.listId, lists.id))
-    .leftJoin(
-      sql`unnest(${sql.param(reprintable)}::text[]) AS r(slug)`,
-      sql`r.slug = ${listEntries.collectionSlug}`,
-    )
-    .leftJoin(
-      sql`unnest(${sql.param(marks.tokens)}::text[], ${sql.param(marks.versions)}::text[]) AS v(token_id, version)`,
-      sql`v.token_id = ${listEntries.objektId}`,
-    )
+    .leftJoin(...joins.reprintable)
+    .leftJoin(...joins.marks)
     .where(countedListings(rates))
     .groupBy(listEntries.collectionSlug)
     .having(sql`count(${priced}) > 0`);

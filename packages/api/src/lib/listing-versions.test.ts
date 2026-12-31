@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { listingMarks } from "./listing-versions";
+import { listingMarks, versionsField } from "./listing-versions";
 
 test("marks every copy, and one too new or not indexed as unknown", () => {
   const found = new Map([
@@ -19,4 +19,9 @@ test("names a copy listed twice once", () => {
     tokens: ["a"],
     versions: ["reprint"],
   });
+});
+
+test("gives the figures apart unless every listing is an original", () => {
+  expect(versionsField(true, 5, 0)).toEqual({});
+  expect(versionsField(false, 5, 0)).toEqual({ versions: { original: 5, reprint: 0 } });
 });

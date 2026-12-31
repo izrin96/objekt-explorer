@@ -21,12 +21,10 @@ export async function fetchReprintableSlugs(): Promise<string[]> {
   return rows.map((row) => row.slug);
 }
 
-/** A recent listing of `slugs` whose token is not returned was not read: unknown, never Original. */
-export async function listingVersions(
-  executor: Pick<typeof db, "select">,
-  slugs: string[],
-  undecidedSince: number,
-) {
+type Executor = Pick<typeof db, "select">;
+
+/** The copies of `slugs` listed since the sale opened: every older listing is an original. */
+export async function recentlyListed(executor: Executor, slugs: string[]): Promise<string[]> {
   const rows = await executor
     .select({ objektId: listEntries.objektId })
     .from(listEntries)
@@ -41,6 +39,11 @@ export async function listingVersions(
         gte(listEntries.createdAt, REPRINT_2026.opensAt),
       ),
     );
-  const tokenIds = rows.map((row) => row.objektId!);
+  return rows.map((row) => row.objektId!);
+}
+
+/** A recent listing of `slugs` whose token is not returned was not read: unknown, never Original. */
+export async function listingVersions(executor: Executor, slugs: string[], undecidedSince: number) {
+  const tokenIds = await recentlyListed(executor, slugs);
   return listingMarks(tokenIds, await versionsOfCopies(tokenIds, undecidedSince));
 }
