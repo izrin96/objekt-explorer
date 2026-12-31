@@ -16,6 +16,7 @@ import { anyCopyScope, entryObjektId, inAnyCopyScope, itemFlags } from "../../..
 import { heldCopies, saleAsksOf } from "../../../lib/offer-sale-asks";
 import { shareByList, splitSets } from "../../../lib/offer-sets";
 import { byCollectionNo, memberRanks, rankOf } from "../../../lib/picker-sort";
+import { postText } from "../../../lib/post-text";
 import { leadPostTags } from "../../../lib/trade-posts";
 import { copyKey } from "../../../lib/trade-rank";
 import { unique } from "../../../lib/unique";
@@ -365,6 +366,9 @@ async function postChoices(addressed: Addressed): Promise<PartnerPost[]> {
       buy: sql<boolean>`${lists.listType} = 'want'`,
       openToOffers: tradePost.openToOffers,
       number: tradePost.number,
+      name: tradePost.name,
+      leadText: lists.description,
+      wantText: want.description,
       leadType: lists.listType,
       row: { ...postRowColumns, ratioGive: tradePost.ratioGive, ratioGet: tradePost.ratioGet },
     })
@@ -387,9 +391,16 @@ async function postChoices(addressed: Addressed): Promise<PartnerPost[]> {
       ),
     )
     .orderBy(sql`${lists.listType} = 'want'`, tradePost.leadListId, tradePost.id);
-  return rows.map(({ row, leadType, ...post }) => {
+  return rows.map(({ row, leadType, name, leadText, wantText, ...post }) => {
     const ratio = shownRatio(postRatioOf(row, leadType));
-    return { ...post, tags: leadPostTags(row, leadType), ...(ratio && { ratio }) };
+    const text = postText([leadText, wantText]);
+    return {
+      ...post,
+      tags: leadPostTags(row, leadType),
+      ...(ratio && { ratio }),
+      ...(name && { name }),
+      ...(text && { text }),
+    };
   });
 }
 
