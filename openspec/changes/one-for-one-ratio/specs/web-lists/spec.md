@@ -20,3 +20,26 @@ An objekt or rule SHALL be able to have 1 as its own ratio where it would else f
 #### Scenario: The post's ratio goes
 - **WHEN** the owner then removes the ratio from the post
 - **THEN** Lynn 312Z shows no chip
+
+### Requirement: Set label
+Wherever a set shows, it SHALL carry its label: "Set of 4", then "· $9.00" with a price, or "· wants 6" with a number other than its size. On a have list, a set with no number SHALL want what its objekts' own ratios add up to, the number the offer page asks for, and SHALL show no ratio chip. The ratio of the list's post SHALL not count in it: a set is its own deal. Its objekts' own prices and ratios SHALL not show beside it. They SHALL be kept, and show again after Ungroup.
+
+#### Scenario: On a sale list
+- **WHEN** a visitor opens "spares", where Lynn 101Z has its own price of $3.00 and is in a set of 4 at $9.00
+- **THEN** the set's tile reads "Set of 4 · $9.00", and $3.00 shows nowhere
+
+#### Scenario: An even swap
+- **WHEN** a set of 4 has 4 as the number wanted
+- **THEN** its label reads "Set of 4"
+
+#### Scenario: No number, but a ratio on an objekt
+- **WHEN** a set of 4 has no number, and one of its objekts has a ratio of 2
+- **THEN** it reads "Set of 4 · wants 5" on the list, on a post and in the picker, and the offer page says "These for 5 of yours."
+
+#### Scenario: In a post with a ratio
+- **WHEN** a set of 4 with no number is on a have list whose post trades any 3 for 1
+- **THEN** it reads "Set of 4", and nothing on it follows the post's ratio
+
+#### Scenario: After Ungroup
+- **WHEN** the owner ungroups the set at $9.00
+- **THEN** Lynn 101Z shows $3.00 again

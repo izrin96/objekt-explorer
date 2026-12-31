@@ -40,7 +40,7 @@ None.
 
 - `web-trade-browse`: 1 and 1 is a ratio; what the composer says and saves; which posts have none.
 - `web-trade-offers`: offers on a post at 1 for 1 must meet it; on one saved without a ratio they need not.
-- `web-lists`: an objekt's own 1 beside a post at 1 for 1.
+- `web-lists`: an objekt's own 1 beside a post at 1 for 1, and a scenario of Set label that said a 1:1 ratio shows no chip.
 - `api-openapi`: a post's ratio can be 1 for 1.
 
 ## Impact

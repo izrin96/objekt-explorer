@@ -1,4 +1,4 @@
-import type { FollowedRatio, PostRatio, PostSays } from "@repo/api/schemas/trade-ratio";
+import type { FollowedRatio, PostRatio, PostSays, SentRatio } from "@repo/api/schemas/trade-ratio";
 
 import { ratioPair, type RatioSide } from "@/features/list/ratio-text";
 
@@ -37,7 +37,7 @@ export function ratioLineOf(facts: Facts, typed: TypedRatio): RatioLineState {
 const wholeRatio = ({ give, get }: RatioNumbers): PostRatio => ({ give: give ?? 1, get: get ?? 1 });
 
 /** `typed` tells 1 for 1 from no ratio. */
-export function ratioToSend(line: RatioLineState): (PostRatio & { typed?: true }) | undefined {
+export function ratioToSend(line: RatioLineState): SentRatio | undefined {
   if (line.kind === "line") return { ...wholeRatio(line.ratio), typed: true };
   return line.kind === "none" ? { give: 1, get: 1 } : undefined;
 }

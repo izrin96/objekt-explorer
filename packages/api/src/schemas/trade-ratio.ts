@@ -11,6 +11,7 @@ export const listRatioSchema = z.int().min(2).max(RATIO_MAX);
 /** A post's ratio as its owner typed it, any `give` of theirs for `get` of the other's. */
 export const postRatioSchema = z.object({ give: tradeRatioSchema, get: tradeRatioSchema });
 export type PostRatio = z.infer<typeof postRatioSchema>;
+export type SentRatio = PostRatio & { typed?: true };
 
 /** What a post says about its ratio; null when it never did, and its lists' ratios are read instead. */
 export type PostSays = PostRatio | "none" | null;
