@@ -1,7 +1,9 @@
 import { db } from "@repo/db";
 import { collectionPriceHistory } from "@repo/db/schema";
-import { and, asc, eq, gte, sql } from "drizzle-orm";
+import type { ObjektVersion } from "@repo/lib/reprint";
+import { asc, eq } from "drizzle-orm";
 
+import { versionHistory } from "../../lib/history-versions";
 import type { PriceHistoryOutput } from "../../schemas/market";
 import {
   historyCacheSeconds,
@@ -9,49 +11,51 @@ import {
   type PriceHistoryRange,
 } from "../../schemas/price-history";
 import { getCache } from "../redis";
+import { reprintableSlugs } from "../trade/feed/reprints";
 
 const EMPTY_HISTORY_TTL = 60;
 
 async function fetchPriceHistory(
   collectionSlug: string,
   range: PriceHistoryRange,
+  version: ObjektVersion | undefined,
   now: Date,
 ): Promise<PriceHistoryOutput> {
-  const start = rangeStart(range, now);
-  const slugIs = eq(collectionPriceHistory.collectionSlug, collectionSlug);
-
-  const [points, [tracking]] = await Promise.all([
+  const t = collectionPriceHistory;
+  // every day: tracking and hasReprint are over the whole history, one row a day on the primary key
+  const [records, canBeReprint] = await Promise.all([
     db
       .select({
-        date: collectionPriceHistory.date,
-        floorUsd: collectionPriceHistory.floorUsd,
-        medianUsd: collectionPriceHistory.medianUsd,
-        listingCount: collectionPriceHistory.listingCount,
+        date: t.date,
+        floorUsd: t.floorUsd,
+        medianUsd: t.medianUsd,
+        listingCount: t.listingCount,
+        originalFloorUsd: t.originalFloorUsd,
+        originalMedianUsd: t.originalMedianUsd,
+        originalListingCount: t.originalListingCount,
+        reprintFloorUsd: t.reprintFloorUsd,
+        reprintMedianUsd: t.reprintMedianUsd,
+        reprintListingCount: t.reprintListingCount,
       })
-      .from(collectionPriceHistory)
-      .where(start ? and(slugIs, gte(collectionPriceHistory.date, start)) : slugIs)
-      .orderBy(asc(collectionPriceHistory.date)),
-    db
-      .select({
-        since: sql<string | null>`min(${collectionPriceHistory.date})`,
-        snapshots: sql<number>`count(*)::int`,
-      })
-      .from(collectionPriceHistory)
-      .where(slugIs),
+      .from(t)
+      .where(eq(t.collectionSlug, collectionSlug))
+      .orderBy(asc(t.date)),
+    version ? reprintableSlugs().then((slugs) => slugs.includes(collectionSlug)) : false,
   ]);
 
-  return {
-    points,
-    tracking: tracking?.since ? { since: tracking.since, snapshots: tracking.snapshots } : null,
-  };
+  return versionHistory(records, { version, start: rangeStart(range, now), canBeReprint });
 }
 
-export async function getPriceHistory(collectionSlug: string, range: PriceHistoryRange) {
+export async function getPriceHistory(
+  collectionSlug: string,
+  range: PriceHistoryRange,
+  version?: ObjektVersion,
+) {
   const now = new Date();
-  const load = () => fetchPriceHistory(collectionSlug, range, now);
+  const load = () => fetchPriceHistory(collectionSlug, range, version, now);
   try {
     return await getCache(
-      `market:history:${collectionSlug}:${range}`,
+      `market:history:2:${collectionSlug}:${range}:${version ?? "all"}`,
       (history) => (history.tracking === null ? EMPTY_HISTORY_TTL : historyCacheSeconds(now)),
       load,
     );

@@ -139,7 +139,7 @@ With Original or RS chosen on the Market tab, the History row, its trend, the ch
 - **THEN** the chart starts at the first day a priced RS copy was recorded
 
 ### Requirement: Days recorded before the split
-A day recorded before the reprint sale opened SHALL count as the Original's. A day recorded since, but before records were kept per version, SHALL show under All only: Original and RS SHALL leave it out as a day with no record, and their chart SHALL say until which date the two were recorded together, when its range holds such a day.
+A day recorded before the reprint sale opened SHALL count as the Original's. A day recorded since, but before records were kept per version, SHALL show under All only: Original and RS SHALL leave it out as a day with no record, and when its range holds such days, their chart SHALL name the first and the last of them and say that they are left out because the two were recorded together.
 
 #### Scenario: Before the sale
 - **WHEN** a viewer opens the 90-day chart of JiWoo 107Z on Original
@@ -147,7 +147,7 @@ A day recorded before the reprint sale opened SHALL count as the Original's. A d
 
 #### Scenario: Between
 - **WHEN** records per version began on 14 January 2027
-- **THEN** on Original, 27 December to 13 January is a gap with the faded line across it, and a line under the chart says that both were recorded together until 13 January
+- **THEN** on Original, 27 December to 13 January is a gap with the faded line across it, and a line under the chart says that 27 December to 13 January are left out because both were recorded together
 
 #### Scenario: Out of range
 - **WHEN** the range holds only days recorded per version

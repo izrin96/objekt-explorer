@@ -1260,6 +1260,8 @@
   "objekt_market_change_up": "{percent} 상승",
   "objekt_market_change_down": "{percent} 하락",
   "objekt_market_approx": "오늘 환율로 환산하므로 과거 금액은 근사치입니다",
+  "objekt_market_history_together": "Original과 RS를 함께 집계합니다",
+  "objekt_market_history_split": "{days} 제외: Original과 RS를 함께 집계했습니다",
   "objekt_market_chart_floor": "최저가",
   "objekt_market_chart_median": "중앙값",
   "objekt_market_chart_listings": "판매 수",

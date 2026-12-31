@@ -92,7 +92,14 @@ export const marketStatsOptions = (slug: string) =>
     staleTime: 1000 * 60,
   });
 
-export const priceHistoryOptions = (slug: string, range: PriceHistoryRange) =>
+export const priceHistoryOptions = (
+  slug: string,
+  range: PriceHistoryRange,
+  version?: ObjektVersion,
+) =>
   orpc.market.priceHistory.queryOptions({
-    input: { collectionSlug: slug, range },
+    input: { collectionSlug: slug, range, ...(version && { version }) },
+    // a server from before the split, met during a deploy, answers with both under one's name
+    select: (data) =>
+      version && data.mixed === undefined ? { points: [], tracking: null, mixed: null } : data,
   });
