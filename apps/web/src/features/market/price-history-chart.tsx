@@ -29,7 +29,7 @@ import { intlCached } from "@/lib/intl-cache";
 import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
 
-import { formatUtcDay } from "./format-utc-day";
+import { formatUtcDay, formatUtcDays } from "./format-utc-day";
 import { PriceDelta } from "./price-delta";
 import { toRows } from "./price-history-rows";
 
@@ -255,7 +255,7 @@ export function PriceHistoryChart({
       </div>
       {mixed && (
         <p className="text-muted-foreground text-xs">
-          {m.objekt_market_history_split({ date: formatUtcDay(mixed.to) })}
+          {m.objekt_market_history_split({ days: formatUtcDays(mixed.from, mixed.to) })}
         </p>
       )}
     </div>

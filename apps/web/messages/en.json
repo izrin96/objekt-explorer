@@ -1261,7 +1261,7 @@
   "objekt_market_change_down": "Down {percent}",
   "objekt_market_approx": "Converted at today's rate, so past amounts are approximate",
   "objekt_market_history_together": "Counts Original and RS together",
-  "objekt_market_history_split": "Original and RS were counted together until {date}",
+  "objekt_market_history_split": "{days} left out: Original and RS were counted together",
   "objekt_market_chart_floor": "Floor",
   "objekt_market_chart_median": "Median",
   "objekt_market_chart_listings": "Listings",

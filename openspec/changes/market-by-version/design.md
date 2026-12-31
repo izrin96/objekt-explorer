@@ -238,7 +238,7 @@ Artist  Member  Season  Class  Type  Version: RS  Floor price     Compare
 
 ### 11. Texts
 
-Two new strings, written with `better-writing` in en, ko and ja. Drafts: "Counts Original and RS together" under the chart on All, and "Original and RS were counted together until {date}" on a version. The rest exists: `filter_version`, `filter_all`, `objekt_original`, `objekt_reprint`.
+Two new strings, written with `better-writing` in en, ko and ja. Drafts: "Counts Original and RS together" under the chart on All, and "{days} left out: Original and RS were counted together" on a version, with the first and last day left out ("Dec 27 – 29"). An end date alone reads as if every day before it was mixed, while the days before the sale are the Original's. The rest exists: `filter_version`, `filter_all`, `objekt_original`, `objekt_reprint`.
 
 ## Risks / Trade-offs
 
