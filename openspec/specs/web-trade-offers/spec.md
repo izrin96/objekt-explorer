@@ -1141,9 +1141,9 @@ A **Buy post** is a want list of the partner's on Trade, with at least one entry
 
 When the partner has a have or sale list on Trade (One post per offer), the builder's header SHALL hold an **Offer on** choice: each of those lists, then each of their Buy posts, each by its tags, label and name (see Tags of the post an offer is on), with no "No post". A counter SHALL offer no Buy post. With exactly one choice it SHALL instead read the line "Offer on {post}", with no choice. Where it opens is in Where Offer on opens. You get's button SHALL read "Add from {post}" and its picker SHALL show only that post, with no List choice. With two or more have or sale lists, a line under You get SHALL say another post takes a separate offer; with one, no such line shows. A pick from another list SHALL be one that can't be sent, "Not on {post}".
 
-While Offer on names a Buy post, the offer asks for nothing: You get SHALL have no Add button, and a line under You get SHALL take the place of the line about another post. On a Buy post tagged WTB it SHALL say "{post} is a Buy post: they want objekts and can pay. You can't ask for their objekts here. To do that, change Offer on."; on one open to swaps only, "{post} is a Buy post, so an offer on it asks for nothing. To ask for objekts, change Offer on." Every You get pick is then one that can't be sent, "Not on {post}". The offer may give objekts and a top-up, and is sent naming the Buy post.
+While Offer on names a Buy post, the offer asks for nothing: You get SHALL have no Add button, and a line under You get SHALL take the place of the line about another post. Only a Buy post open to buying only SHALL be called one on screen: "{post} is a Buy post: they want objekts and can pay. You can't ask for their objekts here. To do that, change Offer on." On one open to swaps only the line SHALL say "{post} lists only what {name} wants. To ask for their objekts, change Offer on."; on one open to swaps or buying, "{post} lists only what {name} wants, and they can also pay. To ask for their objekts, change Offer on." Every You get pick is then one that can't be sent, "Not on {post}". The offer may give objekts and a top-up, and is sent naming the Buy post.
 
-When the partner has no have or sale list on Trade, the header SHALL have no Offer on choice. When the builder started from one of their Buy posts (its Make offer, its matches, or a row whose lead post it is), it SHALL read the line "Offer on {Buy post}"; You get asks for nothing, since they list nothing to ask for.
+When the partner has no have or sale list on Trade, the header SHALL have no Offer on choice. When the builder started from one of their Buy posts (its Make offer, its matches, or a row whose lead post it is), it SHALL read the line "Offer on {Buy post}"; You get asks for nothing, since they list nothing to ask for. When that Buy post is open to swaps, the line under You get SHALL also say to message them first to swap.
 
 #### Scenario: From a post
 - **WHEN** the sender chooses Make offer on rin.trades's post "doubles"
@@ -1166,12 +1166,16 @@ When the partner has no have or sale list on Trade, the header SHALL have no Off
 - **THEN** Offer on reads "doubles" and offers "doubles", then "looking for" with the WTB tag; "wishlist" is not offered, and no line under You get speaks of another post
 
 #### Scenario: Choosing a Buy post
-- **WHEN** You get holds nothing and the sender changes Offer on to "looking for", tagged WTB
+- **WHEN** You get holds nothing and the sender changes Offer on to "looking for", tagged WTB and not WTT
 - **THEN** You get has no Add button, the line under You get reads "looking for is a Buy post: they want objekts and can pay. You can't ask for their objekts here. To do that, change Offer on.", and an offer giving HyeRin 301Z #1203 for a top-up is sent on "looking for"
 
 #### Scenario: Choosing a Buy post open to swaps only
 - **WHEN** the sender changes Offer on to "looking for", tagged WTT and not WTB
-- **THEN** the line under You get reads "looking for is a Buy post, so an offer on it asks for nothing. To ask for objekts, change Offer on.", and says nothing about paying
+- **THEN** the line under You get reads "looking for lists only what rin.trades wants. To ask for their objekts, change Offer on.", and says nothing about a Buy post or paying
+
+#### Scenario: Choosing a Buy post open to swaps or buying
+- **WHEN** the sender changes Offer on to "looking for", tagged WTT and WTB
+- **THEN** the line under You get reads "looking for lists only what rin.trades wants, and they can also pay. To ask for their objekts, change Offer on."
 
 #### Scenario: Choosing a Buy post with asks
 - **WHEN** the sender has two picks from "doubles" and changes Offer on to "looking for"
@@ -1196,6 +1200,10 @@ When the partner has no have or sale list on Trade, the header SHALL have no Off
 #### Scenario: Partner whose only post is a Buy post
 - **WHEN** rin.trades has no have or sale list on Trade and the Buy post "looking for", and the sender chooses Make offer on "looking for"
 - **THEN** the header reads "Offer on looking for" as a line, You get has no Add button and says that rin.trades has nothing on Trade to ask for, and an offer giving objekts or a top-up is sent on "looking for"
+
+#### Scenario: Partner whose only post is a want post that swaps
+- **WHEN** rin.trades has no have or sale list on Trade and the want post "looking for", open to swaps only, and the sender chooses Make offer on it
+- **THEN** the line under You get reads "rin.trades has nothing on Trade to ask for. To swap, message them first. You can still offer objekts or a top-up."
 
 ### Requirement: Where Offer on opens
 Offer on SHALL open on the post the builder started from (a post or a Market listing), else the post a row's matches came from, else the row's lead post when it is one of the partner's have or sale lists, else the list of the first You get pick, else the partner's first list. Where the start or the matches name a want list paired with one of those posts, Offer on SHALL open on that post. Where they name a Buy post (that post's own Make offer, a conversation whose newest card is that post's card with a match, or a row's You give matches from it), Offer on SHALL open on the Buy post. A row's lead post never opens Offer on a Buy post: a row whose lead post is a Buy post opens on the first list that follows. A partner with no have or sale list on Trade has no Offer on choice, and there a start from their Buy post, a row's lead post included, reads as Choosing the post says.
