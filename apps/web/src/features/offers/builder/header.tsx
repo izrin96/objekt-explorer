@@ -22,9 +22,6 @@ export function BuilderHeader({ request, buying }: { request: OfferRequest; buyi
             ? m.offer_buy_title({ name: request.name })
             : m.offer_builder_title({ name: request.name })}
       </h1>
-      <p className="text-muted-foreground mt-0.5 text-sm text-pretty">
-        {m.offer_builder_description()}
-      </p>
     </div>
   );
 }

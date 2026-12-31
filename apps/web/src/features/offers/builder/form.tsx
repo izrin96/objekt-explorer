@@ -9,7 +9,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { SingleSelect } from "@/features/filters/single-select";
 import { SendingAs } from "@/features/link/shown-as";
-import { belowRatioOf, builderAskText } from "@/features/offers/ask-text";
+import {
+  belowRatioOf,
+  builderAskText,
+  givesNothing,
+  postAsksText,
+} from "@/features/offers/ask-text";
 import { askCaption, askingTotal, shownAsk } from "@/features/offers/asking-total";
 import { EstimatedSerialNote } from "@/features/offers/estimated-serial-note";
 import { itemName } from "@/features/offers/format";
@@ -118,6 +123,7 @@ import { SideColumn } from "./side-column";
 import { Topup } from "./topup";
 import type { AddedMatches, OfferRequest } from "./types";
 import { useHeldAsk } from "./use-held-ask";
+import { useLiveText } from "./use-live-text";
 import { useSendOffer } from "./use-send-offer";
 
 export function BuilderForm({
@@ -170,6 +176,7 @@ export function BuilderForm({
   const openOfferId = useId();
   const noPriceId = useId();
   const belowRatioId = useId();
+  const nothingId = useId();
 
   const me = useQuery(currentUserOptions);
   const receiveOptions = linkedReceiveOptions(me.data?.profiles ?? [], me.data?.defaultAddress);
@@ -280,7 +287,7 @@ export function BuilderForm({
     offerGives,
     gives,
     typeof offerGives === "object" && offerGives.buy
-      ? wantLists.find((list) => list.slug === offerGives.want)?.name
+      ? (chosen?.name ?? wantLists.find((list) => list.slug === offerGives.want)?.name)
       : (postName ?? postSlug),
   );
   const level = markLevel(gives, offerOn.gives, heldOpen);
@@ -312,7 +319,13 @@ export function BuilderForm({
     !onePost && offerOn.input.wantList !== undefined
       ? wantLists.find((list) => list.slug === offerOn.input.wantList)
       : undefined;
-  const headerPost = chosen ?? (buyList && { name: buyList.name, tags: heldPost?.tags });
+  const headerPost =
+    chosen ??
+    (buyList && {
+      name: heldPost?.name ?? buyList.name,
+      tags: heldPost?.tags,
+      text: heldPost?.text,
+    });
   const giveWarning = (pick: OfferPick) => {
     const mark = marks.get(pick.key);
     if (mark === "warn") return m.offer_flag_not_wanted();
@@ -409,17 +422,8 @@ export function BuilderForm({
         wants,
       })
     : null;
-  const askLines = useHeldAsk(
-    builderAskText(ask, {
-      topup: topupNow,
-      picks: { give: totalOf(sendable.give), get: totalOf(sendable.get) },
-      named: named && { name: itemName(named.pick, collections), ratio: named.ratio },
-    }),
-    postKey,
-    wantsLoading,
-    (a, b) => a.give === b.give && a.get === b.get,
-  );
   const held = heldToRatio({ counter: request.counter, openOffer, fix });
+  const heldRatio = held && chosen?.type === "have" ? chosen.ratio : undefined;
   const belowRatioWith = (money: typeof topupNow | null) =>
     held ? belowRatioOf(ask, postRatio, { get: ableGet, topup: money }) : null;
   const belowRatio = useHeldAsk(
@@ -427,6 +431,17 @@ export function BuilderForm({
     postKey,
     wantsLoading,
     (a, b) => a?.line === b?.line,
+  );
+  const askLines = useHeldAsk(
+    builderAskText(ask, {
+      topup: topupNow,
+      picks: { give: totalOf(sendable.give), get: totalOf(sendable.get) },
+      named: named && { name: itemName(named.pick, collections), ratio: named.ratio },
+      below: belowRatio !== null,
+    }),
+    postKey,
+    wantsLoading,
+    (a, b) => a.give === b.give && a.get === b.get,
   );
   const paidRatioLine = belowRatio ? undefined : belowRatioWith(null)?.line;
 
@@ -480,7 +495,15 @@ export function BuilderForm({
         objekts: names(topup.near.picks),
       })
     : undefined;
-  const line = matchesLine({ added, nearKeys, give, get, removed });
+  const addedPostName =
+    theirs.data?.posts?.find((post) => post.postId === added?.postId)?.name ?? added?.postName;
+  const line = matchesLine({
+    added: added && { ...added, postName: addedPostName ?? null },
+    nearKeys,
+    give,
+    get,
+    removed,
+  });
   const removeMatches = () => {
     const gave = takeOutAdded(give, addedGive);
     const got = takeOutAdded(get, withWholeSets(get, addedGet));
@@ -508,6 +531,7 @@ export function BuilderForm({
     sending,
     busy,
     send: sendOffer,
+    sendRef,
     error,
     refused,
     refusedBy,
@@ -582,8 +606,7 @@ export function BuilderForm({
         ? m.offer_rule_asks_closed_swaps({ name })
         : m.offer_rule_asks_closed({ name });
     }
-    if (choices.filter((post) => !post.buy).length < 2) return null;
-    return m.offer_rule_one_post();
+    return null;
   };
   const shown = { give: giveShown, get: getShown };
   const moneyFields = {
@@ -606,6 +629,23 @@ export function BuilderForm({
           { give: giveShown.length, get: getShown.length, topup: topupNow },
           fix.had,
         ));
+  const nothingGiven =
+    theirs.data !== undefined &&
+    !emptyInFix("give") &&
+    givesNothing({
+      picks: { get: totalOf(getShown), give: totalOf(giveShown) },
+      topup: topupNow,
+      buying,
+      heldRatio: heldRatio !== undefined,
+    });
+  const live = useLiveText(
+    {
+      get: totalOf(getShown),
+      give: totalOf(giveShown),
+      needs: belowRatio?.line ?? gate.hint,
+    },
+    theirs.isPending || loadingAsks.size > 0 || wantsLoading || sending,
+  );
 
   const upFront = offerRefusalOf(theirs.error);
   if (upFront) {
@@ -646,6 +686,9 @@ export function BuilderForm({
   return (
     <>
       {matchesPortal}
+      <p role="status" className="sr-only">
+        {live}
+      </p>
       <BuilderBody
         status={region !== undefined}
         sides={
@@ -676,9 +719,10 @@ export function BuilderForm({
                 <OfferOnPost post={headerPost} className="text-muted-foreground text-sm" />
               </p>
             ) : null}
+            {heldRatio ? <p className="text-sm text-pretty">{postAsksText(heldRatio)}</p> : null}
             {leftOut ? <NeutralLine>{leftOut}</NeutralLine> : null}
             <div className="grid min-w-0 gap-6 md:grid-cols-2">
-              {(["give", "get"] as const).map((side) => {
+              {(["get", "give"] as const).map((side) => {
                 const [picks, setPicks] = sides[side];
                 return (
                   <SideColumn
@@ -824,6 +868,11 @@ export function BuilderForm({
                 {belowRatio.line}
               </p>
             ) : null}
+            {nothingGiven ? (
+              <p id={nothingId} className="text-sm text-pretty">
+                {m.offer_give_nothing_hint()}
+              </p>
+            ) : null}
             <p id={hintId} className="text-muted-foreground text-xs text-pretty">
               {gate.hint}
             </p>
@@ -836,6 +885,7 @@ export function BuilderForm({
         }
         send={
           <Button
+            ref={sendRef}
             disabled={gate.disabled}
             aria-disabled={gate.ariaDisabled || undefined}
             className="flex-1 aria-disabled:opacity-64"
@@ -843,6 +893,7 @@ export function BuilderForm({
             aria-describedby={[
               noPrice && noPriceId,
               belowRatio && belowRatioId,
+              nothingGiven && nothingId,
               hintId,
               openOffer && openOfferId,
               error && errorId,

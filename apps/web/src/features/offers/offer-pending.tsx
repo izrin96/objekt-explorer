@@ -16,9 +16,6 @@ export function OfferPagePending() {
       <BuilderGrid>
         <BuilderTitle>
           <Skeleton className="my-1 h-5 w-56 max-w-full" />
-          <p className="text-muted-foreground mt-0.5 text-sm text-pretty">
-            {m.offer_builder_description()}
-          </p>
         </BuilderTitle>
         {matched ? (
           <div className={STATUS_AREA}>
