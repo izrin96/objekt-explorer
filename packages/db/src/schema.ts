@@ -322,7 +322,11 @@ export const tradePost = pgTable(
       "trade_post_name_length",
       sql`${t.name} IS NULL OR char_length(${t.name}) BETWEEN 1 AND 60`,
     ),
-    check("trade_post_ratio_both", sql`(${t.ratioGive} IS NULL) = (${t.ratioGet} IS NULL)`),
+    // 1, null is 1 for 1: a build from before it sends 1, 1 for "no ratio", and reads none into a null
+    check(
+      "trade_post_ratio_both",
+      sql`(${t.ratioGive} IS NULL) = (${t.ratioGet} IS NULL) OR (${t.ratioGive} = 1 AND ${t.ratioGet} IS NULL)`,
+    ),
     check(
       "trade_post_ratio_range",
       sql`${t.ratioGive} BETWEEN 1 AND 99 AND ${t.ratioGet} BETWEEN 1 AND 99`,

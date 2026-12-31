@@ -4,7 +4,7 @@
 
 ## 1. The database
 
-- [ ] 1.1 In `packages/db/src/schema.ts`, widen the check `trade_post_ratio_both` as in design.md, Decision 1, with one comment on why 1, null exists. Create one new migration with `bun run db:generate`, and edit it to set `lock_timeout` to 1 s first. Older migrations stay untouched. Verify: on a throwaway local database with every migration run, 1, null is taken; 3, null, null, 1 and 0, null are refused; rows at null, null, 1, 1 and 3, 1 are as before; a second `db:generate` finds nothing to do; gate.
+- [x] 1.1 In `packages/db/src/schema.ts`, widen the check `trade_post_ratio_both` as in design.md, Decision 1, with one comment on why 1, null exists. Create one new migration with `bun run db:generate`, and edit it to set `lock_timeout` to 1 s first. Older migrations stay untouched. Verify: on a throwaway local database with every migration run, 1, null is taken; 3, null, null, 1 and 0, null are refused; rows at null, null, 1, 1 and 3, 1 are as before; a second `db:generate` finds nothing to do; gate.
 
 ## 2. What is stored and read
 
