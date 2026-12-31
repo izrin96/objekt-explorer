@@ -27,8 +27,8 @@
 
 ## 5. Whole change
 
-- [ ] 5.1 `bun run check` and `bun run build` pass at the root, and no spec, doc or message still says that a ratio or a set's number is never enforced, except for posts with no ratio.
-- [ ] 5.2 Update the `AGENTS.md` of each touched package whose conventions or traps changed, or state in the commit that none did.
+- [x] 5.1 `bun run check` and `bun run build` pass at the root, and no spec, doc or message still says that a ratio or a set's number is never enforced, except for posts with no ratio.
+- [x] 5.2 Update the `AGENTS.md` of each touched package whose conventions or traps changed, or state in the commit that none did.
 
 ## Workflow follow-up
 
