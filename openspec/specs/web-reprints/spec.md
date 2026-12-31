@@ -164,7 +164,7 @@ A collapsed offer in a chat thread SHALL show the RS chip on each small thumbnai
 - **THEN** it reads Reprint once, from the summary
 
 ### Requirement: Version filter
-A profile's collection page and the page of a list bound to a profile SHALL offer a Version filter with All, Original and RS, for every visitor. RS SHALL read Reprint to assistive technology. All SHALL be the default. Want lists, lists not bound to a profile, and the Cosmo spin account's collection page, which counts copies and lists none, SHALL not offer it.
+A profile's collection page and the page of a list bound to a profile SHALL offer a Version filter with All, Original and RS, for every visitor. Trade's Browse and For you SHALL offer it too (see `web-trade-browse` Version filter on Trade). RS SHALL read Reprint to assistive technology. All SHALL be the default. Want lists, lists not bound to a profile, and the Cosmo spin account's collection page, which counts copies and lists none, SHALL not offer it.
 
 #### Scenario: Reprints of a collection
 - **WHEN** a visitor opens rin.t's collection, which holds JiWoo 107Z #12 and the reprint #1270, and chooses RS
@@ -179,7 +179,7 @@ A profile's collection page and the page of a list bound to a profile SHALL offe
 - **THEN** there is no Version filter
 
 ### Requirement: What the Version filter matches
-RS SHALL match a copy marked as a reprint, and Original every other copy, one too new to be marked included. A row that stands for no copy, as Show missing adds, SHALL match neither. The filter SHALL work the same where a list hides serials, in Compare and at a checkpoint, and combine with every other filter and the search.
+On a profile and a list, RS SHALL match a copy marked as a reprint, and Original every other copy, one too new to be marked included. A row that stands for no copy, as Show missing adds, SHALL match neither. The filter SHALL work the same where a list hides serials, in Compare and at a checkpoint, and combine with every other filter and the search. On Trade it SHALL match as `web-trade-browse` says, where a copy too new to be marked matches neither (see Version not known on Trade).
 
 #### Scenario: Hidden serials
 - **WHEN** bound list "quiet sale" hides serials and holds an original and a reprint of JiWoo 107Z, and a visitor chooses Original
@@ -200,6 +200,10 @@ RS SHALL match a copy marked as a reprint, and Original every other copy, one to
 #### Scenario: A set with both versions
 - **WHEN** a set on "spares" holds JiWoo 107Z #12 and the reprint #1270, and a visitor chooses RS
 - **THEN** the set shows whole, as Filters keep a set whole in `web-lists` says
+
+#### Scenario: A new copy on a list and on Trade
+- **WHEN** a have list holds a JiWoo 107Z too new to be marked, and a visitor chooses Original on the list's page, then on Browse
+- **THEN** the copy shows on the list's page and not on Browse
 
 ### Requirement: Version filter on the URL
 The choice SHALL be in the page URL as `version=original` or `version=reprint`, and absent for All. An unknown value SHALL count as All. While a version is chosen, a chip SHALL name it and remove it, Reset SHALL clear it, and below `md`, where the control is in the filter sheet, the Filters button's count SHALL include it.
