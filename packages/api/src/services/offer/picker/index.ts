@@ -64,7 +64,13 @@ import {
   openOfferOf,
   toCandidate,
 } from "./shared";
-import { partnerListChoices, resolveTheirItems, theirCandidates, theirPickerPage } from "./theirs";
+import {
+  partnerListChoices,
+  postChoices,
+  resolveTheirItems,
+  theirCandidates,
+  theirPickerPage,
+} from "./theirs";
 
 export async function offerCandidates(
   me: string,
@@ -245,11 +251,14 @@ export async function suggestOffer(
       matchesThrough(partner?.theyHaveIWant ?? [], postLists?.offerIds).map((match) => match.slug),
     ),
   });
+  const matchedRow = giveWins
+    ? giveWant!.row
+    : (onePost?.row ?? postLists?.row ?? swapPair?.theirPostId ?? null);
   const theirsRead =
     getMatches.length > 0 || nearWanted.some((group) => group.side === "get")
       ? resolveTheirItems(me, addressed)
       : null;
-  const [theirs, mine, offered, [pairPost], near] = await Promise.all([
+  const [theirs, mine, offered, [pairPost], [matchedPost], near] = await Promise.all([
     getMatches.length === 0 ? null : theirsRead,
     giveMatches.length === 0 ? NO_COPIES : myCopies(me, giveMatches, addressed.conversationId),
     partnerEntries(
@@ -263,6 +272,7 @@ export async function suggestOffer(
           .from(lists)
           .where(and(eq(lists.id, pairLead), eq(lists.userId, partnerId)))
       : [],
+    matchedRow === null ? [] : postChoices(addressed, matchedRow),
     nearPicks(me, addressed, nearWanted, theirsRead),
   ]);
   const give = givePicks(
@@ -278,6 +288,9 @@ export async function suggestOffer(
       partnerListIds: match.partnerListIds.filter((id) => !offerIds || offerIds.has(id)),
     })),
   );
+  const listName = giveWins
+    ? giveWant!.name
+    : (onePost?.name ?? pairPost?.name ?? postLists?.name ?? null);
   return {
     give: give.items,
     get: got.items,
@@ -285,9 +298,7 @@ export async function suggestOffer(
     ...(got.sets.length > 0 && { sets: got.sets }),
     ...(got.leftOut > 0 && { leftOut: got.leftOut }),
     near,
-    postName: giveWins
-      ? giveWant!.name
-      : (onePost?.name ?? pairPost?.name ?? postLists?.name ?? null),
+    postName: listName && (matchedPost?.name ?? listName),
     wantSlug: giveWins ? giveWant!.slug : null,
     postSlug: onePost?.slug ?? pairPost?.slug ?? postLists?.slug ?? null,
     postId: giveWins
@@ -347,6 +358,7 @@ type Suggestion = {
   sets?: PartnerSet[];
   leftOut?: number;
   near: SuggestedNear[];
+  /** the post's own name; without it, its list's */
   postName: string | null;
   postSlug: string | null;
   /** the post (`trade_post` row) the matches came from */

@@ -498,15 +498,7 @@ export function BuilderForm({
         objekts: names(topup.near.picks),
       })
     : undefined;
-  const addedPostName =
-    theirs.data?.posts?.find((post) => post.postId === added?.postId)?.name ?? added?.postName;
-  const line = matchesLine({
-    added: added && { ...added, postName: addedPostName ?? null },
-    nearKeys,
-    give,
-    get,
-    removed,
-  });
+  const line = matchesLine({ added, nearKeys, give, get, removed });
   const removeMatches = () => {
     const gave = takeOutAdded(give, addedGive);
     const got = takeOutAdded(get, withWholeSets(get, addedGet));

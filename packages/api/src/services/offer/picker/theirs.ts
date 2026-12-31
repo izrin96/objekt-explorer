@@ -348,7 +348,7 @@ function listChoiceRows(addressed: Addressed) {
     .orderBy(lists.id);
 }
 
-async function postChoices(addressed: Addressed): Promise<PartnerPost[]> {
+export async function postChoices(addressed: Addressed, postId?: number): Promise<PartnerPost[]> {
   const want = alias(lists, "row_want");
   const filled = (id: AnyColumn) =>
     sql`EXISTS (SELECT 1 FROM ${listEntries} WHERE ${listEntries.listId} = ${id})`;
@@ -387,6 +387,7 @@ async function postChoices(addressed: Addressed): Promise<PartnerPost[]> {
       and(
         eq(tradePost.userId, addressed.partnerId),
         eq(lists.userId, addressed.partnerId),
+        postId === undefined ? undefined : eq(tradePost.id, postId),
         or(askableOnTrade, buy),
       ),
     )
