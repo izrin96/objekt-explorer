@@ -2,7 +2,7 @@ import { normalizeUserText } from "../schemas/common/user-text";
 
 const sameText = (text: string) => text.replace(/\s+/g, " ").trim();
 
-/** The texts of a post's lists as one, the leading list's first, each once however it is spaced. */
+/** Drops repeats by the same rule as Trade's `notedSides`. */
 export function postText(texts: readonly (string | null)[]): string | null {
   const shown: string[] = [];
   for (const text of texts) {

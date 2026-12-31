@@ -389,7 +389,6 @@ export type PartnerPost = {
   ratio?: PostRatio;
   /** the post's own name; without it, it goes by its list's */
   name?: string;
-  /** what its owner wrote on it, as Trade shows it */
   text?: string;
 };
 

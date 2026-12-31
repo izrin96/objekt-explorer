@@ -4,12 +4,12 @@ import { FOCUS_RING } from "@/lib/a11y";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
-/** What the post's owner wrote on it: one line, the rest behind More. Plain text, never a link. */
+/** Plain text, never a link. */
 export function PostSays({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
   const [cut, setCut] = useState(false);
   const measure = (node: HTMLParagraphElement) => {
-    // open, nothing is cut: what was measured closed keeps the button there
+    // measured open, nothing is cut, so Less would unmount and drop focus
     if (open) return undefined;
     const check = () => setCut(node.scrollWidth > node.clientWidth);
     const observer = new ResizeObserver(check);
