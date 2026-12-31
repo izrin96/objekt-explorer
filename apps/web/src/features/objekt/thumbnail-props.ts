@@ -7,12 +7,10 @@ const CARD_SIZES =
 
 export function thumbnailProps(url: string | undefined, eager = false) {
   const srcSet = thumbnailSrcSet(url);
-  // `loading` and `sizes` stay ahead of `src`: they must be set before it takes effect
   return {
     loading: eager ? ("eager" as const) : ("lazy" as const),
-    // an eager image can't use `auto`
     sizes: srcSet && (eager ? CARD_SIZES : `auto, ${CARD_SIZES}`),
-    src: url,
     srcSet,
+    src: url,
   };
 }

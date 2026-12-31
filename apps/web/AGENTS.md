@@ -12,4 +12,4 @@ A new shared export in `components/shared/`, `hooks/` or `lib/` opens with a one
 
 ## Thumbnails
 
-Draw an objekt thumbnail with `thumbnailProps` (`features/objekt/thumbnail-props.ts`), spread ahead of the other props. An eager image can't use `sizes="auto"`. Keep `min()` out of `sizes`: Safari 18 skips the entry.
+Draw an objekt thumbnail with `thumbnailProps` (`features/objekt/thumbnail-props.ts`). An eager image can't use `sizes="auto"`. Keep `min()` out of `sizes`: Safari 18 skips the entry.
