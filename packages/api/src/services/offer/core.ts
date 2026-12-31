@@ -39,6 +39,7 @@ const REFUSAL_STATUS: Record<OfferRefusal, ConstructorParameters<typeof ORPCErro
   not_wanted: "BAD_REQUEST",
   other_post: "BAD_REQUEST",
   set_partial: "BAD_REQUEST",
+  below_ratio: "BAD_REQUEST",
   receive_profile: "BAD_REQUEST",
   self: "BAD_REQUEST",
   not_owned: "CONFLICT",

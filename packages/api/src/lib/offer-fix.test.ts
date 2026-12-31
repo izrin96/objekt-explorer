@@ -8,6 +8,7 @@ import {
   fixStanding,
   grantsAtLock,
   neededGrant,
+  partnerAnswered,
   setsInFix,
 } from "./offer-fix";
 
@@ -50,6 +51,50 @@ describe("fixStanding", () => {
     expect(fixStanding(older, "kaede")).toBeNull();
     expect(fixStanding({ ...older, cancelReason: "blocked" }, "jin")).toBeNull();
   });
+});
+
+describe("partnerAnswered", () => {
+  const sent = (
+    fromUserId: string,
+    over: Partial<Parameters<typeof partnerAnswered>[0][number]> = {},
+  ) => ({
+    fromUserId,
+    parentId: null,
+    status: "cancelled" as const,
+    cancelReason: "reserved" as const,
+    ...over,
+  });
+  const ended = (status: OfferStatus) => ({ status, cancelReason: null });
+
+  // each exchange newest first, from the cancelled offer mina fixes
+  test.each<[string, Parameters<typeof partnerAnswered>[0], boolean]>([
+    ["her first offer", [sent("mina")], false],
+    ["the partner's own offer", [sent("jin")], true],
+    ["her counter to the partner's", [sent("mina", { parentId: 4 })], true],
+    ["her replacement", [sent("mina"), sent("mina", ended("withdrawn"))], false],
+    [
+      "her replacement of a counter",
+      [
+        sent("mina"),
+        sent("mina", { parentId: 4, ...ended("withdrawn") }),
+        sent("jin", ended("countered")),
+      ],
+      false,
+    ],
+    ["her fix of the partner's counter", [sent("mina"), sent("jin", { parentId: 4 })], true],
+    ["her fix of her fix of it", [sent("mina"), sent("mina"), sent("jin")], true],
+    ["her fix of her own first offer", [sent("mina"), sent("mina")], false],
+    [
+      "a new offer after one that was declined",
+      [sent("mina"), sent("jin", ended("declined"))],
+      false,
+    ],
+    [
+      "a new offer after one a block cancelled",
+      [sent("mina"), sent("jin", { cancelReason: "blocked" })],
+      false,
+    ],
+  ])("%s", (_, offers, answered) => expect(partnerAnswered(offers, "mina")).toBe(answered));
 });
 
 const jins = (objektId: string | null, collectionSlug = "lynn") => ({
@@ -163,6 +208,7 @@ describe("neededGrant", () => {
     kept: new Map([["302", "lynn"]]),
     asked: { objektIds: new Set(["80"]), anyCopySlugs: new Set(["seoah"]) },
     sent: new Map([["722", "2026-10-26"]]),
+    meetsRatio: true,
   };
   const give = (objektId: string, collectionSlug = "heejin") => ({ objektId, collectionSlug });
   const input = {
@@ -191,6 +237,12 @@ describe("neededGrant", () => {
   test("an objekt already sent, not one that is gone", () => {
     expect(needed("not_owned", "722")).toBe(true);
     expect(needed("not_owned", "302")).toBe(false);
+  });
+
+  test("a ratio the lost fix had not to meet", () => {
+    const refused = { reason: "below_ratio", objektIds: [] } as const;
+    expect(neededGrant(refused, input, { ...grants, meetsRatio: false })).toBe(true);
+    expect(neededGrant(refused, input, grants)).toBe(false);
   });
 
   test("nothing about the money, a limit or a block", () => {

@@ -9,9 +9,9 @@
 
 ## 2. The server
 
-- [ ] 2.1 `partnerAnswered` in `lib/offer-fix.ts`, read through `cancelledOffer`, and returned by `offer.fix` as `meetsRatio` (Decision 4). Verify: tests in `offer-fix.test.ts` for a first offer, the partner's own, a counter, a replacement, a fix of a fix on both sides, and a declined offer before it; gate.
-- [ ] 2.2 `below_ratio` in `OFFER_REFUSALS` and `REFUSAL_STATUS`; `askAtSend` returns the number missing beside the columns; `createOffer` refuses in the transaction right after `createEffect`, unless the effect is `counter` or the fix is free; `neededGrant` answers for `below_ratio` (Decisions 3 to 5). Verify: tests of `neededGrant`; on a local database, a first offer below, at and above, a closed post, a replacement (the open offer stays open), a counter, a counter whose target was withdrawn, a fix by each side, a top-up paid by each side, a stored 1 and 1, a Swap post with only Wants, an old post with both sides set; after a refusal nothing is stored and the message slot is back; the refusal holds only its reason; gate.
-- [ ] 2.3 Say in `packages/api/docs/offers.md` which offers are held to the ratio, why the check sits in the transaction, and why the refusal carries no numbers. Verify: format check passes.
+- [x] 2.1 `partnerAnswered` in `lib/offer-fix.ts`, read through `cancelledOffer`, and returned by `offer.fix` as `meetsRatio` (Decision 4). Verify: tests in `offer-fix.test.ts` for a first offer, the partner's own, a counter, a replacement, a fix of a fix on both sides, and a declined offer before it; gate.
+- [x] 2.2 `below_ratio` in `OFFER_REFUSALS` and `REFUSAL_STATUS`; `askAtSend` returns the number missing beside the columns; `createOffer` refuses in the transaction right after `createEffect`, unless the effect is `counter` or the fix is free; `neededGrant` answers for `below_ratio` (Decisions 3 to 5). Verify: tests of `neededGrant`; on a local database, a first offer below, at and above, a closed post, a replacement (the open offer stays open), a counter, a counter whose target was withdrawn, a fix by each side, a top-up paid by each side, a stored 1 and 1, a Swap post with only Wants, an old post with both sides set; after a refusal nothing is stored and the message slot is back; the refusal holds only its reason; gate.
+- [x] 2.3 Say in `packages/api/docs/offers.md` which offers are held to the ratio, why the check sits in the transaction, and why the refusal carries no numbers. Verify: format check passes.
 
 ## 3. The offer page
 

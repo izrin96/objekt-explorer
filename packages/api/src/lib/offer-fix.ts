@@ -17,16 +17,34 @@ type FixableOffer = {
   newest: boolean;
 };
 
+const overObjekt = (offer: Pick<FixableOffer, "status" | "cancelReason">) =>
+  offer.status === "cancelled" &&
+  OVER_OBJEKT_REASONS.some((reason) => reason === offer.cancelReason);
+
 export function fixStanding(
   offer: FixableOffer,
   viewerId: string,
 ): "fixable" | "superseded" | null {
   const theirs =
-    (offer.fromUserId === viewerId || offer.toUserId === viewerId) &&
-    offer.status === "cancelled" &&
-    OVER_OBJEKT_REASONS.some((reason) => reason === offer.cancelReason);
+    (offer.fromUserId === viewerId || offer.toUserId === viewerId) && overObjekt(offer);
   if (!theirs) return null;
   return offer.newest ? "fixable" : "superseded";
+}
+
+/**
+ * Whether the partner sent an offer in the exchange that ends in `offers[0]`, a cancelled offer,
+ * newest first. No offer stores what it fixed, so one cancelled over an objekt right before counts.
+ */
+export function partnerAnswered(
+  offers: readonly (Pick<FixableOffer, "status" | "cancelReason" | "fromUserId"> & {
+    parentId: number | null;
+  })[],
+  viewerId: string,
+): boolean {
+  const end = offers.findIndex((offer, at) => at > 0 && !overObjekt(offer));
+  return offers
+    .slice(0, end === -1 ? undefined : end)
+    .some(({ fromUserId, parentId }) => fromUserId !== viewerId || parentId !== null);
 }
 
 type GivenItem = { objektId: string | null; collectionSlug: string; giverId: string };
@@ -94,6 +112,7 @@ export function neededGrant(
     kept: ReadonlyMap<string, string>;
     asked: AskedBefore;
     sent: ReadonlyMap<string, string>;
+    meetsRatio: boolean;
   },
 ): boolean {
   const { reason, objektIds } = refused;
@@ -110,6 +129,8 @@ export function neededGrant(
     }
     case "not_owned":
       return objektIds.some((id) => grants.sent.has(id));
+    case "below_ratio":
+      return !grants.meetsRatio;
     default:
       return false;
   }

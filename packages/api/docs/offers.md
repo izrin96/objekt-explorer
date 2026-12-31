@@ -45,6 +45,15 @@ Part of `packages/api/AGENTS.md`, which points here.
 - A closed post, "Not on your wants" and the message request (`wantedOn`, `fetchOffers`, `givesWanted`) judge each give by its copy's keys (`docs/lists.md`, Wants of one version). Every give names a token, so its version is known, or known to be undecided.
 - An ask for any copy can't promise a version. The prefill makes one for an exact want only when every copy it can bring is of that version.
 
+### The post's ratio at Send
+
+An offer on a post with a ratio of its own is refused `below_ratio` while it gives fewer objekts than `askOfPicks` asks for and the sender pays no top-up. `missingUnderRatio` (`schemas/offer-ask.ts`) compares the two, for the builder and for Send. Where no sum can be told, nothing is missing.
+
+- **Held to it:** an offer that answers nothing the partner sent in the same exchange: a first offer, and a replacement of the sender's own open offer, also after the partner has countered. A counter is free, and so is an offer sent while the partner's is open. A fix is free when the partner sent an offer in the exchange behind the cancelled one (`partnerAnswered`, `lib/offer-fix.ts`); `offer.fix` returns that as `meetsRatio`.
+- No offer stores what it fixed, so `partnerAnswered` takes an offer cancelled over an objekt right before another as the one it fixed. A plain new offer after a cancelled one looks the same, which errs to free, and only for a fix.
+- The check sits in the transaction, right after `createEffect`: only under the conversation lock is it known whether the offer is new, a counter or a replacement. The partner's offer can end between the page and Send.
+- The refusal carries its reason and no numbers: on a list that hides serials, they would say more about a copy than the picker does. The page reads the candidates again and works them out.
+
 ## Offer give picker
 
 Copies of the wrong version are left out in the `where` (`fittingWhere`, `services/offer/picker/mine.ts`), never after the read, or pages come out short and the cursor skips. `wantCounts` and `wantRatios` are keyed by want key: read them through `wantedKeyOf` with `givenVersion`, which is null for a copy marked `undecided`. A tag is under the slug, or under each copy's `pickerTagKey` where the collection's versions would get different tags.

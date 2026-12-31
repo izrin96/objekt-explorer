@@ -140,6 +140,7 @@ export const OFFER_REFUSALS = [
   "other_post",
   "receive_profile",
   "set_partial",
+  "below_ratio",
 ] as const;
 export type OfferRefusal = (typeof OFFER_REFUSALS)[number];
 
