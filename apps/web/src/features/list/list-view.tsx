@@ -1,7 +1,8 @@
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
-import { canHoldSets, takesVersion } from "@repo/api/schemas/list";
+import { canHoldSets, holdsVersion, takesVersion } from "@repo/api/schemas/list";
 import { ruleLine } from "@repo/api/schemas/list-rule";
 import type { ValidCustomSort } from "@repo/cosmo/types/common";
+import { canBeReprint } from "@repo/lib/reprint";
 import type { ListObjekt, ValidObjekt } from "@repo/lib/types/objekt";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -58,6 +59,7 @@ import { AddToListProvider } from "./add-to-list-dialog";
 import { AddToListAction, AddToListMenuItem } from "./add-to-list-menu-item";
 import { idsOfCard, partlyTickedCards } from "./card-ticks";
 import { FixSets } from "./fix-sets-dialog";
+import { keepsVersion } from "./keeps-version";
 import { EmptyList } from "./list-empty";
 import { LIST_TITLE_ID } from "./list-header";
 import {
@@ -159,7 +161,24 @@ function ListEntries() {
   const filters = useCanonicalFilters();
   const deferredFilters = useDeferredValue(filters);
   const reset = useResetFilters();
-  const kept = useMemo(() => filterObjekts(deferredFilters, objekts), [deferredFilters, objekts]);
+  // no entry here names a copy, so `filterObjekts` would drop every one that says no version
+  const byEntry = holdsVersion(list.listType, list.isProfileBind);
+  const chosen = byEntry ? deferredFilters.version : undefined;
+  const ofVersion = useMemo(
+    () =>
+      chosen === undefined
+        ? objekts
+        : objekts.filter((objekt) => keepsVersion(objekt, chosen, isWant)),
+    [objekts, chosen, isWant],
+  );
+  const kept = useMemo(
+    () =>
+      filterObjekts(
+        byEntry ? { ...deferredFilters, version: undefined } : deferredFilters,
+        ofVersion,
+      ),
+    [byEntry, deferredFilters, ofVersion],
+  );
   const filtered = useMemo(() => {
     const matched = matches.slugs;
     return matched
@@ -192,16 +211,21 @@ function ListEntries() {
     () => (isWant ? { ...deferredFilters, grouped: true } : deferredFilters),
     [isWant, deferredFilters],
   );
+  const offersVersion =
+    list.isProfileBind ||
+    (byEntry &&
+      (filters.version !== undefined ||
+        objekts.some((objekt) => (isWant ? canBeReprint(objekt) : objekt.version !== undefined))));
   const extras = useMemo<ExtraFacet[]>(
     () => [
       ...(isWant
         ? []
         : [{ key: "grouped", active: grouped, quick: true, Control: CombineDupsToggle }]),
-      ...(list.isProfileBind
+      ...(offersVersion
         ? [{ key: "version", active: filters.version !== undefined, Control: VersionFilter }]
         : []),
     ],
-    [isWant, grouped, list.isProfileBind, filters.version],
+    [isWant, grouped, offersVersion, filters.version],
   );
 
   const ids = useSelection((s) => s.ids);
