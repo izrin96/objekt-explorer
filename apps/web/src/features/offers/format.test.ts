@@ -11,7 +11,7 @@ import {
   goneMark,
   itemLabel,
   offerNotificationText,
-  offerSummary,
+  offerSides,
   sideCount,
   tradeNotificationText,
 } from "./format";
@@ -134,7 +134,7 @@ describe("tradeNotificationText, a reprint", () => {
   });
 });
 
-describe("offerSummary", () => {
+describe("offerSides", () => {
   const collections = fromPartial<Collections>({
     jiwoo: { artist: "triples", member: "JiWoo", season: "Atom01", collectionNo: "107Z" },
     seoyeon: { artist: "triples", member: "SeoYeon", season: "Atom01", collectionNo: "204Z" },
@@ -143,21 +143,21 @@ describe("offerSummary", () => {
     fromPartial<OfferItemView>({ collectionSlug, objektId: "1", serial: 12, ...extra });
   const reprint = item("jiwoo", { objektId: "2", serial: 1270, reprint: true });
   const summary = (give: OfferItemView[], get = [item("seoyeon", { serial: 537 })]) =>
-    offerSummary({ give, get, topup: null }, collections);
+    offerSides({ give, get, topup: null }, collections);
 
   test("marks a reprint and not an original", () => {
-    check(summary([reprint])).toBe("SeoYeon A204Z ⇄ JiWoo A107Z (Reprint)");
-    check(summary([item("jiwoo")])).toBe("SeoYeon A204Z ⇄ JiWoo A107Z");
+    check(summary([reprint])).toEqual({ get: "SeoYeon A204Z", give: "JiWoo A107Z (Reprint)" });
+    check(summary([item("jiwoo")])).toEqual({ get: "SeoYeon A204Z", give: "JiWoo A107Z" });
   });
 
   test("an ask for any copy has no mark", () => {
     const any = item("jiwoo", { objektId: null, serial: null });
-    check(summary([item("seoyeon")], [any])).toBe("JiWoo A107Z ⇄ SeoYeon A204Z");
+    check(summary([item("seoyeon")], [any])).toEqual({ get: "JiWoo A107Z", give: "SeoYeon A204Z" });
   });
 
   test("a reprint past the two names shown is only counted", () => {
     const give = [item("jiwoo"), item("seoyeon"), item("jiwoo"), reprint];
-    check(summary(give)).toBe("SeoYeon A204Z ⇄ JiWoo A107Z, SeoYeon A204Z, +2");
+    check(summary(give)).toEqual({ get: "SeoYeon A204Z", give: "JiWoo A107Z, SeoYeon A204Z, +2" });
   });
 });
 

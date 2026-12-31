@@ -29,7 +29,6 @@ export function OfferSideList({
   onOpen,
 }: {
   label: string;
-  /** Which way the side goes, for the eye: the label says it. */
   mark: Icon;
   items: OfferItemView[];
   collections: Collections;

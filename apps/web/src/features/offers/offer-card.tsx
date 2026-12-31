@@ -1,4 +1,9 @@
-import { ArrowsLeftRightIcon, CaretRightIcon } from "@phosphor-icons/react";
+import {
+  ArrowDownLeftIcon,
+  ArrowUpRightIcon,
+  CaretRightIcon,
+  type Icon,
+} from "@phosphor-icons/react";
 import type { OfferItemView, OfferView } from "@repo/api/schemas/offer";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 
@@ -10,10 +15,11 @@ import { TONE_INK } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
-import { offerLine, offerNo, offerSummary } from "./format";
+import { offerLine, offerNo } from "./format";
 import { Mono } from "./mono";
 import { OfferBody } from "./offer-body";
 import { OfferThumb } from "./offer-item";
+import { OfferSummary } from "./offer-summary";
 import type { Collections } from "./pick";
 
 export function OfferCard({
@@ -70,9 +76,7 @@ export function OfferCard({
             </Mono>
             <span className={cn("min-w-0 truncate text-xs", TONE_INK[line.tone])}>{line.text}</span>
           </span>
-          <span className="text-muted-foreground truncate text-xs">
-            {offerSummary(offer, collections)}
-          </span>
+          <OfferSummary offer={offer} collections={collections} className="text-xs" />
         </span>
         <ThumbStrip give={offer.give} get={offer.get} collections={collections} />
       </CollapsibleTrigger>
@@ -103,34 +107,35 @@ function ThumbStrip({
   get: OfferItemView[];
   collections: Collections;
 }) {
-  const side = (items: OfferItemView[]) => (
+  const most = Math.max(give.length, get.length);
+  const side = (Mark: Icon, items: OfferItemView[]) => (
     <span className="flex items-center gap-1">
+      <Mark className="text-muted-foreground size-3.5 shrink-0" />
+      {most > 1 ? (
+        <span
+          className={cn("text-muted-foreground text-xs", most <= THUMBS_PER_SIDE && "@sm:hidden")}
+        >
+          {formatCount(items.length)}
+        </span>
+      ) : null}
       {items.slice(0, THUMBS_PER_SIDE).map((item, i) => (
         <OfferThumb
           key={i}
           slug={item.collectionSlug}
           collection={asReprint(collections[item.collectionSlug], item.reprint)}
-          className="w-6"
+          className={cn("w-6", i > 0 && "@max-sm:hidden")}
         />
       ))}
     </span>
   );
-  const counted = give.length > THUMBS_PER_SIDE || get.length > THUMBS_PER_SIDE;
   return (
     <>
       <span className="sr-only">
         {m.offer_live_counts({ get: formatCount(get.length), give: formatCount(give.length) })}
       </span>
       <span aria-hidden className="flex shrink-0 items-center gap-1.5">
-        {side(get)}
-        {counted ? (
-          <span className="text-muted-foreground text-xs whitespace-nowrap">
-            {get.length} ⇄ {give.length}
-          </span>
-        ) : (
-          <ArrowsLeftRightIcon className="text-muted-foreground size-3.5" />
-        )}
-        {side(give)}
+        {side(ArrowDownLeftIcon, get)}
+        {side(ArrowUpRightIcon, give)}
       </span>
     </>
   );

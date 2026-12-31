@@ -27,10 +27,11 @@ import { getLocale } from "@/paraglide/runtime";
 import { timeLeft } from "./next-step";
 import type { Collections } from "./pick";
 
+const NEAR_LIMIT = OFFER_SIDE_LIMIT - 20;
+
 export function sideCount(count: number) {
   const shown = formatCount(count);
-  // "of 200" only once the limit is near
-  return count < 180 ? shown : m.offer_side_count({ count: shown, max: OFFER_SIDE_LIMIT });
+  return count < NEAR_LIMIT ? shown : m.offer_side_count({ count: shown, max: OFFER_SIDE_LIMIT });
 }
 
 export const offerNo = (id: number) => `O-${id}`;
@@ -83,7 +84,7 @@ export function topupAmount(topup: Pick<TopupView, "amount" | "currency">) {
   return formatCurrency(Number(topup.amount), topup.currency);
 }
 
-export function offerSummary(
+export function offerSides(
   offer: Pick<OfferView, "give" | "get" | "topup">,
   collections: Collections,
 ) {
@@ -94,7 +95,7 @@ export function offerSummary(
     return shown.length > 0 ? joinList(shown, "compact") : m.offer_side_nothing();
   };
   const youPay = offer.topup?.payer === "you";
-  return `${side(offer.get, !youPay)} ⇄ ${side(offer.give, youPay)}`;
+  return { get: side(offer.get, !youPay), give: side(offer.give, youPay) };
 }
 
 export function offerStatusText(

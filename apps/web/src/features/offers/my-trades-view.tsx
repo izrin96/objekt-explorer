@@ -16,8 +16,9 @@ import { relativeTime } from "@/lib/time";
 import { statusTone } from "@/lib/tone";
 import { m } from "@/paraglide/messages";
 
-import { mineStatusText, offerNo, offerSummary, tradeNo } from "./format";
+import { mineStatusText, offerNo, tradeNo } from "./format";
 import { Mono } from "./mono";
+import { OfferSummary } from "./offer-summary";
 import { ProgressRing } from "./progress-ring";
 import { mineOptions } from "./queries";
 import { StatusBadge } from "./status-badge";
@@ -177,9 +178,7 @@ function MineRowLink({
             {relativeTime(new Date(row.at).getTime(), now)}
           </time>
         </span>
-        <span className="text-muted-foreground text-sm break-words">
-          {offerSummary(row, collections)}
-        </span>
+        <OfferSummary offer={row} collections={collections} className="text-xs sm:text-sm" />
       </span>
     </>
   );
