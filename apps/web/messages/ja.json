@@ -1260,6 +1260,8 @@
   "objekt_market_change_up": "{percent}上昇",
   "objekt_market_change_down": "{percent}下落",
   "objekt_market_approx": "本日のレートで換算しているため、過去の金額は概算です",
+  "objekt_market_history_together": "OriginalとRSをまとめて集計しています",
+  "objekt_market_history_split": "{days}は除外：OriginalとRSをまとめて集計していました",
   "objekt_market_chart_floor": "最安値",
   "objekt_market_chart_median": "中央値",
   "objekt_market_chart_listings": "出品数",

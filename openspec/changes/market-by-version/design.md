@@ -209,7 +209,9 @@ The job's `setWhere` must compare the new columns too. Otherwise a row whose joi
 - `tracking.hasReprint`: a record of this collection has counted an RS. It keeps the dropdown on the tab after the last RS is sold, and takes the trend off All.
 - `mixed: { from, to } | null`: the days in the range left out because they were not split. Always null without `version`.
 
-The cache key gains the version, `market:history:<slug>:<range>:<version>`; the key without one stays as it is.
+The cache key becomes `market:history:2:<slug>:<range>:<version or all>`. The key of before can't stay: for up to an hour after the deploy it holds answers without `hasReprint` and `mixed`, and the route checks its output, so those reads would fail.
+
+Records have been kept per version since 30 December 2026, so the days left out are 27, 28 and 29 December.
 
 ### 9. The public API
 
@@ -236,7 +238,7 @@ Artist  Member  Season  Class  Type  Version: RS  Floor price     Compare
 
 ### 11. Texts
 
-Two new strings, written with `better-writing` in en, ko and ja. Drafts: "Counts Original and RS together" under the chart on All, and "Original and RS were counted together until {date}" on a version. The rest exists: `filter_version`, `filter_all`, `objekt_original`, `objekt_reprint`.
+Two new strings, written with `better-writing` in en, ko and ja. Drafts: "Counts Original and RS together" under the chart on All, and "{days} left out: Original and RS were counted together" on a version, with the first and last day left out ("Dec 27 – 29"). An end date alone reads as if every day before it was mixed, while the days before the sale are the Original's. The rest exists: `filter_version`, `filter_all`, `objekt_original`, `objekt_reprint`.
 
 ## Risks / Trade-offs
 

@@ -80,5 +80,5 @@ export const marketRouter = {
     })
     .input(priceHistoryInputSchema)
     .output(priceHistoryOutputSchema)
-    .handler(({ input }) => getPriceHistory(input.collectionSlug, input.range)),
+    .handler(({ input }) => getPriceHistory(input.collectionSlug, input.range, input.version)),
 };

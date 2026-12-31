@@ -6,6 +6,7 @@ import {
   rangesLocked,
   utcDate,
 } from "@repo/api/schemas/price-history";
+import type { ObjektVersion } from "@repo/lib/reprint";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Area, Bar, ComposedChart, Line, XAxis, YAxis } from "recharts";
@@ -28,7 +29,7 @@ import { intlCached } from "@/lib/intl-cache";
 import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
 
-import { formatUtcDay } from "./format-utc-day";
+import { formatUtcDay, formatUtcDays } from "./format-utc-day";
 import { PriceDelta } from "./price-delta";
 import { toRows } from "./price-history-rows";
 
@@ -61,20 +62,27 @@ function compactPrice(value: number, currency: string) {
 
 export function PriceHistoryChart({
   slug,
+  version,
+  countsBothVersions,
   since,
+  picked,
+  onPick,
   liveFloor,
 }: {
   slug: string;
+  version: ObjektVersion | undefined;
+  countsBothVersions: boolean;
   since: string;
+  picked: PriceHistoryRange;
+  onPick: (range: PriceHistoryRange) => void;
   liveFloor: number | null;
 }) {
   const [now] = useState(() => new Date());
   const locked = rangesLocked(since, now);
-  const [picked, setPicked] = useState<PriceHistoryRange>("30d");
   const range = locked ? "all" : picked;
 
   const { currency, fromUsd, format } = useCurrency();
-  const history = useQuery(priceHistoryOptions(slug, range));
+  const history = useQuery(priceHistoryOptions(slug, range, version));
 
   const today = utcDate(now);
   const start = rangeStart(range, now);
@@ -90,6 +98,7 @@ export function PriceHistoryChart({
     listings: { label: m.objekt_market_chart_listings(), color: "var(--chart-4)" },
   } satisfies ChartConfig;
 
+  const mixed = history.data?.mixed;
   const first = points?.[0];
   const change = first ? floorChange(first.floorUsd, liveFloor) : null;
 
@@ -102,7 +111,7 @@ export function PriceHistoryChart({
           aria-label={m.objekt_market_history()}
           value={[range]}
           onValueChange={([next]) => {
-            if (next !== undefined && isRange(next)) setPicked(next);
+            if (next !== undefined && isRange(next)) onPick(next);
           }}
         >
           {PRICE_HISTORY_RANGES.map((value) => (
@@ -240,10 +249,15 @@ export function PriceHistoryChart({
             <PriceDelta change={change} />
           </span>
         ) : (
-          <span />
+          <span>{countsBothVersions && m.objekt_market_history_together()}</span>
         )}
         <span>{m.objekt_market_tracking_since({ date: formatUtcDay(since) })}</span>
       </div>
+      {mixed && (
+        <p className="text-muted-foreground text-xs">
+          {m.objekt_market_history_split({ days: formatUtcDays(mixed.from, mixed.to) })}
+        </p>
+      )}
     </div>
   );
 }

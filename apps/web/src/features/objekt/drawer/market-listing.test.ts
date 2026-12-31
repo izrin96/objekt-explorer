@@ -21,6 +21,7 @@ import {
   rowContact,
   sellerOf,
   tabFigures,
+  tabTrend,
   trackingText,
 } from "./market-listing";
 
@@ -320,10 +321,10 @@ describe("tabFigures", () => {
   });
   const both = { ...side(17, 1), versions: { original: side(12, 5), reprint: side(5, 2) } };
 
-  test("no RS for sale: no dropdown, the stats as they are", () => {
+  test("no RS for sale or recorded: no dropdown, the stats as they are", () => {
     const stats = side(8, 4);
-    expect(tabFigures(stats, "reprint")).toEqual({
-      versioned: false,
+    expect(tabFigures(stats, "reprint", false)).toEqual({
+      offered: false,
       shown: "all",
       figures: stats,
       floors: null,
@@ -331,33 +332,73 @@ describe("tabFigures", () => {
   });
 
   test("All with an RS for sale has a floor for each version for sale", () => {
-    expect(tabFigures(both, "all").floors).toEqual([
+    expect(tabFigures(both, "all", false).floors).toEqual([
       { version: "original", floorPrice: 5 },
       { version: "reprint", floorPrice: 2 },
     ]);
     const onlyRs = { ...both, versions: { original: side(0, null), reprint: side(5, 2) } };
-    expect(tabFigures(onlyRs, "all").floors).toEqual([{ version: "reprint", floorPrice: 2 }]);
+    expect(tabFigures(onlyRs, "all", true).floors).toEqual([{ version: "reprint", floorPrice: 2 }]);
   });
 
   test("a version gives its own figures", () => {
-    expect(tabFigures(both, "reprint").figures).toEqual(side(5, 2));
-    expect(tabFigures(both, "original").figures).toEqual(side(12, 5));
+    expect(tabFigures(both, "reprint", undefined).figures).toEqual(side(5, 2));
+    expect(tabFigures(both, "original", true).figures).toEqual(side(12, 5));
   });
 
   test("a copy too new to be marked is counted, and leaves the prices to the original", () => {
     const stats = { ...side(2, 1), versions: { original: side(1, 5), reprint: side(0, null) } };
-    expect(tabFigures(stats, "all").figures).toEqual(side(2, 5));
+    expect(tabFigures(stats, "all", false).figures).toEqual(side(2, 5));
     const tooNew = { ...side(2, 1), versions: { original: side(0, null), reprint: side(0, null) } };
-    expect(tabFigures(tooNew, "all")).toMatchObject({ versioned: false, figures: tooNew });
+    expect(tabFigures(tooNew, "all", false)).toMatchObject({ offered: false, figures: tooNew });
   });
 
-  test("the pick stands until the stats are in", () => {
-    expect(tabFigures(undefined, "reprint")).toMatchObject({
-      versioned: false,
-      shown: "reprint",
-      figures: undefined,
-      floors: null,
+  test("an RS in the history alone keeps the pick, with or without `versions`", () => {
+    const stats = side(8, 4);
+    expect(tabFigures(stats, "original", true)).toMatchObject({
+      offered: true,
+      shown: "original",
+      figures: stats,
     });
-    expect(tabFigures(undefined, "all").shown).toBe("all");
+    expect(tabFigures(stats, "reprint", true).figures).toEqual(side(0, null));
+    expect(tabFigures(stats, "all", true)).toMatchObject({ figures: stats, floors: null });
+  });
+
+  test("the pick stands, with no figures, until it is known whether it is offered and the stats are in", () => {
+    for (const [stats, hasReprint] of [
+      [undefined, undefined],
+      [undefined, false],
+      [undefined, true],
+      [side(8, 4), undefined],
+    ] as const) {
+      expect(tabFigures(stats, "reprint", hasReprint)).toMatchObject({
+        shown: "reprint",
+        figures: undefined,
+        floors: null,
+      });
+    }
+    expect(tabFigures(undefined, "all", undefined).shown).toBe("all");
+  });
+});
+
+describe("tabTrend", () => {
+  const today = "2026-03-10";
+  const points = [2, 3, 4, 5, 6, 7, 8].map((floorUsd, i) => ({
+    date: `2026-03-0${i + 4}`,
+    floorUsd,
+    medianUsd: floorUsd,
+    listingCount: 1,
+  }));
+  const trend = (shown: "all" | "original" | "reprint", offered: boolean) =>
+    tabTrend({ shown, offered }, points, 3, today);
+
+  test("All shows none once an RS is for sale or recorded", () => {
+    expect(trend("all", true)).toEqual({ change: null, sparkline: null });
+  });
+
+  test("All without an RS and each version show theirs", () => {
+    for (const shown of [trend("all", false), trend("original", true), trend("reprint", true)]) {
+      expect(shown).toEqual(floorTrend(points, 3, today));
+      expect(shown.change).toBe(0.5);
+    }
   });
 });
