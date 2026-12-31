@@ -2,7 +2,7 @@
 
 ## Context
 
-See proposal.md for why. What the code has today, on `b14a1c92c`:
+See proposal.md for why. What the code has today, on `b29d29d4d`:
 
 - `compareLists` (`packages/api/src/services/compare.ts`) builds the source list's entries, reads the target as a set of collection slugs (`fetchHeldSlugs` for a profile, `fetchListSlugs` for a list), and filters by `slug`.
 - `fetchListSlugs` also serves `compare.listSlugs`, which is Market's compare with one of your lists. `fetchHeldSlugs` also serves `heldSlugs` (Market) and `linkedHeldSlugs` (the composer).
@@ -86,7 +86,7 @@ On a linked have or sale list, an Original has no label. An owner who holds the 
 - [Someone who treats both versions as one objekt sees more under "Show unowned"] → A want for Any still counts either, and Any is the default. Only bound lists change without the owner having chosen a version.
 - [A plain tile under "Show unowned" while the profile holds the RS looks like a mistake] → No text for now. If people ask, one line in the banner is the fix.
 - [Up to 25 minutes of a copy reading as missing] → It compares right after that, with nothing to do.
-- [The second read of a profile is not timed: the local copy has no reprints, and production was off limits while this was written] → It reads one owner's copies of the named collections. Task 2.3 has it timed with the owner's go-ahead.
+- [The second read of a profile was not timed when this was written] → It reads one owner's copies of the named collections. Task 2.3 has it timed with the owner's go-ahead.
 
 ## Migration Plan
 
