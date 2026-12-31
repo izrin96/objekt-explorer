@@ -313,7 +313,9 @@ const typeNamed = (node: Node | undefined, name: string) =>
 const noPromiseMap: Rule = {
   create(context) {
     const check = (node: Node) => {
-      if (!typeNamed(node.typeArguments?.params[1], "Promise")) return;
+      const value: Node | undefined = node.typeArguments?.params[1];
+      const types: Node[] = value?.type === "TSUnionType" ? value.types : [value];
+      if (!types.some((type) => typeNamed(type, "Promise"))) return;
       context.report({
         node,
         message:

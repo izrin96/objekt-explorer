@@ -147,6 +147,9 @@ test("no-promise-map", () => {
   expect(lint(rule, "const all: Promise<number>[] = [];", "case.ts")).toBe(0);
   expect(lint(rule, "const m = new Map<string, Promise<number>>();", "case.ts")).toBe(1);
   expect(lint(rule, "const m: Map<string, Promise<number>> = new Map();", "case.ts")).toBe(1);
+  expect(lint(rule, "const m = new Map<string, Promise<number> | undefined>();", "case.ts")).toBe(
+    1,
+  );
 });
 
 test("no-arbitrary-spacing", () => {
