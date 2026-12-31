@@ -11,6 +11,7 @@ import {
 } from "@phosphor-icons/react";
 
 import { PersonAvatar } from "@/components/shared/person-avatar";
+import { thumbnailProps } from "@/features/objekt/thumbnail-props";
 import { cn } from "@/lib/utils";
 
 import type { Collections } from "./stack";
@@ -87,7 +88,7 @@ export function NotificationStack({
         .map(({ slug, depth }) => (
           <img
             key={depth}
-            src={collections[slug]?.thumbnailImage}
+            {...thumbnailProps(collections[slug]?.thumbnailImage)}
             alt=""
             className={cn(
               "aspect-photocard absolute w-7 rounded-sm object-cover",

@@ -205,7 +205,7 @@ export function CollectionView() {
   );
 
   const renderCard = useCallback(
-    (item: GridObjekt[], objekt: GridObjekt, priority = false, sortable = false) => {
+    (item: GridObjekt[], objekt: GridObjekt, sortable = false) => {
       const qty = copiesIn(item);
       const owned = isObjektOwned(objekt) ? objekt : null;
       return (
@@ -221,7 +221,6 @@ export function CollectionView() {
           qty={qty > 1 ? qty : undefined}
           reprint={allReprints(item)}
           hideSerial={grouped === true}
-          priority={priority}
         >
           {showActions && <ObjektCardMenu>{objektMenuItems(objekt)}</ObjektCardMenu>}
         </ObjektCard>
@@ -231,11 +230,11 @@ export function CollectionView() {
   );
 
   const renderItem = useCallback(
-    ({ item, rowIndex }: { item: GridObjekt[]; rowIndex: number }) => {
+    ({ item }: { item: GridObjekt[] }) => {
       const objekt = item[0];
       if (!objekt) return null;
       const sortable = dndEnabled && isObjektOwned(objekt) && objekt.isPin === true;
-      const card = renderCard(item, objekt, rowIndex < 2, sortable && !selecting);
+      const card = renderCard(item, objekt, sortable && !selecting);
       // only the grid cell is sortable: the drag overlay renders the same card
       // and a second `useSortable` on its id would own the droppable instead.
       return sortable && pinDnd ? (

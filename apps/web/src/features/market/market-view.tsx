@@ -85,7 +85,7 @@ export function MarketView() {
   );
 
   const renderObjekt = useCallback(
-    ({ item, rowIndex }: { item: MarketObjekt[]; rowIndex: number }) => {
+    ({ item }: { item: MarketObjekt[] }) => {
       const objekt = item[0];
       if (!objekt) return null;
       return (
@@ -97,7 +97,6 @@ export function MarketView() {
           qty={objekt.listingCount}
           price={getPriceLabel(objekt, formatUsd)}
           priceMuted={!hasFloorPrice(objekt)}
-          priority={rowIndex < 2}
         >
           {user ? (
             <ObjektCardMenu>

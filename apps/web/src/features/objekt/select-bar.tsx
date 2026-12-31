@@ -22,6 +22,7 @@ import { selectIsSelecting, useSelection } from "@/stores/selection";
 import { getCollectionShortNo, isObjektOwned } from "./objekt-utils";
 import { entryVersion, isReprint } from "./reprint";
 import { VersionChip } from "./reprint-chip";
+import { thumbnailProps } from "./thumbnail-props";
 
 const SELECTED_PREVIEW_MAX = 200;
 
@@ -229,9 +230,8 @@ function SelectedPopover({
             {shown.map((objekt) => (
               <li key={objekt.id} className="flex items-center gap-2 py-1.5 pr-1.5 pl-2.5">
                 <img
-                  src={objekt.thumbnailImage}
+                  {...thumbnailProps(objekt.thumbnailImage)}
                   alt=""
-                  loading="lazy"
                   decoding="async"
                   className="bg-secondary aspect-photocard h-7 shrink-0 rounded-sm object-cover"
                 />

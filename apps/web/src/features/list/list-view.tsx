@@ -324,8 +324,8 @@ function ListEntries() {
     [currency, ratioSide, follows],
   );
   const renderObjekt = useCallback(
-    (cell: { item: ListObjekt[]; rowIndex: number; ring?: CardRing }) => {
-      const { rowIndex, ring } = cell;
+    (cell: { item: ListObjekt[]; ring?: CardRing }) => {
+      const { ring } = cell;
       const item = isWant ? oldestFirst(cell.item) : cell.item;
       const objekt = item[0];
       if (!objekt) return null;
@@ -371,7 +371,6 @@ function ListEntries() {
               />
             ) : undefined
           }
-          priority={rowIndex < 2}
           imageClassName={ring?.className}
           description={ring?.description}
         >

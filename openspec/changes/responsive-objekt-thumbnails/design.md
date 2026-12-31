@@ -169,6 +169,7 @@ The small files are made from a file that was already compressed once. Side by s
 - [A small file is missing: the browser shows a broken picture and does not try another] → The web is merged only after the script prints 0, and the job uploads before the row changes. The script can be run at any time to check.
 - [An older worker writes to the same table] → Its rows have no small files. Staging's worker was found not running on the server on 2026-12-31, so no older worker writes today. One that is started must have this change first.
 - [A restart of the web starts the new build too early] → That is why the web is a merge of its own.
+- [Rotating a phone of density 3 changes the column count, and the cards are empty until their larger file arrives: 0.6 to 1.1 s on a simulated 4G, about 0.05 s unthrottled] → Accepted by the owner on 2026-12-31. Each card waits once, and a cold load of the home page shows its first cards in 1.7 to 2.2 s instead of 4.2 to 7.8 s at 1.6 Mbps. If it bothers people, draw the loaded file behind the new one.
 - [An open tab from before the release] → It asks for the 583 px file, which is still there.
 
 ## Migration Plan

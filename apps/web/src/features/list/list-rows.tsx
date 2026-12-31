@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ObjektPreviewCount } from "@/features/objekt/objekt-preview-strip";
+import { thumbnailProps } from "@/features/objekt/thumbnail-props";
 import { ProfileLink } from "@/features/profile/profile-hover-card";
 import { displayNickname } from "@/lib/address";
 import { formatCount } from "@/lib/number";
@@ -161,9 +162,8 @@ function ThumbStrip({ preview }: { preview: ListPreview | null | undefined }) {
         return objekt ? (
           <img
             key={i}
-            src={objekt.thumbnailImage}
+            {...thumbnailProps(objekt.thumbnailImage)}
             alt=""
-            loading="lazy"
             decoding="async"
             draggable={false}
             className="aspect-photocard bg-secondary w-9 rounded-sm object-cover"
@@ -188,9 +188,8 @@ function ThumbStack({ preview }: { preview: ListPreview | null | undefined }) {
         objekts.map((objekt, i) => (
           <img
             key={i}
-            src={objekt.thumbnailImage}
+            {...thumbnailProps(objekt.thumbnailImage)}
             alt=""
-            loading="lazy"
             decoding="async"
             draggable={false}
             className="aspect-photocard bg-secondary ring-card w-7 rounded-sm object-cover ring-2"

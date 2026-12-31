@@ -9,3 +9,7 @@ A new shared export in `components/shared/`, `hooks/` or `lib/` opens with a one
 - Changing `features/chat/` or `stores/chat-draft.ts`: read `docs/chat.md`.
 - Changing how a screen looks: read `DESIGN.md`.
 - Updating a vendored `src/components/ui/*` file: read `src/components/ui/README.md`.
+
+## Thumbnails
+
+Draw an objekt thumbnail with `thumbnailProps` (`features/objekt/thumbnail-props.ts`). An eager image can't use `sizes="auto"`. Keep `min()` out of `sizes`: Safari 18 skips the entry.
