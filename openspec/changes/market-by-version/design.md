@@ -102,7 +102,7 @@ A listing added between the two reads has no `v`. It is `unknown`, as is any rec
 | Every figure of today, with the recent listings as `json_agg` | 533 ms |
 | Every listing as a row | 337 ms |
 
-The last line is the most the group key can grow to, once every listing is newer than the sale. These are times without `EXPLAIN`: its timers hid the difference between the second and the fourth line.
+The group key can grow to one group per listing, once every listing is newer than the sale. With 103,657 groups, grouped in memory at a `work_mem` of 4 MB as on production, the read took 954 ms against 838 for today's: 14% more, with under 4 MB written to disk. These are times without `EXPLAIN`: its timers hid the difference between the second and the fourth line.
 
 - **How often:** the summary is built at most once a minute for everyone and the record once an hour, as today.
 - **One collection** (`stats`, `listings`): 1 to 3 ms today. Its recent copies are one read by collection. When it finds nothing, there is no indexer read.

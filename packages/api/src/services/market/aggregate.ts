@@ -148,7 +148,7 @@ export async function fetchMarketSummary(
         listedAt: sql<number>`extract(epoch from max(l.created_at))::int`,
       },
     })
-    // OFFSET 0 hides the copies from the planner: expecting a group for each, it sorts every listing on disk
+    // keep OFFSET 0: without it the planner expects a group for each copy and sorts every listing on disk
     .from(sql`(${listings} OFFSET 0) AS l`)
     .groupBy(sql`l.slug`, sql`l.recent_copy`);
 
