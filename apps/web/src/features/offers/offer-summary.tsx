@@ -20,13 +20,17 @@ export function OfferSummary({
   return (
     <span className={cn("text-muted-foreground flex min-w-0 gap-x-2", className)}>
       {[
-        { Mark: ArrowDownLeftIcon, label: m.offer_side_get(), text: get },
-        { Mark: ArrowUpRightIcon, label: m.offer_side_give(), text: give },
-      ].map(({ Mark, label, text }) => (
-        <span key={label} className="flex min-w-0 items-center gap-0.5">
-          <Mark aria-hidden className="size-3.5 shrink-0" />
-          <span className="sr-only">{label} </span>
-          <span className="truncate">{text}</span>
+        { Mark: ArrowDownLeftIcon, label: m.offer_side_get(), side: get },
+        { Mark: ArrowUpRightIcon, label: m.offer_side_give(), side: give },
+      ].map(({ Mark, label, side }) => (
+        // a grid, not a flex row: its smallest width leaves out the names and keeps `whole`
+        <span key={label} className="grid grid-cols-[auto_minmax(0,1fr)]">
+          <span className="flex items-center whitespace-nowrap">
+            <Mark aria-hidden className="me-0.5 size-3.5 shrink-0" />
+            <span className="sr-only">{label} </span>
+            {side.whole}
+          </span>
+          <span className="truncate">{side.names}</span>
         </span>
       ))}
     </span>

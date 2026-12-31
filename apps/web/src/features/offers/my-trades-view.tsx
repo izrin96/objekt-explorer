@@ -178,7 +178,11 @@ function MineRowLink({
             {relativeTime(new Date(row.at).getTime(), now)}
           </time>
         </span>
-        <OfferSummary offer={row} collections={collections} className="text-xs sm:text-sm" />
+        <OfferSummary
+          offer={row}
+          collections={collections}
+          className="flex-col text-sm sm:flex-row"
+        />
       </span>
     </>
   );

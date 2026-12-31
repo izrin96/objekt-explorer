@@ -84,6 +84,7 @@ export function topupAmount(topup: Pick<TopupView, "amount" | "currency">) {
   return formatCurrency(Number(topup.amount), topup.currency);
 }
 
+/** Each side as `whole`, which is never cut short (the amount, or Nothing), then the names. */
 export function offerSides(
   offer: Pick<OfferView, "give" | "get" | "topup">,
   collections: Collections,
@@ -91,8 +92,10 @@ export function offerSides(
   const side = (items: OfferItemView[], pays: boolean) => {
     const names = items.map((item) => reprintName(itemName(item, collections), item.reprint));
     const shown = names.length > 2 ? [...names.slice(0, 2), `+${names.length - 2}`] : names;
-    if (offer.topup && pays) shown.push(topupAmount(offer.topup));
-    return shown.length > 0 ? joinList(shown, "compact") : m.offer_side_nothing();
+    const amount = offer.topup && pays ? topupAmount(offer.topup) : "";
+    if (shown.length === 0) return { whole: amount || m.offer_side_nothing(), names: "" };
+    const all = joinList(amount ? [amount, ...shown] : shown, "compact");
+    return { whole: amount, names: all.slice(amount.length) };
   };
   const youPay = offer.topup?.payer === "you";
   return { get: side(offer.get, !youPay), give: side(offer.give, youPay) };

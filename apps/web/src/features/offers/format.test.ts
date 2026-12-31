@@ -142,8 +142,14 @@ describe("offerSides", () => {
   const item = (collectionSlug: string, extra: Partial<OfferItemView> = {}) =>
     fromPartial<OfferItemView>({ collectionSlug, objektId: "1", serial: 12, ...extra });
   const reprint = item("jiwoo", { objektId: "2", serial: 1270, reprint: true });
-  const summary = (give: OfferItemView[], get = [item("seoyeon", { serial: 537 })]) =>
-    offerSides({ give, get, topup: null }, collections);
+  const sides = (give: OfferItemView[], get: OfferItemView[], topup: OfferView["topup"] = null) =>
+    offerSides({ give, get, topup }, collections);
+  const summary = (give: OfferItemView[], get = [item("seoyeon", { serial: 537 })]) => {
+    const { get: gets, give: gives } = sides(give, get);
+    return { get: gets.whole + gets.names, give: gives.whole + gives.names };
+  };
+  const money = (payer: "you" | "them", amount = "120.00", currency = "USD") =>
+    fromPartial<OfferView["topup"]>({ payer, amount, currency });
 
   test("marks a reprint and not an original", () => {
     check(summary([reprint])).toEqual({ get: "SeoYeon A204Z", give: "JiWoo A107Z (Reprint)" });
@@ -158,6 +164,21 @@ describe("offerSides", () => {
   test("a reprint past the two names shown is only counted", () => {
     const give = [item("jiwoo"), item("seoyeon"), item("jiwoo"), reprint];
     check(summary(give)).toEqual({ get: "SeoYeon A204Z", give: "JiWoo A107Z, SeoYeon A204Z, +2" });
+  });
+
+  test("the amount stands before the names, apart from what may be cut", () => {
+    check(sides([item("jiwoo"), item("seoyeon")], [item("seoyeon")], money("you"))).toEqual({
+      get: { whole: "", names: "SeoYeon A204Z" },
+      give: { whole: "$120.00", names: ", JiWoo A107Z, SeoYeon A204Z" },
+    });
+    check(sides([], [item("seoyeon")], money("them", "1500000", "IDR")).get.names).toBe(
+      ", SeoYeon A204Z",
+    );
+  });
+
+  test("money alone, or nothing, is never cut", () => {
+    check(sides([], [item("seoyeon")], money("you")).give).toEqual({ whole: "$120.00", names: "" });
+    check(sides([], [item("seoyeon")]).give).toEqual({ whole: "Nothing", names: "" });
   });
 });
 
