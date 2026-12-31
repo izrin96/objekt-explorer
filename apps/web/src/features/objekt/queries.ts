@@ -2,6 +2,7 @@ import type { SlimCollectionListOutput } from "@repo/api/schemas/collections";
 import type { SortBy, SortDir } from "@repo/api/schemas/market";
 import type { OwnedByFilters } from "@repo/api/schemas/objekts";
 import type { PriceHistoryRange } from "@repo/api/schemas/price-history";
+import type { ObjektVersion } from "@repo/lib/reprint";
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { ofetch } from "ofetch";
 
@@ -56,9 +57,21 @@ export const transfersOptions = (slug: string, serial: number | null) =>
     staleTime: 0,
   });
 
-export const marketListingsOptions = (slug: string, sortBy: SortBy, sortDir: SortDir) =>
+export const marketListingsOptions = (
+  slug: string,
+  sortBy: SortBy,
+  sortDir: SortDir,
+  version?: ObjektVersion,
+) =>
   orpc.market.listingsForViewer.infiniteOptions({
-    input: (offset: number) => ({ collectionSlug: slug, sortBy, sortDir, offset, limit: 20 }),
+    input: (offset: number) => ({
+      collectionSlug: slug,
+      sortBy,
+      sortDir,
+      offset,
+      limit: 20,
+      ...(version && { version }),
+    }),
     initialPageParam: 0,
     getNextPageParam: (page) => page.nextOffset,
     staleTime: 1000 * 60,
