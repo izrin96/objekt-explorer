@@ -4,6 +4,7 @@ description: Builds or changes screens, components and interface text in apps/we
 model: sonnet
 effort: medium
 skills:
+  - ponytail
   - better-ui
   - better-layout
   - better-accessibility

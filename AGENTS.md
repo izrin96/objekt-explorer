@@ -13,7 +13,8 @@ Generated, never hand-edited: `apps/web/src/paraglide/` and `apps/web/src/routeT
 ## Behaviour
 
 - On a change's own branch in its own workspace, commit without asking. On `main`, commit or merge only when the user asks, and commit only the files named.
-- Before asking to merge into `main`, run the `deslop` skill on the branch and commit what it changes, then have it reviewed: the `mattpocock-skills:code-review` and `pstack:no-comments` skills, and the `ui-reviewer` agent when a screen or its text changed. Tell each reviewer to end its report with `Reviewed: <code|comments|interface> <base sha>..<head sha>`; `.claude/hooks/guard-merge.ts` blocks an agent's merge or push without it. Screens are built by the `ui-builder` agent. Both UI agents load skills from the user's own folder (`npx skills add jakubkrehel/skills -g`, `npx skills add vercel-labs/agent-skills -g`, and `deslop`).
+- Before writing or changing code, load the `ponytail` skill at its `full` level. This repo's rules win over it, and its `shortcut:` notes go in your report, not in a code comment.
+- Before asking to merge into `main`, run the `deslop` skill on the branch and commit what it changes, then have it reviewed: the `mattpocock-skills:code-review` and `pstack:no-comments` skills, and the `ui-reviewer` agent when a screen or its text changed. Tell each reviewer to end its report with `Reviewed: <code|comments|interface> <base sha>..<head sha>`; `.claude/hooks/guard-merge.ts` blocks an agent's merge or push without it. Screens are built by the `ui-builder` agent. Both UI agents load skills from the user's own folder (`npx skills add jakubkrehel/skills -g`, `npx skills add vercel-labs/agent-skills -g`, and `deslop`). `ponytail` lives there too (`npx skills add DietrichGebert/ponytail -g`).
 - Push or run a migration only when the user asks.
 - A question gets an answer, not a change.
 - A migration that has shipped is never edited; write a new one.
