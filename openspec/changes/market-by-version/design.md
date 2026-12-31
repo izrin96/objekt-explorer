@@ -209,7 +209,9 @@ The job's `setWhere` must compare the new columns too. Otherwise a row whose joi
 - `tracking.hasReprint`: a record of this collection has counted an RS. It keeps the dropdown on the tab after the last RS is sold, and takes the trend off All.
 - `mixed: { from, to } | null`: the days in the range left out because they were not split. Always null without `version`.
 
-The cache key gains the version, `market:history:<slug>:<range>:<version>`; the key without one stays as it is.
+The cache key becomes `market:history:2:<slug>:<range>:<version or all>`. The key of before can't stay: for up to an hour after the deploy it holds answers without `hasReprint` and `mixed`, and the route checks its output, so those reads would fail.
+
+Records have been kept per version since 30 December 2026, so the days left out are 27, 28 and 29 December.
 
 ### 9. The public API
 
