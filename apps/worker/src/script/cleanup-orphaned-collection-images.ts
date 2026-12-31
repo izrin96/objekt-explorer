@@ -11,8 +11,8 @@ import { collectionMedia } from "@repo/db/schema";
 import { S3Client } from "bun";
 
 import { MEDIA_PREFIX } from "../lib/media-copy";
-import { planOrphans } from "../lib/orphan-cleanup";
-import { FOLDER, keyFromUrl, mediaKeyFromUrl } from "../lib/s3";
+import { planOrphans, thumbnailKeys } from "../lib/orphan-cleanup";
+import { FOLDER, keyFromUrl, listObjects, mediaKeyFromUrl } from "../lib/s3";
 
 const endpoint = process.env.S3_ENDPOINT;
 const accessKeyId = process.env.S3_ACCESS_KEY;
@@ -29,26 +29,8 @@ const s3Config = { accessKeyId, secretAccessKey, endpoint, region };
 
 async function cleanupOrphanedCollectionImages() {
   const apply = process.env.APPLY === "1";
-  const objects: { key: string; lastModified: number }[] = [];
-  for (const prefix of [`${FOLDER}/`, MEDIA_PREFIX]) {
-    console.log(`[cleanup] Listing objects in ${prefix}...`);
-    let continuationToken: string | undefined;
-
-    do {
-      const listResult = await S3Client.list(
-        { prefix, continuationToken },
-        { ...s3Config, bucket },
-      );
-
-      if (listResult?.contents) {
-        for (const obj of listResult.contents) {
-          objects.push({ key: obj.key, lastModified: Date.parse(String(obj.lastModified)) });
-        }
-      }
-
-      continuationToken = listResult?.nextContinuationToken;
-    } while (continuationToken);
-  }
+  console.log(`[cleanup] Listing objects in ${FOLDER}/ and ${MEDIA_PREFIX}...`);
+  const objects = [...(await listObjects(`${FOLDER}/`)), ...(await listObjects(MEDIA_PREFIX))];
 
   console.log(`[cleanup] Found ${objects.length} total objects`);
 
@@ -71,8 +53,12 @@ async function cleanupOrphanedCollectionImages() {
     for (const url of [c.processedFrontImage, c.processedThumbnailImage, c.processedBackImage]) {
       if (!url) continue;
       const key = keyFromUrl(url);
-      if (key) activeKeys.add(key);
-      else foreignUrls.push(url);
+      if (!key) {
+        foreignUrls.push(url);
+        continue;
+      }
+      const files = url === c.processedThumbnailImage ? thumbnailKeys(key) : [key];
+      for (const file of files) activeKeys.add(file);
     }
   }
   const mediaUrls = [
