@@ -71,6 +71,7 @@ Discord format, CSV and the changelog stay English.
 | On the post (`ratio_post`, now on screen) | Any {give} for {get} of yours (unchanged) | 아무거나 {give}개당 회원님 것 {get}개 | どれでも{give}点につき、そちらの{get}点 |
 | Above Send, nothing given | You give nothing yet. | 아직 주는 것이 없습니다. | まだ渡すものがありません。 |
 | Read out | You get {get}, you give {give}. | 받는 것 {get}개, 주는 것 {give}개입니다. | 受け取る{get}点、渡す{give}点です。 |
+| You give's picker, emptied by "Only what they want" | Show all my objekts | 내 오브젝트 모두 보기 | 自分のObjektをすべて表示 |
 | The post's text | More / Less | 더보기 / 접기 | もっと見る / 閉じる |
 
 What a ratio reads, badge and words on the post, then under Offer on:
@@ -80,6 +81,8 @@ What a ratio reads, badge and words on the post, then under Offer on:
 | any 1 for 2 | 1:2 Any 1 for 2 of yours | Give at least 2 for each 1 you get |
 | any 2 for 1 | 2:1 Any 2 for 1 of yours | Give at least 1 for any 2 you get |
 | any 1 for 1 | 1:1 Any 1 for 1 of yours | Give at least 1 for each 1 you get |
+
+"Turn off" stays for "Only what I want" and for Hide not transferable. In You give the switch starts on, so its button says what the sender gets and not which switch it was.
 
 Texts that go: `offer_builder_description` (also in `offer-pending.tsx`), `offer_ask_any`, `offer_rule_one_post`.
 

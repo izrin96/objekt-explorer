@@ -10,9 +10,10 @@ The offer builder drops the post's name and its owner's text, and says the ratio
 - **The post speaks at the top of the builder**: its name, its ratio from the sender's view ("Give at least 2 for each 1 you get"), and its owner's text on one line with More.
 - **The post says its ratio in words** beside "2:1", on a phone too.
 - **Less said twice**: the sum under You get goes while the line above Send says what is missing. The line that another post takes a separate offer goes, and so does the one about on-chain ownership. On a post with no ratio the page says "You give nothing yet." and Send stays on.
+- **"Show all my objekts"** replaces "Turn off" in You give's picker when "Only what they want" leaves it empty.
 - **Three bugs**: "Filters 1" with no filter set, nothing read out when picks change or Send goes off, focus lost when Send is refused.
 
-The Add buttons and the picker sheets stay as they are.
+The Add buttons and the picker sheets otherwise stay as they are.
 
 Routes: `/trade/@<handle>/offer`, `/trade/new`, `/messages/$id`, `/trade/mine`, `/trade/mine/$tradeId`; for the ratio words `/trade`, `/trade/for-you`, and the person and post pages.
 
@@ -32,7 +33,7 @@ None.
 
 ### Modified Capabilities
 
-- `web-trade-offers`: the order of the sides, the head of the builder, the ratio words, the lines about the ask, announcements and focus.
+- `web-trade-offers`: the order of the sides, the head of the builder, the ratio words, the lines about the ask, announcements and focus, and one button in You give's empty picker.
 - `web-chat`, `web-verified-trades`, `web-reprints`: You get first on cards, trades and summaries.
 - `web-trade-browse`: the ratio in words on a post, and the post's name under Offer on.
 

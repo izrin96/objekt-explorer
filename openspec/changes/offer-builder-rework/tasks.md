@@ -22,6 +22,7 @@
 - [x] 4.2 Count only a chosen List in the Filters button of `offer-picker-grids.tsx`. Verify: no number with nothing set, 1 with one filter; gate.
 - [x] 4.3 Add `builder/live-text.ts` and one always-mounted status region to the form. Verify: its test has a pick, several within a second, a hint that changes, typing an amount, and opening the page (silent); in the browser one pick writes the region once; gate. VoiceOver itself is the owner's check (After the deploy).
 - [x] 4.4 Give focus back to Send in `use-send-offer.ts` after a refusal or a failed call. Verify: by keyboard on a local database, a refusal leaves focus on Send, and focus moved to the note meanwhile stays there; gate.
+- [ ] 4.5 In `narrowedEmpty` (`offer-picker-grids.tsx`), let You give name its own button, "Show all my objekts", for the reason `match`. Verify: You give empty through the switch shows it and it turns the switch off; You get and Hide not transferable still read "Turn off"; a closed post has no button; three languages; gate.
 
 ## 5. Whole change
 
