@@ -3079,6 +3079,10 @@ On a have post whose ratio is any G for T, the picks under You get that follow i
 - **WHEN** the post trades any 1 for 2 and the sender picks 3 objekts that follow it, giving 6
 - **THEN** the line reads "These for 6 of yours. You give 6."
 
+#### Scenario: One for one
+- **WHEN** the post trades any 1 for 1 and the sender picks 3 objekts that follow it, giving 3
+- **THEN** the line reads "These for 3 of yours. You give 3."
+
 #### Scenario: Swap in fours
 - **WHEN** the post trades any 4 for 4 and the sender picks 8
 - **THEN** the line opens "These for 8 of yours."
@@ -3672,6 +3676,18 @@ A new offer on a have post with a ratio of its own SHALL give at least as many o
 - **WHEN** the same offer gives 6, or 7
 - **THEN** it is sent
 
+#### Scenario: One for one
+- **WHEN** the post trades any 1 for 1, and the sender asks for 3 objekts that follow it and gives 2
+- **THEN** the page reads "They ask for 3 of yours. Add 1 more, or pay a top-up.", and the server refuses such an offer
+
+#### Scenario: One for one, met
+- **WHEN** the sender gives 3 or more, or pays a top-up
+- **THEN** the offer is sent
+
+#### Scenario: One for one beside an own ratio
+- **WHEN** the post trades any 1 for 1, Lynn 312Z has its own ratio 10, and the sender asks for Lynn and 2 others and gives 3
+- **THEN** the offer is refused, since the picks ask for 12
+
 #### Scenario: Closed post
 - **WHEN** the post is closed to other offers and the sender gives 4 objekts that are all on its Want
 - **THEN** the offer is refused for giving too few
@@ -3696,7 +3712,11 @@ A new offer on a have post with a ratio of its own SHALL give at least as many o
 An offer SHALL never be refused for giving too few on a post with no ratio, a Sell or Buy post, a Swap post with only Wants, or a post from before the one ratio that keeps one on both sides. An objekt's own ratio and a set's number SHALL stay a hint there.
 
 #### Scenario: One for one typed
-- **WHEN** the owner typed 1 and 1 for the post, and an offer asks for 3 objekts and gives 1
+- **WHEN** the owner typed 1 and 1 for the post while that still meant no ratio, and an offer asks for 3 objekts and gives 1
+- **THEN** it is sent
+
+#### Scenario: Ratio removed
+- **WHEN** the owner took the ratio 1 for 1 off the post, and an offer asks for 3 objekts and gives 1
 - **THEN** it is sent
 
 #### Scenario: Only an own ratio

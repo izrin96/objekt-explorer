@@ -526,6 +526,10 @@ Each post of `GET /trade/people` and `GET /trade/person` SHALL carry `ratio`: `{
 - **WHEN** a client requests `GET /api/v1/trade/people` and a Swap post trades any 6 for 2
 - **THEN** that post carries `"ratio": { "give": 6, "get": 2 }`
 
+#### Scenario: One for one
+- **WHEN** the owner set the post to any 1 for 1
+- **THEN** it carries `"ratio": { "give": 1, "get": 1 }`
+
 #### Scenario: None
 - **WHEN** a post has no ratio, or is a Sell or Buy post
 - **THEN** it carries `"ratio": null`

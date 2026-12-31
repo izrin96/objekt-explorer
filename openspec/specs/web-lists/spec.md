@@ -1536,7 +1536,7 @@ Wherever a set shows, it SHALL carry its label: "Set of 4", then "· $9.00" with
 
 #### Scenario: An even swap
 - **WHEN** a set of 4 has 4 as the number wanted
-- **THEN** its label reads "Set of 4", as a 1:1 ratio shows no chip on a loose objekt
+- **THEN** its label reads "Set of 4"
 
 #### Scenario: No number, but a ratio on an objekt
 - **WHEN** a set of 4 has no number, and one of its objekts has a ratio of 2
@@ -2252,6 +2252,10 @@ An objekt or rule SHALL be able to have 1 as its own ratio where it would else f
 #### Scenario: Under a post's ratio
 - **WHEN** "spares" is on Trade at any 3 for 1 and the owner gives Lynn 312Z the ratio 1
 - **THEN** Lynn 312Z reads "1:1" and goes one for one, and the rest follow the post
+
+#### Scenario: Under a post at 1 for 1
+- **WHEN** "spares" is on Trade at any 1 for 1 and Lynn 312Z has its own ratio 1
+- **THEN** Lynn 312Z reads "1:1", as any own ratio equal to its post's shows, and stays one for one when the post changes to any 3 for 1
 
 #### Scenario: Nothing to follow
 - **WHEN** "spares" is in no post and has no "Ratio for all", and the owner types 1 for Lynn 312Z
