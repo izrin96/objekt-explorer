@@ -12,9 +12,16 @@ import {
   itemLabel,
   offerNotificationText,
   offerSummary,
+  sideCount,
   tradeNotificationText,
 } from "./format";
 import type { Collections } from "./pick";
+
+describe("sideCount", () => {
+  test("the number alone, and of 200 from 180", () => {
+    check([0, 179, 180, 200].map(sideCount)).toEqual(["0", "179", "180 of 200", "200 of 200"]);
+  });
+});
 
 describe("canFixCard", () => {
   const shown = (cancelReason: OfferView["cancelReason"], latest = true) =>

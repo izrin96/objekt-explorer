@@ -73,6 +73,8 @@ export function OfferPicker({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetPopup
         side="right"
+        // the caller places focus: the sheet would look before the side it fills has redrawn
+        finalFocus={false}
         className="h-full w-full max-w-none lg:w-[min(calc(100vw-(--spacing(96))),80rem)]"
         portalProps={{ className: "*:data-[slot=sheet-backdrop]:backdrop-blur-none" }}
       >

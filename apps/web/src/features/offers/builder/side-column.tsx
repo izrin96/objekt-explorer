@@ -1,13 +1,14 @@
 import { PlusIcon, XIcon } from "@phosphor-icons/react";
-import { OFFER_SIDE_LIMIT, type PartnerSet } from "@repo/api/schemas/offer";
-import { type ReactNode, useId, useRef } from "react";
+import type { PartnerSet } from "@repo/api/schemas/offer";
+import { useId, useRef } from "react";
 import { flushSync } from "react-dom";
 
 import { Button } from "@/components/ui/button";
 import { RatioChip } from "@/features/list/ratio-chip";
+import { AddTile } from "@/features/objekt/add-tile";
 import { SerialNo } from "@/features/objekt/objekt-label";
 import { asReprint } from "@/features/objekt/reprint";
-import { itemLabel, itemName, offerNo } from "@/features/offers/format";
+import { itemLabel, itemName, offerNo, sideCount } from "@/features/offers/format";
 import { type GetSource, addLabel } from "@/features/offers/get-source";
 import { ObjektTile, type TileNote } from "@/features/offers/objekt-tile";
 import type { Collections, OfferPick, OfferSide } from "@/features/offers/pick";
@@ -97,7 +98,6 @@ export function SideColumn({
   refused,
   refusedLabel,
   rule,
-  receiveAt,
   post,
   closed = false,
   leaveEmpty,
@@ -127,11 +127,10 @@ export function SideColumn({
   refused: ReadonlySet<string>;
   refusedLabel?: string | null;
   rule?: string | null;
-  receiveAt?: ReactNode;
   post?: string | null;
   closed?: boolean;
   leaveEmpty: boolean;
-  /** leave out unless in a fix: null still announces the empty box, with its own text */
+  /** leave out unless in a fix: the announcing region has to be there before its text */
   emptyInFix?: string | null;
   loading?: ReadonlySet<string>;
   source: GetSource | undefined;
@@ -144,6 +143,8 @@ export function SideColumn({
   giveRatios?: ReadonlyMap<string, number>;
 }) {
   const headingId = useId();
+  const emptyTextId = useId();
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const addRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const problemOf = (pick: OfferPick) =>
@@ -162,43 +163,30 @@ export function SideColumn({
   const blockedReasons = [...new Set(blockedPicks.flatMap((pick) => problems.get(pick.key) ?? []))];
   const focusPick = (index: number) => {
     const xs = listRef.current?.querySelectorAll<HTMLButtonElement>("[data-pick-remove]");
-    (xs?.[Math.min(index, xs.length - 1)] ?? addRef.current)?.focus();
+    (xs?.[Math.min(index, xs.length - 1)] ?? addRef.current ?? headingRef.current)?.focus();
   };
-  const emptyBox = (
-    <p className="text-muted-foreground flex min-h-20 items-center rounded-lg border border-dashed px-3 py-4 text-sm text-pretty">
-      {emptyInFix ??
-        (!leaveEmpty
-          ? m.offer_side_empty()
-          : side === "give"
-            ? m.offer_side_give_empty()
-            : m.offer_side_get_empty())}
-    </p>
-  );
+  const addName = addLabel(side, source, name, post);
+  const hint =
+    !closed && picks.length === 0 && leaveEmpty && !emptyInFix
+      ? side === "give"
+        ? m.offer_side_give_empty()
+        : m.offer_side_get_empty()
+      : null;
   return (
     <section aria-labelledby={headingId} className="@container flex min-w-0 flex-col gap-2">
-      <h2 id={headingId} className="flex items-baseline gap-2 text-sm font-medium">
+      <h2
+        ref={headingRef}
+        id={headingId}
+        tabIndex={-1}
+        className="focus-visible:ring-ring flex w-fit items-baseline gap-2 rounded-sm text-sm font-medium outline-none focus-visible:ring-2"
+      >
         {side === "give" ? m.offer_side_give() : m.offer_side_get()}
-        <span className="text-muted-foreground text-xs font-normal">
-          {m.offer_side_count({
-            count: formatCount(totalOf(picks)),
-            max: OFFER_SIDE_LIMIT,
-          })}
-        </span>
+        {closed && picks.length === 0 ? null : (
+          <span className="text-muted-foreground text-xs font-normal">
+            {sideCount(totalOf(picks))}
+          </span>
+        )}
       </h2>
-      {receiveAt}
-      {closed ? null : (
-        <Button
-          ref={addRef}
-          variant="outline"
-          size="sm"
-          className="max-w-full self-start"
-          disabled={source === undefined}
-          onClick={onAdd}
-        >
-          <PlusIcon />
-          <span className="truncate">{addLabel(side, source, name, post)}</span>
-        </Button>
-      )}
       {rule ? <NeutralLine>{rule}</NeutralLine> : null}
       <div role="status" className="empty:sr-only">
         {blockedPicks.length > 0 ? (
@@ -258,6 +246,18 @@ export function SideColumn({
               </li>
             );
           })}
+          {closed ? null : (
+            <li className="@container min-w-0 p-1">
+              <AddTile
+                ref={addRef}
+                data-add-spot={side}
+                aria-label={addName}
+                title={addName}
+                disabled={source === undefined}
+                onClick={onAdd}
+              />
+            </li>
+          )}
           {ordered.map((pick, i) => {
             const estimated = estimatedOf(pick);
             const reprint = reprintOf(pick);
@@ -317,12 +317,34 @@ export function SideColumn({
             );
           })}
         </ul>
-      ) : emptyInFix === undefined ? (
-        emptyBox
+      ) : closed ? null : (
+        <button
+          ref={addRef}
+          type="button"
+          data-add-spot={side}
+          aria-describedby={hint || emptyInFix ? emptyTextId : undefined}
+          disabled={source === undefined}
+          onClick={onAdd}
+          className="hover:border-foreground/40 hover:bg-muted focus-visible:ring-ring flex min-h-20 w-full items-center justify-center rounded-lg border border-dashed px-3 py-4 text-sm font-medium outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-64"
+        >
+          <span className="min-w-0 text-center text-pretty wrap-anywhere">
+            <PlusIcon aria-hidden className="me-1.5 inline size-4 align-[-0.2em]" />
+            {addName}
+          </span>
+        </button>
+      )}
+      {hint ? (
+        <p id={emptyTextId} className="text-muted-foreground text-xs text-pretty">
+          {hint}
+        </p>
       ) : null}
       {emptyInFix !== undefined ? (
         <div role="status" className="empty:sr-only">
-          {picks.length === 0 ? emptyBox : null}
+          {picks.length === 0 && emptyInFix ? (
+            <p id={emptyTextId} className="text-muted-foreground text-sm text-pretty">
+              {emptyInFix}
+            </p>
+          ) : null}
         </div>
       ) : null}
       {askLine ? <p className="text-sm text-pretty">{askLine}</p> : null}

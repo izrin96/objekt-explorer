@@ -44,7 +44,6 @@ export function SidesSkeleton() {
       {[0, 1].map((side) => (
         <div key={side} className="@container flex min-w-0 flex-col gap-2">
           <Skeleton className="h-4 w-24" />
-          <Skeleton className="h-8 w-44 rounded-md" />
           <div className="grid grid-cols-4 gap-1 p-0.5 @sm:grid-cols-6">
             {Array.from({ length: 4 }, (_, tile) => (
               <Skeleton key={tile} className="aspect-photocard rounded-photocard" />

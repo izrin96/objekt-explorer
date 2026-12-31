@@ -31,6 +31,7 @@ import { SetMemberActions } from "@/features/list/set-member-actions";
 import { TagBadges } from "@/features/list/tag-label";
 import { splitLeftOut, untransferableOf } from "@/features/list/untransferable";
 import { entryTiles } from "@/features/list/want-tiles";
+import { AddTile } from "@/features/objekt/add-tile";
 import { TILE } from "@/features/objekt/thumb-grid";
 import { useShelfLists, useUserProfiles } from "@/features/user/hooks";
 import { isSameAddress } from "@/lib/address";
@@ -781,20 +782,13 @@ function PickedSide({
             ) : null}
             <ul className={THUMB_GRID}>
               <li className="@container min-w-0">
-                <button
+                <AddTile
                   ref={addTile}
-                  type="button"
                   data-add-tile={slug}
                   aria-label={m.trade_composer_add_tile({ list: name })}
                   title={m.trade_composer_add_tile({ list: name })}
                   onClick={(event) => onOpenSheet({ view: "add", slug, name }, event.currentTarget)}
-                  className={cn(
-                    TILE,
-                    "hover:text-foreground hover:border-foreground/40 hover:bg-muted focus-visible:ring-ring w-full border border-dashed bg-transparent outline-none focus-visible:ring-2",
-                  )}
-                >
-                  <PlusIcon aria-hidden className="size-5" />
-                </button>
+                />
               </li>
               {shown.map((tile) => (
                 <li key={tile[0].entryId} className="min-w-0">

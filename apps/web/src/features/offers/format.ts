@@ -2,6 +2,7 @@ import {
   type GoneObjekt,
   TRADE_EXPIRE_DAYS,
   type MineRow,
+  OFFER_SIDE_LIMIT,
   type OfferItemView,
   type OfferPayload,
   type OfferView,
@@ -25,6 +26,12 @@ import { getLocale } from "@/paraglide/runtime";
 
 import { timeLeft } from "./next-step";
 import type { Collections } from "./pick";
+
+export function sideCount(count: number) {
+  const shown = formatCount(count);
+  // "of 200" only once the limit is near
+  return count < 180 ? shown : m.offer_side_count({ count: shown, max: OFFER_SIDE_LIMIT });
+}
 
 export const offerNo = (id: number) => `O-${id}`;
 export const tradeNo = (id: number) => `T-${id}`;
