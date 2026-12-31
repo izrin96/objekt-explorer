@@ -47,6 +47,7 @@
 - [x] 7.4 Put the in and out marks on My trades rows and collapsed cards. Verify: one line at 320 px, light and dark, "You get" and "You give" read in text; gate.
 - [x] 7.5 Keep the Japanese ratio from breaking inside a word on a Trade post. Verify: 320, 390 and 1280 px in Japanese; gate.
 - [x] 7.6 Add the deltas the reviews found missing. Verify: `openspec validate offer-builder-rework` passes.
+- [x] 7.7 Keep amounts and "Nothing" whole in summaries, give each side its own line in My trades on a phone, and keep a collapsed card's status readable. Verify: `format.test.ts`; 320, 390 and 1280 px with money alone, names and money, nothing, an accepted, a countered and a completed offer, and Korean at 390 px; gate.
 
 ## Workflow follow-up
 

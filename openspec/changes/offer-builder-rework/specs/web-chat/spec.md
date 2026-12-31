@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Each side of an offer card says which way it goes
-Each side of a full offer card SHALL carry a mark beside its label that shows whether its objekts come to the viewer or leave them. The label SHALL stay the only thing read to assistive technology. A collapsed offer SHALL carry the same marks, You get first, before each side in its summary and before each side's thumbnails, and SHALL name both sides to assistive technology in text, since its pictures carry no label. Its summary SHALL stay on one line at 320 px, each side cut short on its own.
+Each side of a full offer card SHALL carry a mark beside its label that shows whether its objekts come to the viewer or leave them. The label SHALL stay the only thing read to assistive technology. A collapsed offer SHALL carry the same marks, You get first, before each side in its summary and before each side's thumbnails, and SHALL name both sides to assistive technology in text, since its pictures carry no label. Its summary SHALL stay on one line at 320 px. A side SHALL name a top-up's amount before its objekts; its objekt names SHALL be cut short where there is no room, and an amount and "Nothing" SHALL always show whole.
 
 #### Scenario: Before Accept
 - **WHEN** rin.trades, whose post shows what they have on the left, opens an offer on it
@@ -11,7 +11,7 @@ Each side of a full offer card SHALL carry a mark beside its label that shows wh
 
 #### Scenario: Collapsed
 - **WHEN** a screen reader user reaches a collapsed offer in which they get 2 and give 1
-- **THEN** it reads "You get" before the names of the 2 and "You give" before the name of the 1, and the count of each side
+- **THEN** it reads "You get" before the names of the 2 and "You give" before the name of the 1
 
 ## MODIFIED Requirements
 
@@ -24,7 +24,7 @@ An offer SHALL appear in the thread as an offer card, in order with the other me
 
 Each side of a full card SHALL show its objekts as thumbnails in a grid, up to twelve: when the side holds more, the first eleven and a twelfth tile reading "+N" for the rest. An any-copy ask for several copies SHALL show its count on its thumbnail ("×3"), counted once in the grid. Each thumbnail SHALL name its objekt and serial to assistive technology and on hover. "+N", or choosing the side's count, SHALL open a sheet listing every objekt of that side as a line with its art, member, collection code and serial; a thumbnail SHALL open the objekt drawer.
 
-The newest offer card is full, unless it was accepted: an accepted offer's card collapses, since its trade carries on at the trade page. Older offer cards in the conversation collapse. A collapsed offer SHALL show, beside its O number, status and summary, small thumbnails of up to three objekts of You get, then up to three of You give, each side behind its mark (see Each side of an offer card says which way it goes) and, when either side holds more than three, behind its count; an empty side shows its mark alone, with its count when the other side shows one. A card narrower than about 384 px SHALL show one thumbnail a side, with both counts when either side holds more than one. A status change SHALL update the card in every open tab without a reload. The note gets the same caution line as a message, shown to the recipient only.
+The newest offer card is full, unless it was accepted: an accepted offer's card collapses, since its trade carries on at the trade page. Older offer cards in the conversation collapse. A collapsed offer SHALL show, beside its O number, status and summary, small thumbnails of up to three objekts of You get, then up to three of You give, each side behind its mark (see Each side of an offer card says which way it goes) and, when either side holds more than three, behind its count; an empty side shows its mark alone. A card narrower than about 384 px SHALL show one thumbnail a side, each with its count when either side holds more than one, and one narrower than about 320 px SHALL show no thumbnails, so that its status can be read. A status that does not fit beside the O number SHALL take the line under it, and SHALL never be cut short. A status change SHALL update the card in every open tab without a reload. The note gets the same caution line as a message, shown to the recipient only.
 
 The full card SHALL be on the card surface and at most about 460 px wide, aligned to its sender's side. It SHALL have:
 - a header row with the title, the O number and the status;
@@ -67,7 +67,11 @@ When the card is narrower than about 448 px, as on a phone or beside the convers
 
 #### Scenario: Collapsed large offer on a small phone
 - **WHEN** the same thread is opened at 320 px
-- **THEN** the collapsed line shows one thumbnail a side with 20 and 16 beside their marks, stays inside the card, and its summary stays on one line
+- **THEN** the collapsed line shows no thumbnails, its status reads "Countered" in full, and its summary stays on one line
+
+#### Scenario: Collapsed large offer on a phone
+- **WHEN** the same thread is opened at 390 px
+- **THEN** the collapsed line shows one thumbnail a side with 20 and 16 beside their marks, inside the card
 
 #### Scenario: Accepted newest offer
 - **WHEN** the newest offer in a thread is O-259, accepted as T-89

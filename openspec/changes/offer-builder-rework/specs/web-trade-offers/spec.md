@@ -956,7 +956,7 @@ When the server refuses an offer for giving too few, the offer page SHALL keep e
 - **In progress**: accepted trades not yet ended;
 - **History**: ended offers and trades, newest first, loading more as the user scrolls.
 
-Each row SHALL show the partner, the O or T number, a summary of both sides on one line and its status. The summary names what the user gets, then what they give, each side behind the mark an offer card's side carries, in for You get and out for You give; assistive technology SHALL be told "You get" and "You give" in the marks' place. Where the line is too narrow, each side SHALL be cut short on its own, so that both stay named. It links to the conversation, or to the trade page for a trade. The status chip SHALL be indigo for a trade in progress, green for a completed trade, and red for a cancelled, failed or expired offer or trade. Other statuses stay neutral. An in-progress trade's row SHALL also show a small ring filled to its share of verified transfers, with "n/m" beside it.
+Each row SHALL show the partner, the O or T number, a summary of both sides and its status. The summary names what the user gets, then what they give, each side behind the mark an offer card's side carries, in for You get and out for You give; assistive technology SHALL be told "You get" and "You give" in the marks' place. From the `sm` breakpoint up both sides SHALL share one line; below it each side SHALL have a line of its own, You get above You give. A side SHALL name a top-up's amount before its objekts. Where there is no room, a side's objekt names SHALL be cut short at the end; an amount and "Nothing" SHALL always show whole. It links to the conversation, or to the trade page for a trade. The status chip SHALL be indigo for a trade in progress, green for a completed trade, and red for a cancelled, failed or expired offer or trade. Other statuses stay neutral. An in-progress trade's row SHALL also show a small ring filled to its share of verified transfers, with "n/m" beside it.
 
 `/trade/mine/$tradeId` SHALL show a trade to its two parties only:
 - a link back to My trades;
@@ -977,7 +977,11 @@ Anyone else SHALL get the not-found page. A signed-out visitor SHALL be sent to 
 
 #### Scenario: Two objekts a side on a small phone
 - **WHEN** the row is shown at 320 px and each side names two objekts
-- **THEN** the summary stays on one line, with both marks and the start of both sides in view
+- **THEN** You get has one line and You give the line under it, each behind its mark and cut at the end only if it is too long
+
+#### Scenario: Money on a side
+- **WHEN** the user gives two objekts and 120.00 USD for ten objekts
+- **THEN** You give reads "$120.00" and then the two names, and at any width the amount shows whole
 
 #### Scenario: Not a party
 - **WHEN** a third account opens `/trade/mine/1042`
@@ -990,3 +994,22 @@ Anyone else SHALL get the not-found page. A signed-out visitor SHALL be sent to 
 #### Scenario: Legs by side
 - **WHEN** the user opens a trade where they give HyeRin 301Z #1203 and get SeoYeon 204Z #537
 - **THEN** HyeRin 301Z #1203 is under You give and SeoYeon 204Z #537 under You get, with no from and to column
+
+### Requirement: Top-up in the ask line
+While the top-up holds an amount above 0, the line about what they ask SHALL name it after the count and SHALL give no amount: "You give {given} and a top-up." when the sender pays, "You give {given}, and they pay a top-up." when the partner pays. With nothing under You give and the sender paying, it SHALL read "You give only a top-up." With none given and the partner paying, the line SHALL stop after the count asked: "You give nothing yet." above Send says the rest.
+
+#### Scenario: Sender pays
+- **WHEN** the picks ask 5, the sender gives 2 and adds a top-up of 10 USD paid by them
+- **THEN** the line reads "These for 5 of yours. You give 2 and a top-up."
+
+#### Scenario: Only a top-up
+- **WHEN** the picks ask 5 and the sender gives no objekt and a top-up of 10 USD
+- **THEN** the line reads "These for 5 of yours. You give only a top-up."
+
+#### Scenario: Partner pays
+- **WHEN** the picks ask 2 for one objekt, the sender gives 3 and sets the partner as payer of a top-up
+- **THEN** the line reads "This one for 2 of yours. You give 3, and they pay a top-up."
+
+#### Scenario: Nothing given, partner pays
+- **WHEN** the picks ask 5, the sender gives no objekt and sets the partner as payer of a top-up
+- **THEN** the line reads "These for 5 of yours."

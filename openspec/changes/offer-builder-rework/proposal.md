@@ -44,6 +44,6 @@ None.
 ## Impact
 
 - **Open changes.** None changes the same requirement. This one can be archived before or after `picker-own-filters`.
-- `packages/api`: two optional fields on the builder's posts, `name` and `text`, read by the query that runs today. No migration, no new endpoint, no new read.
+- `packages/api`: two optional fields on the builder's posts, `name` and `text`, read by the query that runs today; `suggestOffer` also reads the matched post by its id, for its name. No migration, no new endpoint.
 - `apps/web`: `features/offers/`, the Trade row, and messages in three languages. One merge, one web deploy.
 - People used to today's order may misread a card, so the changelog names the swap.
