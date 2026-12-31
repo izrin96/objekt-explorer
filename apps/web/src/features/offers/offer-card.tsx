@@ -13,7 +13,6 @@ import { asReprint } from "@/features/objekt/reprint";
 import { formatCount } from "@/lib/number";
 import { TONE_INK } from "@/lib/tone";
 import { cn } from "@/lib/utils";
-import { m } from "@/paraglide/messages";
 
 import { offerLine, offerNo } from "./format";
 import { Mono } from "./mono";
@@ -70,11 +69,11 @@ export function OfferCard({
           className="text-muted-foreground size-3.5 shrink-0 group-data-panel-open:rotate-90 motion-safe:transition-transform"
         />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="flex min-w-0 items-baseline gap-2">
+          <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
             <Mono className="shrink-0 text-xs font-medium whitespace-nowrap">
               {offerNo(offer.id)}
             </Mono>
-            <span className={cn("min-w-0 truncate text-xs", TONE_INK[line.tone])}>{line.text}</span>
+            <span className={cn("min-w-0 text-xs", TONE_INK[line.tone])}>{line.text}</span>
           </span>
           <OfferSummary offer={offer} collections={collections} className="text-xs" />
         </span>
@@ -109,9 +108,9 @@ function ThumbStrip({
 }) {
   const most = Math.max(give.length, get.length);
   const side = (Mark: Icon, items: OfferItemView[]) => (
-    <span className="flex items-center gap-1">
+    <span className="flex items-center gap-0.5 @sm:gap-1">
       <Mark className="text-muted-foreground size-3.5 shrink-0" />
-      {most > 1 ? (
+      {most > 1 && items.length > 0 ? (
         <span
           className={cn("text-muted-foreground text-xs", most <= THUMBS_PER_SIDE && "@sm:hidden")}
         >
@@ -129,14 +128,9 @@ function ThumbStrip({
     </span>
   );
   return (
-    <>
-      <span className="sr-only">
-        {m.offer_live_counts({ get: formatCount(get.length), give: formatCount(give.length) })}
-      </span>
-      <span aria-hidden className="flex shrink-0 items-center gap-1.5">
-        {side(ArrowDownLeftIcon, get)}
-        {side(ArrowUpRightIcon, give)}
-      </span>
-    </>
+    <span aria-hidden className="flex shrink-0 items-center gap-1 @max-xs:hidden @sm:gap-1.5">
+      {side(ArrowDownLeftIcon, get)}
+      {side(ArrowUpRightIcon, give)}
+    </span>
   );
 }
