@@ -18,9 +18,8 @@
  *   --transfer-in-place  with --bulk, when that disk is not there: `transfer` is updated in place
  *                       in keyset batches instead, with a VACUUM every `--vacuum-every` batches
  *                       (default 20). On a large table, stop the web too and drop every secondary
- *                       index of `objekt` and `transfer` for the run (`apps/worker/AGENTS.md`,
- *                       Chain move): with them a batch crawls, and the web's reads of an unindexed
- *                       table fill the disk with temp files.
+ *                       index of `objekt` and `transfer` for the run: with them a batch crawls, and
+ *                       the web's reads of an unindexed table fill the disk with temp files.
  * --indexer --targeted  late entries: per unapplied entry, one transaction of indexed updates.
  * Both stamp `applied_at` on the entries they applied, and read only unapplied ones, so a second
  * run finds nothing to do.

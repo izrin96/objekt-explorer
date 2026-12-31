@@ -10,7 +10,7 @@ Part of `packages/api/AGENTS.md`, which points here.
 
 `want_match` and `have_wanted` are each one On / Off switch. The worker (`apps/worker/src/job/want-alerts/`) alerts a sale match (`saleMatchesWantSql`) at once with reason `sale`. A swap match asks Can swap (`mutualPartnerIds`) only when the recipient's list has a swap pair in a post, with reason `swap` once it passes; otherwise it alerts at once with no reason. Each `latest` match may carry `reason`, while the payload's `match` stays the link (`mutual` when the leading match is a Can swap one, `any` otherwise). `notification_pref.match` is unread: `prefs` returns `match` as `ALERT_MATCH_DEFAULT` and `setAlertMatch` writes only `enabled`, both kept for one release so a settings tab opened before the switches still works.
 
-A want of one version alerts only for a copy of that version, and waits while the copy has none yet (`apps/worker/AGENTS.md`, Want alerts).
+A want of one version alerts only for a copy of that version, and waits while the copy has none yet (`apps/worker/docs/want-alerts.md`, Want alerts).
 
 A list has at most one unread alert, and `alertStep` (`lib/notification-group.ts`) decides what a run's matches do to it:
 

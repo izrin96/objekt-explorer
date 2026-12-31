@@ -4,7 +4,7 @@ Subsquid processor that writes production data: keep changes small, targeted, an
 
 ## Chain
 
-The indexer reads Base. Everything before Cosmo's move on 2026-12-07 (Polygon, then Abstract) exists only in the database, with addresses rewritten to Base wallets through `address_map` and Abstract heights stored minus 100,000,000 (`packages/db/AGENTS.md`, Indexer data), so every stored height sorts below a Base one. The record also holds the 807,027 objekts the spin address kept on Polygon and Cosmo never re-minted (restored 2026-12-11 from the owner's dumps, `apps/worker/AGENTS.md`, Polygon spin pool); a win from that pool is a known objekt, so it becomes a transfer from the spin address.
+The indexer reads Base. Everything before Cosmo's move on 2026-12-07 (Polygon, then Abstract) exists only in the database, with addresses rewritten to Base wallets through `address_map` and Abstract heights stored minus 100,000,000 (`packages/db/AGENTS.md`, Indexer data), so every stored height sorts below a Base one. The record also holds the 807,027 objekts the spin address kept on Polygon and Cosmo never re-minted (restored 2026-12-11 from the owner's dumps, `apps/worker/docs/chain-move.md`, Polygon spin pool); a win from that pool is a known objekt, so it becomes a transfer from the spin address.
 
 ## Re-mints
 
@@ -20,7 +20,7 @@ Every Cosmo transaction on Base is an ERC-4337 user operation, and the objekt co
 
 ## Missing metadata
 
-A failed metadata fetch holds the transfer in `pending_transfer` (`src/hold.ts`); the worker's `fix-collection` job replays it (`apps/worker/AGENTS.md`, Held transfers). Every transfer but a re-mint fetches metadata, with no flag to skip it.
+A failed metadata fetch holds the transfer in `pending_transfer` (`src/hold.ts`); the worker's `fix-collection` job replays it (`apps/worker/docs/trade-verifier.md`, Held transfers). Every transfer but a re-mint fetches metadata, with no flag to skip it.
 
 ## Transferability at mint
 
@@ -31,7 +31,7 @@ A failed metadata fetch holds the transfer in `pending_transfer` (`src/hold.ts`)
 - The codec reads an empty `eth_call` return as `true`, so keep the one-bool-word check that fails the batch.
 - A run needs an RPC with state back to `START_BLOCK`.
 - Base answers `false`, without failing, for a token id it has not minted. A value means something only from the token's mint or re-mint block on, so never compare a not-yet-re-minted objekt with the chain (`fix-transferability` asks `ownerOf` first).
-- Older rows are corrected by the worker's `script/fix-transferability.ts`, which also holds values the worker wrote from Cosmo reads (`apps/worker/AGENTS.md`, Cosmo objekt data).
+- Older rows are corrected by the worker's `script/fix-transferability.ts`, which also holds values the worker wrote from Cosmo reads (`apps/worker/docs/cosmo-objekts.md`, Cosmo objekt data).
 
 ## Schema changes
 
@@ -40,7 +40,7 @@ A failed metadata fetch holds the transfer in `pending_transfer` (`src/hold.ts`)
 3. Drizzle-owned columns or indexes go in `packages/db/indexer-migrations/` as hand-written SQL.
 4. Mirror the result in `packages/db/src/indexer/schema.ts`.
 
-`objekt_variant` is Drizzle-owned and written by the worker alone (`apps/worker/AGENTS.md`, Reprints). It is a table and not a column on `objekt`, because the model's upsert writes back every column it loaded and could undo the worker's write.
+`objekt_variant` is Drizzle-owned and written by the worker alone (`apps/worker/docs/reprints.md`, Reprints). It is a table and not a column on `objekt`, because the model's upsert writes back every column it loaded and could undo the worker's write.
 
 ## Staff colours on `collection`
 
