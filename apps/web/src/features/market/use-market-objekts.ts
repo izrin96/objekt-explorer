@@ -10,6 +10,8 @@ import { collectionOptions } from "@/features/objekt/queries";
 import { useCollectionRarity } from "@/features/objekt/use-collection-rarity";
 import { orpc } from "@/lib/orpc";
 
+import { marketFigures } from "./market-figures";
+
 const SUMMARY_STALE_TIME = 1000 * 60;
 
 const DEFAULT_MARKET_SORT = "listedAt";
@@ -46,13 +48,7 @@ export function useMarketObjekts(
       if (!entry || ownedSlugs?.has(collection.slug)) continue;
       if (wanted && !Object.hasOwn(wanted, collection.slug)) continue;
       if (only && !only.has(collection.slug)) continue;
-      objekts.push({
-        ...collection,
-        floorPrice: entry.minPrice,
-        hasQyop: entry.hasQyop,
-        listingCount: entry.count,
-        listedAt: entry.listedAt,
-      });
+      objekts.push({ ...collection, ...marketFigures(entry) });
     }
 
     return objekts;

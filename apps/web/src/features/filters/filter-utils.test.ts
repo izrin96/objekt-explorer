@@ -70,6 +70,35 @@ describe("filterObjekts listed window", () => {
   });
 });
 
+describe("filterObjekts floor range of two floors", () => {
+  const two = row("two", {
+    floorPrice: 2,
+    floorLines: [{ floorPrice: 5 }, { floorPrice: 2 }],
+  });
+  const kept = (floor_min: number, floor_max: number) =>
+    filterObjekts({ floor_min, floor_max }, [two], NOW).length === 1;
+
+  test("keeps the row when either floor is in the range", () => {
+    expect(kept(4, 6)).toBe(true);
+    expect(kept(1, 3)).toBe(true);
+  });
+
+  test("drops it between the floors and around neither", () => {
+    expect(kept(3, 4)).toBe(false);
+    expect(kept(6, 9)).toBe(false);
+    expect(kept(0, 1)).toBe(false);
+  });
+
+  test("a floor of QYOP is in no range", () => {
+    const qyop = row("qyop", {
+      floorPrice: 2,
+      floorLines: [{ floorPrice: null }, { floorPrice: 2 }],
+    });
+    expect(filterObjekts({ floor_max: 3 }, [qyop], NOW)).toHaveLength(1);
+    expect(filterObjekts({ floor_min: 3 }, [qyop], NOW)).toHaveLength(0);
+  });
+});
+
 describe("filterObjekts version", () => {
   const rows = [
     row("reprint", { serial: 1270, transferable: true, reprint: true, tags: ["jiwoo"] }),
