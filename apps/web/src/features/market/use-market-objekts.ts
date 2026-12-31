@@ -35,40 +35,54 @@ export function useMarketObjekts(
     }),
   );
 
-  const listed = useMemo(() => {
+  const narrowed = useMemo(() => {
     const collections = collectionQuery.data;
     const summary = summaryQuery.data;
     if (!collections || !summary) return [];
 
     const bySlug = new Map(summary.map((entry) => [entry.slug, entry]));
-    const objekts: (MarketObjekt & ObjektTags)[] = [];
 
-    for (const collection of collections) {
+    return collections.flatMap((collection) => {
       const entry = bySlug.get(collection.slug);
-      if (!entry || ownedSlugs?.has(collection.slug)) continue;
-      if (wanted && !Object.hasOwn(wanted, collection.slug)) continue;
-      if (only && !only.has(collection.slug)) continue;
-      objekts.push({ ...collection, ...marketFigures(entry) });
-    }
-
-    return objekts;
+      if (!entry || ownedSlugs?.has(collection.slug)) return [];
+      if (wanted && !Object.hasOwn(wanted, collection.slug)) return [];
+      if (only && !only.has(collection.slug)) return [];
+      return [{ collection, entry }];
+    });
   }, [collectionQuery.data, summaryQuery.data, ownedSlugs, wanted, only]);
 
-  const filtered = useMemo(() => filterObjekts(deferredFilters, listed), [deferredFilters, listed]);
+  // apart from the other filters, so a row stays the same object while they change
+  const { version } = deferredFilters;
+  const listed = useMemo(
+    () =>
+      narrowed.flatMap(({ collection, entry }): (MarketObjekt & ObjektTags)[] => {
+        const figures = marketFigures(entry, version);
+        return figures ? [{ ...collection, ...figures }] : [];
+      }),
+    [narrowed, version],
+  );
+
+  // a tile has no version of its own, so filterObjekts would drop every one
+  const rowFilters = useMemo(() => ({ ...deferredFilters, version: undefined }), [deferredFilters]);
+
+  const filtered = useMemo(() => filterObjekts(rowFilters, listed), [rowFilters, listed]);
 
   const matchedListIds = useMemo(
-    () => (wanted ? [...new Set(listed.flatMap((objekt) => wanted[objekt.slug] ?? []))] : []),
-    [listed, wanted],
+    () =>
+      wanted
+        ? [...new Set(narrowed.flatMap(({ collection }) => wanted[collection.slug] ?? []))]
+        : [],
+    [narrowed, wanted],
   );
 
   const marketFilters: FilterSearch = useMemo(
-    () => ({ ...deferredFilters, sort: deferredFilters.sort ?? DEFAULT_MARKET_SORT }),
-    [deferredFilters],
+    () => ({ ...rowFilters, sort: rowFilters.sort ?? DEFAULT_MARKET_SORT }),
+    [rowFilters],
   );
 
   return {
     filtered,
-    listedCount: listed.length,
+    listedCount: narrowed.length,
     matchedListIds,
     filters: marketFilters,
     rarityMap,

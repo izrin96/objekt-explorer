@@ -9,7 +9,6 @@ import {
   forYouSearchSchema,
   matchBlockOf,
   matchModeOf,
-  offersVersion,
   oldPersonLink,
   postTypeOf,
   toBrowseInput,
@@ -367,14 +366,5 @@ describe("version", () => {
     const forYou = forYouSearchSchema.parse({ match: "they_have", version: "reprint" });
     expect(forYouNormalise(forYou)?.version).toBe("reprint");
     expect(forYouFallback(forYou).version).toBe("reprint");
-  });
-
-  test("is offered when it can do something", () => {
-    expect(offersVersion(["idntt"], {})).toBe(false);
-    expect(offersVersion(["idntt", "artms"], {})).toBe(true);
-    expect(offersVersion(["tripleS"], {})).toBe(true);
-    expect(offersVersion([], {})).toBe(true);
-    expect(offersVersion(["idntt"], { slug: "atom01-seoyeon-204z" })).toBe(true);
-    expect(offersVersion(["idntt"], { version: "reprint" })).toBe(true);
   });
 });

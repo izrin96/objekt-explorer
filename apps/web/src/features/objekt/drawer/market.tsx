@@ -50,13 +50,16 @@ const PriceHistoryChart = lazy(() =>
 
 export function MarketPanel({
   slug,
+  version,
+  onVersionChange,
   onOpenSerial,
 }: {
   slug: string;
+  version: ObjektVersion | "all";
+  onVersionChange: (version: ObjektVersion | "all") => void;
   onOpenSerial: (serial: number) => void;
 }) {
   const [sort, setSort] = useState<SortState<SortBy>>({ key: "createdAt", dir: "desc" });
-  const [picked, setPicked] = useState<ObjektVersion | "all">("all");
   const { currency, formatUsd } = useCurrency();
 
   const stats = useQuery(marketStatsOptions(slug));
@@ -64,7 +67,7 @@ export function MarketPanel({
   const [historyOpen, setHistoryOpen] = useState(false);
   const openOffer = useOpenOffer();
   const { start } = useStartConversation();
-  const { versioned, shown, figures, floors } = tabFigures(stats.data, picked);
+  const { versioned, shown, figures, floors } = tabFigures(stats.data, version);
   const listings = useInfiniteQuery(
     marketListingsOptions(slug, sort.key, sort.dir, shown === "all" ? undefined : shown),
   );
@@ -125,20 +128,20 @@ export function MarketPanel({
   };
 
   const items = listings.data?.pages.flatMap((page) => page.items) ?? [];
-  const stale = versioned && listings.isPlaceholderData;
+  const stale = (versioned || version !== "all") && listings.isPlaceholderData;
   const myListSlugs = new Set(useUserLists().map((list) => list.slug));
   const myAddresses = useUserProfiles().map((profile) => profile.address);
 
   return (
     <div className="flex flex-col gap-4">
-      {versioned && (
+      {(versioned || shown !== "all") && (
         <div className="flex">
           <SingleSelect<ObjektVersion | "all">
             label={m.filter_version()}
             options={versionOptions()}
             value={shown}
             defaultValue="all"
-            onChange={setPicked}
+            onChange={onVersionChange}
             // clears the sticky tabs when focus scrolls this into view
             className="scroll-mt-12"
           />

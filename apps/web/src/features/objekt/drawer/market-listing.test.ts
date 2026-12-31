@@ -350,4 +350,14 @@ describe("tabFigures", () => {
     const tooNew = { ...side(2, 1), versions: { original: side(0, null), reprint: side(0, null) } };
     expect(tabFigures(tooNew, "all")).toMatchObject({ versioned: false, figures: tooNew });
   });
+
+  test("the pick stands until the stats are in", () => {
+    expect(tabFigures(undefined, "reprint")).toMatchObject({
+      versioned: false,
+      shown: "reprint",
+      figures: undefined,
+      floors: null,
+    });
+    expect(tabFigures(undefined, "all").shown).toBe("all");
+  });
 });

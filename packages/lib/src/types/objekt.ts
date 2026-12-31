@@ -69,7 +69,7 @@ export type MarketFields = {
   hasQyop: boolean;
   listingCount: number;
   listedAt: number;
-  /** one per version for sale, Original first; absent with no RS for sale */
+  /** one per version for sale, or the chosen one alone, Original first; absent with no RS for sale */
   floorLines?: FloorLine[];
 };
 

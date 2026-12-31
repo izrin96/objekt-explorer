@@ -10,6 +10,7 @@ import { MessageMarkup } from "@/components/shared/message-markup";
 import { PageHeader } from "@/components/shared/page-header";
 import { countMarkup } from "@/components/shared/rich-message";
 import { Button } from "@/components/ui/button";
+import { useSelectedArtists } from "@/features/artist/use-selected-artists";
 import { CompareBanner } from "@/features/compare/compare-banner";
 import { useSetCompare } from "@/features/compare/use-compare";
 import type { ExtraFacet } from "@/features/filters/facet-keys";
@@ -17,8 +18,10 @@ import { useScopedFacets } from "@/features/filters/facets";
 import { FilterBar } from "@/features/filters/filter-bar";
 import { LONG_TAIL } from "@/features/filters/long-tail";
 import { MemberChips } from "@/features/filters/member-chips";
+import { offersVersion } from "@/features/filters/offers-version";
 import { EmptyStateReset } from "@/features/filters/reset-button";
 import { useFilters, useResetFilters } from "@/features/filters/use-filters";
+import { VersionFilter } from "@/features/filters/version-filter";
 import { AddToListProvider } from "@/features/list/add-to-list-dialog";
 import { AddToListAction, AddToListMenuItem } from "@/features/list/add-to-list-menu-item";
 import { ObjektDrawer } from "@/features/objekt/drawer";
@@ -79,9 +82,18 @@ export function MarketView() {
   useClearSelectionOnNavigate();
 
   const floorActive = floorMin !== undefined || floorMax !== undefined;
+  const version = useFilters((f) => f.version);
+  const { data: selected } = useSelectedArtists();
+  const versionOffered = offersVersion(selected, version);
+  const versionActive = version !== undefined;
   const extras = useMemo<ExtraFacet[]>(
-    () => [{ key: "floor", active: floorActive, Control: FloorPriceFilter }],
-    [floorActive],
+    () => [
+      ...(versionOffered
+        ? [{ key: "version", active: versionActive, Control: VersionFilter }]
+        : []),
+      { key: "floor", active: floorActive, Control: FloorPriceFilter },
+    ],
+    [versionOffered, versionActive, floorActive],
   );
 
   const renderObjekt = useCallback(
@@ -219,6 +231,8 @@ export function MarketView() {
         objekt={active}
         onClose={() => setActive(null)}
         defaultTab="market"
+        // with no RS for sale the tab would ask for that version's listings, then for all of them
+        marketVersion={active && "floorLines" in active && active.floorLines ? version : undefined}
         selectable={Boolean(user)}
         menu={user && active ? <AddToListMenuItem objekts={[active]} /> : undefined}
       />

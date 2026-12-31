@@ -7,13 +7,14 @@ import { type ExtraFacet, FACET_KEYS, facetValues, NO_EXTRAS } from "@/features/
 import { useDeclaredFacets, useFacetParity } from "@/features/filters/facet-parity";
 import { useScopedFacets } from "@/features/filters/facets";
 import { FilterSheet } from "@/features/filters/filter-sheet";
+import { offersVersion } from "@/features/filters/offers-version";
 import { ResetButton } from "@/features/filters/reset-button";
 import { type ActiveChip, useActiveChips } from "@/features/filters/use-active-chips";
 import { useCanonicalFilters, useSetFacet, useSetFilters } from "@/features/filters/use-filters";
 import { VersionFilter } from "@/features/filters/version-filter";
 import { m } from "@/paraglide/messages";
 
-import { type FeedSearch, offersVersion } from "./browse-search";
+import type { FeedSearch } from "./browse-search";
 
 export function BrowseFilters({
   search,
@@ -41,7 +42,7 @@ export function BrowseFilters({
     only: [...(search.slug ? FACET_KEYS.filter((key) => key !== "artist") : FACET_KEYS), "version"],
   });
   const { data: selected } = useSelectedArtists();
-  const offered = offersVersion(selected, search);
+  const offered = search.slug !== undefined || offersVersion(selected, search.version);
   const chosen = search.version !== undefined;
   const extras = useMemo<readonly ExtraFacet[]>(
     () => (offered ? [{ key: "version", active: chosen, Control: VersionFilter }] : NO_EXTRAS),

@@ -1,6 +1,6 @@
 import { CheckIcon, DotsThreeIcon } from "@phosphor-icons/react";
 import type { SerialsOutput } from "@repo/api/schemas/collections";
-import { canBeReprint } from "@repo/lib/reprint";
+import { canBeReprint, type ObjektVersion } from "@repo/lib/reprint";
 import type { OwnedGridObjekt, ValidObjekt } from "@repo/lib/types/objekt";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useRef, useState } from "react";
@@ -39,6 +39,7 @@ export function DrawerBody({
   objekt,
   initialSerial,
   onSerialChange,
+  marketVersion,
   tab,
   onTabChange,
   owned: ownedCopies,
@@ -51,6 +52,7 @@ export function DrawerBody({
   objekt: ValidObjekt;
   initialSerial?: number;
   onSerialChange?: (serial: number | undefined) => void;
+  marketVersion?: ObjektVersion;
   tab: DrawerTab;
   onTabChange: (tab: DrawerTab) => void;
   owned?: OwnedGridObjekt[];
@@ -66,6 +68,8 @@ export function DrawerBody({
   const ownSerial = owned ? objekt.serial : null;
   const { getArtist } = useCosmoArtist();
   const [serial, setSerial] = useState<number | null>(initialSerial ?? ownSerial);
+  // held here: the Market panel unmounts when another tab opens
+  const [version, setVersion] = useState<ObjektVersion | "all">(marketVersion ?? "all");
   const changeSerial = (value: number) => {
     setSerial(value);
     onSerialChange?.(value);
@@ -218,7 +222,12 @@ export function DrawerBody({
             </SerialsPanel>
           </TabsPanel>
           <TabsPanel value="market">
-            <MarketPanel slug={objekt.slug} onOpenSerial={openSerial} />
+            <MarketPanel
+              slug={objekt.slug}
+              version={version}
+              onVersionChange={setVersion}
+              onOpenSerial={openSerial}
+            />
           </TabsPanel>
           <TabsPanel value="holders">
             <HoldersPanel slug={objekt.slug} physical={objekt.onOffline === "offline"} />
