@@ -14,11 +14,11 @@ The owner settled on 2027-01-01: You get first everywhere; the ratio in words fr
 
 ## Decisions
 
-### 1. Add buttons and picker sheets stay
+### 1. The picker sheets stay
 
 Lists of both sides in the page were planned, and dropped by the owner on 2027-01-01.
 With them, You get and You give would stand twice on the page: once to pick from and once as picked.
-Add opens a picker sheet as before, and the page shows only what is picked.
+Each side's one add spot opens a picker sheet as before, and the page shows only what is picked.
 
 ### 2. You get first
 
@@ -86,7 +86,22 @@ What a ratio reads, badge and words on the post, then under Offer on:
 
 Texts that go: `offer_builder_description` (also in `offer-pending.tsx`), `offer_ask_any`, `offer_rule_one_post`.
 
-### 9. Tests
+### 9. One spot a side
+
+- **The spot.** The dashed box of an empty side becomes the button; with picks, a plus tile like the post composer's stands before the loose picks. Set cards keep their full row above it. Two elements, so whatever sends focus to the Add button today looks the side's spot up at that moment, and the picker is told where focus goes when it closes.
+- **A side that can't be used** keeps today's sentence and loses the box. It has no spot, so when its last pick is removed focus goes to the side's heading and is not lost.
+- **You pay.** You get now comes before You give, so on a phone a purchase would show You pay after both. It stands between them there, directly after what is bought. From `md` the sides stand side by side and it follows them; from `lg` it is in the column.
+- **Receive at** says where the objekts go and not which ones, so it stands with Sending as.
+- **The count.** "of 200" matters to almost nobody, so it shows from 180. `sideCount` in `format.ts` decides, tested. An empty side reads 0.
+
+| Where | en | ko | ja |
+| --- | --- | --- | --- |
+| Under You give's box | Leave it empty to buy with money alone. | today's text without its first sentence | the same |
+| Under You get's box | Leave it empty to sell or give. | the same | the same |
+
+`offer_side_empty` goes.
+
+### 10. Tests
 
 `live-text.ts` (what is read out after a change) is a pure module with its own test. `ask-text` and the post's joined text have their cases in tests. Tests that name the order of the sides change; `post-choice`, `post-items`, `matches`, `money`, `give-chips`, `fix-text`, `set-picks`, `quantity`, `copy-groups`, `refusal`, `counter-request`, `fix-request` and `draft`, and in `packages/api` `offer-ask` and the picker tests, pass unchanged.
 

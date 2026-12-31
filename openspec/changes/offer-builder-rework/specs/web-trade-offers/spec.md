@@ -126,6 +126,59 @@ The number on a picker's Filters button SHALL count what the sender changed: not
 - **WHEN** the sender turns off "Only what they want" in You give's picker and has set nothing else
 - **THEN** the button reads "Filters 1", and with the switch back on it carries no number
 
+### Requirement: One add spot per side
+Each side of the builder that can be used SHALL have exactly one control that opens its picker, named "Add from {post}" or "Add from your collection" as before. On an empty side it SHALL be the dashed box itself, with a plus and that name on screen. On a side with picks it SHALL be a tile with a plus, the size of a pick, before the loose picks and after any set cards, with the same name for assistive technology. While the partner's lists load it SHALL show and be off. On a full side it SHALL still open the picker.
+
+#### Scenario: Empty side
+- **WHEN** the sender opens the builder on "doubles" and has picked nothing
+- **THEN** You get is one dashed box that reads "Add from doubles", pressing it anywhere opens the picker, and nothing reads "Nothing yet."
+
+#### Scenario: Side with picks
+- **WHEN** You get holds a set and 6 loose picks
+- **THEN** the set's card keeps its full row, then a plus tile and the 6 picks follow in the grid, and the tile is announced as "Add from doubles"
+
+#### Scenario: Closing the picker after the first pick
+- **WHEN** a keyboard user opens the picker from the empty box, picks one objekt and chooses Done
+- **THEN** focus is on the plus tile that took the box's place
+
+#### Scenario: Closing the picker with nothing picked
+- **WHEN** they open it from the box and press Escape
+- **THEN** focus is back on the box
+
+#### Scenario: Removing the last pick
+- **WHEN** a keyboard user removes the only pick of a side
+- **THEN** the side is the dashed box again, and focus is on it
+
+#### Scenario: While loading
+- **WHEN** the partner's lists have not loaded
+- **THEN** each side's box shows and can't be pressed
+
+### Requirement: A side that can't be used
+A side that can take no objekts SHALL be its heading and the sentence that says why and what is still possible, with no box, no add spot and no count. That is You get while Offer on names a Buy post or the partner has nothing on Trade to ask for, and You give on a closed post with no want list. Picks already on such a side SHALL show with their count, their marks and Remove them, as on any side.
+
+#### Scenario: Buy post
+- **WHEN** Offer on names the Buy post "looking for" and You get holds nothing
+- **THEN** You get is its heading and the line about "looking for", which says to change Offer on to ask for objekts
+
+#### Scenario: Closed Sell post
+- **WHEN** the sender opens the builder on rin.trades's closed Sell post "spares", which has no want list
+- **THEN** You give is its heading and the line that rin.trades takes no objekts on "spares" and that a top-up can be offered
+
+#### Scenario: Picks left on it
+- **WHEN** You get holds two picks from "doubles" and the sender changes Offer on to "looking for"
+- **THEN** both picks show with "Not on looking for" and Remove them, with no plus tile, and once they are removed focus is on the side's heading
+
+### Requirement: The count beside a side
+The heading of each side SHALL carry the number of its picks alone. From 180 picks up it SHALL read "{count} of 200", so that the limit is seen before it is met. The picker's footer SHALL keep its own count.
+
+#### Scenario: A few picks
+- **WHEN** You get holds 6 objekts
+- **THEN** its heading reads "You get" and "6"
+
+#### Scenario: Close to the limit
+- **WHEN** You get goes from 179 to 180 objekts
+- **THEN** "179" becomes "180 of 200"
+
 ## MODIFIED Requirements
 
 ### Requirement: Offer builder
@@ -264,7 +317,7 @@ You give's "Only what they want" SHALL be on each time the picker opens, and tur
 - **THEN** the picker says "You hold nothing on the want list of doubles", with no button, since the switch is locked
 
 ### Requirement: Offer page layout
-From `lg` up, the page SHALL hold a narrow column, the title over a sticky part with the money ("You pay" or the top-up), the note, Sending as, the send hint and Send, beside a main area with the status line across its width and then Offer on with what the post asks and says, and You get and You give side by side. The title scrolls with the page. Back to <name> SHALL lead the page. Add SHALL open the picker in a sheet from the end edge, as wide as the main area, with the column still in view.
+From `lg` up, the page SHALL hold a narrow column, the title over a sticky part with the money ("You pay" or the top-up), the note, Sending as with Receive at, the send hint and Send, beside a main area with the status line across its width and then Offer on with what the post asks and says, and You get and You give side by side. The title scrolls with the page. Back to <name> SHALL lead the page. Add SHALL open the picker in a sheet from the end edge, as wide as the main area, with the column still in view.
 
 #### Scenario: Desktop
 - **WHEN** the sender opens rin.trades's offer page at 1440 px with 200 matches from "doubles" added under You get
@@ -283,7 +336,7 @@ From `lg` up, the page SHALL hold a narrow column, the title over a sticky part 
 - **THEN** the money stays above the note in the same column, first as "You pay" with the asking total inside it, then as Add a money top-up
 
 ### Requirement: Offer page on a phone
-Below `lg`, the page SHALL stack the title, the status line, Offer on with what the post asks and says, You get, You give, the money ("You pay" or the top-up) and the note, with Send and the send hint in a bottom bar, and the picker, and the serial dialog over it, SHALL take the full screen. The page SHALL not scroll sideways.
+Below `lg`, the page SHALL stack the title, the status line, Offer on with what the post asks and says, You get, You give, the money and the note, with Send and the send hint in a bottom bar, and the picker, and the serial dialog over it, SHALL take the full screen. On a purchase, where the two sides stack, "You pay" SHALL stand between You get and You give. The page SHALL not scroll sideways.
 
 #### Scenario: Phone
 - **WHEN** the sender opens the offer page at 390 px
@@ -295,7 +348,7 @@ Below `lg`, the page SHALL stack the title, the status line, Offer on with what 
 
 #### Scenario: Buying on a phone
 - **WHEN** the sender buys from "spares" at 390 px
-- **THEN** "You pay" directly follows the two sides, with the asking total inside it
+- **THEN** "You pay" directly follows You get, with the asking total inside it
 
 ### Requirement: Choosing the post
 A **Buy post** is a want list of the partner's on Trade, with at least one entry, that leads its own post: no have or sale list is paired with it.
@@ -611,3 +664,160 @@ Where the builder or a sent offer names the post it is on, that post's tags SHAL
 #### Scenario: Named post made without lists
 - **WHEN** Offer on offers rin.trades's Swap post "RS trade" `#P-008`, made in the composer
 - **THEN** the choice reads WTT `#P-008` RS trade, and Offer on when closed reads WTT and "RS trade"
+
+### Requirement: Picks in the builder
+Each side of the offer builder SHALL show its picks as a grid of small cards, as many a row as the side's width allows (six at 1280 px, four on a phone), each with its art, collection code and serial (or its any-copy count) and a remove button named for the objekt. The grid SHALL grow with the page rather than scroll inside its side; the column keeps the top-up, the note and Send in reach whatever the count, and on a phone Send stays in the bottom bar. A pick's warnings SHALL show with its card. Each copy picked by serial SHALL keep a card of its own, however it was picked. A collection's cards SHALL sit together, its any-copy card first and then its serials in ascending order, the collections in the order they joined the side. The plus tile stands before the loose picks (see One add spot per side).
+
+#### Scenario: Serials picked in one dialog
+- **WHEN** the sender checks SeoYeon 204Z #904 and #537 in the serial dialog, confirms, and chooses Done
+- **THEN** You get shows the plus tile and two cards side by side, SeoYeon 204Z #537 then #904, each with its own remove button, and the side counts 2
+
+#### Scenario: Any card first
+- **WHEN** You get holds SooMin 204Z #1077 and then two copies of SooMin 204Z in any serial
+- **THEN** the SooMin 204Z card marked "×2" comes first, then #1077
+
+#### Scenario: Large offer
+- **WHEN** the sender holds 24 picks under You give and 31 under You get
+- **THEN** each side shows its picks six a row at 1280 px, the page scrolls to show them all, and the column with the top-up, note and Send stays on screen
+
+#### Scenario: Remove one
+- **WHEN** the sender chooses the remove button on SeoAh 203Z #722
+- **THEN** that pick leaves the side, and the side's count drops by one
+
+#### Scenario: Several copies
+- **WHEN** You get holds 3 copies of Lynn 301A in any serial
+- **THEN** one card shows Lynn 301A marked "×3"
+
+### Requirement: Hints on an empty side
+On a post, an empty side of the offer page SHALL suggest leaving it empty only where the post's tags take such a deal (see Tags of the post an offer is on):
+- You give, on WTS: "Leave it empty to buy with money alone."
+- You get, on WTB: "Leave it empty to sell or give."
+
+The sentence SHALL be a small line with the side's dashed box, and be that button's description. Else the box SHALL stand alone. On no post both lines show. The hint SHALL not change what can be sent. In a fix, see A side a fix leaves empty; for a side that takes nothing, see A side that can't be used.
+
+#### Scenario: Swaps only
+- **WHEN** the user opens an offer on a post tagged WTT alone, open to other offers
+- **THEN** both sides are their dashed box with no line
+
+#### Scenario: Sale post
+- **WHEN** the user opens an offer on a post tagged WTS that takes objekts
+- **THEN** You give suggests buying with money alone, and You get has no line
+
+#### Scenario: Swap post that would also pay
+- **WHEN** the user opens an offer on a post tagged WTT and WTB
+- **THEN** You get suggests selling or giving, and You give has no line
+
+#### Scenario: Another post chosen
+- **WHEN** the user picks a WTS post in Offer on, after a WTT one, with both sides empty
+- **THEN** You give changes to suggest buying with money alone
+
+#### Scenario: No post
+- **WHEN** the offer is on no post
+- **THEN** each side shows its line
+
+#### Scenario: Screen reader
+- **WHEN** a screen reader user reaches You give's box on a post tagged WTS
+- **THEN** it is read as the button "Add from your collection", described by "Leave it empty to buy with money alone."
+
+### Requirement: A side a fix leaves empty
+A fix SHALL open also when nothing is left on one side or on both. While the presser would give objekts or money and get neither, the empty You get side SHALL read "You get nothing in this offer now. Add a replacement or money." While they would get objekts or money and give neither, the empty You give side SHALL read "You give nothing in this offer now. Add a replacement or money." The text SHALL stand in place of the hint about leaving the side empty, be announced, and leave the side's dashed box in place. See When an empty side was empty before.
+
+#### Scenario: Nothing left to get
+- **WHEN** mina gives two objekts for #301, #301 was traded, and mina presses Fix this offer
+- **THEN** You get reads "You get nothing in this offer now. Add a replacement or money.", no other line repeats it, and Send works
+
+#### Scenario: Nothing left to give
+- **WHEN** mina gives #80 for #301 on a post with no ratio, she traded #80 in another offer, and she presses Fix this offer
+- **THEN** You give reads "You give nothing in this offer now. Add a replacement or money." in place of the hint to buy with money alone, and Send works
+
+#### Scenario: Money covers the side
+- **WHEN** that offer also had mina pay 5,000 KRW, or she types an amount to pay
+- **THEN** You give reads as on any offer
+
+#### Scenario: Replacement added
+- **WHEN** she adds an objekt to the empty side
+- **THEN** the objekt shows in place of the text
+
+#### Scenario: Nothing left at all
+- **WHEN** a one for one offer is fixed after both objekts went
+- **THEN** both sides read as on any offer, and Send is disabled until an objekt is added
+
+#### Scenario: Not a fix
+- **WHEN** a new offer or a counter has the same picks
+- **THEN** its empty side reads as before
+
+### Requirement: Receive at in the offer builder
+For a sender with two or more linked profiles, the offer builder SHALL show "Receive at" with Sending as, beside it or under it, at every width: a choice among their linked profiles, each by its nickname or, with none, its shortened address, starting on their default profile. The recipient SHALL not see the choice before accept, and accepting SHALL add no step.
+
+#### Scenario: Two profiles
+- **WHEN** rin, with rin.main (default) and rin.alt linked, opens the offer builder for binary.bin
+- **THEN** "Receive at · rin.main" stands with Sending as, not under You get, and offers rin.main and rin.alt
+
+#### Scenario: One profile
+- **WHEN** a sender with one linked profile opens the offer builder
+- **THEN** no Receive at shows
+
+#### Scenario: Recipient sees no choice
+- **WHEN** binary.bin opens rin's offer that chose rin.alt
+- **THEN** the offer does not name rin.alt, and Accept opens no extra step
+
+### Requirement: Hidden serials stay hidden in offers
+When an entry on the recipient's list comes from a list that hides serial numbers, the offer builder's You get picker SHALL offer it only as "any copy" of its collection. Neither that entry nor the recipient's other copies of the collection SHALL be shown or pickable by serial through that entry.
+
+A request asking for a specific objekt SHALL be refused unless that objekt is reachable through an entry on a list that shows serials, or it was under You give in the offer being countered. A copy listed only on hidden-serial lists can still be asked for as any copy.
+
+Asking for any copy SHALL draw only on the copies the entries of the list the offer asks from open (see One post per offer), while the recipient still holds them, transferable and unreserved: an entry for the whole collection, on any list, opens every copy the recipient holds; otherwise the entries open the specific objekts they name, on a list that hides serials or on one that shows them. Copies the same offer asks for by serial SHALL not count toward its any-copy asks. The picker's "N available" and the most copies a request may ask for SHALL count only what is left.
+
+An any-copy item SHALL read "Any serial · N available" in You get's picker and "Any serial · N held" in You give, N being the copies the holder spares. When the same copies are not also offered by serial, as on a list that hides serials, the picked item SHALL show a count from 1 up to N under its tile, with − and + buttons and "They choose the serial"; − at 1 takes it out, and + stops at N or at the side's 200. When the collection also has copies shown by serial, that count SHALL sit in the serial dialog (see Any serial in the serial dialog), the tile SHALL read "Any serial · N more", N counting only the copies no shown serial stands for, and serials checked beside it SHALL not lower N. When every copy the ask could take is also offered by serial, the item SHALL stay a single pick, the "Any serial" checkbox in the serial dialog, and more copies are picked by serial; a count above 1 already held there SHALL show as a count that can only come down. Each copy SHALL count toward the 200, and You get SHALL list the item once with "× N" when N is more than 1, as the sent offer's card does. The offer asks for each copy as its own item. When the holder now spares fewer copies than the count, the item SHALL read "Only N available" and block Send until the count comes down. On You give, a counter's any-copy ask for several copies SHALL take that many of the sender's own copies; when they hold fewer, the copies found and the rest still waiting SHALL each be removable on their own.
+
+#### Scenario: Several copies of one collection
+- **WHEN** rin.trades lists SeoYeon 204Z for the whole collection on a list that hides serials, spares three copies, and the user picks it and presses + twice
+- **THEN** the picker reads 3, + is disabled, You get shows "SeoYeon 204Z × 3", the side counts 3, and the offer asks for three copies
+
+#### Scenario: Copies shown by serial
+- **WHEN** rin.trades lists SeoYeon 204Z for the whole collection on a list that shows serials, and spares three copies, #537, #812 and #904
+- **THEN** the picker shows one SeoYeon 204Z tile reading "Choose from 3 serials", whose serial dialog holds an "Any serial" checkbox worth one copy with no count, then a row each for #537, #812 and #904, and the user checks exact serials for more
+
+#### Scenario: Copies named on a list that shows serials
+- **WHEN** rin.trades's sale list "spares", which shows serials, names SeoYeon 204Z #537, #812 and #904 by serial, and the user checks "Any serial" in its serial dialog and sends
+- **THEN** the offer is sent asking for one copy of SeoYeon 204Z, which may be any of the three
+
+#### Scenario: Any serial beside every serial
+- **WHEN** a request asks for SeoYeon 204Z #537, #812 and #904 and one more copy of SeoYeon 204Z in any serial, and "spares" names only those three
+- **THEN** the offer is refused naming SeoYeon 204Z, and nothing is sent
+
+#### Scenario: One copy shown
+- **WHEN** "spares" names only SeoYeon 204Z #537, and no other list of rin.trades's holds SeoYeon 204Z
+- **THEN** the picker's SeoYeon 204Z tile reads "#537", choosing it picks #537 at once, and no "Any serial" is offered for it
+
+#### Scenario: Collection at a hidden-serial address
+- **WHEN** rin.trades has no list on Trade and holds three SeoYeon 204Z at a linked address that hid serials before profiles turned public, and a request asks for #537 by its objekt id
+- **THEN** the offer is refused as unlisted, and nothing is sent
+
+#### Scenario: Hidden list in the picker
+- **WHEN** rin.trades's have list hides serials and lists SeoYeon 204Z #537, and the user opens You get
+- **THEN** the picker shows SeoYeon 204Z as "Any serial · 1 available", with no serial and no specific copies
+
+#### Scenario: Same collection on a visible list
+- **WHEN** rin.trades also lists SeoYeon 204Z #812 and #904 on the sale list "spares", which shows serials, and the sender changes Offer on to "spares"
+- **THEN** the picker shows one SeoYeon 204Z tile reading "Choose from 2 serials", with no "Any serial · 1 more" for the hidden list's entry, and its serial dialog holds an "Any serial" checkbox worth one copy above the rows for #812 and #904
+
+#### Scenario: Serials checked beside the hidden count
+- **WHEN** rin.trades's hidden-serial list "quiet haves" names two SooMin 204Z, its sale list "spares" shows SooMin 204Z #615 and #1077, and a request on "spares" asks for #615, #1077 and two more copies of SooMin 204Z in any serial
+- **THEN** the offer is refused naming SooMin 204Z, and nothing is sent: the two copies only "quiet haves" opens are on another post
+
+#### Scenario: Listed one, holds three
+- **WHEN** rin.trades's hidden-serial list names one SeoYeon 204Z, and rin.trades holds three spare copies, none listed elsewhere
+- **THEN** the picker shows "Any serial · 1 available", its count stops at 1, and a request for two copies is refused
+
+#### Scenario: Listed token gone
+- **WHEN** the only SeoYeon 204Z a hidden-serial list names has left rin.trades's wallet
+- **THEN** the picker shows no SeoYeon 204Z from that list, even if rin.trades holds other copies
+
+#### Scenario: Specific request through the API
+- **WHEN** a request asks for SeoYeon 204Z #537 by its objekt id, and it is listed only on rin.trades's hidden-serial list
+- **THEN** the offer is refused as unlisted, and nothing is sent
+
+#### Scenario: Counter keeps a shown objekt
+- **WHEN** rin.trades offers SeoYeon 204Z #537 under You give, and the user counters, keeping it under You get
+- **THEN** the counter is sent, even though #537 is on a hidden-serial list
