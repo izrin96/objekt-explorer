@@ -1,6 +1,6 @@
-import type { Tx } from "@repo/db";
-import { offer } from "@repo/db/schema";
-import { and, eq, gt, or, sql } from "drizzle-orm";
+import { db, type Tx } from "@repo/db";
+import { offer, offerItem } from "@repo/db/schema";
+import { and, eq, gt, inArray, ne, or, sql } from "drizzle-orm";
 
 import { offerNotes } from "../../lib/offer-notes";
 import type { OfferCancelReason } from "../../schemas/offer";
@@ -17,6 +17,20 @@ export const cancelledColumns = {
 /** Open offers matching `where`: what `cancelOpenOffers` would cancel. */
 export const openOffersWhere = (where: ReturnType<typeof and>) =>
   and(eq(offer.status, "open"), gt(offer.expiresAt, sql`now()`), where);
+
+export const endedByAccept = (offerId: number, objektIds: string[]) =>
+  openOffersWhere(
+    and(
+      ne(offer.id, offerId),
+      inArray(
+        offer.id,
+        db
+          .select({ id: offerItem.offerId })
+          .from(offerItem)
+          .where(inArray(offerItem.objektId, objektIds)),
+      ),
+    ),
+  );
 
 /**
  * Cancels every open offer matching `where` with `reason`, notifying both parties of each,

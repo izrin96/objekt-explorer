@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioPrimitive } from "@/components/ui/radio-group";
 import {
@@ -54,19 +56,31 @@ export function RuleSelect({
 export function ChipGroup({
   label,
   description,
+  note,
   children,
 }: {
   label: string;
   description?: string;
+  /** a line under the chips */
+  note?: string;
   children: React.ReactNode;
 }) {
+  const noteId = useId();
   return (
-    <fieldset className="flex min-w-0 flex-col gap-1.5">
+    <fieldset
+      aria-describedby={note ? noteId : undefined}
+      className="flex min-w-0 flex-col gap-1.5"
+    >
       <legend className="mb-1.5 text-sm font-medium">{label}</legend>
       {description ? (
         <p className="text-muted-foreground -mt-1 text-xs text-pretty">{description}</p>
       ) : null}
       <div className="flex flex-wrap gap-1.5">{children}</div>
+      {note ? (
+        <p id={noteId} className="text-muted-foreground text-xs text-pretty">
+          {note}
+        </p>
+      ) : null}
     </fieldset>
   );
 }

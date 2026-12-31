@@ -37,7 +37,7 @@ import { RuleFace } from "./rule-face";
 import { mergeRulePages, ruleColumns, ruleRows } from "./rule-layout";
 import { RuleMenuItems } from "./rule-menu-items";
 import { useRuleFaceText } from "./use-rule-face-text";
-import { shortNo, useRuleText } from "./words";
+import { emptyRuleText, fadedNote, shortNo, useRuleText } from "./words";
 
 type Rule = Awaited<ReturnType<typeof client.list.rules>>[number];
 
@@ -241,7 +241,7 @@ function RuleRow({
           <h3 className="px-3 pt-3 pb-2 text-sm font-medium text-pretty wrap-anywhere">
             {ruleText(rule)}
           </h3>
-          <RuleObjekts slug={list.slug} ruleId={rule.id} owner={isOwner} />
+          <RuleObjekts slug={list.slug} rule={rule} owner={isOwner} />
         </div>
       </CollapsiblePanel>
       {isOwner ? (
@@ -267,8 +267,8 @@ function RuleRow({
   );
 }
 
-function RuleObjekts({ slug, ruleId, owner }: { slug: string; ruleId: number; owner: boolean }) {
-  const query = useInfiniteQuery(ruleObjektsOptions(slug, ruleId));
+function RuleObjekts({ slug, rule, owner }: { slug: string; rule: Rule; owner: boolean }) {
+  const query = useInfiniteQuery(ruleObjektsOptions(slug, rule.id));
 
   if (query.isPending) {
     return (
@@ -284,7 +284,7 @@ function RuleObjekts({ slug, ruleId, owner }: { slug: string; ruleId: number; ow
   }
   const groups = mergeRulePages(query.data.pages);
   if (groups.length === 0 && !query.hasNextPage) {
-    return <p className="text-muted-foreground px-3 pb-3 text-sm">{m.rule_no_collections()}</p>;
+    return <p className="text-muted-foreground px-3 pb-3 text-sm">{emptyRuleText(rule.version)}</p>;
   }
 
   return (
@@ -297,9 +297,7 @@ function RuleObjekts({ slug, ruleId, owner }: { slug: string; ruleId: number; ow
         isError={query.isFetchNextPageError}
         fetchNextPage={() => void query.fetchNextPage({ cancelRefetch: false })}
       />
-      <p className="text-muted-foreground text-xs">
-        {owner ? m.rule_faded_note() : m.rule_faded_note_theirs()}
-      </p>
+      <p className="text-muted-foreground text-xs">{fadedNote(rule.version, owner)}</p>
     </div>
   );
 }

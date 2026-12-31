@@ -7,7 +7,7 @@
  *   PGOPTIONS='-c default_transaction_read_only=on' INDEXER_RPC_ENDPOINT=<a Base endpoint> \
  *     bun run --env-file=../../.env src/script/reprint-report.ts
  *
- * Each grid costs one RPC call, so a public endpoint makes this slow.
+ * Lock times and receipts are read by RPC, so a public endpoint makes this slow.
  */
 import { db } from "@repo/db";
 import { indexer } from "@repo/db/indexer";
@@ -19,9 +19,9 @@ import { readSpan, settledUntil, SPAN_MS } from "@/lib/reprint-db";
 import {
   type Decision,
   decideReprints,
-  REPRINT_SALES,
   COSMO_REPRINT_VARIANT,
   REPRINTS_FROM,
+  SOLD_CLASSES,
 } from "@/lib/reprint-rule";
 
 const SAMPLE = 20;
@@ -70,7 +70,6 @@ const differing: string[] = [];
 const undecided: string[] = [];
 const outsideSale: string[] = [];
 const oddWords = new Map<string, number>();
-const SOLD_CLASSES = new Set(REPRINT_SALES.map((sale) => sale.class));
 
 for (let from = REPRINTS_FROM; from < until; from += SPAN_MS) {
   const to = Math.min(from + SPAN_MS, until);
@@ -129,6 +128,6 @@ list(
   "Cosmo says reprint, but the rule does not cover the objekt or it was minted too recently",
   unjudged.map((row) => `${row.id} ${row.slug}, ${row.mintedAt}`),
 );
-list("Specials with no grid found", undecided);
-list("First and Double minted outside their sale with no spin before them", outsideSale);
+list("Specials with no grid found, or one of several that differ", undecided);
+list("First and Double with no spin before them and no sale they were paid in", outsideSale);
 process.exit(0);

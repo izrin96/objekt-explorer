@@ -2,6 +2,7 @@ import type { ValidObjekt } from "@repo/lib/types/objekt";
 import type { ReactNode } from "react";
 
 import { ObjektArtwork } from "@/features/objekt/objekt-artwork";
+import { VersionChip } from "@/features/objekt/reprint-chip";
 import { cn } from "@/lib/utils";
 
 import type { RuleFaceText } from "./rule-face-text";
@@ -52,6 +53,7 @@ export function RuleFace({
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm font-medium">
           <span className="min-w-0 text-pretty wrap-anywhere">{text.name}</span>
+          <VersionChip version={text.version} />
           {chip}
         </span>
         <span className="text-muted-foreground text-xs text-pretty wrap-anywhere">

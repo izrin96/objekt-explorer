@@ -21,6 +21,7 @@ import { ownedCopiesOf, readCollections, readHandAdded } from "./entries";
 import { lockList } from "./lock";
 import { touchList } from "./shared";
 import { writeSideAsks } from "./version-asks";
+import { dropCovered } from "./wants";
 
 type ImportList = Pick<List, "id" | "listType" | "isProfileBind" | "profileAddress" | "ratio"> & {
   post: ListPost;
@@ -41,7 +42,9 @@ export async function saveImport(list: ImportList, rows: ImportRow[], reprices: 
     const handAdded = await readHandAdded(tx, list.id);
     const planned = planImport(list, rows, found, handAdded, reprices);
     await writeSideAsks(tx, list.id, planned.asks);
-    return { plan: planned, added: (await insertCopyRows(tx, list.id, planned.entries)).length };
+    const inserted = await insertCopyRows(tx, list.id, planned.entries);
+    if (list.listType === "want") await dropCovered(tx, list.id);
+    return { plan: planned, added: inserted.length };
   });
   if (added > 0 || plan.repriced.length > 0) await touchList([list.id]);
   return toResult(plan, added);

@@ -15,6 +15,7 @@ import {
 } from "../schemas/offer";
 import { createOffer, offerViews, respondToOffer } from "../services/offer";
 import { acceptOffer } from "../services/offer/accept";
+import { acceptEnds } from "../services/offer/accept-ends";
 import { answerCancel, askCancel, withdrawCancel } from "../services/offer/cancel-request";
 import { confirmLeg } from "../services/offer/confirm";
 import { offerFix } from "../services/offer/fix";
@@ -61,6 +62,13 @@ export const offerRouter = {
     .input(offerIdInputSchema)
     .handler(async ({ input: { offerId }, context: { session } }) =>
       acceptOffer(session.user.id, offerId),
+    ),
+
+  /** The caller's other open offers that accepting this one would cancel. */
+  acceptEnds: authed
+    .input(offerIdInputSchema)
+    .handler(async ({ input: { offerId }, context: { session } }) =>
+      acceptEnds(session.user.id, offerId),
     ),
 
   decline: authed

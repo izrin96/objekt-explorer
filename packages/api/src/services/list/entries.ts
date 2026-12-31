@@ -28,6 +28,7 @@ import { isReprint } from "../objekt/reprint";
 import { lockList } from "./lock";
 import { touchList } from "./shared";
 import { readVersionRows, writeSideAsks } from "./version-asks";
+import { dropCovered, writeVersions } from "./wants";
 
 type AddableList = Pick<List, "id" | "listType" | "isProfileBind" | "profileAddress">;
 
@@ -225,21 +226,6 @@ const insertWants = (
       .returning(),
   );
 
-async function writeVersions(
-  tx: Tx,
-  updates: readonly { id: number; version: ObjektVersion | null }[],
-) {
-  if (updates.length === 0) return;
-  await tx.execute(sql`
-    UPDATE list_entries e SET version = v.version
-    FROM unnest(
-      ${sql.param(updates.map((row) => row.id))}::int[],
-      ${sql.param(updates.map((row) => row.version))}::text[]
-    ) AS v(id, version)
-    WHERE e.id = v.id
-  `);
-}
-
 async function addWants(
   listId: number,
   wants: { slug: string; version: ObjektVersion | null }[],
@@ -260,7 +246,9 @@ async function addWants(
       wants.map((want) => want.version),
     );
     await writeVersions(tx, turn);
-    return { rows: await insertWants(tx, listId, add), turned, ...counts };
+    const rows = await insertWants(tx, listId, add);
+    await dropCovered(tx, listId);
+    return { rows, turned, ...counts };
   });
   if (added.rows.length > 0 || added.turned > 0) await touchList([listId]);
   return added;

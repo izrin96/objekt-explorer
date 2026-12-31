@@ -38,6 +38,7 @@ import { ownedCopiesOf, readCollections, readHandAdded } from "./entries";
 import { lockList } from "./lock";
 import { copyRulesIntoTx, copyRulesTx } from "./rules";
 import { countHeldSets, fetchSetRows, writeSets } from "./sets";
+import { dropCovered } from "./wants";
 
 type CopyTarget = Pick<
   z.infer<typeof copyPreviewInputSchema>,
@@ -177,6 +178,7 @@ export async function writeCopy(
     }
     if (listType === "want" && source.listType === "want") {
       await copyRulesTx(tx, source.id, created.id);
+      await dropCovered(tx, created.id);
     }
     return { changed: created.changed, slug: created.slug, setCounts: counts };
   });
@@ -232,6 +234,7 @@ export async function writeCopyInto(
     if (target.listType === "want" && source.listType === "want") {
       await copyRulesIntoTx(tx, source.id, target.id);
     }
+    if (target.listType === "want") await dropCovered(tx, target.id);
     return counts;
   });
 }

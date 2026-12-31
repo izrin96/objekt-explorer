@@ -1,0 +1,76 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3cd2e0fa-73f5-43bc-a057-f6a9be5838f9",
+  "prevIds": [
+    "5992f9ca-a91b-4571-9d20-f630eeffee20"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "list_rule",
+        "version"
+      ],
+      "writes": [
+        "s|col|public.list_rule.version",
+        "n|col|public.list_rule.version",
+        "e|col|public.list_rule.version"
+      ],
+      "reads": [
+        "n|tbl|public.list_rule",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "list_rule"
+      ],
+      "writes": [
+        "s|ck|public.list_rule.list_rule_version_check",
+        "n|ck|public.list_rule.list_rule_version_check",
+        "e|ck|public.list_rule.list_rule_version_check",
+        "n|con|public.list_rule.list_rule_version_check"
+      ],
+      "reads": [
+        "n|tbl|public.list_rule",
+        "n|sch|public",
+        "n|col|public.list_rule.version"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "list_rule",
+        "name": "version",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "list_rule",
+        "name": "list_rule_version_check",
+        "value": "\"version\" IN ('original', 'reprint')",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

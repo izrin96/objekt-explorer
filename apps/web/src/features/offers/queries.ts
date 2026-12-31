@@ -147,6 +147,9 @@ export const tradeOptions = (tradeId: number, live = true) =>
     retry: retryUnlessRefused,
   });
 
+export const acceptEndsOptions = (offerId: number, enabled: boolean) =>
+  orpc.offer.acceptEnds.queryOptions({ input: { offerId }, enabled, staleTime: 0 });
+
 const offerListKeys = [
   orpc.offer.mine.key(),
   orpc.offer.trade.key(),
@@ -154,6 +157,8 @@ const offerListKeys = [
 ] as const;
 
 export function invalidateOfferLists(queryClient: QueryClient) {
+  // not awaited: an accept waits for this function, and must not wait for this read
+  void queryClient.invalidateQueries({ queryKey: orpc.offer.acceptEnds.key() });
   return Promise.all([
     ...offerListKeys.map((queryKey) => queryClient.invalidateQueries({ queryKey })),
     // the builder names the open offer: read again when it next opens, never under a draft

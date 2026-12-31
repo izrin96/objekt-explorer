@@ -18,6 +18,9 @@ import {
 
 const MEMBERS = ["Lynn", "YooYeon", "NaKyoung", "Nien"];
 
+const slugsOf = (rule: ListRuleDef, collections: RuleCollection[], held = new Set<string>()) =>
+  expandRule(rule, collections, held).wants.map((want) => want.slug);
+
 function cols(season: string, no: string, cls: string, members = MEMBERS): RuleCollection[] {
   return members.map((member) => ({
     slug: `${season}-${member}-${no}`.toLowerCase(),
@@ -62,13 +65,14 @@ const third = parse({
 describe("expandRule", () => {
   test("any member of a collection wants every member, online only, whatever the prio", () => {
     const out = expandRule(anyCc366, CREAM, new Set());
-    expect(out.slugs).toEqual(cols("Cream02", "366Z", "Double").map((c) => c.slug));
+    expect(out.wants.map((w) => w.slug)).toEqual(
+      cols("Cream02", "366Z", "Double").map((c) => c.slug),
+    );
     expect(out).toMatchObject({ covers: 4, owned: 0, canMatch: 4 });
   });
 
   test("class, season and edition picks that edition of that season", () => {
-    const out = expandRule(third, CREAM, new Set());
-    expect(out.slugs).toEqual([
+    expect(slugsOf(third, CREAM)).toEqual([
       ...cols("Cream02", "117Z", "First").map((c) => c.slug),
       ...cols("Cream02", "120Z", "First").map((c) => c.slug),
     ]);
@@ -83,7 +87,7 @@ describe("expandRule", () => {
 
   test("chosen members narrow a set", () => {
     const rule = parse({ ...third, members: ["Lynn", "Nien"] });
-    expect(expandRule(rule, CREAM, new Set()).slugs).toEqual([
+    expect(slugsOf(rule, CREAM)).toEqual([
       "cream02-lynn-117z",
       "cream02-nien-117z",
       "cream02-lynn-120z",
@@ -94,7 +98,7 @@ describe("expandRule", () => {
   test("skip owned drops held slugs but still counts them", () => {
     const held = new Set(["cream02-lynn-366z", "cream02-nien-366z"]);
     const out = expandRule(anyCc366, CREAM, held);
-    expect(out.slugs).toEqual(["cream02-yooyeon-366z", "cream02-nakyoung-366z"]);
+    expect(out.wants.map((w) => w.slug)).toEqual(["cream02-yooyeon-366z", "cream02-nakyoung-366z"]);
     expect(out).toMatchObject({ covers: 4, owned: 2, canMatch: 2 });
   });
 
@@ -136,7 +140,7 @@ describe("any class", () => {
 
   test("any class keeps the season and members", () => {
     const rule = parse({ ...everything, season: "Binary02", members: ["Lynn"] });
-    expect(expandRule(rule, CREAM, new Set()).slugs).toEqual(["binary02-lynn-117z"]);
+    expect(slugsOf(rule, CREAM)).toEqual(["binary02-lynn-117z"]);
   });
 
   test("an older tab's class still parses, and any class takes no edition", () => {
@@ -283,5 +287,85 @@ describe("ruleObjektsInputSchema", () => {
     expect(ruleObjektsInputSchema.safeParse({ slug: "wants", ruleId: 4, cursor: "" }).success).toBe(
       false,
     );
+  });
+});
+
+describe("rule version", () => {
+  const BINARY = cols("Binary01", "107Z", "First", ["JiWoo"]);
+  const BOTH = [...BINARY, ...cols("Cream02", "107Z", "First", ["JiWoo"])];
+  const ask = (season: string | null, version?: string | null) => ({
+    kind: "set",
+    artist: "triples",
+    season,
+    class: "First",
+    version,
+  });
+  const versions = (season: string | null, version?: string | null) =>
+    expandRule(parse(ask(season, version)), BOTH, new Set()).wants.map((w) => [w.slug, w.version]);
+  const binary = "binary01-jiwoo-107z";
+  const cream = "cream02-jiwoo-107z";
+
+  test("Any asks for no version", () => {
+    expect(versions("Binary01", null)).toEqual([[binary, null]]);
+    expect(versions("Cream02", null)).toEqual([[cream, null]]);
+    expect(versions(null, null)).toEqual([
+      [binary, null],
+      [cream, null],
+    ]);
+  });
+
+  test("Original asks Any of a collection that can't be a reprint", () => {
+    expect(versions("Binary01", "original")).toEqual([[binary, "original"]]);
+    expect(versions("Cream02", "original")).toEqual([[cream, null]]);
+    expect(versions(null, "original")).toEqual([
+      [binary, "original"],
+      [cream, null],
+    ]);
+  });
+
+  test("RS asks for the reprint, and is dropped where there are none", () => {
+    expect(versions("Binary01", "reprint")).toEqual([[binary, "reprint"]]);
+    expect(versions("Cream02", "reprint")).toEqual([[cream, null]]);
+    expect(parse(ask("Cream02", "reprint")).version).toBeNull();
+    expect(parse(ask(null, "reprint")).version).toBe("reprint");
+    expect(parse({ ...ask(null, "reprint"), artist: "idntt" }).version).toBeNull();
+  });
+
+  test("an input with no version adds Any and keeps an updated rule's", () => {
+    const input = listRuleInputSchema.parse(ask("Binary01"));
+    expect(ruleDef(input).version).toBeNull();
+    expect(ruleDef(input, "reprint").version).toBe("reprint");
+    expect(ruleDef({ ...input, version: null }, "reprint").version).toBeNull();
+    const moved = listRuleInputSchema.parse(ask("Cream02"));
+    expect(ruleDef(moved, "reprint").version).toBeNull();
+  });
+
+  test("the full wording ends in the version", () => {
+    expect(ruleLabel(parse(ask("Binary01", "reprint")))).toBe(
+      "tripleS · Binary01 · FCO · any member · RS",
+    );
+    const b107 = {
+      kind: "collection",
+      artist: "triples",
+      season: "Binary01",
+      collectionNo: "107Z",
+    };
+    expect(ruleLabel(parse({ ...b107, version: "original" }))).toBe(
+      "tripleS · B107 · any member · Original",
+    );
+  });
+
+  test("an export line carries it before the prio", () => {
+    expect(ruleLine(parse(ask("Binary01", "reprint")))).toBe("any Binary01 FCO (RS)");
+    const b107 = {
+      kind: "collection",
+      artist: "triples",
+      season: "Binary01",
+      collectionNo: "107Z",
+    };
+    expect(ruleLine(parse({ ...b107, prio: ["JiWoo"], version: "original" }))).toBe(
+      "any B107 (Original) (prio JiWoo)",
+    );
+    expect(ruleLine(parse(ask("Binary01")))).toBe("any Binary01 FCO");
   });
 });

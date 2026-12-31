@@ -27,6 +27,7 @@ import {
   ruleInputOf,
   seasonFor,
   seasonOptions,
+  seasonPatch,
   seasonsOf,
   toggle,
   toInput,
@@ -45,6 +46,7 @@ const collectionDraft = (patch: Partial<RuleDraft> = {}): RuleDraft => ({
   members: [],
   prio: ["SeoYeon"],
   skipOwned: false,
+  version: null,
   ...patch,
 });
 
@@ -58,6 +60,7 @@ const setDraft = (patch: Partial<RuleDraft> = {}): RuleDraft => ({
   members: ["SeoYeon", "Jiwoo"],
   prio: [],
   skipOwned: true,
+  version: null,
   ...patch,
 });
 
@@ -77,6 +80,7 @@ describe("toInput, collection rule", () => {
       collectionNo: "366Z",
       prio: ["SeoYeon"],
       skipOwned: false,
+      version: null,
     });
     expect(input?.artist).toBe("triples");
   });
@@ -104,6 +108,7 @@ describe("toInput, set rule", () => {
       editions: [1, 3],
       members: ["SeoYeon", "Jiwoo"],
       skipOwned: true,
+      version: null,
     });
   });
 
@@ -147,6 +152,7 @@ describe("fromRule", () => {
     members: [],
     prio: [],
     skipOwned: true,
+    version: null,
   };
 
   test("restores the artist's name, or falls back to the first artist", () => {
@@ -187,6 +193,17 @@ describe("toInput and fromRule round trip", () => {
     const other = collectionDraft({ cls: "Double" });
     expect(fromRule(defOf(other), ARTISTS)).toEqual({ ...other, cls: "First" });
   });
+
+  test("a version comes back, from either kind", () => {
+    for (const version of ["original", "reprint"] as const) {
+      const set = setDraft({ season: "Binary01", version });
+      expect(fromRule(defOf(set), ARTISTS)).toEqual(set);
+      const collection = collectionDraft({ season: null, collectionNo: "107", version });
+      const one = { ...collection, season: "Binary01" };
+      expect(fromRule(defOf(one), ARTISTS)).toEqual(one);
+      expect(ruleDef(ruleInputOf(defOf(one))!).version).toBe(version);
+    }
+  });
 });
 
 describe("newDraft", () => {
@@ -201,6 +218,7 @@ describe("newDraft", () => {
       members: [],
       prio: [],
       skipOwned: true,
+      version: null,
     });
   });
 
@@ -297,6 +315,7 @@ describe("kindPatch", () => {
     expect(kindPatch(setDraft({ season: null }), "collection", seasons)).toEqual({
       kind: "collection",
       season: "Cream02",
+      version: null,
     });
   });
 
@@ -304,6 +323,7 @@ describe("kindPatch", () => {
     expect(kindPatch(collectionDraft({ season: null }), "set", seasons)).toEqual({
       kind: "set",
       season: null,
+      version: null,
     });
   });
 
@@ -346,6 +366,31 @@ describe("artistPatch", () => {
     expect(artistPatch(setDraft({ cls: "Double" }), "artms", { ...next, classes: [] }).cls).toBe(
       "Double",
     );
+  });
+});
+
+describe("a version that no longer applies", () => {
+  const rs = setDraft({ season: "Binary01", version: "reprint" });
+  const next = { seasons: ["Binary01", "Cream02"], classes: ["First"] };
+
+  test("stays on any season and on a season with reprints", () => {
+    expect(seasonPatch(rs, null).version).toBe("reprint");
+    expect(seasonPatch(rs, "Atom01").version).toBe("reprint");
+  });
+
+  test("goes back to Any on a season without reprints", () => {
+    expect(seasonPatch(rs, "Cream02")).toEqual({ season: "Cream02", version: null });
+  });
+
+  test("goes back to Any on an artist without reprints, and stays on one with them", () => {
+    expect(artistPatch(rs, "idntt", next).version).toBeNull();
+    expect(artistPatch(rs, "artms", next).version).toBe("reprint");
+  });
+
+  test("goes back to Any when the kind picks a season without reprints", () => {
+    const any = { ...rs, season: null };
+    expect(kindPatch(any, "collection", next.seasons).version).toBeNull();
+    expect(kindPatch(any, "collection", ["Binary01"]).version).toBe("reprint");
   });
 });
 
@@ -420,6 +465,7 @@ describe("ruleInputOf", () => {
       members: [],
       prio: ["Nien"],
       skipOwned: true,
+      version: null,
     };
     const input = ruleInputOf(rule);
     expect(input).toEqual({
@@ -429,6 +475,7 @@ describe("ruleInputOf", () => {
       collectionNo: "101A",
       prio: ["Nien"],
       skipOwned: true,
+      version: null,
     });
     expect(
       ruleDef(updateRuleInputSchema.parse({ slug: "s", ruleId: 1, rule: input }).rule),
@@ -446,6 +493,7 @@ describe("ruleInputOf", () => {
       members: ["Lynn"],
       prio: [],
       skipOwned: false,
+      version: null,
     };
     expect(
       ruleDef(updateRuleInputSchema.parse({ slug: "s", ruleId: 1, rule: ruleInputOf(rule) }).rule),

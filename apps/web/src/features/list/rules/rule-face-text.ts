@@ -1,4 +1,5 @@
 import { type ListRuleDef, ruleParts } from "@repo/api/schemas/list-rule";
+import type { ObjektVersion } from "@repo/lib/reprint";
 
 import { formatCount } from "@/lib/number";
 import { joinList } from "@/lib/text";
@@ -6,6 +7,7 @@ import { m } from "@/paraglide/messages";
 
 export type RuleFaceText = {
   name: string;
+  version: ObjektVersion | null;
   about: string | null;
   count: string;
   viewerHasSome: boolean;
@@ -27,6 +29,7 @@ export function ruleFaceText(
   const countIsViewers = viewerHasSome && matched !== sideMatched;
   return {
     name: m.trade_rule_any({ what: what || artist }),
+    version: rule.version,
     about: [what && artist, namesMembers && title].filter(Boolean).join(" · ") || null,
     count: countIsViewers
       ? m.trade_list_count_you_have({ count: formatCount(matched) })
