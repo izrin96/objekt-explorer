@@ -16,6 +16,7 @@ const rule = (over: Partial<ListRuleDef>): ListRuleDef => ({
   members: [],
   prio: [],
   skipOwned: true,
+  version: null,
   ...over,
 });
 const cc366 = rule({ kind: "collection", season: "Cream02", collectionNo: "366Z" });
@@ -104,5 +105,11 @@ describe("ruleFaceText", () => {
     const text = ruleFaceText(rule({}), { total: 2711, matched: 9 });
     check([text.count, text.countIsViewers]).toEqual(["9 you have", true]);
     check(ruleFaceText(rule({}), { total: 2711 }).countIsViewers).toBe(false);
+  });
+
+  test("carries the version beside the name, which stays as it is", () => {
+    const text = ruleFaceText(rule({ season: "Binary01", version: "reprint" }), { total: 4 });
+    check(text.version).toBe("reprint");
+    check(text.name).toBe(ruleFaceText(rule({ season: "Binary01" }), { total: 4 }).name);
   });
 });

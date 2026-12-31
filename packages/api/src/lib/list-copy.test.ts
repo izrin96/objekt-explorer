@@ -243,6 +243,7 @@ describe("rulesNotHeld", () => {
     members: [],
     prio: [],
     skipOwned: true,
+    version: null,
     ...extra,
   });
 
@@ -261,6 +262,11 @@ describe("rulesNotHeld", () => {
 
   test("keeps one of two identical source rules", () => {
     expect(rulesNotHeld([rule("101"), rule("101")], [])).toHaveLength(1);
+  });
+
+  test("a difference in version is another rule", () => {
+    const rs = rule("101", { version: "reprint" });
+    expect(rulesNotHeld([rs, rule("101", { version: "original" })], [rule("101")])).toHaveLength(2);
   });
 });
 

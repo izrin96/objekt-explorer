@@ -15,6 +15,10 @@ const reprintSeasons: readonly string[] = REPRINT_2026.seasons;
 
 export const hasReprints = (artist: ValidObjekt["artist"]) => reprintArtists.includes(artist);
 
+/** a null season is any season */
+export const seasonHasReprints = (artist: string, season: string | null) =>
+  reprintArtists.includes(artist) && (season === null || reprintSeasons.includes(season));
+
 export function canBeReprint(c: Pick<ValidObjekt, "artist" | "season" | "onOffline">): boolean {
   return c.onOffline === "online" && hasReprints(c.artist) && reprintSeasons.includes(c.season);
 }

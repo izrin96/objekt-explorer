@@ -6,6 +6,7 @@ import {
 } from "@repo/api/schemas/list-rule";
 import { type FollowedRatio, ownRatioOf } from "@repo/api/schemas/trade-ratio";
 import type { ValidArtist } from "@repo/cosmo/types/common";
+import { seasonHasReprints } from "@repo/lib/reprint";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDeferredValue, useId, useState } from "react";
 
@@ -34,6 +35,8 @@ import { Switch } from "@/components/ui/switch";
 import { toastManager } from "@/components/ui/toast";
 import { useCosmoArtist } from "@/features/artist/use-cosmo-artist";
 import { FilterToggle } from "@/features/filters/filter-toggle";
+import { versionName } from "@/features/objekt/reprint";
+import { ReprintChip } from "@/features/objekt/reprint-chip";
 import { client, orpc } from "@/lib/orpc";
 import { refusalText } from "@/lib/refusal";
 import { m } from "@/paraglide/messages";
@@ -53,6 +56,7 @@ import {
   previewIsCurrent,
   type RuleDraft,
   seasonOptions,
+  seasonPatch,
   seasonsOf,
   toggle,
   toInput,
@@ -61,6 +65,7 @@ import {
 import { ChipGroup, RuleKindRadio, RuleSelect } from "./rule-fields";
 import { RulePreview } from "./rule-preview";
 import { useFocusAfterDone } from "./use-focus-after-done";
+import { versionWord } from "./words";
 
 export function RuleDialog({
   slug,
@@ -242,7 +247,7 @@ export function RuleForm({
             label={m.rule_season()}
             value={draft.season ?? ANY}
             options={seasonOptions(draft.kind, seasons)}
-            onChange={(season) => set({ season: season === ANY ? null : season })}
+            onChange={(season) => set(seasonPatch(draft, season === ANY ? null : season))}
           />
           {draft.kind === "collection" ? (
             <div className="flex flex-col gap-1.5">
@@ -274,6 +279,34 @@ export function RuleForm({
                 onPressedChange={() => set({ editions: toggle(draft.editions, edition) })}
               />
             ))}
+          </ChipGroup>
+        ) : null}
+
+        {seasonHasReprints(draft.artist.toLowerCase(), draft.season) ? (
+          <ChipGroup
+            label={m.filter_version()}
+            note={draft.version === "reprint" ? m.rule_version_rs() : undefined}
+          >
+            <FilterToggle
+              label={m.want_version_any()}
+              pressed={draft.version === null}
+              onPressedChange={() => set({ version: null })}
+            />
+            <FilterToggle
+              label={m.objekt_original()}
+              pressed={draft.version === "original"}
+              onPressedChange={() => set({ version: "original" })}
+            />
+            <FilterToggle
+              label={
+                <>
+                  <ReprintChip decorative />
+                  <span className="sr-only">{versionName("RS", "reprint")}</span>
+                </>
+              }
+              pressed={draft.version === "reprint"}
+              onPressedChange={() => set({ version: "reprint" })}
+            />
           </ChipGroup>
         ) : null}
 
@@ -313,7 +346,9 @@ export function RuleForm({
           <span className="flex min-w-0 flex-col gap-0.5">
             <span className="text-sm font-medium">{m.rule_skip_owned()}</span>
             <span className="text-muted-foreground text-xs text-pretty">
-              {m.rule_skip_owned_desc()}
+              {draft.version === null
+                ? m.rule_skip_owned_desc()
+                : m.rule_skip_owned_version({ version: versionWord(draft.version) })}
             </span>
           </span>
           <Switch

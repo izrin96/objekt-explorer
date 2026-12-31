@@ -1,6 +1,7 @@
 import type { filterDataOutputSchema } from "@repo/api/schemas/config";
 import { type ListRuleDef, type ListRuleInput, ruleHasEditions } from "@repo/api/schemas/list-rule";
 import type { ValidArtist } from "@repo/cosmo/types/common";
+import { type ObjektVersion, seasonHasReprints } from "@repo/lib/reprint";
 import type * as z from "zod";
 
 import { m } from "@/paraglide/messages";
@@ -23,6 +24,7 @@ export type RuleDraft = {
   members: string[];
   prio: string[];
   skipOwned: boolean;
+  version: ObjektVersion | null;
 };
 
 export function toInput(draft: RuleDraft): ListRuleInput | null {
@@ -37,6 +39,7 @@ export function toInput(draft: RuleDraft): ListRuleInput | null {
       collectionNo: `${digits}Z`,
       prio: draft.prio,
       skipOwned: draft.skipOwned,
+      version: draft.version,
     };
   }
   return {
@@ -47,6 +50,7 @@ export function toInput(draft: RuleDraft): ListRuleInput | null {
     editions: ruleHasEditions(draft.artist, draft.cls) ? draft.editions : [],
     members: draft.members,
     skipOwned: draft.skipOwned,
+    version: draft.version,
   };
 }
 
@@ -60,6 +64,7 @@ export function ruleInputOf(rule: ListRuleDef): ListRuleInput | null {
       collectionNo: rule.collectionNo,
       prio: rule.prio,
       skipOwned: rule.skipOwned,
+      version: rule.version,
     };
   }
   return {
@@ -70,6 +75,7 @@ export function ruleInputOf(rule: ListRuleDef): ListRuleInput | null {
     editions: rule.editions,
     members: rule.members,
     skipOwned: rule.skipOwned,
+    version: rule.version,
   };
 }
 
@@ -84,6 +90,7 @@ export function fromRule(rule: ListRuleDef, artists: ValidArtist[]): RuleDraft {
     members: rule.members,
     prio: rule.prio,
     skipOwned: rule.skipOwned,
+    version: rule.version,
   };
 }
 
@@ -101,6 +108,7 @@ export function newDraft(artist: ValidArtist, seasons: readonly string[]): RuleD
     members: [],
     prio: [],
     skipOwned: true,
+    version: null,
   };
 }
 
@@ -123,12 +131,20 @@ export const seasonFor = (
   seasons: readonly string[],
 ) => (kind === "collection" && season === null ? (seasons.at(-1) ?? null) : season);
 
+const versionFor = (version: ObjektVersion | null, artist: ValidArtist, season: string | null) =>
+  seasonHasReprints(artist.toLowerCase(), season) ? version : null;
+
+export const seasonPatch = (draft: RuleDraft, season: string | null): Partial<RuleDraft> => ({
+  season,
+  version: versionFor(draft.version, draft.artist, season),
+});
+
 export function kindPatch(
   draft: RuleDraft,
   kind: RuleDraft["kind"],
   seasons: readonly string[],
 ): Partial<RuleDraft> {
-  return { kind, season: seasonFor(kind, draft.season, seasons) };
+  return { kind, ...seasonPatch(draft, seasonFor(kind, draft.season, seasons)) };
 }
 
 export function artistPatch(
@@ -136,9 +152,11 @@ export function artistPatch(
   artist: ValidArtist,
   next: { seasons: readonly string[]; classes: readonly string[] },
 ): Partial<RuleDraft> {
+  const season = seasonFor(draft.kind, null, next.seasons);
   return {
     artist,
-    season: seasonFor(draft.kind, null, next.seasons),
+    season,
+    version: versionFor(draft.version, artist, season),
     collectionNo: "",
     cls:
       draft.cls === null || next.classes.includes(draft.cls)

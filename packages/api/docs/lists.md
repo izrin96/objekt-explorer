@@ -40,7 +40,7 @@ Every set write to an existing list runs under its row lock (`lockList`), taking
 
 ## Versions
 
-`list_entries.version` is `original`, `reprint` or null. Only a hand-added entry has one, on a sale list not bound to a profile (what it sells, null when nobody said) and on a want list (the only version wanted, null being Any). `holdsVersion` (`schemas/list.ts`) names both kinds of list, `takesVersion` the sale lists alone, and `canBeReprint` (`@repo/lib/reprint`) the collections that have a reprint. A bound list never stores a version: its copies have their own mark in the indexer.
+`list_entries.version` is `original`, `reprint` or null. A hand-added entry has one on a sale list not bound to a profile (what it sells, null when nobody said) and on a want list (the only version wanted, null being Any). A rule's entry has the one its rule wants it in (Want-list rules, below). `holdsVersion` (`schemas/list.ts`) names both kinds of list, `takesVersion` the sale lists alone, and `canBeReprint` (`@repo/lib/reprint`) the collections that have a reprint. A bound list never stores a version: its copies have their own mark in the indexer.
 
 On a sale list a collection has two sides, the `reprint` rows and all the others, and every row of a side has the same price or QYOP and the same note. A null row is on the Original side but is never called Original. The rules are in `@repo/lib/list-version`, which the import preview uses too. Add, import and both forms of Set price write through `services/list/version-asks.ts`. A copy skips what the target already has and carries the rest as it is, and rows older than versions, or priced one by one (`list.updateEntryPrices` without `everyCopy`, which older tabs send), can differ. Such a side becomes one ask the next time one is written to it.
 
@@ -50,8 +50,10 @@ Every writer of a side takes `lockList` before it reads the rows, or two adds at
 
 - **Match keys** (`@repo/lib/reprint`): a want asks with `wantKey`, the slug alone for Any and `slug#original` or `slug#reprint` for a version. A copy answers with `copyKeys`, the slug and its own version's key. A want fits a copy when the copy's keys hold it. Compare keys, never slugs and versions apart, since that forgets the copy with no version yet.
 - **A new copy has no version** for `UNDECIDED_MS` after its mint, because the worker has not marked it: it answers Any only. An entry that names no copy also answers Any only.
-- **An exact version beats Any on its own list.** `list.setVersion`, `setCount`, `addToList`, import and copies never leave the two side by side, but a rule still adds Any rows. So a read of wants takes them through `wantedVersions` or `isCovered` (`lib/exact-wants.ts`), which leave an Any out beside an exact version. Other lists are not affected.
+- **An exact version beats Any on its own list.** `list.setVersion`, `setCount`, `addToList`, import and copies never leave the two side by side, but an Any rule still adds its rows beside an exact version by hand. So a read of wants takes them through `wantedVersions` or `isCovered` (`lib/exact-wants.ts`), which leave an Any out beside an exact version. Other lists are not affected.
 - **The large joins stay on the slug**, as a superset, since their text is tuned for the planner. `fetchExactWants` (`services/list/exact-wants.ts`) then says which of the wants name a version, from the partial index `list_entries_version_idx`, and the ranking reads marks only for collections in its answer. The viewer's have index and a post's cached entries carry every copy's version, since they are kept for wants not known yet.
+- **A rule with a version steps back:** it has no entry for a collection the list wants by hand, in any version, or through an Any rule. So an exact version never narrows an Any someone else put there, and no read has to ask who wrote an entry. An Original and an RS rule both keep theirs, which wants both.
+- **`dropCovered`** (`services/list/wants.ts`) keeps that true. `addToList`, import, both copies, Turn into objekts and the sync of an Any rule (`addRule`, `updateRule`, the worker's refresh) call it, under `lockList`, after they write. **A new writer of entries by hand on a want list must call it too**, unless the collection is already there by hand. One that forgets makes the list miss matches until the next refresh, never match a wrong version.
 - **Set version changes rows in place** (`versionChange`, `lib/want-count.ts`): a new id would count as a new want and alert sellers again.
 - Nothing shown to either side says that the other version was left out.
 
@@ -66,3 +68,13 @@ The arithmetic is in `lib/want-count.ts`. Every write that can change a count ho
 ## Want-list rules
 
 A rule's collections are ordinary `list_entries` rows with `rule_id` set, so matching, the feed and alerts read them unchanged. `syncRuleEntries` inserts and deletes, never rebuilds, so entry ids survive and `want_alert_sent` keeps a wanted-again collection from alerting twice. A rule has no size limit; a list holds 20 rules.
+
+A rule wants Any, Original or RS (`list_rule.version`), and `expandRule` says in which version it wants each collection:
+
+- **Original** asks Any of a collection that can't be a reprint, since only its original exists.
+- **RS** wants only collections with a copy marked as a reprint. That read (`reprintedSlugs`) takes seconds, so the worker's refresh makes it and keeps it in Redis (`lib/reprinted-slugs.ts`), and the API reads it there (`keptReprintedSlugs`). It makes the read itself only when Redis has none. An empty answer means the marks are being rebuilt: the refresh then leaves RS rules as they are, and the API refuses to save one.
+- **Skip ones I own** counts a copy only in the version wanted (`heldInVersion`). A copy with no version yet counts for Any alone.
+
+An entry by hand or an Any rule decides over a rule with a version (Wants of one version, above). Taking that entry off brings nothing back by itself: the next refresh does. A change of a rule's version updates its entries in place.
+
+Every write of a rule or its entries takes `lockList` first, then the rule's row. The indexer is read before the lock.

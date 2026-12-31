@@ -269,6 +269,7 @@ export const ruleDefKey = (def: ListRuleDef) =>
     def.members,
     def.prio,
     def.skipOwned,
+    def.version,
   ]);
 
 export function rulesNotHeld<T extends ListRuleDef>(source: T[], held: ListRuleDef[]): T[] {

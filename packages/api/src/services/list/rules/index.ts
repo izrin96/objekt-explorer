@@ -19,9 +19,11 @@ import {
   ruleProblem,
   type RuleCollection,
 } from "../../../schemas/list-rule";
+import { keptReprintedSlugs } from "../../objekt/kept-reprints";
 import { fetchCollectionsBySlug } from "../collections";
 import { lockList } from "../lock";
 import { touchList } from "../shared";
+import { dropCovered } from "../wants";
 import {
   collectionsKey,
   linkedAddresses,
@@ -29,8 +31,6 @@ import {
   ruleCollections,
   syncRuleEntriesTx,
 } from "./expand";
-
-export { linkedAddresses, readRule, syncRuleEntries } from "./expand";
 
 const ruleColumns = {
   id: listRule.id,
@@ -44,6 +44,7 @@ const ruleColumns = {
   members: listRule.members,
   prio: listRule.prio,
   skipOwned: listRule.skipOwned,
+  version: listRule.version,
   ratio: listRule.ratio,
 };
 
@@ -61,6 +62,7 @@ const ruleFields = {
   members: true,
   prio: true,
   skipOwned: true,
+  version: true,
   ratio: true,
 } as const;
 
@@ -82,12 +84,18 @@ const toDef = (row: RuleRow): ListRuleDef => ({
   members: row.members,
   prio: row.prio,
   skipOwned: row.skipOwned,
+  version: row.version,
 });
+
+async function readRuleNow(def: ListRuleDef, addresses: string[], collections?: RuleCollection[]) {
+  const reprinted = def.version === "reprint" ? await keptReprintedSlugs() : undefined;
+  return readRule(def, addresses, { collections, reprinted });
+}
 
 /** The counts the Add rule dialog shows, for the caller's own holdings. */
 export async function previewRule(input: ListRuleInput, userId: string) {
   const def = ruleDef(input);
-  const reading = await readRule(def, await linkedAddresses(userId));
+  const reading = await readRuleNow(def, await linkedAddresses(userId));
   return {
     covers: reading.covers,
     owned: reading.owned,
@@ -102,8 +110,8 @@ function assertWantList(list: Pick<List, "listType">) {
   }
 }
 
-async function checkedSlugs(def: ListRuleDef, userId: string) {
-  const reading = await readRule(def, await linkedAddresses(userId));
+async function checkedWants(def: ListRuleDef, userId: string) {
+  const reading = await readRuleNow(def, await linkedAddresses(userId));
   const problem = ruleProblem(def, reading);
   if (problem === "no_collections") {
     refuse("BAD_REQUEST", "list_rule_no_collections", "No collection matches this rule");
@@ -111,7 +119,7 @@ async function checkedSlugs(def: ListRuleDef, userId: string) {
   if (problem === "nothing_to_match") {
     refuse("BAD_REQUEST", "list_rule_nothing_to_match", "You own everything this rule describes");
   }
-  return reading.slugs;
+  return reading.wants;
 }
 
 export async function addRule(
@@ -122,7 +130,7 @@ export async function addRule(
 ) {
   assertWantList(list);
   const def = ruleDef(input);
-  const slugs = await checkedSlugs(def, userId);
+  const wants = await checkedWants(def, userId);
   const id = await db.transaction(async (tx) => {
     await lockList(tx, list.id);
     const [{ n } = { n: 0 }] = await tx
@@ -136,15 +144,15 @@ export async function addRule(
       .insert(listRule)
       .values({ listId: list.id, ...def, ratio })
       .returning({ id: listRule.id });
-    await syncRuleEntriesTx(tx, row!.id, slugs);
+    await syncRuleEntriesTx(tx, { id: row!.id, listId: list.id }, wants);
     return row!.id;
   });
   await touchList([list.id]);
   return { id };
 }
 
-async function findRule(list: List, ruleId: number) {
-  const [row] = await db
+async function findRule(list: List, ruleId: number, from: typeof db | Tx = db) {
+  const [row] = await from
     .select(ruleColumns)
     .from(listRule)
     .where(and(eq(listRule.id, ruleId), eq(listRule.listId, list.id)));
@@ -152,35 +160,43 @@ async function findRule(list: List, ruleId: number) {
   return row;
 }
 
-/** `ratio` undefined keeps the stored one. */
+/** An undefined `ratio` or `input.version` keeps the stored one. */
 export async function updateRule(
   list: List,
   ruleId: number,
   input: ListRuleInput,
   ratio: number | null | undefined,
   userId: string,
-) {
+): Promise<void> {
   assertWantList(list);
-  await findRule(list, ruleId);
-  const def = ruleDef(input);
-  const slugs = await checkedSlugs(def, userId);
-  await db.transaction(async (tx) => {
-    const updated = await tx
+  const stored = await findRule(list, ruleId);
+  const def = ruleDef(input, stored.version);
+  const wants = await checkedWants(def, userId);
+  const saved = await db.transaction(async (tx) => {
+    await lockList(tx, list.id);
+    const now = await findRule(list, ruleId, tx);
+    if (input.version === undefined && now.version !== stored.version) return false;
+    await tx
       .update(listRule)
       .set({ ...def, ratio, updatedAt: sql`now()` })
-      .where(and(eq(listRule.id, ruleId), eq(listRule.listId, list.id)))
-      .returning({ id: listRule.id });
-    if (updated.length === 0) throw new ORPCError("NOT_FOUND");
-    await syncRuleEntriesTx(tx, ruleId, slugs);
+      .where(eq(listRule.id, ruleId));
+    await syncRuleEntriesTx(tx, { id: ruleId, listId: list.id }, wants);
+    return true;
   });
+  // the version to keep changed since it was read: work the wants out again
+  if (!saved) return updateRule(list, ruleId, input, ratio, userId);
   await touchList([list.id]);
 }
 
 export async function deleteRule(list: List, ruleId: number) {
-  const rows = await db
-    .delete(listRule)
-    .where(and(eq(listRule.id, ruleId), eq(listRule.listId, list.id)))
-    .returning({ id: listRule.id });
+  const rows = await db.transaction(async (tx) => {
+    // without it, the cascade and a `dropCovered` can wait for each other's entries
+    await lockList(tx, list.id);
+    return tx
+      .delete(listRule)
+      .where(and(eq(listRule.id, ruleId), eq(listRule.listId, list.id)))
+      .returning({ id: listRule.id });
+  });
   if (rows.length > 0) await touchList([list.id]);
 }
 
@@ -212,6 +228,7 @@ export async function detachRule(list: List, ruleId: number) {
       .set({ ruleId: null, ratio: rule.ratio })
       .where(eq(listEntries.ruleId, ruleId));
     await tx.delete(listRule).where(eq(listRule.id, ruleId));
+    await dropCovered(tx, list.id);
     return true;
   });
   if (changed) await touchList([list.id]);
@@ -248,10 +265,10 @@ export async function fetchListRules(slug: string) {
       const def = toDef(row);
       const key = collectionsKey(def);
       if (!described.has(key)) described.set(key, ruleCollections(def));
-      const reading = await readRule(def, addresses, await described.get(key)!);
+      const reading = await readRuleNow(def, addresses, await described.get(key)!);
       const covered = reading.collections.filter((c) => ruleCovers(def, c));
       const numbers = [...new Set(covered.map((c) => c.collectionNo))].toSorted();
-      const samples = ruleSamples(reading.slugs.map((slug, id) => ({ id, slug })));
+      const samples = ruleSamples(reading.wants.map(({ slug }, id) => ({ id, slug })));
       const rule = Object.assign(def, {
         id: row.id,
         ratio: row.ratio,
@@ -352,8 +369,8 @@ export async function ruleObjekts(slug: string, ruleId: number, cursor?: number)
   const row = list.rules.find((rule) => rule.id === ruleId);
   if (!row) throw new ORPCError("NOT_FOUND");
   const def = toDef(row);
-  const reading = await readRule(def, addressesOf(list.user));
-  const wanted = new Set(reading.slugs);
+  const reading = await readRuleNow(def, addressesOf(list.user));
+  const wanted = new Set(reading.wants.map((want) => want.slug));
   const page = rulePage(
     reading.collections.filter((c) => ruleCovers(def, c)),
     wanted,
@@ -395,10 +412,12 @@ async function insertRuleCopies(tx: Tx, rows: RuleRow[], targetListId: number) {
       .insert(listRule)
       .values({ listId: targetListId, ...toDef(row), ratio: row.ratio })
       .returning({ id: listRule.id });
+    // no entry when the source's version changed since `rows` was read: the next refresh adds them
     await tx.execute(sql`
-      INSERT INTO ${listEntries} (list_id, collection_slug, rule_id)
-      SELECT ${targetListId}, collection_slug, ${copy!.id}
-      FROM ${listEntries} WHERE rule_id = ${row.id}
+      INSERT INTO list_entries (list_id, collection_slug, version, rule_id)
+      SELECT ${targetListId}, e.collection_slug, e.version, ${copy!.id}
+      FROM list_entries e JOIN list_rule r ON r.id = e.rule_id
+      WHERE r.id = ${row.id} AND r.version IS NOT DISTINCT FROM ${row.version}
     `);
     inserted.push(copy!.id);
   }
