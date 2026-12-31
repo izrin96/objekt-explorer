@@ -139,18 +139,18 @@ describe("offerSummary", () => {
     offerSummary({ give, get, topup: null }, collections);
 
   test("marks a reprint and not an original", () => {
-    check(summary([reprint])).toBe("JiWoo A107Z (Reprint) ⇄ SeoYeon A204Z");
-    check(summary([item("jiwoo")])).toBe("JiWoo A107Z ⇄ SeoYeon A204Z");
+    check(summary([reprint])).toBe("SeoYeon A204Z ⇄ JiWoo A107Z (Reprint)");
+    check(summary([item("jiwoo")])).toBe("SeoYeon A204Z ⇄ JiWoo A107Z");
   });
 
   test("an ask for any copy has no mark", () => {
     const any = item("jiwoo", { objektId: null, serial: null });
-    check(summary([item("seoyeon")], [any])).toBe("SeoYeon A204Z ⇄ JiWoo A107Z");
+    check(summary([item("seoyeon")], [any])).toBe("JiWoo A107Z ⇄ SeoYeon A204Z");
   });
 
   test("a reprint past the two names shown is only counted", () => {
     const give = [item("jiwoo"), item("seoyeon"), item("jiwoo"), reprint];
-    check(summary(give)).toBe("JiWoo A107Z, SeoYeon A204Z, +2 ⇄ SeoYeon A204Z");
+    check(summary(give)).toBe("SeoYeon A204Z ⇄ JiWoo A107Z, SeoYeon A204Z, +2");
   });
 });
 

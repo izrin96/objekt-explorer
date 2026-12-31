@@ -87,7 +87,7 @@ export function offerSummary(
     return shown.length > 0 ? joinList(shown, "compact") : m.offer_side_nothing();
   };
   const youPay = offer.topup?.payer === "you";
-  return `${side(offer.give, youPay)} ⇄ ${side(offer.get, !youPay)}`;
+  return `${side(offer.get, !youPay)} ⇄ ${side(offer.give, youPay)}`;
 }
 
 export function offerStatusText(

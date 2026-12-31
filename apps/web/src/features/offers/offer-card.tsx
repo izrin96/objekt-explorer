@@ -5,8 +5,10 @@ import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { Card } from "@/components/ui/card";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { asReprint } from "@/features/objekt/reprint";
+import { formatCount } from "@/lib/number";
 import { TONE_INK } from "@/lib/tone";
 import { cn } from "@/lib/utils";
+import { m } from "@/paraglide/messages";
 
 import { offerLine, offerNo, offerSummary } from "./format";
 import { Mono } from "./mono";
@@ -115,16 +117,21 @@ function ThumbStrip({
   );
   const counted = give.length > THUMBS_PER_SIDE || get.length > THUMBS_PER_SIDE;
   return (
-    <span aria-hidden className="flex shrink-0 items-center gap-1.5">
-      {side(give)}
-      {counted ? (
-        <span className="text-muted-foreground text-xs whitespace-nowrap">
-          {give.length} ⇄ {get.length}
-        </span>
-      ) : (
-        <ArrowsLeftRightIcon className="text-muted-foreground size-3.5" />
-      )}
-      {side(get)}
-    </span>
+    <>
+      <span className="sr-only">
+        {m.offer_live_counts({ get: formatCount(get.length), give: formatCount(give.length) })}
+      </span>
+      <span aria-hidden className="flex shrink-0 items-center gap-1.5">
+        {side(get)}
+        {counted ? (
+          <span className="text-muted-foreground text-xs whitespace-nowrap">
+            {get.length} ⇄ {give.length}
+          </span>
+        ) : (
+          <ArrowsLeftRightIcon className="text-muted-foreground size-3.5" />
+        )}
+        {side(give)}
+      </span>
+    </>
   );
 }

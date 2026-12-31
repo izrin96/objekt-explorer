@@ -222,11 +222,15 @@ describe("openingSide", () => {
     expect(openingSide(trade({ legs }))).toBe("get");
   });
 
-  test("You give wins when both sides need the viewer, and by default", () => {
+  test("You give wins when both sides need the viewer", () => {
     expect(
       openingSide(trade({ legs: [leg(), leg({ fromYou: false, substitutes: [copy()] })] })),
     ).toBe("give");
-    expect(openingSide(trade({ legs: [verified(), leg({ fromYou: false })] }))).toBe("give");
+  });
+
+  test("You get by default and on an ended trade", () => {
+    expect(openingSide(trade({ legs: [verified(), leg({ fromYou: false })] }))).toBe("get");
+    expect(openingSide(trade({ status: "failed", legs: [leg()] }))).toBe("get");
   });
 });
 

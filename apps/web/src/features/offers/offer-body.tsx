@@ -1,5 +1,7 @@
 import {
+  ArrowDownLeftIcon,
   ArrowsLeftRightIcon,
+  ArrowUpRightIcon,
   CaretRightIcon,
   CheckCircleIcon,
   WarningIcon,
@@ -180,8 +182,9 @@ export function OfferBody({
 
       <div className="grid gap-3 @md:grid-cols-[1fr_auto_1fr]">
         <OfferSideList
-          label={m.offer_side_give()}
-          items={offer.give}
+          label={m.offer_side_get()}
+          mark={ArrowDownLeftIcon}
+          items={offer.get}
           collections={collections}
           showSent={offer.status !== "accepted"}
           goneLabel={goneLabel}
@@ -192,8 +195,9 @@ export function OfferBody({
           className="text-muted-foreground mt-6 hidden size-4 @md:block"
         />
         <OfferSideList
-          label={m.offer_side_get()}
-          items={offer.get}
+          label={m.offer_side_give()}
+          mark={ArrowUpRightIcon}
+          items={offer.give}
           collections={collections}
           showSent={offer.status !== "accepted"}
           goneLabel={goneLabel}

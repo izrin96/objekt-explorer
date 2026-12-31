@@ -1,4 +1,4 @@
-import { CheckIcon, XIcon } from "@phosphor-icons/react";
+import { CheckIcon, type Icon, XIcon } from "@phosphor-icons/react";
 import type { OfferItemView } from "@repo/api/schemas/offer";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { useId, useState } from "react";
@@ -21,6 +21,7 @@ const SIDE_TILES = 12;
 
 export function OfferSideList({
   label,
+  mark: Mark,
   items,
   collections,
   showSent,
@@ -28,6 +29,8 @@ export function OfferSideList({
   onOpen,
 }: {
   label: string;
+  /** Which way the side goes, for the eye: the label says it. */
+  mark: Icon;
   items: OfferItemView[];
   collections: Collections;
   showSent: boolean;
@@ -69,7 +72,8 @@ export function OfferSideList({
 
   return (
     <section aria-labelledby={headingId} className="flex min-w-0 flex-col gap-1.5">
-      <h4 id={headingId} className="text-xs font-medium">
+      <h4 id={headingId} className="flex items-center gap-1 text-xs font-medium">
+        <Mark aria-hidden className="text-muted-foreground size-3.5 shrink-0" />
         {items.length > 0 ? (
           <button
             type="button"

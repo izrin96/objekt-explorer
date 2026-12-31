@@ -180,14 +180,14 @@ export function TradeExchange({
   const getLegs = trade.legs.filter((leg) => !leg.fromYou);
   const sides = [
     {
-      key: "give" as const,
-      title: moved("give", giveLegs) ? m.offer_trade_you_gave() : m.offer_side_give(),
-      legs: giveLegs,
-    },
-    {
       key: "get" as const,
       title: moved("get", getLegs) ? m.offer_trade_you_got() : m.offer_side_get(),
       legs: getLegs,
+    },
+    {
+      key: "give" as const,
+      title: moved("give", giveLegs) ? m.offer_trade_you_gave() : m.offer_side_give(),
+      legs: giveLegs,
     },
   ];
   const toDecide = decideCount(getLegs, ended);
