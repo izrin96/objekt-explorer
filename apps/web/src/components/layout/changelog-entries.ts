@@ -1,5 +1,13 @@
 export const CHANGELOG = [
   {
+    date: "2027-01-01",
+    items: [
+      "You get now comes before You give in offers: when you make one, on the offer in Messages and on the trade page.",
+      "The offer page shows the post's name, its text and its ratio, such as 'Give at least 2 for each 1 you get'. Posts on Trade show their ratio in words too.",
+      "An offer must meet the ratio a post sets, 1 for 1 included, or pay a top-up.",
+    ],
+  },
+  {
     date: "2026-12-05 - 2026-12-07",
     items: [
       "A post can follow a list again. In New post or Edit post, choose 'Follow a list' on a side: objekts you add to the list or remove from it change the post too. 'Stop following' keeps a copy on the post or starts the side empty.",
