@@ -8,7 +8,7 @@ export type LiveOffer = {
   needs: string;
 };
 
-/** Whether what the page says can still change by itself: a disabled or failed read is done. */
+/** `isLoading`, not `isPending`: a disabled read stays pending for good. */
 export const stillReading = (d: {
   reads: readonly { isLoading: boolean }[];
   waiting: boolean;
