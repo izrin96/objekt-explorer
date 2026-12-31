@@ -128,13 +128,13 @@ export function MarketPanel({
   };
 
   const items = listings.data?.pages.flatMap((page) => page.items) ?? [];
-  const stale = versioned && listings.isPlaceholderData;
+  const stale = (versioned || version !== "all") && listings.isPlaceholderData;
   const myListSlugs = new Set(useUserLists().map((list) => list.slug));
   const myAddresses = useUserProfiles().map((profile) => profile.address);
 
   return (
     <div className="flex flex-col gap-4">
-      {versioned && (
+      {(versioned || shown !== "all") && (
         <div className="flex">
           <SingleSelect<ObjektVersion | "all">
             label={m.filter_version()}

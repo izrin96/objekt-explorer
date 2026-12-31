@@ -231,7 +231,7 @@ export function MarketView() {
         objekt={active}
         onClose={() => setActive(null)}
         defaultTab="market"
-        // with no RS for sale the tab has no dropdown to leave the version by
+        // with no RS for sale the tab would ask for that version's listings, then for all of them
         marketVersion={active && "floorLines" in active && active.floorLines ? version : undefined}
         selectable={Boolean(user)}
         menu={user && active ? <AddToListMenuItem objekts={[active]} /> : undefined}
