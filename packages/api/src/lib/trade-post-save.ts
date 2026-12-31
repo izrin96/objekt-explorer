@@ -1,5 +1,5 @@
 import { type PlanList, postGroupOf, type PostKind, type PostPlan } from "../schemas/trade-post";
-import type { PostRatio } from "../schemas/trade-ratio";
+import { isNoRatio, type PostRatio } from "../schemas/trade-ratio";
 import type { PostChange, PostRow } from "./trade-post-rows";
 
 export function postOfRow(lists: readonly PlanList[], row: PostRow) {
@@ -37,8 +37,10 @@ export function saveChange(
   } satisfies PostChange;
 }
 
-/** Undefined keeps the stored ratio. */
-export function savedRatio(kind: PostKind, sent: PostRatio | undefined) {
+/** Undefined keeps the stored ratio; `postRatioOf` reads what this stores. */
+export function savedRatio(kind: PostKind, sent: (PostRatio & { typed?: true }) | undefined) {
   if (kind !== "swap") return { ratioGive: null, ratioGet: null };
-  return sent && { ratioGive: sent.give, ratioGet: sent.get };
+  return (
+    sent && { ratioGive: sent.give, ratioGet: sent.typed && isNoRatio(sent) ? null : sent.get }
+  );
 }

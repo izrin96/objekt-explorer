@@ -8,10 +8,10 @@
 
 ## 2. What is stored and read
 
-- [ ] 2.1 In `packages/api/src/schemas/trade-ratio.ts`, `postRatioOf` answers `{ give: 1, get: 1 }` for 1, null, and `"none"` for 1, 1 still; correct the comments of `postRatioSchema` and `postRatioOf`. Verify: `trade-ratio.test.ts` has the four stored forms, 1, null on a Sell and on a Buy post (never said), `listRatioInForce` and `followedRatio` at 1 for 1, and `ownRatioOf(1, { give: 1, get: 1 })` as 1; gate.
-- [ ] 2.2 `ratio` of `savePostInputSchema` takes `typed?: true`, and `savedRatio` (`lib/trade-post-save.ts`) stores as the table in Decision 2 says. `postRatioSchema` and the public API document do not change. Verify: `trade-post-save.test.ts` has each row of that table, and 1 and 1 without `typed` gives 1, 1; `trade.test.ts` parses an input with and without `typed`; gate.
-- [ ] 2.3 Add the rows of Decision 7 to `offer-ask.test.ts`, with no change to `offer-ask.ts`. Verify: they pass on the first run.
-- [ ] 2.4 Correct `packages/api/docs/trade.md` (A post's ratio): the four stored forms, why 1, null, who may write it, and that a save without `typed` is none. Check `docs/lists.md` and `docs/offers.md` for the same. Verify: `grep -rn "1, 1\|1 and 1" packages/api/docs packages/api/src` finds no line that calls a typed 1 for 1 no ratio; format check passes.
+- [x] 2.1 In `packages/api/src/schemas/trade-ratio.ts`, `postRatioOf` answers `{ give: 1, get: 1 }` for 1, null, and `"none"` for 1, 1 still; correct the comments of `postRatioSchema` and `postRatioOf`. Verify: `trade-ratio.test.ts` has the four stored forms, 1, null on a Sell and on a Buy post (never said), `listRatioInForce` and `followedRatio` at 1 for 1, and `ownRatioOf(1, { give: 1, get: 1 })` as 1; gate.
+- [x] 2.2 `ratio` of `savePostInputSchema` takes `typed?: true`, and `savedRatio` (`lib/trade-post-save.ts`) stores as the table in Decision 2 says. `postRatioSchema` and the public API document do not change. Verify: `trade-post-save.test.ts` has each row of that table, and 1 and 1 without `typed` gives 1, 1; `trade.test.ts` parses an input with and without `typed`; gate.
+- [x] 2.3 Add the rows of Decision 7 to `offer-ask.test.ts`, with no change to `offer-ask.ts`. Verify: they pass on the first run.
+- [x] 2.4 Correct `packages/api/docs/trade.md` (A post's ratio): the four stored forms, why 1, null, who may write it, and that a save without `typed` is none. Check `docs/lists.md` and `docs/offers.md` for the same. Verify: `grep -rn "1, 1\|1 and 1" packages/api/docs packages/api/src` finds no line that calls a typed 1 for 1 no ratio; format check passes.
 
 ## 3. The composer
 

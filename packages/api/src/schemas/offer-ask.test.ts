@@ -545,6 +545,14 @@ describe("askOfPicks under a post's ratio", () => {
     { post: null, get: [get("lynn", 10)], ...y(1), asked: 10, missing: 0 },
     { post: [2, 1], get: plain(5), ...own(2, 5), asked: 1, missing: 0 },
     { post: [2, 2], get: plain(4), ...own(2, 1), asked: 3, missing: 1 },
+    { post: [1, 1], get: plain(3), ...y(2), asked: 3, missing: 1 },
+    { post: [1, 1], get: plain(3), ...y(3), asked: 3, missing: 0 },
+    { post: [1, 1], get: lynn10, ...y(3), asked: 12, missing: 9 },
+    { post: [1, 1], get: [get("lynn", 1)], ...y(0), asked: 1, missing: 1 },
+    { post: [1, 1], get: plain(3), ...own(3), asked: 1, missing: 0 },
+    { post: [1, 1], get: [get("lynn", 1)], ...own(3), asked: null, missing: 0 },
+    { post: [1, 1], get: inSet(1, 4), sets: numberless, ...y(3), asked: 4, missing: 1 },
+    { post: [1, 1], get: inSet(1, 4), sets: wants6, ...y(4), asked: 6, missing: 2 },
   ];
 
   test.each(worked.map((row, i) => [i + 1, row] as const))(

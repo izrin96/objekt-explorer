@@ -140,6 +140,18 @@ describe("post name", () => {
   });
 });
 
+describe("savePostInputSchema ratio", () => {
+  const ratioOf = (ratio?: unknown) =>
+    savePostInputSchema.parse({ kind: "swap", have: "a", ratio }).ratio;
+
+  test("carries whether it was typed, and takes the input of a tab from before", () => {
+    const one = { give: 1, get: 1 };
+    expect(ratioOf()).toBeUndefined();
+    expect(ratioOf(one)).toEqual(one);
+    expect(ratioOf({ ...one, typed: true })).toEqual({ ...one, typed: true });
+  });
+});
+
 describe("savePostInputSchema again", () => {
   const base = { kind: "buy" as const, want: "hunt" };
 

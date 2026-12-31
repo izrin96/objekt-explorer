@@ -39,9 +39,16 @@ describe("postRatioOf", () => {
     expect(postRatioOf(row(4, 4), "want")).toEqual({ give: 4, get: 4 });
   });
 
+  test("1 for 1 is 1 and null, apart from a stored 1 and 1", () => {
+    expect(postRatioOf(row(1, null), "have")).toEqual({ give: 1, get: 1 });
+    expect(postRatioOf(row(1, null), "want")).toEqual({ give: 1, get: 1 });
+  });
+
   test("a Sell or Buy post says none, whatever its columns hold", () => {
     expect(postRatioOf(row(3, 1), "sale")).toBeNull();
     expect(postRatioOf(row(1, 1), "sale")).toBeNull();
+    expect(postRatioOf(row(1, null), "sale")).toBeNull();
+    expect(postRatioOf(row(1, null, false), "want")).toBeNull();
     expect(postRatioOf(row(3, 1, false), "want")).toBeNull();
   });
 
@@ -81,6 +88,7 @@ describe("listPostOf", () => {
 describe("listRatioInForce", () => {
   test("sleeps only on Trade in a post that said its ratio, or none", () => {
     expect(listRatioInForce(3, { onTrade: true, says: { give: 2, get: 1 } })).toBeNull();
+    expect(listRatioInForce(3, { onTrade: true, says: { give: 1, get: 1 } })).toBeNull();
     expect(listRatioInForce(3, { onTrade: true, says: "none" })).toBeNull();
     expect(listRatioInForce(3, { onTrade: true, says: null })).toBe(3);
     expect(listRatioInForce(3, { onTrade: false, says: { give: 2, get: 1 } })).toBe(3);
@@ -93,6 +101,10 @@ describe("followedRatio", () => {
   test("the post's ratio, nothing when it said none, else the list's", () => {
     const pair = { give: 2, get: 1 };
     expect(followedRatio(3, { onTrade: true, says: pair })).toEqual(pair);
+    expect(followedRatio(3, { onTrade: true, says: { give: 1, get: 1 } })).toEqual({
+      give: 1,
+      get: 1,
+    });
     expect(followedRatio(3, { onTrade: true, says: "none" })).toBeNull();
     expect(followedRatio(3, { onTrade: true, says: null })).toBe(3);
     expect(followedRatio(3, { onTrade: false, says: pair })).toBe(3);
@@ -105,6 +117,7 @@ describe("ownRatioOf", () => {
     expect(ownRatioOf(1, null)).toBeNull();
     expect(ownRatioOf(1, 3)).toBe(1);
     expect(ownRatioOf(1, { give: 3, get: 1 })).toBe(1);
+    expect(ownRatioOf(1, { give: 1, get: 1 })).toBe(1);
     expect(ownRatioOf(2, null)).toBe(2);
     expect(ownRatioOf(null, 3)).toBeNull();
   });

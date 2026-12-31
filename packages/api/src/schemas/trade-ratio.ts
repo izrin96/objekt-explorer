@@ -8,7 +8,7 @@ export const tradeRatioSchema = z.int().min(1).max(RATIO_MAX);
 
 export const listRatioSchema = z.int().min(2).max(RATIO_MAX);
 
-/** A post's ratio as its owner typed it, any `give` of theirs for `get` of the other's; 1 and 1 says it has none. */
+/** A post's ratio as its owner typed it, any `give` of theirs for `get` of the other's. */
 export const postRatioSchema = z.object({ give: tradeRatioSchema, get: tradeRatioSchema });
 export type PostRatio = z.infer<typeof postRatioSchema>;
 
@@ -38,14 +38,16 @@ const isSwapPost = (leadType: string, matchHave: boolean) =>
 
 /**
  * The only reader of a post's ratio columns. A Sell or Buy post never says one, whatever they hold:
- * a build from before them leaves the old pair there when it changes the post's kind.
+ * a build from before them leaves the old pair there when it changes the post's kind. 1, 1 says it
+ * has none, and 1 for 1 is 1, null (`savedRatio`).
  */
 export function postRatioOf(
   { ratioGive, ratioGet, matchHave }: PostRatioRow,
   leadType: string,
 ): PostSays {
   if (!isSwapPost(leadType, matchHave)) return null;
-  if (ratioGive === null || ratioGet === null) return null;
+  if (ratioGive === null) return null;
+  if (ratioGet === null) return { give: 1, get: 1 };
   const ratio = { give: ratioGive, get: ratioGet };
   return isNoRatio(ratio) ? "none" : ratio;
 }
