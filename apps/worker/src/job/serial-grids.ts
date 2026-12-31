@@ -15,6 +15,7 @@ import {
   startsAfterAnotherBlock,
 } from "@/lib/drop-grid";
 import { type Batch, tokenIdSpans } from "@/lib/serial-math";
+import { sharedPromises } from "@/lib/shared-promises";
 
 /**
  * Match tokenIds in [start, end]. Ids are varchar, so the range is compared per
@@ -175,18 +176,12 @@ export async function fitDrop(key: DropKey, override?: { collectionId: string; b
 export type DropSpanOf = (key: DropKey) => Promise<{ start: number; end: number } | null>;
 
 export function dropSpanMemo(): DropSpanOf {
-  const seen = new Map<string, ReturnType<DropSpanOf>>();
-  return (key) => {
-    const name = `${key.season}|${key.collectionNo}|${key.artist}`;
-    let span = seen.get(name);
-    if (!span) {
-      span = fitDrop(key).then(({ drop, grid }) =>
-        drop && grid ? { start: drop.region.start, end: grid.end } : null,
-      );
-      seen.set(name, span);
-    }
-    return span;
-  };
+  const span = sharedPromises<string, { start: number; end: number } | null>();
+  return (key) =>
+    span(`${key.season}|${key.collectionNo}|${key.artist}`, async () => {
+      const { drop, grid } = await fitDrop(key);
+      return drop && grid ? { start: drop.region.start, end: grid.end } : null;
+    });
 }
 
 export type MemberKey = Omit<DropKey, "collectionNo"> & { member: string };

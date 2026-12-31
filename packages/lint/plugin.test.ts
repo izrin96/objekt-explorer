@@ -141,6 +141,17 @@ test("cron-safe-run", () => {
   expect(lint("cron-safe-run", "const run = safeRun(`a-${n}`, a);", "case.ts")).toBe(1);
 });
 
+test("no-promise-map", () => {
+  const rule = "no-promise-map";
+  expect(lint(rule, "const m = new Map<string, number>();", "case.ts")).toBe(0);
+  expect(lint(rule, "const all: Promise<number>[] = [];", "case.ts")).toBe(0);
+  expect(lint(rule, "const m = new Map<string, Promise<number>>();", "case.ts")).toBe(1);
+  expect(lint(rule, "const m: Map<string, Promise<number>> = new Map();", "case.ts")).toBe(1);
+  expect(lint(rule, "const m = new Map<string, Promise<number> | undefined>();", "case.ts")).toBe(
+    1,
+  );
+});
+
 test("no-arbitrary-spacing", () => {
   const rule = "no-arbitrary-spacing";
   expect(lint(rule, '<div className="p-2 gap-x-3 -mt-1 w-[10px]" />')).toBe(0);
