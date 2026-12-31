@@ -7,6 +7,7 @@ import {
   fixGrants,
   fixStanding,
   grantsAtLock,
+  mustMeetRatio,
   neededGrant,
   partnerAnswered,
   setsInFix,
@@ -66,7 +67,6 @@ describe("partnerAnswered", () => {
   });
   const ended = (status: OfferStatus) => ({ status, cancelReason: null });
 
-  // each exchange newest first, from the cancelled offer mina fixes
   test.each<[string, Parameters<typeof partnerAnswered>[0], boolean]>([
     ["her first offer", [sent("mina")], false],
     ["the partner's own offer", [sent("jin")], true],
@@ -203,6 +203,25 @@ describe("answersPartner", () => {
   });
 });
 
+describe("mustMeetRatio", () => {
+  const held = { meetsRatio: true };
+  const free = { meetsRatio: false };
+
+  test("a new offer, and a fix the partner sent nothing before", () => {
+    expect(mustMeetRatio("new", null)).toBe(true);
+    expect(mustMeetRatio("new", held)).toBe(true);
+    expect(mustMeetRatio("new", free)).toBe(false);
+  });
+
+  test("never a counter", () => {
+    for (const fix of [null, held, free]) expect(mustMeetRatio("counter", fix)).toBe(false);
+  });
+
+  test("a replacement always: an offer sent since the fix was read took its place", () => {
+    for (const fix of [null, held, free]) expect(mustMeetRatio("replace", fix)).toBe(true);
+  });
+});
+
 describe("neededGrant", () => {
   const grants = {
     kept: new Map([["302", "lynn"]]),
@@ -243,6 +262,8 @@ describe("neededGrant", () => {
     const refused = { reason: "below_ratio", objektIds: [] } as const;
     expect(neededGrant(refused, input, { ...grants, meetsRatio: false })).toBe(true);
     expect(neededGrant(refused, input, grants)).toBe(false);
+    const onlyKept = { ...input, get: input.get.slice(0, 1) };
+    expect(neededGrant(refused, onlyKept, grants)).toBe(true);
   });
 
   test("nothing about the money, a limit or a block", () => {

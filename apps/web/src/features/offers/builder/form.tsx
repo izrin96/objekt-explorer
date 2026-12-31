@@ -419,14 +419,16 @@ export function BuilderForm({
     wantsLoading,
     (a, b) => a.give === b.give && a.get === b.get,
   );
+  const held = heldToRatio({ counter: request.counter, openOffer, fix });
+  const belowRatioWith = (money: typeof topupNow | null) =>
+    held ? belowRatioOf(ask, postRatio, { get: ableGet, topup: money }) : null;
   const belowRatio = useHeldAsk(
-    heldToRatio({ counter: request.counter, openOffer, fix })
-      ? belowRatioOf(ask, postRatio, topupNow)
-      : null,
+    belowRatioWith(topupNow),
     postKey,
     wantsLoading,
     (a, b) => a?.line === b?.line,
   );
+  const paidRatioLine = belowRatio ? undefined : belowRatioWith(null)?.line;
 
   useEffect(() => {
     onBuying(buying);
@@ -517,6 +519,7 @@ export function BuilderForm({
     estimatedOf,
     reprintOf,
     collections,
+    draft: { give, get, topup },
     onSetPartial: () => {
       keepSets();
       setGet((current) => settleAsks(current, getShown, flagsOf));
@@ -801,10 +804,10 @@ export function BuilderForm({
 
             <SendError id={errorId} error={error} />
 
-            {/* keeps the line's height on a phone: a shorter page would move the note while typing */}
-            {noteHidesPriceHint ? (
+            {/* keeps the line's height on a phone: a shorter page would move the field while typing */}
+            {noteHidesPriceHint || paidRatioLine ? (
               <p aria-hidden className="invisible -mt-3 text-sm text-pretty lg:hidden">
-                {m.offer_no_price_hint()}
+                {paidRatioLine ?? m.offer_no_price_hint()}
               </p>
             ) : null}
           </div>

@@ -4,7 +4,7 @@ import { and, eq, gt, inArray, ne, sql } from "drizzle-orm";
 
 import { firstListed } from "../../lib/chat-rules";
 import { NO_ASK } from "../../lib/offer-ask";
-import { grantsAtLock } from "../../lib/offer-fix";
+import { grantsAtLock, mustMeetRatio } from "../../lib/offer-fix";
 import {
   givesRuleOf,
   namedRowOf,
@@ -373,8 +373,7 @@ async function sendOffer(
           await staleCounterReason(tx, input.counters, conversationId, me, effect === "counter"),
         );
       }
-      const heldToRatio = effect === "replace" || (effect === "new" && fix?.meetsRatio !== false);
-      if (ask.missing > 0 && heldToRatio) refuseOffer("below_ratio");
+      if (ask.missing > 0 && mustMeetRatio(effect, fix)) refuseOffer("below_ratio");
       const held = grantsAtLock({
         fixId: fix?.offerId ?? null,
         newestId: fix === null ? null : await newestOfferId(tx, conversationId),

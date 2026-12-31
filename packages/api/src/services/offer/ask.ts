@@ -86,5 +86,5 @@ export async function askAtSend(
     asks: { ...postAsksOf(loose, on.spare, members, ratio), sets },
     wants,
   });
-  return { columns: askColumns(ask), missing: missingUnderRatio(ask, ratio, topup) };
+  return { columns: askColumns(ask), missing: missingUnderRatio(ask, ratio, { get, topup }) };
 }

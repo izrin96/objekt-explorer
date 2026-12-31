@@ -70,9 +70,15 @@ export function builderAskText(
 export function belowRatioOf(
   ask: OfferAsk | null,
   ratio: PostRatio | null,
-  topup: Pick<MoneyView, "on" | "amount" | "payer">,
+  {
+    get,
+    topup,
+  }: {
+    get: Parameters<typeof missingUnderRatio>[2]["get"];
+    topup: Pick<MoneyView, "on" | "amount" | "payer"> | null;
+  },
 ): { missing: number; line: string } | null {
-  const missing = missingUnderRatio(ask, ratio, topup.on ? topup : null);
+  const missing = missingUnderRatio(ask, ratio, { get, topup: topup?.on ? topup : null });
   if (ask?.kind !== "count" || missing === 0) return null;
   const line = m.offer_below_ratio_hint({
     asked: formatCount(ask.asked),

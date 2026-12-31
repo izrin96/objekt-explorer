@@ -23,6 +23,7 @@ export function useSendOffer({
   estimatedOf,
   reprintOf,
   collections,
+  draft,
   onSetPartial,
 }: {
   onSent: (conversationId: number, ready: Promise<unknown>) => void;
@@ -32,6 +33,8 @@ export function useSendOffer({
   estimatedOf: (pick: OfferPick) => boolean;
   reprintOf: (pick: OfferPick) => true | undefined;
   collections: Collections;
+  /** changed only by the sender, unlike `give` and `get`, which follow the live lists */
+  draft: { give: readonly OfferPick[]; get: readonly OfferPick[]; topup: unknown };
   onSetPartial: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -106,6 +109,12 @@ export function useSendOffer({
     setRefused(new Set());
     setRefusedBy(null);
   };
+
+  const [seen, setSeen] = useState(draft);
+  if (seen.give !== draft.give || seen.get !== draft.get || seen.topup !== draft.topup) {
+    setSeen(draft);
+    if (refusedBy === "below_ratio") clearFailure();
+  }
 
   return { create, send, error, refused, refusedBy, clearFailure };
 }

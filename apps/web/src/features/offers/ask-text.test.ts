@@ -115,25 +115,34 @@ describe("builderAskText", () => {
 describe("belowRatioOf", () => {
   const ratio = { give: 1, get: 2 };
   const short: OfferAsk = { kind: "count", asked: 6, given: 4 };
+  const get = [{}];
 
   test("says what they ask and how many are missing", () => {
-    expect(belowRatioOf(short, ratio, OFF)).toEqual({
+    expect(belowRatioOf(short, ratio, { get, topup: OFF })).toEqual({
       missing: 2,
       line: "They ask for 6 of yours. Add 2 more, or pay a top-up.",
     });
   });
 
   test("nothing when enough is given, no sum can be told or no ratio is held", () => {
-    expect(belowRatioOf({ ...short, given: 6 }, ratio, OFF)).toBeNull();
-    expect(belowRatioOf({ kind: "ratio", ...ratio }, ratio, OFF)).toBeNull();
-    expect(belowRatioOf(short, null, OFF)).toBeNull();
+    expect(belowRatioOf({ ...short, given: 6 }, ratio, { get, topup: OFF })).toBeNull();
+    expect(belowRatioOf({ kind: "ratio", ...ratio }, ratio, { get, topup: OFF })).toBeNull();
+    expect(belowRatioOf(short, null, { get, topup: OFF })).toBeNull();
   });
 
   test("only a top-up the sender pays, with an amount, meets the ratio", () => {
-    expect(belowRatioOf(short, ratio, WE_PAY)).toBeNull();
-    expect(belowRatioOf(short, ratio, THEY_PAY)?.missing).toBe(2);
-    expect(belowRatioOf(short, ratio, { ...WE_PAY, amount: null })?.missing).toBe(2);
-    expect(belowRatioOf(short, ratio, { ...WE_PAY, on: false })?.missing).toBe(2);
+    expect(belowRatioOf(short, ratio, { get, topup: WE_PAY })).toBeNull();
+    expect(belowRatioOf(short, ratio, { get, topup: THEY_PAY })?.missing).toBe(2);
+    expect(belowRatioOf(short, ratio, { get, topup: { ...WE_PAY, amount: null } })?.missing).toBe(
+      2,
+    );
+    expect(belowRatioOf(short, ratio, { get, topup: { ...WE_PAY, on: false } })?.missing).toBe(2);
+  });
+
+  test("nothing in a fix that asks only for what it keeps", () => {
+    const kept = { kept: true };
+    expect(belowRatioOf(short, ratio, { get: [kept], topup: OFF })).toBeNull();
+    expect(belowRatioOf(short, ratio, { get: [kept, {}], topup: OFF })?.missing).toBe(2);
   });
 });
 

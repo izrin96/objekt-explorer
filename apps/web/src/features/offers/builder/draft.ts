@@ -404,17 +404,15 @@ export function sellerNamesNoPrice(
   );
 }
 
-/** An offer that answers the partner's, open or cancelled, is not held to the post's ratio. */
 export function heldToRatio(d: {
   counter?: number;
   openOffer: { mine: boolean } | null;
-  fix?: { meetsRatio: boolean };
+  fix?: { meetsRatio?: boolean };
 }) {
   return (
     d.counter === undefined &&
     d.openOffer?.mine !== false &&
-    // an older server sends no meetsRatio: free
-    Boolean(!d.fix || d.fix.meetsRatio)
+    (d.fix === undefined || d.fix.meetsRatio === true)
   );
 }
 

@@ -32,9 +32,9 @@
 
 ### 1. One function, one comparison
 
-`askOfPicks` stays the only sum. Under a post's ratio it returns `{ kind: "count", asked, given }` wherever a sum can be told, and `{ kind: "ratio" }` where none can. A second small pure function in the same file, `missingUnderRatio(ask, ratio, topup)`, answers how many objekts are missing:
+`askOfPicks` stays the only sum. Under a post's ratio it returns `{ kind: "count", asked, given }` wherever a sum can be told, and `{ kind: "ratio" }` where none can. A second small pure function in the same file, `missingUnderRatio(ask, ratio, { get, topup })`, answers how many objekts are missing:
 
-- 0 when `ratio` is null, when `ask` is not a count, or when the sender pays a top-up above 0;
+- 0 when `ratio` is null, when `ask` is not a count, when every pick is one a fix keeps (Decision 4), or when the sender pays a top-up above 0;
 - else `max(0, asked - given)`.
 
 The builder's line, Send and the server all read these two. So "unclear" needs no list of its own: no sum means nothing missing. A post with no ratio also yields a count, for its own numbers, and the null `ratio` keeps that one a hint.
@@ -96,6 +96,8 @@ A set goes with own numbers even when it has none, since it never follows the po
 | 23 | 1 for 2 | 3 | 1, and the sender pays 0.01 | 6 | 1 | 0 |
 | 24 | 1 for 2 | 3 | 1, and the owner pays 10.00 | 6 | 1 | 5 |
 | 25 | none | one at own 10 | 1 | 10 | 1 | 0 |
+| 26 | 2 for 1 | 5 | own 2 and own 5 | 1 | 2 | 0 |
+| 27 | 2 for 2 | 4 | own 2 and own 1 | 3 | 2 | 1 |
 
 ### 3. The top-up
 
@@ -110,7 +112,7 @@ An offer is held to the ratio **unless it answers something the other person sen
 | First offer | no open offer | Yes |
 | Replaces the sender's own open offer | `effect === "replace"` | Yes |
 | Counter, or Make offer sent while the partner's offer is open | `effect === "counter"` | No |
-| Fix | the exchange behind the cancelled offer, below | Only when the other person sent nothing in it |
+| Fix | the exchange behind the cancelled offer, below | Only when the other person sent nothing in it, and it asks for something it does not keep |
 
 - **The server decides under the conversation lock.** `askAtSend` returns the columns and the number missing. In the transaction, right after `createEffect` and before anything is written, `createOffer` refuses `below_ratio` when something is missing, the effect is not `counter`, and the fix is not free. Its `catch` already gives the message slot back. So a Make offer sent just after the partner withdrew theirs is judged as the new offer it has become. A counter names its target, so there it is still refused as `not_open`, before the ratio is looked at.
 - **A counter needs no check of who owns the post.** A counter answers an open offer of the other person, so in an exchange that began on the owner's post it is either the owner's own or comes after one. When the owner began the exchange themselves, their offer set their terms, as the builder already assumes when it shows no ratio line in a counter.
@@ -118,8 +120,9 @@ An offer is held to the ratio **unless it answers something the other person sen
 - **A fix** calls `partnerAnswered(offers, me)`, a new pure function in `api/lib/offer-fix.ts`, on the conversation's newest 20 offers from the cancelled one back. It walks back: an offer the partner sent, or one with a `parent_id`, means free; else, when the offer just before was cancelled over an objekt (`OVER_OBJEKT_REASONS`), this one may be its fix, so it goes on from there; else held.
   - Nothing stores that an offer was a fix, so a plain new offer after a cancelled one looks the same here. That errs to free, and only for a fix.
   - `cancelledOffer` (`fix-grants.ts`) makes this one more read, so the page (`offer.fix`) and Send agree. `offer.fix` returns it as `meetsRatio: boolean`.
-- **A fix sent twice.** The retry finds its own first send as the newest offer, loses `fixes` and becomes a replacement, which is held. When the fix was free, `neededGrant` turns `below_ratio` into `offer_changed`, as it does for other lost grants.
-- **On the page:** held unless `request.counter` is set, `openOffer` is the partner's, or the fix has `meetsRatio` false.
+- **A fix that asks only for what it keeps is never short.** A fix also keeps an objekt the owner sent before Accept, and a kept pick drops its own ratio. On a 1 for 5 post with X at its own 1, a fix of 1 for X would else ask for 5, while the server checks nothing once X has left the list. `missingUnderRatio` reads it from the picks, so the page and Send agree. A set asked for again is not kept.
+- **A fix sent twice.** The retry finds its own first send as the newest offer, loses `fixes` and becomes a replacement, which is held. When the fix was free, or asks only for what it keeps, `neededGrant` turns `below_ratio` into `offer_changed`, as it does for other lost grants.
+- **On the page:** held unless `request.counter` is set, `openOffer` is the partner's, or the fix has `meetsRatio` false or none.
 
 No migration: every fact above is stored today, and `below_ratio` is a refusal reason, not a column.
 

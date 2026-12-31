@@ -1,5 +1,6 @@
 import { LinkIcon } from "@phosphor-icons/react";
 import { Link, useLocation } from "@tanstack/react-router";
+import { useEffect, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
 import { type OfferRefusalInfo, offerRefusalText } from "@/features/offers/refusal";
@@ -49,8 +50,12 @@ function LinkCosmoButton() {
 export type SendFailure = { text: string; remove: boolean; link: boolean };
 
 export function SendError({ id, error }: { id: string; error: SendFailure | null }) {
+  const alert = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (error) alert.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
+  }, [error]);
   return (
-    <div id={id} role="alert" className="empty:sr-only">
+    <div ref={alert} id={id} role="alert" className="empty:sr-only">
       {error ? (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <p className="text-destructive-foreground text-sm text-pretty">

@@ -638,8 +638,7 @@ describe("heldToRatio", () => {
   test("a fix is held only when meetsRatio says so", () => {
     expect(heldToRatio({ openOffer: null, fix: { meetsRatio: true } })).toBe(true);
     expect(heldToRatio({ openOffer: null, fix: { meetsRatio: false } })).toBe(false);
-    // an older server's answer
-    expect(heldToRatio({ openOffer: null, fix: {} as { meetsRatio: boolean } })).toBe(false);
+    expect(heldToRatio({ openOffer: null, fix: {} })).toBe(false);
   });
 });
 

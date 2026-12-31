@@ -470,7 +470,6 @@ describe("askOfPicks under a post's ratio", () => {
     give: AskPick[];
     wants?: WantRatios | "unknown";
     topup?: { amount: number | null; payer: "from" | "to" };
-    /** null where no sum can be told */
     asked: number | null;
     missing: number;
   };
@@ -544,6 +543,8 @@ describe("askOfPicks under a post's ratio", () => {
       missing: 5,
     },
     { post: null, get: [get("lynn", 10)], ...y(1), asked: 10, missing: 0 },
+    { post: [2, 1], get: plain(5), ...own(2, 5), asked: 1, missing: 0 },
+    { post: [2, 2], get: plain(4), ...own(2, 1), asked: 3, missing: 1 },
   ];
 
   test.each(worked.map((row, i) => [i + 1, row] as const))(
@@ -553,15 +554,27 @@ describe("askOfPicks under a post's ratio", () => {
       const ask = askOfPicks({ ...sides, asks, wants });
       expect(ask).toEqual(asked === null ? alone(...post!) : count(asked, sides.give.length));
       const ratio = asks.kind === "have" ? asks.ratio : null;
-      expect(missingUnderRatio(ask, ratio, topup)).toBe(missing);
+      expect(missingUnderRatio(ask, ratio, { get: sides.get, topup })).toBe(missing);
     },
   );
 
   test("a top-up with no amount yet leaves what is missing", () => {
     const ratio = { give: 1, get: 2 };
-    expect(missingUnderRatio(count(6, 4), ratio, { amount: null, payer: "from" })).toBe(2);
-    expect(missingUnderRatio(count(6, 4), ratio, null)).toBe(2);
-    expect(missingUnderRatio(null, ratio, null)).toBe(0);
+    const missing = (topup: { amount: null; payer: "from" } | null) =>
+      missingUnderRatio(count(6, 4), ratio, { get: plain(3), topup });
+    expect(missing({ amount: null, payer: "from" })).toBe(2);
+    expect(missing(null)).toBe(2);
+    expect(missingUnderRatio(null, ratio, { get: plain(3), topup: null })).toBe(0);
+  });
+
+  test("nothing is missing while every pick is a kept one", () => {
+    const kept = { kept: true };
+    const missing = (...picks: { kept?: boolean; setId?: number }[]) =>
+      missingUnderRatio(count(5, 1), { give: 1, get: 5 }, { get: picks, topup: null });
+    expect(missing(kept)).toBe(0);
+    expect(missing(kept, kept)).toBe(0);
+    expect(missing(kept, {})).toBe(4);
+    expect(missing({ ...kept, setId: 1 })).toBe(4);
   });
 });
 

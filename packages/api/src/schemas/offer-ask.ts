@@ -185,9 +185,8 @@ function moneyAsked(
 }
 
 /**
- * Each give with its own number takes that many of `following`, the others go by the ratio. A
- * number at least as good as the ratio may also go by it: a started round is full, so 4 for 4
- * with one give marked 1 would else ask for 5.
+ * A give's number at least as good as the ratio may go by the ratio instead: a started round is
+ * full, so 4 for 4 with one give marked 1 would else ask for 5.
  */
 function askedOfFollowing(
   following: number,
@@ -244,13 +243,24 @@ function askUnderRatio(
   };
 }
 
-/** How many objekts an offer lacks under the post's ratio; 0 where no sum can be told. */
+type KeptPick = { kept?: boolean; setId?: number };
+
+/** A fix keeps what the owner offered or already sent, whatever the post asks for it now. */
+export const onlyKept = (get: readonly KeptPick[]) =>
+  get.every(({ kept, setId }) => kept && setId === undefined);
+
 export function missingUnderRatio(
   ask: OfferAsk | null,
   ratio: PostRatio | null,
-  topup: { amount: number | null; payer: TopupPayer } | null | undefined,
+  {
+    get,
+    topup,
+  }: {
+    get: readonly KeptPick[];
+    topup: { amount: number | null; payer: TopupPayer } | null | undefined;
+  },
 ): number {
-  if (ratio === null || ask?.kind !== "count") return 0;
+  if (ratio === null || ask?.kind !== "count" || onlyKept(get)) return 0;
   if (topup?.payer === "from" && (topup.amount ?? 0) > 0) return 0;
   return Math.max(0, ask.asked - ask.given);
 }

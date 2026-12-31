@@ -30,7 +30,7 @@ The builder copies its start once. The route's loader is `blocking`, or a page o
 
 An objekt the partner offered in the countered offer is `kept` by its id (`kept.ts`), whichever way it came back under You get, as the server's `placeAsks` decides.
 
-"They want 3" (`giveMarks`' `overCount` mark) is a warning at every level, on a closed post too, so it stays out of `reasonOf` and never blocks Send. The server never checks a want count: only the sender sees the mark.
+"They want 3" (`giveMarks`' `overCount` mark) is a warning at every level, on a closed post too, so it stays out of `reasonOf` and never blocks Send. The server never refuses an offer for the count itself, and only the sender sees the mark. On a post with a ratio, copies past the count lose the Want's ratio, so the count can change how many are missing.
 
 The builder's Receive at lists the sender's own profiles from `currentUserOptions` and sends `receiveAt` only off the default (`offerReceiveAt`). A fix starts on the one its presser had chosen (`OfferPrefill.receiveAt`), a counter on the default.
 

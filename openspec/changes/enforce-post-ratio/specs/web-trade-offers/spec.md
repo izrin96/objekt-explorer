@@ -136,7 +136,7 @@ An offer that replaces the sender's own open offer SHALL be held to the post's r
 - **THEN** it is refused, and the counter stays open
 
 ### Requirement: A fix under a post's ratio
-A fix SHALL meet the ratio of its post as any new offer, unless the other person sent an offer earlier in the same exchange: the cancelled offer itself, the offer it countered, or one that a cancelled offer of the exchange was a fix of.
+A fix SHALL meet the ratio of its post as any new offer, unless the other person sent an offer earlier in the same exchange: the cancelled offer itself, the offer it countered, or one that a cancelled offer of the exchange was a fix of. A fix that asks only for objekts it keeps, which the other person had offered or already sent, SHALL not be held to the ratio either.
 
 #### Scenario: The sender fixes a first offer
 - **WHEN** mina's first offer gave 2 for 1 on a post at any 1 for 2, she traded one of the two, and she fixes it without a replacement
@@ -157,6 +157,14 @@ A fix SHALL meet the ratio of its post as any new offer, unless the other person
 #### Scenario: A fix of a fix
 - **WHEN** mina's fix of jinsoul.blue's counter is cancelled over an objekt too, and mina fixes that one
 - **THEN** it is not held to the ratio
+
+#### Scenario: Sent before Accept
+- **WHEN** the post trades any 1 for 5 and has Lynn 312Z at its own 1, mina offers 1 for it, jinsoul.blue sends it before accepting, the offer is cancelled since mina's give went elsewhere, and she fixes it with 1 other objekt for Lynn 312Z
+- **THEN** Send is on, and the offer is sent
+
+#### Scenario: Sent before Accept, and one more
+- **WHEN** she also asks for another objekt of the post in that fix, still giving 1
+- **THEN** it is held to the ratio
 
 ### Requirement: Offers already sent keep their terms
 An open offer SHALL stay as it is when the ratio of its post changes, and Accept SHALL never check a ratio.
@@ -306,6 +314,21 @@ When an offer that is not a counter is sent on a have or sale post, the server S
 - **WHEN** an offer is on no post, or on a Buy post
 - **THEN** it keeps nothing of the ask
 
+### Requirement: The ask never identifies a hidden copy
+On a list that hides serials, the builder SHALL receive ratios per collection only, never tied to an objekt id or serial. What an offer keeps SHALL be totals for the whole offer. An any-serial pick whose copies ask different ratios SHALL leave no number kept: on a post with a ratio the offer SHALL keep that ratio, and on one with none nothing. One whose copies ask different prices SHALL count among those with no single price.
+
+#### Scenario: What the builder receives
+- **WHEN** the sender opens the builder on "quiet haves", which hides serials and asks different ratios for its three Lynn 301A
+- **THEN** the response says that the copies of Lynn 301A ask different ratios, and holds no objekt id or serial of that list
+
+#### Scenario: Mixed prices kept as a count
+- **WHEN** an offer asks for one ChaeYeon 105Z in any serial, whose copies ask 5,000 and 8,000 KRW
+- **THEN** the offer keeps no amount and one pick with no single price
+
+#### Scenario: Mixed ratios on a post with a ratio
+- **WHEN** "quiet haves" is in a post at any 1 for 2, and an offer asks for one Lynn 301A in any serial
+- **THEN** the offer keeps any 1 for 2, and no number
+
 ### Requirement: Sets are asked for whole
 An offer that newly asks for an objekt of a set SHALL ask for every objekt of it, on the list the offer is on; else it SHALL be refused as asking for part of a set, naming the objekts asked for, and nothing SHALL be sent. A set missing an objekt SHALL be refused too. Two sets in one offer SHALL each be checked alone. The rule follows the list the offer is on: a copy that is loose on that list MAY be asked for alone, whatever sets it is in elsewhere.
 
@@ -361,7 +384,7 @@ A picked set with a number wanted SHALL add that number to what they ask, in pla
 - **THEN** the line reads "These for 4 of yours. You give 2."
 
 ### Requirement: What picks come to under a post's ratio
-On a have post whose ratio is any G for T, the picks under You get that follow it SHALL come to T of the sender's for every G of them, started ones included. The line under You get SHALL add to that each pick with its own ratio at that ratio, and each set at its number, or one for each of its objekts at that objekt's own ratio. A give with its own lowers it. It SHALL read "These for {asked} of yours. You give {given}.", in the words of What they ask for the picks.
+On a have post whose ratio is any G for T, the picks under You get that follow it SHALL come to T of the sender's for every G of them, started ones included. The line under You get SHALL add to that each pick with its own ratio at that ratio, and each set at its number, or one for each of its objekts at that objekt's own ratio. A give with its own ratio can lower or raise it. It SHALL read "These for {asked} of yours. You give {given}.", in the words of What they ask for the picks.
 
 #### Scenario: Two ordinary picks and one with its own
 - **WHEN** the post trades any 2 for 1, Lynn 312Z has its own ratio 2, and the sender picks 2 ordinary objekts and Lynn

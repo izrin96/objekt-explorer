@@ -21,7 +21,8 @@ export type OfferPrefill = {
 export type OfferFix = {
   id: number;
   answers: boolean;
-  meetsRatio: boolean;
+  /** missing from an older server, which holds no fix to a ratio */
+  meetsRatio?: boolean;
   asked: Asked;
   had: { give: boolean; get: boolean };
   buys: boolean;
