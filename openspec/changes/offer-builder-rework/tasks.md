@@ -22,22 +22,22 @@
 - [x] 4.2 Count only a chosen List in the Filters button of `offer-picker-grids.tsx`. Verify: no number with nothing set, 1 with one filter; gate.
 - [x] 4.3 Add `builder/live-text.ts` and one always-mounted status region to the form. Verify: its test has a pick, several within a second, a hint that changes, typing an amount, and opening the page (silent); in the browser one pick writes the region once; gate. VoiceOver itself is the owner's check (After the deploy).
 - [x] 4.4 Give focus back to Send in `use-send-offer.ts` after a refusal or a failed call. Verify: by keyboard on a local database, a refusal leaves focus on Send, and focus moved to the note meanwhile stays there; gate.
-- [ ] 4.5 In `narrowedEmpty` (`offer-picker-grids.tsx`), let You give name its own button, "Show all my objekts", for the reason `match`. Verify: You give empty through the switch shows it and it turns the switch off; You get and Hide not transferable still read "Turn off"; a closed post has no button; three languages; gate.
+- [x] 4.5 In `narrowedEmpty` (`offer-picker-grids.tsx`), let You give name its own button, "Show all my objekts", for the reason `match`. Verify: You give empty through the switch shows it and it turns the switch off; You get and Hide not transferable still read "Turn off"; a closed post has no button; three languages; gate.
 
 ## 5. One spot a side
 
-- [ ] 5.1 Make the dashed box of an empty side the button that adds, and put a plus tile before the loose picks of a side with picks (Decision 9). Verify: every scenario of "One add spot per side", "Picks in the builder", "Hints on an empty side" and "A side a fix leaves empty"; the composer's tile is unchanged; gate.
-- [ ] 5.2 Reduce a side that can't be used to its heading and sentence. Verify: every scenario of "A side that can't be used"; gate.
-- [ ] 5.3 Move Receive at to Sending as, and stand You pay between the sides of a purchase where they stack. Verify: the scenarios of "Receive at in the offer builder", "Offer page layout" and "Offer page on a phone"; gate.
-- [ ] 5.4 Show the count as a number, with "of 200" from 180. Verify: a test at 0, 179, 180 and 200; the footer of the picker is as before; gate.
-- [ ] 5.5 Take out the messages nothing reads any more, and fit the loading placeholders to the new sides. Verify: 320, 390, 820, 1024 and 1440 px, in three languages, by pointer and by keyboard, with 0, 1, 6, 30 and 185 picks, a set, a blocked pick, a counter and a fix; gate.
+- [x] 5.1 Make the dashed box of an empty side the button that adds, and put a plus tile before the loose picks of a side with picks (Decision 9). Verify: every scenario of "One add spot per side", "Picks in the builder", "Hints on an empty side" and "A side a fix leaves empty"; the composer's tile is unchanged; gate.
+- [x] 5.2 Reduce a side that can't be used to its heading and sentence. Verify: every scenario of "A side that can't be used"; gate.
+- [x] 5.3 Move Receive at to Sending as, and stand You pay between the sides of a purchase where they stack. Verify: the scenarios of "Receive at in the offer builder", "Offer page layout" and "Offer page on a phone"; gate.
+- [x] 5.4 Show the count as a number, with "of 200" from 180. Verify: a test at 0, 179, 180 and 200; the footer of the picker is as before; gate.
+- [x] 5.5 Take out the messages nothing reads any more, and fit the loading placeholders to the new sides. Verify: 320, 390, 820, 1024 and 1440 px, in three languages, by pointer and by keyboard, with 0, 1, 6, 30 and 185 picks, a set, a blocked pick, a counter and a fix; gate.
 
 ## 6. Whole change
 
-- [ ] 6.1 Correct `apps/web/docs/offers.md`, `apps/web/docs/trade.md` and `packages/api/docs/offers.md` for groups 1 to 5. Verify: a search for "You give and You get" and "Any G for T" in the docs finds nothing out of date; format check passes.
-- [ ] 6.2 On a local database, send an offer on a post at 1 for 2, on one with no ratio, on a Sell post and on a Buy post, counter one and fix one, at 390 and 1280 px, light and dark. Run the web of the commit before against the new API. Verify: the scenarios of groups 1 to 5 hold, and the old page works.
-- [ ] 6.3 Add one changelog entry, short and in English, in `components/layout/changelog-entries.ts`: You get first in offers, the post's name, text and ratio on the offer page, and that an offer must meet the ratio a post sets, 1 for 1 included, or pay a top-up. Verify: the entry opens in the app; gate.
-- [ ] 6.4 `deslop` on the branch, then `bun run check` and `bun run build` pass at the root. Update the `AGENTS.md` of each touched package whose conventions or traps changed, or state in the commit that none did.
+- [x] 6.1 Correct `apps/web/docs/offers.md`, `apps/web/docs/trade.md` and `packages/api/docs/offers.md` for groups 1 to 5. Verify: a search for "You give and You get" and "Any G for T" in the docs finds nothing out of date; format check passes.
+- [x] 6.2 On a local database, send an offer on a post at 1 for 2, on one with no ratio, on a Sell post and on a Buy post, counter one and fix one, at 390 and 1280 px, light and dark. Run the web of the commit before against the new API. Verify: the scenarios of groups 1 to 5 hold, and the old page works.
+- [x] 6.3 Add one changelog entry, short and in English, in `components/layout/changelog-entries.ts`: You get first in offers, the post's name, text and ratio on the offer page, and that an offer must meet the ratio a post sets, 1 for 1 included, or pay a top-up. Verify: the entry opens in the app; gate.
+- [x] 6.4 `deslop` on the branch, then `bun run check` and `bun run build` pass at the root. Update the `AGENTS.md` of each touched package whose conventions or traps changed, or state in the commit that none did.
 
 ## Workflow follow-up
 
