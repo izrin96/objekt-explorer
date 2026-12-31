@@ -247,15 +247,14 @@ export function PriceHistoryChart({
             <PriceDelta change={change} />
           </span>
         ) : (
-          <span />
+          // never a "vs" line here: one live floor can't stand beside both
+          <span>{together && m.objekt_market_history_together()}</span>
         )}
         <span>{m.objekt_market_tracking_since({ date: formatUtcDay(since) })}</span>
       </div>
-      {(together || mixed) && (
+      {mixed && (
         <p className="text-muted-foreground text-xs">
-          {mixed
-            ? m.objekt_market_history_split({ date: formatUtcDay(mixed.to) })
-            : m.objekt_market_history_together()}
+          {m.objekt_market_history_split({ date: formatUtcDay(mixed.to) })}
         </p>
       )}
     </div>
