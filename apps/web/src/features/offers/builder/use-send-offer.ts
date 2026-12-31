@@ -84,6 +84,10 @@ export function useSendOffer({
         queryKey: orpc.offer.candidates.key({ input: { side: "theirs" } }),
       });
     }
+    // the post's ratio is in their side's read, the Want's in mine
+    if (refusal.reason === "below_ratio") {
+      void queryClient.invalidateQueries({ queryKey: orpc.offer.candidates.key() });
+    }
   };
 
   const send = (input: CreateOfferInput) =>

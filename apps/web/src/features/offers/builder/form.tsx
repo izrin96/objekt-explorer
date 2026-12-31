@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { SingleSelect } from "@/features/filters/single-select";
 import { SendingAs } from "@/features/link/shown-as";
-import { builderAskText } from "@/features/offers/ask-text";
+import { belowRatioOf, builderAskText } from "@/features/offers/ask-text";
 import { askCaption, askingTotal, shownAsk } from "@/features/offers/asking-total";
 import { EstimatedSerialNote } from "@/features/offers/estimated-serial-note";
 import { itemName } from "@/features/offers/format";
@@ -47,6 +47,7 @@ import { m } from "@/paraglide/messages";
 import { type NearGroup, nearBesideSets, nearPicksOf, withNear } from "../near-picks";
 import {
   asksOf,
+  heldToRatio,
   holdsDraft as holdsDraftOf,
   initialTopup,
   offerInput,
@@ -168,6 +169,7 @@ export function BuilderForm({
   const hintId = useId();
   const openOfferId = useId();
   const noPriceId = useId();
+  const belowRatioId = useId();
 
   const me = useQuery(currentUserOptions);
   const receiveOptions = linkedReceiveOptions(me.data?.profiles ?? [], me.data?.defaultAddress);
@@ -417,6 +419,14 @@ export function BuilderForm({
     wantsLoading,
     (a, b) => a.give === b.give && a.get === b.get,
   );
+  const belowRatio = useHeldAsk(
+    heldToRatio({ counter: request.counter, openOffer, fix })
+      ? belowRatioOf(ask, postRatio, topupNow)
+      : null,
+    postKey,
+    wantsLoading,
+    (a, b) => a?.line === b?.line,
+  );
 
   useEffect(() => {
     onBuying(buying);
@@ -433,6 +443,7 @@ export function BuilderForm({
     note,
     buying,
     loading: theirs.isPending ? give.length === 0 && !answering : buying && topupNow.loading,
+    missing: belowRatio?.missing,
   });
   const { noteLength, noteTooLong, topupError } = gate;
   const priceDraft = { give: giveShown, get: getShown, topup: topupNow, tags: heldPost?.tags };
@@ -805,6 +816,11 @@ export function BuilderForm({
                 {m.offer_no_price_hint()}
               </p>
             ) : null}
+            {belowRatio ? (
+              <p id={belowRatioId} className="text-sm text-pretty">
+                {belowRatio.line}
+              </p>
+            ) : null}
             <p id={hintId} className="text-muted-foreground text-xs text-pretty">
               {gate.hint}
             </p>
@@ -823,6 +839,7 @@ export function BuilderForm({
             loading={create.isPending}
             aria-describedby={[
               noPrice && noPriceId,
+              belowRatio && belowRatioId,
               hintId,
               openOffer && openOfferId,
               error && errorId,

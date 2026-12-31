@@ -5,7 +5,7 @@ import type { OfferAsk } from "@repo/api/schemas/offer-ask";
 
 import { overwriteGetLocale } from "@/paraglide/runtime";
 
-import { builderAskText, cardAskText } from "./ask-text";
+import { belowRatioOf, builderAskText, cardAskText } from "./ask-text";
 
 const OFF = { on: false, amount: null, payer: "from" } as const;
 const WE_PAY = { on: true, amount: 10, payer: "from" } as const;
@@ -109,6 +109,31 @@ describe("builderAskText", () => {
       "내 Xinyu 318Z의 조건은 상대 것 3개와의 교환입니다.",
       "あなたのXinyu 318Zは、相手の3点との交換です。",
     ]);
+  });
+});
+
+describe("belowRatioOf", () => {
+  const ratio = { give: 1, get: 2 };
+  const short: OfferAsk = { kind: "count", asked: 6, given: 4 };
+
+  test("says what they ask and how many are missing", () => {
+    expect(belowRatioOf(short, ratio, OFF)).toEqual({
+      missing: 2,
+      line: "They ask for 6 of yours. Add 2 more, or pay a top-up.",
+    });
+  });
+
+  test("nothing when enough is given, no sum can be told or no ratio is held", () => {
+    expect(belowRatioOf({ ...short, given: 6 }, ratio, OFF)).toBeNull();
+    expect(belowRatioOf({ kind: "ratio", ...ratio }, ratio, OFF)).toBeNull();
+    expect(belowRatioOf(short, null, OFF)).toBeNull();
+  });
+
+  test("only a top-up the sender pays, with an amount, meets the ratio", () => {
+    expect(belowRatioOf(short, ratio, WE_PAY)).toBeNull();
+    expect(belowRatioOf(short, ratio, THEY_PAY)?.missing).toBe(2);
+    expect(belowRatioOf(short, ratio, { ...WE_PAY, amount: null })?.missing).toBe(2);
+    expect(belowRatioOf(short, ratio, { ...WE_PAY, on: false })?.missing).toBe(2);
   });
 });
 

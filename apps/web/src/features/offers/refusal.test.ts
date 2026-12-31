@@ -89,6 +89,11 @@ describe("offerRefusalText", () => {
     );
   });
 
+  test("below_ratio says what to do and outlines no pick", () => {
+    check(offerRefusalText(info("below_ratio"), "x")).toBe(m.offer_refused_below_ratio());
+    expect(refusedPickKeys(info("below_ratio"), []).size).toBe(0);
+  });
+
   test("cancel_wait without a date gives the hour count", () => {
     check(offerRefusalText(info("cancel_wait"), "")).toBe(
       m.offer_refused_cancel_wait_soon({ hours: CANCEL_ASK_WAIT_HOURS }),

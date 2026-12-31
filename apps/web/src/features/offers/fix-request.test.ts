@@ -63,6 +63,11 @@ describe("fixRequest", () => {
     expect(request.fix?.leftOut.map((left) => left.objektId)).toEqual(["301"]);
   });
 
+  test("meetsRatio comes through, and an old server's answer has none", () => {
+    expect(fixRequest(fix({}, { meetsRatio: true }), "Ann").fix?.meetsRatio).toBe(true);
+    expect(fixRequest(fix(), "Ann").fix?.meetsRatio).toBeUndefined();
+  });
+
   test("the recipient starts on no post, without the sender's note", () => {
     const request = fixRequest(
       fix({ mine: false }, { get: [{ ...item("lynn", "302"), kept: true, setGone: false }] }),

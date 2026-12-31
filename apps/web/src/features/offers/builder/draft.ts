@@ -404,6 +404,20 @@ export function sellerNamesNoPrice(
   );
 }
 
+/** An offer that answers the partner's, open or cancelled, is not held to the post's ratio. */
+export function heldToRatio(d: {
+  counter?: number;
+  openOffer: { mine: boolean } | null;
+  fix?: { meetsRatio: boolean };
+}) {
+  return (
+    d.counter === undefined &&
+    d.openOffer?.mine !== false &&
+    // an older server sends no meetsRatio: free
+    Boolean(!d.fix || d.fix.meetsRatio)
+  );
+}
+
 export function sendGate(d: {
   give: readonly OfferPick[];
   get: readonly OfferPick[];
@@ -413,7 +427,9 @@ export function sendGate(d: {
   buying?: boolean;
   loading?: boolean;
   checking?: boolean;
+  missing?: number;
 }) {
+  const missing = d.missing ?? 0;
   const noteLength = Array.from(d.note.trim()).length;
   const noteTooLong = noteLength > OFFER_NOTE_MAX_LENGTH;
   const empty = d.give.length + d.get.length === 0;
@@ -457,7 +473,8 @@ export function sendGate(d: {
       !overLimit &&
       topupError === null &&
       !noCurrency &&
-      !noteTooLong,
+      !noteTooLong &&
+      missing === 0,
     disabled:
       empty ||
       d.loading === true ||
@@ -466,6 +483,6 @@ export function sendGate(d: {
       overLimit ||
       noCurrency ||
       noteTooLong,
-    ariaDisabled: topupError !== null,
+    ariaDisabled: topupError !== null || missing > 0,
   };
 }

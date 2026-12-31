@@ -21,6 +21,7 @@ import { getLocale } from "@/paraglide/runtime";
 import {
   anyAvailable,
   asksOf,
+  heldToRatio,
   holdsDraft,
   initialTopup,
   offerInput,
@@ -621,6 +622,27 @@ describe("sellerNamesNoPrice", () => {
   });
 });
 
+describe("heldToRatio", () => {
+  const theirs = { mine: false };
+
+  test("a new offer and a replacement are held", () => {
+    expect(heldToRatio({ openOffer: null })).toBe(true);
+    expect(heldToRatio({ openOffer: { mine: true } })).toBe(true);
+  });
+
+  test("a counter and Make offer over the partner's open offer are not", () => {
+    expect(heldToRatio({ counter: 3, openOffer: null })).toBe(false);
+    expect(heldToRatio({ openOffer: theirs })).toBe(false);
+  });
+
+  test("a fix is held only when meetsRatio says so", () => {
+    expect(heldToRatio({ openOffer: null, fix: { meetsRatio: true } })).toBe(true);
+    expect(heldToRatio({ openOffer: null, fix: { meetsRatio: false } })).toBe(false);
+    // an older server's answer
+    expect(heldToRatio({ openOffer: null, fix: {} as { meetsRatio: boolean } })).toBe(false);
+  });
+});
+
 describe("sendGate", () => {
   const one = pick({ key: "o1", objektId: "o1" });
   const TOPUP = { on: false, amount: null, currency: "USD" };
@@ -637,6 +659,18 @@ describe("sendGate", () => {
       ariaDisabled: false,
       topupError: null,
     });
+  });
+
+  test("objekts missing turn Send off but keep it focusable, after every other reason", () => {
+    expect(gate({ missing: 2 })).toMatchObject({
+      hint: m.offer_builder_expiry(),
+      canSend: false,
+      disabled: false,
+      ariaDisabled: true,
+    });
+    const bad = { on: true, amount: null, currency: "USD" };
+    expect(gate({ missing: 2, topup: bad }).hint).toBe(m.offer_topup_amount_required());
+    expect(gate({ missing: 0 }).canSend).toBe(true);
   });
 
   test("empty disables Send and shows the empty hint", () => {
