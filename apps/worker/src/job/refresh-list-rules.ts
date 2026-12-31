@@ -1,5 +1,6 @@
 import { REPRINTED_SLUGS_KEY, REPRINTED_SLUGS_TTL_SECONDS } from "@repo/api/lib/reprinted-slugs";
 import type { RuleCollection } from "@repo/api/schemas/list-rule";
+import { lockList } from "@repo/api/services/list/lock";
 import {
   collectionsKey,
   linkedAddresses,
@@ -70,16 +71,15 @@ export async function refreshListRules() {
       after = page.at(-1)!.id;
 
       for (const { id, listId, userId, updatedAt, ...def } of page) {
-        const key = collectionsKey(def);
-        if (!collections.has(key)) collections.set(key, ruleCollections(def));
-        if (!addresses.has(userId)) addresses.set(userId, linkedAddresses(userId));
-
         rules += 1;
         try {
           if (def.version !== null && !seasonHasReprints(def.artist, def.season)) {
             def.version = null;
-            await dropVersion(id, updatedAt);
+            await dropVersion(id, listId, updatedAt);
           }
+          const key = collectionsKey(def);
+          if (!collections.has(key)) collections.set(key, ruleCollections(def));
+          if (!addresses.has(userId)) addresses.set(userId, linkedAddresses(userId));
           const isRs = def.version === "reprint";
           if (isRs) rsRules += 1;
           // together, so a rejection of any is handled before the others settle
@@ -130,9 +130,12 @@ export async function refreshListRules() {
 }
 
 /** A web from before versions moves a rule to a season without reprints and leaves its version. */
-async function dropVersion(ruleId: number, readAt: string) {
-  await db
-    .update(listRule)
-    .set({ version: null })
-    .where(and(eq(listRule.id, ruleId), eq(listRule.updatedAt, readAt)));
+async function dropVersion(ruleId: number, listId: number, readAt: string) {
+  await db.transaction(async (tx) => {
+    await lockList(tx, listId);
+    await tx
+      .update(listRule)
+      .set({ version: null })
+      .where(and(eq(listRule.id, ruleId), eq(listRule.updatedAt, readAt)));
+  });
 }
