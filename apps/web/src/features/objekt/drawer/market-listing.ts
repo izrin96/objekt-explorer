@@ -113,7 +113,8 @@ export const trackingText = (
 export function tabFigures(stats: MarketStatsOutput | undefined, picked: ObjektVersion | "all") {
   const versions = stats?.versions;
   const versioned = (versions?.reprint.total ?? 0) > 0;
-  const shown = versioned ? picked : "all";
+  // until the stats are in, the pick stands, or the listings would be asked for twice
+  const shown = versioned || !stats ? picked : "all";
   if (shown !== "all") return { versioned, shown, figures: versions?.[shown], floors: null };
 
   const floors = versioned

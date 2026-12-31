@@ -1,3 +1,4 @@
+import type { ObjektVersion } from "@repo/lib/reprint";
 import type { OwnedGridObjekt, ValidObjekt } from "@repo/lib/types/objekt";
 import { type ReactNode, Suspense, lazy, useEffect, useState } from "react";
 
@@ -23,6 +24,7 @@ type Props = {
   menu?: ReactNode;
   serial?: number;
   onSerialChange?: (serial: number | undefined) => void;
+  marketVersion?: ObjektVersion;
   note?: ReactNode;
   finalFocus?: () => HTMLElement | boolean | null;
 };
@@ -38,6 +40,7 @@ export function ObjektDrawer({
   menu,
   serial,
   onSerialChange,
+  marketVersion,
   note,
   finalFocus,
 }: Props) {
@@ -68,6 +71,7 @@ export function ObjektDrawer({
               objekt={objekt}
               initialSerial={serial}
               onSerialChange={onSerialChange}
+              marketVersion={marketVersion}
               tab={tab}
               onTabChange={setTab}
               owned={owned}

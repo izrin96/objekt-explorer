@@ -50,13 +50,16 @@ const PriceHistoryChart = lazy(() =>
 
 export function MarketPanel({
   slug,
+  version,
+  onVersionChange,
   onOpenSerial,
 }: {
   slug: string;
+  version: ObjektVersion | "all";
+  onVersionChange: (version: ObjektVersion | "all") => void;
   onOpenSerial: (serial: number) => void;
 }) {
   const [sort, setSort] = useState<SortState<SortBy>>({ key: "createdAt", dir: "desc" });
-  const [picked, setPicked] = useState<ObjektVersion | "all">("all");
   const { currency, formatUsd } = useCurrency();
 
   const stats = useQuery(marketStatsOptions(slug));
@@ -64,7 +67,7 @@ export function MarketPanel({
   const [historyOpen, setHistoryOpen] = useState(false);
   const openOffer = useOpenOffer();
   const { start } = useStartConversation();
-  const { versioned, shown, figures, floors } = tabFigures(stats.data, picked);
+  const { versioned, shown, figures, floors } = tabFigures(stats.data, version);
   const listings = useInfiniteQuery(
     marketListingsOptions(slug, sort.key, sort.dir, shown === "all" ? undefined : shown),
   );
@@ -138,7 +141,7 @@ export function MarketPanel({
             options={versionOptions()}
             value={shown}
             defaultValue="all"
-            onChange={setPicked}
+            onChange={onVersionChange}
             // clears the sticky tabs when focus scrolls this into view
             className="scroll-mt-12"
           />
