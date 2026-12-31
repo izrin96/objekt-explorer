@@ -39,6 +39,15 @@
 - [x] 6.3 Add one changelog entry, short and in English, in `components/layout/changelog-entries.ts`: You get first in offers, the post's name, text and ratio on the offer page, and that an offer must meet the ratio a post sets, 1 for 1 included, or pay a top-up. Verify: the entry opens in the app; gate.
 - [x] 6.4 `deslop` on the branch, then `bun run check` and `bun run build` pass at the root. Update the `AGENTS.md` of each touched package whose conventions or traps changed, or state in the commit that none did.
 
+## 7. After the reviews
+
+- [x] 7.1 Return the post's own name from `suggestOffer` and take the override out of the form; You get first in the added-matches line in three languages. Verify: the line is written once at opening on a named post; gate.
+- [x] 7.2 Keep the status silent until every read the page opens with has ended. Verify: `live-text.test.ts` has a disabled and a failed read; gate.
+- [x] 7.3 Keep "You give nothing yet." until an amount above 0 is typed, count only You get picks that can be sent, and leave out "You give 0." Verify: `ask-text.test.ts`; gate.
+- [x] 7.4 Put the in and out marks on My trades rows and collapsed cards. Verify: one line at 320 px, light and dark, "You get" and "You give" read in text; gate.
+- [x] 7.5 Keep the Japanese ratio from breaking inside a word on a Trade post. Verify: 320, 390 and 1280 px in Japanese; gate.
+- [x] 7.6 Add the deltas the reviews found missing. Verify: `openspec validate offer-builder-rework` passes.
+
 ## Workflow follow-up
 
 - `code-reviewer`, `pstack:no-comments` and `ui-reviewer` before the merge. Screens are built by `ui-builder`.

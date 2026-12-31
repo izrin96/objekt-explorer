@@ -60,7 +60,7 @@ Each post SHALL carry its owner's running number, shown as its label: `#P-` and 
 - **THEN** the builder's Offer on reads `#P-007`
 
 ### Requirement: Names on Trade posts
-Wherever a post's label shows, the post's name SHALL show before it when the post has one: post blocks on Browse, For you and the person and post pages, Your posts and its Not on Trade items, the post's ⋯ menu's accessible name, the sheet of a side of the post's own, the composer's reasons naming another post, chat post cards (see `web-chat`), and Offer on's choices in the offer builder. Offer on when closed SHALL show the name alone. A post without a name SHALL show its label alone, as before. Where a post is named through its lead list's name, the label SHALL stay.
+Wherever a post's label shows, the post's name SHALL show with it when the post has one, before the label: post blocks on Browse, For you and the person and post pages, Your posts and its Not on Trade items, the post's ⋯ menu's accessible name, the sheet of a side of the post's own, the composer's reasons naming another post, and chat post cards (see `web-chat`). In Offer on's choices in the offer builder the name SHALL follow the label, and Offer on when closed SHALL show the name alone. A post without a name SHALL show its label alone, as before. Where a post is named through its lead list's name, the label SHALL stay.
 
 #### Scenario: Menu name
 - **WHEN** a screen reader user reaches the ⋯ menu of "Spare SeoYeons" `#P-022`

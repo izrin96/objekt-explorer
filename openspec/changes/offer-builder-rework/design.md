@@ -22,7 +22,9 @@ Each side's one add spot opens a picker sheet as before, and the page shows only
 
 ### 2. You get first
 
-You get comes first in reading order, not only on screen, so Tab and a screen reader follow it: `form.tsx`, `offer-body.tsx`, the collapsed card, `trade-exchange.tsx` and `offerSummary`. The trade page's phone tabs open on You get unless You give needs the viewer.
+You get comes first in reading order, not only on screen, so Tab and a screen reader follow it: `form.tsx`, `offer-body.tsx`, the collapsed card, `trade-exchange.tsx` and the one-line summary (`offer-summary.tsx`). The trade page's phone tabs open on You get unless You give needs the viewer.
+
+A one-line summary has no labels, so "A ⇄ B" alone would hide the swap. My trades rows and collapsed cards carry the open card's in and out marks in place of ⇄, with "You get" and "You give" as text for a screen reader. Only an offer's two parties ever see it, so both are always true. The line that says which matches were added names You get first too, and names the post by its own name, which the suggestion now returns: naming it once the posts were read changed a line that is read out.
 
 ### 3. What stands under Offer on
 
@@ -32,7 +34,7 @@ Offer on, then the ratio, then the post's text on one line. All three speak of t
 
 The line above Send wins, because it says what to do. The line under You get ("These for 6 of yours. You give 4.") hides while it shows, and returns when the offer is enough. "Any 3 for 1 of yours." under You get goes: the head says the ratio.
 
-With You give empty on a post with no ratio, the page says "You give nothing yet." above Send. Send keeps its label and stays on.
+With You give empty on a post with no ratio, the page says "You give nothing yet." above Send. Send keeps its label and stays on. It stays until an amount above 0 is typed, counts only the picks under You get that can be sent, and the sum under You get leaves out "You give 0." beside it.
 
 ### 5. The post's name and text
 
@@ -51,7 +53,7 @@ A sent offer's card still names the list. Showing the post's name there is a pos
 ### 6. The three bugs
 
 - **"Filters 1"**: `sourceActive` in the grid counts the post under Offer on as a filter. It counts only a List the sender chose.
-- **Nothing announced**: one `role="status"` that is always in the page, empty at opening, written one second after the last change (`live-text.ts`).
+- **Nothing announced**: one `role="status"` that is always in the page, empty at opening, written one second after the last change (`live-text.ts`), and silent while a read the page opened with is under way: the partner's posts, the sender's own copies, what the post wants, and a purchase's prices. A read that is off or failed for good does not count as under way (`stillReading`).
 - **Focus after a refusal**: `Button loading` sets `disabled`, which drops focus to the body. `useSendOffer` puts it back on Send when it can be pressed again and focus is still on the body.
 
 ### 7. What the swap costs the person who receives an offer

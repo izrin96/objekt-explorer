@@ -67,7 +67,7 @@ The post's name and text in the builder SHALL be the ones the post shows on Trad
 - **THEN** Offer on names the post by its list, and no line for the text shows
 
 ### Requirement: Giving nothing on a post that asks no number
-While You get holds an objekt, You give holds none, the sender pays nothing and the offer is not held to a ratio, the builder SHALL say above Send "You give nothing yet." It SHALL never turn Send off. It SHALL not show on a purchase, whose amount is asked for instead, nor in a fix whose empty side already says so.
+While You get holds an objekt that can be sent, You give holds none, the sender pays no amount above 0 and the offer is not held to a ratio, the builder SHALL say above Send "You give nothing yet." It SHALL never turn Send off. It SHALL not show on a purchase, whose amount is asked for instead, nor in a fix whose empty side already says so.
 
 #### Scenario: No ratio
 - **WHEN** the sender picks 3 objekts on a post with no ratio and gives nothing
@@ -77,12 +77,20 @@ While You get holds an objekt, You give holds none, the sender pays nothing and 
 - **WHEN** the sender adds an objekt or an amount they pay
 - **THEN** the line goes
 
+#### Scenario: Top-up opened, no amount yet
+- **WHEN** the sender opens a top-up they pay and leaves the amount empty or at 0
+- **THEN** "You give nothing yet." stays
+
+#### Scenario: Nothing under You get can be sent
+- **WHEN** every objekt under You get is in a trade in progress
+- **THEN** the line above Send asks to remove what can't be offered, and "You give nothing yet." does not show
+
 #### Scenario: Ratio in force
 - **WHEN** the post trades any 1 for 1
 - **THEN** the line about what is missing shows instead, never both
 
 ### Requirement: Changes in the offer are read out
-After a pick is added or taken out, assistive technology SHALL be told once, without focus moving, how many the sender gets and gives, and what Send needs when that changed. Several changes within a second SHALL be told as one. A change of money or note SHALL be told only when it changes what Send needs. Nothing SHALL be read out for this when the page opens.
+After a pick is added or taken out, assistive technology SHALL be told once, without focus moving, how many the sender gets and gives, and what Send needs when that changed. Several changes within a second SHALL be told as one. A change of money or note SHALL be told only when it changes what Send needs. Nothing SHALL be read out for this when the page opens, nor when a read it opened with ends.
 
 #### Scenario: A pick
 - **WHEN** a screen reader user on a post at any 1 for 2 picks one objekt under You get
@@ -424,7 +432,7 @@ When the partner has no have or sale list on Trade, the header SHALL have no Off
 - **THEN** Offer on offers `#P-008` RS trade and doubles, reads "RS trade" with its tags when closed, and You get's button then reads "Add from RS trade"
 
 ### Requirement: What they ask for the picks
-While Offer on names a have post and an objekt under You get carries a ratio, the builder SHALL show one line under it: "These for {asked} of yours. You give {given}." {asked} SHALL be the sum of the picks' ratios, one with none counting as 1 unless the post has a ratio (see What picks come to under a post's ratio). {given} SHALL be the number under You give. A pick that can't be sent SHALL not count. With one objekt under You get it SHALL open "This one for {asked} of yours." It SHALL not show while the line above Send says what is missing (see What is missing is said beside Send).
+While Offer on names a have post and an objekt under You get carries a ratio, the builder SHALL show one line under it: "These for {asked} of yours. You give {given}." {asked} SHALL be the sum of the picks' ratios, one with none counting as 1 unless the post has a ratio (see What picks come to under a post's ratio). {given} SHALL be the number under You give; with none, and no top-up the sender pays, "You give {given}." SHALL be left out, since the line above Send says it. A pick that can't be sent SHALL not count. With one objekt under You get it SHALL open "This one for {asked} of yours." It SHALL not show while the line above Send says what is missing (see What is missing is said beside Send).
 
 #### Scenario: Two at 1:2 and one with no ratio
 - **WHEN** the sender picks A and B, each at ratio 2, and C with no ratio from rin.trades's "doubles", and gives 2 objekts
@@ -432,7 +440,7 @@ While Offer on names a have post and an objekt under You get carries a ratio, th
 
 #### Scenario: Any-serial copies
 - **WHEN** the sender picks 2 copies in any serial of a collection whose copies all ask ratio 2, and gives nothing
-- **THEN** the line reads "These for 4 of yours. You give 0."
+- **THEN** the line reads "These for 4 of yours.", and "You give nothing yet." shows above Send
 
 #### Scenario: One objekt
 - **WHEN** You get holds one objekt at ratio 2 and You give holds 1
@@ -821,3 +829,164 @@ An any-copy item SHALL read "Any serial · N available" in You get's picker and 
 #### Scenario: Counter keeps a shown objekt
 - **WHEN** rin.trades offers SeoYeon 204Z #537 under You give, and the user counters, keeping it under You get
 - **THEN** the counter is sent, even though #537 is on a hidden-serial list
+
+### Requirement: Matches of one post
+From Make offer on this post, or a conversation whose newest card is the partner's post card with a match, the builder SHALL add only matches through that post's lists: under You get those on its have or sale list, under You give those on its want list. When the sender can swap with the partner and that post is the partner's half of the pair the score counts, the builder SHALL add that pair's matches, as from the row; otherwise it SHALL add only the direction with more of the post's matches, You get on a tie. Offer on SHALL open on the post's have or sale list, as from a Market listing; on a Buy post, on that Buy post (see Where Offer on opens). You get's picker shows the post under Offer on, and an ask from another post is refused (see One post per offer). The line SHALL name the post, by its own name or else its list's.
+
+#### Scenario: One post of two
+- **WHEN** rin.trades has the WTT post "doubles" and "wants", and the WTS post "spares", open to swaps, which reads "2 you want", rin.trades's row reads "You can swap 3" through "doubles" and the sender's post "extras" and "binary hunt", and the sender chooses Make offer on this post on "doubles"
+- **THEN** the builder opens with the 3 the pair swaps under each side, none from "spares" or through the sender's other posts, the line reads "Added from doubles: 3 you get and 3 you give", and Offer on reads "doubles"
+
+#### Scenario: A post that matches both ways across the sender's posts
+- **WHEN** rin.trades's WTT post "doubles" has 2 collections the sender's post P1 wants and wants 1 on the sender's post P2, rin.trades is not Can swap through it, and the sender chooses Make offer on this post on "doubles"
+- **THEN** the builder opens with the 2 under You get, nothing under You give, and the line reads "Added from doubles: 2 you get"
+
+#### Scenario: Another post of a Can swap person
+- **WHEN** rin.trades's row reads "You can swap 3" through the post "doubles", rin.trades also has the WTS post "spares", open to swaps, which reads "2 you want", and the sender chooses Make offer on this post on "spares"
+- **THEN** the builder opens with the 2 under You get, nothing under You give, and none from "doubles"
+
+#### Scenario: WTB post
+- **WHEN** jun.k has the WTT post "extras" and the WTB post "hunting", which reads "2 you have", and the sender chooses Make offer on this post on "hunting"
+- **THEN** the builder opens with 2 under You give, nothing under You get, the line "Added from hunting: 2 you give", and Offer on reads "hunting" and offers "extras"
+
+#### Scenario: From a conversation with a post card
+- **WHEN** the sender opens Make offer in their conversation with rin.trades, whose newest card is the post card for "doubles" with "They have 2 you want"
+- **THEN** the builder opens with the matches through "doubles" and its want list read now, chosen by the same rule, which may differ from the 2 saved on the card, and the line names "doubles"
+
+#### Scenario: Asking past the post
+- **WHEN** the builder opened from "doubles" with its matches under You get, and a request sends them with an objekt only on "spares"
+- **THEN** the offer is refused as from another post, naming that objekt, and nothing is sent
+
+### Requirement: The added-matches line
+When matches were added, the status line SHALL say how many it added to each side, You get first, with Remove matches, its counts fixed when the builder opens, and SHALL say when not all fit a side, sets included. It SHALL be ink on the progress tint, led by the swap arrows, with its numbers in mono. With one side added it names that side only, and "from your match" for 1. From a post, or when a row's You get matches were taken from one post (see Row matches from one post), it starts "Added from {list}:", where {list} is the post's own name, or its list's name when the post has none. The line SHALL read the same from the moment the builder opens.
+
+#### Scenario: Line
+- **WHEN** the builder opens with 3 under You give and 5 under You get from the matches
+- **THEN** the line reads "Added 5 you get and 3 you give from your matches" with Remove matches
+
+#### Scenario: One side only
+- **WHEN** the matches add 2 under You give and nothing under You get
+- **THEN** the line reads "Added 2 you give from your matches"
+
+#### Scenario: One match
+- **WHEN** the matches add 1 under You give and nothing under You get
+- **THEN** the line reads "Added 1 you give from your match"
+
+#### Scenario: One post's matches from a row
+- **WHEN** a row's matches add 2 under You get from rin.trades's "doubles" and nothing under You give
+- **THEN** the line reads "Added from doubles: 2 you get"
+
+#### Scenario: A post with its own name
+- **WHEN** rin.trades named the post of "doubles" "Spare SeoYeons", and the matches add 2 under You get from it
+- **THEN** the line opens as "Added from Spare SeoYeons: 2 you get", and is read out once
+
+#### Scenario: Older server
+- **WHEN** the page is new and the server is not
+- **THEN** the line names the post by its list
+
+#### Scenario: More matched than fit
+- **WHEN** 210 of the sender's collections match rin.trades's wants, and 5 of rin.trades's match the sender's
+- **THEN** the line reads "Added 5 you get and 200 you give from your matches. Only 200 of the 210 that matched fit on You give."
+
+#### Scenario: Sets fill the side
+- **WHEN** 40 of the collections the sender wants are on the post, each only in a set of 10 of its own
+- **THEN** the line reads "Added 200 you get from your matches. Only 20 of the 40 that matched fit on You get."
+
+### Requirement: Remove matches and Undo
+Remove matches SHALL take out every pick the matches added that is still there and keep the picks the sender added. The line SHALL then keep its slot and read "Took out {count} matches" ("1 match" for one) with Undo, and focus SHALL move to Undo. Undo SHALL put those picks back and show the line as it read when the builder opened. Once the sender has removed every added pick one by one, the line SHALL go.
+
+#### Scenario: Remove matches keeps the sender's picks
+- **WHEN** the builder opened with 3 and 5 from the matches, and the sender adds JiWoo 101Z under You get and then chooses Remove matches
+- **THEN** both sides lose the 8 added matches, You get keeps JiWoo 101Z, the line reads "Took out 8 matches" with Undo, and focus is on Undo
+
+#### Scenario: Undo
+- **WHEN** the line reads "Took out 8 matches" and the sender chooses Undo
+- **THEN** the 8 picks are back, the line reads "Added 5 you get and 3 you give from your matches", and focus is on Remove matches
+
+#### Scenario: Counts stay as opened
+- **WHEN** the sender removes one added pick from You get
+- **THEN** the line still reads "Added 5 you get and 3 you give from your matches"
+
+#### Scenario: Every added pick removed by hand
+- **WHEN** the sender removes each of the 8 added picks with its own remove button
+- **THEN** the line goes
+
+### Requirement: A set's number in the ask line
+A picked set with a number wanted SHALL add that number to what they ask, in place of its objekts' own ratios, and SHALL make the ask line show. A set with no number SHALL add its objekts one by one, each at its own ratio. A set SHALL never follow the post's ratio, but on a post with one it SHALL make the line show even with no number and no ratio on its objekts, unless the line above Send says what is missing (see What is missing is said beside Send). The offer SHALL store the same number.
+
+#### Scenario: A set and a loose objekt
+- **WHEN** You get holds a set of 4 that wants 6 and one loose objekt with no ratio, and the sender gives 2
+- **THEN** the line reads "These for 7 of yours. You give 2."
+
+#### Scenario: An even swap
+- **WHEN** You get holds only a set of 4 with 4 as its number wanted, and the sender gives 2
+- **THEN** the line reads "These for 4 of yours. You give 2.", though the set's label reads "Set of 4"
+
+#### Scenario: No number, but a ratio on an objekt
+- **WHEN** You get holds only a set of 4 with no number, one of its objekts has a ratio of 2, and the sender gives 2
+- **THEN** the line reads "These for 5 of yours. You give 2.", as the set's label reads "Set of 4 · wants 5"
+
+#### Scenario: No number
+- **WHEN** the post has no ratio, You get holds only a set of 4 with no number, and none of its objekts carries a ratio
+- **THEN** no line shows
+
+#### Scenario: No number, on a post with a ratio
+- **WHEN** the post trades any 3 for 1, You get holds only that set, and the sender gives 2
+- **THEN** the line above Send reads "They ask for 4 of yours. Add 2 more, or pay a top-up.", and no line shows under You get
+
+#### Scenario: No number, and enough given
+- **WHEN** the sender then gives 4
+- **THEN** the line under You get reads "These for 4 of yours. You give 4."
+
+### Requirement: Refused under a ratio that changed
+When the server refuses an offer for giving too few, the offer page SHALL keep every pick, the top-up and the note, and SHALL say "This post asks for more than you give. Add objekts or pay a top-up, then send again." It SHALL read the partner's posts and Want again, so that the ratio and what is missing show as they are now.
+
+#### Scenario: Changed while the page was open
+- **WHEN** the sender picks 1 and gives 1 on a post at no ratio, the owner sets it to any 1 for 2, and the sender presses Send
+- **THEN** the offer is not sent, the picks stay, the message shows, and the page then reads "They ask for 2 of yours. Add 1 more, or pay a top-up." above Send, with no line under You get
+
+#### Scenario: Lowered again
+- **WHEN** the owner then removes the ratio and the page has read the post again
+- **THEN** Send is on
+
+### Requirement: My trades
+`/trade/mine` SHALL list the signed-in user's offers and trades in four groups:
+- **Needs you**: open offers sent to the user;
+- **Waiting for them**: open offers the user sent;
+- **In progress**: accepted trades not yet ended;
+- **History**: ended offers and trades, newest first, loading more as the user scrolls.
+
+Each row SHALL show the partner, the O or T number, a summary of both sides on one line and its status. The summary names what the user gets, then what they give, each side behind the mark an offer card's side carries, in for You get and out for You give; assistive technology SHALL be told "You get" and "You give" in the marks' place. Where the line is too narrow, each side SHALL be cut short on its own, so that both stay named. It links to the conversation, or to the trade page for a trade. The status chip SHALL be indigo for a trade in progress, green for a completed trade, and red for a cancelled, failed or expired offer or trade. Other statuses stay neutral. An in-progress trade's row SHALL also show a small ring filled to its share of verified transfers, with "n/m" beside it.
+
+`/trade/mine/$tradeId` SHALL show a trade to its two parties only:
+- a link back to My trades;
+- its status, and what happens next (see `web-verified-trades`);
+- when it was proposed and accepted, as steps of its progress (see `web-verified-trades`);
+- each leg under You give or You get: the objekt and its state;
+- Open chat, and an actions menu holding Report a problem and Cancel trade (see `web-verified-trades`).
+
+Anyone else SHALL get the not-found page. A signed-out visitor SHALL be sent to `/login?redirect=` with the page's path.
+
+#### Scenario: Needs you
+- **WHEN** rin.trades counters the user's offer
+- **THEN** My trades lists O-882 under Needs you, with "your turn"
+
+#### Scenario: Which side is which
+- **WHEN** the user gets SeoYeon 204Z and gives HyeRin 301Z in O-882
+- **THEN** its row shows the mark for coming in before SeoYeon 204Z and the mark for going out before HyeRin 301Z, and a screen reader reads "You get SeoYeon 204Z You give HyeRin 301Z"
+
+#### Scenario: Two objekts a side on a small phone
+- **WHEN** the row is shown at 320 px and each side names two objekts
+- **THEN** the summary stays on one line, with both marks and the start of both sides in view
+
+#### Scenario: Not a party
+- **WHEN** a third account opens `/trade/mine/1042`
+- **THEN** the not-found page is shown
+
+#### Scenario: Progress on a row
+- **WHEN** one of a trade's two transfers has verified
+- **THEN** its row under In progress shows a ring half filled, "1/2" and an indigo In progress chip
+
+#### Scenario: Legs by side
+- **WHEN** the user opens a trade where they give HyeRin 301Z #1203 and get SeoYeon 204Z #537
+- **THEN** HyeRin 301Z #1203 is under You give and SeoYeon 204Z #537 under You get, with no from and to column
