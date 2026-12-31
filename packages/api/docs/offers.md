@@ -70,7 +70,7 @@ An estimated serial comes from `isSerialEstimated(mintedAt, anchored)`, never fr
 
 `offer_item.gone` marks the objekts an offer was cancelled over. It is written in the transaction that cancels (`services/offer/gone.ts`), and `offer.cancel_reason` says how they went. It is a record: an objekt that goes later is never marked, and one that is free again keeps its mark. An offer cancelled before the column has none, so its card gives the general reason.
 
-- **Nobody is named on a guess.** Accept marks an item only when its giver gave the same objekt in the accepted offer (`markTraded`). The worker marks one that left the wallet only when `leftGiver` finds the transfer (`apps/worker/AGENTS.md`, Trade verifier). An unmarked cancel shows the general reason.
+- **Nobody is named on a guess.** Accept marks an item only when its giver gave the same objekt in the accepted offer (`markTraded`). The worker marks one that left the wallet only when `leftGiver` finds the transfer (`apps/worker/docs/trade-verifier.md`, Trade verifier). An unmarked cancel shows the general reason.
 - **A block shows neither.** Whatever `shownCancelReason` hides takes `gone` with it, in the offer view and in `listNotifications`. A new read of either has to do the same.
 - An ask for any copy has no `objekt_id`, so it never cancels an offer and is never marked.
 - `offer.acceptEnds` tells the viewer beforehand, by the condition Accept cancels by (`endedByAccept`, `services/offer/cancel.ts`), narrowed to their own offers. It leaves out the other person's offers on purpose: no one learns what other members are offering.

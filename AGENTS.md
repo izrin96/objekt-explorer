@@ -28,6 +28,6 @@ Generated, never hand-edited: `apps/web/src/paraglide/` and `apps/web/src/routeT
 - Name a test database after its workspace, `<folder with - as _>__<anything>` (`trade_row_hints__offers`): removing the workspace drops it.
 - Remove a finished workspace with `orca worktree rm --worktree "path:<path>" --run-hooks --delete-branch`: `--run-hooks` stops its dev servers and drops its test databases.
 - `COSMO_SESSION_KEY` seals connected accounts' Cosmo cookies; changing it leaves older rows unreadable until their owners reconnect.
-- `COSMO_OBJEKT_WRITES` is read by worker and web: restart both together, and read `apps/worker/AGENTS.md` (Cosmo objekt data) before enabling a word.
+- `COSMO_OBJEKT_WRITES` is read by worker and web: restart both together, and read `apps/worker/docs/cosmo-objekts.md` (Cosmo objekt data) before enabling a word.
 - A local Centrifugo never points at the Valkey in the root `.env`. Centrifugo reads `centrifugo/config.json` only on start: after a change, restart it (on production before deploying the web that relies on it); the production setup is in `design/realtime-centrifugo-deploy.md`.
 - Every Sentry event passes the scrubber in `@repo/lib/error-scrub`; a new private field joins its key lists.

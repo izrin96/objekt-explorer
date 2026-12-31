@@ -95,7 +95,7 @@ An offline objekt is minted when its card is scanned. Its token id was reserved 
 
 ## Sending
 
-Whether an objekt can be sent is the chain's `isObjektTransferable`. Welcome objekts and gridded ones are the usual ones that can't, and Cosmo's app and the chain do not always agree. The rules are in `apps/worker/AGENTS.md` (Cosmo objekt data) and `apps/indexer/AGENTS.md` (Transferability at mint).
+Whether an objekt can be sent is the chain's `isObjektTransferable`. Welcome objekts and gridded ones are the usual ones that can't, and Cosmo's app and the chain do not always agree. The rules are in `apps/worker/docs/cosmo-objekts.md` (Cosmo objekt data) and `apps/indexer/AGENTS.md` (Transferability at mint).
 
 ## Reprint Series (RS)
 

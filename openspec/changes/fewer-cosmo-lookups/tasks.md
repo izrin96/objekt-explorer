@@ -24,7 +24,7 @@
 
 ## 5. Documentation
 
-- [ ] 5.1 Add `lib/token-answers.ts` to the "Offline serials" list in `apps/worker/AGENTS.md`, and state whether the root `AGENTS.md` changed (`packages/db` has none). Verify: `bun run check` passes.
+- [ ] 5.1 Add `lib/token-answers.ts` to the `docs/offline-serials.md` row in `apps/worker/AGENTS.md`, and state whether the root `AGENTS.md` changed (`packages/db` has none). Verify: `bun run check` passes.
 
 ## Workflow follow-up
 
