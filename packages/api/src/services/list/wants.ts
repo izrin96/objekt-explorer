@@ -2,7 +2,7 @@ import type { db, Tx } from "@repo/db";
 import type { ObjektVersion } from "@repo/lib/reprint";
 import { sql } from "drizzle-orm";
 
-/** The collections a list wants by hand (no rule, so no version of one) or through an Any rule. */
+/** An entry by hand has no rule, so its `r.version` is null too. */
 const decidedSql = (listId: number) => sql`
   SELECT e.collection_slug AS slug
   FROM list_entries e
@@ -17,9 +17,9 @@ export async function decidedSlugs(from: typeof db | Tx, listId: number): Promis
 }
 
 /**
- * Takes from the list's rules with a version what it wants by hand or through an Any rule. Every
- * write that adds such an entry to a want list calls it, under `lockList`. Materialized, or the
- * planner looks each of the rule's collections up on every list: 1 s for a rule of 9,876.
+ * A write that adds a collection to an existing want list, by hand or by an Any rule, calls this
+ * under `lockList`. Materialized, or the planner looks each of the rule's collections up on every
+ * list: 1 s for a rule of 9,876.
  */
 export async function dropCovered(tx: Tx, listId: number) {
   await tx.execute(sql`

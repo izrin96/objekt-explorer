@@ -16,8 +16,8 @@ type Steps = {
 };
 
 /**
- * One run's set: read and kept at the first call, however many follow. Null when the read failed or
- * found nothing, which means the marks are being rebuilt: the run then leaves its RS rules alone.
+ * Null when the read failed or found nothing (the marks are being rebuilt): the run then leaves its
+ * RS rules alone.
  */
 export function reprintedForRun({ read, keep, warn }: Steps) {
   let answer: Promise<ReadonlySet<string> | null> | undefined;

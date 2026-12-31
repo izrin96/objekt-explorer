@@ -129,8 +129,7 @@ const currentEntries = (from: typeof db | Tx, ruleId: number) =>
     .from(listEntries)
     .where(eq(listEntries.ruleId, ruleId));
 
-/** What the rule writes of its `wants`: with a version, none that its list decides otherwise. */
-async function ownWants(
+async function uncoveredWants(
   from: typeof db | Tx,
   listId: number,
   version: ListRuleDef["version"],
@@ -170,7 +169,7 @@ export async function ruleEntriesDiffer(
 ) {
   const [current, own] = await Promise.all([
     currentEntries(db, rule.id),
-    ownWants(db, rule.listId, rule.version, wants),
+    uncoveredWants(db, rule.listId, rule.version, wants),
   ]);
   return Object.values(ruleEntryDiff(current, own)).some((rows) => rows.length > 0);
 }
@@ -196,7 +195,7 @@ export async function syncRuleEntriesTx(
 
   const { stale, missing, changed } = ruleEntryDiff(
     await currentEntries(tx, ruleId),
-    await ownWants(tx, listId, rule.version, wants),
+    await uncoveredWants(tx, listId, rule.version, wants),
   );
 
   // batched: Postgres binds at most 65,535 parameters per statement, and an any-class rule

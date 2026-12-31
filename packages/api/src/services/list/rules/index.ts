@@ -160,7 +160,7 @@ async function findRule(list: List, ruleId: number, from: typeof db | Tx = db) {
   return row;
 }
 
-/** `ratio` undefined keeps the stored one, as does the input's `version`. */
+/** An undefined `ratio` or `input.version` keeps the stored one. */
 export async function updateRule(
   list: List,
   ruleId: number,

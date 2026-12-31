@@ -5,10 +5,7 @@ import { type RuleCollection, wantedVersion } from "../schemas/list-rule";
 /** Copies of one collection with the same mark; `mintedAt` is the oldest one's, in ms. */
 export type HeldCopies = { slug: string; reprint: boolean; mintedAt: number };
 
-/**
- * The collections of which the owner holds a copy that a rule of `version` takes. One too new to be
- * marked is neither version yet, so only a want of either counts it.
- */
+/** A copy too new to be marked counts for Any alone. */
 export function heldInVersion(
   version: ObjektVersion | null,
   collections: readonly RuleCollection[],

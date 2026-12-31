@@ -2,10 +2,6 @@ import type { ObjektVersion } from "@repo/lib/reprint";
 
 import type { RuleWant } from "../schemas/list-rule";
 
-/**
- * What a rule's entries need to match `wants`: the rows to delete, the wants to insert, and the
- * rows to keep but give another version.
- */
 export function ruleEntryDiff<Id>(
   current: readonly { id: Id; slug: string | null; version: ObjektVersion | null }[],
   wants: readonly RuleWant[],

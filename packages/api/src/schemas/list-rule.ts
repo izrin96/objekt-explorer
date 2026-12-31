@@ -76,12 +76,12 @@ export type ListRuleDef = {
   version: ObjektVersion | null;
 };
 
-/**
- * The columns of `list_rule` an input writes; the other kind's fields are cleared.
- * `stored` is the version of the rule being updated.
- */
-export function ruleDef(input: ListRuleInput, stored: ObjektVersion | null = null): ListRuleDef {
-  const asked = input.version === undefined ? stored : input.version;
+/** The columns of `list_rule` an input writes; the other kind's fields are cleared. */
+export function ruleDef(
+  input: ListRuleInput,
+  storedVersion: ObjektVersion | null = null,
+): ListRuleDef {
+  const asked = input.version === undefined ? storedVersion : input.version;
   const version = seasonHasReprints(input.artist, input.season) ? asked : null;
   if (input.kind === "collection") {
     return {
@@ -130,7 +130,7 @@ export function ruleCovers(rule: ListRuleDef, c: RuleCollection) {
   return edition !== null && rule.editions.includes(edition);
 }
 
-/** One collection a rule wants, and in which version; null is Any. */
+/** null is Any */
 export type RuleWant = { slug: string; version: ObjektVersion | null };
 
 /** An Original rule asks Any of a collection that can't be a reprint: only its original exists. */
@@ -138,7 +138,7 @@ export const wantedVersion = (version: ObjektVersion | null, c: RuleCollection) 
   version === "original" && !canBeReprint(c) ? null : version;
 
 export type RuleExpansion = {
-  /** what the rule wants now, in the order given */
+  /** in the order given */
   wants: RuleWant[];
   covers: number;
   owned: number;

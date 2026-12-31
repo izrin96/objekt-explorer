@@ -67,22 +67,21 @@ export type Viewer = {
   tradeWant: SlugIndex;
   saleWant: SlugIndex;
   /** by match key, what the viewer wants only through a rule, none by hand: the rule and its list */
-  ruleWant?: ReadonlyMap<string, readonly RuleWant[]>;
+  ruleWant?: ReadonlyMap<string, readonly RuleMatch[]>;
   /** every rule match by match key, wanted by hand too, so a narrowed viewer can work `ruleWant` out again */
-  ruleRows?: ReadonlyMap<string, readonly RuleWant[]>;
+  ruleRows?: ReadonlyMap<string, readonly RuleMatch[]>;
   /** what the viewer wants by hand, by match key */
   handWant?: SlugIndex;
 };
 
-/** `rules` less the match keys wanted by hand: what is wanted only through a rule. */
 export function ruleOnlyWant(
-  rules: ReadonlyMap<string, readonly RuleWant[]>,
+  rules: ReadonlyMap<string, readonly RuleMatch[]>,
   hand: SlugIndex,
-): Map<string, readonly RuleWant[]> {
+): Map<string, readonly RuleMatch[]> {
   return new Map([...rules].filter(([key]) => !hand.has(key)));
 }
 
-export type RuleWant = { ruleId: number; listId: number };
+export type RuleMatch = { ruleId: number; listId: number };
 
 export function wantIndexes(
   rows: readonly {
@@ -95,7 +94,7 @@ export function wantIndexes(
   const exact = exactWantsOf(rows);
   const want = new Map<string, number[]>();
   const handWant = new Map<string, number[]>();
-  const ruleRows = new Map<string, RuleWant[]>();
+  const ruleRows = new Map<string, RuleMatch[]>();
   const add = (index: Map<string, number[]>, key: string, listId: number) => {
     const listIds = index.get(key);
     if (!listIds) index.set(key, [listId]);
@@ -174,11 +173,11 @@ export function marketWants(want: SlugIndex, listed: ReadonlySet<string>) {
   return bySlug;
 }
 
-function narrowRuleWant(
-  ruleWant: ReadonlyMap<string, readonly RuleWant[]>,
+function narrowRuleMatch(
+  ruleWant: ReadonlyMap<string, readonly RuleMatch[]>,
   keep: (listId: number) => boolean,
 ) {
-  const narrowed = new Map<string, RuleWant[]>();
+  const narrowed = new Map<string, RuleMatch[]>();
   for (const [slug, rules] of ruleWant) {
     const kept = rules.filter((rule) => keep(rule.listId));
     if (kept.length > 0) narrowed.set(slug, kept);
@@ -203,11 +202,11 @@ export function narrowViewer(
     saleWant: narrowIndex(viewer.saleWant, keepWant),
     ...(viewer.ruleRows && viewer.handWant
       ? (() => {
-          const ruleRows = narrowRuleWant(viewer.ruleRows, keepWant);
+          const ruleRows = narrowRuleMatch(viewer.ruleRows, keepWant);
           const handWant = narrowIndex(viewer.handWant, keepWant);
           return { ruleRows, handWant, ruleWant: ruleOnlyWant(ruleRows, handWant) };
         })()
-      : { ruleWant: viewer.ruleWant && narrowRuleWant(viewer.ruleWant, keepWant) }),
+      : { ruleWant: viewer.ruleWant && narrowRuleMatch(viewer.ruleWant, keepWant) }),
   };
 }
 
@@ -225,11 +224,11 @@ export function ruleMatchesOf(
     entries: FeedEntry[];
     index: SlugIndex;
   }[],
-  ruleWant: ReadonlyMap<string, readonly RuleWant[]> | undefined,
+  ruleWant: ReadonlyMap<string, readonly RuleMatch[]> | undefined,
   handWant: SlugIndex = new Map(),
 ) {
   if (!ruleWant || ruleWant.size === 0) return [];
-  const found = new Map<string, RuleWant & { slug: string; swap: boolean }>();
+  const found = new Map<string, RuleMatch & { slug: string; swap: boolean }>();
   for (const { role, swaps = role === "have", entries, index } of sides) {
     for (const entry of entries) {
       const matchedLists = listsFor(index, entry);
