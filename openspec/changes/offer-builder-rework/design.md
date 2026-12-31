@@ -15,7 +15,7 @@ Two limits of this plan. Nothing was timed: production is off limits here, and a
 
 ## Goals / Non-Goals
 
-**Goals:** a first 1 for 1 on a phone in 4 presses; both lists usable with 2,133 entries and with 5,000 own objekts; the same offer as today sent to the server; a first group that is useful alone.
+**Goals:** a first 1 for 1 on a phone in 4 presses; both lists usable with 2,133 entries and with 5,000 own objekts; the same offer as today sent to the server; a first group that could go live alone.
 
 **Non-Goals:** what may be sent or is refused; the order of Have and Want on a post; a "What I want first" part in You get; the post's own name on a sent card; search on the server; keeping a draft after leaving.
 
@@ -64,9 +64,13 @@ Headings: "They want", or "Wanted by name" and "Wanted through a rule" when both
 ### 4. Your offer, and the page at each width
 
 - **From `lg` (1024 px)**: a column at the start edge holds the title, Offer on, the ratio, the post's text, and Your offer. Its picks scroll inside it when the window is low; Send never leaves the screen.
-- **Below `lg`**: head, tabs, one list, and a bar with the hint, the Your offer button and Send. Your offer opens as a bottom sheet with Send at its foot. 768 to 1023 px uses this too: two lists and a column would leave three tiles a side.
+- **Below `lg`**: head, tabs, one list, and a bar with the hint, the Your offer button and the main button. Your offer opens as a bottom sheet with Send at its foot. 768 to 1023 px uses this too: two lists and a column would leave three tiles a side.
 - **One set of state**, in the form. `useMediaQuery` decides whether the same component is drawn in the column or in the sheet, so nothing is lost when a window is resized or a tablet turned.
 - **Reading order**: head, pickers, Your offer, though the column stands beside the lists, as the details do today. "Skip to your offer" stands before each list, since a list of 2,133 tiles would otherwise stand between a keyboard and Send.
+
+**The main button of the bar** reads "Choose what you give" while the You get tab is pressed, You give can be used and holds nothing, and Send can't be pressed. It opens the You give tab and puts focus on that tab. In every other case it is Send.
+
+Two things could then turn into a Send that works under a finger: a second press after "Choose what you give" while a check finishes, and a press meant for "Choose what you give" just after a tile was picked on a post with no ratio. So the two are separate elements, never one button with two labels: a press that starts on one can't end on the other. And when Send takes the other's place, `heldSend` (`builder/bar-button.ts`, pure, tested) keeps it off for one second. A press in that second does nothing and starts the second again, so tapping on never sends. Held is `aria-disabled` with the off look, so focus is not lost; if focus was on the button that went, it goes to the tab. Send in Your offer and from `lg` up never takes another button's place and is not held.
 
 Picks show as today's cards, four a row, not the 46 px pictures of the mock: a card must hold the serial and the reason it can't be sent. More than 8 fold behind "Show all {count} of {side}", with every blocked or warned card always shown.
 
@@ -84,6 +88,7 @@ Picks show as today's cards, four a row, not the 46 px pictures of the mock: a c
 | Only what I want | kept, off | behind Filters |
 | Sort | kept, not counted | behind Filters |
 | Hide not transferable | kept, counted | behind Filters |
+| Only extras (new) | You give only, off at each opening of the page, counted | behind Filters |
 | Remembered view (Sort and Hide) | kept, and applies to both lists at once | none |
 | Reset | kept | behind Filters |
 | Sets | kept above the tiles of You get | first rows of the list |
@@ -164,6 +169,7 @@ Discord format, CSV and the changelog stay English.
 | You give, last part | Everything else you hold | 그 밖의 내 오브젝트 | そのほかの自分のObjekt |
 | Your offer, on phones | Change what you get | 받는 것 변경 | 受け取るものを変更 |
 | | Change what you give | 주는 것 변경 | 渡すものを変更 |
+| Bar, You get tab, nothing given | Choose what you give | 주는 것 선택 | 渡すものを選択 |
 | Before a list | Skip to your offer | 내 제안으로 건너뛰기 | あなたのオファーへスキップ |
 
 Two texts keep their words and gain a button inside them, so the messages carry markup:
@@ -181,13 +187,9 @@ What a ratio reads, badge and words on the post, then under Offer on:
 
 **Texts that go.** First group: `offer_builder_description` (also in `offer-pending.tsx`), `offer_ask_any`, `offer_rule_one_post`. Second group: `offer_add_mine`, `offer_add_theirs`, `offer_add_theirs_pending`, `offer_add_from_post`, `offer_picker_mine_desc`, `offer_picker_theirs_desc`, `offer_picker_done`, `offer_picker_count`, `offer_picker_only_they_want`, `offer_picker_all_mine`. Each only when nothing else uses it.
 
-### 12. Release: two groups, better as two changes
+### 12. Release: one change, two groups in order
 
-The first group (tasks 1 to 5) needs none of the new layout: order, ratio words, name and text, one sum, bugs. It goes live with today's Add buttons and picker sheets, and touches nothing `picker-own-filters` changes.
-
-The second group (tasks 6 to 10) starts once `picker-own-filters` step 3 is merged and that change is archived. Its Only extras switch lives in the same grid and its spec says "each time the picker opens", which has to be re-read for a list that is always there.
-
-As one change, the specs can be archived only after the second group, so for that time `openspec/specs/` would not describe what is live. Two changes avoid that: this one split into the first group and a follow-up with the rest. This one is written whole, as asked, and the split is a question for the owner.
+One change, one branch and one merge (settled by the owner, 2027-01-01). Tasks 1 to 5 are finished and committed before group 6 starts. They need none of the new layout: order, ratio words, name and text, one sum, bugs. So the last commit of group 5 could still be deployed alone, with today's Add buttons and picker sheets, if the lists in the page have to wait. The changelog entry would then need its own words for that part.
 
 ### 13. Pure modules and tests
 
@@ -197,6 +199,7 @@ New modules in `builder/`, each with a test file and no React:
 - `their-list.ts`: You get's tiles from the whole read, with filters, Sort and Hide.
 - `lists-view.ts`: which sides are usable, the tab to open on, the parts and headings of You give.
 - `live-text.ts`: what is read out after a change.
+- `bar-button.ts`: which main button the bar shows, and whether Send is held.
 
 Must pass unchanged: `post-choice`, `post-items`, `matches`, `money`, `give-chips`, `fix-text`, `set-picks`, `set-view`, `quantity`, `copy-groups`, `candidate-match`, `near-picks`, `kept`, `refusal`, `counter-request`, `fix-request`, and in `packages/api` `offer-ask` and the picker tests. `draft.test.ts` passes but for the wording of two hints. Changed: `ask-text`, `picker-view`, `get-source`.
 
@@ -208,12 +211,44 @@ Stay, and are reused as they are: `candidate-grid.tsx`, `candidate-tile.tsx`, `s
 
 New: the two list components, `your-offer.tsx`, the bar, `PageCardGrid`, `side-tabs.tsx` (taken out of `trade-exchange.tsx`, which then uses it), and the four modules above.
 
-### 15. What the mock does not answer, or answers otherwise
+### 15. Only extras
+
+Moved here from `picker-own-filters`, where it was step 3: its switch would have gone into the sheet this change deletes. It is built once, in the new You give list and in the composer's Add objekts sheet. The product answers stand as they were settled there:
+
+- An extra is a collection held two or more times, transferable, over all linked profiles, Original and RS together. A copy counts until it leaves the wallet, also on a list, in an offer or in a trade.
+- It chooses collections and never holds a copy back: a tile stands for the same copies as without it, and Select all takes them all. No words under the switch; the empty list explains it.
+- Picks and ticks it leaves out stay. What the builder adds by itself does not follow it.
+- It wins over every other reason for an empty list: "No extras to show" with Turn off.
+- It is not remembered. Left on from last week it would hide the one copy the partner wants. In the builder that now means off at each opening of the page, since the list is always there; in the composer, at each opening of the sheet.
+- No switch without a linked profile, for a list bound to none, on a want side, or in You get.
+
+**On the server.** `isExtra(addresses)` in `services/offer/picker/shared.ts` is one condition on the collection:
+
+```sql
+objekt.collection_id IN (
+  SELECT x.collection_id FROM objekt x
+  WHERE x.owner IN (<all linked addresses>) AND x.transferable
+  GROUP BY x.collection_id HAVING count(*) >= 2)
+```
+
+`ownedGroupPage` gains `groupsWhere`, applied in its first CTE `g` only. `g` decides which collections exist, so pages, cursors and `more` stay right. A `HAVING` on `g` would count only what the picker shows (one profile, one list, one version), which is not the count wanted. `addCandidates` and `mineCandidates` pass it when `extrasOnly` is set; `mineCandidates` also adds it to `narrow`, which "From your have lists" is read through. `objektIds` and `copiesOf` reads and `theirs` ignore it. The input is `extrasOnly?: boolean` on `addCandidatesInputSchema` and `pickerNarrowingSchema`; an old server drops it and shows everything. No index is added.
+
+Turned down: reading the ids of the extras first and passing them as an array. It is a round trip and an array of thousands for the largest holders. It stays the fallback if the planner treats the subquery badly.
+
+**In the web.** `PickerView` gains `onlyExtras`, state of the open list and not of `useSettings`; `emptyReason` gains `extras`, checked first.
+
+| Key | English | Korean | Japanese |
+| --- | --- | --- | --- |
+| `offer_picker_only_extras` | Only extras | 중복만 | 重複のみ |
+| `offer_picker_none_extra` | No extras to show | 표시할 중복이 없습니다 | 表示できる重複はありません |
+| `offer_picker_none_extra_hint` | An extra is a collection you hold two or more times, over all your linked profiles, not counting copies that can't be transferred. | 연결된 모든 프로필을 합쳐 2개 이상 보유한 컬렉션만 표시합니다. 전송할 수 없는 것은 세지 않습니다. | 連携中のすべてのプロフィールを合わせて2枚以上所持しているコレクションだけを表示します。送付できないものは数えません。 |
+
+### 16. What the mock does not answer, or answers otherwise
 
 | Point | Chosen |
 | --- | --- |
 | Its text says the page scrolls, its styles scroll each pane | the page |
-| Its You get tab ends in "Choose what you give" where Send should be | Send on both tabs; the tabs are one press away |
+| Its You get tab ends in "Choose what you give", with nothing on when Send comes back | kept while You give is empty and Send can't be pressed; else Send, held for a second when it takes that place (Decision 4) |
 | Counts beside "They want" and the rest | none (Decision 3) |
 | 46 px pictures of picks | today's cards |
 | A pick with no tile, a counter, a fix, Clear, a side that can't be used | Decisions 4 and 6 |
@@ -225,9 +260,11 @@ New: the two list components, `your-offer.tsx`, the bar, `PageCardGrid`, `side-t
 ## Risks / Trade-offs
 
 - [A press on a tile now changes the offer at once] → pressing again undoes it, the count sits on the tab, and Clear has Undo.
-- [Two window lists in one page jump while images or parts load] → rows have a fixed ratio, as in the site's other grids; tried with 2,133 entries before the second group is merged (task 10.1).
+- [Two window lists in one page jump while images or parts load] → rows have a fixed ratio, as in the site's other grids; tried with 2,133 entries before the merge (task 10.1).
 - [iOS Safari moves the bar with its toolbar or the keyboard] → the trade page's bottom bar is reused; checked on a phone by the owner.
 - [More `mine` reads from people who only look] → only from `lg`, only after the posts are read; watched after the deploy, and the read can wait for the first pointer or key in the list if it shows.
+- [The planner misjudges the extras subquery for a very large holder] → timed after the deploy, with the array of ids as the fallback.
+- [Someone reads "Only extras" as "keeps one for me"] → it never holds a copy back; a line in the serial dialog is the next step if it turns up in feedback.
 - [Regular users read the card the wrong way after the swap] → Decision 10, and the changelog on the day.
 - [Words beside the badge make Trade rows wrap in Korean or Japanese] → shorter strings, and a check at 390 px in three languages.
 
@@ -235,13 +272,15 @@ New: the two list components, `your-offer.tsx`, the bar, `PageCardGrid`, `side-t
 
 No migration, no new setting, no worker deploy.
 
-1. Merge and deploy the first group (web). The API and the web ship together; both new fields are optional.
-2. Merge `picker-own-filters` step 3 and archive that change.
-3. Build the second group on it, merge, deploy the web.
-4. Rollback of either: deploy the previous web. Nothing stored changes, and offers sent meanwhile are ordinary offers.
+1. Merge the branch and deploy the web once. The API and the web ship together; every new field and input is optional.
+2. If only the first group should go live, deploy its last commit instead, and the rest later.
+3. Rollback: deploy the previous web. Nothing stored changes, and offers sent meanwhile are ordinary offers.
+
+`picker-own-filters` can be archived before or after: no requirement is changed by both.
 
 ## After the deploy
 
-- First group: on production, signed in and only looking, one post with a ratio and one without: name, text, ratio line and the order of the sides.
-- Second group: with the owner's word for that reading, time `mine` and `theirs` for the largest list and for a holder of thousands, and compare the calls on `offer-picker` with the week before.
+- On production, signed in and only looking: one post with a ratio and one without, with name, text, ratio line and the order of the sides.
+- With the owner's word for that reading, time `mine` and `theirs` for the largest list and for a holder of thousands, and compare the calls on `offer-picker` with the week before.
+- With the same word, time `list.addCandidates` and `offer.candidates` (`mine`), first page and a later page, Only extras off and on, three rounds each, with `EXPLAIN (ANALYZE)` of the slowest: for the largest holder with one profile, the person whose linked profiles hold the most together, the one with the most different collections, and an ordinary trader. Over 1.5 times the time with the switch off, use the array of ids (Decision 15).
 - The owner tries one offer on an iPhone and one on Android, up to Send.

@@ -83,7 +83,7 @@ You get SHALL have no picker while Offer on names a Buy post, or when the partne
 - **THEN** You give's picker goes, and both picks stay in Your offer marked "Not on their Want", with Remove them
 
 ### Requirement: Filters in a picker
-Each picker SHALL narrow by artist, member, season, class, collection number, and online or offline, in that order, with the page filter bar's controls. All but the last take several values, and picking artists limits the members offered. Reset SHALL clear them and leave List, "Only what I want", Sort and Hide not transferable. Search SHALL cover every objekt of that side, also those not loaded yet.
+Each picker SHALL narrow by artist, member, season, class, collection number, and online or offline, in that order, with the page filter bar's controls. All but the last take several values, and picking artists limits the members offered. Reset SHALL clear them and leave List, "Only what I want", Sort, Hide not transferable and Only extras. Search SHALL cover every objekt of that side, also those not loaded yet.
 
 #### Scenario: Artist narrows members
 - **WHEN** the sender picks ARTMS under Artist
@@ -98,7 +98,7 @@ Each picker SHALL narrow by artist, member, season, class, collection number, an
 - **THEN** You give shows it once the rest has loaded, and You get's picker is unchanged
 
 ### Requirement: The Filters button in the builder
-At every width, each picker SHALL keep its search field and a Filters button in view while its list scrolls. The button SHALL count the filters, List, "Only what I want" and Hide not transferable that the sender has set; never Sort, and never the post under Offer on. Choosing it SHALL show those controls in place, above the list.
+At every width, each picker SHALL keep its search field and a Filters button in view while its list scrolls. The button SHALL count the filters, List, "Only what I want", Hide not transferable and Only extras that the sender has set; never Sort, and never the post under Offer on. Choosing it SHALL show those controls in place, above the list.
 
 #### Scenario: Nothing set
 - **WHEN** the sender opens the builder on "doubles" and has set nothing
@@ -169,7 +169,7 @@ On an offer on a post with a want list, a Buy post included, You give's picker S
 - **THEN** the RS copy shows under "They want", and the original in the part below
 
 ### Requirement: Nothing held that they want
-When the sender holds nothing the first part of You give looks for, the picker SHALL say "You hold nothing on the want list of {post}", or on the partner's want lists for an offer on no post, and SHALL show the sender's other objekts under that line. On a closed post nothing SHALL follow but Add a money top-up. With a filter, a search or a List set, the first part SHALL go without a word.
+When the sender holds nothing the first part of You give looks for, the picker SHALL say "You hold nothing on the want list of {post}", or on the partner's want lists for an offer on no post, and SHALL show the sender's other objekts under that line. On a closed post nothing SHALL follow but Add a money top-up. With a filter, a search, List or Only extras set, the first part SHALL go without a word.
 
 #### Scenario: Open post
 - **WHEN** the sender holds nothing on "hunting", and "doubles" is open
@@ -210,10 +210,10 @@ Your offer SHALL hold the picks of both sides, You get first, then the money, th
 - **THEN** Your offer scrolls by itself and Send stays on screen
 
 ### Requirement: The bar at the foot of a phone
-Below `lg`, a bar SHALL stay at the foot of the page on either tab. It SHALL hold what Send needs, else when the offer expires; a button that opens Your offer, with up to three thumbnails and the count of each side, and any money; and Send. While Your offer is open the bar SHALL be behind it.
+Below `lg`, a bar SHALL stay at the foot of the page on either tab. It SHALL hold what Send needs, else when the offer expires; a button that opens Your offer, with up to three thumbnails and the count of each side, and any money; and its main button (see The main button of the bar). While Your offer is open the bar SHALL be behind it.
 
 #### Scenario: Both tabs
-- **WHEN** the sender changes between the tabs at 390 px
+- **WHEN** You give holds a pick and the sender changes between the tabs at 390 px
 - **THEN** Send stays in the same place with the same label
 
 #### Scenario: What the button shows
@@ -222,7 +222,30 @@ Below `lg`, a bar SHALL stay at the foot of the page on either tab. It SHALL hol
 
 #### Scenario: Narrowest width
 - **WHEN** the same offer shows at 320 px in Japanese
-- **THEN** the page doesn't scroll sideways and Send keeps its whole label
+- **THEN** the page doesn't scroll sideways and the main button keeps its whole label
+
+### Requirement: The main button of the bar
+Below `lg`, the bar's main button SHALL read "Choose what you give" while the You get tab is pressed, You give can be used and holds nothing, and Send can't be pressed. It SHALL open the You give tab, with focus on that tab. In every other case it SHALL be Send, on either tab. When Send takes the place of the other button it SHALL do nothing for one second, by touch, pointer or key, and a press in that second SHALL start the second again.
+
+#### Scenario: A first offer
+- **WHEN** the sender opens the builder on a post at any 1 for 1 at 390 px and picks one objekt under You get
+- **THEN** the button reads "Choose what you give", and pressing it opens the You give tab with focus on it, where the button is Send
+
+#### Scenario: A post with no ratio
+- **WHEN** You get holds nothing, the button reads "Choose what you give", and the sender picks one objekt on a post with no ratio
+- **THEN** the button becomes Send, which can be pressed one second later
+
+#### Scenario: Pressed twice
+- **WHEN** the sender presses "Choose what you give" twice in a row
+- **THEN** the You give tab opens and no offer is sent
+
+#### Scenario: Nothing to give
+- **WHEN** Offer on names a closed Sell post without a want list
+- **THEN** the button is Send, on or off
+
+#### Scenario: Something given
+- **WHEN** You give holds a pick and the sender goes back to the You get tab
+- **THEN** the button is Send
 
 ### Requirement: Two tabs on a phone
 Below `lg`, You get and You give SHALL be two toggle buttons, one pressed at a time, each with its count of picks, and only the pressed one's picker SHALL show. They SHALL stay in view while the list scrolls. The page SHALL open on You get, or on You give when You get already holds picks, You give holds none and You give can be used. Each tab SHALL come back with its filters and at the place in the list it was left.
@@ -398,6 +421,62 @@ When an offer is refused or can't be sent, focus SHALL be on Send again once it 
 #### Scenario: On a phone
 - **WHEN** the refusal comes at 390 px with Your offer closed
 - **THEN** the reason shows in the bar, and that objekt is outlined in Your offer
+
+### Requirement: Only extras in You give
+You give's picker SHALL offer an **Only extras** switch after Hide not transferable. While it is on, the picker SHALL leave out every collection that is not an extra (see `web-trade-browse` What counts as an extra) before it pages, in every part of the list, on top of the filters, List and Hide not transferable. You get's picker SHALL offer no such switch, nor SHALL You give for a sender with no linked profile.
+
+#### Scenario: The only copy is left out
+- **WHEN** the sender holds one Mayu 210Z and three HeeJin 101Z, all transferable, and turns the switch on in You give's picker
+- **THEN** HeeJin 101Z reads "Choose from 3 serials", and Mayu 210Z has no tile
+
+#### Scenario: From your have lists
+- **WHEN** the sender's have list "spares" holds Kaede 301Z #9, their only Kaede 301Z, and the switch is on
+- **THEN** Kaede 301Z does not show under "From your have lists"
+
+#### Scenario: Grouped picker
+- **WHEN** "hunting" holds SeoYeon 204Z by hand and an any-FCO rule, the sender holds two SeoYeon 204Z and one copy each of 80 FCO collections, and the switch is on
+- **THEN** "Wanted by name" holds SeoYeon 204Z, and there is no "Wanted through a rule" heading
+
+#### Scenario: They want one version
+- **WHEN** rin.trades wants JiWoo 107Z only as RS, the sender holds one Original and one RS of it, and the switch is on
+- **THEN** the JiWoo 107Z tile under "They want" stands for the RS copy alone, and the Original has its tile in the part below
+
+#### Scenario: Narrowed to one list
+- **WHEN** the sender picks "spares" under List, "spares" holds one of their two YooYeon 310Z, and the switch is on
+- **THEN** the YooYeon 310Z tile shows, and stands for the copy on "spares" alone
+
+### Requirement: What Only extras keeps
+A pick of a collection Only extras leaves out, made before or outside the picker, SHALL stay in You give. The matches and near matches the builder adds SHALL not follow it. A tile SHALL stand for the same copies as with the switch off, and Select all SHALL check all of them that can be offered. The switch never changes what may be sent.
+
+#### Scenario: A hidden pick stays
+- **WHEN** the sender has picked Mayu 210Z #212, their only one, turns the switch on
+- **THEN** no tile shows #212, and Your offer still holds it with no mark
+
+#### Scenario: Select all
+- **WHEN** the switch is on, and the sender chooses "Select all" for HeeJin 101Z, of which they hold three
+- **THEN** all three are checked
+
+### Requirement: Empty You give under Only extras
+When Only extras is on and You give's picker has nothing to show, whatever else is set, the picker SHALL read "No extras to show", say that an extra is a collection held two or more times that can be transferred, over all linked profiles, and offer Turn off, which turns only this switch off.
+
+#### Scenario: Wanted, but only one held
+- **WHEN** Offer on reads the closed post "doubles", the sender holds one copy each of the collections "hunting" wants, and turns Only extras on
+- **THEN** the picker reads "No extras to show" with Turn off, and Turn off shows those collections again
+
+#### Scenario: Nothing wanted held
+- **WHEN** the sender holds nothing on "hunting", "doubles" is closed, and the sender turns Only extras off from the empty picker
+- **THEN** the picker says "You hold nothing on the want list of doubles", as without the switch
+
+### Requirement: Only extras starts off
+Only extras SHALL be off each time the offer page opens, whatever it was before, and SHALL stay as set while the page is open, so it never hides an only copy the partner wants without the sender having asked for it.
+
+#### Scenario: Opened again
+- **WHEN** the sender turns the switch on, sends the offer and opens the offer page again
+- **THEN** the switch is off
+
+#### Scenario: Next offer
+- **WHEN** the sender turns the switch on in an offer to rin.trades, sends it, and later opens the offer page for mia, who wants a Mayu 210Z of which the sender holds one
+- **THEN** the switch is off and Mayu 210Z shows
 
 ## MODIFIED Requirements
 
@@ -1155,6 +1234,32 @@ Where the builder or a sent offer names the post it is on, that post's tags SHAL
 #### Scenario: Named post made without lists
 - **WHEN** Offer on offers rin.trades's Swap post "RS trade" `#P-008`, made in the composer
 - **THEN** the choice reads WTT `#P-008` RS trade, and Offer on when closed reads WTT and "RS trade"
+
+### Requirement: Empty picker under Hide not transferable
+When the switch is on, Only extras is off and the picker is empty, and no search, facet or matching switch is set, the picker SHALL read "Nothing transferable to show" and offer Turn off, which turns the switch off. With any of those also set, it SHALL read "Nothing matches these filters". In You get over lists, "{name} hasn't listed anything to trade" SHALL still win over both.
+
+#### Scenario: Everything left out
+- **WHEN** every copy rin.trades lists on "doubles" is not transferable, the sender turns the switch on in You get's picker, and no filter is set
+- **THEN** the picker reads "Nothing transferable to show" with Turn off, and choosing Turn off shows those copies again with "Not transferable"
+
+#### Scenario: Left out with a filter set
+- **WHEN** the switch is on, the sender picks ARTMS under Artist, and the only ARTMS copy they hold is not transferable
+- **THEN** the picker reads "Nothing matches these filters"
+
+### Requirement: Sort and the switch beside the filters
+Reset SHALL leave Sort, Hide not transferable and Only extras as they are, as it leaves "Only what I want". The Filters button's count SHALL include Hide not transferable while it is on, and in You give Only extras while it is on, and SHALL never count Sort, which hides nothing.
+
+#### Scenario: Counted on a phone
+- **WHEN** the sender opens You give's picker at 390 px with the switch on, Sort on "Collection No." and nothing else set
+- **THEN** the Filters button reads "Filters 1"
+
+#### Scenario: Reset leaves the switch and Sort
+- **WHEN** the switch is on, Sort reads "Collection No.", the sender has picked Season Atom01 and chooses Reset
+- **THEN** Season is cleared, and the switch stays on and Sort stays on "Collection No."
+
+#### Scenario: Only extras counted
+- **WHEN** the sender opens You give's picker at 390 px, turns Only extras on, with nothing else set
+- **THEN** the button reads "Filters 1"
 
 ## REMOVED Requirements
 
