@@ -33,20 +33,29 @@ Tasks 1 and 2 are the first merge, 3 and 4 the second. Between them the script r
 
 The browser checks need the small files on `media.objekt.top`, so they wait until the script prints 0. Before that a card on a dev server shows a broken picture.
 
-- [ ] 3.1 Add `features/objekt/thumbnail-props.ts` with the string of design §3. Verify: `bun test` covers a lazy and a first card, a Cosmo URL (no `srcSet`, no `sizes`) and `undefined`.
-- [ ] 3.2 Use it in `ObjektArtwork` and the five places of design §5. Verify on the dev server in the automation Chrome, own context: `currentSrc` of the images on `/`, `/trade`, a list with sets and rules, the notification panel and a chat matches the table below.
+- [x] 3.1 Add `features/objekt/thumbnail-props.ts` with the string of design §3. Verify: `bun test` covers a lazy and a first card, a Cosmo URL (no `srcSet`, no `sizes`) and `undefined`.
+
+  Result, 2026-12-31: `thumbnail-props.test.ts` passes for the four cases named.
+- [x] 3.2 Use it in `ObjektArtwork` and the five places of design §5. Verify on the dev server in the automation Chrome, own context: `currentSrc` of the images on `/`, `/trade`, a list with sets and rules, the notification panel and a chat matches the table below.
 
   | Drawn | 390 px, density 2 | 390 px, density 3 | 1350 px, density 1 |
   | --- | --- | --- | --- |
   | Grid card | 320 | 420 | 320 |
   | Tile up to 48 px | 160 | 160 | 160 |
 
-- [ ] 3.3 Delete the home route's own image preload links, and `priority` from the home, profile, list and Market grids and the hover card (design §4). Verify at the three screens above:
+  Result, 2026-12-31: in Chrome 159, grid cards took 320, 420 and 320 at the three screens and every tile 160 (design's table), with two exceptions where the browser drew a larger file it had already loaded. The notification stack and the chat's attachment chip have no local data, so the two components were mounted alone from the dev server. The staff table is admin only and was not opened.
+- [x] 3.3 Delete the home route's own image preload links, and `priority` from the home, profile, list and Market grids and the hover card (design §4). Verify at the three screens above:
   - `curl` of `/` shows exactly three image preloads, each with `imageSrcSet` and `imageSizes`.
   - Resource timing has one file for each first card.
   - The console has no hydration warning.
-- [ ] 3.4 Check own settings: 2 and 5 columns on the phone, 4 and 12 on the desktop, Wide at 2560 px. Verify: each card's file is the smallest at least as wide as the card times the density.
+
+  Result, 2026-12-31: the server HTML has three image preloads with `imageSrcSet` and `imageSizes`, resource timing has one file for each first card, and the console has no hydration message. When the server's wait for the first cards runs out, it sends none, as before.
+- [x] 3.4 Check own settings: 2 and 5 columns on the phone, 4 and 12 on the desktop, Wide at 2560 px. Verify: each card's file is the smallest at least as wide as the card times the density.
+
+  Result, 2026-12-31: 2 columns took 420 at density 2 and 583 at 3, 5 took 160 and 320, 4 took 320, Wide at 2560 took 420. With 5 or 12 columns, a card the placeholder grid had already loaded keeps that 320 file and downloads nothing more.
 
 ## 4. Docs and share images
 
-- [ ] 4.1 Add to `apps/web/AGENTS.md`: a thumbnail is drawn with `thumbnailProps`; an eager one can't use `auto`; no `min()` in `sizes`, since Safari 18 skips it. State that no other `AGENTS.md` changes. Verify: `bun run check` passes at the root, and `apps/web/src/lib/server/og/load-card.ts` has no diff.
+- [x] 4.1 Add to `apps/web/AGENTS.md`: a thumbnail is drawn with `thumbnailProps`; an eager one can't use `auto`; no `min()` in `sizes`, since Safari 18 skips it. State that no other `AGENTS.md` changes. Verify: `bun run check` passes at the root, and `apps/web/src/lib/server/og/load-card.ts` has no diff.
+
+  Result, 2026-12-31: added. No other `AGENTS.md` changes. `bun run check` and the web build pass, and `load-card.ts` has no diff.
