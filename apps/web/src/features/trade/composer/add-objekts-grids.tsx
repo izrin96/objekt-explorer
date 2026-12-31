@@ -24,7 +24,7 @@ import { asReprint, reprintName } from "@/features/objekt/reprint";
 import { VirtualCardGrid } from "@/features/objekt/virtual-card-grid";
 import { candidateMatcher } from "@/features/offers/candidate-match";
 import { emptyReason, type PickerView, viewInput } from "@/features/offers/picker-view";
-import { turnOffHide, usePickerView } from "@/features/offers/use-picker-view";
+import { turnOffHide } from "@/features/offers/use-picker-view";
 import { useLoadAllPages } from "@/hooks/use-load-all-pages";
 import { orpc } from "@/lib/orpc";
 import { retryUnlessRefused } from "@/lib/orpc-error";
@@ -79,8 +79,13 @@ export function StackGrid({
   ticked,
   onToggle,
   onApply,
-}: GridProps & { onApply: (apply: (ticked: Ticked) => Ticked) => void }) {
-  const view = usePickerView();
+  view,
+  onExtrasOff,
+}: GridProps & {
+  onApply: (apply: (ticked: Ticked) => Ticked) => void;
+  view: PickerView;
+  onExtrasOff: () => void;
+}) {
   const query = useInfiniteQuery(addCandidatesOptions(slug, filters, view));
   useLoadAllPages(filters.search.trim().length > 0, query);
   const [dialog, setDialog] = useState<{
@@ -113,15 +118,22 @@ export function StackGrid({
         icon={CardsThreeIcon}
         bordered={false}
         title={
-          reason === "hide"
-            ? m.offer_picker_none_transferable()
-            : reason === "plain"
-              ? m.trade_composer_add_no_objekts()
-              : m.trade_composer_add_no_match()
+          reason === "extras"
+            ? m.offer_picker_none_extra()
+            : reason === "hide"
+              ? m.offer_picker_none_transferable()
+              : reason === "plain"
+                ? m.trade_composer_add_no_objekts()
+                : m.trade_composer_add_no_match()
         }
+        hint={reason === "extras" ? m.offer_picker_none_extra_hint() : undefined}
         action={
-          reason === "hide" ? (
-            <Button variant="outline" size="sm" onClick={turnOffHide}>
+          reason === "extras" || reason === "hide" ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={reason === "extras" ? onExtrasOff : turnOffHide}
+            >
               {m.offer_picker_match_off()}
             </Button>
           ) : undefined
