@@ -10,7 +10,7 @@ if (!/\bgit\b[\s\S]*\b(merge|push)\b/.test(command)) process.exit(0);
 if (/\bOWNER_SKIPS_REVIEW=1\b/.test(command)) process.exit(0);
 
 const HOW: Record<ReviewKind, string> = {
-  code: "run the mattpocock-skills:code-review skill",
+  code: "start the code-reviewer agent",
   comments: "run the pstack:no-comments skill (its comment-sicko agent)",
   interface: "start the ui-reviewer agent",
 };

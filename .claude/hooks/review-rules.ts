@@ -17,8 +17,7 @@ export function parseReviews(message: string): Review[] {
 
 export function mayReview(kind: ReviewKind, agentType: string): boolean {
   if (kind === "comments") return /(^|:)comment-sicko$/.test(agentType);
-  if (kind === "interface") return agentType === "ui-reviewer";
-  return agentType !== "ui-builder";
+  return agentType === (kind === "code" ? "code-reviewer" : "ui-reviewer");
 }
 
 const PROSE = /\.mdx?$|^openspec\/|^\.agents\/|^\.claude\/skills\/|(^|\/)(bun\.lock|skills-lock\.json)$/;
