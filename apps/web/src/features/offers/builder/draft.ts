@@ -405,7 +405,7 @@ export function sellerNamesNoPrice(
   );
 }
 
-/** As the sender left them: `give` and `get` as shown change with the live lists too. */
+/** The raw picks and top-up, not the shown ones: those also change when the lists are read again. */
 export type SentDraft = {
   give: readonly OfferPick[];
   get: readonly OfferPick[];
