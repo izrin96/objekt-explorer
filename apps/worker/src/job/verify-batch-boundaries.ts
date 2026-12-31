@@ -29,6 +29,7 @@ import {
   preAssignedCollections as excludeCollections,
 } from "@/lib/serial-constants";
 import { discoveryBoundaries, V1_CUTOFF_MS } from "@/lib/serial-math";
+import { sharedPromises } from "@/lib/shared-promises";
 import { showLookupZeros } from "@/lib/token-lookup";
 import {
   atRiskBatches,
@@ -82,19 +83,14 @@ type CheckTarget = Awaited<ReturnType<typeof loadTargets>>[number];
 
 function gridSpans() {
   const dropSpanOf = dropSpanMemo();
-  const runSpans = new Map<string, Promise<{ start: number; end: number } | null>>();
-  const runSpanOf = (key: MemberKey, collectionId: string) => {
-    let span = runSpans.get(collectionId);
-    if (!span) {
-      span = fittedMemberRun(key, collectionId, undefined, dropSpanOf).then((run) => {
-        const value = run ? { start: run.region.start, end: run.grid.end } : null;
-        for (const m of run?.members ?? []) runSpans.set(m.id, Promise.resolve(value));
-        return value;
-      });
-      runSpans.set(collectionId, span);
-    }
-    return span;
-  };
+  const runSpan = sharedPromises<string, { start: number; end: number } | null>();
+  const runSpanOf = (key: MemberKey, collectionId: string) =>
+    runSpan(collectionId, async () => {
+      const run = await fittedMemberRun(key, collectionId, undefined, dropSpanOf);
+      const value = run ? { start: run.region.start, end: run.grid.end } : null;
+      for (const m of run?.members ?? []) void runSpan(m.id, async () => value);
+      return value;
+    });
   return { dropSpanOf, runSpanOf };
 }
 

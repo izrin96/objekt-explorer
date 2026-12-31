@@ -19,6 +19,7 @@ import { and, asc, eq, gt } from "drizzle-orm";
 import { heartbeat, log } from "../lib/log";
 import { redis } from "../lib/redis";
 import { dialogNeedsRead, reprintedForRun } from "../lib/reprinted-slugs";
+import { sharedPromises } from "../lib/shared-promises";
 
 const PAGE_SIZE = 200;
 
@@ -27,8 +28,8 @@ const refreshBeat = heartbeat(refreshLog);
 
 export async function refreshListRules() {
   refreshBeat.count("runs");
-  const collections = new Map<string, Promise<RuleCollection[]>>();
-  const addresses = new Map<string, Promise<string[]>>();
+  const collectionsOf = sharedPromises<string, RuleCollection[]>();
+  const addressesOf = sharedPromises<string, string[]>();
   const changedLists = new Set<number>();
   let rules = 0;
   let changed = 0;
@@ -77,15 +78,11 @@ export async function refreshListRules() {
             def.version = null;
             await dropVersion(id, listId, updatedAt);
           }
-          const key = collectionsKey(def);
-          if (!collections.has(key)) collections.set(key, ruleCollections(def));
-          if (!addresses.has(userId)) addresses.set(userId, linkedAddresses(userId));
           const isRs = def.version === "reprint";
           if (isRs) rsRules += 1;
-          // together, so a rejection of any is handled before the others settle
           const [owned, described, reprinted] = await Promise.all([
-            addresses.get(userId)!,
-            collections.get(key)!,
+            addressesOf(userId, () => linkedAddresses(userId)),
+            collectionsOf(collectionsKey(def), () => ruleCollections(def)),
             isRs ? reprintedNow() : undefined,
           ]);
           if (reprinted === null) continue;
