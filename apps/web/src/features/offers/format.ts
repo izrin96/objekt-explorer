@@ -84,7 +84,7 @@ export function topupAmount(topup: Pick<TopupView, "amount" | "currency">) {
   return formatCurrency(Number(topup.amount), topup.currency);
 }
 
-/** Each side as `whole`, which is never cut short (the amount, or Nothing), then the names. */
+/** `whole` is never cut short; after an amount, `names` starts with the list's separator. */
 export function offerSides(
   offer: Pick<OfferView, "give" | "get" | "topup">,
   collections: Collections,

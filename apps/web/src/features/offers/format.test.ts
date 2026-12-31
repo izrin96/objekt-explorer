@@ -1,8 +1,9 @@
-import { describe, test } from "bun:test";
+import { afterEach, describe, test } from "bun:test";
 
 import type { OfferItemView, OfferPayload, OfferView, TradePayload } from "@repo/api/schemas/offer";
 import { fromPartial } from "@total-typescript/shoehorn";
 
+import { overwriteGetLocale } from "@/paraglide/runtime";
 import { check } from "@/test/check";
 
 import {
@@ -16,6 +17,8 @@ import {
   tradeNotificationText,
 } from "./format";
 import type { Collections } from "./pick";
+
+afterEach(() => overwriteGetLocale(() => "en"));
 
 describe("sideCount", () => {
   test("the number alone, and of 200 from 180", () => {
@@ -174,6 +177,14 @@ describe("offerSides", () => {
     check(sides([], [item("seoyeon")], money("them", "1500000", "IDR")).get.names).toBe(
       ", SeoYeon A204Z",
     );
+  });
+
+  test("in Korean the names keep the space of the word that joins them", () => {
+    overwriteGetLocale(() => "ko");
+    check(sides([item("jiwoo")], [], money("you", "1500000", "KRW")).give).toEqual({
+      whole: "₩1,500,000",
+      names: " 및 JiWoo A107Z",
+    });
   });
 
   test("money alone, or nothing, is never cut", () => {
