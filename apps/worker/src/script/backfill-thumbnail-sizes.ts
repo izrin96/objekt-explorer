@@ -1,8 +1,7 @@
-// Makes the 160, 320 and 420 px files that stored thumbnails lack, from each collection's own
-// 583 px file. A dry run that prints how many are missing, until `APPLY=1`; the web may ask for the
-// small files only while it prints 0. It writes no row, replaces no file and deletes none, so it can
-// stop anywhere and run again. `LIMIT=100` stops after 100 collections. The exit code is 1 while any
-// file is missing. It runs against the production `.env`: `APPLY=1` uploads to production storage.
+// Makes the 160, 320 and 420 px files that stored thumbnails lack. A dry run that prints how many
+// are missing, until `APPLY=1`, which uploads to production storage (the root `.env`). It only adds
+// files, so it can stop anywhere and run again. `LIMIT=100` stops after 100 collections. Exits 1
+// while any file is missing.
 //
 //   PGOPTIONS='-c default_transaction_read_only=on' bun run --env-file=../../.env src/script/backfill-thumbnail-sizes.ts
 
@@ -29,18 +28,19 @@ function refuse(reason: string): never {
 if (!mediaStorageConfigured()) refuse("Missing S3_BUCKET / S3_PUBLIC_URL");
 if (!(limit >= 1)) refuse("LIMIT must be a number of collections, 1 or more");
 
-// The rows before the listing: read after it, a thumbnail the image job stored in between would look
-// as if its files were missing, and they would be uploaded over the job's own.
+// Read before the listing, or a thumbnail stored in between would look as if it lacked its files.
 const rows = await indexer.select({ url: collections.processedThumbnailImage }).from(collections);
 const objects = await listObjects(`${FOLDER}/thumbnail/`);
 
-const { thumbnails, missing, foreign } = planThumbnailFiles({
+const { thumbnails, missing, outsideStorage } = planThumbnailFiles({
   urls: rows.map((row) => row.url),
   stored: new Set(objects.map((object) => object.key)),
   keyFromUrl,
 });
-if (foreign.length > 0) {
-  refuse(`${foreign.length} thumbnails are not under S3_PUBLIC_URL, e.g. ${foreign[0]}`);
+if (outsideStorage.length > 0) {
+  refuse(
+    `${outsideStorage.length} thumbnails are not under S3_PUBLIC_URL, e.g. ${outsideStorage[0]}`,
+  );
 }
 if (thumbnails === 0) refuse("No row names a stored thumbnail: is this the right database?");
 

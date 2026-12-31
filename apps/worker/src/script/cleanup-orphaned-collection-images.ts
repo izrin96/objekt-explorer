@@ -1,8 +1,9 @@
-// Deletes objects under `collection-images/` and `collection-media/` that no row names. A dry run
-// that prints what it would delete, until `APPLY=1`. It skips objects modified in the last 2 hours
-// (an upload may not be recorded yet) and refuses, deleting nothing, when `collection-media/` has
-// objects but no `collection_media` row names a copy, which means this run reads the wrong app
-// database. It runs against the production `.env`: read the dry run before `APPLY=1`.
+// Deletes objects under `collection-images/` and `collection-media/` that no row names, except a
+// stored thumbnail's small files. A dry run that prints what it would delete, until `APPLY=1`. It
+// skips objects modified in the last 2 hours (an upload may not be recorded yet) and refuses,
+// deleting nothing, when `collection-media/` has objects but no `collection_media` row names a copy,
+// which means this run reads the wrong app database. It runs against the production `.env`: read the
+// dry run before `APPLY=1`.
 
 import { db } from "@repo/db";
 import { indexer } from "@repo/db/indexer";

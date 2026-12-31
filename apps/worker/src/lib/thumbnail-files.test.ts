@@ -12,7 +12,11 @@ const plan = (urls: (string | null)[], stored: string[]) =>
 
 describe("planThumbnailFiles", () => {
   test("nothing missing", () => {
-    expect(plan([host + key], [key, ...all])).toEqual({ thumbnails: 1, missing: [], foreign: [] });
+    expect(plan([host + key], [key, ...all])).toEqual({
+      thumbnails: 1,
+      missing: [],
+      outsideStorage: [],
+    });
   });
 
   test("one width missing", () => {
@@ -22,11 +26,15 @@ describe("planThumbnailFiles", () => {
 
   test("a Cosmo URL and an empty row have none to miss", () => {
     const cosmo = "https://imagedelivery.net/a/b/thumbnail";
-    expect(plan([cosmo, null], [])).toEqual({ thumbnails: 0, missing: [], foreign: [] });
+    expect(plan([cosmo, null], [])).toEqual({ thumbnails: 0, missing: [], outsideStorage: [] });
   });
 
   test("a stored thumbnail on another host is reported, not passed over", () => {
     const url = `https://old.example/${key}`;
-    expect(plan([url], [key, ...all])).toEqual({ thumbnails: 0, missing: [], foreign: [url] });
+    expect(plan([url], [key, ...all])).toEqual({
+      thumbnails: 0,
+      missing: [],
+      outsideStorage: [url],
+    });
   });
 });

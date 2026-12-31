@@ -7,7 +7,6 @@ const MIN_AGE_MS = 2 * HOUR_MS;
 
 type Listed = { key: string; lastModified: number };
 
-/** Every file of the thumbnail stored at `key`. */
 export function thumbnailKeys(key: string) {
   return [key, ...THUMBNAIL_WIDTHS.map((width) => thumbnailFile(key, width))];
 }
