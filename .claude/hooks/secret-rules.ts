@@ -1,3 +1,5 @@
+import { commandsIn } from "./shell";
+
 type Secret = { name: string; value: string };
 
 // The root .env keeps earlier production addresses as comments, and those still work.
@@ -82,5 +84,22 @@ export function mapStrings(value: unknown, change: (text: string) => string): un
   if (value === null || typeof value !== "object") return value;
   return Object.fromEntries(
     Object.entries(value).map(([key, item]) => [key, mapStrings(item, change)]),
+  );
+}
+
+const ENV_FILE = /(^|[/<=@])\.env(\.local|\.?[*?{].*)?$/;
+const PRINTS_NO_CONTENT = new Set([
+  ...["ls", "eza", "stat", "test", "[", "[[", "touch", "chmod", "rm"],
+  ...["source", ".", "export", "echo", "printf", "git"],
+]);
+
+export function readsEnvFile(command: string): boolean {
+  return commandsIn(command, "/").some(
+    ({ words }) =>
+      !PRINTS_NO_CONTENT.has(words[0]) &&
+      words.some(
+        (word, at) =>
+          ENV_FILE.test(word) && !/^--(env-file|exclude)/.test(word) && words[at - 1] !== "--env-file",
+      ),
   );
 }
