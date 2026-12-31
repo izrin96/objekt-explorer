@@ -1,4 +1,9 @@
-import { DeleteObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import {
+  DeleteObjectCommand,
+  paginateListObjectsV2,
+  PutObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
 import { CACHE_CONTROL } from "@repo/lib/media";
 
 import { MEDIA_PREFIX } from "./media-copy";
@@ -47,6 +52,17 @@ export async function deleteObject(key: string) {
       Key: key,
     }),
   );
+}
+
+export async function listObjects(prefix: string) {
+  const objects: { key: string; lastModified: number }[] = [];
+  const pages = paginateListObjectsV2({ client: s3Client }, { Bucket: BUCKET, Prefix: prefix });
+  for await (const page of pages) {
+    for (const { Key, LastModified } of page.Contents ?? []) {
+      if (Key) objects.push({ key: Key, lastModified: LastModified?.getTime() ?? Number.NaN });
+    }
+  }
+  return objects;
 }
 
 export function s3Url(key: string) {

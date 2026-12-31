@@ -28,6 +28,13 @@ Read `docs/offline-serials.md` before changing `job/serial-*.ts`, `job/populate-
 
 `KNOWN_REPEATS` (`lib/serial-check.ts`) leaves out repeats nobody can settle yet. Delete a row once the real number is known.
 
+## Collection images
+
+`job/process-collection-images.ts` is the only writer of the `processed_*` columns. Every stored thumbnail has three small files, 160, 320 and 420 px wide, named after it by `@repo/lib/thumbnail-sizes`. No row names them, and the web asks for them without checking, so a missing one is a broken picture: the job uploads every file before the row changes.
+
+- To check that none is missing, run `script/backfill-thumbnail-sizes.ts` without `APPLY`: it must print 0. With `APPLY=1` it makes the missing ones.
+- Roll the worker back only after the web: an older worker writes thumbnails without small files, and an older sweeper deletes them all.
+
 ## Collection media
 
 `job/collection-media/` syncs connected Cosmo accounts' collections into `collection_media`, then applies that record to the indexer. It is the only writer of `cosmo_session` data and of `collection`'s media columns (`apps/indexer/AGENTS.md`, Staff colours).

@@ -3,13 +3,17 @@ import { indexer } from "@repo/db/indexer";
 import type { Collection } from "@repo/db/indexer/schema";
 import { collections } from "@repo/db/indexer/schema";
 import { chunk } from "@repo/lib";
+import { THUMBNAIL_WIDTHS, thumbnailFile } from "@repo/lib/thumbnail-sizes";
 import { and, eq, isNull, ne, or, sql } from "drizzle-orm";
 import { ofetch } from "ofetch";
 
+import { settleAll } from "@/lib/array";
 import { backImageOnly, imageSyncHash } from "@/lib/image-sync";
 import { log } from "@/lib/log";
+import { thumbnailKeys } from "@/lib/orphan-cleanup";
 import { redis } from "@/lib/redis";
 import { deleteObject, FOLDER, keyFromUrl, s3Url, uploadWebp } from "@/lib/s3";
+import { resizeToWebp } from "@/lib/thumbnail-files";
 
 const BATCH_SIZE = 5;
 const imagesLog = log("images");
@@ -185,12 +189,22 @@ async function processOne(c: CollectionRow) {
         : []),
     ]);
 
-    await Promise.all(
-      images.map(async ({ key, buf }) => {
-        const maxHeight = key === thumbKey ? 900 : undefined;
-        const webp = await convertToWebp(buf, maxHeight);
-        await uploadWebp(key, webp);
+    const files = await Promise.all([
+      ...images.map(async ({ key, buf }) => ({
+        key,
+        webp: await convertToWebp(buf, key === thumbKey ? 900 : undefined),
+      })),
+      ...THUMBNAIL_WIDTHS.map(async (width) => ({
+        key: thumbnailFile(thumbKey, width),
+        webp: await resizeToWebp(images[1].buf, width),
+      })),
+    ]);
+
+    await settleAll(
+      files.map(async ({ key, webp }) => {
+        // named before the upload: one that times out may still have been stored
         uploaded.push(`${FOLDER}/${key}`);
+        await uploadWebp(key, webp);
       }),
     );
 
@@ -206,10 +220,12 @@ async function processOne(c: CollectionRow) {
       })
       .where(eq(collections.slug, slug));
 
-    const superseded = [c.processedFrontImage, c.processedThumbnailImage, c.processedBackImage]
+    const oldThumbKey = c.processedThumbnailImage && keyFromUrl(c.processedThumbnailImage);
+    const superseded = [c.processedFrontImage, c.processedBackImage]
       .filter((url) => url !== null)
       .map(keyFromUrl)
       .filter((key) => key !== null)
+      .concat(oldThumbKey ? thumbnailKeys(oldThumbKey) : [])
       .filter((key) => !uploaded.includes(key));
 
     if (superseded.length > 0) {

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { planOrphans } from "./orphan-cleanup";
+import { planOrphans, thumbnailKeys } from "./orphan-cleanup";
 
 const now = Date.parse("2026-11-17T12:00:00Z");
 const HOUR = 3_600_000;
@@ -58,5 +58,19 @@ describe("planOrphans", () => {
       now,
     });
     expect(plan).toEqual({ ok: true, orphans: ["collection-media/motion/b.mp4"], tooNew: 0 });
+  });
+
+  test("a stored thumbnail keeps its three smaller files, one no row names loses them", () => {
+    const files = (name: string) =>
+      ["", "-160w", "-320w", "-420w"].map(
+        (size) => `collection-images/thumbnail/${name}${size}.webp`,
+      );
+    const plan = planOrphans({
+      objects: [...files("a-160w-1"), ...files("a-160w-2")].map((key) => object(key)),
+      activeKeys: new Set(thumbnailKeys("collection-images/thumbnail/a-160w-2.webp")),
+      rowCopyKeys: new Set(),
+      now,
+    });
+    expect(plan).toEqual({ ok: true, orphans: files("a-160w-1"), tooNew: 0 });
   });
 });
