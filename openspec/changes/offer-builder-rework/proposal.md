@@ -41,8 +41,7 @@ None.
 ### Modified Capabilities
 
 - `web-trade-offers`: the builder's layout, pickers, picks, ratio words and announcements.
-- `web-chat`: the order of the sides on an offer card.
-- `web-verified-trades`: the order of the sides and the phone tabs.
+- `web-chat`, `web-verified-trades`, `web-reprints`: You get first on cards, trades and summaries.
 - `web-trade-browse`: the ratio in words on a post, the post's name under Offer on, and Only extras in Add objekts.
 - `web-trade-near-matches`, `web-want-versions`: where near tags and wanted versions show, now that the switch is gone.
 

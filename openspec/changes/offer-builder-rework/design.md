@@ -128,7 +128,7 @@ With You give empty on a post with no ratio, the page says "You give nothing yet
 
 ### 8. The post's name and text
 
-The name is `trade_post.name` (60 characters at most). The text is `lists.description` (5,000 at most, plain text) of the lead list, then of the paired want list when it differs, joined by an empty line. This is what the post shows on Trade, so the join and `normalizeUserText` move into one helper that both use.
+The name is `trade_post.name` (60 characters at most). The text is `lists.description` (5,000 at most, plain text) of the lead list, then of the paired want list when it differs, joined by an empty line. This is what the post shows on Trade, normalised with `normalizeUserText` in the same way. The join is the builder's own (`postText`): the Trade feed shows each side's text under that side with its role, so it has no joined text to share.
 
 `PartnerPost` gets `name?` and `text?`, read by the query `postChoices` runs today. No migration.
 
@@ -283,4 +283,5 @@ No migration, no new setting, no worker deploy.
 - On production, signed in and only looking: one post with a ratio and one without, with name, text, ratio line and the order of the sides.
 - With the owner's word for that reading, time `mine` and `theirs` for the largest list and for a holder of thousands, and compare the calls on `offer-picker` with the week before.
 - With the same word, time `list.addCandidates` and `offer.candidates` (`mine`), first page and a later page, Only extras off and on, three rounds each, with `EXPLAIN (ANALYZE)` of the slowest: for the largest holder with one profile, the person whose linked profiles hold the most together, the one with the most different collections, and an ordinary trader. Over 1.5 times the time with the switch off, use the array of ids (Decision 15).
+- With VoiceOver on, one pick in the builder is read once.
 - The owner tries one offer on an iPhone and one on Android, up to Send.

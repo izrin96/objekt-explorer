@@ -6,30 +6,30 @@ Groups 1 to 5 are finished and committed before group 6 starts, so that they cou
 
 ## 1. The post's name and text
 
-- [ ] 1.1 In `packages/api`, move the join of a post's list texts into one helper used by the Trade feed and the builder, add `name?` and `text?` to `PartnerPost`, and read both in `postChoices` (`services/offer/picker/theirs.ts`), as Decision 8 says. Verify: a test of the helper has one text, two different, two equal, none, and one that needs `normalizeUserText`; the Trade feed's tests pass unchanged; gate.
-- [ ] 1.2 Show the name under Offer on and in its choices, and the text on one line with More, in a new `builder/post-says.tsx`. Verify: at 390 and 1440 px in three languages, a post with no text takes no room, nine lines open and close with focus on the button, a web address is not a link, and a response without the two fields shows the list's name; gate.
+- [x] 1.1 In `packages/api`, join a post's list texts in one helper, `postText`, add `name?` and `text?` to `PartnerPost`, and read both in `postChoices` (`services/offer/picker/theirs.ts`), as Decision 8 says. Verify: a test of the helper has one text, two different, two equal, none, and one that needs `normalizeUserText`; the Trade feed's tests pass unchanged; gate.
+- [x] 1.2 Show the name under Offer on and in its choices, and the text on one line with More, in a new `builder/post-says.tsx`. Verify: at 390 and 1440 px in three languages, a post with no text takes no room, nine lines open and close with focus on the button, a web address is not a link, and a response without the two fields shows the list's name; gate.
 
 ## 2. The ratio in words
 
-- [ ] 2.1 Add the two sentences for the builder in `ask-text.ts` and show them under Offer on, from the post's ratio alone. Verify: `ask-text.test.ts` has 1 for 2, 2 for 1, 1 for 1, no ratio, a Sell post, a Buy post, a counter and no post; gate.
-- [ ] 2.2 Show `ratio_post` beside or under the badge in `trade-row.tsx`, `post-block.tsx` and `post-side.tsx`, read once by a screen reader, with the shorter ko and ja. Verify: at 390 and 1440 px in three languages a swap post is no taller than with the badge alone, "99:99" wraps under its badge, and the list page and side sheet still read well; gate.
+- [x] 2.1 Add the two sentences for the builder in `ask-text.ts` and show them under Offer on, from the post's ratio alone. Verify: `ask-text.test.ts` has 1 for 2, 2 for 1, 1 for 1, no ratio, a Sell post, a Buy post, a counter and no post; gate.
+- [x] 2.2 Show `ratio_post` beside or under the badge in `trade-row.tsx`, `post-block.tsx` and `post-side.tsx`, read once by a screen reader, with the shorter ko and ja. Verify: at 390 and 1440 px in three languages a swap post is no taller than with the badge alone, "99:99" wraps under its badge, and the list page and side sheet still read well; gate.
 
 ## 3. You get first
 
-- [ ] 3.1 Put You get before You give in the builder, the offer card (open and collapsed) and the trade page with its phone tabs, which open on You get unless You give needs the viewer. Add the in and out marks to the card's labels. Verify: each scenario of the `web-chat` and `web-verified-trades` deltas at 390 and 1440 px, with Tab following the same order; tests that name the order are changed and no other; gate.
+- [x] 3.1 Put You get before You give in the builder, the offer card (open and collapsed) and the trade page with its phone tabs, which open on You get unless You give needs the viewer. Add the in and out marks to the card's labels. Verify: each scenario of the `web-chat` and `web-verified-trades` deltas at 390 and 1440 px, with Tab following the same order; tests that name the order are changed and no other; gate.
 
 ## 4. One sum, one line, three bugs
 
-- [ ] 4.1 Hide the line under You get while the line above Send says what is missing, drop "Any G for T of yours." there, and add "You give nothing yet." Take out `offer_builder_description`, `offer_ask_any` and `offer_rule_one_post`. Verify: `ask-text.test.ts` and `draft.test.ts` have each case of Decision 7, and in none do both lines show; no unused message is left; gate.
-- [ ] 4.2 Count only a chosen List in the Filters button of `offer-picker-grids.tsx`. Verify: no number with nothing set, 1 with one filter; gate.
-- [ ] 4.3 Add `builder/live-text.ts` and one always-mounted status region to the form. Verify: its test has a pick, several within a second, a hint that changes, typing an amount, and opening the page (silent); VoiceOver reads one pick once; gate.
-- [ ] 4.4 Give focus back to Send in `use-send-offer.ts` after a refusal or a failed call. Verify: by keyboard on a local database, a refusal leaves focus on Send, and focus moved to the note meanwhile stays there; gate.
+- [x] 4.1 Hide the line under You get while the line above Send says what is missing, drop "Any G for T of yours." there, and add "You give nothing yet." Take out `offer_builder_description`, `offer_ask_any` and `offer_rule_one_post`. Verify: `ask-text.test.ts` and `draft.test.ts` have each case of Decision 7, and in none do both lines show; no unused message is left; gate.
+- [x] 4.2 Count only a chosen List in the Filters button of `offer-picker-grids.tsx`. Verify: no number with nothing set, 1 with one filter; gate.
+- [x] 4.3 Add `builder/live-text.ts` and one always-mounted status region to the form. Verify: its test has a pick, several within a second, a hint that changes, typing an amount, and opening the page (silent); in the browser one pick writes the region once; gate. VoiceOver itself is the owner's check (After the deploy).
+- [x] 4.4 Give focus back to Send in `use-send-offer.ts` after a refusal or a failed call. Verify: by keyboard on a local database, a refusal leaves focus on Send, and focus moved to the note meanwhile stays there; gate.
 
 ## 5. End of the first group
 
-- [ ] 5.1 Correct `apps/web/docs/offers.md`, `apps/web/docs/trade.md` and `packages/api/docs/offers.md` for groups 1 to 4. Verify: a search for "You give and You get" and "Any G for T" in the docs finds nothing out of date; format check passes.
-- [ ] 5.2 On a local database, send an offer on a post at 1 for 2, on one with no ratio, on a Sell post and on a Buy post, counter one and fix one, at 390 and 1440 px, light and dark. Run the web of the commit before against the new API. Verify: the scenarios of groups 1 to 4 hold, and the old page works.
-- [ ] 5.3 `bun run check` and `bun run build` pass at the root. Update the `AGENTS.md` of each touched package whose conventions or traps changed, or state in the commit that none did.
+- [x] 5.1 Correct `apps/web/docs/offers.md`, `apps/web/docs/trade.md` and `packages/api/docs/offers.md` for groups 1 to 4. Verify: a search for "You give and You get" and "Any G for T" in the docs finds nothing out of date; format check passes.
+- [x] 5.2 On a local database, send an offer on a post at 1 for 2, on one with no ratio, on a Sell post and on a Buy post, counter one and fix one, at 390 and 1440 px, light and dark. Run the web of the commit before against the new API. Verify: the scenarios of groups 1 to 4 hold, and the old page works.
+- [x] 5.3 `bun run check` and `bun run build` pass at the root. Update the `AGENTS.md` of each touched package whose conventions or traps changed, or state in the commit that none did.
 
 ## 6. Only extras
 

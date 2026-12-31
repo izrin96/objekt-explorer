@@ -7,6 +7,7 @@ Part of `packages/api/AGENTS.md`, which points here.
 ### Where a get item comes from
 
 - A get item comes from the partner's `askableOnTrade` lists (`services/trade/lists.ts`); a bound list kept off Trade is never asked from.
+- A partner's post carries its own name and its lists' texts (`postText`, `lib/post-text.ts`), only what Trade shows the same viewer. Both fields are left out when empty.
 - Where an offer starts never narrows the get side, except that every ask comes from one post for a partner with lists.
 - Sale prices are information: `createOffer` reads them to keep the ask, and never checks them. The top-up stays the sender's unverified amount.
 - The ask is what the post wanted for the picks: a number of objekts by ratio, or a total by price. `askOfPicks` (`schemas/offer-ask.ts`) works it out for `createOffer` and for the builder's line about ratios, so change it there only. On a sale post the builder shows its own asking total (`askingTotal`, web) instead; both add up through `sumAsks`. The offer row keeps totals (`ask_count`, or `ask_amount` with `ask_currency` and `ask_unpriced`), or the post's ratio when there is no sum (`ask_ratio_give`, `ask_ratio_get`), all null on a counter; `toOfferView` sends them to the recipient alone. An ask that can't be worked out never refuses an offer.
