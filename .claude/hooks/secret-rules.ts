@@ -1,3 +1,5 @@
+import { commandsIn } from "./shell";
+
 type Secret = { name: string; value: string };
 
 // The root .env keeps earlier production addresses as comments, and those still work.
@@ -83,4 +85,25 @@ export function mapStrings(value: unknown, change: (text: string) => string): un
   return Object.fromEntries(
     Object.entries(value).map(([key, item]) => [key, mapStrings(item, change)]),
   );
+}
+
+const ENV_FILE = /(^|[/<=@{,])\.env(\.local|\.?[*?{].*)?([,}].*)?$/;
+const NAMES_WITHOUT_READING = /^--(env-file(-if-exists)?|exclude)$/;
+const PRINTS_NO_CONTENT = new Set([
+  ...["ls", "eza", "stat", "wc", "cmp", "test", "[", "[[", "touch", "chmod", "rm"],
+  ...["source", ".", "export", "echo", "printf", "git"],
+]);
+
+export function readsEnvFile(command: string): boolean {
+  return commandsIn(command, "/").some(({ words }) => {
+    const [program, ...args] = words;
+    if (/^(ba|z)?sh$/.test(program) && args.some(readsEnvFile)) return true;
+    if (program === "cp" && args.at(-2)?.endsWith(".env.example")) return false;
+    if (PRINTS_NO_CONTENT.has(program) && !args.includes("--no-index")) return false;
+    return words.some(
+      (word, at) =>
+        ENV_FILE.test(word) &&
+        ![words[at - 1] ?? "", word.split("=")[0]].some((flag) => NAMES_WITHOUT_READING.test(flag)),
+    );
+  });
 }
