@@ -70,6 +70,62 @@ When the search and filters match collections and Hide ones I have leaves out al
 - **WHEN** the switch is on and the viewer searches "999Z"
 - **THEN** the sheet reads "Nothing matches these filters" with no Turn off
 
+### Requirement: What counts as an extra
+A collection SHALL be an extra when the viewer holds two or more copies of it that can be transferred, counted over all their linked Cosmo profiles, Original and RS together. A copy SHALL count for as long as a profile holds it, also while it is on a list, in a post, in an open offer or in a trade in progress. The list a picker adds to, its filters and its other switches SHALL not change the count.
+
+#### Scenario: One on each profile
+- **WHEN** "rin" and "rin.box" are the viewer's linked profiles and each holds one SeoYeon 204Z that can be transferred
+- **THEN** SeoYeon 204Z is an extra
+
+#### Scenario: One can't be transferred
+- **WHEN** the viewer holds two Kaede 301Z, and one of them can't be transferred
+- **THEN** Kaede 301Z is not an extra
+
+#### Scenario: One Original and one RS
+- **WHEN** the viewer holds one Original and one RS of JiWoo 107Z
+- **THEN** JiWoo 107Z is an extra
+
+#### Scenario: One in a trade in progress
+- **WHEN** the viewer holds two HeeJin 101Z, and one is in a trade in progress
+- **THEN** HeeJin 101Z is an extra until that copy leaves the profile
+
+### Requirement: Only extras in Add objekts
+On a have or sale side, Add objekts SHALL offer an **Only extras** switch that leaves out every collection that is not an extra (see What counts as an extra) before the sheet pages, so no page comes back short. A tile left SHALL still stand for every copy the list's own profile holds, with its marks, and Select all SHALL still check each one that can be added. The switch SHALL be off each time the sheet opens, and SHALL not show on a want side or for a list bound to no Cosmo profile.
+
+#### Scenario: The only copy is left out
+- **WHEN** "spares" is bound to "rin", the viewer's one linked profile, which holds one HyeRin 301Z and five SeoYeon 204Z, all transferable, and the switch is on
+- **THEN** SeoYeon 204Z reads "Choose from 5 serials", and HyeRin 301Z has no tile
+
+#### Scenario: The other copy is on another profile
+- **WHEN** "rin" holds SeoYeon 204Z #537, "rin.box" holds #812, and the viewer turns the switch on in Add objekts on "spares", bound to "rin"
+- **THEN** the SeoYeon 204Z tile reads "#537", and #812 is not offered
+
+#### Scenario: One of two already on the list
+- **WHEN** "rin" holds two Mayu 210Z, and one is on "spares"
+- **THEN** with the switch on the tile reads "Choose from 1 serial" and "1 on this list"
+
+#### Scenario: Pages stay full
+- **WHEN** "rin" holds one copy each of 500 collections and two each of 150 others, and the switch is on
+- **THEN** the first page holds 100 of the 150 collections, and the next page the other 50
+
+### Requirement: Only extras keeps ticks in Add objekts
+Turning Only extras on or off SHALL show the first page again and keep every tick. A ticked copy whose collection it leaves out SHALL stay in the tray and be added.
+
+#### Scenario: Ticked before the switch
+- **WHEN** the viewer ticks HyeRin 301Z #1203, the only one they hold, and turns the switch on
+- **THEN** its tile leaves the grid, the tray and Add still count it, and Add puts it on the list
+
+### Requirement: Nothing left under Only extras in Add objekts
+When Only extras is on and the sheet has nothing to show, whatever the search, filters and Hide not transferable are, it SHALL read "No extras to show", say that an extra is a collection held two or more times that can be transferred, over all linked profiles, and offer Turn off, which turns only this switch off.
+
+#### Scenario: No extras
+- **WHEN** the viewer holds one copy of each of their collections and Only extras is on
+- **THEN** the sheet reads "No extras to show", and Turn off shows their objekts
+
+#### Scenario: Searching for a single
+- **WHEN** Only extras is on and the viewer searches "HyeRin 301Z", of which they hold one
+- **THEN** the sheet reads "No extras to show" with Turn off, and after Turn off the search stays and HyeRin 301Z shows
+
 ## MODIFIED Requirements
 
 ### Requirement: Add objekts in the composer
@@ -107,7 +163,7 @@ For a have or sale list, Add objekts SHALL offer what the Cosmo profile the list
 - **THEN** both are on "binary sale" priced 5
 
 #### Scenario: Profile holds nothing
-- **WHEN** the profile "spares" is bound to holds no objekts
+- **WHEN** the profile "spares" is bound to holds no objekts, and Only extras is off
 - **THEN** the sheet says the profile holds no objekts
 
 ### Requirement: Add objekts leaves out what can't be transferred
@@ -124,3 +180,33 @@ On a have or sale side, Add objekts SHALL show Not transferable on a copy that c
 #### Scenario: A gridded copy among several
 - **WHEN** "rin" holds SeoYeon 204Z #7, which can't be transferred, and #31 and #90
 - **THEN** the tile reads "Choose from 2 serials" and "1 not transferable", and in its serial dialog the row for #7 reads Not transferable and can't be checked
+
+### Requirement: Hide not transferable in Add objekts
+On a have or sale side, Add objekts SHALL offer a Hide not transferable switch that leaves out every copy that can't be transferred before the sheet pages, so tiles, their counts and the serial dialog cover only the copies left, and a collection with none left has no tile. When it leaves nothing to show and Only extras is off, the sheet SHALL read "Nothing transferable to show" with Turn off. A want side SHALL show no such switch.
+
+#### Scenario: Copies left out of a tile
+- **WHEN** "rin" holds SeoYeon 204Z #7, which can't be transferred, and #31 and #90, and the viewer turns on Hide not transferable
+- **THEN** the SeoYeon 204Z tile reads "Choose from 2 serials" with no "not transferable" line, and its serial dialog lists #31 and #90 only
+
+#### Scenario: Nothing transferable left
+- **WHEN** every copy "rin" holds can't be transferred and Hide not transferable is on
+- **THEN** the sheet reads "Nothing transferable to show", and Turn off turns the switch off and shows the copies again
+
+### Requirement: Sort and Hide not transferable shared with the offer pickers
+Add objekts' Sort and Hide not transferable SHALL be the offer pickers' own settings: a choice made in Add objekts or in an offer picker SHALL apply in both and be kept for next time. Only extras SHALL be neither shared nor kept. Below `sm` all three SHALL sit behind the Filters button, which counts each switch that is on and not Sort.
+
+#### Scenario: Shared with the offer pickers
+- **WHEN** the viewer turns on Hide not transferable in Add objekts, then opens You give's picker in the offer builder
+- **THEN** Hide not transferable is on there too
+
+#### Scenario: Phone filters
+- **WHEN** the viewer opens Add objekts on "spares" at 390 px with Hide not transferable on and no filter set
+- **THEN** the search field and "Filters 1" sit on one row above the grid, and choosing Filters shows the filters, Sort, Hide not transferable and Only extras
+
+#### Scenario: Only extras not kept
+- **WHEN** the viewer turns on Only extras in Add objekts on "spares", closes the sheet and opens it again, or opens You give's picker
+- **THEN** Only extras is off
+
+#### Scenario: Both switches on a phone
+- **WHEN** the viewer opens Add objekts on "spares" at 390 px with Hide not transferable and Only extras on and no filter set
+- **THEN** the Filters button reads "Filters 2"
