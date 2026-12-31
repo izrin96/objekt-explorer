@@ -40,7 +40,6 @@ export async function fetchHeldSlugs(addresses: Iterable<string>): Promise<Set<s
   return new Set(held.map((row) => row.slug));
 }
 
-/** The versions one address holds of these collections. */
 async function fetchHeldVersions(address: string, slugs: string[], undecidedSince: number) {
   if (slugs.length === 0) return [];
   const since = new Date(undecidedSince).toISOString();
@@ -114,7 +113,6 @@ export async function fetchListObjekts(
   }));
 }
 
-/** A source list's objekts, each with the version it compares by. */
 async function withWords(
   objekts: ListObjekt[],
   entries: { id: number; objektId: string | null; version: ObjektVersion | null }[],

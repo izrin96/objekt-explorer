@@ -48,7 +48,7 @@ In a comparison, an entry that names a collection and no version SHALL match eit
 Where the want list compared with wants a collection in an exact version by hand and also through a rule, only the version chosen by hand SHALL count, as `web-want-versions` Any never beside an exact version says.
 
 #### Scenario: Rule beside an exact want
-- **WHEN** "spares" holds the reprint #1270 and is compared for matches with "binary hunt", which wants JiWoo 107Z as Original by hand and through a rule on Binary01
+- **WHEN** "spares" holds the reprint #1270 and is compared for matches with "binary hunt", which wants JiWoo 107Z as Original by hand and through a rule on Atom01
 - **THEN** #1270 does not show
 
 #### Scenario: Rule alone

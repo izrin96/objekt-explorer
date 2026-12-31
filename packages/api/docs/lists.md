@@ -56,7 +56,7 @@ Every writer of a side takes `lockList` before it reads the rows, or two adds at
 - **`dropCovered`** (`services/list/wants.ts`) keeps that true. `addToList`, import, both copies, Turn into objekts and the sync of an Any rule (`addRule`, `updateRule`, the worker's refresh) call it, under `lockList`, after they write. **A new writer of entries by hand on a want list must call it too**, unless the collection is already there by hand. One that forgets makes the list miss matches until the next refresh, never match a wrong version.
 - **Set version changes rows in place** (`versionChange`, `lib/want-count.ts`): a new id would count as a new want and alert sellers again.
 - Nothing shown to either side says that the other version was left out.
-- **Compare has its own rule** (`lib/compare-version.ts`), since either side of it can be a have list. An entry with no version matches either there, also on an unbound sale list; a copy too new to be marked matches only such an entry.
+- **Compare has its own rule** (`lib/compare-version.ts`), since either side of it can be a have list. An entry with no version matches either there, also on an unbound sale list; a copy too new to be marked matches only such an entry, or another copy as new.
 
 ## Want count
 
