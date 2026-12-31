@@ -2,6 +2,7 @@ import type { ValidObjekt } from "@repo/lib/types/objekt";
 
 import { ObjektSidebar } from "./objekt-sidebar";
 import { getCollectionShortNo } from "./objekt-utils";
+import { thumbnailProps } from "./thumbnail-props";
 
 type ObjektArtworkProps = {
   objekt: ValidObjekt;
@@ -23,9 +24,10 @@ export function ObjektArtwork({
   return (
     <>
       <img
-        src={image === "front" ? objekt.frontImage : objekt.thumbnailImage}
+        {...(image === "front"
+          ? { loading: "eager", src: objekt.frontImage }
+          : thumbnailProps(objekt.thumbnailImage, priority))}
         alt={alt}
-        loading={image === "front" || priority ? "eager" : "lazy"}
         fetchPriority={fetchPriority}
         decoding="async"
         draggable={false}

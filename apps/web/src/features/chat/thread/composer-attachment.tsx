@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import type { Attachment } from "@/features/chat/attachment";
 import { CollectionLabel } from "@/features/objekt/objekt-label";
 import { isReprint } from "@/features/objekt/reprint";
+import { thumbnailProps } from "@/features/objekt/thumbnail-props";
 import { m } from "@/paraglide/messages";
 
 import { PostCardMessage } from "./post-card-message";
@@ -49,7 +50,7 @@ export function AttachmentChip({
   return (
     <div className="bg-secondary/60 flex items-center gap-2 self-start rounded-lg border py-1 ps-1 pe-1">
       <img
-        src={attachment.objekt.thumbnailImage}
+        {...thumbnailProps(attachment.objekt.thumbnailImage)}
         alt=""
         className="h-10 w-7 shrink-0 rounded object-cover"
       />

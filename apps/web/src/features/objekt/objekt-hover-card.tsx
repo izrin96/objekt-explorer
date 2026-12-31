@@ -8,6 +8,7 @@ import { ObjektArtwork } from "./objekt-artwork";
 import { getCollectionShortNo } from "./objekt-utils";
 import { isReprint } from "./reprint";
 import { ReprintChip } from "./reprint-chip";
+import { thumbnailProps } from "./thumbnail-props";
 
 const OBJEKT_CARD_ENABLED = false;
 
@@ -38,9 +39,8 @@ export function ObjektNameButton({
     >
       {srPrefix !== undefined && <span className="sr-only">{srPrefix} </span>}
       <img
-        src={objekt.thumbnailImage}
+        {...thumbnailProps(objekt.thumbnailImage)}
         alt=""
-        loading="lazy"
         decoding="async"
         className="bg-secondary h-7 w-4.5 shrink-0 rounded-[3px] object-cover"
       />
@@ -70,7 +70,7 @@ export function ObjektHoverCard() {
         <div key={objekt.id} className="flex flex-col gap-1.5">
           <div className="@container">
             <div className="rounded-photocard bg-secondary aspect-photocard relative overflow-hidden">
-              <ObjektArtwork objekt={objekt} priority />
+              <ObjektArtwork objekt={objekt} />
             </div>
           </div>
           <ObjektName objekt={objekt} className="px-0.5 text-xs leading-snug" />
