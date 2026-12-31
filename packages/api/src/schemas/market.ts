@@ -1,3 +1,4 @@
+import { OBJEKT_VERSIONS } from "@repo/lib/reprint";
 import * as z from "zod";
 
 import { collectionSlugInputSchema } from "./common/collection";
@@ -126,6 +127,10 @@ export const marketListingsInputSchema = z.object({
     .default("createdAt")
     .meta({ description: "Sort by price in USD or by when the copy was listed" }),
   sortDir: sortDirSchema.default("desc").meta({ description: "`asc` or `desc`" }),
+  version: z.enum(OBJEKT_VERSIONS).optional().meta({
+    description:
+      "Only originals (`original`) or only reprints (`reprint`). A copy too new to tell is left out of both",
+  }),
   offset: z.coerce
     .number<number>()
     .int()

@@ -86,9 +86,15 @@ export async function fetchListedKeys(slugs: string[]): Promise<Set<string>> {
  * them blocked; the public route drops the field.
  */
 export async function findListings(input: MarketListingsInput, viewerId: string | null) {
-  const rates = await getUsdRates();
+  const [rates, joins] = await Promise.all([
+    getUsdRates(),
+    input.version ? collectionVersionJoins(input.collectionSlug) : ALL_ORIGINAL,
+  ]);
 
-  const where = listingsWhere(rates, input.collectionSlug);
+  const where = and(
+    listingsWhere(rates, input.collectionSlug),
+    input.version && sql`${listingVersion} = ${input.version}`,
+  );
 
   const baseQuery = () =>
     db
@@ -114,6 +120,8 @@ export async function findListings(input: MarketListingsInput, viewerId: string 
       .innerJoin(lists, eq(listEntries.listId, lists.id))
       .leftJoin(userAddress, eq(lists.profileAddress, userAddress.address))
       .leftJoin(messagePref, eq(messagePref.userId, lists.userId))
+      .leftJoin(...joins.reprintable)
+      .leftJoin(...joins.marks)
       .where(where);
 
   const dir = input.sortDir === "desc" ? desc : asc;
