@@ -1,10 +1,16 @@
 import { HOUR_MS } from "@repo/api/lib/time";
+import { THUMBNAIL_WIDTHS, thumbnailFile } from "@repo/lib/thumbnail-sizes";
 
 import { MEDIA_PREFIX } from "./media-copy";
 
 const MIN_AGE_MS = 2 * HOUR_MS;
 
 type Listed = { key: string; lastModified: number };
+
+/** Every file of the thumbnail stored at `key`. */
+export function thumbnailKeys(key: string) {
+  return [key, ...THUMBNAIL_WIDTHS.map((width) => thumbnailFile(key, width))];
+}
 
 export function planOrphans(p: {
   objects: readonly Listed[];
