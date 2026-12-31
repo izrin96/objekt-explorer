@@ -118,6 +118,7 @@ import {
   wantPostLineOf,
 } from "./post-choice";
 import { holdsLoose, itemsOnList, liveWithOffered, pickOnPost } from "./post-items";
+import { PostSays } from "./post-says";
 import { BuilderRefused, SendError } from "./refused";
 import { SideColumn } from "./side-column";
 import { Topup } from "./topup";
@@ -693,33 +694,42 @@ export function BuilderForm({
         status={region !== undefined}
         sides={
           <>
-            {choices.length > 1 && postKey !== null && openPost !== undefined ? (
-              <div className="flex">
-                <SingleSelect
-                  label={m.offer_post_label()}
-                  className="max-w-full"
-                  options={choices.map((post) => ({
-                    value: postKeyOf(post),
-                    label: <OfferPostName post={post} number={post.number} />,
-                    text: post.name,
-                    closedLabel: <OfferPostName post={post} />,
-                  }))}
-                  value={postKey}
-                  defaultValue={openPost}
-                  showValue
-                  onChange={(post) => {
-                    setChosenPost(post);
-                    // The select also fires when the post already chosen is picked again.
-                    if (post !== postKey) setTopup((t) => postChanged(t, topupNow));
-                  }}
-                />
+            {headerPost ? (
+              <div className="flex min-w-0 flex-col gap-1.5">
+                {choices.length > 1 && postKey !== null && openPost !== undefined ? (
+                  <div className="flex">
+                    <SingleSelect
+                      label={m.offer_post_label()}
+                      className="max-w-full"
+                      options={choices.map((post) => ({
+                        value: postKeyOf(post),
+                        label: <OfferPostName post={post} number={post.number} />,
+                        text: post.name,
+                        closedLabel: <OfferPostName post={post} />,
+                      }))}
+                      value={postKey}
+                      defaultValue={openPost}
+                      showValue
+                      onChange={(post) => {
+                        setChosenPost(post);
+                        // The select also fires when the post already chosen is picked again.
+                        if (post !== postKey) setTopup((t) => postChanged(t, topupNow));
+                      }}
+                    />
+                  </div>
+                ) : (
+                  <p>
+                    <OfferOnPost post={headerPost} className="text-muted-foreground text-sm" />
+                  </p>
+                )}
+                {heldRatio ? (
+                  <p className="text-sm text-pretty">{postAsksText(heldRatio)}</p>
+                ) : null}
+                {headerPost.text ? (
+                  <PostSays key={postKey ?? headerPost.name} text={headerPost.text} />
+                ) : null}
               </div>
-            ) : headerPost ? (
-              <p>
-                <OfferOnPost post={headerPost} className="text-muted-foreground text-sm" />
-              </p>
             ) : null}
-            {heldRatio ? <p className="text-sm text-pretty">{postAsksText(heldRatio)}</p> : null}
             {leftOut ? <NeutralLine>{leftOut}</NeutralLine> : null}
             <div className="grid min-w-0 gap-6 md:grid-cols-2">
               {(["get", "give"] as const).map((side) => {
