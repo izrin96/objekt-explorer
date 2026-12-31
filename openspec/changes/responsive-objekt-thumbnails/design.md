@@ -66,7 +66,7 @@ Not tried: the Safari app itself, a real phone, Chrome before 126 and Firefox be
 `packages/lib/src/thumbnail-sizes.ts`, pure, holds the rule for the worker and the web:
 
 - `THUMBNAIL_WIDTHS = [160, 320, 420]`
-- `thumbnailFile(name, width)`: `….webp` becomes `…-<width>w.webp`. It takes a URL or a storage key.
+- `thumbnailFile(urlOrKey, width)`: `….webp` becomes `…-<width>w.webp`. It takes a URL or a storage key.
 - `thumbnailSrcSet(url)`: the three files and the stored one as `583w`, or `undefined` when the path is not `/collection-images/thumbnail/<name>.webp`. A Cosmo URL gives none, so a new collection draws as today until the job has run. It looks at the path, not the host.
 
 The stored URL says nothing about whether the small files exist, so the release order guarantees it: worker, script, check, then web. After that the job keeps it true, since it uploads all files before the row names one.
