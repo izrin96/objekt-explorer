@@ -25,6 +25,13 @@ When a list is compared with a profile or another list, an entry and a copy or e
 - **WHEN** a list wants Lynn CC366, a Cream02 objekt, and the profile holds one minted a minute ago
 - **THEN** it matches, as before
 
+### Requirement: Comparing with the Cosmo spin account
+A comparison with the Cosmo spin account's profile SHALL go by collection alone, whatever version an entry names.
+
+#### Scenario: Only originals were spun
+- **WHEN** "binary hunt" wants JiWoo 107Z as RS and is compared for matches with the Cosmo spin account, which holds only originals of it
+- **THEN** JiWoo 107Z shows, as before
+
 ### Requirement: Entries that name no version
 In a comparison, an entry that names a collection and no version SHALL match either version: a want of Any, an entry of a general list or of a have list not bound to a profile, and an entry of an unbound sale list whose owner has not said its version. An entry that is a copy SHALL have the copy's version, also on a list that hides serials.
 

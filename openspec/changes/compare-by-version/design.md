@@ -62,6 +62,8 @@ GROUP BY c.slug
 
 `$t` is one moment for the whole comparison, passed to `versionsOfCopies` too, so a copy can't be `new` on one side and `original` on the other.
 
+The Cosmo spin account is left out: every collection it holds is `any`, as today. It has about 7.6 million copies, and the second read took 11.5 s on production for 200 collections, against 1.7 s for `fetchHeldSlugs`.
+
 *Alternative:* read the versions of everything the profile holds. A large profile holds tens of thousands of copies, and most sources ask about none of them.
 
 ### 5. The screen

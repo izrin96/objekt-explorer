@@ -1,7 +1,7 @@
 import { db } from "@repo/db";
 import { indexer } from "@repo/db/indexer";
 import { collections, objekts, objektVariants } from "@repo/db/indexer/schema";
-import { chunkMap, isAddress } from "@repo/lib";
+import { Addresses, chunkMap, isAddress } from "@repo/lib";
 import { canBeReprint, copyVersion, type ObjektVersion, UNDECIDED_MS } from "@repo/lib/reprint";
 import type { ListObjekt } from "@repo/lib/types/objekt";
 import { and, eq, exists, gte, inArray, lt, sql } from "drizzle-orm";
@@ -189,8 +189,14 @@ export async function compareLists(input: CompareInput) {
       if (!targetProfile)
         refuse("NOT_FOUND", "compare_target_profile_not_found", "Target profile not found");
 
+      const heldSlugs = fetchHeldSlugs([targetProfile.address]);
+
+      // it holds millions of copies: on production their versions took 11 s for 200 collections
+      if (targetProfile.address.toLowerCase() === Addresses.SPIN)
+        return compareTargetOf(Array.from(await heldSlugs, (slug) => ({ slug, word: "any" })));
+
       const [held, versions] = await Promise.all([
-        fetchHeldSlugs([targetProfile.address]),
+        heldSlugs,
         sourceEntries.then((source) => {
           const versioned = source.filter(({ word }) => word !== "any");
           return fetchHeldVersions(
