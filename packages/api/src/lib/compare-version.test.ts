@@ -1,6 +1,12 @@
 import { describe, expect, it } from "bun:test";
 
-import { compareTargetOf, type CompareWord, compareWord, isMatched } from "./compare-version";
+import {
+  compareTargetOf,
+  type CompareWord,
+  compareWord,
+  isMatched,
+  namedWords,
+} from "./compare-version";
 
 const atom = { artist: "triples", season: "Atom01", onOffline: "online" } as const;
 const cream02 = { artist: "triples", season: "Cream02", onOffline: "online" } as const;
@@ -49,5 +55,24 @@ describe("compareWord", () => {
     expect(compareWord(atom, null, "original")).toBe("original");
     expect(compareWord(atom, null, null)).toBe("new");
     expect(compareWord(atom, null)).toBe("any");
+  });
+});
+
+describe("namedWords", () => {
+  const entries = [
+    { slug: "a", version: null },
+    { slug: "a", version: "original" as const },
+    { slug: "b", version: null },
+  ];
+
+  it("leaves out an Any beside an exact want", () => {
+    expect(namedWords(entries, true)).toEqual([
+      { slug: "a", word: "original" },
+      { slug: "b", word: "any" },
+    ]);
+  });
+
+  it("keeps both on a sale list", () => {
+    expect(namedWords(entries, false).map(({ word }) => word)).toEqual(["any", "original", "any"]);
   });
 });

@@ -1,6 +1,6 @@
 import { db } from "@repo/db";
 import { indexer } from "@repo/db/indexer";
-import { collections, objekts } from "@repo/db/indexer/schema";
+import { collections, objekts, objektVariants } from "@repo/db/indexer/schema";
 import { chunkMap, isAddress } from "@repo/lib";
 import { canBeReprint, copyVersion, type ObjektVersion, UNDECIDED_MS } from "@repo/lib/reprint";
 import type { ListObjekt } from "@repo/lib/types/objekt";
@@ -13,8 +13,8 @@ import {
   type CompareWord,
   compareWord,
   isMatched,
+  namedWords,
 } from "../lib/compare-version";
-import { exactWantsOf, isCovered } from "../lib/exact-wants";
 import { refuse } from "../lib/refuse";
 import { unique } from "../lib/unique";
 import type { CompareInput } from "../schemas/compare";
@@ -43,15 +43,18 @@ export async function fetchHeldSlugs(addresses: Iterable<string>): Promise<Set<s
 async function fetchHeldVersions(address: string, slugs: string[], undecidedSince: number) {
   if (slugs.length === 0) return [];
   const since = new Date(undecidedSince).toISOString();
+  // a join, not `isReprint`: that looks the mark up again in each of the three
+  const marked = sql`coalesce(${objektVariants.variant} = 'reprint', false)`;
   const rows = await indexer
     .select({
       slug: collections.slug,
-      reprint: sql<boolean>`bool_or(${isReprint})`,
-      original: sql<boolean>`bool_or(not ${isReprint} and ${lt(objekts.mintedAt, since)})`,
-      new: sql<boolean>`bool_or(not ${isReprint} and ${gte(objekts.mintedAt, since)})`,
+      reprint: sql<boolean>`bool_or(${marked})`,
+      original: sql<boolean>`bool_or(not ${marked} and ${lt(objekts.mintedAt, since)})`,
+      new: sql<boolean>`bool_or(not ${marked} and ${gte(objekts.mintedAt, since)})`,
     })
     .from(objekts)
     .innerJoin(collections, eq(collections.id, objekts.collectionId))
+    .leftJoin(objektVariants, eq(objektVariants.tokenId, objekts.id))
     .where(and(eq(objekts.owner, address.toLowerCase()), inArray(collections.slug, slugs)))
     .groupBy(collections.slug);
 
@@ -73,7 +76,7 @@ export async function fetchListObjekts(
   undecidedSince = Date.now() - UNDECIDED_MS,
 ): Promise<{ slug: string; word: CompareWord }[] | null> {
   const list = await db.query.lists.findFirst({
-    columns: { id: true, listType: true, isProfileBind: true },
+    columns: { listType: true, isProfileBind: true },
     with: { entries: { columns: { collectionSlug: true, objektId: true, version: true } } },
     where: { slug, ...(ownerId === undefined ? {} : { userId: ownerId }) },
   });
@@ -81,14 +84,12 @@ export async function fetchListObjekts(
   if (!list) return null;
 
   if (!list.isProfileBind) {
-    const entries = list.entries.flatMap(({ collectionSlug, version }) =>
-      collectionSlug === null ? [] : [{ listId: list.id, slug: collectionSlug, version }],
+    return namedWords(
+      list.entries.flatMap(({ collectionSlug, version }) =>
+        collectionSlug === null ? [] : [{ slug: collectionSlug, version }],
+      ),
+      list.listType === "want",
     );
-    // on a sale list a version is a side of the collection, so only a want covers an Any
-    const exact = exactWantsOf(list.listType === "want" ? entries : []);
-    return entries
-      .filter((entry) => !isCovered(exact, entry))
-      .map((entry) => ({ slug: entry.slug, word: entry.version ?? "any" }));
   }
 
   const objektIds = list.entries.flatMap((entry) => entry.objektId ?? []);
