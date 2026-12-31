@@ -121,26 +121,36 @@ export async function fetchMarketSummary(
   reprintable: string[],
   undecidedSince: number,
 ): Promise<MarketSummaryEntry[]> {
-  // which collections can be a reprint is left to summaryEntries: asked here, it takes four times as long
-  const rows = await db
+  const listings = db
     .select({
-      slug: sql<string>`${listEntries.collectionSlug}`,
-      recentCopy: sql<
-        string | null
-      >`CASE WHEN ${listEntries.createdAt} >= ${REPRINT_2026.opensAt}::timestamptz THEN ${listEntries.objektId} END`.as(
-        "recent_copy",
-      ),
-      figures: {
-        count: sql<number>`count(*)::int`,
-        minPrice: sql<number | null>`min(${pricedUsd(rates)})`,
-        hasQyop: sql<boolean>`bool_or(${listEntries.isQyop})`,
-        listedAt: sql<number>`extract(epoch from max(${listEntries.createdAt}))::int`,
-      },
+      slug: sql`${listEntries.collectionSlug}`.as("slug"),
+      // which collections can be a reprint is left to summaryEntries: asked here, it takes four times as long
+      recentCopy:
+        sql`CASE WHEN ${listEntries.createdAt} >= ${REPRINT_2026.opensAt}::timestamptz THEN ${listEntries.objektId} END`.as(
+          "recent_copy",
+        ),
+      usd: sql`${pricedUsd(rates)}`.as("usd"),
+      isQyop: sql`${listEntries.isQyop}`.as("is_qyop"),
+      createdAt: sql`${listEntries.createdAt}`.as("created_at"),
     })
     .from(listEntries)
     .innerJoin(lists, eq(listEntries.listId, lists.id))
-    .where(countedListings(rates))
-    .groupBy(listEntries.collectionSlug, sql`recent_copy`);
+    .where(countedListings(rates));
+
+  const rows = await db
+    .select({
+      slug: sql<string>`l.slug`,
+      recentCopy: sql<string | null>`l.recent_copy`,
+      figures: {
+        count: sql<number>`count(*)::int`,
+        minPrice: sql<number | null>`min(l.usd)`,
+        hasQyop: sql<boolean>`bool_or(l.is_qyop)`,
+        listedAt: sql<number>`extract(epoch from max(l.created_at))::int`,
+      },
+    })
+    // OFFSET 0 hides the copies from the planner: expecting a group for each, it sorts every listing on disk
+    .from(sql`(${listings} OFFSET 0) AS l`)
+    .groupBy(sql`l.slug`, sql`l.recent_copy`);
 
   const slugs = new Set(reprintable);
   const recentCopies = rows.flatMap((row) => (slugs.has(row.slug) && row.recentCopy) || []);

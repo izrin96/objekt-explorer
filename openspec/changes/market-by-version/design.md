@@ -64,8 +64,11 @@ It returns two arrays, every token read once and its `reprint`, `original` or `u
 ```sql
 CASE WHEN list_entries.created_at >= <opening> THEN list_entries.objekt_id END AS recent_copy
 ...
-GROUP BY list_entries.collection_slug, recent_copy
+FROM (<today's listings, with recent_copy> OFFSET 0) AS l
+GROUP BY l.slug, l.recent_copy
 ```
+
+The inner statement is there for the planner. With the key in the open it expects a group for each copy, some 47,000 locally, which passes its memory for grouping: it then sorts every listing on disk. Production did, and took 39% more than today by the clock. Behind `OFFSET 0` it expects one group per collection, as today. Locally the open key sorts at a `work_mem` of 2 MB, and the inner statement only at 1 MB.
 
 So a collection comes back as one row for its older listings and one for each recent copy. The marks of the recent copies are then read in the indexer, and `summaryEntries` (`lib/listing-versions.ts`), a pure function, adds the rows up: all of them for the figures of today, and those of each version for `versions`. Count, lowest price, any QYOP and newest listing can all be added up from parts. A copy without a mark is `unknown`. The listings are read once and before their marks, so none can be missed in between.
 
@@ -94,7 +97,7 @@ A listing added between the two reads has no `v`. It is `unknown`, as is any rec
 | Summary statement | Time |
 | --- | --- |
 | Today | 321 ms |
-| With the group key | 326 ms |
+| With the group key | 309 to 326 ms |
 | The same, asking in SQL which collections can be a reprint (`= ANY($slugs)`) | 1,471 ms |
 | Every figure of today, with the recent listings as `json_agg` | 533 ms |
 | Every listing as a row | 337 ms |
