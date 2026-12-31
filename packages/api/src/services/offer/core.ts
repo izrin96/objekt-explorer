@@ -344,7 +344,7 @@ export type AllowedEntry = ListEntryRef & {
   id: number;
   listId: number;
   setId: number | null;
-  /** what a have list's entry asks, null when it asks nothing of its own or follows its post; shown in the picker, never checked */
+  /** what a have list's entry asks, null when it asks nothing of its own or follows its post; checked only on a post with a ratio */
   ratio: number | null;
   /** what a sale list's entry asks, on a list with a currency, else null; shown, never checked */
   ask: SaleEntryAsk | null;

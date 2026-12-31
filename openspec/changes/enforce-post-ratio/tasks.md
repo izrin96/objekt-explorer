@@ -15,10 +15,10 @@
 
 ## 3. The offer page
 
-- [ ] 3.1 `builder/form.tsx` works out the number missing from the ask it already has, holds it with the lines (`useHeldAsk`), and shows the line above the expiry line; `sendGate` turns Send off through `aria-disabled`; `fixRequest` carries `meetsRatio`. Words in `en`, `ko` and `ja` from Decision 6. Verify: tests of `draft`, `ask-text` and `fix-request`: missing, enough, a top-up with and without an amount, paid by each side, a missing `meetsRatio`; gate.
-- [ ] 3.2 `refusal.ts` words `below_ratio`, and `use-send-offer.ts` reads the candidates of both sides again on it (Decision 5). Verify: test of `refusal`; in the local app with two accounts, change the ratio while the page is open and press Send: the picks, the top-up and the note stay, and the new numbers show; gate.
-- [ ] 3.3 Look at the page in the local app: a new offer, a counter, Make offer while the partner's offer is open, a fix by each side, a list that hides serials, a give with its own ratio, a set; at 390 and 1280 px, light and dark, in three languages, by keyboard, with the accessible description of Send. Verify: each reads as its scenario in `specs/web-trade-offers/spec.md`, and the line does not push Send off a phone's screen.
-- [ ] 3.4 Update `apps/web/docs/offers.md`: what is missing, what turns Send off, and the lines that now hold a sum. Verify: format check passes.
+- [x] 3.1 `builder/form.tsx` works out the number missing from the ask it already has, holds it with the lines (`useHeldAsk`), and shows the line above the expiry line; `sendGate` turns Send off through `aria-disabled`; `fixRequest` carries `meetsRatio`. Words in `en`, `ko` and `ja` from Decision 6. Verify: tests of `draft`, `ask-text` and `fix-request`: missing, enough, a top-up with and without an amount, paid by each side, a missing `meetsRatio`; gate.
+- [x] 3.2 `refusal.ts` words `below_ratio`, and `use-send-offer.ts` reads the candidates of both sides again on it (Decision 5). Verify: test of `refusal`; in the local app with two accounts, change the ratio while the page is open and press Send: the picks, the top-up and the note stay, and the new numbers show; gate.
+- [x] 3.3 Look at the page in the local app: a new offer, a counter, Make offer while the partner's offer is open, a fix by each side, a list that hides serials, a give with its own ratio, a set; at 390 and 1280 px, light and dark, in three languages, by keyboard, with the accessible description of Send. Verify: each reads as its scenario in `specs/web-trade-offers/spec.md`, and the line does not push Send off a phone's screen.
+- [x] 3.4 Update `apps/web/docs/offers.md`: what is missing, what turns Send off, and the lines that now hold a sum. Verify: format check passes.
 
 ## 4. The composer
 
