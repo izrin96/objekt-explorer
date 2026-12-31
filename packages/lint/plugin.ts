@@ -307,6 +307,30 @@ const cronSafeRun: Rule = {
   },
 };
 
+const typeNamed = (node: Node | undefined, name: string) =>
+  node?.type === "TSTypeReference" && node.typeName.name === name;
+
+const noPromiseMap: Rule = {
+  create(context) {
+    const check = (node: Node) => {
+      if (!typeNamed(node.typeArguments?.params[1], "Promise")) return;
+      context.report({
+        node,
+        message:
+          "Keep shared promises with `sharedPromises` from `lib/shared-promises`: one in a plain `Map` that rejects before anyone awaits it stops the worker.",
+      });
+    };
+    return {
+      NewExpression(node) {
+        if (calleeName(node) === "Map") check(node);
+      },
+      TSTypeReference(node) {
+        if (typeNamed(node, "Map")) check(node);
+      },
+    };
+  },
+};
+
 type TableWriterOption = {
   table: string;
   ops: ("insert" | "update" | "delete")[];
@@ -416,6 +440,7 @@ export default {
     "no-subtle-token": noSubtleToken,
     "user-address-link-write": userAddressLinkWrite,
     "cron-safe-run": cronSafeRun,
+    "no-promise-map": noPromiseMap,
     "no-arbitrary-spacing": noArbitrarySpacing,
     "no-raw-palette": noRawPalette,
     "focus-ring-colour": focusRingColour,
