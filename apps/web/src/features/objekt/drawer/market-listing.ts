@@ -103,19 +103,35 @@ export const onTradeText = (counts: { have: number; want: number }) =>
         .join(" · ");
 
 export const trackingText = (
-  tracking: NonNullable<PriceHistoryOutput["tracking"]>,
+  tracking: Pick<NonNullable<PriceHistoryOutput["tracking"]>, "since" | "snapshots">,
   today: string,
 ) =>
   tracking.snapshots === 1 && tracking.since === today
     ? m.objekt_market_tracking_started({ date: formatUtcDay(tracking.since) })
     : m.objekt_market_tracking_since({ date: formatUtcDay(tracking.since) });
 
-export function tabFigures(stats: MarketStatsOutput | undefined, picked: ObjektVersion | "all") {
+const UNLISTED = { total: 0, floorPrice: null, medianPrice: null, maxPrice: null, sellers: 0 };
+
+/**
+ * What the Market tab shows for the picked version. `hasReprint`, a day of the history counted an
+ * RS, is undefined until the history is in.
+ */
+export function tabFigures(
+  stats: MarketStatsOutput | undefined,
+  picked: ObjektVersion | "all",
+  hasReprint: boolean | undefined,
+) {
   const versions = stats?.versions;
   const versioned = (versions?.reprint.total ?? 0) > 0;
-  // until the stats are in, the pick stands, or the listings would be asked for twice
-  const shown = versioned || !stats ? picked : "all";
-  if (shown !== "all") return { versioned, shown, figures: versions?.[shown], floors: null };
+  const offered = versioned || hasReprint === true;
+  // until it is known, the pick stands, or the listings would be asked for twice
+  const known = offered || (stats !== undefined && hasReprint !== undefined);
+  const shown = offered || !known ? picked : "all";
+  if (shown !== "all") {
+    // without `versions` every listing is an original
+    const own = versions?.[shown] ?? (shown === "original" ? stats : UNLISTED);
+    return { versioned, offered, shown, figures: known ? own : undefined, floors: null };
+  }
 
   const floors = versioned
     ? OBJEKT_VERSIONS.flatMap((version) => {
@@ -128,7 +144,7 @@ export function tabFigures(stats: MarketStatsOutput | undefined, picked: ObjektV
     stats && !versioned && versions && versions.original.total > 0
       ? { ...versions.original, total: stats.total, sellers: stats.sellers }
       : stats;
-  return { versioned, shown, figures, floors };
+  return { versioned, offered, shown, figures, floors };
 }
 
 export function floorTrend(points: HistoryPoint[], liveFloor: number | null, today: string) {
@@ -138,4 +154,16 @@ export function floorTrend(points: HistoryPoint[], liveFloor: number | null, tod
     ? toRows(points, null, today, (usd) => usd).map((row) => row.floor)
     : null;
   return { change, sparkline };
+}
+
+/** The trend beside the History row. On All, a history that counted an RS shows none. */
+export function tabTrend(
+  { shown, offered }: { shown: ObjektVersion | "all"; offered: boolean },
+  points: HistoryPoint[],
+  liveFloor: number | null,
+  today: string,
+) {
+  return shown === "all" && offered
+    ? { change: null, sparkline: null }
+    : floorTrend(points, liveFloor, today);
 }

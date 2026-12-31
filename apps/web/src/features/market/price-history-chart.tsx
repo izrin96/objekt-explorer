@@ -6,6 +6,7 @@ import {
   rangesLocked,
   utcDate,
 } from "@repo/api/schemas/price-history";
+import type { ObjektVersion } from "@repo/lib/reprint";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Area, Bar, ComposedChart, Line, XAxis, YAxis } from "recharts";
@@ -61,10 +62,15 @@ function compactPrice(value: number, currency: string) {
 
 export function PriceHistoryChart({
   slug,
+  version,
+  together,
   since,
   liveFloor,
 }: {
   slug: string;
+  version: ObjektVersion | undefined;
+  /** the points count Original and RS together, on a collection that has had an RS */
+  together: boolean;
   since: string;
   liveFloor: number | null;
 }) {
@@ -74,7 +80,7 @@ export function PriceHistoryChart({
   const range = locked ? "all" : picked;
 
   const { currency, fromUsd, format } = useCurrency();
-  const history = useQuery(priceHistoryOptions(slug, range));
+  const history = useQuery(priceHistoryOptions(slug, range, version));
 
   const today = utcDate(now);
   const start = rangeStart(range, now);
@@ -90,6 +96,7 @@ export function PriceHistoryChart({
     listings: { label: m.objekt_market_chart_listings(), color: "var(--chart-4)" },
   } satisfies ChartConfig;
 
+  const mixed = history.data?.mixed;
   const first = points?.[0];
   const change = first ? floorChange(first.floorUsd, liveFloor) : null;
 
@@ -244,6 +251,13 @@ export function PriceHistoryChart({
         )}
         <span>{m.objekt_market_tracking_since({ date: formatUtcDay(since) })}</span>
       </div>
+      {(together || mixed) && (
+        <p className="text-muted-foreground text-xs">
+          {mixed
+            ? m.objekt_market_history_split({ date: formatUtcDay(mixed.to) })
+            : m.objekt_market_history_together()}
+        </p>
+      )}
     </div>
   );
 }

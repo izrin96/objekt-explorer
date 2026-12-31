@@ -27,12 +27,12 @@ import { m } from "@/paraglide/messages";
 import { LineVersion } from "../price-lines";
 import { marketListingsOptions, marketStatsOptions, priceHistoryOptions } from "../queries";
 import {
-  floorTrend,
   isOwnListing,
   messageRequest,
   offerStartOf,
   rowContact,
   tabFigures,
+  tabTrend,
   trackingText,
 } from "./market-listing";
 import { MarketRow } from "./market-row";
@@ -64,27 +64,38 @@ export function MarketPanel({
 
   const stats = useQuery(marketStatsOptions(slug));
   const history = useQuery(priceHistoryOptions(slug, "30d"));
+  // a server from before the split sends no hasReprint
+  const hasReprint = history.isPending ? undefined : (history.data?.tracking?.hasReprint ?? false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const openOffer = useOpenOffer();
   const { start } = useStartConversation();
-  const { versioned, shown, figures, floors } = tabFigures(stats.data, version);
-  const listings = useInfiniteQuery(
-    marketListingsOptions(slug, sort.key, sort.dir, shown === "all" ? undefined : shown),
-  );
+  const { offered, shown, figures, floors } = tabFigures(stats.data, version, hasReprint);
+  const shownVersion = shown === "all" ? undefined : shown;
+  // a picked version waits until it is known to be offered
+  const decided = !shownVersion || offered || (!stats.isPending && !history.isPending);
+  const listings = useInfiniteQuery({
+    ...marketListingsOptions(slug, sort.key, sort.dir, shownVersion),
+    enabled: decided,
+  });
+  // on All this is the query above
+  const shownHistory = useQuery(priceHistoryOptions(slug, "30d", shownVersion));
 
   const toggle = (key: SortBy) =>
     setSort((prev) => nextSort(prev, key, key === "price" ? "asc" : "desc"));
 
-  const points = history.data?.points ?? [];
-  const tracking = history.data?.tracking ?? null;
-  const today = utcDate(new Date(history.dataUpdatedAt));
-  // these points hold one floor for both versions, so neither trend nor live floor once an RS is for sale
-  const { change, sparkline } = versioned
-    ? { change: null, sparkline: null }
-    : floorTrend(points, figures?.floorPrice ?? null, today);
+  const tracking = shownHistory.data?.tracking ?? null;
+  const today = utcDate(new Date(shownHistory.dataUpdatedAt));
+  const { change, sparkline } = tabTrend(
+    { shown, offered },
+    shownHistory.data?.points ?? [],
+    figures?.floorPrice ?? null,
+    today,
+  );
+  // on All, one live floor can't stand beside records that counted both
+  const together = !shownVersion && offered;
 
   const price = (usd: number | null | undefined) =>
-    stats.data ? (usd == null ? "—" : formatUsd(usd)) : null;
+    figures ? (usd == null ? "—" : formatUsd(usd)) : null;
 
   const tiles: Stat[] = [
     {
@@ -128,13 +139,13 @@ export function MarketPanel({
   };
 
   const items = listings.data?.pages.flatMap((page) => page.items) ?? [];
-  const stale = (versioned || version !== "all") && listings.isPlaceholderData;
+  const stale = (offered || version !== "all") && listings.isPlaceholderData;
   const myListSlugs = new Set(useUserLists().map((list) => list.slug));
   const myAddresses = useUserProfiles().map((profile) => profile.address);
 
   return (
     <div className="flex flex-col gap-4">
-      {(versioned || shown !== "all") && (
+      {(offered || (decided && shownVersion)) && (
         <div className="flex">
           <SingleSelect<ObjektVersion | "all">
             label={m.filter_version()}
@@ -152,7 +163,10 @@ export function MarketPanel({
       ) : (
         <StatRow stats={tiles} className="grid-cols-2 @md:grid-cols-3" />
       )}
-      {tracking && shown === "all" && (
+      {decided && shownVersion && shownHistory.isPending && (
+        <Skeleton className="h-9.5 rounded-lg" />
+      )}
+      {decided && tracking && (
         <Collapsible
           open={historyOpen}
           onOpenChange={setHistoryOpen}
@@ -181,8 +195,10 @@ export function MarketPanel({
               <Suspense fallback={<Skeleton className="h-56 rounded-lg" />}>
                 <PriceHistoryChart
                   slug={slug}
+                  version={shownVersion}
+                  together={together}
                   since={tracking.since}
-                  liveFloor={versioned ? null : (figures?.floorPrice ?? null)}
+                  liveFloor={together ? null : (figures?.floorPrice ?? null)}
                 />
               </Suspense>
             </WidgetBoundary>
