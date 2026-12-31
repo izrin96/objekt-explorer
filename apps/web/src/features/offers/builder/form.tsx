@@ -77,6 +77,7 @@ import {
 import { emptySideText, leftOutText, sameMoneyText } from "./fix-text";
 import { giveChips, namedGive } from "./give-chips";
 import { BuilderBody } from "./layout";
+import { stillReading } from "./live-text";
 import { addedKeys, matchesLine } from "./matches";
 import { MatchesLine, NearLine } from "./matches-line";
 import {
@@ -636,7 +637,7 @@ export function BuilderForm({
     theirs.data !== undefined &&
     !emptyInFix("give") &&
     givesNothing({
-      picks: { get: totalOf(getShown), give: totalOf(giveShown) },
+      picks: { get: totalOf(sendable.get), give: totalOf(giveShown) },
       topup: topupNow,
       buying,
       heldRatio: heldRatio !== undefined,
@@ -647,7 +648,12 @@ export function BuilderForm({
       give: totalOf(giveShown),
       needs: belowRatio?.line ?? gate.hint,
     },
-    theirs.isPending || loadingAsks.size > 0 || wantsLoading || sending,
+    sending ||
+      stillReading({
+        reads: [ownCheck, wantedRead],
+        waiting: theirs.isPending || loadingAsks.size > 0,
+        prices: buying && topupNow.loading,
+      }),
   );
 
   const upFront = offerRefusalOf(theirs.error);

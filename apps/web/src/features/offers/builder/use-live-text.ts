@@ -4,7 +4,6 @@ import { type LiveOffer, liveText } from "./live-text";
 
 const SETTLED_MS = 1000;
 
-/** The text of the builder's live region: a change is told once, a second after the last one. */
 export function useLiveText({ get, give, needs }: LiveOffer, loading: boolean): string {
   const told = useRef<LiveOffer | null>(null);
   const [said, setSaid] = useState<(LiveOffer & { text: string }) | null>(null);

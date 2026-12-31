@@ -16,24 +16,23 @@ const shownPair = ({ give, get }: PostRatio) => ({
   get: formatCount(get),
 });
 
-/** What a post asks, from the sender's side: said before anything is picked. */
 export const postAsksText = (ratio: PostRatio): string =>
   ratio.give === 1
     ? m.offer_post_asks_each({ get: formatCount(ratio.get) })
     : m.offer_post_asks_any(shownPair(ratio));
 
-/** Whether to say that nothing is given yet, where no ratio is held that would say it. */
+type Topup = Pick<MoneyView, "on" | "amount" | "payer">;
+
+const paidBy = (topup: Topup) => (topup.on && (topup.amount ?? 0) > 0 ? topup.payer : null);
+
 export const givesNothing = (d: {
   picks: Record<OfferSide, number>;
-  topup: Pick<MoneyView, "on" | "payer">;
+  topup: Topup;
   buying: boolean;
+  /** a held ratio's own line already says what to give */
   heldRatio: boolean;
 }) =>
-  d.picks.get > 0 &&
-  d.picks.give === 0 &&
-  !(d.topup.on && d.topup.payer === "from") &&
-  !d.buying &&
-  !d.heldRatio;
+  d.picks.get > 0 && d.picks.give === 0 && paidBy(d.topup) !== "from" && !d.buying && !d.heldRatio;
 
 export type AskLines = Record<OfferSide, string | null>;
 
@@ -45,7 +44,7 @@ export function builderAskText(
     named,
     below = false,
   }: {
-    topup: Pick<MoneyView, "on" | "amount" | "payer">;
+    topup: Topup;
     picks: Record<OfferSide, number>;
     named: { name: string; ratio: number } | null;
     /** the line above Send already says what is missing */
@@ -59,10 +58,12 @@ export function builderAskText(
     get: null,
   };
   if (ask === null || ask.kind === "money" || ask.kind === "ratio") return lines;
-  const payer = topup.on && (topup.amount ?? 0) > 0 ? topup.payer : null;
+  const payer = paidBy(topup);
   if (ask.kind === "count") {
     if (below) return lines;
     const theyAsk = picks.get === 1 ? m.offer_ask_they_ask_one : m.offer_ask_they_ask;
+    const first = theyAsk({ count: formatCount(ask.asked) });
+    if (ask.given === 0 && payer !== "from") return { ...lines, get: first };
     const count = formatCount(ask.given);
     const second =
       payer === "to"
@@ -72,7 +73,6 @@ export function builderAskText(
           : ask.given === 0
             ? m.offer_ask_you_give_only_topup()
             : m.offer_ask_you_give_topup({ count });
-    const first = theyAsk({ count: formatCount(ask.asked) });
     return { ...lines, get: m.offer_ask_line({ first, second }) };
   }
   const theyGive = picks.give === 1 ? m.offer_ask_they_give_one : m.offer_ask_they_give;
@@ -97,7 +97,7 @@ export function belowRatioOf(
     topup,
   }: {
     get: Parameters<typeof missingUnderRatio>[2]["get"];
-    topup: Pick<MoneyView, "on" | "amount" | "payer"> | null;
+    topup: Topup | null;
   },
 ): { missing: number; line: string } | null {
   const missing = missingUnderRatio(ask, ratio, { get, topup: topup?.on ? topup : null });

@@ -8,7 +8,13 @@ export type LiveOffer = {
   needs: string;
 };
 
-/** What to read out once the offer has gone from `before` to `now`, or null for nothing. */
+/** Whether what the page says can still change by itself: a disabled or failed read is done. */
+export const stillReading = (d: {
+  reads: readonly { isLoading: boolean }[];
+  waiting: boolean;
+  prices: boolean;
+}) => d.waiting || d.prices || d.reads.some((read) => read.isLoading);
+
 export function liveText(before: LiveOffer, now: LiveOffer): string | null {
   const counts = before.get !== now.get || before.give !== now.give;
   const needs = before.needs !== now.needs;

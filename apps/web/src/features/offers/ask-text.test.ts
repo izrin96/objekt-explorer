@@ -42,6 +42,15 @@ describe("builderAskText", () => {
     expect(count(3, THEY_PAY)).toBe("These for 5 of yours. You give 3, and they pay a top-up.");
   });
 
+  test("nothing given is left to the line above Send", () => {
+    expect(count(0, THEY_PAY)).toBe("These for 5 of yours.");
+    expect(inEach(() => count(0))).toEqual([
+      "These for 5 of yours.",
+      "이것들은 내 것 5개와 교환하는 조건입니다.",
+      "これらは、あなたの5点との交換です。",
+    ]);
+  });
+
   test("what they'd give, under You give", () => {
     expect(lines({ kind: "wants", wouldGive: 4, asked: 1 })).toEqual({
       give: "4 of theirs for these. You ask for 1.",
@@ -80,9 +89,7 @@ describe("builderAskText", () => {
 
   test("one pick reads this one", () => {
     const one = { picks: { give: 1, get: 1 } };
-    expect(lines({ kind: "count", asked: 2, given: 0 }, one).get).toBe(
-      "This one for 2 of yours. You give 0.",
-    );
+    expect(lines({ kind: "count", asked: 2, given: 0 }, one).get).toBe("This one for 2 of yours.");
     expect(lines({ kind: "wants", wouldGive: 3, asked: 1 }, one).give).toBe(
       "3 of theirs for this one. You ask for 1.",
     );
@@ -142,6 +149,9 @@ describe("givesNothing", () => {
   test("something asked, nothing given, no ratio held", () => {
     expect(givesNothing(base)).toBe(true);
     expect(givesNothing({ ...base, topup: THEY_PAY })).toBe(true);
+    for (const amount of [null, 0]) {
+      expect(givesNothing({ ...base, topup: { ...WE_PAY, amount } })).toBe(true);
+    }
   });
 
   test("not once something is given or paid, nor before anything is asked", () => {
