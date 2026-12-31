@@ -7,15 +7,19 @@ import { sql } from "drizzle-orm";
 
 import { chunks, unique } from "./array";
 import { blockTime } from "./block-time";
+import { askChain } from "./chain-rpc";
+import { type ReceiptLog, ownerGotComo } from "./como-paid";
 import { log } from "./log";
 import {
   GRID_WINDOW_MS,
   gridKey,
+  LATE_SPIN_MS,
   type Lock,
   REPRINT_SALES,
   REPRINT_SEASONS,
   type ReprintMint,
   type ReprintSpin,
+  unexplained,
 } from "./reprint-rule";
 import { seenUntilOf } from "./seen-until";
 
@@ -119,7 +123,7 @@ export async function settledUntil() {
     return null;
   }
   const seenUntil = Date.parse(seenUntilOf(finalAt, rows[0]?.held_from ?? null));
-  return Math.min(Date.now() - SETTLED_MS, seenUntil - GRID_WINDOW_MS);
+  return Math.min(Date.now() - SETTLED_MS, seenUntil - 2 * GRID_WINDOW_MS);
 }
 
 export async function readSpan(from: number, to: number) {
@@ -130,14 +134,59 @@ export async function readSpan(from: number, to: number) {
       AND c.on_offline = 'online' AND ${seasonsSql}
   `);
   const span = rows.map(mintOf);
-  if (span.length === 0) return { mints: span, spins: [], locks: [] };
+  if (span.length === 0) return { mints: span, spins: [], locks: [], paid: new Map() };
 
-  const spins = await spinsOf(unique(span.map((mint) => mint.address)), from - CONTEXT_MS, to);
+  const events = await eventsOf(span, from - CONTEXT_MS, to);
+  const asked = unexplained(events, from, to);
+  const paid = await readPaid(asked);
+  const late = new Set(asked.filter((mint) => !paid.get(mint.tokenId)).map((mint) => mint.address));
+  if (late.size === 0) return { ...events, paid };
+
+  const since = from - LATE_SPIN_MS;
+  const longer = await eventsOf(
+    span.filter((mint) => late.has(mint.address)),
+    since - CONTEXT_MS,
+    to,
+  );
+  const earlierUnexplained = unexplained(longer, since, to).filter(
+    (mint) => !paid.has(mint.tokenId),
+  );
+  return {
+    mints: uniqueBy([...longer.mints, ...events.mints], (mint) => mint.id),
+    spins: uniqueBy([...longer.spins, ...events.spins], (spin) => spin.id),
+    locks: uniqueBy([...longer.locks, ...events.locks], (lock) => `${lock.tx}|${lock.tokenId}`),
+    paid: new Map([...paid, ...(await readPaid(earlierUnexplained))]),
+  };
+}
+
+const uniqueBy = <T>(rows: T[], keyOf: (row: T) => string) => [
+  ...new Map(rows.map((row) => [keyOf(row), row])).values(),
+];
+
+async function eventsOf(span: ReprintMint[], from: number, to: number) {
+  const spins = await spinsOf(unique(span.map((mint) => mint.address)), from, to);
   const specials = span.filter((mint) => mint.class === "Special");
   const spunOrGridded = unique([...spins, ...specials].map((event) => event.address));
-  const context = await mintsTo(spunOrGridded, from - CONTEXT_MS, to);
-  const mints = [...new Map([...span, ...context].map((mint) => [mint.id, mint])).values()];
+  const context = await mintsTo(spunOrGridded, from, to + 2 * GRID_WINDOW_MS);
+  const mints = uniqueBy([...span, ...context], (mint) => mint.id);
   return { mints, spins, locks: await locksFor(mints.filter((mint) => mint.class === "Special")) };
+}
+
+async function readPaid(mints: ReprintMint[]) {
+  const paid = new Map<string, boolean>();
+  for (const group of chunks([...Map.groupBy(mints, (mint) => mint.tx)], RPC_AT_ONCE)) {
+    await Promise.all(
+      group.map(async ([tx, together]) => {
+        const receipt = await askChain<{ logs: ReceiptLog[] }>(
+          "eth_getTransactionReceipt",
+          [tx],
+          RATE_LIMIT_WAITS_MS,
+        );
+        for (const { tokenId } of together) paid.set(tokenId, ownerGotComo(receipt.logs, tokenId));
+      }),
+    );
+  }
+  return paid;
 }
 
 async function spinsOf(addresses: string[], from: number, to: number): Promise<ReprintSpin[]> {
@@ -191,6 +240,8 @@ async function locksFor(specials: ReprintMint[]): Promise<Lock[]> {
       AND u.applied_at < ${iso(Math.max(...times) + LOCK_WRITTEN_WITHIN_MS)}
       AND c.class = 'First' AND ${seasonsSql}
       AND lower(h.owner) = ANY(${sql.param(unique(specials.map((mint) => mint.address)))}::text[])
+    -- UUIDv7, given in the order the calls name the objekts
+    ORDER BY u.id
   `);
   const wanted = new Set(specials.map((mint) => gridKey(mint, mint.address)));
   const found = rows.flatMap((row) => {

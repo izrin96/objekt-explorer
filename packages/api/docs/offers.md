@@ -73,6 +73,7 @@ An estimated serial comes from `isSerialEstimated(mintedAt, anchored)`, never fr
 - **Nobody is named on a guess.** Accept marks an item only when its giver gave the same objekt in the accepted offer (`markTraded`). The worker marks one that left the wallet only when `leftGiver` finds the transfer (`apps/worker/AGENTS.md`, Trade verifier). An unmarked cancel shows the general reason.
 - **A block shows neither.** Whatever `shownCancelReason` hides takes `gone` with it, in the offer view and in `listNotifications`. A new read of either has to do the same.
 - An ask for any copy has no `objekt_id`, so it never cancels an offer and is never marked.
+- `offer.acceptEnds` tells the viewer beforehand, by the condition Accept cancels by (`endedByAccept`, `services/offer/cancel.ts`), narrowed to their own offers. It leaves out the other person's offers on purpose: no one learns what other members are offering.
 
 ## Fixing a cancelled offer
 
