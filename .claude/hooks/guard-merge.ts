@@ -2,18 +2,12 @@
 // would be new there were reviewed. record-review.ts keeps what each reviewer read. Exit 2 blocks.
 // The owner's own merges in a terminal never pass here.
 import { commitsForMain, git, lines, readReviews } from "./git";
-import { filesWithNewComments, gitSteps, neededReviews, type ReviewKind } from "./review-rules";
+import { filesWithNewComments, gitSteps, HOW, neededReviews, type ReviewKind } from "./review-rules";
 
 const input = await Bun.stdin.json().catch(() => ({}));
 const command: string = input?.tool_input?.command ?? "";
 if (!/\bgit\b[\s\S]*\b(merge|push)\b/.test(command)) process.exit(0);
 if (/\bOWNER_SKIPS_REVIEW=1\b/.test(command)) process.exit(0);
-
-const HOW: Record<ReviewKind, string> = {
-  code: "start the code-reviewer agent",
-  comments: "run the pstack:no-comments skill (its comment-sicko agent)",
-  interface: "start the ui-reviewer agent",
-};
 
 const missing = new Map<ReviewKind, string[]>();
 const after = new Map<ReviewKind, string[]>();

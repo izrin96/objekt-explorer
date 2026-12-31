@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-import { type GitStep, refPushedToMain, type Review } from "./review-rules";
+import { type GitStep, mayReview, refPushedToMain, type Review } from "./review-rules";
 import { type Process, processes } from "./workspace-rules";
 
 // A git hook (lefthook runs the tests before a push) sets GIT_DIR, which would win over `cwd`.
@@ -73,5 +73,8 @@ export function readReviews(dir: string): Review[] {
   if (!existsSync(folder)) return [];
   return readdirSync(folder)
     .filter((name) => name.endsWith(".json"))
-    .map((name) => JSON.parse(readFileSync(join(folder, name), "utf8")) as Review);
+    .map((name): Review & { agentType: string } =>
+      JSON.parse(readFileSync(join(folder, name), "utf8")),
+    )
+    .filter((review) => mayReview(review.kind, review.agentType));
 }

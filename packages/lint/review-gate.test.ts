@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import {
@@ -177,6 +178,15 @@ describe("in a repository", () => {
     review("code", git("rev-parse", `${two}~1`), two, "code-reviewer");
     expect(run(merge).err).toContain("code review");
     expect(run(merge).err).toMatch(/code review.*agent: \w+ one\.ts\n/);
+
+    const refused = review("code", base, two, "general-purpose").out;
+    expect(refused).toContain("start the code-reviewer agent");
+    expect(refused).not.toContain("names the commits");
+    writeFileSync(
+      join(repo, ".git/agent-reviews/code-old-hook.json"),
+      JSON.stringify({ kind: "code", base, head: two, agentType: "general-purpose" }),
+    );
+    expect(run(merge).err).toContain("code review");
 
     review("code", base, two, "code-reviewer");
     expect(run(merge).err).not.toContain("code review");

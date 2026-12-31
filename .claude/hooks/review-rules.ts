@@ -15,6 +15,12 @@ export function parseReviews(message: string): Review[] {
   }));
 }
 
+export const HOW: Record<ReviewKind, string> = {
+  code: "start the code-reviewer agent",
+  comments: "run the pstack:no-comments skill (its comment-sicko agent)",
+  interface: "start the ui-reviewer agent",
+};
+
 export function mayReview(kind: ReviewKind, agentType: string): boolean {
   if (kind === "comments") return /(^|:)comment-sicko$/.test(agentType);
   return agentType === (kind === "code" ? "code-reviewer" : "ui-reviewer");
