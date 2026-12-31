@@ -65,6 +65,13 @@ describe("floorChange", () => {
     expect(floorChange(10, 8)).toBeCloseTo(-0.2);
   });
 
+  test("a change that would read 0.0% is none", () => {
+    expect(floorChange(3.3, 3.299999952316284)).toBe(0);
+    expect(floorChange(3.299999952316284, 3.3)).toBe(0);
+    expect(floorChange(1000, 1000.4)).toBe(0);
+    expect(floorChange(1000, 999)).toBeCloseTo(-0.001);
+  });
+
   test("is null without two prices or from zero", () => {
     expect(floorChange(null, 5)).toBeNull();
     expect(floorChange(5, null)).toBeNull();

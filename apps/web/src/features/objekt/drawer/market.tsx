@@ -135,6 +135,7 @@ export function MarketPanel({
   const retry = () => {
     if (statsFailed) void stats.refetch();
     if (listingsFailed) void listings.refetch();
+    if (shownHistory.isLoadingError) void shownHistory.refetch();
   };
 
   const items = listings.data?.pages.flatMap((page) => page.items) ?? [];
@@ -168,9 +169,10 @@ export function MarketPanel({
           {historyOpen && <Skeleton className="h-72 rounded-lg" />}
         </div>
       )}
-      {versionSettled && shownVersion && shownHistory.isLoadingError && !statsFailed && (
-        <LoadError bordered={false} onRetry={() => void shownHistory.refetch()} />
-      )}
+      {versionSettled &&
+        (shownVersion || offered) &&
+        shownHistory.isLoadingError &&
+        !statsFailed && <LoadError bordered={false} onRetry={() => void shownHistory.refetch()} />}
       {versionSettled && tracking && (
         <Collapsible
           open={historyOpen}

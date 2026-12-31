@@ -28,7 +28,9 @@ export function rangeStart(range: PriceHistoryRange, now: Date): string | null {
 
 export function floorChange(first: number | null, current: number | null): number | null {
   if (first === null || current === null || first === 0) return null;
-  return (current - first) / first;
+  const change = (current - first) / first;
+  // the live floor can come as 3.29999995 for a recorded 3.3
+  return Math.abs(change) < 0.0005 ? 0 : change;
 }
 
 /** True while the history spans 7 days or fewer, counting both ends. */
