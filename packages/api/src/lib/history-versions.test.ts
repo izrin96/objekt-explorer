@@ -84,7 +84,6 @@ describe("versionHistory", () => {
       tracking: null,
       mixed: null,
     });
-    // it still counted an RS
     expect(read(undefined, { rows: [noFloor] }).tracking?.hasReprint).toBe(true);
   });
 

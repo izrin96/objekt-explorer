@@ -1,6 +1,6 @@
 import { CaretDownIcon, CaretUpIcon, StorefrontIcon } from "@phosphor-icons/react";
 import type { SortBy } from "@repo/api/schemas/market";
-import { utcDate } from "@repo/api/schemas/price-history";
+import { type PriceHistoryRange, utcDate } from "@repo/api/schemas/price-history";
 import type { ObjektVersion } from "@repo/lib/reprint";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useState } from "react";
@@ -64,18 +64,17 @@ export function MarketPanel({
 
   const stats = useQuery(marketStatsOptions(slug));
   const history = useQuery(priceHistoryOptions(slug, "30d"));
-  // a server from before the split sends no hasReprint
   const hasReprint = history.isPending ? undefined : (history.data?.tracking?.hasReprint ?? false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyRange, setHistoryRange] = useState<PriceHistoryRange>("30d");
   const openOffer = useOpenOffer();
   const { start } = useStartConversation();
   const { offered, shown, figures, floors } = tabFigures(stats.data, version, hasReprint);
   const shownVersion = shown === "all" ? undefined : shown;
-  // a picked version waits until it is known to be offered
-  const decided = !shownVersion || offered || (!stats.isPending && !history.isPending);
+  const versionSettled = !shownVersion || offered || (!stats.isPending && !history.isPending);
   const listings = useInfiniteQuery({
     ...marketListingsOptions(slug, sort.key, sort.dir, shownVersion),
-    enabled: decided,
+    enabled: versionSettled,
   });
   // on All this is the query above
   const shownHistory = useQuery(priceHistoryOptions(slug, "30d", shownVersion));
@@ -92,7 +91,7 @@ export function MarketPanel({
     today,
   );
   // on All, one live floor can't stand beside records that counted both
-  const together = !shownVersion && offered;
+  const countsBothVersions = !shownVersion && offered;
 
   const price = (usd: number | null | undefined) =>
     figures ? (usd == null ? "—" : formatUsd(usd)) : null;
@@ -145,7 +144,7 @@ export function MarketPanel({
 
   return (
     <div className="flex flex-col gap-4">
-      {(offered || (decided && shownVersion)) && (
+      {(offered || (versionSettled && shownVersion)) && (
         <div className="flex">
           <SingleSelect<ObjektVersion | "all">
             label={m.filter_version()}
@@ -163,10 +162,16 @@ export function MarketPanel({
       ) : (
         <StatRow stats={tiles} className="grid-cols-2 @md:grid-cols-3" />
       )}
-      {decided && shownVersion && shownHistory.isPending && (
-        <Skeleton className="h-9.5 rounded-lg" />
+      {versionSettled && shownVersion && shownHistory.isPending && (
+        <div className="flex flex-col gap-3">
+          <Skeleton className="h-9.5 rounded-lg" />
+          {historyOpen && <Skeleton className="h-72 rounded-lg" />}
+        </div>
       )}
-      {decided && tracking && (
+      {versionSettled && shownVersion && shownHistory.isLoadingError && !statsFailed && (
+        <LoadError bordered={false} onRetry={() => void shownHistory.refetch()} />
+      )}
+      {versionSettled && tracking && (
         <Collapsible
           open={historyOpen}
           onOpenChange={setHistoryOpen}
@@ -196,9 +201,11 @@ export function MarketPanel({
                 <PriceHistoryChart
                   slug={slug}
                   version={shownVersion}
-                  together={together}
+                  countsBothVersions={countsBothVersions}
                   since={tracking.since}
-                  liveFloor={together ? null : (figures?.floorPrice ?? null)}
+                  picked={historyRange}
+                  onPick={setHistoryRange}
+                  liveFloor={countsBothVersions ? null : (figures?.floorPrice ?? null)}
                 />
               </Suspense>
             </WidgetBoundary>

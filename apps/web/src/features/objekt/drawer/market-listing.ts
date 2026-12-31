@@ -112,10 +112,6 @@ export const trackingText = (
 
 const UNLISTED = { total: 0, floorPrice: null, medianPrice: null, maxPrice: null, sellers: 0 };
 
-/**
- * What the Market tab shows for the picked version. `hasReprint`, a day of the history counted an
- * RS, is undefined until the history is in.
- */
 export function tabFigures(
   stats: MarketStatsOutput | undefined,
   picked: ObjektVersion | "all",
@@ -124,13 +120,13 @@ export function tabFigures(
   const versions = stats?.versions;
   const versioned = (versions?.reprint.total ?? 0) > 0;
   const offered = versioned || hasReprint === true;
-  // until it is known, the pick stands, or the listings would be asked for twice
+  // until it is known whether the version is offered, the pick stands, or the listings would be asked for twice
   const known = offered || (stats !== undefined && hasReprint !== undefined);
   const shown = offered || !known ? picked : "all";
   if (shown !== "all") {
-    // without `versions` every listing is an original
-    const own = versions?.[shown] ?? (shown === "original" ? stats : UNLISTED);
-    return { versioned, offered, shown, figures: known ? own : undefined, floors: null };
+    // loaded stats without `versions` are all originals
+    const own = stats && (versions?.[shown] ?? (shown === "original" ? stats : UNLISTED));
+    return { offered, shown, figures: known ? own : undefined, floors: null };
   }
 
   const floors = versioned
@@ -144,7 +140,7 @@ export function tabFigures(
     stats && !versioned && versions && versions.original.total > 0
       ? { ...versions.original, total: stats.total, sellers: stats.sellers }
       : stats;
-  return { versioned, offered, shown, figures, floors };
+  return { offered, shown, figures, floors };
 }
 
 export function floorTrend(points: HistoryPoint[], liveFloor: number | null, today: string) {
@@ -156,7 +152,6 @@ export function floorTrend(points: HistoryPoint[], liveFloor: number | null, tod
   return { change, sparkline };
 }
 
-/** The trend beside the History row. On All, a history that counted an RS shows none. */
 export function tabTrend(
   { shown, offered }: { shown: ObjektVersion | "all"; offered: boolean },
   points: HistoryPoint[],

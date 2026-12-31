@@ -324,7 +324,6 @@ describe("tabFigures", () => {
   test("no RS for sale or recorded: no dropdown, the stats as they are", () => {
     const stats = side(8, 4);
     expect(tabFigures(stats, "reprint", false)).toEqual({
-      versioned: false,
       offered: false,
       shown: "all",
       figures: stats,
@@ -350,7 +349,7 @@ describe("tabFigures", () => {
     const stats = { ...side(2, 1), versions: { original: side(1, 5), reprint: side(0, null) } };
     expect(tabFigures(stats, "all", false).figures).toEqual(side(2, 5));
     const tooNew = { ...side(2, 1), versions: { original: side(0, null), reprint: side(0, null) } };
-    expect(tabFigures(tooNew, "all", false)).toMatchObject({ versioned: false, figures: tooNew });
+    expect(tabFigures(tooNew, "all", false)).toMatchObject({ offered: false, figures: tooNew });
   });
 
   test("an RS in the history alone keeps the pick, with or without `versions`", () => {
@@ -364,10 +363,11 @@ describe("tabFigures", () => {
     expect(tabFigures(stats, "all", true)).toMatchObject({ figures: stats, floors: null });
   });
 
-  test("the pick stands until it is known whether it is offered", () => {
+  test("the pick stands, with no figures, until it is known whether it is offered and the stats are in", () => {
     for (const [stats, hasReprint] of [
       [undefined, undefined],
       [undefined, false],
+      [undefined, true],
       [side(8, 4), undefined],
     ] as const) {
       expect(tabFigures(stats, "reprint", hasReprint)).toMatchObject({

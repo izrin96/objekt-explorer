@@ -63,20 +63,22 @@ function compactPrice(value: number, currency: string) {
 export function PriceHistoryChart({
   slug,
   version,
-  together,
+  countsBothVersions,
   since,
+  picked,
+  onPick,
   liveFloor,
 }: {
   slug: string;
   version: ObjektVersion | undefined;
-  /** the points count Original and RS together, on a collection that has had an RS */
-  together: boolean;
+  countsBothVersions: boolean;
   since: string;
+  picked: PriceHistoryRange;
+  onPick: (range: PriceHistoryRange) => void;
   liveFloor: number | null;
 }) {
   const [now] = useState(() => new Date());
   const locked = rangesLocked(since, now);
-  const [picked, setPicked] = useState<PriceHistoryRange>("30d");
   const range = locked ? "all" : picked;
 
   const { currency, fromUsd, format } = useCurrency();
@@ -109,7 +111,7 @@ export function PriceHistoryChart({
           aria-label={m.objekt_market_history()}
           value={[range]}
           onValueChange={([next]) => {
-            if (next !== undefined && isRange(next)) setPicked(next);
+            if (next !== undefined && isRange(next)) onPick(next);
           }}
         >
           {PRICE_HISTORY_RANGES.map((value) => (
@@ -247,8 +249,7 @@ export function PriceHistoryChart({
             <PriceDelta change={change} />
           </span>
         ) : (
-          // never a "vs" line here: one live floor can't stand beside both
-          <span>{together && m.objekt_market_history_together()}</span>
+          <span>{countsBothVersions && m.objekt_market_history_together()}</span>
         )}
         <span>{m.objekt_market_tracking_since({ date: formatUtcDay(since) })}</span>
       </div>

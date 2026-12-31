@@ -6,7 +6,6 @@ const SALE_DAY = REPRINT_2026.opensAt.slice(0, 10);
 
 type Point = PriceHistoryOutput["points"][number];
 
-/** One row of the history table. `originalListingCount` is null in a day recorded before the split. */
 export type HistoryRecord = Point & {
   originalFloorUsd: number | null;
   originalMedianUsd: number | null;
@@ -43,10 +42,7 @@ function versionPoint(record: HistoryRecord, version: ObjektVersion, canBeReprin
   return pointOf(date, record.reprintFloorUsd, record.reprintMedianUsd, record.reprintListingCount);
 }
 
-/**
- * The history answer from every record of one collection, ascending by date. `canBeReprint`
- * matters with a version only.
- */
+/** `records` is the whole history, ascending by date, not only the days from `start`. */
 export function versionHistory(
   records: HistoryRecord[],
   {
