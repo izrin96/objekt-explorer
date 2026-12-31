@@ -1,6 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
-import { activeNearOf, isTradeRole, matchedRules, matchesBody, rulesOnly } from "./list-view-rules";
+import {
+  activeNearOf,
+  isTradeRole,
+  matchedRules,
+  matchesBody,
+  offersVersion,
+  rulesOnly,
+} from "./list-view-rules";
 
 const near = {
   slugs: new Set(["a"]),
@@ -12,6 +19,27 @@ const list = { listType: "want", name: "Mine", user: { name: "Ann" }, profileAdd
 describe("isTradeRole", () => {
   test("have, want and sale only", () => {
     expect(["have", "want", "sale", "other"].map(isTradeRole)).toEqual([true, true, true, false]);
+  });
+});
+
+describe("offersVersion", () => {
+  const reprintable = { artist: "triples", season: "Atom01", onOffline: "online" } as const;
+  const originalOnly = { ...reprintable, season: "Cream02" } as const;
+  const unbound = (listType: string) => ({ listType, isProfileBind: false });
+
+  test("a bound list always, its entries still loading too", () => {
+    expect(offersVersion({ listType: "have", isProfileBind: true }, [])).toBe(true);
+  });
+
+  test("a want list when one of its wants can be a reprint", () => {
+    expect(offersVersion(unbound("want"), [originalOnly, reprintable])).toBe(true);
+    expect(offersVersion(unbound("want"), [originalOnly])).toBe(false);
+  });
+
+  test("an unbound sale list when an entry says its version", () => {
+    const says = { ...reprintable, version: "original" } as const;
+    expect(offersVersion(unbound("sale"), [reprintable, says])).toBe(true);
+    expect(offersVersion(unbound("sale"), [reprintable])).toBe(false);
   });
 });
 

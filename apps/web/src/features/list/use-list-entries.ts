@@ -54,5 +54,12 @@ export function useListEntries({
     return isOwner ? entries : wholeSetsOnly(entries);
   }, [compare, objekts, wholeList, isOwner]);
 
-  return { query: compare !== null ? compareQuery : listQuery, objekts, wholeList, setEntries };
+  return {
+    query: compare !== null ? compareQuery : listQuery,
+    /** the list's own entries, in Compare too once they were read */
+    listed: entriesQuery.data ?? objekts,
+    objekts,
+    wholeList,
+    setEntries,
+  };
 }
