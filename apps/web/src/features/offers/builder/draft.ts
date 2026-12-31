@@ -4,6 +4,7 @@ import {
   listedAsAny,
   OFFER_NOTE_MAX_LENGTH,
   OFFER_SIDE_LIMIT,
+  type OfferRefusal,
   type PartnerList,
   type PartnerSet,
   type PerList,
@@ -403,6 +404,21 @@ export function sellerNamesNoPrice(
     d.note.trim() === ""
   );
 }
+
+/** As the sender left them: `give` and `get` as shown change with the live lists too. */
+export type SentDraft = {
+  give: readonly OfferPick[];
+  get: readonly OfferPick[];
+  topup: object;
+  post: string | null;
+};
+
+export const refusalOutdated = (reason: OfferRefusal | null, sent: SentDraft, now: SentDraft) =>
+  reason === "below_ratio" &&
+  (sent.give !== now.give ||
+    sent.get !== now.get ||
+    sent.topup !== now.topup ||
+    sent.post !== now.post);
 
 export function heldToRatio(d: {
   counter?: number;

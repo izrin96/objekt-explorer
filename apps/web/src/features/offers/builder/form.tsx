@@ -505,7 +505,8 @@ export function BuilderForm({
     removeRef.current?.focus();
   };
   const {
-    create,
+    sending,
+    busy,
     send: sendOffer,
     error,
     refused,
@@ -519,7 +520,7 @@ export function BuilderForm({
     estimatedOf,
     reprintOf,
     collections,
-    draft: { give, get, topup },
+    draft: { give, get, topup, post: postKey },
     onSetPartial: () => {
       keepSets();
       setGet((current) => settleAsks(current, getShown, flagsOf));
@@ -527,8 +528,7 @@ export function BuilderForm({
   });
 
   const holdsDraft =
-    !create.isPending &&
-    holdsDraftOf({ give, get, topup: heldTopup(topup, topupNow), note }, prefill);
+    !sending && holdsDraftOf({ give, get, topup: heldTopup(topup, topupNow), note }, prefill);
 
   useEffect(() => {
     onDraft(() => holdsDraft);
@@ -839,7 +839,7 @@ export function BuilderForm({
             disabled={gate.disabled}
             aria-disabled={gate.ariaDisabled || undefined}
             className="flex-1 aria-disabled:opacity-64"
-            loading={create.isPending}
+            loading={busy}
             aria-describedby={[
               noPrice && noPriceId,
               belowRatio && belowRatioId,

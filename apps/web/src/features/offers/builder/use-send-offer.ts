@@ -13,6 +13,7 @@ import { orpc } from "@/lib/orpc";
 import { joinList } from "@/lib/text";
 import { m } from "@/paraglide/messages";
 
+import { refusalOutdated, type SentDraft } from "./draft";
 import type { SendFailure } from "./refused";
 
 export function useSendOffer({
@@ -33,14 +34,16 @@ export function useSendOffer({
   estimatedOf: (pick: OfferPick) => boolean;
   reprintOf: (pick: OfferPick) => true | undefined;
   collections: Collections;
-  /** changed only by the sender, unlike `give` and `get`, which follow the live lists */
-  draft: { give: readonly OfferPick[]; get: readonly OfferPick[]; topup: unknown };
+  draft: SentDraft;
   onSetPartial: () => void;
 }) {
   const queryClient = useQueryClient();
   const [error, setError] = useState<SendFailure | null>(null);
   const [refused, setRefused] = useState<ReadonlySet<string>>(new Set());
   const [refusedBy, setRefusedBy] = useState<OfferRefusal | null>(null);
+  const [sent, setSent] = useState(draft);
+  // the message waits for the new numbers, or they would move it after it scrolls into view
+  const [reading, setReading] = useState(false);
   const mounted = useMountedRef();
   const action = fixing ? "fix" : "send";
   const create = useMutation(
@@ -53,12 +56,6 @@ export function useSendOffer({
         ]);
         onSent(conversationId, ready);
         await ready;
-      },
-      // awaited, so the message comes with the new numbers and nothing moves it after it scrolls in
-      onError: async (failure) => {
-        if (offerRefusalOf(failure)?.reason !== "below_ratio") return;
-        // the post's ratio is in their side's read, the Want's in mine
-        await queryClient.invalidateQueries({ queryKey: orpc.offer.candidates.key() });
       },
     }),
   );
@@ -93,10 +90,18 @@ export function useSendOffer({
         queryKey: orpc.offer.candidates.key({ input: { side: "theirs" } }),
       });
     }
+    if (refusal.reason === "below_ratio") {
+      setReading(true);
+      // the post's ratio is in their side's read, the Want's in mine
+      void queryClient
+        .invalidateQueries({ queryKey: orpc.offer.candidates.key() })
+        .finally(() => setReading(false));
+    }
   };
 
-  const send = (input: CreateOfferInput) =>
-    void create.mutateAsync(input).catch((failure: unknown) => {
+  const send = (input: CreateOfferInput) => {
+    setSent(draft);
+    create.mutateAsync(input).catch((failure: unknown) => {
       if (mounted.current) {
         fail(failure);
         return;
@@ -105,6 +110,7 @@ export function useSendOffer({
       const text = refusal ? offerRefusalText(refusal, m.offer_refused_some(), action) : null;
       toastManager.add({ type: "error", title: text ?? m.offer_send_error() });
     });
+  };
 
   const clearFailure = () => {
     setError(null);
@@ -112,11 +118,15 @@ export function useSendOffer({
     setRefusedBy(null);
   };
 
-  const [seen, setSeen] = useState(draft);
-  if (seen.give !== draft.give || seen.get !== draft.get || seen.topup !== draft.topup) {
-    setSeen(draft);
-    if (refusedBy === "below_ratio") clearFailure();
-  }
+  if (refusalOutdated(refusedBy, sent, draft)) clearFailure();
 
-  return { create, send, error, refused, refusedBy, clearFailure };
+  return {
+    sending: create.isPending,
+    busy: create.isPending || reading,
+    send,
+    error: reading ? null : error,
+    refused,
+    refusedBy,
+    clearFailure,
+  };
 }

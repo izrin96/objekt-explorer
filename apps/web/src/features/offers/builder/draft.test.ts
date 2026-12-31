@@ -28,6 +28,7 @@ import {
   pickEstimated,
   pickFlags,
   pickProblem,
+  refusalOutdated,
   resolveAsks,
   resolveGetAsks,
   sellerNamesNoPrice,
@@ -619,6 +620,22 @@ describe("sellerNamesNoPrice", () => {
   test("not with an ask, or with nothing given", () => {
     expect(selling({ get: [one] })).toBe(false);
     expect(selling({ give: [] })).toBe(false);
+  });
+});
+
+describe("refusalOutdated", () => {
+  const sent = { give: [], get: [], topup: {}, post: "doubles" };
+
+  test("a below_ratio refusal, once the picks, the top-up or the post change", () => {
+    expect(refusalOutdated("below_ratio", sent, { ...sent })).toBe(false);
+    for (const change of [{ give: [] }, { get: [] }, { topup: {} }, { post: "spares" }]) {
+      expect(refusalOutdated("below_ratio", sent, { ...sent, ...change })).toBe(true);
+    }
+  });
+
+  test("no other refusal", () => {
+    expect(refusalOutdated("reserved", sent, { ...sent, give: [] })).toBe(false);
+    expect(refusalOutdated(null, sent, { ...sent, give: [] })).toBe(false);
   });
 });
 
