@@ -21,9 +21,9 @@
 
 ## 4. Whole change
 
-- [ ] 4.1 On a local database with two accounts and a post at 1 for 1: an offer of 2 for 3 is refused and Send is off, 3 for 3 is sent, a top-up the sender pays lets 1 for 3 through, a counter below it is sent, and the recipient's card reads as in Decision 6. On a post at 1, 1, 1 for 3 is sent. Verify: `web-trade-offers` scenarios, and the badge and list page read "1:1" and "Any 1 for 1 of yours".
-- [ ] 4.2 Run the web of the commit before this change on the migrated local database: a post at 1, null shows no badge and refuses no offer; a save there stores 1, 1. Send the old composer's input, 1 and 1 without `typed`, to the new server for a post at 1 for 1. Verify: the post is at 1, 1, and `fill-post-ratios.ts` as a dry run on the local database leaves 1, null rows out.
-- [ ] 4.3 `bun run check` and `bun run build` pass at the root. Update the `AGENTS.md` of each touched package whose conventions or traps changed, or state in the commit that none did.
+- [x] 4.1 On a local database with two accounts and a post at 1 for 1: an offer of 2 for 3 is refused and Send is off, 3 for 3 is sent, a top-up the sender pays lets 1 for 3 through, a counter below it is sent, and the recipient's card reads as in Decision 6. On a post at 1, 1, 1 for 3 is sent. Verify: `web-trade-offers` scenarios, and the badge and list page read "1:1" and "Any 1 for 1 of yours".
+- [x] 4.2 Run the web of the commit before this change on the migrated local database: a post at 1, null shows no badge and refuses no offer; a save there stores 1, 1. Send the old composer's input, 1 and 1 without `typed`, to the new server for a post at 1 for 1. Verify: the post is at 1, 1, and `fill-post-ratios.ts` as a dry run on the local database leaves 1, null rows out.
+- [x] 4.3 `bun run check` and `bun run build` pass at the root. Update the `AGENTS.md` of each touched package whose conventions or traps changed, or state in the commit that none did.
 
 ## Workflow follow-up
 
