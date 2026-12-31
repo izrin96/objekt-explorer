@@ -154,6 +154,10 @@ export const priceHistoryInputSchema = z.object({
     .enum(PRICE_HISTORY_RANGES)
     .default("30d")
     .meta({ description: "How far back: 7, 30 or 90 days, or all days" }),
+  version: z.enum(OBJEKT_VERSIONS).optional().meta({
+    description:
+      "Only the records of originals (`original`) or of reprints (`reprint`). Without it, both together",
+  }),
 });
 
 export const priceHistoryOutputSchema = z.object({
@@ -166,8 +170,20 @@ export const priceHistoryOutputSchema = z.object({
       listingCount: z.number(),
     }),
   ),
-  /** the collection's first recorded date and how many days are recorded; null with none */
-  tracking: z.object({ since: z.string(), snapshots: z.number() }).nullable(),
+  /** the first recorded date and how many days are recorded, of the asked version; null with none */
+  tracking: z
+    .object({
+      since: z.string(),
+      snapshots: z.number(),
+      hasReprint: z.boolean().meta({
+        description: "Whether a record of this collection has counted a reprint",
+      }),
+    })
+    .nullable(),
+  mixed: z.object({ from: z.string(), to: z.string() }).nullable().meta({
+    description:
+      "With `version`, the first and last day in the range left out because originals and reprints were recorded together; otherwise null",
+  }),
 });
 
 export type PriceHistoryOutput = z.infer<typeof priceHistoryOutputSchema>;
