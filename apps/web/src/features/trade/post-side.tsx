@@ -24,7 +24,7 @@ import type { NearOpen, OpenSideObjekt } from "./near";
 import { type OfferRule, offerRuleText } from "./offer-rule";
 import type { PostSideData } from "./post-types";
 import { fitCount, hiddenCopies } from "./strip-fit";
-import { PostRatioBadge } from "./trade-row";
+import { PostRatioWords } from "./trade-row";
 
 const FIT = { thumb: 40, gap: 6, fallback: 4, lines: 1 };
 
@@ -244,7 +244,8 @@ export function OfferRuleNote({
     <p className="text-muted-foreground text-xs text-pretty">
       {ratio ? (
         <>
-          <PostRatioBadge ratio={ratio} className="-my-1 align-middle" />{" "}
+          <PostRatioWords ratio={ratio} badgeClassName="-my-1 align-middle" />
+          <span aria-hidden> · </span>
         </>
       ) : null}
       {inStrip ? null : (
