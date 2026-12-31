@@ -261,7 +261,7 @@ export function ComposerPreview({
         ) : null}
       </div>
       <TagBadges tags={previewTags(picks)} />
-      <RatioLine line={ratio.line} onTyped={ratio.onTyped} />
+      <RatioLine line={ratio.line} sides={picks} onTyped={ratio.onTyped} />
       <div className={cn("grid min-w-0 items-start gap-5", sides.length > 1 && "lg:grid-cols-2")}>
         {sides.map((side) =>
           side.itemOnly ? (

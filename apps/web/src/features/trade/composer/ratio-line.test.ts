@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  offersMeet,
   ratioChanged,
   type RatioLineState,
   ratioLineOf,
@@ -134,5 +135,38 @@ describe("typedAfterCopy", () => {
     expect(
       typedAfterCopy({ kind: "both", have: 2, want: 3 }, null, { ...copied, replaces: false }),
     ).toBeNull();
+  });
+});
+
+describe("offersMeet", () => {
+  const hasOnly = { have: true, want: false };
+  const wantsOnly = { have: false, want: true };
+  const both = { have: true, want: true };
+  const neither = { have: false, want: false };
+
+  test("shows with a Has, with or without Wants, and before a side is started", () => {
+    for (const sides of [hasOnly, both, neither]) {
+      expect(offersMeet(line(2, 1), sides)).toEqual({ give: 2, get: 1 });
+    }
+  });
+
+  test("an empty field is 1", () => {
+    expect(offersMeet(line(2, null), hasOnly)).toEqual({ give: 2, get: 1 });
+    expect(offersMeet(line(null, 3), hasOnly)).toEqual({ give: 1, get: 3 });
+  });
+
+  test("nothing at 1 and 1, typed or left empty, or with no line", () => {
+    expect(offersMeet(line(1, 1), both)).toBeNull();
+    expect(offersMeet(line(null, null), both)).toBeNull();
+    expect(offersMeet({ kind: "none" }, both)).toBeNull();
+    expect(offersMeet({ kind: "off" }, both)).toBeNull();
+  });
+
+  test("nothing on a post with only Wants", () => {
+    expect(offersMeet(line(2, 1), wantsOnly)).toBeNull();
+  });
+
+  test("nothing on an old post that keeps both sides", () => {
+    expect(offersMeet({ kind: "both", have: 2, want: 3 }, both)).toBeNull();
   });
 });

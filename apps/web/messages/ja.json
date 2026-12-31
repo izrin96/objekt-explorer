@@ -2730,6 +2730,7 @@
   "list_set_copy_loose": "セットから外れて追加されるObjekt：{count}点",
   "ratio_post": "こちらのどれでも{give}点と、そちらの{get}点を交換",
   "ratio_post_own": "自分のどれでも{give}点と、相手の{get}点を交換",
+  "ratio_post_offers": "オファーする人は、あなたの{give}点につき{get}点以上を渡すか、上乗せを支払う必要があります。",
   "ratio_one_have": "これと、相手の{get}点を交換",
   "ratio_one_want": "自分の{give}点と、これを交換",
   "ratio_rule_own": "自分の{give}点と、この中の1点を交換",

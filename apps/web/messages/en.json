@@ -2730,6 +2730,7 @@
   "list_set_copy_loose": "Objekts that arrive loose out of a set: {count}",
   "ratio_post": "Any {give} for {get} of yours",
   "ratio_post_own": "Any {give} of mine for {get} of theirs",
+  "ratio_post_offers": "Offers must give at least {get} for any {give} of yours, or pay a top-up.",
   "ratio_one_have": "This one for {get} of theirs",
   "ratio_one_want": "{give} of mine for this one",
   "ratio_rule_own": "{give} of mine for one of these",
