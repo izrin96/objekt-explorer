@@ -1,7 +1,7 @@
 import { type ObjektVersion, wantKey } from "@repo/lib/reprint";
 
 import { askOf, askPart, type ListPrices, setPart, sumAsks } from "./asking-total";
-import type { CandidateItem, PartnerSet } from "./offer";
+import type { CandidateItem, PartnerSet, TopupPayer } from "./offer";
 import type { PostRatio } from "./trade-ratio";
 
 export type AskPick = Pick<
@@ -184,36 +184,75 @@ function moneyAsked(
   };
 }
 
-function askUnderRatio(
+/**
+ * Each give with its own number takes that many of `following`, the others go by the ratio. A
+ * number at least as good as the ratio may also go by it: a started round is full, so 4 for 4
+ * with one give marked 1 would else ask for 5.
+ */
+function askedOfFollowing(
+  following: number,
   { give: per, get: goesFor }: PostRatio,
+  own: readonly number[],
+): number {
+  const sorted = own.toSorted((a, b) => b - a);
+  const strong = sorted.filter((takes) => takes * goesFor >= per);
+  const weak = sorted.slice(strong.length);
+  const askedWith = (byNumber: number) => {
+    let left = following;
+    let used = 0;
+    for (const takes of [...strong.slice(0, byNumber), ...weak]) {
+      if (left <= 0) break;
+      left -= takes;
+      used += 1;
+    }
+    return used + Math.ceil(Math.max(0, left) / per) * goesFor;
+  };
+  return Math.min(askedWith(0), ...strong.map((_, i) => askedWith(i + 1)));
+}
+
+function askUnderRatio(
+  ratio: PostRatio,
   get: readonly AskPick[],
   sets: AskSets | undefined,
   give: Unit[] | "unknown",
-): OfferAsk | null {
+): OfferAsk {
   const { loose, whole } = bySet(get, sets);
-  if (whole.length > 0 && loose.length === 0 && whole.every((set) => wantsOf(set) === null))
-    return null;
-  const own = loose.filter(({ ratio }) => ratio != null);
-  const following = loose
-    .filter(({ ratio }) => ratio == null)
-    .reduce((sum, { count }) => sum + count, 0);
+  const own = loose.filter((pick) => pick.ratio != null);
+  const ownGives =
+    give === "unknown"
+      ? []
+      : give.flatMap((unit) =>
+          typeof unit.ratio === "number" ? Array<number>(unit.copies).fill(unit.ratio) : [],
+        );
   if (
     get.length === 0 ||
     give === "unknown" ||
-    give.some(({ ratio }) => ratio !== null) ||
+    give.some((unit) => unit.ratio === "mixed") ||
     loose.some(({ ratioVaries }) => ratioVaries) ||
-    following % per !== 0
+    (ownGives.length > 0 && own.length + whole.length > 0)
   ) {
-    return { kind: "ratio", give: per, get: goesFor };
+    return { kind: "ratio", ...ratio };
   }
+  const following = loose.reduce((sum, pick) => sum + (pick.ratio == null ? pick.count : 0), 0);
   return {
     kind: "count",
     asked:
-      (following / per) * goesFor +
-      own.reduce((sum, { count, ratio }) => sum + count * ratio!, 0) +
+      askedOfFollowing(following, ratio, ownGives) +
+      own.reduce((sum, pick) => sum + pick.count * pick.ratio!, 0) +
       whole.reduce((sum, { asks, ownRatioSum }) => sum + (asks ?? ownRatioSum), 0),
     given: copiesIn(give),
   };
+}
+
+/** How many objekts an offer lacks under the post's ratio; 0 where no sum can be told. */
+export function missingUnderRatio(
+  ask: OfferAsk | null,
+  ratio: PostRatio | null,
+  topup: { amount: number | null; payer: TopupPayer } | null | undefined,
+): number {
+  if (ratio === null || ask?.kind !== "count") return 0;
+  if (topup?.payer === "from" && (topup.amount ?? 0) > 0) return 0;
+  return Math.max(0, ask.asked - ask.given);
 }
 
 export function askOfPicks(i: {

@@ -24,7 +24,7 @@
 | A set counts by its number, else one for each objekt | A set beside a give with its own number is "own numbers on both sides" (Decision 2) |
 | Any top-up the sender pays is enough | Checked on the amount the server has already validated (Decision 3) |
 | The owner is never held, and nobody is once the owner has countered | "The other person has sent an offer in this exchange" (Decision 4) |
-| Replacing one's own offer is a new offer | Also inside an exchange the owner has countered (Decision 4) |
+| Replacing one's own open offer is a new offer, also after the owner has countered | Known from `effect === "replace"` (Decision 4) |
 | When the ratio changed, the picks stay and the page shows the new one | The refusal holds its reason alone; the page reads again (Decision 5) |
 | A line in the builder and one in the composer | Their words and places (Decisions 6 and 7) |
 
@@ -114,7 +114,7 @@ An offer is held to the ratio **unless it answers something the other person sen
 
 - **The server decides under the conversation lock.** `askAtSend` returns the columns and the number missing. In the transaction, right after `createEffect` and before anything is written, `createOffer` refuses `below_ratio` when something is missing, the effect is not `counter`, and the fix is not free. Its `catch` already gives the message slot back. So a counter whose target was withdrawn a second earlier is judged as the new offer it has become.
 - **A counter needs no check of who owns the post.** A counter answers an open offer of the other person, so in an exchange that began on the owner's post it is either the owner's own or comes after one. When the owner began the exchange themselves, their offer set their terms, as the builder already assumes when it shows no ratio line in a counter.
-- **A replacement is held even after the owner has countered.** "Replacing one's own open offer is a new offer" is the owner's decision. The other reading, that it is still the same exchange, would need a link from a replacement to what it replaced, which is not stored. The sender can still wait for the next counter.
+- **A replacement is held, also after the owner has countered.** Settled by the owner on 2026-12-31: replacing one's own open offer is a new offer. The sender can still wait for the next counter.
 - **A fix** calls `partnerAnswered(offers, me)`, a new pure function in `api/lib/offer-fix.ts`, on the conversation's newest 20 offers from the cancelled one back. It walks back: an offer the partner sent, or one with a `parent_id`, means free; else, when the offer just before was cancelled over an objekt (`OVER_OBJEKT_REASONS`), this one may be its fix, so it goes on from there; else held.
   - Nothing stores that an offer was a fix, so a plain new offer after a cancelled one looks the same here. That errs to free, and only for a fix.
   - `cancelledOffer` (`fix-grants.ts`) makes this one more read, so the page (`offer.fix`) and Send agree. `offer.fix` returns it as `meetsRatio: boolean`.

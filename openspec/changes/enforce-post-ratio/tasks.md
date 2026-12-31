@@ -4,8 +4,8 @@
 
 ## 1. The sum
 
-- [ ] 1.1 In `packages/api/src/schemas/offer-ask.ts`, extend `askUnderRatio`: started rounds, gives with their own number, a set with no number picked alone, and no sum only in the cases of design.md, Decision 2. Add `missingUnderRatio` (Decision 1). Verify: `offer-ask.test.ts` holds the 25 worked cases as rows, and the rows that say otherwise today are changed; the cases of a post with no ratio and of a sale post pass untouched; gate.
-- [ ] 1.2 Correct `packages/api/docs/lists.md` ("A trade ratio is display only"), `docs/offers.md` (the ask, a post's ratio in the ask) and `docs/trade.md` (A post's ratio): what is enforced, by which function, and that a stored 1 and 1 never is. Verify: `rg -i "display only|checks nothing" packages/api/docs` finds nothing about ratios; format check passes.
+- [x] 1.1 In `packages/api/src/schemas/offer-ask.ts`, extend `askUnderRatio`: started rounds, gives with their own number, a set with no number picked alone, and no sum only in the cases of design.md, Decision 2. Add `missingUnderRatio` (Decision 1). Verify: `offer-ask.test.ts` holds the 25 worked cases as rows, and the rows that say otherwise today are changed; the cases of a post with no ratio and of a sale post pass untouched; gate.
+- [x] 1.2 Correct `packages/api/docs/lists.md` ("A trade ratio is display only"), `docs/offers.md` (the ask, a post's ratio in the ask) and `docs/trade.md` (A post's ratio): what is enforced, by which function, and that a stored 1 and 1 never is. Verify: `rg -i "display only|checks nothing" packages/api/docs` finds nothing about ratios; format check passes.
 
 ## 2. The server
 
