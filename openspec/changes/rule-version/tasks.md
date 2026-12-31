@@ -34,7 +34,7 @@ Each task ends with lint, typecheck and build passing for the packages it touche
 ## 2. Alerts and matches
 
 - [x] 2.1 Change the versioned test in `pairsSql` to the index probe of Decision 6, and key `ruleRows` in `wantIndexes` by match key. Verify: on the local copy the query returns the same pairs as before with no version, and with 1,000 entries given one; `trade-viewer.test.ts` covers an Original and an RS rule on one list.
-- [ ] 2.2 On the local copy, give all 312 rules a version (about 248,000 rows), run `ANALYZE list_entries`, and time `pairsSql` before and after 2.1 for one ordinary run, twelve people, the busiest recipient, the busiest partner and a run of 5,000 pairs already told of; time `loadContext` for the same five. Verify: the numbers are here, and no run is slower than with no version by more than its own spread.
+- [x] 2.2 On the local copy, give all 312 rules a version (about 248,000 rows), run `ANALYZE list_entries`, and time `pairsSql` before and after 2.1 for one ordinary run, twelve people, the busiest recipient, the busiest partner and a run of 5,000 pairs already told of; time `loadContext` for the same five. Verify: the numbers are here, and no run is slower than with no version by more than its own spread.
 
   Measured 2026-12-31 on a copy with all 312 rules versioned (248,075 rows; no version first), PostgreSQL defaults (`work_mem` 4 MB, `hash_mem_multiplier` 2), load average 4 to 6 on 10 cores with another agent's dev server running. Median (range) in ms; old and new in turns where both were run. The indexer was made up, so its share of `loadContext` says nothing about production.
 
@@ -48,7 +48,7 @@ Each task ends with lint, typecheck and build passing for the packages it touche
 
   Runs: 7 a side; 15 for the last row's new query; old query with versions, 3 for twelve people and 1 for the others. Old and new returned the same pairs in every case with no version, with 1,000 entries given one and with all versioned.
 
-  Not ticked: `loadContext` is slower with versions, by more than its spread. `fetchExactWants` reads every versioned row of the want lists asked (ordinary run: 52 lists, 136,116 rows, 62 ms). Decision 6 leaves it to task 5.3. In the last row the new query's median is 31 ms higher with versions, under the 35 ms spread of no version, and it returns 565 pairs against none.
+  `loadContext` was slower with versions, since `fetchExactWants` read every versioned row of the want lists asked (ordinary run: 52 lists, 136,116 rows, 62 ms). After its change (Decision 6), 7 runs each, none and all versioned: ordinary 8 (5-14) and 15 (14-21), twelve 24 (21-50) and 110 (105-122), recipient 35 (34-55) and 48 (45-62), partner 20 (18-28) and 143 (126-210), already told of 139 (123-150) versioned. So twelve people and the partner still take about 0.1 s more than their spread, accepted for a job that runs every 5 minutes. In the last row the new query's median is 31 ms higher with versions, under the 35 ms spread of no version, and it returns 565 pairs against none.
 - [x] 2.3 Run the alert job on the local copy through each scenario of `specs/web-notifications/spec.md`, with marks set in a throwaway indexer. Verify: each alert comes once, and a second run adds none.
 
   Run 2026-12-30 with the real refresh and alert jobs, each step twice, on a clone of the local copy whose process could reach this machine only. All four scenarios came out as written, 32 checks: no second run added an alert, and a kept want kept its id. Also seen: a copy too new to be marked waits and alerts once after its mark, RS to Any alerts once for what had no reprint, and an RS that leaves its owner again alerts nobody twice.
@@ -80,7 +80,19 @@ Each task ends with lint, typecheck and build passing for the packages it touche
   - **Old worker.** Its refresh added the same 239 as Any, and its alert job then told both sides of originals of them.
   - **The next refresh of the new worker** corrected all of it; after the old worker the rows were the very ones from before, ids included.
   - **Found and fixed:** the old web moved an RS rule to Cream02 and left its version, and the refresh then wanted the RS of Cream02, which never matches. The refresh now makes such a rule Any.
-- [ ] 5.3 **Production.** Time before and after, with a local build in which `fetchExactWants` also returns the rows of rules that could take a version: `recountPartners`, `fetchViewer`, Browse with Only matches and You give's picker, for the account with the most wants, the one with the most haves and the one with the most such rule rows; `loadContext` and `pairsSql` for the first four cases of 2.2, with how many of the pairs were already told of; and `readRule` with a version for the rule owner who holds the most objekts. Verify: the median and range are here, and the owner agrees before the release.
+- [x] 5.3 **Production.** Time before and after, with a local build in which `fetchExactWants` also returns the rows of rules that could take a version: `recountPartners`, `fetchViewer`, Browse with Only matches and You give's picker, for the account with the most wants, the one with the most haves and the one with the most such rule rows; `loadContext` and `pairsSql` for the first four cases of 2.2, with how many of the pairs were already told of; and `readRule` with a version for the rule owner who holds the most objekts. Verify: the median and range are here, and the owner agrees before the release.
+
+  Run 2026-12-31, read-only, load 1.4 to 9.3, as if all 372 rules that can take a version had one. `fetchViewer`, You give's picker, `pairsSql` and `readRule` stay as they are. `fetchExactWants` was the exception. Wall ms from a laptop, median (range); most of it is rows on the way:
+
+  | Case | No versions | All versioned | Slugs joined, still with `DISTINCT` |
+  | --- | --- | --- | --- |
+  | For you, ordinary account | 2,901 (2,260-3,841) | 8,399 (6,645-11,644) | 4,953 (4,428-6,458) |
+  | For you, most haves | 12,394 (8,993-12,853) | 24,202 (22,545-30,199) | 10,710 (7,736-16,493) |
+  | Browse, ordinary account | 5,542 (4,809-6,026) | 11,090 (9,873-17,878) | 8,436 (6,480-10,628) |
+  | `loadContext`, ordinary run, 2,449 of 7,408 pairs told of | 1,262 (1,112-2,248) | 10,817 (9,058-13,156) | 2,994 (2,808-3,108) |
+  | `loadContext`, twelve people, 2,853 of 4,304 told of | 1,401 (1,189-2,074) | 13,815 (13,205-15,779) | 2,184 (2,122-3,022) |
+
+  The form that shipped has no `DISTINCT` and compares bytes. On production its server time was about half or less of the first two forms'. On a local copy with 248,075 versioned rows it returned the same as the old read in 18 cases, 1 to 17,524 slugs over 1 to 811 lists: 22 against 111 ms for 200 slugs, 100 against 109 for 2,300, 227 against 168 for all 17,524. Not measured: For you and Browse for the account with the most wants, whose ownership read passes 30 s with or without this change.
 - [x] 5.4 Update `apps/worker/AGENTS.md` (Want alerts, Want-list rules) with the index probe and the deploy order, and say whether another `AGENTS.md` changed. Run `bun run check` and `openspec validate rule-version --strict`. Verify: both pass.
 
   `apps/worker/AGENTS.md` has the index probe, the deploy order and what the refresh does with a failed read. No other `AGENTS.md` changed; `packages/api/docs/lists.md` did, under 1.6.

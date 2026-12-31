@@ -107,7 +107,7 @@ Pairs of a versioned want that were told of still leave the query and are droppe
 
 **The rule named beside a match.** `ruleRows` in `wantIndexes` becomes keyed by match key. Otherwise a reprint could be shown as matched through the Original rule beside the RS one.
 
-`fetchExactWants` stays as it is. It reads every versioned row of the lists asked and filters in JS: 0.5 s in Postgres for all 247,240, plus the transfer. No one page asks for all of them, but the alert job can, every 5 minutes. Task 5.3 times it. If it is too slow, joining the slugs in as a table is the next step, not a new index.
+**`fetchExactWants`.** It read every versioned row of the lists asked and filtered in JS. Timed on production as if all 372 rules had a version (task 5.3), that was about 200,000 rows for one For you, and 190,405 for an ordinary alert run that needed none of them. The cost is the rows sent, not the read. So the asked slugs are joined in as an array, without `DISTINCT`, since `exactWantsOf` drops repeats, and compared under `COLLATE "C"`, or Postgres sorts both sides by language. `= ANY(slugs)` stays out: it took 42 to 69 ms to find nothing, against 2 to 6 ms joined. Joining (list, slug) pairs took 348 to 974 ms.
 
 ### 7. The interface
 
