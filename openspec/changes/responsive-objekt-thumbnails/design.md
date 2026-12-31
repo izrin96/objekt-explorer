@@ -142,7 +142,7 @@ Every thumbnail has its width before it loads: a card fills a box with a fixed r
 
 ### 6. The job writes and cleans four files
 
-`processOne` encodes the three widths from the 2x image it already has, uploads them with the rest and adds their keys to `uploaded`, so a failure removes them too. When it deletes a replaced thumbnail, it deletes the three names after it as well; deleting a key that does not exist is no error in S3 (assumed for R2), and `deleteQuietly` only logs one. `processBackOnly` does not touch the thumbnail and stays as it is.
+`processOne` encodes the three widths from the 2x image it already has, uploads them with the rest and adds their keys to `uploaded`, so a failure removes them too. When it deletes a replaced thumbnail, it deletes the three names after it as well; deleting a key that does not exist is no error in S3 (assumed for R2), and `deleteQuietly` only logs one. The clean-up after a failure waits until every upload has ended, or one still running would land after it; a key joins `uploaded` before its upload, since one that times out may have been stored. `processBackOnly` does not touch the thumbnail and stays as it is.
 
 The encodes take about 7 ms each (measured on a Mac).
 
@@ -153,6 +153,8 @@ The encodes take about 7 ms each (measured on a Mac).
 - Without `APPLY=1` it prints the count for each width and stops. That is also the check before the web is merged: it must print 0. It lists the bucket and never asks for a file's URL, since the CDN may keep a 404 for some minutes (assumed).
 - With `APPLY=1` it reads each collection's 583 px file from the media URL, encodes what is missing and uploads it, five collections at a time. `LIMIT=100` stops after 100 collections and prints the time they took.
 - One that fails is logged and left for the next run. The exit code is 1 while any is missing.
+- It refuses, with exit code 1, when no row names a stored thumbnail or when one is on another host than `S3_PUBLIC_URL`: a 0 would then prove nothing.
+- It reads the rows before it lists the bucket. The other way round, a thumbnail the job stored in between would look incomplete, and its files would be uploaded again.
 
 It can stop anywhere and be run again: it changes no row, replaces no file and deletes nothing, and until the web is merged nobody asks for the small files. If the job replaces a thumbnail while the script works on it, the script leaves up to three files that no row names, and the sweeper removes them.
 
@@ -165,7 +167,7 @@ The small files are made from a file that was already compressed once. Side by s
 ## Risks / Trade-offs
 
 - [A small file is missing: the browser shows a broken picture and does not try another] → The web is merged only after the script prints 0, and the job uploads before the row changes. The script can be run at any time to check.
-- [An older worker writes to the same table; whether staging's does is not known] → Its rows have no small files. Every worker that writes there runs the first merge before the script does.
+- [An older worker writes to the same table] → Its rows have no small files. Staging's worker was found not running on the server on 2026-12-31, so no older worker writes today. One that is started must have this change first.
 - [A restart of the web starts the new build too early] → That is why the web is a merge of its own.
 - [An open tab from before the release] → It asks for the 583 px file, which is still there.
 
