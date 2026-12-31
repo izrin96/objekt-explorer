@@ -7,7 +7,6 @@ import { postRatioText } from "@/features/list/ratio-text";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
-/** A post's ratio: "2:1" to the eye alone, then its words for everyone. */
 export function PostRatioWords({
   ratio,
   badgeClassName,
@@ -46,7 +45,7 @@ export function TradeSides({
   return (
     <div className="grid grid-cols-1 items-start gap-2 @3xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
       {first}
-      <div className="flex items-center gap-1.5 self-center justify-self-center @3xl:max-w-24 @3xl:flex-col @3xl:gap-1 @3xl:text-center">
+      <div className="flex items-center gap-1.5 self-center justify-self-center @3xl:max-w-28 @3xl:flex-col @3xl:gap-1 @3xl:text-center">
         <ArrowsLeftRightIcon
           aria-hidden
           className="text-muted-foreground size-4 shrink-0 rotate-90 @3xl:rotate-0"
@@ -54,7 +53,7 @@ export function TradeSides({
         {ratio ? (
           <PostRatioWords
             ratio={ratio}
-            className="text-muted-foreground text-xs text-balance in-[:lang(ko)]:break-keep"
+            className="text-muted-foreground text-xs text-balance break-keep"
           />
         ) : null}
       </div>
