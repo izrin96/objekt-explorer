@@ -25,13 +25,25 @@ const line = (give: number | null, get: number | null): RatioLineState => ({
   kind: "line",
   ratio: { give, get },
 });
+const typed = (give: number, get: number) => ({ give, get, typed: true }) as const;
+const NO_RATIO = { give: 1, get: 1 };
 const sends = (over: Partial<Facts>, typed: TypedRatio = null) =>
   ratioToSend(ratioLineOf(facts(over), typed));
 
 describe("ratioLineOf", () => {
   test("a new post with no ratio anywhere has none, and says so when saved", () => {
     expect(ratioLineOf(facts(), null)).toEqual({ kind: "none" });
-    expect(sends({})).toEqual({ give: 1, get: 1 });
+    expect(sends({})).toEqual(NO_RATIO);
+    expect(sends({}, "none")).toEqual(NO_RATIO);
+    expect(sends({ says: "none" })).toEqual(NO_RATIO);
+  });
+
+  test("a line left at 1 and 1 is 1 for 1, before and after it is saved", () => {
+    expect(sends({}, { give: 1, get: 1 })).toEqual(typed(1, 1));
+    expect(sends({ says: "none" }, { give: 1, get: 1 })).toEqual(typed(1, 1));
+    expect(sends({ says: { give: 1, get: 1 } })).toEqual(typed(1, 1));
+    expect(sends({ says: { give: 1, get: 1 } }, "none")).toEqual(NO_RATIO);
+    expect(sends({ have: 2 }, { give: 1, get: 1 })).toEqual(typed(1, 1));
   });
 
   test("a followed list fills it, Has before Wants", () => {
@@ -51,28 +63,30 @@ describe("ratioLineOf", () => {
   });
 
   test("an old post with one side set shows it and saves it", () => {
-    expect(sends({ have: 3, keepsLists: true })).toEqual({ give: 1, get: 3 });
-    expect(sends({ want: 3, keepsLists: true })).toEqual({ give: 3, get: 1 });
+    expect(sends({ have: 3, keepsLists: true })).toEqual(typed(1, 3));
+    expect(sends({ want: 3, keepsLists: true })).toEqual(typed(3, 1));
   });
 
   test("an old post with both sides set keeps them, and a save leaves them", () => {
     const old = { have: 2, want: 3, keepsLists: true };
     expect(ratioLineOf(facts(old), null)).toEqual({ kind: "both", have: 2, want: 3 });
     expect(sends(old)).toBeUndefined();
-    expect(sends(old, { give: 1, get: 2 })).toEqual({ give: 1, get: 2 });
-    expect(sends(old, "none")).toEqual({ give: 1, get: 1 });
+    expect(sends(old, { give: 1, get: 2 })).toEqual(typed(1, 2));
+    expect(sends(old, { give: 1, get: 1 })).toEqual(typed(1, 1));
+    expect(sends(old, "none")).toEqual(NO_RATIO);
     expect(ratioLineOf(facts({ ...old, keepsLists: false }), null)).toEqual(line(1, 2));
   });
 
   test("a Sell or Buy post has no line, and what was typed is there when it swaps again", () => {
-    const typed = { give: 2, get: 1 };
-    expect(ratioLineOf(facts({ swap: false, have: 2 }), typed)).toEqual({ kind: "off" });
-    expect(sends({ swap: false, have: 2 }, typed)).toBeUndefined();
-    expect(ratioLineOf(facts({ have: 2 }), typed)).toEqual(line(2, 1));
+    const ratio = { give: 2, get: 1 };
+    expect(ratioLineOf(facts({ swap: false, have: 2 }), ratio)).toEqual({ kind: "off" });
+    expect(sends({ swap: false, have: 2 }, ratio)).toBeUndefined();
+    expect(ratioLineOf(facts({ have: 2 }), ratio)).toEqual(line(2, 1));
   });
 
   test("an emptied field counts as 1", () => {
-    expect(sends({}, { give: null, get: 3 })).toEqual({ give: 1, get: 3 });
+    expect(sends({}, { give: null, get: 3 })).toEqual(typed(1, 3));
+    expect(sends({}, { give: null, get: null })).toEqual(typed(1, 1));
   });
 });
 
@@ -86,9 +100,14 @@ describe("ratioChanged", () => {
     expect(ratioChanged(said, "none")).toBe(true);
   });
 
-  test("an opened line left at 1 and 1 is no change", () => {
-    expect(ratioChanged(facts(), { give: 1, get: 1 })).toBe(false);
+  test("1 for 1 and no ratio differ", () => {
+    const one = { give: 1, get: 1 };
+    expect(ratioChanged(facts(), one)).toBe(true);
+    expect(ratioChanged(facts({ says: "none" }), one)).toBe(true);
+    expect(ratioChanged(facts({ says: one }), one)).toBe(false);
+    expect(ratioChanged(facts({ says: one }), "none")).toBe(true);
     expect(ratioChanged(facts(), "none")).toBe(false);
+    expect(ratioChanged(facts({ says: "none" }), "none")).toBe(false);
   });
 
   test("Set one ratio is a change as it stands", () => {
@@ -106,7 +125,7 @@ describe("sideFollows", () => {
     const pair = { give: 3, get: 1 };
     expect(sideFollows({ kind: "line", ratio: pair }, "have")).toEqual(pair);
     expect(sideFollows({ kind: "line", ratio: pair }, "want")).toEqual(pair);
-    expect(sideFollows({ kind: "line", ratio: { give: 1, get: null } }, "want")).toBeNull();
+    expect(sideFollows(line(1, null), "want")).toEqual({ give: 1, get: 1 });
     expect(sideFollows({ kind: "none" }, "have")).toBeNull();
     expect(sideFollows({ kind: "both", have: 2, want: 3 }, "want")).toBe(3);
   });
@@ -155,9 +174,12 @@ describe("offersMeet", () => {
     expect(offersMeet(line(null, 3), hasOnly)).toEqual({ give: 1, get: 3 });
   });
 
-  test("nothing at 1 and 1, typed or left empty, or with no line", () => {
-    expect(offersMeet(line(1, 1), both)).toBeNull();
-    expect(offersMeet(line(null, null), both)).toBeNull();
+  test("1 and 1 as any ratio, typed or left empty", () => {
+    expect(offersMeet(line(1, 1), both)).toEqual({ give: 1, get: 1 });
+    expect(offersMeet(line(null, null), both)).toEqual({ give: 1, get: 1 });
+  });
+
+  test("nothing with no line", () => {
     expect(offersMeet({ kind: "none" }, both)).toBeNull();
     expect(offersMeet({ kind: "off" }, both)).toBeNull();
   });

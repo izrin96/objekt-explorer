@@ -67,6 +67,8 @@ Writers:
 
 - **Null, null:** the owner never said, and the post reads its lists' Ratio for all on each tile, as every post did before the columns.
 - **1, 1:** the owner said it has no ratio, so it is never enforced. It is not the same as null, or removing the ratio would bring a list's back.
+- **1, null:** 1 for 1. Every build from before it stores 1, 1 for "no ratio", so 1, 1 can't be read as a ratio; it reads a null as never said, and its saves write both columns. A query by hand for posts with a ratio must name this form.
+- **`savedRatio`** (`lib/trade-post-save.ts`) alone turns a save into these. 1 and 1 in the input is 1 for 1 only with `typed`, which the composer sends with its ratio line; without it, as from an older tab, it is none.
 - **`postRatioOf`** (`schemas/trade-ratio.ts`) is the only reader. It ignores the columns of a Sell or Buy post, whose deal is a price: a build from before the columns leaves them there when it changes a post's kind. `savePost` stores null for one, and keeps the stored pair when the input names no `ratio`, which is what an older tab sends. Saving a ratio bumps nothing.
 - **An entry's own ratio and its list's stay apart in the cached entries.** `assemblePost` and `fullSide` put the list's on the tiles only for a post that never said its own, since the post's ratio is not in the cache.
 - **Tiles with their own ratio lead their rank** (match, near match, the rest) in `rankedStacks`, or their chips would hide behind "+N". Not on a side whose list's ratio is on every tile.

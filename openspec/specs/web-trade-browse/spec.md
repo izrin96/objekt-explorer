@@ -2710,7 +2710,7 @@ A post SHALL count as having nothing left from its entries alone. A post whose e
 - **THEN** it reads Listed, if it isn't idle
 
 ### Requirement: One ratio for a post
-A Swap post SHALL be able to carry one ratio, two whole numbers from 1 to 99: any so many of the owner's objekts for so many of the other's, either way. The numbers SHALL stay as typed, never reduced. Only 1 and 1 SHALL be no ratio. Every objekt and rule on both sides SHALL follow it unless it has its own ratio (see `web-lists` Trade ratio) or is in a set. It SHALL change no match, count, ring or alert. New offers SHALL meet it (see `web-trade-offers`).
+A Swap post SHALL be able to carry one ratio, two whole numbers from 1 to 99: any so many of the owner's objekts for so many of the other's, either way. The numbers SHALL stay as typed, never reduced. 1 and 1 SHALL be a ratio like any other. Every objekt and rule on both sides SHALL follow it unless it has its own ratio (see `web-lists` Trade ratio) or is in a set. It SHALL change no match, count, ring or alert. New offers SHALL meet it (see `web-trade-offers`).
 
 #### Scenario: Swap in fours
 - **WHEN** the owner gives a post the ratio 4 for 4
@@ -2721,7 +2721,11 @@ A Swap post SHALL be able to carry one ratio, two whole numbers from 1 to 99: an
 - **THEN** the post shows "6:2", named "Any 6 for 2 of yours"
 
 #### Scenario: One for one
-- **WHEN** the owner types 1 and 1 and saves
+- **WHEN** the owner activates Add ratio and saves with 1 and 1
+- **THEN** the post shows "1:1", named "Any 1 for 1 of yours"
+
+#### Scenario: None added
+- **WHEN** the owner posts without activating Add ratio
 - **THEN** the post has no ratio and shows no badge
 
 #### Scenario: An offer below it
@@ -2733,7 +2737,7 @@ A Swap post SHALL be able to carry one ratio, two whole numbers from 1 to 99: an
 - **THEN** the set still reads "Set of 4 · wants 6"
 
 ### Requirement: Ratio line in the composer
-On a Swap post, with Has, Wants or both, the preview SHALL offer Add ratio above its sides. It SHALL open one line, "I give [1]" and "I get [1]", with two number fields and Remove ratio. The line SHALL be saved with Post or Save, never at once. An emptied field SHALL count as 1. A Sell or Buy post SHALL offer no line, since its deal is its price or the money it pays, also when it takes swaps.
+On a Swap post, with Has, Wants or both, the preview SHALL offer Add ratio above its sides. It SHALL open one line, "I give [1]" and "I get [1]", with two number fields and Remove ratio. The line SHALL be saved with Post or Save, never at once. An emptied field SHALL count as 1, also when both are empty; only Remove ratio takes the ratio away. A Sell or Buy post SHALL offer no line, since its deal is its price or the money it pays, also when it takes swaps.
 
 #### Scenario: Most posts
 - **WHEN** the viewer opens New post
@@ -2745,7 +2749,7 @@ On a Swap post, with Has, Wants or both, the preview SHALL offer Add ratio above
 
 #### Scenario: As others see it
 - **WHEN** the line reads "I give 2, I get 1"
-- **THEN** the badge "2:1" shows with it, and at 1 and 1 none does
+- **THEN** the badge "2:1" shows with it, and at 1 and 1 "1:1" does
 
 #### Scenario: Only Wants
 - **WHEN** the viewer picks Swap with only Wants
@@ -2766,6 +2770,18 @@ On a Swap post, with Has, Wants or both, the preview SHALL offer Add ratio above
 #### Scenario: Screen reader
 - **WHEN** a screen reader user reaches the two fields
 - **THEN** they are read as "I give" and "I get", and each button as one fewer or one more of it
+
+#### Scenario: Left as it opens
+- **WHEN** the viewer activates Add ratio, changes neither number, and posts
+- **THEN** "1:1" and the text about what offers must give showed with the fields from the start, and the post trades any 1 for 1
+
+#### Scenario: Both fields emptied
+- **WHEN** the viewer empties both fields and posts
+- **THEN** the post trades any 1 for 1, as the badge beside the fields said
+
+#### Scenario: Added in Edit post
+- **WHEN** the owner of a post with no ratio opens Edit post and activates Add ratio
+- **THEN** Save is enabled at 1 and 1, and disabled again after Remove ratio
 
 ### Requirement: A followed list fills the ratio line
 While the ratio line has not been touched and the post has never said its ratio, picking a list with its own "Ratio for all" for a side SHALL fill the line with it before Post: a have list's 2 as "I give 1, I get 2", a want list's 2 as "I give 2, I get 1". When both sides' lists have one, Has SHALL fill it. The list SHALL keep its own number (see `web-lists` The ratio a list goes by).
@@ -3078,18 +3094,22 @@ While the post takes swaps (a Swap post, or Sell with "Also open to swaps") and 
 - **THEN** Wants shows that the post takes money only and Add "Open to other offers", and the post is still closed
 
 ### Requirement: What the ratio does, in the composer
-Under the composer's ratio line, one line of text SHALL say what a ratio does: "Offers must give at least {get} for any {give} of yours, or pay a top-up." It SHALL follow the two numbers as they are typed, an empty field counting as 1, and a screen reader SHALL hear it with the fields. It SHALL not show at 1 and 1, or on a post with only Wants, where no offer is held to the ratio.
+Under the composer's ratio line, one line of text SHALL say what a ratio does: "Offers must give at least {get} for any {give} of yours, or pay a top-up." It SHALL follow the two numbers as they are typed, an empty field counting as 1, and a screen reader SHALL hear it with the fields. It SHALL show at 1 and 1 as at any ratio. It SHALL not show with no ratio, or on a post with only Wants, where no offer is held to the ratio.
 
 #### Scenario: Two for one
 - **WHEN** the line reads "I give 2, I get 1"
 - **THEN** the text reads "Offers must give at least 1 for any 2 of yours, or pay a top-up."
+
+#### Scenario: One for one
+- **WHEN** the owner activates Add ratio and the line reads "I give 1, I get 1"
+- **THEN** the text reads "Offers must give at least 1 for any 1 of yours, or pay a top-up."
 
 #### Scenario: Typed the wrong way round
 - **WHEN** the owner wants 2 for each of theirs and types "I give 2, I get 1"
 - **THEN** the text tells them that offers need to give only 1 for any 2
 
 #### Scenario: No ratio
-- **WHEN** both numbers are 1, or the owner removes the ratio
+- **WHEN** the owner has added no ratio, or removes it
 - **THEN** the text does not show
 
 #### Scenario: Only Wants
@@ -3303,3 +3323,26 @@ From `md` up, the Version dropdown SHALL sit on the filter row, after the facets
 
 - **WHEN** the same viewer opens `/trade?version=reprint`
 - **THEN** the dropdown shows RS, the feed says that no post fits the filters, and Reset lists every post with an idntt objekt
+
+### Requirement: Posts saved with no ratio
+A post saved with no ratio before 1 and 1 was a ratio SHALL have none, whether or not its owner had typed 1 and 1, until its owner sets one. A save that a page opened before then sends for "no ratio" SHALL never give a post the ratio 1 for 1.
+
+#### Scenario: Saved before
+- **WHEN** a post was saved with 1 and 1 before 1 for 1 was a ratio
+- **THEN** it shows no badge, its composer offers Add ratio, and no offer on it is refused for giving too few
+
+#### Scenario: Renamed after
+- **WHEN** the owner of that post opens Edit post, changes only the name and saves
+- **THEN** it still has no ratio
+
+#### Scenario: Set after
+- **WHEN** the owner activates Add ratio and saves with 1 and 1
+- **THEN** the post shows "1:1"
+
+#### Scenario: A tab from before
+- **WHEN** a page opened before 1 for 1 was a ratio saves a post without a ratio
+- **THEN** the post has none
+
+#### Scenario: A tab from before, on a post at 1 for 1
+- **WHEN** such a page saves another change to a post that has the ratio 1 for 1 by now
+- **THEN** the post has no ratio after it: that page can't say which of the two it means, and no offer is refused by mistake

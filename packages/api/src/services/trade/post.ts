@@ -16,7 +16,7 @@ import {
   postHolding,
   postsOf,
 } from "../../schemas/trade-post";
-import type { PostRatio } from "../../schemas/trade-ratio";
+import type { SentRatio } from "../../schemas/trade-ratio";
 import { type LockedPosts, lockPosts, lockTradeLists, touchList, writePosts } from "../list/shared";
 import { bumpTradeVersions } from "../moderation/safety-cache";
 import { draftGroupOf } from "./draft-group";
@@ -49,7 +49,7 @@ export async function savePost(
     description?: string | null;
     name?: string | null;
     openToOffers?: boolean;
-    ratio?: PostRatio;
+    ratio?: SentRatio;
     again?: number;
   },
 ) {

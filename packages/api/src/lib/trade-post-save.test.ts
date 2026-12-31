@@ -234,7 +234,13 @@ describe("savedRatio", () => {
   test("absent keeps a Swap post's, Post again included, and a sent one is stored as typed", () => {
     expect(savedRatio("swap", undefined)).toBeUndefined();
     expect(savedRatio("swap", pair)).toEqual({ ratioGive: 2, ratioGet: 1 });
-    expect(savedRatio("swap", { give: 1, get: 1 })).toEqual({ ratioGive: 1, ratioGet: 1 });
+    expect(savedRatio("swap", { ...pair, typed: true })).toEqual({ ratioGive: 2, ratioGet: 1 });
+  });
+
+  test("1 and 1 is no ratio, which is all a tab from before can say, unless it was typed", () => {
+    const one = { give: 1, get: 1 };
+    expect(savedRatio("swap", one)).toEqual({ ratioGive: 1, ratioGet: 1 });
+    expect(savedRatio("swap", { ...one, typed: true })).toEqual({ ratioGive: 1, ratioGet: null });
   });
 
   test("a Sell or Buy post holds none, whatever is sent", () => {
@@ -242,6 +248,7 @@ describe("savedRatio", () => {
     for (const kind of ["sell", "buy"] as const) {
       expect(savedRatio(kind, undefined)).toEqual(none);
       expect(savedRatio(kind, pair)).toEqual(none);
+      expect(savedRatio(kind, { give: 1, get: 1, typed: true })).toEqual(none);
     }
   });
 });

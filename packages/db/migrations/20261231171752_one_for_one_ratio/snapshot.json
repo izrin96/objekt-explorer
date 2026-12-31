@@ -1,0 +1,40 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d9471bd0-b3a6-4f2d-b6ba-07bd9d00ad73",
+  "prevIds": [
+    "3cd2e0fa-73f5-43bc-a057-f6a9be5838f9"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "trade_post"
+      ],
+      "writes": [
+        "s|ck|public.trade_post.trade_post_ratio_both"
+      ],
+      "reads": [
+        "n|tbl|public.trade_post",
+        "n|sch|public",
+        "n|col|public.trade_post.ratio_give",
+        "n|col|public.trade_post.ratio_get",
+        "e|col|public.trade_post.ratio_give",
+        "e|col|public.trade_post.ratio_get"
+      ],
+      "sqlHash": "da3322fbbb7d96e8"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"trade_post\",\"trade_post_ratio_both\"]",
+      "set": {
+        "value": "(\"ratio_give\" IS NULL) = (\"ratio_get\" IS NULL) OR (\"ratio_give\" = 1 AND \"ratio_get\" IS NULL)"
+      }
+    }
+  ]
+}

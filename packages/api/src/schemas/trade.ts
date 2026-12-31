@@ -489,8 +489,11 @@ export const savePostInputSchema = z
     name: postNameSchema.nullish(),
     /** the Want item "Open to other offers"; absent keeps the post's, and a new post is open */
     openToOffers: z.boolean().optional(),
-    /** a Swap post's, 1 and 1 for none; absent keeps the stored one, as an open tab sends none */
-    ratio: postRatioSchema.optional(),
+    /**
+     * A Swap post's; absent keeps the stored one, as an open tab sends none. 1 and 1 is no ratio
+     * unless `typed`: a tab from before 1 for 1 was a ratio sends it for every post without one.
+     */
+    ratio: postRatioSchema.extend({ typed: z.literal(true).optional() }).optional(),
   })
   .refine((input) => input.again === undefined || !input.replaces, {
     path: ["again"],
