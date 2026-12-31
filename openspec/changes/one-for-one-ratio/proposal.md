@@ -49,4 +49,4 @@ None.
 - `packages/api`: `schemas/trade-ratio.ts`, `schemas/trade.ts` (one optional field of `savePost`), `lib/trade-post-save.ts`.
 - `apps/web`: `features/trade/composer/` (`ratio-line.ts`, `ratio-line-item.tsx`).
 - Docs of both packages. No message changes, and no worker deploy.
-- Open changes: none touches the same requirements. `picker-own-filters`, `trade-row-hints` and `trade-version-filter` change others in `web-trade-browse`, `picker-own-filters` in `web-trade-offers`, `social-cards` in `web-lists`, and `limit-scraper-reads`, `collection-list-edge-cache`, `market-by-version` and `trade-version-filter` in `api-openapi`.
+- Open changes: none touches the same requirements. `picker-own-filters` and `trade-row-hints` change others in `web-trade-browse`, `picker-own-filters` in `web-trade-offers`, `social-cards` in `web-lists`, and `limit-scraper-reads`, `collection-list-edge-cache` and `market-by-version` in `api-openapi`.
