@@ -87,19 +87,23 @@ export function mapStrings(value: unknown, change: (text: string) => string): un
   );
 }
 
-const ENV_FILE = /(^|[/<=@])\.env(\.local|\.?[*?{].*)?$/;
+const ENV_FILE = /(^|[/<=@{,])\.env(\.local|\.?[*?{].*)?([,}].*)?$/;
+const NAMES_WITHOUT_READING = /^--(env-file(-if-exists)?|exclude)$/;
 const PRINTS_NO_CONTENT = new Set([
-  ...["ls", "eza", "stat", "test", "[", "[[", "touch", "chmod", "rm"],
+  ...["ls", "eza", "stat", "wc", "cmp", "test", "[", "[[", "touch", "chmod", "rm"],
   ...["source", ".", "export", "echo", "printf", "git"],
 ]);
 
 export function readsEnvFile(command: string): boolean {
-  return commandsIn(command, "/").some(
-    ({ words }) =>
-      !PRINTS_NO_CONTENT.has(words[0]) &&
-      words.some(
-        (word, at) =>
-          ENV_FILE.test(word) && !/^--(env-file|exclude)/.test(word) && words[at - 1] !== "--env-file",
-      ),
-  );
+  return commandsIn(command, "/").some(({ words }) => {
+    const [program, ...args] = words;
+    if (/^(ba|z)?sh$/.test(program) && args.some(readsEnvFile)) return true;
+    if (program === "cp" && args.at(-2)?.endsWith(".env.example")) return false;
+    if (PRINTS_NO_CONTENT.has(program) && !args.includes("--no-index")) return false;
+    return words.some(
+      (word, at) =>
+        ENV_FILE.test(word) &&
+        ![words[at - 1] ?? "", word.split("=")[0]].some((flag) => NAMES_WITHOUT_READING.test(flag)),
+    );
+  });
 }
