@@ -1,4 +1,3 @@
-import { db } from "@repo/db";
 import { UNDECIDED_MS } from "@repo/lib/reprint";
 
 import type { MarketSummaryEntry } from "../../schemas/market";
@@ -7,7 +6,6 @@ import { redis, redisFailOpen } from "../redis";
 import { reprintableSlugs } from "../trade/feed/reprints";
 import { fetchMarketSummary } from "./aggregate";
 import { getUsdRates } from "./currency-rates";
-import { listingVersions } from "./versions";
 
 const SUMMARY_KEY = "market:summary:3";
 const SUMMARY_FRESH_SECONDS = 60;
@@ -75,12 +73,8 @@ function buildSummary(version: string): Promise<MarketSummaryEntry[]> {
   const running = building.get(version);
   if (running) return running;
   const pending = (async () => {
-    const reprintable = await reprintableSlugs();
-    const [rates, marks] = await Promise.all([
-      getUsdRates(),
-      listingVersions(db, reprintable, Date.now() - UNDECIDED_MS),
-    ]);
-    const entries = await fetchMarketSummary(rates, reprintable, marks);
+    const [rates, reprintable] = await Promise.all([getUsdRates(), reprintableSlugs()]);
+    const entries = await fetchMarketSummary(rates, reprintable, Date.now() - UNDECIDED_MS);
     const stored: StoredSummary = { at: Date.now(), version, entries };
     local = stored;
     await redisFailOpen("market summary", () =>

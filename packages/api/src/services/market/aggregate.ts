@@ -5,9 +5,10 @@ import { type ObjektVersion, REPRINT_2026 } from "@repo/lib/reprint";
 import { and, eq, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
 import { alias, type AnyPgColumn } from "drizzle-orm/pg-core";
 
-import { type ListingVersions, versionsField } from "../../lib/listing-versions";
+import { type ListingVersions, summaryEntries } from "../../lib/listing-versions";
 import type { MarketSummaryEntry } from "../../schemas/market";
 import { notTradeSanctioned } from "../moderation/safety";
+import { versionsOfCopies } from "../objekt/reprint";
 
 export function usdPriceExpr(
   rates: Record<string, number>,
@@ -101,7 +102,7 @@ export const listingVersion = sql`CASE WHEN r.slug IS NULL OR ${listEntries.crea
 export const onlyVersion = (which: ObjektVersion) =>
   sql`FILTER (WHERE ${listingVersion} = ${which})`;
 
-/** Joined, because `= ANY` over the tokens is several times slower on the full summary. */
+/** Joined, because `= ANY` over the tokens is several times slower on every listing at once. */
 export function versionJoins(reprintable: string[], marks: ListingVersions) {
   return {
     reprintable: [
@@ -118,41 +119,32 @@ export function versionJoins(reprintable: string[], marks: ListingVersions) {
 export async function fetchMarketSummary(
   rates: Record<string, number>,
   reprintable: string[],
-  marks: ListingVersions,
+  undecidedSince: number,
 ): Promise<MarketSummaryEntry[]> {
-  const figuresOf = (which: ObjektVersion) => {
-    const only = onlyVersion(which);
-    return {
-      count: sql<number>`(count(*) ${only})::int`,
-      minPrice: sql<number | null>`min(${pricedUsd(rates)}) ${only}`,
-      hasQyop: sql<boolean>`coalesce(bool_or(${listEntries.isQyop}) ${only}, false)`,
-      listedAt: sql<number | null>`extract(epoch from max(${listEntries.createdAt}) ${only})::int`,
-    };
-  };
-  const joins = versionJoins(reprintable, marks);
-
+  // which collections can be a reprint is left to summaryEntries: asked here, it takes four times as long
   const rows = await db
     .select({
       slug: sql<string>`${listEntries.collectionSlug}`,
-      count: sql<number>`count(*)::int`,
-      minPrice: sql<number | null>`min(${pricedUsd(rates)})`,
-      hasQyop: sql<boolean>`bool_or(${listEntries.isQyop})`,
-      listedAt: sql<number>`extract(epoch from max(${listEntries.createdAt}))::int`,
-      allOriginal: sql<boolean>`bool_and(${listingVersion} = 'original')`,
-      original: figuresOf("original"),
-      reprint: figuresOf("reprint"),
+      recentCopy: sql<
+        string | null
+      >`CASE WHEN ${listEntries.createdAt} >= ${REPRINT_2026.opensAt}::timestamptz THEN ${listEntries.objektId} END`.as(
+        "recent_copy",
+      ),
+      figures: {
+        count: sql<number>`count(*)::int`,
+        minPrice: sql<number | null>`min(${pricedUsd(rates)})`,
+        hasQyop: sql<boolean>`bool_or(${listEntries.isQyop})`,
+        listedAt: sql<number>`extract(epoch from max(${listEntries.createdAt}))::int`,
+      },
     })
     .from(listEntries)
     .innerJoin(lists, eq(listEntries.listId, lists.id))
-    .leftJoin(...joins.reprintable)
-    .leftJoin(...joins.marks)
     .where(countedListings(rates))
-    .groupBy(listEntries.collectionSlug);
+    .groupBy(listEntries.collectionSlug, sql`recent_copy`);
 
-  return rows.map(({ allOriginal, original, reprint, ...both }) => ({
-    ...both,
-    ...versionsField(allOriginal, original, reprint),
-  }));
+  const slugs = new Set(reprintable);
+  const recentCopies = rows.flatMap((row) => (slugs.has(row.slug) && row.recentCopy) || []);
+  return summaryEntries(rows, slugs, await versionsOfCopies(recentCopies, undecidedSince));
 }
 
 type Executor = Pick<typeof db, "select">;
