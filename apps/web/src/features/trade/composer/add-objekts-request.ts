@@ -27,7 +27,6 @@ export function addObjektsRequest(list: AddList, keys: readonly string[], price:
   });
 }
 
-/** What was ticked and typed in a side's Add objekts, kept while the composer is open. */
 export type Kept<T> = { ticked: ReadonlyMap<string, T>; price: AddPrice };
 
 export const NOTHING_KEPT: Kept<never> = {
@@ -35,7 +34,7 @@ export const NOTHING_KEPT: Kept<never> = {
   price: { price: null, isQyop: false, note: "" },
 };
 
-/** Ticks the side has not come to hold: a tick's key is a copy's token id or a collection slug. */
+/** A tick's key is a copy's token id or a collection slug, so `held` takes both. */
 export function withoutHeld<T>(
   ticked: ReadonlyMap<string, T>,
   held: Iterable<string>,

@@ -25,7 +25,7 @@ export function sideProfile(draft: SideDraft, profiles: readonly { address: stri
   return draft.profileAddress ?? profiles[0]?.address ?? null;
 }
 
-/** `lists` newest first: until a currency is typed, the newest sale list's, else the one in Settings. */
+/** `lists` must come newest first. */
 export function withCurrency(
   draft: SideDraft,
   lists: readonly { listType: string; currency: string | null }[],

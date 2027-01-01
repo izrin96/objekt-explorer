@@ -9,7 +9,6 @@ import { RemoveFromListDialog } from "./remove-from-list-dialog";
 
 // The dialog stays mounted when `objekts` empties: its success handler runs after the refetch,
 // and unmounting it then would drop focus to <body>.
-/** A count of entries Trade leaves out, with Remove for those alone. Says "not transferable" unless told other words. */
 export function RemoveLeftOut({
   objekts,
   slug,
