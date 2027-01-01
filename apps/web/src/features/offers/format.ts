@@ -286,11 +286,15 @@ export function offerNotificationText(
   }
 }
 
-/** Above an hour, whole hours rounded up as `leftLabel` does: the Inbox row and the strip show that beside it. */
+/** From 1 to 24 hours, whole hours rounded up as `leftLabel` does: the Inbox row and the strip show that beside it. */
 export function expiresLabel(iso: string, now: number) {
   const at = new Date(iso).getTime();
-  const shown = at - now > HOUR_MS ? now + Math.ceil((at - now) / HOUR_MS) * HOUR_MS : at;
-  return m.offer_expires_in({ time: relativeTime(shown, now, "day") });
+  const hours = (at - now) / HOUR_MS;
+  const time =
+    hours > 1 && hours < 24
+      ? relativeTime(now + Math.ceil(hours) * HOUR_MS, now, "hour")
+      : relativeTime(at, now, "day");
+  return m.offer_expires_in({ time });
 }
 
 export function tradeNotificationText(payload: TradePayload, partner = payload.partner.name) {

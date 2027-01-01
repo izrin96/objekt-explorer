@@ -33,12 +33,14 @@ describe("expiresLabel", () => {
     expiresLabel(new Date(now + minutes * 60_000).toISOString(), now);
 
   test("hours round up, as the row and the strip do; under an hour it keeps its minutes", () => {
-    check([45, 60, 61, 140, 180].map(inMinutes)).toEqual([
+    check([45, 60, 61, 140, 180, 23.5 * 60, 35.5 * 60].map(inMinutes)).toEqual([
       "Expires in 45 minutes",
       "Expires in 1 hour",
       "Expires in 2 hours",
       "Expires in 3 hours",
       "Expires in 3 hours",
+      "Expires in 24 hours",
+      "Expires tomorrow",
     ]);
   });
 });

@@ -30,7 +30,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** "3 hours left" for an offer in its last day. `now` is null until the page has hydrated. */
 function endingSoon({ kind, until }: Deal, now: number | null) {
   if (now === null || kind !== "offer" || until === null) return null;
-  if (Date.parse(until) - now >= DAY_MS) return null;
+  const left = Date.parse(until) - now;
+  if (left <= 0 || left >= DAY_MS) return null;
   return m.offer_deadline_left({ left: leftLabel(until, now) });
 }
 
@@ -82,12 +83,12 @@ export function rowText(
   }
 }
 
-/** The Inbox preview of an offer sent with no text. */
 export function offerPreview(
   { mine, offerId, offerStatus }: ConversationRow["last"] & { offerId: number },
   deal: Deal | null,
 ) {
-  if (offerStatus !== null && offerStatus !== "open") {
+  // an older server's row has no status
+  if (offerStatus && offerStatus !== "open") {
     const status = offerStatusText({ status: offerStatus, mine, cancelReason: null });
     return `${offerNo(offerId)} · ${status}`;
   }

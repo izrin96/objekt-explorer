@@ -90,7 +90,6 @@ export function alertText(
   }
 }
 
-/** The objekts an alert's headline does not name, each once. */
 export function otherSlugs({ latest }: ListNotification["payload"]) {
   const slugs = new Set(latest.map((match) => match.collectionSlug));
   slugs.delete(latest[0]?.collectionSlug ?? "");

@@ -5,6 +5,7 @@ import { and, asc, desc, eq, gt, lt, sql } from "drizzle-orm";
 import type * as z from "zod";
 
 import { rowUnread, searchPatterns } from "../../lib/chat-rules";
+import { effectiveStatus } from "../../lib/offer-rules";
 import { HOUR_MS } from "../../lib/time";
 import { publishNotify } from "../../realtime";
 import {
@@ -54,6 +55,7 @@ type ConversationListRow = {
   card: unknown;
   offer_id: number | null;
   offer_status: OfferStatus | null;
+  offer_expires_at: string | null;
   unsent: boolean | null;
   created_at: string | null;
   incoming_id: string | null;
@@ -76,7 +78,8 @@ export async function fetchPartners(userIds: string[]) {
 
 async function selectConversationRows(me: string, scope: ReturnType<typeof sql>, limit: number) {
   const result = await db.execute<ConversationListRow>(sql`
-    SELECT page.*, last_offer.status AS offer_status, ctx.card AS context_card, (
+    SELECT page.*, last_offer.status AS offer_status,
+      last_offer.expires_at::text AS offer_expires_at, ctx.card AS context_card, (
       -- \`message_conversation_id_idx\` walks only the unread tail, at most the cap
       SELECT count(*)::int FROM (
         SELECT 1 FROM message u
@@ -164,7 +167,10 @@ async function toConversationRows(me: string, page: ConversationListRow[]) {
           body: row.unsent ? null : row.body,
           card: lastCard.objekt ? "objekt" : lastCard.post ? "post" : null,
           offerId: row.offer_id,
-          offerStatus: row.offer_status,
+          offerStatus:
+            row.offer_status && row.offer_expires_at
+              ? effectiveStatus({ status: row.offer_status, expiresAt: row.offer_expires_at }, now)
+              : null,
           createdAt: new Date(last.createdAt).toISOString(),
           unsent: row.unsent === true,
         },

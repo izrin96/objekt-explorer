@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import type { Deal, DealState } from "@repo/api/schemas/chat-deal";
 import type { OfferStatus } from "@repo/api/schemas/common/offer-status";
+import { fromPartial } from "@total-typescript/shoehorn";
 
 import { dealNo, dealTone, offerPreview, rowText, rowTone, stripText } from "./deal-text";
 
@@ -117,6 +118,7 @@ describe("time left on an open offer", () => {
       [24 * 60 - 1, "24 hours left"],
       [140, "3 hours left"],
       [20, "1 hour left"],
+      [-1, null],
     ] as const) {
       const deal = ending(state, minutes);
       expect(rowText(deal, now).trailing).toBe(left);
@@ -172,6 +174,8 @@ describe("preview of an offer with no text", () => {
 
   test("with no status, the number", () => {
     expect(offerPreview(last(null), offer("waitingThem"))).toBe("You: Sent offer O-261");
+    const { offerStatus: _, ...older } = last(null);
+    expect(offerPreview(fromPartial(older), null)).toBe("You: Sent offer O-261");
   });
 
   test.each<[OfferStatus, string]>([

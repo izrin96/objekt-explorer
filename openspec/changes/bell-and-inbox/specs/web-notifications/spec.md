@@ -296,6 +296,20 @@ A notification already sent for a post's list SHALL stay as it is, read or unrea
 - **WHEN** the user deletes `#P-017`, then opens an earlier alert for it made under Any, whose matches came from two posts
 - **THEN** For you opens on Any with Compare with on All my lists
 
+### Requirement: Can swap alerts again the same day
+
+When a match that passed the Can swap test arrives for a list that has already alerted that UTC day and whose alert is read, that alert SHALL turn unread again, move to the top of the bell and count the match, and no second alert SHALL be made. This SHALL happen each time such a match arrives, with no limit per day. A For sale, Wants to buy or unlabelled match SHALL not do so.
+
+#### Scenario: A swap after reading
+
+- **WHEN** the user read the alert for "binary hunt" with 9 matches at 10:00 UTC, and a Can swap match from rin.trades arrives at 11:00 UTC
+- **THEN** the same alert is unread at the top of the bell, counts 10 matches and leads with rin.trades's objekt, which its headline says the user can swap for
+
+#### Scenario: A sale after reading
+
+- **WHEN** the user read the alert for "bulk buys" at 10:00 UTC, and a For sale match for it arrives at 11:00 UTC
+- **THEN** the alert stays read
+
 ### Requirement: A Can swap match leads an unread alert
 
 An unread alert that counts a match that passed the Can swap test SHALL lead with the newest such match until it is read: its objekt first, its person in the headline, its label, and its target. With more than one match, the headline SHALL say the user can swap for it, not that it is the latest. An alert that counts none SHALL lead with its newest match. A read alert SHALL keep its lead until another match joins it.

@@ -38,7 +38,10 @@ export function createEffect(open: OfferParties | null, senderId: string): Creat
 }
 
 /** An open offer past `expires_at` reads as expired before any worker writes it. */
-export function effectiveStatus(offer: OfferState, now: Date): OfferStatus {
+export function effectiveStatus(
+  offer: Pick<OfferState, "status" | "expiresAt">,
+  now: Date,
+): OfferStatus {
   if (offer.status !== "open") return offer.status;
   return new Date(offer.expiresAt).getTime() <= now.getTime() ? "expired" : "open";
 }
