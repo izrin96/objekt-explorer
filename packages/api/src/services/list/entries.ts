@@ -62,6 +62,7 @@ export async function addEntries(
   from: AddSource,
   skipDups: boolean,
   pricing?: EntryPricing,
+  topUp = false,
 ): Promise<{
   rows: ListEntry[];
   skipped: number;
@@ -74,6 +75,9 @@ export async function addEntries(
   const versionable = takesVersion(list.listType, list.isProfileBind);
   const takes = holdsVersion(list.listType, list.isProfileBind);
   if (!takes && versions?.some((version) => version !== null)) refuseVersion();
+  if (topUp && list.listType !== "want") {
+    refuse("BAD_REQUEST", "list_count_list_type", "Only want lists take a count");
+  }
 
   const owner = list.isProfileBind ? list.profileAddress?.toLowerCase() : undefined;
 
@@ -149,8 +153,11 @@ export async function addEntries(
         ? [{ slug, version }]
         : [];
     });
-    const { rows, skipped, overLimit, turned } = await addWants(list.id, wants, skipDups);
-    const dropped = from.slugs.length - wants.length;
+    const { rows, skipped, overLimit, turned } = await addWants(list.id, wants, skipDups, topUp);
+    const taken = new Set(wants.map((want) => want.slug));
+    const dropped = topUp
+      ? unique(from.slugs.filter((slug) => !taken.has(slug))).length
+      : from.slugs.length - wants.length;
     return {
       rows,
       skipped: dropped + skipped,
@@ -230,6 +237,7 @@ async function addWants(
   listId: number,
   wants: { slug: string; version: ObjektVersion | null }[],
   skipDups: boolean,
+  topUp: boolean,
 ) {
   const slugs = wants.map((want) => want.slug);
   const added = await db.transaction(async (tx) => {
@@ -244,6 +252,7 @@ async function addWants(
       await handAdded(tx, listId, slugs),
       skipDups,
       wants.map((want) => want.version),
+      topUp,
     );
     await writeVersions(tx, turn);
     const rows = await insertWants(tx, listId, add);

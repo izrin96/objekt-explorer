@@ -251,6 +251,77 @@ describe("fitWants by version", () => {
   });
 });
 
+describe("fitWants topUp", () => {
+  const rs = "reprint" as const;
+  const times3 = ["a", "a", "a"];
+  const topUp = (slugs: string[], held: Parameters<typeof fitWants>[1], versions: Version[] = []) =>
+    fitWants(slugs, held, true, versions, true);
+  const plain = { slug: "a", ratio: null };
+  const nothing = { add: [], skipped: 1, overLimit: 0 };
+
+  test("wanted 1 and needed 2 adds one", () => {
+    expect(topUp(["a", "a"], [wantRow(1)])).toEqual({ add: [plain], skipped: 0, overLimit: 0 });
+  });
+
+  test("wanted 5 and needed 1 lowers nothing", () => {
+    const held = times(5, (i) => wantRow(i + 1));
+    expect(topUp(["a"], held)).toEqual(nothing);
+  });
+
+  test("not wanted and needed 3 adds three, and again nothing", () => {
+    expect(topUp(times3, []).add).toEqual([plain, plain, plain]);
+    const held = times(3, (i) => wantRow(i + 1));
+    expect(topUp(times3, held)).toEqual(nothing);
+  });
+
+  test("a collection that gained is not skipped, beside one that did not", () => {
+    const fit = topUp(["a", "a", "b", "b"], [wantRow(1), wantRow(2), wantRow(3, null, null, "b")]);
+    expect(fit).toMatchObject({ add: [{ slug: "b" }], skipped: 1 });
+  });
+
+  test("Any beside an exact version adds nothing", () => {
+    expect(topUp(times3, [wantRow(1, rs)])).toEqual(nothing);
+  });
+
+  test("Original over an Any turns it, then adds the rest", () => {
+    const original = "original" as const;
+    expect(topUp(["a", "a"], [wantRow(1)], [original, original])).toEqual({
+      add: [{ ...plain, version: original }],
+      skipped: 0,
+      overLimit: 0,
+      turn: [{ id: 1, version: original }],
+      turned: 1,
+    });
+  });
+
+  test("a turned collection that needs no more is told as changed only", () => {
+    expect(topUp(["a"], [wantRow(1), wantRow(2)], [rs])).toMatchObject({
+      add: [],
+      skipped: 0,
+      turned: 1,
+    });
+  });
+
+  test("the other version is counted on its own", () => {
+    expect(topUp(["a", "a"], [wantRow(1, rs), wantRow(2, rs)], ["original", "original"])).toEqual({
+      add: times(2, () => ({ ...plain, version: "original" as const })),
+      skipped: 0,
+      overLimit: 0,
+    });
+  });
+
+  test("the limit of 20 covers both versions", () => {
+    const held = times(19, (i) => wantRow(i + 1, "original"));
+    expect(topUp(times3, held, [rs, rs, rs])).toMatchObject({
+      add: [{ version: rs }],
+      skipped: 0,
+      overLimit: 2,
+    });
+    const full = times(20, (i) => wantRow(i + 1, "original"));
+    expect(topUp(["a"], full, [rs])).toEqual({ add: [], skipped: 0, overLimit: 1 });
+  });
+});
+
 describe("receivedRows", () => {
   const leg = (verifiedAt: number, slug = "a", userId = "me") => ({ userId, slug, verifiedAt });
   const row = (id: number, createdAt: number, { listId = 1, slug = "a", userId = "me" } = {}) => ({

@@ -130,12 +130,15 @@ export function versionChange<At>(
 /**
  * `versions` has one per slug. An exact one turns the collection's Any rows into it (`turn`, with
  * `turned` collections) before anything is added, and no Any is added beside an exact version.
+ * With `topUp` the repeats of a collection and version say how many the list should hold, whatever
+ * `skipDups` says.
  */
 export function fitWants(
   slugs: readonly string[],
   held: readonly (Omit<WantRow, "id"> & Versioned & { id?: number })[],
   skipDups: boolean,
   versions: readonly (ObjektVersion | null)[] = [],
+  topUp = false,
 ) {
   const bySlug = Map.groupBy(held, (row) => row.slug);
   const wants = new Map(
@@ -167,19 +170,40 @@ export function fitWants(
   const add: { slug: string; version?: ObjektVersion; ratio: number | null }[] = [];
   let skipped = 0;
   let overLimit = 0;
+  // counted after the turns and before any add, so a second run adds nothing
+  const heldBefore = new Map(
+    [...wants].flatMap(([slug, rows]) =>
+      [...Map.groupBy(rows, (row) => row.version)].map(
+        ([version, same]) => [wantKey(slug, version), same.length] as const,
+      ),
+    ),
+  );
+  const repeats = new Map<string, number>();
+  const over = new Set<string>();
   for (const [i, slug] of slugs.entries()) {
     const version = versions[i] ?? null;
     const rows = wants.get(slug) ?? [];
     wants.set(slug, rows);
+    const key = wantKey(slug, version);
+    const repeat = (repeats.get(key) ?? 0) + 1;
+    repeats.set(key, repeat);
     if (version === null && (named.has(slug) || hasExact(rows))) skipped++;
-    else if (skipDups && rows.some((row) => row.version === version)) {
+    else if (topUp && repeat <= (heldBefore.get(key) ?? 0)) continue;
+    else if (!topUp && skipDups && rows.some((row) => row.version === version)) {
       // a collection just turned is told as changed, not as already there too
       if (!unreported.delete(slug)) skipped++;
-    } else if (rows.length >= WANT_COUNT_MAX) overLimit++;
-    else {
+    } else if (rows.length >= WANT_COUNT_MAX) {
+      overLimit++;
+      over.add(slug);
+    } else {
       rows.push({ id: undefined, version });
       add.push({ slug, ratio: highestRatio(bySlug.get(slug) ?? []), ...(version && { version }) });
     }
+  }
+  if (topUp) {
+    // once for a collection, and only one that gained nothing
+    const gained = new Set([...unreported, ...over, ...add.map((row) => row.slug)]);
+    skipped = new Set(slugs.filter((slug) => !gained.has(slug))).size;
   }
   return { add, skipped, overLimit, ...(turned > 0 && { turn, turned }) };
 }
