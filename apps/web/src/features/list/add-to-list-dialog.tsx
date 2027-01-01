@@ -235,6 +235,7 @@ function AddToListForm({
               { ...result, untransferable: (result.untransferable ?? 0) + untransferable },
               {
                 listType: selected.listType,
+                topUp: wantOnly !== undefined,
                 version: wanted,
                 dropped,
                 owner: selected.profileAddress,

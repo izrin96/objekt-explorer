@@ -200,6 +200,11 @@ describe("addedToast", () => {
     check(toast.description).toBe(`${skippedText("1")} · ${m.want_count_use_set()}`);
   });
 
+  test("a grid's wants-only add does not, since Set count has nothing to add there", () => {
+    const toast = addedToast({ ...none, skipped: 1 }, { ...wants, topUp: true });
+    check(toast.description).toBe(skippedText("1"));
+  });
+
   test("an add to a want list that adds some and skips some does not", () => {
     const toast = addedToast({ ...none, entries: [entry("a")], skipped: 1 }, wants);
     check(toast.description).toBe(skippedText("1"));
