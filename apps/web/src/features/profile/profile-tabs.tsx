@@ -3,15 +3,24 @@ import { Link, useLocation, useNavigate, useRouter } from "@tanstack/react-route
 import { Tabs, TabsList, TabsTab } from "@/components/ui/tabs";
 import { m } from "@/paraglide/messages";
 
+import { useProfileAuthed } from "./use-profile";
+
 type Item = {
   label: () => string;
-  to: "/@{$nickname}" | "/@{$nickname}/trades" | "/@{$nickname}/progress" | "/@{$nickname}/list";
+  to:
+    | "/@{$nickname}"
+    | "/@{$nickname}/trades"
+    | "/@{$nickname}/progress"
+    | "/@{$nickname}/list"
+    | "/@{$nickname}/grids";
+  ownerOnly?: boolean;
 };
 
 const ITEMS: Item[] = [
   { label: m.profile_tabs_collection, to: "/@{$nickname}" },
   { label: m.profile_tabs_trade_history, to: "/@{$nickname}/trades" },
   { label: m.profile_tabs_progress, to: "/@{$nickname}/progress" },
+  { label: m.profile_tabs_grids, to: "/@{$nickname}/grids", ownerOnly: true },
   { label: m.profile_tabs_lists, to: "/@{$nickname}/list" },
 ];
 
@@ -23,6 +32,7 @@ export function ProfileTabs({ nickname }: { nickname: string }) {
   const router = useRouter();
   const navigate = useNavigate();
   const pathname = useLocation({ select: (state) => state.pathname });
+  const owner = useProfileAuthed();
 
   return (
     <Tabs
@@ -42,7 +52,7 @@ export function ProfileTabs({ nickname }: { nickname: string }) {
            to the scroller's width while the tabs spill past it */
         className="text-muted-foreground w-max min-w-full justify-start gap-0.5 border-b py-0 *:data-[slot=tabs-tab]:hover:bg-transparent"
       >
-        {ITEMS.map((item) => (
+        {ITEMS.filter((item) => owner || !item.ownerOnly).map((item) => (
           <TabsTab
             key={item.to}
             /* the built location, not the template with the name pasted in: a

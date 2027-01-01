@@ -154,6 +154,7 @@ const offerListKeys = [
   orpc.offer.mine.key(),
   orpc.offer.trade.key(),
   orpc.trade.tabCounts.key(),
+  orpc.offer.openLegs.key(),
 ] as const;
 
 export function invalidateOfferLists(queryClient: QueryClient) {

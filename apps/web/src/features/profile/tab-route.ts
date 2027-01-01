@@ -19,7 +19,10 @@ export const loadProfile = ({
 }) => queryClient.query({ ...profileQuery({ nickname: params.nickname }), staleTime: "static" });
 
 export const profileTabHead =
-  (title: (inputs: { nickname: string }) => string, tab?: "list" | "progress" | "trades") =>
+  (
+    title: (inputs: { nickname: string }) => string,
+    tab?: "grids" | "list" | "progress" | "trades",
+  ) =>
   ({ loaderData }: { loaderData?: Profile }) => {
     if (!loaderData) return {};
     const { address, nickname } = loaderData;

@@ -70,9 +70,16 @@ export const pinsOptions = (address: string) =>
     select: (data) => new Map(data.map((pin) => [pin.tokenId, pin.order])),
   });
 
+export const openLegsOptions = (address: string) =>
+  orpc.offer.openLegs.queryOptions({ input: { address }, staleTime: 30_000 });
+
+// one function, so a re-render doesn't make a new set and recount what reads it
+const lockedIds = (data: readonly { tokenId: string }[]) =>
+  new Set(data.map((lock) => lock.tokenId));
+
 export const locksOptions = (address: string) =>
   orpc.lockedObjekt.list.queryOptions({
     input: { address },
     refetchOnWindowFocus: false,
-    select: (data) => new Set(data.map((lock) => lock.tokenId)),
+    select: lockedIds,
   });

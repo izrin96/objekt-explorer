@@ -176,6 +176,25 @@ export function useProfileSummary() {
   };
 }
 
+/**
+ * The profile's copies as held now, whatever date or filter the address carries, beside the whole
+ * catalogue; neither until every page is in.
+ */
+export function useProfileHoldings() {
+  const { address } = useProfile();
+  const { selectedArtistIds } = useCosmoArtist();
+  const { objekts, catalogue, isPending, hasNextPage } = useOwnedPages(address, {
+    artist: selectedArtistIds,
+  });
+  const copies = useMemo(() => objekts.filter(isObjektOwned), [objekts]);
+  const ready = !isPending && !hasNextPage;
+
+  return {
+    copies: ready ? copies : undefined,
+    catalogue: ready ? catalogue.data : undefined,
+  };
+}
+
 export function useProfileCatalogue() {
   const { deferredFilters, owned: ownedPages, collections } = useProfileSources();
   const { objekts, isPending, hasNextPage } = ownedPages;
