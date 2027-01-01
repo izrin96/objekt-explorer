@@ -297,7 +297,7 @@ export function NextStepBanner({
           <StepIcon weight="bold" className="size-5.5" />
         </span>
         <div className="flex min-w-0 flex-1 basis-48 flex-col gap-1.5">
-          <StatusBadge tone={tone} className="self-start">
+          <StatusBadge tone={tone} className="self-start bg-transparent dark:bg-transparent">
             {bannerChipText(step)}
           </StatusBadge>
           <h1

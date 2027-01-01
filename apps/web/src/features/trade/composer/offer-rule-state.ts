@@ -11,6 +11,10 @@ export function wantsOf(
   return entries === undefined || rules === undefined ? "unread" : "empty";
 }
 
+export function holdsNothing(sides: readonly Wants[]) {
+  return sides.length > 0 && sides.every((side) => side === "empty");
+}
+
 export function offerRuleStateOf({
   takesSwaps,
   wants,

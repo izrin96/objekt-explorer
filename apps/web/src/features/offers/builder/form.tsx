@@ -724,7 +724,6 @@ export function BuilderForm({
                   <div className="flex">
                     <SingleSelect
                       label={m.offer_post_label()}
-                      className="max-w-full"
                       options={choices.map((post) => ({
                         value: postKeyOf(post),
                         label: <OfferPostName post={post} number={post.number} />,

@@ -48,6 +48,7 @@ import { BlockedNotice, MuteNotice, PartnerDeletedNotice, RequestBar } from "./t
 import { ThreadBackBar, ThreadBackButton, ThreadHeader } from "./thread-header";
 import { nearEnd, useCatchUp, useJumpToMessage, useMarkRead, useMuteEnd } from "./thread-hooks";
 import {
+  followsEnd,
   newDividerAt,
   newestIncomingId,
   openedUnread,
@@ -102,6 +103,10 @@ export function Thread({ id }: { id: number }) {
   );
 }
 
+// Back restores the old scroll position: kept for a thread left further up, while one left at its end
+// opens at its end, where an offer sent meanwhile stands
+const leftScrolledUp = new Set<number>();
+
 function ThreadView({
   conversation,
   messages,
@@ -127,6 +132,7 @@ function ThreadView({
   const messageBox = useRef<HTMLTextAreaElement>(null);
   const [active, setActive] = useState<ValidObjekt | null>(null);
   const stick = useRef(true);
+  const scrolledTo = useRef(0);
   const handed = useChatDraft((state) => state.cards[id]);
   const [attachment, setAttachment] = useState<Attachment | null>(handed ?? null);
   const [taken, setTaken] = useState(handed);
@@ -198,8 +204,10 @@ function ThreadView({
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el) return;
-    if (stick.current || newest?.mine) el.scrollTop = el.scrollHeight;
-  }, [newest?.id, newest?.mine]);
+    if (!stick.current && !newest?.mine) return;
+    el.scrollTop = el.scrollHeight;
+    if (leftScrolledUp.has(id)) scrolledTo.current = el.scrollTop;
+  }, [id, newest?.id, newest?.mine]);
 
   useEffect(() => {
     const el = scroller.current;
@@ -215,14 +223,19 @@ function ThreadView({
   const markOlder = () => {
     heightBeforeOlder.current = scroller.current?.scrollHeight ?? null;
   };
-  const jump = useJumpToMessage({ id, scroller, markOlder, olderPage });
+  const leaveEnd = () => {
+    stick.current = false;
+  };
+  const jump = useJumpToMessage({ id, scroller, markOlder, leaveEnd, olderPage });
 
   useEffect(() => {
     if (!unread) return;
     const el = scroller.current;
     const line = () => el?.querySelector<HTMLElement>("[data-new-divider]");
     const show = (divider: HTMLElement) => {
-      if (el && divider.offsetTop < el.scrollTop) divider.scrollIntoView({ block: "start" });
+      if (!el || divider.offsetTop >= el.scrollTop) return;
+      divider.scrollIntoView({ block: "start" });
+      leaveEnd();
     };
     const drawn = line();
     if (drawn) {
@@ -289,7 +302,14 @@ function ThreadView({
         onScroll={(event) => {
           const el = event.currentTarget;
           const near = nearEnd(el);
-          stick.current = near;
+          stick.current = followsEnd(stick.current, {
+            near,
+            top: el.scrollTop,
+            lastTop: scrolledTo.current,
+          });
+          if (stick.current) leftScrolledUp.delete(id);
+          else leftScrolledUp.add(id);
+          scrolledTo.current = el.scrollTop;
           setAtBottom(near);
           if (near && newestIncoming !== undefined) setSeenIncoming(newestIncoming);
         }}

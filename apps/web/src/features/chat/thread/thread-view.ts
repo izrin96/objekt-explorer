@@ -6,6 +6,14 @@ type Message = Pick<ChatMessage, "id" | "mine">;
 
 export type OpenedUnread = { lastRead: number; newest: number };
 
+/** Whether the thread follows its end: content growing above fires a scroll event further down, so only a scroll up stops it. */
+export function followsEnd(
+  following: boolean,
+  { near, top, lastTop }: { near: boolean; top: number; lastTop: number },
+) {
+  return near || (following && top >= lastTop);
+}
+
 export function newestIncomingId(messages: readonly Message[]) {
   return messages.findLast((message) => !message.mine)?.id;
 }

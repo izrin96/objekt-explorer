@@ -22,6 +22,7 @@ import { m } from "@/paraglide/messages";
 import { EstimatedSerialNote } from "./estimated-serial-note";
 import { type ExchangeFilter, decideCount, exchangeGroups, filterCounts } from "./exchange";
 import { Group } from "./exchange-group";
+import { topupAmount } from "./format";
 import { Progress, TopupText } from "./mono";
 import { type Leg, type SideStatus, sideStatus } from "./next-step";
 import { unverifiedText } from "./next-step-text";
@@ -96,7 +97,7 @@ function FilterChips({
           }
         >
           {FILTER_LABEL[filter]()}
-          <span className="text-xs opacity-70">{counts[filter]}</span>
+          <span className="text-xs">{counts[filter]}</span>
         </TogglePrimitive>
       ))}
     </ToggleGroupPrimitive>
@@ -190,6 +191,10 @@ export function TradeExchange({
       legs: giveLegs,
     },
   ];
+  const countOrAmount = (side: (typeof sides)[number]) =>
+    side.legs.length === 0 && topupIn === side.key && trade.topup
+      ? topupAmount(trade.topup)
+      : side.legs.length;
   const toDecide = decideCount(getLegs, ended);
   const narrowed = state.filter !== "all" || state.find.trim() !== "";
   const showAll = () => {
@@ -238,12 +243,12 @@ export function TradeExchange({
               onClick={() => state.setSide(side.key)}
               className={cn(
                 FOCUS_RING,
-                "text-muted-foreground -mb-px flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-t-sm border-b-2 border-transparent text-sm font-medium",
+                "text-muted-foreground -mb-px flex min-h-11 flex-1 flex-wrap content-center items-center justify-center gap-x-1.5 rounded-t-sm border-b-2 border-transparent text-sm font-medium",
                 state.side === side.key && "text-foreground border-foreground",
               )}
             >
               {side.title}
-              <span className="text-xs opacity-70">{side.legs.length}</span>
+              <span className="text-xs">{countOrAmount(side)}</span>
             </button>
           ))}
         </div>
@@ -272,7 +277,7 @@ export function TradeExchange({
                 <h3 className="text-sm font-medium">
                   {side.title}{" "}
                   <span className="text-muted-foreground text-xs font-normal">
-                    {side.legs.length}
+                    {countOrAmount(side)}
                   </span>
                 </h3>
                 {status ? (

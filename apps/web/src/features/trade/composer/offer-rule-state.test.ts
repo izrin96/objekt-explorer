@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { offerRuleStateOf, wantsOf } from "./offer-rule-state";
+import { holdsNothing, offerRuleStateOf, wantsOf } from "./offer-rule-state";
 
 const swapPost = { takesSwaps: true, wants: "empty", stored: true, changed: null } as const;
 const state = (extra: Partial<Parameters<typeof offerRuleStateOf>[0]> = {}) =>
@@ -101,5 +101,21 @@ describe("wantsOf", () => {
     expect(wantsOf("wants", 0, undefined)).toBe("unread");
     expect(wantsOf("wants", undefined, 0)).toBe("unread");
     expect(wantsOf("wants", 0, 0)).toBe("empty");
+  });
+});
+
+describe("holdsNothing", () => {
+  test("every side read and empty", () => {
+    expect(holdsNothing(["empty"])).toBe(true);
+    expect(holdsNothing(["empty", "empty"])).toBe(true);
+  });
+
+  test("one side holding something is enough", () => {
+    expect(holdsNothing(["held", "empty"])).toBe(false);
+  });
+
+  test("not while a side is unread, not before a side exists", () => {
+    expect(holdsNothing(["unread", "empty"])).toBe(false);
+    expect(holdsNothing([])).toBe(false);
   });
 });

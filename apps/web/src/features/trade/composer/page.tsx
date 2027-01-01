@@ -37,8 +37,9 @@ import { myDraftsOptions, myPostsOptions, tradeBlockedOptions } from "../queries
 import { followChoices } from "./follow-choices";
 import { endedRows, keptRow, type OffRow, rowNumbered } from "./kept-row";
 import { picksChanged, returnAfter, returnPath, saveUnchanged } from "./link";
-import { offerRuleStateOf, wantsOf } from "./offer-rule-state";
+import { holdsNothing, offerRuleStateOf, wantsOf } from "./offer-rule-state";
 import { ComposerPreview, type FollowState, type SideStart } from "./preview";
+import { previewSides } from "./preview-sides";
 import {
   ratioChanged,
   ratioLineOf,
@@ -142,6 +143,17 @@ export function ComposerPage({
   });
   const wantRules = useQuery({ ...listRulesOptions(wantSlug ?? ""), enabled: wantSlug !== null });
   const wants = wantsOf(wantSlug, wantEntries.data?.length, wantRules.data?.length);
+  const sides = request ? previewSides(request) : [];
+  const offeredSlug = sides.find((side) => side.role !== "want")?.slug ?? null;
+  const offeredEntries = useQuery({
+    ...listEntriesOptions(offeredSlug ?? "", []),
+    enabled: offeredSlug !== null,
+  });
+  const sideHolds = sides.flatMap((side) =>
+    side.slug === null
+      ? []
+      : [side.role === "want" ? wants : wantsOf(side.slug, offeredEntries.data?.length, 0)],
+  );
   const offerRule = offerRuleStateOf({
     takesSwaps: kind !== null && keepsPair(kind, choice.alsoSwap),
     wants,
@@ -183,7 +195,8 @@ export function ComposerPage({
   const sendOpen =
     offerRule.standing !== null ||
     (editing ? listsChanged : again === undefined || (listsChanged && landsOn !== null));
-  const followedCount = sideLists.filter((list) => !list.postOnly).length;
+  const hasOwnSide = sideLists.some((list) => list.postOnly);
+  const followsAList = sideLists.some((list) => !list.postOnly);
   const leadList = sideLists[0];
   const showDescription = leadList === undefined || leadList.postOnly === true;
   const title = editing ? m.trade_composer_edit_title() : m.trade_new_post();
@@ -296,6 +309,13 @@ export function ComposerPage({
     onStartEmpty: (role) => setChoice((prev) => ({ ...prev, [role]: null, unpair: false })),
   };
 
+  const postDisabled =
+    !plan?.ok ||
+    draftsQuery.isPending ||
+    (again !== undefined && postsQuery.isPending) ||
+    offerRule.holdsPost ||
+    saveUnchanged(lists, start, choice, touched);
+
   return (
     <div className="flex flex-1 flex-col gap-5">
       <nav aria-label={m.offer_breadcrumb()} className="text-sm">
@@ -405,27 +425,26 @@ export function ComposerPage({
             className="md:col-start-2 md:row-span-2 md:row-start-1"
           />
         ) : null}
-        <div className="bg-background sticky bottom-0 z-10 -mx-5 mt-auto -mb-10 flex flex-wrap gap-2 border-t px-5 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(4))] md:static md:col-start-1 md:row-start-2 md:m-0 md:border-0 md:bg-transparent md:p-0 max-md:[html:has(&)]:scroll-pb-36">
+        <div className="bg-background sticky bottom-0 z-10 -mx-5 mt-auto -mb-10 flex flex-wrap gap-2 border-t px-5 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(4))] md:static md:col-start-1 md:row-start-2 md:m-0 md:border-0 md:bg-transparent md:p-0 max-md:[html:has(&)]:scroll-pb-44 max-md:[html:has(&)_[data-slot=toast-viewport]]:bottom-[calc(env(safe-area-inset-bottom,0px)+--spacing(24))]">
           <p
             role="status"
-            className="text-warning-foreground basis-full text-sm text-pretty empty:sr-only"
+            className="text-warning-foreground basis-full text-sm text-pretty empty:sr-only max-md:[html:has(&:not(:empty))_[data-slot=toast-viewport]]:bottom-[calc(env(safe-area-inset-bottom,0px)+--spacing(44))]"
           >
-            {ended.length > 0
-              ? m.trade_composer_ends_post({ post: joinList(ended.map(postTitleText)) })
-              : null}
+            {ended.length > 0 ? (
+              <span className="block">
+                {m.trade_composer_ends_post({ post: joinList(ended.map(postTitleText)) })}
+              </span>
+            ) : null}
+            {!postDisabled && holdsNothing(sideHolds) ? (
+              <span className="block not-first:mt-1">{m.trade_composer_nothing_on_post()}</span>
+            ) : null}
           </p>
           <Button variant="outline" size="lg" onClick={() => goTo(returnPath(from))}>
             {m.common_modal_cancel()}
           </Button>
           <PostButton
             editing={editing}
-            disabled={
-              !plan?.ok ||
-              draftsQuery.isPending ||
-              (again !== undefined && postsQuery.isPending) ||
-              offerRule.holdsPost ||
-              saveUnchanged(lists, start, choice, touched)
-            }
+            disabled={postDisabled}
             pending={save.isPending}
             className="flex-1"
             onPost={() => {
@@ -460,20 +479,18 @@ export function ComposerPage({
             <AlertDialogDescription>
               {editsAPost
                 ? m.trade_composer_discard_desc()
-                : followedCount === 0
-                  ? m.trade_composer_discard_desc_draft()
-                  : followedCount === sideLists.length
-                    ? m.trade_composer_discard_desc_follow_only()
-                    : m.trade_composer_discard_desc_draft_follow()}
+                : !hasOwnSide
+                  ? m.trade_composer_discard_desc_follow_only()
+                  : followsAList
+                    ? m.trade_composer_discard_desc_draft_follow()
+                    : m.trade_composer_discard_desc_draft()}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogClose render={<Button variant="outline" />}>
               {m.offer_discard_keep()}
             </AlertDialogClose>
-            <Button variant="destructive" onClick={() => blocker.proceed?.()}>
-              {m.offer_discard_confirm()}
-            </Button>
+            <Button onClick={() => blocker.proceed?.()}>{m.trade_composer_leave()}</Button>
           </AlertDialogFooter>
         </AlertDialogPopup>
       </AlertDialog>

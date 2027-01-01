@@ -199,16 +199,34 @@ describe("nextStep, in progress", () => {
       step(trade({ firstSender: { userId: "u", you, sent } }));
     expect(first(true, false)).toMatchObject({ kind: "yourTurn", body: "firstYou" });
     expect(first(false, false)).toMatchObject({ kind: "yourTurn", body: "firstThem" });
-    expect(first(false, true)).toMatchObject({ kind: "yourTurn", body: "firstThemSent" });
+  });
+
+  test("once the partner has sent everything, whoever was suggested", () => {
+    const body = (you: boolean, theirs: ReturnType<typeof leg>[]) =>
+      step(trade({ legs: [leg(), ...theirs], firstSender: { userId: "u", you, sent: false } }));
+    const all = [verified({ fromYou: false }), verified({ fromYou: false })];
+    const part = [verified({ fromYou: false }), leg({ fromYou: false })];
+    const none = [leg({ fromYou: false })];
+    expect(body(true, all)).toMatchObject({ body: "theySentAll" });
+    expect(body(true, part)).toMatchObject({ body: "firstYou" });
+    expect(body(true, none)).toMatchObject({ body: "firstYou" });
+    expect(body(false, all)).toMatchObject({ body: "theySentAll" });
+    expect(body(false, part)).toMatchObject({ body: "firstThem" });
   });
 
   test("a partner who can't trade and still owes changes the body, not the step", () => {
     const held = (partnerHold: "letThemFirst" | "dontSend", sent = false) =>
-      step(trade({ partnerHold, firstSender: { userId: "p", you: false, sent } }));
+      step(
+        trade({
+          partnerHold,
+          legs: [leg(), sent ? verified({ fromYou: false }) : leg({ fromYou: false })],
+          firstSender: { userId: "p", you: false, sent },
+        }),
+      );
     expect(held("letThemFirst")).toMatchObject({ kind: "yourTurn", body: "letThemFirst" });
     expect(held("dontSend")).toMatchObject({ kind: "yourTurn", body: "dontSend" });
-    expect(held("letThemFirst", true)).toMatchObject({ kind: "yourTurn", body: "firstThemSent" });
-    expect(held("dontSend", true)).toMatchObject({ kind: "yourTurn", body: "firstThemSent" });
+    expect(held("letThemFirst", true)).toMatchObject({ kind: "yourTurn", body: "theySentAll" });
+    expect(held("dontSend", true)).toMatchObject({ kind: "yourTurn", body: "theySentAll" });
     expect(stepTone(held("letThemFirst"))).toBe("progress");
     expect(stepTone(held("dontSend"))).toBe("warning");
     expect(stepTone(held("dontSend", true))).toBe("progress");

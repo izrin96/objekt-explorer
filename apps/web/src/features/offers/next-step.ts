@@ -32,7 +32,7 @@ export type Note =
   | { kind: "ownAwayHeld"; leg: Leg }
   | { kind: "theirAway"; leg: Leg };
 
-type SendBody = "send" | "firstYou" | "firstThem" | "letThemFirst" | "dontSend" | "firstThemSent";
+type SendBody = "send" | "firstYou" | "firstThem" | "letThemFirst" | "dontSend" | "theySentAll";
 
 export type Primary = "decide" | null;
 
@@ -116,10 +116,10 @@ export function bothGive(trade: Pick<Trade, "legs">) {
 const waitsForPartner = (trade: Trade) => partnerGoesFirst(bothGive(trade), trade.firstSender);
 
 function sendBody(trade: Trade): SendBody {
-  const first = trade.firstSender;
+  const theirs = trade.legs.filter((leg) => !leg.fromYou);
+  if (theirs.length > 0 && theirs.every((leg) => leg.state === "verified")) return "theySentAll";
   if (waitsForPartner(trade)) return trade.partnerHold ?? "firstThem";
-  if (!bothGive(trade) || first === null) return "send";
-  return first.you ? "firstYou" : "firstThemSent";
+  return bothGive(trade) && trade.firstSender?.you ? "firstYou" : "send";
 }
 
 function payLine(trade: Trade): PayLine | null {

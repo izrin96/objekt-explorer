@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import type { ChatMessage, PostCardView } from "@repo/api/schemas/chat";
 
 import {
+  followsEnd,
   muteWait,
   newDividerAt,
   newestIncomingId,
@@ -15,6 +16,24 @@ import {
 const theirs = (id: number) => ({ id, mine: false });
 const mine = (id: number) => ({ id, mine: true });
 const settled = { olderPages: false, lost: false };
+
+describe("followsEnd", () => {
+  test("near the end, always", () => {
+    expect(followsEnd(false, { near: true, top: 900, lastTop: 950 })).toBe(true);
+  });
+
+  test("content growing above keeps it", () => {
+    expect(followsEnd(true, { near: false, top: 960, lastTop: 900 })).toBe(true);
+  });
+
+  test("a scroll up, or a position restored by Back, stops it", () => {
+    expect(followsEnd(true, { near: false, top: 500, lastTop: 900 })).toBe(false);
+  });
+
+  test("a scroll down short of the end doesn't start it", () => {
+    expect(followsEnd(false, { near: false, top: 600, lastTop: 500 })).toBe(false);
+  });
+});
 
 describe("newestIncomingId", () => {
   test("skips own messages", () => {
