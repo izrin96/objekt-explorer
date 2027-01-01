@@ -15,12 +15,16 @@ Where an offer starts (a Trade row, a Market listing, a conversation) SHALL not 
 A counter-offer MAY also ask for any objekt the recipient listed under You give in the offer it counters, since the recipient already offered it.
 
 An offer SHALL hold at least one objekt, and at most 200 on each side. On the offer card, a side longer than 6 SHALL show the first 6 and a control to show the rest. Either side may be empty. An offer MAY carry:
-- a money top-up with an amount, a currency and which side pays, always shown as "paid outside, not verified";
+- a money top-up with an amount, a currency and which side pays, shown as who pays it, outside the site and not verified, and never as already paid;
 - a note of up to 280 characters.
 
 #### Scenario: Swap with a top-up
 - **WHEN** a user offers HyeRin 301Z #1203 for rin.trades's SeoYeon 204Z #537, adding 1,000 KRW paid by the user
-- **THEN** rin.trades sees an offer card with both objekts and "+ 1,000 KRW · paid outside, not verified"
+- **THEN** rin.trades sees an offer card with both objekts and "They pay 1,000 KRW · outside the site, not verified"
+
+#### Scenario: Money alone on a side
+- **WHEN** a trade's buyer gives no objekt and a 6,000 KRW top-up, and opens its page
+- **THEN** You give shows 6,000 KRW where its count of objekts would stand, in its heading and its phone tab
 
 #### Scenario: Cash buy
 - **WHEN** a user offers nothing on the give side for SeoYeon 204Z #537, plus 6,000 KRW paid by the user
@@ -1777,7 +1781,7 @@ While You get holds a pick that shows a price, the builder SHALL show one line, 
 
 #### Scenario: Below the asking total
 - **WHEN** the line reads "Asking total: 14,000 KRW" and the sender sends 10,000 KRW paid by them
-- **THEN** the offer is sent as any offer is, and rin.trades's card shows "+ 10,000 KRW"
+- **THEN** the offer is sent as any offer is, and rin.trades's card shows "They pay 10,000 KRW"
 
 #### Scenario: Where the line sits
 - **WHEN** the sender adds an objekt under You give to a purchase of priced picks

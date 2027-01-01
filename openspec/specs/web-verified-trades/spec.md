@@ -277,7 +277,7 @@ The trade page SHALL suggest which party sends first, the same way to both. When
 - on a tie, the party with fewer verified trades sends first;
 - on a tie, the newer account sends first.
 
-When both parties give, the next-step banner SHALL carry the suggestion while it shows Your turn, saying it is a suggestion that stops neither party. In every other in-progress state, the trade's clock SHALL carry it in one line. It SHALL say when the suggested party has already sent ("You did, so it's their turn"). While the partner is the suggested party and has not sent everything they give, the Your turn banner SHALL say that the partner sends first and SHALL NOT say that it is the viewer's turn; the Inbox row and the chat strip SHALL say the same (see Deal line wording in `web-chat`). The trade SHALL still count as waiting on the viewer in Needs you, so it isn't forgotten if the partner never sends. The suggestion SHALL NOT block either party.
+When both parties give, the next-step banner SHALL carry the suggestion while it shows Your turn, saying it is a suggestion that stops neither party. Once the partner has sent everything they give, whoever was suggested, the Your turn banner SHALL say that the partner sent everything and that it is the viewer's turn, and SHALL carry no suggestion. In every other in-progress state, the trade's clock SHALL carry it in one line. It SHALL say when the suggested party has already sent ("You did, so it's their turn"). While the partner is the suggested party and has not sent everything they give, the Your turn banner SHALL say that the partner sends first and SHALL NOT say that it is the viewer's turn; the Inbox row and the chat strip SHALL say the same (see Deal line wording in `web-chat`). The trade SHALL still count as waiting on the viewer in Needs you, so it isn't forgotten if the partner never sends. The suggestion SHALL NOT block either party.
 
 #### Scenario: Newer trader
 - **WHEN** binary.bin has 31 verified trades and the user has 2, and neither has unfinished trades
@@ -314,6 +314,10 @@ When both parties give, the next-step banner SHALL carry the suggestion while it
 #### Scenario: Block lifted
 - **WHEN** staff lift that block before either has sent
 - **THEN** the suggestion follows the other rules again, and the user is suggested to send first
+
+#### Scenario: The other party sent before the suggested one
+- **WHEN** both parties give, the user was suggested to send first and still owes SeoAh 203Z #722, and everything binary.bin gives has verified
+- **THEN** the user's banner reads "Your turn: send SeoAh 203Z #722 to binary.bin", then "binary.bin has sent everything, so it's your turn.", and nothing says it is a suggestion
 
 ### Requirement: Cancel locks after the first transfer
 Either party SHALL be able to cancel an in-progress trade only while none of its legs is verified and it holds no received wrong copy that is waiting on the receiver or was declined (see Wrong copy sent). After that, Cancel trade SHALL show disabled in the actions menu with "Cancelling is locked after the first verified transfer", and the banner SHALL not offer it.
@@ -698,7 +702,7 @@ Transaction hashes SHALL appear in the Timeline, not on the cards. A side with n
 
 #### Scenario: Cash buy
 - **WHEN** the user buys an objekt for a top-up paid outside
-- **THEN** You give shows the top-up, marked paid outside and not verified, and You get shows the objekt
+- **THEN** You give shows the top-up's amount where its count would stand, then who pays it, outside the site and not verified, and You get shows the objekt
 
 #### Scenario: Note
 - **WHEN** the offer carried a note
@@ -738,7 +742,7 @@ Rating controls SHALL show only in the status card of a completed or failed trad
 ### Requirement: Trade page on phones
 Below `sm`:
 - the stepper SHALL keep all four steps with their labels;
-- You get and You give SHALL be two toggle buttons, in that order, one pressed at a time, each naming its count, with the exchange's filters under them and four cards a row; the tab opens on the side holding what needs the viewer, else You get;
+- You get and You give SHALL be two toggle buttons, in that order, one pressed at a time, each naming its count, or its top-up's amount when it holds money and no objekt, with the exchange's filters under them and four cards a row; the tab opens on the side holding what needs the viewer, else You get;
 - the Trading with card and the Timeline SHALL follow the exchange, the Timeline folded behind a disclosure that reads "Timeline", the next event as "Next: …", and a chevron;
 - a bar held at the bottom of the screen SHALL carry the state's primary action (Decline and Accept for a different copy, otherwise Open chat), plus Open chat when it is not the primary, and the actions menu, each at least 44 px tall;
 - the status card SHALL not repeat a button the bar carries.
