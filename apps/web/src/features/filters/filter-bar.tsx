@@ -22,7 +22,7 @@ import { useColumns, useColumnStore } from "@/stores/columns";
 
 import { ActiveChips } from "./active-chips";
 import { ExtraFacetControls, FacetControls } from "./facet-controls";
-import { type ExtraFacet, FACET_KEYS, facetValues, NO_EXTRAS } from "./facet-keys";
+import { type ExtraFacet, FACET_KEYS, type FacetKey, facetValues, NO_EXTRAS } from "./facet-keys";
 import { useDeclaredFacets, useFacetParity } from "./facet-parity";
 import type { Facets, MemberGroup } from "./facets";
 import { FilterSearchField } from "./filter-search";
@@ -187,6 +187,7 @@ type FilterBarProps = {
   groups?: readonly MemberGroup[];
   sorts?: readonly ValidCustomSort[];
   longTail?: readonly LongTailField[];
+  facetKeys?: readonly FacetKey[];
   extras?: readonly ExtraFacet[];
   extrasFirst?: boolean;
   extra?: ReactNode;
@@ -204,6 +205,7 @@ export function FilterBar({
   groups,
   sorts = HOME_SORTS,
   longTail = LONG_TAIL.home,
+  facetKeys = FACET_KEYS,
   extras = NO_EXTRAS,
   extrasFirst = false,
   extra,
@@ -230,7 +232,10 @@ export function FilterBar({
   const values = facetValues(filters);
   const setFacet = useSetFacet();
 
-  const declaredKeys = useMemo(() => [...FACET_KEYS, ...extras.map((item) => item.key)], [extras]);
+  const declaredKeys = useMemo(
+    () => [...facetKeys, ...extras.map((item) => item.key)],
+    [facetKeys, extras],
+  );
   useDeclaredFacets("inline", declaredKeys);
   useFacetParity();
 
@@ -241,6 +246,7 @@ export function FilterBar({
 
         <QuickFilters>
           <FilterSheet
+            facetKeys={facetKeys}
             facets={facets}
             groups={groups}
             values={values}
@@ -258,6 +264,7 @@ export function FilterBar({
           {extrasFirst && <ExtraFacetControls surface="inline" extras={extras} />}
 
           <FacetControls
+            facetKeys={facetKeys}
             surface="inline"
             facets={facets}
             groups={groups}
