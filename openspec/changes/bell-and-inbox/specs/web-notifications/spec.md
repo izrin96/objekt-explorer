@@ -187,7 +187,7 @@ Notifications for one conversation SHALL show as a single row, read or not (see 
 
 ### Requirement: Alert reasons in the bell
 
-A want-list or reverse-direction alert SHALL show the label of the match that leads it (see A Can swap match leads an unread alert) on its row, beside its objekts when it lists any: For sale on a want-list alert's sale match, Wants to buy on a reverse-direction alert's sale match, Can swap, or none. An alert whose headline already says the user can swap SHALL NOT repeat it as a label. An alert with several matches SHALL call them matches in both directions, since one objekt can match several people. A notification made before labels existed SHALL show none. Activating the row SHALL open what A list alert opens the other person's post says.
+A want-list or reverse-direction alert SHALL show the label of the match that leads it (see A Can swap match leads an unread alert) on its row, beside its objekts when it lists any: For sale on a want-list alert's sale match, Wants to buy on a reverse-direction alert's sale match, Can swap, or none. An alert whose headline already says the user can swap SHALL NOT repeat it as a label. For sale and Wants to buy SHALL show only when every match the row lists has that label, since it stands beside all their objekts. An alert with several matches SHALL call them matches in both directions, since one objekt can match several people. A notification made before labels existed SHALL show none. Activating the row SHALL open what A list alert opens the other person's post says.
 
 #### Scenario: A sale alert
 
@@ -207,7 +207,7 @@ A want-list or reverse-direction alert SHALL show the label of the match that le
 #### Scenario: The latest match leads
 
 - **WHEN** an unread alert for "binary hunt" counted a match with no label from rin.trades this morning, and a For sale match for it from sodalove arrives in the afternoon
-- **THEN** the user has one notification for "binary hunt" counting two matches, showing For sale and opening `/trade/for-you?match=any&list=binary-hunt`
+- **THEN** the user has one notification for "binary hunt" counting two matches, showing no label since one of the two is not for sale, and opening `/trade/for-you?match=any&list=binary-hunt`
 
 #### Scenario: An alert from before
 

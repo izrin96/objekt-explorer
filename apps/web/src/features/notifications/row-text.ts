@@ -97,13 +97,15 @@ export function otherSlugs({ latest }: ListNotification["payload"]) {
 }
 
 export function alertReasonLabel(notification: Pick<ListNotification, "type" | "payload">) {
-  switch (notification.payload.latest[0]?.reason) {
+  const { count, latest } = notification.payload;
+  switch (latest[0]?.reason) {
     case "sale":
+      if (latest.some((match) => match.reason !== "sale")) return null;
       return notification.type === "have_wanted"
         ? m.notification_reason_wants_to_buy()
         : m.notification_reason_sale();
     case "swap":
-      return notification.payload.count > 1 ? null : m.notification_reason_swap();
+      return count > 1 ? null : m.notification_reason_swap();
     default:
       return null;
   }
