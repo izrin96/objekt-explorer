@@ -10,7 +10,8 @@
   Done: one body kind, theySentAll, read from the legs; tests cover suggested first with all, part and none sent, partner suggested and sent, and one side giving; T-7331 reads the new sentence in en, ko and ja at 320, 390 and 1280, dark and light.
 - [x] 1.3 A side with money alone shows the amount where the count stands, in its heading and its phone tab (`trade-exchange.tsx`), and the top-up line says who pays. Look at every place the two strings show: the offer card, the builder, past and completed offers. Checks pass.
   Done: T-4698 and T-4699 show the amount in the heading and the phone tab; the reworded line read on an open offer, a withdrawn offer, the builder, a running trade and a completed one (money added to T-6573 in the copy, then removed), in en, ko and ja from 320 px. web-trade-offers quoted the old words, so the change has a delta for it.
-- [ ] 1.4 The status chip has no fill (`next-step-banner.tsx`). Verify: 4.5:1 or more for every tone in both themes, measured. Checks pass.
+- [x] 1.4 The status chip has no fill (`next-step-banner.tsx`). Verify: 4.5:1 or more for every tone in both themes, measured. Checks pass.
+  Done: measured the chip against what is behind it: light 4.65 success, 5.18 destructive, 17.89 neutral, 4.87 warning, 5.57 progress; dark 6.42 or more. Looked at T-7064 and T-6573 at 320, 390 and 1280, dark and light.
 
 ## 2. For you and the filters
 
