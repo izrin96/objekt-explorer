@@ -2434,6 +2434,7 @@
   "trade_composer_unpair_swap": "This list is paired with {name}. Posting it with another list unpairs them.",
   "trade_composer_unpair_action": "Unpair and use it",
   "trade_composer_unpaired": "{name} will be unpaired when you post.",
+  "trade_composer_nothing_on_post": "Nothing is on this post yet, so nobody will see it.",
   "trade_composer_ends_post": "This also ends {post}, now off Trade: the list moves to this post.",
   "trade_composer_post": "Post",
   "trade_composer_posted": "Posted on Trade",

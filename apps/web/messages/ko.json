@@ -2434,6 +2434,7 @@
   "trade_composer_unpair_swap": "이 목록은 {name}와(과) 연결되어 있습니다. 다른 목록과 함께 올리면 연결이 해제됩니다.",
   "trade_composer_unpair_action": "연결 해제하고 사용",
   "trade_composer_unpaired": "올리면 {name}와(과)의 연결이 해제됩니다.",
+  "trade_composer_nothing_on_post": "아직 게시물에 담긴 것이 없어 아무에게도 보이지 않습니다.",
   "trade_composer_ends_post": "거래에 없는 게시물 {post}도 함께 종료됩니다. 그 게시물의 목록이 이 게시물로 옮겨집니다.",
   "trade_composer_post": "올리기",
   "trade_composer_posted": "거래에 올렸습니다",

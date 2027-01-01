@@ -28,7 +28,8 @@
 
 - [x] 3.1 The leave dialog's words and its Leave button, for a new post, an edit, and each mix of followed and own sides (`composer/page.tsx`). The offer builder's Discard stays. Checks pass.
   Done: opened the dialog for nothing of its own, follow only, draft, draft with a follow, and Edit post; Leave is the plain primary button. A post with no side at all (a name typed, nothing added) used to say it stays in Your posts; it now says nothing is saved. offer_discard_confirm stays with the offer builder.
-- [ ] 3.2 The line for a post that holds nothing, from a tested pure function. Checks pass.
+- [x] 3.2 The line for a post that holds nothing, from a tested pure function. Checks pass.
+  Done: line shown on Buy and Swap with empty sides at 390, not with one Has objekt, a rule alone, an objekt on Want, or no side yet; both lines together; Post stays enabled; 320/390/1280, dark/light, en/ko/ja.
 - [ ] 3.3 On a phone, notices stand above the composer's bar. `toast.tsx` is vendored and stays as it is. Checks pass.
 
 ## 4. Close

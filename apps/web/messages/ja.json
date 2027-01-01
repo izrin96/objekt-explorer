@@ -2434,6 +2434,7 @@
   "trade_composer_unpair_swap": "このリストは{name}とペアになっています。別のリストと一緒に投稿するとペアが解除されます。",
   "trade_composer_unpair_action": "ペアを解除して使う",
   "trade_composer_unpaired": "投稿すると{name}とのペアが解除されます。",
+  "trade_composer_nothing_on_post": "この投稿にはまだ何もないため、誰にも表示されません。",
   "trade_composer_ends_post": "取引に出していない投稿{post}も終了します。そのリストはこの投稿に移ります。",
   "trade_composer_post": "投稿",
   "trade_composer_posted": "取引に投稿しました",

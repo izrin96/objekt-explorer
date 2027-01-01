@@ -37,8 +37,9 @@ import { myDraftsOptions, myPostsOptions, tradeBlockedOptions } from "../queries
 import { followChoices } from "./follow-choices";
 import { endedRows, keptRow, type OffRow, rowNumbered } from "./kept-row";
 import { picksChanged, returnAfter, returnPath, saveUnchanged } from "./link";
-import { offerRuleStateOf, wantsOf } from "./offer-rule-state";
+import { holdsNothing, offerRuleStateOf, wantsOf } from "./offer-rule-state";
 import { ComposerPreview, type FollowState, type SideStart } from "./preview";
+import { previewSides } from "./preview-sides";
 import {
   ratioChanged,
   ratioLineOf,
@@ -142,6 +143,17 @@ export function ComposerPage({
   });
   const wantRules = useQuery({ ...listRulesOptions(wantSlug ?? ""), enabled: wantSlug !== null });
   const wants = wantsOf(wantSlug, wantEntries.data?.length, wantRules.data?.length);
+  const offeredSlug =
+    request?.kind === "swap" ? request.have : request?.kind === "sell" ? request.sale : null;
+  const offeredEntries = useQuery({
+    ...listEntriesOptions(offeredSlug ?? "", []),
+    enabled: offeredSlug !== null,
+  });
+  const sideHolds = (request ? previewSides(request) : []).flatMap((side) =>
+    side.slug === null
+      ? []
+      : [side.role === "want" ? wants : wantsOf(side.slug, offeredEntries.data?.length, 0)],
+  );
   const offerRule = offerRuleStateOf({
     takesSwaps: kind !== null && keepsPair(kind, choice.alsoSwap),
     wants,
@@ -296,6 +308,13 @@ export function ComposerPage({
     onStartEmpty: (role) => setChoice((prev) => ({ ...prev, [role]: null, unpair: false })),
   };
 
+  const postDisabled =
+    !plan?.ok ||
+    draftsQuery.isPending ||
+    (again !== undefined && postsQuery.isPending) ||
+    offerRule.holdsPost ||
+    saveUnchanged(lists, start, choice, touched);
+
   return (
     <div className="flex flex-1 flex-col gap-5">
       <nav aria-label={m.offer_breadcrumb()} className="text-sm">
@@ -410,22 +429,21 @@ export function ComposerPage({
             role="status"
             className="text-warning-foreground basis-full text-sm text-pretty empty:sr-only"
           >
-            {ended.length > 0
-              ? m.trade_composer_ends_post({ post: joinList(ended.map(postTitleText)) })
-              : null}
+            {ended.length > 0 ? (
+              <span className="block">
+                {m.trade_composer_ends_post({ post: joinList(ended.map(postTitleText)) })}
+              </span>
+            ) : null}
+            {!postDisabled && holdsNothing(sideHolds) ? (
+              <span className="block">{m.trade_composer_nothing_on_post()}</span>
+            ) : null}
           </p>
           <Button variant="outline" size="lg" onClick={() => goTo(returnPath(from))}>
             {m.common_modal_cancel()}
           </Button>
           <PostButton
             editing={editing}
-            disabled={
-              !plan?.ok ||
-              draftsQuery.isPending ||
-              (again !== undefined && postsQuery.isPending) ||
-              offerRule.holdsPost ||
-              saveUnchanged(lists, start, choice, touched)
-            }
+            disabled={postDisabled}
             pending={save.isPending}
             className="flex-1"
             onPost={() => {
