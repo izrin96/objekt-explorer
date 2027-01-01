@@ -196,7 +196,10 @@ The request bar SHALL say that declining moves the conversation to Archived with
 ### Requirement: Inbox, Requests and Archived
 `/messages` SHALL list the signed-in user's conversations under Inbox, Requests and Archived, newest activity first. Each row SHALL show:
 - the other account, headed by its default profile (see `web-cosmo-link`), else by its display name;
-- the latest message, a description of its card, or "Message unsent" when it was unsent;
+- the latest message, a description of its card, or "Message unsent" when it was unsent. An offer with no text reads as:
+  - "Sent an offer" while it is open and the row's deal line gives its number;
+  - "Sent offer O-n" while it is open and the deal line names another deal or there is none;
+  - its number and how it ended ("O-n · Declined", with the status words of the offer's card) once it is no longer open, whoever sent it;
 - its time;
 - an unread mark;
 - a muted mark when muted.
@@ -246,6 +249,18 @@ When the Inbox is empty and requests are waiting, the empty state SHALL say how 
 #### Scenario: Requests waiting
 - **WHEN** a user whose only conversations are 2 requests opens the Inbox
 - **THEN** the empty state says 2 requests are waiting and links to Requests
+
+#### Scenario: Open offer
+- **WHEN** the latest message is the user's open offer O-25628, and the deal line reads "O-25628 · Waiting for them"
+- **THEN** the row reads "You: Sent an offer" above it
+
+#### Scenario: Ended offer
+- **WHEN** the latest message is offer O-25934, which was withdrawn
+- **THEN** the row reads "O-25934 · Withdrawn", in Archived too
+
+#### Scenario: Another deal is more urgent
+- **WHEN** the latest message is dalgom's open offer O-270, and the deal line reads "T-88 · Your turn · send 2"
+- **THEN** the row reads "Sent offer O-270" above it
 
 ### Requirement: Thread view
 `/messages/$id` SHALL show the conversation with:
@@ -795,7 +810,7 @@ A deal is an offer of the conversation while it is open, its trade while it runs
 - **THEN** the row reads "T-88 · Your turn · send 2"
 
 ### Requirement: Deal line layout
-While a deal exists, the deal line SHALL take the place of the row's context line (the objekt or post thumbnail line); without one, the context line stays. The deal line SHALL be one line that never wraps. Out of room, its words SHALL truncate with an ellipsis, and the O or T number and the trailing count ("send 4", "3 of 6") SHALL stay whole.
+While a deal exists, the deal line SHALL take the place of the row's context line (the objekt or post thumbnail line); without one, the context line stays. The deal line SHALL be one line that never wraps. Out of room, its words SHALL truncate with an ellipsis, and the O or T number and the trailing count or time ("send 4", "3 of 6", "3 hours left") SHALL stay whole.
 
 #### Scenario: Deal replaces the context line
 - **WHEN** sullin's conversation holds a SeoAh 203Z card and then an open offer O-264 from sullin
@@ -813,7 +828,7 @@ A muted conversation's row SHALL show its name without bold, its unread count di
 - **THEN** the row's name is not bold, its count is dimmed, and "O-261 · Waiting for you" shows in the neutral tone
 
 ### Requirement: Deal line wording
-The row's deal line SHALL read as the table in "Wording by state" gives it, which is the source of truth for the row. A running trade's state SHALL be the first that holds in the order the trade page's `stepKind` uses. A countered offer's line SHALL follow the newest offer, the counter. N is the objekts the viewer can send now; v of t is the verified objekts of all.
+The row's deal line SHALL read as the table in "Wording by state" gives it, which is the source of truth for the row. A running trade's state SHALL be the first that holds in the order the trade page's `stepKind` uses. A countered offer's line SHALL follow the newest offer, the counter. N is the objekts the viewer can send now; v of t is the verified objekts of all. An open offer with less than 24 hours left SHALL add the time left after its words, in whole hours rounded up.
 
 #### Scenario: Wording by state
 - **WHEN** the row's deal is in one of these states
@@ -878,6 +893,14 @@ The row's deal line SHALL read as the table in "Wording by state" gives it, whic
 #### Scenario: Failed, to rate
 - **WHEN** T-85 failed because kaede.moon never sent, and izrin96 can still rate it
 - **THEN** izrin96's row reads "T-85 · Failed · rate them"
+
+#### Scenario: Ends soon
+- **WHEN** dalgom's offer O-261 to izrin96 expires in 2 hours 20 minutes
+- **THEN** izrin96's row reads "O-261 · Waiting for you · 3 hours left", and dalgom's "O-261 · Waiting for them · 3 hours left"
+
+#### Scenario: Days left
+- **WHEN** O-261 expires in 5 days
+- **THEN** izrin96's row reads "O-261 · Waiting for you"
 
 ### Requirement: Deal tones
 The row's deal line and the thread's deal strip SHALL take each state's tone from the table in "Tone by state". It reuses the trade page's step tones (`STEP_TONE` in `lib/tone.ts`, which `next-step-banner.tsx` reads) for every trade state but Failed, which is warning here, not destructive, because the line asks for a rating rather than reporting a loss. A muted row overrides the tone with neutral.
@@ -1066,7 +1089,7 @@ Open trade and Rate SHALL lead to the trade's page, `/trade/mine/{n}`. Review of
 ### Requirement: Deal strip layout
 The strip's line SHALL truncate as the row's deal line does, keeping the number and "v of t" whole. Below `md` the strip SHALL be one line, without its second line and without "v of t", and keep its action as a labelled button; the strip is never a link as a whole. It SHALL stay one line and in view under the header while the message box has focus and the on-screen keyboard is open.
 
-Below `md`, a trade in the Don't send, They send first, Your turn, Their turn or Stuck state SHALL read the Inbox row's short words in place of the "Strip by state" table's words: "Don't send", "They send first", "Your turn", "Waiting for them" and "Can't be sent", so whose turn it is is not cut off; these SHALL fit whole from 360 px. Every other state SHALL read the table's words, and from `md` up every state SHALL read as the table gives it, "v of t" included.
+Below `md`, a trade in the Don't send, They send first, Your turn, Their turn or Stuck state SHALL read the Inbox row's short words in place of the "Strip by state" table's words: "Don't send", "They send first", "Your turn", "Waiting for them" and "Can't be sent", so whose turn it is is not cut off; these SHALL fit whole from 360 px. An open offer with less than 24 hours left SHALL read the time left in place of its words there, since the action already says whether to review or view it; that SHALL fit whole from 360 px. Every other state SHALL read the table's words, and from `md` up every state SHALL read as the table gives it, "v of t" included.
 
 #### Scenario: Phone
 - **WHEN** izrin96 opens the thread with haneul_07 at 390 px and focuses the message box
@@ -1091,6 +1114,10 @@ Below `md`, a trade in the Don't send, They send first, Your turn, Their turn or
 #### Scenario: Desktop keeps the full line
 - **WHEN** izrin96 opens the thread with haneul_07 at 1280 px
 - **THEN** the strip reads "T-89 · In progress · your turn · 2 of 8", with "Send 4 objekts to haneul_07 in Cosmo" under it
+
+#### Scenario: Phone, offer ends soon
+- **WHEN** izrin96 opens the thread for dalgom's offer O-26999 at 360 px with 3 hours left
+- **THEN** the strip reads "O-26999 · 3 hours left" in full, with "Review offer"
 
 ### Requirement: New messages divider
 When a thread opens holding unread messages, a "New" line SHALL sit above the first of them and SHALL stay while the thread stays open, after they are read too. The line SHALL be neutral: a border-coloured rule with its label in the muted text colour. A message that arrives while the thread is open SHALL not move or add the line. Opening the thread again SHALL place the line by what is unread then, or show none.

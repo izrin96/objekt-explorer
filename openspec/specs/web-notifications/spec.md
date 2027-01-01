@@ -8,9 +8,9 @@ In-app notifications on `apps/web`: what a signed-in user is told, how they see 
 ### Requirement: Notification bell and popover
 A signed-in visitor SHALL see a bell in the frame with a dot while any notification is unread, and none at zero; the bell's label carries the count, and the popover's header shows it as "N new". Activating the bell SHALL open a popover that lists the user's notifications newest first, a list alert by when it was last unread and updated (see Quiet matches update a read alert), 20 rows at a time with a control to load more. Each row shows:
 - what happened, as a headline with the person it involves in bold;
-- for an offer, a trade or a list alert, the objekts it names;
+- for an offer or a trade, the objekts it names, and for a list alert, the ones its headline does not already name;
 - for an offer or a trade, its reference (`O-881`, `T-1042`) as a monospace chip, and for a trade its progress as "N of M" beside a bar of M segments;
-- where the row leads to something the reader can do, a verb label naming it: Send now on a stall reminder (Open trade when the reader is paid money in that trade), Review on an offer received or countered, Leave feedback on a completed trade, See matches on a list alert;
+- where the row leads to something the reader can do, a verb label naming it: Send now on a stall reminder (Open trade when the reader is paid money in that trade), Review on an offer received or countered while that offer is still open, Leave feedback on a completed trade. A list alert SHALL carry no verb label, since the whole row opens its matches;
 - how long ago it happened;
 - whether it is unread.
 
@@ -49,7 +49,7 @@ The glyph SHALL never be the only cue: the headline names the event. The popover
 - Trades: offer and trade notifications;
 - Lists: want-list and reverse-direction alerts.
 
-All is selected each time the popover opens. Each tab lists its own notifications newest first, 20 rows at a time, filtered by the server. The unread count, the bell's dot and Mark all read SHALL stay account-wide whatever tab is shown. An empty tab SHALL say it has nothing of its kind, SHALL show a dimmed example row of the kind it would list, and SHALL offer a next step: Go to Lists on All, Browse trades on Trades, Make a want list on Lists. When All lists rows and none is unread, it SHALL say "You're all caught up" above them. A request for notifications that names no tab SHALL be treated as All.
+All is selected each time the popover opens. Each tab lists its own notifications newest first, 20 rows at a time, filtered by the server. The unread count, the bell's dot and Mark all read SHALL stay account-wide whatever tab is shown. Beside its name, Trades and Lists SHALL each show how many of their own notifications are unread, and no number at zero; All SHALL show none, since the header gives the total. The numbers SHALL change when the bell's count does. An empty tab SHALL say it has nothing of its kind, SHALL show a dimmed example row of the kind it would list, and SHALL offer a next step: Go to Lists on All, Browse trades on Trades, Make a want list on Lists. When All lists rows and none is unread, it SHALL say "You're all caught up" above them. A request for notifications that names no tab SHALL be treated as All.
 
 **Phones.** Below `sm`, the bell SHALL open the same contents as a full-screen sheet, with the title, the unread count, Mark all read, Notification settings and a close control in its header, then the tabs and the list. Each row SHALL be at least 44 px tall, and a verb label SHALL sit on its own line under the row's text. Closing the sheet SHALL return focus to the bell, and activating a notification SHALL navigate to its target. From `sm` up, it stays a popover 400 px wide. Activating a notification SHALL mark it read and navigate to its target. A signed-out visitor SHALL see no bell.
 
@@ -152,6 +152,18 @@ All is selected each time the popover opens. Each tab lists its own notification
 #### Scenario: All caught up
 - **WHEN** the user has notifications and none is unread
 - **THEN** All says "You're all caught up" above them, and the header shows no count
+
+#### Scenario: Offer already answered
+- **WHEN** the user declined mina's offer O-881 and opens the bell
+- **THEN** the row "mina sent you an offer" is read and shows no Review, and activating it still opens the conversation
+
+#### Scenario: Unread on each tab
+- **WHEN** 8 of the user's unread notifications are about offers and trades, 22 are list alerts and none is anything else
+- **THEN** the header reads "30 new", Trades shows 8, Lists shows 22 and All shows no number
+
+#### Scenario: A tab with nothing unread
+- **WHEN** the user has read every list alert
+- **THEN** Lists shows no number
 
 ### Requirement: Bell links to its settings
 The bell's popover SHALL offer a Notification settings link opening `/account/notifications`.
@@ -412,6 +424,8 @@ A user SHALL be notified when an offer:
 - expires;
 - either way is cancelled, with the reason.
 
+When a user accepts, declines or counters an offer, their own notification of it SHALL be marked read.
+
 Notifications for one conversation SHALL show as a single row, read or not (see Notification bell and popover). Opening one SHALL go to the conversation, or to the trade page once the offer is accepted.
 
 #### Scenario: Countered
@@ -421,6 +435,10 @@ Notifications for one conversation SHALL show as a single row, read or not (see 
 #### Scenario: Expired
 - **WHEN** an offer the user sent goes unanswered for 7 days
 - **THEN** both parties are notified that it expired
+
+#### Scenario: Answering marks it read
+- **WHEN** the user has an unread "mina sent you an offer" and declines that offer in the conversation without opening the bell
+- **THEN** the notification is read and the bell's count falls by one
 
 ### Requirement: Trade notifications
 Each party SHALL be notified when, in one of their trades:
@@ -610,7 +628,7 @@ When a post's own list goes back on Trade, it SHALL alert as Want-list alerts an
 
 ### Requirement: Alerts sent before a list went quiet
 
-A notification already sent for a post's list SHALL stay as it is, read or unread, after the list's side leaves Trade or the post is deleted. Its See matches SHALL open what A list alert opens the other person's post says; where that is For you and the list is no longer a Compare with choice, For you SHALL compare all of the user's lists that take part, with no error.
+A notification already sent for a post's list SHALL stay as it is, read or unread, after the list's side leaves Trade or the post is deleted. Activating it SHALL open what A list alert opens the other person's post says; where that is For you and the list is no longer a Compare with choice, For you SHALL compare all of the user's lists that take part, with no error.
 
 #### Scenario: Opening an earlier alert
 
@@ -661,17 +679,17 @@ A want-list or reverse-direction alert SHALL be judged from the user's list the 
 
 ### Requirement: Alert reasons in the bell
 
-A want-list or reverse-direction alert SHALL show the label of the match that leads it (see A Can swap match leads an unread alert) beside its objekts: For sale on a want-list alert's sale match, Wants to buy on a reverse-direction alert's sale match, Can swap, or none. A notification made before labels existed SHALL show none. See matches SHALL open what A list alert opens the other person's post says.
+A want-list or reverse-direction alert SHALL show the label of the match that leads it (see A Can swap match leads an unread alert) on its row, beside its objekts when it lists any: For sale on a want-list alert's sale match, Wants to buy on a reverse-direction alert's sale match, Can swap, or none. An alert whose headline already says the user can swap SHALL NOT repeat it as a label. For sale and Wants to buy SHALL show only when every match the row lists has that label, since it stands beside all their objekts. An alert with several matches SHALL call them matches in both directions, since one objekt can match several people. A notification made before labels existed SHALL show none. Activating the row SHALL open what A list alert opens the other person's post says.
 
 #### Scenario: A sale alert
 
 - **WHEN** the user opens the bell and a want-list alert for "bulk buys" names one match from a sale list
-- **THEN** its row shows For sale beside the objekt, and activating it opens the seller's post
+- **THEN** its row names the objekt in the headline and shows For sale, and activating it opens the seller's post
 
 #### Scenario: A buyer alert
 
 - **WHEN** the user opens the bell and a reverse-direction alert for sale list "for sale" names one match from a want list open to buying
-- **THEN** its row shows Wants to buy beside the objekt, not For sale, and activating it opens the buyer's post
+- **THEN** its row names the objekt in the headline and shows Wants to buy, not For sale, and activating it opens the buyer's post
 
 #### Scenario: A Can swap alert
 
@@ -681,7 +699,7 @@ A want-list or reverse-direction alert SHALL show the label of the match that le
 #### Scenario: The latest match leads
 
 - **WHEN** an unread alert for "binary hunt" counted a match with no label from rin.trades this morning, and a For sale match for it from sodalove arrives in the afternoon
-- **THEN** the user has one notification for "binary hunt" counting two matches, showing For sale and opening `/trade/for-you?match=any&list=binary-hunt`
+- **THEN** the user has one notification for "binary hunt" counting two matches, showing no label since one of the two is not for sale, and opening `/trade/for-you?match=any&list=binary-hunt`
 
 #### Scenario: An alert from before
 
@@ -693,14 +711,18 @@ A want-list or reverse-direction alert SHALL show the label of the match that le
 - **WHEN** the user switches the site to 한국어 and opens the bell
 - **THEN** the labels read 판매 중, 구매 희망 and 교환 가능
 
+#### Scenario: Several matches, said once
+- **WHEN** the alert for have list "binary hunt" counts 14 matches led by one that passed the Can swap test, for SeoYeon 204Z with rin.trades
+- **THEN** its row reads "14 matches for your list “binary hunt”, can swap SeoYeon 204Z with rin.trades", lists the other matched objekts without SeoYeon 204Z, and shows neither a Can swap label nor See matches
+
 ### Requirement: A list alert opens the other person's post
 
-A want-list or reverse-direction alert whose every match came from one post of one other account SHALL open that post's page (see `web-trade-person-pages` Post page), not the For you target that Want-list alerts and Reverse-direction alerts give, while the post is on Trade and not idle and its owner is not hidden, blocking, blocked or trade-blocked. Otherwise, and for an alert made before this, it SHALL open that For you target. The label SHALL stay See matches.
+A want-list or reverse-direction alert whose every match came from one post of one other account SHALL open that post's page (see `web-trade-person-pages` Post page), not the For you target that Want-list alerts and Reverse-direction alerts give, while the post is on Trade and not idle and its owner is not hidden, blocking, blocked or trade-blocked. Otherwise, and for an alert made before this, it SHALL open that For you target.
 
 #### Scenario: Someone has what you want, from one post
 
 - **WHEN** the user's want list "binary hunt" holds SeoYeon 204Z, and rin.trades lists SeoYeon 204Z on the Has of their post `#P-017`, on Trade
-- **THEN** the user's alert for "binary hunt" shows See matches, and activating it opens `/trade/@rin.trades/<#P-017's slug>` with only `#P-017` shown, outlined, and SeoYeon 204Z ringed
+- **THEN** activating the user's alert for "binary hunt" opens `/trade/@rin.trades/<#P-017's slug>` with only `#P-017` shown, outlined, and SeoYeon 204Z ringed
 
 #### Scenario: Someone wants what you have, from one post
 
@@ -816,7 +838,7 @@ When a match that passed the Can swap test arrives for a list that has already a
 #### Scenario: A swap after reading
 
 - **WHEN** the user read the alert for "binary hunt" with 9 matches at 10:00 UTC, and a Can swap match from rin.trades arrives at 11:00 UTC
-- **THEN** the same alert is unread at the top of the bell, counts 10 matches and leads with rin.trades's objekt, labelled Can swap
+- **THEN** the same alert is unread at the top of the bell, counts 10 matches and leads with rin.trades's objekt, which its headline says the user can swap for
 
 #### Scenario: A sale after reading
 
@@ -844,7 +866,7 @@ An unread alert that counts a match that passed the Can swap test SHALL lead wit
 #### Scenario: A swap under later matches
 
 - **WHEN** the unread alert for "binary hunt" counts a Can swap match for SeoYeon 204Z from rin.trades, and 13 matches that are not Can swap arrive over the next two days from other people
-- **THEN** its row reads "14 matches for your want list “binary hunt”, can swap for SeoYeon 204Z with rin.trades", shows Can swap, and opens `/trade/for-you?match=mutual&list=binary-hunt`
+- **THEN** its row reads "14 matches for your want list “binary hunt”, can swap for SeoYeon 204Z with rin.trades" with no Can swap label, and opens `/trade/for-you?match=mutual&list=binary-hunt`
 
 #### Scenario: Two swaps
 
