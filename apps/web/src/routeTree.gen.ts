@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as containerRouteRouteImport } from './routes/(container)/route'
 import { Route as AtChar123nicknameChar125RouteRouteImport } from './routes/@{$nickname}/route'
+import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as containerIndexRouteImport } from './routes/(container)/index'
 import { Route as containerAccountRouteRouteImport } from './routes/(container)/account/route'
 import { Route as containerActivityRouteImport } from './routes/(container)/activity'
@@ -93,6 +94,11 @@ const AtChar123nicknameChar125RouteRoute =
     path: '/@{$nickname}',
     getParentRoute: () => rootRouteImport,
   } as any)
+const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
+  id: '/llms.txt',
+  path: '/llms.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const containerIndexRoute = containerIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -475,6 +481,7 @@ const containerTradeMineTradeIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof containerIndexRoute
   '/@{$nickname}': typeof AtChar123nicknameChar125RouteRouteWithChildren
+  '/llms.txt': typeof LlmsDottxtRoute
   '/account': typeof containerAccountRouteRouteWithChildren
   '/messages': typeof containerMessagesRouteRouteWithChildren
   '/mod': typeof containerModRouteRouteWithChildren
@@ -547,6 +554,7 @@ export interface FileRoutesByFullPath {
   '/trade/mine/': typeof containerTradeMineIndexRoute
 }
 export interface FileRoutesByTo {
+  '/llms.txt': typeof LlmsDottxtRoute
   '/activity': typeof containerActivityRoute
   '/login': typeof containerLoginRoute
   '/market': typeof containerMarketRoute
@@ -615,6 +623,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/(container)': typeof containerRouteRouteWithChildren
   '/@{$nickname}': typeof AtChar123nicknameChar125RouteRouteWithChildren
+  '/llms.txt': typeof LlmsDottxtRoute
   '/(container)/account': typeof containerAccountRouteRouteWithChildren
   '/(container)/messages': typeof containerMessagesRouteRouteWithChildren
   '/(container)/mod': typeof containerModRouteRouteWithChildren
@@ -692,6 +701,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/@{$nickname}'
+    | '/llms.txt'
     | '/account'
     | '/messages'
     | '/mod'
@@ -764,6 +774,7 @@ export interface FileRouteTypes {
     | '/trade/mine/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/llms.txt'
     | '/activity'
     | '/login'
     | '/market'
@@ -831,6 +842,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/(container)'
     | '/@{$nickname}'
+    | '/llms.txt'
     | '/(container)/account'
     | '/(container)/messages'
     | '/(container)/mod'
@@ -907,6 +919,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   containerRouteRoute: typeof containerRouteRouteWithChildren
   AtChar123nicknameChar125RouteRoute: typeof AtChar123nicknameChar125RouteRouteWithChildren
+  LlmsDottxtRoute: typeof LlmsDottxtRoute
   ApiErrorsRoute: typeof ApiErrorsRoute
   ApiHealthcheckRoute: typeof ApiHealthcheckRoute
   ApiOpenAppRoute: typeof ApiOpenAppRoute
@@ -933,6 +946,13 @@ declare module '@tanstack/react-router' {
       path: '/@{$nickname}'
       fullPath: '/@{$nickname}'
       preLoaderRoute: typeof AtChar123nicknameChar125RouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/llms.txt': {
+      id: '/llms.txt'
+      path: '/llms.txt'
+      fullPath: '/llms.txt'
+      preLoaderRoute: typeof LlmsDottxtRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/(container)/': {
@@ -1675,6 +1695,7 @@ const rootRouteChildren: RootRouteChildren = {
   containerRouteRoute: containerRouteRouteWithChildren,
   AtChar123nicknameChar125RouteRoute:
     AtChar123nicknameChar125RouteRouteWithChildren,
+  LlmsDottxtRoute: LlmsDottxtRoute,
   ApiErrorsRoute: ApiErrorsRoute,
   ApiHealthcheckRoute: ApiHealthcheckRoute,
   ApiOpenAppRoute: ApiOpenAppRoute,
