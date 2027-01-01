@@ -4,22 +4,22 @@
 
 ## 1. Writing a note
 
-- [ ] 1.1 Add the `setNote` input to `packages/api/src/schemas/list.ts` (trimmed, 255 at most, blank to null, no NUL) and the refusals `list_note_list_type` and `list_note_entry`. Verify: schema tests for blank, 255, 256 and NUL; Gate.
-- [ ] 1.2 Add `setEntryNote` to `services/list/entries.ts` and the `list.setNote` route (Decision 2). Verify on a local database: one and several entries, a whole want tile, a rule's entry, a sale list, another owner's list and a missing id, the last four writing nothing; the list isn't bumped; Gate.
+- [x] 1.1 Add the `setNote` input to `packages/api/src/schemas/list.ts` (trimmed, 255 at most, blank to null, no NUL) and the refusals `list_note_list_type` and `list_note_entry`. Verify: schema tests for blank, 255, 256 and NUL; Gate.
+- [x] 1.2 Add `setEntryNote` to `services/list/entries.ts` and the `list.setNote` route (Decision 2). Verify on a local database: one and several entries, a whole want tile, a rule's entry, a sale list, another owner's list and a missing id, the last four writing nothing; the list isn't bumped; Gate.
 
 ## 2. Want tiles
 
-- [ ] 2.1 Give added and re-versioned wants their note in `lib/want-count.ts` (`countChange`, `versionChange`, `fitWants`), by the table in Decision 3. Verify: tests for each row of the table and for a tile whose notes differ; Gate.
-- [ ] 2.2 Write those notes in `services/list/entries.ts` and, through an optional field, `writeVersions` in `services/list/wants.ts`; a rule's refresh passes none. Verify on a local database: Set count 1 to 3 to 2, Set version to Both and back, adding again with Skip duplicates off; the worker's tests pass; Gate.
+- [x] 2.1 Give added and re-versioned wants their note in `lib/want-count.ts` (`countChange`, `versionChange`, `fitWants`), by the table in Decision 3. Verify: tests for each row of the table and for a tile whose notes differ; Gate.
+- [x] 2.2 Write those notes in `services/list/entries.ts` and, through an optional field, `writeVersions` in `services/list/wants.ts`; a rule's refresh passes none. Verify on a local database: Set count 1 to 3 to 2, Set version to Both and back, adding again with Skip duplicates off; the worker's tests pass; Gate.
 
 ## 3. Copies
 
-- [ ] 3.1 Carry notes in `buildCopyRows` apart from prices (`lib/list-copy.ts`, `services/list/copy.ts`), by the table in Decision 7. Verify: tests for each row of the table, including equal, differing and partly missing notes, and each version's note on a reprint; sale to sale tests unchanged; Gate.
-- [ ] 3.2 Check that Copy as new list, Copy from a list… and Keep a copy all use it. Verify on a local database: each of the three from a noted have list; Gate.
+- [x] 3.1 Carry notes in `buildCopyRows` apart from prices (`lib/list-copy.ts`, `services/list/copy.ts`), by the table in Decision 7. Verify: tests for each row of the table, including equal, differing and partly missing notes, and each version's note on a reprint; sale to sale tests unchanged; Gate.
+- [x] 3.2 Check that Copy as new list, Copy from a list… and Keep a copy all use it. Verify on a local database: each of the three from a noted have list; Gate.
 
 ## 4. Import and export
 
-- [ ] 4.1 Keep a row's note for every type in `lib/list-import.ts`, with one note per want tile and its unused rows in `overruled`. Verify: tests for the scenarios of Import values, Import into an unbound list and Import skips what the list holds; Gate.
+- [x] 4.1 Keep a row's note for every type in `lib/list-import.ts`, with one note per want tile and its unused rows in `overruled`. Verify: tests for the scenarios of Import values, Import into an unbound list and Import skips what the list holds; Gate.
 - [ ] 4.2 Read the `note` column for every type in `features/list/import/import-rows.ts`, and word the preview's unused-note rows for want lists, in three languages. Verify: `import-rows.test.ts`; a CSV exported from a noted have list imports into an empty one with its notes; Gate.
 
 ## 5. List page
@@ -33,7 +33,7 @@ Built by the `ui-builder` agent, with the `better-writing` skill for text in Eng
 
 ## 6. Trade
 
-- [ ] 6.1 Read notes for have and want sides in `services/trade/feed/sides.ts`, entries with a note only, and never a price; update the comment on `notes` in `schemas/trade.ts`. Verify: a test that a leftover price on a have entry isn't returned; the OpenAPI output describes `notes` on any side; Gate.
+- [x] 6.1 Read notes for have and want sides in `services/trade/feed/sides.ts`, entries with a note only, and never a price; update the comment on `notes` in `schemas/trade.ts`. Verify: a test that a leftover price on a have entry isn't returned; the OpenAPI output describes `notes` on any side; Gate.
 - [ ] 6.2 Show the note button in `side-items-sheet.tsx` on every type. Verify: a noted have side and want side on a local database at 390 and 1280 px; a card without a note shows no button; Gate.
 - [ ] 6.3 Offer Set note in the composer's objekt menu, the Ticked column and the phone's Change menu, and the note button in All objekts, for have and want sides. Verify: on a post's own list and on a normal one, set, change and clear a note; opening a note doesn't tick the card; focus returns as the spec says; Gate.
 
