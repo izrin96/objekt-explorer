@@ -1,5 +1,6 @@
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "@repo/api/lib/time";
 import { getCollectionEdition } from "@repo/lib/collection-edition";
+import { GRID_NUMBERS } from "@repo/lib/grid";
 import { REPRINT_2026 } from "@repo/lib/reprint";
 import { pairSpins, type SpinEvent, type SpinMint } from "@repo/lib/spin-pairing";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
@@ -44,7 +45,6 @@ export const SOLD_CLASSES = new Set(REPRINT_SALES.map((sale) => sale.class));
 
 export const GRID_WINDOW_MS = 2 * MINUTE_MS;
 export const LATE_SPIN_MS = HOUR_MS;
-const GRID_SIZE: Record<number, number> = { 1: 8, 2: 8, 3: 4 };
 
 type Kind = Pick<ValidObjekt, "artist" | "class" | "collectionNo" | "onOffline"> & {
   member: string;
@@ -160,7 +160,7 @@ export function possibleGrids(mints: ReprintMint[], locks: Lock[]) {
   for (const [key, specials] of specialsOf) {
     const copies = locksOf.get(key);
     if (key === null || !copies) continue;
-    const size = GRID_SIZE[getCollectionEdition(copies[0]!)!]!;
+    const size = GRID_NUMBERS[getCollectionEdition(copies[0]!)!].length;
     const slots = [...Map.groupBy(copies, (lock) => lock.tx)].flatMap(([id, together]) => {
       const { count, grids } = splitGrids(together, size);
       return Array<LockedTogether>(count).fill({ at: together[0]!.at, id, grids });

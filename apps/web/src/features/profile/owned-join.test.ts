@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import type { OwnedCopy } from "@repo/api/schemas/objekts";
 import type { IndexedObjekt } from "@repo/lib/types/objekt";
+import { replaceEqualDeep } from "@tanstack/react-query";
 
 import { joinOwned, joinOwnedPages } from "./owned-join";
 
@@ -75,5 +76,15 @@ describe("joinOwnedPages", () => {
     const once = joinOwnedPages([page], first).objekts[0];
     expect(joinOwnedPages([page], first).objekts[0]).toBe(once);
     expect(joinOwnedPages([page], [collection("a")]).objekts[0]).not.toBe(once);
+  });
+
+  test("reuses it for a new read with the same rows, which the query's sharing keeps", () => {
+    const catalogue = [collection("a")];
+    const read = (requestedAt: number) => [{ copies: [copy("1", "a")], requestedAt }];
+    const before = read(1);
+    const after = replaceEqualDeep(before, read(2));
+    expect(after[0]).not.toBe(before[0]);
+    const once = joinOwnedPages(before, catalogue).objekts[0];
+    expect(joinOwnedPages(after, catalogue).objekts[0]).toBe(once);
   });
 });

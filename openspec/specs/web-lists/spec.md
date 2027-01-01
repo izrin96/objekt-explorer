@@ -1413,7 +1413,7 @@ The Set count dialog SHALL say what happens to the count when a trade delivers a
 - **THEN** the collection is wanted 3 times and the switch stays off
 
 ### Requirement: Adding a collection a want list already holds
-Adding to a want list a collection it already holds by hand SHALL skip it and leave its count as it is. In the Add to list dialog with Skip duplicates off, each add SHALL raise its count by one for each time the collection is chosen, up to 20. What does not fit SHALL be left out and counted in the message. When an add to a want list adds nothing because its collections are already there, the message SHALL say to use Set count to want more.
+Adding to a want list a collection it already holds by hand SHALL skip it and leave its count as it is. In the Add to list dialog with Skip duplicates off, each add SHALL raise its count by one for each time the collection is chosen, up to 20. What does not fit SHALL be left out and counted in the message. When an add to a want list adds nothing because its collections are already there, the message SHALL say to use Set count to want more. The Grids tab is an exception (see `web-grids`).
 
 #### Scenario: Added again in the composer
 - **WHEN** Wants holds Lynn SCO and the viewer adds only Lynn SCO from Add objekts

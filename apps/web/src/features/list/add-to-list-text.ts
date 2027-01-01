@@ -61,6 +61,7 @@ export function addedToast(
   o: {
     version?: ObjektVersion | null;
     listType: ListType;
+    topUp?: boolean;
     dropped: number;
     owner: string | null;
     profileName: (address: string) => string;
@@ -88,7 +89,7 @@ export function addedToast(
       ? m.actions_add_to_list_untransferable({ count: formatCount(untransferable) })
       : null,
     skipped > 0 ? m.actions_add_to_list_skipped({ count: formatCount(skipped) }) : null,
-    skipped > 0 && entries.length === 0 && turned === 0 && o.listType === "want"
+    skipped > 0 && entries.length === 0 && turned === 0 && o.listType === "want" && !o.topUp
       ? m.want_count_use_set()
       : null,
     overLimit > 0

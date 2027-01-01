@@ -504,3 +504,52 @@ describe("adding to a want list", () => {
     expect(wantVersionOffer(undefined, [jiwoo])).toBeNull();
   });
 });
+
+describe("wants only", () => {
+  const want = { isProfileBind: false, profileAddress: null, listType: "want" as const };
+  const cream = fromPartial<AddableObjekt>({
+    slug: "a",
+    artist: "triples",
+    season: "Cream01",
+    onOffline: "online",
+  });
+  const atom = fromPartial<AddableObjekt>({ ...cream, slug: "b", season: "Atom02" });
+  const counts = new Map([
+    ["a", 2],
+    ["b", 1],
+  ]);
+  const target = { objekts: [cream, atom], wantOnly: { counts, version: "original" as const } };
+
+  test("only want lists are offered", () => {
+    const lists = [
+      pickerList("sale", "sale", "0xaaa"),
+      pickerList("want", "want", null),
+      pickerList("general", "general", null),
+    ];
+    expect(pickerLists(lists, undefined, target.wantOnly).map((l) => l.slug)).toEqual(["want"]);
+  });
+
+  test("each collection is sent as often as it is needed, with topUp", () => {
+    const from = toSource(want, target, {})!.from;
+    expect(from).toEqual({ type: "collections", slugs: ["a", "a", "b"] });
+    const input = addToListInput({
+      slug: "w",
+      skipDups: true,
+      topUp: true,
+      from,
+      isSale: false,
+      isQyop: false,
+      price: null,
+      note: "",
+    });
+    expect(addToListInputSchema.parse(input)).toMatchObject({ topUp: true, from });
+  });
+
+  test("a starting version goes to a collection with reprints, none to one without", () => {
+    expect(toSource(want, target, { version: "original" })!.from).toMatchObject({
+      versions: ["original", "original", null],
+    });
+    expect(wantVersionOffer(want, [atom])).toBeNull();
+    expect(toSource(want, target, {})!.from).not.toHaveProperty("versions");
+  });
+});

@@ -15,12 +15,14 @@ export function PreviewSection({
   unpicked,
   onToggle,
   copyCount,
+  counts,
   hint,
 }: {
   rows: ReturnType<typeof previewRows>;
   unpicked: ReadonlySet<string>;
   onToggle: (tokenId: string) => void;
   copyCount: { picked: number; total: number } | null;
+  counts?: ReadonlyMap<string, number>;
   hint: string | null;
 }) {
   const shown = rows.slice(0, PREVIEW_ROWS);
@@ -53,7 +55,10 @@ export function PreviewSection({
                 />
               </div>
               <div className="flex min-w-0 flex-1 flex-col gap-1 pt-0.5">
-                <span className="truncate text-xs">{objekt.collectionId}</span>
+                <span className="truncate text-xs">
+                  {objekt.collectionId}
+                  {(counts?.get(objekt.slug) ?? 0) > 1 ? ` ×${counts!.get(objekt.slug)}` : null}
+                </span>
                 {copies.length > 0 && (
                   <div className="flex flex-wrap gap-1">
                     {copies.map((copy) => {

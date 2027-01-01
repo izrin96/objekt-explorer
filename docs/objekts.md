@@ -73,6 +73,8 @@ The owner uses one full edition of a member's First objekts and gets a Special o
 
 - 1st and 2nd edition take 8 objekts, 3rd takes 4, all different numbers of one season and member. (Measured: 234 tripleS grids, 2026-12-26 and 27)
 - One of those grids held an offline First beside online ones, so a grid can mix them. (Measured, one case)
+- A grid gives one of the two Specials of its edition, about evenly, for all three artists: idntt 301Z 3,841 and 302Z 3,836; tripleS 201Z 2,118 and 202Z 2,069; ARTMS 201Z 629 and 202Z 629; tripleS Atom01 2nd edition 216Z 132 and 217Z 132. (Measured: grids locked since 2026-12-07, 2027-01-01)
+- idntt's grid takes one member's Basic 101Z to 108Z of one season and gives 301Z or 302Z. (Measured, 2027-01-01)
 - The chain shows the grid as a transferability change to `false` on those objekts, usually within a minute of the Special's mint and in another transaction. The longest seen is 72 seconds before it and 18 after. We store it in `transferability_update`. (Measured)
 - One transaction can lock several grids, of one person or more: 8, 12 and 16 copies of a 4-objekt edition were seen. The call names each grid's copies one after another, in token id order. It does not say which Special each grid gave. (Measured, 2026-12-30)
 - To find the grid behind a Special, match owner, season, member **and edition**. By time alone, the nearest lock was another edition's for 18 of 248.

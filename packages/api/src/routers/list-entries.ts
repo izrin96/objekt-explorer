@@ -104,7 +104,7 @@ export const listEntriesRouter = {
 
   addToList: authed.input(addToListInputSchema).handler(
     async ({
-      input: { slug, skipDups, from, price, isQyop, note },
+      input: { slug, skipDups, topUp, from, price, isQyop, note },
       context: {
         session: { user },
       },
@@ -132,6 +132,7 @@ export const listEntriesRouter = {
               note: trimmed,
             }
           : undefined,
+        topUp,
       );
 
       const entries =

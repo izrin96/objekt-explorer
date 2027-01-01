@@ -41,10 +41,13 @@ export const ownedCollectionOptions = (address: string, filters?: OwnedByFilters
 export const ownedCopiesOptions = (address: string, filters?: OwnedByFilters) =>
   infiniteQueryOptions({
     queryKey: orpc.objekts.ownedCopies.key({ type: "infinite", input: { ...filters, address } }),
-    queryFn: ({ pageParam, signal }) =>
-      pageParam === undefined
+    queryFn: async ({ pageParam, signal }) => {
+      const requestedAt = Date.now();
+      const page = await (pageParam === undefined
         ? preloadedGet<OwnedCopiesOutput>(ownedCopiesUrl(address, filters), signal)
-        : client.objekts.ownedCopies({ ...filters, address, cursor: pageParam }, { signal }),
+        : client.objekts.ownedCopies({ ...filters, address, cursor: pageParam }, { signal }));
+      return { ...page, requestedAt };
+    },
     initialPageParam: undefined as OwnedCopiesOutput["nextCursor"],
     getNextPageParam: (lastPage) => lastPage.nextCursor,
     refetchOnWindowFocus: false,
@@ -70,9 +73,16 @@ export const pinsOptions = (address: string) =>
     select: (data) => new Map(data.map((pin) => [pin.tokenId, pin.order])),
   });
 
+export const openLegsOptions = (address: string) =>
+  orpc.offer.openLegs.queryOptions({ input: { address }, staleTime: 30_000 });
+
+// one function, so a re-render doesn't make a new set and recount what reads it
+const lockedIds = (data: readonly { tokenId: string }[]) =>
+  new Set(data.map((lock) => lock.tokenId));
+
 export const locksOptions = (address: string) =>
   orpc.lockedObjekt.list.queryOptions({
     input: { address },
     refetchOnWindowFocus: false,
-    select: (data) => new Set(data.map((lock) => lock.tokenId)),
+    select: lockedIds,
   });

@@ -66,6 +66,8 @@ The arithmetic is in `lib/want-count.ts`. Every write that can change a count ho
 
 `list.setCount` takes collections and a target number, never a difference, so sending it twice ends in the same state. A row it adds copies the collection's newest `created_at`: the want is not new, and the want-alert query reads an entry newer than a hide as a reason to alert past that hide (`apps/worker/src/job/want-alerts/pairs.ts`).
 
+`addToList` with `topUp` raises wants to a number instead: each slug is sent as many times as the list should want it, and only the repeats above what the list already holds of that version are added. It counts what is held after an exact version has turned the Any rows, and before it adds, so the same add twice changes nothing. It never lowers a want, keeps the limit of 20 over both versions and adds no Any beside an exact version; `skipped` counts a collection once, when it gained nothing. A want list only. It runs under the same `lockList` as every add. It is not `list.setCount`, which sets an exact number, so would lower a want of 5 to 1, and takes only collections already on the list.
+
 ## Want-list rules
 
 A rule's collections are ordinary `list_entries` rows with `rule_id` set, so matching, the feed and alerts read them unchanged. `syncRuleEntries` inserts and deletes, never rebuilds, so entry ids survive and `want_alert_sent` keeps a wanted-again collection from alerting twice. A rule has no size limit; a list holds 20 rules.

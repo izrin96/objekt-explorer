@@ -132,6 +132,8 @@ The trade page offers the same to a list with the switch off. Remove deletes the
 
 `offer.receive_address`, `trade.receive_a` and `trade.receive_b` hold a party's chosen receiving profile, and null means no choice. The choice narrows Send to and never verification. `addressSet` (`lib/trade-match.ts`) still takes any of the receiver's linked profiles, so keep the columns out of it. A party chooses only among the `to_addresses` of the legs to them (`receiveOptions` in `lib/offer-receive-at.ts`), and the unlink guard already keeps those linked. A stored choice outside them reads as no choice. `setReceiveAt` pings `publishTouched` and writes no notification row.
 
+`offer.openLegs` answers, for one of the caller's linked addresses, what open legs of trades in progress take from it (`giving`) and may bring to it (`coming`); it is the caller's own and stays out of `/api/v1`. With several linked profiles, an any-copy leg given counts on every profile in its `from_addresses`, and a leg coming shows on every profile in its `to_addresses` until the caller chooses one, then on that one only. A named leg given is answered by token id whatever the address, since only the profile holding it can match it. A copy coming has a null version when it is any copy or too new for a missing mark to mean Original.
+
 ## Cancel by agreement
 
 Each cancel-request procedure locks the trade row `FOR UPDATE` before reading or writing a request, the order the verifier and `cancelTrade` take. Nothing closes a pending request when the trade ends another way, so every read gates on the trade being `in_progress`.

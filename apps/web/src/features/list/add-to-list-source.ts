@@ -21,6 +21,7 @@ export type AddTarget = {
   copiesPartial?: boolean;
   oneVersion?: boolean;
   saleOnly?: { profiles: readonly string[] | null };
+  wantOnly?: { counts: ReadonlyMap<string, number>; version: ObjektVersion | null };
 };
 
 type TargetList = Pick<PublicList, "isProfileBind" | "profileAddress">;
@@ -31,7 +32,8 @@ export function isBoundHere(list: TargetList, address: string | undefined): bool
 
 export function pickerLists<
   T extends Pick<PublicList, "listType" | "isProfileBind" | "profileAddress">,
->(lists: T[], saleOnly: AddTarget["saleOnly"]): T[] {
+>(lists: T[], saleOnly: AddTarget["saleOnly"], wantOnly?: AddTarget["wantOnly"]): T[] {
+  if (wantOnly) return lists.filter((list) => list.listType === "want");
   if (!saleOnly) return lists;
   return lists.filter(
     (list) =>
@@ -151,19 +153,22 @@ export function toSource(
     version?: ObjektVersion | null;
   },
 ): { from: AddSource; dropped: number; untransferable: number } | null {
-  const { objekts, combined } = target;
+  const { objekts, combined, wantOnly } = target;
+  const sent = wantOnly
+    ? objekts.flatMap((o) => Array<AddableObjekt>(wantOnly.counts.get(o.slug) ?? 1).fill(o))
+    : objekts;
   const slugs = () => ({
     from: {
       type: "collections" as const,
-      slugs: objekts.map((o) => o.slug),
+      slugs: sent.map((o) => o.slug),
       ...(takesVersion(list.listType, list.isProfileBind) && {
-        versions: objekts.map((o): ObjektVersion | null =>
+        versions: sent.map((o): ObjektVersion | null =>
           showsReprint(o, target) && canBeReprint(o) ? "reprint" : null,
         ),
       }),
       ...(list.listType === "want" &&
         version && {
-          versions: objekts.map((o) => (canBeReprint(o) ? version : null)),
+          versions: sent.map((o) => (canBeReprint(o) ? version : null)),
         }),
     },
     dropped: 0,
@@ -225,11 +230,13 @@ export function addToListInput(a: {
   isQyop: boolean;
   price: number | null;
   note: string;
+  topUp?: boolean;
 }): z.input<typeof addToListInputSchema> {
   return {
     slug: a.slug,
     skipDups: a.skipDups,
-    from: a.skipDups && a.from.type === "collections" ? withoutRepeats(a.from) : a.from,
+    ...(a.topUp && { topUp: true }),
+    from: a.skipDups && !a.topUp && a.from.type === "collections" ? withoutRepeats(a.from) : a.from,
     ...(a.isSale && {
       isQyop: a.isQyop,
       price: a.isQyop || !a.price ? null : a.price,

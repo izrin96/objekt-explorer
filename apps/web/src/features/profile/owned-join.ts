@@ -47,8 +47,8 @@ const pageJoins = new WeakMap<
 >();
 
 /**
- * `joinOwned` over every page, each page joined once per catalogue: the infinite query keeps a
- * loaded page's object as later pages arrive, so only the new page is joined again.
+ * `joinOwned` over every page, each page's copies joined once per catalogue: the query keeps the
+ * array while its rows don't change, though a new read stamps the page anew.
  */
 export function joinOwnedPages<C extends ValidObjekt>(
   pages: readonly { copies: readonly OwnedCopy[] }[],
@@ -57,13 +57,13 @@ export function joinOwnedPages<C extends ValidObjekt>(
   const objekts: (C & OwnedObjekt)[] = [];
   const missing = new Set<string>();
   for (const page of pages) {
-    const cached = pageJoins.get(page);
+    const cached = pageJoins.get(page.copies);
     let joined: Joined<C>;
     if (cached && cached.catalogue === catalogue) {
       joined = cached.joined as unknown as Joined<C>;
     } else {
       joined = joinOwned(page.copies, catalogue);
-      pageJoins.set(page, { catalogue, joined: joined as unknown as Joined<never> });
+      pageJoins.set(page.copies, { catalogue, joined: joined as unknown as Joined<never> });
     }
     for (const objekt of joined.objekts) objekts.push(objekt);
     for (const slug of joined.missing) missing.add(slug);

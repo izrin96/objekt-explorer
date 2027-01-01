@@ -1,19 +1,32 @@
 import { Link, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
+import { useEffect, useRef } from "react";
 
 import { Tabs, TabsList, TabsTab } from "@/components/ui/tabs";
 import { m } from "@/paraglide/messages";
 
+import { useProfileAuthed } from "./use-profile";
+
 type Item = {
   label: () => string;
-  to: "/@{$nickname}" | "/@{$nickname}/trades" | "/@{$nickname}/progress" | "/@{$nickname}/list";
+  to:
+    | "/@{$nickname}"
+    | "/@{$nickname}/trades"
+    | "/@{$nickname}/progress"
+    | "/@{$nickname}/list"
+    | "/@{$nickname}/grids";
+  ownerOnly?: boolean;
 };
 
 const ITEMS: Item[] = [
   { label: m.profile_tabs_collection, to: "/@{$nickname}" },
   { label: m.profile_tabs_trade_history, to: "/@{$nickname}/trades" },
   { label: m.profile_tabs_progress, to: "/@{$nickname}/progress" },
+  { label: m.profile_tabs_grids, to: "/@{$nickname}/grids", ownerOnly: true },
   { label: m.profile_tabs_lists, to: "/@{$nickname}/list" },
 ];
+
+const END_FADE = 32;
+const ROW_PADDING = 20;
 
 /**
  * Click navigation is the Link's; `onValueChange` only handles keyboard
@@ -23,9 +36,25 @@ export function ProfileTabs({ nickname }: { nickname: string }) {
   const router = useRouter();
   const navigate = useNavigate();
   const pathname = useLocation({ select: (state) => state.pathname });
+  const owner = useProfileAuthed();
+  const row = useRef<HTMLDivElement>(null);
+
+  // not `scrollIntoView`, which moves the page too. `owner` adds a tab once the session is in
+  useEffect(() => {
+    const scroller = row.current;
+    const tab = scroller?.querySelector("[data-active]");
+    if (!scroller || !tab) return;
+    const view = scroller.getBoundingClientRect();
+    const { left, right } = tab.getBoundingClientRect();
+    const over = Math.max(0, right - (view.right - END_FADE));
+    const under = Math.min(0, left - (view.left + ROW_PADDING));
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    scroller.scrollBy({ left: under || over, behavior: reduced ? "instant" : "smooth" });
+  }, [pathname, owner]);
 
   return (
     <Tabs
+      ref={row}
       value={pathname}
       onValueChange={(value, details) => {
         if (typeof value !== "string" || value === pathname) return;
@@ -42,7 +71,7 @@ export function ProfileTabs({ nickname }: { nickname: string }) {
            to the scroller's width while the tabs spill past it */
         className="text-muted-foreground w-max min-w-full justify-start gap-0.5 border-b py-0 *:data-[slot=tabs-tab]:hover:bg-transparent"
       >
-        {ITEMS.map((item) => (
+        {ITEMS.filter((item) => owner || !item.ownerOnly).map((item) => (
           <TabsTab
             key={item.to}
             /* the built location, not the template with the name pasted in: a

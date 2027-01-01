@@ -116,6 +116,7 @@ type FacetControlsProps = {
   values: FacetValues;
   onChange: (patch: FacetPatch) => void;
   noSheet?: boolean;
+  facetKeys?: readonly FacetKey[];
 };
 
 export function FacetControls({
@@ -125,6 +126,7 @@ export function FacetControls({
   values,
   onChange,
   noSheet = false,
+  facetKeys = FACET_KEYS,
 }: FacetControlsProps) {
   const { getArtist } = useCosmoArtist();
   const artistTitle = (id: string) => getArtist(id)?.title ?? id;
@@ -139,7 +141,7 @@ export function FacetControls({
     onChange({ artist: value, member: values.member.filter((name) => kept.includes(name)) });
   };
 
-  return FACET_KEYS.map((key) => {
+  return facetKeys.map((key) => {
     const { label, options, grouped, optionLabel, Control } = FACETS[key];
     return (
       <Control

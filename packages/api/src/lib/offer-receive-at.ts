@@ -25,7 +25,7 @@ export function receiveOptions(trade: ReceiveLegs, party: string): string[] {
 export const canReceiveAt = (trade: ReceiveLegs, party: string, address: string) =>
   receiveOptions(trade, party).includes(address);
 
-function chosenBy(trade: ReceiveTrade, party: string) {
+export function chosenBy(trade: ReceiveTrade, party: string) {
   const stored = party === trade.userA ? trade.receiveA : trade.receiveB;
   return stored !== null && canReceiveAt(trade, party, stored) ? stored : null;
 }

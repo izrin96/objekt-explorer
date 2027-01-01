@@ -22,6 +22,7 @@ import {
   FACET_KEYS,
   NO_EXTRAS,
   QUICK_FACET_KEYS,
+  type FacetKey,
   type FacetPatch,
   type FacetValues,
 } from "./facet-keys";
@@ -39,6 +40,7 @@ type FilterSheetProps = {
   extraCount?: number;
   onReset?: () => void;
   resetDisabled?: boolean;
+  facetKeys?: readonly FacetKey[];
 };
 
 function FilterSheetTrigger({ count, className }: { count: number; className?: string }) {
@@ -72,13 +74,17 @@ export function FilterSheet({
   extraCount = 0,
   onReset,
   resetDisabled = false,
+  facetKeys = FACET_KEYS,
 }: FilterSheetProps) {
   const [open, setOpen] = useState(false);
-  const declaredKeys = useMemo(() => [...FACET_KEYS, ...extras.map((e) => e.key)], [extras]);
+  const declaredKeys = useMemo(
+    () => [...facetKeys, ...extras.map((e) => e.key)],
+    [facetKeys, extras],
+  );
   useDeclaredFacets("stacked", declaredKeys);
 
   const count =
-    FACET_KEYS.reduce(
+    facetKeys.reduce(
       (sum, key) => sum + (!QUICK_FACET_KEYS.includes(key) && values[key].length > 0 ? 1 : 0),
       0,
     ) +
@@ -102,6 +108,7 @@ export function FilterSheet({
           <div className="flex flex-col gap-4">
             <ExtraFacetControls surface="stacked" extras={extras} />
             <FacetControls
+              facetKeys={facetKeys}
               surface="stacked"
               facets={facets}
               groups={groups}

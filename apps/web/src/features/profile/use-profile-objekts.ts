@@ -55,6 +55,8 @@ function useOwnedPages(address: string, filters: OwnedByFilters) {
   return {
     objekts: joined.objekts as GridObjekt[],
     catalogue,
+    pages,
+    updatedAt: query.dataUpdatedAt,
     isPending: spin ? held.isPending : query.isPending || catalogue.isPending,
     hasNextPage,
     isFetchingNextPage,
@@ -173,6 +175,24 @@ export function useProfileSummary() {
     isPending,
     pins: pins?.size,
     locks: locks?.size,
+  };
+}
+
+export function useProfileHoldings() {
+  const { address } = useProfile();
+  const { selectedArtistIds } = useCosmoArtist();
+  const { objekts, catalogue, pages, updatedAt, isPending, hasNextPage } = useOwnedPages(address, {
+    artist: selectedArtistIds,
+  });
+  const copies = useMemo(() => objekts.filter(isObjektOwned), [objekts]);
+  const ready = !isPending && !hasNextPage;
+
+  return {
+    copies: ready ? copies : undefined,
+    catalogue: ready ? catalogue.data : undefined,
+    artist: selectedArtistIds,
+    requestedAt: pages && Math.min(...pages.map((page) => page.requestedAt)),
+    updatedAt: ready ? updatedAt : undefined,
   };
 }
 
