@@ -8,7 +8,7 @@ import {
   sideKey,
   type VersionRow,
 } from "@repo/lib/list-version";
-import type { ObjektVersion } from "@repo/lib/reprint";
+import { type ObjektVersion, wantKey } from "@repo/lib/reprint";
 
 import { type ListType, takesVersion, WANT_COUNT_MAX } from "../schemas/list";
 import type { ImportProblem, ImportRow } from "../schemas/list-import";
@@ -66,6 +66,7 @@ export function planImport<Copy extends ImportCopy>(
       : unboundOutcomes(rows, found, handAdded);
 
   const entries: CopyRow[] = [];
+  const entryRows: number[] = [];
   const onListRows: number[] = [];
   const problems: { row: number; reason: ImportProblem }[] = [];
   const pins: { row: number; copy: Copy }[] = [];
@@ -75,6 +76,7 @@ export function planImport<Copy extends ImportCopy>(
     else if (typeof outcome === "string") problems.push({ row: row.row, reason: outcome });
     else {
       const { slug, copy, version } = outcome;
+      entryRows.push(row.row);
       entries.push({
         collectionSlug: slug,
         objektId: copy?.id ?? null,
@@ -84,7 +86,24 @@ export function planImport<Copy extends ImportCopy>(
       if (copy && row.tokenId === undefined) pins.push({ row: row.row, copy });
     }
   }
-  return { entries, onListRows, problems, pins, asks: [], repriced: [], overruled: [] };
+  const overruled = list.listType === "want" ? shareWantNotes(entries, entryRows) : [];
+  return { entries, onListRows, problems, pins, asks: [], repriced: [], overruled };
+}
+
+/** Gives each new want tile the last note its rows have; returns the rows whose own is not it. */
+function shareWantNotes(entries: CopyRow[], rows: readonly number[]) {
+  const tiles = Map.groupBy(entries.entries(), ([, entry]) =>
+    wantKey(entry.collectionSlug, entry.version),
+  );
+  const lost: number[] = [];
+  for (const tile of tiles.values()) {
+    const note = tile.map(([, entry]) => entry.note).findLast((own) => own !== null) ?? null;
+    for (const [i, entry] of tile) {
+      if (entry.note !== null && entry.note !== note) lost.push(rows[i]!);
+      entry.note = note;
+    }
+  }
+  return lost.toSorted((a, b) => a - b);
 }
 
 type Repriced = Ask & { row: number; rows: number[] };
@@ -194,7 +213,7 @@ function valuesOf(list: ImportTarget, row: ImportRow) {
   return {
     price: priced && !isQyop && row.price ? row.price : null,
     isQyop,
-    note: (priced && row.note?.trim()) || null,
+    note: row.note?.trim() || null,
     ratio: ratio === follows ? null : ratio,
   };
 }

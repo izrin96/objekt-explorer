@@ -326,9 +326,9 @@ describe("values", () => {
 
   test("a list's type decides the columns it keeps", () => {
     expect(valuesOf("sale", null, all)).toEqual({ ...none, price: 5, note: "n" });
-    expect(valuesOf("have", null, all)).toEqual({ ...none, ratio: 3 });
-    expect(valuesOf("want", null, all)).toEqual({ ...none, ratio: 3 });
-    expect(valuesOf("general", null, all)).toEqual(none);
+    expect(valuesOf("have", null, all)).toEqual({ ...none, note: "n", ratio: 3 });
+    expect(valuesOf("want", null, all)).toEqual({ ...none, note: "n", ratio: 3 });
+    expect(valuesOf("general", null, all)).toEqual({ ...none, note: "n" });
     expect(valuesOf("want", null, { isQyop: true })).toEqual(none);
   });
 
@@ -586,5 +586,32 @@ describe("versions on a want list", () => {
   test("a version on a collection with one version is a problem", () => {
     const result = wanted(sheet({ tokenId: "1", version: "reprint" }));
     expect(reasons(result)).toEqual([[2, "one_version"]]);
+  });
+});
+
+describe("notes on lists that aren't sale lists", () => {
+  const found: ImportFound<ImportCopy> = { bound: false, slugs: SLUGS, slugByToken: new Map() };
+  const plan = (listType: ListType, rows: ImportRow[], handAdded: HandAdded = []) =>
+    planImport({ listType, ratio: null, post: null }, rows, found, handAdded);
+  const notes = (result: ReturnType<typeof plan>) => result.entries.map((e) => e.note);
+  const three = sheet({ slug: "a", note: "a" }, { slug: "a", note: "b" }, { slug: "a" });
+
+  test("a want tile takes the last note given, and the rows not used are listed", () => {
+    const result = plan("want", three);
+    expect(notes(result)).toEqual(["b", "b", "b"]);
+    expect(result.overruled).toEqual([2]);
+  });
+
+  test("a general list keeps each row's own", () => {
+    const result = plan("general", three);
+    expect(notes(result)).toEqual(["a", "b", null]);
+    expect(result.overruled).toEqual([]);
+  });
+
+  test("a row for what the list holds is skipped whatever its note", () => {
+    for (const type of ["have", "want", "general"] as const) {
+      const result = plan(type, sheet({ slug: "a", note: "sealed" }), [listedCollection("a")]);
+      expect(result).toMatchObject({ entries: [], onListRows: [2], asks: [], overruled: [] });
+    }
   });
 });
