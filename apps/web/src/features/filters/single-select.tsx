@@ -50,10 +50,15 @@ export function SingleSelect<T extends string>({
       <SelectPrimitive.Trigger
         aria-label={label}
         data-active={active || undefined}
-        className={cn(toolbarTrigger, className)}
+        className={cn(toolbarTrigger, "max-w-full min-w-0 shrink", className)}
       >
         {/* whitespace-pre: a flex row drops the spaces around " · " */}
-        <span className={cn(picked?.closedLabel && "flex min-w-0 items-center whitespace-pre")}>
+        <span
+          className={cn(
+            "min-w-0",
+            picked?.closedLabel ? "flex items-center whitespace-pre" : "truncate",
+          )}
+        >
           {label}
           {(active || showValue) && (
             <span
