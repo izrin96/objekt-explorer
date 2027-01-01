@@ -669,7 +669,7 @@ Past the expiry while the indexer is behind, it SHALL read "Paused" with the dat
 - **THEN** the receiver's deadline reads "Decide", "2 days left" and its date
 
 ### Requirement: You give and You get
-The trade page SHALL show the legs in one card, The exchange, with a summary line and two sides, You give and You get, side by side from `sm` and stacked below it; on an ended trade, a side that moved reads You gave or You got. Each side SHALL say where it stands: Sent · verified, Waiting for them, You owe this, After you send, Different copy, Verified or Not sent. Each objekt SHALL be a small card in a grid that fits as many cards a row as the side's width allows, at least four, with:
+The trade page SHALL show the legs in one card, The exchange, with a summary line and two sides, You get first and then You give, side by side from `sm` and as tabs below it; on an ended trade, a side that moved reads You got or You gave. Each side SHALL say where it stands: Sent · verified, Waiting for them, You owe this, After you send, Different copy, Verified or Not sent. Each objekt SHALL be a small card in a grid that fits as many cards a row as the side's width allows, at least four, with:
 - its art, carrying a status mark;
 - the member;
 - the collection code with the serial, or "any copy".
@@ -718,11 +718,11 @@ Transaction hashes SHALL appear in the Timeline, not on the cards. A side with n
 
 #### Scenario: Ended
 - **WHEN** the user opens a completed trade
-- **THEN** the sides read You gave and You got
+- **THEN** the sides read You got and You gave
 
 #### Scenario: Cancelled before anything moved
 - **WHEN** the user opens a trade cancelled before any leg verified
-- **THEN** the sides still read You give and You get, each "Not sent", with every card under Not sent, since a side counts as moved only once one of its legs verified, or its top-up on a completed trade
+- **THEN** the sides still read You get and You give, each "Not sent", with every card under Not sent, since a side counts as moved only once one of its legs verified, or its top-up on a completed trade
 
 ### Requirement: Rating on the trade page
 Rating controls SHALL show only in the status card of a completed or failed trade that the viewer can rate, with the date until which the rating can change. While the trade is in progress, no rating control SHALL show, and the Timeline's last row SHALL say rating opens once every transfer verifies.
@@ -738,7 +738,7 @@ Rating controls SHALL show only in the status card of a completed or failed trad
 ### Requirement: Trade page on phones
 Below `sm`:
 - the stepper SHALL keep all four steps with their labels;
-- You give and You get SHALL be two toggle buttons, one pressed at a time, each naming its count, with the exchange's filters under them and four cards a row; the tab opens on the side holding what needs the viewer, else You give;
+- You get and You give SHALL be two toggle buttons, in that order, one pressed at a time, each naming its count, with the exchange's filters under them and four cards a row; the tab opens on the side holding what needs the viewer, else You get;
 - the Trading with card and the Timeline SHALL follow the exchange, the Timeline folded behind a disclosure that reads "Timeline", the next event as "Next: …", and a chevron;
 - a bar held at the bottom of the screen SHALL carry the state's primary action (Decline and Accept for a different copy, otherwise Open chat), plus Open chat when it is not the primary, and the actions menu, each at least 44 px tall;
 - the status card SHALL not repeat a button the bar carries.
@@ -747,7 +747,7 @@ The page SHALL not scroll sideways.
 
 #### Scenario: Phone width
 - **WHEN** the trade page is shown at 390 px
-- **THEN** You give and You get are tabs over four cards a row, the bottom bar holds the primary action and the menu, and the page doesn't scroll sideways
+- **THEN** You get and You give are tabs over four cards a row, the bottom bar holds the primary action and the menu, and the page doesn't scroll sideways
 
 #### Scenario: Tab with what needs you
 - **WHEN** the user opens at 390 px a trade where a different copy from binary.bin waits on them and they owe nothing
@@ -760,6 +760,10 @@ The page SHALL not scroll sideways.
 #### Scenario: Folded timeline
 - **WHEN** the user opens the Timeline disclosure at 390 px
 - **THEN** every Timeline row shows, and the chevron cue was visible before it opened
+
+#### Scenario: Nothing needs the viewer
+- **WHEN** the user opens at 390 px a trade where both sides are verified
+- **THEN** the You get tab is open
 
 ### Requirement: Trading with
 The side panel SHALL open with a Trading with card: the partner's avatar as it shows elsewhere (their image, else the person placeholder or initial), their name on one line linking to their profile, a button that copies their address, and when they started trading. Reputation SHALL show as three figures (verified, unfinished, positive), with unfinished in amber when above zero. The card SHALL end with Open chat, View profile and the actions menu.
