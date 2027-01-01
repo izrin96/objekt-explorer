@@ -1,5 +1,5 @@
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
-import { canHoldSets, holdsVersion, takesVersion } from "@repo/api/schemas/list";
+import { canHoldSets, holdsVersion, takesNote, takesVersion } from "@repo/api/schemas/list";
 import { ruleLine } from "@repo/api/schemas/list-rule";
 import type { ValidCustomSort } from "@repo/cosmo/types/common";
 import type { ListObjekt, ValidObjekt } from "@repo/lib/types/objekt";
@@ -57,6 +57,7 @@ import { allTicked, useClearSelectionOnNavigate, useSelection } from "@/stores/s
 import { AddToListProvider } from "./add-to-list-dialog";
 import { AddToListAction, AddToListMenuItem } from "./add-to-list-menu-item";
 import { idsOfCard, partlyTickedCards } from "./card-ticks";
+import { joinedNotes } from "./entry-note";
 import { FixSets } from "./fix-sets-dialog";
 import { keepsVersion } from "./keeps-version";
 import { EmptyList } from "./list-empty";
@@ -91,6 +92,7 @@ import { looseOf, partlyTicked, setsOf, splitSets } from "./set-entries";
 import { entrySetLabel, setListTerms } from "./set-label";
 import { SetMemberActions } from "./set-member-actions";
 import { setNameOf } from "./set-name";
+import { SetNoteDialog } from "./set-note-dialog";
 import { SetPartNote } from "./set-part-note";
 import { SetPriceDialog } from "./set-price-dialog";
 import { SetRatioDialog } from "./set-ratio-dialog";
@@ -263,6 +265,7 @@ function ListEntries() {
   const canRatio = isOwner && ratioSide !== null;
   const canCount = isOwner && isWant;
   const canSet = isOwner && canHoldSets(list.listType, list.isProfileBind);
+  const canNote = isOwner && takesNote(list.listType);
   const follows = list.postRatio ?? list.ratio ?? null;
   const currency = list.currency ?? "";
   const { formatConverted } = useCurrency();
@@ -292,8 +295,16 @@ function ListEntries() {
   }, [isWant, objekts]);
 
   const dialogs = useEntryDialogs();
-  const { openPrice, openRatio, openCount, openRemove, openVersion, openSet, openUngroup } =
-    dialogs;
+  const {
+    openPrice,
+    openRatio,
+    openNote,
+    openCount,
+    openRemove,
+    openVersion,
+    openSet,
+    openUngroup,
+  } = dialogs;
   const openPriceFor = useCallback(
     (pressed: ListObjekt[]) => openPrice(versioned ? pricedEntries(pressed, objekts) : pressed),
     [openPrice, versioned, objekts],
@@ -337,9 +348,11 @@ function ListEntries() {
     canRatio,
     canCount,
     canSet,
+    canNote,
     comparing: compare !== null,
     openPrice: openPriceFor,
     openRatio,
+    openNote,
     openCount,
     openRemove,
     openVersion,
@@ -388,7 +401,9 @@ function ListEntries() {
           priceConverted={ask ? convertedAskText(ask, currency, formatConverted) : undefined}
           onPriceClick={pressPrice && (() => pressPrice(item))}
           priceLines={priceLines}
-          note={isSale ? sharedNote(item) : undefined}
+          note={
+            takesNote(list.listType) ? joinedNotes(item) : isSale ? sharedNote(item) : undefined
+          }
           badge={
             ratio && ratioSide ? (
               <RatioChip
@@ -415,6 +430,7 @@ function ListEntries() {
       currency,
       formatConverted,
       isSale,
+      list.listType,
       canPrice,
       compare,
       editPrice,
@@ -767,6 +783,7 @@ function ListEntries() {
       {canRatio && ratioSide ? (
         <SetRatioDialog {...dialogs.ratio} slug={list.slug} side={ratioSide} follows={follows} />
       ) : null}
+      {canNote ? <SetNoteDialog {...dialogs.note} slug={list.slug} /> : null}
       {canCount ? <SetCountDialog {...dialogs.count} slug={list.slug} /> : null}
       {canCount ? (
         <SetVersionDialog

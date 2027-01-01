@@ -14,7 +14,13 @@ import { collectionAddCounts, tokenAddCounts } from "../../lib/list-add-counts";
 import { keepTransferable } from "../../lib/list-transferable";
 import { refuse } from "../../lib/refuse";
 import { unique } from "../../lib/unique";
-import { countChange, fitWants, type VersionTarget, versionChange } from "../../lib/want-count";
+import {
+  countChange,
+  fitWants,
+  sameTileIds,
+  type VersionTarget,
+  versionChange,
+} from "../../lib/want-count";
 import {
   type AddSource,
   holdsVersion,
@@ -207,6 +213,7 @@ const handAdded = (tx: Tx, listId: number, slugs: string[]) =>
       id: listEntries.id,
       slug: sql<string>`${listEntries.collectionSlug}`,
       ratio: listEntries.ratio,
+      note: listEntries.note,
       createdAt: listEntries.createdAt,
       version: listEntries.version,
     })
@@ -223,7 +230,13 @@ const handAdded = (tx: Tx, listId: number, slugs: string[]) =>
 const insertWants = (
   tx: Tx,
   listId: number,
-  wants: { slug: string; version?: ObjektVersion; ratio: number | null; createdAt?: string }[],
+  wants: {
+    slug: string;
+    version?: ObjektVersion;
+    ratio: number | null;
+    note?: string;
+    createdAt?: string;
+  }[],
 ) =>
   chunkMap(wants, TOKEN_CHUNK_SIZE, (batch) =>
     tx
@@ -412,6 +425,43 @@ export async function setEntryRatio(
     await tx.update(listEntries).set({ ratio }).where(ownEntries);
   });
   await touchList([listId]);
+}
+
+export async function setEntryNote(
+  list: Pick<List, "id" | "listType">,
+  entryIds: number[],
+  note: string | null,
+) {
+  const ids = new Set(entryIds);
+  await db.transaction(async (tx) => {
+    await lockList(tx, list.id);
+    const found = await tx
+      .select({ id: listEntries.id, slug: sql<string>`${listEntries.collectionSlug}` })
+      .from(listEntries)
+      .where(
+        and(
+          eq(listEntries.listId, list.id),
+          isNull(listEntries.ruleId),
+          sql`${listEntries.id} = ANY(${sql.param([...ids])}::int[])`,
+        ),
+      );
+    if (found.length !== ids.size) {
+      refuse(
+        "BAD_REQUEST",
+        "list_note_entry",
+        "A rule's objekts take no note, and every entry must be on the list",
+      );
+    }
+    const written =
+      list.listType === "want"
+        ? sameTileIds(await handAdded(tx, list.id, unique(found.map((row) => row.slug))), ids)
+        : [...ids];
+    await tx
+      .update(listEntries)
+      .set({ note })
+      .where(sql`${listEntries.id} = ANY(${sql.param(written)}::int[])`);
+  });
+  await touchList([list.id]);
 }
 
 export async function setEntryCount(

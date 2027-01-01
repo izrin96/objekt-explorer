@@ -95,7 +95,7 @@ function SideCard({
         description={description}
         price={price?.text}
         priceMuted={price?.muted}
-        note={currency !== null ? item.notes?.join("\n") : undefined}
+        note={item.notes?.join("\n")}
         cornerBadge={
           ratio !== undefined && ratioSide ? (
             <RatioChip

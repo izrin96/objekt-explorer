@@ -5,6 +5,7 @@ import {
   CurrencyDollarIcon,
   DotsThreeIcon,
   LinkBreakIcon,
+  NoteIcon,
   PencilSimpleIcon,
   PlusIcon,
   ScalesIcon,
@@ -12,6 +13,7 @@ import {
   StackPlusIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
+import { takesNote } from "@repo/api/schemas/list";
 import type { FollowedRatio } from "@repo/api/schemas/trade-ratio";
 import { canBeReprint } from "@repo/lib/reprint";
 import type { ListObjekt } from "@repo/lib/types/objekt";
@@ -30,6 +32,7 @@ import {
   pickerFiltered,
   toFilterSearch,
 } from "@/features/filters/picker-filters";
+import { joinedNotes } from "@/features/list/entry-note";
 import type { StoredList } from "@/features/list/list-draft";
 import { askText, entriesAsk } from "@/features/list/list-price";
 import { listEntriesOptions, listFindOptions } from "@/features/list/queries";
@@ -45,6 +48,7 @@ import { entryTiles, firstPerSlug, type Tile } from "@/features/list/want-tiles"
 import { CardGridSkeleton } from "@/features/objekt/card-grid";
 import { collectionName, copyName } from "@/features/objekt/collection-name";
 import { PriceCaption, RATIO_ON_CARD } from "@/features/objekt/objekt-card";
+import { ObjektNote } from "@/features/objekt/objekt-note";
 import { versionName } from "@/features/objekt/reprint";
 import { VirtualCardGrid } from "@/features/objekt/virtual-card-grid";
 import { LoadError } from "@/features/trade/load-error";
@@ -143,7 +147,14 @@ function AllObjektsBody({
   const shown = [...sets.flatMap(({ members }) => members), ...rows.map(([lead]) => lead)];
   const allTicked = tickedAll(shown);
 
-  const { price, ratio: setRatio, count: setCount, version: setVersion, remove } = bulkActions;
+  const {
+    price,
+    ratio: setRatio,
+    note: setNote,
+    count: setCount,
+    version: setVersion,
+    remove,
+  } = bulkActions;
   const takes = tickActions(selected, takesSets);
   const setAction = (
     label: string,
@@ -187,6 +198,7 @@ function AllObjektsBody({
           },
         ]
       : []),
+    ...(setNote ? [setAction(m.note_set(), <NoteIcon />, setNote)] : []),
     ...(takes.group ? [setAction(m.list_set_make(), <StackIcon />, bulkActions.make)] : []),
     ...(takes.edit ? [setAction(m.list_set_edit(), <PencilSimpleIcon />, bulkActions.edit)] : []),
     ...(takes.ungroup
@@ -306,6 +318,7 @@ function AllObjektsBody({
                     follows={follows}
                     currency={currency}
                     isWant={isWant}
+                    noted={stored !== undefined && takesNote(stored.listType)}
                   />
                 )}
               />
@@ -420,8 +433,10 @@ function EntryTile({
   follows,
   currency,
   isWant,
+  noted,
 }: {
   isWant: boolean;
+  noted: boolean;
   tile: Tile<ListObjekt>;
   ticked: boolean;
   onToggle: () => void;
@@ -433,6 +448,7 @@ function EntryTile({
   const own = side && highestOwn(tile, follows);
   const version = isWant ? entry.version : undefined;
   const price = currency === null ? null : askText(entriesAsk([entry]), currency, false);
+  const note = noted ? joinedNotes(tile) : null;
   return (
     <TickTile
       objekt={entry}
@@ -452,9 +468,13 @@ function EntryTile({
         ) : undefined
       }
       caption={
-        price === null ? undefined : (
+        price !== null ? (
           <PriceCaption price={price.text} priceMuted={price.muted} note={entry.note} />
-        )
+        ) : note ? (
+          <div className="flex justify-center">
+            <ObjektNote note={note} />
+          </div>
+        ) : undefined
       }
     />
   );

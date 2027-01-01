@@ -1,6 +1,7 @@
 import type { NearVerb } from "@repo/api/schemas/trade";
 import type { ListObjekt, ValidObjekt } from "@repo/lib/types/objekt";
 
+import { noteOf } from "./entry-note";
 import { entrySetLabel, type SetListTerms } from "./set-label";
 import { inNameOrder, setNameOf } from "./set-name";
 
@@ -35,6 +36,6 @@ export function entrySetView(
     matched: matches ? shown.filter(({ slug }) => matches.has(slug)).length : 0,
     rest: members.length - shown.length,
     near,
-    notes: terms.kind === "sale" ? [...new Set(members.flatMap(({ note }) => note || []))] : [],
+    notes: [...new Set(members.flatMap((entry) => noteOf(entry) ?? []))],
   };
 }

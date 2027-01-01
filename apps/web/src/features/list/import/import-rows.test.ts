@@ -234,10 +234,15 @@ describe("values", () => {
 
   test("a value is checked only where the list's type uses its column", () => {
     const junk = { price: "x", is_qyop: "x", note: "x".repeat(300), ratio: "x", serial: "x" };
-    expect(one(junk, "general")).toEqual(row());
-    expect(one({ price: "x", note: "x".repeat(300) }, "have")).toEqual(row());
+    expect(one({ ...junk, note: "" }, "general")).toEqual(row());
+    expect(one({ price: "x" }, "have")).toEqual(row());
     expect(one({ ratio: "x" }, "sale")).toEqual(row());
   });
+});
+
+test.each(["general", "have", "want"] as const)("a %s list reads the note", (listType) => {
+  expect(one({ note: "small dent" }, listType)).toEqual(row({ note: "small dent" }));
+  expect(one({ note: "x".repeat(300) }, listType)).toBe("bad_note");
 });
 
 describe("version", () => {
@@ -287,10 +292,10 @@ describe("unused columns", () => {
   const cells = [header, ["a", "5", "true", "hi", "2", "3", "triples"]];
 
   test.each([
-    ["general", ["price", "is_qyop", "note", "ratio"]],
+    ["general", ["price", "is_qyop", "ratio"]],
     ["sale", ["ratio"]],
-    ["have", ["price", "is_qyop", "note"]],
-    ["want", ["price", "is_qyop", "note"]],
+    ["have", ["price", "is_qyop"]],
+    ["want", ["price", "is_qyop"]],
   ] as const)("a %s list leaves out %p", (listType, unused) => {
     expect(run(cells, listType).unusedColumns).toEqual([...unused]);
   });
@@ -500,10 +505,10 @@ describe("the export's own file", () => {
     expect(result).toMatchObject({ problems: [], unusedColumns: [] });
   });
 
-  test("have: the same copies and ratios, the list's ratio filled in", () => {
+  test("have: the same copies, notes and ratios, the list's ratio filled in", () => {
     const csv = listCsv(
       [
-        { ...entry, serial: 1, tokenId: "1" },
+        { ...entry, serial: 1, tokenId: "1", note: "small dent" },
         { ...other, serial: 2, tokenId: "2", ratio: 3 },
       ],
       [],
@@ -511,7 +516,7 @@ describe("the export's own file", () => {
     );
     const result = read(csv, "have", true);
     expect(result.rows).toEqual([
-      { row: 2, slug: entry.slug, tokenId: "1", serial: 1, ratio: 2 },
+      { row: 2, slug: entry.slug, tokenId: "1", serial: 1, note: "small dent", ratio: 2 },
       { row: 3, slug: other.slug, tokenId: "2", serial: 2, ratio: 3 },
     ]);
     expect(result).toMatchObject({ problems: [], unusedColumns: [] });

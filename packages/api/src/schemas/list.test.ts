@@ -9,6 +9,7 @@ import {
   listTypeSchema,
   needsTradeHandle,
   setCountInputSchema,
+  setNoteInputSchema,
   setVersionInputSchema,
   slugPreviewInputSchema,
   takesVersion,
@@ -182,6 +183,26 @@ describe("setCountInputSchema", () => {
   test("can turn the switch on, never off", () => {
     expect(takes({ removeOnReceive: true })).toBe(true);
     expect(takes({ removeOnReceive: false })).toBe(false);
+  });
+});
+
+describe("setNoteInputSchema", () => {
+  const parse = (note: string) =>
+    setNoteInputSchema.safeParse({ slug: "abc", entryIds: [1], note });
+
+  test("a note is trimmed, and a blank one is none", () => {
+    expect(parse(" small dent ").data?.note).toBe("small dent");
+    expect(parse("  ").data?.note).toBeNull();
+    expect(parse("").data?.note).toBeNull();
+  });
+
+  test("takes 255 characters after trimming, not 256", () => {
+    expect(parse(` ${"a".repeat(255)} `).success).toBe(true);
+    expect(parse("a".repeat(256)).success).toBe(false);
+  });
+
+  test("takes no NUL", () => {
+    expect(parse("a\0b").success).toBe(false);
   });
 });
 

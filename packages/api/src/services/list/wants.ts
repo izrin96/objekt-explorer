@@ -35,15 +35,18 @@ export async function dropCovered(tx: Tx, listId: number) {
 
 export async function writeVersions(
   tx: Tx,
-  updates: readonly { id: number; version: ObjektVersion | null }[],
+  updates: readonly { id: number; version: ObjektVersion | null; note?: string | null }[],
 ) {
   if (updates.length === 0) return;
   await tx.execute(sql`
-    UPDATE list_entries e SET version = v.version
+    UPDATE list_entries e
+    SET version = v.version, note = CASE WHEN v.has_note THEN v.note ELSE e.note END
     FROM unnest(
       ${sql.param(updates.map((row) => row.id))}::int[],
-      ${sql.param(updates.map((row) => row.version))}::text[]
-    ) AS v(id, version)
+      ${sql.param(updates.map((row) => row.version))}::text[],
+      ${sql.param(updates.map((row) => row.note !== undefined))}::boolean[],
+      ${sql.param(updates.map((row) => row.note ?? null))}::varchar[]
+    ) AS v(id, version, has_note, note)
     WHERE e.id = v.id
   `);
 }

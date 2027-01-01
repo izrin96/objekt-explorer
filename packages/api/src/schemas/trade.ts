@@ -413,14 +413,15 @@ export const peopleOutputSchema = z.object({
   collections: feedCollectionsSchema,
 });
 
-/** What a sale stack's copies ask; a have or want side's items carry none of it. */
+/** What a sale stack's copies ask; a have or want side's items carry only the notes. */
 const sideItemSchema = previewItemSchema.extend({
   /** the lowest and highest of its priced copies */
   price: z.object({ min: z.number(), max: z.number() }).optional(),
   /** a copy is QYOP */
   qyop: z.literal(true).optional(),
-  /** its copies' distinct notes, newest first */
-  notes: z.array(z.string()).optional(),
+  notes: z.array(z.string()).optional().meta({
+    description: "The copies' distinct notes, newest first, on a side of any type",
+  }),
 });
 
 export const sideItemsOutputSchema = z.object({

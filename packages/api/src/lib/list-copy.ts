@@ -1,4 +1,4 @@
-import type { ObjektVersion } from "@repo/lib/reprint";
+import { type ObjektVersion, wantKey } from "@repo/lib/reprint";
 
 import { type ListType, WANT_COUNT_MAX } from "../schemas/list";
 import type { CopyMode } from "../schemas/list-copy";
@@ -53,6 +53,23 @@ export function heldCopiesBySlug(
   return bySlug;
 }
 
+// notes saved by older versions of the site may have spaces around them
+const noteOf = ({ note }: { note: string | null }) => note?.trim() || null;
+
+function sharedNote(entries: readonly { note: string | null }[]) {
+  const [note = null, ...others] = new Set(entries.map(noteOf));
+  return others.length === 0 ? note : null;
+}
+
+const tileOf = (row: CopyRow) => wantKey(row.collectionSlug, row.version);
+
+function withSharedNotes(rows: CopyRow[]) {
+  const notes = new Map(
+    [...Map.groupBy(rows, tileOf)].map(([tile, same]) => [tile, sharedNote(same)]),
+  );
+  return rows.map((row) => Object.assign(row, { note: notes.get(tileOf(row))! }));
+}
+
 export function buildCopyRows(
   mode: CopyMode,
   entries: CopySourceEntry[],
@@ -67,8 +84,9 @@ export function buildCopyRows(
   const ratioOf = (entry: CopySourceEntry) => (carryRatios ? entry.ratio : null);
   const priced = (entry: CopySourceEntry) => ({
     ...(carryPrices
-      ? { price: entry.price, isQyop: entry.isQyop, note: entry.note }
-      : { price: null, isQyop: false, note: null }),
+      ? { price: entry.price, isQyop: entry.isQyop }
+      : { price: null, isQyop: false }),
+    note: entry.note,
     ratio: ratioOf(entry),
   });
 
@@ -96,7 +114,9 @@ export function buildCopyRows(
         ...(versions && entry.version && { version: entry.version }),
       });
     }
-    return { rows, carried: rows.length, leftOut };
+    const saleToSale = carryPrices;
+    const merges = targetType === "want" || (targetType === "sale" && !saleToSale);
+    return { rows: merges ? withSharedNotes(rows) : rows, carried: rows.length, leftOut };
   }
 
   if (mode === "tokens") {
@@ -130,19 +150,30 @@ export function buildCopyRows(
       named.set(collectionSlug, (named.get(collectionSlug) ?? new Set()).add(version));
     }
   }
+  const becomesReprint = ({ collectionSlug, objektId }: CopySourceEntry) =>
+    !held &&
+    !!versions?.versioned.has(collectionSlug!) &&
+    objektId !== null &&
+    versions.reprintTokens.has(objektId);
+  const keyOf = (entry: CopySourceEntry) =>
+    JSON.stringify([entry.collectionSlug, becomesReprint(entry)]);
+  const byKey = Map.groupBy(entries, keyOf);
+  const bySlug = Map.groupBy(entries, (entry) => entry.collectionSlug);
+  const noteFor = (slug: string, version: ObjektVersion) => {
+    const same = bySlug.get(slug)!;
+    const own = same.filter((entry) => entry.version === version);
+    return sharedNote(own.length > 0 ? own : same.filter((entry) => !entry.version));
+  };
   const seen = new Set<string>();
   let carried = 0;
-  for (const { collectionSlug, objektId } of entries) {
+  for (const entry of entries) {
+    const { collectionSlug } = entry;
     if (collectionSlug === null) {
       leftOut++;
       continue;
     }
-    const reprint =
-      !held &&
-      !!versions?.versioned.has(collectionSlug) &&
-      objektId !== null &&
-      versions.reprintTokens.has(objektId);
-    const key = JSON.stringify([collectionSlug, reprint]);
+    const reprint = becomesReprint(entry);
+    const key = keyOf(entry);
     if (seen.has(key)) continue;
     seen.add(key);
     if (!held) {
@@ -151,7 +182,7 @@ export function buildCopyRows(
         objektId: null,
         price: null,
         isQyop: false,
-        note: null,
+        note: sharedNote(byKey.get(key)!),
         ratio: highest.get(collectionSlug) ?? null,
         ...(reprint && { version: "reprint" }),
       });
@@ -172,7 +203,7 @@ export function buildCopyRows(
         objektId: copy.id,
         price: null,
         isQyop: false,
-        note: null,
+        note: noteFor(collectionSlug, copy.reprint ? "reprint" : "original"),
         ratio: highest.get(collectionSlug) ?? null,
       });
     }

@@ -23,7 +23,7 @@ export function needsHoldings(mode: CopyMode) {
   return mode === "tokens" || mode === "expand";
 }
 
-/** Price, quote-your-own-price and note only mean something on a sale list. */
+/** Price and quote-your-own-price only mean something on a sale list. */
 export function carriesPrices(source: ListType, target: ListType) {
   return source === "sale" && target === "sale";
 }

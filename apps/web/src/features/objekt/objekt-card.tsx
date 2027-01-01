@@ -111,8 +111,14 @@ export function ObjektCard<T extends ValidObjekt>({
   const shownVersion = reprint ? "reprint" : version;
   const serialHidden = hideSerial || (qty !== undefined && qty > 1);
   const serial = !serialHidden && isObjektOwned(objekt) ? objekt.serial : undefined;
+  const loneNote = price === undefined && !priceLines ? note : null;
   const caption =
-    !labelHidden || unobtainable || untransferable || price !== undefined || badge != null;
+    !labelHidden ||
+    unobtainable ||
+    untransferable ||
+    price !== undefined ||
+    badge != null ||
+    !!loneNote;
 
   const { handlers, consumeClick } = useLongPress({
     disabled: onToggleSelect === undefined || !longPressSelect,
@@ -287,7 +293,12 @@ export function ObjektCard<T extends ValidObjekt>({
             </Badge>
           )}
 
-          {badge != null && <div className="flex justify-center">{badge}</div>}
+          {(badge != null || loneNote) && (
+            <div className="flex flex-wrap items-center justify-center gap-x-1">
+              {badge}
+              {loneNote ? <ObjektNote note={loneNote} /> : null}
+            </div>
+          )}
 
           {priceLines ? (
             <PriceLines lines={priceLines} converted={priceConverted} />

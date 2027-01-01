@@ -14,9 +14,15 @@ export function ObjektNote({ note }: { note: string }) {
       >
         <NoteIcon />
       </PopoverTrigger>
-      <PopoverPopup padding="sm" className="max-w-64 text-sm whitespace-pre-line">
-        <span className="text-muted-foreground">{m.objekt_note()}: </span>
-        {note}
+      <PopoverPopup padding="sm" className="max-w-64 text-sm wrap-anywhere">
+        <span className="flex flex-col gap-2">
+          {note.split("\n").map((line, i) => (
+            <span key={i}>
+              {i === 0 ? <span className="text-muted-foreground">{m.objekt_note()}: </span> : null}
+              {line}
+            </span>
+          ))}
+        </span>
       </PopoverPopup>
     </Popover>
   );

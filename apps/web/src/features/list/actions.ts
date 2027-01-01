@@ -271,6 +271,26 @@ export function useSetRatio() {
   );
 }
 
+export function useSetNote() {
+  const invalidate = useListInvalidation();
+
+  return useMutation(
+    orpc.list.setNote.mutationOptions({
+      onSuccess: async (_data, { slug }) => {
+        toastManager.add({ type: "success", title: m.note_set_success() });
+        await invalidate(slug);
+      },
+      onError: (error) => {
+        toastManager.add({
+          type: "error",
+          title: m.note_set_error(),
+          description: refusalText(error),
+        });
+      },
+    }),
+  );
+}
+
 export function useSetCount() {
   const invalidate = useListInvalidation();
 
