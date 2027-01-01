@@ -267,4 +267,4 @@ An old tab ignores the new fields. A new tab that meets an old web during the sw
 
 - Release 1: on production, only looking, open a collection with both versions for sale: the tile, the tab on all three choices, and `/api/v1/market/{collectionSlug}/stats` agree. A day later, no slow statement comes from the summary, and Sentry is clean.
 - Release 2: after the next :05, today's rows all have `original_listing_count`, yesterday's have none, and the log has no error. For rows with an RS, the Original and RS counts add up to no more than the whole.
-- Release 4: Original's chart of such a collection has its gap, with the line that names the date.
+- Release 4: Original's chart of such a collection has its gap, with the line that names the days left out.
