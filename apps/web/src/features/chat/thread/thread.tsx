@@ -103,6 +103,10 @@ export function Thread({ id }: { id: number }) {
   );
 }
 
+// Back restores the old scroll position: kept for a thread left further up, while one left at its end
+// opens at its end, where an offer sent meanwhile stands
+const leftScrolledUp = new Set<number>();
+
 function ThreadView({
   conversation,
   messages,
@@ -202,8 +206,8 @@ function ThreadView({
     if (!el) return;
     if (!stick.current && !newest?.mine) return;
     el.scrollTop = el.scrollHeight;
-    scrolledTo.current = el.scrollTop;
-  }, [newest?.id, newest?.mine]);
+    if (leftScrolledUp.has(id)) scrolledTo.current = el.scrollTop;
+  }, [id, newest?.id, newest?.mine]);
 
   useEffect(() => {
     const el = scroller.current;
@@ -304,6 +308,8 @@ function ThreadView({
             top: el.scrollTop,
             lastTop: scrolledTo.current,
           });
+          if (stick.current) leftScrolledUp.delete(id);
+          else leftScrolledUp.add(id);
           scrolledTo.current = el.scrollTop;
           setAtBottom(near);
           if (near && newestIncoming !== undefined) setSeenIncoming(newestIncoming);

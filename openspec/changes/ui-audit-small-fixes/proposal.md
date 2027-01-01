@@ -14,7 +14,7 @@ Eleven small faults from the UI audit of 2027-01-01 of the Trade screens and Mes
 
 ## What Changes
 
-- The conversation opens at its end every time.
+- The conversation opens at its end every time, unless Back returns to a place further up.
 - The leave dialog says what stays and what is lost, and its button reads Leave.
 - A line by Post says when nothing is on the post yet. It doesn't block.
 - Once the partner has sent everything, the trade page says so in place of the suggestion.
