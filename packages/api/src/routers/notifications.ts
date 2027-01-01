@@ -14,6 +14,7 @@ import {
   setAlertMatch,
   setNotificationPref,
   unreadNotificationCount,
+  unreadNotificationTabs,
 } from "../services/notifications";
 
 export const notificationsRouter = {
@@ -24,6 +25,8 @@ export const notificationsRouter = {
   unreadCount: authed.handler(({ context: { session } }) =>
     unreadNotificationCount(session.user.id),
   ),
+
+  unreadTabs: authed.handler(({ context: { session } }) => unreadNotificationTabs(session.user.id)),
 
   markRead: authed
     .input(markReadInputSchema)

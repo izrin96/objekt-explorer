@@ -77,6 +77,14 @@ describe("rowAction", () => {
     expect(rowAction(offer("countered"))).toBe("review");
   });
 
+  test("Review goes once the offer is closed, and stays when the row doesn't say", () => {
+    for (const event of ["received", "countered"] as const) {
+      expect(rowAction({ ...offer(event), open: true } as Notification)).toBe("review");
+      expect(rowAction({ ...offer(event), open: false } as Notification)).toBeNull();
+      expect(rowAction(offer(event))).toBe("review");
+    }
+  });
+
   test("a reader who is paid is not told to send now", () => {
     expect(rowAction(paidReminder())).toBe("open");
   });

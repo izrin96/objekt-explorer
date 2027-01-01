@@ -13,6 +13,7 @@ import {
   alertText,
   expiryText,
   type ListNotification,
+  otherSlugs,
   sanctionText,
   sinceReadLabel,
   updatesLabel,
@@ -160,9 +161,21 @@ describe("alertReasonLabel", () => {
     }
   });
 
-  test("the first match leads", () => {
-    const latest = [withReason("sale"), withReason("swap")];
-    check(alertReasonLabel(alert("want_match", 2, latest))).toBe(m.notification_reason_sale());
+  test("several matches led by a swap leave the label to the headline", () => {
+    for (const type of ["want_match", "have_wanted"] as const) {
+      check(alertReasonLabel(alert(type, 14, [withReason("swap")]))).toBeNull();
+    }
+    check(alertReasonLabel(alert("want_match", 14, [withReason("sale")]))).toBe(
+      m.notification_reason_sale(),
+    );
+  });
+
+  test("a sale label covers every objekt beside it, or is left out", () => {
+    const label = (...reasons: AlertMatch["reason"][]) =>
+      alertReasonLabel(alert("want_match", reasons.length, reasons.map(withReason)));
+    check(label("sale", "sale")).toBe(m.notification_reason_sale());
+    check(label("sale", "swap")).toBeNull();
+    check(label("sale", undefined)).toBeNull();
   });
 
   test("a match with no reason, or no match, has no label", () => {
@@ -173,6 +186,22 @@ describe("alertReasonLabel", () => {
   test("an alert from before reasons, made under Can swap, has no label", () => {
     const old = alert("want_match", 1);
     check(alertReasonLabel({ ...old, payload: { ...old.payload, match: "mutual" } })).toBeNull();
+  });
+});
+
+describe("otherSlugs", () => {
+  const others = (...slugs: string[]) =>
+    otherSlugs(alert("want_match", slugs.length, slugs.map(match)).payload);
+
+  test("leaves out the objekt the headline names, and names each once", () => {
+    expect(others("a", "b", "c")).toEqual(["b", "c"]);
+    expect(others("a", "a", "b")).toEqual(["b"]);
+    expect(others("a", "b", "b")).toEqual(["b"]);
+  });
+
+  test("one match, or none, leaves nothing", () => {
+    expect(others("a")).toEqual([]);
+    expect(others()).toEqual([]);
   });
 });
 
@@ -276,7 +305,6 @@ describe("ACTION_LABEL", () => {
       open: m.chat_deal_open_trade(),
       review: m.notification_action_review(),
       feedback: m.notification_action_feedback(),
-      matches: m.notification_action_matches(),
       renew: m.cosmo_session_renew(),
     };
     for (const action of Object.keys(expected) as RowAction[]) {

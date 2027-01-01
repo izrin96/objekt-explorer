@@ -18,10 +18,17 @@ export const notificationsOptions = (kind: NotificationKind = "all") =>
     staleTime: 0,
   });
 
+export const unreadTabsOptions = (live: boolean) =>
+  orpc.notifications.unreadTabs.queryOptions({
+    staleTime: 0,
+    refetchInterval: pollUnlessLive(live),
+  });
+
 export const notificationPrefsOptions = () =>
   orpc.notifications.prefs.queryOptions({ staleTime: 0 });
 
 export const notificationKeys = [
   orpc.notifications.unreadCount.key(),
   orpc.notifications.list.key(),
+  orpc.notifications.unreadTabs.key(),
 ] as const;

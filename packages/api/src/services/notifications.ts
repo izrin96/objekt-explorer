@@ -1,6 +1,6 @@
 import { db } from "@repo/db";
-import { notification, notificationPref } from "@repo/db/schema";
-import { and, desc, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { notification, notificationPref, offer } from "@repo/db/schema";
+import { and, count, desc, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import type * as z from "zod";
 
 import { alertPostKey, alertPostSources, type AlertPostRow } from "../lib/alert-post-pages";
@@ -99,6 +99,16 @@ async function alertPostPages(userId: string, items: readonly Notification[]) {
     if (handle) pages.set(key, { handle, slug: row.slug });
   }
   return pages;
+}
+
+async function openOffers(items: readonly Notification[]) {
+  const ids = items.flatMap((item) => (item.type === "offer" ? [item.payload.offerId] : []));
+  if (ids.length === 0) return new Set<number>();
+  const rows = await db
+    .select({ id: offer.id })
+    .from(offer)
+    .where(and(inArray(offer.id, ids), eq(offer.status, "open"), gt(offer.expiresAt, sql`now()`)));
+  return new Set(rows.map((row) => row.id));
 }
 
 export async function listNotifications(
@@ -217,8 +227,9 @@ export async function listNotifications(
     ),
   );
 
-  const postPages = await alertPostPages(userId, items);
-  const withPostPage = (item: Notification): Notification => {
+  const [postPages, open] = await Promise.all([alertPostPages(userId, items), openOffers(items)]);
+  const withLiveState = (item: Notification): Notification => {
+    if (item.type === "offer") return { ...item, open: open.has(item.payload.offerId) };
     if (item.type !== "want_match" && item.type !== "have_wanted") return item;
     const post =
       typeof item.payload.post === "number"
@@ -244,7 +255,7 @@ export async function listNotifications(
   );
 
   return {
-    items: items.map(withPostPage),
+    items: items.map(withLiveState),
     nextCursor:
       headRows.length > NOTIFICATION_PAGE_SIZE && last ? { at: last.createdAt, id: last.id } : null,
     collections: Object.fromEntries(
@@ -271,6 +282,17 @@ export function unreadNotificationCount(userId: string) {
       inArray(notification.type, [...LISTED_NOTIFICATION_TYPES]),
     ),
   );
+}
+
+export async function unreadNotificationTabs(userId: string) {
+  const rows = await db
+    .select({ type: notification.type, count: count() })
+    .from(notification)
+    .where(and(eq(notification.userId, userId), isNull(notification.readAt)))
+    .groupBy(notification.type);
+  const unreadOf = (types: readonly string[]) =>
+    rows.reduce((sum, row) => (types.includes(row.type) ? sum + row.count : sum), 0);
+  return { trades: unreadOf(KIND_TYPES.trades), alerts: unreadOf(KIND_TYPES.alerts) };
 }
 
 export async function notificationPrefs(userId: string) {

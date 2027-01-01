@@ -27,6 +27,7 @@ import { getLocale } from "@/paraglide/runtime";
 import { timeLeft } from "./next-step";
 import type { Collections } from "./pick";
 
+const HOUR_MS = 60 * 60 * 1000;
 const NEAR_LIMIT = OFFER_SIDE_LIMIT - 20;
 
 export function sideCount(count: number) {
@@ -286,7 +287,13 @@ export function offerNotificationText(
 }
 
 export function expiresLabel(iso: string, now: number) {
-  return m.offer_expires_in({ time: relativeTime(new Date(iso).getTime(), now, "day") });
+  const at = new Date(iso).getTime();
+  const { unit, value } = timeLeft(iso, now);
+  const time =
+    unit === "hour" && at - now > HOUR_MS
+      ? relativeTime(now + value * HOUR_MS, now, "hour")
+      : relativeTime(at, now, "day");
+  return m.offer_expires_in({ time });
 }
 
 export function tradeNotificationText(payload: TradePayload, partner = payload.partner.name) {

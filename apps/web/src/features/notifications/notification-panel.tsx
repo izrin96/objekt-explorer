@@ -27,9 +27,15 @@ import { formatCount } from "@/lib/number";
 import { orpc } from "@/lib/orpc";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
+import { useUserSocketLive } from "@/stores/user-socket";
 
 import { NotificationRow } from "./notification-items";
-import { notificationKeys, notificationPrefsOptions, notificationsOptions } from "./queries";
+import {
+  notificationKeys,
+  notificationPrefsOptions,
+  notificationsOptions,
+  unreadTabsOptions,
+} from "./queries";
 import type { RowVariant } from "./row-body";
 import { renderable, type Section, SECTIONS, sectionOf } from "./sections";
 import type { Collections } from "./stack";
@@ -81,6 +87,8 @@ export function NotificationPanel({
   const [kind, setKind] = useState<NotificationKind>("all");
   const query = useInfiniteQuery(notificationsOptions(kind));
   const { data: prefs } = useQuery(notificationPrefsOptions());
+  const live = useUserSocketLive((state) => state.live);
+  const { data: unreadTabs } = useQuery(unreadTabsOptions(live));
   const now = query.dataUpdatedAt;
 
   const refetch = () =>
@@ -179,16 +187,29 @@ export function NotificationPanel({
           aria-label={m.notification_tabs_label()}
           className="text-muted-foreground w-full shrink-0 justify-start gap-0.5 border-b px-2 py-0 *:data-[slot=tabs-tab]:hover:bg-transparent"
         >
-          {NOTIFICATION_KINDS.map((item) => (
-            <TabsTab
-              key={item}
-              ref={item === kind ? selectedTab : undefined}
-              value={item}
-              className="hover:text-foreground data-active:text-foreground h-10 grow-0 rounded-none px-3"
-            >
-              {TAB_LABEL[item]()}
-            </TabsTab>
-          ))}
+          {NOTIFICATION_KINDS.map((item) => {
+            const count = item === "all" ? 0 : (unreadTabs?.[item] ?? 0);
+            return (
+              <TabsTab
+                key={item}
+                ref={item === kind ? selectedTab : undefined}
+                value={item}
+                className="hover:text-foreground data-active:text-foreground h-10 grow-0 rounded-none px-3"
+              >
+                {TAB_LABEL[item]()}
+                {count > 0 ? (
+                  <>
+                    <span aria-hidden className="text-muted-foreground text-xs">
+                      {formatCount(count)}
+                    </span>
+                    <span className="sr-only">
+                      {m.notification_tab_unread({ count: formatCount(count) })}
+                    </span>
+                  </>
+                ) : null}
+              </TabsTab>
+            );
+          })}
         </TabsList>
         <TabsPanel
           value={kind}
