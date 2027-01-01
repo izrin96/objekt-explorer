@@ -217,8 +217,9 @@ const readyOf = (grid: Grid<unknown>, leaveRsOut: boolean) =>
 const PLAN_AHEAD = 20;
 
 /**
- * One grid at a plan, which starts at one more than is ready. `originalsReady` under `ready`
- * means completing them all needs an RS copy. `numbers` are in the grid's order.
+ * One grid at a plan, which starts at one more than is ready. `needsRs` says completing all that is
+ * ready takes a copy marked RS: `originalsReady` under `ready` alone can also mean a copy is too
+ * new to have a mark. `numbers` are in the grid's order.
  */
 export function planGrid<C>(grid: Grid<C>, leaveRsOut: boolean, wanted?: number) {
   const ready = readyOf(grid, leaveRsOut);
@@ -239,7 +240,9 @@ export function planGrid<C>(grid: Grid<C>, leaveRsOut: boolean, wanted?: number)
       ask: Math.max(0, missing - coming),
     });
   });
-  return { ready, originalsReady: readyOf(grid, true), plan, maxPlan, numbers };
+  const needsRs =
+    !leaveRsOut && ready > Math.min(...grid.numbers.map((n) => n.usable - n.reprints));
+  return { ready, originalsReady: readyOf(grid, true), needsRs, plan, maxPlan, numbers };
 }
 
 type GridRow<C> = {

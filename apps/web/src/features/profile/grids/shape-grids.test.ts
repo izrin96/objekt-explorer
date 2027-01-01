@@ -280,6 +280,17 @@ describe("RS copies", () => {
     }
   });
 
+  test("are not said to be needed for a copy that is only too new to be marked", () => {
+    const grid = one([...without107(), copy(first[6]!, { mintedAt: FRESH })]);
+    expect(planGrid(grid, false)).toMatchObject({ ready: 1, originalsReady: 0, needsRs: false });
+  });
+
+  test("are said to be needed only while they count", () => {
+    const grid = one([...without107(), rs(first[6]!)]);
+    expect(planGrid(grid, false).needsRs).toBe(true);
+    expect(planGrid(grid, true).needsRs).toBe(false);
+  });
+
   test("includes a copy too new to be marked only while RS counts", () => {
     const copies = [...without107(), copy(first[6]!, { mintedAt: FRESH })];
     const grid = one(copies);
