@@ -39,7 +39,7 @@ export function ProfileTabs({ nickname }: { nickname: string }) {
   const owner = useProfileAuthed();
   const row = useRef<HTMLDivElement>(null);
 
-  // not `scrollIntoView`, which moves the page too
+  // not `scrollIntoView`, which moves the page too. `owner` adds a tab once the session is in
   useEffect(() => {
     const scroller = row.current;
     const tab = scroller?.querySelector("[data-active]");

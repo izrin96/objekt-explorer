@@ -51,6 +51,7 @@ export function useCountedLegs(
     queryClient
       .infiniteQuery({
         ...options,
+        // new each time: a read already running may have started before this leg went
         queryKey: [...options.queryKey, Date.now()] as unknown as typeof options.queryKey,
         pages: Number.MAX_SAFE_INTEGER,
         staleTime: 0,
