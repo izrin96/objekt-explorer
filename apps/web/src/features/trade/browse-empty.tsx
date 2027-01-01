@@ -1,4 +1,5 @@
 import { CardsThreeIcon } from "@phosphor-icons/react";
+import { Link } from "@tanstack/react-router";
 
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
@@ -55,8 +56,19 @@ export function BrowseEmpty({
     <EmptyState
       icon={CardsThreeIcon}
       title={m.trade_browse_no_filter_title()}
-      hint={m.trade_browse_empty_hint()}
-      action={<EmptyStateReset onReset={onReset} />}
+      hint={m.trade_browse_no_filter_matches_hint()}
+      action={
+        <div className="flex flex-wrap justify-center gap-2">
+          <EmptyStateReset onReset={onReset} />
+          <Button
+            variant="outline"
+            size="sm"
+            render={<Link to="/trade" search={forYouFallback(search)} />}
+          >
+            {m.trade_browse_show_all_posts()}
+          </Button>
+        </div>
+      }
     />
   ) : mutual ? (
     <EmptyState

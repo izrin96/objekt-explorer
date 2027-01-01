@@ -2371,6 +2371,7 @@
   "trade_strip_none_listed": "nothing listed",
   "trade_compare_why_one_way": "Compares one way",
   "trade_browse_no_filter_title": "No posts match the filters",
+  "trade_browse_no_filter_matches_hint": "None of your matches fit these filters.",
   "trade_browse_no_mutual_list_title": "No one can swap with you for {list}",
   "trade_browse_no_matches_list_title": "No posts match {list}",
   "trust_new": "New",

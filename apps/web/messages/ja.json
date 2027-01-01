@@ -2371,6 +2371,7 @@
   "trade_strip_none_listed": "掲載なし",
   "trade_compare_why_one_way": "片方向のみ比較",
   "trade_browse_no_filter_title": "フィルターに合う投稿はありません",
+  "trade_browse_no_filter_matches_hint": "このフィルターに合うマッチはありません。",
   "trade_browse_no_mutual_list_title": "{list} で交換できる人はいません",
   "trade_browse_no_matches_list_title": "{list} に合う投稿はありません",
   "trust_new": "新規",

@@ -15,7 +15,8 @@
 
 ## 2. For you and the filters
 
-- [ ] 2.1 For you with no result under filters (`browse-empty.tsx`). Checks pass.
+- [x] 2.1 For you with no result under filters (`browse-empty.tsx`). Checks pass.
+  Done: For you filtered to Lynn, Cream02, 362Z says its matches don't fit, and Show all posts opens /trade with the same filters; seen at 320, 390 and 1280, dark and light, in en, ko and ja, with a focus ring from the keyboard.
 - [ ] 2.2 `SingleSelect` stays inside the screen, its text cut at the end (`single-select.tsx`). Verify at 320 px in three languages, and every other use of it unchanged. Checks pass.
 - [ ] 2.3 A closed post whose Want holds nothing the viewer has shows its "Takes only" line in the text colour on For you (`post-block.tsx`, `post-side.tsx`). Checks pass.
 - [ ] 2.4 `ResetButton` is `outline` in both states. Checks pass.
