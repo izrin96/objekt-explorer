@@ -5,13 +5,15 @@
 ## 1. The bell
 
 - [ ] 1.1 `packages/api`: `listNotifications` returns `open` on offer rows; `rowAction` gives Review only when it is not `false`. Tests: open, closed, and a row without the field. Checks pass.
-- [ ] 1.2 `packages/api`: accept, decline and counter mark the answerer's own note read in the same transaction and tell their tabs. Verify on a local copy of the database: the row is read after each of the three, a withdrawal changes nothing for the sender, and a refused answer changes nothing. Checks pass.
+- [x] 1.2 `packages/api`: accept, decline and counter mark the answerer's own note read in the same transaction and tell their tabs. Verify on a local copy of the database: the row is read after each of the three, a withdrawal changes nothing for the sender, and a refused answer changes nothing. Checks pass.
+  Done: on a local copy, accept, decline and counter each took the answerer's row from unread to read and the tab and bell counts down by one, with the other party notified; a withdrawal and a refused answer (not_open, not_owned) changed nothing. No tab is told when nothing changed.
 - [ ] 1.3 `notifications.unreadTabs` and the numbers on Trades and Lists. Verify at 320 px with three-digit counts, and that Mark all read and a live arrival change them. Checks pass.
 - [ ] 1.4 List alerts: the objekt line without the headline's objekt, no repeated Can swap, no See matches, and the new wording in en, ko and ja. Remove messages nothing uses. Tests in `row-text.test.ts`. Checks pass.
 
 ## 2. The Inbox
 
-- [ ] 2.1 `packages/api`: the last message carries its offer's status, joined after the `LIMIT`. Record the plan before and after for the heaviest account, read-only on production. Checks pass.
+- [x] 2.1 `packages/api`: the last message carries its offer's status, joined after the `LIMIT`. Record the plan before and after for the heaviest account, read-only on production. Checks pass.
+  Done: on production for the account with the most conversations, 2,405 buffers against 2,348, and the same time within noise (15 to 18 ms); the join is an index lookup by primary key, 20 of them. The unread tabs' count took 25 ms for the account with the most unread (438). The statuses moved to `schemas/common/offer-status.ts`, since `chat.ts` and `offer.ts` would otherwise import each other.
 - [ ] 2.2 The preview's three forms, from a tested pure function. Checks pass.
 - [ ] 2.3 Time left under 24 hours on the row and on a phone's strip (`deal-text.ts`), shown after hydration. Tests: just over and under 24 hours, under 1 hour, both directions, a muted row. Verify at 320 and 360 px in en, ko and ja. Checks pass.
 
