@@ -1039,7 +1039,7 @@
   "list_import_problem_serial": "Serial can't be read",
   "list_import_problem_price": "Price can't be read",
   "list_import_problem_qyop": "is_qyop must be true or false",
-  "list_import_problem_note": "Note must be 255 characters or fewer",
+  "list_import_problem_note": "Note must be text, up to 255 characters",
   "list_import_problem_ratio": "Ratio must be 1 to 99",
   "list_import_problem_unknown": "No such objekt",
   "list_import_problem_not_held": "Not held by this profile",

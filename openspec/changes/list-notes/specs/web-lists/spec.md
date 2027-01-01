@@ -212,7 +212,7 @@ Import SHALL set each row's `note` on its entry, and on a sale list its `price` 
 
 #### Scenario: Note too long
 - **WHEN** a row of an import into a general list has a note of 300 characters
-- **THEN** the row is left out, and the preview says that a note must be 255 characters or fewer
+- **THEN** the row is left out, and the preview reads "Note must be text, up to 255 characters"
 
 ### Requirement: Import into an unbound list
 On a list not bound to a profile, each row SHALL add one entry of its collection, so repeated rows add it as many times, each with its own values, except that on a sale list the rows of one version share one ask, the last one's (see One ask per version), and on a want list the rows of one tile share one note, the last one given. The preview SHALL list the rows whose own note is not used. A want list SHALL take at most 20 of a collection, and the rows over that SHALL be reported.

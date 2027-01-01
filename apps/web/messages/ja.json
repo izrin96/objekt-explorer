@@ -1039,7 +1039,7 @@
   "list_import_problem_serial": "シリアルを読み取れません",
   "list_import_problem_price": "価格を読み取れません",
   "list_import_problem_qyop": "is_qyopはtrueかfalseで入力してください",
-  "list_import_problem_note": "メモは255文字までです",
+  "list_import_problem_note": "メモは255文字以内のテキストで入力してください",
   "list_import_problem_ratio": "比率は1〜99で入力してください",
   "list_import_problem_unknown": "存在しないObjektです",
   "list_import_problem_not_held": "このプロフィールが所有していません",

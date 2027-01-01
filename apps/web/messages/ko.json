@@ -1039,7 +1039,7 @@
   "list_import_problem_serial": "시리얼을 읽을 수 없습니다",
   "list_import_problem_price": "가격을 읽을 수 없습니다",
   "list_import_problem_qyop": "is_qyop에는 true 또는 false를 입력하세요",
-  "list_import_problem_note": "메모는 255자까지 입력할 수 있습니다",
+  "list_import_problem_note": "메모는 255자 이하의 텍스트여야 합니다",
   "list_import_problem_ratio": "비율은 1~99여야 합니다",
   "list_import_problem_unknown": "존재하지 않는 오브젝트입니다",
   "list_import_problem_not_held": "이 프로필이 보유하고 있지 않습니다",

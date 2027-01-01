@@ -505,10 +505,10 @@ describe("the export's own file", () => {
     expect(result).toMatchObject({ problems: [], unusedColumns: [] });
   });
 
-  test("have: the same copies and ratios, the list's ratio filled in", () => {
+  test("have: the same copies, notes and ratios, the list's ratio filled in", () => {
     const csv = listCsv(
       [
-        { ...entry, serial: 1, tokenId: "1" },
+        { ...entry, serial: 1, tokenId: "1", note: "small dent" },
         { ...other, serial: 2, tokenId: "2", ratio: 3 },
       ],
       [],
@@ -516,7 +516,7 @@ describe("the export's own file", () => {
     );
     const result = read(csv, "have", true);
     expect(result.rows).toEqual([
-      { row: 2, slug: entry.slug, tokenId: "1", serial: 1, ratio: 2 },
+      { row: 2, slug: entry.slug, tokenId: "1", serial: 1, note: "small dent", ratio: 2 },
       { row: 3, slug: other.slug, tokenId: "2", serial: 2, ratio: 3 },
     ]);
     expect(result).toMatchObject({ problems: [], unusedColumns: [] });
