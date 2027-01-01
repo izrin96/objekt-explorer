@@ -8,6 +8,7 @@ import {
   type GridLegs,
   legWent,
   listGrids,
+  mergeLegs,
   planGrid,
 } from "./shape-grids";
 
@@ -341,6 +342,36 @@ describe("a leg that went", () => {
     ]);
     expect(legWent(before, after)).toBe(false);
     expect(legWent(before, before)).toBe(false);
+  });
+});
+
+describe("legs while the copies are read again", () => {
+  test("give what either gives, and bring only what is still coming", () => {
+    const before = legs({ tokenIds: ["1"], anyCopy: [{ slug: "a", count: 2 }] }, [
+      { slug: "b", version: null },
+    ]);
+    const after = legs(
+      {
+        tokenIds: ["2"],
+        anyCopy: [
+          { slug: "a", count: 1 },
+          { slug: "c", count: 1 },
+        ],
+      },
+      [{ slug: "d", version: null }],
+    );
+    expect(mergeLegs(before, after)).toEqual(
+      legs(
+        {
+          tokenIds: ["1", "2"],
+          anyCopy: [
+            { slug: "a", count: 2 },
+            { slug: "c", count: 1 },
+          ],
+        },
+        [{ slug: "d", version: null }],
+      ),
+    );
   });
 });
 

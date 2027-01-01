@@ -1,15 +1,17 @@
 import type { OwnedByFilters } from "@repo/api/schemas/objekts";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+
+import { orpc } from "@/lib/orpc";
 
 import { ownedCopiesOptions } from "../queries";
-import { type GridLegs, legWent } from "./shape-grids";
+import { type GridLegs, legWent, mergeLegs } from "./shape-grids";
 
 type Counted = { legs: GridLegs; copiesAt: number };
 
 /**
- * The legs to count the copies with. A leg that went takes its copy with it, so the old legs stay
- * until the copies are read again; `failed` means that read didn't come in.
+ * The legs to count the copies with. A leg that went takes its copy with it, so what it gave stays
+ * counted until the copies are read again; `failed` means that read didn't come in.
  */
 export function useCountedLegs(
   address: string,
@@ -35,11 +37,18 @@ export function useCountedLegs(
     let stale = false;
     const options = ownedCopiesOptions(address, { artist });
     const shared = { queryKey: options.queryKey, exact: true };
-    // a read already under way may have started before the leg went
-    void queryClient.cancelQueries(shared);
+    // a read already under way may have started before the leg went. Then every cached read of
+    // this address is stale, so leaving or changing artist reads again; cancelling comes first,
+    // as it puts back the state from before that read
+    void queryClient.cancelQueries(shared).then(() =>
+      queryClient.invalidateQueries({
+        queryKey: orpc.objekts.ownedCopies.key({ type: "infinite", input: { address } }),
+        refetchType: "none",
+      }),
+    );
     // read beside the shared query: failing there would take down the whole profile
     queryClient
-      .fetchInfiniteQuery({
+      .infiniteQuery({
         ...options,
         // its own key, so the read is neither shared nor deduplicated
         queryKey: [...options.queryKey, Date.now()] as unknown as typeof options.queryKey,
@@ -60,5 +69,9 @@ export function useCountedLegs(
     };
   }, [reading, legs, address, artist, queryClient]);
 
-  return { legs: waiting?.legs ?? legs, failed, retry: () => setFailedFor(undefined) };
+  const counting = useMemo(
+    () => (waiting && legs ? mergeLegs(waiting.legs, legs) : legs),
+    [waiting, legs],
+  );
+  return { legs: counting, failed, retry: () => setFailedFor(undefined) };
 }

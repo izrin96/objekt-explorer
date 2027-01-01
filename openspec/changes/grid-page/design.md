@@ -141,7 +141,7 @@ Korean and Japanese are drafts that no native reader has checked. Keys are propo
 
 ## Cost
 
-**Owned copies: no new read when the tab opens.** The profile's layout makes this read on every profile page today, whichever tab opens, and the tab takes it from the same cache. For the largest holder, about 110,000 objekts, that is three pages of up to 40,000. The server time of `owned-copies`, from the proxy's log on 2026-12-24 to 26, was 90 ms at the median and about 1.7 s at p95. The one new read: when a trade leg goes while the tab is open, the copies are read once more, since the old ones may still hold a copy that has left. Until that read is in, the tab counts with the old legs.
+**Owned copies: no new read when the tab opens.** The profile's layout makes this read on every profile page today, whichever tab opens, and the tab takes it from the same cache. For the largest holder, about 110,000 objekts, that is three pages of up to 40,000. The server time of `owned-copies`, from the proxy's log on 2026-12-24 to 26, was 90 ms at the median and about 1.7 s at p95. The one new read: when a trade leg goes while the tab is open, the copies are read once more, since the old ones may still hold a copy that has left. Until that read is in, the tab counts what the old and the new legs give, and shows as coming only what the new ones bring. If it fails, those counts stay beside the message and Retry.
 
 **In the browser:** one pass over the catalogue and one over the copies, as Progress does. For 110,000 copies the limit is 100 ms of script on a desktop for the counting, measured in task 5.1. Changing a plan counts one grid, not all. Turning Leave RS out on or off only chooses the other count, which the same pass made.
 
@@ -158,7 +158,7 @@ The limit is 200 ms of database time and 50 kB. Over it, the fallback is to star
 ## Risks / Trade-offs
 
 - [The copies can be 5 minutes old (`staleTime`), so a grid made in Cosmo a moment ago still looks ready] → The same holds for Progress and Collection, and a reload asks again. The worst case is a wrong want, which its owner can take off.
-- [Opening or coming back to the tab within those 5 minutes counts older copies with newer legs, so a copy sent a moment ago on another tab can count as spare] → It lasts until the copies are read again. While the tab is open, a leg that goes starts that read.
+- [Opening or coming back to the tab within those 5 minutes, or pressing Retry after a failed trades read, counts older copies with newer legs, so a copy sent a moment ago can count as spare] → It lasts until the copies are read again, which can be longer than 5 minutes if the tab stays open. A leg that goes while the tab is open starts that read.
 - [A copy is sent, and the trade is not verified yet: the copy has left, and an any-copy promise still takes another one off] → It lasts until the verifier sees the transfer, and it errs towards fewer spares.
 - [A grid that is ready asks for more: the plan starts at one more than can be completed] → The row leads with what is ready, and the plan can be lowered. Starting at 1 would call copies spare that the 2nd grid needs.
 - [Five tabs on a phone] → The tabs already scroll sideways with a fade. Checked at 320 px in task 5.5.

@@ -44,6 +44,25 @@ export function legWent(before: GridLegs, after: GridLegs) {
   );
 }
 
+/**
+ * The legs for copies read before a leg of `before` went. Everything given in either counts, since
+ * any of it may still be among those copies. Only what is coming in `after` does: a leg that ended
+ * may have put its copy among them already.
+ */
+export function mergeLegs(before: GridLegs, after: GridLegs): GridLegs {
+  const anyCopy = countBySlug(before.giving.anyCopy);
+  for (const [slug, count] of countBySlug(after.giving.anyCopy)) {
+    anyCopy.set(slug, Math.max(count, anyCopy.get(slug) ?? 0));
+  }
+  return {
+    giving: {
+      tokenIds: [...new Set([...before.giving.tokenIds, ...after.giving.tokenIds])],
+      anyCopy: Array.from(anyCopy, ([slug, count]) => ({ slug, count })),
+    },
+    coming: after.coming,
+  };
+}
+
 export type GridNumber<C> = {
   number: number;
   /** the collection to want and to open; a number may exist only as a physical card */
