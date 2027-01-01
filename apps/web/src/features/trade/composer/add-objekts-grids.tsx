@@ -158,7 +158,6 @@ export function StackGrid({
   return (
     <>
       <VirtualCardGrid
-        // a switched read can come from the cache, and starts at the top like a fresh one
         key={String(view.onlyExtras)}
         sections={[{ title: null, items: tiles }]}
         getKey={({ stack }) => stack.slug}

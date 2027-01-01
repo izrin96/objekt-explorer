@@ -452,7 +452,6 @@ export async function ownedGroupPage(
     order = { sort: "default" },
     first,
   }: OwnedNarrowing & {
-    /** a condition on whole collections; one on copies goes in `where` */
     groupsWhere?: SQL;
     exclude?: readonly string[];
     order?: PickerOrder;

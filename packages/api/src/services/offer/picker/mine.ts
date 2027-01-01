@@ -15,7 +15,7 @@ import {
   wantCountsOf,
   wantGroups,
 } from "../../../lib/offer-rules";
-import { extraCollections, inCollections, isExtra } from "../../../lib/picker-extras-sql";
+import { extraCollections, collectionIdIn, isExtra } from "../../../lib/picker-extras-sql";
 import { byCollectionNo, cursorFor, memberRanks, rankOf } from "../../../lib/picker-sort";
 import { unique } from "../../../lib/unique";
 import {
@@ -191,7 +191,6 @@ export async function mineCandidates(
           .innerJoin(lists, eq(lists.id, listEntries.listId))
           .where(and(eq(lists.userId, me), boundOfferList))
           .orderBy(listEntries.id),
-    // the have-list read takes ids: a second run of the subquery would follow the page's
     extrasOnly && readsHave
       ? indexer
           .execute<{ collection_id: string }>(extraCollections(addresses).getSQL())
@@ -205,7 +204,7 @@ export async function mineCandidates(
     copiesOf ? slugIn(copiesOf) : undefined,
     hideUntransferable,
     fitting,
-    haveExtras && inCollections(haveExtras),
+    haveExtras && collectionIdIn(haveExtras),
   );
   const [haveTokens, haveCopies] = await Promise.all([
     fetchObjekts(

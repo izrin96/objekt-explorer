@@ -25,10 +25,6 @@ export function PickerSwitch({
   );
 }
 
-/**
- * For an empty state's button that goes away with it: focus on the switch labelled `label`, or on
- * Filters while the switch is folded away.
- */
 export function focusPickerSwitch(from: Element, label: string) {
   const sheet = from.closest('[data-slot="sheet-popup"]');
   const toggle = [...(sheet?.querySelectorAll("label") ?? [])]

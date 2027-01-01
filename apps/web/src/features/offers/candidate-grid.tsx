@@ -16,7 +16,6 @@ import { groupItems } from "./copy-groups";
 import type { Collections } from "./pick";
 import { type PickerSelection, PickerSelectionContext } from "./picker-selection";
 
-/** A short phone has no room for the icon and the padding above a picker's empty title. */
 export const PICKER_EMPTY_CLASS = "max-sm:pt-2 max-sm:[&_[data-slot=empty-media]]:hidden";
 
 function usePickerSelection(): PickerSelection {
@@ -88,7 +87,6 @@ function CandidateTiles({
   }
   if (isEmpty({ sections, more })) {
     return (
-      // an open filter fold leaves a short phone less room than the hint and its button need
       <FadeScrollArea className="flex-1">
         <EmptyState
           icon={CardsThreeIcon}

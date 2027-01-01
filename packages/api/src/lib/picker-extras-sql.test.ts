@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 
 import { PgDialect } from "drizzle-orm/pg-core";
 
-import { inCollections, isExtra } from "./picker-extras-sql";
+import { collectionIdIn, isExtra } from "./picker-extras-sql";
 
 test("an extra is two or more transferable copies over all the addresses", () => {
   const { sql: text, params } = new PgDialect().sqlToQuery(isExtra(["0xa", "0xb"]));
@@ -13,7 +13,7 @@ test("an extra is two or more transferable copies over all the addresses", () =>
 });
 
 test("ids read beforehand are one array, and none of them keeps nothing", () => {
-  const { sql: text, params } = new PgDialect().sqlToQuery(inCollections([]));
+  const { sql: text, params } = new PgDialect().sqlToQuery(collectionIdIn([]));
   expect({ text, params }).toEqual({
     text: '"objekt"."collection_id" = ANY($1::uuid[])',
     params: [[]],

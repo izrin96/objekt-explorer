@@ -193,7 +193,6 @@ function PickerGrid({
         {viewSwitch}
       </PickerFilterBar>
       <CandidateGrid
-        // a switched read can come from the cache, and starts at the top like a fresh one
         key={String(view.onlyExtras)}
         {...pagedGridProps(query, items.length + allSuggested.length)}
         sections={pickerSections({
