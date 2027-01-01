@@ -1,7 +1,7 @@
 import { db } from "@repo/db";
 import { listEntries } from "@repo/db/schema";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
-import { inArray } from "drizzle-orm";
+import { and, inArray, isNotNull } from "drizzle-orm";
 
 import {
   describedRules,
@@ -22,8 +22,8 @@ import { fetchViewer } from "./viewer";
 /**
  * A page of one side of a post on Trade, from `cursor`, ringed against the viewer as the feed rings
  * it: by Compare with's lists when `list` is given, and not at all on the owner's own list. A sale
- * page carries what each stack asks. Not found when the list is gone, off Trade, or hidden from
- * the viewer.
+ * page carries what each stack asks, any other page only its notes. Not found when the list is
+ * gone, off Trade, or hidden from the viewer.
  */
 export async function fetchSideItems(viewerId: string | null, input: SideItemsInput) {
   const list = await findTradeList(viewerId, input.listId);
@@ -54,18 +54,19 @@ export async function fetchSideItems(viewerId: string | null, input: SideItemsIn
       ],
       [],
     ),
-    list.listType === "sale" ? fetchAsks(copyIds.flat()) : null,
+    fetchAsks(copyIds.flat(), list.listType === "sale"),
     fetchRulesById(rules.map((rule) => rule.ruleId)),
   ]);
   return {
     ...side,
     ...(rules.length > 0 && { rules: describedRules(rules, ruleDefs, viewer !== null) }),
-    items: asks
-      ? side.items.map((item, i) => ({
-          ...item,
-          ...stackAsk((copyIds[i] ?? []).flatMap((id) => asks.get(id) ?? [])),
-        }))
-      : side.items,
+    items: side.items.map((item, i) => ({
+      ...item,
+      ...stackAsk(
+        (copyIds[i] ?? []).flatMap((id) => asks.get(id) ?? []),
+        list.listType === "sale",
+      ),
+    })),
     collections: Object.fromEntries(collectionRows.map((c) => [c.slug, c])) as Record<
       string,
       ValidObjekt
@@ -73,7 +74,7 @@ export async function fetchSideItems(viewerId: string | null, input: SideItemsIn
   };
 }
 
-async function fetchAsks(ids: readonly number[]) {
+async function fetchAsks(ids: readonly number[], sale: boolean) {
   if (ids.length === 0) return new Map<number, EntryAsk>();
   const rows = await db
     .select({
@@ -83,7 +84,7 @@ async function fetchAsks(ids: readonly number[]) {
       note: listEntries.note,
     })
     .from(listEntries)
-    .where(inArray(listEntries.id, [...ids]));
+    .where(and(inArray(listEntries.id, [...ids]), sale ? undefined : isNotNull(listEntries.note)));
   return new Map(rows.map((row) => [row.id, row]));
 }
 

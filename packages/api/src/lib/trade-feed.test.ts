@@ -876,6 +876,14 @@ describe("stackAsk", () => {
     note,
   });
 
+  test("a side that isn't a sale takes the note and no leftover price or QYOP", () => {
+    const leftover = [
+      { id: 1, price: 5, isQyop: false, note: "small dent" },
+      { id: 2, price: null, isQyop: true, note: null },
+    ];
+    expect(stackAsk(leftover, false)).toEqual({ notes: ["small dent"] });
+  });
+
   test("one price", () => {
     expect(stackAsk([ask(1, 10), ask(2, 10)])).toEqual({ price: { min: 10, max: 10 } });
   });
