@@ -1085,6 +1085,7 @@
   "notification_tab_all": "전체",
   "notification_tab_trades": "거래",
   "notification_tab_alerts": "목록",
+  "notification_tab_unread": "읽지 않음 {count}개",
   "notification_empty_trades": "제안이나 거래가 없습니다",
   "notification_empty_trades_hint": "제안과 거래 소식이 여기에 표시됩니다.",
   "notification_empty_alerts": "목록 알림이 없습니다",

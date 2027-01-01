@@ -1085,6 +1085,7 @@
   "notification_tab_all": "すべて",
   "notification_tab_trades": "取引",
   "notification_tab_alerts": "リスト",
+  "notification_tab_unread": "未読{count}件",
   "notification_empty_trades": "オファーや取引はありません",
   "notification_empty_trades_hint": "オファーと取引の更新はここに表示されます。",
   "notification_empty_alerts": "リストの通知はありません",

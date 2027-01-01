@@ -1085,6 +1085,7 @@
   "notification_tab_all": "All",
   "notification_tab_trades": "Trades",
   "notification_tab_alerts": "Lists",
+  "notification_tab_unread": "{count} unread",
   "notification_empty_trades": "No offers or trades",
   "notification_empty_trades_hint": "Offers and trade updates show up here.",
   "notification_empty_alerts": "No list alerts",
