@@ -3078,6 +3078,8 @@
   "trade_composer_offer_rule_want_only": "This post will take only what's on Want.",
   "trade_composer_offer_rule_top_up_only": "This post will take money only, no objekts in offers.",
   "trade_composer_offer_rule_needs_wants": "To take only certain objekts, add them to Want first. To take only money, make a Sell post.",
+  "trade_composer_offer_rule_also_off_want": "People can also offer objekts that aren't on Want.",
+  "trade_composer_offer_rule_also_money": "People can offer objekts, not only money.",
   "trade_composer_count_copy_one": "1 copy",
   "trade_composer_count_copies": "{count} copies",
   "trade_composer_count_collection_one": "1 collection",

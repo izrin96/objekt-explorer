@@ -3078,6 +3078,8 @@
   "trade_composer_offer_rule_want_only": "この投稿は希望にあるものだけを受け付けます。",
   "trade_composer_offer_rule_top_up_only": "この投稿はオファーでオブジェクトを受け付けず、お金のみ受け付けます。",
   "trade_composer_offer_rule_needs_wants": "特定のオブジェクトだけを受け付けるには、先に希望に追加してください。お金だけを受け付けるには、販売の投稿を作成してください。",
+  "trade_composer_offer_rule_also_off_want": "希望にないObjektもオファーできます。",
+  "trade_composer_offer_rule_also_money": "お金だけでなくObjektもオファーできます。",
   "trade_composer_count_copy_one": "1枚",
   "trade_composer_count_copies": "{count}枚",
   "trade_composer_count_collection_one": "1コレクション",

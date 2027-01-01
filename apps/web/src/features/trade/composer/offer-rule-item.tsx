@@ -18,7 +18,7 @@ export function OfferRuleItem({
   onChange: (open: boolean) => void;
   holds: boolean;
 }) {
-  const needsWantsId = useId();
+  const lineId = useId();
   const itemRef = useRef<HTMLDivElement>(null);
   const removeRef = useRef<HTMLButtonElement>(null);
   const addRef = useRef<HTMLButtonElement>(null);
@@ -29,13 +29,22 @@ export function OfferRuleItem({
     else itemRef.current?.focus();
   };
 
+  const line =
+    remove === "none"
+      ? m.trade_composer_offer_rule_needs_wants()
+      : remove === "disabled"
+        ? null
+        : holds
+          ? m.trade_composer_offer_rule_also_off_want()
+          : m.trade_composer_offer_rule_also_money();
+
   return open ? (
     <div
       ref={itemRef}
       role="group"
       tabIndex={-1}
       aria-label={m.trade_offer_rule_open()}
-      aria-describedby={remove === "none" ? needsWantsId : undefined}
+      aria-describedby={line ? lineId : undefined}
       className="focus-visible:ring-ring flex min-w-0 flex-col items-start gap-1.5 rounded-md outline-none focus-visible:ring-2"
     >
       <div className="flex max-w-full min-w-0 items-center gap-1">
@@ -50,6 +59,7 @@ export function OfferRuleItem({
             size="icon-xs"
             className="shrink-0"
             disabled={remove === "disabled"}
+            aria-describedby={line ? lineId : undefined}
             aria-label={m.trade_composer_offer_rule_remove()}
             title={m.trade_composer_offer_rule_remove()}
             onClick={() => set(false)}
@@ -58,9 +68,9 @@ export function OfferRuleItem({
           </Button>
         )}
       </div>
-      {remove === "none" ? (
-        <p id={needsWantsId} className="text-muted-foreground text-xs text-pretty">
-          {m.trade_composer_offer_rule_needs_wants()}
+      {line ? (
+        <p id={lineId} className="text-muted-foreground text-xs text-pretty">
+          {line}
         </p>
       ) : null}
     </div>
