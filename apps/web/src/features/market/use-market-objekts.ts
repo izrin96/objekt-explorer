@@ -46,11 +46,10 @@ export function useMarketObjekts(
     return collections.flatMap((collection) => {
       const entry = bySlug.get(collection.slug);
       if (!entry || ownedSlugs?.has(collection.slug)) return [];
-      if (wanted && marketListIds(wanted, collection.slug).length === 0) return [];
       if (only && !only.has(collection.slug)) return [];
       return [{ collection, entry }];
     });
-  }, [collectionQuery.data, summaryQuery.data, ownedSlugs, wanted, only]);
+  }, [collectionQuery.data, summaryQuery.data, ownedSlugs, only]);
 
   // apart from the other filters, so a row stays the same object while they change
   const { version } = deferredFilters;
@@ -72,9 +71,9 @@ export function useMarketObjekts(
   const matchedListIds = useMemo(
     () =>
       wanted
-        ? [...new Set(narrowed.flatMap(({ collection }) => marketListIds(wanted, collection.slug)))]
+        ? [...new Set(listed.flatMap(({ slug }) => marketListIds(wanted, slug, version)))]
         : [],
-    [narrowed, wanted],
+    [listed, wanted, version],
   );
 
   const marketFilters: FilterSearch = useMemo(
@@ -85,6 +84,7 @@ export function useMarketObjekts(
   return {
     filtered,
     listedCount: narrowed.length,
+    matchedCount: listed.length,
     matchedListIds,
     filters: marketFilters,
     rarityMap,

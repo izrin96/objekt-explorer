@@ -146,7 +146,7 @@ export function MarketView() {
                 matching="want"
                 on={showMatches}
                 onChange={setShowMatches}
-                count={wanted ? market.listedCount : null}
+                count={wanted ? market.matchedCount : null}
                 listIds={market.matchedListIds}
                 pending={matchesOn && matchesQuery.isPending}
                 error={matchesOn ? matchesQuery.error : null}
