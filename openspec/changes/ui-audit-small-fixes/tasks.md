@@ -19,7 +19,8 @@
   Done: For you filtered to Lynn, Cream02, 362Z says its matches don't fit, and Show all posts opens /trade with the same filters; seen at 320, 390 and 1280, dark and light, in en, ko and ja, with a focus ring from the keyboard.
 - [x] 2.2 `SingleSelect` stays inside the screen, its text cut at the end (`single-select.tsx`). Verify at 320 px in three languages, and every other use of it unchanged. Checks pass.
   Done: at 320 px with ARTMS WTT and Jinsoul Want picked, the trigger ends at its row's edge in en, ko and ja with the arrows still showing; a long Offer on name is cut inside the builder; Post type reads as before. No SingleSelect sits in a sideways-scrolling row.
-- [ ] 2.3 A closed post whose Want holds nothing the viewer has shows its "Takes only" line in the text colour on For you (`post-block.tsx`, `post-side.tsx`). Checks pass.
+- [x] 2.3 A closed post whose Want holds nothing the viewer has shows its "Takes only" line in the text colour on For you (`post-block.tsx`, `post-side.tsx`). Checks pass.
+  Done: on For you the line under "Want · none you have" is in the text colour, the ones under a matched Want strip stay muted; seen at 320, 390 and 1280, dark and light, en, ko, ja.
 - [ ] 2.4 `ResetButton` is `outline` in both states. Checks pass.
 
 ## 3. The composer

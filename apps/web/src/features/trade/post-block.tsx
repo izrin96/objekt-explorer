@@ -366,7 +366,12 @@ export function PostBlock({
             onShowAll={() => showAll(side.list.id)}
           />
         ))}
-        {wantInStrip ? null : <OfferRuleNote rule={offerRule} />}
+        {wantInStrip ? null : (
+          <OfferRuleNote
+            rule={offerRule}
+            unmet={surface === "forYou" && offerRule === "want_only"}
+          />
+        )}
         <SideNotes sides={shown.sides} />
       </div>
       {anchor ? (
