@@ -11,7 +11,6 @@ export function wantsOf(
   return entries === undefined || rules === undefined ? "unread" : "empty";
 }
 
-/** Every side the post has is read and holds nothing; a post with no side yet says nothing. */
 export function holdsNothing(sides: readonly Wants[]) {
   return sides.length > 0 && sides.every((side) => side === "empty");
 }

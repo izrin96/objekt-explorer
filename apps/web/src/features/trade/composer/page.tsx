@@ -195,7 +195,8 @@ export function ComposerPage({
   const sendOpen =
     offerRule.standing !== null ||
     (editing ? listsChanged : again === undefined || (listsChanged && landsOn !== null));
-  const followedCount = sideLists.filter((list) => !list.postOnly).length;
+  const hasOwnSide = sideLists.some((list) => list.postOnly);
+  const followsAList = sideLists.some((list) => !list.postOnly);
   const leadList = sideLists[0];
   const showDescription = leadList === undefined || leadList.postOnly === true;
   const title = editing ? m.trade_composer_edit_title() : m.trade_new_post();
@@ -478,12 +479,11 @@ export function ComposerPage({
             <AlertDialogDescription>
               {editsAPost
                 ? m.trade_composer_discard_desc()
-                : // with no side of its own, a post with none at all included, nothing is saved
-                  followedCount === sideLists.length
+                : !hasOwnSide
                   ? m.trade_composer_discard_desc_follow_only()
-                  : followedCount === 0
-                    ? m.trade_composer_discard_desc_draft()
-                    : m.trade_composer_discard_desc_draft_follow()}
+                  : followsAList
+                    ? m.trade_composer_discard_desc_draft_follow()
+                    : m.trade_composer_discard_desc_draft()}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

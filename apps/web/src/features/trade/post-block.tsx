@@ -369,7 +369,7 @@ export function PostBlock({
         {wantInStrip ? null : (
           <OfferRuleNote
             rule={offerRule}
-            unmet={surface === "forYou" && offerRule === "want_only"}
+            viewerHasNoneWanted={surface === "forYou" && offerRule === "want_only"}
           />
         )}
         <SideNotes sides={shown.sides} />

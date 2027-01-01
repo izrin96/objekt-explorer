@@ -235,13 +235,12 @@ export function OfferRuleNote({
   rule,
   inStrip = false,
   ratio,
-  unmet = false,
+  viewerHasNoneWanted = false,
 }: {
   rule: OfferRule;
   inStrip?: boolean;
   ratio?: PostRatio;
-  /** the post takes only its Want, and the viewer has none of it */
-  unmet?: boolean;
+  viewerHasNoneWanted?: boolean;
 }) {
   return (
     <p className="text-muted-foreground text-xs text-pretty">
@@ -257,7 +256,7 @@ export function OfferRuleNote({
           <span aria-hidden> · </span>
         </>
       )}
-      <span className={rule === "open" || unmet ? "text-foreground" : undefined}>
+      <span className={rule === "open" || viewerHasNoneWanted ? "text-foreground" : undefined}>
         {offerRuleText(rule)}
       </span>
     </p>

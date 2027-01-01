@@ -235,8 +235,7 @@ function ThreadView({
     const show = (divider: HTMLElement) => {
       if (!el || divider.offsetTop >= el.scrollTop) return;
       divider.scrollIntoView({ block: "start" });
-      // its scroll event can read a higher scrollTop than the last one, once content has grown
-      stick.current = false;
+      leaveEnd();
     };
     const drawn = line();
     if (drawn) {
