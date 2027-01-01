@@ -1,5 +1,7 @@
+import type { ConversationRow } from "@repo/api/schemas/chat";
 import type { Deal } from "@repo/api/schemas/chat-deal";
 
+import { offerNo, offerStatusText } from "@/features/offers/format";
 import { stepChipText } from "@/features/offers/next-step-text";
 import { formatCount } from "@/lib/number";
 import { STEP_TONE, type Tone } from "@/lib/tone";
@@ -60,6 +62,22 @@ export function rowText(deal: Deal): { words: string; trailing: string | null } 
     case "failed":
       return { words: m.chat_deal_row_failed(), trailing: null };
   }
+}
+
+/** The Inbox preview of an offer sent with no text. */
+export function offerPreview(
+  { mine, offerId, offerStatus }: ConversationRow["last"] & { offerId: number },
+  deal: Deal | null,
+) {
+  if (offerStatus !== null && offerStatus !== "open") {
+    const status = offerStatusText({ status: offerStatus, mine, cancelReason: null });
+    return `${offerNo(offerId)} · ${status}`;
+  }
+  const text =
+    offerStatus === "open" && deal?.kind === "offer" && deal.id === offerId
+      ? m.chat_preview_offer_new()
+      : m.chat_preview_offer({ offer: offerNo(offerId) });
+  return mine ? m.chat_preview_mine({ text }) : text;
 }
 
 export type StripAction = "review" | "view" | "openTrade" | "rate" | "makeOffer";

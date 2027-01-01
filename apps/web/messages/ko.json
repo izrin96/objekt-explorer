@@ -1794,6 +1794,7 @@
   "offer_live_counts": "받는 것 {get}개, 주는 것 {give}개입니다.",
   "offer_send": "제안 보내기",
   "chat_preview_offer": "제안 {offer} 보냄",
+  "chat_preview_offer_new": "제안을 보냈습니다",
   "notification_pref_offer": "제안",
   "notification_pref_offer_desc": "나에게 오거나 내가 보낸 제안이 도착하거나, 응답되거나, 취소될 때.",
   "notification_offer_received": "{partner}님이 제안을 보냈습니다",

@@ -1794,6 +1794,7 @@
   "offer_live_counts": "受け取る{get}点、渡す{give}点です。",
   "offer_send": "オファーを送る",
   "chat_preview_offer": "オファー {offer} を送信",
+  "chat_preview_offer_new": "オファーを送信しました",
   "notification_pref_offer": "オファー",
   "notification_pref_offer_desc": "あなた宛て・あなたからのオファーが届いた、返答された、キャンセルされたとき。",
   "notification_offer_received": "{partner}さんからオファーが届きました",

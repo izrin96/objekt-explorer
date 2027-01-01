@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
 import type { Deal, DealState } from "@repo/api/schemas/chat-deal";
+import type { OfferStatus } from "@repo/api/schemas/common/offer-status";
 
-import { dealNo, dealTone, rowText, stripText } from "./deal-text";
+import { dealNo, dealTone, offerPreview, rowText, stripText } from "./deal-text";
 
 const offer = (state: "waitingYou" | "waitingThem"): Deal => ({
   kind: "offer",
@@ -98,6 +99,51 @@ test("tones, as the spec's Tone by state table", () => {
 
 test("don't send is a warning, though its state is your turn", () => {
   expect(dealTone({ state: "yourTurn", dontSend: true })).toBe("warning");
+});
+
+describe("preview of an offer with no text", () => {
+  const last = (offerStatus: OfferStatus | null, mine = true) => ({
+    id: 1,
+    mine,
+    body: null,
+    card: null,
+    offerId: 261,
+    offerStatus,
+    createdAt: "2026-10-30T12:00:00.000Z",
+    unsent: false,
+  });
+
+  test("open, with the deal line naming it", () => {
+    expect(offerPreview(last("open"), offer("waitingThem"))).toBe("You: Sent an offer");
+    expect(offerPreview(last("open", false), offer("waitingYou"))).toBe("Sent an offer");
+  });
+
+  test("open, with the deal line naming another deal or none", () => {
+    expect(offerPreview(last("open"), trade("yourTurn"))).toBe("You: Sent offer O-261");
+    expect(offerPreview(last("open"), { ...offer("waitingThem"), id: 262 })).toBe(
+      "You: Sent offer O-261",
+    );
+    expect(offerPreview(last("open", false), { ...trade("yourTurn"), id: 261 })).toBe(
+      "Sent offer O-261",
+    );
+    expect(offerPreview(last("open", false), null)).toBe("Sent offer O-261");
+  });
+
+  test("with no status, the number", () => {
+    expect(offerPreview(last(null), offer("waitingThem"))).toBe("You: Sent offer O-261");
+  });
+
+  test.each<[OfferStatus, string]>([
+    ["accepted", "O-261 · Accepted"],
+    ["declined", "O-261 · Declined"],
+    ["withdrawn", "O-261 · Withdrawn"],
+    ["countered", "O-261 · Countered"],
+    ["expired", "O-261 · Expired"],
+    ["cancelled", "O-261 · Cancelled"],
+  ])("%s reads how it ended, whoever sent it", (status, line) => {
+    expect(offerPreview(last(status), null)).toBe(line);
+    expect(offerPreview(last(status, false), null)).toBe(line);
+  });
 });
 
 describe("strip, as the spec's Strip by state table", () => {

@@ -1794,6 +1794,7 @@
   "offer_live_counts": "You get {get}, you give {give}.",
   "offer_send": "Send offer",
   "chat_preview_offer": "Sent offer {offer}",
+  "chat_preview_offer_new": "Sent an offer",
   "notification_pref_offer": "Offers",
   "notification_pref_offer_desc": "When an offer to or from you is sent, answered or cancelled.",
   "notification_offer_received": "{partner} sent you an offer",

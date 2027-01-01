@@ -7,7 +7,6 @@ import { type ReactNode } from "react";
 import { TagBadges } from "@/features/list/tag-label";
 import { collectionName } from "@/features/objekt/collection-name";
 import { ReprintChip } from "@/features/objekt/reprint-chip";
-import { offerNo } from "@/features/offers/format";
 import { OfferThumb } from "@/features/offers/offer-item";
 import { OnlineAvatar } from "@/features/presence/online-avatar";
 import { formatCount } from "@/lib/number";
@@ -18,7 +17,7 @@ import { m } from "@/paraglide/messages";
 
 import type { Draft } from "./conversation-list-hooks";
 import { ConversationMenu } from "./conversation-menu";
-import { dealNo, dealTone, rowText } from "./deal-text";
+import { dealNo, dealTone, offerPreview, rowText } from "./deal-text";
 import { mutedLabel } from "./format";
 
 export function DraftRow({ draft }: { draft: Draft }) {
@@ -71,12 +70,12 @@ function RowLink({
   );
 }
 
-function preview(last: ConversationRow["last"]) {
+function preview(last: ConversationRow["last"], deal: ConversationRow["deal"]) {
   if (last.unsent) return m.chat_unsent();
-  const text =
-    last.body ??
-    (last.offerId !== null ? m.chat_preview_offer({ offer: offerNo(last.offerId) }) : null) ??
-    (last.card === "post" ? m.chat_preview_post() : m.chat_preview_card());
+  if (last.body === null && last.offerId !== null) {
+    return offerPreview({ ...last, offerId: last.offerId }, deal);
+  }
+  const text = last.body ?? (last.card === "post" ? m.chat_preview_post() : m.chat_preview_card());
   return last.mine ? m.chat_preview_mine({ text }) : text;
 }
 
@@ -124,7 +123,7 @@ export function ConversationItem({
               unread ? "text-foreground" : "text-muted-foreground",
             )}
           >
-            {preview(last)}
+            {preview(last, deal)}
           </span>
           {mutedText ? (
             <span className="text-muted-foreground shrink-0" title={mutedText}>
