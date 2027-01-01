@@ -69,6 +69,7 @@ type Props = {
   ratio: RatioSide | null;
   follows: FollowedRatio;
   onAdd: () => void;
+  initialTicked?: readonly number[];
 };
 
 export function AllObjektsSheet(props: Props) {
@@ -90,12 +91,13 @@ function AllObjektsBody({
   ratio,
   follows,
   onAdd,
+  initialTicked,
   stored,
 }: Props & { stored: StoredList | undefined }) {
   const entriesQuery = useQuery(listEntriesOptions(slug, []));
   const title = useRef<HTMLHeadingElement>(null);
   const change = useRef<HTMLButtonElement>(null);
-  const [ticked, setTicked] = useState<ReadonlySet<number>>(() => new Set());
+  const [ticked, setTicked] = useState<ReadonlySet<number>>(() => new Set(initialTicked));
   const { bulkActions, dialogs, currency, takesSets } = useSideDialogs({
     slug,
     entries: entriesQuery.data ?? [],

@@ -2854,6 +2854,8 @@
   "trade_composer_untransferable_one": "1개는 전송할 수 없어 거래에 표시되지 않습니다.",
   "trade_composer_untransferable_some": "{count}개는 전송할 수 없어 거래에 표시되지 않습니다.",
   "trade_composer_untransferable_all": "거래에 표시되는 것이 없습니다. {count}개는 전송할 수 없습니다.",
+  "trade_composer_unpriced_one": "1개는 가격이 없습니다.",
+  "trade_composer_unpriced_some": "{count}개는 가격이 없습니다.",
   "trade_composer_unowned_one": "1개는 더 이상 내 것이 아니어서 거래에 표시되지 않습니다.",
   "trade_composer_unowned_some": "{count}개는 더 이상 내 것이 아니어서 거래에 표시되지 않습니다.",
   "trade_composer_unowned_all": "거래에 표시되는 것이 없습니다. {count}개는 더 이상 내 것이 아닙니다.",

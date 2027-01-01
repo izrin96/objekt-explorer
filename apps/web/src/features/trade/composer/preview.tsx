@@ -65,6 +65,7 @@ import { sideFollows } from "./ratio-line";
 import { RatioLine, type RatioLineProps, SideRatio } from "./ratio-line-item";
 import type { SideDraft, StartBlock } from "./side-draft";
 import { StopFollowDialog } from "./stop-follow-dialog";
+import { unpricedIds } from "./unpriced";
 import { useSideDialogs } from "./use-side-dialogs";
 
 const SHOWN = 22;
@@ -84,7 +85,7 @@ type SheetView =
       rule?: Rule;
     }
   | { view: "rule-objekts"; slug: string; rule: Rule }
-  | { view: "all"; slug: string; name: string; ratio: RatioSide | null };
+  | { view: "all"; slug: string; name: string; ratio: RatioSide | null; ticked?: number[] };
 
 export type SideStart = {
   block: (role: PreviewSide["role"]) => StartBlock | null;
@@ -404,6 +405,7 @@ export function ComposerPreview({
               name={sheet.name}
               ratio={sheet.ratio}
               follows={followsOf(sheet.ratio)}
+              initialTicked={sheet.ticked}
               onAdd={() =>
                 openSheet(
                   { view: "add", slug: sheet.slug, name: sheet.name, focusTitle: true },
@@ -683,6 +685,7 @@ function PickedSide({
     fallback: addTile,
   });
   const listTerms = setListTerms({ side: ratio, currency, follows });
+  const unpriced = role === "sale" ? unpricedIds(entries.data ?? [], currency) : [];
   const sets = entrySetViews(stored ? (entries.data ?? []) : [], listTerms);
   const openAll = (from: HTMLElement | null) =>
     onOpenSheet({ view: "all", slug, name, ratio }, from);
@@ -877,6 +880,27 @@ function PickedSide({
             </ul>
           </div>
         )}
+        {unpriced.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <p className="text-muted-foreground text-xs text-pretty">
+              {unpriced.length === 1
+                ? m.trade_composer_unpriced_one()
+                : m.trade_composer_unpriced_some({ count: formatCount(unpriced.length) })}
+            </p>
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={(event) =>
+                onOpenSheet(
+                  { view: "all", slug, name, ratio, ticked: unpriced },
+                  event.currentTarget,
+                )
+              }
+            >
+              {m.filter_set_price()}
+            </Button>
+          </div>
+        ) : null}
         {unownedCount > 0 ? (
           <UnshownNote>
             {unownedCount === total

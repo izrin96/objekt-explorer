@@ -2854,6 +2854,8 @@
   "trade_composer_untransferable_one": "1 not transferable, so it won't show on Trade.",
   "trade_composer_untransferable_some": "{count} not transferable, so they won't show on Trade.",
   "trade_composer_untransferable_all": "None will show on Trade: {count} not transferable.",
+  "trade_composer_unpriced_one": "1 has no price.",
+  "trade_composer_unpriced_some": "{count} have no price.",
   "trade_composer_unowned_one": "1 no longer yours, so it won't show on Trade.",
   "trade_composer_unowned_some": "{count} no longer yours, so they won't show on Trade.",
   "trade_composer_unowned_all": "None will show on Trade: {count} no longer yours.",
