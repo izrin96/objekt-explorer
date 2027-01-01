@@ -26,4 +26,5 @@
 
 - [x] 3.1 Update `packages/api/docs/notifications.md` (Offer notes) for the status read live and the note marked read, and `docs/chat.md` if a trap is left. State what did not change.
   Done: the two docs say what is read live and when the time shows. Unchanged: no migration, no worker change, and the unread count, the bell's dot and Mark all read work as before.
-- [ ] 3.2 The `web` build passes.
+- [x] 3.2 The `web` build passes.
+  Done: `bun run build` in `apps/web` and `bun run check` pass.
