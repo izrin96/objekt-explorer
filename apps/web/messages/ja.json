@@ -3099,6 +3099,7 @@
   "trade_composer_description_label": "説明（任意）",
   "trade_composer_name_label": "投稿名（任意）",
   "trade_composer_name_hint": "60文字までです。",
+  "trade_composer_rule_desc": "条件に合うObjektは、新しく出るものもすべて希望になります。1つずつ選ぶには「Objektを追加」を使います。",
   "trade_composer_follow": "リストに連動…",
   "trade_composer_follow_title": "リストに連動",
   "trade_composer_follow_desc": "リストの変更は投稿に、投稿の変更はリストに反映されます。",

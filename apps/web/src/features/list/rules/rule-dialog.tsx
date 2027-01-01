@@ -133,6 +133,7 @@ export function RuleForm({
   rule,
   withRatio = true,
   parts = DIALOG_PARTS,
+  description,
   onDone,
 }: {
   slug: string;
@@ -141,6 +142,7 @@ export function RuleForm({
   rule?: EditedRule;
   withRatio?: boolean;
   parts?: typeof DIALOG_PARTS;
+  description?: string;
   onDone: () => void;
 }) {
   const { Header, Title, Description, Panel, Footer, Close } = parts;
@@ -206,7 +208,7 @@ export function RuleForm({
     <>
       <Header>
         <Title className="font-display">{rule ? m.rule_edit_title() : m.rule_add_title()}</Title>
-        <Description>{m.rule_add_desc({ list: listName })}</Description>
+        <Description>{description ?? m.rule_add_desc({ list: listName })}</Description>
       </Header>
       <Panel className="flex flex-col gap-4">
         <RuleKindRadio

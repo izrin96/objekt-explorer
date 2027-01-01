@@ -3099,6 +3099,7 @@
   "trade_composer_description_label": "Description (optional)",
   "trade_composer_name_label": "Post name (optional)",
   "trade_composer_name_hint": "Up to 60 characters.",
+  "trade_composer_rule_desc": "Wants every objekt that fits, new ones too. For single ones, use Add objekts.",
   "trade_composer_follow": "Follow a list…",
   "trade_composer_follow_title": "Follow a list",
   "trade_composer_follow_desc": "Changes go both ways: list to post, and post to list.",

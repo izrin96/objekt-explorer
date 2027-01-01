@@ -22,7 +22,8 @@
   Done: withoutHeld is tested (copies by token id, collections by slug). On the local copy at 390 px, 3 ticked copies with the price 5 were still ticked, with "MYR 5.00", after closing with the X button, the strip above the sheet and Escape; Wants kept its 2 while Has had its 3; adding cleared Has, and a collection put on Wants from outside was no longer ticked on reopening. The sheet does not close on back: back leaves the composer, which drops the ticks. Clear drops the ticks and leaves the typed price in its field. Checks pass.
 - [x] 3.2 The copy dialog and its message, built from tested parts: rules only, copies, collections, left out, already there, nothing to add, and a server that returns no `rules`. Checks pass.
   Done: copy-text is tested (rules only, copies, collections with rules, left out, already there, nothing to add, and no `rules` in the reply). On the local copy at 390 px, picking "Jinsoul Want" for an empty Wants read "Adds 1 rule" (ko "추가: 규칙 1개", ja "追加: ルール1件"); Copy told "Copied. Added: 1 rule"; picking it again read "Nothing to add", and a want list of 6 read "Adds 6 collections". A server that returns no `rules` was checked by the test only. Checks pass.
-- [ ] 3.3 The rule form's text in the composer; the list page's stays. Checks pass.
+- [x] 3.3 The rule form's text in the composer; the list page's stays. Checks pass.
+  Done: on the local copy at 390 px, Add rule from Wants reads "Wants every objekt that fits, new ones too. For single ones, use Add objekts.", and Add rule on the want list's own page still reads "To Jinsoul Want. Exact objekts are still added from Objekts, Collection or Progress." Checks pass.
 
 ## 4. Settings and offers
 

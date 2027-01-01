@@ -3099,6 +3099,7 @@
   "trade_composer_description_label": "설명(선택)",
   "trade_composer_name_label": "게시물 이름(선택)",
   "trade_composer_name_hint": "최대 60자입니다.",
+  "trade_composer_rule_desc": "조건에 맞는 오브젝트는 새로 나오는 것까지 모두 원합니다. 하나씩 고르려면 오브젝트 추가를 사용하세요.",
   "trade_composer_follow": "목록 따르기…",
   "trade_composer_follow_title": "목록 따르기",
   "trade_composer_follow_desc": "목록의 변경은 게시물에, 게시물의 변경은 목록에 반영됩니다.",

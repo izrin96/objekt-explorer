@@ -409,6 +409,7 @@ export function ComposerPreview({
               withRatio={sheet.withRatio}
               rule={sheet.rule}
               parts={SHEET_PARTS}
+              description={m.trade_composer_rule_desc()}
               onDone={() => setSheetOpen(false)}
             />
           ) : sheet?.view === "all" ? (
