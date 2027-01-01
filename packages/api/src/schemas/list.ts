@@ -352,6 +352,8 @@ export const profileListsInputSchema = z.preprocess(
 export const addToListInputSchema = z.object({
   slug: z.string(),
   skipDups: z.boolean(),
+  /** a want list only: each slug is sent as many times as the list should want it */
+  topUp: z.boolean().optional(),
   from: addSourceSchema.refine(
     (from) =>
       from.type !== "collections" ||
