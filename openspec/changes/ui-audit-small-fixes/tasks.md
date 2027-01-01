@@ -1,0 +1,27 @@
+# Tasks
+
+"Checks pass" means `bun run check`; the `web` build runs once, at the end. Each numbered task is one commit.
+
+## 1. Messages and the trade page
+
+- [ ] 1.1 The conversation opens at its end (`features/chat/thread/thread.tsx`). Reproduce the fault first and find its cause, then fix that. Verify: 10 reloads each of two conversations at 390 and 1280 px end at 0 px from the end; scrolling up still stops the following, and an unread "New" line above the view still opens there. Checks pass.
+- [ ] 1.2 Your turn once the partner has sent everything (`next-step.ts`, `next-step-text.ts`). Tests: suggested first and the partner sent all, sent part, sent none; the partner suggested and sent; one side gives. Checks pass.
+- [ ] 1.3 A side with money alone shows the amount where the count stands, in its heading and its phone tab (`trade-exchange.tsx`), and the top-up line says who pays. Look at every place the two strings show: the offer card, the builder, past and completed offers. Checks pass.
+- [ ] 1.4 The status chip has no fill (`next-step-banner.tsx`). Verify: 4.5:1 or more for every tone in both themes, measured. Checks pass.
+
+## 2. For you and the filters
+
+- [ ] 2.1 For you with no result under filters (`browse-empty.tsx`). Checks pass.
+- [ ] 2.2 `SingleSelect` stays inside the screen, its text cut at the end (`single-select.tsx`). Verify at 320 px in three languages, and every other use of it unchanged. Checks pass.
+- [ ] 2.3 A closed post whose Want holds nothing the viewer has shows its "Takes only" line in the text colour on For you (`post-block.tsx`, `post-side.tsx`). Checks pass.
+- [ ] 2.4 `ResetButton` is `outline` in both states. Checks pass.
+
+## 3. The composer
+
+- [ ] 3.1 The leave dialog's words and its Leave button, for a new post, an edit, and each mix of followed and own sides (`composer/page.tsx`). The offer builder's Discard stays. Checks pass.
+- [ ] 3.2 The line for a post that holds nothing, from a tested pure function. Checks pass.
+- [ ] 3.3 On a phone, notices stand above the composer's bar. `toast.tsx` is vendored and stays as it is. Checks pass.
+
+## 4. Close
+
+- [ ] 4.1 Update `apps/web/docs/{trade,offers,chat}.md` where a fix leaves a trap, or state that none changed.
