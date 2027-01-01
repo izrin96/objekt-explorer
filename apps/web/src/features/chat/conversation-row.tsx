@@ -17,7 +17,7 @@ import { m } from "@/paraglide/messages";
 
 import type { Draft } from "./conversation-list-hooks";
 import { ConversationMenu } from "./conversation-menu";
-import { dealNo, dealTone, offerPreview, rowText } from "./deal-text";
+import { dealNo, offerPreview, rowText, rowTone } from "./deal-text";
 import { mutedLabel } from "./format";
 
 export function DraftRow({ draft }: { draft: Draft }) {
@@ -134,7 +134,7 @@ export function ConversationItem({
           {unread ? <UnreadMark count={unreadCount} muted={muted !== null} /> : null}
         </span>
         {deal ? (
-          <DealLine deal={deal} muted={muted !== null} />
+          <DealLine deal={deal} muted={muted !== null} now={hydrated ? now : null} />
         ) : context?.kind === "objekt" ? (
           <div className="mt-1 flex min-w-0 items-center gap-2">
             <div aria-hidden className="flex">
@@ -210,9 +210,17 @@ function UnreadMark({ count, muted }: { count: number; muted: boolean }) {
   );
 }
 
-function DealLine({ deal, muted }: { deal: NonNullable<ConversationRow["deal"]>; muted: boolean }) {
-  const tone = muted ? "neutral" : dealTone(deal);
-  const { words, trailing } = rowText(deal);
+function DealLine({
+  deal,
+  muted,
+  now,
+}: {
+  deal: NonNullable<ConversationRow["deal"]>;
+  muted: boolean;
+  now: number | null;
+}) {
+  const tone = rowTone(deal, muted);
+  const { words, trailing } = rowText(deal, now);
   return (
     <span className={cn("mt-1 flex min-w-0 items-center gap-1.5 text-xs", TONE_INK[tone])}>
       <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", TONE_SOLID[tone])} />
