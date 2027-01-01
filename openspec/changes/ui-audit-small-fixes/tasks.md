@@ -8,7 +8,8 @@
   Done: cause was scroll anchoring moving scrollTop down as day labels arrive at hydration; before, a cold load ended 108 px (14582) and 100 px (605) from the end at 390, 169 px (605) at 1280; after, 10 cold loads each at 390 end at 0 px and at 1280 at 1 px (sub-pixel), scrolling up holds, and a New line above the view, loaded or on older pages, opens there.
 - [x] 1.2 Your turn once the partner has sent everything (`next-step.ts`, `next-step-text.ts`). Tests: suggested first and the partner sent all, sent part, sent none; the partner suggested and sent; one side gives. Checks pass.
   Done: one body kind, theySentAll, read from the legs; tests cover suggested first with all, part and none sent, partner suggested and sent, and one side giving; T-7331 reads the new sentence in en, ko and ja at 320, 390 and 1280, dark and light.
-- [ ] 1.3 A side with money alone shows the amount where the count stands, in its heading and its phone tab (`trade-exchange.tsx`), and the top-up line says who pays. Look at every place the two strings show: the offer card, the builder, past and completed offers. Checks pass.
+- [x] 1.3 A side with money alone shows the amount where the count stands, in its heading and its phone tab (`trade-exchange.tsx`), and the top-up line says who pays. Look at every place the two strings show: the offer card, the builder, past and completed offers. Checks pass.
+  Done: T-4698 and T-4699 show the amount in the heading and the phone tab; the reworded line read on an open offer, a withdrawn offer, the builder, a running trade and a completed one (money added to T-6573 in the copy, then removed), in en, ko and ja from 320 px. web-trade-offers quoted the old words, so the change has a delta for it.
 - [ ] 1.4 The status chip has no fill (`next-step-banner.tsx`). Verify: 4.5:1 or more for every tone in both themes, measured. Checks pass.
 
 ## 2. For you and the filters

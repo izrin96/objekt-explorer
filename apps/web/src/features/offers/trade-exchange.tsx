@@ -22,6 +22,7 @@ import { m } from "@/paraglide/messages";
 import { EstimatedSerialNote } from "./estimated-serial-note";
 import { type ExchangeFilter, decideCount, exchangeGroups, filterCounts } from "./exchange";
 import { Group } from "./exchange-group";
+import { topupAmount } from "./format";
 import { Progress, TopupText } from "./mono";
 import { type Leg, type SideStatus, sideStatus } from "./next-step";
 import { unverifiedText } from "./next-step-text";
@@ -190,6 +191,11 @@ export function TradeExchange({
       legs: giveLegs,
     },
   ];
+  // money with no objekts reads as its amount, not as 0
+  const held = (side: (typeof sides)[number]) =>
+    side.legs.length === 0 && topupIn === side.key && trade.topup
+      ? topupAmount(trade.topup)
+      : side.legs.length;
   const toDecide = decideCount(getLegs, ended);
   const narrowed = state.filter !== "all" || state.find.trim() !== "";
   const showAll = () => {
@@ -243,7 +249,7 @@ export function TradeExchange({
               )}
             >
               {side.title}
-              <span className="text-xs opacity-70">{side.legs.length}</span>
+              <span className="text-xs opacity-70">{held(side)}</span>
             </button>
           ))}
         </div>
@@ -271,9 +277,7 @@ export function TradeExchange({
               <div className="flex items-center justify-between gap-2 max-sm:sr-only">
                 <h3 className="text-sm font-medium">
                   {side.title}{" "}
-                  <span className="text-muted-foreground text-xs font-normal">
-                    {side.legs.length}
-                  </span>
+                  <span className="text-muted-foreground text-xs font-normal">{held(side)}</span>
                 </h3>
                 {status ? (
                   <span className={cn("text-xs", TONE_INK[SIDE_STATUS[status].tone])}>

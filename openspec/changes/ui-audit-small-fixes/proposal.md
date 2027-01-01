@@ -34,6 +34,7 @@ None.
 
 - `web-trade-browse`: the leave dialog's words; a line for a post that holds nothing; For you with no result.
 - `web-verified-trades`: what Your turn says once the partner has sent everything.
+- `web-trade-offers`: the words of a top-up, and the amount in place of a count of 0 on the trade page.
 
 The others change no requirement.
 
