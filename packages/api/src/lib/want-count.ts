@@ -4,11 +4,9 @@ import { WANT_COUNT_MAX } from "../schemas/list";
 
 type WantRow = { id: number; slug: string; ratio: number | null; note?: string | null };
 
-/** The note a new row of a tile takes; `rows` come oldest first. */
 const oldestNote = (rows: readonly { note?: string | null }[]) =>
   rows.find((row) => row.note)?.note ?? null;
 
-/** The ids of every row on the tiles that `ids` are on. */
 export function sameTileIds(
   rows: readonly { id: number; slug: string; version?: ObjektVersion | null }[],
   ids: ReadonlySet<number>,
@@ -131,7 +129,6 @@ export function versionChange<At>(
       }
       continue;
     }
-    // a tile already there keeps its note; one this makes takes the note it came from
     const tileNote = (version: ObjektVersion) => {
       const own = held.filter((row) => row.version === version);
       return own.length > 0 ? oldestNote(own) : undefined;
@@ -150,7 +147,7 @@ export function versionChange<At>(
         room[version]--;
         const own = row.note ?? null;
         const there = notes[version];
-        // an Any row's tile goes away with it, so its note is never cleared
+        // an Any row leaves no tile behind that would keep its note
         const note =
           there === undefined ? (own ?? heldNote) : (there ?? (row.version ? null : own));
         update.push({ id: row.id, version, ...(note !== own && { note }) });

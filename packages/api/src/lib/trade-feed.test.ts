@@ -885,35 +885,35 @@ describe("stackAsk", () => {
   });
 
   test("one price", () => {
-    expect(stackAsk([ask(1, 10), ask(2, 10)])).toEqual({ price: { min: 10, max: 10 } });
+    expect(stackAsk([ask(1, 10), ask(2, 10)], true)).toEqual({ price: { min: 10, max: 10 } });
   });
 
   test("a range, with QYOP copies flagged beside it", () => {
-    expect(stackAsk([ask(1, 15), ask(2, null, true), ask(3, 10)])).toEqual({
+    expect(stackAsk([ask(1, 15), ask(2, null, true), ask(3, 10)], true)).toEqual({
       price: { min: 10, max: 15 },
       qyop: true,
     });
   });
 
   test("a QYOP copy's stored price counts for nothing", () => {
-    expect(stackAsk([ask(1, 10), ask(2, 99, true)])).toEqual({
+    expect(stackAsk([ask(1, 10), ask(2, 99, true)], true)).toEqual({
       price: { min: 10, max: 10 },
       qyop: true,
     });
-    expect(stackAsk([ask(1, 99, true)])).toEqual({ qyop: true });
+    expect(stackAsk([ask(1, 99, true)], true)).toEqual({ qyop: true });
   });
 
   test("QYOP only, and nothing at all", () => {
-    expect(stackAsk([ask(1, null, true)])).toEqual({ qyop: true });
-    expect(stackAsk([ask(1, null)])).toEqual({});
+    expect(stackAsk([ask(1, null, true)], true)).toEqual({ qyop: true });
+    expect(stackAsk([ask(1, null)], true)).toEqual({});
   });
 
   test("distinct notes, trimmed, newest first, blanks left out", () => {
     expect(
-      stackAsk([ask(1, 5, false, "nego"), ask(2, 5, false, " nego "), ask(3, 5, false, "  ")])
+      stackAsk([ask(1, 5, false, "nego"), ask(2, 5, false, " nego "), ask(3, 5, false, "  ")], true)
         .notes,
     ).toEqual(["nego"]);
-    expect(stackAsk([ask(1, 5, false, "old"), ask(4, 5, false, "new")]).notes).toEqual([
+    expect(stackAsk([ask(1, 5, false, "old"), ask(4, 5, false, "new")], true).notes).toEqual([
       "new",
       "old",
     ]);

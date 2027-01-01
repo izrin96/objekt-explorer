@@ -64,9 +64,12 @@ function SetNoteForm({
       <DialogHeader>
         <DialogTitle className="font-display">{m.note_set()}</DialogTitle>
         <DialogDescription>
-          {objekts.length === 1
-            ? m.objekt_count_single()
-            : m.objekt_count_multiple({ count: formatCount(objekts.length) })}
+          {objekts.length > 1 ? (
+            <span className="block">
+              {m.objekt_count_multiple({ count: formatCount(objekts.length) })}
+            </span>
+          ) : null}
+          {m.note_set_public()}
           {notesDiffer(objekts) ? (
             <span className="text-warning-foreground mt-2 flex items-start gap-1.5 text-pretty">
               <WarningIcon aria-hidden className="mt-0.5 size-4 shrink-0" />

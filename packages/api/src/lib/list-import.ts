@@ -90,7 +90,6 @@ export function planImport<Copy extends ImportCopy>(
   return { entries, onListRows, problems, pins, asks: [], repriced: [], overruled };
 }
 
-/** Gives each new want tile the last note its rows have; returns the rows whose own is not it. */
 function shareWantNotes(entries: CopyRow[], rows: readonly number[]) {
   const tiles = Map.groupBy(entries.entries(), ([, entry]) =>
     wantKey(entry.collectionSlug, entry.version),

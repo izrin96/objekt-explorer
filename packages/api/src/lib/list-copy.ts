@@ -1,4 +1,4 @@
-import type { ObjektVersion } from "@repo/lib/reprint";
+import { type ObjektVersion, wantKey } from "@repo/lib/reprint";
 
 import { type ListType, WANT_COUNT_MAX } from "../schemas/list";
 import type { CopyMode } from "../schemas/list-copy";
@@ -53,13 +53,16 @@ export function heldCopiesBySlug(
   return bySlug;
 }
 
-/** The note entries that become one keep: the one they all have. */
-const sharedNote = (entries: readonly { note: string | null }[]) =>
-  entries.every((entry) => entry.note === entries[0]!.note) ? (entries[0]?.note ?? null) : null;
+// notes saved by older versions of the site may have spaces around them
+const noteOf = ({ note }: { note: string | null }) => note?.trim() || null;
 
-const tileOf = (row: CopyRow) => JSON.stringify([row.collectionSlug, row.version]);
+function sharedNote(entries: readonly { note: string | null }[]) {
+  const [note = null, ...others] = new Set(entries.map(noteOf));
+  return others.length === 0 ? note : null;
+}
 
-/** The rows of one want tile, or of one ask on an unbound sale list, hold one note. */
+const tileOf = (row: CopyRow) => wantKey(row.collectionSlug, row.version);
+
 function withSharedNotes(rows: CopyRow[]) {
   const notes = new Map(
     [...Map.groupBy(rows, tileOf)].map(([tile, same]) => [tile, sharedNote(same)]),
@@ -111,8 +114,8 @@ export function buildCopyRows(
         ...(versions && entry.version && { version: entry.version }),
       });
     }
-    // carried prices mean sale to sale, where each entry keeps its own
-    const merges = targetType === "want" || (targetType === "sale" && !carryPrices);
+    const saleToSale = carryPrices;
+    const merges = targetType === "want" || (targetType === "sale" && !saleToSale);
     return { rows: merges ? withSharedNotes(rows) : rows, carried: rows.length, leftOut };
   }
 
@@ -147,19 +150,18 @@ export function buildCopyRows(
       named.set(collectionSlug, (named.get(collectionSlug) ?? new Set()).add(version));
     }
   }
-  const isReprintRow = ({ collectionSlug, objektId }: CopySourceEntry) =>
+  const becomesReprint = ({ collectionSlug, objektId }: CopySourceEntry) =>
     !held &&
     !!versions?.versioned.has(collectionSlug!) &&
     objektId !== null &&
     versions.reprintTokens.has(objektId);
   const keyOf = (entry: CopySourceEntry) =>
-    JSON.stringify([entry.collectionSlug, isReprintRow(entry)]);
+    JSON.stringify([entry.collectionSlug, becomesReprint(entry)]);
   const byKey = Map.groupBy(entries, keyOf);
   const bySlug = Map.groupBy(entries, (entry) => entry.collectionSlug);
-  /** A copy takes the note of its version's entries, else of those that name none. */
-  const noteFor = (slug: string, reprint = false) => {
+  const noteFor = (slug: string, version: ObjektVersion) => {
     const same = bySlug.get(slug)!;
-    const own = same.filter((entry) => (entry.version === "reprint") === reprint);
+    const own = same.filter((entry) => entry.version === version);
     return sharedNote(own.length > 0 ? own : same.filter((entry) => !entry.version));
   };
   const seen = new Set<string>();
@@ -170,7 +172,7 @@ export function buildCopyRows(
       leftOut++;
       continue;
     }
-    const reprint = isReprintRow(entry);
+    const reprint = becomesReprint(entry);
     const key = keyOf(entry);
     if (seen.has(key)) continue;
     seen.add(key);
@@ -201,7 +203,7 @@ export function buildCopyRows(
         objektId: copy.id,
         price: null,
         isQyop: false,
-        note: noteFor(collectionSlug, copy.reprint),
+        note: noteFor(collectionSlug, copy.reprint ? "reprint" : "original"),
         ratio: highest.get(collectionSlug) ?? null,
       });
     }

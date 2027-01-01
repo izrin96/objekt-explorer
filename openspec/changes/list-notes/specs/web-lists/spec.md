@@ -40,6 +40,13 @@ On their have, want or general list the owner SHALL set, change or remove the no
 - **WHEN** one of the ticked objekts was removed in another tab before the owner saves
 - **THEN** no note is written, and the message says to refresh and try again
 
+### Requirement: Set note says who reads it
+The Set note dialog SHALL say that everyone who can see the list can read the note.
+
+#### Scenario: Opened for one objekt
+- **WHEN** the owner opens Set note on Lynn SCO #12
+- **THEN** the dialog reads "Everyone who can see this list can read it." under its title
+
 ### Requirement: Set note over different notes
 When the entries Set note is about to change have different notes, or only some have one, it SHALL say so, and that saving gives them all the same one. The field SHALL start with the note of the one added first that has any. It SHALL not block saving, and Save SHALL be disabled only while it would change nothing.
 
@@ -205,7 +212,7 @@ Import SHALL set each row's `note` on its entry, and on a sale list its `price` 
 
 #### Scenario: Note too long
 - **WHEN** a row of an import into a general list has a note of 300 characters
-- **THEN** the row is left out, and the preview says that its note is too long or can't be read
+- **THEN** the row is left out, and the preview says that a note must be 255 characters or fewer
 
 ### Requirement: Import into an unbound list
 On a list not bound to a profile, each row SHALL add one entry of its collection, so repeated rows add it as many times, each with its own values, except that on a sale list the rows of one version share one ask, the last one's (see One ask per version), and on a want list the rows of one tile share one note, the last one given. The preview SHALL list the rows whose own note is not used. A want list SHALL take at most 20 of a collection, and the rows over that SHALL be reported.
@@ -262,7 +269,7 @@ Import SHALL never remove an entry, or change one except as Import changes asks 
 - **THEN** the row is skipped as already on the list, and the note stays as it was
 
 ### Requirement: Set count
-The owner of a want list SHALL be able to set the want count of one or more collections added by hand, from 1 to 20, through a Set count action beside the other entry actions, up to 500 collections at once. Every tile chosen SHALL end at the number given (see `web-want-versions`). A raised count SHALL keep the collection's ratio and note, and a lowered one its note. Setting a count SHALL NOT bump the list or alert anyone again. A rule's tile SHALL offer no Set count.
+The owner of a want list SHALL be able to set the want count of one or more collections added by hand, from 1 to 20, through a Set count action beside the other entry actions, up to 500 collections at once. Every tile chosen SHALL end at the number given (see `web-want-versions`). A raised count SHALL keep ratio and note, a lowered one the note, unless only the copies taken off had it. Setting a count SHALL NOT bump the list or alert anyone again. A rule's tile SHALL offer no Set count.
 
 #### Scenario: Want three
 - **WHEN** the owner opens the menu of Kim Lip 201A on "binary hunt", chooses Set count, enters 3 and saves

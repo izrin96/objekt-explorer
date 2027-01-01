@@ -57,7 +57,7 @@ describe("entrySetView", () => {
   });
 
   test("names each different note once, on a sale and a have list", () => {
-    const noted = ["PF only", null, "PF only"].map((note, i) =>
+    const noted = ["PF only", null, "PF only "].map((note, i) =>
       entry(101 + i, { id: 1, size: 3 }, note),
     );
 

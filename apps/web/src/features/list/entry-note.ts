@@ -7,7 +7,6 @@ export const noteOf = ({ note }: Pick<ListObjekt, "note">) => note?.trim() || nu
 const inOrderAdded = (entries: readonly Noted[]) =>
   entries.toSorted((a, b) => a.entryId - b.entryId).flatMap((entry) => noteOf(entry) ?? []);
 
-/** Each distinct note of a card's entries on its own line, in the order they were added. */
 export function joinedNotes(entries: readonly Noted[]): string | null {
   return [...new Set(inOrderAdded(entries))].join("\n") || null;
 }

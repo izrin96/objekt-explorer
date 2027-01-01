@@ -111,7 +111,6 @@ export function ObjektCard<T extends ValidObjekt>({
   const shownVersion = reprint ? "reprint" : version;
   const serialHidden = hideSerial || (qty !== undefined && qty > 1);
   const serial = !serialHidden && isObjektOwned(objekt) ? objekt.serial : undefined;
-  // with a price, the note sits in the price caption
   const loneNote = price === undefined && !priceLines ? note : null;
   const caption =
     !labelHidden ||

@@ -427,10 +427,6 @@ export async function setEntryRatio(
   await touchList([listId]);
 }
 
-/**
- * Sets the note of a list's own entries, on a want list of their whole tiles; refuses, writing
- * nothing, unless every id is one.
- */
 export async function setEntryNote(
   list: Pick<List, "id" | "listType">,
   entryIds: number[],

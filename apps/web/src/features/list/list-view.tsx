@@ -1,5 +1,5 @@
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
-import { canHoldSets, holdsVersion, takesVersion } from "@repo/api/schemas/list";
+import { canHoldSets, holdsVersion, takesNote, takesVersion } from "@repo/api/schemas/list";
 import { ruleLine } from "@repo/api/schemas/list-rule";
 import type { ValidCustomSort } from "@repo/cosmo/types/common";
 import type { ListObjekt, ValidObjekt } from "@repo/lib/types/objekt";
@@ -265,8 +265,7 @@ function ListEntries() {
   const canRatio = isOwner && ratioSide !== null;
   const canCount = isOwner && isWant;
   const canSet = isOwner && canHoldSets(list.listType, list.isProfileBind);
-  // a sale list keeps its note in Set price
-  const canNote = isOwner && list.listType !== "sale";
+  const canNote = isOwner && takesNote(list.listType);
   const follows = list.postRatio ?? list.ratio ?? null;
   const currency = list.currency ?? "";
   const { formatConverted } = useCurrency();
@@ -403,7 +402,7 @@ function ListEntries() {
           onPriceClick={pressPrice && (() => pressPrice(item))}
           priceLines={priceLines}
           note={
-            list.listType !== "sale" ? joinedNotes(item) : isSale ? sharedNote(item) : undefined
+            takesNote(list.listType) ? joinedNotes(item) : isSale ? sharedNote(item) : undefined
           }
           badge={
             ratio && ratioSide ? (

@@ -77,6 +77,9 @@ export function canHoldSets(type: ListType, isProfileBind: boolean) {
 
 export const versionSchema = z.enum(OBJEKT_VERSIONS);
 
+/** Whether Set note writes its notes; a sale list's are part of its asks. */
+export const takesNote = (type: ListType) => type !== "sale";
+
 export function takesVersion(type: ListType, isProfileBind: boolean) {
   return type === "sale" && !isProfileBind;
 }
@@ -447,7 +450,6 @@ export const setRatioInputSchema = z.object({
   ratio: tradeRatioSchema.nullable(),
 });
 
-/** Set note on a have, want or general list's own entries; a blank one removes it. */
 export const setNoteInputSchema = z.object({
   slug: z.string(),
   entryIds: z.int32().positive().array().min(1).max(50000),

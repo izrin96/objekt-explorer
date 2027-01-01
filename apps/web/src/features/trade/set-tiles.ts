@@ -59,7 +59,6 @@ export function entrySetViews(
   return {
     sets: sets.slice(0, FEED_SETS).map(({ members }) => {
       const view = entrySetView(members, terms, { max: SET_TILE_SLUGS });
-      // as on the feed, a have side's set tile shows no note
       return terms.kind === "sale" ? view : { ...view, notes: [] };
     }),
     more: Math.max(0, sets.length - FEED_SETS),

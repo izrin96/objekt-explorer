@@ -1,4 +1,4 @@
-import { canHoldSets } from "@repo/api/schemas/list";
+import { canHoldSets, takesNote } from "@repo/api/schemas/list";
 import type { FollowedRatio } from "@repo/api/schemas/trade-ratio";
 import type { ListObjekt } from "@repo/lib/types/objekt";
 import { type RefObject, useEffect, useRef } from "react";
@@ -88,7 +88,7 @@ export function useSideDialogs({
   const currency = stored?.listType === "sale" ? (stored.currency ?? null) : null;
 
   const isWant = stored?.listType === "want";
-  const takesNote = stored !== undefined && stored.listType !== "sale";
+  const canNote = stored !== undefined && takesNote(stored.listType);
   const takesSets = stored !== undefined && canHoldSets(stored.listType, stored.isProfileBind);
 
   const entryTarget = (thumb: HTMLElement): EntryTarget => {
@@ -148,7 +148,7 @@ export function useSideDialogs({
       side === null
         ? null
         : (objekts: ListObjekt[], from: HTMLElement | null) => openAll(openRatio, objekts, from),
-    note: takesNote
+    note: canNote
       ? (objekts: ListObjekt[], from: HTMLElement | null) => openAll(openNote, objekts, from)
       : null,
     count: isWant
@@ -166,7 +166,7 @@ export function useSideDialogs({
   const actions: EntryActions = {
     price: currency === null ? null : (tile, thumb) => openAt(openPrice, tile, thumb),
     ratio: side === null ? null : (tile, thumb) => openAt(openRatio, tile, thumb),
-    note: takesNote ? (tile, thumb) => openAt(openNote, tile, thumb) : null,
+    note: canNote ? (tile, thumb) => openAt(openNote, tile, thumb) : null,
     count: isWant ? (tile, thumb) => openAt(openCount, tile, thumb) : null,
     version: isWant ? (tile, thumb) => openAt(openVersion, tile, thumb) : null,
     remove: (tile, thumb) => openAt(openRemove, tile, thumb),
@@ -185,7 +185,7 @@ export function useSideDialogs({
           finalFocus={finalFocus}
         />
       )}
-      {takesNote ? <SetNoteDialog {...note} slug={slug} finalFocus={finalFocus} /> : null}
+      {canNote ? <SetNoteDialog {...note} slug={slug} finalFocus={finalFocus} /> : null}
       {isWant ? <SetCountDialog {...count} slug={slug} finalFocus={finalFocus} /> : null}
       {isWant ? (
         <SetVersionDialog {...version} entries={entries} slug={slug} finalFocus={finalFocus} />

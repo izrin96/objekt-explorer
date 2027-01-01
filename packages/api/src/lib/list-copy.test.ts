@@ -549,6 +549,31 @@ describe("notes in a copy", () => {
     expect(expand([noted("either")])).toEqual(["either", "either"]);
   });
 
+  test("an entry that names no version does not change the note of one that does", () => {
+    const entries = [noted("x", null, { version: "original" }), noted("y")];
+    expect(expand(entries)).toEqual(["x", "y"]);
+  });
+
+  test("each version of a bound list keeps its own note on an unbound sale list", () => {
+    const entries = [noted("og", "1"), noted("rs", "2"), noted("rs", "3")];
+    const versions = { reprintTokens: new Set(["2", "3"]), versioned: new Set(["a"]) };
+    const out = buildCopyRows(
+      "distinct-collections",
+      entries,
+      new Set(),
+      false,
+      false,
+      "sale",
+      versions,
+    );
+    expect(notes(out)).toEqual(["og", "rs"]);
+  });
+
+  test("notes that differ only by spaces around them are the same", () => {
+    expect(distinct([noted("sealed", "1"), noted("sealed ", "2")])).toEqual(["sealed"]);
+    expect(distinct([noted("", "1"), noted(null, "2")])).toEqual([null]);
+  });
+
   test("several to one keeps the note they all had, else none", () => {
     expect(distinct([noted("x", "1"), noted("x", "2")])).toEqual(["x"]);
     expect(distinct([noted("x", "1"), noted("y", "2")])).toEqual([null]);

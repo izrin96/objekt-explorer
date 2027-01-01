@@ -19,6 +19,7 @@ import {
   takesVersion,
   ungroupSetsInputSchema,
   updateEntryPricesInputSchema,
+  takesNote,
 } from "../schemas/list";
 import { takesRatio } from "../schemas/trade-ratio";
 import {
@@ -188,7 +189,6 @@ export const listUtils = {
     },
   ),
 
-  /** Not a bump, as `setRatio`. */
   setNote: authed.input(setNoteInputSchema).handler(
     async ({
       input: { slug, entryIds, note },
@@ -197,7 +197,7 @@ export const listUtils = {
       },
     }) => {
       const list = await findHeldList(slug, user.id);
-      if (list.listType === "sale") {
+      if (!takesNote(list.listType)) {
         refuse("BAD_REQUEST", "list_note_list_type", "A sale list's note is set with its price");
       }
       await setEntryNote(list, entryIds, note);

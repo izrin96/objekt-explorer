@@ -460,7 +460,7 @@ export function assemblePost<L extends TradeList>(
 export type EntryAsk = { id: number; price: number | null; isQyop: boolean; note: string | null };
 
 /** On a side that isn't a sale, a price or QYOP left on an entry is not an ask. */
-export function stackAsk(copies: readonly EntryAsk[], sale = true) {
+export function stackAsk(copies: readonly EntryAsk[], sale: boolean) {
   const ask: { price?: { min: number; max: number }; qyop?: true; notes?: string[] } = {};
   const notes: string[] = [];
   for (const copy of copies.toSorted((a, b) => b.id - a.id)) {

@@ -13,6 +13,7 @@ import {
   StackPlusIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
+import { takesNote } from "@repo/api/schemas/list";
 import type { FollowedRatio } from "@repo/api/schemas/trade-ratio";
 import { canBeReprint } from "@repo/lib/reprint";
 import type { ListObjekt } from "@repo/lib/types/objekt";
@@ -317,7 +318,7 @@ function AllObjektsBody({
                     follows={follows}
                     currency={currency}
                     isWant={isWant}
-                    noted={stored !== undefined && stored.listType !== "sale"}
+                    noted={stored !== undefined && takesNote(stored.listType)}
                   />
                 )}
               />
