@@ -85,13 +85,16 @@ function CandidateTiles({
   }
   if (isEmpty({ sections, more })) {
     return (
-      <EmptyState
-        icon={CardsThreeIcon}
-        bordered={false}
-        title={empty.title}
-        hint={empty.hint}
-        action={empty.action}
-      />
+      // an open filter fold leaves a short phone less room than the hint and its button need
+      <FadeScrollArea className="flex-1">
+        <EmptyState
+          icon={CardsThreeIcon}
+          bordered={false}
+          title={empty.title}
+          hint={empty.hint}
+          action={empty.action}
+        />
+      </FadeScrollArea>
     );
   }
 

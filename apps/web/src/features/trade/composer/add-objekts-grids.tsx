@@ -6,6 +6,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { type ReactNode, useRef, useState } from "react";
 
 import { EmptyState } from "@/components/shared/empty-state";
+import { FadeScrollArea } from "@/components/shared/fade-scroll-area";
 import { Button } from "@/components/ui/button";
 import { useCosmoArtist } from "@/features/artist/use-cosmo-artist";
 import { LoadError } from "@/features/chat/attach/attach-picker-parts";
@@ -114,31 +115,33 @@ export function StackGrid({
   if (tiles.length === 0 && !query.hasNextPage) {
     const { reason } = emptyReason({ ...filters, matchOnly: false }, view, false);
     return (
-      <EmptyState
-        icon={CardsThreeIcon}
-        bordered={false}
-        title={
-          reason === "extras"
-            ? m.offer_picker_none_extra()
-            : reason === "hide"
-              ? m.offer_picker_none_transferable()
-              : reason === "plain"
-                ? m.trade_composer_add_no_objekts()
-                : m.trade_composer_add_no_match()
-        }
-        hint={reason === "extras" ? m.offer_picker_none_extra_hint() : undefined}
-        action={
-          reason === "extras" || reason === "hide" ? (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={reason === "extras" ? onExtrasOff : turnOffHide}
-            >
-              {m.offer_picker_match_off()}
-            </Button>
-          ) : undefined
-        }
-      />
+      <FadeScrollArea className="flex-1">
+        <EmptyState
+          icon={CardsThreeIcon}
+          bordered={false}
+          title={
+            reason === "extras"
+              ? m.offer_picker_none_extra()
+              : reason === "hide"
+                ? m.offer_picker_none_transferable()
+                : reason === "plain"
+                  ? m.trade_composer_add_no_objekts()
+                  : m.trade_composer_add_no_match()
+          }
+          hint={reason === "extras" ? m.offer_picker_none_extra_hint() : undefined}
+          action={
+            reason === "extras" || reason === "hide" ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={reason === "extras" ? onExtrasOff : turnOffHide}
+              >
+                {m.offer_picker_match_off()}
+              </Button>
+            ) : undefined
+          }
+        />
+      </FadeScrollArea>
     );
   }
 
