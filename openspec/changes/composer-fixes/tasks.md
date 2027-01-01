@@ -1,0 +1,29 @@
+# Tasks
+
+"Checks pass" means `bun run check`; the `web` build runs once, at the end. Each numbered task is one commit.
+
+## 1. Server
+
+- [ ] 1.1 `packages/api`: `copyIntoPreview` and `copyInto` return `rules`, the rules the copy adds, 0 when either list is not a want list. Verify on a local copy of the database: a list of rules only, the same list copied twice, and a have list. Checks pass.
+
+## 2. A side
+
+- [ ] 2.1 The labelled buttons on every side that holds nothing, the side menu, Select with its word, and no count of 0. Focus returns to the menu's button, and to Add objekts when a side empties. Verify at 320, 390 and 1280 px in en, ko and ja, with a followed list, an own side, an empty followed list, and by keyboard. Checks pass.
+- [ ] 2.2 "2 have no price." with Set price, which opens All objekts with those ticked. A tested pure function picks them: priced, QYOP, in a set, and a list with no currency. Checks pass.
+- [ ] 2.3 Remove for the objekts no longer yours, for that group alone. Verify on a local copy: they leave, the others stay, and no Remove shows where the reason is not certain. Checks pass.
+
+## 3. Sheets and dialogs
+
+- [ ] 3.1 Ticks, price and note kept by side until added, cleared or the page is left; ticks the side has come to hold are dropped on opening. Tests for what is dropped. Verify at 390 px by closing with ×, the strip, Escape and back, and on a second side. Checks pass.
+- [ ] 3.2 The copy dialog and its message, built from tested parts: rules only, copies, collections, left out, already there, nothing to add, and a server that returns no `rules`. Checks pass.
+- [ ] 3.3 The rule form's text in the composer; the list page's stays. Checks pass.
+
+## 4. Settings and offers
+
+- [ ] 4.1 The currency filled in from the newest sale list, else Settings; an emptied field stays empty. Tests for the three cases. Verify `/trade/new?kind=sell` for hydration errors. Checks pass.
+- [ ] 4.2 What "Open to other offers" does, by post type, read with the item, and the Sell wording while Wants is empty. Checks pass.
+
+## 5. Close
+
+- [ ] 5.1 Update `apps/web/docs/trade.md` (Post composer) for the ticks kept by side and the filled-in currency, and say which `AGENTS.md` lines changed, or that none did.
+- [ ] 5.2 The `web` build passes.
