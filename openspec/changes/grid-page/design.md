@@ -20,7 +20,7 @@ Facts this rests on, measured on production on 2027-01-01, read-only, over the g
 
 **Goals:**
 
-- No second read of owned copies, whatever the holder's size.
+- No second read of owned copies when the tab opens, whatever the holder's size. They are read again only when a trade leg goes while the tab is open.
 - Every count is made by pure modules with tests.
 - Step 2 ("Draft a post") can start from the same modules: they give, per number, what is needed and what is spare.
 
@@ -104,7 +104,7 @@ The missing number goes in as its online collection, also when only a physical c
 - **Filters:** `ProfileToolbar` with the Edition long-tail field. The shared `FilterBar` always offers Class, Collection and On/offline, which make no sense here, so it gets an optional list of facet keys and passes it to the inline controls and the sheet. The default is every key. Leave RS out is an `extra` control beside them, built with `PickerSwitch`.
 - **List:** rows in the shape of `MemberList`'s: one button per row, the open part under it, `useOpenRowScroll` to keep the pressed row in place. `MemberList` itself is not reused, since its columns are percent, bar and held. 667 rows are plain buttons, with `content-visibility: auto`, and no virtual list.
 - **Open grid:** the numbers as `ObjektCard`s in a grid of 8, 4 on a phone, missing ones faded with a dashed edge and "Needs 1"; then the two Specials, and the stepper (`NumberField` of `components/ui`). Words and marks follow `DESIGN.md`: RS is the existing chip, missing is not red, ready is not green.
-- **Objekt view:** `ObjektDrawer` with the copies of one collection. A number held both ways shows a small Physical button that opens the physical collection; the card opens the online one.
+- **Objekt view:** `ObjektDrawer` with the copies of one collection. For a number held both ways, its "1 physical" line is a button that opens the physical collection; the card opens the online one.
 
 Order and headings come from the grid's state at its start (ready, then missing for the next), so changing a plan never moves the row someone is looking at.
 
@@ -120,11 +120,10 @@ Korean and Japanese are drafts that no native reader has checked. Keys are propo
 | `grids_row_ready` | {count} ready | {count}회 가능 | {count}回可能 |
 | `grids_row_next_missing` | Next is missing {count} | 다음까지 {count}개 부족 | 次まであと{count}種 |
 | `grids_row_missing` | {count} missing | {count}개 부족 | あと{count}種 |
-| `grids_can_complete` | You can complete {count} now | 지금 {count}회 완성할 수 있습니다 | 今{count}回完成できます |
 | `grids_plan` | Grids to plan | 계획할 그리드 수 | 予定するグリッド数 |
 | `grids_needs` | Needs {count} | {count}개 필요 | {count}枚必要 |
 | `grids_spare` | {count} spare | 여분 {count}개 | 余り{count}枚 |
-| `grids_in_trade` | {count} in a trade | 거래 중 {count}개 | 取引中{count}枚 |
+| `grids_in_trade` | +{count} in a trade | 거래 중 +{count}개 | 取引中+{count}枚 |
 | `grids_on_the_way` | {count} on the way | 받을 예정 {count}개 | 受け取り予定{count}枚 |
 | `grids_physical` | {count} physical | 피지컬 {count}개 | フィジカル{count}枚 |
 | `grids_rs_all` | This needs an RS copy, so the Special will be an RS. | RS가 있어야 완성되므로 Special도 RS가 됩니다. | RSを使わないと完成しないため、SpecialもRSになります。 |
@@ -133,7 +132,7 @@ Korean and Japanese are drafts that no native reader has checked. Keys are propo
 | `grids_reward` | Gives one of these two, at random | 둘 중 하나를 무작위로 받습니다 | どちらか1枚をランダムで受け取ります |
 | `grids_add_missing` | Add missing to want list | 부족한 번호를 희망 목록에 추가 | 不足分を希望リストに追加 |
 | `grids_all_on_the_way` | Everything missing is on the way. | 부족한 번호를 모두 받을 예정입니다. | 不足分はすべて受け取り予定です。 |
-| `grids_none_usable` | {count} more with nothing to use yet | 사용할 오브젝트가 없는 그리드 {count}개 | 使えるObjektがないグリッド{count}件 |
+| `grids_none_usable` | Grids with nothing to use yet: {count} | 사용할 오브젝트가 없는 그리드 {count}개 | 使えるObjektがないグリッド{count}件 |
 | `grids_show` | Show | 표시 | 表示 |
 | `grids_empty_title` | Nothing to use for a grid yet | 그리드에 사용할 오브젝트가 없습니다 | グリッドに使えるObjektがまだありません |
 | `grids_empty_hint` | Copies that can't be sent or are in a trade don't count. | 보낼 수 없거나 거래 중인 오브젝트는 세지 않습니다. | 送付できないものと取引中のものは数えません。 |
@@ -142,7 +141,7 @@ Korean and Japanese are drafts that no native reader has checked. Keys are propo
 
 ## Cost
 
-**Owned copies: no new read.** The profile's layout makes this read on every profile page today, whichever tab opens, and the tab takes it from the same cache. For the largest holder, about 110,000 objekts, that is three pages of up to 40,000. The server time of `owned-copies`, from the proxy's log on 2026-12-24 to 26, was 90 ms at the median and about 1.7 s at p95. Nothing about it changes.
+**Owned copies: no new read when the tab opens.** The profile's layout makes this read on every profile page today, whichever tab opens, and the tab takes it from the same cache. For the largest holder, about 110,000 objekts, that is three pages of up to 40,000. The server time of `owned-copies`, from the proxy's log on 2026-12-24 to 26, was 90 ms at the median and about 1.7 s at p95. The one new read: when a trade leg goes while the tab is open, the copies are read once more, since the old ones may still hold a copy that has left. Until that read is in, the tab counts with the old legs.
 
 **In the browser:** one pass over the catalogue and one over the copies, as Progress does. For 110,000 copies the limit is 100 ms of script on a desktop for the counting, measured in task 5.1. Changing a plan counts one grid, not all. Turning Leave RS out on or off only chooses the other count, which the same pass made.
 
@@ -159,6 +158,7 @@ The limit is 200 ms of database time and 50 kB. Over it, the fallback is to star
 ## Risks / Trade-offs
 
 - [The copies can be 5 minutes old (`staleTime`), so a grid made in Cosmo a moment ago still looks ready] → The same holds for Progress and Collection, and a reload asks again. The worst case is a wrong want, which its owner can take off.
+- [Opening or coming back to the tab within those 5 minutes counts older copies with newer legs, so a copy sent a moment ago on another tab can count as spare] → It lasts until the copies are read again. While the tab is open, a leg that goes starts that read.
 - [A copy is sent, and the trade is not verified yet: the copy has left, and an any-copy promise still takes another one off] → It lasts until the verifier sees the transfer, and it errs towards fewer spares.
 - [A grid that is ready asks for more: the plan starts at one more than can be completed] → The row leads with what is ready, and the plan can be lowered. Starting at 1 would call copies spare that the 2nd grid needs.
 - [Five tabs on a phone] → The tabs already scroll sideways with a fade. Checked at 320 px in task 5.5.

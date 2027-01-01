@@ -77,14 +77,14 @@ A copy the owner has yet to send in a trade in progress SHALL count neither for 
 
 #### Scenario: A named copy
 - **WHEN** the profile holds two 103Z, and #412 is to be sent in a trade in progress
-- **THEN** 103 counts 1 and says 1 is in a trade
+- **THEN** 103 counts 1 and says +1 in a trade
 
 #### Scenario: Any copy
 - **WHEN** the profile holds two 103Z, and a trade in progress promises any copy of 103Z
-- **THEN** 103 counts 1 and says 1 is in a trade
+- **THEN** 103 counts 1 and says +1 in a trade
 
 #### Scenario: The trade is cancelled
-- **WHEN** that trade is cancelled and the tab is opened again
+- **WHEN** that trade is cancelled, whether the tab is open or is opened later
 - **THEN** 103 counts 2
 
 ### Requirement: Locked copies
@@ -220,7 +220,7 @@ Each row SHALL name the member, the season and the edition, and SHALL say how ma
 - **THEN** the first closes, the other opens, and the pressed row has not moved on the screen
 
 ### Requirement: Open grid on the address
-The address SHALL name the open grid, so that a reload, or coming back with Back, shows it open. Opening and closing SHALL add no history entry. An address that names a grid not in the list SHALL open none, with no error.
+The address SHALL name the open grid, so that a reload, or coming back with Back, shows it open. Opening and closing SHALL add no history entry. An address that names a grid with nothing usable SHALL show those grids on arrival, with that one open. An address that names no grid there is SHALL open none, with no error.
 
 #### Scenario: Back
 - **WHEN** the owner opens a grid, goes to the Collection tab and presses Back once
