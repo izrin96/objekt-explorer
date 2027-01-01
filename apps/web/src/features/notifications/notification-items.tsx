@@ -34,6 +34,7 @@ import {
   alertText,
   expiryText,
   type ListNotification,
+  otherSlugs,
   sanctionText,
   sinceReadLabel,
   updatesLabel,
@@ -263,8 +264,8 @@ function ListItem({ notification, collections, now, onOpen, variant }: RowProps<
 
   const unread = notification.readAt === null;
   const tone = notificationTone(notification);
-  const action = rowAction(notification);
   const slugs = shownSlugs(notification, collections);
+  const others = otherSlugs(notification.payload);
   const reason = alertReasonLabel(notification);
   const sinceRead = sinceReadLabel(notification);
 
@@ -289,19 +290,22 @@ function ListItem({ notification, collections, now, onOpen, variant }: RowProps<
         }
         headline={<Headline text={text} partner={first.partnerName} unread={unread} />}
         objekts={
-          <span className="text-muted-foreground flex min-w-0 items-baseline gap-1 text-xs">
-            <ObjektLine
-              slugs={notification.payload.latest.map((match) => match.collectionSlug)}
-              collections={collections}
-            />
-            {reason ? (
-              <>
-                <span aria-hidden>·</span>
-                <span className="sr-only">, </span>
-                <span className="shrink-0">{reason}</span>
-              </>
-            ) : null}
-          </span>
+          others.length > 0 || reason ? (
+            <span className="text-muted-foreground flex min-w-0 items-baseline gap-1 text-xs">
+              <ObjektLine slugs={others} collections={collections} />
+              {reason ? (
+                <>
+                  {others.length > 0 ? (
+                    <>
+                      <span aria-hidden>·</span>
+                      <span className="sr-only">, </span>
+                    </>
+                  ) : null}
+                  <span className="shrink-0">{reason}</span>
+                </>
+              ) : null}
+            </span>
+          ) : null
         }
         meta={
           sinceRead ? (
@@ -311,7 +315,6 @@ function ListItem({ notification, collections, now, onOpen, variant }: RowProps<
             </span>
           ) : undefined
         }
-        action={action ? <ActionLabel action={action} primary={false} /> : null}
         createdAt={notification.createdAt}
         now={now}
         unread={unread}

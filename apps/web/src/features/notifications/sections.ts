@@ -6,15 +6,12 @@ import { alertText, expiryText, sanctionText } from "./row-text";
 export const SECTIONS = ["needs-you", "today", "week", "earlier"] as const;
 export type Section = (typeof SECTIONS)[number];
 
-export type RowAction = "send" | "open" | "review" | "feedback" | "matches" | "renew";
+export type RowAction = "send" | "open" | "review" | "feedback" | "renew";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function rowAction(item: Notification): RowAction | null {
   switch (item.type) {
-    case "want_match":
-    case "have_wanted":
-      return "matches";
     case "offer":
       return (item.payload.event === "received" || item.payload.event === "countered") &&
         item.open !== false

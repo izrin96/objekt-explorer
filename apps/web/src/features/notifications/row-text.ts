@@ -17,7 +17,6 @@ export const ACTION_LABEL: Record<RowAction, () => string> = {
   open: m.chat_deal_open_trade,
   review: m.notification_action_review,
   feedback: m.notification_action_feedback,
-  matches: m.notification_action_matches,
   renew: m.cosmo_session_renew,
 };
 
@@ -91,6 +90,13 @@ export function alertText(
   }
 }
 
+/** The objekts an alert's headline does not name, each once. */
+export function otherSlugs({ latest }: ListNotification["payload"]) {
+  const slugs = new Set(latest.map((match) => match.collectionSlug));
+  slugs.delete(latest[0]?.collectionSlug ?? "");
+  return [...slugs];
+}
+
 export function alertReasonLabel(notification: Pick<ListNotification, "type" | "payload">) {
   switch (notification.payload.latest[0]?.reason) {
     case "sale":
@@ -98,7 +104,8 @@ export function alertReasonLabel(notification: Pick<ListNotification, "type" | "
         ? m.notification_reason_wants_to_buy()
         : m.notification_reason_sale();
     case "swap":
-      return m.notification_reason_swap();
+      // with several matches the headline already says the reader can swap
+      return notification.payload.count > 1 ? null : m.notification_reason_swap();
     default:
       return null;
   }
