@@ -16,9 +16,9 @@ export function PickerSwitch({
 }) {
   const id = useId();
   return (
-    <span className="flex items-center gap-2">
+    <span className="me-2 flex items-center gap-2 last:me-0">
       <Switch id={id} checked={checked} disabled={locked} onCheckedChange={onChange} />
-      <Label htmlFor={id} className="me-2 text-sm">
+      <Label htmlFor={id} className="text-sm">
         {label}
       </Label>
     </span>

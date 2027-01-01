@@ -80,7 +80,7 @@ The web asks only while the switch is on, on a want side, with `staleTime` 30 s.
 
 ### Step 3: the count goes into `g`, on its own addresses
 
-A condition on the collection, built once in `services/offer/picker/shared.ts` as `isExtra(addresses)`:
+A condition on the collection, built once in `lib/picker-extras-sql.ts` as `isExtra(addresses)`:
 
 ```sql
 objekt.collection_id IN (

@@ -328,6 +328,7 @@ export function CollectionGrid({
       <EmptyState
         icon={CardsThreeIcon}
         bordered={false}
+        className={PICKER_EMPTY_CLASS}
         title={m.trade_composer_add_no_collections()}
       />
     );
@@ -339,6 +340,7 @@ export function CollectionGrid({
       <EmptyState
         icon={CardsThreeIcon}
         bordered={false}
+        className={PICKER_EMPTY_CLASS}
         title={m.trade_composer_add_all_held()}
         action={
           <Button
@@ -387,6 +389,11 @@ export function CollectionGrid({
 
 function NoMatch() {
   return (
-    <EmptyState icon={CardsThreeIcon} bordered={false} title={m.trade_composer_add_no_match()} />
+    <EmptyState
+      icon={CardsThreeIcon}
+      bordered={false}
+      className={PICKER_EMPTY_CLASS}
+      title={m.trade_composer_add_no_match()}
+    />
   );
 }
