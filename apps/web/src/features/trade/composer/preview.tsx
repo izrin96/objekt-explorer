@@ -10,6 +10,7 @@ import {
 } from "@phosphor-icons/react";
 import type { PlanList } from "@repo/api/schemas/trade-post";
 import type { FollowedRatio } from "@repo/api/schemas/trade-ratio";
+import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, type Ref, useEffect, useId, useRef, useState } from "react";
@@ -52,6 +53,7 @@ import { unshownEntriesOptions } from "../queries";
 import { SetTiles } from "../set-tile";
 import { entrySetViews } from "../set-tiles";
 import { AddObjektsSheet } from "./add-objekts";
+import { type Kept, NOTHING_KEPT, withoutHeld } from "./add-objekts-request";
 import { AllObjektsSheet } from "./all-objekts";
 import { CopyIntoDialog } from "./copy-into-dialog";
 import type { FollowChoice } from "./follow-choices";
@@ -138,6 +140,9 @@ export function ComposerPreview({
   const copy = useCopyInto();
   const [sheet, setSheet] = useState<(SheetView & { session: number }) | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [kept, setKept] = useState<Record<string, Kept<ValidObjekt>>>({});
+  const keep = (slug: string, update: (prev: Kept<ValidObjekt>) => Kept<ValidObjekt>) =>
+    setKept((all) => ({ ...all, [slug]: update(all[slug] ?? NOTHING_KEPT) }));
   const opener = useRef<HTMLElement | null>(null);
   const section = useRef<HTMLElement>(null);
   const bottom = sheet?.view === "add" || sheet?.view === "all";
@@ -228,6 +233,11 @@ export function ComposerPreview({
   const openSheet = (view: SheetView, from?: HTMLElement | null) => {
     opener.current =
       from ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    if (view.view === "add" && kept[view.slug]) {
+      const entries = queryClient.getQueryData(listEntriesOptions(view.slug, []).queryKey) ?? [];
+      const held = entries.flatMap((entry) => [entry.id, entry.slug]);
+      keep(view.slug, (prev) => ({ ...prev, ticked: withoutHeld(prev.ticked, held) }));
+    }
     setSheet((prev) => ({ ...view, session: (prev?.session ?? 0) + 1 }));
     setSheetOpen(true);
   };
@@ -386,6 +396,9 @@ export function ComposerPreview({
               name={sheet.name}
               focusTitle={sheet.focusTitle}
               onDone={() => setSheetOpen(false)}
+              kept={kept[sheet.slug] ?? NOTHING_KEPT}
+              onKeep={(update) => keep(sheet.slug, update)}
+              onAdded={() => keep(sheet.slug, () => NOTHING_KEPT)}
             />
           ) : sheet?.view === "rule" ? (
             <RuleForm

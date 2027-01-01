@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { type AddList, addObjektsRequest, addSourceOf } from "./add-objekts-request";
+import { type AddList, addObjektsRequest, addSourceOf, withoutHeld } from "./add-objekts-request";
 
 const noPrice = { price: null, isQyop: false, note: "" };
 const have: AddList = { slug: "spares", listType: "have", isProfileBind: true };
@@ -93,5 +93,25 @@ describe("addObjektsRequest", () => {
 
   test("a list with no source sends nothing", () => {
     expect(addObjektsRequest({ ...have, isProfileBind: false }, ["101"], noPrice)).toBeNull();
+  });
+});
+
+describe("withoutHeld", () => {
+  const ticked = new Map([
+    ["101", "a copy"],
+    ["102", "another"],
+    ["atom01-101z", "a collection"],
+  ]);
+
+  test("drops the copies the side holds, by token id", () => {
+    expect([...withoutHeld(ticked, ["101", "atom01-102z"]).keys()]).toEqual(["102", "atom01-101z"]);
+  });
+
+  test("drops the collections the side holds, by slug", () => {
+    expect([...withoutHeld(ticked, ["atom01-101z"]).keys()]).toEqual(["101", "102"]);
+  });
+
+  test("keeps every tick on a side that holds none of them", () => {
+    expect(withoutHeld(ticked, []).size).toBe(3);
   });
 });

@@ -30,7 +30,7 @@ import { m } from "@/paraglide/messages";
 import { useSettings } from "@/stores/settings";
 
 import { CollectionGrid, StackGrid } from "./add-objekts-grids";
-import { addObjektsRequest, addSourceOf } from "./add-objekts-request";
+import { addObjektsRequest, addSourceOf, type Kept } from "./add-objekts-request";
 import { type Ticked, TickedTray } from "./ticked-tray";
 
 export function AddObjektsSheet({
@@ -38,11 +38,17 @@ export function AddObjektsSheet({
   name,
   onDone,
   focusTitle = false,
+  kept,
+  onKeep,
+  onAdded,
 }: {
   slug: string;
   name: string;
   onDone: () => void;
   focusTitle?: boolean;
+  kept: Kept<ValidObjekt>;
+  onKeep: (update: (prev: Kept<ValidObjekt>) => Kept<ValidObjekt>) => void;
+  onAdded: () => void;
 }) {
   const stored = useQuery(listFindOptions(slug, true));
   const title = useRef<HTMLHeadingElement>(null);
@@ -55,7 +61,14 @@ export function AddObjektsSheet({
         {m.trade_composer_add_title({ list: name })}
       </SheetTitle>
       {stored.data ? (
-        <AddObjektsBody list={stored.data} name={name} onDone={onDone} />
+        <AddObjektsBody
+          list={stored.data}
+          name={name}
+          onDone={onDone}
+          kept={kept}
+          onKeep={onKeep}
+          onAdded={onAdded}
+        />
       ) : stored.isError ? (
         <LoadError onRetry={() => void stored.refetch()} />
       ) : (
@@ -69,16 +82,27 @@ function AddObjektsBody({
   list,
   name,
   onDone,
+  kept,
+  onKeep,
+  onAdded,
 }: {
   list: StoredList;
   name: string;
   onDone: () => void;
+  kept: Kept<ValidObjekt>;
+  onKeep: (update: (prev: Kept<ValidObjekt>) => Kept<ValidObjekt>) => void;
+  onAdded: () => void;
 }) {
   const profiles = useUserProfiles();
   const add = useAddToList();
   const [filters, setFilters] = useState(NO_PICKER_FILTERS);
-  const [ticked, setTicked] = useState<Ticked>(() => new Map());
-  const [price, setPrice] = useState<PriceValue>({ price: null, isQyop: false, note: "" });
+  const { ticked, price } = kept;
+  const setTicked = (next: Ticked | ((prev: Ticked) => Ticked)) =>
+    onKeep((prev) => ({
+      ...prev,
+      ticked: typeof next === "function" ? next(prev.ticked) : next,
+    }));
+  const setPrice = (next: PriceValue) => onKeep((prev) => ({ ...prev, price: next }));
   const source = addSourceOf(list);
   const owner = source === "owned" ? list.profileAddress : null;
   const profileName = (address: string) => profileLabel(profiles, address);
@@ -101,14 +125,17 @@ function AddObjektsBody({
   const submit = () => {
     const request = addObjektsRequest(list, [...ticked.keys()], price);
     if (!request) return;
-    add.mutate(request, {
-      onSuccess: (result) => {
-        toastManager.add(
-          addedToast(result, { listType: list.listType, dropped: 0, owner, profileName }),
-        );
-        onDone();
-      },
-    });
+    // the promise settles after the sheet is closed too, where the callback would not run
+    void add
+      .mutateAsync(request, {
+        onSuccess: (result) => {
+          toastManager.add(
+            addedToast(result, { listType: list.listType, dropped: 0, owner, profileName }),
+          );
+          onDone();
+        },
+      })
+      .then(onAdded, () => {});
   };
 
   const count = ticked.size;

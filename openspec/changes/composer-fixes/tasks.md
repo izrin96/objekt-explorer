@@ -18,7 +18,8 @@
 
 ## 3. Sheets and dialogs
 
-- [ ] 3.1 Ticks, price and note kept by side until added, cleared or the page is left; ticks the side has come to hold are dropped on opening. Tests for what is dropped. Verify at 390 px by closing with ×, the strip, Escape and back, and on a second side. Checks pass.
+- [x] 3.1 Ticks, price and note kept by side until added, cleared or the page is left; ticks the side has come to hold are dropped on opening. Tests for what is dropped. Verify at 390 px by closing with ×, the strip, Escape and back, and on a second side. Checks pass.
+  Done: withoutHeld is tested (copies by token id, collections by slug). On the local copy at 390 px, 3 ticked copies with the price 5 were still ticked, with "MYR 5.00", after closing with the X button, the strip above the sheet and Escape; Wants kept its 2 while Has had its 3; adding cleared Has, and a collection put on Wants from outside was no longer ticked on reopening. The sheet does not close on back: back leaves the composer, which drops the ticks. Clear drops the ticks and leaves the typed price in its field. Checks pass.
 - [ ] 3.2 The copy dialog and its message, built from tested parts: rules only, copies, collections, left out, already there, nothing to add, and a server that returns no `rules`. Checks pass.
 - [ ] 3.3 The rule form's text in the composer; the list page's stays. Checks pass.
 
