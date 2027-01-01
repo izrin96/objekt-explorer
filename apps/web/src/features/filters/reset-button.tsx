@@ -5,13 +5,7 @@ import { m } from "@/paraglide/messages";
 
 export function ResetButton({ onReset, disabled }: { onReset: () => void; disabled: boolean }) {
   return (
-    <Button
-      variant={disabled ? "outline" : "destructive-outline"}
-      size="sm"
-      className="gap-1.5"
-      disabled={disabled}
-      onClick={onReset}
-    >
+    <Button variant="outline" size="sm" className="gap-1.5" disabled={disabled} onClick={onReset}>
       <XIcon />
       {m.filter_reset_filter()}
     </Button>

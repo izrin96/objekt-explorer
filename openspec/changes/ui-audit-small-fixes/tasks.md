@@ -21,7 +21,8 @@
   Done: at 320 px with ARTMS WTT and Jinsoul Want picked, the trigger ends at its row's edge in en, ko and ja with the arrows still showing; a long Offer on name is cut inside the builder; Post type reads as before. No SingleSelect sits in a sideways-scrolling row.
 - [x] 2.3 A closed post whose Want holds nothing the viewer has shows its "Takes only" line in the text colour on For you (`post-block.tsx`, `post-side.tsx`). Checks pass.
   Done: on For you the line under "Want · none you have" is in the text colour, the ones under a matched Want strip stay muted; seen at 320, 390 and 1280, dark and light, en, ko, ja.
-- [ ] 2.4 `ResetButton` is `outline` in both states. Checks pass.
+- [x] 2.4 `ResetButton` is `outline` in both states. Checks pass.
+  Done: outline with and without a filter, on Trade, Objekts and the phone filter sheet, dark and light, focus ring from the keyboard.
 
 ## 3. The composer
 
