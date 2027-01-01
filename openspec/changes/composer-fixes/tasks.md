@@ -27,7 +27,8 @@
 
 ## 4. Settings and offers
 
-- [ ] 4.1 The currency filled in from the newest sale list, else Settings; an emptied field stays empty. Tests for the three cases. Verify `/trade/new?kind=sell` for hydration errors. Checks pass.
+- [x] 4.1 The currency filled in from the newest sale list, else Settings; an emptied field stays empty. Tests for the three cases. Verify `/trade/new?kind=sell` for hydration errors. Checks pass.
+  Done: withCurrency is tested (newest sale list, else Settings, emptied stays empty and blocks). On the local copy, New post Sell showed the newest sale list's MYR with Add objekts enabled at 390 and 1280 px; emptied, Add objekts and Copy from a list… were disabled with "Set a currency first."; an account whose sale list had its currency cleared (restored after) showed EUR from Settings. The page is server rendered with the field and the console showed no hydration error in either case. Checks pass.
 - [ ] 4.2 What "Open to other offers" does, by post type, read with the item, and the Sell wording while Wants is empty. Checks pass.
 
 ## 5. Close
