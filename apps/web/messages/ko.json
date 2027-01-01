@@ -2862,7 +2862,6 @@
   "trade_composer_discard_title_edit": "저장하지 않고 나갈까요?",
   "trade_composer_leave": "나가기",
   "trade_composer_add_tile": "{list}에 오브젝트 추가",
-  "trade_composer_edit_list": "{list} 편집",
   "trade_composer_add_title": "{list}에 추가",
   "trade_composer_add_source_owned": "{profile}이(가) 보유한 오브젝트입니다.",
   "trade_composer_add_on_trade": "{list}은(는) Trade에 올라가 있어, 추가한 항목이 바로 표시됩니다.",

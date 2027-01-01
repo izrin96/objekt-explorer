@@ -2862,7 +2862,6 @@
   "trade_composer_discard_title_edit": "保存せずに移動しますか？",
   "trade_composer_leave": "移動する",
   "trade_composer_add_tile": "{list}にObjektを追加",
-  "trade_composer_edit_list": "{list}を編集",
   "trade_composer_add_title": "{list}に追加",
   "trade_composer_add_source_owned": "{profile}が所持しているObjektです。",
   "trade_composer_add_on_trade": "{list}はTradeに出ているため、追加したものはすぐに表示されます。",

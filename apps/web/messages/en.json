@@ -2862,7 +2862,6 @@
   "trade_composer_discard_title_edit": "Leave without saving?",
   "trade_composer_leave": "Leave",
   "trade_composer_add_tile": "Add objekts to {list}",
-  "trade_composer_edit_list": "Edit {list}",
   "trade_composer_add_title": "Add to {list}",
   "trade_composer_add_source_owned": "What {profile} holds.",
   "trade_composer_add_on_trade": "{list} is on Trade: what you add shows there straight away.",

@@ -37,6 +37,8 @@ export function PreviewRules({
   slug,
   follows,
   ratio,
+  empty,
+  fallback,
   onAddRule,
   onEditRule,
   onSeeObjekts,
@@ -44,6 +46,8 @@ export function PreviewRules({
   slug: string;
   follows: FollowedRatio;
   ratio: RatioSide | null;
+  empty: boolean;
+  fallback: () => HTMLElement | null;
   onAddRule: () => void;
   onEditRule: RuleSheetAction;
   onSeeObjekts: RuleSheetAction;
@@ -57,7 +61,7 @@ export function PreviewRules({
   } | null>(null);
   const addRef = useRef<HTMLButtonElement>(null);
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
+    <div className="flex min-w-0 flex-col gap-1.5 empty:hidden">
       {rulesQuery.isError ? (
         <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs">
           {m.common_error_loading_data()}
@@ -91,7 +95,7 @@ export function PreviewRules({
           key={confirm.rule.id}
           slug={slug}
           rule={confirm.rule}
-          focusAfterDone={() => addRef.current}
+          focusAfterDone={() => addRef.current ?? fallback()}
           action={confirm.open ? confirm.action : null}
           onClose={() =>
             setConfirm((current) =>
@@ -100,17 +104,19 @@ export function PreviewRules({
           }
         />
       ) : null}
-      <Button
-        ref={addRef}
-        type="button"
-        variant="outline"
-        size="xs"
-        className="w-fit"
-        onClick={onAddRule}
-      >
-        <PlusIcon />
-        {m.rule_add()}
-      </Button>
+      {empty ? null : (
+        <Button
+          ref={addRef}
+          type="button"
+          variant="outline"
+          size="xs"
+          className="w-fit"
+          onClick={onAddRule}
+        >
+          <PlusIcon />
+          {m.rule_add()}
+        </Button>
+      )}
     </div>
   );
 }

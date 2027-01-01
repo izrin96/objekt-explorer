@@ -1,6 +1,7 @@
 import {
   CheckSquareIcon,
   CopyIcon,
+  DotsThreeIcon,
   LinkBreakIcon,
   LinkIcon,
   PencilSimpleIcon,
@@ -11,10 +12,11 @@ import type { PlanList } from "@repo/api/schemas/trade-post";
 import type { FollowedRatio } from "@repo/api/schemas/trade-ratio";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { type ReactNode, useId, useRef, useState } from "react";
+import { type ReactNode, type Ref, useEffect, useId, useRef, useState } from "react";
 
 import { MoreCount } from "@/components/shared/more-count";
 import { Button } from "@/components/ui/button";
+import { Menu, MenuItem, MenuPopup, MenuTrigger } from "@/components/ui/menu";
 import { Sheet, SheetPopup } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toastManager } from "@/components/ui/toast";
@@ -24,6 +26,7 @@ import { LIST_TYPE_LABEL, LIST_TYPE_TONE } from "@/features/list/list-type-label
 import { listEntriesOptions, listFindOptions } from "@/features/list/queries";
 import { type RatioSide } from "@/features/list/ratio-text";
 import { RemoveUntransferable } from "@/features/list/remove-untransferable";
+import { listRulesOptions } from "@/features/list/rules/queries";
 import { RuleForm, SHEET_PARTS } from "@/features/list/rules/rule-dialog";
 import { looseOf } from "@/features/list/set-entries";
 import { setListTerms } from "@/features/list/set-label";
@@ -34,6 +37,7 @@ import { entryTiles } from "@/features/list/want-tiles";
 import { AddTile } from "@/features/objekt/add-tile";
 import { TILE } from "@/features/objekt/thumb-grid";
 import { useShelfLists, useUserProfiles } from "@/features/user/hooks";
+import { focusIfLost } from "@/lib/a11y";
 import { isSameAddress } from "@/lib/address";
 import { formatCount } from "@/lib/number";
 import { TONE_INK } from "@/lib/tone";
@@ -53,7 +57,7 @@ import { CopyIntoDialog } from "./copy-into-dialog";
 import type { FollowChoice } from "./follow-choices";
 import { FollowListDialog } from "./follow-list-dialog";
 import { OfferRuleItem } from "./offer-rule-item";
-import type { OfferRuleRemove } from "./offer-rule-state";
+import { type OfferRuleRemove, type Wants, wantsOf } from "./offer-rule-state";
 import { EntryThumb, SideAddToList } from "./preview-entries";
 import { PreviewRules, type Rule, RuleObjektsSheet } from "./preview-rules";
 import { type PreviewSide, previewSides } from "./preview-sides";
@@ -138,11 +142,13 @@ export function ComposerPreview({
   const bottom = sheet?.view === "add" || sheet?.view === "all";
   const finalFocus = () => {
     if (opener.current?.isConnected) return opener.current;
-    if (!sheet || (sheet.view !== "all" && sheet.view !== "add")) return null;
-    return (
-      section.current?.querySelector<HTMLElement>(`[data-add-tile="${CSS.escape(sheet.slug)}"]`) ??
-      null
-    );
+    if (!sheet) return null;
+    const find = (control: "rule" | "tile") =>
+      section.current?.querySelector<HTMLElement>(
+        `[data-add-${control}="${CSS.escape(sheet.slug)}"]`,
+      );
+    // a rule form opened as the side started: its button is the started side's by now
+    return (sheet.view === "rule" ? find("rule") : null) ?? find("tile") ?? null;
   };
   const [copyInto, setCopyInto] = useState<{ slug: string | null; open: boolean }>({
     slug: null,
@@ -475,66 +481,27 @@ function UnstartedSide({
       className="flex min-w-0 flex-col gap-2.5 rounded-lg border border-dashed p-3"
     >
       <SideHeading role={role} />
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={block !== null || (busy && action !== "add")}
-          loading={action === "add"}
-          aria-describedby={block ? `${id}-reason` : undefined}
-          onClick={(event) =>
-            run("add", event.currentTarget, (slug, from) =>
-              onOpenSheet({ view: "add", slug, name }, from),
-            )
-          }
-        >
-          <PlusIcon />
-          {m.trade_composer_all_add()}
-        </Button>
-        {hasShelf ? (
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={block !== null || (busy && action !== "copy")}
-            loading={action === "copy"}
-            aria-describedby={block ? `${id}-reason` : undefined}
-            onClick={(event) =>
-              run("copy", event.currentTarget, (slug, from) => onCopyInto(slug, from))
-            }
-          >
-            <CopyIcon />
-            {m.trade_composer_copy_into()}
-          </Button>
-        ) : null}
-        {role === "want" ? (
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={block !== null || (busy && action !== "rule")}
-            loading={action === "rule"}
-            aria-describedby={block ? `${id}-reason` : undefined}
-            onClick={(event) =>
-              run("rule", event.currentTarget, (slug, from) =>
-                onOpenSheet({ view: "rule", slug, name, withRatio: ratio !== null }, from),
-              )
-            }
-          >
-            <PlusIcon />
-            {m.rule_add()}
-          </Button>
-        ) : null}
-        {onFollow ? (
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={busy}
-            onClick={(event) => onFollow(event.currentTarget)}
-          >
-            <LinkIcon />
-            {m.trade_composer_follow()}
-          </Button>
-        ) : null}
-      </div>
+      <EmptySideButtons
+        blocked={block !== null}
+        reasonId={`${id}-reason`}
+        busy={busy}
+        running={action}
+        onAdd={(from) =>
+          run("add", from, (slug, opener) => onOpenSheet({ view: "add", slug, name }, opener))
+        }
+        onCopy={
+          hasShelf ? (from) => run("copy", from, (slug, opener) => onCopyInto(slug, opener)) : null
+        }
+        onRule={
+          role === "want"
+            ? (from) =>
+                run("rule", from, (slug, opener) =>
+                  onOpenSheet({ view: "rule", slug, name, withRatio: ratio !== null }, opener),
+                )
+            : null
+        }
+        onFollow={onFollow}
+      />
       {block ? (
         <p id={`${id}-reason`} className="text-muted-foreground text-xs text-pretty">
           {block === "needs_profile" ? (
@@ -545,6 +512,78 @@ function UnstartedSide({
         </p>
       ) : null}
       {offerRule ? <OfferRuleItem {...offerRule} /> : null}
+    </div>
+  );
+}
+
+function EmptySideButtons({
+  slug,
+  addRef,
+  blocked = false,
+  reasonId,
+  busy = false,
+  running = null,
+  onAdd,
+  onCopy,
+  onRule,
+  onFollow,
+}: {
+  slug?: string;
+  addRef?: Ref<HTMLButtonElement>;
+  blocked?: boolean;
+  reasonId?: string;
+  busy?: boolean;
+  running?: StartAction | null;
+  onAdd: (from: HTMLElement) => void;
+  onCopy: ((from: HTMLElement) => void) | null;
+  onRule: ((from: HTMLElement) => void) | null;
+  onFollow: ((from: HTMLElement) => void) | null;
+}) {
+  const starts = (action: StartAction) => ({
+    variant: "outline" as const,
+    size: "sm" as const,
+    disabled: blocked || (busy && running !== action),
+    loading: running === action,
+    "aria-describedby": blocked ? reasonId : undefined,
+  });
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button
+        {...starts("add")}
+        ref={addRef}
+        data-add-tile={slug}
+        onClick={(event) => onAdd(event.currentTarget)}
+      >
+        <PlusIcon />
+        {m.trade_composer_all_add()}
+      </Button>
+      {onCopy ? (
+        <Button {...starts("copy")} onClick={(event) => onCopy(event.currentTarget)}>
+          <CopyIcon />
+          {m.trade_composer_copy_into()}
+        </Button>
+      ) : null}
+      {onRule ? (
+        <Button
+          {...starts("rule")}
+          data-add-rule={slug}
+          onClick={(event) => onRule(event.currentTarget)}
+        >
+          <PlusIcon />
+          {m.rule_add()}
+        </Button>
+      ) : null}
+      {onFollow ? (
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={busy}
+          onClick={(event) => onFollow(event.currentTarget)}
+        >
+          <LinkIcon />
+          {m.trade_composer_follow()}
+        </Button>
+      ) : null}
     </div>
   );
 }
@@ -602,6 +641,10 @@ function PickedSide({
   const { data: stored, isPending: storedPending } = useQuery(listFindOptions(slug, true));
   const entries = useQuery(listEntriesOptions(slug, []));
   const total = entries.data?.length ?? 0;
+  const rules = useQuery({ ...listRulesOptions(slug), enabled: role === "want" });
+  const holds = wantsOf(slug, entries.data?.length, role === "want" ? rules.data?.length : 0);
+  const empty = holds === "empty";
+  const loading = entries.isPending || (role === "want" && total === 0 && rules.isPending);
   const { data: unshown } = useQuery(unshownEntriesOptions(slug, role !== "want"));
   const unshownIds = new Set(unshown?.entryIds ?? []);
   const left = (entries.data ?? []).filter((entry) => unshownIds.has(entry.entryId));
@@ -622,8 +665,15 @@ function PickedSide({
   const rest = tiles.length - shown.length;
   const [editOpen, setEditOpen] = useState(false);
   // Safari doesn't focus a clicked button, so the dialog's default return would miss it.
-  const editButton = useRef<HTMLButtonElement>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const addTile = useRef<HTMLButtonElement>(null);
+  const held = useRef<Wants>("unread");
+  // a side that empties or fills swaps its controls, sometimes after a dialog gave one focus
+  useEffect(() => {
+    if (holds === "unread") return;
+    if (held.current !== "unread" && held.current !== holds) focusIfLost(() => addTile.current);
+    held.current = holds;
+  });
   const { actions, setTileActions, dialogs, currency } = useSideDialogs({
     slug,
     entries: entries.data ?? [],
@@ -636,10 +686,22 @@ function PickedSide({
   const sets = entrySetViews(stored ? (entries.data ?? []) : [], listTerms);
   const openAll = (from: HTMLElement | null) =>
     onOpenSheet({ view: "all", slug, name, ratio }, from);
+  const openRuleForm = (from?: HTMLElement | null, rule?: Rule) =>
+    onOpenSheet({ view: "rule", slug, name, withRatio: ratio !== null, rule }, from);
+  const hasMenu = !postOnly || (!empty && (onFollow !== null || hasShelf));
+  const fromMenu = (open: (from: HTMLElement) => void) => () => {
+    if (menuButton.current) open(menuButton.current);
+  };
 
   return (
     <SideAddToList stored={stored}>
-      <div data-side={role} className="flex min-w-0 flex-col gap-2.5">
+      <div
+        data-side={role}
+        className={cn(
+          "flex min-w-0 flex-col gap-2.5",
+          empty && "rounded-lg border border-dashed p-3",
+        )}
+      >
         <div className="flex min-w-0 flex-col gap-1.5">
           <div className="flex min-w-0 items-center gap-1">
             <SideHeading role={role}>
@@ -653,74 +715,61 @@ function PickedSide({
                   </span>
                 </>
               )}
-              {entries.data ? (
+              {total > 0 ? (
                 <span className="text-muted-foreground shrink-0 tabular-nums">
                   {formatCount(total)}
                 </span>
               ) : null}
             </SideHeading>
-            {postOnly ? null : (
-              <Button
-                ref={editButton}
-                variant="ghost"
-                size="icon-xs"
-                className="shrink-0"
-                aria-label={m.trade_composer_edit_list({ list: name })}
-                title={m.trade_composer_edit_list({ list: name })}
-                onClick={() => setEditOpen(true)}
-              >
-                <PencilSimpleIcon />
-              </Button>
-            )}
-            {postOnly ? null : (
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                className="shrink-0"
-                aria-label={m.trade_composer_stop_follow()}
-                title={m.trade_composer_stop_follow()}
-                onClick={(event) => onStopFollow(slug, name, event.currentTarget)}
-              >
-                <LinkBreakIcon />
-              </Button>
-            )}
-            {onFollow ? (
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                className="shrink-0"
-                aria-label={m.trade_composer_follow()}
-                title={m.trade_composer_follow()}
-                onClick={(event) => onFollow(event.currentTarget)}
-              >
-                <LinkIcon />
-              </Button>
-            ) : null}
-            {hasShelf ? (
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                className="shrink-0"
-                aria-label={m.trade_composer_copy_into()}
-                title={m.trade_composer_copy_into()}
-                onClick={(event) => onCopyInto(slug, event.currentTarget)}
-              >
-                <CopyIcon />
-              </Button>
-            ) : null}
             {total > 0 ? (
               <Button
                 variant="ghost"
-                size="icon-xs"
+                size="xs"
                 className="shrink-0"
                 aria-label={m.trade_composer_select_list({ list: name })}
-                title={m.trade_composer_select_list({ list: name })}
-                onClick={(event) =>
-                  onOpenSheet({ view: "all", slug, name, ratio }, event.currentTarget)
-                }
+                onClick={(event) => openAll(event.currentTarget)}
               >
                 <CheckSquareIcon />
+                {m.selection_start()}
               </Button>
+            ) : null}
+            {hasMenu ? (
+              <Menu>
+                <MenuTrigger
+                  ref={menuButton}
+                  render={<Button variant="ghost" size="icon-xs" className="shrink-0" />}
+                  aria-label={m.list_row_more_actions({ name })}
+                  title={m.list_row_more_actions({ name })}
+                >
+                  <DotsThreeIcon weight="bold" />
+                </MenuTrigger>
+                <MenuPopup align="end" className="min-w-44">
+                  {postOnly ? null : (
+                    <>
+                      <MenuItem onClick={() => setEditOpen(true)}>
+                        <PencilSimpleIcon />
+                        {m.list_edit_title()}
+                      </MenuItem>
+                      <MenuItem onClick={fromMenu((from) => onStopFollow(slug, name, from))}>
+                        <LinkBreakIcon />
+                        {m.trade_composer_stop_follow()}
+                      </MenuItem>
+                    </>
+                  )}
+                  {onFollow && !empty ? (
+                    <MenuItem onClick={fromMenu(onFollow)}>
+                      <LinkIcon />
+                      {m.trade_composer_follow()}
+                    </MenuItem>
+                  ) : null}
+                  {hasShelf && !empty ? (
+                    <MenuItem onClick={fromMenu((from) => onCopyInto(slug, from))}>
+                      <CopyIcon />
+                      {m.trade_composer_copy_into()}
+                    </MenuItem>
+                  ) : null}
+                </MenuPopup>
+              </Menu>
             ) : null}
           </div>
           {postOnly ? null : (
@@ -738,15 +787,15 @@ function PickedSide({
           ) : null}
         </div>
 
-        {role === "want" ? (
+        {role === "want" && !loading ? (
           <PreviewRules
             slug={slug}
             follows={follows}
             ratio={ratio}
-            onAddRule={() => onOpenSheet({ view: "rule", slug, name, withRatio: ratio !== null })}
-            onEditRule={(rule, from) =>
-              onOpenSheet({ view: "rule", slug, name, withRatio: ratio !== null, rule }, from)
-            }
+            empty={empty}
+            fallback={() => addTile.current}
+            onAddRule={() => openRuleForm()}
+            onEditRule={(rule, from) => openRuleForm(from, rule)}
             onSeeObjekts={(rule, from) => onOpenSheet({ view: "rule-objekts", slug, rule }, from)}
           />
         ) : null}
@@ -757,12 +806,21 @@ function PickedSide({
             error={entries.error}
             onRetry={() => void entries.refetch()}
           />
-        ) : entries.isPending ? (
+        ) : loading ? (
           <div className={THUMB_GRID}>
             {Array.from({ length: 6 }, (_, index) => (
               <Skeleton key={index} className="rounded-photocard aspect-photocard" />
             ))}
           </div>
+        ) : empty ? (
+          <EmptySideButtons
+            slug={slug}
+            addRef={addTile}
+            onAdd={(from) => onOpenSheet({ view: "add", slug, name }, from)}
+            onCopy={hasShelf ? (from) => onCopyInto(slug, from) : null}
+            onRule={role === "want" ? (from) => openRuleForm(from) : null}
+            onFollow={onFollow}
+          />
         ) : (
           <div data-entry-grid="" className="contents">
             {sets.sets.length > 0 ? (
@@ -868,7 +926,7 @@ function PickedSide({
             open={editOpen}
             onOpenChange={setEditOpen}
             showTradeLine={false}
-            finalFocus={editButton}
+            finalFocus={menuButton}
           />
         )}
         {dialogs}

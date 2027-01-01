@@ -9,7 +9,8 @@
 
 ## 2. A side
 
-- [ ] 2.1 The labelled buttons on every side that holds nothing, the side menu, Select with its word, and no count of 0. Focus returns to the menu's button, and to Add objekts when a side empties. Verify at 320, 390 and 1280 px in en, ko and ja, with a followed list, an own side, an empty followed list, and by keyboard. Checks pass.
+- [x] 2.1 The labelled buttons on every side that holds nothing, the side menu, Select with its word, and no count of 0. Focus returns to the menu's button, and to Add objekts when a side empties. Verify at 320, 390 and 1280 px in en, ko and ja, with a followed list, an own side, an empty followed list, and by keyboard. Checks pass.
+  Done: on the local copy, a followed have list of 62 reads Select and one menu button (Edit list, Stop following, Follow a list…, Copy from a list…) at 390 and 1280 px in en and at 320 px in ko and ja; a side of the post's own offers Follow and Copy in the menu; an empty followed list shows the three worded buttons with Edit list and Stop following in its menu; Add objekts opened and closed leaves the same buttons with focus on Add objekts. By keyboard, cancelling Stop following, Edit list, Follow and Copy returns focus to the menu button; removing the last objekt or rule lands on Add objekts, and cancelling the rule form on a side it just started lands on Add rule. Checks pass.
 - [ ] 2.2 "2 have no price." with Set price, which opens All objekts with those ticked. A tested pure function picks them: priced, QYOP, in a set, and a list with no currency. Checks pass.
 - [ ] 2.3 Remove for the objekts no longer yours, for that group alone. Verify on a local copy: they leave, the others stay, and no Remove shows where the reason is not certain. Checks pass.
 
