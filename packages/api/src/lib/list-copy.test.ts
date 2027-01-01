@@ -104,24 +104,24 @@ describe("buildCopyRows", () => {
     expect(tokens.rows[0]).toMatchObject(priced);
   });
 
-  test("prices are dropped when not carried", () => {
+  test("prices are dropped when not carried, and the note stays", () => {
     const priced = { price: 5, isQyop: true, note: "n" };
     const out = buildCopyRows("rows", [entry("a", null, priced)], new Set(), false);
-    expect(out.rows[0]).toMatchObject({ price: null, isQyop: false, note: null });
+    expect(out.rows[0]).toMatchObject({ price: null, isQyop: false, note: "n" });
   });
 
   test("expand and distinct-collections never carry prices", () => {
     const priced = { price: 5, isQyop: true, note: "n" };
     const owned = new Map([["a", [{ id: "1", serial: 1 }]]]);
     const expand = buildCopyRows("expand", [entry("a", "1", priced)], owned, true);
-    expect(expand.rows[0]).toMatchObject({ price: null, isQyop: false, note: null });
+    expect(expand.rows[0]).toMatchObject({ price: null, isQyop: false, note: "n" });
     const distinct = buildCopyRows(
       "distinct-collections",
       [entry("a", "1", priced)],
       new Set(),
       true,
     );
-    expect(distinct.rows[0]).toMatchObject({ price: null, isQyop: false, note: null });
+    expect(distinct.rows[0]).toMatchObject({ price: null, isQyop: false, note: "n" });
   });
 
   test("an entry with no collection is left out in every mode", () => {
@@ -503,5 +503,69 @@ describe("versions of a want list in a copy", () => {
       skipped: 1,
       overLimit: 1,
     });
+  });
+});
+
+describe("notes in a copy", () => {
+  const noted = (note: string | null, objektId: string | null = null, extra = {}) =>
+    entry("a", objektId, { note, ...extra });
+  const held = new Map([
+    [
+      "a",
+      [
+        { id: "1", serial: 1, reprint: false },
+        { id: "2", serial: 2, reprint: true },
+      ],
+    ],
+  ]);
+  const notes = (out: { rows: CopyRow[] }) => out.rows.map((row) => row.note);
+  const expand = (entries: CopySourceEntry[]) =>
+    notes(buildCopyRows("expand", entries, held, false));
+  const distinct = (entries: CopySourceEntry[]) =>
+    notes(buildCopyRows("distinct-collections", entries, new Set(), false));
+  const rowsTo = (type: "general" | "have" | "want" | "sale", entries: CopySourceEntry[]) =>
+    notes(buildCopyRows("rows", entries, new Set(), false, false, type));
+
+  test("one entry to one entry keeps it", () => {
+    const entries = [noted("x", "1"), noted(null, "2")];
+    expect(notes(buildCopyRows("tokens", entries, new Set(["1", "2"]), false))).toEqual([
+      "x",
+      null,
+    ]);
+    expect(rowsTo("general", [noted("x"), noted("y")])).toEqual(["x", "y"]);
+    expect(rowsTo("have", [noted("x")])).toEqual(["x"]);
+  });
+
+  test("one entry to several copies gives each its note", () => {
+    expect(expand([noted("x")])).toEqual(["x", "x"]);
+  });
+
+  test("each copy takes the note of its own version's entry", () => {
+    const entries = [
+      noted("first print", null, { version: "original" }),
+      noted("new", null, { version: "reprint" }),
+    ];
+    expect(expand(entries)).toEqual(["first print", "new"]);
+    expect(expand([noted("either")])).toEqual(["either", "either"]);
+  });
+
+  test("several to one keeps the note they all had, else none", () => {
+    expect(distinct([noted("x", "1"), noted("x", "2")])).toEqual(["x"]);
+    expect(distinct([noted("x", "1"), noted("y", "2")])).toEqual([null]);
+    expect(distinct([noted("x", "1"), noted(null, "2")])).toEqual([null]);
+  });
+
+  test("a want tile takes the note all its entries had, else none", () => {
+    expect(rowsTo("want", [noted("x"), noted("x")])).toEqual(["x", "x"]);
+    expect(rowsTo("want", [noted("a"), noted("b")])).toEqual([null, null]);
+    expect(rowsTo("want", [noted("a"), noted(null)])).toEqual([null, null]);
+  });
+
+  test("an unbound sale list takes one note per ask from another type", () => {
+    expect(rowsTo("sale", [noted("a"), noted("b"), entry("b", null, { note: "c" })])).toEqual([
+      null,
+      null,
+      "c",
+    ]);
   });
 });
