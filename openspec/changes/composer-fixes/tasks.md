@@ -36,4 +36,5 @@
 
 - [x] 5.1 Update `apps/web/docs/trade.md` (Post composer) for the ticks kept by side and the filled-in currency, and say which `AGENTS.md` lines changed, or that none did.
   Done: `apps/web/docs/trade.md` (Post composer) now says how ticks are kept by side and how the currency is filled in, and that an empty side's button carries `data-add-tile`. No `AGENTS.md` line changed.
-- [ ] 5.2 The `web` build passes.
+- [x] 5.2 The `web` build passes.
+  Done: `turbo run build --filter=web` passed, and `bun run check` on the same tree.
