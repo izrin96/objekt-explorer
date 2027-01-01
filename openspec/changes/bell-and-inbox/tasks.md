@@ -4,7 +4,8 @@
 
 ## 1. The bell
 
-- [ ] 1.1 `packages/api`: `listNotifications` returns `open` on offer rows; `rowAction` gives Review only when it is not `false`. Tests: open, closed, and a row without the field. Checks pass.
+- [x] 1.1 `packages/api`: `listNotifications` returns `open` on offer rows; `rowAction` gives Review only when it is not `false`. Tests: open, closed, and a row without the field. Checks pass.
+  Done: the three cases are tested for received and countered offers; in the browser an open offer's row shows Review and a closed one none.
 - [x] 1.2 `packages/api`: accept, decline and counter mark the answerer's own note read in the same transaction and tell their tabs. Verify on a local copy of the database: the row is read after each of the three, a withdrawal changes nothing for the sender, and a refused answer changes nothing. Checks pass.
   Done: on a local copy, accept, decline and counter each took the answerer's row from unread to read and the tab and bell counts down by one, with the other party notified; a withdrawal and a refused answer (not_open, not_owned) changed nothing. No tab is told when nothing changed.
 - [ ] 1.3 `notifications.unreadTabs` and the numbers on Trades and Lists. Verify at 320 px with three-digit counts, and that Mark all read and a live arrival change them. Checks pass.

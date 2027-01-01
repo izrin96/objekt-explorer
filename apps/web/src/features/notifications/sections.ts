@@ -16,7 +16,8 @@ export function rowAction(item: Notification): RowAction | null {
     case "have_wanted":
       return "matches";
     case "offer":
-      return item.payload.event === "received" || item.payload.event === "countered"
+      return (item.payload.event === "received" || item.payload.event === "countered") &&
+        item.open !== false
         ? "review"
         : null;
     case "trade":
