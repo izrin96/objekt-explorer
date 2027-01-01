@@ -1,4 +1,5 @@
 import { Link, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
+import { useEffect, useRef } from "react";
 
 import { Tabs, TabsList, TabsTab } from "@/components/ui/tabs";
 import { m } from "@/paraglide/messages";
@@ -33,9 +34,25 @@ export function ProfileTabs({ nickname }: { nickname: string }) {
   const navigate = useNavigate();
   const pathname = useLocation({ select: (state) => state.pathname });
   const owner = useProfileAuthed();
+  const row = useRef<HTMLDivElement>(null);
+
+  // not `scrollIntoView`, which moves the page too. `owner` adds a tab once the session is in
+  useEffect(() => {
+    const scroller = row.current;
+    const tab = scroller?.querySelector("[data-active]");
+    if (!scroller || !tab) return;
+    const view = scroller.getBoundingClientRect();
+    const { left, right } = tab.getBoundingClientRect();
+    // clear of the fade at the end
+    const over = Math.max(0, right - (view.right - 32));
+    const under = Math.min(0, left - (view.left + 20));
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    scroller.scrollBy({ left: under || over, behavior: reduced ? "instant" : "smooth" });
+  }, [pathname, owner]);
 
   return (
     <Tabs
+      ref={row}
       value={pathname}
       onValueChange={(value, details) => {
         if (typeof value !== "string" || value === pathname) return;
