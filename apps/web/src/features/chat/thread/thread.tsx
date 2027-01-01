@@ -127,6 +127,7 @@ function ThreadView({
   const messageBox = useRef<HTMLTextAreaElement>(null);
   const [active, setActive] = useState<ValidObjekt | null>(null);
   const stick = useRef(true);
+  const scrolledTo = useRef(0);
   const handed = useChatDraft((state) => state.cards[id]);
   const [attachment, setAttachment] = useState<Attachment | null>(handed ?? null);
   const [taken, setTaken] = useState(handed);
@@ -222,7 +223,10 @@ function ThreadView({
     const el = scroller.current;
     const line = () => el?.querySelector<HTMLElement>("[data-new-divider]");
     const show = (divider: HTMLElement) => {
-      if (el && divider.offsetTop < el.scrollTop) divider.scrollIntoView({ block: "start" });
+      if (!el || divider.offsetTop >= el.scrollTop) return;
+      divider.scrollIntoView({ block: "start" });
+      // its scroll event can read a higher scrollTop than the last one, once content has grown
+      stick.current = false;
     };
     const drawn = line();
     if (drawn) {
@@ -289,7 +293,10 @@ function ThreadView({
         onScroll={(event) => {
           const el = event.currentTarget;
           const near = nearEnd(el);
-          stick.current = near;
+          // content growing above (day labels at hydration) also fires this, away from the end
+          // but further down, so only a scroll up stops the following
+          if (near || el.scrollTop < scrolledTo.current) stick.current = near;
+          scrolledTo.current = el.scrollTop;
           setAtBottom(near);
           if (near && newestIncoming !== undefined) setSeenIncoming(newestIncoming);
         }}

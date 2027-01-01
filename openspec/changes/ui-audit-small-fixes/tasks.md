@@ -4,7 +4,8 @@
 
 ## 1. Messages and the trade page
 
-- [ ] 1.1 The conversation opens at its end (`features/chat/thread/thread.tsx`). Reproduce the fault first and find its cause, then fix that. Verify: 10 reloads each of two conversations at 390 and 1280 px end at 0 px from the end; scrolling up still stops the following, and an unread "New" line above the view still opens there. Checks pass.
+- [x] 1.1 The conversation opens at its end (`features/chat/thread/thread.tsx`). Reproduce the fault first and find its cause, then fix that. Verify: 10 reloads each of two conversations at 390 and 1280 px end at 0 px from the end; scrolling up still stops the following, and an unread "New" line above the view still opens there. Checks pass.
+  Done: cause was scroll anchoring moving scrollTop down as day labels arrive at hydration; before, a cold load ended 108 px (14582) and 100 px (605) from the end at 390, 169 px (605) at 1280; after, 10 cold loads each at 390 end at 0 px and at 1280 at 1 px (sub-pixel), scrolling up holds, and a New line above the view, loaded or on older pages, opens there.
 - [ ] 1.2 Your turn once the partner has sent everything (`next-step.ts`, `next-step-text.ts`). Tests: suggested first and the partner sent all, sent part, sent none; the partner suggested and sent; one side gives. Checks pass.
 - [ ] 1.3 A side with money alone shows the amount where the count stands, in its heading and its phone tab (`trade-exchange.tsx`), and the top-up line says who pays. Look at every place the two strings show: the offer card, the builder, past and completed offers. Checks pass.
 - [ ] 1.4 The status chip has no fill (`next-step-banner.tsx`). Verify: 4.5:1 or more for every tone in both themes, measured. Checks pass.
