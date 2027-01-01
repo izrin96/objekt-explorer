@@ -83,7 +83,8 @@ function AddObjektsBody({
   const owner = source === "owned" ? list.profileAddress : null;
   const profileName = (address: string) => profileLabel(profiles, address);
   const onTrade = list.discoverable === true && canBeOnTrade(list.listType, list.isProfileBind);
-  const view = usePickerView();
+  const [onlyExtras, setOnlyExtras] = useState(false);
+  const view = usePickerView(onlyExtras);
   const pickerHideHeld = useSettings((s) => s.pickerHideHeld);
   const setSettings = useSettings((s) => s.set);
   const canHideHeld = source === "collections" && profiles.length > 0;
@@ -164,7 +165,14 @@ function AddObjektsBody({
         extraActive={owner !== null ? viewActiveCount(view) : Number(hideHeld)}
       >
         {owner !== null ? (
-          <PickerViewControls defaultSortLabel={m.offer_picker_sort_newest()} />
+          <>
+            <PickerViewControls defaultSortLabel={m.offer_picker_sort_newest()} />
+            <PickerSwitch
+              checked={onlyExtras}
+              onChange={setOnlyExtras}
+              label={m.offer_picker_only_extras()}
+            />
+          </>
         ) : canHideHeld ? (
           <PickerSwitch
             checked={pickerHideHeld}
@@ -176,7 +184,12 @@ function AddObjektsBody({
       <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] gap-3 md:grid-cols-[minmax(0,1fr)_16rem] md:grid-rows-1 md:gap-4">
         <div className="flex min-h-0 flex-col">
           {owner !== null ? (
-            <StackGrid onApply={setTicked} {...gridProps} />
+            <StackGrid
+              view={view}
+              onExtrasOff={() => setOnlyExtras(false)}
+              onApply={setTicked}
+              {...gridProps}
+            />
           ) : source === "collections" ? (
             <CollectionGrid hideHeld={hideHeld} {...gridProps} />
           ) : (

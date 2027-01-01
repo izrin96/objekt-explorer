@@ -47,6 +47,7 @@ export function PickerFilterBar<F extends PickerFacetFilters>({
         className="gap-1.5 sm:hidden"
         aria-expanded={open}
         aria-controls={foldId}
+        data-picker-filters
         onClick={() => setOpen((value) => !value)}
       >
         <FunnelSimpleIcon />

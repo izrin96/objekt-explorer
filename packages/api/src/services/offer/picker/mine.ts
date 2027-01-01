@@ -15,6 +15,7 @@ import {
   wantCountsOf,
   wantGroups,
 } from "../../../lib/offer-rules";
+import { extraCollections, collectionIdIn, isExtra } from "../../../lib/picker-extras-sql";
 import { byCollectionNo, cursorFor, memberRanks, rankOf } from "../../../lib/picker-sort";
 import { unique } from "../../../lib/unique";
 import {
@@ -82,7 +83,7 @@ async function listWhere(me: string, slug: string) {
   );
 }
 
-const DEFAULT_VIEW = { sort: "default", transferableOnly: false } as const;
+const DEFAULT_VIEW = { sort: "default", transferableOnly: false, extrasOnly: false } as const;
 
 const slugIn = (slugs: string[]) => inArray(collections.slug, slugs);
 
@@ -119,10 +120,14 @@ export async function mineCandidates(
     ...picked
   }: PickerNarrowing,
 ) {
-  const { sort, transferableOnly } =
+  const { sort, transferableOnly, extrasOnly } =
     objektIds || copiesOf
       ? DEFAULT_VIEW
-      : { sort: picked.sort ?? "default", transferableOnly: picked.transferableOnly ?? false };
+      : {
+          sort: picked.sort ?? "default",
+          transferableOnly: picked.transferableOnly ?? false,
+          extrasOnly: picked.extrasOnly ?? false,
+        };
   const after = cursorFor(sort, cursor);
   const hideUntransferable = transferableOnly ? eq(objekts.transferable, true) : undefined;
   const [linked, partnerWants, named, fromWhere, artists] = await Promise.all([
@@ -148,6 +153,7 @@ export async function mineCandidates(
   const addresses = [...(linked.get(me) ?? [])];
   if (addresses.length === 0 || keptSlugs?.length === 0 || fromWhere === null)
     return candidatesPage({});
+  const extras = extrasOnly ? isExtra(addresses) : undefined;
   const wantedKeys = new Set(
     named
       ? keyedWants(named.entries).map((entry) => entry.key)
@@ -156,7 +162,8 @@ export async function mineCandidates(
   // in the `where`, so pages, counts and the cursor stay right
   const fitting = await fittingWhere(addresses, keptSlugs, wantedKeys);
 
-  const [{ page, nextCursor }, haveEntries] = await Promise.all([
+  const readsHave = !after && fromList === undefined && objektIds === undefined;
+  const [{ page, nextCursor }, haveEntries, haveExtras] = await Promise.all([
     copiesOf
       ? copiesRead(addresses, { filters, slugs: copiesOf, where: and(fromWhere, fitting) })
       : (objektIds ? ownedPage : ownedGroupPage)(addresses, after, {
@@ -168,10 +175,11 @@ export async function mineCandidates(
             hideUntransferable,
             fitting,
           ),
+          groupsWhere: extras,
           ...(ranks && { order: { sort: "collectionNo", ranks } }),
           ...(groups && { first: groups.byHand }),
         }),
-    after || fromList !== undefined || objektIds !== undefined
+    !readsHave
       ? []
       : db
           .select({
@@ -183,6 +191,11 @@ export async function mineCandidates(
           .innerJoin(lists, eq(lists.id, listEntries.listId))
           .where(and(eq(lists.userId, me), boundOfferList))
           .orderBy(listEntries.id),
+    extrasOnly && readsHave
+      ? indexer
+          .execute<{ collection_id: string }>(extraCollections(addresses).getSQL())
+          .then(({ rows }) => rows.map((row) => row.collection_id))
+      : undefined,
   ]);
 
   const mine = new Set(addresses);
@@ -191,6 +204,7 @@ export async function mineCandidates(
     copiesOf ? slugIn(copiesOf) : undefined,
     hideUntransferable,
     fitting,
+    haveExtras && collectionIdIn(haveExtras),
   );
   const [haveTokens, haveCopies] = await Promise.all([
     fetchObjekts(

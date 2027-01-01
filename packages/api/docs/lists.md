@@ -12,7 +12,7 @@ A bound have or sale list takes only copies whose `objekt.transferable` is true:
 
 `planCopy` checks that the caller owns the target profile before reading its holdings, so `list.copyPreview` cannot read another user's holdings.
 
-`list.addCandidates` (the composer's Add objekts) pages a bound list's holdings through the offer picker's `ownedGroupPage` (`services/offer/picker/shared.ts`), so a change to its paging, order or filters changes Add objekts as well as You give. `first`, which puts some collections ahead of the sort, is You give's alone.
+`list.addCandidates` (the composer's Add objekts) pages a bound list's holdings through the offer picker's `ownedGroupPage` (`services/offer/picker/shared.ts`), so a change to its paging, order or filters changes Add objekts as well as You give. `first`, which puts some collections ahead of the sort, is You give's alone. With `extrasOnly` the page still holds the bound profile's copies, but `isExtra` counts over all the owner's linked profiles.
 
 Nothing that matches, counts, ranks posts or alerts reads a trade ratio (it only moves a tile inside its strip). A new offer on a post with a ratio of its own must meet it (`docs/offers.md`, The post's ratio at Send), own ratios and set numbers counted in. On a post without one, they are only shown. An entry's or rule's own ratio replaces what it would follow: its post's ratio, else the list's Ratio for all (`lists.ratio`). An own 1 ("one for one") counts only beside a ratio it replaces, so read it through `ownRatioOf`. A rule's `ratio` sits beside its definition, never in `ListRuleDef`, so expansion and the worker cannot read it.
 

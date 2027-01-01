@@ -266,6 +266,7 @@ const pickerNarrowingSchema = z.object({
   sort: z.enum(PICKER_SORTS).optional(),
   /** The grid reads only: leave out copies whose objekt is not transferable */
   transferableOnly: z.boolean().optional(),
+  extrasOnly: z.boolean().optional(),
 });
 export type PickerNarrowing = z.infer<typeof pickerNarrowingSchema>;
 

@@ -447,10 +447,12 @@ export async function ownedGroupPage(
     filters,
     slugs,
     where,
+    groupsWhere,
     exclude,
     order = { sort: "default" },
     first,
   }: OwnedNarrowing & {
+    groupsWhere?: SQL;
     exclude?: readonly string[];
     order?: PickerOrder;
     first?: readonly string[];
@@ -466,7 +468,7 @@ export async function ownedGroupPage(
         n: sql<number>`count(*)::int`.as("n"),
       })
       .from(objekts)
-      .where(mine)
+      .where(and(mine, groupsWhere))
       .groupBy(objekts.collectionId),
   );
   const byNo = order.sort === "collectionNo";

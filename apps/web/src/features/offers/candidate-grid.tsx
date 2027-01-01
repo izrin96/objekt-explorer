@@ -16,6 +16,8 @@ import { groupItems } from "./copy-groups";
 import type { Collections } from "./pick";
 import { type PickerSelection, PickerSelectionContext } from "./picker-selection";
 
+export const PICKER_EMPTY_CLASS = "max-sm:pt-2 max-sm:[&_[data-slot=empty-media]]:hidden";
+
 function usePickerSelection(): PickerSelection {
   const selection = use(PickerSelectionContext);
   if (!selection) throw new Error("CandidateGrid must be used within PickerSelectionContext");
@@ -85,13 +87,16 @@ function CandidateTiles({
   }
   if (isEmpty({ sections, more })) {
     return (
-      <EmptyState
-        icon={CardsThreeIcon}
-        bordered={false}
-        title={empty.title}
-        hint={empty.hint}
-        action={empty.action}
-      />
+      <FadeScrollArea className="flex-1">
+        <EmptyState
+          icon={CardsThreeIcon}
+          bordered={false}
+          title={empty.title}
+          hint={empty.hint}
+          action={empty.action}
+          className={PICKER_EMPTY_CLASS}
+        />
+      </FadeScrollArea>
     );
   }
 

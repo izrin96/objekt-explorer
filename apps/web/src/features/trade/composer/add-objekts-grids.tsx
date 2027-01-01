@@ -6,6 +6,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { type ReactNode, useRef, useState } from "react";
 
 import { EmptyState } from "@/components/shared/empty-state";
+import { FadeScrollArea } from "@/components/shared/fade-scroll-area";
 import { Button } from "@/components/ui/button";
 import { useCosmoArtist } from "@/features/artist/use-cosmo-artist";
 import { LoadError } from "@/features/chat/attach/attach-picker-parts";
@@ -16,15 +17,17 @@ import {
   pickerFiltered,
   toFilterSearch,
 } from "@/features/filters/picker-filters";
+import { focusPickerSwitch } from "@/features/filters/picker-switch";
 import { listEntriesOptions } from "@/features/list/queries";
 import { CardGridSkeleton } from "@/features/objekt/card-grid";
 import { collectionName } from "@/features/objekt/collection-name";
 import { collectionOptions } from "@/features/objekt/queries";
 import { asReprint, reprintName } from "@/features/objekt/reprint";
 import { VirtualCardGrid } from "@/features/objekt/virtual-card-grid";
+import { PICKER_EMPTY_CLASS } from "@/features/offers/candidate-grid";
 import { candidateMatcher } from "@/features/offers/candidate-match";
 import { emptyReason, type PickerView, viewInput } from "@/features/offers/picker-view";
-import { turnOffHide, usePickerView } from "@/features/offers/use-picker-view";
+import { turnOffHide } from "@/features/offers/use-picker-view";
 import { useLoadAllPages } from "@/hooks/use-load-all-pages";
 import { orpc } from "@/lib/orpc";
 import { retryUnlessRefused } from "@/lib/orpc-error";
@@ -79,8 +82,13 @@ export function StackGrid({
   ticked,
   onToggle,
   onApply,
-}: GridProps & { onApply: (apply: (ticked: Ticked) => Ticked) => void }) {
-  const view = usePickerView();
+  view,
+  onExtrasOff,
+}: GridProps & {
+  onApply: (apply: (ticked: Ticked) => Ticked) => void;
+  view: PickerView;
+  onExtrasOff: () => void;
+}) {
   const query = useInfiniteQuery(addCandidatesOptions(slug, filters, view));
   useLoadAllPages(filters.search.trim().length > 0, query);
   const [dialog, setDialog] = useState<{
@@ -109,30 +117,48 @@ export function StackGrid({
   if (tiles.length === 0 && !query.hasNextPage) {
     const { reason } = emptyReason({ ...filters, matchOnly: false }, view, false);
     return (
-      <EmptyState
-        icon={CardsThreeIcon}
-        bordered={false}
-        title={
-          reason === "hide"
-            ? m.offer_picker_none_transferable()
-            : reason === "plain"
-              ? m.trade_composer_add_no_objekts()
-              : m.trade_composer_add_no_match()
-        }
-        action={
-          reason === "hide" ? (
-            <Button variant="outline" size="sm" onClick={turnOffHide}>
-              {m.offer_picker_match_off()}
-            </Button>
-          ) : undefined
-        }
-      />
+      <FadeScrollArea className="flex-1">
+        <EmptyState
+          icon={CardsThreeIcon}
+          bordered={false}
+          className={PICKER_EMPTY_CLASS}
+          title={
+            reason === "extras"
+              ? m.offer_picker_none_extra()
+              : reason === "hide"
+                ? m.offer_picker_none_transferable()
+                : reason === "plain"
+                  ? m.trade_composer_add_no_objekts()
+                  : m.trade_composer_add_no_match()
+          }
+          hint={reason === "extras" ? m.offer_picker_none_extra_hint() : undefined}
+          action={
+            reason === "extras" || reason === "hide" ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={
+                  reason === "extras"
+                    ? (event) => {
+                        focusPickerSwitch(event.currentTarget, m.offer_picker_only_extras());
+                        onExtrasOff();
+                      }
+                    : turnOffHide
+                }
+              >
+                {m.offer_picker_match_off()}
+              </Button>
+            ) : undefined
+          }
+        />
+      </FadeScrollArea>
     );
   }
 
   return (
     <>
       <VirtualCardGrid
+        key={String(view.onlyExtras)}
         sections={[{ title: null, items: tiles }]}
         getKey={({ stack }) => stack.slug}
         more={{
@@ -301,6 +327,7 @@ export function CollectionGrid({
       <EmptyState
         icon={CardsThreeIcon}
         bordered={false}
+        className={PICKER_EMPTY_CLASS}
         title={m.trade_composer_add_no_collections()}
       />
     );
@@ -312,6 +339,7 @@ export function CollectionGrid({
       <EmptyState
         icon={CardsThreeIcon}
         bordered={false}
+        className={PICKER_EMPTY_CLASS}
         title={m.trade_composer_add_all_held()}
         action={
           <Button
@@ -360,6 +388,11 @@ export function CollectionGrid({
 
 function NoMatch() {
   return (
-    <EmptyState icon={CardsThreeIcon} bordered={false} title={m.trade_composer_add_no_match()} />
+    <EmptyState
+      icon={CardsThreeIcon}
+      bordered={false}
+      className={PICKER_EMPTY_CLASS}
+      title={m.trade_composer_add_no_match()}
+    />
   );
 }

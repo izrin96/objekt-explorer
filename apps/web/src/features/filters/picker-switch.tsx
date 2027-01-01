@@ -16,11 +16,22 @@ export function PickerSwitch({
 }) {
   const id = useId();
   return (
-    <span className="flex items-center gap-2">
+    <span className="me-2 flex items-center gap-2 last:me-0">
       <Switch id={id} checked={checked} disabled={locked} onCheckedChange={onChange} />
       <Label htmlFor={id} className="text-sm">
         {label}
       </Label>
     </span>
   );
+}
+
+export function focusPickerSwitch(from: Element, label: string) {
+  const sheet = from.closest('[data-slot="sheet-popup"]');
+  const toggle = [...(sheet?.querySelectorAll("label") ?? [])]
+    .find((element) => element.textContent === label)
+    ?.parentElement?.querySelector<HTMLElement>('[role="switch"]');
+  (toggle?.offsetParent
+    ? toggle
+    : sheet?.querySelector<HTMLElement>("[data-picker-filters]")
+  )?.focus();
 }

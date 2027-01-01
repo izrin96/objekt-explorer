@@ -2,24 +2,27 @@ import type { PickerNarrowing, PickerSort } from "@repo/api/schemas/offer";
 
 import { type PickerFacetFilters, pickerFiltered } from "@/features/filters/picker-filters";
 
-export type PickerView = { sort: PickerSort; hideUntransferable: boolean };
+export type PickerView = { sort: PickerSort; hideUntransferable: boolean; onlyExtras: boolean };
 
 export const viewInput = (
   view: PickerView,
-): Pick<PickerNarrowing, "sort" | "transferableOnly"> => ({
+): Pick<PickerNarrowing, "sort" | "transferableOnly" | "extrasOnly"> => ({
   ...(view.sort !== "default" && { sort: view.sort }),
   ...(view.hideUntransferable && { transferableOnly: true }),
+  ...(view.onlyExtras && { extrasOnly: true }),
 });
 
-export const viewActiveCount = (view: PickerView) => (view.hideUntransferable ? 1 : 0);
+export const viewActiveCount = (view: PickerView) =>
+  Number(view.hideUntransferable) + Number(view.onlyExtras);
 
-export type EmptyReason = "filtered" | "match" | "hide" | "plain";
+export type EmptyReason = "extras" | "filtered" | "match" | "hide" | "plain";
 
 export function emptyReason(
   filters: PickerFacetFilters & { matchOnly: boolean },
   view: PickerView,
   matchLocked: boolean,
 ): { reason: EmptyReason; turnOff: boolean } {
+  if (view.onlyExtras) return { reason: "extras", turnOff: true };
   const hide = view.hideUntransferable;
   if (pickerFiltered(filters)) return { reason: "filtered", turnOff: false };
   if (filters.matchOnly && !hide) return { reason: "match", turnOff: !matchLocked };
