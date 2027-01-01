@@ -160,7 +160,11 @@ function ImportBody({ list, onDone }: { list: ImportTarget; onDone: () => void }
           }}
         >
           {preview ? (
-            <PreviewPanel preview={preview} currency={list.currency ?? ""} />
+            <PreviewPanel
+              preview={preview}
+              currency={list.currency ?? ""}
+              wantList={list.listType === "want"}
+            />
           ) : (
             <PickPanel list={list} checking={checking} />
           )}
@@ -232,9 +236,11 @@ const takeDropzoneFocus = (node: HTMLElement | null) => node?.focus();
 function PreviewPanel({
   preview: { name, file, result },
   currency,
+  wantList,
 }: {
   preview: Preview;
   currency: string;
+  wantList: boolean;
 }) {
   const { repriced = [], overruled = [] } = result;
   const labelOf = (row: number) => file.labels.get(row);
@@ -294,8 +300,10 @@ function PreviewPanel({
       ) : null}
       {overruled.length > 0 ? (
         <RowSection
-          title={m.list_import_overruled({ count: formatCount(overruled.length) })}
-          hint={m.list_import_overruled_hint()}
+          title={(wantList ? m.list_import_overruled_note : m.list_import_overruled)({
+            count: formatCount(overruled.length),
+          })}
+          hint={wantList ? m.list_import_overruled_note_hint() : m.list_import_overruled_hint()}
           rows={overruled.map((row) => ({ row }))}
           labelOf={labelOf}
         />

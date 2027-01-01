@@ -36,7 +36,8 @@ const VALUE_COLUMNS = ["price", "is_qyop", "note", "ratio", "version"];
 
 export function valueColumnsOf({ listType, isProfileBind }: ImportList) {
   return [
-    ...(listType === "sale" ? ["price", "is_qyop", "note"] : []),
+    ...(listType === "sale" ? ["price", "is_qyop"] : []),
+    "note",
     ...(takesRatio(listType) ? ["ratio"] : []),
     ...(holdsVersion(listType, isProfileBind) ? ["version"] : []),
   ];
@@ -156,10 +157,11 @@ function readRow(
     if (price === UNREADABLE) return "bad_price";
     if (isQyop) entry.isQyop = true;
     else if (price !== undefined) entry.price = price;
-    const note = readNote(get("note"));
-    if (note === UNREADABLE) return "bad_note";
-    if (note !== undefined) entry.note = note;
   }
+
+  const note = readNote(get("note"));
+  if (note === UNREADABLE) return "bad_note";
+  if (note !== undefined) entry.note = note;
 
   if (holdsVersion(listType, isProfileBind)) {
     const version = readVersion(get("version"));
