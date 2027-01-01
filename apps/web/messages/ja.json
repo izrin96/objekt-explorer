@@ -2219,6 +2219,7 @@
   "offer_next_ends_itself": "相手の分が届かない場合、取引は{date}に自動で終了します。",
   "offer_next_objekts_multiple": "{count}個のObjekt",
   "offer_next_suggestion": "あくまで提案で、どちらも自由に送れます。",
+  "offer_next_they_sent_all": "{name}さんはすべて送付済みなので、あなたの番です。",
   "offer_next_send_body": "送付の数分後に、ここで確認済みと表示されます。",
   "offer_next_their_turn": "{name}さんが送付するのを待っています",
   "offer_next_nothing_to_do": "あなたがすることはありません。",

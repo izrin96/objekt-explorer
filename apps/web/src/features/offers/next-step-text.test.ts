@@ -314,7 +314,7 @@ describe("yourTurnText", () => {
   test("the partner's receiving profile names who to send to, not who they are", () => {
     const step = turn(
       trade({
-        legs: [leg({ serial: 722 }), leg({ fromYou: false })],
+        legs: [leg({ serial: 722 }), verified({ fromYou: false })],
         firstSender: { userId: "p", you: false, sent: true },
       }),
     );
@@ -411,17 +411,32 @@ describe("yourTurnText", () => {
     });
   });
 
-  test("they sent first and it is your turn", () => {
-    const step = turn(trade({ firstSender: { userId: "p", you: false, sent: true } }));
-    check(yourTurnText(step, "binary.bin", nameOf).body).toBe(
-      "We suggested binary.bin sends first. binary.bin did, so it's your turn.",
-    );
+  test("they have sent everything, suggested first or not", () => {
+    for (const you of [false, true]) {
+      const step = turn(
+        trade({
+          legs: [leg(), verified({ fromYou: false })],
+          firstSender: { userId: "p", you, sent: you === false },
+        }),
+      );
+      check(yourTurnText(step, "binary.bin", nameOf).body).toBe(
+        "binary.bin has sent everything, so it's your turn.",
+      );
+    }
   });
 });
 
 describe("bannerChipText", () => {
   const chip = (you: boolean, sent: boolean) =>
-    bannerChipText(nextStep(trade({ firstSender: { userId: "p", you, sent } }), NOW));
+    bannerChipText(
+      nextStep(
+        trade({
+          legs: [leg(), sent ? verified({ fromYou: false }) : leg({ fromYou: false })],
+          firstSender: { userId: "p", you, sent },
+        }),
+        NOW,
+      ),
+    );
 
   test("they send first, until they have sent", () => {
     check(chip(false, false)).toBe("In progress · they send first");

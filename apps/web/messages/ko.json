@@ -2219,6 +2219,7 @@
   "offer_next_ends_itself": "상대방 몫이 도착하지 않으면 거래는 {date}에 자동으로 종료됩니다.",
   "offer_next_objekts_multiple": "오브젝트 {count}개",
   "offer_next_suggestion": "권장일 뿐이며 누구도 막지 않습니다.",
+  "offer_next_they_sent_all": "{name}님이 모두 보냈으니 이제 내 차례입니다.",
   "offer_next_send_body": "보낸 뒤 몇 분 지나면 여기에 확인됨으로 표시됩니다.",
   "offer_next_their_turn": "{name}님이 자기 몫을 보내기를 기다리는 중",
   "offer_next_nothing_to_do": "내가 할 일은 없습니다.",

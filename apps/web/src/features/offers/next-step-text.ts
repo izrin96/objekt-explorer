@@ -135,8 +135,8 @@ function sendBody(step: YourTurn, name: string, date: CardFormat["date"] | null)
       return joinSentences([m.offer_next_cant_trade(), m.offer_next_after_theirs()]);
     case "dontSend":
       return dontSendBody(step, date);
-    case "firstThemSent":
-      return joinSentences([m.offer_first_them({ name }), m.offer_first_them_sent({ name })]);
+    case "theySentAll":
+      return m.offer_next_they_sent_all({ name });
   }
 }
 

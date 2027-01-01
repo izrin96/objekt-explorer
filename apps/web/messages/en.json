@@ -2219,6 +2219,7 @@
   "offer_next_ends_itself": "If their part doesn't arrive, the trade ends by itself on {date}.",
   "offer_next_objekts_multiple": "{count} objekts",
   "offer_next_suggestion": "It's a suggestion: nothing stops either of you.",
+  "offer_next_they_sent_all": "{name} has sent everything, so it's your turn.",
   "offer_next_send_body": "It shows as verified here a few minutes after you send it.",
   "offer_next_their_turn": "Waiting for {name} to send their part",
   "offer_next_nothing_to_do": "Nothing to do on your side.",
