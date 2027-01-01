@@ -1,6 +1,7 @@
 import {
   ArrowsClockwiseIcon,
   CurrencyDollarIcon,
+  NoteIcon,
   ScalesIcon,
   StackPlusIcon,
   TrashIcon,
@@ -48,6 +49,7 @@ export type EntryActions = {
   price: EntryAction | null;
   ratio: EntryAction | null;
   count: EntryAction | null;
+  note: EntryAction | null;
   version: EntryAction | null;
   remove: EntryAction;
 };
@@ -74,7 +76,7 @@ export function EntryThumb({
     wanted ? versionName(base, wanted) : reprintName(base, isReprint(entry)),
     tile,
   );
-  const { price, ratio, count, version, remove } = actions;
+  const { price, ratio, count, version, note, remove } = actions;
   const run = (action: EntryAction) => {
     if (trigger.current) action(tile, trigger.current);
   };
@@ -122,6 +124,12 @@ export function EntryThumb({
           <MenuItem onClick={() => run(version)}>
             <ArrowsClockwiseIcon />
             {m.want_version_set()}
+          </MenuItem>
+        ) : null}
+        {note ? (
+          <MenuItem onClick={() => run(note)}>
+            <NoteIcon />
+            {m.note_set()}
           </MenuItem>
         ) : null}
         <MenuSeparator />

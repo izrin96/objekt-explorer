@@ -11,6 +11,7 @@ import { SetDialog, type SetDialogMode } from "@/features/list/set-dialog";
 import { setsOf } from "@/features/list/set-entries";
 import { setListTerms } from "@/features/list/set-label";
 import type { SetTileActions } from "@/features/list/set-member-actions";
+import { SetNoteDialog } from "@/features/list/set-note-dialog";
 import { SetPriceDialog } from "@/features/list/set-price-dialog";
 import { SetRatioDialog } from "@/features/list/set-ratio-dialog";
 import { SetVersionDialog } from "@/features/list/set-version-dialog";
@@ -74,6 +75,7 @@ export function useSideDialogs({
   const {
     openPrice,
     openRatio,
+    openNote,
     openCount,
     openRemove,
     openVersion,
@@ -81,11 +83,12 @@ export function useSideDialogs({
     openUngroup,
     ...opened
   } = useEntryDialogs();
-  const { price, ratio, count, version, remove, set, ungroup } = opened;
+  const { price, ratio, note, count, version, remove, set, ungroup } = opened;
   const target = useRef<FocusTarget | null>(null);
   const currency = stored?.listType === "sale" ? (stored.currency ?? null) : null;
 
   const isWant = stored?.listType === "want";
+  const takesNote = stored !== undefined && stored.listType !== "sale";
   const takesSets = stored !== undefined && canHoldSets(stored.listType, stored.isProfileBind);
 
   const entryTarget = (thumb: HTMLElement): EntryTarget => {
@@ -145,6 +148,9 @@ export function useSideDialogs({
       side === null
         ? null
         : (objekts: ListObjekt[], from: HTMLElement | null) => openAll(openRatio, objekts, from),
+    note: takesNote
+      ? (objekts: ListObjekt[], from: HTMLElement | null) => openAll(openNote, objekts, from)
+      : null,
     count: isWant
       ? (objekts: ListObjekt[], from: HTMLElement | null) => openAll(openCount, objekts, from)
       : null,
@@ -160,6 +166,7 @@ export function useSideDialogs({
   const actions: EntryActions = {
     price: currency === null ? null : (tile, thumb) => openAt(openPrice, tile, thumb),
     ratio: side === null ? null : (tile, thumb) => openAt(openRatio, tile, thumb),
+    note: takesNote ? (tile, thumb) => openAt(openNote, tile, thumb) : null,
     count: isWant ? (tile, thumb) => openAt(openCount, tile, thumb) : null,
     version: isWant ? (tile, thumb) => openAt(openVersion, tile, thumb) : null,
     remove: (tile, thumb) => openAt(openRemove, tile, thumb),
@@ -178,6 +185,7 @@ export function useSideDialogs({
           finalFocus={finalFocus}
         />
       )}
+      {takesNote ? <SetNoteDialog {...note} slug={slug} finalFocus={finalFocus} /> : null}
       {isWant ? <SetCountDialog {...count} slug={slug} finalFocus={finalFocus} /> : null}
       {isWant ? (
         <SetVersionDialog {...version} entries={entries} slug={slug} finalFocus={finalFocus} />
