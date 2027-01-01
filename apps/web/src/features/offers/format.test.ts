@@ -9,6 +9,7 @@ import { check } from "@/test/check";
 import {
   cancelledLines,
   canFixCard,
+  expiresLabel,
   goneMark,
   itemLabel,
   offerNotificationText,
@@ -23,6 +24,22 @@ afterEach(() => overwriteGetLocale(() => "en"));
 describe("sideCount", () => {
   test("the number alone, and of 200 from 180", () => {
     check([0, 179, 180, 200].map(sideCount)).toEqual(["0", "179", "180 of 200", "200 of 200"]);
+  });
+});
+
+describe("expiresLabel", () => {
+  const now = Date.parse("2027-01-02T00:00:00Z");
+  const inMinutes = (minutes: number) =>
+    expiresLabel(new Date(now + minutes * 60_000).toISOString(), now);
+
+  test("hours round up, as the row and the strip do; under an hour it keeps its minutes", () => {
+    check([45, 60, 61, 140, 180].map(inMinutes)).toEqual([
+      "Expires in 45 minutes",
+      "Expires in 1 hour",
+      "Expires in 2 hours",
+      "Expires in 3 hours",
+      "Expires in 3 hours",
+    ]);
   });
 });
 

@@ -17,6 +17,7 @@ The bell shows one row per conversation, led by its newest notification (`writeN
 - **Tab counts are their own read, `notifications.unreadTabs`,** asked for only while the bell is open. Changing `unreadCount` from a number would break open tabs, and putting the counts in the list would lose them on each change of tab. Its key joins `notificationKeys`, so it refreshes with the rest.
 - **The objekt line leaves out the one the headline names.** With one match only the label is left on that line, or no line at all.
 - **24 hours is when time left appears.** Of 422 open offers, 19 were that close to their end, so the mark stays rare. Every row showing days would add noise to all of them.
+- **The offer card rounds its hours up too** (`expiresLabel`). It rounded to the nearest hour, so at 2 hours 20 minutes it said 2 hours under a strip that says 3. Under an hour it keeps its minutes.
 - **On a phone's strip the time replaces the status.** Number, status, time and button do not fit at 360 px, and the button already tells the two sides apart.
 - **An ended offer's preview reuses the card's status words** (`offerStatusText`), so there is one new message for previews, not seven.
 
