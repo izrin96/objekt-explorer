@@ -25,7 +25,7 @@ import { FixSets } from "@/features/list/fix-sets-dialog";
 import { LIST_TYPE_LABEL, LIST_TYPE_TONE } from "@/features/list/list-type-labels";
 import { listEntriesOptions, listFindOptions } from "@/features/list/queries";
 import { type RatioSide } from "@/features/list/ratio-text";
-import { RemoveUntransferable } from "@/features/list/remove-untransferable";
+import { RemoveLeftOut } from "@/features/list/remove-left-out";
 import { listRulesOptions } from "@/features/list/rules/queries";
 import { RuleForm, SHEET_PARTS } from "@/features/list/rules/rule-dialog";
 import { looseOf } from "@/features/list/set-entries";
@@ -660,7 +660,7 @@ function PickedSide({
   // no single reason's line would cover the side, so one line says none will show
   const noneForMixedReasons =
     left.length === total && Object.values(leftOut).filter((group) => group.length > 0).length > 1;
-  const unownedCount = noneForMixedReasons ? 0 : leftOut.unowned.length;
+  const unowned = noneForMixedReasons ? [] : leftOut.unowned;
   const unsureCount = noneForMixedReasons ? total : leftOut.unknown.length;
   const tiles = entryTiles(looseOf(entries.data ?? []), role === "want");
   const shown = tiles.slice(0, SHOWN);
@@ -901,15 +901,27 @@ function PickedSide({
             </Button>
           </div>
         ) : null}
-        {unownedCount > 0 ? (
-          <UnshownNote>
-            {unownedCount === total
-              ? m.trade_composer_unowned_all({ count: formatCount(unownedCount) })
-              : unownedCount === 1
+        <RemoveLeftOut
+          objekts={unowned}
+          slug={slug}
+          finalFocus={() => addTile.current}
+          className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs"
+          icon={UNSHOWN_ICON}
+          text={
+            unowned.length === total
+              ? m.trade_composer_unowned_all({ count: formatCount(total) })
+              : unowned.length === 1
                 ? m.trade_composer_unowned_one()
-                : m.trade_composer_unowned_some({ count: formatCount(unownedCount) })}
-          </UnshownNote>
-        ) : null}
+                : m.trade_composer_unowned_some({ count: formatCount(unowned.length) })
+          }
+          removeLabel={
+            unowned.length === 1
+              ? m.trade_composer_unowned_remove_one()
+              : m.trade_composer_unowned_remove_some({ count: formatCount(unowned.length) })
+          }
+          title={m.trade_composer_unowned_remove_title()}
+          description={m.trade_composer_unowned_remove_description()}
+        />
         {!storedPending && unsureCount > 0 ? (
           <UnshownNote>
             {unsureCount === total
@@ -925,7 +937,7 @@ function PickedSide({
           finalFocus={() => addTile.current}
           className="flex flex-wrap items-center gap-x-3 gap-y-2"
         />
-        <RemoveUntransferable
+        <RemoveLeftOut
           objekts={untransferable}
           slug={slug}
           finalFocus={() => addTile.current}
