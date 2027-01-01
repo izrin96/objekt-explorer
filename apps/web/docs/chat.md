@@ -12,4 +12,4 @@ Only Trade attaches a post card (`kind: "post"` in `features/chat/attachment.ts`
 
 ## Thread position
 
-`features/chat/thread/thread.tsx` keeps a conversation at its end while it grows. Day labels inserted at hydration make the browser's scroll anchoring fire `onScroll` away from the end, so only a scroll up (a lower `scrollTop` than the last one) stops the following. The jump to the New line turns it off itself, as its own scroll event can read higher than the last.
+`features/chat/thread/thread.tsx` keeps a conversation at its end while it grows. Day labels inserted at hydration make the browser's scroll anchoring fire `onScroll` away from the end, so only a scroll up (a lower `scrollTop` than the last one) stops the following (`followsEnd` in `thread-view.ts`, tested). Going to the end records the position, so the one Back restores counts as a scroll up. A jump that loaded older pages turns the following off before it scrolls, or their growth pulls the thread back to its end.

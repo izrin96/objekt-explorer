@@ -157,11 +157,13 @@ export function useJumpToMessage({
   id,
   scroller,
   markOlder,
+  leaveEnd,
   olderPage,
 }: {
   id: number;
   scroller: RefObject<HTMLElement | null>;
   markOlder: () => void;
+  leaveEnd: () => void;
   olderPage: { fetch: () => Promise<{ failed: boolean }>; resync: () => Promise<unknown> };
 }) {
   const queryClient = useQueryClient();
@@ -210,6 +212,8 @@ export function useJumpToMessage({
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const smooth = !instant && !reduced;
     const landed = highlight && smooth && scroller.current ? scrollSettled(scroller.current) : null;
+    // the pages just loaded grow the thread, which would pull it back to its end
+    if (loaded > 0) leaveEnd();
     el.scrollIntoView({ block, behavior: smooth ? "smooth" : "instant" });
     if (focus) el.focus({ preventScroll: true });
     if (highlight) {

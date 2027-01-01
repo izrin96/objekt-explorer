@@ -48,6 +48,7 @@ import { BlockedNotice, MuteNotice, PartnerDeletedNotice, RequestBar } from "./t
 import { ThreadBackBar, ThreadBackButton, ThreadHeader } from "./thread-header";
 import { nearEnd, useCatchUp, useJumpToMessage, useMarkRead, useMuteEnd } from "./thread-hooks";
 import {
+  followsEnd,
   newDividerAt,
   newestIncomingId,
   openedUnread,
@@ -199,7 +200,9 @@ function ThreadView({
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el) return;
-    if (stick.current || newest?.mine) el.scrollTop = el.scrollHeight;
+    if (!stick.current && !newest?.mine) return;
+    el.scrollTop = el.scrollHeight;
+    scrolledTo.current = el.scrollTop;
   }, [newest?.id, newest?.mine]);
 
   useEffect(() => {
@@ -216,7 +219,10 @@ function ThreadView({
   const markOlder = () => {
     heightBeforeOlder.current = scroller.current?.scrollHeight ?? null;
   };
-  const jump = useJumpToMessage({ id, scroller, markOlder, olderPage });
+  const leaveEnd = () => {
+    stick.current = false;
+  };
+  const jump = useJumpToMessage({ id, scroller, markOlder, leaveEnd, olderPage });
 
   useEffect(() => {
     if (!unread) return;
@@ -293,9 +299,11 @@ function ThreadView({
         onScroll={(event) => {
           const el = event.currentTarget;
           const near = nearEnd(el);
-          // content growing above (day labels at hydration) also fires this, away from the end
-          // but further down, so only a scroll up stops the following
-          if (near || el.scrollTop < scrolledTo.current) stick.current = near;
+          stick.current = followsEnd(stick.current, {
+            near,
+            top: el.scrollTop,
+            lastTop: scrolledTo.current,
+          });
           scrolledTo.current = el.scrollTop;
           setAtBottom(near);
           if (near && newestIncoming !== undefined) setSeenIncoming(newestIncoming);
