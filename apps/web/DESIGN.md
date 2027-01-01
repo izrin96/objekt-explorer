@@ -174,7 +174,7 @@ Colour off the cards has a job. Depth is flat and tonal: surfaces sit apart by a
 
 **The One Meaning Rule.** Each signal hue has one meaning: green is verified, teal is have, indigo is focus and selection. A status colour never stands in for a category (an objekt being spun is no error).
 
-**The Ink on Tint Rule.** A chip is ink on a tint with an edge, built with `toneChip` from `lib/tone.ts`. A match chip has the edge and no tint: `MATCH_CHIP` from `features/objekt/thumb-grid.tsx`. Text on a solid fill is white; the `*-foreground` tokens are ink for tints.
+**The Ink on Tint Rule.** A chip is ink on a tint with an edge, built with `toneChip` from `lib/tone.ts`. A match chip has the edge and no tint: `MATCH_CHIP` from `features/objekt/thumb-grid.tsx`. The chip on the trade page's status card has the edge alone too, since the card is the tint. Text on a solid fill is white; the `*-foreground` tokens are ink for tints.
 
 **The Identifier Rule.** Mono (JetBrains Mono, slashed zero) is for identifiers: values read character by character to copy or compare (serials, addresses, deal numbers, ids). A collection number (A2 320Z) is part of the objekt's name and stays in the sans with the member. Counts, prices, percentages, ranks and dates stay in the sans with proportional figures.
 

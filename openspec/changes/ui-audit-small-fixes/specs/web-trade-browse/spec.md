@@ -16,7 +16,7 @@ On New post, Post again and Edit post, while Post or Save could be pressed and n
 - **THEN** no such line shows
 
 ### Requirement: Filters with no match on For you point to Browse
-When filters leave For you with no post, it SHALL say that none of the viewer's matches fit the filters, and SHALL NOT say that nobody on Trade has what they ask for. Beside Reset filter it SHALL offer to show all posts on Browse, keeping the filters.
+When a collection filter or `slug` leaves For you with no post, it SHALL say that none of the viewer's matches fit the filters, and SHALL NOT say that nobody on Trade has what they ask for. Beside Reset filter it SHALL offer to show all posts on Browse, keeping the filters.
 
 #### Scenario: Others have it
 - **WHEN** a viewer filters For you to Lynn, Cream02 and 362Z, none of their matches holds it, and a person they don't match does
