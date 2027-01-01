@@ -298,6 +298,7 @@ export const copyIntoInputSchema = z.object({ slug: z.string(), sourceSlug: z.st
 export const copyIntoOutputSchema = copyCountsSchema.extend({
   /** entries the target already held, left out */
   skipped: z.number(),
+  rules: z.number().int().optional(),
 });
 
 export const copyPreviewOutputSchema = copyCountsSchema;

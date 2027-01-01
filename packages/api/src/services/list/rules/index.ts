@@ -434,19 +434,31 @@ export async function copyRulesTx(tx: Tx, sourceListId: number, targetListId: nu
   return insertRuleCopies(tx, rows, targetListId);
 }
 
+/** The source's rules the target does not already hold by definition, and how many it holds. */
+async function readRulesToCopy(read: Tx | typeof db, sourceListId: number, targetListId: number) {
+  const source = await read
+    .select(ruleColumns)
+    .from(listRule)
+    .where(eq(listRule.listId, sourceListId))
+    .orderBy(asc(listRule.id));
+  const held = await read
+    .select(ruleColumns)
+    .from(listRule)
+    .where(eq(listRule.listId, targetListId));
+  return { fresh: rulesNotHeld(source, held), held: held.length };
+}
+
+export async function countRulesToCopy(sourceListId: number, targetListId: number) {
+  return (await readRulesToCopy(db, sourceListId, targetListId)).fresh.length;
+}
+
 /**
  * Copy from a list: adds the source's rules the target does not already hold by definition, and
  * refuses past the limit. The caller holds the target's row lock, so the count is not racing.
  */
 export async function copyRulesIntoTx(tx: Tx, sourceListId: number, targetListId: number) {
-  const source = await tx
-    .select(ruleColumns)
-    .from(listRule)
-    .where(eq(listRule.listId, sourceListId))
-    .orderBy(asc(listRule.id));
-  const held = await tx.select(ruleColumns).from(listRule).where(eq(listRule.listId, targetListId));
-  const fresh = rulesNotHeld(source, held);
-  if (held.length + fresh.length > RULE_MAX_PER_LIST) {
+  const { fresh, held } = await readRulesToCopy(tx, sourceListId, targetListId);
+  if (held + fresh.length > RULE_MAX_PER_LIST) {
     refuse("BAD_REQUEST", "list_rule_limit", `A list holds up to ${RULE_MAX_PER_LIST} rules`);
   }
   return insertRuleCopies(tx, fresh, targetListId);

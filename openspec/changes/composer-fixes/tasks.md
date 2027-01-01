@@ -4,7 +4,8 @@
 
 ## 1. Server
 
-- [ ] 1.1 `packages/api`: `copyIntoPreview` and `copyInto` return `rules`, the rules the copy adds, 0 when either list is not a want list. Verify on a local copy of the database: a list of rules only, the same list copied twice, and a have list. Checks pass.
+- [x] 1.1 `packages/api`: `copyIntoPreview` and `copyInto` return `rules`, the rules the copy adds, 0 when either list is not a want list. Verify on a local copy of the database: a list of rules only, the same list copied twice, and a have list. Checks pass.
+  Done: on a local copy, want list "Jinsoul Want" (one rule, nothing by hand) into an empty Wants plans 0 collections and 1 rule and adds the rule with its 317 objekts; the same copy again plans 0 rules and adds none; a have list and a want list without rules plan 0.
 
 ## 2. A side
 
