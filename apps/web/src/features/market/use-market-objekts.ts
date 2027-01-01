@@ -11,6 +11,7 @@ import { useCollectionRarity } from "@/features/objekt/use-collection-rarity";
 import { orpc } from "@/lib/orpc";
 
 import { marketFigures } from "./market-figures";
+import { marketListIds } from "./market-list-ids";
 
 const SUMMARY_STALE_TIME = 1000 * 60;
 
@@ -45,7 +46,7 @@ export function useMarketObjekts(
     return collections.flatMap((collection) => {
       const entry = bySlug.get(collection.slug);
       if (!entry || ownedSlugs?.has(collection.slug)) return [];
-      if (wanted && !Object.hasOwn(wanted, collection.slug)) return [];
+      if (wanted && marketListIds(wanted, collection.slug).length === 0) return [];
       if (only && !only.has(collection.slug)) return [];
       return [{ collection, entry }];
     });
@@ -56,10 +57,11 @@ export function useMarketObjekts(
   const listed = useMemo(
     () =>
       narrowed.flatMap(({ collection, entry }): (MarketObjekt & ObjektTags)[] => {
+        if (wanted && marketListIds(wanted, collection.slug, version).length === 0) return [];
         const figures = marketFigures(entry, version);
         return figures ? [{ ...collection, ...figures }] : [];
       }),
-    [narrowed, version],
+    [narrowed, wanted, version],
   );
 
   // a tile has no version of its own, so filterObjekts would drop every one
@@ -70,7 +72,7 @@ export function useMarketObjekts(
   const matchedListIds = useMemo(
     () =>
       wanted
-        ? [...new Set(narrowed.flatMap(({ collection }) => wanted[collection.slug] ?? []))]
+        ? [...new Set(narrowed.flatMap(({ collection }) => marketListIds(wanted, collection.slug)))]
         : [],
     [narrowed, wanted],
   );

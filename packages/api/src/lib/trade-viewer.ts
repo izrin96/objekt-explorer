@@ -164,13 +164,7 @@ export function exactSlugsOf(want: SlugIndex) {
 }
 
 export function marketWants(want: SlugIndex, listed: ReadonlySet<string>) {
-  const bySlug: Record<string, number[]> = {};
-  for (const [key, listIds] of want) {
-    const slug = slugOfKey(key);
-    if (key !== slug && !listed.has(key)) continue;
-    bySlug[slug] = unique([...(bySlug[slug] ?? []), ...listIds]);
-  }
-  return bySlug;
+  return Object.fromEntries([...want].filter(([key]) => key === slugOfKey(key) || listed.has(key)));
 }
 
 function narrowRuleMatch(
