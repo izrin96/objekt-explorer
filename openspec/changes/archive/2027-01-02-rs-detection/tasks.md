@@ -9,7 +9,8 @@
 ## Workflow follow-up
 
 - Done 2026-12-31: the rule over production's first 80 hours of the sale, read-only, against the marks stored. Of 79,087 objekts, 24 gain a mark and none lose one: the 23 missed, and token 32860054, a Special to which the old rule gave a later grid's lock. Spans of 5 and of 30 minutes give the same marks. 3 marks keep their version and change only their source.
-- After the deploy, the marks already missed need a second pass. With the owner's yes, delete the Redis key `worker:reprints:cursor:triples+artms` by hand; the job starts again from the opening.
+- Done 2027-01-01, 16:19 to 16:26 UTC, with the owner's yes: the second pass for the marks already missed, by deleting the Redis key `worker:reprints:cursor:triples+artms`. All 24 are written and none was lost: 91,199 reprints among the mints up to 15:01:34 UTC, as the rule gives.
   - Estimated cost: about 4,500 RPC calls for the first 80 hours and 6,500 for the whole sale, nearly all for lock times, and about 20 receipts. At 25 calls a second that is 3 to 5 minutes of work, so two or three runs, 10 to 15 minutes.
   - Until it catches up, new mints get no mark, and the site can show a reprint minted just before or during the pass as an Original for some minutes. After the sale fewer people see that.
-- The owner confirms the 7 days for a late purchase (`PAID_DELIVERY_MS`).
+- Done 2027-01-02: the owner keeps the 7 days for a late purchase (`PAID_DELIVERY_MS`). Up to 18:05 UTC on 2027-01-01 no purchase had come after the sale closed; the latest known came 11 hours after its own season's day.
+- Left as they are: 3 marks of the sale's 94,695 mints that the rule gets wrong. A spin's result came 11 minutes after its spin, on its season's day, and counts as bought (33020008, and 33020074 spun from it); another came 86 minutes after a spin of a reprint and has no mark (33067632).
