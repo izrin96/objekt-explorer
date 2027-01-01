@@ -34,9 +34,8 @@ export function GridList({
 }) {
   const id = useId();
   const [open, setOpen] = useOpenGrid();
-  const [showUnused, setShowUnused] = useState(false);
-  // an address that names one of them brings them all up, so Back finds it open
-  if (!showUnused && unused.some((row) => row.grid.key === open)) setShowUnused(true);
+  // decided on arrival alone: an address that names one of them brings them all up
+  const [showUnused, setShowUnused] = useState(() => unused.some((row) => row.grid.key === open));
 
   const rest = showUnused ? [...notReady, ...unused] : notReady;
   const openKey = [...ready, ...rest].some((row) => row.grid.key === open) ? open : undefined;
@@ -60,11 +59,13 @@ export function GridList({
             return (
               <li
                 key={key}
-                // content-visibility clips what it draws: the padding keeps a focus ring inside
+                // content-visibility clips what it draws: the padding keeps a focus ring inside.
+                // A ready row can be two lines, and a wrong placeholder moves a reload's position
                 className={cn(
                   "p-0.5",
                   !isOpen &&
-                    "[contain-intrinsic-size:auto_3.25rem] [content-visibility:auto] sm:[contain-intrinsic-size:auto_2.25rem]",
+                    row.ready === 0 &&
+                    "[contain-intrinsic-size:auto_2.25rem] [content-visibility:auto]",
                 )}
               >
                 <GridRow

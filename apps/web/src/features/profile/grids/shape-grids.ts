@@ -22,6 +22,28 @@ export type GridLegs = {
   coming: readonly { slug: string; version: ObjektVersion | null }[];
 };
 
+const countBySlug = (rows: readonly { slug: string; count?: number }[]) => {
+  const counts = new Map<string, number>();
+  for (const { slug, count = 1 } of rows) counts.set(slug, (counts.get(slug) ?? 0) + count);
+  return counts;
+};
+
+const holdsFewer = (before: Map<string, number>, after: Map<string, number>) =>
+  [...before].some(([slug, count]) => (after.get(slug) ?? 0) < count);
+
+/**
+ * Whether a leg counted with `before` is gone from `after`. Its copy has moved, or is about to, so
+ * copies read earlier can't be counted with `after`.
+ */
+export function legWent(before: GridLegs, after: GridLegs) {
+  const named = new Set(after.giving.tokenIds);
+  return (
+    before.giving.tokenIds.some((id) => !named.has(id)) ||
+    holdsFewer(countBySlug(before.giving.anyCopy), countBySlug(after.giving.anyCopy)) ||
+    holdsFewer(countBySlug(before.coming), countBySlug(after.coming))
+  );
+}
+
 export type GridNumber<C> = {
   number: number;
   /** the collection to want and to open; a number may exist only as a physical card */
@@ -46,7 +68,6 @@ export type GridNumber<C> = {
 export type Grid<C> = {
   /** stable, for the address */
   key: string;
-  artist: ValidObjekt["artist"];
   season: string;
   member: string;
   /** null for idntt, which names no editions */
@@ -102,7 +123,6 @@ export function buildGrids<C extends CatalogueObjekt>(
     if (!grid) {
       grid = {
         key,
-        artist,
         season,
         member,
         edition: artist === "idntt" ? null : edition,
@@ -170,10 +190,7 @@ export function buildGrids<C extends CatalogueObjekt>(
     if (locked && original) tally.originalsLocked += 1;
   }
 
-  const anyCopy = new Map<string, number>();
-  for (const { slug, count } of legs.giving.anyCopy) {
-    anyCopy.set(slug, (anyCopy.get(slug) ?? 0) + count);
-  }
+  const anyCopy = countBySlug(legs.giving.anyCopy);
 
   for (const [slug, tally] of tallies) {
     const { number } = tally;

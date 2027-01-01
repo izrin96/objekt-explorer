@@ -38,11 +38,7 @@ export function OpenGrid({
   const planId = useId();
   const openAddToList = useOpenAddToList();
   const [wanted, setWanted] = useState<number>();
-  const { ready, originalsReady, needsRs, plan, maxPlan, numbers } = planGrid(
-    grid,
-    leaveRsOut,
-    wanted,
-  );
+  const { originalsReady, needsRs, plan, maxPlan, numbers } = planGrid(grid, leaveRsOut, wanted);
 
   const short = numbers.some((number) => number.missing > 0);
   const asks = numbers.flatMap(({ online, physical, ask }) => {
@@ -58,33 +54,6 @@ export function OpenGrid({
       aria-label={gridName(grid)}
       className="@container flex flex-col gap-3 px-1.5 pt-1 pb-3"
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        {ready > 0 && (
-          <p className="text-sm font-semibold">
-            {m.grids_can_complete({ count: formatCount(ready) })}
-          </p>
-        )}
-        <div className="ms-auto flex items-center gap-2">
-          <Label htmlFor={planId}>{planLabel}</Label>
-          <NumberField
-            id={planId}
-            size="sm"
-            className="w-28"
-            value={plan}
-            min={1}
-            max={maxPlan}
-            onValueChange={(next) => {
-              if (next !== null) setWanted(next);
-            }}
-          >
-            <NumberFieldGroup>
-              <NumberFieldDecrement aria-label={m.ratio_fewer({ name: planLabel })} />
-              <NumberFieldInput className="px-0" />
-              <NumberFieldIncrement aria-label={m.ratio_more({ name: planLabel })} />
-            </NumberFieldGroup>
-          </NumberField>
-        </div>
-      </div>
       {needsRs && (
         <p className="text-muted-foreground text-xs text-pretty">
           {originalsReady > 0
@@ -92,6 +61,26 @@ export function OpenGrid({
             : m.grids_rs_all()}
         </p>
       )}
+      <div className="flex items-center justify-end gap-2">
+        <Label htmlFor={planId}>{planLabel}</Label>
+        <NumberField
+          id={planId}
+          size="sm"
+          className="w-28"
+          value={plan}
+          min={1}
+          max={maxPlan}
+          onValueChange={(next) => {
+            if (next !== null) setWanted(next);
+          }}
+        >
+          <NumberFieldGroup>
+            <NumberFieldDecrement aria-label={m.ratio_fewer({ name: planLabel })} />
+            <NumberFieldInput className="px-0" />
+            <NumberFieldIncrement aria-label={m.ratio_more({ name: planLabel })} />
+          </NumberFieldGroup>
+        </NumberField>
+      </div>
 
       <ul className={CARDS}>
         {numbers.map((number) => {
@@ -99,6 +88,7 @@ export function OpenGrid({
           const holdsOnline = online !== undefined && ownedBySlug.has(online.slug);
           const holdsPhysical = physical !== undefined && ownedBySlug.has(physical.slug);
           const objekt = (online && (holdsOnline || !holdsPhysical) ? online : physical)!;
+          const physicalLabel = m.grids_physical({ count: formatCount(number.physicalCount) });
           return (
             <li key={number.number} className={CELL}>
               <ObjektCard
@@ -111,6 +101,9 @@ export function OpenGrid({
                 }
                 qty={number.count}
                 faded={missing > 0}
+                description={
+                  missing > 0 ? m.grids_needs({ count: formatCount(missing) }) : undefined
+                }
                 reprint={false}
                 hideLabel
                 hideSerial
@@ -138,21 +131,20 @@ export function OpenGrid({
                 {number.coming > 0 && (
                   <span>{m.grids_on_the_way({ count: formatCount(number.coming) })}</span>
                 )}
-                {number.physicalCount > 0 && (
-                  <span>{m.grids_physical({ count: formatCount(number.physicalCount) })}</span>
+                {holdsOnline && holdsPhysical ? (
+                  <Button
+                    variant="link"
+                    size="xs"
+                    className="text-muted-foreground max-w-full px-1 text-xs font-normal underline sm:text-xs"
+                    aria-label={`${physicalLabel} ${physical.collectionNo}`}
+                    onClick={() => onOpen(physical)}
+                  >
+                    {physicalLabel}
+                  </Button>
+                ) : (
+                  number.physicalCount > 0 && <span>{physicalLabel}</span>
                 )}
               </span>
-              {holdsOnline && holdsPhysical && (
-                <Button
-                  variant="outline"
-                  size="xs"
-                  className="max-w-full px-1"
-                  aria-label={`${m.filter_physical()} ${physical.collectionNo}`}
-                  onClick={() => onOpen(physical)}
-                >
-                  <span className="truncate">{m.filter_physical()}</span>
-                </Button>
-              )}
             </li>
           );
         })}

@@ -1,8 +1,15 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setSystemTime, test } from "bun:test";
 
 import { GRID_NUMBERS } from "@repo/lib/grid";
 
-import { buildGrids, type GridCopy, type GridLegs, listGrids, planGrid } from "./shape-grids";
+import {
+  buildGrids,
+  type GridCopy,
+  type GridLegs,
+  legWent,
+  listGrids,
+  planGrid,
+} from "./shape-grids";
 
 const NOW = Date.parse("2027-01-01T00:00:00Z");
 const OLD = "2026-01-01T00:00:00Z";
@@ -296,6 +303,44 @@ describe("RS copies", () => {
     const grid = one(copies);
     expect(planGrid(grid, false).ready).toBe(1);
     expect(planGrid(grid, true).ready).toBe(0);
+  });
+});
+
+describe("old rows counted later", () => {
+  test("a copy too new to be marked when read stays out of the originals", () => {
+    const copies = [copy(first[6]!, { mintedAt: FRESH })];
+    setSystemTime(NOW + 60 * 60_000);
+    try {
+      expect(one(copies).numbers[at(107)]!.originals).toBe(0);
+    } finally {
+      setSystemTime();
+    }
+  });
+});
+
+describe("a leg that went", () => {
+  const coming = (slug: string, version: "original" | null = null) => ({ slug, version });
+  const before = legs({ tokenIds: ["1"], anyCopy: [{ slug: "a", count: 2 }] }, [
+    coming("b"),
+    coming("b"),
+  ]);
+
+  test("is a named, an any-copy or a coming one", () => {
+    const { giving } = before;
+    expect(legWent(before, legs({ anyCopy: giving.anyCopy }, before.coming))).toBe(true);
+    const fewer = legs({ ...giving, anyCopy: [{ slug: "a", count: 1 }] }, before.coming);
+    expect(legWent(before, fewer)).toBe(true);
+    expect(legWent(before, legs(giving, [coming("b")]))).toBe(true);
+  });
+
+  test("is not one added, nor a mark reaching a coming copy", () => {
+    const after = legs({ tokenIds: ["1", "2"], anyCopy: [{ slug: "a", count: 3 }] }, [
+      coming("b", "original"),
+      coming("b"),
+      coming("c"),
+    ]);
+    expect(legWent(before, after)).toBe(false);
+    expect(legWent(before, before)).toBe(false);
   });
 });
 

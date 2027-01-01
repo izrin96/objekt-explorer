@@ -31,7 +31,7 @@ export function WidgetBoundary({
   );
 }
 
-function WidgetError({
+export function WidgetError({
   as: Tag,
   className,
   onRetry,

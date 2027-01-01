@@ -55,6 +55,8 @@ function useOwnedPages(address: string, filters: OwnedByFilters) {
   return {
     objekts: joined.objekts as GridObjekt[],
     catalogue,
+    pages,
+    updatedAt: query.dataUpdatedAt,
     isPending: spin ? held.isPending : query.isPending || catalogue.isPending,
     hasNextPage,
     isFetchingNextPage,
@@ -178,12 +180,13 @@ export function useProfileSummary() {
 
 /**
  * The profile's copies as held now, whatever date or filter the address carries, beside the whole
- * catalogue; neither until every page is in.
+ * catalogue; neither until every page is in. `readAt` is when the oldest page was read, and
+ * `updatedAt` changes with each new read.
  */
 export function useProfileHoldings() {
   const { address } = useProfile();
   const { selectedArtistIds } = useCosmoArtist();
-  const { objekts, catalogue, isPending, hasNextPage } = useOwnedPages(address, {
+  const { objekts, catalogue, pages, updatedAt, isPending, hasNextPage } = useOwnedPages(address, {
     artist: selectedArtistIds,
   });
   const copies = useMemo(() => objekts.filter(isObjektOwned), [objekts]);
@@ -192,6 +195,9 @@ export function useProfileHoldings() {
   return {
     copies: ready ? copies : undefined,
     catalogue: ready ? catalogue.data : undefined,
+    artist: selectedArtistIds,
+    readAt: pages && Math.min(...pages.map((page) => page.readAt)),
+    updatedAt: ready ? updatedAt : 0,
   };
 }
 
