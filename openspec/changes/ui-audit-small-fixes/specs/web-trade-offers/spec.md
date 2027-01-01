@@ -15,7 +15,7 @@ An offer SHALL hold at least one objekt, and at most 200 on each side. On the of
 
 #### Scenario: Swap with a top-up
 - **WHEN** a user offers HyeRin 301Z #1203 for rin.trades's SeoYeon 204Z #537, adding 1,000 KRW paid by the user
-- **THEN** rin.trades sees an offer card with both objekts and "+ They pay 1,000 KRW · outside the site, not verified"
+- **THEN** rin.trades sees an offer card with both objekts and "They pay 1,000 KRW · outside the site, not verified"
 
 #### Scenario: Money alone on a side
 - **WHEN** a trade's buyer gives no objekt and a 6,000 KRW top-up, and opens its page
@@ -76,3 +76,38 @@ An offer SHALL hold at least one objekt, and at most 200 on each side. On the of
 #### Scenario: Recipient takes asks from one post
 - **WHEN** rin.trades has "doubles" and "spares" on Trade, and a user makes an offer on "doubles" asking for one objekt on "doubles" and SeoYeon 204Z #537, which is only on "spares"
 - **THEN** the offer is refused as from another post, naming #537
+
+### Requirement: The asking total
+While You get holds a pick that shows a price, the builder SHALL show one line, "Asking total: {amount}", in the list's currency: in "You pay" for a purchase, else under You get. It SHALL add each pick whose price is one amount, once per copy asked for. A pick with no price, QYOP or several prices SHALL be left out, and the line SHALL then read "Asking total for {counted} of {count}: {amount}", in copies. A pick that can't be sent counts in neither. With nothing to add, no line shows.
+
+#### Scenario: Every pick priced
+- **WHEN** the sender picks SeoYeon 204Z #537 at 6,000 KRW and two copies in any serial of Lynn 301A, which "spares" lists as the whole collection at 4,000 KRW
+- **THEN** the line reads "Asking total: 14,000 KRW"
+
+#### Scenario: Some picks without a price
+- **WHEN** You get holds SeoYeon 204Z #537 at 6,000 KRW, HyeRin 301Z #1203 as QYOP and Kaede 105Z #40 with no price
+- **THEN** the line reads "Asking total for 1 of 3: 6,000 KRW"
+
+#### Scenario: Any serial at different prices
+- **WHEN** Offer on reads "quiet sale" and You get holds one copy of ChaeYeon 105Z in any serial, whose copies ask 5,000 KRW and 8,000 KRW
+- **THEN** its card reads "5,000 KRW–8,000 KRW", and no total line shows, since nothing has one price
+
+#### Scenario: A pick that can't be sent
+- **WHEN** You get holds SeoYeon 204Z #537 at 6,000 KRW and JiWoo 207Z #221 at 3,000 KRW, and #221 is in a trade in progress
+- **THEN** #221 is outlined with its reason, and the line reads "Asking total: 6,000 KRW"
+
+#### Scenario: Viewer's currency
+- **WHEN** the viewer's currency is USD and the line reads "Asking total: 14,000 KRW"
+- **THEN** the line also shows the total in USD after "≈" (see The asking total in the viewer's currency)
+
+#### Scenario: Picks change
+- **WHEN** the line reads "Asking total: 14,000 KRW" and the sender removes SeoYeon 204Z #537
+- **THEN** the line reads "Asking total: 8,000 KRW"
+
+#### Scenario: Below the asking total
+- **WHEN** the line reads "Asking total: 14,000 KRW" and the sender sends 10,000 KRW paid by them
+- **THEN** the offer is sent as any offer is, and rin.trades's card shows "They pay 10,000 KRW"
+
+#### Scenario: Where the line sits
+- **WHEN** the sender adds an objekt under You give to a purchase of priced picks
+- **THEN** the line moves from "You pay" to under You get, with the same total and "Use {amount}" beside it
