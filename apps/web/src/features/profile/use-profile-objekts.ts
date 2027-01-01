@@ -178,11 +178,6 @@ export function useProfileSummary() {
   };
 }
 
-/**
- * The profile's copies as held now, whatever date or filter the address carries, beside the whole
- * catalogue; neither until every page is in. `readAt` is when the oldest page was read, and
- * `updatedAt` changes with each new read.
- */
 export function useProfileHoldings() {
   const { address } = useProfile();
   const { selectedArtistIds } = useCosmoArtist();
@@ -196,8 +191,8 @@ export function useProfileHoldings() {
     copies: ready ? copies : undefined,
     catalogue: ready ? catalogue.data : undefined,
     artist: selectedArtistIds,
-    readAt: pages && Math.min(...pages.map((page) => page.readAt)),
-    updatedAt: ready ? updatedAt : 0,
+    requestedAt: pages && Math.min(...pages.map((page) => page.requestedAt)),
+    updatedAt: ready ? updatedAt : undefined,
   };
 }
 

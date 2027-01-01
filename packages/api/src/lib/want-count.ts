@@ -170,7 +170,6 @@ export function fitWants(
   const add: { slug: string; version?: ObjektVersion; ratio: number | null }[] = [];
   let skipped = 0;
   let overLimit = 0;
-  // counted after the turns and before any add, so a second run adds nothing
   const heldBefore = new Map(
     [...wants].flatMap(([slug, rows]) =>
       [...Map.groupBy(rows, (row) => row.version)].map(
@@ -201,7 +200,6 @@ export function fitWants(
     }
   }
   if (topUp) {
-    // once for a collection, and only one that gained nothing
     const gained = new Set([...unreported, ...over, ...add.map((row) => row.slug)]);
     skipped = new Set(slugs.filter((slug) => !gained.has(slug))).size;
   }

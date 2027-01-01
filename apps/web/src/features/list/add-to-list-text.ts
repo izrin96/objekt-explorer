@@ -61,7 +61,6 @@ export function addedToast(
   o: {
     version?: ObjektVersion | null;
     listType: ListType;
-    /** a wants-only add from a grid, which Set count has nothing to do with */
     topUp?: boolean;
     dropped: number;
     owner: string | null;

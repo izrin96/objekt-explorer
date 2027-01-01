@@ -35,7 +35,6 @@ export function GridsView() {
   const authed = useProfileAuthed();
 
   return (
-    // Korean breaks between words, not inside one
     <div className="contents [&:lang(ko)]:break-keep">
       {authed ? (
         <WidgetBoundary resetKey={address} className="flex-wrap">
@@ -79,8 +78,7 @@ function OwnerOnly() {
 
 function OwnerGrids() {
   const { address } = useProfile();
-  const { copies, catalogue, artist, readAt, updatedAt } = useProfileHoldings();
-  // a count made without either could call a locked or promised copy spare
+  const { copies, catalogue, artist, requestedAt, updatedAt } = useProfileHoldings();
   const { data: locks } = useQuery({ ...locksOptions(address), throwOnError: true });
   const { data: openLegs } = useQuery({ ...openLegsOptions(address), throwOnError: true });
   const { legs, failed, retry } = useCountedLegs(address, artist, openLegs, updatedAt);
@@ -95,8 +93,13 @@ function OwnerGrids() {
   const grids = useMemo(
     // as of the read: a copy too new to be marked then is still too new in these rows
     () =>
-      copies && catalogue && locks && legs && buildGrids(catalogue, copies, locks, legs, readAt),
-    [catalogue, copies, locks, legs, readAt],
+      copies &&
+      catalogue &&
+      locks &&
+      legs &&
+      requestedAt &&
+      buildGrids(catalogue, copies, locks, legs, requestedAt),
+    [catalogue, copies, locks, legs, requestedAt],
   );
   const list = useMemo(() => {
     if (!grids) return undefined;
@@ -138,7 +141,6 @@ function OwnerGrids() {
             as="div"
             className="flex-wrap"
             onRetry={() => {
-              // the button goes away, so focus moves to what is under it
               rows.current?.querySelector("button")?.focus({ preventScroll: true });
               retry();
             }}

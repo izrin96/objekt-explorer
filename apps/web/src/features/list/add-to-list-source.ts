@@ -21,7 +21,6 @@ export type AddTarget = {
   copiesPartial?: boolean;
   oneVersion?: boolean;
   saleOnly?: { profiles: readonly string[] | null };
-  /** wants only, each raised to its count and never lowered */
   wantOnly?: { counts: ReadonlyMap<string, number>; version: ObjektVersion | null };
 };
 
@@ -155,7 +154,6 @@ export function toSource(
   },
 ): { from: AddSource; dropped: number; untransferable: number } | null {
   const { objekts, combined, wantOnly } = target;
-  // one of each for every copy the list should want
   const sent = wantOnly
     ? objekts.flatMap((o) => Array<AddableObjekt>(wantOnly.counts.get(o.slug) ?? 1).fill(o))
     : objekts;
@@ -232,7 +230,6 @@ export function addToListInput(a: {
   isQyop: boolean;
   price: number | null;
   note: string;
-  /** the repeats in `from` say how many of each the list should want */
   topUp?: boolean;
 }): z.input<typeof addToListInputSchema> {
   return {

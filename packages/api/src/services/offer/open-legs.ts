@@ -7,7 +7,6 @@ import { readCollections } from "../list/entries";
 import { assertProfileOwned } from "../profile";
 import { fetchObjekts } from "./core";
 
-/** What the caller's trades in progress will take from and bring to one of their profiles. */
 export async function fetchOpenLegs(me: string, profileAddress: string) {
   const address = profileAddress.toLowerCase();
   await assertProfileOwned(address, me);

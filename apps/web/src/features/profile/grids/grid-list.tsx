@@ -34,7 +34,6 @@ export function GridList({
 }) {
   const id = useId();
   const [open, setOpen] = useOpenGrid();
-  // decided on arrival alone: an address that names one of them brings them all up
   const [showUnused, setShowUnused] = useState(() => unused.some((row) => row.grid.key === open));
 
   const rest = showUnused ? [...notReady, ...unused] : notReady;
@@ -80,7 +79,6 @@ export function GridList({
                 />
                 {isOpen && (
                   <OpenGrid
-                    // the plan starts over with the switch
                     key={String(leaveRsOut)}
                     id={`${rowId(key)}-open`}
                     grid={row.grid}
@@ -112,7 +110,6 @@ export function GridList({
             aria-describedby={`${id}-unused`}
             className="px-0 underline"
             onClick={() => {
-              // the button goes away, so focus moves to the first row it added
               flushSync(() => setShowUnused(true));
               document.getElementById(rowId(unused[0]!.grid.key))?.focus({ preventScroll: true });
             }}

@@ -1,3 +1,4 @@
+import { WANT_COUNT_MAX } from "@repo/api/schemas/list";
 import { GRID_NUMBERS, type GridEdition, gridReward, gridSlot } from "@repo/lib/grid";
 import { canBeReprint, copyVersion, type ObjektVersion, UNDECIDED_MS } from "@repo/lib/reprint";
 import type { OwnedObjekt, ValidObjekt } from "@repo/lib/types/objekt";
@@ -12,13 +13,11 @@ export type GridCopy = Pick<
   "slug" | "tokenId" | "transferable" | "reprint" | "mintedAt"
 >;
 
-/** The owner's trades in progress, as they touch one profile. */
 export type GridLegs = {
   giving: {
     tokenIds: readonly string[];
     anyCopy: readonly { slug: string; count: number }[];
   };
-  /** one row per copy on the way */
   coming: readonly { slug: string; version: ObjektVersion | null }[];
 };
 
@@ -31,10 +30,6 @@ const countBySlug = (rows: readonly { slug: string; count?: number }[]) => {
 const holdsFewer = (before: Map<string, number>, after: Map<string, number>) =>
   [...before].some(([slug, count]) => (after.get(slug) ?? 0) < count);
 
-/**
- * Whether a leg counted with `before` is gone from `after`. Its copy has moved, or is about to, so
- * copies read earlier can't be counted with `after`.
- */
 export function legWent(before: GridLegs, after: GridLegs) {
   const named = new Set(after.giving.tokenIds);
   return (
@@ -65,18 +60,12 @@ export function mergeLegs(before: GridLegs, after: GridLegs): GridLegs {
 
 export type GridNumber<C> = {
   number: number;
-  /** the collection to want and to open; a number may exist only as a physical card */
   online?: C;
-  /** the physical collection, the one the profile holds where it holds any */
   physical?: C;
-  /** copies that count, RS included */
   usable: number;
-  /** those of `usable` locked on the site */
   locked: number;
-  /** those of `usable` known to be originals: what counts with RS left out */
   originals: number;
   originalsLocked: number;
-  /** how many of `usable` are RS, are physical cards, and how many copies a trade holds */
   reprints: number;
   physicalCount: number;
   inTrade: number;
@@ -85,14 +74,11 @@ export type GridNumber<C> = {
 };
 
 export type Grid<C> = {
-  /** stable, for the address */
   key: string;
   season: string;
   member: string;
-  /** null for idntt, which names no editions */
   edition: GridEdition | null;
   numbers: GridNumber<C>[];
-  /** the Specials the grid gives, by number; `held` counts every copy, sendable or not */
   specials: { objekt: C; held: number }[];
 };
 
@@ -123,16 +109,14 @@ type Tally<C> = {
   named: number;
 };
 
-/** Every grid whose numbers all exist in the catalogue, counted with RS and without. */
 export function buildGrids<C extends CatalogueObjekt>(
   catalogue: readonly C[],
   copies: readonly GridCopy[],
   locks: ReadonlySet<string>,
   legs: GridLegs,
-  now: number = Date.now(),
+  now: number,
 ): Grid<C>[] {
   const grids = new Map<string, Grid<C>>();
-  // by slug, since a trade promising any copy names one collection of a number
   const tallies = new Map<string, Tally<C>>();
   const specials = new Map<string, Grid<C>["specials"][number]>();
 
@@ -249,17 +233,13 @@ const countOf = (number: GridNumber<unknown>, leaveRsOut: boolean) =>
 const readyOf = (grid: Grid<unknown>, leaveRsOut: boolean) =>
   Math.min(...grid.numbers.map((number) => countOf(number, leaveRsOut)));
 
-/** How far above what is ready a plan may go: the most a want can hold. */
-const PLAN_AHEAD = 20;
-
 /**
- * One grid at a plan, which starts at one more than is ready. `needsRs` says completing all that is
- * ready takes a copy marked RS: `originalsReady` under `ready` alone can also mean a copy is too
- * new to have a mark. `numbers` are in the grid's order.
+ * `needsRs` says completing all that is ready takes a copy marked RS: `originalsReady` under
+ * `ready` alone can also mean a copy is too new to have a mark.
  */
 export function planGrid<C>(grid: Grid<C>, leaveRsOut: boolean, wanted?: number) {
   const ready = readyOf(grid, leaveRsOut);
-  const maxPlan = ready + PLAN_AHEAD;
+  const maxPlan = ready + WANT_COUNT_MAX;
   const plan = Math.min(Math.max(wanted ?? ready + 1, 1), maxPlan);
   const numbers = grid.numbers.map((number) => {
     const count = countOf(number, leaveRsOut);
@@ -271,7 +251,6 @@ export function planGrid<C>(grid: Grid<C>, leaveRsOut: boolean, wanted?: number)
       locked,
       coming,
       missing,
-      // locked copies fill the planned grids first
       spare: Math.max(0, count - Math.max(plan, locked)),
       ask: Math.max(0, missing - coming),
     });
@@ -284,14 +263,9 @@ export function planGrid<C>(grid: Grid<C>, leaveRsOut: boolean, wanted?: number)
 type GridRow<C> = {
   grid: Grid<C>;
   ready: number;
-  /** how many numbers the next grid lacks */
   missing: number;
 };
 
-/**
- * The list's three parts, easiest first: ready, not ready, and those with nothing usable,
- * which stay behind Show. No plan is read, so changing one never moves a row.
- */
 export function listGrids<C>(
   grids: readonly Grid<C>[],
   leaveRsOut: boolean,

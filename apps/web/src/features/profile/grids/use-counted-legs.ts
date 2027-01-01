@@ -17,15 +17,16 @@ export function useCountedLegs(
   address: string,
   artist: OwnedByFilters["artist"],
   legs: GridLegs | undefined,
-  /** when the copies last changed, 0 until they are all in */
-  copiesAt: number,
+  copiesAt: number | undefined,
 ) {
   const queryClient = useQueryClient();
   const [counted, setCounted] = useState<Counted>();
   const [failedFor, setFailedFor] = useState<GridLegs>();
 
   const waiting =
-    legs && counted?.copiesAt === copiesAt && legWent(counted.legs, legs) ? counted : undefined;
+    legs && counted && counted.copiesAt === copiesAt && legWent(counted.legs, legs)
+      ? counted
+      : undefined;
   if (!waiting && legs && copiesAt && (counted?.legs !== legs || counted.copiesAt !== copiesAt)) {
     setCounted({ legs, copiesAt });
   }
@@ -50,7 +51,6 @@ export function useCountedLegs(
     queryClient
       .infiniteQuery({
         ...options,
-        // its own key, so the read is neither shared nor deduplicated
         queryKey: [...options.queryKey, Date.now()] as unknown as typeof options.queryKey,
         pages: Number.MAX_SAFE_INTEGER,
         staleTime: 0,

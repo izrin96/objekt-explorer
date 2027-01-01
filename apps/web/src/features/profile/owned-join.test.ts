@@ -80,7 +80,7 @@ describe("joinOwnedPages", () => {
 
   test("reuses it for a new read with the same rows, which the query's sharing keeps", () => {
     const catalogue = [collection("a")];
-    const read = (readAt: number) => [{ copies: [copy("1", "a")], readAt }];
+    const read = (requestedAt: number) => [{ copies: [copy("1", "a")], requestedAt }];
     const before = read(1);
     const after = replaceEqualDeep(before, read(2));
     expect(after[0]).not.toBe(before[0]);

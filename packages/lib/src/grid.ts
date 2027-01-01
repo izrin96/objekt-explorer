@@ -3,7 +3,6 @@ import type { ValidObjekt } from "./types/objekt";
 
 export type GridEdition = 1 | 2 | 3;
 
-/** The collection numbers one Special Grid takes, by edition. */
 export const GRID_NUMBERS: Record<GridEdition, readonly number[]> = {
   1: [101, 102, 103, 104, 105, 106, 107, 108],
   2: [109, 110, 111, 112, 113, 114, 115, 116],
@@ -25,7 +24,6 @@ export function gridSlot(objekt: GridFields): { edition: GridEdition; number: nu
   return edition ? { edition, number } : null;
 }
 
-/** The edition whose grid gives this online Special; null for any other objekt. */
 export function gridReward(objekt: GridFields): GridEdition | null {
   if (objekt.class !== "Special" || objekt.onOffline !== "online") return null;
   if (objekt.artist === "idntt") {

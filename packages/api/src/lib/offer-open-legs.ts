@@ -12,7 +12,6 @@ type ComingRow = Leg &
     toAddresses: readonly string[];
   };
 
-/** `giving` and `coming` are the open legs of trades in progress from and to `me`. */
 export function openLegsView({
   me,
   address,
@@ -26,7 +25,6 @@ export function openLegsView({
   giving: readonly GivingRow[];
   coming: readonly ComingRow[];
   copies: ReadonlyMap<string, { reprint: boolean; mintedAt: string }>;
-  /** collections that can be a reprint */
   versioned: ReadonlySet<string>;
 }) {
   const tokenIds: string[] = [];

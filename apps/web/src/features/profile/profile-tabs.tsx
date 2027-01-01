@@ -25,6 +25,9 @@ const ITEMS: Item[] = [
   { label: m.profile_tabs_lists, to: "/@{$nickname}/list" },
 ];
 
+const END_FADE = 32;
+const ROW_PADDING = 20;
+
 /**
  * Click navigation is the Link's; `onValueChange` only handles keyboard
  * activation, which moves selection without firing the Link's click.
@@ -36,16 +39,15 @@ export function ProfileTabs({ nickname }: { nickname: string }) {
   const owner = useProfileAuthed();
   const row = useRef<HTMLDivElement>(null);
 
-  // not `scrollIntoView`, which moves the page too. `owner` adds a tab once the session is in
+  // not `scrollIntoView`, which moves the page too
   useEffect(() => {
     const scroller = row.current;
     const tab = scroller?.querySelector("[data-active]");
     if (!scroller || !tab) return;
     const view = scroller.getBoundingClientRect();
     const { left, right } = tab.getBoundingClientRect();
-    // clear of the fade at the end
-    const over = Math.max(0, right - (view.right - 32));
-    const under = Math.min(0, left - (view.left + 20));
+    const over = Math.max(0, right - (view.right - END_FADE));
+    const under = Math.min(0, left - (view.left + ROW_PADDING));
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     scroller.scrollBy({ left: under || over, behavior: reduced ? "instant" : "smooth" });
   }, [pathname, owner]);

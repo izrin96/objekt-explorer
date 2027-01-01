@@ -42,12 +42,11 @@ export const ownedCopiesOptions = (address: string, filters?: OwnedByFilters) =>
   infiniteQueryOptions({
     queryKey: orpc.objekts.ownedCopies.key({ type: "infinite", input: { ...filters, address } }),
     queryFn: async ({ pageParam, signal }) => {
-      // when the page was asked for: nothing in it is newer
-      const readAt = Date.now();
+      const requestedAt = Date.now();
       const page = await (pageParam === undefined
         ? preloadedGet<OwnedCopiesOutput>(ownedCopiesUrl(address, filters), signal)
         : client.objekts.ownedCopies({ ...filters, address, cursor: pageParam }, { signal }));
-      return { ...page, readAt };
+      return { ...page, requestedAt };
     },
     initialPageParam: undefined as OwnedCopiesOutput["nextCursor"],
     getNextPageParam: (lastPage) => lastPage.nextCursor,

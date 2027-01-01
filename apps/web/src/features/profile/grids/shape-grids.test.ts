@@ -46,7 +46,6 @@ const copy = (objekt: Collection, fields: Partial<GridCopy> = {}): GridCopy => (
   ...fields,
 });
 
-/** `counts[i]` copies of the i-th collection */
 const held = (objekts: Collection[], counts: number[]) =>
   objekts.flatMap((objekt, i) => Array.from({ length: counts[i] ?? 0 }, () => copy(objekt)));
 
@@ -75,7 +74,6 @@ function one(copies: GridCopy[], options: Parameters<typeof build>[1] = {}) {
   return grid!;
 }
 
-/** the number's place in a 1st edition grid */
 const at = (number: number) => number - 101;
 
 describe("the grids of a catalogue", () => {
@@ -405,7 +403,6 @@ describe("the list", () => {
     compareNewestSeason: (a: string, b: string) => seasons.indexOf(a) - seasons.indexOf(b),
     compareMember: (a: string, b: string) => members.indexOf(a) - members.indexOf(b),
   };
-  /** a grid per [season, member, copies of each number] */
   function list(specs: [string, string, number[]][], leaveRsOut = false) {
     const objekts = specs.map(([season, member]) => edition({ season, member }));
     const copies = specs.flatMap(([, , counts], i) => held(objekts[i]!, counts));
