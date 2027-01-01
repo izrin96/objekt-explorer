@@ -179,7 +179,6 @@ export function ObjektCard<T extends ValidObjekt>({
             fetchPriority={fetchPriority}
             alt={version ? versionName(`${objekt.member} ${shortNo}`, version) : undefined}
           />
-          {description !== undefined && <span className="sr-only">{description}</span>}
 
           {(pin || lock) && (
             <div
@@ -223,6 +222,9 @@ export function ObjektCard<T extends ValidObjekt>({
               {qty}
             </div>
           )}
+
+          {/* last, so the name reads the count before it */}
+          {description !== undefined && <span className="sr-only">{description}</span>}
         </div>
         {cornerBadge}
 

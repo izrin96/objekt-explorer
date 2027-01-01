@@ -2,7 +2,7 @@ import { LockSimpleIcon, SquaresFourIcon } from "@phosphor-icons/react";
 import type { OwnedGridObjekt, ValidObjekt } from "@repo/lib/types/objekt";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useParams } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { EmptyState } from "@/components/shared/empty-state";
 import { RowsSkeleton } from "@/components/shared/rows-skeleton";
@@ -85,6 +85,7 @@ function OwnerGrids() {
   const { data: openLegs } = useQuery({ ...openLegsOptions(address), throwOnError: true });
   const { legs, failed, retry } = useCountedLegs(address, artist, openLegs, updatedAt);
   const scopeNarrowed = useArtistScopeNarrowed();
+  const rows = useRef<HTMLDivElement>(null);
   const { compareMember } = useCosmoArtist();
   const { compareNewestSeason } = useFilterData();
   const { member, season, edition } = useCanonicalFilters();
@@ -130,30 +131,45 @@ function OwnerGrids() {
         }
       />
 
-      {failed && <WidgetError as="div" className="flex-wrap" onRetry={retry} />}
+      {/* on the page before its message, or the message isn't announced */}
+      <div role="status" className="empty:sr-only">
+        {failed && (
+          <WidgetError
+            as="div"
+            className="flex-wrap"
+            onRetry={() => {
+              // the button goes away, so focus moves to what is under it
+              rows.current?.querySelector("button")?.focus({ preventScroll: true });
+              retry();
+            }}
+          />
+        )}
+      </div>
 
       {!list ? (
         <RowsSkeleton />
       ) : (
-        <GridList
-          {...list}
-          leaveRsOut={leaveRsOut}
-          ownedBySlug={ownedBySlug}
-          onOpen={setActive}
-          empty={
-            member || season || edition ? (
-              <CollectionEmpty filtering />
-            ) : scopeNarrowed ? (
-              <CollectionEmpty filtering={false} />
-            ) : (
-              <EmptyState
-                icon={SquaresFourIcon}
-                title={m.grids_empty_title()}
-                hint={m.grids_empty_hint()}
-              />
-            )
-          }
-        />
+        <div ref={rows} className="contents">
+          <GridList
+            {...list}
+            leaveRsOut={leaveRsOut}
+            ownedBySlug={ownedBySlug}
+            onOpen={setActive}
+            empty={
+              member || season || edition ? (
+                <CollectionEmpty filtering />
+              ) : scopeNarrowed ? (
+                <CollectionEmpty filtering={false} />
+              ) : (
+                <EmptyState
+                  icon={SquaresFourIcon}
+                  title={m.grids_empty_title()}
+                  hint={m.grids_empty_hint()}
+                />
+              )
+            }
+          />
+        </div>
       )}
 
       <ObjektDrawer

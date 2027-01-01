@@ -135,7 +135,7 @@ export function OpenGrid({
                   <Button
                     variant="link"
                     size="xs"
-                    className="text-muted-foreground max-w-full px-1 text-xs font-normal underline sm:text-xs"
+                    className="text-muted-foreground h-auto min-h-6 max-w-full px-0 text-xs font-normal whitespace-normal underline sm:h-auto sm:text-xs"
                     aria-label={`${physicalLabel} ${physical.collectionNo}`}
                     onClick={() => onOpen(physical)}
                   >
