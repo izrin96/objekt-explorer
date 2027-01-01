@@ -460,10 +460,11 @@ export function ComposerPage({
             <AlertDialogDescription>
               {editsAPost
                 ? m.trade_composer_discard_desc()
-                : followedCount === 0
-                  ? m.trade_composer_discard_desc_draft()
-                  : followedCount === sideLists.length
-                    ? m.trade_composer_discard_desc_follow_only()
+                : // with no side of its own, a post with none at all included, nothing is saved
+                  followedCount === sideLists.length
+                  ? m.trade_composer_discard_desc_follow_only()
+                  : followedCount === 0
+                    ? m.trade_composer_discard_desc_draft()
                     : m.trade_composer_discard_desc_draft_follow()}
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -471,9 +472,7 @@ export function ComposerPage({
             <AlertDialogClose render={<Button variant="outline" />}>
               {m.offer_discard_keep()}
             </AlertDialogClose>
-            <Button variant="destructive" onClick={() => blocker.proceed?.()}>
-              {m.offer_discard_confirm()}
-            </Button>
+            <Button onClick={() => blocker.proceed?.()}>{m.trade_composer_leave()}</Button>
           </AlertDialogFooter>
         </AlertDialogPopup>
       </AlertDialog>
