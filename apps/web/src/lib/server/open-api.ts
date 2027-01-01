@@ -5,6 +5,7 @@ import { ResponseHeadersPlugin } from "@orpc/server/plugins";
 import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
 import { openApiRouter } from "@repo/api";
 
+import { API_RULES } from "./api-rules";
 import { logORPCError } from "./orpc-error-log";
 
 const handler = new OpenAPIHandler(openApiRouter, {
@@ -15,7 +16,7 @@ const handler = new OpenAPIHandler(openApiRouter, {
       schemaConverters: [new ZodToJsonSchemaConverter()],
       docsTitle: "Objekt Tracker API",
       specGenerateOptions: {
-        info: { title: "Objekt Tracker API", version: "1.0.0" },
+        info: { title: "Objekt Tracker API", version: "1.0.0", description: API_RULES },
         servers: [{ url: "/api/v1" }],
       },
     }),
