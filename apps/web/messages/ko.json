@@ -3110,5 +3110,7 @@
   "trade_my_posts_side_sale": "판매 {count}",
   "trade_my_posts_side_want": "희망 {count}",
   "trade_my_posts_side_rules": "규칙 {count}",
-  "trade_post_show_all_role": "모두 보기: {role}"
+  "trade_post_show_all_role": "모두 보기: {role}",
+  "list_add_no_want_list": "아직 희망 목록이 없습니다.",
+  "grids_want_raise_hint": "희망 수량을 필요한 만큼 올립니다. 줄이지는 않습니다."
 }

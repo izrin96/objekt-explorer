@@ -3110,5 +3110,7 @@
   "trade_my_posts_side_sale": "Sells {count}",
   "trade_my_posts_side_want": "Wants {count}",
   "trade_my_posts_side_rules": "Rules {count}",
-  "trade_post_show_all_role": "Show all: {role}"
+  "trade_post_show_all_role": "Show all: {role}",
+  "list_add_no_want_list": "You don't have a want list yet.",
+  "grids_want_raise_hint": "Raises each want to the number you need. Never lowers one."
 }

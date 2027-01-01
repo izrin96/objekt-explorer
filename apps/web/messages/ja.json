@@ -3110,5 +3110,7 @@
   "trade_my_posts_side_sale": "販売 {count}",
   "trade_my_posts_side_want": "希望 {count}",
   "trade_my_posts_side_rules": "ルール {count}",
-  "trade_post_show_all_role": "すべて表示: {role}"
+  "trade_post_show_all_role": "すべて表示: {role}",
+  "list_add_no_want_list": "希望リストがまだありません。",
+  "grids_want_raise_hint": "希望枚数を必要な数まで増やします。減らすことはありません。"
 }

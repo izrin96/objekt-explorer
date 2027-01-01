@@ -4,7 +4,7 @@ import { type AddableObjekt, type AddTarget } from "./add-to-list-source";
 
 export type OpenAddToList = (
   objekts: AddableObjekt[],
-  options?: Pick<AddTarget, "combined" | "saleOnly">,
+  options?: Pick<AddTarget, "combined" | "saleOnly" | "wantOnly">,
 ) => void;
 
 export const AddToListContext = createContext<OpenAddToList | null>(null);

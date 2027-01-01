@@ -79,7 +79,7 @@ export function AddToListProvider({
 
   const openAddToList = useCallback<OpenAddToList>((objekts, options) => {
     if (objekts.length === 0) return;
-    setTarget({ objekts, combined: options?.combined, saleOnly: options?.saleOnly });
+    setTarget({ objekts, ...options });
     setOpen(true);
   }, []);
 
@@ -167,13 +167,13 @@ function AddToListForm({
   onCreateList: (draft?: ListDraft) => void;
   onDone: () => void;
 }) {
-  const { saleOnly } = target;
-  const lists = pickerLists(useShelfLists(), saleOnly);
+  const { saleOnly, wantOnly } = target;
+  const lists = pickerLists(useShelfLists(), saleOnly, wantOnly);
   const profiles = useUserProfiles();
   const [unpicked, setUnpicked] = useState<ReadonlySet<string>>(new Set());
   const [priceValue, setPriceValue] = useState<PriceValue>(EMPTY_PRICE);
 
-  const [version, setVersion] = useState<ObjektVersion | null>(null);
+  const [version, setVersion] = useState<ObjektVersion | null>(wantOnly?.version ?? null);
 
   const isDisabled = (list: PublicList) => isListDisabled(list, target, { address, sourceList });
 
@@ -220,7 +220,14 @@ function AddToListForm({
     const { from, dropped, untransferable } = source;
 
     addToList.mutate(
-      addToListInput({ slug: selected.slug, skipDups, from, isSale, ...priceValue }),
+      addToListInput({
+        slug: selected.slug,
+        skipDups: wantOnly ? true : skipDups,
+        topUp: wantOnly !== undefined,
+        from,
+        isSale,
+        ...priceValue,
+      }),
       {
         onSuccess: (result) => {
           toastManager.add(
@@ -255,7 +262,11 @@ function AddToListForm({
             <InfoIcon aria-hidden />
             <AlertDescription>
               <p>
-                {saleOnly ? m.list_add_no_sale_list() : m.list_manage_objekt_no_list_message()}{" "}
+                {saleOnly
+                  ? m.list_add_no_sale_list()
+                  : wantOnly
+                    ? m.list_add_no_want_list()
+                    : m.list_manage_objekt_no_list_message()}{" "}
                 <Button
                   variant="link"
                   size="sm"
@@ -269,7 +280,9 @@ function AddToListForm({
                             isProfileBind: true,
                             profileAddress: saleOnly.profiles?.[0] ?? null,
                           }
-                        : undefined,
+                        : wantOnly
+                          ? { ...EMPTY_DRAFT, listType: "want" }
+                          : undefined,
                     )
                   }
                 >
@@ -297,6 +310,7 @@ function AddToListForm({
               unpicked={unpicked}
               onToggle={toggleSerial}
               copyCount={picking ? { picked: pickedCount, total: pickable.length } : null}
+              counts={wantOnly?.counts}
               hint={hint}
             />
 
@@ -349,7 +363,11 @@ function AddToListForm({
               </div>
             )}
 
-            {!bound && (
+            {wantOnly ? (
+              <span className="text-muted-foreground text-xs text-pretty">
+                {m.grids_want_raise_hint()}
+              </span>
+            ) : !bound ? (
               <div className="flex min-w-0 flex-col gap-1.5">
                 <Label htmlFor="add-to-list-skip-dups" className="font-normal">
                   <Checkbox
@@ -363,7 +381,7 @@ function AddToListForm({
                   {m.list_manage_objekt_skip_dups_desc()}
                 </span>
               </div>
-            )}
+            ) : null}
           </div>
         )}
       </DialogPanel>
