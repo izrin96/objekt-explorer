@@ -1,4 +1,5 @@
 import { authed } from "../orpc";
+import { addressInputSchema } from "../schemas/common/address";
 import {
   answerCancelInputSchema,
   candidatesInputSchema,
@@ -19,6 +20,7 @@ import { acceptEnds } from "../services/offer/accept-ends";
 import { answerCancel, askCancel, withdrawCancel } from "../services/offer/cancel-request";
 import { confirmLeg } from "../services/offer/confirm";
 import { offerFix } from "../services/offer/fix";
+import { fetchOpenLegs } from "../services/offer/open-legs";
 import { offerCandidates, suggestOffer } from "../services/offer/picker";
 import { setReceiveAt } from "../services/offer/receive-at";
 import { acceptSubstitute, declineSubstitute } from "../services/offer/substitute";
@@ -31,6 +33,7 @@ const limitPicker = (userId: string) => refuseOverUserLimit("offer-picker", user
 const limitCancelAsk = (userId: string) =>
   refuseOverUserLimit("trade-cancel-ask", userId, 6, 60 * 60);
 const limitReceiveAt = (userId: string) => refuseOverUserLimit("trade-receive-at", userId, 30, 60);
+const limitOpenLegs = (userId: string) => refuseOverUserLimit("trade-open-legs", userId, 120, 60);
 
 export const offerRouter = {
   /** What the builder can pick: `mine` paged from the sender's wallet, `theirs` from the partner's allowed lists. */
@@ -87,6 +90,14 @@ export const offerRouter = {
     await limitPicker(session.user.id);
     return suggestOffer(session.user.id, input);
   }),
+
+  /** For one of the caller's profiles: what trades in progress will take from it and bring to it. */
+  openLegs: authed
+    .input(addressInputSchema)
+    .handler(async ({ input: { address }, context: { session } }) => {
+      await limitOpenLegs(session.user.id);
+      return fetchOpenLegs(session.user.id, address);
+    }),
 
   mine: authed
     .input(mineInputSchema)
