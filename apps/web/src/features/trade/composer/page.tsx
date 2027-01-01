@@ -424,10 +424,10 @@ export function ComposerPage({
             className="md:col-start-2 md:row-span-2 md:row-start-1"
           />
         ) : null}
-        <div className="bg-background sticky bottom-0 z-10 -mx-5 mt-auto -mb-10 flex flex-wrap gap-2 border-t px-5 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(4))] md:static md:col-start-1 md:row-start-2 md:m-0 md:border-0 md:bg-transparent md:p-0 max-md:[html:has(&)]:scroll-pb-36">
+        <div className="bg-background sticky bottom-0 z-10 -mx-5 mt-auto -mb-10 flex flex-wrap gap-2 border-t px-5 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(4))] md:static md:col-start-1 md:row-start-2 md:m-0 md:border-0 md:bg-transparent md:p-0 max-md:[html:has(&)]:scroll-pb-44 max-md:[html:has(&)_[data-slot=toast-viewport]]:bottom-[calc(env(safe-area-inset-bottom,0px)+--spacing(24))]">
           <p
             role="status"
-            className="text-warning-foreground basis-full text-sm text-pretty empty:sr-only"
+            className="text-warning-foreground basis-full text-sm text-pretty empty:sr-only max-md:[html:has(&:not(:empty))_[data-slot=toast-viewport]]:bottom-[calc(env(safe-area-inset-bottom,0px)+--spacing(44))]"
           >
             {ended.length > 0 ? (
               <span className="block">
